@@ -201,3 +201,12 @@
 - 同时验证 SVG 2 在数量不匹配时仍校验其他属性（targetX、edgeMode），避免提前短路掩盖非法属性。
 - 无生产代码改动、无新增测试文件。此项是现有版本分支行为的回归矩阵，不宣称新增协议实现。
 - 验收：gofmt、focused test、全量 go test、vet 与精确 SHA Actions；未运行前保持待验证。
+
+
+### DEV-014：feConvolveMatrix divisor 零值与版本语义
+
+- 状态：**测试已提交；执行/CI 待验证**
+- 代码提交：`17305170351e37871eadbed6c4dba8a535f8b162`。
+- 在既有 `filter_test.go` 集中覆盖 SVG 1.1 显式 divisor=0 报错、隐式 divisor=kernelMatrix 求和、零和时回退 1；覆盖 SVG 2 显式 divisor=0 使用默认值、零和回退 1，以及显式非零值覆盖。
+- 规范依据：SVG 1.1 将显式零 divisor 定义为错误；Filter Effects Level 1 将显式零视为默认值。不得将两个版本行为混为一谈。
+- 未修改生产代码、未新增测试文件。测试执行、全量测试、vet 与精确 SHA CI 待验证。
