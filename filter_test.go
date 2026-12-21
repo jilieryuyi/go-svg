@@ -48503,6 +48503,40 @@ func TestSVGFilterPositiveFilterResRasterSensitivePrimitives(t *testing.T) {
 // L1968: verify that filterRes changes turbulence sampling density without
 // shifting the underlying device-space noise coordinates, including stitched
 // tile origins that are not at device coordinate zero.
+func TestTurbulenceFrequencySafetyIncludesRasterOffset(t *testing.T) {
+	tests := []struct {
+		name   string
+		offset float64
+		want   bool
+	}{
+		{name: "ordinary positive offset", offset: 100, want: true},
+		{name: "negative coordinate remains inside Perlin origin", offset: -4096, want: true},
+		{name: "negative coordinate crosses Perlin origin", offset: -4097, want: false},
+		{name: "large positive offset overflows safe lattice range", offset: math.MaxFloat64, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := turbulenceFrequencyFitsCoordinates(1, 0, 9, tt.offset, 1)
+			if got != tt.want {
+				t.Fatalf("turbulenceFrequencyFitsCoordinates(offset=%g) = %v, want %v", tt.offset, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterTurbulenceRasterMappingRejectsUnsafeOffset(t *testing.T) {
+	space := svgFilterRasterSpace{
+		rasterBounds: image.Rect(0, 0, 10, 10),
+		userToRaster: matrix{a: 1, d: 1, e: 10000},
+	}
+	_, err := mapSVGFilterTurbulenceToRaster(turbulenceConfig{
+		frequencyX: 0.1, frequencyY: 0.1, octaves: 2,
+	}, space)
+	if err == nil {
+		t.Fatal("expected unsafe filterRes offset to be rejected")
+	}
+}
+
 func TestSVGFilterTurbulenceRasterMappingPreservesNoiseCoordinates(t *testing.T) {
 	deviceRegion := image.Rect(5, 7, 15, 17)
 	space, err := newSVGFilterRasterSpace(deviceRegion, 30, 20)
