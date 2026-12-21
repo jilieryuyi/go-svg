@@ -3841,6 +3841,52 @@ func TestActiveBackgroundFrameRejectsUnavailableNewScope(t *testing.T) {
 	}
 }
 
+func TestActiveBackgroundFrameUnavailableInnerNewScopeBlocksAncestor(t *testing.T) {
+	outerSurface := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	outerSurface.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	outer := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: outerSurface,
+	}
+	inner := &backgroundContext{
+		parent: outer, mode: enableBackgroundNew, available: false,
+	}
+	budget := &temporarySurfaceBudget{background: inner}
+	if got := activeBackgroundFrame(budget); got != nil {
+		t.Fatalf("active background frame = %#v, want nil; unavailable inner new scope must block ancestor", got)
+	}
+}
+
+func TestSeedNestedBackgroundScopeDoesNotCrossUnavailableNewAncestor(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	outerSurface := image.NewRGBA(bounds)
+	outerSurface.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	outer := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: outerSurface,
+	}
+	unavailable := &backgroundContext{
+		parent: outer, mode: enableBackgroundNew, available: false,
+	}
+	inner := &backgroundContext{parent: unavailable, mode: enableBackgroundNew, available: true}
+	budget := &temporarySurfaceBudget{background: inner}
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
+	if err := budget.seedCurrentBackgroundScope(dst); err != nil {
+		t.Fatalf("seed nested background scope: %v", err)
+	}
+	if got := inner.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("nested backdrop crossed unavailable new ancestor = %#v, want transparent black", got)
+	}
+	if budget.usedPixels != 1 {
+		t.Fatalf("temporary pixels after seeding = %d, want 1", budget.usedPixels)
+	}
+	if inner.generation != 1 {
+		t.Fatalf("nested Background generation = %d, want 1", inner.generation)
+	}
+	if got := outer.surface.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("ancestor backdrop mutated = %#v, want original opaque red", got)
+	}
+}
+
 func TestFilterAcceptsBackgroundImageInActiveNewScope(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
 	<defs><filter id="f"><feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/></filter></defs>
