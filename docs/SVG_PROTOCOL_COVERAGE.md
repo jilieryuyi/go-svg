@@ -16824,3 +16824,9 @@ Added a regression test covering half-alpha accumulation through a rotated/shear
 - Removed the filter-specific rule that treated `clip:auto` as a nested viewport clip. The filtered rendering path now follows computed overflow semantics, matching ordinary nested SVG rendering. Commit `dbaac71fff36314a220993eef274dab1662076e6`.
 - Updated the existing grouped filter regression to assert that `clip:auto` does not clip `overflow:visible` output; the filter region remains independently enforced. Commit `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`.
 - Status: implementation and regression committed, exact-head CI pending. Background dual-input issue remains unresolved; no SVG clause completion is claimed.
+
+
+### CI evidence update — 2026-12-21
+
+- Filtered nested SVG clip:auto implementation commit `dbaac71f` passed `go vet ./...` but its full test run failed (2,887 failure records). This run predates the revised regression test, so the new behavior remains pending exact-head verification.
+- Background repeated-read and related backdrop/feImage/Pattern regressions remain open. This is not a completed protocol clause; no coverage percentage is advanced.
