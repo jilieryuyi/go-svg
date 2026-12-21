@@ -1641,3 +1641,5 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commits: production fix `5abfaad6d805d22876a85a9ad9cf0b179561b5d9`; regression `032d9fee40e8420b0b5cfc6ed6b8e7114208b9a8`.
 - SVG 2 §13.5.4 and §9.4 are the behavioral reference for effective tangent / zero-length cap geometry. This is tracked as an SVG 2 clarification; SVG 1.1 baseline conformance is not credited from this newer rule.
 - **Status:** production and regression authored; exact-head CI and pixel assertions pending. No claim of execution success.
+
+- Follow-up robustness refinement: tangent normalization now uses `math.Hypot` and unit-vector projection instead of squaring segment components, avoiding avoidable overflow in the lookup for very large finite coordinates. Commit: `4b60b1963e22b99c80aad40ae3e24b512bfe2635`. Exact-SHA CI pending.
