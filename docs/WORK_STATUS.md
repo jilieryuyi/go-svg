@@ -2454,3 +2454,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 前序 DEV-018 SHA `464b43e92df674538a43d01648aa3723b400f1b7` 的 Run `50906392182` 已运行 Test，仍 in_progress；它不是当前 main HEAD。
 - 旧 Run `50903700920` 日志确认 Test 失败、Vet 成功，失败主要聚集于 Use viewport/style/clipPath 和嵌套 SVG 视口相关用例。需独立复现与分组处理，当前不宣称修复。
 - 本轮新增 feTurbulence 接缝测试尚无执行结果。
+
+
+## 2026-12-22 — DEV-019 raster-density sampling oracle
+
+- Added `TestRenderTurbulenceStitchAffineSamplesAreRasterDensityInvariant` to existing `filter_test.go` (commit `cc370f4bb2b613aee7716dcb7f003c89bf12e71c`).
+- Two intermediate raster densities use affine steps 0.5 and 0.25 to address identical primitive-space sample coordinates; corresponding final RGBA values are compared across fractional tile bounds, non-zero origin, and four Stitch octaves.
+- This complements the prior edge-seam test: one checks periodic tile edges, the other checks density-independent values at equivalent primitive coordinates.
+- No production code changed. Both tests are authored but not yet executed; full suite, vet, exact-head CI, and normative acceptance remain pending.
