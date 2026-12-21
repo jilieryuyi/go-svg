@@ -11405,15 +11405,15 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			// coordinate system used by a userSpaceOnUse clip-path on the host.
 			// Keep this separate from objectBoundingBox, whose measured bounds
 			// already include the positioned instance geometry.
-			if n.name == "use" {
-				useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0,
-					parentViewportWidth, targetStyle.fontSize, rootComputedFontSize(n), targetStyle.xHeight)
-				useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0,
-					parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n), targetStyle.xHeight)
-				clipBase, err = multiplyFiniteMatrices(clipBase, matrix{a: 1, d: 1, e: useX, f: useY})
-				if err != nil {
-					return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
-				}
+			usePlacement, placementErr := svgUseSupplementalTransform(n,
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
+				rootComputedFontSize(n), targetStyle.xHeight)
+			if placementErr != nil {
+				return placementErr
+			}
+			clipBase, err = multiplyFiniteMatrices(clipBase, usePlacement)
+			if err != nil {
+				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
 			}
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
@@ -11526,6 +11526,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			regionMatrix,err=multiplyFiniteMatrices(m,targetTransform);if err==nil{regionMatrix,err=multiplyFiniteMatrices(regionMatrix,bbox)};if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if maskUnits!="userSpaceOnUse" { return fmt.Errorf("unsupported maskUnits %q",maskUnits) } else {
 			regionMatrix,err=multiplyFiniteMatrices(m,targetTransform);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+			usePlacement, placementErr := svgUseSupplementalTransform(n, parentViewportWidth, parentViewportHeight,
+				targetStyle.fontSize, rootComputedFontSize(n), targetStyle.xHeight)
+			if placementErr != nil { return placementErr }
+			regionMatrix,err=multiplyFiniteMatrices(regionMatrix,usePlacement);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 			// The default region is expressed in the active user-space
 			// viewport, not in the painted target's object bounds.
 			x,y,w,h=-0.1*budget.viewportWidth,-0.1*budget.viewportHeight,1.2*budget.viewportWidth,1.2*budget.viewportHeight
@@ -11568,7 +11572,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if style,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(style);delete(decls,"mask");kept:=make([]string,0,len(decls));for key,value:=range decls {kept=append(kept,key+":"+value)};clone.attrs["style"]=strings.Join(kept,";")}
 		if e := renderNode(layer, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); e != nil { return e }
 		contentMatrix,composeErr:=multiplyFiniteMatrices(m,targetTransform);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
-		contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,bbox);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}} else if contentUnits!="" && contentUnits!="userSpaceOnUse" {return fmt.Errorf("unsupported maskContentUnits %q",contentUnits)}
+		contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,bbox);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}} else if contentUnits=="" || contentUnits=="userSpaceOnUse" {
+			usePlacement, placementErr := svgUseSupplementalTransform(n, parentViewportWidth, parentViewportHeight,
+				targetStyle.fontSize, rootComputedFontSize(n), targetStyle.xHeight)
+			if placementErr != nil { return placementErr }
+			contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,usePlacement);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
+		} else {return fmt.Errorf("unsupported maskContentUnits %q",contentUnits)}
 		maskStyle:=inheritedSVGStyleForNode(maskNode)
 		maskTransform, transformErr := nodeTransformWithContext(maskNode, ids, useStack,
 			parentViewportWidth, parentViewportHeight, maskStyle.fontSize, rootComputedFontSize(maskNode),
@@ -12488,6 +12497,26 @@ func svgUseGeometryAttribute(n *svgNode, key string) string {
 	// Keep <use> on the same SVG 2 geometry-property applicability and
 	// computed-value path as other geometry-bearing SVG elements.
 	return svgGeometryProperty(n, key)
+}
+
+// svgUseSupplementalTransform resolves the SVG 2 x/y geometry translation
+// for a <use> host. It is composed after the host's transform list and is
+// shared by host graphical effects that use the referencing element's
+// user-space coordinate system.
+func svgUseSupplementalTransform(n *svgNode, viewportWidth, viewportHeight float64,
+	fontSize, rootFontSize, xHeight float64) (matrix, error) {
+	if n == nil || n.name != "use" {
+		return identity(), nil
+	}
+	x := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0,
+		viewportWidth, fontSize, rootFontSize, xHeight)
+	y := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0,
+		viewportHeight, fontSize, rootFontSize, xHeight)
+	translation := matrix{a: 1, d: 1, e: x, f: y}
+	if !translation.finite() {
+		return matrix{}, fmt.Errorf("%w: non-finite use x/y translation", ErrUnsupportedTransform)
+	}
+	return translation, nil
 }
 
 func validUseViewportDimensionOverride(raw string, viewportReference, fontSize, rootFontSize float64, xHeight ...float64) bool {
