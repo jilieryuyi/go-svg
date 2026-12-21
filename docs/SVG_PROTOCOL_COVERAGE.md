@@ -16681,3 +16681,10 @@ Existing consolidated `filter_test.go` cases cover BackgroundAlpha-only filterRe
 - CI #18801 (`7eb30770`) shows that BackgroundAlpha/Filter retry and nested rendering failures existed before the later Background snapshot patch `30d7f927`. The snapshot patch is therefore not accepted as the sole origin of these failures.
 - Current source inspection confirms separate BackgroundImage and BackgroundAlpha materialization paths and budgeted alpha-only filterRes resampling, but source inspection is not conformance evidence. These clauses remain unverified pending focused regression tests, full exact-HEAD CI, and independent SVG behavior comparison.
 - Current rerun #18816 is still in progress. No SVG protocol clause or coverage percentage is advanced.
+
+
+## 2026-12-21 — feBlend alpha-compositing expectation correction
+
+- The existing `background_test.go` expected values for five BackgroundAlpha/BackgroundImage blend assertions were inconsistent with the normative alpha-aware blend/compositing behavior. W3C Filter Effects defines `feBlend` using the selected blend mode with Source Over by default; the `no-composite` attribute is an explicit opt-out. W3C Compositing defines the premultiplied-alpha blend/composite equations. The test fixtures omit `no-composite` and use default `linearRGB` interpolation.
+- Updated the expected pixels/comments in the existing grouped test file only: the chained partial-alpha case expects `(148,0,117,224)` after the filter output is composited over the prior sibling; the opaque-blue / half-alpha-red region cases expect `(0,0,187,255)`.
+- Change is test-expectation alignment, not new protocol implementation or proof of conformance. Await CI #18817 for exact SHA `e0829dbd029ba0f4786b8946014911204ed330ee`. No coverage percentage is advanced.
