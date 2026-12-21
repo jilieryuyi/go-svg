@@ -13164,14 +13164,34 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 	if owner == nil || budget.backgroundCaptureOwner == owner {
 		return renderNode(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 	}
+	ownerHadSurface := owner.surface != nil
+	ownerGeneration := owner.generation
+	rollbackNewOwnerSurface := func() {
+		if ownerHadSurface || owner.surface == nil {
+			return
+		}
+		if owner.release != nil {
+			owner.release()
+			owner.release = nil
+		}
+		owner.surface = nil
+		owner.generation = ownerGeneration
+	}
 	if err := budget.ensureBackgroundSurface(dst.Bounds()); err != nil {
 		return err
 	}
 	layer, release, err := budget.allocate(dst.Bounds())
 	if err != nil {
+		rollbackNewOwnerSurface()
 		return err
 	}
 	defer release()
+	committed := false
+	defer func() {
+		if !committed {
+			rollbackNewOwnerSurface()
+		}
+	}()
 	previousCaptureOwner := budget.backgroundCaptureOwner
 	budget.backgroundCaptureOwner = owner
 	defer func() { budget.backgroundCaptureOwner = previousCaptureOwner }()
@@ -13180,6 +13200,7 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 	}
 	compositeSurfaceOver(dst, layer, 1)
 	budget.accumulateBackgroundSurface(layer, 1)
+	committed = true
 	return nil
 }
 
