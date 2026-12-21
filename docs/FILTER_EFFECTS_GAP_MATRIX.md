@@ -173,6 +173,6 @@
 
 - Filter Effects Level 1 §9.4: primitives without referenced inputs, including feTurbulence, default to 0%, 0%, 100%, 100% relative to the filter region. This makes the default primitive subregion equal to the complete filter region, not the SourceGraphic/previous input region.
 - The production resolver already special-cases feTurbulence to the filter region. Corrected the stale regression expectation that compared an explicit userSpaceOnUse filter region (5,4,10,8) against the entire viewport (0,0,20,16).
-- Renamed the regression and corrected its omitted-component explicit references; clarified neighboring fractional/objectBoundingBox Stitch test names and comments. Tests remain grouped in filter_test.go.
-- No production behavior changed. Exact-head CI, focused/full tests, vet and conformance validation pending; no coverage percentage advanced.
+- Renamed the regression and corrected its omitted-component explicit references; clarified neighboring fractional/objectBoundingBox Stitch test names and comments. Tests remain grouped in filter_test.go. Main commits: `17469d88298b7f53478c5f356759d4c8b9d2441b`, `7475c9dcccdef769742a90535a1fd66e48e88945`; source comments: `9213880540e0055d821337cc57d59975b8dd3c9f`, `9e81baa1e2dc2f5bd0b92ee53c29be5e446db976`.
+- No production behavior changed. Exact-head Run #19232 is pending with no jobs yet; focused/full tests, vet and conformance validation remain pending; no coverage percentage advanced.
 - Reference: https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion
