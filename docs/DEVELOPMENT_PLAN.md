@@ -774,3 +774,14 @@
 - 本批累计：clipPath、mask region/content、filter region 三类宿主 userSpaceOnUse 图形效果都使用同一个 use x/y 解析函数。
 - 验收状态：生产代码与回归测试已提交；当前精确 SHA 的 CI 仍待完成，未宣称 Go tests 通过。
 - 后续待办：检查 filter primitive user-space sampling（尤其 feTurbulence 的绝对采样坐标）是否需纳入 use host 平移；增加 objectBoundingBox mask/filter 对照，确认不重复平移；验证 x/y 百分比和 em/ex 单位。
+
+
+## 2026-12-22 增量检查点：补齐 filter primitive user-space 坐标映射
+
+- 规范依据：SVG 2 §5.5.2 规定 use x/y 补充变换影响宿主 userSpaceOnUse 的 clip、mask、filter；Filter Effects 规定 primitiveUnits=userSpaceOnUse 的 primitive lengths 使用 filter 引用发生时宿主元素当前用户坐标系。
+- 代码提交 `e480a549acfcb9cbec9cc928e067f2901b8527c6`：新增 `svgFilterUserSpaceTargetMatrix`，统一映射 filter host 的 transform 与 use supplemental x/y；复用到 userSpaceOnUse filter region、primitive region 与 primitive sampling/offset/lighting 的矩阵入口。
+- 测试提交 `a8a3acfde6c0acd2bcca2fc82c3a6f5495cb9a69`：新增 `TestUseUserSpaceOnUseFilterPrimitiveRegionIncludesHostTransform`（feFlood 子区域）和 `TestUseUserSpaceOnUseFilterTurbulenceSamplingIncludesHostTransform`（feTurbulence 绝对采样），均对比等价平移 group 并逐像素比较。
+- 进一步审查发现 objectBoundingBox primitive matrix 也缺少宿主 transform。提交 `37b6bc779868c75bf7f62f14d4c37ce38ea00090` 修正其映射为 parent × host transform × object bounds；use 的 x/y 已反映在 `nodeGeometryBounds` 的实例边界中，因此 objectBoundingBox 路径不再额外叠加 x/y，避免重复定位。
+- 测试提交 `348fa6bb49d224b243262a05d9b4af4dcbcb3ae4`：新增 `TestUseObjectBoundingBoxFilterTurbulenceIncludesPlacementExactlyOnce`，验证 objectBoundingBox filter/primitiveUnits 的 use 定位与显式平移 group 一致。
+- 当前验收：以上生产代码和回归用例已提交；尚无当前测试 SHA 的 Go Test/Go Vet 成功日志。此前工作流因后续 push 被取消或排队，不能标记通过。当前环境无法连接 GitHub 进行本地 clone，因此不报告本地测试结果。
+- 下一步：检查 primitive subregion 百分比与 viewBox 非零原点组合；覆盖 use 的旋转/缩放与 x/y 矩阵顺序；补充 objectBoundingBox mask/filter 对照；处理当前 Actions 排队/取消状态并获取精确 SHA 的完整日志。
