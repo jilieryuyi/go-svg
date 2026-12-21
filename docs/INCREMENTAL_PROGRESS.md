@@ -3260,3 +3260,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 本轮未做未经证明的生产代码修改，也未修改像素期望；没有本地 Go 执行环境的有效测试结果。保持现有测试文件组织，不新建零散文件。
 - 下一步：为现有仿射 filterRes 集成用例增加分阶段像素探针（内部点、边缘点、区域外点），直接调用现有 resample/composite 辅助函数构造对照；若 raster 输出首次错误，追 primitive/filterRes region；若 scratch 首次错误，追回采样；若只在最终输出错误，追 region predicate/compositor。与此同时持续监控 #19057；出现 job 后立即读取 Test/Vet 结果，失败则按实际日志修复，不中断后续开发。
 - 状态：CI pending 根因已从“测试失败”修正为“workflow 尚未创建 job”；filterRes 失败点已确认位于区域内部采样，但执行阶段仍未定位；协议 100% 覆盖目标未完成。
+
+
+## L2828 — filterRes 栅格边缘重采样修正（2026-12-22）
+
+- 在现有 background_test.go 中新增 TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions，覆盖非零设备原点、上采样、下采样和各向异性 filterRes 尺寸，验证均匀预乘 RGBA 经 device -> raster -> device 往返后保持不变。
+- 分析双线性采样坐标：当 filterRes 尺寸小于设备尺寸时，设备像素中心可能映射到首/末栅格采样中心之外，但仍位于 filter region 所覆盖的边缘半像素足迹内。旧实现将该部分与栅格外透明像素混合，造成边缘通道/alpha 衰减。输入上采样也存在同类的 surface-edge 风险。
+- 在 filter.go 的 resampleFilterSurfaceToRaster 与 resampleFilterSurfaceToDevice 中，将采样坐标限制在源 surface 首末采样中心之间；只对仍在 userBounds/filter region 内的目标像素执行，区域外继续保持透明。该修正是边缘样本延拓，不改变 filter region clip、primitive region 或 device compositor 的裁剪语义。
+- 代码提交：ee4fb8bc91a303d22181af62e1ef9a3ff8935156（往返测试）；fc7d7060dea4e66f2b052521049051da19433dcc（恢复阶段边缘采样）；ffcd036f3c0ffb402d6472ea6e91f8f352f2a51b（输入阶段边缘采样）。
+- CI：Run #19060，ID 50863069964，head SHA ffcd036f3c0ffb402d6472ea6e91f8f352f2a51b，状态 Pending；当前 jobs 列表仍为空，Test/Vet 尚未开始。Run #19057 也仍为 Pending 且无 jobs。没有本地 Go 测试结果，故本修复与新增用例均标记为待 CI 验证，不能声称通过。
+- 下一步：读取 Run #19060 的 Test/Vet；若 round-trip 用例或既有仿射用例失败，按实际失败像素继续定位。若通过，再检查 filterRes 背景输入、feImage 和 Pattern 的独立失败项。协议覆盖 100% 目标仍未完成。
