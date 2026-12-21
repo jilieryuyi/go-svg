@@ -737,3 +737,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This closes a parser boundary that finite-value checks alone did not catch: hexadecimal floats are finite but are not SVG number tokens.
 - **Status:** implementation and grouped tests committed; exact-HEAD CI pending.
 - **Next:** inspect CI, then continue reviewing convolve integer-valued attributes and lighting parameters for SVG token grammar, range rules, and version-specific behavior.
+
+
+## L2599 — Enforce contiguous CSS percentage tokens in filter opacity (2026-12-21)
+
+- Tightened `parseFilterAlphaValue`: after stripping the terminal percent sign, the numeric payload is parsed without trimming internal trailing whitespace. Outer whitespace around the complete attribute value remains accepted.
+- This rejects forms such as `25 %` and `1.5e1 %`, which are not CSS percentage tokens. CSS Values and Units defines a literal percentage as a number immediately followed by `%`.
+- Added grouped positive/negative regression cases to `filter_test.go`.
+- **Status:** implementation and regression tests committed; CI pending.
+- **Audit note:** `parseSVGFilterLightingNumber` already uses the SVG number scanner with full-input consumption; `feConvolveMatrix` order, kernel list, targets, enum and numeric paths were reviewed in this pass. No additional parser change was warranted from that inspection.
+- **Next:** continue lighting/convolve range and version-profile tests, then expand to remaining filter primitive attributes. Do not mark the broader SVG filter coverage complete based on this scalar fix.
