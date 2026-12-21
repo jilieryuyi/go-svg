@@ -1694,8 +1694,8 @@ This batch prioritizes executable evidence over nominal feature counts. CI failu
 |---|---|---|---:|
 | REC-01 | Recheck exact-head CI for the initialized-style Background SourceGraphic probe; inspect diagnostics and close only the confirmed fixture/runtime issue | Run #19038 Test in progress | 50% |
 | REC-02 | Establish a minimal affine nested-SVG filterRes backdrop edge fixture and normative sampling/clip contract before changing production sampling | Parity regression committed; exact-head CI pending | 55% |
-| REC-03 | Trace and correct nested SVG viewport backdrop publication/leakage with grouped background_test.go coverage | Fix committed; awaiting Run #19040 | 65% |
-| REC-04 | Isolate nested feImage/Pattern snapshot ownership, transparent-gap handling, cache generation/owner cleanup, and retry rollback | Not started | 0% |
+| REC-03 | Trace and correct nested SVG viewport backdrop publication/leakage with grouped background_test.go coverage | Fix committed; included in #19041 pending run | 65% |
+| REC-04 | Isolate nested feImage/Pattern snapshot ownership, transparent-gap handling, cache generation/owner cleanup, and retry rollback | Alpha-gap expectation corrected; cache/retry issues open | 10% |
 | REC-05 | Reconcile remaining independent ClipPath, Pattern, marker, stroke/path, CSS, viewport/use, and parser failure groups against clause-ledger entries | Not started | 0% |
 | REC-06 | Run exact-head go test ./... and go vet ./...; record each failure signature and rerun after each correction | Ongoing release gate | 10% |
 | REC-07 | Reconcile the fixed SVG 1.1/SVG 2 clause denominator and report coverage only from accepted, executed evidence | Blocked on evidence inventory | 0% |
@@ -1721,3 +1721,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Confirmed the failing `TestBackgroundCaptureUsesFinalNestedSVGViewportContribution` path: non-isolated `accumulate` nested SVG containers bypassed `renderNodeWithBackgroundCapture`, allowing child pixels to reach the ancestor backdrop before the nested SVG viewport clip was applied.
 - Added a viewport-isolation condition for nested SVGs whose computed overflow clips. Such SVGs now publish their completed clipped layer once; non-clipping accumulate containers retain the child-by-child fast path.
 - Status: implementation committed (`d1526cd9`), existing regression suite reused, CI pending (#19040). REC-03 65%; not complete until CI passes.
+
+
+### REC-04 execution update — feImage Pattern transparent-gap semantics (2026-12-22)
+
+- The nested Pattern gap regression combined `BackgroundAlpha` with `feComposite operator="in"`. The expected transparent-gap preservation was inconsistent with the alpha gate: a zero-alpha backdrop sample must remove the SourceGraphic at that location.
+- Corrected the existing `background_test.go` expectation; no new test file. Source SHA `5e57f8f2` is under CI #19041.
+- This does not close the broader REC-04 cache/retry defects. Static Pattern successful-retry publication and nested generation/owner isolation remain open. REC-04 10%.
