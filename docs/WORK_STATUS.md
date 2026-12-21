@@ -1376,3 +1376,12 @@ Last updated: 2026-12-21
 - Commit `3f623a66` awaits exact-SHA CI. #18806 and #18807 remain in progress. No overall CI pass claimed.
 - Next: validate this patch, then address transformed dual-input sampling and nested Pattern/feImage backdrop preservation.
 
+
+
+## L2599 — Triage the completed CI failure set (2026-12-21)
+
+- Run #18807 (`1ee85f57`) completed failure. It reports multiple independent clusters: BackgroundAlpha/SourceAlpha retry publication; affine nested-SVG dual-input sampling; nested feImage/Pattern transparent gaps; nested viewport backdrop clipping; BackgroundImage named-result/primitive subregion and mask/clip composition; separate ClipPath and nested `<use>` viewport/transform failures.
+- #18807 is older than `3f623a66`, so its three retry-test failures do not validate the latest replacement of the remaining zero-value retry styles. #18808 for exact SHA `3f623a66` remains in progress.
+- Inspected the distinct nested-scope seed, layer capture, and background publication functions. No production edit yet: failure correlation alone does not prove which stage owns the incorrect pixels. Keep each failure cluster isolated and preserve existing assertions.
+- Next: read #18808 exact-SHA result; then add/extend a minimal trace test around the failing nested scope or viewport stage before a production change.
+
