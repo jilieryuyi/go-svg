@@ -487,3 +487,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The pixel assertion checks the expected cyan composite after the offset and verifies the pre-offset location remains transparent. This exercises XML parsing, named result lookup, arithmetic primitive dispatch, result registration, explicit `in` resolution, and subsequent primitive chaining in one real document.
 - **Status:** integration regression committed; execution of focused/full tests, vet, race, and exact-HEAD CI remains unverified. The existing L2568-L2570 arithmetic coverage remains pending runtime evidence.
 - **Next:** extend the parsed-document matrix to `color-interpolation-filters` inheritance/override across arithmetic and a downstream primitive, then continue auditing filter input defaults and named-result edge cases.
+
+
+## L2571 — Verify feComposite primitive-level color-space override in parsed SVG (2026-12-21)
+
+- Added `TestSVGCompositeArithmeticPrimitiveColorSpaceOverridesFilter` to the existing `filter_test.go` filter integration tests.
+- The test renders the same arithmetic composite in three configurations: filter-level sRGB with inherited primitive behavior, filter-level linearRGB, and filter-level sRGB overridden by primitive-level linearRGB on `feComposite`.
+- It asserts that the primitive-level override raster is byte-identical to the filter-level linearRGB raster, while the sRGB baseline differs. This specifically verifies that parsed primitive attributes take precedence over the parent filter's `color-interpolation-filters` setting for arithmetic compositing.
+- **Status:** regression source committed; focused/full Go tests, vet, race, and exact-HEAD CI remain unverified. No production behavior was changed in this slice.
+- **Next:** cover a mixed chain where arithmetic uses a primitive-level color-space override and a downstream primitive inherits the filter-level value; then audit per-primitive conversion boundaries and alpha preservation.
