@@ -2011,3 +2011,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Uses a horizontal ramp and checks the right-edge sample against explicit edge-extension expectations for all four modes.
 - Test remains grouped in filter_test.go; no production algorithm changes or additional test files.
 - GitHub Actions for the previous HEAD was still pending at inspection; this accumulated commit needs its own CI result.
+
+
+## L2527 — feConvolveMatrix edge-mode boundary matrix (2026-12-21)
+
+- Added `filter_convolve_edge_test.go` as one grouped test file for the convolution edge-sampling contract. It covers left/right/top/bottom and corner samples with negative/non-zero image origins for `none`, `duplicate`, `wrap`, and the separately scoped Filter Effects draft `mirror` extension.
+- Added a degenerate one-pixel-axis matrix to verify duplicate/wrap/mirror remain bounded when one source dimension is exactly one pixel.
+- No production behavior or expected rendering output changed. The existing `filter_test.go` is 2.4 MB and cannot be safely rewritten through the GitHub Contents API's size limit; to avoid truncating that large file, this increment uses one consolidated module-specific test file rather than multiple scattered files.
+- Test commit: `15db38bfb9e44492506ebf12121d3126b8a0e398`.
+- Exact-HEAD Actions Run #18873 (`50780503913`) is queued; its Test job has not started. The preceding Run #18872 is also queued. No local Go toolchain execution is available in this connector workflow, so no test/Vet pass is claimed.
+- **Plan status:** P0 exact-HEAD CI execution/triage — in progress; P1 feConvolveMatrix edge sampling — boundary test authoring complete for this increment (100%), runtime validation 0%, independent renderer comparison 0%; P2 remaining Filter Effects clause audit — in progress. Global SVG protocol coverage remains unquantified and acceptance OPEN.
+- **Next:** when Run #18873 starts, inspect Test and Vet. Continue feConvolveMatrix fractional bilinear sampling at all four edges and corners, then verify preserveAlpha/color-space behavior and SVG 1.1 versus SVG 2/editor-draft edge-mode boundaries. Keep related convolution cases grouped and do not count queued runs as passes.
