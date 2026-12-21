@@ -3205,3 +3205,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19046 (`50855617236`) completed for exact SHA `b345657d8180d384b58435a33af6cb532196ad16`: Test failed, Vet passed. Test job `156964341161` uploaded diagnostics artifact `17462595424`.
 - The specific TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition regression no longer appears in the failing-test output. The test-fixture correction is therefore verified on the exact SHA. Do not mark the overall nested feImage/Pattern/cache workstream complete: multiple neighboring retry, cache ownership, and snapshot tests still fail.
 - Remaining high-priority Background groups include affine nested-SVG filterRes sample/region behavior, Background snapshot refresh after failures, and nested feImage/Pattern ownership. ClipPath and Use failures are separate workstreams. Repository test suite remains failing; no 100% conformance claim.
+
+
+## L2660 — Isolated retry publication defect selected (2026-12-22)
+
+- Run #19046 completed on SHA b345657d: Test failed / Vet passed (Go 1.23.0). The specific Pattern retry fixture regression is absent from failed tests and is verified.
+- Next focused defect: TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure. First invocation's failure/rollback checks pass; after mutating the same backdrop to green and retrying with one valid primitive, output remains the original destination `(7,13,19,23)` rather than green. Neighboring TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry shows visible retry output but stale parent Background (red rather than green). These point to a publication/commit boundary issue, not the raster sampler.
+- `applySVGFilter` and `renderNodeWithBackgroundCapture` were reviewed at their entry/publication boundaries; no safe production change has yet been proven. Next: trace the successful `applySVGFilter` result through its caller and the post-filter/mask/clip composition order, then add a focused regression if the exact missing publication point is established.
+- The affine Background filterRes mismatch remains a separate issue. No production code changed here; repository-wide tests remain red and conformance incomplete.

@@ -1800,3 +1800,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Run #19046 on exact commit b345657d completed **Test failed / Vet passed** (diagnostics artifact 17462595424).
 - The targeted TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition test no longer appears in the failed list. Its inherited-style test-fixture correction is verified; this does not close the broader nested feImage/Pattern/cache workstream because related failures remain.
 - Next: investigate affine nested-SVG Background filterRes sample alignment, then snapshot refresh/retry and cache ownership. ClipPath/Use are separate workstreams. Do not report the suite green or protocol coverage complete.
+
+
+### Retry publication triage — 2026-12-22
+
+- Exact Run #19046 log confirms Test failed / Vet passed on b345657d (Go 1.23.0). Targeted Pattern retry fixture test is no longer failing.
+- Two focused remaining regressions: BackgroundImage snapshot retry returns unchanged destination `(7,13,19,23)` after a forced allocation failure and subsequent green-backdrop retry; Filter/Mask sibling retry updates visible output but leaves parent Background stale red. Investigate successful output publication and wrapper commit order before touching shared sampler/cache paths.
+- Affine filterRes BackgroundAlpha/Image mismatch remains separate. No production fix accepted in this checkpoint; suite is red and protocol coverage is incomplete.

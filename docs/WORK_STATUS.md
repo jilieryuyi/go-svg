@@ -1931,3 +1931,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19046 (`50855617236`) on exact source/test SHA `b345657d` completed: **Test failed / Vet passed**. Diagnostics artifact ID `17462595424`.
 - TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition no longer appears among failed tests; the test-only inherited-style fixture correction is verified. REC-04's fixture subtask may be marked completed, but the nested feImage/Pattern behavior is not complete: other failure/retry/cache/snapshot tests remain red.
 - Affine BackgroundAlpha/BackgroundImage filterRes tests still fail, as do several Background publication/retry tests and separate ClipPath/Use suites. Next priority: isolate affine filterRes sampling with a grouped same-sample diagnostic; then work on snapshot/retry publication. Overall CI remains red and SVG conformance remains incomplete.
+
+
+## L2635 — Retry publication investigation queued
+
+- Run #19046 exact test commit b345657d: Test failed / Vet passed under Go 1.23.0. The targeted Pattern retry fixture test passed (not present in failures).
+- Focused failure selected: TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure. Rollback after the forced allocation failure preserves destination, backdrop, frame, pixel budget and stacks; retry after replacing backdrop with green leaves destination unchanged at `(7,13,19,23)` instead of green. Related mask/filter sibling retry paints visible output but does not publish that output to the parent Background surface.
+- The likely layer is successful result publication between applySVGFilter and renderNodeWithBackgroundCapture, but the exact fault has not yet been proven. Do not patch the shared raster sampler or cache invalidation to address this symptom. Next inspect filter/mask/clip caller composition and retry's actual returned output before changing production code.
+- No production code change in this checkpoint. Current main has docs-only commits after the tested SHA; no exact-current-head green CI.
