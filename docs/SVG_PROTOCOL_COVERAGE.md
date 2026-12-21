@@ -17073,3 +17073,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Corrected the two objectBoundingBox turbulence fixtures so the filter region itself is also normalized objectBoundingBox geometry (0,0,1,1). Previously the fixture mixed a user-space filter region with a normalized primitive reference, invalidating the equivalence oracle.
 - The tests now compare omitted primitive geometry against an explicit tile in a consistent coordinate system, including the rotated-target case.
 - **Status:** test fixture correction committed as `53d2d875d226b6f66216eb70af4790d8f8ecd85c`; CI has not yet returned a runner-backed result. Integer raster bounds remain a separate precision concern.
+
+## Execution checkpoint — reflected objectBoundingBox Stitch case (2026-12-22)
+
+- Added a reflected-target public-render comparison for omitted versus explicit normalized primitive tile geometry. The filter and primitive both use objectBoundingBox coordinates, and the target has fractional bounds.
+- This complements the rotation case and checks reflection sign handling without treating the device AABB as the source geometry.
+- **Status:** committed as `fac2b8875a410ed839733c4e611d5132abd4e416`; CI result not yet available. Test execution and exact float-bound propagation remain open.
