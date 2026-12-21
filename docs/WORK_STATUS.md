@@ -1939,3 +1939,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Focused failure selected: TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure. Rollback after the forced allocation failure preserves destination, backdrop, frame, pixel budget and stacks; retry after replacing backdrop with green leaves destination unchanged at `(7,13,19,23)` instead of green. Related mask/filter sibling retry paints visible output but does not publish that output to the parent Background surface.
 - The likely layer is successful result publication between applySVGFilter and renderNodeWithBackgroundCapture, but the exact fault has not yet been proven. Do not patch the shared raster sampler or cache invalidation to address this symptom. Next inspect filter/mask/clip caller composition and retry's actual returned output before changing production code.
 - No production code change in this checkpoint. Current main has docs-only commits after the tested SHA; no exact-current-head green CI.
+
+
+## L2690 — Fixture issue corrected, CI pending
+
+- `TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure` used `svgStyle{}` for both direct `applySVGFilter` calls. That zero-value style has opacity 0; `applySVGFilter` correctly applies that opacity to the result, explaining why the destination stayed unchanged even though BackgroundImage was refreshed.
+- Both calls now use `inheritedSVGStyleForNode(target)`. Commit: `6dcd6dc1396f19c48174865b2f0d94ead54b4669` (test-only). Exact-SHA CI must verify before completion.
+- This removes the retry test's false signal; it does not fix the independent Filter/Mask sibling publication regression. Affine filterRes Background mismatch remains open. Production code unchanged.

@@ -3213,3 +3213,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Next focused defect: TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure. First invocation's failure/rollback checks pass; after mutating the same backdrop to green and retrying with one valid primitive, output remains the original destination `(7,13,19,23)` rather than green. Neighboring TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry shows visible retry output but stale parent Background (red rather than green). These point to a publication/commit boundary issue, not the raster sampler.
 - `applySVGFilter` and `renderNodeWithBackgroundCapture` were reviewed at their entry/publication boundaries; no safe production change has yet been proven. Next: trace the successful `applySVGFilter` result through its caller and the post-filter/mask/clip composition order, then add a focused regression if the exact missing publication point is established.
 - The affine Background filterRes mismatch remains a separate issue. No production code changed here; repository-wide tests remain red and conformance incomplete.
+
+
+## L2710 — Retry test fixture corrected; awaiting CI (2026-12-22)
+
+- Commit `6dcd6dc1396f19c48174865b2f0d94ead54b4669` changes only `background_test.go`.
+- Root cause of the BackgroundImage retry test's unchanged destination was a zero-value `svgStyle{}` passed to `applySVGFilter`, making computed element opacity zero. The filter output was therefore composited with zero opacity. Both first and retry invocations now use `inheritedSVGStyleForNode(target)` so the fixture uses normal SVG initial/inherited style values.
+- This is a test-fixture correction, not a production BackgroundImage snapshot fix. Wait for CI on the exact commit. Remaining Filter/Mask parent snapshot retry and affine filterRes defects stay open.

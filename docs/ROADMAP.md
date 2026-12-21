@@ -1807,3 +1807,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Exact Run #19046 log confirms Test failed / Vet passed on b345657d (Go 1.23.0). Targeted Pattern retry fixture test is no longer failing.
 - Two focused remaining regressions: BackgroundImage snapshot retry returns unchanged destination `(7,13,19,23)` after a forced allocation failure and subsequent green-backdrop retry; Filter/Mask sibling retry updates visible output but leaves parent Background stale red. Investigate successful output publication and wrapper commit order before touching shared sampler/cache paths.
 - Affine filterRes BackgroundAlpha/Image mismatch remains separate. No production fix accepted in this checkpoint; suite is red and protocol coverage is incomplete.
+
+
+### BackgroundImage retry fixture correction — 2026-12-22
+
+- The retry test supplied zero-value `svgStyle{}` to `applySVGFilter`, so element opacity was 0 and a valid filter result was composited invisibly. Replaced both fixture arguments with `inheritedSVGStyleForNode(target)`.
+- Test-only commit `6dcd6dc1396f19c48174865b2f0d94ead54b4669`; awaiting exact-commit CI. Filter/Mask snapshot publication and affine filterRes issues remain unresolved.
