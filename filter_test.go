@@ -24981,7 +24981,7 @@ func TestSVGFilterSurfaceNormalUsesAnisotropicKernelsAtNonZeroOriginEdges(t *tes
 			setLightingAlpha(src, x, y, uint8(alphaX*float64(x-bounds.Min.X)+alphaY*float64(y-bounds.Min.Y)))
 		}
 	}
-	want, ok := (svgFilterVector3{x: -alphaX / 255, y: -alphaY / 255, z: 1}).normalized()
+	want, ok := (svgFilterVector3{x: -2 * alphaX / 255, y: -2 * alphaY / 255, z: 1}).normalized()
 	if !ok {
 		t.Fatal("failed to normalize expected normal")
 	}
@@ -55302,7 +55302,7 @@ func TestSVGFilterLightingRotatedSobelKernelAtAllImageEdges(t *testing.T) {
 		}
 	}
 	rotation := matrix{a: 0, b: 1, c: -1, d: 0}
-	gradientX, gradientY := alphaX/255, alphaY/255
+	gradientX, gradientY := 2*alphaX/255, 2*alphaY/255
 	want, ok := (svgFilterVector3{x: -gradientX, y: -gradientY, z: 1}).normalized()
 	if !ok {
 		t.Fatal("failed to normalize expected planar surface normal")
@@ -55336,7 +55336,7 @@ func TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges(t *testing.T) {
 	}
 	transform := matrix{a: 1, b: 0.35, c: 0.6, d: 1}
 	const kernelX, kernelY = 0.65, 1.4
-	want, ok := (svgFilterVector3{x: -alphaX / 255, y: -alphaY / 255, z: 1}).normalized()
+	want, ok := (svgFilterVector3{x: -2 * alphaX / 255, y: -2 * alphaY / 255, z: 1}).normalized()
 	if !ok {
 		t.Fatal("failed to normalize expected sheared planar surface normal")
 	}
@@ -55520,8 +55520,9 @@ func TestSVGFilterLightingLatticeNormalIsInRasterDeviceFrame(t *testing.T) {
 	// The source alpha plane has a constant raster-space gradient. The
 	// lattice normal helper must map its Sobel gradient back to that same
 	// device frame, independent of lattice rotation, shear, and spacing.
-	gradientX := surfaceScale * 4 / 255
-	gradientY := surfaceScale * 4 / 255
+	// SVG 1.1 uses FACTOR=1/4 with the interior Sobel weights summing to 8.
+	gradientX := surfaceScale * 8 / 255
+	gradientY := surfaceScale * 8 / 255
 	want, ok := (svgFilterVector3{x: -gradientX, y: -gradientY, z: 1}).normalized()
 	if !ok {
 		t.Fatal("invalid expected device-space normal")
@@ -55604,7 +55605,9 @@ func TestSVGFilterSpotLightLatticePixelFactorMatchesRasterOnIdentityGrid(t *test
 	cone := 42.0
 	angles = append(angles, &cone)
 	for _, limitingCone := range angles {
-		got, err := svgFilterSpotLightLatticePixelFactor(heightMap, 2, 8, 1.75, light, target, 3, limitingCone, lattice)
+		latticeX, latticeY := lattice.rasterToLattice.point(2.5, 8.5)
+		lx, ly := int(math.Floor(latticeX)), int(math.Floor(latticeY))
+		got, err := svgFilterSpotLightLatticePixelFactor(heightMap, lx, ly, 1.75, light, target, 3, limitingCone, lattice)
 		if err != nil {
 			t.Fatalf("lattice spotlight factor (cone %v): %v", limitingCone, err)
 		}
