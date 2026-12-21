@@ -2996,3 +2996,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `45531ac7d7b6866608794a0451ff1c4247f5711e`. Run #19031 (`50846006023`) is pending, so execution is not yet verified.
 - Also identified a separate cluster of nested `svg` direct-child fixtures in clipPath allocation/retry tests; these are not being silently enabled because the current SVG 1.1/CSS Masking clipPath child-content rule restricts direct children to shapes, text, and use. Review and correct those fixtures independently.
 - No new test files created; all related cases remain grouped in `clip_test.go`.
+
+
+## L2633 — ClipPath fixture conformance and fractional edge correction (2026-12-22)
+
+- Parsed the full #19029 test log. The nested ClipPath tests failed because they put direct `g` / nested `svg` children inside `clipPath`, which violates CSS Masking Level 1 §6.1's content model. Replaced the engine viewport tests with a single table-driven invalid-child rejection test and rewrote synthetic allocation/reuse fixtures to valid shape children with nested `clip-path` references.
+- Removed nested SVG viewport allocation stages from the ClipPath-only synthetic trees; nested SVG viewport budget behavior remains covered by the separate valid nested-SVG document tests.
+- Corrected the nested viewport + ClipPath fractional boundary assertion: quarter-pixel translation produces a legitimate edge coverage of 64/255; tests now allow up to that antialias fringe and still reject larger leakage.
+- Commits: `9f8cce90`, `e0d0a60f`, `87a9ec7f`. Latest exact-head CI #19034 pending; no pass claimed. #19031–#19033 cancelled as superseded.
+- Next: check #19034 logs and tune allocation stage boundaries only if needed; then investigate skewX/skewY/centered-rotation ClipPath output and continue Background/filterRes recovery.
