@@ -1698,3 +1698,8 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19006 is in progress; its Test step is running and Vet has not started. No pass/fail claim is made for `ffadddc` yet.
 - Current implementation already has dedicated BackgroundImage/BackgroundAlpha filterRes paths and grouped coverage for device, square, anisotropic and combined cases. P2 remains 70% implementation-oriented, not accepted. Runtime evidence and reference-renderer comparison are still required.
 - **Next:** poll #19006 and inspect exact test output; fix only reproduced defects, continue Background Inputs C5, and then proceed to Filter Effects / Pattern work. CI failure does not stop independent development.
+
+
+### Run #19005 failure signatures
+
+- Background filterRes exact failures: BackgroundImage-only outside-target pixel R=253 vs 255; BackgroundAlpha-only outside-target alpha=129 vs 128; combined BackgroundImage/BackgroundAlpha outside-target alpha=160 (device) / 148 (filterRes) vs 128. Treat these as real pixel mismatches on SHA `72419b9`; compare the exact newer Run #19006 before changing code or test oracles.
