@@ -1094,3 +1094,11 @@ Last updated: 2026-12-21
 - Plan status: test authoring — **complete**; exact-HEAD Go Test — **pending**; Vet — **pending**; independent renderer comparison — **pending**; conformance acceptance — **not complete**.
 - CI: no commit-specific workflow run or status check has yet been returned for the current sequence. This is unavailable evidence, not a pass. Recheck Actions and diagnose any actual failures when the run becomes visible.
 - Next: validate this exact HEAD, then proceed with declared-region lifecycle edge cases and the wider SVG 1.1 Filter Effects audit. Do not pause feature work solely because CI is queued or unavailable.
+## L2563 — Separate clipped CURRENT region from declared feTile period in regressions (2026-12-21)
+
+- L2561 now checks that duplicate named-result publication updates `currentRegion` to the latest clipped output while retaining the independently supplied declared tile rectangle in `currentTileRegion` and `resultTileRegions`.
+- L2562 now checks the empty clipped CURRENT rectangle separately from its named declared zero-width tile rectangle.
+- Test commit: `58c8a3e97c9eed128ee29794f98650882e2befa5`.
+- Plan status: regression assertions — **complete**; exact-HEAD Go Test — **pending**; Vet — **pending**; independent renderer comparison — **pending**; conformance acceptance — **not complete**.
+- CI status: checked exact HEAD; workflow lookup and combined status are recorded separately below. Missing runs/checks are not interpreted as success. Continue development while CI is unavailable.
+- Next: SourceGraphic/SourceAlpha lifetime and primitive region transitions; then the next Filter Effects specification clause group.
