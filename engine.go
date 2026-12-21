@@ -10619,7 +10619,7 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 
 
 func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNode) bool {
-	if n == nil || n.namespaceURI != svgNamespaceURI || n.name != "use" {
+	if !isSVGElementNode(n) || n.name != "use" {
 		return false
 	}
 	href, ok := n.attrs["href"]
@@ -10628,7 +10628,7 @@ func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNod
 	}
 	id := svgNodeLocalFragmentReference(n, href)
 	target := ids[id]
-	if target == nil || target.namespaceURI != svgNamespaceURI {
+	if !isSVGElementNode(target) {
 		return false
 	}
 	switch target.name {
@@ -10643,7 +10643,7 @@ func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNod
 }
 
 func svgClipPathChildIsGeometry(n *svgNode) bool {
-	if n == nil || n.namespaceURI != svgNamespaceURI {
+	if !isSVGElementNode(n) {
 		return false
 	}
 	switch n.name {
@@ -11148,8 +11148,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// own clip-rule declaration is honored without affecting normal paints.
 		clipStyle.clipGeometry=true
 		for _,child:=range clip.children {
-			if child.namespaceURI != svgNamespaceURI {
-				return fmt.Errorf("%w: non-SVG child in SVG 1.1 clipPath", ErrUnsupportedElement)
+			if !isSVGElementNode(child) {
+				// Foreign-namespace children do not become SVG clip geometry.
+				// Namespace-empty nodes are retained for internal/programmatic
+				// SVG trees, consistent with the renderer's SVG-node predicate.
+				continue
 			}
 			switch child.name {
 			case "desc", "title", "metadata",
