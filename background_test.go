@@ -4273,8 +4273,10 @@ func TestNestedNewScopeBackgroundAlphaIncludesAncestorBackdrop(t *testing.T) {
 	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
 		t.Fatalf("render nested BackgroundAlpha filter: %v", err)
 	}
-	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 85, G: 0, B: 170, A: 192}) {
-		t.Fatalf("nested ancestor-alpha composite = %#v, want red/blue blend with alpha 192", got)
+	// image.RGBA stores premultiplied channels: the 1/3 red and 2/3 blue
+	// blend at alpha 192 is stored as red=64 and blue=128.
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 64, G: 0, B: 128, A: 192}) {
+		t.Fatalf("nested ancestor-alpha composite = %#v, want premultiplied red/blue blend with alpha 192", got)
 	}
 }
 
