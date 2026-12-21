@@ -1063,3 +1063,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 - Added a focused test of region-masked half-alpha accumulation followed by the production BackgroundAlpha rasterizer for device, 8×8, and 13×11 raster sizes. It checks that exterior pixels stay transparent, RGB stays zero, and resampling never amplifies the captured alpha.
 - Commit `247dbee`; implemented-unverified pending CI. The composed-affine renderer mismatch remains open; this test narrows the diagnostic boundary but does not claim the root cause is fixed.
+
+
+## Current checkpoint — transformed BackgroundAlpha capture diagnostic (2026-12-21)
+
+- Active branch: `main`. Latest code-bearing commit inspected: `247dbecee7b97687e8ab94a5ecd09988d356a372`; later commits through `7e9b982f3208f24d52f7d96deb9d191016b59b38` update planning/diagnostic records only.
+- Added `TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels` to the existing `background_test.go`. It exercises rotated/sheared region-masked accumulation followed by the production BackgroundAlpha rasterizer for device, square filterRes, and anisotropic filterRes sizes. It checks transparent exterior pixels, alpha-only RGB, and no alpha amplification. No new test file or production behavior change.
+- Exact-code-HEAD GitHub Actions Run #19004 (ID `50819473690`, SHA `247dbecee7b97687e8ab94a5ecd09988d356a372`) has started on a runner: checkout and Go setup succeeded; `go test ./...` is in progress; Vet has not started. This is not a pass. Earlier Run #18816 failed Test while Vet passed, with broad pre-existing Background/Filter, feImage/Pattern/Mask, ClipPath, CSS, geometry and Use/viewport failure clusters; do not attribute all historical failures to this diagnostic commit without exact-SHA evidence.
+- P2 Background Inputs remains 70% planning estimate, in progress; C5 execution and independent-renderer acceptance remain open. No global SVG coverage percentage is claimed.
+- Next: obtain Run #19004 Test/Vet results. If it fails, retrieve diagnostics and fix reproducible compile/test defects without stopping other work. Independently, continue the composed-affine nested-SVG discrepancy by tracing capture, filter raster input, and final composite boundaries; keep assertions strict and tests grouped in `background_test.go` / `filter_test.go`.
