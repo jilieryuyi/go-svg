@@ -970,3 +970,11 @@ Last updated: 2026-12-21
 - L2548 Run #18748 (ID `50712625843`) was in progress at last check. It targets the previous code SHA and does not validate L2549.
 - L2549: authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Overall SVG 100% coverage is not achieved.
 - Next: objectBoundingBox degenerate inputs with non-origin filter clipping, then normative primitive subregion/default/clipping cross-check.
+
+## 2026-12-21 — L2550 development checkpoint
+
+- Active branch: `main`; latest code-bearing commit: `6ba1abf92ac1f8e88ecd58f536d5645103d7bd4b`.
+- Added three non-origin filter clipping/empty-default cases in existing `filter_test.go`; no new test file or production change.
+- L2549 Run #18749 (ID `50712830193`) is in progress for SHA `b33ef0e7`; it does not validate L2550. L2548 Run #18748 was cancelled by subsequent push.
+- L2550: authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Overall SVG 100% coverage not achieved.
+- Next: objectBoundingBox clipping with non-origin filterRegion, then normative Filter Effects cross-check.
