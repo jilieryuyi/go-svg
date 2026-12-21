@@ -1683,3 +1683,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Extended the existing composed-affine nested SVG regression to verify complete RGBA output, not alpha alone, for device raster and both filterRes configurations. The expected in-region result is premultiplied red-over-green; exterior pixels must remain half-alpha green.
 - Commit `29c5efc`; CI not yet verified. No production implementation changed.
+
+
+## 2026-12-21 — Transformed capture-to-raster diagnostic
+
+- Added a single consolidated test in `background_test.go` covering rotated/sheared region accumulation and subsequent BackgroundAlpha raster materialization at device, square, and anisotropic resolutions. It asserts captured interior/exterior behavior and alpha-only raster invariants.
+- Commit `247dbee`; no production change. CI pending.
