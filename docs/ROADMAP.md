@@ -2239,3 +2239,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Validation: exact-head Actions run has not yet appeared in the visible run listing. Runtime Test/Vet and independent-renderer comparison remain unverified; no protocol coverage credit is awarded.
 - Plan status: affine + filterRes regression authored 100%; exact-head execution 0%; independent renderer 0%; exact floating-point pre-raster input-subregion propagation remains an implementation follow-up.
 - Next: obtain exact-head Test/Vet evidence; if the regression distinguishes omitted and explicit regions, trace and preserve primitive-space floating-point input bounds before raster clipping. Continue SVG clause audit independently of CI queue state.
+
+
+## L2574 — triage historical exact-head CI failure (2026-12-22)
+
+- Retrieved completed Actions Run #19157 (ID 50887277036), exact HEAD 261e5a6a61e281e62c649ced718e29c9363f9f9a. Go Test failed; Go Vet succeeded; diagnostics artifact was uploaded.
+- The test log contains 2,844 failing test/subtest markers. The leading clusters include BackgroundImage/BackgroundAlpha scope and filterRes behavior, nested feImage/Pattern cache and allocation rollback, ClipPath geometry/reference behavior, and Use/Symbol viewport/style/clip behavior. These are historical failures on 261e5a6, not yet attributable to current HEAD.
+- The current branch has since advanced 46 commits; filter.go changed after that run while engine.go and several large regression files are unchanged. Therefore the historical failure set must be rechecked against the latest source rather than mass-edited or treated as a current baseline.
+- Exact-head Run #50891285556 for test commit a7040910710786c419b3485b3c5aa0f33d3b278a is pending and has no job result yet. Test/Vet acceptance remains open.
+- **P0 status:** historical failure diagnostics retrieved 100%; current-head reproduction 0%; root-cause fixes 0%. Continue development while the current run waits; fix only reproducible defects and preserve strict regression assertions.

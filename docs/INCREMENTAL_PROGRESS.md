@@ -3642,3 +3642,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: a7040910710786c419b3485b3c5aa0f33d3b278a.
 - Validation: the exact-head Actions run is not yet visible in the run listing. No local Go execution is available in this connector workflow; Test/Vet and reference-renderer parity are not claimed.
 - Next: inspect exact-head Actions when registered; then use the regression outcome to decide whether inherited input subregions must retain exact primitive-space float bounds rather than reconstructing them from integer raster rectangles.
+
+
+## L2874 — inspect failed historical Go CI diagnostics (2026-12-22)
+
+- Retrieved Run #19157 (50887277036) logs and artifact metadata for exact SHA 261e5a6a61e281e62c649ced718e29c9363f9f9a. Go Test failed with 2,844 failing test/subtest markers; Go Vet completed successfully.
+- Leading failure clusters: nested BackgroundImage/BackgroundAlpha and filterRes semantics; feImage/Pattern cache ownership and allocation rollback; ClipPath geometry/reference handling; Use/Symbol viewport, style, and clip behavior.
+- This run predates 46 subsequent commits and is not current-head evidence. filter.go changed after the failed SHA; the current exact-head run #50891285556 for a704091 is pending with no job result. Do not bulk-change expectations or call the current branch failed until its exact-head diagnostics arrive.
+- **Next:** continue with exact-head run #50891285556; once it starts, separate regressions that persist from issues already corrected by later filter changes. Keep P0 CI repair active without stopping independent SVG protocol work.
