@@ -1530,3 +1530,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `48f423ff` added a second full-frame backdrop copy and CI exposed budget regressions in BackgroundAlpha reuse and BackgroundImage-only cases. This approach is superseded.
 - Current `main` captures only the required normal filter input raster before SourceGraphic: BackgroundImage when needed, Alpha-only when Image is not needed, and lazy Alpha derivation from the pinned Image when both are used. This avoids extra copy overhead while fixing capture timing.
 - Latest exact-HEAD workflow `50760420167` is queued; implementation remains pending validation.
+
+
+## Current main checkpoint — Backdrop invocation snapshot repair (2026-12-21)
+
+- Active branch: `main`; latest inspected source commit: `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b`.
+- Runs #18813–#18815 failed compilation in the Background input refactor (`invocation` undefined, then unused `backgroundFrameResolved`). The latest source commit removes the obsolete local.
+- Exact-head Run #18816 (`50760420167`) checked out the corrected source, installed Go 1.23.0, and started `go test ./...`; Test remains in progress and Vet is pending. No successful validation is claimed.
+- Current priorities: P0 exact-head Test/Vet result and compile/test repair; P1 BackgroundImage/BackgroundAlpha invocation-entry snapshot, shared pixel budget and nested resource isolation; P2 normative Filter Effects primitive/region matrix. SVG protocol acceptance remains open; no percentage is published.
+- Continue directly on `main`; keep tests grouped in existing module files. CI failure is non-blocking for development, but failed/skipped/queued checks are never counted as passes.
