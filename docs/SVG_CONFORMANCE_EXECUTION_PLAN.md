@@ -632,3 +632,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This is a focused geometry/mapping regression for the raster-space helper. It does not claim complete pixel-center edge parity for arbitrary affine transforms or full SVG Filter Effects conformance.
 - **Status:** test added to the working change; execution and exact-HEAD CI validation pending.
 - **Next:** validate the focused test and full suite on CI; inspect any failure without stopping the conformance work. Then extend the same mapping audit to fractional transformed origins and final raster-to-device sampling, only adding cases not already covered.
+
+
+
+## L2588 — SVG filterRes whitespace and separator grammar (2026-12-21)
+
+- Expanded the existing `TestParseSVGFilterRes` table in `filter_test.go`; no new test file or duplicate parser harness.
+- Added leading/trailing and mixed SVG whitespace coverage, comma-separated values without post-comma whitespace, and rejection of vertical-tab/form-feed separators (which are not SVG whitespace).
+- This is parser-tokenization coverage only; numeric range, truncation, omitted/one/two-value handling and malformed separators remain covered by the existing table.
+- **Status:** test cases committed; exact-HEAD CI validation pending.
+- **Next:** review parser behavior against SVG number-list/comma-wsp grammar and keep extending the shared parser test table only for demonstrable uncovered cases.
