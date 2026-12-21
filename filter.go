@@ -1615,137 +1615,50 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		return emptyBackground, nil
 	}
 	materializePaint := func(name string) (*image.RGBA, error) {
-		if img := paintInputs[name]; img != nil { return img, nil }
+		if img := paintInputs[name]; img != nil {
+			return img, nil
+		}
 		paintSurface, releasePaint, allocErr := budget.allocate(dst.Bounds())
-		if allocErr != nil { return nil, allocErr }
-		// A solid FillPaint/StrokePaint is conceptually infinite: its value is
-		// independent of the target geometry. Materialize that constant over
-		// the filter input region instead of rasterizing only covered geometry.
-		// Paint servers and context paints retain the geometry-aware renderer
-		// path below because their sampling context is spatially dependent.
-		computedPaint := styleFor(n, parent)
-		var solidPaint color.Color
-		var solidOpacity float64
-		var hasSolidPaint bool
-		if name == "FillPaint" && computedPaint.fillRef == "" && !computedPaint.fillPaintContext && computedPaint.fill != nil {
-			solidPaint, solidOpacity, hasSolidPaint = computedPaint.fill, computedPaint.fillOpacity, true
-		} else if name == "StrokePaint" && computedPaint.strokeRef == "" && !computedPaint.strokePaintContext && computedPaint.stroke != nil {
-			solidPaint, solidOpacity, hasSolidPaint = computedPaint.stroke, computedPaint.strokeOpacity, true
+		if allocErr != nil {
+			return nil, allocErr
 		}
-		if hasSolidPaint {
-			nrgba := color.NRGBAModel.Convert(solidPaint).(color.NRGBA)
-			nrgba.A = uint8(math.Round(float64(nrgba.A) * math.Max(0, math.Min(1, solidOpacity))))
-			draw.Draw(paintSurface, paintSurface.Bounds(), &image.Uniform{C: nrgba}, image.Point{}, draw.Src)
-			clipFilterSurface(paintSurface, region)
-			rasterPaint, materializeErr := invocation.materializeDeviceInput(paintSurface)
-			releasePaint()
-			if materializeErr != nil { return nil, materializeErr }
-			paintInputs[name] = rasterPaint
-			solidPaintInputs[name] = true
-			return rasterPaint, nil
-		}
-		// Spatial paint servers must be sampled as paint fields, not rendered
-		// through the target's geometry mask. Resolve the same sampler used by
-		// ordinary fill/stroke rendering and preserve its local object bounds
-		// plus the complete local-to-device transform.
-		paintStyle := computedPaint
-		var paint svgPaint
-		paintOpacity := paintStyle.fillOpacity
-		if name == "StrokePaint" {
-			paint = resolveStrokeSVGPaint(paintStyle, gradients, patterns)
-			paintOpacity = paintStyle.strokeOpacity
-		} else {
-			paint = resolveSVGPaint(paintStyle, gradients, patterns)
-		}
-		if paint != nil {
-			selectedXHeight, xHeightErr := svgComputedFontXHeight(paintStyle, budget)
-			if xHeightErr != nil {
-				releasePaint()
-				return nil, xHeightErr
-			}
-			paintStyle.xHeight = selectedXHeight
-			rootFontSize := rootComputedFontSize(n)
-			viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
-			parentViewportWidth, parentViewportHeight := viewportWidth, viewportHeight
-			if viewportWidth <= 0 || viewportHeight <= 0 {
-				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
-				viewportWidth, viewportHeight = parentViewportWidth, parentViewportHeight
-			}
-			if n.name == "svg" {
-				parentViewportWidth, parentViewportHeight = budget.viewportWidth, budget.viewportHeight
-				if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
-					parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
-				}
-				viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight,
-					paintStyle.fontSize, rootFontSize, paintStyle.xHeight)
-			}
-			paintBounds, boundsErr := nodeGeometryBoundsWithViewport(n, ids, useStack,
-				viewportWidth, viewportHeight, paintStyle.fontSize, rootFontSize,
-				budget, svgBoundsOptions{parentStyle: parent})
-			if boundsErr != nil {
-				releasePaint()
-				return nil, boundsErr
-			}
 
-			// applySVGFilter is called from renderNode before renderNodeContent
-			// applies the target's local transform. Reconstruct that transform
-			// for spatial paint sampling; SourceGraphic is separately re-rendered
-			// from the parent matrix so its transform is applied exactly once.
-			transformViewportWidth, transformViewportHeight := viewportWidth, viewportHeight
-			if n.name == "svg" {
-				transformViewportWidth, transformViewportHeight = parentViewportWidth, parentViewportHeight
-			}
-			var targetViewBox floatBounds
-			targetHasViewBox := false
-			if n.name == "svg" {
-				vx, vy, vw, vh, present, viewErr := parseViewBox(n.attrs["viewBox"])
-				if viewErr != nil {
-					releasePaint()
-					return nil, viewErr
-				}
-				if present && vw >= 0 && vh >= 0 {
-					targetViewBox = floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}
-					targetHasViewBox = true
-				}
-			}
-			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
-				transformViewportWidth, transformViewportHeight, paintStyle.fontSize, rootFontSize,
-				budget, parent, targetViewBox, targetHasViewBox)
-			if transformErr != nil {
-				releasePaint()
-				return nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
-			}
-			localToDevice, composeErr := multiplyFiniteMatrices(m, targetTransform)
-			if composeErr != nil {
-				releasePaint()
-				return nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
-			}
-			targetVisible := true
-			if n.name == "svg" {
-				var viewportErr error
-				localToDevice, targetVisible, viewportErr = nestedSVGViewportMatrix(n, localToDevice,
-					viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight,
-					paintStyle.fontSize, rootFontSize, paintStyle.xHeight)
-				if viewportErr != nil {
-					releasePaint()
-					return nil, viewportErr
-				}
-			}
-			if targetVisible && paintBounds.usable() && localToDevice.finite() {
-				sampleBounds := paintSurface.Bounds().Intersect(region)
-				for y := sampleBounds.Min.Y; y < sampleBounds.Max.Y; y++ {
-					for x := sampleBounds.Min.X; x < sampleBounds.Max.X; x++ {
-						paintColor := paint.colorAt(float64(x)+0.5, float64(y)+0.5, paintBounds, localToDevice)
-						if paintColor != nil {
-							paintSurface.Set(x, y, withOpacity(paintColor, paintOpacity))
-						}
-					}
-				}
-			}
+		// FillPaint and StrokePaint are the target's actual painted geometry,
+		// not an unbounded color field sampled across its geometry bounds.
+		// Render a shallow target instance with only the requested paint
+		// channel enabled. This reuses the normal shape/text/path rasterizers,
+		// including gradient and Pattern sampling, while keeping the target's
+		// local transform in the ordinary renderNode path exactly once.
+		paintTarget := *n
+		paintTarget.attrs = make(map[string]string, len(n.attrs)+1)
+		for key, value := range n.attrs {
+			paintTarget.attrs[key] = value
+		}
+		overrides := []string{
+			"filter:none!important",
+			"clip-path:none!important",
+			"mask:none!important",
+			"opacity:1!important",
+			"marker-start:none!important",
+			"marker-mid:none!important",
+			"marker-end:none!important",
+		}
+		if name == "FillPaint" {
+			overrides = append(overrides, "stroke:none!important")
+		} else {
+			overrides = append(overrides, "fill:none!important")
+		}
+		if style := strings.TrimSpace(paintTarget.attrs["style"]); style != "" {
+			paintTarget.attrs["style"] = style + ";" + strings.Join(overrides, ";")
+		} else {
+			paintTarget.attrs["style"] = strings.Join(overrides, ";")
+		}
+		if renderErr := renderNode(paintSurface, &paintTarget, parent, m,
+			gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
+			releasePaint()
+			return nil, renderErr
 		}
 		clipFilterSurface(paintSurface, region)
-		// The paint field is now in device coordinates. Transfer it through
-		// the invocation's bounded ownership boundary before filter evaluation.
 		rasterPaint, materializeErr := invocation.materializeDeviceInput(paintSurface)
 		releasePaint()
 		if materializeErr != nil {
