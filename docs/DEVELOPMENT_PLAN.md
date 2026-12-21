@@ -324,3 +324,13 @@
 - 本轮增量：在既有 `use_test.go` 新增 `TestUseSymbolStylesheetCSSMathDimensionsMatchExplicitViewport`；以父视口 100×60 计算 `calc(50% - 10px)` 为 40、`min(50%, 20px)` 为 20，并与显式 40×20 的完整栅格逐字节比较，同时检查视口边界。
 - 不新增测试文件，不改生产代码；此前已有 CSS selector specificity、custom property、普通 SVG viewport、geometry bounds 等测试，本项专门补足 CSS math 函数的端到端级联/渲染链路。
 - 测试编写 100%；focused/full/vet/精确 SHA CI 与规范验收待验证。若执行暴露真实实现差异，再增量修复。
+
+
+### DEV-021：历史 CI 失败簇的断言有效性审查
+
+- 状态：**首个确定的测试缺陷已修正；其余失败簇待逐项复核**
+- 依据：DEV-018 测试 SHA `464b43e92df674538a43d01648aa3723b400f1b7` 的失败诊断 artifact（Run `50906392182`）。
+- 已确认一项非生产代码问题：`TestUseXLinkHrefFallbackWithAlternatePrefix` 创建 2×2 输出图像，却读取 `img.At(1, 4)`，采样点位于图像边界之外，导致错误的透明像素断言。
+- 修正提交：`aa2ffc2ef4a4bdb0a6d309ad48c92217d85fde06`，采样坐标改为图像内部的 `(1,1)`。当前解析器已将任意前缀绑定的 XLink href 归一化为兼容引用属性，因此本项不应修改生产逻辑。
+- 后续按失败模块检查测试本身的坐标、预期值和规范语义，再区分真实实现缺陷；不能一次性放宽断言或删除失败用例。
+- 当前修正尚未由最新 SHA CI 验证。
