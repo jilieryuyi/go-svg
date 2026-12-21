@@ -48117,6 +48117,42 @@ func TestSVGFilterRasterTileInputRegion(t *testing.T) {
 
 // L1940: one filterRes invocation owns SourceGraphic, lazily materialized
 // SourceAlpha, named results, CURRENT, regions, and all budget releases.
+func TestSVGFilterRasterInvocationPublishesFloatDeclaredRegions(t *testing.T) {
+	bounds := image.Rect(0, 0, 16, 12)
+	space, err := newSVGFilterRasterSpace(bounds, bounds.Dx(), bounds.Dy())
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(bounds, space)
+	if err != nil { t.Fatal(err) }
+	invocation, err := newSVGFilterRasterInvocation(context, nil, &temporarySurfaceBudget{})
+	if err != nil { t.Fatal(err) }
+	defer invocation.Close()
+
+	surface, release, err := invocation.allocateSurface()
+	if err != nil { t.Fatal(err) }
+	declared := floatBounds{minX: 1.25, minY: 2.5, maxX: 8.75, maxY: 9.125, valid: true}
+	if err := invocation.commitPrimitiveWithFloatDeclaredRegion(surface, image.Rect(1, 2, 9, 10), declared, "fractional", release); err != nil {
+		release()
+		t.Fatal(err)
+	}
+	if invocation.currentTileFloatRegion != declared {
+		t.Fatalf("CURRENT float region = %#v, want %#v", invocation.currentTileFloatRegion, declared)
+	}
+	if invocation.resultTileFloatRegions["fractional"] != declared {
+		t.Fatalf("named float region = %#v, want %#v", invocation.resultTileFloatRegions["fractional"], declared)
+	}
+	if got, want := invocation.currentTileRegion, image.Rect(1, 2, 9, 10); got != want {
+		t.Fatalf("outward raster region = %v, want %v", got, want)
+	}
+}
+
+func TestFloatBoundsOutwardRectRoundsOnlyAtRasterBoundary(t *testing.T) {
+	bounds := floatBounds{minX: -1.25, minY: 2.125, maxX: 4.01, maxY: 7.75, valid: true}
+	got := floatBoundsOutwardRect(bounds, image.Rect(0, 0, 8, 8))
+	if want := image.Rect(0, 2, 5, 8); got != want {
+		t.Fatalf("outward raster bounds = %v, want %v", got, want)
+	}
+}
+
 func TestSVGFilterRasterInvocationOwnsInputsAndResults(t *testing.T) {
 	space, err := newSVGFilterRasterSpace(image.Rect(0, 0, 4, 4), 8, 8)
 	if err != nil {

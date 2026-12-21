@@ -1791,7 +1791,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 			}
 		}
-		defaultPrimitiveRegion := svgFilterRasterPrimitiveInputRegion(invocation.context, p, invocation.currentTileRegion, region, invocation.resultTileRegions)
+		filterFloatRegion := floatBoundsFromRect(invocation.context.deviceRectToRaster(region))
+		defaultPrimitiveFloatRegion := filterPrimitiveInputFloatRegion(p, invocation.currentTileFloatRegion, filterFloatRegion, invocation.resultTileFloatRegions)
+		defaultPrimitiveRegion := floatBoundsOutwardRect(defaultPrimitiveFloatRegion, invocation.context.rasterBounds())
 		primitiveRegion, regionErr := svgFilterRasterPrimitiveRegion(invocation.context, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
 		if regionErr != nil { return regionErr }
 		declaredPrimitiveRegion, declaredRegionErr := svgFilterRasterPrimitiveDeclaredRegion(invocation.context, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
@@ -2464,7 +2466,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
 			resultName := trimSVGWhitespace(p.attrs["result"])
-			if commitErr := invocation.commitPrimitiveWithDeclaredRegion(out, primitiveRegion, declaredPrimitiveRegion, resultName, release); commitErr != nil { return commitErr }
+			if commitErr := invocation.commitPrimitiveWithFloatDeclaredRegion(out, primitiveRegion, floatBoundsFromRect(declaredPrimitiveRegion), resultName, release); commitErr != nil { return commitErr }
 			pendingRelease = nil
 			return nil
 		}()
@@ -2838,6 +2840,23 @@ func intersectFloatBounds(a, b floatBounds) floatBounds {
 		return floatBounds{}
 	}
 	return result
+}
+
+
+// floatBoundsOutwardRect converts exact float geometry into a conservative
+// integer raster clip. It is intentionally the final quantization boundary.
+func floatBoundsOutwardRect(bounds floatBounds, clip image.Rectangle) image.Rectangle {
+	if !bounds.finite() || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
+		return image.Rectangle{}
+	}
+	limit := float64(int(^uint(0) >> 1))
+	if bounds.minX < -limit || bounds.minY < -limit || bounds.maxX > limit || bounds.maxY > limit {
+		return image.Rectangle{}
+	}
+	return image.Rect(
+		int(math.Floor(bounds.minX)), int(math.Floor(bounds.minY)),
+		int(math.Ceil(bounds.maxX)), int(math.Ceil(bounds.maxY)),
+	).Intersect(clip)
 }
 
 // filterPrimitiveInputFloatRegion mirrors the SVG input dependency rules of
@@ -7305,9 +7324,11 @@ type svgFilterRasterInvocation struct {
 	current       *image.RGBA
 	currentRegion image.Rectangle
 	currentTileRegion image.Rectangle
+	currentTileFloatRegion floatBounds
 	results       map[string]*image.RGBA
 	resultRegions map[string]image.Rectangle
 	resultTileRegions map[string]image.Rectangle
+	resultTileFloatRegions map[string]floatBounds
 	releases      []func()
 	primitiveCount int
 	closed        bool
@@ -7326,8 +7347,10 @@ func newSVGFilterRasterInvocation(context svgFilterSurfaceContext, sourceDevice 
 		results: make(map[string]*image.RGBA),
 		resultRegions: make(map[string]image.Rectangle),
 		resultTileRegions: make(map[string]image.Rectangle),
+		resultTileFloatRegions: make(map[string]floatBounds),
 		currentRegion: context.rasterBounds(),
 		currentTileRegion: context.rasterBounds(),
+		currentTileFloatRegion: floatBoundsFromRect(context.rasterBounds()),
 	}
 	if sourceDevice == nil {
 		return invocation, nil
@@ -7342,6 +7365,7 @@ func newSVGFilterRasterInvocation(context svgFilterSurfaceContext, sourceDevice 
 	invocation.current = source
 	invocation.currentRegion = context.rasterBounds()
 	invocation.currentTileRegion = context.rasterBounds()
+	invocation.currentTileFloatRegion = floatBoundsFromRect(context.rasterBounds())
 	invocation.releases = append(invocation.releases, release)
 	return invocation, nil
 }
@@ -7410,6 +7434,13 @@ func (invocation *svgFilterRasterInvocation) commitPrimitive(surface *image.RGBA
 }
 
 func (invocation *svgFilterRasterInvocation) commitPrimitiveWithDeclaredRegion(surface *image.RGBA, region, declaredRegion image.Rectangle, resultName string, release func()) error {
+	return invocation.commitPrimitiveWithFloatDeclaredRegion(surface, region, floatBoundsFromRect(declaredRegion), resultName, release)
+}
+
+// commitPrimitiveWithFloatDeclaredRegion publishes the exact geometric
+// subregion separately from its conservative raster rectangle. The float
+// value is retained for later primitive-default calculations and named inputs.
+func (invocation *svgFilterRasterInvocation) commitPrimitiveWithFloatDeclaredRegion(surface *image.RGBA, region image.Rectangle, declaredFloatRegion floatBounds, resultName string, release func()) error {
 	if invocation == nil || invocation.closed {
 		return fmt.Errorf("SVG filter raster invocation is closed")
 	}
@@ -7441,18 +7472,26 @@ func (invocation *svgFilterRasterInvocation) commitPrimitiveWithDeclaredRegion(s
 	if invocation.resultTileRegions == nil {
 		invocation.resultTileRegions = make(map[string]image.Rectangle)
 	}
+	if invocation.resultTileFloatRegions == nil {
+		invocation.resultTileFloatRegions = make(map[string]floatBounds)
+	}
+	if declaredFloatRegion.valid && (!declaredFloatRegion.finite() || declaredFloatRegion.maxX < declaredFloatRegion.minX || declaredFloatRegion.maxY < declaredFloatRegion.minY) {
+		return fmt.Errorf("invalid SVG filter primitive float subregion")
+	}
 	// No state is changed until every validation above has succeeded.
 	if err := invocation.ownSurface(surface, release); err != nil {
 		return err
 	}
 	invocation.current = surface
 	invocation.currentRegion = region
-	invocation.currentTileRegion = declaredRegion
+	invocation.currentTileFloatRegion = declaredFloatRegion
+	invocation.currentTileRegion = floatBoundsOutwardRect(declaredFloatRegion, invocation.context.rasterBounds())
 	invocation.primitiveCount++
 	if resultName = trimSVGWhitespace(resultName); resultName != "" {
 		invocation.results[resultName] = surface
 		invocation.resultRegions[resultName] = region
-		invocation.resultTileRegions[resultName] = declaredRegion
+		invocation.resultTileRegions[resultName] = invocation.currentTileRegion
+		invocation.resultTileFloatRegions[resultName] = declaredFloatRegion
 	}
 	return nil
 }
@@ -7473,9 +7512,11 @@ func (invocation *svgFilterRasterInvocation) Close() {
 	invocation.sourceAlpha = nil
 	invocation.current = nil
 	invocation.currentTileRegion = image.Rectangle{}
+	invocation.currentTileFloatRegion = floatBounds{}
 	invocation.results = nil
 	invocation.resultRegions = nil
 	invocation.resultTileRegions = nil
+	invocation.resultTileFloatRegions = nil
 }
 
 // releaseSourceGraphic ends the SourceGraphic lifetime after the primary
@@ -7555,6 +7596,7 @@ func (invocation *svgFilterRasterInvocation) setSourceDeviceInput(sourceDevice *
 	invocation.current = source
 	invocation.currentRegion = invocation.context.deviceRectToRaster(invocation.context.deviceBounds)
 	invocation.currentTileRegion = invocation.currentRegion
+	invocation.currentTileFloatRegion = floatBoundsFromRect(invocation.currentTileRegion)
 	return source, nil
 }
 
@@ -7575,6 +7617,7 @@ func (invocation *svgFilterRasterInvocation) allocateSource() (*image.RGBA, erro
 	invocation.current = surface
 	invocation.currentRegion = invocation.context.deviceRectToRaster(invocation.context.deviceBounds)
 	invocation.currentTileRegion = invocation.currentRegion
+	invocation.currentTileFloatRegion = floatBoundsFromRect(invocation.currentTileRegion)
 	invocation.releases = append(invocation.releases, release)
 	return surface, nil
 }
