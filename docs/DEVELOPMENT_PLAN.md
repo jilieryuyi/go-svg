@@ -254,3 +254,10 @@
 - 实施策略：先审查现有 `validateXMLDeclaration`、`validateXMLInputEncoding` 与 `parseSVG` 的 token 顺序处理；只修复由规范矩阵证明的缺口，不改变已定义的编码支持边界。
 - 验收：gofmt；声明矩阵聚焦测试；`go test ./...`；`go vet ./...`；精确 HEAD Actions Test/Vet。pending、queued、cancelled 均不计通过。
 - 当前进度：计划 100%；现有实现审查 100%；测试 0%；源码修复 0%；CI/全量验证 0%；规范验收 0%。
+
+
+#### DEV-018 范围收敛（2026-12-22）
+
+- 复核既有 `xml_test.go` 后发现 XML 声明字段顺序、版本、standalone、位置、重复声明、UTF-16 BOM 与编码不匹配已有专门测试；不再重复复制这些用例。
+- 最终增量收敛为规范中编码名称大小写不敏感的缺口：验证 UTF-8 小写声明，以及 UTF-16 小写声明在 BE/LE BOM 输入下均能正确解析。
+- 实现审查确认 `validateXMLInputEncoding` 已对声明名称执行大小写归一化；本次只增加针对性回归，不改生产代码。
