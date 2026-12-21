@@ -2482,3 +2482,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Traced the shared path through the axis-aligned device filter-region bounds, bilinear device-to-raster materialization, and bilinear raster-to-device restoration. The composed affine background-region membership logic is separate and already has direct boundary tests.
 - **Status:** common failure localized to the filterRes sampling path; exact intermediate values and root cause remain unknown. CI #18986 is still running Test, Vet pending.
 - **Next:** instrument device backdrop, filterRes input, and restored output at the same device pixel; compare all three raster modes before changing interpolation.
+
+
+## L2594 — Correct filter paint-field target transform (2026-12-21)
+
+- CI #18986 finished: Test failed; Vet passed. Its log shows failures across FillPaint/StrokePaint direct inputs, gradient/pattern paint servers, filterRes inputs, and lighting built-in equivalence.
+- Confirmed `applySVGFilter` is called in `renderNode` before target-local transform application in `renderNodeContent`. The recent optimization incorrectly used the incoming parent matrix as a complete local-to-device transform for spatial paint sampling.
+- Restored `nodeTransformWithContext` + parent-matrix composition and nested SVG viewport mapping for FillPaint/StrokePaint spatial sampling. SourceGraphic rendering continues from the parent matrix and applies target transform once.
+- Commit `41431c6555b3eaf3b38b478098c51575addfa145`; exact-head CI pending. This is a scoped fix, not a full-suite claim.
