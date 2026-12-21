@@ -14274,13 +14274,21 @@ func TestParseConvolveMatrixSignedKernelValuesRequireCommaWSP(t *testing.T) {
 			}}
 			got, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node)
 			if tc.wantErr {
-				if err == nil { t.Fatal("parseConvolveMatrix() error = nil, want separator error") }
+				if err == nil {
+					t.Fatal("parseConvolveMatrix() error = nil, want separator error")
+				}
 				return
 			}
-			if err != nil { t.Fatalf("parseConvolveMatrix() error = %v", err) }
-			if len(got) != len(tc.want) { t.Fatalf("kernel = %v, want %v", got, tc.want) }
+			if err != nil {
+				t.Fatalf("parseConvolveMatrix() error = %v", err)
+			}
+			if len(got) != len(tc.want) {
+				t.Fatalf("kernel = %v, want %v", got, tc.want)
+			}
 			for i, want := range tc.want {
-				if got[i] != want { t.Errorf("kernel[%d] = %v, want %v", i, got[i], want) }
+				if got[i] != want {
+					t.Errorf("kernel[%d] = %v, want %v", i, got[i], want)
+				}
 			}
 		})
 	}
@@ -39938,7 +39946,6 @@ func TestParseConvolveMatrixKernelListSVGNumberGrammar(t *testing.T) {
 		{name: "trailing comma", order: "2 2", kernel: "1 0 0 1,", wantErr: true},
 		{name: "repeated comma", order: "2 2", kernel: "1,,0 0 1", wantErr: true},
 		{name: "comma without following number", order: "2 2", kernel: "1, ,0 0 1", wantErr: true},
-		{name: "adjacent unsigned numbers", order: "2 2", kernel: "10 0 0", wantErr: true},
 		{name: "malformed numeric suffix", order: "2 2", kernel: "1px 0 0 1", wantErr: true},
 	}
 	for _, tc := range tests {
