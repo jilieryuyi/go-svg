@@ -3617,3 +3617,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `fac2b8875a410ed839733c4e611d5132abd4e416`.
 - **Validation:** no exact-head Actions run has been returned by the commit lookup yet; previous Run #19162 had no jobs. No passing result is claimed.
 - **Next:** obtain runner-backed validation for corrected objectBoundingBox fixtures, then continue exact float input-subregion propagation and non-identity filterRes testing.
+
+## L2871 — objectBoundingBox Stitch with explicit filterRes (2026-12-22)
+
+- Added `TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithFilterRes` to the existing `filter_test.go` group.
+- The public `Render` comparison uses matching objectBoundingBox filter/primitive units, fractional target geometry, and a 2× intermediate raster (`filterRes="48 40"` on a 24×20 output). It compares omitted primitive geometry with the explicit normalized 0..1 tile.
+- Commit: `ddb2761841cc77abee65caa0983e0ab01d4d1d6d`.
+- **Validation:** Actions is heavily queued; Run #19164 for the preceding head was still pending with no jobs. The new head must receive its own runner-backed Test/Vet result. No test pass is claimed.
+- **Next:** resolve the CI queue and execute all tests; then investigate exact float subregion propagation before broadening filterRes affine coverage.
