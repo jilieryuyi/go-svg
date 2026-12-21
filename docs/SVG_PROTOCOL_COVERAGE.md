@@ -17201,3 +17201,13 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Extended the same table-driven test in `filter_test.go` with the Park–Miller upper bound, positive clamping, negative modulus boundaries, and exact negative multiples.
 - Test revision: 42850d36bbda3f842e9bf4b73f0fe06fb9071581. Plan revision: 02b248f056372764de043c1aab7479c428299db5.
 - Test/Vet/exact-head CI remain pending; no production-code change or coverage increase.
+
+
+## DEV-030 — feTurbulence reference gradient initialization
+
+- Compared `newTurbulenceNoiseTable` against the normative SVG 1.1 §15.24 `init()` reference algorithm. The prior implementation rejected gradients outside the unit circle and retried, consuming extra PRNG values and shifting all subsequent vectors.
+- Changed initialization to consume exactly two Park–Miller values per gradient and normalize directly. A zero vector remains zero to avoid NaN while preserving the specified PRNG stride.
+- Added deterministic seed=1 golden vectors for the first channel, its final vector, and the first vectors of G/B/A in the existing `filter_test.go`.
+- Production commit: `ba9fc6b04438c44fc372df72b8e96291f85c02b5`; regression commit: `9a8797634b4f4584086b789e58999dfa833e6cb9`; plan commit: 243fd6715ba07e4350848b93399b11797579f663.
+- Pending: focused/full test execution, all turbulence render regressions, Vet and exact-head CI. This corrects one algorithmic mismatch; it does not establish complete feTurbulence or SVG coverage.
+- Normative source: https://www.w3.org/TR/SVG11/filters.html#feTurbulence
