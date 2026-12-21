@@ -1280,3 +1280,10 @@ Last updated: 2026-12-21
 
 - Added a focused test in the existing background_test.go; no new test file. It verifies x/y/width/height from feImage override a referenced nested SVG root's original viewport.
 - Commit: ecde1f68. CI for 7eb30770 and this test commit is pending; not yet marked complete.
+
+
+## L2588 — CI #18799 results and remaining filter work (2026-12-21)
+
+- #18799 (9f6378e8) completed with Test failure. The broad BackgroundAlpha allocation-fit tests that failed in earlier runs no longer appear, but retry/publication, snapshot-refresh, repeated-composition alpha, affine backdrop mapping, and nested feImage/Pattern failures remain.
+- The linearRGB parity test commit #18800 and nested-SVG feImage implementation/test #18801/#18802 were still running/queued at the latest poll; check their exact-SHA results before accepting either change.
+- Keep the BackgroundAlpha budget/lifetime work open; no suite pass is claimed.
