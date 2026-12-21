@@ -218,3 +218,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Confirmed the existing filter_test.go regression set includes unrestricted finite focus exponent, zero/negative power semantics, and end-to-end saturation for extreme negative exponents. No duplicate tests or new test files needed.
 - No source change made because the implementation and focused assertions already match the normative distinction. Runtime status remains unverified.
 - CI queue remains blocked: #18840 (97717d48287bfc009fe2537e0c85cadf6ec85810) and preceding #18839/#18838 remain queued; latest plan/documentation HEAD before this checkpoint is 6afc97622b207acb54128ebb95ae7bedc9d4df55. No current-source pass is available.
+
+
+## CI queue policy correction — latest-ref validation (2026-12-21)
+
+- Root cause of avoidable queue growth: the workflow concurrency group included github.sha and cancel-in-progress was false, creating an independent retained queue entry for every commit.
+- Updated .github/workflows/go.yml to group by workflow + ref and set cancel-in-progress=true. A newer push to the same branch/ref now supersedes its older in-progress or pending validation; PR refs remain isolated from main.
+- This policy validates the newest accumulated tree rather than promising a separate completed run for every intermediate commit. It does not waive tests: acceptance still requires the newest main SHA to complete go test ./... and go vet ./... successfully.
+- Change commit: 326f4110a35b486ce93702ea1e9da065d4fb3c97. Await the resulting exact-HEAD run; existing historical queued runs are not retroactively evidence for this policy change.
+- SVG implementation/conformance status is unchanged. No test or protocol coverage item is marked complete by this CI configuration change.
