@@ -614,3 +614,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Reuses the same nested SVG viewport, composed affine transform, visible overflow and bounded `enable-background="new"` region as the BackgroundAlpha regression. It checks the filtered pixel inside the transformed capture region becomes opaque black from the blue backdrop × lime source, while a pixel outside the capture region remains lime.
 - **Status:** regression authored at `481a1246`; exact-HEAD CI and local execution pending. This tests one transform and resolution only; it does not establish arbitrary transform or resampling parity.
 - **Next:** inspect non-integer filterRes ratios and edge sampling; compare the raster-to-device mapping and boundary inclusion rules against existing FilterRes conformance tests before adding another focused regression.
+
+
+## L2586 — Anisotropic fractional backdrop FilterRes sampling (2026-12-21)
+
+- Extended both existing transformed nested-scope regressions, `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` and `TestComposedAffineNestedSVGRegionScopesBackgroundImage`, with an additional `filterRes="13 11"` case alongside device raster and `8 8`.
+- This adds independent non-integer horizontal/vertical sampling ratios for the same affine-transformed, region-clipped backdrop. Existing inside/outside pixel assertions are retained, so the test checks both input channels against the same geometric scope.
+- **Status:** regression authored at `8aac6c94`; exact-HEAD CI and local execution pending. Pixel probes are targeted interior/exterior samples, not exhaustive edge-coverage or arbitrary-scale proof.
+- **Next:** poll CI for the current batch; if green, move to exact boundary and fractional-origin sample behavior, with source-level verification of the normative raster mapping before asserting expected edge pixels.
