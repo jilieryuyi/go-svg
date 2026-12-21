@@ -209,3 +209,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Located the current nested feImage/Pattern regression `TestFeImageNestedPatternFeTileReadsBothBackgroundInputsInPrivateScope` in the existing `filter_test.go`; it compares Pattern marks and transparent gaps with/without nested dual-background reads.
 - This source audit found no isolated, demonstrable defect that justifies another production-code change without a current-source test result. Do not weaken or rewrite these assertions based on stale CI logs.
 - Validation remains blocked by GitHub Actions queue: #18840 is still queued for source SHA `97717d48287bfc009fe2537e0c85cadf6ec85810`; the plan-only main HEAD is `9a18666a3521130756b19e50ab043e52dbbae8c8`. Pattern test organization is complete; Background/feImage runtime conformance remains pending.
+
+
+## Normative audit checkpoint — Filter Lighting exponent domains — 2026-12-21
+
+- Checked the normative SVG 1.1 Second Edition text for §15.8.4 and §15.22. The feSpotLight child specularExponent is a spotlight focus exponent with default 1 and no specified numeric range in §15.8.4. The distinct feSpecularLighting primitive specularExponent has the explicit range 1–128 in §15.22.
+- Audited filter_lighting_parse.go and filter_lighting_geometry.go: parser correctly enforces 1–128 only on the primitive exponent, accepts finite spotlight focus exponents, and bounds overflow in the power evaluation.
+- Confirmed the existing filter_test.go regression set includes unrestricted finite focus exponent, zero/negative power semantics, and end-to-end saturation for extreme negative exponents. No duplicate tests or new test files needed.
+- No source change made because the implementation and focused assertions already match the normative distinction. Runtime status remains unverified.
+- CI queue remains blocked: #18840 (97717d48287bfc009fe2537e0c85cadf6ec85810) and preceding #18839/#18838 remain queued; latest plan/documentation HEAD before this checkpoint is 6afc97622b207acb54128ebb95ae7bedc9d4df55. No current-source pass is available.
