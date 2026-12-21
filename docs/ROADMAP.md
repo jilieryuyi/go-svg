@@ -1077,3 +1077,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Validate the combined source/test/documentation HEAD in GitHub Actions (Test and Vet).
 - [ ] Extend stitched non-identity output to fractional scale ratios and shifted raster origins.
 - Status: test coverage authored and grouped in `filter_test.go`; executable acceptance pending.
+
+
+## 2026-12-21 — stitched fractional filterRes acceptance slice
+
+- [x] Add independent W3C stitched-frequency and octave-wrap reference comparisons at two fractional anisotropic filterRes scales.
+- [x] Cover both turbulence and fractalNoise with shifted/negative user-space origins.
+- [ ] Validate exact combined HEAD in Actions (Test and Vet); previous checkpoint run `50776464349` is still pending.
+- [ ] Review any CI failure logs before accepting this slice; keep protocol coverage status open until full relevant suite passes.

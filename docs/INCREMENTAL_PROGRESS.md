@@ -1927,3 +1927,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Both `turbulence` and `fractalNoise` are checked. Each case verifies device/raster noise-coordinate invariance at fractional user-space positions, then compares every mapped raster pixel with the independent W3C reference implementation. This explicitly covers the noStitch path; stitched non-identity output remains covered by the earlier independent stitched reference test.
 - No production code change: the new matrix validates the current affine mapping without changing noise generation.
 - Validation: exact-head CI pending; no local Go test or Vet pass claimed.
+
+
+## 2026-12-21 — feTurbulence stitched fractional filterRes oracle
+
+- Extended the fractional anisotropic scale matrix to `stitchTiles=stitch`, for both `turbulence` and `fractalNoise`, with two shifted/negative user-space origins.
+- Expected raster pixels use independently derived W3C stitched-frequency rounding, octave wrap recurrence, reference noise, channel mapping, and premultiplication; production raster output is compared pixel-for-pixel.
+- Tests remain consolidated in `filter_test.go`; no production algorithm changes.
+- CI for prior checkpoint `0b4d8b14` is pending as run `50776464349`; this additional test commit will have its own exact-head run. No local test pass is claimed.

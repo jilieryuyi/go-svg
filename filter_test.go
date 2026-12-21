@@ -48895,6 +48895,91 @@ func TestSVGFilterTurbulenceNoStitchFractionalFilterResMatchesIndependentReferen
 	}
 }
 
+func TestSVGFilterTurbulenceStitchFractionalFilterResMatchesIndependentReference(t *testing.T) {
+	tests := []struct {
+		name string
+		userBounds image.Rectangle
+		rasterWidth, rasterHeight int
+	}{
+		{name: "negative origin fractional anisotropic scale", userBounds: image.Rect(-13, 7, 4, 24), rasterWidth: 23, rasterHeight: 11},
+		{name: "shifted origin second fractional scale", userBounds: image.Rect(-9, -5, 14, 8), rasterWidth: 31, rasterHeight: 19},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			space, err := newSVGFilterRasterSpace(tt.userBounds, tt.rasterWidth, tt.rasterHeight)
+			if err != nil {
+				t.Fatalf("newSVGFilterRasterSpace: %v", err)
+			}
+			for _, fractal := range []bool{false, true} {
+				mode := "turbulence"
+				if fractal { mode = "fractalNoise" }
+				t.Run(mode, func(t *testing.T) {
+					cfg := turbulenceConfig{
+						frequencyX: 0.137, frequencyY: 0.219,
+						octaves: 5, seed: 73, fractal: fractal,
+						stitch: true, tile: space.rasterBounds,
+					}
+					mapped, err := mapSVGFilterTurbulenceToRaster(cfg, space)
+					if err != nil {
+						t.Fatalf("mapSVGFilterTurbulenceToRaster: %v", err)
+					}
+					frequencyX := turbulenceReferenceStitchedFrequency(mapped.frequencyX, mapped.tile.Dx())
+					frequencyY := turbulenceReferenceStitchedFrequency(mapped.frequencyY, mapped.tile.Dy())
+					stitch := turbulenceStitchInfo{
+						width: int(frequencyX*float64(mapped.tile.Dx()) + 0.5),
+						height: int(frequencyY*float64(mapped.tile.Dy()) + 0.5),
+					}
+					stitch.wrapX = int((float64(mapped.tile.Min.X)+mapped.offsetX)*frequencyX + turbulencePerlinN + float64(stitch.width))
+					stitch.wrapY = int((float64(mapped.tile.Min.Y)+mapped.offsetY)*frequencyY + turbulencePerlinN + float64(stitch.height))
+
+					got := image.NewRGBA(space.rasterBounds)
+					renderTurbulence(got, mapped)
+					table := newTurbulenceReferenceTable(mapped.seed)
+					for y := space.rasterBounds.Min.Y; y < space.rasterBounds.Max.Y; y++ {
+						for x := space.rasterBounds.Min.X; x < space.rasterBounds.Max.X; x++ {
+							var channels [4]uint8
+							for channel := 0; channel < 4; channel++ {
+								sum, amplitude := 0.0, 1.0
+								fx, fy := frequencyX, frequencyY
+								octaveStitch := stitch
+								for octave := 0; octave < mapped.octaves; octave++ {
+									noise := turbulenceReferenceNoiseStitched(
+										(float64(x)+mapped.offsetX)*fx,
+										(float64(y)+mapped.offsetY)*fy,
+										&table, channel, octaveStitch,
+									)
+									sum += noise * amplitude
+									amplitude *= 0.5
+									fx *= 2
+									fy *= 2
+									octaveStitch.width *= 2
+									octaveStitch.height *= 2
+									octaveStitch.wrapX = 2*octaveStitch.wrapX - turbulencePerlinN
+									octaveStitch.wrapY = 2*octaveStitch.wrapY - turbulencePerlinN
+								}
+								value := sum
+								if mapped.fractal { value = sum*0.5 + 0.5 }
+								channels[channel] = turbulenceReferenceByte(value * 255)
+							}
+							alpha := uint16(channels[3])
+							want := color.RGBA{
+								R: uint8(uint16(channels[0])*alpha/255),
+								G: uint8(uint16(channels[1])*alpha/255),
+								B: uint8(uint16(channels[2])*alpha/255),
+								A: channels[3],
+							}
+							if actual := got.RGBAAt(x, y); actual != want {
+								t.Fatalf("fractional filterRes stitched %s pixel (%d,%d) = %#v, independent W3C reference = %#v",
+									mode, x, y, actual, want)
+							}
+						}
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestSVGFilterPositiveFilterResTurbulence(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
 		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="16" filterRes="40 24">
