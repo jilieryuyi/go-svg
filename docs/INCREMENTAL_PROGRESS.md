@@ -2417,3 +2417,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Extended `TestComposedAffineNestedSVGRegionScopesBackgroundImage` in the existing `background_test.go` to compare ordinary raster and `filterRes="8 8"` under the same nested affine transform and bounded `enable-background="new"` scope.
 - Checks a pixel inside the transformed backdrop region uses BackgroundImage and a pixel outside remains the unfiltered lime source.
 - Commit: `481a1246`. Status: authored; exact-HEAD CI/local execution pending.
+
+
+## L2586 — Anisotropic fractional backdrop FilterRes sampling (2026-12-21)
+
+- Added `filterRes="13 11"` to both transformed nested BackgroundAlpha and BackgroundImage regressions, retaining device-raster and `8 8` comparison cases.
+- This exercises independent anisotropic scaling ratios while preserving the same transformed `enable-background` region assertions.
+- Commit: `8aac6c94`. Status: authored; exact-HEAD CI/local execution pending.
