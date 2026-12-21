@@ -5490,3 +5490,10 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Verifies stylesheet-computed `calc(50% - 10px)` and `min(50%, 20px)` dimensions are used for a referenced symbol viewport and produce the same raster as explicit 40×20 dimensions.
 - This is integration evidence for the SVG 2 use width/height geometry properties and CSS computed-value path; it does not establish complete `use` conformance.
 - Await focused/full test, vet, and exact-head CI.
+
+
+## SVG 1.1 enable-background — rotated nested viewport test probe correction
+
+- Corrected `TestRotatedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters` to sample `(3,3)`, which is inside the rotated nested viewport but outside the capture region.
+- The previous `(4,0)` sample was outside the nested viewport itself, so expecting the unfiltered red backdrop there was invalid.
+- Commit `2fc303c099bb676b641fa893b607837af2b80757`; no production code change. This improves the test's isolation of the enable-background region semantics, pending CI execution.
