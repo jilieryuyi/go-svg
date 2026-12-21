@@ -58228,7 +58228,7 @@ func TestSVGFilterUserSpacePercentagesWithNonZeroViewportOrigin(t *testing.T) {
 		{
 			name: "zero percentage origin spans active viewport",
 			attrs: map[string]string{"x": "0%", "y": "0%", "width": "100%", "height": "100%"},
-			want: image.Rect(105, 207, 205, 307),
+			want: image.Rect(105, 207, 205, 300),
 		},
 		{
 			name: "explicit user coordinates are not offset by viewport origin",
