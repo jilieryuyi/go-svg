@@ -476,3 +476,14 @@
 - 对 `filter.go` 与 `filter_test.go` 再次检索所有 feTurbulence “input subregion / inherits input” 表述，发现测试函数头部仍保留旧语义注释，和已修订的测试名及实际 filter-region 对照值冲突。
 - 已在原有 `filter_test.go` 将该注释改为：无输入的 feTurbulence 默认使用完整 filter region，且与更小的 filter output clip 分离。未新增文件、未改生产行为。提交 `4249a15b4060cc3113714e1e76f07bf3e41561ad`。
 - 对该精确测试提交的 Actions Run #19234（ID `50911745716`）为 **pending**，尚无 Test/Vet job 结果；此前 Run #19233（ID `50911473869`）同样 pending 且 Jobs 为空。当前测试执行证据仍为 0。
+
+### DEV-026：XML 字符引用按词法上下文识别
+
+- 状态：**实现与回归用例已提交；精确 HEAD CI / 运行验证待完成**
+- 规范依据：XML 1.0 Fifth Edition §2.5、§2.6、§2.7 与 §4.1。字符引用在元素内容和属性值中按引用处理；注释、CDATA 与处理指令中的 ampersand 是字面字符，不能交给 numeric-reference validator 解析。规范：https://www.w3.org/TR/xml/
+- 缺陷：`xmlNumericReferenceReader` 原先对整个输入流逐字节扫描 `&#...`，没有区分 XML 词法上下文。因此，合法的注释、CDATA 或 PI 中出现 `&#X41;` 等普通文本时，可能被错误判为非法数字引用并拒绝文档。
+- 修复：在同一个流式 reader 中增加轻量词法状态，识别普通文本、标签属性、注释、CDATA 和处理指令；仅在元素文本和引号包围的属性值中执行数字引用校验。UTF-16 解码后仍复用同一 reader，不引入整文档缓冲。
+- 测试：在现有 `xml_test.go` 新增 `TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals`，同一文档覆盖 PI、注释、CDATA 中的 `&#X41;` 及属性中的合法 `&#65;`。未新增测试文件。
+- 提交：实现 `1c5dcda5d7a775fad9a1e131b6c9dca2800d9d72`；回归测试 `72034e96ab671a5774e64a2052be841e6e4228a4`。
+- 验收：源码审查完成；测试已编写但尚未执行；focused/full `go test ./...`、`go vet ./...` 和精确 SHA CI 均未验收。Run #19236（ID `50912173756`，测试 SHA `72034e9`）目前 pending，Jobs 为空，不计通过。
+- 下一步：CI 可用后先运行 XML parser focused tests，再运行全量测试/Vet；补充流式分块边界测试（markup delimiter 与 `&` 分散在不同 Read 批次）并检查 UTF-16 输入路径。
