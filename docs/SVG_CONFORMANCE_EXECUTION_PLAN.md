@@ -573,3 +573,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The test verifies that a preceding sibling remains visible outside the filtered target and that `feBlend` with `in2="BackgroundImage"` samples the active `enable-background="new"` snapshot inside the target. This directly covers the previously untested BackgroundImage-only filterRes path called out under P2.
 - **Status:** regression authored and committed at `f92b5c44`; exact-HEAD CI and local execution pending. It does not yet establish full filterRes parity across transforms, fractional raster mappings, or BackgroundAlpha.
 - **Next:** add the paired BackgroundAlpha-only filterRes test and combined Image/Alpha allocation/cleanup matrix; then validate both paths at exact HEAD.
+
+
+## L2581 — BackgroundAlpha through filterRes raster (2026-12-21)
+
+- Added `TestFilterBackgroundAlphaFilterResUsesBackdropSnapshot` to the existing `background_test.go`, paired with L2580's BackgroundImage case. It renders the same active `enable-background="new"` scope with ordinary device raster and explicit 2x `filterRes`.
+- The fixture uses a half-transparent backdrop and `feComposite operator="in"` with `in2="BackgroundAlpha"`; it checks the backdrop remains alpha 128 outside the target and the filtered target composites to alpha 192.
+- **Status:** regression authored at `771585bc`; exact-HEAD CI and local execution pending. The pair covers basic Image-only and Alpha-only filterRes paths, not yet combined lazy/eager allocation, transforms, or all failure cleanup paths.
+- **Next:** add a combined BackgroundImage + BackgroundAlpha filterRes graph with named intermediates and assert stable snapshot reuse and budget cleanup; then move to nested-scope and transformed raster parity.
