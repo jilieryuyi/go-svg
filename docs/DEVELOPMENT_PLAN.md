@@ -363,3 +363,12 @@
 - 因此 160 与该 fixture 的 source-over 合成模型不符。已将目标改为约 192，并保留与不执行嵌套 BackgroundImage 读取的 baseline alpha 相等断言，继续检测快照读取是否污染调用方。
 - 提交：`fde7c3cfd196c116e26e9e8febfdad759bdc2022`。仅修正测试期望，不改生产代码；尚未执行验证。
 - 其它 budget failure 不做猜测性调整：需继续追踪每个 allocation/release 实际计数，判断旧预算注释是否过时或实现是否漏报错误。
+
+
+### DEV-021 增量：嵌套 feImage 临时像素预算逐项核算（2026-12-22）
+
+- 复核生产路径 `applySVGFilter` 的 Background 输入预捕获、SourceGraphic 延迟分配及 invocation surface ownership。
+- 确认 `TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry` 的关键峰值账目：外层 feImage 输出 4 + 内层 SourceGraphic 4 + BackgroundAlpha 4 + 首个 primitive 输出 4 = 16 像素；后续 primitive 输出再申请 4 像素，故在 `maxTemporarySurfacePixels-16` 基线下应触发限制。
+- 确认 `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry`：外层 feImage 输出 4 + 内层 SourceGraphic 4 + 首个 primitive 输出 4 = 12 像素。默认 device-raster 路径借用 pinned BackgroundImage，不重复分配完整帧；后续输出触发预算限制。
+- 确认 `TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry` 与 BackgroundAlpha 用例同为 16 像素峰值；BackgroundImage 与 BackgroundAlpha 同时使用时共享 pinned BackgroundImage 快照，alpha 单独分配。
+- 以上核算与当前实现分配顺序一致，暂未发现这三个测试的预算注释/边界错误；不修改断言或生产预算。继续等待 CI 并追踪旧日志中其他失败簇。
