@@ -3466,7 +3466,9 @@ func parseTurbulenceBaseFrequency(raw string) (float64, float64, error) {
 		if offset == len(raw) || raw[offset] == ',' {
 			return invalid()
 		}
-	} else if offset == separatorStart && raw[offset] != '+' && raw[offset] != '-' {
+	} else if offset == separatorStart {
+		// SVG number-optional-number requires comma-wsp between the
+		// components; a sign alone does not form a separator.
 		return invalid()
 	}
 	second, end, err := parseSVGNumberAt(raw, offset)
