@@ -605,3 +605,12 @@
 - Implementation commit: `317ace863d3137acba29fc01b0f0066a907fde5a`.
 - Validation: existing `TestSymbolIsNotPaintedOutsideUse` is the regression; no extra test file was created. CI for this commit is pending; no local test execution claimed.
 - Remaining #18792 failures to address separately: `<use>` overflow/viewport clipping, alternate-prefix `xlink:href` resolution, nested `context-stroke` rebasing, and unrelated BackgroundAlpha/Pattern cases.
+
+
+## L2577 — Treat SVG resource roots as non-painting when referenced by use (2026-12-21)
+
+- The #18792 log included `TestUseResourceTargetsDoNotContributeGeometryOrPaint`, failing because a `<use>` reference to a `linearGradient` reached the renderer's unsupported-element error path.
+- Expanded the direct non-painting guard from `symbol` to SVG resource/template roots: `defs`, `symbol`, `clipPath`, `filter`, `linearGradient`, `radialGradient`, `pattern`, `mask`, and `marker`. These roots define resources and do not paint as ordinary graphics; a `symbol` instance is still promoted to `svg` in the `<use>` path.
+- Implementation commit: `3c662f09c4c72a7fe5d87a5cad70cdf8af92920f`.
+- Validation: reuses `TestUseResourceTargetsDoNotContributeGeometryOrPaint`; no new test file. CI pending; no local execution claimed.
+- Remaining work: isolate Pattern context-paint alpha/opacity (many #18792 failures show alpha 0x80 where opaque was expected); fix percent-encoded fragment resolution; continue viewport and nested-use behavior. The earlier large test-failure set remains open until a current exact-SHA CI run verifies fixes.
