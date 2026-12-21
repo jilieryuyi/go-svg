@@ -117,3 +117,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Updated the contradictory legacy test in the existing `background_test.go` to expect a transparent inner backdrop. Existing tests also cover an available nearest ancestor, an unavailable nearest ancestor, an uninitialized nearest ancestor, and an intervening accumulate scope.
 - This resolves the source-level contradiction rather than weakening the isolation tests. Exact-head CI for code SHA `61bc7103b1449924f05cb291c84175f02d9c6aac` and test SHA `5946046557b25a1c10857126965acea723832665` is pending; run #18830 covers the code-only commit, and a later run is expected for the grouped test correction.
 - Background Inputs C5 remains in progress. Existing code materializes BackgroundImage into the filterRes invocation raster before SourceGraphic traversal and lazily derives BackgroundAlpha from the same captured raster when both are used; independent acceptance still needs executed end-to-end pixel tests and reference-renderer comparison.
+
+
+## CI queue update — Background scope boundary fix (2026-12-21)
+
+- Run #18830 is queued for the Background scope source correction `61bc7103b1449924f05cb291c84175f02d9c6aac`.
+- Run #18831 is queued for the grouped regression correction `5946046557b25a1c10857126965acea723832665`.
+- Earlier run #18823 remains in progress for the older Filter test cleanup SHA `700afa46f7b802efab42c4caba1e5ab18fb69cd5`; it does not validate the newer Background changes.
+- At this update no exact-source passing CI result is available. The Background scope fix remains source-complete/test-authored, execution pending.
