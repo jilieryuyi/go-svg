@@ -283,3 +283,12 @@
 - Exact-head push workflow lookup returned no run; combined status returned no checks. Go Test/Vet remain unverified.
 - Status: test authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open.
 - Next: cover non-zero objectBoundingBox origins and clipped input regions with degenerate height/width, then verify Filter Effects default-region semantics against an independent implementation.
+
+
+## L2542 — zero-height objectBoundingBox target geometry (2026-12-21)
+
+- Added `TestSVGFilterObjectBoundingBoxZeroHeightTarget` to the existing `filter_test.go`. Three cases cover fully explicit, partially omitted, and explicit-height primitive bounds against a zero-height target object.
+- Test commit: `8259df84a5f61b385d2e7dd011476d352d6c498a`. No production changes and no new test file.
+- Exact-head push workflow lookup returned no run; combined status returned no checks. Go Test/Vet remain unverified.
+- Status: test authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open.
+- Next: verify non-zero object-box origins and percentage coordinates under translation, then compare primitive subregion defaults with SVG Filter Effects normative text and at least one independent renderer.
