@@ -3396,3 +3396,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `25b9160d8ef2a1712425e8a000041b2662fe92b7`; exact-head run lookup returned none.
 - Run #19082 for earlier SHA `6bd6709d` remains queued with no job steps. Test/Vet are not verified; no conformance percentage advanced.
 - Next: verify named-result and multi-input primitive subregion propagation against Filter Effects rules, while monitoring CI queue.
+
+## L2558 — feTile default primitive subregion per Filter Effects §9.4 (2026-12-22)
+
+- Compared `filterPrimitiveInputRegion` with W3C Filter Effects §9.4. Corrected an inaccurate comment: `feTile` has a referenced input but is a special case whose default output subregion is the full Filter region.
+- Added grouped regression `TestFilterPrimitiveInputRegionFeTileDefaultsToFilterRegion` in existing `filter_test.go`, checking narrow, empty, and implicit-CURRENT source subregions.
+- Source commit: `5ccf594be42d2e95f4f00ded1d50cd7c077213f5`; test commit: `b88b6959838444ba8424447ccd440393aba20f69`.
+- CI exact-head lookup returned no run; Run #19084 for the previous test SHA remains queued without execution steps. No test pass claimed.
+- Next: audit §9.4 no-input, standard-input and feMerge exception cases for implementation gaps.
