@@ -2892,3 +2892,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Each checkpoint runs through `applySVGFilter` with the same immutable backdrop contract, strict temporary-pixel baseline, and filter-stack cleanup checks. This isolates the first failing primitive without adding test files or weakening the end-to-end expectation.
 - Test commit: `3269a8f6d8897d7450befa64e143648a0d2b4752`. CI workflow discovery has not returned a run for this SHA yet; treat the new checkpoints as committed but unverified.
 - Run #19025 for the prior test-fix SHA remains in progress at last poll. No CI pass claimed; next inspect both exact-head runs and use the first failing staged checkpoint to select a production fix.
+
+
+## L2620 — Staged BackgroundImage test review and runner stall (2026-12-22)
+
+- Re-reviewed the staged integration test against the current filter execution path: the three primitives form one connected primary graph; BackgroundImage and BackgroundAlpha are independently discoverable in the dependency plan; SourceGraphic is required through the first composite's `in2`; expected Porter-Duff `in` values are consistent with the test's premultiplied RGBA fixture.
+- This is static review only; it does not substitute for running `go test`. No production root cause is established from source inspection alone.
+- Actions API still reports #19025 (`50840135458`, SHA `3f3178b8`) in_progress with Test job active and no updated timestamp since 2026-12-21 16:01:50Z; #19026 (`50841363605`, SHA `3269a8f6`) remains pending with no jobs returned. Both appear stalled; neither has a result.
+- Continue to treat the staged regression as unverified. Next action is obtain a runnable exact-head validation path or runner result, then use the first failing stage. Do not claim CI success or mark the Background item complete.
