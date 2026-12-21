@@ -1587,3 +1587,37 @@
 - Added `TestSVGFilterRasterInvocationCommitPreservesDeclaredTileRegionForNamedResult` in the existing `filter_test.go` group. It commits a clipped surface with a distinct declared region, then verifies CURRENT, the named-result metadata, and the `feTile` input-region adapter all retain the declared rectangle.
 - This guards the complete metadata path between primitive geometry evaluation, invocation ownership, named results, and the tile consumer; it complements the filterRes scaling regression.
 - Commit: `51e327c36579d406dc1a39e674cc0d061486ba60`. Exact-SHA Go Test/Vet pending. No conformance credit until the new tests pass and a renderer comparison is recorded.
+
+## L2601 — SVG protocol coverage continuation plan and CI baseline triage (2026-12-21)
+
+### Branch and evidence snapshot
+- Work remains directly on `main`; repository default branch is `main` and the connected GitHub permission reports push access.
+- Latest inspected code HEAD: `c06b213312e21fe11cf7e843d3ec93c235adab06` (premultiplied half-alpha retry assertion correction).
+- Exact-HEAD Actions run #18808 (ID `50756896438`) was `in_progress` at inspection; its result is unknown and must not be described as passed.
+- Previous completed run #18805 (ID `50756278134`, SHA `3f623a66d8d6cabc1377dcd5729be263008cb78a`) had Go Test failure and Go Vet success. Its diagnostics show broad independent failure clusters, including BackgroundAlpha/BackgroundImage cache and publication, nested feImage/Pattern transparency, transformed nested-SVG backdrop sampling and viewport capture, filter primitive subregions, Mask/ClipPath interactions, and nested `<use>` viewport/gradient behavior. The failing SHA predates L2600 and cannot validate that correction.
+- The latest inspected tree contains 137 tracked files and 47 Go test files across the root and adapter/command packages. Continue consolidating tests by module; do not create a new test file when an existing module test file is appropriate.
+
+### Incremental development plan
+| ID | Work item | Status | Progress |
+|---|---|---|---:|
+| P0 | Exact-HEAD CI monitoring; separate Test and Vet results; retain failure evidence | In progress | 50% |
+| P1 | BackgroundAlpha/BackgroundImage snapshot ownership, cache refresh, failure rollback and retry publication | In progress; multiple deterministic failures remain | 25% |
+| P2 | Nested feImage/Pattern backdrop isolation, transparent-gap preservation and multi-level scope restoration | In progress; root cause not yet isolated | 15% |
+| P3 | Filter primitive input/subregion defaults, declared-vs-clipped regions, filterRes and feTile integration | In progress; clause audit/tests exist, exact-head acceptance incomplete | 45% |
+| P4 | Nested SVG transformed backdrop sampling and viewport contribution/capture | In progress; failing pixel probes recorded | 15% |
+| P5 | Mask/ClipPath composition and nested `<use>` viewport, overflow, gradient and CSS geometry behavior | In progress; separate failure clusters | 20% |
+| P6 | Remaining SVG 1.1/2 elements, attributes, value grammars, CSS/XML integration and unsupported-feature audit | Ongoing inventory; no global percentage claimed | 10% |
+| P7 | Independent conforming-renderer comparison and normative clause acceptance for each implemented feature | Not started for this increment | 0% |
+
+Progress values above are workstream estimates, not a claimed SVG conformance percentage. A test is accepted only after exact-HEAD Go Test/Vet evidence and relevant normative/reference-renderer validation. Source presence or test authoring alone does not count as protocol coverage.
+
+### Next execution order
+1. Inspect exact-HEAD Run #18808 and preserve its Test/Vet outcome; use the first failing assertions and exact SHA when choosing the next fix.
+2. Isolate one BackgroundAlpha/BackgroundImage ownership or retry defect with a minimal regression in existing `background_test.go` / `filter_test.go`; trace allocation, snapshot lifetime, region mapping and publication separately. Do not relax pixel or budget assertions to make CI green.
+3. Address nested feImage/Pattern scope leakage as a separate workstream, retaining transparent-gap and caller-backdrop invariants.
+4. Continue Filter Effects normative clauses in `filter_test.go`, including declared primitive regions vs clipped surfaces, standard inputs, named results, `filterRes`, and `feTile` phase.
+5. Keep transformed viewport, Mask/ClipPath, and `<use>` failures isolated in their existing module tests; do not conflate them with filter fixes.
+6. After each code change, inspect the exact SHA's Actions run. CI failure or queue delay does not stop the next independent planned item, but failed checks remain open until corrected.
+
+### This increment outcome
+- No production-code change is claimed in L2601. This increment records the current verified CI boundary and the next executable plan so subsequent work is evidence-driven rather than speculative.
