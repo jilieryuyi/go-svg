@@ -37,9 +37,6 @@ func TestFilterColorSpaceConversionPreservesAlphaAndTransparentRGB(t *testing.T)
 			t.Errorf("round-trip pixel %d alpha = %d, want unchanged %d", x, gotRoundTrip.A, original[3])
 		}
 		for channel, want := range original[:3] {
-			if delta := int(gotRoundTrip.Pix[channel+gotRoundTrip.PixOffset(x, 0)-gotRoundTrip.PixOffset(x, 0)]); delta < 0 {
-				_ = delta
-			}
 			offset := roundTrip.PixOffset(x, 0) + channel
 			if difference := int(roundTrip.Pix[offset]) - int(want); difference < -1 || difference > 1 {
 				t.Errorf("round-trip pixel %d channel %d = %d, want %d (±1)", x, channel, roundTrip.Pix[offset], want)
