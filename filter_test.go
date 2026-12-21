@@ -64093,6 +64093,11 @@ func TestParseTurbulenceSeedTruncatesTowardZero(t *testing.T) {
 		{name: "negative exponent fraction", raw: "-1.79e1", want: 18},
 		{name: "fraction below one normalizes zero", raw: "0.9", want: 1},
 		{name: "negative fraction below one normalizes zero", raw: "-0.9", want: 1},
+		{name: "positive Park-Miller maximum", raw: "2147483646", want: 2147483646},
+		{name: "positive value above maximum clamps", raw: "2147483647", want: 2147483646},
+		{name: "negative modulus boundary", raw: "-2147483646", want: 1},
+		{name: "negative value below modulus boundary", raw: "-2147483647", want: 2},
+		{name: "negative exact multiple normalizes to one", raw: "-4294967292", want: 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
