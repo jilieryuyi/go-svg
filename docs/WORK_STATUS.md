@@ -2429,3 +2429,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 当前仅保留新增边界：UTF-8 小写编码声明；UTF-16 小写编码声明分别搭配大端/小端 BOM，并校验 Unicode 属性值完整保留。
 - 测试仍集中在既有 `xml_test.go`，未增加测试文件，未修改生产代码。
 - 当前状态：测试 100%；格式/聚焦测试/全量测试/vet/精确 HEAD CI 待验证；不计入协议已验收覆盖率。
+
+
+## 2026-12-22 — DEV-019 feTurbulence Stitch affine acceptance plan
+
+- Audited existing implementation in `filter.go`: sample coordinates are mapped through `sampleTransform`; stitch frequency uses fractional primitive-space tile bounds; `turbulenceStitchParametersFit` guards period/wrap/octave integer conversion.
+- Existing grouped `filter_test.go` coverage already exercises fractional affine tiles, rotation/shear/reflection, invalid geometry, overflow rejection, direct noise periodicity, and public Render non-origin regions. Avoid duplicating these tests.
+- Next gap is an independent affine sampling oracle: compare transformed samples at equivalent primitive-space periodic points and compare equivalent primitive coordinates across filterRes densities, without calling production stitch-wrap helpers from the reference.
+- No source/test change in this increment; no coverage percentage advanced. New DEV-019 task is plan-first and remains 0% implemented.
+- DEV-018: test authored 100%; exact SHA Actions #19213 remains pending with no jobs; Test/Vet execution and conformance acceptance remain unverified.
