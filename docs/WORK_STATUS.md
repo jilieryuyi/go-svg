@@ -943,6 +943,14 @@ Last updated: 2026-12-21
 
 - Active branch: `main`; latest code-bearing commit: `cccaf23e4f1ce380d6a18415fd5fd23517e18e37`.
 - Added three rotation/skew cases to the existing `filter_test.go`; no new test file and no production change.
-- Run #18745 for L2545 was cancelled by a later push; it is not a test failure and not a pass. L2546 exact-head CI result is pending.
+- Run #18745 for L2545 was cancelled by a later push; it is not a test failure and not a pass. L2546 Run #18746 (ID `50712410395`) was cancelled by the later push; no test result is available.
 - L2546: authored 100%; exact-head runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Overall SVG protocol coverage remains incomplete.
 - Next: test inverse-mapped inherited primitive defaults under rotation/skew, then empty/degenerate clipping.
+
+## 2026-12-21 — L2547 development checkpoint
+
+- Active branch: `main`; latest code-bearing commit: `4302d1a30dab122f1d12cabb509d377c400db04c`.
+- Added one inverse-mapped skew partial-default test to existing `filter_test.go`; no new test file or production change.
+- Exact-head Run #18747 (ID `50712507620`) is pending. Run #18746 for L2546 was cancelled by this subsequent push; no pass/fail evidence.
+- L2547: authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Overall SVG 100% coverage is not achieved.
+- Next: rotated inherited defaults, singular-transform error handling, and empty/degenerate input subregions.
