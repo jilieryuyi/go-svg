@@ -16406,3 +16406,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added three cases to existing `filter_test.go`: input before/after a non-origin filterRegion and empty input with all primitive subregion components omitted. A singular transform confirms empty clipped defaults bypass inverse mapping and cannot be revived by partial explicit coordinates.
 - Test commit: `6ba1abf92ac1f8e88ecd58f536d5645103d7bd4b`. Exact-head runtime/Vet/independent renderer evidence pending.
+
+## 2026-12-21 — L2551 objectBoundingBox clipping/default interaction
+
+- Added two grouped cases to `filter_test.go`: partial defaults from an input subregion clipped by a non-origin filterRegion, and an empty clipped input under a singular outer transform.
+- Expected bounds explicitly account for target bbox normalization, inverse mapping after clipping, explicit-x-only override, forward mapping, and final filterRegion clipping.
+- Test commit: `6fb588d549e5de31d4eace8a0e91eafcb01f04fb`. Exact-head CI and independent-renderer evidence pending; no full protocol conformance claim.
