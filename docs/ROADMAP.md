@@ -324,6 +324,14 @@
 - 在既有 `filter_test.go` 增加 `TestSVGFilterPrimitiveRegionRotationAndSkewBounds`，覆盖 90 度旋转、组合斜切/缩放、小数角点包围盒，以及斜切区域跨越视口边界时的裁剪。
 - 断言基于四个角点的变换包围盒；仍集中在同一测试文件，不新增测试文件、不修改生产代码。
 - 测试提交：`cccaf23e4f1ce380d6a18415fd5fd23517e18e37`。
-- 状态：测试编写 100%；精确 SHA 的 Go Test/Vet/独立渲染器验证待执行；协议验收未完成。
-- CI 观察：L2545 对应 Run #18745 已结束，结论 cancelled（被后续 push 取消），不是通过也不是测试失败。
+- 状态：测试编写 100%；精确 SHA 对应 Run #18746（ID `50712410395`）已被后续 push 取消；Go Test/Vet/独立渲染器验证均未完成。
+- CI 观察：L2545 对应 Run #18745、L2546 对应 Run #18746 均为 cancelled，不是通过也不是测试失败。
 - 下一步：为旋转/斜切情况下的 omitted primitive bounds 添加逆变换默认区域测试，并继续覆盖空输入与退化裁剪。
+
+## L2547 — Skew 下的输入默认区域逆变换（2026-12-21）
+
+- 在现有 `filter_test.go` 增加 `TestSVGFilterPrimitiveRegionPartialDefaultsUnderSkew`，覆盖输入子区域四角经逆斜切矩阵映射、独立默认组件继承、再正向变换与向外取整。
+- 使用一个显式 x 和三个省略分量，确保执行 partial-default 分支；测试期望值按仿射逆矩阵和正向四角包围盒逐项计算。
+- 测试提交：`4302d1a30dab122f1d12cabb509d377c400db04c`。
+- 状态：测试编写 100%；精确 SHA 对应 Run #18747（ID `50712507620`）pending，尚无执行结果；Vet/独立渲染器待验证。
+- 下一步：覆盖旋转下的 omitted defaults、奇异变换拒绝、空/退化输入子区域，以及规范定义的默认区域行为。
