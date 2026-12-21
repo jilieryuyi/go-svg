@@ -11016,6 +11016,7 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
+	parentTransform := m
 	// SVG resource/template elements define reusable content but do not
 	// paint when encountered directly or through <use>. A referenced symbol
 	// is promoted to an SVG viewport by the <use> branch before it reaches here.
@@ -12613,7 +12614,6 @@ func foreignObjectViewportDeviceClip(n *svgNode, viewportWidth, viewportHeight, 
 }
 
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
-	parentTransform := m
 	// Enter scopes at the content boundary rather than the outer renderNode
 	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
 	// renderNode; placing the scope here ensures that clone enters exactly one
