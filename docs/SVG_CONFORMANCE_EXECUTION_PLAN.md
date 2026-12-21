@@ -988,3 +988,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commit: `d9a0084`. This is a diagnostic test only; it does not claim to fix the transformed-affine end-to-end discrepancy.
 - **Status:** committed; exact-head Test/Vet pending. BackgroundAlpha affine conformance remains open.
 - **Next:** use the exact-head result to decide whether the first divergence is input rasterization or final device restoration, then add/adjust only the stage proven incorrect.
+
+
+## L2626 — Add final device-space oracle to BackgroundAlpha sharp-step fixture (2026-12-21)
+
+- Extended the consolidated sharp-edge test to assert the final device-space alpha at the edge: 239 for 8×8 filterRes and 248 for 13×11 anisotropic filterRes. This complements the already pinned intermediate samples (96/159 and 128/167), separating input-raster and output-restoration discrepancies.
+- Outside-region transparency and explicit release-before-budget-check remain asserted. Test stays in `background_test.go`.
+- Commit: `8da938f`. Expected values are not accepted as validated until exact-head CI passes.
+- **Status:** diagnostic coverage expanded; CI pending; affine end-to-end 164-vs-192 discrepancy remains open.
+- **Next:** inspect exact-head Test/Vet. Use the first failing stage assertion to identify the incorrect mapping, then fix production code with a narrowly scoped regression.
