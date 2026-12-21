@@ -680,3 +680,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Confirmed `feTurbulence/@type` and `@stitchTiles` already use the SVG-specific whitespace helper and validate their enumerated values; no redundant code change was made there.
 - **Status:** implementation and regression tests committed; exact-HEAD CI validation pending. Prior queued CI runs cancelled when newer commits were pushed and are not counted as successful tests.
 - **Next:** validate this batch; then audit filter-level `filterUnits` / `primitiveUnits` and primitive region attributes separately, since those combine enumerations with numeric/percentage grammar and need dedicated tests rather than blanket trimming changes.
+
+
+## L2593 — Filter unit enumeration whitespace conformance (2026-12-21)
+
+- Replaced broad Unicode trimming with the shared SVG enum parser for filter-level `filterUnits` and filter-level `primitiveUnits`.
+- Applied the same `primitiveUnits` interpretation in the convolution unit-matrix path, preventing validation and execution from disagreeing.
+- Added grouped integration tests in `filter_test.go` covering leading/trailing NBSP and EM SPACE on both unit enumerations.
+- Kept filter region `x/y/width/height` on the numeric/percentage parsing path; these are not enum values and require their own grammar audit.
+- **Status:** implementation and regression tests committed; CI validation pending. The prior run #18957 had not completed its test step when the new implementation was pushed, so it is not counted as passing.
+- **Next:** audit numeric/percentage region attributes for XML/SVG whitespace and percentage syntax, then check whether the same enum helper should cover other filter-level enumerations without altering identifier or URL values.
