@@ -460,3 +460,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added `TestApplyColorMatrixPreservesFiniteResultAfterExtremeCoefficientCancellation` to the consolidated `filter_test.go`. The regression uses a white opaque pixel and a row whose large terms cancel to a finite 0.5 result; expected output red is 128 rather than the NaN-to-zero result from the old path.
 - **Status:** production fix and regression committed. Focused/full Go tests, vet, race, and exact-HEAD CI remain unverified; do not mark this numerical slice validated until execution evidence arrives.
 - **Next:** extend the Filter Effects primitive matrix to other numeric operations with multi-term accumulation (especially arithmetic compositing), then return to remaining SVG 2 and SVG 1.1 conformance gaps.
+
+
+## L2568 — Stabilize feComposite arithmetic coefficient cancellation (2026-12-21)
+
+- Extended the large-finite-coefficient audit from feColorMatrix to feComposite operator=arithmetic. Both sRGB and linearRGB implementations previously evaluated k1*s*d + k2*s + k3*d + k4 directly, allowing intermediate overflow to destroy a finite cancellation result.
+- Added compositeArithmeticChannel and routed both color-space implementations through it. The large-coefficient path scales all four terms, uses compensated summation, and compares the normalized result against the [0,1] clamp thresholds before rescaling. The ordinary-coefficient path remains unchanged.
+- Added TestSVGCompositeArithmeticPreservesCancellationWithExtremeCoefficients to filter_test.go, covering both sRGB and linearRGB with opaque white inputs and coefficients [1e308, 1e308, -1e308, -1e308]; the mathematical result is zero in every channel.
+- **Status:** production change and regression committed. Focused/full tests, vet, race, and exact-HEAD CI remain unverified. Keep this slice open until execution evidence is available.
+- **Next:** audit arithmetic compositing with mixed alpha and non-identical source components, then verify other multi-term SVG filter operations and continue the broader SVG conformance inventory.
