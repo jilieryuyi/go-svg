@@ -16817,3 +16817,10 @@ Added a regression test covering half-alpha accumulation through a rotated/shear
 
 - A separate filter-specialized nested-SVG compositor still applies a viewport clip for `clip:auto`, despite the ordinary render path being corrected. Existing filter test expectations also need alignment with overflow semantics.
 - Planned: keep post-filter clipping coverage with `overflow:hidden`, and add explicit `clip:auto` + `overflow:visible` coverage for the filtered path. Not yet implemented; no conformance clause status changed.
+
+
+### Filtered nested SVG clip:auto / overflow parity correction — 2026-12-21
+
+- Removed the filter-specific rule that treated `clip:auto` as a nested viewport clip. The filtered rendering path now follows computed overflow semantics, matching ordinary nested SVG rendering. Commit `dbaac71fff36314a220993eef274dab1662076e6`.
+- Updated the existing grouped filter regression to assert that `clip:auto` does not clip `overflow:visible` output; the filter region remains independently enforced. Commit `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`.
+- Status: implementation and regression committed, exact-head CI pending. Background dual-input issue remains unresolved; no SVG clause completion is claimed.
