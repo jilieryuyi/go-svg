@@ -2142,7 +2142,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				// Omitted primitive-subregion components inherit the input subregion,
 				// not the filter-clipped output region. Keep the pre-clipping input
 				// bounds so Stitch frequency quantization uses the declared period.
-				inheritedTile, tileErr := svgFilterTurbulencePrimitiveTileBounds(cfg.sampleTransform, defaultPrimitiveRegion)
+				inheritedTile, tileErr := svgFilterTurbulencePrimitiveFloatTileBounds(cfg.sampleTransform, defaultPrimitiveFloatRegion)
 				if tileErr != nil { return tileErr }
 				cfg.primitiveTile, exactTile, transformErr = svgFilterTurbulenceExplicitPrimitiveTile(
 					p, filter, primitiveToDevice, viewportWidth, viewportHeight, budget, inheritedTile,
@@ -2826,20 +2826,6 @@ func unionFloatBounds(a, b floatBounds) floatBounds {
 		minX: math.Min(a.minX, b.minX), minY: math.Min(a.minY, b.minY),
 		maxX: math.Max(a.maxX, b.maxX), maxY: math.Max(a.maxY, b.maxY), valid: true,
 	}
-}
-
-func intersectFloatBounds(a, b floatBounds) floatBounds {
-	if !a.finite() || !b.finite() {
-		return floatBounds{}
-	}
-	result := floatBounds{
-		minX: math.Max(a.minX, b.minX), minY: math.Max(a.minY, b.minY),
-		maxX: math.Min(a.maxX, b.maxX), maxY: math.Min(a.maxY, b.maxY), valid: true,
-	}
-	if result.maxX <= result.minX || result.maxY <= result.minY {
-		return floatBounds{}
-	}
-	return result
 }
 
 
@@ -3984,6 +3970,37 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 	return cfg, nil
 }
 
+
+
+// svgFilterTurbulencePrimitiveFloatTileBounds maps an exact raster-space
+// declared subregion into primitive coordinates. Unlike the image.Rectangle
+// adapter, this path does not quantize fractional edges before Stitch uses
+// them to calculate the frequency lattice.
+func svgFilterTurbulencePrimitiveFloatTileBounds(rasterToPrimitive matrix, rasterTile floatBounds) (turbulenceTileBounds, error) {
+	if !rasterTile.usable() || !rasterToPrimitive.finite() {
+		return turbulenceTileBounds{}, fmt.Errorf("invalid SVG feTurbulence float stitch tile")
+	}
+	corners := [][2]float64{
+		{rasterTile.minX, rasterTile.minY},
+		{rasterTile.maxX, rasterTile.minY},
+		{rasterTile.minX, rasterTile.maxY},
+		{rasterTile.maxX, rasterTile.maxY},
+	}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	for _, corner := range corners {
+		x, y := rasterToPrimitive.point(corner[0], corner[1])
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return turbulenceTileBounds{}, fmt.Errorf("%w: invalid feTurbulence float stitch tile transform", ErrUnsupportedTransform)
+		}
+		minX, maxX = math.Min(minX, x), math.Max(maxX, x)
+		minY, maxY = math.Min(minY, y), math.Max(maxY, y)
+	}
+	if maxX <= minX || maxY <= minY {
+		return turbulenceTileBounds{}, fmt.Errorf("empty SVG feTurbulence float stitch tile")
+	}
+	return turbulenceTileBounds{minX:minX,minY:minY,maxX:maxX,maxY:maxY}, nil
+}
 
 // svgFilterTurbulencePrimitiveTile maps the rasterized primitive subregion
 // back into primitive coordinates. The four transformed corners define the

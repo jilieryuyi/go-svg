@@ -1938,6 +1938,27 @@ func TestSVGFilterConvolveMatrixRejectsInvalidParameters(t *testing.T) {
 }
 
 
+
+func TestSVGFilterTurbulencePrimitiveFloatTileBoundsPreservesFractionalEdges(t *testing.T) {
+	raster := floatBounds{minX:1.25,minY:-2.5,maxX:9.75,maxY:6.125,valid:true}
+	transform := matrix{a:2,b:0,c:0,d:3,e:-4,f:5}
+	got,err:=svgFilterTurbulencePrimitiveFloatTileBounds(transform,raster)
+	if err!=nil { t.Fatal(err) }
+	want:=turbulenceTileBounds{minX:-1.5,minY:-2.5,maxX:15.5,maxY:23.375}
+	if got!=want { t.Fatalf("float tile = %#v, want %#v",got,want) }
+}
+
+func TestSVGFilterTurbulencePrimitiveFloatTileBoundsRejectsInvalidInput(t *testing.T) {
+	cases:=[]struct{name string;bounds floatBounds;transform matrix}{
+		{name:"empty",bounds:floatBounds{},transform:identity()},
+		{name:"degenerate",bounds:floatBounds{minX:1,minY:2,maxX:1,maxY:4,valid:true},transform:identity()},
+		{name:"invalid transform",bounds:floatBounds{minX:0,minY:0,maxX:2,maxY:2,valid:true},transform:matrix{a:math.NaN(),d:1}},
+	}
+	for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){
+		if _,err:=svgFilterTurbulencePrimitiveFloatTileBounds(tc.transform,tc.bounds);err==nil { t.Fatal("expected invalid float stitch tile to fail") }
+	}) }
+}
+
 func TestSVGFilterTurbulenceIsDeterministic(t *testing.T) {
 	render:=func() *image.RGBA {
 		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><defs><filter id="f"><feTurbulence type="fractalNoise" baseFrequency="0.08 0.12" numOctaves="3" seed="17"/></filter></defs><rect width="24" height="24" fill="white" filter="url(#f)"/></svg>`)
