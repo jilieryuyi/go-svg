@@ -3321,3 +3321,8 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 三种路径均检查：feImage 使用独立 child-paint surface；snapshot 保持 available=false；嵌套绘制只写入隔离 surface；caller canvas 像素与 generation 不变；调用方 Background frame 和 feImage reference key 正确恢复。
 - success 保留 feImage 输出 surface 由调用方释放；error/panic 路径检查临时输出与 snapshot 资源已释放；最终预算均回到正确基线并在 caller cleanup 后归零。
 - 测试提交：2125a863f5d71eff999daa320e178dec40166d51。尚无该 SHA 的 Go Test/Vet 运行结果；上一轮 #19071 长时间 pending 且无 jobs，不能作为本次验证证据。
+## L2835 — CI blocker note re-audit: module import path is consistent（2026-12-22）
+
+- 复核当前 main 的 go.mod 与 cmd/svg2image/main.go：模块声明和 CLI 导入均为 github.com/jilieryuyi/go-svg。
+- 因此 SVG11_STATIC_CLAUSE_LEDGER.md 中此前记录的 `github.com/jilieryuyi/svg2image` 与 go.mod 不一致属于过期诊断，不再作为当前 CI blocker；已更正文档证据边界。
+- 本轮为文档审计，没有代码变更，也没有测试执行证据。Run #19072（SHA 2125a863）仍 Pending 且 jobs=0；Run #19065（SHA 318f3508）Test 仍 In progress，不能据此认定当前 HEAD 测试通过。
