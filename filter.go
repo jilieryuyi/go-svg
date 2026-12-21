@@ -1477,11 +1477,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			break
 		}
 	}
-	// Resolve and copy the invocation-entry backdrop before SourceGraphic
-	// traversal. A pushed Background scope is not sufficient here: rendering
-	// SourceGraphic can accumulate into that scope, changing a working copy.
 	backgroundFrameResolved := usesBackgroundInput
 	var backgroundSurface *image.RGBA
+	var backgroundRasterInput *image.RGBA
+	var backgroundAlphaInput *image.RGBA
 	usesBackgroundImage, usesBackgroundAlpha := false, false
 	for _, dependency := range dependencyPlan {
 		if !primaryPrimitives[dependency.PrimitiveIndex] {
@@ -1489,32 +1488,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		usesBackgroundImage = usesBackgroundImage || dependency.InputName == "BackgroundImage"
 		usesBackgroundAlpha = usesBackgroundAlpha || dependency.InputName == "BackgroundAlpha"
-	}
-	if usesBackgroundInput {
-		if frame := activeBackgroundFrame(budget); frame != nil && frame.surface != nil {
-			// Materialize the exact input surfaces before SourceGraphic traversal,
-			// but do not add an extra full-color copy when the filter only needs
-			// BackgroundAlpha. These are the same budgeted surfaces the lazy
-			// lookup path would otherwise allocate after SourceGraphic rendering.
-			if usesBackgroundImage {
-				backgroundRasterInput, err = invocation.materializeDeviceInput(frame.surface)
-				if err != nil {
-					return err
-				}
-			} else if usesBackgroundAlpha {
-				var releaseAlpha func()
-				backgroundAlphaInput, releaseAlpha, err = makeBackgroundAlphaRasterSurface(
-					invocation.context, invocation.budget, frame.surface,
-				)
-				if err != nil {
-					return err
-				}
-				if err = invocation.ownSurface(backgroundAlphaInput, releaseAlpha); err != nil {
-					releaseAlpha()
-					return err
-				}
-			}
-		}
 	}
 	// The default path retains identity device coordinates. An explicit
 	// filterRes instead owns a region-sized intermediate raster; every input,
@@ -1534,6 +1507,35 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	invocation, invocationErr := newSVGFilterRasterInvocation(surfaceContext, nil, budget)
 	if invocationErr != nil { return invocationErr }
 	defer invocation.Close()
+	// Resolve the active frame and materialize only the required Background
+	// inputs now, before SourceGraphic can traverse nested content. Reusing the
+	// invocation's normal input allocations preserves the established pixel
+	// budget: no additional full-frame copy is introduced.
+	if usesBackgroundInput {
+		if frame := activeBackgroundFrame(budget); frame != nil {
+			backgroundSurface = frame.surface
+			if backgroundSurface != nil {
+				if usesBackgroundImage {
+					backgroundRasterInput, err = invocation.materializeDeviceInput(backgroundSurface)
+					if err != nil {
+						return err
+					}
+				} else if usesBackgroundAlpha {
+					var releaseAlpha func()
+					backgroundAlphaInput, releaseAlpha, err = makeBackgroundAlphaRasterSurface(
+						invocation.context, invocation.budget, backgroundSurface,
+					)
+					if err != nil {
+						return err
+					}
+					if err = invocation.ownSurface(backgroundAlphaInput, releaseAlpha); err != nil {
+						releaseAlpha()
+						return err
+					}
+				}
+			}
+		}
+	}
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
 	// consume SourceGraphic at all.
@@ -1737,8 +1739,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// nested feImage render may temporarily push another background context;
 	// it must not cause later primitives in the caller's filter to switch
 	// backdrop frames.
-	var backgroundRasterInput *image.RGBA
-	var backgroundAlphaInput *image.RGBA
 	lookup:=func(name string)(*image.RGBA,error){
 		name=trimSVGWhitespace(name)
 		if name==""||name=="SourceGraphic"{return invocation.lookup(name)}
