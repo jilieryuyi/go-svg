@@ -269,3 +269,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Attempted to retrieve the live job log, but GitHub has not published a downloadable log artifact while the job is running. Do not infer test status from the unavailable log.
 - Continue development without altering test expectations. Next source-review queue remains the Filter Effects gap matrix, then Pattern/ClipPath and nested viewport gaps. Any new code slice must have grouped focused tests, exact-head Actions evidence, and normative edition-specific review before acceptance.
 - Status: Test step executing; Vet not started; no new clause accepted; total SVG protocol coverage remains unquantified.
+
+## 2026-12-21 — Historical failure taxonomy captured from Run #19005
+
+- Retrieved the completed Test job log for Run #19005 (SHA `72419b9ff9c86b7a166bccedecf5eb0e525e06c4`). Test failed after the full package run; Vet completed successfully. This SHA predates the currently executing #19011 and is not a substitute for its result.
+- The log exposes independent failure clusters: Background/feImage/Pattern snapshot and filterRes mapping; ClipPath geometry, allocation rollback and reference depth; CSS cascade/custom-property resolution; SVG Color 4 conversion; nested `<use>` and viewport/overflow behavior. The failures are not a single compile error and must not be "fixed" by weakening expected pixels.
+- The exact #19005 job log is available, but #19011's in-progress log endpoint still returns no downloadable log artifact. #19011 Test is running; Vet is pending. #19012 remains pending without a job.
+- Triage order: first extract compact failure groups from #19011 when it completes; compare against #19005 to identify regressions already addressed by later commits. Then isolate one root-cause cluster per change, keep tests in existing module files, and run focused tests before full-suite CI.
+- Status: #19005 Test failed / Vet passed; #19011 Test in progress / Vet pending; #19012 pending. No full-suite pass or SVG protocol coverage percentage claimed.
