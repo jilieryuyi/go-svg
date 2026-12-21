@@ -565,3 +565,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Existing tests already exercise preserveAlpha unpremultiplication, center-alpha preservation, bias scaling, alpha independence across source opacity values, KUL and non-KUL paths, signed kernels, edge modes, target offsets, and linearRGB.
 - **Status:** normative formula cross-check complete; no code change required. Exact-HEAD CI remains pending.
 - **Next:** prioritize uncovered primitive-region and input-sampling interactions rather than duplicating the preserveAlpha/bias cases.
+
+
+## L2580 — BackgroundImage through filterRes raster (2026-12-21)
+
+- Added `TestFilterBackgroundImageFilterResUsesBackdropSnapshot` to the existing `background_test.go`. The same SVG fixture is rendered through the ordinary device raster and an explicit 2x `filterRes` raster.
+- The test verifies that a preceding sibling remains visible outside the filtered target and that `feBlend` with `in2="BackgroundImage"` samples the active `enable-background="new"` snapshot inside the target. This directly covers the previously untested BackgroundImage-only filterRes path called out under P2.
+- **Status:** regression authored and committed at `f92b5c44`; exact-HEAD CI and local execution pending. It does not yet establish full filterRes parity across transforms, fractional raster mappings, or BackgroundAlpha.
+- **Next:** add the paired BackgroundAlpha-only filterRes test and combined Image/Alpha allocation/cleanup matrix; then validate both paths at exact HEAD.
