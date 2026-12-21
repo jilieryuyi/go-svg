@@ -1016,3 +1016,5 @@ Last updated: 2026-12-21
 - W3C Filter Effects 1.0 §§8, 9.2, 9.4 mapped into a normative checklist. Implementation source paths exist for input-region union, built-in inputs, non-positive dimensions, clipping, outward rounding, and feTile, but runtime and independent-renderer evidence remain pending.
 - L2554 audit entry: complete; conformance execution: pending; renderer comparison: pending. Overall SVG 100% protocol coverage remains incomplete.
 - Next: inspect queued/current exact-head CI Test/Vet results and logs; proceed with missing per-primitive default/input matrix cases in existing `filter_test.go`.
+
+- CI concurrency: workflow now has per-commit concurrency groups (`${{ github.sha }}`) plus `cancel-in-progress: false` (commit `57b8e3a861667e4bc37869930931e2e5a19a27d1`). This addresses both in-progress cancellation and replacement of a pending run in a shared group. #18755 remained cancelled, #18756 pending, and L2553 #18754 queued at the last poll; no green Test/Vet evidence yet.
