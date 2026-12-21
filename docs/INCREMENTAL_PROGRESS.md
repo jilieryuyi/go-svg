@@ -3554,3 +3554,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The fixture uses `primitiveUnits="userSpaceOnUse"`, an explicit non-origin-independent 8×6 Stitch tile, fractional base frequencies, multiple octaves, and a fixed seed. It exercises the production transform composition, Stitch tile setup, and filterRes invocation path together rather than only testing the noise lattice helper.
 - **Validation:** committed as `2e42accd76b80e3ac371007bf21e803685807753`; no local Go execution is claimed. The exact-head Actions lookup has not returned a run yet. Keep Test/Vet and renderer comparison pending until evidence is available.
 - **Next:** inspect exact-head CI as soon as it appears; correct any compile or pixel-oracle failure. Then add rotated/sheared public-render invariance with a coordinate-matched oracle and continue resolving omitted Stitch tile components from pre-rasterization input-subregion geometry.
+
+## L2863 — public affine shear Stitch primitive-sample invariance (2026-12-22)
+
+- Added `TestSVGFilterTurbulenceStitchAffineShearPreservesPrimitiveSamples` to the existing `filter_test.go`; no new test file.
+- The public `Render` regression compares a base 8×6 target with a sheared 16×12 target using `matrix(1 0 0.5 1 0 0)`. At integer-aligned sample coordinates, the corresponding primitive-space noise pixels must match byte-for-byte.
+- This complements L2862's scale case with cross-axis affine sampling and exercises the actual filter execution path. It remains a limited shear oracle; arbitrary rotation, reflection, fractional sampling, and independent-renderer parity remain open.
+- **Validation:** committed as `3b624b88ee1bcb7acb178da2237eeccb4662de92`; exact-head Test/Vet and independent renderer validation pending. No test pass or protocol coverage credit is claimed.
+- **Next:** inspect the exact-head CI run; correct any concrete compile/pixel failures, then extend the affine oracle to rotation/reflection and non-identity filterRes densities.
