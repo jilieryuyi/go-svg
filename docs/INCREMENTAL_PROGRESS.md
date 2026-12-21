@@ -2615,3 +2615,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This models the alpha arithmetic relevant to the nested SVG fixture without claiming to reproduce its full renderer path. No production code change and no new test file.
 - Commits: `b77d7c2` (half-alpha scenario), `04fe547` (premultiplied pixel expectations).
 - **Status:** committed, CI pending. End-to-end 164/192 discrepancy remains open.
+
+
+## L2610 — Assert complete premultiplied pixels in transformed snapshot (2026-12-21)
+
+- Strengthened the existing rotated half-alpha snapshot test to compare the full premultiplied RGBA pixel, not alpha alone. In-region copies must preserve green=128/alpha=128 exactly; pixels outside the transformed region must remain transparent. This checks the snapshot byte-copy contract before the sibling source-over assertion.
+- Commit: `b73d724`. No production change and no new test file. CI pending.
