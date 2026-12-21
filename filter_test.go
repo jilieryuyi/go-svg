@@ -53426,6 +53426,40 @@ func TestSVGFilterDisplacementMapNegativeScaleReversesChannelOffsets(t *testing.
 
 // L2108: the primitiveUnits transform maps the complete local displacement
 // vector, including rotations, reflections, and general affine coupling.
+
+func TestDisplacementMapAffineFractionalVectorUsesBilinearSampling(t *testing.T) {
+	bounds := image.Rect(0, 0, 5, 5)
+	source := image.NewRGBA(bounds)
+	mapping := image.NewRGBA(bounds)
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			source.SetRGBA(x, y, color.RGBA{
+				R: uint8(40*x + 20*y),
+				G: uint8(10*x + 30*y),
+				A: 255,
+			})
+		}
+	}
+	// R=192 and G=128 produce distinct fractional local offsets at scale 2.
+	// The affine matrix couples both axes; translation is intentionally
+	// non-zero to verify that displacement vectors ignore affine translation.
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			mapping.SetRGBA(x, y, color.RGBA{R: 192, G: 128, A: 255})
+		}
+	}
+	transform := matrix{a: 1, b: 1, c: 1, d: 2, e: 37, f: -19}
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBAWithTransform(dst, source, mapping, 2, transform, 0, 1)
+
+	// At destination (1,1), dx=130/255 and dy=131/255 after
+	// affine vector mapping. Bilinear interpolation of the four source
+	// red samples (60,100,80,120) is 60+40*dx+20*dy = 91.
+	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 91, G: 30, A: 255}); got != want {
+		t.Fatalf("affine fractional displacement = %#v, want %#v", got, want)
+	}
+}
+
 func TestDisplacementMapPrimitiveUnitsTransformRotationsAndReflections(t *testing.T) {
 	bounds := image.Rect(0, 0, 11, 11)
 	source := image.NewRGBA(bounds)
