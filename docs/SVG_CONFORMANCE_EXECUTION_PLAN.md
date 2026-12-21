@@ -303,3 +303,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - No production change was made: the current origin/offset and multi-octave recurrence match the reference construction under these cases. This test is a targeted periodicity check, not a full proof of SVG conformance.
 - Commit: `64a80ad6c4345469edab128b3b45f42bf54137c6`.
 - Status: test committed; exact-head CI pending. Continue with negative/fractional tile coordinate conversion and independent reference output vectors.
+
+
+## feTurbulence negative/fractional lattice-origin boundaries — 2026-12-21
+
+- Audited the coordinate conversion path: `turbulenceNoise` adds `PerlinN` and converts to integer lattice coordinates; the safety predicate must therefore keep the minimum sampled coordinate at or above `-PerlinN` after the highest octave scale.
+- Added `TestTurbulenceFrequencySafetyTracksPerlinOriginAcrossOctaves` in the existing `filter_test.go`. It checks exact acceptance and one-ULP-below rejection for four octaves, plus a fractional base frequency with three octaves.
+- No production change: the existing predicate correctly enforces the lower lattice-origin boundary for these fractional and multi-octave cases.
+- Commit: `dc876ce9be846f4e90cffdcd24c90f7306d8b803`.
+- Status: boundary regression committed; exact-head CI pending. Negative/fractional tile-coordinate conformance is still in progress; this test does not close the complete `feTurbulence` matrix.
