@@ -261,3 +261,21 @@
 - 复核既有 `xml_test.go` 后发现 XML 声明字段顺序、版本、standalone、位置、重复声明、UTF-16 BOM 与编码不匹配已有专门测试；不再重复复制这些用例。
 - 最终增量收敛为规范中编码名称大小写不敏感的缺口：验证 UTF-8 小写声明，以及 UTF-16 小写声明在 BE/LE BOM 输入下均能正确解析。
 - 实现审查确认 `validateXMLInputEncoding` 已对声明名称执行大小写归一化；本次只增加针对性回归，不改生产代码。
+
+
+### DEV-019：feTurbulence Stitch 仿射采样与周期边界验收
+
+- 状态：**源码/测试已具备基础实现；协议验收未完成**
+- 所属阶段：P2 Filter Effects；关联台账 FE-TURB-AFFINE-001。
+- 现状审计：`renderTurbulence` 已在 `useSampleTransform` 下将栅格像素映射到 primitive coordinates；Stitch 周期使用 `primitiveTile` 浮点边界；`turbulenceStitchParametersFit` 对周期、wrap origin 与 octave 递推进行整数转换边界保护。
+- 已有测试：`filter_test.go` 覆盖 fractional affine tile、rotation/shear/reflection、primitive tile 无效几何、Stitch 参数溢出拒绝、直接 noise 周期重复，以及 public Render 的非原点 primitive region。
+- 本轮不重复实现已有功能。下一增量要补足独立 oracle：用同一 primitive-space 坐标下的周期点验证经过 affine sample transform 的 stitch noise，并验证不同 raster density/filterRes 下相同 primitive coordinate 的采样一致性；需区分 nearest lattice wrap 与最终像素插值。
+- 测试组织：仅追加到既有 `filter_test.go`，不新增测试文件。
+- 验收：focused tests、`go test ./...`、`go vet ./...`、精确 HEAD Actions；独立参考实现不能复用生产 stitch wrap helper。
+- 进度：现有实现审查 100%；新增 oracle 设计 100%；新增测试 0%；必要生产修复 0%；focused/full/vet/CI 0%；规范验收 0%。
+
+#### DEV-018 验证状态修订
+
+- 计划与测试已提交；现有测试编写完成。旧条目中的“测试 0%”属于提交前快照，不代表当前状态。
+- 最新测试 SHA：`464b43e92df674538a43d01648aa3723b400f1b7`；对应 Actions Run #19213 仍为 pending，Jobs 列表为空，未执行 Test/Vet。
+- 当前 main HEAD 已推进至 `589d915b4d344964d2205fe0199ed410671ce4ea`（仅后续开发文档提交）；不把 pending 当作成功。
