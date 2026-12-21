@@ -3921,3 +3921,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Latest code change is test-only in `use_test.go`: rotation, non-uniform scale, and skew cases compare `<use>` x/y plus host transform against an explicit transform list with the translation appended; each instance applies a `userSpaceOnUse` mask and compares every output pixel.
 - No current-SHA Go Test or Vet result is available. DEV-033b is authored / CI pending; DEV-032 and DEV-033a remain runtime-unverified. Protocol coverage percentage remains unchanged.
 - CI queue policy: allow the active earlier run to finish rather than creating additional pushes that supersede pending runs. Recheck #19280 and #19284 before further code commits.
+
+
+## CI result review — Run #19280 (2026-12-22)
+
+- Run #19280 (ID `50922237369`) finished with `failure` for SHA `fad2653be5fb507d4aef7de3f2b9c8b47df6308d`. Its `go test ./...` step failed; `go vet ./...` completed successfully.
+- The run log contains a broad historical failure set (1,502 top-level failing test entries), including 25 top-level Mask tests, 186 Clip-related tests, 336 Filter-related tests, 231 Use-related tests, and 44 Nested-SVG tests. This is not a focused regression attributable to one current change.
+- The failed SHA predates the later correction that removed the erroneous nested-viewBox origin offset for `userSpaceOnUse` Mask percentages, predates the rotated-mask sample correction, and predates DEV-033b. Therefore this run cannot accept or reject those later changes. In particular, its `TestUserSpaceMaskPercentagesUseNestedViewBoxExtent` failure is stale against the corrected current source.
+- Run #19284 (ID `50924341544`) targets DEV-033b code SHA `651890792cc8a7ebd1f17bf4cebf44442cbb3cfc`; it is `queued` with a job assigned but no steps started. It is the current code validation run. Do not treat queued as passed.
+- Current main HEAD remains `fba64c3c616df761b1b09f4089c68ff4c0c695bc` (docs-only checkpoint on top of code SHA `6518907...`). No new source push in this checkpoint; allow #19284 to execute.
+- Next diagnostic priority after #19284: separate any current-SHA failures from the historical broad suite, then fix the earliest reproducible root-cause cluster in existing module test files. Protocol coverage percentages remain unchanged.
