@@ -227,3 +227,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This policy validates the newest accumulated tree rather than promising a separate completed run for every intermediate commit. It does not waive tests: acceptance still requires the newest main SHA to complete go test ./... and go vet ./... successfully.
 - Change commit: 326f4110a35b486ce93702ea1e9da065d4fb3c97. Await the resulting exact-HEAD run; existing historical queued runs are not retroactively evidence for this policy change.
 - SVG implementation/conformance status is unchanged. No test or protocol coverage item is marked complete by this CI configuration change.
+
+
+## CI queue and source-equivalent validation checkpoint — 2026-12-21 (17:35 +08:00)
+
+- Current main HEAD: `5a1c560a6c6b7773dce386a64f4911e9018143fc` (documentation-only update). Latest source/test checkpoint remains `6aaf1748f913e1472b732e6a1d05ad3430258d9f`, covering CSS flood-property cascade rollback and `feDropShadow` applicability.
+- The CI concurrency policy update is present in `.github/workflows/go.yml` at `326f4110a35b486ce93702ea1e9da065d4fb3c97`: same-ref runs supersede older pending/in-progress runs. Its Actions run `50771260103` is still queued; the job has not started and has no step results.
+- Source-equivalent run `50767866522` for `6aaf1748f913e1472b732e6a1d05ad3430258d9f` is also queued. Older run `50768988041` (`97717d48287bfc009fe2537e0c85cadf6ec85810`) and earlier source runs are queued as well. Queued is neither pass nor failure.
+- The workflow is configured to run `go test ./...` and then `go vet ./...` even when tests fail (`if: always()` on Vet). No test execution result is available for the latest source checkpoint, and no local Go execution is available in this session. Do not mark any implementation or protocol slice executed/accepted.
+- Plan state unchanged: P1 required Filter `in2` inputs = source complete / tests authored / execution pending; P2 Background Inputs C1-C5 = in progress; P3 Filter Effects primitive matrix = in progress; global SVG protocol coverage = not established. Continue independent normative audits and focused grouped regressions while CI drains; triage only against the SHA actually tested.
