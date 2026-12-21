@@ -16218,3 +16218,8 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 ## 2026-12-21 — feImage meet alignment coverage inventory (L2521)
 
 - Added a direct raster regression for all nine `preserveAspectRatio` meet alignments, including horizontal fractional midpoint placement and letterbox transparency. This records test inventory only; exact-commit runtime execution (Run #18713) is pending. No production behavior or conformance completion is claimed.
+
+
+## 2026-12-21 — feImage slice alignment coverage inventory (L2522)
+
+- Added direct raster assertions for slice-mode cropping in both aspect-ratio orientations, exercising xMin/xMid/xMax and yMin/yMid/yMax. Combined with L2521 meet coverage, all nine alignment keywords are represented in both modes. This is test inventory only; runtime execution and normative reference comparison remain pending. No conformance completion is claimed.
