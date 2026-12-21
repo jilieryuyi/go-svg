@@ -1589,3 +1589,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Immediate order: (1) classify #19021 failures by exact test and assertion; (2) validate or repair BackgroundImage snapshot reuse; (3) validate nested SVG overflow/clip and referenced use behavior; (4) continue independent Lighting/Sobel and ClipPath defects.
 - Reuse the existing grouped files background_test.go, clip_test.go, and filter_test.go; avoid proliferating single-purpose test files. Preserve semantic/pixel/budget assertions.
 - No new protocol coverage completion is claimed in this checkpoint.
+
+
+## L2613 — Background dual-input fix and validation gate (2026-12-21)
+
+- Root cause from #19021: BackgroundAlpha materialization was in an `else if` branch, so filters requesting both BackgroundImage and BackgroundAlpha only received the image input. The existing repeated-lookup regression therefore produced transparent output.
+- Fixed by making alpha preparation independent; the two inputs now derive from the same backdrop frame. Commit `2b9e454287b4a118222b405598cafe6f0e3224af`.
+- Next gate is exact-head CI for this commit. If the focused test passes, continue separately with parent snapshot publication/retry and nested feImage/Pattern cache ownership; keep tests grouped in `background_test.go`.
