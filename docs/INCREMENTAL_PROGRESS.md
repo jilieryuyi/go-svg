@@ -3601,3 +3601,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Compares omitted primitive geometry with the explicit normalized objectBoundingBox tile `0,0,1,1` while the target rectangle is rotated and has fractional local geometry. This specifically probes whether an inverse-mapped device AABB incorrectly changes the primitive-space Stitch period.
 - **Validation:** commit `3a982efbc40744327ea65619e07e9e1703b88981`; latest exact-head Actions status must be checked. Earlier Run #19161 was pending with no jobs; it is not evidence of a test pass.
 - **Next:** inspect the new test's CI result. If it exposes an AABB mismatch, retain exact floating-point input subregion geometry in primitive coordinates rather than reconstructing it from integer raster bounds. Then continue reflection and filterRes density coverage.
+
+## L2869 — correct objectBoundingBox test fixture coordinate systems (2026-12-22)
+
+- Reviewed the objectBoundingBox Stitch tests and found their fixture mixed `filterUnits="userSpaceOnUse"` (a 24×20 user-space filter region) with an explicit normalized primitive tile of 0..1. Those are not equivalent input subregions, so the earlier comparison could report a mismatch for the wrong reason.
+- Corrected both fixtures to use `filterUnits="objectBoundingBox"` with filter region 0,0,1,1, matching the primitive coordinate basis and making the omitted-versus-explicit comparison meaningful.
+- Commit: `53d2d875d226b6f66216eb70af4790d8f8ecd85c`.
+- **Validation:** Run #19162 remained pending with no jobs at last check; the new exact-head run lookup has not returned a result. No tests are claimed passing.
+- **Next:** get a runner-backed result for the corrected fixtures; then add reflection coverage. Separately trace fractional input-region propagation because the current default-region path still uses integer rectangles.
