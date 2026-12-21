@@ -1397,3 +1397,10 @@
 - Added a retained selector identity on internal nodes and used it for CSS type selector matching and namespace-qualified type selectors. Rendering still sees the adapted `svg` viewport node.
 - Added a regression test comparing `symbol { overflow: visible }` against explicit `overflow="visible"`. Commits: `345aae4` (engine), `202602a` (filter).
 - Exact-head CI Run #18727 is queued; no Test/Vet pass is claimed. Independent browser comparison remains pending.
+
+
+## 2026-12-21 — L2530 Symbol namespace and positional selector regressions
+
+- Added pixel comparisons for namespace-qualified `s|symbol`, `:nth-of-type(1)`, and `:first-of-type` selector application to feImage-referenced Symbol instances.
+- Fixtures use stylesheet `overflow: visible` against presentation attribute `overflow="hidden"`, and compare to explicit visible overflow.
+- Commit `01babe5`; exact-head Test/Vet and independent browser comparison pending.
