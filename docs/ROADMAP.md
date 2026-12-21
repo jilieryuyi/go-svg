@@ -1395,3 +1395,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `4de6c3deb560599e1fa909e8d546a8607a1e1ca7`.
 - **Plan status:** corrected regression committed; exact-head CI run #18901 pending. Run #18900 is still running the prior test head and cannot validate this correction.
 - **Next:** inspect #18901 Test/Vet results, repair any failures, then continue transformed SVG render-level KUL coverage and the full feConvolveMatrix checklist.
+
+
+## L2552 — affine convolution pipeline translation invariance (2026-12-21)
+
+- Added `TestConvolveLatticeAffinePipelineIsInvariantUnderRasterTranslation` to the existing `filter_convolve_lattice_test.go` module suite.
+- Exercises the full input resampling → convolution → output restoration path with anisotropic `kernelUnitLength`, a rotated/sheared affine basis, non-zero raster origins, and partially transparent color data. The same source pattern is translated together with the raster bounds and affine translation; corresponding output pixels must remain identical.
+- No production behavior changed and no new test file was created.
+- Test commit: `dd472e4921bd6b887dd9e127a3ae0bfe91d440d5`.
+- **Plan status:** regression source committed (100%); exact-HEAD CI execution pending (0%); independent renderer comparison pending (0%). Overall SVG 1.1/2 protocol coverage remains unquantified and acceptance OPEN.
+- **Next:** inspect exact-HEAD Actions for this commit and Run #18901; repair concrete diagnostics without pausing work. Continue public-render KUL transform fixtures, then finish the `feConvolveMatrix` normative parameter/default/error/edge-processing checklist.
