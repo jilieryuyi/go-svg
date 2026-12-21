@@ -1510,3 +1510,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Historical Test log #18980 confirms distinct Background/feImage/Pattern failure groups, including filterRes affine pixel mismatches, transparent Pattern gaps, nested backdrop scope leakage, and budget rollback expectations.
 - **Status:** triage evidence recorded; root causes remain open. No overall protocol coverage percentage or suite pass is claimed.
 - **Next:** validate #18986; investigate Background capture mapping, nested snapshot ownership, and temporary-surface budget restoration in parallel with the Filter Effects conformance matrix.
+
+
+## L2567 — Background filterRes affine sampling investigation (2026-12-21)
+
+- Captured precise historical #18980 failures: BackgroundAlpha alpha 164 vs 192; paired BackgroundImage/BackgroundAlpha leaks outside the explicit transformed region; BackgroundImage filterRes color mismatches; nested feImage contextual Pattern gaps change.
+- Traced the BackgroundAlpha-only path through pinned backdrop materialization, bilinear alpha rasterization, filter execution, and final raster-to-device sampling. The helper's interpolation model matches the shared bilinear sampler; do not change it without isolating the observed stage.
+- **Status:** investigation narrowed, root cause open. Latest exact-head CI #18986 remains queued.
+- **Next:** isolate filter-region mapping and final composite sampling before changing rendering behavior; keep Pattern/feImage snapshot isolation and temporary-surface budget failures as distinct work items.
