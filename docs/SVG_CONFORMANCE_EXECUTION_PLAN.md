@@ -1244,3 +1244,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Fix commit `9cd6960aa1e58edad9ba0e5c94a247b8868e6be7`; exact-head Run #19013 is pending. #19012 remains queued without runner steps.
 - **Status:** test-oracle correction committed; not yet executed. Background/Pattern, ClipPath, CSS, and Use/viewport historical failure clusters remain untriaged against the corrected exact head. No protocol clause accepted and overall coverage remains unquantified.
 - **Next:** inspect #19013 and classify the remaining failure names. Prioritize reproducible root causes with one module per change, preserving grouped tests and meaningful pixel/resource-budget assertions.
+
+## L2597 — feImage host preserveAspectRatio now drives referenced SVG viewport
+
+- Root cause from #19011 logs: the same-document `feImage` path cloned a referenced `<svg>` and replaced viewport geometry, but retained the referenced root's `preserveAspectRatio`. The nested viewport therefore used its own default/explicit alignment instead of the `feImage` primitive's host fitting/crop request.
+- Updated `filter.go`: the clone now receives the host `feImage`'s explicit `preserveAspectRatio`; if the host omits it, the referenced root's attribute is removed so the initial value applies. No raster test expectations were weakened.
+- Commit `06eb7f913cd9e420a1b3ff3b9653d5b39468ea8f`; exact-head Run #19015 pending. #19014 cancelled before execution.
+- Acceptance remains pending until `TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping`, the non-zero viewBox meet case, and the complete suite pass on this exact SHA.
+- **Status:** feImage viewport-fitting defect fixed in source, awaiting CI. Filter Effects coverage remains in progress; no global coverage percentage claimed.
