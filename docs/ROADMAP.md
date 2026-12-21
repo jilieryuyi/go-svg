@@ -1708,3 +1708,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Confirmed the backdrop region's geometric predicate is held in `backgroundContext` and applied during device-space capture at pixel centers, while generic filterRes input resampling does not receive that predicate. Intermediate-raster centers outside the geometric region may therefore receive bilinear contributions from neighboring in-region backdrop pixels.
 - This is a concrete candidate for the transformed edge mismatch, not yet a proven root cause. Required next step: add a minimal edge fixture to existing `background_test.go`, compare device-raster and filterRes outputs on both sides of the affine boundary, and only then implement backdrop-specific region-aware sampling if the expected contract requires it. Generic SourceGraphic/other input resampling must remain unchanged.
 - Status: investigation 40%; regression not yet authored; no implementation change.
+
+### REC-02 execution update — affine filterRes alpha-path parity fixture (2026-12-22)
+
+- Added an affine-region/filterRes parity regression in the existing `background_test.go`; it checks every BackgroundAlpha byte against BackgroundImage's alpha channel and verifies both raster allocations are released/accounted for.
+- Status: fixture authored; awaiting Run #19039 for source SHA `ad5d9e70df63751e647f5d58a7f5035b0de13947`. REC-02 is 55% (test authored, execution and normative contract still open). No production change and no claim that the edge mismatch is fixed.
+- REC-01 exact-head validation remains unresolved: Run #19038 is still queued. REC-06 remains blocked on a completed full test/vet run.
