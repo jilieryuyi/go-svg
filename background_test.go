@@ -4295,7 +4295,7 @@ func TestFilterChainCanReadBackgroundAlphaThenBackgroundImage(t *testing.T) {
 		t.Fatalf("render chained BackgroundAlpha/BackgroundImage filter: %v", err)
 	}
 	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 148, B: 117, A: 224}) {
-		t.Fatalf("chained backdrop filter pixel = %#v, want opaque-black RGB with alpha 192", got)
+		t.Fatalf("chained backdrop filter pixel = %#v, want alpha-aware multiply result (148, 0, 117, 224)", got)
 	}
 }
 
