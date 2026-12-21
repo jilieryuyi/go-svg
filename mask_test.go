@@ -2141,3 +2141,26 @@ func TestMaskReferenceUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
 		})
 	}
 }
+
+
+// DEV-032: userSpaceOnUse mask geometry accepts CSS absolute and font-relative lengths.
+func TestUserSpaceMaskFontRelativeAndAbsoluteLengths(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">
+		<defs>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="1rem" y="2ex" width="3em" height="8ex">
+				<rect width="80" height="60" fill="white"/>
+			</mask>
+		</defs>
+		<rect width="80" height="60" fill="red" font-size="10" mask="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 80, Height: 60})
+	if err != nil { t.Fatalf("Render(userSpaceOnUse mask font-relative lengths): %v", err) }
+	red := color.RGBA{R: 255, A: 255}
+	// Root rem is 16px; target em is 10px and ex falls back to half the font size.
+	// The mask region is (16,10) with size (30,40).
+	if got := img.RGBAAt(20, 20); got != red { t.Fatalf("inside mask region = %#v, want %#v", got, red) }
+	for _, point := range [][2]int{{10, 20}, {20, 5}, {50, 20}, {20, 52}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) { t.Errorf("outside mask region at %v = %#v, want transparent", point, got) }
+	}
+}

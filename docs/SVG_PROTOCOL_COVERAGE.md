@@ -17261,3 +17261,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Test commit: `57881ede3aca3e4d729c9fd2aefa410aa50506d3`.
 - Run #19258 (ID `50916488830`) was Pending with no jobs visible at review time; no focused/full tests or Vet pass is claimed.
 - Run #19257 for prior test SHA `ce60c81` was cancelled after the new test commit. Run #19258 is the exact-SHA validation entry point.
+
+
+## DEV-032 — Mask userSpaceOnUse length resolution
+
+- Added source and grouped regression coverage for font-relative and CSS absolute lengths in userSpaceOnUse mask region x/y/width/height.
+- Supported resolution path: px, in, cm, mm, q, pt, pc, em, ex, rem. Percentages remain viewport-axis-relative; x/y include viewBox origin.
+- objectBoundingBox behavior is intentionally unchanged.
+- Status: source/test authored; focused/full runtime tests, Vet, and exact-HEAD CI pending. No overall SVG coverage percentage is advanced.

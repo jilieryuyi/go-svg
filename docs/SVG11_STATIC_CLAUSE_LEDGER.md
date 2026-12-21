@@ -5683,3 +5683,10 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Production commit `74273053ccb1486d04bfa95e51090f047f774478`: percentage x/y now add `budget.viewportOriginX/Y`; default region origin is `viewportOrigin - 10% × viewport extent`. Percentage width/height remain extents only.
 - Regression commit `adeca75062faa1c262af2cf90230c5aa2b2d35f5`: `TestUseUserSpaceOnUseMaskPercentageRegionIncludesViewBoxOrigin` compares a positioned use with non-zero viewBox origin against an explicit translated group.
 - Latest test SHA: `adeca75062faa1c262af2cf90230c5aa2b2d35f5`; exact-SHA CI is not yet available. Run #19273 remains in progress at the test step; #19275–#19278 were cancelled by later pushes. Pause code pushes until a consolidated test run completes.
+
+
+## Masking — userSpaceOnUse region length units
+
+- Mask region geometry uses the user coordinate system selected by maskUnits=userSpaceOnUse. Non-percentage lengths must be resolved in the referencing element's font context rather than parsed as bare floating-point numbers.
+- DEV-032 routes userSpaceOnUse mask region x/y/width/height through nestedSVGLengthWithFont with target font-size, root font-size, and x-height. Supported units are CSS absolute units plus em/ex/rem. Percentages remain separate because x/y add the active viewBox origin while width/height use viewport extents only.
+- objectBoundingBox behavior remains unchanged. Regression: mask_test.go::TestUserSpaceMaskFontRelativeAndAbsoluteLengths. Exact-HEAD runtime validation pending.

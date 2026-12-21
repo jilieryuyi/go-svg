@@ -11550,6 +11550,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				}
 				return fraction
 			}
+			if maskUnits=="userSpaceOnUse" {
+				return nestedSVGLengthWithFont(raw, fallback, 0, targetStyle.fontSize,
+					rootComputedFontSize(n), targetStyle.xHeight)
+			}
 			return number(raw,fallback)
 		}
 		x,y,w,h=coord("x",x),coord("y",y),coord("width",w),coord("height",h); if w<=0 || h<=0{return nil}

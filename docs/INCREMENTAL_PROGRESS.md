@@ -3832,3 +3832,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Audited cache key frame/generation/scope identity, stale-generation invalidation, failed-build rollback, scope-exit cleanup, and render-close cleanup.
 - Existing tests cover nested Pattern failure/retry, preserving ancestor entries, invalidating child entries, generation changes, and idempotent close.
 - No source-proven implementation defect found in this pass. CI for the latest code SHA remains pending; no test-pass claim.
+
+
+## 2026-12-22 — DEV-032 userSpaceOnUse mask length units
+
+- Found that userSpaceOnUse mask region values fell through to number(), so em/ex/rem and CSS absolute lengths silently reverted to defaults.
+- engine.go now resolves non-percentage region coordinates through nestedSVGLengthWithFont using target computed font-size, root font-size, and x-height. Percentages remain separate so x/y include viewport origin while width/height use extents. objectBoundingBox behavior is unchanged.
+- Added TestUserSpaceMaskFontRelativeAndAbsoluteLengths to the existing mask_test.go. It checks rem/em/ex resolution and samples inside and beyond all four region edges.
+- No new test file. Source review is complete; local Go tests were not run. Exact-HEAD CI is pending, so this does not count as test pass or coverage increase.
+- Next: commit the consolidated code/test/docs batch, await that exact SHA's CI, then audit objectBoundingBox invalid-unit behavior and nested viewport/use transform ordering for mask region/content.

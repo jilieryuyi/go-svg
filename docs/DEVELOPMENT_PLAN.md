@@ -813,3 +813,12 @@
 - 测试提交：`adeca75062faa1c262af2cf90230c5aa2b2d35f5`。新增 `TestUseUserSpaceOnUseMaskPercentageRegionIncludesViewBoxOrigin`，以非零 viewBox 原点、百分比 mask 区域和 use x/y，与显式平移 group 逐像素对照。
 - 当前最新测试 SHA：`adeca75062faa1c262af2cf90230c5aa2b2d35f5`；尚无该 SHA 的 CI 运行结果。Run #19273（SHA `a8a3acf`）仍停留在 test step in_progress，后续 #19275–#19278 因连续 push 被取消。后续先暂停代码 push，等待一批最终测试 SHA 的 workflow 真正开始并完成，避免再制造无效取消记录。
 - 下一步：检查同类 viewport-origin 处理是否在其他 userSpaceOnUse 图形效果中一致；继续补 mask 百分比/em/ex 与 objectBoundingBox 不重复定位测试；之后等待 CI 结果并按日志修复失败。
+
+
+## DEV-032 — userSpaceOnUse mask CSS length units
+
+- [x] Audit mask region length parsing: percentages already use viewport origin/extent, but non-percentage values only used numeric parsing.
+- [x] Route userSpaceOnUse mask x/y/width/height through nestedSVGLengthWithFont for CSS absolute units and em/ex/rem; retain the dedicated percentage path and leave objectBoundingBox semantics unchanged.
+- [x] Add one grouped regression to the existing mask_test.go for rem/em/ex and all four region boundaries; no new test file.
+- [ ] Focused/full go test ./..., go vet ./..., and exact-HEAD Actions acceptance.
+- Completion: implementation/test source 100%; runtime verification 0%; protocol clause remains unaccepted and overall SVG coverage is unchanged.
