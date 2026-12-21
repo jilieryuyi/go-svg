@@ -1,0 +1,77 @@
+# SVG Conformance Execution Plan
+
+> Companion execution tracker for [SVG_CONFORMANCE_PLAN.md](SVG_CONFORMANCE_PLAN.md) and [SVG_PROTOCOL_COVERAGE.md](SVG_PROTOCOL_COVERAGE.md). Updated incrementally on `main`; this file records actionable checkpoints without duplicating the clause-level inventory.
+
+## Scope and rules
+
+- Target: deterministic static raster rendering against SVG 1.1 Second Edition; track SVG 2 additions separately.
+- Implementation: pure Go and Go standard library only. No browser, CGO, external SVG engine, implicit network access, or implicit filesystem resource loading.
+- A feature is not accepted merely because parsing or source code exists. Acceptance requires normative behavior review, focused positive/negative tests, resource-boundary coverage, executed Go tests, and independent-renderer comparison for pixel semantics.
+- Keep tests for one subsystem together in its existing test file (for example, Filter Effects in `filter_test.go`, Background inputs in `background_test.go`, Use in `use_test.go`). Do not create one-file-per-case tests.
+- CI failure does not stop development. Record the exact SHA and failure evidence, fix reproducible defects, and continue with independent work.
+
+## Status vocabulary
+
+| Status | Meaning |
+|---|---|
+| Not started | No implementation work recorded |
+| In progress | Source or tests are being developed |
+| Source complete | Implementation path is present; runtime evidence is pending |
+| Test authored | Focused regression exists but has not passed execution |
+| Executed | Focused and full required Go checks passed on the exact source SHA |
+| Reference checked | Pixel behavior compared with a named independent renderer |
+| Accepted | All gates for the stated normative slice are satisfied |
+| Excluded | Explicitly outside the static-renderer profile, with deterministic handling |
+
+## Milestone tracker
+
+| ID | Work item | Progress | Status | Remaining acceptance gates |
+|---|---|---:|---|---|
+| P0 | Define static-rendering scope and evidence rules | 100% | Documented | Keep scope/exclusions aligned with the normative inventory |
+| P1 | Filter primitive required secondary inputs (`feBlend`, `feComposite`, `feDisplacementMap`) | 50% | Source complete; tests authored | Exact-HEAD CI, focused/full test pass, vet, reference check where applicable |
+| P2 | Filter Background Inputs C1-C5 | 70% (implementation-oriented estimate; not conformance acceptance) | In progress | BackgroundImage-only filterRes parity; combined Image/Alpha allocation and cleanup; nested feImage/Mask isolation; no-active-scope behavior; exact-head execution and reference comparison |
+| P3 | Primitive-by-primitive Filter Effects matrix | 35% (audit/implementation estimate) | In progress | Complete required/default attributes, named-result ordering, primitive/filter subregions, color spaces, invalid values, limits, and renderer comparisons for every primitive |
+| P4 | Pattern paint-server acceptance | 65% (source/test inventory estimate) | In progress | Finish per-host tile-phase oracles across unit combinations, transformed instances, clipping/gaps, execute tests, compare independent renderer |
+| P5 | Core document, geometry, viewport, path, transform and stroke audit | 60% (source/test inventory estimate) | In progress | Clause-linked gaps, nested viewport/percentage edge cases, bounds/raster parity, executed tests, reference fixtures |
+| P6 | ClipPath, Mask, Marker and Use cross-feature acceptance | 55% (source/test inventory estimate) | In progress | Coordinate/compositing matrix, nested transforms/viewports, reference cycles, rollback and sibling isolation, exact-head CI |
+| P7 | Text/font subsystem | 10% | Planned / design gated | Follow TEXT_LAYOUT_PLAN.md; deterministic font contract and end-to-end layout before implementation acceptance |
+| P8 | Embedded image and resource/security audit | 45% | In progress | Format/MIME validation, dimension/byte budgets, fragment scope, malformed payloads and deterministic external-resource rejection |
+| P9 | Animation, scripting, events and DOM interaction | 100% of exclusion documentation | Excluded from static raster profile | Keep non-execution deterministic and exclusions explicit |
+
+Percentages above are per-workstream planning estimates, not a global SVG conformance percentage. The overall denominator remains intentionally unfrozen until the clause-level SVG 1.1 inventory is stable.
+
+## Current checkpoint — 2026-12-21
+
+### Filter primitive required-input validation
+
+- Preflight now rejects missing `in2` on `feBlend`, `feComposite`, and `feDisplacementMap`, including empty target/filter regions where an early no-op must not hide malformed primitive input.
+- The regression cases are consolidated in the existing `filter_test.go`. The invalid blend-mode fixture uses an actually unsupported token; `overlay` is a supported blend mode and must not be treated as invalid.
+- Source and regression authoring are complete for this slice. It is not accepted until exact-head CI and the independent behavior gates complete.
+
+### CI evidence
+
+- Run #18817, source SHA `e0829dbd029ba0f4786b8946014911204ed330ee`, failed in `go test ./...`; `go vet ./...` passed. The log contained 3,084 failure records spanning Background/Filter, Pattern, ClipPath, CSS, geometry and Use/viewport behavior. This is an older checkpoint, not proof that the later scope-seeding fixes fail.
+- Follow-up source/test commits addressed the nearest-`enable-background:new` scope boundary and added regressions. Runs #18818 (SHA `d4359acf8d8ce234644cd73628bc6afff382c69d`) and #18819 (SHA `8e79c3749f5c3951e19f995bbceefbc52623ed79`) were in progress at this checkpoint.
+- Run #18822 for SHA `09d59113cc5f54dba36e223cf8bba662f9279cbe` was queued. The current `main` HEAD is `12ff6c5dda90ffada1fd9d32fbcc5ae3c68f5ade`; exact-HEAD validation is still required. Queued or in-progress runs are not passes.
+
+## Next execution order
+
+1. Poll the active exact-SHA runs. For any failure, retrieve the Test log and fix only reproducible failures; do not infer a defect from a queued run or an older SHA.
+2. Complete Background Inputs C5 acceptance, beginning with BackgroundImage-only `filterRes` parity and the combined Image/Alpha lazy/eager allocation and cleanup matrix. Keep regressions in `background_test.go`.
+3. Continue the Filter Effects primitive matrix: verify each primitive's normative required/optional attributes, defaults, enum grammar, input resolution, result replacement, filter/primitive subregions, color-interpolation, invalid-value handling and resource limits. Keep tests in `filter_test.go`.
+4. Close Pattern reference acceptance with explicit tile-phase pixel oracles and independent-renderer comparison. Keep tests in `pattern_test.go`.
+5. Return to the clause-linked core geometry/viewport and Clip/Mask/Use cross-feature gaps; do not mark source-only work as accepted.
+6. Update this tracker after each meaningful slice, marking source, tests, execution and reference status separately.
+
+## Validation commands
+
+Run on a Go 1.23+ environment and record the exact commit SHA:
+
+```sh
+gofmt -w <changed-go-files>
+go test ./...
+go vet ./...
+go test -race ./...
+```
+
+Use focused test names while iterating, but the full suite remains an acceptance gate. Do not claim a check passed unless its result is available for the exact SHA.
