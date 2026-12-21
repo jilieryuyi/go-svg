@@ -79,10 +79,11 @@
 
 ### DEV-007：feConvolveMatrix 累积卷积工作量预算
 
-- 状态：**风险已识别；设计待实现**
+- 状态：**render-scoped 工作量预算已实现并提交；执行/CI 验证待完成**
 - 背景：移除非规范性的 81 系数限制后，超大 kernel 在大 raster 上会产生 `像素数 × 系数数` 级别 CPU 工作量；仅靠输入字节与 surface 像素预算不足以防止计算型拒绝服务。
-- 方案：在 render-scoped `temporarySurfaceBudget` 增加累计 convolution sample-operation 预算；在普通 raster 与 kernelUnitLength lattice 两条执行路径、进入双重卷积循环前统一预留工作量；乘法溢出安全；超预算返回现有复杂度/资源错误。该预算属于实现资源策略，不应重新变成协议层 81 项上限。
-- 测试：同一 `filter_test.go` 卷积组覆盖小核正常、大核正常、累计预算耗尽、像素/系数乘法溢出及两种采样路径。
+- 实现：`temporarySurfaceBudget` 新增累计 `usedFilterConvolutionOperations`；上限为每次 Render 128 Mi sample operations；普通 raster 和显式 `kernelUnitLength` lattice 两条执行路径均在进入像素×kernel 循环前预留；像素乘积、单次工作量与累计加法均做溢出/上限保护，超限返回 `ErrDocumentTooComplex`。这是实现资源预算，不是协议层核大小限制。
+- 提交：预算实现 `e7e5eb2`；两条执行路径接入 `9d6a27d`；边界测试 `9f40a46`。
+- 测试：`filter_test.go` 覆盖普通工作量、精确耗尽上限、累计超限、像素乘积溢出、单次请求超限及零系数非法输入；两条执行路径的调用点已审查。
 - 验收：预算在单次 Render 内累计，不因临时 surface 释放而回退；正常小核结果像素不变；聚焦/全量测试、vet、CI 通过。
 
 ### DEV-003：CI 运行诊断与修复闭环
@@ -100,12 +101,13 @@
 - #19172：失败（Test/Vet 均因重复声明失败，根因已修复）；#19174/#19175 因后续 push 被取消。
 - #19187：对应 DEV-006 第一组 Render/链路回归提交 `9e3b18fa5b81c3916cdb43fc0d59633459af9c9e`，已进入 `Test` 步骤，尚未完成。
 - #19188：对应新增过多系数 Render 回归 `25b2a17acd102a8e05ab03e9542b83640b66b326`，被后续源码提交取消。
-- #19189：对应当前源码 HEAD `59b97b1f67031d738fcab1aeb4a87f5be97802ed`，pending，尚无 jobs。
+- #19189：对应 `59b97b1`，已被后续 push 取消。
+- #19192：对应 DEV-007 最新测试提交 `9f40a46b2ccc68b2676a3f4fee98caebeb5011ec`，pending，尚无 jobs。
 - DEV-005/DEV-006 源码与回归均已提交，但尚未执行 gofmt、聚焦/全量测试、vet 或独立渲染器对照；不提升规范验收状态或覆盖率。
 - DEV-006/L2388 已完成主要实现：SVG 2 mismatch pass-through，SVG 1.1 严格错误；已覆盖验证、依赖边界、执行及后续结果链路。仍需 CI 和运行验证。
-- 新增 DEV-007：评估并实现不依赖固定核大小的 render-scoped 累计卷积工作量预算，防止大核计算型资源耗尽。
-- Actions #19187 正在验证 DEV-006 代码及基础 Render/链路回归（Test 仍运行）；#19189 将验证最新源代码 HEAD。尚无完成结论，不能记为通过。
-- 继续顺序：跟踪 #19187/#19189 的 Test 与 Vet 结果；修复发现的问题；实施 DEV-007 累计卷积工作量预算；继续 Filter Effects 下一组条款及 SVG 1.1 后续章节。
+- DEV-007/L2389 已实现 render-scoped 128 Mi 累计卷积工作量预算，并接入普通/显式 kernelUnitLength 两条路径；仍需 CI 和运行验证。
+- Actions #19187 仍在验证 DEV-006 代码及基础 Render/链路回归（Test 运行中，未完成）；DEV-007 对应 #19192 pending 且无 jobs。尚无完成结论，不能记为通过。
+- 继续顺序：跟踪 #19187/#19192 的 Test 与 Vet 结果；修复发现的问题；检查预算是否需要配置化及补充端到端超限 Render 验证；继续 Filter Effects 下一组条款及 SVG 1.1 后续章节。
 
 ## 变更记录
 
@@ -114,4 +116,5 @@
 - 2026-12-22：新增 fractional userSpace filter/source region 的公开 Render Stitch 回归；默认与显式 filterRes 均对比省略/显式小数 primitive subregion 的像素结果。
 - 2026-12-22：移除 feConvolveMatrix 固定 81 系数上限，增加架构安全的维度与乘积检查，避免根据不可信 order 预分配巨型 slice；补充 10×10、12×9 解析回归。
 - 2026-12-22：根据 W3C Filter Effects Level 1 §9.9 实现 SVG 2 kernelMatrix 数量不匹配 pass-through，并保留 SVG 1.1 严格兼容路径；补充解析、Render（系数不足/过多）、子区域和后续 primitive 链路回归。
-- 2026-12-22：更新公开 `SVGVersion` 文档，说明 SVG 2 与 SVG 1.1 在 feConvolveMatrix 系数数量不匹配时的兼容行为；登记大核累计计算工作量预算 DEV-007。
+- 2026-12-22：更新公开 `SVGVersion` 文档，说明 SVG 2 与 SVG 1.1 在 feConvolveMatrix 系数数量不匹配时的兼容行为。
+- 2026-12-22：新增 render-scoped 累计卷积工作量预算，接入普通 raster 与 kernelUnitLength lattice 执行路径，并添加溢出、累计耗尽和超限回归。
