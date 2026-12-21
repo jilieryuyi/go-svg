@@ -2279,3 +2279,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [x] Reject upper integer boundary values that cannot be safely represented after float64 conversion.
 - [x] Add overflow regression test in existing filter test group.
 - [ ] Obtain completed CI Test/Vet run.
+
+
+## L2860 — Percentage primitive-region support for affine Stitch
+
+- [x] Resolve explicit userSpaceOnUse percentages directly in primitive coordinates.
+- [x] Apply viewport origin to percentage x/y coordinates.
+- [x] Resolve explicit objectBoundingBox percentages as normalized coordinates.
+- [x] Test percentage resolution and omitted-component fallback in the existing filter test group.
+- [ ] Resolve omitted primitive-region components using exact input-subregion geometry.
+- [ ] Add pixel-level affine Stitch periodicity/seam reference tests.
+- [ ] Obtain completed CI Test/Vet results for current main.
