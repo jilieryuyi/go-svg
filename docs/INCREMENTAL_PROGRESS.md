@@ -2691,3 +2691,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Source trace in `engine.go`: nested `svg` scope is pushed in `renderNodeContent`; the composed nested viewport transform is passed to `configureBackgroundRegion`; `seedCurrentBackgroundScope` copies the nearest ancestor's accumulated surface and overlays the transactional child destination within the explicit region. `renderNodeWithBackgroundCapture` publishes the completed child layer to the visible destination and background owner only after successful rendering.
 - FilterRes SourceGraphic and BackgroundImage share the same device-to-raster materialization/resampling helper. BackgroundAlpha is extracted from the resulting BackgroundImage raster. Thus the current evidence points to checking which backdrop pixels reach the nested scope seed before blaming the shared resampler.
 - **Next:** add stage assertions in the existing `background_test.go` for ancestor snapshot → nested seed → BackgroundImage/BackgroundAlpha → SourceGraphic → primitive result. Wait for exact-SHA CI before any code commit. No production fix or coverage increase is claimed.
+
+## L2593 — Follow-up poll: exact-head filter-region validation executing
+
+- Re-polled Run #19011 (ID `50824412301`) for SHA `54ca25828a1bad3f5c4861143eca9c80dad7577b`: runner acquired, checkout and Go setup succeeded, and `go test ./...` is actively executing. Vet is pending. Run #19012 remains pending without a job.
+- The job-log endpoint returned no downloadable log while the test step was active; this is not evidence of a test failure or pass.
+- No source changes were made during this poll. Continue source/standard audit while the runner executes; do not rewrite pixel oracles. Once complete, classify failures against this exact SHA and continue fixes even if CI is red.
+- Acceptance remains open: no full-suite green result, Vet result, independent renderer parity, or overall SVG coverage percentage is claimed.
