@@ -4053,3 +4053,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `filterFloatRegion` 的初始范围来自 `deviceRectToRaster(region)`；该函数对 device rectangle 四角进行逆映射、外扩取整并与 filterRes rasterBounds 相交。下一步重点检查不同 `filterUnits` / `primitiveUnits`、nested SVG、`use` host 的矩阵是否一致，而非盲目修改 primitive region。
 - 当前 HEAD `4068675e`；DEV-041 生产代码 `fc503ceb`、针对性测试 `4360e50d`。Run #19290（ID `50928730127`）仍 queued，job `157216331302` queued 且 steps 为空；Run #19288 已完成 Test failure、Vet success（旧 SHA `00996c0`）。本地没有 Go runner，未声称测试通过。
 - DEV-042：primitive raster-space 调用链审查 100%；units 组合验证 0%；端到端根因确认 0%；生产修复 0%；当前 SHA CI 验证待执行。
+
+
+## 2026-12-22 — DEV-043：primitiveUnits 仿射 filterRes 组合回归
+
+- 审查 DEV-042 后续调用链，确认 svgFilterRasterPrimitiveFloatRegionMode 将 userToDevice 与 rasterSpace.userToRaster 组合，再由 svgFilterPrimitiveFloatRegionMode 按 primitiveUnits 解析目标几何；convolvePrimitiveUnitMatrix 对 objectBoundingBox 先构造目标局部 bbox 映射，再组合宿主变换。需要以针对性测试锁定矩阵次序，避免仅依赖源码阅读。
+- 在既有 filter_test.go 新增 TestSVGFilterResPrimitiveUnitsComposeAffineTargetCoordinates：覆盖 userSpaceOnUse 与 objectBoundingBox、非轴对齐仿射矩阵、非零目标几何原点、非方形目标边界、300×50 各向异性 filterRes；逐点比较 primitive→device→raster 与组合矩阵直接映射，并验证 objectBoundingBox 单位方框角点映射。
+- 测试提交：8bb1b6014e1e78fc7a0cb5a83a2618dd963c065c。计划记录提交：516d98ad70e470a19383f54f808d96fdc4823e99。
+- CI 基线：截至本次检查，旧 SHA 4360e50ddbf5aefe50ebee8ab8956332bec8772f 的 Actions #19290（run ID 50928730127）仍在执行 Test step，Vet 尚未开始；不能把该旧 SHA 的运行结果当作 DEV-043 验收。新测试 SHA 需要以自身 Actions run 为准。
+- 本轮执行环境没有仓库 checkout/Go runner，因此未声称本地 go test 或 go vet 通过。若新 CI 失败，继续提取 go-test.log/go-vet.log 与 diagnostics artifact，修复失败后继续，不暂停协议覆盖推进。
+- DEV-043：矩阵组合回归编写 100%；源代码审查 100%；聚焦/全量测试执行 0%；Vet 0%；新 SHA CI 验收 0%；独立渲染器对照 0%。
