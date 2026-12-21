@@ -1442,3 +1442,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - #19024 log confirms repeated BackgroundImage output was completely transparent (`0,0,0,0`; expected `25,5,10,32`). This is a hard data-flow defect, not tolerance noise.
 - Static trace verifies nearest-scope selection, pre-SourceGraphic capture, independent BackgroundAlpha materialization, and stable closure-based lookup are present. These checks do not establish non-zero pixel data or correct primitive execution.
 - Next diagnostic sequence: assert the exact graph's dependency plan/primary indices; inspect invocation SourceGraphic allocation; inspect first composite's in1/in2 pixel bytes; inspect committed primitive output and region clip. Keep tests grouped in `background_test.go`; do not duplicate the existing end-to-end regression. No speculative production edit or protocol acceptance.
+
+
+## L2619 — P1 BackgroundImage diagnostic test refinement (2026-12-22)
+
+- Added three staged integration assertions to the existing grouped BackgroundImage regression: first BackgroundImage composite, BackgroundAlpha-gated named result, and repeated BackgroundImage composite. Expected premultiplied RGBA values are respectively (100,20,40,128), (50,10,20,64), and (25,5,10,32).
+- The staged checks preserve strict pixel-budget cleanup and immutable-backdrop assertions. No new test file and no expected-value relaxation.
+- Commit `3269a8f6d8897d7450befa64e143648a0d2b4752`; exact-head CI not yet discovered. Run #19025 remains in progress for the preceding commit at last poll.
+- Acceptance remains blocked until CI identifies the first failing stage and production behavior is corrected. Overall SVG coverage remains unquantified.
