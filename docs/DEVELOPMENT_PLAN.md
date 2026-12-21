@@ -1000,3 +1000,12 @@
 - 失败量最高的 Filter / Marker / Pattern 三组合计 4014 条诊断，先按真实调用链和共享基础设施分组，不直接按失败数量修改代码。Filter 优先追踪 Filter region/primitive 输入/feImage 嵌套 scope；Marker 与 Pattern 优先追踪 context paint、引用实例矩阵、缓存键与 viewport clip。
 - DEV-038 状态：CI 日志完整归档 100%；顶层失败与文件分布统计 100%；根因聚类 0%；代码修复 0%；全量 CI 验收 0%。
 - Run #19287 仍处于 Test step；Run #19288 仍 pending。两者对应新增回归测试的不同 SHA，尚无可引用的验收结论。继续以实际 Actions 结果为准。
+
+
+## 2026-12-22 — DEV-039：DEV-036 回归结果与采样问题收敛
+
+- Run #19287（SHA `d3014f26a7ec3f1124070032a27c08c42f6a013c`）已完成：Go Test failure、Go Vet success。诊断 artifact 中未出现 `TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes` 的失败记录，说明该针对性 parity 用例未失败；但这不等于整套背景/filterRes 缺陷已解决。
+- 同一日志仍明确失败：`TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 的两个 filterRes 子场景输出 `(72,92,0,164)`，期望 `(128,64,0,192)`；`TestComposedAffineNestedSVGRegionScopesBackgroundImage` 两个 filterRes 子场景也输出非预期混色。device-raster 子场景不在失败记录中。
+- 对照 `makeBackgroundAlphaRasterSurface` 与 `resampleFilterSurfaceToRaster`：两条路径均将 raster 像素中心经 `rasterToUser` 映射到 device 坐标，减去半像素后 clamp 到 device surface 边缘，再双线性采样。新 parity 用例覆盖了这一阶段的 alpha 通道一致性，尚不能解释 nested SVG 组合变换下 filterRes 栅格采样为何与 device-raster 结果不同。
+- 因此暂不改 alpha 快速路径，也不调整矩阵或测试期望。下一步应把端到端 fixture 的中间观测拆成：filterRegion/userBounds、rasterToUser 映射坐标、BackgroundAlpha/BackgroundImage 输入样本、SourceGraphic、primitive output、device resample；重点核对 filter region 的整数 AABB 是否丢失了变换后区域的连续边界信息，以及最终 device pixel center 对应的 raster sample。
+- Run #19288（SHA `00996c0c90b1b78720fcca2d12748552b90877a5`）目前 queued，尚未开始 Test。DEV-039 状态：回归测试 CI 结果确认 100%（未见该测试失败）；端到端采样根因 0%；生产修复 0%；Run #19288 验收待完成。
