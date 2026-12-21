@@ -638,3 +638,10 @@
 - 在既有 `TestNewTurbulenceNoiseTableMatchesSVG11ReferenceGradients` 中补充 seed=1 的 lattice permutation 前 16 个黄金值。
 - 这些值位于 4×256 个梯度向量完成后，可验证 A 通道之后的随机数状态、shuffle 步进以及梯度阶段固定两次随机数的要求；仍复用原测试函数和 `filter_test.go`。
 - 测试提交：ce60c81e1679fb1f115b8735fccb66e73ceccd3e。需以此提交的 CI 重新验收；不宣称本地 Go 测试已运行。
+
+
+#### DEV-030 精确 SHA CI 检查（2026-12-22）
+
+- 梯度循环终止修复 `6193f11` 对应 Run #19256，后续因黄金测试提交被取消，未产生可验收 job。
+- 最新测试提交 `ce60c81e1679fb1f115b8735fccb66e73ceccd3e` 对应 Run #19257（ID `50916066689`），检查时状态 **Pending**，尚无可读取 jobs。
+- 当前控制流修复和梯度/lattice 黄金断言已提交；Go focused/full tests、Vet、CI 均未获得成功证据。后续必须等待 #19257 或其后续 HEAD 对应 run 的真实结果。
