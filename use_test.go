@@ -3036,7 +3036,7 @@ func TestUseNestedNonCommutingTransformsMatchGeometryAndRaster(t *testing.T) {
 // L685: <use> x/y and symbol viewport width/height resolve inherited
 // CSS custom properties identically in geometry measurement and painting.
 
-func TestUseSymbolViewportResolvesCSSCustomProperties(t *testing.T) {
+func TestUseSymbolViewportResolvesPercentageGeometryAttributes(t *testing.T) {
  src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
   <defs><symbol id="variable-symbol" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="100%" height="100%" fill="red"/></symbol></defs>
   <use href="#variable-symbol" x="20%" y="10%" width="50%" height="50%"/>
@@ -3125,7 +3125,7 @@ func TestUseSymbolFiniteViewportOverrideRejectsDerivedMatrixOverflow(t *testing.
 // overridden presentation attributes, and geometry measurement must match
 // the viewport used by raster rendering.
 
-func TestUseSymbolInvalidCustomPropertyDimensionsMatchInitialViewport(t *testing.T) {
+func TestUseSymbolInvalidCustomPropertyCSSDimensionsAreIgnored(t *testing.T) {
  render:=func(use string)*image.RGBA{
   src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><defs><symbol id="invalid-size-symbol" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="100%" height="100%" fill="red"/></symbol></defs>`+use+`</svg>`)
   img,err:=Render(src,Options{Width:80,Height:40});if err!=nil{t.Fatalf("Render(): %v",err)};return img
@@ -4090,22 +4090,22 @@ func TestUseSymbolZeroViewportDimensionDoesNotPaintAndRestoresSibling(t *testing
 // omitted-dimension behavior. CSS geometry declarations still participate in
 // the cascade over XML presentation attributes for valid dimensions.
 
+
 func TestUseSymbolNegativeDimensionsAndCSSGeometryCascade(t *testing.T) {
  render := func(attrs string) *image.RGBA {
   src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
    <defs><symbol id="cascade-symbol" viewBox="0 0 100 60"><rect width="100" height="60" fill="red"/></symbol></defs>
    `+attrs+`
   </svg>`)
-  img,err:=Render(src,Options{Width:100,Height:60}); if err!=nil {t.Fatalf("Render(%q): %v",attrs,err)}; return img
+  img,err:=Render(src,Options{Width:100,Height:60});if err!=nil{t.Fatalf("Render(%q): %v",attrs,err)};return img
  }
- implicit:=render(`<use href="#cascade-symbol"/>`)
- for _,tc:=range []struct{name,attrs string}{
-  {"negative-width",`<use href="#cascade-symbol" width="-10" height="20"/>`},
-  {"negative-height",`<use href="#cascade-symbol" width="40" height="-10"/>`},
-  {"both-negative",`<use href="#cascade-symbol" width="-10" height="-20"/>`},
- } {t.Run(tc.name,func(t *testing.T){if got:=render(tc.attrs);!bytes.Equal(got.Pix,implicit.Pix){t.Fatal("negative use dimensions must be ignored")}})}
+ cases:=[]struct{name,got,want string}{
+  {"negative-width",`<use href="#cascade-symbol" width="-10" height="20"/>`,`<use href="#cascade-symbol" height="20"/>`},
+  {"negative-height",`<use href="#cascade-symbol" width="40" height="-10"/>`,`<use href="#cascade-symbol" width="40"/>`},
+  {"both-negative",`<use href="#cascade-symbol" width="-10" height="-20"/>`,`<use href="#cascade-symbol"/>`},
+ }
+ for _,tc:=range cases{t.Run(tc.name,func(t *testing.T){if got,want:=render(tc.got),render(tc.want);!bytes.Equal(got.Pix,want.Pix){t.Fatal("negative dimension was not ignored independently")}})}
  // SVG 2 does not make width/height CSS properties applicable to <use>.
- // Inline CSS, including invalid negative values, must not override XML geometry attributes.
  css:=render(`<use href="#cascade-symbol" width="20" height="20" style="width:40px;height:30px"/>`)
  xml:=render(`<use href="#cascade-symbol" width="20" height="20"/>`)
  if !bytes.Equal(css.Pix,xml.Pix){t.Fatal("CSS width/height unexpectedly changed use XML geometry")}
@@ -4113,7 +4113,6 @@ func TestUseSymbolNegativeDimensionsAndCSSGeometryCascade(t *testing.T) {
  xml40x20:=render(`<use href="#cascade-symbol" width="40" height="20"/>`)
  if !bytes.Equal(negativeCSS.Pix,xml40x20.Pix){t.Fatal("CSS width/height unexpectedly affected use geometry")}
 }
-
 func TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions(t *testing.T) {
  render:=func(style,use string)*image.RGBA{
   src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"><style>`+style+`</style>
@@ -4581,7 +4580,7 @@ func TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms(t *testing.T) {
 // geometry-bound measurement and raster output, while percentage dimensions
 // in the referenced nested Use resolve against the referenced SVG viewBox.
 
-func TestVariableDrivenNestedUseViewportMatchesGeometryBoundsAndRaster(t *testing.T) {
+func TestUseCSSDimensionsDoNotOverrideNestedUseViewport(t *testing.T) {
  src:=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60">
   <style>.instance { width:var(--instance-width);height:var(--instance-height) }</style>
   <defs>
@@ -4601,7 +4600,7 @@ func TestVariableDrivenNestedUseViewportMatchesGeometryBoundsAndRaster(t *testin
  if !bytes.Equal(got.Pix,want.Pix){t.Fatal("CSS width/height declarations changed explicit use XML viewport dimensions")}
 }
 
-func TestVariableDrivenNestedUseNonZeroOriginFractionalViewportUnderTransform(t *testing.T) {
+func TestUseCSSDimensionsDoNotOverrideFractionalNestedUseViewport(t *testing.T) {
  variable:=`<svg xmlns="http://www.w3.org/2000/svg" width="180" height="90">
   <style>.fractional-instance { width:var(--instance-width);height:var(--instance-height) }</style>
   <defs>
@@ -4624,7 +4623,7 @@ func TestVariableDrivenNestedUseNonZeroOriginFractionalViewportUnderTransform(t 
  if !bytes.Equal(a.Pix,b.Pix){t.Fatal("CSS dimensions changed fractional XML use viewport under transform")}
 }
 
-func TestVariableDrivenNestedUseInstanceTransformWithFractionalViewportOrigin(t *testing.T) {
+func TestUseCSSDimensionsDoNotOverrideTransformedUseViewport(t *testing.T) {
  variable:=`<svg xmlns="http://www.w3.org/2000/svg" width="150" height="90">
   <defs>
    <svg id="instance-transform-inner" viewBox="100 200 80 40" overflow="hidden"><rect x="100" y="200" width="80" height="40" fill="red"/></svg>
@@ -4654,7 +4653,7 @@ func TestVariableDrivenNestedUseInstanceTransformWithFractionalViewportOrigin(t 
  if !bytes.Equal(a.Pix,b.Pix){t.Fatal("CSS width/height declarations changed fractional XML geometry under transform")}
 }
 
-func TestUseXMLGeometryCustomPropertiesAbsoluteLengthsAndTransformedBounds(t *testing.T) {
+func TestUseXMLGeometryAbsoluteLengthsAndTransformedBounds(t *testing.T) {
  markup:=`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="140"><defs>
   <svg id="absolute-use-target" viewBox="0 0 100 60" overflow="hidden"><rect width="100" height="60" fill="red"/></svg>
  </defs><use href="#absolute-use-target" x="0.5in" y="12pt" width="1.25in" height="0.75in" transform="translate(3.25 1.5) rotate(6 30 20)"/></svg>`
@@ -9136,7 +9135,7 @@ func TestUseHrefResolvesAgainstXMLBaseAndDocumentIdentity(t *testing.T) {
 // CSS math functions in stylesheet geometry properties must be resolved
 // before use width/height override the referenced symbol viewport.
 
-func TestUseSymbolStylesheetCSSMathDimensionsMatchExplicitViewport(t *testing.T) {
+func TestUseSymbolStylesheetCSSMathDimensionsAreIgnored(t *testing.T) {
  render:=func(style,use string)*image.RGBA{
   src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"><style>`+style+`</style>
    <defs><symbol id="math-sized" viewBox="0 0 100 60" preserveAspectRatio="none"><rect width="100" height="60" fill="red"/></symbol></defs>`+use+`</svg>`)
