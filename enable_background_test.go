@@ -49,6 +49,9 @@ func TestParseEnableBackground(t *testing.T) {
 }
 
 func TestEnableBackgroundReadsPresentationAttributeAndStyle(t *testing.T) {
+	// Internal render adapters and unit fixtures may construct SVG nodes
+	// without an XML namespace field. They must retain the same presentation
+	// attribute behavior as parser-resolved SVG nodes.
 	node := &svgNode{name:"g", attrs:map[string]string{"enable-background":"new"}}
 	value, ok := styleProperty(node, "enable-background")
 	if !ok { t.Fatal("enable-background presentation attribute was not found") }
