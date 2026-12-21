@@ -59725,3 +59725,57 @@ func TestSVGConvolveMatrixObjectBoundingBoxKernelUnitLengthNonUniformTransform(t
 		t.Fatal("narrow transformed primitive region produced no visible convolution pixels")
 	}
 }
+
+// TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform exercises
+// kernelUnitLength through the public Render path when the filtered target is
+// translated and sheared. It deliberately uses a non-symmetric kernel and a
+// high-contrast stripe field so that changing the anisotropic sampling basis
+// changes the rendered pixels rather than merely the intermediate lattice.
+func TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform(t *testing.T) {
+	render := func(kernelUnitLength string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+			<defs><filter id="affine-convolve" x="-100%" y="-100%" width="300%" height="300%">
+				<feConvolveMatrix order="3 1" kernelMatrix="1 0 0"
+					targetX="0" targetY="0" edgeMode="duplicate"
+					kernelUnitLength="` + kernelUnitLength + `"/>
+			</filter></defs>
+			<g transform="matrix(1 0.35 -0.2 1 8 4)" filter="url(#affine-convolve)">
+				<rect x="0" y="0" width="3" height="12" fill="#202020"/>
+				<rect x="3" y="0" width="3" height="12" fill="#e0e0e0"/>
+				<rect x="6" y="0" width="3" height="12" fill="#404040"/>
+				<rect x="9" y="0" width="3" height="12" fill="#c0c0c0"/>
+				<rect x="12" y="0" width="3" height="12" fill="#606060"/>
+				<rect x="15" y="0" width="3" height="12" fill="#a0a0a0"/>
+			</g>
+		</svg>`)
+		options := DefaultOptions()
+		options.Width, options.Height = 32, 24
+		img, err := Render(source, options)
+		if err != nil {
+			t.Fatalf("Render(kernelUnitLength=%q): %v", kernelUnitLength, err)
+		}
+		return img
+	}
+
+	anisotropic := render("1.5 0.75")
+	repeated := render("1.5 0.75")
+	if !bytes.Equal(anisotropic.Pix, repeated.Pix) {
+		t.Fatal("affine KUL rendering must be deterministic")
+	}
+	unit := render("1 1")
+	if bytes.Equal(anisotropic.Pix, unit.Pix) {
+		t.Fatal("anisotropic kernelUnitLength under a sheared target transform did not change rendered sampling")
+	}
+	var covered int
+	for y := 0; y < anisotropic.Bounds().Dy(); y++ {
+		for x := 0; x < anisotropic.Bounds().Dx(); x++ {
+			if anisotropic.RGBAAt(x, y).A != 0 {
+				covered++
+			}
+		}
+	}
+	if covered == 0 {
+		t.Fatal("affine convolution produced an entirely transparent output")
+	}
+}
