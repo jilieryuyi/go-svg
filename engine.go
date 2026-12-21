@@ -425,6 +425,10 @@ type svgContentPart struct {
 
 type svgNode struct {
 	name string
+	// selectorName preserves the source element type when a node is
+	// internally adapted to another rendering primitive (for example,
+	// symbol instantiated as an svg viewport by feImage).
+	selectorName string
 	effectiveBaseURI string
 	documentBaseURI string
 	namespaceURI string
@@ -4586,7 +4590,7 @@ func cssNthPositionBudget(n *svgNode, fromEnd, ofType bool, budget *int) int {
 	position,total:=0,0
 	for _,sibling:=range n.parent.children {
 		if *budget<=0{return 0};*budget = *budget - 1
-		if ofType&&(sibling.name!=n.name||sibling.namespaceURI!=n.namespaceURI){continue}
+		if ofType&&(cssNodeTypeName(sibling)!=cssNodeTypeName(n)||sibling.namespaceURI!=n.namespaceURI){continue}
 		total++
 		if sibling==n{position=total;if !fromEnd{return position}}
 	}
@@ -4876,6 +4880,12 @@ func nextCSSSiblingBudget(n *svgNode,budget *int)(*svgNode,bool){
 	for i,sibling:=range n.parent.children{if *budget<=0{return nil,false};*budget=*budget-1;if sibling==n{if i+1<len(n.parent.children){return n.parent.children[i+1],true};return nil,true}}
 	return nil,true
 }
+func cssNodeTypeName(n *svgNode) string {
+	if n == nil { return "" }
+	if n.selectorName != "" { return n.selectorName }
+	return n.name
+}
+
 func previousCSSSiblingBudget(n *svgNode,budget *int)(*svgNode,bool){
 	if n==nil||n.parent==nil{return nil,true};if budget==nil{return nil,false}
 	for i,sibling:=range n.parent.children{if *budget<=0{return nil,false};*budget=*budget-1;if sibling==n{if i>0{return n.parent.children[i-1],true};return nil,true}}
@@ -5222,11 +5232,11 @@ func matchCSSCompoundWithinBudget(n *svgNode, s string, boundary *svgNode, budge
 			if len(parts) == 1 {
 				if parts[0] != "*" && n.namespaceURI != parts[0] { return false }
 			} else if parts[0] == "*" {
-				if parts[1] != "*" && n.name != parts[1] && !strings.HasSuffix(n.name, "}"+parts[1]) { return false }
-			} else if n.namespaceURI != parts[0] || parts[1] != "*" && strings.TrimPrefix(n.name, "{"+parts[0]+"}") != parts[1] && n.name != parts[1] {
+				if parts[1] != "*" && cssNodeTypeName(n) != parts[1] && !strings.HasSuffix(cssNodeTypeName(n), "}"+parts[1]) { return false }
+			} else if n.namespaceURI != parts[0] || parts[1] != "*" && strings.TrimPrefix(cssNodeTypeName(n), "{"+parts[0]+"}") != parts[1] && cssNodeTypeName(n) != parts[1] {
 				return false
 			}
-		default:st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};extra:=end-i-1;if extra>*budget{*budget=0;return false};*budget-=extra;i=end;name,valid:=decodeCSSIdentifierWithinBudget(s[st:i],budget);if !valid||n.name!=name{return false}
+		default:st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};extra:=end-i-1;if extra>*budget{*budget=0;return false};*budget-=extra;i=end;name,valid:=decodeCSSIdentifierWithinBudget(s[st:i],budget);if !valid||cssNodeTypeName(n)!=name{return false}
 		}
 	}
 	return true
