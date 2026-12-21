@@ -2510,3 +2510,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The fixture starts with a half-alpha backdrop (128). The outer filter result is also half-alpha (128) and is composited over that backdrop; source-over yields 128 + round(128×127/255) = 192.
 - Updated the expected alpha range to 191–193, while retaining the byte-for-byte alpha comparison against the control render without the nested BackgroundImage read. This preserves the actual caller-backdrop non-mutation assertion.
 - Commit: `fde7c3cfd196c116e26e9e8febfdad759bdc2022`. Test-only correction; execution pending.
+
+
+## 2026-12-22 — nested feImage temporary-pixel budget audit
+
+- Audited the actual `applySVGFilter` path: Background inputs are pinned before SourceGraphic traversal; SourceGraphic allocation is lazy; default device-space BackgroundImage borrows the pinned immutable frame; BackgroundAlpha owns a separate alpha-only surface.
+- Confirmed the 2×2 allocation peaks:
+  - BackgroundAlpha nested failure: outer feImage output 4 + nested SourceGraphic 4 + BackgroundAlpha 4 + first primitive output 4 = 16 pixels; the next output allocation must fail.
+  - BackgroundImage nested failure: outer feImage output 4 + nested SourceGraphic 4 + first primitive output 4 = 12 pixels; BackgroundImage itself adds no duplicate full-frame allocation in the default device-raster path.
+  - Combined BackgroundAlpha + BackgroundImage case: 16 pixels; both inputs share the pinned image snapshot and alpha is separately allocated.
+- No production or assertion change was justified by this audit. The failure-boundary tests are internally consistent with the current allocation path; CI remains the required execution check.
