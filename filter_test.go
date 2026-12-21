@@ -63057,7 +63057,7 @@ func TestSVGFilterTurbulenceOmittedStitchRegionDefaultsToFilterRegionBeforeClip(
 
 
 // TestSVGFilterTurbulenceFractionalStitchRegionMatchesFilterRegionDefault
-// exercises fractional source/filter bounds through the public Render path.
+// exercises fractional filter-region bounds through the public Render path.
 // The omitted primitive subregion defaults to the exact filter-region float
 // bounds; spelling out those same values must preserve the Stitch lattice.
 func TestSVGFilterTurbulenceFractionalStitchRegionMatchesFilterRegionDefault(t *testing.T) {
