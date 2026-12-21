@@ -2637,6 +2637,13 @@ func TestSVGArcNegativeRadiiUseAbsoluteValues(t *testing.T) {
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("negative radii geometry = %#v, want absolute-value geometry %#v", got, want)
 			}
+			gotBounds, err := exactPathBounds(tc.negative)
+			if err != nil { t.Fatalf("exactPathBounds(negative radii): %v", err) }
+			wantBounds, err := exactPathBounds(tc.positive)
+			if err != nil { t.Fatalf("exactPathBounds(positive radii): %v", err) }
+			if !reflect.DeepEqual(gotBounds, wantBounds) {
+				t.Fatalf("negative radii bounds = %#v, want absolute-value bounds %#v", gotBounds, wantBounds)
+			}
 			negativeSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="` + tc.negative + `" fill="none" stroke="red" stroke-width="1"/></svg>`)
 			positiveSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="` + tc.positive + `" fill="none" stroke="red" stroke-width="1"/></svg>`)
 			negativeImage, err := Render(negativeSVG, Options{Width: 24, Height: 24})
