@@ -1319,3 +1319,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
   4. **Full-suite CI recovery** — open; compare exact-head failures by module, fix reproducible root causes in grouped existing test files, and continue despite a red run.
 - **Next execution order:** obtain #19017 Test/Vet outcome; use its exact failure list to decide whether the corrected Sobel/SpotLight fixtures pass; then isolate the diffuse alpha and transformed primitive-region leak with stage-level assertions in the existing `filter_test.go`. Keep Background/Pattern and ClipPath failures as separately tracked clusters.
 - **Acceptance rule:** no Lighting clause is marked complete until focused tests, exact-HEAD `go test ./...`, `go vet ./...`, and relevant independent-renderer comparisons pass. No global SVG coverage percentage is inferred from source/test counts.
+
+
+## L2606 — Exact CI #19017 failure classification (2026-12-21)
+
+- Run #19017 completed on source/test SHA `869652c613f492045311bc884a1975b136637e3e`: Test failed; Vet passed. The decoded test log contains 3,050 `--- FAIL` records, including 1,577 top-level failing tests (the remainder are failed subtests). This is a broad pre-existing suite failure baseline, not a single Lighting-only failure.
+- Major clusters from the first/last log regions include BackgroundImage/BackgroundAlpha and nested feImage/Pattern context; ClipPath/temporary-surface budgets; nested SVG viewport and preserveAspectRatio; <use> instance clip/overflow isolation; image alignment; marker viewport clipping; and filter Lighting/Sobel. The same run's test log also contains structural-limit errors and empty-output pixel mismatches. Do not combine these into one speculative fix.
+- `go vet ./...` passed on #19017. No Go test pass is claimed.
+- #19018 remains queued on test SHA `12d80f35754645b85e2994e1a6a870ede9140526`, which includes the additional `surfaceScale` reference corrections. Await that exact run before accepting the test-only corrections.
+- Next implementation order: (1) inspect #19018 exact-head result; (2) select one deterministic, high-frequency shared root in the Background/feImage region and trace its ownership/coordinate path; (3) add/fix tests within existing `background_test.go` or `filter_test.go`; (4) then tackle independent ClipPath and nested viewport/<use> clusters. Do not add a test file per case, weaken assertions, or mark any cluster complete without focused and full-suite evidence.
+- No production source changed in this checkpoint. Current main HEAD is documentation-only and is not covered by #19017 or #19018. SVG protocol coverage remains unquantified; no global 100% claim.
