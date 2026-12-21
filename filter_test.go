@@ -57687,3 +57687,81 @@ func TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext(t *testing.T) {
 		})
 	}
 }
+
+
+// CSS declarations, presentation attributes, and inline style must retain
+// their cascade precedence when a Symbol is instantiated by feImage.
+func TestSVGFilterFeImageSymbolOverflowCascadePrecedence(t *testing.T) {
+	render := func(style, attrs string) *image.RGBA {
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
+			<style>` + style + `</style>
+			<defs>
+				<symbol id="source" viewBox="0 0 2 1" ` + attrs + `>
+					<rect x="-1" y="0" width="4" height="1" fill="#ff0000"/>
+				</symbol>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
+					<feImage href="#source" x="3" y="3" width="6" height="4"/>
+				</filter>
+			</defs>
+			<rect width="14" height="12" fill="#0000ff" filter="url(#f)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 14, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(style=%q attrs=%q): %v", style, attrs, err)
+		}
+		return img
+	}
+	assertPixelsEqual := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for y := 0; y < 12; y++ {
+			for x := 0; x < 14; x++ {
+				g := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+				w := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+				if g != w {
+					t.Fatalf("%s pixel (%d,%d) = %#v, want %#v", name, x, y, g, w)
+				}
+			}
+		}
+	}
+
+	visible := render("", `overflow="visible"`)
+	hidden := render("", `overflow="hidden"`)
+	if reflect.DeepEqual(visible.Pix, hidden.Pix) {
+		t.Fatal("fixture is not discriminating: visible and hidden overflow rendered identically")
+	}
+
+	cases := []struct {
+		name string
+		style string
+		attrs string
+		want *image.RGBA
+	}{
+		{
+			name: "stylesheet overrides presentation attribute",
+			style: `symbol { overflow: visible; }`,
+			attrs: `overflow="hidden"`,
+			want: visible,
+		},
+		{
+			name: "higher specificity wins despite later lower-specificity rule",
+			style: `symbol#source { overflow: hidden; } symbol { overflow: visible; }`,
+			want: hidden,
+		},
+		{
+			name: "later declaration wins at equal specificity",
+			style: `symbol#source { overflow: visible; } symbol#source { overflow: hidden; }`,
+			want: hidden,
+		},
+		{
+			name: "inline style overrides stylesheet",
+			style: `symbol#source { overflow: visible; }`,
+			attrs: `style="overflow: hidden"`,
+			want: hidden,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assertPixelsEqual(tc.name, render(tc.style, tc.attrs), tc.want)
+		})
+	}
+}
