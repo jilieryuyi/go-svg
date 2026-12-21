@@ -61739,3 +61739,37 @@ func TestRenderTurbulenceStitchFilterResDensityPreservesPrimitiveSamples(t *test
 		}
 	}
 }
+
+func TestSVGFilterTurbulenceDeclaredPrimitiveTilePreservesAffineRegion(t *testing.T) {
+	primitive := &svgNode{attrs: map[string]string{
+		"x": "-3.25", "y": "2.5", "width": "12.5", "height": "7.25",
+	}}
+	got, ok, err := svgFilterTurbulenceDeclaredPrimitiveTile(primitive)
+	if err != nil {
+		t.Fatalf("svgFilterTurbulenceDeclaredPrimitiveTile() error = %v", err)
+	}
+	if !ok {
+		t.Fatal("explicit numeric primitive region was not used")
+	}
+	want := image.Rect(-4, 2, 10, 10)
+	if got != want {
+		t.Fatalf("declared primitive tile = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterTurbulenceDeclaredPrimitiveTileFallsBackForImplicitAndPercentRegions(t *testing.T) {
+	for name, attrs := range map[string]map[string]string{
+		"implicit": {"x": "0", "y": "0", "width": "12"},
+		"percent":  {"x": "0%", "y": "0", "width": "100%", "height": "100%"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, ok, err := svgFilterTurbulenceDeclaredPrimitiveTile(&svgNode{attrs: attrs})
+			if err != nil {
+				t.Fatalf("svgFilterTurbulenceDeclaredPrimitiveTile() error = %v", err)
+			}
+			if ok || !got.Empty() {
+				t.Fatalf("tile = %v, ok = %v; want no exact tile", got, ok)
+			}
+		})
+	}
+}
