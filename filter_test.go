@@ -14519,6 +14519,7 @@ func TestParseConvolveMatrixKernelCountMismatchIsProfileSpecific(t *testing.T) {
 func TestSVGConvolveMatrixKernelCountMismatchRendersAsPassThrough(t *testing.T) {
 	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
 		<defs><filter id="mismatch"><feConvolveMatrix order="2 2" kernelMatrix="1 2 3"/></filter>
+		<filter id="mismatch-extra"><feConvolveMatrix order="1" kernelMatrix="1 2"/></filter>
 		<filter id="chain">
 			<feConvolveMatrix order="2 2" kernelMatrix="1 2 3" result="identity"/>
 			<feOffset in="identity" dx="1" dy="0"/>
@@ -14546,6 +14547,10 @@ func TestSVGConvolveMatrixKernelCountMismatchRendersAsPassThrough(t *testing.T) 
 	if err != nil { t.Fatalf("Render(plain): %v", err) }
 	if !bytes.Equal(identity.Pix, plain.Pix) {
 		t.Fatal("mismatched feConvolveMatrix output differs from unfiltered SourceGraphic")
+	}
+	extra := render("mismatch-extra", SVGVersion2)
+	if !bytes.Equal(extra.Pix, plain.Pix) {
+		t.Fatal("excess-coefficient feConvolveMatrix output differs from unfiltered SourceGraphic")
 	}
 	chained := render("chain", SVGVersion2)
 	expected := render("offset", SVGVersion2)
