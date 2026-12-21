@@ -5373,15 +5373,18 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2"},
 		children: []*svgNode{
 			{name: "feComposite", attrs: map[string]string{
-				"in": "BackgroundImage", "in2": "SourceGraphic", "operator": "in",
+				"in": "BackgroundImage", "in2": "SourceGraphic", "operator": "in", "result": "first-image-read",
 			}},
-			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+			{name: "feComposite", attrs: map[string]string{
+				"in": "first-image-read", "in2": "SourceGraphic", "operator": "in",
+			}},
 		},
 	}
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "lime"}}
 	ids := map[string]*svgNode{"retry-filter": filter}
 	// SourceGraphic and the first primitive output each reserve four pixels;
-	// the following flood allocation must exceed the remaining budget.
+	// the dependent second output must exceed the remaining budget. The
+	// explicit result edge keeps both primitives in the primary dependency tree.
 	baseline := maxTemporarySurfacePixels - 8
 	budget := &temporarySurfaceBudget{
 		background: background,
