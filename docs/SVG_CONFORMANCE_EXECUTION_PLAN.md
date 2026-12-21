@@ -1772,3 +1772,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Inspected failed GitHub Actions run 50884026543 and its job log. Both `go test ./...` and `go vet ./...` failed at compile time because turbulence primitive-tile tests referenced an undefined identityMatrix helper.
 - Replaced all eight test-only references in the grouped filter test file with the package's direct identity affine matrix literal (`matrix{a: 1, d: 1}`). No production code change was required.
 - **Status:** correction committed; rerun for the corrected test commit is pending. Do not count the earlier failed run as validation.
+
+
+## Execution checkpoint — fractional affine Stitch tile bounds (2026-12-22)
+
+- Added `svgFilterTurbulencePrimitiveTileBounds` to map the raster primitive subregion into primitive coordinates while retaining fractional affine corner values instead of rounding them to an integer `image.Rectangle`.
+- Updated the `feTurbulence` Stitch fallback path (implicit/percentage region components) to use the floating-point primitive tile and the same safety validation path as explicitly resolved tiles.
+- Added grouped filter tests for fractional translation, anisotropic scale, rotation/shear, empty regions, and non-finite transforms.
+- **Scope note:** the source subregion is still supplied by the existing raster-region resolver; recovering pre-rasterization source geometry for omitted components remains a separate conformance refinement. This checkpoint improves affine precision but does not claim full implicit-region exactness.
+- **Status:** implementation and tests committed; CI validation pending.
