@@ -938,3 +938,11 @@ Last updated: 2026-12-21
 - L2544 Run #18744 (ID `50712111343`) is in progress for SHA `c83964f9`; it does not validate L2545. Exact SHA has Run #18745 (ID `50712202194`) queued; no test result yet. Earlier runs #18742–#18744 were cancelled by subsequent pushes, not reported as test failures.
 - L2545: test authoring 100%; exact-head runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Continue work regardless of CI queue.
 - Next: rotated/skewed transform corner bounds, inverse-mapped inherited defaults, and degenerate clipping edges.
+
+## 2026-12-21 — L2546 development checkpoint
+
+- Active branch: `main`; latest code-bearing commit: `cccaf23e4f1ce380d6a18415fd5fd23517e18e37`.
+- Added three rotation/skew cases to the existing `filter_test.go`; no new test file and no production change.
+- Run #18745 for L2545 was cancelled by a later push; it is not a test failure and not a pass. L2546 exact-head CI result is pending.
+- L2546: authored 100%; exact-head runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Overall SVG protocol coverage remains incomplete.
+- Next: test inverse-mapped inherited primitive defaults under rotation/skew, then empty/degenerate clipping.
