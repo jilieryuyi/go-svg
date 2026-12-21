@@ -16197,3 +16197,8 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added a render-level regression for nested Pattern content whose child filter reads both BackgroundImage and BackgroundAlpha while the caller's Lighting primitive reads the caller backdrop. Both diffuse and specular Lighting variants are covered in `filter_test.go`.
 - Test execution and independent renderer comparison remain pending. This is test inventory only; no conformance requirement is marked complete.
+
+
+## 2026-12-21 — CI evidence tracking correction (L2518)
+
+- Workflow validation is now isolated by commit SHA to avoid one push sharing a cancellation group with another revision. Until Test and Vet actually execute for the relevant SHA, newly added BackgroundAlpha and nested Pattern tests remain pending and receive no conformance credit.
