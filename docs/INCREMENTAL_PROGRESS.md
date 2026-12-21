@@ -2961,3 +2961,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Diagnostic boundaries are now: active Background frame → primary dependency graph → independent SourceGraphic target rendering → Background input materialization / primitive result. The completed #19027 predates the last two diagnostic assertions and cannot determine their outcomes.
 - No production change is made without an observed failing boundary. Keep pixel, allocation-budget, and cleanup assertions strict; no test file added. Next: inspect #19029 logs, identify the first failing boundary, fix only the demonstrated cause, then run exact-head CI again.
 - Plan status: CI-1 green baseline **0% accepted / in progress**; Background/Filter diagnosis **in progress**; protocol acceptance and global percentage **unchanged / unquantified**.
+
+
+## L2629 — Run #19029 failure analysis and SVG namespace fixture fix (2026-12-22)
+
+- Run #19029 (`50844217064`, tested SHA `63f5f0066d2f828e568abc29d21fbc3e1622c1b8`) completed its Test step with failure; Vet passed. Its new independent SourceGraphic probe failed because its synthetic target `rect` omitted `namespaceURI`. The renderer's presentation-property applicability requires an SVG namespace for this manually constructed node; the probe therefore did not represent the same node shape as parsed SVG.
+- Fixed the existing grouped test fixture in `background_test.go` by setting `namespaceURI: svgNamespaceURI`. Commit: `08dd7d65dddf1e3e2806792614d6c7858e55309c`. No new test file and no production code change.
+- Run #19029 also retains independent failures in composed affine BackgroundAlpha/Image sampling, combined-input allocation rollback, nested feImage/Pattern snapshots and retry, nested SVG viewport contribution, and Pattern cache-generation transitions. These remain separate fault families.
+- Next: validate exact SHA `08dd7d6`; if the SourceGraphic probe passes, diagnose the first BackgroundImage stage without conflating target rendering with backdrop capture/materialization. Preserve all strict pixel and budget checks.
+- Status: fixture correction committed; exact-head validation pending; Background/Filter conformance remains open; overall SVG coverage remains unquantified.
