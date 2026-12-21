@@ -3444,3 +3444,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This validates the affine sampler's scale behavior independently of public filter-region clipping.
 - **Validation:** test authored; not executed locally. Exact-head CI for L2849 remains queued in Run #50880486022; no passing Test/Vet result is claimed.
 - **Next:** add rotation/shear sampling parity, then continue resolving primitive-space stitch periods and filterRes integration.
+
+
+## L2851 — feTurbulence rotation and shear affine sampling (2026-12-22)
+
+- Added `TestRenderTurbulenceAffineRotationShearMatchesPointSamples` to the existing `filter_test.go`.
+- Exercises a full 2D affine matrix with cross-axis terms, translation, negative raster origins, and fractional sample coordinates. The expected primitive-space coordinates are calculated from the explicit affine equations and rendered as independent one-pixel reference samples.
+- The test is grouped with the existing turbulence affine tests; no additional test file.
+- **Validation:** authored but not executed locally. Run #50880720905 for the preceding test commit remains queued; this commit will receive its own CI run. No test or vet success is claimed.
+- **Next:** move from sampler math to the remaining semantic gap: derive Stitch tile bounds and periodic wrapping in primitive coordinates, preserving filterRes behavior.
