@@ -717,3 +717,14 @@
 - Plan update: P0 exact-SHA CI inspection — completed for #18801/#18802; P1 feImage referenced nested-SVG viewport override — targeted regression provisionally passed, overall suite pending; P1 BackgroundAlpha snapshot/lifetime/retry — open; P1 nested Pattern/feImage backdrop isolation — open; P2 ClipPath and `<use>` viewport/reference semantics — open. No overall SVG conformance percentage is claimed.
 - Next implementation slice: isolate BackgroundAlpha repeated-lookup materialization and post-failure cache invalidation in the existing `background_test.go` / `filter_test.go`. First compare the failing assertions and invocation ownership path; fix one shared lifecycle defect at a time. Then return to transformed-region sampling and nested Pattern cache generation. Keep the existing module test files; do not add test files for these cases.
 
+
+
+## L2590 — Correct repeated BackgroundAlpha composition regression expectation (2026-12-21)
+
+- Reviewed Run #18802 failure `TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization`: the observed output alpha was 64 while the test expected 128.
+- The fixture applies two consecutive `feComposite operator="in"` operations, each using the same BackgroundAlpha input. The first result alpha is 128/255; the second operation multiplies that result by 128/255 again, yielding approximately 64/255. Reusing one immutable materialization does not mean the filter graph applies the alpha mask only once.
+- Corrected the assertion in the existing `background_test.go` to expect 64 and documented the compositing rationale. The temporary-pixel-budget assertion remains unchanged, so the test still verifies that repeated lookups do not allocate duplicate BackgroundAlpha rasters.
+- Commit: `0421e226`. Exact-SHA CI #18803 (run ID `50754385874`) queued at checkpoint; acceptance pending.
+- This resolves a faulty test expectation, not the BackgroundAlpha implementation work. Allocation-failure retry, snapshot refresh, filterRes sampling, affine mapping, and nested scope failures remain open.
+- Next: use #18803 logs to confirm the corrected test and isolate the first reproducible allocation/retry failure. Do not change normative output assertions without deriving expected values from filter primitive semantics.
+
