@@ -3625,3 +3625,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `ddb2761841cc77abee65caa0983e0ab01d4d1d6d`.
 - **Validation:** Actions is heavily queued; Run #19164 for the preceding head was still pending with no jobs. The new head must receive its own runner-backed Test/Vet result. No test pass is claimed.
 - **Next:** resolve the CI queue and execute all tests; then investigate exact float subregion propagation before broadening filterRes affine coverage.
+
+## L2872 — expand filterRes inheritance matrix (2026-12-22)
+
+- Expanded the existing `TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithFilterRes` table in `filter_test.go`; no new test file or test function was added.
+- Coverage now compares omitted primitive subregion components with explicit normalized equivalents at uniform 2× resolution, nonuniform 1.5×/2.5× resolution, nonuniform 2.5×/1.5× resolution, and partial omission of y or width.
+- Commit: `ee8ce551d7fa5d0b1cba1a62d2839c9f94cb89e6`.
+- **Validation:** latest preceding run #19165 remained pending with no jobs. The new code commit will supersede that pending run; no tests are claimed passing.
+- **Next:** reduce push churn until a runner is assigned, then investigate float region propagation as an implementation change rather than adding only more output-equivalence cases.
