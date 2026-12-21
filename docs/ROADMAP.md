@@ -292,3 +292,12 @@
 - Exact-head push workflow lookup returned no run; combined status returned no checks. Go Test/Vet remain unverified.
 - Status: test authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open.
 - Next: verify non-zero object-box origins and percentage coordinates under translation, then compare primitive subregion defaults with SVG Filter Effects normative text and at least one independent renderer.
+
+
+## L2543 — objectBoundingBox 百分比与平移视口组合（2026-12-21）
+
+- 在现有 `filter_test.go` 增加 `TestSVGFilterObjectBoundingBoxPercentagesWithTranslatedViewport`，覆盖非零目标边界原点、x/y/width/height 百分比、活动视口平移及设备空间向外取整。
+- 三组期望区域分别检查小数百分比边界、完整对象边界，以及对象最大边界起始的百分比区域；未新增测试文件，未修改生产逻辑。
+- 测试提交：`696ed9576bbb0c26048cb763144eaa70848a37cf`。
+- 状态：测试编写 100%；精确 HEAD 的 Go Test 0%、Vet 0%、独立渲染器对照 0%；协议验收未完成。当前精确 SHA 的 push workflow 查询未返回运行记录，不能视为通过。
+- 下一步：获取该 SHA 的实际 CI 执行证据；继续验证 userSpaceOnUse 非零视口原点下百分比坐标、负向/非均匀变换的裁剪与取整，并对照 SVG Filter Effects 规范及独立实现。
