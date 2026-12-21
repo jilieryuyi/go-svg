@@ -3542,8 +3542,9 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	if raw, specified := node.attrs["seed"]; specified {
 		raw = trimSVGWhitespace(raw)
 		if raw == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence seed") }
-		seed, err = strconv.ParseFloat(raw, 64)
-		if err != nil || math.IsNaN(seed) || math.IsInf(seed, 0) {
+		var end int
+		seed, end, err = parseSVGNumberAt(raw, 0)
+		if err != nil || end != len(raw) || math.IsNaN(seed) || math.IsInf(seed, 0) {
 			return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence seed")
 		}
 	}
@@ -5044,7 +5045,8 @@ func parseFilterNumberAttribute(node *svgNode, key string, fallback float64) (fl
 
 func parseFilterNumber(raw string,fallback float64)(float64,error){
 	raw=trimSVGWhitespace(raw);if raw==""{return fallback,nil}
-	v,err:=strconv.ParseFloat(raw,64);if err!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,fmt.Errorf("invalid SVG filter number %q",raw)}
+	v,end,err:=parseSVGNumberAt(raw,0)
+	if err!=nil||end!=len(raw)||math.IsNaN(v)||math.IsInf(v,0){return 0,fmt.Errorf("invalid SVG filter number %q",raw)}
 	return v,nil
 }
 
@@ -5055,14 +5057,15 @@ func parseFilterAlphaValue(raw string, fallback float64) (float64, error) {
 	raw = trimSVGWhitespace(raw)
 	if raw == "" { return fallback, nil }
 	if strings.HasSuffix(raw, "%") {
-		value, err := strconv.ParseFloat(trimSVGWhitespace(strings.TrimSuffix(raw, "%")), 64)
-		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+		payload := trimSVGWhitespace(strings.TrimSuffix(raw, "%"))
+		value, end, err := parseSVGNumberAt(payload, 0)
+		if err != nil || end != len(payload) || math.IsNaN(value) || math.IsInf(value, 0) {
 			return 0, fmt.Errorf("invalid SVG filter alpha %q", raw)
 		}
 		return value / 100, nil
 	}
-	value, err := strconv.ParseFloat(raw, 64)
-	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+	value, end, err := parseSVGNumberAt(raw, 0)
+	if err != nil || end != len(raw) || math.IsNaN(value) || math.IsInf(value, 0) {
 		return 0, fmt.Errorf("invalid SVG filter alpha %q", raw)
 	}
 	return value, nil
