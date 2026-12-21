@@ -421,3 +421,9 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Run #19025 (`50840135458`, SHA `3f3178b8`) completed `failure`; 2,886 test failure records were present. Earliest failures are BackgroundAlpha/BackgroundImage with composed affine regions and filterRes, combined input budget rollback, nested feImage/Pattern snapshots, and BackgroundImage repeated lookup (transparent output instead of `{25,5,10,32}`). Later failures include ClipPath and Use/nested SVG viewport behavior.
 - The breadth of failures must not be collapsed into a single guessed cause. Maintain separate workstreams: (1) Background input snapshot and primitive input plumbing, (2) transformed region/filterRes raster mapping, (3) nested feImage/Pattern cache and scope lifetime, (4) allocation failure/rollback, (5) ClipPath and Use conformance.
 - Run #19026 (`50841363605`, staged checkpoint test SHA `3269a8f6`) is still `in_progress`; Test job `156916034523` has not reported a result. Do not claim validation success. Background conformance remains incomplete.
+
+
+## L2622 — Added focused Background scope boundary tests
+
+- Added two same-module tests in `background_test.go` for unavailable nested `enable-background:new` scope shadowing and for `seedCurrentBackgroundScope` refusing to cross an unavailable intermediate new scope. The tests also assert ancestor snapshot immutability and allocation/generation accounting.
+- Commit `e3a9440`; exact-head CI #19027 (`50842695024`) is pending. #19026 remains in progress/stalled. Do not infer success until the runner reports Test and Vet.
