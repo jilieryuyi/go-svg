@@ -3980,3 +3980,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 复核背景区域设备空间映射（configureBackgroundRegion / backgroundPixelInRegion / compositeSurfaceOverBackground）与 filterRes rasterToUser 双线性采样。下一重点是比较 nested SVG + affine 场景下 region pixel-center coverage 与 filterRes sample coverage 的一致性。
 - 当前进度：调用链复核 100%；像素/矩阵对照 0%；根因确认 0%；生产修复 0%；精确 SHA CI 验收 0%。本轮未修改生产代码或测试期望值。
 - 下一步：在现有 background_test.go 测试组扩展 nested SVG + affine + non-zero device origin 的最小回归，复用 BackgroundImage/BackgroundAlpha 路径并逐像素定位。
+
+
+## 2026-12-22 — DEV-036：affine + filterRes 测试缺口审查
+
+- Run #19286（SHA `748ed6421e960d4a9f9970e6d78d5dc04f15f12e`）仍 `in_progress`；job 157205708463 的 Test step 仍在执行，Vet 未开始。日志接口暂不可取，不能判断失败或通过。
+- 复核现有 `TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes`：背景 region 使用 affine transform，但 Filter raster context 使用 `deviceBounds` 作为 filterRegion，因此只覆盖 affine 背景裁剪 + 轴对齐 filterRes，不是 affine filter region 与 affine 背景区域的联合场景。
+- 常量 surface round-trip 测试不能覆盖非均匀内容/透明边缘；端到端 nested SVG 测试又只检查少量最终像素，缺少 intermediate raster 定位点。当前证据不足以决定生产修复方向。
+- DEV-036：测试缺口定位 100%；fixture 设计/实现 0%；根因确认 0%；生产修复 0%；CI 验收 0%。本轮未改生产代码和 golden 值。
+- 下一步：在 background_test.go 现有组增加非均匀透明 backdrop 与同一仿射 filter region 的对照，分别观测 SourceGraphic、BackgroundImage、BackgroundAlpha 和最终输出，定位首个出现差异的阶段。
