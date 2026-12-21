@@ -2091,3 +2091,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Changed the alpha-only path to clamp only to the outer backdrop bounds before bilinear interpolation. Interior transparent pixels and explicit enable-background region boundaries remain transparent.
 - Reused the existing grouped tests in `background_test.go`: `TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges` and `TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes`. No separate test file was added.
 - **Validation:** not locally executed; exact-head Actions pending. This is an implementation fix, not an accepted clause yet. Nested feImage/Pattern transparent-gap isolation remains an independent open failure cluster.
+
+
+## L2840 — Withdraw speculative BackgroundAlpha edge clamp (2026-12-22)
+
+- Re-audited the existing filterRes coordinate investigation before continuing. The previous L2839 explanation incorrectly claimed that `makeBackgroundAlphaRasterSurface` used a different out-of-bounds sampling policy from BackgroundImage.
+- The documented trace in the CI recovery notes shows both paths use the same raster pixel-center mapping, bilinear weights, transparent out-of-bounds contribution, and byte quantization. The alpha-only clamp was therefore unsupported by the available evidence and could change edge semantics.
+- Reverted the speculative clamp, restoring `background_filter_inputs.go` to its pre-L2839 implementation. No SVG rendering fix is claimed from L2839.
+- Run #19037 is 223 commits behind the current main HEAD and must not be used as evidence about the current tree. Run #19112 is the first run associated with the prior main head, but was observed queued; the new revert commit requires its own exact-head run.
+- **Validation:** no local Go tests executed. Continue with the previously documented affine filterRes trace: device-space region capture, raster mapping, inverse clipping, and final device reconstruction. Do not change the interpolation kernel until the coordinate contract and normative edge semantics are established.

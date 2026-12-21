@@ -16906,10 +16906,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - **Status: implemented-unverified; not counted as accepted conformance.** Global protocol coverage remains unquantified until the ledger denominator and exact-head evidence are audited.
 
 
-### BackgroundAlpha filterRes edge sampling parity — 2026-12-22
+### BackgroundAlpha filterRes edge sampling parity — 2026-12-22 (hypothesis withdrawn)
 
-- Actions Run #19037 on SHA `f3cb7add692cd7917f72346d589d493b90339ca5`: Test FAIL / Vet PASS; affine nested-SVG BackgroundAlpha/BackgroundImage output showed edge attenuation.
-- Root cause found: alpha-only sampling used transparent extension outside the device surface, unlike the full-image resampler's nearest-edge extension.
-- Patched `makeBackgroundAlphaRasterSurface` to clamp sampling coordinates to the outer device bounds before bilinear interpolation. The clamp does not cross transparent pixels within the backdrop or an explicit enable-background region.
-- Existing affine-region parity tests in `background_test.go` cover this shared sampling contract. Exact-head Test/Vet remain pending; no SVG 1.1 clause is marked accepted.
-- Nested feImage/Pattern transparent-gap preservation remains open and requires separate scope/cache tracing.
+- Historical Run #19037 on SHA `f3cb7add692cd7917f72346d589d493b90339ca5` showed affine nested-SVG BackgroundAlpha/BackgroundImage filterRes failures. It predates 223 commits on current main.
+- The initial claim that BackgroundAlpha and BackgroundImage used different outer-edge sampling policies was incorrect. The coordinate audit found matching pixel-center mapping, bilinear weights, transparent out-of-bounds contribution, and quantization.
+- The speculative clamp in `makeBackgroundAlphaRasterSurface` was reverted; it is not conformance evidence and no fix is claimed.
+- Remaining hypothesis: both inputs sample a device-space snapshot already clipped at device pixel centers, and affine region-edge attenuation may arise from the interaction between that capture, filterRes mapping, and inverse-mapped filter-region clipping. This requires a focused coordinate trace and normative validation before implementation.
+- Nested feImage/Pattern snapshot isolation remains a separate open area.
