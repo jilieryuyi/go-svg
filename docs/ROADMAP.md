@@ -1893,3 +1893,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 这是针对测试预期矛盾的修正，不是声称 Background 生产逻辑已全部修复。Run #19046 还包含多个独立失败（事务重试、临时像素预算、feImage、Pattern 缓存、filterRes、ClipPath 等），仍需逐项定位。
 - 本轮无法在执行环境克隆仓库：网络 DNS 无法解析 github.com；因此未执行 `go test ./...` 或 `go vet ./...`。变更已直接提交到 main，必须以该提交对应的 GitHub Actions 结果验证；当前不得标记该测试已通过。
 - 状态：视口边界测试预期修正已提交；生产代码根因调查继续；全量 CI 验证待完成。
+
+
+### Background 快照分配失败的原子回滚 — 2026-12-22
+
+- 在 `pushBackgroundSnapshot` 中确认一个此前未覆盖的失败窗口：当最近的 `enable-background:new` frame 尚无 surface 时，函数先由 `ensureBackgroundSurface` 分配 owner surface，再分配独立 snapshot。若第二次分配因全局临时像素预算失败，旧实现会把第一次分配的空 surface 和 generation 增量留在调用者 frame 中，导致失败操作产生可见状态副作用。
+- 已修复为事务式行为：记录 owner 原有 surface 状态与 generation；仅当本次调用新建了 owner surface 且 snapshot 分配失败时，释放该 surface、清空引用并恢复原 generation。若 owner surface 在调用前已存在，则绝不释放或改写它。
+- 在既有 `background_test.go` 中增加 `TestBackgroundSnapshotSecondAllocationFailureRollsBackLazyOwnerSurface`：精确预留一个 2×2 surface 的预算，确保 owner surface 分配成功而 snapshot 分配失败，并断言 frame 身份、surface/release、generation 与像素计数全部回到调用前状态。没有新增测试文件。
+- 代码提交：`19f9a43f`；新增测试：`d836604a`；随后修正回滚条件，确保只回滚本次新建的 owner surface：`a50d57b7`。最终验证必须针对最新 HEAD，而非中间提交。
+- 状态：生产修复与定向回归测试已提交；本地未能运行 Go 测试，等待最新 HEAD 的 GitHub Actions Test/Vet 结果。其他 Background 重试发布、feImage 像素预算、Pattern 缓存与 filterRes 仿射问题仍未解决。
