@@ -16343,3 +16343,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added table-driven coverage for the all-components-omitted primitive subregion default. Cases exercise clipping to Filter/viewport bounds, non-intersecting input, and empty input.
 - The tests exercise the current implementation contract but have not been executed in Go Test/Vet or cross-checked against an independent SVG renderer. No conformance credit is accepted until those validations run.
+
+
+## 2026-12-21 — L2540 independently omitted primitive-subregion components
+
+- Added a grouped regression for independent x/y/width/height defaults under a scale transform, including fractional inverse-mapped input bounds and the all-omitted case.
+- This test inventory is not yet executed or independently compared against a conforming renderer. No SVG protocol conformance credit is assigned until validation is performed.
