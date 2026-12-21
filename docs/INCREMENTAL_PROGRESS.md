@@ -1891,3 +1891,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This tests the filterRes execution path together with StitchTiles, rather than only comparing affine noise coordinates. It intentionally does not claim coverage of non-identity resampling.
 - No production code change. Commit: `e306d3df63e14b8d8dffa769825e372ec3db3d56`.
 - Validation: CI pending; no local Go test pass claimed.
+
+
+## 2026-12-21 — feTurbulence anisotropic filterRes stitched output reference
+
+- Added a public-render regression for `filterRes="48 9"` over a 24×18 filter region, combining anisotropic sampling, four-octave fractal noise, and StitchTiles.
+- Expected raster pixels are computed with the independent W3C reference noise implementation and stitched octave wrap recurrence; the expected raster is then resampled to device space and compared byte-for-byte against `Render`.
+- The production bilinear output sampler is intentionally shared for the final resampling stage; the turbulence field and stitch calculations are independently derived. No production code change.
+- Test commits: `84c8385986cb6c653ffcfa0f1d3761a34388f450`, `b0779269701f471dea8eaa3cc84ecdf004d98f98`. CI pending; no local Go test pass claimed.
