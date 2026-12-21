@@ -1643,3 +1643,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - **Status:** production and regression authored; exact-head CI and pixel assertions pending. No claim of execution success.
 
 - Follow-up robustness refinement: tangent normalization now uses `math.Hypot` and unit-vector projection instead of squaring segment components, avoiding avoidable overflow in the lookup for very large finite coordinates. Commit: `4b60b1963e22b99c80aad40ae3e24b512bfe2635`. Exact-SHA CI pending.
+
+### Zero-length dash tangent boundary regression tests (2026-12-22)
+
+- Added two focused unit tests in the existing `stroke_test.go`: an interior vertex with an intervening zero-length segment must use the following non-zero segment direction; the final endpoint must fall back to the preceding non-zero segment direction.
+- These expectations follow SVG 2 §9.4 path directionality, which moves past zero-length segments at internal boundaries and uses the final non-zero segment at the path end. The tests are an SVG 2 clarification only; do not mark SVG 1.1 conformance complete from them.
+- Commit: `25dd28e64480dbde98715ee7757eb994f1c786f2`.
+- **Known limitation identified for next implementation slice:** the current helper resolves a tangent by coordinate matching, not by cumulative path distance. At self-intersections, identical coordinates can occur at multiple path positions with different directions; the helper can select the wrong occurrence. A follow-up should preserve the dash event's path-distance/segment position through splitting rather than infer it from coordinates.
+- **Validation:** exact-SHA Actions run #19101 is queued; no Go test has executed in the local environment. Runtime validation pending.
