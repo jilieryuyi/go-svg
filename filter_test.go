@@ -57221,3 +57221,71 @@ func TestDrawFilterRasterPreserveAspectRatioAllMeetAlignments(t *testing.T) {
 		}
 	})
 }
+
+
+// SVG 1.1 Filter Effects: feImage slice fills the primitive subregion and
+// crops overflow according to the selected x/y alignment.
+func TestDrawFilterRasterPreserveAspectRatioAllSliceAlignments(t *testing.T) {
+	alignments := []struct {
+		name string
+		offset float64
+	}{
+		{name: "Min", offset: 0},
+		{name: "Mid", offset: -2},
+		{name: "Max", offset: -4},
+	}
+
+	t.Run("horizontal cropping", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+		src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+		src.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+		for _, alignment := range alignments {
+			t.Run(alignment.name, func(t *testing.T) {
+				dst := image.NewRGBA(image.Rect(0, 0, 8, 6))
+				value := "x" + alignment.name + "YMid slice"
+				if err := drawFilterRaster(dst, src, dst.Bounds(), value); err != nil {
+					t.Fatalf("drawFilterRaster(%q) error = %v", value, err)
+				}
+				for y := 0; y < 6; y++ {
+					for x := 0; x < 8; x++ {
+						sourceX := int((float64(x)+0.5-alignment.offset)/6)
+						want := color.RGBA{R: 255, A: 255}
+						if sourceX >= 1 {
+							want = color.RGBA{B: 255, A: 255}
+						}
+						if got := dst.RGBAAt(x, y); got != want {
+							t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+						}
+					}
+				}
+			})
+		}
+	})
+
+	t.Run("vertical cropping", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 2))
+		src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+		src.SetRGBA(0, 1, color.RGBA{B: 255, A: 255})
+		for _, alignment := range alignments {
+			t.Run(alignment.name, func(t *testing.T) {
+				dst := image.NewRGBA(image.Rect(0, 0, 8, 6))
+				value := "xMidY" + alignment.name + " slice"
+				if err := drawFilterRaster(dst, src, dst.Bounds(), value); err != nil {
+					t.Fatalf("drawFilterRaster(%q) error = %v", value, err)
+				}
+				for y := 0; y < 6; y++ {
+					for x := 0; x < 8; x++ {
+						sourceY := int((float64(y)+0.5-alignment.offset)/8)
+						want := color.RGBA{R: 255, A: 255}
+						if sourceY >= 1 {
+							want = color.RGBA{B: 255, A: 255}
+						}
+						if got := dst.RGBAAt(x, y); got != want {
+							t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+						}
+					}
+				}
+			})
+		}
+	})
+}
