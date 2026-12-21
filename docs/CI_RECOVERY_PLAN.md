@@ -515,3 +515,14 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Replaced that test in the existing `clip_test.go` with `TestNestedClipPreserveAspectRatioAttributeAndCSSIsolation`: valid XML attribute honored; stylesheet/inline/CSS-only declarations ignored; invalid or absent XML attributes use the initial value.
 - Source commit: `45531ac7d7b6866608794a0451ff1c4247f5711e`. Exact-head CI #19031 (`50846006023`) is pending; no test pass is claimed yet.
 - Remaining ClipPath failures are kept separate: several nested-`svg`-as-direct-clipPath-child fixtures conflict with the current SVG 1.1/CSS Masking direct-child content restriction and need spec-by-spec fixture review rather than weakening production validation. Other geometry, clipping, budget, and CSS clip-property failures remain open.
+
+
+## 2026-12-22 — ClipPath conformance fixture cleanup
+
+- Run #19029 logs exposed that several recently added tests attempted to put `g` and nested `svg` container elements directly inside `clipPath`. CSS Masking Level 1 §6.1 permits descriptive/animation/shape/text/use children, not these container children; the renderer's explicit rejection is intentional.
+- Replaced the invalid nested-container raster expectations in `engine_viewport_test.go` with a table-driven rejection test for `g`, `svg`, `symbol`, and `switch` direct children.
+- Reworked synthetic ClipPath allocation/reuse tests in `clip_test.go` to use valid direct shape children with a nested child `clip-path`; removed impossible "nested SVG viewport allocation" stages from those ClipPath-specific tests.
+- Corrected a separate fractional viewport/clip edge assertion: the quarter-pixel translation legitimately yields up to 64/255 antialias coverage in the boundary pixel. The test now rejects substantial leakage rather than requiring mathematically impossible zero coverage.
+- Commits: `9f8cce90` (ClipPath fixture trees), `e0d0a60f` (content-model conformance), `87a9ec7f` (fractional edge coverage).
+- Exact latest source CI Run #19034 (`50846706813`, SHA `87a9ec7f64db70d175629ba4b98024df4ae0bc92`) is pending. Earlier #19031–#19033 were superseded/cancelled by subsequent commits. No test pass is claimed.
+- Next: inspect #19034; fix allocation stage accounting or real cleanup failures if they remain. Then address the independent skew/centered-rotation ClipPath pixel failures, followed by Background/filterRes and Pattern/feImage.
