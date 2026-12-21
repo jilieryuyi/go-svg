@@ -1881,10 +1881,10 @@ func TestConvolveMatrixOrderSVG2TruncatesAndSVG11RequiresIntegers(t *testing.T) 
 
 func TestConvolveMatrixOrderSVG2TruncationBoundary(t *testing.T) {
 	tests := []struct {
-		name string
-		order string
+		name        string
+		order       string
 		columns, rows int
-		wantErr bool
+		wantErr     bool
 	}{
 		{name: "positive fraction truncates toward zero", order: "1.9", columns: 1, rows: 1},
 		{name: "fractional exponent truncates toward zero", order: "1.9e0 2.9", columns: 1, rows: 2},
@@ -1895,7 +1895,9 @@ func TestConvolveMatrixOrderSVG2TruncationBoundary(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			count := tc.columns * tc.rows
-			if tc.wantErr { count = 1 }
+			if tc.wantErr {
+				count = 1
+			}
 			kernel := strings.TrimSpace(strings.Repeat("1 ", count))
 			_, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(
 				&svgNode{name: "feConvolveMatrix", attrs: map[string]string{
@@ -1903,16 +1905,21 @@ func TestConvolveMatrixOrderSVG2TruncationBoundary(t *testing.T) {
 				}}, SVGVersion2,
 			)
 			if tc.wantErr {
-				if err == nil { t.Fatal("parseConvolveMatrix() error = nil, want error after truncation") }
+				if err == nil {
+					t.Fatal("parseConvolveMatrix() error = nil, want error after truncation")
+				}
 				return
 			}
-			if err != nil { t.Fatalf("parseConvolveMatrix() error = %v", err) }
+			if err != nil {
+				t.Fatalf("parseConvolveMatrix() error = %v", err)
+			}
 			if columns != tc.columns || rows != tc.rows {
 				t.Fatalf("order %q parsed as %dx%d, want %dx%d", tc.order, columns, rows, tc.columns, tc.rows)
 			}
 		})
 	}
 }
+
 func TestConvolveMatrixOrderAllowsNonSquareKernelBeyondNine(t *testing.T) {
 	for _, tc := range []struct {
 		name string
