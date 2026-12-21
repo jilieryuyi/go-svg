@@ -3867,3 +3867,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Failure log includes broad existing clusters across Background/feImage, Filter, ClipPath, use/nested SVG, Pattern, Gradient, XML, and Mask. Selected Mask failures: `TestMaskRegionDoesNotWidenUnderRotatedOrShearedTarget` (outside sample alpha 0x8b), `TestNestedSVGMaskCoordinatesComposeWithAncestorTransform`, `TestNestedSVGObjectBoundingBoxMaskComposesWithAncestorTransform`, `TestObjectBoundingBoxMaskDefaultPercentageAndNonPositiveRegions`, `TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip`, and `TestUserSpaceMaskPercentagesUseNestedViewBoxExtent`. These are recorded for targeted reproduction; because the run predates DEV-032, they are not attributed to the new CSS length resolver.
 - DEV-032 source/test coverage is authored; runtime verification remains pending. Overall SVG protocol coverage percentage is unchanged.
 - Next: wait for #19281 to start/finish; independently triage Mask geometry/ancestor-transform failures using the existing `engine_viewport_test.go` and `mask_test.go` suites, without fragmenting test files.
+
+
+## 2026-12-22 规范纠正：Mask userSpaceOnUse 百分比不叠加 viewBox 原点
+
+- 复核 SVG 2 §8.9（Units）：x-coordinate / width 百分比取 viewBox width 参数的百分比用户单位；y-coordinate / height 百分比取 viewBox height 参数的百分比用户单位。规范没有要求再加 viewBox min-x/min-y。viewBox 的平移由 viewport transform 独立处理。
+- 因此撤销先前 `74273053` 引入的 mask x/y 百分比及默认区域叠加 `viewportOriginX/Y` 的逻辑。保留按 viewport/viewBox width/height 求百分比长度的逻辑；`em/ex/rem` 及绝对单位解析不受影响。
+- 修订 `use_test.go` 原 `TestUseUserSpaceOnUseMaskPercentageRegionIncludesViewBoxOrigin`：改为非零 viewBox 下 50%/50%/50%/50% 区域，与显式 translate group 对照，验证不重复叠加原点。
+- 旧 CI #19279 的 `TestUserSpaceMaskPercentagesUseNestedViewBoxExtent` 在本修复提交之前失败，而 #19273（撤销前）未失败，符合此处回归判断。新提交需由最新 CI 验证。
+- 依据：W3C SVG 2 §8.9 Units；实现与回归测试的验收仍待 CI。

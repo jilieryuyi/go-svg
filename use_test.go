@@ -6276,13 +6276,13 @@ func TestUseUserSpaceOnUseFilterRegionIncludesHostXYTranslation(t *testing.T) {
 	if visible != 8*8 { t.Fatalf("visible pixels = %d, want %d", visible, 8*8) }
 }
 
-func TestUseUserSpaceOnUseMaskPercentageRegionIncludesViewBoxOrigin(t *testing.T) {
+func TestUseUserSpaceOnUseMaskPercentageRegionUsesViewBoxExtentWithoutOrigin(t *testing.T) {
 	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20" viewBox="10 20 24 20">
 		<defs>
-			<g id="mask-origin-target"><rect x="10" y="20" width="8" height="8" fill="navy"/></g>
+			<g id="mask-origin-target"><rect x="12" y="10" width="8" height="8" fill="navy"/></g>
 			<mask id="mask-origin" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
-				x="0%" y="0%" width="100%" height="100%">
-				<rect x="10" y="20" width="8" height="8" fill="white"/>
+				x="50%" y="50%" width="50%" height="50%">
+				<rect x="12" y="10" width="8" height="8" fill="white"/>
 			</mask>
 		</defs>
 		<use href="#mask-origin-target" x="3" y="4" mask="url(#mask-origin)"/>
@@ -6290,28 +6290,22 @@ func TestUseUserSpaceOnUseMaskPercentageRegionIncludesViewBoxOrigin(t *testing.T
 	const referenceSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20" viewBox="10 20 24 20">
 		<defs>
 			<mask id="mask-origin" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
-				x="0%" y="0%" width="100%" height="100%">
-				<rect x="10" y="20" width="8" height="8" fill="white"/>
+				x="50%" y="50%" width="50%" height="50%">
+				<rect x="12" y="10" width="8" height="8" fill="white"/>
 			</mask>
 		</defs>
 		<g transform="translate(3 4)" mask="url(#mask-origin)">
-			<rect x="10" y="20" width="8" height="8" fill="navy"/>
+			<rect x="12" y="10" width="8" height="8" fill="navy"/>
 		</g>
 	</svg>`
 	combined, err := Render([]byte(combinedSVG), Options{Width: 24, Height: 20})
-	if err != nil {
-		t.Fatalf("Render(use mask with percentage region and viewBox origin): %v", err)
-	}
+	if err != nil { t.Fatalf("Render(use mask with percentage region and non-zero viewBox): %v", err) }
 	reference, err := Render([]byte(referenceSVG), Options{Width: 24, Height: 20})
-	if err != nil {
-		t.Fatalf("Render(translated group mask viewBox reference): %v", err)
-	}
+	if err != nil { t.Fatalf("Render(translated group percentage mask reference): %v", err) }
 	for y := 0; y < 20; y++ {
 		for x := 0; x < 24; x++ {
 			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
-			if got != want {
-				t.Fatalf("use mask percentage region ignores or misapplies viewBox origin at (%d,%d): got %#v, want %#v", x, y, got, want)
-			}
+			if got != want { t.Fatalf("use mask percentage region differs from explicit translation at (%d,%d): got %#v, want %#v", x, y, got, want) }
 		}
 	}
 }
