@@ -1554,3 +1554,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - #18987 confirmed that target-transform restoration alone did not fix FillPaint/StrokePaint: the paint sampler lacked the actual selected fill/stroke geometry mask.
 - `5590109` now renders a filtered target clone with only FillPaint or StrokePaint enabled through the ordinary renderer; `a55856e` makes source-allocation test fixtures valid filter nodes.
 - **Status:** awaiting CI. Validate solid paints, gradient/Pattern servers, filterRes, and failure/retry behavior before closing this item.
+
+
+## L2574 — Exact-head CI pending for FillPaint/StrokePaint geometry correction (2026-12-21)
+
+- #18987 confirms the transform-only correction was partial; selected fill/stroke geometry was still missing from Paint inputs.
+- `5590109` implements geometry-aware rendering; `a55856e` corrects malformed synthetic filter test fixtures. #18989 for `a55856e` is queued; #18988 was cancelled by the subsequent push.
