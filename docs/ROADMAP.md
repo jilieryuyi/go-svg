@@ -1696,7 +1696,7 @@ This batch prioritizes executable evidence over nominal feature counts. CI failu
 | REC-02 | Establish a minimal affine nested-SVG filterRes backdrop edge fixture and normative sampling/clip contract before changing production sampling | Parity regression committed; exact-head CI pending (#19043 has source test SHA) | 55% |
 | REC-03 | Trace and correct nested SVG viewport backdrop publication/leakage with grouped background_test.go coverage | Fix committed; included in #19043 source history, exact-head validation pending | 65% |
 | REC-04 | Isolate nested feImage/Pattern snapshot ownership, transparent-gap handling, cache generation/owner cleanup, and retry rollback | Alpha-gap oracle corrected; direct static-Pattern paintability control added; exact-head CI pending; cache/retry root cause open | 15% |
-| REC-05 | Reconcile remaining independent ClipPath, Pattern, marker, stroke/path, CSS, viewport/use, and parser failure groups against clause-ledger entries | Not started | 0% |
+| REC-05 | Reconcile remaining independent ClipPath, Pattern, marker, stroke/path, CSS, viewport/use, and parser failure groups against clause-ledger entries | Path arc negative-radius bounds parity fix + regression committed; exact-head CI pending; broader clause reconciliation not started | 5% |
 | REC-06 | Run exact-head go test ./... and go vet ./...; record each failure signature and rerun after each correction | Blocked by queued Actions runs #19041/#19043 (no jobs yet); local environment cannot reach GitHub to clone | 10% |
 | REC-07 | Reconcile the fixed SVG 1.1/SVG 2 clause denominator and report coverage only from accepted, executed evidence | Blocked on evidence inventory | 0% |
 
@@ -1759,3 +1759,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Rechecked the configured workflow `.github/workflows/go.yml`: push to main triggers `go test ./...` followed by `go vet ./...`; Markdown-only commits are intentionally ignored. The workflow has a single concurrency group and `cancel-in-progress: false`, so queued/pending behavior must be read from actual run/job state rather than assumed.
 - Run #19043 remains Pending for source SHA `642fd16e` and has no jobs. #19041 also remains Pending for older source SHA `5e57f8f2`. No exact-head test/vet result is available. The current environment cannot clone the repository directly because outbound DNS/network access to github.com is unavailable; do not represent this as a local test run.
 - The latest diagnostic test adds a direct static Pattern paintability assertion before the outer feImage retry. This improves fault localization but does not itself fix or close REC-04. Its result must be read from #19043 once a job starts.
+
+
+### REC-05 execution update — elliptical arc bounds parity (2026-12-22)
+
+- Found a concrete SVG path semantic mismatch: arcToPoints already interprets negative rx/ry by magnitude, but exactPathBounds rejected either negative radius before calling exactArcBounds. This made rendering accept paths that exact sizing/clipping rejected.
+- Extended the existing grouped TestSVGArcNegativeRadiiUseAbsoluteValues cases (negative rx, negative ry, both negative) to compare exact bounds against the corresponding positive-radius path. No additional test file.
+- Removed the contradictory negative-radius rejection in exactPathBounds; exactArcBounds already applies absolute values after validation, keeping geometry and analytic bounds semantics aligned.
+- Commits: test 6d8b1b65; implementation 39546cdb. CI #19044 covers the regression test commit; #19045 covers the implementation head. Both are Pending at this update; no pass claim. REC-05 5% reflects one narrow protocol mismatch fixed, not completion of the broad work item.
