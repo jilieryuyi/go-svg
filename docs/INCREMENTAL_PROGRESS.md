@@ -3326,3 +3326,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 复核当前 main 的 go.mod 与 cmd/svg2image/main.go：模块声明和 CLI 导入均为 github.com/jilieryuyi/go-svg。
 - 因此 SVG11_STATIC_CLAUSE_LEDGER.md 中此前记录的 `github.com/jilieryuyi/svg2image` 与 go.mod 不一致属于过期诊断，不再作为当前 CI blocker；已更正文档证据边界。
 - 本轮为文档审计，没有代码变更，也没有测试执行证据。Run #19072（SHA 2125a863）仍 Pending 且 jobs=0；Run #19065（SHA 318f3508）Test 仍 In progress，不能据此认定当前 HEAD 测试通过。
+## L2836 — Run #19065 exact failure evidence and filterRes checkpoint（2026-12-22）
+
+- Run #19065（ID 50864010858，SHA 318f350808e99523703c30d4234a51650f24918a）现已完成：Test failure，Vet success。该 SHA 是旧代码，不能代表当前 HEAD。
+- 日志确认 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 的 filterRes 与 anisotropic-fractional-filterRes 两个子用例均输出 RGBA(72,92,0,164)，预期 RGBA(128,64,0,192)；`TestComposedAffineNestedSVGRegionScopesBackgroundImage` 的 filterRes 子用例输出非黑色 RGBA(0,110,130,255)，预期 opaque black。
+- 该 job 日志共含 2,837 条 `--- FAIL:` 记录，涉及 PathLength/dash、root viewport sizing、CSS custom properties、Use/Pattern/ClipPath 等多个既有模块。不能把它们合并解释成一个根因；需要按模块分组，且只用 exact-head CI 判断本轮代码。
+- 源码复核已定位 filterRes 主链：`materializeSVGFilterRasterInput` -> `resampleFilterSurfaceToRaster` -> primitive raster execution -> `resampleFilterSurfaceToDevice` -> `compositeSVGFilterDeviceSurface`。BackgroundImage 通过 invocation.materializeDeviceInput，BackgroundAlpha 通过 makeBackgroundAlphaRasterSurface；下一步应在这两个输入完成后、primitive output commit 前、deviceScratch 回采样后分别建立观测点，找到偏差首次出现的位置，而不是继续修改通用 edge clamp。
+- Run #19072（SHA 2125a863f5d71eff999daa320e178dec40166d51）当前 Queued，jobs=0；本轮 feImage success/error/panic 测试尚未执行。
