@@ -5458,3 +5458,12 @@ A named feTurbulence adapter now delegates to the shared primitiveUnits matrix i
 ## L2848 — FE-TURB-AFFINE-003 non-stitch sample transform
 
 Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordinates using inverse(primitiveToDevice) × rasterToDevice. Four-corner range validation and renderer tests were added. Stitch mode remains on the legacy mapping pending exact primitive-space tile geometry. CI pending.
+
+
+## FE-TURB-AFFINE-001 — Stitch affine sampling acceptance update (2026-12-22)
+
+- Source audit confirms the renderer now samples in primitive coordinates under the effective affine map and derives stitch periods from fractional primitive-space tile bounds.
+- The implementation includes overflow guards for period widths, wrap origins, and octave recurrence before float-to-int conversion.
+- Existing `filter_test.go` already has affine tile geometry tests for anisotropic scale/translation, rotation/shear/reflection, overflow rejection, direct noise periodicity, and public non-origin Render coverage.
+- Remaining conformance evidence: independent oracle for equivalent primitive-space periodic points after affine mapping, plus filterRes density invariance. The reference must not call production stitch-period helpers.
+- Status remains **open / not accepted** until oracle tests, exact-head full tests/Vet/CI, and independent comparison complete.
