@@ -1749,3 +1749,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The tested source commit's diff only removes the obsolete, unused `backgroundFrameResolved` local and clarifies a comment. That cleanup cannot explain the broad semantic failures by itself. Treat the failures as an unresolved baseline/source-tree regression requiring comparison against the preceding known-good code state; do not paper over assertions or mark modules complete.
 - Re-ran the failed GitHub Actions job (job `156638202130`) to check reproducibility; rerun request accepted. Await the new attempt's result before deciding whether failures are deterministic or transient.
 - Plan status: CI repair/compile issue resolved; full test acceptance blocked. Next: inspect rerun and compare source history around the Background scope changes; establish first causal regression cluster, fix in grouped tests, then run targeted packages and full `go test ./...`. `go vet ./...` passed in Run #18816. No SVG protocol completeness percentage claimed.
+
+
+## 2026-12-21 — Trace historical BackgroundAlpha failures
+
+- Retrieved CI #18801 logs for commit `7eb30770`; BackgroundAlpha allocation/retry and nested Background/Pattern failures predate the later `30d7f927` snapshot introduction. Corrected the earlier working hypothesis: the snapshot change is not proven to be the original cause.
+- Inspected current background input materialization, filter invocation ownership, temporary pixel reservation, and background snapshot restore paths. The implementation includes one-shot release callbacks and scope restoration; no single demonstrated production defect is isolated yet.
+- Current #18816 rerun job `156641325292` is still executing `go test ./...`; no result available. No speculative production edit or weakened assertion was made. Next: obtain completed rerun diagnostics, compare the earliest shared failing assertions against their exact introducing commits, and repair one reproducible root cause at a time.
