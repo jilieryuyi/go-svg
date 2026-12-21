@@ -139,3 +139,12 @@
 
 - Exact code/test SHA `5fc8001` maps to Actions Run #18722, currently queued with the test job not started. Earlier Run #18721 was cancelled before execution by the newer code push.
 - Keep this item pending until Test and Vet have actually run. Continue the next planned implementation increment independently of queue state.
+
+
+## L2527 — feImage symbol non-zero viewBox and overflow parity (2026-12-21)
+
+- Added grouped render-level comparison in `filter_test.go`: referenced `symbol` versus equivalent nested `svg`, using non-zero `viewBox="100 200 2 1"`, oversized child geometry, and explicit `overflow="hidden"`.
+- Covers default, `none`, and `xMaxYMax slice` preserveAspectRatio modes; compares every output pixel, including clipped edges and areas outside the feImage viewport.
+- Commit: `0684aafb2e578334a53fee744c564236335cd365`. No production change and no new test file.
+- **Status:** test authoring complete; exact-head Test/Vet not yet observed; independent renderer comparison pending. No conformance clause or global coverage credit is advanced.
+- **Next:** validate this exact test commit; if parity fails, isolate whether symbol instantiation, viewport clipping, or the equivalent nested-SVG fixture is incorrect before changing production code.
