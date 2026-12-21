@@ -935,6 +935,6 @@ Last updated: 2026-12-21
 
 - Active branch: `main`; latest code-bearing commit: `e73953f2af4eabb5f2eb162477d46b0045fd9c25`.
 - Added two reflected/non-uniform transform cases to `filter_test.go`; no extra test file and no production change.
-- L2544 Run #18744 (ID `50712111343`) is in progress for SHA `c83964f9`; it does not validate L2545. Exact-head run for L2545 has not yet been observed.
+- L2544 Run #18744 (ID `50712111343`) is in progress for SHA `c83964f9`; it does not validate L2545. Exact SHA has Run #18745 (ID `50712202194`) queued; no test result yet. Earlier runs #18742–#18744 were cancelled by subsequent pushes, not reported as test failures.
 - L2545: test authoring 100%; exact-head runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Continue work regardless of CI queue.
 - Next: rotated/skewed transform corner bounds, inverse-mapped inherited defaults, and degenerate clipping edges.
