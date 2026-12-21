@@ -16730,3 +16730,8 @@ Current implementation status:
 - Source and regression authoring are complete for this narrow slice; exact-head CI and independent renderer checks remain pending. This does not complete Filter Effects or advance an overall SVG coverage percentage.
 
 Normative references: [SVG 1.1 Second Edition](https://www.w3.org/TR/SVG11/) (DTD attribute declaration) and [Filter Effects Level 1](https://www.w3.org/TR/filter-effects-1/) (dual-input primitive definitions).
+
+
+### BackgroundAlpha sharp-edge diagnostic update (2026-12-21)
+
+The consolidated regression in `background_test.go` now checks both intermediate filterRes samples and the final device-space edge profile for square and anisotropic raster dimensions. This is **implemented-unverified** diagnostic coverage only: exact-head CI and independent-renderer comparison are still required. It does not close Filter Background Inputs C5 or advance a protocol coverage percentage.
