@@ -1671,7 +1671,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 				viewportWidth, viewportHeight = parentViewportWidth, parentViewportHeight
 			}
-			transformViewportWidth, transformViewportHeight := viewportWidth, viewportHeight
 			if n.name == "svg" {
 				parentViewportWidth, parentViewportHeight = budget.viewportWidth, budget.viewportHeight
 				if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
@@ -1679,7 +1678,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 				viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight,
 					paintStyle.fontSize, rootFontSize, paintStyle.xHeight)
-				transformViewportWidth, transformViewportHeight = parentViewportWidth, parentViewportHeight
 			}
 			paintBounds, boundsErr := nodeGeometryBoundsWithViewport(n, ids, useStack,
 				viewportWidth, viewportHeight, paintStyle.fontSize, rootFontSize,
@@ -1688,19 +1686,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				releasePaint()
 				return nil, boundsErr
 			}
-			var targetViewBox floatBounds
-			targetHasViewBox := false
-			if n.name == "svg" {
-				vx, vy, vw, vh, present, viewErr := parseViewBox(n.attrs["viewBox"])
-				if viewErr != nil {
-					releasePaint()
-					return nil, viewErr
-				}
-				if present && vw >= 0 && vh >= 0 {
-					targetViewBox = floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}
-					targetHasViewBox = true
-				}
-			}
+
 			// applySVGFilter is entered after renderNodeContent has composed
 			// the target's local transform into m. Reusing m avoids applying
 			// transform/transform-origin a second time to spatial paint fields.
