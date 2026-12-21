@@ -2132,3 +2132,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - CI: exact-head lookup for the test commit returned no run. Run #19084 for the prior test SHA remains Queued with no steps/logs. No runtime Test/Vet success is claimed.
 - Status: normative rule audit and regression authored 100%; runtime validation 0%; independent renderer comparison 0%; protocol acceptance remains open.
 - Next: audit the remaining §9.4 exception boundaries—no-referenced-node primitives, standard-input operands in mixed multi-input graphs, and `feMerge` node lists—then inspect implementation paths for any mismatch and keep the runner queue under observation.
+
+## L2559 — input-independent primitive default subregions per Filter Effects §9.4 (2026-12-22)
+
+- Added `TestFilterPrimitiveInputRegionInputIndependentPrimitivesUseFilterRegion` to existing `filter_test.go`.
+- Covers `feFlood`, `feImage`, and `feTurbulence` with a deliberately narrower CURRENT and named-result region; each has no referenced filter input and must default its primitive subregion to the complete Filter region.
+- Test commit: `1247ca916cce30808b8285907f861c7c9ae3aaaf`.
+- CI exact-head lookup returned no run. Run #19084 for the earlier test SHA remains Queued with no steps/logs. Runtime Test/Vet and independent renderer validation remain unverified.
+- Status: §9.4 no-input rule regression authored 100%; runtime validation 0%; renderer comparison 0%; protocol acceptance open.
+- Next: verify mixed standard/named input graphs at render level (including standard-input full-region widening), then audit Filter Region hard clipping of primitive inputs and outputs against fractional boundaries.
