@@ -14473,7 +14473,7 @@ func TestParseConvolveMatrixKernelResourceAndNumericBoundaries(t *testing.T) {
 			attrs := map[string]string{"order": tc.order, "kernelMatrix": tc.kernel}
 			if tc.divisor != "" { attrs["divisor"] = tc.divisor }
 			if tc.bias != "" { attrs["bias"] = tc.bias }
-			_, columns, rows, divisor, bias, _, _, _, _, err := parseConvolveMatrix(&svgNode{name: "feConvolveMatrix", attrs: attrs})
+			kernel, columns, rows, divisor, bias, _, _, _, _, err := parseConvolveMatrix(&svgNode{name: "feConvolveMatrix", attrs: attrs})
 			if tc.wantErr {
 				if err == nil { t.Fatal("expected parse error") }
 				return
