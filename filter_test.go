@@ -60149,3 +60149,24 @@ func TestSVGFilterTransparentRGBSurvivesPrimitiveColorSpaceBoundary(t *testing.T
 		}
 	}
 }
+
+
+func TestCompositeFilterSurfacesLinearRGBPreservesZeroAlphaArithmeticRGB(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	backdrop := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	copy(source.Pix, []byte{128, 64, 32, 0})
+	copy(backdrop.Pix, []byte{0, 0, 0, 255})
+
+	compositeFilterSurfacesLinearRGB(dst, source, backdrop, "arithmetic", [4]float64{0, 1, -1, 0})
+	if dst.Pix[3] != 0 {
+		t.Fatalf("zero-alpha arithmetic result alpha = %d, want 0 (pixel %v)", dst.Pix[3], dst.Pix)
+	}
+	for channel, want := range []uint8{128, 64, 32} {
+		got := dst.Pix[channel]
+		delta := int(got) - int(want)
+		if delta < -1 || delta > 1 {
+			t.Errorf("zero-alpha arithmetic RGB channel %d = %d, want %d ± 1 (pixel %v)", channel, got, want, dst.Pix)
+		}
+	}
+}
