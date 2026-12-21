@@ -387,3 +387,41 @@ func TestConvolveSamplingLatticePreservesFractionalRasterOriginPhase(t *testing.
 		}
 	}
 }
+
+
+func TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes(t *testing.T) {
+	bounds := image.Rect(-2, 0, 1, 1)
+	src := image.NewRGBA(bounds)
+	for x, value := range []uint8{0, 40, 80} {
+		src.SetRGBA(bounds.Min.X+x, 0, color.RGBA{R: value, A: 255})
+	}
+
+	tests := []struct {
+		mode string
+		want uint8
+		wantOpaque bool
+	}{
+		{mode: "none", want: 45},
+		{mode: "duplicate", want: 70, wantOpaque: true},
+		{mode: "wrap", want: 55, wantOpaque: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.mode, func(t *testing.T) {
+			dst := image.NewRGBA(bounds)
+			convolveMatrixRGBAWithUnitLength(dst, src, []float64{1, 0, 0}, 3, 1,
+				1, 0, 0, 0, tc.mode, false,
+				matrix{a: 1.5}, matrix{a: 0, d: 1})
+			got := dst.RGBAAt(-1, 0)
+			if got.R != tc.want {
+				t.Fatalf("fractional KUL sample with edgeMode=%q = %#v, want red=%d",
+					tc.mode, got, tc.want)
+			}
+			if tc.wantOpaque && got.A != 255 {
+				t.Fatalf("edgeMode=%q alpha = %d, want opaque wrap/duplicate sample", tc.mode, got.A)
+			}
+			if !tc.wantOpaque && (got.A == 0 || got.A == 255) {
+				t.Fatalf("edgeMode=none alpha = %d, want partially transparent fractional boundary sample", got.A)
+			}
+		})
+	}
+}
