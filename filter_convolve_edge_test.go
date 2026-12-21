@@ -157,3 +157,21 @@ func TestConvolveSampleRGBAFractionalTopBottomAndCornerEdges(t *testing.T) {
 		})
 	}
 }
+
+
+func TestConvolveSampleRGBAFractionalInterpolationUsesPremultipliedColor(t *testing.T) {
+	bounds := image.Rect(-2, 0, 0, 1)
+	src := image.NewRGBA(bounds)
+	src.SetNRGBA(-2, 0, color.NRGBA{R: 255, A: 0})
+	src.SetNRGBA(-1, 0, color.NRGBA{B: 255, A: 128})
+
+	straightSample := convolveSampleRGBA(src, -1.5, 0, "none", true)
+	premultipliedSample := convolveSampleRGBA(src, -1.5, 0, "none", false)
+
+	if straightSample != [4]float64{0, 0, 127.5, 64} {
+		t.Fatalf("preserveAlpha sample = %v, want straight blue 127.5 and alpha 64", straightSample)
+	}
+	if premultipliedSample != [4]float64{0, 0, 64, 64} {
+		t.Fatalf("premultiplied sample = %v, want premultiplied blue 64 and alpha 64", premultipliedSample)
+	}
+}
