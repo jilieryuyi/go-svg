@@ -2502,3 +2502,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Corrected two test classifications in existing `background_test.go`: `(2,0)` is inside the viewport, not outside. It is now included in the inside/black contribution assertion in `TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution` and the inside region in `TestRotatedNestedSVGFilterReadsPriorSiblingBackdropAndPublishesOnce`.
 - Commits: `bf7f60e6e4b5fb836db54a99cc675c5bab05cc4f`, `bd57e9f8412d3cbb285e7fe9b4e6642e23ae72a2`.
 - Test-only corrections; no production change. Exact-head CI remains pending.
+
+
+## 2026-12-22 — nested feImage BackgroundImage alpha expectation review
+
+- Historical CI reported alpha 192 while the test expected approximately 160.
+- The fixture starts with a half-alpha backdrop (128). The outer filter result is also half-alpha (128) and is composited over that backdrop; source-over yields 128 + round(128×127/255) = 192.
+- Updated the expected alpha range to 191–193, while retaining the byte-for-byte alpha comparison against the control render without the nested BackgroundImage read. This preserves the actual caller-backdrop non-mutation assertion.
+- Commit: `fde7c3cfd196c116e26e9e8febfdad759bdc2022`. Test-only correction; execution pending.
