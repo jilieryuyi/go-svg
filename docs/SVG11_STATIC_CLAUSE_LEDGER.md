@@ -5534,3 +5534,9 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 
 - Extended the same grouped public-parser regression to feed identical markup using 1-, 2-, 3-, 7-, and 64-byte underlying reader chunks, exercising delimiter state across arbitrary read boundaries.
 - Test commit: `23b6b3a1a655a90a86d50b327f992a9729c3cdac`. Exact-head Actions Run #19237 (ID `50912358444`) is pending with no jobs; runtime and full-suite evidence remain open.
+
+### L2392 implementation review addendum — bounded lexical terminator state
+
+- Changed comment/CDATA/PI terminator tracking to reuse a bounded byte slice (maximum three bytes) instead of creating a temporary string for each byte in long literal sections.
+- Follow-up commits: `f9138f2c100bcd2090c4d48002626c71ef75cba1`, `5c7cb115a2329c2a39e149b3f86164a1a3308cdc`.
+- Exact source SHA `5c7cb115a2329c2a39e149b3f86164a1a3308cdc`, Run #19239 (ID `50912509294`) is pending with no jobs. Prior runs #19235–#19238 were cancelled by subsequent pushes. No runtime or CI acceptance evidence yet.
