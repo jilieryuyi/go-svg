@@ -2290,3 +2290,15 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Resolve omitted primitive-region components using exact input-subregion geometry.
 - [ ] Add pixel-level affine Stitch periodicity/seam reference tests.
 - [ ] Obtain completed CI Test/Vet results for current main.
+
+
+## L2861 — Fractional primitive-space Stitch tile
+
+- [x] Replace integer tile representation for explicit feTurbulence primitive regions with floating-point bounds.
+- [x] Preserve objectBoundingBox percentage fractions without rounding to integer pixels.
+- [x] Preserve fractional user-space x/y/width/height through Stitch frequency and wrap calculations.
+- [x] Add fractional-period render periodicity regression in existing `filter_test.go`.
+- [ ] Add overflow guards for extreme tile extent/frequency products before lattice integer conversion.
+- [ ] Resolve omitted x/y/width/height using exact input-subregion metadata.
+- [ ] Add affine/filterRes full-render pixel reference comparisons.
+- [ ] Obtain completed CI Test/Vet results for current main.
