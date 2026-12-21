@@ -2824,3 +2824,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19019 (SHA `49f18d84`) and #19020 (SHA `644d4699`) were cancelled by subsequent pushes. The latest validation run is #19021 (`50834682153`) for exact source/test SHA `09c9e42820249832fe68f11a650b6ecff2c3fc90`; it is queued with a test job assigned but not started.
 - The #19018 failures remain broad and independent: Background/feImage/Pattern lifecycle, Lighting/Sobel, ClipPath, path parsing, markers, and nested `<use>` viewport/overflow. Do not attribute the full failure set to the recent changes or use it as evidence that the newer fixes failed.
 - Current implementation status: BackgroundImage identity-raster reuse — implemented, exact-head CI pending; nested SVG `clip:auto` / overflow separation — implemented, exact-head CI pending. #19021 is the next gate for both. No protocol clause is marked complete and no overall coverage percentage is advanced.
+
+
+## L2611 — Exact-head CI started; test-surface review (2026-12-21)
+
+- #19021 is now **in_progress** on 09c9e42820249832fe68f11a650b6ecff2c3fc90; setup, checkout, and Go setup succeeded; Test is running and Vet has not started. Exact-head outcome remains pending.
+- Confirmed the existing module-grouped test suites cover nested SVG overflow/clip semantics, extensive ClipPath geometry and resource isolation, Lighting/Sobel edge behavior, and BackgroundAlpha/filterRes cases. No additional test file was created in this review.
+- The #19018 failure baseline cannot validate or reject the two newer fixes because it predates them. Wait for #19021 before accepting either fix; then use its actual failing assertions to choose the next implementation slice.
+- Coverage accounting unchanged: no clause newly completed; overall protocol coverage remains unquantified.
