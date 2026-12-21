@@ -274,3 +274,12 @@
 - Exact-head push workflow lookup returned no run; combined status returned no checks. Go Test/Vet remain unverified.
 - Status: test authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open.
 - Next: exercise objectBoundingBox partial defaults with empty/degenerate input and target geometry, then test transformed filter-region clipping. Review SVG Filter Effects rules for primitive subregion defaults before awarding conformance coverage.
+
+
+## L2541 — empty and degenerate objectBoundingBox defaults (2026-12-21)
+
+- Added `TestSVGFilterObjectBoundingBoxPartialDefaultsEmptyAndDegenerate` to the existing `filter_test.go`. Four cases cover empty input with explicit/omitted components and zero-width target geometry with explicit/partial primitive subregions.
+- Test commit: `46ca88e0cbdf904fd7c95caaaec2dd5aed295ebb`. No production changes or new test file.
+- Exact-head push workflow lookup returned no run; combined status returned no checks. Go Test/Vet remain unverified.
+- Status: test authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open.
+- Next: cover non-zero objectBoundingBox origins and clipped input regions with degenerate height/width, then verify Filter Effects default-region semantics against an independent implementation.
