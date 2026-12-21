@@ -2375,3 +2375,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Cross-checked the implementation against Filter Effects Level 1 §9.9: color output adds `bias * alpha(x,y)`; with `preserveAlpha=true`, alpha is the source pixel alpha. Existing `writeConvolvePixel` logic and tests match this rule; the suspected extra-alpha multiplication is not a bug.
 - Existing tests cover unpremultiplication, preserved center alpha, bias scaling, source-opacity variation, KUL/non-KUL, edge modes, target offsets, signed kernels and linearRGB.
 - Status: formula audit complete, no code change; exact-HEAD CI pending.
+
+
+## L2580 — BackgroundImage through filterRes raster (2026-12-21)
+
+- Added `TestFilterBackgroundImageFilterResUsesBackdropSnapshot` in the existing `background_test.go`, comparing ordinary device raster and explicit 2x `filterRes`.
+- Verifies active `enable-background="new"` backdrop is consumed by `feBlend in2="BackgroundImage"`, while the preceding sibling remains visible outside the filtered target.
+- Commit: `f92b5c44`. Status: authored, exact-HEAD CI/local execution pending; does not claim broad filterRes parity.
