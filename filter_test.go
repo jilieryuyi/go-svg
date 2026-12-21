@@ -40025,6 +40025,72 @@ func TestParseConvolveMatrixDefaultsAndExplicitValues(t *testing.T) {
 	}
 }
 
+func TestParseConvolveMatrixDivisorZeroVersionSemantics(t *testing.T) {
+	tests := []struct {
+		name    string
+		version SVGVersion
+		attrs   map[string]string
+		want    float64
+		wantErr bool
+	}{
+		{
+			name: "SVG 1.1 rejects explicit zero divisor",
+			version: SVGVersion11,
+			attrs: map[string]string{"order": "2", "kernelMatrix": "1 2 3 4", "divisor": "0"},
+			wantErr: true,
+		},
+		{
+			name: "SVG 1.1 implicit divisor is kernel sum",
+			version: SVGVersion11,
+			attrs: map[string]string{"order": "2", "kernelMatrix": "1 2 3 4"},
+			want: 10,
+		},
+		{
+			name: "SVG 1.1 zero kernel sum defaults divisor to one",
+			version: SVGVersion11,
+			attrs: map[string]string{"order": "2", "kernelMatrix": "1 -1 2 -2"},
+			want: 1,
+		},
+		{
+			name: "SVG 2 explicit zero uses nonzero kernel sum",
+			version: SVGVersion2,
+			attrs: map[string]string{"order": "2", "kernelMatrix": "1 2 3 4", "divisor": "0"},
+			want: 10,
+		},
+		{
+			name: "SVG 2 explicit zero with zero kernel sum defaults to one",
+			version: SVGVersion2,
+			attrs: map[string]string{"order": "2", "kernelMatrix": "1 -1 2 -2", "divisor": "0"},
+			want: 1,
+		},
+		{
+			name: "SVG 2 explicit nonzero divisor overrides kernel sum",
+			version: SVGVersion2,
+			attrs: map[string]string{"order": "2", "kernelMatrix": "1 2 3 4", "divisor": "-2.5"},
+			want: -2.5,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, _, divisor, _, _, _, _, _, err := parseConvolveMatrix(
+				&svgNode{name: "feConvolveMatrix", attrs: tc.attrs}, tc.version,
+			)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("parseConvolveMatrix() error = nil, want error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parseConvolveMatrix() error = %v", err)
+			}
+			if divisor != tc.want {
+				t.Fatalf("divisor = %v, want %v", divisor, tc.want)
+			}
+		})
+	}
+}
+
 func TestParseConvolveMatrixOrderSignDelimitedAndMalformedForms(t *testing.T) {
 	tests := []struct {
 		raw string
