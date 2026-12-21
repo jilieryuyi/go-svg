@@ -1954,3 +1954,16 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | feImage 预算 / Pattern 缓存生命周期 | 待开始 | 0% | 维持独立问题域，不与 filterRes 混修 |
 
 本批次只补充了可核查的调查记录，没有提交未经证明的生产修复，也没有放宽失败像素断言。CI 排队状态不阻止后续开发；由于当前未获得可运行的 job，下一次代码修改应以能区分 filterRes 三个执行阶段的最小诊断为准，测试继续合并在 background_test.go。
+
+
+### 2026-12-22 追加执行记录：filterRes 边缘采样修正
+
+| 计划项 | 状态 | 完成度 | 说明 |
+|---|---|---:|---|
+| device/raster 往返边缘采样测试 | 已实现，待 CI 验证 | 90% | background_test.go 新增均匀预乘 RGBA 往返不变测试，覆盖 offset bounds、上/下采样和非等比尺寸 |
+| filterRes 输入/输出边缘采样 | 已实现，待 CI 验证 | 85% | 输入与输出重采样均对源 surface 首末采样中心做边缘延拓，避免半像素足迹被透明值污染 |
+| 仿射 BackgroundAlpha / BackgroundImage 集成回归 | 待 CI 验证 | 50% | 目标是验证先前区域内部像素异常是否由边缘重采样传播导致；需以 CI 结果为准 |
+| CI Test/Vet | Pending | 0% | Run #19060 / 50863069964，SHA ffcd036f3c0ffb402d6472ea6e91f8f352f2a51b；GitHub 暂未创建 job |
+| SVG 1.1 / SVG 2 协议覆盖审计 | 持续进行 | 未量化 | 本轮聚焦 filterRes，不代表协议覆盖完成 |
+
+修复采用 edge extension，而不是放宽输出断言或扩大 filter region。若 CI 证实旧仿射用例通过，再继续独立处理 Filter/Mask retry、feImage 预算与 Pattern 缓存问题。
