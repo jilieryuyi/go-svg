@@ -718,3 +718,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added grouped render-level regression cases to protect those parser boundaries against NBSP and EM SPACE acceptance.
 - **Status:** parser audit and regression tests committed; exact-HEAD CI pending.
 - **Next:** review `feConvolveMatrix/@order`, `kernelMatrix`, `targetX/targetY`, and `kernelUnitLength` as a related numeric-list family; then inspect lighting and turbulence enum/value defaults against the applicable SVG editions.
+
+
+## L2597 — Turbulence baseFrequency pair separator correction (2026-12-21)
+
+- Corrected `feTurbulence/@baseFrequency` parsing: when two numbers are supplied, SVG's number-optional-number grammar requires comma-wsp; an adjacent sign is not itself a separator.
+- Reclassified the prior adjacent-signed-pair fixtures as invalid and retained comma-separated and whitespace-separated valid-pair coverage.
+- This is a conformance correction, not a global number-list change: list attributes such as `kernelMatrix` and `tableValues` retain their own comma-wsp grammar.
+- **Status:** implementation and tests committed; exact-HEAD CI pending.
+- **Next:** continue attribute-family audit for convolution and lighting parameters, then verify the full test/vet CI on the current HEAD before recording any green status.
