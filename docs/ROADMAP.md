@@ -183,3 +183,11 @@
 - Commit: `01babe53e867c4f622b946944ac68bcdb4d2b090`.
 - **Status:** test source authored; exact-head Test/Vet pending; independent browser/reference renderer pending. No conformance coverage credit is assigned.
 - **Next:** inspect the exact-head run. If namespace/positional cases fail, trace selector namespace resolution and sibling type identity separately before changing behavior.
+
+
+## L2531 — Validate Symbol selector identity and CI gate (2026-12-21)
+
+- Reviewed the exact 01babe5 test commit and current engine.go / filter.go implementation.
+- Confirmed source paths: unprefixed type selectors and namespace-qualified type selectors compare through cssNodeTypeName; type-position pseudos use cssNodeTypeName plus namespace URI when counting siblings. feImage Symbol viewport clones retain selectorName and the original parent relationship.
+- No additional production change is justified before the new regression suite executes.
+- **Status:** source audit complete; Run #18728 remains pending/queued with no steps and no Test/Vet result. The next implementation batch is gated on this run to avoid repeatedly cancelling queued CI jobs.
