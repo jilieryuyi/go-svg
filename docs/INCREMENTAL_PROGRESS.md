@@ -3508,3 +3508,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Changed concurrency to `cancel-in-progress: false`. An active run now finishes; GitHub may retain the newest pending run for the same ref. This avoids terminating the only active validation job during incremental commits.
 - **Validation:** workflow change committed; the first run using the new policy is pending/queued and must be observed to completion. No test pass is claimed.
 - **Next:** monitor the exact-head run; if it completes, inspect test and vet results. Continue transformed Stitch geometry/reference tests after validation.
+
+
+## L2858 — Use exact declared primitive geometry for affine Stitch tiles (2026-12-22)
+
+- Audited the previous inverse-AABB approach: mapping a device/raster axis-aligned bounding rectangle back through a rotation/shear yields a conservative enlarged primitive-space AABB, not the original axis-aligned filter primitive subregion. Using its Dx/Dy can therefore alter Stitch frequency quantization.
+- Added `svgFilterTurbulenceDeclaredPrimitiveTile` to resolve explicitly supplied numeric `x`, `y`, `width`, and `height` directly in primitive coordinate space. This avoids target transform distortion and preserves fractional origins/edges with outward integer rounding.
+- The turbulence dispatch now prefers this exact declared tile. Omitted or percentage-based region values still use the existing inverse-mapped fallback and remain an explicit follow-up; they are not claimed solved.
+- Added focused tests for fractional/non-origin numeric geometry and fallback behavior. Updated the affine public-render fixture to use explicit primitive geometry, covering both ordinary and filterRes rendering with a rotated/sheared target.
+- **Validation:** code and tests committed; no local test execution available. Actions remained pending/queued before this batch. Check the new run for actual Test/Vet results.
+- **Next:** resolve omitted/percentage primitive regions in exact primitive coordinates (including userSpaceOnUse/objectBoundingBox percentage rules), then add pixel-level seam comparisons for rotated/sheared targets.
