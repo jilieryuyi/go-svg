@@ -64249,3 +64249,47 @@ func TestSVGFilterResPrimitiveUnitsComposeAffineTargetCoordinates(t *testing.T) 
 		})
 	}
 }
+
+
+// DEV-044: percentage primitive regions use the coordinate system selected by
+// primitiveUnits, not the filterRes raster dimensions.
+func TestSVGFilterPrimitiveRegionPercentagesFollowPrimitiveUnits(t *testing.T) {
+	viewport := floatBounds{minX: 0, minY: 0, maxX: 200, maxY: 100, valid: true}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "30", "height": "15",
+	}}
+	primitive := &svgNode{name: "feFlood", attrs: map[string]string{
+		"x": "10%", "y": "20%", "width": "50%", "height": "40%",
+	}}
+	tests := []struct {
+		name  string
+		units string
+		want  floatBounds
+	}{
+		{
+			name:  "objectBoundingBox percentages",
+			units: "objectBoundingBox",
+			want:  floatBounds{minX: 13, minY: 23, maxX: 28, maxY: 29, valid: true},
+		},
+		{
+			name:  "userSpaceOnUse percentages",
+			units: "userSpaceOnUse",
+			want:  floatBounds{minX: 20, minY: 20, maxX: 120, maxY: 60, valid: true},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": tc.units}}
+			got, err := svgFilterPrimitiveFloatRegionMode(
+				viewport, viewport, viewport, target, filter, primitive,
+				identity(), nil, 200, 100, false,
+			)
+			if err != nil {
+				t.Fatalf("resolve percentage primitive region: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("percentage primitive region = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
