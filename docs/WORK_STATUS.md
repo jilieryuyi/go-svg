@@ -2357,3 +2357,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - workflow 已设置 `cancel-in-progress: false`；当前排队中的旧 run 不会因后续增量提交被自动取消。待 #19200 执行后继续检查 #19201。
 - 当前 main HEAD 为文档更新提交 `a9adb3569de01764089aad1962677795638ef783`，其代码基于 #19201 的精确测试提交；Markdown 被 workflow paths-ignore 排除，因此代码验证以 #19201 对应 SHA 为准。
 - 目前没有 gofmt、focused test、go test ./... 或 go vet ./... 的新结果。所有相关验收仍保持待验证。
+
+
+## 2026-12-22 — DEV-012 feConvolveMatrix parser nil 防御
+
+- main 代码提交：`f639ed83f511c4f2e48652ba9ffbf223cb42455b`。
+- `filter.go` 为 `parseConvolveMatrix`、`parseConvolveKernelUnitLength` 增加 nil 节点保护，避免内部误调用触发 panic。
+- `filter_test.go` 增加一个集中回归测试，覆盖两条 parser 的 nil 输入错误返回；没有新建测试文件。
+- 此项为健壮性修复，不计入 SVG 协议覆盖率提升。
+- CI 复核：#19201（测试提交 SHA `95f415f`）已 cancelled 且 0 jobs；#19200（SHA `b672275`）仍 queued。当前修复提交尚未取得可见的精确 SHA workflow 结果。
+- 尚未执行本地 gofmt、focused tests、`go test ./...` 或 `go vet ./...`；不能标记验证通过。
