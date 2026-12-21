@@ -337,3 +337,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
   - `TestSVGFilterLightingProductionPathUsesAnisotropicFilterRes`: diffuse output contains non-opaque alpha and pixels outside the expected transformed primitive region.
 - Normative review of SVG 1.1 Second Edition §15.14 confirms that `kernelUnitLength` defines an implicit pixel grid in primitive coordinate space; if it does not align with `filterRes`, the input is resampled to that grid, the 3×3 Sobel filters are applied, and the result is resampled back (lines 16402–16405 of the Recommendation). The Sobel factors/tables are explicit at lines 16446–16527. Source: https://www.w3.org/TR/SVG11/REC-SVG11-20110816/#feDiffuseLightingElement .
 - Correct next debugging split: (1) lattice normal/device-frame mapping, (2) identity-grid point/spot surface sampling parity, (3) final diffuse alpha + primitive-region clipping. Do not globally halve Sobel factors based on a test alone; compare the exact W3C tables and derive the affine basis transform first. No production change in this entry.
+
+## 2026-12-21 — Run #19016 validates the focused feImage alignment regression
+
+- Exact-head Run #19016 (SHA `b8c173b359de36eb8d87c287e53e7112376b1626`) completed: Test **failed**, Vet **passed**.
+- Its full test log contains 3,053 failure records (versus 3,061 in #19011/#19012). The focused `TestSVGFilterFeImageNestedSVGNonZeroViewBoxOriginAndMeetAlignment` and `TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping` names do not appear among failed tests; because the workflow runs `go test ./...` and emits only failed test names, these targeted tests passed on the exact code SHA, including the conflicting referenced-root preserveAspectRatio fixture.
+- This validates the focused feImage alignment behavior, not the entire feImage module and not the full suite. Numerous other feImage failures remain (fragment semantics, style/context inheritance, URI parsing, primitive region under transforms, etc.).
+- #19016 remains red overall due to the broad pre-existing suite. Vet green. No global conformance percentage claimed.
