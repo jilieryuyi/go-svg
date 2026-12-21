@@ -1526,3 +1526,5 @@
 - Audited W3C Filter Effects 1.0 §§8, 9.2, 9.4: primitive coordinate system/default; union of referenced input subregions; full-filter-region special cases (no referenced input, standard input, feTile); non-positive extents disable output; filter region clips inputs; primitive region clips results; offscreen bounds use the intersection; feTile samples the referenced primitive subregion.
 - Source-level mappings are present, but exact-head execution and independent-renderer pixel comparison are still open. No protocol conformance percentage is claimed.
 - Next: inspect exact-head Test/Vet jobs and logs, then add only missing per-primitive default/input cases in existing `filter_test.go`.
+
+- CI concurrency follow-up: `cancel-in-progress: false` alone does not prevent GitHub from replacing an older pending run within the same concurrency group. Added `${{ github.sha }}` to the group in commit `57b8e3a861667e4bc37869930931e2e5a19a27d1`, isolating each commit's validation. At last check #18755 was cancelled, #18756 pending, and exact L2553 run #18754 queued; the new policy's run had not yet appeared.
