@@ -2549,6 +2549,9 @@ type affineInverse struct {
 }
 
 func newAffineInverse(m matrix) (affineInverse, bool) {
+	if !m.finite() {
+		return affineInverse{}, false
+	}
 	// Scale the two columns independently. A single global scale would
 	// underflow the smaller column for highly anisotropic transforms.
 	scaleX := math.Max(math.Abs(m.a), math.Abs(m.b))
