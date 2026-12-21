@@ -8918,12 +8918,16 @@ func pathTangentAtPoint(path []pathPoint, point pathPoint) (pathPoint, bool) {
 // affineStrokeZeroLengthDashCap paints a zero-length dash using the tangent
 // of the original path instead of an arbitrary positive-X tangent.
 func affineStrokeZeroLengthDashCap(dst *image.RGBA, point pathPoint, sourcePath []pathPoint, minDistance float64, sample func(float64, float64) color.Color, width float64, style svgStyle, m matrix) (float64, bool) {
-	if dst == nil || sample == nil || width <= 0 || style.lineCap == "butt" {
+	if dst == nil || sample == nil || width <= 0 {
 		return minDistance, false
 	}
 	tangent, position, ok := pathTangentAtPointAfter(sourcePath, point, minDistance)
 	if !ok {
 		tangent = pathPoint{1, 0}
+		position = minDistance
+	}
+	if style.lineCap == "butt" {
+		return position, ok
 	}
 	r := width / 2
 	var polygon []pathPoint
