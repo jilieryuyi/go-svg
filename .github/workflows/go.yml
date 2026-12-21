@@ -10,10 +10,11 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # A newer push supersedes stale queued/in-progress validation on the same ref.
-  # The newest tree is the acceptance target; PR refs remain isolated from main.
+  # Keep an active validation running: rapid incremental commits must not
+  # cancel the only test/vet job before it reaches execution. GitHub retains
+  # the newest pending run for this ref; PR refs remain isolated from main.
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
