@@ -1831,3 +1831,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Run #19199 (test commit `758f539d561b71ab493f40b062de34627186c31f`) ended `cancelled` with zero jobs. This provides no compiler, test, or vet evidence.
 - Renamed the test-only helper to `convolveTestStringPointer` in `b672275ddeb2d5d5737755737f08bbb43110e22d`; no production behavior changed.
 - The helper-only commit has no visible Actions run. The parser matrix remains authored but unexecuted; keep its acceptance status pending.
+
+
+## DEV-011 — feConvolveMatrix kernelUnitLength grammar matrix (2026-12-22)
+
+- Added a single grouped test in existing `filter_test.go` (commit `95f415f2d8ba23f5477ebd0176bd341ceb5488b4`).
+- Valid cases: scalar expansion, comma pair, comma-wsp, fractional anisotropic pair, scientific notation.
+- Invalid cases: zero/negative axes, missing components, duplicate comma, excess components, sign-delimited values without comma-wsp, unit suffix, and NaN spelling.
+- Verifies omitted attribute defaults to (1,1) while reporting `specified=false`.
+- No production code change and no new test file. Parser test authored; gofmt/focused/full tests/vet/exact-HEAD CI remain unverified.
