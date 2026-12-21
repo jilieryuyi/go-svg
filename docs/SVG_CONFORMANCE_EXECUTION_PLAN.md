@@ -1887,3 +1887,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - `order=2 10` and `2e0 3` are valid dimensions; mismatched kernel coefficient counts are handled by the SVG 2 pass-through rule rather than mislabeled as lexical errors.
 - Existing `filter_test.go` only; no production code or new test file. Commits: `7285484d9c9a412b7dd0382c781f92d4f88474c1`, `804c8dca35ae3e52fdad65ac6760757759130d8a`.
 - CI #19205 on earlier SHA `1730517`: `go test ./...` failed; `go vet ./...` succeeded. Multiple unrelated existing Use/Filter rendering/resource tests also failed. Current revisions require a fresh run.
+
+## DEV-017 — reject non-zero SVG numbers that underflow float64 (2026-12-22)
+
+- Updated the shared SVG filter number parser to distinguish explicit zero from a non-zero mantissa rounded to zero by `strconv.ParseFloat`.
+- Added underflow regression cases for divisor, kernelMatrix coefficient, and bias in existing `filter_test.go`.
+- Commit: `40e00c9ddb64c9e85e4f4cb80466b71bbe89faaa`. No new test file.
+- Must run full tests and vet to check compatibility across other filter primitives; exact-SHA CI validation pending.
