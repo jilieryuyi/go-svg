@@ -1734,3 +1734,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Corrected by commit `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b`, removing obsolete frame state after the invocation-owned backdrop capture refactor.
 - Exact-head Run #18816 (`50760420167`) checked out this commit and entered `go test ./...`; at the time of this entry Test remained in progress and Vet pending. Formatting, full test pass, Vet pass and renderer parity are not yet established.
 - No new test file and no conformance credit. Next inspect the exact-head run; repair real failures and keep Filter Background Inputs acceptance open until runtime and independent-renderer gates pass.
+
+## L2608 — Invocation snapshot acceptance follow-up (2026-12-21)
+
+- Rechecked exact-head Run #18816 (`50760420167`) for commit `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b`: Test remains `in_progress`, Vet pending. Fetching job logs returns 404 at this checkpoint; there is no evidence to call the run passed or failed.
+- Audited existing tests in `filter_test.go`: BackgroundAlpha-only resampling asserts one raster allocation and release; invalid mappings assert zero leaked budget; graph lifetime checks include secondary BackgroundAlpha/SourceGraphic edges; filterRes end-to-end parity is covered; nested Pattern reads both BackgroundImage and BackgroundAlpha while protecting the caller's later BackgroundAlpha lighting input.
+- Added no duplicate test file. Follow-up acceptance matrix is now explicit: BackgroundImage-only filterRes pixel parity; simultaneous Image+Alpha allocation/release; nested feImage and Mask scope isolation; absent enable-background behavior. Implement these only after exact-head CI has a stable result and expected semantics are checked.
+- No protocol coverage percentage is claimed.
