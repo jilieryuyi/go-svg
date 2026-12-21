@@ -1969,3 +1969,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added a public-Render metamorphic regression in the existing filterRes raster-sensitive test area. A constant white displacement map with scale=2 produces (+1,+1) in primitive user space; the resulting raster is compared pixel-for-pixel with the equivalent feOffset under the same 37×29 filterRes raster and sheared target transform.
 - Tests remain grouped in filter_test.go; no new test file or production algorithm change.
 - Exact-head Actions Test/Vet remains pending; no local Go execution is claimed.
+
+
+## 2026-12-21 — feConvolveMatrix XML whitespace grammar
+
+- Audited the existing parser: it already trims SVG/XML whitespace for order, kernelMatrix, divisor, bias, targetX/Y, edgeMode, preserveAlpha, and kernelUnitLength.
+- Added one grouped regression to lock that behavior down: acceptance across numeric/list/enumerated attributes and rejection of NBSP padding for every supported attribute family.
+- Kept coverage in filter_test.go; no production parser changes and no new test files.
+- Exact-head Actions validation remains pending; no local Go execution is claimed.

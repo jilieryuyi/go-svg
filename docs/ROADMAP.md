@@ -1120,3 +1120,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [x] Compare the complete public Render output against the equivalent (+1,+1) feOffset result.
 - [ ] Validate exact combined HEAD in GitHub Actions Test and Vet.
 - [ ] Continue independent reference checks for map sampling and raster restoration boundaries.
+
+
+## 2026-12-21 — feConvolveMatrix lexical whitespace coverage
+
+- [x] Audit SVG/XML whitespace handling for order, kernelMatrix, divisor, bias, targetX/Y, edgeMode, preserveAlpha, and kernelUnitLength.
+- [x] Add grouped XML-whitespace acceptance and NBSP rejection cases for all listed attribute families.
+- [ ] Validate the combined HEAD with Actions Test and Vet.
+- [ ] Continue convolve kernel sampling, edge-mode, and color-space conformance review.

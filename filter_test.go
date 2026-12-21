@@ -4199,6 +4199,69 @@ func TestParseComponentTransferAcceptsCommaWhitespaceTableValues(t *testing.T) {
 	}
 }
 
+func TestParseConvolveMatrixAttributesUseXMLWhitespaceOnly(t *testing.T) {
+	t.Run("XML whitespace is accepted across scalar list and enum attributes", func(t *testing.T) {
+		node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+			"order": "\t2\r", "kernelMatrix": "\n1,\t0 0,1 ",
+			"divisor": "\t2\r", "bias": "\n0.25 ",
+			"targetX": "\t0 ", "targetY": " 1\r",
+			"edgeMode": "\nwrap\t", "preserveAlpha": " true ",
+		}}
+		kernel, columns, rows, divisor, bias, targetX, targetY, edge, preserve, err :=
+			parseConvolveMatrix(node, SVGVersion11)
+		if err != nil {
+			t.Fatalf("parseConvolveMatrix() error = %v", err)
+		}
+		if !reflect.DeepEqual(kernel, []float64{1, 0, 0, 1}) ||
+			columns != 2 || rows != 2 || divisor != 2 || bias != 0.25 ||
+			targetX != 0 || targetY != 1 || edge != "wrap" || !preserve {
+			t.Fatalf("parsed values = kernel %v, order %dx%d, divisor %v, bias %v, target (%d,%d), edge %q, preserve %v",
+				kernel, columns, rows, divisor, bias, targetX, targetY, edge, preserve)
+		}
+		x, y, specified, err := parseConvolveKernelUnitLength(&svgNode{attrs: map[string]string{
+			"kernelUnitLength": "\t1.5, 2\r",
+		}})
+		if err != nil || !specified || x != 1.5 || y != 2 {
+			t.Fatalf("parseConvolveKernelUnitLength() = (%v,%v,%v,%v), want (1.5,2,true,nil)", x, y, specified, err)
+		}
+	})
+
+	for _, tc := range []struct {
+		name string
+		attrs map[string]string
+		unitLength string
+	}{
+		{name: "order NBSP", attrs: map[string]string{"order": "\u00a02\u00a0"}},
+		{name: "kernelMatrix NBSP", attrs: map[string]string{"kernelMatrix": "\u00a01\u00a0"}},
+		{name: "divisor NBSP", attrs: map[string]string{"divisor": "\u00a01\u00a0"}},
+		{name: "bias NBSP", attrs: map[string]string{"bias": "\u00a00\u00a0"}},
+		{name: "targetX NBSP", attrs: map[string]string{"targetX": "\u00a00\u00a0"}},
+		{name: "targetY NBSP", attrs: map[string]string{"targetY": "\u00a00\u00a0"}},
+		{name: "edgeMode NBSP", attrs: map[string]string{"edgeMode": "\u00a0duplicate\u00a0"}},
+		{name: "preserveAlpha NBSP", attrs: map[string]string{"preserveAlpha": "\u00a0true\u00a0"}},
+		{name: "kernelUnitLength NBSP", unitLength: "\u00a01\u00a0"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"order": "1", "kernelMatrix": "1"}
+			for key, value := range tc.attrs {
+				attrs[key] = value
+			}
+			if tc.unitLength != "" {
+				_, _, _, err := parseConvolveKernelUnitLength(&svgNode{attrs: map[string]string{
+					"kernelUnitLength": tc.unitLength,
+				}})
+				if err == nil {
+					t.Fatal("parseConvolveKernelUnitLength accepted NBSP padding")
+				}
+				return
+			}
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{name: "feConvolveMatrix", attrs: attrs}, SVGVersion11); err == nil {
+				t.Fatalf("parseConvolveMatrix accepted NBSP in %v", tc.attrs)
+			}
+		})
+	}
+}
+
 func TestParseConvolveMatrixRejectsMalformedCommaSeparatedKernelValues(t *testing.T) {
 	for _, raw := range []string{
 		",1 0 0 1",
