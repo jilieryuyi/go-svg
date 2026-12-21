@@ -16380,3 +16380,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added two cases in existing `filter_test.go` for negative X scale/reflection, non-uniform scaling, fractional outward rounding, and clipping of transformed bounds to the viewport.
 - Test commit: `e73953f2af4eabb5f2eb162477d46b0045fd9c25`. No production changes; authored only, exact SHA has Run #18745 (ID `50712202194`) queued; no test result yet. Vet and independent renderer checks remain pending.
+
+## 2026-12-21 — L2546 rotated and skewed primitive bounds
+
+- Added `TestSVGFilterPrimitiveRegionRotationAndSkewBounds` to the existing `filter_test.go`: quarter-turn rotation, combined skew/scale, fractional four-corner bounds, and viewport clipping.
+- Test commit: `cccaf23e4f1ce380d6a18415fd5fd23517e18e37`. Authored only; exact-head Go Test/Vet and independent renderer comparison remain pending.
+- Run #18745 for L2545 ended as `cancelled` after a later push; it provides no pass/fail evidence.
