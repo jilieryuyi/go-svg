@@ -6086,9 +6086,27 @@ func parseSVGNumberAt(raw string, offset int) (float64, int, error) {
 			return 0, start, fmt.Errorf("invalid SVG filter deviation")
 		}
 	}
-	value, err := strconv.ParseFloat(raw[start:offset], 64)
+	literal := raw[start:offset]
+	value, err := strconv.ParseFloat(literal, 64)
 	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
 		return 0, start, fmt.Errorf("invalid SVG filter deviation")
+	}
+	// ParseFloat rounds values below the smallest representable magnitude to
+	// zero without reporting an error. Preserve the distinction between an
+	// explicit zero and a non-zero SVG number that underflowed in float64.
+	if value == 0 {
+		mantissaEnd := len(literal)
+		for i := 0; i < len(literal); i++ {
+			if literal[i] == 'e' || literal[i] == 'E' {
+				mantissaEnd = i
+				break
+			}
+		}
+		for i := 0; i < mantissaEnd; i++ {
+			if literal[i] >= '1' && literal[i] <= '9' {
+				return 0, start, fmt.Errorf("SVG filter number underflows float64")
+			}
+		}
 	}
 	return value, offset, nil
 }

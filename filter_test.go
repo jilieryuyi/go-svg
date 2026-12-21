@@ -14521,6 +14521,8 @@ func TestParseConvolveMatrixKernelResourceAndNumericBoundaries(t *testing.T) {
 		{name: "tiny positive divisor remains finite", order: "1", kernel: "1", divisor: "1e-300"},
 		{name: "large finite bias remains finite", order: "1", kernel: "1", bias: "1e300"},
 		{name: "divisor underflow to zero is rejected by numeric parser", order: "1", kernel: "1", divisor: "1e-9999", wantErr: true},
+		{name: "kernel coefficient underflow is rejected", order: "1", kernel: "1e-9999", wantErr: true},
+		{name: "bias underflow is rejected", order: "1", kernel: "1", bias: "1e-9999", wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
