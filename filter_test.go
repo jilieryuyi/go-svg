@@ -61691,3 +61691,26 @@ func TestTurbulenceStitchWrapsAtShiftedPrimitiveTileOriginAcrossOctaves(t *testi
 		stitch.wrapY = 2*stitch.wrapY - turbulencePerlinN
 	}
 }
+
+func TestRenderTurbulenceStitchUsesPrimitiveTileBeyondRasterBounds(t *testing.T) {
+	bounds := image.Rect(0, 0, 8, 6)
+	render := func(tile image.Rectangle) *image.RGBA {
+		img := image.NewRGBA(bounds)
+		cfg := turbulenceConfig{
+			frequencyX: 0.137, frequencyY: 0.191, octaves: 3, seed: 53,
+			fractal: true, stitch: true, tile: tile,
+			sampleTransform: matrix{a: 0.5, d: 0.5},
+			useSampleTransform: true,
+		}
+		renderTurbulence(img, cfg)
+		return img
+	}
+	// filterRes=2 maps an 8x6 raster to a 16x12 primitive-space tile.
+	primitiveTile := image.Rect(0, 0, 16, 12)
+	rasterSizedTile := bounds
+	got := render(primitiveTile)
+	wrong := render(rasterSizedTile)
+	if bytes.Equal(got.Pix, wrong.Pix) {
+		t.Fatal("stitch sampling ignored the primitive-space tile extent and used raster bounds")
+	}
+}
