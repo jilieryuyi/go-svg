@@ -16702,3 +16702,10 @@ Existing consolidated `filter_test.go` cases cover BackgroundAlpha-only filterRe
 - CI #18817 for source SHA `e0829dbd` has progressed into `go test ./...`; checkout and Go setup passed. The full test step is still running, and Vet is pending. This is not passing validation evidence yet.
 - The associated source diff changes only five grouped Background/Filter expected pixels/comments in `background_test.go`; production filter implementation is unchanged. A stale assertion failure-message description remains to be cleaned up after the run.
 - Background Inputs C5 acceptance remains open. No feature status or protocol coverage percentage is advanced.
+
+
+## 2026-12-21 — Background scope seeding boundary
+
+- CI #18817 for `e0829dbd`: full tests failed (3,084 failure records); Vet passed. Reported failures span Background/Pattern/feImage, ClipPath, CSS, geometry, and Use/viewport. The corrected blend expected-value assertions were not reported as failures, although the composed-affine Background test still has an outside-region mismatch. This run is failure evidence, not protocol acceptance.
+- Corrected `seedCurrentBackgroundScope` to honor the nearest ancestor `enable-background:new` as a hard boundary: unavailable or uninitialized nearest frames block lookup through to older ancestor surfaces. Added grouped regression coverage in `background_test.go` for both states.
+- Exact-HEAD CI for the source/test follow-up is queued as `50763808174`. Background Inputs C5 and the overall SVG protocol acceptance remain open; no coverage percentage is advanced.
