@@ -526,3 +526,12 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Commits: `9f8cce90` (ClipPath fixture trees), `e0d0a60f` (content-model conformance), `87a9ec7f` (fractional edge coverage).
 - Exact latest source CI Run #19034 (`50846706813`, SHA `87a9ec7f64db70d175629ba4b98024df4ae0bc92`) is pending. Earlier #19031–#19033 were superseded/cancelled by subsequent commits. No test pass is claimed.
 - Next: inspect #19034; fix allocation stage accounting or real cleanup failures if they remain. Then address the independent skew/centered-rotation ClipPath pixel failures, followed by Background/filterRes and Pattern/feImage.
+
+
+## 2026-12-22 — transformed ClipPath fixture coordinate correction
+
+- Reviewed the remaining #19029 skewX/skewY/centered-rotation pixel failures. The test placed each ClipPath's local 0..6 geometry at the origin but searched for pixels in target bands beginning at x=10, 19, and 28. Unlike the matrix case, the skew/rotation transforms contained no translation, so those target bands could not intersect the clip geometry.
+- Corrected the test transforms to include the corresponding target translations before skew/rotation: `translate(10 1) skewX(12)`, `translate(19 1) skewY(-8)`, and `translate(28 1) rotate(18 3 3)`.
+- Source commit: `49bb04194667113558f15f1e74b2188c3c7c004a`.
+- Exact-head Run #19035 (`50846892409`) is pending. #19034 and earlier runs were cancelled by newer commits; no green result is claimed.
+- Next: inspect #19035; if transformed pixel tests pass, move on to genuine remaining failures rather than adjusting implementation to satisfy mispositioned test expectations.
