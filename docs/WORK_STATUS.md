@@ -1157,3 +1157,9 @@ Last updated: 2026-12-21
 - Fixed the href-over-XLink regression fixture: the primary target now uses `lime` (#00ff00), not `green` (#008000), matching the test's stated full-intensity expectation. No behavior change was needed in `filterImageHref`.
 - Commits: implementation `474c62d9b51c5d784a1435fbf873fb74d1e89e7b`; fixture `c8a89988b5ffc4ed0cc4e8f4ad0c01c88fa11e57`.
 - Plan: feImage resource-target behavior — **implemented**; fixture correction — **committed**; exact-SHA CI — **pending**; BackgroundAlpha/BackgroundImage failure triage — **next**; full SVG protocol coverage — **not complete**.
+## L2571 — Expand feImage non-graphics target tests (2026-12-21)
+
+- Added regression cases for Mask, Pattern, Marker, Filter, Defs, Metadata, and Title fragment targets to the existing feImage target-type table, alongside Gradient and ClipPath.
+- Preserved test-file grouping; no new test file.
+- Commit: `e57aa6baa032776c67efae8ee09e017ab9f447f1`.
+- Status: test additions committed; CI pending. No claim of test pass until the new commit's workflow completes.
