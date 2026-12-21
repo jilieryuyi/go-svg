@@ -18835,3 +18835,60 @@ func TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes(t *testing.T) {
 		t.Fatalf("affine capture coverage inside=%d outside=%d; want both non-empty", inside, outside)
 	}
 }
+
+
+// DEV-045: filterRes backdrop samples must follow the complete filter-to-device
+// transform, including rotation and anisotropic intermediate dimensions.
+func TestAffineFilterResBackgroundInputsFollowFilterToDevice(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 16, 16)
+	filterToDevice := matrix{a: 0, b: 1, c: -1, d: 0, e: 12, f: 2}
+	geometry := svgFilterRasterGeometry{
+		filterToDevice: filterToDevice,
+		x: 0, y: 0, width: 8, height: 4,
+		valid: true,
+	}
+	context, err := newSVGFilterRasterExecutionContextWithGeometry(
+		deviceBounds, deviceBounds, 8, 4, geometry,
+	)
+	if err != nil {
+		t.Fatalf("create rotated anisotropic filterRes context: %v", err)
+	}
+	budget := &temporarySurfaceBudget{}
+	source := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+			alpha := uint8(1 + x*11 + y*7)
+			source.SetRGBA(x, y, color.RGBA{
+				R: alpha / 3, G: alpha / 2, B: alpha / 4, A: alpha,
+			})
+		}
+	}
+
+	backgroundImage, releaseImage, err := materializeSVGFilterRasterInput(context, source, budget)
+	if err != nil {
+		t.Fatalf("materialize affine BackgroundImage: %v", err)
+	}
+	t.Cleanup(releaseImage)
+	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, source)
+	if err != nil {
+		t.Fatalf("materialize affine BackgroundAlpha: %v", err)
+	}
+	t.Cleanup(releaseAlpha)
+
+	// The filter raster is 8x4 while its device-space footprint is rotated.
+	// Pixel centers therefore map to device sample indices (11-y, 2+x).
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			deviceX, deviceY := 11-y, 2+x
+			want := source.RGBAAt(deviceX, deviceY)
+			if got := backgroundImage.RGBAAt(x, y); got != want {
+				t.Fatalf("BackgroundImage raster (%d,%d) = %#v, want device (%d,%d) %#v",
+					x, y, got, deviceX, deviceY, want)
+			}
+			if got, wantAlpha := backgroundAlpha.RGBAAt(x, y), (color.RGBA{A: want.A}); got != wantAlpha {
+				t.Fatalf("BackgroundAlpha raster (%d,%d) = %#v, want device (%d,%d) alpha %#v",
+					x, y, got, deviceX, deviceY, wantAlpha)
+			}
+		}
+	}
+}
