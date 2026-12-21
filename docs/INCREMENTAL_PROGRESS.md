@@ -2553,3 +2553,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `d9a0084347a6660afd3c6709a66b249e68a20d40`.
 - **Status:** diagnostic regression committed; exact-HEAD CI pending. This pins the input sampling stage but does not yet establish the cause of the composed-affine 164-vs-192 end-to-end discrepancy.
 - **Next:** validate exact HEAD; if samples fail, fix raster-center mapping in `makeBackgroundAlphaRasterSurface`; if they pass, add a matching sharp-step restoration oracle and compare the transformed region mask separately.
+
+
+## L2603 — Assert sharp-edge BackgroundAlpha after raster-to-device restoration (2026-12-21)
+
+- Extended the existing sharp-step regression in `background_test.go` with exact restored device-pixel expectations: alpha 239 for the 8×8 raster and 248 for the anisotropic 13×11 raster at device sample (14,22).
+- These assertions now pin both stages in one fixture: selected intermediate raster samples and the final raster→device sample, while preserving outside-region transparency and zero outstanding temporary pixels.
+- Commit: `8da938f8af0d6b26c78e56d8892f9fc58dde7b9a`. No production renderer change and no new test file.
+- **Status:** stage-level expected values committed; exact-HEAD CI pending. The values are analytical expectations from pixel-center mapping and must be confirmed by CI; do not treat them as passing evidence yet.
+- **Next:** inspect exact-head CI; if the restored sample differs, trace `resampleFilterSurfaceToDevice` coordinate mapping separately from input rasterization before changing implementation.
