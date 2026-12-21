@@ -17054,3 +17054,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Expanded the omitted-region public-render test to cover all omitted, x-only, y-only, percentage x, percentage width, and percentage height declarations against explicit resolved-tile references.
 - The filter output clip remains smaller and offset from the full source input, ensuring the regression detects use of clipped output bounds as the Stitch period.
 - **Status:** tests authored in `filter_test.go`, commit `9fcd56671c0f48349cb1ba1c90d91ea9482fe04c`; Run #19160 pending. ObjectBoundingBox and affine-transformed inherited input regions remain open. No coverage percentage is advanced.
+
+## Execution checkpoint — objectBoundingBox Stitch inherited geometry (2026-12-22)
+
+- Added public-render regressions for `primitiveUnits="objectBoundingBox"`, including all-omitted, partially omitted, and percentage-width declarations compared with normalized explicit coordinates.
+- The target uses fractional x/y/width/height to expose potential raster-rounding effects.
+- **Important open issue:** current inherited tile construction maps the integer `defaultPrimitiveRegion` rectangle back through the sample transform. This may lose fractional pre-rasterization input geometry. The new tests provide a baseline, but exact float geometry retention remains a correctness task rather than a completed item.
+- **Status:** test authored, commit `fe2e2f241ba1365bbd1c8c470735cb4a213e4aef`; CI has not reported a runner-backed result. Do not mark conformance complete.
