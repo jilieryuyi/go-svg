@@ -17158,3 +17158,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Test commit ec15149898351296173db2da28cc5a9945a03b7b is associated with Actions Run #19248 (ID 50914105308).
 - At review time the run is Pending and exposes no jobs. Test/Vet evidence is therefore unavailable; pending is not a pass.
 - No protocol clause or coverage percentage is advanced. Continue other protocol work while monitoring this run; fix any failures from its actual logs.
+
+
+## Execution checkpoint — CDATA numeric references remain literal (2026-12-22)
+
+- Extended the existing UTF-8 and UTF-16 chunked XML tests: a valid-looking numeric reference `&#69;` inside a style CDATA section must remain literal text, while ordinary character data `&#67;` and predefined entity `&amp;` continue to be decoded.
+- The same 1/2/3/7/64-byte chunk matrix is retained. Existing `xml_test.go` only; no new test file.
+- Test commit: 741692bae14d5b8df645edb501b0bdab22003e15. Plan commit: 382cd1b2fcd795e207e8a213f8866859a09ed88b.
+- Test execution, vet, exact-head CI and conformance validation remain pending; no coverage percentage or clause status is advanced.
