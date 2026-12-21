@@ -18403,3 +18403,71 @@ func TestFilterResConstantOutputRestoresWithoutAlphaLoss(t *testing.T) {
 	}
 }
 
+// TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges
+// keeps the alpha-only fast path byte-for-byte consistent with the full
+// BackgroundImage rasterization for a clipped affine backdrop. The source
+// snapshot contains a transformed parallelogram with transparent pixels
+// outside the enable-background region; filterRes samples both its interior
+// and its half-open boundary.
+func TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges(t *testing.T) {
+	deviceBounds := image.Rect(10, 18, 22, 30)
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{x: 0.25, y: 0.25, width: 2, height: 1.5},
+		hasRegion: true,
+	}
+	transform := matrix{a: 1, b: 0.25, c: -0.5, d: 1, e: 12, f: 20}
+	if err := configureBackgroundRegion(frame, transform, deviceBounds); err != nil {
+		t.Fatalf("configure affine Background region: %v", err)
+	}
+
+	backdrop := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+			if !backgroundPixelInRegion(frame, x, y) {
+				continue
+			}
+			alpha := uint8(32 + ((x-deviceBounds.Min.X)*17+(y-deviceBounds.Min.Y)*23)%224)
+			backdrop.SetRGBA(x, y, color.RGBA{
+				R: alpha / 2, G: alpha / 3, B: alpha / 4, A: alpha,
+			})
+		}
+	}
+
+	context, err := newSVGFilterRasterExecutionContext(
+		deviceBounds, deviceBounds, 19, 17,
+	)
+	if err != nil {
+		t.Fatalf("create affine-edge filterRes context: %v", err)
+	}
+	budget := &temporarySurfaceBudget{}
+	backgroundImage, releaseImage, err := materializeSVGFilterRasterInput(context, backdrop, budget)
+	if err != nil {
+		t.Fatalf("materialize BackgroundImage filterRes: %v", err)
+	}
+	defer releaseImage()
+
+	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop)
+	if err != nil {
+		t.Fatalf("materialize BackgroundAlpha filterRes: %v", err)
+	}
+	defer releaseAlpha()
+
+	if backgroundImage.Bounds() != backgroundAlpha.Bounds() {
+		t.Fatalf("filterRes bounds differ: BackgroundImage=%v BackgroundAlpha=%v",
+			backgroundImage.Bounds(), backgroundAlpha.Bounds())
+	}
+	for y := backgroundImage.Bounds().Min.Y; y < backgroundImage.Bounds().Max.Y; y++ {
+		for x := backgroundImage.Bounds().Min.X; x < backgroundImage.Bounds().Max.X; x++ {
+			got := backgroundAlpha.RGBAAt(x, y)
+			want := color.RGBA{A: backgroundImage.RGBAAt(x, y).A}
+			if got != want {
+				t.Fatalf("filterRes affine-edge alpha at (%d,%d) = %#v, want BackgroundImage alpha-only %#v",
+					x, y, got, want)
+			}
+		}
+	}
+	if got, want := budget.usedPixels, int64(19*17*2); got != want {
+		t.Fatalf("reserved filterRes pixels = %d, want %d before releases", got, want)
+	}
+}
