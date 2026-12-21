@@ -1634,3 +1634,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Static source trace confirms nearest-new-scope resolution, invocation-entry backdrop capture, independent BackgroundAlpha materialization, and stable repeated lookup are already present. Next work must identify the first incorrect boundary among dependency graph/primary indices, SourceGraphic allocation, first composite inputs, and primitive commit/region clipping.
 - Run #19025 for source/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67` remains queued with no Test steps started. Do not mark the retry fixture validated until an exact-head run executes.
 - No duplicate test files, no assertion weakening, and no speculative production edit. Overall SVG 1.1/2 coverage remains unquantified; protocol acceptance still requires exact tests and full CI.
+
+
+## L2619 — BackgroundImage stage-by-stage diagnosis added (2026-12-22)
+
+- The repeated BackgroundImage defect is now split into three observable stages within the existing background test module. This provides a deterministic first-failure boundary while retaining the immutable-snapshot and strict allocation invariants.
+- Test commit `3269a8f6d8897d7450befa64e143648a0d2b4752` awaits CI discovery; previous Run #19025 is still running. No production patch is asserted and no SVG protocol clause is marked complete.
