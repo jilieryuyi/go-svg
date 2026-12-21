@@ -2598,3 +2598,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `3bde9227fd62fec2781b35b9035aec04f988de46`.
 - **Status:** committed, exact-head CI pending. This narrows coverage to the accumulation/publish boundary; it does not yet explain or fix the nested-SVG alpha discrepancy.
 - **Next:** compare this boundary test with the exact-head nested integration run; if it passes, instrument/factor the nested SVG's child capture and filter composite stages rather than changing affine interpolation speculatively.
+
+
+## L2608 — Cover transformed-region snapshot isolation and sibling accumulation (2026-12-21)
+
+- Added `TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation` to the consolidated `background_test.go`. The test starts with a parent Background surface, pushes the production isolated snapshot, checks that only pixels inside a rotated/sheared region are copied, verifies the snapshot preserves the full region transform/inverse/AABB state, then publishes a sibling layer through `accumulateBackgroundSurface` and checks in-region compositing plus out-of-region exclusion.
+- It also verifies snapshot restoration returns to the parent frame and releases only the snapshot allocation. No new test file or production code change.
+- Commits: `f03ef3e` (test), `5e21b90` (correct opaque composite expectation).
+- **Status:** committed, exact-head CI pending. This exercises the snapshot boundary but does not yet prove the nested SVG end-to-end alpha discrepancy is resolved.
+- **Next:** run exact-head CI; then correlate snapshot stage with nested filter input and final composite.
