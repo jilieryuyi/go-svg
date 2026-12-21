@@ -1981,7 +1981,7 @@ func TestBackgroundAlphaFirstLookupSharesSnapshotAcrossBackgroundImageReads(t *t
 			}},
 		},
 	}
-	target := &svgNode{name: "rect", attrs: map[string]string{
+	target := &svgNode{namespaceURI: svgNamespaceURI, name: "rect", attrs: map[string]string{
 		"width": "2", "height": "2", "fill": "white",
 	}}
 
