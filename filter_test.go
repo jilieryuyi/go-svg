@@ -61859,3 +61859,26 @@ func TestSVGFilterTurbulenceExplicitPrimitiveTileLeavesOmittedComponentsToResolv
 		t.Fatalf("tile = %+v, ok = %v; want resolver fallback", got, ok)
 	}
 }
+
+func TestRenderTurbulenceStitchRepeatsAtFractionalPrimitiveTilePeriod(t *testing.T) {
+	bounds := image.Rect(0, 0, 21, 1)
+	img := image.NewRGBA(bounds)
+	cfg := turbulenceConfig{
+		frequencyX: 0.13, frequencyY: 0.17,
+		octaves: 4, seed: 37, fractal: true, stitch: true,
+		primitiveTile: turbulenceTileBounds{minX: -3.25, minY: -2, maxX: 9.25, maxY: 8},
+		hasPrimitiveTile: true,
+		sampleTransform: matrix{a: 0.625, d: 1, e: -3.25, f: -2},
+		useSampleTransform: true,
+	}
+	renderTurbulence(img, cfg)
+	for channel, pair := range [][2]image.Point{
+		{{0, 0}, {20, 0}},
+	} {
+		left := img.RGBAAt(pair[0].X, pair[0].Y)
+		right := img.RGBAAt(pair[1].X, pair[1].Y)
+		if left != right {
+			t.Fatalf("fractional primitive period channel %d: pixel %v = %#v, pixel %v = %#v", channel, pair[0], left, pair[1], right)
+		}
+	}
+}
