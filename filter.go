@@ -1946,16 +1946,26 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					return err
 				}
 				instance := target
-				if target.name == "symbol" {
-					// A symbol is a reusable template. feImage's use-like
-					// reference establishes a viewport sized by the primitive.
+				if target.name == "symbol" || target.name == "svg" {
+					// A symbol is a reusable template, while a nested SVG fragment
+					// already establishes a viewport of its own. In either case,
+					// feImage supplies the destination viewport: retaining the
+					// referenced root's original width/height would rasterize it at
+					// its definition-time size and leave the rest of the feImage
+					// subregion empty (or mis-phase contextual Pattern sampling).
 					clone := *target
 					clone.selectorName = target.name
-					clone.name = "svg"
+					if target.name == "symbol" {
+						clone.name = "svg"
+					}
 					clone.attrs = make(map[string]string, len(target.attrs)+4)
-					for key, value := range target.attrs { clone.attrs[key] = value }
+					for key, value := range target.attrs {
+						clone.attrs[key] = value
+					}
 					for _, key := range []string{"x", "y", "width", "height"} {
-						if value, ok := p.attrs[key]; ok { clone.attrs[key] = value }
+						if value, ok := p.attrs[key]; ok {
+							clone.attrs[key] = value
+						}
 					}
 					instance = &clone
 				}
