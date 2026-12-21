@@ -175,3 +175,31 @@ func TestConvolveSampleRGBAFractionalInterpolationUsesPremultipliedColor(t *test
 		t.Fatalf("premultiplied sample = %v, want premultiplied blue 64 and alpha 64", premultipliedSample)
 	}
 }
+
+
+func TestConvolveSampleRGBARejectsInvalidAndUnrepresentableCoordinates(t *testing.T) {
+	src := image.NewRGBA(image.Rect(-2, 3, 1, 5))
+	src.SetRGBA(-2, 3, color.RGBA{R: 20, G: 40, B: 60, A: 255})
+	invalid := []struct {
+		name string
+		x, y float64
+	}{
+		{name: "NaN X", x: math.NaN(), y: 3},
+		{name: "positive infinity X", x: math.Inf(1), y: 3},
+		{name: "negative infinity Y", x: -2, y: math.Inf(-1)},
+		{name: "coordinate above integer range", x: float64(int(^uint(0)>>1)), y: 3},
+		{name: "coordinate below integer range", x: float64(-int(^uint(0)>>1)), y: 3},
+	}
+	for _, tc := range invalid {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := convolveSampleRGBA(src, tc.x, tc.y, "duplicate", false); got != [4]float64{} {
+				t.Fatalf("invalid coordinate sample = %v, want transparent zero", got)
+			}
+		})
+	}
+
+	empty := image.NewRGBA(image.Rectangle{})
+	if got := convolveSampleRGBA(empty, -2, 3, "wrap", false); got != [4]float64{} {
+		t.Fatalf("empty source sample = %v, want transparent zero", got)
+	}
+}
