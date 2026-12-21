@@ -18334,10 +18334,10 @@ func TestSVGFilterPaintOnlyInputsAvoidSourceGraphicAllocation(t *testing.T) {
 		filter *svgNode
 		want bool
 	}{
-		{name: "FillPaint", filter: &svgNode{children: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "FillPaint"}}}}, want: false},
-		{name: "StrokePaint", filter: &svgNode{children: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "StrokePaint"}}}}, want: false},
-		{name: "later SourceGraphic", filter: &svgNode{children: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "FillPaint"}}, {name: "feOffset", attrs: map[string]string{"in": "SourceGraphic"}}}}, want: true},
-		{name: "default first input", filter: &svgNode{children: []*svgNode{{name: "feOffset", attrs: map[string]string{}}}}, want: true},
+		{name: "FillPaint", filter: &svgNode{name: "filter", children: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "FillPaint"}}}}, want: false},
+		{name: "StrokePaint", filter: &svgNode{name: "filter", children: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "StrokePaint"}}}}, want: false},
+		{name: "later SourceGraphic", filter: &svgNode{name: "filter", children: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "FillPaint"}}, {name: "feOffset", attrs: map[string]string{"in": "SourceGraphic"}}}}, want: true},
+		{name: "default first input", filter: &svgNode{name: "filter", children: []*svgNode{{name: "feOffset", attrs: map[string]string{}}}}, want: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
