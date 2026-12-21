@@ -17121,3 +17121,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Implemented a float-space input-region resolver with the same SVG filter graph semantics as the existing integer resolver. It preserves fractional coordinates and supports input unions and filter-region clipping.
 - Added tests for named results, two-input primitives, empty named results, defaults, and built-in inputs in the existing filter test module.
 - The rendering invocation still uses integer region state, so this checkpoint is not counted as completed end-to-end SVG protocol coverage. No percentage or clause completion is changed.
+
+
+## Execution checkpoint — invocation float-region state wired (2026-12-22)
+
+- CURRENT and named-result invocation state now retain float declared regions in parallel with raster rectangles.
+- Primitive input dependency selection uses the float resolver; outward rounding is performed at the raster clipping boundary. Declared regions outside the raster remain unclipped for feTile period semantics.
+- The primitive-region calculator still supplies integer declared regions. This checkpoint does not complete fractional filterRes propagation to the primitive geometry or Stitch tile period, and does not raise the protocol coverage percentage.
+- Exact-head CI and independent renderer validation remain pending.

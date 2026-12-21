@@ -2295,3 +2295,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - The resolver preserves fractional edges while matching the existing dependency rules for CURRENT, SourceGraphic/SourceAlpha and other built-ins, named results, unresolved/forward references, two-input primitives, feMerge, and empty named results.
 - Added four focused cases to the existing `filter_test.go`; no additional test file.
 - **Status:** float inverse mapping 100%; float input dependency resolver 100%; invocation float-state publication and region-mode integration remain pending.
+
+
+## L2581 — invocation float-region publication and resolver wiring (2026-12-22)
+
+- Added exact float declared-region state to `svgFilterRasterInvocation`: CURRENT plus a named-result map. Source initialization, primitive commit, duplicate result replacement, and Close now maintain/reset the float state alongside existing raster metadata.
+- Added `commitPrimitiveWithFloatDeclaredRegion`; the existing integer commit method remains a compatibility adapter. The integer raster rectangle is derived outward from float geometry, while the unclipped declared region is retained for feTile period/phase semantics.
+- The filter execution loop now resolves default input regions through `filterPrimitiveInputFloatRegion` and quantizes only the resulting conservative raster clip before invoking the existing primitive-region renderer.
+- Added grouped tests for float CURRENT/named publication, outward raster rounding, and preservation of declared bounds outside the raster.
+- **Scope qualification:** current primitive-region calculation still produces the declared geometry as an integer rectangle before publication. Therefore this wires float state through invocation and input dependency resolution, but fractional geometry has not yet been sourced from the primitive-region calculation itself. That is the next implementation step; no end-to-end precision fix or protocol coverage increase is claimed.
+- **Status:** invocation float state and resolver wiring 100%; float primitive declared-region calculation 0%; direct Stitch float tile geometry 0%; exact-head CI pending.

@@ -3687,3 +3687,15 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - **Important:** this resolver is currently a tested foundation; the invocation still publishes/consumes integer region maps. It is not yet wired into rendering and does not fix end-to-end filterRes precision.
 - Latest head workflow status: see Actions for this commit; no local test run is claimed.
 - **Progress:** float inverse mapping 100%; float dependency resolver 100%; invocation float-state propagation 0%; float primitive-region integration 0%; exact-head CI pending; independent renderer 0%.
+
+
+## L2879 — invocation float-region state and input resolver wired (2026-12-22)
+
+- Commits: `4b4d4fd81e1fd103e79773845b126d54c9698155`, `b6c9928572f1956e79819cfdeee3a637366b7d2c`.
+- Added CURRENT and named-result float declared-region state to `svgFilterRasterInvocation`; source initialization and commit lifecycle publish it, duplicate names replace it, and Close clears it.
+- Added `commitPrimitiveWithFloatDeclaredRegion` while retaining the integer method as a compatibility adapter. Raster bounds are rounded outward; declared feTile regions remain unclipped, preserving periods that extend beyond the invocation raster.
+- The execution loop now uses the float input dependency resolver for default input region selection and converts the result to a conservative raster clip at the raster boundary.
+- Added three tests in the existing `filter_test.go` for float publication, outward quantization, and unclipped declared bounds.
+- **Precision limitation:** the existing primitive-region calculator still returns integer declared regions, so the float state currently receives integer-derived values. The next step is to retain float geometry inside primitive-region calculation and pass it directly into commit/Stitch.
+- Exact-head Actions run #50893559908 is Pending with no result yet. Earlier run #50893449039 was Cancelled. No local test execution or pass result is claimed.
+- **Progress:** float dependency resolver 100%; invocation state + execution-loop resolver wiring 100%; primitive geometry float return 0%; Stitch direct float period 0%; exact-head Test/Vet pending; independent renderer 0%.
