@@ -57476,3 +57476,44 @@ func TestSVGFilterFeImageSymbolPreserveAspectRatioMatchesNestedSVG(t *testing.T)
 		})
 	}
 }
+
+
+// Non-zero viewBox origins and overflow clipping must be identical when a
+// fragment is instantiated from a symbol or from an equivalent nested SVG.
+func TestSVGFilterFeImageSymbolNonZeroViewBoxAndOverflowMatchesNestedSVG(t *testing.T) {
+	for _, preserve := range []string{"", "none", "xMaxYMax slice"} {
+		t.Run(fmt.Sprintf("preserveAspectRatio=%q", preserve), func(t *testing.T) {
+			preserveAttr := ""
+			if preserve != "" {
+				preserveAttr = ` preserveAspectRatio="` + preserve + `"`
+			}
+			render := func(element string) *image.RGBA {
+				source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
+					<defs>` + element + `
+						<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
+							<feImage href="#source" x="3" y="3" width="6" height="4"/>
+						</filter>
+					</defs>
+					<rect width="14" height="12" fill="#0000ff" filter="url(#f)"/>
+				</svg>`
+				img, err := Render([]byte(source), Options{Width: 14, Height: 12})
+				if err != nil {
+					t.Fatalf("Render(%s): %v", element, err)
+				}
+				return img
+			}
+			content := `<rect x="98" y="198" width="6" height="4" fill="#ff0000"/>`
+			symbol := render(`<symbol id="source" viewBox="100 200 2 1" overflow="hidden"` + preserveAttr + `>` + content + `</symbol>`)
+			nestedSVG := render(`<svg id="source" viewBox="100 200 2 1" overflow="hidden"` + preserveAttr + `>` + content + `</svg>`)
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 14; x++ {
+					got := color.NRGBAModel.Convert(symbol.At(x, y)).(color.NRGBA)
+					want := color.NRGBAModel.Convert(nestedSVG.At(x, y)).(color.NRGBA)
+					if got != want {
+						t.Fatalf("symbol pixel (%d,%d) = %#v, equivalent nested SVG = %#v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
