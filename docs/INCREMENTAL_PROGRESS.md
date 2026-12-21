@@ -1411,3 +1411,10 @@
 - Audited CSS type selector, namespace-qualified selector, and type-position pseudo matching against the feImage Symbol clone path.
 - Confirmed the intended source-type identity is consulted in these matching paths; did not claim full selector-tree/shadow-tree conformance.
 - Run #18728 (job 156473580950) remains queued; no steps have executed. Deferred further code pushes until this validation starts/completes, to avoid cancelling the queued run.
+
+
+## 2026-12-21 — L2532 Symbol style inheritance and selector context audit
+
+- Traced same-document feImage fragment rendering: host style is computed from the feImage element and its rendering parent; opacity is reset for the referenced subtree and composited once on the primitive surface. The Symbol instance receives this host-derived style as its inherited parent style.
+- The cloned Symbol retains the source node's parent pointer and child nodes. This preserves source-document stylesheet lookup, but instance-tree selector ancestry is not independently modeled. Full use-shadow-tree selector conformance is not claimed.
+- Run #18728 remains pending; its job is queued with no steps. Exact-head Test/Vet and external renderer comparison remain unverified. Next add focused inherited-property and selector-ancestry differential tests after the runner starts.
