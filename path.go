@@ -1128,7 +1128,6 @@ func exactPathBounds(data string) (floatBounds,error) {
 			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=reflectPathControlPoint(pathPoint{x, y}, lastQ)};p2=point(v[0],v[1])}
 			if !finitePathPoint(p1)||!finitePathPoint(p2){return bounds,fmt.Errorf("invalid path bounds geometry")};if !addQuadraticExtremaBounds(&bounds,p0,p1,p2) { return bounds,fmt.Errorf("invalid path bounds geometry") };x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		case 'A':
-			if v[0]<0||v[1]<0{return bounds,fmt.Errorf("arc radii must be non-negative")}
 			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return bounds,fmt.Errorf("arc flags must be 0 or 1")}
 			end:=point(v[5],v[6]);if arcErr:=exactArcBounds(&bounds,pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1);arcErr!=nil{return bounds,arcErr};x,y=end.x,end.y;lastWasC,lastWasQ=false,false
 		}
