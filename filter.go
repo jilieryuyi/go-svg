@@ -3321,7 +3321,27 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 			release()
 		}
 	}()
-	if err := renderWithSVGReferenceStack(useStack, stackKey, render, budgets...); err != nil {
+	if err := renderWithSVGReferenceStack(useStack, stackKey, func() error {
+		// Rendering a same-document feImage fragment is an isolated image
+		// read. Its nested filters and referenced containers may accumulate
+		// pixels while rendering, but those pixels must never be published
+		// into the caller's BackgroundImage/BackgroundAlpha frame.
+		if len(budgets) > 0 && budgets[0] != nil {
+			budget := budgets[0]
+			snapshotBounds := out.Bounds()
+			if owner := nearestBackgroundNewFrame(budget); owner != nil && owner.surface != nil {
+				// The fragment output may be in filterRes raster coordinates;
+				// the backdrop snapshot always lives in device coordinates.
+				snapshotBounds = owner.surface.Bounds()
+			}
+			restore, err := budget.pushBackgroundSnapshot(snapshotBounds)
+			if err != nil {
+				return err
+			}
+			defer restore()
+		}
+		return render()
+	}, budgets...); err != nil {
 		return err
 	}
 	clipFilterSurface(out, region)
