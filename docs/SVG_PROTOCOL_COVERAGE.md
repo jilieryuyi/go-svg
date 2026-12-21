@@ -16797,3 +16797,10 @@ Added a regression test covering half-alpha accumulation through a rotated/shear
 - This is the first run containing both the BackgroundImage identity-raster reuse change and nested SVG clip:auto / overflow correction with its regression test.
 - Existing ClipPath and Filter/Lights tests are grouped in their established module test files; no new test files were added during this checkpoint.
 - Both corrections remain implemented-unverified until exact-head CI finishes. No protocol clause or overall coverage percentage is marked complete.
+
+
+### Historical CI failure signatures — #19018 (2026-12-21)
+
+- Extracted diagnostic signatures: Background/feImage/Pattern snapshot and retry isolation; transformed backdrop region/filterRes pixel mismatches; nested ClipPath SVG content-model rejection and preserveAspectRatio cascade discrepancies; Lighting/Sobel edge and affine-region handling.
+- These are implementation defect candidates, not conformance completions. #19018 predates the latest BackgroundImage and nested SVG overflow changes; do not attribute these failures to those commits or mark the new fixes rejected.
+- Overall protocol coverage remains unquantified; acceptance requires exact-head CI plus clause-specific tests.
