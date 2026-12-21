@@ -1953,3 +1953,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Extended the existing public Render equivalence test with normalized seed aliases, retaining deterministic full-pixel-buffer comparisons rather than checking only the parsed integer.
 - Tests remain grouped in filter_test.go; no production seed algorithm changed.
 - Validation: Actions run 50777040284 for the previous keyword-whitespace checkpoint was still queued before this follow-up. The newest exact-head run must execute Test and Vet; local Go execution is unavailable in this environment.
+
+
+## 2026-12-21 — feDisplacementMap XML whitespace grammar
+
+- Source audit found `scale`, `xChannelSelector`, and `yChannelSelector` still used Unicode-wide trimming / the generic filter-number parser.
+- Reworked the displacement-map scale path to trim only SVG/XML whitespace and consume one complete SVG number token; selectors now use the same XML whitespace set.
+- Added one grouped table-driven regression in the existing `filter_test.go`: XML whitespace acceptance and NBSP rejection for scale and both channel selectors.
+- No new test file. No local Go execution is claimed; exact-head Actions validation remains pending.

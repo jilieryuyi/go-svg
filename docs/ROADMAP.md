@@ -1103,3 +1103,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [x] Add deterministic public Render equivalence cases for normalized seed aliases.
 - [ ] Validate exact combined HEAD with Actions Test and Vet.
 - [ ] Revisit seed output against independent reference vectors if CI exposes any discrepancy.
+
+
+## 2026-12-21 — feDisplacementMap attribute lexical conformance
+
+- [x] Enforce XML whitespace only for scale and channel selector attributes.
+- [x] Require scale to be one complete finite SVG number token.
+- [x] Add grouped XML-whitespace acceptance / NBSP rejection tests in `filter_test.go`.
+- [ ] Verify exact combined HEAD with Actions Test and Vet.
+- [ ] Continue displacement-map affine/filterRes pixel reference coverage after CI feedback.

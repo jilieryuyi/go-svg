@@ -3315,13 +3315,58 @@ func tileFilterSurface(dst, src *image.RGBA, sourceRegion image.Rectangle) {
 	}
 }
 
-func parseDisplacementMap(node *svgNode,bounds image.Rectangle)(float64,int,int,error){
-	scaleRaw, scaleSpecified := node.attrs["scale"]; if scaleSpecified && strings.TrimSpace(scaleRaw) == "" { return 0,0,0,fmt.Errorf("invalid empty SVG feDisplacementMap scale") }; scale,err:=parseFilterNumber(scaleRaw,0);if err!=nil{return 0,0,0,err}
-	if math.Abs(scale)>float64(max(bounds.Dx(),bounds.Dy()))*4{return 0,0,0,fmt.Errorf("SVG feDisplacementMap scale exceeds viewport limit")}
-	channel:=func(key string)(int,error){value,specified:=node.attrs[key];raw:=strings.TrimSpace(value);if !specified{raw="A"} else if raw=="" { return 0,fmt.Errorf("invalid empty SVG feDisplacementMap %s",key) };switch raw{case "R":return 0,nil;case "G":return 1,nil;case "B":return 2,nil;case "A":return 3,nil;default:return 0,fmt.Errorf("invalid SVG feDisplacementMap %s %q",key,raw)}}
-	x,err:=channel("xChannelSelector");if err!=nil{return 0,0,0,err};y,err:=channel("yChannelSelector");if err!=nil{return 0,0,0,err}
-	return scale,x,y,nil
+func parseDisplacementMap(node *svgNode, bounds image.Rectangle) (float64, int, int, error) {
+	if node == nil {
+		return 0, 0, 0, fmt.Errorf("missing SVG feDisplacementMap")
+	}
+	scaleRaw, scaleSpecified := node.attrs["scale"]
+	scaleRaw = trimSVGWhitespace(scaleRaw)
+	scale := 0.0
+	if scaleSpecified {
+		if scaleRaw == "" {
+			return 0, 0, 0, fmt.Errorf("invalid empty SVG feDisplacementMap scale")
+		}
+		value, end, err := parseSVGNumberAt(scaleRaw, 0)
+		if err != nil || end != len(scaleRaw) {
+			return 0, 0, 0, fmt.Errorf("invalid SVG feDisplacementMap scale %q", scaleRaw)
+		}
+		scale = value
+	}
+	if math.Abs(scale) > float64(max(bounds.Dx(), bounds.Dy()))*4 {
+		return 0, 0, 0, fmt.Errorf("SVG feDisplacementMap scale exceeds viewport limit")
+	}
+	channel := func(key string) (int, error) {
+		value, specified := node.attrs[key]
+		raw := trimSVGWhitespace(value)
+		if !specified {
+			raw = "A"
+		} else if raw == "" {
+			return 0, fmt.Errorf("invalid empty SVG feDisplacementMap %s", key)
+		}
+		switch raw {
+		case "R":
+			return 0, nil
+		case "G":
+			return 1, nil
+		case "B":
+			return 2, nil
+		case "A":
+			return 3, nil
+		default:
+			return 0, fmt.Errorf("invalid SVG feDisplacementMap %s %q", key, raw)
+		}
+	}
+	x, err := channel("xChannelSelector")
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	y, err := channel("yChannelSelector")
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	return scale, x, y, nil
 }
+
 func displacementMapRGBA(dst, source, mapImage *image.RGBA, scale float64, xChannel, yChannel int) {
 	displacementMapRGBAWithTransform(dst, source, mapImage, scale, identity(), xChannel, yChannel)
 }

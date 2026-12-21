@@ -15618,6 +15618,37 @@ func TestParseDisplacementMapScaleViewportBoundary(t *testing.T) {
 	}
 }
 
+func TestParseDisplacementMapUsesXMLWhitespaceOnly(t *testing.T) {
+	bounds := image.Rect(0, 0, 10, 10)
+	tests := []struct {
+		name string
+		attrs map[string]string
+		wantScale float64
+		wantX, wantY int
+		wantErr bool
+	}{
+		{name: "scale and selectors accept XML whitespace", attrs: map[string]string{
+			"scale": "\t2.5\r", "xChannelSelector": "\nR ", "yChannelSelector": " G\t",
+		}, wantScale: 2.5, wantX: 0, wantY: 1},
+		{name: "scale rejects NBSP", attrs: map[string]string{"scale": "\u00a02.5\u00a0"}, wantErr: true},
+		{name: "x selector rejects NBSP", attrs: map[string]string{"xChannelSelector": "\u00a0R\u00a0"}, wantErr: true},
+		{name: "y selector rejects NBSP", attrs: map[string]string{"yChannelSelector": "\u00a0A\u00a0"}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotScale, gotX, gotY, err := parseDisplacementMap(&svgNode{name: "feDisplacementMap", attrs: tt.attrs}, bounds)
+			if tt.wantErr {
+				if err == nil { t.Fatalf("parseDisplacementMap accepted attributes %q", tt.attrs) }
+				return
+			}
+			if err != nil { t.Fatalf("parseDisplacementMap error = %v", err) }
+			if gotScale != tt.wantScale || gotX != tt.wantX || gotY != tt.wantY {
+				t.Fatalf("parsed = (%v,%d,%d), want (%v,%d,%d)", gotScale, gotX, gotY, tt.wantScale, tt.wantX, tt.wantY)
+			}
+		})
+	}
+}
+
 func TestParseDisplacementMapDefaultsAndSelectorValidation(t *testing.T) {
 	bounds := image.Rect(0, 0, 4, 3)
 	node := &svgNode{attrs: map[string]string{}}
