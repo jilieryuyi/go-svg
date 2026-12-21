@@ -17067,3 +17067,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Added a rotated-target public-render oracle comparing omitted primitive geometry with an explicit normalized objectBoundingBox tile. Fractional target geometry is retained to make coordinate conversion errors observable.
 - This test is intended to expose whether inverse-mapping the rasterized device AABB overestimates the true primitive-space input tile.
 - **Status:** test committed as `3a982efbc40744327ea65619e07e9e1703b88981`; CI must execute before results are classified. Exact float-subregion propagation remains a planned fix if the oracle reveals a mismatch.
+
+## Execution checkpoint — objectBoundingBox test coordinate-system correction (2026-12-22)
+
+- Corrected the two objectBoundingBox turbulence fixtures so the filter region itself is also normalized objectBoundingBox geometry (0,0,1,1). Previously the fixture mixed a user-space filter region with a normalized primitive reference, invalidating the equivalence oracle.
+- The tests now compare omitted primitive geometry against an explicit tile in a consistent coordinate system, including the rotated-target case.
+- **Status:** test fixture correction committed as `53d2d875d226b6f66216eb70af4790d8f8ecd85c`; CI has not yet returned a runner-backed result. Integer raster bounds remain a separate precision concern.
