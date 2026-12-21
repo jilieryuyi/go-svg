@@ -3570,3 +3570,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This is queue/supersession evidence, not a test failure and not a pass. The workflow remains `cancel-in-progress: false`; GitHub retains only the newest pending run for the same concurrency group while an earlier active run finishes.
 - **Status:** affine scale/shear regressions authored; exact-head runtime validation remains pending. Continue implementation work, but avoid interpreting cancelled/queued runs as successful validation.
 - **Next:** recheck Run #19157 for a runner-backed Test job; inspect Test and Vet independently once available. If the queue remains stuck, record the GitHub-side runner blockage and keep the validation gate open.
+
+## L2865 — preserve inherited input subregion for omitted feTurbulence Stitch geometry (2026-12-22)
+
+- Found a semantic mismatch in the filter execution path: the fallback tile for omitted `feTurbulence` x/y/width/height was derived from `primitiveRegion`, which is already clipped to the filter output region. SVG's omitted primitive-subregion components inherit the preceding input subregion, not the filter-clipped visible output rectangle.
+- Changed the inherited tile source to `defaultPrimitiveRegion`, captured before primitive/filter output clipping. Explicit primitive components continue to override their corresponding inherited components through `svgFilterTurbulenceExplicitPrimitiveTile`.
+- Added `TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip` to the existing `filter_test.go`. It compares omitted geometry with an explicit 20×16 input tile while the filter output region is clipped to a smaller non-origin rectangle.
+- **Validation:** source/test commits are `f4f669cfaf23fb842a682f1006f30b3f5c739e16` and `d512cabe54ee69103919c355490a2a132755b3cf`. Run #19158 was cancelled; Run #19159 for the latest code head is pending. No test pass is claimed until its Test/Vet job completes.
+- **Next:** verify the new regression in CI; then test partially omitted components (each x/y/width/height independently), percentage defaults, and transformed input subregions. Keep the SVG conformance item open until these cases and independent-renderer comparisons are complete.
