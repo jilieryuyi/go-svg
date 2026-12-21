@@ -183,9 +183,6 @@ func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 		{name: "missing convolution kernel", primitive: &svgNode{name: "feConvolveMatrix", attrs: map[string]string{}}},
 		{name: "non-finite offset", primitive: &svgNode{name: "feOffset", attrs: map[string]string{"dx": "NaN"}}},
 		{name: "offset exceeds viewport limit", primitive: &svgNode{name: "feOffset", attrs: map[string]string{"dy": "100"}}},
-		{name: "invalid offset color interpolation", primitive: &svgNode{name: "feOffset", attrs: map[string]string{"color-interpolation-filters": "display-p3"}}},
-		{name: "invalid flood color", primitive: &svgNode{name: "feFlood", attrs: map[string]string{"flood-color": "not-a-color"}}},
-		{name: "non-finite flood opacity", primitive: &svgNode{name: "feFlood", attrs: map[string]string{"flood-opacity": "Inf"}}},
 		{name: "unsupported blend mode", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in2": "SourceGraphic", "mode": "not-a-blend-mode"}}},
 		{name: "missing blend input", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"mode": "multiply"}}},
 		{name: "empty blend secondary input", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in2": ""}}},
@@ -196,7 +193,6 @@ func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 		{name: "unsupported morphology operator", primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"operator": "open"}}},
 		{name: "morphology radius exceeds limit", primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"operator": "dilate", "radius": "33"}}},
 		{name: "drop shadow offset exceeds limit", primitive: &svgNode{name: "feDropShadow", attrs: map[string]string{"dx": "100"}}},
-		{name: "drop shadow flood opacity out of range", primitive: &svgNode{name: "feDropShadow", attrs: map[string]string{"flood-opacity": "2"}}},
 		{name: "feImage missing source", primitive: &svgNode{name: "feImage", attrs: map[string]string{}}},
 		{name: "feImage unresolved fragment", primitive: &svgNode{name: "feImage", attrs: map[string]string{"href": "#missing"}}},
 		{name: "feImage external URL", primitive: &svgNode{name: "feImage", attrs: map[string]string{"href": "https://example.com/image.png"}}},
@@ -214,6 +210,58 @@ func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 	}
 }
 
+
+func TestSVGFilterFloodPropertiesUseCSSInvalidValueFallbackAndClamping(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		raw string
+		want float64
+	}{
+		{name: "invalid non-finite value uses initial", raw: "Inf", want: 1},
+		{name: "negative value clamps to zero", raw: "-0.25", want: 0},
+		{name: "value above one clamps to one", raw: "2", want: 1},
+		{name: "percentage above one hundred clamps", raw: "150%", want: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{name: "feFlood", attrs: map[string]string{"flood-opacity": tc.raw}}
+			got, err := computedSVGFilterFloodOpacity(node)
+			if err != nil {
+				t.Fatalf("computed flood-opacity: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("computed flood-opacity = %v, want %v", got, tc.want)
+			}
+		})
+	}
+
+	// Invalid CSS declarations are ignored by the cascade and resolve to the
+	// property's initial value rather than making the filter invalid.
+	flood := &svgNode{name: "feFlood", attrs: map[string]string{
+		"style": "flood-color:not-a-color; flood-opacity:Inf",
+	}}
+	if got := computedSVGFilterFloodColor(flood); got != color.Black {
+		t.Fatalf("invalid flood-color fallback = %#v, want initial black", got)
+	}
+	if got, err := computedSVGFilterFloodOpacity(flood); err != nil || got != 1 {
+		t.Fatalf("invalid flood-opacity fallback = %v, %v; want 1, nil", got, err)
+	}
+}
+
+func TestSVGFilterFloodPropertyFallbackDoesNotInvalidateEmptyTarget(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
+	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	for _, primitive := range []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"flood-color": "not-a-color", "flood-opacity": "Inf"}},
+		{name: "feDropShadow", attrs: map[string]string{"flood-color": "not-a-color", "flood-opacity": "2"}},
+		{name: "feOffset", attrs: map[string]string{"color-interpolation-filters": "display-p3"}},
+	} {
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+		filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: []*svgNode{primitive}}
+		if err := applySVGFilter(dst, target, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), &temporarySurfaceBudget{}, "f"); err != nil {
+			t.Errorf("%s invalid CSS declaration must fall back instead of invalidating empty filter target: %v", primitive.name, err)
+		}
+	}
+}
 
 func TestSVGFilterSecondaryInputPreservesNonXMLWhitespaceIdentifier(t *testing.T) {
 	// XML whitespace is only #x20, #x9, #xD and #xA. A non-breaking
