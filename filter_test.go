@@ -8350,6 +8350,21 @@ func TestSVGFeBlendAcceptsNonSeparableModes(t *testing.T) {
 	}
 }
 
+func TestSVGFeBlendRejectsNonSVGWhitespaceAroundMode(t *testing.T) {
+	for _, mode := range []string{"normal\\u00a0", "\\u00a0normal", "normal\\u2003"} {
+		t.Run(fmt.Sprintf("%U", []rune(mode)[0]), func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+				<defs><filter id="f"><feFlood flood-color="red" result="source"/>
+				<feFlood flood-color="blue" result="backdrop"/>
+				<feBlend in="source" in2="backdrop" mode="` + mode + `"/></filter></defs>
+				<rect width="4" height="4" fill="white" filter="url(#f)"/></svg>`)
+			if _, err := Render(source, Options{Width: 4, Height: 4}); err == nil {
+				t.Fatalf("Render() accepted feBlend mode with non-SVG whitespace %q", mode)
+			}
+		})
+	}
+}
+
 func TestSVGFeBlendAcceptsOverlayMode(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
 		<defs><filter id="f"><feFlood flood-color="#cc4d1a" result="source"/>
