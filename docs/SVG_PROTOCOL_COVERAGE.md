@@ -16259,3 +16259,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added a diagnostic test for `symbol { overflow: visible }` matching versus explicit `overflow="visible"`.
 - Source behavior has not yet been proven conformant; exact-head test execution and independent browser comparison remain pending. No coverage credit is awarded.
+
+
+### L2528 validation status
+
+- Final test source SHA: `f63dded45856c4836c5e6bf30a8bfa0219821cb1`.
+- Run #18725 is pending with its test job queued. Previous superseded runs were cancelled before execution. No test pass or conformance credit is claimed.
