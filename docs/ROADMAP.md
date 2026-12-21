@@ -533,3 +533,10 @@
 - Renamed the raster rectangle local to `rasterBounds` and updated the intersection/return paths. Fix commit: `5b57335072cccdb12ed5faea1eb93b3514392d19`.
 - Status: compile fix committed; CI run #18783 (`50747353164`) queued at documentation update time; no passing validation yet.
 - Next: verify #18783 test and vet results, repair any remaining failures, then resume primitive error-exit ownership audit.
+## L2569 — Make primitive result publication safe for zero-value maps (2026-12-21)
+
+- CI #18783: `go vet ./...` passed; `go test ./...` failed. The run exposed a panic in `commitPrimitiveWithDeclaredRegion`: direct/zero-value invocation construction can leave `resultTileRegions` nil, and named-result publication wrote to it without initialization.
+- Added lazy initialization for all three result maps (`results`, `resultRegions`, `resultTileRegions`) after validation and before ownership/publication. Existing `TestSVGFilterRasterInvocationCommitsAndHardClipsPrimitiveRegion` already exercises a directly constructed invocation with a nil `resultTileRegions` map and zero-width/height regions.
+- Fix commit: `8d26f1ac9e21ec8b42125c0fe6f808938628fc09`.
+- Status: panic fix committed; exact-HEAD Test/Vet pending; latest preceding CI Test had many additional independent assertion failures requiring triage; conformance acceptance remains open.
+- Next: verify the nil-map panic is gone in fresh CI, then triage remaining failures by first failing subsystem rather than changing unrelated expected behavior blindly.
