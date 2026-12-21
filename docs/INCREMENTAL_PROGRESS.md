@@ -2451,3 +2451,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added explicit `int(got.R)` conversion; commit `d74609f5d10de8ef7fd3a583e0158f1c623f20ce`.
 - **Status:** compile error corrected; exact-head validation pending. No suite pass claimed.
 - **Next:** inspect the new CI run, then address runtime failures one by one; keep Background/feImage/Pattern regression investigation active.
+
+
+## L2590 — Add affine fractional displacement sampling regression (2026-12-21)
+
+- Added a consolidated `filter_test.go` regression combining fractional R/G selector offsets, affine axis coupling, translation exclusion, and bilinear sampling.
+- Commits: `770598a` (test), `1aeb15e` (corrected independently calculated green-channel expectation). The intermediate test commit is not considered validated.
+- **Status:** corrected test committed; exact-head CI pending.
+- **Next:** inspect CI for the corrected HEAD and resume Background/Morphology Filter Effects investigation.
