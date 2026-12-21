@@ -2187,3 +2187,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added a public-render comparison against the equivalent explicit input tile in the existing filter test group.
 - Commits: `f4f669c` (implementation), `d512cab` (regression).
 - Status: CI Run #19159 pending; Test/Vet and independent renderer checks remain open. Next add mixed omitted/explicit component and transformed-input cases.
+
+## L2566 — mixed inherited/explicit Stitch geometry coverage (2026-12-22)
+
+- Expanded the same turbulence test group with x-only, y-only, percentage x, width, and height cases; each is compared with its fully resolved explicit tile.
+- Commit: `9fcd56671c0f48349cb1ba1c90d91ea9482fe04c`.
+- Status: Actions Run #19160 pending; Test/Vet and independent renderer checks remain open. Next cover objectBoundingBox and affine-transformed inherited input regions.
