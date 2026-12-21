@@ -14298,6 +14298,19 @@ func TestParseConvolveMatrixScalesFiniteKernelWhenImplicitDivisorSumOverflows(t 
 	}
 }
 
+func TestParseConvolveMatrixScalesExplicitZeroDivisorWhenKernelSumOverflows(t *testing.T) {
+	node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+		"order": "2 1", "kernelMatrix": "1e308 1e308", "divisor": "0",
+	}}
+	kernel, _, _, divisor, _, _, _, _, _, err := parseConvolveMatrix(node, SVGVersion2)
+	if err != nil {
+		t.Fatalf("SVG 2 explicit zero divisor should use the computed default: %v", err)
+	}
+	if !reflect.DeepEqual(kernel, []float64{1, 1}) || divisor != 2 {
+		t.Fatalf("normalized kernel/divisor = %v/%g, want [1 1]/2", kernel, divisor)
+	}
+}
+
 func TestParseConvolveMatrixKeepsUnitDivisorForOverflowingZeroSumKernel(t *testing.T) {
 	node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
 		"order": "4 1", "kernelMatrix": "1e308 1e308 -1e308 -1e308",
