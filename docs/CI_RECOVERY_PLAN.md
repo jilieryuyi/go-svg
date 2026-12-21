@@ -545,3 +545,12 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Source commits: `015032617676f7c388fa08125d3cdeb75b47d75a`, `f3cb7add692cd7917f72346d589d493b90339ca5`.
 - Exact-head Run #19037 (`50847654416`, SHA `f3cb7add692cd7917f72346d589d493b90339ca5`) is pending with no jobs yet. No test pass is claimed.
 - Remaining real failures include affine nested-SVG BackgroundImage/BackgroundAlpha sampling, transformed backdrop region capture, nested feImage/Pattern snapshot isolation, and Pattern cache ownership. Continue by isolating the affine region transform path rather than weakening pixel expectations.
+
+
+## 2026-12-22 — CI #19030 diagnostic artifact review
+
+- Downloaded and inspected the `go-ci-diagnostics` artifact for Run #19030 (`50845248263`, exact source SHA `08dd7d65dddf1e3e2806792614d6c7858e55309c`). The test log ends with `FAIL`; `go vet` log is empty and the Actions job reports Vet success.
+- The log contains 1,533 top-level `--- FAIL:` records. This is a broad suite failure, not a single isolated regression; it spans Background/filter/feImage/Pattern, ClipPath, marker/pattern, path/stroke, viewport/use, CSS and parsing tests. Do not attribute all failures to the last two fixture edits.
+- Direct Background evidence includes: composed affine `filterRes` BackgroundAlpha samples are blended incorrectly; BackgroundImage `filterRes` samples are tinted instead of the expected backdrop; the nested SVG viewport capture test changes pixels outside the viewport; and nested feImage/Pattern gap pixels and caller backdrop snapshots are not isolated. The retry-budget and SourceGraphic-probe failures in this older SHA are specifically addressed by commits `01503261` and `f3cb7add`; they must be re-evaluated on the exact latest run rather than treated as still failing.
+- Run #19037 (`50847654416`, SHA `f3cb7add692cd7917f72346d589d493b90339ca5`) has now started: Test is in progress, Vet is pending. No pass/fail result is available yet.
+- Next implementation work must be based on #19037's exact-head log. First isolate the affine `filterRes` sample coordinate path with a minimal regression and inspect its raster/device mapping; then separately address viewport publication and nested feImage/Pattern snapshot ownership. Avoid broad rewrites and do not mark protocol coverage complete from source inspection.
