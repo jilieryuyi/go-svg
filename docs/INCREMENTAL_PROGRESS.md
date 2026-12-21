@@ -3998,3 +3998,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交 `d3014f26a7ec3f1124070032a27c08c42f6a013c`；测试输入的 RGB 预乘关系已在 `00996c0c90b1b78720fcca2d12748552b90877a5` 修正。
 - 这只是重采样输入阶段的针对性回归，不代表 nested SVG + affine Filter region 端到端问题已解决；未改生产逻辑、未调整 golden 像素。
 - DEV-036：alpha 路径对照测试实现 100%；端到端 affine Filter region 测试 0%；本地执行 0%；根因确认 0%；生产修复 0%；新 SHA CI 验收待执行。当前环境没有可用的本地 Go checkout/test runner，不能声称测试通过。
+
+
+## 2026-12-22 — DEV-037：CI 失败基线复核
+
+- Run #19286（SHA `748ed6421e960d4a9f9970e6d78d5dc04f15f12e`）最终 Go Test failure、Go Vet success。已检查 diagnostics artifact：Go Test 运行 151.545s，约 1501 条失败项，涉及 Pattern、Marker、Use、Gradient、ClipPath、Mask、Filter、CSS、XML、Viewport 等多个模块；BackgroundAlpha/Image affine filterRes 与多层 feImage scope/预算回滚仍有明确失败。
+- 该 run 的 SHA 早于本轮新测试。DEV-036 测试提交 `d3014f26a7ec3f1124070032a27c08c42f6a013c` 的 Run #19287 已进入 Test step；修正 premultiplied RGBA 输入后的 SHA `00996c0c90b1b78720fcca2d12748552b90877a5` 对应 Run #19288 pending，尚无最终测试结果。
+- Go Vet success 不能替代 Go Test success。由于 CI 日志接口返回 404，已从 workflow diagnostics artifact 读取 go-test.log / go-vet.log。
+- DEV-037：CI 失败日志获取/分类 100%；跨模块失败基线记录 100%；新测试验收待完成；根因定位 0%；生产修复 0%。
+- 下一步按依赖聚类推进：Background/feImage/filterRes；Pattern/Marker 上下文坐标与缓存；Use/viewport/ClipPath/Mask/Gradient。每个修复批次都以最新 SHA 的 CI 结果验收，不降低断言、不把旧 SHA 结果误判为新代码状态。
