@@ -2403,3 +2403,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `TestSVGFilterRasterInvocationBackgroundInputPairAllocationFailure` to the existing `filter_test.go` group.
 - Forces BackgroundImage raster allocation to succeed and the following BackgroundAlpha allocation to fail; verifies invocation Close releases the first allocation and restores the budget. The success path verifies shared raster bounds, alpha-only channel content, two-surface accounting and complete cleanup.
 - Commits: `3fb6fe0e` (test), `ac2bf6cd` (premultiplied fixture correction). Status: authored, exact-HEAD CI/local execution pending.
+
+
+## L2584 — Transformed nested BackgroundAlpha with filterRes (2026-12-21)
+
+- Extended the existing affine nested-SVG BackgroundAlpha regression in `background_test.go` to run both ordinary device raster and `filterRes="8 8"`.
+- Preserves checks for the transformed enable-background region, including visible overflow outside the capture region.
+- Commit: `9eee8b26`. Status: authored; exact-HEAD CI/local execution pending.
