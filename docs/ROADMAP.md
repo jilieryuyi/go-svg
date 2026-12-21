@@ -561,3 +561,10 @@
 - The run used Go `1.23.0`, matching the repository's `go 1.23.0` directive. Do not change the Go baseline merely to mask test failures.
 - Workflow #18788 / Run ID `50749221684` checks L2571's expanded feImage resource-target regression matrix at source SHA `e57aa6baa032776c67efae8ee09e017ab9f447f1`; Test was still in progress at this update, Vet pending.
 - Next: inspect exact #18788 result; prioritize one reproducible Filter failure group from the #18787 log and repair its common root cause. Do not count the full suite as passing.
+## L2573 — Restore SVG property eligibility for namespace-less synthetic nodes (2026-12-21)
+
+- CI #18787 and #18788 both failed Go Test while Go Vet passed. The #18788 log provides direct evidence for a shared compatibility defect: `TestEnableBackgroundReadsPresentationAttributeAndStyle` fails because its internally constructed `svgNode{name:"g"}` has no XML namespace field, and `styleProperty` rejects it before reading the presentation attribute. The same namespace gate is used by the shared SVG 1.1/SVG 2 property applicability helpers and explains a broad class of synthetic-node unit failures.
+- Added `isSVGElementNode`: parser-resolved SVG nodes and namespace-less synthetic SVG nodes are accepted, while parser-marked explicit no-namespace foreign descendants and foreign-namespace nodes remain excluded. Applied it consistently to SVG presentation-attribute, SVG 1.1 property, and geometry CSS applicability checks, including clipPath ancestor matching.
+- Extended the existing `TestEnableBackgroundReadsPresentationAttributeAndStyle` to assert that explicit no-namespace foreign nodes remain excluded. Tests remain grouped in `enable_background_test.go`.
+- Code commits: `fdc51dee165a329009dbbdfe5aeede4ad786edc5`, `de818488b74d7d7c5b2ad16fa8005cb69d06c2f8`; regression-test commits: `ce4af008d542907cde289d69a7ba62d4c167a035`, `4fa9eaaa569104818f54350141363ee38e937fc0`.
+- CI #18792 / Run ID `50749821931` checks the fix at source SHA `4fa9eaaa569104818f54350141363ee38e937fc0`; Test was in progress when this note was written. L2573 is implemented, but not yet verified by CI.
