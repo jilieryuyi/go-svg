@@ -12785,3 +12785,8 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 - Updated the conformance plan/ledger to distinguish normative SVG 1.1/Filter Effects Level 1 values from optional implementation extensions.
 - **Status:** source comments and audit documentation committed. No runtime behavior changed, no new tests/files. CI remains queued; this documentation correction does not count as a test pass or protocol coverage increase.
 - **Next:** review all accepted enum values against normative grammar; retain extensions only when clearly documented and ensure invalid normative values follow the specified error/default processing. Then resume the remaining Filter Effects audit after runner validation is available.
+
+
+## Normative correction — dual-input filter attributes (2026-12-21)
+
+Earlier plan entries describing omitted `in2` as a valid default are superseded for SVG 1.1 conformance. The SVG 1.1 Second Edition DTD declares `in2` required on `feBlend`, `feComposite`, and `feDisplacementMap`. This does not change the omitted primary `in` default or `feMergeNode in` behavior. Current source rejects absent/empty/XML-whitespace-only `in2`; the XML-whitespace trimmer preserves NBSP as part of an identifier. See the current execution tracker `SVG_CONFORMANCE_EXECUTION_PLAN.md` for implementation, grouped tests, CI evidence, and remaining acceptance gates. Source/test authoring for this narrow slice is complete; exact-head CI and reference comparison remain pending.
