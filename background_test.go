@@ -17802,10 +17802,10 @@ func TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters(t *testing
 		name string
 		width, height int
 		samples map[int]uint8
-		restoredInside uint8
+		restoredLeading, restoredInside uint8
 	}{
-		{name: "square", width: 8, height: 8, samples: map[int]uint8{3: 96, 4: 159}, restoredInside: 239},
-		{name: "anisotropic", width: 13, height: 11, samples: map[int]uint8{6: 128, 7: 167}, restoredInside: 248},
+		{name: "square", width: 8, height: 8, samples: map[int]uint8{3: 96, 4: 159}, restoredLeading: 16, restoredInside: 239},
+		{name: "anisotropic", width: 13, height: 11, samples: map[int]uint8{6: 128, 7: 167}, restoredLeading: 8, restoredInside: 248},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			context, err := newSVGFilterRasterExecutionContext(deviceBounds, filterRegion, tc.width, tc.height)
@@ -17852,6 +17852,9 @@ func TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters(t *testing
 			t.Cleanup(releaseRestoredOnce)
 			if err := resampleFilterSurfaceToDevice(restored, alpha, context.rasterSpace); err != nil {
 				t.Fatalf("restore sharp-step BackgroundAlpha to device space: %v", err)
+			}
+			if got := restored.RGBAAt(13, 22).A; got != tc.restoredLeading {
+				t.Errorf("restored alpha at leading filter-region edge = %d, want %d", got, tc.restoredLeading)
 			}
 			if got := restored.RGBAAt(14, 22).A; got != tc.restoredInside {
 				t.Errorf("restored alpha at sharp-edge device sample = %d, want %d", got, tc.restoredInside)
