@@ -319,3 +319,32 @@ func TestConvolveSamplingLatticeComposesFilterResAndObjectBoundingBox(t *testing
 		t.Fatalf("combined lattice bounds = %v, invalid for filterRes raster %v", lattice.bounds, filterSpace.rasterBounds)
 	}
 }
+
+
+func TestConvolveSamplingLatticeRejectsDegenerateAndOversizedInputs(t *testing.T) {
+	bounds := image.Rect(0, 0, 100, 80)
+	tests := []struct {
+		name      string
+		transform matrix
+		kernelX   float64
+		kernelY   float64
+	}{
+		{name: "singular transform", transform: matrix{}, kernelX: 1, kernelY: 1},
+		{name: "non-finite transform", transform: matrix{a: math.NaN(), d: 1}, kernelX: 1, kernelY: 1},
+		{name: "zero horizontal kernel unit", transform: identity(), kernelX: 0, kernelY: 1},
+		{name: "negative vertical kernel unit", transform: identity(), kernelX: 1, kernelY: -1},
+		{name: "non-finite kernel unit", transform: identity(), kernelX: 1, kernelY: math.Inf(1)},
+		{name: "oversized inverse lattice", transform: matrix{a: 1e-8, d: 1e-8}, kernelX: 1, kernelY: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			lattice, err := newSVGFilterLightingSamplingLattice(bounds, tt.transform, tt.kernelX, tt.kernelY)
+			if err == nil {
+				t.Fatalf("unexpected lattice success: bounds=%v transform=%+v", lattice.bounds, lattice.latticeToRaster)
+			}
+			if tt.name == "oversized inverse lattice" && err != ErrTemporaryPixelLimit {
+				t.Fatalf("oversized lattice error = %v, want %v", err, ErrTemporaryPixelLimit)
+			}
+		})
+	}
+}
