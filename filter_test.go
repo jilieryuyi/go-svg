@@ -14298,6 +14298,36 @@ func TestParseConvolveMatrixScalesFiniteKernelWhenImplicitDivisorSumOverflows(t 
 	}
 }
 
+func TestConvolveMatrixScalesWeightsBeforePixelAccumulation(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 80, G: 40, B: 20, A: 160})
+	for _, tc := range []struct {
+		name string
+		run  func(*image.RGBA, *image.RGBA)
+	}{
+		{
+			name: "implicit unit lattice",
+			run: func(dst, input *image.RGBA) {
+				convolveMatrixRGBA(dst, input, []float64{1e308}, 1, 1, 1e308, 0, 0, 0, "duplicate", false)
+			},
+		},
+		{
+			name: "explicit kernel unit lattice",
+			run: func(dst, input *image.RGBA) {
+				convolveMatrixRGBAWithUnitLength(dst, input, []float64{1e308}, 1, 1, 1e308, 0, 0, 0, "duplicate", false, matrix{a: 1, d: 1}, matrix{a: 1, d: 1})
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(src.Bounds())
+			tc.run(dst, src)
+			if got, want := dst.RGBAAt(0, 0), src.RGBAAt(0, 0); got != want {
+				t.Fatalf("scaled convolution pixel = %#v, want unchanged %#v", got, want)
+			}
+		})
+	}
+}
+
 func TestParseConvolveMatrixScalesExplicitZeroDivisorWhenKernelSumOverflows(t *testing.T) {
 	node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
 		"order": "2 1", "kernelMatrix": "1e308 1e308", "divisor": "0",
