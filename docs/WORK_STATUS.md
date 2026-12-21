@@ -1102,3 +1102,4 @@ Last updated: 2026-12-21
 - Plan status: regression assertions — **complete**; exact-HEAD Go Test — **pending**; Vet — **pending**; independent renderer comparison — **pending**; conformance acceptance — **not complete**.
 - CI status: checked exact HEAD; workflow lookup and combined status are recorded separately below. Missing runs/checks are not interpreted as success. Continue development while CI is unavailable.
 - Next: SourceGraphic/SourceAlpha lifetime and primitive region transitions; then the next Filter Effects specification clause group.
+- Exact-HEAD CI observation for test commit `58c8a3e97c9eed128ee29794f98650882e2befa5`: Go workflow run **#18772** (`50745511352`) is **queued**; no conclusion or job log is available yet. Combined commit status currently reports no status entries. This is pending, not a pass.
