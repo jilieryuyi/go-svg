@@ -1242,3 +1242,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commits: `970fe60789f42c03f3135bd151c296d92bf98a73` (test) and `5b583f08e44c616cda71b1fb07c697e3abace8de` (test import).
 - The previous run #18880 was still queued when checked; this latest code commit needs its own CI run. Local Go test execution is not available in this session.
 - **Plan status:** non-identity resampling transparent fringe — test authored, CI pending; objectBoundingBox mapping and render-level KUL — authored, CI pending; existing color-interpolation coverage remains in place. Remaining: filterRes + primitiveUnits + kernelUnitLength combinations, extreme/degenerate transform behavior, and broader SVG protocol audit.
+
+
+## L2535 — feConvolveMatrix transparent output-fringe assertion correction (2026-12-21)
+
+- Reviewed the lattice coordinate convention against the actual input/output resamplers. Corrected the prior fringe test: with a 2-pixel lattice step, the last lattice sample remains inside the source; the partially transparent fringe occurs when restoring the final device pixel between that sample and the transparent area beyond the lattice.
+- Removed the incorrect assertion that the last input-lattice sample itself must be transparent. Retained checks for nonzero first-pixel alpha, partially transparent restored edge alpha, and premultiplied channel bounds.
+- Fix commit: `9551db2bb48fcef9745f07440cf9f4596871162c`.
+- **Plan status:** non-identity transparent output fringe — assertion aligned with implementation coordinates; CI validation pending. Earlier run #18881 was cancelled after subsequent pushes. Latest correction requires fresh CI.
