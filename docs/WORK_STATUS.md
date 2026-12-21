@@ -1711,3 +1711,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added two grouped cases to `filter_chain_region_test.go`: objectBoundingBox default fractional bounds and explicit fractional userSpaceOnUse bounds. No one-test file was added.
 - Commits: `95e34f0646fed012cafb652e8273337fd573c6d2` (implementation), `0ee1694b45df4e9b29e4cfcd1ec02fad5b2bba4e` (regression).
 - Validation: Run #19006 was cancelled by the newer source commit; #19007 and #19008 were queued, with #19008 targeting the latest test HEAD. No runtime pass is claimed. Next: inspect exact-head CI and compare the three Background filterRes regressions from #19005, then fix any remaining reproducible errors.
+
+
+## L2585 — Affine filter-region clip regression coverage
+
+- Added rotation and shear cases to `filter_chain_region_test.go`, validating inverse-composed-transform inclusion and exclusion for fractional filter boundaries. Reused the existing test group.
+- Commit: `ccdb24cfb1cbf433cfc1896600cd7b2a4a9f5679`.
+- CI: previous exact-head run #19008 was queued for `0ee1694`; this test commit supersedes it and needs its own exact-SHA validation. No passing result claimed.
