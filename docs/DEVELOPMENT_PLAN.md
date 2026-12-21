@@ -51,11 +51,20 @@
 
 ### DEV-004：feTurbulence 小数 primitive subregion 端到端回归
 
-- 状态：**计划已登记；实现/测试进行中**
+- 状态：**端到端回归已提交；CI/运行验证待完成**
 - 目标：补充 userSpaceOnUse 下非整数 primitive x/y/width/height 的公开 `Render` 路径验证，覆盖小数边界经 raster-to-primitive 变换后用于 Stitch 周期计算、再到整数 raster clip 的完整链路。
 - 约束：沿用 `filter_test.go` 的 Filter Effects 测试组；不新建零散测试文件；不重复已有 objectBoundingBox/百分比/继承测试。
 - 验收：构造 fractional filter region 与 fractional primitive subregion；验证渲染边界及 Stitch 输出的确定性，并与可独立推导的 reference tile 结果比较；Go 聚焦测试、全量测试、vet 和 CI 成功后才验收。
 - 风险：整数 raster allocation 只允许在最终裁剪边界量化；不能把小数 primitive period 提前取整。测试若只断言 Render 不报错，不足以验收。
+
+### DEV-005：移除 feConvolveMatrix 固定 81 系数上限
+
+- 状态：**计划已登记；实现与回归待提交**
+- 发现：SVG 的 `feConvolveMatrix` 没有规定 81 个系数的协议上限；解析器当前限制单轴最大 81、总系数最大 81，拒绝更大但语法有效的核矩阵。
+- 方案：按 SVG number-optional-number 语义解析维度；增加 int 转换和乘法溢出保护；kernel slice 容量由实际 `kernelMatrix` 字符串长度约束，不按不可信的 order 预分配；最终要求系数数量与 order 乘积精确相等。运行成本仍受实际输入文档大小及渲染 surface 预算约束。
+- 测试：沿用 `filter_test.go` 的卷积矩阵解析测试组，覆盖 10×10、非方形大核、超大维度/乘积溢出及系数数量不匹配；移除旧测试中与 10×1 接受规则矛盾的断言。
+- 验收：聚焦 parser/Render 回归、全量测试、vet 和 exact-HEAD CI；不把可解析等同于性能/安全已验收。
+- 风险：不能根据 order 直接分配巨型 slice；维度乘积必须先做溢出检查；大核渲染成本需要持续评估。
 
 ### DEV-003：CI 运行诊断与修复闭环
 
