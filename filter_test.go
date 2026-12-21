@@ -14516,6 +14516,43 @@ func TestParseConvolveMatrixKernelCountMismatchIsProfileSpecific(t *testing.T) {
 	}
 }
 
+
+func TestSVGFilterConvolutionWorkBudgetIsCumulativeAndOverflowSafe(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	if err := budget.reserveFilterConvolutionOperations(image.Rect(0, 0, 8, 8), 9); err != nil {
+		t.Fatalf("reserve ordinary 8x8 3x3 convolution: %v", err)
+	}
+	if got, want := budget.usedFilterConvolutionOperations, int64(8*8*9); got != want {
+		t.Fatalf("reserved work = %d, want %d", got, want)
+	}
+
+	budget = &temporarySurfaceBudget{}
+	if err := budget.reserveFilterConvolutionOperations(image.Rect(0, 0, 1, 1), int(maxFilterConvolutionOperations-1)); err != nil {
+		t.Fatalf("reserve work up to one operation below budget: %v", err)
+	}
+	if err := budget.reserveFilterConvolutionOperations(image.Rect(0, 0, 1, 1), 1); err != nil {
+		t.Fatalf("reserve exact remaining operation: %v", err)
+	}
+	if got := budget.usedFilterConvolutionOperations; got != maxFilterConvolutionOperations {
+		t.Fatalf("cumulative work = %d, want budget ceiling %d", got, maxFilterConvolutionOperations)
+	}
+	if err := budget.reserveFilterConvolutionOperations(image.Rect(0, 0, 1, 1), 1); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("work beyond cumulative budget error = %v, want ErrDocumentTooComplex", err)
+	}
+
+	budget = &temporarySurfaceBudget{}
+	maxInt := int(^uint(0) >> 1)
+	if err := budget.reserveFilterConvolutionOperations(image.Rect(0, 0, maxInt, maxInt), 1); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("overflowing pixel product error = %v, want ErrDocumentTooComplex", err)
+	}
+	if err := budget.reserveFilterConvolutionOperations(image.Rect(0, 0, 1, 1), int(maxFilterConvolutionOperations+1)); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("single request beyond budget error = %v, want ErrDocumentTooComplex", err)
+	}
+	if err := budget.reserveFilterConvolutionOperations(image.Rect(0, 0, 1, 1), 0); err == nil {
+		t.Fatal("zero coefficient count should be rejected")
+	}
+}
+
 func TestSVGConvolveMatrixKernelCountMismatchRendersAsPassThrough(t *testing.T) {
 	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
 		<defs><filter id="mismatch"><feConvolveMatrix order="2 2" kernelMatrix="1 2 3"/></filter>
