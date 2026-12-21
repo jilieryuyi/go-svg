@@ -4034,11 +4034,11 @@ func svgFilterTurbulencePrimitiveFloatTileBounds(rasterToPrimitive matrix, raste
 // rotation and shear because filter primitive geometry is defined in
 // primitive coordinate space. Percentages and omitted values require the
 // full region resolver and deliberately fall back to its conservative path.
-// svgFilterTurbulenceExplicitPrimitiveTile resolves all four explicitly
-// supplied primitive-region components, including percentages, directly in
-// primitive coordinates. It avoids converting a raster AABB back through an
-// affine transform. Missing components are left to the existing region
-// resolver because their defaults depend on the input subregion.
+// svgFilterTurbulenceExplicitPrimitiveTile resolves explicit primitive-region
+// components, including percentages, directly in primitive coordinates. It
+// avoids converting a raster AABB back through an affine transform. Missing
+// components use the already-resolved default primitive region; for
+// feTurbulence, which has no input nodes, that default is the filter region.
 func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primitiveToDevice matrix, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget, inherited ...turbulenceTileBounds) (turbulenceTileBounds, bool, error) {
 	if primitive == nil || filter == nil {
 		return turbulenceTileBounds{}, false, nil
