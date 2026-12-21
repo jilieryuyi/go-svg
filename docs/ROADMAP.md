@@ -1813,3 +1813,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - The retry test supplied zero-value `svgStyle{}` to `applySVGFilter`, so element opacity was 0 and a valid filter result was composited invisibly. Replaced both fixture arguments with `inheritedSVGStyleForNode(target)`.
 - Test-only commit `6dcd6dc1396f19c48174865b2f0d94ead54b4669`; awaiting exact-commit CI. Filter/Mask snapshot publication and affine filterRes issues remain unresolved.
+
+
+### Filter/Mask retry test fixture correction — 2026-12-22
+
+- The fixture expected `BackgroundAlpha` while its manually created new scope had `available=false`; the filter correctly received transparent input. The old visible-output assertion was too weak and passed on the earlier red sibling.
+- Set `available: true` and assert exact opaque green output, alongside parent Background publication. Test-only commit `85fc861e2dec84bb0ed29c266c2785e6be079148`; CI pending.
