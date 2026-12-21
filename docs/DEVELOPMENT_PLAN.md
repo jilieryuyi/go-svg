@@ -242,3 +242,15 @@
 - `strconv.ParseFloat` 对过小的非零十进制/科学计数法值可能返回 `0, nil`；这会把极小非零 divisor 错当成显式零并触发 SVG 2 默认 divisor 语义。
 - 在共享 SVG filter number parser 中识别 mantissa 非零但 float64 结果为零的 underflow，并返回错误；显式零及零 mantissa 仍保留为合法零。
 - 在既有 `filter_test.go` 补充 divisor、kernelMatrix 系数和 bias 的 underflow 回归；无新增测试文件。需验证对其他 filter 数值属性的兼容性，并运行全量测试/vet/CI。
+
+
+### DEV-018：XML 1.0 声明语法与编码声明一致性矩阵
+
+- 状态：**计划已建立；测试与实现审查进行中**
+- 所属阶段：P1（XML 文档结构、命名空间、元素/属性解析与错误处理）。
+- 目标：将 XML 声明的语法与解析器已支持的 UTF-8 / UTF-16 输入策略建立成组回归，明确区分 XML 声明语法错误、声明编码与实际字节编码不一致、当前不支持的编码，以及合法的 XML 前置处理指令。
+- 范围：版本必须为 XML 1.0；encoding 名称的语法与受支持编码；standalone 的 yes/no 值及声明顺序；XML 声明只能位于文档开头且至多一次；xml-stylesheet 等合法处理指令不能误判为 XML 声明。
+- 测试组织：追加到现有 `xml_test.go`，不新增测试文件；用表驱动子测试集中覆盖有效/无效声明。
+- 实施策略：先审查现有 `validateXMLDeclaration`、`validateXMLInputEncoding` 与 `parseSVG` 的 token 顺序处理；只修复由规范矩阵证明的缺口，不改变已定义的编码支持边界。
+- 验收：gofmt；声明矩阵聚焦测试；`go test ./...`；`go vet ./...`；精确 HEAD Actions Test/Vet。pending、queued、cancelled 均不计通过。
+- 当前进度：计划 100%；现有实现审查 100%；测试 0%；源码修复 0%；CI/全量验证 0%；规范验收 0%。
