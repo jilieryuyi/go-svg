@@ -1689,3 +1689,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Added a single consolidated test in `background_test.go` covering rotated/sheared region accumulation and subsequent BackgroundAlpha raster materialization at device, square, and anisotropic resolutions. It asserts captured interior/exterior behavior and alpha-only raster invariants.
 - Commit `247dbee`; no production change. CI pending.
+
+
+## Current main checkpoint — 2026-12-21 (Run #19005 / #19006)
+
+- Active branch: `main`. Repository HEAD at inspection: `4edc6f4b1d62e1e29b9dc0ecab9f5a382c64ddbc`; latest implementation/test SHA under Actions: `ffadddc87a029fcf07477a361a00141dbd539e48` (Run #19006 / ID `50822020940`).
+- Run #19005 (ID `50821056832`, source SHA `72419b9ff9c86b7a166bccedecf5eb0e525e06c4`) completed with Test FAIL / Vet PASS. The log contains 3,044 failure records across Background/Filter, Pattern, ClipPath, CSS, geometry, and Use/viewport. This is not a compile failure. Three explicit Background filterRes tests failed on that older source SHA; their status must be checked against #19006 before making a code change.
+- Run #19006 is in progress; its Test step is running and Vet has not started. No pass/fail claim is made for `ffadddc` yet.
+- Current implementation already has dedicated BackgroundImage/BackgroundAlpha filterRes paths and grouped coverage for device, square, anisotropic and combined cases. P2 remains 70% implementation-oriented, not accepted. Runtime evidence and reference-renderer comparison are still required.
+- **Next:** poll #19006 and inspect exact test output; fix only reproduced defects, continue Background Inputs C5, and then proceed to Filter Effects / Pattern work. CI failure does not stop independent development.
