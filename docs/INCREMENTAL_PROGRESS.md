@@ -1355,3 +1355,10 @@
 - Added grouped tests for omitted/empty default (`xMidYMid meet`), XML whitespace, and transactional rejection of NBSP. Corrected test escape literals before recording the final test commit.
 - Commits: `d7155e5` implementation, `0d33d3f` initial tests, `5b6c9f5` corrected test literals.
 - Status: source/test authoring 100%; exact-head Test/Vet 0% (no run returned); independent reference comparison pending. No SVG protocol acceptance is claimed.
+
+
+## 2026-12-21 — L2526 feImage symbol viewport parity
+
+- Added pixel-by-pixel render comparison between feImage references to a `symbol` and an equivalent nested `svg` for default, `none`, and `xMaxYMax slice` preserveAspectRatio behavior.
+- Grouped in `filter_test.go`; no additional test file or production change. Exact-head Go Test/Vet and independent renderer validation remain pending; no conformance credit awarded.
+- Commit: `5fc8001`.
