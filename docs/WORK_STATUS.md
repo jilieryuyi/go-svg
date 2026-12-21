@@ -2494,3 +2494,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Its probe at device pixel `(4,0)` was outside the transformed 4×4 nested SVG viewport: the pixel center is (4.5,0.5), outside the half-open device bounds [0,4)×[0,4). The expected preserved red backdrop therefore could not exist there.
 - Changed the probe to `(3,3)`, which is inside the nested viewport but outside the enable-background capture region, preserving the intended assertion. Commit: `2fc303c099bb676b641fa893b607837af2b80757`.
 - No production change; exact-head CI validation remains pending.
+
+
+## 2026-12-22 — rotated nested SVG viewport probe classification
+
+- Re-reviewed the historical diagnostic log and derived the rotated device-space viewport for the 3×1 nested SVG: x=[2,3), y=[0,3).
+- Corrected two test classifications in existing `background_test.go`: `(2,0)` is inside the viewport, not outside. It is now included in the inside/black contribution assertion in `TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution` and the inside region in `TestRotatedNestedSVGFilterReadsPriorSiblingBackdropAndPublishesOnce`.
+- Commits: `bf7f60e6e4b5fb836db54a99cc675c5bab05cc4f`, `bd57e9f8412d3cbb285e7fe9b4e6642e23ae72a2`.
+- Test-only corrections; no production change. Exact-head CI remains pending.
