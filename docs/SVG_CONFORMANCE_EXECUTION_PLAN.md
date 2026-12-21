@@ -1022,3 +1022,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Test remains in `background_test.go`; commit `378845c`; no renderer code changed.
 - **Status:** authored, exact-head CI pending. This closes only one geometric test dimension, not all SVG 1.1 region semantics.
 - **Next:** validate exact HEAD and compare its independent membership result with the composed nested-SVG integration output before altering production mapping.
+
+
+## L2630 — Cover rotated-region clipping during Background surface accumulation (2026-12-21)
+
+- Added `TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak` in `background_test.go`. It exercises the production accumulation function using an opaque child layer and a composed rotation/shear region, asserting exact pixel-center inclusion and exclusion, including AABB false positives.
+- Includes explicit allocation-budget cleanup assertion. Commit `3bde922`; no production code or additional test file.
+- **Status:** implemented, exact-head CI pending. This validates only the accumulation boundary; transformed nested SVG BackgroundAlpha end-to-end remains open.
+- **Next:** use exact-head CI to establish whether region publication is correct, then isolate filter invocation input and final compositing.
