@@ -452,3 +452,9 @@ cause. Diagnose each against the exact source and failing assertion before editi
 
 - Added a SourceGraphic target-render probe to the existing grouped BackgroundImage test (commit `63f5f00`). It tests target rasterization independently before running the filter.
 - CI #19029 is pending, #19028 pending, and #19027 remains in progress. No new exact-head Test/Vet result is available; do not treat queued/running workflows as validation.
+
+
+## L2627 — CI #19027 diagnosis and queue update
+
+- #19027 completed with Test failure and Vet success. The repeated BackgroundImage regression remains transparent from the first primitive; the snapshot refresh retry also fails. Many unrelated conformance families remain failing.
+- #19028 was cancelled after a newer diagnostic commit. #19029 (`63f5f00`) is pending; its test adds a direct SourceGraphic rendering probe. Do not treat the current branch as validated.
