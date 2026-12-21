@@ -768,3 +768,13 @@
 - Run #18804 (`cc998f3a`, ID `50754650006`) still reports `in_progress` in the Actions API, with the Go Test step active. Its job-log endpoint has not produced a downloadable log yet (GitHub returns BlobNotFound while the job is running). Do not mark the corrected allocation fixtures complete until this exact-SHA run finishes.
 - Next: once #18804 completes, compare the four corrected allocation tests and the two retry-output assertions separately. If the latter persist, instrument the smallest reproducer around final CURRENT pixels, source-alpha allocation, backdrop-alpha allocation, and destination composite; preserve the failing pixel evidence and avoid weakening the assertions. Then return to nested Pattern/backdrop isolation and the independent ClipPath/`<use>` workstream.
 
+
+
+## L2595 — Correct the late-failure fixture to account for SourceGraphic release (2026-12-21)
+
+- Exact-SHA Run #18804 (`cc998f3a`, ID `50754650006`) completed with failure. The combined BackgroundImage + BackgroundAlpha refresh test no longer appears in the failure list, so the `cc998f3a` budget adjustment is validated for that focused test.
+- The Alpha-only snapshot-refresh test still returned nil instead of `ErrTemporaryPixelLimit`. Inspection of the invocation path explains why: SourceGraphic is released immediately after its last use in the first composite. With the baseline at max-12, the first composite's SourceGraphic + BackgroundAlpha + output fit, then releasing SourceGraphic leaves four pixels available; a second `feColorMatrix` output also fits exactly. The old fixture therefore did not create a late allocation failure.
+- Updated that test's second CURRENT-consuming primitive to `feMorphology radius="1"`. Morphology allocates its output and then an auxiliary work surface, so with the existing max-12 baseline the output can fit but the subsequent auxiliary allocation must fail. This exercises cleanup after the cached BackgroundAlpha has been created, without changing the expected budget or weakening the assertion.
+- The two cross-order SourceAlpha/BackgroundAlpha retry tests still fail their successful-output publication assertions. The separate BackgroundAlpha cache retry test also still produces a transparent destination after retry. These remain production-path investigations; no assertion was removed and no production ownership change was made.
+- Next: validate this fixture change on its exact SHA; isolate why a one-primitive BackgroundAlpha composite produces no destination pixels on retry, then compare the same minimal graph with and without the BackgroundAlpha input. After retry publication is understood, proceed to nested Pattern/backdrop isolation and transformed filter-region behavior.
+
