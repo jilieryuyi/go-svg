@@ -2855,3 +2855,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Removed the filter compositor's remaining `clip:auto` viewport-clip condition in `filter.go` (commit `dbaac71fff36314a220993eef274dab1662076e6`).
 - Renamed and corrected the existing filter regression in `filter_test.go` to assert that `clip:auto` + `overflow:visible` preserves filtered output outside the viewport while respecting the filter region (commit `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`).
 - #19023 queued and #19024 pending for the two code/test commits. Exact-head validation pending. Next: inspect CI then trace Background input dependency resolution and frame lookup.
+
+
+## L2616 — CI review (2026-12-21)
+
+- #19023 for production commit `dbaac71f` completed: 2,887 test failure records; `go vet ./...` passed.
+- This run contains the pre-update auto-clip test, so its old assertion does not validate the revised test. #19024 for test commit `8b6a5a3c` remains queued at last poll.
+- Background repeated-read regression still fails with transparent output. Earlier dual-input initialization change remains unverified/insufficient; continue diagnosis without broad claims.
