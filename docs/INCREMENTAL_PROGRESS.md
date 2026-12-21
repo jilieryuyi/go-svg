@@ -2340,3 +2340,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added an in-place versus separate-destination comparison for both conversion directions, including a non-zero/negative raster origin and varying alpha. Kept it in the existing `filter_color_space_test.go` module suite.
 - Commit: `6ea8803c`.
 - Exact-HEAD CI and local focused/full test execution remain pending; no pass or protocol coverage increase is claimed.
+
+
+## L2575 — Transparent RGB across Filter primitive boundary (2026-12-21)
+
+- Added a parsed-SVG integration regression: `feColorMatrix` retains RGB while setting alpha to zero, then `feComponentTransfer` restores alpha and applies gamma in both `linearRGB` and `sRGB`.
+- Verifies visible outputs and a color-space-dependent difference, exercising named-result handoff between primitives.
+- Commit: `bbfc9841`. Exact-HEAD CI and test execution remain pending; no protocol coverage increase is claimed before validation.
