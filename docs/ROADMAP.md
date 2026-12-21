@@ -1573,3 +1573,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - `background_test.go` now covers constant BackgroundAlpha round trips for square and anisotropic filterRes, filter-region clipping, and pixel-budget release.
 - The composed-affine 164-vs-192 case remains open; no production sampling behavior or expected output was changed. New test commit: `0fa88c9`, CI pending.
+
+## L2594 — CI #19005 failure taxonomy and current runner checkpoint (2026-12-21)
+
+- Retrieved the exact completed #19005 Test log for SHA `72419b9ff9c86b7a166bccedecf5eb0e525e06c4`: package test run failed, while Vet passed.
+- Failure clusters are broader than Filter Effects: Background/feImage/Pattern backdrop lifecycle and filterRes; ClipPath geometry/resource rollback/reference depth; CSS cascade and custom properties; CSS Color 4 conversion; nested `<use>` viewport/overflow/gradient/clip behavior. This is a historical baseline only; do not assume all failures remain on later commits.
+- Run #19011 for `54ca25828a1bad3f5c4861143eca9c80dad7577b` remains actively executing Test with Vet pending; its log artifact is not available while running. Run #19012 remains pending without a job.
+- Next: after #19011 completes, extract top-level failing test names and assertion groups; compare with this baseline. Fix root causes in isolated slices and grouped existing test files; preserve all meaningful pixel and budget oracles.
+- No source change or acceptance claim in this checkpoint; global protocol coverage remains unquantified.
