@@ -1899,3 +1899,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Expected raster pixels are computed with the independent W3C reference noise implementation and stitched octave wrap recurrence; the expected raster is then resampled to device space and compared byte-for-byte against `Render`.
 - The production bilinear output sampler is intentionally shared for the final resampling stage; the turbulence field and stitch calculations are independently derived. No production code change.
 - Test commits: `84c8385986cb6c653ffcfa0f1d3761a34388f450`, `b0779269701f471dea8eaa3cc84ecdf004d98f98`. CI pending; no local Go test pass claimed.
+
+
+
+## 2026-12-21 — feTurbulence anisotropic filterRes acceptance checkpoint
+
+- Confirmed the latest source/test checkpoint on `main` is `b0779269701f471dea8eaa3cc84ecdf004d98f98`; the current branch HEAD `87d1a23de6950f2e6c062845717a7bd31b439586` adds only documentation after that checkpoint.
+- The turbulence slice now has grouped coverage for: signed/zero/large `numOctaves` boundaries and 9-octave clamping; seed parsing and independent W3C noise-table vectors; StitchTiles periodicity at nonzero origins and across octave recurrence; negative/fractional lattice-origin safety; anisotropic `filterRes` coordinate invariance; identity-raster public-render parity; and a non-identity `filterRes="48 9"` public-render comparison against independently generated stitched noise.
+- Exact-head Actions run `50775309445` targets `b0779269701f471dea8eaa3cc84ecdf004d98f98` and is still **queued**. Recent superseded runs were cancelled by same-ref concurrency; cancellation is not a test failure and is not a pass. No Go test or Vet pass is claimed for this checkpoint.
+- Plan status: turbulence implementation/reference-test slice = authored; executable acceptance = pending. Overall Filter Effects and SVG protocol conformance remain open; no global coverage percentage is claimed.
+- Next: keep monitoring run `50775309445`; when it executes, inspect both Test and Vet plus the uploaded diagnostics. Continue independent coverage meanwhile: fractional non-identity filterRes scale ratios and shifted raster origins; verify `noStitch` remains invariant under filterRes mapping; expand reference-vector seed coverage at normalization boundaries. Keep all additions in `filter_test.go`. Do not change production noise math or expected pixels without a reproducible W3C-reference discrepancy.
