@@ -671,7 +671,6 @@ func TestFilterPrimitiveDeviceRadiiCoordinateTransforms(t *testing.T) {
 		allowRotation bool
 		wantX, wantY float64
 		wantErr bool
-		wantPassThrough bool
 	}{
 		{name:"diagonal object bounding box", transform:matrix{a:8,d:4}, x:.1,y:.2,wantX:.8,wantY:.8},
 		{name:"axis swap", transform:matrix{b:3,c:5}, x:.1,y:.2,wantX:1,wantY:.3},
