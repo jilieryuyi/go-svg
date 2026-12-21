@@ -62263,6 +62263,40 @@ func TestSVGFilterTurbulenceStitchAffineShearPreservesPrimitiveSamples(t *testin
 // filter output clip. Omitted primitive-subregion components must inherit
 // from the input subregion, not the filter-clipped visible output rectangle.
 
+
+// TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsUnderRotation
+// ensures inherited objectBoundingBox tile geometry is stable when the
+// filtered target is transformed into a rotated device-space AABB.
+func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsUnderRotation(t *testing.T) {
+	render := func(primitiveRegion string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="20"
+				primitiveUnits="objectBoundingBox">
+				<feTurbulence ` + primitiveRegion + ` type="fractalNoise" baseFrequency="0.21 0.17"
+					numOctaves="3" seed="53" stitchTiles="stitch"/>
+			</filter></defs>
+			<rect x="3.25" y="2.5" width="17.5" height="14.25"
+				transform="rotate(17 12 10)" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 24, Height: 20})
+		if err != nil {
+			t.Fatalf("Render(primitiveRegion=%q): %v", primitiveRegion, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	got, want := render(""), render(`x="0" y="0" width="1" height="1"`)
+	if !bytes.Equal(got, want) {
+		for i := range got {
+			if got[i] != want[i] {
+				pixel := i / 4
+				t.Fatalf("rotated objectBoundingBox inherited tile differs at (%d,%d), channel %d: got=%d want=%d",
+					pixel%24, pixel/24, i%4, got[i], want[i])
+			}
+		}
+	}
+}
+
 // TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsInheritInputRegion
 // checks that inherited tile bounds are expressed in primitiveUnits, rather
 // than accidentally retaining device-space dimensions.
