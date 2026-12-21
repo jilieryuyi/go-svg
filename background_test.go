@@ -3481,7 +3481,7 @@ func TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition(t *testing.T)
 	dst := image.NewRGBA(bounds)
 	useStack := make(map[string]bool)
 	render := func() error {
-		return applySVGFilter(dst, caller, svgStyle{}, identity(), nil, patterns,
+		return applySVGFilter(dst, caller, inheritedSVGStyleForNode(caller), identity(), nil, patterns,
 			ids, useStack, make(map[string]bool), budget, "outer-static-pattern-filter")
 	}
 	if err := render(); !errors.Is(err, ErrUnsupportedElement) {
@@ -3500,7 +3500,7 @@ func TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition(t *testing.T)
 	// if this direct render succeeds but the following retry stays transparent,
 	// the failure is in feImage fragment execution rather than the cached tile.
 	direct := image.NewRGBA(bounds)
-	if err := renderNode(direct, target, svgStyle{}, identity(), nil, patterns, ids,
+	if err := renderNode(direct, target, inheritedSVGStyleForNode(target), identity(), nil, patterns, ids,
 		make(map[string]bool), make(map[string]bool), budget); err != nil {
 		t.Fatalf("direct static Pattern render after nested failure: %v", err)
 	}
