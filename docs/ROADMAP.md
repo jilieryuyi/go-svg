@@ -1296,3 +1296,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Repair commits: `57555473db433ea6aba2e20ac17dd59f5d0efef9` (remove duplicate file) and `4b94ab7d3efa59f9444c8e780d1b716538553e82` (missing import).
 - **Plan status:** P0 known compile blockers from Run #18887 — source corrections committed (100%); exact-HEAD Test/Vet revalidation pending (0% validated). P1 feConvolveMatrix fractional edge interpolation — authored, execution pending. Overall SVG protocol acceptance remains OPEN; no global coverage percentage is claimed.
 - **Next:** inspect Actions for the exact repair HEAD; fix any newly reproduced compiler/test/vet diagnostics without pausing implementation. Then continue feConvolveMatrix primitive-region and transparent-boundary integration, and proceed through the remaining SVG 1.1 Filter Effects clauses.
+
+
+## L2541 — feConvolveMatrix fractional top/bottom and corner edge matrix (2026-12-21)
+
+- Extended the existing `filter_convolve_edge_test.go` module suite with 16 table-driven fractional bilinear samples: top and bottom edges plus top-left and bottom-right corners for `none`, `duplicate`, `wrap`, and the separately scoped draft `mirror` mode.
+- The fixtures use a non-zero/negative source origin and a two-row color ramp. Expected values are derived from the four bilinear taps after applying each edge extension independently on X and Y; no production behavior or existing expectations changed.
+- Test commit: `df47b935f1a99b4779256066361f9ce1704d1b9d`.
+- **Plan status:** fractional edge matrix — authored 100%, exact-HEAD runtime validation pending 0%; P0 compile repair from L2540 — committed, validation pending. SVG 1.1/2 protocol acceptance remains OPEN; no global coverage percentage is claimed.
+- **Next:** inspect Runs #18889 and #18890, confirm the duplicate declaration and missing import are resolved, then use any new diagnostics to guide the next repair. Continue with feConvolveMatrix primitive-region integration and transparent-boundary behavior.
