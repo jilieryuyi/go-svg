@@ -3328,17 +3328,41 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 		// into the caller's BackgroundImage/BackgroundAlpha frame.
 		if len(budgets) > 0 && budgets[0] != nil {
 			budget := budgets[0]
+			previousFrame := budget.background
+			owner := nearestBackgroundNewFrame(budget)
+			ownerHadSurface := owner != nil && owner.surface != nil
+			ownerGeneration := uint64(0)
+			if owner != nil {
+				ownerGeneration = owner.generation
+			}
 			snapshotBounds := out.Bounds()
-			if owner := nearestBackgroundNewFrame(budget); owner != nil && owner.surface != nil {
+			if owner != nil && owner.surface != nil {
 				// The fragment output may be in filterRes raster coordinates;
 				// the backdrop snapshot always lives in device coordinates.
 				snapshotBounds = owner.surface.Bounds()
+			} else if budget.viewportWidth > 0 && budget.viewportHeight > 0 {
+				snapshotBounds = image.Rect(0, 0, budget.viewportWidth, budget.viewportHeight)
 			}
 			restore, err := budget.pushBackgroundSnapshot(snapshotBounds)
 			if err != nil {
 				return err
 			}
-			defer restore()
+			snapshotPushed := budget.background != previousFrame
+			defer func() {
+				restore()
+				// pushBackgroundSnapshot lazily initializes the owner surface.
+				// For feImage that allocation is only scaffolding for the
+				// temporary snapshot; roll it back when the caller had no
+				// backdrop surface before this isolated read.
+				if snapshotPushed && owner != nil && !ownerHadSurface && owner.surface != nil {
+					if owner.release != nil {
+						owner.release()
+						owner.release = nil
+					}
+					owner.surface = nil
+					owner.generation = ownerGeneration
+				}
+			}()
 		}
 		return render()
 	}, budgets...); err != nil {
