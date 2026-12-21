@@ -380,3 +380,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - #19023 (`dbaac71f`) finished with `go test ./...` failure (2,887 failure records) and `go vet ./...` success.
 - Its source SHA includes the clip:auto implementation but predates the test-only assertion rewrite. Await #19024 (`8b6a5a3c`) before judging the updated regression.
 - Recurrent BackgroundImage transparent-output and broader Background/feImage/Pattern failures remain. Next investigation should add focused observability/tests at the dependency graph, active background frame, invocation snapshot, and per-primitive result boundaries; do not suppress failures or relax budget assertions.
+
+
+## L2617 — Exact-head CI and Background retry test correction (2026-12-21)
+
+- Run #19024 (50837583900) checked out 8b6a5a3ca051363413b3fe7781a0e84ecbe636eb; Test failed, Vet passed. Its log confirms BackgroundImage transparent output and independent transformed-region, nested feImage/Pattern cache, snapshot mutation, and failure-injection issues.
+- Corrected a test-graph defect in existing background_test.go: the retry fixture's terminal feFlood had no inputs, so its earlier BackgroundImage composite was not part of the primary dependency tree. Replaced the terminal primitive with a dependent feComposite, preserving the expected budget-exhaustion scenario and all strict rollback assertions.
+- Commit 3f3178b8e2363623d3f04c849e232cc7439aaf67; exact-head workflow run not yet returned. No passing result claimed.
+- Next: inspect current-head Test/Vet, then isolate the repeated BackgroundImage transparent output at active-frame selection → dependency graph → invocation snapshot → primitive lookup. Do not conflate it with the separate transformed filterRes and nested Pattern cache defects.
