@@ -4281,8 +4281,10 @@ func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, co
 					dy := float64(kx-targetX)*stepX.b + float64(ky-targetY)*stepY.b
 					sample := convolveSampleRGBA(src, float64(x)+dx, float64(y)+dy, edgeMode, preserveAlpha)
 					// SVG defines kernelMatrix in matrix order but applies it rotated 180 degrees.
-				weight := kernel[(rows-1-ky)*columns+(columns-1-kx)]
-					if weightScale > 0 { weight /= weightScale }
+					weight := kernel[(rows-1-ky)*columns+(columns-1-kx)]
+					if weightScale > 0 {
+						weight /= weightScale
+					}
 					for channel := 0; channel < 4; channel++ {
 						sums[channel] += sample[channel] * weight
 					}
