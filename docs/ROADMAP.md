@@ -1224,3 +1224,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Existing repository coverage already includes render-level `linearRGB`/sRGB KUL parity and distinction (`TestConvolveMatrixKernelUnitLengthPreservesColorInterpolation`); this increment therefore focuses on missing geometry/resampling assertions rather than duplicating that test.
 - Exact-HEAD CI for the prior commit was still queued at last poll; the new commit requires a fresh run. Local Go execution is unavailable, so test execution remains unverified pending CI.
 - **Plan status:** parser, edge modes, preserveAlpha, anisotropic/fractional KUL sampling, affine phase/round-trip, objectBoundingBox mapping and identity resampling — tests authored; CI validation pending. Color interpolation render-level behavior — existing test present, CI validation pending. Remaining: non-identity resample boundaries/transparent fringe, objectBoundingBox render-level KUL and filterRes combinations, broader SVG protocol matrix.
+
+
+## L2533 — render-level objectBoundingBox kernelUnitLength (2026-12-21)
+
+- Added a public-renderer regression test in the existing convolve lattice test group. A filtered group with an 8×4 object bounding box is rendered using two distinct fractional `kernelUnitLength` values; the resulting pixels must differ because the primitive-space sample distance is scaled by the object bounds.
+- This complements the direct affine-composition tests from L2532: one verifies the mapping matrix, the other exercises the mapping through `Render` and the filter pipeline.
+- Commit: `2c245f4a4b768abbcd5003540cc0a777a4738d26`.
+- Run #18879 (`50781483627`) was queued for the previous code commit and was still pending at last poll; this newer commit requires a fresh exact-HEAD run. Do not count queued/cancelled runs as passing.
+- **Plan status:** direct and render-level objectBoundingBox KUL coverage — authored, CI pending; affine lattice and source/output resampling — authored, CI pending; existing linearRGB/sRGB KUL render parity — present, CI pending. Remaining: non-identity resampling transparent fringe and filterRes interaction; full protocol coverage remains open.
