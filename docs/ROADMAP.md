@@ -1871,3 +1871,16 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 代码检查确认 `resampleFilterSurfaceToRaster` 与 `makeBackgroundAlphaRasterSurface` 的像素中心映射公式一致；两者都使用 raster pixel center → device coordinate → subtract 0.5 的采样约定。暂不更改这两处重复公式，以免在根因未证实时制造新的坐标差异。
 - 计划拆分并排序：A) filterRes 仿射边缘与内部像素语义验证；B) Background 事务提交/失败回滚与重试发布；C) feImage 临时预算和 Pattern 缓存生命周期。A 先完成最小可复现实验，B/C 各自添加定向回归测试。CI 的 Vet 已通过但 Test 失败；run #19046 对应旧提交 `b345657d`，不是当前 HEAD 的验证结果。当前 HEAD `98a184ee` 尚无对应的完整 CI 结论。
 - 状态：失败证据细化完成；根因仍待复现；本轮未修改生产代码，未宣称修复或测试通过。
+
+
+### Background filterRes 输入路径交叉验证 — 2026-12-22
+
+- 复核现有回归测试（不重复新增测试文件）：
+  - `TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop` 覆盖恒定 alpha 的 filterRes 输入/输出往返。
+  - `TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters` 明确固定锐利 alpha 阶跃在栅格采样及回采样时的预期插值值。
+  - `TestBackgroundAlphaInvocationMatchesDirectFilterResSampling` 验证 invocation 的 BackgroundImage / BackgroundAlpha 与直接采样路径一致。
+  - `TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges` 验证仿射边界上 BackgroundAlpha 与 BackgroundImage 的 alpha 通道逐像素一致。
+- 由此修正上一轮的诊断优先级：目前没有证据表明 BackgroundAlpha 专用输入采样与 BackgroundImage 输入采样彼此不一致；已有测试专门约束了两者一致性。CI 中的异常更可能发生在输入之后的 primitive 计算、filterRes 输出回采样、最终 filter region/clip 组合，或集成测试选取的像素本身位于低分辨率采样边缘。不能再把问题简单归因于“背景输入双重采样”。
+- 已检查 `compositeSVGFilterRasterSurface`：它先将 filterRes 结果回采样到 deviceScratch，再按整数 filter region 和独立的仿射 clip predicate 合成。后续应分别观察 primitive graph 的最终 raster 像素、回采样后的 deviceScratch 像素、clip 前后目标像素；在这三层中定位第一次出现偏差的位置。
+- 下一步按最小侵入方式推进：在现有 `background_test.go` 的仿射集成测试中增加/调整同一 fixture 的诊断探针（不新建零散测试文件），分别选取明确位于区域内部、靠近边界和区域外部的像素；若集成输出预期与 filterRes 的采样语义冲突，修正测试预期而不是强行让 filterRes 与 device-raster 完全等价；若中间 raster 正确而 deviceScratch 错误，再修复回采样；若 clip 前后错误，再修复 clip/compositor。
+- 状态：输入路径一致性证据已核实；偏差首次出现的执行阶段待定位；尚未修改生产代码，也未在本环境执行 Go 测试。当前 main HEAD 为 `f12fe91d2441cea7c11fc567f2bf583b3e0a6493`，最近可见的 CI run 仍对应旧 SHA，不能据此宣称当前 HEAD 通过。
