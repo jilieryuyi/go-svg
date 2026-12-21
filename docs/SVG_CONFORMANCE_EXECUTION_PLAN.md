@@ -1457,3 +1457,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Reviewed the current dependency planner, primary primitive closure, SourceGraphic requirement, input lookup, and Porter-Duff `in` compositor against the staged three-step fixture. The graph is connected (primitive 3 → primitive 2 → primitive 1), and both built-in Background inputs should be identified as primary dependencies. This review does not establish runtime correctness.
 - CI #19025 remains `in_progress` without an update since 2026-12-21 16:01:50Z; #19026 remains `pending` without jobs. Exact-head test validation is blocked by runner state, not accepted.
 - No speculative production change. Keep BackgroundImage/Alpha, nested feImage/Pattern, transformed filterRes, and rollback defects open until reproducible focused evidence and completed exact-head CI are available.
+
+
+## L2621 — Update from completed CI failure (2026-12-22)
+
+- #19025 completed with failure (2,886 failure records). The earliest reported faults span BackgroundAlpha/BackgroundImage, transformed/filterRes region handling, nested feImage/Pattern isolation, and temporary-surface rollback. Repeated BackgroundImage still produces transparent output; later failures also cover ClipPath and Use.
+- The staged three-checkpoint regression test is running in #19026 and has not returned results. Keep its three checkpoints as the next diagnostic gate; do not make a speculative production change before the earliest checkpoint is known.
+- Updated execution order: Background input dependency/materialization → region/filterRes mapping → nested feImage/Pattern snapshot ownership → rollback/budget behavior → remaining ClipPath/Use and other SVG 1.1/2.0 coverage. Test grouping policy unchanged.
