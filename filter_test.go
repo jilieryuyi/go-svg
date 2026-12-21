@@ -671,6 +671,7 @@ func TestFilterPrimitiveDeviceRadiiCoordinateTransforms(t *testing.T) {
 		allowRotation bool
 		wantX, wantY float64
 		wantErr bool
+		wantPassThrough bool
 	}{
 		{name:"diagonal object bounding box", transform:matrix{a:8,d:4}, x:.1,y:.2,wantX:.8,wantY:.8},
 		{name:"axis swap", transform:matrix{b:3,c:5}, x:.1,y:.2,wantX:1,wantY:.3},
@@ -14462,8 +14463,8 @@ func TestParseConvolveMatrixKernelResourceAndNumericBoundaries(t *testing.T) {
 		{name: "finite kernel coefficient above former cap", order: "1", kernel: "16.0001"},
 		{name: "negative finite kernel coefficient above former cap", order: "1", kernel: "-16.0001"},
 		{name: "finite kernel coefficient far beyond former cap", order: "1", kernel: "1e300"},
-		{name: "too few coefficients", order: "2 2", kernel: "1 2 3", wantErr: true},
-		{name: "too many coefficients", order: "1", kernel: "1 2", wantErr: true},
+		{name: "too few coefficients passes through", order: "2 2", kernel: "1 2 3", wantPassThrough: true},
+		{name: "too many coefficients passes through", order: "1", kernel: "1 2", wantPassThrough: true},
 		{name: "tiny positive divisor remains finite", order: "1", kernel: "1", divisor: "1e-300"},
 		{name: "large finite bias remains finite", order: "1", kernel: "1", bias: "1e300"},
 		{name: "divisor underflow to zero is rejected by numeric parser", order: "1", kernel: "1", divisor: "1e-9999", wantErr: true},
@@ -14479,10 +14480,84 @@ func TestParseConvolveMatrixKernelResourceAndNumericBoundaries(t *testing.T) {
 				return
 			}
 			if err != nil { t.Fatalf("parseConvolveMatrix(): %v", err) }
+			if tc.wantPassThrough {
+				if columns != 0 || rows != 0 || len(kernel) != 0 {
+					t.Fatalf("mismatched kernel should return pass-through marker, got %dx%d with %d coefficients", columns, rows, len(kernel))
+				}
+				return
+			}
 			if len(kernel) != columns*rows { t.Fatalf("kernel coefficient count = %d, want %d for %dx%d", len(kernel), columns*rows, columns, rows) }
 			if divisor == 0 || math.IsNaN(divisor) || math.IsInf(divisor, 0) { t.Fatalf("invalid parsed divisor: %v", divisor) }
 			if math.IsNaN(bias) || math.IsInf(bias, 0) { t.Fatalf("invalid parsed bias: %v", bias) }
 		})
+	}
+}
+
+
+func TestParseConvolveMatrixKernelCountMismatchIsProfileSpecific(t *testing.T) {
+	for _, tc := range []struct {
+		name, order, kernel string
+	}{
+		{name: "too few", order: "2 2", kernel: "1 2 3"},
+		{name: "too many", order: "1", kernel: "1 2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+				"order": tc.order, "kernelMatrix": tc.kernel,
+			}}
+			_, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(node, SVGVersion2)
+			if err != nil || columns != 0 || rows != 0 {
+				t.Fatalf("SVG 2 mismatch should be pass-through, got dimensions %dx%d and error %v", columns, rows, err)
+			}
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node, SVGVersion11); err == nil {
+				t.Fatal("SVG 1.1 strict profile should reject mismatched kernel coefficient count")
+			}
+		})
+	}
+}
+
+func TestSVGConvolveMatrixKernelCountMismatchRendersAsPassThrough(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs><filter id="mismatch"><feConvolveMatrix order="2 2" kernelMatrix="1 2 3"/></filter>
+		<filter id="chain">
+			<feConvolveMatrix order="2 2" kernelMatrix="1 2 3" result="identity"/>
+			<feOffset in="identity" dx="1" dy="0"/>
+		</filter>
+		<filter id="offset"><feOffset dx="1" dy="0"/></filter></defs>
+		<rect width="12" height="8" fill="white"/>
+	</svg>`
+	// The actual filter is applied to painted geometry so both the direct
+	// pass-through and the following primitive consume the same SourceGraphic.
+	render := func(filterID string, version SVGVersion) *image.RGBA {
+		t.Helper()
+		source := strings.Replace(document,
+			`<rect width="12" height="8" fill="white"/>`,
+				`<rect width="12" height="8" fill="white" filter="url(#`+filterID+`)"/>`, 1)
+		opts := DefaultOptions()
+		opts.Width, opts.Height, opts.SVGVersion = 12, 8, version
+		img, err := Render([]byte(source), opts)
+		if err != nil { t.Fatalf("Render(filter=%q, version=%v): %v", filterID, version, err) }
+		return img
+	}
+	identity := render("mismatch", SVGVersion2)
+	plain, err := Render([]byte(strings.Replace(document,
+		`<rect width="12" height="8" fill="white"/>`,
+		`<rect width="12" height="8" fill="white"/>`, 1)), Options{Width: 12, Height: 8})
+	if err != nil { t.Fatalf("Render(plain): %v", err) }
+	if !bytes.Equal(identity.Pix, plain.Pix) {
+		t.Fatal("mismatched feConvolveMatrix output differs from unfiltered SourceGraphic")
+	}
+	chained := render("chain", SVGVersion2)
+	expected := render("offset", SVGVersion2)
+	if !bytes.Equal(chained.Pix, expected.Pix) {
+		t.Fatal("mismatched feConvolveMatrix did not pass its input to the following primitive")
+	}
+	opts := DefaultOptions()
+	opts.Width, opts.Height, opts.SVGVersion = 12, 8, SVGVersion11
+	if _, err := Render([]byte(strings.Replace(document,
+		`<rect width="12" height="8" fill="white"/>`,
+		`<rect width="12" height="8" fill="white" filter="url(#mismatch)"/>`, 1)), opts); err == nil {
+		t.Fatal("SVG 1.1 strict profile should reject mismatched kernelMatrix")
 	}
 }
 
