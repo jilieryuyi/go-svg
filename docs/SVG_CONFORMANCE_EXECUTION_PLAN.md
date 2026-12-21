@@ -807,3 +807,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - LinearRGB conversion and existing temporary-surface budget cleanup remain in the execution path; the affine branch avoids allocating the separable scratch surface.
 - **Status:** code and regression tests committed; exact-HEAD CI pending. Runtime correctness and full SVG conformance are not yet certified.
 - **Next:** inspect exact-HEAD CI results; add an independent 2D oracle covering erosion, non-uniform affine transforms and fractional radii; then audit displacement-map affine sampling.
+
+
+## L2606 — Morphology affine sampling and filterRes validation (2026-12-21)
+
+- Corrected Morphology preflight: it now validates finite/invertible primitive-space geometry but defers the 32-raster-pixel safety cap until the execution matrix includes the active `filterRes` mapping. This avoids rejecting a valid large user-space radius that is reduced by a lower-resolution intermediate raster; execution still checks the actual raster-space extent before building the sampling footprint.
+- Added grouped `filter_test.go` regressions for affine erosion, transparent exterior samples, reflected/non-uniform transforms with fractional radii, and the composed filterRes raster extent.
+- **Status:** implementation and tests committed; CI for this exact commit pending. These tests have not yet been reported as passing.
+- **Next:** inspect CI; add end-to-end SVG 1.1 filterRes Morphology coverage and compare affine results against an independent reference; continue displacement-map transform auditing.

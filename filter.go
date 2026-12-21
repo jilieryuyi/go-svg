@@ -1292,10 +1292,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if rx > 0 && ry > 0 {
 				primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 				if unitErr != nil { return unitErr }
-				extentX, extentY, extentErr := filterPrimitiveMorphologyExtents(primitiveUnitsTransform, rx, ry)
-				if extentErr != nil { return extentErr }
-				if math.Ceil(extentX) > 32 || math.Ceil(extentY) > 32 {
-					return fmt.Errorf("SVG filter morphology radius exceeds limit")
+				// Validate the primitive-space kernel here, but enforce the
+				// raster-pixel work limit only after filterRes has been composed
+				// into the execution matrix below. filterRes can either enlarge
+				// or reduce the effective pixel radius.
+				if _, _, extentErr := filterPrimitiveMorphologyExtents(primitiveUnitsTransform, rx, ry); extentErr != nil {
+					return extentErr
 				}
 			}
 			// Even when the radius disables the primitive, malformed operator

@@ -56275,6 +56275,58 @@ func TestMorphologyRGBAAffineUsesTransformedRectangularKernel(t *testing.T) {
 	}
 }
 
+func TestMorphologyRGBAAffineErosionAndTransparentExterior(t *testing.T) {
+	bounds := image.Rect(0, 0, 9, 9)
+	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 9; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: 200, G: 200, B: 200, A: 255})
+		}
+	}
+	src.SetRGBA(4, 4, color.RGBA{})
+	transform := matrix{a: 1, b: 0.25, c: 0.5, d: 1}
+	morphologyRGBAAffine(dst, src, transform, 1, 1, false)
+	if got := dst.RGBAAt(3, 3); got.A != 0 {
+		t.Fatalf("erosion must include transparent sample at transformed offset (1,1), got %#v", got)
+	}
+	if got := dst.RGBAAt(0, 0); got.A != 0 {
+		t.Fatalf("erosion must treat samples outside source as transparent, got %#v", got)
+	}
+}
+
+func TestMorphologyRGBAAffineSupportsReflectionsAndFractionalRadii(t *testing.T) {
+	bounds := image.Rect(0, 0, 11, 11)
+	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	src.SetRGBA(5, 5, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	transform := matrix{a: -1.5, b: 0.2, c: 0.3, d: 0.75}
+	morphologyRGBAAffine(dst, src, transform, 0.8, 1.2, true)
+	if got := dst.RGBAAt(4, 5); got.A != 255 {
+		t.Fatalf("reflected fractional kernel should include offset (-1,0), got %#v", got)
+	}
+	if got := dst.RGBAAt(7, 5); got.A != 0 {
+		t.Fatalf("reflected fractional kernel should exclude offset (2,0), got %#v", got)
+	}
+}
+
+func TestMorphologyAffineExtentsIncludeFilterResRasterScale(t *testing.T) {
+	userBounds := image.Rect(0, 0, 100, 80)
+	space, err := newSVGFilterRasterSpace(userBounds, 20, 40)
+	if err != nil { t.Fatalf("new filterRes raster space: %v", err) }
+	primitive := matrix{a: 1, b: 0.25, c: 0.5, d: 1}
+	raster, err := svgFilterRasterMatrix(space, primitive)
+	if err != nil { t.Fatalf("compose morphology raster transform: %v", err) }
+	gotX, gotY, err := filterPrimitiveMorphologyExtents(raster, 2, 3)
+	if err != nil { t.Fatalf("compute raster morphology extents: %v", err) }
+	wantX := math.Abs(raster.a)*2 + math.Abs(raster.c)*3
+	wantY := math.Abs(raster.b)*2 + math.Abs(raster.d)*3
+	if math.Abs(gotX-wantX) > 1e-12 || math.Abs(gotY-wantY) > 1e-12 {
+		t.Fatalf("raster morphology extents = (%v,%v), want (%v,%v)", gotX, gotY, wantX, wantY)
+	}
+	if gotX >= 2 || gotY >= 2 {
+		t.Fatalf("downsampled filterRes should reduce morphology extents, got (%v,%v)", gotX, gotY)
+	}
+}
+
 
 func TestSVGFilterMorphologySupportsAxisAlignedTargetScale(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><defs><filter id="f"><feMorphology operator="dilate" radius="1"/></filter></defs><rect x="2" y="2" width="2" height="2" fill="red" transform="scale(2)" filter="url(#f)"/></svg>`)
