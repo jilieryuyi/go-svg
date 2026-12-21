@@ -2040,3 +2040,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | exact-head Go Test/Vet | 待 CI 执行 | 0% | #19072 对 2125a863 Pending、jobs=0；#19065 对旧 SHA 318f3508 的 Test 仍 In progress，不替代当前 SHA 验证 |
 
 本轮仅更新审计记录，未将静态 import 检查等同于 go test/go vet 通过。
+### 2026-12-22 追加：Run #19065 失败分组与 filterRes 观测计划
+
+| 计划项 | 状态 | 完成度 | 证据 / 下一步 |
+|---|---|---:|---|
+| Run #19065 旧 SHA 诊断 | 已取得 Test FAIL / Vet PASS | 100%（诊断获取） | SHA 318f3508；2,837 条测试失败记录，跨多个模块，需分组而非归为单一根因 |
+| 仿射 filterRes BackgroundAlpha/Image | 根因未定位 | 40% | 复现 RGBA(72,92,0,164) 与非黑 BackgroundImage；按输入 materialization、primitive output、device reconstruction/composite 三阶段定位首次偏差 |
+| unavailable feImage lifecycle 矩阵 | 等待 exact-head CI | 95%（测试编写） | Run #19072 对 SHA 2125a863 Queued，jobs=0；未执行不得验收 |
+
+当前 exact-head 代码验证仍未开始。#19065 属于旧 SHA，仅作为失败分组和定位证据；CI 队列状态不停止计划，但本批先完成源码链路审计，不提交会替换 pending run 的新代码。
