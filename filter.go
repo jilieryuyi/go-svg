@@ -1687,11 +1687,50 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return nil, boundsErr
 			}
 
-			// applySVGFilter is entered after renderNodeContent has composed
-			// the target's local transform into m. Reusing m avoids applying
-			// transform/transform-origin a second time to spatial paint fields.
-			localToDevice := m
+			// applySVGFilter is called from renderNode before renderNodeContent
+			// applies the target's local transform. Reconstruct that transform
+			// for spatial paint sampling; SourceGraphic is separately re-rendered
+			// from the parent matrix so its transform is applied exactly once.
+			transformViewportWidth, transformViewportHeight := viewportWidth, viewportHeight
+			if n.name == "svg" {
+				transformViewportWidth, transformViewportHeight = parentViewportWidth, parentViewportHeight
+			}
+			var targetViewBox floatBounds
+			targetHasViewBox := false
+			if n.name == "svg" {
+				vx, vy, vw, vh, present, viewErr := parseViewBox(n.attrs["viewBox"])
+				if viewErr != nil {
+					releasePaint()
+					return nil, viewErr
+				}
+				if present && vw >= 0 && vh >= 0 {
+					targetViewBox = floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}
+					targetHasViewBox = true
+				}
+			}
+			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+				transformViewportWidth, transformViewportHeight, paintStyle.fontSize, rootFontSize,
+				budget, parent, targetViewBox, targetHasViewBox)
+			if transformErr != nil {
+				releasePaint()
+				return nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
+			}
+			localToDevice, composeErr := multiplyFiniteMatrices(m, targetTransform)
+			if composeErr != nil {
+				releasePaint()
+				return nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
+			}
 			targetVisible := true
+			if n.name == "svg" {
+				var viewportErr error
+				localToDevice, targetVisible, viewportErr = nestedSVGViewportMatrix(n, localToDevice,
+					viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight,
+					paintStyle.fontSize, rootFontSize, paintStyle.xHeight)
+				if viewportErr != nil {
+					releasePaint()
+					return nil, viewportErr
+				}
+			}
 			if targetVisible && paintBounds.usable() && localToDevice.finite() {
 				sampleBounds := paintSurface.Bounds().Intersect(region)
 				for y := sampleBounds.Min.Y; y < sampleBounds.Max.Y; y++ {
