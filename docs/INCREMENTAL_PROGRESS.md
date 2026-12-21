@@ -1827,3 +1827,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Updated parser validation from `<= 0` to `< 0`; grouped tests now accept zero and reject -1. Kept positive-large clamping to 9 and big-integer overflow safety.
 - Commits: `f5c6f682070de8d191b520976fb24361bf8b0868`, `80cce8e19e1d7536772b61786e410a771042202a`.
 - This explicitly supersedes the prior log line that classified zero as invalid. Validation remains pending latest-head CI.
+
+
+## 2026-12-21 — feTurbulence zero-octave output mapping regression
+
+- Added `TestRenderTurbulenceZeroOctavesUsesZeroSumMapping` to the existing `filter_test.go`: zero-octave turbulence yields transparent black; zero-octave fractal noise maps zero sum to 0.5 and verifies the premultiplied 8-bit RGBA result `(64,64,64,128)`.
+- This tests the semantic output of the zero-iteration path, complementing the SVG-level parameter acceptance test. No new test file and no production code changed.
+- Commit: `79602dfcc5cefd21c809f2d15bbe7be1d5356634`.
+- Validation: latest test execution remains pending; no local Go test execution available. Keep `feTurbulence` matrix in progress until exact-source CI and reference comparison are complete.
