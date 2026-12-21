@@ -1149,3 +1149,4 @@ Last updated: 2026-12-21
 - Fix commit: `8d26f1ac9e21ec8b42125c0fe6f808938628fc09`.
 - Plan status: nil-map panic diagnosis — **complete**; fix — **committed**; fresh Test/Vet — **pending**; unrelated/remaining CI test failures — **triage required**; full SVG conformance — **not complete**.
 - Next: inspect fresh CI to ensure panic is eliminated, then group remaining failures by subsystem and fix root causes incrementally.
+- Regression refinement commit `46c0954b281bcf7e9ec31d9bc9528b66d46fc3b5`: the existing hard-clip test now starts with all three result maps nil and verifies named-result publication initializes them successfully.
