@@ -2113,3 +2113,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - CI follow-up: Run #19082 for preceding test commit `6bd6709d` remains Queued (job `test` queued, no steps/logs). Exact-head lookup for this commit returned no run. Runtime Test/Vet remain unverified.
 - Status: regression authored 100%; exact-head Test/Vet 0%; independent renderer 0%; protocol acceptance open. No overall coverage percentage is claimed.
 - Next: exercise inverse-mapped defaults with rotated + skewed transforms and fractional translation together; then inspect whether Actions begins running the queued SHA-isolated job and diagnose the CI queue if it remains stalled.
+
+## L2557 — combined rotated/skewed affine inverse mapping with fractional translation (2026-12-22)
+
+- Added `TestSVGFilterPrimitivePartialDefaultsInverseMapRotatedSkewedFractionalTransform` to existing `filter_test.go`; no new test file.
+- Combines cross-axis affine terms, non-uniform scaling, skew, and fractional translation. It inverse-maps integer device-space input bounds to fractional primitive-space defaults, checks that explicit `x` replaces only its own component, then validates forward transformation, outward rounding, and viewport clipping.
+- Expected output: `image.Rect(7, 0, 33, 66)`.
+- Test commit: `25b9160d8ef2a1712425e8a000041b2662fe92b7`.
+- CI: exact-head lookup returned no run. The previous Run #19082 for commit `6bd6709d` is still queued with no steps/logs. Runtime Test/Vet are unverified; CI queue remains an active blocker for validation, not implementation.
+- Status: regression authored 100%; exact-head runtime validation 0%; independent renderer 0%; protocol acceptance open.
+- Next: audit primitive input-region propagation for named results and multi-input primitives against SVG Filter Effects semantics; keep the CI queue under observation and avoid claiming any new test passed before execution.
