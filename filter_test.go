@@ -60029,3 +60029,35 @@ func TestSVGCompositeArithmeticPreservesCancellationWithExtremeCoefficients(t *t
 		})
 	}
 }
+
+
+func TestSVGCompositeArithmeticExtremeCoefficientsWithMixedAlphaAndChannels(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	a, b := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	a.SetRGBA(0, 0, color.RGBA{R: 128, G: 64, B: 32, A: 128})
+	b.SetRGBA(0, 0, color.RGBA{R: 32, G: 128, B: 192, A: 192})
+
+	cases := []struct {
+		name string
+		coefficients [4]float64
+		want color.RGBA
+	}{
+		{"positive saturation", [4]float64{1e308, 1e308, 1e308, 1e308}, color.RGBA{R: 255, G: 255, B: 255, A: 255}},
+		{"negative cancellation", [4]float64{1e308, -1e308, 1e308, -1e308}, color.RGBA{}},
+	}
+	for _, tc := range cases {
+		for _, colorSpace := range []string{"sRGB", "linearRGB"} {
+			t.Run(tc.name+"/"+colorSpace, func(t *testing.T) {
+				dst := image.NewRGBA(bounds)
+				if colorSpace == "linearRGB" {
+					compositeFilterSurfacesLinearRGB(dst, a, b, "arithmetic", tc.coefficients)
+				} else {
+					compositeFilterSurfaces(dst, a, b, "arithmetic", tc.coefficients)
+				}
+				if got := dst.RGBAAt(0, 0); got != tc.want {
+					t.Fatalf("mixed-alpha extreme arithmetic result = %#v, want %#v", got, tc.want)
+				}
+			})
+		}
+	}
+}
