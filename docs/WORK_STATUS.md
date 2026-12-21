@@ -1163,3 +1163,9 @@ Last updated: 2026-12-21
 - Preserved test-file grouping; no new test file.
 - Commit: `e57aa6baa032776c67efae8ee09e017ab9f447f1`.
 - Status: test additions committed; CI pending. No claim of test pass until the new commit's workflow completes.
+## L2572 — CI evidence and failure triage (2026-12-21)
+
+- CI #18787 (source `c8a89988b5ffc4ed0cc4e8f4ad0c01c88fa11e57`): Test **failed** after 114.355s; Vet **passed**. Failures span Filter/Background snapshots, primitive regions, feImage, Pattern, Use, CSS, geometry, and more. This is a broad baseline failure set, not evidence that the just-added feImage code alone caused the failures.
+- CI used Go 1.23.0, matching `go.mod`; no Go version change is justified by this log.
+- CI #18788 (source `e57aa6baa032776c67efae8ee09e017ab9f447f1`) was still running; feImage expanded test matrix not yet verified.
+- Plan status: feImage non-graphics implementation — committed, CI verification pending; resource-target test matrix — committed, CI pending; broad suite — failing; next development unit is a reproducible Filter Effects failure cluster, with one root cause fixed and regression tested at a time.
