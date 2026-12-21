@@ -1018,3 +1018,12 @@
 - SourceGraphic 的 filterRes 路径先在 device bounds 绘制，再按整数 region 裁剪并重采样；最终输出再从 filterRes raster 重采样回 device surface，并执行精确 filterRegionClip。由此可以排除“最终输出完全没有连续 Filter region clip”的假设，但尚不能证明中间 primitive 的区域裁剪/输入采样对仿射变换边界具有正确语义。
 - 本轮没有找到足以支持生产代码修改的确定性根因；不改矩阵、采样公式或测试期望。下一步在端到端 fixture 中对照 filterRes raster 的像素中心落点与 filterRegionClip 的 device pixel center 集合，并分别检查 BackgroundImage/BackgroundAlpha 与 SourceGraphic 输入在 region AABB 边缘的样本。
 - Run #19288（SHA `00996c0c90b1b78720fcca2d12748552b90877a5`）仍处于 Test in_progress；Vet 与诊断 artifact 尚未开始。DEV-040：关键执行链追踪 100%；边界样本差异定位 0%；生产修复 0%；CI 验收待完成。
+
+
+## 2026-12-22 — DEV-041：filterRes 仿射坐标系修复
+
+- 根因依据：SVG 1.1 §15.5 明确要求 Filter region 的 X/Y 轴与被引用元素当前用户坐标系的 X/Y 轴平行。旧实现将变换后的 device AABB 直接缩放为 filterRes 栅格，旋转/错切后栅格方向与规范不符。
+- 已在 `filter.go` 引入 Filter region 几何信息（filterToDevice、x/y/width/height），构造 filterRes raster 时先在 Filter 自身坐标系建立像素网格，再通过完整仿射矩阵映射到 device；device AABB 只用于分配/迭代。
+- 修正 device 子区域到 filterRes 栅格的保守映射，使用四个角计算仿射包围范围，避免错切/旋转时只映射两个对角点而漏掉像素。
+- 新增 `TestSVGFilterResRasterFollowsAffineFilterCoordinateSystem`，覆盖错切变换下 raster→device 样本位置、正反变换 round-trip、四角子区域映射。既有端到端 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` / `...BackgroundImage` 保留作为行为回归。
+- 状态：实现与测试代码已提交；尚未获得 Go 编译、单测、全量测试或 Vet 结果。需以新 SHA 的 CI 为准。DEV-041：规范根因识别 100%；仿射 raster 映射实现 100%；单测编写 100%；CI 验证 0%；端到端回归验收 0%；完整 SVG 协议覆盖仍在推进。

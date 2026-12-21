@@ -4034,3 +4034,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - SourceGraphic 的 filterRes 输入路径先在 device bounds 绘制，再按整数 AABB 裁剪并重采样；最终结果从 filterRes raster 重采样回 device surface。尚未验证 primitive 中间子区域和两种 backdrop 输入在仿射 region 边缘的采样语义。
 - 暂无确定根因，不修改生产矩阵、采样公式或测试期望。下一步对照 raster sample center 与最终 device pixel center predicate，并分别检查 BackgroundImage、BackgroundAlpha、SourceGraphic 在 AABB 边缘的输入值。
 - Run #19288（SHA `00996c0c90b1b78720fcca2d12748552b90877a5`）仍处于 Test in_progress，Vet/artifact pending。DEV-040：执行链追踪 100%；边界差异定位 0%；生产修复 0%；CI 验收待完成。
+
+
+## 2026-12-22 — DEV-041：filterRes 栅格对齐 Filter 仿射坐标系
+
+- 根据 SVG 1.1 §15.5 的坐标轴要求，确认旧实现将 device AABB 作为 filterRes 栅格坐标系，会在旋转/错切场景产生错误栅格方向。
+- `filter.go` 新增 Filter region 几何传递与仿射 raster context：filterRes 像素网格按 Filter 本身 x/y/width/height 建立，再经 filterToDevice 完整仿射映射；device AABB 只作为 surface allocation/iteration bound。
+- `userRectToRaster` 改为变换矩形四角求保守范围，避免仿射映射下两个对角点不足以覆盖四角极值。
+- `filter_test.go` 新增 `TestSVGFilterResRasterFollowsAffineFilterCoordinateSystem`，覆盖错切下 raster sample 坐标、逆向 round-trip 和四角 subregion bounds。
+- 提交：`fc503ceb`（生产实现），`4360e50d`（测试）。未在本地运行 Go tests（当前执行环境无仓库 checkout/Go runner）；必须等待 SHA `4360e50d` 的 CI 验证。
+- CI：Run #19289（`fc503ceb`）被后续提交取消；Run #19290（`4360e50d`）刚进入 pending。Run #19288 是旧 SHA `00996c0`，仍显示 in_progress，不作为本次修复的验证结果。
+- DEV-041：实现 100%；针对性单测编写 100%；编译/测试/Vet 验证 0%；端到端两个 affine FilterRes 场景验收 0%。
