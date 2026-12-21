@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Keep only the newest validation for a branch/ref. A SHA-specific group
-  # leaves every superseded push queued independently and can starve current main.
+  # Preserve every pushed revision's validation. Rapid documentation or test
+  # commits must not cancel the in-flight Test/Vet job before it reports results.
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
