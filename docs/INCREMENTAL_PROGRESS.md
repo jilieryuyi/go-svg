@@ -3091,3 +3091,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit `d1526cd9b7bbdabfcf20e2f67c0a70fdef2920f0`. Existing grouped regressions cover final nested viewport contribution, transformed/rotated viewport publication, and ancestor effects; no new test file added.
 - CI #19040 (`50852272711`) is pending for the fix. #19039 (`50851817682`) is pending for the affine filterRes parity test. #19038 (`50849856995`) has advanced from queued to in progress; no conclusions are available yet.
 - This is a confirmed root-cause correction by control-flow tracing and an existing failing regression, but it is not complete until exact-head CI executes successfully.
+
+
+## L2645 — CI queue reconciliation after viewport fix (2026-12-22)
+
+- Run #19038 (`50849856995`) for `ba286ef86ac025c027ffb867e78af42fba38a56d` advanced to **in_progress**; its Test step is running, Vet has not started. No result is available yet.
+- Run #19039 (`50851817682`) for the affine parity fixture was **cancelled** when the newer source commit superseded its pending slot. The fixture is included in the later exact-head run.
+- Run #19040 (`50852272711`) for `d1526cd9b7bbdabfcf20e2f67c0a70fdef2920f0` is **pending**. It includes both the affine parity test and the nested SVG viewport publication fix.
+- This is an execution queue update only. Neither REC-02 nor REC-03 is complete until #19040 (or a later exact-head run containing both changes) finishes with Test and Vet passing.
