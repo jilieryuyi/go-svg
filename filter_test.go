@@ -14279,6 +14279,25 @@ func TestParseConvolveMatrixKernelResourceAndNumericBoundaries(t *testing.T) {
 	}
 }
 
+func TestParseConvolveMatrixScalesFiniteKernelWhenImplicitDivisorSumOverflows(t *testing.T) {
+	node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+			"order": "2 1", "kernelMatrix": "1e308 1e308",
+	}}
+	kernel, columns, rows, divisor, _, _, _, _, _, err := parseConvolveMatrix(node, SVGVersion2)
+	if err != nil {
+		t.Fatalf("parseConvolveMatrix() rejected finite coefficients with overflowing sum: %v", err)
+	}
+	if columns != 2 || rows != 1 {
+		t.Fatalf("kernel dimensions = %dx%d, want 2x1", columns, rows)
+	}
+	if len(kernel) != 2 || kernel[0] != 1 || kernel[1] != 1 {
+		t.Fatalf("scaled kernel = %v, want [1 1]", kernel)
+	}
+	if divisor != 2 {
+		t.Fatalf("scaled implicit divisor = %v, want 2", divisor)
+	}
+}
+
 func TestConvolveMatrixPreserveAlphaWithNonSquareKernelTargetAndDivisor(t *testing.T) {
 	bounds := image.Rect(-2, 3, 1, 5)
 	src := image.NewRGBA(bounds)
