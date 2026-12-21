@@ -702,3 +702,13 @@
 - CI：历史 #19247 的 Vet 成功、Test 失败；最近 XML 测试 SHA #19260（ID `50917446381`）检查时 Pending 且无 jobs。当前生产修复会触发新的 Go workflow，待检查精确 HEAD run/job。
 - 状态：clipPath 间接 use 根因定位与修复已提交；focused/full tests、Vet、当前 HEAD CI 待验证。历史日志中其余 use/viewport 失败仍保持开放，不因本次单点修复而关闭。
 - 后续顺序：先验收本次 clipPath 修复，再从 #19247 失败清单选择一组同源根因（优先 sibling use clip 状态隔离及 nested viewport preserveAspectRatio/offset composition）进行源码追踪；每次只合并可证明的修复，不批量改动或降低黄金断言。
+
+
+## 2026-12-22 增量检查点：修正 use 宿主 userSpaceOnUse 裁剪坐标系
+
+- 复核历史 Run #19247（ID `50913791047`）完整 Go Test 日志，确认 `TestUseSiblingInstancesKeepHostClipStateIsolated`、`TestUseTransformedSiblingInstancesKeepClipStateIsolated`、`TestUseChildLocalAndHostClipPathsComposeByIntersection` 等用例失败。失败像素集中显示 use 宿主裁剪区域被实例 x/y 偏移额外移动。
+- 根因：`renderNode` 的 clipPath 分支先将引用节点变换合入 `clipBase`，随后又将 `<use>` 的 x/y 加到 `userSpaceOnUse` clipBase。SVG 的 userSpaceOnUse 裁剪使用引用元素生效时的用户坐标系；use 的 x/y 负责定位被引用实例，不应再次平移宿主裁剪坐标系。objectBoundingBox 分支仍通过实例几何 bounds 体现位置。
+- 修复提交：`183fe049c5cf9e1822faed1792fbb5c8f4cdce08`。移除 userSpaceOnUse 分支中重复追加 use x/y 的矩阵，保留 use 节点自身 transform 及宿主矩阵。
+- 测试复用：`use_test.go` 中 sibling host clip isolation、transformed sibling isolation、child-local/host intersection、mixed-unit host clip 等既有像素级测试；未新增测试文件。
+- 验收状态：代码已提交；本地未运行 Go tests。精确 SHA 的 Actions 尚待启动/完成，不能标记为通过。历史失败仍需当前 SHA 的回归验证。
+- 下一步：优先检查本修复对 userSpaceOnUse / objectBoundingBox 混合裁剪的影响；随后处理嵌套 use viewport preserveAspectRatio 偏移组合。CI 失败不阻断继续开发，但不得将 pending/cancelled 视为通过。
