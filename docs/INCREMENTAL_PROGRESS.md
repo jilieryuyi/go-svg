@@ -3380,3 +3380,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `6bd6709d16f67d98e6d36298a7eb6c5fba4e6f64`; exact-head Actions lookup found a run, still requiring completed Test/Vet inspection.
 - No runtime or independent renderer acceptance claimed; global coverage percentage unchanged.
 - Next: rotated/skewed default input inverse mapping, singular/near-singular transform handling, then advance other SVG protocol modules.
+
+## L2556 — skewed input-subregion inverse mapping with partial primitive attributes (2026-12-22)
+
+- Added `TestSVGFilterPrimitivePartialDefaultsInverseMapSkewedInputRegion` to existing `filter_test.go`.
+- Covers skew + translation, fractional inverse-mapped default X edges, and per-component override semantics when only `x` is explicit.
+- Test commit: `7864fcadb6115d13260500f13efc5c981620aef1`.
+- CI: preceding Run #19082 remains queued with no job steps/logs; exact-head run lookup returned none. No Test/Vet pass claimed.
+- Next: combine rotation/skew/fractional translation in inverse-default mapping and re-check Actions queue behavior.
