@@ -1498,3 +1498,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 - Added an independent SourceGraphic render probe to the existing BackgroundImage test. The test now checks, in order: active frame identity, primary dependency graph and SourceGraphic allocation decision, actual target-subtree rendering, then the filter output. This should isolate whether the first transparent result comes from target rendering or subsequent BackgroundImage/primitive processing.
 - Commit `63f5f00` on `main`; CI #19029 pending. #19028 pending; #19027 in progress. Root cause remains open pending CI/test evidence.
+
+
+## L2627 — CI #19027 result recorded
+
+- #19027 (`e3a9440`) completed: Test failed, Vet passed. The first BackgroundImage read and both later checkpoints still produced transparent output; the failed-filter retry also left the destination unchanged. Other independent Background/feImage/Pattern/Use/geometry suites remain failing.
+- #19028 (`4d12af2`) was cancelled/superseded. #19029 (`63f5f00`) contains the new active-frame, dependency-graph and independent SourceGraphic probes and remains pending. Await its exact result before selecting a production fix.
