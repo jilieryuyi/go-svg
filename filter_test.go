@@ -62849,9 +62849,8 @@ func TestSVGFilterTurbulenceStitchAffineShearPreservesPrimitiveSamples(t *testin
 }
 
 // TestSVGFilterTurbulenceOmittedStitchRegionDefaultsToFilterRegionBeforeClip
-// distinguishes the primitive's inherited input period from the smaller
-// filter output clip. Omitted primitive-subregion components must inherit
-// from the input subregion, not the filter-clipped visible output rectangle.
+// verifies that a no-input feTurbulence primitive defaults to the complete
+// filter region, independently of the smaller filter-clipped visible output.
 
 
 // TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsUnderRotation
