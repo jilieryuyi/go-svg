@@ -1094,6 +1094,29 @@ func TestSVGFilterNumericAttributesRejectNonSVGWhitespace(t *testing.T) {
 	}
 }
 
+func TestSVGFilterNumberListsRejectNonSVGWhitespace(t *testing.T) {
+	tests := []struct {
+		name string
+		primitive string
+	}{
+		{name: "gaussian blur stdDeviation", primitive: `<feGaussianBlur stdDeviation=" 1"/>`},
+		{name: "color matrix values", primitive: `<feColorMatrix type="matrix" values="1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0 "/>`},
+		{name: "transfer tableValues", primitive: `<feComponentTransfer><feFuncR type="table" tableValues="0,0.5,1 "/></feComponentTransfer>`},
+		{name: "turbulence baseFrequency", primitive: `<feTurbulence baseFrequency="0.1 0.2"/>`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">` + tc.primitive + `</filter></defs>
+				<rect width="8" height="8" fill="red" filter="url(#f)"/>
+			</svg>`)
+			if _, err := Render(source, Options{Width: 8, Height: 8}); err == nil {
+				t.Fatalf("Render() accepted non-SVG whitespace in %s", tc.name)
+			}
+		})
+	}
+}
+
 func TestSVGFilterRegionValidatesAttributesForEmptyGeometry(t *testing.T) {
 	target := &svgNode{name: "rect", attrs: map[string]string{}}
 	for _, tc := range []struct {
