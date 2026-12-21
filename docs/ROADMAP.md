@@ -1359,3 +1359,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `31e126eef488b56938d67307c16ee8f9b7e807a1`.
 - **Plan status:** regression authored and committed; exact-head CI validation pending. Run #18895 for the prior head remains queued/cancelled by the subsequent push and is not evidence of a pass.
 - **Next:** validate this head; add non-uniform transformed objectBoundingBox and fractional lattice-origin cases, then proceed to the next Filter Effects primitives after convolution coverage is reviewed.
+
+
+## L2548 — non-uniform objectBoundingBox transform with fractional KUL (2026-12-21)
+
+- Added `TestSVGConvolveMatrixObjectBoundingBoxKernelUnitLengthNonUniformTransform` to the existing `filter_test.go` suite.
+- Exercises objectBoundingBox primitive units with a non-uniform target transform (`scale(1.5 0.5)`), a translated target, and fractional two-axis `kernelUnitLength`. The narrow primitive subregion is compared against the same pixels from the wide-region render.
+- Commit: `e9bcec55421dbd93796d77fe94893d5645d2ac90`.
+- **Plan status:** test committed; exact-head CI pending. The prior run #18896 was still executing its Test step when this follow-up commit was pushed, so its result is not a validation of this new HEAD.
+- **Next:** inspect the new exact-head CI result; add fractional lattice-origin and negative-origin regressions, then continue the SVG Filter Effects coverage audit.
