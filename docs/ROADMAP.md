@@ -393,3 +393,5 @@
 - 下一步：先取得精确 SHA 的 CI Test/Vet 证据并修复实际失败；随后开始按 SVG Filter Effects 规范逐条核对 primitive subregion 的坐标系、默认值、裁剪顺序和取整边界，补充独立渲染器差异用例。
 
 - 期望值复核：第二个亚像素用例的 X 包围区间为 [44,45)，已在后续测试提交 `bbbace5b0dc062bef287bb1babdc48d0cdc75363` 修正；该修正仍待精确 HEAD CI 验证。
+
+- CI 跟踪：修正后的测试 SHA `bbbace5b0dc062bef287bb1babdc48d0cdc75363` 对应 Run #18754（ID `50713838792`），当前 queued；Run #18753 对应未修正的初始测试 SHA，已 cancelled。当前没有可确认的 Test/Vet 结果。
