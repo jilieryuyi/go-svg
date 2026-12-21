@@ -405,3 +405,10 @@ Grouped regressions in `svg2image_test.go` now verify all seven shape elements u
 Normative source: [SVG 1.1 Second Edition, Appendix O (Feature Strings)](https://www.w3.org/TR/SVG11/REC-SVG11-20110816.pdf#page=814); see also [§5.8.3 requiredFeatures](https://www.w3.org/TR/SVG11/struct.html#RequiredFeaturesAttribute).
 
 **Classification:** implementation and tests authored; exact-HEAD execution pending. This is one feature-string capability, not completion of the ConditionalProcessing chapter or a global coverage increase.
+
+
+### ConditionalProcessing — verify requiredFeatures list semantics (2026-12-21)
+
+Added table-driven regression coverage for SVG 1.1 requiredFeatures tokenization and all-of matching: supported singleton and repeated tokens, tab/CR/LF/space separators, unsupported tokens in either position, comma non-separator behavior, case sensitivity, empty and whitespace-only lists. Tests are grouped in the existing `svg2image_test.go`.
+
+**Classification:** regression cases authored; exact-HEAD execution pending. This validates list semantics for the one currently advertised Shape URI and does not expand the advertised feature set.

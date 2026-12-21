@@ -2736,6 +2736,29 @@ func TestSVG11ConditionalProcessingRecognizesImplementedShapeFeature(t *testing.
 	}
 }
 
+func TestSVG11RequiredFeaturesUsesWhitespaceSeparatedAllOfSemantics(t *testing.T) {
+	shape := "http://www.w3.org/TR/SVG11/feature#Shape"
+	unsupported := "urn:renderer:unsupported"
+	cases := []struct { name string; value string; want bool }{
+		{name: "single supported feature", value: shape, want: true},
+		{name: "repeated supported feature", value: shape + " " + shape, want: true},
+		{name: "tab separated supported features", value: shape + "\t" + shape, want: true},
+		{name: "leading and trailing SVG whitespace", value: " \t" + shape + "\r\n ", want: true},
+		{name: "unsupported feature after supported feature", value: shape + " " + unsupported, want: false},
+		{name: "unsupported feature before supported feature", value: unsupported + " " + shape, want: false},
+		{name: "comma is not a feature separator", value: shape + "," + unsupported, want: false},
+		{name: "case sensitive feature URI", value: "http://www.w3.org/TR/SVG11/feature#shape", want: false},
+		{name: "empty list", value: "", want: false},
+		{name: "whitespace only list", value: " \t\r\n ", want: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := requiredFeaturesSupported(tc.value, supportedSVG11FeatureStrings); got != tc.want {
+				t.Fatalf("requiredFeaturesSupported(%q) = %t, want %t", tc.value, got, tc.want)
+			}
+		})
+	}
+}
 func TestSVG11ConditionalProcessingHonorsLanguageOnIndividualElement(t *testing.T) {
 	src := []byte(`<svg viewBox="0 0 10 10">
 		<a systemLanguage="en-US"><rect width="5" height="10" fill="red"/></a>

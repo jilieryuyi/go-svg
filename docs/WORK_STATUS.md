@@ -807,3 +807,10 @@ Last updated: 2026-12-21
 - `requiredFeatures` continues to use all-of semantics and fail-closed handling. No unsupported feature string or aggregate `SVG-static` capability is advertised.
 - Added grouped rendered-output checks for rect/circle/ellipse/line/polyline/polygon/path and updated `<switch>` precedence coverage in `svg2image_test.go`.
 - Evidence state: implementation/test authored; current main exact-HEAD CI must execute before acceptance. SVG 1.1 chapter-level and global verified coverage remain unchanged.
+
+
+## 2026-12-21 — L2503 requiredFeatures list semantics
+
+- Added table-driven tests for SVG 1.1 requiredFeatures whitespace-separated all-of behavior and fail-closed edge cases.
+- Test placement: existing `svg2image_test.go`.
+- Exact-HEAD CI execution pending; no verified-coverage increase until successful.

@@ -1485,3 +1485,10 @@
 - Updated the existing `svg2image_test.go` switch regression so the supported Shape candidate is selected before unsupported `requiredExtensions` and empty-list candidates. Added one grouped public-render matrix covering all seven shape elements with `requiredFeatures`.
 - **Status:** implementation and tests committed in one batch; focused/full Go execution and exact-HEAD Actions are pending. Do not advance verified coverage until the run completes.
 - Test organization remains consolidated in `svg2image_test.go`; no one-case test file was added.
+
+
+## L2503 — ConditionalProcessing: requiredFeatures token-list conformance tests (2026-12-21)
+
+- Added table-driven cases for SVG whitespace tokenization and all-of semantics, including mixed supported/unsupported URIs, URI case sensitivity, comma handling, and empty lists.
+- Kept the tests in `svg2image_test.go`; no new test file.
+- **Status:** tests committed; exact-HEAD CI pending. Feature support scope remains limited to the verified Shape feature string.
