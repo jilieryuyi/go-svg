@@ -3995,9 +3995,6 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 		if parseErr != nil {
 			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix number")
 		}
-		if math.Abs(value) > 16 {
-			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix kernel value exceeds limit")
-		}
 		kernel = append(kernel, value)
 		offset = end
 		whitespaceStart := offset
