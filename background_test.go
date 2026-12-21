@@ -5533,7 +5533,7 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 	destinationBefore := append([]byte(nil), dst.Pix...)
 	useStack := make(map[string]bool)
 
-	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter")
+	err := applySVGFilter(dst, target, inheritedSVGStyleForNode(target), identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("first filter evaluation error = %v, want ErrTemporaryPixelLimit", err)
 	}
@@ -5554,7 +5554,7 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 	// rather than retaining any state from the failed invocation.
 	backdrop.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
 	filter.children = filter.children[:1]
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter"); err != nil {
+	if err := applySVGFilter(dst, target, inheritedSVGStyleForNode(target), identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter"); err != nil {
 		t.Fatalf("retry after changing backdrop: %v", err)
 	}
 	if got, want := dst.RGBAAt(0, 0), (color.RGBA{G: 255, A: 255}); got != want {
