@@ -236,3 +236,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Source-equivalent run `50767866522` for `6aaf1748f913e1472b732e6a1d05ad3430258d9f` is also queued. Older run `50768988041` (`97717d48287bfc009fe2537e0c85cadf6ec85810`) and earlier source runs are queued as well. Queued is neither pass nor failure.
 - The workflow is configured to run `go test ./...` and then `go vet ./...` even when tests fail (`if: always()` on Vet). No test execution result is available for the latest source checkpoint, and no local Go execution is available in this session. Do not mark any implementation or protocol slice executed/accepted.
 - Plan state unchanged: P1 required Filter `in2` inputs = source complete / tests authored / execution pending; P2 Background Inputs C1-C5 = in progress; P3 Filter Effects primitive matrix = in progress; global SVG protocol coverage = not established. Continue independent normative audits and focused grouped regressions while CI drains; triage only against the SHA actually tested.
+
+
+## Filter Effects regression reconciliation — feDropShadow CSS flood properties (2026-12-21)
+
+- Continued the P3 primitive matrix audit and found a stale negative test in the existing `filter_test.go`: `TestSVGFilterDropShadowRejectsInvalidParameters` still expected `flood-opacity="1.5"` and `flood-color="not-a-color"` to invalidate rendering.
+- This contradicted the newly implemented Filter Effects/CSS behavior already documented above: `flood-opacity` is clamped to [0,1], and invalid `flood-color` declarations fall back through the CSS cascade to the initial value. These are CSS property semantics, not fatal filter-primitive structural errors.
+- Corrected the existing grouped test: retained actual invalid geometry/numeric cases (`dx="NaN"`, negative `stdDeviation`, empty offsets), and added `TestSVGFilterDropShadowFloodPropertiesUseCSSFallback` to assert rendering succeeds for out-of-range opacity, invalid color, and invalid inline declarations.
+- Commit: `ffee28858afd15f05346ba24ddd4a7f424909182`. No production source changed. Exact-HEAD CI is required; no test-pass claim is made.
+- P3 status remains in progress. This closes one contradictory test expectation only; the Filter Effects primitive matrix, full test execution, and independent renderer checks remain open.
