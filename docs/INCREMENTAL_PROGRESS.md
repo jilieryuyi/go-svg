@@ -1376,3 +1376,10 @@
 - Added pixel parity tests for symbol and nested SVG references with a non-zero viewBox origin, oversized content, explicit overflow clipping, and three preserveAspectRatio modes.
 - Grouped in `filter_test.go`; no new file. Commit `0684aaf`.
 - Previous Run #18722 for `5fc8001` was later cancelled before test execution by a newer push. No exact-head run for `0684aaf` was returned at inspection; Test/Vet and independent renderer validation remain pending.
+
+
+## 2026-12-21 — L2528 feImage symbol CSS selector preservation
+
+- Added render-level regression comparing a CSS type selector on the referenced symbol with the equivalent explicit presentation attribute.
+- This specifically probes selector matching after symbol viewport instantiation. The test outcome is pending; it is not recorded as passing.
+- Commit: `b82397b`. Exact-head CI and independent reference-renderer/browser comparison pending.
