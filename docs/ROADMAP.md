@@ -555,3 +555,9 @@
 - Kept all related cases in the existing feImage target-type test file; no additional test file was created.
 - Commit: `e57aa6baa032776c67efae8ee09e017ab9f447f1`.
 - Status: test matrix expanded and committed; fresh CI pending. L2570 implementation remains subject to CI verification; full protocol conformance is not complete.
+## L2572 — Record exact feImage CI outcome and broadened failure triage (2026-12-21)
+
+- Workflow #18787 / Run ID `50748803005`, exact tested source SHA `c8a89988b5ffc4ed0cc4e8f4ad0c01c88fa11e57`: Go Test **failed** after 114.355s; Go Vet **passed**. The log contains failures across BackgroundAlpha/BackgroundImage, Filter primitives and regions, feImage nested rendering, Pattern, Use, CSS, geometry, and other subsystems. This is not an isolated feImage failure and must not be attributed to L2570 without per-test evidence.
+- The run used Go `1.23.0`, matching the repository's `go 1.23.0` directive. Do not change the Go baseline merely to mask test failures.
+- Workflow #18788 / Run ID `50749221684` checks L2571's expanded feImage resource-target regression matrix at source SHA `e57aa6baa032776c67efae8ee09e017ab9f447f1`; Test was still in progress at this update, Vet pending.
+- Next: inspect exact #18788 result; prioritize one reproducible Filter failure group from the #18787 log and repair its common root cause. Do not count the full suite as passing.
