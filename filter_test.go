@@ -1940,12 +1940,39 @@ func TestSVGFilterConvolveMatrixRejectsInvalidParameters(t *testing.T) {
 
 
 func TestSVGFilterTurbulencePrimitiveFloatTileBoundsPreservesFractionalEdges(t *testing.T) {
-	raster := floatBounds{minX:1.25,minY:-2.5,maxX:9.75,maxY:6.125,valid:true}
-	transform := matrix{a:2,b:0,c:0,d:3,e:-4,f:5}
-	got,err:=svgFilterTurbulencePrimitiveFloatTileBounds(transform,raster)
-	if err!=nil { t.Fatal(err) }
-	want:=turbulenceTileBounds{minX:-1.5,minY:-2.5,maxX:15.5,maxY:23.375}
-	if got!=want { t.Fatalf("float tile = %#v, want %#v",got,want) }
+	cases := []struct {
+		name      string
+		transform matrix
+		want      turbulenceTileBounds
+	}{
+		{
+			name:      "scale and translation",
+			transform: matrix{a: 2, d: 3, e: -4, f: 5},
+			want:      turbulenceTileBounds{minX: -1.5, minY: -2.5, maxX: 15.5, maxY: 23.375},
+		},
+		{
+			name:      "quarter turn",
+			transform: matrix{b: 1, c: -1, e: 3, f: 4},
+			want:      turbulenceTileBounds{minX: -3.125, minY: 5.25, maxX: 5.5, maxY: 13.75},
+		},
+		{
+			name:      "shear",
+			transform: matrix{a: 1, b: 0.5, c: 0.25, d: 1},
+			want:      turbulenceTileBounds{minX: 0.5, minY: -1.5, maxX: 6, maxY: 6.5},
+		},
+	}
+	raster := floatBounds{minX: 1.25, minY: -2.5, maxX: 9.75, maxY: 6.125, valid: true}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := svgFilterTurbulencePrimitiveFloatTileBounds(tc.transform, raster)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tc.want {
+				t.Fatalf("float tile = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
 }
 
 func TestSVGFilterTurbulencePrimitiveFloatTileBoundsRejectsInvalidInput(t *testing.T) {
