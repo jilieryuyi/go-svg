@@ -1726,3 +1726,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI for the first immutable-copy implementation (`48f423ff`) exposed temporary-pixel budget regressions. Reworked capture to materialize the already-required BackgroundImage input before SourceGraphic, or only the BackgroundAlpha raster for Alpha-only graphs; both inputs share the pinned BackgroundImage raster where applicable.
 - Removed obsolete frame-state variable. Current code: `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b` (with core materialization change in `8e84dfa3bf094023c9601897b89f0ec0ac1dba3c`).
 - Exact-HEAD Actions run `50760420167` was queued at last check; no test-pass claim.
+
+
+## L2607 — Backdrop invocation compile repair and exact-head validation (2026-12-21)
+
+- CI triage on main: Runs #18813 and #18814 failed compilation in `filter.go` (`invocation` undefined; `backgroundFrameResolved` unused). Run #18815 narrowed the remaining blocker to the unused local at `filter.go:1480:2`; both Test and Vet failed before package tests could run.
+- Corrected by commit `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b`, removing obsolete frame state after the invocation-owned backdrop capture refactor.
+- Exact-head Run #18816 (`50760420167`) checked out this commit and entered `go test ./...`; at the time of this entry Test remained in progress and Vet pending. Formatting, full test pass, Vet pass and renderer parity are not yet established.
+- No new test file and no conformance credit. Next inspect the exact-head run; repair real failures and keep Filter Background Inputs acceptance open until runtime and independent-renderer gates pass.
