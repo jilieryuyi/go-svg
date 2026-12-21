@@ -1221,7 +1221,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feDisplacementMap":
-			if strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			if trimSVGWhitespace(primitive.attrs["in2"]) == "" {
 				return fmt.Errorf("SVG feDisplacementMap requires in2")
 			}
 			if _, _, _, err := parseDisplacementMap(primitive, dst.Bounds()); err != nil {
@@ -1260,7 +1260,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if computedSVGFilterFloodColor(primitive) == nil { return fmt.Errorf("invalid SVG feFlood flood-color") }
 			if _, err := computedSVGFilterFloodOpacity(primitive); err != nil { return err }
 		case "feBlend":
-			if strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			if trimSVGWhitespace(primitive.attrs["in2"]) == "" {
 				return fmt.Errorf("SVG feBlend requires in2")
 			}
 			mode, err := parseFilterEnumAttribute(primitive,"mode","normal")
@@ -1273,7 +1273,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feComposite":
-			if strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			if trimSVGWhitespace(primitive.attrs["in2"]) == "" {
 				return fmt.Errorf("SVG feComposite requires in2")
 			}
 			operatorRaw,operatorSpecified:=primitive.attrs["operator"];operator:=strings.TrimSpace(operatorRaw);if !operatorSpecified{operator="over"}else if operator==""{return fmt.Errorf("invalid empty SVG feComposite operator")}
