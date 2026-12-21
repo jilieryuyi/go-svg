@@ -94,3 +94,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - CI #18822 failed on the older test snapshot. Its failure log did not show failures from the obsolete omitted-`in2` tests alone; the suite also has broad Background/Pattern/ClipPath/viewport and Filter rendering mismatches. Do not claim the current source is green.
 - New exact-head runs #18823–#18827 were queued for the successive test/source commits. At this checkpoint, #18827 for the latest backdrop-seeding correction is queued; no exact-head pass is available.
 - Next: audit the remaining Filter Effects test expectations against normative invalid-value behavior (especially CSS presentation properties versus XML filter attributes), then continue Background Inputs C5. Do not convert every historical failing assertion into a production-code defect without normative evidence.
+
+
+## Follow-up checkpoint — XML whitespace and required input names (2026-12-21)
+
+- Changed all three required-`in2` checks to use the XML-whitespace trimmer rather than Go's Unicode-wide `strings.TrimSpace`. This preserves a non-breaking space as a valid result identifier instead of incorrectly treating it as an absent attribute.
+- Added one grouped render regression in `filter_test.go`: a non-breaking-space result name is used as `feComposite in2`, and the output is checked against that named result's clipped region.
+- A source scan of `filter_test.go` now finds only the two deliberate missing-input negative markup cases (`feBlend` and `feComposite`); the missing-`in2` displacement-map case is covered by the empty-region validation table.
+- Latest source/test CI #18828 for `dda89b249c912423f1df49492e61203b455091e4` is queued. The current `main` head may include later documentation-only commits; no passing result for this source SHA is available yet.
