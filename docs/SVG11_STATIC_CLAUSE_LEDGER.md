@@ -5529,3 +5529,8 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Commits: implementation `1c5dcda5d7a775fad9a1e131b6c9dca2800d9d72`; test `72034e96ab671a5774e64a2052be841e6e4228a4`.
 - Evidence status: source review complete; runtime, UTF-16 and chunk-boundary tests, full suite, Vet and exact-head CI remain open. Run #19236 is pending with no jobs; no coverage percentage is advanced.
 - Normative source: https://www.w3.org/TR/xml/
+
+### L2392 verification addendum — chunked streaming input
+
+- Extended the same grouped public-parser regression to feed identical markup using 1-, 2-, 3-, 7-, and 64-byte underlying reader chunks, exercising delimiter state across arbitrary read boundaries.
+- Test commit: `23b6b3a1a655a90a86d50b327f992a9729c3cdac`. Exact-head Actions Run #19237 (ID `50912358444`) is pending with no jobs; runtime and full-suite evidence remain open.
