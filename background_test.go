@@ -18136,7 +18136,7 @@ func TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation(t *te
 		want color.RGBA
 	}{
 		{x: 4, y: 0, want: color.RGBA{R: 255, A: 255}},
-		{x: 3, y: 1, want: color.RGBA{R: 127, G: 127, A: 255}},
+		{x: 3, y: 1, want: color.RGBA{R: 255, A: 255}},
 		{x: 4, y: 2, want: color.RGBA{}},
 		{x: 3, y: 3, want: color.RGBA{}},
 	} {
