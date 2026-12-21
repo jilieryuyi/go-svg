@@ -4007,3 +4007,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Go Vet success 不能替代 Go Test success。由于 CI 日志接口返回 404，已从 workflow diagnostics artifact 读取 go-test.log / go-vet.log。
 - DEV-037：CI 失败日志获取/分类 100%；跨模块失败基线记录 100%；新测试验收待完成；根因定位 0%；生产修复 0%。
 - 下一步按依赖聚类推进：Background/feImage/filterRes；Pattern/Marker 上下文坐标与缓存；Use/viewport/ClipPath/Mask/Gradient。每个修复批次都以最新 SHA 的 CI 结果验收，不降低断言、不把旧 SHA 结果误判为新代码状态。
+
+
+## 2026-12-22 — DEV-038：CI 失败按模块聚类
+
+- 对 Run #19286 的完整 `go-test.log` 重新统计：1501 个顶层失败测试，5711 条包含测试源码位置的失败诊断行。数量代表失败测试/诊断，不等于独立根因数。
+- 诊断行主要分布：Filter 2161、Marker 1371、Pattern 482、Viewport 416、Image 344、Background 239、Use 168、ClipPath 68、Path parser 67、Color 66、Paint 65、Gradient 62、Nested 47、Mask 32、XML 10，其余少量。
+- Filter / Marker / Pattern 合计 4014 条诊断，是首要分析簇。Filter 先追踪 region、primitive 输入和 feImage 嵌套 scope；Marker/Pattern 先追踪 context paint、引用实例矩阵、缓存键和 viewport clip。暂不因失败数量大就盲改共享基础设施。
+- DEV-038：CI 日志统计 100%；根因聚类 0%；代码修复 0%；最新 SHA 全量验收 0%。
+- Run #19287 的 Test step 仍在执行，Run #19288 仍 pending；均未产生最终验收结果。旧 Run #19286 的失败不用于判定本轮新测试结果。
