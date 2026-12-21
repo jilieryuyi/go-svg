@@ -700,3 +700,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Corrected the fixtures so filter-level attributes are not duplicated; each case now reaches the intended parser path.
 - **Status:** implementation and regression tests committed; exact-HEAD CI pending.
 - **Next:** inspect CI and continue auditing filter numeric lists/coefficients and SVG number-list separators for consistent XML whitespace handling without changing identifier or CSS parsing behavior.
+
+
+## L2595 — SVG whitespace in filter numeric attributes and coefficients (2026-12-21)
+
+- Tightened `parseFilterNumber`, filter-number attribute empty checks, and `feComposite` coefficient parsing to use XML/SVG whitespace rather than Go Unicode trimming.
+- Applied the same rule to the filter alpha percentage parser's surrounding and percentage-payload whitespace handling.
+- Added grouped render-level regression cases for `feOffset/@dx`, `feComposite/@k1`, and `feComponentTransfer/feFuncR/@slope` with NBSP/EM SPACE.
+- **Status:** implementation and regression tests committed; exact-HEAD CI pending.
+- **Next:** check the CI run, then audit number-list parsers (matrix values, transfer tables, blur deviations, and turbulence frequencies) for the same grammar boundary, preserving their distinct list-separator rules.
