@@ -134,3 +134,11 @@
 ## L2386 — Filter test compilation follow-up
 
 - Updated legacy tests to the current URI reference and image APIs; no Filter Effects runtime behavior or protocol coverage claim changed. CI validation pending.
+
+
+## L2387 — feConvolveMatrix arbitrary order dimensions and kernel size
+
+- Removed the fixed 81-coefficient product limit and the per-axis 81 cap. The parser now accepts larger valid order/kernel pairs, including 10×10 and 12×9, while preserving exact coefficient-count validation.
+- Added architecture-safe integer conversion and order-product overflow checks. Kernel slice capacity is bounded by the actual attribute byte length and expected coefficient count; it is never preallocated from an untrusted huge order. Excess coefficients are rejected before append.
+- Grouped regressions remain in `filter_test.go`; malformed/overflowing dimensions and too few/many coefficients remain rejected.
+- Source and tests are authored on `main`; gofmt, focused tests, full tests, vet, CI and renderer-performance validation remain pending. No protocol coverage percentage advanced.
