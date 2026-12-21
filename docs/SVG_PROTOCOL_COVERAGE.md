@@ -16241,3 +16241,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Source/test inventory covers omitted and empty preserveAspectRatio values (initial value `xMidYMid meet`), XML whitespace token separators, and rejection of NBSP as a non-XML separator.
 - Exact-head execution and SVG 1.1/reference-renderer comparison are pending. No conformance clause is accepted on authored tests alone.
+
+
+## 2026-12-21 — feImage symbol viewport preserveAspectRatio parity (L2526)
+
+- A render-level symbol-versus-nested-svg pixel parity regression now inventories default, `none`, and `xMaxYMax slice` behavior. This does not replace independent SVG reference-renderer validation.
+- Exact-head execution pending; no clause acceptance or verified coverage percentage change.
