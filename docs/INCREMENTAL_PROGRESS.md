@@ -3005,3 +3005,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Corrected the nested viewport + ClipPath fractional boundary assertion: quarter-pixel translation produces a legitimate edge coverage of 64/255; tests now allow up to that antialias fringe and still reject larger leakage.
 - Commits: `9f8cce90`, `e0d0a60f`, `87a9ec7f`. Latest exact-head CI #19034 pending; no pass claimed. #19031–#19033 cancelled as superseded.
 - Next: check #19034 logs and tune allocation stage boundaries only if needed; then investigate skewX/skewY/centered-rotation ClipPath output and continue Background/filterRes recovery.
+
+
+## L2634 — transformed ClipPath pixel fixture correction (2026-12-22)
+
+- Identified why #19029 reported missing skewX/skewY/centered-rotation pixels: the clip geometry was transformed around the origin while the assertions searched target regions offset to x=10, 19, and 28. Added matching translations to the test transforms; no production transform code changed.
+- Commit: `49bb04194667113558f15f1e74b2188c3c7c004a`. Exact-head CI #19035 pending; not yet executed successfully.
+- The ClipPath test fixtures now separately exercise valid shape-based nested clipping, normative rejection of invalid direct container children, fractional edge antialiasing, and transformed clip resources.
