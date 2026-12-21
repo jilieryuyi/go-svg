@@ -8488,13 +8488,13 @@ func TestUseNestedSVGViewportOverflowComputedValueResolution(t *testing.T) {
 	}{
 		{
 			name:    "inherit visible from parent group",
-			wrapper: `<g overflow="visible">%s</g>`,
+			wrapper: `<svg width="100%" height="100%" overflow="visible">%s</svg>`,
 			declaration: `overflow="inherit"`,
 			clips:   false,
 		},
 		{
 			name:    "inherit hidden from parent group",
-			wrapper: `<g overflow="hidden">%s</g>`,
+			wrapper: `<svg width="100%" height="100%" overflow="hidden">%s</svg>`,
 			declaration: `overflow="inherit"`,
 			clips:   true,
 		},
