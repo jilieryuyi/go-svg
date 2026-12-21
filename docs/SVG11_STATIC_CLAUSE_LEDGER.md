@@ -5760,3 +5760,13 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - The test compares a `<use x="20" y="10" transform="…">` instance with its explicit transform-list expansion (`host transform` followed by `translate(20 10)`). Cases cover rotation, non-uniform scaling, and skew; each referenced graphic uses a bounded `userSpaceOnUse` mask to exercise the dependent paint-server coordinate frame, and the raster comparison is pixel-exact.
 - Production code is unchanged in this step: render path composes the host matrix with the supplemental translation before rendering the referenced target. The new parity test will determine whether that composition is correct for all covered transforms.
 - Status: test authored; runtime/CI verification pending. Do not advance SVG protocol coverage until CI executes and passes.
+
+
+## CI checkpoint — DEV-033b transform-order parity test (2026-12-22)
+
+- Test commit: `651890792cc8a7ebd1f17bf4cebf44442cbb3cfc` on `main`.
+- Actions Run #19284 (ID `50924341544`) targets that exact SHA and is `pending`; no runner job has started yet.
+- Run #19283 (ID `50923800487`, SHA `1de1c7a...`) was cancelled before job creation. Run #19280 (ID `50922237369`, SHA `fad2653...`) has entered its Go Test step, but validates an earlier SHA that does not contain the rotated-boundary sample correction or DEV-033b test; it cannot validate the latest changes.
+- Latest code change is test-only in `use_test.go`: rotation, non-uniform scale, and skew cases compare `<use>` x/y plus host transform against an explicit transform list with the translation appended; each instance applies a `userSpaceOnUse` mask and compares every output pixel.
+- No current-SHA Go Test or Vet result is available. DEV-033b is authored / CI pending; DEV-032 and DEV-033a remain runtime-unverified. Protocol coverage percentage remains unchanged.
+- CI queue policy: allow the active earlier run to finish rather than creating additional pushes that supersede pending runs. Recheck #19280 and #19284 before further code commits.
