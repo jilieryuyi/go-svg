@@ -17219,3 +17219,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Corrected the existing UTF-8 and UTF-16 assertions to `a>bD`; numeric reference `&#68;` still decodes to `D`. Test commit: b35511046c4df895aa327b96b8e694714d8e0017.
 - The earlier UTF-8 empty-value failure was on pre-DEV-027 SHA `c8e3a34`, whose fixture lacked the attribute; later commit `ec15149` fixed it. Do not treat that stale failure as current HEAD evidence.
 - The same old CI run reports multiple `use`/clipPath/nested viewport failures; re-check against current HEAD before triage. No production parser change was made.
+
+
+## CI triage checkpoint — DEV-030/031 (2026-12-22)
+
+- Latest test SHA `b35511046c4df895aa327b96b8e694714d8e0017` maps to Run #19255 (ID `50915560269`), Pending with no jobs created at review time. No Test/Vet pass is claimed.
+- DEV-030 run #19254 and production-only run #19253 were cancelled after subsequent test commits; #19255 is the current validation entry point.
+- Reviewed old Run #19247 logs: the XML `a>D` expectation was wrong and is corrected to `a>bD` in DEV-031. The UTF-8 empty attribute was a stale fixture omission on pre-DEV-027 SHA `c8e3a34`, fixed later by `ec15149`.
+- Run #19247 also failed multiple `use`/clipPath/nested viewport tests; these remain open for current-HEAD revalidation and separate triage. Its Vet step succeeded, but Test failed, so the run failed overall.
