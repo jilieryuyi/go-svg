@@ -254,3 +254,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Updated the existing turbulence test group in `filter_test.go`: explicit 9 and an integer far beyond int64 must render successfully through the clamp; zero remains in the invalid-input cases. No new test file.
 - Commits: source `a40a88ec61dcb6cb2c8c14b0acd0f38758d6dae9`; test `0f1832df3b2ef618348f071de83b43c5afa4328d`; grouped-test cleanup `18498a03842e3ddc0d1e8b97b12cf2bdf6e3a924`.
 - Status: implementation and regression cases committed; exact-head CI pending. The broader `feTurbulence` matrix (stitching, seed normalization, coordinate safety, filterRes and color-space conformance) remains in progress. Overall SVG coverage remains unproven.
+
+
+### feTurbulence zero-octave clarification — 2026-12-21
+
+- A second normative pass over §9.21 confirms the spec says negative `numOctaves` values are unsupported; it does not declare zero negative/invalid. The reference algorithm's octave loop executes zero iterations for zero, producing the defined zero-sum result (`fractalNoise` maps that to mid-gray; `turbulence` maps it to zero).
+- Corrected the just-added validation accordingly: zero is accepted; negative values remain invalid. Updated the grouped test matrix to exercise zero as valid and -1 as invalid. Positive values above 9 remain clamped to 9 for this 8-bit renderer.
+- Commits: source `f5c6f682070de8d191b520976fb24361bf8b0868`; tests `80cce8e19e1d7536772b61786e410a771042202a`.
+- This supersedes the preceding checkpoint's statement that zero remains invalid. Exact-head CI is pending.
