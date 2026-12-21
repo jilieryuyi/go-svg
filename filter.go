@@ -4756,6 +4756,7 @@ func parseConvolveMatrixNumberAttribute(node *svgNode, key string, fallback floa
 func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
 	version := SVGVersion2
 	if len(versions) > 0 { version = versions[0] }
+	maxInt := int(^uint(0) >> 1)
 	parseOrder := func() (int, int, error) {
 		raw, specified := node.attrs["order"]
 		if !specified {
@@ -4781,7 +4782,10 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 			value = math.Trunc(value)
 			// Keep the per-dimension bound aligned with the existing kernel
 			// element budget, while allowing non-square kernels such as 10x1.
-			if value < 1 || value > 81 {
+			// Order has no fixed SVG protocol maximum. Keep conversion to
+			// int defined on the current architecture; the actual coefficient
+			// list below, not an order-derived allocation, bounds parser memory.
+			if value < 1 || value >= float64(maxInt) {
 				return 0, offset, fmt.Errorf("invalid SVG feConvolveMatrix order")
 			}
 			return int(value), end, nil
@@ -4818,21 +4822,37 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 		}
 		return x, y, nil
 	}
-	columns,rows,err:=parseOrder();if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	if columns*rows>81{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel exceeds limit")}
+	columns, rows, err := parseOrder()
+	if err != nil {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, err
+	}
+	if columns > maxInt/rows {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix order product overflows int")
+	}
+	expectedKernelValues := columns * rows
 	raw := trimSVGWhitespace(node.attrs["kernelMatrix"])
 	if raw == "" {
 		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix requires kernelMatrix")
 	}
 	// SVG number-list entries require comma-wsp separators. Parse each number
 	// lexically instead of using Fields so exponent signs stay within a number.
-	kernel := make([]float64, 0, columns*rows)
+	// The capacity is bounded by the supplied attribute text, never by an
+	// untrusted order value. Since a valid list needs a separator per value,
+	// half the byte length plus one is a conservative upper bound.
+	kernelCapacity := len(raw)/2 + 1
+	if expectedKernelValues < kernelCapacity {
+		kernelCapacity = expectedKernelValues
+	}
+	kernel := make([]float64, 0, kernelCapacity)
 	for offset := 0; offset < len(raw); {
 		for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 			offset++
 		}
 		if offset == len(raw) || raw[offset] == ',' {
 			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix list")
+		}
+		if len(kernel) >= expectedKernelValues {
+			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix kernelMatrix has too many values")
 		}
 		value, end, parseErr := parseSVGNumberAt(raw, offset)
 		if parseErr != nil {
@@ -4856,12 +4876,9 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 		} else if offset < len(raw) && !hasWhitespace {
 			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix separator")
 		}
-		if len(kernel) > columns*rows {
-			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix kernelMatrix has too many values")
-		}
 	}
-	if len(kernel) != columns*rows {
-		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix kernelMatrix requires %d values", columns*rows)
+	if len(kernel) != expectedKernelValues {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix kernelMatrix requires %d values", expectedKernelValues)
 	}
 	sum := 0.0
 	for _, value := range kernel {
