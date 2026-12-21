@@ -11399,29 +11399,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units=="" || units=="userSpaceOnUse" {
-			// A <use> instance's x/y establishes the position of its referenced
-			// subtree in the host user coordinate system. The objectBoundingBox
-			// path already includes that offset in its measured bounds above.
-			if n.name=="use" {
-				// Resolve the use instance position in the same parent viewport
-				// and computed font context as the actual referenced subtree.
-				parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
-				if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
-					parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
-				}
-				useStyle := styleFor(n, parent)
-				rootFontSize := rootComputedFontSize(n)
-				selectedXHeight, xHeightErr := svgComputedFontXHeight(useStyle, budget)
-				if xHeightErr != nil {
-					return xHeightErr
-				}
-				useStyle.xHeight = selectedXHeight
-				useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, parentViewportWidth, useStyle.fontSize, rootFontSize, useStyle.xHeight)
-				useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, parentViewportHeight, useStyle.fontSize, rootFontSize, useStyle.xHeight)
-				useOffset:=matrix{a:1,d:1,e:useX,f:useY}
-				clipBase,err=multiplyFiniteMatrices(clipBase,useOffset)
-				if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-			}
+			// userSpaceOnUse is evaluated in the user coordinate system in
+			// effect at the referencing element. The <use> x/y attributes
+			// position only the referenced instance; they do not translate the
+			// host's clip coordinate system. Keep the host transform already
+			// represented by targetTransform, but do not append the instance
+			// placement here. For objectBoundingBox, the instance placement is
+			// already represented by the measured target bounds above.
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
