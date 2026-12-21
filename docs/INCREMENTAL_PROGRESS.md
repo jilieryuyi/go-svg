@@ -2731,3 +2731,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Retrieved Run #19011 job logs: 3,061 failure records / 1,583 top-level tests. Largest clusters include affine Lighting Sobel boundary sampling (74 + 31 records in two major tests), marker/viewBox, nested `<use>` overflow, Background/Pattern, and ClipPath.
 - Identified likely flaw in affine Lighting edge-table selection: transformed kernel vectors are oblique, while the implementation selects axis-aligned Sobel corner/edge tables from four cardinal boundary flags. Large corner-normal errors confirm this needs a normative algorithm audit.
 - No code change made on this diagnosis alone; avoid speculative stencil changes. Preserve current regression assertions and review SVG 1.1 §15.14 before implementation.
+
+## 2026-12-21 — Second CI run confirms unchanged broad baseline
+
+- Run #19012 completed on older SHA `8755ec3` with the same 3,061 failure records / 1,583 top-level tests as #19011. It predates the feImage fix and confirms the broad baseline was already present.
+- Reviewed SVG 1.1 Second Edition §15.14: lighting normals use the specified 3×3 Sobel kernels with distinct interior/edge/corner tables; `dx`/`dy` follow `kernelUnitLength` in current filter units. Affine edge fix remains pending normative reconciliation.
+- Run #19016 for the latest feImage regression fixture remains queued.
