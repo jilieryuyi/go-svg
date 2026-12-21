@@ -986,3 +986,11 @@ Last updated: 2026-12-21
 - The previous L2550 run #18750 was cancelled by this push. No current exact-head CI result was available at checkpoint.
 - L2551: authored 100%; runtime 0%; Vet 0%; independent renderer 0%; normative acceptance open. SVG protocol 100% coverage remains incomplete.
 - Next: objectBoundingBox negative dimensions/degenerate geometry and boundary rounding; then build a traceable Filter Effects normative acceptance matrix.
+
+## 2026-12-21 — L2552 development checkpoint
+
+- Active branch: `main`; latest code-bearing commit: `0c10df8085d83c49a30bd27d0ed76bec8a567a13`.
+- Added four objectBoundingBox signed/oversized extent cases to existing `filter_test.go`; no new test file or production code change.
+- L2551 Run #18751 (ID `50713142182`) was cancelled by the subsequent push; no passing CI evidence for L2551/L2552.
+- L2552: authored 100%; runtime 0%; Vet 0%; independent renderer 0%; normative acceptance open. Overall SVG 100% coverage not achieved.
+- Next: floating-point outward rounding at object bbox edges under non-uniform/rotated transforms; then hold pushes long enough to obtain an exact-head CI result.
