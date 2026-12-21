@@ -60187,7 +60187,7 @@ func TestSVGFilterRasterInvocationBackgroundInputPairAllocationFailure(t *testin
 	backdrop := image.NewRGBA(deviceBounds)
 	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
 		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
-			backdrop.SetRGBA(x, y, color.RGBA{R: 180, G: 70, B: 30, A: 128})
+			backdrop.SetRGBA(x, y, color.RGBA{R: 100, G: 60, B: 20, A: 128})
 		}
 	}
 	rasterPixels := int64(space.rasterBounds.Dx() * space.rasterBounds.Dy())
@@ -60231,7 +60231,7 @@ func TestSVGFilterRasterInvocationBackgroundInputPairAllocationFailure(t *testin
 		}
 		for y := space.rasterBounds.Min.Y; y < space.rasterBounds.Max.Y; y++ {
 			for x := space.rasterBounds.Min.X; x < space.rasterBounds.Max.X; x++ {
-				if got, want := imageInput.RGBAAt(x, y), (color.RGBA{R: 180, G: 70, B: 30, A: 128}); got != want {
+				if got, want := imageInput.RGBAAt(x, y), (color.RGBA{R: 100, G: 60, B: 20, A: 128}); got != want {
 					t.Fatalf("BackgroundImage at (%d,%d) = %#v, want %#v", x, y, got, want)
 				}
 				if got, want := alphaInput.RGBAAt(x, y), (color.RGBA{A: 128}); got != want {
