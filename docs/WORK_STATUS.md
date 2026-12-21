@@ -872,3 +872,14 @@ Last updated: 2026-12-21
 - Current implementation has two distinct BackgroundAlpha paths: same-device-raster extraction from a materialized BackgroundImage, and independent resampling into filterRes. Existing direct helper tests cover channel extraction, but do not prove that `applySVGFilter` selects the correct invocation path or propagates temporary-surface budget failures.
 - No source fix or local test execution is claimed in this checkpoint. The repository connection here provides GitHub file/Actions operations, not a local Go execution environment; avoid speculative edits to production filter logic.
 - **Next implementation slice:** inspect `applySVGFilter` and the invocation/raster-context constructors around the failing tests; determine why the expected pixel reservation is bypassed and why the BackgroundAlpha input is zero in the integrated filter path. Add a narrow regression in existing `background_test.go` only if it isolates a distinct missing case. Then implement one root-cause fix and require a fresh exact-HEAD Actions run. Keep CI failures non-blocking for the broader plan, but never count queued/cancelled runs as green.
+
+
+## 2026-12-21 — L2510 Filter SourceGraphic lifetime reduction
+
+- Active branch: `main`; source implementation commit: `b59a468ffd2f64b9e77ab76bba4a4ea6b27842bd`.
+- Implemented invocation-owned SourceGraphic release after the final primary-graph consumer. The last-use index is derived from the resolved filter dependency plan and includes both SourceGraphic and SourceAlpha reads; omitted/forward first-input fallback is handled as the first effective primitive.
+- SourceAlpha remains independently owned after materialization. The SourceGraphic release callback is idempotent and remains safe when invocation Close later walks the complete release stack.
+- This specifically targets unnecessary overlap between SourceGraphic and later primitive outputs in filters that no longer reference the original input, which can otherwise exhaust the shared temporary-pixel budget despite no longer-live input data.
+- Existing regression coverage is in `background_test.go`, including `TestFilterGraphReusesBackgroundAlphaWithinTemporaryPixelBudget`, `TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization`, and allocation-failure/retry cases. No extra test file was added.
+- Exact-source-head Actions Run #18681 (ID `50703244374`) for commit `b59a468` is pending with Test queued. No local Go test was run; do not count the source change as validated until this run completes.
+- **Next:** inspect #18681 logs/results; fix any compile/test regression first. If the budget tests pass, continue investigating the separate alpha-output discrepancy through the actual feComposite input/result values, then move to nested feImage snapshot isolation. Do not advance protocol coverage based on this change alone.
