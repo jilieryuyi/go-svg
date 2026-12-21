@@ -373,3 +373,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - #19018 remains queued on test SHA `12d80f35754645b85e2994e1a6a870ede9140526`, which includes the additional `surfaceScale` reference corrections. Await that exact run before accepting the test-only corrections.
 - Next implementation order: (1) inspect #19018 exact-head result; (2) select one deterministic, high-frequency shared root in the Background/feImage region and trace its ownership/coordinate path; (3) add/fix tests within existing `background_test.go` or `filter_test.go`; (4) then tackle independent ClipPath and nested viewport/<use> clusters. Do not add a test file per case, weaken assertions, or mark any cluster complete without focused and full-suite evidence.
 - No production source changed in this checkpoint. Current main HEAD is documentation-only and is not covered by #19017 or #19018. SVG protocol coverage remains unquantified; no global 100% claim.
+
+
+## L2616 — Workflow #19023 follow-up (2026-12-21)
+
+- #19023 (`dbaac71f`) finished with `go test ./...` failure (2,887 failure records) and `go vet ./...` success.
+- Its source SHA includes the clip:auto implementation but predates the test-only assertion rewrite. Await #19024 (`8b6a5a3c`) before judging the updated regression.
+- Recurrent BackgroundImage transparent-output and broader Background/feImage/Pattern failures remain. Next investigation should add focused observability/tests at the dependency graph, active background frame, invocation snapshot, and per-primitive result boundaries; do not suppress failures or relax budget assertions.
