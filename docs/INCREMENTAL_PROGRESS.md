@@ -2744,3 +2744,8 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - #19012 exposes distinct failures for rotated/sheared Sobel normals, lattice normal device-frame mapping, identity-grid SpotLight parity, and anisotropic-filterRes Diffuse alpha/region clipping.
 - SVG 1.1 §15.14 requires resampling to the `kernelUnitLength` grid when misaligned with `filterRes`, applying the Sobel filter, then resampling back. Exact factors and edge kernels were reviewed; do not change coefficients without a derived comparison to the normative tables.
 - No code changed; next implementation batch is to isolate lattice normal transform, point/spot sampling, and post-resample region/alpha handling independently.
+
+## 2026-12-21 — feImage nested SVG alignment tests pass on CI
+
+- Run #19016 exact SHA `b8c173b`: Test failed overall, Vet passed. Both focused nested-SVG viewBox meet/slice alignment tests are absent from failure output, so they passed in the full `go test ./...` run.
+- This confirms the host feImage preserveAspectRatio override fix for the covered cases. Broader feImage fragment, style/context, URI, and affine-region tests still fail; module not complete.
