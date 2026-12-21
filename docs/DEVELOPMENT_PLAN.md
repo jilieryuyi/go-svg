@@ -631,3 +631,10 @@
 - 复核发现上一版把旧的 `break` 一并删除，但保留了外层 `for {}`，会在同一梯度槽无限生成向量，阻止初始化继续执行。已在归一化（包括零向量保护）后恢复 `break`，确保每个槽消费恰好两个随机数并进入下一个槽。
 - 修复提交：6193f1160494120e8795aacce52856be32a025d8。此前 DEV-030 的测试/CI状态不能作为该修复的验收证据；需以本提交之后的精确 SHA CI 为准。
 - 规范参考算法在每个通道/索引处恰好调用两次 `random()`，随后归一化，见 SVG 1.1 §15.24。零向量的处理是实现层防止 NaN 的保护，不改变随机数消费步进。
+
+
+#### DEV-030 增补：验证完整 PRNG 流进入 lattice shuffle
+
+- 在既有 `TestNewTurbulenceNoiseTableMatchesSVG11ReferenceGradients` 中补充 seed=1 的 lattice permutation 前 16 个黄金值。
+- 这些值位于 4×256 个梯度向量完成后，可验证 A 通道之后的随机数状态、shuffle 步进以及梯度阶段固定两次随机数的要求；仍复用原测试函数和 `filter_test.go`。
+- 测试提交：ce60c81e1679fb1f115b8735fccb66e73ceccd3e。需以此提交的 CI 重新验收；不宣称本地 Go 测试已运行。
