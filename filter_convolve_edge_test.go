@@ -112,3 +112,48 @@ func TestConvolveSampleRGBAFractionalBilinearAtLeftAndRightEdges(t *testing.T) {
 		})
 	}
 }
+
+
+func TestConvolveSampleRGBAFractionalTopBottomAndCornerEdges(t *testing.T) {
+	bounds := image.Rect(-2, 3, 1, 5)
+	src := image.NewRGBA(bounds)
+	values := [][]uint8{{10, 20, 30}, {40, 50, 60}}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: values[y-bounds.Min.Y][x-bounds.Min.X], A: 255})
+		}
+	}
+
+	tests := []struct {
+		name string
+		x, y float64
+		mode string
+		want float64
+	}{
+		{name: "top none", x: -1.5, y: 2.5, mode: "none", want: 7.5},
+		{name: "top duplicate", x: -1.5, y: 2.5, mode: "duplicate", want: 15},
+		{name: "top wrap", x: -1.5, y: 2.5, mode: "wrap", want: 30},
+		{name: "top mirror", x: -1.5, y: 2.5, mode: "mirror", want: 15},
+		{name: "bottom none", x: -1.5, y: 4.5, mode: "none", want: 22.5},
+		{name: "bottom duplicate", x: -1.5, y: 4.5, mode: "duplicate", want: 45},
+		{name: "bottom wrap", x: -1.5, y: 4.5, mode: "wrap", want: 30},
+		{name: "bottom mirror", x: -1.5, y: 4.5, mode: "mirror", want: 45},
+		{name: "top-left none", x: -2.5, y: 2.5, mode: "none", want: 2.5},
+		{name: "top-left duplicate", x: -2.5, y: 2.5, mode: "duplicate", want: 10},
+		{name: "top-left wrap", x: -2.5, y: 2.5, mode: "wrap", want: 35},
+		{name: "top-left mirror", x: -2.5, y: 2.5, mode: "mirror", want: 10},
+		{name: "bottom-right none", x: 0.5, y: 4.5, mode: "none", want: 15},
+		{name: "bottom-right duplicate", x: 0.5, y: 4.5, mode: "duplicate", want: 60},
+		{name: "bottom-right wrap", x: 0.5, y: 4.5, mode: "wrap", want: 35},
+		{name: "bottom-right mirror", x: 0.5, y: 4.5, mode: "mirror", want: 60},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := convolveSampleRGBA(src, tt.x, tt.y, tt.mode, false)
+			if math.Abs(got[0]-tt.want) > 1e-9 || got[3] < 0 || got[3] > 255 {
+				t.Fatalf("fractional sample at (%g,%g) mode=%q = %v, want red=%g and valid alpha",
+					tt.x, tt.y, tt.mode, got, tt.want)
+			}
+		})
+	}
+}
