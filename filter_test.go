@@ -37877,6 +37877,30 @@ func TestParseTurbulenceNormalizesLargeAndFractionalSeeds(t *testing.T) {
 	}
 }
 
+func TestParseTurbulenceNumericAttributesUseXMLWhitespaceOnly(t *testing.T) {
+	tests := []struct {
+		name  string
+		attrs map[string]string
+		wantErr bool
+	}{
+		{name: "baseFrequency accepts XML whitespace", attrs: map[string]string{"baseFrequency": "\t0.1 0.2\r\n"}},
+		{name: "numOctaves accepts XML whitespace", attrs: map[string]string{"numOctaves": "\t2\r"}},
+		{name: "seed accepts XML whitespace", attrs: map[string]string{"seed": "\n17\t"}},
+		{name: "baseFrequency rejects NBSP", attrs: map[string]string{"baseFrequency": "\u00a00.1\u00a0"}, wantErr: true},
+		{name: "numOctaves rejects NBSP", attrs: map[string]string{"numOctaves": "\u00a02\u00a0"}, wantErr: true},
+		{name: "seed rejects NBSP", attrs: map[string]string{"seed": "\u00a017\u00a0"}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			node := &svgNode{name: "feTurbulence", attrs: tt.attrs}
+			_, err := parseTurbulence(node, image.Rect(0, 0, 8, 8))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseTurbulence(%q) error = %v, wantErr %t", tt.attrs, err, tt.wantErr)
+			}
+		})
+	}
+}
+
 func TestParseTurbulenceRejectsFrequencyThatWouldOverflowLatticeCoordinates(t *testing.T) {
 	node := &svgNode{name: "feTurbulence", attrs: map[string]string{"baseFrequency": "1e300"}}
 	if _, err := parseTurbulence(node, image.Rect(0, 0, 16, 16)); err == nil {
