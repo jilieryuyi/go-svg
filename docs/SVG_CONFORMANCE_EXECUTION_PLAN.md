@@ -1857,3 +1857,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - SVG 1.1 rejects short and excess coefficient lists; SVG 2 returns its current pass-through result for both mismatch cases.
 - Confirms SVG 2 still validates other attributes (targetX and edgeMode) before the mismatch pass-through path.
 - No production change and no new test file. Formatting and all execution gates remain pending.
+
+
+## DEV-014 — feConvolveMatrix divisor zero/version semantics (2026-12-22)
+
+- Added a grouped version matrix in existing `filter_test.go`, code commit `17305170351e37871eadbed6c4dba8a535f8b162`.
+- SVG 1.1 explicit zero divisor is rejected; omitted divisor defaults to kernel sum or 1 for a zero sum.
+- SVG 2 explicit zero divisor selects the computed default; explicit nonzero values override it.
+- Normative distinction checked against SVG 1.1 and Filter Effects Level 1 references. No production code or new test file.
+- CI #19200 exposed a compile-time test-field mismatch in an earlier commit; fixed in `b43c9743a1d539113f47e3e5578687e672f65440`. The fixed SHA still requires a fresh test run.
