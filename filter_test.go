@@ -1838,6 +1838,31 @@ func TestSVGFilterTurbulenceIsDeterministic(t *testing.T) {
 	if a.RGBAAt(5,5)==a.RGBAAt(15,15){t.Fatal("turbulence should produce spatial variation")}
 }
 
+func TestRenderTurbulenceZeroOctavesUsesZeroSumMapping(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		fractal bool
+		want    color.RGBA
+	}{
+		{name: "turbulence", want: color.RGBA{}},
+		{name: "fractalNoise", fractal: true, want: color.RGBA{R: 64, G: 64, B: 64, A: 128}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			img := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			renderTurbulence(img, turbulenceConfig{
+				tile: img.Bounds(), octaves: 0, fractal: tc.fractal,
+			})
+			for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+				for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+					if got := img.RGBAAt(x, y); got != tc.want {
+						t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, got, tc.want)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestSVGFilterTurbulenceModesAndDefaults(t *testing.T) {
 	for _,primitive:=range []string{
 		`<feTurbulence/>`,
