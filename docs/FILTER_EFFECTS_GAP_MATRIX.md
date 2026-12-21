@@ -160,3 +160,11 @@
 - Added a render-scoped cumulative work counter with a 128 Mi sample-operation ceiling. The counter is charged before convolution in both the ordinary raster path and the explicit `kernelUnitLength` sampling-lattice path. Pixel-count multiplication and cumulative addition are checked before arithmetic can overflow.
 - This is an implementation resource policy, not an SVG protocol order limit; coefficient parsing remains bounded by the actual document attribute size and surface budget.
 - Regression in `filter_test.go` covers normal work, exact budget exhaustion, cumulative overrun, coefficient/pixel product overflow, invalid zero coefficient count, extreme signed-coordinate rectangle spans, and public Render rejection for both implicit raster and explicit kernelUnitLength lattice paths. Execution and CI remain pending.
+
+
+## L2390 — feConvolveMatrix enum grammar regression matrix
+
+- Added grouped tests for `edgeMode` and `preserveAlpha` under SVG 1.1 and SVG 2 profiles.
+- Covers the default and normative edge modes, XML whitespace handling, case-sensitive rejection, empty values, and the profile-gated mirror extension; preserveAlpha covers omitted/true/false and invalid lexical forms.
+- Tests are grouped in `filter_test.go`; no production changes or additional test files. This is regression coverage only and does not advance protocol coverage.
+- Exact-head CI Run #19199 is pending; execution and gofmt remain unverified.
