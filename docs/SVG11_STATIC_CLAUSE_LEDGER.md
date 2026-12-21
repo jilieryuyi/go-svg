@@ -5467,3 +5467,10 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Existing `filter_test.go` already has affine tile geometry tests for anisotropic scale/translation, rotation/shear/reflection, overflow rejection, direct noise periodicity, and public non-origin Render coverage.
 - Remaining conformance evidence: independent oracle for equivalent primitive-space periodic points after affine mapping, plus filterRes density invariance. The reference must not call production stitch-period helpers.
 - Status remains **open / not accepted** until oracle tests, exact-head full tests/Vet/CI, and independent comparison complete.
+
+
+## FE-TURB-AFFINE-001 — affine rendered seam evidence (2026-12-22)
+
+- Added grouped test `TestRenderTurbulenceStitchAffineRasterPreservesBothPrimitiveTileSeams` in `filter_test.go` (commit `6ef4ada6086c0724adbd0296a0c94065f015ad36`).
+- The regression exercises a non-zero translated, anisotropic raster-to-primitive map, fractional primitive-space tile bounds, five octaves, and exact rendered RGBA equality along both horizontal and vertical tile edges.
+- This adds pixel-level evidence beyond transform validity/non-empty output checks. It does not by itself establish full Filter Effects conformance; exact-head focused/full tests, vet, CI, and broader oracle comparisons remain open.
