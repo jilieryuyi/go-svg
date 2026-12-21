@@ -3220,3 +3220,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit `6dcd6dc1396f19c48174865b2f0d94ead54b4669` changes only `background_test.go`.
 - Root cause of the BackgroundImage retry test's unchanged destination was a zero-value `svgStyle{}` passed to `applySVGFilter`, making computed element opacity zero. The filter output was therefore composited with zero opacity. Both first and retry invocations now use `inheritedSVGStyleForNode(target)` so the fixture uses normal SVG initial/inherited style values.
 - This is a test-fixture correction, not a production BackgroundImage snapshot fix. Wait for CI on the exact commit. Remaining Filter/Mask parent snapshot retry and affine filterRes defects stay open.
+
+
+## L2750 — Filter/Mask retry fixture corrected; CI pending (2026-12-22)
+
+- `TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry` had `available=false` by zero value on its manually constructed new Background frame. `BackgroundAlpha` is deliberately unavailable in such a frame, so the filter saw transparent input and the prior red destination pixel satisfied the old weak `A != 0` assertion.
+- The fixture now sets `available: true` and requires exact opaque green visible output as well as green parent Background publication. Commit `85fc861e2dec84bb0ed29c266c2785e6be079148`, test-only; exact-SHA CI pending.
+- The BackgroundImage retry fixture style correction is separately in commit `6dcd6dc...`; its run was still queued at the time of this investigation. No production code changed. Remaining filterRes and nested feImage/cache failures remain open.
