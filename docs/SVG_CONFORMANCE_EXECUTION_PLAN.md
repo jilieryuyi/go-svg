@@ -1824,3 +1824,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - No production code change and no new test file. The test is an audit guard, not a claim of new protocol implementation.
 - Commit: `758f539d561b71ab493f40b062de34627186c31f`; exact-head Run #19199 is pending with no execution evidence yet.
 - **Status:** authored; gofmt, focused execution, full tests, vet and independent conformance review pending.
+
+
+### CI follow-up — enum matrix run cancellation (2026-12-22)
+
+- Run #19199 (test commit `758f539d561b71ab493f40b062de34627186c31f`) ended `cancelled` with zero jobs. This provides no compiler, test, or vet evidence.
+- Renamed the test-only helper to `convolveTestStringPointer` in `b672275ddeb2d5d5737755737f08bbb43110e22d`; no production behavior changed.
+- The helper-only commit has no visible Actions run. The parser matrix remains authored but unexecuted; keep its acceptance status pending.
