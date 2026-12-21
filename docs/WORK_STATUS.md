@@ -1077,3 +1077,12 @@ Last updated: 2026-12-21
 - Added `TestSVGFilterRasterInvocationCommitPreservesDeclaredTileRegionForNamedResult` in the existing `filter_test.go` group. It commits a clipped surface with a distinct declared region, then verifies CURRENT, the named-result metadata, and the `feTile` input-region adapter all retain the declared rectangle.
 - This guards the complete metadata path between primitive geometry evaluation, invocation ownership, named results, and the tile consumer; it complements the filterRes scaling regression.
 - Commit: `51e327c36579d406dc1a39e674cc0d061486ba60`. Exact-SHA Go Test/Vet pending. No conformance credit until the new tests pass and a renderer comparison is recorded.
+
+## L2561 — Duplicate named-result declared-region regression (2026-12-21)
+
+- Added `TestSVGFilterRasterInvocationCommitReplacesDeclaredTileRegionForDuplicateNamedResult` to the existing `filter_test.go` group.
+- Two successive commits publish the same result name with different clipped and declared regions. The test verifies that the latest surface replaces the prior surface and that CURRENT, `resultTileRegions`, and the `feTile` input-region adapter all expose the latest declared period.
+- Test commit: `6504a63af479dd52d3995a7f081d1d6cd2be094c`.
+- Plan status: implementation/test authoring — **complete**; exact-HEAD Go Test — **pending**; Vet — **pending**; independent renderer comparison — **pending**; conformance acceptance — **not complete**.
+- CI note: the latest commit-specific workflow lookup returned no run records, so this is not evidence of a pass or failure. Recheck the exact HEAD's Actions status and inspect logs if a run appears. CI availability/failure does not pause the next development item.
+- Next: validate the exact HEAD, then continue the declared-region lifecycle matrix (CURRENT, duplicate names, SourceGraphic initialization/release, empty and clipped regions) before broadening the Filter Effects conformance audit.
