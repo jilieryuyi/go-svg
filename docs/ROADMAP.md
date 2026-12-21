@@ -706,3 +706,14 @@
 - Remaining failures include retry output/publication after injected allocation failures, BackgroundAlpha snapshot refresh expectations, repeated BackgroundAlpha composition alpha (64 observed vs 128 expected), affine Background input mapping, and nested feImage/Pattern scope behavior. Do not classify the broader BackgroundAlpha work as complete.
 - The feImage nested-SVG viewport fix (7eb30770) and focused regression (ecde1f68) are under exact-SHA CI #18801/#18802 respectively.
 - Keep investigating resource ownership and semantic expectations separately; do not weaken pixel assertions or reclassify expected budget failures without proving the correct normative behavior.
+
+
+## L2589 — Exact-SHA CI review: nested feImage viewport and remaining blockers (2026-12-21)
+
+- Current inspected branch remains `main`; documentation HEAD at review time: `cbbe4449c78800b991f031a3040cceca43cee999`. The latest code/test SHA reviewed is `ecde1f68abbe00a639ddbb82c68b905056ab2fa0` (Run #18802, ID `50753414400`).
+- Run #18802 completed: Go Test **failed**, Go Vet **passed**. The new focused regression `TestFeImageNestedSVGFragmentUsesPrimitiveViewport` does not appear in the failure list, so the feImage destination-viewport fix is provisionally validated by this run. This is a targeted result only; the overall suite is not green.
+- The same run still reports extensive Filter Background/BackgroundAlpha failures: cache ownership/release and retry after allocation failure, repeated lookup reuse, filterRes snapshot equivalence, affine/transformed region mapping, nested feImage/Pattern scope isolation, and nested mask/clip interaction. Separate ClipPath and `<use>` viewport/reference/style failures also remain.
+- The earlier Run #18801 for `7eb30770` also failed Test / passed Vet. Its large failure set includes Pattern contextual paint and `<use>` geometry/viewport/overflow/URI cases; these are distinct from the feImage viewport override.
+- Plan update: P0 exact-SHA CI inspection — completed for #18801/#18802; P1 feImage referenced nested-SVG viewport override — targeted regression provisionally passed, overall suite pending; P1 BackgroundAlpha snapshot/lifetime/retry — open; P1 nested Pattern/feImage backdrop isolation — open; P2 ClipPath and `<use>` viewport/reference semantics — open. No overall SVG conformance percentage is claimed.
+- Next implementation slice: isolate BackgroundAlpha repeated-lookup materialization and post-failure cache invalidation in the existing `background_test.go` / `filter_test.go`. First compare the failing assertions and invocation ownership path; fix one shared lifecycle defect at a time. Then return to transformed-region sampling and nested Pattern cache generation. Keep the existing module test files; do not add test files for these cases.
+
