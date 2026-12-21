@@ -2749,3 +2749,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Run #19016 exact SHA `b8c173b`: Test failed overall, Vet passed. Both focused nested-SVG viewBox meet/slice alignment tests are absent from failure output, so they passed in the full `go test ./...` run.
 - This confirms the host feImage preserveAspectRatio override fix for the covered cases. Broader feImage fragment, style/context, URI, and affine-region tests still fail; module not complete.
+
+
+## 2026-12-21 — Lighting reference fixtures corrected against the normative grid
+
+- Commit `869652c613f492045311bc884a1975b136637e3e` updates the existing grouped `filter_test.go`; no new test file was added.
+- Re-read the W3C SVG 1.1 Second Edition Recommendation §15.14 directly (PDF lines 16423–16444 and kernel table lines 16446–16528). The interior kernels have weights summing to 8 with FACTOR=1/(4·dx|dy); therefore a linear alpha ramp yields twice the one-pixel finite-difference slope. Edge and corner tables use their own factors and preserve the same factor-of-two ramp result. This supersedes the earlier working note that characterized some expected gradients as a 1/8-vs-1/4 discrepancy without identifying the precise fixture errors.
+- Corrected the expected planar gradients in the rotated Sobel, sheared anisotropic Sobel, affine lattice normal, and anisotropic-kernel tests to match the normative factors. Kept production Sobel coefficients unchanged.
+- Corrected `TestSVGFilterSpotLightLatticePixelFactorMatchesRasterOnIdentityGrid`: the test now maps the raster pixel center through `rasterToLattice` before calling the lattice helper. Its previous direct use of raster coordinates selected a different pixel when the raster origin was non-zero.
+- Exact-head Actions Run #19017 (SHA `869652c`) was queued at the time of this documentation update. These test corrections are implementation/test changes, not yet verified results. Do not mark the Lighting group complete until exact-SHA CI and remaining production-path regressions are reviewed.
+- Remaining confirmed production-path concern: `TestSVGFilterLightingProductionPathUsesAnisotropicFilterRes` observed diffuse alpha 128 at output pixels despite the lattice renderer setting alpha to 255 after its own resampling. The alpha is being changed later in the filter/render pipeline or at another surface boundary; continue tracing after `renderSVGFilterLightingLatticeInternal` and `commitPrimitiveWithDeclaredRegion`. Also investigate the transformed primitive-region leak separately. No global SVG conformance percentage is claimed.
