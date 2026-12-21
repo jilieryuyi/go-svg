@@ -2163,3 +2163,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `c7095e5a0dd0e9f6c9dffe5741deb2a6ffb4cfcd`.
 - **Plan status:** fractional top/bottom/corner edge matrix — authored; premultiplied versus preserveAlpha interpolation — authored; exact-HEAD execution and independent SVG renderer comparison remain pending. L2540 compile fixes are committed but still require a successful exact-head Test/Vet run.
 - **Next:** validate the current code HEAD in Actions; correct any demonstrated test or compile issue, then continue primitive-region integration and remaining SVG 1.1 Filter Effects semantics. Do not count queued/cancelled runs as passes.
+
+
+## L2543 — Repair exact-HEAD CI compile failure in alpha interpolation fixture (2026-12-21)
+
+- Run #18891 (`50787245832`) reached Test and Vet and failed at compile time. Exact diagnostic: `*image.RGBA has no field or method SetNRGBA` on the two setup lines in `TestConvolveSampleRGBAFractionalInterpolationUsesPremultipliedColor`.
+- Replaced those fixture calls with the supported `(*image.RGBA).Set(x, y, color.NRGBA{...})` API. This preserves the intended straight-alpha test inputs while converting them into the premultiplied RGBA storage used by the sampler. No production code changed.
+- Repair commit: `c04fa0738a5ac7b202fd8c5682cc94e1eba04308`.
+- **Plan status:** L2540 duplicate declaration/import corrections — committed; latest run exposed this additional test-fixture API compile error. L2542 alpha fixture API issue — source correction committed (100%), exact-head Test/Vet validation pending. Fractional edge test matrix — authored; runtime validation pending. Overall SVG conformance remains OPEN.
+- **Next:** inspect the new exact-HEAD Actions run. If compilation succeeds, check numerical assertions; otherwise repair the next concrete diagnostic. Continue with the next Filter Effects clause in parallel, without treating failed CI as a stop condition.
