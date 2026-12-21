@@ -2241,3 +2241,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Verify filterRes density invariance across equivalent raster resolutions.
 - [ ] Obtain a completed CI Test/Vet result and fix any failures.
 - CI: the previous periodicity test Run #50881335611 remained pending; this implementation/test batch has not yet been validated by CI.
+
+
+## L2856 — filterRes density invariance regression (2026-12-22)
+
+- [x] Compare matching primitive-space sample points at two filter raster densities.
+- [x] Keep the test in the existing `filter_test.go` turbulence group.
+- [ ] Public SVG fixture for filterRes density and transformed Stitch target.
+- [ ] Obtain completed CI execution for the new regression commits.
+- [ ] Continue SVG protocol coverage audit after turbulence validation.
+- CI: test commit SHA `c78b35b7847845970832d3e6001e1daea6b50390` awaits Actions. No local test execution or CI pass is claimed.
