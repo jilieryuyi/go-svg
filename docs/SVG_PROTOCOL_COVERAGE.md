@@ -17048,3 +17048,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Added a public `Render` regression with a non-origin filter output clip and compared omitted `feTurbulence` region attributes against an explicit full input-subregion tile.
 - This addresses the all-components-omitted case only. Partially omitted components, percentages mixed with omitted components, objectBoundingBox transforms, and rotated/sheared input geometry still need dedicated coverage.
 - **Status:** implementation and regression committed; latest code-head Actions Run #19159 is pending. No passing validation or global coverage percentage is claimed.
+
+## Execution checkpoint — mixed inherited feTurbulence Stitch components (2026-12-22)
+
+- Expanded the omitted-region public-render test to cover all omitted, x-only, y-only, percentage x, percentage width, and percentage height declarations against explicit resolved-tile references.
+- The filter output clip remains smaller and offset from the full source input, ensuring the regression detects use of clipped output bounds as the Stitch period.
+- **Status:** tests authored in `filter_test.go`, commit `9fcd56671c0f48349cb1ba1c90d91ea9482fe04c`; Run #19160 pending. ObjectBoundingBox and affine-transformed inherited input regions remain open. No coverage percentage is advanced.
