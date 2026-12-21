@@ -62223,3 +62223,37 @@ func TestSVGFilterTurbulenceStitchAffineScalePreservesPrimitiveSamples(t *testin
 		}
 	}
 }
+
+// TestSVGFilterTurbulenceStitchAffineShearPreservesPrimitiveSamples verifies
+// that a sheared target samples the same primitive-space noise field at
+// integer-aligned corresponding device coordinates.
+func TestSVGFilterTurbulenceStitchAffineShearPreservesPrimitiveSamples(t *testing.T) {
+	render := func(width, height int, transform string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="` + strconv.Itoa(width) + `" height="` + strconv.Itoa(height) + `">
+			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6"
+				primitiveUnits="userSpaceOnUse">
+				<feTurbulence x="0" y="0" width="8" height="6" type="fractalNoise"
+					baseFrequency="0.37 0.29" numOctaves="3" seed="41" stitchTiles="stitch"/>
+			</filter></defs>
+			<rect width="8" height="6" transform="` + transform + `" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: width, Height: height})
+		if err != nil {
+			t.Fatalf("Render(transform=%q): %v", transform, err)
+		}
+		return img
+	}
+
+	base := render(8, 6, "matrix(1 0 0 1 0 0)")
+	sheared := render(16, 12, "matrix(1 0 0.5 1 0 0)")
+	for _, y := range []int{2, 4} {
+		for x := 1; x <= 6; x++ {
+			deviceX := x + y/2
+			if got, want := sheared.RGBAAt(deviceX, y), base.RGBAAt(x, y); got != want {
+				t.Fatalf("sheared primitive sample at device (%d,%d) = %#v, want base (%d,%d) %#v",
+					deviceX, y, got, x, y, want)
+			}
+		}
+	}
+}
