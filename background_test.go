@@ -3197,9 +3197,10 @@ func TestCombinedBackgroundInputsRefreshAfterFilterFailure(t *testing.T) {
 	}}
 	ids := map[string]*svgNode{"combined-retry": filter}
 
-	// BackgroundImage, its derived BackgroundAlpha, and the first primitive
-	// output each reserve four pixels. The second primitive must fail.
-	baseline := maxTemporarySurfacePixels - 12
+	// BackgroundImage borrows the immutable device-space snapshot when no
+	// filterRes is active. BackgroundAlpha and the first primitive output
+	// each reserve four pixels; the second primitive must fail.
+	baseline := maxTemporarySurfacePixels - 8
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
