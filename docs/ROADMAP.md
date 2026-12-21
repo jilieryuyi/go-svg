@@ -2193,3 +2193,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Expanded the same turbulence test group with x-only, y-only, percentage x, width, and height cases; each is compared with its fully resolved explicit tile.
 - Commit: `9fcd56671c0f48349cb1ba1c90d91ea9482fe04c`.
 - Status: Actions Run #19160 pending; Test/Vet and independent renderer checks remain open. Next cover objectBoundingBox and affine-transformed inherited input regions.
+
+## L2567 — objectBoundingBox inherited Stitch cases (2026-12-22)
+
+- Added objectBoundingBox public-render cases for omitted and partially omitted primitive geometry, including percentage width, using fractional target geometry and explicit normalized tile references.
+- Commit: `fe2e2f241ba1365bbd1c8c470735cb4a213e4aef`.
+- Open correctness risk: inherited bounds currently originate from integer raster rectangles; preserving the exact pre-rasterization float input subregion remains planned. CI result not yet available.
