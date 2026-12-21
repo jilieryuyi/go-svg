@@ -3761,3 +3761,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - DEV-018 测试 SHA `464b43e92df674538a43d01648aa3723b400f1b7`：Run `50906392182` in_progress，Test 步骤执行中。
 - 更早 Run `50903700920` 的 Test 日志含 Use、clipPath、nested SVG viewport 多个失败簇；Vet 成功。此日志仅代表旧 SHA，待拆分复现。
 - 新增接缝用例尚未执行；CI 通过率/协议验收不作推断。
+
+
+#### DEV-019 第二项采样一致性测试（2026-12-22）
+
+- 提交 `cc370f4bb2b613aee7716dcb7f003c89bf12e71c` 在 `filter_test.go` 增加 `TestRenderTurbulenceStitchAffineSamplesAreRasterDensityInvariant`。
+- 使用不同中间栅格密度与不同仿射步长，在同一 primitive-space 坐标上比较 RGBA 采样值。
+- 当前 DEV-019 已有两项新增回归测试：双轴 Stitch 边缘一致性、仿射采样的 raster-density 不变性。两项均未取得执行结果。
+- 不修改生产代码；测试编写 2/2，focused/full/vet/CI 仍待验证。
