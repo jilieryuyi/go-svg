@@ -1366,3 +1366,13 @@ Last updated: 2026-12-21
 - CI for the L2596 SHA remains in progress; this follow-up SHA will trigger its own validation. No production code changes.
 - Next: verify the five exact-SHA tests, then investigate transformed dual-input region sampling and nested Pattern/feImage gaps.
 
+
+
+## L2598 — Ensure retry calls use the initialized parent style (2026-12-21)
+
+- Run #18805 (`9ec69a85`) failed the three L2596 retry-output tests. The initial invocation used initialized `parent`, but the successful retry invocation still passed zero-value `svgStyle{}`; the earlier edit had replaced only the first occurrence. This confirms the style correction was incomplete, not that the production publication path is fixed.
+- Replaced the remaining zero-value style in each of the three retry calls. The two L2597 refresh tests already used `parent` on both calls. All five retry/publication tests now use initialized style throughout.
+- Morphology late-allocation test reached the intended error path; its reported failure was the subsequent retry output alpha assertion.
+- Commit `3f623a66` awaits exact-SHA CI. #18806 and #18807 remain in progress. No overall CI pass claimed.
+- Next: validate this patch, then address transformed dual-input sampling and nested Pattern/feImage backdrop preservation.
+
