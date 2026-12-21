@@ -1385,3 +1385,13 @@ Last updated: 2026-12-21
 - Inspected the distinct nested-scope seed, layer capture, and background publication functions. No production edit yet: failure correlation alone does not prove which stage owns the incorrect pixels. Keep each failure cluster isolated and preserve existing assertions.
 - Next: read #18808 exact-SHA result; then add/extend a minimal trace test around the failing nested scope or viewport stage before a production change.
 
+
+
+## L2600 — Fix a premultiplied-alpha test expectation (2026-12-21)
+
+- Run #18808 (`3f623a66`) reports retry pixel `RGBA{128,0,0,128}` for red masked by a half-alpha BackgroundAlpha. This is the correct premultiplied representation returned by Go's `image.RGBA.RGBAAt`; the test's previous red-channel threshold >=240 incorrectly expected unassociated color channels.
+- Updated the assertion to accept the correct premultiplied red channel while retaining checks for alpha and unwanted green/blue channels. No production code changed.
+- Commit `c06b2133` awaits exact-SHA CI.
+- Run #18808 still contains independent failures in affine dual-input sampling, nested feImage/Pattern, viewport backdrop capture, BackgroundImage subregions, and mask/clip interactions.
+- Next: validate this focused correction, then isolate snapshot refresh/publication defects with a minimal repro before changing production code.
+
