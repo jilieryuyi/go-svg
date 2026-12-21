@@ -991,3 +991,12 @@
 - Run #19286 的 Go Vet 为 success；不代表 Go Test 通过。CI logs endpoint 返回 404，因此使用 diagnostics artifact 中的 go-test.log / go-vet.log 作证据。
 - DEV-037 状态：失败日志获取与分类 100%；跨模块失败基线归档 100%；新回归测试验收待 Run #19287/#19288；失败根因逐模块定位 0%；生产修复 0%。不把旧 SHA 失败归咎于新测试，也不以单个 Vet 通过宣称整体 CI 通过。
 - 后续按高关联簇分批处理：优先 Background/feImage/filterRes 的 2 个端到端像素差异与 scope/budget 失败；随后 Pattern/Marker 的上下文变换/缓存簇；再推进 Use/viewport/ClipPath/Mask/Gradient；每批保持现有测试断言并执行最新 SHA CI。
+
+
+## 2026-12-22 — DEV-038：失败断言按模块聚类与修复优先级
+
+- 对 Run #19286 的完整 `go-test.log` 重新按顶层 `--- FAIL:` 与 `*_test.go:<line>` 归类：1501 个顶层失败测试，5711 条带源码位置的失败断言/诊断行。此数字是失败测试/诊断数量，不是 1501 个独立根因。
+- 失败诊断行分布：`filter_test.go` 2161、`marker_test.go` 1371、`pattern_test.go` 482、`engine_viewport_test.go` 416、`image_element_test.go` 344、`background_test.go` 239、`use_test.go` 168、`clip_test.go` 68、`path_parser_test.go` 67、`color_test.go` 66、`paint_test.go` 65、`gradient_test.go` 62、`nested_test.go` 47、`mask_test.go` 32、`xml_test.go` 10，其余文件零散。
+- 失败量最高的 Filter / Marker / Pattern 三组合计 4014 条诊断，先按真实调用链和共享基础设施分组，不直接按失败数量修改代码。Filter 优先追踪 Filter region/primitive 输入/feImage 嵌套 scope；Marker 与 Pattern 优先追踪 context paint、引用实例矩阵、缓存键与 viewport clip。
+- DEV-038 状态：CI 日志完整归档 100%；顶层失败与文件分布统计 100%；根因聚类 0%；代码修复 0%；全量 CI 验收 0%。
+- Run #19287 仍处于 Test step；Run #19288 仍 pending。两者对应新增回归测试的不同 SHA，尚无可引用的验收结论。继续以实际 Actions 结果为准。
