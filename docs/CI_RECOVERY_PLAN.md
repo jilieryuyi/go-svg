@@ -325,3 +325,15 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Because #19012 predates the `feImage` production fix (`06eb7f9`) and the strengthened regression fixture (`b8c173b`), this run confirms those commits did not create the broad failure baseline; it does not validate them either.
 - Exact-head #19016 for `b8c173b` is queued. Its job has not started yet.
 - SVG 1.1 Second Edition §15.14 review: the Recommendation explicitly defines the surface normal via a 3×3 Sobel filter and gives distinct kernels for interior, edge, and corner pixel positions; it also states `dx`/`dy` are determined by `kernelUnitLength` in current filter units. Source: https://www.w3.org/TR/SVG11/REC-SVG11-20110816/#feDiffuseLightingElement . Keep the affine boundary implementation under review; do not replace the normative Sobel calculation with an unverified finite-difference approximation.
+
+## 2026-12-21 — Lighting failure triage refined with production-lattice evidence
+
+- Rechecked the completed #19012 log against the renderer call graph. The production Filter dispatcher in `filter.go` does invoke `renderLightingLattice`, which allocates budgeted lattice surfaces and calls `renderSVGFilterLightingLatticeInternal`; therefore the earlier assumption that the affine lattice renderer was dormant was incorrect. Keep this correction explicit.
+- Additional exact failures from #19012:
+  - `TestSVGFilterLightingRotatedSobelKernelAtAllImageEdges`: rotated planar normal mismatch at `(-3,4)`.
+  - `TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges`: sheared anisotropic planar normal mismatch at `(6,-2)`.
+  - `TestSVGFilterLightingLatticeNormalIsInRasterDeviceFrame`: device-frame normal differs from reference (observed x/y magnitude about 2×).
+  - `TestSVGFilterSpotLightLatticePixelFactorMatchesRasterOnIdentityGrid`: identity-grid spotlight factor mismatch (`0.708986...` vs `0.918376...`, no limiting cone).
+  - `TestSVGFilterLightingProductionPathUsesAnisotropicFilterRes`: diffuse output contains non-opaque alpha and pixels outside the expected transformed primitive region.
+- Normative review of SVG 1.1 Second Edition §15.14 confirms that `kernelUnitLength` defines an implicit pixel grid in primitive coordinate space; if it does not align with `filterRes`, the input is resampled to that grid, the 3×3 Sobel filters are applied, and the result is resampled back (lines 16402–16405 of the Recommendation). The Sobel factors/tables are explicit at lines 16446–16527. Source: https://www.w3.org/TR/SVG11/REC-SVG11-20110816/#feDiffuseLightingElement .
+- Correct next debugging split: (1) lattice normal/device-frame mapping, (2) identity-grid point/spot surface sampling parity, (3) final diffuse alpha + primitive-region clipping. Do not globally halve Sobel factors based on a test alone; compare the exact W3C tables and derive the affine basis transform first. No production change in this entry.
