@@ -1547,3 +1547,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Captured #18986 assertion-level evidence. Background/filterRes has transformed-region sampling mismatches; nested feImage/Pattern loses transparent tile gaps and static Pattern retry; Background snapshots show publication, repeated-read, budget-failure, and mixed-scope restoration failures.
 - ClipPath separately shows geometry loss, affine/extreme-viewBox mismatch, retry rollback, reference-cycle/depth boundary, and CSS clip cascade failures.
 - Wait for #18987 on `41431c6` before deciding whether any of these persist after restoring the target-local Paint transform. Do not weaken pixel or budget expectations.
+
+
+## L2573 — Filter Paint input geometry implementation committed (2026-12-21)
+
+- #18987 confirmed that target-transform restoration alone did not fix FillPaint/StrokePaint: the paint sampler lacked the actual selected fill/stroke geometry mask.
+- `5590109` now renders a filtered target clone with only FillPaint or StrokePaint enabled through the ordinary renderer; `a55856e` makes source-allocation test fixtures valid filter nodes.
+- **Status:** awaiting CI. Validate solid paints, gradient/Pattern servers, filterRes, and failure/retry behavior before closing this item.
