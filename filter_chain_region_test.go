@@ -555,3 +555,62 @@ func TestSVGFilterBlendPrimitiveSRGBOverridesFilterLinearRGB(t *testing.T) {
 		}
 	}
 }
+
+
+// L2584: the integer allocation bounds may be outward-rounded, but final
+// filter compositing must test pixel centers against the exact fractional
+// transformed filter region.
+func TestSVGFilterRegionClipUsesFractionalPixelCenters(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"x": "1", "y": "1", "width": "2", "height": "2",
+		},
+	}
+	for _, tc := range []struct {
+		name  string
+		attrs map[string]string
+	}{
+		{
+			name: "objectBoundingBox defaults",
+			attrs: map[string]string{},
+		},
+		{
+			name: "userSpaceOnUse fractional bounds",
+			attrs: map[string]string{
+				"filterUnits": "userSpaceOnUse",
+				"x": "0.8", "y": "0.8", "width": "2.4", "height": "2.4",
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{name: "filter", attrs: tc.attrs}
+			region, clip, err := svgFilterRegionWithClip(
+				image.Rect(0, 0, 4, 4), target, filter, identity(), nil, 4, 4,
+			)
+			if err != nil {
+				t.Fatalf("resolve fractional filter region: %v", err)
+			}
+			if want := image.Rect(0, 0, 4, 4); region != want {
+				t.Fatalf("allocation region = %v, want outward-rounded bounds %v", region, want)
+			}
+			if clip == nil {
+				t.Fatal("fractional filter region did not provide a pixel-center clip")
+			}
+			for _, sample := range []struct {
+				x, y int
+				want bool
+			}{
+				{x: 0, y: 1, want: false}, // center x=0.5 is left of 0.8
+				{x: 1, y: 1, want: true},
+				{x: 2, y: 2, want: true},
+				{x: 3, y: 1, want: false}, // center x=3.5 is beyond 3.2
+				{x: 1, y: 3, want: false}, // center y=3.5 is beyond 3.2
+			} {
+				if got := clip(float64(sample.x)+0.5, float64(sample.y)+0.5); got != sample.want {
+					t.Errorf("filter-region clip at pixel (%d,%d) = %v, want %v", sample.x, sample.y, got, sample.want)
+				}
+			}
+		})
+	}
+}
