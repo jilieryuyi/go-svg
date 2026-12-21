@@ -1840,3 +1840,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Invalid cases: zero/negative axes, missing components, duplicate comma, excess components, sign-delimited values without comma-wsp, unit suffix, and NaN spelling.
 - Verifies omitted attribute defaults to (1,1) while reporting `specified=false`.
 - No production code change and no new test file. Parser test authored; gofmt/focused/full tests/vet/exact-HEAD CI remain unverified.
+
+
+## DEV-012 — feConvolveMatrix parser nil-input hardening (2026-12-22)
+
+- Code/test commit: `f639ed83f511c4f2e48652ba9ffbf223cb42455b`.
+- Added explicit nil-node errors to `parseConvolveMatrix` and `parseConvolveKernelUnitLength`; grouped regression test remains in `filter_test.go`.
+- This is defensive parser hardening, not a new SVG protocol feature.
+- Exact code SHA Actions Run #19202 (ID `50901952501`) is pending; no jobs/result were available at the latest check. Prior Run #19201 was cancelled before job creation; #19200 remains queued.
+- Formatting, focused tests, full tests and vet remain unverified. Do not count queued, pending, or cancelled runs as passing evidence.
