@@ -3525,3 +3525,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Tightened finite/range checks before converting explicit primitive-space tile coordinates to Go ints. Rejects the upper representable boundary where float64 rounding can otherwise turn MaxInt into 2^63 and make conversion unsafe.
 - Added an overflow regression case to the existing `filter_test.go`.
 - **Validation:** committed but not executed locally; latest Actions run remains pending without a job record. Do not treat this as a passing test.
+
+
+## L2860 — Resolve explicit percentage Stitch regions in primitive space (2026-12-22)
+
+- Added `svgFilterTurbulenceExplicitPrimitiveTile` to resolve all four explicitly supplied primitive-region components without inverse-mapping a raster AABB.
+- `userSpaceOnUse` percentages use viewport extents; percentage x/y coordinates additionally include the active viewport origin. `objectBoundingBox` percentages resolve to normalized fractions.
+- The resolver deliberately declines regions with omitted components because those defaults depend on the preceding input subregion; those still use the existing region/AABB fallback. This limitation is explicit rather than silently inventing defaults.
+- The affine transform is checked for finite coefficients before accepting the primitive-space result.
+- Added user-space/nonzero-origin, objectBoundingBox, and omitted-component fallback tests in the existing `filter_test.go`.
+- **Validation:** commits are on main; no local execution was available. GitHub Actions status is checked below; do not mark tests passed until a run actually starts and completes.
+- **Next:** resolve omitted components from the input subregion in primitive coordinates with semantics shared by the region resolver; add affine pixel-level Stitch continuity oracles.
