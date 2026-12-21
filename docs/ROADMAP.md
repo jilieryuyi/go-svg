@@ -1057,3 +1057,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Expand independent reference seed vectors to parser normalization boundaries and retain deterministic full-output comparisons.
 - [ ] Reconcile any exact-head CI failures by tracing production behavior and correcting grouped tests only when the W3C oracle proves the expected result.
 - Progress accounting: 5 implementation/test slices authored; 0/5 exact-head accepted in this checkpoint. This is a scoped work-plan count, not an SVG protocol coverage percentage.
+
+
+
+## 2026-12-21 — feTurbulence numeric whitespace conformance slice
+
+- [x] Replace Unicode-wide trimming with XML-whitespace trimming for numeric `baseFrequency`, `numOctaves`, and `seed` parsing.
+- [x] Add grouped acceptance/rejection tests for XML whitespace versus NBSP in `filter_test.go`.
+- [ ] Validate the exact source-and-test HEAD with GitHub Actions Test and Vet.
+- [ ] Continue the open filterRes fractional-scale and shifted-origin reference matrix.
+- Status: implementation and regression cases committed; CI acceptance pending. This slice does not close the complete `feTurbulence` feature or claim a global protocol percentage.
