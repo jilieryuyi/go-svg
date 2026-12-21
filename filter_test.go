@@ -58702,3 +58702,47 @@ func TestSVGFilterObjectBoundingBoxFractionalBoundsUnderAffineTransform(t *testi
 		})
 	}
 }
+
+
+// L2555: a standard filter input makes the default primitive subregion the
+// complete Filter region even when another referenced input has a narrower
+// named-result subregion. This applies to single-input, two-input and feMerge
+// primitives and prevents the named producer from incorrectly narrowing the
+// output region.
+func TestFilterPrimitiveInputRegionStandardInputsForceFilterRegionDefault(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 20, 16)
+	current := image.Rect(2, 3, 6, 8)
+	named := map[string]image.Rectangle{
+		"narrow": image.Rect(10, 4, 13, 7),
+	}
+	standardInputs := []string{
+		"SourceGraphic", "SourceAlpha", "BackgroundImage",
+		"BackgroundAlpha", "FillPaint", "StrokePaint",
+	}
+	for _, standard := range standardInputs {
+		t.Run(standard+"/single-input", func(t *testing.T) {
+			primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{"in": "narrow"}}
+			// The standard input is exercised as the primitive's actual
+			// source by replacing the named result in the same table case.
+			primitive.attrs["in"] = standard
+			if got := filterPrimitiveInputRegion(primitive, current, filterRegion, named); got != filterRegion {
+				t.Fatalf("single standard input %q region = %v, want Filter region %v", standard, got, filterRegion)
+			}
+		})
+		t.Run(standard+"/two-input", func(t *testing.T) {
+			primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in": "narrow", "in2": standard}}
+			if got := filterPrimitiveInputRegion(primitive, current, filterRegion, named); got != filterRegion {
+				t.Fatalf("two-input standard operand %q region = %v, want Filter region %v", standard, got, filterRegion)
+			}
+		})
+		t.Run(standard+"/merge-node", func(t *testing.T) {
+			primitive := &svgNode{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "narrow"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": standard}},
+			}}
+			if got := filterPrimitiveInputRegion(primitive, current, filterRegion, named); got != filterRegion {
+				t.Fatalf("feMerge standard operand %q region = %v, want Filter region %v", standard, got, filterRegion)
+			}
+		})
+	}
+}
