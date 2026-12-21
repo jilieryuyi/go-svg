@@ -8585,7 +8585,8 @@ func TestThreeLevelUseChainNestedViewportPercentagesAndSiblingRestoration(t *tes
 			<svg x="10" y="5" width="60" height="30" viewBox="0 0 60 30"
 				preserveAspectRatio="none">
 				<svg width="30" height="15" viewBox="0 0 100 50">
-					<rect width="50" height="25" fill="darkorange"/>
+					<!-- use width/height do not resize a referenced basic shape. -->
+					<rect width="100" height="50" fill="darkorange"/>
 				</svg>
 			</svg>
 		</svg>
