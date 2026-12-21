@@ -16401,3 +16401,8 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added five grouped subcases in existing `filter_test.go`: zero-width/zero-height input, empty input with singular transform, non-empty inherited defaults under singular transform, and fully explicit primitive bounds that do not require inverse mapping.
 - Test commit: `b33ef0e705ea93e7bd5d9419093de91613dc85e7`. Exact-head CI/Vet and independent renderer evidence pending; no conformance acceptance claimed.
+
+## 2026-12-21 — L2550 empty defaults after non-origin filter clipping
+
+- Added three cases to existing `filter_test.go`: input before/after a non-origin filterRegion and empty input with all primitive subregion components omitted. A singular transform confirms empty clipped defaults bypass inverse mapping and cannot be revived by partial explicit coordinates.
+- Test commit: `6ba1abf92ac1f8e88ecd58f536d5645103d7bd4b`. Exact-head runtime/Vet/independent renderer evidence pending.
