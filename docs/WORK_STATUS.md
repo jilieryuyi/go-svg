@@ -1739,3 +1739,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Exact-head Run #19011 targets source SHA `54ca25828a1bad3f5c4861143eca9c80dad7577b`; latest poll reports `pending` with its `test` job `queued`. No validation pass is claimed. Run #19010 (`82d5a39`) was cancelled by the subsequent source commit.
 - Full log from older Run #19005 confirms Background filterRes mismatches: BackgroundImage R=253 vs 255 outside target; BackgroundAlpha alpha=129 vs 128; combined input alpha=160 (device raster) and 148 (filterRes raster) vs 128. These values are historical evidence only; verify against #19011 before concluding the current implementation still fails.
 - Filter region tests now include direct pixel-center checks, inverse affine rotation/shear, and end-to-end unrotated/rotated `feFlood` output. All remain unverified until exact-head CI executes.
+
+
+## L2589 — Background filterRes code-path diagnosis
+
+- Reviewed current invocation path: when BackgroundImage is materialized first, a later BackgroundAlpha request is derived by copying alpha from the resampled image; alpha-only access samples the original backdrop directly via `makeBackgroundAlphaRasterSurface`. A helper `materializeBackgroundInputs` exists but is not used by the current filter invocation path.
+- This asymmetry is a candidate for a focused test, not a confirmed root cause. Historical mismatches include final pixels outside the filtered target, so input sampling, output resampling, and final compositing must be isolated before changing implementation.
+- Next diagnostic work belongs in the existing `background_test.go` group. Exact-head Run #19011 is still `pending` / `queued`; no pass is claimed.
