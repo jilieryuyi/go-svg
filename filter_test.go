@@ -61790,21 +61790,21 @@ func TestSVGFilterTurbulenceExplicitPrimitiveTileResolvesPercentages(t *testing.
 		viewportWidth, viewportHeight float64
 		originX, originY float64
 		attrs map[string]string
-		want image.Rectangle
+		want turbulenceTileBounds
 	}{
 		{
 			name: "user space viewport percentages with nonzero origin",
 			primitiveUnits: "userSpaceOnUse",
 			viewportWidth: 200, viewportHeight: 120, originX: 10, originY: -5,
 			attrs: map[string]string{"x":"10%", "y":"25%", "width":"50%", "height":"25%"},
-			want: image.Rect(30, 25, 130, 55),
+			want: turbulenceTileBounds{minX:30, minY:25, maxX:130, maxY:55},
 		},
 		{
-			name: "object bounding box percentages",
+			name: "object bounding box percentages preserve normalized fractions",
 			primitiveUnits: "objectBoundingBox",
 			viewportWidth: 200, viewportHeight: 120,
 			attrs: map[string]string{"x":"10%", "y":"20%", "width":"50%", "height":"40%"},
-			want: image.Rect(0, 0, 1, 1),
+			want: turbulenceTileBounds{minX:0.1, minY:0.2, maxX:0.6, maxY:0.6},
 		},
 	}
 	for _, tt := range tests {
@@ -61822,9 +61822,27 @@ func TestSVGFilterTurbulenceExplicitPrimitiveTileResolvesPercentages(t *testing.
 				t.Fatal("explicit percentage region was not resolved")
 			}
 			if got != tt.want {
-				t.Fatalf("resolved tile = %v, want %v", got, tt.want)
+				t.Fatalf("resolved tile = %+v, want %+v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestSVGFilterTurbulenceExplicitPrimitiveTilePreservesFractionalGeometry(t *testing.T) {
+	got, ok, err := svgFilterTurbulenceExplicitPrimitiveTile(
+		&svgNode{attrs: map[string]string{"x":"-3.25", "y":"2.5", "width":"12.5", "height":"7.25"}},
+		&svgNode{attrs: map[string]string{"primitiveUnits":"userSpaceOnUse"}},
+		identityMatrix(), 100, 80, nil,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterTurbulenceExplicitPrimitiveTile() error = %v", err)
+	}
+	want := turbulenceTileBounds{minX:-3.25, minY:2.5, maxX:9.25, maxY:9.75}
+	if !ok || got != want {
+		t.Fatalf("tile = %+v, ok = %v; want %+v", got, ok, want)
+	}
+	if frequency := stitchedTurbulenceFrequencyExtent(0.13, got.maxX-got.minX); math.Abs(frequency-0.16) > 1e-12 {
+		t.Fatalf("stitched frequency = %.12f, want 0.16 using exact 12.5-unit extent", frequency)
 	}
 }
 
@@ -61837,7 +61855,7 @@ func TestSVGFilterTurbulenceExplicitPrimitiveTileLeavesOmittedComponentsToResolv
 	if err != nil {
 		t.Fatalf("svgFilterTurbulenceExplicitPrimitiveTile() error = %v", err)
 	}
-	if ok || !got.Empty() {
-		t.Fatalf("tile = %v, ok = %v; want resolver fallback", got, ok)
+	if ok || got != (turbulenceTileBounds{}) {
+		t.Fatalf("tile = %+v, ok = %v; want resolver fallback", got, ok)
 	}
 }
