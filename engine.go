@@ -2878,6 +2878,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 	elementNames := make([]xml.Name, 0, 16)
 	namespaceScopes := make([]map[string]string, 0, 16)
 	rootUsesSVGNamespace := false
+	rootIsLegacySVGDocument := false
 	elementCount:=0
 	foreignObjectTextBytes := 0
 	seenXMLToken := false
@@ -2959,16 +2960,26 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			namespaceScopes = append(namespaceScopes, namespaceScope)
 			name := t.Name.Local
 			if root == nil {
-				rootUsesSVGNamespace = t.Name.Space == "http://www.w3.org/2000/svg"
+				rootUsesSVGNamespace = t.Name.Space == svgNamespaceURI
+				// Preserve the renderer's long-standing support for SVG files
+				// whose root <svg> omits xmlns. This compatibility mode applies
+				// only when the document root itself is an unqualified SVG root;
+				// an xmlns="" descendant of a namespaced SVG document remains
+				// foreign and is still ignored by the SVG renderer.
+				rootIsLegacySVGDocument = t.Name.Space == "" && t.Name.Local == "svg"
 			}
 			foreignNoNamespace := t.Name.Space == "" && root != nil && rootUsesSVGNamespace
+			effectiveNamespaceURI := t.Name.Space
+			if rootIsLegacySVGDocument && t.Name.Space == "" {
+				effectiveNamespaceURI = svgNamespaceURI
+			}
 			if t.Name.Space != "" && t.Name.Space != svgNamespaceURI {
 				// Foreign-namespace elements retain their expanded identity so
 				// they cannot alias supported SVG element names.
 				name = "{" + t.Name.Space + "}" + t.Name.Local
 			}
-			n:=&svgNode{name:name,namespaceURI:t.Name.Space,foreignNamespace:foreignNoNamespace,attrs:make(map[string]string,len(t.Attr))}
-			if name == "foreignObject" && t.Name.Space == "http://www.w3.org/2000/svg" {
+			n:=&svgNode{name:name,namespaceURI:effectiveNamespaceURI,foreignNamespace:foreignNoNamespace,attrs:make(map[string]string,len(t.Attr))}
+			if name == "foreignObject" && effectiveNamespaceURI == svgNamespaceURI {
 				n.preserveMixedContent = true
 			} else if len(stack) > 0 {
 				n.preserveMixedContent = stack[len(stack)-1].preserveMixedContent

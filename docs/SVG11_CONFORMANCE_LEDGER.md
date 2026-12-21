@@ -436,3 +436,8 @@ Run #18672 on `f23a7a59d700d2e2c6ccc4c00eb124b52e2c1697` completed Test FAIL / V
 ### L2506 — Conditional-processing fixture namespace correction (2026-12-21)
 
 The failed public-Render regression fixtures from L2502/L2503 omitted `xmlns="http://www.w3.org/2000/svg"`. They therefore did not represent SVG-namespace elements, and SVG presentation attributes such as `fill` were not applicable. Corrected the existing grouped test fixtures. This changes test validity only; no protocol coverage is credited until the corrected exact-HEAD CI passes.
+
+
+### L2507 — Legacy unnamespaced document compatibility (2026-12-21)
+
+This is a renderer compatibility extension, not a normative SVG 1.1 namespace rule. An unqualified root SVG element activates legacy mode for its unqualified subtree so existing input documents continue to receive SVG element/property semantics. Explicit namespace-qualified documents preserve XML namespace semantics: a child with an empty default namespace remains foreign/unqualified and is not reclassified as SVG. Added paired parser and public-render regression coverage; CI verification is pending.

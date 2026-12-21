@@ -1518,3 +1518,10 @@
 - Exact-HEAD Run #18672 exposed five failures in public-Render conditional-processing integration cases. Source audit found the fixtures used unqualified `<svg>` elements without the required SVG namespace declaration, while this renderer intentionally applies SVG presentation-attribute semantics only to SVG-namespace elements.
 - Updated the grouped conditional-processing fixtures (including switch, Shape, language, direct gating, and use-shadow-tree cases) to declare `xmlns="http://www.w3.org/2000/svg"`. No production behavior was changed in this batch.
 - This is a fixture correction, not evidence that the feature implementation is correct; exact-HEAD CI must verify the corrected cases before L2502 can be accepted.
+
+
+## L2507 — Preserve legacy unnamespaced SVG document compatibility (2026-12-21)
+
+- CI #18672 showed widespread rendering failures across legacy fixtures, many of which use an unqualified root SVG element and unqualified descendants. Parser audit found those nodes retained an empty namespace identity, while SVG presentation-attribute/property applicability requires SVG namespace identity.
+- Add a narrowly scoped compatibility mode only when the document root is an unqualified SVG root: unqualified elements in that legacy document are assigned the SVG namespace identity internally. Explicit foreign namespaces remain foreign. For a namespaced SVG root, an empty-namespace descendant remains unqualified/foreign and is not rendered as SVG.
+- Add paired parser/public-Render regression tests in the existing svg2image_test.go. This is a compatibility extension, not a relaxation of namespace processing for namespace-qualified SVG documents. Acceptance depends on exact-HEAD CI.

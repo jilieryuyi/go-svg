@@ -840,3 +840,10 @@ Last updated: 2026-12-21
 - Source-level diagnosis of the Run #18672 conditional-processing failures: the public-Render test documents omitted the required SVG namespace. The renderer's SVG presentation attributes correctly require SVG namespace identity, so `fill` and related SVG attributes were not being exercised as intended.
 - Added the SVG namespace declaration to the related test fixtures in the existing `svg2image_test.go`; no new test file and no production-code change.
 - Await exact-HEAD CI to confirm switch selection, Shape Feature rendering, language gating, and use-reference behavior.
+
+
+## 2026-12-21 — L2507 legacy SVG namespace compatibility
+
+- Root cause hypothesis for broad historical fixture failures: legacy SVG documents without xmlns were parsed with empty namespace identity, so SVG property and presentation-attribute applicability checks rejected their SVG attributes.
+- Implemented root-scoped legacy recognition: only an unqualified document root named svg activates this compatibility mode; its unqualified subtree is internally identified as SVG. Namespaced documents retain strict behavior, including ignored xmlns-empty descendants.
+- Added paired parser and public-render regression tests to svg2image_test.go; no test file proliferation. Awaiting CI for confirmation; no local test execution is claimed.

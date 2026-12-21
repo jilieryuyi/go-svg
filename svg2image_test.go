@@ -17,6 +17,29 @@ import (
 
 const testSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 20 10"><rect width="20" height="10" fill="#ff0000"/></svg>`
 
+func TestLegacyUnnamespacedSVGDocumentUsesSVGElementSemantics(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg viewBox="0 0 10 10"><g><rect width="10" height="10" fill="red"/></g></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	if root.namespaceURI != svgNamespaceURI || root.children[0].namespaceURI != svgNamespaceURI || root.children[0].children[0].namespaceURI != svgNamespaceURI {
+		t.Fatalf("legacy unqualified SVG subtree namespaces = %q, %q, %q; want SVG namespace", root.namespaceURI, root.children[0].namespaceURI, root.children[0].children[0].namespaceURI)
+	}
+	img, err := Render([]byte(`<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>`), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := color.RGBAModel.Convert(img.At(5, 5)).(color.RGBA); got.R != 255 || got.A != 255 {
+		t.Fatalf("legacy unnamespaced SVG presentation attribute rendered as %#v, want opaque red", got)
+	}
+}
+
+func TestEmptyNamespaceDescendantOfNamespacedSVGRemainsForeign(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><g xmlns=""><rect width="10" height="10" fill="red"/></g></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	child := root.children[0]
+	if child.namespaceURI != "" || !child.foreignNamespace { t.Fatalf("xmlns-empty child namespace=%q foreign=%t; want empty namespace and foreign identity", child.namespaceURI, child.foreignNamespace) }
+	img, err := Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><g xmlns=""><rect width="10" height="10" fill="red"/></g></svg>`), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.RGBAAt(5, 5); got.A != 0 { t.Fatalf("explicit no-namespace descendant unexpectedly rendered: %#v", got) }
+}
+
 func TestRenderAndAspectRatio(t *testing.T) {
 	opts:=DefaultOptions();opts.Width,opts.Height=40,0
 	img,err:=Render([]byte(testSVG),opts);if err!=nil{t.Fatal(err)}
