@@ -1460,3 +1460,19 @@
 - P4–P8：按上述阶段继续推进；每个条款记录实现、测试、运行证据与剩余缺口。动态功能和明确不支持项单列，不计入已验证覆盖。
 - 全局覆盖率：保持现有统计，不因静态审查或仅提交测试而提升。当前不能宣称 100% 就绪。
 - 下一验收：聚合模块测试后运行 focused tests、`go test ./...`、`go vet ./...`，记录实际 SHA 和结果；独立渲染对照仍为验收门槛。
+
+
+## L2501 — SVG 协议覆盖推进与精确 HEAD CI 失败基线（2026-12-21）
+
+- 开发分支：仅 `main`；本轮基线 HEAD：`a2e95291f079199a4d149eb13e212c28c31682cb`。
+- 精确 HEAD Actions Run #18664（`50697881587`）：Test **FAIL**，Vet **PASS**。Test 日志记录 3,562 条失败记录；不是 runner 排队或环境启动失败。
+- 失败首先集中于 BackgroundAlpha/BackgroundImage 快照、临时像素预算与失败回滚，随后扩散到嵌套 feImage/Pattern、ClipPath、Marker、Geometry、Use/嵌套 viewport 等模块。不能将全部失败归结为一个根因；必须按失败签名和模块拆分。
+- 当前不得将 SVG 协议条款或覆盖率标为已验证/提升。CI 的 Test 失败不阻断继续开发，但每个修复批次必须保留精确 SHA、focused/full test 与 Vet 状态。
+- **本轮增量计划：**
+  1. **P0-1（进行中）**：从 #18664 日志建立失败簇清单；优先复现 BackgroundAlpha alpha=0 与 allocation-budget 未按预期失败两类问题，分别追踪坐标采样/快照来源和 surface live-set 记账。不得放宽预算断言。
+  2. **P0-2（待开始）**：按模块逐簇修复 nested feImage/Pattern scope、ClipPath/CSS、Marker、Geometry、Use/viewport；每次只修复有最小复现和源码证据的根因。
+  3. **P1（进行中）**：持续按 SVG 1.1 normative ledger 逐条审计，优先补齐 Pattern、Gradient、Filter Effects；每条都记录规范依据、源码入口、分组测试和独立渲染对照。
+  4. **P2（待开始）**：继续 Text、Geometry/Transform、Paint/Clip/Mask/Marker、DOM/CSS/Resource 等条款矩阵，SVG 2 静态扩展单独标注，不与 SVG 1.1 分母混算。
+  5. **P3（待开始）**：收口互操作、跨平台 CI、静态渲染 profile 与明确不支持项；分别计算规范条款覆盖率和已验证覆盖率。
+- 测试组织：Background/Filter 继续使用 `background_test.go` / `filter_test.go`；Pattern、Gradient、Use、ClipPath、Marker、Geometry、XML/CSS 分别优先扩展已有模块测试文件，不为单个回归用例新建文件。
+- **下一步执行顺序**：先从 #18664 中抽取 BackgroundAlpha 首批失败的完整断言和调用链，确认 frame/device/raster bounds 与 alpha 数据；再核对预算失败测试的所有同时存活 surface 数量。完成一个根因修复后推送并检查精确 HEAD Actions；CI 未通过时继续下一个独立规范条款，不宣称验收完成。
