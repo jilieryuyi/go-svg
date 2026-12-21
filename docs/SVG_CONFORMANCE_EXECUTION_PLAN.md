@@ -345,3 +345,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added a grouped regression in `filter_convolve_lattice_test.go` that runs anisotropic KUL through affine input resampling, convolution, and output restoration. It compares a source raster with a translated copy under the correspondingly translated affine transform, including non-zero origins and partial alpha.
 - Test source is committed; no production code changed. Exact-head CI, focused/full Go tests, Vet, race, and independent-renderer comparison remain pending. Do not advance any conformance acceptance percentage from source authoring alone.
 - **Next:** poll exact-head Actions and Run #18901; address reproducible failures. Continue public SVG render-level transformed KUL fixtures and complete the normative `feConvolveMatrix` attribute/processing audit. Keep tests in the existing Convolution/Filter module files.
+
+## Follow-up checkpoint — public Render affine-target KUL regression (2026-12-21)
+
+- Added a consolidated render-level regression to `filter_test.go`: anisotropic `kernelUnitLength` is exercised on a translated/sheared target group with a non-symmetric convolution kernel and a patterned source.
+- The test checks deterministic output, non-empty coverage, and a pixel difference from an isotropic baseline. It is designed to catch integration regressions across SVG parsing, transform composition, filter execution, and raster output.
+- Source commit: `b6c4f6cc39772851182e2ae2b7ccea8f3328deb7`. Exact-head Actions pending; do not mark the behavior validated until Test/Vet complete.
+- **Next:** inspect exact-head CI; diagnose failures if present. Continue conformance checks for `feConvolveMatrix` defaults, invalid parameter combinations, target offsets, preserveAlpha, edgeMode, and SVG 1.1/2 version behavior.
