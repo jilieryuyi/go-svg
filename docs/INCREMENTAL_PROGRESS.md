@@ -2505,3 +2505,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Additional Background failures include stale/missing publication after retry, repeated BackgroundImage reads becoming transparent, allocation-failure cases not reaching `ErrTemporaryPixelLimit`, and mixed New/Accumulate/feImage scope restoration failures.
 - ClipPath failures include lost large representable objectBoundingBox geometry, retry not compositing, extreme viewBox/mixed-sign affine cases, reference-cycle cleanup, depth boundary, and clip:rect()/CSS cascade mismatches.
 - #18987 for `41431c6` remains in progress (Test); no exact-head outcome. These clusters are recorded as separate defects, not claimed fixed by the Paint transform change.
+
+
+## L2597 — Correct FillPaint/StrokePaint geometry mask and invalid test fixtures (2026-12-21)
+
+- #18987 on `41431c6`: Test failed, Vet passed. FillPaint still included stroke-only pixels; StrokePaint included fill-only pixels; gradient/Pattern paint samples were also wrong. The target transform restoration was not sufficient.
+- Root cause: `materializePaint` sampled paint colors throughout `nodeGeometryBoundsWithViewport` without the selected fill/stroke geometry coverage. Replaced this with a shallow target render through `renderNode`, disabling the opposite paint channel and post-filter clip/mask/opacity/markers. This reuses the normal geometry rasterizer and paint-server sampler; transform is applied once.
+- Updated `TestSVGFilterPaintOnlyInputsAvoidSourceGraphicAllocation` synthetic nodes to set `name: "filter"`, matching the dependency planner's input contract rather than exercising its malformed-node conservative fallback.
+- Commits: `5590109`, `a55856e`. Exact-head CI pending.
