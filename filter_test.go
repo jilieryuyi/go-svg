@@ -61646,7 +61646,7 @@ func TestSVGFilterTurbulencePrimitiveTileUsesAffinePrimitiveBounds(t *testing.T)
 func TestSVGFilterTurbulenceStitchSupportsAffineTargetAndFilterRes(t *testing.T) {
 	for _, filterRes := range []string{"", " filterRes=\"48 40\""} {
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="28">
-			<defs><filter id="noise"` + filterRes + `><feTurbulence type="fractalNoise" baseFrequency="0.13 0.09" numOctaves="3" seed="29" stitchTiles="stitch"/></filter></defs>
+			<defs><filter id="noise"` + filterRes + `><feTurbulence x="-2.5" y="1.25" width="24" height="20" type="fractalNoise" baseFrequency="0.13 0.09" numOctaves="3" seed="29" stitchTiles="stitch"/></filter></defs>
 			<rect x="3" y="4" width="18" height="14" fill="white" filter="url(#noise)" transform="matrix(0.9 0.35 -0.2 1.1 4 2)"/>
 		</svg>`)
 		if _, err := Render(source, Options{Width: 32, Height: 28}); err != nil {
