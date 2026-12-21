@@ -16674,3 +16674,10 @@ Existing consolidated `filter_test.go` cases cover BackgroundAlpha-only filterRe
 - The tested source commit's diff only removes the obsolete, unused `backgroundFrameResolved` local and clarifies a comment. That cleanup cannot explain the broad semantic failures by itself. Treat the failures as an unresolved baseline/source-tree regression requiring comparison against the preceding known-good code state; do not paper over assertions or mark modules complete.
 - Re-ran the failed GitHub Actions job (job `156638202130`) to check reproducibility; rerun request accepted. Await the new attempt's result before deciding whether failures are deterministic or transient.
 - Plan status: CI repair/compile issue resolved; full test acceptance blocked. Next: inspect rerun and compare source history around the Background scope changes; establish first causal regression cluster, fix in grouped tests, then run targeted packages and full `go test ./...`. `go vet ./...` passed in Run #18816. No SVG protocol completeness percentage claimed.
+
+
+## 2026-12-21 — Evidence note: BackgroundAlpha historical failures
+
+- CI #18801 (`7eb30770`) shows that BackgroundAlpha/Filter retry and nested rendering failures existed before the later Background snapshot patch `30d7f927`. The snapshot patch is therefore not accepted as the sole origin of these failures.
+- Current source inspection confirms separate BackgroundImage and BackgroundAlpha materialization paths and budgeted alpha-only filterRes resampling, but source inspection is not conformance evidence. These clauses remain unverified pending focused regression tests, full exact-HEAD CI, and independent SVG behavior comparison.
+- Current rerun #18816 is still in progress. No SVG protocol clause or coverage percentage is advanced.
