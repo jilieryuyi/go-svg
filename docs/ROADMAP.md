@@ -759,3 +759,12 @@
 - The unchanged failure groups in #18803 remain substantial: backdrop retry/publication and nested scope/cache behavior, transformed background sampling, primitive subregions, ClipPath, and `<use>`. The alpha expectation correction removes one test failure only.
 - Next: inspect #18804 once complete, specifically the four allocation/retry tests adjusted in `cc998f3a`. If they now fail at the intended budget boundary, continue from the remaining publication assertions; otherwise inspect actual per-test allocation and filter graph order. Keep CI failures non-blocking for planned development.
 
+
+
+## L2594 — Retry-output investigation and exact-SHA CI wait (2026-12-21)
+
+- Re-read the current `applySVGFilter` execution path and both cross-order retry tests. The invocation commits each primitive to CURRENT/named results, composites the final CURRENT into the destination before deferred `Close`, and owns SourceAlpha plus backdrop surfaces through release callbacks. This narrows the retry-output symptom but does not yet identify a proven production defect; do not change ownership or output publication based on the assertion alone.
+- The two cross-order tests have explicit named-result chains: SourceGraphic + SourceAlpha -> named result -> BackgroundAlpha, and SourceGraphic + BackgroundAlpha -> named result -> SourceAlpha. Their failed attempts check unchanged destination, restored budget baseline, and restored caller scope; retries then restore budget capacity and require published output.
+- Run #18804 (`cc998f3a`, ID `50754650006`) still reports `in_progress` in the Actions API, with the Go Test step active. Its job-log endpoint has not produced a downloadable log yet (GitHub returns BlobNotFound while the job is running). Do not mark the corrected allocation fixtures complete until this exact-SHA run finishes.
+- Next: once #18804 completes, compare the four corrected allocation tests and the two retry-output assertions separately. If the latter persist, instrument the smallest reproducer around final CURRENT pixels, source-alpha allocation, backdrop-alpha allocation, and destination composite; preserve the failing pixel evidence and avoid weakening the assertions. Then return to nested Pattern/backdrop isolation and the independent ClipPath/`<use>` workstream.
+
