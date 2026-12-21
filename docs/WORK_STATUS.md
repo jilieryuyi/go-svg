@@ -1657,3 +1657,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit `3bde922`; production code unchanged. Exact-head CI is pending; no pass claim made.
 - This adds a second independently testable region stage after the geometry-membership unit test. It does not close the nested SVG 164/192 alpha mismatch.
 - **Next:** validate this exact commit, then isolate child capture -> Background surface -> filter output -> destination composite.
+
+
+## 2026-12-21 — Rotated Background snapshot isolation test
+
+- Added `TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation` in `background_test.go`. It covers the actual isolated snapshot path, copies only the rotated region, retains inverse-transform metadata, validates later sibling accumulation and verifies restoration/accounting.
+- Commits `f03ef3e` and expectation correction `5e21b90`; no production code changed. Exact-head CI pending; no test-pass claim.
+- Geometry and accumulation now have separate direct tests; nested SVG 164/192 alpha mismatch remains unresolved. Full protocol coverage is still not expressed as a percentage without a defined normative denominator.
+- **Next:** inspect exact-head CI, then instrument nested SVG filter source backdrop and final composite stages.
