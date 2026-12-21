@@ -9530,3 +9530,46 @@ func TestUseHrefResolvesAgainstXMLBaseAndDocumentIdentity(t *testing.T) {
 		})
 	}
 }
+
+
+// L1881: CSS math functions in stylesheet geometry properties must be
+// resolved before use width/height override the referenced symbol viewport.
+func TestUseSymbolStylesheetCSSMathDimensionsMatchExplicitViewport(t *testing.T) {
+	render := func(style, use string) *image.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+			<style>` + style + `</style>
+			<defs><symbol id="math-sized" viewBox="0 0 100 60" preserveAspectRatio="none">
+				<rect width="100" height="60" fill="red"/>
+			</symbol></defs>
+			` + use + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 100, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(stylesheet use dimensions): %v", err)
+		}
+		return img
+	}
+
+	got := render(`
+		.math-sized {
+			width: calc(50% - 10px);
+			height: min(50%, 20px);
+		}
+	`, `<use class="math-sized" href="#math-sized" x="5" y="7"/>`)
+	want := render("", `<use href="#math-sized" x="5" y="7" width="40" height="20"/>`)
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("stylesheet calc()/min() dimensions differ from explicit 40x20 symbol viewport")
+	}
+
+	for _, point := range [][2]int{{5, 7}, {44, 26}} {
+		pixel := got.RGBAAt(point[0], point[1])
+		if pixel.R < 240 || pixel.G > 10 || pixel.B > 10 || pixel.A < 240 {
+			t.Errorf("inside math-sized symbol pixel %v = %#v, want opaque red", point, pixel)
+		}
+	}
+	for _, point := range [][2]int{{4, 7}, {45, 26}, {44, 27}} {
+		if pixel := got.RGBAAt(point[0], point[1]); pixel.A != 0 {
+			t.Errorf("outside math-sized symbol viewport pixel %v = %#v, want transparent", point, pixel)
+		}
+	}
+}
