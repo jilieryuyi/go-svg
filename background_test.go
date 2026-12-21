@@ -235,6 +235,7 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundAlpha(t *testing.T) {
 	}{
 		{name: "device-raster"},
 		{name: "filterRes-raster", filterRes: ` filterRes="8 8"`},
+		{name: "anisotropic-fractional-filterRes", filterRes: ` filterRes="13 11"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
@@ -2940,6 +2941,7 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundImage(t *testing.T) {
 	}{
 		{name: "device-raster"},
 		{name: "filterRes-raster", filterRes: ` filterRes="8 8"`},
+		{name: "anisotropic-fractional-filterRes", filterRes: ` filterRes="13 11"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
