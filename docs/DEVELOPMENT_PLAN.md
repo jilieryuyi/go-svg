@@ -74,7 +74,7 @@
 - 发现：SVG 1.1 §15.13 要求 `kernelMatrix` 系数数目等于 `orderX × orderY`，但未在该段明确恢复策略；Filter Effects Level 1 §9.9 明确规定数量不匹配时 primitive 应作为 pass-through filter。当前解析器对两种 profile 都直接返回错误。
 - 实现：解析器对 SVG 2 的系数数量不匹配返回内部零维度 pass-through 标记；SVG 1.1 profile 保留严格错误。预检跳过该 no-op 的 kernelUnitLength 卷积校验；依赖计划只请求输出区域；输入边界计算不再扩大卷积 footprint；Render 将主输入复制到当前 primitive 的输出 surface，保留正常 primitive 子区域裁剪、result 命名及后续链式输入。
 - 提交：源码 `c32d5f5`、`0b184b5`；回归 `ea0db76`、`afc0baa`、`9e3b18f`。
-- 测试：在 `filter_test.go` 现有卷积测试组补齐 too-few/too-many 解析行为、SVG 2/SVG 1.1 profile 分流、公开 Render 与无滤镜 SourceGraphic 像素比较，以及后续 feOffset 链式输入比较。
+- 测试：在 `filter_test.go` 现有卷积测试组补齐 too-few/too-many 解析行为、SVG 2/SVG 1.1 profile 分流、公开 Render 对系数不足/过多两种情况的无滤镜像素比较，以及后续 feOffset 链式输入比较。
 - 验收：不得只改 parser；必须确保所有调用点一致，执行聚焦/全量测试、vet、CI 后再更新条款状态。
 
 ### DEV-003：CI 运行诊断与修复闭环
@@ -90,11 +90,12 @@
 - 计划建立提交：`35596c9d10c65404a20dafc9390a7fe4016636b7`；DEV-002 测试提交：`baa236dfd7b31381047681136a23c2d2cfb83442`、`bb07c6810523dd650e9118da36783f5eb0f938b2`；本状态更新提交：`4ef1c6310d81a9d4f8096e8baae8e2d5e0a88b30`。
 - DEV-001 修复所在提交 `38aa172d414835fb62647b7445653db84b769ff0` 已删除重复声明并保留 `engine.go` 中统一实现。
 - #19172：失败（Test/Vet 均因重复声明失败，根因已修复）；#19174/#19175 因后续 push 被取消。
-- #19187：对应 DEV-006 测试清理提交 `9e3b18fa5b81c3916cdb43fc0d59633459af9c9e`，pending 且尚未分配 jobs；#19186/#19185/#19184 等被后续 push 取消。
+- #19187：对应 DEV-006 第一组 Render/链路回归提交 `9e3b18fa5b81c3916cdb43fc0d59633459af9c9e`，已开始执行，当前 job `test` 处于 Set up Go 阶段。
+- #19188：对应最新测试提交 `25b2a17acd102a8e05ab03e9542b83640b66b326`，pending 且尚未分配 jobs；前序 #19186/#19185/#19184 被后续 push 取消。
 - DEV-005/DEV-006 源码与回归均已提交，但尚未执行 gofmt、聚焦/全量测试、vet 或独立渲染器对照；不提升规范验收状态或覆盖率。
 - DEV-006/L2388 已完成主要实现：SVG 2 mismatch pass-through，SVG 1.1 严格错误；已覆盖验证、依赖边界、执行及后续结果链路。仍需 CI 和运行验证。
-- Actions #19187 对应 DEV-006 最新代码/测试提交，pending 且无 jobs；前序 run #19186 及更早源码提交的 runs 已取消。CI 尚无执行证据，不能记为通过。
-- 继续顺序：检查 #19187；修复编译/测试问题；补充 feConvolveMatrix 大核渲染成本验证；继续 Filter Effects 下一组条款及 SVG 1.1 后续章节。
+- Actions #19187 正在验证 DEV-006 代码及基础 Render/链路回归；#19188 将验证新增的 excess-coefficient Render 回归。两者尚无完成结论，不能记为通过。
+- 继续顺序：跟踪 #19187/#19188 的 Test 与 Vet 结果；修复发现的问题；补充 feConvolveMatrix 大核渲染成本验证；继续 Filter Effects 下一组条款及 SVG 1.1 后续章节。
 
 ## 变更记录
 
@@ -102,4 +103,4 @@
 - 2026-12-22：扩展 `filter_test.go` 中浮点 Stitch tile 边界回归，增加 90°旋转和剪切矩阵，并独立核算剪切场景期望值。
 - 2026-12-22：新增 fractional userSpace filter/source region 的公开 Render Stitch 回归；默认与显式 filterRes 均对比省略/显式小数 primitive subregion 的像素结果。
 - 2026-12-22：移除 feConvolveMatrix 固定 81 系数上限，增加架构安全的维度与乘积检查，避免根据不可信 order 预分配巨型 slice；补充 10×10、12×9 解析回归。
-- 2026-12-22：根据 W3C Filter Effects Level 1 §9.9 实现 SVG 2 kernelMatrix 数量不匹配 pass-through，并保留 SVG 1.1 严格兼容路径；补充解析、Render、子区域和后续 primitive 链路回归。
+- 2026-12-22：根据 W3C Filter Effects Level 1 §9.9 实现 SVG 2 kernelMatrix 数量不匹配 pass-through，并保留 SVG 1.1 严格兼容路径；补充解析、Render（系数不足/过多）、子区域和后续 primitive 链路回归。
