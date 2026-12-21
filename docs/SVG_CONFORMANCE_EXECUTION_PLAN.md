@@ -1814,3 +1814,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The test now checks that wrap origins include the same offsets as the sampled noise coordinates, in both axes and across octave period doubling.
 - This specifically exercises the phase-origin part of the Stitch lattice; it remains a lattice-level test rather than a full affine SVG render conformance proof.
 - **Status:** test committed; CI validation pending.
+
+
+## Execution checkpoint — feConvolveMatrix enum lexical matrix (2026-12-22)
+
+- Added grouped parser tests in the existing `filter_test.go` for `edgeMode` and `preserveAlpha` across SVG 1.1 and SVG 2 profiles.
+- `edgeMode` matrix covers omitted default, normative `duplicate | wrap | none`, XML whitespace trimming, case sensitivity, empty value, and the SVG 2/editor-draft-only `mirror` extension gate.
+- `preserveAlpha` matrix covers omitted false, explicit true/false, and rejection of numeric, case-variant, and empty values.
+- No production code change and no new test file. The test is an audit guard, not a claim of new protocol implementation.
+- Commit: `758f539d561b71ab493f40b062de34627186c31f`; exact-head Run #19199 is pending with no execution evidence yet.
+- **Status:** authored; gofmt, focused execution, full tests, vet and independent conformance review pending.
