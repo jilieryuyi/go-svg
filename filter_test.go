@@ -61813,7 +61813,7 @@ func TestSVGFilterTurbulenceExplicitPrimitiveTileResolvesPercentages(t *testing.
 			got, ok, err := svgFilterTurbulenceExplicitPrimitiveTile(
 				&svgNode{attrs: tt.attrs},
 				&svgNode{attrs: map[string]string{"primitiveUnits": tt.primitiveUnits}},
-				identityMatrix(), tt.viewportWidth, tt.viewportHeight, budget,
+				matrix{a: 1, d: 1}, tt.viewportWidth, tt.viewportHeight, budget,
 			)
 			if err != nil {
 				t.Fatalf("svgFilterTurbulenceExplicitPrimitiveTile() error = %v", err)
@@ -61832,7 +61832,7 @@ func TestSVGFilterTurbulenceExplicitPrimitiveTilePreservesFractionalGeometry(t *
 	got, ok, err := svgFilterTurbulenceExplicitPrimitiveTile(
 		&svgNode{attrs: map[string]string{"x":"-3.25", "y":"2.5", "width":"12.5", "height":"7.25"}},
 		&svgNode{attrs: map[string]string{"primitiveUnits":"userSpaceOnUse"}},
-		identityMatrix(), 100, 80, nil,
+		matrix{a: 1, d: 1}, 100, 80, nil,
 	)
 	if err != nil {
 		t.Fatalf("svgFilterTurbulenceExplicitPrimitiveTile() error = %v", err)
@@ -61850,7 +61850,7 @@ func TestSVGFilterTurbulenceExplicitPrimitiveTileLeavesOmittedComponentsToResolv
 	primitive := &svgNode{attrs: map[string]string{"x":"10%", "y":"0", "width":"50%"}}
 	got, ok, err := svgFilterTurbulenceExplicitPrimitiveTile(
 		primitive, &svgNode{attrs: map[string]string{"primitiveUnits":"userSpaceOnUse"}},
-		identityMatrix(), 100, 80, nil,
+		matrix{a: 1, d: 1}, 100, 80, nil,
 	)
 	if err != nil {
 		t.Fatalf("svgFilterTurbulenceExplicitPrimitiveTile() error = %v", err)
@@ -61945,12 +61945,12 @@ func TestSVGFilterTurbulenceExplicitPrimitiveTileRejectsInvalidGeometry(t *testi
 		wantOK bool
 		wantErr bool
 	}{
-		{name: "zero width is an empty region", attrs: map[string]string{"x":"0", "y":"0", "width":"0", "height":"10"}, units: "userSpaceOnUse", transform: identityMatrix()},
-		{name: "negative height is an empty region", attrs: map[string]string{"x":"0", "y":"0", "width":"10", "height":"-1"}, units: "userSpaceOnUse", transform: identityMatrix()},
-		{name: "invalid primitive units", attrs: map[string]string{"x":"0", "y":"0", "width":"10", "height":"10"}, units: "objectBoundingBox-invalid", transform: identityMatrix(), wantErr: true},
-		{name: "malformed percentage", attrs: map[string]string{"x":"10%", "y":"0", "width":"bad%", "height":"10"}, units: "userSpaceOnUse", transform: identityMatrix(), wantErr: true},
+		{name: "zero width is an empty region", attrs: map[string]string{"x":"0", "y":"0", "width":"0", "height":"10"}, units: "userSpaceOnUse", transform: matrix{a: 1, d: 1}},
+		{name: "negative height is an empty region", attrs: map[string]string{"x":"0", "y":"0", "width":"10", "height":"-1"}, units: "userSpaceOnUse", transform: matrix{a: 1, d: 1}},
+		{name: "invalid primitive units", attrs: map[string]string{"x":"0", "y":"0", "width":"10", "height":"10"}, units: "objectBoundingBox-invalid", transform: matrix{a: 1, d: 1}, wantErr: true},
+		{name: "malformed percentage", attrs: map[string]string{"x":"10%", "y":"0", "width":"bad%", "height":"10"}, units: "userSpaceOnUse", transform: matrix{a: 1, d: 1}, wantErr: true},
 		{name: "non-finite transform", attrs: map[string]string{"x":"0", "y":"0", "width":"10", "height":"10"}, units: "userSpaceOnUse", transform: matrix{a: math.NaN(), d: 1}, wantErr: true},
-		{name: "overflowing far edge", attrs: map[string]string{"x":"1e308", "y":"0", "width":"1e308", "height":"10"}, units: "userSpaceOnUse", transform: identityMatrix(), wantErr: true},
+		{name: "overflowing far edge", attrs: map[string]string{"x":"1e308", "y":"0", "width":"1e308", "height":"10"}, units: "userSpaceOnUse", transform: matrix{a: 1, d: 1}, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
