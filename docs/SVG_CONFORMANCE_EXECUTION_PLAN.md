@@ -75,3 +75,11 @@ go test -race ./...
 ```
 
 Use focused test names while iterating, but the full suite remains an acceptance gate. Do not claim a check passed unless its result is available for the exact SHA.
+
+
+## Normative clarification — required `in2` attributes (2026-12-21)
+
+- SVG 1.1 Second Edition's DTD declares `in2` as `#REQUIRED` on `feBlend`, `feComposite`, and `feDisplacementMap`. Filter Effects Level 1 describes `in2` as the second input image; the required-attribute declaration is the normative validation basis for the SVG 1.1 target.
+- The previous renderer/test history had a conflicting assumption that omitted `in2` inherited the default of `in`. Removed the two most recent public-render regressions that asserted this behavior. The consolidated empty-region validation matrix continues to check missing `in2` for all three primitive families.
+- This is a deliberate correction toward SVG 1.1 document validity, not a claim that every older test has been reconciled. Remaining legacy omitted-`in2` tests and helper expectations must be audited and corrected in grouped batches. Do not reintroduce the implicit fallback as normative behavior.
+- Normative references: SVG 1.1 DTD attribute table and Filter Effects Level 1 primitive definitions. Current exact-head CI is required to expose any remaining conflicting regressions.
