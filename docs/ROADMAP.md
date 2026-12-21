@@ -1859,3 +1859,15 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 下一步诊断调整为建立三组可区分的输入：恒定全域 backdrop（验证 raster 往返不改变常量）、区域内部远离边界的 backdrop（验证内部值保持）、以及当前窄仿射边界（量化边缘混合）。将测试探针放在现有 `background_test.go`，并比较 BackgroundImage 与 BackgroundAlpha 两条输入路径；只有当内部样本也发生偏差，才修改共享坐标映射。若只有边缘样本偏差，则先按规范确定应有的滤波/覆盖行为，再修正测试或实现，不能简单放宽断言。
 - 本轮未改生产代码，未将诊断性推断标记为已修复。CI 仍以精确 HEAD 的完整 Test/Vet 结果为准；文档提交不代表测试通过。
 - 状态：执行路径拆解完成；边缘混合根因待区分；生产修复尚未开始。
+
+
+### 精确失败像素与重试故障拆分 — 2026-12-22
+
+- 重新读取 Run #19046 的原始测试日志，补齐此前未记录的像素证据：
+  - `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 的 device-raster 子测试通过；filterRes 8×8 与 13×11 均得到 `RGBA{R:0x48,G:0x5c,A:0xa4}`，期望 `RGBA{R:0x80,G:0x40,A:0xc0}`。
+  - `TestComposedAffineNestedSVGRegionScopesBackgroundImage` 的两个 filterRes 子测试分别得到 `RGBA{G:0x6e,B:0x82,A:0xff}` 和 `RGBA{G:0x84,B:0x60,A:0xff}`，期望 opaque black。两条背景输入路径均只在 filterRes 变体失败，进一步把问题范围限定到 filterRes 输入/输出采样与仿射边界的组合，而不是单独的 alpha-only 快路径。
+  - 同一次 CI 还暴露了独立的 Background 事务/重试问题：成功重试未发布到父背景面、失败后 BackgroundImage 快照未刷新、嵌套 feImage 的临时像素预算错误未触发，以及 Pattern 缓存被错误失效。这些不能与 filterRes 采样问题混修。
+- 重要边界判断：filterRes 栅格以过滤区域的轴对齐设备矩形建立映射，而 enable-background 的实际区域仍是逆映射判定的仿射区域。输入上采样和输出下采样会在仿射边缘附近多次插值；仅凭当前像素差异，尚不能认定这些数值是规范错误还是测试把边缘像素当作恒定内部像素。下一轮需用同一仿射区域内远离边界的探针，以及恒定/渐变 backdrop 作为对照，确定误差是否仅来自边缘。
+- 代码检查确认 `resampleFilterSurfaceToRaster` 与 `makeBackgroundAlphaRasterSurface` 的像素中心映射公式一致；两者都使用 raster pixel center → device coordinate → subtract 0.5 的采样约定。暂不更改这两处重复公式，以免在根因未证实时制造新的坐标差异。
+- 计划拆分并排序：A) filterRes 仿射边缘与内部像素语义验证；B) Background 事务提交/失败回滚与重试发布；C) feImage 临时预算和 Pattern 缓存生命周期。A 先完成最小可复现实验，B/C 各自添加定向回归测试。CI 的 Vet 已通过但 Test 失败；run #19046 对应旧提交 `b345657d`，不是当前 HEAD 的验证结果。当前 HEAD `98a184ee` 尚无对应的完整 CI 结论。
+- 状态：失败证据细化完成；根因仍待复现；本轮未修改生产代码，未宣称修复或测试通过。
