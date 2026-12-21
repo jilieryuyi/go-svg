@@ -3496,6 +3496,27 @@ func TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition(t *testing.T)
 	}
 
 	delete(target.attrs, "filter")
+	// Separate static Pattern paintability from the outer feImage execution:
+	// if this direct render succeeds but the following retry stays transparent,
+	// the failure is in feImage fragment execution rather than the cached tile.
+	direct := image.NewRGBA(bounds)
+	if err := renderNode(direct, target, svgStyle{}, identity(), nil, patterns, ids,
+		make(map[string]bool), make(map[string]bool), budget); err != nil {
+		t.Fatalf("direct static Pattern render after nested failure: %v", err)
+	}
+	directPainted := false
+	for y := 0; y < direct.Bounds().Dy(); y++ {
+		for x := 0; x < direct.Bounds().Dx(); x++ {
+			pixel := direct.RGBAAt(x, y)
+			if pixel.B > 200 && pixel.A > 200 {
+				directPainted = true
+				break
+			}
+		}
+	}
+	if !directPainted {
+		t.Fatal("static Pattern tile remained intact but direct target paint was transparent after nested failure")
+	}
 	if err := render(); err != nil {
 		t.Fatalf("nested feImage retry after removing injected failure: %v", err)
 	}
