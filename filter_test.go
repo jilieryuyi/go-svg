@@ -57568,3 +57568,47 @@ func TestSVGFilterFeImageSymbolCSSOverflowSelectorMatchesPresentationAttribute(t
 		}
 	}
 }
+
+
+func TestSVGFilterFeImageSymbolNamespaceAndPositionalSelectors(t *testing.T) {
+	styles := []struct {
+		name  string
+		style string
+	}{
+		{name: "namespace-qualified-type", style: `@namespace s url("http://www.w3.org/2000/svg"); s|symbol { overflow: visible; }`},
+		{name: "nth-of-type", style: `symbol:nth-of-type(1) { overflow: visible; }`},
+		{name: "first-of-type", style: `symbol:first-of-type { overflow: visible; }`},
+	}
+	for _, tc := range styles {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(style, attr string) *image.RGBA {
+				source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
+					<style>` + style + `</style>
+					<defs>
+						<symbol id="source" viewBox="0 0 2 1" ` + attr + `>
+							<rect x="-1" y="0" width="4" height="1" fill="#ff0000"/>
+						</symbol>
+						<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
+							<feImage href="#source" x="3" y="3" width="6" height="4"/>
+						</filter>
+					</defs>
+					<rect width="14" height="12" fill="#0000ff" filter="url(#f)"/>
+				</svg>`
+				img, err := Render([]byte(source), Options{Width: 14, Height: 12})
+				if err != nil { t.Fatalf("Render: %v", err) }
+				return img
+			}
+			styled := render(tc.style, `overflow="hidden"`)
+			explicit := render("", `overflow="visible"`)
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 14; x++ {
+					got := color.NRGBAModel.Convert(styled.At(x, y)).(color.NRGBA)
+					want := color.NRGBAModel.Convert(explicit.At(x, y)).(color.NRGBA)
+					if got != want {
+						t.Fatalf("selector %q pixel (%d,%d) = %#v, explicit overflow=visible = %#v", tc.style, x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
