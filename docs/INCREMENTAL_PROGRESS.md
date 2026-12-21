@@ -3594,3 +3594,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This is regression coverage for the inherited-tile coordinate-space conversion. It does not yet prove fractional geometry is preserved exactly: the current path starts from rasterized `defaultPrimitiveRegion` bounds, so subpixel loss remains an explicit follow-up risk to investigate.
 - **Validation:** commit `fe2e2f241ba1365bbd1c8c470735cb4a213e4aef`; the exact-head Actions lookup has not returned a run yet. Run #19160 remains pending with no jobs. No Test/Vet pass is claimed.
 - **Next:** verify the regression; trace the source of default input subregion geometry before rasterization and retain float bounds through the turbulence tile calculation. Then test affine transforms and external renderer parity.
+
+## L2868 — rotated objectBoundingBox Stitch inheritance oracle (2026-12-22)
+
+- Added `TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsUnderRotation` in the existing `filter_test.go` group.
+- Compares omitted primitive geometry with the explicit normalized objectBoundingBox tile `0,0,1,1` while the target rectangle is rotated and has fractional local geometry. This specifically probes whether an inverse-mapped device AABB incorrectly changes the primitive-space Stitch period.
+- **Validation:** commit `3a982efbc40744327ea65619e07e9e1703b88981`; latest exact-head Actions status must be checked. Earlier Run #19161 was pending with no jobs; it is not evidence of a test pass.
+- **Next:** inspect the new test's CI result. If it exposes an AABB mismatch, retain exact floating-point input subregion geometry in primitive coordinates rather than reconstructing it from integer raster bounds. Then continue reflection and filterRes density coverage.
