@@ -494,3 +494,10 @@
 - 该测试覆盖注释/CDATA/PI 起止定界符跨底层 Read 边界、属性引用仍被解析的情形；不增加测试文件。
 - 新测试提交 `23b6b3a1a655a90a86d50b327f992a9729c3cdac`。精确 SHA 对应 Run #19237（ID `50912358444`），当前 pending；尚无 job 结果。Run #19236（旧测试 SHA `72034e9`）也 pending，后续已被新提交替代。
 - DEV-026 的测试矩阵已扩展，但仍未执行；focused/full tests、Vet 和 conformance acceptance 维持未验收。
+
+#### DEV-026 实现审查增量：词法终止符缓冲（2026-12-22）
+
+- 复核流式扫描器后，将注释/CDATA/PI 终止符跟踪改为复用最多 3 字节的缓冲区，避免长注释或长 CDATA 内容逐字节构造临时字符串。
+- 修正缓冲区重置路径，保留增量读取行为；未改变引用识别规则。提交 `f9138f2c100bcd2090c4d48002626c71ef75cba1` 与 `5c7cb115a2329c2a39e149b3f86164a1a3308cdc`。
+- 当前被测源码精确 SHA 为 `5c7cb115a2329c2a39e149b3f86164a1a3308cdc`，对应 Actions Run #19239（ID `50912509294`）为 pending，Jobs 列表为空。之前 #19235–#19238 因连续推送均 cancelled；均不构成通过证据。
+- DEV-026 当前验收仍为源码审查/测试编写完成，运行、Vet、CI 和 conformance acceptance 未完成；不提升 SVG 协议覆盖率。
