@@ -946,3 +946,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Corrected `TestSVGFilterPaintOnlyInputsAvoidSourceGraphicAllocation` fixtures to identify their synthetic nodes as `<filter>` resources. The dependency planner correctly rejects non-filter nodes; the previous fixtures were structurally invalid and caused the helper's conservative error fallback.
 - Commits: `5590109` (paint geometry implementation), `a55856e` (valid synthetic test fixtures).
 - **Status:** implementation and test-fixture correction committed; exact-head CI pending. No test pass is claimed. Recheck solid fill/stroke, gradients, Patterns, filterRes, and allocation-failure retry before considering this item complete.
+
+
+## L2621 — Paint geometry fix queued for exact-head validation (2026-12-21)
+
+- CI #18987 for `41431c6` completed Test **failure** and Vet **success**. Its FillPaint/StrokePaint failures included fill-vs-stroke contamination, missing gradient/pattern samples, and paint-input allocation retry. The restored local transform resolved only the spatial objectBoundingBox gradient transform regression (three test entries); it did not close the broader paint-input behavior.
+- CI #18988 for `5590109` was cancelled by the subsequent test-fixture commit. CI #18989 for `a55856e` is queued; Test job `156817751100` has not started. The current code head contains both the geometry-rasterization change and valid synthetic filter test nodes.
+- **Status:** Paint geometry implementation committed; exact-head Test/Vet outcome pending. Do not report paint conformance as complete until #18989 or a later exact-head run passes the relevant cases.
