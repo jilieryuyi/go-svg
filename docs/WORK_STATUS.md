@@ -790,3 +790,12 @@ Last updated: 2026-12-21
 ## L2467 — Late-allocation fixture and exact-head CI (2026-12-21)
 
 #18575 (`afdefaa`) completed with Test failure and Vet success. The late-cleanup test still did not fail at the later Gaussian blur: resource liveness released no-longer-needed inputs, so a dependency edge did not imply enough simultaneous live surfaces. `d62307b` replaces that consumer with `feDiffuseLighting` over the named prior result; its output plus sampling-lattice auxiliary surfaces are intended to exercise a genuine later allocation failure. #18576 for this exact commit is queued. This correction remains unverified until CI completes. Remaining BackgroundAlpha, nested Pattern/feImage, compositing, and region failures remain open; no coverage claim changes.
+
+
+## 2026-12-21 — L2501 精确 HEAD CI 与协议覆盖推进状态
+
+- 当前 main HEAD：`a2e95291f079199a4d149eb13e212c28c31682cb`；仓库默认分支为 main。
+- Actions Run #18664（`50697881587`）精确匹配当前 HEAD：Test FAIL，Vet PASS；Test 日志 3,562 条失败记录。失败簇包括 BackgroundAlpha/Filter 快照与预算、嵌套 feImage/Pattern、ClipPath、Marker、Geometry、Use/嵌套 viewport。不是 CI runner 启动失败。
+- 当前验证状态：全量测试未通过；Vet 已通过；当前 HEAD 的协议条款已验证数量/百分比不因本轮文档和源码静态检查而增加。
+- 后续优先拆分 BackgroundAlpha alpha=0、临时 surface 预算边界/释放、嵌套 scope 回滚三类问题，分别建立最小复现。其余模块按失败簇逐项推进。
+- 继续直接在 main 开发；同模块测试放入已有测试文件。CI 失败不暂停协议实现，但不得削弱断言、工作流或把失败/取消/排队视为通过。
