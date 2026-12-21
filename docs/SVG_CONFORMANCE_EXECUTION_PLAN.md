@@ -882,3 +882,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Test commit: `770598a`; expected-channel correction: `1aeb15e`. The first commit's green-channel expected value was corrected after recomputing the interpolation from the source gradient; do not treat the intermediate commit as validated.
 - **Status:** regression authored and corrected; exact-head CI pending. No test pass or protocol closure is claimed.
 - **Next:** inspect CI #18984 and the newer run for the corrected test; then continue Background nested-scope failure minimization and Morphology affine/resource-budget work.
+
+
+## L2614 — CI queue/cancellation status and Background failure reduction (2026-12-21)
+
+- CI #18984 for `d74609f` was cancelled while the Test step was still running; Vet completed successfully. This is not a full-suite pass and gives no Test result. #18985 for intermediate test commit `770598a` was also cancelled after a newer push. CI #18986 for corrected test commit `1aeb15e` is queued.
+- Re-examined historical #18980 Test log at the individual assertion level. Confirmed independent Background clusters: affine nested BackgroundAlpha filterRes output (alpha 164 vs 192); BackgroundImage filterRes output color mismatch; transparent Pattern gaps lost through nested feImage; backdrop scope contamination in multilevel nested feImage; allocation-failure injection tests no longer reaching their expected budget boundary. These are concrete separate symptoms, not one established root cause.
+- **Status:** CI compile fix is present; Vet passed on #18984 only; Test remains unverified. Historical Background failures have reproducible assertion names and exact expected/actual values captured, but root causes are not isolated and no fixes are claimed.
+- **Next:** wait for #18986 exact-head CI while inspecting the current Background capture/snapshot implementation. Reduce failures in order: transformed capture/filterRes mapping; nested feImage/Pattern scope ownership; budget accounting and retry rollback. Do not weaken expected pixels or resource-limit assertions.
