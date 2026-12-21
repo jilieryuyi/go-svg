@@ -3792,3 +3792,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 确认 `TestUseXLinkHrefFallbackWithAlternatePrefix` 的输出图像为 2×2，但像素断言读取 `(1,4)`，属于越界采样。
 - 提交 `aa2ffc2ef4a4bdb0a6d309ad48c92217d85fde06` 将采样点改为 `(1,1)`。当前 XML 解析器已按 XLink namespace URI 归一化不同前缀的 href；无需生产代码修改。
 - 这只修复一个已证实的测试问题；旧 CI 中其它失败项尚未逐项确认，最新代码的 CI 尚未验证。
+
+
+## 2026-12-22 — rotated nested SVG background test correction
+
+- Historical CI failure showed `TestRotatedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters` expected alpha 128 at pixel `(4,0)`.
+- That pixel center lies outside the transformed 4×4 nested viewport, so the underlying half-opacity red rectangle is clipped before the BackgroundAlpha assertion. The test was probing viewport clipping, not just the enable-background region.
+- Replaced it with `(3,3)`, inside the viewport and outside the capture region. Commit `2fc303c099bb676b641fa893b607837af2b80757`.
+- This is a test-fixture correction only; production behavior remains to be verified by CI.
