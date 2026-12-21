@@ -2478,3 +2478,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Stylesheet `calc(50% - 10px)` and `min(50%, 20px)` resolve against a 100×60 containing viewport to a 40×20 symbol instance. The rendered raster is compared byte-for-byte with an explicit 40×20 reference and viewport edges are checked.
 - This extends existing stylesheet specificity/custom-property and referenced-SVG viewport tests with an end-to-end CSS math cascade path; no production code or new test file.
 - Test authored: 100%; focused/full tests, vet, exact-head CI and normative acceptance: pending.
+
+
+## CI failure triage — test assertion validity (2026-12-22)
+
+- Reviewed the diagnostic artifact from DEV-018 SHA `464b43e92df674538a43d01648aa3723b400f1b7` (Run `50906392182`).
+- Confirmed and fixed one test defect: `TestUseXLinkHrefFallbackWithAlternatePrefix` rendered a 2×2 image but sampled `img.At(1, 4)`, outside the image bounds. Commit `aa2ffc2ef4a4bdb0a6d309ad48c92217d85fde06` changes the probe to in-bounds coordinate `(1,1)`.
+- Current parser normalizes XLink href regardless of namespace prefix, so this was an invalid test probe rather than evidence for a production-code change.
+- Remaining failed test clusters require individual review; no broad assertion weakening. Latest-SHA CI validation remains pending.
