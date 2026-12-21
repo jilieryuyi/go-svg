@@ -16657,3 +16657,8 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - The separate-copy implementation caused budget regressions and was replaced. Current code pre-materializes the same BackgroundImage or BackgroundAlpha raster the filter would normally allocate, before SourceGraphic traversal. Both inputs share the pinned BackgroundImage surface when both are required.
 - This preserves input timing without introducing a duplicate full-frame allocation. Exact-HEAD CI `50760420167` is queued; no conformance claim is made.
+
+
+## 2026-12-21 — Backdrop invocation snapshot CI checkpoint
+
+The latest Filter Background Inputs implementation is being validated on main. Runs #18813–#18815 exposed sequential compile defects in the invocation-entry backdrop refactor; the latest correction is commit `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b`. Exact-head Run #18816 (`50760420167`) has entered `go test ./...`; Test is in progress and Vet is pending. This is not a passing result. C1-C4 source-level paths remain implementation evidence only; C5 execution and independent-renderer acceptance remain open. No protocol coverage percentage is reported.
