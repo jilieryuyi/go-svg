@@ -16955,3 +16955,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Added an adapter to reuse the established primitiveUnits transform implementation for turbulence.
 - Added tests for userSpaceOnUse and objectBoundingBox composition. This is preparatory infrastructure, not yet an SVG rendering conformance pass.
+
+
+### feTurbulence non-stitch affine sampling
+
+- Non-stitch turbulence now samples in the primitive coordinate system using the composed inverse affine map from raster to primitive coordinates.
+- The change covers filterRes and ordinary raster paths through the invocation's raster-to-device transform.
+- Stitch mode remains a documented gap; do not count it as conformant until transformed primitive-space tile periods and exact declared subregions are implemented and tested.

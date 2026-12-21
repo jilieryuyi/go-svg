@@ -2128,9 +2128,25 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feTurbulence":
 			cfg, e := parseTurbulence(p, dst.Bounds())
 			if e != nil { return e }
-			if hasFilterRes {
-				cfg, e = mapSVGFilterTurbulenceToRaster(cfg, invocation.context.rasterSpace)
-				if e != nil { return e }
+			cfg.stitch = strings.TrimSpace(p.attrs["stitchTiles"]) == "stitch"
+			if cfg.stitch {
+				// Stitch periodicity is still defined by the declared primitive
+				// tile. Keep the established raster mapping until its exact
+				// primitive-space period and subregion are carried end-to-end.
+				if hasFilterRes {
+					cfg, e = mapSVGFilterTurbulenceToRaster(cfg, invocation.context.rasterSpace)
+					if e != nil { return e }
+				}
+			} else {
+				primitiveToDevice, transformErr := svgFilterTurbulencePrimitiveToDevice(n, filter, filterMatrix, ids, budget)
+				if transformErr != nil { return transformErr }
+				cfg.sampleTransform, transformErr = svgFilterTurbulenceRasterToPrimitive(
+					primitiveToDevice, invocation.context.rasterSpace.rasterToUser)
+				if transformErr != nil { return transformErr }
+				cfg.useSampleTransform = true
+				if !svgFilterTurbulenceSampleCoordinatesFit(cfg, invocation.context.rasterBounds()) {
+					return fmt.Errorf("SVG feTurbulence baseFrequency exceeds safe transformed coordinate range")
+				}
 			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
@@ -2138,7 +2154,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if err != nil {
 				return err
 			}
-			cfg.stitch = strings.TrimSpace(p.attrs["stitchTiles"]) == "stitch"
 			cfg.tile = primitiveRegion
 			renderTurbulence(out, cfg)
 			if colorSpace == "linearRGB" {
@@ -3112,7 +3127,16 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 
 
 
-type turbulenceConfig struct { frequencyX,frequencyY float64; offsetX,offsetY float64; octaves int; seed int64; fractal, stitch bool; tile image.Rectangle }
+type turbulenceConfig struct {
+	frequencyX, frequencyY float64
+	offsetX, offsetY       float64
+	octaves                int
+	seed                   int64
+	fractal, stitch        bool
+	tile                   image.Rectangle
+	sampleTransform        matrix
+	useSampleTransform     bool
+}
 
 
 
@@ -3629,6 +3653,33 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 }
 
 
+// svgFilterTurbulenceSampleCoordinatesFit validates all four raster corners
+// after the affine map. Each noise coordinate is affine, so its extrema over
+// the rectangular raster occur at a corner.
+func svgFilterTurbulenceSampleCoordinatesFit(cfg turbulenceConfig, bounds image.Rectangle) bool {
+	if bounds.Empty() || !cfg.sampleTransform.finite() {
+		return false
+	}
+	points := [][2]float64{
+		{float64(bounds.Min.X), float64(bounds.Min.Y)},
+		{float64(bounds.Max.X - 1), float64(bounds.Min.Y)},
+		{float64(bounds.Min.X), float64(bounds.Max.Y - 1)},
+		{float64(bounds.Max.X - 1), float64(bounds.Max.Y - 1)},
+	}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	for _, point := range points {
+		x, y := cfg.sampleTransform.point(point[0], point[1])
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return false
+		}
+		minX, maxX = math.Min(minX, x), math.Max(maxX, x)
+		minY, maxY = math.Min(minY, y), math.Max(maxY, y)
+	}
+	return turbulenceFrequencyFitsCoordinates(cfg.frequencyX, minX, maxX, 0, cfg.octaves) &&
+		turbulenceFrequencyFitsCoordinates(cfg.frequencyY, minY, maxY, 0, cfg.octaves)
+}
+
 // svgFilterTurbulencePrimitiveToDevice returns the effective coordinate-to-device
 // mapping for feTurbulence. It deliberately shares the primitiveUnits contract
 // with convolution and morphology, including objectBoundingBox composition.
@@ -4016,6 +4067,9 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 				for octave := 0; octave < cfg.octaves; octave++ {
 					o := octaveConfigs[octave]
 					sampleX, sampleY := float64(x)+cfg.offsetX, float64(y)+cfg.offsetY
+					if cfg.useSampleTransform {
+						sampleX, sampleY = cfg.sampleTransform.point(float64(x), float64(y))
+					}
 					var octaveStitch *turbulenceStitchInfo
 					if cfg.stitch {
 						octaveStitch = &o.stitch

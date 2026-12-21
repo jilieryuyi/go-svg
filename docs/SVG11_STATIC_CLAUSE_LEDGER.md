@@ -5453,3 +5453,8 @@ Added grouped tests for non-finite primitive/raster transforms and composed view
 ## L2847 — FE-TURB-AFFINE-002 primitiveUnits transform adapter
 
 A named feTurbulence adapter now delegates to the shared primitiveUnits matrix implementation; tests cover userSpaceOnUse and objectBoundingBox. Renderer sampling integration and exact stitch subregion mapping remain open. CI is queued.
+
+
+## L2848 — FE-TURB-AFFINE-003 non-stitch sample transform
+
+Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordinates using inverse(primitiveToDevice) × rasterToDevice. Four-corner range validation and renderer tests were added. Stitch mode remains on the legacy mapping pending exact primitive-space tile geometry. CI pending.

@@ -2159,3 +2159,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added a named adapter reusing `convolvePrimitiveUnitMatrix` for the effective feTurbulence primitive-to-device matrix.
 - Added grouped tests for userSpaceOnUse and objectBoundingBox under a nontrivial parent affine transform.
 - Renderer integration remains open; tests authored but unexecuted. Run #19116 for SHA `5816d0241018572152266afbc8dd3e22ba189487` remains queued.
+
+
+## L2848 — non-stitch feTurbulence affine sampling wired (2026-12-22)
+
+- Non-stitch rendering now maps each raster sample through inverse primitive-to-device × raster-to-device, including target transform, nested viewport and primitiveUnits.
+- Added four-corner transformed-coordinate safety checks and grouped renderer tests.
+- Stitch mode intentionally retains its prior path pending exact primitive-space tile geometry.
+- Tests authored, not run locally; exact-head CI pending.

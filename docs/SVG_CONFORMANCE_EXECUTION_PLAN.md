@@ -1739,3 +1739,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added grouped tests for both primitiveUnits modes with a nontrivial parent affine transform. The objectBoundingBox case verifies the bbox mapping is composed exactly once.
 - The adapter is not yet called by the renderer; no behavior change is claimed. Next step is to confirm the exact `m` passed by the filter pipeline, then wire the effective matrix into non-stitch sampling.
 - CI Run #19116 (source SHA `5816d0241018572152266afbc8dd3e22ba189487`) is still queued; the newly added tests have not run.
+
+
+## Execution checkpoint — non-stitch affine sampling integration (2026-12-22)
+
+- Wired non-stitch `feTurbulence` execution to use the effective primitive-to-device transform and the invocation raster-to-device mapping; the composed map is `inverse(primitiveToDevice) × rasterToDevice`.
+- Added transformed-coordinate range validation over all four raster corners to prevent unsafe Perlin lattice coordinate conversion.
+- Kept stitch mode on the established path deliberately: exact unrounded primitive subregion and affine stitch-period propagation are not yet available, so this slice does not claim stitch conformance.
+- Added grouped renderer tests proving affine translation matches the equivalent legacy offset path and validating transformed coordinate range checks.
+- CI for this new commit has not yet started; tests are authored but unexecuted.

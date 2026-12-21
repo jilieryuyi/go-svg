@@ -49664,6 +49664,39 @@ func TestSVGFilterTurbulenceRasterToPrimitiveComposedViewportAndObjectBox(t *tes
 	}
 }
 
+func TestRenderTurbulenceUsesAffineSampleTransform(t *testing.T) {
+	bounds := image.Rect(0, 0, 9, 7)
+	translated := image.NewRGBA(bounds)
+	offsetEquivalent := image.NewRGBA(bounds)
+	translatedCfg := turbulenceConfig{
+		frequencyX: 0.17, frequencyY: 0.23, octaves: 3, seed: 19, fractal: true,
+		sampleTransform: matrix{a: 1, d: 1, e: 1.25, f: -0.75},
+		useSampleTransform: true,
+	}
+	offsetCfg := translatedCfg
+	offsetCfg.useSampleTransform = false
+	offsetCfg.offsetX, offsetCfg.offsetY = 1.25, -0.75
+	renderTurbulence(translated, translatedCfg)
+	renderTurbulence(offsetEquivalent, offsetCfg)
+	if !bytes.Equal(translated.Pix, offsetEquivalent.Pix) {
+		t.Fatal("affine translation sample differs from equivalent legacy offsets")
+	}
+}
+
+func TestSVGFilterTurbulenceSampleCoordinatesFitAffineCorners(t *testing.T) {
+	cfg := turbulenceConfig{
+		frequencyX: 0.1, frequencyY: 0.2, octaves: 4,
+		sampleTransform: matrix{a: 1, b: 0.5, c: -0.25, d: 1, e: 3, f: -2},
+	}
+	if !svgFilterTurbulenceSampleCoordinatesFit(cfg, image.Rect(0, 0, 20, 12)) {
+		t.Fatal("expected bounded affine sample coordinates to be accepted")
+	}
+	cfg.sampleTransform = matrix{a: math.NaN(), d: 1}
+	if svgFilterTurbulenceSampleCoordinatesFit(cfg, image.Rect(0, 0, 20, 12)) {
+		t.Fatal("expected non-finite affine sample coordinates to be rejected")
+	}
+}
+
 func TestSVGFilterTurbulenceRasterMappingRejectsUnsafeOffset(t *testing.T) {
 	space := svgFilterRasterSpace{
 		rasterBounds: image.Rect(0, 0, 10, 10),
