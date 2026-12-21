@@ -64188,3 +64188,64 @@ func TestSVGFilterResRasterFollowsAffineFilterCoordinateSystem(t *testing.T) {
 			gotRegion, wantRegion)
 	}
 }
+
+
+// DEV-043: primitiveUnits must be composed with the affine filterRes raster
+// transform after resolving the target's local object bounding box.
+func TestSVGFilterResPrimitiveUnitsComposeAffineTargetCoordinates(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "30", "height": "15",
+	}}
+	filterToDevice := matrix{a: 1.5, b: 0.25, c: -0.5, d: 2, e: 40, f: -10}
+	space, err := newSVGFilterRasterSpace(image.Rect(0, 0, 200, 100), 300, 50)
+	if err != nil {
+		t.Fatalf("create anisotropic filterRes space: %v", err)
+	}
+
+	for _, tc := range []struct {
+		name  string
+		units string
+	}{
+		{name: "userSpaceOnUse", units: "userSpaceOnUse"},
+		{name: "objectBoundingBox", units: "objectBoundingBox"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": tc.units}}
+			primitiveToDevice, err := convolvePrimitiveUnitMatrix(target, filter, filterToDevice, nil)
+			if err != nil {
+				t.Fatalf("resolve primitive coordinate matrix: %v", err)
+			}
+			primitiveToRaster, err := svgFilterRasterMatrix(space, primitiveToDevice)
+			if err != nil {
+				t.Fatalf("compose primitive-to-raster matrix: %v", err)
+			}
+
+			var localPoints [][2]float64
+			if tc.units == "objectBoundingBox" {
+				localPoints = [][2]float64{{0, 0}, {1, 1}, {0.25, 0.75}}
+			} else {
+				localPoints = [][2]float64{{10, 20}, {40, 35}, {17.5, 31.25}}
+			}
+			for _, point := range localPoints {
+				deviceX, deviceY := primitiveToDevice.point(point[0], point[1])
+				rasterX, rasterY := primitiveToRaster.point(point[0], point[1])
+				wantX, wantY := space.userToRaster.point(deviceX, deviceY)
+				if math.Abs(rasterX-wantX) > 1e-10 || math.Abs(rasterY-wantY) > 1e-10 {
+					t.Errorf("units=%s point=%v maps to raster (%g,%g), want composed mapping (%g,%g)",
+						tc.units, point, rasterX, rasterY, wantX, wantY)
+				}
+			}
+			if tc.units == "objectBoundingBox" {
+				gotMinX, gotMinY := primitiveToDevice.point(0, 0)
+				wantMinX, wantMinY := filterToDevice.point(10, 20)
+				gotMaxX, gotMaxY := primitiveToDevice.point(1, 1)
+				wantMaxX, wantMaxY := filterToDevice.point(40, 35)
+				if math.Abs(gotMinX-wantMinX) > 1e-10 || math.Abs(gotMinY-wantMinY) > 1e-10 ||
+					math.Abs(gotMaxX-wantMaxX) > 1e-10 || math.Abs(gotMaxY-wantMaxY) > 1e-10 {
+					t.Errorf("objectBoundingBox transform maps corners to (%g,%g)-(%g,%g), want (%g,%g)-(%g,%g)",
+						gotMinX, gotMinY, gotMaxX, gotMaxY, wantMinX, wantMinY, wantMaxX, wantMaxY)
+				}
+			}
+		})
+	}
+}
