@@ -845,3 +845,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Corrected the semi-transparent solid FillPaint assertion to compare premultiplied red against alpha rather than incorrectly expecting an unpremultiplied 255 red channel.
 - **Status:** source, grouped tests, and plan committed; exact-HEAD CI pending.
 - **Next:** inspect CI for target-transform regressions, confirm Mask expansion tests, and continue Morphology oracle plus allocation-budget corrections.
+
+
+
+## L2610 — CI compile regression: parent transform scope correction (2026-12-21)
+
+- Exact failing run #18981 (job `156799929312`, source SHA `b94fc0bb0419e33bf739e0fcaef3717f0e5d9567`) was retrieved and diagnosed from the job log. Both `go test ./...` and `go vet ./...` failed at compile time, not from a test assertion: `engine.go:11294` referenced undefined `parentTransform`; the declaration was mistakenly placed in `renderNodeContent` where it was unused. The same build also reported obsolete local variables in `filter.go`; those were removed by the subsequent `9bf8861` commit.
+- Fixed the remaining scope error by moving the parent-matrix snapshot to the beginning of `renderNode`, where the filter dispatch uses it, and removing the unused declaration from `renderNodeContent`.
+- Fix commit: `65f32a1950200b2d1d256f65df1b50e6e7c14c0c`. No branch change; all work remains on `main`.
+- **Status:** CI compile root cause corrected in source; exact-head test/vet validation pending. No runtime or conformance credit is claimed until CI executes successfully.
+- **Next:** inspect the exact-head Actions run for `65f32a1`; then resume the Morphology affine oracle and allocation-budget corrections, followed by the `feDisplacementMap` affine-sampling audit. Keep `feConvolveMatrix` numeric/affine validation open until the full suite and independent-renderer comparisons pass.
