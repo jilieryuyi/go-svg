@@ -2041,3 +2041,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `TestZeroLengthSquareDashCapFollowsPathTangent` to the existing `stroke_test.go`, using a diagonal path and checking a pixel that distinguishes tangent-aligned from axis-aligned squares.
 - Commits: `5abfaad6d805d22876a85a9ad9cf0b179561b5d9` (fix), `032d9fee40e8420b0b5cfc6ed6b8e7114208b9a8` (test).
 - **Validation:** no local Go test run; exact-head Actions and pixel assertions remain pending. SVG 2 §13.5.4/§9.4 reference only; do not count as an SVG 1.1 completion item.
+
+## L2821 — Dash tangent lookup numerical robustness (2026-12-22)
+
+- Reworked path tangent normalization to use `math.Hypot` and unit-vector projection rather than `dx*dx + dy*dy`, preventing intermediate overflow for large finite segment coordinates.
+- Commit: `4b60b1963e22b99c80aad40ae3e24b512bfe2635`.
+- **Validation:** code-reviewed only; no local Go test execution. Exact-SHA Actions status must be checked before claiming validation.
