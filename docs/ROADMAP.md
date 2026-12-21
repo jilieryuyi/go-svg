@@ -1653,3 +1653,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Regression coverage now explicitly checks nearest-new-scope shadowing when that inner scope is unavailable, and nested backdrop seeding across an unavailable intermediate new scope. Tests remain grouped in `background_test.go`; no production behavior was changed.
 - Commit `e3a9440` is awaiting CI #19027 (`50842695024`, pending). #19026 remains unresolved in Actions. BackgroundImage/Alpha rendering, filterRes sampling, nested resource isolation, and rollback remain incomplete.
+
+
+## L2623 — Background pipeline investigation
+
+- Reviewed the capture-to-filter-input path and documented its key stages. No verified root cause for BackgroundImage transparent output has been found; production code remains unchanged in this investigation.
+- CI #19026 is still in progress without a fresh update, and #19027 is pending. Background / Filter Effects conformance remains open until the relevant tests and Vet pass on the exact head.
