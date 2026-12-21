@@ -2118,3 +2118,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This is a candidate SVG 1.1 Filter Effects gap. Do not claim it is fixed or fully characterized until the filter coordinate transform and stitch tile semantics are traced against the normative algorithm. A naive affine scale adjustment is insufficient because the noise lattice and stitch periodicity must remain in the primitive coordinate frame.
 - **Next:** add a shared raster-to-primitive sample transform to turbulence configuration; define stitch wrapping in primitive-space tile coordinates; add rotation/shear/reflection and fractional-origin Render regressions to the existing `filter_test.go`; compare against an independent renderer.
 - **Validation:** current main code SHA `7b0de39a4bd792a792fbea6b7e353b3b22a5570e`, Run #19114 queued; no Test/Vet pass is claimed.
+
+
+## L2843 — Correct feTurbulence affine mapping diagnosis (2026-12-22)
+
+- Re-inspected the complete call chain. `mapSVGFilterTurbulenceToRaster` receives only `invocation.context.rasterSpace`, whose `newSVGFilterRasterSpace` constructor intentionally creates an axis-aligned device-bounds-to-filterRes mapping. Its b/c rejection therefore does not test the referencing element's real rotation/shear and is normally unreachable for production-created spaces.
+- The actual missing input is the effective primitive-coordinate-to-device transform. Turbulence currently rewrites baseFrequency/offset for raster density and samples independent raster X/Y coordinates, without receiving the same composed target/nested-SVG/primitiveUnits matrix used by primitive-region geometry.
+- A correct sample transform requires `inverse(primitiveToDevice) * rasterToDevice`. The exact `primitiveToDevice` must match region semantics; directly inverting `filterMatrix` risks omitting target transform or mishandling nested SVG/objectBoundingBox.
+- Stitch mode additionally needs the unrounded declared primitive subregion in primitive coordinates. Inverting its rounded device AABB is not a correct substitute under rotation/shear.
+- **Next:** centralize the primitive coordinate matrix and declared subregion geometry; test composition order, nested SVG, objectBoundingBox and singular cases in existing `filter_test.go`. Then implement non-stitch affine sampling and finally primitive-space stitch periods/seam tests.
+- **Validation:** no source change in this checkpoint; current main source Run #19114 remains queued, with no Test/Vet evidence. Do not claim the earlier proposed affine mapper implementation exists.

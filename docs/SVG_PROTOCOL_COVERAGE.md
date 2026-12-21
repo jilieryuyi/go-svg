@@ -16920,3 +16920,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Current mapper `mapSVGFilterTurbulenceToRaster` is limited to axis-aligned raster mappings and `renderTurbulence` samples independent X/Y frequencies in raster coordinates. The current configuration does not carry the complete primitive-to-device affine transform.
 - Existing tests cover axis-aligned anisotropic filterRes and stitch/noStitch reference cases; rotation/shear/reflection render parity is not evidenced.
 - Candidate Filter Effects gap: trace primitive coordinate mapping and stitch-tile semantics before implementation. Add transformed fixtures in existing `filter_test.go` and compare with an independent renderer. No clause is accepted from this source audit.
+
+
+### feTurbulence affine filterRes — corrected coordinate audit (2026-12-22)
+
+- The raster-space mapper receives only the intentionally axis-aligned device-bounds/filterRes transform; its b/c rejection does not inspect the element's actual SVG transform.
+- The missing data is the effective primitive-coordinate-to-device matrix, including target/nested-SVG and primitiveUnits semantics. Turbulence currently samples raster X/Y after only compensating filterRes scale/translation.
+- Stitch mode also requires the exact declared primitive subregion in primitive coordinates; inverse-mapping a rounded device AABB is insufficient for rotated/sheared regions.
+- Centralize these shared coordinate contracts before changing the noise sampler. No clause accepted; transformed render parity remains unverified.
