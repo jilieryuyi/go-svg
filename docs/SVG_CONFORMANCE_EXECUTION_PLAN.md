@@ -161,3 +161,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Runs #18830–#18838 are queued; no exact-head success is available yet. Runs #18822 and #18823 remain completed failures. The CI queue is unusually backed up; do not interpret queued as passed or failed.
 - The CSS flood-property test checkpoint now covers: invalid raw style declaration rollback to a valid presentation hint; invalid-at-computed-value `var()` fallback to the non-inherited initial value; clamping of numeric and percentage computed values; and `feDropShadow` applicability.
 - Status: implementation and grouped regression tests authored; CI execution pending. Overall SVG protocol coverage remains unverified and must not be represented as 100%.
+
+
+## CI failure triage — historical run #18823 (2026-12-21)
+
+- Retrieved the completed job log for run #18823, tested SHA `700afa46f7b802efab42c4caba1e5ab18fb69cd5` (not current main).
+- The test command ran for approximately 243 seconds and failed. The log contains 3,107 `--- FAIL` records, including nested/subtest entries. Approximate top-level groups from the emitted test names: Background 48, Pattern 160, ClipPath 63, Mask 10, Use 655, and other areas 2,171. These are log-record counts, not a count of independent root causes.
+- Representative failures include nested Background snapshot/scope isolation, Pattern contextual paint and target bounds, ClipPath/Mask composition, Use context-fill/context-stroke, nested SVG viewport overflow and transform parity. This confirms the earlier run is a broad historical regression baseline, not evidence that the latest CSS flood-property changes caused those failures.
+- Later commits on main modify several affected paths, so this historical log must not be used as the acceptance result for current HEAD. Current exact-head run #18838 for `6aaf1748f913e1472b732e6a1d05ad3430258d9f` remains queued; runs #18830–#18837 also remain queued at the time of inspection.
+- Triage decision: do not mass-edit assertions or attempt a sweeping patch from this stale log. Wait for a run against the current source, then group failures by shared implementation path and fix the earliest causal defect first. Status remains **CI verification pending**.
