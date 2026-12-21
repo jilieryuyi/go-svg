@@ -4898,13 +4898,7 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix separator")
 		}
 	}
-	if kernelValueCount != expectedKernelValues {
-		if version != SVGVersion11 {
-			// Filter Effects Level 1 §9.9 defines a mismatched coefficient
-			// count as a pass-through primitive. Keep the legacy SVG 1.1
-			// profile's strict validation behavior separate.
-			return nil, 0, 0, 0, 0, 0, 0, "", false, nil
-		}
+	if kernelValueCount != expectedKernelValues && version == SVGVersion11 {
 		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix kernelMatrix requires %d values", expectedKernelValues)
 	}
 	sum := 0.0
@@ -4966,6 +4960,11 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 	targetY,err:=parseTarget("targetY",rows/2,rows);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	edgeRaw,edgeSpecified:=node.attrs["edgeMode"];edge:=trimSVGWhitespace(edgeRaw);if !edgeSpecified{edge="duplicate"};if edge!="duplicate"&&edge!="wrap"&&edge!="none"&&(edge!="mirror"||version==SVGVersion11){return nil,0,0,0,0,0,0,"",false,fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q for selected SVG version",edge)}
 	preserveRaw,preserveSpecified:=node.attrs["preserveAlpha"];preserve:=trimSVGWhitespace(preserveRaw);if preserveSpecified&&preserve!="true"&&preserve!="false"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix preserveAlpha")}
+	if kernelValueCount != expectedKernelValues {
+		// Filter Effects Level 1 §9.9 makes the primitive a pass-through,
+		// after the remaining attributes have been parsed and validated.
+		return nil, 0, 0, 0, 0, 0, 0, "", false, nil
+	}
 	return kernel,columns,rows,divisor,bias,targetX,targetY,edge,preserve=="true",nil
 }
 
