@@ -598,3 +598,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The success subtest verifies both inputs use the same raster bounds and pixel snapshot, BackgroundAlpha contains only alpha, the pair consumes exactly two raster surfaces, and Close returns the budget to zero.
 - **Status:** regression authored in commits `3fb6fe0e` and fixture correction `ac2bf6cd`; exact-HEAD CI and local execution pending.
 - **Next:** test nested new-scope backdrop refresh and transformed filterRes sampling; inspect whether existing Pattern/Mask failure-retry tests already cover the same cleanup contract before adding duplicates.
+
+
+## L2584 — Transformed nested BackgroundAlpha with filterRes (2026-12-21)
+
+- Extended the existing `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` in `background_test.go` with paired device-raster and explicit `filterRes="8 8"` cases.
+- The fixture combines a nested SVG viewport, a composed affine transform (rotation/reflection plus translation), `overflow="visible"`, and a bounded `enable-background="new"` region. It checks alpha inside the transformed capture region and confirms pixels outside it retain only the unfiltered half-opacity backdrop.
+- **Status:** regression authored at `9eee8b26`; exact-HEAD CI and local execution pending. This extends one affine nested-scope scenario; it does not establish parity for arbitrary transforms or all filterRes resolutions.
+- **Next:** inspect transformed BackgroundImage coverage and add a paired case only if existing Pattern/Mask tests do not already exercise the same path; then validate the latest HEAD in CI.
