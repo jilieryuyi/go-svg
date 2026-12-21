@@ -1238,7 +1238,7 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 ## L2534 — feConvolveMatrix non-identity resampling transparent fringe (2026-12-21)
 
 - Added a coarse-lattice regression test to the existing `filter_convolve_lattice_test.go` group.
-- The test drives input resampling and output restoration with a 2-device-pixel X lattice step. It checks that an out-of-source lattice sample is transparent, that the restored boundary becomes a partially transparent interpolation fringe, and that the fringe remains valid premultiplied RGBA.
+- The test drives input resampling and output restoration with a 2-device-pixel X lattice step. It checks that the restored boundary becomes a partially transparent interpolation fringe and that the fringe remains valid premultiplied RGBA. A subsequent coordinate review removed the inaccurate assertion that the final lattice sample itself lies outside the source.
 - Commits: `970fe60789f42c03f3135bd151c296d92bf98a73` (test) and `5b583f08e44c616cda71b1fb07c697e3abace8de` (test import).
 - The previous run #18880 was still queued when checked; this latest code commit needs its own CI run. Local Go test execution is not available in this session.
 - **Plan status:** non-identity resampling transparent fringe — test authored, CI pending; objectBoundingBox mapping and render-level KUL — authored, CI pending; existing color-interpolation coverage remains in place. Remaining: filterRes + primitiveUnits + kernelUnitLength combinations, extreme/degenerate transform behavior, and broader SVG protocol audit.
@@ -1259,3 +1259,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Asserts the resulting lattice basis is independently scaled to 30 raster pixels in X and 12.5 in Y for KUL (0.25, 0.5), and that computed lattice bounds remain finite/non-empty and within the raster dimensions.
 - Test commit: `aa8a670c7136a45a8a94972ab87ea03fb2f9f9b3`.
 - **Plan status:** filterRes + objectBoundingBox + explicit KUL affine composition — test authored, CI pending. Transparent fringe test coordinate assertion corrected in `9551db2`; CI pending. Full filter pipeline combination and broader protocol acceptance remain open.
+
+
+## L2537 — feConvolveMatrix public Render combination with filterRes (2026-12-21)
+
+- Extended the existing public-renderer regression `TestSVGConvolveKernelUnitLengthUsesObjectBoundingBoxPrimitiveUnits` so its filter now declares `filterRes="32 20"`.
+- The test continues to compare distinct objectBoundingBox KUL values, but now exercises the real renderer with filterRes rasterization enabled, covering the combined filterRes → primitiveUnits transform → explicit KUL lattice path.
+- Test commit: `cf9a9739fbb0655fb5f3ad61bf7758f567e6faa7`.
+- **Plan status:** direct affine composition — authored; public Render objectBoundingBox KUL with filterRes — authored, CI pending. Full SVG protocol coverage remains open.
