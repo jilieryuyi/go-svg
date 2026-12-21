@@ -3281,3 +3281,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 本轮代码提交：bd61c1ace5e3e25f15323e26914363c9f9eb5bb1（失败回滚断言）；e7b0025e0003a657cfb4fc4ec373acfc90bbb238（inherit scope）；94c8ae82d9c67fee5e537881bd953486cf50203c（不可用 new scope child canvas fixture）；17eeec28fc77f88df76f0955e6bbbd3d56740f68（filter fixture region）。
 - 新代码提交触发 Run #19064（ID 50863693573），head SHA 17eeec28fc77f88df76f0955e6bbbd3d56740f68，当前 Pending；需等 job 实际启动后读取 Test/Vet。Run #19056 的其余失败包含 filterRes 仿射背景、feImage 预算/缓存、CSS selector/color parsing 等独立模块；按新 SHA CI 结果重新确认哪些仍存在，避免追修已被后续提交解决的旧失败。
 - 本轮没有本地 Go 测试执行结果；以上修改均待 CI 验证。SVG 协议 100% 覆盖仍未完成。
+
+## L2830 — Run #19060 结果复核与仿射边界 fixture 修正（2026-12-22）
+
+- Run #19060（ID 50863069964，SHA ffcd036f3c0ffb402d6472ea6e91f8f352f2a51b）已结束：Test failure，Vet success。新增 uniform filterRes device/raster round-trip 测试没有出现在失败清单中，说明该独立不变量通过；但这不代表仿射嵌套 SVG 集成问题已解决。
+- 关键结论：filterRes 的两个 BackgroundAlpha 用例仍得到 RGBA(72,92,0,164)，而期望 RGBA(128,64,0,192)；BackgroundImage filterRes 两个用例也仍然偏离 opaque black。因此上一轮在通用 resampler 中做的 edge clamp 没有解决仿射集成偏差。保留其独立边缘不变量测试，但不能将其描述为根因修复；下一步应分阶段观察 primitive raster 和最终 device compositor，而不是继续修改通用采样坐标。
+- Run #19060 的 Test 日志还揭示三项 fixture 断言问题：BackgroundImage retry 在显式把 caller backdrop 改成 green 后，仍拿原始 red 字节快照比较；已改为与 retry 前的 green 快照比较。仿射矩阵 matrix(0 1 -1 1 5 0) 下 device pixel center (3.5,1.5) 逆变换为 user (0,1.5)，落在 [0,2) 区域的包含左边界上；已从“区域外”样本中移除 (3,1)，保留真正区域外的 (4,3)。
+- 以上 fixture 修正提交：318f350808e99523703c30d4234a51650f24918a。此提交触发 Run #19065（ID 50864010858），当前 Pending；Run #19064（ID 50863693573，SHA 17eeec28fc77f88df76f0955e6bbbd3d56740f68）仍在运行，Test 尚未结束。Run #19065 包含本批次最新测试修正，需等其实际执行。
+- Run #19060 还显示 feImage 多层预算触发、嵌套 Pattern 缓存存活、caller backdrop 隔离等用例仍有失败。它们属于不同生命周期问题，暂不通过放宽预算或像素断言处理；需分别检查 render-wide budget 分配路径、Pattern frame invalidation 和嵌套快照是否写回 caller surface。
+- 当前最新代码 HEAD（不含后续文档提交）为 318f350808e99523703c30d4234a51650f24918a；最新文档提交会继续追加到 main。无本地 Go 测试结果。
