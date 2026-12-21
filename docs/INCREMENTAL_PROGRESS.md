@@ -3139,3 +3139,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 复查 Run #19043（run ID `50853584886`）：对应源码 `642fd16ebcb551dfd4dc7925df11f4d6c808fa32`，状态仍为 Pending，GitHub 尚未创建 job；因此新增的直接 Pattern 绘制对照及 feImage 重试断言仍未获得 CI 结论。
 - 复查 Run #19038（run ID `50849856995`）日志：它检出的是旧 SHA `ba286ef86ac025c027ffb867e78af42fba38a56d`，不是当前分支；日志包含大量当时尚未修复或测试断言不同的失败，不能将这些失败直接归因于当前源码，也不能用作当前失败基线。仅保留其历史线索，不据此进行盲目批量改码。
 - 当前 main HEAD 为 `02f45a5bc47395a2e8b1bdb2b4abbcdf0e345a49`（路线图文档提交）；最近一次源码改动仍为 `642fd16e`。REC-04 维持进行中，精确源码 SHA 的 CI 门禁尚未通过。
+
+## L2651 — Workflow gate and queue recheck (2026-12-22)
+
+- Inspected `.github/workflows/go.yml`: pushes to main (except Markdown-only changes) run `go test ./...` then `go vet ./...`; both diagnostics are uploaded. Concurrency is a single workflow/ref group with `cancel-in-progress: false`.
+- Run #19043 remains Pending on source SHA `642fd16e` with no jobs; #19041 remains Pending on older source SHA `5e57f8f2`. Neither provides an exact-head test/vet result. A direct local clone was attempted but the execution environment cannot resolve/reach github.com, so no local test claim is made.
+- REC-04's diagnostic control is authored, but its outcome is unverified; the actual Pattern/feImage retry root cause remains open. REC-04 plan estimate is adjusted to 15% to reflect additional fault-isolation coverage, not a fix.
