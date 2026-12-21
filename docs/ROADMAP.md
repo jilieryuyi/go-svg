@@ -1457,3 +1457,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Numeric review of L2558 identified a cancellation edge case: when the mathematical coefficient sum is zero but the naïve float64 accumulation overflows before cancellation, the SVG default divisor must still be one. After kernel normalization, represent that divisor in the same scaled domain as `1 / scale`; otherwise normalization would alter the filter result.
 - Added a regression for `1e308, 1e308, -1e308, -1e308` in the existing consolidated filter test file.
 - **Status:** correction and regression committed; CI validation pending. The overflow normalization remains a narrowly scoped implementation accommodation and needs broader numerical/rendering verification.
+
+## L2560 — Apply overflow normalization to SVG 2 explicit-zero divisor fallback (2026-12-21)
+
+- The SVG 2 path treats an explicit `divisor="0"` as the computed default. The overflow normalization introduced for an omitted divisor therefore also has to run for this explicit-zero fallback; otherwise a finite kernel whose sum overflows still produces an infinite default divisor.
+- The parser now detects the SVG 2 zero-divisor fallback before deciding whether the coefficient sum needs normalization. SVG 1.1's explicit-zero rejection remains unchanged.
+- Added a regression using `order="2 1"`, coefficients `1e308 1e308`, and explicit `divisor="0"` to the existing `filter_test.go`.
+- **Status:** parser fix and regression committed; CI pending. The broader explicit-divisor and pixel-output numerical audit remains open.
