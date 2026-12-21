@@ -651,3 +651,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Kept all cases in the existing `TestParseSVGFilterRes` table. This correction ensures the tests exercise the parser's SVG whitespace predicate rather than merely ordinary backslash characters.
 - **Status:** correction committed; CI for the corrected test commit queued. No local test execution is claimed.
 - **Next:** inspect CI results, then continue the SVG number-list grammar audit and verify whether the parser rejects unsupported Unicode whitespace consistently.
+
+
+
+## L2590 — filterRes comma-wsp edge cases (2026-12-21)
+
+- Extended the existing `TestParseSVGFilterRes` table with whitespace on both sides of the comma and rejection of non-breaking space as a separator.
+- The accepted whitespace fixture uses only SVG whitespace code points; NBSP is deliberately excluded from SVG's whitespace production.
+- **Status:** regression cases committed; exact-HEAD CI queued. The preceding CI run was cancelled by a newer push before its test step completed, so it provides no test result.
+- **Next:** await the current test job, fix any failure, then move from parser micro-cases to broader Filter Effects primitive/default-value conformance.
