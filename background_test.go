@@ -15215,6 +15215,41 @@ func TestBackgroundSnapshotSecondAllocationFailureRollsBackLazyOwnerSurface(t *t
 	}
 }
 
+func TestUnavailableBackgroundSnapshotSecondAllocationFailureRollsBackLazyCanvas(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	baseline := maxTemporarySurfacePixels - 4
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 2, viewportHeight: 2, usedPixels: baseline,
+	}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: false,
+	})
+	defer restoreOwner()
+	owner := budget.background
+	initialGeneration := owner.generation
+	if owner.available {
+		t.Fatal("fixture must begin with an unavailable Background input")
+	}
+
+	// Unavailable means BackgroundImage/Alpha cannot be read; it does not
+	// mean the new scope lacks its child-paint canvas. The first allocation
+	// creates that canvas, while the second snapshot allocation must fail.
+	if _, err := budget.pushBackgroundSnapshot(bounds); !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("unavailable-scope snapshot with one surface of budget = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.background != owner || owner.available {
+		t.Fatal("failed snapshot changed the active unavailable Background scope")
+	}
+	if owner.surface != nil || owner.release != nil || owner.generation != initialGeneration {
+		t.Fatalf("failed snapshot retained unavailable lazy canvas: surface=%p release=%t generation=%d, want nil/nil/%d",
+			owner.surface, owner.release != nil, owner.generation, initialGeneration)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after failed unavailable snapshot = %d, want original baseline %d",
+			budget.usedPixels, baseline)
+	}
+}
+
 func TestBackgroundSnapshotAllocationFailurePreservesOwnerPatternCacheForRetry(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
