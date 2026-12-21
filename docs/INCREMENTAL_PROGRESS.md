@@ -1427,3 +1427,11 @@
 - Added L2533 to `docs/ROADMAP.md`: establish normative selector ancestry/instance-tree semantics before writing or changing implementation. Next test increment stays in existing `filter_test.go`; no new test file.
 - Progress: evidence reconciliation 100%; normative selector model 0%; discriminating regression extension 0%; implementation 0% (intentionally gated); runtime validation 0%; independent renderer validation 0%. Overall protocol acceptance remains open; no coverage percentage is claimed.
 - CI lookup is currently inconclusive, not a test failure. Continue the selector audit and other independent protocol work; do not let queue delays halt development and do not label missing jobs as successful.
+
+
+## 2026-12-21 — L2534 Symbol ancestor/sibling selector tests authored
+
+- Added one grouped regression to existing `filter_test.go`: `TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext`. It covers source ancestor selectors, descendant selectors, second/last-of-type matching, and negative wrong-ancestor/first-of-type/wrong-index controls. Each compares the complete raster against explicit overflow controls and first verifies that the fixture distinguishes visible from hidden overflow.
+- Commit: `0496ee5602d43d437653b3fecc682185ea76bb40`. No production code changed and no test file was added.
+- Exact-head Actions lookup returned no workflow runs for this SHA. This is unavailable validation, not a pass or failure. No local Go execution is claimed.
+- Progress: test authoring 100%; exact-head runtime 0%; Vet 0%; independent renderer 0%; selector conformance acceptance remains open. Continue other protocol work while waiting for runner evidence.
