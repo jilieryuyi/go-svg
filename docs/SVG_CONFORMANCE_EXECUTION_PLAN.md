@@ -1486,3 +1486,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The three staged BackgroundImage checkpoints all return transparent zero, including the first primitive. This narrows the immediate issue to active BackgroundImage input acquisition/lookup or its initial raster materialization; it is not merely mutation caused by a later repeated read.
 - Separate failures remain in transformed region/filterRes behavior, nested feImage/Pattern scope/cache isolation, nested viewport contribution, and temporary-surface rollback/budget checks. These must remain separate work items.
 - CI #19027 for test-only commit `e3a9440` is queued. No exact-head test result yet.
+
+
+## L2625 — Narrowing BackgroundImage failure
+
+- Added pre-execution assertions to the existing grouped BackgroundImage regression test: nearest active frame identity, primary dependency graph edges for BackgroundImage and SourceGraphic, and SourceGraphic allocation decision. These checks will tell whether the observed transparent first output originates before primitive lookup or later in filter invocation/execution.
+- Commit `4d12af2` on `main`; CI #19028 (`50843781225`) pending. #19027 remains in progress/stalled. Keep the implementation item open pending results.
