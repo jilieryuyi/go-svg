@@ -2190,3 +2190,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `7a9ea61516c98813b56bb0c403b8057e18275c24`.
 - **Plan status:** integration regression authored and committed; exact-head Test/Vet validation pending. Run #18892 was cancelled by a subsequent push after Test had started; Vet succeeded, but Test did not complete. Run #18893 was queued when last checked and may also be superseded by this new commit. Neither is a passing validation for this head.
 - **Next:** inspect the exact-head CI run; repair concrete failures. Then extend the same comparison to transformed/objectBoundingBox primitiveUnits and verify filter-region clipping separately from primitive-region clipping.
+
+
+## L2546 — objectBoundingBox feConvolveMatrix KUL/subregion integration (2026-12-21)
+
+- Added `TestSVGConvolveMatrixObjectBoundingBoxKernelUnitLengthPrimitiveRegion` to the consolidated `filter_test.go` suite.
+- Compares full-region and narrow-region output with `primitiveUnits="objectBoundingBox"`, fractional `kernelUnitLength`, and a non-square filtered bounding box. Retained pixels must match the full-region render; pixels outside the primitive subregion must be transparent.
+- Commit: `7e32a44b9d86fb1ca3c5e868f58cfd4e809055dc`.
+- **Plan status:** test authored and committed; exact-head CI validation pending. Earlier run #18894 remains queued; it does not validate this newer commit.
+- **Next:** inspect exact-head CI and fix concrete failures; add a separate filter-region versus primitive-region clipping comparison, then cover transformed non-uniform object bounding boxes and fractional lattice origins.
