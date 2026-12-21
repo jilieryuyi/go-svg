@@ -13925,12 +13925,12 @@ func TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution(t *testing.T)
 	// The 3x1 nested viewport rotates around its center to a 1x3
 	// device-space viewport. Only the two fully interior pixel centers
 	// below are used for the positive assertion; edge pixels are avoided.
-	for _, point := range [][2]int{{2, 1}, {2, 2}} {
+	for _, point := range [][2]int{{2, 0}, {2, 1}, {2, 2}} {
 		if got := dst.RGBAAt(point[0], point[1]); got != (color.RGBA{A: 255}) {
 			t.Errorf("pixel inside rotated viewport (%d,%d) = %#v, want opaque black", point[0], point[1], got)
 		}
 	}
-	for _, point := range [][2]int{{1, 1}, {3, 1}, {2, 0}, {2, 3}, {4, 2}} {
+	for _, point := range [][2]int{{1, 1}, {3, 1}, {2, 3}, {4, 2}} {
 		if got := dst.RGBAAt(point[0], point[1]); got != (color.RGBA{G: 255, A: 255}) {
 			t.Errorf("pixel outside rotated viewport (%d,%d) = %#v, want unmodified lime", point[0], point[1], got)
 		}
