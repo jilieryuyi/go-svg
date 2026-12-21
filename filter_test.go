@@ -61275,3 +61275,19 @@ func TestFilterPrimitiveInputRegionFeTileDefaultsToFilterRegion(t *testing.T) {
 		})
 	}
 }
+
+func TestFilterPrimitiveInputRegionInputIndependentPrimitivesUseFilterRegion(t *testing.T) {
+	filterRegion := image.Rect(-4, 3, 16, 13)
+	current := image.Rect(2, 5, 6, 9)
+	named := map[string]image.Rectangle{
+		"narrow": image.Rect(8, 6, 10, 8),
+	}
+	for _, name := range []string{"feFlood", "feImage", "feTurbulence"} {
+		t.Run(name, func(t *testing.T) {
+			primitive := &svgNode{name: name, attrs: map[string]string{}}
+			if got := filterPrimitiveInputRegion(primitive, current, filterRegion, named); got != filterRegion {
+				t.Fatalf("%s default primitive subregion = %v, want full Filter region %v", name, got, filterRegion)
+			}
+		})
+	}
+}
