@@ -5426,6 +5426,23 @@ func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testin
 			if !filterNeedsSourceGraphic(&filterCopy) {
 				t.Fatal("filter dependency analysis did not request SourceGraphic")
 			}
+			// Verify the exact target subtree independently of filter execution.
+			// This distinguishes an empty SourceGraphic from a missing backdrop
+			// input or a later primitive/compositor failure.
+			sourceProbe, releaseSourceProbe, allocErr := budget.allocate(bounds)
+			if allocErr != nil {
+				t.Fatalf("allocate SourceGraphic probe: %v", allocErr)
+			}
+			renderErr := renderNode(sourceProbe, target, svgStyle{}, identity(), nil, nil,
+				map[string]*svgNode{}, make(map[string]bool), make(map[string]bool), budget)
+			sourceProbePixel := sourceProbe.RGBAAt(0, 0)
+			releaseSourceProbe()
+			if renderErr != nil {
+				t.Fatalf("render SourceGraphic probe: %v", renderErr)
+			}
+			if sourceProbePixel.A != 255 {
+				t.Fatalf("independent SourceGraphic probe pixel = %#v, want opaque target geometry", sourceProbePixel)
+			}
 			dst := image.NewRGBA(bounds)
 			if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
 				map[string]*svgNode{"repeated-image": &filterCopy}, make(map[string]bool),
