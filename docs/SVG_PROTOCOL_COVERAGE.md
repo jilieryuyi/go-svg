@@ -17151,3 +17151,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Added the missing attribute to the existing xml_test.go UTF-8 fixture; retained the assertion and all chunk sizes. No new test file and no production-code change.
 - Test commit: ec15149898351296173db2da28cc5a9945a03b7b. Development-plan tracking commit: f8e069724397b68326487be392a2cee4872e0e60.
 - This is test-fixture consistency repair only. Exact-head focused/full tests, vet, CI and SVG/XML conformance remain pending; no coverage percentage is increased.
+
+
+## CI checkpoint — DEV-027 exact test SHA (2026-12-22)
+
+- Test commit ec15149898351296173db2da28cc5a9945a03b7b is associated with Actions Run #19248 (ID 50914105308).
+- At review time the run is Pending and exposes no jobs. Test/Vet evidence is therefore unavailable; pending is not a pass.
+- No protocol clause or coverage percentage is advanced. Continue other protocol work while monitoring this run; fix any failures from its actual logs.
