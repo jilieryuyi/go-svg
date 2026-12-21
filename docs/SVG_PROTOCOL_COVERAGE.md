@@ -16443,3 +16443,14 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added `TestFilterPrimitiveInputRegionStandardInputsForceFilterRegionDefault` to the existing `filter_test.go` (no new test file). It exercises all six standard inputs (`SourceGraphic`, `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, `StrokePaint`) in single-input, two-input and `feMergeNode` configurations alongside a narrower named result.
 - Expected behavior: any standard input makes the default primitive subregion the complete Filter region, not merely the union bounding box narrowed to the named result. Normative basis: W3C Filter Effects 1.0 §9.4.
 - Test commit: `5bdc49676975bb25a09cf0b485592d87f48457fe`. Test authored; exact-SHA Go Test/Vet and renderer parity remain pending. Do not count this as accepted protocol coverage until execution and independent reference comparison complete.
+
+
+## L2556 — Preserve declared feTile period in the surface tiler (2026-12-21)
+
+- W3C Filter Effects 1.0 §9.20 defines tile placement from the referenced primitive subregion's original top/left and width/height. Filter Region clipping limits available pixels but must not silently redefine that tile period.
+- Updated `tileFilterSurface` to retain the supplied declared source rectangle as the modulo period/origin and write transparent pixels for samples outside the allocated/clipped source surface.
+- Replaced the old clipped-period unit test with `TestTileFilterSurfacePreservesDeclaredPeriodWhenSourceRegionIsClipped`, covering a source tile whose declared left edge lies outside the source surface. Existing negative-coordinate and transparent-gap cases remain grouped in `filter_test.go`.
+- Code commit: `e21bcba1a791374cd2c0f445469265bcbcfe62f3`; test commit: `8fbb2388867630eec9c6bbe869c2c7a4343f426f`.
+- IMPORTANT remaining integration gap: invocation currently stores clipped `currentRegion` / `resultRegions`, and the `feTile` call site obtains its region from those clipped maps. Thus the lower-level tiler now preserves phase when given the declared region, but the render pipeline still needs parallel un-clipped tile-region metadata to supply it. The public SVG partial-outside-filter regression test has not yet been changed to the normative phase expectation. L2556 is partial, not complete.
+- Exact-SHA Go Test/Vet and renderer parity are pending; Run #18759 (code SHA `e21bcba`) and #18760 (test SHA `8fbb238`) were queued at the last check. No conformance credit until the invocation metadata is fixed and CI passes.
+- Next: preserve declared primitive regions separately from clipped raster regions in `svgFilterRasterInvocation` (CURRENT plus named results); use the declared region for `feTile` modulo phase while retaining clipped surfaces for sampling. Update the public Render regression for `x=-2,width=4` so only the visible portion of each 4-pixel tile is sampled.
