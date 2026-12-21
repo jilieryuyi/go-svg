@@ -1774,3 +1774,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Current source captures the active backdrop before SourceGraphic traversal and keeps the snapshot stable for the invocation. Existing `background_test.go` already has stage-specific sampling and filterRes parity tests. The available source review has not established a root cause for the historical pixel mismatches.
 - Do not alter expected pixels or make speculative clipping/resampling changes. Wait for exact-head CI and independent rendering; if reproduced, isolate input materialization, filterRes restoration, and final compositing within the existing test group. SVG Compositing 2011 Working Draft is supplemental diagnostic context only, not a normative SVG 1.1 acceptance source.
 - #19011 and #19012 remain pending without Test/Vet logs. No runtime pass, pixel parity, or conformance acceptance is claimed.
+
+
+## L2605 — Lighting CI follow-up plan and exact-head validation gate (2026-12-21)
+
+- Added a staged recovery queue to `docs/SVG_CONFORMANCE_EXECUTION_PLAN.md`: affine lattice normal/device-frame mapping, Point/SpotLight identity-grid parity, diffuse alpha/primitive-region clipping after filterRes restoration, and full-suite CI recovery.
+- Exact CI evidence at checkpoint: #19016 (`b8c173b`) Test failed / Vet passed; 3,053 failure records. Focused feImage meet/slice regressions are absent from the failure log and therefore passed on that SHA. #19017 (`869652c`) remains in progress at Test with Vet pending; #19018 (`12d80f3`) remains pending without a job. These are not current-HEAD passes.
+- Current main source HEAD before this documentation increment was `b2f2f028eca3d9a540a9f5e25eaf8a0cfd8ed6af`; the plan checkpoint is committed separately. No production code changed and no protocol coverage percentage or Lighting acceptance status is advanced.
+- Next: inspect #19017's completed logs; then trace the remaining diffuse alpha and transformed primitive-region discrepancy through lattice output, primitive commit, and final filterRes restoration. Keep the existing grouped `filter_test.go`; do not add a one-off test file or weaken pixel assertions.
