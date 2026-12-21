@@ -2138,7 +2138,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if cfg.stitch {
 				cfg.tile, transformErr = svgFilterTurbulencePrimitiveTile(cfg.sampleTransform, primitiveRegion)
 				if transformErr != nil { return transformErr }
-			} else if !svgFilterTurbulenceSampleCoordinatesFit(cfg, invocation.context.rasterBounds()) {
+			}
+			if !svgFilterTurbulenceSampleCoordinatesFit(cfg, invocation.context.rasterBounds()) {
 				return fmt.Errorf("SVG feTurbulence baseFrequency exceeds safe transformed coordinate range")
 			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
