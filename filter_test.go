@@ -215,6 +215,35 @@ func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 }
 
 
+func TestSVGFilterSecondaryInputPreservesNonXMLWhitespaceIdentifier(t *testing.T) {
+	// XML whitespace is only #x20, #x9, #xD and #xA. A non-breaking
+	// space is part of the result identifier and must not be trimmed away
+	// when validating the required in2 attribute.
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="2">
+			<feFlood x="0" y="0" width="2" height="2" flood-color="blue" result=" "/>
+			<feComposite in="SourceGraphic" in2=" " operator="in"/>
+		</filter></defs>
+		<rect width="4" height="2" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 4, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() rejected a non-XML-whitespace in2 identifier: %v", err)
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			got := img.RGBAAt(x, y)
+			if x < 2 {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("pixel (%d,%d) = %#v, want opaque red from NBSP-named secondary input", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent outside NBSP-named secondary input region", x, y, got)
+			}
+		}
+	}
+}
+
 func TestSVGFilterRejectsCyclicFeImageReferencesForEmptyRegion(t *testing.T) {
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
 	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
