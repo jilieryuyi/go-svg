@@ -230,34 +230,42 @@ func TestFeMergeUsesLatestNamedResultAndItsSubregion(t *testing.T) {
 
 // Consolidated from background_composed_affine_nested_svg_alpha_integration_test.go
 func TestComposedAffineNestedSVGRegionScopesBackgroundAlpha(t *testing.T) {
-	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
-	<defs>
-		<filter id="mask"><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter>
-	</defs>
-	<svg x="0" y="0" width="4" height="4"
-		transform="matrix(0 1 -1 1 5 0)" overflow="visible"
-		enable-background="new 0 0 2 2">
-		<rect x="0" y="0" width="8" height="8" fill="lime" opacity="0.5"/>
-		<rect x="0" y="0" width="8" height="8" fill="red" filter="url(#mask)"/>
-	</svg>
-	</svg>`
+	for _, tc := range []struct {
+		name, filterRes string
+	}{
+		{name: "device-raster"},
+		{name: "filterRes-raster", filterRes: ` filterRes="8 8"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs>
+				<filter id="mask"` + tc.filterRes + `><feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/></filter>
+			</defs>
+			<svg x="0" y="0" width="4" height="4"
+				transform="matrix(0 1 -1 1 5 0)" overflow="visible"
+				enable-background="new 0 0 2 2">
+				<rect x="0" y="0" width="8" height="8" fill="lime" opacity="0.5"/>
+				<rect x="0" y="0" width="8" height="8" fill="red" filter="url(#mask)"/>
+			</svg>
+			</svg>`
 
-	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
-	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
-		t.Fatalf("render composed affine nested SVG BackgroundAlpha fixture: %v", err)
-	}
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+			if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+				t.Fatalf("render composed affine nested SVG BackgroundAlpha fixture: %v", err)
+			}
 
-	if got := dst.RGBAAt(4, 1).A; got != 192 {
-		t.Fatalf("alpha inside composed transformed region = %d, want 192", got)
-	}
-	// The first half-opacity green rectangle is still painted outside the
-	// enable-background capture region because the nested viewport explicitly
-	// uses overflow="visible". Only the filtered red contribution must be
-	// absent there, leaving the green backdrop's alpha at 128.
-	for _, point := range [][2]int{{2, 3}, {4, 3}} {
-		if got := dst.RGBAAt(point[0], point[1]).A; got != 128 {
-			t.Errorf("alpha outside composed transformed BackgroundAlpha region (%d,%d) = %d, want 128 from the unfiltered green rectangle only", point[0], point[1], got)
-		}
+			if got := dst.RGBAAt(4, 1).A; got != 192 {
+				t.Fatalf("alpha inside composed transformed region = %d, want 192", got)
+			}
+			// The first half-opacity green rectangle is still painted outside
+			// the enable-background capture region because overflow is visible.
+			// Only the filtered red contribution must be absent there.
+			for _, point := range [][2]int{{2, 3}, {4, 3}} {
+				if got := dst.RGBAAt(point[0], point[1]).A; got != 128 {
+					t.Errorf("alpha outside composed transformed BackgroundAlpha region (%d,%d) = %d, want 128", point[0], point[1], got)
+				}
+			}
+		})
 	}
 }
 
