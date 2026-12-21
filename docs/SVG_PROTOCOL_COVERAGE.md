@@ -16291,3 +16291,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Source inspection confirms host-derived inherited style is passed into referenced Symbol rendering; opacity is composited once at the feImage primitive surface.
 - The cloned Symbol retains original parent ancestry. This is not sufficient evidence for complete SVG instance-tree selector semantics; differential tests and browser/reference validation remain pending.
 - Run #18728 remains pending/queued with no executed Test or Vet steps. No conformance coverage credit is awarded.
+
+
+## 2026-12-21 — L2533 feImage Symbol selector ancestry status
+
+- Existing source evidence: Symbol viewport adaptation preserves selector type identity separately from the rendering node name; namespace/type-position matching paths were reviewed; host-derived inherited style is supplied to the referenced Symbol renderer.
+- Open normative question: retaining the original parent pointer does not itself prove correct selector ancestry or structural pseudo-class sibling semantics for referenced Symbol content. Source-tree and instantiated viewport/instance-tree relationships must be evaluated separately against the applicable SVG/CSS specifications.
+- Next evidence: grouped tests in existing `filter_test.go` for descendant/child combinators at the Symbol boundary, sibling/type-position matching within the referenced subtree, namespace-qualified selectors, and cascade interaction with presentation attributes. Include both positive and negative controls.
+- Status: source inspection only; no executed Test/Vet result and no independent-renderer comparison. This increment contributes no accepted protocol coverage.
