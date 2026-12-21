@@ -60248,3 +60248,38 @@ func TestSVGFilterRasterInvocationBackgroundInputPairAllocationFailure(t *testin
 		}
 	})
 }
+
+
+// L2587: non-zero device origins and anisotropic filterRes scales must map
+// subregions outward into the shared origin-zero raster without losing edges.
+func TestSVGFilterRasterSpaceMapsOffsetAnisotropicSubregionsOutward(t *testing.T) {
+	userBounds := image.Rect(7, 11, 11, 14)
+	space, err := newSVGFilterRasterSpace(userBounds, 7, 5)
+	if err != nil {
+		t.Fatalf("create anisotropic filter raster space: %v", err)
+	}
+	if got, want := space.userRectToRaster(userBounds), image.Rect(0, 0, 7, 5); got != want {
+		t.Fatalf("full user bounds map to %v, want %v", got, want)
+	}
+
+	// The 4x3 device region maps with independent scales 7/4 and 5/3.
+	// [8,10) maps to [1.75,5.25), so outward rounding must retain raster
+	// columns 1 through 5. [11,13) maps to [0,10/3), retaining rows 0..3.
+	if got, want := space.userRectToRaster(image.Rect(8, 11, 10, 13)), image.Rect(1, 0, 6, 4); got != want {
+		t.Fatalf("offset anisotropic subregion maps to %v, want outward-rounded %v", got, want)
+	}
+
+	// Adjacent device-space regions may conservatively share the boundary
+	// raster cell after outward rounding, but neither may lose its edge.
+	left := space.userRectToRaster(image.Rect(8, 11, 10, 13))
+	right := space.userRectToRaster(image.Rect(10, 11, 11, 13))
+	if left.Max.X != 6 || right.Min.X != 5 || right.Max.X != 7 {
+		t.Fatalf("adjacent mapped regions = left %v, right %v; want conservative shared edge cell [5,6)", left, right)
+	}
+	if got := space.userRectToRaster(image.Rect(6, 10, 8, 12)); got != image.Rect(0, 0, 2, 2) {
+		t.Fatalf("partially outside subregion maps to %v, want clipped raster rectangle (0,0)-(2,2)", got)
+	}
+	if got := space.userRectToRaster(image.Rect(11, 14, 12, 15)); !got.Empty() {
+		t.Fatalf("disjoint subregion maps to %v, want empty", got)
+	}
+}
