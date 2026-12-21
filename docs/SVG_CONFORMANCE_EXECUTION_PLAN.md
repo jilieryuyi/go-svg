@@ -1014,3 +1014,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Test lives in existing `background_test.go`; no extra test file or production change. Commit: `5098d92`.
 - **Status:** test source committed; exact-head Test/Vet not yet observed. Do not advance Background Inputs C5 acceptance until executed and compared with an independent renderer where required.
 - **Next:** inspect exact-head CI; use a parity failure to fix only the divergent input path. If parity passes, shift investigation to transformed background scope capture and final clip/compositing.
+
+
+## L2629 — Add rotated/sheared half-open region membership conformance case (2026-12-21)
+
+- Added a consolidated unit regression for `configureBackgroundRegion` and `backgroundPixelInRegion` under a non-axis-aligned composed transform. It asserts the AABB and exact inverse-mapped pixel-center inclusion/exclusion, including pixels that lie inside the AABB but outside the transformed region.
+- Test remains in `background_test.go`; commit `378845c`; no renderer code changed.
+- **Status:** authored, exact-head CI pending. This closes only one geometric test dimension, not all SVG 1.1 region semantics.
+- **Next:** validate exact HEAD and compare its independent membership result with the composed nested-SVG integration output before altering production mapping.
