@@ -1286,3 +1286,10 @@
 - No production code or golden expectations changed. The test specifically covers direct `makeBackgroundAlphaRasterSurface`; it does not yet prove the end-to-end applySVGFilter BackgroundAlpha path.
 - CI #18692 was pending on the first test commit; exact current HEAD `8d8e1a9` has not yet produced Test/Vet evidence. Runtime pass status: pending. No coverage percentage is claimed.
 - Next: validate exact HEAD, correct any CI issues, add end-to-end filterRes BackgroundAlpha integration coverage, and continue nested feImage/Pattern isolation analysis.
+
+
+## 2026-12-21 — L2516 BackgroundAlpha filterRes integration test
+
+- Added a render-level regression to existing `filter_test.go`: BackgroundAlpha is consumed through the real filter graph under `filterRes="4 3"` and compared with an equivalent half-alpha height map.
+- Commit: `9412f83d9aed945f7e9aef6696e682064d349e70`. No production code changed and no separate test file was added.
+- The test exercises the scope snapshot, filterRes invocation raster, BackgroundAlpha lookup, and lighting primitive chain. Exact-HEAD CI execution remains pending; no passing claim is made.
