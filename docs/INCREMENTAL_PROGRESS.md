@@ -1756,3 +1756,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Retrieved CI #18801 logs for commit `7eb30770`; BackgroundAlpha allocation/retry and nested Background/Pattern failures predate the later `30d7f927` snapshot introduction. Corrected the earlier working hypothesis: the snapshot change is not proven to be the original cause.
 - Inspected current background input materialization, filter invocation ownership, temporary pixel reservation, and background snapshot restore paths. The implementation includes one-shot release callbacks and scope restoration; no single demonstrated production defect is isolated yet.
 - Current #18816 rerun job `156641325292` is still executing `go test ./...`; no result available. No speculative production edit or weakened assertion was made. Next: obtain completed rerun diagnostics, compare the earliest shared failing assertions against their exact introducing commits, and repair one reproducible root cause at a time.
+
+
+## 2026-12-21 — Correct invalid feBlend expected values
+
+- Retrieved the completed #18816 rerun: full `go test ./...` still fails; `go vet ./...` passes. The log contains 3,088 `--- FAIL` records across multiple rendering modules.
+- Compared the BackgroundImage/BackgroundAlpha blend fixtures with W3C Filter Effects and Compositing definitions. The old assertions assumed black/partial-alpha output for opaque-blue SourceGraphic over half-alpha-red BackgroundImage, which conflicts with the default alpha-aware `feBlend` formula and the initial `linearRGB` interpolation. Corrected five related assertions in the existing `background_test.go` (no new test files and no production code change): chain/affine/mask+clip cases now expect the formula-derived `(148,0,117,224)` result; opaque-blue region+mask cases expect `(0,0,187,255)`.
+- Commit `e0829dbd029ba0f4786b8946014911204ed330ee`; CI #18817 (`50762506355`) queued for this exact source SHA. These tests are not yet confirmed passing.
+- Remaining observed failures include nested Pattern/feImage retry and publication, nested viewport background capture, repeated BackgroundImage lookup, and allocation-budget failures. Investigate each independently; no runtime implementation change is claimed.
