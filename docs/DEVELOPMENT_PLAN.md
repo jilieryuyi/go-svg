@@ -746,3 +746,13 @@
 - SVG use 的 width/height 仅在引用目标为 `svg` 或 `symbol` 时用于建立/覆盖 viewport；引用基本图形时不应把 rect 几何尺寸缩小为 use 的 width/height。旧显式展开第二实例把 rect 从 100×50 写成 50×25，导致参照比规范语义更小。
 - 修正提交：`334e20592ca5f20df265bf594d2c8197dbaa14af`。只修正现有 `use_test.go` 显式展开参照，将第二实例 rect 尺寸改回 100×50，并增加就地注释；生产实现不变，不新增测试文件。
 - 验收：语义复核和测试夹具修正已完成；当前 Go tests / Actions 尚未运行完成。若精确 SHA 仍失败，再以新的日志定位生产路径，不能仅凭这次参照修正关闭整条用链任务。
+
+
+## 2026-12-22 增量检查点：恢复 SVG 2 use x/y 对宿主 userSpaceOnUse clip 的坐标影响
+
+- 规范复核纠正了此前 `183fe049` 的实现判断。SVG 2 §5.5.2 明确规定：`use` 的 x/y 是附加到 use 元素本身的变换（在 transform 列表之后），会影响应用于 use 的 `userSpaceOnUse` clipping paths、masks 和 filters。此前删除该平移的修复不符合 SVG 2，因此本次重新补入 use host clip 的 x/y 变换。
+- 生产修复提交：`19aca4c0ee97a62ae40bc8405426c175013130a5`。在 `renderNode` 的 host clipPath userSpaceOnUse 分支，先合成宿主 transform，再按 SVG 2 use 规则追加解析后的 x/y 平移；objectBoundingBox 分支不重复追加，因为其实例定位已反映在对象边界计算中。
+- 该修复针对历史失败 `TestUseUserSpaceOnUseClipChildTransformWithNonZeroViewBoxOrigin` 的根因：此前 clip mask 没有跟随 use x/y，而目标实例已经跟随，导致 transformed 与 resolved clip 两边都无可见交集，最终触发 fixture 的零可见像素断言。
+- 规范来源：W3C SVG 2 §5.5.2（use layout）；SVG 2 明确说明该 supplemental transform 影响 use 元素上的 userSpaceOnUse clip/mask/filter。
+- 验收状态：生产代码已提交；当前 SHA 的 focused/full Go tests 与 Actions 待验收。历史 sibling host clip fixtures 可能仍按旧坐标假设编写，需依据精确 SHA 的新日志逐项改成规范等价参照，不能回退规范行为来迎合旧预期。
+- 后续待办：审查相同 use x/y 坐标影响在 host userSpaceOnUse mask/filter 分支中的实现；继续核对 SVG 元素 viewport x/y 的 host graphical-effects 坐标映射。
