@@ -549,3 +549,9 @@
 - Code commit: `474c62d9b51c5d784a1435fbf873fb74d1e89e7b`; fixture commit: `c8a89988b5ffc4ed0cc4e8f4ad0c01c88fa11e57`.
 - Status: non-renderable feImage target handling — **implemented**; existing focused regression coverage — **present, fresh CI pending**; href precedence implementation — **already correct**, its color fixture corrected; broad Go Test failures — **still require triage**; complete SVG conformance — **not complete**.
 - Next: inspect the new exact-SHA CI results, then prioritize the next failing Filter Effects root cause (BackgroundAlpha/BackgroundImage snapshot and budget semantics) before unrelated subsystems.
+## L2571 — feImage non-graphics target regression matrix (2026-12-21)
+
+- Expanded the existing `TestSVGFilterFeImageNonRenderableResourceTargetsStayTransparent` table in `feimage_reference_target_type_test.go` to cover Mask, Pattern, Marker, Filter, nested Defs, Metadata, and Title targets in addition to Gradient and ClipPath.
+- Kept all related cases in the existing feImage target-type test file; no additional test file was created.
+- Commit: `e57aa6baa032776c67efae8ee09e017ab9f447f1`.
+- Status: test matrix expanded and committed; fresh CI pending. L2570 implementation remains subject to CI verification; full protocol conformance is not complete.
