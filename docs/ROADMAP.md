@@ -410,3 +410,5 @@
   - feTile samples its referenced primitive's subregion and tiles it into its own subregion — separate feTile source tests exist; normative pixel-level comparison pending.
 - L2554 status: plan/audit entry 100%; source-to-clause mapping partial; exact-head CI pending; independent renderer pending; no protocol coverage credit awarded.
 - Next: after CI starts, fetch Test/Vet step summaries and diagnostics; inspect any actual failure. Then build a per-primitive input/default matrix (including implicit first input, two-input defaults, feMergeNode, built-ins, and feTile), adding only missing cases to existing `filter_test.go`.
+
+- CI 并发策略补强：仅设置 `cancel-in-progress: false` 仍可能被同一 concurrency group 的单个 pending 槽位替换；已进一步将 group 改为包含 `${{ github.sha }}`，使每个提交拥有独立 group，避免不同 SHA 相互取消。策略提交：`57b8e3a861667e4bc37869930931e2e5a19a27d1`。旧 Run #18755（SHA `9f35da3`）仍显示 cancelled；Run #18756（SHA `2e705e9`）pending；旧 Run #18754（测试 SHA `bbbace5`）queued。新策略提交后的 run 尚待 Actions 列表刷新。
