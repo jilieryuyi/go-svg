@@ -4370,7 +4370,7 @@ func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,di
 				sums[ch]+=value*weight
 			}
 		} }
-		writeConvolvePixel(dst, src, x, y, sums, divisor, bias, preserveAlpha)
+		writeConvolvePixel(dst, src, x, y, sums, scaledDivisor, bias, preserveAlpha)
 	} }
 }
 
