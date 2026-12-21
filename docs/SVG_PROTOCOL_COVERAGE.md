@@ -16811,3 +16811,9 @@ Added a regression test covering half-alpha accumulation through a rotated/shear
 - Fixed `filter.go` so BackgroundImage and BackgroundAlpha are materialized independently when both are used by the same filter graph. Previously an `else if` skipped BackgroundAlpha whenever BackgroundImage was present, causing a transparent result in the grouped repeated-lookup regression.
 - Production commit: `2b9e454287b4a118222b405598cafe6f0e3224af`.
 - **Status: implemented-unverified.** The existing regression is present in `background_test.go`; exact-head CI for this fix is pending. No protocol clause is marked complete based on this implementation alone.
+
+
+### Follow-up review — filtered nested SVG clip:auto (2026-12-21)
+
+- A separate filter-specialized nested-SVG compositor still applies a viewport clip for `clip:auto`, despite the ordinary render path being corrected. Existing filter test expectations also need alignment with overflow semantics.
+- Planned: keep post-filter clipping coverage with `overflow:hidden`, and add explicit `clip:auto` + `overflow:visible` coverage for the filtered path. Not yet implemented; no conformance clause status changed.
