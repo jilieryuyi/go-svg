@@ -1666,3 +1666,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI #19026 tested SHA `3269a8f` and finished with Test failure (2,889 failing records) while Vet passed.
 - The first BackgroundImage primitive itself outputs transparent zero, as do the later dependent checkpoints. The immediate investigation should isolate active frame selection and BackgroundImage raster-input setup before attempting fixes to repeated reads or nested resources.
 - Transformed/filterRes regions, nested feImage/Pattern cache and snapshot isolation, nested SVG viewport publication, and rollback/budget semantics remain open. CI #19027 for `e3a9440` is queued, not passed.
+
+
+## L2625 — BackgroundImage diagnostic test update
+
+- Expanded the existing BackgroundImage test with assertions for active scope selection, dependency-plan reachability, and SourceGraphic materialization decision. This separates dependency/frame setup from later raster lookup/execution.
+- Commit `4d12af2` awaits CI #19028. #19027 remains unresolved; Background/Filter Effects conformance remains incomplete.
