@@ -6743,6 +6743,13 @@ func styleProperty(n *svgNode,key string)(string,bool){
     return "", false
    }
    if keyword == "inherit" {
+    // enable-background is resolved against the renderer's active
+    // background-scope frame, not merely the XML parent node. Preserve the
+    // keyword here so computedEnableBackground can apply the supplied scope
+    // value even for cloned or detached render nodes.
+    if key == "enable-background" {
+     return value, true
+    }
     if n.parent == nil { return "", false }
     return styleProperty(n.parent, key)
    }
