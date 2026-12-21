@@ -57069,3 +57069,66 @@ func TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap(t *testing.
 		t.Fatal("BackgroundAlpha with filterRes differs from an equivalent half-alpha height map")
 	}
 }
+
+
+// L2517: a nested Pattern render may evaluate its own Background inputs,
+// but must not replace the outer filter invocation's pinned backdrop used by
+// a later Lighting primitive.
+func TestSVGLightingKeepsCallerBackdropAcrossNestedPatternFilter(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="2" lighting-color="#e0c080"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="6"`
+			}
+			render := func(nestedBackdropRead bool) []byte {
+				t.Helper()
+				innerFilter, patternFilter := "", ""
+				if nestedBackdropRead {
+					innerFilter = `<filter id="pattern-backdrop">
+						<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+						<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+					</filter>`
+					patternFilter = `filter="url(#pattern-backdrop)"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8">
+					<defs>
+						` + innerFilter + `
+						<pattern id="nested-pattern" patternUnits="userSpaceOnUse"
+							x="0" y="0" width="2" height="2">
+							<rect width="2" height="2" fill="#80c0e0" ` + patternFilter + `/>
+						</pattern>
+						<filter id="outer-filter" filterUnits="userSpaceOnUse"
+							x="0" y="0" width="10" height="8">
+							<feImage href="#nested-target" x="0" y="0"
+								width="10" height="8" result="nested-image"/>
+							<PRIMITIVE in="BackgroundAlpha" ` + lightingAttrs + `>
+								<feDistantLight azimuth="35" elevation="55"/>
+							</PRIMITIVE>
+						</filter>
+						<rect id="nested-target" width="10" height="8"
+							fill="url(#nested-pattern)"/>
+					</defs>
+					<g enable-background="new">
+						<rect width="10" height="8" fill="#d04020" opacity="0.55"/>
+						<rect width="10" height="8" fill="#204080" filter="url(#outer-filter)"/>
+					</g>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 10, Height: 8})
+				if err != nil {
+					t.Fatalf("Render nested Pattern backdrop Lighting fixture: %v", err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+
+			withNestedBackdropRead := render(true)
+			withoutNestedBackdropRead := render(false)
+			if !bytes.Equal(withNestedBackdropRead, withoutNestedBackdropRead) {
+				t.Fatal("nested Pattern filter changed the caller's pinned BackgroundAlpha used by Lighting")
+			}
+		})
+	}
+}
