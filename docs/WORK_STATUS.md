@@ -1958,3 +1958,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Added a grouped regression test for success, error, and panic cleanup in `renderFeImageFragment` with `temporarySurfaceBudget`. It checks caller-owned reference-count preservation, local stack cleanup, and temporary surface release/retention semantics.
 - Test-only commit `893fec57bf4317311e08c47b3a71f48fa8aea87c`; CI pending. Previous Run #19048 was cancelled; Run #19047 remains queued. No production code fix claimed.
+
+
+## L2810 — affine filterRes sampling audit
+
+- Confirmed `svgFilterSurfaceContext` uses device-coordinate bounds and the filterRes `rasterToUser` matrix maps raster pixel centers back to device coordinates. The BackgroundAlpha helper's coordinate mapping is consistent with that contract; adding the nested element transform there would risk double-transforming samples.
+- Keep affine filterRes BackgroundAlpha/Image open. Next isolate capture clipping, primitive transform/subregion, and final output resampling separately. No speculative production change. Run #19049 for `893fec57...` remains pending.
