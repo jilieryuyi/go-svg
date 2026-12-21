@@ -58544,6 +58544,15 @@ func TestSVGFilterSpatialPatternCSSCascadeTransform(t *testing.T) {
 // SVG number/comma-wsp grammar rather than Go's broader Unicode whitespace set.
 
 
+func TestConvolveMatrixParsersRejectNilNode(t *testing.T) {
+	if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(nil); err == nil {
+		t.Fatal("parseConvolveMatrix(nil) must return an error")
+	}
+	if x, y, specified, err := parseConvolveKernelUnitLength(nil); err == nil || specified || x != 0 || y != 0 {
+		t.Fatalf("parseConvolveKernelUnitLength(nil) = (%v, %v, %v, %v), want zero values and an error", x, y, specified, err)
+	}
+}
+
 func TestConvolveKernelUnitLengthGrammarAndPositiveAxes(t *testing.T) {
 	valid := []struct {
 		name string

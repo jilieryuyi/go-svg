@@ -4777,6 +4777,9 @@ func parseConvolveMatrixNumberAttribute(node *svgNode, key string, fallback floa
 }
 
 func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
+	if node == nil {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("missing SVG feConvolveMatrix node")
+	}
 	version := SVGVersion2
 	if len(versions) > 0 { version = versions[0] }
 	maxInt := int(^uint(0) >> 1)
@@ -4971,6 +4974,9 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 
 
 func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error) {
+	if node == nil {
+		return 0, 0, false, fmt.Errorf("missing SVG feConvolveMatrix node")
+	}
 	raw, specified := node.attrs["kernelUnitLength"]
 	if !specified {
 		return 1, 1, false, nil
