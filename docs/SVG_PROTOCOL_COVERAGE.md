@@ -17234,3 +17234,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Review found the previous replacement had removed the loop's `break` while leaving `for {}`, which would repeatedly overwrite one gradient slot and never advance initialization. Restored `break` immediately after the normalized vector (or zero-vector guard) is stored.
 - This preserves the SVG 1.1 §15.24 invariant: exactly two PRNG draws per gradient slot, then advance to the next slot.
 - Fix commit: 6193f1160494120e8795aacce52856be32a025d8; plan commit: de841744a49d2e86650936adf3177fea18c0899a. All tests and CI for this exact fix remain pending.
+
+
+## DEV-030 follow-up — lattice shuffle golden values
+
+- Extended the existing seed=1 reference-gradient test with the first 16 lattice permutation entries (`190, 142, 200, 122, 63, 159, 188, 173, 175, 247, 31, 229, 54, 38, 231, 53`). This checks the PRNG state after all 4×256 gradient vectors and the subsequent shuffle, not just selected gradient values.
+- Test commit: ce60c81e1679fb1f115b8735fccb66e73ceccd3e; plan commit: 704845a965e5fd79855e002ed50a6a1cb786cd38. CI for this exact test commit remains pending.
