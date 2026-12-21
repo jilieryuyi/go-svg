@@ -855,3 +855,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Fix commit: `65f32a1950200b2d1d256f65df1b50e6e7c14c0c`. No branch change; all work remains on `main`.
 - **Status:** CI compile root cause corrected in source; exact-head test/vet validation pending. No runtime or conformance credit is claimed until CI executes successfully.
 - **Next:** inspect the exact-head Actions run for `65f32a1`; then resume the Morphology affine oracle and allocation-budget corrections, followed by the `feDisplacementMap` affine-sampling audit. Keep `feConvolveMatrix` numeric/affine validation open until the full suite and independent-renderer comparisons pass.
+
+
+
+## L2611 — Triage prior broad renderer regression run (2026-12-21)
+
+- Retrieved full job logs for CI #18980 (job `156794807193`, SHA `746511b2ef707cca7e3d2abe2a9707e6ca456817`). Test failed while Vet passed. The failure set is broad (3,091 failure markers), with early deterministic clusters in transformed nested-SVG BackgroundImage/BackgroundAlpha capture and nested feImage/Pattern snapshot isolation; later clusters include ClipPath, CSS cascade, geometry, and nested `use`/viewport behavior.
+- This run predates the parent-transform correction and several subsequent commits. Do not attribute every failure to Morphology or to the current HEAD. The first BackgroundAlpha mismatch is a device/filterRes sample of alpha 164 versus expected 192; companion BackgroundImage and transparent Pattern-gap failures show the same transformed nested-scope path needs isolation.
+- **Status:** failure evidence retrieved and subsystem clusters classified; causal root cause not yet isolated. Vet passed only for this historical SHA. No current-head suite pass or protocol acceptance is claimed.
+- **Next:** inspect the exact-head run for `65f32a1` first. If the Background cluster persists, reduce the first alpha mismatch to a minimal transformed nested-SVG fixture and trace capture-region mapping, filterRes sampling, and compositing inputs separately; preserve existing strict pixel/resource assertions. Continue other independent protocol work while CI runs.
