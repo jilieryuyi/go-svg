@@ -1540,3 +1540,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Reviewed Pattern contextual cache keying and transactional publication. The cache already guards Background scope/generation identity and failed nested builds.
 - Previous Pattern failures overlap with the now-corrected FillPaint/StrokePaint transform regression; keep cache behavior unchanged until #18987 reveals which Pattern cases persist.
 - Exact-head CI #18987 is in progress (Test); Vet pending. If failures remain, split geometry/transform, scope-generation, and allocation/retry clusters and extend `pattern_test.go` in place.
+
+
+## L2572 — CI failure taxonomy: Background/Pattern and ClipPath are independent clusters (2026-12-21)
+
+- Captured #18986 assertion-level evidence. Background/filterRes has transformed-region sampling mismatches; nested feImage/Pattern loses transparent tile gaps and static Pattern retry; Background snapshots show publication, repeated-read, budget-failure, and mixed-scope restoration failures.
+- ClipPath separately shows geometry loss, affine/extreme-viewBox mismatch, retry rollback, reference-cycle/depth boundary, and CSS clip cascade failures.
+- Wait for #18987 on `41431c6` before deciding whether any of these persist after restoring the target-local Paint transform. Do not weaken pixel or budget expectations.
