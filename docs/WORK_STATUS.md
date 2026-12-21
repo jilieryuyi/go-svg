@@ -919,6 +919,6 @@ Last updated: 2026-12-21
 
 - Active branch: `main`; latest code-bearing commit: `696ed9576bbb0c26048cb763144eaa70848a37cf` (Filter primitive-region percentage regression).
 - Added one grouped test to `filter_test.go`; no new test file and no production behavior change.
-- Exact-SHA push workflow lookup returned no run. Go Test/Vet have not been observed; no local Go execution is available in this workflow. Treat validation as pending, not pass.
+- Exact-SHA Run #18742 (ID `50711864290`) is queued; its Test job has not started. Go Test/Vet have not been observed; no local Go execution is available in this workflow. Treat validation as pending, not pass.
 - Current increment: test authoring 100%; exact-head runtime 0%; Vet 0%; independent renderer 0%; conformance acceptance open. Overall SVG protocol 100% coverage is not achieved and no unsupported percentage is reported.
 - Continue development while CI evidence is unavailable. Next: userSpaceOnUse percentages with non-zero viewport origin, then negative/non-uniform transform clipping and normative Filter Effects comparison. Preserve strict assertions and grouped module tests.
