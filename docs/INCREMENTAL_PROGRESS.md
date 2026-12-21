@@ -3249,3 +3249,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 继续保留三个互相独立的问题域，禁止混修：A) 仿射嵌套 SVG + filterRes 的 Background 输入/输出采样及 region clip；B) Filter/Mask 成功重试后的父级 Background 发布；C) feImage 多层临时像素预算与 Pattern 缓存生命周期。已修正的 BackgroundImage 重试测试依赖图不再作为生产快照缺陷证据。
 - 本轮状态：仓库/分支/CI 工作流核查完成；已有测试修正等待 Run #19057 精确 SHA 验证；本轮没有新增生产代码，不宣称全量测试通过或 SVG 协议覆盖率达到 100%。
 - 下一开发批次：先获取 Run #19057 的 Test/Vet 结果并按首个可复现失败推进；优先在现有 `background_test.go` 中增加最小分层探针，比较 filterRes primitive 输出、回采样后的 deviceScratch、clip 前后像素，锁定仿射 filterRes 偏差首次出现的阶段。随后单独处理 Filter/Mask 父级快照发布与 feImage/Pattern 资源生命周期。所有新增用例继续合并到现有模块测试文件。
+
+
+## L2827 — 仿射 filterRes 问题复核与 CI 阻塞状态（2026-12-22）
+
+- 再次检查 Run #19057（ID 50862142147，SHA df32ca575c302835c2e0cb663c303e5ff189e6ff）：Actions run 仍为 Pending，GitHub jobs endpoint 返回 total_count=0，尚未创建可读取的 Test/Vet job。不能把它记录为测试通过或失败；这属于工作流排队/调度未启动，需继续监控并在可重试条件出现时重跑。
+- 当前 main HEAD 是计划文档提交 f4284fd4119b40d5f93e01d39978e0037b0569a7；Go 工作流对文档路径有 paths-ignore，因此不能期待本次文档提交自动触发新的 Go 测试。上一次真正触发 Go 工作流的代码提交仍为 df32ca57。
+- 重新阅读 background_test.go 中 TestComposedAffineNestedSVGRegionScopesBackgroundAlpha 与 TestComposedAffineNestedSVGRegionScopesBackgroundImage：两组测试的 device-raster 子测试通过，而 filterRes=8x8 与 filterRes=13x11 子测试在同一设备采样点失败；该采样点经逆变换落在 enable-background 区域内部，不是仅靠边界像素语义即可解释。BackgroundAlpha 结果为 (72,92,0,164)，期望 (128,64,0,192)；BackgroundImage 在相同点仍有绿色/蓝色通道，而期望 opaque black。
+- 已复核 renderNodeWithBackgroundCapture 的提交边界及现有 filterRes 输入路径；BackgroundAlpha 与 BackgroundImage 采样已有逐像素一致性测试，不能继续把根因简单归咎于两条输入采样公式不一致。当前待定位阶段收敛为：primitive raster 的实际输出、resampleFilterSurfaceToDevice 写入 deviceScratch 的结果、compositeSVGFilterRasterSurface 的 filter-region/仿射 clip 与最终 source-over 之间的首次偏差点。
+- 本轮未做未经证明的生产代码修改，也未修改像素期望；没有本地 Go 执行环境的有效测试结果。保持现有测试文件组织，不新建零散文件。
+- 下一步：为现有仿射 filterRes 集成用例增加分阶段像素探针（内部点、边缘点、区域外点），直接调用现有 resample/composite 辅助函数构造对照；若 raster 输出首次错误，追 primitive/filterRes region；若 scratch 首次错误，追回采样；若只在最终输出错误，追 region predicate/compositor。与此同时持续监控 #19057；出现 job 后立即读取 Test/Vet 结果，失败则按实际日志修复，不中断后续开发。
+- 状态：CI pending 根因已从“测试失败”修正为“workflow 尚未创建 job”；filterRes 失败点已确认位于区域内部采样，但执行阶段仍未定位；协议 100% 覆盖目标未完成。
