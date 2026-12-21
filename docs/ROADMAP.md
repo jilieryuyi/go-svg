@@ -174,3 +174,12 @@
 - Commits: engine `345aae4015188fca3f515dd5dd5656859286432b`; filter `202602a1972a34f3f7d88616eb265f7e22a428d1`.
 - **Status:** implementation and regression authored; exact-head Test/Vet pending (Run #18727 queued); independent browser/reference renderer comparison pending. No protocol clause or coverage percentage is accepted until validation.
 - **Next:** check Run #18727; extend parity coverage to namespaced/type positional selectors only if needed, then inspect CSS cascade interactions (CSS declaration versus presentation attribute) on the symbol viewport instance.
+
+
+## L2530 — feImage Symbol namespaced and positional CSS selectors (2026-12-21)
+
+- Extended the grouped regression coverage in `filter_test.go` for namespace-qualified SVG type selectors (`s|symbol`), `:nth-of-type(1)`, and `:first-of-type` on referenced Symbol viewport instances.
+- Each stylesheet result is compared pixel-for-pixel against the same source with explicit `overflow="visible"`, while the stylesheet fixture carries `overflow="hidden"` to prove cascade override and selector matching.
+- Commit: `01babe53e867c4f622b946944ac68bcdb4d2b090`.
+- **Status:** test source authored; exact-head Test/Vet pending; independent browser/reference renderer pending. No conformance coverage credit is assigned.
+- **Next:** inspect the exact-head run. If namespace/positional cases fail, trace selector namespace resolution and sibling type identity separately before changing behavior.
