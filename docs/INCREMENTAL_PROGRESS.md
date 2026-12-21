@@ -3784,3 +3784,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Existing tests already cover stylesheet specificity, custom-property substitution, referenced SVG viewport sizing, and geometry-bound agreement.
 - Added an integration test for CSS `calc()` and `min()` in the winning stylesheet declarations on a use element referencing a symbol. It compares the complete raster against explicit equivalent dimensions and checks the viewport boundary.
 - Test is authored in the existing `use_test.go`; no production code change. Execution and SVG 2 conformance acceptance remain pending.
+
+
+## 2026-12-22 — 修复一项历史 CI 测试断言缺陷
+
+- 下载并检查 DEV-018 Run `50906392182` 的 `go-test.log` 诊断 artifact。
+- 确认 `TestUseXLinkHrefFallbackWithAlternatePrefix` 的输出图像为 2×2，但像素断言读取 `(1,4)`，属于越界采样。
+- 提交 `aa2ffc2ef4a4bdb0a6d309ad48c92217d85fde06` 将采样点改为 `(1,1)`。当前 XML 解析器已按 XLink namespace URI 归一化不同前缀的 href；无需生产代码修改。
+- 这只修复一个已证实的测试问题；旧 CI 中其它失败项尚未逐项确认，最新代码的 CI 尚未验证。
