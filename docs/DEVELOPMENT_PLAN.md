@@ -964,3 +964,12 @@
 - 复核 `configureBackgroundRegion` / `backgroundPixelInRegion` / `compositeSurfaceOverBackground`：背景区域在容器 transform 下先映射为 device bounds，再通过逆矩阵逐像素判断；Filter 输入重采样使用 rasterToUser。两条链路仍需在相同 nested SVG + affine fixture 上对照边界采样点，尤其检查 region clip 的像素中心判定与 filterRes 双线性采样是否采用一致的 coverage 语义。
 - DEV-035 当前状态：调用链复核 100%；关键像素/矩阵对照 0%；根因确认 0%；生产修复 0%；精确 SHA CI 验收 0%。本轮不改生产代码、不改 golden 值。
 - 下一步：从 background_test.go 已有 `TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes` 与 `TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions` 扩展一个最小 nested SVG + affine + non-zero device origin 对照子用例；与 BackgroundImage/BackgroundAlpha 同一 raster coordinate path 做逐像素差异定位。测试继续放在 background_test.go / filter_test.go 现有模块文件。
+
+
+## 2026-12-22 — DEV-036：补齐 affine + filterRes 交叉验证缺口
+
+- 对现有背景测试做了结构性审查：`TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes` 虽然用 affine transform 配置了 enable-background 区域，但创建 Filter raster context 时传入的是 `deviceBounds` 作为 filterRegion，`newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 19, 17)`，因此该用例验证的是“affine 背景裁剪 + axis-aligned device filterRes”，并没有覆盖“affine filter region 与 affine 背景区域同时参与 filterRes 映射”。
+- `TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions` 只验证常量 surface 的往返不变性，不能发现非均匀像素/边缘 coverage 在仿射边界处的错位。
+- `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 与 BackgroundImage 对应用例是端到端入口，但目前只断言少量最终像素；缺少 intermediate raster 的可观测性，尚不能把误差归因到 SourceGraphic、BackgroundAlpha 输入重采样、primitive 子区域裁剪或输出回采样中的某一阶段。
+- DEV-036 状态：现有测试覆盖缺口定位 100%；最小 fixture 设计 0%；测试实现 0%；根因确认 0%；生产修复 0%；CI 验收 0%。本轮不改生产逻辑，也不降低现有像素断言。
+- 下一步在 `background_test.go` 现有测试组增加一组非均匀、带透明边缘的 backdrop 样本，并让 Filter region 使用与 enable-background region 同一仿射坐标变换；分别检查 device-raster 与 filterRes raster 的 BackgroundImage/BackgroundAlpha 输入，以及 SourceGraphic 输入。再按阶段定位首个产生差异的边界，不预设修复方向。
