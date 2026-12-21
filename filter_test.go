@@ -48040,6 +48040,24 @@ func TestSVGFilterInvocationCloseReleasesOwnedSurfacesInReverseOrderOnce(t *test
 	}
 }
 
+func TestSVGFilterPrimitiveAuxiliarySurfaceRejectsInvalidOwnership(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{}
+	if surface, release, err := allocateFilterPrimitiveAuxiliarySurface(budget, bounds, nil); err == nil || surface != nil || release != nil {
+		t.Fatalf("nil release stack result = (%v, %v, %v), want an error and no allocation", surface, release != nil, err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("budget after nil release-stack rejection = %d, want 0", budget.usedPixels)
+	}
+	var releases []func()
+	if surface, release, err := allocateFilterPrimitiveAuxiliarySurface(nil, bounds, &releases); err == nil || surface != nil || release != nil {
+		t.Fatalf("nil budget result = (%v, %v, %v), want an error and no allocation", surface, release != nil, err)
+	}
+	if len(releases) != 0 {
+		t.Fatalf("release stack after invalid allocations = %d, want 0", len(releases))
+	}
+}
+
 func TestSVGFilterInvocationAuxiliarySurfaceRejectsInvalidOwnership(t *testing.T) {
 	if _, _, err := allocateSVGFilterInvocationAuxiliarySurface(nil, &[]func(){}); err == nil {
 		t.Fatal("expected nil invocation to be rejected")
