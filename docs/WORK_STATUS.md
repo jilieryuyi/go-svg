@@ -1195,3 +1195,10 @@ Last updated: 2026-12-21
 - Committed fixes: `2356d698` (`transform.go`), `31a7eed4` (`engine.go`). Existing grouped tests cover the cases; no test files added.
 - Validation status: no local test execution available in this GitHub editing workflow; exact-SHA CI for new commits pending. Do not mark complete until CI.
 - Remaining high-priority failures from #18792 include unsupported direct `symbol`, `<use>` viewport behavior and context paint/Pattern issues. Continue investigating these independently.
+
+
+## L2576 — Direct symbol template rendering guard (2026-12-21)
+
+- Confirmed CI #18792 failure: direct `<symbol>` reached unsupported-element handling.
+- Committed `317ace863d3137acba29fc01b0f0066a907fde5a`: direct SVG symbol nodes now return as non-painted templates; use instances are still promoted to SVG viewports.
+- Reuses `TestSymbolIsNotPaintedOutsideUse`; validation awaits CI.
