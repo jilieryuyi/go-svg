@@ -1660,3 +1660,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commits: implementation `e01f2a23eef6781fb3fd8b151b775165c21f59ac`, butt-event cursor fix `ec9870eed359a1006508a62a9a58167c8e5516f4`, self-intersection test `2456dc8b8a1565603aba8eac4bf89257256d7bff`.
 - SVG 2 §9.4 defines directionality at cumulative path positions and endpoint-exclusive segment boundaries. This remains an SVG 2 clarification; SVG 1.1 acceptance is not inferred.
 - **Validation:** exact-SHA Actions run #19102 is queued; no local Go execution. Runtime verification pending.
+
+### Dash run path-distance metadata (2026-12-22)
+
+- Replaced renderer-side coordinate/cursor inference with an explicit `dashRun` record carrying `points`, `startDistance`, and `endDistance`. `splitDashRunsDetailed` now preserves each zero-length dash event's exact cumulative path distance; the existing `splitDashRuns` slice-returning helper remains as a compatibility wrapper for the consolidated unit tests.
+- All three rendering paths (solid-color affine stroke, paint-server stroke, and `non-scaling-stroke`) now consume detailed runs and resolve square-cap direction with `pathTangentAtDistance`. This correctly distinguishes the same coordinate visited at different distances on a self-intersecting path. Cumulative distance overflow is rejected rather than propagated into cap orientation.
+- Added `TestSplitDashRunsDetailedPreservesRepeatedPointDistances`, which constructs a self-intersecting path and asserts two zero-length dash events at the same coordinate retain their different path distances. The tangent test now exercises the distance-based resolver used by rendering.
+- Supersedes the coordinate-cursor approach described in checkpoint L2823; coordinate-only tangent lookup remains a small helper for direct unit checks, not the renderer's event identity mechanism.
+- Commits: detailed run refactor `36dafa64b6a555fd7a0711753dcd03eac1e4a0d1`; solid-color route correction `eba64e61305d2aa557b33cccf905a0e2f8a78be9`; distance-based tangent regression `38f159df6881ec4f8852657a529c958cf4111080`; cumulative overflow guard `191d7cb7ffa7a2fef10e8ef4c910ea925fe604e6`; repeated-coordinate distance test `bde1bfb5ab36c6278990eaf4bd4a303586b439d7`.
+- **Validation:** latest test commit awaits exact-SHA CI; no local Go execution. Do not mark complete until tests execute.
