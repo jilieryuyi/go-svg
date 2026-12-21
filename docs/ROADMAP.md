@@ -203,3 +203,12 @@
 - **P3 — implementation:** change `engine.go` / `filter.go` only if the new normative oracle demonstrates a mismatch. Keep selector identity separate from render element identity and preserve existing namespace and selector-budget limits. Do not add a new test file for this module.
 - **P4 — acceptance:** exact-HEAD `go test ./...` and `go vet ./...` must execute successfully; add focused race/fuzz checks where relevant; compare the targeted fixtures against an independent SVG implementation. Until then mark source audit/test authoring/runtime/reference validation separately and award no conformance credit.
 - Status: P0 queued/unavailable; P1 not yet closed; P2 planned; P3 gated on demonstrated defect; P4 open. No global SVG coverage percentage is claimed.
+
+
+## L2534 — feImage Symbol ancestor and sibling selector regression matrix (2026-12-21)
+
+- Added `TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext` to the existing `filter_test.go`; no new test file and no production change.
+- Positive cases exercise direct-child and descendant ancestor selectors, `:nth-of-type(2)`, and `:last-of-type` against a referenced Symbol nested under a source `g`. Negative controls exercise a wrong ancestor, `:first-of-type`, and the wrong sibling index. Every case compares the complete rendered pixel buffer against explicit visible/hidden overflow controls; the fixture first asserts that the two controls differ.
+- Commit: `0496ee5602d43d437653b3fecc682185ea76bb40`.
+- **Status:** regression authored; no exact-head Test/Vet run was returned by the workflow lookup. Runtime validation 0%; independent browser/reference renderer validation 0%. No clause acceptance or global coverage percentage is awarded.
+- **Next:** obtain exact-head Actions status and execute the new test. Fix only reproducible failures. If it passes, add stylesheet-cascade and inherited-style checks for the same instance context, then continue Filter Effects primitive-region conformance. Keep tests grouped in `filter_test.go`.
