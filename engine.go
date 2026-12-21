@@ -8917,18 +8917,26 @@ func pathTangentAtPoint(path []pathPoint, point pathPoint) (pathPoint, bool) {
 
 // affineStrokeZeroLengthDashCap paints a zero-length dash using the tangent
 // of the original path instead of an arbitrary positive-X tangent.
-func affineStrokeZeroLengthDashCap(dst *image.RGBA, point pathPoint, sourcePath []pathPoint, minDistance float64, sample func(float64, float64) color.Color, width float64, style svgStyle, m matrix) (float64, bool) {
-	if dst == nil || sample == nil || width <= 0 {
-		return minDistance, false
+func pathTangentAtDistance(path []pathPoint, target float64) pathPoint {
+	var first, last pathPoint
+	total := 0.0
+	for i := 0; i+1 < len(path); i++ {
+		dx, dy := path[i+1].x-path[i].x, path[i+1].y-path[i].y
+		length := math.Hypot(dx, dy)
+		if length == 0 || math.IsNaN(length) || math.IsInf(length, 0) { continue }
+		direction := pathPoint{dx/length, dy/length}
+		if total == 0 { first = direction }
+		last = direction
+		if target < total+length { return direction }
+		total += length
 	}
-	tangent, position, ok := pathTangentAtPointAfter(sourcePath, point, minDistance)
-	if !ok {
-		tangent = pathPoint{1, 0}
-		position = minDistance
-	}
-	if style.lineCap == "butt" {
-		return position, ok
-	}
+	if target >= total { return last }
+	return first
+}
+
+func affineStrokeZeroLengthDashCap(dst *image.RGBA, point pathPoint, sourcePath []pathPoint, pathDistance float64, sample func(float64, float64) color.Color, width float64, style svgStyle, m matrix) {
+	if dst == nil || sample == nil || width <= 0 || style.lineCap == "butt" { return }
+	tangent := pathTangentAtDistance(sourcePath, pathDistance)
 	r := width / 2
 	var polygon []pathPoint
 	switch style.lineCap {
@@ -8946,7 +8954,7 @@ func affineStrokeZeroLengthDashCap(dst *image.RGBA, point pathPoint, sourcePath 
 		return
 	}
 	fillFloatPolygonUnionPaint(dst, [][]pathPoint{transformFloatPoints(polygon, m)}, sample)
-	return position, ok
+	return
 }
 
 func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col color.Color, width float64, style svgStyle, m matrix) {
@@ -8955,15 +8963,13 @@ func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col colo
   runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
   solid:=style; solid.dashArray=nil; solid.dashOffset=0
   sample:=func(_, _ float64) color.Color { return col }
-  pathDistance:=0.0
   for _,run:=range runs {
-   if len(run)==2 && run[0]==run[1] {
-    if next,ok:=affineStrokeZeroLengthDashCap(dst,run[0],pts,pathDistance,sample,width,solid,m);ok{pathDistance=next}
+   if len(run.points)==2 && run.points[0]==run.points[1] {
+    affineStrokeZeroLengthDashCap(dst,run.points[0],pts,run.startDistance,sample,width,solid,m)
     continue
    }
-   if _,next,ok:=pathTangentAtPointAfter(pts,run[len(run)-1],pathDistance);ok{pathDistance=next}
-   runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
-   affineStrokeSolid(dst,run,runClosed,sample,width,solid,m)
+   runClosed:=closed&&len(runs)==1&&len(run.points)>2&&run.points[0]==run.points[len(run.points)-1]
+   affineStrokeSolid(dst,run.points,runClosed,sample,width,solid,m)
   }
   return
  }
@@ -8977,18 +8983,16 @@ func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, pai
 		hostPoints:=transformFloatPoints(pts,m)
 		hostStyle:=style
 		if len(hostStyle.dashArray)>0 {
-			runs:=splitDashRuns(hostPoints,closed,hostStyle.dashArray,hostStyle.dashOffset)
+			runs:=splitDashRunsDetailed(hostPoints,closed,hostStyle.dashArray,hostStyle.dashOffset)
 			hostStyle.dashArray=nil
 			hostStyle.dashOffset=0
-			pathDistance:=0.0
 			for _,run:=range runs {
-				if len(run)==2 && run[0]==run[1] {
-					if next,ok:=affineStrokeZeroLengthDashCap(dst,run[0],hostPoints,pathDistance,sample,width,hostStyle,identity());ok{pathDistance=next}
+				if len(run.points)==2 && run.points[0]==run.points[1] {
+					affineStrokeZeroLengthDashCap(dst,run.points[0],hostPoints,run.startDistance,sample,width,hostStyle,identity())
 					continue
 				}
-				if _,next,ok:=pathTangentAtPointAfter(hostPoints,run[len(run)-1],pathDistance);ok{pathDistance=next}
-				runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
-				affineStrokeSolid(dst,run,runClosed,sample,width,hostStyle,identity())
+				runClosed:=closed&&len(runs)==1&&len(run.points)>2&&run.points[0]==run.points[len(run.points)-1]
+				affineStrokeSolid(dst,run.points,runClosed,sample,width,hostStyle,identity())
 			}
 			return
 		}
@@ -8996,17 +9000,15 @@ func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, pai
 		return
 	}
 	if len(style.dashArray)>0 {
-		runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
+		runs:=splitDashRunsDetailed(pts,closed,style.dashArray,style.dashOffset)
 		solid:=style;solid.dashArray=nil;solid.dashOffset=0
-		pathDistance:=0.0
 		for _,run:=range runs {
-			if len(run)==2 && run[0]==run[1] {
-				if next,ok:=affineStrokeZeroLengthDashCap(dst,run[0],pts,pathDistance,sample,width,solid,m);ok{pathDistance=next}
+			if len(run.points)==2 && run.points[0]==run.points[1] {
+				affineStrokeZeroLengthDashCap(dst,run.points[0],pts,run.startDistance,sample,width,solid,m)
 				continue
 			}
-			if _,next,ok:=pathTangentAtPointAfter(pts,run[len(run)-1],pathDistance);ok{pathDistance=next}
-			runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
-			affineStrokeSolid(dst,run,runClosed,sample,width,solid,m)
+			runClosed:=closed&&len(runs)==1&&len(run.points)>2&&run.points[0]==run.points[len(run.points)-1]
+			affineStrokeSolid(dst,run.points,runClosed,sample,width,solid,m)
 		}
 		return
 	}
@@ -9024,7 +9026,20 @@ func resolveStrokeSVGPaint(style svgStyle, gradients map[string]*svgGradient, pa
 	return resolveSVGPaint(fillStyle,gradients,patterns)
 }
 
-func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64) [][]pathPoint {
+type dashRun struct {
+	points []pathPoint
+	startDistance float64
+	endDistance float64
+}
+
+func splitDashRuns(pts []pathPoint, closed bool, pattern []float64, offset float64) [][]pathPoint {
+	detailed := splitDashRunsDetailed(pts, closed, pattern, offset)
+	runs := make([][]pathPoint, len(detailed))
+	for i := range detailed { runs[i] = detailed[i].points }
+	return runs
+}
+
+func splitDashRunsDetailed(pts []pathPoint,closed bool,pattern []float64,offset float64) []dashRun {
  if len(pts)<2||len(pattern)==0||math.IsNaN(offset)||math.IsInf(offset,0){return nil}
  for _, p := range pts {
   if math.IsNaN(p.x)||math.IsInf(p.x,0)||math.IsNaN(p.y)||math.IsInf(p.y,0){return nil}
@@ -9040,7 +9055,7 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
  path:=append([]pathPoint(nil),pts...)
  if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
  // SVG defines an all-zero dash pattern as an undashed (solid) stroke.
- if total<=0{return [][]pathPoint{path}}
+ if total<=0{return []dashRun{{points:path}}}
  phase := 0.0
  if math.IsInf(total, 1) {
   phase = offset
@@ -9070,10 +9085,10 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
  allPathZero:=true
  for i:=1;i<len(path);i++{if path[i]!=path[0]{allPathZero=false;break}}
  if allPathZero{
-  if on{return [][]pathPoint{{path[0],path[0]}}}
+  if on{return []dashRun{{points:[]pathPoint{path[0],path[0]}}}}
   return nil
  }
- var runs [][]pathPoint;var current []pathPoint
+ var runs []dashRun;var current []pathPoint;currentStartDistance:=0.0;pathDistance:=0.0
  segments := 0
  // Advance exactly one entry at a time: zero-length dash entries are
  // observable with round/square caps and must not be silently discarded.
@@ -9090,6 +9105,7 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
 		if length == 0 {
 			continue
 		}
+		segmentDistance:=pathDistance
 		pos := 0.0
   for pos<length{
    if remain<=0{
@@ -9100,7 +9116,7 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
      if pos>0{t:=pos/length;at=pathPoint{a.x+dx*t,a.y+dy*t}}
      // A zero-length dash is a separate cap event, even when adjacent to
      // another dash through a zero-length gap.
-     runs=append(runs,[]pathPoint{at,at})
+     runs=append(runs,dashRun{points:[]pathPoint{at,at},startDistance:segmentDistance+pos,endDistance:segmentDistance+pos})
     }
     advance()
     continue
@@ -9118,20 +9134,21 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
    if pos>0{p0=pathPoint{a.x+dx*t0,a.y+dy*t0}}
    p1:=b
    if nextPos<length{p1=pathPoint{a.x+dx*t1,a.y+dy*t1}}
-   if on{if len(current)==0{current=[]pathPoint{p0}} else if current[len(current)-1] != p0{current=append(current,p0)};current=append(current,p1)}
+   if on{if len(current)==0{currentStartDistance=segmentDistance+pos;current=[]pathPoint{p0}} else if current[len(current)-1] != p0{current=append(current,p0)};current=append(current,p1)}
    pos=nextPos
    remain-=step
    if remain<=0{
     // End the current positive dash before moving to the next pattern entry.
     // This prevents an exhausted on-entry from being mistaken for a new
     // zero-length dash at the next path segment.
-    if on&&len(current)>1{runs=append(runs,current)}
+    if on&&len(current)>1{runs=append(runs,dashRun{points:current,startDistance:currentStartDistance,endDistance:segmentDistance+nextPos})}
     if on{current=nil}
     advance()
    }
   }
+  pathDistance+=length
  }
- if on&&len(current)>1{runs=append(runs,current)}
+ if on&&len(current)>1{runs=append(runs,dashRun{points:current,startDistance:currentStartDistance,endDistance:pathDistance})}
  // Keep dash intervals separate at the closed-path seam. SVG 2 computes
  // each dash interval independently and applies its own start/end caps;
  // coincident endpoints do not turn two intervals into one joined dash.
