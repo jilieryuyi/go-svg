@@ -238,3 +238,12 @@
 - CI exact-head lookup returned no push run and combined status is empty. Go Test/Vet are unverified; this is not a pass or a reported failure.
 - Status: regression authored 100%; runtime 0%; Vet 0%; independent renderer 0%; conformance acceptance open.
 - Next: validate the test when Actions execution is available; then cover inherited `color`/currentColor and custom-property/var() resolution through the same feImage host boundary. After that, resume feImage external document/data handling and filter primitive subregion semantics.
+
+
+## L2537 — feImage Symbol currentColor host-context regression (2026-12-21)
+
+- Added `TestSVGFilterFeImageSymbolCurrentColorUsesHostContext` to existing `filter_test.go`. The referenced Symbol is nested under an original blue `color` ancestor; its painted child uses `fill="currentColor"`. Two cases change the filter/feImage host `color` to green and red and assert every pixel in the referenced viewport uses the host color.
+- Test commit: `52ddc84120c6d987948f8ef65737986455b64965`. No production code or test-file layout changes.
+- Exact-head push workflow lookup returned no runs and combined status returned no checks. Go Test/Vet remain unverified; no pass or failure is claimed.
+- Status: regression authored 100%; runtime 0%; Vet 0%; independent renderer 0%; conformance acceptance open.
+- Next: add CSS custom-property/var() host-context regression, then validate host inheritance semantics and move to Filter Effects primitive subregion cases. Recheck exact-head CI on every code-bearing commit; keep grouped tests in `filter_test.go`.
