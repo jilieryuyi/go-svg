@@ -1993,3 +1993,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The full comparison also asserts transparent output along the none-edge boundaries, catching phase, anisotropic scale, output restoration, and clipping regressions.
 - Test remains grouped in filter_test.go. No production changes or new test files.
 - The prior Actions run for 85f26ec is still queued; the new combined HEAD will require its own Actions validation.
+
+
+## 2026-12-21 — affine KUL non-zero-origin phase invariance
+
+- Added TestConvolveMatrixKernelUnitLengthAffineLatticeIsOriginTranslationInvariant.
+- Exercises a fractional anisotropic KUL lattice under a sheared affine transform, with two different non-zero raster origins but identical local pixel content.
+- Independently checks translation invariance at three stages: lattice bounds, resampled lattice input pixels, and the complete convolve-plus-restored output buffer.
+- Keeps tests grouped in filter_test.go; no production changes or additional test files.
+- CI for the previous HEAD was queued when checked; the accumulated HEAD must be validated by its own Actions run.

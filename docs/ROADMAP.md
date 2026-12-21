@@ -1144,3 +1144,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [x] Check both shifted source samples and transparent none-edge boundaries at every output pixel.
 - [ ] Validate accumulated main HEAD with GitHub Actions Test and Vet.
 - [ ] Continue independent coverage of transformed sampling phase and edge extension.
+
+
+## 2026-12-21 — affine sampling phase follow-up
+
+- [x] Verify full-raster anisotropic filterRes + kernelUnitLength output against the analytically shifted source.
+- [x] Add a sheared affine KUL translation-invariance regression with non-zero and translated raster origins.
+- [ ] Validate current accumulated main HEAD through GitHub Actions Test/Vet.
+- [ ] Add an independent pixel-value oracle for fractional affine KUL edge extension and transformed output reconstruction.
+- [ ] Continue Filter Effects primitive coverage beyond feConvolveMatrix.

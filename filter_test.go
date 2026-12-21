@@ -56411,6 +56411,63 @@ func TestConvolveMatrixKernelUnitLengthLatticeFractionalBounds(t *testing.T) {
 	}
 }
 
+
+func TestConvolveMatrixKernelUnitLengthAffineLatticeIsOriginTranslationInvariant(t *testing.T) {
+	const width, height = 9, 7
+	baseBounds := image.Rect(-5, 3, -5+width, 3+height)
+	shiftedBounds := baseBounds.Add(image.Pt(17, -11))
+	transform := matrix{a: 0.8, b: 0.25, c: -0.15, d: 0.9, e: 4.5, f: -2.75}
+	makeSource := func(bounds image.Rectangle) *image.RGBA {
+		src := image.NewRGBA(bounds)
+		for y := 0; y < height; y++ {
+			for x := 0; x < width; x++ {
+				// Depend only on the pixel's local position. Translating the
+				// raster origin must not change its sampling phase or values.
+				v := uint8((x*29 + y*47 + x*y*3) & 0xff)
+				a := uint8(96 + (x*13+y*7)%160)
+				src.SetRGBA(bounds.Min.X+x, bounds.Min.Y+y, color.RGBA{R: v*a/255, G: v*a/255, B: v*a/255, A: a})
+			}
+		}
+		return src
+	}
+	base, shifted := makeSource(baseBounds), makeSource(shiftedBounds)
+	baseLattice, err := newSVGFilterLightingSamplingLattice(baseBounds, transform, 0.73, 1.17)
+	if err != nil {
+		t.Fatalf("create base affine lattice: %v", err)
+	}
+	shiftedLattice, err := newSVGFilterLightingSamplingLattice(shiftedBounds, transform, 0.73, 1.17)
+	if err != nil {
+		t.Fatalf("create translated affine lattice: %v", err)
+	}
+	if baseLattice.bounds != shiftedLattice.bounds {
+		t.Fatalf("lattice bounds changed under raster-origin translation: base=%v shifted=%v", baseLattice.bounds, shiftedLattice.bounds)
+	}
+	baseInput, shiftedInput := image.NewRGBA(baseLattice.bounds), image.NewRGBA(shiftedLattice.bounds)
+	if err := resampleSVGFilterConvolveInput(baseInput, base, baseLattice); err != nil {
+		t.Fatalf("resample base input: %v", err)
+	}
+	if err := resampleSVGFilterConvolveInput(shiftedInput, shifted, shiftedLattice); err != nil {
+		t.Fatalf("resample translated input: %v", err)
+	}
+	if !bytes.Equal(baseInput.Pix, shiftedInput.Pix) {
+		t.Fatal("affine KUL input samples changed when only the non-zero raster origin was translated")
+	}
+	baseFiltered, shiftedFiltered := image.NewRGBA(baseLattice.bounds), image.NewRGBA(shiftedLattice.bounds)
+	kernel := []float64{0.25, 0.5, 0.25}
+	convolveMatrixRGBA(baseFiltered, baseInput, kernel, 3, 1, 1, 0, 1, 0, "duplicate", false)
+	convolveMatrixRGBA(shiftedFiltered, shiftedInput, kernel, 3, 1, 1, 0, 1, 0, "duplicate", false)
+	baseOutput, shiftedOutput := image.NewRGBA(baseBounds), image.NewRGBA(shiftedBounds)
+	if err := resampleSVGFilterConvolveOutput(baseOutput, baseFiltered, baseLattice); err != nil {
+		t.Fatalf("restore base output: %v", err)
+	}
+	if err := resampleSVGFilterConvolveOutput(shiftedOutput, shiftedFiltered, shiftedLattice); err != nil {
+		t.Fatalf("restore translated output: %v", err)
+	}
+	if !bytes.Equal(baseOutput.Pix, shiftedOutput.Pix) {
+		t.Fatal("affine KUL convolution output changed when only the raster origin was translated")
+	}
+}
+
 func TestConvolveMatrixKernelUnitLengthUsesIndependentAffineLattice(t *testing.T) {
 	bounds := image.Rect(-3, 4, 9, 12)
 	source := image.NewRGBA(bounds)
