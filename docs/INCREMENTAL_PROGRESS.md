@@ -3536,3 +3536,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added user-space/nonzero-origin, objectBoundingBox, and omitted-component fallback tests in the existing `filter_test.go`.
 - **Validation:** commits are on main; no local execution was available. GitHub Actions status is checked below; do not mark tests passed until a run actually starts and completes.
 - **Next:** resolve omitted components from the input subregion in primitive coordinates with semantics shared by the region resolver; add affine pixel-level Stitch continuity oracles.
+
+
+## L2861 — Preserve fractional primitive-space Stitch geometry (2026-12-22)
+
+- Found that the previous percentage resolver returned an integer `image.Rectangle`. That rounded objectBoundingBox fractions (for example 10%, 20%, 50%, 40%) to a one-unit rectangle and also rounded fractional user-space coordinates, corrupting the period used by `stitchedTurbulenceFrequency`.
+- Added `turbulenceTileBounds` and retained exact floating-point min/max coordinates in the turbulence configuration. Explicit numeric and percentage regions now preserve their original fractional origin and extent through frequency quantization and Perlin lattice wrap setup.
+- Added `stitchedTurbulenceFrequencyExtent` for fractional extents; integer-only callers retain their existing helper for compatibility.
+- Added tests for normalized objectBoundingBox fractions, fractional user-space geometry, the resulting adjusted frequency, and rendered periodicity over a fractional primitive-space period. Tests remain grouped in `filter_test.go`.
+- **Validation:** source/test changes are committed on main. GitHub Actions latest run #50884026543 is pending with no job records; no test pass is claimed. Several intermediate runs were cancelled as newer commits arrived.
+- **Next:** validate numeric bounds for extreme tile/frequency products; resolve omitted primitive components from the exact input-subregion metadata instead of the raster AABB; then compare full SVG render output across affine transforms and filterRes densities.
