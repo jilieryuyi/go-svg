@@ -1621,3 +1621,25 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 ### This increment outcome
 - No production-code change is claimed in L2601. This increment records the current verified CI boundary and the next executable plan so subsequent work is evidence-driven rather than speculative.
+
+## L2602 — Exact-SHA CI diagnostics and root-cause isolation queue (2026-12-21)
+
+- Rechecked Actions run #18808 (run ID `50756896438`) for source SHA `c06b213312e21fe11cf7e843d3ec93c235adab06`: the Go Test job `156626570630` remains `in_progress`. No pass/fail conclusion is claimed; rerun inspection is required before closing the retry assertion correction.
+- Inspected completed predecessor #18805 logs. Its BackgroundAlpha retry pixel was `RGBA{128,0,0,128}`, the correct premultiplied value. L2600 changed only the assertion; the predecessor log is not evidence against the corrected assertion.
+- The predecessor run also exposes distinct defects: affine nested-SVG dual-input sample mismatch; feImage/Pattern transparent-gap loss and static-pattern retry; nested viewport backdrop leakage; chained BackgroundAlpha/BackgroundImage color mismatch; nested-new-scope alpha composition; BackgroundImage named-result premultiplication/subregion; and a broad independent ClipPath/Use/CSS cluster. Do not batch these into a speculative global compositing change.
+- Inspected `background_filter_inputs.go` and `engine.go`: scope selection, ancestor seeding, invocation materialization, viewport region mapping, and background publication are separate stages. No production patch is justified yet by the failing pixel symptoms alone; a minimal reproducer must identify the responsible stage before editing.
+- Test organization remains consolidated in `background_test.go` and `filter_test.go`; no new test file is needed for the active background/filter work.
+- Next executable step: obtain #18808 completion and inspect its exact failure lines. If the corrected retry assertion passes, keep that fix; select the next smallest independent failure (prefer nested scope alpha composition) and add a trace assertion to the existing module test before changing implementation. Keep viewport, feImage/Pattern, and ClipPath/Use work separate.
+
+### L2602 plan status refresh
+| Item | Status | Progress |
+|---|---|---:|
+| P0 exact-HEAD CI | In progress; #18808 still running | 60% |
+| P1 Background input ownership/retry | In progress; corrected pixel assertion awaits exact-HEAD CI, other defects open | 30% |
+| P2 feImage/Pattern backdrop isolation | In progress; transparent-gap and retry failures isolated, implementation root cause pending | 20% |
+| P3 Filter primitive regions/filterRes | In progress; continue after current CI boundary | 45% |
+| P4 nested SVG affine viewport | In progress; pixel mismatch and viewport leak isolated, root cause pending | 20% |
+| P5 Mask/ClipPath/Use | In progress; separate failure cluster retained | 20% |
+| P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global conformance percentage claimed | 10% |
+| P7 independent renderer/normative validation | Not started for this increment | 0% |
+
