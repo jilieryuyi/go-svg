@@ -57542,10 +57542,6 @@ func TestSVGFilterFeImageSymbolCSSOverflowSelectorMatchesPresentationAttribute(t
 		return img
 	}
 	cssSelected := render(`symbol { overflow: visible; }`)
-	presentationAttribute := render(`symbol { overflow: hidden; }`)
-	// The second fixture's declaration is overridden by an explicit inline
-	// presentation value below, so both paths request the same visible result.
-	_ = presentationAttribute
 	inlineVisible := func() *image.RGBA {
 		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
 			<defs>
