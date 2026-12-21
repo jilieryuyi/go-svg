@@ -16223,3 +16223,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 ## 2026-12-21 — feImage slice alignment coverage inventory (L2522)
 
 - Added direct raster assertions for slice-mode cropping in both aspect-ratio orientations, exercising xMin/xMid/xMax and yMin/yMid/yMax. Combined with L2521 meet coverage, all nine alignment keywords are represented in both modes. This is test inventory only; runtime execution and normative reference comparison remain pending. No conformance completion is claimed.
+
+
+## 2026-12-21 — feImage slice alignment and defer semantics (L2523)
+
+- Slice alignment tests cover horizontal and vertical crop orientations. The vertical test oracle was corrected to use offsets 0, -5, -10 for an 8× scale. A new test records the SVG 1.1 rule that `defer` is ignored for feImage. References: SVG 1.1 §7.8 and §15.18, https://www.w3.org/TR/SVG11/REC-SVG11-20110816/ .
+- Test inventory only: all relevant new tests await execution on the exact current commit and normative/reference rendering comparison. No protocol conformance completion is claimed.
