@@ -815,3 +815,13 @@
 - Source inspection confirms the background-scope seeding and publication paths are distinct: `seedCurrentBackgroundScope` seeds nested new scopes; `renderNodeWithBackgroundCapture` renders an isolated layer and then publishes it; `compositeSurfaceOverBackground` enforces explicit region. The observed nested-scope and final-viewport failures require targeted trace tests before changing these paths. No production patch made from correlation alone.
 - Keep the following plan items open: (a) validate retry allocation/cleanup tests on #18808; (b) isolate nested new-scope ancestor-alpha composition; (c) isolate final nested-SVG viewport contribution; (d) address affine dual-input sampling and Pattern/feImage gap preservation; (e) continue separate ClipPath/`<use>` viewport coverage. Existing test files remain the preferred home for same-module cases.
 
+
+
+## L2600 — Correct the half-alpha retry pixel assertion (2026-12-21)
+
+- Exact-SHA Run #18808 (`3f623a66`) confirms the retry now produces `color.RGBA{R:128, G:0, B:0, A:128}` for a red source clipped by a half-alpha BackgroundAlpha input. The test incorrectly required red channel >=240 while using `image.RGBA.RGBAAt`, whose returned RGBA channels are premultiplied. For a half-alpha red pixel, the correct stored value is (128,0,0,128), not unassociated (255,0,0,128).
+- Corrected only the assertion threshold and clarified the premultiplied-alpha contract; the production filter output and existing alpha/channel checks are unchanged.
+- Commit: `c06b2133`. Exact-SHA CI pending.
+- Other Run #18808 failures remain genuine independent work items (affine dual-input sampling, nested feImage/Pattern transparency, nested viewport capture, named BackgroundImage subregion, and additional filter/mask/clip cases). This correction does not claim those are fixed.
+- Next: validate the assertion correction; investigate the independent background-snapshot retry tests and the nested-scope publication path. Keep ClipPath and `<use>` viewport failures separate.
+
