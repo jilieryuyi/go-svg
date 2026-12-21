@@ -570,3 +570,13 @@
 - 断言修复提交 `9ebd03bf8bf0327829d18e685b74aa3d8e5f5260` 对应 Actions Run #19250（ID `50914497452`），复查时为 **pending**，Jobs 列表为空。
 - 前一测试 SHA `741692b` 对应 Run #19249 已 cancelled，不能验收。更早 #19247 仍 pending，包含 queued 的 test job，显示 Actions 队列有积压。
 - 当前 DEV-028：回归代码与断言修复 100%；编译/测试执行 0%；Vet 0%；精确 SHA CI 0%；协议覆盖率不变。后续以 #19250 实际 jobs/logs 为准。
+
+
+### DEV-029：feTurbulence seed 向零截断
+
+- 状态：**回归测试已提交；执行与 CI 待验证**
+- SVG 1.1 §15.24 规定 seed 在送入伪随机算法前向零方向截断。`parseTurbulence` 已实现 `math.Trunc`，但缺少直接覆盖正/负小数及科学计数法的测试。
+- 在既有 `filter_test.go` 增加同模块表驱动用例：`17.9`→17、`-17.9`→18（随后按算法归一化）、`1.79e1`→17、`-1.79e1`→18，以及绝对值小于 1 的正负数归一化边界。
+- 仅补测试，不改生产实现、不新增测试文件。测试提交：bbdda7e47c08528007ff61dfe1405fd891534097。
+- 验收：测试代码已提交；本地未执行，focused/full Test、Vet、精确 SHA CI 待完成；不提升协议覆盖率。
+- 规范来源：W3C SVG 1.1 §15.24（https://www.w3.org/TR/SVG11/filters.html#feTurbulence）。
