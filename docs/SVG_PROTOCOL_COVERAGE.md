@@ -16412,3 +16412,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added two grouped cases to `filter_test.go`: partial defaults from an input subregion clipped by a non-origin filterRegion, and an empty clipped input under a singular outer transform.
 - Expected bounds explicitly account for target bbox normalization, inverse mapping after clipping, explicit-x-only override, forward mapping, and final filterRegion clipping.
 - Test commit: `6fb588d549e5de31d4eace8a0e91eafcb01f04fb`. Exact-head CI and independent-renderer evidence pending; no full protocol conformance claim.
+
+## 2026-12-21 — L2552 signed objectBoundingBox values
+
+- Added grouped cases for negative percentage origins, oversized percentages, negative width, negative height, and zero height in `filter_test.go`.
+- Negative origins remain valid coordinates and are clipped to the viewport; non-positive extents yield empty regions.
+- Test commit: `0c10df8085d83c49a30bd27d0ed76bec8a567a13`. Execution and normative conformance remain unverified.
