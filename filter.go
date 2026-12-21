@@ -6233,6 +6233,9 @@ func (invocation *svgFilterRasterInvocation) lookup(name string) (*image.RGBA, e
 		return invocation.current, nil
 	}
 	if name == "SourceGraphic" {
+		if invocation.source == nil {
+			return nil, fmt.Errorf("SVG filter SourceGraphic is unavailable")
+		}
 		return invocation.source, nil
 	}
 	if name == "SourceAlpha" {
