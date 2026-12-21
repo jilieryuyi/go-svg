@@ -414,3 +414,11 @@
 
 - Run #19223（ID `50909973276`）对应生产修复 SHA `2d314e557ace1fee9e4154c7bc81cb5121101589`，检查时为 pending。
 - 注释修正提交 `dba524d35e9b8c525f9fa1aba7cf4f63183d701f` 之后的最新 exact-HEAD run 尚待 Actions 列表确认；pending/queued/cancelled 不计通过。
+
+#### DEV-023 CI 复核增量（2026-12-22）
+
+- 最新查询时 Run #19224（ID `50910011429`）对应 SHA `dba524d35e9b8c525f9fa1aba7cf4f63183d701f`，状态仍为 **pending**，Jobs 列表为空；Run #19223（生产代码修复 SHA）已 cancelled。
+- 该状态说明修复提交尚未获得精确 SHA 的 CI 结果；不能用 Run #19217 的旧失败或 Run #19223 的 cancelled 代替。
+- 现有回归矩阵已再次核对：`use_test.go` 已覆盖 symbol 的 stylesheet CSS math、CSS specificity/custom properties、普通 SVG 引用尺寸、百分比/字体相对单位、geometry bounds 与 viewport clipping。当前没有发现需要重复添加同类测试的缺口。
+- 下一步保持测试集合集中在 `use_test.go`：等待 #19224 启动并读取 Test/Vet 日志；若新 CI 仍失败，按最新失败的首个可复现根因继续修复。DEV-019 的 Stitch 仿射 seam / raster-density 测试也已存在于 `filter_test.go`，但仍待执行验收。
+- 本增量完成：现有测试矩阵复核 100%；最新 CI 执行/结果 0%；DEV-023 总体验收仍 OPEN。
