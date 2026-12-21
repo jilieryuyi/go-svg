@@ -68,6 +68,14 @@
 - 验收：聚焦 parser/Render 回归、全量测试、vet 和 exact-HEAD CI；不把可解析等同于性能/安全已验收。
 - 风险：不能根据 order 直接分配巨型 slice；维度乘积必须先做溢出检查；大核渲染成本需要持续评估。
 
+### DEV-006：feConvolveMatrix 系数数量不匹配的版本语义
+
+- 状态：**规范差异已登记；实现待审计**
+- 发现：SVG 1.1 §15.13 要求 `kernelMatrix` 系数数目等于 `orderX × orderY`，但未在该段明确恢复策略；Filter Effects Level 1 §9.9 明确规定数量不匹配时 primitive 应作为 pass-through filter。当前解析器对两种 profile 都直接返回错误。
+- 方案：逐一审查解析校验、输入依赖范围、Render 执行和 primitive subregion 裁剪路径，设计显式 pass-through 解析结果；SVG 2/Filter Effects Level 1 实现 pass-through，SVG 1.1 按其规范错误处理要求单独判定。
+- 测试：在 `filter_test.go` 现有卷积测试组补齐 too-few/too-many 的 Render 行为、profile 分流及后续 primitive 链式输入验证。
+- 验收：不得只改 parser；必须确保所有调用点一致，执行聚焦/全量测试、vet、CI 后再更新条款状态。
+
 ### DEV-003：CI 运行诊断与修复闭环
 
 - 状态：**持续执行**
@@ -77,14 +85,15 @@
 
 ## 本轮状态快照（2026-12-22）
 
-- 分支：`main`；状态快照提交前 HEAD：`a30b286fe769fd1443c76ee5fa062bd79fbde7de`。
+- 分支：`main`；DEV-005 测试提交 HEAD：`a30b286fe769fd1443c76ee5fa062bd79fbde7de`；当前状态文档更新基于此 HEAD。
 - 计划建立提交：`35596c9d10c65404a20dafc9390a7fe4016636b7`；DEV-002 测试提交：`baa236dfd7b31381047681136a23c2d2cfb83442`、`bb07c6810523dd650e9118da36783f5eb0f938b2`；本状态更新提交：`4ef1c6310d81a9d4f8096e8baae8e2d5e0a88b30`。
 - DEV-001 修复所在提交 `38aa172d414835fb62647b7445653db84b769ff0` 已删除重复声明并保留 `engine.go` 中统一实现。
 - #19172：失败（Test/Vet 均因重复声明失败，根因已修复）；#19174/#19175 因后续 push 被取消。
 - #19176：commit `bb07c6810523dd650e9118da36783f5eb0f938b2`，仍为 pending 且尚无 jobs；本状态更新后的最新 HEAD 暂未出现对应 CI run。
 - 本轮 DEV-005 源码与解析回归已提交，但尚未执行 gofmt、聚焦/全量测试、vet 或独立渲染器性能验证；不提升规范验收状态或覆盖率。
-- Actions 最新状态待本轮提交后重新查询；此前 #19177 pending 且无 jobs，#19173 queued 且无 jobs，不能作为通过证据。
-- 继续顺序：检查最新 HEAD 对应 CI；修复编译/行为失败；为大核渲染补充成本与边界验证；继续审查 Filter Effects 及 SVG 1.1 后续章节。
+- 新增 DEV-006/L2388：发现 Filter Effects Level 1 对 kernelMatrix 数量不匹配规定 pass-through，而当前实现直接报错；下一轮先审计全部调用点并按 profile 实施。
+- Actions #19182 对应 DEV-005 测试提交，pending 且无 jobs；#19177/#19176 已取消，#19173 仍 queued。CI 尚无执行证据，不能记为通过。
+- 继续顺序：检查 #19182；补齐 DEV-005 执行验证；审计并实现 DEV-006 的 pass-through profile 行为；继续审查 Filter Effects 及 SVG 1.1 后续章节。
 
 ## 变更记录
 
