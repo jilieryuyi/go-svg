@@ -1394,3 +1394,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Fixed by making BackgroundAlpha materialization an independent condition after BackgroundImage materialization. This preserves the identity-raster BackgroundImage borrowing optimization and independently allocates the alpha raster from the same immutable backdrop snapshot. Existing grouped regression in `background_test.go` already exercises repeated BackgroundImage reads around BackgroundAlpha; no new test file or duplicate test was added.
 - Production fix commit: `2b9e454287b4a118222b405598cafe6f0e3224af`. Status: **implemented, exact-head CI pending**. Do not claim the BackgroundImage test passes until a run for this commit confirms it.
 - Next: inspect the new exact-head run for the focused BackgroundImage regression and full-suite failures; then continue parent-snapshot publication/retry and nested feImage/Pattern cache ownership defects independently.
+
+
+## L2614 — Filter-specialized nested SVG clip:auto parity review (2026-12-21)
+
+- Source review found a remaining inconsistent branch in `filter.go`: the nested-SVG filter compositor still treats computed `clip:auto` as a viewport clip (`nestedViewportClip = overflowClip || clip:auto`), while ordinary nested-SVG rendering now correctly uses viewport overflow independently of the legacy `clip` property.
+- Existing `TestNestedSVGAutoClipIsAppliedAfterFilterEffects` in `filter_test.go` sets `overflow="visible"` but expects clip:auto to suppress output outside the viewport. That assertion encodes the old behavior and must be reconciled with CSS semantics; it should instead exercise `overflow="hidden"` if the goal is to test post-filter viewport clipping.
+- Planned correction after current CI #19022 completes: remove the `clip:auto` term from the filter-specialized viewport clip predicate; adjust the existing hidden-overflow test without weakening its post-filter edge assertions; add a grouped filter-specific regression in `filter_test.go` proving `clip:auto` + `overflow:visible` preserves outside filtered output.
+- This is a review finding only; no code/test change has been made for it yet. Preserve the current exact-head CI run and do not push a code commit until it finishes.
