@@ -16782,3 +16782,10 @@ Added a regression test covering half-alpha accumulation through a rotated/shear
 - Corrected the nested SVG viewport layer condition so CSS `clip:auto` no longer creates a viewport clip. Computed `overflow` remains the independent control for default viewport clipping; explicit legacy `clip:rect(...)` continues to add its own clip region.
 - Added grouped regression `TestNestedSVGClipAutoDoesNotOverrideOverflowVisible` in `clip_test.go`.
 - **Status: implemented-unverified.** Exact-head CI is pending. This is a narrow rendering-semantics correction, not completion of nested SVG viewport handling and not a protocol coverage percentage increase.
+
+
+### Exact-head CI checkpoint — #19018 (2026-12-21)
+
+- Run #19018 for SHA `12d80f35` failed `go test ./...` (3,013 failure records; 1,576 top-level tests); `go vet ./...` passed.
+- This SHA predates both the BackgroundImage identity-raster optimization (`49f18d84`) and nested SVG `clip:auto` / overflow correction (`644d4699`). Runs #19019 and #19020 were cancelled by later pushes.
+- Run #19021 for exact source/test SHA `09c9e428` is queued. Neither new correction is accepted until that run supplies focused/full test and Vet results. Overall SVG coverage remains unquantified.
