@@ -1386,3 +1386,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commits: `fd8b6651b3c6a08e25e0fde6852d4c754ab8ce19` (initial test), `a12c566b7315f07a8fd4ee79b9522a07e4441580` (corrected expected interpolation values).
 - **Plan status:** test committed; exact-head CI validation pending. Prior Run #18898 remained queued; no successful CI conclusion is claimed.
 - **Next:** validate the new test at the exact current head; add rendered transform coverage where useful, then audit the complete `feConvolveMatrix` parameter and processing model before moving to other Filter Effects primitives.
+
+
+## L2551 — fractional KUL edge-mode expectation audit (2026-12-21)
+
+- Audited the direct convolution test against the implementation's kernel reversal and bilinear pixel-center convention. Corrected the expected fractional samples in `TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes`: for the selected +1.5 sample offset, `none` yields the in-bounds half-weighted value (red 40, partial alpha), `duplicate` clamps to red 80 with opaque alpha, and `wrap` blends red 80 with the wrapped red 0 (red 40, opaque alpha).
+- This is a test-oracle correction, not an implementation change. It avoids incorrectly asserting results that ignore the source raster's non-zero origin and the bilinear edge-mode mapping.
+- Commit: `4de6c3deb560599e1fa909e8d546a8607a1e1ca7`.
+- **Plan status:** corrected regression committed; exact-head CI run #18901 pending. Run #18900 is still running the prior test head and cannot validate this correction.
+- **Next:** inspect #18901 Test/Vet results, repair any failures, then continue transformed SVG render-level KUL coverage and the full feConvolveMatrix checklist.
