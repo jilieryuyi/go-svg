@@ -5658,3 +5658,9 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Added pixel-equivalence regressions in `use_test.go`: `TestUseUserSpaceOnUseFilterPrimitiveRegionIncludesHostTransform`, `TestUseUserSpaceOnUseFilterTurbulenceSamplingIncludesHostTransform`, and `TestUseObjectBoundingBoxFilterTurbulenceIncludesPlacementExactlyOnce`.
 - Test commits: `a8a3acfde6c0acd2bcca2fc82c3a6f5495cb9a69`, `348fa6bb49d224b243262a05d9b4af4dcbcb3ae4`.
 - Acceptance remains pending until Go Test and Go Vet logs are available for the exact test commit.
+
+
+### CI evidence update (2026-12-22)
+
+- Historical Run #19266 for `334e20592ca5f20df265bf594d2c8197dbaa14af` completed with Go Test failure and Go Vet success. The test log spans background/filter, clipPath, nested use, and XML modules; this is recorded as a repository validation failure, not attributed to the new filter-primitive commits without exact-SHA evidence.
+- Current test commit `348fa6bb49d224b243262a05d9b4af4dcbcb3ae4` is Run #19275, still pending with no jobs available. No current-SHA pass is claimed.
