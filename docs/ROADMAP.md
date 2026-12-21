@@ -124,3 +124,12 @@
 - **Status:** implementation and test authoring complete for this increment (100%); exact-head Test/Vet execution pending (0% validated); independent SVG 1.1/reference renderer check pending. No clause acceptance or global coverage percentage is advanced.
 - Exact-head Actions lookup for `5b6c9f5` returned no workflow run at inspection. Continue implementation; do not treat missing run as a pass.
 - **Next:** audit feImage fragment rendering viewport/PAR and primitive-subregion clipping, especially nested SVG/symbol viewports and non-zero raster origins; add discriminating grouped regressions and compare with SVG 1.1 behavior.
+
+
+## L2526 — feImage symbol viewport preserveAspectRatio parity (2026-12-21)
+
+- Added a grouped render-level test in the existing `filter_test.go` comparing a referenced `<symbol>` with an equivalent referenced nested `<svg>` for omitted/default, `none`, and `xMaxYMax slice` preserveAspectRatio modes.
+- The comparison checks every output pixel, including viewport letterboxing/cropping and the final filter result. No new test file and no production change: this is a parity regression intended to detect divergence in symbol-to-viewport instantiation.
+- Commit: `5fc8001f2a863d5f5ce8c9de95ddef9a20fc56fd`.
+- **Status:** test authored; exact-head Test/Vet pending; reference renderer comparison pending. Existing default-meet symbol test remains separate. No SVG clause acceptance or global coverage percentage is advanced.
+- **Next:** inspect exact-head CI and extend feImage viewport cases to symbol dimensions, non-zero viewBox origins, and overflow clipping only where the SVG 1.1/2 text requires it.
