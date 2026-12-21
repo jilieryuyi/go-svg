@@ -3049,3 +3049,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Reviewed both BackgroundAlpha's dedicated alpha-only sampling loop and the shared BackgroundImage/source `resampleFilterSurfaceToRaster` path. Their pixel-center mapping, bilinear weights, transparent out-of-bounds behavior, and byte quantization are equivalent; the dedicated loop alone is not a justified fix target.
 - Identified the next trace boundary: `svgFilterRegionWithClip` creates an affine transformed filter region AABB plus inverse-mapped clip; `newSVGFilterRasterExecutionContext` maps that integer device-space AABB to `filterRes`. Need establish how this AABB raster mapping interacts with the composed local-to-device affine transform before changing code.
 - CI #19038 (`50849856995`) is still queued for code SHA `ba286ef86ac025c027ffb867e78af42fba38a56d`. No test result yet; no new test or production change made in this investigation step.
+
+
+## L2640 — Background filterRes edge reconstruction hypothesis (2026-12-22)
+
+- Traced both backdrop inputs through their raster conversion. The device-space `enable-background` snapshot is already clipped by `backgroundPixelInRegion` at device pixel centers; explicit `filterRes` bilinearly upsamples that clipped snapshot and later downsamples the result. At an affine region edge, this can mix captured pixels with transparent outside pixels and attenuate the expected backdrop contribution.
+- This shared edge-reconstruction mechanism is the leading hypothesis for both BackgroundImage and BackgroundAlpha failures. Still requires a narrow regression and standards check; no production change made and no conformance claim.
+- CI #19038 is still queued; no validation result available.
