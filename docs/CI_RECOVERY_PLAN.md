@@ -414,3 +414,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - #19025 remains `in_progress` with Test step active but no run update since 2026-12-21 16:01:50Z. #19026 remains `pending` and has no job records. Neither provides a verdict for the staged test.
 - Static source review finds the staged dependency graph and expected `operator=in` pixel math internally consistent; this is not a test result. No source patch is justified solely from this review.
 - Continue development while treating exact-head validation as blocked. Do not mark any Background clause complete until the runner executes and both Test/Vet results are available.
+
+
+## L2621 — CI #19025 failure classification (2026-12-22)
+
+- Run #19025 (`50840135458`, SHA `3f3178b8`) completed `failure`; 2,886 test failure records were present. Earliest failures are BackgroundAlpha/BackgroundImage with composed affine regions and filterRes, combined input budget rollback, nested feImage/Pattern snapshots, and BackgroundImage repeated lookup (transparent output instead of `{25,5,10,32}`). Later failures include ClipPath and Use/nested SVG viewport behavior.
+- The breadth of failures must not be collapsed into a single guessed cause. Maintain separate workstreams: (1) Background input snapshot and primitive input plumbing, (2) transformed region/filterRes raster mapping, (3) nested feImage/Pattern cache and scope lifetime, (4) allocation failure/rollback, (5) ClipPath and Use conformance.
+- Run #19026 (`50841363605`, staged checkpoint test SHA `3269a8f6`) is still `in_progress`; Test job `156916034523` has not reported a result. Do not claim validation success. Background conformance remains incomplete.
