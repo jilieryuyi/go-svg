@@ -314,3 +314,13 @@
 - 前一测试 SHA `6ef4ada6086c0724adbd0296a0c94065f015ad36` 的 Run `50906988275` 已 cancelled；不是测试失败，也不是通过。
 - 更早 DEV-018 Run `50906392182` 仍在 Test 步骤执行，未完成。由于 CI concurrency 保留 active run 并只保留最新 pending run，当前应等待 active run 结束，再确认最新 SHA 的 pending run 是否启动。
 - 不能把旧 SHA 的执行结果、pending 或 cancelled 计入当前代码验证。
+
+
+### DEV-020：`use` 符号实例视口的 CSS 数学尺寸级联验收
+
+- 状态：**集成回归测试已提交；执行与规范验收待验证**
+- 所属阶段：P1 文档结构与引用实例；SVG 2 Document Structure / use layout。
+- 目标：验证 stylesheet cascade 得出的 CSS 数学尺寸，在 `use` 引用 `symbol` 时确实成为实例 viewport 的 used width/height，而不仅是底层 CSS math helper 可单独解析。
+- 本轮增量：在既有 `use_test.go` 新增 `TestUseSymbolStylesheetCSSMathDimensionsMatchExplicitViewport`；以父视口 100×60 计算 `calc(50% - 10px)` 为 40、`min(50%, 20px)` 为 20，并与显式 40×20 的完整栅格逐字节比较，同时检查视口边界。
+- 不新增测试文件，不改生产代码；此前已有 CSS selector specificity、custom property、普通 SVG viewport、geometry bounds 等测试，本项专门补足 CSS math 函数的端到端级联/渲染链路。
+- 测试编写 100%；focused/full/vet/精确 SHA CI 与规范验收待验证。若执行暴露真实实现差异，再增量修复。
