@@ -2908,3 +2908,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Key repeated-lookup result remained transparent `{0,0,0,0}` instead of expected premultiplied `{25,5,10,32}`. The new staged test commit `3269a8f6d8897d7450befa64e143648a0d2b4752` is being checked by #19026 (`50841363605`); Test job `156916034523` is in_progress, while the run metadata has not refreshed since 16:07:12Z. No staged checkpoint verdict is available yet.
 - Do not interpret the large failure count as one root cause. Keep Background input capture/materialization, nested context ownership, region sampling, cache lifetime, and allocation rollback as separate fault families. No production change is made without an isolated failing boundary.
 - #19025 is definitively failed; #19026 remains unverified. The Background protocol/conformance items remain open.
+
+
+## L2622 — Nested unavailable Background scope boundary tests (2026-12-22)
+
+- Added two focused regression tests to the existing `background_test.go` module group; no new test file: `TestActiveBackgroundFrameUnavailableInnerNewScopeBlocksAncestor` verifies that the nearest unavailable `enable-background:new` scope blocks a farther available ancestor; `TestSeedNestedBackgroundScopeDoesNotCrossUnavailableNewAncestor` verifies nested scope seeding does not import pixels across that unavailable boundary and preserves the ancestor surface.
+- Test-only commit: `e3a9440cd68e9da200e69223432b0a60b3800943` on `main`.
+- CI #19026 (`50841363605`, SHA `3269a8f6`) remains `in_progress` with Test job not updating; new exact-head run #19027 (`50842695024`, SHA `e3a9440`) is `pending`. Neither has a verdict. Local test execution was not available in this connector session.
+- These tests cover the scope-isolation clause only; they do not fix or close the repeated BackgroundImage transparent-output failure. Keep Background/filter effects work open pending exact-head CI.
