@@ -57432,3 +57432,47 @@ func TestDrawFilterRasterPreserveAspectRatioRejectsUnicodeWhitespace(t *testing.
 		t.Fatal("invalid Unicode whitespace modified the destination")
 	}
 }
+
+
+// Symbol references are instantiated as SVG viewports by feImage. Their
+// viewBox and preserveAspectRatio behavior must match an equivalent nested
+// <svg>, including none and slice (not only the default meet case).
+func TestSVGFilterFeImageSymbolPreserveAspectRatioMatchesNestedSVG(t *testing.T) {
+	for _, preserve := range []string{"", "none", "xMaxYMax slice"} {
+		t.Run(fmt.Sprintf("preserveAspectRatio=%q", preserve), func(t *testing.T) {
+			preserveAttr := ""
+			if preserve != "" {
+				preserveAttr = ` preserveAspectRatio="` + preserve + `"`
+			}
+			render := func(element string) *image.RGBA {
+				source := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10" viewBox="0 0 12 10">
+					<defs>` + element + `
+						<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="10">
+							<feImage href="#source" x="2" y="2" width="6" height="4"/>
+						</filter>
+					</defs>
+					<rect width="12" height="10" fill="#0000ff" filter="url(#f)"/>
+				</svg>`
+				img, err := Render([]byte(source), Options{Width: 12, Height: 10})
+				if err != nil {
+					t.Fatalf("Render(%s): %v", element, err)
+				}
+				return img
+			}
+			symbol := render(`<symbol id="source" viewBox="0 0 2 1"` + preserveAttr + `><rect width="2" height="1" fill="#ff0000"/></symbol>`)
+			nestedSVG := render(`<svg id="source" viewBox="0 0 2 1"` + preserveAttr + `><rect width="2" height="1" fill="#ff0000"/></svg>`)
+			if symbol.Bounds() != nestedSVG.Bounds() {
+				t.Fatalf("symbol bounds %v differ from nested SVG bounds %v", symbol.Bounds(), nestedSVG.Bounds())
+			}
+			for y := symbol.Bounds().Min.Y; y < symbol.Bounds().Max.Y; y++ {
+				for x := symbol.Bounds().Min.X; x < symbol.Bounds().Max.X; x++ {
+					got := color.NRGBAModel.Convert(symbol.At(x, y)).(color.NRGBA)
+					want := color.NRGBAModel.Convert(nestedSVG.At(x, y)).(color.NRGBA)
+					if got != want {
+						t.Fatalf("symbol pixel (%d,%d) = %#v, equivalent nested SVG = %#v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
