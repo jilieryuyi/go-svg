@@ -3388,3 +3388,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `7864fcadb6115d13260500f13efc5c981620aef1`.
 - CI: preceding Run #19082 remains queued with no job steps/logs; exact-head run lookup returned none. No Test/Vet pass claimed.
 - Next: combine rotation/skew/fractional translation in inverse-default mapping and re-check Actions queue behavior.
+
+## L2557 — combined rotated/skewed affine inverse mapping with fractional translation (2026-12-22)
+
+- Added `TestSVGFilterPrimitivePartialDefaultsInverseMapRotatedSkewedFractionalTransform` to existing `filter_test.go`.
+- Exercises inverse mapping with cross-axis terms, non-uniform scale, skew and fractional translation, plus per-component default inheritance, forward mapping, outward rounding and viewport clipping.
+- Test commit: `25b9160d8ef2a1712425e8a000041b2662fe92b7`; exact-head run lookup returned none.
+- Run #19082 for earlier SHA `6bd6709d` remains queued with no job steps. Test/Vet are not verified; no conformance percentage advanced.
+- Next: verify named-result and multi-input primitive subregion propagation against Filter Effects rules, while monitoring CI queue.
