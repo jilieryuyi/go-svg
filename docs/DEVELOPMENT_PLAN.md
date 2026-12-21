@@ -49,6 +49,14 @@
 - 待办：补充含 fractional primitive subregion + `stitchTiles="stitch"` 的公开 Render 集成回归；确认百分比与 objectBoundingBox 路径、遗漏属性继承路径一致；与独立 SVG 实现比较。
 - 验收标准：新增测试进入现有 Filter Effects 测试组；聚焦测试、全量测试、vet 通过；差分结果有可复核记录。
 
+### DEV-004：feTurbulence 小数 primitive subregion 端到端回归
+
+- 状态：**计划已登记；实现/测试进行中**
+- 目标：补充 userSpaceOnUse 下非整数 primitive x/y/width/height 的公开 `Render` 路径验证，覆盖小数边界经 raster-to-primitive 变换后用于 Stitch 周期计算、再到整数 raster clip 的完整链路。
+- 约束：沿用 `filter_test.go` 的 Filter Effects 测试组；不新建零散测试文件；不重复已有 objectBoundingBox/百分比/继承测试。
+- 验收：构造 fractional filter region 与 fractional primitive subregion；验证渲染边界及 Stitch 输出的确定性，并与可独立推导的 reference tile 结果比较；Go 聚焦测试、全量测试、vet 和 CI 成功后才验收。
+- 风险：整数 raster allocation 只允许在最终裁剪边界量化；不能把小数 primitive period 提前取整。测试若只断言 Render 不报错，不足以验收。
+
 ### DEV-003：CI 运行诊断与修复闭环
 
 - 状态：**持续执行**
