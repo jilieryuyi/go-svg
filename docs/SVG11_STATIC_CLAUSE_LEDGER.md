@@ -5568,3 +5568,12 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Fixture review follow-up: the UTF-8 fixture was corrected to include the predefined-entity attribute/text corresponding to its assertions (1b8e853de5dbab5b66be2b340552bbd8707fe908). The UTF-16 fixture already contained those inputs. CI execution remains required.
 
 - Added a quoted-attribute boundary case containing a literal `>` before a numeric reference (`data-gt='a>b&#68;'`) to both UTF-8 and UTF-16 chunked fixtures; expected value is `a>D`. This checks that `>` inside a quoted value does not end tag lexical state. Commit `c8e3a34ebc4da06caf199006008b121e2e71a661`; runtime verification pending.
+
+
+## L2392 — XML entity replacement must not recursively expand character references
+
+- Extended the existing UTF-8 and UTF-16 chunked parser regressions in `xml_test.go` to cover `&amp;#65;` in an attribute and `&amp;#70;` in style character data.
+- Expected values preserve the ampersand produced by predefined-entity replacement as literal text (`&#65;` / `&#70;`); the XML input preprocessor must not rescan bytes produced later by the XML decoder.
+- The same grouped cases run through 1/2/3/7/64-byte chunk readers. No new test file and no production-code change.
+- Test commit: `e38181cc0b22d9c778c84068621efc6b355e0fb3`. Exact-SHA Actions Run #19261 (ID `50917446381`) is pending with no jobs at the time of this update. An older run #19250 (ID `50915362561`) is still executing the Test step on an earlier SHA and does not validate this change.
+- Evidence state: source-level regression authored; focused/full Go execution, Vet and exact-head CI remain open. No coverage percentage is advanced.
