@@ -1006,3 +1006,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commit: `ad58967`. These are analytically derived expectations, not accepted until the exact HEAD's Test job runs successfully.
 - **Status:** test authored; exact-head validation pending. Background affine mismatch remains open.
 - **Next:** observe the latest run and use the first mismatching stage/pixel to guide a minimal implementation correction. Keep unrelated Filter Effects/ClipPath work moving while CI queues.
+
+
+## L2628 — Add invocation-vs-direct BackgroundAlpha filterRes parity oracle (2026-12-21)
+
+- Added a full-raster parity regression for the actual invocation path (`materializeBackgroundInputs`) versus direct alpha-only resampling. Covers non-zero device/filter origins, spatially varying alpha, square 8×8 and anisotropic 13×11 filterRes, alpha-only RGB channels, BackgroundImage alpha preservation, and both allocation budgets returning to zero.
+- Test lives in existing `background_test.go`; no extra test file or production change. Commit: `5098d92`.
+- **Status:** test source committed; exact-head Test/Vet not yet observed. Do not advance Background Inputs C5 acceptance until executed and compared with an independent renderer where required.
+- **Next:** inspect exact-head CI; use a parity failure to fix only the divergent input path. If parity passes, shift investigation to transformed background scope capture and final clip/compositing.
