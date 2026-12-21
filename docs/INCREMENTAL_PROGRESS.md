@@ -2759,3 +2759,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Corrected `TestSVGFilterSpotLightLatticePixelFactorMatchesRasterOnIdentityGrid`: the test now maps the raster pixel center through `rasterToLattice` before calling the lattice helper. Its previous direct use of raster coordinates selected a different pixel when the raster origin was non-zero.
 - Exact-head Actions Run #19017 (SHA `869652c`) was queued at the time of this documentation update. These test corrections are implementation/test changes, not yet verified results. Do not mark the Lighting group complete until exact-SHA CI and remaining production-path regressions are reviewed.
 - Remaining confirmed production-path concern: `TestSVGFilterLightingProductionPathUsesAnisotropicFilterRes` observed diffuse alpha 128 at output pixels despite the lattice renderer setting alpha to 255 after its own resampling. The alpha is being changed later in the filter/render pipeline or at another surface boundary; continue tracing after `renderSVGFilterLightingLatticeInternal` and `commitPrimitiveWithDeclaredRegion`. Also investigate the transformed primitive-region leak separately. No global SVG conformance percentage is claimed.
+
+
+## 2026-12-21 — Follow-up correction: apply surfaceScale to Sobel references
+
+- Follow-up commit `12d80f35754645b85e2994e1a6a870ede9140526` corrects two additional existing `filter_test.go` fixtures: `TestSVGFilterSurfaceNormalUsesAffineSobelKernelsAtNonZeroOriginEdges` and `TestSVGFilterSurfaceNormalUsesAnisotropicKernelsAtNonZeroOriginEdges`.
+- The expected normal must include both the normative Sobel factor-of-two ramp response and the test's explicit `surfaceScale=2`; the expected planar gradient is therefore 4× the raw alpha step in these fixtures. The rotated/sheared tests with `surfaceScale=1` use 2×, while the affine lattice fixture with `surfaceScale=2.5` uses 5×. Production Sobel tables and factors remain unchanged.
+- The SpotLight non-zero-origin test now compares the same device pixel in raster and lattice coordinate spaces.
+- New exact-head Actions Run #19018 is pending for SHA `12d80f3`. Run #19017 still references the earlier test commit `869652c`; neither run is accepted as passing until the exact current HEAD has completed successfully.
+- Lighting production-path diffuse alpha/region behavior remains open; the test corrections do not resolve that production issue. No conformance completion or percentage is claimed.
