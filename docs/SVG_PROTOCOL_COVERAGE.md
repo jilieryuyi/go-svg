@@ -16213,3 +16213,8 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 ## 2026-12-21 — Runtime validation still pending (L2520)
 
 - The latest workflow run (#18711) remains queued before job execution; no Test/Vet evidence exists for the new BackgroundAlpha and nested Pattern regressions. Local execution was unavailable because the environment could not resolve GitHub. Coverage remains pending and receives no conformance credit.
+
+
+## 2026-12-21 — feImage meet alignment coverage inventory (L2521)
+
+- Added a direct raster regression for all nine `preserveAspectRatio` meet alignments, including horizontal fractional midpoint placement and letterbox transparency. This records test inventory only; exact-commit runtime execution (Run #18713) is pending. No production behavior or conformance completion is claimed.
