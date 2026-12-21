@@ -2211,3 +2211,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Corrected objectBoundingBox Stitch regression fixtures to set both `filterUnits` and `primitiveUnits` to `objectBoundingBox`, with normalized filter region bounds. This makes explicit normalized tile references comparable to omitted inherited geometry.
 - Commit: `53d2d875d226b6f66216eb70af4790d8f8ecd85c`.
 - Status: awaiting CI; fractional pre-raster geometry propagation and reflection coverage remain open.
+
+## L2570 — reflected objectBoundingBox Stitch case (2026-12-22)
+
+- Added a public-render omitted-versus-explicit normalized tile comparison under horizontal reflection, using matching objectBoundingBox filter and primitive units.
+- Commit: `fac2b8875a410ed839733c4e611d5132abd4e416`.
+- Status: awaiting CI; exact float input-region propagation and filterRes density cases remain open.
