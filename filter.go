@@ -1457,12 +1457,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// rendering SourceGraphic unless the primary tree explicitly references it.
 	needsSource := filterNeedsSourceGraphic(filter)
 	lastSourceGraphicUse := svgFilterLastSourceGraphicUse(filter, primaryPrimitives, needsSource)
-	// BackgroundImage and BackgroundAlpha are defined against the backdrop
-	// that exists when this Filter invocation begins. SourceGraphic rendering
-	// can itself traverse nested SVG, Pattern, Mask, or feImage content and
-	// publish additional background contributions. Pin an invocation-local
-	// snapshot before rendering SourceGraphic so later backdrop lookups cannot
-	// observe those in-flight contributions or a nested scope's replacement.
+	// Background inputs must be captured before SourceGraphic traversal; nested
+	// SVG, Pattern, Mask, or feImage rendering must not replace the caller's
+	// invocation-entry backdrop.
 	dependencyPlan, dependencyErr := svgFilterDependencyPlan(filter)
 	if dependencyErr != nil {
 		return dependencyErr
@@ -1477,7 +1474,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			break
 		}
 	}
-	backgroundFrameResolved := usesBackgroundInput
 	var backgroundSurface *image.RGBA
 	var backgroundRasterInput *image.RGBA
 	var backgroundAlphaInput *image.RGBA
