@@ -17166,3 +17166,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - The same 1/2/3/7/64-byte chunk matrix is retained. Existing `xml_test.go` only; no new test file.
 - Test commit: 741692bae14d5b8df645edb501b0bdab22003e15. Plan commit: 382cd1b2fcd795e207e8a213f8866859a09ed88b.
 - Test execution, vet, exact-head CI and conformance validation remain pending; no coverage percentage or clause status is advanced.
+
+
+## DEV-028 follow-up — assertion formatting correction
+
+- Review of test commit 741692b found two malformed `t.Fatalf` string literals. Corrected both in the existing `xml_test.go`.
+- Fix commit: 9ebd03bf8bf0327829d18e685b74aa3d8e5f5260. Exact corrected SHA must be compiled and run; earlier pending run is superseded and not accepted.
