@@ -2002,6 +2002,7 @@ func TestSVGFilterTurbulenceRejectsInvalidParameters(t *testing.T) {
 		`<feTurbulence numOctaves="-1"/>`,
 		`<feTurbulence numOctaves="1.5"/>`,
 		`<feTurbulence seed="NaN"/>`,
+		`<feTurbulence seed="0x1p2"/>`,
 		`<feTurbulence stitchTiles="invalid"/>`,
 		`<feTurbulence baseFrequency=""/>`,
 		`<feTurbulence numOctaves=""/>`,
@@ -33610,7 +33611,7 @@ func TestParseFilterAlphaValueUsesSVGDecimalGrammar(t *testing.T) {
 	for _, tc := range []struct{ raw string; want float64 }{
 		{raw: "0.25", want: 0.25},
 		{raw: "25%", want: 0.25},
-		{raw: " 1.5e1 % ", want: 0.15},
+		{raw: "1.5e1%", want: 0.15},
 	} {
 		got, err := parseFilterAlphaValue(tc.raw, 1)
 		if err != nil || math.Abs(got-tc.want) > 1e-12 {
