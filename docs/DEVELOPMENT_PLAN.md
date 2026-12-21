@@ -756,3 +756,12 @@
 - 规范来源：W3C SVG 2 §5.5.2（use layout）；SVG 2 明确说明该 supplemental transform 影响 use 元素上的 userSpaceOnUse clip/mask/filter。
 - 验收状态：生产代码已提交；当前 SHA 的 focused/full Go tests 与 Actions 待验收。历史 sibling host clip fixtures 可能仍按旧坐标假设编写，需依据精确 SHA 的新日志逐项改成规范等价参照，不能回退规范行为来迎合旧预期。
 - 后续待办：审查相同 use x/y 坐标影响在 host userSpaceOnUse mask/filter 分支中的实现；继续核对 SVG 元素 viewport x/y 的 host graphical-effects 坐标映射。
+
+
+## 2026-12-22 增量检查点：统一 use 宿主 userSpaceOnUse mask 坐标
+
+- 新增共享矩阵解析函数 `svgUseSupplementalTransform`，统一解析 SVG 2 `use` 的 x/y 补充平移，避免 clipPath 与 mask 分别维护不同的坐标实现。
+- 生产提交：`ac7de98d954d8e9172924b62fd6c8a7a73bc24dd`。clipPath 的 userSpaceOnUse 分支改用共享函数；mask 的 `maskUnits=userSpaceOnUse` 区域矩阵和 `maskContentUnits=userSpaceOnUse` 内容矩阵均补入同一宿主平移。objectBoundingBox 分支不重复叠加。
+- 回归测试提交：`12afc72676e16c863c57fc1022b131696fb04a1d`，在现有 `use_test.go` 增加 `TestUseUserSpaceOnUseMaskIncludesHostXYTranslation`，将带 x/y 的 use host mask 与显式平移 group 参考图逐像素比较。
+- 验收状态：代码与测试已提交；精确 SHA 的 CI 尚待触发/完成，未宣称测试通过。
+- 下一步：检查 filter region 与 primitive user-space 矩阵是否需要相同的补充平移；增加 filter 对照测试；审查 objectBoundingBox mask 不重复叠加及 use x/y 的百分比/font-relative 长度。
