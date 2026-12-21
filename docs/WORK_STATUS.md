@@ -1746,3 +1746,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Reviewed current invocation path: when BackgroundImage is materialized first, a later BackgroundAlpha request is derived by copying alpha from the resampled image; alpha-only access samples the original backdrop directly via `makeBackgroundAlphaRasterSurface`. A helper `materializeBackgroundInputs` exists but is not used by the current filter invocation path.
 - This asymmetry is a candidate for a focused test, not a confirmed root cause. Historical mismatches include final pixels outside the filtered target, so input sampling, output resampling, and final compositing must be isolated before changing implementation.
 - Next diagnostic work belongs in the existing `background_test.go` group. Exact-head Run #19011 is still `pending` / `queued`; no pass is claimed.
+
+
+## L2590 — Background filterRes path and CI checkpoint
+
+- Refined the investigation: the filterRes raster uses the outward-rounded integer filter region for allocation/resampling, while exact transformed filter-region membership is applied later by `deviceClip` during device-space compositing. This is intentional two-stage behavior; do not move the exact clip to the allocation stage without evidence.
+- BackgroundImage-first and BackgroundAlpha-only access still take different materialization paths; the combined case may derive alpha from the resampled image. The existing grouped BackgroundAlpha filterRes tests, invocation parity tests, and fractional/rotated final-output filter tests cover relevant stages but remain unverified until CI runs.
+- Run #19011 remains `pending` / `queued` with no steps or logs. Keep it as the validation target; avoid a new source commit that cancels it. No source or conformance completion claim in this checkpoint.
