@@ -36,10 +36,13 @@ var (
 type SVGVersion uint8
 
 const (
-	// SVGVersion2 preserves the renderer's existing SVG 2-capable behavior.
+	// SVGVersion2 preserves the renderer's SVG 2-capable behavior, including
+	// Filter Effects Level 1 pass-through handling for mismatched feConvolveMatrix
+	// kernelMatrix coefficient counts.
 	SVGVersion2 SVGVersion = iota
-	// SVGVersion11 applies SVG 1.1 radial-gradient focal-point relocation and
-	// ignores the SVG 2-only radialGradient fr attribute.
+	// SVGVersion11 applies SVG 1.1 compatibility behavior, including strict
+	// feConvolveMatrix kernelMatrix coefficient-count validation, radial-gradient
+	// focal-point relocation, and ignoring the SVG 2-only radialGradient fr attribute.
 	SVGVersion11
 )
 
