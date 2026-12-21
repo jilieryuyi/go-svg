@@ -2160,3 +2160,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - CI: Run #19088 for preceding SHA `bd8f8de7` remains Queued with no steps/logs. Exact-head lookup for this commit returned no run. Test/Vet are unverified.
 - Status: mixed standard/named render regressions for feBlend, feComposite and feMerge authored 100%; runtime validation 0%; protocol-wide coverage remains unmeasured.
 - Next: exercise `feDisplacementMap` mixed standard/named inputs at render level, then verify fractional Filter Region hard-clipping boundaries for both input sampling and final compositing.
+
+## L2562 — public affine feTurbulence Stitch sample invariance (2026-12-22)
+
+- Added a public `Render` regression to the existing `filter_test.go` for a 2× target transform. Corresponding primitive-space sample pixels are compared against an untransformed reference, both with default rasterization and explicit identity `filterRes`.
+- Commit: `2e42accd76b80e3ac371007bf21e803685807753`.
+- Status: test authored; exact-head Test/Vet and independent renderer comparison pending. This does not close the affine Stitch clause or claim global SVG coverage.
+- Next: inspect the exact-head CI result, then extend the public oracle to rotation/shear and non-identity filterRes. Continue the unresolved inherited/omitted tile geometry work.
