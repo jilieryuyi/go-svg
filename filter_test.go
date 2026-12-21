@@ -62070,3 +62070,63 @@ func TestRenderTurbulenceStitchUsesFractionalAffinePrimitiveTileBounds(t *testin
 		})
 	}
 }
+
+
+func TestSVGFilterTurbulenceExplicitPrimitiveTileMergesInheritedComponents(t *testing.T) {
+	tests := []struct {
+		name string
+		attrs map[string]string
+		units string
+		fallback turbulenceTileBounds
+		want turbulenceTileBounds
+	}{
+		{
+			name: "explicit fractional origin with inherited extent",
+			attrs: map[string]string{"x": "2.25", "y": "-1.5"},
+			units: "userSpaceOnUse",
+			fallback: turbulenceTileBounds{minX: -4.75, minY: -3.25, maxX: 18.5, maxY: 12.75},
+			want: turbulenceTileBounds{minX: 2.25, minY: -1.5, maxX: 18.5, maxY: 12.75},
+		},
+		{
+			name: "explicit width percentage with inherited origin",
+			attrs: map[string]string{"width": "25%", "height": "10"},
+			units: "userSpaceOnUse",
+			fallback: turbulenceTileBounds{minX: 1.125, minY: -2.5, maxX: 21.875, maxY: 17.5},
+			want: turbulenceTileBounds{minX: 1.125, minY: -2.5, maxX: 26.125, maxY: 7.5},
+		},
+		{
+			name: "object bounding box explicit fraction",
+			attrs: map[string]string{"x": "12.5%", "width": "50%"},
+			units: "objectBoundingBox",
+			fallback: turbulenceTileBounds{minX: 0.125, minY: 0.25, maxX: 0.875, maxY: 0.75},
+			want: turbulenceTileBounds{minX: 0.125, minY: 0.25, maxX: 0.625, maxY: 0.75},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok, err := svgFilterTurbulenceExplicitPrimitiveTile(
+				&svgNode{attrs: tt.attrs},
+				&svgNode{attrs: map[string]string{"primitiveUnits": tt.units}},
+				matrix{a: 1, d: 1}, 100, 80, nil, tt.fallback,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterTurbulenceExplicitPrimitiveTile() error = %v", err)
+			}
+			if !ok || got != tt.want {
+				t.Fatalf("tile = %+v, ok = %v; want %+v, true", got, ok, tt.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterTurbulenceExplicitPrimitiveTileRejectsInvalidInheritedComponents(t *testing.T) {
+	_, ok, err := svgFilterTurbulenceExplicitPrimitiveTile(
+		&svgNode{attrs: map[string]string{"x": "1"}},
+		&svgNode{attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}},
+		matrix{a: 1, d: 1}, 100, 80, nil,
+		turbulenceTileBounds{minX: 4, minY: 0, maxX: 2, maxY: 10},
+	)
+	if err == nil || ok {
+		t.Fatalf("invalid inherited tile resolved = %v, error = %v; want rejection", ok, err)
+	}
+}
