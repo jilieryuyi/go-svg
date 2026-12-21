@@ -37479,6 +37479,108 @@ func TestSVGFilterTurbulencePublicRenderOmittedAttributesMatchDefaults(t *testin
 	}
 }
 
+func TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference(t *testing.T) {
+	const deviceWidth, deviceHeight = 24, 18
+	const rasterWidth, rasterHeight = 48, 9
+	const baseFrequencyX, baseFrequencyY = 0.137, 0.193
+	const octaves = 4
+	const seed = 73
+
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18">
+		<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="18"
+			primitiveUnits="userSpaceOnUse" filterRes="48 9" color-interpolation-filters="sRGB">
+			<feTurbulence x="0" y="0" width="24" height="18" type="fractalNoise"
+				baseFrequency="0.137 0.193" numOctaves="4" seed="73" stitchTiles="stitch"/>
+		</filter></defs>
+		<rect width="24" height="18" fill="white" filter="url(#noise)"/>
+	</svg>`)
+	got, err := Render(svg, Options{Width: deviceWidth, Height: deviceHeight})
+	if err != nil {
+		t.Fatalf("Render anisotropic filterRes turbulence: %v", err)
+	}
+
+	userBounds := image.Rect(0, 0, deviceWidth, deviceHeight)
+	space, err := newSVGFilterRasterSpace(userBounds, rasterWidth, rasterHeight)
+	if err != nil {
+		t.Fatalf("newSVGFilterRasterSpace: %v", err)
+	}
+	cfg := turbulenceConfig{
+		frequencyX: baseFrequencyX,
+		frequencyY: baseFrequencyY,
+		octaves: octaves,
+		seed: seed,
+		fractal: true,
+		stitch: true,
+		tile: space.rasterBounds,
+	}
+	cfg, err = mapSVGFilterTurbulenceToRaster(cfg, space)
+	if err != nil {
+		t.Fatalf("mapSVGFilterTurbulenceToRaster: %v", err)
+	}
+
+	// Build the expected filterRes raster directly from the independent W3C
+	// reference noise function, including the stitched-frequency and octave
+	// wrap recurrences. Only the final raster-to-device bilinear sampling is
+	// shared with the production pipeline.
+	frequencyX := turbulenceReferenceStitchedFrequency(cfg.frequencyX, cfg.tile.Dx())
+	frequencyY := turbulenceReferenceStitchedFrequency(cfg.frequencyY, cfg.tile.Dy())
+	stitch := turbulenceStitchInfo{
+		width: int(frequencyX*float64(cfg.tile.Dx()) + 0.5),
+		height: int(frequencyY*float64(cfg.tile.Dy()) + 0.5),
+	}
+	stitch.wrapX = int((float64(cfg.tile.Min.X)+cfg.offsetX)*frequencyX + turbulencePerlinN + float64(stitch.width))
+	stitch.wrapY = int((float64(cfg.tile.Min.Y)+cfg.offsetY)*frequencyY + turbulencePerlinN + float64(stitch.height))
+	referenceRaster := image.NewRGBA(space.rasterBounds)
+	table := newTurbulenceReferenceTable(cfg.seed)
+	for y := rasterHeight - 1; y >= 0; y-- {
+		for x := rasterWidth - 1; x >= 0; x-- {
+			var channels [4]uint8
+			fx, fy := frequencyX, frequencyY
+			octaveStitch := stitch
+			for channel := 0; channel < 4; channel++ {
+				sum := 0.0
+				fx, fy = frequencyX, frequencyY
+				octaveStitch = stitch
+				for octave := 0; octave < octaves; octave++ {
+					noise := turbulenceReferenceNoiseStitched(
+						(float64(x)+cfg.offsetX)*fx,
+						(float64(y)+cfg.offsetY)*fy,
+						&table, channel, octaveStitch,
+					)
+					sum += noise * math.Pow(0.5, float64(octave))
+					fx *= 2
+					fy *= 2
+					octaveStitch.width *= 2
+					octaveStitch.height *= 2
+					octaveStitch.wrapX = 2*octaveStitch.wrapX - turbulencePerlinN
+					octaveStitch.wrapY = 2*octaveStitch.wrapY - turbulencePerlinN
+				}
+				channels[channel] = turbulenceReferenceByte((sum*0.5 + 0.5) * 255)
+			}
+			alpha := uint16(channels[3])
+			referenceRaster.SetRGBA(x, y, color.RGBA{
+				R: uint8(uint16(channels[0])*alpha/255),
+				G: uint8(uint16(channels[1])*alpha/255),
+				B: uint8(uint16(channels[2])*alpha/255),
+				A: channels[3],
+			})
+		}
+	}
+	want := image.NewRGBA(image.Rect(0, 0, deviceWidth, deviceHeight))
+	if err := resampleFilterSurfaceToDevice(want, referenceRaster, space); err != nil {
+		t.Fatalf("resample independent reference raster: %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		for i := range got.Pix {
+			if got.Pix[i] != want.Pix[i] {
+				pixel := i / 4
+				t.Fatalf("anisotropic filterRes output differs from independent stitched reference at (%d,%d), channel %d: got=%d want=%d",
+					pixel%deviceWidth, pixel/deviceWidth, i%4, got.Pix[i], want.Pix[i])
+			}
+		}
+	}
+}
+
 func TestSVGFilterTurbulenceStitchFilterResIdentityMatchesDefaultRaster(t *testing.T) {
 	render := func(filterRes string) []byte {
 		t.Helper()
