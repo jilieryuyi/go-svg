@@ -1878,6 +1878,40 @@ func TestConvolveMatrixOrderSVG2TruncatesAndSVG11RequiresIntegers(t *testing.T) 
 	}
 }
 
+func TestConvolveMatrixOrderSVG2TruncationBoundary(t *testing.T) {
+	tests := []struct {
+		name string
+		order string
+		columns, rows int
+		wantErr bool
+	}{
+		{name: "positive fraction truncates toward zero", order: "1.9", columns: 1, rows: 1},
+		{name: "fractional exponent truncates toward zero", order: "1.9e0 2.9", columns: 1, rows: 2},
+		{name: "positive fraction below one truncates to zero", order: "0.9", wantErr: true},
+		{name: "negative fraction truncates to zero", order: "-0.9", wantErr: true},
+		{name: "negative fraction truncates to negative one", order: "-1.9", wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			count := tc.columns * tc.rows
+			if tc.wantErr { count = 1 }
+			kernel := strings.TrimSpace(strings.Repeat("1 ", count))
+			_, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(
+				&svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+					"order": tc.order, "kernelMatrix": kernel,
+				}}, SVGVersion2,
+			)
+			if tc.wantErr {
+				if err == nil { t.Fatal("parseConvolveMatrix() error = nil, want error after truncation") }
+				return
+			}
+			if err != nil { t.Fatalf("parseConvolveMatrix() error = %v", err) }
+			if columns != tc.columns || rows != tc.rows {
+				t.Fatalf("order %q parsed as %dx%d, want %dx%d", tc.order, columns, rows, tc.columns, tc.rows)
+			}
+		})
+	}
+}
 func TestConvolveMatrixOrderAllowsNonSquareKernelBeyondNine(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -14411,8 +14445,8 @@ func TestParseConvolveMatrixOrderNumberOptionalNumberSyntax(t *testing.T) {
 		{name: "adjacent negative second dimension", order: "3-2", wantErr: true},
 		{name: "whitespace and signed second dimension", order: "3 -2", wantErr: true},
 		{name: "zero second dimension", order: "3 0", wantErr: true},
-		{name: "decimal dimension", order: "3.0 2", wantErr: true},
-		{name: "exponent dimension", order: "3e0 2", wantErr: true},
+		{name: "fractional decimal truncates to zero", order: "0.9 2", wantErr: true},
+		{name: "fractional exponent truncates to zero", order: "9e-1 2", wantErr: true},
 		{name: "trailing comma", order: "3,2,", wantErr: true},
 		{name: "repeated comma", order: "3,,2", wantErr: true},
 		{name: "three dimensions", order: "3 2 1", wantErr: true},
