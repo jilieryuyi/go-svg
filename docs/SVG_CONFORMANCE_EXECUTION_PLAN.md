@@ -339,3 +339,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The final bilinear raster-to-device sampler is shared with production; the turbulence field and stitched octave values are independently calculated. This isolates the turbulence/filterRes mapping from a duplicate resampler implementation.
 - No production change. Test commits: `84c8385986cb6c653ffcfa0f1d3761a34388f450`, `b0779269701f471dea8eaa3cc84ecdf004d98f98`.
 - Status: anisotropic stitched reference regression committed; exact-head CI pending. Additional fractional-origin and non-identity scale ratios remain to be assessed.
+
+## Follow-up checkpoint — affine convolution pipeline translation invariance (2026-12-21)
+
+- Added a grouped regression in `filter_convolve_lattice_test.go` that runs anisotropic KUL through affine input resampling, convolution, and output restoration. It compares a source raster with a translated copy under the correspondingly translated affine transform, including non-zero origins and partial alpha.
+- Test source is committed; no production code changed. Exact-head CI, focused/full Go tests, Vet, race, and independent-renderer comparison remain pending. Do not advance any conformance acceptance percentage from source authoring alone.
+- **Next:** poll exact-head Actions and Run #18901; address reproducible failures. Continue public SVG render-level transformed KUL fixtures and complete the normative `feConvolveMatrix` attribute/processing audit. Keep tests in the existing Convolution/Filter module files.
