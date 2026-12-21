@@ -62257,3 +62257,38 @@ func TestSVGFilterTurbulenceStitchAffineShearPreservesPrimitiveSamples(t *testin
 		}
 	}
 }
+
+// TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip
+// distinguishes the primitive's inherited input period from the smaller
+// filter output clip. Omitted primitive geometry must retain the full input
+// subregion when the filter region clips the visible result.
+func TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip(t *testing.T) {
+	render := func(primitiveRegion string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="5" y="4" width="10" height="8"
+				primitiveUnits="userSpaceOnUse">
+				<feTurbulence ` + primitiveRegion + ` type="fractalNoise" baseFrequency="0.137 0.193"
+					numOctaves="4" seed="73" stitchTiles="stitch"/>
+			</filter></defs>
+			<rect width="20" height="16" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 20, Height: 16})
+		if err != nil {
+			t.Fatalf("Render(primitiveRegion=%q): %v", primitiveRegion, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	omitted := render("")
+	explicitInput := render(`x="0" y="0" width="20" height="16"`)
+	if !bytes.Equal(omitted, explicitInput) {
+		for i := range omitted {
+			if omitted[i] != explicitInput[i] {
+				pixel := i / 4
+				t.Fatalf("omitted primitive region changed inherited Stitch period at (%d,%d), channel %d: omitted=%d explicit=%d",
+					pixel%20, pixel/20, i%4, omitted[i], explicitInput[i])
+			}
+		}
+	}
+}
