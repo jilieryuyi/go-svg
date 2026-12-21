@@ -169,7 +169,7 @@
 ## L2529 — preserve CSS selector identity for feImage Symbol viewport instances (2026-12-21)
 
 - Source audit confirmed that feImage adapts a referenced `symbol` by cloning it and changing `name` to `svg`. CSS type-selector matching previously read the adapted name, so a rule such as `symbol { overflow: visible }` could stop matching the source element after adaptation.
-- Added `svgNode.selectorName` as an internal selector identity, preserved during symbol-to-svg viewport adaptation. CSS type selectors (including namespace-qualified selectors) and `:nth-of-type` sibling type comparisons now use the preserved source type while rendering/layout continue to use the adapted `svg` node name.
+- Added `svgNode.selectorName` as an internal selector identity, preserved during symbol-to-svg viewport adaptation. CSS type selectors (including namespace-qualified selectors) use the preserved source type while rendering/layout continue to use the adapted `svg` node name. Positional selector behavior is not claimed by this increment.
 - Added production changes in `engine.go` and `filter.go`; regression test remains grouped in `filter_test.go`.
 - Commits: engine `345aae4015188fca3f515dd5dd5656859286432b`; filter `202602a1972a34f3f7d88616eb265f7e22a428d1`.
 - **Status:** implementation and regression authored; exact-head Test/Vet pending (Run #18727 queued); independent browser/reference renderer comparison pending. No protocol clause or coverage percentage is accepted until validation.
