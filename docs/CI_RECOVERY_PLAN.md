@@ -446,3 +446,9 @@ cause. Diagnose each against the exact source and failing assertion before editi
 
 - The BackgroundImage repeated-read test now validates frame selection, primary graph reachability of BackgroundImage and SourceGraphic, and `filterNeedsSourceGraphic` before invoking the renderer. This is intended to localize the first transparent result without speculative production changes.
 - Commit `4d12af2`; CI #19028 pending. #19027 still has no final result. Test/Vet not yet confirmed on this head.
+
+
+## L2626 — CI queue and diagnostic isolation update
+
+- Added a SourceGraphic target-render probe to the existing grouped BackgroundImage test (commit `63f5f00`). It tests target rasterization independently before running the filter.
+- CI #19029 is pending, #19028 pending, and #19027 remains in progress. No new exact-head Test/Vet result is available; do not treat queued/running workflows as validation.
