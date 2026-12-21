@@ -2032,3 +2032,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | unavailable new-scope feImage success/error/panic 生命周期 | 回归测试已补齐，待 CI | 95% | 三种退出路径均检查隔离 surface、available=false、caller 像素/generation 不变、frame/reference stack 恢复和临时预算释放 |
 
 测试提交：2125a863f5d71eff999daa320e178dec40166d51；进度文档提交：1f595376fa86557111f084d6875543e604c7fd1c。CI 尚未执行，不计入通过。
+### 2026-12-22 追加：CI 模块路径阻塞项复核
+
+| 计划项 | 状态 | 完成度 | 证据 |
+|---|---|---:|---|
+| Go module path 与 CLI import 一致性 | 源码复核完成 | 100%（静态核查） | go.mod 与 cmd/svg2image/main.go 当前均使用 github.com/jilieryuyi/go-svg；旧 ledger 中 module mismatch 诊断已过期并修正 |
+| exact-head Go Test/Vet | 待 CI 执行 | 0% | #19072 对 2125a863 Pending、jobs=0；#19065 对旧 SHA 318f3508 的 Test 仍 In progress，不替代当前 SHA 验证 |
+
+本轮仅更新审计记录，未将静态 import 检查等同于 go test/go vet 通过。
