@@ -17179,3 +17179,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Corrected test SHA `9ebd03bf8bf0327829d18e685b74aa3d8e5f5260` maps to Actions Run #19250 (ID `50914497452`), currently Pending with no jobs exposed.
 - Earlier test SHA `741692b` Run #19249 is cancelled and is not accepted. Run #19247 remains pending with a queued test job, indicating runner backlog.
 - No compilation/test/Vet evidence is available yet; do not count Pending/Cancelled as success or increase protocol coverage.
+
+
+## DEV-029 — feTurbulence seed truncation (2026-12-22)
+
+- Added a table-driven regression to the existing `filter_test.go` for SVG 1.1 §15.24 seed truncation toward zero, covering positive/negative fractions, exponent notation, and sub-unit values after seed normalization.
+- Test commit: bbdda7e47c08528007ff61dfe1405fd891534097. Plan commit: cf2728931f938e0e03bb0636a63396fefdabf5c3.
+- No production-code change; test execution, Vet and exact-head CI remain pending. No protocol coverage percentage advanced.
+- Normative reference: https://www.w3.org/TR/SVG11/filters.html#feTurbulence
