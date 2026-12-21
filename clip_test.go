@@ -8300,3 +8300,34 @@ func TestClipPathReferenceUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
 		})
 	}
 }
+
+
+// L1360: clip:auto contributes no clip region. A nested SVG viewport with
+// overflow:visible must therefore paint outside its viewport; overflow:hidden
+// remains an independent viewport clipping rule.
+func TestNestedSVGClipAutoDoesNotOverrideOverflowVisible(t *testing.T) {
+	render := func(overflow string) *image.RGBA {
+		t.Helper()
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16">
+			<svg x="5" y="3" width="10" height="10" viewBox="0 0 10 10"
+				overflow="` + overflow + `" clip="auto">
+				<rect x="-5" y="0" width="20" height="10" fill="#20c040"/>
+			</svg>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 24, Height: 16})
+		if err != nil { t.Fatalf("Render(overflow=%q): %v", overflow, err) }
+		return img
+	}
+	visible := render("visible")
+	for _, point := range [][2]int{{2, 6}, {18, 6}} {
+		if got := visible.RGBAAt(point[0], point[1]); got.A == 0 {
+			t.Errorf("overflow-visible pixel outside nested viewport at (%d,%d) = %#v, want paint; clip:auto must not create a viewport clip", point[0], point[1], got)
+		}
+	}
+	hidden := render("hidden")
+	for _, point := range [][2]int{{2, 6}, {18, 6}} {
+		if got := hidden.RGBAAt(point[0], point[1]); got.A != 0 {
+			t.Errorf("overflow-hidden pixel outside nested viewport at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
