@@ -4063,3 +4063,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI 基线：截至本次检查，旧 SHA 4360e50ddbf5aefe50ebee8ab8956332bec8772f 的 Actions #19290（run ID 50928730127）仍在执行 Test step，Vet 尚未开始；不能把该旧 SHA 的运行结果当作 DEV-043 验收。新测试 SHA 需要以自身 Actions run 为准。
 - 本轮执行环境没有仓库 checkout/Go runner，因此未声称本地 go test 或 go vet 通过。若新 CI 失败，继续提取 go-test.log/go-vet.log 与 diagnostics artifact，修复失败后继续，不暂停协议覆盖推进。
 - DEV-043：矩阵组合回归编写 100%；源代码审查 100%；聚焦/全量测试执行 0%；Vet 0%；新 SHA CI 验收 0%；独立渲染器对照 0%。
+
+
+## 2026-12-22 — DEV-044：primitive 百分比区域与 primitiveUnits
+
+- 在 filter_test.go 新增 TestSVGFilterPrimitiveRegionPercentagesFollowPrimitiveUnits，使用目标 bbox=(10,20,30,15)、viewport=200×100 和相同百分比属性，分别断言 objectBoundingBox 以目标 bbox 为基准、userSpaceOnUse 以 viewport 尺寸为基准。
+- 本测试锁定百分比解析规则：objectBoundingBox 的 10%/20%/50%/40% 先解析为归一化值，再映射到目标几何；userSpaceOnUse 则按活动 viewport 的宽高解析。该测试不代表已覆盖嵌套 SVG/use host 的全部坐标情形。
+- 测试提交：3d5a12b8cce9e70f18a5c6610e2740209937103a。CI 尚待该 SHA 对应 Actions 执行；未声称本地 Go 测试通过。
+- DEV-044：测试编写 100%；源码审查 100%；聚焦/全量测试 0%；Vet 0%；CI 验收 0%；嵌套 SVG/use host 端到端验收 0%。
