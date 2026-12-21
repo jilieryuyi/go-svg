@@ -382,3 +382,19 @@
 - 作用域退出时先调用 `invalidateBackgroundFrame` 清理依赖该 frame 或 scope 的条目/fast path，再释放 frame surface；render close 同样清除 Pattern 快速引用并释放全部 entry。
 - 已检查现有 `background_test.go` / `pattern_test.go` 对失败重试、祖先缓存保留、子缓存回收、generation 变化、重复 close 的覆盖。当前未发现可由源码证据支持的生产缺陷，不做猜测性修改。
 - CI Run `50908776744` 对应 SHA `fde7c3cfd196c116e26e9e8febfdad759bdc2022` 仍 pending；更早 Run `50907806765` 不是当前 SHA，不能作为本轮验证。
+
+### DEV-022：当前 CI 队列与 Pattern/Filter 验证闭环
+
+- 状态：**源码审查已完成；精确 HEAD CI 待执行；不提前验收**
+- 基线：当前 main HEAD（本轮复核时）为 `b6e2909759d67dd1bceb409468c28ad9e10611d7`；该 HEAD 最近的代码回归提交为 `fde7c3cfd196c116e26e9e8febfdad759bdc2022`，其后为开发记录提交。
+- CI 复核：
+  - Run #19217（ID `50907806765`，SHA `11b813df57a31990daa06306ac6f1d70191ab1dd`）仍在 Test 步骤执行；Vet 尚未开始，不能作为当前 HEAD 的验收结果。
+  - Run #19222（ID `50908776744`，SHA `fde7c3cfd196c116e26e9e8febfdad759bdc2022`）处于 pending，Jobs 为空；不能视为通过。
+  - 当前 workflow 仍执行 `go test ./...`，并在 Test 之后执行 `go vet ./...`；`cancel-in-progress: false`。本轮没有关闭、跳过或放宽 CI 检查。
+- Pattern 生命周期审查：复核 `patternContextCache.getOrBuild`、frame/generation invalidation、`close`、contextual tile 与 Background scope 交互；确认 generation 变化不会发布混合快照 tile，未发布 tile 通过 defer 释放，作用域退出时先失效缓存再释放 frame surface。现有 `background_test.go` / `pattern_test.go` 已覆盖失败重试、祖先缓存保留、子缓存回收、generation 变化及重复 close。当前没有足够证据支持新增生产修复，故不作猜测性修改。
+- 嵌套 feImage 预算审查：按当前分配顺序核算 BackgroundAlpha 组合峰值 16 像素、BackgroundImage 借用 pinned 快照路径峰值 12 像素；暂未发现相应预算断言与实现分配顺序不一致。
+- 下一步：
+  1. 等待 #19217 的 Test/Vet 结果并提取完整诊断；按模块分组复核失败项，优先区分断言坐标/合成期望问题与真实生产缺陷。
+  2. 继续推进 DEV-019 的 feTurbulence Stitch 浮点子区域端到端验收，重点检查 fractional filterRes、旋转/反射/剪切与 partial primitive subregion 默认值。
+  3. 对最新含代码 SHA 重新确认 Actions 结果；pending、queued、cancelled 均不计通过。
+- 本项进度：CI 状态复核 100%；Pattern 缓存源码审查 100%；feImage 预算核算 100%；最新 HEAD Test/Vet 0%（尚无结果）；Pattern/Filter 规范验收仍未完成；SVG 全局覆盖率不变。
