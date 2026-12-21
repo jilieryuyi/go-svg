@@ -47663,8 +47663,6 @@ func TestSVGFilterRasterInvocationCommitsAndHardClipsPrimitiveRegion(t *testing.
 					deviceBounds: image.Rect(0, 0, 4, 3),
 					rasterSpace:  svgFilterRasterSpace{rasterBounds: bounds},
 				},
-				results:       make(map[string]*image.RGBA),
-				resultRegions: make(map[string]image.Rectangle),
 			}
 			released := false
 			if err := invocation.commitPrimitive(surface, tt.region, "empty", func() { released = true }); err != nil {
