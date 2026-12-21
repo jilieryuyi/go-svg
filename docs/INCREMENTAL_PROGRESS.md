@@ -3481,3 +3481,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Keeps the regression in the existing turbulence test group; no new test file.
 - **Validation:** authored but not executed locally. Latest exact-head Actions run must be checked; earlier queued runs were repeatedly cancelled before execution.
 - **Next:** use the new tests to validate the affine Stitch path; add reference fixtures for transformed raster vectors and verify filterRes density invariance.
+
+
+## L2855 — Preserve primitive-space Stitch tile through execution (2026-12-22)
+
+- Found and fixed an execution-path overwrite: after computing the affine primitive-space Stitch tile, the turbulence dispatch replaced `cfg.tile` with `primitiveRegion` (the intermediate raster bounds). This silently discarded the new primitive-space tile extent before `renderTurbulence`.
+- Removed the overwrite so Stitch frequency quantization and lattice wrap use the transformed primitive tile computed earlier.
+- Added `TestRenderTurbulenceStitchUsesPrimitiveTileBeyondRasterBounds` in the existing `filter_test.go`; it checks a 2x raster-to-primitive scale where the primitive tile is larger than the 8x6 intermediate raster and verifies the output depends on the primitive extent.
+- **Validation:** not run locally. Latest exact-head Actions result must be checked; preceding runs have been repeatedly cancelled before execution.
+- **Next:** add reference comparisons for transformed tile edge vectors and filterRes density invariance; investigate why Actions runs are being cancelled before tests start.
