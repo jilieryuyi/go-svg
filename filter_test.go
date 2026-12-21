@@ -59923,3 +59923,34 @@ func TestConvolveMatrixExtremeDivisorRatioSaturatesWithoutNaN(t *testing.T) {
 		}
 	})
 }
+
+
+func TestConvolveMatrixSubnormalDivisorPreservesAlphaOnNegativeOverflow(t *testing.T) {
+	const divisor = 5e-324
+	bounds := image.Rect(0, 0, 1, 1)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(0, 0, color.RGBA{R: 64, G: 32, B: 16, A: 128})
+
+	cases := []struct {
+		name string
+		render func(*image.RGBA)
+	}{
+		{"raster", func(dst *image.RGBA) {
+			convolveMatrixRGBA(dst, src, []float64{-1}, 1, 1, divisor, 0, 0, 0, "duplicate", true)
+		}},
+		{"kernelUnitLength", func(dst *image.RGBA) {
+			convolveMatrixRGBAWithUnitLength(dst, src, []float64{-1}, 1, 1,
+				divisor, 0, 0, 0, "duplicate", true,
+				matrix{a: 1, d: 1}, matrix{})
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(bounds)
+			tc.render(dst)
+			if got := dst.RGBAAt(0, 0); got != (color.RGBA{A: 128}) {
+				t.Fatalf("negative overflow with preserveAlpha = %#v, want transparent RGB with center alpha 128", got)
+			}
+		})
+	}
+}
