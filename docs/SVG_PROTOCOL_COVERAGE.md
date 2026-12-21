@@ -16355,3 +16355,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added regression inventory for empty primitive input regions and zero-width target object geometry under `primitiveUnits="objectBoundingBox"`, including explicit and partially omitted primitive-subregion attributes.
 - The cases are not yet executed or independently compared with a conforming renderer. No protocol conformance credit is assigned yet.
+
+
+## 2026-12-21 — L2542 zero-height objectBoundingBox target
+
+- Added regression cases for explicit and partial primitive-subregion attributes when the target object has zero height.
+- These tests are not yet executed or independently compared against a conforming renderer. No protocol conformance credit is assigned yet.
