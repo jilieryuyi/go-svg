@@ -1851,3 +1851,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added grouped regressions in `filter_test.go`: regular positive offset accepted; -4096 boundary accepted; -4097 rejected; huge positive offset rejected; unsafe filterRes translation rejected.
 - Commits: `0206bcf8f39f0e84b044256c5e3c79deec872d12`, `b30e866ce76a951c3ae3fbae8263a7514a241485`.
 - Validation: latest code has been pushed to main; exact-source CI is pending. No local test pass claimed. Continue with StitchTiles and independent reference vectors.
+
+
+## 2026-12-21 — feTurbulence zero-octave stale test correction
+
+- Removed a stale `numOctaves="0"` invalid case from the empty-region invalid-parameter table. This contradicted the parser behavior and the normative zero-iteration reference semantics already covered by the renderer output test.
+- Added a direct parser regression asserting zero octaves are accepted and preserved as `cfg.octaves == 0`.
+- Commit: `a68200b123e872a0fc2e0ad1f25cfa82ac4313c3`. Kept all turbulence cases grouped in `filter_test.go`.
+- Validation: prior offset-safety CI run `50773040390` was cancelled by concurrency; it did not report a test failure or pass. Exact-head CI for this correction is pending.
