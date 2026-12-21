@@ -2217,3 +2217,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added a public-render omitted-versus-explicit normalized tile comparison under horizontal reflection, using matching objectBoundingBox filter and primitive units.
 - Commit: `fac2b8875a410ed839733c4e611d5132abd4e416`.
 - Status: awaiting CI; exact float input-region propagation and filterRes density cases remain open.
+
+## L2571 — objectBoundingBox Stitch with non-identity filterRes (2026-12-22)
+
+- Added a 2× filterRes regression for omitted versus explicit normalized feTurbulence primitive tile bounds, with matching objectBoundingBox units and fractional target geometry.
+- Commit: `ddb2761841cc77abee65caa0983e0ab01d4d1d6d`.
+- Status: awaiting CI; float pre-raster subregion preservation and affine filterRes support remain open.
