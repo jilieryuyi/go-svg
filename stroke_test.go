@@ -97,20 +97,27 @@ func TestSplitDashRunsCarriesPatternAcrossVertices(t *testing.T) {
 	}
 }
 
-func TestSplitDashRunsMergesClosedSubpathAcrossSeam(t *testing.T) {
+func TestSplitDashRunsKeepsClosedSubpathDashIntervalsSeparate(t *testing.T) {
+	// The first and final dash intervals meet at the closed-path origin, but
+	// remain distinct intervals with independent caps; they are not a join.
 	points := []pathPoint{{0, 0}, {10, 0}, {10, 10}, {0, 10}, {0, 0}}
 	runs := splitDashRuns(points, true, []float64{15, 5}, 5)
-	if len(runs) != 2 {
-		t.Fatalf("got %d dash runs, want 2 (including one merged across the seam): %#v", len(runs), runs)
+	want := [][]pathPoint{
+		{{0, 0}, {10, 0}},
+		{{10, 5}, {10, 10}, {0, 10}},
+		{{0, 5}, {0, 0}},
 	}
-	seamRun := runs[0]
-	if len(seamRun) != 3 {
-		t.Fatalf("merged seam run has %d points, want 3: %#v", len(seamRun), seamRun)
+	if len(runs) != len(want) {
+		t.Fatalf("got %d closed dash intervals, want %d: %#v", len(runs), len(want), runs)
 	}
-	want := []pathPoint{{0, 5}, {0, 0}, {10, 0}}
 	for i := range want {
-		if seamRun[i] != want[i] {
-			t.Fatalf("seam run point %d = %#v, want %#v", i, seamRun[i], want[i])
+		if len(runs[i]) != len(want[i]) {
+			t.Fatalf("interval %d = %#v, want %#v", i, runs[i], want[i])
+		}
+		for j := range want[i] {
+			if runs[i][j] != want[i][j] {
+				t.Fatalf("interval %d point %d = %#v, want %#v", i, j, runs[i][j], want[i][j])
+			}
 		}
 	}
 }
@@ -172,25 +179,26 @@ func TestSplitDashRunsPreservesExactPolylineVertex(t *testing.T) {
 	}
 }
 
-func TestSplitDashRunsMergesDashAcrossClosedSeam(t *testing.T) {
+func TestSplitDashRunsKeepsClosedDashIntervalsSeparateAtSeam(t *testing.T) {
 	points := []pathPoint{{0, 0}, {8, 0}, {8, 8}, {0, 8}}
 	runs := splitDashRuns(points, true, []float64{10, 5}, 0)
-	if len(runs) != 2 {
-		t.Fatalf("got %d closed dash runs (%#v), want one seam-spanning run and one interior run", len(runs), runs)
+	want := [][]pathPoint{
+		{{0, 0}, {8, 0}, {8, 2}},
+		{{8, 7}, {8, 8}, {0, 8}, {0, 1}},
+		{{0, 0}, {2, 0}},
 	}
-	seamRun := runs[0]
-	if seamRun[0] != (pathPoint{0, 2}) || seamRun[len(seamRun)-1] != (pathPoint{2, 0}) {
-		t.Fatalf("seam-spanning run endpoints = %#v, want (0,2) through (2,0)", seamRun)
+	if len(runs) != len(want) {
+		t.Fatalf("got %d closed dash intervals, want %d: %#v", len(runs), len(want), runs)
 	}
-	foundSeam := false
-	for _, point := range seamRun {
-		if point == (pathPoint{0, 0}) {
-			foundSeam = true
-			break
+	for i := range want {
+		if len(runs[i]) != len(want[i]) {
+			t.Fatalf("interval %d = %#v, want %#v", i, runs[i], want[i])
 		}
-	}
-	if !foundSeam {
-		t.Fatalf("seam-spanning run does not retain the exact closed-path seam: %#v", seamRun)
+		for j := range want[i] {
+			if runs[i][j] != want[i][j] {
+				t.Fatalf("interval %d point %d = %#v, want %#v", i, j, runs[i][j], want[i][j])
+			}
+		}
 	}
 }
 
@@ -206,22 +214,27 @@ func TestSplitDashRunsZeroLengthGeometryDoesNotConsumePattern(t *testing.T) {
 	}
 }
 
-func TestSplitDashRunsMergesOffsetDashAcrossClosedSeam(t *testing.T) {
-	// A negative offset is normalized into the same phase as +2. The first
-	// and last on-intervals must form one run with the seam as an interior join.
+func TestSplitDashRunsKeepsNegativeOffsetClosedIntervalsSeparate(t *testing.T) {
+	// -13 normalizes to phase 2 for a 15-unit pattern. The seam-adjacent
+	// intervals remain distinct even though both touch the same point.
 	points := []pathPoint{{0, 0}, {0, 0}, {8, 0}, {8, 8}, {0, 8}}
 	runs := splitDashRuns(points, true, []float64{10, 5}, -13)
-	if len(runs) != 2 {
-		t.Fatalf("got %d runs for a closed path with a negative dash offset: %#v", len(runs), runs)
+	want := [][]pathPoint{
+		{{0, 0}, {8, 0}},
+		{{8, 5}, {8, 8}, {0, 8}, {0, 3}},
+		{{0, 0}, {4, 0}},
 	}
-	seamRun := runs[0]
-	want := []pathPoint{{0, 4}, {0, 0}, {8, 0}}
-	if len(seamRun) != len(want) {
-		t.Fatalf("seam-spanning run = %#v, want %#v", seamRun, want)
+	if len(runs) != len(want) {
+		t.Fatalf("got %d closed dash intervals for negative offset, want %d: %#v", len(runs), len(want), runs)
 	}
 	for i := range want {
-		if seamRun[i] != want[i] {
-			t.Fatalf("seam-spanning run point %d = %#v, want %#v", i, seamRun[i], want[i])
+		if len(runs[i]) != len(want[i]) {
+			t.Fatalf("interval %d = %#v, want %#v", i, runs[i], want[i])
+		}
+		for j := range want[i] {
+			if runs[i][j] != want[i][j] {
+				t.Fatalf("interval %d point %d = %#v, want %#v", i, j, runs[i][j], want[i][j])
+			}
 		}
 	}
 }
