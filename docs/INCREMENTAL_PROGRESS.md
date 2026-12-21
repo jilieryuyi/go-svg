@@ -1319,3 +1319,9 @@
 
 - Run #18711 for workflow commit `0a4d86dd7b42adcc190cf6253be20902016436b1` is still queued; its job has not started, so neither `go test ./...` nor `go vet ./...` has executed. Markdown-only docs pushes are now filtered and do not create further CI runs.
 - Local clone/test could not be run because this environment could not resolve `github.com`. No pass is claimed; proceed with source-level work pending hosted runner availability.
+
+
+## 2026-12-21 — L2521 feImage preserveAspectRatio alignment matrix
+
+- Added `TestDrawFilterRasterPreserveAspectRatioAllMeetAlignments` to existing `filter_test.go`: all nine x/y alignment keyword combinations, vertical letterbox positioning, horizontal min/mid/max positioning, fractional midpoint centering, per-pixel source selection, and transparent uncovered pixels. Commit: `8255ec1ea77bdc9b49aed0cf5c6c70815dd67337`.
+- Run #18713 for this exact SHA is pending; its job is queued with no Test/Vet steps started. Older queued/cancelled runs are not passes. Markdown-only docs updates do not trigger further CI. Local execution unavailable because GitHub DNS cannot resolve in the environment.
