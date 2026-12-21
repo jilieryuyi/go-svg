@@ -442,3 +442,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - No separate test file was created and no production behavior was changed in this checkpoint.
 - **Status:** regression committed; focused test, full suite, vet, race, and exact-HEAD CI are not yet verified. Keep both L2564 and L2565 open pending execution.
 - **Next:** expand numeric coverage to subnormal kernel coefficients and mixed coefficient/divisor scaling, then prioritize the outstanding Filter Effects primitive conformance matrix. Do not treat test presence as protocol coverage completion.
+
+
+## L2566 — Preserve convolution output under subnormal kernel/divisor co-scaling (2026-12-21)
+
+- Added `TestConvolveMatrixSubnormalKernelCoefficientScalesWithDivisor` to the existing consolidated `filter_test.go`.
+- Exercises both regular raster and `kernelUnitLength` paths with the smallest positive subnormal as both the single kernel coefficient and explicit divisor. Their ratio is one, so the rendered pixel must exactly match the source pixel. This covers the low-magnitude counterpart to the existing large finite coefficient/divisor normalization cases.
+- No production change or new test file was needed; this checkpoint adds a regression for the scale-invariance contract already implemented by max-absolute-weight normalization.
+- **Status:** test committed; focused/full Go tests, vet, race, and exact-HEAD CI remain unverified. Keep this numeric boundary item open until actual execution evidence is available.
+- **Next:** continue the Filter Effects matrix beyond convolution rather than expanding isolated numeric tests indefinitely; prioritize primitive-specific parsing, defaults, input requirements, subregions, color interpolation, and rendering behavior.
