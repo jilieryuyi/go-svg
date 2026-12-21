@@ -16349,3 +16349,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added a grouped regression for independent x/y/width/height defaults under a scale transform, including fractional inverse-mapped input bounds and the all-omitted case.
 - This test inventory is not yet executed or independently compared against a conforming renderer. No SVG protocol conformance credit is assigned until validation is performed.
+
+
+## 2026-12-21 — L2541 empty and degenerate objectBoundingBox defaults
+
+- Added regression inventory for empty primitive input regions and zero-width target object geometry under `primitiveUnits="objectBoundingBox"`, including explicit and partially omitted primitive-subregion attributes.
+- The cases are not yet executed or independently compared with a conforming renderer. No protocol conformance credit is assigned yet.
