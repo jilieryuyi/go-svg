@@ -246,3 +246,47 @@ func TestSVGConvolveKernelUnitLengthUsesObjectBoundingBoxPrimitiveUnits(t *testi
 		t.Fatal("objectBoundingBox kernelUnitLength values 0.25 and 0.5 must map to different device-space sample distances")
 	}
 }
+
+
+func TestConvolveLatticeResamplingPreservesTransparentFringe(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 2)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: 220, G: 40, B: 10, A: 255})
+		}
+	}
+
+	// A two-device-pixel lattice step intentionally leaves the final lattice
+	// sample beyond the source bounds. The input resampler must make that
+	// sample transparent, and output restoration must interpolate the fringe
+	// rather than extending opaque edge colors.
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, identity(), 2, 1)
+	if err != nil {
+		t.Fatalf("construct coarse lattice: %v", err)
+	}
+	latticeInput := image.NewRGBA(lattice.bounds)
+	if err := resampleSVGFilterConvolveInput(latticeInput, src, lattice); err != nil {
+		t.Fatalf("resample convolve input: %v", err)
+	}
+	last := latticeInput.RGBAAt(lattice.bounds.Max.X-1, lattice.bounds.Min.Y)
+	if last.A != 0 {
+		t.Fatalf("out-of-source lattice sample alpha = %d, want transparent", last.A)
+	}
+
+	restored := image.NewRGBA(bounds)
+	if err := resampleSVGFilterConvolveOutput(restored, latticeInput, lattice); err != nil {
+		t.Fatalf("restore convolve output: %v", err)
+	}
+	first := restored.RGBAAt(bounds.Min.X, bounds.Min.Y)
+	fringe := restored.RGBAAt(bounds.Max.X-1, bounds.Min.Y)
+	if first.A == 0 {
+		t.Fatal("first source pixel unexpectedly became transparent")
+	}
+	if fringe.A == 0 || fringe.A >= 255 {
+		t.Fatalf("restored boundary alpha = %d, want a partially transparent interpolation fringe", fringe.A)
+	}
+	if fringe.R > fringe.A || fringe.G > fringe.A || fringe.B > fringe.A {
+		t.Fatalf("restored fringe is not premultiplied RGBA: %#v", fringe)
+	}
+}
