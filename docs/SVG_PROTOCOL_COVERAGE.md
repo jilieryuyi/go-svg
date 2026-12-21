@@ -16208,3 +16208,8 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - The nested Pattern regression now evaluates `BackgroundImage` and `BackgroundAlpha` in intermediate named results but copies `SourceGraphic` as the final primitive. This isolates caller-snapshot preservation from expected changes to nested Pattern appearance.
 - Test execution remains pending. No Filter Effects conformance item is complete until the regression executes and normative/reference-renderer checks are recorded.
+
+
+## 2026-12-21 — Runtime validation still pending (L2520)
+
+- The latest workflow run (#18711) remains queued before job execution; no Test/Vet evidence exists for the new BackgroundAlpha and nested Pattern regressions. Local execution was unavailable because the environment could not resolve GitHub. Coverage remains pending and receives no conformance credit.
