@@ -1840,3 +1840,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Nested SVG clip:auto / overflow separation: implemented with grouped regression in clip_test.go, pending exact-head CI.
 - This pass reviewed existing ClipPath and Filter/Lights test groupings; no source code was changed and no protocol completion status was advanced.
 - Next: consume #19021 result; repair the earliest independently verified failure without relaxing assertions; maintain tests in existing module files.
+
+
+## L2612 — Historical failure signatures classified (2026-12-21)
+
+- Extracted the full completed #19018 diagnostic log. It reports multiple independent Background/feImage/Pattern, ClipPath, Lighting/Sobel, `<use>`/nested viewport, path, and marker failures; the run SHA predates the two newest fixes and is not their verdict.
+- Concrete Background assertions: failed Filter/Mask retry did not publish the expected green filtered contribution to the parent backdrop; repeated BackgroundImage lookup returned transparent output; nested feImage cases showed transparent Pattern-gap mutation, stale/invalidated Pattern caches, backdrop-scope leakage, and missing temporary-pixel-limit errors.
+- Concrete ClipPath assertion family: nested SVG clip subtree returned UnsupportedElement before the expected injected budget failure; CSS preserveAspectRatio values also fell back to initial values in nested clip tests. Spec/content-model verification is required before modifying semantics.
+- #19021 remains in progress at the latest poll (Test running, Vet pending). No source code was changed in this classification pass.
