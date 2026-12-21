@@ -1523,3 +1523,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - L2606's use of `pushBackgroundSnapshot` was re-evaluated and found insufficient: it creates a mutable working scope, and SourceGraphic rendering may accumulate into it. That approach is superseded, not considered a validated fix.
 - Current `main` implementation (`48f423ffbf5b9b657f23543d817255241a8ffbdc`) copies the active entry backdrop into an invocation-owned budgeted raster before SourceGraphic traversal, and pins the no-frame/available-frame decision for the entire filter invocation.
 - The raster release callback is owned by `svgFilterRasterInvocation`, including error paths. Exact-HEAD CI is pending; do not mark this complete until test and vet jobs finish.
+
+
+## L2608 CI-driven refinement (2026-12-21)
+
+- `48f423ff` added a second full-frame backdrop copy and CI exposed budget regressions in BackgroundAlpha reuse and BackgroundImage-only cases. This approach is superseded.
+- Current `main` captures only the required normal filter input raster before SourceGraphic: BackgroundImage when needed, Alpha-only when Image is not needed, and lazy Alpha derivation from the pinned Image when both are used. This avoids extra copy overhead while fixing capture timing.
+- Latest exact-HEAD workflow `50760420167` is queued; implementation remains pending validation.
