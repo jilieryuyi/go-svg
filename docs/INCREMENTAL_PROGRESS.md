@@ -2254,3 +2254,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `dd472e4921bd6b887dd9e127a3ae0bfe91d440d5`.
 - **Plan status:** regression source committed (100%); exact-HEAD CI execution pending (0%); independent renderer comparison pending (0%). Overall SVG 1.1/2 protocol coverage remains unquantified and acceptance OPEN.
 - **Next:** inspect exact-HEAD Actions for this commit and Run #18901; repair concrete diagnostics without pausing work. Continue public-render KUL transform fixtures, then finish the `feConvolveMatrix` normative parameter/default/error/edge-processing checklist.
+
+## L2553 — public Render affine-target KUL regression (2026-12-21)
+
+- Added `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` to the existing consolidated `filter_test.go` suite.
+- Uses the public `Render` API with a translated/sheared filtered group, a non-symmetric 3×1 convolution kernel, anisotropic `kernelUnitLength`, and high-contrast source stripes. Checks deterministic output, non-empty coverage, and a rendered-pixel difference against the isotropic unit baseline.
+- This complements direct lattice/pipeline tests by exercising SVG parsing, target transform composition, filter application, and raster output together. No new test file and no production code change.
+- Test commit: `b6c4f6cc39772851182e2ae2b7ccea8f3328deb7`.
+- **Plan status:** regression source committed (100%); exact-head CI execution pending; full SVG conformance acceptance remains OPEN.
+- **Next:** poll Actions for the affine-pipeline and public-Render test commits. If the render fixture exposes an implementation mismatch, trace the transform composition and repair production code. Continue the `feConvolveMatrix` parameter/default/edge-mode audit without waiting for CI.
