@@ -16979,3 +16979,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Added cases for zero width, negative height, unsupported primitiveUnits, malformed percentage input, non-finite primitive transforms, and overflow of the far edge (x + width).
 - These tests distinguish an intentionally empty primitive region from malformed/non-finite geometry errors; no new test file was introduced.
 - **Status:** tests authored and committed; CI/runtime execution remains pending. Existing partial-component fallback remains a separate conformance task and is not marked complete.
+
+
+## CI repair checkpoint — turbulence primitive-tile test compile error (2026-12-22)
+
+- Inspected failed GitHub Actions run 50884026543 and its job log. Both `go test ./...` and `go vet ./...` failed at compile time because turbulence primitive-tile tests referenced an undefined identityMatrix helper.
+- Replaced all eight test-only references in the grouped filter test file with the package's direct identity affine matrix literal (`matrix{a: 1, d: 1}`). No production code change was required.
+- **Status:** correction committed; rerun for the corrected test commit is pending. Do not count the earlier failed run as validation.
