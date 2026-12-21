@@ -114,3 +114,13 @@
 - **Plan status:** feImage preserveAspectRatio coverage — implementation/test authoring for none + empty source complete (100% of this increment); exact-head runtime validation pending (0% validated). Overall SVG 1.1/2 protocol acceptance remains OPEN; no global coverage percentage is claimed.
 - CI evidence: the most recently inspected historical run #15837 for SHA `1d19c90` failed both Test and Vet because that old checkout imported the obsolete module path `github.com/jilieryuyi/svg2image`. Current `cmd/svg2image/main.go` already imports `github.com/jilieryuyi/go-svg`; this historical failure is not evidence against the current code. No run was returned for the new exact HEAD at inspection time.
 - **Next:** validate the exact current main HEAD; then cover empty/omitted preserveAspectRatio values and transformed primitive-region outward rounding. Continue independent SVG 1.1 Filter Effects clause checks and reference-renderer comparisons. CI failure/queue does not pause the next implementation increment.
+
+
+## L2525 — feImage preserveAspectRatio default and XML whitespace (2026-12-21)
+
+- Updated `drawFilterRaster` tokenization to recognize only SVG/XML whitespace (U+0020, TAB, LF, CR). Go's broader Unicode whitespace splitting incorrectly treated NBSP and other Unicode separators as syntax delimiters.
+- Added grouped `filter_test.go` coverage for omitted/empty values defaulting to `xMidYMid meet`, valid XML whitespace separators, and NBSP rejection before destination mutation. No new test file.
+- Commits: implementation `d7155e5c17c737125d074062568434894ba92215`; initial regression `0d33d3f98cc22042ef02b844fa8f733465370c7d`; corrected escaped test literals `5b6c9f5087ca83c785a8c36f1e139e59a0091519`.
+- **Status:** implementation and test authoring complete for this increment (100%); exact-head Test/Vet execution pending (0% validated); independent SVG 1.1/reference renderer check pending. No clause acceptance or global coverage percentage is advanced.
+- Exact-head Actions lookup for `5b6c9f5` returned no workflow run at inspection. Continue implementation; do not treat missing run as a pass.
+- **Next:** audit feImage fragment rendering viewport/PAR and primitive-subregion clipping, especially nested SVG/symbol viewports and non-zero raster origins; add discriminating grouped regressions and compare with SVG 1.1 behavior.
