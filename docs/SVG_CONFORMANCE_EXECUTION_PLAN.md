@@ -873,3 +873,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Fix commit: `d74609f5d10de8ef7fd3a583e0158f1c623f20ce`, on `main`.
 - **Status:** source-level compile blocker corrected; new exact-head CI pending. This does not establish that the broader Test suite passes; earlier historical CI contained independent Background/feImage/Pattern failures that must be rechecked on the new head.
 - **Next:** inspect CI for `d74609f`; if compile succeeds, triage first reproducible failing test by subsystem and add the minimal regression to the existing module test file. Continue SVG Filter Effects protocol work independently of CI queue.
+
+
+## L2613 — Affine fractional feDisplacementMap sampling oracle (2026-12-21)
+
+- Added `TestDisplacementMapAffineFractionalVectorUsesBilinearSampling` to the existing `filter_test.go` group; no new test file.
+- The fixture combines distinct fractional R/G channel offsets, affine axis coupling (shear), non-zero matrix translation, and bilinear sampling. Its independently calculated expected pixel verifies both vector mapping and that affine translation is not applied to a displacement vector.
+- Test commit: `770598a`; expected-channel correction: `1aeb15e`. The first commit's green-channel expected value was corrected after recomputing the interpolation from the source gradient; do not treat the intermediate commit as validated.
+- **Status:** regression authored and corrected; exact-head CI pending. No test pass or protocol closure is claimed.
+- **Next:** inspect CI #18984 and the newer run for the corrected test; then continue Background nested-scope failure minimization and Morphology affine/resource-budget work.
