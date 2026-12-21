@@ -6603,7 +6603,7 @@ func svg11PresentationAttributeProperty(key string) bool {
 // set in SVG 1.1 Second Edition Appendix M.2. It is intentionally separate
 // from the broader SVG 2 presentation-attribute mapping.
 func svg11PresentationAttributeElementApplies(n *svgNode) bool {
-	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
+	if !isSVGElementNode(n) {
 		return false
 	}
 	switch n.name {
@@ -6627,7 +6627,7 @@ func svg11PresentationAttributeElementApplies(n *svgNode) bool {
 // applies-to constraints. Appendix M.2 only governs whether an XML
 // presentation attribute may be written; it does not widen the CSS property.
 func svg11PropertyAppliesTo(n *svgNode, key string) bool {
-	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
+	if !isSVGElementNode(n) {
 		return false
 	}
 	switch key {
@@ -11935,7 +11935,7 @@ func svgComputedStyleForNode(n *svgNode) svgStyle {
 }
 
 func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
-	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
+	if !isSVGElementNode(n) {
 		return false
 	}
 	switch key {
