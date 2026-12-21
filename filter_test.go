@@ -59057,3 +59057,48 @@ func TestSVGFilterRasterInvocationPreservesEmptyDeclaredTileRegion(t *testing.T)
 		}
 	}
 }
+
+
+
+func TestCompositeFilterSurfacesLinearRGBMatchesExplicitConversion(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	a, b := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	colorsA := []color.RGBA{
+		{R: 220, G: 40, B: 10, A: 255},
+		{R: 70, G: 30, B: 20, A: 128},
+		{R: 12, G: 34, B: 56, A: 0},
+		{R: 5, G: 90, B: 140, A: 192},
+		{R: 180, G: 120, B: 60, A: 64},
+		{R: 1, G: 2, B: 3, A: 255},
+	}
+	colorsB := []color.RGBA{
+		{R: 20, G: 80, B: 160, A: 128},
+		{R: 40, G: 100, B: 200, A: 192},
+		{R: 90, G: 10, B: 30, A: 0},
+		{R: 180, G: 60, B: 20, A: 255},
+		{R: 20, G: 40, B: 80, A: 96},
+		{R: 250, G: 100, B: 5, A: 64},
+	}
+	for i := range colorsA {
+		a.SetRGBA(bounds.Min.X+i%bounds.Dx(), bounds.Min.Y+i/bounds.Dx(), colorsA[i])
+		b.SetRGBA(bounds.Min.X+i%bounds.Dx(), bounds.Min.Y+i/bounds.Dx(), colorsB[i])
+	}
+	for _, op := range []string{"over", "in", "out", "atop", "xor", "lighter", "arithmetic"} {
+		for _, coefficients := range [][4]float64{{0, 1, 0, 0}, {0.25, 0.5, 0.75, 0.1}} {
+			got := image.NewRGBA(bounds)
+			wantA, wantB, want := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+			convertFilterSurfaceColorSpace(wantA, a, true)
+			convertFilterSurfaceColorSpace(wantB, b, true)
+			compositeFilterSurfaces(want, wantA, wantB, op, coefficients)
+			convertFilterSurfaceColorSpace(want, want, false)
+			compositeFilterSurfacesLinearRGB(got, a, b, op, coefficients)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					if actual, expected := got.RGBAAt(x, y), want.RGBAAt(x, y); actual != expected {
+						t.Errorf("%s coefficients %v pixel (%d,%d) = %#v, want %#v", op, coefficients, x, y, actual, expected)
+					}
+				}
+			}
+		}
+	}
+}
