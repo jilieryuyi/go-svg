@@ -2344,6 +2344,6 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 ## L2575 — Transparent RGB across Filter primitive boundary (2026-12-21)
 
-- Added a parsed-SVG integration regression: `feColorMatrix` retains RGB while setting alpha to zero, then `feComponentTransfer` restores alpha and applies gamma in both `linearRGB` and `sRGB`.
+- Added a parsed-SVG integration regression: arithmetic `feComposite` creates non-zero RGB with zero alpha, then `feComponentTransfer` restores alpha and applies gamma in both `linearRGB` and `sRGB`. The fixture uses `k2=1`, `k3=-1` against opaque black.
 - Verifies visible outputs and a color-space-dependent difference, exercising named-result handoff between primitives.
 - Commit: `bbfc9841`. Exact-HEAD CI and test execution remain pending; no protocol coverage increase is claimed before validation.
