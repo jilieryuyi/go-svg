@@ -234,3 +234,11 @@
 - 根据 SVG 1.1 Basic Data Types 的 `number-optional-number` 与 list-of-numbers 语法，两个 number 之间必须使用 comma-wsp；正负号不能独立充当分隔符。
 - 修订旧用例：`order=3+2` 与 kernelMatrix 邻接正负数改为拒绝；合法逗号/空白分隔的有符号数保留；`order=2 10` 与 `2e0 3` 作为合法值验证；移除将合法但系数数量不匹配的列表误判为词法错误的断言。
 - 仅修改既有 `filter_test.go`，无生产代码和新测试文件。需重新运行 focused/full tests、gofmt、vet 与 CI。
+
+### DEV-017：SVG 数值解析拒绝非零值 float64 下溢
+
+- 状态：**实现与回归测试已提交；执行/CI 待验证**
+- 代码提交：`40e00c9ddb64c9e85e4f4cb80466b71bbe89faaa`。
+- `strconv.ParseFloat` 对过小的非零十进制/科学计数法值可能返回 `0, nil`；这会把极小非零 divisor 错当成显式零并触发 SVG 2 默认 divisor 语义。
+- 在共享 SVG filter number parser 中识别 mantissa 非零但 float64 结果为零的 underflow，并返回错误；显式零及零 mantissa 仍保留为合法零。
+- 在既有 `filter_test.go` 补充 divisor、kernelMatrix 系数和 bias 的 underflow 回归；无新增测试文件。需验证对其他 filter 数值属性的兼容性，并运行全量测试/vet/CI。
