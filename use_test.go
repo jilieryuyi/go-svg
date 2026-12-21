@@ -6049,6 +6049,86 @@ func TestUseObjectBoundingBoxFilterTurbulenceIncludesPlacementExactlyOnce(t *tes
 	}
 }
 
+func TestUseUserSpaceOnUseFilterPercentagePlacementMatchesExplicitGroup(t *testing.T) {
+	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+		<defs>
+			<g id="percentage-filter-target"><rect width="4" height="4" fill="navy"/></g>
+			<filter id="percentage-filter" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+				x="0" y="0" width="100%" height="100%">
+				<feFlood x="0" y="0" width="4" height="4" flood-color="white"/>
+			</filter>
+		</defs>
+		<use href="#percentage-filter-target" x="25%" y="25%" filter="url(#percentage-filter)"/>
+	</svg>`
+	const referenceSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+		<defs>
+			<filter id="percentage-filter" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+				x="0" y="0" width="100%" height="100%">
+				<feFlood x="0" y="0" width="4" height="4" flood-color="white"/>
+			</filter>
+		</defs>
+		<g transform="translate(6 5)" filter="url(#percentage-filter)">
+			<rect width="4" height="4" fill="navy"/>
+		</g>
+	</svg>`
+	combined, err := Render([]byte(combinedSVG), Options{Width: 24, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(use percentage filter placement): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 24, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(translated group percentage filter reference): %v", err)
+	}
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 24; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("use percentage filter placement differs from translated group at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
+func TestUseUserSpaceOnUseFilterEmPlacementMatchesExplicitGroup(t *testing.T) {
+	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<defs>
+			<g id="em-filter-target"><rect width="4" height="4" fill="navy"/></g>
+			<filter id="em-filter" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+				x="0" y="0" width="32" height="24">
+				<feFlood x="0" y="0" width="4" height="4" flood-color="white"/>
+			</filter>
+		</defs>
+		<use href="#em-filter-target" x="2em" y="1em" font-size="10" filter="url(#em-filter)"/>
+	</svg>`
+	const referenceSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<defs>
+			<filter id="em-filter" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+				x="0" y="0" width="32" height="24">
+				<feFlood x="0" y="0" width="4" height="4" flood-color="white"/>
+			</filter>
+		</defs>
+		<g transform="translate(20 10)" filter="url(#em-filter)">
+			<rect width="4" height="4" fill="navy"/>
+		</g>
+	</svg>`
+	combined, err := Render([]byte(combinedSVG), Options{Width: 32, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(use em filter placement): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 32, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(translated group em filter reference): %v", err)
+	}
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 32; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("use em filter placement differs from translated group at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
 func TestUseUserSpaceOnUseFilterPrimitiveRegionIncludesHostTransform(t *testing.T) {
 	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
 		<defs>
