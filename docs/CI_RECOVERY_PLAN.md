@@ -564,3 +564,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - #19037's Test log also retains independent ClipPath, Pattern, marker, stroke/path, CSS, viewport/use, and parsing failures. Avoid a broad one-shot patch. The total top-level failure count is a diagnostic count, not a coverage percentage.
 - Next: (1) diagnose the direct SourceGraphic probe independently; (2) isolate the affine filterRes path by tracing the exact mapping from nested SVG user coordinates through device coordinates into filter raster coordinates; (3) fix nested viewport publication; (4) then tackle feImage/Pattern snapshot ownership and ClipPath budget/reference cases. Every source batch must have its own exact-head CI run.
 - Current status: #19037 Test failed / Vet passed; no overall SVG protocol coverage percentage is reported.
+
+
+## 2026-12-22 — SourceGraphic probe inherited-style correction
+
+- Root cause found in `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop`: the test called `renderNode` and `applySVGFilter` with zero-value `svgStyle{}. That is not the renderer's normal initial SVG style: zero opacity and fill-opacity make the explicit white target transparent. The SVG namespace correction alone could not fix this.
+- Updated the test to compute `targetStyle := inheritedSVGStyleForNode(target)` once and pass the same initialized inherited style to both the independent SourceGraphic probe and filter execution. This keeps the test's direct render context aligned with normal renderer defaults; production behavior is unchanged.
+- Code commit: `ba286ef86ac025c027ffb867e78af42fba38a56d`. Await exact-head CI before marking the test fixed.
+- Next priority remains affine `filterRes` BackgroundAlpha/BackgroundImage coordinate mapping, followed by nested SVG viewport capture and nested feImage/Pattern snapshot ownership.
