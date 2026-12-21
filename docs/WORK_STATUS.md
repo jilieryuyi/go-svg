@@ -1584,3 +1584,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI #18817 (`50762506355`) for `e0829dbd` is now executing: checkout and Go setup passed, `go test ./...` in progress, Vet pending. No final result or job logs are available yet.
 - The test commit is limited to five expected-pixel/comment updates in `background_test.go`; no production renderer change. One stale failure diagnostic string in the chained BackgroundAlpha/BackgroundImage test was identified; defer its cleanup until this run completes so the current CI validates a stable SHA.
 - Keep Background/Filter C5 and full SVG protocol acceptance open. Next: retrieve full logs, fix demonstrated failures, correct the stale diagnostic, and validate again.
+
+
+## 2026-12-21 — Latest Background scope change and validation
+
+- CI #18817 (`50762506355`, SHA `e0829dbd`) finished with `go test ./...` failure and `go vet ./...` success. The test log contains 3,084 failure records spanning multiple independent clusters: Background/Pattern/feImage, ClipPath, CSS, geometry, and Use/viewport. The five adjusted blend assertions were not individually reported as failures, but the composed-affine background test still fails an outside-region check.
+- Implemented the nearest-`new` hard-boundary correction in `seedCurrentBackgroundScope`; added two table-driven regression cases in `background_test.go` for nearest ancestor scopes that are unavailable or have not initialized a surface. Also fixed the stale blend failure diagnostic text.
+- Commits: `d4359acf`, `8e79c374`, `a03e5084`. New exact-HEAD CI run `50763808174` is queued. Do not mark Background Inputs C5 or SVG protocol coverage complete; next step is to retrieve the new CI result and then isolate remaining failures by subsystem.
