@@ -6004,8 +6004,8 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		sx, sy, err := parseFilterDeviationAttribute(primitive, "stdDeviation")
 		if err != nil { return image.Rectangle{}, false, err }
 		if sx > 64 || sy > 64 { return image.Rectangle{}, false, fmt.Errorf("SVG filter blur deviation exceeds limit") }
-		edgeMode := strings.TrimSpace(primitive.attrs["edgeMode"])
-		if edgeMode == "" { edgeMode = "none" }
+		edgeMode, enumErr := parseFilterEnumAttribute(primitive, "edgeMode", "none")
+		if enumErr != nil { return image.Rectangle{}, false, enumErr }
 		if edgeMode != "none" && edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" {
 			return image.Rectangle{}, false, fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
 		}
