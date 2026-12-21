@@ -1025,3 +1025,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - CI #18817 (`50762506355`) has advanced from queue to execution for source commit `e0829dbd029ba0f4786b8946014911204ed330ee`: checkout and Go setup passed; `go test ./...` is currently running; Vet has not started. Keep the acceptance gate open until both steps finish.
 - Reviewed the exact test-only diff. Five Background/Filter pixel assertions and their explanatory comments changed; no production renderer files changed. One diagnostic string in the chained-input test still contains its former expected-value wording and should be corrected in a follow-up after this run completes, so the in-flight CI remains attributable to one source revision.
+
+
+## 2026-12-21 — Background scope boundary correction and CI failure analysis
+
+- CI #18817 (`50762506355`) for `e0829dbd` completed: `go test ./...` failed after about 151 seconds; `go vet ./...` passed. The log contains 3,084 `--- FAIL` records across a large set of test groups, so this is not a narrowly isolated failure. The five recently corrected blend assertions were not among the reported failures, but `TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion` still fails an outside-region pixel assertion. Other Background/Pattern/feImage, ClipPath, CSS, geometry, and Use/viewport groups also fail; do not attribute the full suite to the blend expectation patch.
+- Source audit found a concrete inconsistency: `activeBackgroundFrame` treats the nearest `enable-background:new` as a hard boundary when unavailable, while `seedCurrentBackgroundScope` skipped an uninitialized intermediate `new` frame and searched farther ancestors. Changed seeding to stop at the nearest ancestor `new` frame, inheriting its canvas only when that frame is available and initialized. Added grouped table-driven regressions for unavailable and available-but-uninitialized nearest scopes in `background_test.go`.
+- Corrected the stale chained-background blend failure diagnostic to describe the actual alpha-aware pixel.
+- Source/test commits: `d4359acf` (scope boundary fix), `8e79c374` (regression), `a03e5084` (diagnostic). Exact-HEAD validation is queued as run `50763808174`; acceptance remains open until its test and vet results are retrieved.
