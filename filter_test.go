@@ -58742,3 +58742,29 @@ func TestFilterPrimitiveInputRegionStandardInputsForceFilterRegionDefault(t *tes
 		})
 	}
 }
+
+
+func TestSVGFilterPrimitiveDeclaredRegionPreservesFilterClippedTileOrigin(t *testing.T) {
+	viewport := image.Rect(0, 0, 8, 4)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "8", "height": "4",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feFlood", attrs: map[string]string{
+		"x": "-2", "y": "1", "width": "4", "height": "2",
+	}}
+	clipped, err := svgFilterPrimitiveRegion(viewport, viewport, viewport, target, filter, primitive, identity(), nil, 8, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	declared, err := svgFilterPrimitiveDeclaredRegion(viewport, viewport, viewport, target, filter, primitive, identity(), nil, 8, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if clipped != image.Rect(0, 1, 2, 3) {
+		t.Fatalf("clipped primitive region = %v, want (0,1)-(2,3)", clipped)
+	}
+	if declared != image.Rect(-2, 1, 2, 3) {
+		t.Fatalf("declared primitive region = %v, want (-2,1)-(2,3) to preserve tile phase", declared)
+	}
+}
