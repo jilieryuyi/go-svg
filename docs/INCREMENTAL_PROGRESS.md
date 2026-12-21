@@ -3116,3 +3116,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19038 (`50849856995`) completed with **failure** on older source SHA `ba286ef86ac025c027ffb867e78af42fba38a56d`. Its log still reports the affine BackgroundImage/BackgroundAlpha filterRes mismatches, nested feImage/Pattern retry and snapshot failures, and the nested viewport publication regression. This run does not include the later viewport isolation fix (`d1526cd9`) or the latest test expectation correction (`5e57f8f2`), so it cannot validate either change.
 - Run #19041 (`50852802324`) for source SHA `5e57f8f211950b2c02a53ff946dadcbb995189d5` remains **pending** with no jobs created yet. It is the first run containing all current source changes.
 - REC-01 is no longer merely queued: the old SourceGraphic fixture's exact-head run failed, but its diagnostics still include many unrelated background/filter cases. Need separate failure signatures before changing that test again. No claim of test or vet success.
+
+
+
+## L2648 — feMerge subregion regression assertion corrected (2026-12-22)
+
+- Inspected the #19038 failure detail for `TestNestedFeImageFeMergeHonorsExplicitPrimitiveSubregion`. Outside the declared `feMerge` subregion, the renderer returned `color.RGBA{R:128, G:0, B:0, A:128}`, which is the correct premultiplied representation of a 50%-opacity red backdrop in Go's `image.RGBA`. The test incorrectly required an unassociated red channel near 255 while reading `RGBAAt` (premultiplied channels), so it falsely reported unchanged backdrop pixels as failures.
+- Corrected the existing grouped assertion in `background_test.go` to expect red in the 127–129 premultiplied range with alpha 127–129. This is a test-oracle correction; no feMerge production change was made.
+- Source commit: `f11cf9bdbebd0b5d389aa8f42e5414555b07b807`. New CI run is expected from this push; validation remains pending until exact SHA is executed.
+- Remaining feImage static Pattern retry failure is still a real unresolved case (`retried nested feImage did not render the static Pattern`). It is not conflated with the corrected feMerge assertion.
