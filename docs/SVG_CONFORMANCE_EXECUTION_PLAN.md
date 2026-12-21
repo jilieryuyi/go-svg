@@ -321,3 +321,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - No production change: the affine mapping remains algebraically consistent for these cases.
 - Commit: `0a026341f8f262db7d9d9414a0e97efd1cffd79c`.
 - Status: regression committed; exact-head CI pending. This validates coordinate invariance, not full stitched raster output equivalence after resampling.
+
+
+## feTurbulence StitchTiles end-to-end identity filterRes comparison — 2026-12-21
+
+- Added `TestSVGFilterTurbulenceStitchFilterResIdentityMatchesDefaultRaster` to the existing `filter_test.go`. It renders the same non-origin, non-square, four-octave stitched fractal-noise primitive once with implicit raster sizing and once with explicit identity `filterRes="24 18"`, then compares the complete RGBA byte output.
+- This closes the identity-raster end-to-end comparison slice for StitchTiles/filterRes and complements the affine-coordinate tests. It does not yet validate anisotropic or higher-resolution resampling behavior.
+- No production change; the new regression is awaiting exact-head CI.
+- Commit: `e306d3df63e14b8d8dffa769825e372ec3db3d56`.
+- Status: identity filterRes equivalence test committed; broader non-identity resampling conformance remains open.
