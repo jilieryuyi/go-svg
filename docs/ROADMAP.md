@@ -1684,3 +1684,20 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - #19027 (`e3a9440`) failed Test while Vet passed. BackgroundImage first-read and retry regressions remain unresolved; other Background/feImage/Pattern/Use/geometry families also fail.
 - #19028 was cancelled/superseded; #19029 (`63f5f00`) is pending with expanded diagnostic assertions. Background/Filter Effects and broader SVG protocol coverage remain incomplete.
+
+
+## 2026-12-22 — SVG protocol conformance recovery batch (incremental)
+
+This batch prioritizes executable evidence over nominal feature counts. CI failures do not stop the workstream; each failure family is isolated, fixed, and revalidated while independent work continues. Related tests stay in their existing module test files.
+
+| ID | Work item | Status | Completion |
+|---|---|---|---:|
+| REC-01 | Recheck exact-head CI for the initialized-style Background SourceGraphic probe; inspect diagnostics and close only the confirmed fixture/runtime issue | In progress; Run #19038 queued | 50% |
+| REC-02 | Establish a minimal affine nested-SVG filterRes backdrop edge fixture and normative sampling/clip contract before changing production sampling | Investigation; hypothesis only | 25% |
+| REC-03 | Trace and correct nested SVG viewport backdrop publication/leakage with grouped background_test.go coverage | Not started | 0% |
+| REC-04 | Isolate nested feImage/Pattern snapshot ownership, transparent-gap handling, cache generation/owner cleanup, and retry rollback | Not started | 0% |
+| REC-05 | Reconcile remaining independent ClipPath, Pattern, marker, stroke/path, CSS, viewport/use, and parser failure groups against clause-ledger entries | Not started | 0% |
+| REC-06 | Run exact-head go test ./... and go vet ./...; record each failure signature and rerun after each correction | Ongoing release gate | 10% |
+| REC-07 | Reconcile the fixed SVG 1.1/SVG 2 clause denominator and report coverage only from accepted, executed evidence | Blocked on evidence inventory | 0% |
+
+Acceptance rule: authored source/tests are not complete until exact-head CI executes them; a passing Vet job does not imply passing tests. Do not convert raw failure counts or authored-test counts into a protocol coverage percentage. A failed CI run is diagnostic input, not a reason to stop unrelated planned work.
