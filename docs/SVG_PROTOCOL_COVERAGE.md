@@ -16860,3 +16860,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Retry-budget test now reflects the production allocation contract: in the identity/device-raster path BackgroundImage borrows the immutable backdrop snapshot; BackgroundAlpha is materialized separately. The test now fails at the intended second primitive output allocation.
 - Repeated BackgroundImage lookup test's independent SourceGraphic probe now carries the SVG namespace, so it tests backdrop lookup rather than a non-renderable unnamespaced synthetic node.
 - Commits: `015032617676f7c388fa08125d3cdeb75b47d75a`, `f3cb7add692cd7917f72346d589d493b90339ca5`. Exact-head Run #19037 pending; not yet validated by CI.
+
+
+### CI #19030 diagnostic evidence and exact-head revalidation (2026-12-22)
+
+- Inspected the downloaded test diagnostic: 1,533 top-level failure records across multiple modules; Vet passed. Background signatures include affine/filterRes BackgroundAlpha/Image sample mismatches, nested viewport backdrop leakage, and nested feImage/Pattern snapshot isolation. This run is on older SHA `08dd7d65` and is not the validation run for the two subsequent Background test-fixture corrections.
+- Run #19037 (`50847654416`, SHA `f3cb7add692cd7917f72346d589d493b90339ca5`) has started with Test in progress and Vet pending. No protocol clause is promoted to complete; overall SVG protocol coverage remains unquantified.
