@@ -1252,3 +1252,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commit `06eb7f913cd9e420a1b3ff3b9653d5b39468ea8f`; exact-head Run #19015 pending. #19014 cancelled before execution.
 - Acceptance remains pending until `TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping`, the non-zero viewBox meet case, and the complete suite pass on this exact SHA.
 - **Status:** feImage viewport-fitting defect fixed in source, awaiting CI. Filter Effects coverage remains in progress; no global coverage percentage claimed.
+
+## L2598 — Regression fixture now conflicts referenced-root alignment deliberately
+
+- Strengthened `TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping` in the existing `filter_test.go` module group: the referenced SVG root explicitly sets `preserveAspectRatio="xMidYMid meet"`; host `feImage` cases request the three horizontal `slice` alignments. This directly tests the identified ownership rule rather than only relying on the referenced root's default.
+- Test commit `b8c173b359de36eb8d87c287e53e7112376b1626`; exact-head Run #19016 pending. Production fix remains `06eb7f9`.
+- #19015 was cancelled by a later push. #19012 remains active on its earlier SHA; its test log endpoint returned BlobNotFound while running, so no outcome can be stated.
+- **Status:** targeted regression guard added; feImage implementation and full suite remain unverified. Do not mark the clause complete until exact-head Test/Vet and complete suite pass.
