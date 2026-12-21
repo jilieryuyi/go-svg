@@ -1902,3 +1902,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 在既有 `background_test.go` 中增加 `TestBackgroundSnapshotSecondAllocationFailureRollsBackLazyOwnerSurface`：精确预留一个 2×2 surface 的预算，确保 owner surface 分配成功而 snapshot 分配失败，并断言 frame 身份、surface/release、generation 与像素计数全部回到调用前状态。没有新增测试文件。
 - 代码提交：`19f9a43f`；新增测试：`d836604a`；随后修正回滚条件，确保只回滚本次新建的 owner surface：`a50d57b7`。最终验证必须针对最新 HEAD，而非中间提交。
 - 状态：生产修复与定向回归测试已提交；本地未能运行 Go 测试，等待最新 HEAD 的 GitHub Actions Test/Vet 结果。其他 Background 重试发布、feImage 像素预算、Pattern 缓存与 filterRes 仿射问题仍未解决。
+
+
+### Background 捕获提交边界的失败回滚 — 2026-12-22
+
+- 沿用快照分配失败的事务性审查，检查 `renderNodeWithBackgroundCapture`：它在渲染子节点前会为 owner 惰性创建 Background surface，再分配隔离 layer。旧实现若 layer 分配失败，或子节点渲染中途返回错误，会留下本次刚创建的空 owner surface 及 generation 增量；可见目标虽未提交，预算/Scope 状态却已改变。
+- 已为捕获过程增加提交边界：记录 owner 原有 surface 与 generation；仅当本次捕获新建 owner surface 时，在 layer 分配失败或子节点渲染失败时回滚；既有 owner surface 不会被释放。只有子节点完整渲染、目标层与 backdrop 均成功发布后才标记提交。
+- 在既有 `background_test.go` 新增 `TestBackgroundCaptureFailureRollsBackNewOwnerSurface`，覆盖 layer 二次分配失败及子节点因非有限变换失败两条路径，并检查 owner surface/release/generation、临时像素计数和目标像素均未泄漏或部分提交。
+- 代码提交：`f4217f0e`；回归测试提交：`bc736c17`。本轮未能在本地运行 Go 测试；必须检查最新提交对应的 Actions，不能将提交视为通过验证。
+- 状态：Background 快照失败回滚与捕获失败回滚均已实现；成功发布、事务重试、feImage 预算、Pattern 缓存与 filterRes 问题仍需继续审查。
