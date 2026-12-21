@@ -393,3 +393,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 ### L2617 current runner queue
 
 - Run #19025 (`50840135458`) is queued for exact code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`; job `156909830014` has not started. The documentation-only updates after the code commit are path-ignored by CI. No current-head test or Vet pass is claimed.
+
+
+## L2618 — CI queue and Background repeated-read diagnostic (2026-12-22)
+
+- Exact Run #19025 remains queued with no Test job steps started; head code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`. Documentation-only follow-up commits are path-ignored by Go CI.
+- Prior #19024 failure log gives exact transparent output for repeated BackgroundImage reads (actual all-zero RGBA vs non-zero expected). Source inspection confirms active-scope selection and invocation-entry capture are present; therefore do not retry the same speculative dual-input initialization patch.
+- Next: instrument/cover the dependency plan, SourceGraphic allocation, first composite input bytes, and primitive commit boundary; fix only the first proven divergence. Continue other independent SVG protocol work while CI is queued. No passing result claimed.
