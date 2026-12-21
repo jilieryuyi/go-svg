@@ -1754,9 +1754,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 			}
 		}
-		defaultPrimitiveRegion := svgFilterRasterPrimitiveInputRegion(invocation.context, p, invocation.currentRegion, region, invocation.resultRegions)
+		defaultPrimitiveRegion := svgFilterRasterPrimitiveInputRegion(invocation.context, p, invocation.currentTileRegion, region, invocation.resultTileRegions)
 		primitiveRegion, regionErr := svgFilterRasterPrimitiveRegion(invocation.context, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
 		if regionErr != nil { return regionErr }
+		declaredPrimitiveRegion, declaredRegionErr := svgFilterRasterPrimitiveDeclaredRegion(invocation.context, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
+		if declaredRegionErr != nil { return declaredRegionErr }
 		var out *image.RGBA
 		var release func()
 			renderLightingLattice := func(parameters svgFilterLightingParameters, transform matrix, colorSpace string, specular bool) error {
@@ -1938,7 +1940,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if err != nil {
 				return err
 			}
-			tileInputRegion := svgFilterRasterTileInputRegion(invocation.context, p.attrs["in"], invocation.currentRegion, region, invocation.resultRegions)
+			tileInputRegion := svgFilterRasterTileInputRegion(invocation.context, p.attrs["in"], invocation.currentTileRegion, region, invocation.resultTileRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
 			in2, inputErr := lookupSecondaryInput(p.attrs["in2"])
@@ -2369,7 +2371,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
 			resultName := trimSVGWhitespace(p.attrs["result"])
-			if commitErr := invocation.commitPrimitive(out, primitiveRegion, resultName, release); commitErr != nil { return commitErr }
+			if commitErr := invocation.commitPrimitiveWithDeclaredRegion(out, primitiveRegion, declaredPrimitiveRegion, resultName, release); commitErr != nil { return commitErr }
 			pendingRelease = nil
 			return nil
 		}()
@@ -2645,6 +2647,17 @@ func filterPrimitiveDefaultBounds(region image.Rectangle, transform matrix) (flo
 }
 
 func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budgets ...*temporarySurfaceBudget) (image.Rectangle, error) {
+	return svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion, target, filter, primitive, m, ids, viewportWidth, viewportHeight, true, budgets...)
+}
+
+// svgFilterPrimitiveDeclaredRegion returns the primitive's geometric subregion
+// before Filter Region clipping. feTile needs this rectangle as its stable
+// period and phase origin even when only part of its pixels remain available.
+func svgFilterPrimitiveDeclaredRegion(viewport, filterRegion, defaultRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budgets ...*temporarySurfaceBudget) (image.Rectangle, error) {
+	return svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion, target, filter, primitive, m, ids, viewportWidth, viewportHeight, false, budgets...)
+}
+
+func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, clipToFilter bool, budgets ...*temporarySurfaceBudget) (image.Rectangle, error) {
  var budget *temporarySurfaceBudget
  if len(budgets)>0 { budget=budgets[0] }
 	if target == nil {
@@ -2686,12 +2699,15 @@ func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectan
 	// actual destination. Callers normally pass an already-clipped filter
 	// region, but intersect here as a defensive invariant for direct callers
 	// and future filter-region implementations.
-	filterRegion = filterRegion.Intersect(viewport)
-	if filterRegion.Empty() {
+	clippedFilterRegion := filterRegion.Intersect(viewport)
+	if clippedFilterRegion.Empty() {
 		return image.Rectangle{}, nil
 	}
 	if strings.TrimSpace(primitive.attrs["x"]) == "" && strings.TrimSpace(primitive.attrs["y"]) == "" && strings.TrimSpace(primitive.attrs["width"]) == "" && strings.TrimSpace(primitive.attrs["height"]) == "" {
-		return defaultRegion.Intersect(filterRegion).Intersect(viewport), nil
+		if clipToFilter {
+			return defaultRegion.Intersect(clippedFilterRegion).Intersect(viewport), nil
+		}
+		return defaultRegion, nil
 	}
 	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
 	if err != nil { return image.Rectangle{}, err }
@@ -2746,7 +2762,7 @@ func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectan
 	}
 	if needsInputDefaults {
 		var inverseErr error
-		defaultBounds, inverseErr = filterPrimitiveDefaultBounds(defaultRegion.Intersect(filterRegion), base)
+		defaultBounds, inverseErr = filterPrimitiveDefaultBounds(defaultRegion.Intersect(clippedFilterRegion), base)
 		if inverseErr != nil {
 			return image.Rectangle{}, inverseErr
 		}
@@ -2762,12 +2778,23 @@ func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectan
 	if w <= 0 || h <= 0 { return image.Rectangle{}, nil }
 	b, valid := transformedFilterBounds(base, x, y, w, h)
 	if !valid { return image.Rectangle{}, fmt.Errorf("non-finite SVG filter primitive region") }
-	minX := math.Max(float64(filterRegion.Min.X), b.minX)
-	minY := math.Max(float64(filterRegion.Min.Y), b.minY)
-	maxX := math.Min(float64(filterRegion.Max.X), b.maxX)
-	maxY := math.Min(float64(filterRegion.Max.Y), b.maxY)
+	minX, minY, maxX, maxY := b.minX, b.minY, b.maxX, b.maxY
+	if clipToFilter {
+		minX = math.Max(float64(clippedFilterRegion.Min.X), minX)
+		minY = math.Max(float64(clippedFilterRegion.Min.Y), minY)
+		maxX = math.Min(float64(clippedFilterRegion.Max.X), maxX)
+		maxY = math.Min(float64(clippedFilterRegion.Max.Y), maxY)
+	}
 	if maxX <= minX || maxY <= minY { return image.Rectangle{}, nil }
-	return image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxX)), int(math.Ceil(maxY))).Intersect(viewport), nil
+	limit := float64(int(^uint(0) >> 1))
+	if minX < -limit || minY < -limit || maxX > limit || maxY > limit {
+		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region exceeds integer bounds")
+	}
+	bounds := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxX)), int(math.Ceil(maxY)))
+	if clipToFilter {
+		return bounds.Intersect(viewport), nil
+	}
+	return bounds, nil
 }
 
 
@@ -6035,15 +6062,23 @@ func svgFilterDeviceMatrix(space svgFilterRasterSpace, userToRasterMatrix matrix
 // budget viewport origin remain in SVG user units: percentages are resolved
 // before the composed transform maps them into raster coordinates.
 func svgFilterRasterPrimitiveRegion(context svgFilterSurfaceContext, defaultRegion image.Rectangle, target, filter, primitive *svgNode, userToDevice matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget) (image.Rectangle, error) {
+	return svgFilterRasterPrimitiveRegionMode(context, defaultRegion, target, filter, primitive, userToDevice, ids, viewportWidth, viewportHeight, true, budget)
+}
+
+func svgFilterRasterPrimitiveDeclaredRegion(context svgFilterSurfaceContext, defaultRegion image.Rectangle, target, filter, primitive *svgNode, userToDevice matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget) (image.Rectangle, error) {
+	return svgFilterRasterPrimitiveRegionMode(context, defaultRegion, target, filter, primitive, userToDevice, ids, viewportWidth, viewportHeight, false, budget)
+}
+
+func svgFilterRasterPrimitiveRegionMode(context svgFilterSurfaceContext, defaultRegion image.Rectangle, target, filter, primitive *svgNode, userToDevice matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, clipToFilter bool, budget *temporarySurfaceBudget) (image.Rectangle, error) {
 	rasterMatrix, err := svgFilterRasterMatrix(context.rasterSpace, userToDevice)
 	if err != nil {
 		return image.Rectangle{}, err
 	}
-	return svgFilterPrimitiveRegion(
+	return svgFilterPrimitiveRegionMode(
 		context.rasterBounds(), context.rasterBounds(),
 		context.deviceRectToRaster(defaultRegion),
 		target, filter, primitive, rasterMatrix, ids,
-		viewportWidth, viewportHeight, budget,
+		viewportWidth, viewportHeight, clipToFilter, budget,
 	)
 }
 
@@ -6140,8 +6175,10 @@ type svgFilterRasterInvocation struct {
 	sourceAlpha   *image.RGBA
 	current       *image.RGBA
 	currentRegion image.Rectangle
+	currentTileRegion image.Rectangle
 	results       map[string]*image.RGBA
 	resultRegions map[string]image.Rectangle
+	resultTileRegions map[string]image.Rectangle
 	releases      []func()
 	primitiveCount int
 	closed        bool
@@ -6159,7 +6196,9 @@ func newSVGFilterRasterInvocation(context svgFilterSurfaceContext, sourceDevice 
 		budget: budget,
 		results: make(map[string]*image.RGBA),
 		resultRegions: make(map[string]image.Rectangle),
+		resultTileRegions: make(map[string]image.Rectangle),
 		currentRegion: context.rasterBounds(),
+		currentTileRegion: context.rasterBounds(),
 	}
 	if sourceDevice == nil {
 		return invocation, nil
@@ -6172,6 +6211,7 @@ func newSVGFilterRasterInvocation(context svgFilterSurfaceContext, sourceDevice 
 	invocation.sourceRelease = release
 	invocation.current = source
 	invocation.currentRegion = context.rasterBounds()
+	invocation.currentTileRegion = context.rasterBounds()
 	invocation.releases = append(invocation.releases, release)
 	return invocation, nil
 }
@@ -6233,6 +6273,10 @@ func (invocation *svgFilterRasterInvocation) ownSurface(surface *image.RGBA, rel
 // CommitPrimitive transfers ownership of a completed raster surface to the
 // invocation and advances CURRENT plus the optional named result atomically.
 func (invocation *svgFilterRasterInvocation) commitPrimitive(surface *image.RGBA, region image.Rectangle, resultName string, release func()) error {
+	return invocation.commitPrimitiveWithDeclaredRegion(surface, region, region, resultName, release)
+}
+
+func (invocation *svgFilterRasterInvocation) commitPrimitiveWithDeclaredRegion(surface *image.RGBA, region, declaredRegion image.Rectangle, resultName string, release func()) error {
 	if invocation == nil || invocation.closed {
 		return fmt.Errorf("SVG filter raster invocation is closed")
 	}
@@ -6258,10 +6302,12 @@ func (invocation *svgFilterRasterInvocation) commitPrimitive(surface *image.RGBA
 	}
 	invocation.current = surface
 	invocation.currentRegion = region
+	invocation.currentTileRegion = declaredRegion
 	invocation.primitiveCount++
 	if resultName = trimSVGWhitespace(resultName); resultName != "" {
 		invocation.results[resultName] = surface
 		invocation.resultRegions[resultName] = region
+		invocation.resultTileRegions[resultName] = declaredRegion
 	}
 	return nil
 }
@@ -6281,8 +6327,10 @@ func (invocation *svgFilterRasterInvocation) Close() {
 	invocation.sourceRelease = nil
 	invocation.sourceAlpha = nil
 	invocation.current = nil
+	invocation.currentTileRegion = image.Rectangle{}
 	invocation.results = nil
 	invocation.resultRegions = nil
+	invocation.resultTileRegions = nil
 }
 
 // releaseSourceGraphic ends the SourceGraphic lifetime after the primary
