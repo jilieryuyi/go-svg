@@ -3372,3 +3372,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `03b9d91451bb20ec4d12db85da52d4487c23c9ce`; exact-head Actions lookup returned no run. Test/Vet and renderer parity are still unverified.
 - No overall protocol coverage percentage advanced.
 - Next: negative fractional coordinates, reflected transforms, empty intersections, and exact-head CI follow-up.
+
+## L2555 — reflected fractional primitive bounds and empty intersections (2026-12-22)
+
+- Added grouped `TestSVGFilterPrimitiveRegionReflectionAndEmptyIntersection` to existing `filter_test.go`.
+- Covers negative-direction reflection, fractional edge rounding, and a fully disjoint Filter Region producing an empty result.
+- Test commit: `6bd6709d16f67d98e6d36298a7eb6c5fba4e6f64`; exact-head Actions lookup found a run, still requiring completed Test/Vet inspection.
+- No runtime or independent renderer acceptance claimed; global coverage percentage unchanged.
+- Next: rotated/skewed default input inverse mapping, singular/near-singular transform handling, then advance other SVG protocol modules.
