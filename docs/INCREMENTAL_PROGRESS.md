@@ -3499,3 +3499,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Together with L2855, this covers both the primitive tile extent being independent of raster bounds and the invariance of shared primitive samples as filterRes density changes.
 - **Validation:** test authored but not executed locally. CI for the previous test batch was pending; this latest test commit needs its own completed run.
 - **Next:** add a public SVG fixture comparing filterRes resolutions and transformed targets; investigate Actions cancellations and continue auditing SVG protocol gaps beyond feTurbulence.
+
+
+## L2857 — Stop cancelling active CI runs during incremental development (2026-12-22)
+
+- Audited `.github/workflows/go.yml` after repeated Actions runs were marked `cancelled` before the test job started.
+- Root cause: workflow concurrency used `cancel-in-progress: true`; each rapid push to `main` superseded the active run. This matched the observed cancellation pattern and prevented a stable test/vet result.
+- Changed concurrency to `cancel-in-progress: false`. An active run now finishes; GitHub may retain the newest pending run for the same ref. This avoids terminating the only active validation job during incremental commits.
+- **Validation:** workflow change committed; the first run using the new policy is pending/queued and must be observed to completion. No test pass is claimed.
+- **Next:** monitor the exact-head run; if it completes, inspect test and vet results. Continue transformed Stitch geometry/reference tests after validation.
