@@ -1313,3 +1313,12 @@ Last updated: 2026-12-21
 - The combined BackgroundImage/BackgroundAlpha fixture now reserves the correct 12-pixel sequence before forcing the later primitive allocation to fail.
 - Exact-SHA CI pending. This corrects test reachability; production retry/resource cleanup remains unverified and open.
 
+
+
+## L2592 — CI failure-cluster review (2026-12-21)
+
+- Rechecked the full Run #18802 Go Test log. The repeated BackgroundAlpha graph performs two sequential `in` composites, explaining the observed alpha of 64. Two allocation-failure fixtures were corrected in `cc998f3a` so their later CURRENT-consuming primitive keeps the backdrop input path live; this has not yet been validated by CI.
+- Run #18803 (`0421e226`) and #18804 (`cc998f3a`) remain in progress; no final CI result is claimed.
+- Remaining failures span distinct groups: BackgroundAlpha/SourceAlpha retry publication, nested backdrop and Pattern cache isolation, transformed backdrop sampling and primitive regions, and ClipPath/`<use>` geometry/cascade/reference limits.
+- Next: use #18804's exact-SHA log to determine whether the corrected allocation tests hit the intended budget boundary, then isolate retry publication separately. No production ownership changes until the failing path is established.
+
