@@ -792,3 +792,15 @@
 - 历史 Run #19266（SHA `334e20592ca5f20df265bf594d2c8197dbaa14af`）现已完成，结论为 **failure**：Go Test 失败，Go Vet 成功。失败日志覆盖 background/filter、clipPath、nested use、XML 等多个既有模块，不能据此认定本轮 filter primitive 改动导致全部失败，也不能将其忽略；需在后续精确 SHA 运行中区分回归与已有失败。
 - 本轮最新测试提交 `348fa6bb49d224b243262a05d9b4af4dcbcb3ae4` 对应 Run #19275，当前为 **pending**，jobs 为空，尚无可读取的新测试日志。
 - 验收状态继续保持“待验收”；不将旧 SHA 的 Go Vet 成功当作新 SHA 通过，也不把 pending 当作成功。
+
+
+## 2026-12-22 增量检查点：use host filter 坐标边界补充
+
+- 规范核对：Filter Effects 1 §8、§9.4 明确 filterUnits 的 userSpaceOnUse 以引用 filter 的宿主元素当前用户坐标系为准；primitiveUnits 同样定义 primitive 参数及 primitive 子区域的坐标系。SVG 2 §5.5.2 规定 use x/y 的补充平移在 transform 之后，并影响宿主 userSpaceOnUse filter。
+- 本批只增加既有 `use_test.go` 的对照测试，不改变生产代码：
+  - `TestUseUserSpaceOnUseFilterPercentagePlacementMatchesExplicitGroup`：x/y 为 25%，对照显式平移 group。
+  - `TestUseUserSpaceOnUseFilterEmPlacementMatchesExplicitGroup`：x/y 为 2em/1em，宿主 font-size 为 10，对照 translate(20,10)。
+  - `TestUseUserSpaceOnUseFilterTransformPrecedesSupplementalXY`：宿主 rotate(90 10 8) 与 use x/y=3/4，显式展开为 `rotate(90 10 8) translate(3 4)`，验证非交换矩阵顺序。
+- 测试提交：`e90744b6afe58744edf67f6d61b4b1ea44a85307`、`578cf992b49f3c392ffd7711fa65fe7ccb8d7f96`。
+- 本批之后最新测试 SHA：`578cf992b49f3c392ffd7711fa65fe7ccb8d7f96`。尚未获得该 SHA 的 Actions 运行结果；前序 #19273（SHA `a8a3acf`）仍显示 test step in_progress，#19275 与 #19276 因新 push 被取消。为避免继续取消排队运行，后续先合并一批测试/文档，再等待最新测试 SHA 的完整结果。
+- 下一步：扩展 em/ex 与百分比的边界组合；补充 use host userSpaceOnUse mask 的同类单位覆盖；旋转/缩放矩阵确认后再检查非零 viewBox 原点和嵌套 viewport；继续追踪旧 CI 中其他模块失败。
