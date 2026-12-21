@@ -16750,3 +16750,8 @@ Added `TestBackgroundRegionPreservesRotatedHalfOpenPixelCenters` as **implemente
 ### Background accumulation clipping under rotation/shear (2026-12-21)
 
 Added `TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak` as **implemented-unverified**. It exercises the actual accumulation boundary and rejects AABB false positives. It does not establish end-to-end transformed BackgroundAlpha correctness; that integration case remains open.
+
+
+### Rotated Background snapshot isolation and sibling accumulation (2026-12-21)
+
+Added `TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation` as **implemented-unverified**. It tests production snapshot copying, transform metadata retention, region clipping during subsequent sibling publication, restoration, and pixel-budget cleanup. This does not close the nested transformed SVG BackgroundAlpha integration case.
