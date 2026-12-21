@@ -16651,3 +16651,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Corrected L2606: a mutable pushed Background scope is not an immutable snapshot because nested SourceGraphic traversal can accumulate into it.
 - Current implementation copies the active Background surface before SourceGraphic rendering into an invocation-owned raster, charged to the temporary-surface budget. The invocation pins frame availability at entry so nested scopes cannot become a retroactive backdrop.
 - Commit: `48f423ffbf5b9b657f23543d817255241a8ffbdc`. CI pending. This remains a targeted change; conformance is not yet established.
+
+
+## L2608 — Budget-preserving entry-time backdrop materialization (2026-12-21)
+
+- The separate-copy implementation caused budget regressions and was replaced. Current code pre-materializes the same BackgroundImage or BackgroundAlpha raster the filter would normally allocate, before SourceGraphic traversal. Both inputs share the pinned BackgroundImage surface when both are required.
+- This preserves input timing without introducing a duplicate full-frame allocation. Exact-HEAD CI `50760420167` is queued; no conformance claim is made.
