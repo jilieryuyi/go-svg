@@ -75,3 +75,39 @@ func TestConvolveSampleRGBAEdgeModesOnSinglePixelAxis(t *testing.T) {
 		})
 	}
 }
+
+
+func TestConvolveSampleRGBAFractionalBilinearAtLeftAndRightEdges(t *testing.T) {
+	bounds := image.Rect(-2, 3, 1, 5)
+	src := image.NewRGBA(bounds)
+	values := [][]uint8{{10, 20, 30}, {40, 50, 60}}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: values[y-bounds.Min.Y][x-bounds.Min.X], A: 255})
+		}
+	}
+
+	tests := []struct {
+		name string
+		x float64
+		mode string
+		want float64
+	}{
+		{name: "left none", x: -2.5, mode: "none", want: 12.5},
+		{name: "left duplicate", x: -2.5, mode: "duplicate", want: 25},
+		{name: "left wrap", x: -2.5, mode: "wrap", want: 35},
+		{name: "left mirror", x: -2.5, mode: "mirror", want: 25},
+		{name: "right none", x: 0.5, mode: "none", want: 7.5},
+		{name: "right duplicate", x: 0.5, mode: "duplicate", want: 45},
+		{name: "right wrap", x: 0.5, mode: "wrap", want: 35},
+		{name: "right mirror", x: 0.5, mode: "mirror", want: 45},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := convolveSampleRGBA(src, tt.x, 3.5, tt.mode, false)
+			if math.Abs(got[0]-tt.want) > 1e-9 || got[3] < 0 || got[3] > 255 {
+				t.Fatalf("fractional edge sample at x=%g mode=%q = %v, want red=%g and valid alpha", tt.x, tt.mode, got, tt.want)
+			}
+		})
+	}
+}
