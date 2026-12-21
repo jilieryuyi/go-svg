@@ -212,3 +212,13 @@
 - Commit: `0496ee5602d43d437653b3fecc682185ea76bb40`.
 - **Status:** regression authored; no exact-head Test/Vet run was returned by the workflow lookup. Runtime validation 0%; independent browser/reference renderer validation 0%. No clause acceptance or global coverage percentage is awarded.
 - **Next:** obtain exact-head Actions status and execute the new test. Fix only reproducible failures. If it passes, add stylesheet-cascade and inherited-style checks for the same instance context, then continue Filter Effects primitive-region conformance. Keep tests grouped in `filter_test.go`.
+
+
+## L2535 — feImage Symbol CSS cascade precedence (2026-12-21)
+
+- Added `TestSVGFilterFeImageSymbolOverflowCascadePrecedence` to existing `filter_test.go`; no new test file and no production change.
+- Matrix covers stylesheet declarations overriding XML presentation attributes, ID specificity beating a later lower-specificity type rule, later declarations at equal specificity, and inline style overriding stylesheet declarations. Pixel output is compared against explicit visible/hidden controls; the fixture asserts the controls differ.
+- Test commit: `0f402555ee37f477072f113da0f92668fe593d7a`.
+- CI: preceding L2534 commit `0496ee5` has Run #18729 pending, with its only `test` job still queued and no steps. The L2535 exact-head workflow lookup returned no run; no Test/Vet result is available. Treat as unverified, not pass/failure.
+- Status: regression authored 100%; exact-head runtime 0%; Vet 0%; independent renderer comparison 0%; conformance acceptance open.
+- Next: obtain execution evidence for the current test head; then cover CSS inherited-property propagation from the feImage host separately from the referenced Symbol's own declarations. Continue with feImage document/image-reference and filter primitive subregion semantics without waiting for queued CI. Keep all tests in `filter_test.go`.
