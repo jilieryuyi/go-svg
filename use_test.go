@@ -9532,8 +9532,8 @@ func TestUseHrefResolvesAgainstXMLBaseAndDocumentIdentity(t *testing.T) {
 }
 
 
-// L1881: CSS math functions in stylesheet geometry properties must be
-// resolved before use width/height override the referenced symbol viewport.
+// CSS math functions in stylesheet geometry properties must be resolved
+// before use width/height override the referenced symbol viewport.
 func TestUseSymbolStylesheetCSSMathDimensionsMatchExplicitViewport(t *testing.T) {
 	render := func(style, use string) *image.RGBA {
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
