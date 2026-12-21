@@ -3578,3 +3578,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip` to the existing `filter_test.go`. It compares omitted geometry with an explicit 20×16 input tile while the filter output region is clipped to a smaller non-origin rectangle.
 - **Validation:** source/test commits are `f4f669cfaf23fb842a682f1006f30b3f5c739e16` and `d512cabe54ee69103919c355490a2a132755b3cf`. Run #19158 was cancelled; Run #19159 for the latest code head is pending. No test pass is claimed until its Test/Vet job completes.
 - **Next:** verify the new regression in CI; then test partially omitted components (each x/y/width/height independently), percentage defaults, and transformed input subregions. Keep the SVG conformance item open until these cases and independent-renderer comparisons are complete.
+
+## L2866 — mixed explicit/omitted Stitch component regressions (2026-12-22)
+
+- Expanded `TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip` in the existing `filter_test.go` instead of creating another test file.
+- Added table cases for x-only and y-only explicit geometry, percentage x, percentage width, and percentage height. Each partial declaration is compared against its fully resolved equivalent while the filter output remains clipped to a smaller non-origin rectangle.
+- These cases exercise the inherited input-tile fallback component-by-component and percentage resolution through the public `Render` path.
+- **Validation:** committed as `9fcd56671c0f48349cb1ba1c90d91ea9482fe04c`. Actions Run #19160 (`50888877605`) is pending with no reported job result yet. No Test/Vet pass is claimed.
+- **Next:** check Run #19160; then cover objectBoundingBox inherited components and affine-transformed input subregions, followed by external renderer parity.
