@@ -352,3 +352,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The test checks deterministic output, non-empty coverage, and a pixel difference from an isotropic baseline. It is designed to catch integration regressions across SVG parsing, transform composition, filter execution, and raster output.
 - Source commit: `b6c4f6cc39772851182e2ae2b7ccea8f3328deb7`. Exact-head Actions pending; do not mark the behavior validated until Test/Vet complete.
 - **Next:** inspect exact-head CI; diagnose failures if present. Continue conformance checks for `feConvolveMatrix` defaults, invalid parameter combinations, target offsets, preserveAlpha, edgeMode, and SVG 1.1/2 version behavior.
+
+## L2554 — feConvolveMatrix consolidated-suite inventory and edition audit (2026-12-21)
+
+- Audited the current consolidated `filter_test.go` test inventory before adding more cases. Existing coverage already includes parser grammar/defaults, SVG 1.1 vs SVG 2 order/divisor behavior, target offsets, non-square kernels, signed/exponent numbers, bias, preserveAlpha, linearRGB, all supported edge modes, transformed and objectBoundingBox sampling, primitive/filter subregions, filterRes, fractional/affine KUL, allocation rollback, and named-result chaining.
+- Avoided duplicating those cases or creating another test file. This inventory is a source-level audit only; it does not establish that each test executes successfully or that every normative clause is covered.
+- Run #18903 (`b6c4f6cc`) is still executing its Test step; Vet has not started. No pass is claimed.
+- **Remaining conformance work:** verify the full current test suite on a runner; map each normative `feConvolveMatrix` clause to an assertion (including malformed/unsupported profile combinations); compare rendered output against an independent conforming implementation; then audit any uncovered clause before changing production code.
+- **Status:** test inventory audit complete; runtime validation pending; independent-renderer comparison pending; protocol acceptance OPEN.
