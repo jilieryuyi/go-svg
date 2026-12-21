@@ -1617,3 +1617,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `d9a0084`; no production renderer change and no additional test file.
 - Exact-head CI has not yet been observed for this commit. Prior run #50815879082 targets `07ecfd0`, not this test. Do not infer a pass from that older queued run.
 - **Next:** inspect the run for `d9a0084`; if it fails, use the exact sample mismatch to correct the input mapping. If it passes, isolate the raster→device restoration and the affine region mask separately. Continue unrelated protocol work while CI is pending.
+
+
+## 2026-12-21 — BackgroundAlpha test now checks both resampling stages
+
+- Extended `TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters` with final device-space edge sample assertions: expected alpha 239 (8×8) and 248 (13×11). The test now checks exact intermediate and restored values, non-zero device origin, outside-region transparency, and temporary-pixel cleanup.
+- Commit: `8da938f`; test remains grouped in `background_test.go`.
+- Exact-head CI is pending; the expected values are analytical and not yet validated by an executed run. No production implementation change or SVG conformance completion is claimed.
+- **Next:** inspect current CI; repair any demonstrated mismatch in the corresponding sampling stage, then rerun Test and Vet before advancing this item.
