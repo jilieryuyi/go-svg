@@ -2762,7 +2762,11 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 	}
 	if needsInputDefaults {
 		var inverseErr error
-		defaultBounds, inverseErr = filterPrimitiveDefaultBounds(defaultRegion.Intersect(clippedFilterRegion), base)
+		inputDefaultRegion := defaultRegion
+		if clipToFilter {
+			inputDefaultRegion = inputDefaultRegion.Intersect(clippedFilterRegion)
+		}
+		defaultBounds, inverseErr = filterPrimitiveDefaultBounds(inputDefaultRegion, base)
 		if inverseErr != nil {
 			return image.Rectangle{}, inverseErr
 		}
