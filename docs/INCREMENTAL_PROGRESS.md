@@ -2705,3 +2705,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - #19011 at `54ca258`: Test still running when polled; Vet pending. GitHub had not published a downloadable log artifact. #19012 remained pending.
 - Use #19005 only as a historical baseline. Re-evaluate the later exact-head run before making fixes; don't assume older failing tests are still failing or rewrite their assertions.
 - Next increment: compare #19011 failure list against the baseline, then repair the highest-leverage common root cause with module-grouped regressions.
+
+## L2596 — Nested feImage meet sample geometry corrected; slice mismatch remains open
+
+- The #19011 log showed `TestSVGFilterFeImageNestedSVGNonZeroViewBoxOriginAndMeetAlignment` sampling y=9 despite a 4×4 feImage viewport at y=4. For a 2:1 viewBox with `xMaxYMax meet`, the fitted content is 4×2, bottom-aligned to y=[6,8). Corrected the grouped test to sample y=6..7 and assert transparency at y=4..5/outside x. This is a test-only correction; no feImage production code changed.
+- #19011 also reports `TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping` mismatches across all three alignments. Unlike the meet sample, this is not yet classified as an oracle defect: the slice transform, nested SVG viewport clipping, and source rasterization need stage-by-stage diagnosis before changing either code or expectations.
+- Test correction commit `9f23196b1fe1058ada4255d278a00a06cffff733`; exact-head Run #19014 pending. #19013 was cancelled by the newer pending run.
+- Status: fractional clip and meet test-oracle corrections committed but unverified; slice rendering remains an open implementation/conformance candidate. Global SVG coverage remains unquantified.
