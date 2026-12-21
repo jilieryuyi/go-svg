@@ -1525,3 +1525,8 @@
 - CI #18672 showed widespread rendering failures across legacy fixtures, many of which use an unqualified root SVG element and unqualified descendants. Parser audit found those nodes retained an empty namespace identity, while SVG presentation-attribute/property applicability requires SVG namespace identity.
 - Add a narrowly scoped compatibility mode only when the document root is an unqualified SVG root: unqualified elements in that legacy document are assigned the SVG namespace identity internally. Explicit foreign namespaces remain foreign. For a namespaced SVG root, an empty-namespace descendant remains unqualified/foreign and is not rendered as SVG.
 - Add paired parser/public-Render regression tests in the existing svg2image_test.go. This is a compatibility extension, not a relaxation of namespace processing for namespace-qualified SVG documents. Acceptance depends on exact-HEAD CI.
+
+
+### L2507 refinement — Preserve explicit namespace reset in legacy documents
+
+The legacy-root compatibility is now represented as a synthetic default SVG namespace on the unqualified root, rather than relabeling every unqualified descendant after parsing. This preserves XML namespace reset semantics: a descendant that explicitly declares `xmlns=""` remains unqualified/foreign even when the root omitted `xmlns`. Added a third regression test for this case. The previous L2507 CI evidence remains pending; this refinement must be validated with the new exact-HEAD run.

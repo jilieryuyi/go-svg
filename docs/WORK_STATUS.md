@@ -847,3 +847,6 @@ Last updated: 2026-12-21
 - Root cause hypothesis for broad historical fixture failures: legacy SVG documents without xmlns were parsed with empty namespace identity, so SVG property and presentation-attribute applicability checks rejected their SVG attributes.
 - Implemented root-scoped legacy recognition: only an unqualified document root named svg activates this compatibility mode; its unqualified subtree is internally identified as SVG. Namespaced documents retain strict behavior, including ignored xmlns-empty descendants.
 - Added paired parser and public-render regression tests to svg2image_test.go; no test file proliferation. Awaiting CI for confirmation; no local test execution is claimed.
+
+
+- L2507 refinement: model the missing root default namespace as an implicit SVG namespace declaration before resolving element names. This is safer than post-resolution relabeling because an explicit descendant `xmlns=""` continues to reset the namespace. Added parser and public-Render regression coverage for that edge case. CI pending.

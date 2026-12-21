@@ -2878,7 +2878,6 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 	elementNames := make([]xml.Name, 0, 16)
 	namespaceScopes := make([]map[string]string, 0, 16)
 	rootUsesSVGNamespace := false
-	rootIsLegacySVGDocument := false
 	elementCount:=0
 	foreignObjectTextBytes := 0
 	seenXMLToken := false
@@ -2937,6 +2936,15 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 				}
 			}
 			rawElementName := t.Name
+			// Legacy SVG files commonly omit the default namespace declaration.
+			// Model that compatibility as an implicit SVG default namespace on
+			// the root, so an explicit xmlns="" on a descendant still resets
+			// the namespace exactly as XML Namespaces requires.
+			if root == nil && rawElementName.Space == "" && rawElementName.Local == "svg" {
+				if _, explicitlyDeclared := namespaceScope[""]; !explicitlyDeclared {
+					namespaceScope[""] = svgNamespaceURI
+				}
+			}
 			resolvedElementName, err := resolveRawXMLName(rawElementName, namespaceScope, true)
 			if err != nil {
 				return nil, fmt.Errorf("invalid XML element name: %w", err)
@@ -2961,18 +2969,9 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			name := t.Name.Local
 			if root == nil {
 				rootUsesSVGNamespace = t.Name.Space == svgNamespaceURI
-				// Preserve the renderer's long-standing support for SVG files
-				// whose root <svg> omits xmlns. This compatibility mode applies
-				// only when the document root itself is an unqualified SVG root;
-				// an xmlns="" descendant of a namespaced SVG document remains
-				// foreign and is still ignored by the SVG renderer.
-				rootIsLegacySVGDocument = t.Name.Space == "" && t.Name.Local == "svg"
 			}
 			foreignNoNamespace := t.Name.Space == "" && root != nil && rootUsesSVGNamespace
 			effectiveNamespaceURI := t.Name.Space
-			if rootIsLegacySVGDocument && t.Name.Space == "" {
-				effectiveNamespaceURI = svgNamespaceURI
-			}
 			if t.Name.Space != "" && t.Name.Space != svgNamespaceURI {
 				// Foreign-namespace elements retain their expanded identity so
 				// they cannot alias supported SVG element names.

@@ -30,6 +30,24 @@ func TestLegacyUnnamespacedSVGDocumentUsesSVGElementSemantics(t *testing.T) {
 	}
 }
 
+func TestEmptyNamespaceDescendantOfLegacySVGRemainsForeign(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg><g xmlns=""><rect width="10" height="10" fill="red"/></g></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	child := root.children[0]
+	if child.namespaceURI != "" || !child.foreignNamespace {
+		t.Fatalf("legacy xmlns-empty child namespace=%q foreign=%t; want empty namespace and foreign identity", child.namespaceURI, child.foreignNamespace)
+	}
+	img, err := Render([]byte(`<svg viewBox="0 0 10 10"><g xmlns=""><rect width="10" height="10" fill="red"/></g></svg>`), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(5, 5); got.A != 0 {
+		t.Fatalf("explicit no-namespace descendant of legacy SVG unexpectedly rendered: %#v", got)
+	}
+}
+
 func TestEmptyNamespaceDescendantOfNamespacedSVGRemainsForeign(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><g xmlns=""><rect width="10" height="10" fill="red"/></g></svg>`))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }

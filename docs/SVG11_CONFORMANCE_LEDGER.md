@@ -441,3 +441,6 @@ The failed public-Render regression fixtures from L2502/L2503 omitted `xmlns="ht
 ### L2507 — Legacy unnamespaced document compatibility (2026-12-21)
 
 This is a renderer compatibility extension, not a normative SVG 1.1 namespace rule. An unqualified root SVG element activates legacy mode for its unqualified subtree so existing input documents continue to receive SVG element/property semantics. Explicit namespace-qualified documents preserve XML namespace semantics: a child with an empty default namespace remains foreign/unqualified and is not reclassified as SVG. Added paired parser and public-render regression coverage; CI verification is pending.
+
+
+L2507 refinement: legacy recognition now supplies a synthetic SVG default namespace only when the root `<svg>` has no explicit default namespace declaration. XML namespace scope resolution then naturally preserves descendant `xmlns=""` resets. This avoids treating an explicit no-namespace descendant as SVG merely because the document uses the legacy unqualified root form.
