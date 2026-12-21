@@ -16428,3 +16428,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - This is authored regression inventory only. Exact-head Go Test/Vet, independent-renderer comparison, and normative clause acceptance are pending; no SVG protocol conformance credit is assigned yet.
 
 - Follow-up commit `bbbace5b0dc062bef287bb1babdc48d0cdc75363` corrects the expected reflected X enclosure to `[44,45)`. Execution and reference comparison remain pending.
+
+
+## 2026-12-21 — L2554 Filter Effects 1.0 §8 / §9.2 / §9.4 audit
+
+- Normative source: https://www.w3.org/TR/filter-effects-1/
+- Required behaviors mapped: `primitiveUnits` coordinate space and default; default primitive subregion union of referenced inputs; full filter-region defaults for no input, standard inputs, and feTile; non-positive dimensions disable effect; filter-region input hard clip; primitive-subregion output hard clip; offscreen allocation bounded by the intersection while preserving partially intersecting pixels; feTile references its producer subregion.
+- Existing implementation/tests provide source-level evidence for several behaviors, including named-input union, built-in inputs, empty/non-positive regions, clipping, outward rounding, and feTile. Each remains pending exact-head execution and independent-renderer acceptance unless separately recorded as passed.
+- Do not award 100% coverage or a numeric percentage from source presence alone.
