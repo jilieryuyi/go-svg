@@ -1464,3 +1464,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - #19025 completed with failure (2,886 failure records). The earliest reported faults span BackgroundAlpha/BackgroundImage, transformed/filterRes region handling, nested feImage/Pattern isolation, and temporary-surface rollback. Repeated BackgroundImage still produces transparent output; later failures also cover ClipPath and Use.
 - The staged three-checkpoint regression test is running in #19026 and has not returned results. Keep its three checkpoints as the next diagnostic gate; do not make a speculative production change before the earliest checkpoint is known.
 - Updated execution order: Background input dependency/materialization → region/filterRes mapping → nested feImage/Pattern snapshot ownership → rollback/budget behavior → remaining ClipPath/Use and other SVG 1.1/2.0 coverage. Test grouping policy unchanged.
+
+
+## L2622 — Background scope isolation regression coverage
+
+- Added two tests in existing `background_test.go` (kept tests grouped): nearest unavailable inner `enable-background:new` scope must block an available ancestor; nested scope seeding must not cross an unavailable intermediate new scope, and the ancestor surface must remain immutable.
+- Commit `e3a9440` on `main`. New CI #19027 (`50842695024`) is pending. Earlier staged CI #19026 is still in progress without a job verdict; no test pass is claimed.
+- This advances regression coverage for SVG 1.1 Background scope isolation but does not resolve BackgroundImage pixel output or transformed/filterRes failures.
