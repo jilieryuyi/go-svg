@@ -61934,3 +61934,40 @@ func TestTurbulenceStitchParametersFit(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterTurbulenceExplicitPrimitiveTileRejectsInvalidGeometry(t *testing.T) {
+	tests := []struct {
+		name string
+		attrs map[string]string
+		units string
+		transform matrix
+		wantOK bool
+		wantErr bool
+	}{
+		{name: "zero width is an empty region", attrs: map[string]string{"x":"0", "y":"0", "width":"0", "height":"10"}, units: "userSpaceOnUse", transform: identityMatrix()},
+		{name: "negative height is an empty region", attrs: map[string]string{"x":"0", "y":"0", "width":"10", "height":"-1"}, units: "userSpaceOnUse", transform: identityMatrix()},
+		{name: "invalid primitive units", attrs: map[string]string{"x":"0", "y":"0", "width":"10", "height":"10"}, units: "objectBoundingBox-invalid", transform: identityMatrix(), wantErr: true},
+		{name: "malformed percentage", attrs: map[string]string{"x":"10%", "y":"0", "width":"bad%", "height":"10"}, units: "userSpaceOnUse", transform: identityMatrix(), wantErr: true},
+		{name: "non-finite transform", attrs: map[string]string{"x":"0", "y":"0", "width":"10", "height":"10"}, units: "userSpaceOnUse", transform: matrix{a: math.NaN(), d: 1}, wantErr: true},
+		{name: "overflowing far edge", attrs: map[string]string{"x":"1e308", "y":"0", "width":"1e308", "height":"10"}, units: "userSpaceOnUse", transform: identityMatrix(), wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok, err := svgFilterTurbulenceExplicitPrimitiveTile(
+				&svgNode{attrs: tt.attrs},
+				&svgNode{attrs: map[string]string{"primitiveUnits": tt.units}},
+				tt.transform, 100, 80, nil,
+			)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("svgFilterTurbulenceExplicitPrimitiveTile() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if ok != tt.wantOK {
+				t.Fatalf("resolved = %+v, ok = %v; want ok %v", got, ok, tt.wantOK)
+			}
+			if !tt.wantOK && got != (turbulenceTileBounds{}) {
+				t.Fatalf("unresolved tile = %+v, want zero bounds", got)
+			}
+		})
+	}
+}
