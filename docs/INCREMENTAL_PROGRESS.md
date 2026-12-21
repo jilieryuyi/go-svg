@@ -3426,3 +3426,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `ee928a2d606b6f60fab7e1075ee5221f473d0a63`.
 - Run #19088 for the preceding feBlend test SHA remains queued without execution steps; exact-head lookup for this commit returned no run. No Test/Vet success claimed.
 - Next: mixed standard/named feDisplacementMap render case and fractional Filter Region hard-clip boundary tests.
+
+
+## L2849 — non-stitch turbulence field follows target transforms (2026-12-22)
+
+- Added `TestSVGFilterTurbulenceNonStitchFieldFollowsTargetTranslation` to the existing `filter_test.go`; no new test file.
+- Compares public renderer output for a target element with and without a parent translation. The translated output must preserve the same primitive-local turbulence samples at translated device pixels.
+- This checks that the affine sample map is connected to the actual renderer, not merely mathematically correct in isolation.
+- **Validation:** test authored; not run locally. The previous main HEAD workflow Run #50879678324 (SHA `323a1bd1fae91c6fba2300b2cb0cfdc4ffa51da9`) was queued when inspected. Exact-head CI for this commit must be checked after push; no Test/Vet pass or protocol coverage percentage is claimed.
+- **Next:** add equivalent public-render coverage for non-uniform scale and rotation/shear, then address stitch mode using primitive-space tile bounds without regressing established filterRes behavior.
