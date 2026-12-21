@@ -2627,3 +2627,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Strengthened `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` across device-raster, 8×8 filterRes, and 13×11 anisotropic filterRes variants. The transformed in-region sample now checks full premultiplied RGBA `{R:128,G:64,A:192}`, while exterior samples must remain the original half-alpha green `{G:128,A:128}`. This makes alpha-only false positives visible and preserves the same fixture and test file.
 - Commit: `29c5efc`. No production change. CI pending; prior run for `b73d724` remains queued.
+
+
+## L2612 — Trace transformed backdrop through BackgroundAlpha rasterizer (2026-12-21)
+
+- Added `TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels` to the existing `background_test.go`. It creates a half-alpha layer, accumulates it through a rotated/sheared enable-background region, verifies the device-space captured pixels and transparent exterior, then passes the captured surface through the production BackgroundAlpha rasterizer for device, square filterRes, and anisotropic filterRes dimensions. It checks alpha-only RGB, no alpha amplification, and non-empty captured samples.
+- Commit: `247dbee`. No production change and no new test file. This isolates the capture-to-raster stage; it does not replace the full renderer integration test.
