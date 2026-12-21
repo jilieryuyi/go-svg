@@ -2792,7 +2792,7 @@ type xmlNumericReferenceReader struct {
 	mode uint8
 	quote byte
 	probe string
-	terminator string
+	terminator []byte
 }
 
 const (
@@ -2875,14 +2875,20 @@ func (r *xmlNumericReferenceReader) advanceTagState(b byte) {
 }
 
 func (r *xmlNumericReferenceReader) advanceTerminator(b byte, end string, next uint8) {
-	r.terminator += string(b)
+	r.terminator = append(r.terminator, b)
 	if len(r.terminator) > len(end) {
 		r.terminator = r.terminator[len(r.terminator)-len(end):]
 	}
-	if r.terminator == end {
-		r.mode = next
-		r.terminator = ""
+	if len(r.terminator) != len(end) {
+		return
 	}
+	for i := range end {
+		if r.terminator[i] != end[i] {
+			return
+		}
+	}
+	r.mode = next
+	r.terminator = r.terminator[:0]
 }
 
 func (r *xmlNumericReferenceReader) readReference() error {
