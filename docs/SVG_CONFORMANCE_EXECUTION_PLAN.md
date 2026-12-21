@@ -1108,3 +1108,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Source review confirms the final path is `resampleFilterSurfaceToDevice` followed by `compositeSVGFilterDeviceSurface`. The restore sampler uses bilinear pixel-center mapping and clears the device scratch before sampling. The deterministic constant-raster test is intended to validate this boundary without conflating the real nested fixture's earlier filter inputs.
 - Avoid code commits while this run is active. Once complete, retrieve its test/vet logs and use the isolated test outcome to choose the next stage: if it passes, instrument BackgroundAlpha/SourceGraphic materialization and primitive output; if it fails, fix the restore/composite path first. Continue to keep related regressions in `background_test.go`.
 - **Status:** diagnostic test committed; exact-head CI running; root cause and production correction remain open. No protocol coverage percentage is advanced.
+
+
+## L2640 — Close constant-output restoration diagnostic and extend anisotropic coverage (2026-12-21)
+
+- Actions Run #19005 (ID `50821056832`) completed for code SHA `72419b9ff9c86b7a166bccedecf5eb0e525e06c4`: Test failed; Vet passed; diagnostics artifact uploaded. The focused `TestFilterResConstantOutputRestoresWithoutAlphaLoss` emitted no failure, so its constant 8×8 raster restore/source-over case passed.
+- The end-to-end composed-affine BackgroundAlpha fixture still fails for square and anisotropic filterRes with actual `{R:0x47,G:0x5c,B:0x00,A:0xa4}` versus expected `{R:0x80,G:0x40,B:0x00,A:0xc0}`. This rules out the tested constant-raster final restore/composite path as the cause, but does not yet identify whether the divergence is in filter input sampling, primitive execution, or non-constant resampling.
+- Added an anisotropic 13×11 case to the same constant-output restoration test (no new test file), retaining the 8×8 case and unchanged-outside-region assertion.
+- Code/test commit: `ffadddc87a029fcf07477a361a00141dbd539e48`. Exact-head CI must be checked before recording the new case as passing.
+- Other confirmed failures in Run #19005 include BackgroundImage/BackgroundAlpha and nested FeImage/Pattern scope cases, plus ClipPath and Use/viewport families. Treat them as independent failing groups until shared causes are demonstrated; do not infer one root cause from their count.
+- **Status:** square constant-output restore diagnostic passed; anisotropic extension committed and pending CI; composed-affine input/primitive-stage diagnosis remains open. No SVG protocol coverage percentage is advanced.
