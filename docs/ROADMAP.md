@@ -464,3 +464,10 @@
 - This specifically exercises the user-to-raster affine mapping in the new declared-region path and guards against deriving tile phase from a clipped raster rectangle.
 - Commit: `ca8c0e72bac179a25a17586e74728fdc743dbe46`. Exact-SHA Go Test/Vet and renderer comparison pending; do not mark complete until CI evidence exists.
 - Open verification queue: Run #18765 (`0eb1271`, source-region initialization fix) and later test runs for `d7cf0e2` / `ca8c0e7`. Older run #18758 remains in progress and is not a substitute for these exact revisions.
+
+
+## L2560 — Lock down CURRENT and named-result tile-region publication (2026-12-21)
+
+- Added `TestSVGFilterRasterInvocationCommitPreservesDeclaredTileRegionForNamedResult` in the existing `filter_test.go` group. It commits a clipped surface with a distinct declared region, then verifies CURRENT, the named-result metadata, and the `feTile` input-region adapter all retain the declared rectangle.
+- This guards the complete metadata path between primitive geometry evaluation, invocation ownership, named results, and the tile consumer; it complements the filterRes scaling regression.
+- Commit: `51e327c36579d406dc1a39e674cc0d061486ba60`. Exact-SHA Go Test/Vet pending. No conformance credit until the new tests pass and a renderer comparison is recorded.
