@@ -3728,3 +3728,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Matrix distinguishes XML 1.0 declaration grammar from supported byte encodings: valid version/UTF-8/standalone forms and xml-stylesheet PI; invalid version, field order, standalone value, encoding-name grammar, unsupported/mismatched encodings, duplicate declaration, and misplaced declaration.
 - This is regression coverage only. No XML clause is marked accepted until focused/full tests, vet, exact-head CI, and any required independent conformance review complete.
 - **Progress:** plan 100%; implementation audit 100%; grouped tests 100%; production fix 0% (no demonstrated defect yet); gofmt/focused/full tests/vet 0%; exact-head CI pending; conformance acceptance 0%.
+
+
+### L2882 follow-up — encoding-name case sensitivity audit (2026-12-22)
+
+- Review of existing `xml_test.go` showed that XML declaration ordering, version/standalone grammar, declaration position, duplicate declarations, UTF-16 BOM decoding, and byte/declaration mismatch already had grouped coverage. The initially broad matrix would duplicate those cases and was narrowed.
+- Final test commit: `464b43e92df674538a43d01648aa3723b400f1b7`. The existing `xml_test.go` now adds only lowercase UTF-8 and lowercase UTF-16 encoding declarations, with UTF-16 big-endian and little-endian BOM fixtures and a Unicode attribute round-trip assertion.
+- Source audit found the implementation already normalizes the declared encoding name case-insensitively; no production change was justified.
+- No new test file. Formatting, focused/full tests, vet, and exact-head Actions remain pending. No conformance clause or coverage percentage is advanced.
