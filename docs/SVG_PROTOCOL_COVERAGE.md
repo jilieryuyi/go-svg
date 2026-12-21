@@ -17172,3 +17172,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Review of test commit 741692b found two malformed `t.Fatalf` string literals. Corrected both in the existing `xml_test.go`.
 - Fix commit: 9ebd03bf8bf0327829d18e685b74aa3d8e5f5260. Exact corrected SHA must be compiled and run; earlier pending run is superseded and not accepted.
+
+
+## CI checkpoint — DEV-028 corrected test SHA (2026-12-22)
+
+- Corrected test SHA `9ebd03bf8bf0327829d18e685b74aa3d8e5f5260` maps to Actions Run #19250 (ID `50914497452`), currently Pending with no jobs exposed.
+- Earlier test SHA `741692b` Run #19249 is cancelled and is not accepted. Run #19247 remains pending with a queued test job, indicating runner backlog.
+- No compilation/test/Vet evidence is available yet; do not count Pending/Cancelled as success or increase protocol coverage.
