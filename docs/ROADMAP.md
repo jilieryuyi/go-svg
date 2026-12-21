@@ -2141,3 +2141,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - CI exact-head lookup returned no run. Run #19084 for the earlier test SHA remains Queued with no steps/logs. Runtime Test/Vet and independent renderer validation remain unverified.
 - Status: §9.4 no-input rule regression authored 100%; runtime validation 0%; renderer comparison 0%; protocol acceptance open.
 - Next: verify mixed standard/named input graphs at render level (including standard-input full-region widening), then audit Filter Region hard clipping of primitive inputs and outputs against fractional boundaries.
+
+## L2560 — render-level mixed standard/named input subregion (2026-12-22)
+
+- Added `TestSVGFilterBlendStandardInputWidensNamedInputDefaultSubregion` to existing `filter_test.go`.
+- The fixture feeds a narrow named `feFlood` result and `SourceGraphic` into `feBlend`. It checks pixels outside the named result's bounds remain visible because the standard input forces the default primitive subregion to the complete Filter region, while the named flood remains visible within its own bounds.
+- Test commit: `bd8f8de75ccf9874e049e22a6322fd9b61ac6b76`.
+- Normative basis: Filter Effects §9.4 specifies the full Filter region default when any referenced node is one of the standard inputs; it separately defines the Filter region as a hard clip on primitive input images. See https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion.
+- CI: exact-head lookup created Run #19088 (ID `50870108090`), currently Queued. Run #19087 for the preceding test commit is also Queued with no steps/logs. Runtime Test/Vet success is not claimed.
+- Status: mixed-input render regression authored 100%; runtime validation 0%; independent renderer comparison 0%; overall SVG conformance remains unmeasured.
+- Next: extend mixed-standard-input render checks to `feComposite`, `feDisplacementMap`, and `feMerge`; then inspect the exact fractional hard-clip predicate and input surfaces for any edge leakage.
