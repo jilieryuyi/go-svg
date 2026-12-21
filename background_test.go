@@ -1621,8 +1621,10 @@ func TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure(t *tes
 	if len(budget.filterStack) != 0 {
 		t.Fatalf("filter recursion stack after successful retry = %v, want empty", budget.filterStack)
 	}
-	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 120 {
-		t.Fatalf("retry output pixel = %#v, want red masked by half-alpha backdrop", got)
+	// image.RGBA stores premultiplied channels: half-alpha red is
+	// (128, 0, 0, 128), not unassociated (255, 0, 0, 128).
+	if got := dst.RGBAAt(0, 0); got.R < 120 || got.G > 15 || got.B > 15 || got.A < 120 {
+		t.Fatalf("retry output pixel = %#v, want premultiplied red masked by half-alpha backdrop", got)
 	}
 }
 
