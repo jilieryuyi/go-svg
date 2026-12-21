@@ -57317,3 +57317,76 @@ func TestDrawFilterRasterPreserveAspectRatioIgnoresDefer(t *testing.T) {
 		t.Fatal("feImage preserveAspectRatio defer changed alignment; SVG 1.1 requires defer to be ignored")
 	}
 }
+
+
+// SVG 1.1 Filter Effects: preserveAspectRatio="none" stretches the complete
+// source independently on each axis; meetOrSlice has no effect with none.
+func TestDrawFilterRasterPreserveAspectRatioNoneStretchesBothAxes(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+
+	for _, mode := range []string{"none", "none slice", "none meet"} {
+		t.Run(mode, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 6))
+			if err := drawFilterRaster(dst, src, dst.Bounds(), mode); err != nil {
+				t.Fatalf("drawFilterRaster(%q): %v", mode, err)
+			}
+			for y := 0; y < 6; y++ {
+				for x := 0; x < 8; x++ {
+					want := color.RGBA{R: 255, A: 255}
+					if x >= 4 {
+						want = color.RGBA{B: 255, A: 255}
+					}
+					if got := dst.RGBAAt(x, y); got != want {
+						t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
+
+// An empty feImage raster source produces transparent output in its primitive
+// subregion and must not leave pixels from a reused destination surface behind.
+func TestDrawFilterRasterEmptySourceClearsOnlyPrimitiveRegion(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 6; x++ {
+			dst.SetRGBA(x, y, color.RGBA{R: 20, G: 40, B: 60, A: 255})
+		}
+	}
+	region := image.Rect(2, 1, 5, 3)
+	empty := image.NewRGBA(image.Rect(0, 0, 0, 0))
+	if err := drawFilterRaster(dst, empty, region, "xMidYMid meet"); err != nil {
+		t.Fatalf("drawFilterRaster(empty source): %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 6; x++ {
+			want := color.RGBA{R: 20, G: 40, B: 60, A: 255}
+			if image.Pt(x, y).In(region) {
+				want = color.RGBA{}
+			}
+			if got := dst.RGBAAt(x, y); got != want {
+				t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
+// Invalid feImage alignment remains an error for an empty source and must be
+// rejected before the caller-owned destination is modified.
+func TestDrawFilterRasterEmptySourceRejectsInvalidPreserveAspectRatioTransactionally(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 3))
+	for i := range dst.Pix {
+		dst.Pix[i] = 0x7f
+	}
+	before := append([]byte(nil), dst.Pix...)
+	empty := image.NewRGBA(image.Rect(0, 0, 0, 0))
+	if err := drawFilterRaster(dst, empty, dst.Bounds(), "xBogusYMid meet"); err == nil {
+		t.Fatal("invalid preserveAspectRatio must fail even for an empty source")
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("invalid preserveAspectRatio modified the destination")
+	}
+}
