@@ -62464,3 +62464,51 @@ func TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip(t *
 		})
 	}
 }
+
+
+// TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithAffineFilterRes
+// combines objectBoundingBox input-subregion inheritance, non-identity
+// filterRes, and affine target transforms. Omitted primitive bounds must
+// produce the same primitive-space Stitch lattice as the explicit 0..1 tile.
+func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithAffineFilterRes(t *testing.T) {
+	tests := []struct {
+		name, filterRes, transform string
+	}{
+		{name: "rotated uniform resolution", filterRes: "48 40", transform: "rotate(17 12 10)"},
+		{name: "reflected nonuniform resolution", filterRes: "36 50", transform: "translate(24 0) scale(-1 1)"},
+		{name: "sheared inverse resolution", filterRes: "60 30", transform: "matrix(1 0.25 0.4 1 0 0)"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			render := func(primitiveRegion string) []byte {
+				t.Helper()
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+					<defs><filter id="noise" filterUnits="objectBoundingBox" x="0" y="0" width="1" height="1"
+						primitiveUnits="objectBoundingBox" filterRes="` + tt.filterRes + `">
+						<feTurbulence ` + primitiveRegion + ` type="fractalNoise" baseFrequency="0.21 0.17"
+							numOctaves="3" seed="67" stitchTiles="stitch"/>
+					</filter></defs>
+					<rect x="3.25" y="2.5" width="17.5" height="14.25"
+						transform="` + tt.transform + `" fill="white" filter="url(#noise)"/>
+				</svg>`)
+				img, err := Render(source, Options{Width: 24, Height: 20})
+				if err != nil {
+					t.Fatalf("Render(primitiveRegion=%q, transform=%q, filterRes=%q): %v",
+						primitiveRegion, tt.transform, tt.filterRes, err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+			got := render("")
+			want := render(`x="0" y="0" width="1" height="1"`)
+			if !bytes.Equal(got, want) {
+				for i := range got {
+					if got[i] != want[i] {
+						pixel := i / 4
+						t.Fatalf("affine objectBoundingBox filterRes inherited tile differs at (%d,%d), channel %d: got=%d want=%d",
+							pixel%24, pixel/24, i%4, got[i], want[i])
+					}
+				}
+			}
+		})
+	}
+}
