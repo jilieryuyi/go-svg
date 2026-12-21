@@ -368,3 +368,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added a regression to the existing consolidated `filter_test.go`: SVG 1.1 parsing accepts finite coefficients `17` and `-32` in a 2×1 kernel.
 - Production commit: `73f4f6dcaa3b5dbe280bb570b189edb9a432907f`; regression commit: `f0f242ce97a91c398c3723ae343e47ab014f1fb5`.
 - **Status:** source change and regression committed; runtime execution and exact-head CI pending. This removes one arbitrary rejection but does not establish complete `feConvolveMatrix` or SVG conformance.
+
+## L2556 — CI failure triage: runner-backed suite exposed broad regressions (2026-12-21)
+
+- Retrieved the completed log for Run #18903 (`50790268342`). The `go test ./...` step failed after approximately 131 seconds; `go vet ./...` completed successfully. The job's final conclusion was later marked cancelled by a subsequent push, but the Test step's non-zero exit and failures are explicit in the log.
+- The failure output spans multiple existing feature groups, including nested Background Filter/feImage/Pattern interactions, ClipPath transforms and allocation rollback, CSS cascade/selector behavior, and nested `use`/SVG viewport composition. This is not evidence of a defect in the newly changed convolution coefficient parser; the run predates that change.
+- Do not mark the suite green or dismiss these failures as runner cancellation. Triage by smallest reproducible test group, beginning with Background Filter/Pattern scope restoration, then ClipPath and nested `use`; preserve all assertions and repair implementation behavior rather than weakening tests.
+- Latest run #18905 (`50790830105`) was queued when checked; no result is yet available for the coefficient change. `go vet` success is confirmed only for Run #18903.
+- **Status:** historical Test failure diagnosed at subsystem level; root causes not yet isolated; exact-head Test/Vet pending; no full-suite pass claimed.
