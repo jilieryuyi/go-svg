@@ -2462,3 +2462,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Two intermediate raster densities use affine steps 0.5 and 0.25 to address identical primitive-space sample coordinates; corresponding final RGBA values are compared across fractional tile bounds, non-zero origin, and four Stitch octaves.
 - This complements the prior edge-seam test: one checks periodic tile edges, the other checks density-independent values at equivalent primitive coordinates.
 - No production code changed. Both tests are authored but not yet executed; full suite, vet, exact-head CI, and normative acceptance remain pending.
+
+
+## Latest CI queue state (2026-12-22)
+
+- Latest code SHA `cc370f4bb2b613aee7716dcb7f003c89bf12e71c`, Run `50907359980`: pending, no jobs yet.
+- Prior code SHA `6ef4ada6086c0724adbd0296a0c94065f015ad36`, Run `50906988275`: cancelled (not a test failure and not a pass).
+- Older DEV-018 SHA Run `50906392182` remains in the Test step. Workflow concurrency is configured not to cancel the active run and retains the newest pending run; wait for the active run to finish and then verify the latest SHA run.
+- No current-code test/vet/CI pass is claimed.
