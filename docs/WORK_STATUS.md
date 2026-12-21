@@ -2020,3 +2020,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test-only commit: 2f8105f55e17d6502dee9dd3964b940f9353246b. Production code was not modified.
 - **Validation:** expected point sequences are source-reviewed against the splitter's path-distance progression; no local Go test execution or exact-SHA Actions pass is available yet. Independent renderer pixel comparison remains outstanding.
 - **Plan status:** closed-path seam oracle corrected; runtime and pixel verification pending. Non-finite offsets and zero-length dash events also remain pending exact-SHA execution. Overall Stroke/P5 and global SVG 1.1 conformance remain in progress.
+
+## L2818 — Closed dash seam expected coordinates corrected (2026-12-22)
+
+- Recomputed each interval endpoint from cumulative path distance across the four 8-unit square edges. Corrected the zero-offset case's second/third intervals and the negative-offset case's second/third intervals; the earlier hand-calculated points were not geometrically consistent.
+- Commits: `bc6b0c4f7d810e63d44ffed88c0d313d76b81bf8`, `7d5c52b0f94e8ea6970931d5dbef2d366215ff9b`. Test-only changes in the existing `stroke_test.go`; no production code changed.
+- **Validation:** coordinate arithmetic has been re-reviewed, but no Go test has run. Exact-head CI and independent renderer comparison remain mandatory. The previously queued run #19094 predates these later test commits and cannot validate them.
