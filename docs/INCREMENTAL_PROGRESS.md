@@ -2382,3 +2382,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `TestFilterBackgroundImageFilterResUsesBackdropSnapshot` in the existing `background_test.go`, comparing ordinary device raster and explicit 2x `filterRes`.
 - Verifies active `enable-background="new"` backdrop is consumed by `feBlend in2="BackgroundImage"`, while the preceding sibling remains visible outside the filtered target.
 - Commit: `f92b5c44`. Status: authored, exact-HEAD CI/local execution pending; does not claim broad filterRes parity.
+
+
+## L2581 — BackgroundAlpha through filterRes raster (2026-12-21)
+
+- Added `TestFilterBackgroundAlphaFilterResUsesBackdropSnapshot` in `background_test.go`, paired with the BackgroundImage filterRes regression.
+- Checks alpha 128 outside the filtered target and alpha 192 after `feComposite in2="BackgroundAlpha"`, in ordinary and explicit 2x filterRes modes.
+- Commit: `771585bc`. Status: authored; exact-HEAD CI/local execution pending.
