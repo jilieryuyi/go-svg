@@ -16202,3 +16202,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 ## 2026-12-21 — CI evidence tracking correction (L2518)
 
 - Workflow validation is now isolated by commit SHA to avoid one push sharing a cancellation group with another revision. Until Test and Vet actually execute for the relevant SHA, newly added BackgroundAlpha and nested Pattern tests remain pending and receive no conformance credit.
+
+
+## 2026-12-21 — Nested Pattern isolation oracle refinement (L2519)
+
+- The nested Pattern regression now evaluates `BackgroundImage` and `BackgroundAlpha` in intermediate named results but copies `SourceGraphic` as the final primitive. This isolates caller-snapshot preservation from expected changes to nested Pattern appearance.
+- Test execution remains pending. No Filter Effects conformance item is complete until the regression executes and normative/reference-renderer checks are recorded.
