@@ -16318,3 +16318,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 ### CI evidence correction — 2026-12-21
 
 - Run #18729 for the preceding Symbol selector regression was cancelled while its job was queued; no test steps executed. The latest cascade test SHA has no returned push run. No test pass/failure or accepted conformance result can be inferred.
+
+
+## 2026-12-21 — L2536 feImage Symbol inherited presentation style
+
+- Added grouped pixel regression for `fill="inherit"` on a child of a Symbol referenced by feImage. The Symbol's original DOM ancestor is blue; changing the filter/feImage host inherited fill between green and red must change the referenced child to the corresponding host color.
+- The fixture checks every pixel in the viewport and asserts the host-color variants differ. It is regression inventory only, not proof of protocol conformance.
+- Exact-head Go Test/Vet and independent reference-renderer execution have not been observed. No coverage credit is accepted.
