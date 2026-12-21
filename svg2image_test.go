@@ -2711,11 +2711,28 @@ func TestSVG11ConditionalProcessingSwitchSkipsUnsupportedRequirements(t *testing
 	img, err := Render(src, Options{Width: 20, Height: 20})
 	if err != nil { t.Fatal(err) }
 	got := img.RGBAAt(10, 10)
-	if got.G != 128 && got.G != 255 { // named green may be 0,128,0 or 0,255,0 depending on CSS color table.
-		t.Fatalf("switch should skip unsupported and empty requirements and reach green fallback, got %#v", got)
+	if got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+		t.Fatalf("switch should select the first child whose implemented Shape feature is supported, got %#v", got)
 	}
-	if got.R != 0 || got.B != 0 || got.A != 255 {
-		t.Fatalf("unexpected fallback pixel: %#v", got)
+}
+
+func TestSVG11ConditionalProcessingRecognizesImplementedShapeFeature(t *testing.T) {
+	const feature = "http://www.w3.org/TR/SVG11/feature#Shape"
+	src := []byte(`<svg viewBox="0 0 70 10">
+		<rect x="0" y="1" width="8" height="8" requiredFeatures="`+feature+`" fill="red"/>
+		<circle cx="15" cy="5" r="4" requiredFeatures="`+feature+`" fill="red"/>
+		<ellipse cx="25" cy="5" rx="4" ry="4" requiredFeatures="`+feature+`" fill="red"/>
+		<line x1="31" y1="5" x2="39" y2="5" requiredFeatures="`+feature+`" stroke="red" stroke-width="2"/>
+		<polyline points="41,9 45,1 49,9" requiredFeatures="`+feature+`" fill="none" stroke="red" stroke-width="1"/>
+		<polygon points="51,9 55,1 59,9" requiredFeatures="`+feature+`" fill="red"/>
+		<path d="M61 1 H69 V9 H61 Z" requiredFeatures="`+feature+`" fill="red"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 70, Height: 10})
+	if err != nil { t.Fatal(err) }
+	for _, point := range []image.Point{{4,5},{15,5},{25,5},{35,5},{45,3},{55,5},{65,5}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A == 0 || got.R == 0 {
+			t.Errorf("implemented Shape feature should render at %v, got %#v", point, got)
+		}
 	}
 }
 

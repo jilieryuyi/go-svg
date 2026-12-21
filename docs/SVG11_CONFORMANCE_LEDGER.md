@@ -394,3 +394,14 @@ Validation status: source inspection and test-authoring evidence only. The L2224
 - `mirror` is currently accepted by go-svg as an implementation extension. It is **not** part of the normative value set and must not be counted toward SVG 1.1 / Filter Effects Level 1 conformance.
 - The optional mirror branch in the Gaussian blur helper is also an implementation extension, not a normative `feGaussianBlur edgeMode` attribute.
 - Preserve extension behavior for compatibility, but keep it separate from the protocol coverage denominator and add invalid-value/default-processing cases to the normative audit.
+
+
+### ConditionalProcessing — advertise only the implemented SVG 1.1 Shape feature string (2026-12-21)
+
+SVG 1.1 Second Edition Appendix O defines the `Shape` feature string as support for `rect`, `circle`, `line`, `polyline`, `polygon`, `ellipse`, and `path`. The renderer has implementations for all seven elements, so `http://www.w3.org/TR/SVG11/feature#Shape` is now the first explicitly advertised feature capability. Other feature strings, including aggregate `SVG-static`, remain unsupported and fail closed; the change does not imply complete SVG 1.1 static-viewer support.
+
+Grouped regressions in `svg2image_test.go` now verify all seven shape elements under the supported feature string and verify that `<switch>` selects that first eligible child ahead of unsupported/empty requirement fallbacks. The existing empty-list and unknown-extension behavior remains fail-closed.
+
+Normative source: [SVG 1.1 Second Edition, Appendix O (Feature Strings)](https://www.w3.org/TR/SVG11/REC-SVG11-20110816.pdf#page=814); see also [§5.8.3 requiredFeatures](https://www.w3.org/TR/SVG11/struct.html#RequiredFeaturesAttribute).
+
+**Classification:** implementation and tests authored; exact-HEAD execution pending. This is one feature-string capability, not completion of the ConditionalProcessing chapter or a global coverage increase.

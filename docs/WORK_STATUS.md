@@ -799,3 +799,11 @@ Last updated: 2026-12-21
 - 当前验证状态：全量测试未通过；Vet 已通过；当前 HEAD 的协议条款已验证数量/百分比不因本轮文档和源码静态检查而增加。
 - 后续优先拆分 BackgroundAlpha alpha=0、临时 surface 预算边界/释放、嵌套 scope 回滚三类问题，分别建立最小复现。其余模块按失败簇逐项推进。
 - 继续直接在 main 开发；同模块测试放入已有测试文件。CI 失败不暂停协议实现，但不得削弱断言、工作流或把失败/取消/排队视为通过。
+
+
+## 2026-12-21 — L2502 Shape feature capability implementation
+
+- Implemented the exact SVG 1.1 Appendix O `Shape` feature URI because all seven listed shape elements are supported by the renderer.
+- `requiredFeatures` continues to use all-of semantics and fail-closed handling. No unsupported feature string or aggregate `SVG-static` capability is advertised.
+- Added grouped rendered-output checks for rect/circle/ellipse/line/polyline/polygon/path and updated `<switch>` precedence coverage in `svg2image_test.go`.
+- Evidence state: implementation/test authored; current main exact-HEAD CI must execute before acceptance. SVG 1.1 chapter-level and global verified coverage remain unchanged.

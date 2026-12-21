@@ -1476,3 +1476,12 @@
   5. **P3（待开始）**：收口互操作、跨平台 CI、静态渲染 profile 与明确不支持项；分别计算规范条款覆盖率和已验证覆盖率。
 - 测试组织：Background/Filter 继续使用 `background_test.go` / `filter_test.go`；Pattern、Gradient、Use、ClipPath、Marker、Geometry、XML/CSS 分别优先扩展已有模块测试文件，不为单个回归用例新建文件。
 - **下一步执行顺序**：先从 #18664 中抽取 BackgroundAlpha 首批失败的完整断言和调用链，确认 frame/device/raster bounds 与 alpha 数据；再核对预算失败测试的所有同时存活 surface 数量。完成一个根因修复后推送并检查精确 HEAD Actions；CI 未通过时继续下一个独立规范条款，不宣称验收完成。
+
+
+## L2502 — ConditionalProcessing: implement the normative Shape feature string (2026-12-21)
+
+- Source audit confirmed that all seven elements named by SVG 1.1 Appendix O's `Shape` feature string are dispatched by the renderer: `rect`, `circle`, `line`, `polyline`, `polygon`, `ellipse`, and `path`.
+- `requiredFeaturesSupported` now advertises only the exact SVG 1.1 `.../feature#Shape` URI. Unknown features, empty lists, and aggregate `SVG-static` remain unsupported; no broad capability claim is inferred from partial support.
+- Updated the existing `svg2image_test.go` switch regression so the supported Shape candidate is selected before unsupported `requiredExtensions` and empty-list candidates. Added one grouped public-render matrix covering all seven shape elements with `requiredFeatures`.
+- **Status:** implementation and tests committed in one batch; focused/full Go execution and exact-HEAD Actions are pending. Do not advance verified coverage until the run completes.
+- Test organization remains consolidated in `svg2image_test.go`; no one-case test file was added.

@@ -12435,9 +12435,17 @@ func requiredExtensionsSupported(value string, supported map[string]struct{}) bo
 	return true
 }
 
+// SVG 1.1 Appendix O defines Shape as support for rect, circle, line,
+// polyline, polygon, ellipse, and path. The renderer implements all seven
+// shape elements, so this is the only feature string currently advertised.
+// Do not add aggregate feature strings such as SVG-static until every member
+// feature in their normative expansion is implemented and verified.
+var supportedSVG11FeatureStrings = map[string]struct{}{
+	"http://www.w3.org/TR/SVG11/feature#Shape": {},
+}
+
 // requiredFeaturesSupported applies the SVG feature-string all-of test.
-// The renderer does not advertise complete SVG feature groups yet, so every
-// non-empty requiredFeatures list is rejected rather than guessed as supported.
+// Unknown, unsupported, and empty feature lists fail closed.
 func requiredFeaturesSupported(value string, supported map[string]struct{}) bool {
 	tokens := strings.FieldsFunc(value, isSVGWhitespace)
 	if len(tokens) == 0 { return false }
@@ -12453,7 +12461,7 @@ func requiredFeaturesSupported(value string, supported map[string]struct{}) bool
 // applicability via conditionalProcessingAppliesToDirectRendering.
 func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
 	if n == nil { return false }
-	if value, present := n.attrs["requiredFeatures"]; present && !requiredFeaturesSupported(value, nil) { return false }
+	if value, present := n.attrs["requiredFeatures"]; present && !requiredFeaturesSupported(value, supportedSVG11FeatureStrings) { return false }
 	if value, present := n.attrs["requiredExtensions"]; present && !requiredExtensionsSupported(value, nil) { return false }
 	if value, present := n.attrs["systemLanguage"]; present && !systemLanguageMatches(value, preferred) { return false }
 	return true
