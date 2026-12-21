@@ -36290,12 +36290,16 @@ func TestSVGFilterTileNamedInputPartiallyOutsideFilterRegionUsesClippedSubregion
 	for y := 0; y < 4; y++ {
 		for x := 0; x < 8; x++ {
 			got := img.RGBAAt(x, y)
-			if y >= 1 && y < 3 {
+			// The declared tile is [-2,2) wide even though the Filter Region
+			// exposes only [0,2). Its four-pixel phase must not collapse to
+			// the two-pixel clipped intersection.
+			visibleTilePixel := y >= 1 && y < 3 && x%4 < 2
+			if visibleTilePixel {
 				if got.R < 220 || got.G > 40 || got.B > 30 || got.A < 240 {
-					t.Errorf("pixel in clipped named-input tile at (%d,%d) = %#v, want opaque flood color", x, y, got)
+					t.Errorf("pixel in visible part of declared tile at (%d,%d) = %#v, want opaque flood color", x, y, got)
 				}
 			} else if got.A != 0 {
-				t.Errorf("pixel outside clipped named-input rows at (%d,%d) = %#v, want transparent", x, y, got)
+				t.Errorf("pixel outside visible part of declared tile at (%d,%d) = %#v, want transparent", x, y, got)
 			}
 		}
 	}
