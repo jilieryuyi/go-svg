@@ -3464,3 +3464,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added helper-level affine tile-envelope coverage and public-render smoke coverage for rotated/sheared targets both with and without `filterRes`.
 - **Validation:** code and tests committed; not executed locally. Exact-head CI must be checked. The primitive tile envelope is conservative; periodic continuity under arbitrary affine transforms and the exact SVG stitch edge semantics remain to be strengthened with pixel-reference tests.
 - **Next:** verify period continuity in primitive coordinates for both axes and octave wrapping; inspect the first exact-head CI result and fix any failures.
+
+
+## L2853 — Affine Stitch coordinate safety guard (2026-12-22)
+
+- Applied the existing four-corner transformed-coordinate range validation to Stitch mode as well as non-Stitch mode. This prevents affine tile sampling from reaching unsafe float-to-lattice integer conversions at extreme transformed coordinates.
+- The change follows the primitive-space Stitch implementation and keeps all turbulence tests in the existing `filter_test.go`.
+- **Validation:** not run locally. The Actions run for the implementation commit was cancelled by GitHub before execution; the latest test-bearing commit is pending/queued. No pass is claimed.
+- **Next:** validate exact primitive-space periodicity across transformed X/Y tile vectors, then address any CI failures when a run is actually scheduled.
