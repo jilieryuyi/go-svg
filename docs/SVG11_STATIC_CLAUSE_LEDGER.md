@@ -5675,3 +5675,11 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
   - `TestUseUserSpaceOnUseFilterTransformPrecedesSupplementalXY` (rotate(90 10 8) followed by supplemental translate(3 4)).
 - Test commits: `e90744b6afe58744edf67f6d61b4b1ea44a85307`, `578cf992b49f3c392ffd7711fa65fe7ccb8d7f96`.
 - Latest test SHA is `578cf992b49f3c392ffd7711fa65fe7ccb8d7f96`; no exact-SHA CI result yet. Earlier #19273 remains in progress; #19275 and #19276 were cancelled by subsequent pushes. Batch further work before allowing the next full test run to execute.
+
+
+## userSpaceOnUse mask percentage coordinates and non-zero viewBox origin
+
+- Audit found that the host mask path resolved percentage x/y using viewport extents but omitted the active viewport origin; its default x/y likewise assumed an origin of zero. This disagreed with the filter userSpaceOnUse region resolver.
+- Production commit `74273053ccb1486d04bfa95e51090f047f774478`: percentage x/y now add `budget.viewportOriginX/Y`; default region origin is `viewportOrigin - 10% × viewport extent`. Percentage width/height remain extents only.
+- Regression commit `adeca75062faa1c262af2cf90230c5aa2b2d35f5`: `TestUseUserSpaceOnUseMaskPercentageRegionIncludesViewBoxOrigin` compares a positioned use with non-zero viewBox origin against an explicit translated group.
+- Latest test SHA: `adeca75062faa1c262af2cf90230c5aa2b2d35f5`; exact-SHA CI is not yet available. Run #19273 remains in progress at the test step; #19275–#19278 were cancelled by later pushes. Pause code pushes until a consolidated test run completes.
