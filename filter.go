@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"image/draw"
 	"math"
+	"math/big"
 	"net/url"
 	"reflect"
 	"strconv"
@@ -3479,9 +3480,18 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	if raw, specified := node.attrs["numOctaves"]; specified {
 		raw = strings.TrimSpace(raw)
 		if raw == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence numOctaves") }
-		octaves, err = strconv.Atoi(raw)
-		if err != nil || octaves < 1 || octaves > 9 {
+		// Filter Effects permits positive integer octave counts and explicitly
+		// allows user agents to clamp them to 9 for 8-bit channel output.
+		// Parse with big.Int so oversized but syntactically valid integers are
+		// safely clamped instead of overflowing or being rejected.
+		requestedOctaves, ok := new(big.Int).SetString(raw, 10)
+		if !ok || requestedOctaves.Sign() <= 0 {
 			return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence numOctaves")
+		}
+		if requestedOctaves.Cmp(big.NewInt(9)) > 0 {
+			octaves = 9
+		} else {
+			octaves = int(requestedOctaves.Int64())
 		}
 	}
 	seed := float64(0)
