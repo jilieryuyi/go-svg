@@ -58381,3 +58381,32 @@ func TestSVGFilterPrimitiveRegionPartialDefaultsUnderSkew(t *testing.T) {
 		t.Fatalf("skewed partial-default primitive region = %v, want %v", got, want)
 	}
 }
+
+
+// L2548: inverse-mapped defaults remain correct under a quarter-turn rotation;
+// an explicitly supplied component replaces only that inherited component.
+func TestSVGFilterPrimitiveRegionPartialDefaultsUnderRotation(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "100", "height": "100",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	inputRegion := image.Rect(25, 20, 30, 35)
+	rotation := matrix{a: 0, b: 1, c: -1, d: 0, e: 50, f: 10}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "0",
+	}}
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, inputRegion, target, filter, primitive,
+		rotation, nil, 100, 100,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	want := image.Rect(25, 10, 30, 25)
+	if got != want {
+		t.Fatalf("rotated partial-default primitive region = %v, want %v", got, want)
+	}
+}
