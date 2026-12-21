@@ -16789,3 +16789,11 @@ Added a regression test covering half-alpha accumulation through a rotated/shear
 - Run #19018 for SHA `12d80f35` failed `go test ./...` (3,013 failure records; 1,576 top-level tests); `go vet ./...` passed.
 - This SHA predates both the BackgroundImage identity-raster optimization (`49f18d84`) and nested SVG `clip:auto` / overflow correction (`644d4699`). Runs #19019 and #19020 were cancelled by later pushes.
 - Run #19021 for exact source/test SHA `09c9e428` is queued. Neither new correction is accepted until that run supplies focused/full test and Vet results. Overall SVG coverage remains unquantified.
+
+
+### Exact-head CI checkpoint — #19021 started (2026-12-21)
+
+- Run #19021 (50834682153) is now **in_progress** for SHA 09c9e42820249832fe68f11a650b6ecff2c3fc90. Test is running; Vet is pending. No result is available yet.
+- This is the first run containing both the BackgroundImage identity-raster reuse change and nested SVG clip:auto / overflow correction with its regression test.
+- Existing ClipPath and Filter/Lights tests are grouped in their established module test files; no new test files were added during this checkpoint.
+- Both corrections remain implemented-unverified until exact-head CI finishes. No protocol clause or overall coverage percentage is marked complete.
