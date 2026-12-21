@@ -18063,3 +18063,92 @@ func TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak(t *testing.T) {
 		t.Fatalf("surface budget after release = %d, want 0", got)
 	}
 }
+
+
+// TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation
+// verifies that an isolated snapshot copies only the transformed region and
+// retains its inverse mapping for subsequent sibling publication.
+func TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation(t *testing.T) {
+	bounds := image.Rect(0, 0, 8, 8)
+	budget := &temporarySurfaceBudget{}
+	parentSurface, parentRelease, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate parent background surface: %v", err)
+	}
+	defer parentRelease()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			parentSurface.SetRGBA(x, y, color.RGBA{G: 255, A: 255})
+		}
+	}
+	frame := &backgroundContext{
+		mode: enableBackgroundNew, available: true,
+		region: enableBackgroundRegion{x: 0, y: 0, width: 2, height: 2},
+		hasRegion: true, surface: parentSurface,
+	}
+	frame.value = enableBackground{mode: enableBackgroundNew, regionValid: true, hasRegion: true, region: frame.region}
+	if err := configureBackgroundRegion(frame, matrix{a: 0, b: 1, c: -1, d: 1, e: 5, f: 0}, bounds); err != nil {
+		t.Fatalf("configure parent rotated region: %v", err)
+	}
+	budget.background = frame
+
+	restore, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push rotated background snapshot: %v", err)
+	}
+	snapshot := budget.background
+	if snapshot == nil || snapshot == frame || snapshot.surface == nil {
+		t.Fatal("pushBackgroundSnapshot did not install an independent surface")
+	}
+	if snapshot.regionTransform != frame.regionTransform ||
+		snapshot.regionInverse != frame.regionInverse ||
+		snapshot.regionDeviceBounds != frame.regionDeviceBounds ||
+		!snapshot.regionMapped || snapshot.regionEmpty {
+		t.Fatal("snapshot did not preserve the parent's transformed region mapping")
+	}
+
+	for _, sample := range []struct {
+		x, y int
+		want uint8
+	}{
+		{x: 4, y: 0, want: 255},
+		{x: 3, y: 1, want: 255},
+		{x: 4, y: 1, want: 255},
+		{x: 3, y: 2, want: 255},
+		{x: 4, y: 2, want: 0},
+		{x: 3, y: 3, want: 0},
+		{x: 2, y: 1, want: 0},
+	} {
+		if got := snapshot.surface.RGBAAt(sample.x, sample.y).A; got != sample.want {
+			t.Errorf("snapshot alpha at (%d,%d) = %d, want %d", sample.x, sample.y, got, sample.want)
+		}
+	}
+
+	layer := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			layer.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+		}
+	}
+	budget.accumulateBackgroundSurface(layer, 1)
+	for _, sample := range []struct {
+		x, y int
+		want color.RGBA
+	}{
+		{x: 4, y: 0, want: color.RGBA{R: 255, A: 255}},
+		{x: 3, y: 1, want: color.RGBA{R: 127, G: 127, A: 255}},
+		{x: 4, y: 2, want: color.RGBA{}},
+		{x: 3, y: 3, want: color.RGBA{}},
+	} {
+		if got := snapshot.surface.RGBAAt(sample.x, sample.y); got != sample.want {
+			t.Errorf("snapshot after sibling accumulation at (%d,%d) = %#v, want %#v", sample.x, sample.y, got, sample.want)
+		}
+	}
+	restore()
+	if budget.background != frame {
+		t.Fatal("restoring snapshot did not reinstate parent background frame")
+	}
+	if got := budget.usedPixels; got != int64(bounds.Dx()*bounds.Dy()) {
+		t.Fatalf("surface budget after snapshot restore = %d, want parent allocation %d", got, bounds.Dx()*bounds.Dy())
+	}
+}
