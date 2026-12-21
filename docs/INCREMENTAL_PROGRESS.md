@@ -3315,3 +3315,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 测试使用 unavailable (regionValid=false) 的 nearest new Background scope，并将临时像素预算设置为只容纳一张 2×2 surface：snapshot 操作先 lazy 创建 child-paint canvas，随后第二张 snapshot surface 分配必须失败。
 - 断言失败后仍保持原 Background frame 与 unavailable 状态；本次创建的 owner canvas/release 被完整回滚；generation 恢复原值；像素预算恢复到调用前基线。该测试补齐上一轮新语义的失败路径，与成功路径 TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas 配套。
 - 测试提交：11c80d61e146696cadfc26b0d8b004955fe5983c。该提交触发新的 Go workflow；精确 SHA 的 Test/Vet 结果待查询。没有本地测试执行证据。
+## L2834 — unavailable feImage snapshot success/error/panic lifecycle matrix（2026-12-22）
+
+- 扩展现有 filter_test.go 的 TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas，由单一成功场景改为 success/error/panic 三种退出路径。
+- 三种路径均检查：feImage 使用独立 child-paint surface；snapshot 保持 available=false；嵌套绘制只写入隔离 surface；caller canvas 像素与 generation 不变；调用方 Background frame 和 feImage reference key 正确恢复。
+- success 保留 feImage 输出 surface 由调用方释放；error/panic 路径检查临时输出与 snapshot 资源已释放；最终预算均回到正确基线并在 caller cleanup 后归零。
+- 测试提交：2125a863f5d71eff999daa320e178dec40166d51。尚无该 SHA 的 Go Test/Vet 运行结果；上一轮 #19071 长时间 pending 且无 jobs，不能作为本次验证证据。
