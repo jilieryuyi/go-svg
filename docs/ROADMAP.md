@@ -228,3 +228,13 @@
 
 - Run #18729 for L2534 test commit `0496ee5` has now completed with conclusion `cancelled`; its `test` job remained queued and had no executed steps. This is cancellation before validation, not a code failure and not a pass.
 - The L2535 test commit `0f40255` has no push workflow run returned by the exact-SHA lookup. Current Test/Vet status remains unavailable. Do not mark L2534/L2535 regressions as passing; continue the plan and re-trigger/obtain an exact-head run when available.
+
+
+## L2536 — feImage Symbol inherited presentation-style context (2026-12-21)
+
+- Added `TestSVGFilterFeImageSymbolInheritsPresentationStyleFromHost` to the existing `filter_test.go`; no new test file and no production behavior change.
+- Fixture places the referenced Symbol below a blue original-DOM ancestor, uses `fill="inherit"` on its child, and varies the feImage host filter's inherited fill between green and red. The test checks every pixel in the Symbol viewport against the host color and verifies the two host variants are discriminating. The Symbol fixture sets `preserveAspectRatio="none"` to avoid ambiguous edge coverage.
+- Test commit: `6114eda5698072cd619aecdb94765ab66ed47fa0`.
+- CI exact-head lookup returned no push run and combined status is empty. Go Test/Vet are unverified; this is not a pass or a reported failure.
+- Status: regression authored 100%; runtime 0%; Vet 0%; independent renderer 0%; conformance acceptance open.
+- Next: validate the test when Actions execution is available; then cover inherited `color`/currentColor and custom-property/var() resolution through the same feImage host boundary. After that, resume feImage external document/data handling and filter primitive subregion semantics.
