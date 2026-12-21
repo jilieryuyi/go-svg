@@ -4855,6 +4855,7 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 		kernelCapacity = expectedKernelValues
 	}
 	kernel := make([]float64, 0, kernelCapacity)
+	kernelValueCount := 0
 	for offset := 0; offset < len(raw); {
 		for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 			offset++
@@ -4866,7 +4867,8 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 		if parseErr != nil {
 			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix number")
 		}
-		if len(kernel) < expectedKernelValues {
+		kernelValueCount++
+		if kernelValueCount <= expectedKernelValues {
 			kernel = append(kernel, value)
 		}
 		offset = end
@@ -4887,7 +4889,7 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix separator")
 		}
 	}
-	if len(kernel) != expectedKernelValues {
+	if kernelValueCount != expectedKernelValues {
 		if version != SVGVersion11 {
 			// Filter Effects Level 1 §9.9 defines a mismatched coefficient
 			// count as a pass-through primitive. Keep the legacy SVG 1.1
