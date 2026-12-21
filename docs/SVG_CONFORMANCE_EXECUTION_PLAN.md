@@ -549,3 +549,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Existing focused coverage already exercises independent per-channel extrema on non-zero bounds, 2D finite-surface corners, alpha-only dilation from `SourceAlpha`, erosion through transparent gaps, dilation across transparent gaps, fractional radius quantization, and large monotonic windows. No duplicate test file or redundant generic morphology test was added.
 - **Status:** code-path audit complete; current test coverage identified and mapped. Exact-HEAD execution remains pending because the latest GitHub Actions run has not left its queued/pending state. This audit does not claim full normative conformance.
 - **Next:** continue the Filter Effects audit at `feDisplacementMap` and `feConvolveMatrix`, especially color-channel selection, component scaling, edge sampling, and preserveAlpha behavior; add tests only for uncovered normative cases.
+
+
+## L2578 — feDisplacementMap channel and sampling audit (2026-12-21)
+
+- Reviewed `parseDisplacementMap`, `displacementMapRGBAWithTransform`, and `sampleFilterBilinear`. Confirmed explicit/default channel selection (R/G/B/A), zero-alpha map handling, unpremultiplied RGB selector sampling, premultiplied interpolation-space conversion, out-of-bounds map transparency, bilinear source sampling, signed scale, and affine transformation of the complete displacement vector are all represented in the implementation.
+- Existing tests cover selected channels and defaults/invalid values, half-transparent saturated RGB unpremultiplication, zero-alpha map transparency, RGB-vs-alpha selector boundaries, sRGB/linearRGB channel sampling, negative scale, non-zero origins, finite source/map bounds, rotation/reflection/shear, non-uniform scale, and transformed filter-region cropping. No redundant test was added.
+- **Status:** implementation/test audit complete; CI validation remains pending. No new conformance credit is assigned solely from inspection.
+- **Next:** inspect `feConvolveMatrix` preserveAlpha and edgeMode semantics against its existing focused tests, then prioritize any uncovered normative case.
