@@ -344,3 +344,12 @@
 - 状态：测试编写 100%；精确 SHA 的 CI/Vet/独立渲染器验证待执行；协议验收未完成。
 - CI：L2547 对应 Run #18747（ID `50712507620`）在本轮后续 push 前为 pending，后续状态需继续查询；不将 pending/cancelled 计为通过。
 - 下一步：继续检查 partial defaults 在非可逆矩阵、空输入、退化输入与 filterRegion 裁剪边界上的一致性。
+
+## L2549 — 退化输入区域与奇异变换（2026-12-21）
+
+- 在现有 `filter_test.go` 增加 `TestSVGFilterPrimitiveRegionDegenerateInputAndSingularTransform`，用五个子场景检查零宽输入、零高输入、空输入、非空输入的奇异变换默认继承，以及全部显式 primitive bounds 时不触发逆映射。
+- 验证 empty input 直接保持空区域；仅在需要从非空输入继承缺省分量时要求变换可逆；显式完整区域在奇异矩阵下变换为退化区域并裁剪为空。
+- 测试提交：`b33ef0e705ea93e7bd5d9419093de91613dc85e7`。
+- 状态：测试编写 100%；精确 SHA 的 CI/Vet/独立渲染器验证待执行；协议验收未完成。
+- CI：L2548 对应 Run #18748（ID `50712625843`）当前 in_progress，尚无结论；后续 push 可能取消，不作为通过证据。
+- 下一步：验证空/退化区域在 objectBoundingBox 模式及 filterRegion 非原点裁剪下的行为，再对照规范中 primitive subregion 的默认与 clipping 规则。
