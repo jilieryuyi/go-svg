@@ -61782,3 +61782,62 @@ func TestSVGFilterTurbulenceDeclaredPrimitiveTileRejectsIntegerOverflow(t *testi
 		t.Fatalf("overflowing declared primitive tile = (ok %v, err %v), want an error", ok, err)
 	}
 }
+
+func TestSVGFilterTurbulenceExplicitPrimitiveTileResolvesPercentages(t *testing.T) {
+	tests := []struct {
+		name string
+		primitiveUnits string
+		viewportWidth, viewportHeight float64
+		originX, originY float64
+		attrs map[string]string
+		want image.Rectangle
+	}{
+		{
+			name: "user space viewport percentages with nonzero origin",
+			primitiveUnits: "userSpaceOnUse",
+			viewportWidth: 200, viewportHeight: 120, originX: 10, originY: -5,
+			attrs: map[string]string{"x":"10%", "y":"25%", "width":"50%", "height":"25%"},
+			want: image.Rect(30, 25, 130, 55),
+		},
+		{
+			name: "object bounding box percentages",
+			primitiveUnits: "objectBoundingBox",
+			viewportWidth: 200, viewportHeight: 120,
+			attrs: map[string]string{"x":"10%", "y":"20%", "width":"50%", "height":"40%"},
+			want: image.Rect(0, 0, 1, 1),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{viewportOriginX: tt.originX, viewportOriginY: tt.originY}
+			got, ok, err := svgFilterTurbulenceExplicitPrimitiveTile(
+				&svgNode{attrs: tt.attrs},
+				&svgNode{attrs: map[string]string{"primitiveUnits": tt.primitiveUnits}},
+				identityMatrix(), tt.viewportWidth, tt.viewportHeight, budget,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterTurbulenceExplicitPrimitiveTile() error = %v", err)
+			}
+			if !ok {
+				t.Fatal("explicit percentage region was not resolved")
+			}
+			if got != tt.want {
+				t.Fatalf("resolved tile = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterTurbulenceExplicitPrimitiveTileLeavesOmittedComponentsToResolver(t *testing.T) {
+	primitive := &svgNode{attrs: map[string]string{"x":"10%", "y":"0", "width":"50%"}}
+	got, ok, err := svgFilterTurbulenceExplicitPrimitiveTile(
+		primitive, &svgNode{attrs: map[string]string{"primitiveUnits":"userSpaceOnUse"}},
+		identityMatrix(), 100, 80, nil,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterTurbulenceExplicitPrimitiveTile() error = %v", err)
+	}
+	if ok || !got.Empty() {
+		t.Fatalf("tile = %v, ok = %v; want resolver fallback", got, ok)
+	}
+}
