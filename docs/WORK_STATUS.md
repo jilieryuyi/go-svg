@@ -1217,3 +1217,9 @@ Last updated: 2026-12-21
 - #18795 and #18796: still running at last poll; not counted as passed.
 - #18796 includes the non-painting resource-root fix `3c662f09`; await exact-SHA validation.
 - Next priority: resolve BackgroundAlpha allocation lifetime and Pattern contextual compositing using minimal grouped regressions; then proceed with nested feImage and remaining <use> viewport/URI cases.
+
+
+## L2579 — SourceGraphic allocation peak reduction (2026-12-21)
+
+- Committed `0cee7a56`: when `filterRes` is absent, render SourceGraphic directly into the invocation-owned raster because its coordinate space is already identity/device-sized. Retain the device scratch + materialization path for explicit `filterRes`.
+- Reuses BackgroundAlpha budget/retry tests in `background_test.go`; CI pending.
