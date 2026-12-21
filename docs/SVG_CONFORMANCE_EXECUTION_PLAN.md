@@ -864,3 +864,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This run predates the parent-transform correction and several subsequent commits. Do not attribute every failure to Morphology or to the current HEAD. The first BackgroundAlpha mismatch is a device/filterRes sample of alpha 164 versus expected 192; companion BackgroundImage and transparent Pattern-gap failures show the same transformed nested-scope path needs isolation.
 - **Status:** failure evidence retrieved and subsystem clusters classified; causal root cause not yet isolated. Vet passed only for this historical SHA. No current-head suite pass or protocol acceptance is claimed.
 - **Next:** inspect the exact-head run for `65f32a1` first. If the Background cluster persists, reduce the first alpha mismatch to a minimal transformed nested-SVG fixture and trace capture-region mapping, filterRes sampling, and compositing inputs separately; preserve existing strict pixel/resource assertions. Continue other independent protocol work while CI runs.
+
+
+
+## L2612 — Exact-head CI #18983 Vet compile fix (2026-12-21)
+
+- CI #18983 for source SHA `65f32a1950200b2d1d256f65df1b50e6e7c14c0c` completed Test and Vet as failures. Retrieved job logs identify the immediate build blocker: `filter_test.go:57381` compared `uint8` (`got.R`) with `int` (`int(tc.alpha)-2`), causing a mismatched-types compile error. The test assertion is corrected with an explicit `int(got.R)` conversion.
+- Fix commit: `d74609f5d10de8ef7fd3a583e0158f1c623f20ce`, on `main`.
+- **Status:** source-level compile blocker corrected; new exact-head CI pending. This does not establish that the broader Test suite passes; earlier historical CI contained independent Background/feImage/Pattern failures that must be rechecked on the new head.
+- **Next:** inspect CI for `d74609f`; if compile succeeds, triage first reproducible failing test by subsystem and add the minimal regression to the existing module test file. Continue SVG Filter Effects protocol work independently of CI queue.
