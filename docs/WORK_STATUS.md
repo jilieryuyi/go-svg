@@ -2222,3 +2222,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Verify octave lattice wrap remains continuous for all supported octave counts.
 - [ ] Verify filterRes sampling density invariance with pixel-reference fixtures.
 - CI: preceding implementation Run #50881081710 was cancelled before test execution; latest test-bearing commit Run #50881163743 was pending at last check. No passing CI result is recorded.
+
+
+## L2854 — Shifted-origin octave Stitch periodicity (2026-12-22)
+
+- [x] Add horizontal/vertical periodicity checks for non-zero primitive tile origin.
+- [x] Cover four channels and four octave lattice-wrap configurations.
+- [ ] Validate affine transformed target periodicity using pixel-reference output.
+- [ ] Validate filterRes density invariance with the same primitive-space field.
+- CI: test commit SHA `956e50ee63726e200a0aab3b2b9bea32d0c01392` awaits its Actions result. No local execution or passing result is claimed.
