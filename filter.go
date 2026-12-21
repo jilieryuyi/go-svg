@@ -6176,6 +6176,7 @@ type svgFilterRasterInvocation struct {
 	budget        *temporarySurfaceBudget
 	source        *image.RGBA
 	sourceRelease func()
+	sourceInitialized bool
 	sourceAlpha   *image.RGBA
 	current       *image.RGBA
 	currentRegion image.Rectangle
@@ -6213,6 +6214,7 @@ func newSVGFilterRasterInvocation(context svgFilterSurfaceContext, sourceDevice 
 	}
 	invocation.source = source
 	invocation.sourceRelease = release
+	invocation.sourceInitialized = true
 	invocation.current = source
 	invocation.currentRegion = context.rasterBounds()
 	invocation.currentTileRegion = context.rasterBounds()
@@ -6397,8 +6399,8 @@ func (invocation *svgFilterRasterInvocation) setSourceDeviceInput(sourceDevice *
 	if invocation == nil || invocation.closed {
 		return nil, fmt.Errorf("SVG filter raster invocation is closed")
 	}
-	if invocation.source != nil {
-		return nil, fmt.Errorf("SVG filter SourceGraphic is already allocated")
+	if invocation.sourceInitialized {
+		return nil, fmt.Errorf("SVG filter SourceGraphic has already been initialized")
 	}
 	if sourceDevice == nil || sourceDevice.Bounds() != invocation.context.deviceBounds {
 		return nil, fmt.Errorf("SVG filter device input bounds do not match invocation")
@@ -6409,6 +6411,7 @@ func (invocation *svgFilterRasterInvocation) setSourceDeviceInput(sourceDevice *
 	}
 	invocation.source = source
 	invocation.sourceRelease = release
+	invocation.sourceInitialized = true
 	invocation.releases = append(invocation.releases, release)
 	invocation.current = source
 	invocation.currentRegion = invocation.context.deviceRectToRaster(invocation.context.deviceBounds)
@@ -6429,6 +6432,7 @@ func (invocation *svgFilterRasterInvocation) allocateSource() (*image.RGBA, erro
 	}
 	invocation.source = surface
 	invocation.sourceRelease = release
+	invocation.sourceInitialized = true
 	invocation.current = surface
 	invocation.currentRegion = invocation.context.deviceRectToRaster(invocation.context.deviceBounds)
 	invocation.currentTileRegion = invocation.currentRegion
