@@ -2826,19 +2826,19 @@ func (r *xmlNumericReferenceReader) advanceLexicalState(b byte) {
 		r.probe += string(b)
 		if r.probe == "!--" {
 			r.mode = xmlReferenceComment
-			r.terminator = ""
+			r.terminator = r.terminator[:0]
 			r.probe = ""
 			return
 		}
 		if r.probe == "![CDATA[" {
 			r.mode = xmlReferenceCDATA
-			r.terminator = ""
+			r.terminator = r.terminator[:0]
 			r.probe = ""
 			return
 		}
 		if r.probe == "?" {
 			r.mode = xmlReferencePI
-			r.terminator = ""
+			r.terminator = r.terminator[:0]
 			r.probe = ""
 			return
 		}
