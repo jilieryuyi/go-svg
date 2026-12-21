@@ -2137,13 +2137,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			cfg.useSampleTransform = true
 			if cfg.stitch {
 				var exactTile bool
+				inheritedTile, tileErr := svgFilterTurbulencePrimitiveTileBounds(cfg.sampleTransform, primitiveRegion)
+				if tileErr != nil { return tileErr }
 				cfg.primitiveTile, exactTile, transformErr = svgFilterTurbulenceExplicitPrimitiveTile(
-					p, filter, primitiveToDevice, viewportWidth, viewportHeight, budget,
+					p, filter, primitiveToDevice, viewportWidth, viewportHeight, budget, inheritedTile,
 				)
 				if transformErr != nil { return transformErr }
 				if !exactTile {
-					cfg.primitiveTile, transformErr = svgFilterTurbulencePrimitiveTileBounds(cfg.sampleTransform, primitiveRegion)
-					if transformErr != nil { return transformErr }
+					return fmt.Errorf("SVG feTurbulence stitch tile could not be resolved")
 				}
 				cfg.hasPrimitiveTile = true
 			}
@@ -3674,7 +3675,7 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 // primitive coordinates. It avoids converting a raster AABB back through an
 // affine transform. Missing components are left to the existing region
 // resolver because their defaults depend on the input subregion.
-func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primitiveToDevice matrix, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget) (turbulenceTileBounds, bool, error) {
+func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primitiveToDevice matrix, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget, inherited ...turbulenceTileBounds) (turbulenceTileBounds, bool, error) {
 	if primitive == nil || filter == nil {
 		return turbulenceTileBounds{}, false, nil
 	}
@@ -3689,9 +3690,19 @@ func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primit
 		return turbulenceTileBounds{}, false, fmt.Errorf("unsupported primitiveUnits %q", units)
 	}
 	values := [4]float64{}
+	if len(inherited) > 0 {
+		fallback := inherited[0]
+		if !finiteMatrixValue(fallback.minX) || !finiteMatrixValue(fallback.minY) ||
+			!finiteMatrixValue(fallback.maxX) || !finiteMatrixValue(fallback.maxY) ||
+			fallback.maxX <= fallback.minX || fallback.maxY <= fallback.minY {
+			return turbulenceTileBounds{}, false, fmt.Errorf("%w: invalid inherited feTurbulence primitive tile", ErrUnsupportedTransform)
+		}
+		values = [4]float64{fallback.minX, fallback.minY, fallback.maxX - fallback.minX, fallback.maxY - fallback.minY}
+	}
 	for i, key := range []string{"x", "y", "width", "height"} {
 		raw := trimSVGWhitespace(primitive.attrs[key])
 		if raw == "" {
+			if len(inherited) > 0 { continue }
 			return turbulenceTileBounds{}, false, nil
 		}
 		if strings.HasSuffix(raw, "%") {
