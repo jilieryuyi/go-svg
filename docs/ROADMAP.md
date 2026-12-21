@@ -1692,8 +1692,8 @@ This batch prioritizes executable evidence over nominal feature counts. CI failu
 
 | ID | Work item | Status | Completion |
 |---|---|---|---:|
-| REC-01 | Recheck exact-head CI for the initialized-style Background SourceGraphic probe; inspect diagnostics and close only the confirmed fixture/runtime issue | In progress; Run #19038 queued | 50% |
-| REC-02 | Establish a minimal affine nested-SVG filterRes backdrop edge fixture and normative sampling/clip contract before changing production sampling | Investigation; hypothesis only | 25% |
+| REC-01 | Recheck exact-head CI for the initialized-style Background SourceGraphic probe; inspect diagnostics and close only the confirmed fixture/runtime issue | Run #19038 Test in progress | 50% |
+| REC-02 | Establish a minimal affine nested-SVG filterRes backdrop edge fixture and normative sampling/clip contract before changing production sampling | Parity regression committed; exact-head CI pending | 55% |
 | REC-03 | Trace and correct nested SVG viewport backdrop publication/leakage with grouped background_test.go coverage | Fix committed; awaiting Run #19040 | 65% |
 | REC-04 | Isolate nested feImage/Pattern snapshot ownership, transparent-gap handling, cache generation/owner cleanup, and retry rollback | Not started | 0% |
 | REC-05 | Reconcile remaining independent ClipPath, Pattern, marker, stroke/path, CSS, viewport/use, and parser failure groups against clause-ledger entries | Not started | 0% |
