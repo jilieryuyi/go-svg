@@ -487,3 +487,10 @@
 - 提交：实现 `1c5dcda5d7a775fad9a1e131b6c9dca2800d9d72`；回归测试 `72034e96ab671a5774e64a2052be841e6e4228a4`。
 - 验收：源码审查完成；测试已编写但尚未执行；focused/full `go test ./...`、`go vet ./...` 和精确 SHA CI 均未验收。Run #19236（ID `50912173756`，测试 SHA `72034e9`）目前 pending，Jobs 为空，不计通过。
 - 下一步：CI 可用后先运行 XML parser focused tests，再运行全量测试/Vet；补充流式分块边界测试（markup delimiter 与 `&` 分散在不同 Read 批次）并检查 UTF-16 输入路径。
+
+#### DEV-026 增量：分块读取边界覆盖（2026-12-22）
+
+- 在同一个 `xml_test.go` 测试组增加 `xmlTestChunkReader`，将相同 XML 文档按 1、2、3、7、64 字节分块输入公共 `parseSVG` 路径。
+- 该测试覆盖注释/CDATA/PI 起止定界符跨底层 Read 边界、属性引用仍被解析的情形；不增加测试文件。
+- 新测试提交 `23b6b3a1a655a90a86d50b327f992a9729c3cdac`。精确 SHA 对应 Run #19237（ID `50912358444`），当前 pending；尚无 job 结果。Run #19236（旧测试 SHA `72034e9`）也 pending，后续已被新提交替代。
+- DEV-026 的测试矩阵已扩展，但仍未执行；focused/full tests、Vet 和 conformance acceptance 维持未验收。
