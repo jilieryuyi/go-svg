@@ -642,3 +642,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This is parser-tokenization coverage only; numeric range, truncation, omitted/one/two-value handling and malformed separators remain covered by the existing table.
 - **Status:** test cases committed; exact-HEAD CI validation pending.
 - **Next:** review parser behavior against SVG number-list/comma-wsp grammar and keep extending the shared parser test table only for demonstrable uncovered cases.
+
+
+
+## L2589 — Correct SVG whitespace test literals (2026-12-21)
+
+- Corrected the new `filterRes` whitespace fixtures to use Go string escapes for actual TAB/CR/LF, vertical-tab and form-feed code points, rather than literal backslash sequences.
+- Kept all cases in the existing `TestParseSVGFilterRes` table. This correction ensures the tests exercise the parser's SVG whitespace predicate rather than merely ordinary backslash characters.
+- **Status:** correction committed; CI for the corrected test commit queued. No local test execution is claimed.
+- **Next:** inspect CI results, then continue the SVG number-list grammar audit and verify whether the parser rejects unsupported Unicode whitespace consistently.
