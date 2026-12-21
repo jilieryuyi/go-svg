@@ -775,3 +775,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Reference: W3C Filter Effects Module Level 1, §11.4, `feSpotLight/@specularExponent`; it defines a `<number>` with initial value 1 and explicitly notes the different use case.
 - **Status:** correction and regression committed; CI pending. The earlier L2601 claim is superseded by this correction and must not be treated as a valid normative requirement.
 - **Next:** continue auditing displacement-map and morphology semantics against their separate SVG 1.1 and Filter Effects Level 1 definitions.
+
+
+## L2603 — Displacement selector defaults and morphology scanline boundaries (2026-12-21)
+
+- Added grouped unit coverage to the existing `filter_test.go` for `feDisplacementMap` default scale/channel selectors, all four channel selector values, and signed scale parsing.
+- Added direct morphology scanline tests for dilation/erosion windows, transparent exterior behavior during erosion, and radii covering the full scanline.
+- No new test file created; tests remain with the existing filter module suite.
+- **Status:** tests committed; exact-HEAD CI pending. These tests are regression coverage, not a claim that either primitive is fully conformant.
+- **Correction note:** L2601 was based on an incorrect conflation of Spotlight and SpecularLighting exponent constraints; L2602 supersedes it.
+- **Next:** run CI on this exact commit; continue auditing transformed morphology radii and displacement-map primitiveUnits/affine sampling against the spec.

@@ -60517,3 +60517,45 @@ func TestParseSVGFilterSpotLightSpecularExponentIsNotSpecularLightingExponentRan
 		})
 	}
 }
+
+
+func TestParseDisplacementMapChannelSelectorsAndDefaults(t *testing.T) {
+	bounds := image.Rect(0, 0, 8, 8)
+	if scale, x, y, err := parseDisplacementMap(&svgNode{name: "feDisplacementMap"}, bounds); err != nil || scale != 0 || x != 3 || y != 3 {
+		t.Fatalf("default displacement map = (%v,%d,%d,%v), want (0,3,3,nil)", scale, x, y, err)
+	}
+	for channel, index := range map[string]int{"R": 0, "G": 1, "B": 2, "A": 3} {
+		t.Run(channel, func(t *testing.T) {
+			node := &svgNode{name: "feDisplacementMap", attrs: map[string]string{
+				"scale": "-2.5", "xChannelSelector": channel, "yChannelSelector": channel,
+			}}
+			scale, x, y, err := parseDisplacementMap(node, bounds)
+			if err != nil { t.Fatalf("parseDisplacementMap(%q): %v", channel, err) }
+			if scale != -2.5 || x != index || y != index {
+				t.Fatalf("parsed (%v,%d,%d), want (-2.5,%d,%d)", scale, x, y, index, index)
+			}
+		})
+	}
+}
+
+func TestMorphologyLineWithDequeWindowAndBoundarySemantics(t *testing.T) {
+	input := []uint8{10, 40, 20, 80, 30}
+	cases := []struct {
+		name string
+		radius int
+		dilate bool
+		want []uint8
+	}{
+		{name: "dilate radius one", radius: 1, dilate: true, want: []uint8{40, 40, 80, 80, 80}},
+		{name: "erode radius one includes transparent exterior", radius: 1, want: []uint8{0, 10, 20, 20, 0}},
+		{name: "large dilation covers complete scanline", radius: 5, dilate: true, want: []uint8{80, 80, 80, 80, 80}},
+		{name: "large erosion clears scanline", radius: 5, want: []uint8{0, 0, 0, 0, 0}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := make([]uint8, len(input))
+			morphologyLine(got, input, tc.radius, tc.dilate)
+			if !bytes.Equal(got, tc.want) { t.Fatalf("morphologyLine() = %v, want %v", got, tc.want) }
+		})
+	}
+}
