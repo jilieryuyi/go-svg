@@ -2970,3 +2970,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19029 also retains independent failures in composed affine BackgroundAlpha/Image sampling, combined-input allocation rollback, nested feImage/Pattern snapshots and retry, nested SVG viewport contribution, and Pattern cache-generation transitions. These remain separate fault families.
 - Next: validate exact SHA `08dd7d6`; if the SourceGraphic probe passes, diagnose the first BackgroundImage stage without conflating target rendering with backdrop capture/materialization. Preserve all strict pixel and budget checks.
 - Status: fixture correction committed; exact-head validation pending; Background/Filter conformance remains open; overall SVG coverage remains unquantified.
+
+
+## L2630 — Exact-head CI queue for namespace fixture correction (2026-12-22)
+
+- New Run #19030 (`50845248263`) targets exact commit `08dd7d65dddf1e3e2806792614d6c7858e55309c`; latest Actions poll reports **queued** and its job has not started.
+- This run validates the `background_test.go` fixture correction that gives the independent SourceGraphic probe's hand-built `rect` the SVG namespace.
+- Run #19029 is conclusively **Test failed / Vet passed**; its independent probe reported transparent pixels because the test node was not in the SVG namespace. Other Background/Pattern/viewport failures remain open.
+- Await #19030's exact test result before accepting the probe. Continue directly on `main`; no new test file; no coverage percentage advanced.
