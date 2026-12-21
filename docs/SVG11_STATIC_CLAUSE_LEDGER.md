@@ -5616,3 +5616,10 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - A `<use x/y>` placement is not itself an additional SVG viewport. An explicit expansion that models only the use placement must use a transformed group; wrapping it in another `<svg x/y>` adds a viewport and its overflow clip.
 - Commit `447d85f7d3b0b170988bf451ba1aaccafa21beed` corrects the existing fractional viewport pixel-reference fixture by replacing those outer `svg` wrappers with `g transform="translate(...)"`, while retaining the actual referenced nested SVG viewports. This removes an unintended second fractional edge clip from the reference.
 - This is a test-reference semantic correction, not production implementation evidence. Exact-HEAD CI and focused/full tests remain pending.
+
+
+## SVG `use` width/height applicability — referenced basic shapes
+
+- SVG `use` width and height establish/override the viewport when the referenced target is `svg` or `symbol`; they do not resize an ordinary referenced basic shape such as `rect`.
+- Commit `334e20592ca5f20df265bf594d2c8197dbaa14af` corrects the second branch of the three-level explicit-expansion test: its target is a basic `rect`, so the reference geometry remains 100×50 rather than being changed to 50×25. This is a test-oracle correction, not a production implementation change.
+- Exact-HEAD focused/full test and CI acceptance remain pending.
