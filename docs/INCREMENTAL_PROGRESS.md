@@ -1835,3 +1835,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This tests the semantic output of the zero-iteration path, complementing the SVG-level parameter acceptance test. No new test file and no production code changed.
 - Commit: `79602dfcc5cefd21c809f2d15bbe7be1d5356634`.
 - Validation: latest test execution remains pending; no local Go test execution available. Keep `feTurbulence` matrix in progress until exact-source CI and reference comparison are complete.
+
+
+## 2026-12-21 — feTurbulence integer-token boundary tests
+
+- Added cases to the existing turbulence test group: `numOctaves="-0"` and `"+2"` are valid signed integer forms; `"1.5"` is invalid because the attribute type is integer.
+- Commit: `8f47862484790559358ae90506e34b76bb731789`. No new test file or production code change.
+- Exact-source CI is pending; no local test pass claimed.
