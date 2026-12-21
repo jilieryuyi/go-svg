@@ -59580,3 +59580,50 @@ func TestSVGConvolveMatrixKernelUnitLengthPrimitiveRegionDoesNotClipInputSamplin
 		}
 	}
 }
+
+
+// L2546: objectBoundingBox primitiveUnits must scale both KUL sampling and
+// primitive-subregion geometry from the filtered element's bounding box.
+func TestSVGConvolveMatrixObjectBoundingBoxKernelUnitLengthPrimitiveRegion(t *testing.T) {
+	render := func(region string) *image.RGBA {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="3">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="3"
+				primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+				<feConvolveMatrix order="2 1" kernelMatrix="0.5 0.5" targetX="0" targetY="0"
+					edgeMode="none" kernelUnitLength="0.1875 0.3333333333" ` + region + `/>
+			</filter></defs>
+			<g filter="url(#f)">
+				<rect x="0" y="0" width="1" height="3" fill="#202020"/>
+				<rect x="1" y="0" width="1" height="3" fill="#404040"/>
+				<rect x="2" y="0" width="1" height="3" fill="#606060"/>
+				<rect x="3" y="0" width="1" height="3" fill="#808080"/>
+				<rect x="4" y="0" width="1" height="3" fill="#a0a0a0"/>
+				<rect x="5" y="0" width="1" height="3" fill="#c0c0c0"/>
+				<rect x="6" y="0" width="1" height="3" fill="#e0e0e0"/>
+				<rect x="7" y="0" width="1" height="3" fill="#ffffff"/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 8, Height: 3})
+		if err != nil {
+			t.Fatalf("Render(objectBoundingBox region=%q): %v", region, err)
+		}
+		return img
+	}
+
+	wide := render("")
+	narrow := render(`x="0.375" y="0" width="0.25" height="1"`)
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			got := narrow.RGBAAt(x, y)
+			if x >= 3 && x < 5 {
+				if want := wide.RGBAAt(x, y); got != want {
+					t.Errorf("objectBoundingBox narrow region pixel (%d,%d) = %#v, want wide-region sample %#v", x, y, got, want)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("pixel outside objectBoundingBox primitive region (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
