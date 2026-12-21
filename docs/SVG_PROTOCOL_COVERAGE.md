@@ -16337,3 +16337,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added pixel regression for custom-property inheritance into a Symbol referenced by feImage. Source ancestry defines blue `--symbol-fill`; the host filter defines green/red; the referenced child resolves `var(--symbol-fill)` as its fill.
 - This records test intent only. Exact-head Go Test/Vet and independent renderer validation are unavailable; no SVG protocol coverage is accepted from authored tests alone.
+
+
+## 2026-12-21 — L2539 default Filter primitive input-subregion clipping
+
+- Added table-driven coverage for the all-components-omitted primitive subregion default. Cases exercise clipping to Filter/viewport bounds, non-intersecting input, and empty input.
+- The tests exercise the current implementation contract but have not been executed in Go Test/Vet or cross-checked against an independent SVG renderer. No conformance credit is accepted until those validations run.
