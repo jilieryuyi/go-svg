@@ -2026,3 +2026,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Recomputed each interval endpoint from cumulative path distance across the four 8-unit square edges. Corrected the zero-offset case's second/third intervals and the negative-offset case's second/third intervals; the earlier hand-calculated points were not geometrically consistent.
 - Commits: `bc6b0c4f7d810e63d44ffed88c0d313d76b81bf8`, `7d5c52b0f94e8ea6970931d5dbef2d366215ff9b`. Test-only changes in the existing `stroke_test.go`; no production code changed.
 - **Validation:** coordinate arithmetic has been re-reviewed, but no Go test has run. Exact-head CI and independent renderer comparison remain mandatory. The previously queued run #19094 predates these later test commits and cannot validate them.
+
+## L2819 — Zero-length dash cap rendering regression authored (2026-12-22)
+
+- Added `TestZeroLengthDashEventsRespectLineCap` to the existing `stroke_test.go`. It checks that `stroke-dasharray="0 8"` creates visible round-cap dots at dash positions, creates no painted area with butt caps, and does not paint gap midpoints.
+- Scope is explicitly an SVG 2 §13.5.7 cap-event clarification, not proof of SVG 1.1 Second Edition acceptance. This supplements the splitter-level zero-entry oracle with a Render-level test.
+- Commit: `8dd2ce841bfe9e1bb5862567a1ae799befa4dcc9`. No production code changed.
+- **Validation:** regression is authored but not executed. Wait for Actions on this exact commit; local Go execution is still unavailable. Do not mark the zero-length dash behavior complete until runtime/pixel assertions pass.
