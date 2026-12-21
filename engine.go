@@ -11531,8 +11531,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			if placementErr != nil { return placementErr }
 			regionMatrix,err=multiplyFiniteMatrices(regionMatrix,usePlacement);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 			// The default region is expressed in the active user-space
-			// viewport, not in the painted target's object bounds.
-			x,y,w,h=-0.1*budget.viewportWidth,-0.1*budget.viewportHeight,1.2*budget.viewportWidth,1.2*budget.viewportHeight
+			// viewport, not in the painted target's object bounds. Percentage
+			// x/y coordinates are relative to the viewBox origin as well as
+			// its extent, matching filterUnits=userSpaceOnUse resolution.
+			originX, originY := budget.viewportOriginX, budget.viewportOriginY
+			x,y,w,h=originX-0.1*budget.viewportWidth,originY-0.1*budget.viewportHeight,1.2*budget.viewportWidth,1.2*budget.viewportHeight
 		}
 		coord:=func(key string, fallback float64) float64 {
 			raw:=strings.TrimSpace(maskNode.attrs[key]); if raw=="" {return fallback}
@@ -11540,7 +11543,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				fraction:=number(strings.TrimSpace(strings.TrimSuffix(raw,"%")),math.NaN())/100
 				if !finiteMatrixValue(fraction) {return fallback}
 				if maskUnits=="userSpaceOnUse" {
-					if key=="x"||key=="width" {return fraction*budget.viewportWidth}
+					if key=="x" {return budget.viewportOriginX + fraction*budget.viewportWidth}
+					if key=="y" {return budget.viewportOriginY + fraction*budget.viewportHeight}
+					if key=="width" {return fraction*budget.viewportWidth}
 					return fraction*budget.viewportHeight
 				}
 				return fraction
