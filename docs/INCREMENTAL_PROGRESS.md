@@ -2847,3 +2847,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `filter.go` still forces nested viewport clipping when `clip:auto`, unlike the corrected ordinary render path in `engine.go`.
 - Existing `TestNestedSVGAutoClipIsAppliedAfterFilterEffects` in `filter_test.go` combines `overflow="visible"` with an expectation that clip:auto clips output. This needs a semantics-aligned update: use overflow hidden for the clipping test, and add a filter-path visible-overflow regression.
 - No code change yet; defer the patch until #19022 completes to avoid cancelling exact-head validation for the Background dual-input fix.
+
+
+## L2615 — Filter-path clip:auto parity; Background dual-input remains open (2026-12-21)
+
+- #19022 failed `go test ./...` (2,891 failure records) while `go vet ./...` passed. The repeated BackgroundImage regression still returned transparent output, so the earlier `else if` → independent `if` correction is insufficient and is not accepted.
+- Removed the filter compositor's remaining `clip:auto` viewport-clip condition in `filter.go` (commit `dbaac71fff36314a220993eef274dab1662076e6`).
+- Renamed and corrected the existing filter regression in `filter_test.go` to assert that `clip:auto` + `overflow:visible` preserves filtered output outside the viewport while respecting the filter region (commit `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`).
+- #19023 queued and #19024 pending for the two code/test commits. Exact-head validation pending. Next: inspect CI then trace Background input dependency resolution and frame lookup.
