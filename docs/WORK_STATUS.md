@@ -850,3 +850,15 @@ Last updated: 2026-12-21
 
 
 - L2507 refinement: model the missing root default namespace as an implicit SVG namespace declaration before resolving element names. This is safer than post-resolution relabeling because an explicit descendant `xmlns=""` continues to reset the namespace. Added parser and public-Render regression coverage for that edge case. CI pending.
+
+
+## 2026-12-21 — L2508 main-line checkpoint and CI triage
+
+- Active branch: `main`; implementation continues directly on the requested branch.
+- Exact HEAD: `0e2935218e73e0758f5dc77912ee9c17bc58b663` (legacy namespace reset refinement).
+- Exact-HEAD Actions Run #18676 (ID `50702332340`): runner setup and checkout succeeded; `go test ./...` is still in progress at this checkpoint; Vet has not started. Status is **pending**, not pass/fail.
+- Previous exact-head Run #18672 (ID `50700778515`) completed Test **FAIL** / Vet **PASS**, with 3,562 failure records / 3,561 unique test names. The failures are broad and clustered in BackgroundAlpha/Filter, nested feImage/Pattern, ClipPath, Marker, Geometry, and Use/Viewport. Representative confirmed defects include BackgroundAlpha alpha output of zero, temporary-surface budget failures not being raised, nested background snapshot region contamination, and Use/viewport overflow/clip/bounds mismatches.
+- Conditional-processing failures from #18672 were traced to fixtures lacking the SVG namespace; grouped fixtures were corrected in L2506. The broad legacy-fixture failures led to the L2507 synthetic default-namespace approach, preserving explicit `xmlns=""` resets. L2507 has not yet passed exact-HEAD CI.
+- No protocol coverage percentage is advanced. Source/test additions remain unverified until exact-HEAD CI and relevant renderer-oracle checks pass.
+- **Next plan:** (1) finish and inspect #18676; (2) if namespace regressions pass, retain the compatibility fix and update its ledger status only to the evidence level earned; (3) choose one high-impact failing module, beginning with BackgroundAlpha snapshot ownership/budget accounting, create a minimal reproduction in `background_test.go`, trace the production path, then implement and verify one root-cause fix; (4) continue Filter, Use/Viewport, ClipPath, Marker, Geometry and Pattern clause audits by module; (5) maintain grouped tests in existing module files and never weaken assertions or CI.
+- CI failures remain non-blocking for continued development as requested, but failures, cancelled runs, queued runs, and incomplete runs are never counted as successful validation.
