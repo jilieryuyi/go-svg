@@ -2213,3 +2213,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Add exact primitive-space horizontal/vertical period continuity tests across octave wrapping.
 - [ ] Compare transformed Stitch output with independent reference fixtures and confirm filterRes density invariance.
 - CI: implementation SHA is pending its Actions run; tests have not been run locally. Do not mark validation complete until CI executes.
+
+
+## L2853 — Stitch affine coordinate range guard (2026-12-22)
+
+- [x] Apply transformed four-corner coordinate safety validation to Stitch and non-Stitch sampling.
+- [ ] Verify exact periodic continuity along both primitive tile axes under rotation/shear.
+- [ ] Verify octave lattice wrap remains continuous for all supported octave counts.
+- [ ] Verify filterRes sampling density invariance with pixel-reference fixtures.
+- CI: preceding implementation Run #50881081710 was cancelled before test execution; latest test-bearing commit Run #50881163743 was pending at last check. No passing CI result is recorded.
