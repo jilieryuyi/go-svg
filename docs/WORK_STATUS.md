@@ -1297,3 +1297,11 @@ Last updated: 2026-12-21
 - Status: feImage nested SVG viewport override — targeted regression provisionally passed; full suite pending. BackgroundAlpha lifecycle — open. Pattern contextual paint/cache — open. ClipPath and `<use>` conformance — open. SVG 1.1 protocol coverage remains incomplete; no percentage is claimed.
 - Next: focus on BackgroundAlpha cache ownership/reuse/retry in existing module test files, reproduce one deterministic failure, trace invocation ownership and release order, then commit the smallest production fix and regression. CI failure does not pause other development; do not weaken tests or treat Vet success as Test success.
 
+
+
+## L2590 — BackgroundAlpha repeated-composite test correction (2026-12-21)
+
+- Commit `0421e226` changes the repeated-lookup fixture's final alpha expectation from 128 to 64. The graph applies `operator="in"` twice, so the alpha is multiplied twice (128/255 × 128/255 ≈ 64/255). The test's budget baseline assertion remains intact and continues to verify reuse of one materialization.
+- Exact-SHA CI #18803 is queued; no pass claim yet.
+- This is a correction to an invalid test expectation, not a claim that BackgroundAlpha lifecycle is complete. Retry/resource release, snapshot refresh, filterRes/affine sampling, and nested feImage/Pattern issues remain open.
+
