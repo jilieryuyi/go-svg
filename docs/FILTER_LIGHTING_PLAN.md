@@ -1016,3 +1016,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Current omitted-unit resolver computes primitive-axis intervals whose transformed basis vectors have one active-raster-pixel magnitude; the lattice is anchored at the first input raster pixel center. This is one concrete implementation strategy, not a uniquely mandated SVG 1.1 interpretation for every shear, reflection, rotation, and fractional translation.
 - Existing `filter_test.go` tests cover resolver arithmetic and affine lattice round trips, but do not replace cross-renderer evidence for grid origin, phase, fractional translation, shear, and transformed edge/corner treatment.
 - **Status:** normative wording refined; current implementation remains a candidate approximation pending runtime and independent-renderer comparison. Keep Lighting acceptance open.
+
+
+### Normative distinction — spotlight focus exponent vs. specular exponent (2026-12-21)
+
+- Rechecked SVG 1.1 Second Edition §15.8.4 and §15.22. The feSpotLight child attribute specularExponent controls spotlight focus and defaults to 1; §15.8.4 gives no numeric range. It must not inherit the separate 1–128 range defined for the feSpecularLighting primitive's own specularExponent in §15.22.
+- The current parser keeps these values separate: the lighting primitive exponent is constrained to [1,128], while the spot-light focus exponent accepts any finite SVG number. The geometry path saturates extreme negative-exponent results to a finite bound rather than allowing overflow.
+- Existing grouped regressions in filter_test.go cover unrestricted finite spotlight exponents (TestSVGFilterSpotLightFactorUsesUnrestrictedFiniteExponent), zero/negative power edge cases, and end-to-end negative-exponent overflow protection (TestSVGFilterLightingNegativeSpotExponentSaturatesWithoutOverflow).
+- This is a normative clarification and regression-inventory confirmation; no implementation change is warranted. Tests remain unexecuted until exact-source CI is available.
