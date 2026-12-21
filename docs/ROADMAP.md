@@ -647,3 +647,12 @@
 - In CI #18796, the failure log contains no failure entry for TestUseResourceTargetsDoNotContributeGeometryOrPaint or TestSymbolIsNotPaintedOutsideUse. Treat these targeted regressions as provisionally passing on the resource-guard SHA, while the full Go Test job remains failed for unrelated open cases.
 - The resource-root guard is therefore validated against its reported unsupported-linearGradient regression, but is not a global CI pass.
 - The no-filterRes SourceGraphic allocation optimization remains pending in #18797.
+
+
+## L2582 — Align ClipPath child namespace checks with SVG node semantics (2026-12-21)
+
+- CI #18796 exposed a retry-path failure in TestCombinedBackgroundFilterFailureRestoresNestedMaskClipScopesForRetry: the programmatically constructed clipPath and rect nodes have an empty namespaceURI, but the ClipPath path required an exact SVG namespace URI and returned "non-SVG child".
+- The renderer's established isSVGElementNode predicate intentionally accepts both the SVG namespace and namespace-empty internal SVG nodes. Updated ClipPath child geometry and direct-use target checks to use that shared predicate.
+- Foreign-namespace children remain excluded from clip geometry and are skipped rather than reclassified as SVG.
+- Implementation commit: c033da85. Existing grouped regression in background_test.go is reused; no new test file.
+- Validation: CI for c033da85 is pending. #18797 for 0cee7a56 remains the first validation run for SourceGraphic allocation optimization; it is still in progress at the latest poll.
