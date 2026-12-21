@@ -16904,3 +16904,12 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Implementation: `exactPathBounds` no longer rejects negative radii before delegating to `exactArcBounds`, which applies absolute values consistently with `arcToPoints`.
 - Source/test commits: `6d8b1b65`, `39546cdb`. Exact-head Run #19045 (`50854443787`) remains Pending with no jobs; Run #19044 (`50854422691`) is also pending.
 - **Status: implemented-unverified; not counted as accepted conformance.** Global protocol coverage remains unquantified until the ledger denominator and exact-head evidence are audited.
+
+
+### BackgroundAlpha filterRes edge sampling parity — 2026-12-22
+
+- Actions Run #19037 on SHA `f3cb7add692cd7917f72346d589d493b90339ca5`: Test FAIL / Vet PASS; affine nested-SVG BackgroundAlpha/BackgroundImage output showed edge attenuation.
+- Root cause found: alpha-only sampling used transparent extension outside the device surface, unlike the full-image resampler's nearest-edge extension.
+- Patched `makeBackgroundAlphaRasterSurface` to clamp sampling coordinates to the outer device bounds before bilinear interpolation. The clamp does not cross transparent pixels within the backdrop or an explicit enable-background region.
+- Existing affine-region parity tests in `background_test.go` cover this shared sampling contract. Exact-head Test/Vet remain pending; no SVG 1.1 clause is marked accepted.
+- Nested feImage/Pattern transparent-gap preservation remains open and requires separate scope/cache tracing.

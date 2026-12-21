@@ -2082,3 +2082,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Restored same-ref supersession: concurrency group is workflow + ref, with `cancel-in-progress: true`. The newest push to main supersedes stale main runs; pull-request refs remain independent. The latest tree remains the required acceptance target and must pass both `go test ./...` and `go vet ./...`.
 - Updated `docs/SVG_CONFORMANCE_EXECUTION_PLAN.md`: P1 required Filter secondary-input authoring is 100% complete, but runtime validation remains 0%. No conformance clause was promoted to accepted.
 - This checkpoint changes CI scheduling and plan evidence only; it does not claim a renderer fix or a test pass. Continue Filter Effects and other SVG 1.1 clause work while Actions validates the newest accumulated tree.
+
+
+## L2839 — BackgroundAlpha filterRes edge-sampling parity (2026-12-22)
+
+- Inspected the exact Test failure evidence from Run #19037 (`f3cb7add692cd7917f72346d589d493b90339ca5`): Test FAIL, Vet PASS. The affine nested-SVG BackgroundAlpha/BackgroundImage cases show mismatched edge pixels under filterRes.
+- Root cause: `makeBackgroundAlphaRasterSurface` used transparent extension for coordinates in the half-pixel footprint beyond the outer device surface, while `resampleFilterSurfaceToRaster` clamps those samples to the nearest edge pixel. This made the alpha-only fast path disagree with BackgroundImage.
+- Changed the alpha-only path to clamp only to the outer backdrop bounds before bilinear interpolation. Interior transparent pixels and explicit enable-background region boundaries remain transparent.
+- Reused the existing grouped tests in `background_test.go`: `TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges` and `TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes`. No separate test file was added.
+- **Validation:** not locally executed; exact-head Actions pending. This is an implementation fix, not an accepted clause yet. Nested feImage/Pattern transparent-gap isolation remains an independent open failure cluster.
