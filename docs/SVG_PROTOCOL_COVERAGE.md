@@ -17187,3 +17187,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Test commit: bbdda7e47c08528007ff61dfe1405fd891534097. Plan commit: cf2728931f938e0e03bb0636a63396fefdabf5c3.
 - No production-code change; test execution, Vet and exact-head CI remain pending. No protocol coverage percentage advanced.
 - Normative reference: https://www.w3.org/TR/SVG11/filters.html#feTurbulence
+
+
+## DEV-029 CI checkpoint (2026-12-22)
+
+- Exact test SHA `bbdda7e47c08528007ff61dfe1405fd891534097` is associated with Actions Run #19251 (ID `50914857363`), Pending with no jobs exposed at review time.
+- Older Run #19247 is still executing its Test step for SHA `c8e3a34`; it is not evidence for DEV-029. No Test/Vet pass is claimed.
+- No protocol coverage percentage advanced.
