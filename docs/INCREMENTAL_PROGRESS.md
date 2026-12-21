@@ -2459,3 +2459,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commits: `770598a` (test), `1aeb15e` (corrected independently calculated green-channel expectation). The intermediate test commit is not considered validated.
 - **Status:** corrected test committed; exact-head CI pending.
 - **Next:** inspect CI for the corrected HEAD and resume Background/Morphology Filter Effects investigation.
+
+
+## L2591 — Track cancelled Test run and isolate Background assertion clusters (2026-12-21)
+
+- CI #18984 on `d74609f`: Vet passed, Test was cancelled while in progress; therefore the suite is not verified. #18985 was cancelled after the corrected follow-up push; #18986 on `1aeb15e` is queued.
+- Inspected the historical #18980 log and recorded concrete Background failures: transformed nested BackgroundAlpha/BackgroundImage under filterRes, nested feImage transparent Pattern gaps, multilevel backdrop scope isolation, and temporary-surface budget rollback tests.
+- **Status:** failure signatures captured; no Background root cause or fix claimed. Continue investigation while exact-head CI is queued.
