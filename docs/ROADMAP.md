@@ -1746,3 +1746,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - Added a direct renderNode control to the existing nested feImage failure/retry test. It verifies the retained static Pattern still paints opaque blue pixels after the injected nested filter failure has been removed, before exercising the outer feImage retry. This separates Pattern tile/paint failures from feImage fragment execution failures.
 - No production code changed in this step. Exact-head CI for test commit `642fd16e` is required before deciding which execution path needs a code fix.
+
+### CI gate note — 2026-12-22
+
+- Run #19043 for source SHA `642fd16e` is still Pending with no jobs created. The new direct static-Pattern paintability control and outer feImage retry remain unverified.
+- Run #19038 is an older checkout at `ba286ef8`; its extensive failures are historical diagnostics only and must not be attributed to current main. Do not mass-edit based on stale logs.
+- REC-04 remains in progress; next code change must be based on an exact-head test result or a newly isolated deterministic reproducer.
