@@ -58914,3 +58914,48 @@ func TestSVGFilterRasterInvocationCommitReplacesDeclaredTileRegionForDuplicateNa
 		t.Fatalf("duplicate named result pixel = %#v, want latest surface pixel", got)
 	}
 }
+
+// Empty declared primitive subregions are meaningful named results. They
+// must remain empty through invocation publication and must not fall back to
+// CURRENT or the Filter region when consumed by feTile.
+func TestSVGFilterRasterInvocationPreservesEmptyDeclaredTileRegion(t *testing.T) {
+	bounds := image.Rect(0, 0, 10, 8)
+	space, err := newSVGFilterRasterSpace(bounds, bounds.Dx(), bounds.Dy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, err := newSVGFilterSurfaceContext(bounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, &temporarySurfaceBudget{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer invocation.Close()
+
+	surface, release, err := invocation.allocateSurface()
+	if err != nil {
+		t.Fatal(err)
+	}
+	draw.Draw(surface, surface.Bounds(), &image.Uniform{C: color.RGBA{R: 90, A: 255}}, image.Point{}, draw.Src)
+	clippedRegion := image.Rectangle{}
+	declaredRegion := image.Rect(4, 2, 4, 6)
+	if err := invocation.commitPrimitiveWithDeclaredRegion(surface, clippedRegion, declaredRegion, "empty-tile", release); err != nil {
+		release()
+		t.Fatal(err)
+	}
+	if got, ok := invocation.resultTileRegions["empty-tile"]; !ok || got != declaredRegion {
+		t.Fatalf("empty named declared region = %v, present=%v; want %v", got, ok, declaredRegion)
+	}
+	if got := svgFilterRasterTileInputRegion(context, "empty-tile", invocation.currentTileRegion, bounds, invocation.resultTileRegions); got != declaredRegion {
+		t.Fatalf("empty feTile input region = %v, want %v", got, declaredRegion)
+	}
+	for y := surface.Bounds().Min.Y; y < surface.Bounds().Max.Y; y++ {
+		for x := surface.Bounds().Min.X; x < surface.Bounds().Max.X; x++ {
+			if got := surface.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("empty declared result pixel (%d,%d) = %#v, want transparent black", x, y, got)
+			}
+		}
+	}
+}
