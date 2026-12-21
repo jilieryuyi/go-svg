@@ -354,3 +354,12 @@
 - 提交：`bf7f60e6e4b5fb836db54a99cc675c5bab05cc4f`、`bd57e9f8412d3cbb285e7fe9b4e6642e23ae72a2`。
 - 这两处修正依据同一明确仿射几何边界；没有改生产代码或放宽像素断言。其余 Background/Pattern/feImage 失败继续逐项审查。
 - 修正后的测试尚未执行，等待最新 SHA CI。
+
+
+### DEV-021 增量：嵌套 feImage BackgroundImage alpha 期望值复核（2026-12-22）
+
+- 审查失败项 `TestNestedFeImageBackgroundImageReadDoesNotMutateCallerBackdrop`：历史 CI 实际 alpha 为 192，测试旧期望约 160。
+- 按测试 fixture 的两层 source-over 计算，半透明红色 backdrop alpha=128，嵌套 BackgroundImage 读取不得修改调用方快照；外层过滤输出仍以 alpha=128 覆盖已有 alpha=128，合成结果为 128 + round(128×127/255) = 192。
+- 因此 160 与该 fixture 的 source-over 合成模型不符。已将目标改为约 192，并保留与不执行嵌套 BackgroundImage 读取的 baseline alpha 相等断言，继续检测快照读取是否污染调用方。
+- 提交：`fde7c3cfd196c116e26e9e8febfdad759bdc2022`。仅修正测试期望，不改生产代码；尚未执行验证。
+- 其它 budget failure 不做猜测性调整：需继续追踪每个 allocation/release 实际计数，判断旧预算注释是否过时或实现是否漏报错误。
