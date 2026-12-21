@@ -507,3 +507,10 @@
 - 将测试用的 `xmlTestChunkReader` 输入接口泛化为 `io.Reader`，原有 UTF-8 分块测试保持不变。
 - 新增 `TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals`：带 BOM 和 UTF-16 声明的文档，在 1、2、3、7、64 字节底层读取块大小下，联合验证 PI、注释、CDATA 中的 `&#X41;` 不触发引用解析，属性中的 `&#65;` 仍解码为 `A`。
 - 测试提交：`717189d5419f3103f470b5cb791e22afca600fe0`。精确 SHA 的 Actions 状态需在本轮结束前复查；本地未运行 Go 测试。
+
+#### DEV-026 增量：单引号属性引用上下文（2026-12-22）
+
+- 在既有 UTF-8 与 UTF-16 分块测试文档中增加单引号属性 `data-single='&#66;'`，并断言解析结果为 `B`。
+- 该断言与双引号属性、PI、注释、CDATA 一起覆盖两种属性引号形式；仍使用原有 `xml_test.go`，未新增测试文件。
+- 提交：`d58b1e608a66799b35f6580060af82f04ab0cb79`（测试扩展），`fc378f5f148a255cb6275c39bc2442a09bbceae3`（修正 UTF-16 fixture 并补齐断言）。
+- 执行状态：测试尚未运行；等待精确最新源码/测试 SHA 的 Actions 结果。此前 Run #19240 仅对应较早 SHA `717189d`，Pending 且 Jobs 为空，不作为本次测试验收。
