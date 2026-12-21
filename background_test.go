@@ -5157,6 +5157,7 @@ func TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry(t *testing
 	bounds := image.Rect(0, 0, 3, 2)
 	parent := &backgroundContext{
 		mode: enableBackgroundNew,
+		available: true,
 		value: enableBackground{mode: enableBackgroundNew, regionValid: true},
 	}
 	budget := &temporarySurfaceBudget{
@@ -5274,8 +5275,8 @@ func TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry(t *testing
 		t.Fatalf("effect/reference stacks after retry: filter=%v mask=%v use=%v clip=%v",
 			budget.filterStack, budget.maskStack, useStack, clipStack)
 	}
-	if got := dst.RGBAAt(1, 0); got.A == 0 {
-		t.Fatal("successful Filter/Mask retry did not publish visible output")
+	if got, want := dst.RGBAAt(1, 0), (color.RGBA{G: 255, A: 255}); got != want {
+		t.Fatalf("successful Filter/Mask retry output = %#v, want %#v", got, want)
 	}
 	if got := parent.surface.RGBAAt(1, 0); got.G < 240 || got.R > 15 || got.A < 240 {
 		t.Fatalf("successful retry was not published to the parent Background surface: %#v", got)
