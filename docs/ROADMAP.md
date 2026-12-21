@@ -1659,3 +1659,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Reviewed the capture-to-filter-input path and documented its key stages. No verified root cause for BackgroundImage transparent output has been found; production code remains unchanged in this investigation.
 - CI #19026 is still in progress without a fresh update, and #19027 is pending. Background / Filter Effects conformance remains open until the relevant tests and Vet pass on the exact head.
+
+
+## L2624 — CI-backed BackgroundImage failure localization
+
+- CI #19026 tested SHA `3269a8f` and finished with Test failure (2,889 failing records) while Vet passed.
+- The first BackgroundImage primitive itself outputs transparent zero, as do the later dependent checkpoints. The immediate investigation should isolate active frame selection and BackgroundImage raster-input setup before attempting fixes to repeated reads or nested resources.
+- Transformed/filterRes regions, nested feImage/Pattern cache and snapshot isolation, nested SVG viewport publication, and rollback/budget semantics remain open. CI #19027 for `e3a9440` is queued, not passed.
