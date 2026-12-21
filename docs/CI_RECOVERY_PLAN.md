@@ -277,3 +277,12 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - The exact #19005 job log is available, but #19011's in-progress log endpoint still returns no downloadable log artifact. #19011 Test is running; Vet is pending. #19012 remains pending without a job.
 - Triage order: first extract compact failure groups from #19011 when it completes; compare against #19005 to identify regressions already addressed by later commits. Then isolate one root-cause cluster per change, keep tests in existing module files, and run focused tests before full-suite CI.
 - Status: #19005 Test failed / Vet passed; #19011 Test in progress / Vet pending; #19012 pending. No full-suite pass or SVG protocol coverage percentage claimed.
+
+## 2026-12-21 — Run #19011 completed; transformed-region oracle corrected
+
+- Run #19011 (ID `50824412301`, source SHA `54ca25828a1bad3f5c4861143eca9c80dad7577b`) completed: `go test ./...` failed; `go vet ./...` passed. The test log contains 3,061 `--- FAIL` records. Comparison with historical #19005 shows the large majority of failing test/subtest names are shared; do not treat the entire failure set as regressions from the fractional filter-region slice.
+- Isolated one concrete newly introduced test-oracle defect: `TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha` used the outward-rounded allocation AABB as if every pixel in it must be painted. For reflected and quarter-turn cases, the AABB includes pixel centers outside the exact transformed fractional rectangle. Production `deviceClip` intentionally applies the inverse-transformed pixel-center predicate.
+- Corrected only the grouped test's expected painted-pixel rectangles: horizontal reflection now expects `image.Rect(6, 4, 10, 7)`; quarter-turn rotation expects `image.Rect(5, 3, 7, 6)`. The translated nonuniform-scale case remains unchanged. No production clipping code was weakened.
+- Correction commit: `9cd6960aa1e58edad9ba0e5c94a247b8868e6be7`; exact-head Run #19013 (ID `50827610221`) is pending. Run #19012 (ID `50825477606`) is queued with a job but no runner steps yet.
+- Next: validate #19013's corrected pixel-center oracle; independently triage persistent Background/Pattern, ClipPath, CSS, and Use/viewport clusters. Keep module tests grouped and fix root causes rather than deleting assertions or changing unrelated pixel expectations.
+- Status: #19011 Test failed / Vet passed; #19013 pending; no full-suite green baseline and no global SVG coverage percentage claimed.
