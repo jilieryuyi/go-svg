@@ -11291,7 +11291,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {
 		ref:=svgNodeCSSURLReference(n, filterRaw)
 		if ref=="" { return fmt.Errorf("%w: filter reference",ErrUnsupportedElement) }
-		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref)
+		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref,parentTransform)
 	}
 	if n.name=="g" || n.name=="svg" || n.name=="use" || n.name=="a" || n.name=="switch" {
 		groupStyle:=styleFor(n,parent)
@@ -12613,6 +12613,7 @@ func foreignObjectViewportDeviceClip(n *svgNode, viewportWidth, viewportHeight, 
 }
 
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
+	parentTransform := m
 	// Enter scopes at the content boundary rather than the outer renderNode
 	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
 	// renderNode; placing the scope here ensures that clone enters exactly one

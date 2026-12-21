@@ -996,7 +996,7 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 	}
 }
 
-func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string) error {
+func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string, sourceParentTransforms ...matrix) error {
 	filter:=ids[ref]
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
 	var inheritErr error
@@ -1562,6 +1562,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	} else if n.name=="svg" {
 		clone.attrs["style"]="clip:none;overflow:visible"
 	}
+	sourceParentTransform := m
+	if len(sourceParentTransforms) > 0 { sourceParentTransform = sourceParentTransforms[0] }
 	if needsSource {
 		if !hasFilterRes {
 			// Without filterRes the invocation raster is the device-space
@@ -1572,7 +1574,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// live filter inputs and outputs.
 			source, allocErr := invocation.allocateSource()
 			if allocErr != nil { return allocErr }
-			if renderErr := renderNode(source, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
+			if renderErr := renderNode(source, &clone, parent, sourceParentTransform, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
 				return renderErr
 			}
 			clipFilterSurface(source, region)
@@ -1582,7 +1584,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// materialize it once into the invocation raster.
 			sourceDevice, releaseSourceDevice, allocErr := budget.allocate(surfaceContext.deviceBounds)
 			if allocErr != nil { return allocErr }
-			if renderErr := renderNode(sourceDevice, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
+			if renderErr := renderNode(sourceDevice, &clone, parent, sourceParentTransform, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
 				releaseSourceDevice()
 				return renderErr
 			}
@@ -1699,29 +1701,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					targetHasViewBox = true
 				}
 			}
-			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
-				transformViewportWidth, transformViewportHeight, paintStyle.fontSize, rootFontSize,
-				budget, parent, targetViewBox, targetHasViewBox)
-			if transformErr != nil {
-				releasePaint()
-				return nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
-			}
-			localToDevice, composeErr := multiplyFiniteMatrices(m, targetTransform)
-			if composeErr != nil {
-				releasePaint()
-				return nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
-			}
+			// applySVGFilter is entered after renderNodeContent has composed
+			// the target's local transform into m. Reusing m avoids applying
+			// transform/transform-origin a second time to spatial paint fields.
+			localToDevice := m
 			targetVisible := true
-			if n.name == "svg" {
-				var viewportErr error
-				localToDevice, targetVisible, viewportErr = nestedSVGViewportMatrix(n, localToDevice,
-					viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight,
-					paintStyle.fontSize, rootFontSize, paintStyle.xHeight)
-				if viewportErr != nil {
-					releasePaint()
-					return nil, viewportErr
-				}
-			}
 			if targetVisible && paintBounds.usable() && localToDevice.finite() {
 				sampleBounds := paintSurface.Bounds().Intersect(region)
 				for y := sampleBounds.Min.Y; y < sampleBounds.Max.Y; y++ {

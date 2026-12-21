@@ -57378,7 +57378,7 @@ func TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs(t *testing.T) {
 					if delta := int(got.A) - int(tc.alpha); delta < -2 || delta > 2 {
 						t.Errorf("infinite %s alpha at (%d,%d) = %d, want %d", tc.paint, x, y, got.A, tc.alpha)
 					}
-					if tc.want == "red" && (got.R < 240 || got.G > 12 || got.B > 12) {
+					if tc.want == "red" && (got.R < int(tc.alpha)-2 || got.G > 12 || got.B > 12) {
 						t.Errorf("infinite FillPaint pixel (%d,%d) = %#v, want red", x, y, got)
 					}
 					if tc.want == "blue" && (got.B < 240 || got.R > 12 || got.G > 12) {

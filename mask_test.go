@@ -325,7 +325,7 @@ func TestSVGBoundedMaskFilterCanShiftSourceIntoMaskRegion(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36">
 		<defs>
 			<clipPath id="clip" clipPathUnits="userSpaceOnUse">
-				<rect x="19" y="14" width="1" height="1"/>
+				<rect x="19" y="14" width="2" height="1"/>
 			</clipPath>
 			<filter id="shift" filterUnits="userSpaceOnUse" x="19" y="12" width="12" height="9">
 				<feOffset dx="1" dy="0"/>
@@ -376,7 +376,7 @@ func TestSVGBoundedMaskFilterExpansionCoversBlurAndMorphology(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36">
 				<defs>` + tt.filter + `
-					<clipPath id="clip" clipPathUnits="userSpaceOnUse"><rect x="19" y="14" width="1" height="1"/></clipPath>
+					<clipPath id="clip" clipPathUnits="userSpaceOnUse"><rect x="19" y="14" width="2" height="1"/></clipPath>
 					<mask id="m" maskUnits="userSpaceOnUse" x="20" y="12" width="10" height="9"
 						maskContentUnits="userSpaceOnUse" mask-type="alpha">
 						<g clip-path="url(#clip)"><rect x="19" y="14" width="1" height="1" fill="white" filter="url(#f)"/></g>
@@ -408,7 +408,7 @@ func TestSVGBoundedMaskNestedFilterChainCanExpandSourceIntoMask(t *testing.T) {
 		<defs>
 			<filter id="first" filterUnits="userSpaceOnUse" x="18" y="11" width="12" height="10"><feOffset dx="1" dy="0"/></filter>
 			<filter id="second" filterUnits="userSpaceOnUse" x="18" y="11" width="12" height="10"><feOffset dx="1" dy="0"/></filter>
-			<clipPath id="clip" clipPathUnits="userSpaceOnUse"><rect x="18" y="14" width="1" height="1"/></clipPath>
+			<clipPath id="clip" clipPathUnits="userSpaceOnUse"><rect x="18" y="14" width="3" height="1"/></clipPath>
 			<mask id="m" maskUnits="userSpaceOnUse" x="20" y="12" width="10" height="9"
 				maskContentUnits="userSpaceOnUse" mask-type="alpha">
 				<g clip-path="url(#clip)" filter="url(#first)">

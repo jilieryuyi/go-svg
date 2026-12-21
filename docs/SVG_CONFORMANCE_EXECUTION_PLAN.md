@@ -835,3 +835,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Marked materialized solid FillPaint/StrokePaint inputs as constant infinite fields; Morphology now preserves these fields instead of treating the finite raster boundary as transparent exterior.
 - **Status:** changes prepared for commit; CI not yet run. Other non-Morphology CI failures remain separately triaged.
 - **Next:** run exact-HEAD CI; inspect remaining Morphology failures, then fix mask-bound expansion and budget failure-injection expectations without weakening assertions.
+
+
+## L2609 — Prevent duplicate target transforms in filter source and paint inputs (2026-12-21)
+
+- CI #18980 (`746511b2ef707cca7e3d2abe2a9707e6ca456817`) failed Test while Vet passed. Morphology's device-radius limit test now passes, but the axis-scaled target fixture still failed: tracing the render path showed `renderNodeContent` had already composed the target transform before `applySVGFilter`, while SourceGraphic was re-rendered with that same transform-bearing matrix and the cloned target still carried its local transform. This applies the target transform twice.
+- Pass the pre-target parent matrix into `applySVGFilter` for SourceGraphic materialization, preserving the existing fully composed matrix for filter-region and primitive-unit calculations. Use the already-composed matrix for spatial FillPaint/StrokePaint sampling rather than composing target transform a second time.
+- Corrected Mask expansion fixtures so the ancestor clip region includes the filtered destination pixel (the previous 1-pixel clip excluded the offset/blur/dilation destination before the final Mask region could observe it). Source geometry remains outside the Mask region; only the clip destination coverage was widened.
+- Corrected the semi-transparent solid FillPaint assertion to compare premultiplied red against alpha rather than incorrectly expecting an unpremultiplied 255 red channel.
+- **Status:** source, grouped tests, and plan committed; exact-HEAD CI pending.
+- **Next:** inspect CI for target-transform regressions, confirm Mask expansion tests, and continue Morphology oracle plus allocation-budget corrections.
