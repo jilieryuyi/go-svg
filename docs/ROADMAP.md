@@ -1831,3 +1831,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - Audited the coordinate contract: `userBounds` in the filter surface context is the device-space filter region, and `rasterToUser` returns filterRes pixel centers to device coordinates. The existing BackgroundAlpha mapping is consistent; do not apply the nested SVG transform a second time.
 - The affine failure remains unresolved and should be isolated across backdrop capture, primitive raster transform/subregion, and final device resampling. No speculative production change. Run #19049 remains pending for `893fec57...`.
+
+
+### Exact-head CI reconciliation and next SVG conformance batch — 2026-12-22
+
+- Rechecked GitHub Actions after the affine coordinate audit. Run #19049 targets `893fec57` and remains Pending; no exact-head Test/Vet verdict exists. Run #19047 for `6dcd6dc1` is Queued; Run #19048 was Cancelled before execution.
+- Inspected completed Run #19046 (`b345657d`): Test failed after 161.725s while Vet passed. The inherited-style feImage/Pattern fixture correction is no longer in the failed-test list, but independent Background/Filter, ClipPath, and Use regressions remain. The suite is not green and no global SVG protocol coverage percentage is claimed.
+- Current CI workflow executes `go test ./...` and always runs `go vet ./...`; keep this gate unchanged. A red run is diagnostic input, not a reason to stop implementation. Do not treat a cancelled/queued/pending run as validation.
+- Next implementation batch: (1) isolate affine nested-SVG filterRes backdrop sample coordinates with a grouped regression in existing `background_test.go`; compare the same device-space sample through backdrop capture, raster input materialization, and final resampling; (2) fix only the first proven coordinate mismatch; (3) run focused tests locally when the source checkout is available and push for exact-head CI; (4) then triage Filter/Mask retry publication and ClipPath/Use as separate workstreams. Keep tests grouped in existing module test files.
+- Status: CI reconciliation completed; affine sampling root cause still open (0% completion for the new diagnostic batch until a reproducing assertion is added); broader SVG 1.1 conformance remains in progress.
