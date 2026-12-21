@@ -1382,4 +1382,4 @@
 
 - Added render-level regression comparing a CSS type selector on the referenced symbol with the equivalent explicit presentation attribute.
 - This specifically probes selector matching after symbol viewport instantiation. The test outcome is pending; it is not recorded as passing.
-- Commit: `b82397b`. Exact-head CI and independent reference-renderer/browser comparison pending.
+- Final test commit: `f63dded`. Exact-head CI and independent reference-renderer/browser comparison pending.
