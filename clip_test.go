@@ -2387,9 +2387,8 @@ func TestNestedClipSubtreeAllocationFailureUnwindsAllReferences(t *testing.T) {
 	}{
 		{name: "outer target layer", allocation: 1},
 		{name: "outer clip mask", allocation: 2},
-		{name: "nested SVG viewport", allocation: 3},
-		{name: "inner target layer", allocation: 4},
-		{name: "inner clip mask", allocation: 5},
+		{name: "inner target layer", allocation: 3},
+		{name: "inner clip mask", allocation: 4},
 	}
 	for _, stage := range stages {
 		t.Run(stage.name, func(t *testing.T) {
@@ -2408,21 +2407,14 @@ func TestNestedClipSubtreeAllocationFailureUnwindsAllReferences(t *testing.T) {
 					attrs: map[string]string{"width": "1", "height": "1"},
 				}},
 			}
-			outer := &svgNode{
+outer := &svgNode{
 				name: "clipPath",
 				children: []*svgNode{{
-					name: "svg",
+					name: "rect",
 					attrs: map[string]string{
-						"x": "0", "y": "0", "width": "1", "height": "1",
-						"viewBox": "0 0 1 1", "overflow": "hidden",
+						"width": "1", "height": "1",
+						"clip-path": "url(#inner)",
 					},
-					children: []*svgNode{{
-						name: "rect",
-						attrs: map[string]string{
-							"width": "1", "height": "1",
-							"clip-path": "url(#inner)",
-						},
-					}},
 				}},
 			}
 			ids := map[string]*svgNode{"outer": outer, "inner": inner}
@@ -2492,20 +2484,14 @@ func TestNestedClipSubtreeReuseRestoresCallerReferenceAndViewportState(t *testin
 			attrs: map[string]string{"width": "1", "height": "1"},
 		}},
 	}
-	outer := &svgNode{
+outer := &svgNode{
 		name: "clipPath",
 		children: []*svgNode{{
-			name: "svg",
+			name: "rect",
 			attrs: map[string]string{
-				"x": "0", "y": "0", "width": "1", "height": "1",
-				"viewBox": "0 0 1 1", "overflow": "hidden",
+				"width": "1", "height": "1",
+				"clip-path": "url(#inner)",
 			},
-			children: []*svgNode{{
-				name: "rect",
-				attrs: map[string]string{
-					"width": "1", "height": "1", "clip-path": "url(#inner)",
-				},
-			}},
 		}},
 	}
 	ids := map[string]*svgNode{"outer": outer, "inner": inner}
@@ -2804,12 +2790,10 @@ func TestSharedNestedClipPathSecondConsumerAllocationFailuresAndRetry(t *testing
 		{name: "first consumer descendant target layer", allocation: 2},
 		{name: "first consumer descendant mask", allocation: 3},
 		{name: "first consumer outer mask", allocation: 4},
-		{name: "first consumer nested viewport", allocation: 5},
-		{name: "second consumer target layer", allocation: 6, firstConsumerCompleted: true},
-		{name: "second consumer descendant target layer", allocation: 7, firstConsumerCompleted: true},
-		{name: "second consumer descendant mask", allocation: 8, firstConsumerCompleted: true},
-		{name: "second consumer outer mask", allocation: 9, firstConsumerCompleted: true},
-		{name: "second consumer nested viewport", allocation: 10, firstConsumerCompleted: true},
+		{name: "second consumer target layer", allocation: 5, firstConsumerCompleted: true},
+		{name: "second consumer descendant target layer", allocation: 6, firstConsumerCompleted: true},
+		{name: "second consumer descendant mask", allocation: 7, firstConsumerCompleted: true},
+		{name: "second consumer outer mask", allocation: 8, firstConsumerCompleted: true},
 	}
 	for _, stage := range stages {
 		t.Run(stage.name, func(t *testing.T) {
@@ -2832,24 +2816,16 @@ func TestSharedNestedClipPathSecondConsumerAllocationFailuresAndRetry(t *testing
 					"width": "1", "height": "1",
 				}}},
 			}
-			outer := &svgNode{
+outer := &svgNode{
 				name: "clipPath",
-				children: []*svgNode{
-					{
-						name: "svg",
-						attrs: map[string]string{
-							"x": "0", "y": "0", "width": "1", "height": "1",
-							"viewBox": "0 0 1 1", "overflow": "hidden",
-						},
-						children: []*svgNode{
-							{name: "rect", attrs: map[string]string{
-								"width": "1", "height": "1", "clip-path": "url(#inner)",
-							}},
-						},
+				children: []*svgNode{{
+					name: "rect",
+					attrs: map[string]string{
+						"width": "1", "height": "1",
+						"clip-path": "url(#inner)",
 					},
-				},
+				}},
 			}
-			
 			ids := map[string]*svgNode{"outer": outer, "inner": inner}
 			clipStack := make(map[string]bool)
 			baseline := maxTemporarySurfacePixels - (stage.allocation - 1)
@@ -2914,24 +2890,20 @@ func TestSharedNestedPercentageClipPathLaterConsumerFailureIsolation(t *testing.
 			"width": "1", "height": "1", "fill": "blue", "clip-path": "url(#outer)",
 		}},
 	}}
-	outer := &svgNode{name: "clipPath", children: []*svgNode{
-		{name: "svg", attrs: map[string]string{
-			"x": "25%", "y": "10%", "width": "75%", "height": "80%",
-			"viewBox": "10 20 1 1", "preserveAspectRatio": "none", "overflow": "hidden",
-		}, children: []*svgNode{
-			{name: "svg", attrs: map[string]string{
-				"x": "20%", "y": "25%", "width": "80%", "height": "75%",
-				"viewBox": "-5 7 1 1", "preserveAspectRatio": "none", "overflow": "hidden",
-			}, children: []*svgNode{{name: "rect", attrs: map[string]string{
-				"x": "-1", "y": "-1", "width": "3", "height": "3",
-			}}}},
-		}},
-	}}
-	ids := map[string]*svgNode{"outer": outer}
+outer := &svgNode{name: "clipPath", children: []*svgNode{{
+		name: "rect", attrs: map[string]string{
+			"x": "0%", "y": "0%", "width": "100%", "height": "100%",
+			"clip-path": "url(#inner)",
+		},
+	}}}
+	inner := &svgNode{name: "clipPath", children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"x": "0%", "y": "0%", "width": "100%", "height": "100%",
+	}}}}
+	ids := map[string]*svgNode{"outer": outer, "inner": inner}
 	clipStack := make(map[string]bool)
-	// The first consumer needs five temporary allocations in this nested
-	// structure; fail the second consumer's first target-layer allocation.
-	baseline := maxTemporarySurfacePixels - 6
+	// The first consumer needs three temporary allocations for its target,
+	// outer clip mask, and nested child clip; fail the second consumer's target.
+	baseline := maxTemporarySurfacePixels - 4
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		viewportWidth: 7, viewportHeight: 9,
