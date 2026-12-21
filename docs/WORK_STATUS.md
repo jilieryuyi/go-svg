@@ -1209,3 +1209,11 @@ Last updated: 2026-12-21
 - CI #18792 exposed that `<use href="#gradient">` reached unsupported-element handling.
 - Committed `3c662f09`: resource/template roots now return without painting when passed directly to renderer. Symbol instances remain promoted to SVG viewport in `<use>`.
 - Existing grouped use test reused; CI pending.
+
+
+## L2578 — CI follow-up snapshot (2026-12-21)
+
+- #18793 and #18794: Go Test failed; Go Vet passed. Failure clusters include BackgroundAlpha/BackgroundImage pixel-budget accounting, nested Pattern/feImage backdrop isolation, and ClipPath foreign child handling. Transform fixes remain committed but not marked accepted pending targeted evidence.
+- #18795 and #18796: still running at last poll; not counted as passed.
+- #18796 includes the non-painting resource-root fix `3c662f09`; await exact-SHA validation.
+- Next priority: resolve BackgroundAlpha allocation lifetime and Pattern contextual compositing using minimal grouped regressions; then proceed with nested feImage and remaining <use> viewport/URI cases.
