@@ -2497,3 +2497,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Inspected `patternContextKey` and `patternContextCache.getOrBuild`: cache identity includes geometry, target transform, viewport, Background frame/generation, and nearest new-scope identity; cache publication checks scope/generation again after nested builds and rolls back unpublished allocations.
 - The prior #18986 Pattern paint failures may be downstream of the FillPaint/StrokePaint transform regression fixed in `41431c6`; no independent cache defect is confirmed.
 - #18987 for `41431c6555b3eaf3b38b478098c51575addfa145` is still executing Test; Vet pending. Await exact-head evidence before changing cache ownership.
+
+
+## L2596 — CI #18986 failure signatures captured at assertion level (2026-12-21)
+
+- Retrieved complete Test log and isolated concrete failure values: transformed BackgroundAlpha filterRes returns 164 instead of 192; BackgroundImage filterRes samples produce non-black interior pixels; paired backdrop inputs leak outside transformed regions; nested feImage+Pattern filters erase transparent tile gaps; failed feImage retry does not repaint static Pattern content.
+- Additional Background failures include stale/missing publication after retry, repeated BackgroundImage reads becoming transparent, allocation-failure cases not reaching `ErrTemporaryPixelLimit`, and mixed New/Accumulate/feImage scope restoration failures.
+- ClipPath failures include lost large representable objectBoundingBox geometry, retry not compositing, extreme viewBox/mixed-sign affine cases, reference-cycle cleanup, depth boundary, and clip:rect()/CSS cascade mismatches.
+- #18987 for `41431c6` remains in progress (Test); no exact-head outcome. These clusters are recorded as separate defects, not claimed fixed by the Paint transform change.
