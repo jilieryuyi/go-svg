@@ -1513,6 +1513,8 @@
 
 - Added `TestSVGFilterObjectBoundingBoxFractionalBoundsUnderAffineTransform` to existing `filter_test.go`; no new test file and no production behavior change.
 - The table covers a reflected X axis, non-uniform scale, skew, translation, negative percentage origin, oversized percentage extent, and a subpixel region at the maximum object-box corner. Expected device bounds are derived from all four transformed corners and outward floor/ceil rounding.
-- Commit: `3e434fd32aec625637b62e4290ff1c8eade070e1`.
+- Commit: `bbbace5b0dc062bef287bb1babdc48d0cdc75363`.
 - Evidence: authored 100%; exact-head Go Test 0%, Vet 0%, independent renderer 0%, normative acceptance 0%. Do not award protocol coverage until executed and compared.
 - Next: inspect the exact commit's Actions run and diagnostics; then audit Filter Effects primitive-subregion defaults, coordinate spaces, clipping order, and rounding against the normative text and a conforming independent renderer.
+
+- Expected-value review: corrected the maximum-corner subpixel case's reflected X enclosure to `[44,45)` in follow-up commit `bbbace5b0dc062bef287bb1babdc48d0cdc75363`; exact-head execution remains pending.
