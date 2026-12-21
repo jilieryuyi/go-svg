@@ -2809,16 +2809,18 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 	// Invalid presentation attributes must be rejected even when there is
 	// nothing to paint. Avoid alias-copy work and scale calculations for
 	// empty inputs only after validating the attribute.
-	if region.Empty() || bounds.Empty() { return nil }
+	if region.Empty() { return nil }
 
 	// The destination is cleared before drawing. Preserve the source when
 	// the two RGBA images share any backing pixels, including distinct
 	// SubImage views of the same allocation.
-	if sourceRGBA, ok := src.(*image.RGBA); ok && rgbaPixelStorageOverlaps(sourceRGBA, dst) {
-		copyOfSource := image.NewRGBA(bounds)
-		draw.Draw(copyOfSource, bounds, sourceRGBA, bounds.Min, draw.Src)
-		src = copyOfSource
-		bounds = src.Bounds()
+	if !bounds.Empty() {
+		if sourceRGBA, ok := src.(*image.RGBA); ok && rgbaPixelStorageOverlaps(sourceRGBA, dst) {
+			copyOfSource := image.NewRGBA(bounds)
+			draw.Draw(copyOfSource, bounds, sourceRGBA, bounds.Min, draw.Src)
+			src = copyOfSource
+			bounds = src.Bounds()
+		}
 	}
 
 	// Validate all arguments before mutating a caller-owned destination.
@@ -2828,6 +2830,9 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 		offset := dst.PixOffset(region.Min.X, y)
 		clear(dst.Pix[offset : offset+region.Dx()*4])
 	}
+	// An empty raster source has no samples; its already-cleared primitive
+	// subregion is therefore the transparent feImage result.
+	if bounds.Empty() { return nil }
 
 	regionW, regionH := float64(region.Dx()), float64(region.Dy())
 	sourceW, sourceH := float64(bounds.Dx()), float64(bounds.Dy())
