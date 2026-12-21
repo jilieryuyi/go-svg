@@ -17331,3 +17331,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - The rotated test's former sample (8,11) maps through the inverse 30-degree rotation to about (10.12,14.55), inside the x=5..25/y=5..15 mask region. New samples (6,11) and (27,11) map outside. The shear samples remain unchanged.
 - This is a test-oracle correction only. Production mask transform logic is not changed and rotation/clip correctness is not yet accepted. Full test/Vet status is pending; no SVG protocol coverage percentage is advanced.
 - Next: obtain Run #19283 test and vet results, then add a use host transform-order parity test for `transform` followed by supplemental x/y translation, using the existing `use_test.go` suite.
+
+
+## DEV-033b — `<use>` supplemental translation and paint-server frame
+
+- Added `TestUseSupplementalXYTranslationAppendsAfterHostTransform` to the existing `use_test.go` module suite.
+- The test compares a `<use x="20" y="10" transform="…">` instance with its explicit transform-list expansion (`host transform` followed by `translate(20 10)`). Cases cover rotation, non-uniform scaling, and skew; each referenced graphic uses a bounded `userSpaceOnUse` mask to exercise the dependent paint-server coordinate frame, and the raster comparison is pixel-exact.
+- Production code is unchanged in this step: render path composes the host matrix with the supplemental translation before rendering the referenced target. The new parity test will determine whether that composition is correct for all covered transforms.
+- Status: test authored; runtime/CI verification pending. Do not advance SVG protocol coverage until CI executes and passes.

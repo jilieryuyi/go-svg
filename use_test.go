@@ -9500,3 +9500,53 @@ func TestUseSymbolStylesheetCSSMathDimensionsAreIgnored(t *testing.T) {
  plain:=render("",`<use href="#math-sized" x="5" y="7"/>`)
  if !bytes.Equal(css.Pix,plain.Pix){t.Fatal("CSS width/height math declarations must be ignored on use")}
 }
+
+
+// DEV-033b: SVG 2 appends the use x/y translation after the use element's
+// transform list. Compare each instance against the equivalent explicit
+// transform list so paint servers (including userSpaceOnUse masks) share the
+// same composed coordinate frame.
+func TestUseSupplementalXYTranslationAppendsAfterHostTransform(t *testing.T) {
+	cases := []struct {
+		name, hostTransform, expandedTransform string
+	}{
+		{name: "rotation", hostTransform: "rotate(30)", expandedTransform: "rotate(30) translate(20 10)"},
+		{name: "non-uniform scale", hostTransform: "scale(1.5 0.75)", expandedTransform: "scale(1.5 0.75) translate(20 10)"},
+		{name: "skew", hostTransform: "skewX(18)", expandedTransform: "skewX(18) translate(20 10)"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			defs := `<defs>
+				<mask id="use-transform-mask" maskUnits="userSpaceOnUse"
+					x="0" y="0" width="12" height="8" maskContentUnits="userSpaceOnUse">
+					<rect x="0" y="0" width="12" height="8" fill="white"/>
+				</mask>
+				<g id="use-transform-target">
+					<rect x="0" y="0" width="12" height="8" fill="crimson" mask="url(#use-transform-mask)"/>
+				</g>
+			</defs>`
+			useSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">` + defs +
+				`<use href="#use-transform-target" x="20" y="10" transform="` + tc.hostTransform + `"/>` +
+				`</svg>`
+			expandedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">` + defs +
+				`<g transform="` + tc.expandedTransform + `"><rect x="0" y="0" width="12" height="8" fill="crimson" mask="url(#use-transform-mask)"/></g>` +
+				`</svg>`
+			got, err := Render([]byte(useSVG), Options{Width: 80, Height: 60})
+			if err != nil {
+				t.Fatalf("Render(use instance): %v", err)
+			}
+			want, err := Render([]byte(expandedSVG), Options{Width: 80, Height: 60})
+			if err != nil {
+				t.Fatalf("Render(explicit transform expansion): %v", err)
+			}
+			for y := 0; y < 60; y++ {
+				for x := 0; x < 80; x++ {
+					if actual, expected := got.RGBAAt(x, y), want.RGBAAt(x, y); actual != expected {
+						t.Fatalf("use supplemental translation differs from appended transform list at (%d,%d): got %#v, want %#v",
+							x, y, actual, expected)
+					}
+				}
+			}
+		})
+	}
+}
