@@ -65,6 +65,11 @@ func TestEnableBackgroundReadsPresentationAttributeAndStyle(t *testing.T) {
 	if err != nil || !parsed.enabled() || !parsed.hasRegion || parsed.region != (enableBackgroundRegion{x:1,y:2,width:30,height:40}) {
 		t.Fatalf("style declaration parse = %#v, %v", parsed, err)
 	}
+
+	foreign := &svgNode{name:"g", foreignNamespace:true, attrs:map[string]string{"enable-background":"new"}}
+	if _, ok := styleProperty(foreign, "enable-background"); ok {
+		t.Fatal("an explicitly no-namespace foreign node must not acquire SVG presentation attributes")
+	}
 }
 
 func TestBackgroundSnapshotBudgetFailureDoesNotStartCapture(t *testing.T) {
