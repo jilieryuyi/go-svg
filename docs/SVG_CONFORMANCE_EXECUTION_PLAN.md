@@ -1632,3 +1632,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added a rendering-level regression in the existing `stroke_test.go`, not a new test file. It exercises `stroke-dasharray="0 8"` on a finite line: round caps must paint the zero-length dash positions, butt caps must paint no area for those events, and the intervening gap midpoints must remain transparent.
 - This is an SVG 2 §13.5.7 cap-event clarification. The SVG 1.1 baseline is not upgraded based on this SVG 2-only explanatory algorithm; SVG 1.1 clause review remains separate.
 - Commit: `8dd2ce841bfe9e1bb5862567a1ae799befa4dcc9`. Test authored; exact-SHA CI and rendered pixel assertions have not yet executed.
+
+### Zero-length square dash cap tangent correction (2026-12-22)
+
+- Code review found that dash splitting correctly preserved a zero-length dash event, but the stroke compositor passed that event to `affineStrokeSolid` as an isolated zero-length subpath. Its square-cap fallback used the positive-X tangent, which is only appropriate when the original path itself has zero length; diagonal dash events require the effective tangent of the original path.
+- Added `pathTangentAtPoint` with forward-segment preference at vertices and endpoint fallback, plus `affineStrokeZeroLengthDashCap`. Both normal and non-scaling stroke paint paths now render degenerate dash events with the original path tangent; round and butt behavior remains unchanged, and square caps are oriented along the tangent.
+- Added a diagonal `stroke-dasharray="0 40"`, `stroke-linecap="square"` Render regression in the existing `stroke_test.go`.
+- Commits: production fix `5abfaad6d805d22876a85a9ad9cf0b179561b5d9`; regression `032d9fee40e8420b0b5cfc6ed6b8e7114208b9a8`.
+- SVG 2 §13.5.4 and §9.4 are the behavioral reference for effective tangent / zero-length cap geometry. This is tracked as an SVG 2 clarification; SVG 1.1 baseline conformance is not credited from this newer rule.
+- **Status:** production and regression authored; exact-head CI and pixel assertions pending. No claim of execution success.
