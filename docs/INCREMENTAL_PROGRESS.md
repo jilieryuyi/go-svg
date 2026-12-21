@@ -1802,3 +1802,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - No exact-source test/vet result is available. Do not infer success from a queued run or from historical Vet passes on unrelated SHAs. Existing broad failures on older SHAs remain historical evidence only.
 - Status: CSS flood-property cascade/`feDropShadow` slice = implementation and grouped tests authored, CI pending; Filter required-`in2` slice = source complete/tests authored, CI pending; Background and cross-feature rendering acceptance remain open. Overall SVG protocol coverage is not 100% and no global percentage is claimed.
 - Next independent work remains the Filter Effects primitive-by-primitive normative matrix, while monitoring the newest main/ref CI result; keep tests in `filter_test.go` and do not create per-case files.
+
+
+## 2026-12-21 — feDropShadow flood-property stale regression corrected
+
+- Audited `filter.go` validation against the consolidated flood-property tests and found an older render-level negative test still treating invalid CSS flood declarations as fatal. It contradicted the recent cascade correction: `flood-opacity` clamps to [0,1], while invalid `flood-color` / invalid-at-computed-value declarations use CSS fallback/initial values.
+- Updated the existing `filter_test.go` test group. The fatal cases now cover invalid offsets/deviation only; added a grouped render-level success matrix for `flood-opacity="1.5"`, invalid `flood-color`, and invalid inline flood declarations on `feDropShadow`.
+- Commit: `ffee28858afd15f05346ba24ddd4a7f424909182`. No new test file and no production code change.
+- Validation: commit has been pushed to main; exact-head Actions result is pending. This is a test expectation correction, not a claim that Filter Effects or SVG protocol coverage is accepted.
