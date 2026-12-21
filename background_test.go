@@ -2287,7 +2287,7 @@ func TestBackgroundAlphaSnapshotIsReleasedAndRefreshedAfterFilterFailure(t *test
 			{name: "feComposite", attrs: map[string]string{
 				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
 			}},
-			{name: "feColorMatrix", attrs: map[string]string{"type": "saturate", "values": "0"}},
+			{name: "feMorphology", attrs: map[string]string{"radius": "1"}},
 		},
 	}
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "lime"}}
