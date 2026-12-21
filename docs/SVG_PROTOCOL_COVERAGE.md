@@ -16229,3 +16229,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Slice alignment tests cover horizontal and vertical crop orientations. The vertical test oracle was corrected to use offsets 0, -5, -10 for an 8× scale. A new test records the SVG 1.1 rule that `defer` is ignored for feImage. References: SVG 1.1 §7.8 and §15.18, https://www.w3.org/TR/SVG11/REC-SVG11-20110816/ .
 - Test inventory only: all relevant new tests await execution on the exact current commit and normative/reference rendering comparison. No protocol conformance completion is claimed.
+
+
+## 2026-12-21 — feImage preserveAspectRatio none and empty source (L2524)
+
+- Added implementation and grouped regression coverage for `none` independent-axis scaling and transparent output from an empty raster source. Empty-source rendering now clears only the primitive subregion; invalid alignment remains transactional.
+- Evidence level: source/test inventory only. Exact-head Go Test/Vet and independent SVG 1.1 renderer validation are pending. This entry does not increase accepted protocol coverage or imply full feImage conformance.
