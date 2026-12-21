@@ -198,3 +198,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Current code-bearing validation runs: #18839 (`f5fbd86101d6379f5c0cf13be028f8a9b5baa411`) status `queued`; #18840 (`97717d48287bfc009fe2537e0c85cadf6ec85810`) status `queued`. Both are still queued at this checkpoint. Current main also has a documentation-only plan commit after those source revisions, so #18840 is the latest source-equivalent CI run.
 - No code change is justified by the stale #18825 log alone. Preserve the current implementation and wait for #18840's exact-source test result before making another behavior change; once available, compare failures against the old log to isolate regressions that remain.
 - Plan status: Pattern test consolidation = completed; runtime conformance for Pattern/Background/feImage/ClipPath/Use = pending exact-source CI; SVG protocol coverage target = not complete.
+
+
+## Source audit checkpoint — Background / nested feImage Pattern — 2026-12-21
+
+- Re-read the current `background_filter_inputs.go` and filter input-resolution path in `filter.go`.
+- Confirmed the current implementation resolves BackgroundImage/BackgroundAlpha from `activeBackgroundFrame` before SourceGraphic traversal, and the filter lookup closure retains that invocation's `backgroundSurface`; nested `feImage` rendering therefore cannot silently switch the caller's frame during later primitive lookups.
+- Confirmed BackgroundAlpha-only access uses `makeBackgroundAlphaRasterSurface` and a separately owned invocation allocation; when BackgroundImage is also requested, alpha is derived from the already pinned raster input. No redundant full-frame BackgroundImage allocation is required for Alpha-only filters.
+- Confirmed `seedCurrentBackgroundScope` stops at the nearest ancestor `enable-background="new"` even if unavailable; the current regression test is `TestNestedBackgroundSeedDoesNotFallBackPastUnavailableNewCanvas`. This supersedes the opposite expectation in historical CI #18824/#18825 logs.
+- Located the current nested feImage/Pattern regression `TestFeImageNestedPatternFeTileReadsBothBackgroundInputsInPrivateScope` in the existing `filter_test.go`; it compares Pattern marks and transparent gaps with/without nested dual-background reads.
+- This source audit found no isolated, demonstrable defect that justifies another production-code change without a current-source test result. Do not weaken or rewrite these assertions based on stale CI logs.
+- Validation remains blocked by GitHub Actions queue: #18840 is still queued for source SHA `97717d48287bfc009fe2537e0c85cadf6ec85810`; the plan-only main HEAD is `9a18666a3521130756b19e50ab043e52dbbae8c8`. Pattern test organization is complete; Background/feImage runtime conformance remains pending.
