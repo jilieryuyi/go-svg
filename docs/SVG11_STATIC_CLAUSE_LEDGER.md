@@ -5564,3 +5564,5 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Added predefined `&amp;` adjacent to numeric references in an attribute and style character data in both UTF-8 and UTF-16 chunked fixtures.
 - Added negative chunked cases for malformed uppercase-`X` numeric references in element character data and both single- and double-quoted attributes (chunk sizes 1/2/3/7/64).
 - Test commits: `bda08a834284f5c52486095044997e40dab321d1`, `d549bebdd560d5a2f399d8a8071b6c0963f42137`. Runtime execution is pending exact-head CI.
+
+- Fixture review follow-up: the UTF-8 fixture was corrected to include the predefined-entity attribute/text corresponding to its assertions (1b8e853de5dbab5b66be2b340552bbd8707fe908). The UTF-16 fixture already contained those inputs. CI execution remains required.
