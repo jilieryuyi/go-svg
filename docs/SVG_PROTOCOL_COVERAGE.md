@@ -16644,3 +16644,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `30d7f927af53f44b81a4b08e633413f1a2912be5`.
 - Validation pending exact-HEAD CI. This is a targeted implementation increment, not proof that BackgroundImage/BackgroundAlpha semantics or overall SVG protocol coverage are complete.
 - Still open: nested feImage/Pattern gaps and cache unwind, failure/retry resource ownership, nested SVG viewport clipping/publication, affine region sampling, Filter/Mask/ClipPath composition, and full SVG 1.1/2 conformance inventory.
+
+
+## L2607 — Invocation-entry Background input ownership (2026-12-21)
+
+- Corrected L2606: a mutable pushed Background scope is not an immutable snapshot because nested SourceGraphic traversal can accumulate into it.
+- Current implementation copies the active Background surface before SourceGraphic rendering into an invocation-owned raster, charged to the temporary-surface budget. The invocation pins frame availability at entry so nested scopes cannot become a retroactive backdrop.
+- Commit: `48f423ffbf5b9b657f23543d817255241a8ffbdc`. CI pending. This remains a targeted change; conformance is not yet established.
