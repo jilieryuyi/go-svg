@@ -47470,6 +47470,9 @@ func TestSVGFilterRasterInvocationAllocatesSourceGraphicInOwnedSpace(t *testing.
 	if got, want := invocation.currentRegion, bounds; got != want {
 		t.Fatalf("CURRENT region = %v, want %v", got, want)
 	}
+	if got, want := invocation.currentTileRegion, bounds; got != want {
+		t.Fatalf("CURRENT declared tile region = %v, want %v", got, want)
+	}
 	source.SetRGBA(4, 6, color.RGBA{R: 10, G: 20, B: 30, A: 200})
 	alpha, err := invocation.lookup("SourceAlpha")
 	if err != nil {
@@ -48185,6 +48188,9 @@ func TestSVGFilterInvocationSetsRasterSourceAndDerivesSourceAlpha(t *testing.T) 
 	}
 	if invocation.source != source || invocation.current != source {
 		t.Fatal("materialized SourceGraphic was not published as source and CURRENT")
+	}
+	if got, want := invocation.currentTileRegion, invocation.currentRegion; got != want {
+		t.Fatalf("SourceGraphic declared tile region = %v, want %v", got, want)
 	}
 	alpha, err := invocation.lookup("SourceAlpha")
 	if err != nil {
