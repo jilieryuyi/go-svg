@@ -973,3 +973,12 @@
 - `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 与 BackgroundImage 对应用例是端到端入口，但目前只断言少量最终像素；缺少 intermediate raster 的可观测性，尚不能把误差归因到 SourceGraphic、BackgroundAlpha 输入重采样、primitive 子区域裁剪或输出回采样中的某一阶段。
 - DEV-036 状态：现有测试覆盖缺口定位 100%；最小 fixture 设计 0%；测试实现 0%；根因确认 0%；生产修复 0%；CI 验收 0%。本轮不改生产逻辑，也不降低现有像素断言。
 - 下一步在 `background_test.go` 现有测试组增加一组非均匀、带透明边缘的 backdrop 样本，并让 Filter region 使用与 enable-background region 同一仿射坐标变换；分别检查 device-raster 与 filterRes raster 的 BackgroundImage/BackgroundAlpha 输入，以及 SourceGraphic 输入。再按阶段定位首个产生差异的边界，不预设修复方向。
+
+
+## 2026-12-22 — DEV-036：增加非均匀背景 alpha 重采样对照
+
+- 在现有 `background_test.go` 中新增 `TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes`，不新增测试文件。测试使用非零 device origin、仿射 enable-background 区域、19×17 各向异性 filterRes、非均匀预乘颜色及透明像素，逐像素比较 BackgroundAlpha 快速路径与 BackgroundImage 通用重采样的 alpha 通道。
+- 测试同时要求样本包含有效覆盖、透明区域和非均匀 alpha，避免常量 surface 造成的假阳性。
+- 该用例针对 alpha-only 优化与通用 resampler 的一致性，属于输入阶段隔离测试；它不等价于完整 nested SVG 仿射 Filter region 端到端验证，也不声称修复已知 CI 像素差异。
+- DEV-036 状态：测试缺口定位 100%；alpha 路径对照用例实现 100%；端到端 affine Filter region 用例 0%；本地测试执行 0%；根因确认 0%；生产修复 0%；新 SHA CI 验收待执行。
+- 代码提交：`d3014f26a7ec3f1124070032a27c08c42f6a013c`；随后修正测试输入保持 premultiplied RGBA，提交 `00996c0c90b1b78720fcca2d12748552b90877a5`。
