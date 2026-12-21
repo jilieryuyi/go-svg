@@ -1444,3 +1444,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Follow-up review found two pre-existing rows in `TestParseConvolveMatrixKernelResourceAndNumericBoundaries` still expected coefficients `16.0001` and `-16.0001` to fail. Those assertions contradicted the removal of the undocumented absolute-value-16 parser threshold and the new regression for `17` / `-32`.
 - Update the consolidated test table so finite coefficients beyond the old threshold are accepted, while preserving the per-axis/kernel element resource cap, malformed/non-finite number rejection, and divisor/bias validation.
 - **Status:** inconsistency identified; test reconciliation queued in this development batch. CI Run #18905 was still testing the prior commit; its outcome must not be treated as validation of the reconciled suite.
+
+## L2558 — Stabilize implicit convolution divisor when finite coefficients overflow their sum (2026-12-21)
+
+- `feConvolveMatrix` accepts finite SVG numeric coefficients without an arbitrary magnitude cap. A second-order numeric issue remained: adding multiple individually finite coefficients (for example, `1e308 + 1e308`) can overflow float64, making the implicit divisor infinite and producing invalid output ratios.
+- When the divisor is implicit and the coefficient sum overflows, normalize the kernel by its maximum absolute coefficient and calculate the divisor from the normalized coefficients. Scaling numerator and divisor together preserves the convolution ratio and avoids the overflow.
+- Added a regression in the existing `filter_test.go`; no new test file.
+- **Status:** implementation and regression committed; CI execution pending. Explicit divisor handling and extreme mixed-sign accumulation remain part of the follow-up numeric audit.
