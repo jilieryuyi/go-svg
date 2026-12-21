@@ -1435,3 +1435,11 @@
 - Commit: `0496ee5602d43d437653b3fecc682185ea76bb40`. No production code changed and no test file was added.
 - Exact-head Actions lookup returned no workflow runs for this SHA. This is unavailable validation, not a pass or failure. No local Go execution is claimed.
 - Progress: test authoring 100%; exact-head runtime 0%; Vet 0%; independent renderer 0%; selector conformance acceptance remains open. Continue other protocol work while waiting for runner evidence.
+
+
+## 2026-12-21 — L2535 feImage Symbol CSS cascade precedence
+
+- Added `TestSVGFilterFeImageSymbolOverflowCascadePrecedence` to the existing `filter_test.go`. Four cases check presentation-attribute versus stylesheet precedence, ID specificity, equal-specificity source order, and inline-style precedence. Full raster output is compared against explicit visible/hidden baselines, and the fixture checks that those baselines are distinct.
+- Test commit: `0f402555ee37f477072f113da0f92668fe593d7a`. No production implementation changed; no test file added.
+- CI reconciliation: Run #18729 for the prior L2534 test SHA remains pending with the test job queued/no steps. No workflow run was returned for this L2535 SHA. Test/Vet execution therefore remains unavailable; no success is claimed.
+- Progress: test authoring 100%; exact-head Go test 0%; Vet 0%; independent renderer 0%; accepted conformance 0% for this increment. CI queue does not halt other protocol work.
