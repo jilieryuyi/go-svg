@@ -439,3 +439,19 @@
 - 对应最新测试提交 `28cc3469b6c1157941bbc0215da611036a4408f7` 的 Actions Run #19227（ID `50910578675`）目前为 **pending**，Jobs 列表为空。
 - 随后的提交 `1eef9cbac3f71f74568df980df519b9f9cd16408`（协议台账）与 `db35a1c937068687536c1f1a9b4eddef5598eca9`（开发计划）仅修改文档，不改变被测 Go 源码/测试内容。
 - 因此本轮代码与测试修订已推送，但尚无 Test/Vet 执行结果；必须等待 #19227，不将 cancelled/queued/pending 视为通过。
+
+#### DEV-024 回归补充（2026-12-22）
+
+- 在现有 `use_test.go` 增加有效 CSS x/y 及 var() CSS x/y 声明不改变 use XML 定位的像素对照；增加 symbol 元素 CSS width/height 不覆盖其 XML viewport 属性的对照。
+- 这补齐了 DEV-024 对 `use` 和 `symbol` 两类元素 CSS sizing applicability 的测试边界；不新增测试文件。提交 `809ea19fbb4dcdf61d526acb1f850505f08aa109`。
+- 该测试提交的 Run #19228 已 cancelled（被后续代码提交替代），不能计为通过；后续精确 HEAD Run #19229 待执行。
+
+### DEV-025：feTurbulence Stitch 默认 primitive subregion 规范校正
+
+- 状态：**测试预期与注释已修正；生产实现经源码复核符合规范；精确 HEAD CI 待验证**
+- 规范依据：Filter Effects Level 1 §9.4 明确：若 primitive 没有 referenced input（例如 `feImage`、`feTurbulence`），默认 primitive subregion 为 `0%, 0%, 100%, 100%`，这些特殊百分比相对 filter region 尺寸，因此默认子区域就是完整 filter region。规范：https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion
+- 审查发现：`filterPrimitiveInputFloatRegion` 已将 `feTurbulence` 正确映射到 filter region；Stitch 执行路径也从该精确 float region 构造默认 tile。此前 `TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip` 却把完整 viewport（0,0,20,16）当成对照值，与 filter region（5,4,10,8）不符。
+- 修正：在现有 `filter_test.go` 将测试改名为 `TestSVGFilterTurbulenceOmittedStitchRegionDefaultsToFilterRegionBeforeClip`，并将省略组件的显式对照改为 filter-region-relative 默认值；x/y 的显式长度与百分比仍按当前 viewport/primitive coordinate system 解析。同步修正 fractional/objectBoundingBox 相关测试名称和注释，避免将无输入 primitive 误写为继承 SourceGraphic。
+- 生产代码：无运行逻辑改动；仅修正文档注释，说明 feTurbulence 的默认 tile 来源为 filter region。提交测试 `17469d88298b7f53478c5f356759d4c8b9d2441b`，注释 `9213880540e0055d821337cc57d59975b8dd3c9f`。
+- 验收状态：规范条款复核 100%；源码路径复核 100%；回归预期修订 100%；focused/full `go test ./...` 0%；`go vet ./...` 0%；exact-HEAD CI pending（不计通过）。不提升 SVG/Filter Effects 覆盖率。
+- 下一步：读取 Run #19229 的 Test/Vet 结果；若失败，优先区分这次默认子区域预期与其它 Stitch affine/filterRes 失败；继续对照 W3C 参考算法及 SVG 1.1 / Filter Effects profile 差异。
