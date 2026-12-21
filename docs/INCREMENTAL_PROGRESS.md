@@ -2154,3 +2154,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `df47b935f1a99b4779256066361f9ce1704d1b9d`.
 - **Plan status:** fractional edge matrix — authored 100%, exact-HEAD runtime validation pending 0%; P0 compile repair from L2540 — committed, validation pending. SVG 1.1/2 protocol acceptance remains OPEN; no global coverage percentage is claimed.
 - **Next:** inspect Runs #18889 and #18890, confirm the duplicate declaration and missing import are resolved, then use any new diagnostics to guide the next repair. Continue with feConvolveMatrix primitive-region integration and transparent-boundary behavior.
+
+
+## L2542 — feConvolveMatrix fractional interpolation and premultiplied alpha (2026-12-21)
+
+- Added `TestConvolveSampleRGBAFractionalInterpolationUsesPremultipliedColor` to the existing `filter_convolve_edge_test.go` suite. A transparent saturated-red pixel adjacent to a half-alpha blue pixel verifies that ordinary bilinear sampling interpolates premultiplied RGBA, while `preserveAlpha` sampling first reconstructs straight color components and retains the interpolated alpha channel.
+- Expected samples are asserted exactly: premultiplied blue/alpha = 64/64; preserveAlpha straight blue/alpha = 127.5/64. No production code or existing test files changed.
+- Test commit: `c7095e5a0dd0e9f6c9dffe5741deb2a6ffb4cfcd`.
+- **Plan status:** fractional top/bottom/corner edge matrix — authored; premultiplied versus preserveAlpha interpolation — authored; exact-HEAD execution and independent SVG renderer comparison remain pending. L2540 compile fixes are committed but still require a successful exact-head Test/Vet run.
+- **Next:** validate the current code HEAD in Actions; correct any demonstrated test or compile issue, then continue primitive-region integration and remaining SVG 1.1 Filter Effects semantics. Do not count queued/cancelled runs as passes.
