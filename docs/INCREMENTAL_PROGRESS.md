@@ -3145,3 +3145,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Inspected `.github/workflows/go.yml`: pushes to main (except Markdown-only changes) run `go test ./...` then `go vet ./...`; both diagnostics are uploaded. Concurrency is a single workflow/ref group with `cancel-in-progress: false`.
 - Run #19043 remains Pending on source SHA `642fd16e` with no jobs; #19041 remains Pending on older source SHA `5e57f8f2`. Neither provides an exact-head test/vet result. A direct local clone was attempted but the execution environment cannot resolve/reach github.com, so no local test claim is made.
 - REC-04's diagnostic control is authored, but its outcome is unverified; the actual Pattern/feImage retry root cause remains open. REC-04 plan estimate is adjusted to 15% to reflect additional fault-isolation coverage, not a fix.
+
+## L2652 — SVG elliptical-arc negative-radius bounds parity (2026-12-22)
+
+- Cross-checked the existing L416 regression: path flattening and rendered pixels already treat negative arc radii as absolute values. The analytic bounds walker had an inconsistent early rejection (v[0] < 0 || v[1] < 0).
+- Added assertions to the existing TestSVGArcNegativeRadiiUseAbsoluteValues in path_parser_test.go so negative-rx, negative-ry, and both-negative variants must produce exact bounds identical to their positive-radius equivalents. Test commit: 6d8b1b653b4778cbde7f7aac40f822a68ff7ff60.
+- Removed the contradictory guard from exactPathBounds; exactArcBounds already normalizes radii using absolute values. Implementation commit: 39546cdb529c175f6e264cb174053c35954a6d59.
+- CI #19044 (50854422691) is pending for the test-only SHA; #19045 (50854443787) is pending for the implementation SHA. Exact-head tests/vet have not completed. No local test claim. Broader REC-05 clause coverage remains open.
