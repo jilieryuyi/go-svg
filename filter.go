@@ -5676,6 +5676,9 @@ func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]flo
 			if alpha > 0 {
 				linear *= alpha
 			}
+			// Arithmetic feComposite can retain unassociated RGB when alpha
+			// is zero. Match convertFilterSurfaceColorSpace instead of
+			// discarding those components at this color-space boundary.
 			converted[channel] = filterByte(linear * 255)
 		}
 		converted[3] = pixel[3]
@@ -5693,6 +5696,8 @@ func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]flo
 			if alpha > 0 {
 				encoded *= alpha
 			}
+			// Preserve transformed unassociated RGB for zero-alpha
+			// arithmetic intermediates, matching the shared converter.
 			converted[channel] = filterByte(encoded * 255)
 		}
 		converted[3] = pixel[3]
