@@ -6423,8 +6423,8 @@ func (invocation *svgFilterRasterInvocation) allocateSource() (*image.RGBA, erro
 	if invocation == nil || invocation.closed {
 		return nil, fmt.Errorf("SVG filter raster invocation is closed")
 	}
-	if invocation.source != nil {
-		return nil, fmt.Errorf("SVG filter SourceGraphic is already allocated")
+	if invocation.sourceInitialized {
+		return nil, fmt.Errorf("SVG filter SourceGraphic has already been initialized")
 	}
 	surface, release, err := allocateSVGFilterRasterSurface(invocation.context, invocation.budget)
 	if err != nil {
