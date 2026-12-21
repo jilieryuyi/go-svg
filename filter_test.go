@@ -61118,3 +61118,32 @@ func TestSVGFilterObjectBoundingBoxPartialDefaultsUnderAnisotropicTransform(t *t
 		t.Fatalf("anisotropic objectBoundingBox primitive region = %v, want %v", got, want)
 	}
 }
+
+func TestSVGFilterPrimitiveRegionRotatedFractionalBoundsRoundOutwardAfterClip(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "4", "y": "3", "width": "6", "height": "4",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "4", "y": "3", "width": "6", "height": "4",
+	}}
+	viewport := image.Rect(0, 0, 20, 20)
+	filterRegion := image.Rect(3, 6, 9, 12)
+	// This affine transform combines skew/rotation-like cross terms with
+	// fractional translation. The transformed primitive bounds are
+	// [2.5,9.5] x [5.5,12.5] before clipping.
+	transform := matrix{a: 1, b: 0.5, c: -0.25, d: 1, e: 0.25, f: 0.5}
+	got, err := svgFilterPrimitiveRegion(
+		viewport, filterRegion, image.Rect(0, 0, 20, 20),
+		target, filter, primitive, transform, nil, 20, 20,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	want := image.Rect(3, 6, 9, 12)
+	if got != want {
+		t.Fatalf("fractional transformed primitive region = %v, want outward-rounded clipped bounds %v", got, want)
+	}
+}
