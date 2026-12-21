@@ -3435,3 +3435,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This checks that the affine sample map is connected to the actual renderer, not merely mathematically correct in isolation.
 - **Validation:** test authored; not run locally. The previous main HEAD workflow Run #50879678324 (SHA `323a1bd1fae91c6fba2300b2cb0cfdc4ffa51da9`) was queued when inspected. Exact-head CI for this commit must be checked after push; no Test/Vet pass or protocol coverage percentage is claimed.
 - **Next:** add equivalent public-render coverage for non-uniform scale and rotation/shear, then address stitch mode using primitive-space tile bounds without regressing established filterRes behavior.
+
+
+## L2850 — feTurbulence non-uniform affine scale parity (2026-12-22)
+
+- Added `TestRenderTurbulenceAffineNonUniformScaleMatchesFrequencyMapping` beside the existing turbulence affine tests in `filter_test.go`.
+- Verifies non-uniform X/Y scale plus translation against the mathematically equivalent per-axis frequency and offset mapping. Covers negative raster origins and fractional translation without introducing another test file.
+- This validates the affine sampler's scale behavior independently of public filter-region clipping.
+- **Validation:** test authored; not executed locally. Exact-head CI for L2849 remains queued in Run #50880486022; no passing Test/Vet result is claimed.
+- **Next:** add rotation/shear sampling parity, then continue resolving primitive-space stitch periods and filterRes integration.
