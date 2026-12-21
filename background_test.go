@@ -5300,12 +5300,6 @@ func TestBackgroundImageRegionWithIndependentPostFilterMask(t *testing.T) {
 // Consolidated from background_image_repeated_lookup_cache_test.go
 func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
-	backdrop := image.NewRGBA(bounds)
-	backdrop.SetRGBA(0, 0, color.RGBA{R: 100, G: 20, B: 40, A: 128})
-	backdropPixels := append([]byte(nil), backdrop.Pix...)
-	background := &backgroundContext{
-		mode: enableBackgroundNew, available: true, surface: backdrop,
-	}
 	filter := &svgNode{
 		name: "filter",
 		attrs: map[string]string{
@@ -5331,33 +5325,53 @@ func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testin
 	target := &svgNode{name: "rect", attrs: map[string]string{
 		"width": "2", "height": "2", "fill": "white",
 	}}
-
-	// SourceGraphic, one derived BackgroundAlpha materialization, and three
-	// primitive outputs account for exactly twenty pixels. BackgroundImage
-	// reads borrow the active immutable backdrop and must not allocate copies.
-	baseline := maxTemporarySurfacePixels - 20
-	budget := &temporarySurfaceBudget{
-		background: background,
-		usedPixels: baseline,
-		filterStack: make(map[string]bool),
+	tests := []struct {
+		name       string
+		primitiveN int
+		want       color.RGBA
+	}{
+		{name: "first BackgroundImage read", primitiveN: 1, want: color.RGBA{R: 100, G: 20, B: 40, A: 128}},
+		{name: "BackgroundAlpha gates named result", primitiveN: 2, want: color.RGBA{R: 50, G: 10, B: 20, A: 64}},
+		{name: "repeated BackgroundImage read", primitiveN: 3, want: color.RGBA{R: 25, G: 5, B: 10, A: 32}},
 	}
-	dst := image.NewRGBA(bounds)
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
-		map[string]*svgNode{"repeated-image": filter}, make(map[string]bool),
-		make(map[string]bool), budget, "repeated-image"); err != nil {
-		t.Fatalf("filter with repeated BackgroundImage reads around BackgroundAlpha: %v", err)
-	}
-	if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 25, G: 5, B: 10, A: 32}); got != want {
-		t.Fatalf("repeated BackgroundImage output = %#v, want %#v", got, want)
-	}
-	if !bytes.Equal(backdrop.Pix, backdropPixels) || budget.background != background {
-		t.Fatal("repeated BackgroundImage lookups mutated or replaced the caller backdrop")
-	}
-	if budget.usedPixels != baseline {
-		t.Fatalf("temporary pixels after repeated BackgroundImage lookups = %d, want baseline %d", budget.usedPixels, baseline)
-	}
-	if len(budget.filterStack) != 0 {
-		t.Fatalf("filter recursion stack after repeated BackgroundImage lookups = %v, want empty", budget.filterStack)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			backdrop := image.NewRGBA(bounds)
+			backdrop.SetRGBA(0, 0, color.RGBA{R: 100, G: 20, B: 40, A: 128})
+			backdropPixels := append([]byte(nil), backdrop.Pix...)
+			background := &backgroundContext{
+				mode: enableBackgroundNew, available: true, surface: backdrop,
+			}
+			// SourceGraphic, one derived BackgroundAlpha materialization, and
+			// the requested primitive outputs fit within this shared peak.
+			// BackgroundImage reads borrow the immutable backdrop.
+			baseline := maxTemporarySurfacePixels - 20
+			budget := &temporarySurfaceBudget{
+				background: background,
+				usedPixels: baseline,
+				filterStack: make(map[string]bool),
+			}
+			filterCopy := *filter
+			filterCopy.children = filter.children[:tt.primitiveN]
+			dst := image.NewRGBA(bounds)
+			if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+				map[string]*svgNode{"repeated-image": &filterCopy}, make(map[string]bool),
+				make(map[string]bool), budget, "repeated-image"); err != nil {
+				t.Fatalf("filter through %d primitive(s): %v", tt.primitiveN, err)
+			}
+			if got := dst.RGBAAt(0, 0); got != tt.want {
+				t.Fatalf("output after %d primitive(s) = %#v, want %#v", tt.primitiveN, got, tt.want)
+			}
+			if !bytes.Equal(backdrop.Pix, backdropPixels) || budget.background != background {
+				t.Fatal("BackgroundImage lookup mutated or replaced the caller backdrop")
+			}
+			if budget.usedPixels != baseline {
+				t.Fatalf("temporary pixels after filter = %d, want baseline %d", budget.usedPixels, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter recursion stack after filter = %v, want empty", budget.filterStack)
+			}
+		})
 	}
 }
 
