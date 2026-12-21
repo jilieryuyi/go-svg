@@ -18017,6 +18017,76 @@ func TestRenderFeImageFragmentReleasesSurfaceAndStackOnPanic(t *testing.T) {
 	}
 }
 
+// The render-wide reference counter must unwind together with the local
+// feImage key for every exit path, including panic recovery by an outer caller.
+func TestRenderFeImageFragmentBalancesRenderWideReferenceScope(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		mode string
+	}{
+		{name: "success", mode: "success"},
+		{name: "error", mode: "error"},
+		{name: "panic", mode: "panic"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{activeReferenceScopes: 3}
+			bounds := image.Rect(0, 0, 2, 2)
+			surface, release, err := budget.allocate(bounds)
+			if err != nil {
+				t.Fatalf("allocate feImage surface: %v", err)
+			}
+			stack := make(map[string]bool)
+			wantErr := errors.New("injected feImage nested render failure")
+			render := func() error {
+				switch tc.mode {
+				case "error":
+					return wantErr
+				case "panic":
+					panic("injected feImage nested render panic")
+				default:
+					return nil
+				}
+			}
+			invoke := func() error {
+				return renderFeImageFragment(surface, bounds, stack, "feImage:counter", release, render, budget)
+			}
+			if tc.mode == "panic" {
+				func() {
+					defer func() {
+						if got := recover(); got != "injected feImage nested render panic" {
+							t.Fatalf("panic = %v, want injected feImage nested render panic", got)
+						}
+					}()
+					_ = invoke()
+				}()
+			} else {
+				gotErr := invoke()
+				if tc.mode == "error" && !errors.Is(gotErr, wantErr) {
+					t.Fatalf("render error = %v, want %v", gotErr, wantErr)
+				}
+				if tc.mode == "success" && gotErr != nil {
+					t.Fatalf("successful nested render returned error: %v", gotErr)
+				}
+			}
+			if budget.activeReferenceScopes != 3 {
+				t.Fatalf("active reference scopes after %s = %d, want preserved caller count 3", tc.mode, budget.activeReferenceScopes)
+			}
+			if stack["feImage:counter"] {
+				t.Fatal("local feImage reference key remained active after nested render")
+			}
+			if tc.mode == "success" {
+				if budget.usedPixels != 4 {
+					t.Fatalf("successful feImage surface reservation = %d, want 4 until pipeline release", budget.usedPixels)
+				}
+				release()
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixels after %s = %d, want 0", tc.mode, budget.usedPixels)
+			}
+		})
+	}
+}
+
 func TestRenderFeImageFragmentKeepsSuccessfulSurfaceForFilterPipeline(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
 	bounds := image.Rect(0, 0, 3, 2)
