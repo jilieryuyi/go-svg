@@ -5558,3 +5558,9 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Added a style-element character-data numeric reference to both UTF-8 and UTF-16 chunked fixtures and assert that it is decoded to the expected text.
 - The combined regression now checks both quoted attribute forms and element character data (references decoded), versus PI/comment/CDATA literals (references not expanded).
 - Test commit: `aad464bad6e5ee8f6ca5488ab72e6ba9c0c20bdb`. Runtime result pending exact-head CI.
+
+### L2392 verification addendum — predefined and malformed references
+
+- Added predefined `&amp;` adjacent to numeric references in an attribute and style character data in both UTF-8 and UTF-16 chunked fixtures.
+- Added negative chunked cases for malformed uppercase-`X` numeric references in element character data and both single- and double-quoted attributes (chunk sizes 1/2/3/7/64).
+- Test commits: `bda08a834284f5c52486095044997e40dab321d1`, `d549bebdd560d5a2f399d8a8071b6c0963f42137`. Runtime execution is pending exact-head CI.
