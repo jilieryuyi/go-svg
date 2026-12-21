@@ -8864,20 +8864,22 @@ func pathTangentAtPoint(path []pathPoint, point pathPoint) (pathPoint, bool) {
 	for i := 0; i+1 < len(path); i++ {
 		a, b := path[i], path[i+1]
 		dx, dy := b.x-a.x, b.y-a.y
-		length2 := dx*dx + dy*dy
-		if length2 == 0 || math.IsInf(length2, 0) || math.IsNaN(length2) {
+		length := math.Hypot(dx, dy)
+		if length == 0 || math.IsInf(length, 0) || math.IsNaN(length) {
 			continue
 		}
-		t := ((point.x-a.x)*dx + (point.y-a.y)*dy) / length2
+		ux, uy := dx/length, dy/length
+		along := (point.x-a.x)*ux + (point.y-a.y)*uy
+		t := along / length
 		if t < 0 || t > 1 {
 			continue
 		}
-		px, py := a.x+t*dx, a.y+t*dy
+		px, py := a.x+ux*along, a.y+uy*along
 		scale := math.Max(1, math.Max(math.Abs(point.x), math.Abs(point.y)))
 		if math.Hypot(px-point.x, py-point.y) > 1e-10*scale {
 			continue
 		}
-		direction := pathPoint{dx / math.Sqrt(length2), dy / math.Sqrt(length2)}
+		direction := pathPoint{ux, uy}
 		if t < 1-1e-10 {
 			return direction, true
 		}
