@@ -3012,3 +3012,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Identified why #19029 reported missing skewX/skewY/centered-rotation pixels: the clip geometry was transformed around the origin while the assertions searched target regions offset to x=10, 19, and 28. Added matching translations to the test transforms; no production transform code changed.
 - Commit: `49bb04194667113558f15f1e74b2188c3c7c004a`. Exact-head CI #19035 pending; not yet executed successfully.
 - The ClipPath test fixtures now separately exercise valid shape-based nested clipping, normative rejection of invalid direct container children, fractional edge antialiasing, and transformed clip resources.
+
+
+## L2635 — Background filter retry budget and namespace-correct SourceGraphic probe (2026-12-22)
+
+- Corrected `TestCombinedBackgroundInputsRefreshAfterFilterFailure`: no-`filterRes` BackgroundImage borrows the immutable backdrop and does not allocate a second copy. Updated the injected budget so BackgroundAlpha plus the first primitive fit, and the second primitive output is the intended failing allocation.
+- Corrected `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop`'s standalone SourceGraphic probe by setting the SVG namespace URI on its synthetic `rect`; otherwise it is correctly excluded from rendering.
+- Commits: `01503261`, `f3cb7add`. Exact-head CI #19037 pending, no job result yet.
