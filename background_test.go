@@ -17710,3 +17710,59 @@ func TestFilterCombinedBackgroundInputsFilterResNamedResults(t *testing.T) {
 		})
 	}
 }
+
+
+// TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop verifies both
+// filterRes sampling directions independently of geometry-edge antialiasing.
+// A constant device-space alpha field must remain constant at interior samples
+// for square and anisotropic intermediate rasters.
+func TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 8, 8)
+	filterRegion := image.Rect(3, 0, 5, 4)
+	backdrop := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+			backdrop.Pix[backdrop.PixOffset(x, y)+3] = 128
+		}
+	}
+
+	for _, tc := range []struct {
+		name string
+		width, height int
+	}{
+		{name: "square", width: 8, height: 8},
+		{name: "anisotropic", width: 13, height: 11},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			context, err := newSVGFilterRasterExecutionContext(deviceBounds, filterRegion, tc.width, tc.height)
+			if err != nil {
+				t.Fatalf("create filterRes execution context: %v", err)
+			}
+			budget := &temporarySurfaceBudget{}
+			alpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop)
+			if err != nil {
+				t.Fatalf("materialize BackgroundAlpha raster: %v", err)
+			}
+			defer releaseAlpha()
+
+			restored, releaseRestored, err := budget.allocate(deviceBounds)
+			if err != nil {
+				t.Fatalf("allocate restored device surface: %v", err)
+			}
+			defer releaseRestored()
+			if err := resampleFilterSurfaceToDevice(restored, alpha, context.rasterSpace); err != nil {
+				t.Fatalf("restore BackgroundAlpha to device space: %v", err)
+			}
+
+			if got := restored.RGBAAt(4, 1).A; got != 128 {
+				t.Errorf("uniform BackgroundAlpha after filterRes round trip = %d, want 128", got)
+			}
+			if got := restored.RGBAAt(2, 1).A; got != 0 {
+				t.Errorf("BackgroundAlpha outside filter region = %d, want transparent", got)
+			}
+			if budget.usedPixels != 0 {
+				t.Errorf("temporary pixel budget after releases = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
