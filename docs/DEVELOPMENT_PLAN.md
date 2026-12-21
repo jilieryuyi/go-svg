@@ -738,3 +738,11 @@
 - 修正提交：`447d85f7d3b0b170988bf451ba1aaccafa21beed`。将两个平移 wrapper 改为 `<g transform="translate(...)">`，保留其内部真实被引用 SVG 的 viewport、viewBox 和 preserveAspectRatio；仍在现有 `use_test.go` 中，不新增文件、不更改生产代码。
 - 验收：结构语义审查完成；focused/full Go tests 与精确 SHA Actions 待执行。若修正后仍有像素差异，再追踪生产矩阵或抗锯齿行为，不预先关闭该项。
 - 后续：审查相邻的三层 use 百分比对照测试，逐个确认显式展开是否忠实模拟 SVG 1.1/2 的引用语义，特别区分引用目标为 `svg/symbol` 与普通几何元素时 width/height 是否生效。
+
+
+## 2026-12-22 增量检查点：校正三层 use 展开中基本图形的尺寸语义
+
+- 历史 Run #19247 的 `TestThreeLevelUseChainNestedViewportPercentagesAndSiblingRestoration` 在第二实例出现像素 alpha 差异。审查显式展开发现：目标中间元素是带 viewBox 的 `svg`，其 use 实例确实建立 30×15 viewport；但其内部引用目标是普通 `rect`，而不是 `svg` 或 `symbol`。
+- SVG use 的 width/height 仅在引用目标为 `svg` 或 `symbol` 时用于建立/覆盖 viewport；引用基本图形时不应把 rect 几何尺寸缩小为 use 的 width/height。旧显式展开第二实例把 rect 从 100×50 写成 50×25，导致参照比规范语义更小。
+- 修正提交：`334e20592ca5f20df265bf594d2c8197dbaa14af`。只修正现有 `use_test.go` 显式展开参照，将第二实例 rect 尺寸改回 100×50，并增加就地注释；生产实现不变，不新增测试文件。
+- 验收：语义复核和测试夹具修正已完成；当前 Go tests / Actions 尚未运行完成。若精确 SHA 仍失败，再以新的日志定位生产路径，不能仅凭这次参照修正关闭整条用链任务。
