@@ -17359,3 +17359,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Run #19284 (ID `50924341544`) targets DEV-033b code SHA `651890792cc8a7ebd1f17bf4cebf44442cbb3cfc`; it is `queued` with a job assigned but no steps started. It is the current code validation run. Do not treat queued as passed.
 - Current main HEAD remains `fba64c3c616df761b1b09f4089c68ff4c0c695bc` (docs-only checkpoint on top of code SHA `6518907...`). No new source push in this checkpoint; allow #19284 to execute.
 - Next diagnostic priority after #19284: separate any current-SHA failures from the historical broad suite, then fix the earliest reproducible root-cause cluster in existing module test files. Protocol coverage percentages remain unchanged.
+
+
+## DEV-033b review refinement — attach Mask to the `<use>` host (2026-12-22)
+
+- Code review found the first parity test attached the Mask to the referenced child rectangle. That exercises inherited instance placement but does not directly exercise a `userSpaceOnUse` Mask attached to the `<use>` host itself.
+- Refined `TestUseSupplementalXYTranslationAppendsAfterHostTransform` so the Mask is attached to `<use>`; the explicit equivalent attaches the same Mask to the expanded `<g>` with `host transform` followed by `translate(x y)`. Rotation, non-uniform scale, and skew cases still compare the full raster pixel-for-pixel.
+- This is a test-strengthening correction only; production source remains unchanged. Verification is pending. Current CI #19284 remains queued for the previous test SHA and will not validate this refinement.
