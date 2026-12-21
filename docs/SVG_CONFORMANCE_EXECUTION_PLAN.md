@@ -312,3 +312,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - No production change: the existing predicate correctly enforces the lower lattice-origin boundary for these fractional and multi-octave cases.
 - Commit: `dc876ce9be846f4e90cffdcd24c90f7306d8b803`.
 - Status: boundary regression committed; exact-head CI pending. Negative/fractional tile-coordinate conformance is still in progress; this test does not close the complete `feTurbulence` matrix.
+
+
+## feTurbulence negative-origin filterRes coordinate invariance — 2026-12-21
+
+- Reviewed the existing independent W3C noise/reference vectors and the filterRes coordinate-preservation test. The independent stitched-noise reference already covers five octave iterations; the remaining gap was raster mapping with negative device-space origins and fractional sample positions.
+- Added `TestSVGFilterTurbulenceRasterMappingPreservesNegativeFractionalNoiseCoordinates` in the existing `filter_test.go`. It uses a negative-origin device region, anisotropic filterRes scaling, five octaves, and fractional points; it verifies that the mapped raster noise coordinates reproduce the original device-space coordinates.
+- No production change: the affine mapping remains algebraically consistent for these cases.
+- Commit: `0a026341f8f262db7d9d9414a0e97efd1cffd79c`.
+- Status: regression committed; exact-head CI pending. This validates coordinate invariance, not full stitched raster output equivalence after resampling.
