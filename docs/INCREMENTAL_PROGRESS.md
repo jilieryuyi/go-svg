@@ -2840,3 +2840,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Root cause found: `filter.go` used `else if` for BackgroundAlpha, skipping alpha materialization whenever BackgroundImage was also requested. SVG filters can consume both inputs in one filter graph.
 - Changed the two materializations to independent conditions. Existing regression in `background_test.go` covers this exact combination and remains grouped with Background tests.
 - Commit: `2b9e454287b4a118222b405598cafe6f0e3224af`. Validation pending on the new exact source SHA; no passing claim yet.
+
+
+## L2614 — Found remaining filtered nested-SVG clip:auto inconsistency (2026-12-21)
+
+- `filter.go` still forces nested viewport clipping when `clip:auto`, unlike the corrected ordinary render path in `engine.go`.
+- Existing `TestNestedSVGAutoClipIsAppliedAfterFilterEffects` in `filter_test.go` combines `overflow="visible"` with an expectation that clip:auto clips output. This needs a semantics-aligned update: use overflow hidden for the clipping test, and add a filter-path visible-overflow regression.
+- No code change yet; defer the patch until #19022 completes to avoid cancelling exact-head validation for the Background dual-input fix.
