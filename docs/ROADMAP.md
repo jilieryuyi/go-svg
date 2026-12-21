@@ -1694,7 +1694,7 @@ This batch prioritizes executable evidence over nominal feature counts. CI failu
 |---|---|---|---:|
 | REC-01 | Recheck exact-head CI for the initialized-style Background SourceGraphic probe; inspect diagnostics and close only the confirmed fixture/runtime issue | In progress; Run #19038 queued | 50% |
 | REC-02 | Establish a minimal affine nested-SVG filterRes backdrop edge fixture and normative sampling/clip contract before changing production sampling | Investigation; hypothesis only | 25% |
-| REC-03 | Trace and correct nested SVG viewport backdrop publication/leakage with grouped background_test.go coverage | Not started | 0% |
+| REC-03 | Trace and correct nested SVG viewport backdrop publication/leakage with grouped background_test.go coverage | Fix committed; awaiting Run #19040 | 65% |
 | REC-04 | Isolate nested feImage/Pattern snapshot ownership, transparent-gap handling, cache generation/owner cleanup, and retry rollback | Not started | 0% |
 | REC-05 | Reconcile remaining independent ClipPath, Pattern, marker, stroke/path, CSS, viewport/use, and parser failure groups against clause-ledger entries | Not started | 0% |
 | REC-06 | Run exact-head go test ./... and go vet ./...; record each failure signature and rerun after each correction | Ongoing release gate | 10% |
@@ -1714,3 +1714,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added an affine-region/filterRes parity regression in the existing `background_test.go`; it checks every BackgroundAlpha byte against BackgroundImage's alpha channel and verifies both raster allocations are released/accounted for.
 - Status: fixture authored; awaiting Run #19039 for source SHA `ad5d9e70df63751e647f5d58a7f5035b0de13947`. REC-02 is 55% (test authored, execution and normative contract still open). No production change and no claim that the edge mismatch is fixed.
 - REC-01 exact-head validation remains unresolved: Run #19038 is still queued. REC-06 remains blocked on a completed full test/vet run.
+
+
+### REC-03 execution update — viewport-clipped publication boundary (2026-12-22)
+
+- Confirmed the failing `TestBackgroundCaptureUsesFinalNestedSVGViewportContribution` path: non-isolated `accumulate` nested SVG containers bypassed `renderNodeWithBackgroundCapture`, allowing child pixels to reach the ancestor backdrop before the nested SVG viewport clip was applied.
+- Added a viewport-isolation condition for nested SVGs whose computed overflow clips. Such SVGs now publish their completed clipped layer once; non-clipping accumulate containers retain the child-by-child fast path.
+- Status: implementation committed (`d1526cd9`), existing regression suite reused, CI pending (#19040). REC-03 65%; not complete until CI passes.
