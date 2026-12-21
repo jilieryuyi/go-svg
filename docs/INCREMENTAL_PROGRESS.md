@@ -3816,3 +3816,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - With backdrop alpha 128 and a second alpha-128 source-over layer, the final alpha is 128 + round(128×127/255) = 192.
 - Kept the control-render comparison to verify nested BackgroundImage reads do not change caller backdrop alpha.
 - Commit: `fde7c3cfd196c116e26e9e8febfdad759bdc2022`; CI validation pending.
+
+
+## 2026-12-22 — nested feImage allocation ledger
+
+- Verified allocation accounting against production code rather than test comments:
+  - BackgroundAlpha failure case: 4 + 4 + 4 + 4 = 16 pixels before the next primitive output fails.
+  - BackgroundImage-only failure case: 4 + 4 + 4 = 12 pixels; default raster borrows the pinned backdrop.
+  - Combined BackgroundImage/BackgroundAlpha case: 16 pixels, with one pinned image snapshot and a separately allocated alpha surface.
+- No test budget or production allocation changes made; the existing failure assertions are consistent with the code path.
