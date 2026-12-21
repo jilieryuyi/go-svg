@@ -1665,3 +1665,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commits `f03ef3e` and expectation correction `5e21b90`; no production code changed. Exact-head CI pending; no test-pass claim.
 - Geometry and accumulation now have separate direct tests; nested SVG 164/192 alpha mismatch remains unresolved. Full protocol coverage is still not expressed as a percentage without a defined normative denominator.
 - **Next:** inspect exact-head CI, then instrument nested SVG filter source backdrop and final composite stages.
+
+
+## 2026-12-21 — Half-alpha snapshot composition checkpoint
+
+- Strengthened the rotated snapshot regression with 128-alpha backdrop + 128-alpha sibling composition; expected in-region output alpha is 192 and transformed-region exterior remains transparent.
+- Commits `b77d7c2`, `04fe547`. Production behavior unchanged; CI pending. Keep nested SVG 164/192 issue open.
