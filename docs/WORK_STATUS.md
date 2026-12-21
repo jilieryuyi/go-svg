@@ -922,3 +922,11 @@ Last updated: 2026-12-21
 - Exact-SHA Run #18742 (ID `50711864290`) is queued; its Test job has not started. Go Test/Vet have not been observed; no local Go execution is available in this workflow. Treat validation as pending, not pass.
 - Current increment: test authoring 100%; exact-head runtime 0%; Vet 0%; independent renderer 0%; conformance acceptance open. Overall SVG protocol 100% coverage is not achieved and no unsupported percentage is reported.
 - Continue development while CI evidence is unavailable. Next: userSpaceOnUse percentages with non-zero viewport origin, then negative/non-uniform transform clipping and normative Filter Effects comparison. Preserve strict assertions and grouped module tests.
+
+## 2026-12-21 — L2544 development checkpoint
+
+- Active branch: `main`; latest code-bearing commit: `c83964f9c9f35a0a8533834da62fe424558be95e`.
+- Added three grouped cases to `filter_test.go` for userSpaceOnUse percentages with a non-zero viewport origin, explicit coordinate handling, and viewport clipping. No new test file or production change.
+- Exact-head workflow lookup has not yet returned a run. Previous Run #18742 for L2543 remains separately tracked; it does not validate this newer SHA. No local Go execution is available in this workflow.
+- L2544: authored 100%; exact-head runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Overall SVG 100% protocol coverage is not achieved.
+- Continue without blocking on CI queue: next cover negative and non-uniform transforms, clipping, and outward rounding in the same filter test file.
