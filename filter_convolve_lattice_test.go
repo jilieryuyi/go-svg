@@ -257,10 +257,10 @@ func TestConvolveLatticeResamplingPreservesTransparentFringe(t *testing.T) {
 		}
 	}
 
-	// A two-device-pixel lattice step intentionally leaves the final lattice
-	// sample beyond the source bounds. The input resampler must make that
-	// sample transparent, and output restoration must interpolate the fringe
-	// rather than extending opaque edge colors.
+	// A two-device-pixel lattice step leaves the final device pixel between
+	// the last lattice sample and the transparent area beyond the lattice.
+	// Output restoration must interpolate this fringe rather than extending
+	// opaque edge colors.
 	lattice, err := newSVGFilterLightingSamplingLattice(bounds, identity(), 2, 1)
 	if err != nil {
 		t.Fatalf("construct coarse lattice: %v", err)
@@ -269,12 +269,7 @@ func TestConvolveLatticeResamplingPreservesTransparentFringe(t *testing.T) {
 	if err := resampleSVGFilterConvolveInput(latticeInput, src, lattice); err != nil {
 		t.Fatalf("resample convolve input: %v", err)
 	}
-	last := latticeInput.RGBAAt(lattice.bounds.Max.X-1, lattice.bounds.Min.Y)
-	if last.A != 0 {
-		t.Fatalf("out-of-source lattice sample alpha = %d, want transparent", last.A)
-	}
-
-	restored := image.NewRGBA(bounds)
+		restored := image.NewRGBA(bounds)
 	if err := resampleSVGFilterConvolveOutput(restored, latticeInput, lattice); err != nil {
 		t.Fatalf("restore convolve output: %v", err)
 	}
