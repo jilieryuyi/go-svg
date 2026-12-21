@@ -2260,3 +2260,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Verify a run under the new policy reaches and completes Test and Vet.
 - [ ] Fix any reported test/vet failures.
 - [ ] Continue affine Stitch edge continuity and filterRes SVG fixture coverage.
+
+
+## L2858 — Exact declared primitive tile for affine Stitch
+
+- [x] Identify inverse-mapped AABB inflation under rotation/shear.
+- [x] Prefer exact primitive-space x/y/width/height when all four are explicit numeric values.
+- [x] Add fractional/non-origin tile and fallback tests in existing `filter_test.go`.
+- [x] Exercise explicit primitive geometry in affine target + filterRes render fixture.
+- [ ] Resolve percentage and omitted primitive region dimensions exactly.
+- [ ] Add pixel-level seam/periodicity reference tests for affine targets.
+- [ ] Obtain completed Actions Test and Vet results; latest commits are not yet validated.
