@@ -1438,3 +1438,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Do not mark the suite green or dismiss these failures as runner cancellation. Triage by smallest reproducible test group, beginning with Background Filter/Pattern scope restoration, then ClipPath and nested `use`; preserve all assertions and repair implementation behavior rather than weakening tests.
 - Latest run #18905 (`50790830105`) was queued when checked; no result is yet available for the coefficient change. `go vet` success is confirmed only for Run #18903.
 - **Status:** historical Test failure diagnosed at subsystem level; root causes not yet isolated; exact-head Test/Vet pending; no full-suite pass claimed.
+
+## L2557 — Reconcile legacy coefficient-cap assertions with unrestricted SVG numbers (2026-12-21)
+
+- Follow-up review found two pre-existing rows in `TestParseConvolveMatrixKernelResourceAndNumericBoundaries` still expected coefficients `16.0001` and `-16.0001` to fail. Those assertions contradicted the removal of the undocumented absolute-value-16 parser threshold and the new regression for `17` / `-32`.
+- Update the consolidated test table so finite coefficients beyond the old threshold are accepted, while preserving the per-axis/kernel element resource cap, malformed/non-finite number rejection, and divisor/bias validation.
+- **Status:** inconsistency identified; test reconciliation queued in this development batch. CI Run #18905 was still testing the prior commit; its outcome must not be treated as validation of the reconciled suite.
