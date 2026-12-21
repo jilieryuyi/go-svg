@@ -181,3 +181,13 @@
 
 
 - CI follow-up: #19200 (SHA `b672275ddeb2d5d5737755737f08bbb43110e22d`) has one queued job; #19201 (exact DEV-011 test SHA `95f415f2d8ba23f5477ebd0176bd341ceb5488b4`) is pending with zero jobs. Workflow concurrency now preserves active runs (`cancel-in-progress: false`). No new test/vet result is available yet.
+
+
+### DEV-012：feConvolveMatrix parser nil 输入防御
+
+- 状态：**实现与回归测试已提交；执行/CI 待验证**
+- 提交：`f639ed83f511c4f2e48652ba9ffbf223cb42455b`。
+- `parseConvolveMatrix` 与 `parseConvolveKernelUnitLength` 在访问属性前检查 nil node，返回明确错误而不是 panic。
+- 在现有 `filter_test.go` 增加同模块集中回归，验证两条 parser 对 nil 输入均返回错误且不报告属性已指定。
+- 该项属于解析器健壮性，不计作新增 SVG 协议特性；未新增测试文件。
+- 验收仍需 gofmt、聚焦测试、全量测试、vet 与精确 SHA CI。CI 排队/取消均不视为通过。
