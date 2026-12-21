@@ -398,3 +398,19 @@
   2. 继续推进 DEV-019 的 feTurbulence Stitch 浮点子区域端到端验收，重点检查 fractional filterRes、旋转/反射/剪切与 partial primitive subregion 默认值。
   3. 对最新含代码 SHA 重新确认 Actions 结果；pending、queued、cancelled 均不计通过。
 - 本项进度：CI 状态复核 100%；Pattern 缓存源码审查 100%；feImage 预算核算 100%；最新 HEAD Test/Vet 0%（尚无结果）；Pattern/Filter 规范验收仍未完成；SVG 全局覆盖率不变。
+
+### DEV-023：修复 `use` 实例视口忽略 CSS width/height 的几何属性缺口
+
+- 状态：**生产代码修复已提交；精确 HEAD CI 待验证**
+- 失败依据：Actions Run #19217（ID `50907806765`，SHA `11b813df57a31990daa06306ac6f1d70191ab1dd`）已完成，结果 Test **failure** / Vet **success**。日志确认 `TestUseSymbolStylesheetCSSMathDimensionsMatchExplicitViewport` 失败；同一失败簇还包含 stylesheet/custom-property/font-relative referenced SVG dimensions 的 bounds 与 raster 对照失败。
+- 根因：`svgGeometryCSSPropertyApplies` 对 `width`/`height` 未包含 `use`。因此 `svgUseGeometryAttribute` 经 `svgGeometryProperty` 取值时绕过 CSS cascade，只保留 XML 属性；stylesheet 与 inline CSS 几何尺寸未进入 use 实例 viewport。该缺陷也解释了多项已有 use 引用 SVG CSS 尺寸测试失败，不能归为单个测试断言问题。
+- 修复：在 `engine.go` 将 `use` 加入 width/height CSS geometry-property applicability；不开放 `x`/`y` CSS 属性，保留其 XML-only 语义。修复提交 `2d314e557ace1fee9e4154c7bc81cb5121101589`；随后修正源码注释，明确 use 的 width/height 与 x/y 适用性，提交 `dba524d35e9b8c525f9fa1aba7cf4f63183d701f`。
+- 回归：复用已存在的 `use_test.go` 用例，包括 `TestUseSymbolStylesheetCSSMathDimensionsMatchExplicitViewport`、stylesheet/custom-property/font-relative dimensions 测试；不新增测试文件、不放宽像素断言。
+- Run #19217 全量测试日志含 2,857 条 `--- FAIL` 记录（包含子测试展开），覆盖 use、filter、pattern、nested SVG、clip、gradient、feImage/background 等多个模块；Vet 通过。该 run 的 SHA 早于本修复和随后多项测试修正，不能将其全部失败归因于本次改动，也不能作为当前 HEAD 结论。
+- 验收：待最新 HEAD 的 focused/full `go test ./...`、`go vet ./...`；若仍失败，按最新日志复核，不删除测试、不降低断言、不把旧 SHA 失败当作新 SHA 结果。
+- 本项进度：失败根因定位 100%；生产修复 100%；现有回归复用 100%；focused/full/vet exact-HEAD 验证 0%；SVG 2 use width/height 条款接受仍待规范/运行证据。
+
+#### DEV-023 CI 状态追踪（2026-12-22）
+
+- Run #19223（ID `50909973276`）对应生产修复 SHA `2d314e557ace1fee9e4154c7bc81cb5121101589`，检查时为 pending。
+- 注释修正提交 `dba524d35e9b8c525f9fa1aba7cf4f63183d701f` 之后的最新 exact-HEAD run 尚待 Actions 列表确认；pending/queued/cancelled 不计通过。
