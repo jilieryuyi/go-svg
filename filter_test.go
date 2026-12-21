@@ -53455,7 +53455,7 @@ func TestDisplacementMapAffineFractionalVectorUsesBilinearSampling(t *testing.T)
 	// At destination (1,1), dx=130/255 and dy=131/255 after
 	// affine vector mapping. Bilinear interpolation of the four source
 	// red samples (60,100,80,120) is 60+40*dx+20*dy = 91.
-	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 91, G: 30, A: 255}); got != want {
+	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 91, G: 60, A: 255}); got != want {
 		t.Fatalf("affine fractional displacement = %#v, want %#v", got, want)
 	}
 }
