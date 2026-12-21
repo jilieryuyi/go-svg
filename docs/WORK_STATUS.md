@@ -1470,3 +1470,22 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 | P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global coverage percentage claimed | 10% |
 | P7 independent renderer/normative validation | Not started for this increment | 0% |
 
+## L2604 — Correct nested BackgroundAlpha premultiplied blend expectation (2026-12-21)
+
+- Follow-up inspection of #18808 identified another test expectation using unassociated RGB values against image.RGBA.RGBAAt. In TestNestedNewScopeBackgroundAlphaIncludesAncestorBackdrop, a 1/3 red + 2/3 blue blend at alpha 192 is stored premultiplied as (64,0,128,192), not (85,0,170,192). The observed output (64,0,128,192) is consistent with Go's RGBA storage contract; changed only the assertion and documented why.
+- Test commit: 078ced978e24fd4e99242be2fa1f048659e0ccb3. Exact-HEAD CI is pending. This is a test correction, not a renderer implementation fix.
+- #18808's other failures remain open: transformed nested Background inputs, feImage/Pattern transparent gaps and retry/cache ownership, nested viewport backdrop capture, BackgroundImage/filter mask composition, and independent ClipPath/Use boundary and clipping cases. Do not treat the corrected assertions as proof those behaviors work.
+- Continue grouping these cases in background_test.go and filter_test.go. Next: inspect exact CI for 99d3b5e and this commit; then use a minimal independently verified fixture to distinguish true premultiplication mistakes from real filter-region/viewport defects before touching production code.
+
+### L2604 plan status refresh
+| Item | Status | Progress |
+|---|---|---:|
+| P0 exact-HEAD CI | #18809 pending; follow-up assertion commit pending | 75% |
+| P1 Background input ownership/retry | Several observed values reclassified as incorrect test expectations; true region/publication failures remain | 40% |
+| P2 feImage/Pattern backdrop isolation | Transparent-gap and retry/cache failures remain | 20% |
+| P3 Filter primitive regions/filterRes/feTile | Continue after exact CI; no broad fix inferred | 45% |
+| P4 nested SVG affine viewport | Dual-input pixel and final viewport capture failures remain | 20% |
+| P5 Mask/ClipPath/Use | Independent failure cluster remains | 20% |
+| P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global conformance percentage claimed | 10% |
+| P7 independent renderer/normative validation | Not started for this increment | 0% |
+
