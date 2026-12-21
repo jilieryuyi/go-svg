@@ -16306,3 +16306,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added grouped pixel-level tests in existing `filter_test.go` for `g > symbol`, descendant matching, `:nth-of-type(2)`, `:last-of-type`, and negative ancestor/position controls on a referenced feImage Symbol.
 - The fixture asserts that visible and hidden overflow produce distinct pixels before evaluating selector controls, avoiding a vacuous pass.
 - Evidence status: authored only. Exact-head Go Test/Vet execution and independent renderer comparison have not been observed. This does not close the Symbol selector clause or advance accepted protocol coverage.
+
+
+## 2026-12-21 — L2535 feImage Symbol CSS cascade regression
+
+- Grouped pixel-level regression in `filter_test.go` for presentation-attribute/stylesheet precedence, ID specificity, equal-specificity declaration order, and inline-style precedence on a Symbol referenced by feImage.
+- Explicit visible/hidden reference rasters ensure the tests cannot pass on a visually identical fixture.
+- Status: test authored only. No exact-head Test/Vet execution or independent renderer comparison has been observed. No SVG 1.1 clause is marked accepted from this source-only evidence.
