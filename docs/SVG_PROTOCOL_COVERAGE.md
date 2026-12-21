@@ -16325,3 +16325,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added grouped pixel regression for `fill="inherit"` on a child of a Symbol referenced by feImage. The Symbol's original DOM ancestor is blue; changing the filter/feImage host inherited fill between green and red must change the referenced child to the corresponding host color.
 - The fixture checks every pixel in the viewport and asserts the host-color variants differ. It is regression inventory only, not proof of protocol conformance.
 - Exact-head Go Test/Vet and independent reference-renderer execution have not been observed. No coverage credit is accepted.
+
+
+## 2026-12-21 — L2537 feImage Symbol currentColor host context
+
+- Added a grouped pixel regression for `currentColor` in a Symbol referenced by feImage. The Symbol's original DOM ancestor has blue `color`; changing the filter host's inherited `color` to green/red is expected to affect `fill="currentColor"` in the instantiated content.
+- This is source/test inventory only. Exact-head Go Test/Vet and independent browser/reference-renderer execution have not been observed; no protocol coverage credit is accepted.
