@@ -5344,12 +5344,12 @@ func filterPrimitiveDeviceRadii(m matrix, x, y float64, allowIsotropicRotation b
 func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[string]*svgNode, budgets ...*temporarySurfaceBudget) (matrix, error) {
 	units, unitsErr := parseFilterEnumAttribute(filter, "primitiveUnits", "userSpaceOnUse")
 	if unitsErr != nil { return matrix{}, unitsErr }
+	var budget *temporarySurfaceBudget
+	if len(budgets) > 0 { budget = budgets[0] }
 	if units == "userSpaceOnUse" {
-		// Primitive lengths use the current user coordinate system of the
-		// referencing element. Unlike the filter region's own resolver, this
-		// matrix is also consumed by sampling and vector-valued primitives.
-		var budget *temporarySurfaceBudget
-		if len(budgets) > 0 { budget = budgets[0] }
+		// User-space primitive lengths are measured in the coordinate system
+		// established by the referencing element. Include its transform and,
+		// for <use>, the SVG 2 supplemental x/y translation.
 		viewportWidth, viewportHeight := 0.0, 0.0
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
@@ -5357,20 +5357,26 @@ func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[stri
 		return svgFilterUserSpaceTargetMatrix(target, m, viewportWidth, viewportHeight, budget)
 	}
 	if units != "objectBoundingBox" {
-		return matrix{}, fmt.Errorf("unsupported primitiveUnits %q", units)
+		return matrix{}, fmt.Errorf("unsupported SVG primitiveUnits %q", units)
 	}
-	var budget *temporarySurfaceBudget
-	if len(budgets)>0 { budget=budgets[0] }
 	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
 	if err != nil { return matrix{}, err }
 	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
 		return matrix{}, fmt.Errorf("SVG filter target has empty or degenerate bounds for objectBoundingBox primitiveUnits")
 	}
-	// applySVGFilter receives the target's current transformation matrix from
-	// renderNodeContent, after the target transform has already been composed.
-	// Applying nodeTransform(target) here would therefore double-transform
-	// kernelUnitLength offsets.
-	return multiplyFiniteMatrices(m, matrix{
+	// Object-bounding-box coordinates are normalized against geometry bounds
+	// in the target's local user space. Apply the host transform before that
+	// box mapping. For <use>, nodeGeometryBounds already includes the
+	// supplemental x/y placement in the measured instance bounds, so do not
+	// append that translation a second time here.
+	targetTransform := identity()
+	if target.name != "svg" {
+		targetTransform, err = nodeTransform(target)
+		if err != nil { return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	}
+	base, err := multiplyFiniteMatrices(m, targetTransform)
+	if err != nil { return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	return multiplyFiniteMatrices(base, matrix{
 		a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY,
 		e: bounds.minX, f: bounds.minY,
 	})
