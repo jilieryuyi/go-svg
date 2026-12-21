@@ -18160,3 +18160,85 @@ func TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation(t *te
 		t.Fatalf("surface budget after snapshot restore = %d, want parent allocation %d", got, bounds.Dx()*bounds.Dy())
 	}
 }
+
+// TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels exercises the
+// region-masked accumulation buffer through the same alpha-only rasterizer
+// used by BackgroundAlpha filter inputs.
+func TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels(t *testing.T) {
+	bounds := image.Rect(0, 0, 8, 8)
+	budget := &temporarySurfaceBudget{}
+	surface, release, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate rotated backdrop: %v", err)
+	}
+	defer release()
+
+	frame := &backgroundContext{
+		mode: enableBackgroundNew, available: true, hasRegion: true,
+		region: enableBackgroundRegion{x: 0, y: 0, width: 2, height: 2},
+		surface: surface,
+	}
+	frame.value = enableBackground{mode: enableBackgroundNew, regionValid: true, hasRegion: true, region: frame.region}
+	if err := configureBackgroundRegion(frame, matrix{a: 0, b: 1, c: -1, d: 1, e: 5, f: 0}, bounds); err != nil {
+		t.Fatalf("configure rotated backdrop region: %v", err)
+	}
+	budget.background = frame
+
+	layer := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			layer.SetRGBA(x, y, color.RGBA{G: 128, A: 128})
+		}
+	}
+	budget.accumulateBackgroundSurface(layer, 1)
+
+	if got, want := frame.surface.RGBAAt(4, 1).A, uint8(128); got != want {
+		t.Fatalf("accumulated rotated-region alpha at (4,1) = %d, want %d", got, want)
+	}
+	for _, point := range [][2]int{{2, 3}, {4, 3}, {4, 2}} {
+		if got := frame.surface.RGBAAt(point[0], point[1]).A; got != 0 {
+			t.Errorf("accumulated alpha outside rotated region at %v = %d, want 0", point, got)
+		}
+	}
+
+	for _, tc := range []struct {
+		name string
+		width, height int
+	}{
+		{name: "device-raster", width: 8, height: 8},
+		{name: "filterRes-square", width: 8, height: 8},
+		{name: "filterRes-anisotropic", width: 13, height: 11},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			context, err := newSVGFilterRasterExecutionContext(bounds, bounds, tc.width, tc.height)
+			if err != nil {
+				t.Fatalf("create BackgroundAlpha raster context: %v", err)
+			}
+			alpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, frame.surface)
+			if err != nil {
+				t.Fatalf("materialize rotated BackgroundAlpha: %v", err)
+			}
+			defer releaseAlpha()
+
+			nonzero := 0
+			for y := alpha.Bounds().Min.Y; y < alpha.Bounds().Max.Y; y++ {
+				for x := alpha.Bounds().Min.X; x < alpha.Bounds().Max.X; x++ {
+					got := alpha.RGBAAt(x, y)
+					if got.R != 0 || got.G != 0 || got.B != 0 {
+						t.Errorf("BackgroundAlpha RGB at (%d,%d) = %#v, want zero", x, y, got)
+					}
+					if got.A > 128 {
+						t.Errorf("BackgroundAlpha at (%d,%d) = %d, exceeds captured alpha 128", x, y, got.A)
+					}
+					if got.A != 0 {
+						nonzero++
+					}
+				}
+			}
+			if nonzero == 0 {
+				t.Fatal("rotated BackgroundAlpha raster contains no captured pixels")
+			}
+		})
+	}
+}
+
