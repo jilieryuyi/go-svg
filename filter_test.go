@@ -1015,6 +1015,31 @@ func TestSVGFilterPrimitiveRegionClipsUserSpaceOutput(t *testing.T) {
 	if got := img.RGBAAt(7, 2); got.A != 0 { t.Fatalf("outside user-space primitive region should be transparent, got %#v", got) }
 }
 
+func TestSVGFilterUnitEnumsRejectNonSVGWhitespace(t *testing.T) {
+	tests := []struct {
+		name string
+		filterAttrs string
+	}{
+		{name: "filterUnits trailing NBSP", filterAttrs: `filterUnits="userSpaceOnUse "`},
+		{name: "filterUnits leading EM SPACE", filterAttrs: `filterUnits=" userSpaceOnUse"`},
+		{name: "primitiveUnits trailing NBSP", filterAttrs: `primitiveUnits="userSpaceOnUse "`},
+		{name: "primitiveUnits leading EM SPACE", filterAttrs: `primitiveUnits=" objectBoundingBox"`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f" ` + tc.filterAttrs + ` x="0" y="0" width="8" height="8">
+					<feOffset dx="0" dy="0"/>
+				</filter></defs>
+				<rect width="8" height="8" fill="red" filter="url(#f)"/>
+			</svg>`)
+			if _, err := Render(source, Options{Width: 8, Height: 8}); err == nil {
+				t.Fatalf("Render() accepted non-SVG whitespace in %s", tc.name)
+			}
+		})
+	}
+}
+
 func TestSVGFilterRegionValidatesAttributesForEmptyGeometry(t *testing.T) {
 	target := &svgNode{name: "rect", attrs: map[string]string{}}
 	for _, tc := range []struct {
