@@ -1169,3 +1169,10 @@ Last updated: 2026-12-21
 - CI used Go 1.23.0, matching `go.mod`; no Go version change is justified by this log.
 - CI #18788 (source `e57aa6baa032776c67efae8ee09e017ab9f447f1`) was still running; feImage expanded test matrix not yet verified.
 - Plan status: feImage non-graphics implementation — committed, CI verification pending; resource-target test matrix — committed, CI pending; broad suite — failing; next development unit is a reproducible Filter Effects failure cluster, with one root cause fixed and regression tested at a time.
+## L2573 — Fix SVG property applicability for synthetic nodes (2026-12-21)
+
+- Root cause found in CI #18788: shared property applicability helpers rejected namespace-less synthetic `svgNode` values, although the renderer itself accepts these internal adapter/test nodes. This caused the direct presentation-attribute regression `TestEnableBackgroundReadsPresentationAttributeAndStyle` and contributed to widespread failures in manually constructed SVG-node tests.
+- Added `isSVGElementNode` and used it consistently across presentation attributes, SVG 1.1 property eligibility, geometry CSS property eligibility, and clipPath ancestor checks. Explicit foreign no-namespace descendants remain excluded through `foreignNamespace`.
+- Added a regression assertion that foreign no-namespace nodes do not receive SVG presentation attributes. Existing test file reused.
+- Commits: `fdc51dee`, `de818488`, `ce4af008`, `4fa9eaaa`.
+- CI #18792 (source `4fa9eaaa569104818f54350141363ee38e937fc0`) pending. L2573 implementation committed; CI verification pending.
