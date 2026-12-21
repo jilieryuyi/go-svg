@@ -979,3 +979,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commit: `07ecfd0`. Production code and pixel expectations are unchanged.
 - **Status:** test correction committed; exact-HEAD CI pending. No conformance credit is awarded until Test and Vet execute successfully.
 - **Next:** validate exact HEAD, then add an alpha step-edge fixture that asserts source-to-filterRes samples and filterRes-to-device samples separately for the transformed-region investigation.
+
+
+## L2625 — Pin BackgroundAlpha sharp-edge filterRes sampling independently (2026-12-21)
+
+- Added a consolidated sharp-step regression in `background_test.go` with non-zero device bounds, an explicit non-zero-origin filter region, and square/anisotropic filterRes sizes. Exact intermediate alpha samples assert the interpolation weights before final output restoration.
+- Added post-restoration checks for pixels outside the filter region and explicit temporary-surface release before the zero-budget assertion.
+- Commit: `d9a0084`. This is a diagnostic test only; it does not claim to fix the transformed-affine end-to-end discrepancy.
+- **Status:** committed; exact-head Test/Vet pending. BackgroundAlpha affine conformance remains open.
+- **Next:** use the exact-head result to decide whether the first divergence is input rasterization or final device restoration, then add/adjust only the stage proven incorrect.
