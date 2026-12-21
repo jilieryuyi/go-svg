@@ -1339,3 +1339,12 @@ Last updated: 2026-12-21
 - Run #18804 for `cc998f3a` remains in the Test step. Its log is not yet downloadable while the job is running. The corrected allocation fixtures are not marked complete.
 - Next: inspect the exact-SHA log when available; separate intended allocation-boundary checks from successful-retry publication checks, then isolate nested backdrop/Pattern and ClipPath/`<use` workstreams. Keep assertions intact until the underlying behavior is explained.
 
+
+
+## L2595 — SourceGraphic-release-aware allocation fixture (2026-12-21)
+
+- Run #18804 (`cc998f3a`) completed with failure. The combined BackgroundImage/BackgroundAlpha refresh test is absent from its failure list, validating that fixture's revised budget.
+- The Alpha-only snapshot test still did not fail at the second primitive. SourceGraphic is released after its final use in the first composite; therefore max-12 leaves enough capacity for a second 4-pixel ColorMatrix output. Changed the second primitive to `feMorphology radius="1"`, which allocates an output then auxiliary scratch, making the late allocation failure deterministic while retaining the cleanup/retry assertions.
+- Cross-order retry-output tests and the transparent output on the single-composite retry remain unresolved production-path failures. No weakened assertions or speculative ownership changes.
+- Next: validate the morphology fixture, then isolate BackgroundAlpha composite output with a minimal comparison graph.
+
