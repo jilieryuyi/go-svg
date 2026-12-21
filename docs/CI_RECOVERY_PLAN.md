@@ -483,3 +483,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - This is a test-fixture correction only; it does not establish a production BackgroundImage fix. The same Run #19029 log still reports independent failures in transformed Background regions/filterRes, combined-input budget rollback, nested feImage/Pattern snapshot isolation, nested viewport contribution, and cache-generation lifecycle.
 - Next: inspect exact-head CI for `08dd7d6`; if the SourceGraphic probe passes, use the staged BackgroundImage pixel assertions to locate the first remaining failing boundary. Do not weaken assertions or mark protocol coverage accepted.
 - CI-1 remains in progress (0% accepted green baseline); CI-3 remains in progress; overall SVG protocol coverage remains unquantified.
+
+
+### Exact-head queue state — Run #19030
+
+- Run #19030 (ID `50845248263`) targets the fixture correction commit `08dd7d65dddf1e3e2806792614d6c7858e55309c`; Actions reports **queued**, with no job steps executed yet.
+- The earlier Run #19029 result is **Test FAIL / Vet PASS**; its independent SourceGraphic probe failure is explained by the missing SVG namespace on the synthetic test node and is corrected in `08dd7d6`.
+- Do not mark the fixture correction verified until #19030 completes. Continue source-level diagnosis separately; no SVG protocol percentage is advanced.
