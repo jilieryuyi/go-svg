@@ -14857,6 +14857,7 @@ func TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails(t *test
 		t.Fatalf("first sibling was not published: visible=%#v backdrop=%#v", firstVisible, firstBackdrop)
 	}
 	backdropBeforeFailure := append([]byte(nil), parent.surface.Pix...)
+	generationBeforeFailure := parent.generation
 	visibleBeforeFailure := append([]byte(nil), dst.Pix...)
 
 	err = renderNodeWithBackgroundCapture(dst, root.children[1], base, identity(),
@@ -14872,6 +14873,9 @@ func TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails(t *test
 	}
 	if !bytes.Equal(parent.surface.Pix, backdropBeforeFailure) {
 		t.Fatal("failed sibling partially changed the already-published Background contribution")
+	}
+	if parent.generation != generationBeforeFailure {
+		t.Fatalf("failed sibling changed Background generation: got %d, want %d", parent.generation, generationBeforeFailure)
 	}
 	if budget.usedPixels != int64(dst.Bounds().Dx()*dst.Bounds().Dy()) {
 		t.Fatalf("temporary pixels after sibling failure = %d, want only the retained parent surface (%d)",
