@@ -2376,3 +2376,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 附加检查：SVG 2 数量不匹配时仍必须校验 targetX 和 edgeMode，非法值不能因 pass-through 而被忽略。
 - 未改生产代码、未新增测试文件。测试代码已提交；尚无本地或 CI 执行结果。
 - CI 现状以精确代码 SHA 查询为准；pending/queued/cancelled 均不作为测试通过证据。
+
+
+## 2026-12-22 — DEV-014 divisor 零值版本语义矩阵
+
+- 代码提交：`17305170351e37871eadbed6c4dba8a535f8b162`。
+- 在既有 `filter_test.go` 增加版本化矩阵：SVG 1.1 显式零值报错；SVG 1.1 默认值按 kernel sum / zero-sum=1；SVG 2 显式零值回退默认值；SVG 2 非零显式值保持覆盖。
+- 未改生产代码、未新增测试文件。提交前已从 CI #19200 失败日志发现 DEV-010 中 mirror edgeMode 测试字段类型错误，并在 `b43c9743a1d539113f47e3e5578687e672f65440` 修正为 `wantErr` 字段。
+- 该失败发生于旧 SHA `b672275d`，不能推断修复后通过；DEV-014 也尚无运行结果。
