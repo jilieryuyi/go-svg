@@ -265,3 +265,12 @@
 - Exact-head push workflow lookup returned no run and combined status has no checks. Go Test/Vet are unverified; no pass is claimed.
 - Status: test authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open.
 - Next: cover each independently omitted x/y/width/height component under userSpaceOnUse with non-zero viewport origin and fractional input bounds; then add objectBoundingBox degenerate/empty-input cases and transform/clipping edge cases.
+
+
+## L2540 — independently omitted primitive-subregion components (2026-12-21)
+
+- Added `TestSVGFilterPrimitiveRegionPartialDefaultsUnderScale` to existing `filter_test.go`. Five cases independently omit x, y, width, height, plus all four, using a 2x target transform and a fractional inverse-mapped input region. Expected device bounds verify each omitted component is inherited independently and rounded outward after the forward transform.
+- Test commit: `d677497b83d4fe794adf5f3a19cdf2f8335b9ec6`. No production changes and no new test file.
+- Exact-head push workflow lookup returned no run; combined status returned no checks. Go Test/Vet remain unverified.
+- Status: test authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open.
+- Next: exercise objectBoundingBox partial defaults with empty/degenerate input and target geometry, then test transformed filter-region clipping. Review SVG Filter Effects rules for primitive subregion defaults before awarding conformance coverage.
