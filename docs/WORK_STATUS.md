@@ -2470,3 +2470,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Prior code SHA `6ef4ada6086c0724adbd0296a0c94065f015ad36`, Run `50906988275`: cancelled (not a test failure and not a pass).
 - Older DEV-018 SHA Run `50906392182` remains in the Test step. Workflow concurrency is configured not to cancel the active run and retains the newest pending run; wait for the active run to finish and then verify the latest SHA run.
 - No current-code test/vet/CI pass is claimed.
+
+
+## 2026-12-22 — DEV-020 use CSS math viewport integration
+
+- Added `TestUseSymbolStylesheetCSSMathDimensionsMatchExplicitViewport` to the existing `use_test.go`.
+- Stylesheet `calc(50% - 10px)` and `min(50%, 20px)` resolve against a 100×60 containing viewport to a 40×20 symbol instance. The rendered raster is compared byte-for-byte with an explicit 40×20 reference and viewport edges are checked.
+- This extends existing stylesheet specificity/custom-property and referenced-SVG viewport tests with an end-to-end CSS math cascade path; no production code or new test file.
+- Test authored: 100%; focused/full tests, vet, exact-head CI and normative acceptance: pending.
