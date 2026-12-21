@@ -2058,3 +2058,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | exact-head Test/Vet | 等待执行 | 0% | #19074 对 SHA 44b30df5 Pending，#19073 对 SHA f11a0a2a Queued；尚无 job 结果 |
 
 生产提交：f11a0a2a2398df950615705fcaf42c5e736555ca；测试提交：44b30df591720feecd935cf06672c29398696665。
+
+## L2551 — Primitive validation before empty Filter clipping (2026-12-22)
+
+- Added `TestSVGFilterPrimitiveRegionValidatesBeforeEmptyFilterClip` to the existing `filter_test.go`; no new test file.
+- Covers a valid primitive declaration whose final region is empty, an invalid numeric primitive attribute, and an invalid `primitiveUnits` value. The negative cases assert malformed declarations are rejected even when the Filter Region has no drawable pixels; the positive case asserts the output remains empty.
+- Test commit: `dd18ae522013de28fda2a7ffe70453898f276ddd`.
+- CI status at checkpoint: exact test commit run lookup returned Run #19075 (pending/no conclusion); the SHA-isolated workflow commit lookup returned Run #19076 (queued/no conclusion). No Test/Vet success is claimed until job steps complete.
+- Validation status: test authoring 100%; runtime Test/Vet 0% pending exact-head execution; independent renderer 0%; protocol acceptance open. No global coverage percentage is claimed.
+- Next: continue the Filter Effects subregion matrix with objectBoundingBox clipping against non-origin Filter Regions, including partially explicit coordinates and fractional transformed boundaries. Inspect exact-head Test and Vet jobs; fix real failures without pausing implementation.
