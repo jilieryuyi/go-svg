@@ -415,3 +415,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Extended the convolution numeric audit beyond simple coefficient/divisor scaling. Added a focused regression using opposite-sign `1e308` coefficients and an opaque two-pixel source to verify cancellation, coefficient rotation order, duplicate-edge sampling, and `preserveAlpha` output.
 - Kept the test in the existing consolidated `filter_test.go`; no additional test file was introduced.
 - **Status:** regression committed. The prior CI run (#18916) was still queued at last inspection; this new commit has not yet returned a CI run result. Full test execution remains unverified.
+
+
+## L2563 — Reconcile latest convolution regression with exact-head CI evidence (2026-12-21)
+
+- Reviewed current `main` HEAD: `4c64bac0424dc6b8dfd736a26d1120046145319f`. Its latest change is the consolidated extreme-weight cancellation / preserveAlpha regression in `filter_test.go`; the preceding implementation and numeric audit checkpoints L2558–L2561 remain in scope.
+- Queried GitHub Actions runs for this exact SHA with the `push` event and checked the commit's combined status. Both returned no associated run/status records. Therefore exact-HEAD CI is **unreported**, not passed and not failed; no test execution is claimed.
+- The latest plan entry's reference to prior Run #18916 is not evidence for this newer SHA. Keep the convolution slice open until a runner reports tests and vet for the exact head.
+- No test file was added; convolution regressions remain grouped in `filter_test.go` and `filter_convolve_lattice_test.go`.
+- **Status:** evidence reconciliation complete; implementation/test execution pending. Continue development independently of this CI gap, then re-check exact-head Actions and repair any reproducible failures.
