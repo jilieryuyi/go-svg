@@ -1482,18 +1482,38 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// SourceGraphic can accumulate into that scope, changing a working copy.
 	backgroundFrameResolved := usesBackgroundInput
 	var backgroundSurface *image.RGBA
+	usesBackgroundImage, usesBackgroundAlpha := false, false
+	for _, dependency := range dependencyPlan {
+		if !primaryPrimitives[dependency.PrimitiveIndex] {
+			continue
+		}
+		usesBackgroundImage = usesBackgroundImage || dependency.InputName == "BackgroundImage"
+		usesBackgroundAlpha = usesBackgroundAlpha || dependency.InputName == "BackgroundAlpha"
+	}
 	if usesBackgroundInput {
 		if frame := activeBackgroundFrame(budget); frame != nil && frame.surface != nil {
-			pinned, releasePinned, pinErr := budget.allocate(frame.surface.Bounds())
-			if pinErr != nil {
-				return pinErr
+			// Materialize the exact input surfaces before SourceGraphic traversal,
+			// but do not add an extra full-color copy when the filter only needs
+			// BackgroundAlpha. These are the same budgeted surfaces the lazy
+			// lookup path would otherwise allocate after SourceGraphic rendering.
+			if usesBackgroundImage {
+				backgroundRasterInput, err = invocation.materializeDeviceInput(frame.surface)
+				if err != nil {
+					return err
+				}
+			} else if usesBackgroundAlpha {
+				var releaseAlpha func()
+				backgroundAlphaInput, releaseAlpha, err = makeBackgroundAlphaRasterSurface(
+					invocation.context, invocation.budget, frame.surface,
+				)
+				if err != nil {
+					return err
+				}
+				if err = invocation.ownSurface(backgroundAlphaInput, releaseAlpha); err != nil {
+					releaseAlpha()
+					return err
+				}
 			}
-			copy(pinned.Pix, frame.surface.Pix)
-			if ownErr := invocation.ownSurface(pinned, releasePinned); ownErr != nil {
-				releasePinned()
-				return ownErr
-			}
-			backgroundSurface = pinned
 		}
 	}
 	// The default path retains identity device coordinates. An explicit
