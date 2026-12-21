@@ -3404,3 +3404,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Source commit: `5ccf594be42d2e95f4f00ded1d50cd7c077213f5`; test commit: `b88b6959838444ba8424447ccd440393aba20f69`.
 - CI exact-head lookup returned no run; Run #19084 for the previous test SHA remains queued without execution steps. No test pass claimed.
 - Next: audit §9.4 no-input, standard-input and feMerge exception cases for implementation gaps.
+
+## L2559 — input-independent primitive default subregions per Filter Effects §9.4 (2026-12-22)
+
+- Added `TestFilterPrimitiveInputRegionInputIndependentPrimitivesUseFilterRegion` in existing `filter_test.go`, covering `feFlood`, `feImage`, and `feTurbulence` when CURRENT and named results are narrower than the Filter region.
+- Test commit: `1247ca916cce30808b8285907f861c7c9ae3aaaf`; exact-head Actions lookup returned no run.
+- Run #19084 for the previous test SHA remains queued without execution steps. No Test/Vet pass claimed.
+- Next: render-level mixed standard/named input coverage and fractional hard-clip boundary audit.
