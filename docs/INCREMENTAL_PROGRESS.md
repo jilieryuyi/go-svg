@@ -3453,3 +3453,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The test is grouped with the existing turbulence affine tests; no additional test file.
 - **Validation:** authored but not executed locally. Run #50880720905 for the preceding test commit remains queued; this commit will receive its own CI run. No test or vet success is claimed.
 - **Next:** move from sampler math to the remaining semantic gap: derive Stitch tile bounds and periodic wrapping in primitive coordinates, preserving filterRes behavior.
+
+
+## L2852 — Primitive-space feTurbulence Stitch sampling (2026-12-22)
+
+- Changed the Stitch path to use the same raster-to-primitive affine sample transform as non-Stitch turbulence, including explicit `filterRes` raster mapping.
+- Added `svgFilterTurbulencePrimitiveTile`, which maps the four rasterized primitive-region corners back into primitive coordinates and derives a conservative integer tile envelope.
+- Updated `renderTurbulence` so Stitch frequency, lattice width/height, and wrap origins use primitive-space tile bounds when affine sampling is active; ordinary raster-space callers retain the existing behavior.
+- Removed the prior Stitch-only `filterRes` axis-aligned mapping branch from the primitive dispatch. The unified affine inverse now handles target transforms and raster density together.
+- Added helper-level affine tile-envelope coverage and public-render smoke coverage for rotated/sheared targets both with and without `filterRes`.
+- **Validation:** code and tests committed; not executed locally. Exact-head CI must be checked. The primitive tile envelope is conservative; periodic continuity under arbitrary affine transforms and the exact SVG stitch edge semantics remain to be strengthened with pixel-reference tests.
+- **Next:** verify period continuity in primitive coordinates for both axes and octave wrapping; inspect the first exact-head CI result and fix any failures.
