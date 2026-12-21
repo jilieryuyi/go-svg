@@ -58774,3 +58774,38 @@ func TestSVGFilterPrimitiveDeclaredRegionPreservesFilterClippedTileOrigin(t *tes
 		t.Fatalf("declared primitive region = %v, want (-2,1)-(2,3) to preserve tile phase", declared)
 	}
 }
+
+
+func TestSVGFilterRasterPrimitiveDeclaredRegionPreservesTilePhaseAtFilterRes(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 8, 4)
+	space, err := newSVGFilterRasterSpace(deviceBounds, 16, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "8", "height": "4",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feFlood", attrs: map[string]string{
+		"x": "-2", "y": "1", "width": "4", "height": "2",
+	}}
+
+	clipped, err := svgFilterRasterPrimitiveRegion(context, deviceBounds, target, filter, primitive, identity(), nil, 8, 4, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	declared, err := svgFilterRasterPrimitiveDeclaredRegion(context, deviceBounds, target, filter, primitive, identity(), nil, 8, 4, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if clipped != image.Rect(0, 2, 4, 6) {
+		t.Fatalf("filterRes clipped primitive region = %v, want (0,2)-(4,6)", clipped)
+	}
+	if declared != image.Rect(-4, 2, 4, 6) {
+		t.Fatalf("filterRes declared tile region = %v, want (-4,2)-(4,6)", declared)
+	}
+}
