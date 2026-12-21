@@ -425,3 +425,63 @@ func TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes(t *testing.T)
 		})
 	}
 }
+
+// A pure raster translation must not change the sampled convolution result,
+// even when kernelUnitLength is mapped through a rotated/sheared affine basis.
+// This exercises the complete input-resample, lattice convolution, and
+// output-restoration path rather than only checking the lattice matrices.
+func TestConvolveLatticeAffinePipelineIsInvariantUnderRasterTranslation(t *testing.T) {
+	const shiftX, shiftY = 17, -9
+	bounds := image.Rect(-6, 4, 8, 13)
+	transform := matrix{a: 0.9, b: 0.35, c: -0.2, d: 1.1, e: 5.25, f: -3.75}
+	shiftedBounds := bounds.Add(image.Pt(shiftX, shiftY))
+	shiftedTransform := transform
+	shiftedTransform.e += shiftX
+	shiftedTransform.f += shiftY
+
+	render := func(rasterBounds image.Rectangle, rasterTransform matrix) *image.RGBA {
+		t.Helper()
+		source := image.NewRGBA(rasterBounds)
+		for y := rasterBounds.Min.Y; y < rasterBounds.Max.Y; y++ {
+			for x := rasterBounds.Min.X; x < rasterBounds.Max.X; x++ {
+				localX, localY := x-rasterBounds.Min.X, y-rasterBounds.Min.Y
+				source.SetRGBA(x, y, color.RGBA{
+					R: uint8((localX*23 + localY*7) % 256),
+					G: uint8((localX*11 + localY*19) % 256),
+					B: uint8((localX*3 + localY*29) % 256),
+					A: uint8(96 + (localX*13+localY*17)%160),
+				})
+			}
+		}
+		lattice, err := newSVGFilterLightingSamplingLattice(rasterBounds, rasterTransform, 1.25, 0.8)
+		if err != nil {
+			t.Fatalf("construct affine lattice: %v", err)
+		}
+		latticeInput := image.NewRGBA(lattice.bounds)
+		if err := resampleSVGFilterConvolveInput(latticeInput, source, lattice); err != nil {
+			t.Fatalf("resample affine convolution input: %v", err)
+		}
+		latticeOutput := image.NewRGBA(lattice.bounds)
+		convolveMatrixRGBAWithUnitLength(latticeOutput, latticeInput,
+			[]float64{0, 1, 0}, 3, 1, 1, 0, 1, 0, "duplicate", false,
+			matrix{a: 1}, matrix{a: 0, d: 1})
+		restored := image.NewRGBA(rasterBounds)
+		if err := resampleSVGFilterConvolveOutput(restored, latticeOutput, lattice); err != nil {
+			t.Fatalf("restore affine convolution output: %v", err)
+		}
+		return restored
+	}
+
+	base := render(bounds, transform)
+	shifted := render(shiftedBounds, shiftedTransform)
+	for y := 0; y < bounds.Dy(); y++ {
+		for x := 0; x < bounds.Dx(); x++ {
+			got := shifted.RGBAAt(shiftedBounds.Min.X+x, shiftedBounds.Min.Y+y)
+			want := base.RGBAAt(bounds.Min.X+x, bounds.Min.Y+y)
+			if got != want {
+				t.Fatalf("translated affine convolution differs at local pixel (%d,%d): got %#v, want %#v",
+					x, y, got, want)
+			}
+		}
+	}
+}
