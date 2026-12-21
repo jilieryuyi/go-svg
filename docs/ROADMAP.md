@@ -739,3 +739,13 @@
 - Run #18803 for `0421e226` remained in progress at inspection; it cannot validate the later fixture changes. Await its result and inspect the newly triggered CI for this commit.
 - Next: verify the tests now fail at the intended allocation boundary and unwind all owned surfaces. Continue investigating the separate successful-retry publication failures and transformed/nested backdrop sampling.
 
+
+
+## L2592 — Recheck failure clusters and CI state after fixture corrections (2026-12-21)
+
+- Re-read the exact Run #18802 Go Test log (job `156615311038`) rather than relying on the abbreviated failure list. It confirms that the repeated BackgroundAlpha test's 64-alpha observation follows the double-composite graph; the earlier expected 128 was inconsistent with two sequential `operator="in"` operations.
+- The two allocation/retry fixtures changed in `cc998f3a` now keep the intended backdrop-consuming first primitive live by making the following `feColorMatrix` consume CURRENT. The combined-input budget is 12 pixels for BackgroundImage + BackgroundAlpha + first output. These are test-path corrections only; exact-SHA validation is still pending.
+- CI #18803 (`0421e226`, run ID `50754385874`) and #18804 (`cc998f3a`, run ID `50754650006`) were both still in progress at the latest poll. #18803's job remained in the Test step; #18804 had entered Test after setup. No pass/fail conclusion is available yet.
+- Run #18802 still shows the broader unresolved clusters: nested backdrop snapshot/scope and Pattern cache isolation; transformed/rotated/sheared BackgroundImage/BackgroundAlpha sampling; BackgroundImage primitive subregion behavior; and ClipPath/`<use>` geometry, viewport, reference-depth, and CSS cascade cases. Do not infer these are caused by one shared defect without isolating them.
+- Next implementation slice: wait for exact-SHA results of #18804; if the allocation tests now reach the intended boundary, isolate the separate successful-retry output publication failures in the two SourceAlpha/BackgroundAlpha ordering tests. If they still fail at unexpected allocation positions, inspect the per-test log and recalculate actual allocation order before touching production ownership code. Keep Pattern/transform and ClipPath/`<use>` as separate workstreams.
+
