@@ -1411,3 +1411,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Updated the existing grouped test in `filter_test.go`: renamed the obsolete auto-clip test, changed it to assert that `clip:auto` does not suppress overflow-visible filtered output, and retained a check that the filter's own region still bounds output. Test commit `8b6a5a3ca051363413b3fe7780a1e84ecbe636eb`.
 - Exact-head workflows: #19023 (`50837520045`, code SHA `dbaac71f`) queued; #19024 (`50837583900`, test SHA `8b6a5a3c`) pending at last poll. Await results before acceptance. No protocol clause completion or overall coverage percentage is claimed.
 - Next priority after CI: trace why direct and nested BackgroundImage/BackgroundAlpha lookups still resolve to transparent output, including `activeBackgroundFrame`, dependency planning, and invocation input lookup. Do not assume the prior branch correction solved it; preserve budget/rollback assertions.
+
+
+### L2616 — CI result for filtered clip:auto parity patch
+
+- Workflow #19023 (`50837520045`, SHA `dbaac71fff36314a220993eef274dab1662076e`) completed: `go test ./...` failed with 2,887 failure records; `go vet ./...` passed.
+- The run predates the test-only update and therefore still exercised the obsolete `TestNestedSVGAutoClipIsAppliedAfterFilterEffects`; its failure is not a valid verdict on the revised regression. The new test commit's workflow #19024 (`50837583900`, SHA `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`) was queued at the last poll.
+- Background regressions remain: `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` still returns transparent output, along with independent transformed-region, retry/budget, feImage, and Pattern cases. Keep Background issue open; no pass claim.
+- Next: await #19024, then isolate Background pipeline stages with narrowly scoped tests around dependency plan, active frame selection, input materialization, and primitive result publication. Avoid speculative code edits.
