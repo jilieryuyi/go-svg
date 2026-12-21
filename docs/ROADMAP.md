@@ -1993,3 +1993,15 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | CI 最新验证 | 等待 | 0% | Run #19064（SHA 17eeec28）仍运行；Run #19065（SHA 318f3508）Pending，后者包含最新 fixture 修正 |
 
 本轮不能把 edge clamp 记为仿射问题已修复；它只通过了均匀表面往返这一独立不变量。协议覆盖目标继续推进，以上 CI 失败不作为停止开发的理由。
+### 2026-12-22 追加执行记录：feImage 引用渲染的 backdrop 隔离
+
+| 计划项 | 状态 | 完成度 | 说明 |
+|---|---|---:|---|
+| 同文档 feImage 引用片段隔离 caller Background | 代码与测试已提交，待 CI | 85% | renderFeImageFragment 进入临时 Background snapshot；嵌套绘制不能写回调用方 frame；success/error/panic 均恢复 stack/frame 并释放临时预算 |
+| feImage 临时 owner surface 生命周期 | 代码已补充，待 CI | 80% | snapshot 需要 lazy owner surface 时，若原来不存在则在恢复后回滚临时 surface 与 generation |
+| feImage caller backdrop 不变性测试 | 已新增，待 CI | 90% | 单一聚合测试覆盖 success/error/panic，检查原始像素、generation、reference stack、预算计数 |
+| feImage 预算失败触发用例 | 待新 CI 复验 | 20% | 旧 Run #19064 中多个错误注入未触发；snapshot 增加合法的临时 surface 预算成本后，检查真实首个失败分配点 |
+| Pattern ancestor cache 生命周期 | 待新 CI 复验 | 20% | 旧 Run #19064 的 cache entry 失效问题，需检查 snapshot frame 清理只移除自身 key、不误删仍存活 ancestor frame entry |
+| 仿射 filterRes BackgroundAlpha/Image | 根因未定位 | 25% | Run #19064 仍有旧失败；继续将输入栅格、primitive output、device reconstruction 和 clip/composite 分阶段观测 |
+
+当前验证基线 Run #19068（ID 50864903557，SHA 1412cf170ef2a5e8601811a7b96ca2991eb3f43a）处于 Pending，尚无 Job。Run #19064 的失败来自旧代码 SHA 17eeec28，不包含本轮 feImage 隔离改动。
