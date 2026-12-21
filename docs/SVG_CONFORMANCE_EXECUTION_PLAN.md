@@ -1669,3 +1669,5 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Supersedes the coordinate-cursor approach described in checkpoint L2823; coordinate-only tangent lookup remains a small helper for direct unit checks, not the renderer's event identity mechanism.
 - Commits: detailed run refactor `36dafa64b6a555fd7a0711753dcd03eac1e4a0d1`; solid-color route correction `eba64e61305d2aa557b33cccf905a0e2f8a78be9`; distance-based tangent regression `38f159df6881ec4f8852657a529c958cf4111080`; cumulative overflow guard `191d7cb7ffa7a2fef10e8ef4c910ea925fe604e6`; repeated-coordinate distance test `bde1bfb5ab36c6278990eaf4bd4a303586b439d7`.
 - **Validation:** latest test commit awaits exact-SHA CI; no local Go execution. Do not mark complete until tests execute.
+
+- Test-fixture refinement: the repeated-coordinate regression now uses an axis-aligned self-intersection with exact integer cumulative distances (5 and 45), avoiding dependence on floating-point cancellation at dash boundaries. It also checks that the two events at `(5,0)` resolve to horizontal and vertical tangents respectively. Test commit: `6296f369de51ec76088fc326525d189b06d5c554`.
