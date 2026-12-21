@@ -1879,15 +1879,27 @@ func TestConvolveMatrixOrderSVG2TruncatesAndSVG11RequiresIntegers(t *testing.T) 
 }
 
 func TestConvolveMatrixOrderAllowsNonSquareKernelBeyondNine(t *testing.T) {
-	kernel := strings.TrimSpace(strings.Repeat("1 ", 10))
-	_, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: map[string]string{
-		"order": "10 1", "kernelMatrix": kernel,
-	}}, SVGVersion2)
-	if err != nil {
-		t.Fatalf("10x1 kernel should fit the 81-element implementation budget: %v", err)
-	}
-	if columns != 10 || rows != 1 {
-		t.Fatalf("parsed order = %dx%d, want 10x1", columns, rows)
+	for _, tc := range []struct {
+		name string
+		order string
+		columns, rows int
+	}{
+		{name: "10 by 1", order: "10 1", columns: 10, rows: 1},
+		{name: "10 by 10", order: "10", columns: 10, rows: 10},
+		{name: "12 by 9", order: "12 9", columns: 12, rows: 9},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			kernel := strings.TrimSpace(strings.Repeat("1 ", tc.columns*tc.rows))
+			_, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: map[string]string{
+				"order": tc.order, "kernelMatrix": kernel,
+			}}, SVGVersion2)
+			if err != nil {
+				t.Fatalf("%dx%d kernel should not be rejected by a fixed protocol cap: %v", tc.columns, tc.rows, err)
+			}
+			if columns != tc.columns || rows != tc.rows {
+				t.Fatalf("parsed order = %dx%d, want %dx%d", columns, rows, tc.columns, tc.rows)
+			}
+		})
 	}
 }
 
@@ -14443,9 +14455,10 @@ func TestParseConvolveMatrixKernelResourceAndNumericBoundaries(t *testing.T) {
 		bias string
 		wantErr bool
 	}{
-		{name: "maximum square kernel", order: "9", kernel: strings.Repeat("1 ", 80) + "1"},
-		{name: "maximum non-square kernel", order: "9 8", kernel: strings.Repeat("0 ", 71) + "1"},
-		{name: "order exceeds per-axis cap", order: "10 1", kernel: strings.Repeat("1 ", 9) + "1", wantErr: true},
+		{name: "square kernel beyond former cap", order: "10", kernel: strings.Repeat("1 ", 99) + "1"},
+		{name: "non-square kernel beyond former cap", order: "12 9", kernel: strings.Repeat("0 ", 107) + "1"},
+		{name: "dimension cannot convert to int", order: "1e300", kernel: "1", wantErr: true},
+		{name: "dimension product overflows int", order: "1000000000 1000000000", kernel: "1", wantErr: true},
 		{name: "finite kernel coefficient above former cap", order: "1", kernel: "16.0001"},
 		{name: "negative finite kernel coefficient above former cap", order: "1", kernel: "-16.0001"},
 		{name: "finite kernel coefficient far beyond former cap", order: "1", kernel: "1e300"},
@@ -14466,7 +14479,7 @@ func TestParseConvolveMatrixKernelResourceAndNumericBoundaries(t *testing.T) {
 				return
 			}
 			if err != nil { t.Fatalf("parseConvolveMatrix(): %v", err) }
-			if columns*rows > 81 { t.Fatalf("unbounded kernel accepted: %dx%d", columns, rows) }
+			if len(kernel) != columns*rows { t.Fatalf("kernel coefficient count = %d, want %d for %dx%d", len(kernel), columns*rows, columns, rows) }
 			if divisor == 0 || math.IsNaN(divisor) || math.IsInf(divisor, 0) { t.Fatalf("invalid parsed divisor: %v", divisor) }
 			if math.IsNaN(bias) || math.IsInf(bias, 0) { t.Fatalf("invalid parsed bias: %v", bias) }
 		})
