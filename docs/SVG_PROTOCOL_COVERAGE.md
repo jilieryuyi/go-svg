@@ -16873,3 +16873,8 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Exact source SHA `f3cb7add692cd7917f72346d589d493b90339ca5` was tested by Run #19037 (`50847654416`): Test **FAIL**, Vet **PASS**. Diagnostic log has 1,521 top-level failure records. This is not a percentage or denominator for SVG protocol coverage.
 - The combined Background dual-input retry-budget test is no longer failing, so its updated allocation expectation is validated. The independent SourceGraphic probe remains transparent despite the SVG namespace correction; that test remains open and is not marked complete.
 - Affine/filterRes Background sampling, nested viewport capture, nested feImage/Pattern snapshot ownership, and cache rollback remain open. No SVG protocol clause is promoted to complete from this run.
+
+
+### SourceGraphic repeated-BackgroundImage probe fixture correction (2026-12-22)
+
+- The direct test probe had been initialized with zero-value `svgStyle{}, which is not a valid renderer root style and yields zero opacity/fill-opacity. Both probe and filter invocation now use `inheritedSVGStyleForNode(target)` (code commit `ba286ef86ac025c027ffb867e78af42fba38a56d`). This is a test-context correction, not proof of protocol conformance; exact-head CI is pending.
