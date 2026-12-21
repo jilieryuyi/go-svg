@@ -8855,14 +8855,79 @@ func strokeMiterPoint(vertex,p1,p2 pathPoint,ax,ay,bx,by,r,limit float64)(pathPo
  return pathPoint{mx,my},true
 }
 
+// pathTangentAtPoint returns the forward path direction at a dash event.
+// At a vertex it prefers the following non-zero segment; at the final endpoint
+// it falls back to the preceding segment.
+func pathTangentAtPoint(path []pathPoint, point pathPoint) (pathPoint, bool) {
+	var fallback pathPoint
+	hasFallback := false
+	for i := 0; i+1 < len(path); i++ {
+		a, b := path[i], path[i+1]
+		dx, dy := b.x-a.x, b.y-a.y
+		length2 := dx*dx + dy*dy
+		if length2 == 0 || math.IsInf(length2, 0) || math.IsNaN(length2) {
+			continue
+		}
+		t := ((point.x-a.x)*dx + (point.y-a.y)*dy) / length2
+		if t < 0 || t > 1 {
+			continue
+		}
+		px, py := a.x+t*dx, a.y+t*dy
+		scale := math.Max(1, math.Max(math.Abs(point.x), math.Abs(point.y)))
+		if math.Hypot(px-point.x, py-point.y) > 1e-10*scale {
+			continue
+		}
+		direction := pathPoint{dx / math.Sqrt(length2), dy / math.Sqrt(length2)}
+		if t < 1-1e-10 {
+			return direction, true
+		}
+		fallback, hasFallback = direction, true
+	}
+	return fallback, hasFallback
+}
+
+// affineStrokeZeroLengthDashCap paints a zero-length dash using the tangent
+// of the original path instead of an arbitrary positive-X tangent.
+func affineStrokeZeroLengthDashCap(dst *image.RGBA, point pathPoint, sourcePath []pathPoint, sample func(float64, float64) color.Color, width float64, style svgStyle, m matrix) {
+	if dst == nil || sample == nil || width <= 0 || style.lineCap == "butt" {
+		return
+	}
+	tangent, ok := pathTangentAtPoint(sourcePath, point)
+	if !ok {
+		tangent = pathPoint{1, 0}
+	}
+	r := width / 2
+	var polygon []pathPoint
+	switch style.lineCap {
+	case "round":
+		polygon = ellipseFloatPolygon(point.x, point.y, r, r, identity(), adaptiveEllipseSegments(r, r, m))
+	case "square":
+		nx, ny := -tangent.y, tangent.x
+		polygon = []pathPoint{
+			{point.x-r*tangent.x-r*nx, point.y-r*tangent.y-r*ny},
+			{point.x+r*tangent.x-r*nx, point.y+r*tangent.y-r*ny},
+			{point.x+r*tangent.x+r*nx, point.y+r*tangent.y+r*ny},
+			{point.x-r*tangent.x+r*nx, point.y-r*tangent.y+r*ny},
+		}
+	default:
+		return
+	}
+	fillFloatPolygonUnionPaint(dst, [][]pathPoint{transformFloatPoints(polygon, m)}, sample)
+}
+
 func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col color.Color, width float64, style svgStyle, m matrix) {
  if col==nil || width<=0 || len(pts)<2 { return }
  if len(style.dashArray)>0 {
   runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
   solid:=style; solid.dashArray=nil; solid.dashOffset=0
+  sample:=func(_, _ float64) color.Color { return col }
   for _,run:=range runs {
+   if len(run)==2 && run[0]==run[1] {
+    affineStrokeZeroLengthDashCap(dst,run[0],pts,sample,width,solid,m)
+    continue
+   }
    runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
-   affineStrokeSolid(dst,run,runClosed,func(_, _ float64) color.Color { return col },width,solid,m)
+   affineStrokeSolid(dst,run,runClosed,sample,width,solid,m)
   }
   return
  }
@@ -8880,6 +8945,10 @@ func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, pai
 			hostStyle.dashArray=nil
 			hostStyle.dashOffset=0
 			for _,run:=range runs {
+				if len(run)==2 && run[0]==run[1] {
+					affineStrokeZeroLengthDashCap(dst,run[0],hostPoints,sample,width,hostStyle,identity())
+					continue
+				}
 				runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
 				affineStrokeSolid(dst,run,runClosed,sample,width,hostStyle,identity())
 			}
@@ -8892,6 +8961,10 @@ func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, pai
 		runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
 		solid:=style;solid.dashArray=nil;solid.dashOffset=0
 		for _,run:=range runs {
+			if len(run)==2 && run[0]==run[1] {
+				affineStrokeZeroLengthDashCap(dst,run[0],pts,sample,width,solid,m)
+				continue
+			}
 			runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
 			affineStrokeSolid(dst,run,runClosed,sample,width,solid,m)
 		}
