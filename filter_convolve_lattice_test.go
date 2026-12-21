@@ -132,3 +132,87 @@ func TestConvolveSamplingLatticeAffineRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestConvolvePrimitiveUnitMatrixMapsObjectBoundingBox(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"x": "3", "y": "5", "width": "12", "height": "7",
+		},
+	}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "objectBoundingBox"}}
+	got, err := convolvePrimitiveUnitMatrix(target, filter, identity(), nil)
+	if err != nil {
+		t.Fatalf("convolvePrimitiveUnitMatrix: %v", err)
+	}
+	if got.a != 12 || got.d != 7 || got.e != 3 || got.f != 5 {
+		t.Fatalf("objectBoundingBox primitive transform = %+v, want scale(12,7)+translate(3,5)", got)
+	}
+
+	// kernelUnitLength values are lengths in primitive user space. Verify
+	// their independent X/Y basis vectors are mapped through the object box.
+	unitX, unitY := 0.25, 0.5
+	stepX := matrix{a: got.a * unitX, b: got.b * unitX}
+	stepY := matrix{a: got.c * unitY, b: got.d * unitY}
+	if stepX.a != 3 || stepX.b != 0 || stepY.a != 0 || stepY.d != 3.5 {
+		t.Fatalf("objectBoundingBox kernel steps = X:%+v Y:%+v, want X=(3,0), Y=(0,3.5)", stepX, stepY)
+	}
+}
+
+func TestConvolvePrimitiveUnitMatrixPreservesFilterTransform(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "2", "y": "4", "width": "10", "height": "6"},
+	}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "objectBoundingBox"}}
+	filterTransform := matrix{a: 2, b: 0.5, c: -0.25, d: 3, e: 8, f: -2}
+	got, err := convolvePrimitiveUnitMatrix(target, filter, filterTransform, nil)
+	if err != nil {
+		t.Fatalf("convolvePrimitiveUnitMatrix: %v", err)
+	}
+	want, err := multiplyFiniteMatrices(filterTransform, matrix{a: 10, d: 6, e: 2, f: 4})
+	if err != nil {
+		t.Fatalf("construct expected transform: %v", err)
+	}
+	if math.Abs(got.a-want.a) > 1e-9 || math.Abs(got.b-want.b) > 1e-9 ||
+		math.Abs(got.c-want.c) > 1e-9 || math.Abs(got.d-want.d) > 1e-9 ||
+		math.Abs(got.e-want.e) > 1e-9 || math.Abs(got.f-want.f) > 1e-9 {
+		t.Fatalf("objectBoundingBox transform = %+v, want composed transform %+v", got, want)
+	}
+}
+
+func TestConvolveLatticeResamplingPreservesTranslatedRasterPixels(t *testing.T) {
+	bounds := image.Rect(-3, 6, 2, 9)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			offset := src.PixOffset(x, y)
+			src.Pix[offset] = uint8((x - bounds.Min.X) * 30)
+			src.Pix[offset+1] = uint8((y - bounds.Min.Y) * 40)
+			src.Pix[offset+2] = 90
+			src.Pix[offset+3] = 255
+		}
+	}
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, matrix{a: 1, d: 1}, 1, 1)
+	if err != nil {
+		t.Fatalf("construct identity lattice: %v", err)
+	}
+	latticeInput := image.NewRGBA(lattice.bounds)
+	if err := resampleSVGFilterConvolveInput(latticeInput, src, lattice); err != nil {
+		t.Fatalf("resample convolve input: %v", err)
+	}
+	latticeOutput := image.NewRGBA(lattice.bounds)
+	copy(latticeOutput.Pix, latticeInput.Pix)
+	restored := image.NewRGBA(bounds)
+	if err := resampleSVGFilterConvolveOutput(restored, latticeOutput, lattice); err != nil {
+		t.Fatalf("restore convolve output: %v", err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got, want := restored.RGBAAt(x, y), src.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("identity lattice round trip at (%d,%d) = %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
