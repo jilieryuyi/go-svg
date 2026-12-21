@@ -245,3 +245,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Corrected the existing grouped test: retained actual invalid geometry/numeric cases (`dx="NaN"`, negative `stdDeviation`, empty offsets), and added `TestSVGFilterDropShadowFloodPropertiesUseCSSFallback` to assert rendering succeeds for out-of-range opacity, invalid color, and invalid inline declarations.
 - Commit: `ffee28858afd15f05346ba24ddd4a7f424909182`. No production source changed. Exact-HEAD CI is required; no test-pass claim is made.
 - P3 status remains in progress. This closes one contradictory test expectation only; the Filter Effects primitive matrix, full test execution, and independent renderer checks remain open.
+
+
+## feTurbulence numOctaves normative clamp — 2026-12-21
+
+- Audited W3C Filter Effects Level 1 §9.21: `numOctaves` is an integer with initial value 1; negative values are unsupported. The spec explicitly allows user agents to clamp octave counts to 9 for 8-bit-per-channel output. A value of 9 is therefore not invalid.
+- Corrected parser behavior: positive integer octave counts above 9 are clamped to 9. Parsing uses `math/big.Int` so very large valid integer lexemes cannot overflow `int` or be rejected solely for exceeding the machine integer range. Zero, negative, empty, and non-integer values remain invalid.
+- Updated the existing turbulence test group in `filter_test.go`: explicit 9 and an integer far beyond int64 must render successfully through the clamp; zero remains in the invalid-input cases. No new test file.
+- Commits: source `a40a88ec61dcb6cb2c8c14b0acd0f38758d6dae9`; test `0f1832df3b2ef618348f071de83b43c5afa4328d`; grouped-test cleanup `18498a03842e3ddc0d1e8b97b12cf2bdf6e3a924`.
+- Status: implementation and regression cases committed; exact-head CI pending. The broader `feTurbulence` matrix (stitching, seed normalization, coordinate safety, filterRes and color-space conformance) remains in progress. Overall SVG coverage remains unproven.
