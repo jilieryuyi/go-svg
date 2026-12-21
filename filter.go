@@ -793,6 +793,42 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 	return first
 }
 
+// svgFilterLastSourceGraphicUse returns the final primary primitive that reads
+// SourceGraphic or SourceAlpha. The first effective primitive is a fallback
+// consumer when an omitted/forward input resolves to the initial CURRENT value.
+func svgFilterLastSourceGraphicUse(filter *svgNode, primary map[int]bool, needsSource bool) int {
+	plan, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		return -1
+	}
+	last := -1
+	for _, dependency := range plan {
+		if !primary[dependency.PrimitiveIndex] {
+			continue
+		}
+		if dependency.InputName == "SourceGraphic" || dependency.InputName == "SourceAlpha" {
+			if dependency.PrimitiveIndex > last {
+				last = dependency.PrimitiveIndex
+			}
+		}
+	}
+	if last >= 0 || !needsSource {
+		return last
+	}
+	index := 0
+	for _, primitive := range filter.children {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" ||
+			filterPrimitiveDisplayNone(primitive, filter) {
+			continue
+		}
+		if primary[index] {
+			return index
+		}
+		index++
+	}
+	return -1
+}
+
 // allocateSVGFilterInvocationAuxiliarySurface reserves scratch storage in
 // the invocation's raster coordinate space and registers it with the
 // primitive-local release stack. This keeps temporary color-conversion and
@@ -1393,6 +1429,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// Filters that begin with an input-independent primitive can avoid
 	// rendering SourceGraphic unless the primary tree explicitly references it.
 	needsSource := filterNeedsSourceGraphic(filter)
+	lastSourceGraphicUse := svgFilterLastSourceGraphicUse(filter, primaryPrimitives, needsSource)
 	// The default path retains identity device coordinates. An explicit
 	// filterRes instead owns a region-sized intermediate raster; every input,
 	// primitive surface, named result, and final sample uses this same context.
@@ -2336,6 +2373,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return nil
 		}()
 		if primitiveErr != nil { return primitiveErr }
+		if lastSourceGraphicUse == executionPrimitiveIndex-1 {
+			invocation.releaseSourceGraphic()
+		}
 	}
 	// The viewport inverses are constant for the whole filter surface.
 	// Build them once and keep clipping in device coordinates.
@@ -6087,6 +6127,7 @@ type svgFilterRasterInvocation struct {
 	context       svgFilterSurfaceContext
 	budget        *temporarySurfaceBudget
 	source        *image.RGBA
+	sourceRelease func()
 	sourceAlpha   *image.RGBA
 	current       *image.RGBA
 	currentRegion image.Rectangle
@@ -6119,6 +6160,7 @@ func newSVGFilterRasterInvocation(context svgFilterSurfaceContext, sourceDevice 
 		return nil, err
 	}
 	invocation.source = source
+	invocation.sourceRelease = release
 	invocation.current = source
 	invocation.currentRegion = context.rasterBounds()
 	invocation.releases = append(invocation.releases, release)
@@ -6139,11 +6181,11 @@ func (invocation *svgFilterRasterInvocation) lookup(name string) (*image.RGBA, e
 		return invocation.source, nil
 	}
 	if name == "SourceAlpha" {
-		if invocation.source == nil {
-			return nil, fmt.Errorf("SVG filter SourceAlpha requires SourceGraphic")
-		}
 		if invocation.sourceAlpha != nil {
 			return invocation.sourceAlpha, nil
+		}
+		if invocation.source == nil {
+			return nil, fmt.Errorf("SVG filter SourceAlpha requires SourceGraphic")
 		}
 		alpha, release, err := allocateSVGFilterRasterSurface(invocation.context, invocation.budget)
 		if err != nil {
@@ -6227,10 +6269,25 @@ func (invocation *svgFilterRasterInvocation) Close() {
 	}
 	invocation.releases = nil
 	invocation.source = nil
+	invocation.sourceRelease = nil
 	invocation.sourceAlpha = nil
 	invocation.current = nil
 	invocation.results = nil
 	invocation.resultRegions = nil
+}
+
+// releaseSourceGraphic ends the SourceGraphic lifetime after the primary
+// filter graph has consumed its final direct SourceGraphic/SourceAlpha input.
+// A materialized SourceAlpha surface is independent and remains invocation-owned.
+func (invocation *svgFilterRasterInvocation) releaseSourceGraphic() {
+	if invocation == nil {
+		return
+	}
+	if invocation.sourceRelease != nil {
+		invocation.sourceRelease()
+		invocation.sourceRelease = nil
+	}
+	invocation.source = nil
 }
 
 
@@ -6282,11 +6339,16 @@ func (invocation *svgFilterRasterInvocation) setSourceDeviceInput(sourceDevice *
 	if invocation.source != nil {
 		return nil, fmt.Errorf("SVG filter SourceGraphic is already allocated")
 	}
-	source, err := invocation.materializeDeviceInput(sourceDevice)
+	if sourceDevice == nil || sourceDevice.Bounds() != invocation.context.deviceBounds {
+		return nil, fmt.Errorf("SVG filter device input bounds do not match invocation")
+	}
+	source, release, err := materializeSVGFilterRasterInput(invocation.context, sourceDevice, invocation.budget)
 	if err != nil {
 		return nil, err
 	}
 	invocation.source = source
+	invocation.sourceRelease = release
+	invocation.releases = append(invocation.releases, release)
 	invocation.current = source
 	invocation.currentRegion = invocation.context.deviceRectToRaster(invocation.context.deviceBounds)
 	return source, nil
@@ -6304,6 +6366,7 @@ func (invocation *svgFilterRasterInvocation) allocateSource() (*image.RGBA, erro
 		return nil, err
 	}
 	invocation.source = surface
+	invocation.sourceRelease = release
 	invocation.current = surface
 	invocation.currentRegion = invocation.context.deviceRectToRaster(invocation.context.deviceBounds)
 	invocation.releases = append(invocation.releases, release)
