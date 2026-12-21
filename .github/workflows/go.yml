@@ -11,8 +11,8 @@ on:
 
 concurrency:
   # Do not cancel a running validation when a newer commit is pushed.
-  # GitHub may still replace a pending run in the same concurrency group.
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # SHA isolation prevents a newer push from replacing a queued exact-commit validation.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 permissions:
