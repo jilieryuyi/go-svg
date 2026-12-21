@@ -1,0 +1,77 @@
+package svg2image
+
+import (
+	"image"
+	"image/color"
+	"testing"
+)
+
+func TestConvolveSampleRGBAEdgeModesCoverEveryBoundary(t *testing.T) {
+	bounds := image.Rect(-2, 3, 1, 5)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{
+				R: uint8(20 + (x-bounds.Min.X)*30),
+				G: uint8(40 + (y-bounds.Min.Y)*50),
+				B: uint8(10 + (x-bounds.Min.X)*10 + (y-bounds.Min.Y)*5),
+				A: 255,
+			})
+		}
+	}
+
+	tests := []struct {
+		name string
+		x, y float64
+		mode string
+		want color.RGBA
+	}{
+		{name: "none left", x: -3, y: 4, mode: "none", want: color.RGBA{}},
+		{name: "duplicate left", x: -3, y: 4, mode: "duplicate", want: color.RGBA{R: 20, G: 90, B: 15, A: 255}},
+		{name: "wrap left", x: -3, y: 4, mode: "wrap", want: color.RGBA{R: 80, G: 90, B: 35, A: 255}},
+		{name: "mirror left", x: -3, y: 4, mode: "mirror", want: color.RGBA{R: 20, G: 90, B: 15, A: 255}},
+		{name: "none right", x: 1, y: 4, mode: "none", want: color.RGBA{}},
+		{name: "duplicate right", x: 1, y: 4, mode: "duplicate", want: color.RGBA{R: 80, G: 90, B: 35, A: 255}},
+		{name: "wrap right", x: 1, y: 4, mode: "wrap", want: color.RGBA{R: 20, G: 90, B: 15, A: 255}},
+		{name: "mirror right", x: 1, y: 4, mode: "mirror", want: color.RGBA{R: 80, G: 90, B: 35, A: 255}},
+		{name: "none top", x: -1, y: 2, mode: "none", want: color.RGBA{}},
+		{name: "duplicate top", x: -1, y: 2, mode: "duplicate", want: color.RGBA{R: 50, G: 40, B: 20, A: 255}},
+		{name: "wrap top", x: -1, y: 2, mode: "wrap", want: color.RGBA{R: 50, G: 90, B: 25, A: 255}},
+		{name: "mirror top", x: -1, y: 2, mode: "mirror", want: color.RGBA{R: 50, G: 40, B: 20, A: 255}},
+		{name: "none bottom", x: -1, y: 5, mode: "none", want: color.RGBA{}},
+		{name: "duplicate bottom", x: -1, y: 5, mode: "duplicate", want: color.RGBA{R: 50, G: 90, B: 25, A: 255}},
+		{name: "wrap bottom", x: -1, y: 5, mode: "wrap", want: color.RGBA{R: 50, G: 40, B: 20, A: 255}},
+		{name: "mirror bottom", x: -1, y: 5, mode: "mirror", want: color.RGBA{R: 50, G: 90, B: 25, A: 255}},
+		{name: "none corner", x: -3, y: 2, mode: "none", want: color.RGBA{}},
+		{name: "duplicate corner", x: -3, y: 2, mode: "duplicate", want: color.RGBA{R: 20, G: 40, B: 10, A: 255}},
+		{name: "wrap corner", x: -3, y: 2, mode: "wrap", want: color.RGBA{R: 80, G: 90, B: 35, A: 255}},
+		{name: "mirror corner", x: -3, y: 2, mode: "mirror", want: color.RGBA{R: 20, G: 40, B: 10, A: 255}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := convolveSampleRGBA(src, tt.x, tt.y, tt.mode, false)
+			want := [4]float64{float64(tt.want.R), float64(tt.want.G), float64(tt.want.B), float64(tt.want.A)}
+			if got != want {
+				t.Fatalf("convolveSampleRGBA(%v, %v, %q) = %v, want %v", tt.x, tt.y, tt.mode, got, want)
+			}
+		})
+	}
+}
+
+func TestConvolveSampleRGBAEdgeModesOnSinglePixelAxis(t *testing.T) {
+	bounds := image.Rect(-4, 7, -3, 9)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(-4, 7, color.RGBA{R: 30, G: 60, B: 90, A: 120})
+	src.SetRGBA(-4, 8, color.RGBA{R: 50, G: 80, B: 110, A: 160})
+
+	for _, mode := range []string{"duplicate", "wrap", "mirror"} {
+		t.Run(mode, func(t *testing.T) {
+			got := convolveSampleRGBA(src, -100, 7, mode, false)
+			want := [4]float64{30, 60, 90, 120}
+			if got != want {
+				t.Fatalf("single-pixel X axis sample with %q = %v, want %v", mode, got, want)
+			}
+		})
+	}
+}
