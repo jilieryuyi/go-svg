@@ -2384,3 +2384,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 在既有 `filter_test.go` 增加版本化矩阵：SVG 1.1 显式零值报错；SVG 1.1 默认值按 kernel sum / zero-sum=1；SVG 2 显式零值回退默认值；SVG 2 非零显式值保持覆盖。
 - 未改生产代码、未新增测试文件。提交前已从 CI #19200 失败日志发现 DEV-010 中 mirror edgeMode 测试字段类型错误，并在 `b43c9743a1d539113f47e3e5578687e672f65440` 修正为 `wantErr` 字段。
 - 该失败发生于旧 SHA `b672275d`，不能推断修复后通过；DEV-014 也尚无运行结果。
+
+## 2026-12-22 — DEV-015 order 截断边界与断言校正
+
+- 代码提交：`26c6471675c642734afd402268fb3eb75537fe5c`、`ce484c29fb58b3b505910dc576328048c074e480`。
+- 修正旧用例将 SVG 2 `3.0` / `3e0` 错判为非法的断言；Filter Effects Level 1 明确非整数 order 向零截断，整数值的十进制/指数形式不应被当成非整数。
+- 新增正/负小数、低于 1 的小数及科学计数法截断边界测试；仍区分 SVG 1.1 的非整数拒绝规则。
+- 只修改既有 `filter_test.go`，无生产代码改动、无新增测试文件。尚未执行 gofmt、focused test、全量测试或 vet；CI 尚待核对。
