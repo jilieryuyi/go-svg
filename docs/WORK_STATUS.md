@@ -2047,3 +2047,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Reworked path tangent normalization to use `math.Hypot` and unit-vector projection rather than `dx*dx + dy*dy`, preventing intermediate overflow for large finite segment coordinates.
 - Commit: `4b60b1963e22b99c80aad40ae3e24b512bfe2635`.
 - **Validation:** code-reviewed only; no local Go test execution. Exact-SHA Actions status must be checked before claiming validation.
+
+## L2822 — Zero-length dash tangent boundary tests (2026-12-22)
+
+- Added `TestPathTangentAtPointPrefersForwardSegmentAtVertex` and `TestPathTangentAtPointFallsBackAtFinalEndpoint` to the existing `stroke_test.go`. Cases include a repeated zero-length segment at a vertex and a zero-length segment before the final endpoint.
+- Reference: SVG 2 §9.4 path directionality. These are tracked as SVG 2 clarification tests, not as standalone SVG 1.1 acceptance evidence.
+- Commit: `25dd28e64480dbde98715ee7757eb994f1c786f2`.
+- Identified follow-up: coordinate-only tangent lookup is ambiguous at self-intersections; the next implementation should carry cumulative path distance or segment identity from dash splitting into cap construction.
+- **Validation:** Run #19101 is queued for this exact test commit; no local Go test execution. Do not mark the tests as passed.
