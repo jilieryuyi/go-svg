@@ -61104,7 +61104,7 @@ func TestSVGFilterObjectBoundingBoxPartialDefaultsUnderAnisotropicTransform(t *t
 	}}
 	// Device mapping: x = 5 + 2*(10 + 40*u), y = 7 + 3*(20 + 20*v).
 	// The clipped input defaults map back to u=[5/16, 3/4],
-	// v=[13/60, 7/12]. Explicit y/width replace only those components.
+	// v=[13/60, 7/15]. Explicit y/width replace only those components.
 	transform := matrix{a: 2, d: 3, e: 5, f: 7}
 	got, err := svgFilterPrimitiveRegion(
 		viewport, filterRegion, inputRegion, target, filter, primitive,
