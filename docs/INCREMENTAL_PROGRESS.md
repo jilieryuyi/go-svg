@@ -4045,3 +4045,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：`fc503ceb`（生产实现），`4360e50d`（测试）。未在本地运行 Go tests（当前执行环境无仓库 checkout/Go runner）；必须等待 SHA `4360e50d` 的 CI 验证。
 - CI：Run #19289（`fc503ceb`）被后续提交取消；Run #19290（`4360e50d`）刚进入 pending。Run #19288 是旧 SHA `00996c0`，仍显示 in_progress，不作为本次修复的验证结果。
 - DEV-041：实现 100%；针对性单测编写 100%；编译/测试/Vet 验证 0%；端到端两个 affine FilterRes 场景验收 0%。
+
+
+## 2026-12-22 — DEV-042：primitive 子区域的 raster-space 路径审查
+
+- 已确认 filter primitive float subregion 通过 `svgFilterRasterMatrix` 在 raster coordinate system 中计算：先把 `userToDevice` 与新的 `deviceToRaster` 组合，再执行 `svgFilterPrimitiveFloatRegionMode`。这排除了“primitive subregion 完全沿用 device AABB 而未转换到 filterRes 坐标系”的简单解释。
+- `filterFloatRegion` 的初始范围来自 `deviceRectToRaster(region)`；该函数对 device rectangle 四角进行逆映射、外扩取整并与 filterRes rasterBounds 相交。下一步重点检查不同 `filterUnits` / `primitiveUnits`、nested SVG、`use` host 的矩阵是否一致，而非盲目修改 primitive region。
+- 当前 HEAD `4068675e`；DEV-041 生产代码 `fc503ceb`、针对性测试 `4360e50d`。Run #19290（ID `50928730127`）仍 queued，job `157216331302` queued 且 steps 为空；Run #19288 已完成 Test failure、Vet success（旧 SHA `00996c0`）。本地没有 Go runner，未声称测试通过。
+- DEV-042：primitive raster-space 调用链审查 100%；units 组合验证 0%；端到端根因确认 0%；生产修复 0%；当前 SHA CI 验证待执行。

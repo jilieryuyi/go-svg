@@ -1027,3 +1027,12 @@
 - 修正 device 子区域到 filterRes 栅格的保守映射，使用四个角计算仿射包围范围，避免错切/旋转时只映射两个对角点而漏掉像素。
 - 新增 `TestSVGFilterResRasterFollowsAffineFilterCoordinateSystem`，覆盖错切变换下 raster→device 样本位置、正反变换 round-trip、四角子区域映射。既有端到端 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` / `...BackgroundImage` 保留作为行为回归。
 - 状态：实现与测试代码已提交；尚未获得 Go 编译、单测、全量测试或 Vet 结果。需以新 SHA 的 CI 为准。DEV-041：规范根因识别 100%；仿射 raster 映射实现 100%；单测编写 100%；CI 验证 0%；端到端回归验收 0%；完整 SVG 协议覆盖仍在推进。
+
+
+## 2026-12-22 — DEV-042：仿射 filterRes 下 primitive 子区域路径复核
+
+- 复核 `applySVGFilter` 的 primitive 阶段：`filterFloatRegion` 先通过 `deviceRectToRaster(region)` 转为 filterRes raster 范围；primitive 的默认输入子区域保持 raster 坐标。
+- `svgFilterRasterPrimitiveFloatRegionMode` 通过 `svgFilterRasterMatrix(context.rasterSpace, userToDevice)` 把 primitive 的用户坐标变换直接组合到 raster 坐标，再调用 float-region 计算。因此 primitive 声明区域并非简单在 device AABB 中计算后直接使用；此前“primitive 子区域一律因 device AABB 扩张”的猜测不能作为根因。
+- `deviceRectToRaster` 使用四角逆映射并裁剪到 rasterBounds；对完整 filter region 的 device AABB，应由 rasterBounds 截断到 filterRes 全域。后续应通过独立测试验证 filterUnits / primitiveUnits 不同组合下 `userToDevice` 与 filterToDevice 的相对矩阵，特别是 objectBoundingBox、nested SVG 与 use 引用。
+- CI #19290（SHA `4360e50d`）仍 queued，job `157216331302` queued 且没有 steps；旧 #19288 已结束为 Test failure / Vet success，不能验收 DEV-041。
+- DEV-042：primitive raster-space 路径复核 100%；filterUnits/primitiveUnits 组合矩阵验证 0%；端到端根因确认 0%；生产修复 0%；CI 验证待 #19290。
