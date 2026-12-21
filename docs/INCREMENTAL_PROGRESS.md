@@ -1919,3 +1919,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added one table-driven regression group to the existing `filter_test.go`: XML whitespace acceptance and NBSP rejection for all three numeric attributes. No new test file.
 - Commits: production `92931e2d93f06cd7f30ac476ed88ae4d1ef7ccad`; grouped tests `7f9bd5c51d3524f3a8d89f1276a7e3a6683e7feb`.
 - Validation: exact-head CI is pending; no local Go execution is claimed. This is a parser-boundary correction, not a turbulence or global SVG conformance acceptance.
+
+
+## 2026-12-21 — feTurbulence fractional filterRes noStitch reference matrix
+
+- Added a table-driven regression to the existing `filter_test.go` for two shifted device-space regions, including negative origins, with independent fractional anisotropic raster scales (23×11 over 17×17 and 31×19 over 23×13).
+- Both `turbulence` and `fractalNoise` are checked. Each case verifies device/raster noise-coordinate invariance at fractional user-space positions, then compares every mapped raster pixel with the independent W3C reference implementation. This explicitly covers the noStitch path; stitched non-identity output remains covered by the earlier independent stitched reference test.
+- No production code change: the new matrix validates the current affine mapping without changing noise generation.
+- Validation: exact-head CI pending; no local Go test or Vet pass claimed.

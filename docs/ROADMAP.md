@@ -1067,3 +1067,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Validate the exact source-and-test HEAD with GitHub Actions Test and Vet.
 - [ ] Continue the open filterRes fractional-scale and shifted-origin reference matrix.
 - Status: implementation and regression cases committed; CI acceptance pending. This slice does not close the complete `feTurbulence` feature or claim a global protocol percentage.
+
+
+## 2026-12-21 — fractional filterRes noStitch coverage
+
+- [x] Add shifted and negative-origin cases with fractional anisotropic raster scale ratios.
+- [x] Verify mapped noise coordinates at fractional user-space positions.
+- [x] Compare both turbulence and fractalNoise noStitch raster output against the independent W3C pixel oracle.
+- [ ] Validate the combined source/test/documentation HEAD in GitHub Actions (Test and Vet).
+- [ ] Extend stitched non-identity output to fractional scale ratios and shifted raster origins.
+- Status: test coverage authored and grouped in `filter_test.go`; executable acceptance pending.

@@ -48819,6 +48819,82 @@ func TestSVGFilterTurbulenceRasterMappingPreservesNegativeFractionalNoiseCoordin
 	}
 }
 
+func TestSVGFilterTurbulenceNoStitchFractionalFilterResMatchesIndependentReference(t *testing.T) {
+	tests := []struct {
+		name string
+		deviceBounds image.Rectangle
+		rasterWidth, rasterHeight int
+	}{
+		{
+			name: "negative origin with fractional anisotropic scales",
+			deviceBounds: image.Rect(-13, 7, 4, 24),
+			rasterWidth: 23, rasterHeight: 11,
+		},
+		{
+			name: "shifted origin with independent fractional scales",
+			deviceBounds: image.Rect(-9, -5, 14, 8),
+			rasterWidth: 31, rasterHeight: 19,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			space, err := newSVGFilterRasterSpace(tt.deviceBounds, tt.rasterWidth, tt.rasterHeight)
+			if err != nil {
+				t.Fatalf("newSVGFilterRasterSpace: %v", err)
+			}
+			for _, fractal := range []bool{false, true} {
+				mode := "turbulence"
+				if fractal { mode = "fractalNoise" }
+				t.Run(mode, func(t *testing.T) {
+					cfg := turbulenceConfig{
+						frequencyX: 0.137, frequencyY: 0.219,
+						octaves: 5, seed: 73, fractal: fractal,
+						tile: space.rasterBounds,
+					}
+					mapped, err := mapSVGFilterTurbulenceToRaster(cfg, space)
+					if err != nil {
+						t.Fatalf("mapSVGFilterTurbulenceToRaster: %v", err)
+					}
+
+					// Confirm the fractional raster mapping preserves the
+					// underlying user-space noise coordinates at sample centers
+					// and interior fractional positions, including negative
+					// user-space origins.
+					for _, point := range [][2]float64{
+						{float64(tt.deviceBounds.Min.X) + 0.5, float64(tt.deviceBounds.Min.Y) + 0.5},
+						{float64(tt.deviceBounds.Min.X) + 3.375, float64(tt.deviceBounds.Min.Y) + 2.625},
+						{float64(tt.deviceBounds.Max.X) - 0.5, float64(tt.deviceBounds.Max.Y) - 0.5},
+					} {
+						rx, ry := space.userToRaster.point(point[0], point[1])
+						deviceX, deviceY := point[0]*cfg.frequencyX, point[1]*cfg.frequencyY
+						rasterX := (rx + mapped.offsetX) * mapped.frequencyX
+						rasterY := (ry + mapped.offsetY) * mapped.frequencyY
+						if math.Abs(deviceX-rasterX) > 1e-10 || math.Abs(deviceY-rasterY) > 1e-10 {
+							t.Fatalf("noise coordinate mismatch at %v: device=(%.17g,%.17g) raster=(%.17g,%.17g)",
+								point, deviceX, deviceY, rasterX, rasterY)
+						}
+					}
+
+					got := image.NewRGBA(space.rasterBounds)
+					renderTurbulence(got, mapped)
+					reference := newTurbulenceReferenceTable(mapped.seed)
+					for y := space.rasterBounds.Min.Y; y < space.rasterBounds.Max.Y; y++ {
+						for x := space.rasterBounds.Min.X; x < space.rasterBounds.Max.X; x++ {
+							want := renderTurbulenceReferencePixel(x, y, mapped, &reference)
+							actual := got.RGBAAt(x, y)
+							gotPixel := [4]uint8{actual.R, actual.G, actual.B, actual.A}
+							if gotPixel != want {
+								t.Fatalf("fractional filterRes %s pixel (%d,%d) = %v, independent W3C reference = %v",
+									mode, x, y, gotPixel, want)
+							}
+						}
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestSVGFilterPositiveFilterResTurbulence(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
 		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="16" filterRes="40 24">
