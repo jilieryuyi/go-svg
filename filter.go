@@ -2129,24 +2129,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			cfg, e := parseTurbulence(p, dst.Bounds())
 			if e != nil { return e }
 			cfg.stitch = strings.TrimSpace(p.attrs["stitchTiles"]) == "stitch"
+			primitiveToDevice, transformErr := svgFilterTurbulencePrimitiveToDevice(n, filter, filterMatrix, ids, budget)
+			if transformErr != nil { return transformErr }
+			cfg.sampleTransform, transformErr = svgFilterTurbulenceRasterToPrimitive(
+				primitiveToDevice, invocation.context.rasterSpace.rasterToUser)
+			if transformErr != nil { return transformErr }
+			cfg.useSampleTransform = true
 			if cfg.stitch {
-				// Stitch periodicity is still defined by the declared primitive
-				// tile. Keep the established raster mapping until its exact
-				// primitive-space period and subregion are carried end-to-end.
-				if hasFilterRes {
-					cfg, e = mapSVGFilterTurbulenceToRaster(cfg, invocation.context.rasterSpace)
-					if e != nil { return e }
-				}
-			} else {
-				primitiveToDevice, transformErr := svgFilterTurbulencePrimitiveToDevice(n, filter, filterMatrix, ids, budget)
+				cfg.tile, transformErr = svgFilterTurbulencePrimitiveTile(cfg.sampleTransform, primitiveRegion)
 				if transformErr != nil { return transformErr }
-				cfg.sampleTransform, transformErr = svgFilterTurbulenceRasterToPrimitive(
-					primitiveToDevice, invocation.context.rasterSpace.rasterToUser)
-				if transformErr != nil { return transformErr }
-				cfg.useSampleTransform = true
-				if !svgFilterTurbulenceSampleCoordinatesFit(cfg, invocation.context.rasterBounds()) {
-					return fmt.Errorf("SVG feTurbulence baseFrequency exceeds safe transformed coordinate range")
-				}
+			} else if !svgFilterTurbulenceSampleCoordinatesFit(cfg, invocation.context.rasterBounds()) {
+				return fmt.Errorf("SVG feTurbulence baseFrequency exceeds safe transformed coordinate range")
 			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
@@ -3653,6 +3646,41 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 }
 
 
+// svgFilterTurbulencePrimitiveTile maps the rasterized primitive subregion
+// back into primitive coordinates. The four transformed corners define the
+// conservative axis-aligned tile envelope used by the stitch frequency rules.
+func svgFilterTurbulencePrimitiveTile(rasterToPrimitive matrix, rasterTile image.Rectangle) (image.Rectangle, error) {
+	if rasterTile.Empty() || !rasterToPrimitive.finite() {
+		return image.Rectangle{}, fmt.Errorf("invalid SVG feTurbulence stitch tile")
+	}
+	corners := [][2]float64{
+		{float64(rasterTile.Min.X), float64(rasterTile.Min.Y)},
+		{float64(rasterTile.Max.X), float64(rasterTile.Min.Y)},
+		{float64(rasterTile.Min.X), float64(rasterTile.Max.Y)},
+		{float64(rasterTile.Max.X), float64(rasterTile.Max.Y)},
+	}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	for _, corner := range corners {
+		x, y := rasterToPrimitive.point(corner[0], corner[1])
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return image.Rectangle{}, fmt.Errorf("%w: invalid feTurbulence stitch tile transform", ErrUnsupportedTransform)
+		}
+		minX, maxX = math.Min(minX, x), math.Max(maxX, x)
+		minY, maxY = math.Min(minY, y), math.Max(maxY, y)
+	}
+	maxInt := float64(int(^uint(0) >> 1))
+	minInt := -maxInt - 1
+	if minX < minInt || minY < minInt || maxX > maxInt || maxY > maxInt {
+		return image.Rectangle{}, fmt.Errorf("%w: feTurbulence stitch tile exceeds integer range", ErrUnsupportedTransform)
+	}
+	tile := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxX)), int(math.Ceil(maxY)))
+	if tile.Empty() {
+		return image.Rectangle{}, fmt.Errorf("empty SVG feTurbulence primitive stitch tile")
+	}
+	return tile, nil
+}
+
 // svgFilterTurbulenceSampleCoordinatesFit validates all four raster corners
 // after the affine map. Each noise coordinate is affine, so its extrema over
 // the rectangular raster occur at a corner.
@@ -4003,7 +4031,13 @@ func turbulenceColorValue(sum float64, fractal bool) float64 {
 
 func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 	bounds := dst.Bounds()
-	tile := cfg.tile.Intersect(bounds)
+	// With an affine primitive-space sampler, stitch tile coordinates are
+	// expressed in the same primitive coordinate system as the noise field,
+	// not in the intermediate raster's pixel coordinates.
+	tile := cfg.tile
+	if !cfg.useSampleTransform || !cfg.stitch {
+		tile = tile.Intersect(bounds)
+	}
 	if tile.Empty() {
 		tile = bounds
 	}
