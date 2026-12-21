@@ -1725,3 +1725,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added an end-to-end SVG render regression to `filter_chain_region_test.go`: a fractional userSpaceOnUse region around a rectangle with `feFlood` must paint included pixel centers and leave exterior centers untouched.
 - Commit: `82d5a3944c7db367b6ef9fefeeae8b237cd316d6`. Existing grouped test file reused.
 - CI for this exact test commit is pending; earlier run #19009 does not include it. Coverage remains unaccepted until execution and reference comparison.
+
+
+## L2587 — Rotated final-render clipping regression
+
+- Added a rotated-target SVG render test for fractional `userSpaceOnUse` filter-region clipping. It asserts included and excluded final pixels after a 90-degree affine transform.
+- Commit: `54ca25828a1bad3f5c4861143eca9c80dad7577b`; reused `filter_chain_region_test.go`.
+- CI and reference-render validation are pending; no acceptance status advanced.
