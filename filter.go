@@ -2542,7 +2542,9 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  effectiveFilter, inheritErr := resolveSVGFilterInheritance(filter, ids)
  if inheritErr != nil { return image.Rectangle{}, inheritErr }
  filter = effectiveFilter
- units:=strings.TrimSpace(filter.attrs["filterUnits"]);if units==""{units="objectBoundingBox"};if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
+ units, unitsErr := parseFilterEnumAttribute(filter, "filterUnits", "objectBoundingBox")
+ if unitsErr != nil { return image.Rectangle{}, unitsErr }
+ if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
  // Validate explicit values before geometry can short-circuit an empty target.
  for _, key := range []string{"x","y","width","height"} {
   raw:=strings.TrimSpace(filter.attrs[key]);if raw==""{continue}
@@ -2771,10 +2773,8 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region requires a primitive node")
 	}
 	// Validate filter-level units even when clipping leaves no pixels to draw.
-	units := strings.TrimSpace(filter.attrs["primitiveUnits"])
-	if units == "" {
-		units = "userSpaceOnUse"
-	}
+	units, unitsErr := parseFilterEnumAttribute(filter, "primitiveUnits", "userSpaceOnUse")
+	if unitsErr != nil { return image.Rectangle{}, unitsErr }
 	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
 		return image.Rectangle{}, fmt.Errorf("unsupported primitiveUnits %q", units)
 	}
@@ -4321,8 +4321,9 @@ func filterPrimitiveDeviceRadii(m matrix, x, y float64, allowIsotropicRotation b
 }
 
 func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[string]*svgNode, budgets ...*temporarySurfaceBudget) (matrix, error) {
-	units := strings.TrimSpace(filter.attrs["primitiveUnits"])
-	if units == "" || units == "userSpaceOnUse" {
+	units, unitsErr := parseFilterEnumAttribute(filter, "primitiveUnits", "userSpaceOnUse")
+	if unitsErr != nil { return matrix{}, unitsErr }
+	if units == "userSpaceOnUse" {
 		// User-space primitive lengths are already expressed in the effective
 		// filter coordinate system. They do not depend on target geometry.
 		return m, nil
