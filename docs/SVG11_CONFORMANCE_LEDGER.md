@@ -412,3 +412,12 @@ Normative source: [SVG 1.1 Second Edition, Appendix O (Feature Strings)](https:/
 Added table-driven regression coverage for SVG 1.1 requiredFeatures tokenization and all-of matching: supported singleton and repeated tokens, tab/CR/LF/space separators, unsupported tokens in either position, comma non-separator behavior, case sensitivity, empty and whitespace-only lists. Tests are grouped in the existing `svg2image_test.go`.
 
 **Classification:** regression cases authored; exact-HEAD execution pending. This validates list semantics for the one currently advertised Shape URI and does not expand the advertised feature set.
+
+
+### ConditionalProcessing — restrict feature/extension separators to SVG list-of-strings whitespace (2026-12-21)
+
+A targeted conformance audit found that the shared whitespace predicate also treated form-feed as a separator. SVG 1.1 `list-of-strings` defines separators as space, tab, line feed, and carriage return only. Updated the conditional-processing list tokenizer accordingly; form-feed can no longer split `requiredFeatures` or `requiredExtensions` tokens. Added regressions to the existing `svg2image_test.go`.
+
+Normative references: [SVG 1.1 §5.8.3](https://www.w3.org/TR/SVG11/struct.html#RequiredFeaturesAttribute), [SVG 1.1 Basic Data Types — list-of-strings](https://www.w3.org/TR/SVG11/types.html).
+
+**Classification:** implementation and regression tests committed; exact-HEAD CI pending.

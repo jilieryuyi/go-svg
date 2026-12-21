@@ -814,3 +814,10 @@ Last updated: 2026-12-21
 - Added table-driven tests for SVG 1.1 requiredFeatures whitespace-separated all-of behavior and fail-closed edge cases.
 - Test placement: existing `svg2image_test.go`.
 - Exact-HEAD CI execution pending; no verified-coverage increase until successful.
+
+
+## 2026-12-21 — L2504 list whitespace conformance fix
+
+- Corrected conditional-processing tokenization to use the four SVG list-of-strings whitespace characters, excluding form-feed.
+- Added grouped `requiredFeatures` and `requiredExtensions` regressions in `svg2image_test.go`.
+- Exact-HEAD CI pending.

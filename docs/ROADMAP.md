@@ -1492,3 +1492,10 @@
 - Added table-driven cases for SVG whitespace tokenization and all-of semantics, including mixed supported/unsupported URIs, URI case sensitivity, comma handling, and empty lists.
 - Kept the tests in `svg2image_test.go`; no new test file.
 - **Status:** tests committed; exact-HEAD CI pending. Feature support scope remains limited to the verified Shape feature string.
+
+
+## L2504 — ConditionalProcessing: exact list-of-strings whitespace (2026-12-21)
+
+- Corrected the feature/extension list separator predicate: only U+0020, U+0009, U+000A, and U+000D are separators; form-feed is not.
+- Added regressions for both `requiredFeatures` and `requiredExtensions` so form-feed cannot split URI tokens.
+- **Status:** implementation and tests committed; exact-HEAD CI pending. SVG 1.1 overall coverage remains unchanged pending the run.
