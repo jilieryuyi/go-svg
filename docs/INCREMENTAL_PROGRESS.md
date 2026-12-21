@@ -3472,3 +3472,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The change follows the primitive-space Stitch implementation and keeps all turbulence tests in the existing `filter_test.go`.
 - **Validation:** not run locally. The Actions run for the implementation commit was cancelled by GitHub before execution; the latest test-bearing commit is pending/queued. No pass is claimed.
 - **Next:** validate exact primitive-space periodicity across transformed X/Y tile vectors, then address any CI failures when a run is actually scheduled.
+
+
+## L2854 — Shifted-origin Stitch periodicity regression (2026-12-22)
+
+- Added `TestTurbulenceStitchWrapsAtShiftedPrimitiveTileOriginAcrossOctaves` to the existing `filter_test.go`.
+- Checks horizontal and vertical noise periodicity for a non-zero, negative-X primitive tile origin, all four channels, and four octave wrap configurations.
+- Keeps the regression in the existing turbulence test group; no new test file.
+- **Validation:** authored but not executed locally. Latest exact-head Actions run must be checked; earlier queued runs were repeatedly cancelled before execution.
+- **Next:** use the new tests to validate the affine Stitch path; add reference fixtures for transformed raster vectors and verify filterRes density invariance.
