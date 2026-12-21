@@ -2900,3 +2900,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This is static review only; it does not substitute for running `go test`. No production root cause is established from source inspection alone.
 - Actions API still reports #19025 (`50840135458`, SHA `3f3178b8`) in_progress with Test job active and no updated timestamp since 2026-12-21 16:01:50Z; #19026 (`50841363605`, SHA `3269a8f6`) remains pending with no jobs returned. Both appear stalled; neither has a result.
 - Continue to treat the staged regression as unverified. Next action is obtain a runnable exact-head validation path or runner result, then use the first failing stage. Do not claim CI success or mark the Background item complete.
+
+
+## L2621 — CI #19025 completed with broad failures; staged checkpoints still running (2026-12-22)
+
+- Run #19025 (`50840135458`, code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`) completed with `failure`. Its test job emitted 2,886 `--- FAIL:` records. Earliest failures cluster in BackgroundAlpha/BackgroundImage region sampling, composed affine + filterRes behavior, nested feImage/Pattern snapshot isolation, failure rollback, and the staged repeated-lookup test. It also contains ClipPath and Use/nested SVG failures later in the suite.
+- Key repeated-lookup result remained transparent `{0,0,0,0}` instead of expected premultiplied `{25,5,10,32}`. The new staged test commit `3269a8f6d8897d7450befa64e143648a0d2b4752` is being checked by #19026 (`50841363605`); Test job `156916034523` is in_progress, while the run metadata has not refreshed since 16:07:12Z. No staged checkpoint verdict is available yet.
+- Do not interpret the large failure count as one root cause. Keep Background input capture/materialization, nested context ownership, region sampling, cache lifetime, and allocation rollback as separate fault families. No production change is made without an isolated failing boundary.
+- #19025 is definitively failed; #19026 remains unverified. The Background protocol/conformance items remain open.
