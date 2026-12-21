@@ -1267,3 +1267,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The test continues to compare distinct objectBoundingBox KUL values, but now exercises the real renderer with filterRes rasterization enabled, covering the combined filterRes → primitiveUnits transform → explicit KUL lattice path.
 - Test commit: `cf9a9739fbb0655fb5f3ad61bf7758f567e6faa7`.
 - **Plan status:** direct affine composition — authored; public Render objectBoundingBox KUL with filterRes — authored, CI pending. Full SVG protocol coverage remains open.
+
+
+## L2538 — feConvolveMatrix lattice invalid-input and allocation-budget guards (2026-12-21)
+
+- Added table-driven cases to the existing `filter_convolve_lattice_test.go` module test group.
+- Covers singular and non-finite raster transforms; zero, negative, and infinite kernel-unit values; and a tiny but invertible raster transform whose inverse lattice would exceed the temporary-pixel budget.
+- The oversized case asserts the specific `ErrTemporaryPixelLimit` sentinel rather than merely accepting any error.
+- Test commit: `dc0e5e6ecfc291453b5eae672aa608e8b637b48e`.
+- **Plan status:** lattice input validation and oversized allocation rejection — regression tests authored, CI pending. This tests the shared lattice constructor used by filter sampling; the full renderer error propagation and cleanup paths remain to be audited.
