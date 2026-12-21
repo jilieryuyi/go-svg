@@ -8368,18 +8368,18 @@ func TestNestedUseFractionalViewportPlacementMatchesExplicitExpansion(t *testing
 		<use href="#fractional-source-b" x="39.625" y="22.25"/>
 	</svg>`
 	const referenceSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="76" height="46">
-		<svg x="8.25" y="7.5">
+		<g transform="translate(8.25 7.5)">
 			<svg x="0.5" y="-0.25" width="13.5" height="11.5"
 				viewBox="-2.5 1.25 9 7.5" preserveAspectRatio="none">
 				<rect x="-8" y="-6" width="24" height="22" fill="darkorange"/>
 			</svg>
-		</svg>
-		<svg x="39.625" y="22.25">
+		</g>
+		<g transform="translate(39.625 22.25)">
 			<svg x="-0.375" y="0.625" width="12.25" height="10.75"
 				viewBox="3.5 -2.25 7.25 8.5" preserveAspectRatio="none">
 				<rect x="-5" y="-8" width="24" height="24" fill="mediumseagreen"/>
 			</svg>
-		</svg>
+		</g>
 	</svg>`
 
 	combined, err := Render([]byte(combinedSVG), Options{Width: 76, Height: 46})
