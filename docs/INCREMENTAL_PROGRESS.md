@@ -3518,3 +3518,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added focused tests for fractional/non-origin numeric geometry and fallback behavior. Updated the affine public-render fixture to use explicit primitive geometry, covering both ordinary and filterRes rendering with a rotated/sheared target.
 - **Validation:** code and tests committed; no local test execution available. Actions remained pending/queued before this batch. Check the new run for actual Test/Vet results.
 - **Next:** resolve omitted/percentage primitive regions in exact primitive coordinates (including userSpaceOnUse/objectBoundingBox percentage rules), then add pixel-level seam comparisons for rotated/sheared targets.
+
+
+## L2859 — Harden declared primitive tile integer conversion (2026-12-22)
+
+- Tightened finite/range checks before converting explicit primitive-space tile coordinates to Go ints. Rejects the upper representable boundary where float64 rounding can otherwise turn MaxInt into 2^63 and make conversion unsafe.
+- Added an overflow regression case to the existing `filter_test.go`.
+- **Validation:** committed but not executed locally; latest Actions run remains pending without a job record. Do not treat this as a passing test.
