@@ -427,3 +427,9 @@ cause. Diagnose each against the exact source and failing assertion before editi
 
 - Added two same-module tests in `background_test.go` for unavailable nested `enable-background:new` scope shadowing and for `seedCurrentBackgroundScope` refusing to cross an unavailable intermediate new scope. The tests also assert ancestor snapshot immutability and allocation/generation accounting.
 - Commit `e3a9440`; exact-head CI #19027 (`50842695024`) is pending. #19026 remains in progress/stalled. Do not infer success until the runner reports Test and Vet.
+
+
+## L2623 — Background capture investigation and CI blockage
+
+- Static trace confirms the intended stages: enter/seed scope, capture descendant into a temporary layer, publish layer into the new-scope surface, optionally snapshot isolated accumulate content, then pin Background inputs at filter invocation entry.
+- Root cause for the repeated BackgroundImage transparency failure remains unconfirmed. CI #19026 has no fresh update since `16:07:12Z`; #19027 is pending. Preserve exact-head validation requirement and do not claim success.
