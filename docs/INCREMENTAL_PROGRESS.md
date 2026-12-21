@@ -2368,3 +2368,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Audited channel selectors/defaults, unpremultiplied RGB sampling, zero-alpha map behavior, signed scale, bilinear source sampling, finite map/source boundaries, color interpolation, and affine displacement transforms.
 - Existing tests cover R/G/B/A selection, partial and zero alpha, color-space conversion, negative scale, non-zero origins, out-of-bounds samples, rotation/reflection/shear/non-uniform scale, and transformed region cropping. No duplicate tests added.
 - Status: source/test audit complete; CI validation pending; no coverage-completion claim.
+
+
+## L2579 — feConvolveMatrix preserveAlpha/bias normative cross-check (2026-12-21)
+
+- Cross-checked the implementation against Filter Effects Level 1 §9.9: color output adds `bias * alpha(x,y)`; with `preserveAlpha=true`, alpha is the source pixel alpha. Existing `writeConvolvePixel` logic and tests match this rule; the suspected extra-alpha multiplication is not a bug.
+- Existing tests cover unpremultiplication, preserved center alpha, bias scaling, source-opacity variation, KUL/non-KUL, edge modes, target offsets, signed kernels and linearRGB.
+- Status: formula audit complete, no code change; exact-HEAD CI pending.
