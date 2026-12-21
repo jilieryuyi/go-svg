@@ -259,6 +259,27 @@ func filterImageHref(attrs map[string]string) string {
 	return strings.TrimSpace(attrs["xlink:href"])
 }
 
+
+// svgFilterFeImageTargetIsNonRenderable reports fragment targets that define
+// reusable resources or metadata rather than graphics to be painted by
+// feImage. SVG permits an feImage fragment to identify a non-graphics
+// element; that reference contributes a transparent image, not a render error.
+func svgFilterFeImageTargetIsNonRenderable(target *svgNode) bool {
+	if target == nil {
+		return true
+	}
+	switch target.name {
+	case "defs", "metadata", "title", "desc", "style", "script",
+		"linearGradient", "radialGradient", "stop", "pattern", "clipPath",
+		"mask", "marker", "filter", "cursor", "color-profile",
+		"font", "font-face", "glyph", "missing-glyph", "hkern", "vkern",
+		"view", "animate", "animateMotion", "animateTransform", "set":
+		return true
+	default:
+		return svgFilterPrimitiveElement(target.name)
+	}
+}
+
 // isSVGDataURI reports whether href uses the case-insensitive data URI scheme.
 func isSVGDataURI(href string) bool {
 	return len(href) >= len("data:") && strings.EqualFold(href[:len("data:")], "data:")
@@ -1891,6 +1912,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if id == "" { return fmt.Errorf("SVG feImage requires a valid internal fragment or supported image data URI") }
 				target := ids[id]
 				if target == nil { return fmt.Errorf("unresolved SVG feImage reference %q", href) }
+				if svgFilterFeImageTargetIsNonRenderable(target) {
+					// Resource-definition elements (for example gradients and
+					// clipPaths) do not paint when referenced as feImage content.
+					// Publish a transparent primitive result without descending
+					// into their resource children.
+					out, release, err = allocatePrimitiveSurface()
+					if err != nil { return err }
+					break
+				}
 				if useStack == nil { useStack = make(map[string]bool) }
 				stackKey := "feImage:" + id
 				if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
