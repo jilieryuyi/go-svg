@@ -144,7 +144,9 @@
 
 ### DEV-008：合并 feConvolveMatrix 测试文件，减少同模块文件碎片
 
-- 状态：**计划中**
+- 状态：**测试组织调整已提交；精确 HEAD CI 待完成**
+- 提交：`ccecca591a2ea425f7c79603a8afcbed66866226`。
+- 完成：24 个测试函数从 `filter_convolve_alpha_test.go`、`filter_convolve_edge_test.go`、`filter_convolve_lattice_test.go` 移入既有 `filter_test.go`；三个独立文件已删除；无生产代码/断言改动。
 - 目标：将 `filter_convolve_alpha_test.go`、`filter_convolve_edge_test.go`、`filter_convolve_lattice_test.go` 中的测试并入现有 `filter_test.go`，删除三个仅包含同一 Filter Effects 子模块测试的独立文件。
 - 原则：只调整测试组织，不改生产代码、不改断言语义、不减少用例；确保所需 imports 已由 `filter_test.go` 覆盖；保持所有卷积测试仍可按既有测试名单独运行。
 - 验收：检查合并前后测试函数数量一致；检查无重复声明、无遗漏；gofmt；精确 HEAD 的 CI 中 `go test ./...` 与 `go vet ./...` 通过。若 CI 报错，继续修复，不中断后续开发。
@@ -154,5 +156,5 @@
 
 - 状态：**持续跟踪**
 - 证据：Run #19187（SHA `9e3b18fa5b81c3916cdb43fc0d59633459af9c9e`）Test 失败、Vet 通过；失败簇包括 Background/Filter 与嵌套 feImage/Pattern、ClipPath、Use/viewport、几何等模块，不能归因于单个卷积改动。
-- 最新可见运行：#19197（SHA `878cab3d062d7f74eeab69875febc4e4177444bc`）为 pending 且无 jobs；当前 HEAD `8fe98d197ccd6459ab5766f96f28a5b216907feb` 是文档记录提交，workflow 忽略纯 Markdown push，因此没有针对文档 HEAD 的新测试运行。
+- 最新可见运行：#19198（SHA `ccecca591a2ea425f7c79603a8afcbed66866226`）为 pending；目前尚未取得 job 执行结果。此前 #19197 已被取消。
 - 处理：先完成 DEV-008 后由代码提交触发 CI；检查 Test 与 Vet 的实际结果，若失败提取精确日志，按模块分组复现并修复。不得把旧 SHA 失败直接当成当前 HEAD 失败，也不得把 pending/cancelled 记作通过。
