@@ -3019,3 +3019,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Corrected `TestCombinedBackgroundInputsRefreshAfterFilterFailure`: no-`filterRes` BackgroundImage borrows the immutable backdrop and does not allocate a second copy. Updated the injected budget so BackgroundAlpha plus the first primitive fit, and the second primitive output is the intended failing allocation.
 - Corrected `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop`'s standalone SourceGraphic probe by setting the SVG namespace URI on its synthetic `rect`; otherwise it is correctly excluded from rendering.
 - Commits: `01503261`, `f3cb7add`. Exact-head CI #19037 pending, no job result yet.
+
+
+## L2636 — CI #19030 artifact review and #19037 execution started (2026-12-22)
+
+- Retrieved the `go-ci-diagnostics` artifact from #19030 (`50845248263`, SHA `08dd7d65`). `go-test.log` contains 1,533 top-level failure records; `go-vet.log` is empty and the job reports Vet success. Failures span multiple independent modules; this is not one root cause.
+- Background-family signatures include composed affine/filterRes BackgroundAlpha and BackgroundImage pixel mismatches, nested SVG viewport capture leaking outside its viewport, and nested feImage/Pattern snapshot/gap/caller-surface isolation failures. #19030 predates commits `01503261` and `f3cb7add`, so its old budget and unnamespaced SourceGraphic-probe failures need exact-head recheck.
+- Exact-head Run #19037 (`50847654416`, SHA `f3cb7add692cd7917f72346d589d493b90339ca5`) is now `in_progress`: Test running, Vet pending. No result claimed.
+- No production code changed in this diagnostic pass. Next: wait for #19037; if affine filterRes failures remain, trace the raster-to-user/device transform and sampling centers with a minimal test before changing implementation. Continue with viewport publication and nested feImage/Pattern ownership as separate work items.
