@@ -1718,3 +1718,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added rotation and shear cases to `filter_chain_region_test.go`, validating inverse-composed-transform inclusion and exclusion for fractional filter boundaries. Reused the existing test group.
 - Commit: `ccdb24cfb1cbf433cfc1896600cd7b2a4a9f5679`.
 - CI: previous exact-head run #19008 was queued for `0ee1694`; this test commit supersedes it and needs its own exact-SHA validation. No passing result claimed.
+
+
+## L2586 — Final-render fractional filter clipping regression
+
+- Added an end-to-end SVG render regression to `filter_chain_region_test.go`: a fractional userSpaceOnUse region around a rectangle with `feFlood` must paint included pixel centers and leave exterior centers untouched.
+- Commit: `82d5a3944c7db367b6ef9fefeeae8b237cd316d6`. Existing grouped test file reused.
+- CI for this exact test commit is pending; earlier run #19009 does not include it. Coverage remains unaccepted until execution and reference comparison.
