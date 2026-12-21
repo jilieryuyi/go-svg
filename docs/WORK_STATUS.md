@@ -1516,3 +1516,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI: exact-HEAD result not yet available/observed. Local test execution was blocked because the environment cannot resolve github.com; the commit must be validated by Actions before the change is considered complete.
 - Remaining blockers: Pattern transparent gaps; nested feImage cache and retry isolation; viewport contribution outside clip; filter region/mask composition; transformed backdrop region mapping; temporary-surface budget expectations.
 - Next: inspect the workflow for `30d7f927`, triage all new failures, and revise implementation without weakening tests. Test grouping remains in existing `background_test.go` / `filter_test.go`.
+
+
+## L2607 correction (2026-12-21)
+
+- L2606's use of `pushBackgroundSnapshot` was re-evaluated and found insufficient: it creates a mutable working scope, and SourceGraphic rendering may accumulate into it. That approach is superseded, not considered a validated fix.
+- Current `main` implementation (`48f423ffbf5b9b657f23543d817255241a8ffbdc`) copies the active entry backdrop into an invocation-owned budgeted raster before SourceGraphic traversal, and pins the no-frame/available-frame decision for the entire filter invocation.
+- The raster release callback is owned by `svgFilterRasterInvocation`, including error paths. Exact-HEAD CI is pending; do not mark this complete until test and vet jobs finish.
