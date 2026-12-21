@@ -57088,8 +57088,9 @@ func TestSVGLightingKeepsCallerBackdropAcrossNestedPatternFilter(t *testing.T) {
 				innerFilter, patternFilter := "", ""
 				if nestedBackdropRead {
 					innerFilter = `<filter id="pattern-backdrop">
-						<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
-						<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+						<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply" result="background-image-probe"/>
+						<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="background-alpha-probe"/>
+						<feComposite in="SourceGraphic" in2="SourceGraphic" operator="over"/>
 					</filter>`
 					patternFilter = `filter="url(#pattern-backdrop)"`
 				}
