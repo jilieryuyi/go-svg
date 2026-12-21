@@ -557,3 +557,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Existing tests cover selected channels and defaults/invalid values, half-transparent saturated RGB unpremultiplication, zero-alpha map transparency, RGB-vs-alpha selector boundaries, sRGB/linearRGB channel sampling, negative scale, non-zero origins, finite source/map bounds, rotation/reflection/shear, non-uniform scale, and transformed filter-region cropping. No redundant test was added.
 - **Status:** implementation/test audit complete; CI validation remains pending. No new conformance credit is assigned solely from inspection.
 - **Next:** inspect `feConvolveMatrix` preserveAlpha and edgeMode semantics against its existing focused tests, then prioritize any uncovered normative case.
+
+
+## L2579 — feConvolveMatrix preserveAlpha/bias formula audit (2026-12-21)
+
+- Compared `writeConvolvePixel` and both pixel-grid/kernelUnitLength sampling paths with Filter Effects Level 1 §9.9. The normative color formula adds `bias * alpha(x,y)`; when `preserveAlpha=true`, `alpha(x,y)` is the source pixel alpha. The implementation's bias term and final re-premultiplication therefore intentionally produce the tested alpha-squared factor in premultiplied storage; the initial concern was a false positive, not a defect.
+- Existing tests already exercise preserveAlpha unpremultiplication, center-alpha preservation, bias scaling, alpha independence across source opacity values, KUL and non-KUL paths, signed kernels, edge modes, target offsets, and linearRGB.
+- **Status:** normative formula cross-check complete; no code change required. Exact-HEAD CI remains pending.
+- **Next:** prioritize uncovered primitive-region and input-sampling interactions rather than duplicating the preserveAlpha/bias cases.
