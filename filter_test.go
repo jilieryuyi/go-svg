@@ -58595,3 +58595,57 @@ func TestSVGFilterObjectBoundingBoxEmptyInputAfterNonOriginFilterClip(t *testing
 		t.Fatalf("empty clipped objectBoundingBox input = %v, want empty", got)
 	}
 }
+
+
+// L2552: objectBoundingBox primitive dimensions accept signed origins and
+// oversized percentages, while non-positive extents produce an empty region.
+func TestSVGFilterObjectBoundingBoxSignedAndOversizedPrimitiveRegion(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "30", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	cases := []struct {
+		name  string
+		attrs map[string]string
+		want  image.Rectangle
+	}{
+		{
+			name: "negative origins and oversized percentages clip to viewport",
+			attrs: map[string]string{"x": "-50%", "y": "-25%", "width": "200%", "height": "150%"},
+			want: image.Rect(0, 15, 55, 45),
+		},
+		{
+			name: "negative width is empty",
+			attrs: map[string]string{"x": "0%", "y": "0%", "width": "-10%", "height": "100%"},
+			want: image.Rectangle{},
+		},
+		{
+			name: "negative height is empty",
+			attrs: map[string]string{"x": "0%", "y": "0%", "width": "100%", "height": "-10%"},
+			want: image.Rectangle{},
+		},
+		{
+			name: "zero extent remains empty",
+			attrs: map[string]string{"x": "0%", "y": "0%", "width": "100%", "height": "0%"},
+			want: image.Rectangle{},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feFlood", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, viewport, target, filter, primitive,
+				identity(), nil, 100, 100,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("objectBoundingBox primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
