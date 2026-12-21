@@ -1314,6 +1314,28 @@ func TestZeroLengthDashEventsRespectLineCap(t *testing.T) {
 // SVG 2 §13.5.4 requires a zero-length square cap to align with the
 // effective path tangent. A diagonal path distinguishes that square from an
 // incorrectly axis-aligned fallback square.
+func TestPathTangentAtPointAfterDisambiguatesSelfIntersection(t *testing.T) {
+	path := []pathPoint{{0, 0}, {10, 10}, {0, 10}, {10, 0}}
+	point := pathPoint{5, 5}
+	first, firstDistance, ok := pathTangentAtPointAfter(path, point, 0)
+	if !ok {
+		t.Fatal("first self-intersection occurrence was not found")
+	}
+	if first.x < 0.7 || first.y < 0.7 {
+		t.Fatalf("first occurrence tangent = (%g,%g), want positive diagonal", first.x, first.y)
+	}
+	second, secondDistance, ok := pathTangentAtPointAfter(path, point, firstDistance+1)
+	if !ok {
+		t.Fatal("second self-intersection occurrence was not found")
+	}
+	if second.x < 0.7 || second.y > -0.7 {
+		t.Fatalf("second occurrence tangent = (%g,%g), want down-right diagonal", second.x, second.y)
+	}
+	if secondDistance <= firstDistance {
+		t.Fatalf("second occurrence distance %g did not follow first %g", secondDistance, firstDistance)
+	}
+}
+
 func TestPathTangentAtPointPrefersForwardSegmentAtVertex(t *testing.T) {
 	path := []pathPoint{{0, 0}, {10, 0}, {10, 0}, {10, 10}}
 	got, ok := pathTangentAtPoint(path, pathPoint{10, 0})
