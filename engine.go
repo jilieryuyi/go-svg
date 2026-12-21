@@ -9147,6 +9147,7 @@ func splitDashRunsDetailed(pts []pathPoint,closed bool,pattern []float64,offset 
    }
   }
   pathDistance+=length
+  if math.IsInf(pathDistance,0)||math.IsNaN(pathDistance){return nil}
  }
  if on&&len(current)>1{runs=append(runs,dashRun{points:current,startDistance:currentStartDistance,endDistance:pathDistance})}
  // Keep dash intervals separate at the closed-path seam. SVG 2 computes
