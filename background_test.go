@@ -15129,6 +15129,53 @@ func TestSharedPatternFastPathIsClearedBetweenSiblingBackgroundScopes(t *testing
 
 // Consolidated from background_snapshot_test.go
 
+
+func TestBackgroundCaptureFailureRollsBackNewOwnerSurface(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	for _, tc := range []struct {
+		name string
+		used int64
+		transform matrix
+		wantErr bool
+	}{
+		{name: "layer allocation failure", used: maxTemporarySurfacePixels - 4, transform: identity(), wantErr: true},
+		{name: "child render failure", transform: matrix{a: math.NaN(), d: 1}, wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{usedPixels: tc.used}
+			restore := budget.pushBackgroundScope(enableBackground{
+				mode: enableBackgroundNew, regionValid: true,
+			})
+			defer restore()
+			owner := budget.background
+			generation := owner.generation
+			dst := image.NewRGBA(bounds)
+			dst.SetRGBA(0, 0, color.RGBA{R: 7, G: 11, B: 13, A: 17})
+			before := append([]byte(nil), dst.Pix...)
+			err := renderNodeWithBackgroundCapture(dst,
+				&svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}},
+				svgStyle{}, tc.transform, nil, nil, nil,
+				make(map[string]bool), make(map[string]bool), budget)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("capture error = %v, wantErr %t", err, tc.wantErr)
+			}
+			if err == nil {
+				t.Fatal("failure fixture unexpectedly rendered successfully")
+			}
+			if owner.surface != nil || owner.release != nil || owner.generation != generation {
+				t.Fatalf("failed capture retained owner state: surface=%p release=%t generation=%d, want nil/nil/%d",
+					owner.surface, owner.release != nil, owner.generation, generation)
+			}
+			if budget.usedPixels != tc.used {
+				t.Fatalf("temporary pixels after failed capture = %d, want %d", budget.usedPixels, tc.used)
+			}
+			if !bytes.Equal(dst.Pix, before) {
+				t.Fatal("failed capture partially published destination pixels")
+			}
+		})
+	}
+}
+
 func TestBackgroundSnapshotSecondAllocationFailureRollsBackLazyOwnerSurface(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	baseline := maxTemporarySurfacePixels - 4
