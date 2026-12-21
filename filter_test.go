@@ -59894,3 +59894,32 @@ func TestParseConvolveMatrixAcceptsFiniteKernelCoefficientsOutsideArbitraryCap(t
 		t.Fatalf("parsed kernel = %v, want [17 -32]", kernel)
 	}
 }
+
+
+func TestConvolveMatrixExtremeDivisorRatioSaturatesWithoutNaN(t *testing.T) {
+	// The smallest positive float64 divisor is valid and non-zero. Dividing
+	// ordinary channel sums by it must saturate channels rather than turn
+	// the result into NaN/zero through an intermediate overflow.
+	const divisor = 5e-324
+	bounds := image.Rect(0, 0, 1, 1)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(0, 0, color.RGBA{R: 64, G: 32, B: 16, A: 255})
+
+	t.Run("raster", func(t *testing.T) {
+		dst := image.NewRGBA(bounds)
+		convolveMatrixRGBA(dst, src, []float64{1}, 1, 1, divisor, 0, 0, 0, "duplicate", false)
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 255, G: 255, B: 255, A: 255}) {
+			t.Fatalf("extreme-divisor convolution = %#v, want saturated opaque white", got)
+		}
+	})
+
+	t.Run("kernelUnitLength", func(t *testing.T) {
+		dst := image.NewRGBA(bounds)
+		convolveMatrixRGBAWithUnitLength(dst, src, []float64{1}, 1, 1,
+			divisor, 0, 0, 0, "duplicate", false,
+			matrix{a: 1, d: 1}, matrix{a: 0, b: 0})
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 255, G: 255, B: 255, A: 255}) {
+			t.Fatalf("extreme-divisor KUL convolution = %#v, want saturated opaque white", got)
+		}
+	})
+}
