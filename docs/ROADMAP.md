@@ -1692,7 +1692,7 @@ This batch prioritizes executable evidence over nominal feature counts. CI failu
 
 | ID | Work item | Status | Completion |
 |---|---|---|---:|
-| REC-01 | Recheck exact-head CI for the initialized-style Background SourceGraphic probe; inspect diagnostics and close only the confirmed fixture/runtime issue | Run #19038 Test in progress | 50% |
+| REC-01 | Recheck exact-head CI for the initialized-style Background SourceGraphic probe; inspect diagnostics and close only the confirmed fixture/runtime issue | Older SHA #19038 failed; latest #19041 pending | 50% |
 | REC-02 | Establish a minimal affine nested-SVG filterRes backdrop edge fixture and normative sampling/clip contract before changing production sampling | Parity regression committed; exact-head CI pending | 55% |
 | REC-03 | Trace and correct nested SVG viewport backdrop publication/leakage with grouped background_test.go coverage | Fix committed; included in #19041 pending run | 65% |
 | REC-04 | Isolate nested feImage/Pattern snapshot ownership, transparent-gap handling, cache generation/owner cleanup, and retry rollback | Alpha-gap expectation corrected; cache/retry issues open | 10% |
@@ -1728,3 +1728,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - The nested Pattern gap regression combined `BackgroundAlpha` with `feComposite operator="in"`. The expected transparent-gap preservation was inconsistent with the alpha gate: a zero-alpha backdrop sample must remove the SourceGraphic at that location.
 - Corrected the existing `background_test.go` expectation; no new test file. Source SHA `5e57f8f2` is under CI #19041.
 - This does not close the broader REC-04 cache/retry defects. Static Pattern successful-retry publication and nested generation/owner isolation remain open. REC-04 10%.
+
+
+### REC-01 / REC-03 CI reconciliation (2026-12-22)
+
+- #19038 failed on its old source SHA; it cannot validate the newer nested viewport fix or the latest affine/test changes. #19041 is the current validation run for source SHA `5e57f8f2` and remains pending with no job yet.
+- Keep REC-01 and REC-03 open. Do not count older failure logs as evidence that later fixes failed or passed.
