@@ -1404,3 +1404,10 @@
 - Added pixel comparisons for namespace-qualified `s|symbol`, `:nth-of-type(1)`, and `:first-of-type` selector application to feImage-referenced Symbol instances.
 - Fixtures use stylesheet `overflow: visible` against presentation attribute `overflow="hidden"`, and compare to explicit visible overflow.
 - Commit `01babe5`; exact-head Test/Vet and independent browser comparison pending.
+
+
+## 2026-12-21 — L2531 selector implementation audit and CI gate
+
+- Audited CSS type selector, namespace-qualified selector, and type-position pseudo matching against the feImage Symbol clone path.
+- Confirmed the intended source-type identity is consulted in these matching paths; did not claim full selector-tree/shadow-tree conformance.
+- Run #18728 (job 156473580950) remains queued; no steps have executed. Deferred further code pushes until this validation starts/completes, to avoid cancelling the queued run.
