@@ -2410,3 +2410,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Extended the existing affine nested-SVG BackgroundAlpha regression in `background_test.go` to run both ordinary device raster and `filterRes="8 8"`.
 - Preserves checks for the transformed enable-background region, including visible overflow outside the capture region.
 - Commit: `9eee8b26`. Status: authored; exact-HEAD CI/local execution pending.
+
+
+## L2585 — Transformed nested BackgroundImage with filterRes (2026-12-21)
+
+- Extended `TestComposedAffineNestedSVGRegionScopesBackgroundImage` in the existing `background_test.go` to compare ordinary raster and `filterRes="8 8"` under the same nested affine transform and bounded `enable-background="new"` scope.
+- Checks a pixel inside the transformed backdrop region uses BackgroundImage and a pixel outside remains the unfiltered lime source.
+- Commit: `481a1246`. Status: authored; exact-HEAD CI/local execution pending.
