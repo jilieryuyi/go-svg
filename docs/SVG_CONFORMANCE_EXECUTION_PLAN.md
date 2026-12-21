@@ -1880,3 +1880,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added positive/negative fractional boundaries, fractions below one, exponent-form fractions, and an integer-valued decimal notation case.
 - Commits: `26c6471675c642734afd402268fb3eb75537fe5c`, `ce484c29fb58b3b505910dc576328048c074e480`, `ccd0dc484dd1da88ad24cb8104a20818d1692d79`.
 - Existing `filter_test.go` only; no production code or new test file. Formatting and execution gates remain pending.
+
+## DEV-016 — comma-wsp grammar assertions (2026-12-22)
+
+- Corrected tests to match SVG's `number-optional-number` and number-list grammar: adjacent signs do not substitute for comma-wsp separators.
+- `order=2 10` and `2e0 3` are valid dimensions; mismatched kernel coefficient counts are handled by the SVG 2 pass-through rule rather than mislabeled as lexical errors.
+- Existing `filter_test.go` only; no production code or new test file. Commits: `7285484d9c9a412b7dd0382c781f92d4f88474c1`, `804c8dca35ae3e52fdad65ac6760757759130d8a`.
+- CI #19205 on earlier SHA `1730517`: `go test ./...` failed; `go vet ./...` succeeded. Multiple unrelated existing Use/Filter rendering/resource tests also failed. Current revisions require a fresh run.
