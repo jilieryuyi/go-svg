@@ -16278,3 +16278,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added regression tests for namespace-qualified and type-positional CSS selectors on Symbol instances.
 - These are test inventory additions only; exact-head execution and independent reference-renderer validation are pending. No verified coverage credit is awarded.
+
+
+## 2026-12-21 — Selector source audit (L2531)
+
+- Reviewed the implementation paths for CSS type selectors, namespace-qualified type selectors, and type-position pseudo selectors used by feImage Symbol clones.
+- This is source inspection only, not an executed conformance result. Run #18728 remains queued; exact-head Test/Vet and independent browser/reference validation remain pending. No coverage credit is awarded.
