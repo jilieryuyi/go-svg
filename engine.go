@@ -11350,6 +11350,18 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		clip:=ids[ref]
 		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
+		// SVG 1.1 §14.3.5 leaves a clipPath undefined when a direct <use>
+		// child references a non-geometry element. Treat that resource as
+		// unusable and ignore the clipping effect, rather than aborting the
+		// entire target render. A display:none child contributes no geometry
+		// and therefore does not invalidate otherwise usable clip content.
+		clipStyleForValidation := styleFor(clip, parent)
+		for _, child := range clip.children {
+			if child.name == "use" && !svgNodeDisplayNone(child, clipStyleForValidation) &&
+				!svgClipPathUseHasDirectGeometryReference(child, ids) {
+				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+			}
+		}
 		// SVG 1.1 §14.3.5: display does not apply to clipPath. A clipPath
 		// remains available for reference even when it or an ancestor has
 		// display:none; its own child geometry is still processed normally.
