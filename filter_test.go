@@ -62273,32 +62273,47 @@ func TestSVGFilterTurbulenceStitchAffineShearPreservesPrimitiveSamples(t *testin
 // target transform, independently of the device-space raster bounds.
 
 func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithFilterRes(t *testing.T) {
-	render := func(primitiveRegion string) []byte {
-		t.Helper()
-		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
-			<defs><filter id="noise" filterUnits="objectBoundingBox" x="0" y="0" width="1" height="1"
-				primitiveUnits="objectBoundingBox" filterRes="48 40">
-				<feTurbulence ` + primitiveRegion + ` type="fractalNoise" baseFrequency="0.21 0.17"
-					numOctaves="3" seed="61" stitchTiles="stitch"/>
-			</filter></defs>
-			<rect x="3.25" y="2.5" width="17.5" height="14.25"
-				fill="white" filter="url(#noise)"/>
-		</svg>`)
-		img, err := Render(source, Options{Width: 24, Height: 20})
-		if err != nil {
-			t.Fatalf("Render(primitiveRegion=%q): %v", primitiveRegion, err)
-		}
-		return append([]byte(nil), img.Pix...)
+	tests := []struct {
+		name          string
+		filterRes     string
+		primitiveRegion string
+	}{
+		{name: "uniform double resolution", filterRes: "48 40", primitiveRegion: `x="0" y="0" width="1" height="1"`},
+		{name: "nonuniform fractional resolution", filterRes: "36 50", primitiveRegion: `x="0" y="0" width="1" height="1"`},
+		{name: "nonuniform inverse resolution", filterRes: "60 30", primitiveRegion: `x="0" y="0" width="1" height="1"`},
+		{name: "omitted y inherits", filterRes: "36 50", primitiveRegion: `x="0" width="1" height="1"`},
+		{name: "omitted width inherits", filterRes: "60 30", primitiveRegion: `x="0" y="0" height="1"`},
 	}
-	got, want := render(""), render(`x="0" y="0" width="1" height="1"`)
-	if !bytes.Equal(got, want) {
-		for i := range got {
-			if got[i] != want[i] {
-				pixel := i / 4
-				t.Fatalf("objectBoundingBox filterRes inherited tile differs at (%d,%d), channel %d: got=%d want=%d",
-					pixel%24, pixel/24, i%4, got[i], want[i])
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			render := func(primitiveRegion string) []byte {
+				t.Helper()
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+					<defs><filter id="noise" filterUnits="objectBoundingBox" x="0" y="0" width="1" height="1"
+						primitiveUnits="objectBoundingBox" filterRes="` + tt.filterRes + `">
+						<feTurbulence ` + primitiveRegion + ` type="fractalNoise" baseFrequency="0.21 0.17"
+							numOctaves="3" seed="61" stitchTiles="stitch"/>
+					</filter></defs>
+					<rect x="3.25" y="2.5" width="17.5" height="14.25"
+						fill="white" filter="url(#noise)"/>
+				</svg>`)
+				img, err := Render(source, Options{Width: 24, Height: 20})
+				if err != nil {
+					t.Fatalf("Render(primitiveRegion=%q, filterRes=%q): %v", primitiveRegion, tt.filterRes, err)
+				}
+				return append([]byte(nil), img.Pix...)
 			}
-		}
+			got, want := render(""), render(tt.primitiveRegion)
+			if !bytes.Equal(got, want) {
+				for i := range got {
+					if got[i] != want[i] {
+						pixel := i / 4
+						t.Fatalf("objectBoundingBox filterRes inherited tile differs at (%d,%d), channel %d: got=%d want=%d",
+							pixel%24, pixel/24, i%4, got[i], want[i])
+					}
+				}
+			}
+		})
 	}
 }
 
