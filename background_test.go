@@ -18078,7 +18078,7 @@ func TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation(t *te
 	defer parentRelease()
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			parentSurface.SetRGBA(x, y, color.RGBA{G: 255, A: 128})
+			parentSurface.SetRGBA(x, y, color.RGBA{G: 128, A: 128})
 		}
 	}
 	frame := &backgroundContext{
@@ -18111,10 +18111,10 @@ func TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation(t *te
 		x, y int
 		want uint8
 	}{
-		{x: 4, y: 0, want: 255},
-		{x: 3, y: 1, want: 255},
-		{x: 4, y: 1, want: 255},
-		{x: 3, y: 2, want: 255},
+		{x: 4, y: 0, want: 128},
+		{x: 3, y: 1, want: 128},
+		{x: 4, y: 1, want: 128},
+		{x: 3, y: 2, want: 128},
 		{x: 4, y: 2, want: 0},
 		{x: 3, y: 3, want: 0},
 		{x: 2, y: 1, want: 0},
@@ -18136,7 +18136,7 @@ func TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation(t *te
 		want color.RGBA
 	}{
 		{x: 4, y: 0, want: color.RGBA{R: 128, G: 64, A: 192}},
-		{x: 3, y: 1, want: color.RGBA{R: 255, A: 255}},
+		{x: 3, y: 1, want: color.RGBA{R: 128, G: 64, A: 192}},
 		{x: 4, y: 2, want: color.RGBA{}},
 		{x: 3, y: 3, want: color.RGBA{}},
 	} {
