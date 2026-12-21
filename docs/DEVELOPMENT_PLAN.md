@@ -452,6 +452,15 @@
 - 规范依据：Filter Effects Level 1 §9.4 明确：若 primitive 没有 referenced input（例如 `feImage`、`feTurbulence`），默认 primitive subregion 为 `0%, 0%, 100%, 100%`，这些特殊百分比相对 filter region 尺寸，因此默认子区域就是完整 filter region。规范：https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion
 - 审查发现：`filterPrimitiveInputFloatRegion` 已将 `feTurbulence` 正确映射到 filter region；Stitch 执行路径也从该精确 float region 构造默认 tile。此前 `TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip` 却把完整 viewport（0,0,20,16）当成对照值，与 filter region（5,4,10,8）不符。
 - 修正：在现有 `filter_test.go` 将测试改名为 `TestSVGFilterTurbulenceOmittedStitchRegionDefaultsToFilterRegionBeforeClip`，并将省略组件的显式对照改为 filter-region-relative 默认值；x/y 的显式长度与百分比仍按当前 viewport/primitive coordinate system 解析。同步修正 fractional/objectBoundingBox 相关测试名称和注释，避免将无输入 primitive 误写为继承 SourceGraphic。
-- 生产代码：无运行逻辑改动；仅修正文档注释，说明 feTurbulence 的默认 tile 来源为 filter region。提交测试 `17469d88298b7f53478c5f356759d4c8b9d2441b`，注释 `9213880540e0055d821337cc57d59975b8dd3c9f`。
+- 生产代码：无运行逻辑改动；仅修正文档注释，说明 feTurbulence 的默认 tile 来源为 filter region。提交测试 `17469d88298b7f53478c5f356759d4c8b9d2441b`，执行路径注释 `9213880540e0055d821337cc57d59975b8dd3c9f`，进一步清理旧“input subregion”表述 `9e81baa1e2dc2f5bd0b92ee53c29be5e446db976`、`7475c9dcccdef769742a90535a1fd66e48e88945`。
 - 验收状态：规范条款复核 100%；源码路径复核 100%；回归预期修订 100%；focused/full `go test ./...` 0%；`go vet ./...` 0%；exact-HEAD CI pending（不计通过）。不提升 SVG/Filter Effects 覆盖率。
-- 下一步：读取 Run #19229 的 Test/Vet 结果；若失败，优先区分这次默认子区域预期与其它 Stitch affine/filterRes 失败；继续对照 W3C 参考算法及 SVG 1.1 / Filter Effects profile 差异。
+- CI 跟踪：Run #19229（测试预期 SHA `17469d8`）、#19230（源码注释 SHA `9213880`）、#19231（后续注释 SHA `9e81baa`）均已 cancelled；当前代码/测试精确提交 Run #19232（ID `50911330360`，SHA `7475c9dcccdef769742a90535a1fd66e48e88945`）为 pending，Jobs 列表为空。更早 #19222 仍 queued。pending/queued/cancelled 均不计通过。
+- 下一步：等待并读取 Run #19232 的 Test/Vet 结果；若失败，优先区分这次默认子区域预期与其它 Stitch affine/filterRes 失败；继续对照 W3C 参考算法及 SVG 1.1 / Filter Effects profile 差异。
+
+
+#### DEV-025 CI 追踪增量（2026-12-22）
+
+- 精确代码/测试 SHA `7475c9dcccdef769742a90535a1fd66e48e88945` 对应 Run #19232（ID `50911330360`）当前 **pending**，Jobs 列表为空；尚无 go test / go vet 结果。
+- #19229（`17469d8`）、#19230（`9213880`）、#19231（`9e81baa`）均 cancelled；旧 Run #19222 仍 queued。所有这些状态都不构成通过证据。
+- 最新提交后的文档更新不触发 CI（workflow 对 Markdown 配置了 paths-ignore）；被测 Go 源码和测试精确对应 #19232 的 SHA。
+- 本项当前验收：规范/源码复核 100%；测试修订 100%；focused/full tests 0%；vet 0%；CI 0%；Filter Effects conformance status remains OPEN。
