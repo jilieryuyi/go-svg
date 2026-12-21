@@ -1277,3 +1277,12 @@
 - Reviewed the current BackgroundAlpha resolver and alpha-only raster path. It pins one nearest available `enable-background:new` frame and derives BackgroundAlpha either from the invocation's BackgroundImage raster or through a direct alpha-only resample. Static review has not proven the defect; no production change or assertion relaxation was made.
 - Plan progress: exact-head CI triage in progress; BackgroundAlpha root-cause isolation in progress; Filter Effects clause audit ongoing. Runtime validation and independent renderer acceptance remain 0% for this increment. No protocol coverage percentage is claimed.
 - Next: inspect Run #18689 after runner startup; add a discriminating regression to existing `background_test.go` for the first reproducible alpha-output defect; keep pixel-budget/lifetime issues separate from alpha sampling; continue normative Filter Effects audit while CI is queued.
+
+
+## 2026-12-21 — L2515 BackgroundAlpha raster resampling regression
+
+- Added a single focused case to existing `background_test.go` (no new test file): non-zero device origin, explicit filterRes resampling, interpolated alpha expectations, alpha-only RGB, immutable backdrop, and budget release.
+- Test commit: `78b3042ccb159b1d286c4ab7438de50ff458441b`; cleanup commit: `8d8e1a9410a84f0d186f19c310d862e81c910620` makes release unconditional on assertion failure.
+- No production code or golden expectations changed. The test specifically covers direct `makeBackgroundAlphaRasterSurface`; it does not yet prove the end-to-end applySVGFilter BackgroundAlpha path.
+- CI #18692 was pending on the first test commit; exact current HEAD `8d8e1a9` has not yet produced Test/Vet evidence. Runtime pass status: pending. No coverage percentage is claimed.
+- Next: validate exact HEAD, correct any CI issues, add end-to-end filterRes BackgroundAlpha integration coverage, and continue nested feImage/Pattern isolation analysis.
