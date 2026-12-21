@@ -2527,3 +2527,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `materializeBackgroundInputs` is not called by this active route. `applySVGFilter` has separate paths for BackgroundImage and BackgroundAlpha, with Alpha derived from the pinned raster image only when both are requested.
 - 164 vs 192 remains an unproven two-stage resampling / affine region mapping issue. Do not switch to nearest-neighbor or relax expected values without intermediate evidence.
 - CI #18989 (`a55856e`) remains queued; Test job `156817751100` has not started.
+
+
+## L2600 — BackgroundAlpha resampling control test added (2026-12-21)
+
+- Added one consolidated regression to `background_test.go`: uniform alpha must survive device→filterRes→device conversion for 8×8 and 13×11 rasters; pixels outside the filter region remain transparent; temporary allocations return to zero.
+- This separates general resampling correctness from the composed-affine edge-mask failure. It does not claim to fix the 164-vs-192 output.
+- Commit `0fa88c9`; exact-head CI pending. Earlier CI #18989 (`a55856e`) remains queued.
