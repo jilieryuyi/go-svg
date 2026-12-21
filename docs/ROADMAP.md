@@ -698,3 +698,11 @@
 - Added TestFeImageNestedSVGFragmentUsesPrimitiveViewport to background_test.go. The fixture references a 2x2 nested SVG fragment through a 4x4 feImage viewport and asserts that all destination pixels are painted, proving the referenced SVG root is instantiated at the primitive viewport rather than its definition-time geometry.
 - Test commit: ecde1f68; implementation commit: 7eb30770.
 - Exact-SHA CI pending. Existing contextual Pattern/Background tests remain the broader regression set.
+
+
+## L2588 — Reconcile linearRGB optimization CI findings (2026-12-21)
+
+- Exact-SHA CI #18799 for 9f6378e8 completed with Test failure. The prior broad allocation failures in FilterGraphReusesBackgroundAlphaWithinTemporaryPixelBudget and FilterGraphDoesNotAllocateUnusedBackgroundAlpha no longer appear, supporting that the two conversion scratch rasters were a real part of the peak-budget pressure.
+- Remaining failures include retry output/publication after injected allocation failures, BackgroundAlpha snapshot refresh expectations, repeated BackgroundAlpha composition alpha (64 observed vs 128 expected), affine Background input mapping, and nested feImage/Pattern scope behavior. Do not classify the broader BackgroundAlpha work as complete.
+- The feImage nested-SVG viewport fix (7eb30770) and focused regression (ecde1f68) are under exact-SHA CI #18801/#18802 respectively.
+- Keep investigating resource ownership and semantic expectations separately; do not weaken pixel assertions or reclassify expected budget failures without proving the correct normative behavior.
