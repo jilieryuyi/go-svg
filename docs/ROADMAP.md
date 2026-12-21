@@ -671,3 +671,13 @@
 - The same run continues to report nested contextual Pattern/feImage mark-gap compositing failures and affine Background input mismatches. These are separate rendering/lifetime/coordinate issues and must not be masked by weakening assertions.
 - CI #18798 for ClipPath namespace consistency (c033da85a58b29e6edb8da286ccd4fac9580b63e) remains in progress at this update; no pass claim.
 - Next implementation focus: trace filter invocation live-surface accounting and BackgroundAlpha lifetime across primitive transitions; retain grouped tests in background_test.go.
+
+
+## L2585 — Remove feComposite linearRGB scratch rasters (2026-12-21)
+
+- Root-cause analysis of the BackgroundAlpha pixel-budget failures found that the default SVG filter interpolation is linearRGB and feComposite allocated two full-size auxiliary rasters to convert both inputs before compositing. Those temporary rasters inflated peak allocation even when BackgroundAlpha was correctly cached and shared.
+- Added compositeFilterSurfacesLinearRGB: it performs the same byte-quantized premultiplied sRGB↔linearRGB conversion around feComposite in the pixel loop, eliminating both conversion surfaces while preserving the prior conversion/composite rounding sequence.
+- Added a grouped filter_test.go parity regression across Porter-Duff operators, lighter, arithmetic, transparent-alpha samples, and multiple coefficient sets. No new test file.
+- Implementation commits: 9f6378e8 and 46efe83b.
+- Validation pending: CI #18799 validates the implementation commit; #18800 validates the parity test commit. Do not mark the budget regressions fixed until exact-SHA CI confirms.
+- CI #18798 for c033da85 completed with Test failure overall, but the previously failing ClipPath namespace retry tests no longer appear in its failure list; record that targeted regression as provisionally resolved, while the full suite remains failing.
