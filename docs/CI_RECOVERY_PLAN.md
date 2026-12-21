@@ -388,3 +388,8 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Corrected a test-graph defect in existing background_test.go: the retry fixture's terminal feFlood had no inputs, so its earlier BackgroundImage composite was not part of the primary dependency tree. Replaced the terminal primitive with a dependent feComposite, preserving the expected budget-exhaustion scenario and all strict rollback assertions.
 - Commit 3f3178b8e2363623d3f04c849e232cc7439aaf67; exact-head workflow run not yet returned. No passing result claimed.
 - Next: inspect current-head Test/Vet, then isolate the repeated BackgroundImage transparent output at active-frame selection → dependency graph → invocation snapshot → primitive lookup. Do not conflate it with the separate transformed filterRes and nested Pattern cache defects.
+
+
+### L2617 current runner queue
+
+- Run #19025 (`50840135458`) is queued for exact code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`; job `156909830014` has not started. The documentation-only updates after the code commit are path-ignored by CI. No current-head test or Vet pass is claimed.
