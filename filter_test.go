@@ -59954,3 +59954,35 @@ func TestConvolveMatrixSubnormalDivisorPreservesAlphaOnNegativeOverflow(t *testi
 		})
 	}
 }
+
+
+func TestConvolveMatrixSubnormalKernelCoefficientScalesWithDivisor(t *testing.T) {
+	const tiny = 5e-324
+	bounds := image.Rect(0, 0, 1, 1)
+	src := image.NewRGBA(bounds)
+	want := color.RGBA{R: 64, G: 32, B: 16, A: 255}
+	src.SetRGBA(0, 0, want)
+
+	cases := []struct {
+		name string
+		render func(*image.RGBA)
+	}{
+		{"raster", func(dst *image.RGBA) {
+			convolveMatrixRGBA(dst, src, []float64{tiny}, 1, 1, tiny, 0, 0, 0, "duplicate", false)
+		}},
+		{"kernelUnitLength", func(dst *image.RGBA) {
+			convolveMatrixRGBAWithUnitLength(dst, src, []float64{tiny}, 1, 1,
+				tiny, 0, 0, 0, "duplicate", false,
+				matrix{a: 1, d: 1}, matrix{})
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(bounds)
+			tc.render(dst)
+			if got := dst.RGBAAt(0, 0); got != want {
+				t.Fatalf("subnormal coefficient/divisor ratio = %#v, want unchanged source %#v", got, want)
+			}
+		})
+	}
+}
