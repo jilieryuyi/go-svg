@@ -4040,7 +4040,13 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 				kernel[i] = value / scale
 				scaledSum += kernel[i]
 			}
-			sum = scaledSum
+			if scaledSum == 0 {
+				// The SVG default divisor is one for a zero-sum kernel. Keep
+				// that ratio invariant after scaling the kernel.
+				sum = 1 / scale
+			} else {
+				sum = scaledSum
+			}
 		}
 	}
 	divisorValue, err := parseConvolveMatrixNumberAttribute(node, "divisor", sum)
