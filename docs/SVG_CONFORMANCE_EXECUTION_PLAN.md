@@ -936,3 +936,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - These failures span several shared state/geometry systems. They cannot be attributed to the FillPaint/StrokePaint transform defect alone. The corrected-transform CI #18987 is still the required discriminator for which failures remain on `41431c6`.
 - **Status:** failure signatures are now captured with actual expected/observed values; no additional production root cause has been proven. Do not change cache or ClipPath logic based only on correlated failures.
 - **Next:** inspect #18987 exact-head logs. If Pattern/background failures persist, start with the earliest shared invariant (snapshot identity and publication) and extend existing `background_test.go` / `pattern_test.go`. Keep ClipPath geometry, reference depth, and temporary-budget rollback as separate work items in `clip_test.go`.
+
+
+## L2620 — Rasterize FillPaint/StrokePaint through target geometry (2026-12-21)
+
+- CI #18987 on `41431c6` completed with Test failure and Vet success. The spatial-paint tests still showed FillPaint including stroke-only pixels and StrokePaint including fill-only pixels; gradient/pattern samples also failed. Restoring the target-local transform alone was therefore insufficient.
+- Confirmed the implementation sampled the resolved paint across `nodeGeometryBoundsWithViewport`, which includes the target's overall geometry extent and does not apply the selected fill/stroke coverage mask. This explains cross-channel contamination (e.g. red FillPaint appearing on the stroke-only sample) and paint-server samples outside their painted geometry.
+- Replaced the custom unmasked sampler with a shallow target render in `filter.go`: clone the target, disable the opposite paint channel plus target filter/clip/mask/opacity/markers, and render through `renderNode` into the invocation-owned paint surface. The ordinary renderer now supplies exact target geometry coverage and paint-server sampling, with the target transform applied once. The completed device surface is then transferred to the filterRes invocation as before.
+- Corrected `TestSVGFilterPaintOnlyInputsAvoidSourceGraphicAllocation` fixtures to identify their synthetic nodes as `<filter>` resources. The dependency planner correctly rejects non-filter nodes; the previous fixtures were structurally invalid and caused the helper's conservative error fallback.
+- Commits: `5590109` (paint geometry implementation), `a55856e` (valid synthetic test fixtures).
+- **Status:** implementation and test-fixture correction committed; exact-head CI pending. No test pass is claimed. Recheck solid fill/stroke, gradients, Patterns, filterRes, and allocation-failure retry before considering this item complete.
