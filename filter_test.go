@@ -1943,8 +1943,8 @@ func TestSVGFilterConvolveMatrixRejectsInvalidParameters(t *testing.T) {
 	} {
 		t.Run(primitive,func(t *testing.T){
 			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">`+primitive+`</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
-			opts:=DefaultOptions();opts.Width,opts.Height=8,8
-			if _,err:=Render(src,opts);err==nil{t.Fatal("invalid convolve matrix parameters should fail")}
+			opts:=DefaultOptions();opts.Width,opts.Height,opts.SVGVersion=8,8,SVGVersion11
+			if _,err:=Render(src,opts);err==nil{t.Fatal("invalid SVG 1.1 convolve matrix parameters should fail")}
 		})
 	}
 }
@@ -14513,6 +14513,20 @@ func TestParseConvolveMatrixKernelCountMismatchIsProfileSpecific(t *testing.T) {
 				t.Fatal("SVG 1.1 strict profile should reject mismatched kernel coefficient count")
 			}
 		})
+	}
+	for _, attrs := range []map[string]string{
+		{"divisor": "not-a-number"},
+		{"bias": "not-a-number"},
+		{"targetX": "2"},
+		{"edgeMode": "invalid"},
+		{"preserveAlpha": "yes"},
+	} {
+		nodeAttrs := map[string]string{"order": "2 2", "kernelMatrix": "1 2 3"}
+		for key, value := range attrs { nodeAttrs[key] = value }
+		node := &svgNode{name: "feConvolveMatrix", attrs: nodeAttrs}
+		if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node, SVGVersion2); err == nil {
+			t.Fatalf("SVG 2 pass-through mismatch skipped validation for attributes %v", attrs)
+		}
 	}
 }
 
