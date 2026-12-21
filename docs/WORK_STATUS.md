@@ -1759,3 +1759,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - `.github/workflows/go.yml` had drifted back to `cancel-in-progress: true`, contradicting the documented requirement to preserve active validation. Changed it to `false`, keeping test/vet commands and manual dispatch unchanged. Pending runs may still be superseded by GitHub's concurrency semantics, but an already-running job is no longer cancelled by a later push.
 - Commit `8755ec38830c1ddb53c79ab0f9b7d607ae30b574`; run #19012 targets this exact SHA. Runs #19011 and #19012 remain pending with no execution result yet. No Go test/vet pass or SVG conformance acceptance is claimed.
+
+
+## L2592 — Lighting test inventory and reference-validation gate
+
+- Audited the consolidated `filter_test.go` Lighting coverage: all three light-source types, diffuse/specular paths, alpha-height inputs, named results, color spaces, transformed/subregion rendering, affine anisotropic lattice, edge/corner Sobel support, negative origins, failure atomicity, memory-budget rollback, and production filterRes path already have grouped tests. Continue grouping Lighting tests in this file.
+- Seven end-to-end SVG fixtures and a zero-tolerance-by-default librsvg comparison harness exist under `testdata/filter-lighting-reference/` and `scripts/compare-filter-lighting-reference.sh`. They have not been executed here; they are comparison evidence, not the normative SVG specification.
+- Run #19012 is still pending with no job records; #19011 is pending with Test queued. Current Markdown-only plan/status commits do not trigger CI. No Go test/Vet or reference-renderer pass is claimed. Lighting acceptance and global protocol coverage remain open.
