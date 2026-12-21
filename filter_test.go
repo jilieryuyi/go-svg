@@ -57910,3 +57910,62 @@ func TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext(t *testing.T) {
 		})
 	}
 }
+
+
+// L2539: an entirely omitted primitive subregion defaults to the input
+// subregion, clipped first to the Filter region and then to the viewport.
+func TestSVGFilterPrimitiveRegionDefaultInputSubregionClipping(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "20", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	primitive := &svgNode{name: "feGaussianBlur"}
+	viewport := image.Rect(0, 0, 40, 30)
+	cases := []struct {
+		name         string
+		filterRegion image.Rectangle
+		inputRegion  image.Rectangle
+		want         image.Rectangle
+	}{
+		{
+			name:         "input extends beyond filter and viewport",
+			filterRegion: image.Rect(-5, 4, 35, 35),
+			inputRegion:  image.Rect(-8, 1, 45, 38),
+			want:         image.Rect(0, 4, 35, 30),
+		},
+		{
+			name:         "input is clipped by filter region",
+			filterRegion: image.Rect(8, 6, 32, 24),
+			inputRegion:  image.Rect(2, 3, 18, 12),
+			want:         image.Rect(8, 6, 18, 12),
+		},
+		{
+			name:         "input does not intersect filter region",
+			filterRegion: image.Rect(10, 10, 20, 20),
+			inputRegion:  image.Rect(0, 0, 5, 5),
+			want:         image.Rectangle{},
+		},
+		{
+			name:         "empty input remains empty",
+			filterRegion: image.Rect(0, 0, 40, 30),
+			inputRegion:  image.Rectangle{},
+			want:         image.Rectangle{},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := svgFilterPrimitiveRegion(
+				viewport, tc.filterRegion, tc.inputRegion, target, filter,
+				primitive, identity(), nil, 40, 30,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("default primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
