@@ -1046,3 +1046,12 @@
 - 当前状态：测试源代码已提交，待新 SHA 的 CI 编译、测试和 Vet 验证；未声称本地执行成功。
 - 验收标准：新 SHA go test ./... 与 go vet ./... 均成功；若失败，先读取 diagnostics artifact，区分本测试失败与既有跨模块失败，修复后继续开发，不因 CI 失败暂停。
 - DEV-043：矩阵组合测试编写 100%；代码审查 100%；CI 编译/测试/Vet 0%（待执行）；独立渲染器对照 0%；协议条款验收 0%。
+
+
+## 2026-12-22 — DEV-044：Filter primitive 百分比区域的单位语义
+
+- 目标：验证 SVG Filter primitive 的 x/y/width/height 百分比依 primitiveUnits 选择坐标基准；区分 objectBoundingBox 的目标几何归一化空间与 userSpaceOnUse 的活动 viewport 尺寸。
+- 测试：在既有 filter_test.go 增加 TestSVGFilterPrimitiveRegionPercentagesFollowPrimitiveUnits，使用非零原点、非方形目标 bbox 和 200×100 viewport，分别验证两种 primitiveUnits 的百分比结果。
+- 验收：新 SHA CI 的 go test ./... 与 go vet ./... 成功；并补充嵌套 SVG/use host 及 viewport origin 的端到端覆盖。当前仅完成测试编写和源码审查，尚未取得运行结果。
+- 文件组织：继续集中在 filter_test.go，不新增测试文件。
+- DEV-044：测试编写 100%；源码审查 100%；聚焦/全量测试 0%；Vet 0%；端到端规范验收 0%。
