@@ -1494,3 +1494,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Exact-head CI #18983 on `65f32a1` exposed a test compilation error in `filter_test.go:57381` (mixed uint8/int comparison), corrected in `d74609f`.
 - **Plan status:** source compile correction committed; new Test/Vet evidence pending. Background nested-scope, Morphology affine, and DisplacementMap workstreams remain open. No global SVG protocol coverage percentage is asserted.
 - **Next:** validate `d74609f`, then prioritize reproducible renderer failures from the current-head suite while continuing independent filter primitive coverage.
+
+
+## L2565 — Extend displacement-map affine conformance matrix (2026-12-21)
+
+- Added a single grouped test for fractional displacement under an affine matrix with axis coupling and non-zero translation, supplementing existing integer rotation/reflection/shear and fractional identity-space cases.
+- Commits `770598a` and `1aeb15e`; corrected the expected green-channel interpolation before validation.
+- **Status:** authored; CI pending. The SVG Filter Effects workstream remains open; no overall protocol coverage percentage is asserted.
+- **Next:** validate the corrected test on exact HEAD, then continue Background nested-scope regressions and Morphology affine/resource-boundary work.
