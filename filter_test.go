@@ -62085,7 +62085,7 @@ func TestSVGFilterTurbulenceExplicitPrimitiveTileMergesInheritedComponents(t *te
 			attrs: map[string]string{"x": "2.25", "y": "-1.5"},
 			units: "userSpaceOnUse",
 			fallback: turbulenceTileBounds{minX: -4.75, minY: -3.25, maxX: 18.5, maxY: 12.75},
-			want: turbulenceTileBounds{minX: 2.25, minY: -1.5, maxX: 18.5, maxY: 12.75},
+			want: turbulenceTileBounds{minX: 2.25, minY: -1.5, maxX: 25.5, maxY: 14.5},
 		},
 		{
 			name: "explicit width percentage with inherited origin",
