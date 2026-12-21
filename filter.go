@@ -2137,8 +2137,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			cfg.useSampleTransform = true
 			if cfg.stitch {
 				var exactTile bool
-				cfg.tile, exactTile, transformErr = svgFilterTurbulenceDeclaredPrimitiveTile(p)
+				cfg.tile, exactTile, transformErr = svgFilterTurbulenceExplicitPrimitiveTile(
+					p, filter, primitiveToDevice, viewportWidth, viewportHeight, budget,
+				)
 				if transformErr != nil { return transformErr }
+				if !exactTile {
+					cfg.tile, exactTile, transformErr = svgFilterTurbulenceDeclaredPrimitiveTile(p)
+					if transformErr != nil { return transformErr }
+				}
 				if !exactTile {
 					cfg.tile, transformErr = svgFilterTurbulencePrimitiveTile(cfg.sampleTransform, primitiveRegion)
 					if transformErr != nil { return transformErr }
@@ -3660,6 +3666,77 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 // rotation and shear because filter primitive geometry is defined in
 // primitive coordinate space. Percentages and omitted values require the
 // full region resolver and deliberately fall back to its conservative path.
+// svgFilterTurbulenceExplicitPrimitiveTile resolves all four explicitly
+// supplied primitive-region components, including percentages, directly in
+// primitive coordinates. It avoids converting a raster AABB back through an
+// affine transform. Missing components are left to the existing region
+// resolver because their defaults depend on the input subregion.
+func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primitiveToDevice matrix, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget) (image.Rectangle, bool, error) {
+	if primitive == nil || filter == nil {
+		return image.Rectangle{}, false, nil
+	}
+	units, err := parseFilterEnumAttribute(filter, "primitiveUnits", "userSpaceOnUse")
+	if err != nil {
+		return image.Rectangle{}, false, err
+	}
+	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
+		return image.Rectangle{}, false, fmt.Errorf("unsupported primitiveUnits %q", units)
+	}
+	values := [4]float64{}
+	for i, key := range []string{"x", "y", "width", "height"} {
+		raw := trimSVGWhitespace(primitive.attrs[key])
+		if raw == "" {
+			return image.Rectangle{}, false, nil
+		}
+		if strings.HasSuffix(raw, "%") {
+			percentage := trimSVGWhitespace(strings.TrimSuffix(raw, "%"))
+			v, parseErr := parseFilterNumber(percentage, 0)
+			if parseErr != nil {
+				return image.Rectangle{}, false, parseErr
+			}
+			if units == "objectBoundingBox" {
+				values[i] = v / 100
+			} else {
+				axis := viewportWidth
+				if key == "y" || key == "height" {
+					axis = viewportHeight
+				}
+				values[i] = v * axis / 100
+				if key == "x" && budget != nil {
+					values[i] += budget.viewportOriginX
+				}
+				if key == "y" && budget != nil {
+					values[i] += budget.viewportOriginY
+				}
+			}
+		} else {
+			values[i], err = parseFilterNumber(raw, 0)
+			if err != nil {
+				return image.Rectangle{}, false, err
+			}
+		}
+	}
+	_ = primitiveToDevice // The transform is validated by the caller and is not applied to primitive-space tile dimensions.
+	x, y, width, height := values[0], values[1], values[2], values[3]
+	if width <= 0 || height <= 0 {
+		return image.Rectangle{}, false, nil
+	}
+	maxInt := float64(int(^uint(0) >> 1))
+	minInt := -maxInt - 1
+	maxX, maxY := x+width, y+height
+	if !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
+		!finiteMatrixValue(width) || !finiteMatrixValue(height) ||
+		!finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) ||
+		x < minInt || y < minInt || maxX >= maxInt || maxY >= maxInt {
+		return image.Rectangle{}, false, fmt.Errorf("%w: feTurbulence primitive tile exceeds integer range", ErrUnsupportedTransform)
+	}
+	tile := image.Rect(int(math.Floor(x)), int(math.Floor(y)), int(math.Ceil(maxX)), int(math.Ceil(maxY)))
+	if tile.Empty() {
+		return image.Rectangle{}, false, nil
+	}
+	return tile, true, nil
+}
+
 func svgFilterTurbulenceDeclaredPrimitiveTile(primitive *svgNode) (image.Rectangle, bool, error) {
 	if primitive == nil {
 		return image.Rectangle{}, false, nil
