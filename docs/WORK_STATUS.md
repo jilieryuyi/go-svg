@@ -2033,3 +2033,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Scope is explicitly an SVG 2 §13.5.7 cap-event clarification, not proof of SVG 1.1 Second Edition acceptance. This supplements the splitter-level zero-entry oracle with a Render-level test.
 - Commit: `8dd2ce841bfe9e1bb5862567a1ae799befa4dcc9`. No production code changed.
 - **Validation:** regression is authored but not executed. Wait for Actions on this exact commit; local Go execution is still unavailable. Do not mark the zero-length dash behavior complete until runtime/pixel assertions pass.
+
+## L2820 — Zero-length square dash cap tangent fix (2026-12-22)
+
+- Fixed a renderer edge case: a zero-length dash event had been sent through the generic zero-length-subpath path, which defaults the square-cap tangent to +X. This is wrong when the event lies on a non-horizontal path.
+- Added tangent lookup along the original path, preferring the forward segment at a vertex and using the preceding segment at the final endpoint. Normal and non-scaling stroke paths now construct the square cap in the source path's tangent frame; round and butt handling remains consistent.
+- Added `TestZeroLengthSquareDashCapFollowsPathTangent` to the existing `stroke_test.go`, using a diagonal path and checking a pixel that distinguishes tangent-aligned from axis-aligned squares.
+- Commits: `5abfaad6d805d22876a85a9ad9cf0b179561b5d9` (fix), `032d9fee40e8420b0b5cfc6ed6b8e7114208b9a8` (test).
+- **Validation:** no local Go test run; exact-head Actions and pixel assertions remain pending. SVG 2 §13.5.4/§9.4 reference only; do not count as an SVG 1.1 completion item.
