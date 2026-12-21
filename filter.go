@@ -1196,8 +1196,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 			if primitive.name == "feGaussianBlur" {
-				edgeMode := strings.TrimSpace(primitive.attrs["edgeMode"])
-				if edgeMode == "" { edgeMode = "none" }
+				edgeMode, enumErr := parseFilterEnumAttribute(primitive, "edgeMode", "none")
+				if enumErr != nil { return enumErr }
 				if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "none" &&
 					!(edgeMode == "mirror" && budget.svgVersion != SVGVersion11) {
 					return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q for SVG version", edgeMode)
@@ -1207,13 +1207,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feColorMatrix":
-			modeRaw, modeSpecified := primitive.attrs["type"]
-			mode := strings.TrimSpace(modeRaw)
-			if !modeSpecified {
-				mode = "matrix"
-			} else if mode == "" {
-				return fmt.Errorf("invalid empty SVG feColorMatrix type")
-			}
+			mode, enumErr := parseFilterEnumAttribute(primitive, "type", "matrix")
+			if enumErr != nil { return enumErr }
 			valuesRaw, valuesSpecified := primitive.attrs["values"]
 			if _, err := parseColorMatrixValuesWithPresence(mode, valuesRaw, valuesSpecified); err != nil {
 				return err
@@ -1279,7 +1274,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if trimSVGWhitespace(primitive.attrs["in2"]) == "" {
 				return fmt.Errorf("SVG feComposite requires in2")
 			}
-			operatorRaw,operatorSpecified:=primitive.attrs["operator"];operator:=strings.TrimSpace(operatorRaw);if !operatorSpecified{operator="over"}else if operator==""{return fmt.Errorf("invalid empty SVG feComposite operator")}
+			operator, enumErr := parseFilterEnumAttribute(primitive, "operator", "over")
+			if enumErr != nil { return enumErr }
 			if operator != "over" && operator != "in" && operator != "out" && operator != "atop" && operator != "xor" && operator != "lighter" && operator != "arithmetic" {
 				return fmt.Errorf("unsupported SVG feComposite operator %q", operator)
 			}
@@ -1890,8 +1886,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		switch p.name {
 		case "feGaussianBlur":
-			edgeMode := strings.TrimSpace(p.attrs["edgeMode"])
-			if edgeMode == "" { edgeMode = "none" }
+			edgeMode, enumErr := parseFilterEnumAttribute(p, "edgeMode", "none")
+			if enumErr != nil { return enumErr }
 			if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
 				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
 			}
@@ -1936,8 +1932,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 
 		case "feColorMatrix":
-			mode := strings.TrimSpace(p.attrs["type"])
-			if mode == "" { mode = "matrix" }
+			mode, enumErr := parseFilterEnumAttribute(p, "type", "matrix")
+			if enumErr != nil { return enumErr }
 			valuesRaw, valuesSpecified := p.attrs["values"]
 			values, e := parseColorMatrixValuesWithPresence(mode, valuesRaw, valuesSpecified)
 			if e != nil { return e }
@@ -2405,7 +2401,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feComposite":
 			in2, inputErr := lookupSecondaryInput(p.attrs["in2"])
 			if inputErr != nil { return inputErr }
-			opRaw,opSpecified:=p.attrs["operator"];op:=strings.TrimSpace(opRaw);if !opSpecified{op="over"}else if op==""{return fmt.Errorf("invalid empty SVG feComposite operator")}
+			op, enumErr := parseFilterEnumAttribute(p, "operator", "over")
+			if enumErr != nil { return enumErr }
 			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="lighter"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
 			ks:=[4]float64{}
 			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{coefficient,parseErr:=parseCompositeCoefficientAttribute(p,key);if parseErr!=nil{return parseErr};ks[i]=coefficient}}
@@ -4530,9 +4527,9 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 			return componentTransferFunction{}, fmt.Errorf("%w: SVG %s child %s", ErrUnsupportedElement, node.name, child.name)
 		}
 	}
-	kindRaw, kindSpecified := node.attrs["type"]
- fn := componentTransferFunction{kind: strings.TrimSpace(kindRaw), slope:1, amplitude:1, exponent:1}
- if !kindSpecified { fn.kind = "identity" } else if fn.kind == "" { return fn,fmt.Errorf("invalid empty SVG component transfer type") }
+	kind, enumErr := parseFilterEnumAttribute(node, "type", "identity")
+ if enumErr != nil { return fn, enumErr }
+ fn := componentTransferFunction{kind: kind, slope:1, amplitude:1, exponent:1}
 	switch fn.kind {
 	case "identity":
 	case "table", "discrete":
