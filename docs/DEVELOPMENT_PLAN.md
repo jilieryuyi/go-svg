@@ -1036,3 +1036,13 @@
 - `deviceRectToRaster` 使用四角逆映射并裁剪到 rasterBounds；对完整 filter region 的 device AABB，应由 rasterBounds 截断到 filterRes 全域。后续应通过独立测试验证 filterUnits / primitiveUnits 不同组合下 `userToDevice` 与 filterToDevice 的相对矩阵，特别是 objectBoundingBox、nested SVG 与 use 引用。
 - CI #19290（SHA `4360e50d`）仍 queued，job `157216331302` queued 且没有 steps；旧 #19288 已结束为 Test failure / Vet success，不能验收 DEV-041。
 - DEV-042：primitive raster-space 路径复核 100%；filterUnits/primitiveUnits 组合矩阵验证 0%；端到端根因确认 0%；生产修复 0%；CI 验证待 #19290。
+
+
+## 2026-12-22 — DEV-043：primitiveUnits 与仿射 filterRes 坐标组合验证
+
+- 目标：沿 DEV-041/042 的 filterRes 仿射坐标修复，验证 primitiveUnits=userSpaceOnUse/objectBoundingBox 两条路径在各向异性 filterRes 下的矩阵组合顺序；不预设 DEV-042 中尚未证实的根因。
+- 代码/测试：在既有 filter_test.go 增加 TestSVGFilterResPrimitiveUnitsComposeAffineTargetCoordinates，以非轴对齐仿射矩阵、非零目标几何原点、非方形目标边界及 300×50 各向异性 filterRes 检查 primitive→device→raster 与直接 primitive→raster 结果一致；objectBoundingBox 额外验证归一化单位方框四角映射到目标局部几何边界。
+- 文件组织：沿用 filter_test.go，不增加新的测试文件。
+- 当前状态：测试源代码已提交，待新 SHA 的 CI 编译、测试和 Vet 验证；未声称本地执行成功。
+- 验收标准：新 SHA go test ./... 与 go vet ./... 均成功；若失败，先读取 diagnostics artifact，区分本测试失败与既有跨模块失败，修复后继续开发，不因 CI 失败暂停。
+- DEV-043：矩阵组合测试编写 100%；代码审查 100%；CI 编译/测试/Vet 0%（待执行）；独立渲染器对照 0%；协议条款验收 0%。
