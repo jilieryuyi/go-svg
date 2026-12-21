@@ -2931,3 +2931,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The staged `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` conclusively fails at all three checkpoints: after primitive 1 the result is transparent instead of `{100,20,40,128}`; after primitive 2 it remains transparent instead of `{50,10,20,64}`; after primitive 3 it remains transparent instead of `{25,5,10,32}`. This localizes the defect before the first BackgroundImage result is materialized/consumed, not to repeated reads alone.
 - Other prominent failures cover transformed Background region/filterRes sampling, nested feImage/Pattern snapshot isolation, stale Pattern cache invalidation, output outside nested SVG viewport, and temporary-pixel-limit rollback expectations.
 - The new scope-boundary test commit `e3a9440` has CI #19027 (`50842695024`) queued; no verdict yet. Vet success on #19026 does not validate the newer head. Do not mark Background/Filter Effects complete.
+
+
+## L2625 — BackgroundImage pre-execution assertions (2026-12-22)
+
+- Extended the existing `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` in `background_test.go` with explicit preconditions: `activeBackgroundFrame` must return the configured frame; the primary dependency graph must include both BackgroundImage and SourceGraphic; and `filterNeedsSourceGraphic` must request SourceGraphic. This distinguishes setup/dependency selection failures from failures deeper in filter invocation setup or primitive execution.
+- Test-only commit `4d12af2911c75063566ea4e222293862bb1b4b51` on `main`; CI #19028 (`50843781225`) is pending.
+- CI #19027 (`50842695024`, `e3a9440`) remains in progress without a fresh update. No pass/fail verdict for either newer test commit. No production code change; BackgroundImage root cause remains open.
