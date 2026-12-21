@@ -5540,3 +5540,9 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Changed comment/CDATA/PI terminator tracking to reuse a bounded byte slice (maximum three bytes) instead of creating a temporary string for each byte in long literal sections.
 - Follow-up commits: `f9138f2c100bcd2090c4d48002626c71ef75cba1`, `5c7cb115a2329c2a39e149b3f86164a1a3308cdc`.
 - Exact source SHA `5c7cb115a2329c2a39e149b3f86164a1a3308cdc`, Run #19239 (ID `50912509294`) is pending with no jobs. Prior runs #19235–#19238 were cancelled by subsequent pushes. No runtime or CI acceptance evidence yet.
+
+### L2392 verification addendum — UTF-16 with chunked lexical contexts
+
+- Generalized the test-only chunk reader to accept any `io.Reader` without adding a new test file.
+- Added `TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals`: BOM-marked UTF-16 XML is read in 1/2/3/7/64-byte chunks; PI, comment and CDATA reference-looking literals stay literal while the attribute numeric reference is decoded.
+- Test commit: `717189d5419f3103f470b5cb791e22afca600fe0`. No local Go test execution is claimed; exact-head CI must provide runtime evidence.
