@@ -16480,3 +16480,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Commits: `0eb127168a107b9003feb7bfb99b6ea8fde79530` (fix); `d7cf0e2b9b6db3c0e171d062610d0755e583b54b` (test).
 - L2558 implementation and assertions: authored; exact-SHA Go Test/Vet pending. Do not mark complete before CI result. Run #18765 covers the implementation; the test commit's run should be checked as soon as it appears.
 - This is a consistency fix within L2557's declared-region work, not a new conformance credit. Continue auditing all SourceGraphic/CURRENT lifecycle transitions and non-identity `filterRes` coordinate mappings.
+
+
+## L2559 — Verify declared feTile geometry under filterRes scaling (2026-12-21)
+
+- Added `TestSVGFilterRasterPrimitiveDeclaredRegionPreservesTilePhaseAtFilterRes` to the existing `filter_test.go` module group. The test uses a 2× intermediate raster and a primitive subregion beginning at user-space x=-2; it asserts the declared raster-space origin remains -4 while the hard-clipped output begins at 0.
+- This specifically exercises the user-to-raster affine mapping in the new declared-region path and guards against deriving tile phase from a clipped raster rectangle.
+- Commit: `ca8c0e72bac179a25a17586e74728fdc743dbe46`. Exact-SHA Go Test/Vet and renderer comparison pending; do not mark complete until CI evidence exists.
+- Open verification queue: Run #18765 (`0eb1271`, source-region initialization fix) and later test runs for `d7cf0e2` / `ca8c0e7`. Older run #18758 remains in progress and is not a substitute for these exact revisions.
