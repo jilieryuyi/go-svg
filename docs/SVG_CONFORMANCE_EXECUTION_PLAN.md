@@ -529,7 +529,7 @@ Use focused test names while iterating, but the full suite remains an acceptance
 ## L2575 — Transparent RGB across Filter primitive color-space boundary (2026-12-21)
 
 - Added `TestSVGFilterTransparentRGBSurvivesPrimitiveColorSpaceBoundary` to the existing `filter_test.go` Filter integration suite.
-- The first primitive uses `feColorMatrix` to retain RGB while producing zero alpha; the named result then enters `feComponentTransfer`, which restores alpha and applies gamma in separately selected `linearRGB` and `sRGB` modes.
+- The first stage uses an arithmetic `feComposite` (`k2=1`, `k3=-1`) against opaque black to produce a non-zero RGB sample with zero alpha; the named result then enters `feComponentTransfer`, which restores alpha and applies gamma in separately selected `linearRGB` and `sRGB` modes. This fixture deliberately uses arithmetic compositing because it can produce non-zero RGB with zero alpha; a conventional color-matrix output is premultiplied by its output alpha and would not create that state.
 - The regression asserts both downstream outputs become visible and differ according to the selected interpolation space. This checks that zero-alpha RGB survives a real parsed-SVG primitive/result boundary rather than only a direct helper call.
 - **Status:** integration regression committed; exact-HEAD CI and focused/full execution pending. No production change or normative clause acceptance is claimed until verified.
 - **Next:** execute the focused and full suites; if stable, extend the alpha audit to `feBlend`, `feComposite`, `feConvolveMatrix`, morphology, and displacement-map paths, distinguishing each primitive's alpha semantics from RGB interpolation.
