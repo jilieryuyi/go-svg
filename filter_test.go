@@ -58146,3 +58146,54 @@ func TestSVGFilterObjectBoundingBoxZeroHeightTarget(t *testing.T) {
 		})
 	}
 }
+
+
+// L2543: objectBoundingBox percentage coordinates are resolved relative to
+// the target's non-zero local bounding-box origin, then mapped through the
+// active viewport transform before outward device-space rounding.
+func TestSVGFilterObjectBoundingBoxPercentagesWithTranslatedViewport(t *testing.T) {
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "30", "height": "20",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	transform := matrix{a: 1, d: 1, e: 5, f: 7}
+	cases := []struct {
+		name  string
+		attrs map[string]string
+		want  image.Rectangle
+	}{
+		{
+			name: "fractional percentage origin and extent",
+			attrs: map[string]string{"x": "25%", "y": "50%", "width": "50%", "height": "25%"},
+			want: image.Rect(22, 37, 38, 42),
+		},
+		{
+			name: "full object box",
+			attrs: map[string]string{"x": "0%", "y": "0%", "width": "100%", "height": "100%"},
+			want: image.Rect(15, 27, 45, 47),
+		},
+		{
+			name: "percentage coordinates at object maximum",
+			attrs: map[string]string{"x": "100%", "y": "100%", "width": "10%", "height": "10%"},
+			want: image.Rect(45, 47, 48, 49),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feOffset", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, image.Rect(0, 0, 1, 1),
+				target, filter, primitive, transform, nil, 100, 100,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("objectBoundingBox percentage region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
