@@ -1266,3 +1266,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Candidate source location: `filter_lighting_geometry.go`, `svgFilterSurfaceNormalForTransform`. Current edge classification tests four transformed cardinal samples but then selects one axis-aligned Sobel table from the combined left/right/top/bottom flags. This may be invalid when the transformed kernel axes are oblique relative to raster bounds.
 - **Next action:** verify the exact SVG 1.1 §15.14 edge algorithm and map the 3×3 stencil's in-bounds support for each affine kernel vector. Add focused boundary matrices to the existing `filter_test.go` group. Keep planar-gradient invariance assertions; no tolerance relaxation.
 - Status: failure cluster isolated; normative algorithm review and production correction pending.
+
+## L2602 — CI baseline cross-check and normative reference
+
+- Run #19012 (older SHA `8755ec3`) completed with the same 3,061 failure records / 1,583 top-level tests as #19011. This is the pre-feImage-fix baseline and shows that the broad failures are not introduced by the feImage work.
+- W3C SVG 1.1 Second Edition §15.14 specifies 3×3 Sobel kernels, with distinct interior/edge/corner kernels, and defines `dx`/`dy` from `kernelUnitLength` in current filter units: https://www.w3.org/TR/SVG11/REC-SVG11-20110816/#feDiffuseLightingElement . The affine edge behavior must be reconciled with these exact matrices before implementation changes.
+- Exact-head #19016 is queued; no pass claim.
