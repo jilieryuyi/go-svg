@@ -785,3 +785,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - **Status:** tests committed; exact-HEAD CI pending. These tests are regression coverage, not a claim that either primitive is fully conformant.
 - **Correction note:** L2601 was based on an incorrect conflation of Spotlight and SpecularLighting exponent constraints; L2602 supersedes it.
 - **Next:** run CI on this exact commit; continue auditing transformed morphology radii and displacement-map primitiveUnits/affine sampling against the spec.
+
+
+## L2604 — Morphology affine-transform conformance gap identified (2026-12-21)
+
+- Normative review of Filter Effects Level 1 §9.17 confirms that `feMorphology/@radius` is defined in the filter's `primitiveUnits` coordinate system and the kernel is a rectangle with dimensions `2*rx` by `2*ry`. The operation is component-wise on premultiplied RGBA values.
+- Current implementation maps radii to raster axes using `filterPrimitiveDeviceRadii(..., false)`; arbitrary rotation and shear are rejected. Existing regression `TestSVGFilterMorphologyRejectsRotatedAndShearedTargetTransforms` makes this limitation explicit. This is an implementation limitation, not a normative SVG restriction, and therefore remains an SVG conformance gap.
+- Axis-aligned scale and the permitted isotropic-rotation cases are handled separately; do not mislabel those paths as general affine support.
+- **Status:** gap confirmed and documented; no unsupported behavior was silently changed. Existing axis-aligned, color-space, premultiplied-component, region, and allocation tests remain in place.
+- **Priority:** high. Implement affine morphology using the transformed rectangular structuring element (including inverse mapping of raster sample offsets), preserve the current fast separable path for axis-aligned transforms, bound work by the existing raster safety budget, and add rotated-anisotropic / shear reference tests in the existing `filter_test.go`.
+- **Normative source:** W3C Filter Effects Module Level 1, §9.17 (`feMorphology`): https://www.w3.org/TR/filter-effects-1/#feMorphologyElement
+- **Next:** address this affine morphology gap before declaring Morphology conformant; then audit the corresponding affine support limitation in `feDisplacementMap` and continue primitive coverage.
