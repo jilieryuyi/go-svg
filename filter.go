@@ -3504,14 +3504,14 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 		}
 	}
 	typeRaw, typeSpecified := node.attrs["type"]
-	typeName := strings.TrimSpace(typeRaw)
+	typeName := trimSVGWhitespace(typeRaw)
 	if !typeSpecified { typeName = "turbulence" }
 	if typeName == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence type") }
 	if typeName != "turbulence" && typeName != "fractalNoise" {
 		return turbulenceConfig{}, fmt.Errorf("unsupported SVG feTurbulence type %q", typeName)
 	}
 	stitchRaw, stitchSpecified := node.attrs["stitchTiles"]
-	stitch := strings.TrimSpace(stitchRaw)
+	stitch := trimSVGWhitespace(stitchRaw)
 	if stitchSpecified && stitch == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence stitchTiles") }
 	if stitch != "" && stitch != "stitch" && stitch != "noStitch" {
 		return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence stitchTiles")

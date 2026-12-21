@@ -1088,3 +1088,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 
 - [x] Keep the independent oracle's output mapping distinct: absolute noise for `turbulence`, signed normalization for `fractalNoise`.
+
+## 2026-12-21 — feTurbulence enumerated attribute grammar
+
+- [x] Use XML whitespace trimming for type and stitchTiles, matching numeric attribute handling.
+- [x] Add XML-whitespace acceptance and NBSP rejection cases to the existing turbulence parser test group.
+- [ ] Verify the combined source/test checkpoint with Actions Test and Vet.
+- [ ] Continue seed normalization and filterRes reference-boundary coverage after CI feedback.

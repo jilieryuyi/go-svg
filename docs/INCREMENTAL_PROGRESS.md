@@ -1938,3 +1938,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 
 - Reference-oracle audit: the stitched fractional test explicitly applies the SVG turbulence absolute-value mapping for `type="turbulence"` and the signed normalization for `type="fractalNoise"`; this keeps the two W3C output mappings distinct.
+
+## 2026-12-21 — feTurbulence enumerated attribute whitespace
+
+- Source audit found type and stitchTiles were still normalized with Go's Unicode-wide strings.TrimSpace, unlike the numeric turbulence attributes corrected earlier.
+- Switched these two enumerated attributes to the SVG/XML whitespace helper, so XML whitespace remains accepted while NBSP cannot be silently stripped into a valid keyword.
+- Added four cases to the existing grouped TestParseTurbulenceNumericAttributesUseXMLWhitespaceOnly table in filter_test.go; no new test file.
+- Validation: Actions run 50776715129 for the previous fractional-filterRes checkpoint was still queued at the time of this change. The new exact-head CI result must be checked after this commit; no local Go test/Vet pass is claimed.

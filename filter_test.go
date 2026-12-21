@@ -37889,6 +37889,10 @@ func TestParseTurbulenceNumericAttributesUseXMLWhitespaceOnly(t *testing.T) {
 		{name: "baseFrequency rejects NBSP", attrs: map[string]string{"baseFrequency": "\u00a00.1\u00a0"}, wantErr: true},
 		{name: "numOctaves rejects NBSP", attrs: map[string]string{"numOctaves": "\u00a02\u00a0"}, wantErr: true},
 		{name: "seed rejects NBSP", attrs: map[string]string{"seed": "\u00a017\u00a0"}, wantErr: true},
+		{name: "type accepts XML whitespace", attrs: map[string]string{"type": "\tfractalNoise\r"}},
+		{name: "stitchTiles accepts XML whitespace", attrs: map[string]string{"stitchTiles": "\nnoStitch\t"}},
+		{name: "type rejects NBSP", attrs: map[string]string{"type": "\u00a0fractalNoise\u00a0"}, wantErr: true},
+		{name: "stitchTiles rejects NBSP", attrs: map[string]string{"stitchTiles": "\u00a0stitch\u00a0"}, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
