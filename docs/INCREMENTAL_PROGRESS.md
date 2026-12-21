@@ -1325,3 +1325,9 @@
 
 - Added `TestDrawFilterRasterPreserveAspectRatioAllMeetAlignments` to existing `filter_test.go`: all nine x/y alignment keyword combinations, vertical letterbox positioning, horizontal min/mid/max positioning, fractional midpoint centering, per-pixel source selection, and transparent uncovered pixels. Commit: `8255ec1ea77bdc9b49aed0cf5c6c70815dd67337`.
 - Run #18713 for this exact SHA is pending; its job is queued with no Test/Vet steps started. Older queued/cancelled runs are not passes. Markdown-only docs updates do not trigger further CI. Local execution unavailable because GitHub DNS cannot resolve in the environment.
+
+
+## 2026-12-21 — L2522 feImage slice alignment matrix
+
+- Added `TestDrawFilterRasterPreserveAspectRatioAllSliceAlignments` to the existing `filter_test.go`: horizontal crop alignment xMin/xMid/xMax, vertical crop alignment yMin/yMid/yMax, exact pixel sampling and full-region coverage. Combined with the preceding meet matrix, every alignment keyword has meet and slice test coverage. Commit: `a0fab7eae2db4dacbd3391ae66c20c1be02592ec`.
+- The earlier Run #18713 for SHA `8255ec1e` was cancelled by the newer code push. At inspection, a run for the current SHA had not appeared; older runs remained queued and no Test/Vet success was recorded. Local test execution is unavailable due to GitHub DNS failure. Runtime validation remains pending.
