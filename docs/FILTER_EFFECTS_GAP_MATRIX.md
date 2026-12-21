@@ -152,3 +152,11 @@
 - Regression coverage in `filter_test.go`: too-few and too-many parser cases, SVG 2 vs SVG 1.1 parser profile, public Render identity comparisons for both too-few and excess coefficients, and chained feOffset result comparison.
 - Verification remains pending: gofmt, focused tests, full tests, vet and exact-HEAD CI. The test additions have not yet been executed; no coverage percentage advanced.
 - References: https://www.w3.org/TR/SVG11/REC-SVG11-20110816.pdf#page=452 and https://www.w3.org/TR/filter-effects-1/#elementdef-feConvolveMatrix.
+
+
+## L2389 — feConvolveMatrix CPU work budgeting after removing arbitrary kernel cap
+
+- The protocol recommends small convolution orders but does not impose the former fixed 81-coefficient cap. Removing that cap must not allow a document to trigger unbounded pixel-by-coefficient loops.
+- Added a render-scoped cumulative work counter with a 128 Mi sample-operation ceiling. The counter is charged before convolution in both the ordinary raster path and the explicit `kernelUnitLength` sampling-lattice path. Pixel-count multiplication and cumulative addition are checked before arithmetic can overflow.
+- This is an implementation resource policy, not an SVG protocol order limit; coefficient parsing remains bounded by the actual document attribute size and surface budget.
+- Regression in `filter_test.go` covers normal work, exact budget exhaustion, cumulative overrun, coefficient/pixel product overflow, and invalid zero coefficient count. Execution and CI remain pending.
