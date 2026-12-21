@@ -2916,3 +2916,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test-only commit: `e3a9440cd68e9da200e69223432b0a60b3800943` on `main`.
 - CI #19026 (`50841363605`, SHA `3269a8f6`) remains `in_progress` with Test job not updating; new exact-head run #19027 (`50842695024`, SHA `e3a9440`) is `pending`. Neither has a verdict. Local test execution was not available in this connector session.
 - These tests cover the scope-isolation clause only; they do not fix or close the repeated BackgroundImage transparent-output failure. Keep Background/filter effects work open pending exact-head CI.
+
+
+## L2623 — Background capture path inspection (2026-12-22)
+
+- Traced the current source path: `renderNodeContent` creates the computed `enable-background` frame and seeds it; `renderNodeWithBackgroundCapture` renders eligible descendants into a temporary layer and publishes the contribution with `accumulateBackgroundSurface`; `pushBackgroundSnapshot` creates an isolated snapshot for accumulate containers with descendant Background filter consumers; `applySVGFilter` pins `activeBackgroundFrame` before SourceGraphic traversal.
+- This confirms the intended capture/snapshot stages and the nearest-new-scope boundary, but does not yet identify why the repeated BackgroundImage pixel checkpoint becomes transparent. No production patch was made without a reproducible failing stage.
+- CI remains blocked operationally: #19026 (`50841363605`) is still in progress with no updated timestamp since `16:07:12Z`; #19027 (`50842695024`) is still pending. Do not mark these tests complete.
