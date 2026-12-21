@@ -10,10 +10,10 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Keep only the newest validation for a branch/ref. Older commits are superseded
-  # by the latest tree, so retaining one queue entry per SHA starves useful CI.
+  # Do not cancel a running validation when a newer commit is pushed.
+  # GitHub may still replace a pending run in the same concurrency group.
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
