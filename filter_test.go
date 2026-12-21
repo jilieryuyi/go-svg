@@ -61773,3 +61773,12 @@ func TestSVGFilterTurbulenceDeclaredPrimitiveTileFallsBackForImplicitAndPercentR
 		})
 	}
 }
+
+func TestSVGFilterTurbulenceDeclaredPrimitiveTileRejectsIntegerOverflow(t *testing.T) {
+	primitive := &svgNode{attrs: map[string]string{
+		"x": "9223372036854775808", "y": "0", "width": "1", "height": "1",
+	}}
+	if _, ok, err := svgFilterTurbulenceDeclaredPrimitiveTile(primitive); err == nil || ok {
+		t.Fatalf("overflowing declared primitive tile = (ok %v, err %v), want an error", ok, err)
+	}
+}
