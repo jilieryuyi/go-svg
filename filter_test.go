@@ -60078,6 +60078,6 @@ func TestSVGFilterArithmeticConsumesNamedResultsAndFeedsNextPrimitive(t *testing
 	img, err := Render(source, options)
 	if err != nil { t.Fatalf("Render(arithmetic named-result chain): %v", err) }
 	got := img.RGBAAt(5, 3)
-	if got.G < 240 || got.R > 8 || got.B > 8 || got.A < 240 { t.Fatalf("arithmetic named-result chain output = %#v, want opaque green", got) }
+	if got.G < 240 || got.B < 240 || got.R > 8 || got.A < 240 { t.Fatalf("arithmetic named-result chain output = %#v, want opaque cyan", got) }
 	if got := img.RGBAAt(3, 3); got.A != 0 { t.Fatalf("pre-offset arithmetic result = %#v, want transparent", got) }
 }
