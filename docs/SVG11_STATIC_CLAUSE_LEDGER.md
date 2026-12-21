@@ -5594,3 +5594,11 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Implementation: `183fe049c5cf9e1822faed1792fbb5c8f4cdce08` removes the extra use x/y matrix from the userSpaceOnUse clip branch.
 - Existing regression coverage: `use_test.go::TestUseSiblingInstancesKeepHostClipStateIsolated`, `TestUseTransformedSiblingInstancesKeepClipStateIsolated`, `TestUseChildLocalAndHostClipPathsComposeByIntersection`, and mixed-unit sibling clip tests.
 - Acceptance: source change committed; exact-HEAD Go Test/Vet and CI pending. Do not close the historical failures until current SHA results pass.
+
+
+## SVG 1.1 §7.8 — preserveAspectRatio alignment and meet letterboxing
+
+- Regression review: historical Run #19247 failed the additional edge probes in `TestNestedUseViewportPreserveAspectRatioAlignmentOffsets`, while the combined-use render was already compared pixel-for-pixel against explicit nested SVG viewport expansion.
+- Correct geometry: for a 30×30 viewport and 12×8 viewBox under `meet`, the painted content is 30×20. `xMinYMin` aligns the painted area to the top (top edge paints, bottom is letterbox); `xMidYMid` leaves both top and bottom letterbox; `xMaxYMax` aligns to the bottom (top is letterbox, bottom edge paints).
+- Test correction: commit `0cfa358c56efca7573fea51d5d0df61962f0e2c8` updates the existing test's probes to match the selected alignment. No production behavior was changed and no test file was added.
+- Acceptance: exact-HEAD CI pending; historical failure is classified as an incorrect test expectation, not a production rendering defect. Confirm against the current SHA before closing.
