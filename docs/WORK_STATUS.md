@@ -1259,3 +1259,11 @@ Last updated: 2026-12-21
 - Nested feImage contextual Pattern mark/gap and affine Background input tests also remain failing.
 - #18798 for c033da85a58b29e6edb8da286ccd4fac9580b63e remains in progress; ClipPath fix is pending validation.
 - Next focus is allocation/lifetime tracing across filter primitives, with existing tests grouped in background_test.go.
+
+
+## L2585 — feComposite linearRGB temporary-surface reduction (2026-12-21)
+
+- Committed 9f6378e8: perform linearRGB feComposite conversion/compositing in one pixel pass without two budgeted full-size auxiliary rasters.
+- Committed 46efe83b: add filter_test.go parity coverage against the prior explicit conversion pipeline for Porter-Duff, lighter, arithmetic, transparent alpha, and coefficient combinations.
+- Exact-SHA CI #18799 and #18800 are pending/in progress; no test-pass claim yet.
+- #18798 overall Test failed, but its failure log no longer contains the ClipPath namespace retry regressions seen in #18797. Targeted fix is provisionally resolved; full suite is not.
