@@ -1819,3 +1819,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Extended existing `filter_test.go` turbulence tests with explicit 9 and a decimal integer beyond int64; retained zero in invalid cases. Removed duplicate zero case. No new test file.
 - Commits: `a40a88ec61dcb6cb2c8c14b0acd0f38758d6dae9`, `0f1832df3b2ef618348f071de83b43c5afa4328d`, `18498a03842e3ddc0d1e8b97b12cf2bdf6e3a924`.
 - Validation: no local Go execution in this session; exact latest-source CI result must be checked before marking this slice accepted. Remaining turbulence work includes stitch tile periodicity, seed algorithm reference vectors, high-frequency coordinate safety, filterRes mapping, and linearRGB output.
+
+
+## 2026-12-21 — feTurbulence zero-octave boundary corrected
+
+- Rechecked the normative wording: only negative `numOctaves` values are unsupported; zero is not prohibited. The reference loop naturally performs zero iterations. Therefore zero is valid, not a malformed value.
+- Updated parser validation from `<= 0` to `< 0`; grouped tests now accept zero and reject -1. Kept positive-large clamping to 9 and big-integer overflow safety.
+- Commits: `f5c6f682070de8d191b520976fb24361bf8b0868`, `80cce8e19e1d7536772b61786e410a771042202a`.
+- This explicitly supersedes the prior log line that classified zero as invalid. Validation remains pending latest-head CI.
