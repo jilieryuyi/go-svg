@@ -2109,3 +2109,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The grouped regression tests already exist in `background_test.go`: `TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges` and `TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes`. No new test file was created.
 - This supersedes the provisional withdrawal recorded in L2840: the earlier rollback was based on a stale coordinate-audit note that predated the current generic-resampler clamp. L2840's historical CI-distance warning remains valid; Run #19037 is not current-head validation.
 - **Validation:** not locally executed. Exact-head Actions must pass Test and Vet before this behavior is accepted. Nested feImage/Pattern scope and cache failures remain separate.
+
+
+## L2842 — feTurbulence affine filterRes source audit (2026-12-22)
+
+- Inspected `mapSVGFilterTurbulenceToRaster`, `parseTurbulence`, `renderTurbulence`, and the production `feTurbulence` dispatch. The mapper receives only `svgFilterRasterSpace`, which is axis-aligned; the turbulence sampler then evaluates separable X/Y frequencies directly in raster coordinates. The mapper has no parameter for the complete primitive-to-device affine basis.
+- Current focused tests cover anisotropic axis-aligned filterRes, fractional raster sizes, stitch/noStitch and independent references. No rotation/shear/reflection filterRes render oracle was found.
+- This is a candidate SVG 1.1 Filter Effects gap. Do not claim it is fixed or fully characterized until the filter coordinate transform and stitch tile semantics are traced against the normative algorithm. A naive affine scale adjustment is insufficient because the noise lattice and stitch periodicity must remain in the primitive coordinate frame.
+- **Next:** add a shared raster-to-primitive sample transform to turbulence configuration; define stitch wrapping in primitive-space tile coordinates; add rotation/shear/reflection and fractional-origin Render regressions to the existing `filter_test.go`; compare against an independent renderer.
+- **Validation:** current main code SHA `7b0de39a4bd792a792fbea6b7e353b3b22a5570e`, Run #19114 queued; no Test/Vet pass is claimed.

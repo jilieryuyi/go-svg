@@ -1690,3 +1690,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Restored the clamp in the alpha-only sampler so BackgroundAlpha follows the same outer-device-boundary policy as BackgroundImage. The clamp does not cross transparent pixels *inside* the backdrop, including transparent pixels outside the explicit enable-background region.
 - Existing grouped tests `TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges` and `TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes` directly compare the two paths. No new test file was added.
 - **Status:** source change committed; exact-head Test/Vet and focused regression execution pending. This is not an accepted SVG 1.1 clause yet. Nested feImage/Pattern snapshot ownership remains independent open work.
+
+
+## Execution checkpoint — feTurbulence affine filterRes audit (2026-12-22)
+
+- Source audit found that `mapSVGFilterTurbulenceToRaster` receives only the axis-aligned `svgFilterRasterSpace` mapping and rejects non-axis-aligned synthetic mappings. The production turbulence renderer samples a separable X/Y noise field in raster coordinates; the mapping API does not carry the complete primitive-to-device affine basis needed to preserve the noise field under rotation or shear.
+- Existing filterRes turbulence regressions cover anisotropic axis-aligned scaling, fractional raster sizes, stitch/noStitch and independent references. No transformed shear/rotation filterRes render oracle was found in the current test inventory.
+- Treat this as an open Filter Effects candidate gap, not accepted behavior. Before changing the implementation, trace the complete `filterMatrix`/primitive coordinate mapping, filterRes resampling and stitch-tile domain. A naive affine frequency scaling can change the noise field and stitch periodicity.
+- Next implementation slice: introduce an explicit turbulence sample-coordinate transform (or equivalent mathematically complete representation) that maps each raster pixel center back to primitive coordinates; define stitch tile periodicity in the same coordinate frame; add focused rotation, shear, reflection and fractional-origin tests in existing `filter_test.go`; compare with an independent SVG renderer.
+- Current main source SHA `7b0de39a4bd792a792fbea6b7e353b3b22a5570e` has Actions Run #19114 queued. No Test/Vet result is available yet.

@@ -5424,3 +5424,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 The bounds walker previously rejected negative radii before calling `exactArcBounds`, despite both path flattening and `exactArcBounds` already normalizing by absolute value. The contradictory guard was removed. The grouped test now compares exact bounds for negative-rx, negative-ry, and both-negative paths against their positive-radius equivalents, in addition to existing parsed-geometry and pixel equivalence checks.
 
 Commits: test `6d8b1b653b4778cbde7f7aac40f822a68ff7ff60`; implementation `39546cdb529c175f6e264cb174053c35954a6d59`. CI #19045 remains Pending with no jobs; do not promote this row to verified or count it as completed coverage until execution and independent comparison.
+
+
+## L2842 — feTurbulence coordinate mapping under affine filterRes
+
+| ID | SVG 1.1 reference | Requirement under audit | Source evidence | Current status | Remaining work |
+|---|---|---|---|---|---|
+| FE-TURB-AFFINE-001 | §15.21, with coordinate-system and filterRes rules in §15.7 | The feTurbulence noise field must be evaluated in its primitive coordinate system and mapped consistently through the active affine transform and filterRes raster; stitch periodicity must remain tied to the primitive tile domain. | `filter.go`: `mapSVGFilterTurbulenceToRaster`, `parseTurbulence`, `renderTurbulence`, `feTurbulence` dispatch. Existing `filter_test.go` covers axis-aligned anisotropic/fractional filterRes and stitch/noStitch references. | **Open source-audit gap; not accepted** | Trace full primitive-to-device matrix and inverse raster sample mapping; implement transformed sample coordinates and primitive-space stitch wrapping; add rotation, shear, reflection and fractional-origin Render cases in `filter_test.go`; execute exact-head CI and compare against an independent renderer. |
+
+The mapper currently accepts only an axis-aligned raster transform and the noise sampler evaluates separable X/Y frequencies in raster coordinates. The source audit did not find a transformed filterRes render oracle. This row is intentionally an open gap, not a claim that every affine case has already been proven to fail.

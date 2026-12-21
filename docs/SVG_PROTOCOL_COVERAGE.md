@@ -16913,3 +16913,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Restored the matching clamp in the alpha-only sampler. Transparent pixels inside the captured backdrop remain unchanged. The existing grouped parity regressions cover both direct and captured-scope paths.
 - The earlier speculative-fix withdrawal was superseded after this direct source comparison; exact-head Test/Vet remain pending and no clause is marked accepted.
 - Nested feImage/Pattern snapshot isolation remains separate open work.
+
+
+### feTurbulence affine filterRes mapping — open audit (2026-12-22)
+
+- Current mapper `mapSVGFilterTurbulenceToRaster` is limited to axis-aligned raster mappings and `renderTurbulence` samples independent X/Y frequencies in raster coordinates. The current configuration does not carry the complete primitive-to-device affine transform.
+- Existing tests cover axis-aligned anisotropic filterRes and stitch/noStitch reference cases; rotation/shear/reflection render parity is not evidenced.
+- Candidate Filter Effects gap: trace primitive coordinate mapping and stitch-tile semantics before implementation. Add transformed fixtures in existing `filter_test.go` and compare with an independent renderer. No clause is accepted from this source audit.
