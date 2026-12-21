@@ -18112,6 +18112,101 @@ func TestRenderFeImageFragmentKeepsSuccessfulSurfaceForFilterPipeline(t *testing
 	}
 }
 
+// A same-document feImage is an isolated image read: nested rendering may
+// publish into its temporary backdrop frame, but must not mutate the caller's
+// active BackgroundImage/BackgroundAlpha snapshot. The temporary snapshot
+// must unwind on success, error, and panic.
+func TestRenderFeImageFragmentIsolatesCallerBackgroundPublication(t *testing.T) {
+	for _, mode := range []string{"success", "error", "panic"} {
+		t.Run(mode, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			bounds := image.Rect(0, 0, 2, 2)
+			backdrop, releaseBackdrop, err := budget.allocate(bounds)
+			if err != nil {
+				t.Fatalf("allocate caller backdrop: %v", err)
+			}
+			backdrop.SetRGBA(0, 0, color.RGBA{R: 128, A: 128})
+			owner := &backgroundContext{
+				mode: enableBackgroundNew, available: true,
+				surface: backdrop, release: releaseBackdrop,
+			}
+			budget.background = owner
+			before := append([]byte(nil), backdrop.Pix...)
+			generation := owner.generation
+
+			out, releaseOut, err := budget.allocate(bounds)
+			if err != nil {
+				releaseBackdrop()
+				t.Fatalf("allocate feImage output: %v", err)
+			}
+			stack := make(map[string]bool)
+			wantErr := errors.New("injected nested fragment failure")
+			render := func() error {
+				if budget.background == owner {
+					t.Fatal("nested feImage rendered directly into caller background frame")
+				}
+				layer := image.NewRGBA(bounds)
+				layer.SetRGBA(0, 0, color.RGBA{B: 255, A: 255})
+				budget.accumulateBackgroundSurface(layer, 1)
+				if budget.background.surface.RGBAAt(0, 0) == owner.surface.RGBAAt(0, 0) {
+					t.Fatal("nested fragment did not publish into its isolated snapshot")
+				}
+				switch mode {
+				case "error":
+					return wantErr
+				case "panic":
+					panic("injected nested fragment panic")
+				default:
+					return nil
+				}
+			}
+			invoke := func() error {
+				return renderFeImageFragment(out, bounds, stack, "feImage:isolation", releaseOut, render, budget)
+			}
+			if mode == "panic" {
+				func() {
+					defer func() {
+						if got := recover(); got != "injected nested fragment panic" {
+							t.Fatalf("panic = %v, want injected nested fragment panic", got)
+						}
+					}()
+					_ = invoke()
+				}()
+			} else {
+				gotErr := invoke()
+				if mode == "error" && !errors.Is(gotErr, wantErr) {
+					t.Fatalf("render error = %v, want %v", gotErr, wantErr)
+				}
+				if mode == "success" && gotErr != nil {
+					t.Fatalf("successful nested render returned error: %v", gotErr)
+				}
+			}
+			if budget.background != owner {
+				t.Fatal("nested feImage did not restore caller background frame")
+			}
+			if !bytes.Equal(backdrop.Pix, before) || owner.generation != generation {
+				t.Fatal("nested feImage mutated caller backdrop pixels or generation")
+			}
+			if stack["feImage:isolation"] {
+				t.Fatal("nested feImage left its reference key active")
+			}
+			wantPixels := int64(4)
+			if mode == "success" {
+				wantPixels += 4 // successful feImage output remains owned by caller
+				releaseOut()
+			}
+			if budget.usedPixels != wantPixels {
+				t.Fatalf("temporary pixels after %s = %d, want %d", mode, budget.usedPixels, wantPixels)
+			}
+			releaseBackdrop()
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixels after caller cleanup = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
+
+
 // --- Consolidated from filter_feimage_reference_depth_test.go ---
 // The preflight walk must apply one combined depth budget to a same-document
 // feImage chain, rejecting the first reference beyond the configured limit.
