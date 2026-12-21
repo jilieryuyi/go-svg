@@ -665,3 +665,38 @@ func TestSVGFilterRegionClipUsesInverseComposedTransform(t *testing.T) {
 		})
 	}
 }
+
+
+// L2586: verify the exact fractional filter region at the final renderer
+// output, not only through the region predicate in isolation.
+func TestSVGFilterFractionalRegionClipsFloodOutputAtPixelCenters(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs>
+			<filter id="fractional-region" filterUnits="userSpaceOnUse"
+				x="0.8" y="0.8" width="2.4" height="2.4">
+				<feFlood flood-color="#ff0000"/>
+			</filter>
+		</defs>
+		<rect x="1" y="1" width="2" height="2"
+			fill="#0000ff" filter="url(#fractional-region)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 4, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(fractional filter region): %v", err)
+	}
+	for _, sample := range []struct {
+		x, y int
+		want color.RGBA
+	}{
+		{x: 0, y: 1, want: color.RGBA{}},
+		{x: 1, y: 1, want: color.RGBA{R: 255, A: 255}},
+		{x: 2, y: 2, want: color.RGBA{R: 255, A: 255}},
+		{x: 3, y: 1, want: color.RGBA{}},
+		{x: 1, y: 3, want: color.RGBA{}},
+	} {
+		if got := img.RGBAAt(sample.x, sample.y); got != sample.want {
+			t.Errorf("fractional filter output at (%d,%d) = %#v, want %#v",
+				sample.x, sample.y, got, sample.want)
+		}
+	}
+}
