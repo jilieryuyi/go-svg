@@ -3679,7 +3679,7 @@ func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primit
 		return turbulenceTileBounds{}, false, nil
 	}
 	if !primitiveToDevice.finite() {
-		return image.Rectangle{}, false, fmt.Errorf("%w: invalid feTurbulence primitive transform", ErrUnsupportedTransform)
+		return turbulenceTileBounds{}, false, fmt.Errorf("%w: invalid feTurbulence primitive transform", ErrUnsupportedTransform)
 	}
 	units, err := parseFilterEnumAttribute(filter, "primitiveUnits", "userSpaceOnUse")
 	if err != nil {
@@ -3692,13 +3692,13 @@ func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primit
 	for i, key := range []string{"x", "y", "width", "height"} {
 		raw := trimSVGWhitespace(primitive.attrs[key])
 		if raw == "" {
-			return image.Rectangle{}, false, nil
+			return turbulenceTileBounds{}, false, nil
 		}
 		if strings.HasSuffix(raw, "%") {
 			percentage := trimSVGWhitespace(strings.TrimSuffix(raw, "%"))
 			v, parseErr := parseFilterNumber(percentage, 0)
 			if parseErr != nil {
-				return image.Rectangle{}, false, parseErr
+				return turbulenceTileBounds{}, false, parseErr
 			}
 			if units == "objectBoundingBox" {
 				values[i] = v / 100
@@ -3718,7 +3718,7 @@ func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primit
 		} else {
 			values[i], err = parseFilterNumber(raw, 0)
 			if err != nil {
-				return image.Rectangle{}, false, err
+				return turbulenceTileBounds{}, false, err
 			}
 		}
 	}
@@ -4121,6 +4121,30 @@ func turbulenceNoise(x, y float64, table *turbulenceNoiseTable, channel int, sti
 	b := lerp(fade(rx0), u, v)
 	return lerp(fade(ry0), a, b)
 }
+func stitchedTurbulenceFrequencyExtent(frequency, extent float64) float64 {
+	if frequency <= 0 || extent <= 0 || !finiteMatrixValue(frequency) || !finiteMatrixValue(extent) {
+		return frequency
+	}
+	cycles := frequency * extent
+	low, high := math.Floor(cycles), math.Ceil(cycles)
+	if low > 0 {
+		lowFrequency, highFrequency := low/extent, high/extent
+		lowChange := math.Abs(lowFrequency-frequency) / frequency
+		highChange := math.Abs(highFrequency-frequency) / frequency
+		if lowChange < highChange {
+			cycles = low
+		} else {
+			cycles = high
+		}
+	} else {
+		cycles = high
+	}
+	if cycles < 1 {
+		cycles = 1
+	}
+	return cycles / extent
+}
+
 func stitchedTurbulenceFrequency(frequency float64, extent int) float64 {
 	if frequency <= 0 || extent <= 0 {
 		return frequency
@@ -4166,13 +4190,20 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 
 	table := newTurbulenceNoiseTable(cfg.seed)
 
-	// Stitch mode first adjusts each base frequency to an integer number of
-	// cycles across the primitive tile. Higher octaves then double that
-	// adjusted frequency, preserving exact tile periodicity.
+	// Stitch mode adjusts the base frequency to an integer number of
+	// cycles across the primitive-space tile. Keep fractional tile edges and
+	// origins: rounding them to raster integers changes the SVG stitch period.
 	frequencyX, frequencyY := cfg.frequencyX, cfg.frequencyY
+	tileMinX, tileMinY := float64(tile.Min.X), float64(tile.Min.Y)
+	tileWidth, tileHeight := float64(tile.Dx()), float64(tile.Dy())
+	if cfg.hasPrimitiveTile {
+		tileMinX, tileMinY = cfg.primitiveTile.minX, cfg.primitiveTile.minY
+		tileWidth = cfg.primitiveTile.maxX - cfg.primitiveTile.minX
+		tileHeight = cfg.primitiveTile.maxY - cfg.primitiveTile.minY
+	}
 	if cfg.stitch {
-		frequencyX = stitchedTurbulenceFrequency(frequencyX, tile.Dx())
-		frequencyY = stitchedTurbulenceFrequency(frequencyY, tile.Dy())
+		frequencyX = stitchedTurbulenceFrequencyExtent(frequencyX, tileWidth)
+		frequencyY = stitchedTurbulenceFrequencyExtent(frequencyY, tileHeight)
 	}
 
 	// Frequencies, lattice periods, and octave amplitudes are constant for
@@ -4187,10 +4218,10 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 	amplitude := 1.0
 	stitch := turbulenceStitchInfo{}
 	if cfg.stitch {
-		stitch.width = int(frequencyX*float64(tile.Dx()) + 0.5)
-		stitch.height = int(frequencyY*float64(tile.Dy()) + 0.5)
-		stitch.wrapX = int((float64(tile.Min.X)+cfg.offsetX)*frequencyX + turbulencePerlinN + float64(stitch.width))
-		stitch.wrapY = int((float64(tile.Min.Y)+cfg.offsetY)*frequencyY + turbulencePerlinN + float64(stitch.height))
+		stitch.width = int(frequencyX*tileWidth + 0.5)
+		stitch.height = int(frequencyY*tileHeight + 0.5)
+		stitch.wrapX = int((tileMinX+cfg.offsetX)*frequencyX + turbulencePerlinN + float64(stitch.width))
+		stitch.wrapY = int((tileMinY+cfg.offsetY)*frequencyY + turbulencePerlinN + float64(stitch.height))
 	}
 	for octave := 0; octave < cfg.octaves; octave++ {
 		var octaveStitch *turbulenceStitchInfo
