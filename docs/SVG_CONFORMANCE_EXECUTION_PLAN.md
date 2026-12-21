@@ -690,3 +690,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Kept filter region `x/y/width/height` on the numeric/percentage parsing path; these are not enum values and require their own grammar audit.
 - **Status:** implementation and regression tests committed; CI validation pending. The prior run #18957 had not completed its test step when the new implementation was pushed, so it is not counted as passing.
 - **Next:** audit numeric/percentage region attributes for XML/SVG whitespace and percentage syntax, then check whether the same enum helper should cover other filter-level enumerations without altering identifier or URL values.
+
+
+## L2594 — SVG whitespace in filter region numeric/percentage attributes (2026-12-21)
+
+- Updated filter-region and primitive-region parsing to trim only XML/SVG whitespace for `x`, `y`, `width`, and `height`, including percentage payloads and omitted-value detection.
+- Updated the shared filter-number parser accordingly so numeric values cannot regain broad Unicode trimming at the final parse step.
+- Added grouped render-level regressions for leading NBSP, trailing EM SPACE, and NBSP between a percentage number and its percent sign, across both filter and primitive regions.
+- Corrected the fixtures so filter-level attributes are not duplicated; each case now reaches the intended parser path.
+- **Status:** implementation and regression tests committed; exact-HEAD CI pending.
+- **Next:** inspect CI and continue auditing filter numeric lists/coefficients and SVG number-list separators for consistent XML whitespace handling without changing identifier or CSS parsing behavior.
