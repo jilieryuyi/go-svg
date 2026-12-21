@@ -1478,3 +1478,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Inspected the end-to-end Background path across `renderNodeContent`, `renderNodeWithBackgroundCapture`, `accumulateBackgroundSurface`, `pushBackgroundSnapshot`, and `applySVGFilter`. The code has distinct scope entry/seed, descendant layer publication, isolated accumulate snapshot, and filter-entry pinning stages.
 - Static inspection alone does not prove which stage loses pixels in the failing repeated-lookup case. Keep the BackgroundImage/Alpha and nested snapshot items open; no speculative production change.
 - CI #19026 remains `in_progress` without a fresh update; #19027 remains `pending`. Test/Vet results unavailable.
+
+
+## L2624 — CI #19026 diagnosis
+
+- Exact-head CI #19026 (`3269a8f`) completed with Test **failure** and Vet **success**; 2,889 failing test records were reported.
+- The three staged BackgroundImage checkpoints all return transparent zero, including the first primitive. This narrows the immediate issue to active BackgroundImage input acquisition/lookup or its initial raster materialization; it is not merely mutation caused by a later repeated read.
+- Separate failures remain in transformed region/filterRes behavior, nested feImage/Pattern scope/cache isolation, nested viewport contribution, and temporary-surface rollback/budget checks. These must remain separate work items.
+- CI #19027 for test-only commit `e3a9440` is queued. No exact-head test result yet.
