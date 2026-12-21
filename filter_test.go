@@ -57816,3 +57816,50 @@ func TestSVGFilterFeImageSymbolInheritsPresentationStyleFromHost(t *testing.T) {
 		})
 	}
 }
+
+
+// currentColor in a feImage-referenced Symbol resolves from the instantiated
+// host style, not from the referenced node's original DOM ancestry.
+func TestSVGFilterFeImageSymbolCurrentColorUsesHostContext(t *testing.T) {
+	render := func(hostColor string) *image.RGBA {
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
+			<defs>
+				<g color="#0000ff">
+					<symbol id="source" viewBox="0 0 2 1" preserveAspectRatio="none">
+						<rect width="2" height="1" fill="currentColor"/>
+					</symbol>
+				</g>
+				<filter id="f" style="color:` + hostColor + `" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
+					<feImage href="#source" x="3" y="3" width="6" height="4"/>
+				</filter>
+			</defs>
+			<rect width="14" height="12" fill="#ff0000" filter="url(#f)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 14, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(host color=%q): %v", hostColor, err)
+		}
+		return img
+	}
+
+	for _, tc := range []struct {
+		name string
+		host string
+		want color.NRGBA
+	}{
+		{name: "host green", host: "#00ff00", want: color.NRGBA{G: 255, A: 255}},
+		{name: "host red", host: "#ff0000", want: color.NRGBA{R: 255, A: 255}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			img := render(tc.host)
+			for y := 3; y < 7; y++ {
+				for x := 3; x < 9; x++ {
+					got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+					if got != tc.want {
+						t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, got, tc.want)
+					}
+				}
+			}
+		})
+	}
+}
