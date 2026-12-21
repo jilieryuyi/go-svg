@@ -2547,8 +2547,8 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
  // Validate explicit values before geometry can short-circuit an empty target.
  for _, key := range []string{"x","y","width","height"} {
-  raw:=strings.TrimSpace(filter.attrs[key]);if raw==""{continue}
-  if strings.HasSuffix(raw,"%") { raw=strings.TrimSpace(strings.TrimSuffix(raw,"%"));if raw=="" { return image.Rectangle{},fmt.Errorf("invalid SVG filter number %q",filter.attrs[key]) } }
+  raw:=trimSVGWhitespace(filter.attrs[key]);if raw==""{continue}
+  if strings.HasSuffix(raw,"%") { raw=trimSVGWhitespace(strings.TrimSuffix(raw,"%"));if raw=="" { return image.Rectangle{},fmt.Errorf("invalid SVG filter number %q",filter.attrs[key]) } }
   if _,err:=parseFilterNumber(raw,0);err!=nil{return image.Rectangle{},err}
  }
  bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool),budget);if err!=nil{return image.Rectangle{},err}
@@ -2569,10 +2569,10 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  originX, originY := 0.0, 0.0
  if units == "userSpaceOnUse" && budget != nil { originX, originY = budget.viewportOriginX, budget.viewportOriginY }
  value := func(key string, fallback, axis float64) (float64, error) {
-  raw := strings.TrimSpace(filter.attrs[key])
+  raw := trimSVGWhitespace(filter.attrs[key])
   if raw == "" { return fallback, nil }
   if strings.HasSuffix(raw, "%") {
-   v, err := parseFilterNumber(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 0)
+   v, err := parseFilterNumber(trimSVGWhitespace(strings.TrimSuffix(raw, "%")), 0)
    if err != nil { return 0, err }
    resolved := v / 100 * axis
    if units == "userSpaceOnUse" && (key == "x" || key == "y") {
@@ -2782,12 +2782,12 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 	// geometry can short-circuit the calculation. Percentages are parsed
 	// here without resolving their axis-dependent values.
 	for _, key := range []string{"x", "y", "width", "height"} {
-		raw := strings.TrimSpace(primitive.attrs[key])
+		raw := trimSVGWhitespace(primitive.attrs[key])
 		if raw == "" {
 			continue
 		}
 		if strings.HasSuffix(raw, "%") {
-			raw = strings.TrimSpace(strings.TrimSuffix(raw, "%"))
+			raw = trimSVGWhitespace(strings.TrimSuffix(raw, "%"))
 			if raw == "" {
 				return image.Rectangle{}, fmt.Errorf("invalid SVG filter number %q", primitive.attrs[key])
 			}
@@ -2804,7 +2804,7 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 	if clippedFilterRegion.Empty() {
 		return image.Rectangle{}, nil
 	}
-	if strings.TrimSpace(primitive.attrs["x"]) == "" && strings.TrimSpace(primitive.attrs["y"]) == "" && strings.TrimSpace(primitive.attrs["width"]) == "" && strings.TrimSpace(primitive.attrs["height"]) == "" {
+	if trimSVGWhitespace(primitive.attrs["x"]) == "" && trimSVGWhitespace(primitive.attrs["y"]) == "" && trimSVGWhitespace(primitive.attrs["width"]) == "" && trimSVGWhitespace(primitive.attrs["height"]) == "" {
 		if clipToFilter {
 			return defaultRegion.Intersect(clippedFilterRegion).Intersect(viewport), nil
 		}
@@ -2833,10 +2833,10 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 	originX, originY := 0.0, 0.0
 	if budget != nil { originX, originY = budget.viewportOriginX, budget.viewportOriginY }
 	value := func(key string, fallback, axis float64) (float64, error) {
-		raw := strings.TrimSpace(primitive.attrs[key])
+		raw := trimSVGWhitespace(primitive.attrs[key])
 		if raw == "" { return fallback, nil }
 		if strings.HasSuffix(raw, "%") {
-			v, e := parseFilterNumber(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 0)
+			v, e := parseFilterNumber(trimSVGWhitespace(strings.TrimSuffix(raw, "%")), 0)
 			if e != nil { return 0, e }
 			if units == "objectBoundingBox" { return v / 100, nil }
 			// Percentage coordinates start at the active viewport origin;
@@ -2856,7 +2856,7 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 	var defaultBounds floatBounds
 	needsInputDefaults := false
 	for _, key := range []string{"x", "y", "width", "height"} {
-		if strings.TrimSpace(primitive.attrs[key]) == "" {
+		if trimSVGWhitespace(primitive.attrs[key]) == "" {
 			needsInputDefaults = true
 			break
 		}
@@ -5041,7 +5041,7 @@ func parseFilterNumberAttribute(node *svgNode, key string, fallback float64) (fl
 }
 
 func parseFilterNumber(raw string,fallback float64)(float64,error){
-	raw=strings.TrimSpace(raw);if raw==""{return fallback,nil}
+	raw=trimSVGWhitespace(raw);if raw==""{return fallback,nil}
 	v,err:=strconv.ParseFloat(raw,64);if err!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,fmt.Errorf("invalid SVG filter number %q",raw)}
 	return v,nil
 }
