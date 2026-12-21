@@ -1103,3 +1103,12 @@ Last updated: 2026-12-21
 - CI status: checked exact HEAD; workflow lookup and combined status are recorded separately below. Missing runs/checks are not interpreted as success. Continue development while CI is unavailable.
 - Next: SourceGraphic/SourceAlpha lifetime and primitive region transitions; then the next Filter Effects specification clause group.
 - Exact-HEAD CI observation for test commit `58c8a3e97c9eed128ee29794f98650882e2befa5`: Go workflow run **#18772** (`50745511352`) is **queued**; no conclusion or job log is available yet. Combined commit status currently reports no status entries. This is pending, not a pass.
+## L2564 — SourceGraphic initialization is one-shot for an invocation (2026-12-21)
+
+- Fixed a lifecycle hole where SourceGraphic could be re-published after early release. This could desynchronize a previously materialized SourceAlpha from the newly published SourceGraphic.
+- Added persistent `sourceInitialized` state and guarded both `setSourceDeviceInput` and `allocateSource`; release clears storage but does not reopen initialization.
+- Added regression assertions for both paths and checked that the cached SourceAlpha remains the same object after rejected reinitialization.
+- Implementation/test commits: `8d46efc9931e9816c83a7ac12ffaecaa98811daf`, `0fbf0bd17d4e48a3f9bce38b04737ff4503cf549`, `b5019f54e133822147a28b241bb3fb9ec8be99da`, `3dd297acd50c00d89cd0aee2158e50accf3b2a1d`.
+- Plan status: lifecycle fix — **implemented**; regression authored — **complete**; exact-HEAD Go Test — **pending**; Vet — **pending**; independent renderer comparison — **pending**; conformance acceptance — **not complete**.
+- CI: previous exact test commit's Go workflow was observed queued; latest commit-specific run/status must be checked separately. No test pass is inferred from missing status.
+- Next: audit invocation close/release ordering and built-in inputs after SourceGraphic lifetime ends.
