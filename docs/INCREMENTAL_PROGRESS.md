@@ -1466,3 +1466,11 @@
 - Commit: `52ddc84120c6d987948f8ef65737986455b64965`. No production code changed and no test file was added.
 - Exact-head Actions returned no push run; combined status has no checks. Go Test/Vet and independent renderer remain unverified.
 - Progress: test authoring 100%; Go Test 0%; Vet 0%; independent renderer 0%; conformance acceptance 0% for this increment.
+
+
+## 2026-12-21 — L2538 feImage Symbol CSS custom-property host context
+
+- Added `TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext` in existing `filter_test.go`. The referenced Symbol's original DOM ancestor defines blue `--symbol-fill`, while the filter host defines green/red; its child uses `fill: var(--symbol-fill)` and every pixel in the viewport is checked against the host value.
+- Commit: `381971ce95442c2cff7207f2c1e61a6442df659e`. No production changes or new test files.
+- Exact-head Actions lookup returned no push run and combined status has no checks. Test/Vet remain unverified.
+- Progress: test authoring 100%; Go Test 0%; Vet 0%; independent renderer 0%; protocol acceptance 0% for this increment.
