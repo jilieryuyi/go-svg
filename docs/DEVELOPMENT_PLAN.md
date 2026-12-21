@@ -982,3 +982,12 @@
 - 该用例针对 alpha-only 优化与通用 resampler 的一致性，属于输入阶段隔离测试；它不等价于完整 nested SVG 仿射 Filter region 端到端验证，也不声称修复已知 CI 像素差异。
 - DEV-036 状态：测试缺口定位 100%；alpha 路径对照用例实现 100%；端到端 affine Filter region 用例 0%；本地测试执行 0%；根因确认 0%；生产修复 0%；新 SHA CI 验收待执行。
 - 代码提交：`d3014f26a7ec3f1124070032a27c08c42f6a013c`；随后修正测试输入保持 premultiplied RGBA，提交 `00996c0c90b1b78720fcca2d12748552b90877a5`。
+
+
+## 2026-12-22 — DEV-037：CI 失败基线复核与回归测试验收
+
+- Run #19286（SHA `748ed6421e960d4a9f9970e6d78d5dc04f15f12e`）已结束：Go Test failure，Go Vet success。已下载并检查 `go-ci-diagnostics`，测试耗时 151.545s，输出约 1501 条失败测试项，失败横跨 Pattern、Marker、Use、Gradient、ClipPath、Mask、Filter、CSS、XML、Viewport 等模块；这不是单一 filterRes 用例失败。日志开头可确认 BackgroundAlpha/Image affine filterRes 和多层 feImage scope/预算回滚仍有失败。
+- 该失败 SHA 早于 DEV-036 新增测试，不能用于判断新测试是否通过。新代码 SHA `d3014f26a7ec3f1124070032a27c08c42f6a013c` 对应 Run #19287，当前已进入 Test step；修正 premultiplied 测试数据后的 SHA `00996c0c90b1b78720fcca2d12748552b90877a5` 对应 Run #19288，当前 pending。两者均未得到最终结论。
+- Run #19286 的 Go Vet 为 success；不代表 Go Test 通过。CI logs endpoint 返回 404，因此使用 diagnostics artifact 中的 go-test.log / go-vet.log 作证据。
+- DEV-037 状态：失败日志获取与分类 100%；跨模块失败基线归档 100%；新回归测试验收待 Run #19287/#19288；失败根因逐模块定位 0%；生产修复 0%。不把旧 SHA 失败归咎于新测试，也不以单个 Vet 通过宣称整体 CI 通过。
+- 后续按高关联簇分批处理：优先 Background/feImage/filterRes 的 2 个端到端像素差异与 scope/budget 失败；随后 Pattern/Marker 的上下文变换/缓存簇；再推进 Use/viewport/ClipPath/Mask/Gradient；每批保持现有测试断言并执行最新 SHA CI。
