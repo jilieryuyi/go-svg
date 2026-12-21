@@ -2136,3 +2136,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI: prior Run #18885 (`50782386466`, source HEAD `dc0e5e6`) completed with Test and Vet failures; the current run #18887 (`50782657531`, exact code HEAD `2746cc01`) is queued. The failure's test diagnostics have not yet been retrieved, so no root cause is asserted. No local Go execution is available in this session.
 - **Plan status:** fractional edge interpolation — test authored 100%, runtime validation pending 0%, independent renderer comparison 0%; P0 exact-HEAD CI triage — in progress; global SVG protocol coverage remains unquantified and acceptance OPEN.
 - **Next:** inspect exact-HEAD Run #18887 and the failed Run #18885 diagnostics; fix confirmed failures without pausing implementation. Continue feConvolveMatrix transparent-edge and primitive-region integration, then advance to the next uncovered Filter Effects clause.
+
+
+## L2540 — Convolution test-suite CI repair and consolidation (2026-12-21)
+
+- Inspected failed exact-head Run #18887 (HEAD `2746cc01`). Both Test and Vet failed at compile time for two confirmed issues: duplicate `TestParseConvolveKernelUnitLength` declarations in `filter_test.go` and `filter_convolve_unit_length_test.go`, plus a missing `math` import in `filter_convolve_edge_test.go` used by the fractional edge interpolation matrix.
+- Removed the redundant `filter_convolve_unit_length_test.go`; the broader table-driven parser suite remains grouped in `filter_test.go`. Added the missing standard-library `math` import to the existing edge test file. No production code or test expectations were changed.
+- Repair commits: `57555473db433ea6aba2e20ac17dd59f5d0efef9` (remove duplicate file) and `4b94ab7d3efa59f9444c8e780d1b716538553e82` (missing import).
+- **Plan status:** P0 known compile blockers from Run #18887 — source corrections committed (100%); exact-HEAD Test/Vet revalidation pending (0% validated). P1 feConvolveMatrix fractional edge interpolation — authored, execution pending. Overall SVG protocol acceptance remains OPEN; no global coverage percentage is claimed.
+- **Next:** inspect Actions for the exact repair HEAD; fix any newly reproduced compiler/test/vet diagnostics without pausing implementation. Then continue feConvolveMatrix primitive-region and transparent-boundary integration, and proceed through the remaining SVG 1.1 Filter Effects clauses.
