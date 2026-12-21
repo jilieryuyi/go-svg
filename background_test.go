@@ -17873,3 +17873,86 @@ func TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters(t *testing
 		})
 	}
 }
+
+
+// TestBackgroundAlphaInvocationMatchesDirectFilterResSampling keeps the
+// invocation-owned BackgroundImage→BackgroundAlpha path equivalent to the
+// alpha-only direct resampler for every pixel in a non-zero-origin raster.
+func TestBackgroundAlphaInvocationMatchesDirectFilterResSampling(t *testing.T) {
+	deviceBounds := image.Rect(10, 20, 18, 28)
+	filterRegion := image.Rect(13, 21, 16, 25)
+	backdrop := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+			alpha := uint8(17 + (x-deviceBounds.Min.X)*23 + (y-deviceBounds.Min.Y)*11)
+			if x >= 14 {
+				alpha = uint8(96 + (y-deviceBounds.Min.Y)*19)
+			}
+			backdrop.SetRGBA(x, y, color.RGBA{R: uint8(x * 7), G: uint8(y * 3), B: 211, A: alpha})
+		}
+	}
+
+	for _, tc := range []struct {
+		name string
+		width, height int
+	}{
+		{name: "square", width: 8, height: 8},
+		{name: "anisotropic", width: 13, height: 11},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			context, err := newSVGFilterRasterExecutionContext(deviceBounds, filterRegion, tc.width, tc.height)
+			if err != nil {
+				t.Fatalf("create filterRes execution context: %v", err)
+			}
+
+			directBudget := &temporarySurfaceBudget{}
+			direct, releaseDirect, err := makeBackgroundAlphaRasterSurface(context, directBudget, backdrop)
+			if err != nil {
+				t.Fatalf("materialize direct BackgroundAlpha raster: %v", err)
+			}
+			directReleased := false
+			releaseDirectOnce := func() {
+				if !directReleased {
+					releaseDirect()
+					directReleased = true
+				}
+			}
+			t.Cleanup(releaseDirectOnce)
+
+			invocationBudget := &temporarySurfaceBudget{}
+			invocation, err := newSVGFilterRasterInvocation(context, nil, invocationBudget)
+			if err != nil {
+				t.Fatalf("create filter raster invocation: %v", err)
+			}
+			t.Cleanup(invocation.Close)
+			backgroundImage, backgroundAlpha, err := invocation.materializeBackgroundInputs(backdrop)
+			if err != nil {
+				t.Fatalf("materialize invocation BackgroundImage/BackgroundAlpha: %v", err)
+			}
+			if backgroundImage.Bounds() != context.rasterBounds() || backgroundAlpha.Bounds() != context.rasterBounds() {
+				t.Fatalf("invocation raster bounds = image %v alpha %v, want %v", backgroundImage.Bounds(), backgroundAlpha.Bounds(), context.rasterBounds())
+			}
+
+			for y := context.rasterBounds().Min.Y; y < context.rasterBounds().Max.Y; y++ {
+				for x := context.rasterBounds().Min.X; x < context.rasterBounds().Max.X; x++ {
+					want := direct.RGBAAt(x, y).A
+					if got := backgroundAlpha.RGBAAt(x, y); got != (color.RGBA{A: want}) {
+						t.Errorf("invocation BackgroundAlpha at (%d,%d) = %#v, want alpha-only %#v", x, y, got, color.RGBA{A: want})
+					}
+					if got := backgroundImage.RGBAAt(x, y).A; got != want {
+						t.Errorf("invocation BackgroundImage alpha at (%d,%d) = %d, want direct alpha %d", x, y, got, want)
+					}
+				}
+			}
+
+			invocation.Close()
+			releaseDirectOnce()
+			if invocationBudget.usedPixels != 0 {
+				t.Errorf("invocation budget after close = %d, want 0", invocationBudget.usedPixels)
+			}
+			if directBudget.usedPixels != 0 {
+				t.Errorf("direct resampling budget after release = %d, want 0", directBudget.usedPixels)
+			}
+		})
+	}
+}
