@@ -1849,3 +1849,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - The failing pixel values alone do not prove whether the defect is backdrop capture, filter-region/raster mapping, or final device resampling. Avoid changing the sampling transform speculatively. Next diagnostic must compare the exact device-space backdrop pixels and filterRes samples at the same probe coordinate, then compare pre-composite and final output. Add instrumentation only in tests or a narrowly scoped helper; retain the existing affine and anisotropic fixtures in `background_test.go`.
 - CI state remains: #19049 pending for prior head `893fec57`; #19047 queued; #19046 failed (Test) with Vet passing. The current main head is the documentation checkpoint `9a67051a`; no test verdict exists for this head. No production code changed in this diagnostic checkpoint.
 - Status: failure classification completed; root cause not yet proven; production fix not started. Continue with the affine filterRes diagnostic before taking on retry-publication failures.
+
+
+### filterRes 背景采样路径进一步拆解 — 2026-12-22
+
+- 继续追踪到 `applySVGFilter` 的完整执行路径：嵌套 SVG 的过滤目标先在设备坐标系渲染到 SourceGraphic scratch；显式 `filterRes` 再通过 `svgFilterRasterSpace` 将设备空间输入映射到以零为原点的中间栅格；过滤结果最后经 `resampleFilterSurfaceToDevice` 回到设备空间。背景输入在 SourceGraphic 遍历之前捕获，避免嵌套内容覆盖调用入口快照。
+- `svgFilterRegionWithClip` 同时返回两种不同信息：整数矩形 `region` 作为 filterRes 栅格的映射范围，精确仿射四边形则由 `filterRegionClip` 闭包保留，并在最终设备空间合成阶段裁剪。不能把矩形边界误当成仿射过滤区域本身。
+- `enable-background` 的区域同样保留逆矩阵，并在设备像素中心处执行半开区间判断；背景快照因此是设备分辨率的离散图像。显式 filterRes 随后对这张已裁剪图像进行双线性采样，最终又采样回设备像素。当前失败点位于窄仿射区域边缘附近，输出值显示背景 alpha 经中间采样后变小；这与边缘像素混合相符，但尚不足以判定是符合 filterRes 图像重采样语义的结果，还是实现中丢失了区域覆盖信息。
+- 下一步诊断调整为建立三组可区分的输入：恒定全域 backdrop（验证 raster 往返不改变常量）、区域内部远离边界的 backdrop（验证内部值保持）、以及当前窄仿射边界（量化边缘混合）。将测试探针放在现有 `background_test.go`，并比较 BackgroundImage 与 BackgroundAlpha 两条输入路径；只有当内部样本也发生偏差，才修改共享坐标映射。若只有边缘样本偏差，则先按规范确定应有的滤波/覆盖行为，再修正测试或实现，不能简单放宽断言。
+- 本轮未改生产代码，未将诊断性推断标记为已修复。CI 仍以精确 HEAD 的完整 Test/Vet 结果为准；文档提交不代表测试通过。
+- 状态：执行路径拆解完成；边缘混合根因待区分；生产修复尚未开始。
