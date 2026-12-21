@@ -60093,7 +60093,7 @@ func TestSVGCompositeArithmeticPrimitiveColorSpaceOverridesFilter(t *testing.T) 
 		source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><defs><filter id="f"` + filterAttr + `><feFlood flood-color="black" result="black"/><feComposite in="SourceGraphic" in2="black" operator="arithmetic" k2="0.5" k3="0.5"` + primitiveAttr + `/></filter></defs><rect width="4" height="4" fill="white" filter="url(#f)"/></svg>`
 		img, err := Render([]byte(source), Options{Width: 4, Height: 4})
 		if err != nil { t.Fatalf("Render(filter=%q, primitive=%q): %v", filterSpace, primitiveSpace, err) }
-		return append([]byte(nil), img.(*image.RGBA).Pix...)
+		return append([]byte(nil), img.Pix...)
 	}
 	filterSRGB := render("sRGB", "")
 	filterLinear := render("linearRGB", "")
