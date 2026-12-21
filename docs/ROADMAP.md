@@ -2103,3 +2103,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Exact-head CI lookup: #19082 queued/pending. Runtime Test/Vet and independent renderer remain unverified.
 - Status: regression authored 100%; runtime validation 0%; renderer comparison 0%; protocol acceptance open.
 - Next: audit default-region inverse mapping under rotated/skewed target transforms, including singular and near-singular matrices, then continue non-filter SVG modules in parallel with exact-head CI follow-up.
+
+## L2556 — skewed input-subregion inverse mapping with partial primitive attributes (2026-12-22)
+
+- Added `TestSVGFilterPrimitivePartialDefaultsInverseMapSkewedInputRegion` to the existing `filter_test.go`; no new test file.
+- Covers a skew + translation affine mapping where integer device-space input bounds inverse-map to fractional primitive-space X bounds, while explicit `x` overrides only that component and omitted `y`/`width`/`height` inherit the inverse-mapped input subregion.
+- Expected transformed and clipped output: `image.Rect(15, 15, 55, 35)`.
+- Test commit: `7864fcadb6115d13260500f13efc5c981620aef1`.
+- CI follow-up: Run #19082 for preceding test commit `6bd6709d` remains Queued (job `test` queued, no steps/logs). Exact-head lookup for this commit returned no run. Runtime Test/Vet remain unverified.
+- Status: regression authored 100%; exact-head Test/Vet 0%; independent renderer 0%; protocol acceptance open. No overall coverage percentage is claimed.
+- Next: exercise inverse-mapped defaults with rotated + skewed transforms and fractional translation together; then inspect whether Actions begins running the queued SHA-isolated job and diagnose the CI queue if it remains stalled.
