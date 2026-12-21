@@ -1518,3 +1518,11 @@
 - Next: inspect the exact commit's Actions run and diagnostics; then audit Filter Effects primitive-subregion defaults, coordinate spaces, clipping order, and rounding against the normative text and a conforming independent renderer.
 
 - Expected-value review: corrected the maximum-corner subpixel case's reflected X enclosure to `[44,45)` in follow-up commit `bbbace5b0dc062bef287bb1babdc48d0cdc75363`; exact-head execution remains pending.
+
+
+## 2026-12-21 — L2554 Filter Effects normative audit and CI concurrency
+
+- Changed Actions concurrency to `cancel-in-progress: false` (commit `9f35da35548fa5c115fc90d950362ccacac9710f`) so code pushes no longer cancel prior validation. Updated the workflow comment to describe the actual policy.
+- Audited W3C Filter Effects 1.0 §§8, 9.2, 9.4: primitive coordinate system/default; union of referenced input subregions; full-filter-region special cases (no referenced input, standard input, feTile); non-positive extents disable output; filter region clips inputs; primitive region clips results; offscreen bounds use the intersection; feTile samples the referenced primitive subregion.
+- Source-level mappings are present, but exact-head execution and independent-renderer pixel comparison are still open. No protocol conformance percentage is claimed.
+- Next: inspect exact-head Test/Vet jobs and logs, then add only missing per-primitive default/input cases in existing `filter_test.go`.
