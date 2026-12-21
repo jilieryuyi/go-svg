@@ -645,3 +645,10 @@
 - 梯度循环终止修复 `6193f11` 对应 Run #19256，后续因黄金测试提交被取消，未产生可验收 job。
 - 最新测试提交 `ce60c81e1679fb1f115b8735fccb66e73ceccd3e` 对应 Run #19257（ID `50916066689`），检查时状态 **Pending**，尚无可读取 jobs。
 - 当前控制流修复和梯度/lattice 黄金断言已提交；Go focused/full tests、Vet、CI 均未获得成功证据。后续必须等待 #19257 或其后续 HEAD 对应 run 的真实结果。
+
+
+### DEV-030 follow-up：同步 seed=17 算法黄金值
+
+- SVG 1.1 §15.24 的规范 C 参考实现明确是每个梯度分量各调用一次 `random()`，随后直接按长度归一化；并没有拒绝单位圆外向量后重采样。
+- 因此原 `TestTurbulenceReferenceVectorsForSeed17` 中由旧拒绝采样算法生成的 lattice、gradient、noise 黄金值已替换为直接归一化算法的独立计算值；同时更新 `TestRenderTurbulenceReferencePixel` 的 turbulence/fractalNoise 输出值。
+- 测试提交：57881ede3aca3e4d729c9fd2aefa410aa50506d3。参考值由独立脚本按规范随机数/梯度/lattice/noise 公式计算，仍需当前 Go CI 执行确认；未声称 Go 测试已通过。
