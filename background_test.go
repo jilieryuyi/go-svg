@@ -17433,3 +17433,49 @@ func TestSVGFilterInvocationBackgroundMaterializationRejectsInvalidFrame(t *test
 		t.Fatal("expected closed invocation to be rejected")
 	}
 }
+
+
+// L2515: direct BackgroundAlpha resampling uses the invocation's raster-to-user
+// mapping, preserves non-zero device origins, and publishes alpha only.
+func TestMakeBackgroundAlphaRasterSurfaceResamplesNonZeroDeviceBounds(t *testing.T) {
+	deviceBounds := image.Rect(10, 20, 14, 22)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 2, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	backdrop := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x, alpha := range []uint8{0, 100, 200, 255} {
+			backdrop.SetRGBA(deviceBounds.Min.X+x, y, color.RGBA{R: 90, G: 70, B: 50, A: alpha})
+		}
+	}
+	before := append([]byte(nil), backdrop.Pix...)
+	budget := &temporarySurfaceBudget{}
+	alpha, release, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop)
+	if err != nil {
+		t.Fatalf("make BackgroundAlpha raster surface: %v", err)
+	}
+	if got, want := alpha.Bounds(), context.rasterBounds(); got != want {
+		release()
+		t.Fatalf("BackgroundAlpha raster bounds = %v, want %v", got, want)
+	}
+	for x, want := range []uint8{50, 228} {
+		got := alpha.RGBAAt(x, 0)
+		if got != (color.RGBA{A: want}) {
+			release()
+			t.Errorf("BackgroundAlpha raster pixel (%d,0) = %#v, want alpha-only %#v", x, got, color.RGBA{A: want})
+		}
+	}
+	if got, want := budget.usedPixels, int64(2); got != want {
+		release()
+		t.Fatalf("reserved pixels = %d, want %d", got, want)
+	}
+	if !bytes.Equal(backdrop.Pix, before) {
+		release()
+		t.Fatal("BackgroundAlpha raster resampling mutated the immutable device backdrop")
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("released BackgroundAlpha raster left %d reserved pixels", budget.usedPixels)
+	}
+}
