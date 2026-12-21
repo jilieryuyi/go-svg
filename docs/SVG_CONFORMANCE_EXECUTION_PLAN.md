@@ -1259,3 +1259,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Test commit `b8c173b359de36eb8d87c287e53e7112376b1626`; exact-head Run #19016 pending. Production fix remains `06eb7f9`.
 - #19015 was cancelled by a later push. #19012 remains active on its earlier SHA; its test log endpoint returned BlobNotFound while running, so no outcome can be stated.
 - **Status:** targeted regression guard added; feImage implementation and full suite remain unverified. Do not mark the clause complete until exact-head Test/Vet and complete suite pass.
+
+## L2601 — New high-priority issue: affine Lighting Sobel edge stencil
+
+- Run #19011 log triage: `TestSVGFilterSurfaceNormalAffineKernelsAtAllOffsetBoundaries` accounts for 74 failure records and `TestSVGFilterSurfaceNormalUsesAnisotropicKernelsAtNonZeroOriginEdges` for 31. The observed corner normals differ materially from the expected constant planar normal under 30°/45° rotations.
+- Candidate source location: `filter_lighting_geometry.go`, `svgFilterSurfaceNormalForTransform`. Current edge classification tests four transformed cardinal samples but then selects one axis-aligned Sobel table from the combined left/right/top/bottom flags. This may be invalid when the transformed kernel axes are oblique relative to raster bounds.
+- **Next action:** verify the exact SVG 1.1 §15.14 edge algorithm and map the 3×3 stencil's in-bounds support for each affine kernel vector. Add focused boundary matrices to the existing `filter_test.go` group. Keep planar-gradient invariance assertions; no tolerance relaxation.
+- Status: failure cluster isolated; normative algorithm review and production correction pending.
