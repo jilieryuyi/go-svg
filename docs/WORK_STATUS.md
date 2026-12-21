@@ -1348,3 +1348,12 @@ Last updated: 2026-12-21
 - Cross-order retry-output tests and the transparent output on the single-composite retry remain unresolved production-path failures. No weakened assertions or speculative ownership changes.
 - Next: validate the morphology fixture, then isolate BackgroundAlpha composite output with a minimal comparison graph.
 
+
+
+## L2596 — Fix zero-opacity parent style in direct filter retry tests (2026-12-21)
+
+- Root cause for the three transparent retry outputs: tests passed zero-value `svgStyle{}`; its inherited opacity is 0, so final filter compositing correctly contributed no pixels. This was a test setup error, not a demonstrated production filter publication defect.
+- Updated the cache-release retry test and both SourceAlpha/BackgroundAlpha cross-order retry tests to pass a valid initialized parent style, matching the other direct `applySVGFilter` tests. Kept all error, rollback, and output assertions intact.
+- No production code changes. L2595's late Morphology allocation fixture and this style correction await CI.
+- Next: verify Runs #18805 and #18806, then work the remaining transformed-region and nested Pattern/feImage clusters.
+
