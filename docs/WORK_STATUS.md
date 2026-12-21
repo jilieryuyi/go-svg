@@ -1856,3 +1856,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Production fix: `filter.go` now materializes BackgroundImage and BackgroundAlpha independently, so simultaneous use of both inputs no longer skips alpha preparation. Existing grouped regression: `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` in `background_test.go`.
 - Commit: `2b9e454287b4a118222b405598cafe6f0e3224af` — implemented, exact-head CI pending.
 - Remaining: parent Background snapshot publication after failed Filter/Mask retry; nested feImage/Pattern cache ownership and backdrop rollback; independent ClipPath and Lighting/Sobel families.
+
+
+## L2614 — Next correctness issue identified; current CI protected
+
+- Found a second clip:auto handling site in `filter.go` at the nested SVG filter compositor. It still combines `nestedSVGViewportClipsOverflow(n)` with `clip:auto`, contradicting the ordinary render path fix.
+- `filter_test.go` has an existing post-filter clipping test with overflow visible that asserts the obsolete clip:auto behavior. Planned correction: preserve that test's post-filter clipping purpose using overflow hidden, and add a separate filtered overflow-visible regression.
+- Do not commit this code change until #19022 for Background dual-input fix commit 2b9e454 completes.
