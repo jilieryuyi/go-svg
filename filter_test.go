@@ -256,6 +256,29 @@ func TestSVGFilterFloodPropertiesUseCSSInvalidValueFallbackAndClamping(t *testin
 	if got, err := computedSVGFilterFloodOpacity(flood); err != nil || got != 1 {
 		t.Fatalf("invalid flood-opacity fallback = %v, %v; want 1, nil", got, err)
 	}
+
+	// A syntactically invalid author declaration is discarded before cascade,
+	// allowing the lower-priority presentation attribute to remain effective.
+	presentationFallback := &svgNode{name: "feFlood", attrs: map[string]string{
+		"flood-color": "red", "flood-opacity": "40%",
+		"style": "flood-color:not-a-color; flood-opacity:Inf",
+	}}
+	if got := computedSVGFilterFloodColor(presentationFallback); color.NRGBAModel.Convert(got) != (color.NRGBA{R: 255, A: 255}) {
+		t.Fatalf("invalid style flood-color did not fall back to presentation attribute: %#v", got)
+	}
+	if got, err := computedSVGFilterFloodOpacity(presentationFallback); err != nil || got != 0.4 {
+		t.Fatalf("invalid style flood-opacity fallback = %v, %v; want presentation value 0.4, nil", got, err)
+	}
+
+	// An invalid value only discovered after var() substitution is different:
+	// the winning declaration becomes unset, so the non-inherited property
+	// computes to its initial value rather than exposing a presentation hint.
+	computedInvalid := &svgNode{name: "feFlood", attrs: map[string]string{
+		"flood-opacity": "40%", "style": "flood-opacity:var(--missing-flood-opacity)",
+	}}
+	if got, err := computedSVGFilterFloodOpacity(computedInvalid); err != nil || got != 1 {
+		t.Fatalf("invalid-at-computed-value flood-opacity = %v, %v; want initial 1, nil", got, err)
+	}
 }
 
 func TestSVGFilterFloodPropertyFallbackDoesNotInvalidateEmptyTarget(t *testing.T) {
