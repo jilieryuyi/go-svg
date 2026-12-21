@@ -2421,3 +2421,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 新增表驱动矩阵：有效 version-only、UTF-8 encoding、standalone yes/no、xml-stylesheet PI；无效 XML 1.1、缺失 version、声明字段顺序错误、非法 standalone/encoding 名称、不支持编码、UTF-16 声明与 UTF-8 实际字节不匹配、重复声明及声明不在文档开头。
 - 该增量目前是对现有解析行为的规范回归审计，不宣称新增编码实现或提高已验收覆盖率。
 - 状态：计划 100%；测试编写 100%；源码修复 0%（审计暂未发现已证实缺口）；gofmt/聚焦测试/全量测试/vet/精确 HEAD CI 待执行；协议验收待验证。
+
+
+#### DEV-018 修订 — XML 编码名称大小写不敏感（2026-12-22）
+
+- 初始矩阵与既有 XML 声明测试存在重复，已在提交 `464b43e92df674538a43d01648aa3723b400f1b7` 收敛，避免重复测试膨胀。
+- 当前仅保留新增边界：UTF-8 小写编码声明；UTF-16 小写编码声明分别搭配大端/小端 BOM，并校验 Unicode 属性值完整保留。
+- 测试仍集中在既有 `xml_test.go`，未增加测试文件，未修改生产代码。
+- 当前状态：测试 100%；格式/聚焦测试/全量测试/vet/精确 HEAD CI 待验证；不计入协议已验收覆盖率。
