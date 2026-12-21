@@ -2314,7 +2314,12 @@ func TestBackgroundAlphaSnapshotIsReleasedAndRefreshedAfterFilterFailure(t *test
 	dst := image.NewRGBA(bounds)
 	useStack := make(map[string]bool)
 
-	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter")
+	parent := svgStyle{
+		fill: color.RGBA{R: 255, A: 255}, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	err := applySVGFilter(dst, target, parent, identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("first filter evaluation error = %v, want ErrTemporaryPixelLimit", err)
 	}
@@ -2330,7 +2335,7 @@ func TestBackgroundAlphaSnapshotIsReleasedAndRefreshedAfterFilterFailure(t *test
 	// cached 64-alpha snapshot.
 	backdrop.SetRGBA(0, 0, color.RGBA{R: 255, A: 192})
 	filter.children = filter.children[:1]
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter"); err != nil {
+	if err := applySVGFilter(dst, target, parent, identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter"); err != nil {
 		t.Fatalf("retry after changing backdrop: %v", err)
 	}
 	if got := dst.RGBAAt(0, 0).A; got != 192 {
@@ -3188,7 +3193,12 @@ func TestCombinedBackgroundInputsRefreshAfterFilterFailure(t *testing.T) {
 	destinationBefore := append([]byte(nil), dst.Pix...)
 	useStack := make(map[string]bool)
 
-	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	parent := svgStyle{
+		fill: color.RGBA{R: 255, A: 255}, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		ids, useStack, make(map[string]bool), budget, "combined-retry")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("combined BackgroundImage/BackgroundAlpha filter error = %v, want ErrTemporaryPixelLimit", err)
@@ -3210,7 +3220,7 @@ func TestCombinedBackgroundInputsRefreshAfterFilterFailure(t *testing.T) {
 	// BackgroundImage and its derived BackgroundAlpha materialization.
 	backdrop.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
 	filter.children = filter.children[:1]
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	if err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		ids, useStack, make(map[string]bool), budget, "combined-retry"); err != nil {
 		t.Fatalf("combined BackgroundImage/BackgroundAlpha retry after backdrop change: %v", err)
 	}
