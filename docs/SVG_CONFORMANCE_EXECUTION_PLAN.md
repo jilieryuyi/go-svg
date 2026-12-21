@@ -1030,3 +1030,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Includes explicit allocation-budget cleanup assertion. Commit `3bde922`; no production code or additional test file.
 - **Status:** implemented, exact-head CI pending. This validates only the accumulation boundary; transformed nested SVG BackgroundAlpha end-to-end remains open.
 - **Next:** use exact-head CI to establish whether region publication is correct, then isolate filter invocation input and final compositing.
+
+
+## L2631 — Validate transformed Background snapshot copy and later accumulation
+
+- Added `TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation` in `background_test.go`. It exercises `pushBackgroundSnapshot`, verifies transformed region metadata preservation, region-clipped snapshot copy, later sibling accumulation through the production path, parent restoration, and allocation cleanup.
+- Commits `f03ef3e` and `5e21b90` (the latter corrects the expected opaque red-over-green pixel to opaque red).
+- **Status:** implemented, exact-head CI pending. No production change and no additional test file. End-to-end nested BackgroundAlpha discrepancy remains open.
+- **Next:** validate exact HEAD and use the stage-level assertions to distinguish snapshot seeding from filter raster/composite behavior.
