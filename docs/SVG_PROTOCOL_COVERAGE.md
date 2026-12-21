@@ -16962,3 +16962,12 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Non-stitch turbulence now samples in the primitive coordinate system using the composed inverse affine map from raster to primitive coordinates.
 - The change covers filterRes and ordinary raster paths through the invocation's raster-to-device transform.
 - Stitch mode remains a documented gap; do not count it as conformant until transformed primitive-space tile periods and exact declared subregions are implemented and tested.
+
+
+## Execution checkpoint — feTurbulence stitch lattice integer-range validation (2026-12-22)
+
+- Added `turbulenceStitchParametersFit` to validate the adjusted primitive-space tile periods, wrap origins, and every octave-doubling intermediate before `renderTurbulence` performs float-to-int conversions.
+- Wired the guard into the existing transformed sample-coordinate preflight, so both explicit primitive tiles and raster-derived fallback tiles are checked before rendering. Non-stitch behavior is unchanged.
+- Added grouped tests in the existing `filter_test.go` for fractional primitive tiles, integer raster tiles, overflowing periods, overflowing wrap origins, empty tiles, and the non-stitch bypass.
+- This is a defensive arithmetic/conformance slice; it does not resolve omitted primitive-region defaults or establish pixel-level seam parity.
+- **Status:** source and tests authored; runtime and exact-head CI validation pending. Continue with omitted-component primitive-space region resolution and affine seam comparisons after validation.
