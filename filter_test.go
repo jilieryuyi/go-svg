@@ -58252,3 +58252,49 @@ func TestSVGFilterUserSpacePercentagesWithNonZeroViewportOrigin(t *testing.T) {
 		})
 	}
 }
+
+
+// L2545: primitive regions are transformed as four-corner bounds; negative
+// X scale and non-uniform scaling must preserve outward rounding and clip to
+// the active viewport without reversing rectangle edges.
+func TestSVGFilterPrimitiveRegionNegativeAndNonUniformTransform(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "100", "height": "100",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	transform := matrix{a: -2, d: 3, e: 80, f: 5}
+	cases := []struct {
+		name  string
+		attrs map[string]string
+		want  image.Rectangle
+	}{
+		{
+			name: "fractional explicit bounds under reflection and non-uniform scale",
+			attrs: map[string]string{"x": "10.25", "y": "20.5", "width": "15.5", "height": "10.25"},
+			want: image.Rect(28, 66, 60, 98),
+		},
+		{
+			name: "large transformed region clips on all viewport edges",
+			attrs: map[string]string{"x": "0", "y": "0", "width": "100", "height": "100"},
+			want: image.Rect(0, 5, 80, 100),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feOffset", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, image.Rect(0, 0, 1, 1),
+				target, filter, primitive, transform, nil, 100, 100,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("transformed primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
