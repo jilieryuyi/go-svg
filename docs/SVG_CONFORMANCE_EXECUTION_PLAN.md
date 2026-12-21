@@ -277,3 +277,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Extended the existing `filter_test.go` parameter matrix to cover signed integer lexical forms: `-0` and `+2` are accepted; decimal `1.5` is rejected. This checks integer-token parsing independently from numeric value normalization.
 - Commit: `8f47862484790559358ae90506e34b76bb731789`. No new test file and no production source change.
 - Status: tests committed; exact-head CI pending. This closes only a lexical edge-case slice, not the entire turbulence matrix.
+
+
+## feTurbulence filterRes offset coordinate safety — 2026-12-21
+
+- Audit found that `mapSVGFilterTurbulenceToRaster` validated the mapped frequency against raster bounds but omitted the mapped raster offset (`-userToRaster.e/f`). The actual noise sample is `(pixel + offset) * frequency`; an extreme offset could therefore move lattice coordinates outside the safe range despite passing the old check.
+- Updated `turbulenceFrequencyFitsCoordinates` to receive axis-specific coordinate bounds and offset. The check now includes both positive overflow headroom and the lower `PerlinN` origin required before integer lattice conversion. Applied it to normal `baseFrequency` validation and explicit `filterRes` raster mapping.
+- Added tests to existing `filter_test.go` for ordinary offsets, the exact lower origin boundary, crossing below that boundary, huge positive offsets, and rejecting an unsafe `filterRes` translation. No new test file.
+- Commits: production `0206bcf8f39f0e84b044256c5e3c79deec872d12`; tests `b30e866ce76a951c3ae3fbae8263a7514a241485`.
+- Status: source and regression tests committed; exact-HEAD CI pending. No local Go test result is available. `feTurbulence` remains in progress.
