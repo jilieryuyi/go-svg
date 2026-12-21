@@ -1306,3 +1306,10 @@
 
 - The ref-wide non-cancelling concurrency group still resulted in cancelled runs while the nested Pattern test commit remained queued. Updated `.github/workflows/go.yml` to isolate each commit by SHA (`workflow-ref-sha`) and retain `cancel-in-progress: false`. Commit: `e81b56a57a2de0ffb865b40f7bd1438a318aca70`.
 - Exact-commit Test/Vet execution is still pending. Earlier cancelled runs are explicitly not counted as validation passes.
+
+
+## 2026-12-21 — L2519 Test oracle correction + CI queue control
+
+- Corrected `TestSVGLightingKeepsCallerBackdropAcrossNestedPatternFilter`: nested filter now evaluates both backdrop inputs as named intermediate results, then explicitly copies `SourceGraphic` as its final output. This prevents the control comparison from conflating intended filter appearance changes with outer backdrop contamination. Commit: `5a513f25792096de3635a9697921780275e9d804`.
+- Workflow now skips Markdown-only pushes and uses latest-code ref concurrency, so plan/progress/coverage updates do not enqueue or cancel full test runs. Commit: `0a4d86dd7b42adcc190cf6253be20902016436b1`.
+- Runs #18701–#18709 had not reached Go test execution when inspected; latest workflow commit validation pending. No tests are marked passed.
