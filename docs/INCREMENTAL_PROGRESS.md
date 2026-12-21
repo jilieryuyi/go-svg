@@ -2490,3 +2490,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Confirmed `applySVGFilter` is called in `renderNode` before target-local transform application in `renderNodeContent`. The recent optimization incorrectly used the incoming parent matrix as a complete local-to-device transform for spatial paint sampling.
 - Restored `nodeTransformWithContext` + parent-matrix composition and nested SVG viewport mapping for FillPaint/StrokePaint spatial sampling. SourceGraphic rendering continues from the parent matrix and applies target transform once.
 - Commit `41431c6555b3eaf3b38b478098c51575addfa145`; exact-head CI pending. This is a scoped fix, not a full-suite claim.
+
+
+## L2595 — Pattern cache failure triage pending transform-fix CI (2026-12-21)
+
+- Inspected `patternContextKey` and `patternContextCache.getOrBuild`: cache identity includes geometry, target transform, viewport, Background frame/generation, and nearest new-scope identity; cache publication checks scope/generation again after nested builds and rolls back unpublished allocations.
+- The prior #18986 Pattern paint failures may be downstream of the FillPaint/StrokePaint transform regression fixed in `41431c6`; no independent cache defect is confirmed.
+- #18987 for `41431c6555b3eaf3b38b478098c51575addfa145` is still executing Test; Vet pending. Await exact-head evidence before changing cache ownership.
