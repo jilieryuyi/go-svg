@@ -2633,3 +2633,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Added `TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels` to the existing `background_test.go`. It creates a half-alpha layer, accumulates it through a rotated/sheared enable-background region, verifies the device-space captured pixels and transparent exterior, then passes the captured surface through the production BackgroundAlpha rasterizer for device, square filterRes, and anisotropic filterRes dimensions. It checks alpha-only RGB, no alpha amplification, and non-empty captured samples.
 - Commit: `247dbee`. No production change and no new test file. This isolates the capture-to-raster stage; it does not replace the full renderer integration test.
+
+
+## L2613 — Record exact-HEAD validation for rotated BackgroundAlpha diagnostic (2026-12-21)
+
+- Code commit under validation: `247dbecee7b97687e8ab94a5ecd09988d356a372`; current documentation-only HEAD at checkpoint: `7e9b982f3208f24d52f7d96deb9d191016b59b38`.
+- `TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels` is in the existing `background_test.go`; no new test file and no production code change. It covers rotated/sheared region accumulation and the BackgroundAlpha rasterizer at device, square, and anisotropic raster sizes.
+- Exact code SHA Run #19004 (Actions ID `50819473690`) has acquired a runner. Checkout and Go setup passed; the Test step is running; Vet is pending. Do not mark this test executed or accepted yet.
+- P2 Background Inputs C5 remains open (70% planning estimate); the composed-affine nested SVG output discrepancy remains unresolved. No overall SVG protocol coverage percentage is claimed.
+- Next: inspect exact Run #19004 Test and Vet logs; fix any reproduced failure, then continue isolating the capture-to-filter-to-composite path. CI failure or delay does not pause independent protocol work.
