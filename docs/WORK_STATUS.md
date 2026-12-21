@@ -1509,3 +1509,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 | P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global conformance percentage claimed | 10% |
 | P7 independent renderer/normative validation | Not started for this increment | 0% |
 
+## L2606 status update (2026-12-21)
+
+- Production change committed on `main`: `30d7f927af53f44b81a4b08e633413f1a2912be5`.
+- `filter.go`: primary filter dependency graph is inspected for reachable `BackgroundImage` / `BackgroundAlpha` inputs. If present, an invocation-local background snapshot is established before rendering `SourceGraphic`, then restored on exit. This addresses the timing boundary where nested source traversal could otherwise publish backdrop changes before a later primitive first requests Background input.
+- CI: exact-HEAD result not yet available/observed. Local test execution was blocked because the environment cannot resolve github.com; the commit must be validated by Actions before the change is considered complete.
+- Remaining blockers: Pattern transparent gaps; nested feImage cache and retry isolation; viewport contribution outside clip; filter region/mask composition; transformed backdrop region mapping; temporary-surface budget expectations.
+- Next: inspect the workflow for `30d7f927`, triage all new failures, and revise implementation without weakening tests. Test grouping remains in existing `background_test.go` / `filter_test.go`.
