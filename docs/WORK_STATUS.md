@@ -1577,3 +1577,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Verified `filter.go` feBlend default and `no-composite` paths against W3C Filter Effects Level 1. Default feBlend performs Source Over compositing; the `no-composite` keyword suppresses that alpha compositing, notably useful with BackgroundImage to avoid double-compositing.
 - Audited existing `filter_test.go`: blend modes, sRGB/linearRGB, multiple alpha pairs, no-composite/regular paths, disjoint input bounds, and zero-alpha intermediate RGB are already covered in grouped tests. Avoid adding redundant files/cases.
 - CI #18817 (`50762506355`, job `156645121328`) remains queued; GitHub returns no steps or logs. Commit `e0829dbd` therefore remains unvalidated. No runtime code change was made in this audit; Background/Filter and full protocol coverage remain open.
+
+
+## 2026-12-21 — CI #18817 execution monitor
+
+- CI #18817 (`50762506355`) for `e0829dbd` is now executing: checkout and Go setup passed, `go test ./...` in progress, Vet pending. No final result or job logs are available yet.
+- The test commit is limited to five expected-pixel/comment updates in `background_test.go`; no production renderer change. One stale failure diagnostic string in the chained BackgroundAlpha/BackgroundImage test was identified; defer its cleanup until this run completes so the current CI validates a stable SHA.
+- Keep Background/Filter C5 and full SVG protocol acceptance open. Next: retrieve full logs, fix demonstrated failures, correct the stale diagnostic, and validate again.
