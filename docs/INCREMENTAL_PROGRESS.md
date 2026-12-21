@@ -3769,3 +3769,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 使用不同中间栅格密度与不同仿射步长，在同一 primitive-space 坐标上比较 RGBA 采样值。
 - 当前 DEV-019 已有两项新增回归测试：双轴 Stitch 边缘一致性、仿射采样的 raster-density 不变性。两项均未取得执行结果。
 - 不修改生产代码；测试编写 2/2，focused/full/vet/CI 仍待验证。
+
+
+#### CI 队列跟踪（2026-12-22）
+
+- 当前含代码 SHA `cc370f4bb2b613aee7716dcb7f003c89bf12e71c` 对应 Run `50907359980` 为 pending / Jobs 为空。
+- 上一代码 SHA `6ef4ada6086c0724adbd0296a0c94065f015ad36` 对应 Run `50906988275` 已 cancelled。
+- 更早 SHA `464b43e92df674538a43d01648aa3723b400f1b7` 的 Run `50906392182` 仍在 Test 步骤运行。
+- Workflow 使用 `cancel-in-progress: false`；先让 active run 结束，再确认最新 pending run 启动。当前代码没有测试/vet/CI通过结论。
