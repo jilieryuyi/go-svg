@@ -541,3 +541,11 @@
 - Status: panic fix committed; exact-HEAD Test/Vet pending; latest preceding CI Test had many additional independent assertion failures requiring triage; conformance acceptance remains open.
 - Next: verify the nil-map panic is gone in fresh CI, then triage remaining failures by first failing subsystem rather than changing unrelated expected behavior blindly.
 - Regression refinement: changed the existing hard-clip commit test to construct the invocation with **all three result maps nil**, proving lazy initialization covers the complete publication set rather than only `resultTileRegions`.
+## L2570 — feImage fragment targets that are resource definitions (2026-12-21)
+
+- CI #18785 / Run ID `50747860748`: Go Vet passed; Go Test failed with a broad existing failure set. The nil-result-map panic from L2569 is absent from the completed log.
+- Fixed `feImage` references to non-graphics resource/metadata elements. Gradients, clip paths, masks, patterns, markers, filters, descriptive/metadata nodes, and filter primitives now produce a transparent primitive result instead of being passed to `renderNode` and rejected as unsupported SVG elements. `symbol` remains on its dedicated primitive-viewport path; graphics containers and shapes continue to render normally.
+- Corrected the href-precedence regression fixture to use CSS `lime` (#00ff00), because CSS `green` is #008000 and cannot satisfy the test's full-intensity green threshold. The implementation already chooses present `href` over `xlink:href`.
+- Code commit: `474c62d9b51c5d784a1435fbf873fb74d1e89e7b`; fixture commit: `c8a89988b5ffc4ed0cc4e8f4ad0c01c88fa11e57`.
+- Status: non-renderable feImage target handling — **implemented**; existing focused regression coverage — **present, fresh CI pending**; href precedence implementation — **already correct**, its color fixture corrected; broad Go Test failures — **still require triage**; complete SVG conformance — **not complete**.
+- Next: inspect the new exact-SHA CI results, then prioritize the next failing Filter Effects root cause (BackgroundAlpha/BackgroundImage snapshot and budget semantics) before unrelated subsystems.
