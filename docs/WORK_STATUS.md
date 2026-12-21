@@ -1244,3 +1244,10 @@ Last updated: 2026-12-21
 - Committed c033da85: use isSVGElementNode for ClipPath geometry children and direct <use> targets, preserving support for namespace-empty internal SVG nodes while skipping foreign namespace content.
 - Reuses TestCombinedBackgroundFilterFailureRestoresNestedMaskClipScopesForRetry in background_test.go.
 - Exact-SHA CI pending; #18797 for 0cee7a56 still in progress at last poll.
+
+
+## L2583 — Exact-SHA CI tracking (2026-12-21)
+
+- #18798 validates c033da85; run in progress, Test pending.
+- #18797 validates 0cee7a56; Test still in progress. BackgroundAlpha budget/retry cluster remains unverified.
+- No current in-progress run is counted as passing.
