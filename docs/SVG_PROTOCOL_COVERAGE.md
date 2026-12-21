@@ -16804,3 +16804,10 @@ Added a regression test covering half-alpha accumulation through a rotated/shear
 - Extracted diagnostic signatures: Background/feImage/Pattern snapshot and retry isolation; transformed backdrop region/filterRes pixel mismatches; nested ClipPath SVG content-model rejection and preserveAspectRatio cascade discrepancies; Lighting/Sobel edge and affine-region handling.
 - These are implementation defect candidates, not conformance completions. #19018 predates the latest BackgroundImage and nested SVG overflow changes; do not attribute these failures to those commits or mark the new fixes rejected.
 - Overall protocol coverage remains unquantified; acceptance requires exact-head CI plus clause-specific tests.
+
+
+### Background dual-input materialization correction — 2026-12-21
+
+- Fixed `filter.go` so BackgroundImage and BackgroundAlpha are materialized independently when both are used by the same filter graph. Previously an `else if` skipped BackgroundAlpha whenever BackgroundImage was present, causing a transparent result in the grouped repeated-lookup regression.
+- Production commit: `2b9e454287b4a118222b405598cafe6f0e3224af`.
+- **Status: implemented-unverified.** The existing regression is present in `background_test.go`; exact-head CI for this fix is pending. No protocol clause is marked complete based on this implementation alone.
