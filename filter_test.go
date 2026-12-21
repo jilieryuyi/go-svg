@@ -14254,16 +14254,18 @@ func TestParseConvolveMatrixRejectsMalformedCommaLists(t *testing.T) {
 	}
 }
 
-func TestParseConvolveMatrixAcceptsAdjacentSignedKernelNumbers(t *testing.T) {
+func TestParseConvolveMatrixSignedKernelValuesRequireCommaWSP(t *testing.T) {
 	tests := []struct {
-		name   string
-		kernel string
-		want   []float64
+		name    string
+		kernel  string
+		wantErr bool
+		want    []float64
 	}{
-		{name: "adjacent negative", kernel: "1-1", want: []float64{1, -1}},
-		{name: "adjacent positive", kernel: "1+1", want: []float64{1, 1}},
-		{name: "exponent sign then adjacent negative", kernel: "1e-2-3", want: []float64{0.01, -3}},
-		{name: "comma and adjacent sign", kernel: "1,-1", want: []float64{1, -1}},
+		{name: "adjacent negative", kernel: "1-1", wantErr: true},
+		{name: "adjacent positive", kernel: "1+1", wantErr: true},
+		{name: "exponent sign then adjacent negative", kernel: "1e-2-3", wantErr: true},
+		{name: "comma and signed value", kernel: "1,-1", want: []float64{1, -1}},
+		{name: "whitespace and signed value", kernel: "1 -1", want: []float64{1, -1}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -14271,13 +14273,14 @@ func TestParseConvolveMatrixAcceptsAdjacentSignedKernelNumbers(t *testing.T) {
 				"order": "2 1", "kernelMatrix": tc.kernel,
 			}}
 			got, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node)
-			if err != nil {
-				t.Fatalf("parseConvolveMatrix() error = %v", err)
+			if tc.wantErr {
+				if err == nil { t.Fatal("parseConvolveMatrix() error = nil, want separator error") }
+				return
 			}
+			if err != nil { t.Fatalf("parseConvolveMatrix() error = %v", err) }
+			if len(got) != len(tc.want) { t.Fatalf("kernel = %v, want %v", got, tc.want) }
 			for i, want := range tc.want {
-				if got[i] != want {
-					t.Errorf("kernel[%d] = %v, want %v", i, got[i], want)
-				}
+				if got[i] != want { t.Errorf("kernel[%d] = %v, want %v", i, got[i], want) }
 			}
 		})
 	}
@@ -14449,7 +14452,7 @@ func TestParseConvolveMatrixOrderNumberOptionalNumberSyntax(t *testing.T) {
 		{name: "whitespace separator", order: "3 2", columns: 3, rows: 2},
 		{name: "comma separator", order: "3,2", columns: 3, rows: 2},
 		{name: "comma whitespace separator", order: "3 , 2", columns: 3, rows: 2},
-		{name: "adjacent positive second dimension", order: "3+2", columns: 3, rows: 2},
+		{name: "adjacent positive second dimension", order: "3+2", wantErr: true},
 		{name: "adjacent negative second dimension", order: "3-2", wantErr: true},
 		{name: "whitespace and signed second dimension", order: "3 -2", wantErr: true},
 		{name: "zero second dimension", order: "3 0", wantErr: true},
@@ -39922,13 +39925,13 @@ func TestParseConvolveMatrixKernelListSVGNumberGrammar(t *testing.T) {
 			want: []float64{1, 0, 0, 1},
 		},
 		{
-			name: "sign-delimited values",
+			name: "sign-delimited values without comma-wsp are rejected",
 			order: "2 2", kernel: "1-1+2-2",
-			want: []float64{1, -1, 2, -2},
+			wantErr: true,
 		},
 		{
-			name: "exponent signs are not number separators",
-			order: "2 2", kernel: "1e-2+3e-2-4e-2+5e-2",
+			name: "exponent-form values use comma-wsp separators",
+			order: "2 2", kernel: "1e-2,3e-2,-4e-2,5e-2",
 			want: []float64{0.01, 0.03, -0.04, 0.05},
 		},
 		{name: "leading comma", order: "2 2", kernel: ",1 0 0 1", wantErr: true},
@@ -40030,7 +40033,7 @@ func TestParseConvolveMatrixDefaultsAndExplicitValues(t *testing.T) {
 		{
 			name: "explicit values override defaults",
 			attrs: map[string]string{
-				"order": "2+3", "kernelMatrix": "1 1 1 1 1 1",
+				"order": "2 3", "kernelMatrix": "1 1 1 1 1 1",
 				"divisor": "-2.5", "bias": "0.125", "targetX": "0", "targetY": "2",
 				"edgeMode": "wrap", "preserveAlpha": "true",
 			},
@@ -40139,13 +40142,13 @@ func TestParseConvolveMatrixOrderSignDelimitedAndMalformedForms(t *testing.T) {
 		wantColumns, wantRows int
 		wantErr bool
 	}{
-		{raw: "2+3", wantColumns: 2, wantRows: 3},
+		{raw: "2+3", wantErr: true},
 		{raw: "2 -3", wantErr: true},
 		{raw: "2++3", wantErr: true},
 		{raw: "2 3 4", wantErr: true},
 		{raw: "0 3", wantErr: true},
-		{raw: "2 10", wantErr: true},
-		{raw: "2e0 3", wantErr: true},
+		{raw: "2 10", wantColumns: 2, wantRows: 10},
+		{raw: "2e0 3", wantColumns: 2, wantRows: 3},
 		{raw: "2px 3", wantErr: true},
 	}
 	for _, tc := range tests {
