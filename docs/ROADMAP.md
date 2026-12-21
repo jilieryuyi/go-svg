@@ -584,3 +584,15 @@
   - P2 SVG 1.1 Filter Effects clause audit and independent renderer comparison — **open**.
   - Global SVG protocol acceptance — **open; no overall percentage claimed**.
 - Next implementation slice: use the exact #18792 result, then isolate the smallest BackgroundAlpha pixel-output fixture (2×2 identity raster) and trace frame selection → filter raster mapping → alpha materialization → feComposite. Correct one demonstrated production defect with a grouped regression in existing `background_test.go` or `filter_test.go`; separately update only budget fixtures proven stale after early SourceGraphic release. Continue nested Pattern/feImage scope isolation afterward.
+
+
+## L2575 — Repair transform-origin coordinate semantics and affine inverse validation (2026-12-21)
+
+- CI #18792 / source `4fa9eaaa569104818f54350141363ee38e937fc0` completed with Go Test **failed** and Go Vet **passed**. The exact failure log exposed two independent, directly reproducible defects:
+  1. `parseTransformOrigin` treated both percentages and absolute lengths as normalized fractions, multiplying already-resolved pixel lengths by the reference-box size a second time. Examples: `25% 75%` on a 100×200 box offset by (10,20) resolved to (2510,30020), not (35,170); `12px 3px` resolved to (1210,620), not (22,23).
+  2. `newAffineInverse` validated only the linear basis and accepted matrices with non-finite translation components (NaN e).
+- Fixed `parseTransformOrigin` to keep percentages/keywords as normalized coordinates and absolute CSS lengths as offsets, resolving each axis according to its value kind. Existing `transform_test.go` regression matrix already covers percentage pairs, px pairs, and vertical-keyword/length orderings; no new test file added.
+- Fixed `newAffineInverse` to reject any non-finite matrix component before computing its inverse. Existing `matrix_safety_test.go` / `transform_test.go` invalid-matrix coverage is reused.
+- Implementation commits: `2356d6981e06a16cacdf1d94d6a3048f30272bea` (`transform.go`), `31a7eed4d04682175c7981513e4da114fc0fcc07` (`engine.go`).
+- Status: implementation **committed**; targeted tests **not yet run locally**; new exact-SHA CI **pending**. This repair does not resolve the separate `<symbol>` / `<use>` and Pattern context-paint failure clusters seen in #18792.
+- Next: inspect CI for both implementation commits; continue with the common `<symbol>` / `<use>` dispatch path (including direct Symbol non-renderability, xlink href namespace resolution, nested viewport clipping) and Pattern contextual paint isolation. Keep the full SVG protocol acceptance open.
