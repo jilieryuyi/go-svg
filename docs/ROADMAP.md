@@ -2151,3 +2151,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - CI: exact-head lookup created Run #19088 (ID `50870108090`), currently Queued. Run #19087 for the preceding test commit is also Queued with no steps/logs. Runtime Test/Vet success is not claimed.
 - Status: mixed-input render regression authored 100%; runtime validation 0%; independent renderer comparison 0%; overall SVG conformance remains unmeasured.
 - Next: extend mixed-standard-input render checks to `feComposite`, `feDisplacementMap`, and `feMerge`; then inspect the exact fractional hard-clip predicate and input surfaces for any edge leakage.
+
+## L2561 — feComposite and feMerge mixed standard/named input rendering (2026-12-22)
+
+- Added `TestSVGFilterCompositeAndMergeStandardInputsWidenNamedInputRegion` to the existing `filter_test.go`, covering `feComposite` (`in=narrow`, `in2=SourceGraphic`) and `feMerge` (narrow named result plus SourceGraphic node).
+- Both cases assert that SourceGraphic remains visible outside the narrower named-result subregion, confirming the §9.4 default output region is widened to the Filter region for mixed standard/named inputs.
+- Test commit: `ee928a2d606b6f60fab7e1075ee5221f473d0a63`.
+- CI: Run #19088 for preceding SHA `bd8f8de7` remains Queued with no steps/logs. Exact-head lookup for this commit returned no run. Test/Vet are unverified.
+- Status: mixed standard/named render regressions for feBlend, feComposite and feMerge authored 100%; runtime validation 0%; protocol-wide coverage remains unmeasured.
+- Next: exercise `feDisplacementMap` mixed standard/named inputs at render level, then verify fractional Filter Region hard-clipping boundaries for both input sampling and final compositing.
