@@ -58197,3 +58197,58 @@ func TestSVGFilterObjectBoundingBoxPercentagesWithTranslatedViewport(t *testing.
 		})
 	}
 }
+
+
+// L2544: userSpaceOnUse percentage positions are offset by the active
+// viewport origin, while percentage lengths use only the viewport extent.
+func TestSVGFilterUserSpacePercentagesWithNonZeroViewportOrigin(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "30", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	viewport := image.Rect(0, 0, 300, 300)
+	filterRegion := viewport
+	budget := &temporarySurfaceBudget{
+		viewportOriginX: 100,
+		viewportOriginY: 200,
+	}
+	translated := matrix{a: 1, d: 1, e: 5, f: 7}
+	cases := []struct {
+		name  string
+		attrs map[string]string
+		want  image.Rectangle
+	}{
+		{
+			name: "percentage origin and fractional extents",
+			attrs: map[string]string{"x": "25%", "y": "50%", "width": "50%", "height": "25%"},
+			want: image.Rect(130, 257, 180, 282),
+		},
+		{
+			name: "zero percentage origin spans active viewport",
+			attrs: map[string]string{"x": "0%", "y": "0%", "width": "100%", "height": "100%"},
+			want: image.Rect(105, 207, 205, 307),
+		},
+		{
+			name: "explicit user coordinates are not offset by viewport origin",
+			attrs: map[string]string{"x": "10", "y": "20", "width": "15", "height": "10"},
+			want: image.Rect(15, 27, 30, 37),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feOffset", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, filterRegion, image.Rect(0, 0, 1, 1),
+				target, filter, primitive, translated, nil, 100, 100, budget,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("userSpaceOnUse percentage region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
