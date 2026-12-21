@@ -48024,6 +48024,7 @@ func TestSVGFilterInvocationCloseReleasesOwnedSurfacesInReverseOrderOnce(t *test
 	}
 	var order []int
 	for _, id := range []int{1, 2, 3} {
+		id := id
 		surface := image.NewRGBA(bounds)
 		if err := invocation.ownSurface(surface, func() { order = append(order, id) }); err != nil {
 			t.Fatal(err)
