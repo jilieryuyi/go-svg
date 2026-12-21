@@ -1560,3 +1560,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - #18987 confirms the transform-only correction was partial; selected fill/stroke geometry was still missing from Paint inputs.
 - `5590109` implements geometry-aware rendering; `a55856e` corrects malformed synthetic filter test fixtures. #18989 for `a55856e` is queued; #18988 was cancelled by the subsequent push.
+
+
+## L2575 — BackgroundAlpha/filterRes diagnosis narrowed; sampling fix not yet proven (2026-12-21)
+
+- Mapped the active filterRes pipeline from affine Background capture through alpha raster sampling to device restoration. The discrepancy is at the transformed sharp-region boundary path; exact stage/root cause still requires intermediate assertions.
+- Keep interpolation and pixel expectations unchanged until a stage-level test isolates the error. Extend `background_test.go` rather than creating a separate test file.
+- Exact-head CI #18989 for `a55856e` remains queued.
