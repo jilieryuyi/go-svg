@@ -133,3 +133,9 @@
 - Commit: `5fc8001f2a863d5f5ce8c9de95ddef9a20fc56fd`.
 - **Status:** test authored; exact-head Test/Vet pending; reference renderer comparison pending. Existing default-meet symbol test remains separate. No SVG clause acceptance or global coverage percentage is advanced.
 - **Next:** inspect exact-head CI and extend feImage viewport cases to symbol dimensions, non-zero viewBox origins, and overflow clipping only where the SVG 1.1/2 text requires it.
+
+
+### L2526 validation gate
+
+- Exact code/test SHA `5fc8001` maps to Actions Run #18722, currently queued with the test job not started. Earlier Run #18721 was cancelled before execution by the newer code push.
+- Keep this item pending until Test and Vet have actually run. Continue the next planned implementation increment independently of queue state.
