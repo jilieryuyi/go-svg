@@ -1884,3 +1884,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 已检查 `compositeSVGFilterRasterSurface`：它先将 filterRes 结果回采样到 deviceScratch，再按整数 filter region 和独立的仿射 clip predicate 合成。后续应分别观察 primitive graph 的最终 raster 像素、回采样后的 deviceScratch 像素、clip 前后目标像素；在这三层中定位第一次出现偏差的位置。
 - 下一步按最小侵入方式推进：在现有 `background_test.go` 的仿射集成测试中增加/调整同一 fixture 的诊断探针（不新建零散测试文件），分别选取明确位于区域内部、靠近边界和区域外部的像素；若集成输出预期与 filterRes 的采样语义冲突，修正测试预期而不是强行让 filterRes 与 device-raster 完全等价；若中间 raster 正确而 deviceScratch 错误，再修复回采样；若 clip 前后错误，再修复 clip/compositor。
 - 状态：输入路径一致性证据已核实；偏差首次出现的执行阶段待定位；尚未修改生产代码，也未在本环境执行 Go 测试。当前 main HEAD 为 `f12fe91d2441cea7c11fc567f2bf583b3e0a6493`，最近可见的 CI run 仍对应旧 SHA，不能据此宣称当前 HEAD 通过。
+
+
+### 修正嵌套 SVG 背景区域测试的视口预期 — 2026-12-22
+
+- 对照 Run #19046 的原始日志与 `TestTransformedNestedSVGBackgroundRegionClipsFilterBackdrop` fixture，确认该失败并非生产代码缺陷：测试中的嵌套 `<svg>` 明确设置 `overflow="hidden"`，且其 viewport 经 x=1 与 translate(1,0) 变换后只覆盖设备坐标 x=[2,4)。测试却把 x=1 和 x=4 两个视口外像素也要求为未滤镜的 lime，和同一 fixture 的视口裁剪语义冲突。
+- 已在现有 `background_test.go` 内修正断言：x=3 的像素仍验证“位于视口内、但在 enable-background 区域外”时保留 lime；x=1、x=4 单独验证嵌套 SVG 视口外保持透明。没有增加新测试文件，也没有放宽视口裁剪。
+- 这是针对测试预期矛盾的修正，不是声称 Background 生产逻辑已全部修复。Run #19046 还包含多个独立失败（事务重试、临时像素预算、feImage、Pattern 缓存、filterRes、ClipPath 等），仍需逐项定位。
+- 本轮无法在执行环境克隆仓库：网络 DNS 无法解析 github.com；因此未执行 `go test ./...` 或 `go vet ./...`。变更已直接提交到 main，必须以该提交对应的 GitHub Actions 结果验证；当前不得标记该测试已通过。
+- 状态：视口边界测试预期修正已提交；生产代码根因调查继续；全量 CI 验证待完成。
