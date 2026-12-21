@@ -2513,3 +2513,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Root cause: `materializePaint` sampled paint colors throughout `nodeGeometryBoundsWithViewport` without the selected fill/stroke geometry coverage. Replaced this with a shallow target render through `renderNode`, disabling the opposite paint channel and post-filter clip/mask/opacity/markers. This reuses the normal geometry rasterizer and paint-server sampler; transform is applied once.
 - Updated `TestSVGFilterPaintOnlyInputsAvoidSourceGraphicAllocation` synthetic nodes to set `name: "filter"`, matching the dependency planner's input contract rather than exercising its malformed-node conservative fallback.
 - Commits: `5590109`, `a55856e`. Exact-head CI pending.
+
+
+## L2598 — Exact-head validation queued for Paint geometry fix (2026-12-21)
+
+- #18987 (`41431c6`): Test failed, Vet passed. The target-transform correction resolved only the spatial objectBoundingBox gradient transform cases; FillPaint/StrokePaint geometry coverage and paint-server sampling still failed.
+- #18988 (`5590109`) was cancelled by the next push. #18989 (`a55856e`) is queued; Test job `156817751100` has not started. This run includes both the selected-paint geometry renderer and corrected synthetic filter nodes.
