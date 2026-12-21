@@ -1533,3 +1533,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - #18986 Test failed while Vet passed. The log identifies a broad FillPaint/StrokePaint regression spanning gradient/pattern servers, filterRes sampling, and lighting built-in comparisons.
 - Confirmed the filter is entered before `renderNodeContent` applies the target's local transform. Restored target transform and nested SVG viewport composition when sampling spatial paint fields; SourceGraphic's parent-matrix rendering remains unchanged.
 - Commit: `41431c6555b3eaf3b38b478098c51575addfa145`. Await exact-head CI; Background/filterRes and nested Pattern/ClipPath ownership remain separate open failures.
+
+
+## L2571 — Defer Pattern cache mutation until transform-fix validation (2026-12-21)
+
+- Reviewed Pattern contextual cache keying and transactional publication. The cache already guards Background scope/generation identity and failed nested builds.
+- Previous Pattern failures overlap with the now-corrected FillPaint/StrokePaint transform regression; keep cache behavior unchanged until #18987 reveals which Pattern cases persist.
+- Exact-head CI #18987 is in progress (Test); Vet pending. If failures remain, split geometry/transform, scope-generation, and allocation/retry clusters and extend `pattern_test.go` in place.
