@@ -1280,3 +1280,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Separate acceptance gates: (a) affine Sobel gradient mapped back to raster/device normal, (b) identity-grid point/spot sample equivalence, (c) Diffuse output alpha=1 and strict primitive-region clipping after lattice resampling.
 - SVG 1.1 Second Edition §15.14 explicitly specifies resampling to the `kernelUnitLength` implicit grid when misaligned with `filterRes`, Sobel filtering, then resampling back; exact kernels/factors are enumerated in the Recommendation: https://www.w3.org/TR/SVG11/REC-SVG11-20110816/#feDiffuseLightingElement .
 - Status: root-cause clusters isolated; code fix and exact-head validation pending.
+
+## L2604 — Focused feImage alignment acceptance achieved
+
+- Run #19016 on exact SHA `b8c173b` completed with Test failure / Vet success. The two focused nested-SVG alignment tests (`...NonZeroViewBoxOriginAndMeetAlignment`, `...ViewBoxSliceAlignmentAndCropping`) are absent from the failure log and therefore passed under `go test ./...`.
+- The test includes a referenced root with conflicting `preserveAspectRatio="xMidYMid meet"`, while feImage requests slice alignment. The host primitive now demonstrably controls the viewport fit for this tested path.
+- Remaining feImage failures include fragment coordinate/transform semantics, style inheritance/context, URI decoding, primitive region under affine transforms, and Symbol overflow/context. Do not mark the whole feImage module complete.
