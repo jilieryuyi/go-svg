@@ -1789,8 +1789,8 @@ func TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals(t *testing.
 			if got := root.attrs["data-single"]; got != "B" {
 				t.Fatalf("single-quoted attribute = %q, want B", got)
 			}
-			if got := root.attrs["data-gt"]; got != "a>D" {
-				t.Fatalf("quoted attribute containing > = %q, want a>D", got)
+			if got := root.attrs["data-gt"]; got != "a>bD" {
+				t.Fatalf("quoted attribute containing > = %q, want a>bD", got)
 			}
 			if got := root.attrs["data-entity"]; got != "&" {
 				t.Fatalf("predefined entity attribute = %q, want &", got)
@@ -1821,8 +1821,8 @@ func TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals(t *testing.T) {
 			if got := root.attrs["data-single"]; got != "B" {
 				t.Fatalf("single-quoted attribute = %q, want B", got)
 			}
-			if got := root.attrs["data-gt"]; got != "a>D" {
-				t.Fatalf("quoted attribute containing > = %q, want a>D", got)
+			if got := root.attrs["data-gt"]; got != "a>bD" {
+				t.Fatalf("quoted attribute containing > = %q, want a>bD", got)
 			}
 			if got := root.attrs["data-entity"]; got != "&" {
 				t.Fatalf("predefined entity attribute = %q, want &", got)
