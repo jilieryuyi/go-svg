@@ -1183,3 +1183,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI status at authoring time: Run #18873 (`50780503913`) still queued; earlier Run #18872 (`50779709258`) was cancelled. The new alpha-test commit requires its own exact-HEAD Actions result. No local Go test execution is available through this workflow, so runtime pass is not claimed.
 - **Plan status:** P0 exact-HEAD CI execution/triage — in progress; P1 edge-mode boundary matrix — authored, runtime validation pending; P1 preserveAlpha sampling/output matrix — authored for the listed cases, runtime validation pending; P2 color-interpolation behavior and full Filter Effects clause audit — in progress. Global SVG protocol coverage remains unquantified and acceptance OPEN.
 - **Next:** inspect the new commit's Actions run and repair any test or Vet failures without stopping feature work. Then cover `kernelUnitLength` anisotropic sampling, primitiveUnits/objectBoundingBox mapping, and color-interpolation-filters interactions; keep these cases grouped by primitive/module.
+
+
+## L2529 — feConvolveMatrix kernelUnitLength parsing matrix (2026-12-21)
+
+- Added `filter_convolve_unit_length_test.go` to exercise omitted defaults, one-value X/Y expansion, two-axis values with whitespace/comma separators, surrounding SVG whitespace, zero/negative values, empty values, and malformed/trailing tokens.
+- This increment isolates attribute grammar and validation from the raster resampling implementation; anisotropic sampling and primitive-coordinate mapping remain separate follow-up items.
+- Test commit: `ca212f13f38eba212ef6b90ddb98ebab39bbc282`.
+- CI Run #18874 (`50780696632`) for the preceding preserveAlpha test commit remained queued at the last poll; Run #18875 for this new test commit must be checked independently. No test pass is claimed until the exact commit's workflow completes.
+- **Plan status:** P0 exact-HEAD CI validation/triage — in progress; P1 edge-mode boundaries — authored, validation pending; P1 preserveAlpha — authored, validation pending; P1 kernelUnitLength attribute grammar — authored, validation pending; P2 anisotropic sampling, objectBoundingBox transform mapping and color-interpolation-filters — open; overall SVG protocol acceptance — open.
+- **Next:** verify Run #18875, then add image-level tests for anisotropic kernel sampling and lattice phase/origin invariance; keep all convolve cases grouped in the existing filter-convolve test family.
