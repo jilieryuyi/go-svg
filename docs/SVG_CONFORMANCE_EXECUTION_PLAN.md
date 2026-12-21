@@ -433,3 +433,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - No production change was made: both render paths already route quotient conversion through filterByte, whose defined positive-infinity behavior is channel saturation. The regression records that contract at the convolution boundary.
 - **Status:** test authored and committed; focused/full Go execution, vet, race, and exact-HEAD CI remain unverified. Do not mark the numeric slice accepted until those checks pass.
 - **Next:** inspect the exact-head workflow result. Continue the divisor/kernel magnitude matrix with subnormal coefficients, mixed-sign cancellation, and preserveAlpha; then return to the broader primitive-by-primitive Filter Effects matrix.
+
+
+## L2565 — Preserve center alpha when subnormal divisors overflow negative color channels (2026-12-21)
+
+- Added a second subnormal-divisor regression to the consolidated filter_test.go. Both the ordinary raster and kernelUnitLength render paths use a negative finite coefficient and preserveAlpha=true against a partially transparent source pixel.
+- The expected result clamps negative RGB overflow to zero while retaining the source pixel's center alpha. This checks the preserveAlpha contract independently from the positive-overflow saturation case in L2564.
+- No separate test file was created and no production behavior was changed in this checkpoint.
+- **Status:** regression committed; focused test, full suite, vet, race, and exact-HEAD CI are not yet verified. Keep both L2564 and L2565 open pending execution.
+- **Next:** expand numeric coverage to subnormal kernel coefficients and mixed coefficient/divisor scaling, then prioritize the outstanding Filter Effects primitive conformance matrix. Do not treat test presence as protocol coverage completion.
