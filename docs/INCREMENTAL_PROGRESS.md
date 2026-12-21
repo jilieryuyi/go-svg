@@ -2544,3 +2544,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Validation: Run #50815363230 was pending for the immediately preceding test SHA `0fa88c9`; it is not evidence for this correction. Exact-HEAD CI for `07ecfd0` is pending/not yet observed. Historical #50812247344 and #50810165366 completed with Test failure and Vet success, with broad pre-existing Background/Pattern/feImage/Mask and transformed-region failures; those runs do not validate this test correction.
 - **Status:** test assertion correction committed; exact-head Test/Vet pending; BackgroundAlpha affine edge discrepancy (164 vs 192) remains unresolved. No protocol coverage percentage is increased.
 - **Next:** inspect exact-head CI for `07ecfd0`; then add stage-specific alpha-step assertions for device input, filterRes intermediate, and device restoration using the same non-zero-origin region. Preserve the end-to-end 192 expectation until the first divergent stage is demonstrated.
+
+
+## L2602 — Add sharp-step BackgroundAlpha filterRes stage regression (2026-12-21)
+
+- Added `TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters` to the existing `background_test.go`. It uses a non-zero device origin and a sharp alpha transition to assert exact device→filterRes interpolation samples for 8×8 and anisotropic 13×11 intermediate rasters (96/159 and 128/167 respectively).
+- The test separately verifies transparent samples outside the filter region after restoration and releases both budgeted surfaces before checking the pixel budget. No new test file and no production-code change.
+- Commit: `d9a0084347a6660afd3c6709a66b249e68a20d40`.
+- **Status:** diagnostic regression committed; exact-HEAD CI pending. This pins the input sampling stage but does not yet establish the cause of the composed-affine 164-vs-192 end-to-end discrepancy.
+- **Next:** validate exact HEAD; if samples fail, fix raster-center mapping in `makeBackgroundAlphaRasterSurface`; if they pass, add a matching sharp-step restoration oracle and compare the transformed region mask separately.
