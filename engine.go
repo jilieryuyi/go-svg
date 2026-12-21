@@ -10998,7 +10998,10 @@ const (
 	maxEmbeddedSVGReferenceDepth = 16
 )
 
+const maxFilterConvolutionOperations int64 = 128 << 20
+
 type temporarySurfaceBudget struct {
+	usedFilterConvolutionOperations int64
 	fontProvider foreignFontProvider
 	resolvedForeignFonts map[foreignFontCacheKey]foreignFontCacheEntry
 	ownedFontFaces []FontFace
@@ -11020,6 +11023,35 @@ type temporarySurfaceBudget struct {
 	patternContexts *patternContextCache
 	patternContextFailureGeneration uint64
 	patternContextFailureErr error
+}
+
+// reserveFilterConvolutionOperations charges the render-scoped CPU work
+// before entering the pixel-by-kernel loops. This is an implementation resource
+// budget, not a protocol-level maximum kernel size.
+func (b *temporarySurfaceBudget) reserveFilterConvolutionOperations(bounds image.Rectangle, coefficientCount int) error {
+	if b == nil || coefficientCount < 1 {
+		return fmt.Errorf("invalid SVG filter convolution work request")
+	}
+	width, height := int64(bounds.Dx()), int64(bounds.Dy())
+	if width < 0 || height < 0 {
+		return fmt.Errorf("invalid SVG filter convolution bounds")
+	}
+	maxInt64 := int64(^uint64(0) >> 1)
+	if height != 0 && width > maxInt64/height {
+		return ErrDocumentTooComplex
+	}
+	pixels := width * height
+	coefficients := int64(coefficientCount)
+	if pixels > maxFilterConvolutionOperations/coefficients {
+		return ErrDocumentTooComplex
+	}
+	work := pixels * coefficients
+	if b.usedFilterConvolutionOperations < 0 ||
+		b.usedFilterConvolutionOperations > maxFilterConvolutionOperations-work {
+		return ErrDocumentTooComplex
+	}
+	b.usedFilterConvolutionOperations += work
+	return nil
 }
 
 // reserveEmbeddedSVGBytes accounts source bytes cumulatively for embedded SVG
