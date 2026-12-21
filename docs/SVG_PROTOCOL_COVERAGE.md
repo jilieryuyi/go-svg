@@ -16745,3 +16745,8 @@ Added `TestBackgroundAlphaInvocationMatchesDirectFilterResSampling` as **impleme
 ### Rotated/sheared BackgroundAlpha region membership (2026-12-21)
 
 Added `TestBackgroundRegionPreservesRotatedHalfOpenPixelCenters` as **implemented-unverified** conformance coverage. It adds a non-axis-aligned affine case and explicit AABB false-positive checks. This is a unit-level geometry case only; it does not close transformed nested-SVG rendering or claim a protocol coverage percentage.
+
+
+### Background accumulation clipping under rotation/shear (2026-12-21)
+
+Added `TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak` as **implemented-unverified**. It exercises the actual accumulation boundary and rejects AABB false positives. It does not establish end-to-end transformed BackgroundAlpha correctness; that integration case remains open.
