@@ -16830,3 +16830,8 @@ Added a regression test covering half-alpha accumulation through a rotated/shear
 
 - Filtered nested SVG clip:auto implementation commit `dbaac71f` passed `go vet ./...` but its full test run failed (2,887 failure records). This run predates the revised regression test, so the new behavior remains pending exact-head verification.
 - Background repeated-read and related backdrop/feImage/Pattern regressions remain open. This is not a completed protocol clause; no coverage percentage is advanced.
+
+
+## Latest execution status — 2026-12-22
+
+The latest completed diagnostic run (#19029) is **Test FAIL / Vet PASS**. Its grouped BackgroundImage SourceGraphic probe was invalid because the manually constructed test rect lacked the SVG namespace; the fixture is corrected in commit `08dd7d6`, and exact-head Run #19030 is still queued. The remaining CI failures have been split into affine/filterRes sampling, allocation rollback/retry, nested feImage/Pattern isolation, nested SVG viewport publication, Pattern cache lifecycle, and independent ClipPath geometry/budget groups. None is accepted as complete from source inspection alone. Overall protocol coverage remains **unquantified** until the requirement denominator is fixed and the corresponding tests execute.
