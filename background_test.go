@@ -5369,7 +5369,7 @@ func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testin
 			}},
 		},
 	}
-	target := &svgNode{name: "rect", attrs: map[string]string{
+	target := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 		"width": "2", "height": "2", "fill": "white",
 	}}
 	tests := []struct {
