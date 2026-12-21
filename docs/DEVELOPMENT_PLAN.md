@@ -226,3 +226,11 @@
 - 修正既有测试把 `3.0`、`3e0` 误判为 SVG 2 非法 order 的断言；规范规定 SVG 2 对非整数值向零截断，整数值的十进制/科学计数法表示仍有效。
 - 新增截断边界：正小数向零、科学计数法小数、`0.9` 截断为零、`-0.9` 截断为零、`-1.9` 截断为负数后拒绝；保留 SVG 1.1 非整数拒绝矩阵。
 - 仅修改既有 `filter_test.go`，未修改生产代码、未新增测试文件。需执行 gofmt、focused test、全量 go test、vet 与精确 SHA CI。
+
+### DEV-016：feConvolveMatrix comma-wsp 语法测试校正
+
+- 状态：**测试已修订并提交；执行/CI 待验证**
+- 代码提交：`7285484d9c9a412b7dd0382c781f92d4f88474c1`、`804c8dca35ae3e52fdad65ac6760757759130d8a`。
+- 根据 SVG 1.1 Basic Data Types 的 `number-optional-number` 与 list-of-numbers 语法，两个 number 之间必须使用 comma-wsp；正负号不能独立充当分隔符。
+- 修订旧用例：`order=3+2` 与 kernelMatrix 邻接正负数改为拒绝；合法逗号/空白分隔的有符号数保留；`order=2 10` 与 `2e0 3` 作为合法值验证；移除将合法但系数数量不匹配的列表误判为词法错误的断言。
+- 仅修改既有 `filter_test.go`，无生产代码和新测试文件。需重新运行 focused/full tests、gofmt、vet 与 CI。
