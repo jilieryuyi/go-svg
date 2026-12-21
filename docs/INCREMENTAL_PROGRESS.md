@@ -1443,3 +1443,9 @@
 - Test commit: `0f402555ee37f477072f113da0f92668fe593d7a`. No production implementation changed; no test file added.
 - CI reconciliation: Run #18729 for the prior L2534 test SHA remains pending with the test job queued/no steps. No workflow run was returned for this L2535 SHA. Test/Vet execution therefore remains unavailable; no success is claimed.
 - Progress: test authoring 100%; exact-head Go test 0%; Vet 0%; independent renderer 0%; accepted conformance 0% for this increment. CI queue does not halt other protocol work.
+
+
+### CI follow-up — 2026-12-21
+
+- Rechecked Run #18729: conclusion `cancelled`; its only `test` job had no steps and remained queued. It was cancelled before tests began, so there is no failing test log to repair and no passing test evidence.
+- Exact-head push workflow lookup for L2535 test SHA `0f402555ee37f477072f113da0f92668fe593d7a` returned no run. Test and Vet remain unverified. This correction supersedes the earlier wording that Run #18729 was still pending.
