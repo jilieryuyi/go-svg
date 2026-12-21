@@ -3082,3 +3082,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit `ad5d9e70df63751e647f5d58a7f5035b0de13947`; CI Run #19039 (`50851817682`) is pending for this exact source SHA. No local Go execution is available through the repository integration; do not mark the test passed until Actions executes it.
 - Run #19038 (`50849856995`) remains queued for the earlier SourceGraphic fixture SHA. The two runs are unresolved; no exact-head green result is available.
 - No production sampling change was made. The new test is grouped into `background_test.go`; no additional test file was created.
+
+
+## L2644 — Nested SVG viewport backdrop publication fix (2026-12-22)
+
+- Retrieved the completed #19037 job log and traced `TestBackgroundCaptureUsesFinalNestedSVGViewportContribution` failure to `renderNodeWithBackgroundCapture`: the fast path allowed an `enable-background:accumulate` nested SVG to render children directly into the destination when the container had no opacity/filter isolation. Those children could publish pixels into the ancestor backdrop before the nested SVG's own overflow viewport clip was composited.
+- Fixed the fast-path predicate in `engine.go`: nested SVG elements whose computed overflow clips now establish a capture boundary even when they otherwise qualify as non-isolated accumulate containers. Their completed viewport-clipped layer is published once to the ancestor backdrop.
+- Commit `d1526cd9b7bbdabfcf20e2f67c0a70fdef2920f0`. Existing grouped regressions cover final nested viewport contribution, transformed/rotated viewport publication, and ancestor effects; no new test file added.
+- CI #19040 (`50852272711`) is pending for the fix. #19039 (`50851817682`) is pending for the affine filterRes parity test. #19038 (`50849856995`) has advanced from queued to in progress; no conclusions are available yet.
+- This is a confirmed root-cause correction by control-flow tracing and an existing failing regression, but it is not complete until exact-head CI executes successfully.
