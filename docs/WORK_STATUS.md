@@ -1305,3 +1305,11 @@ Last updated: 2026-12-21
 - Exact-SHA CI #18803 is queued; no pass claim yet.
 - This is a correction to an invalid test expectation, not a claim that BackgroundAlpha lifecycle is complete. Retry/resource release, snapshot refresh, filterRes/affine sampling, and nested feImage/Pattern issues remain open.
 
+
+
+## L2591 — BackgroundAlpha allocation-failure fixture correction (2026-12-21)
+
+- Commit `cc998f3a` replaces disconnected `feFlood` primitives with a `feColorMatrix` that consumes CURRENT in two allocation-failure fixtures. The earlier composites were outside the primary result graph and could be pruned, so they never materialized the backdrop inputs the tests intended to exercise.
+- The combined BackgroundImage/BackgroundAlpha fixture now reserves the correct 12-pixel sequence before forcing the later primitive allocation to fail.
+- Exact-SHA CI pending. This corrects test reachability; production retry/resource cleanup remains unverified and open.
+
