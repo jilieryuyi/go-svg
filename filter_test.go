@@ -48572,6 +48572,29 @@ func TestTurbulenceFrequencySafetyIncludesRasterOffset(t *testing.T) {
 	}
 }
 
+func TestTurbulenceFrequencySafetyTracksPerlinOriginAcrossOctaves(t *testing.T) {
+	tests := []struct {
+		name string
+		frequency, offset float64
+		octaves int
+		want bool
+	}{
+		{name: "four-octave exact lower boundary", frequency: 1, offset: -512, octaves: 4, want: true},
+		{name: "four-octave one ULP below lower boundary", frequency: 1, offset: math.Nextafter(-512, math.Inf(-1)), octaves: 4, want: false},
+		{name: "fractional frequency exact lower boundary", frequency: 0.5, offset: -2048, octaves: 3, want: true},
+		{name: "fractional frequency below lower boundary", frequency: 0.5, offset: math.Nextafter(-2048, math.Inf(-1)), octaves: 3, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := turbulenceFrequencyFitsCoordinates(tt.frequency, 0, 9, tt.offset, tt.octaves)
+			if got != tt.want {
+				t.Fatalf("turbulenceFrequencyFitsCoordinates(%g, offset=%g, octaves=%d) = %v, want %v",
+					tt.frequency, tt.offset, tt.octaves, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestSVGFilterTurbulenceRasterMappingRejectsUnsafeOffset(t *testing.T) {
 	space := svgFilterRasterSpace{
 		rasterBounds: image.Rect(0, 0, 10, 10),
