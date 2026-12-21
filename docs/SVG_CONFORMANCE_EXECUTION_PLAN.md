@@ -294,3 +294,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Test remains in the existing `filter_test.go`; no new test file or production source change.
 - Commit: `a68200b123e872a0fc2e0ad1f25cfa82ac4313c3`.
 - Status: stale contradictory expectation corrected. Exact-head CI pending; the previous offset-safety CI run was cancelled by workflow concurrency before reporting test results.
+
+
+## feTurbulence StitchTiles nonzero-origin periodicity — 2026-12-21
+
+- Compared the current implementation with the W3C Filter Effects reference algorithm: first-octave tile periods are integer lattice widths/heights; the wrap thresholds include the tile origin and PerlinN; each octave doubles the period and updates wrap as `2*wrap - PerlinN`.
+- Added a grouped renderer regression in `filter_test.go` using a nonzero tile origin, fractional positive and negative raster offsets, and both one and four octaves. It compares samples separated by one tile width/height, including exact tile boundaries and a second horizontal period.
+- No production change was made: the current origin/offset and multi-octave recurrence match the reference construction under these cases. This test is a targeted periodicity check, not a full proof of SVG conformance.
+- Commit: `64a80ad6c4345469edab128b3b45f42bf54137c6`.
+- Status: test committed; exact-head CI pending. Continue with negative/fractional tile coordinate conversion and independent reference output vectors.
