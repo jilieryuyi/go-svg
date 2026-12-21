@@ -18209,6 +18209,52 @@ func TestRenderFeImageFragmentIsolatesCallerBackgroundPublication(t *testing.T) 
 // An unavailable new Background scope still owns a child-paint canvas.
 // feImage must isolate that canvas even though BackgroundImage/Alpha inputs
 // are unavailable to the nested fragment.
+func TestRenderFeImageFragmentRoundsFractionalViewportSnapshotBoundsOutward(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 2.25, viewportHeight: 1.25,
+	}
+	owner := &backgroundContext{
+		mode: enableBackgroundNew, available: false,
+	}
+	budget.background = owner
+	initialGeneration := owner.generation
+	bounds := image.Rect(0, 0, 1, 1)
+	out, releaseOut, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate feImage output: %v", err)
+	}
+
+	err = renderFeImageFragment(out, bounds, make(map[string]bool),
+		"feImage:fractional-viewport", releaseOut, func() error {
+			snapshot := budget.background
+			if snapshot == nil || snapshot == owner || snapshot.surface == nil {
+				return errors.New("fractional viewport did not create an isolated Background snapshot")
+			}
+			if got, want := snapshot.surface.Bounds(), image.Rect(0, 0, 3, 2); got != want {
+				return fmt.Errorf("snapshot bounds = %v, want outward-rounded viewport bounds %v", got, want)
+			}
+			if snapshot.available {
+				return errors.New("unavailable Background input became available in fractional viewport snapshot")
+			}
+			return nil
+		}, budget)
+	if err != nil {
+		t.Fatalf("render fractional-viewport feImage: %v", err)
+	}
+	if budget.background != owner || owner.surface != nil || owner.release != nil ||
+		owner.generation != initialGeneration {
+		t.Fatal("fractional viewport snapshot did not restore the original lazy owner state")
+	}
+	if budget.usedPixels != 1 {
+		t.Fatalf("temporary pixels after render = %d, want retained feImage output (1)", budget.usedPixels)
+	}
+	releaseOut()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after cleanup = %d, want 0", budget.usedPixels)
+	}
+}
+
+
 func TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas(t *testing.T) {
 	for _, mode := range []string{"success", "error", "panic"} {
 		t.Run(mode, func(t *testing.T) {
