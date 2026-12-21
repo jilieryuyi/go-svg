@@ -469,3 +469,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added TestSVGCompositeArithmeticPreservesCancellationWithExtremeCoefficients to filter_test.go, covering both sRGB and linearRGB with opaque white inputs and coefficients [1e308, 1e308, -1e308, -1e308]; the mathematical result is zero in every channel.
 - **Status:** production change and regression committed. Focused/full tests, vet, race, and exact-HEAD CI remain unverified. Keep this slice open until execution evidence is available.
 - **Next:** audit arithmetic compositing with mixed alpha and non-identical source components, then verify other multi-term SVG filter operations and continue the broader SVG conformance inventory.
+
+
+## L2569 — Cover mixed-alpha feComposite arithmetic saturation and cancellation (2026-12-21)
+
+- Added `TestSVGCompositeArithmeticExtremeCoefficientsWithMixedAlphaAndChannels` to the existing `filter_test.go`.
+- Uses distinct premultiplied RGBA inputs with different alpha values and RGB channels, rather than identical opaque white inputs. Exercises both sRGB and linearRGB paths for two algebraic boundaries: all-positive extreme coefficients saturate every output component to 255; a mixed-sign coefficient arrangement whose normalized polynomial is non-positive clamps every component to zero.
+- This extends L2568's extreme-coefficient cancellation coverage to mixed-alpha, non-identical channel data and both output saturation directions. No additional test file or production change was needed.
+- **Status:** regression source committed; focused/full Go tests, vet, race, and exact-HEAD CI remain unverified. Keep L2568-L2569 open pending execution evidence.
+- **Next:** exercise arithmetic compositing through parsed SVG filter primitives and named-result chains, then audit cross-primitive color-space and alpha handling.
