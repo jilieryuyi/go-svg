@@ -838,3 +838,13 @@
 - Expanded the existing `mask_test.go` coverage with `TestUserSpaceMaskCSSAbsoluteLengths`; grouped subtests cover px/in/cm and mm/q/pt/pc in userSpaceOnUse mask geometry.
 - Checks one interior sample and four exterior boundaries per unit combination. No new test file and no production-code change.
 - Runtime verification remains pending; this test is not yet counted as passing.
+
+
+## CI checkpoint — 2026-12-22 (after DEV-032 absolute-unit test)
+
+- Current code/test SHA: `a72a719c9a836b17dade1659fab0306243513528`; Actions Run #19281 (ID `50922715739`) is `queued`, no jobs/steps have started. It is the first run containing `TestUserSpaceMaskFontRelativeAndAbsoluteLengths` and `TestUserSpaceMaskCSSAbsoluteLengths`; neither has executed yet.
+- Run #19280 (SHA `fad2653be5fb507d4aef7de3f2b9c8b47df6308d`) remains queued and has no jobs. It is superseded by #19281 for latest code acceptance.
+- Run #19279 (SHA `adeca75062faa1c262af2cf90230c5aa2b2d35f5`) completed: Go Test **failure**, Go Vet **success**. It predates DEV-032 code/test and cannot validate the new mask-length change.
+- Failure log includes broad existing clusters across Background/feImage, Filter, ClipPath, use/nested SVG, Pattern, Gradient, XML, and Mask. Selected Mask failures: `TestMaskRegionDoesNotWidenUnderRotatedOrShearedTarget` (outside sample alpha 0x8b), `TestNestedSVGMaskCoordinatesComposeWithAncestorTransform`, `TestNestedSVGObjectBoundingBoxMaskComposesWithAncestorTransform`, `TestObjectBoundingBoxMaskDefaultPercentageAndNonPositiveRegions`, `TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip`, and `TestUserSpaceMaskPercentagesUseNestedViewBoxExtent`. These are recorded for targeted reproduction; because the run predates DEV-032, they are not attributed to the new CSS length resolver.
+- DEV-032 source/test coverage is authored; runtime verification remains pending. Overall SVG protocol coverage percentage is unchanged.
+- Next: wait for #19281 to start/finish; independently triage Mask geometry/ancestor-transform failures using the existing `engine_viewport_test.go` and `mask_test.go` suites, without fragmenting test files.
