@@ -6017,6 +6017,38 @@ func TestUseUserSpaceOnUseClipChildTransformMatchesResolvedGeometry(t *testing.T
 // a userSpaceOnUse clip child's transform and its explicitly resolved
 // geometry. The same referenced target and transformed <use> host are used
 // for both fixtures so the raster comparison isolates clip geometry.
+func TestUseObjectBoundingBoxFilterTurbulenceIncludesPlacementExactlyOnce(t *testing.T) {
+	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs>
+			<g id="object-box-turbulence-target"><rect width="8" height="8" fill="navy"/></g>
+			<filter id="object-box-turbulence-filter" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox">
+				<feTurbulence baseFrequency="0.2 0.2" numOctaves="2" seed="7"/>
+			</filter>
+		</defs>
+		<use href="#object-box-turbulence-target" x="3" y="4" filter="url(#object-box-turbulence-filter)"/>
+	</svg>`
+	const referenceSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs>
+			<filter id="object-box-turbulence-filter" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox">
+				<feTurbulence baseFrequency="0.2 0.2" numOctaves="2" seed="7"/>
+			</filter>
+		</defs>
+		<g transform="translate(3 4)" filter="url(#object-box-turbulence-filter)">
+			<rect width="8" height="8" fill="navy"/>
+		</g>
+	</svg>`
+	combined, err := Render([]byte(combinedSVG), Options{Width: 20, Height: 16})
+	if err != nil { t.Fatalf("Render(use objectBoundingBox turbulence filter): %v", err) }
+	reference, err := Render([]byte(referenceSVG), Options{Width: 20, Height: 16})
+	if err != nil { t.Fatalf("Render(transformed group objectBoundingBox turbulence reference): %v", err) }
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 20; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want { t.Fatalf("use objectBoundingBox turbulence placement differs from transformed group at (%d,%d): got %#v, want %#v", x, y, got, want) }
+		}
+	}
+}
+
 func TestUseUserSpaceOnUseFilterPrimitiveRegionIncludesHostTransform(t *testing.T) {
 	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
 		<defs>
