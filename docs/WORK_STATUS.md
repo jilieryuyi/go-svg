@@ -2012,3 +2012,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test-only commit: `895f580a4712e222e68919a1b3cbadff8df3d99e`. No production code changed in this slice.
 - **Validation:** test expectation is source-reviewed but not executed; Actions is still queue-constrained and local Go tests are unavailable. Exact-SHA CI is required before promotion.
 - **Plan status:** zero-length dash event oracle corrected; runtime verification pending. Closed-path seam behavior remains separate and unresolved.
+
+## L2817 — Closed-path dash seam tests reconciled (2026-12-22)
+
+- Replaced three legacy tests that incorrectly expected the first and last dash intervals of a closed path to merge across the subpath origin. The updated tests assert three separate intervals for offset, zero-offset, and negative-offset examples, including their exact path vertices.
+- Normative boundary: SVG 2 §13.5.7 constructs a stroke shape for each dash position pair with its own start/end caps; SVG 1.1 Second Edition §8.3.3 specifies that closepath joins geometric path segments, while §11.4 does not contain the same detailed dash-pair algorithm. The tests are an SVG 2 clarification / implementation consistency oracle, not an overclaim of SVG 1.1 acceptance.
+- Test-only commit: 2f8105f55e17d6502dee9dd3964b940f9353246b. Production code was not modified.
+- **Validation:** expected point sequences are source-reviewed against the splitter's path-distance progression; no local Go test execution or exact-SHA Actions pass is available yet. Independent renderer pixel comparison remains outstanding.
+- **Plan status:** closed-path seam oracle corrected; runtime and pixel verification pending. Non-finite offsets and zero-length dash events also remain pending exact-SHA execution. Overall Stroke/P5 and global SVG 1.1 conformance remain in progress.
