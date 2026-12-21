@@ -5640,3 +5640,11 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - For `maskContentUnits="userSpaceOnUse"` (including the initial value), the mask content matrix includes the same placement. `objectBoundingBox` region/content paths intentionally do not append it separately.
 - Production: `ac7de98d954d8e9172924b62fd6c8a7a73bc24dd`; regression: `12afc72676e16c863c57fc1022b131696fb04a1d`. Added pixel-equivalence coverage against a translated group reference in `use_test.go`.
 - Acceptance: exact-commit Go test and Actions status pending. Filter coordinate mapping remains an open audit item.
+
+
+## SVG 2 use host userSpaceOnUse filter region
+
+- `svgFilterRegionWithClip` now appends the shared `svgUseSupplementalTransform` for a `use` target when `filterUnits="userSpaceOnUse"`. Object-bounding-box filter regions continue to use the measured instance bounds and do not append x/y again.
+- Regression `TestUseUserSpaceOnUseFilterRegionIncludesHostXYTranslation` compares a positioned use host against an explicitly translated group using a userSpaceOnUse feFlood filter.
+- Production: `3841b78b47130d39e31329added6a5255863b192`; tests: `bc22f2b4f70a6f629b003c8b42e1a040ab2384ff`.
+- Acceptance: exact-SHA CI pending. Remaining audit: filter primitive user-space sampling (especially feTurbulence), objectBoundingBox non-duplication, and percentage/font-relative x/y.
