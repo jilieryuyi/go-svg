@@ -1099,3 +1099,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Code/test commit: `72419b9ff9c86b7a166bccedecf5eb0e525e06c4`. This is a test-only diagnostic, not a production fix. CI result is pending and must be read for this exact SHA.
 - Existing `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` remains the end-to-end acceptance gate. Do not change its expected pixel merely to make it pass.
 - Next: wait for the exact-SHA test/vet result; use the isolated result to choose the next boundary. Keep all related cases in `background_test.go`.
+
+
+## L2639 — Keep exact-head filterRes restoration validation open (2026-12-21)
+
+- Re-polled Actions Run #19005 (ID `50821056832`) for code SHA `72419b9ff9c86b7a166bccedecf5eb0e525e06c4`. The job has a runner; checkout and Go setup succeeded; `go test ./...` remains in progress; Vet is pending. GitHub has not exposed completed job logs yet. This is neither a pass nor a failure.
+- The isolated `TestFilterResConstantOutputRestoresWithoutAlphaLoss` is committed in the existing `background_test.go`; it has not yet been confirmed executed. No production fix is claimed.
+- Source review confirms the final path is `resampleFilterSurfaceToDevice` followed by `compositeSVGFilterDeviceSurface`. The restore sampler uses bilinear pixel-center mapping and clears the device scratch before sampling. The deterministic constant-raster test is intended to validate this boundary without conflating the real nested fixture's earlier filter inputs.
+- Avoid code commits while this run is active. Once complete, retrieve its test/vet logs and use the isolated test outcome to choose the next stage: if it passes, instrument BackgroundAlpha/SourceGraphic materialization and primitive output; if it fails, fix the restore/composite path first. Continue to keep related regressions in `background_test.go`.
+- **Status:** diagnostic test committed; exact-head CI running; root cause and production correction remain open. No protocol coverage percentage is advanced.
