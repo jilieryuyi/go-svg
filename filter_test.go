@@ -61186,3 +61186,33 @@ func TestSVGFilterPrimitiveRegionReflectionAndEmptyIntersection(t *testing.T) {
 		}
 	})
 }
+
+func TestSVGFilterPrimitivePartialDefaultsInverseMapSkewedInputRegion(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "100", "height": "100",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "0",
+	}}
+	// Device mapping x'=x+0.5*y+10, y'=y+5. The integer device-space
+	// input rectangle inverse-maps to fractional primitive-space X edges
+	// (-5,25), while Y maps to (10,30). Only x is explicit.
+	skew := matrix{a: 1, c: 0.5, d: 1, e: 10, f: 5}
+	viewport := image.Rect(-100, -100, 120, 120)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, image.Rect(20, 15, 40, 35),
+		target, filter, primitive, skew, nil, 220, 220,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// x=0 overrides the inherited left edge; y/width/height inherit the
+	// inverse-mapped input rectangle, then the skew is applied again.
+	want := image.Rect(15, 15, 55, 35)
+	if got != want {
+		t.Fatalf("skewed partial primitive region = %v, want %v", got, want)
+	}
+}
