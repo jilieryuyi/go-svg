@@ -1578,3 +1578,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - `applySVGFilter` applies the referencing element's computed opacity after filter evaluation. The zero-value test style has opacity 0, so the successful green result is correctly composited with zero opacity and the destination remains unchanged. This is the same class of test-fixture error previously corrected in the nested feImage/Pattern retry test; it is not evidence of stale BackgroundImage state.
 - Updated both calls to use `inheritedSVGStyleForNode(target)`, matching normal inherited SVG defaults while leaving production code unchanged. The first forced allocation failure and rollback assertions remain intact; the retry assertion now measures the intended refreshed backdrop behavior.
 - Await exact-SHA CI before marking the regression verified. The separate Filter/Mask sibling retry publication failure and affine filterRes mismatch remain open; no production fix is claimed.
+
+
+## L2735 — Filter/Mask retry fixture availability correction (2026-12-22)
+
+- The failing retry fixture created its active `enableBackgroundNew` frame with `available` left false, then expected `BackgroundAlpha` to read the completed sibling. `activeBackgroundFrame` intentionally returns nil for an unavailable new scope, so the filter correctly received transparent BackgroundAlpha; the old assertion only checked nonzero destination alpha and therefore mistook the prior red sibling for newly rendered output.
+- Set `available: true` in the test frame and strengthened the retry assertion to require exact opaque green output, matching the expected `SourceGraphic IN BackgroundAlpha` result. The parent Background assertion still requires the retry contribution to be published.
+- Test-only commit `85fc861e2dec84bb0ed29c266c2785e6be079148`; await exact-SHA CI. This is a fixture correction, not a production rendering fix. Affine filterRes sampling and nested feImage/cache failures remain open.
