@@ -1433,7 +1433,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if !hasRenderablePrimitive {
 		return nil
 	}
-	region, filterRegionClip, err := svgFilterRegionWithClip(dst.Bounds(), n, filter, filterMatrix, ids, viewportWidth, viewportHeight, budget)
+	var rasterGeometry svgFilterRasterGeometry
+	region, filterRegionClip, err := svgFilterRegionWithClipAndGeometry(dst.Bounds(), n, filter, filterMatrix, ids, viewportWidth, viewportHeight, &rasterGeometry, budget)
 	if err != nil { return err }
 	if region.Empty() {
 		// Preserve strict validation for invisible filters: compressed image
@@ -1509,7 +1510,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	var surfaceContext svgFilterSurfaceContext
 	var contextErr error
 	if hasFilterRes {
-		surfaceContext, contextErr = newSVGFilterRasterExecutionContext(dst.Bounds(), region, filterResX, filterResY)
+		surfaceContext, contextErr = newSVGFilterRasterExecutionContextWithGeometry(dst.Bounds(), region, filterResX, filterResY, rasterGeometry)
 	} else {
 		identitySpace := svgFilterRasterSpace{
 			userBounds: dst.Bounds(), rasterBounds: dst.Bounds(),
@@ -2607,6 +2608,10 @@ func svgFilterUserSpaceTargetMatrix(target *svgNode, parent matrix, viewportWidt
 }
 
 func svgFilterRegionWithClip(viewport image.Rectangle, n, filter *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budgets ...*temporarySurfaceBudget) (image.Rectangle, func(float64, float64) bool, error) {
+	return svgFilterRegionWithClipAndGeometry(viewport, n, filter, m, ids, viewportWidth, viewportHeight, nil, budgets...)
+}
+
+func svgFilterRegionWithClipAndGeometry(viewport image.Rectangle, n, filter *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, geometry *svgFilterRasterGeometry, budgets ...*temporarySurfaceBudget) (image.Rectangle, func(float64, float64) bool, error) {
 	var budget *temporarySurfaceBudget
 	if len(budgets) > 0 {
 		budget = budgets[0]
@@ -2736,6 +2741,9 @@ func svgFilterRegionWithClip(viewport image.Rectangle, n, filter *svgNode, m mat
 	}
 	if w <= 0 || h <= 0 {
 		return image.Rectangle{}, nil, nil
+	}
+	if geometry != nil {
+		*geometry = svgFilterRasterGeometry{filterToDevice: base, x: x, y: y, width: w, height: h, valid: true}
 	}
 	deviceBounds, valid := transformedFilterBounds(base, x, y, w, h)
 	if !valid {
@@ -5955,10 +5963,11 @@ func parseCompositeCoefficient(raw string) (float64, error) {
 
 // parseSVGFilterRes parses SVG 1.1's number-optional-number filterRes.
 // Values are truncated toward zero after checking the non-negative constraint.
-// svgFilterRasterSpace maps the user-space filter region to the explicitly
-// requested SVG 1.1 intermediate raster. The raster origin is always (0,0);
-// the inverse mapping is used when sampling the completed result back into
-// the device-space destination.
+// svgFilterRasterSpace maps the device-space filter allocation bounds to the
+// explicitly requested SVG 1.1 intermediate raster. rasterToUser maps raster
+// sample centers into device space; userToRaster maps device pixel centers
+// back into the filterRes grid. With an affine filter transform, these axes
+// remain aligned with the referencing element's user coordinate system.
 type svgFilterRasterSpace struct {
 	userBounds image.Rectangle
 	rasterBounds image.Rectangle
@@ -5972,11 +5981,21 @@ func (space svgFilterRasterSpace) userRectToRaster(bounds image.Rectangle) image
 	if bounds.Empty() || space.rasterBounds.Empty() {
 		return image.Rectangle{}
 	}
-	minX, minY := space.userToRaster.point(float64(bounds.Min.X), float64(bounds.Min.Y))
-	maxX, maxY := space.userToRaster.point(float64(bounds.Max.X), float64(bounds.Max.Y))
-	if !finiteMatrixValue(minX) || !finiteMatrixValue(minY) ||
-		!finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) {
-		return image.Rectangle{}
+	corners := [][2]float64{
+		{float64(bounds.Min.X), float64(bounds.Min.Y)},
+		{float64(bounds.Max.X), float64(bounds.Min.Y)},
+		{float64(bounds.Max.X), float64(bounds.Max.Y)},
+		{float64(bounds.Min.X), float64(bounds.Max.Y)},
+	}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	for _, corner := range corners {
+		x, y := space.userToRaster.point(corner[0], corner[1])
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return image.Rectangle{}
+		}
+		minX, minY = math.Min(minX, x), math.Min(minY, y)
+		maxX, maxY = math.Max(maxX, x), math.Max(maxY, y)
 	}
 	mapped := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)),
 		int(math.Ceil(maxX)), int(math.Ceil(maxY)))
@@ -6009,6 +6028,92 @@ func newSVGFilterRasterSpace(userBounds image.Rectangle, width, height int) (svg
 		userToRaster: toRaster,
 		rasterToUser: toUser,
 	}, nil
+}
+
+type svgFilterRasterGeometry struct {
+	filterToDevice matrix
+	x, y, width, height float64
+	valid bool
+}
+
+// invertSVGFilterMatrix converts an affine transform to its inverse while
+// reusing the renderer's scaled determinant calculation for ill-conditioned
+// transforms.
+func invertSVGFilterMatrix(transform matrix) (matrix, bool) {
+	inverse, ok := newAffineInverse(transform)
+	if !ok {
+		return matrix{}, false
+	}
+	a := (inverse.d / inverse.det) * inverse.invScaleX
+	b := (-inverse.b / inverse.det) * inverse.invScaleX
+	c := (-inverse.c / inverse.det) * inverse.invScaleY
+	d := (inverse.a / inverse.det) * inverse.invScaleY
+	result := matrix{
+		a: a, b: b, c: c, d: d,
+		e: -(a*transform.e + c*transform.f),
+		f: -(b*transform.e + d*transform.f),
+	}
+	return result, result.finite()
+}
+
+// newSVGFilterRasterSpaceWithGeometry constructs filterRes in the filter's
+// own coordinate system, then maps that grid through the complete affine
+// filter transform into device space. The integer device AABB remains only an
+// allocation/iteration bound; it does not define the intermediate raster axes.
+func newSVGFilterRasterSpaceWithGeometry(deviceBounds image.Rectangle, width, height int, geometry svgFilterRasterGeometry) (svgFilterRasterSpace, error) {
+	if deviceBounds.Empty() || width <= 0 || height <= 0 || !geometry.valid ||
+		!geometry.filterToDevice.finite() || !finiteMatrixValue(geometry.x) ||
+		!finiteMatrixValue(geometry.y) || !finiteMatrixValue(geometry.width) ||
+		!finiteMatrixValue(geometry.height) || geometry.width <= 0 || geometry.height <= 0 {
+		return svgFilterRasterSpace{}, fmt.Errorf("invalid SVG filter raster geometry")
+	}
+	w, h := uint64(width), uint64(height)
+	if w > uint64(maxTemporarySurfacePixels) || h > uint64(maxTemporarySurfacePixels) ||
+		h != 0 && w > uint64(maxTemporarySurfacePixels)/h {
+		return svgFilterRasterSpace{}, ErrTemporaryPixelLimit
+	}
+	filterToRaster := matrix{
+		a: float64(width) / geometry.width,
+		d: float64(height) / geometry.height,
+		e: -geometry.x * float64(width) / geometry.width,
+		f: -geometry.y * float64(height) / geometry.height,
+	}
+	if !filterToRaster.finite() {
+		return svgFilterRasterSpace{}, fmt.Errorf("non-finite SVG filterRes transform")
+	}
+	rasterToFilter, ok := invertSVGFilterMatrix(filterToRaster)
+	if !ok {
+		return svgFilterRasterSpace{}, fmt.Errorf("singular SVG filterRes transform")
+	}
+	rasterToDevice, err := multiplyFiniteMatrices(geometry.filterToDevice, rasterToFilter)
+	if err != nil {
+		return svgFilterRasterSpace{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+	}
+	deviceToRaster, ok := invertSVGFilterMatrix(rasterToDevice)
+	if !ok {
+		return svgFilterRasterSpace{}, fmt.Errorf("singular SVG filterRes device transform")
+	}
+	return svgFilterRasterSpace{
+		userBounds: deviceBounds,
+		rasterBounds: image.Rect(0, 0, width, height),
+		userToRaster: deviceToRaster,
+		rasterToUser: rasterToDevice,
+	}, nil
+}
+
+func newSVGFilterRasterExecutionContextWithGeometry(deviceBounds, filterRegion image.Rectangle, filterResX, filterResY int, geometry svgFilterRasterGeometry) (svgFilterSurfaceContext, error) {
+	if deviceBounds.Empty() || filterRegion.Empty() {
+		return svgFilterSurfaceContext{}, fmt.Errorf("invalid SVG filter execution region")
+	}
+	filterRegion = filterRegion.Intersect(deviceBounds)
+	if filterRegion.Empty() {
+		return svgFilterSurfaceContext{}, fmt.Errorf("SVG filter region does not intersect the device surface")
+	}
+	space, err := newSVGFilterRasterSpaceWithGeometry(filterRegion, filterResX, filterResY, geometry)
+	if err != nil {
+		return svgFilterSurfaceContext{}, err
+	}
+	return newSVGFilterSurfaceContext(deviceBounds, space)
 }
 
 func parseSVGFilterRes(raw string) (int, int, bool, error) {
