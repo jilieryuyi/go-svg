@@ -3944,3 +3944,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Follow-up source inspection caught that the prior edit had moved the Mask onto the `<use>` host but left it on the referenced rectangle in the explicit comparison. Corrected the expanded markup too: `<use ... mask="url(#use-transform-mask)">` is now compared with `<g ... mask="url(#use-transform-mask)">`, and the child rectangle has no Mask. This makes the two host-level effect placements equivalent.
 - The test directly compares host-level `userSpaceOnUse` Mask coordinate composition under rotation, non-uniform scaling, and skew. This is test-only; verification must target the latest pushed SHA, not Run #19284's earlier code SHA.
+
+
+## CI checkpoint — DEV-033b host-level Mask parity test (2026-12-22)
+
+- Latest test code commit: `748ed6421e960d4a9f9970e6d78d5dc04f15f12e` on `main`.
+- Final test markup has the same `userSpaceOnUse` Mask attached to the `<use>` host and to the explicit expanded `<g>` host; the referenced rectangle itself has no Mask. It compares rotation, non-uniform scale, and skew pixel-for-pixel.
+- Run #19284 (ID `50924341544`, older code SHA `6518907...`) is still `in_progress` in the Go Test step; Go Vet has not started. Its job logs are not yet retrievable.
+- Run #19285 (ID `50925408083`, intermediate test SHA `b1b1615...`) was cancelled as a newer pending run replaced it. Run #19286 (ID `50925656595`) is `pending` for the latest code SHA `748ed642...`; no runner job has started.
+- Current code verification is therefore pending on #19286. No test/Vet pass is claimed, and protocol coverage percentages remain unchanged.
+- Avoid further source pushes until #19284 completes and #19286 starts; workflow concurrency keeps one active run and one latest pending run.
