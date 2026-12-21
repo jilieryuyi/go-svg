@@ -412,3 +412,10 @@
 - Next: after CI starts, fetch Test/Vet step summaries and diagnostics; inspect any actual failure. Then build a per-primitive input/default matrix (including implicit first input, two-input defaults, feMergeNode, built-ins, and feTile), adding only missing cases to existing `filter_test.go`.
 
 - CI 并发策略补强：仅设置 `cancel-in-progress: false` 仍可能被同一 concurrency group 的单个 pending 槽位替换；已进一步将 group 改为包含 `${{ github.sha }}`，使每个提交拥有独立 group，避免不同 SHA 相互取消。策略提交：`57b8e3a861667e4bc37869930931e2e5a19a27d1`。旧 Run #18755（SHA `9f35da3`）仍显示 cancelled；Run #18756（SHA `2e705e9`）pending；旧 Run #18754（测试 SHA `bbbace5`）queued。新策略提交后的 run 尚待 Actions 列表刷新。
+
+
+## L2555 — Standard filter inputs force full primitive subregion (2026-12-21)
+
+- Added `TestFilterPrimitiveInputRegionStandardInputsForceFilterRegionDefault` to the existing `filter_test.go` (no new test file). It exercises all six standard inputs (`SourceGraphic`, `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, `StrokePaint`) in single-input, two-input and `feMergeNode` configurations alongside a narrower named result.
+- Expected behavior: any standard input makes the default primitive subregion the complete Filter region, not merely the union bounding box narrowed to the named result. Normative basis: W3C Filter Effects 1.0 §9.4.
+- Test commit: `5bdc49676975bb25a09cf0b485592d87f48457fe`. Test authored; exact-SHA Go Test/Vet and renderer parity remain pending. Do not count this as accepted protocol coverage until execution and independent reference comparison complete.
