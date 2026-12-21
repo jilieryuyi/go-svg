@@ -6017,6 +6017,41 @@ func TestUseUserSpaceOnUseClipChildTransformMatchesResolvedGeometry(t *testing.T
 // a userSpaceOnUse clip child's transform and its explicitly resolved
 // geometry. The same referenced target and transformed <use> host are used
 // for both fixtures so the raster comparison isolates clip geometry.
+func TestUseUserSpaceOnUseFilterRegionIncludesHostXYTranslation(t *testing.T) {
+	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs>
+			<g id="filtered-target"><rect width="8" height="8" fill="navy"/></g>
+			<filter id="host-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+				<feFlood flood-color="white"/>
+			</filter>
+		</defs>
+		<use href="#filtered-target" x="3" y="4" filter="url(#host-filter)"/>
+	</svg>`
+	const referenceSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs>
+			<filter id="host-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+				<feFlood flood-color="white"/>
+			</filter>
+		</defs>
+		<g transform="translate(3 4)" filter="url(#host-filter)">
+			<rect width="8" height="8" fill="navy"/>
+		</g>
+	</svg>`
+	combined, err := Render([]byte(combinedSVG), Options{Width: 20, Height: 16})
+	if err != nil { t.Fatalf("Render(use host userSpaceOnUse filter): %v", err) }
+	reference, err := Render([]byte(referenceSVG), Options{Width: 20, Height: 16})
+	if err != nil { t.Fatalf("Render(transformed group filter reference): %v", err) }
+	visible := 0
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 20; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want { t.Fatalf("use host filter region differs from transformed group at (%d,%d): got %#v, want %#v", x, y, got, want) }
+			if got.A != 0 { visible++ }
+		}
+	}
+	if visible != 8*8 { t.Fatalf("visible pixels = %d, want %d", visible, 8*8) }
+}
+
 func TestUseUserSpaceOnUseMaskIncludesHostXYTranslation(t *testing.T) {
 	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
 		<defs>
