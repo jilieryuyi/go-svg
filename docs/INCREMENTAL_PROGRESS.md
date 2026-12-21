@@ -1778,3 +1778,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Exact-HEAD CI for `e0829dbd` has started. Checkout and Go setup succeeded; full `go test ./...` is still in progress and `go vet ./...` remains pending. No logs/final conclusion are available yet.
 - Re-reviewed the commit diff: only five grouped Background/Filter assertions/comments changed in `background_test.go`; no runtime code touched. Noted one stale failure-message description in `TestFilterChainCanReadBackgroundAlphaThenBackgroundImage`; defer this cosmetic correction until the current run finishes to preserve clear test evidence.
 - Next action is to retrieve final job logs, determine whether the corrected assertions pass, fix any remaining demonstrated failures, then run Vet and exact-HEAD CI again.
+
+
+## 2026-12-21 — CI #18817 analyzed; nearest-new seeding boundary fixed
+
+- Run `50762506355`, source `e0829dbd`: `go test ./...` failed (3,084 failure records, about 151 seconds); `go vet ./...` passed. Failures span Background/Pattern/feImage, ClipPath, CSS, geometry, and Use/viewport tests. The five updated blend expected-value assertions were not themselves reported as failing, but the composed-affine test still reports an outside-region mismatch. The broad failure set needs clustered investigation, not bulk expectation edits.
+- Fixed a source-level boundary inconsistency in `seedCurrentBackgroundScope`: it now stops at the nearest ancestor `enable-background:new` frame even if that frame is unavailable or has no surface; it only inherits that nearest frame's canvas when available and initialized. This prevents an inner scope from reading a more distant ancestor through a nearer `new` boundary.
+- Added two table-driven cases to the existing `background_test.go` for unavailable and available-but-uninitialized nearest frames. Corrected the stale expected-pixel wording in the chained BackgroundAlpha/BackgroundImage failure message.
+- Commits: `d4359acf`, `8e79c374`, `a03e5084`. New exact-HEAD CI run `50763808174` is queued. No local Go execution is available here; do not claim these new tests pass until CI completes.
