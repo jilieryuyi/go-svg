@@ -2167,3 +2167,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Commit: `2e42accd76b80e3ac371007bf21e803685807753`.
 - Status: test authored; exact-head Test/Vet and independent renderer comparison pending. This does not close the affine Stitch clause or claim global SVG coverage.
 - Next: inspect the exact-head CI result, then extend the public oracle to rotation/shear and non-identity filterRes. Continue the unresolved inherited/omitted tile geometry work.
+
+## L2563 — public affine shear feTurbulence Stitch samples (2026-12-22)
+
+- Added a grouped public-render shear regression to `filter_test.go`, comparing primitive-coordinate samples against an untransformed reference.
+- Commit: `3b624b88ee1bcb7acb178da2237eeccb4662de92`.
+- Status: authored; exact-head Test/Vet and independent renderer comparison pending. This complements scale coverage but does not close the affine Stitch clause.
+- Next: inspect exact-head CI; then add rotation/reflection and non-identity filterRes sample-density comparisons.
