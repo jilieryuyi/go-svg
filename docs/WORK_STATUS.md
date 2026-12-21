@@ -2412,3 +2412,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `strconv.ParseFloat` 对极小非零数可能返回 `0, nil`；共享 SVG filter number parser 现检查原始 mantissa，若 mantissa 非零而 float64 结果为零则拒绝，避免 divisor 下溢被误判为显式零。
 - 新增 divisor、kernelMatrix 系数和 bias 的 `1e-9999` 回归用例；无新增测试文件。
 - 需重点验证该共享 parser 改动对其他 filter primitive 数值属性无回归。尚无当前 SHA 的测试或 CI 通过证据。
+
+
+## DEV-018 — XML 1.0 声明语法与编码声明矩阵（2026-12-22）
+
+- 计划先行提交：`c21701111c74c00835bef9b7579385bca19b14a6`。
+- 测试提交：`4e38bfc57f6b0215d288052bc352bf528147b7ae`，只修改既有 `xml_test.go`，没有新增测试文件或修改生产代码。
+- 新增表驱动矩阵：有效 version-only、UTF-8 encoding、standalone yes/no、xml-stylesheet PI；无效 XML 1.1、缺失 version、声明字段顺序错误、非法 standalone/encoding 名称、不支持编码、UTF-16 声明与 UTF-8 实际字节不匹配、重复声明及声明不在文档开头。
+- 该增量目前是对现有解析行为的规范回归审计，不宣称新增编码实现或提高已验收覆盖率。
+- 状态：计划 100%；测试编写 100%；源码修复 0%（审计暂未发现已证实缺口）；gofmt/聚焦测试/全量测试/vet/精确 HEAD CI 待执行；协议验收待验证。
