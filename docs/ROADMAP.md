@@ -2085,3 +2085,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Exact-head Actions lookup currently returns no run; this is not a pass. Runtime Test/Vet and independent renderer remain unverified.
 - Status: regression authored 100%; exact-head runtime validation 0%; independent renderer 0%; protocol acceptance open. No global SVG coverage percentage is claimed.
 - Next: test fractional transformed Filter Region edges with rotation/skew and verify outward raster rounding; then inspect exact-head CI and repair any concrete failures.
+
+## L2554 — fractional transformed primitive edges under skew/rotation-like affine mapping (2026-12-22)
+
+- Added `TestSVGFilterPrimitiveRegionRotatedFractionalBoundsRoundOutwardAfterClip` to the existing `filter_test.go`; no new test file.
+- The affine fixture combines cross-axis terms and fractional translation. Its transformed primitive bounds are fractional; the non-origin Filter Region clips the minimum edges while the fractional maximum edges must round outward. Expected raster bounds: `(3,6)-(10,13)`.
+- Test commit: `03b9d91451bb20ec4d12db85da52d4487c23c9ce`.
+- Exact-head workflow lookup returned no run. Runtime Test/Vet and independent renderer are unverified; do not count this item as accepted protocol coverage yet.
+- Status: regression authored 100%; exact-head runtime validation 0%; independent renderer 0%; acceptance open.
+- Next: inspect exact-head Actions and add boundary matrices for negative fractional coordinates, reflected transforms, and empty intersections; repair any concrete CI failures without pausing other SVG protocol work.
