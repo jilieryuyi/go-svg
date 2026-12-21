@@ -8960,7 +8960,7 @@ func affineStrokeZeroLengthDashCap(dst *image.RGBA, point pathPoint, sourcePath 
 func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col color.Color, width float64, style svgStyle, m matrix) {
  if col==nil || width<=0 || len(pts)<2 { return }
  if len(style.dashArray)>0 {
-  runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
+  runs:=splitDashRunsDetailed(pts,closed,style.dashArray,style.dashOffset)
   solid:=style; solid.dashArray=nil; solid.dashOffset=0
   sample:=func(_, _ float64) color.Color { return col }
   for _,run:=range runs {
