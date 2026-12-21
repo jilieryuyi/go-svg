@@ -58938,7 +58938,11 @@ func TestSVGFilterRasterInvocationPreservesEmptyDeclaredTileRegion(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	draw.Draw(surface, surface.Bounds(), &image.Uniform{C: color.RGBA{R: 90, A: 255}}, image.Point{}, draw.Src)
+	for y := surface.Bounds().Min.Y; y < surface.Bounds().Max.Y; y++ {
+		for x := surface.Bounds().Min.X; x < surface.Bounds().Max.X; x++ {
+			surface.SetRGBA(x, y, color.RGBA{R: 90, A: 255})
+		}
+	}
 	clippedRegion := image.Rectangle{}
 	declaredRegion := image.Rect(4, 2, 4, 6)
 	if err := invocation.commitPrimitiveWithDeclaredRegion(surface, clippedRegion, declaredRegion, "empty-tile", release); err != nil {
