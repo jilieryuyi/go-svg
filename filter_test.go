@@ -56874,3 +56874,73 @@ func TestMakeBackgroundAlphaRasterSurfaceReleasesOnInvalidInput(t *testing.T) {
 		t.Fatalf("reserved pixels after mismatched bounds = %d, want 0", budget.usedPixels)
 	}
 }
+
+// L2511: SourceGraphic storage may be released only after the final direct
+// dependency in the selected primary filter tree. CURRENT/named-result edges
+// do not keep the original input alive, while omitted first inputs do.
+func TestSVGFilterLastSourceGraphicUseTracksPrimaryGraph(t *testing.T) {
+	cases := []struct {
+		name string
+		children []*svgNode
+		primary map[int]bool
+		needsSource bool
+		want int
+	}{
+		{
+			name: "named result chain releases after its direct source input",
+			children: []*svgNode{
+				{name: "feOffset", attrs: map[string]string{"in": "SourceGraphic", "result": "base"}},
+				{name: "feOffset", attrs: map[string]string{"in": "base"}},
+			},
+			primary: map[int]bool{0: true, 1: true}, needsSource: true, want: 0,
+		},
+		{
+			name: "later SourceAlpha input extends source lifetime",
+			children: []*svgNode{
+				{name: "feOffset", attrs: map[string]string{"in": "SourceGraphic", "result": "base"}},
+				{name: "feOffset", attrs: map[string]string{"in": "SourceAlpha"}},
+			},
+			primary: map[int]bool{0: true, 1: true}, needsSource: true, want: 1,
+		},
+		{
+			name: "implicit first CURRENT input falls back to SourceGraphic",
+			children: []*svgNode{
+				{name: "feOffset", attrs: map[string]string{"result": "base"}},
+				{name: "feOffset", attrs: map[string]string{"in": "base"}},
+			},
+			primary: map[int]bool{0: true, 1: true}, needsSource: true, want: 0,
+		},
+		{
+			name: "secondary input participates in last use",
+			children: []*svgNode{
+				{name: "feComposite", attrs: map[string]string{"in": "BackgroundAlpha", "in2": "SourceGraphic"}},
+			},
+			primary: map[int]bool{0: true}, needsSource: true, want: 0,
+		},
+		{
+			name: "disconnected non-primary source use is ignored",
+			children: []*svgNode{
+				{name: "feOffset", attrs: map[string]string{"in": "SourceGraphic", "result": "orphan"}},
+				{name: "feFlood", attrs: map[string]string{"flood-color": "red"}},
+			},
+			primary: map[int]bool{1: true}, needsSource: false, want: -1,
+		},
+		{
+			name: "later direct source use wins over earlier direct use",
+			children: []*svgNode{
+				{name: "feOffset", attrs: map[string]string{"in": "SourceGraphic", "result": "base"}},
+				{name: "feOffset", attrs: map[string]string{"in": "base", "result": "middle"}},
+				{name: "feComposite", attrs: map[string]string{"in": "SourceAlpha", "in2": "SourceGraphic"}},
+			},
+			primary: map[int]bool{0: true, 1: true, 2: true}, needsSource: true, want: 2,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: tc.children}
+			if got := svgFilterLastSourceGraphicUse(filter, tc.primary, tc.needsSource); got != tc.want {
+				t.Fatalf("last SourceGraphic use = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
