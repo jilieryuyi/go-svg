@@ -672,3 +672,14 @@
 - 验收状态：XML 词法扫描源码审查 100%；现有测试设计审查 100%；Go focused/full test、Vet、exact-code-SHA CI 均未获得通过证据；feTurbulence 参考黄金执行验收仍为 0%；SVG 协议覆盖率不变。
 - 下一步执行顺序：继续从 `docs/SVG_PROTOCOL_COVERAGE.md` 与 `docs/SVG11_STATIC_CLAUSE_LEDGER.md` 选择未验收的规范条款；优先检查 XML/文档结构与 Filter Effects 的规范边界，实施前先定位具体源码路径和缺失断言；同模块测试继续追加到现有测试文件。同步跟踪 #19258 的 jobs/logs，若出现失败按最早根因修复，不等待 CI 队列才开展下一条款。
 - 本检查点仅更新计划状态，不宣称测试已运行或通过，不将 Pending/Cancelled 记为成功。
+
+
+## 2026-12-22 增量检查点：修正 XML UTF-8 / UTF-16 字符引用测试预期
+
+- 当前分支：`main`。本轮复核起始 HEAD：`9f5b22769a595ea44187498632b330d674a7e256`。
+- 发现 DEV-026 的 UTF-8 与 UTF-16 两个分块解析用例，对同一 XML 内容给出了错误预期。夹具为 `<style>&#67;&amp;<![CDATA[&#69;]]></style>`：元素文本中的 `&#67;` 解码为 `C`，预定义实体 `&amp;` 解码为单个 `&`，CDATA 中的 `&#69;` 保持字面文本，因此拼接结果应为 `C&#69;`，而非此前断言的 `C&&#69;`。
+- 修复：在既有 `xml_test.go` 中同时修正 UTF-8 / UTF-16 两处断言；不改变生产代码，不删减测试场景，不新增测试文件。
+- 提交：`938b2bcaaa393f706beb17e12ed1f5e01467a4c1`（`test: correct XML CDATA character reference expectation`）。
+- 验收状态：XML 规范预期复核 100%；测试夹具修正 100%；focused/full `go test ./...` 尚未取得执行结果；`go vet ./...` 尚未取得执行结果；精确提交 SHA 的 Actions 运行待检查。修正本身不提升 SVG 协议覆盖率。
+- CI 处理：本次修改了 Go 测试文件，会触发 main push workflow；待新 run 出现后检查 job 状态与 Test/Vet 日志。若 runner 仍未分配，继续开发其它规范条款，不把 Pending/Queued 视为通过。
+- 下一步：继续审查 XML reader 的词法状态边界与 SVG 文档结构约束；优先检查实体/DOCTYPE/声明处理是否与项目 fail-closed 策略一致，再选择有规范依据的独立缺口补充同模块测试。
