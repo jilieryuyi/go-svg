@@ -4507,6 +4507,7 @@ func newTurbulenceNoiseTable(seed int64) turbulenceNoiseTable {
 				} else {
 					table.gradients[channel][i] = turbulenceGradient{x: gx / length, y: gy / length}
 				}
+				break
 			}
 		}
 	}
