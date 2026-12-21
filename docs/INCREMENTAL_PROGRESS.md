@@ -1710,3 +1710,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `30d7f927af53f44b81a4b08e633413f1a2912be5` (`fix: pin backdrop before rendering filtered source graphic`).
 - Validation: exact-HEAD CI not yet observed. Local `go test ./...` could not run because this environment cannot resolve github.com for a repository clone. No passing-test claim is made.
 - Follow-up: inspect CI for snapshot budget impact, caller-backdrop immutability, nested feImage/Pattern cache isolation, and retry restoration. Keep regression cases grouped in existing module test files.
+
+
+## L2607 — Correct backdrop capture ownership (2026-12-21)
+
+- Follow-up inspection found that `pushBackgroundSnapshot` creates a mutable working Background scope. SourceGraphic rendering can accumulate into that scope, so it is not an immutable filter-entry snapshot. L2606's first implementation was therefore insufficient and is superseded.
+- Replaced it in `applySVGFilter` with an invocation-owned copy of the active Background surface created before SourceGraphic rendering. The copy is allocated through `temporarySurfaceBudget` and registered with `invocation.ownSurface`, so all return paths release it. The entry-time availability decision is also pinned: if no frame exists, later nested frames remain invisible to this invocation.
+- Commit: `48f423ffbf5b9b657f23543d817255241a8ffbdc` (`fix: capture immutable backdrop before source traversal`).
+- Validation: CI for `30d7f927` remained in progress at last check; exact-HEAD CI for `48f423ff` was queued. No test-pass claim. Local test execution remains unavailable in this environment.
+- Next: inspect CI, confirm budget/retry cleanup and the nested feImage/Pattern fixtures, then isolate nested SVG viewport publication.
