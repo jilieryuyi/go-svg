@@ -16936,3 +16936,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - `convolvePrimitiveUnitMatrix` supplies the existing primitive-to-device matrix contract: `filterMatrix` for userSpaceOnUse, or `filterMatrix * targetBBox` for objectBoundingBox. The target transform is already included in the incoming render matrix.
 - The candidate raster sample transform is `inverse(primitiveToDevice) * rasterToDevice`, where rasterToDevice is `svgFilterRasterSpace.rasterToUser` (identity without filterRes).
 - Stitch periodicity remains open because the current primitive-region APIs return rounded raster rectangles, not the exact unrounded declared primitive subregion in primitive coordinates. No conformance acceptance is claimed.
+
+
+### feTurbulence affine sample mapping — helper implemented (2026-12-22)
+
+- Added a tested-in-source helper that computes `inverse(primitiveToDevice) * rasterToDevice` with the existing normalized affine inverse and finite-matrix composition utilities.
+- Grouped tests cover translation, anisotropic scale, rotation/shear, reflection, fractional sample coordinates, round-trip composition and singular rejection.
+- Not yet wired into `feTurbulence`; stitch tile periods and rendered parity remain open. Test execution and exact-head CI pending.

@@ -2137,3 +2137,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `svgFilterRasterSpace.rasterToUser` maps raster coordinates to the device/filter plane. Candidate turbulence sample mapping is `inverse(convolvePrimitiveUnitMatrix(...)) * rasterToUser`; identity is the raster-to-device mapping when filterRes is absent.
 - This is a source-traced design result, not an implementation or test pass. The exact unrounded primitive subregion for stitch period remains unresolved. Next: unit-test the inverse-composition helper, then enable non-stitch affine sampling; keep stitch behavior unchanged until its primitive-space tile bounds are available.
 - Validation remains pending: Run #19114 is queued on source SHA `7b0de39a4bd792a792fbea6b7e353b3b22a5570e`; no Test/Vet pass is claimed.
+
+
+## L2845 — Turbulence affine sample-map helper added (2026-12-22)
+
+- Added `svgFilterTurbulenceRasterToPrimitive` to compose the inverse of the established primitive-to-device matrix with the raster-to-device matrix. The inverse uses the existing normalized affine inverse path and rejects singular/non-finite transforms.
+- Added cases to existing `filter_test.go` for translated anisotropic scaling, rotation/shear, reflection, fractional raster coordinates, round-trip mapping and singular transforms. No new test file.
+- The helper is not yet connected to turbulence rendering; stitch primitive-space bounds are still unresolved.
+- **Validation:** tests authored but not executed. Exact-head CI and independent renderer parity remain pending.

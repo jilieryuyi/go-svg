@@ -49538,6 +49538,57 @@ func TestTurbulenceFrequencySafetyTracksPerlinOriginAcrossOctaves(t *testing.T) 
 	}
 }
 
+func TestSVGFilterTurbulenceRasterToPrimitiveMapping(t *testing.T) {
+	tests := []struct {
+		name string
+		primitiveToDevice matrix
+		rasterToDevice matrix
+	}{
+		{
+			name: "translated anisotropic scale",
+			primitiveToDevice: matrix{a: 2, d: 3, e: 10, f: -4},
+			rasterToDevice: matrix{a: 0.5, d: 0.25, e: 12, f: 6},
+		},
+		{
+			name: "rotation and shear",
+			primitiveToDevice: matrix{a: 0.8, b: 1.1, c: -0.35, d: 0.6, e: 13, f: -9},
+			rasterToDevice: matrix{a: 0.75, d: 1.25, e: -2.5, f: 7.25},
+		},
+		{
+			name: "reflection",
+			primitiveToDevice: matrix{a: -1.5, d: 0.75, e: 8, f: 3},
+			rasterToDevice: matrix{a: 1.2, d: 0.8, e: -4, f: 2},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sample, err := svgFilterTurbulenceRasterToPrimitive(tt.primitiveToDevice, tt.rasterToDevice)
+			if err != nil {
+				t.Fatalf("svgFilterTurbulenceRasterToPrimitive: %v", err)
+			}
+			for _, point := range [][2]float64{{0, 0}, {0.5, 0.5}, {7.25, 11.75}, {-3.5, 4.125}} {
+				gotX, gotY := sample.point(point[0], point[1])
+				deviceX, deviceY := tt.rasterToDevice.point(point[0], point[1])
+				wantX, wantY := tt.primitiveToDevice.point(gotX, gotY)
+				if math.Abs(wantX-deviceX) > 1e-9 || math.Abs(wantY-deviceY) > 1e-9 {
+					t.Fatalf("round-trip at raster point %v: primitive maps to (%g,%g), want device (%g,%g)",
+						point, wantX, wantY, deviceX, deviceY)
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterTurbulenceRasterToPrimitiveRejectsSingularTransform(t *testing.T) {
+	_, err := svgFilterTurbulenceRasterToPrimitive(
+		matrix{a: 1, b: 2, c: 2, d: 4},
+		identity(),
+	)
+	if err == nil {
+		t.Fatal("expected singular primitive transform to be rejected")
+	}
+}
+
 func TestSVGFilterTurbulenceRasterMappingRejectsUnsafeOffset(t *testing.T) {
 	space := svgFilterRasterSpace{
 		rasterBounds: image.Rect(0, 0, 10, 10),

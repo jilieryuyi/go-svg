@@ -1714,3 +1714,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This removes the earlier uncertainty about whether the target transform should be composed separately: it must not be added a second time. It does **not** yet establish the exact unrounded primitive subregion required by `stitchTiles`.
 - Next implementation slice: add a small tested helper for the inverse-composition and sample-coordinate bounds; use it for non-stitch turbulence first, preserving existing sample conventions for identity transforms. Keep stitch handling unchanged until exact declared primitive bounds are exposed from the shared primitive-region resolver. Add tests in `filter_test.go` for userSpaceOnUse, objectBoundingBox, nested viewport composition, reflection and singular matrices before enabling the sampler.
 - **Status:** matrix composition traced from source; no implementation or tests completed in this checkpoint. Run #19114 remains queued on source SHA `7b0de39a4bd792a792fbea6b7e353b3b22a5570e`; no Test/Vet pass is claimed.
+
+
+## Execution checkpoint — turbulence affine sample-map helper (2026-12-22)
+
+- Implemented `svgFilterTurbulenceRasterToPrimitive` in `filter.go`. It constructs the inverse affine mapping using the existing scale-normalized `newAffineInverse` and composes it with the raster-to-device transform using `multiplyFiniteMatrices`.
+- Added grouped tests to the existing `filter_test.go`: translated anisotropic scale, rotation/shear, reflection, fractional raster coordinates, round-trip composition, and singular-transform rejection.
+- The helper is intentionally not wired into `feTurbulence` dispatch yet. This isolates and tests the matrix contract before changing noise sampling; stitch tile geometry remains a separate blocker.
+- **Status:** implementation and tests authored; execution pending. Do not count as passing or accepted until exact-head Test/Vet and independent render comparisons complete.

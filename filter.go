@@ -3628,6 +3628,43 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 	return cfg, nil
 }
 
+ 
+// svgFilterTurbulenceRasterToPrimitive maps filter raster coordinates back
+// into the coordinate system in which feTurbulence baseFrequency is defined.
+// primitiveToDevice must use the same transform contract as primitive-region
+// resolution; rasterToDevice is identity when filterRes is not active.
+func svgFilterTurbulenceRasterToPrimitive(primitiveToDevice, rasterToDevice matrix) (matrix, error) {
+	inverse, ok := newAffineInverse(primitiveToDevice)
+	if !ok {
+		return matrix{}, fmt.Errorf("%w: singular feTurbulence primitive transform", ErrUnsupportedTransform)
+	}
+	originX, originY, ok := inverse.point(primitiveToDevice, 0, 0)
+	if !ok {
+		return matrix{}, fmt.Errorf("%w: invalid feTurbulence inverse transform", ErrUnsupportedTransform)
+	}
+	xX, xY, ok := inverse.point(primitiveToDevice, 1, 0)
+	if !ok {
+		return matrix{}, fmt.Errorf("%w: invalid feTurbulence inverse transform", ErrUnsupportedTransform)
+	}
+	yX, yY, ok := inverse.point(primitiveToDevice, 0, 1)
+	if !ok {
+		return matrix{}, fmt.Errorf("%w: invalid feTurbulence inverse transform", ErrUnsupportedTransform)
+	}
+	deviceToPrimitive := matrix{
+		a: xX - originX, b: xY - originY,
+		c: yX - originX, d: yY - originY,
+		e: originX, f: originY,
+	}
+	if !deviceToPrimitive.finite() {
+		return matrix{}, fmt.Errorf("%w: non-finite feTurbulence inverse transform", ErrUnsupportedTransform)
+	}
+	sample, err := multiplyFiniteMatrices(deviceToPrimitive, rasterToDevice)
+	if err != nil {
+		return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+	}
+	return sample, nil
+}
+
 func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, error) {
 	baseFrequency, baseFrequencySpecified := node.attrs["baseFrequency"]
 	if baseFrequencySpecified && trimSVGWhitespace(baseFrequency) == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence baseFrequency") }

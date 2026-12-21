@@ -5438,3 +5438,8 @@ The mapper receives only the intentionally axis-aligned device-bounds/filterRes 
 ## L2844 — FE-TURB-AFFINE-001 implementation design refinement
 
 The existing `convolvePrimitiveUnitMatrix` is the source of truth for primitive-to-device composition: `filterMatrix` for userSpaceOnUse and `filterMatrix * targetBBox` for objectBoundingBox. Nested SVG viewport mapping is already composed into `filterMatrix`; the target transform must not be applied a second time. Candidate non-stitch sample mapping: `inverse(primitiveToDevice) * rasterToDevice`, with raster-to-device identity when filterRes is absent. Stitch remains blocked on exposing exact unrounded primitive subregion geometry. Source audit/design only; implementation and validation remain open.
+
+
+## L2845 — FE-TURB-AFFINE-001 sample-map helper
+
+A reusable helper now computes `inverse(primitiveToDevice) * rasterToDevice` using the renderer's normalized affine inverse and finite matrix composition. Grouped tests were added to `filter_test.go` for anisotropic scale/translation, rotation/shear, reflection, fractional raster points and singular transforms. The helper is not yet wired into turbulence execution; stitch subregion geometry, render parity and exact-head validation remain open.
