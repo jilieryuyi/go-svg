@@ -191,3 +191,13 @@
 - 在现有 `filter_test.go` 增加同模块集中回归，验证两条 parser 对 nil 输入均返回错误且不报告属性已指定。
 - 该项属于解析器健壮性，不计作新增 SVG 协议特性；未新增测试文件。
 - 验收仍需 gofmt、聚焦测试、全量测试、vet 与精确 SHA CI。CI 排队/取消均不视为通过。
+
+
+### DEV-013：feConvolveMatrix kernelMatrix 数量与版本差异矩阵
+
+- 状态：**测试已提交；执行/CI 待验证**
+- 代码提交：`64bc0e9df0b0183d025975bc99da3c34ecbf519c`。
+- 在现有 `filter_test.go` 增加单个分组测试，覆盖 SVG 1.1 对短/超量 kernelMatrix 的拒绝，以及 SVG 2 对两类数量不匹配输入的 pass-through 结果。
+- 同时验证 SVG 2 在数量不匹配时仍校验其他属性（targetX、edgeMode），避免提前短路掩盖非法属性。
+- 无生产代码改动、无新增测试文件。此项是现有版本分支行为的回归矩阵，不宣称新增协议实现。
+- 验收：gofmt、focused test、全量 go test、vet 与精确 SHA Actions；未运行前保持待验证。
