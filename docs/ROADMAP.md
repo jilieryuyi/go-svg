@@ -81,3 +81,10 @@
 
 - Run #18711 validates commit `0a4d86dd7b42adcc190cf6253be20902016436b1`, which includes the nested Pattern test-oracle correction and the workflow policy. It remains `queued`; its `test` job is also `queued`, with no Test or Vet step started. The subsequent Markdown-only plan updates are ignored by push path filtering and do not create new runs.
 - Local execution was also unavailable in this environment because the GitHub clone attempt could not resolve `github.com`. Therefore no local test result is claimed. Continue implementation while the hosted runner queue drains; once a job starts, inspect both Test and Vet outcomes and fix actual failures.
+
+
+## L2521 — feImage preserveAspectRatio meet alignment matrix (2026-12-21)
+
+- Added `TestDrawFilterRasterPreserveAspectRatioAllMeetAlignments` to existing `filter_test.go`. The table exercises all nine SVG alignment keywords. Vertical letterboxing verifies x/y keyword combinations and top/mid/bottom placement; horizontal letterboxing separately verifies xMin/xMid/xMax, including the fractional 2.5-pixel midpoint and exact source sampling/transparent letterbox pixels. No new test file or production change. Commit: `8255ec1ea77bdc9b49aed0cf5c6c70815dd67337`.
+- Exact CI Run #18713 for this commit is `pending`; job `test` is `queued`, with no steps executed. Earlier runs #18700–#18712 are cancelled/queued backlog from the previous concurrency configurations; they are not test passes. Markdown-only progress updates are now excluded from push CI. Local execution remains unavailable because the environment cannot resolve `github.com`.
+- Status: test authored; runtime validation pending; no conformance credit until execution and reference behavior are checked. Next expand feImage `slice` alignment coverage and continue primitive-region semantics after runner queue drains.
