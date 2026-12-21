@@ -16284,3 +16284,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Reviewed the implementation paths for CSS type selectors, namespace-qualified type selectors, and type-position pseudo selectors used by feImage Symbol clones.
 - This is source inspection only, not an executed conformance result. Run #18728 remains queued; exact-head Test/Vet and independent browser/reference validation remain pending. No coverage credit is awarded.
+
+
+## 2026-12-21 — L2532 Symbol style/selector context evidence
+
+- Source inspection confirms host-derived inherited style is passed into referenced Symbol rendering; opacity is composited once at the feImage primitive surface.
+- The cloned Symbol retains original parent ancestry. This is not sufficient evidence for complete SVG instance-tree selector semantics; differential tests and browser/reference validation remain pending.
+- Run #18728 remains pending/queued with no executed Test or Vet steps. No conformance coverage credit is awarded.
