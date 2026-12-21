@@ -60502,3 +60502,29 @@ func TestFilterScalarParserEnforcesSVGDecimalNumberTokens(t *testing.T) {
 		})
 	}
 }
+
+
+// SVG feSpotLight specularExponent uses the same normative [1,128] range
+// as the specular lighting primitive exponent.
+func TestParseSVGFilterSpotLightSpecularExponentRange(t *testing.T) {
+	for _, tc := range []struct { name, raw string; wantErr bool }{
+		{name: "minimum", raw: "1"},
+		{name: "maximum", raw: "128"},
+		{name: "default-equivalent", raw: "1.0"},
+		{name: "below minimum", raw: "0", wantErr: true},
+		{name: "negative", raw: "-1", wantErr: true},
+		{name: "above maximum", raw: "129", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := lightingNode("feDiffuseLighting", nil,
+				lightingNode("feSpotLight", map[string]string{"specularExponent": tc.raw}))
+			got, err := parseSVGFilterLighting(primitive)
+			if tc.wantErr {
+				if err == nil { t.Fatalf("specularExponent %q accepted; want range error", tc.raw) }
+				return
+			}
+			if err != nil { t.Fatalf("specularExponent %q rejected: %v", tc.raw, err) }
+			if got.light.values["specularExponent"] <= 0 { t.Fatalf("parsed exponent = %v, want positive value", got.light.values["specularExponent"]) }
+		})
+	}
+}

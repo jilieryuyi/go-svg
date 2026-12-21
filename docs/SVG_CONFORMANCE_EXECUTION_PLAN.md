@@ -756,3 +756,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This is a shared filter scalar-parser regression, not a claim that every primitive attribute family is complete.
 - **Status:** test authored and committed; focused/full execution and exact-HEAD CI are pending.
 - **Next:** validate the grouped test on CI; then continue the primitive-attribute audit for lighting, displacement, morphology and convolution, recording normative version differences separately.
+
+
+## L2601 — Validate feSpotLight specularExponent range (2026-12-21)
+
+- Added the normative inclusive range check 1–128 for `feSpotLight/@specularExponent`, alongside its existing default of 1 and SVG-number parsing.
+- Added boundary and invalid-value cases to the existing lighting section of `filter_test.go`; no additional test file.
+- This is distinct from `feSpecularLighting/@specularExponent`, which already had its own range validation.
+- **Status:** implementation and regression committed; exact-HEAD CI validation pending.
+- **Next:** inspect CI result and continue auditing lighting child attributes and primitive content-model constraints, then move to displacement/morphology filter edge cases.
