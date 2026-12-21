@@ -5566,3 +5566,5 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Test commits: `bda08a834284f5c52486095044997e40dab321d1`, `d549bebdd560d5a2f399d8a8071b6c0963f42137`. Runtime execution is pending exact-head CI.
 
 - Fixture review follow-up: the UTF-8 fixture was corrected to include the predefined-entity attribute/text corresponding to its assertions (1b8e853de5dbab5b66be2b340552bbd8707fe908). The UTF-16 fixture already contained those inputs. CI execution remains required.
+
+- Added a quoted-attribute boundary case containing a literal `>` before a numeric reference (`data-gt='a>b&#68;'`) to both UTF-8 and UTF-16 chunked fixtures; expected value is `a>D`. This checks that `>` inside a quoted value does not end tag lexical state. Commit `c8e3a34ebc4da06caf199006008b121e2e71a661`; runtime verification pending.
