@@ -833,3 +833,10 @@ Last updated: 2026-12-21
 - Five ConditionalProcessing integration tests fail, including language selection and Shape Feature public-Render coverage. The direct `requiredFeatures` list-token semantics table passes; that is narrower evidence and does not prove renderer integration.
 - L2502 remains unverified. L2503 direct list semantics is test-covered but not a protocol-complete milestone. L2504 helper semantics is exercised by the exact run; broader integration remains blocked by the failing suite.
 - Next investigation: isolate why even an unconstrained `<switch>` child / language-matching child does not paint through public `Render`, then trace the direct Filter path for BackgroundAlpha input and allocation accounting. No coverage percentage advanced.
+
+
+## 2026-12-21 — L2506 namespace-correct conditional-processing fixtures
+
+- Source-level diagnosis of the Run #18672 conditional-processing failures: the public-Render test documents omitted the required SVG namespace. The renderer's SVG presentation attributes correctly require SVG namespace identity, so `fill` and related SVG attributes were not being exercised as intended.
+- Added the SVG namespace declaration to the related test fixtures in the existing `svg2image_test.go`; no new test file and no production-code change.
+- Await exact-HEAD CI to confirm switch selection, Shape Feature rendering, language gating, and use-reference behavior.

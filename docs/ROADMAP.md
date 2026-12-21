@@ -1511,3 +1511,10 @@
 - Five `TestSVG11ConditionalProcessing*` integration tests also fail, including existing language-selection coverage and the new Shape Feature Render checks. The direct table-driven `requiredFeatures` token semantics test passes, but this does not validate end-to-end rendering. L2502 stays **待 CI / integration failure**, not completed.
 - L2504's implementation now uses exactly XML list-of-strings whitespace (space, tab, LF, CR); its direct helper coverage passes in this run. Keep this separate from the unresolved renderer integration failures.
 - **Next:** construct a minimal public-Render fixture for `switch` with no conditions, systemLanguage, and requiredFeatures, then trace the root-to-child render path before changing feature capability declarations. In parallel, isolate one BackgroundAlpha direct invocation with explicit frame/surface and budget accounting; do not batch speculative changes across modules.
+
+
+## L2506 — Make conditional-processing integration fixtures namespace-conformant (2026-12-21)
+
+- Exact-HEAD Run #18672 exposed five failures in public-Render conditional-processing integration cases. Source audit found the fixtures used unqualified `<svg>` elements without the required SVG namespace declaration, while this renderer intentionally applies SVG presentation-attribute semantics only to SVG-namespace elements.
+- Updated the grouped conditional-processing fixtures (including switch, Shape, language, direct gating, and use-shadow-tree cases) to declare `xmlns="http://www.w3.org/2000/svg"`. No production behavior was changed in this batch.
+- This is a fixture correction, not evidence that the feature implementation is correct; exact-HEAD CI must verify the corrected cases before L2502 can be accepted.

@@ -2686,7 +2686,7 @@ func TestUnresolvedUseReferenceDoesNotAffectFollowingInstances(t *testing.T) {
 
 
 func TestSVG11ConditionalProcessingSwitchUsesFirstEligibleChild(t *testing.T) {
-	src := []byte(`<svg viewBox="0 0 10 10"><switch>
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><switch>
 		<rect width="10" height="10" systemLanguage="fr" fill="red"/>
 		<rect width="10" height="10" systemLanguage="en-US" fill="blue"/>
 		<rect width="10" height="10" fill="green"/>
@@ -2701,7 +2701,7 @@ func TestSVG11ConditionalProcessingSwitchUsesFirstEligibleChild(t *testing.T) {
 }
 
 func TestSVG11ConditionalProcessingSwitchSkipsUnsupportedRequirements(t *testing.T) {
-	src := []byte(`<svg viewBox="0 0 10 10"><switch>
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><switch>
 		<rect width="10" height="10" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Shape" fill="red"/>
 		<rect width="10" height="10" requiredExtensions="https://example.invalid/extension/1.0" fill="blue"/>
 		<rect width="10" height="10" requiredFeatures="" fill="yellow"/>
@@ -2718,7 +2718,7 @@ func TestSVG11ConditionalProcessingSwitchSkipsUnsupportedRequirements(t *testing
 
 func TestSVG11ConditionalProcessingRecognizesImplementedShapeFeature(t *testing.T) {
 	const feature = "http://www.w3.org/TR/SVG11/feature#Shape"
-	src := []byte(`<svg viewBox="0 0 70 10">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 10">
 		<rect x="0" y="1" width="8" height="8" requiredFeatures="`+feature+`" fill="red"/>
 		<circle cx="15" cy="5" r="4" requiredFeatures="`+feature+`" fill="red"/>
 		<ellipse cx="25" cy="5" rx="4" ry="4" requiredFeatures="`+feature+`" fill="red"/>
@@ -2773,7 +2773,7 @@ func TestSVG11RequiredExtensionsUsesXMLWhitespaceSeparators(t *testing.T) {
 
 
 func TestSVG11ConditionalProcessingHonorsLanguageOnIndividualElement(t *testing.T) {
-	src := []byte(`<svg viewBox="0 0 10 10">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
 		<a systemLanguage="en-US"><rect width="5" height="10" fill="red"/></a>
 		<a systemLanguage="fr"><rect x="5" width="5" height="10" fill="blue"/></a>
 	</svg>`)
@@ -2788,7 +2788,7 @@ func TestSVG11ConditionalProcessingHonorsLanguageOnIndividualElement(t *testing.
 }
 
 func TestSVG11ConditionalProcessingOutsideSwitchGatesElementRendering(t *testing.T) {
-	src := []byte(`<svg viewBox="0 0 10 10">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
 		<rect width="10" height="10" requiredFeatures="urn:renderer:unsupported" fill="red"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 20, Height: 20})
@@ -2815,7 +2815,7 @@ func TestSVG11SystemLanguageUsesHyphenDelimitedPrefixOnly(t *testing.T) {
 
 
 func TestSVG11ConditionalProcessingDoesNotBlockUseReference(t *testing.T) {
-	src := []byte(`<svg viewBox="0 0 10 10">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
 		<defs><a id="localized" systemLanguage="fr"><rect width="5" height="10" fill="red"/></a></defs>
 		<use href="#localized"/>
 	</svg>`)
@@ -2827,7 +2827,7 @@ func TestSVG11ConditionalProcessingDoesNotBlockUseReference(t *testing.T) {
 }
 
 func TestSVG11ConditionalProcessingStillAppliesInsideUseShadowTree(t *testing.T) {
-	src := []byte(`<svg viewBox="0 0 10 10">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
 		<defs><g id="container">
 			<a systemLanguage="fr"><rect width="10" height="10" fill="blue"/></a>
 		</g></defs>
@@ -2849,7 +2849,7 @@ func TestSVG11SwitchEligibilityIgnoresDisplayAndVisibility(t *testing.T) {
 		{name: "visibility-hidden", presentation: "visibility=\"hidden\""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte(`<svg viewBox="0 0 10 10"><switch>
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><switch>
 				<rect width="10" height="10" systemLanguage="en" `+tc.presentation+` fill="red"/>
 				<rect width="10" height="10" fill="blue"/>
 			</switch></svg>`)

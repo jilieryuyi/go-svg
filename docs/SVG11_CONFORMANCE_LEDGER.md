@@ -431,3 +431,8 @@ A source review caught that the first L2504 patch updated the ledger and introdu
 ### L2505 — exact-HEAD conditional-processing and Filter evidence (2026-12-21)
 
 Run #18672 on `f23a7a59d700d2e2c6ccc4c00eb124b52e2c1697` completed Test FAIL / Vet PASS. Five ConditionalProcessing integration tests failed, including systemLanguage selection and Shape Feature rendering through public `Render`; the direct `requiredFeatures` token-list helper test passed. Therefore the Shape feature string is implemented in the capability map but is **not verified end-to-end** and must not count as accepted protocol coverage. The Filter/Background test failures remain a separate, dominant cluster; L2505 records triage only, not a claimed fix.
+
+
+### L2506 — Conditional-processing fixture namespace correction (2026-12-21)
+
+The failed public-Render regression fixtures from L2502/L2503 omitted `xmlns="http://www.w3.org/2000/svg"`. They therefore did not represent SVG-namespace elements, and SVG presentation attributes such as `fill` were not applicable. Corrected the existing grouped test fixtures. This changes test validity only; no protocol coverage is credited until the corrected exact-HEAD CI passes.
