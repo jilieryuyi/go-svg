@@ -1591,3 +1591,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI #18817 (`50762506355`, SHA `e0829dbd`) finished with `go test ./...` failure and `go vet ./...` success. The test log contains 3,084 failure records spanning multiple independent clusters: Background/Pattern/feImage, ClipPath, CSS, geometry, and Use/viewport. The five adjusted blend assertions were not individually reported as failures, but the composed-affine background test still fails an outside-region check.
 - Implemented the nearest-`new` hard-boundary correction in `seedCurrentBackgroundScope`; added two table-driven regression cases in `background_test.go` for nearest ancestor scopes that are unavailable or have not initialized a surface. Also fixed the stale blend failure diagnostic text.
 - Commits: `d4359acf`, `8e79c374`, `a03e5084`. New exact-HEAD CI run `50763808174` is queued. Do not mark Background Inputs C5 or SVG protocol coverage complete; next step is to retrieve the new CI result and then isolate remaining failures by subsystem.
+
+
+## 2026-12-21 — Filter `in2` validation change
+
+- Implemented required `in2` checks for `feBlend`, `feComposite`, and `feDisplacementMap` in `filter.go`. This fixes runtime acceptance of missing required secondary inputs, including empty-region filters.
+- Updated existing `filter_test.go` in place: added missing feComposite input coverage and corrected the invalid blend-mode fixture (`overlay` was valid; now uses `not-a-blend-mode`).
+- Commits: `8592bfc4` and `09d59113`. CI for exact HEAD is run `50764357103` (queued). Background scope run `50763808174` is also still queued. Await both; do not mark Filter or Background acceptance complete.
