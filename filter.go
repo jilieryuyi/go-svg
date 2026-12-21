@@ -5730,7 +5730,7 @@ func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]flo
 				s, d := float64(ap[channel])/255, float64(bp[channel])/255
 				var value float64
 				if op == "arithmetic" {
-					value = k[0]*s*d + k[1]*s + k[2]*d + k[3]
+					value = compositeArithmeticChannel(s, d, k)
 				} else {
 					value = fa*s + fb*d
 				}
@@ -5748,6 +5748,44 @@ func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]flo
 			copy(dst.Pix[di:di+4], encoded[:])
 		}
 	}
+}
+
+// compositeArithmeticChannel evaluates k1*s*d + k2*s + k3*d + k4
+// without allowing large finite coefficients to overflow intermediate sums.
+// Since the SVG result is clamped to [0,1], the scaled sum can be compared
+// against the clamp thresholds before rescaling.
+func compositeArithmeticChannel(s, d float64, k [4]float64) float64 {
+	const largeCoefficientThreshold = 1e150
+	scale := 0.0
+	for _, coefficient := range k {
+		if magnitude := math.Abs(coefficient); magnitude > scale {
+			scale = magnitude
+		}
+	}
+	if scale <= largeCoefficientThreshold || math.IsInf(scale, 0) || math.IsNaN(scale) {
+		return k[0]*s*d + k[1]*s + k[2]*d + k[3]
+	}
+
+	terms := [4]float64{(k[0] / scale) * s * d, (k[1] / scale) * s, (k[2] / scale) * d, k[3] / scale}
+	var sum, compensation float64
+	for _, term := range terms {
+		next := sum + term
+		if math.Abs(sum) >= math.Abs(term) {
+			compensation += (sum - next) + term
+		} else {
+			compensation += (term - next) + sum
+		}
+		sum = next
+	}
+	normalized := sum + compensation
+	threshold := 1 / scale
+	if normalized >= threshold {
+		return 1
+	}
+	if normalized <= 0 {
+		return 0
+	}
+	return normalized * scale
 }
 
 func compositeFilterSurfaces(dst, a, b *image.RGBA, op string, k [4]float64) {
@@ -5771,7 +5809,7 @@ func compositeFilterSurfaces(dst, a, b *image.RGBA, op string, k [4]float64) {
 			for ch := 0; ch < 4; ch++ {
 				s, d := float64(ap[ch])/255, float64(bp[ch])/255
 				var value float64
-				if op == "arithmetic" { value = k[0]*s*d + k[1]*s + k[2]*d + k[3] } else { value = fa*s + fb*d }
+				if op == "arithmetic" { value = compositeArithmeticChannel(s, d, k) } else { value = fa*s + fb*d }
 				dst.Pix[di+ch] = filterByte(value*255)
 			}
 			// The arithmetic operator is component-wise and clamps each
