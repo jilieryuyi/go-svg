@@ -1112,3 +1112,11 @@ Last updated: 2026-12-21
 - Plan status: lifecycle fix — **implemented**; regression authored — **complete**; exact-HEAD Go Test — **pending**; Vet — **pending**; independent renderer comparison — **pending**; conformance acceptance — **not complete**.
 - CI: previous exact test commit's Go workflow was observed queued; latest commit-specific run/status must be checked separately. No test pass is inferred from missing status.
 - Next: audit invocation close/release ordering and built-in inputs after SourceGraphic lifetime ends.
+## L2565 — Missing SourceGraphic lookup returns an explicit error (2026-12-21)
+
+- Fixed `lookup("SourceGraphic")` returning `nil, nil` before initialization or after early release. It now reports an unavailable built-in input, matching SourceAlpha's failure semantics.
+- Added regression coverage for SourceGraphic/SourceAlpha before initialization and SourceGraphic after release in `filter_test.go`.
+- Commits: `e9a19247a8bb73ddd90ee378bcaa2f94fafe87c8`, `8aecc065463e58f3d4b779f82feabe75ad0cf49f`.
+- Plan status: implementation — **committed**; regression — **authored**; exact-HEAD Go Test — **pending**; Vet — **pending**; renderer comparison — **pending**; conformance acceptance — **not complete**.
+- CI for the test commit: checked exact commit; see returned workflow/status evidence. Missing runs are not treated as success.
+- Next: audit built-in input resolution through the dependency planner and ensure legitimate optional-input fallbacks do not rely on nil-success.
