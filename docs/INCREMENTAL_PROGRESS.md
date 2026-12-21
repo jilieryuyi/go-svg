@@ -3800,3 +3800,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - That pixel center lies outside the transformed 4×4 nested viewport, so the underlying half-opacity red rectangle is clipped before the BackgroundAlpha assertion. The test was probing viewport clipping, not just the enable-background region.
 - Replaced it with `(3,3)`, inside the viewport and outside the capture region. Commit `2fc303c099bb676b641fa893b607837af2b80757`.
 - This is a test-fixture correction only; production behavior remains to be verified by CI.
+
+
+## 2026-12-22 — rotated viewport edge classification corrections
+
+- Historical failures identified two assertions treating pixel (2,0) as outside a rotated nested SVG viewport.
+- For the 3×1 viewport at (1,1), rotated 90° about (2.5,1.5), the device-space bounds are [2,3)×[0,3); pixel center (2.5,0.5) is inside.
+- Moved (2,0) into the inside contribution assertions in two existing tests. Commits `bf7f60e6e4b5fb836db54a99cc675c5bab05cc4f` and `bd57e9f8412d3cbb285e7fe9b4e6642e23ae72a2`.
+- No production change; validation pending.
