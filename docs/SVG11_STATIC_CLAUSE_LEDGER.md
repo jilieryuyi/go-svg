@@ -5585,3 +5585,12 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Implementation update: commit `4802476067cf12a919925e2309e684bcb8a198e4` preflights visible direct use children. An invalid indirect reference makes that clipPath unusable, so the clipping effect is ignored and target painting proceeds. A display:none use child does not invalidate the resource. Direct references remain limited to path, text, and basic shapes.
 - Existing regression: `use_test.go::TestUseClipPathRejectsIndirectUseReferences`; no new test file.
 - Acceptance: source change committed; exact-HEAD focused/full Go tests and CI still pending. Historical failure is not considered closed until the new SHA's test run passes. Other failures from the same old run remain open.
+
+
+## SVG 1.1 / CSS Masking — userSpaceOnUse clip coordinates on a <use> host
+
+- Historical regression evidence: Run #19247 (`50913791047`) failed sibling use host-clip isolation, transformed sibling isolation, and child-local/host intersection pixel comparisons. The observed mismatch placed the host clip at the instance's translated x/y rather than the host user coordinate system.
+- Rule applied: `clipPathUnits="userSpaceOnUse"` uses the user coordinate system in effect at the referencing element. The `<use>` x/y placement positions the referenced instance; it is not an additional translation of the host clip coordinate system. The use element's own transform remains part of the host transform. For `objectBoundingBox`, instance placement remains reflected by the measured target bounds.
+- Implementation: `183fe049c5cf9e1822faed1792fbb5c8f4cdce08` removes the extra use x/y matrix from the userSpaceOnUse clip branch.
+- Existing regression coverage: `use_test.go::TestUseSiblingInstancesKeepHostClipStateIsolated`, `TestUseTransformedSiblingInstancesKeepClipStateIsolated`, `TestUseChildLocalAndHostClipPathsComposeByIntersection`, and mixed-unit sibling clip tests.
+- Acceptance: source change committed; exact-HEAD Go Test/Vet and CI pending. Do not close the historical failures until current SHA results pass.
