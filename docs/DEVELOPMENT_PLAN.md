@@ -691,3 +691,14 @@
 - 该用例验证 XML 实体替换结果不会被输入预处理器再次扫描：源文档中由 `&amp;` 生成的 ampersand 不能触发二次 numeric-reference expansion。覆盖 1/2/3/7/64 字节底层分块及 UTF-8 / UTF-16 两种输入。
 - 测试提交：`e38181cc0b22d9c778c84068621efc6b355e0fb3`。仍是测试增量，没有生产实现变更；未新增测试文件。
 - 验收：测试夹具/断言已提交；Go focused/full tests、Vet、exact-HEAD CI 尚未获得执行结果；协议条款仍不计完成。
+
+
+## 2026-12-22 增量检查点：复核历史失败 CI 并修复 clipPath 间接 use 处理
+
+- 重新下载并阅读历史 Run #19247（ID `50913791047`）的完整 Go Test 日志。该 SHA 的 Go Test 失败、Go Vet 成功。失败集合除随后修正的 XML 夹具外，还包含多项 `use` 实例裁剪、嵌套 SVG viewport、百分比长度/坐标、样式上下文隔离等失败；这些历史结果不能直接当作当前 HEAD 的结果，但明确形成待回归清单。
+- 本轮选取其中可独立定位的 `TestUseClipPathRejectsIndirectUseReferences`。根因：主渲染路径在发现 clipPath 的直接 `<use>` 指向 `<g>` 等非几何目标时抛出 `ErrUnsupportedElement`，导致整个目标渲染失败；既有测试契约要求无效 clipPath 不应中止目标绘制，而应忽略该剪裁效果。
+- 修复提交：`4802476067cf12a919925e2309e684bcb8a198e4`。在 clipPath 主渲染路径预检直接 use 子节点：若可见 use 未直接引用 path/text/基础图形，则跳过无效 clipPath 效果并正常渲染目标；display:none 的 use 不使资源失效。保留 SVG 1.1 对直接几何引用的约束，不放宽为递归展开 group/use。
+- 测试复用：既有 `use_test.go::TestUseClipPathRejectsIndirectUseReferences`，未新增测试文件。当前没有本地 Go 环境/网络克隆能力，不能宣称本地 focused test 已运行；以本次精确 SHA 的 GitHub Actions 结果验收。
+- CI：历史 #19247 的 Vet 成功、Test 失败；最近 XML 测试 SHA #19260（ID `50917446381`）检查时 Pending 且无 jobs。当前生产修复会触发新的 Go workflow，待检查精确 HEAD run/job。
+- 状态：clipPath 间接 use 根因定位与修复已提交；focused/full tests、Vet、当前 HEAD CI 待验证。历史日志中其余 use/viewport 失败仍保持开放，不因本次单点修复而关闭。
+- 后续顺序：先验收本次 clipPath 修复，再从 #19247 失败清单选择一组同源根因（优先 sibling use clip 状态隔离及 nested viewport preserveAspectRatio/offset composition）进行源码追踪；每次只合并可证明的修复，不批量改动或降低黄金断言。
