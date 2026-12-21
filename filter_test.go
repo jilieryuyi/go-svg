@@ -62271,7 +62271,7 @@ func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsUnderRotation(t *test
 	render := func(primitiveRegion string) []byte {
 		t.Helper()
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
-			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="20"
+			<defs><filter id="noise" filterUnits="objectBoundingBox" x="0" y="0" width="1" height="1"
 				primitiveUnits="objectBoundingBox">
 				<feTurbulence ` + primitiveRegion + ` type="fractalNoise" baseFrequency="0.21 0.17"
 					numOctaves="3" seed="53" stitchTiles="stitch"/>
@@ -62304,7 +62304,7 @@ func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsInheritInputRegion(t 
 	render := func(primitiveRegion string) []byte {
 		t.Helper()
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
-			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="20"
+			<defs><filter id="noise" filterUnits="objectBoundingBox" x="0" y="0" width="1" height="1"
 				primitiveUnits="objectBoundingBox">
 				<feTurbulence ` + primitiveRegion + ` type="fractalNoise" baseFrequency="0.19 0.23"
 					numOctaves="3" seed="29" stitchTiles="stitch"/>
