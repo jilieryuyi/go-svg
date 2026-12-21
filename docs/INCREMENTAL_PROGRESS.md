@@ -2621,3 +2621,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Strengthened the existing rotated half-alpha snapshot test to compare the full premultiplied RGBA pixel, not alpha alone. In-region copies must preserve green=128/alpha=128 exactly; pixels outside the transformed region must remain transparent. This checks the snapshot byte-copy contract before the sibling source-over assertion.
 - Commit: `b73d724`. No production change and no new test file. CI pending.
+
+
+## L2611 — Assert transformed BackgroundAlpha composite color (2026-12-21)
+
+- Strengthened `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` across device-raster, 8×8 filterRes, and 13×11 anisotropic filterRes variants. The transformed in-region sample now checks full premultiplied RGBA `{R:128,G:64,A:192}`, while exterior samples must remain the original half-alpha green `{G:128,A:128}`. This makes alpha-only false positives visible and preserves the same fixture and test file.
+- Commit: `29c5efc`. No production change. CI pending; prior run for `b73d724` remains queued.
