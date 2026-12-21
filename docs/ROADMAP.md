@@ -1250,3 +1250,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Removed the incorrect assertion that the last input-lattice sample itself must be transparent. Retained checks for nonzero first-pixel alpha, partially transparent restored edge alpha, and premultiplied channel bounds.
 - Fix commit: `9551db2bb48fcef9745f07440cf9f4596871162c`.
 - **Plan status:** non-identity transparent output fringe — assertion aligned with implementation coordinates; CI validation pending. Earlier run #18881 was cancelled after subsequent pushes. Latest correction requires fresh CI.
+
+
+## L2536 — feConvolveMatrix filterRes + objectBoundingBox + kernelUnitLength composition (2026-12-21)
+
+- Added a focused affine-composition regression to the existing `filter_convolve_lattice_test.go` group.
+- Builds an anisotropic `filterRes` raster space (300×125 for a 100×50 user-space region), maps a target rectangle through `primitiveUnits="objectBoundingBox"`, composes user-to-raster and primitive transforms, then creates the explicit X/Y KUL sampling lattice.
+- Asserts the resulting lattice basis is independently scaled to 30 raster pixels in X and 12.5 in Y for KUL (0.25, 0.5), and that computed lattice bounds remain finite/non-empty and within the raster dimensions.
+- Test commit: `aa8a670c7136a45a8a94972ab87ea03fb2f9f9b3`.
+- **Plan status:** filterRes + objectBoundingBox + explicit KUL affine composition — test authored, CI pending. Transparent fringe test coordinate assertion corrected in `9551db2`; CI pending. Full filter pipeline combination and broader protocol acceptance remain open.
