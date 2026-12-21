@@ -2674,3 +2674,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Re-polled GitHub Actions Run #19005 (ID `50821056832`, code SHA `72419b9ff9c86b7a166bccedecf5eb0e525e06c4`). Runner acquired; checkout and Go setup succeeded; `go test ./...` is still running and `go vet ./...` is pending. Completed logs are not yet available, so no pass/fail is recorded.
 - Confirmed the production restoration path under investigation is `resampleFilterSurfaceToDevice` → `compositeSVGFilterDeviceSurface`. No production code changed during this checkpoint; the focused constant-output regression remains grouped in `background_test.go`.
 - **Next:** wait for exact-SHA test/vet results. If the constant-output case passes, move instrumentation upstream to filterRes input/primitive stages; if it fails, fix the restore/composite boundary. No overall SVG conformance percentage is claimed.
+
+
+## L2618 — Record restoration diagnostic outcome and anisotropic follow-up (2026-12-21)
+
+- Actions Run #19005 (ID `50821056832`, code SHA `72419b9ff9c86b7a166bccedecf5eb0e525e06c4`) completed: `go test ./...` failed; `go vet ./...` passed; diagnostics artifact uploaded.
+- The focused `TestFilterResConstantOutputRestoresWithoutAlphaLoss` produced no failure line, confirming the constant 8×8 filterRes raster restore and final source-over compositor test passed. The real composed-affine BackgroundAlpha fixture still fails in both filterRes modes with `{R:0x47,G:0x5c,B:0x00,A:0xa4}` instead of `{R:0x80,G:0x40,B:0x00,A:0xc0}`.
+- This narrows the investigation: the tested final restoration/composition path is not sufficient to reproduce the loss. Input sampling or primitive-stage behavior remains unproven; no production fix is claimed.
+- Extended the existing `background_test.go` diagnostic with a 13×11 anisotropic filterRes case, alongside 8×8. Commit: `ffadddc87a029fcf07477a361a00141dbd539e48`.
+- **Next:** inspect exact-SHA CI for the anisotropic diagnostic, then add stage-level assertions at BackgroundAlpha/SourceGraphic materialization and filter primitive output. Other failing Background/FeImage/Pattern, ClipPath, and Use families remain separately tracked; Vet passed.
