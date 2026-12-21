@@ -1419,3 +1419,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The run predates the test-only update and therefore still exercised the obsolete `TestNestedSVGAutoClipIsAppliedAfterFilterEffects`; its failure is not a valid verdict on the revised regression. The new test commit's workflow #19024 (`50837583900`, SHA `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`) was queued at the last poll.
 - Background regressions remain: `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` still returns transparent output, along with independent transformed-region, retry/budget, feImage, and Pattern cases. Keep Background issue open; no pass claim.
 - Next: await #19024, then isolate Background pipeline stages with narrowly scoped tests around dependency plan, active frame selection, input materialization, and primitive result publication. Avoid speculative code edits.
+
+
+## L2617 — Background retry graph correction and CI follow-up (2026-12-21)
+
+- P0 exact-head validation: pending for commit 3f3178b8e2363623d3f04c849e232cc7439aaf67; no current-head pass claimed.
+- P1 Background retry fixture correctness: complete at authoring level. The prior final feFlood was input-independent and made the preceding BackgroundImage primitive a disconnected non-primary tree. Replaced it with a dependent feComposite in existing background_test.go; assertions remain strict.
+- P1 BackgroundImage transparent output: open. Exact #19024 still fails TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop; investigate active frame selection, dependency plan, invocation pinning, and primitive lookup as separate stages.
+- P1 nested feImage/Pattern isolation and failure rollback: open. CI shows Pattern gaps lost, ancestor snapshots mutated, cache entries invalidated across live scopes, and expected allocation failures not consistently surfaced.
+- P1 transformed Background/filterRes sampling: open. Composed affine region pixel mismatches remain.
+- Acceptance: no Filter Background Inputs clause or global SVG coverage percentage is marked complete from test authoring alone. Continue despite red CI, but only accept fixes after focused exact-head tests, full go test ./..., go vet ./..., and normative/reference checks.
