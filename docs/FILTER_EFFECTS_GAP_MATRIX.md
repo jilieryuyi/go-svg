@@ -168,3 +168,11 @@
 - Covers the default and normative edge modes, XML whitespace handling, case-sensitive rejection, empty values, and the profile-gated mirror extension; preserveAlpha covers omitted/true/false and invalid lexical forms.
 - Tests are grouped in `filter_test.go`; no production changes or additional test files. This is regression coverage only and does not advance protocol coverage.
 - Exact-head CI Run #19199 is pending; execution and gofmt remain unverified.
+
+## L2391 — feTurbulence default primitive subregion is the filter region
+
+- Filter Effects Level 1 §9.4: primitives without referenced inputs, including feTurbulence, default to 0%, 0%, 100%, 100% relative to the filter region. This makes the default primitive subregion equal to the complete filter region, not the SourceGraphic/previous input region.
+- The production resolver already special-cases feTurbulence to the filter region. Corrected the stale regression expectation that compared an explicit userSpaceOnUse filter region (5,4,10,8) against the entire viewport (0,0,20,16).
+- Renamed the regression and corrected its omitted-component explicit references; clarified neighboring fractional/objectBoundingBox Stitch test names and comments. Tests remain grouped in filter_test.go.
+- No production behavior changed. Exact-head CI, focused/full tests, vet and conformance validation pending; no coverage percentage advanced.
+- Reference: https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion
