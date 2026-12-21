@@ -1331,3 +1331,11 @@ Last updated: 2026-12-21
 - Run #18804 (`cc998f3a`) remains in Go Test at the latest poll. Await its exact-SHA result before marking the allocation fixture correction complete.
 - Broad backdrop scope/cache, transformed sampling, primitive subregion, ClipPath and `<use>` failures remain open.
 
+
+
+## L2594 — Retry publication investigation (2026-12-21)
+
+- Inspected `applySVGFilter` and the invocation ownership path. Primitive outputs are committed to CURRENT/results, final CURRENT is composited into dst before deferred invocation cleanup, and temporary surfaces are invocation-owned. This is an investigation result, not a production fix; retry-output failures remain open pending a minimal reproducer.
+- Run #18804 for `cc998f3a` remains in the Test step. Its log is not yet downloadable while the job is running. The corrected allocation fixtures are not marked complete.
+- Next: inspect the exact-SHA log when available; separate intended allocation-boundary checks from successful-retry publication checks, then isolate nested backdrop/Pattern and ClipPath/`<use` workstreams. Keep assertions intact until the underlying behavior is explained.
+
