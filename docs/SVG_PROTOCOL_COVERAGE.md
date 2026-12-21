@@ -16688,3 +16688,10 @@ Existing consolidated `filter_test.go` cases cover BackgroundAlpha-only filterRe
 - The existing `background_test.go` expected values for five BackgroundAlpha/BackgroundImage blend assertions were inconsistent with the normative alpha-aware blend/compositing behavior. W3C Filter Effects defines `feBlend` using the selected blend mode with Source Over by default; the `no-composite` attribute is an explicit opt-out. W3C Compositing defines the premultiplied-alpha blend/composite equations. The test fixtures omit `no-composite` and use default `linearRGB` interpolation.
 - Updated the expected pixels/comments in the existing grouped test file only: the chained partial-alpha case expects `(148,0,117,224)` after the filter output is composited over the prior sibling; the opaque-blue / half-alpha-red region cases expect `(0,0,187,255)`.
 - Change is test-expectation alignment, not new protocol implementation or proof of conformance. Await CI #18817 for exact SHA `e0829dbd029ba0f4786b8946014911204ed330ee`. No coverage percentage is advanced.
+
+
+## 2026-12-21 — feBlend normative semantics checked
+
+- W3C Filter Effects Level 1 states that feBlend uses the selected blend mode with Source Over by default, and skips alpha compositing only when `no-composite` is present. It notes BackgroundImage as a common reason to avoid double-compositing. This corroborates the revised fixture expectations, subject to CI execution.
+- Existing `filter_test.go` already groups comprehensive blend coverage for modes, color spaces, alpha combinations, no-composite, transparent boundaries, and arithmetic intermediates. No new coverage claim is made from source inspection alone.
+- Exact-HEAD CI #18817 remains queued without steps/logs. No protocol clause is marked complete and no coverage percentage is advanced.
