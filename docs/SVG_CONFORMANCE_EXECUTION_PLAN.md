@@ -1045,3 +1045,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Extended the existing snapshot test to preserve a 128-alpha backdrop through rotated region copying, then composite a 128-alpha sibling and assert source-over alpha 192 plus expected premultiplied channels. Out-of-region pixels remain transparent.
 - Commits `b77d7c2` and `04fe547`; same consolidated test file, no production changes.
 - **Status:** implemented-unverified pending CI. The arithmetic check narrows the snapshot/publish stage but is not yet an end-to-end fix for the nested SVG discrepancy.
+
+
+## L2633 — Verify complete snapshot pixel preservation
+
+- Extended the transformed half-alpha snapshot regression to assert exact premultiplied RGBA preservation for copied in-region pixels and transparent pixels outside the region. This complements the subsequent half-alpha source-over assertion.
+- Commit `b73d724`; implemented-unverified pending CI. Nested SVG integration discrepancy remains open.
