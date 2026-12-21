@@ -57266,7 +57266,15 @@ func TestDrawFilterRasterPreserveAspectRatioAllSliceAlignments(t *testing.T) {
 		src := image.NewRGBA(image.Rect(0, 0, 1, 2))
 		src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
 		src.SetRGBA(0, 1, color.RGBA{B: 255, A: 255})
-		for _, alignment := range alignments {
+		vertical := []struct {
+			name string
+			offset float64
+		}{
+			{name: "Min", offset: 0},
+			{name: "Mid", offset: -5},
+			{name: "Max", offset: -10},
+		}
+		for _, alignment := range vertical {
 			t.Run(alignment.name, func(t *testing.T) {
 				dst := image.NewRGBA(image.Rect(0, 0, 8, 6))
 				value := "xMidY" + alignment.name + " slice"
