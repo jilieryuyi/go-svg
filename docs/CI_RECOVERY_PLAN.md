@@ -535,3 +535,13 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Source commit: `49bb04194667113558f15f1e74b2188c3c7c004a`.
 - Exact-head Run #19035 (`50846892409`) is pending. #19034 and earlier runs were cancelled by newer commits; no green result is claimed.
 - Next: inspect #19035; if transformed pixel tests pass, move on to genuine remaining failures rather than adjusting implementation to satisfy mispositioned test expectations.
+
+
+## 2026-12-22 — Background filter retry budget and SourceGraphic fixture
+
+- Revisited two Background-family failures in the #19029 log.
+- `TestCombinedBackgroundInputsRefreshAfterFilterFailure` assumed an extra four-pixel allocation for BackgroundImage. The current no-`filterRes` path intentionally borrows the immutable device-space backdrop; only BackgroundAlpha and primitive outputs consume additional reservations. Updated the failure injection baseline from `maxTemporarySurfacePixels - 12` to `- 8`, preserving the intended failure at the second primitive output.
+- `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` independently rendered a synthetic `rect` SourceGraphic probe without `namespaceURI`. The renderer correctly ignores nodes outside the SVG namespace; added `svgNamespaceURI` to this test fixture, consistent with the earlier SourceGraphic fixture correction.
+- Source commits: `015032617676f7c388fa08125d3cdeb75b47d75a`, `f3cb7add692cd7917f72346d589d493b90339ca5`.
+- Exact-head Run #19037 (`50847654416`, SHA `f3cb7add692cd7917f72346d589d493b90339ca5`) is pending with no jobs yet. No test pass is claimed.
+- Remaining real failures include affine nested-SVG BackgroundImage/BackgroundAlpha sampling, transformed backdrop region capture, nested feImage/Pattern snapshot isolation, and Pattern cache ownership. Continue by isolating the affine region transform path rather than weakening pixel expectations.
