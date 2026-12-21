@@ -5030,7 +5030,7 @@ func parseSVGFilterRes(raw string) (int, int, bool, error) {
 func parseFilterEnumAttribute(node *svgNode,key,fallback string) (string,error) {
  raw,specified:=node.attrs[key]
  if !specified { return fallback,nil }
- value:=strings.TrimSpace(raw)
+ value:=trimSVGWhitespace(raw)
  if value=="" { return "",fmt.Errorf("invalid empty SVG filter %s",key) }
  return value,nil
 }
