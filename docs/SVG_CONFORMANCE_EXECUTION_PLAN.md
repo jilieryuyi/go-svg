@@ -962,3 +962,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This narrows the 164-vs-192 discrepancy to the two-stage resampling of a sharp affine `enable-background` boundary, or to the filterRes region transform used by that invocation. It does **not** yet prove whether interpolation, region clipping, or region-coordinate selection is wrong. No interpolation mode or expected pixel was changed.
 - #18989 for `a55856e` remains queued (Test job `156817751100` not started); no exact-head validation is available.
 - **Next:** extend existing `background_test.go` with intermediate assertions for the source backdrop pixel mask, direct filterRes alpha raster, and restored device output for the exact 8x8 and 13x11 cases. Assert sample coordinates/weights against the affine inverse; keep the current end-to-end expectation unchanged until the stage causing the loss is identified.
+
+
+## L2623 — Added isolated BackgroundAlpha filterRes round-trip regression (2026-12-21)
+
+- Added `TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop` to the existing `background_test.go` module test file. It exercises square 8×8 and anisotropic 13×11 filterRes rasters, checks a uniform alpha sample survives device→filterRes→device conversion, verifies output remains clipped to the filter region, and checks temporary-pixel reservations are released.
+- This isolates the two resampling stages from the transformed geometry-edge mask. It is a diagnostic guard, not a fix for the composed-affine 164-vs-192 failure; the end-to-end expected alpha remains 192 and is unchanged.
+- CI #18989 for `a55856e` remains queued. The new test is committed at `0fa88c9` and awaits its own CI run.
+- **Next:** use the exact-head CI result to verify this control test, then add a stage-specific affine-mask sample test before changing the interpolation or backdrop-capture algorithm.
