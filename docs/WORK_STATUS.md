@@ -1007,3 +1007,12 @@ Last updated: 2026-12-21
 - Follow-up test-oracle correction: the reflected subpixel X interval is `[44,45)`; corrected in `bbbace5b0dc062bef287bb1babdc48d0cdc75363`. Exact-head validation remains pending.
 
 - CI checkpoint: exact test SHA `bbbace5b0dc062bef287bb1babdc48d0cdc75363` maps to Run #18754 (`50713838792`), currently queued. Run #18753 for the pre-correction SHA was cancelled. No exact-head Test/Vet result is available yet.
+
+
+## 2026-12-21 — L2554 checkpoint
+
+- Branch: `main`.
+- CI workflow now uses `cancel-in-progress: false`; code revisions retain their own queued/running validations. Workflow concurrency commit: `9f35da35548fa5c115fc90d950362ccacac9710f`; comment alignment is a follow-up workflow-only commit.
+- W3C Filter Effects 1.0 §§8, 9.2, 9.4 mapped into a normative checklist. Implementation source paths exist for input-region union, built-in inputs, non-positive dimensions, clipping, outward rounding, and feTile, but runtime and independent-renderer evidence remain pending.
+- L2554 audit entry: complete; conformance execution: pending; renderer comparison: pending. Overall SVG 100% protocol coverage remains incomplete.
+- Next: inspect queued/current exact-head CI Test/Vet results and logs; proceed with missing per-primitive default/input matrix cases in existing `filter_test.go`.
