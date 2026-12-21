@@ -2667,3 +2667,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `72419b9ff9c86b7a166bccedecf5eb0e525e06c4` (test-only; no production behavior changed).
 - This test separates final restoration/compositing from earlier BackgroundAlpha/SourceGraphic sampling. Exact-SHA CI has not yet been evaluated.
 - Next: inspect the CI result for this commit. If this isolated case passes, instrument/reproduce the input/primitive stage; if it fails, fix restoration/compositing first.
+
+
+## L2617 — Recheck exact-head filterRes restoration diagnostic (2026-12-21)
+
+- Re-polled GitHub Actions Run #19005 (ID `50821056832`, code SHA `72419b9ff9c86b7a166bccedecf5eb0e525e06c4`). Runner acquired; checkout and Go setup succeeded; `go test ./...` is still running and `go vet ./...` is pending. Completed logs are not yet available, so no pass/fail is recorded.
+- Confirmed the production restoration path under investigation is `resampleFilterSurfaceToDevice` → `compositeSVGFilterDeviceSurface`. No production code changed during this checkpoint; the focused constant-output regression remains grouped in `background_test.go`.
+- **Next:** wait for exact-SHA test/vet results. If the constant-output case passes, move instrumentation upstream to filterRes input/primitive stages; if it fails, fix the restore/composite boundary. No overall SVG conformance percentage is claimed.
