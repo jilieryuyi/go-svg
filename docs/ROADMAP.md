@@ -1,11 +1,3 @@
-## L2509 — CI cancellation correction and BackgroundAlpha investigation (2026-12-21)
-
-- Active branch: `main`; current exact HEAD `c0a93bf35dec6a984b3a66ace4ecedd721168be7`.
-- Correct status: #18676 and #18677 are cancelled; #18678 is queued and has not started its test job. Do not describe any as running or passing.
-- Run #18672 logs provide reproducible evidence: multiple integration tests expected `ErrTemporaryPixelLimit` but received nil; other BackgroundAlpha graph cases output alpha 0. Direct alpha-surface helper tests are not sufficient to validate the public Filter execution path.
-- Next: trace `applySVGFilter` invocation setup, budget reservation, BackgroundAlpha lookup and cleanup against the failing grouped tests. Fix the root cause; keep regressions in `background_test.go`; run exact-HEAD Actions and report test/vet independently. No coverage credit until verified.
-
-
 ## L2510 — Filter SourceGraphic lifetime reduction (2026-12-21)
 
 - Implementation landed on `main`: `b59a468ffd2f64b9e77ab76bba4a4ea6b27842bd`.
@@ -14,3 +6,12 @@
 - Existing grouped BackgroundAlpha budget/retry tests provide regression coverage; no new test file was introduced.
 - Validation: exact-source-head Run #18681 (`50703244374`) is pending / Test queued. No passing status or coverage increase is claimed.
 - Next: inspect exact-head CI; then address remaining BackgroundAlpha alpha-output behavior and nested feImage snapshot isolation.
+
+
+## L2511 — SourceGraphic last-use regression coverage (2026-12-21)
+
+- Added table-driven tests in existing `filter_test.go`; no new test file.
+- Covered direct SourceGraphic and SourceAlpha dependencies, omitted first-input CURRENT fallback, secondary-input reads, disconnected non-primary trees, and multiple direct uses.
+- Test commit: `86b6a2e0daf705b5a0ef8e02680ef400e8626446`.
+- Validation: source-head run #18681 was cancelled before starting; test-head run #18683 (`50703498824`) was queued. No green validation or protocol coverage credit is claimed.
+- Next: validate the combined source + test changes on the next exact HEAD, then return to BackgroundAlpha output and allocation failures.

@@ -883,3 +883,12 @@ Last updated: 2026-12-21
 - Existing regression coverage is in `background_test.go`, including `TestFilterGraphReusesBackgroundAlphaWithinTemporaryPixelBudget`, `TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization`, and allocation-failure/retry cases. No extra test file was added.
 - Exact-source-head Actions Run #18681 (ID `50703244374`) for commit `b59a468` is pending with Test queued. No local Go test was run; do not count the source change as validated until this run completes.
 - **Next:** inspect #18681 logs/results; fix any compile/test regression first. If the budget tests pass, continue investigating the separate alpha-output discrepancy through the actual feComposite input/result values, then move to nested feImage snapshot isolation. Do not advance protocol coverage based on this change alone.
+
+
+## 2026-12-21 — L2511 SourceGraphic last-use regression coverage
+
+- Active branch: `main`; test commit: `86b6a2e0daf705b5a0ef8e02680ef400e8626446`.
+- Added a table-driven regression suite to the existing `filter_test.go` for SourceGraphic last-use analysis: explicit SourceGraphic, late SourceAlpha, first-primitive implicit CURRENT fallback, secondary input, disconnected non-primary tree, and multiple direct uses.
+- No new test file was added. These tests protect the release point before further Filter budget work.
+- The prior source-head run #18681 (`50703244374`) was cancelled before its job started; the test-head run #18683 (`50703498824`) was queued at this checkpoint. Neither is a passing validation. No local Go test was run.
+- **Next:** validate the combined source + regression test head after the documentation checkpoint; if CI exposes compile/test errors, repair them before proceeding. Then isolate the BackgroundAlpha zero-alpha integration path and the remaining budget failure cases.
