@@ -1377,3 +1377,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `e6d2efe5adef3c82b693b1c131fa016ee058947d`.
 - **Plan status:** regression committed; exact-head CI validation pending. Run #18897 for the preceding code head remained queued when this commit was pushed; it is not a pass and does not validate this new test.
 - **Next:** inspect the new exact-head workflow, then extend rendered SVG coverage for shear/rotation and edge modes with fractional KUL before the broader Filter Effects audit.
+
+
+## L2550 — fractional KUL × convolution edge modes (2026-12-21)
+
+- Extended the existing `filter_convolve_lattice_test.go` module suite with `TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes`.
+- Exercises a fractional 1.5-pixel kernel step against a non-zero-origin raster for the three standard `feConvolveMatrix` edge modes: `none`, `duplicate`, and `wrap`. It checks the interpolated channel result and distinguishes transparent-boundary interpolation from opaque wrapped/duplicated samples.
+- Commits: `fd8b6651b3c6a08e25e0fde6852d4c754ab8ce19` (initial test), `a12c566b7315f07a8fd4ee79b9522a07e4441580` (corrected expected interpolation values).
+- **Plan status:** test committed; exact-head CI validation pending. Prior Run #18898 remained queued; no successful CI conclusion is claimed.
+- **Next:** validate the new test at the exact current head; add rendered transform coverage where useful, then audit the complete `feConvolveMatrix` parameter and processing model before moving to other Filter Effects primitives.
