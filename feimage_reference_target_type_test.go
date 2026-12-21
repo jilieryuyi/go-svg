@@ -114,7 +114,7 @@ func TestSVGFilterFeImageExternalDocumentReferenceIsRejected(t *testing.T) {
 func TestSVGFilterFeImageHrefTakesPrecedenceOverXLinkHref(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="8" height="8">
 		<defs>
-			<g id="primary"><rect width="8" height="8" fill="green"/></g>
+			<g id="primary"><rect width="8" height="8" fill="lime"/></g>
 			<g id="fallback"><rect width="8" height="8" fill="red"/></g>
 			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
 				<feImage href="#primary" xlink:href="#fallback" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
