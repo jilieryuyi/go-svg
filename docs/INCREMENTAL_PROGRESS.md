@@ -3971,3 +3971,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 目前不能仅凭像素差异断定存在固定半像素偏移。更值得优先验证的是 nested SVG 复合仿射变换下，背景 frame 的 device-space capture region 与 filter region 的 user/device bounds 是否一致，尤其是 capture region clip 与 filterRes 重采样的边界组合。
 - Run #19286 仍 pending；job 157205708463 queued 且 steps 为空。当前 SHA 无测试/Vet 结论。本轮未修改生产代码，避免未经复现的坐标补偿。
 - 进度：CI 失败分类 100%；采样链路源码复核 100%；根因确认 0%；实现修复 0%；最新 SHA 全量验证 0%。
+
+
+## 2026-12-22 — DEV-035：filterRes 背景输入差异继续收敛
+
+- Run #19286（SHA 748ed6421e960d4a9f9970e6d78d5dc04f15f12e）仍 pending，当前无 jobs/steps；没有最新 SHA 的 Go Test/Vet 结果。Run #19284 的 failure 属于旧 SHA。
+- 复核确认 filter region 已在 svgFilterRegionWithClip 中与 viewport/device bounds 相交，故“filterRes 按裁剪区域错误缩放”暂不成立；撤回该未经证实的猜测。
+- 复核背景区域设备空间映射（configureBackgroundRegion / backgroundPixelInRegion / compositeSurfaceOverBackground）与 filterRes rasterToUser 双线性采样。下一重点是比较 nested SVG + affine 场景下 region pixel-center coverage 与 filterRes sample coverage 的一致性。
+- 当前进度：调用链复核 100%；像素/矩阵对照 0%；根因确认 0%；生产修复 0%；精确 SHA CI 验收 0%。本轮未修改生产代码或测试期望值。
+- 下一步：在现有 background_test.go 测试组扩展 nested SVG + affine + non-zero device origin 的最小回归，复用 BackgroundImage/BackgroundAlpha 路径并逐像素定位。
