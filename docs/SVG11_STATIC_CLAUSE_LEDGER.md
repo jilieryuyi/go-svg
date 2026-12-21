@@ -5577,3 +5577,11 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - The same grouped cases run through 1/2/3/7/64-byte chunk readers. No new test file and no production-code change.
 - Test commit: `e38181cc0b22d9c778c84068621efc6b355e0fb3`. Exact-SHA Actions Run #19261 (ID `50917446381`) is pending with no jobs at the time of this update. An older run #19250 (ID `50915362561`) is still executing the Test step on an earlier SHA and does not validate this change.
 - Evidence state: source-level regression authored; focused/full Go execution, Vet and exact-head CI remain open. No coverage percentage is advanced.
+
+
+## SVG 1.1 §14.3.5 — clipPath child use reference validity (regression follow-up)
+
+- Historical evidence: Run #19247 (source SHA `c8e3a34ebc4da06caf199006008b121e2e71a661`) failed `TestUseClipPathRejectsIndirectUseReferences`; Go Vet passed. The failure was caused by aborting the entire render when a clipPath child `<use>` referenced a group instead of a permitted direct geometry target.
+- Implementation update: commit `4802476067cf12a919925e2309e684bcb8a198e4` preflights visible direct use children. An invalid indirect reference makes that clipPath unusable, so the clipping effect is ignored and target painting proceeds. A display:none use child does not invalidate the resource. Direct references remain limited to path, text, and basic shapes.
+- Existing regression: `use_test.go::TestUseClipPathRejectsIndirectUseReferences`; no new test file.
+- Acceptance: source change committed; exact-HEAD focused/full Go tests and CI still pending. Historical failure is not considered closed until the new SHA's test run passes. Other failures from the same old run remain open.
