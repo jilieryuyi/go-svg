@@ -1671,3 +1671,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Strengthened the rotated snapshot regression with 128-alpha backdrop + 128-alpha sibling composition; expected in-region output alpha is 192 and transformed-region exterior remains transparent.
 - Commits `b77d7c2`, `04fe547`. Production behavior unchanged; CI pending. Keep nested SVG 164/192 issue open.
+
+
+## 2026-12-21 — Snapshot pixel fidelity
+
+- The rotated snapshot regression now checks full premultiplied RGBA values, not just alpha, before testing later sibling composition. Commit `b73d724`; no production change. CI pending.
+- The end-to-end nested SVG BackgroundAlpha mismatch remains unresolved; continue tracing the actual backdrop pixels passed into the filter.
