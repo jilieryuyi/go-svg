@@ -663,3 +663,11 @@
 - Exact-SHA CI #18798 for c033da85 is running; its Test job is pending at the latest poll. Do not count it as validated yet.
 - CI #18797 for 0cee7a56 remains in progress with its Test job still running. Its BackgroundAlpha budget/retry outcomes are not yet available.
 - Current next action: inspect both exact-SHA runs when they complete, verify the targeted existing regressions first, then use the remaining failures to select the next minimal SVG conformance fix.
+
+
+## L2584 — SourceGraphic optimization validation correction (2026-12-21)
+
+- CI #18797 (commit 0cee7a5692472658e16133eba782d5ed71042afb) completed with Test failure. The BackgroundAlpha temporary-pixel-budget/retry cluster remains failing, including repeated lookup reuse, unused-alpha allocation, and cleanup/retry cases. Therefore the SourceGraphic direct-to-invocation allocation change is committed but does NOT close this work item.
+- The same run continues to report nested contextual Pattern/feImage mark-gap compositing failures and affine Background input mismatches. These are separate rendering/lifetime/coordinate issues and must not be masked by weakening assertions.
+- CI #18798 for ClipPath namespace consistency (c033da85a58b29e6edb8da286ccd4fac9580b63e) remains in progress at this update; no pass claim.
+- Next implementation focus: trace filter invocation live-surface accounting and BackgroundAlpha lifetime across primitive transitions; retain grouped tests in background_test.go.
