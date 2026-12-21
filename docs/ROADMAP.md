@@ -1928,3 +1928,17 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 修改提交：`df32ca57`。这项修正避免通过删除依赖消费者来“制造”重试成功，从而错误地把一个已断开的滤镜图当作仍在执行的滤镜图。
 - 旧失败日志来自历史 SHA b345657d，不能代表当前 HEAD。最新回归测试提交需等待其 Actions 验证；本地 Go 测试仍未执行。
 - 状态：该重试测试的失败原因已定位为测试 fixture 的依赖图断开，并已修正；feImage 多层预算、Pattern 缓存失效和 filterRes 采样问题仍是独立待办，不能据此视为已解决。
+
+
+### 2026-12-22 增量执行计划：Background/filterRes 与 CI 精确验证
+
+| 计划项 | 状态 | 完成度 | 验收条件 |
+|---|---|---:|---|
+| 确认 main HEAD、CI 工作流及最近代码提交的精确 SHA | 已完成 | 100% | 已核对 main HEAD、workflow 配置及对应 Actions run |
+| BackgroundImage 重试 fixture 的 primitive 依赖图修正 | 已实现，CI 待验证 | 90% | 保留完整命名结果生产者/消费者链；Run #19057 Test/Vet 通过 |
+| 仿射嵌套 SVG + filterRes 偏差首次出现阶段定位 | 进行中 | 20% | 在现有 background_test.go 中区分 primitive raster、device resample、clip/composite 三阶段 |
+| Filter/Mask 成功重试后父级 Background 发布 | 待开始 | 0% | 重试后可见目标与父级 Background 均发布新像素及正确 generation |
+| feImage 临时像素预算与 Pattern 缓存生命周期 | 待开始 | 0% | 分别建立精确预算/缓存失效回归并通过全量测试 |
+| SVG 1.1 / SVG 2 协议条款覆盖审计与独立渲染器对照 | 持续进行 | 未量化 | 按条款证据验收；不得以已实现功能数量推算全局百分比 |
+
+执行约束：Run #19057（ID 50862142147）针对提交 df32ca57，当前 Pending；Run #19054/#19055 已取消，均不能视为通过。当前 main HEAD 的文档提交不会触发 paths-ignore 掉的 Go push 工作流。下一轮先读取 #19057 的精确结果，再继续 A（filterRes 分层诊断）→B（Filter/Mask 父级发布）→C（feImage/Pattern 资源生命周期）；CI 失败仅用于定位和修复，不停止计划推进。测试集中放入既有模块文件，不为每个小场景新建文件。
