@@ -771,8 +771,9 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 		primitiveIndex++
 		inputs := filterPrimitiveInputValues(primitive)
 		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && trimSVGWhitespace(primitive.attrs["in2"]) == "" {
-			// The secondary input defaults to SourceGraphic for every primitive,
-			// including those that occur after an input-independent primitive.
+			// Missing required in2 is invalid. Keep SourceGraphic allocated
+			// conservatively so validation can report the malformed primitive
+			// without first failing because its source surface was not materialized.
 			return true
 		}
 		if first {
@@ -1803,12 +1804,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// preceding primitive result, or SourceGraphic for the first one.
 		return invocation.current,nil
 	}
-	// Filter Effects defines the omitted secondary input of feBlend,
-	// feComposite and feDisplacementMap as SourceGraphic. Keep this distinct
-	// from the primary input's CURRENT default.
+	// SVG 1.1 requires in2 on feBlend, feComposite and feDisplacementMap.
+	// Preflight validation normally catches an absent value; keep this guard
+	// here as well so direct/internal execution cannot silently invent an input.
 	lookupSecondaryInput := func(raw string) (*image.RGBA, error) {
 		if trimSVGWhitespace(raw) == "" {
-			return lookup("SourceGraphic")
+			return nil, fmt.Errorf("SVG filter primitive requires in2")
 		}
 		return lookup(raw)
 	}
@@ -2642,10 +2643,10 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 		}
 		inputs = append(inputs, name)
 	}
-	// Only these primitives consume in2. Resolve omitted slots exactly like
-	// svgFilterDependencyPlan: in defaults to CURRENT, while in2 defaults to
-	// SourceGraphic. Treating both omissions as CURRENT gives incorrect
-	// inferred primitive subregions for mixed named/built-in input pairs.
+	// Only these primitives consume in2. Valid SVG 1.1 documents provide this
+	// required attribute. If it is absent, retain a conservative SourceGraphic
+	// extent for planning while primitive validation rejects the malformed node;
+	// the primary in attribute continues to default to CURRENT.
 	twoInput := primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap"
 	if twoInput {
 		if trimSVGWhitespace(primitive.attrs["in"]) == "" {
