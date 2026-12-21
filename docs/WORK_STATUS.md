@@ -1608,3 +1608,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Historical runs #50812247344 (`41431c6`), #50810165366 (`1aeb15e`), and #50809226052 (`65f32a1`) completed with Test failure and Vet success. Their failure logs contain broad Background/Pattern/feImage/Mask and transformed-region assertions; these older SHAs do not establish a failure in `07ecfd0` and must not be represented as current-head results.
 - **Plan status:** (P0) exact-head CI — queued, 0% validated for `07ecfd0`; (P1) BackgroundAlpha filterRes — uniform square/anisotropic control authored, its release assertion corrected, affine sharp-edge 164-vs-192 discrepancy unresolved; (P2) BackgroundImage/Alpha snapshot and nested feImage/Pattern/Mask isolation — open; (P3) remaining Filter Effects clauses — ongoing; (P4) ClipPath/Use/viewport and other SVG 1.1/2 inventory — open. Global SVG protocol coverage remains unquantified; no 100% claim.
 - **Next:** inspect #50815879082 once it starts/completes; fix actual Test/Vet errors without weakening assertions. Then add an alpha step-edge stage test to compare the device backdrop, filterRes intermediate and restored output in the same non-zero-origin region. Keep related tests in `background_test.go` and `filter_test.go`; no new one-case test files.
+
+
+## 2026-12-21 — BackgroundAlpha sharp-step stage test added
+
+- Added `TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters` to `background_test.go`. It pins the device→filterRes interpolation stage for a sharp alpha edge, using non-zero device coordinates and both square (8×8) and anisotropic (13×11) intermediate rasters.
+- Expected intermediate samples are 96/159 for the square raster and 128/167 for the anisotropic raster. The test also checks that restored pixels outside the filter region remain transparent and that all temporary pixel reservations are released.
+- Commit: `d9a0084`; no production renderer change and no additional test file.
+- Exact-head CI has not yet been observed for this commit. Prior run #50815879082 targets `07ecfd0`, not this test. Do not infer a pass from that older queued run.
+- **Next:** inspect the run for `d9a0084`; if it fails, use the exact sample mismatch to correct the input mapping. If it passes, isolate the raster→device restoration and the affine region mask separately. Continue unrelated protocol work while CI is pending.
