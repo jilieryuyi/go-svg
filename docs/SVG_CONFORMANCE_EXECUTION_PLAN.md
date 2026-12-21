@@ -262,3 +262,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Corrected the just-added validation accordingly: zero is accepted; negative values remain invalid. Updated the grouped test matrix to exercise zero as valid and -1 as invalid. Positive values above 9 remain clamped to 9 for this 8-bit renderer.
 - Commits: source `f5c6f682070de8d191b520976fb24361bf8b0868`; tests `80cce8e19e1d7536772b61786e410a771042202a`.
 - This supersedes the preceding checkpoint's statement that zero remains invalid. Exact-head CI is pending.
+
+
+## feTurbulence zero-octave output semantics — 2026-12-21
+
+- Added a focused regression in the existing `filter_test.go` for the normative zero-iteration case: `type="turbulence"` produces zero RGBA, while `type="fractalNoise"` maps the zero signed sum to 0.5 for each channel and stores premultiplied RGBA `(64,64,64,128)` at 8-bit precision.
+- This validates the previously corrected `numOctaves="0"` acceptance at the output level, rather than only asserting that rendering returns no error.
+- Commit: `79602dfcc5cefd21c809f2d15bbe7be1d5356634`. No production source change; tests remain grouped in `filter_test.go`.
+- Status: regression authored/committed; exact-HEAD CI pending. `feTurbulence` remains in progress pending independent conformance vectors and full CI.
