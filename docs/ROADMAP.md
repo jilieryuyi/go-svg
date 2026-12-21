@@ -2229,3 +2229,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Extended the objectBoundingBox turbulence filterRes regression to cover uniform 2×, nonuniform 1.5×/2.5×, nonuniform 2.5×/1.5×, and omitted y/width attributes.
 - Commit: `ee8ce551d7fa5d0b1cba1a62d2839c9f94cb89e6`.
 - Status: test coverage expanded; awaiting CI. Float subregion propagation and affine filterRes remain incomplete.
+
+
+## L2573 — affine objectBoundingBox Stitch with non-identity filterRes (2026-12-22)
+
+- Added TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithAffineFilterRes to the existing filter_test.go; no new test file.
+- Adds rotated, reflected, and sheared target cases combined with uniform/nonuniform filterRes. Each public Render case compares omitted primitive-subregion geometry against the equivalent explicit normalized 0..1 tile.
+- Test commit: a7040910710786c419b3485b3c5aa0f33d3b278a.
+- Validation: exact-head Actions run has not yet appeared in the visible run listing. Runtime Test/Vet and independent-renderer comparison remain unverified; no protocol coverage credit is awarded.
+- Plan status: affine + filterRes regression authored 100%; exact-head execution 0%; independent renderer 0%; exact floating-point pre-raster input-subregion propagation remains an implementation follow-up.
+- Next: obtain exact-head Test/Vet evidence; if the regression distinguishes omitted and explicit regions, trace and preserve primitive-space floating-point input bounds before raster clipping. Continue SVG clause audit independently of CI queue state.

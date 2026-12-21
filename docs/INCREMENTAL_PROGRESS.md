@@ -3633,3 +3633,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `ee8ce551d7fa5d0b1cba1a62d2839c9f94cb89e6`.
 - **Validation:** latest preceding run #19165 remained pending with no jobs. The new code commit will supersede that pending run; no tests are claimed passing.
 - **Next:** reduce push churn until a runner is assigned, then investigate float region propagation as an implementation change rather than adding only more output-equivalence cases.
+
+
+## L2873 — affine objectBoundingBox Stitch + filterRes regressions (2026-12-22)
+
+- Added TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithAffineFilterRes to the existing filter_test.go, reusing the filter module's consolidated test file.
+- Three public-render subtests combine objectBoundingBox filter/primitive units with rotated, reflected, and sheared target geometry and non-identity uniform/nonuniform filterRes; omitted primitive bounds are compared byte-for-byte with the explicit normalized 0..1 tile.
+- Commit: a7040910710786c419b3485b3c5aa0f33d3b278a.
+- Validation: the exact-head Actions run is not yet visible in the run listing. No local Go execution is available in this connector workflow; Test/Vet and reference-renderer parity are not claimed.
+- Next: inspect exact-head Actions when registered; then use the regression outcome to decide whether inherited input subregions must retain exact primitive-space float bounds rather than reconstructing them from integer raster rectangles.
