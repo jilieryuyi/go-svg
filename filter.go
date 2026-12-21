@@ -1292,9 +1292,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if rx > 0 && ry > 0 {
 				primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 				if unitErr != nil { return unitErr }
-				rx, ry, err = filterPrimitiveDeviceRadii(primitiveUnitsTransform, rx, ry, false)
-				if err != nil { return err }
-				if rx > 32 || ry > 32 { return fmt.Errorf("SVG filter morphology radius exceeds limit") }
+				extentX, extentY, extentErr := filterPrimitiveMorphologyExtents(primitiveUnitsTransform, rx, ry)
+				if extentErr != nil { return extentErr }
+				if math.Ceil(extentX) > 32 || math.Ceil(extentY) > 32 {
+					return fmt.Errorf("SVG filter morphology radius exceeds limit")
+				}
 			}
 			// Even when the radius disables the primitive, malformed operator
 			// and color-interpolation values remain invalid attributes.
@@ -2298,17 +2300,27 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
-			radiusX, radiusY, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, radiusX, radiusY, false)
-			if e != nil { return e }
-			if radiusX > 32 || radiusY > 32 { return fmt.Errorf("SVG filter morphology radius exceeds limit") }
+			rasterMatrix, matrixErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
+			if matrixErr != nil { return matrixErr }
+			extentX, extentY, extentErr := filterPrimitiveMorphologyExtents(rasterMatrix, radiusX, radiusY)
+			if extentErr != nil { return extentErr }
+			if math.Ceil(extentX) > 32 || math.Ceil(extentY) > 32 {
+				return fmt.Errorf("SVG filter morphology radius exceeds limit")
+			}
+			axisAligned := filterPrimitiveAxisAligned(rasterMatrix)
+			var radiusDeviceX, radiusDeviceY float64
+			if axisAligned {
+				radiusDeviceX, radiusDeviceY, e = filterPrimitiveDeviceRadii(rasterMatrix, radiusX, radiusY, false)
+				if e != nil { return e }
+			}
 			operator, e := parseFilterEnumAttribute(p,"operator","erode")
 			if e != nil { return e }
 			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
-			// Morphology radii are quantized to the nearest device pixel.
-			// Keep the bounds calculation conservative (ceil) independently.
-			rx, ry := int(math.Round(radiusX)), int(math.Round(radiusY))
+			// Axis-aligned kernels retain the linear-time separable implementation.
+			// General affine kernels sample the transformed primitive-space rectangle.
+			rx, ry := int(math.Round(extentX)), int(math.Round(extentY))
 			morphologyInput := in1
 			var releaseInput func()
 			if colorSpace == "linearRGB" && (rx != 0 || ry != 0) {
@@ -2321,14 +2333,18 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseInput != nil { releaseInput() }
 				return err
 			}
-			tmp, releaseTmp, allocErr := allocateAuxiliarySurface()
-			if allocErr != nil {
-				release()
-				if releaseInput != nil { releaseInput() }
-				return allocErr
+			if axisAligned {
+				tmp, releaseTmp, allocErr := allocateAuxiliarySurface()
+				if allocErr != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return allocErr
+				}
+				morphologyRGBA(out, tmp, morphologyInput, int(math.Round(radiusDeviceX)), int(math.Round(radiusDeviceY)), operator == "dilate")
+				releaseTmp()
+			} else {
+				morphologyRGBAAffine(out, morphologyInput, rasterMatrix, radiusX, radiusY, operator == "dilate")
 			}
-			morphologyRGBA(out, tmp, morphologyInput, rx, ry, operator == "dilate")
-			releaseTmp()
 			if releaseInput != nil {
 				releaseInput()
 				convertFilterSurfaceColorSpace(out, out, false)
@@ -4299,6 +4315,80 @@ func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, co
 // raster axes. Separable blur and rectangular morphology kernels cannot
 // represent a general rotated/sheared footprint; reject those cases instead
 // of silently treating primitive-space lengths as device pixels.
+// filterPrimitiveAxisAligned reports whether a primitive-space rectangular
+// kernel remains axis-aligned in the raster coordinate system.
+func filterPrimitiveAxisAligned(m matrix) bool {
+	const epsilon = 1e-9
+	nearZero := func(v float64) bool { return math.Abs(v) <= epsilon }
+	return (nearZero(m.b) && nearZero(m.c)) || (nearZero(m.a) && nearZero(m.d))
+}
+
+// filterPrimitiveMorphologyExtents computes the axis-aligned raster-space
+// bounds of a primitive-space rectangular morphology kernel.
+func filterPrimitiveMorphologyExtents(m matrix, x, y float64) (float64, float64, error) {
+	if !m.finite() || !finiteMatrixValue(x) || !finiteMatrixValue(y) || x < 0 || y < 0 {
+		return 0, 0, fmt.Errorf("invalid SVG morphology transform or radius")
+	}
+	determinant := m.a*m.d - m.b*m.c
+	if !finiteMatrixValue(determinant) || math.Abs(determinant) < 1e-15 {
+		return 0, 0, fmt.Errorf("%w: singular morphology transform", ErrUnsupportedTransform)
+	}
+	extentX := math.Abs(m.a)*x + math.Abs(m.c)*y
+	extentY := math.Abs(m.b)*x + math.Abs(m.d)*y
+	if !finiteMatrixValue(extentX) || !finiteMatrixValue(extentY) {
+		return 0, 0, fmt.Errorf("non-finite SVG morphology kernel extent")
+	}
+	return extentX, extentY, nil
+}
+
+// morphologyRGBAAffine applies a rectangular primitive-space morphology
+// kernel after its complete affine transform into raster space. Sampling is
+// performed at raster pixel centers; pixels outside the source are transparent.
+func morphologyRGBAAffine(dst, src *image.RGBA, primitiveToRaster matrix, radiusX, radiusY float64, dilate bool) {
+	bounds := src.Bounds()
+	determinant := primitiveToRaster.a*primitiveToRaster.d - primitiveToRaster.b*primitiveToRaster.c
+	invA := primitiveToRaster.d / determinant
+	invB := -primitiveToRaster.b / determinant
+	invC := -primitiveToRaster.c / determinant
+	invD := primitiveToRaster.a / determinant
+	extentX := int(math.Ceil(math.Abs(primitiveToRaster.a)*radiusX + math.Abs(primitiveToRaster.c)*radiusY))
+	extentY := int(math.Ceil(math.Abs(primitiveToRaster.b)*radiusX + math.Abs(primitiveToRaster.d)*radiusY))
+	offsets := make([]image.Point, 0, (2*extentX+1)*(2*extentY+1))
+	const epsilon = 1e-9
+	for dy := -extentY; dy <= extentY; dy++ {
+		for dx := -extentX; dx <= extentX; dx++ {
+			primitiveX := invA*float64(dx) + invC*float64(dy)
+			primitiveY := invB*float64(dx) + invD*float64(dy)
+			if math.Abs(primitiveX) <= radiusX+epsilon && math.Abs(primitiveY) <= radiusY+epsilon {
+				offsets = append(offsets, image.Pt(dx, dy))
+			}
+		}
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			di := dst.PixOffset(x, y)
+			for channel := 0; channel < 4; channel++ {
+				value := uint8(255)
+				if dilate { value = 0 }
+				for _, offset := range offsets {
+					sx, sy := x+offset.X, y+offset.Y
+					if !image.Pt(sx, sy).In(bounds) {
+						if !dilate { value = 0; break }
+						continue
+					}
+					sample := src.Pix[src.PixOffset(sx, sy)+channel]
+					if dilate {
+						if sample > value { value = sample }
+					} else if sample < value {
+						value = sample
+					}
+				}
+				dst.Pix[di+channel] = value
+			}
+		}
+	}
+}
+
 func filterPrimitiveDeviceRadii(m matrix, x, y float64, allowIsotropicRotation bool) (float64, float64, error) {
 	if x == 0 && y == 0 {
 		return 0, 0, nil

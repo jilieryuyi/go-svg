@@ -56236,20 +56236,42 @@ func TestMorphologyPrimitiveRadiiTransformContract(t *testing.T) {
 
 // L1973: exercise the morphology transform contract through SVG parsing and
 // rendering, not only through the internal device-radius helper.
-func TestSVGFilterMorphologyRejectsRotatedAndShearedTargetTransforms(t *testing.T) {
+func TestSVGFilterMorphologySupportsAffineTargetTransforms(t *testing.T) {
 	for _, tc := range []struct { name, transform string }{
 		{name: "quarter-turn", transform: "rotate(90 4 4)"},
 		{name: "arbitrary-rotation", transform: "rotate(30 4 4)"},
 		{name: "shear", transform: "matrix(1 0.25 0.5 1 0 0)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><defs><filter id="f"><feMorphology operator="dilate" radius="2"/></filter></defs><rect x="2" y="2" width="4" height="4" fill="red" transform="` + tc.transform + `" filter="url(#f)"/></svg>`)
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><defs><filter id="f"><feMorphology operator="dilate" radius="2"/></filter></defs><rect x="2" y="2" width="4" height="4" fill="red" transform="` + tc.transform + `" filter="url(#f)"/></svg>`)
 			opts := DefaultOptions()
-			opts.Width, opts.Height = 12, 12
-			if _, err := Render(src, opts); !errors.Is(err, ErrUnsupportedTransform) {
-				t.Fatalf("Render() error = %v, want ErrUnsupportedTransform", err)
+			opts.Width, opts.Height = 20, 20
+			img, err := Render(src, opts)
+			if err != nil { t.Fatalf("Render() with %s: %v", tc.transform, err) }
+			found := false
+			for y := 0; y < 20; y++ {
+				for x := 0; x < 20; x++ {
+					pixel := img.RGBAAt(x, y)
+					if pixel.A != 0 && pixel.R > 200 { found = true; break }
+				}
+				if found { break }
 			}
+			if !found { t.Fatalf("Render() with %s produced no dilated red pixels", tc.transform) }
 		})
+	}
+}
+
+func TestMorphologyRGBAAffineUsesTransformedRectangularKernel(t *testing.T) {
+	bounds := image.Rect(0, 0, 9, 9)
+	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	src.SetRGBA(4, 4, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	transform := matrix{a: 1, b: 0.25, c: 0.5, d: 1}
+	morphologyRGBAAffine(dst, src, transform, 1, 1, true)
+	if got := dst.RGBAAt(5, 5); got.A != 255 {
+		t.Fatalf("affine kernel should include diagonal offset (1,1), got %#v", got)
+	}
+	if got := dst.RGBAAt(6, 4); got.A != 0 {
+		t.Fatalf("affine kernel should exclude offset (2,0), got %#v", got)
 	}
 }
 

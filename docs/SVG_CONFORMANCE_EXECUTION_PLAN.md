@@ -796,3 +796,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - **Priority:** high. Implement affine morphology using the transformed rectangular structuring element (including inverse mapping of raster sample offsets), preserve the current fast separable path for axis-aligned transforms, bound work by the existing raster safety budget, and add rotated-anisotropic / shear reference tests in the existing `filter_test.go`.
 - **Normative source:** W3C Filter Effects Module Level 1, §9.17 (`feMorphology`): https://www.w3.org/TR/filter-effects-1/#feMorphologyElement
 - **Next:** address this affine morphology gap before declaring Morphology conformant; then audit the corresponding affine support limitation in `feDisplacementMap` and continue primitive coverage.
+
+
+## L2605 — General affine support for feMorphology (2026-12-21)
+
+- Implemented a full affine raster-space kernel for `feMorphology`: the primitive-space rectangular radius is mapped through the complete linear transform, and raster sample offsets are tested with the inverse transform.
+- Preserved the existing separable monotonic-deque implementation for axis-aligned transforms; general rotation and shear use the affine kernel path.
+- Kept the existing 32-pixel per-axis raster safety bound, validating the transformed kernel's conservative bounding extents before execution.
+- Updated the prior rotation/shear rejection integration test to require successful rendering and added a direct transformed-kernel inclusion/exclusion regression.
+- LinearRGB conversion and existing temporary-surface budget cleanup remain in the execution path; the affine branch avoids allocating the separable scratch surface.
+- **Status:** code and regression tests committed; exact-HEAD CI pending. Runtime correctness and full SVG conformance are not yet certified.
+- **Next:** inspect exact-HEAD CI results; add an independent 2D oracle covering erosion, non-uniform affine transforms and fractional radii; then audit displacement-map affine sampling.
