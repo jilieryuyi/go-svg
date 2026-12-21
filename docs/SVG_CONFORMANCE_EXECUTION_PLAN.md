@@ -1376,3 +1376,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The previous #19018 result is not a valid verdict for #19021: its source SHA predates both recent production changes. Keep the BackgroundImage reuse and nested SVG clip:auto changes **implemented, exact-head CI pending** until #19021 completes.
 - Next implementation gate: inspect #19021's exact failing test names/assertions first. If it remains broad, isolate the first independently reproducible root cause (Background publication/rollback, Lighting/Sobel, ClipPath, or use viewport) before changing production code. Do not weaken pixel, geometry, or temporary-surface budget assertions.
 - No SVG protocol clause is marked complete and no coverage percentage is inferred from test count.
+
+
+## L2612 — Failure signatures extracted from the historical CI baseline (2026-12-21)
+
+- Retrieved the completed #19018 job log (SHA 12d80f35754645b85e2994e1a6a870ede9140526) and extracted the actual failing assertions. This remains historical evidence only; it predates commits 49f18d84 and 644d4699 and cannot decide whether those changes pass.
+- Background/feImage/Pattern failures are not one generic error: transformed-region pixels differ under filterRes; nested feImage can replace transparent Pattern gaps; a completed nested viewport contributes outside its intended backdrop region; successful Background Filter/Mask retry leaves the parent snapshot red where the filtered green contribution is expected; repeated BackgroundImage output is transparent; several injected allocation failures return nil instead of ErrTemporaryPixelLimit; nested feImage retry/cache ownership can mutate or invalidate ancestor snapshots.
+- ClipPath failures include nested SVG subtrees being rejected as unsupported SVG 1.1 clipPath geometry, which cascades into allocation-failure/retry tests that expected a budget error. Before changing this behavior, verify the SVG 1.1 content model and the intent of these nested-SVG tests; do not simply broaden the accepted child set.
+- Lighting failures include Sobel surface-normal edge samples, affine/sheared input/output overlap, and named-input region propagation. Treat these as a separate filter geometry slice.
+- Next: wait for #19021 exact-head result. Then choose one independently testable failure family; first priority remains Background capture publication/rollback because the log identifies concrete parent-snapshot and retry mismatches. Keep grouped tests in background_test.go / clip_test.go / filter_test.go.
