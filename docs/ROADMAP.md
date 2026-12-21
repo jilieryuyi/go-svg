@@ -640,3 +640,10 @@
 - #18796 continues to show the BackgroundAlpha allocation/retry failures, as expected because it predates 0cee7a56. It also reports independent Pattern/feImage compositing and ClipPath/use viewport defects.
 - CI #18797 (0cee7a56) is currently running; this is the first exact-SHA run for direct no-filterRes SourceGraphic allocation. No result is claimed yet.
 - Validation gates: (1) resource guard requires the matching TestUseResourceTargetsDoNotContributeGeometryOrPaint result on #18796; (2) allocation optimization requires BackgroundAlpha budget/retry tests on #18797; (3) neither is considered complete until full test and vet jobs are green.
+
+
+## L2581 — Resource-root targeted regression result (2026-12-21)
+
+- In CI #18796, the failure log contains no failure entry for TestUseResourceTargetsDoNotContributeGeometryOrPaint or TestSymbolIsNotPaintedOutsideUse. Treat these targeted regressions as provisionally passing on the resource-guard SHA, while the full Go Test job remains failed for unrelated open cases.
+- The resource-root guard is therefore validated against its reported unsupported-linearGradient regression, but is not a global CI pass.
+- The no-filterRes SourceGraphic allocation optimization remains pending in #18797.
