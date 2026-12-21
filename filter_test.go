@@ -37479,6 +37479,40 @@ func TestSVGFilterTurbulencePublicRenderOmittedAttributesMatchDefaults(t *testin
 	}
 }
 
+func TestSVGFilterTurbulenceStitchFilterResIdentityMatchesDefaultRaster(t *testing.T) {
+	render := func(filterRes string) []byte {
+		t.Helper()
+		filterResAttr := ""
+		if filterRes != "" {
+			filterResAttr = ` filterRes="` + filterRes + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18">
+			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="18"
+				primitiveUnits="userSpaceOnUse"` + filterResAttr + `>
+				<feTurbulence x="3" y="2" width="17" height="11" baseFrequency="0.137 0.193"
+					numOctaves="4" seed="73" type="fractalNoise" stitchTiles="stitch"/>
+			</filter></defs>
+			<rect width="24" height="18" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 24, Height: 18})
+		if err != nil {
+			t.Fatalf("Render(filterRes=%q): %v", filterRes, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	withoutFilterRes := render("")
+	withIdentityFilterRes := render("24 18")
+	if !bytes.Equal(withoutFilterRes, withIdentityFilterRes) {
+		for i := range withoutFilterRes {
+			if withoutFilterRes[i] != withIdentityFilterRes[i] {
+				pixel := i / 4
+				t.Fatalf("identity filterRes changed stitched output at (%d,%d), channel %d: default=%d filterRes=%d",
+					pixel%24, pixel/24, i%4, withoutFilterRes[i], withIdentityFilterRes[i])
+			}
+		}
+	}
+}
+
 func TestSVGFilterTurbulencePublicRenderStitchUsesNonOriginNonSquarePrimitiveRegion(t *testing.T) {
 	render := func(stitch string) []byte {
 		t.Helper()
