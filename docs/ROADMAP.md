@@ -1581,3 +1581,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19011 for `54ca25828a1bad3f5c4861143eca9c80dad7577b` remains actively executing Test with Vet pending; its log artifact is not available while running. Run #19012 remains pending without a job.
 - Next: after #19011 completes, extract top-level failing test names and assertion groups; compare with this baseline. Fix root causes in isolated slices and grouped existing test files; preserve all meaningful pixel and budget oracles.
 - No source change or acceptance claim in this checkpoint; global protocol coverage remains unquantified.
+
+
+## L2611 — Validation checkpoint and immediate priorities (2026-12-21)
+
+- #19021 (50834682153, SHA 09c9e42820249832fe68f11a650b6ecff2c3fc90) is **in_progress**: Test running, Vet pending. It is the first exact-head run for BackgroundImage reuse and nested SVG clip:auto/overflow separation together.
+- Immediate order: (1) classify #19021 failures by exact test and assertion; (2) validate or repair BackgroundImage snapshot reuse; (3) validate nested SVG overflow/clip and referenced use behavior; (4) continue independent Lighting/Sobel and ClipPath defects.
+- Reuse the existing grouped files background_test.go, clip_test.go, and filter_test.go; avoid proliferating single-purpose test files. Preserve semantic/pixel/budget assertions.
+- No new protocol coverage completion is claimed in this checkpoint.
