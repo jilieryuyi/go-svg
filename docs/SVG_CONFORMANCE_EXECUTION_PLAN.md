@@ -581,3 +581,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The fixture uses a half-transparent backdrop and `feComposite operator="in"` with `in2="BackgroundAlpha"`; it checks the backdrop remains alpha 128 outside the target and the filtered target composites to alpha 192.
 - **Status:** regression authored at `771585bc`; exact-HEAD CI and local execution pending. The pair covers basic Image-only and Alpha-only filterRes paths, not yet combined lazy/eager allocation, transforms, or all failure cleanup paths.
 - **Next:** add a combined BackgroundImage + BackgroundAlpha filterRes graph with named intermediates and assert stable snapshot reuse and budget cleanup; then move to nested-scope and transformed raster parity.
+
+
+## L2582 — Combined BackgroundImage + BackgroundAlpha filterRes graph (2026-12-21)
+
+- Added `TestFilterCombinedBackgroundInputsFilterResNamedResults` in the existing `background_test.go`. The graph reads both built-in inputs in one invocation, passes through two named intermediate results, then consumes BackgroundAlpha again.
+- The test compares ordinary device raster with explicit 2x `filterRes`; it checks the half-transparent backdrop remains unchanged outside the target and the combined named-result output composites to alpha 176.
+- **Status:** regression authored at `7bd5f2ee`; exact-HEAD CI and local execution pending. This is a focused same-invocation regression, not proof of all nested/transformed filterRes behavior or failure cleanup.
+- **Next:** verify the test at exact HEAD, then add transformed/nested-scope coverage and a deterministic allocation-failure/retry case for the paired backdrop inputs.
