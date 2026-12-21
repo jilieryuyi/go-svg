@@ -2326,3 +2326,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Extended the convolution numeric audit beyond simple coefficient/divisor scaling. Added a focused regression using opposite-sign `1e308` coefficients and an opaque two-pixel source to verify cancellation, coefficient rotation order, duplicate-edge sampling, and `preserveAlpha` output.
 - Kept the test in the existing consolidated `filter_test.go`; no additional test file was introduced.
 - **Status:** regression committed. The prior CI run (#18916) was still queued at last inspection; this new commit has not yet returned a CI run result. Full test execution remains unverified.
+
+
+## L2573 — Filter color-space alpha invariance regression (2026-12-21)
+
+- Added `filter_color_space_test.go` with one table-driven test covering zero-alpha/non-zero-RGB, partially transparent, and opaque samples through sRGB → linearRGB → sRGB conversion.
+- The regression asserts exact alpha preservation in both directions and ±1 channel round-trip tolerance. No production change; no protocol acceptance credit until executed.
+- Exact-head CI, full test suite, vet, race, and independent-renderer checks remain pending. Continue with parsed-SVG transparent arithmetic/color-space boundary coverage.
