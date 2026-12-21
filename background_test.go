@@ -17956,3 +17956,48 @@ func TestBackgroundAlphaInvocationMatchesDirectFilterResSampling(t *testing.T) {
 		})
 	}
 }
+
+
+// TestBackgroundRegionPreservesRotatedHalfOpenPixelCenters verifies the
+// inverse-mapped membership test for a composed rotation/shear transform.
+// Its axis-aligned device bounds contain pixels that are outside the actual
+// transformed region, so checking the bounding box alone is insufficient.
+func TestBackgroundRegionPreservesRotatedHalfOpenPixelCenters(t *testing.T) {
+	frame := &backgroundContext{
+		mode:      enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{
+			x:      0,
+			y:      0,
+			width:  2,
+			height: 2,
+		},
+	}
+	transform := matrix{a: 0, b: 1, c: -1, d: 1, e: 5, f: 0}
+	if err := configureBackgroundRegion(frame, transform, image.Rect(0, 0, 8, 8)); err != nil {
+		t.Fatalf("configure rotated/sheared background region: %v", err)
+	}
+	if got, want := frame.regionDeviceBounds, image.Rect(3, 0, 5, 4); got != want {
+		t.Fatalf("rotated region device bounds = %v, want %v", got, want)
+	}
+
+	for _, sample := range []struct {
+		x, y int
+		want bool
+	}{
+		{x: 4, y: 0, want: true},
+		{x: 3, y: 1, want: true},
+		{x: 4, y: 1, want: true},
+		{x: 3, y: 2, want: true},
+		{x: 4, y: 2, want: false},
+		{x: 3, y: 3, want: false},
+		{x: 4, y: 3, want: false},
+		{x: 2, y: 1, want: false},
+		{x: 5, y: 1, want: false},
+	} {
+		if got := backgroundPixelInRegion(frame, sample.x, sample.y); got != sample.want {
+			t.Errorf("backgroundPixelInRegion(%d,%d) = %v, want %v", sample.x, sample.y, got, sample.want)
+		}
+	}
+}
