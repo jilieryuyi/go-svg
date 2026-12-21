@@ -2267,7 +2267,10 @@ func TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization(t *testi
 	if len(budget.filterStack) != 0 {
 		t.Fatalf("filter recursion stack after repeated lookups = %v, want empty", budget.filterStack)
 	}
-	if got, want := dst.RGBAAt(0, 0).A, uint8(128); got != want {
+	// Each feComposite operator="in" multiplies the preceding result alpha by
+	// BackgroundAlpha. Reusing the same materialized input must not change its
+	// value, but applying it twice correctly squares 128/255 to about 64/255.
+	if got, want := dst.RGBAAt(0, 0).A, uint8(64); got != want {
 		t.Fatalf("repeated BackgroundAlpha result alpha = %d, want %d", got, want)
 	}
 }
