@@ -18206,6 +18206,61 @@ func TestRenderFeImageFragmentIsolatesCallerBackgroundPublication(t *testing.T) 
 	}
 }
 
+// An unavailable new Background scope still owns a child-paint canvas.
+// feImage must isolate that canvas even though BackgroundImage/Alpha inputs
+// are unavailable to the nested fragment.
+func TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	bounds := image.Rect(0, 0, 2, 2)
+	backdrop, releaseBackdrop, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate caller canvas: %v", err)
+	}
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 96, A: 96})
+	owner := &backgroundContext{
+		mode: enableBackgroundNew, available: false,
+		surface: backdrop, release: releaseBackdrop,
+	}
+	budget.background = owner
+	before := append([]byte(nil), backdrop.Pix...)
+
+	out, releaseOut, err := budget.allocate(bounds)
+	if err != nil {
+		releaseBackdrop()
+		t.Fatalf("allocate feImage output: %v", err)
+	}
+	stack := make(map[string]bool)
+	err = renderFeImageFragment(out, bounds, stack, "feImage:unavailable", releaseOut, func() error {
+		if budget.background == owner {
+			return errors.New("unavailable child canvas was not isolated")
+		}
+		if budget.background.available {
+			return errors.New("unavailable Background input became available in feImage snapshot")
+		}
+		layer := image.NewRGBA(bounds)
+		layer.SetRGBA(0, 0, color.RGBA{B: 255, A: 255})
+		budget.accumulateBackgroundSurface(layer, 1)
+		return nil
+	}, budget)
+	if err != nil {
+		t.Fatalf("render isolated feImage: %v", err)
+	}
+	if budget.background != owner {
+		t.Fatal("feImage did not restore unavailable caller frame")
+	}
+	if !bytes.Equal(backdrop.Pix, before) {
+		t.Fatal("feImage published nested drawing into unavailable caller canvas")
+	}
+	if budget.usedPixels != 8 {
+		t.Fatalf("temporary pixels after successful render = %d, want caller canvas + feImage output (8)", budget.usedPixels)
+	}
+	releaseOut()
+	releaseBackdrop()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after cleanup = %d, want 0", budget.usedPixels)
+	}
+}
+
 
 // --- Consolidated from filter_feimage_reference_depth_test.go ---
 // The preflight walk must apply one combined depth budget to a same-document
