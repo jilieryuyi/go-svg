@@ -48012,6 +48012,33 @@ func TestSVGFilterInvocationAuxiliarySurfaceUsesRasterBoundsAndLocalReleaseStack
 	releases = nil
 }
 
+func TestSVGFilterInvocationCloseReleasesOwnedSurfacesInReverseOrderOnce(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	context, err := newSVGFilterRasterExecutionContext(bounds, bounds, 2, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, &temporarySurfaceBudget{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var order []int
+	for _, id := range []int{1, 2, 3} {
+		surface := image.NewRGBA(bounds)
+		if err := invocation.ownSurface(surface, func() { order = append(order, id) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	invocation.Close()
+	invocation.Close()
+	if want := []int{3, 2, 1}; !reflect.DeepEqual(order, want) {
+		t.Fatalf("release order = %v, want %v", order, want)
+	}
+	if err := invocation.ownSurface(image.NewRGBA(bounds), func() {}); err == nil {
+		t.Fatal("closed invocation accepted a new owned surface")
+	}
+}
+
 func TestSVGFilterInvocationAuxiliarySurfaceRejectsInvalidOwnership(t *testing.T) {
 	if _, _, err := allocateSVGFilterInvocationAuxiliarySurface(nil, &[]func(){}); err == nil {
 		t.Fatal("expected nil invocation to be rejected")
