@@ -1305,3 +1305,17 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The SpotLight non-zero-origin test now compares the same device pixel in raster and lattice coordinate spaces.
 - New exact-head Actions Run #19018 is pending for SHA `12d80f3`. Run #19017 still references the earlier test commit `869652c`; neither run is accepted as passing until the exact current HEAD has completed successfully.
 - Lighting production-path diffuse alpha/region behavior remains open; the test corrections do not resolve that production issue. No conformance completion or percentage is claimed.
+
+
+## L2605 — Lighting CI follow-up plan and exact-head validation gate (2026-12-21)
+
+- Current branch: `main`; current source HEAD observed before this plan checkpoint: `b2f2f028eca3d9a540a9f5e25eaf8a0cfd8ed6af` (documentation-only clarification after the latest Lighting test commit).
+- Run #19016 (`b8c173b`) completed with Test failure and Vet success. Its 3,053 failure records remain a broad historical baseline; the focused feImage meet/slice tests passed, but unrelated Background/Pattern, ClipPath, CSS, Use/viewport, and Lighting failures remain.
+- Run #19017 (`869652c`) is still executing the Test step; Vet is pending. Run #19018 (`12d80f3`) is pending with no job assigned. Neither is a pass, and neither validates current HEAD `b2f2f02`.
+- Lighting work items, kept separate to prevent conflating independent coordinate/compositing defects:
+  1. **Lattice normal/device-frame mapping** — in progress; inspect the exact failing affine lattice cases after #19017 publishes its log. Preserve the normative SVG 1.1 §15.14 Sobel tables and factors.
+  2. **Point/SpotLight identity-grid parity** — regression fixture corrected to compare the same device pixel after raster-to-lattice mapping; awaiting #19017 execution evidence.
+  3. **Diffuse alpha and primitive-region clipping after filterRes restoration** — open; trace the output after `renderSVGFilterLightingLatticeInternal`, `commitPrimitiveWithDeclaredRegion`, and final raster-to-device compositing. Do not relax alpha or region assertions.
+  4. **Full-suite CI recovery** — open; compare exact-head failures by module, fix reproducible root causes in grouped existing test files, and continue despite a red run.
+- **Next execution order:** obtain #19017 Test/Vet outcome; use its exact failure list to decide whether the corrected Sobel/SpotLight fixtures pass; then isolate the diffuse alpha and transformed primitive-region leak with stage-level assertions in the existing `filter_test.go`. Keep Background/Pattern and ClipPath failures as separately tracked clusters.
+- **Acceptance rule:** no Lighting clause is marked complete until focused tests, exact-HEAD `go test ./...`, `go vet ./...`, and relevant independent-renderer comparisons pass. No global SVG coverage percentage is inferred from source/test counts.
