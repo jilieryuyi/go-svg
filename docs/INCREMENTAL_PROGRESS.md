@@ -2562,3 +2562,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `8da938f8af0d6b26c78e56d8892f9fc58dde7b9a`. No production renderer change and no new test file.
 - **Status:** stage-level expected values committed; exact-HEAD CI pending. The values are analytical expectations from pixel-center mapping and must be confirmed by CI; do not treat them as passing evidence yet.
 - **Next:** inspect exact-head CI; if the restored sample differs, trace `resampleFilterSurfaceToDevice` coordinate mapping separately from input rasterization before changing implementation.
+
+
+## L2604 — Pin both sides of the restored BackgroundAlpha step edge (2026-12-21)
+
+- Extended the same `background_test.go` fixture to assert the leading filter-region edge as well as the first fully interior edge. Expected device-space alpha is 16/239 for 8×8 filterRes and 8/248 for 13×11 filterRes at y=22.
+- This gives a three-point output profile (leading transition, interior transition, outside-region transparency) in addition to exact intermediate raster samples. Values follow the implementation's pixel-center affine maps and bilinear weights; they remain unverified until exact-head CI executes.
+- Commit: `ad589670d223d1c468c3924399dd3b7ee0e5eb06`. Tests remain consolidated in `background_test.go`; no production code changed.
+- **Status:** stronger stage diagnostic committed; CI pending/subject to latest push. Do not mark Background Inputs accepted.
+- **Next:** validate this exact test head, then split the historical transformed-affine case into source-mask bounds, filterRes sampling, and final clip/composite observations.
