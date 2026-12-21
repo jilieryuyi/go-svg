@@ -5623,3 +5623,11 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - SVG `use` width and height establish/override the viewport when the referenced target is `svg` or `symbol`; they do not resize an ordinary referenced basic shape such as `rect`.
 - Commit `334e20592ca5f20df265bf594d2c8197dbaa14af` corrects the second branch of the three-level explicit-expansion test: its target is a basic `rect`, so the reference geometry remains 100×50 rather than being changed to 50×25. This is a test-oracle correction, not a production implementation change.
 - Exact-HEAD focused/full test and CI acceptance remain pending.
+
+
+## SVG 2 §5.5.2 — use x/y affects host userSpaceOnUse graphical effects
+
+- The `use` x/y properties define a supplemental translation applied to the `use` element itself after its transform list. SVG 2 explicitly states that this affects coordinate systems for masks, clipping paths, and filters applied to the `use` element in `userSpaceOnUse` units.
+- Commit `19aca4c0ee97a62ae40bc8405426c175013130a5` restores the supplemental x/y translation to the host `clipPathUnits="userSpaceOnUse"` matrix. It is not appended to the `objectBoundingBox` path, where instance placement is represented by the measured object bounds.
+- This corrects the previous implementation assumption recorded with commit `183fe049`; that earlier assumption excluded use x/y from the host clip coordinate system and is superseded by the normative SVG 2 rule.
+- Acceptance: production change committed; exact-HEAD tests and Actions pending. Audit and update any legacy reference fixtures that modeled the pre-SVG-2 coordinate behavior.
