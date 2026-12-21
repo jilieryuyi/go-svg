@@ -270,3 +270,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This validates the previously corrected `numOctaves="0"` acceptance at the output level, rather than only asserting that rendering returns no error.
 - Commit: `79602dfcc5cefd21c809f2d15bbe7be1d5356634`. No production source change; tests remain grouped in `filter_test.go`.
 - Status: regression authored/committed; exact-HEAD CI pending. `feTurbulence` remains in progress pending independent conformance vectors and full CI.
+
+
+## feTurbulence numOctaves integer lexical boundaries — 2026-12-21
+
+- Extended the existing `filter_test.go` parameter matrix to cover signed integer lexical forms: `-0` and `+2` are accepted; decimal `1.5` is rejected. This checks integer-token parsing independently from numeric value normalization.
+- Commit: `8f47862484790559358ae90506e34b76bb731789`. No new test file and no production source change.
+- Status: tests committed; exact-head CI pending. This closes only a lexical edge-case slice, not the entire turbulence matrix.
