@@ -2300,3 +2300,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - When the divisor is implicit and the coefficient sum overflows, normalize the kernel by its maximum absolute coefficient and calculate the divisor from the normalized coefficients. Scaling numerator and divisor together preserves the convolution ratio and avoids the overflow.
 - Added a regression in the existing `filter_test.go`; no new test file.
 - **Status:** implementation and regression committed; CI execution pending. Explicit divisor handling and extreme mixed-sign accumulation remain part of the follow-up numeric audit.
+
+## L2559 — Preserve the unit fallback divisor for overflowed zero-sum kernels (2026-12-21)
+
+- Numeric review of L2558 identified a cancellation edge case: when the mathematical coefficient sum is zero but the naïve float64 accumulation overflows before cancellation, the SVG default divisor must still be one. After kernel normalization, represent that divisor in the same scaled domain as `1 / scale`; otherwise normalization would alter the filter result.
+- Added a regression for `1e308, 1e308, -1e308, -1e308` in the existing consolidated filter test file.
+- **Status:** correction and regression committed; CI validation pending. The overflow normalization remains a narrowly scoped implementation accommodation and needs broader numerical/rendering verification.
