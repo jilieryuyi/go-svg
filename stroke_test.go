@@ -1315,9 +1315,9 @@ func TestZeroLengthDashEventsRespectLineCap(t *testing.T) {
 // effective path tangent. A diagonal path distinguishes that square from an
 // incorrectly axis-aligned fallback square.
 func TestSplitDashRunsDetailedPreservesRepeatedPointDistances(t *testing.T) {
-	path := []pathPoint{{0, 0}, {10, 10}, {0, 10}, {10, 0}}
-	firstDistance := 5 * math.Sqrt2
-	secondDistance := 10 + 10*math.Sqrt2 + firstDistance
+	path := []pathPoint{{0, 0}, {10, 0}, {10, 10}, {5, 10}, {5, -5}, {5, 5}}
+	firstDistance := 5.0
+	secondDistance := 45.0
 	runs := splitDashRunsDetailed(path, false, []float64{0, firstDistance, 0, secondDistance - firstDistance}, 0)
 	if len(runs) != 3 {
 		t.Fatalf("splitDashRunsDetailed returned %d runs, want 3 zero-length events", len(runs))
@@ -1333,8 +1333,16 @@ func TestSplitDashRunsDetailedPreservesRepeatedPointDistances(t *testing.T) {
 	if math.Abs(runs[2].startDistance-secondDistance) > 1e-9 {
 		t.Fatalf("second crossing event distance = %g, want %g", runs[2].startDistance, secondDistance)
 	}
-	if runs[1].points[0] != runs[2].points[0] {
-		t.Fatalf("expected repeated coordinate at self-intersection, got %#v and %#v", runs[1].points[0], runs[2].points[0])
+	if runs[1].points[0] != (pathPoint{5, 0}) || runs[2].points[0] != (pathPoint{5, 0}) {
+		t.Fatalf("expected both events at self-intersection (5,0), got %#v and %#v", runs[1].points[0], runs[2].points[0])
+	}
+	firstTangent := pathTangentAtDistance(path, runs[1].startDistance)
+	secondTangent := pathTangentAtDistance(path, runs[2].startDistance)
+	if firstTangent.x < 0.99 || math.Abs(firstTangent.y) > 1e-12 {
+		t.Fatalf("first occurrence tangent = (%g,%g), want (1,0)", firstTangent.x, firstTangent.y)
+	}
+	if math.Abs(secondTangent.x) > 1e-12 || secondTangent.y < 0.99 {
+		t.Fatalf("second occurrence tangent = (%g,%g), want (0,1)", secondTangent.x, secondTangent.y)
 	}
 }
 
