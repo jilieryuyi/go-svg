@@ -1429,3 +1429,8 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - P1 nested feImage/Pattern isolation and failure rollback: open. CI shows Pattern gaps lost, ancestor snapshots mutated, cache entries invalidated across live scopes, and expected allocation failures not consistently surfaced.
 - P1 transformed Background/filterRes sampling: open. Composed affine region pixel mismatches remain.
 - Acceptance: no Filter Background Inputs clause or global SVG coverage percentage is marked complete from test authoring alone. Continue despite red CI, but only accept fixes after focused exact-head tests, full go test ./..., go vet ./..., and normative/reference checks.
+
+
+### L2617 exact-head runner state
+
+- Run #19025 (`50840135458`) is queued for code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`; job `156909830014` has not started. Do not count the fixture correction as runtime-validated. The later documentation-only commits do not alter this tested SHA.
