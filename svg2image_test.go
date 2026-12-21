@@ -2729,7 +2729,7 @@ func TestSVG11ConditionalProcessingRecognizesImplementedShapeFeature(t *testing.
 	</svg>`)
 	img, err := Render(src, Options{Width: 70, Height: 10})
 	if err != nil { t.Fatal(err) }
-	for _, point := range []image.Point{{4,5},{15,5},{25,5},{35,5},{45,3},{55,5},{65,5}} {
+	for _, point := range []image.Point{{4, 5}, {15, 5}, {25, 5}, {35, 5}, {44, 3}, {55, 5}, {65, 5}} {
 		if got := img.RGBAAt(point.X, point.Y); got.A == 0 || got.R == 0 {
 			t.Errorf("implemented Shape feature should render at %v, got %#v", point, got)
 		}
