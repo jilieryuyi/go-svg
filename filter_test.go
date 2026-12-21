@@ -63688,12 +63688,12 @@ func TestParseConvolveMatrixEdgeModeAndPreserveAlphaGrammar(t *testing.T) {
 				wantErr bool
 			}{
 				{name: "omitted defaults to duplicate", want: "duplicate"},
-				{name: "duplicate", value: stringPointer("duplicate"), want: "duplicate"},
-				{name: "wrap with XML whitespace", value: stringPointer(" \twrap\n"), want: "wrap"},
-				{name: "none", value: stringPointer("none"), want: "none"},
-				{name: "case sensitive", value: stringPointer("Wrap"), wantErr: true},
-				{name: "empty", value: stringPointer(""), wantErr: true},
-				{name: "mirror extension", value: stringPointer("mirror"), want: version == SVGVersion11},
+				{name: "duplicate", value: convolveTestStringPointer("duplicate"), want: "duplicate"},
+				{name: "wrap with XML whitespace", value: convolveTestStringPointer(" \twrap\n"), want: "wrap"},
+				{name: "none", value: convolveTestStringPointer("none"), want: "none"},
+				{name: "case sensitive", value: convolveTestStringPointer("Wrap"), wantErr: true},
+				{name: "empty", value: convolveTestStringPointer(""), wantErr: true},
+				{name: "mirror extension", value: convolveTestStringPointer("mirror"), want: version == SVGVersion11},
 			}
 			for _, tc := range edgeCases {
 				t.Run("edgeMode/"+tc.name, func(t *testing.T) {
@@ -63726,11 +63726,11 @@ func TestParseConvolveMatrixEdgeModeAndPreserveAlphaGrammar(t *testing.T) {
 				wantErr bool
 			}{
 				{name: "omitted defaults false"},
-				{name: "true", value: stringPointer("true"), want: true},
-				{name: "false", value: stringPointer("false")},
-				{name: "numeric boolean is not accepted", value: stringPointer("1"), wantErr: true},
-				{name: "case sensitive", value: stringPointer("True"), wantErr: true},
-				{name: "empty", value: stringPointer(""), wantErr: true},
+				{name: "true", value: convolveTestStringPointer("true"), want: true},
+				{name: "false", value: convolveTestStringPointer("false")},
+				{name: "numeric boolean is not accepted", value: convolveTestStringPointer("1"), wantErr: true},
+				{name: "case sensitive", value: convolveTestStringPointer("True"), wantErr: true},
+				{name: "empty", value: convolveTestStringPointer(""), wantErr: true},
 			}
 			for _, tc := range preserveCases {
 				t.Run("preserveAlpha/"+tc.name, func(t *testing.T) {
@@ -63759,4 +63759,4 @@ func TestParseConvolveMatrixEdgeModeAndPreserveAlphaGrammar(t *testing.T) {
 	}
 }
 
-func stringPointer(value string) *string { return &value }
+func convolveTestStringPointer(value string) *string { return &value }
