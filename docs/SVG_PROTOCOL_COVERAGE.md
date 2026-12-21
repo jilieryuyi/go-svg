@@ -16495,3 +16495,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added `TestSVGFilterRasterInvocationCommitPreservesDeclaredTileRegionForNamedResult` in the existing `filter_test.go` group. It commits a clipped surface with a distinct declared region, then verifies CURRENT, the named-result metadata, and the `feTile` input-region adapter all retain the declared rectangle.
 - This guards the complete metadata path between primitive geometry evaluation, invocation ownership, named results, and the tile consumer; it complements the filterRes scaling regression.
 - Commit: `51e327c36579d406dc1a39e674cc0d061486ba60`. Exact-SHA Go Test/Vet pending. No conformance credit until the new tests pass and a renderer comparison is recorded.
+
+## L2570 — feImage non-graphics fragment targets (2026-12-21)
+
+- Added a non-renderable-target classification for same-document `feImage` fragments. Resource/metadata targets (including `linearGradient`, `radialGradient`, `clipPath`, `mask`, `pattern`, `marker`, `filter`, descriptive nodes, and filter primitives) now yield a transparent primitive image rather than a render error. `symbol` retains its special viewport rendering path; supported graphics targets are unchanged.
+- Existing focused tests in `feimage_reference_target_type_test.go` cover gradient and clipPath targets remaining transparent, while separate cases cover symbol and graphics-container rendering.
+- Corrected the href-precedence fixture's primary paint from CSS `green` (#008000) to `lime` (#00ff00), aligning the expected threshold with the intended full-intensity color. `filterImageHref` already honors attribute-presence precedence, including empty href.
+- Implementation commit `474c62d9b51c5d784a1435fbf873fb74d1e89e7b`; fixture commit `c8a89988b5ffc4ed0cc4e8f4ad0c01c88fa11e57`. Fresh Test/Vet pending; do not award conformance completion before CI and independent renderer comparison.
