@@ -1687,6 +1687,6 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 - Run #19037 (SHA `f3cb7add692cd7917f72346d589d493b90339ca5`) showed affine nested-SVG BackgroundAlpha/BackgroundImage filterRes failures. It is historical evidence only; current main is 223 commits ahead of that SHA and includes extensive intervening fixes and test-fixture corrections.
 - The initial theory that the alpha-only sampler's out-of-bounds edge extension differed from the BackgroundImage resampler was not supported by the subsequent coordinate audit. Both paths use the same pixel-center mapping, bilinear weights, transparent out-of-bounds contribution, and quantization. The committed clamp in `makeBackgroundAlphaRasterSurface` was therefore speculative and is withdrawn.
-- The clamp was reverted in commit `<PENDING>`; do not treat the prior change as a fix or count it as conformance evidence.
+- The clamp was reverted in commit `48d39ed4b17540b69cc215c3c32804d67a7b8297`; do not treat the prior change as a fix or count it as conformance evidence.
 - Current investigation remains the shared device-space backdrop snapshot clipped at device pixel centers, then sampled into filterRes. The affine transform composition and inverse-mapped filter-region clip require an end-to-end trace before any further implementation change.
 - Nested feImage/Pattern snapshot ownership and transparent-gap failures are independent open work. Exact-head CI remains the acceptance gate.
