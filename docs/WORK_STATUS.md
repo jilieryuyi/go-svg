@@ -1997,3 +1997,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `2cf92acd48b5fde6617e964089e65a7154f2ba12`.
 - **Validation:** fix is source-reviewed against the existing regression, but no exact-SHA CI result or local `go test` execution is available yet. Do not mark the test as passed until Actions runs this commit.
 - **Plan status:** Stroke Dash invalid-offset validation — implementation complete, execution verification pending; closed-seam merging and zero-length-entry behavior remain separate open defects. Continue with a narrowly scoped fix only after examining the corresponding test geometry and SVG dash interval semantics.
+
+## L2815 — Negative infinite dash-offset regression added (2026-12-22)
+
+- Extended the existing `TestSplitDashRunsRejectsNonFiniteInputs` table with negative infinity, complementing its existing NaN and positive-infinity cases. The production guard committed in `2cf92acd48b5fde6617e964089e65a7154f2ba12` rejects either sign; this test makes the negative case explicit without creating another file.
+- Test commit: `5e24da95b72232ecb97a10002f6e31a38e952685`.
+- **Validation:** regression is authored but not yet executed. Run #19091 for the production fix was still queued at the last check; this test commit requires its own exact-SHA Actions result. Local Go execution remains unavailable.
+- **Plan status:** non-finite dash-offset source fix complete, regression matrix authored, execution pending. Closed-path seam semantics and zero-length dash entry behavior remain open and require separate normative review; no claim of full Stroke or SVG 1.1 conformance.
