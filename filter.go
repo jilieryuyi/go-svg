@@ -2807,9 +2807,16 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 // filterPrimitiveDefaultBounds maps a device-space input subregion back into
 // the primitive coordinate system. Transforming all four corners is required
 // because rotation and skew turn an axis-aligned rectangle into a quadrilateral.
-func filterPrimitiveDefaultBounds(region image.Rectangle, transform matrix) (floatBounds, error) {
+// filterPrimitiveDefaultBoundsFromFloat maps an exact input subregion back
+// into primitive coordinates. Keeping this operation in float space is
+// essential for filterRes: raster rectangles are conservative pixel clips,
+// not the geometric subregions from which omitted primitive attributes inherit.
+func filterPrimitiveDefaultBoundsFromFloat(region floatBounds, transform matrix) (floatBounds, error) {
 	var bounds floatBounds
-	if region.Empty() {
+	if !region.finite() {
+		return bounds, fmt.Errorf("invalid filter input subregion bounds")
+	}
+	if region.maxX == region.minX || region.maxY == region.minY {
 		return bounds, nil
 	}
 	inverse, ok := newAffineInverse(transform)
@@ -2817,10 +2824,10 @@ func filterPrimitiveDefaultBounds(region image.Rectangle, transform matrix) (flo
 		return bounds, fmt.Errorf("cannot map filter input subregion through a non-invertible primitive transform")
 	}
 	for _, point := range [][2]float64{
-		{float64(region.Min.X), float64(region.Min.Y)},
-		{float64(region.Max.X), float64(region.Min.Y)},
-		{float64(region.Max.X), float64(region.Max.Y)},
-		{float64(region.Min.X), float64(region.Max.Y)},
+		{region.minX, region.minY},
+		{region.maxX, region.minY},
+		{region.maxX, region.maxY},
+		{region.minX, region.maxY},
 	} {
 		x, y, valid := inverse.point(transform, point[0], point[1])
 		if !valid {
@@ -2828,10 +2835,23 @@ func filterPrimitiveDefaultBounds(region image.Rectangle, transform matrix) (flo
 		}
 		bounds.addPoint(x, y)
 	}
-	if !bounds.valid {
+	if !bounds.finite() || !bounds.usable() {
 		return floatBounds{}, fmt.Errorf("invalid filter input subregion bounds")
 	}
 	return bounds, nil
+}
+
+// filterPrimitiveDefaultBounds is the integer-raster compatibility adapter.
+// New filterRes execution paths should pass their retained float subregion
+// directly to filterPrimitiveDefaultBoundsFromFloat instead.
+func filterPrimitiveDefaultBounds(region image.Rectangle, transform matrix) (floatBounds, error) {
+	if region.Empty() {
+		return floatBounds{}, nil
+	}
+	return filterPrimitiveDefaultBoundsFromFloat(floatBounds{
+		minX: float64(region.Min.X), minY: float64(region.Min.Y),
+		maxX: float64(region.Max.X), maxY: float64(region.Max.Y), valid: true,
+	}, transform)
 }
 
 func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectangle, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budgets ...*temporarySurfaceBudget) (image.Rectangle, error) {

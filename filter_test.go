@@ -34956,6 +34956,30 @@ func TestSVGFilterPartialPrimitiveRegionInheritsNamedInputSubregion(t *testing.T
 }
 
 // Source: filter_primitive_partial_subregion_test.go
+func TestFilterPrimitiveDefaultBoundsFromFloatPreservesFractionalCorners(t *testing.T) {
+	region := floatBounds{minX: 20.25, minY: 30.5, maxX: 60.75, maxY: 70.25, valid: true}
+	got, err := filterPrimitiveDefaultBoundsFromFloat(region, matrix{a: 2, d: 4, e: 10, f: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := floatBounds{minX: 5.125, minY: 5.125, maxX: 25.375, maxY: 15.0625, valid: true}
+	if got != want {
+		t.Fatalf("fractional default bounds = %#v, want %#v", got, want)
+	}
+}
+
+func TestFilterPrimitiveDefaultBoundsFromFloatRejectsInvalidBounds(t *testing.T) {
+	for _, region := range []floatBounds{
+		{minX: 1, minY: 2, maxX: 3, maxY: 4},
+		{minX: 1, minY: 2, maxX: math.Inf(1), maxY: 4, valid: true},
+		{minX: 3, minY: 2, maxX: 1, maxY: 4, valid: true},
+	} {
+		if _, err := filterPrimitiveDefaultBoundsFromFloat(region, matrix{a: 1, d: 1}); err == nil {
+			t.Errorf("expected invalid bounds error for %#v", region)
+		}
+	}
+}
+
 func TestFilterPrimitiveDefaultBoundsMapsAxisAlignedInput(t *testing.T) {
 	got, err := filterPrimitiveDefaultBounds(image.Rect(20, 30, 60, 70), matrix{a: 2, d: 4, e: 10, f: 10})
 	if err != nil { t.Fatal(err) }
