@@ -13839,7 +13839,7 @@ func TestRotatedNestedSVGFilterReadsPriorSiblingBackdropAndPublishesOnce(t *test
 			plain := withoutNestedReads.RGBAAt(x, y)
 			// The 3x1 viewport rotates into a 1x3 device-space region.
 			// Only fully interior pixel centers are asserted as changed.
-			inside := x == 2 && (y == 1 || y == 2)
+			inside := x == 2 && (y == 0 || y == 1 || y == 2)
 			if inside {
 				if got == plain {
 					t.Errorf("nested dual-background Filter did not affect ancestor output inside rotated viewport at (%d,%d): %#v", x, y, got)
