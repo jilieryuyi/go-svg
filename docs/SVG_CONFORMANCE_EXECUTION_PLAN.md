@@ -286,3 +286,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added tests to existing `filter_test.go` for ordinary offsets, the exact lower origin boundary, crossing below that boundary, huge positive offsets, and rejecting an unsafe `filterRes` translation. No new test file.
 - Commits: production `0206bcf8f39f0e84b044256c5e3c79deec872d12`; tests `b30e866ce76a951c3ae3fbae8263a7514a241485`.
 - Status: source and regression tests committed; exact-HEAD CI pending. No local Go test result is available. `feTurbulence` remains in progress.
+
+
+## feTurbulence zero-octave validation test correction — 2026-12-21
+
+- A follow-up audit found one stale case in `TestSVGFilterValidatesPrimitiveParametersForEmptyRegion`: it still classified `numOctaves="0"` as invalid, contradicting the corrected parser and the W3C reference loop semantics. Removed it from the invalid-input table and added `TestSVGFilterAcceptsZeroTurbulenceOctaves` to assert successful parsing and an octave count of zero.
+- Test remains in the existing `filter_test.go`; no new test file or production source change.
+- Commit: `a68200b123e872a0fc2e0ad1f25cfa82ac4313c3`.
+- Status: stale contradictory expectation corrected. Exact-head CI pending; the previous offset-safety CI run was cancelled by workflow concurrency before reporting test results.
