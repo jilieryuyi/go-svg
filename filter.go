@@ -1526,9 +1526,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			backgroundSurface = frame.surface
 			if backgroundSurface != nil {
 				if usesBackgroundImage {
-					backgroundRasterInput, err = invocation.materializeDeviceInput(backgroundSurface)
-					if err != nil {
-						return err
+					if hasFilterRes {
+						backgroundRasterInput, err = invocation.materializeDeviceInput(backgroundSurface)
+						if err != nil {
+							return err
+						}
+					} else {
+						// Without filterRes the invocation raster is the device
+						// raster itself. Borrow the immutable entry snapshot rather
+						// than charging the pixel budget for an identical copy.
+						backgroundRasterInput = backgroundSurface
 					}
 				} else if usesBackgroundAlpha {
 					var releaseAlpha func()
@@ -1686,9 +1693,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			if name == "BackgroundImage" {
 				if backgroundRasterInput == nil {
-					backgroundRasterInput, err = invocation.materializeDeviceInput(backgroundSurface)
-					if err != nil {
-						return nil, err
+					if hasFilterRes {
+						backgroundRasterInput, err = invocation.materializeDeviceInput(backgroundSurface)
+						if err != nil {
+							return nil, err
+						}
+					} else {
+						// The default invocation uses device coordinates directly;
+						// its BackgroundImage input can borrow the pinned backdrop.
+						backgroundRasterInput = backgroundSurface
 					}
 				}
 				// Keep BackgroundImage independent: BackgroundAlpha is allocated
