@@ -102,3 +102,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added one grouped render regression in `filter_test.go`: a non-breaking-space result name is used as `feComposite in2`, and the output is checked against that named result's clipped region.
 - A source scan of `filter_test.go` now finds only the two deliberate missing-input negative markup cases (`feBlend` and `feComposite`); the missing-`in2` displacement-map case is covered by the empty-region validation table.
 - Latest source/test CI #18828 for `dda89b249c912423f1df49492e61203b455091e4` is queued. The current `main` head may include later documentation-only commits; no passing result for this source SHA is available yet.
+
+
+## CI queue update — 2026-12-21
+
+- Run #18829 is queued for source/test SHA `bfbfe8c597f72d3b290970f46064919ad5062c6d` (non-XML whitespace identifier regression). Run #18828 is queued for its production-code predecessor `dda89b249c912423f1df49492e61203b455091e4`.
+- Main currently includes documentation-only commits after those source SHAs. No passing exact-source run is available at this update. Keep the Filter Effects slice in Test authored / execution pending until the queue returns a result.
