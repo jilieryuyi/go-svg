@@ -407,3 +407,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - New grouped staged-output regression committed as `3269a8f6d8897d7450befa64e143648a0d2b4752`. It checks output after each of three primitives and retains budget/backdrop invariants.
 - Commit-to-workflow lookup has not yet returned a run. Previous Run #19025 is still in progress (Test job active, Vet pending) at last poll; do not infer its result for the newer SHA.
 - Next: poll exact SHA workflow discovery, wait for both jobs, then use the first failing stage to guide the narrowest fix. Continue without marking this coverage item complete prematurely.
+
+
+## L2620 — Actions runner stalled (2026-12-22)
+
+- #19025 remains `in_progress` with Test step active but no run update since 2026-12-21 16:01:50Z. #19026 remains `pending` and has no job records. Neither provides a verdict for the staged test.
+- Static source review finds the staged dependency graph and expected `operator=in` pixel math internally consistent; this is not a test result. No source patch is justified solely from this review.
+- Continue development while treating exact-head validation as blocked. Do not mark any Background clause complete until the runner executes and both Test/Vet results are available.
