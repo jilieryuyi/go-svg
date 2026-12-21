@@ -589,3 +589,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - The nested SVG `enable-background` region is stored as a device-space snapshot. Its membership predicate (`backgroundPixelInRegion`) is evaluated at device pixel centers when the backdrop is captured. `filterRes` then upsamples that already-clipped device raster. Near an affine region edge, bilinear interpolation mixes a captured pixel with transparent pixels outside the region; downsampling the filter result can therefore attenuate both backdrop color and alpha compared with the no-filterRes device path.
 - This is now the leading, testable hypothesis for the shared BackgroundImage/BackgroundAlpha affine failure (rather than a mismatch between their interpolation kernels). It is not yet proven: establish the expected SVG clipping/sampling semantics and add a focused edge fixture before implementation. Candidate approaches include carrying the original background region predicate into the filterRes input sampler or using a reconstruction policy that preserves the captured device-pixel coverage; do not apply a blanket nearest-neighbor change.
 - Run #19038 (`50849856995`) remains queued for SHA `ba286ef86ac025c027ffb867e78af42fba38a56d`; the latest `main` head is docs-only `c399e1c7`. No new source-code test result exists.
+
+
+## 2026-12-22 — 最新卷积测试整理提交与 CI 追踪
+
+- Run #19187（SHA `9e3b18fa5b81c3916cdb43fc0d59633459af9c9e`）日志已直接读取：Test 失败、Vet 通过。首批失败聚集在组合仿射嵌套 SVG 的 BackgroundAlpha/BackgroundImage filterRes 采样，以及多层 feImage/Pattern 背景快照、缓存 owner/generation、失败回滚；随后还有 ClipPath、Use/viewport、几何等独立簇。不得将这些跨模块失败简单归因于单个 feConvolveMatrix 改动。
+- 按测试组织要求，提交 `ccecca591a2ea425f7c79603a8afcbed66866226` 将 24 个卷积回归函数合并进 `filter_test.go`，删除三个仅含卷积测试的独立文件；生产代码和断言不变。
+- 精确 HEAD Actions Run #19198（ID `50900451211`）已创建，状态 pending；尚未获取 job 日志。等待其运行 Test/Vet；若失败，先确认是否为编译/格式问题，再按模块聚类复现。
+- CI-1 的全量测试基线仍未恢复；本次测试组织提交不代表任何 SVG 条款验收。继续开发不因 CI 排队或失败而停止。
