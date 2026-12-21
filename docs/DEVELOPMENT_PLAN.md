@@ -306,3 +306,11 @@
 - 与边缘 seam 测试互补：前者验证 tile 边界像素周期，新增用例验证同一 primitive 坐标不因中间栅格密度变化而改变噪声值。
 - 仍无生产代码修改；这两项是实现行为的回归证据，不等同于 SVG 规范全项验收。
 - DEV-019 测试编写：2 项 / 2 项；测试执行、全量测试、vet、精确 HEAD CI 均待验证。
+
+
+#### DEV-019 CI 队列最新状态（2026-12-22）
+
+- 最新含代码的测试提交 `cc370f4bb2b613aee7716dcb7f003c89bf12e71c` 对应 Run `50907359980`，状态 pending，尚无 Jobs。
+- 前一测试 SHA `6ef4ada6086c0724adbd0296a0c94065f015ad36` 的 Run `50906988275` 已 cancelled；不是测试失败，也不是通过。
+- 更早 DEV-018 Run `50906392182` 仍在 Test 步骤执行，未完成。由于 CI concurrency 保留 active run 并只保留最新 pending run，当前应等待 active run 结束，再确认最新 SHA 的 pending run 是否启动。
+- 不能把旧 SHA 的执行结果、pending 或 cancelled 计入当前代码验证。
