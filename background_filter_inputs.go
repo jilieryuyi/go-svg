@@ -71,11 +71,13 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 	}
 	var ancestor *backgroundContext
 	for parent := frame.parent; parent != nil; parent = parent.parent {
-		// A nearer new scope may own no initialized surface yet (for
-		// example, when its backdrop input is unavailable). Keep walking
-		// until the nearest ancestor with an actual captured canvas is found.
-		if parent.mode == enableBackgroundNew && parent.available && parent.surface != nil {
-			ancestor = parent
+		// The nearest ancestor new scope is a hard backdrop boundary even
+		// when it is unavailable or has not initialized its surface yet.
+		// Never expose a more distant ancestor through that scope.
+		if parent.mode == enableBackgroundNew {
+			if parent.available && parent.surface != nil {
+				ancestor = parent
+			}
 			break
 		}
 	}
