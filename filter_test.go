@@ -59981,12 +59981,12 @@ func TestSVGFilterPrimitiveRegionPartialDefaultsUnderScale(t *testing.T) {
 			want:  image.Rect(11, 0, 31, 20),
 		},
 		{
-			name:  "omitted y inherits fractional input minimum",
+			name:  "omitted y uses filter-region default fractional input minimum",
 			attrs: map[string]string{"x": "0", "width": "10", "height": "10"},
 			want:  image.Rect(0, 13, 20, 33),
 		},
 		{
-			name:  "omitted width inherits fractional input extent",
+			name:  "omitted width uses filter-region default fractional input extent",
 			attrs: map[string]string{"x": "0", "y": "0", "height": "10"},
 			want:  image.Rect(0, 0, 8, 20),
 		},
@@ -62848,7 +62848,7 @@ func TestSVGFilterTurbulenceStitchAffineShearPreservesPrimitiveSamples(t *testin
 	}
 }
 
-// TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip
+// TestSVGFilterTurbulenceOmittedStitchRegionDefaultsToFilterRegionBeforeClip
 // distinguishes the primitive's inherited input period from the smaller
 // filter output clip. Omitted primitive-subregion components must inherit
 // from the input subregion, not the filter-clipped visible output rectangle.
@@ -62871,8 +62871,8 @@ func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithFilterRes(t *test
 		{name: "uniform double resolution", filterRes: "48 40", primitiveRegion: `x="0" y="0" width="1" height="1"`},
 		{name: "nonuniform fractional resolution", filterRes: "36 50", primitiveRegion: `x="0" y="0" width="1" height="1"`},
 		{name: "nonuniform inverse resolution", filterRes: "60 30", primitiveRegion: `x="0" y="0" width="1" height="1"`},
-		{name: "omitted y inherits", filterRes: "36 50", primitiveRegion: `x="0" width="1" height="1"`},
-		{name: "omitted width inherits", filterRes: "60 30", primitiveRegion: `x="0" y="0" height="1"`},
+		{name: "omitted y uses filter-region default", filterRes: "36 50", primitiveRegion: `x="0" width="1" height="1"`},
+		{name: "omitted width uses filter-region default", filterRes: "60 30", primitiveRegion: `x="0" y="0" height="1"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -62967,10 +62967,10 @@ func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsUnderRotation(t *test
 	}
 }
 
-// TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsInheritInputRegion
+// TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsToFilterRegion
 // checks that inherited tile bounds are expressed in primitiveUnits, rather
 // than accidentally retaining device-space dimensions.
-func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsInheritInputRegion(t *testing.T) {
+func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsToFilterRegion(t *testing.T) {
 	render := func(primitiveRegion string) []byte {
 		t.Helper()
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
@@ -63011,7 +63011,7 @@ func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsInheritInputRegion(t 
 	}
 }
 
-func TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip(t *testing.T) {
+func TestSVGFilterTurbulenceOmittedStitchRegionDefaultsToFilterRegionBeforeClip(t *testing.T) {
 	render := func(primitiveRegion string) []byte {
 		t.Helper()
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
@@ -63032,12 +63032,12 @@ func TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip(t *
 	cases := []struct {
 		name, actual, explicit string
 	}{
-		{"all omitted", "", `x="0" y="0" width="20" height="16"`},
-		{"x explicit", `x="2"`, `x="2" y="0" width="20" height="16"`},
-		{"y explicit", `y="3"`, `x="0" y="3" width="20" height="16"`},
-		{"x percentage", `x="10%"`, `x="2" y="0" width="20" height="16"`},
-		{"width percentage", `width="50%"`, `x="0" y="0" width="10" height="16"`},
-		{"height percentage", `height="50%"`, `x="0" y="0" width="20" height="8"`},
+		{"all omitted", "", `x="5" y="4" width="10" height="8"`},
+		{"x explicit", `x="2"`, `x="2" y="4" width="10" height="8"`},
+		{"y explicit", `y="3"`, `x="5" y="3" width="10" height="8"`},
+		{"x percentage", `x="10%"`, `x="2" y="4" width="10" height="8"`},
+		{"width percentage", `width="50%"`, `x="5" y="4" width="10" height="8"`},
+		{"height percentage", `height="50%"`, `x="5" y="4" width="10" height="8"`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -63046,7 +63046,7 @@ func TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip(t *
 				for i := range got {
 					if got[i] != want[i] {
 						pixel := i / 4
-						t.Fatalf("primitive region %q differs from explicit resolved tile at (%d,%d), channel %d: got=%d want=%d",
+						t.Fatalf("primitive region %q differs from explicit filter-region-relative tile at (%d,%d), channel %d: got=%d want=%d",
 							tc.actual, pixel%20, pixel/20, i%4, got[i], want[i])
 					}
 				}
@@ -63056,11 +63056,11 @@ func TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip(t *
 }
 
 
-// TestSVGFilterTurbulenceFractionalStitchRegionMatchesInheritedInputRegion
+// TestSVGFilterTurbulenceFractionalStitchRegionMatchesFilterRegionDefault
 // exercises fractional source/filter bounds through the public Render path.
-// The omitted primitive subregion inherits the source geometry's exact float
+// The omitted primitive subregion defaults to the exact filter-region float
 // bounds; spelling out those same values must preserve the Stitch lattice.
-func TestSVGFilterTurbulenceFractionalStitchRegionMatchesInheritedInputRegion(t *testing.T) {
+func TestSVGFilterTurbulenceFractionalStitchRegionMatchesFilterRegionDefault(t *testing.T) {
 	for _, filterRes := range []string{"", ` filterRes="39 27"`} {
 		t.Run(strings.TrimSpace(filterRes), func(t *testing.T) {
 			render := func(primitiveRegion string) []byte {
@@ -63099,7 +63099,7 @@ func TestSVGFilterTurbulenceFractionalStitchRegionMatchesInheritedInputRegion(t 
 
 
 // TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithAffineFilterRes
-// combines objectBoundingBox input-subregion inheritance, non-identity
+// combines objectBoundingBox filter-region default subregion, non-identity
 // filterRes, and affine target transforms. Omitted primitive bounds must
 // produce the same primitive-space Stitch lattice as the explicit 0..1 tile.
 func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithAffineFilterRes(t *testing.T) {
