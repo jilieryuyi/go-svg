@@ -1625,3 +1625,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `8da938f`; test remains grouped in `background_test.go`.
 - Exact-head CI is pending; the expected values are analytical and not yet validated by an executed run. No production implementation change or SVG conformance completion is claimed.
 - **Next:** inspect current CI; repair any demonstrated mismatch in the corresponding sampling stage, then rerun Test and Vet before advancing this item.
+
+
+## 2026-12-21 — BackgroundAlpha output edge profile expanded
+
+- Added leading-edge device-space alpha expectations (8×8: 16; 13×11: 8) to the consolidated sharp-step regression, complementing interior values (239/248), intermediate raster samples, and outside-region transparency.
+- Commit: `ad58967`; no new test file and no production renderer changes.
+- The latest test commit is newer than prior queued runs. Exact-head CI result must be checked before claiming execution or pass; the older queued run cannot validate this new commit.
+- **Next:** inspect the run for `ad58967`, then continue the affine BackgroundAlpha root-cause split. SVG 1.1/2 overall coverage remains unquantified pending a fixed normative denominator.
