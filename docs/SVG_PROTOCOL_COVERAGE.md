@@ -16424,5 +16424,7 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 ## 2026-12-21 — L2553 affine objectBoundingBox primitive bounds
 
 - Added grouped coverage for objectBoundingBox primitive subregions transformed through reflection, non-uniform scale, skew, and translation, including negative origins, oversized extents, and subpixel outward rounding.
-- Test commit: `3e434fd32aec625637b62e4290ff1c8eade070e1`.
+- Test commit: `bbbace5b0dc062bef287bb1babdc48d0cdc75363`.
 - This is authored regression inventory only. Exact-head Go Test/Vet, independent-renderer comparison, and normative clause acceptance are pending; no SVG protocol conformance credit is assigned yet.
+
+- Follow-up commit `bbbace5b0dc062bef287bb1babdc48d0cdc75363` corrects the expected reflected X enclosure to `[44,45)`. Execution and reference comparison remain pending.
