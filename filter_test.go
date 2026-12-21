@@ -61714,3 +61714,28 @@ func TestRenderTurbulenceStitchUsesPrimitiveTileBeyondRasterBounds(t *testing.T)
 		t.Fatal("stitch sampling ignored the primitive-space tile extent and used raster bounds")
 	}
 }
+
+func TestRenderTurbulenceStitchFilterResDensityPreservesPrimitiveSamples(t *testing.T) {
+	primitiveTile := image.Rect(0, 0, 4, 3)
+	low := image.NewRGBA(image.Rect(0, 0, 8, 6))
+	high := image.NewRGBA(image.Rect(0, 0, 16, 12))
+	base := turbulenceConfig{
+		frequencyX: 0.37, frequencyY: 0.29, octaves: 4, seed: 61,
+		fractal: true, stitch: true, tile: primitiveTile,
+		useSampleTransform: true,
+	}
+	lowConfig := base
+	lowConfig.sampleTransform = matrix{a: 0.5, d: 0.5}
+	highConfig := base
+	highConfig.sampleTransform = matrix{a: 0.25, d: 0.25}
+	renderTurbulence(low, lowConfig)
+	renderTurbulence(high, highConfig)
+	for y := 0; y < low.Bounds().Dy(); y++ {
+		for x := 0; x < low.Bounds().Dx(); x++ {
+			if got, want := low.RGBAAt(x, y), high.RGBAAt(2*x, 2*y); got != want {
+				t.Fatalf("primitive sample (%g,%g) differs across filterRes: low=%#v high=%#v",
+					float64(x)*0.5, float64(y)*0.5, got, want)
+			}
+		}
+	}
+}
