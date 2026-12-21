@@ -62138,9 +62138,11 @@ func TestTurbulenceNoiseStitchWrapMatchesFractionalPrimitiveTileEdges(t *testing
 		tile turbulenceTileBounds
 		frequencyX float64
 		frequencyY float64
+		offsetX float64
+		offsetY float64
 	}{
-		{name: "fractional translated tile", tile: turbulenceTileBounds{minX: 3.375, minY: -2.625, maxX: 67.875, maxY: 45.125}, frequencyX: 0.137, frequencyY: 0.193},
-		{name: "fractional nonuniform tile", tile: turbulenceTileBounds{minX: -11.2, minY: 7.45, maxX: 38.55, maxY: 91.7}, frequencyX: 0.081, frequencyY: 0.117},
+		{name: "fractional translated tile", tile: turbulenceTileBounds{minX: 3.375, minY: -2.625, maxX: 67.875, maxY: 45.125}, frequencyX: 0.137, frequencyY: 0.193, offsetX: 0.375, offsetY: -0.625},
+		{name: "fractional nonuniform tile", tile: turbulenceTileBounds{minX: -11.2, minY: 7.45, maxX: 38.55, maxY: 91.7}, frequencyX: 0.081, frequencyY: 0.117, offsetX: -1.125, offsetY: 2.375},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -62149,22 +62151,22 @@ func TestTurbulenceNoiseStitchWrapMatchesFractionalPrimitiveTileEdges(t *testing
 			stitch := turbulenceStitchInfo{
 				width: int(frequencyX*(tt.tile.maxX-tt.tile.minX) + 0.5),
 				height: int(frequencyY*(tt.tile.maxY-tt.tile.minY) + 0.5),
-				wrapX: int(tt.tile.minX*frequencyX + turbulencePerlinN + float64(int(frequencyX*(tt.tile.maxX-tt.tile.minX)+0.5))),
-				wrapY: int(tt.tile.minY*frequencyY + turbulencePerlinN + float64(int(frequencyY*(tt.tile.maxY-tt.tile.minY)+0.5))),
+				wrapX: int((tt.tile.minX+tt.offsetX)*frequencyX + turbulencePerlinN + float64(int(frequencyX*(tt.tile.maxX-tt.tile.minX)+0.5))),
+				wrapY: int((tt.tile.minY+tt.offsetY)*frequencyY + turbulencePerlinN + float64(int(frequencyY*(tt.tile.maxY-tt.tile.minY)+0.5))),
 			}
 			table := newTurbulenceNoiseTable(97)
 			for octave := 0; octave < 5; octave++ {
 				for channel := 0; channel < 4; channel++ {
 					for _, y := range []float64{tt.tile.minY, tt.tile.minY + 0.375*(tt.tile.maxY-tt.tile.minY), tt.tile.maxY - 0.125} {
-						left := turbulenceNoise(tt.tile.minX*frequencyX, y*frequencyY, &table, channel, &stitch)
-						right := turbulenceNoise(tt.tile.maxX*frequencyX, y*frequencyY, &table, channel, &stitch)
+						left := turbulenceNoise((tt.tile.minX+tt.offsetX)*frequencyX, (y+tt.offsetY)*frequencyY, &table, channel, &stitch)
+						right := turbulenceNoise((tt.tile.maxX+tt.offsetX)*frequencyX, (y+tt.offsetY)*frequencyY, &table, channel, &stitch)
 						if math.Abs(left-right) > 1e-12 {
 							t.Fatalf("octave %d channel %d horizontal edge mismatch at y=%g: %g != %g", octave, channel, y, left, right)
 						}
 					}
 					for _, x := range []float64{tt.tile.minX, tt.tile.minX + 0.625*(tt.tile.maxX-tt.tile.minX), tt.tile.maxX - 0.125} {
-						top := turbulenceNoise(x*frequencyX, tt.tile.minY*frequencyY, &table, channel, &stitch)
-						bottom := turbulenceNoise(x*frequencyX, tt.tile.maxY*frequencyY, &table, channel, &stitch)
+						top := turbulenceNoise((x+tt.offsetX)*frequencyX, (tt.tile.minY+tt.offsetY)*frequencyY, &table, channel, &stitch)
+						bottom := turbulenceNoise((x+tt.offsetX)*frequencyX, (tt.tile.maxY+tt.offsetY)*frequencyY, &table, channel, &stitch)
 						if math.Abs(top-bottom) > 1e-12 {
 							t.Fatalf("octave %d channel %d vertical edge mismatch at x=%g: %g != %g", octave, channel, x, top, bottom)
 						}
