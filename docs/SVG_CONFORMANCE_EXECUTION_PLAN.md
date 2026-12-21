@@ -1492,3 +1492,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 - Added pre-execution assertions to the existing grouped BackgroundImage regression test: nearest active frame identity, primary dependency graph edges for BackgroundImage and SourceGraphic, and SourceGraphic allocation decision. These checks will tell whether the observed transparent first output originates before primitive lookup or later in filter invocation/execution.
 - Commit `4d12af2` on `main`; CI #19028 (`50843781225`) pending. #19027 remains in progress/stalled. Keep the implementation item open pending results.
+
+
+## L2626 — SourceGraphic diagnostic boundary
+
+- Added an independent SourceGraphic render probe to the existing BackgroundImage test. The test now checks, in order: active frame identity, primary dependency graph and SourceGraphic allocation decision, actual target-subtree rendering, then the filter output. This should isolate whether the first transparent result comes from target rendering or subsequent BackgroundImage/primitive processing.
+- Commit `63f5f00` on `main`; CI #19029 pending. #19028 pending; #19027 in progress. Root cause remains open pending CI/test evidence.
