@@ -1136,3 +1136,9 @@ Last updated: 2026-12-21
 - Plan status: nil-argument guard — **committed**; regression — **committed**; exact-HEAD Go Test — **pending**; Vet — **pending**; CI — **pending**; full SVG conformance — **not complete**.
 - CI: no workflow run was returned for the current test commit at the time of this update; previous workflow observations also remain queued. No pass is claimed.
 - Next: audit manual output releases and auxiliary scratch cleanup on every primitive error exit.
+## L2568 — Fix CI compile failure in filter primitive region calculation (2026-12-21)
+
+- CI #18780/#18782 logs confirmed both Test and Vet failed due to `bounds := image.Rect(...)` colliding with an existing `floatBounds` local. Renamed the raster rectangle to `rasterBounds` and updated subsequent use sites.
+- Fix commit: `5b57335072cccdb12ed5faea1eb93b3514392d19`.
+- CI follow-up: run #18783 / ID `50747353164` was queued after the fix. Test/Vet are still **pending**; previous runs failed, so no success is claimed.
+- Plan status: compile defect diagnosed — **complete**; code fix — **committed**; fresh CI validation — **pending**; primitive cleanup audit — **in progress**; full SVG conformance — **not complete**.
