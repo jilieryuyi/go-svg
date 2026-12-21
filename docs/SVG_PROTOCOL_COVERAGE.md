@@ -17322,3 +17322,12 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Inverse-transforming that pixel center through `rotate(30 15 10)` maps it to approximately (10.12, 14.55), which is inside the specified mask region x=5..25/y=5..15. The sample was not a valid fully-outside assertion; partial pixel coverage at the antialiased boundary is expected.
 - Replaced the rotated case's outside samples with (6,11) and (27,11), whose pixel centers inverse-map outside the region. The shear case samples remain valid. Production matrix code is unchanged in this correction.
 - This corrects the regression test oracle; execution on the current SHA is pending. It does not mark the rotation/transform implementation as passed.
+
+
+## CI checkpoint — rotated Mask boundary sample correction (2026-12-22)
+
+- Test correction commit: `1de1c7aa7ee02a73b0d2850d0905b4849ae37e01` on `main`; only the rotated case's two outside sample coordinates changed in the existing `engine_viewport_test.go`.
+- Actions Run #19283 (ID `50923800487`) targets that exact SHA and is `pending`; no jobs have started. Run #19282 for SHA `143f3de...` was cancelled by this subsequent push and is not a validation result.
+- The rotated test's former sample (8,11) maps through the inverse 30-degree rotation to about (10.12,14.55), inside the x=5..25/y=5..15 mask region. New samples (6,11) and (27,11) map outside. The shear samples remain unchanged.
+- This is a test-oracle correction only. Production mask transform logic is not changed and rotation/clip correctness is not yet accepted. Full test/Vet status is pending; no SVG protocol coverage percentage is advanced.
+- Next: obtain Run #19283 test and vet results, then add a use host transform-order parity test for `transform` followed by supplemental x/y translation, using the existing `use_test.go` suite.
