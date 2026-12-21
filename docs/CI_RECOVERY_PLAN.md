@@ -433,3 +433,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 
 - Static trace confirms the intended stages: enter/seed scope, capture descendant into a temporary layer, publish layer into the new-scope surface, optionally snapshot isolated accumulate content, then pin Background inputs at filter invocation entry.
 - Root cause for the repeated BackgroundImage transparency failure remains unconfirmed. CI #19026 has no fresh update since `16:07:12Z`; #19027 is pending. Preserve exact-head validation requirement and do not claim success.
+
+
+## L2624 — CI result and next isolation target
+
+- #19026 (`3269a8f`) is complete: Test failed (2,889 failure records), Vet succeeded. The staged first-read, BackgroundAlpha-gated, and repeated-read checkpoints all produce fully transparent output; the first checkpoint already fails, so focus next on whether the dependency plan selects BackgroundImage and whether `activeBackgroundFrame` / `backgroundRasterInput` is actually populated before primitive execution.
+- Keep transformed/filterRes sampling, nested feImage/Pattern snapshot/cache ownership, nested viewport publication, and budget/rollback as independent failure groups.
+- #19027 (`e3a9440`) remains queued; its test result is pending. Do not mark the regression tests or conformance item complete.
