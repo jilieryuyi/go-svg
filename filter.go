@@ -2137,7 +2137,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			cfg.useSampleTransform = true
 			if cfg.stitch {
 				var exactTile bool
-				inheritedTile, tileErr := svgFilterTurbulencePrimitiveTileBounds(cfg.sampleTransform, primitiveRegion)
+				// Omitted primitive-subregion components inherit the input subregion,
+				// not the filter-clipped output region. Keep the pre-clipping input
+				// bounds so Stitch frequency quantization uses the declared period.
+				inheritedTile, tileErr := svgFilterTurbulencePrimitiveTileBounds(cfg.sampleTransform, defaultPrimitiveRegion)
 				if tileErr != nil { return tileErr }
 				cfg.primitiveTile, exactTile, transformErr = svgFilterTurbulenceExplicitPrimitiveTile(
 					p, filter, primitiveToDevice, viewportWidth, viewportHeight, budget, inheritedTile,
