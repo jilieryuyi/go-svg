@@ -23,3 +23,13 @@
 - Added a table case proving descriptive and `display:none` children do not shift filter execution indices (`1d677aa`).
 - BackgroundAlpha zero-alpha and budget-error signatures are also present in earlier #18672 logs, predating the SourceGraphic lifetime optimization; root cause remains open.
 - **Next:** validate the corrected exact HEAD, then trace BackgroundAlpha's captured surface, raster sample, and feComposite inputs with a focused regression.
+
+
+## L2514 — Current-main CI evidence and Filter Background Inputs triage (2026-12-21)
+
+- Active branch: `main`; exact inspected HEAD: `69a17291aa8180506429bf9ac6d472d79fa9ced5`. No branch change.
+- Exact-HEAD push Run #18689 (ID `50704419026`) is pending; its Test job `156460562655` remains queued with no steps. Current-head Test/Vet evidence is unavailable.
+- Retrieved completed Run #18686 job diagnostics (HEAD `9e7a90faad63f4870d92e8baf9cc48883b4aeac2`): Test failed and Vet passed. The Go test log contains 3,537 failure markers. The leading cluster includes BackgroundAlpha materialization/budget/retry failures, nested feImage/Pattern backdrop isolation, transformed nested-SVG background regions, and a separate ClipPath geometry failure. These historical results must not be attributed to current HEAD without a current-head run.
+- Static source trace confirms BackgroundAlpha has two paths: alpha copied from an already materialized BackgroundImage raster, or a direct alpha-only raster resample. No source-only root cause is established yet; do not change expected pixels or budget assertions speculatively.
+- Plan status: P0 exact-head validation/CI failure triage — in progress (0% resolved; current run queued); P1 BackgroundAlpha snapshot + raster-coordinate + composite-input isolation — in progress (source traced, runtime root cause 0%); P2 SVG 1.1 Filter Effects primitive/region conformance audit — ongoing; overall protocol acceptance remains open and no coverage percentage is claimed.
+- Next: (1) inspect exact-head Run #18689 when it starts; (2) isolate the first deterministic BackgroundAlpha alpha-output failure with a focused fixture in existing `background_test.go`; (3) separately account for early SourceGraphic release when interpreting historical pixel-budget failures; (4) fix only demonstrated production defects and preserve strict pixel/budget assertions; (5) continue normative Filter Effects clause audit and independent-renderer comparisons. CI queue/failure does not pause independent development.
