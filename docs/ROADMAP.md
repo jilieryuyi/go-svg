@@ -1672,3 +1672,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Expanded the existing BackgroundImage test with assertions for active scope selection, dependency-plan reachability, and SourceGraphic materialization decision. This separates dependency/frame setup from later raster lookup/execution.
 - Commit `4d12af2` awaits CI #19028. #19027 remains unresolved; Background/Filter Effects conformance remains incomplete.
+
+
+## L2626 — BackgroundImage diagnosis remains open
+
+- The grouped BackgroundImage regression now also probes target SourceGraphic rasterization independently, after frame/dependency preconditions. This is diagnostic test coverage only; the production implementation remains unchanged until a failing boundary is established.
+- Commit `63f5f00` awaits CI #19029; #19028 is pending and #19027 still in progress. Background/Filter Effects remain incomplete.
