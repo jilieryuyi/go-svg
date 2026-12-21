@@ -1961,3 +1961,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Reworked the displacement-map scale path to trim only SVG/XML whitespace and consume one complete SVG number token; selectors now use the same XML whitespace set.
 - Added one grouped table-driven regression in the existing `filter_test.go`: XML whitespace acceptance and NBSP rejection for scale and both channel selectors.
 - No new test file. No local Go execution is claimed; exact-head Actions validation remains pending.
+
+
+## 2026-12-21 — feDisplacementMap fractional anisotropic filterRes
+
+- Audited the existing displacement transform suite: affine rotation/shear and target-transform composition are covered, and a generic positive-filterRes smoke test exists, but no displacement-specific comparison combined fractional anisotropic filterRes with a sheared target transform.
+- Added a public-Render metamorphic regression in the existing filterRes raster-sensitive test area. A constant white displacement map with scale=2 produces (+1,+1) in primitive user space; the resulting raster is compared pixel-for-pixel with the equivalent feOffset under the same 37×29 filterRes raster and sheared target transform.
+- Tests remain grouped in filter_test.go; no new test file or production algorithm change.
+- Exact-head Actions Test/Vet remains pending; no local Go execution is claimed.

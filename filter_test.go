@@ -48725,6 +48725,48 @@ func TestSVGFilterPositiveFilterResRasterSensitivePrimitives(t *testing.T) {
 }
 
 
+// L1967a: an anisotropic, fractional filterRes raster must map a
+// constant (+1,+1) user-space displacement to the same device-space result
+// as feOffset, even when the filtered target has a sheared affine transform.
+func TestSVGFilterDisplacementMapAnisotropicFractionalFilterResMatchesOffset(t *testing.T) {
+	render := func(primitive string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+			<defs><filter id="fractional-displacement" filterUnits="userSpaceOnUse"
+				x="-12" y="-10" width="44" height="36" primitiveUnits="userSpaceOnUse"
+				filterRes="37 29" color-interpolation-filters="sRGB">` + primitive + `</filter></defs>
+			<g transform="matrix(1 0.25 0.4 1 2 1)" filter="url(#fractional-displacement)">
+				<rect x="1" y="1" width="2" height="8" fill="#ff0000"/>
+				<rect x="3" y="1" width="2" height="8" fill="#00ff00"/>
+				<rect x="5" y="1" width="2" height="8" fill="#0000ff"/>
+				<rect x="7" y="1" width="2" height="8" fill="#ffffff"/>
+				<rect x="9" y="1" width="2" height="8" fill="#808080"/>
+			</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 32, Height: 24})
+		if err != nil {
+			t.Fatalf("Render fractional filterRes displacement fixture: %v", err)
+		}
+		return img
+	}
+
+	displaced := render(`<feFlood flood-color="#ffffff" result="map"/>
+		<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+			xChannelSelector="R" yChannelSelector="G"/>`)
+	offset := render(`<feOffset in="SourceGraphic" dx="1" dy="1"/>`)
+	if displaced.Bounds() != offset.Bounds() {
+		t.Fatalf("bounds: displacement=%v offset=%v", displaced.Bounds(), offset.Bounds())
+	}
+	for y := displaced.Bounds().Min.Y; y < displaced.Bounds().Max.Y; y++ {
+		for x := displaced.Bounds().Min.X; x < displaced.Bounds().Max.X; x++ {
+			if got, want := displaced.RGBAAt(x, y), offset.RGBAAt(x, y); got != want {
+				t.Fatalf("pixel (%d,%d): fractional-filterRes displacement=%#v, equivalent offset=%#v",
+					x, y, got, want)
+			}
+		}
+	}
+}
+
 // L1968: verify that filterRes changes turbulence sampling density without
 // shifting the underlying device-space noise coordinates, including stitched
 // tile origins that are not at device coordinate zero.

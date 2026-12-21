@@ -1112,3 +1112,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [x] Add grouped XML-whitespace acceptance / NBSP rejection tests in `filter_test.go`.
 - [ ] Verify exact combined HEAD with Actions Test and Vet.
 - [ ] Continue displacement-map affine/filterRes pixel reference coverage after CI feedback.
+
+
+## 2026-12-21 — feDisplacementMap fractional filterRes matrix
+
+- [x] Combine non-integer anisotropic filterRes (37×29 over a 44×36 user-space filter region) with a sheared target transform.
+- [x] Compare the complete public Render output against the equivalent (+1,+1) feOffset result.
+- [ ] Validate exact combined HEAD in GitHub Actions Test and Vet.
+- [ ] Continue independent reference checks for map sampling and raster restoration boundaries.
