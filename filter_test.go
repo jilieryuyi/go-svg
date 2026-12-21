@@ -59779,3 +59779,24 @@ func TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform(t *testing.
 		t.Fatal("affine convolution produced an entirely transparent output")
 	}
 }
+
+// TestParseConvolveMatrixAcceptsFiniteKernelCoefficientsOutsideArbitraryCap
+// verifies that finite SVG number values are not rejected by a renderer-specific
+// coefficient threshold. The specification defines real-valued kernel entries;
+// output channel conversion remains responsible for clamping raster values.
+func TestParseConvolveMatrixAcceptsFiniteKernelCoefficientsOutsideArbitraryCap(t *testing.T) {
+	node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+		"order": "2 1",
+		"kernelMatrix": "17 -32",
+	}}
+	kernel, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(node, SVGVersion11)
+	if err != nil {
+		t.Fatalf("parseConvolveMatrix rejected finite kernel coefficients: %v", err)
+	}
+	if columns != 2 || rows != 1 || len(kernel) != 2 {
+		t.Fatalf("parsed kernel shape = %dx%d with %d values, want 2x1 with 2 values", columns, rows, len(kernel))
+	}
+	if kernel[0] != 17 || kernel[1] != -32 {
+		t.Fatalf("parsed kernel = %v, want [17 -32]", kernel)
+	}
+}
