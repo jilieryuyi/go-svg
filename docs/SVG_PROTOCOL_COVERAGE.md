@@ -16179,3 +16179,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Restored the `differsFromPrevious` variable used by the omitted-input SourceGraphic-vs-previous assertion after changing NBSP comparisons to full-image buffer equality.
 - The intermediate exact-head build failed; this repair requires fresh CI before runtime claims.
+
+
+## 2026-12-21 — BackgroundAlpha explicit-raster resampling test (L2515)
+
+- Added a grouped regression in the existing `background_test.go` for direct BackgroundAlpha rasterization with a non-zero device origin and explicit filterRes scaling. It asserts the expected bilinear alpha samples, alpha-only output, source immutability, budget accounting, and cleanup.
+- Test authored; exact-HEAD execution and independent-renderer comparison are pending. No production defect is claimed fixed and no SVG conformance credit is awarded until the test executes successfully and the surrounding SVG 1.1 behavior is checked.
