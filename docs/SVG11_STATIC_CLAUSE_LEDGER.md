@@ -5631,3 +5631,12 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Commit `19aca4c0ee97a62ae40bc8405426c175013130a5` restores the supplemental x/y translation to the host `clipPathUnits="userSpaceOnUse"` matrix. It is not appended to the `objectBoundingBox` path, where instance placement is represented by the measured object bounds.
 - This corrects the previous implementation assumption recorded with commit `183fe049`; that earlier assumption excluded use x/y from the host clip coordinate system and is superseded by the normative SVG 2 rule.
 - Acceptance: production change committed; exact-HEAD tests and Actions pending. Audit and update any legacy reference fixtures that modeled the pre-SVG-2 coordinate behavior.
+
+
+## SVG 2 use host mask supplemental transform
+
+- `svgUseSupplementalTransform` is the shared resolver for the SVG 2 supplemental `use` x/y translation.
+- For `maskUnits="userSpaceOnUse"`, the host mask region matrix includes the supplemental placement after the host transform.
+- For `maskContentUnits="userSpaceOnUse"` (including the initial value), the mask content matrix includes the same placement. `objectBoundingBox` region/content paths intentionally do not append it separately.
+- Production: `ac7de98d954d8e9172924b62fd6c8a7a73bc24dd`; regression: `12afc72676e16c863c57fc1022b131696fb04a1d`. Added pixel-equivalence coverage against a translated group reference in `use_test.go`.
+- Acceptance: exact-commit Go test and Actions status pending. Filter coordinate mapping remains an open audit item.
