@@ -57297,3 +57297,23 @@ func TestDrawFilterRasterPreserveAspectRatioAllSliceAlignments(t *testing.T) {
 		}
 	})
 }
+
+
+// SVG 1.1 7.8: defer is ignored for feImage (it is not an image element).
+func TestDrawFilterRasterPreserveAspectRatioIgnoresDefer(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+
+	plain := image.NewRGBA(image.Rect(0, 0, 8, 6))
+	withDefer := image.NewRGBA(plain.Bounds())
+	if err := drawFilterRaster(plain, src, plain.Bounds(), "xMaxYMin slice"); err != nil {
+		t.Fatalf("drawFilterRaster without defer: %v", err)
+	}
+	if err := drawFilterRaster(withDefer, src, withDefer.Bounds(), "defer xMaxYMin slice"); err != nil {
+		t.Fatalf("drawFilterRaster with defer: %v", err)
+	}
+	if !bytes.Equal(plain.Pix, withDefer.Pix) {
+		t.Fatal("feImage preserveAspectRatio defer changed alignment; SVG 1.1 requires defer to be ignored")
+	}
+}
