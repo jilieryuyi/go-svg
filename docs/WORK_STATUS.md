@@ -2405,3 +2405,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 依据 SVG number-optional-number 与 number-list grammar，第二个 order number 和 kernelMatrix 后续系数必须有 comma-wsp；不能用紧邻的 `+` / `-` 代替分隔符。
 - 将邻接符号的 order/kernel 用例修订为拒绝；保留逗号/空白加显式正负号的合法输入；将 `2 10` 和 `2e0 3` 改为有效 order 测试；删除把系数数量不匹配误判为词法错误的 case。
 - CI #19205（SHA `1730517`）全量测试失败、vet 成功；日志包含多个既有 Use、Filter 渲染/资源预算测试失败，以及已定位的旧 order/list 断言失败。该 run 早于 DEV-015/016 的修订，不能作为当前 SHA 的验收结果。后续仍需精确 SHA 验证。
+
+## 2026-12-22 — DEV-017 非零 SVG 数值下溢防护
+
+- 代码提交：`40e00c9ddb64c9e85e4f4cb80466b71bbe89faaa`，修改 `filter.go` 与既有 `filter_test.go`。
+- `strconv.ParseFloat` 对极小非零数可能返回 `0, nil`；共享 SVG filter number parser 现检查原始 mantissa，若 mantissa 非零而 float64 结果为零则拒绝，避免 divisor 下溢被误判为显式零。
+- 新增 divisor、kernelMatrix 系数和 bias 的 `1e-9999` 回归用例；无新增测试文件。
+- 需重点验证该共享 parser 改动对其他 filter primitive 数值属性无回归。尚无当前 SHA 的测试或 CI 通过证据。
