@@ -61059,3 +61059,32 @@ func TestSVGFilterPrimitiveRegionValidatesBeforeEmptyFilterClip(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGFilterObjectBoundingBoxPartialDefaultsWithNonOriginFilterClip(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "40", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	viewport := image.Rect(0, 0, 80, 60)
+	filterRegion := image.Rect(18, 26, 39, 34)
+	inputRegion := image.Rect(15, 25, 35, 35)
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "25%", "height": "50%",
+	}}
+	got, err := svgFilterPrimitiveRegion(
+		viewport, filterRegion, inputRegion, target, filter, primitive,
+		identity(), nil, 80, 60,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// The input defaults are first clipped in device space, then inverse-mapped
+	// through the target object box. Explicit x/height replace only those
+	// components; omitted y/width retain the clipped input's normalized bounds.
+	want := image.Rect(20, 26, 37, 34)
+	if got != want {
+		t.Fatalf("objectBoundingBox primitive region = %v, want %v", got, want)
+	}
+}
