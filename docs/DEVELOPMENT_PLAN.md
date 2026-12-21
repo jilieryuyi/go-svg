@@ -955,3 +955,12 @@
 - 关键待验证假设收敛为：filter region 的 device/user 坐标边界是否在 nested SVG + composed affine transform 下与背景 frame 的 surface 坐标严格一致；尤其是背景 frame 的区域裁剪发生在 device space，而 filterRes 的输入栅格按 filter region 重采样。应先用最小几何计算与既有像素回归确认两者的实际 bounds / transform，再决定是否需要统一采样入口。
 - CI #19286（SHA 748ed6421e960d4a9f9970e6d78d5dc04f15f12e）仍为 pending；job 157205708463 为 queued，steps 为空。当前没有任何最新 SHA 的测试结果。本轮未修改生产代码，未把推测写成修复。
 - DEV-034 当前进度：CI 失败分类 100%；源码路径复核 100%；根因确认 0%；生产修复 0%；当前 SHA 全量验证 0%。
+
+
+## 2026-12-22 — DEV-035：filterRes 背景输入差异继续收敛
+
+- 最新代码 Run #19286（ID 50925656595，SHA 748ed6421e960d4a9f9970e6d78d5dc04f15f12e）复查仍为 pending；当前 job 列表为空，没有 runner step，因此既不能确认测试失败也不能确认通过。Run #19284 仍是旧 SHA 的失败结果，不能替代当前 SHA 验收。
+- 复核 `svgFilterRegionWithClip`：传入 raster context 的 filter region 已被目标 viewport/device bounds 裁剪；`newSVGFilterRasterExecutionContext` 再做一次相交。因此此前“filterRes 按裁剪区域错误缩放”的猜测暂不成立，避免把这个假设当成根因。
+- 复核 `configureBackgroundRegion` / `backgroundPixelInRegion` / `compositeSurfaceOverBackground`：背景区域在容器 transform 下先映射为 device bounds，再通过逆矩阵逐像素判断；Filter 输入重采样使用 rasterToUser。两条链路仍需在相同 nested SVG + affine fixture 上对照边界采样点，尤其检查 region clip 的像素中心判定与 filterRes 双线性采样是否采用一致的 coverage 语义。
+- DEV-035 当前状态：调用链复核 100%；关键像素/矩阵对照 0%；根因确认 0%；生产修复 0%；精确 SHA CI 验收 0%。本轮不改生产代码、不改 golden 值。
+- 下一步：从 background_test.go 已有 `TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes` 与 `TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions` 扩展一个最小 nested SVG + affine + non-zero device origin 对照子用例；与 BackgroundImage/BackgroundAlpha 同一 raster coordinate path 做逐像素差异定位。测试继续放在 background_test.go / filter_test.go 现有模块文件。
