@@ -3546,3 +3546,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added tests for normalized objectBoundingBox fractions, fractional user-space geometry, the resulting adjusted frequency, and rendered periodicity over a fractional primitive-space period. Tests remain grouped in `filter_test.go`.
 - **Validation:** source/test changes are committed on main. GitHub Actions latest run #50884026543 is pending with no job records; no test pass is claimed. Several intermediate runs were cancelled as newer commits arrived.
 - **Next:** validate numeric bounds for extreme tile/frequency products; resolve omitted primitive components from the exact input-subregion metadata instead of the raster AABB; then compare full SVG render output across affine transforms and filterRes densities.
+
+## L2862 — public affine Stitch primitive-sample invariance (2026-12-22)
+
+- Added `TestSVGFilterTurbulenceStitchAffineScalePreservesPrimitiveSamples` to the existing `filter_test.go`; no new test file.
+- The public `Render` regression compares an untransformed 8×6 reference with a 2×-scaled 16×12 target at matching primitive-space sample coordinates. It checks both default rasterization and explicit identity `filterRes="16 12"`.
+- The fixture uses `primitiveUnits="userSpaceOnUse"`, an explicit non-origin-independent 8×6 Stitch tile, fractional base frequencies, multiple octaves, and a fixed seed. It exercises the production transform composition, Stitch tile setup, and filterRes invocation path together rather than only testing the noise lattice helper.
+- **Validation:** committed as `2e42accd76b80e3ac371007bf21e803685807753`; no local Go execution is claimed. The exact-head Actions lookup has not returned a run yet. Keep Test/Vet and renderer comparison pending until evidence is available.
+- **Next:** inspect exact-head CI as soon as it appears; correct any compile or pixel-oracle failure. Then add rotated/sheared public-render invariance with a coordinate-matched oracle and continue resolving omitted Stitch tile components from pre-rasterization input-subregion geometry.
