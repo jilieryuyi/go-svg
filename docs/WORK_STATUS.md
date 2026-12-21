@@ -1322,3 +1322,12 @@ Last updated: 2026-12-21
 - Remaining failures span distinct groups: BackgroundAlpha/SourceAlpha retry publication, nested backdrop and Pattern cache isolation, transformed backdrop sampling and primitive regions, and ClipPath/`<use>` geometry/cascade/reference limits.
 - Next: use #18804's exact-SHA log to determine whether the corrected allocation tests hit the intended budget boundary, then isolate retry publication separately. No production ownership changes until the failing path is established.
 
+
+
+## L2593 — Exact-SHA validation of repeated BackgroundAlpha expectation (2026-12-21)
+
+- Run #18803 (`0421e226`) failed overall, but its failure list no longer includes `TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization`. The expected alpha correction is therefore validated by CI for that focused test.
+- #18803 predates the allocation-fixture changes in `cc998f3a`; its remaining retry failures do not evaluate that later patch.
+- Run #18804 (`cc998f3a`) remains in Go Test at the latest poll. Await its exact-SHA result before marking the allocation fixture correction complete.
+- Broad backdrop scope/cache, transformed sampling, primitive subregion, ClipPath and `<use>` failures remain open.
+
