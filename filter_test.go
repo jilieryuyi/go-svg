@@ -57390,3 +57390,45 @@ func TestDrawFilterRasterEmptySourceRejectsInvalidPreserveAspectRatioTransaction
 		t.Fatal("invalid preserveAspectRatio modified the destination")
 	}
 }
+
+
+// SVG presentation attributes use XML whitespace (space, tab, CR, LF), not
+// Go's broader Unicode whitespace classification. Omitted/empty values use
+// the initial value xMidYMid meet.
+func TestDrawFilterRasterPreserveAspectRatioDefaultAndSVGWhitespace(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+
+	want := image.NewRGBA(image.Rect(0, 0, 8, 6))
+	if err := drawFilterRaster(want, src, want.Bounds(), "xMidYMid meet"); err != nil {
+		t.Fatalf("draw explicit default: %v", err)
+	}
+	for _, value := range []string{"", " ", "\\t", "\\r\\n", " \\txMidYMid\\r\\nmeet "} {
+		t.Run(fmt.Sprintf("%q", value), func(t *testing.T) {
+			got := image.NewRGBA(image.Rect(0, 0, 8, 6))
+			if err := drawFilterRaster(got, src, got.Bounds(), value); err != nil {
+				t.Fatalf("drawFilterRaster(%q): %v", value, err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatalf("default preserveAspectRatio %q differs from xMidYMid meet", value)
+			}
+		})
+	}
+}
+
+// NBSP is not XML whitespace and must not split a preserveAspectRatio token.
+func TestDrawFilterRasterPreserveAspectRatioRejectsUnicodeWhitespace(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 3))
+	for i := range dst.Pix {
+		dst.Pix[i] = 0x5a
+	}
+	before := append([]byte(nil), dst.Pix...)
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	if err := drawFilterRaster(dst, src, dst.Bounds(), "xMidYMid\\u00a0meet"); err == nil {
+		t.Fatal("NBSP must not be accepted as SVG preserveAspectRatio whitespace")
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("invalid Unicode whitespace modified the destination")
+	}
+}
