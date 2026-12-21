@@ -2788,7 +2788,7 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 	region = region.Intersect(dst.Bounds())
 	bounds := src.Bounds()
 
-	fields := strings.Fields(strings.TrimSpace(preserveAspectRatio))
+	fields := strings.FieldsFunc(preserveAspectRatio, func(r rune) bool { return r == ' ' || r == '\t' || r == '\n' || r == '\r' })
 	deferred := len(fields) > 0 && fields[0] == "defer"
 	if deferred {
 		fields = fields[1:]
