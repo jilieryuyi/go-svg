@@ -1786,3 +1786,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - Run #19046 (`50855617236`) is now in progress on test commit `b345657d`. Test job `156964341161` has passed checkout and Go setup and is executing Test; Vet remains pending. Job logs are not yet downloadable while execution continues.
 - The test fixture correction is implemented but still unverified. Do not mark REC-04 complete until exact-source Test and Vet finish. Continue with evidence-led fixes after inspecting this run's output.
+
+
+### Background affine filterRes follow-up — 2026-12-22
+
+- Historical Run #19041 confirms device-raster controls pass while affine nested-SVG filterRes cases fail for both BackgroundAlpha and BackgroundImage. Representative BackgroundAlpha mismatch: actual (72,92,0,164), expected (128,64,0,192); dual-input coverage also changes a pixel outside the transformed region.
+- Source review isolated separate BackgroundImage and BackgroundAlpha rasterization paths that share the raster transform but independently perform bilinear sampling. Root cause is not yet proven. Next: add a grouped same-sample diagnostic to existing background_test.go; avoid broad resampler changes until the mismatch is isolated.
+- Exact-source retry-fixture CI #19046 remains in progress, so REC-04 is not accepted.

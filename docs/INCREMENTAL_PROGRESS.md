@@ -3190,3 +3190,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Exact source/test commit `b345657d` is now executing in Run #19046 (`50855617236`). Test job `156964341161` has completed checkout and Go setup and is currently in Test; Vet and diagnostics upload remain pending.
 - No log is available until the running job publishes it. Keep the inherited-style test fixture correction marked implemented-unverified; do not claim success.
 - Continue with the exact-head outcome before selecting a production fix. Old Run #19041 failures remain historical and are not a current-source verdict.
+
+
+## L2658 — Affine filterRes backdrop mismatch: evidence and next probe (2026-12-22)
+
+- Run #19041's detailed assertions show the affine BackgroundAlpha case passes without filterRes but fails with both filterRes=8x8 and anisotropic filterRes=13x11: transformed interior pixel actual (72,92,0,164) versus expected (128,64,0,192). The matching BackgroundImage test also returns colored pixels where opaque black is expected. The dual-input test leaks outside the transformed region.
+- Current path reviewed: BackgroundImage uses invocation.materializeDeviceInput → resampleFilterSurfaceToRaster; BackgroundAlpha uses makeBackgroundAlphaRasterSurface with a parallel bilinear sampler; output returns through resampleFilterSurfaceToDevice. A global resampler change is unsafe because it would affect every filter primitive/input.
+- Next: add a small grouped diagnostic in background_test.go to compare alpha channels of the two input paths at the same raster coordinates and record mapped device sample centers / explicit-region membership. Then patch only the divergent mapping or clipping stage. No production fix is accepted yet.
+- Run #19046 (50855617236) remains in progress on b345657d; the active Test job log is still unavailable. REC-04 remains implemented-unverified.

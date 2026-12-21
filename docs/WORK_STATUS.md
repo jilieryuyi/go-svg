@@ -1917,3 +1917,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19046 (`50855617236`) is **in progress** for exact source/test SHA `b345657d8180d384b58435a33af6cb532196ad16`. Test job `156964341161` is running after successful checkout and Go setup; Vet is pending.
 - This is the first execution observed for the corrected Pattern retry fixture. It is not yet a pass. No production code changed in this checkpoint; main HEAD is updated only by this documentation entry.
 - Next: inspect exact run output after completion. If fixture passes, resume a narrowly scoped Background snapshot/retry defect using current-source evidence. Protocol coverage remains unquantified.
+
+
+## L2633 — Focused Filter investigation
+
+- Inspected the exact old-run assertions for affine nested-SVG Background inputs. filterRes variants fail while device-raster controls pass; BackgroundAlpha actual pixel (72,92,0,164) differs from expected (128,64,0,192), and BackgroundImage returns non-black output at a location expected to be black. A dual-input assertion shows contribution outside the transformed region.
+- Code path comparison: BackgroundImage is materialized via materializeDeviceInput; BackgroundAlpha is separately bilinear-sampled in makeBackgroundAlphaRasterSurface; both ultimately use the same svgFilterRasterSpace and output resampling. Need a same-raster-coordinate diagnostic to determine whether the divergence is sample phase or transformed-region clipping before touching shared sampling code.
+- No production code changed in this checkpoint. Next implementation step is a compact diagnostic/regression in existing background_test.go, then a scoped fix. #19046 still runs Test on b345657d with no downloadable active log; no exact-head green result.
