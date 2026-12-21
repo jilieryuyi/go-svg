@@ -61216,3 +61216,34 @@ func TestSVGFilterPrimitivePartialDefaultsInverseMapSkewedInputRegion(t *testing
 		t.Fatalf("skewed partial primitive region = %v, want %v", got, want)
 	}
 }
+
+func TestSVGFilterPrimitivePartialDefaultsInverseMapRotatedSkewedFractionalTransform(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "100", "height": "100",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "6",
+	}}
+	// Independent cross-axis terms combine rotation-like orientation,
+	// non-uniform scaling, skew, and fractional translation.
+	transform := matrix{a: 0.25, b: 2, c: -0.5, d: 0.75, e: 10.25, f: 5.5}
+	viewport := image.Rect(0, 0, 100, 100)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, image.Rect(10, 20, 30, 40),
+		target, filter, primitive, transform, nil, 100, 100,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// Inverse-mapped input bounds are approximately
+	// x=[5.9474,27], y=[-30.2105,7.6842]. Explicit x=6 replaces
+	// only x; transforming the inherited y/width/height gives fractional
+	// device edges that are rounded outward and clipped to the viewport.
+	want := image.Rect(7, 0, 33, 66)
+	if got != want {
+		t.Fatalf("rotated/skewed partial primitive region = %v, want %v", got, want)
+	}
+}
