@@ -720,3 +720,12 @@
 - 复核 SVG meet 对齐几何：视口 30×30、viewBox 12×8，meet 后内容为 30×20。xMinYMin 将内容贴齐上边缘（上边缘应绘制、下方留白）；xMidYMid 上下留白；xMaxYMax 将内容贴齐下边缘（下边缘应绘制、上方留白）。旧断言错误地要求六个探针全部透明。
 - 测试修正提交：`0cfa358c56efca7573fea51d5d0df61962f0e2c8`。在原 `use_test.go` 测试内按三种对齐方式分别断言绘制边缘与留白边缘；不更改生产代码、不新增测试文件。
 - 验收状态：这是对测试规范预期的修正，仍需当前 HEAD Actions 验证；不能将历史 run 当作本次通过证据。
+
+
+## 2026-12-22 增量检查点：修正 overflow 继承测试的无效父元素
+
+- 历史 Run #19247 的 `TestUseNestedSVGViewportOverflowComputedValueResolution/inherit_visible_from_parent_group` 在 viewport 外侧采样失败。源码核对发现测试父元素写为 `<g overflow="visible">` / `<g overflow="hidden">`，但 SVG 1.1 §6.17 的 `overflow` 属性适用元素是建立 viewport 的 `svg`、`symbol`、`image`、`foreignObject` 等，不包括 `g`。因此在子 SVG 使用 `overflow="inherit"` 时，父 g 上的属性并非有效 presentation attribute，测试并没有构造规范定义的继承场景。
+- 修正：将测试 wrapper 改为 `<svg width="100%" height="100%" overflow="visible|hidden">`，让父级成为有效 viewport 元素，并保持 100% 尺寸以沿用 containing viewport 基准。只改现有 `use_test.go`，不新增测试文件、不改生产实现。
+- 提交：`f50f30d40099d8c388496ee79ed60a9749f49927`。
+- 验收：规范适用元素源码审查完成；Go focused/full test 尚未运行。该测试修正必须由精确 SHA 的 Actions 结果确认。
+- 同期生产修复 `183fe049c5cf9e1822faed1792fbb5c8f4cdce08` 移除了 use 宿主 userSpaceOnUse clipPath 的重复 x/y 平移；历史日志中 sibling host clips、child/host intersection、non-zero viewBox clip child 等失败都与这一偏移路径吻合。当前精确代码测试 SHA 尚未获得 CI 结果，不提前关闭。
