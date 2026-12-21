@@ -12187,9 +12187,9 @@ func svgGeometryProperty(n *svgNode, key string) string {
 	var ok bool
 	if geometryProperty && !svgGeometryCSSPropertyApplies(n, key) {
 		// CSS geometry-property applicability is narrower than the SVG XML
-		// presentation-attribute map (notably <use>, <symbol>, and nested
-		// <svg> sizing). Ignore CSS declarations on these hosts but preserve
-		// their explicitly supported XML geometry attributes.
+		// presentation-attribute map. In particular, <use> accepts CSS
+		// width/height but keeps x/y as XML-only geometry; <symbol> and nested
+		// <svg> sizing also retain their element-specific applicability.
 		if !svgGeometryPresentationAttributeApplies(n, key) {
 			return ""
 		}
