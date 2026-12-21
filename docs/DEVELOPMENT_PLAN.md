@@ -169,3 +169,12 @@
 
 
 - DEV-010 follow-up: helper name collision risk reduced in `b672275ddeb2d5d5737755737f08bbb43110e22d`. Run #19199 was cancelled before job creation; no pass/fail result exists. Do not mark the parser matrix complete until a runner-backed exact-head run executes.
+
+
+### DEV-011：feConvolveMatrix kernelUnitLength 词法与正值矩阵
+
+- 状态：**测试已提交；执行/CI 待验证**
+- 提交：`95f415f2d8ba23f5477ebd0176bd341ceb5488b4`。
+- 在既有 `filter_test.go` 增加集中测试：单值扩展为双轴、逗号/逗号空白分隔、非对称小数、科学计数法；拒绝零/负轴、缺失项、重复逗号、额外分量、无分隔符符号拼接、单位后缀与 NaN；验证属性省略时默认 (1,1) 且 specified=false。
+- 不改生产代码、不新增测试文件；本项仅补齐 parser 词法/值域回归，不代表运行链路验收。
+- 验收：gofmt、聚焦测试、全量测试、vet 和精确 HEAD CI；若发现规范/实现不一致，再增量修复。
