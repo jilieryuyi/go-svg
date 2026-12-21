@@ -505,3 +505,11 @@
 - Implementation and test commits: `8d46efc9931e9816c83a7ac12ffaecaa98811daf`, `0fbf0bd17d4e48a3f9bce38b04737ff4503cf549`, `b5019f54e133822147a28b241bb3fb9ec8be99da`, `3dd297acd50c00d89cd0aee2158e50accf3b2a1d`.
 - Status: implementation and regression authored/committed; exact-HEAD Go Test, Vet, and independent renderer comparison pending. SVG conformance acceptance remains open.
 - Next: audit invocation close/release ordering and built-in input behavior after source lifetime ends; continue the SVG Filter Effects conformance matrix.
+## L2565 — Reject unavailable SourceGraphic lookups consistently (2026-12-21)
+
+- Found that `lookup("SourceGraphic")` returned `nil, nil` when the built-in input had not been initialized or had already been released. This differed from `SourceAlpha`, which reports an unavailable-input error, and allowed a missing required input to appear successfully resolved.
+- Updated the SourceGraphic lookup branch to return an explicit unavailable-input error when its storage is absent.
+- Added a focused regression in the existing `filter_test.go` covering both built-ins before initialization and SourceGraphic after early release.
+- Implementation/test commits: `e9a19247a8bb73ddd90ee378bcaa2f94fafe87c8`, `8aecc065463e58f3d4b779f82feabe75ad0cf49f`.
+- Status: implementation and regression authored/committed; exact-HEAD Go Test, Vet, and independent renderer comparison pending. Conformance acceptance remains open.
+- Next: audit built-in input resolution through the dependency planner and verify no legitimate optional-input fallback depends on nil-success semantics.
