@@ -61319,3 +61319,46 @@ func TestSVGFilterBlendStandardInputWidensNamedInputDefaultSubregion(t *testing.
 		t.Errorf("named-result contribution at (4,2) = %#v, want opaque blue where narrow input exists", center)
 	}
 }
+
+// L2561: standard-input widening is shared by the other multi-input
+// primitives, not only feBlend. Keep render-level checks for feComposite
+// and feMerge beside the feBlend regression in this module's test file.
+func TestSVGFilterCompositeAndMergeStandardInputsWidenNamedInputRegion(t *testing.T) {
+	cases := []struct {
+		name, primitive string
+	}{
+		{
+			name: "feComposite",
+			primitive: `<feComposite in="narrow" in2="SourceGraphic" operator="over"/>`,
+		},
+		{
+			name: "feMerge",
+			primitive: `<feMerge><feMergeNode in="narrow"/><feMergeNode in="SourceGraphic"/></feMerge>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4">
+				<defs><filter id="mixed-standard-input" filterUnits="userSpaceOnUse"
+					x="0" y="0" width="10" height="4" primitiveUnits="userSpaceOnUse">
+					<feFlood flood-color="blue" x="4" y="1" width="2" height="2" result="narrow"/>
+					%s
+				</filter></defs>
+				<rect width="10" height="4" fill="red" filter="url(#mixed-standard-input)"/>
+			</svg>`, tc.primitive)
+			img, err := Render([]byte(source), Options{Width: 10, Height: 4})
+			if err != nil {
+				t.Fatalf("Render mixed named/standard %s inputs: %v", tc.name, err)
+			}
+			for _, x := range []int{1, 8} {
+				got := img.RGBAAt(x, 2)
+				if got.A < 250 || got.R < 250 || got.B > 5 {
+					t.Errorf("SourceGraphic contribution outside named input at x=%d = %#v, want opaque red", x, got)
+				}
+			}
+			if got := img.RGBAAt(4, 2); got.A < 250 {
+				t.Errorf("named/standard input overlap = %#v, want opaque output", got)
+			}
+		})
+	}
+}
