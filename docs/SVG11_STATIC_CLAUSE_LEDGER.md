@@ -5482,3 +5482,11 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - The test renders equivalent primitive-space sample coordinates through two different affine raster scales (0.5 and 0.25) and compares final RGBA values with fractional primitive tile bounds and four Stitch octaves.
 - Together with the affine raster seam test, this covers two distinct observable invariants: periodic tile-edge continuity and raster-density-independent sampling at equivalent primitive coordinates.
 - Both tests remain unexecuted pending CI capacity; no production change or conformance-complete claim is made.
+
+
+## SVG 2 use viewport sizing — CSS math integration (2026-12-22)
+
+- Added `TestUseSymbolStylesheetCSSMathDimensionsMatchExplicitViewport` in existing `use_test.go`.
+- Verifies stylesheet-computed `calc(50% - 10px)` and `min(50%, 20px)` dimensions are used for a referenced symbol viewport and produce the same raster as explicit 40×20 dimensions.
+- This is integration evidence for the SVG 2 use width/height geometry properties and CSS computed-value path; it does not establish complete `use` conformance.
+- Await focused/full test, vet, and exact-head CI.
