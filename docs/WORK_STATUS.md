@@ -954,3 +954,11 @@ Last updated: 2026-12-21
 - Exact-head Run #18747 (ID `50712507620`) is pending. Run #18746 for L2546 was cancelled by this subsequent push; no pass/fail evidence.
 - L2547: authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Overall SVG 100% coverage is not achieved.
 - Next: rotated inherited defaults, singular-transform error handling, and empty/degenerate input subregions.
+
+## 2026-12-21 — L2548 development checkpoint
+
+- Active branch: `main`; latest code-bearing commit: `2cd2ae702c80f8d17b70508ff95b69837cf115d3`.
+- Added one rotated inverse-default regression case in existing `filter_test.go`; no new test file or production change.
+- L2547 Run #18747 (ID `50712507620`) was pending before this later push; recheck its final state. L2548 exact-head CI result is pending discovery.
+- L2548: authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Overall SVG protocol 100% coverage is not achieved.
+- Next: singular/non-invertible transforms, empty input, degenerate input, and filterRegion clipping edge cases.
