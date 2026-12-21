@@ -16848,3 +16848,8 @@ The SVG 2 `preserveAspectRatio` value is read from the XML attribute; it is not 
 - Allocation/reuse fixtures now exercise legal nested child clipping via shape children rather than invalid direct container children.
 - Fractional nested viewport placement may yield a narrow antialias fringe at a clip boundary; the regression now bounds this fringe (64/255) instead of asserting zero alpha at a partially covered device pixel.
 - Source commits: `9f8cce90`, `e0d0a60f`, `87a9ec7f`. Exact-head CI #19034 pending; these items are not marked executed/complete yet.
+
+
+## Transformed ClipPath fixture note — 2026-12-22
+
+The skewX, skewY, and centered-rotation regression fixture now translates the transformed clip geometry into the target regions being sampled. The previous test placed geometry at the origin while asserting offset target bands; this was a fixture-coordinate mismatch, not evidence of a production transform defect. Commit `49bb04194667113558f15f1e74b2188c3c7c004a`; exact-head CI #19035 pending.
