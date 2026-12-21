@@ -2750,7 +2750,7 @@ func TestSVG11RequiredFeaturesUsesWhitespaceSeparatedAllOfSemantics(t *testing.T
 		{name: "case sensitive feature URI", value: "http://www.w3.org/TR/SVG11/feature#shape", want: false},
 		{name: "empty list", value: "", want: false},
 		{name: "whitespace only list", value: " \t\r\n ", want: false},
-		{name: "form feed is not list-of-strings whitespace", value: shape + "\\f" + shape, want: false},
+		{name: "form feed is not list-of-strings whitespace", value: shape + "\f" + shape, want: false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -2766,7 +2766,7 @@ func TestSVG11RequiredExtensionsUsesXMLWhitespaceSeparators(t *testing.T) {
 	if !requiredExtensionsSupported("urn:extension:one", supported) {
 		t.Fatal("single supported extension should match")
 	}
-	if requiredExtensionsSupported("urn:extension:one\\furn:extension:one", supported) {
+	if requiredExtensionsSupported("urn:extension:one\furn:extension:one", supported) {
 		t.Fatal("form feed must not split an SVG list-of-strings value")
 	}
 }

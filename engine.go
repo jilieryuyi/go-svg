@@ -12420,7 +12420,7 @@ func systemLanguageMatches(value string, preferred []string) bool {
 }
 
 func isSVGWhitespace(r rune) bool {
-	return r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == '\f'
+	return r == ' ' || r == '\t' || r == '\n' || r == '\r'
 }
 
 // requiredExtensionsSupported implements the all-of test for SVG extension

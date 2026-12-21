@@ -421,3 +421,8 @@ A targeted conformance audit found that the shared whitespace predicate also tre
 Normative references: [SVG 1.1 §5.8.3](https://www.w3.org/TR/SVG11/struct.html#RequiredFeaturesAttribute), [SVG 1.1 Basic Data Types — list-of-strings](https://www.w3.org/TR/SVG11/types.html).
 
 **Classification:** implementation and regression tests committed; exact-HEAD CI pending.
+
+
+### L2504 correction — enforce the four-character separator in code and runtime tests (2026-12-21)
+
+A source review caught that the first L2504 patch updated the ledger and introduced intended regression cases but its escaped source replacement did not actually remove form-feed from the predicate, and the test literals initially represented backslash-plus-f rather than a form-feed. This corrective commit changes the predicate to the exact four XML list-of-strings separators and makes both tests construct an actual U+000C form-feed at runtime. L2504 remains unverified until CI completes.

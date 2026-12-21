@@ -821,3 +821,6 @@ Last updated: 2026-12-21
 - Corrected conditional-processing tokenization to use the four SVG list-of-strings whitespace characters, excluding form-feed.
 - Added grouped `requiredFeatures` and `requiredExtensions` regressions in `svg2image_test.go`.
 - Exact-HEAD CI pending.
+
+
+- L2504 correction: fixed an escaping mistake in the prior edit; source now excludes form-feed and regressions contain actual U+000C at runtime. Awaiting exact-HEAD CI.

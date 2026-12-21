@@ -1499,3 +1499,6 @@
 - Corrected the feature/extension list separator predicate: only U+0020, U+0009, U+000A, and U+000D are separators; form-feed is not.
 - Added regressions for both `requiredFeatures` and `requiredExtensions` so form-feed cannot split URI tokens.
 - **Status:** implementation and tests committed; exact-HEAD CI pending. SVG 1.1 overall coverage remains unchanged pending the run.
+
+
+- **L2504 correction:** follow-up source inspection found the initial edit had not changed the predicate and the test literals were over-escaped. Corrected the implementation and test literals in the subsequent commit; verify the exact final HEAD before marking complete.
