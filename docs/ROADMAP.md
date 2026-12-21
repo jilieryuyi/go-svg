@@ -1128,3 +1128,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [x] Add grouped XML-whitespace acceptance and NBSP rejection cases for all listed attribute families.
 - [ ] Validate the combined HEAD with Actions Test and Vet.
 - [ ] Continue convolve kernel sampling, edge-mode, and color-space conformance review.
+
+
+## 2026-12-21 — feConvolveMatrix kernelUnitLength grammar
+
+- [x] Cover positive scalar and anisotropic KUL values, both accepted separators, and exponent notation.
+- [x] Cover non-positive values, malformed lists, excess components, suffixes, non-finite values, overflow, and underflow.
+- [ ] Validate the accumulated main HEAD with GitHub Actions Test and Vet.
+- [ ] Continue independent sampling checks for KUL combined with fractional filterRes.

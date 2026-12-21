@@ -1977,3 +1977,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added one grouped regression to lock that behavior down: acceptance across numeric/list/enumerated attributes and rejection of NBSP padding for every supported attribute family.
 - Kept coverage in filter_test.go; no production parser changes and no new test files.
 - Exact-head Actions validation remains pending; no local Go execution is claimed.
+
+
+## 2026-12-21 — feConvolveMatrix kernelUnitLength numeric grammar
+
+- Added grouped parser tests for positive scalar and anisotropic values, comma/whitespace separators, and signed exponent forms.
+- Added rejection cases for zero/negative axes, malformed separators, excess components, unit suffixes, NaN/Infinity, overflow, and underflow.
+- Kept coverage in filter_test.go; no new test file and no production parser changes.
+- Actions validation for this combined development head is pending.

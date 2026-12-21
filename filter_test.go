@@ -4262,6 +4262,51 @@ func TestParseConvolveMatrixAttributesUseXMLWhitespaceOnly(t *testing.T) {
 	}
 }
 
+func TestParseConvolveKernelUnitLengthNumberGrammar(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		raw string
+		wantX, wantY float64
+		wantErr bool
+	}{
+		{name: "single positive number", raw: "1.25", wantX: 1.25, wantY: 1.25},
+		{name: "comma separated anisotropic values", raw: "0.5, 2.25", wantX: 0.5, wantY: 2.25},
+		{name: "whitespace separated anisotropic values", raw: "0.5 2.25", wantX: 0.5, wantY: 2.25},
+		{name: "signed exponent values", raw: "+2e-1 -3e+0", wantX: 0.2, wantY: -3, wantErr: true},
+		{name: "zero", raw: "0", wantErr: true},
+		{name: "negative", raw: "-1", wantErr: true},
+		{name: "zero second axis", raw: "1 0", wantErr: true},
+		{name: "negative second axis", raw: "1 -2", wantErr: true},
+		{name: "repeated comma", raw: "1,,2", wantErr: true},
+		{name: "trailing comma", raw: "1,2,", wantErr: true},
+		{name: "third component", raw: "1 2 3", wantErr: true},
+		{name: "unit suffix", raw: "1px", wantErr: true},
+		{name: "NaN", raw: "NaN", wantErr: true},
+		{name: "infinity", raw: "Infinity", wantErr: true},
+		{name: "overflow", raw: "1e9999", wantErr: true},
+		{name: "underflow", raw: "1e-9999", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			x, y, specified, err := parseConvolveKernelUnitLength(&svgNode{attrs: map[string]string{
+				"kernelUnitLength": tc.raw,
+			}})
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("parseConvolveKernelUnitLength(%q) = (%v,%v,%v,nil), want error", tc.raw, x, y, specified)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parseConvolveKernelUnitLength(%q): %v", tc.raw, err)
+			}
+			if !specified || x != tc.wantX || y != tc.wantY {
+				t.Fatalf("parseConvolveKernelUnitLength(%q) = (%v,%v,%v), want (%v,%v,true)",
+					tc.raw, x, y, specified, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}
+
 func TestParseConvolveMatrixRejectsMalformedCommaSeparatedKernelValues(t *testing.T) {
 	for _, raw := range []string{
 		",1 0 0 1",
