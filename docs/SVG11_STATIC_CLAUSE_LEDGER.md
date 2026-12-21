@@ -5648,3 +5648,13 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Regression `TestUseUserSpaceOnUseFilterRegionIncludesHostXYTranslation` compares a positioned use host against an explicitly translated group using a userSpaceOnUse feFlood filter.
 - Production: `3841b78b47130d39e31329added6a5255863b192`; tests: `bc22f2b4f70a6f629b003c8b42e1a040ab2384ff`.
 - Acceptance: exact-SHA CI pending. Remaining audit: filter primitive user-space sampling (especially feTurbulence), objectBoundingBox non-duplication, and percentage/font-relative x/y.
+
+
+## SVG 2 use host transform in filter primitive coordinate systems
+
+- `svgFilterUserSpaceTargetMatrix` centralizes the user-space mapping for a filter target: parent matrix × host transform × (for `use`) supplemental x/y translation. It is used for userSpaceOnUse filter region mapping, explicit primitive subregions, and primitive sampling/vector transforms.
+- `convolvePrimitiveUnitMatrix` now also composes the host transform for objectBoundingBox primitiveUnits before the object-box mapping. For a `use` target, `nodeGeometryBounds` already includes the supplemental x/y placement in the instance bounds; x/y must not be appended again in this branch.
+- Production commits: `e480a549acfcb9cbec9cc928e067f2901b8527c6`, `37b6bc779868c75bf7f62f14d4c37ce38ea00090`.
+- Added pixel-equivalence regressions in `use_test.go`: `TestUseUserSpaceOnUseFilterPrimitiveRegionIncludesHostTransform`, `TestUseUserSpaceOnUseFilterTurbulenceSamplingIncludesHostTransform`, and `TestUseObjectBoundingBoxFilterTurbulenceIncludesPlacementExactlyOnce`.
+- Test commits: `a8a3acfde6c0acd2bcca2fc82c3a6f5495cb9a69`, `348fa6bb49d224b243262a05d9b4af4dcbcb3ae4`.
+- Acceptance remains pending until Go Test and Go Vet logs are available for the exact test commit.
