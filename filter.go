@@ -1091,8 +1091,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// The nested SVG's legacy clip and viewport overflow are post-filter
 		// clipping effects. Keep the complete SourceGraphic while evaluating
 		// primitives, then apply these clips to the final filter result.
-		nestedViewportClip = physicalWidth > 0 && physicalHeight > 0 &&
-			(nestedSVGViewportClipsOverflow(n) || strings.EqualFold(strings.TrimSpace(groupStyle.clip), "auto"))
+		nestedViewportClip = physicalWidth > 0 && physicalHeight > 0 && nestedSVGViewportClipsOverflow(n)
 		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 		if hasViewBox {
