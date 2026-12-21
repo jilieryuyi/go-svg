@@ -2067,3 +2067,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - CI status at checkpoint: exact test commit run lookup returned Run #19075 (pending/no conclusion); the SHA-isolated workflow commit lookup returned Run #19076 (queued/no conclusion). No Test/Vet success is claimed until job steps complete.
 - Validation status: test authoring 100%; runtime Test/Vet 0% pending exact-head execution; independent renderer 0%; protocol acceptance open. No global coverage percentage is claimed.
 - Next: continue the Filter Effects subregion matrix with objectBoundingBox clipping against non-origin Filter Regions, including partially explicit coordinates and fractional transformed boundaries. Inspect exact-head Test and Vet jobs; fix real failures without pausing implementation.
+
+## L2552 — objectBoundingBox partial defaults under non-origin Filter clipping (2026-12-22)
+
+- Added `TestSVGFilterObjectBoundingBoxPartialDefaultsWithNonOriginFilterClip` to existing `filter_test.go`; no new test file.
+- The fixture combines a non-origin target bounding box, `primitiveUnits="objectBoundingBox"`, a non-origin Filter Region, fractional device-space input bounds, independently explicit `x`/`height`, and omitted `y`/`width`. It verifies input clipping occurs in device space before inverse mapping to object-box coordinates, then explicit components override only their own defaults.
+- Test commit: `1af1b0077e6b3d5a9c89de248d12996dd21dcfd6`.
+- Exact-head CI lookup: Run #19077 queued/pending. Test/Vet are pending until jobs actually execute; no runtime pass or independent-renderer parity is claimed.
+- Status: test authoring 100%; runtime Test/Vet 0%; reference renderer 0%; protocol acceptance open. No global coverage percentage is claimed.
+- Next: extend the same grouped matrix to non-uniform target transforms and fractional transformed Filter Region edges; inspect exact-head CI and repair concrete failures.
