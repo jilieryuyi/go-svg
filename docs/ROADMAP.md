@@ -2017,3 +2017,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | 仿射 filterRes BackgroundAlpha/Image | 根因未定位 | 25% | 继续分解输入 raster、primitive output、device reconstruction、clip/composite |
 
 最新代码测试 SHA `00127c83bf090f6e634d07bf3490cc3f48e95a4a` 对应 Run #19070（ID 50865394624，Pending）。Run #19068 和 #19069 已取消；Run #19065（旧 SHA `318f3508`）仍 queued。取消/排队/无 Job 均不计为通过。
+### 2026-12-22 追加：unavailable Background snapshot 失败回滚
+
+| 计划项 | 状态 | 完成度 | 说明 |
+|---|---|---:|---|
+| unavailable new-scope 的 child canvas snapshot 成功隔离 | 已实现，待 CI | 90% | feImage 在 available=false 时仍隔离 child-paint canvas，且不把 Background 输入错误标记为可用 |
+| unavailable new-scope 的 snapshot 二次分配失败回滚 | 回归测试已提交，待 CI | 95% | 第一张 lazy owner canvas 成功、第二张 snapshot surface 因预算失败时，检查 surface/release/generation/像素预算完整回滚 |
+
+测试 SHA：11c80d61e146696cadfc26b0d8b004955fe5983c；进度文档提交：bc919d350f10ccb479918a81d40b24e7dc7e5e8f。CI 未完成前不得将上述条目标为验收通过。
