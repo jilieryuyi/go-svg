@@ -3099,3 +3099,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19039 (`50851817682`) for the affine parity fixture was **cancelled** when the newer source commit superseded its pending slot. The fixture is included in the later exact-head run.
 - Run #19040 (`50852272711`) for `d1526cd9b7bbdabfcf20e2f67c0a70fdef2920f0` is **pending**. It includes both the affine parity test and the nested SVG viewport publication fix.
 - This is an execution queue update only. Neither REC-02 nor REC-03 is complete until #19040 (or a later exact-head run containing both changes) finishes with Test and Vet passing.
+
+
+## L2646 — Nested feImage/Pattern diagnostics and BackgroundAlpha expectation correction (2026-12-22)
+
+- Re-read the full #19037 CI failure log rather than relying on aggregate failure counts. `TestFeImageNestedContextualPatternFilterReadsBothBackgroundInputs` failed specifically because transparent Pattern gaps became transparent in the nested filter result, while the test expected the unfiltered blue SourceGraphic to remain visible.
+- The fixture's filter explicitly executes `feComposite operator="in"` with `BackgroundAlpha` as the second input. In a transparent Pattern gap, BackgroundAlpha is zero, so this operation removes SourceGraphic there. The previous test expectation contradicted the primitive's alpha-gating semantics. Updated the assertion in the existing `background_test.go` to require transparent output in those gaps while retaining the check that Pattern marks are affected. This is a test-expectation correction, not a production renderer change.
+- Commit `5e57f8f211950b2c02a53ff946dadcbb995189d5`; CI #19041 (`50852802324`) is pending for this exact source SHA.
+- Rechecked the current CI queue: #19040 (nested viewport publication fix) was cancelled when #19041 superseded it; #19038 remains in progress on an older SHA. Neither has a usable green result. #19041 includes the viewport fix and affine parity fixture plus this test correction.
+- Other nested feImage failures remain unresolved, including failure/retry of static Pattern rendering, cache ownership across nested background generations, and filter subregion preservation. The `renderFeImageFragment` path still releases failed output surfaces correctly, but a separate reproducer is needed to determine why the successful retry does not publish the static Pattern tile. No speculative cache mutation was made.
