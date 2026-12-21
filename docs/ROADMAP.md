@@ -568,3 +568,19 @@
 - Extended the existing `TestEnableBackgroundReadsPresentationAttributeAndStyle` to assert that explicit no-namespace foreign nodes remain excluded. Tests remain grouped in `enable_background_test.go`.
 - Code commits: `fdc51dee165a329009dbbdfe5aeede4ad786edc5`, `de818488b74d7d7c5b2ad16fa8005cb69d06c2f8`; regression-test commits: `ce4af008d542907cde289d69a7ba62d4c167a035`, `4fa9eaaa569104818f54350141363ee38e937fc0`.
 - CI #18792 / Run ID `50749821931` checks the fix at source SHA `4fa9eaaa569104818f54350141363ee38e937fc0`; Test was in progress when this note was written. L2573 is implemented, but not yet verified by CI.
+
+
+## L2574 — Background Filter CI failure inventory and next implementation slice (2026-12-21)
+
+- Exact current branch remains `main`; documentation HEAD before this entry: `e7cc0baf2b8f53b9dffacbcd6bed93cf8f4486fb`.
+- CI #18788 (source SHA `e57aa6baa032776c67efae8ee09e017ab9f447f1`) completed: Go Test **failed**, Go Vet **passed**. The log confirms repeatable failure clusters in BackgroundAlpha allocation expectations, alpha output, nested Pattern backdrop isolation, transformed nested-SVG regions, and unrelated Filter/Use/ClipPath/CSS/geometry cases.
+- CI #18792 (source SHA `4fa9eaaa569104818f54350141363ee38e937fc0`, run ID `50749821931`) had started Go Test; final Test/Vet result not yet available at this entry. The later documentation-only HEAD does not change the source tested by that run.
+- Important triage distinction: several budget tests assume SourceGraphic remains allocated after its final graph use. The recently implemented last-use release intentionally frees it; those tests must be reworked to keep SourceGraphic live or reserve a separate live surface, rather than weakening production cleanup or merely changing expected errors. This is a hypothesis to verify test-by-test, not a blanket explanation for the alpha-zero and snapshot failures.
+- Plan status:
+  - P0 exact-SHA CI observation and failure inventory — **in progress**; #18788 captured, #18792 running.
+  - P1 BackgroundAlpha/BackgroundImage snapshot and raster sample correctness — **in progress**; source path traced, runtime root cause not yet established.
+  - P1 temporary-pixel budget regressions after SourceGraphic last-use release — **triage in progress**; distinguish stale allocation assumptions from genuine leaks.
+  - P1 nested feImage/Pattern snapshot isolation — **open**; existing byte/pixel regressions fail on #18788.
+  - P2 SVG 1.1 Filter Effects clause audit and independent renderer comparison — **open**.
+  - Global SVG protocol acceptance — **open; no overall percentage claimed**.
+- Next implementation slice: use the exact #18792 result, then isolate the smallest BackgroundAlpha pixel-output fixture (2×2 identity raster) and trace frame selection → filter raster mapping → alpha materialization → feComposite. Correct one demonstrated production defect with a grouped regression in existing `background_test.go` or `filter_test.go`; separately update only budget fixtures proven stale after early SourceGraphic release. Continue nested Pattern/feImage scope isolation afterward.
