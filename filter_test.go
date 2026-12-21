@@ -57404,7 +57404,7 @@ func TestDrawFilterRasterPreserveAspectRatioDefaultAndSVGWhitespace(t *testing.T
 	if err := drawFilterRaster(want, src, want.Bounds(), "xMidYMid meet"); err != nil {
 		t.Fatalf("draw explicit default: %v", err)
 	}
-	for _, value := range []string{"", " ", "\\t", "\\r\\n", " \\txMidYMid\\r\\nmeet "} {
+	for _, value := range []string{"", " ", "\t", "\r\n", " \txMidYMid\r\nmeet "} {
 		t.Run(fmt.Sprintf("%q", value), func(t *testing.T) {
 			got := image.NewRGBA(image.Rect(0, 0, 8, 6))
 			if err := drawFilterRaster(got, src, got.Bounds(), value); err != nil {
@@ -57425,7 +57425,7 @@ func TestDrawFilterRasterPreserveAspectRatioRejectsUnicodeWhitespace(t *testing.
 	}
 	before := append([]byte(nil), dst.Pix...)
 	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	if err := drawFilterRaster(dst, src, dst.Bounds(), "xMidYMid\\u00a0meet"); err == nil {
+	if err := drawFilterRaster(dst, src, dst.Bounds(), "xMidYMid\u00a0meet"); err == nil {
 		t.Fatal("NBSP must not be accepted as SVG preserveAspectRatio whitespace")
 	}
 	if !bytes.Equal(dst.Pix, before) {
