@@ -16716,3 +16716,17 @@ Existing consolidated `filter_test.go` cases cover BackgroundAlpha-only filterRe
 - Filter preflight now rejects missing `in2` on `feBlend`, `feComposite`, and `feDisplacementMap`, including when the target/filter region is empty. This closes a protocol-validation gap where dependency planning previously supplied SourceGraphic for an absent secondary input.
 - Grouped `filter_test.go` coverage includes missing `in2` for all three primitive families. Corrected a mistaken invalid-mode fixture: `overlay` is a supported blend mode; use an actually invalid token instead.
 - Exact-HEAD CI run `50764357103` is queued. Feature validation remains pending; no SVG coverage percentage or completion status is advanced.
+
+
+## Normative correction — required `in2` (2026-12-21; supersedes earlier omitted-`in2` default notes)
+
+The earlier entries in this ledger that describe omitted `in2` on `feBlend`, `feComposite`, or `feDisplacementMap` as defaulting to `SourceGraphic` or the preceding result are superseded. SVG 1.1 Second Edition's DTD declares `in2 CDATA #REQUIRED` for all three elements. This is distinct from the primary `in` attribute, whose omitted-value behavior remains CURRENT/SourceGraphic as specified. Do not infer the `in2` contract from the `in` default.
+
+Current implementation status:
+- Preflight rejects absent, empty, and XML-whitespace-only `in2` on all three dual-input primitive families, including an empty filter/target region.
+- Execution lookup independently rejects a missing `in2` rather than silently substituting an input.
+- XML whitespace is trimmed using the XML whitespace set only. Non-breaking space is preserved as part of a named result identifier; a grouped `feComposite` render regression covers that behavior.
+- Obsolete public-render tests asserting omitted `in2` defaults were removed. The remaining missing-`in2` markup in `filter_test.go` is deliberate negative coverage.
+- Source and regression authoring are complete for this narrow slice; exact-head CI and independent renderer checks remain pending. This does not complete Filter Effects or advance an overall SVG coverage percentage.
+
+Normative references: [SVG 1.1 Second Edition](https://www.w3.org/TR/SVG11/) (DTD attribute declaration) and [Filter Effects Level 1](https://www.w3.org/TR/filter-effects-1/) (dual-input primitive definitions).
