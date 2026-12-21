@@ -1142,3 +1142,10 @@ Last updated: 2026-12-21
 - Fix commit: `5b57335072cccdb12ed5faea1eb93b3514392d19`.
 - CI follow-up: run #18783 / ID `50747353164` was queued after the fix. Test/Vet are still **pending**; previous runs failed, so no success is claimed.
 - Plan status: compile defect diagnosed — **complete**; code fix — **committed**; fresh CI validation — **pending**; primitive cleanup audit — **in progress**; full SVG conformance — **not complete**.
+## L2569 — Guard primitive result publication against nil maps (2026-12-21)
+
+- CI #18783 results: Vet **passed**; Test **failed**. Logs revealed a panic in `commitPrimitiveWithDeclaredRegion` when a directly constructed invocation had a nil `resultTileRegions` map. The existing hard-clip test exercises this case with zero-width/height primitive regions.
+- Lazily initialize `results`, `resultRegions`, and `resultTileRegions` after validation and before ownership transfer/publication. No new test file; existing grouped regression covers the nil-map path.
+- Fix commit: `8d26f1ac9e21ec8b42125c0fe6f808938628fc09`.
+- Plan status: nil-map panic diagnosis — **complete**; fix — **committed**; fresh Test/Vet — **pending**; unrelated/remaining CI test failures — **triage required**; full SVG conformance — **not complete**.
+- Next: inspect fresh CI to ensure panic is eliminated, then group remaining failures by subsystem and fix root causes incrementally.
