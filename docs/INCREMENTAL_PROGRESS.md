@@ -1449,3 +1449,12 @@
 
 - Rechecked Run #18729: conclusion `cancelled`; its only `test` job had no steps and remained queued. It was cancelled before tests began, so there is no failing test log to repair and no passing test evidence.
 - Exact-head push workflow lookup for L2535 test SHA `0f402555ee37f477072f113da0f92668fe593d7a` returned no run. Test and Vet remain unverified. This correction supersedes the earlier wording that Run #18729 was still pending.
+
+
+## 2026-12-21 — L2536 feImage Symbol inherited presentation style
+
+- Added `TestSVGFilterFeImageSymbolInheritsPresentationStyleFromHost` in the existing `filter_test.go`. A referenced Symbol is nested below an original blue DOM ancestor; its child uses `fill="inherit"`, while the feImage host filter supplies green or red. The test verifies the full referenced viewport receives the host color and that the two cases produce different rasters.
+- Kept the fixture deterministic with `preserveAspectRatio="none"`; no new test file and no production implementation change.
+- Commit: `6114eda5698072cd619aecdb94765ab66ed47fa0`.
+- CI exact-head lookup returned no run and combined status contained no checks. Test/Vet remain unverified; no success is claimed.
+- Progress: test authored 100%; Go test 0%; Vet 0%; independent renderer 0%; accepted conformance 0% for this increment.
