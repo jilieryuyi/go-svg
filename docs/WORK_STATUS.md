@@ -2055,3 +2055,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `25dd28e64480dbde98715ee7757eb994f1c786f2`.
 - Identified follow-up: coordinate-only tangent lookup is ambiguous at self-intersections; the next implementation should carry cumulative path distance or segment identity from dash splitting into cap construction.
 - **Validation:** Run #19101 is queued for this exact test commit; no local Go test execution. Do not mark the tests as passed.
+
+## L2823 — Dash cap tangent lookup disambiguated by path distance (2026-12-22)
+
+- Replaced coordinate-only tangent matching with `pathTangentAtPointAfter(path, point, minDistance)`, which searches monotonically along cumulative path distance. The dash compositor advances its cursor across positive dash runs and zero-length dash events, including butt-cap events, so repeated coordinates at self-intersections and closed seams resolve to the correct path occurrence.
+- Wired both regular stroke and `non-scaling-stroke` dash compositors to preserve the cursor in their respective path coordinate spaces.
+- Added `TestPathTangentAtPointAfterDisambiguatesSelfIntersection` to `stroke_test.go`; same coordinate appears twice with different segment directions. Existing vertex/endpoint tests stay in the same file.
+- Commits: `e01f2a23eef6781fb3fd8b151b775165c21f59ac`, `ec9870eed359a1006508a62a9a58167c8e5516f4`, `2456dc8b8a1565603aba8eac4bf89257256d7bff`.
+- **Validation:** Run #19102 is queued for the latest test commit. No local Go test execution; not marked passed. SVG 2 §9.4 only; no SVG 1.1 completion credit.
