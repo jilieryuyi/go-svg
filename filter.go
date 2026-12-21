@@ -3485,7 +3485,7 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 		// Parse with big.Int so oversized but syntactically valid integers are
 		// safely clamped instead of overflowing or being rejected.
 		requestedOctaves, ok := new(big.Int).SetString(raw, 10)
-		if !ok || requestedOctaves.Sign() <= 0 {
+		if !ok || requestedOctaves.Sign() < 0 {
 			return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence numOctaves")
 		}
 		if requestedOctaves.Cmp(big.NewInt(9)) > 0 {
