@@ -62262,6 +62262,51 @@ func TestSVGFilterTurbulenceStitchAffineShearPreservesPrimitiveSamples(t *testin
 // distinguishes the primitive's inherited input period from the smaller
 // filter output clip. Omitted primitive-subregion components must inherit
 // from the input subregion, not the filter-clipped visible output rectangle.
+
+// TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsInheritInputRegion
+// checks that inherited tile bounds are expressed in primitiveUnits, rather
+// than accidentally retaining device-space dimensions.
+func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsInheritInputRegion(t *testing.T) {
+	render := func(primitiveRegion string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="20"
+				primitiveUnits="objectBoundingBox">
+				<feTurbulence ` + primitiveRegion + ` type="fractalNoise" baseFrequency="0.19 0.23"
+					numOctaves="3" seed="29" stitchTiles="stitch"/>
+			</filter></defs>
+			<rect x="3.25" y="2.5" width="17.5" height="14.25" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 24, Height: 20})
+		if err != nil {
+			t.Fatalf("Render(primitiveRegion=%q): %v", primitiveRegion, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	cases := []struct {
+		name, actual, explicit string
+	}{
+		{"all omitted", "", `x="0" y="0" width="1" height="1"`},
+		{"x omitted", `y="0.1" width="0.8" height="0.7"`, `x="0" y="0.1" width="0.8" height="0.7"`},
+		{"width omitted", `x="0.1" y="0.1" height="0.8"`, `x="0.1" y="0.1" width="1" height="0.8"`},
+		{"percentage width", `width="80%"`, `x="0" y="0" width="0.8" height="1"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, want := render(tc.actual), render(tc.explicit)
+			if !bytes.Equal(got, want) {
+				for i := range got {
+					if got[i] != want[i] {
+						pixel := i / 4
+						t.Fatalf("objectBoundingBox region %q differs from explicit tile at (%d,%d), channel %d: got=%d want=%d",
+							tc.actual, pixel%24, pixel/24, i%4, got[i], want[i])
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip(t *testing.T) {
 	render := func(primitiveRegion string) []byte {
 		t.Helper()
