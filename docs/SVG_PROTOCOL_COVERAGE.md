@@ -16185,3 +16185,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added a grouped regression in the existing `background_test.go` for direct BackgroundAlpha rasterization with a non-zero device origin and explicit filterRes scaling. It asserts the expected bilinear alpha samples, alpha-only output, source immutability, budget accounting, and cleanup.
 - Test authored; exact-HEAD execution and independent-renderer comparison are pending. No production defect is claimed fixed and no SVG conformance credit is awarded until the test executes successfully and the surrounding SVG 1.1 behavior is checked.
+
+
+## 2026-12-21 — BackgroundAlpha filterRes integration coverage (L2516)
+
+- Added an end-to-end render fixture to the existing filter test group. It checks BackgroundAlpha as a primitive input under a non-identity `filterRes` raster against an equivalent half-alpha height-map render.
+- Status: regression authored, execution pending. This adds test inventory only; no SVG 1.1 conformance item is marked complete until runtime and reference-renderer checks pass.
