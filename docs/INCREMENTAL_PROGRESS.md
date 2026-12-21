@@ -2987,3 +2987,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Important evidence: filterRes BackgroundImage tests return tinted rather than black pixels; BackgroundAlpha tests show resampling alpha below the expected value. These are a distinct raster mapping issue, not proof of the repeated-read backdrop lookup defect. Avoid conflating them.
 - No production patch is made in this pass because the queue has not verified the corrected probe and the other failures are multiple independent families. Next: exact #19030 Test/Vet, then isolate the minimal affine filterRes pixel-center mismatch with a helper-level test and patch only that mapping; follow with nested viewport publication, feImage/Pattern snapshot ownership, then ClipPath.
 - No new test file. SVG protocol percentage remains unquantified; no conformance item promoted to complete.
+
+
+## L2632 — SVG 2 preserveAspectRatio test semantics corrected (2026-12-22)
+
+- Confirmed from implementation and normative contract that `preserveAspectRatio` is an XML attribute, not a CSS property. The former test incorrectly expected stylesheet cascade, inline declarations, `!important`, custom properties, inheritance, and CSS-wide keyword handling.
+- Replaced the incorrect CSS-cascade test with `TestNestedClipPreserveAspectRatioAttributeAndCSSIsolation` in the existing `clip_test.go`. Coverage now asserts: valid XML attribute is honored; CSS declarations (stylesheet, inline, CSS-only, variable) do not override it; malformed and absent attributes fall back to `xMidYMid meet`.
+- Commit: `45531ac7d7b6866608794a0451ff1c4247f5711e`. Run #19031 (`50846006023`) is pending, so execution is not yet verified.
+- Also identified a separate cluster of nested `svg` direct-child fixtures in clipPath allocation/retry tests; these are not being silently enabled because the current SVG 1.1/CSS Masking clipPath child-content rule restricts direct children to shapes, text, and use. Review and correct those fixtures independently.
+- No new test files created; all related cases remain grouped in `clip_test.go`.
