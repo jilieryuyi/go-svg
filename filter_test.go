@@ -57969,3 +57969,66 @@ func TestSVGFilterPrimitiveRegionDefaultInputSubregionClipping(t *testing.T) {
 		})
 	}
 }
+
+
+// L2540: each omitted primitive-subregion component is independently
+// inherited from the inverse-mapped input subregion, including fractional
+// bounds produced by a scaled target/viewport transform.
+func TestSVGFilterPrimitiveRegionPartialDefaultsUnderScale(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "20", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	viewport := image.Rect(0, 0, 50, 50)
+	filterRegion := viewport
+	inputRegion := image.Rect(11, 13, 19, 23)
+	scale := matrix{a: 2, d: 2}
+	cases := []struct {
+		name  string
+		attrs map[string]string
+		want  image.Rectangle
+	}{
+		{
+			name:  "omitted x inherits fractional input minimum",
+			attrs: map[string]string{"y": "0", "width": "10", "height": "10"},
+			want:  image.Rect(11, 0, 31, 20),
+		},
+		{
+			name:  "omitted y inherits fractional input minimum",
+			attrs: map[string]string{"x": "0", "width": "10", "height": "10"},
+			want:  image.Rect(0, 13, 20, 33),
+		},
+		{
+			name:  "omitted width inherits fractional input extent",
+			attrs: map[string]string{"x": "0", "y": "0", "height": "10"},
+			want:  image.Rect(0, 0, 8, 20),
+		},
+		{
+			name:  "omitted height inherits fractional input extent",
+			attrs: map[string]string{"x": "0", "y": "0", "width": "10"},
+			want:  image.Rect(0, 0, 20, 10),
+		},
+		{
+			name:  "all omitted components preserve fractional bounds",
+			attrs: map[string]string{},
+			want:  image.Rect(11, 13, 19, 23),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feOffset", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, filterRegion, inputRegion, target, filter, primitive,
+				scale, nil, 50, 50,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("partial primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
