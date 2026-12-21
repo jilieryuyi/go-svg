@@ -16331,3 +16331,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added a grouped pixel regression for `currentColor` in a Symbol referenced by feImage. The Symbol's original DOM ancestor has blue `color`; changing the filter host's inherited `color` to green/red is expected to affect `fill="currentColor"` in the instantiated content.
 - This is source/test inventory only. Exact-head Go Test/Vet and independent browser/reference-renderer execution have not been observed; no protocol coverage credit is accepted.
+
+
+## 2026-12-21 — L2538 feImage Symbol CSS custom-property host context
+
+- Added pixel regression for custom-property inheritance into a Symbol referenced by feImage. Source ancestry defines blue `--symbol-fill`; the host filter defines green/red; the referenced child resolves `var(--symbol-fill)` as its fill.
+- This records test intent only. Exact-head Go Test/Vet and independent renderer validation are unavailable; no SVG protocol coverage is accepted from authored tests alone.
