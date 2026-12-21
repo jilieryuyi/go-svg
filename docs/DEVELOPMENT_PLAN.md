@@ -1009,3 +1009,12 @@
 - 对照 `makeBackgroundAlphaRasterSurface` 与 `resampleFilterSurfaceToRaster`：两条路径均将 raster 像素中心经 `rasterToUser` 映射到 device 坐标，减去半像素后 clamp 到 device surface 边缘，再双线性采样。新 parity 用例覆盖了这一阶段的 alpha 通道一致性，尚不能解释 nested SVG 组合变换下 filterRes 栅格采样为何与 device-raster 结果不同。
 - 因此暂不改 alpha 快速路径，也不调整矩阵或测试期望。下一步应把端到端 fixture 的中间观测拆成：filterRegion/userBounds、rasterToUser 映射坐标、BackgroundAlpha/BackgroundImage 输入样本、SourceGraphic、primitive output、device resample；重点核对 filter region 的整数 AABB 是否丢失了变换后区域的连续边界信息，以及最终 device pixel center 对应的 raster sample。
 - Run #19288（SHA `00996c0c90b1b78720fcca2d12748552b90877a5`）目前 queued，尚未开始 Test。DEV-039 状态：回归测试 CI 结果确认 100%（未见该测试失败）；端到端采样根因 0%；生产修复 0%；Run #19288 验收待完成。
+
+
+## 2026-12-22 — DEV-040：仿射 Filter region 与 filterRes 执行阶段追踪
+
+- 沿 `applySVGFilter` 追踪 `svgFilterRegionWithClip` → `newSVGFilterRasterExecutionContext` → SourceGraphic device scratch → `materializeDeviceInput` → primitive graph → `resampleFilterSurfaceToDevice` → `compositeSVGFilterDeviceSurface`。
+- 已确认 Filter region 使用变换后四角的连续 device bounds 求 floor/ceil 整数 AABB 分配；同时保留逆变换 predicate `filterRegionClip`，最终在 device pixel center 处裁切。filterRes 的 raster space 则以该整数 AABB 为 userBounds，建立独立的轴对齐缩放/平移矩阵。
+- SourceGraphic 的 filterRes 路径先在 device bounds 绘制，再按整数 region 裁剪并重采样；最终输出再从 filterRes raster 重采样回 device surface，并执行精确 filterRegionClip。由此可以排除“最终输出完全没有连续 Filter region clip”的假设，但尚不能证明中间 primitive 的区域裁剪/输入采样对仿射变换边界具有正确语义。
+- 本轮没有找到足以支持生产代码修改的确定性根因；不改矩阵、采样公式或测试期望。下一步在端到端 fixture 中对照 filterRes raster 的像素中心落点与 filterRegionClip 的 device pixel center 集合，并分别检查 BackgroundImage/BackgroundAlpha 与 SourceGraphic 输入在 region AABB 边缘的样本。
+- Run #19288（SHA `00996c0c90b1b78720fcca2d12748552b90877a5`）仍处于 Test in_progress；Vet 与诊断 artifact 尚未开始。DEV-040：关键执行链追踪 100%；边界样本差异定位 0%；生产修复 0%；CI 验收待完成。
