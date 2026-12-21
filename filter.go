@@ -2800,11 +2800,11 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 	if minX < -limit || minY < -limit || maxX > limit || maxY > limit {
 		return image.Rectangle{}, fmt.Errorf("SVG filter primitive region exceeds integer bounds")
 	}
-	bounds := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxX)), int(math.Ceil(maxY)))
+	rasterBounds := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxX)), int(math.Ceil(maxY)))
 	if clipToFilter {
-		return bounds.Intersect(viewport), nil
+		return rasterBounds.Intersect(viewport), nil
 	}
-	return bounds, nil
+	return rasterBounds, nil
 }
 
 
