@@ -1038,3 +1038,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commits `f03ef3e` and `5e21b90` (the latter corrects the expected opaque red-over-green pixel to opaque red).
 - **Status:** implemented, exact-head CI pending. No production change and no additional test file. End-to-end nested BackgroundAlpha discrepancy remains open.
 - **Next:** validate exact HEAD and use the stage-level assertions to distinguish snapshot seeding from filter raster/composite behavior.
+
+
+## L2632 — Add half-alpha oracle to transformed snapshot test
+
+- Extended the existing snapshot test to preserve a 128-alpha backdrop through rotated region copying, then composite a 128-alpha sibling and assert source-over alpha 192 plus expected premultiplied channels. Out-of-region pixels remain transparent.
+- Commits `b77d7c2` and `04fe547`; same consolidated test file, no production changes.
+- **Status:** implemented-unverified pending CI. The arithmetic check narrows the snapshot/publish stage but is not yet an end-to-end fix for the nested SVG discrepancy.
