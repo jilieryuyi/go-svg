@@ -61521,3 +61521,37 @@ func TestSVGFilterCompositeAndMergeStandardInputsWidenNamedInputRegion(t *testin
 		})
 	}
 }
+
+
+// L2849: a transformed target must carry its local turbulence field with it.
+// This exercises the public renderer path rather than only the affine helper.
+func TestSVGFilterTurbulenceNonStitchFieldFollowsTargetTranslation(t *testing.T) {
+	render := func(transform string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
+			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12"
+				primitiveUnits="userSpaceOnUse">
+				<feTurbulence type="fractalNoise" baseFrequency="0.173 0.119" numOctaves="3"
+					seed="73" stitchTiles="noStitch"/>
+			</filter></defs>
+			<rect x="1" y="1" width="6" height="6" fill="white" filter="url(#noise)" ` + transform + `/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 14, Height: 12})
+		if err != nil {
+			t.Fatalf("Render turbulence target transform %q: %v", transform, err)
+		}
+		return img
+	}
+
+	base := render("")
+	moved := render(`transform="translate(3 2)"`)
+	for y := 1; y < 7; y++ {
+		for x := 1; x < 7; x++ {
+			want := base.RGBAAt(x, y)
+			got := moved.RGBAAt(x+3, y+2)
+			if got != want {
+				t.Fatalf("translated turbulence pixel (%d,%d) = %#v, want local-field pixel %#v", x+3, y+2, got, want)
+			}
+		}
+	}
+}
