@@ -4024,6 +4024,25 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 	for _, value := range kernel {
 		sum += value
 	}
+	// A finite SVG kernel may still overflow while summing its coefficients.
+	// When the implicit divisor is outside float64 range, scale both the
+	// kernel and its divisor by the largest coefficient magnitude. This
+	// preserves every convolution ratio while keeping the accumulation finite.
+	_, divisorSpecified := node.attrs["divisor"]
+	if !divisorSpecified && !finiteMatrixValue(sum) {
+		scale := 0.0
+		for _, value := range kernel {
+			scale = math.Max(scale, math.Abs(value))
+		}
+		if scale > 0 && finiteMatrixValue(scale) {
+			scaledSum := 0.0
+			for i, value := range kernel {
+				kernel[i] = value / scale
+				scaledSum += kernel[i]
+			}
+			sum = scaledSum
+		}
+	}
 	divisorValue, err := parseConvolveMatrixNumberAttribute(node, "divisor", sum)
 	if err != nil {
 		return nil, 0, 0, 0, 0, 0, 0, "", false, err
