@@ -222,7 +222,7 @@ func TestSVGConvolveKernelUnitLengthUsesObjectBoundingBoxPrimitiveUnits(t *testi
 	render := func(kernelUnitLength string) []byte {
 		t.Helper()
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10">
-			<defs><filter id="f" primitiveUnits="objectBoundingBox" x="-100%" y="-100%" width="300%" height="300%">
+			<defs><filter id="f" primitiveUnits="objectBoundingBox" filterRes="32 20" x="-100%" y="-100%" width="300%" height="300%">
 				<feConvolveMatrix order="2 1" kernelMatrix="0 1" targetX="0" targetY="0"
 					edgeMode="duplicate" kernelUnitLength="` + kernelUnitLength + `"/>
 			</filter></defs>
