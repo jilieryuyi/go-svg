@@ -2923,3 +2923,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Traced the current source path: `renderNodeContent` creates the computed `enable-background` frame and seeds it; `renderNodeWithBackgroundCapture` renders eligible descendants into a temporary layer and publishes the contribution with `accumulateBackgroundSurface`; `pushBackgroundSnapshot` creates an isolated snapshot for accumulate containers with descendant Background filter consumers; `applySVGFilter` pins `activeBackgroundFrame` before SourceGraphic traversal.
 - This confirms the intended capture/snapshot stages and the nearest-new-scope boundary, but does not yet identify why the repeated BackgroundImage pixel checkpoint becomes transparent. No production patch was made without a reproducible failing stage.
 - CI remains blocked operationally: #19026 (`50841363605`) is still in progress with no updated timestamp since `16:07:12Z`; #19027 (`50842695024`) is still pending. Do not mark these tests complete.
+
+
+## L2624 — CI #19026 exact result (2026-12-22)
+
+- Run #19026 (`50841363605`, tested SHA `3269a8f6d8897d7450befa64e143648a0d2b4752`) completed: **Test failed; Vet passed**. The Test job log contains 2,889 `--- FAIL:` records.
+- The staged `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` conclusively fails at all three checkpoints: after primitive 1 the result is transparent instead of `{100,20,40,128}`; after primitive 2 it remains transparent instead of `{50,10,20,64}`; after primitive 3 it remains transparent instead of `{25,5,10,32}`. This localizes the defect before the first BackgroundImage result is materialized/consumed, not to repeated reads alone.
+- Other prominent failures cover transformed Background region/filterRes sampling, nested feImage/Pattern snapshot isolation, stale Pattern cache invalidation, output outside nested SVG viewport, and temporary-pixel-limit rollback expectations.
+- The new scope-boundary test commit `e3a9440` has CI #19027 (`50842695024`) queued; no verdict yet. Vet success on #19026 does not validate the newer head. Do not mark Background/Filter Effects complete.
