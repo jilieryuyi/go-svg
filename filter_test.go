@@ -64028,3 +64028,55 @@ func TestRenderTurbulenceStitchAffineRasterPreservesBothPrimitiveTileSeams(t *te
 		}
 	}
 }
+
+
+// TestRenderTurbulenceStitchAffineSamplesAreRasterDensityInvariant verifies
+// that equivalent primitive-space coordinates produce identical turbulence
+// samples when the intermediate raster resolution changes.
+func TestRenderTurbulenceStitchAffineSamplesAreRasterDensityInvariant(t *testing.T) {
+	lowBounds := image.Rect(0, 0, 8, 6)
+	highBounds := image.Rect(0, 0, 15, 11)
+	low := image.NewRGBA(lowBounds)
+	high := image.NewRGBA(highBounds)
+
+	base := turbulenceConfig{
+		frequencyX: 0.12,
+		frequencyY: 0.11,
+		octaves:    4,
+		seed:       47,
+		fractal:    true,
+		stitch:     true,
+		primitiveTile: turbulenceTileBounds{
+			minX: -2.25, minY: 1.75,
+			maxX: 5.75, maxY: 7.75,
+		},
+		hasPrimitiveTile: true,
+		useSampleTransform: true,
+	}
+	lowConfig := base
+	lowConfig.sampleTransform = matrix{
+		a: 0.5, d: 0.5,
+		e: -2.25, f: 1.75,
+	}
+	highConfig := base
+	highConfig.sampleTransform = matrix{
+		a: 0.25, d: 0.25,
+		e: -2.25, f: 1.75,
+	}
+	if !turbulenceStitchParametersFit(lowConfig) || !turbulenceStitchParametersFit(highConfig) {
+		t.Fatal("valid raster-density configurations failed stitch validation")
+	}
+	renderTurbulence(low, lowConfig)
+	renderTurbulence(high, highConfig)
+
+	for y := 0; y < lowBounds.Dy(); y++ {
+		for x := 0; x < lowBounds.Dx(); x++ {
+			got := low.RGBAAt(x, y)
+			want := high.RGBAAt(2*x, 2*y)
+			if got != want {
+				t.Fatalf("equivalent primitive sample differs at low (%d,%d) / high (%d,%d): got %#v, want %#v",
+					x, y, 2*x, 2*y, got, want)
+			}
+		}
+	}
+}
