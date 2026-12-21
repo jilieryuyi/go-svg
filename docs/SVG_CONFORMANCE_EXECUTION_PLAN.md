@@ -152,3 +152,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - A winning declaration that becomes invalid only after custom-property substitution (e.g. `var(--missing-flood-opacity)`) computes as unset; because `flood-opacity` is non-inherited, its computed value is the initial 1 rather than the lower-priority presentation hint.
 - Added the analogous invalid-style versus presentation-attribute fallback assertion for `flood-color`.
 - Test commit: `6aaf1748f913e1472b732e6a1d05ad3430258d9f`. Exact-head CI is pending. No local Go test execution is available in this repository session; this checkpoint is test-authored, not yet test-verified.
+
+
+## CI queue snapshot — 2026-12-21 (after #18838)
+
+- Main HEAD at this checkpoint: `8d6490f13d5d3e9245162f7472975c2d34e553e5` (execution-plan documentation).
+- Latest test/source commit: `6aaf1748f913e1472b732e6a1d05ad3430258d9f`; workflow run #18838 (`50767866522`) is queued.
+- Runs #18830–#18838 are queued; no exact-head success is available yet. Runs #18822 and #18823 remain completed failures. The CI queue is unusually backed up; do not interpret queued as passed or failed.
+- The CSS flood-property test checkpoint now covers: invalid raw style declaration rollback to a valid presentation hint; invalid-at-computed-value `var()` fallback to the non-inherited initial value; clamping of numeric and percentage computed values; and `feDropShadow` applicability.
+- Status: implementation and grouped regression tests authored; CI execution pending. Overall SVG protocol coverage remains unverified and must not be represented as 100%.
