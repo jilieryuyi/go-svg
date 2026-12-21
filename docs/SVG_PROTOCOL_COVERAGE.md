@@ -16770,3 +16770,8 @@ The transformed half-alpha snapshot regression now asserts exact RGBA byte prese
 ### Composed-affine BackgroundAlpha output color assertions (2026-12-21)
 
 The existing three-mode integration fixture now checks full premultiplied RGBA inside and outside the transformed region (**implemented-unverified**). The previously observed 164/192 discrepancy remains open pending execution evidence and stage-level diagnosis.
+
+
+### Rotated BackgroundAlpha capture-to-raster diagnostic (2026-12-21)
+
+Added a regression test covering half-alpha accumulation through a rotated/sheared capture region and subsequent BackgroundAlpha rasterization at three raster configurations (**implemented-unverified**). This validates the helper-stage contract, not full SVG protocol coverage or the unresolved nested-renderer discrepancy.
