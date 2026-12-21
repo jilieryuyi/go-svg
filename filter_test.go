@@ -61006,3 +61006,56 @@ func TestMorphologyLineWithDequeWindowAndBoundarySemantics(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGFilterPrimitiveRegionValidatesBeforeEmptyFilterClip(t *testing.T) {
+	viewport := image.Rect(0, 0, 40, 30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "1", "y": "1", "width": "10", "height": "10",
+	}}
+	cases := []struct {
+		name      string
+		filter    map[string]string
+		primitive map[string]string
+		wantErr   bool
+	}{
+		{
+			name: "valid declaration remains empty after filter clipping",
+			filter: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+			primitive: map[string]string{"x": "1", "y": "2", "width": "3", "height": "4"},
+		},
+		{
+			name: "invalid primitive number is rejected before empty clipping",
+			filter: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+			primitive: map[string]string{"width": "NaN"},
+			wantErr: true,
+		},
+		{
+			name: "invalid primitive units are rejected before empty clipping",
+			filter: map[string]string{"primitiveUnits": "objectBoundingBox-invalid"},
+			primitive: map[string]string{},
+			wantErr: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{name: "filter", attrs: tc.filter}
+			primitive := &svgNode{name: "feOffset", attrs: tc.primitive}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, image.Rectangle{}, image.Rect(0, 0, 10, 10),
+				target, filter, primitive, identity(), nil, 40, 30,
+			)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("expected invalid primitive declaration to fail despite empty filter clip")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if !got.Empty() {
+				t.Fatalf("primitive region = %v, want empty after empty filter clip", got)
+			}
+		})
+	}
+}
