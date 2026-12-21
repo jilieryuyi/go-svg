@@ -17028,3 +17028,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - The test now checks that wrap origins include the same offsets as the sampled noise coordinates, in both axes and across octave period doubling.
 - This specifically exercises the phase-origin part of the Stitch lattice; it remains a lattice-level test rather than a full affine SVG render conformance proof.
 - **Status:** test committed; CI validation pending.
+
+## Execution checkpoint — public affine feTurbulence Stitch sample invariance (2026-12-22)
+
+- Added a grouped public-render regression in `filter_test.go` comparing an 8×6 identity target with a 16×12 target scaled by 2. Samples at corresponding primitive coordinates must match byte-for-byte.
+- The comparison covers both the default filter raster and explicit identity `filterRes="16 12"`, with `stitchTiles="stitch"` and explicit primitive-space tile geometry.
+- This is an authored end-to-end transform-composition regression, not a completed conformance claim. It does not yet cover rotation/shear, non-identity filterRes density, or inherited/omitted primitive subregion geometry.
+- **Status:** committed in `2e42accd76b80e3ac371007bf21e803685807753`; exact-head execution, Vet, and independent renderer comparison remain pending. No protocol coverage percentage is advanced.
