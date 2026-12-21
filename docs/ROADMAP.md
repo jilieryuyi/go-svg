@@ -353,3 +353,12 @@
 - 状态：测试编写 100%；精确 SHA 的 CI/Vet/独立渲染器验证待执行；协议验收未完成。
 - CI：L2548 对应 Run #18748（ID `50712625843`）当前 in_progress，尚无结论；后续 push 可能取消，不作为通过证据。
 - 下一步：验证空/退化区域在 objectBoundingBox 模式及 filterRegion 非原点裁剪下的行为，再对照规范中 primitive subregion 的默认与 clipping 规则。
+
+## L2550 — 非原点 Filter Region 裁剪后的空默认区域（2026-12-21）
+
+- 在现有 `filter_test.go` 增加 `TestSVGFilterPrimitiveRegionEmptyAfterNonOriginFilterClip`，三个子场景覆盖输入区域位于非原点 filterRegion 之前、之后，以及空输入且 primitive 四个分量全部省略。
+- 使用奇异矩阵验证：当输入区域与 filterRegion 相交后为空时，不应尝试对空区域做逆映射，也不应由部分显式坐标或默认分量重新生成可绘制区域。
+- 测试提交：`6ba1abf92ac1f8e88ecd58f536d5645103d7bd4b`。
+- 状态：测试编写 100%；精确 SHA 的 CI/Vet/独立渲染器验证待执行；协议验收未完成。
+- CI：L2549 对应 Run #18749（ID `50712830193`）当前 in_progress；L2548 Run #18748 已因后续 push cancelled，未获得通过/失败结论。
+- 下一步：跟进最新 SHA CI，随后验证 objectBoundingBox 模式下非原点 filterRegion 裁剪与空默认区域，并开始逐条对照 Filter Effects 规范。
