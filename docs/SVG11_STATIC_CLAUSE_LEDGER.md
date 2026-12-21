@@ -5448,3 +5448,8 @@ A reusable helper now computes `inverse(primitiveToDevice) * rasterToDevice` usi
 ## L2846 — FE-TURB-AFFINE-001 transform guard tests
 
 Added grouped tests for non-finite primitive/raster transforms and composed viewport × target × objectBoundingBox matrices. This validates matrix inversion/composition only; SVG turbulence rendering and stitch conformance remain open. Exact-head CI pending.
+
+
+## L2847 — FE-TURB-AFFINE-002 primitiveUnits transform adapter
+
+A named feTurbulence adapter now delegates to the shared primitiveUnits matrix implementation; tests cover userSpaceOnUse and objectBoundingBox. Renderer sampling integration and exact stitch subregion mapping remain open. CI is queued.

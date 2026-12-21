@@ -3629,6 +3629,13 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 }
 
 
+// svgFilterTurbulencePrimitiveToDevice returns the effective coordinate-to-device
+// mapping for feTurbulence. It deliberately shares the primitiveUnits contract
+// with convolution and morphology, including objectBoundingBox composition.
+func svgFilterTurbulencePrimitiveToDevice(target, filter *svgNode, m matrix, ids map[string]*svgNode, budgets ...*temporarySurfaceBudget) (matrix, error) {
+	return convolvePrimitiveUnitMatrix(target, filter, m, ids, budgets...)
+}
+
 // svgFilterTurbulenceRasterToPrimitive maps filter raster coordinates back
 // into the coordinate system in which feTurbulence baseFrequency is defined.
 // primitiveToDevice must use the same transform contract as primitive-region

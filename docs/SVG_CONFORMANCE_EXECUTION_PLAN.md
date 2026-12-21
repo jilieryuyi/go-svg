@@ -1730,3 +1730,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The added composition case verifies the helper accepts an already-composed primitive-to-device matrix without independently reapplying target or viewport transforms.
 - No new test file and no production behavior change in this slice. The helper remains unconnected to the renderer pending primitive subregion/stitch design.
 - Run #19115 for the previous implementation commit remains pending/queued; these new tests have not been executed. Exact-head CI is required before marking them passed.
+
+
+## Execution checkpoint — turbulence primitiveUnits transform source (2026-12-22)
+
+- Added `svgFilterTurbulencePrimitiveToDevice` as a narrow named adapter over the existing `convolvePrimitiveUnitMatrix` implementation.
+- This makes the feTurbulence transform contract explicit and keeps `userSpaceOnUse` / `objectBoundingBox` behavior centralized rather than reimplementing target geometry or transform composition.
+- Added grouped tests for both primitiveUnits modes with a nontrivial parent affine transform. The objectBoundingBox case verifies the bbox mapping is composed exactly once.
+- The adapter is not yet called by the renderer; no behavior change is claimed. Next step is to confirm the exact `m` passed by the filter pipeline, then wire the effective matrix into non-stitch sampling.
+- CI Run #19116 (source SHA `5816d0241018572152266afbc8dd3e22ba189487`) is still queued; the newly added tests have not run.

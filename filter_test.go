@@ -49538,6 +49538,34 @@ func TestTurbulenceFrequencySafetyTracksPerlinOriginAcrossOctaves(t *testing.T) 
 	}
 }
 
+func TestSVGFilterTurbulencePrimitiveToDeviceUsesPrimitiveUnits(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "4", "height": "6",
+	}}
+	parent := matrix{a: 2, b: 0.25, c: -0.5, d: 3, e: 5, f: 7}
+	tests := []struct {
+		name string
+		units string
+		want matrix
+	}{
+		{name: "userSpaceOnUse", units: "userSpaceOnUse", want: parent},
+		{name: "objectBoundingBox", units: "objectBoundingBox", want: parent.mul(matrix{a: 4, d: 6, e: 10, f: 20})},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := svgFilterTurbulencePrimitiveToDevice(target,
+				&svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": tt.units}},
+				parent, map[string]*svgNode{})
+			if err != nil {
+				t.Fatalf("svgFilterTurbulencePrimitiveToDevice: %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("primitive-to-device matrix = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestSVGFilterTurbulenceRasterToPrimitiveMapping(t *testing.T) {
 	tests := []struct {
 		name string

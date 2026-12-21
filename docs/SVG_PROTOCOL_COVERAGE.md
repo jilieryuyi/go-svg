@@ -16949,3 +16949,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Added non-finite matrix rejection coverage and a composed viewport/target/objectBoundingBox round-trip case to the existing filter test group.
 - These tests validate the generic matrix helper only; they do not yet prove SVG rendering conformance. Renderer integration, stitch periods, independent output comparison and CI remain open.
+
+
+### feTurbulence primitiveUnits matrix adapter (2026-12-22)
+
+- Added an adapter to reuse the established primitiveUnits transform implementation for turbulence.
+- Added tests for userSpaceOnUse and objectBoundingBox composition. This is preparatory infrastructure, not yet an SVG rendering conformance pass.
