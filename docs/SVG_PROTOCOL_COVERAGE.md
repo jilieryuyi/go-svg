@@ -16396,3 +16396,8 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added a quarter-turn rotation case to existing `filter_test.go`, checking inverse-mapped input bounds, three independently inherited components, and one explicit x override.
 - Test commit: `2cd2ae702c80f8d17b70508ff95b69837cf115d3`. Exact-head CI, Vet, and independent renderer evidence pending; no conformance acceptance claimed.
+
+## 2026-12-21 — L2549 degenerate input and singular transforms
+
+- Added five grouped subcases in existing `filter_test.go`: zero-width/zero-height input, empty input with singular transform, non-empty inherited defaults under singular transform, and fully explicit primitive bounds that do not require inverse mapping.
+- Test commit: `b33ef0e705ea93e7bd5d9419093de91613dc85e7`. Exact-head CI/Vet and independent renderer evidence pending; no conformance acceptance claimed.
