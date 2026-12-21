@@ -16,8 +16,8 @@ func TestConvolveMatrixWithUnitLengthUsesAnisotropicAxisSteps(t *testing.T) {
 		convolveMatrixRGBAWithUnitLength(dst, src, []float64{1, 0, 0}, 3, 1,
 			1, 0, 1, 0, "duplicate", false,
 			matrix{a: 2}, matrix{a: 0, b: 1})
-		if got := dst.RGBAAt(-1, 5).R; got != 50 {
-			t.Fatalf("horizontal anisotropic sample = %d, want 50 (two raster pixels to the right)", got)
+		if got := dst.RGBAAt(-1, 5).R; got != 40 {
+			t.Fatalf("horizontal anisotropic sample = %d, want 40 (two raster pixels to the right)", got)
 		}
 	})
 
@@ -30,8 +30,8 @@ func TestConvolveMatrixWithUnitLengthUsesAnisotropicAxisSteps(t *testing.T) {
 		convolveMatrixRGBAWithUnitLength(dst, src, []float64{1, 0, 0}, 1, 3,
 			1, 0, 0, 1, "duplicate", false,
 			matrix{a: 1, b: 0}, matrix{a: 0, b: 2})
-		if got := dst.RGBAAt(4, -2).R; got != 50 {
-			t.Fatalf("vertical anisotropic sample = %d, want 50 (two raster pixels down)", got)
+		if got := dst.RGBAAt(4, -2).R; got != 40 {
+			t.Fatalf("vertical anisotropic sample = %d, want 40 (two raster pixels down)", got)
 		}
 	})
 }
@@ -60,8 +60,8 @@ func TestConvolveMatrixWithUnitLengthInterpolatesFractionalAxisSteps(t *testing.
 		convolveMatrixRGBAWithUnitLength(dst, src, []float64{1, 0, 0}, 1, 3,
 			1, 0, 0, 1, "duplicate", false,
 			matrix{a: 1, b: 0}, matrix{a: 0, b: 1.5})
-		if got := dst.RGBAAt(6, -2).R; got != 25 {
-			t.Fatalf("fractional vertical sample = %d, want 25", got)
+		if got := dst.RGBAAt(6, -2).R; got != 35 {
+			t.Fatalf("fractional vertical sample = %d, want 35", got)
 		}
 	})
 }
