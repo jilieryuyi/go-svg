@@ -62662,6 +62662,48 @@ func TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip(t *
 }
 
 
+// TestSVGFilterTurbulenceFractionalStitchRegionMatchesInheritedInputRegion
+// exercises fractional source/filter bounds through the public Render path.
+// The omitted primitive subregion inherits the source geometry's exact float
+// bounds; spelling out those same values must preserve the Stitch lattice.
+func TestSVGFilterTurbulenceFractionalStitchRegionMatchesInheritedInputRegion(t *testing.T) {
+	for _, filterRes := range []string{"", ` filterRes="39 27"`} {
+		t.Run(strings.TrimSpace(filterRes), func(t *testing.T) {
+			render := func(primitiveRegion string) []byte {
+				t.Helper()
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9">
+					<defs><filter id="noise" filterUnits="userSpaceOnUse"
+						x="0.25" y="0.5" width="12.5" height="8.25"
+						primitiveUnits="userSpaceOnUse"` + filterRes + `>
+						<feTurbulence ` + primitiveRegion + ` type="fractalNoise"
+							baseFrequency="0.173 0.119" numOctaves="4" seed="73"
+							stitchTiles="stitch"/>
+					</filter></defs>
+					<rect x="0.25" y="0.5" width="12.5" height="8.25"
+						fill="white" filter="url(#noise)"/>
+				</svg>`)
+				img, err := Render(source, Options{Width: 13, Height: 9})
+				if err != nil {
+					t.Fatalf("Render(primitiveRegion=%q, filterRes=%q): %v", primitiveRegion, filterRes, err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+			got := render("")
+			want := render(`x="0.25" y="0.5" width="12.5" height="8.25"`)
+			if !bytes.Equal(got, want) {
+				for i := range got {
+					if got[i] != want[i] {
+						pixel := i / 4
+						t.Fatalf("fractional inherited Stitch region differs from explicit float bounds at (%d,%d), channel %d: got=%d want=%d",
+							pixel%13, pixel/13, i%4, got[i], want[i])
+					}
+				}
+			}
+		})
+	}
+}
+
+
 // TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithAffineFilterRes
 // combines objectBoundingBox input-subregion inheritance, non-identity
 // filterRes, and affine target transforms. Omitted primitive bounds must
