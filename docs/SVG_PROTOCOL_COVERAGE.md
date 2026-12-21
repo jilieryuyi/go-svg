@@ -16835,3 +16835,8 @@ Added a regression test covering half-alpha accumulation through a rotated/shear
 ## Latest execution status — 2026-12-22
 
 The latest completed diagnostic run (#19029) is **Test FAIL / Vet PASS**. Its grouped BackgroundImage SourceGraphic probe was invalid because the manually constructed test rect lacked the SVG namespace; the fixture is corrected in commit `08dd7d6`, and exact-head Run #19030 is still queued. The remaining CI failures have been split into affine/filterRes sampling, allocation rollback/retry, nested feImage/Pattern isolation, nested SVG viewport publication, Pattern cache lifecycle, and independent ClipPath geometry/budget groups. None is accepted as complete from source inspection alone. Overall protocol coverage remains **unquantified** until the requirement denominator is fixed and the corresponding tests execute.
+
+
+## Validation note — preserveAspectRatio attribute semantics (2026-12-22)
+
+The SVG 2 `preserveAspectRatio` value is read from the XML attribute; it is not a CSS property. A previous regression test incorrectly asserted CSS cascade/inheritance behavior and has been replaced by attribute-vs-CSS isolation cases in `clip_test.go` (commit `45531ac7d7b6866608794a0451ff1c4247f5711e`). Exact-head CI #19031 is pending; this is not yet counted as executed coverage.
