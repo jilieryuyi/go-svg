@@ -3609,3 +3609,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `53d2d875d226b6f66216eb70af4790d8f8ecd85c`.
 - **Validation:** Run #19162 remained pending with no jobs at last check; the new exact-head run lookup has not returned a result. No tests are claimed passing.
 - **Next:** get a runner-backed result for the corrected fixtures; then add reflection coverage. Separately trace fractional input-region propagation because the current default-region path still uses integer rectangles.
+
+## L2870 — reflected objectBoundingBox Stitch regression (2026-12-22)
+
+- Added `TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsUnderReflection` to the existing `filter_test.go` group. The target uses a horizontal reflection (`translate(24 0) scale(-1 1)`) with fractional geometry and compares omitted primitive region attributes against the explicit normalized 0..1 tile.
+- The fixture uses objectBoundingBox for both filterUnits and primitiveUnits, following the coordinate-system correction in L2869.
+- Commit: `fac2b8875a410ed839733c4e611d5132abd4e416`.
+- **Validation:** no exact-head Actions run has been returned by the commit lookup yet; previous Run #19162 had no jobs. No passing result is claimed.
+- **Next:** obtain runner-backed validation for corrected objectBoundingBox fixtures, then continue exact float input-subregion propagation and non-identity filterRes testing.
