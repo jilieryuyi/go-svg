@@ -1903,3 +1903,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI #19046 is Queued with no jobs for this exact SHA. #19041 Test remains in progress on older SHA `5e57f8f2`; #19045 remains Pending on `39546cdb`. No exact-head Test/Vet pass exists.
 - REC-04: diagnostic fixture corrected, behavior still open. REC-02 affine backdrop edge sampling and REC-03 nested viewport publication remain awaiting exact-head validation. GEO-004a negative arc radii remains implemented-unverified.
 - Next: reconcile #19046 first; continue independent Background/filterRes contract work and then nested Pattern/feImage ownership. Do not claim protocol completion from authored tests. Overall SVG 1.1/2 coverage remains unquantified.
+
+
+## L2631 — CI failure reconciliation (2026-12-22)
+
+- Run #19041 on older SHA `5e57f8f2` completed **Test failed / Vet passed**. It reports numerous Background/Filter/feImage/Pattern, ClipPath, and Use regressions; this is historical diagnostic evidence only and predates the latest fixture correction.
+- Current source/test SHA `b345657d` is under Run #19046 (`50855617236`), status Pending; Test job `156964341161` is queued with no steps. The latest main HEAD is the documentation-only follow-up `734cd290`. No exact-head test/vet result is available.
+- Do not count old failures as a verdict on the new fixture or claim current tests pass. Continue only with evidence-backed, narrowly scoped fixes after #19046 begins and its failure log identifies the first relevant assertion.

@@ -1529,3 +1529,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commit `b345657d8180d384b58435a33af6cb532196ad16` on `main`. New CI #19046 (`50855617236`) is queued for this exact SHA; no job exists yet, so the regression remains unverified.
 - #19041 (`50852802324`) is still executing Test on older SHA `5e57f8f2`; it cannot validate this correction. #19045 remains Pending on `39546cdb`.
 - REC-04 remains open. Once #19046 executes, inspect the first failing assertion and full log; only then decide whether the remaining retry fault is in feImage fragment execution or Pattern/cache ownership. Continue independent REC-02/REC-03 work without speculative production edits.
+
+
+## L2631 — Historical CI #19041 failure triage (2026-12-22)
+
+- Run #19041 (`50852802324`) completed with **Test failed / Vet passed** on older source SHA `5e57f8f211950b2c02a53ff946dadcbb995189d5`. This checkout predates the inherited-style fixture correction `b345657d` and cannot validate it.
+- Representative Background failures: affine `filterRes` sampling parity (`TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` / `...BackgroundImage`), caller snapshot mutation during nested feImage, retry publication, and Pattern-cache ownership/generation isolation. The nested Pattern retry test failed at the final outer feImage paint assertion on that old fixture.
+- The same run contains broad ClipPath and Use failures; do not conflate those independent suites with the Background workstream or attribute the old checkout's entire failure set to current main.
+- Run #19046 (`50855617236`) is queued for source/test commit `b345657d`; its Test job (`156964341161`) is queued and no steps have started. Wait for this exact-source run before accepting the fixture correction. No current-head green result exists.
+- Next: read #19046's exact test output. If the corrected retry fixture passes, isolate the next deterministic Background issue with one narrow test; avoid speculative rewrites across the broad failing suites. Continue development while the CI queue advances.

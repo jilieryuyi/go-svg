@@ -3175,3 +3175,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Production renderer unchanged; test grouping preserved. Commit: `b345657d8180d384b58435a33af6cb532196ad16`.
 - New exact-source CI #19046 (`50855617236`) is Queued with no jobs. Older #19041 Test is still running on SHA `5e57f8f2`; #19045 remains Pending on `39546cdb`. No test result is claimed.
 - REC-04's fixture validity improved; the static Pattern/feImage retry behavior itself remains unverified and open pending #19046.
+
+
+## L2656 — CI #19041 failure triage and exact-head queue (2026-12-22)
+
+- #19041 completed **Test failed / Vet passed** on old SHA `5e57f8f2`; it predates `b345657d` and is not a verdict on the inherited-style correction.
+- Its Background diagnostics include affine filterRes pixel mismatch, nested feImage caller-backdrop mutation, snapshot refresh/retry publication failures, and nested Pattern cache invalidation/ownership failures. Independent ClipPath and Use suites also contain failures; keep them separately tracked.
+- #19046 (`50855617236`) targets `b345657d` and its Test job is queued without steps. Await exact-head Test/Vet. No pass is claimed.
+- Preserve module test grouping. Next diagnostic choice follows #19046's exact log, then one isolated Background/feImage defect at a time.

@@ -1774,3 +1774,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - The existing static Pattern retry regression used zero-value `svgStyle{}` for both its direct Pattern paintability control and the outer feImage retry. That style has zero opacity/fill-opacity and is not a valid initial SVG presentation style, so it could produce transparent output independently of Pattern or feImage behavior.
 - Updated both calls to `inheritedSVGStyleForNode` for the relevant target/caller. This is a test-fixture correction only; no production renderer code changed and no new test file was added.
 - Commit `b345657d`; exact-head CI #19046 is queued with no jobs. REC-04 remains open and unverified until Test/Vet execute. The next diagnostic decision must follow the first exact-head failure, not a speculative cache rewrite.
+
+
+### CI reconciliation — Run #19041 (2026-12-22)
+
+- Run #19041 completed with Test failed / Vet passed on older source SHA `5e57f8f2`. It exposed independent failure clusters across Background/Filter/feImage/Pattern, ClipPath, and Use. Representative Background issues include affine filterRes sampling, backdrop snapshot mutation/refresh, retry publication, and nested Pattern cache ownership. This run predates the later test-fixture style correction and is not an exact-head verdict.
+- Run #19046 targets `b345657d`; its Test job is queued and has not started. Do not accept the latest fixture correction until that run completes. Continue with one reproducible failure at a time; no overall protocol coverage percentage is yet established.
