@@ -1909,3 +1909,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Exact-head Actions run `50775309445` targets `b0779269701f471dea8eaa3cc84ecdf004d98f98` and is still **queued**. Recent superseded runs were cancelled by same-ref concurrency; cancellation is not a test failure and is not a pass. No Go test or Vet pass is claimed for this checkpoint.
 - Plan status: turbulence implementation/reference-test slice = authored; executable acceptance = pending. Overall Filter Effects and SVG protocol conformance remain open; no global coverage percentage is claimed.
 - Next: keep monitoring run `50775309445`; when it executes, inspect both Test and Vet plus the uploaded diagnostics. Continue independent coverage meanwhile: fractional non-identity filterRes scale ratios and shifted raster origins; verify `noStitch` remains invariant under filterRes mapping; expand reference-vector seed coverage at normalization boundaries. Keep all additions in `filter_test.go`. Do not change production noise math or expected pixels without a reproducible W3C-reference discrepancy.
+
+
+
+## 2026-12-21 — feTurbulence numeric XML-whitespace boundary
+
+- Source audit found `strings.TrimSpace` at the `feTurbulence` numeric parsing boundaries. It accepts Unicode whitespace such as NBSP around `baseFrequency`, `numOctaves`, and `seed`, although SVG numeric grammar uses the XML whitespace set.
+- Changed these numeric paths to use the shared `trimSVGWhitespace` helper. The accepted XML whitespace remains space, tab, CR, and LF; NBSP is no longer silently stripped into a valid numeric token.
+- Added one table-driven regression group to the existing `filter_test.go`: XML whitespace acceptance and NBSP rejection for all three numeric attributes. No new test file.
+- Commits: production `92931e2d93f06cd7f30ac476ed88ae4d1ef7ccad`; grouped tests `7f9bd5c51d3524f3a8d89f1276a7e3a6683e7feb`.
+- Validation: exact-head CI is pending; no local Go execution is claimed. This is a parser-boundary correction, not a turbulence or global SVG conformance acceptance.
