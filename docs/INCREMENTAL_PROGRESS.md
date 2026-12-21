@@ -1300,3 +1300,9 @@
 - Added `TestSVGLightingKeepsCallerBackdropAcrossNestedPatternFilter` to existing `filter_test.go` for both diffuse and specular Lighting. Nested Pattern content reads BackgroundImage/BackgroundAlpha; the outer Lighting output must remain byte-identical to the control without those nested reads. Commit: `03520a19eb913ab97013e9b7aef074c651ab8bbd`.
 - Changed `.github/workflows/go.yml` to `cancel-in-progress: false`, so rapid commits queue independent validations rather than cancelling active Test/Vet jobs. Commit: `8535a778c505b2570441f441660198d2fa7b0d36`.
 - Validation is pending. Run #18700 had Test skipped after Go setup cancellation, and Run #18701 was pending when checked. No successful test result is claimed.
+
+
+## 2026-12-21 — L2518 CI concurrency correction
+
+- The ref-wide non-cancelling concurrency group still resulted in cancelled runs while the nested Pattern test commit remained queued. Updated `.github/workflows/go.yml` to isolate each commit by SHA (`workflow-ref-sha`) and retain `cancel-in-progress: false`. Commit: `e81b56a57a2de0ffb865b40f7bd1438a318aca70`.
+- Exact-commit Test/Vet execution is still pending. Earlier cancelled runs are explicitly not counted as validation passes.
