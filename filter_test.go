@@ -61130,7 +61130,7 @@ func TestSVGFilterPrimitiveRegionRotatedFractionalBoundsRoundOutwardAfterClip(t 
 		"x": "4", "y": "3", "width": "6", "height": "4",
 	}}
 	viewport := image.Rect(0, 0, 20, 20)
-	filterRegion := image.Rect(3, 6, 9, 12)
+	filterRegion := image.Rect(3, 6, 11, 14)
 	// This affine transform combines skew/rotation-like cross terms with
 	// fractional translation. The transformed primitive bounds are
 	// [2.5,9.5] x [5.5,12.5] before clipping.
@@ -61142,7 +61142,7 @@ func TestSVGFilterPrimitiveRegionRotatedFractionalBoundsRoundOutwardAfterClip(t 
 	if err != nil {
 		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
 	}
-	want := image.Rect(3, 6, 9, 12)
+	want := image.Rect(3, 6, 10, 13)
 	if got != want {
 		t.Fatalf("fractional transformed primitive region = %v, want outward-rounded clipped bounds %v", got, want)
 	}
