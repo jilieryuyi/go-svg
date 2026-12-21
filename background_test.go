@@ -2287,14 +2287,14 @@ func TestBackgroundAlphaSnapshotIsReleasedAndRefreshedAfterFilterFailure(t *test
 			{name: "feComposite", attrs: map[string]string{
 				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
 			}},
-			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+			{name: "feColorMatrix", attrs: map[string]string{"type": "saturate", "values": "0"}},
 		},
 	}
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "lime"}}
 	ids := map[string]*svgNode{"retry-filter": filter}
-	// SourceGraphic, the BackgroundAlpha materialization, and the first
-	// primitive output each reserve four pixels. The following flood must
-	// fail, exercising cleanup after the snapshot has been cached.
+	// SourceGraphic, BackgroundAlpha, and the first primitive output each
+	// reserve four pixels. The second (CURRENT-consuming) primitive must fail,
+	// exercising cleanup after the snapshot has been cached.
 	baseline := maxTemporarySurfacePixels - 12
 	budget := &temporarySurfaceBudget{
 		background: background,
@@ -3152,7 +3152,7 @@ func TestCombinedBackgroundInputsRefreshAfterFilterFailure(t *testing.T) {
 			{name: "feComposite", attrs: map[string]string{
 				"in": "BackgroundImage", "in2": "BackgroundAlpha", "operator": "in",
 			}},
-			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+			{name: "feColorMatrix", attrs: map[string]string{"type": "saturate", "values": "0"}},
 		},
 	}
 	target := &svgNode{name: "rect", attrs: map[string]string{
@@ -3160,9 +3160,9 @@ func TestCombinedBackgroundInputsRefreshAfterFilterFailure(t *testing.T) {
 	}}
 	ids := map[string]*svgNode{"combined-retry": filter}
 
-	// BackgroundAlpha materialization and the first primitive output each
-	// reserve four pixels. The following flood output must fail at this limit.
-	baseline := maxTemporarySurfacePixels - 8
+	// BackgroundImage, its derived BackgroundAlpha, and the first primitive
+	// output each reserve four pixels. The second primitive must fail.
+	baseline := maxTemporarySurfacePixels - 12
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
