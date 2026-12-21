@@ -64079,3 +64079,33 @@ func TestRenderTurbulenceStitchAffineSamplesAreRasterDensityInvariant(t *testing
 		}
 	}
 }
+
+
+func TestParseTurbulenceSeedTruncatesTowardZero(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+		want int64
+	}{
+		{name: "positive fraction", raw: "17.9", want: 17},
+		{name: "negative fraction", raw: "-17.9", want: 18},
+		{name: "positive exponent fraction", raw: "1.79e1", want: 17},
+		{name: "negative exponent fraction", raw: "-1.79e1", want: 18},
+		{name: "fraction below one normalizes zero", raw: "0.9", want: 1},
+		{name: "negative fraction below one normalizes zero", raw: "-0.9", want: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg, err := parseTurbulence(&svgNode{
+				name: "feTurbulence",
+				attrs: map[string]string{"seed": tc.raw},
+			}, image.Rect(0, 0, 8, 8))
+			if err != nil {
+				t.Fatalf("parseTurbulence(seed=%q): %v", tc.raw, err)
+			}
+			if cfg.seed != tc.want {
+				t.Fatalf("normalized seed for %q = %d, want %d", tc.raw, cfg.seed, tc.want)
+			}
+		})
+	}
+}
