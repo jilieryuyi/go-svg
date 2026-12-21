@@ -59676,3 +59676,52 @@ func TestSVGConvolveMatrixFilterAndPrimitiveRegionsClipIndependently(t *testing.
 		}
 	}
 }
+
+
+// L2548: non-uniform target transforms must be composed with objectBoundingBox
+// primitive units before resolving fractional kernelUnitLength sample steps.
+func TestSVGConvolveMatrixObjectBoundingBoxKernelUnitLengthNonUniformTransform(t *testing.T) {
+	render := func(region string) *image.RGBA {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="4"
+				primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+				<feConvolveMatrix order="2 1" kernelMatrix="0.5 0.5" targetX="0" targetY="0"
+					edgeMode="none" kernelUnitLength="0.1875 0.3333333333" ` + region + `/>
+			</filter></defs>
+			<g transform="translate(1 1) scale(1.5 0.5)" filter="url(#f)">
+				<rect x="0" y="0" width="1" height="3" fill="#202020"/>
+				<rect x="1" y="0" width="1" height="3" fill="#404040"/>
+				<rect x="2" y="0" width="1" height="3" fill="#606060"/>
+				<rect x="3" y="0" width="1" height="3" fill="#808080"/>
+				<rect x="4" y="0" width="1" height="3" fill="#a0a0a0"/>
+				<rect x="5" y="0" width="1" height="3" fill="#c0c0c0"/>
+				<rect x="6" y="0" width="1" height="3" fill="#e0e0e0"/>
+				<rect x="7" y="0" width="1" height="3" fill="#ffffff"/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 16, Height: 4})
+		if err != nil {
+			t.Fatalf("Render(non-uniform objectBoundingBox region=%q): %v", region, err)
+		}
+		return img
+	}
+
+	wide := render("")
+	narrow := render(`x="0.375" y="0" width="0.25" height="1"`)
+	visible := 0
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 16; x++ {
+			got := narrow.RGBAAt(x, y)
+			if got.A == 0 {
+				continue
+			}
+			visible++
+			if want := wide.RGBAAt(x, y); got != want {
+				t.Errorf("non-uniform transformed objectBoundingBox KUL differs at (%d,%d): narrow=%#v wide=%#v", x, y, got, want)
+			}
+		}
+	}
+	if visible == 0 {
+		t.Fatal("narrow transformed primitive region produced no visible convolution pixels")
+	}
+}
