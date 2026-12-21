@@ -8858,9 +8858,14 @@ func strokeMiterPoint(vertex,p1,p2 pathPoint,ax,ay,bx,by,r,limit float64)(pathPo
 // pathTangentAtPoint returns the forward path direction at a dash event.
 // At a vertex it prefers the following non-zero segment; at the final endpoint
 // it falls back to the preceding segment.
-func pathTangentAtPoint(path []pathPoint, point pathPoint) (pathPoint, bool) {
+// pathTangentAtPointAfter resolves a point occurrence at or after minDistance
+// along the original subpath. Carrying path distance disambiguates repeated
+// coordinates at self-intersections and closed-path seams.
+func pathTangentAtPointAfter(path []pathPoint, point pathPoint, minDistance float64) (pathPoint, float64, bool) {
 	var fallback pathPoint
+	fallbackDistance := 0.0
 	hasFallback := false
+	distance := 0.0
 	for i := 0; i+1 < len(path); i++ {
 		a, b := path[i], path[i+1]
 		dx, dy := b.x-a.x, b.y-a.y
@@ -8869,32 +8874,54 @@ func pathTangentAtPoint(path []pathPoint, point pathPoint) (pathPoint, bool) {
 			continue
 		}
 		ux, uy := dx/length, dy/length
-		along := (point.x-a.x)*ux + (point.y-a.y)*uy
+		relX, relY := point.x-a.x, point.y-a.y
+		along := relX*ux + relY*uy
+		if math.IsNaN(along) || math.IsInf(along, 0) {
+			distance += length
+			continue
+		}
 		t := along / length
 		if t < 0 || t > 1 {
+			distance += length
 			continue
 		}
 		px, py := a.x+ux*along, a.y+uy*along
 		scale := math.Max(1, math.Max(math.Abs(point.x), math.Abs(point.y)))
 		if math.Hypot(px-point.x, py-point.y) > 1e-10*scale {
+			distance += length
+			continue
+		}
+		position := distance + along
+		distanceTolerance := 1e-10 * math.Max(1, math.Abs(position))
+		if position+distanceTolerance < minDistance {
+			distance += length
 			continue
 		}
 		direction := pathPoint{ux, uy}
 		if t < 1-1e-10 {
-			return direction, true
+			return direction, position, true
 		}
-		fallback, hasFallback = direction, true
+		fallback, fallbackDistance, hasFallback = direction, position, true
+		distance += length
 	}
-	return fallback, hasFallback
+	if hasFallback {
+		return fallback, fallbackDistance, true
+	}
+	return pathPoint{}, 0, false
+}
+
+func pathTangentAtPoint(path []pathPoint, point pathPoint) (pathPoint, bool) {
+	tangent, _, ok := pathTangentAtPointAfter(path, point, 0)
+	return tangent, ok
 }
 
 // affineStrokeZeroLengthDashCap paints a zero-length dash using the tangent
 // of the original path instead of an arbitrary positive-X tangent.
-func affineStrokeZeroLengthDashCap(dst *image.RGBA, point pathPoint, sourcePath []pathPoint, sample func(float64, float64) color.Color, width float64, style svgStyle, m matrix) {
+func affineStrokeZeroLengthDashCap(dst *image.RGBA, point pathPoint, sourcePath []pathPoint, minDistance float64, sample func(float64, float64) color.Color, width float64, style svgStyle, m matrix) (float64, bool) {
 	if dst == nil || sample == nil || width <= 0 || style.lineCap == "butt" {
-		return
+		return minDistance, false
 	}
-	tangent, ok := pathTangentAtPoint(sourcePath, point)
+	tangent, position, ok := pathTangentAtPointAfter(sourcePath, point, minDistance)
 	if !ok {
 		tangent = pathPoint{1, 0}
 	}
@@ -8915,6 +8942,7 @@ func affineStrokeZeroLengthDashCap(dst *image.RGBA, point pathPoint, sourcePath 
 		return
 	}
 	fillFloatPolygonUnionPaint(dst, [][]pathPoint{transformFloatPoints(polygon, m)}, sample)
+	return position, ok
 }
 
 func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col color.Color, width float64, style svgStyle, m matrix) {
@@ -8923,11 +8951,13 @@ func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col colo
   runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
   solid:=style; solid.dashArray=nil; solid.dashOffset=0
   sample:=func(_, _ float64) color.Color { return col }
+  pathDistance:=0.0
   for _,run:=range runs {
    if len(run)==2 && run[0]==run[1] {
-    affineStrokeZeroLengthDashCap(dst,run[0],pts,sample,width,solid,m)
+    if next,ok:=affineStrokeZeroLengthDashCap(dst,run[0],pts,pathDistance,sample,width,solid,m);ok{pathDistance=next}
     continue
    }
+   if _,next,ok:=pathTangentAtPointAfter(pts,run[len(run)-1],pathDistance);ok{pathDistance=next}
    runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
    affineStrokeSolid(dst,run,runClosed,sample,width,solid,m)
   }
@@ -8946,11 +8976,13 @@ func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, pai
 			runs:=splitDashRuns(hostPoints,closed,hostStyle.dashArray,hostStyle.dashOffset)
 			hostStyle.dashArray=nil
 			hostStyle.dashOffset=0
+			pathDistance:=0.0
 			for _,run:=range runs {
 				if len(run)==2 && run[0]==run[1] {
-					affineStrokeZeroLengthDashCap(dst,run[0],hostPoints,sample,width,hostStyle,identity())
+					if next,ok:=affineStrokeZeroLengthDashCap(dst,run[0],hostPoints,pathDistance,sample,width,hostStyle,identity());ok{pathDistance=next}
 					continue
 				}
+				if _,next,ok:=pathTangentAtPointAfter(hostPoints,run[len(run)-1],pathDistance);ok{pathDistance=next}
 				runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
 				affineStrokeSolid(dst,run,runClosed,sample,width,hostStyle,identity())
 			}
@@ -8962,11 +8994,13 @@ func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, pai
 	if len(style.dashArray)>0 {
 		runs:=splitDashRuns(pts,closed,style.dashArray,style.dashOffset)
 		solid:=style;solid.dashArray=nil;solid.dashOffset=0
+		pathDistance:=0.0
 		for _,run:=range runs {
 			if len(run)==2 && run[0]==run[1] {
-				affineStrokeZeroLengthDashCap(dst,run[0],pts,sample,width,solid,m)
+				if next,ok:=affineStrokeZeroLengthDashCap(dst,run[0],pts,pathDistance,sample,width,solid,m);ok{pathDistance=next}
 				continue
 			}
+			if _,next,ok:=pathTangentAtPointAfter(pts,run[len(run)-1],pathDistance);ok{pathDistance=next}
 			runClosed:=closed&&len(runs)==1&&len(run)>2&&run[0]==run[len(run)-1]
 			affineStrokeSolid(dst,run,runClosed,sample,width,solid,m)
 		}
