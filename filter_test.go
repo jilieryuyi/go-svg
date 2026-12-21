@@ -1869,6 +1869,8 @@ func TestSVGFilterTurbulenceModesAndDefaults(t *testing.T) {
 		`<feTurbulence type="turbulence" baseFrequency="0.1" numOctaves="2"/>`,
 		`<feTurbulence type="fractalNoise" baseFrequency="0.1 0.2" numOctaves="4" seed="9"/>`,
 		`<feTurbulence numOctaves="0"/>`,
+		`<feTurbulence numOctaves="-0"/>`,
+		`<feTurbulence numOctaves="+2"/>`,
 		`<feTurbulence numOctaves="9"/>`,
 		`<feTurbulence numOctaves="999999999999999999999999999999"/>`,
 	} {
@@ -1884,6 +1886,7 @@ func TestSVGFilterTurbulenceRejectsInvalidParameters(t *testing.T) {
 		`<feTurbulence baseFrequency="-1"/>`,
 		`<feTurbulence baseFrequency="0.1 0.2 0.3"/>`,
 		`<feTurbulence numOctaves="-1"/>`,
+		`<feTurbulence numOctaves="1.5"/>`,
 		`<feTurbulence seed="NaN"/>`,
 		`<feTurbulence stitchTiles="invalid"/>`,
 		`<feTurbulence baseFrequency=""/>`,
