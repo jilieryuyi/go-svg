@@ -63669,3 +63669,94 @@ func TestConvolveLatticeAffinePipelineIsInvariantUnderRasterTranslation(t *testi
 		}
 	}
 }
+
+// TestParseConvolveMatrixEdgeModeAndPreserveAlphaGrammar keeps the two
+// feConvolveMatrix enumerations profile-aware and case-sensitive. SVG 1.1 and
+// the published Filter Effects Level 1 Recommendation define duplicate, wrap,
+// and none; mirror is retained only as an explicit SVG 2/editor-draft extension.
+func TestParseConvolveMatrixEdgeModeAndPreserveAlphaGrammar(t *testing.T) {
+	for _, version := range []SVGVersion{SVGVersion11, SVGVersion2} {
+		versionName := "SVG 2"
+		if version == SVGVersion11 {
+			versionName = "SVG 1.1"
+		}
+		t.Run(versionName, func(t *testing.T) {
+			edgeCases := []struct {
+				name string
+				value *string
+				want string
+				wantErr bool
+			}{
+				{name: "omitted defaults to duplicate", want: "duplicate"},
+				{name: "duplicate", value: stringPointer("duplicate"), want: "duplicate"},
+				{name: "wrap with XML whitespace", value: stringPointer(" \twrap\n"), want: "wrap"},
+				{name: "none", value: stringPointer("none"), want: "none"},
+				{name: "case sensitive", value: stringPointer("Wrap"), wantErr: true},
+				{name: "empty", value: stringPointer(""), wantErr: true},
+				{name: "mirror extension", value: stringPointer("mirror"), want: version == SVGVersion11},
+			}
+			for _, tc := range edgeCases {
+				t.Run("edgeMode/"+tc.name, func(t *testing.T) {
+					attrs := map[string]string{"order": "1", "kernelMatrix": "1"}
+					if tc.value != nil {
+						attrs["edgeMode"] = *tc.value
+					}
+					_, _, _, _, _, _, _, got, _, err := parseConvolveMatrix(
+						&svgNode{name: "feConvolveMatrix", attrs: attrs}, version,
+					)
+					if tc.wantErr {
+						if err == nil {
+							t.Fatal("parseConvolveMatrix() error = nil, want error")
+						}
+						return
+					}
+					if err != nil {
+						t.Fatalf("parseConvolveMatrix() error = %v", err)
+					}
+					if got != tc.want {
+						t.Fatalf("edgeMode = %q, want %q", got, tc.want)
+					}
+				})
+			}
+
+			preserveCases := []struct {
+				name string
+				value *string
+				want bool
+				wantErr bool
+			}{
+				{name: "omitted defaults false"},
+				{name: "true", value: stringPointer("true"), want: true},
+				{name: "false", value: stringPointer("false")},
+				{name: "numeric boolean is not accepted", value: stringPointer("1"), wantErr: true},
+				{name: "case sensitive", value: stringPointer("True"), wantErr: true},
+				{name: "empty", value: stringPointer(""), wantErr: true},
+			}
+			for _, tc := range preserveCases {
+				t.Run("preserveAlpha/"+tc.name, func(t *testing.T) {
+					attrs := map[string]string{"order": "1", "kernelMatrix": "1"}
+					if tc.value != nil {
+						attrs["preserveAlpha"] = *tc.value
+					}
+					_, _, _, _, _, _, _, _, got, err := parseConvolveMatrix(
+						&svgNode{name: "feConvolveMatrix", attrs: attrs}, version,
+					)
+					if tc.wantErr {
+						if err == nil {
+							t.Fatal("parseConvolveMatrix() error = nil, want error")
+						}
+						return
+					}
+					if err != nil {
+						t.Fatalf("parseConvolveMatrix() error = %v", err)
+					}
+					if got != tc.want {
+						t.Fatalf("preserveAlpha = %v, want %v", got, tc.want)
+					}
+				})
+			}
+		})
+	}
+}
+
+func stringPointer(value string) *string { return &value }
