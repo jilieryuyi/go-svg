@@ -17227,3 +17227,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - DEV-030 run #19254 and production-only run #19253 were cancelled after subsequent test commits; #19255 is the current validation entry point.
 - Reviewed old Run #19247 logs: the XML `a>D` expectation was wrong and is corrected to `a>bD` in DEV-031. The UTF-8 empty attribute was a stale fixture omission on pre-DEV-027 SHA `c8e3a34`, fixed later by `ec15149`.
 - Run #19247 also failed multiple `use`/clipPath/nested viewport tests; these remain open for current-HEAD revalidation and separate triage. Its Vet step succeeded, but Test failed, so the run failed overall.
+
+
+## DEV-030 follow-up — terminate gradient initialization loop
+
+- Review found the previous replacement had removed the loop's `break` while leaving `for {}`, which would repeatedly overwrite one gradient slot and never advance initialization. Restored `break` immediately after the normalized vector (or zero-vector guard) is stored.
+- This preserves the SVG 1.1 §15.24 invariant: exactly two PRNG draws per gradient slot, then advance to the next slot.
+- Fix commit: 6193f1160494120e8795aacce52856be32a025d8; plan commit: de841744a49d2e86650936adf3177fea18c0899a. All tests and CI for this exact fix remain pending.
