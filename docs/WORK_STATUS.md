@@ -1539,3 +1539,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Exact-head Run #18816 (`50760420167`) checked out the corrected source, installed Go 1.23.0, and started `go test ./...`; Test remains in progress and Vet is pending. No successful validation is claimed.
 - Current priorities: P0 exact-head Test/Vet result and compile/test repair; P1 BackgroundImage/BackgroundAlpha invocation-entry snapshot, shared pixel budget and nested resource isolation; P2 normative Filter Effects primitive/region matrix. SVG protocol acceptance remains open; no percentage is published.
 - Continue directly on `main`; keep tests grouped in existing module files. CI failure is non-blocking for development, but failed/skipped/queued checks are never counted as passes.
+
+## Current main checkpoint — Backdrop acceptance matrix (2026-12-21)
+
+- Exact-head Run #18816 (`50760420167`) for source commit `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b`: Test `in_progress`, Vet pending. Job log fetch currently returns 404; result unknown.
+- Existing grouped `filter_test.go` coverage reviewed: BackgroundAlpha-only filterRes resampling and budget release; invalid mapping cleanup; primary dependency lifetime; filterRes end-to-end parity; nested Pattern BackgroundImage/BackgroundAlpha scope isolation.
+- Remaining focused acceptance items: BackgroundImage-only filterRes pixel parity; simultaneous BackgroundImage + BackgroundAlpha allocation/release; nested feImage/Mask isolation; no active enable-background frame.
+- Continue on `main`; tests remain grouped in `filter_test.go`. Do not claim protocol completeness or coverage percentages before the relevant normative matrix and independent-renderer checks pass.
