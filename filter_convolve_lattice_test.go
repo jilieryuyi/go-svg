@@ -216,3 +216,33 @@ func TestConvolveLatticeResamplingPreservesTranslatedRasterPixels(t *testing.T) 
 		}
 	}
 }
+
+
+func TestSVGConvolveKernelUnitLengthUsesObjectBoundingBoxPrimitiveUnits(t *testing.T) {
+	render := func(kernelUnitLength string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10">
+			<defs><filter id="f" primitiveUnits="objectBoundingBox" x="-100%" y="-100%" width="300%" height="300%">
+				<feConvolveMatrix order="2 1" kernelMatrix="0 1" targetX="0" targetY="0"
+					edgeMode="duplicate" kernelUnitLength="` + kernelUnitLength + `"/>
+			</filter></defs>
+			<g filter="url(#f)">
+				<rect x="2" y="3" width="2" height="4" fill="black"/>
+				<rect x="4" y="3" width="2" height="4" fill="white"/>
+				<rect x="6" y="3" width="2" height="4" fill="black"/>
+				<rect x="8" y="3" width="2" height="4" fill="white"/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 16, Height: 10})
+		if err != nil {
+			t.Fatalf("Render(kernelUnitLength=%q): %v", kernelUnitLength, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	quarter := render("0.25")
+	half := render("0.5")
+	if string(quarter) == string(half) {
+		t.Fatal("objectBoundingBox kernelUnitLength values 0.25 and 0.5 must map to different device-space sample distances")
+	}
+}
