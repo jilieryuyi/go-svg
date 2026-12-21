@@ -540,3 +540,4 @@
 - Fix commit: `8d26f1ac9e21ec8b42125c0fe6f808938628fc09`.
 - Status: panic fix committed; exact-HEAD Test/Vet pending; latest preceding CI Test had many additional independent assertion failures requiring triage; conformance acceptance remains open.
 - Next: verify the nil-map panic is gone in fresh CI, then triage remaining failures by first failing subsystem rather than changing unrelated expected behavior blindly.
+- Regression refinement: changed the existing hard-clip commit test to construct the invocation with **all three result maps nil**, proving lazy initialization covers the complete publication set rather than only `resultTileRegions`.
