@@ -1883,3 +1883,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added a focused filterRes mapping regression for negative device-space origins, anisotropic raster scaling, five octaves, and fractional positions. The test compares device-space and mapped raster-space noise coordinates.
 - No production code change. Commit: `0a026341f8f262db7d9d9414a0e97efd1cffd79c`.
 - Validation: exact-source CI pending; no local Go test pass claimed. End-to-end resampled output equivalence remains open.
+
+
+## 2026-12-21 — feTurbulence StitchTiles end-to-end identity filterRes comparison
+
+- Added an end-to-end public `Render` comparison for a non-origin, non-square, four-octave stitched fractal-noise primitive. The only difference between renders is omitted `filterRes` versus explicit identity `filterRes="24 18"`; the complete RGBA output must match byte-for-byte.
+- This tests the filterRes execution path together with StitchTiles, rather than only comparing affine noise coordinates. It intentionally does not claim coverage of non-identity resampling.
+- No production code change. Commit: `e306d3df63e14b8d8dffa769825e372ec3db3d56`.
+- Validation: CI pending; no local Go test pass claimed.
