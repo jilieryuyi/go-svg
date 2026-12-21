@@ -727,3 +727,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This is a conformance correction, not a global number-list change: list attributes such as `kernelMatrix` and `tableValues` retain their own comma-wsp grammar.
 - **Status:** implementation and tests committed; exact-HEAD CI pending.
 - **Next:** continue attribute-family audit for convolution and lighting parameters, then verify the full test/vet CI on the current HEAD before recording any green status.
+
+
+## L2598 — Enforce SVG decimal-number grammar across filter scalars (2026-12-21)
+
+- Replaced `strconv.ParseFloat` acceptance in the shared filter scalar parser with `parseSVGNumberAt` plus full-input consumption. This rejects Go-specific hexadecimal floats while retaining SVG decimal/exponent forms.
+- Applied the same strict decimal grammar to flood-opacity number/percentage payloads and `feTurbulence/@seed`.
+- Added regression coverage for hexadecimal float forms in filter scalar, alpha, and turbulence seed parsing, while retaining finite-value and percentage cases.
+- This closes a parser boundary that finite-value checks alone did not catch: hexadecimal floats are finite but are not SVG number tokens.
+- **Status:** implementation and grouped tests committed; exact-HEAD CI pending.
+- **Next:** inspect CI, then continue reviewing convolve integer-valued attributes and lighting parameters for SVG token grammar, range rules, and version-specific behavior.
