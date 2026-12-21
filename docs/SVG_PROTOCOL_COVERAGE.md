@@ -17061,3 +17061,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - The target uses fractional x/y/width/height to expose potential raster-rounding effects.
 - **Important open issue:** current inherited tile construction maps the integer `defaultPrimitiveRegion` rectangle back through the sample transform. This may lose fractional pre-rasterization input geometry. The new tests provide a baseline, but exact float geometry retention remains a correctness task rather than a completed item.
 - **Status:** test authored, commit `fe2e2f241ba1365bbd1c8c470735cb4a213e4aef`; CI has not reported a runner-backed result. Do not mark conformance complete.
+
+## Execution checkpoint — rotated objectBoundingBox inherited Stitch tile (2026-12-22)
+
+- Added a rotated-target public-render oracle comparing omitted primitive geometry with an explicit normalized objectBoundingBox tile. Fractional target geometry is retained to make coordinate conversion errors observable.
+- This test is intended to expose whether inverse-mapping the rasterized device AABB overestimates the true primitive-space input tile.
+- **Status:** test committed as `3a982efbc40744327ea65619e07e9e1703b88981`; CI must execute before results are classified. Exact float-subregion propagation remains a planned fix if the oracle reveals a mismatch.
