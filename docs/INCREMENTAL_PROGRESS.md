@@ -3042,3 +3042,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Diagnosed `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` failure: direct calls used zero-value `svgStyle{}, whose zero opacity/fill-opacity made the target transparent. The earlier SVG namespace addition was necessary but insufficient.
 - Updated both the standalone `renderNode` SourceGraphic probe and `applySVGFilter` call to share `inheritedSVGStyleForNode(target)`, matching the renderer's initialized SVG defaults. Production code unchanged.
 - Commit: `ba286ef86ac025c027ffb867e78af42fba38a56d`. Awaiting CI for this exact head; not yet marked verified.
+
+
+## L2639 — Affine filterRes sampling trace (2026-12-22)
+
+- Reviewed both BackgroundAlpha's dedicated alpha-only sampling loop and the shared BackgroundImage/source `resampleFilterSurfaceToRaster` path. Their pixel-center mapping, bilinear weights, transparent out-of-bounds behavior, and byte quantization are equivalent; the dedicated loop alone is not a justified fix target.
+- Identified the next trace boundary: `svgFilterRegionWithClip` creates an affine transformed filter region AABB plus inverse-mapped clip; `newSVGFilterRasterExecutionContext` maps that integer device-space AABB to `filterRes`. Need establish how this AABB raster mapping interacts with the composed local-to-device affine transform before changing code.
+- CI #19038 (`50849856995`) is still queued for code SHA `ba286ef86ac025c027ffb867e78af42fba38a56d`. No test result yet; no new test or production change made in this investigation step.
