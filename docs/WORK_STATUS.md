@@ -2073,3 +2073,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - **Validation:** exact-head Actions pending; no local Go execution. Do not mark the work as passed. SVG 2 §9.4 clarification only; SVG 1.1 baseline remains separately tracked.
 
 - Follow-up test refinement: replaced diagonal-distance fixture values with exact integer path distances and asserted distinct horizontal/vertical tangents at the repeated coordinate `(5,0)`. Commit: `6296f369de51ec76088fc326525d189b06d5c554`. Exact-head CI still pending.
+
+
+## L2838 — CI queue recovery policy restored (2026-12-22)
+
+- Current main before this commit: `a9789eb548f4ca6adf0b701fcc39af5e5672ed9f`; recent code/test head `6296f369de51ec76088fc326525d189b06d5c554` has no exact-head Test/Vet result yet. Actions runs #19110–#19103 were all queued; queued is neither pass nor failure.
+- Found a configuration regression in `.github/workflows/go.yml`: concurrency had returned to a SHA-specific group with `cancel-in-progress: false`, so every rapid push retained its own pending run. This contradicted the earlier documented queue-recovery policy and was producing a large stale queue.
+- Restored same-ref supersession: concurrency group is workflow + ref, with `cancel-in-progress: true`. The newest push to main supersedes stale main runs; pull-request refs remain independent. The latest tree remains the required acceptance target and must pass both `go test ./...` and `go vet ./...`.
+- Updated `docs/SVG_CONFORMANCE_EXECUTION_PLAN.md`: P1 required Filter secondary-input authoring is 100% complete, but runtime validation remains 0%. No conformance clause was promoted to accepted.
+- This checkpoint changes CI scheduling and plan evidence only; it does not claim a renderer fix or a test pass. Continue Filter Effects and other SVG 1.1 clause work while Actions validates the newest accumulated tree.

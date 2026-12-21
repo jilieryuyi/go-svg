@@ -10,10 +10,10 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Do not cancel a running validation when a newer commit is pushed.
-  # SHA isolation prevents a newer push from replacing a queued exact-commit validation.
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # A newer push supersedes stale queued/in-progress validation on the same ref.
+  # The newest tree is the acceptance target; PR refs remain isolated from main.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

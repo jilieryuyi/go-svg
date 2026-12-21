@@ -28,7 +28,7 @@
 | ID | Work item | Progress | Status | Remaining acceptance gates |
 |---|---|---:|---|---|
 | P0 | Define static-rendering scope and evidence rules | 100% | Documented | Keep scope/exclusions aligned with the normative inventory |
-| P1 | Filter primitive required secondary inputs (`feBlend`, `feComposite`, `feDisplacementMap`) | 50% | Source complete; tests authored | Exact-HEAD CI, focused/full test pass, vet, reference check where applicable |
+| P1 | Filter primitive required secondary inputs (`feBlend`, `feComposite`, `feDisplacementMap`) | 100% authoring / 0% validation | Source complete; tests authored | Exact-HEAD CI, focused/full test pass, vet, reference check where applicable |
 | P2 | Filter Background Inputs C1-C5 | 70% (implementation-oriented estimate; not conformance acceptance) | In progress | BackgroundImage-only filterRes parity; combined Image/Alpha allocation and cleanup; nested feImage/Mask isolation; no-active-scope behavior; exact-head execution and reference comparison |
 | P3 | Primitive-by-primitive Filter Effects matrix | 35% (audit/implementation estimate) | In progress | Complete required/default attributes, named-result ordering, primitive/filter subregions, color spaces, invalid values, limits, and renderer comparisons for every primitive |
 | P4 | Pattern paint-server acceptance | 65% (source/test inventory estimate) | In progress | Finish per-host tile-phase oracles across unit combinations, transformed instances, clipping/gaps, execute tests, compare independent renderer |
@@ -1671,3 +1671,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - **Validation:** latest test commit awaits exact-SHA CI; no local Go execution. Do not mark complete until tests execute.
 
 - Test-fixture refinement: the repeated-coordinate regression now uses an axis-aligned self-intersection with exact integer cumulative distances (5 and 45), avoiding dependence on floating-point cancellation at dash boundaries. It also checks that the two events at `(5,0)` resolve to horizontal and vertical tangents respectively. Test commit: `6296f369de51ec76088fc326525d189b06d5c554`.
+
+
+## Execution checkpoint — CI queue recovery and exact-head evidence (2026-12-22)
+
+- Repository HEAD before this checkpoint: `a9789eb548f4ca6adf0b701fcc39af5e5672ed9f`. Recent source/test commit `6296f369de51ec76088fc326525d189b06d5c554` adds an exact-distance self-intersection dash fixture in the existing `stroke_test.go`; this is an SVG 2 path-direction clarification and does not advance SVG 1.1 acceptance.
+- Actions runs #19110 through #19103 were observed queued on successive SHAs, with no Test/Vet results. The workflow's previous concurrency key included `github.sha` and disabled cancellation, preserving a separate queue slot for every push. This contradicted the earlier queue-recovery policy and made the CI queue grow without bound.
+- Restored ref-scoped concurrency: group by workflow + ref and cancel superseded runs. A newer push to `main` validates the latest accumulated tree; pull-request refs remain isolated. This does not waive exact-head validation: acceptance still requires the newest main SHA to finish `go test ./...` and `go vet ./...`.
+- P1 required secondary-input source and regression authoring are complete (100% authoring), but runtime validation and independent oracle checks remain 0%; no protocol clause is accepted from this documentation update.
+- P2 Background Inputs and P3 primitive-by-primitive Filter Effects remain in progress. P4 Pattern, P5 geometry/path/stroke, P6 Clip/Mask/Marker/Use, P7 Text, and P8 resources remain open as recorded above. The global SVG 1.1 clause denominator and coverage percentage remain intentionally uncalculated.
+- Next: continue the P3 Filter Effects matrix with any uncovered normative primitive/attribute behavior, then P5/P6 clause gaps. Keep module tests grouped in existing files. After the workflow change, inspect the newest `main` run and triage Test and Vet independently; a failed CI run is a repair signal, not a reason to stop independent work.
