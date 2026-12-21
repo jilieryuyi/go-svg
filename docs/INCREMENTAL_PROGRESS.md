@@ -1771,3 +1771,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Verified the current `feBlend` behavior against W3C Filter Effects Level 1: default path performs Source Over alpha compositing; `no-composite="no-composite"` selects mixing without alpha compositing. The specification specifically calls out BackgroundImage as a use case for avoiding double compositing.
 - Inspected `filter_test.go`: broad existing tests cover blend modes, sRGB/linearRGB, alpha combinations, no-composite and regular paths, disjoint input bounds, and zero-alpha RGB preservation. Keep those cases grouped; no extra test file is warranted.
 - #18817 job `156645121328` remains queued with no step data/logs. Thus commit `e0829dbd` is pending CI validation; do not claim the changed assertions pass. No renderer code changed in this audit.
+
+
+## 2026-12-21 — Monitor CI #18817
+
+- Exact-HEAD CI for `e0829dbd` has started. Checkout and Go setup succeeded; full `go test ./...` is still in progress and `go vet ./...` remains pending. No logs/final conclusion are available yet.
+- Re-reviewed the commit diff: only five grouped Background/Filter assertions/comments changed in `background_test.go`; no runtime code touched. Noted one stale failure-message description in `TestFilterChainCanReadBackgroundAlphaThenBackgroundImage`; defer this cosmetic correction until the current run finishes to preserve clear test evidence.
+- Next action is to retrieve final job logs, determine whether the corrected assertions pass, fix any remaining demonstrated failures, then run Vet and exact-HEAD CI again.
