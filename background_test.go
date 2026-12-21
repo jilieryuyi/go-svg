@@ -15128,6 +15128,37 @@ func TestSharedPatternFastPathIsClearedBetweenSiblingBackgroundScopes(t *testing
 }
 
 // Consolidated from background_snapshot_test.go
+
+func TestBackgroundSnapshotSecondAllocationFailureRollsBackLazyOwnerSurface(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	baseline := maxTemporarySurfacePixels - 4
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 2, viewportHeight: 2, usedPixels: baseline,
+	}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	defer restoreOwner()
+	owner := budget.background
+	initialGeneration := owner.generation
+
+	// The first 2x2 allocation can fit exactly; the snapshot's second
+	// allocation must fail. The entire operation should be atomic.
+	if _, err := budget.pushBackgroundSnapshot(bounds); !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("snapshot with only one surface worth of budget = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.background != owner {
+		t.Fatal("failed snapshot changed the active Background frame")
+	}
+	if owner.surface != nil || owner.release != nil || owner.generation != initialGeneration {
+		t.Fatalf("failed snapshot retained lazy owner state: surface=%p release=%t generation=%d, want nil/nil/%d",
+			owner.surface, owner.release != nil, owner.generation, initialGeneration)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after failed snapshot = %d, want original baseline %d", budget.usedPixels, baseline)
+	}
+}
+
 func TestBackgroundSnapshotAllocationFailurePreservesOwnerPatternCacheForRetry(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
