@@ -61147,3 +61147,42 @@ func TestSVGFilterPrimitiveRegionRotatedFractionalBoundsRoundOutwardAfterClip(t 
 		t.Fatalf("fractional transformed primitive region = %v, want outward-rounded clipped bounds %v", got, want)
 	}
 }
+
+func TestSVGFilterPrimitiveRegionReflectionAndEmptyIntersection(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "1", "y": "2", "width": "4", "height": "3",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "1.25", "y": "2.5", "width": "3.5", "height": "2.25",
+	}}
+	viewport := image.Rect(0, 0, 20, 20)
+	reflection := matrix{a: -1, d: 1, e: 10}
+	t.Run("negative fractional reflected bounds round outward", func(t *testing.T) {
+		got, err := svgFilterPrimitiveRegion(
+			viewport, image.Rect(0, 0, 20, 20), image.Rect(0, 0, 20, 20),
+			target, filter, primitive, reflection, nil, 20, 20,
+		)
+		if err != nil {
+			t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+		}
+		want := image.Rect(5, 2, 9, 5)
+		if got != want {
+			t.Fatalf("reflected fractional region = %v, want outward-rounded %v", got, want)
+		}
+	})
+	t.Run("disjoint transformed bounds remain empty", func(t *testing.T) {
+		got, err := svgFilterPrimitiveRegion(
+			viewport, image.Rect(0, 10, 20, 20), image.Rect(0, 0, 20, 20),
+			target, filter, primitive, reflection, nil, 20, 20,
+		)
+		if err != nil {
+			t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+		}
+		if !got.Empty() {
+			t.Fatalf("disjoint reflected region = %v, want empty", got)
+		}
+	})
+}
