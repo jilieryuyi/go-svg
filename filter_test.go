@@ -58032,3 +58032,71 @@ func TestSVGFilterPrimitiveRegionPartialDefaultsUnderScale(t *testing.T) {
 		})
 	}
 }
+
+
+// L2541: objectBoundingBox partial defaults must stay empty when the input
+// subregion is empty, and explicit primitive coordinates must not revive a
+// region for a target with degenerate object geometry.
+func TestSVGFilterObjectBoundingBoxPartialDefaultsEmptyAndDegenerate(t *testing.T) {
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	regularTarget := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "30", "height": "20",
+	}}
+	degenerateTarget := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "0", "height": "20",
+	}}
+	cases := []struct {
+		name        string
+		target      *svgNode
+		inputRegion image.Rectangle
+		attrs       map[string]string
+		want        image.Rectangle
+	}{
+		{
+			name:        "empty input with one explicit component",
+			target:      regularTarget,
+			inputRegion: image.Rectangle{},
+			attrs:       map[string]string{"x": "25%"},
+			want:        image.Rectangle{},
+		},
+		{
+			name:        "empty input with independently omitted components",
+			target:      regularTarget,
+			inputRegion: image.Rectangle{},
+			attrs:       map[string]string{"width": "50%"},
+			want:        image.Rectangle{},
+		},
+		{
+			name:        "degenerate object width with explicit primitive region",
+			target:      degenerateTarget,
+			inputRegion: image.Rect(12, 22, 18, 28),
+			attrs:       map[string]string{"x": "0%", "y": "0%", "width": "100%", "height": "100%"},
+			want:        image.Rectangle{},
+		},
+		{
+			name:        "degenerate object width with partial defaults",
+			target:      degenerateTarget,
+			inputRegion: image.Rect(12, 22, 18, 28),
+			attrs:       map[string]string{"x": "25%"},
+			want:        image.Rectangle{},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feOffset", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, tc.inputRegion, tc.target, filter, primitive,
+				identity(), nil, 100, 100,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("objectBoundingBox primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
