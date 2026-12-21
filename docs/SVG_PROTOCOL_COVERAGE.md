@@ -16662,3 +16662,7 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 ## 2026-12-21 — Backdrop invocation snapshot CI checkpoint
 
 The latest Filter Background Inputs implementation is being validated on main. Runs #18813–#18815 exposed sequential compile defects in the invocation-entry backdrop refactor; the latest correction is commit `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b`. Exact-head Run #18816 (`50760420167`) has entered `go test ./...`; Test is in progress and Vet is pending. This is not a passing result. C1-C4 source-level paths remain implementation evidence only; C5 execution and independent-renderer acceptance remain open. No protocol coverage percentage is reported.
+
+## 2026-12-21 — Backdrop input acceptance matrix refinement
+
+Existing consolidated `filter_test.go` cases cover BackgroundAlpha-only filterRes resampling, allocation accounting and invalid-input cleanup; dependency lifetime for secondary BackgroundAlpha operands; and nested Pattern reads of both BackgroundImage and BackgroundAlpha without replacing the caller's pinned backdrop. Exact-head CI Run #18816 (`50760420167`) is still Test `in_progress`, Vet pending; job-log retrieval currently returns 404. Remaining targeted gates before accepting Background Inputs: BackgroundImage-only filterRes pixel parity; combined Image+Alpha lazy/eager allocation and cleanup; nested feImage/Mask isolation; behavior with no active enable-background frame. These are open gaps, not passed conformance claims.
