@@ -285,3 +285,37 @@ func TestConvolveLatticeResamplingPreservesTransparentFringe(t *testing.T) {
 		t.Fatalf("restored fringe is not premultiplied RGBA: %#v", fringe)
 	}
 }
+
+
+func TestConvolveSamplingLatticeComposesFilterResAndObjectBoundingBox(t *testing.T) {
+	userBounds := image.Rect(10, 20, 110, 70)
+	filterSpace, err := newSVGFilterRasterSpace(userBounds, 300, 125)
+	if err != nil {
+		t.Fatalf("create anisotropic filterRes space: %v", err)
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "20", "y": "25", "width": "40", "height": "10"},
+	}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "objectBoundingBox"}}
+	primitiveTransform, err := convolvePrimitiveUnitMatrix(target, filter, identity(), nil)
+	if err != nil {
+		t.Fatalf("resolve objectBoundingBox primitive transform: %v", err)
+	}
+	rasterTransform, err := svgFilterRasterMatrix(filterSpace, primitiveTransform)
+	if err != nil {
+		t.Fatalf("compose filterRes raster transform: %v", err)
+	}
+	lattice, err := newSVGFilterLightingSamplingLattice(filterSpace.rasterBounds, rasterTransform, 0.25, 0.5)
+	if err != nil {
+		t.Fatalf("construct combined filterRes/objectBoundingBox lattice: %v", err)
+	}
+	if math.Abs(lattice.latticeToRaster.a-30) > 1e-9 ||
+		math.Abs(lattice.latticeToRaster.d-12.5) > 1e-9 {
+		t.Fatalf("combined lattice basis = %+v, want X=30 and Y=12.5", lattice.latticeToRaster)
+	}
+	if lattice.bounds.Empty() || lattice.bounds.Dx() > filterSpace.rasterBounds.Dx() ||
+		lattice.bounds.Dy() > filterSpace.rasterBounds.Dy() {
+		t.Fatalf("combined lattice bounds = %v, invalid for filterRes raster %v", lattice.bounds, filterSpace.rasterBounds)
+	}
+}
