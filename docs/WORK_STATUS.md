@@ -2486,3 +2486,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Confirmed and fixed one test defect: `TestUseXLinkHrefFallbackWithAlternatePrefix` rendered a 2×2 image but sampled `img.At(1, 4)`, outside the image bounds. Commit `aa2ffc2ef4a4bdb0a6d309ad48c92217d85fde06` changes the probe to in-bounds coordinate `(1,1)`.
 - Current parser normalizes XLink href regardless of namespace prefix, so this was an invalid test probe rather than evidence for a production-code change.
 - Remaining failed test clusters require individual review; no broad assertion weakening. Latest-SHA CI validation remains pending.
+
+
+## CI triage — rotated nested viewport probe (2026-12-22)
+
+- Reviewed `TestRotatedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters` from the historical failing diagnostic log.
+- Its probe at device pixel `(4,0)` was outside the transformed 4×4 nested SVG viewport: the pixel center is (4.5,0.5), outside the half-open device bounds [0,4)×[0,4). The expected preserved red backdrop therefore could not exist there.
+- Changed the probe to `(3,3)`, which is inside the nested viewport but outside the enable-background capture region, preserving the intended assertion. Commit: `2fc303c099bb676b641fa893b607837af2b80757`.
+- No production change; exact-head CI validation remains pending.
