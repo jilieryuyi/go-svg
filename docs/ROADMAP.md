@@ -103,3 +103,14 @@
 - Added `TestDrawFilterRasterPreserveAspectRatioIgnoresDefer` to the same `filter_test.go`. SVG 1.1 §7.8 says `defer` is ignored for elements other than `image`; feImage is a filter primitive, and §15.18 says its preserveAspectRatio processing follows image behavior. The test asserts `defer xMaxYMin slice` produces the same pixels as `xMaxYMin slice`. Normative reference: https://www.w3.org/TR/SVG11/REC-SVG11-20110816/ . Commit: `df2158bdf4a846c3720738fa6eaf9bf1fe82edd7`.
 - CI Runs #18714 and #18715 were cancelled by subsequent code pushes before test execution; no Test/Vet result exists. Current code SHA is `df2158bdf4a846c3720738fa6eaf9bf1fe82edd7`; its exact run was not yet visible at inspection. Older runs remain queued. Local test execution remains unavailable due to GitHub DNS failure. All these tests remain pending, not passed.
 - Next: expand feImage preserveAspectRatio edge cases for `none`, omitted values and empty source; then continue transformed primitive-region round-trip and outward-rounding cases.
+
+
+
+## L2524 — feImage none alignment and empty-source semantics (2026-12-21)
+
+- Production fix in `filter.go`: an empty raster source now clears the feImage primitive subregion to transparent before returning. Previously the early empty-bounds return left stale pixels in a reused destination surface. Invalid `preserveAspectRatio` is still validated before destination mutation.
+- Added grouped tests to the existing `filter_test.go`: `none` stretches independently in both axes; optional `meet`/`slice` tokens do not alter `none`; an empty source clears only the primitive region; invalid alignment with an empty source fails transactionally without changing the destination. No new test file.
+- Commits: production fix `2127879a56bcb9d658c70e6ea132837d435695e9`; tests `636eebab4268c484d76ec7fd2434d2cd7ef5a7ca`.
+- **Plan status:** feImage preserveAspectRatio coverage — implementation/test authoring for none + empty source complete (100% of this increment); exact-head runtime validation pending (0% validated). Overall SVG 1.1/2 protocol acceptance remains OPEN; no global coverage percentage is claimed.
+- CI evidence: the most recently inspected historical run #15837 for SHA `1d19c90` failed both Test and Vet because that old checkout imported the obsolete module path `github.com/jilieryuyi/svg2image`. Current `cmd/svg2image/main.go` already imports `github.com/jilieryuyi/go-svg`; this historical failure is not evidence against the current code. No run was returned for the new exact HEAD at inspection time.
+- **Next:** validate the exact current main HEAD; then cover empty/omitted preserveAspectRatio values and transformed primitive-region outward rounding. Continue independent SVG 1.1 Filter Effects clause checks and reference-renderer comparisons. CI failure/queue does not pause the next implementation increment.
