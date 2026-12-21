@@ -3125,3 +3125,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Corrected the existing grouped assertion in `background_test.go` to expect red in the 127–129 premultiplied range with alpha 127–129. This is a test-oracle correction; no feMerge production change was made.
 - Source commit: `f11cf9bdbebd0b5d389aa8f42e5414555b07b807`. New CI run is expected from this push; validation remains pending until exact SHA is executed.
 - Remaining feImage static Pattern retry failure is still a real unresolved case (`retried nested feImage did not render the static Pattern`). It is not conflated with the corrected feMerge assertion.
+
+
+
+## L2649 — Static Pattern vs feImage retry fault isolation (2026-12-22)
+
+- The existing `TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition` verifies the pre-rasterized Pattern tile pointer, bytes, geometry, and temporary-pixel reservation survive an injected nested Filter failure. Its final retry assertion only observes the outer feImage result, leaving two possible fault domains: direct Pattern paint after unwind, or feImage fragment execution/compositing.
+- Added a direct `renderNode` control after removing the injected target Filter and before retrying the outer feImage. It paints into an independent surface and asserts opaque blue Pattern pixels. This keeps the test in `background_test.go` and distinguishes a Pattern paint regression from a feImage-only retry regression without changing production code.
+- Test commit: `642fd16ebcb551dfd4dc7925df11f4d6c808fa32`. Await exact-head CI; the preceding #19042 remains pending on source SHA `f11cf9bd` and cannot validate this added diagnostic assertion.
