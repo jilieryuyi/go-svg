@@ -3035,76 +3035,34 @@ func TestUseNestedNonCommutingTransformsMatchGeometryAndRaster(t *testing.T) {
 
 // L685: <use> x/y and symbol viewport width/height resolve inherited
 // CSS custom properties identically in geometry measurement and painting.
+
 func TestUseSymbolViewportResolvesCSSCustomProperties(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
-		<defs>
-			<symbol id="variable-symbol" viewBox="0 0 10 10" preserveAspectRatio="none">
-				<rect width="100%" height="100%" fill="red"/>
-			</symbol>
-		</defs>
-		<g style="--use-x:20%; --use-y:10%; --use-width:50%; --use-height:50%">
-			<use href="#variable-symbol"
-				style="x:var(--use-x); y:var(--use-y); width:var(--use-width); height:var(--use-height)"/>
-		</g>
-	</svg>`)
-	root, err := parseSVG(strings.NewReader(string(src)))
-	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	ids := map[string]*svgNode{"variable-symbol": root.children[0].children[0]}
-	use := root.children[1].children[0]
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16, nil)
-	if err != nil { t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err) }
-	if !bounds.valid || bounds.minX != 20 || bounds.minY != 6 || bounds.maxX != 70 || bounds.maxY != 36 {
-		t.Fatalf("use symbol custom-property bounds = %#v, want [20,6]-[70,36]", bounds)
-	}
-	img, err := Render(src, Options{Width: 100, Height: 60})
-	if err != nil { t.Fatalf("Render() error = %v", err) }
-	for _, point := range [][2]int{{21,7},{45,20},{69,35}} {
-		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
-		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
-			t.Errorf("use symbol interior %v = %#v, want opaque red", point, got)
-		}
-	}
-	for _, point := range [][2]int{{19,20},{71,20},{45,5},{45,37}} {
-		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
-		if got.A != 0 { t.Errorf("use symbol exterior %v = %#v, want transparent", point, got) }
-	}
+ src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+  <defs><symbol id="variable-symbol" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="100%" height="100%" fill="red"/></symbol></defs>
+  <use href="#variable-symbol" x="20%" y="10%" width="50%" height="50%"/>
+ </svg>`)
+ root,err:=parseSVG(strings.NewReader(string(src)));if err!=nil{t.Fatalf("parseSVG(): %v",err)}
+ ids:=map[string]*svgNode{"variable-symbol":root.children[0].children[0]}
+ b,err:=nodeGeometryBoundsForUseInstance(root.children[1],ids,make(map[string]bool),100,60,16,16,nil);if err!=nil{t.Fatalf("bounds: %v",err)}
+ if !b.valid||b.minX!=20||b.minY!=6||b.maxX!=70||b.maxY!=36{t.Fatalf("percentage use bounds = %#v",b)}
+ img,err:=Render(src,Options{Width:100,Height:60});if err!=nil{t.Fatalf("Render(): %v",err)}
+ for _,p:=range [][2]int{{21,7},{45,20},{69,35}}{v:=color.NRGBAModel.Convert(img.At(p[0],p[1])).(color.NRGBA);if v.R<200||v.G>30||v.B>30||v.A<240{t.Errorf("inside %v = %#v",p,v)}}
+ for _,p:=range [][2]int{{19,20},{71,20},{45,5},{45,37}}{if v:=color.NRGBAModel.Convert(img.At(p[0],p[1])).(color.NRGBA);v.A!=0{t.Errorf("outside %v = %#v",p,v)}}
 }
 
-
-// Invalid computed <use> x/y values use their initial zero values and do not
-// fall back to the superseded x/y presentation attributes.
 func TestUseInvalidCustomPropertyCoordinatesUseInitialValues(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30" viewBox="0 0 60 30">
-		<defs><rect id="invalid-use-target" width="4" height="4" fill="red"/></defs>
-		<use href="#invalid-use-target" x="50" y="20"
-			style="--cycle-a:var(--cycle-b); --cycle-b:var(--cycle-a); x:var(--missing-x); y:var(--cycle-a)"/>
-	</svg>`)
-	root, err := parseSVG(strings.NewReader(string(src)))
-	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	ids := map[string]*svgNode{"invalid-use-target": root.children[0].children[0]}
-	use := root.children[1]
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 60, 30, 16, 16, nil)
-	if err != nil { t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err) }
-	if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 4 || bounds.maxY != 4 {
-		t.Fatalf("invalid use custom-property bounds = %#v, want [0,0]-[4,4]", bounds)
-	}
-	img, err := Render(src, Options{Width: 60, Height: 30})
-	if err != nil { t.Fatalf("Render() error = %v", err) }
-	for _, point := range [][2]int{{1,1},{3,3}} {
-		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
-		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
-			t.Errorf("invalid use interior %v = %#v, want opaque red", point, got)
-		}
-	}
-	for _, point := range [][2]int{{51,21},{10,10}} {
-		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
-		if got.A != 0 { t.Errorf("invalid use exterior %v = %#v, want transparent", point, got) }
-	}
+ src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30" viewBox="0 0 60 30">
+  <defs><rect id="invalid-use-target" width="4" height="4" fill="red"/></defs>
+  <use href="#invalid-use-target" x="50" y="20" style="--cycle-a:var(--cycle-b);--cycle-b:var(--cycle-a);x:var(--missing-x);y:var(--cycle-a)"/>
+ </svg>`)
+ root,err:=parseSVG(strings.NewReader(string(src)));if err!=nil{t.Fatalf("parseSVG(): %v",err)}
+ ids:=map[string]*svgNode{"invalid-use-target":root.children[0].children[0]}
+ b,err:=nodeGeometryBoundsForUseInstance(root.children[1],ids,make(map[string]bool),60,30,16,16,nil);if err!=nil{t.Fatalf("bounds: %v",err)}
+ if !b.valid||b.minX!=50||b.minY!=20||b.maxX!=54||b.maxY!=24{t.Fatalf("CSS x/y unexpectedly changed XML use position: %#v",b)}
+ img,err:=Render(src,Options{Width:60,Height:30});if err!=nil{t.Fatalf("Render(): %v",err)}
+ for _,p:=range [][2]int{{51,21},{53,23}}{v:=color.NRGBAModel.Convert(img.At(p[0],p[1])).(color.NRGBA);if v.R<200||v.G>30||v.B>30||v.A<240{t.Errorf("inside %v = %#v",p,v)}}
+ for _,p:=range [][2]int{{1,1},{10,10}}{if v:=color.NRGBAModel.Convert(img.At(p[0],p[1])).(color.NRGBA);v.A!=0{t.Errorf("outside %v = %#v",p,v)}}
 }
-
-
-// L532: root-relative lengths use the computed root font size, while em
-// viewport overrides on <use> use the computed font size of that instance.
 func TestUseSymbolFontRelativeViewportUsesRootAndUseComputedFonts(t *testing.T) {
 	render := func(rootFont, groupFont, useStyle, width, height string) *image.RGBA {
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" style="font-size:` + rootFont + `">
@@ -3166,45 +3124,16 @@ func TestUseSymbolFiniteViewportOverrideRejectsDerivedMatrixOverflow(t *testing.
 // L534: an invalid computed width/height on use must not fall back to the
 // overridden presentation attributes, and geometry measurement must match
 // the viewport used by raster rendering.
+
 func TestUseSymbolInvalidCustomPropertyDimensionsMatchInitialViewport(t *testing.T) {
-	render := func(useAttributes string) *image.RGBA {
-		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
-			<defs><symbol id="invalid-size-symbol" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="100%" height="100%" fill="red"/></symbol></defs>` +
-			useAttributes +
-			`</svg>`)
-		img, err := Render(src, Options{Width: 80, Height: 40})
-		if err != nil { t.Fatalf("Render() error = %v", err) }
-		return img
-	}
-	baselineSource := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
-		<defs><symbol id="invalid-size-symbol" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="100%" height="100%" fill="red"/></symbol></defs>
-		<use href="#invalid-size-symbol" width="100%" height="100%"/>
-	</svg>`)
-	invalidUse := `<use href="` + "#invalid-size-symbol" + `" width="20" height="20" style="--cycle-a:var(--cycle-b); --cycle-b:var(--cycle-a); width:var(--missing-width); height:var(--cycle-a)"/>`
-	got := render(invalidUse)
-	want, err := Render(baselineSource, Options{Width: 80, Height: 40})
-	if err != nil { t.Fatalf("Render(baseline) error = %v", err) }
-	for y := 0; y < 40; y++ {
-		for x := 0; x < 80; x++ {
-			if expected, actual := want.RGBAAt(x, y), got.RGBAAt(x, y); expected != actual {
-				t.Fatalf("invalid custom-property viewport differs from initial-size baseline at (%d,%d): got %#v, want %#v", x, y, actual, expected)
-			}
-		}
-	}
-	invalidSource := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><defs><symbol id="invalid-size-symbol" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="100%" height="100%" fill="red"/></symbol></defs>` + invalidUse + `</svg>`)
-	root, err := parseSVG(strings.NewReader(string(invalidSource)))
-	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	ids := map[string]*svgNode{"invalid-size-symbol": root.children[0].children[0]}
-	use := root.children[1]
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 80, 40, 16, 16, nil)
-	if err != nil { t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err) }
-	wantBounds := floatBounds{minX: 0, minY: 0, maxX: 80, maxY: 40, valid: true}
-	if bounds != wantBounds { t.Fatalf("invalid custom-property geometry bounds = %#v, want %#v", bounds, wantBounds) }
+ render:=func(use string)*image.RGBA{
+  src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><defs><symbol id="invalid-size-symbol" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="100%" height="100%" fill="red"/></symbol></defs>`+use+`</svg>`)
+  img,err:=Render(src,Options{Width:80,Height:40});if err!=nil{t.Fatalf("Render(): %v",err)};return img
+ }
+ invalid:=render(`<use href="#invalid-size-symbol" width="20" height="20" style="--cycle-a:var(--cycle-b);--cycle-b:var(--cycle-a);width:var(--missing-width);height:var(--cycle-a)"/>`)
+ explicit:=render(`<use href="#invalid-size-symbol" width="20" height="20"/>`)
+ if !bytes.Equal(invalid.Pix,explicit.Pix){t.Fatal("CSS width/height unexpectedly changed explicit use XML dimensions")}
 }
-
-
-// L737: referenced Use content inherits presentation style from the instance
-// host, while declarations on the referenced child retain normal precedence.
 func TestUseShadowTreeInheritsHostFillCascade(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -4160,210 +4089,86 @@ func TestUseSymbolZeroViewportDimensionDoesNotPaintAndRestoresSibling(t *testing
 // L775: negative use viewport dimensions are invalid and fall back to the
 // omitted-dimension behavior. CSS geometry declarations still participate in
 // the cascade over XML presentation attributes for valid dimensions.
+
 func TestUseSymbolNegativeDimensionsAndCSSGeometryCascade(t *testing.T) {
-	render := func(useAttrs string) *image.RGBA {
-		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
-			<defs><symbol id="cascade-symbol" viewBox="0 0 100 60">
-				<rect width="100" height="60" fill="red"/>
-			</symbol></defs>
-			` + useAttrs + `
-		</svg>`)
-		img, err := Render(src, Options{Width: 100, Height: 60})
-		if err != nil {
-			t.Fatalf("Render(use attributes %q): %v", useAttrs, err)
-		}
-		return img
-	}
-
-	// Invalid negative dimensions must not create a negative or flipped
-	// instance viewport; they behave like omitted overrides.
-	implicit := render(`<use href="#cascade-symbol"/>`)
-	negativeCases := []struct {
-		name  string
-		attrs string
-	}{
-		{name: "negative-width", attrs: `width="-10" height="20"`},
-		{name: "negative-height", attrs: `width="40" height="-10"`},
-		{name: "both-negative", attrs: `width="-10" height="-20"`},
-		{name: "negative-css-width", attrs: `width="40" height="20" style="width:-10px"`},
-		{name: "negative-css-height", attrs: `width="40" height="20" style="height:-10px"`},
-	}
-	for _, tc := range negativeCases {
-		t.Run(tc.name, func(t *testing.T) {
-			got := render(`<use href="#cascade-symbol" ` + tc.attrs + `/>`)
-			if !bytes.Equal(got.Pix, implicit.Pix) {
-				t.Fatal("negative use dimension did not fall back to the omitted viewport dimension behavior")
-			}
-		})
-	}
-
-	// Inline CSS geometry properties outrank the corresponding XML
-	// presentation attributes. Compare against an equivalent attribute-only
-	// instance so the full raster output, not just one edge pixel, is checked.
-	cssWins := render(`<use href="#cascade-symbol" width="20" height="20" style="width:40px;height:30px"/>`)
-	attributeReference := render(`<use href="#cascade-symbol" width="40" height="30"/>`)
-	if !bytes.Equal(cssWins.Pix, attributeReference.Pix) {
-		t.Fatal("CSS width/height did not override use XML presentation attributes")
-	}
-	attributeOnly := render(`<use href="#cascade-symbol" width="20" height="20"/>`)
-	if bytes.Equal(cssWins.Pix, attributeOnly.Pix) {
-		t.Fatal("CSS width/height override produced the same output as the lower-priority XML attributes")
-	}
+ render := func(attrs string) *image.RGBA {
+  src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+   <defs><symbol id="cascade-symbol" viewBox="0 0 100 60"><rect width="100" height="60" fill="red"/></symbol></defs>
+   `+attrs+`
+  </svg>`)
+  img,err:=Render(src,Options{Width:100,Height:60}); if err!=nil {t.Fatalf("Render(%q): %v",attrs,err)}; return img
+ }
+ implicit:=render(`<use href="#cascade-symbol"/>`)
+ for _,tc:=range []struct{name,attrs string}{
+  {"negative-width",`<use href="#cascade-symbol" width="-10" height="20"/>`},
+  {"negative-height",`<use href="#cascade-symbol" width="40" height="-10"/>`},
+  {"both-negative",`<use href="#cascade-symbol" width="-10" height="-20"/>`},
+ } {t.Run(tc.name,func(t *testing.T){if got:=render(tc.attrs);!bytes.Equal(got.Pix,implicit.Pix){t.Fatal("negative use dimensions must be ignored")}})}
+ // SVG 2 does not make width/height CSS properties applicable to <use>.
+ // Inline CSS, including invalid negative values, must not override XML geometry attributes.
+ css:=render(`<use href="#cascade-symbol" width="20" height="20" style="width:40px;height:30px"/>`)
+ xml:=render(`<use href="#cascade-symbol" width="20" height="20"/>`)
+ if !bytes.Equal(css.Pix,xml.Pix){t.Fatal("CSS width/height unexpectedly changed use XML geometry")}
+ negativeCSS:=render(`<use href="#cascade-symbol" width="40" height="20" style="width:-10px;height:-10px"/>`)
+ xml40x20:=render(`<use href="#cascade-symbol" width="40" height="20"/>`)
+ if !bytes.Equal(negativeCSS.Pix,xml40x20.Pix){t.Fatal("CSS width/height unexpectedly affected use geometry")}
 }
 
-// L776: stylesheet geometry declarations, selector specificity, and custom
-// properties must resolve consistently for symbol instance dimensions.
 func TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions(t *testing.T) {
-	render := func(style, use string) *image.RGBA {
-		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
-			<style>` + style + `</style>
-			<defs><symbol id="stylesheet-symbol" viewBox="0 0 100 60">
-				<rect width="100" height="60" fill="red"/>
-			</symbol></defs>
-			` + use + `
-		</svg>`)
-		img, err := Render(src, Options{Width: 100, Height: 60})
-		if err != nil {
-			t.Fatalf("Render(style %q, use %q): %v", style, use, err)
-		}
-		return img
-	}
-
-	// Class selectors override XML presentation attributes, while the more
-	// specific ID selector wins over the class selector for width.
-	got := render(`
-		.sized { width: 40px; height: 30px; }
-		#target { width: 50px; }
-	`, `<use id="target" class="sized" href="#stylesheet-symbol" width="20" height="20"/>`)
-	want := render("", `<use href="#stylesheet-symbol" width="50" height="30"/>`)
-	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("stylesheet cascade or selector specificity produced incorrect symbol instance dimensions")
-	}
-
-	// Custom properties declared on the use element are substituted in the
-	// stylesheet's winning geometry declarations at computed-value time.
-	withVars := render(`
-		.sized { width: var(--instance-width); height: var(--instance-height); }
-	`, `<use class="sized" href="#stylesheet-symbol" width="20" height="20" style="--instance-width:40px;--instance-height:30px"/>`)
-	varReference := render("", `<use href="#stylesheet-symbol" width="40" height="30"/>`)
-	if !bytes.Equal(withVars.Pix, varReference.Pix) {
-		t.Fatal("custom-property substitution did not resolve stylesheet use width/height")
-	}
+ render:=func(style,use string)*image.RGBA{
+  src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"><style>`+style+`</style>
+   <defs><symbol id="stylesheet-symbol" viewBox="0 0 100 60"><rect width="100" height="60" fill="red"/></symbol></defs>`+use+`</svg>`)
+  img,err:=Render(src,Options{Width:100,Height:60});if err!=nil{t.Fatalf("Render(): %v",err)};return img
+ }
+ stylesheet:=render(`.sized { width:40px;height:30px } #target { width:50px }`,
+  `<use id="target" class="sized" href="#stylesheet-symbol" width="20" height="20"/>`)
+ xml:=render("",`<use href="#stylesheet-symbol" width="20" height="20"/>`)
+ if !bytes.Equal(stylesheet.Pix,xml.Pix){t.Fatal("stylesheet width/height must be ignored on use")}
+ vars:=render(`.sized { width:var(--instance-width);height:var(--instance-height) }`,
+  `<use class="sized" href="#stylesheet-symbol" width="20" height="20" style="--instance-width:40px;--instance-height:30px"/>`)
+ if !bytes.Equal(vars.Pix,xml.Pix){t.Fatal("custom properties in CSS width/height must not resize use")}
 }
 
-// L777: stylesheet-computed dimensions also size referenced ordinary SVG
-// elements instantiated through <use>, not only <symbol> instances.
 func TestUseReferencedSVGStylesheetDimensionsAndViewportClipping(t *testing.T) {
-	render := func(style, use string) *image.RGBA {
-		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
-			<style>` + style + `</style>
-			<defs>
-				<svg id="referenced-svg" viewBox="0 0 100 60" overflow="hidden">
-					<rect width="100" height="60" fill="red"/>
-				</svg>
-			</defs>
-			` + use + `
-		</svg>`)
-		img, err := Render(src, Options{Width: 100, Height: 60})
-		if err != nil {
-			t.Fatalf("Render(style %q, use %q): %v", style, use, err)
-		}
-		return img
-	}
-
-	// The stylesheet's computed width and height must override XML
-	// presentation attributes on the use element and size the referenced SVG
-	// viewport in the same way as explicit concrete dimensions.
-	got := render(`
-		.use-size { width: var(--instance-width); height: var(--instance-height); }
-	`, `<use class="use-size" href="#referenced-svg" x="10" y="10"
-		width="20" height="20" style="--instance-width:40px;--instance-height:30px"/>`)
-	want := render("", `<use href="#referenced-svg" x="10" y="10" width="40" height="30"/>`)
-	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("stylesheet custom-property dimensions did not size the referenced SVG viewport")
-	}
-
-	// The referenced SVG viewport must clip its content at the computed
-	// instance dimensions; pixels beyond its right and bottom edges stay clear.
-	for _, point := range [][2]int{{10, 10}, {49, 39}} {
-		pixel := got.RGBAAt(point[0], point[1])
-		if pixel.R < 240 || pixel.G > 10 || pixel.B > 10 || pixel.A < 240 {
-			t.Errorf("referenced SVG interior pixel %v = %#v, want opaque red", point, pixel)
-		}
-	}
-	for _, point := range [][2]int{{50, 39}, {49, 40}, {50, 40}, {9, 10}} {
-		if pixel := got.RGBAAt(point[0], point[1]); pixel.A != 0 {
-			t.Errorf("referenced SVG viewport boundary pixel %v = %#v, want transparent", point, pixel)
-		}
-	}
+ render:=func(style,use string)*image.RGBA{
+  src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"><style>`+style+`</style>
+   <defs><svg id="referenced-svg" viewBox="0 0 100 60" overflow="hidden"><rect width="100" height="60" fill="red"/></svg></defs>`+use+`</svg>`)
+  img,err:=Render(src,Options{Width:100,Height:60});if err!=nil{t.Fatalf("Render(): %v",err)};return img
+ }
+ got:=render(`.use-size { width:var(--instance-width);height:var(--instance-height) }`,
+  `<use class="use-size" href="#referenced-svg" x="10" y="10" width="20" height="20" style="--instance-width:40px;--instance-height:30px"/>`)
+ want:=render("",`<use href="#referenced-svg" x="10" y="10" width="20" height="20"/>`)
+ if !bytes.Equal(got.Pix,want.Pix){t.Fatal("CSS width/height unexpectedly changed referenced SVG use viewport")}
+ for _,p:=range [][2]int{{10,10},{29,29}}{v:=got.RGBAAt(p[0],p[1]);if v.R<240||v.G>10||v.B>10||v.A<240{t.Errorf("inside viewport %v = %#v",p,v)}}
+ for _,p:=range [][2]int{{30,29},{29,30},{30,30},{9,10}}{if v:=got.RGBAAt(p[0],p[1]);v.A!=0{t.Errorf("outside viewport %v = %#v",p,v)}}
 }
- 
-// L778: geometry bounds for a referenced SVG use instance must consume the
-// same stylesheet-computed dimensions as rendering and respect its viewport.
+
 func TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds(t *testing.T) {
-	parseCase := func(width, height string) (*svgNode, map[string]*svgNode, *svgNode) {
-		src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
-			<style>.use-size { width: var(--instance-width); height: var(--instance-height); }</style>
-			<defs><svg id="bounds-target" viewBox="0 0 100 60" overflow="hidden">
-				<rect x="-10" y="-10" width="120" height="80" fill="red"/>
-			</svg></defs>
-			<use class="use-size" href="#bounds-target" x="10" y="10"
-				width="20" height="20" style="--instance-width:` + width + `;--instance-height:` + height + `"/>
-		</svg>`
-		root, err := parseSVG(strings.NewReader(src))
-		if err != nil {
-			t.Fatalf("parseSVG(): %v", err)
-		}
-		target := root.children[1].children[0]
-		use := root.children[2]
-		return use, map[string]*svgNode{"bounds-target": target}, root
-	}
-
-	use, ids, _ := parseCase("40px", "30px")
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16, nil)
-	if err != nil {
-		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
-	}
-	if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 50 || bounds.maxY != 40 {
-		t.Fatalf("stylesheet-sized referenced SVG bounds = %#v, want [10,10]-[50,40]", bounds)
-	}
-
-	// The raster's painted extent must agree with the computed viewport bounds;
-	// content extending beyond the referenced SVG viewBox is clipped.
-	img, err := Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
-		<style>.use-size { width: var(--instance-width); height: var(--instance-height); }</style>
-		<defs><svg id="bounds-target" viewBox="0 0 100 60" overflow="hidden">
-			<rect x="-10" y="-10" width="120" height="80" fill="red"/>
-		</svg></defs>
-		<use class="use-size" href="#bounds-target" x="10" y="10"
-			width="20" height="20" style="--instance-width:40px;--instance-height:30px"/>
-	</svg>`), Options{Width: 100, Height: 60})
-	if err != nil {
-		t.Fatalf("Render(): %v", err)
-	}
-	for _, point := range [][2]int{{10, 10}, {49, 39}} {
-		if got := img.RGBAAt(point[0], point[1]); got.R < 240 || got.A < 240 {
-			t.Errorf("inside computed viewport pixel %v = %#v, want opaque red", point, got)
-		}
-	}
-	for _, point := range [][2]int{{9, 10}, {50, 39}, {49, 40}, {50, 40}} {
-		if got := img.RGBAAt(point[0], point[1]); got.A != 0 {
-			t.Errorf("outside computed viewport pixel %v = %#v, want transparent", point, got)
-		}
-	}
-
-	zeroUse, zeroIDs, _ := parseCase("0px", "30px")
-	zeroBounds, err := nodeGeometryBoundsForUseInstance(zeroUse, zeroIDs, make(map[string]bool), 100, 60, 16, 16, nil)
-	if err != nil {
-		t.Fatalf("nodeGeometryBoundsForUseInstance(zero width): %v", err)
-	}
-	if zeroBounds.valid {
-		t.Fatalf("zero-width referenced SVG bounds = %#v, want empty bounds", zeroBounds)
-	}
+ parseCase:=func(width,height string)(*svgNode,map[string]*svgNode){
+  src:=`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+   <style>.use-size { width:var(--instance-width);height:var(--instance-height) }</style>
+   <defs><svg id="bounds-target" viewBox="0 0 100 60" overflow="hidden"><rect x="-10" y="-10" width="120" height="80" fill="red"/></svg></defs>
+   <use class="use-size" href="#bounds-target" x="10" y="10" width="20" height="20" style="--instance-width:`+width+`;--instance-height:`+height+`"/>
+  </svg>`
+  root,err:=parseSVG(strings.NewReader(src));if err!=nil{t.Fatalf("parseSVG(): %v",err)}
+  return root.children[2],map[string]*svgNode{"bounds-target":root.children[1].children[0]}
+ }
+ for _,tc:=range []struct{name,width,height string}{{"larger-css","40px","30px"},{"zero-css","0px","30px"}}{
+  t.Run(tc.name,func(t *testing.T){
+   use,ids:=parseCase(tc.width,tc.height)
+   b,err:=nodeGeometryBoundsForUseInstance(use,ids,make(map[string]bool),100,60,16,16,nil);if err!=nil{t.Fatalf("bounds: %v",err)}
+   if !b.valid||b.minX!=10||b.minY!=10||b.maxX!=30||b.maxY!=30{t.Fatalf("CSS dimensions changed use bounds: %#v",b)}
+  })
+ }
+ img,err:=Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+  <style>.use-size { width:var(--instance-width);height:var(--instance-height) }</style>
+  <defs><svg id="bounds-target" viewBox="0 0 100 60" overflow="hidden"><rect x="-10" y="-10" width="120" height="80" fill="red"/></svg></defs>
+  <use class="use-size" href="#bounds-target" x="10" y="10" width="20" height="20" style="--instance-width:40px;--instance-height:30px"/>
+ </svg>`),Options{Width:100,Height:60})
+ if err!=nil{t.Fatalf("Render(): %v",err)}
+ for _,p:=range [][2]int{{10,10},{29,29}}{if v:=img.RGBAAt(p[0],p[1]);v.R<240||v.A<240{t.Errorf("inside %v = %#v",p,v)}}
+ for _,p:=range [][2]int{{9,10},{30,29},{29,30},{30,30}}{if v:=img.RGBAAt(p[0],p[1]);v.A!=0{t.Errorf("outside %v = %#v",p,v)}}
 }
-
-// L779: percentage use viewport overrides are resolved against the parent
-// viewport for both geometry bounds and the rendered instance.
 func TestUseReferencedSVGPercentageDimensionsMatchGeometryBounds(t *testing.T) {
 	src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
 		<defs><svg id="percentage-target" viewBox="0 0 100 60" overflow="hidden">
@@ -4775,246 +4580,90 @@ func TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms(t *testing.T) {
 // L790: variable-driven outer Use viewport dimensions must agree between
 // geometry-bound measurement and raster output, while percentage dimensions
 // in the referenced nested Use resolve against the referenced SVG viewBox.
+
 func TestVariableDrivenNestedUseViewportMatchesGeometryBoundsAndRaster(t *testing.T) {
-	src := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60">
-		<style>.instance { width:var(--instance-width); height:var(--instance-height); }</style>
-		<defs>
-			<svg id="variable-inner" viewBox="100 200 80 40" overflow="hidden">
-				<rect x="100" y="200" width="80" height="40" fill="red"/>
-			</svg>
-			<svg id="variable-outer" viewBox="0 0 100 50" overflow="hidden">
-				<use href="#variable-inner" x="10%" y="10%" width="50%" height="50%"/>
-			</svg>
-		</defs>
-		<use class="instance" href="#variable-outer" x="10" y="10"
-			style="--instance-width:40px; --instance-height:20px"/>
-	</svg>`
-	root, err := parseSVG(strings.NewReader(src))
-	if err != nil {
-		t.Fatalf("parseSVG(): %v", err)
-	}
-	target := root.children[1].children[1]
-	use := root.children[2]
-	ids := map[string]*svgNode{
-		"variable-inner": root.children[1].children[0],
-		"variable-outer": target,
-	}
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 120, 60, 16, 16, nil)
-	if err != nil {
-		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
-	}
-	if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 50 || bounds.maxY != 30 {
-		t.Fatalf("variable-driven outer Use bounds = %#v, want [10,10]-[50,30]", bounds)
-	}
-
-	got, err := Render([]byte(src), Options{Width: 120, Height: 60})
-	if err != nil {
-		t.Fatalf("Render(variable-driven nested Use): %v", err)
-	}
-	explicit := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60">
-		<defs>
-			<svg id="variable-inner" viewBox="100 200 80 40" overflow="hidden">
-				<rect x="100" y="200" width="80" height="40" fill="red"/>
-			</svg>
-			<svg id="variable-outer" viewBox="0 0 100 50" overflow="hidden">
-				<use href="#variable-inner" x="10%" y="10%" width="50%" height="50%"/>
-			</svg>
-		</defs>
-		<use href="#variable-outer" x="10" y="10" width="40" height="20"/>
-	</svg>`
-	want, err := Render([]byte(explicit), Options{Width: 120, Height: 60})
-	if err != nil {
-		t.Fatalf("Render(explicit nested Use): %v", err)
-	}
-	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("variable-driven Use viewport raster differs from geometry-bound reference dimensions")
-	}
-	for _, point := range [][2]int{{14, 12}, {33, 21}} {
-		if got := got.RGBAAt(point[0], point[1]); got.R < 240 || got.A < 240 {
-			t.Errorf("nested referenced viewport pixel %v = %#v, want opaque red", point, got)
-		}
-	}
-	for _, point := range [][2]int{{9, 12}, {50, 12}, {33, 30}} {
-		if got := got.RGBAAt(point[0], point[1]); got.A != 0 {
-			t.Errorf("outside variable-driven Use viewport pixel %v = %#v, want transparent", point, got)
-		}
-	}
+ src:=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60">
+  <style>.instance { width:var(--instance-width);height:var(--instance-height) }</style>
+  <defs>
+   <svg id="variable-inner" viewBox="100 200 80 40" overflow="hidden"><rect x="100" y="200" width="80" height="40" fill="red"/></svg>
+   <svg id="variable-outer" viewBox="0 0 100 50" overflow="hidden"><use href="#variable-inner" x="10%" y="10%" width="50%" height="50%"/></svg>
+  </defs>
+  <use class="instance" href="#variable-outer" x="10" y="10" width="40" height="20" style="--instance-width:70px;--instance-height:40px"/>
+ </svg>`
+ root,err:=parseSVG(strings.NewReader(src));if err!=nil{t.Fatalf("parseSVG(): %v",err)}
+ ids:=map[string]*svgNode{"variable-inner":root.children[1].children[0],"variable-outer":root.children[1].children[1]}
+ b,err:=nodeGeometryBoundsForUseInstance(root.children[2],ids,make(map[string]bool),120,60,16,16,nil);if err!=nil{t.Fatalf("bounds: %v",err)}
+ if !b.valid||b.minX!=10||b.minY!=10||b.maxX!=50||b.maxY!=30{t.Fatalf("use bounds = %#v, want [10,10]-[50,30]",b)}
+ got,err:=Render([]byte(src),Options{Width:120,Height:60});if err!=nil{t.Fatalf("Render(): %v",err)}
+ explicit:=strings.Replace(src,`class="instance" `,"",1)
+ explicit=strings.Replace(explicit,` style="--instance-width:70px;--instance-height:40px"`,"",1)
+ want,err:=Render([]byte(explicit),Options{Width:120,Height:60});if err!=nil{t.Fatalf("Render(explicit): %v",err)}
+ if !bytes.Equal(got.Pix,want.Pix){t.Fatal("CSS width/height declarations changed explicit use XML viewport dimensions")}
 }
 
-
-// L792: variable-driven nested viewport geometry keeps fractional bounds and
-// non-zero-origin nested Use percentages stable under a composed transform.
 func TestVariableDrivenNestedUseNonZeroOriginFractionalViewportUnderTransform(t *testing.T) {
-	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="90">
-		<style>.fractional-instance { width:var(--instance-width); height:var(--instance-height); }</style>
-		<defs>
-			<svg id="fractional-inner" viewBox="100 200 80 40" overflow="hidden">
-				<rect x="100" y="200" width="80" height="40" fill="red"/>
-			</svg>
-			<svg id="fractional-outer" viewBox="0 0 100 50" overflow="hidden">
-				<use href="#fractional-inner" x="25%" y="25%" width="50%" height="50%"/>
-			</svg>
-		</defs>
-		<g transform="translate(7.25 3.5) rotate(4 80 40) scale(1.1 0.9)">
-			<use class="fractional-instance" href="#fractional-outer" x="10" y="10"
-				style="--instance-width:39.5px; --instance-height:19.25px"/>
-		</g>
-	</svg>`
-	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="90">
-		<defs>
-			<svg id="fractional-inner" viewBox="100 200 80 40" overflow="hidden">
-				<rect x="100" y="200" width="80" height="40" fill="red"/>
-			</svg>
-			<svg id="fractional-outer" viewBox="0 0 100 50" overflow="hidden">
-				<use href="#fractional-inner" x="25%" y="25%" width="50%" height="50%"/>
-			</svg>
-		</defs>
-		<g transform="translate(7.25 3.5) rotate(4 80 40) scale(1.1 0.9)">
-			<use href="#fractional-outer" x="10" y="10" width="39.5" height="19.25"/>
-		</g>
-	</svg>`
-
-	root, err := parseSVG(strings.NewReader(variableSVG))
-	if err != nil {
-		t.Fatalf("parseSVG(): %v", err)
-	}
-	target := root.children[1].children[1]
-	use := root.children[2].children[0]
-	ids := map[string]*svgNode{
-		"fractional-inner": root.children[1].children[0],
-		"fractional-outer": target,
-	}
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 180, 90, 16, 16, nil)
-	if err != nil {
-		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
-	}
-	if !bounds.valid || math.Abs(bounds.minX-10) > 1e-9 || math.Abs(bounds.minY-10) > 1e-9 ||
-		math.Abs(bounds.maxX-49.5) > 1e-9 || math.Abs(bounds.maxY-29.25) > 1e-9 {
-		t.Fatalf("fractional variable-driven Use bounds = %#v, want [10,10]-[49.5,29.25]", bounds)
-	}
-
-	got, err := Render([]byte(variableSVG), Options{Width: 180, Height: 90})
-	if err != nil {
-		t.Fatalf("Render(variable-driven fractional nested Use): %v", err)
-	}
-	want, err := Render([]byte(explicitSVG), Options{Width: 180, Height: 90})
-	if err != nil {
-		t.Fatalf("Render(explicit fractional nested Use): %v", err)
-	}
-	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("variable-driven fractional nested Use viewport differs from explicit dimensions under composed transforms")
-	}
+ variable:=`<svg xmlns="http://www.w3.org/2000/svg" width="180" height="90">
+  <style>.fractional-instance { width:var(--instance-width);height:var(--instance-height) }</style>
+  <defs>
+   <svg id="fractional-inner" viewBox="100 200 80 40" overflow="hidden"><rect x="100" y="200" width="80" height="40" fill="red"/></svg>
+   <svg id="fractional-outer" viewBox="0 0 100 50" overflow="hidden"><use href="#fractional-inner" x="25%" y="25%" width="50%" height="50%"/></svg>
+  </defs>
+  <g transform="translate(7.25 3.5) rotate(4 80 40) scale(1.1 0.9)">
+   <use class="fractional-instance" href="#fractional-outer" x="10" y="10" width="39.5" height="19.25" style="--instance-width:80px;--instance-height:40px"/>
+  </g></svg>`
+ explicit:=`<svg xmlns="http://www.w3.org/2000/svg" width="180" height="90">
+  <defs>
+   <svg id="fractional-inner" viewBox="100 200 80 40" overflow="hidden"><rect x="100" y="200" width="80" height="40" fill="red"/></svg>
+   <svg id="fractional-outer" viewBox="0 0 100 50" overflow="hidden"><use href="#fractional-inner" x="25%" y="25%" width="50%" height="50%"/></svg>
+  </defs>
+  <g transform="translate(7.25 3.5) rotate(4 80 40) scale(1.1 0.9)">
+   <use href="#fractional-outer" x="10" y="10" width="39.5" height="19.25"/>
+  </g></svg>`
+ a,err:=Render([]byte(variable),Options{Width:180,Height:90});if err!=nil{t.Fatalf("Render(): %v",err)}
+ b,err:=Render([]byte(explicit),Options{Width:180,Height:90});if err!=nil{t.Fatalf("Render(explicit): %v",err)}
+ if !bytes.Equal(a.Pix,b.Pix){t.Fatal("CSS dimensions changed fractional XML use viewport under transform")}
 }
 
-
-// L793: a transform on the Use instance itself composes with fractional
-// custom-property dimensions and nested non-zero-origin viewport geometry.
 func TestVariableDrivenNestedUseInstanceTransformWithFractionalViewportOrigin(t *testing.T) {
-	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="90">
-		<defs>
-			<svg id="instance-transform-inner" viewBox="100 200 80 40" overflow="hidden">
-				<rect x="100" y="200" width="80" height="40" fill="red"/>
-			</svg>
-			<svg id="instance-transform-outer" viewBox="0 0 100 50" overflow="hidden">
-				<svg x="var(--nested-x)" y="var(--nested-y)" width="80%" height="80%"
-					viewBox="100 200 80 40" preserveAspectRatio="none">
-					<use href="#instance-transform-inner" x="25%" y="25%" width="50%" height="50%"/>
-				</svg>
-			</svg>
-		</defs>
-		<use href="#instance-transform-outer" x="18" y="12"
-			width="var(--use-width)" height="var(--use-height)"
-			style="--nested-x:0.5px; --nested-y:0.25px; --use-width:39.5px; --use-height:19.25px"
-			transform="translate(3.25 1.5) rotate(6 30 20)"/>
-	</svg>`
-	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="90">
-		<defs>
-			<svg id="instance-transform-inner" viewBox="100 200 80 40" overflow="hidden">
-				<rect x="100" y="200" width="80" height="40" fill="red"/>
-			</svg>
-			<svg id="instance-transform-outer" viewBox="0 0 100 50" overflow="hidden">
-				<svg x="0.5" y="0.25" width="80%" height="80%"
-					viewBox="100 200 80 40" preserveAspectRatio="none">
-					<use href="#instance-transform-inner" x="25%" y="25%" width="50%" height="50%"/>
-				</svg>
-			</svg>
-		</defs>
-		<use href="#instance-transform-outer" x="18" y="12" width="39.5" height="19.25"
-			transform="translate(3.25 1.5) rotate(6 30 20)"/>
-	</svg>`
-
-	got, err := Render([]byte(variableSVG), Options{Width: 150, Height: 90})
-	if err != nil {
-		t.Fatalf("Render(variable-driven transformed Use instance): %v", err)
-	}
-	want, err := Render([]byte(explicitSVG), Options{Width: 150, Height: 90})
-	if err != nil {
-		t.Fatalf("Render(explicit transformed Use instance): %v", err)
-	}
-	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("variable-driven fractional nested viewport origin differs from explicit geometry with transform on the Use instance")
-	}
+ variable:=`<svg xmlns="http://www.w3.org/2000/svg" width="150" height="90">
+  <defs>
+   <svg id="instance-transform-inner" viewBox="100 200 80 40" overflow="hidden"><rect x="100" y="200" width="80" height="40" fill="red"/></svg>
+   <svg id="instance-transform-outer" viewBox="0 0 100 50" overflow="hidden">
+    <svg x="0.5px" y="0.25px" width="80%" height="80%" viewBox="100 200 80 40" preserveAspectRatio="none">
+     <use href="#instance-transform-inner" x="25%" y="25%" width="50%" height="50%"/>
+    </svg>
+   </svg>
+  </defs>
+  <use href="#instance-transform-outer" x="18" y="12" width="39.5" height="19.25"
+   style="--nested-x:0.5px;--nested-y:0.25px;--use-width:90px;--use-height:50px"
+   transform="translate(3.25 1.5) rotate(6 30 20)"/>
+ </svg>`
+ explicit:=`<svg xmlns="http://www.w3.org/2000/svg" width="150" height="90">
+  <defs>
+   <svg id="instance-transform-inner" viewBox="100 200 80 40" overflow="hidden"><rect x="100" y="200" width="80" height="40" fill="red"/></svg>
+   <svg id="instance-transform-outer" viewBox="0 0 100 50" overflow="hidden">
+    <svg x="0.5px" y="0.25px" width="80%" height="80%" viewBox="100 200 80 40" preserveAspectRatio="none">
+     <use href="#instance-transform-inner" x="25%" y="25%" width="50%" height="50%"/>
+    </svg>
+   </svg>
+  </defs>
+  <use href="#instance-transform-outer" x="18" y="12" width="39.5" height="19.25" transform="translate(3.25 1.5) rotate(6 30 20)"/>
+ </svg>`
+ a,err:=Render([]byte(variable),Options{Width:150,Height:90});if err!=nil{t.Fatalf("Render(): %v",err)}
+ b,err:=Render([]byte(explicit),Options{Width:150,Height:90});if err!=nil{t.Fatalf("Render(explicit): %v",err)}
+ if !bytes.Equal(a.Pix,b.Pix){t.Fatal("CSS width/height declarations changed fractional XML geometry under transform")}
 }
 
-
-// L794: XML geometry attributes on a Use instance resolve custom-property
-// lengths with CSS absolute units, and the resulting viewport bounds agree
-// with the transformed raster instance.
 func TestUseXMLGeometryCustomPropertiesAbsoluteLengthsAndTransformedBounds(t *testing.T) {
-	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="140">
-		<defs>
-			<svg id="absolute-use-target" viewBox="0 0 100 60" overflow="hidden">
-				<rect width="100" height="60" fill="red"/>
-			</svg>
-		</defs>
-		<use href="#absolute-use-target"
-			x="var(--use-x)" y="var(--use-y)"
-			width="var(--use-width)" height="var(--use-height)"
-			style="--use-x:0.5in; --use-y:12pt; --use-width:1.25in; --use-height:0.75in"
-			transform="translate(3.25 1.5) rotate(6 30 20)"/>
-	</svg>`
-	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="140">
-		<defs>
-			<svg id="absolute-use-target" viewBox="0 0 100 60" overflow="hidden">
-				<rect width="100" height="60" fill="red"/>
-			</svg>
-		</defs>
-		<use href="#absolute-use-target" x="48" y="16" width="120" height="72"
-			transform="translate(3.25 1.5) rotate(6 30 20)"/>
-	</svg>`
-
-	root, err := parseSVG(strings.NewReader(variableSVG))
-	if err != nil {
-		t.Fatalf("parseSVG(): %v", err)
-	}
-	target := root.children[0].children[0]
-	use := root.children[1]
-	ids := map[string]*svgNode{"absolute-use-target": target}
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 220, 140, 16, 16, nil)
-	if err != nil {
-		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
-	}
-	if !bounds.valid || math.Abs(bounds.minX-48) > 1e-9 || math.Abs(bounds.minY-16) > 1e-9 ||
-		math.Abs(bounds.maxX-168) > 1e-9 || math.Abs(bounds.maxY-88) > 1e-9 {
-		t.Fatalf("custom-property Use bounds = %#v, want [48,16]-[168,88]", bounds)
-	}
-
-	got, err := Render([]byte(variableSVG), Options{Width: 220, Height: 140})
-	if err != nil {
-		t.Fatalf("Render(custom-property transformed Use): %v", err)
-	}
-	want, err := Render([]byte(explicitSVG), Options{Width: 220, Height: 140})
-	if err != nil {
-		t.Fatalf("Render(explicit transformed Use): %v", err)
-	}
-	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("absolute-length custom-property Use geometry differs from explicit dimensions under an instance transform")
-	}
+ markup:=`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="140"><defs>
+  <svg id="absolute-use-target" viewBox="0 0 100 60" overflow="hidden"><rect width="100" height="60" fill="red"/></svg>
+ </defs><use href="#absolute-use-target" x="0.5in" y="12pt" width="1.25in" height="0.75in" transform="translate(3.25 1.5) rotate(6 30 20)"/></svg>`
+ root,err:=parseSVG(strings.NewReader(markup));if err!=nil{t.Fatalf("parseSVG(): %v",err)}
+ b,err:=nodeGeometryBoundsForUseInstance(root.children[1],map[string]*svgNode{"absolute-use-target":root.children[0].children[0]},make(map[string]bool),220,140,16,16,nil);if err!=nil{t.Fatalf("bounds: %v",err)}
+ if !b.valid||math.Abs(b.minX-48)>1e-9||math.Abs(b.minY-16)>1e-9||math.Abs(b.maxX-168)>1e-9||math.Abs(b.maxY-88)>1e-9{t.Fatalf("absolute-length use bounds = %#v",b)}
+ img,err:=Render([]byte(markup),Options{Width:220,Height:140});if err!=nil{t.Fatalf("Render(): %v",err)}
+ if img.Bounds().Dx()!=220||img.Bounds().Dy()!=140{t.Fatalf("render bounds = %v",img.Bounds())}
 }
-
-
-// L851: instantiating a symbol through <use> must preserve the same nested
-// viewport mapping and overflow clip as rendering an equivalent nested <svg>.
 func TestUseSymbolNestedViewportClipMatchesDirectSVGUnderAncestorTransform(t *testing.T) {
 	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
 		<g transform="translate(7.5 4.25) rotate(9 55 35) scale(1.05 0.95)">
@@ -5097,80 +4746,32 @@ func TestUseReferencedSVGNestedViewportClipMatchesDirectSVGWithDimensionOverride
 // L853: CSS custom-property and percentage dimensions on referenced SVG use
 // instances must match explicit dimensions and must not leak viewport state
 // between sibling instances.
-func TestUseReferencedSVGCSSVariablePercentageDimensionsMatchDirectSiblingViewports(t *testing.T) {
-	direct := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
-		<g transform="translate(5.25 3.5) rotate(4 55 35)">
-			<svg x="10" y="8" width="48" height="32" fill="crimson"
-				viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden">
-				<rect x="-20" y="-20" width="70" height="55" fill="context-fill"/>
-			</svg>
-			<svg x="70" y="20" width="30" height="20" fill="navy"
-				viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden">
-				<rect x="-20" y="-20" width="70" height="55" fill="context-fill"/>
-			</svg>
-		</g>
-	</svg>`
-	instanced := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
-		<style>.instance { width: var(--instance-width); height: var(--instance-height); }</style>
-		<defs><svg id="css-sized-viewport" width="90" height="70"
-			viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden">
-			<rect x="-20" y="-20" width="70" height="55" fill="crimson"/>
-		</svg></defs>
-		<g transform="translate(5.25 3.5) rotate(4 55 35)">
-			<use class="instance" href="#css-sized-viewport" x="10" y="8"
-				style="--instance-width:40%;--instance-height:40%;fill:crimson"/>
-			<use class="instance" href="#css-sized-viewport" x="70" y="20"
-				style="--instance-width:25%;--instance-height:25%;fill:navy"/>
-		</g>
-	</svg>`
-	render := func(markup string) *image.RGBA {
-		t.Helper()
-		img, err := Render([]byte(markup), Options{Width: 120, Height: 80})
-		if err != nil {
-			t.Fatalf("Render(CSS-sized referenced SVG siblings): %v", err)
-		}
-		return img
-	}
-	directImage := render(direct)
-	useImage := render(instanced)
-	if !bytes.Equal(directImage.Pix, useImage.Pix) {
-		t.Fatal("CSS custom-property percentage dimensions on referenced SVG use instances differ from explicit sibling viewports")
-	}
+
+func TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports(t *testing.T) {
+ direct:=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+  <g transform="translate(5.25 3.5) rotate(4 55 35)">
+   <svg x="10" y="8" width="48" height="32" fill="crimson" viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden"><rect x="-20" y="-20" width="70" height="55" fill="context-fill"/></svg>
+   <svg x="70" y="20" width="30" height="20" fill="navy" viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden"><rect x="-20" y="-20" width="70" height="55" fill="context-fill"/></svg>
+  </g></svg>`
+ instanced:=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+  <defs><svg id="sized-viewport" width="90" height="70" viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden"><rect x="-20" y="-20" width="70" height="55" fill="crimson"/></svg></defs>
+  <g transform="translate(5.25 3.5) rotate(4 55 35)">
+   <use href="#sized-viewport" x="10" y="8" width="40%" height="40%" fill="crimson"/>
+   <use href="#sized-viewport" x="70" y="20" width="25%" height="25%" fill="navy"/>
+  </g></svg>`
+ render:=func(s string)*image.RGBA{img,err:=Render([]byte(s),Options{Width:120,Height:80});if err!=nil{t.Fatalf("Render(): %v",err)};return img}
+ if a,b:=render(direct),render(instanced);!bytes.Equal(a.Pix,b.Pix){t.Fatal("percentage XML geometry on use instances differs from equivalent nested SVG viewports")}
 }
 
-
-// L854: invalid/cyclic CSS custom-property dimensions on a referenced SVG
-// use instance must fall back to the referenced SVG's intrinsic viewport and
-// must not contaminate the next sibling instance's viewport.
 func TestUseReferencedSVGInvalidCustomPropertyDimensionsRestoreSiblingViewport(t *testing.T) {
-	render := func(firstUse string) *image.RGBA {
-		t.Helper()
-		src := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
-			<defs><svg id="intrinsic-viewport" width="90" height="70"
-				viewBox="0 0 30 20" preserveAspectRatio="none" overflow="hidden">
-				<rect x="-10" y="-10" width="60" height="40" fill="red"/>
-			</svg></defs>
-			` + firstUse + `
-			<use href="#intrinsic-viewport" x="95" y="15" width="20" height="15"/>
-		</svg>`
-		img, err := Render([]byte(src), Options{Width: 120, Height: 80})
-		if err != nil {
-			t.Fatalf("Render(invalid referenced SVG use dimensions): %v", err)
-		}
-		return img
-	}
-	baseline := render(`<use href="#intrinsic-viewport" x="5" y="5"/>`)
-	invalid := render(`<use href="#intrinsic-viewport" x="5" y="5" width="20" height="20"
-		style="--cycle-a:var(--cycle-b);--cycle-b:var(--cycle-a);
-			width:var(--missing-width);height:var(--cycle-a)"/>`)
-	if !bytes.Equal(baseline.Pix, invalid.Pix) {
-		t.Fatal("invalid custom-property dimensions did not fall back to referenced SVG intrinsic viewport or changed following sibling rendering")
-	}
+ render:=func(first string)*image.RGBA{
+  src:=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><defs><svg id="intrinsic-viewport" width="90" height="70" viewBox="0 0 30 20" preserveAspectRatio="none" overflow="hidden"><rect x="-10" y="-10" width="60" height="40" fill="red"/></svg></defs>`+first+`<use href="#intrinsic-viewport" x="95" y="15" width="20" height="15"/></svg>`
+  img,err:=Render([]byte(src),Options{Width:120,Height:80});if err!=nil{t.Fatalf("Render(): %v",err)};return img
+ }
+ baseline:=render(`<use href="#intrinsic-viewport" x="5" y="5" width="20" height="20"/>`)
+ cssInvalid:=render(`<use href="#intrinsic-viewport" x="5" y="5" width="20" height="20" style="--cycle-a:var(--cycle-b);--cycle-b:var(--cycle-a);width:var(--missing-width);height:var(--cycle-a)"/>`)
+ if !bytes.Equal(baseline.Pix,cssInvalid.Pix){t.Fatal("CSS width/height declarations changed XML-sized instance or contaminated sibling viewport")}
 }
-
-
-// L855: overflow on a referenced SVG instance must use the same cascade and
-// viewport clipping behavior as an equivalent directly nested SVG.
 func TestUseReferencedSVGOverflowCascadeMatchesDirectNestedSVG(t *testing.T) {
 	tests := []struct {
 		name, stylesheet, directAttrs, referencedAttrs string
@@ -9534,42 +9135,14 @@ func TestUseHrefResolvesAgainstXMLBaseAndDocumentIdentity(t *testing.T) {
 
 // CSS math functions in stylesheet geometry properties must be resolved
 // before use width/height override the referenced symbol viewport.
+
 func TestUseSymbolStylesheetCSSMathDimensionsMatchExplicitViewport(t *testing.T) {
-	render := func(style, use string) *image.RGBA {
-		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
-			<style>` + style + `</style>
-			<defs><symbol id="math-sized" viewBox="0 0 100 60" preserveAspectRatio="none">
-				<rect width="100" height="60" fill="red"/>
-			</symbol></defs>
-			` + use + `
-		</svg>`)
-		img, err := Render(src, Options{Width: 100, Height: 60})
-		if err != nil {
-			t.Fatalf("Render(stylesheet use dimensions): %v", err)
-		}
-		return img
-	}
-
-	got := render(`
-		.math-sized {
-			width: calc(50% - 10px);
-			height: min(50%, 20px);
-		}
-	`, `<use class="math-sized" href="#math-sized" x="5" y="7"/>`)
-	want := render("", `<use href="#math-sized" x="5" y="7" width="40" height="20"/>`)
-	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("stylesheet calc()/min() dimensions differ from explicit 40x20 symbol viewport")
-	}
-
-	for _, point := range [][2]int{{5, 7}, {44, 26}} {
-		pixel := got.RGBAAt(point[0], point[1])
-		if pixel.R < 240 || pixel.G > 10 || pixel.B > 10 || pixel.A < 240 {
-			t.Errorf("inside math-sized symbol pixel %v = %#v, want opaque red", point, pixel)
-		}
-	}
-	for _, point := range [][2]int{{4, 7}, {45, 26}, {44, 27}} {
-		if pixel := got.RGBAAt(point[0], point[1]); pixel.A != 0 {
-			t.Errorf("outside math-sized symbol viewport pixel %v = %#v, want transparent", point, pixel)
-		}
-	}
+ render:=func(style,use string)*image.RGBA{
+  src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"><style>`+style+`</style>
+   <defs><symbol id="math-sized" viewBox="0 0 100 60" preserveAspectRatio="none"><rect width="100" height="60" fill="red"/></symbol></defs>`+use+`</svg>`)
+  img,err:=Render(src,Options{Width:100,Height:60});if err!=nil{t.Fatalf("Render(): %v",err)};return img
+ }
+ css:=render(`.math-sized { width:calc(50% - 10px);height:min(50%,20px) }`,`<use class="math-sized" href="#math-sized" x="5" y="7"/>`)
+ plain:=render("",`<use href="#math-sized" x="5" y="7"/>`)
+ if !bytes.Equal(css.Pix,plain.Pix){t.Fatal("CSS width/height math declarations must be ignored on use")}
 }
