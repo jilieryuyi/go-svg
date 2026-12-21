@@ -1562,3 +1562,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Current implementation audit covered `background_filter_inputs.go`, `filter.go`, and `engine.go`: alpha-only filterRes sampling is separately budgeted; invocation-owned surfaces use centralized cleanup; background snapshots restore their previous scope and invalidate related Pattern cache entries. This is inspection only, not a passing test.
 - Rerun #18816 job `156641325292` remains in progress. No runtime code was changed in this investigation; do not mark the Filter/Background plan complete or advance coverage.
 - Next: retrieve final rerun logs; identify the earliest reproducible failing assertion and its introducing source commit; patch only a demonstrated defect with tests grouped in `background_test.go` / `filter_test.go`; then validate focused tests, full suite, vet, and exact-HEAD CI.
+
+
+## 2026-12-21 — CI rerun result and feBlend test correction
+
+- #18816 rerun job `156641325292`: `go test ./...` failed; `go vet ./...` passed. Log has 3,088 `--- FAIL` records across Background/Filter, Pattern/feImage, ClipPath, geometry, Marker, Use, and rendering tests.
+- Audited five failing BackgroundImage/BackgroundAlpha blend assertions against W3C formulas. Their old expected pixels did not account for alpha-aware `feBlend` compositing and default `linearRGB`. Updated expected values/comments in `background_test.go` only. Commit: `e0829dbd029ba0f4786b8946014911204ed330ee`.
+- CI #18817 (`50762506355`) is queued for the updated source commit. No claim of test success until this run completes. No production code changed in this step.
+- Next: inspect #18817 and then investigate the remaining reproducible defects, especially Pattern/feImage retry publication, nested SVG viewport capture, BackgroundImage snapshot refresh, and temporary-pixel-limit enforcement. Keep all related tests grouped in `background_test.go` / `filter_test.go`.
