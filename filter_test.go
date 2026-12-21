@@ -57002,6 +57002,16 @@ func TestSVGFilterLastSourceGraphicUseTracksPrimaryGraph(t *testing.T) {
 			},
 			primary: map[int]bool{0: true, 1: true, 2: true}, needsSource: true, want: 2,
 		},
+		{
+			name: "descriptive and display-none children do not shift execution indices",
+			children: []*svgNode{
+				{name: "title"},
+				{name: "feOffset", attrs: map[string]string{"display": "none", "in": "SourceGraphic"}},
+				{name: "feOffset", attrs: map[string]string{"in": "SourceGraphic", "result": "base"}},
+				{name: "feOffset", attrs: map[string]string{"in": "base"}},
+			},
+			primary: map[int]bool{0: true, 1: true}, needsSource: true, want: 0,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
