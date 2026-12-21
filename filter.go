@@ -3683,8 +3683,10 @@ func svgFilterTurbulenceDeclaredPrimitiveTile(primitive *svgNode) (image.Rectang
 	maxInt := float64(int(^uint(0) >> 1))
 	minInt := -maxInt - 1
 	maxX, maxY := x+width, y+height
-	if !finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) ||
-		x < minInt || y < minInt || maxX > maxInt || maxY > maxInt {
+	if !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
+		!finiteMatrixValue(width) || !finiteMatrixValue(height) ||
+		!finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) ||
+		x < minInt || y < minInt || maxX >= maxInt || maxY >= maxInt {
 		return image.Rectangle{}, false, fmt.Errorf("%w: feTurbulence declared primitive tile exceeds integer range", ErrUnsupportedTransform)
 	}
 	tile := image.Rect(int(math.Floor(x)), int(math.Floor(y)), int(math.Ceil(maxX)), int(math.Ceil(maxY)))
