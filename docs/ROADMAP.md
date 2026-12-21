@@ -222,3 +222,9 @@
 - CI: preceding L2534 commit `0496ee5` has Run #18729 pending, with its only `test` job still queued and no steps. The L2535 exact-head workflow lookup returned no run; no Test/Vet result is available. Treat as unverified, not pass/failure.
 - Status: regression authored 100%; exact-head runtime 0%; Vet 0%; independent renderer comparison 0%; conformance acceptance open.
 - Next: obtain execution evidence for the current test head; then cover CSS inherited-property propagation from the feImage host separately from the referenced Symbol's own declarations. Continue with feImage document/image-reference and filter primitive subregion semantics without waiting for queued CI. Keep all tests in `filter_test.go`.
+
+
+### L2535 CI status correction (2026-12-21)
+
+- Run #18729 for L2534 test commit `0496ee5` has now completed with conclusion `cancelled`; its `test` job remained queued and had no executed steps. This is cancellation before validation, not a code failure and not a pass.
+- The L2535 test commit `0f40255` has no push workflow run returned by the exact-SHA lookup. Current Test/Vet status remains unavailable. Do not mark L2534/L2535 regressions as passing; continue the plan and re-trigger/obtain an exact-head run when available.
