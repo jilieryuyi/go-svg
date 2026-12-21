@@ -17304,3 +17304,13 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - 修订 `use_test.go` 原 `TestUseUserSpaceOnUseMaskPercentageRegionIncludesViewBoxOrigin`：改为非零 viewBox 下 50%/50%/50%/50% 区域，与显式 translate group 对照，验证不重复叠加原点。
 - 旧 CI #19279 的 `TestUserSpaceMaskPercentagesUseNestedViewBoxExtent` 在本修复提交之前失败，而 #19273（撤销前）未失败，符合此处回归判断。新提交需由最新 CI 验证。
 - 依据：W3C SVG 2 §8.9 Units；实现与回归测试的验收仍待 CI。
+
+
+## CI checkpoint — corrected Mask percentage coordinates (2026-12-22)
+
+- Corrective code/test commit: `143f3de904209489dd89170cfaa4895eac47c6e3` on `main`.
+- Actions Run #19282 (ID `50923203063`) targets this exact SHA and is `pending` with no jobs yet. It contains the correction plus the absolute-unit regression coverage from DEV-032.
+- Run #19281 (ID `50922715739`, SHA `a72a719c9a836b17dade1659fab0306243513528`) was cancelled after the corrective push; it is not an acceptance result. Run #19280 remains queued/superseded.
+- SVG 2 §8.9 Units: x/width percentages resolve from the viewBox width parameter; y/height percentages resolve from its height parameter. They are not offset by viewBox min-x/min-y. The viewBox mapping applies that translation independently. The production path now follows this; default userSpaceOnUse region is likewise -10%/-10% with 120%/120% extents, without an origin offset.
+- Regression test `TestUserSpaceMaskPercentagesUseNestedViewBoxExtent` failed on #19279 after the previous origin-offset patch and passed on pre-patch #19273; the use-host comparison test was rewritten as `TestUseUserSpaceOnUseMaskPercentageRegionUsesViewBoxExtentWithoutOrigin` to assert the spec-correct behavior.
+- DEV-032 remains source/test authored, runtime verification pending. No overall SVG protocol coverage percentage is advanced until Run #19282 completes and all relevant tests pass.
