@@ -1,6 +1,6 @@
 # CI Recovery Plan
 
-Updated: 2026-12-21
+Updated: 2026-12-22
 
 This is the active validation gate for the SVG conformance work. It supplements
 `SVG_CONFORMANCE_PLAN.md` and `SVG_PROTOCOL_COVERAGE.md`; it does not change
@@ -458,3 +458,19 @@ cause. Diagnose each against the exact source and failing assertion before editi
 
 - #19027 completed with Test failure and Vet success. The repeated BackgroundImage regression remains transparent from the first primitive; the snapshot refresh retry also fails. Many unrelated conformance families remain failing.
 - #19028 was cancelled after a newer diagnostic commit. #19029 (`63f5f00`) is pending; its test adds a direct SourceGraphic rendering probe. Do not treat the current branch as validated.
+
+
+## 2026-12-22 — Exact-main BackgroundImage diagnostic gate (#19027–#19029)
+
+- Branch remains `main`; no feature branch created. Latest source/test SHA under validation is `63f5f0066d2f828e568abc29d21fbc3e1622c1b8` (Run #19029, ID `50844217064`). Later documentation-only commits do not trigger Go CI because the workflow ignores Markdown paths.
+- Run #19027 (ID `50842695024`, tested SHA `e3a9440cd68e9da200e69223432b0a60b3800943`) completed **Test FAIL / Vet PASS**. The new unavailable-inner-`enable-background:new` scope tests are in that tested SHA; the run still has broad independent failures. In particular, the existing repeated BackgroundImage regression remains transparent at its three staged checkpoints, and retry still retains the previous destination pixel.
+- Run #19028 (ID `50843781225`, SHA `4d12af2911c75063566ea4e222293862bb1b4b51`) was cancelled/superseded before a verdict.
+- Run #19029 (ID `50844217064`, SHA `63f5f0066d2f828e568abc29d21fbc3e1622c1b8`) is **in progress** at the latest poll; Test is running and Vet has not started. It includes the additional independent SourceGraphic render probe in the same `filter_test.go` group. Do not treat it as a pass or failure until the exact job completes.
+- The probe sequence now distinguishes (1) nearest available Background frame, (2) dependency-plan inclusion of BackgroundImage and SourceGraphic, (3) independent target subtree SourceGraphic rendering, and (4) filter primitive output. The first three assertions are diagnostic gates; only the exact CI result can show which boundary fails.
+- No production patch is justified yet: current completed CI evidence predates the SourceGraphic probe, and source inspection alone has not established whether the first divergence is capture publication, filter invocation materialization, or primitive execution. Preserve strict pixel and resource-budget assertions.
+- Ordered next actions:
+  1. Poll #19029 and inspect the exact Test/Vet job logs.
+  2. If the independent SourceGraphic probe fails, trace target subtree rendering and its transform/clip context; if it passes, inspect pinned BackgroundImage bytes immediately before the first primitive lookup.
+  3. Make the smallest production correction at the first proven divergence and add/retain its regression in `filter_test.go` or `background_test.go`; do not add another test file.
+  4. Update this plan and `INCREMENTAL_PROGRESS.md`, then validate the new exact main SHA. Continue to classify ClipPath, Pattern/feImage, Use/nested SVG, and geometry failures separately.
+- Status: CI-0 **Complete (100%)**; CI-1 **In progress (0% accepted green baseline)**; CI-3 Background/Filter recovery **In progress (diagnostic stage isolation; no conformance clause closed)**; CI-5 exact-head validation **In progress**; SVG protocol overall coverage remains **unquantified / not accepted**.
