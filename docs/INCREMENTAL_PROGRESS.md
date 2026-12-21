@@ -2082,3 +2082,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `2c245f4a4b768abbcd5003540cc0a777a4738d26`.
 - Run #18879 (`50781483627`) was queued for the previous code commit and was still pending at last poll; this newer commit requires a fresh exact-HEAD run. Do not count queued/cancelled runs as passing.
 - **Plan status:** direct and render-level objectBoundingBox KUL coverage — authored, CI pending; affine lattice and source/output resampling — authored, CI pending; existing linearRGB/sRGB KUL render parity — present, CI pending. Remaining: non-identity resampling transparent fringe and filterRes interaction; full protocol coverage remains open.
+
+
+## L2534 — feConvolveMatrix non-identity resampling transparent fringe (2026-12-21)
+
+- Added a coarse-lattice regression test to the existing `filter_convolve_lattice_test.go` group.
+- The test drives input resampling and output restoration with a 2-device-pixel X lattice step. It checks that an out-of-source lattice sample is transparent, that the restored boundary becomes a partially transparent interpolation fringe, and that the fringe remains valid premultiplied RGBA.
+- Commits: `970fe60789f42c03f3135bd151c296d92bf98a73` (test) and `5b583f08e44c616cda71b1fb07c697e3abace8de` (test import).
+- The previous run #18880 was still queued when checked; this latest code commit needs its own CI run. Local Go test execution is not available in this session.
+- **Plan status:** non-identity resampling transparent fringe — test authored, CI pending; objectBoundingBox mapping and render-level KUL — authored, CI pending; existing color-interpolation coverage remains in place. Remaining: filterRes + primitiveUnits + kernelUnitLength combinations, extreme/degenerate transform behavior, and broader SVG protocol audit.
