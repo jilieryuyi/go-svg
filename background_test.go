@@ -18682,3 +18682,73 @@ func TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions(t *t
 		})
 	}
 }
+
+// TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes exercises the
+// complete capture-to-input boundary without filter primitive execution:
+// transformed-region clipping, backdrop accumulation, filterRes materialization,
+// and the alpha-only fast path must all describe the same captured pixels.
+func TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes(t *testing.T) {
+	deviceBounds := image.Rect(10, 18, 22, 30)
+	budget := &temporarySurfaceBudget{}
+	frame := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		hasRegion: true,
+		region: enableBackgroundRegion{x: 0.25, y: 0.25, width: 2, height: 1.5},
+	}
+	transform := matrix{a: 1, b: 0.25, c: -0.5, d: 1, e: 12, f: 20}
+	if err := configureBackgroundRegion(frame, transform, deviceBounds); err != nil {
+		t.Fatalf("configure affine backdrop region: %v", err)
+	}
+	budget.background = frame
+	if err := budget.ensureBackgroundSurface(deviceBounds); err != nil {
+		t.Fatalf("allocate captured backdrop: %v", err)
+	}
+	t.Cleanup(func() {
+		if frame.release != nil {
+			frame.release()
+			frame.release = nil
+		}
+	})
+	layer := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+			layer.SetRGBA(x, y, color.RGBA{G: 128, A: 128})
+		}
+	}
+	budget.accumulateBackgroundSurface(layer, 1)
+
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 19, 17)
+	if err != nil {
+		t.Fatalf("create affine filterRes context: %v", err)
+	}
+	backgroundImage, releaseImage, err := materializeSVGFilterRasterInput(context, frame.surface, budget)
+	if err != nil {
+		t.Fatalf("materialize captured BackgroundImage: %v", err)
+	}
+	t.Cleanup(releaseImage)
+	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, frame.surface)
+	if err != nil {
+		t.Fatalf("materialize captured BackgroundAlpha: %v", err)
+	}
+	t.Cleanup(releaseAlpha)
+
+	inside, outside := 0, 0
+	for y := context.rasterBounds().Min.Y; y < context.rasterBounds().Max.Y; y++ {
+		for x := context.rasterBounds().Min.X; x < context.rasterBounds().Max.X; x++ {
+			want := color.RGBA{A: backgroundImage.RGBAAt(x, y).A}
+			if got := backgroundAlpha.RGBAAt(x, y); got != want {
+				t.Fatalf("captured BackgroundAlpha at raster (%d,%d) = %#v, want BackgroundImage alpha %#v",
+					x, y, got, want)
+			}
+			if want.A == 0 {
+				outside++
+			} else {
+				inside++
+			}
+		}
+	}
+	if inside == 0 || outside == 0 {
+		t.Fatalf("affine capture coverage inside=%d outside=%d; want both non-empty", inside, outside)
+	}
+}
