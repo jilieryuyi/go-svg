@@ -1875,3 +1875,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added grouped exact-boundary and one-ULP-below cases for four-octave integer frequency and three-octave fractional frequency in `filter_test.go`.
 - No production change; the current guard passed source-level arithmetic review. Commit: `dc876ce9be846f4e90cffdcd24c90f7306d8b803`.
 - Validation: CI pending; no local Go test result claimed. Continue independent reference vectors and end-to-end filterRes/stitch coordinate tests.
+
+
+## 2026-12-21 — feTurbulence negative-origin filterRes coordinate invariance
+
+- Confirmed existing tests already contain independent W3C reference noise vectors and multi-octave stitched-noise comparisons; avoided duplicating that reference harness.
+- Added a focused filterRes mapping regression for negative device-space origins, anisotropic raster scaling, five octaves, and fractional positions. The test compares device-space and mapped raster-space noise coordinates.
+- No production code change. Commit: `0a026341f8f262db7d9d9414a0e97efd1cffd79c`.
+- Validation: exact-source CI pending; no local Go test pass claimed. End-to-end resampled output equivalence remains open.
