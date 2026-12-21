@@ -1911,3 +1911,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 在既有 `background_test.go` 新增 `TestBackgroundCaptureFailureRollsBackNewOwnerSurface`，覆盖 layer 二次分配失败及子节点因非有限变换失败两条路径，并检查 owner surface/release/generation、临时像素计数和目标像素均未泄漏或部分提交。
 - 代码提交：`f4217f0e`；回归测试提交：`bc736c17`。本轮未能在本地运行 Go 测试；必须检查最新提交对应的 Actions，不能将提交视为通过验证。
 - 状态：Background 快照失败回滚与捕获失败回滚均已实现；成功发布、事务重试、feImage 预算、Pattern 缓存与 filterRes 问题仍需继续审查。
+
+
+### Background 捕获失败时保留既有父级代次 — 2026-12-22
+
+- 对失败捕获的回滚边界补充反向约束：不能只验证新建 owner surface 会释放，还必须验证 owner 在调用前已有 surface 时绝不回滚或改变其已发布状态。
+- 扩展既有 `TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails`：在第一个兄弟已成功发布后，记录父级 Background generation；第二个兄弟因非法矩形渲染失败后，除继续验证可见目标与父级像素不变外，额外断言 generation 不变。该用例也验证前一兄弟已完成的发布不会被后续失败撤销。
+- 测试提交：`f48fe84a`。这是对上一轮捕获事务回滚的补充保护，不改变生产行为；当前 Actions 仍需针对最新提交确认，未执行本地 Go 测试。
+- 状态：新建 owner 失败回滚、既有 owner 失败保留均已有定向断言；下一阶段继续定位 Filter 重试与 feImage 临时资源预算问题，优先选择能建立确定性根因的最小复现。
