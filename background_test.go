@@ -5552,18 +5552,21 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 	}
 
 	// A retry in the same scope must observe the changed BackgroundImage,
-	// rather than retaining any state from the failed invocation.
+	// rather than retaining any state from the failed invocation. Keep the
+	// complete two-primitive dependency chain: truncating the consumer would
+	// leave the named first result disconnected, so it would no longer execute.
 	backdrop.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
-	filter.children = filter.children[:1]
+	budget.usedPixels = baseline - 4 // make room for the second primitive on retry
 	if err := applySVGFilter(dst, target, inheritedSVGStyleForNode(target), identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter"); err != nil {
 		t.Fatalf("retry after changing backdrop: %v", err)
 	}
 	if got, want := dst.RGBAAt(0, 0), (color.RGBA{G: 255, A: 255}); got != want {
 		t.Fatalf("retry output = %#v, want refreshed BackgroundImage %#v", got, want)
 	}
-	if budget.usedPixels != baseline {
-		t.Fatalf("temporary pixels after successful retry = %d, want baseline %d", budget.usedPixels, baseline)
+	if budget.usedPixels != baseline-4 {
+		t.Fatalf("temporary pixels after successful retry = %d, want retained baseline %d", budget.usedPixels, baseline-4)
 	}
+	budget.usedPixels = baseline
 	if !bytes.Equal(backdrop.Pix, backdropPixels) || budget.background != background {
 		t.Fatal("successful BackgroundImage retry mutated the caller backdrop or replaced its background context")
 	}
