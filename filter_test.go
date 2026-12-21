@@ -57526,7 +57526,7 @@ func TestSVGFilterFeImageSymbolCSSOverflowSelectorMatchesPresentationAttribute(t
 		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
 			<style>` + style + `</style>
 			<defs>
-				<symbol id="source" viewBox="0 0 2 1" preserveAspectRatio="none">
+				<symbol id="source" viewBox="0 0 2 1">
 					<rect x="-1" y="0" width="4" height="1" fill="#ff0000"/>
 				</symbol>
 				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
