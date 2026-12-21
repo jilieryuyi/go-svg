@@ -712,3 +712,11 @@
 - 测试复用：`use_test.go` 中 sibling host clip isolation、transformed sibling isolation、child-local/host intersection、mixed-unit host clip 等既有像素级测试；未新增测试文件。
 - 验收状态：代码已提交；本地未运行 Go tests。精确 SHA 的 Actions 尚待启动/完成，不能标记为通过。历史失败仍需当前 SHA 的回归验证。
 - 下一步：优先检查本修复对 userSpaceOnUse / objectBoundingBox 混合裁剪的影响；随后处理嵌套 use viewport preserveAspectRatio 偏移组合。CI 失败不阻断继续开发，但不得将 pending/cancelled 视为通过。
+
+
+## 2026-12-22 增量检查点：修正 preserveAspectRatio 对齐边缘测试预期
+
+- 历史 Run #19247 的 `TestNestedUseViewportPreserveAspectRatioAlignmentOffsets` 在像素级对照通过后，仅失败于附加 letterbox probe。
+- 复核 SVG meet 对齐几何：视口 30×30、viewBox 12×8，meet 后内容为 30×20。xMinYMin 将内容贴齐上边缘（上边缘应绘制、下方留白）；xMidYMid 上下留白；xMaxYMax 将内容贴齐下边缘（下边缘应绘制、上方留白）。旧断言错误地要求六个探针全部透明。
+- 测试修正提交：`0cfa358c56efca7573fea51d5d0df61962f0e2c8`。在原 `use_test.go` 测试内按三种对齐方式分别断言绘制边缘与留白边缘；不更改生产代码、不新增测试文件。
+- 验收状态：这是对测试规范预期的修正，仍需当前 HEAD Actions 验证；不能将历史 run 当作本次通过证据。
