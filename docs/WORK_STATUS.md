@@ -2331,3 +2331,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19199（ID `50900937458`）针对精确代码 SHA 创建，状态 pending；目前尚无测试执行证据。
 - DEV-010：测试编写 100%；gofmt/编译/聚焦测试/全量测试/vet/规范交叉验证均待执行，验收未完成。
 - DEV-008：测试整理已提交；CI 仍 pending，尚未验收。
+
+
+### DEV-010 follow-up — 2026-12-22
+
+- Test helper was renamed to the unique `convolveTestStringPointer` in commit `b672275ddeb2d5d5737755737f08bbb43110e22d` to reduce package-level helper collision risk.
+- Run #19199 for test commit `758f539d561b71ab493f40b062de34627186c31f` ended `cancelled` before any job was created; it is not a test failure and not a pass.
+- No Actions run is currently visible for helper-only commit `b672275ddeb2d5d5737755737f08bbb43110e22d`. Exact-head execution remains unverified. The current main HEAD is this helper rename commit plus the subsequent documentation updates.
