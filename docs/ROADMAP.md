@@ -256,3 +256,12 @@
 - Exact-head push workflow lookup returned no run; combined status returned no checks. Go Test/Vet remain unverified.
 - Status: regression authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open.
 - Next: investigate whether all inherited style/custom-property inputs are passed consistently across Symbol instance creation; then proceed to filter primitive region defaults, clipping, and coordinate transforms. Continue exact-head CI checks; no global SVG coverage claim.
+
+
+## L2539 — default Filter primitive input-subregion clipping (2026-12-21)
+
+- Added `TestSVGFilterPrimitiveRegionDefaultInputSubregionClipping` to the existing `filter_test.go`. Four table cases cover input bounds extending beyond Filter/viewport, clipping by the Filter region, disjoint input, and empty input when all primitive subregion attributes are omitted.
+- Test commit: `d21ba62213857e037153c3dbf9fada30ed18f9b6`. No production code changes; tests remain grouped in the existing filter test file.
+- Exact-head push workflow lookup returned no run and combined status has no checks. Go Test/Vet are unverified; no pass is claimed.
+- Status: test authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open.
+- Next: cover each independently omitted x/y/width/height component under userSpaceOnUse with non-zero viewport origin and fractional input bounds; then add objectBoundingBox degenerate/empty-input cases and transform/clipping edge cases.
