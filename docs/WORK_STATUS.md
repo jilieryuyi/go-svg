@@ -1046,3 +1046,10 @@ Last updated: 2026-12-21
 - Relevant commits: `a61e3cee79d96aa8ff8dafd4683e9b9b0b343bc1` (declared region + invocation metadata), `66258bbb93acc48f2e5649a20cf8d3795da66a8e` (raw input bounds for defaults), `bf3f84830c9cd33fa9a9102a00f6a3910531d858` (public regression), `46818120154af8adc39d039d7954a38527deb1e9` (declared-vs-clipped unit test).
 - L2557 code/test implementation: authored. Exact-head Go Test/Vet: pending. Independent browser renderer comparison: pending. No conformance credit until CI passes and pixel parity is checked.
 - CI follow-up: Run #18754 (SHA `bbbace5`) completed with Test failure and Vet success; its failure set spans many existing Background/Mask/ClipPath/Use tests and is not attributable to the current feTile commits because that run predates them. Diagnostics are available in artifact `17402235798`; investigate the first failing Background/Use cases as a separate regression backlog. Current code/test revisions are queued under #18761 onward.
+
+
+## CI triage update — 2026-12-21
+
+- Run #18757 (workflow/concurrency commit `57b8e3a`) also completed with Test failure while Vet passed. Its failure log contains broad pre-existing failures across BackgroundAlpha/BackgroundImage caching, Filter primitive validation/rendering, nested feImage/Pattern, Use/ClipPath, and transformed viewport cases; this is not a feTile-only failure and predates L2557.
+- The failed runs #18754 and #18757 demonstrate that the repository currently has a substantial red baseline. They must not be silently treated as cancelled or green. Keep the full failing test inventory and prioritize root-cause clusters; exact-head tests for L2557 are still queued (#18764 at last poll).
+- L2557 implementation is committed but has no executed evidence yet. Next verification: run #18764; if it exposes a compile/test regression from the declared-region path, fix that first. In parallel, create a separate CI remediation track for the earliest shared Filter/Background failures, then Use/ClipPath failures. Do not conflate baseline failures with this feTile change.
