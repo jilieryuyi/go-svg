@@ -526,3 +526,5 @@
 - UTF-8 / UTF-16 两组分块文档增加预定义实体 `&amp;`：覆盖属性值和元素文本与数字引用相邻时的流式透传/解析，期望分别得到 `&` 和 `C&`。
 - 新增 `TestParseSVGRejectsInvalidNumericReferencesInTextAndQuotedAttributesAcrossChunks`：在元素字符数据、双引号属性、单引号属性中放置非法大写 `&#X41;`，分别按 1/2/3/7/64 字节读取，要求解析拒绝。
 - 测试提交：`bda08a834284f5c52486095044997e40dab321d1`、`d549bebdd560d5a2f399d8a8071b6c0963f42137`。仍未获得本地 Go 执行证据；等待精确 SHA CI。
+
+- Fixture一致性复核：发现 UTF-8 测试在增加 &amp; 断言时未同步增加对应源属性/文本，已在 1b8e853de5dbab5b66be2b340552bbd8707fe908 修正；UTF-16 fixture 原已包含对应输入。该修正说明测试尚未通过运行验收，必须由后续 CI 确认。
