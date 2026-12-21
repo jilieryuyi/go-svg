@@ -1278,6 +1278,39 @@ func TestPathLengthCalibrationOnNonUniformlyTransformedVerticalPath(t *testing.T
 
 // L1895: SVG 1.1 requires an all-zero dash pattern to render as an
 // undashed solid stroke, including odd-length lists after repetition.
+// SVG 2 §13.5.7 treats zero-length dash intervals as cap events. With
+// round caps, "0 8" therefore paints dots at the dash positions; butt caps
+// paint no area for those zero-length intervals.
+func TestZeroLengthDashEventsRespectLineCap(t *testing.T) {
+	render := func(lineCap string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 32 16">
+			<path d="M4 8 H28" fill="none" stroke="black" stroke-width="4"
+				stroke-linecap="` + lineCap + `" stroke-dasharray="0 8"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 32, Height: 16})
+		if err != nil {
+			t.Fatalf("Render(linecap=%q): %v", lineCap, err)
+		}
+		return img
+	}
+	round := render("round")
+	butt := render("butt")
+	for _, x := range []int{4, 12, 20} {
+		if got := round.RGBAAt(x, 8); got.A == 0 {
+			t.Errorf("round-capped zero-length dash at (%d,8) is not painted", x)
+		}
+		if got := butt.RGBAAt(x, 8); got.A != 0 {
+			t.Errorf("butt-capped zero-length dash at (%d,8) unexpectedly paints: %#v", x, got)
+		}
+	}
+	for _, x := range []int{8, 16, 24} {
+		if got := round.RGBAAt(x, 8); got.A != 0 {
+			t.Errorf("gap midpoint (%d,8) unexpectedly painted by zero-length dashes: %#v", x, got)
+		}
+	}
+}
+
 func TestStrokeDashArrayAllZeroRendersSolid(t *testing.T) {
 	render := func(dashArray string) *image.RGBA {
 		t.Helper()
