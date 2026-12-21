@@ -6500,7 +6500,16 @@ func resampleFilterSurfaceToDevice(dst, src *image.RGBA, space svgFilterRasterSp
 			if !finiteMatrixValue(rx) || !finiteMatrixValue(ry) {
 				return fmt.Errorf("non-finite SVG filter device sample")
 			}
-			sampleFilterBilinear(dst, x, y, src, rx-0.5, ry-0.5)
+			// The raster covers the complete filter region, including the
+			// half-pixel footprint between its outer edge and the first/last
+			// sample centers. A device pixel center can map into that footprint
+			// when filterRes is lower than device resolution. Extend the edge
+			// sample there instead of blending it with transparent pixels
+			// outside the allocated raster; pixels outside userBounds were
+			// already cleared above and remain transparent.
+			sampleX := math.Max(float64(src.Bounds().Min.X), math.Min(float64(src.Bounds().Max.X-1), rx-0.5))
+			sampleY := math.Max(float64(src.Bounds().Min.Y), math.Min(float64(src.Bounds().Max.Y-1), ry-0.5))
+			sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
 		}
 	}
 	return nil
