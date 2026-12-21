@@ -14298,6 +14298,22 @@ func TestParseConvolveMatrixScalesFiniteKernelWhenImplicitDivisorSumOverflows(t 
 	}
 }
 
+func TestConvolveMatrixPreservesCancellationAndAlphaWithExtremeWeights(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 100, G: 80, B: 60, A: 255})
+	src.SetRGBA(1, 0, color.RGBA{R: 40, G: 30, B: 20, A: 255})
+	dst := image.NewRGBA(src.Bounds())
+
+	convolveMatrixRGBA(dst, src, []float64{1e308, -1e308}, 2, 1, 1e308, 0, 0, 0, "duplicate", true)
+
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 60, G: 50, B: 40, A: 255}) {
+		t.Fatalf("cancellation output = %#v, want {60 50 40 255}", got)
+	}
+	if got := dst.RGBAAt(1, 0); got != (color.RGBA{A: 255}) {
+		t.Fatalf("duplicate-edge cancellation output = %#v, want opaque black", got)
+	}
+}
+
 func TestConvolveMatrixScalesWeightsBeforePixelAccumulation(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
 	src.SetRGBA(0, 0, color.RGBA{R: 80, G: 40, B: 20, A: 160})
