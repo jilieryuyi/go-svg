@@ -1620,3 +1620,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Replaced three contradictory tests in the existing stroke_test.go: closed subpath with offset, closed subpath without offset, and negative-offset closed subpath. They now assert three separate dash intervals and exact vertex/intersection points at the seam. No production code changed because splitDashRuns already returns separate intervals.
 - Test-only commit: 2f8105f55e17d6502dee9dd3964b940f9353246b. Execution and pixel-level independent-renderer checks remain pending.
 - **Status:** source behavior is unchanged; seam test oracle corrected and grouped; exact-head CI pending. Do not count this as completed SVG 1.1 conformance or as a renderer reference check.
+
+### Closed-path dash coordinate review correction (2026-12-22)
+
+- A second manual distance-along-polyline audit caught incorrect expected coordinates in the newly authored seam tests before execution. Corrected the second and third dash intervals to the exact points at path distances 15/25/30/32 and 13/23/28/32 respectively. The expected sequences now follow the square's four 8-unit sides and the normalized negative offset phase.
+- Follow-up test commits: `bc6b0c4f7d810e63d44ffed88c0d313d76b81bf8` and `7d5c52b0f94e8ea6970931d5dbef2d366215ff9b`. This illustrates why source review is not a substitute for executing the regression.
+- Execution and reference-renderer comparison remain pending.
