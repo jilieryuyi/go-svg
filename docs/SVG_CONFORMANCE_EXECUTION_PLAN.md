@@ -622,3 +622,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This adds independent non-integer horizontal/vertical sampling ratios for the same affine-transformed, region-clipped backdrop. Existing inside/outside pixel assertions are retained, so the test checks both input channels against the same geometric scope.
 - **Status:** regression authored at `8aac6c94`; exact-HEAD CI and local execution pending. Pixel probes are targeted interior/exterior samples, not exhaustive edge-coverage or arbitrary-scale proof.
 - **Next:** poll CI for the current batch; if green, move to exact boundary and fractional-origin sample behavior, with source-level verification of the normative raster mapping before asserting expected edge pixels.
+
+
+
+## L2587 — Offset anisotropic filterRes subregion mapping (2026-12-21)
+
+- Added `TestSVGFilterRasterSpaceMapsOffsetAnisotropicSubregionsOutward` to the existing `filter_test.go` filter/raster-space group; no new test file.
+- Covers a non-zero device-space origin, unequal horizontal/vertical sampling ratios, outward rounding of a fractional mapped subregion, conservative shared cells at adjacent region boundaries, clipping of partially out-of-bounds requests, and empty disjoint requests.
+- This is a focused geometry/mapping regression for the raster-space helper. It does not claim complete pixel-center edge parity for arbitrary affine transforms or full SVG Filter Effects conformance.
+- **Status:** test added to the working change; execution and exact-HEAD CI validation pending.
+- **Next:** validate the focused test and full suite on CI; inspect any failure without stopping the conformance work. Then extend the same mapping audit to fractional transformed origins and final raster-to-device sampling, only adding cases not already covered.
