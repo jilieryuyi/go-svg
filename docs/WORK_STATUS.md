@@ -1357,3 +1357,12 @@ Last updated: 2026-12-21
 - No production code changes. L2595's late Morphology allocation fixture and this style correction await CI.
 - Next: verify Runs #18805 and #18806, then work the remaining transformed-region and nested Pattern/feImage clusters.
 
+
+
+## L2597 — Complete parent-style correction for BackgroundAlpha refresh tests (2026-12-21)
+
+- Found two more direct-call retry tests that passed zero-value `svgStyle{}` but assert visible retry output: BackgroundAlpha snapshot refresh and combined BackgroundImage/BackgroundAlpha refresh.
+- Updated both to pass the initialized parent style with inherited opacity 1. Together with the three L2596 fixes, five retry/publication tests now exercise final compositing with valid inherited style rather than accidental opacity 0.
+- CI for the L2596 SHA remains in progress; this follow-up SHA will trigger its own validation. No production code changes.
+- Next: verify the five exact-SHA tests, then investigate transformed dual-input region sampling and nested Pattern/feImage gaps.
+
