@@ -17253,3 +17253,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Re-read SVG 1.1 §15.24 normative C reference: it draws exactly two values per gradient and directly normalizes the vector; it does not reject out-of-unit-circle vectors. Updated the pre-existing seed=17 lattice, gradient, and noise goldens that encoded the old rejection-sampling behavior, plus the single-pixel turbulence/fractalNoise output goldens.
 - Test commit: 57881ede3aca3e4d729c9fd2aefa410aa50506d3; plan commit: 4a1b2eb11b054356397861a560c29ffde8a9f696. Values were independently calculated from the reference PRNG/gradient/lattice/noise equations; exact Go test execution remains pending.
+
+
+## DEV-030 seed=17 golden and CI checkpoint (2026-12-22)
+
+- Replaced the seed=17 rejection-sampling lattice/gradient/noise goldens with values from the SVG 1.1 reference C algorithm's direct normalization; refreshed the single-pixel turbulence and fractalNoise RGBA goldens. Independent cross-check: the old rejection-sampling model reproduces the prior expected values exactly, confirming the changed goldens reflect the PRNG sequence change rather than arbitrary refresh.
+- Test commit: `57881ede3aca3e4d729c9fd2aefa410aa50506d3`.
+- Run #19258 (ID `50916488830`) was Pending with no jobs visible at review time; no focused/full tests or Vet pass is claimed.
+- Run #19257 for prior test SHA `ce60c81` was cancelled after the new test commit. Run #19258 is the exact-SHA validation entry point.
