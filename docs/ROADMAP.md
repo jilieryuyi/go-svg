@@ -1692,12 +1692,12 @@ This batch prioritizes executable evidence over nominal feature counts. CI failu
 
 | ID | Work item | Status | Completion |
 |---|---|---|---:|
-| REC-01 | Recheck exact-head CI for the initialized-style Background SourceGraphic probe; inspect diagnostics and close only the confirmed fixture/runtime issue | Older SHA #19038 failed; latest #19041 pending | 50% |
-| REC-02 | Establish a minimal affine nested-SVG filterRes backdrop edge fixture and normative sampling/clip contract before changing production sampling | Parity regression committed; exact-head CI pending | 55% |
-| REC-03 | Trace and correct nested SVG viewport backdrop publication/leakage with grouped background_test.go coverage | Fix committed; included in #19041 pending run | 65% |
-| REC-04 | Isolate nested feImage/Pattern snapshot ownership, transparent-gap handling, cache generation/owner cleanup, and retry rollback | Alpha-gap expectation corrected; cache/retry issues open | 10% |
+| REC-01 | Recheck exact-head CI for the initialized-style Background SourceGraphic probe; inspect diagnostics and close only the confirmed fixture/runtime issue | Older SHA #19038 failed; #19043 pending without jobs | 50% |
+| REC-02 | Establish a minimal affine nested-SVG filterRes backdrop edge fixture and normative sampling/clip contract before changing production sampling | Parity regression committed; exact-head CI pending (#19043 has source test SHA) | 55% |
+| REC-03 | Trace and correct nested SVG viewport backdrop publication/leakage with grouped background_test.go coverage | Fix committed; included in #19043 source history, exact-head validation pending | 65% |
+| REC-04 | Isolate nested feImage/Pattern snapshot ownership, transparent-gap handling, cache generation/owner cleanup, and retry rollback | Alpha-gap oracle corrected; direct static-Pattern paintability control added; exact-head CI pending; cache/retry root cause open | 15% |
 | REC-05 | Reconcile remaining independent ClipPath, Pattern, marker, stroke/path, CSS, viewport/use, and parser failure groups against clause-ledger entries | Not started | 0% |
-| REC-06 | Run exact-head go test ./... and go vet ./...; record each failure signature and rerun after each correction | Ongoing release gate | 10% |
+| REC-06 | Run exact-head go test ./... and go vet ./...; record each failure signature and rerun after each correction | Blocked by queued Actions runs #19041/#19043 (no jobs yet); local environment cannot reach GitHub to clone | 10% |
 | REC-07 | Reconcile the fixed SVG 1.1/SVG 2 clause denominator and report coverage only from accepted, executed evidence | Blocked on evidence inventory | 0% |
 
 Acceptance rule: authored source/tests are not complete until exact-head CI executes them; a passing Vet job does not imply passing tests. Do not convert raw failure counts or authored-test counts into a protocol coverage percentage. A failed CI run is diagnostic input, not a reason to stop unrelated planned work.
@@ -1752,3 +1752,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Run #19043 for source SHA `642fd16e` is still Pending with no jobs created. The new direct static-Pattern paintability control and outer feImage retry remain unverified.
 - Run #19038 is an older checkout at `ba286ef8`; its extensive failures are historical diagnostics only and must not be attributed to current main. Do not mass-edit based on stale logs.
 - REC-04 remains in progress; next code change must be based on an exact-head test result or a newly isolated deterministic reproducer.
+
+
+### REC-04 / exact-head CI queue recheck (2026-12-22)
+
+- Rechecked the configured workflow `.github/workflows/go.yml`: push to main triggers `go test ./...` followed by `go vet ./...`; Markdown-only commits are intentionally ignored. The workflow has a single concurrency group and `cancel-in-progress: false`, so queued/pending behavior must be read from actual run/job state rather than assumed.
+- Run #19043 remains Pending for source SHA `642fd16e` and has no jobs. #19041 also remains Pending for older source SHA `5e57f8f2`. No exact-head test/vet result is available. The current environment cannot clone the repository directly because outbound DNS/network access to github.com is unavailable; do not represent this as a local test run.
+- The latest diagnostic test adds a direct static Pattern paintability assertion before the outer feImage retry. This improves fault localization but does not itself fix or close REC-04. Its result must be read from #19043 once a job starts.
