@@ -5550,7 +5550,7 @@ func TestMaskRegionDoesNotWidenUnderRotatedOrShearedTarget(t *testing.T) {
 			name: "rotated target",
 			transform: "rotate(30 15 10)",
 			visible: [][2]int{{17, 11}},
-			transparent: [][2]int{{8, 11}, {25, 11}},
+			transparent: [][2]int{{6, 11}, {27, 11}},
 		},
 		{
 			name: "sheared target",

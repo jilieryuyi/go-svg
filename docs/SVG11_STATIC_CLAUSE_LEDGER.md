@@ -5735,3 +5735,11 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - SVG 2 §8.9 Units: x/width percentages resolve from the viewBox width parameter; y/height percentages resolve from its height parameter. They are not offset by viewBox min-x/min-y. The viewBox mapping applies that translation independently. The production path now follows this; default userSpaceOnUse region is likewise -10%/-10% with 120%/120% extents, without an origin offset.
 - Regression test `TestUserSpaceMaskPercentagesUseNestedViewBoxExtent` failed on #19279 after the previous origin-offset patch and passed on pre-patch #19273; the use-host comparison test was rewritten as `TestUseUserSpaceOnUseMaskPercentageRegionUsesViewBoxExtentWithoutOrigin` to assert the spec-correct behavior.
 - DEV-032 remains source/test authored, runtime verification pending. No overall SVG protocol coverage percentage is advanced until Run #19282 completes and all relevant tests pass.
+
+
+## DEV-033a — rotated mask boundary regression sample correction
+
+- CI #19279 reported alpha 0x8b at pixel (8,11) in `TestMaskRegionDoesNotWidenUnderRotatedOrShearedTarget/rotated_target`.
+- Inverse-transforming that pixel center through `rotate(30 15 10)` maps it to approximately (10.12, 14.55), which is inside the specified mask region x=5..25/y=5..15. The sample was not a valid fully-outside assertion; partial pixel coverage at the antialiased boundary is expected.
+- Replaced the rotated case's outside samples with (6,11) and (27,11), whose pixel centers inverse-map outside the region. The shear case samples remain valid. Production matrix code is unchanged in this correction.
+- This corrects the regression test oracle; execution on the current SHA is pending. It does not mark the rotation/transform implementation as passed.
