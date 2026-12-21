@@ -1848,3 +1848,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Concrete Background assertions: failed Filter/Mask retry did not publish the expected green filtered contribution to the parent backdrop; repeated BackgroundImage lookup returned transparent output; nested feImage cases showed transparent Pattern-gap mutation, stale/invalidated Pattern caches, backdrop-scope leakage, and missing temporary-pixel-limit errors.
 - Concrete ClipPath assertion family: nested SVG clip subtree returned UnsupportedElement before the expected injected budget failure; CSS preserveAspectRatio values also fell back to initial values in nested clip tests. Spec/content-model verification is required before modifying semantics.
 - #19021 remains in progress at the latest poll (Test running, Vet pending). No source code was changed in this classification pass.
+
+
+## L2613 — Background dual-input fix committed (2026-12-21)
+
+- #19021 (`09c9e42820249832fe68f11a650b6ecff2c3fc90`) completed: Test failed (2,891 failure records); Vet passed. BackgroundImage repeated lookup still failed with transparent output. The new Nested SVG clip:auto regression is absent from the failure list.
+- Production fix: `filter.go` now materializes BackgroundImage and BackgroundAlpha independently, so simultaneous use of both inputs no longer skips alpha preparation. Existing grouped regression: `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` in `background_test.go`.
+- Commit: `2b9e454287b4a118222b405598cafe6f0e3224af` — implemented, exact-head CI pending.
+- Remaining: parent Background snapshot publication after failed Filter/Mask retry; nested feImage/Pattern cache ownership and backdrop rollback; independent ClipPath and Lighting/Sobel families.
