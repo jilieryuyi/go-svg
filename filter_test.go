@@ -14542,14 +14542,43 @@ func TestSVGFilterConvolutionWorkBudgetIsCumulativeAndOverflowSafe(t *testing.T)
 
 	budget = &temporarySurfaceBudget{}
 	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
 	if err := budget.reserveFilterConvolutionOperations(image.Rect(0, 0, maxInt, maxInt), 1); !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("overflowing pixel product error = %v, want ErrDocumentTooComplex", err)
+	}
+	extremeSpan := image.Rectangle{Min: image.Pt(minInt, 0), Max: image.Pt(maxInt, 1)}
+	if err := budget.reserveFilterConvolutionOperations(extremeSpan, 1); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("extreme rectangle span error = %v, want ErrDocumentTooComplex", err)
 	}
 	if err := budget.reserveFilterConvolutionOperations(image.Rect(0, 0, 1, 1), int(maxFilterConvolutionOperations+1)); !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("single request beyond budget error = %v, want ErrDocumentTooComplex", err)
 	}
 	if err := budget.reserveFilterConvolutionOperations(image.Rect(0, 0, 1, 1), 0); err == nil {
 		t.Fatal("zero coefficient count should be rejected")
+	}
+}
+
+
+func TestSVGConvolveMatrixRenderRejectsExcessiveCumulativeWork(t *testing.T) {
+	kernel := strings.TrimSpace(strings.Repeat("0 ", 10000))
+	for _, tc := range []struct {
+		name string
+		kernelUnitLength string
+	}{
+		{name: "implicit raster"},
+		{name: "explicit kernel lattice", kernelUnitLength: ` kernelUnitLength="1 1"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">
+				<defs><filter id="f"><feConvolveMatrix order="100"` + tc.kernelUnitLength + ` kernelMatrix="` + kernel + `"/></filter></defs>
+				<rect width="128" height="128" fill="red" filter="url(#f)"/>
+			</svg>`
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 128, 128
+			if _, err := Render([]byte(source), opts); !errors.Is(err, ErrDocumentTooComplex) {
+				t.Fatalf("Render excessive convolution work error = %v, want ErrDocumentTooComplex", err)
+			}
+		})
 	}
 }
 
