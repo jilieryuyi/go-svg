@@ -913,3 +913,12 @@ Last updated: 2026-12-21
 - The BackgroundAlpha failure cluster (zero alpha, unexpected nil allocation errors, nested feImage/Pattern output mismatches) also appears in the earlier pre-lifetime CI run #18672; it is not evidence that the L2510 SourceGraphic release introduced those existing failures. Preserve the failing assertions and continue isolating the root cause.
 - The L2512 lifecycle behavior is **not yet validated** until the corrected exact-head run completes. No local Go test was run.
 - **Next:** validate corrected tests on the latest HEAD; then investigate BackgroundAlpha's source snapshot and primitive composite inputs independently. Keep test/vet results separate and do not count broad existing failures as fixed.
+
+
+## 2026-12-21 — L2543 development checkpoint
+
+- Active branch: `main`; latest code-bearing commit: `696ed9576bbb0c26048cb763144eaa70848a37cf` (Filter primitive-region percentage regression).
+- Added one grouped test to `filter_test.go`; no new test file and no production behavior change.
+- Exact-SHA push workflow lookup returned no run. Go Test/Vet have not been observed; no local Go execution is available in this workflow. Treat validation as pending, not pass.
+- Current increment: test authoring 100%; exact-head runtime 0%; Vet 0%; independent renderer 0%; conformance acceptance open. Overall SVG protocol 100% coverage is not achieved and no unsupported percentage is reported.
+- Continue development while CI evidence is unavailable. Next: userSpaceOnUse percentages with non-zero viewport origin, then negative/non-uniform transform clipping and normative Filter Effects comparison. Preserve strict assertions and grouped module tests.
