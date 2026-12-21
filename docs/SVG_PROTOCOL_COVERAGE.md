@@ -16247,3 +16247,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - A render-level symbol-versus-nested-svg pixel parity regression now inventories default, `none`, and `xMaxYMax slice` behavior. This does not replace independent SVG reference-renderer validation.
 - Exact-head execution pending; no clause acceptance or verified coverage percentage change.
+
+
+## 2026-12-21 — feImage symbol non-zero viewBox and overflow parity (L2527)
+
+- Added a render-level symbol-versus-nested-SVG comparison for non-zero viewBox origin, oversized child content, explicit overflow clipping, and default/none/slice alignment.
+- This is test inventory only. Exact-head execution and independent SVG reference-renderer comparison remain pending; no protocol clause is marked accepted.
