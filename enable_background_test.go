@@ -124,22 +124,19 @@ func TestBackgroundCaptureLayerBudgetFailureDoesNotPublishChild(t *testing.T) {
 	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
 		t.Fatalf("budget failure changed visible destination: %#v", got)
 	}
-	if budget.background.surface == nil {
-		t.Fatal("expected the successfully reserved backdrop snapshot")
-	}
-	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
-		t.Fatalf("budget failure published child pixels: %#v", got)
+	if budget.background.surface != nil {
+		t.Fatalf("budget failure retained an uncommitted backdrop surface: %#v", budget.background.surface.Bounds())
 	}
 	if budget.backgroundCaptureOwner != nil {
 		t.Fatal("budget failure leaked active capture owner")
 	}
-	if budget.usedPixels != maxTemporarySurfacePixels {
-		t.Fatalf("used pixels after failed foreground allocation = %d, want %d", budget.usedPixels, maxTemporarySurfacePixels)
+	if budget.usedPixels != maxTemporarySurfacePixels-pixels {
+		t.Fatalf("used pixels after failed foreground allocation = %d, want rolled-back reservation %d", budget.usedPixels, maxTemporarySurfacePixels-pixels)
 	}
 
 	restore()
 	if budget.usedPixels != maxTemporarySurfacePixels-pixels {
-		t.Fatalf("scope cleanup did not release backdrop reservation: used=%d", budget.usedPixels)
+		t.Fatalf("scope cleanup changed pre-existing pixel reservation: used=%d", budget.usedPixels)
 	}
 }
 
@@ -1007,14 +1004,14 @@ func TestRenderNodeWithBackgroundCaptureDoesNotPublishFailedChild(t *testing.T) 
 	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
 		t.Fatalf("failed child changed visible destination: %#v", got)
 	}
-	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
-		t.Fatalf("failed child changed backdrop snapshot: %#v", got)
+	if budget.background.surface != nil {
+		t.Fatalf("failed child retained an uncommitted backdrop surface: %#v", budget.background.surface.Bounds())
 	}
 	if budget.backgroundCaptureOwner != nil {
 		t.Fatal("failed child leaked active capture owner")
 	}
-	if budget.usedPixels != int64(dst.Bounds().Dx()*dst.Bounds().Dy()) {
-		t.Fatalf("failed child leaked temporary foreground pixels: used=%d", budget.usedPixels)
+	if budget.usedPixels != 0 {
+		t.Fatalf("failed child leaked temporary surfaces: used=%d, want 0", budget.usedPixels)
 	}
 }
 
@@ -1047,14 +1044,14 @@ func TestNestedNewFailureReleasesInnerSnapshotAndDoesNotPublishToOuter(t *testin
 	if err := renderBackgroundCaptureTestNode(t, dst, budget, failed); err == nil {
 		t.Fatal("nested render: expected unsupported text error")
 	}
-	if got := budget.background.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
-		t.Fatalf("failed nested scope published to ancestor backdrop: %#v", got)
+	if budget.background.surface != nil {
+		t.Fatalf("failed nested scope retained an uncommitted ancestor backdrop: %#v", budget.background.surface.Bounds())
 	}
 	if budget.backgroundCaptureOwner != nil {
 		t.Fatal("nested error leaked active capture owner")
 	}
-	if budget.usedPixels != int64(dst.Bounds().Dx()*dst.Bounds().Dy()) {
-		t.Fatalf("nested error leaked inner/foreground surfaces: used=%d", budget.usedPixels)
+	if budget.usedPixels != 0 {
+		t.Fatalf("nested error leaked inner/foreground surfaces: used=%d, want 0", budget.usedPixels)
 	}
 }
 
