@@ -1621,3 +1621,8 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: 3f3178b8e2363623d3f04c849e232cc7439aaf67. Exact-head Actions run has not yet been returned by the commit-run lookup; validation remains pending.
 - Plan status: Background retry fixture graph — corrected (implementation/test authoring 100%, runtime validation pending); BackgroundImage transparent-output and nested backdrop/cache isolation — open; filterRes transformed-region parity — open; global SVG 1.1/2 coverage — unquantified and not accepted.
 - Next: validate exact HEAD; then trace the remaining transparent BackgroundImage regression from active frame selection through invocation input lookup and primary dependency selection. Keep Background tests in background_test.go, preserve all existing strict assertions, and continue independently with feImage/Pattern snapshot/cache isolation. CI failure does not stop development.
+
+
+### L2617 CI queue update
+
+- Exact push Run #19025 (`50840135458`) is now visible for code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`; its Test job `156909830014` is queued with no steps started. The four subsequent Markdown-only plan/progress commits are intentionally ignored by push path filtering and do not change the tested code SHA. Wait for #19025 Test and Vet before marking the corrected retry fixture validated.
