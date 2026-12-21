@@ -1526,3 +1526,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Current trace localizes the shared divergence to filterRes device-to-raster and raster-to-device bilinear resampling, while the transformed background scope has separate geometry-boundary tests. This is a narrowing observation, not a confirmed root cause.
 - **Status:** exact-head #18986 still running Test; Vet pending. No production fix or conformance pass claimed.
 - **Next:** capture input, intermediate, and restored pixel values at the same location; fix only after a coordinate-level oracle identifies the stage introducing the discrepancy.
+
+
+## L2570 — Restore local transform for filter paint built-ins (2026-12-21)
+
+- #18986 Test failed while Vet passed. The log identifies a broad FillPaint/StrokePaint regression spanning gradient/pattern servers, filterRes sampling, and lighting built-in comparisons.
+- Confirmed the filter is entered before `renderNodeContent` applies the target's local transform. Restored target transform and nested SVG viewport composition when sampling spatial paint fields; SourceGraphic's parent-matrix rendering remains unchanged.
+- Commit: `41431c6555b3eaf3b38b478098c51575addfa145`. Await exact-head CI; Background/filterRes and nested Pattern/ClipPath ownership remain separate open failures.
