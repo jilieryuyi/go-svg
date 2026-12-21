@@ -16760,3 +16760,8 @@ Added `TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation` as
 ### Half-alpha transformed snapshot composition (2026-12-21)
 
 Existing rotated snapshot test now checks half-alpha backdrop preservation and half-alpha sibling source-over composition (**implemented-unverified**). It does not yet establish end-to-end conformance for nested SVG BackgroundAlpha.
+
+
+### Full premultiplied snapshot pixel check (2026-12-21)
+
+The transformed half-alpha snapshot regression now asserts exact RGBA byte preservation within the region and transparent exterior pixels (**implemented-unverified**). The nested SVG end-to-end case remains open.
