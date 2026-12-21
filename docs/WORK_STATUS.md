@@ -1821,3 +1821,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Production commit: `644d469913c3d98cbd86f9ac04b06f05f7ff8fd1`; focused regression commit: `09c9e42820249832fe68f11a650b6ecff2c3fc90`.
 - Status: **implemented, exact-head CI pending**. The earlier #19017 run is diagnostic evidence only and does not validate this correction. Do not mark nested SVG/use overflow coverage complete until focused tests and exact-head full CI pass.
 - Next: inspect the #19018/#19019 Background/Lighting outcomes, then validate this change on its exact source SHA. If the focused regression fails, inspect viewport clip compositing rather than relaxing pixel expectations.
+
+
+## L2610 — Exact-head CI outcome and next validation gate (2026-12-21)
+
+- Run #19018 (`50832105418`, SHA `12d80f35754645b85e2994e1a6a870ede9140526`) completed: `go test ./...` failed with 3,013 failure records (1,576 top-level tests); `go vet ./...` passed. This SHA predates the BackgroundImage reuse production fix and the nested SVG clip:auto correction.
+- In #19018, `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` still failed on the pre-fix source. That failure is expected to be addressed by `49f18d84`, but the exact-head run for that fix (#19019) was cancelled by subsequent pushes; it has not yet been validated.
+- Run #19019 (SHA `49f18d84`) and #19020 (SHA `644d4699`) were cancelled by subsequent pushes. The latest validation run is #19021 (`50834682153`) for exact source/test SHA `09c9e42820249832fe68f11a650b6ecff2c3fc90`; it is queued with a test job assigned but not started.
+- The #19018 failures remain broad and independent: Background/feImage/Pattern lifecycle, Lighting/Sobel, ClipPath, path parsing, markers, and nested `<use>` viewport/overflow. Do not attribute the full failure set to the recent changes or use it as evidence that the newer fixes failed.
+- Current implementation status: BackgroundImage identity-raster reuse — implemented, exact-head CI pending; nested SVG `clip:auto` / overflow separation — implemented, exact-head CI pending. #19021 is the next gate for both. No protocol clause is marked complete and no overall coverage percentage is advanced.
