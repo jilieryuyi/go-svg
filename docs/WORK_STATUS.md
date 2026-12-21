@@ -1267,3 +1267,10 @@ Last updated: 2026-12-21
 - Committed 46efe83b: add filter_test.go parity coverage against the prior explicit conversion pipeline for Porter-Duff, lighter, arithmetic, transparent alpha, and coefficient combinations.
 - Exact-SHA CI #18799 and #18800 are pending/in progress; no test-pass claim yet.
 - #18798 overall Test failed, but its failure log no longer contains the ClipPath namespace retry regressions seen in #18797. Targeted fix is provisionally resolved; full suite is not.
+
+
+## L2586 — Nested SVG feImage destination viewport (2026-12-21)
+
+- Committed 7eb30770: when feImage references a nested SVG fragment, render a shallow instance clone whose x/y/width/height are taken from the feImage primitive when supplied, matching the already-supported symbol viewport behavior. The original referenced node is not mutated.
+- The contextual Pattern regressions in background_test.go cover the referenced nested SVG viewport and nested Background inputs. Exact-SHA CI is pending; no completion claim yet.
+- CI #18799 (9f6378e8) and #18800 (46efe83b) remain in progress at last poll.
