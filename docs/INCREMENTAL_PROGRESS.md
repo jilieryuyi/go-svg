@@ -3777,3 +3777,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 上一代码 SHA `6ef4ada6086c0724adbd0296a0c94065f015ad36` 对应 Run `50906988275` 已 cancelled。
 - 更早 SHA `464b43e92df674538a43d01648aa3723b400f1b7` 的 Run `50906392182` 仍在 Test 步骤运行。
 - Workflow 使用 `cancel-in-progress: false`；先让 active run 结束，再确认最新 pending run 启动。当前代码没有测试/vet/CI通过结论。
+
+
+## DEV-020 — use CSS math dimensions (2026-12-22)
+
+- Existing tests already cover stylesheet specificity, custom-property substitution, referenced SVG viewport sizing, and geometry-bound agreement.
+- Added an integration test for CSS `calc()` and `min()` in the winning stylesheet declarations on a use element referencing a symbol. It compares the complete raster against explicit equivalent dimensions and checks the viewport boundary.
+- Test is authored in the existing `use_test.go`; no production code change. Execution and SVG 2 conformance acceptance remain pending.
