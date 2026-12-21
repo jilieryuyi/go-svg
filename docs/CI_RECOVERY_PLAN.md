@@ -302,3 +302,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Commit: `06eb7f913cd9e420a1b3ff3b9653d5b39468ea8f`. Exact-head Run #19015 (ID `50828317547`) is pending. #19014 was cancelled by the newer push before executing; #19012 remains queued.
 - The prior test-only meet sample correction remains consistent with the feImage host alignment: the xMaxYMax fit places the 4×2 content at the bottom of the 4×4 primitive region.
 - Status: production fix committed; not yet executed. Await exact-head Test/Vet; do not mark feImage slice complete until the grouped alignment/cropping test passes on the exact commit.
+
+## 2026-12-21 — feImage override regression strengthened; CI queue tracked
+
+- Added a regression guard to the existing grouped `TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping`: the referenced nested `<svg>` now explicitly declares conflicting `preserveAspectRatio="xMidYMid meet"`, while each `feImage` case requests `xMinYMin/xMidYMid/xMaxYMax slice`. This ensures the test fails if the referenced root's own alignment leaks through and proves the host primitive wins.
+- Test-only commit: `b8c173b359de36eb8d87c287e53e7112376b1626`. Exact-head Run #19016 (ID `50828669827`) pending.
+- Run #19015 for production fix `06eb7f9` was cancelled after the subsequent push. Run #19012 (old SHA `8755ec3`) remains in progress; Test step is still running and its live log endpoint currently returns BlobNotFound, not a test result. Do not infer success/failure from that endpoint.
+- Status: source fix committed, regression fixture strengthened, both awaiting exact-head validation. No full-suite green result and no overall SVG percentage claimed.
+- Next: inspect #19012 completion and #19016 exact-head Test/Vet. If the regression test passes, continue with SVG Filter Effects clause coverage and next independent failure cluster.
