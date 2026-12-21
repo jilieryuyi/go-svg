@@ -1471,3 +1471,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added two tests in existing `background_test.go` (kept tests grouped): nearest unavailable inner `enable-background:new` scope must block an available ancestor; nested scope seeding must not cross an unavailable intermediate new scope, and the ancestor surface must remain immutable.
 - Commit `e3a9440` on `main`. New CI #19027 (`50842695024`) is pending. Earlier staged CI #19026 is still in progress without a job verdict; no test pass is claimed.
 - This advances regression coverage for SVG 1.1 Background scope isolation but does not resolve BackgroundImage pixel output or transformed/filterRes failures.
+
+
+## L2623 — Source-path trace, no root cause established
+
+- Inspected the end-to-end Background path across `renderNodeContent`, `renderNodeWithBackgroundCapture`, `accumulateBackgroundSurface`, `pushBackgroundSnapshot`, and `applySVGFilter`. The code has distinct scope entry/seed, descendant layer publication, isolated accumulate snapshot, and filter-entry pinning stages.
+- Static inspection alone does not prove which stage loses pixels in the failing repeated-lookup case. Keep the BackgroundImage/Alpha and nested snapshot items open; no speculative production change.
+- CI #19026 remains `in_progress` without a fresh update; #19027 remains `pending`. Test/Vet results unavailable.
