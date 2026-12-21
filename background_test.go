@@ -18001,3 +18001,65 @@ func TestBackgroundRegionPreservesRotatedHalfOpenPixelCenters(t *testing.T) {
 		}
 	}
 }
+
+
+// TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak verifies that
+// completed child pixels are published only inside the inverse-mapped region,
+// not merely anywhere in its axis-aligned device bounds.
+func TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak(t *testing.T) {
+	bounds := image.Rect(0, 0, 8, 8)
+	budget := &temporarySurfaceBudget{}
+	surface, release, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate background accumulation surface: %v", err)
+	}
+	defer release()
+
+	frame := &backgroundContext{
+		mode:      enableBackgroundNew,
+		hasRegion: true,
+		region: enableBackgroundRegion{
+			x: 0, y: 0, width: 2, height: 2,
+		},
+		surface: surface,
+	}
+	frame.value = enableBackground{mode: enableBackgroundNew, regionValid: true, hasRegion: true, region: frame.region}
+	if err := configureBackgroundRegion(frame, matrix{a: 0, b: 1, c: -1, d: 1, e: 5, f: 0}, bounds); err != nil {
+		t.Fatalf("configure rotated background accumulation region: %v", err)
+	}
+	budget.background = frame
+
+	layer := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			layer.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+		}
+	}
+	budget.accumulateBackgroundSurface(layer, 1)
+
+	for _, sample := range []struct {
+		x, y int
+		want uint8
+	}{
+		{x: 4, y: 0, want: 255},
+		{x: 3, y: 1, want: 255},
+		{x: 4, y: 1, want: 255},
+		{x: 3, y: 2, want: 255},
+		{x: 4, y: 2, want: 0},
+		{x: 3, y: 3, want: 0},
+		{x: 4, y: 3, want: 0},
+		{x: 2, y: 1, want: 0},
+		{x: 5, y: 1, want: 0},
+	} {
+		if got := surface.RGBAAt(sample.x, sample.y).A; got != sample.want {
+			t.Errorf("accumulated background alpha at (%d,%d) = %d, want %d", sample.x, sample.y, got, sample.want)
+		}
+	}
+	if got := budget.usedPixels; got <= 0 {
+		t.Fatalf("surface allocation accounting unexpectedly released before cleanup: %d", got)
+	}
+	release()
+	if got := budget.usedPixels; got != 0 {
+		t.Fatalf("surface budget after release = %d, want 0", got)
+	}
+}
