@@ -108,3 +108,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 - Run #18829 is queued for source/test SHA `bfbfe8c597f72d3b290970f46064919ad5062c6d` (non-XML whitespace identifier regression). Run #18828 is queued for its production-code predecessor `dda89b249c912423f1df49492e61203b455091e4`.
 - Main currently includes documentation-only commits after those source SHAs. No passing exact-source run is available at this update. Keep the Filter Effects slice in Test authored / execution pending until the queue returns a result.
+
+
+## Follow-up checkpoint — nearest Background scope boundary reconciliation (2026-12-21)
+
+- A source/test audit found two contradictory expectations for nested `enable-background="new"` seeding. One legacy test expected an inner scope to skip an unavailable nearest-new ancestor and import a farther outer canvas; the newer scope-isolation matrix correctly requires that the nearest new scope remain a hard boundary even when unavailable or not yet initialized.
+- Corrected `seedCurrentBackgroundScope` to stop at the nearest ancestor whose mode is `enableBackgroundNew`; it copies that ancestor only when the same frame is available and already owns a surface. It never falls through to a farther new scope.
+- Updated the contradictory legacy test in the existing `background_test.go` to expect a transparent inner backdrop. Existing tests also cover an available nearest ancestor, an unavailable nearest ancestor, an uninitialized nearest ancestor, and an intervening accumulate scope.
+- This resolves the source-level contradiction rather than weakening the isolation tests. Exact-head CI for code SHA `61bc7103b1449924f05cb291c84175f02d9c6aac` and test SHA `5946046557b25a1c10857126965acea723832665` is pending; run #18830 covers the code-only commit, and a later run is expected for the grouped test correction.
+- Background Inputs C5 remains in progress. Existing code materializes BackgroundImage into the filterRes invocation raster before SourceGraphic traversal and lazily derives BackgroundAlpha from the same captured raster when both are used; independent acceptance still needs executed end-to-end pixel tests and reference-renderer comparison.
