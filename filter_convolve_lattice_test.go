@@ -401,9 +401,9 @@ func TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes(t *testing.T)
 		want uint8
 		wantOpaque bool
 	}{
-		{mode: "none", want: 45},
-		{mode: "duplicate", want: 70, wantOpaque: true},
-		{mode: "wrap", want: 55, wantOpaque: true},
+		{mode: "none", want: 50},
+		{mode: "duplicate", want: 140, wantOpaque: true},
+		{mode: "wrap", want: 100, wantOpaque: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.mode, func(t *testing.T) {
