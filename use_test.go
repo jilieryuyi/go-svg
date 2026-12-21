@@ -6049,6 +6049,47 @@ func TestUseObjectBoundingBoxFilterTurbulenceIncludesPlacementExactlyOnce(t *tes
 	}
 }
 
+func TestUseUserSpaceOnUseFilterTransformPrecedesSupplementalXY(t *testing.T) {
+	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+		<defs>
+			<g id="rotated-filter-target"><rect width="4" height="4" fill="navy"/></g>
+			<filter id="rotated-filter" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+				x="0" y="0" width="24" height="20">
+				<feFlood x="0" y="0" width="4" height="4" flood-color="white"/>
+			</filter>
+		</defs>
+		<use href="#rotated-filter-target" x="3" y="4" transform="rotate(90 10 8)"
+			filter="url(#rotated-filter)"/>
+	</svg>`
+	const referenceSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+		<defs>
+			<filter id="rotated-filter" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+				x="0" y="0" width="24" height="20">
+				<feFlood x="0" y="0" width="4" height="4" flood-color="white"/>
+			</filter>
+		</defs>
+		<g transform="rotate(90 10 8) translate(3 4)" filter="url(#rotated-filter)">
+			<rect width="4" height="4" fill="navy"/>
+		</g>
+	</svg>`
+	combined, err := Render([]byte(combinedSVG), Options{Width: 24, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(use rotated filter host): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 24, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(rotated translated group filter reference): %v", err)
+	}
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 24; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("use host transform/supplemental xy order differs from explicit group at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
 func TestUseUserSpaceOnUseFilterPercentagePlacementMatchesExplicitGroup(t *testing.T) {
 	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
 		<defs>
