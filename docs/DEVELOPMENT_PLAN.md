@@ -118,3 +118,16 @@
 - 2026-12-22：根据 W3C Filter Effects Level 1 §9.9 实现 SVG 2 kernelMatrix 数量不匹配 pass-through，并保留 SVG 1.1 严格兼容路径；补充解析、Render（系数不足/过多）、子区域和后续 primitive 链路回归。
 - 2026-12-22：更新公开 `SVGVersion` 文档，说明 SVG 2 与 SVG 1.1 在 feConvolveMatrix 系数数量不匹配时的兼容行为。
 - 2026-12-22：新增 render-scoped 累计卷积工作量预算，接入普通 raster 与 kernelUnitLength lattice 执行路径，并添加溢出、累计耗尽和超限回归。
+
+
+## 追加状态快照（2026-12-22，后续推进）
+
+- 当前分支：`main`；当前 HEAD：`0ea6da92d080f83cedc9bf48c3d3f71c34488a0b`。
+- DEV-007 后续修正：`engine.go` 使用无符号跨度计算，避免 `image.Rectangle.Dx/Dy` 在跨越 int 符号边界时先发生溢出；`filter_test.go` 增加极端跨度用例。提交 `25fbb33`。
+- DEV-006 后续修正：SVG 2 kernelMatrix 数量不匹配时，先验证 divisor、bias、targetX/Y、edgeMode、preserveAlpha 等其余属性，再以 pass-through 结果返回；避免 mismatch 提前返回而绕过其他属性校验。提交 `3766987`。
+- 回归修正：原有“非法卷积参数必须报错”测试属于 SVG 1.1 严格兼容语义，明确设置 `SVGVersion11`；新增 SVG 2 mismatch 仍验证其他属性的测试。提交 `0ea6da9`。
+- DEV-007 新增端到端 Render 超预算测试：100×100 kernel、128×128 raster，分别覆盖隐式 raster 和显式 kernelUnitLength lattice，要求从公开 Render 入口返回 `ErrDocumentTooComplex`。提交 `4fcaa83`。
+- CI #19187（代码 HEAD `9e3b18f`）已完成：Test 失败、Vet 成功。日志中出现约 2,876 个 `--- FAIL` 记录，涉及滤镜、嵌套 SVG、use、clipPath、渐变和几何等多个模块；不能据此将问题归因于 DEV-006，也不能标为基线已通过。需要在最新 HEAD 上复测并按模块聚类排查。
+- CI #19192（HEAD `9f40a46`）仍 queued；#19196 对应当前代码/测试 HEAD `0ea6da9`，pending。前序 #19193–#19195 已被后续 push 取消。尚无当前 HEAD 的执行结果。
+- Vet 在 #19187 通过；全量测试尚未通过。DEV-005/006/007 均不得标记验收完成。
+- 下一步：跟踪 #19196；若测试失败，先抽取最早失败组并复现，再区分新增回归与既有失败；继续保持 CI 不阻断计划内开发。
