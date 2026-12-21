@@ -2063,3 +2063,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `TestPathTangentAtPointAfterDisambiguatesSelfIntersection` to `stroke_test.go`; same coordinate appears twice with different segment directions. Existing vertex/endpoint tests stay in the same file.
 - Commits: `e01f2a23eef6781fb3fd8b151b775165c21f59ac`, `ec9870eed359a1006508a62a9a58167c8e5516f4`, `2456dc8b8a1565603aba8eac4bf89257256d7bff`.
 - **Validation:** Run #19102 is queued for the latest test commit. No local Go test execution; not marked passed. SVG 2 §9.4 only; no SVG 1.1 completion credit.
+
+## L2824 — Dash event path-distance metadata (2026-12-22)
+
+- Reworked dash splitting to return internal `dashRun` records with exact cumulative `startDistance`/`endDistance`; retained `splitDashRuns` as a wrapper for existing tests. Rendering now consumes detailed records in all stroke paths and computes zero-length square-cap orientation by distance, not coordinate guessing.
+- This supersedes the coordinate cursor technique recorded in L2823. It handles repeated coordinates at self-intersections without relying on ambiguous point-only matching. Added overflow rejection for cumulative path distance.
+- Added `TestSplitDashRunsDetailedPreservesRepeatedPointDistances` and updated the self-intersection tangent regression to exercise `pathTangentAtDistance`.
+- Commits: `36dafa64b6a555fd7a0711753dcd03eac1e4a0d1`, `eba64e61305d2aa557b33cccf905a0e2f8a78be9`, `38f159df6881ec4f8852657a529c958cf4111080`, `191d7cb7ffa7a2fef10e8ef4c910ea925fe604e6`, `bde1bfb5ab36c6278990eaf4bd4a303586b439d7`.
+- **Validation:** exact-head Actions pending; no local Go execution. Do not mark the work as passed. SVG 2 §9.4 clarification only; SVG 1.1 baseline remains separately tracked.
