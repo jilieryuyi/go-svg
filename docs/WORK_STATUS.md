@@ -1924,3 +1924,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Inspected the exact old-run assertions for affine nested-SVG Background inputs. filterRes variants fail while device-raster controls pass; BackgroundAlpha actual pixel (72,92,0,164) differs from expected (128,64,0,192), and BackgroundImage returns non-black output at a location expected to be black. A dual-input assertion shows contribution outside the transformed region.
 - Code path comparison: BackgroundImage is materialized via materializeDeviceInput; BackgroundAlpha is separately bilinear-sampled in makeBackgroundAlphaRasterSurface; both ultimately use the same svgFilterRasterSpace and output resampling. Need a same-raster-coordinate diagnostic to determine whether the divergence is sample phase or transformed-region clipping before touching shared sampling code.
 - No production code changed in this checkpoint. Next implementation step is a compact diagnostic/regression in existing background_test.go, then a scoped fix. #19046 still runs Test on b345657d with no downloadable active log; no exact-head green result.
+
+
+## L2634 — Exact-head CI verdict
+
+- Run #19046 (`50855617236`) on exact source/test SHA `b345657d` completed: **Test failed / Vet passed**. Diagnostics artifact ID `17462595424`.
+- TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition no longer appears among failed tests; the test-only inherited-style fixture correction is verified. REC-04's fixture subtask may be marked completed, but the nested feImage/Pattern behavior is not complete: other failure/retry/cache/snapshot tests remain red.
+- Affine BackgroundAlpha/BackgroundImage filterRes tests still fail, as do several Background publication/retry tests and separate ClipPath/Use suites. Next priority: isolate affine filterRes sampling with a grouped same-sample diagnostic; then work on snapshot/retry publication. Overall CI remains red and SVG conformance remains incomplete.

@@ -1793,3 +1793,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Historical Run #19041 confirms device-raster controls pass while affine nested-SVG filterRes cases fail for both BackgroundAlpha and BackgroundImage. Representative BackgroundAlpha mismatch: actual (72,92,0,164), expected (128,64,0,192); dual-input coverage also changes a pixel outside the transformed region.
 - Source review isolated separate BackgroundImage and BackgroundAlpha rasterization paths that share the raster transform but independently perform bilinear sampling. Root cause is not yet proven. Next: add a grouped same-sample diagnostic to existing background_test.go; avoid broad resampler changes until the mismatch is isolated.
 - Exact-source retry-fixture CI #19046 remains in progress, so REC-04 is not accepted.
+
+
+### Exact-source retry fixture CI outcome — 2026-12-22
+
+- Run #19046 on exact commit b345657d completed **Test failed / Vet passed** (diagnostics artifact 17462595424).
+- The targeted TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition test no longer appears in the failed list. Its inherited-style test-fixture correction is verified; this does not close the broader nested feImage/Pattern/cache workstream because related failures remain.
+- Next: investigate affine nested-SVG Background filterRes sample alignment, then snapshot refresh/retry and cache ownership. ClipPath/Use are separate workstreams. Do not report the suite green or protocol coverage complete.

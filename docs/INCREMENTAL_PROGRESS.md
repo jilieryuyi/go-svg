@@ -3198,3 +3198,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Current path reviewed: BackgroundImage uses invocation.materializeDeviceInput → resampleFilterSurfaceToRaster; BackgroundAlpha uses makeBackgroundAlphaRasterSurface with a parallel bilinear sampler; output returns through resampleFilterSurfaceToDevice. A global resampler change is unsafe because it would affect every filter primitive/input.
 - Next: add a small grouped diagnostic in background_test.go to compare alpha channels of the two input paths at the same raster coordinates and record mapped device sample centers / explicit-region membership. Then patch only the divergent mapping or clipping stage. No production fix is accepted yet.
 - Run #19046 (50855617236) remains in progress on b345657d; the active Test job log is still unavailable. REC-04 remains implemented-unverified.
+
+
+## L2659 — Run #19046 completed; retry fixture verified (2026-12-22)
+
+- Run #19046 (`50855617236`) completed for exact SHA `b345657d8180d384b58435a33af6cb532196ad16`: Test failed, Vet passed. Test job `156964341161` uploaded diagnostics artifact `17462595424`.
+- The specific TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition regression no longer appears in the failing-test output. The test-fixture correction is therefore verified on the exact SHA. Do not mark the overall nested feImage/Pattern/cache workstream complete: multiple neighboring retry, cache ownership, and snapshot tests still fail.
+- Remaining high-priority Background groups include affine nested-SVG filterRes sample/region behavior, Background snapshot refresh after failures, and nested feImage/Pattern ownership. ClipPath and Use failures are separate workstreams. Repository test suite remains failing; no 100% conformance claim.
