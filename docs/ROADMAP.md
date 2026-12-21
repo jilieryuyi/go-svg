@@ -973,3 +973,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Refined L2607 to avoid a second full-frame copy: when the primary tree uses BackgroundImage, materialize the normal invocation-owned BackgroundImage input before SourceGraphic; for BackgroundAlpha-only graphs, materialize only the alpha raster. When both are used, BackgroundImage is captured once and BackgroundAlpha derives from that pinned raster on demand.
 - This keeps capture timing correct while preserving lazy/no-unused-alpha behavior and existing temporary-pixel accounting. Commit: `8e84dfa3bf094023c9601897b89f0ec0ac1dba3c`; unused state cleanup: `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b`.
 - CI: exact-HEAD run `50760420167` is queued at the time of this update. L2607's extra-copy version failed budget-focused tests and is superseded.
+
+
+## L2521 — Backdrop invocation compile repair and exact-head validation (2026-12-21)
+
+- Rechecked main after the BackgroundImage/BackgroundAlpha invocation-snapshot work. The exact source commits `48f423f` and `6656dfb` exposed CI compile failures in `filter.go`: an obsolete `invocation` reference and then an unused `backgroundFrameResolved` local. Run #18813 (`50760088284`) failed on `invocation` undefined / unused local; Run #18814 (`50760333414`) still failed on the unused local.
+- Run #18815 (`50760388184`) failed Test and Vet on the single remaining compiler error: `filter.go:1480:2: declared and not used: backgroundFrameResolved`.
+- Corrective source commit `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b` removes the obsolete state. Exact-head Run #18816 (`50760420167`) has successfully checked out the corrected SHA, set up Go 1.23.0, and entered `go test ./...`; Test is still in progress and Vet has not started. No pass is claimed.
+- Plan status: P0 compile repair — source correction committed, exact-head execution in progress (not complete); P1 BackgroundImage/BackgroundAlpha invocation-entry snapshot and shared budget — implementation committed, runtime acceptance pending; P2 normative Filter Effects / SVG 1.1 clause audit — ongoing; global SVG protocol acceptance remains open and no coverage percentage is claimed.
+- Next: inspect #18816 Test/Vet completion and diagnostics. If compilation succeeds, fix the first reproducible test failure cluster without weakening assertions. Continue the remaining BackgroundAlpha integration, nested feImage/Pattern scope, cleanup and resource-budget cases; retain tests in `filter_test.go` / `background_test.go`.
