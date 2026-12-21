@@ -2828,9 +2828,9 @@ func TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion(t 
 
 	// Both filter inputs must describe the same transformed explicit region:
 	// BackgroundAlpha gates the blue source and BackgroundImage supplies the
-	// red backdrop for multiply. The resulting black contribution is then
-	// composited over the half-alpha red sibling.
-	if got, want := dst.RGBAAt(4, 1), (color.RGBA{A: 192}); got != want {
+	// half-alpha red backdrop. feBlend applies the normative premultiplied
+	// alpha formula, then the filter result is composited over that sibling.
+	if got, want := dst.RGBAAt(4, 1), (color.RGBA{R: 148, B: 117, A: 224}); got != want {
 		t.Fatalf("pixel inside transformed region = %#v, want %#v", got, want)
 	}
 	// This point is inside the nested viewport but outside the explicit
@@ -4254,7 +4254,7 @@ func TestFilterChainCanReadBackgroundAlphaThenBackgroundImage(t *testing.T) {
 	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
 		t.Fatalf("render chained BackgroundAlpha/BackgroundImage filter: %v", err)
 	}
-	if got := dst.RGBAAt(0, 0); got != (color.RGBA{A: 192}) {
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 148, B: 117, A: 224}) {
 		t.Fatalf("chained backdrop filter pixel = %#v, want opaque-black RGB with alpha 192", got)
 	}
 }
@@ -5185,8 +5185,9 @@ func TestBackgroundImageFilterRegionAndPostFilterMaskComposeIndependently(t *tes
 
 	// BackgroundImage supplies the half-alpha red backdrop to multiply.
 	// The independent mask admits only x=[2,4), while the explicit
-	// background region is x=[2,6), y=[2,6).
-	if got, want := dst.RGBAAt(3, 3), (color.RGBA{R: 85, A: 192}); got != want {
+	// background region is x=[2,6), y=[2,6). With opaque blue SourceGraphic,
+	// the default linearRGB multiply result is encoded as blue=187, alpha=255.
+	if got, want := dst.RGBAAt(3, 3), (color.RGBA{B: 187, A: 255}); got != want {
 		t.Fatalf("pixel inside background region and mask = %#v, want %#v", got, want)
 	}
 	for _, point := range [][2]int{{5, 3}, {1, 3}, {7, 7}} {
@@ -5223,11 +5224,13 @@ func TestBackgroundImageRegionWithIndependentPostFilterMask(t *testing.T) {
 
 	// The filter output region follows the 2x2 BackgroundImage capture region,
 	// while the independent Mask covers columns 1-2. Only column 1 is in both.
+	// The default linearRGB feBlend result for opaque blue over half-alpha red
+	// is blue=187 with opaque alpha; the mask does not reduce that pixel's alpha.
 	for y := 0; y < 2; y++ {
 		for x := 0; x < 4; x++ {
 			got := dst.RGBAAt(x, y)
 			if x == 1 {
-				if got.A < 188 || got.A > 196 || got.R != 0 || got.G != 0 {
+				if got != (color.RGBA{B: 187, A: 255}) {
 					t.Errorf("intersection pixel (%d,%d) = %#v, want opaque-range multiply result", x, y, got)
 				}
 				continue
@@ -5404,8 +5407,10 @@ func TestBackgroundInputsFilterRegionMaskAndClipComposeIndependently(t *testing.
 
 	// The backdrop region is [2,6)x[2,6), the alpha Mask is
 	// [2,4)x[2,6), and the ClipPath is [3,5)x[2,6). Only
-	// x=[3,4), y=[2,6) belongs to all three regions.
-	if got, want := dst.RGBAAt(3, 3), (color.RGBA{A: 192}); got != want {
+	// x=[3,4), y=[2,6) belongs to all three regions. The expected
+	// color includes feBlend's alpha-aware multiply result and the final
+	// source-over composition with the previously painted half-alpha red.
+	if got, want := dst.RGBAAt(3, 3), (color.RGBA{R: 148, B: 117, A: 224}); got != want {
 		t.Fatalf("pixel in background/Mask/ClipPath intersection = %#v, want %#v", got, want)
 	}
 	// These points independently exercise Mask-only, ClipPath-only,
