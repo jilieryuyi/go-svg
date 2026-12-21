@@ -1767,3 +1767,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Extended the existing grouped TestSVGArcNegativeRadiiUseAbsoluteValues cases (negative rx, negative ry, both negative) to compare exact bounds against the corresponding positive-radius path. No additional test file.
 - Removed the contradictory negative-radius rejection in exactPathBounds; exactArcBounds already applies absolute values after validation, keeping geometry and analytic bounds semantics aligned.
 - Commits: test 6d8b1b65; implementation 39546cdb. CI #19044 covers the regression test commit; #19045 covers the implementation head. Both are Pending at this update; no pass claim. REC-05 5% reflects one narrow protocol mismatch fixed, not completion of the broad work item.
+
+
+### REC-04 follow-up — inherited-style fixture validity (2026-12-22)
+
+- The existing static Pattern retry regression used zero-value `svgStyle{}` for both its direct Pattern paintability control and the outer feImage retry. That style has zero opacity/fill-opacity and is not a valid initial SVG presentation style, so it could produce transparent output independently of Pattern or feImage behavior.
+- Updated both calls to `inheritedSVGStyleForNode` for the relevant target/caller. This is a test-fixture correction only; no production renderer code changed and no new test file was added.
+- Commit `b345657d`; exact-head CI #19046 is queued with no jobs. REC-04 remains open and unverified until Test/Vet execute. The next diagnostic decision must follow the first exact-head failure, not a speculative cache rewrite.

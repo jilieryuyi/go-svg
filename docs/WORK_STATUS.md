@@ -1895,3 +1895,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19041: Test in progress on older SHA `5e57f8f2`; Vet pending. Not a current-head verdict.
 - Run #19045: Pending, no jobs, exact source SHA `39546cdb`. Run #19044 cancelled/superseded.
 - Current SVG 1.1/2.0 protocol coverage remains unquantified; no 100% completion claim. Current path GEO-004a and all Background/Filter/ClipPath/Use items remain unverified or open pending exact evidence.
+
+
+## L2630 — Current main development checkpoint (2026-12-22)
+
+- Main source/test commit: `b345657d8180d384b58435a33af6cb532196ad16`; updated existing `background_test.go` to initialize valid inherited style in both the direct Pattern paintability control and the outer feImage retry call.
+- CI #19046 is Queued with no jobs for this exact SHA. #19041 Test remains in progress on older SHA `5e57f8f2`; #19045 remains Pending on `39546cdb`. No exact-head Test/Vet pass exists.
+- REC-04: diagnostic fixture corrected, behavior still open. REC-02 affine backdrop edge sampling and REC-03 nested viewport publication remain awaiting exact-head validation. GEO-004a negative arc radii remains implemented-unverified.
+- Next: reconcile #19046 first; continue independent Background/filterRes contract work and then nested Pattern/feImage ownership. Do not claim protocol completion from authored tests. Overall SVG 1.1/2 coverage remains unquantified.

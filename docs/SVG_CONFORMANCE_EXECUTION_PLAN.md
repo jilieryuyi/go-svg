@@ -1520,3 +1520,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Run #19041 (`50852802324`) is now **in_progress** on older source SHA `5e57f8f211950b2c02a53ff946dadcbb995189d5`. Its Test job is running; Vet has not started. This run does not include later diagnostic and path-arc commits, so it cannot validate current main source.
 - Run #19045 (`50854443787`) remains Pending with zero jobs on source SHA `39546cdb529c175f6e264cb174053c35954a6d59`. Run #19044 was cancelled/superseded; it is not a pass.
 - Keep all current fixes unaccepted until the matching exact-head run completes Test and Vet. Continue independent work while runners are pending.
+
+
+## L2630 — REC-04 retry fixture inherited-style correction (2026-12-22)
+
+- Reviewed the existing `TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition` in `background_test.go`. Its direct post-failure Pattern paintability control passed zero-value `svgStyle{}` to `renderNode`, and the outer retry passed the same invalid zero-value inherited style to `applySVGFilter`. In this renderer, zero-value opacity/fill-opacity is not the normal initial SVG style and can make otherwise valid content transparent, invalidating the intended fault isolation.
+- Corrected both call sites to use `inheritedSVGStyleForNode` for their respective nodes. No production behavior was changed; no test file was added.
+- Commit `b345657d8180d384b58435a33af6cb532196ad16` on `main`. New CI #19046 (`50855617236`) is queued for this exact SHA; no job exists yet, so the regression remains unverified.
+- #19041 (`50852802324`) is still executing Test on older SHA `5e57f8f2`; it cannot validate this correction. #19045 remains Pending on `39546cdb`.
+- REC-04 remains open. Once #19046 executes, inspect the first failing assertion and full log; only then decide whether the remaining retry fault is in feImage fragment execution or Pattern/cache ownership. Continue independent REC-02/REC-03 work without speculative production edits.

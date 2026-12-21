@@ -3167,3 +3167,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19041 (`50852802324`) advanced to **in_progress**. Its Test job (`156954175605`) is running; Vet and diagnostics upload are pending. Tested SHA is older `5e57f8f2`, so this is historical evidence for the current workstream, not validation of current main.
 - Exact-source Run #19045 (`50854443787`) remains Pending with no jobs for `39546cdb`. Test-only Run #19044 was cancelled/superseded. No current-head green result is available.
 - No new test pass is claimed. Continue with independent planned defects while CI runs; preserve grouped tests and do not relax expected pixels or resource-budget checks.
+
+
+## L2655 — Static Pattern / feImage retry inherited-style fixture correction (2026-12-22)
+
+- Corrected two invalid direct-render test setups in the existing `background_test.go`: the Pattern paintability control and the outer feImage retry previously passed zero-value `svgStyle{}`. Both now use `inheritedSVGStyleForNode`, matching the renderer's actual initial inherited presentation style and avoiding false transparency caused by zero opacity.
+- Production renderer unchanged; test grouping preserved. Commit: `b345657d8180d384b58435a33af6cb532196ad16`.
+- New exact-source CI #19046 (`50855617236`) is Queued with no jobs. Older #19041 Test is still running on SHA `5e57f8f2`; #19045 remains Pending on `39546cdb`. No test result is claimed.
+- REC-04's fixture validity improved; the static Pattern/feImage retry behavior itself remains unverified and open pending #19046.
