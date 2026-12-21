@@ -3133,3 +3133,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The existing `TestNestedFeImageFailureAndRetryRetainStaticPatternDefinition` verifies the pre-rasterized Pattern tile pointer, bytes, geometry, and temporary-pixel reservation survive an injected nested Filter failure. Its final retry assertion only observes the outer feImage result, leaving two possible fault domains: direct Pattern paint after unwind, or feImage fragment execution/compositing.
 - Added a direct `renderNode` control after removing the injected target Filter and before retrying the outer feImage. It paints into an independent surface and asserts opaque blue Pattern pixels. This keeps the test in `background_test.go` and distinguishes a Pattern paint regression from a feImage-only retry regression without changing production code.
 - Test commit: `642fd16ebcb551dfd4dc7925df11f4d6c808fa32`. Await exact-head CI; the preceding #19042 remains pending on source SHA `f11cf9bd` and cannot validate this added diagnostic assertion.
+
+## L2650 — CI 证据边界复核（2026-12-22）
+
+- 复查 Run #19043（run ID `50853584886`）：对应源码 `642fd16ebcb551dfd4dc7925df11f4d6c808fa32`，状态仍为 Pending，GitHub 尚未创建 job；因此新增的直接 Pattern 绘制对照及 feImage 重试断言仍未获得 CI 结论。
+- 复查 Run #19038（run ID `50849856995`）日志：它检出的是旧 SHA `ba286ef86ac025c027ffb867e78af42fba38a56d`，不是当前分支；日志包含大量当时尚未修复或测试断言不同的失败，不能将这些失败直接归因于当前源码，也不能用作当前失败基线。仅保留其历史线索，不据此进行盲目批量改码。
+- 当前 main HEAD 为 `02f45a5bc47395a2e8b1bdb2b4abbcdf0e345a49`（路线图文档提交）；最近一次源码改动仍为 `642fd16e`。REC-04 维持进行中，精确源码 SHA 的 CI 门禁尚未通过。
