@@ -11032,15 +11032,22 @@ func (b *temporarySurfaceBudget) reserveFilterConvolutionOperations(bounds image
 	if b == nil || coefficientCount < 1 {
 		return fmt.Errorf("invalid SVG filter convolution work request")
 	}
-	width, height := int64(bounds.Dx()), int64(bounds.Dy())
-	if width < 0 || height < 0 {
+	if bounds.Max.X < bounds.Min.X || bounds.Max.Y < bounds.Min.Y {
 		return fmt.Errorf("invalid SVG filter convolution bounds")
 	}
 	maxInt64 := int64(^uint64(0) >> 1)
-	if height != 0 && width > maxInt64/height {
+	// Subtract in unsigned space: image.Rectangle.Dx/Dy can overflow int
+	// when a valid half-open rectangle spans both signed extremes.
+	width := uint64(bounds.Max.X) - uint64(bounds.Min.X)
+	height := uint64(bounds.Max.Y) - uint64(bounds.Min.Y)
+	if width > uint64(maxInt64) || height > uint64(maxInt64) {
 		return ErrDocumentTooComplex
 	}
-	pixels := width * height
+	w, h := int64(width), int64(height)
+	if h != 0 && w > maxInt64/h {
+		return ErrDocumentTooComplex
+	}
+	pixels := w * h
 	coefficients := int64(coefficientCount)
 	if pixels > maxFilterConvolutionOperations/coefficients {
 		return ErrDocumentTooComplex
