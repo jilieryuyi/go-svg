@@ -59627,3 +59627,52 @@ func TestSVGConvolveMatrixObjectBoundingBoxKernelUnitLengthPrimitiveRegion(t *te
 		}
 	}
 }
+
+
+// L2547: filter region and primitive subregion independently clip the final
+// convolution result; constraining either one to the same rectangle is
+// observationally equivalent when the other region is wider.
+func TestSVGConvolveMatrixFilterAndPrimitiveRegionsClipIndependently(t *testing.T) {
+	render := func(filterRegion, primitiveRegion string) *image.RGBA {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="3">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" ` + filterRegion + `
+				primitiveUnits="userSpaceOnUse">
+				<feConvolveMatrix order="1" kernelMatrix="1" targetX="0" targetY="0"
+					edgeMode="duplicate" ` + primitiveRegion + `/>
+			</filter></defs>
+			<g filter="url(#f)">
+				<rect x="0" y="0" width="1" height="3" fill="#202020"/>
+				<rect x="1" y="0" width="1" height="3" fill="#404040"/>
+				<rect x="2" y="0" width="1" height="3" fill="#606060"/>
+				<rect x="3" y="0" width="1" height="3" fill="#808080"/>
+				<rect x="4" y="0" width="1" height="3" fill="#a0a0a0"/>
+				<rect x="5" y="0" width="1" height="3" fill="#c0c0c0"/>
+				<rect x="6" y="0" width="1" height="3" fill="#e0e0e0"/>
+				<rect x="7" y="0" width="1" height="3" fill="#ffffff"/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 8, Height: 3})
+		if err != nil {
+			t.Fatalf("Render(filterRegion=%q, primitiveRegion=%q): %v", filterRegion, primitiveRegion, err)
+		}
+		return img
+	}
+
+	primitiveClipped := render(`x="0" y="0" width="8" height="3"`, `x="3" y="0" width="2" height="3"`)
+	filterClipped := render(`x="3" y="0" width="2" height="3"`, `x="0" y="0" width="8" height="3"`)
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			got, want := primitiveClipped.RGBAAt(x, y), filterClipped.RGBAAt(x, y)
+			if got != want {
+				t.Errorf("filter-region/primitive-region clipping differs at (%d,%d): primitive-clipped=%#v filter-clipped=%#v", x, y, got, want)
+			}
+			if x >= 3 && x < 5 {
+				if got.A == 0 {
+					t.Errorf("expected convolution output inside shared clip region at (%d,%d)", x, y)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside shared clip region (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
