@@ -3282,6 +3282,32 @@ func TestFeImageNestedContextualPatternFilterReadsBothBackgroundInputs(t *testin
 }
 
 // Consolidated from background_feimage_contextual_pattern_snapshot_test.go
+
+func TestFeImageNestedSVGFragmentUsesPrimitiveViewport(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+	<defs>
+		<svg id="small-fragment" x="1" y="1" width="2" height="2" viewBox="0 0 2 2">
+			<rect x="0" y="0" width="2" height="2" fill="red"/>
+		</svg>
+		<filter id="fragment-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+			<feImage href="#small-fragment" x="0" y="0" width="4" height="4"/>
+		</filter>
+	</defs>
+	<rect x="0" y="0" width="4" height="4" fill="blue" filter="url(#fragment-filter)"/>
+</svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested SVG feImage viewport fixture: %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 4; x++ {
+			if got, want := dst.RGBAAt(x, y), (color.RGBA{R: 255, A: 255}); got != want {
+				t.Errorf("nested SVG feImage pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
 func TestFeImageNestedSVGUsesContextualPatternContent(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 	<defs>
