@@ -3233,3 +3233,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Added grouped cases in `filter_test.go` for `renderFeImageFragment` success/error/panic with the shared render-wide reference counter. The test verifies nested scope cleanup preserves a pre-existing caller count, local key cleanup, and surface reservation lifecycle.
 - Commit `893fec57bf4317311e08c47b3a71f48fa8aea87c`; CI pending. Run #19048 (`85fc861`) was cancelled before jobs started; Run #19047 (`6dcd6dc`) is still queued. No production code changed.
+
+
+## L2825 — affine filterRes coordinate audit (2026-12-22)
+
+- Verified the coordinate-space contract: filter `userBounds` is the device-space filter region; `rasterToUser` maps filterRes pixel centers back to device coordinates. The existing alpha sampler's mapping is therefore internally consistent, and blindly applying the nested SVG CTM again would double-transform the backdrop.
+- The remaining mismatch is not yet localized: investigate capture-region coverage, primitive subregion/matrix conversion, and final raster-to-device composition independently. No production changes made from an unproven hypothesis. Run #19049 remains pending for test commit `893fec57...`.
