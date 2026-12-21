@@ -997,3 +997,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The tested source commit's diff only removes the obsolete, unused `backgroundFrameResolved` local and clarifies a comment. That cleanup cannot explain the broad semantic failures by itself. Treat the failures as an unresolved baseline/source-tree regression requiring comparison against the preceding known-good code state; do not paper over assertions or mark modules complete.
 - Re-ran the failed GitHub Actions job (job `156638202130`) to check reproducibility; rerun request accepted. Await the new attempt's result before deciding whether failures are deterministic or transient.
 - Plan status: CI repair/compile issue resolved; full test acceptance blocked. Next: inspect rerun and compare source history around the Background scope changes; establish first causal regression cluster, fix in grouped tests, then run targeted packages and full `go test ./...`. `go vet ./...` passed in Run #18816. No SVG protocol completeness percentage claimed.
+
+
+## 2026-12-21 — BackgroundAlpha failure-history correction
+
+- Historical CI #18801 (commit `7eb30770`) already failed BackgroundAlpha/Filter recovery and nested rendering tests before the later `30d7f927` Background snapshot change. Therefore `30d7f927` is not established as the origin of the failure cluster; do not revert it as a presumed root-cause fix.
+- Audited current `background_filter_inputs.go`, `filter.go`, and `engine.go`: BackgroundAlpha has distinct direct-alpha and filterRes resampling paths; invocation-owned surfaces release through the filter invocation; background snapshot push/pop restores the previous context and invalidates associated Pattern cache entries. These code paths still require executable evidence and do not prove correctness.
+- Current rerun #18816 / job `156641325292` has reached Test execution but has not completed. Keep P0 and Background/Filter acceptance open; no protocol coverage increase.
