@@ -1118,3 +1118,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Code/test commit: `ffadddc87a029fcf07477a361a00141dbd539e48`. Exact-head CI must be checked before recording the new case as passing.
 - Other confirmed failures in Run #19005 include BackgroundImage/BackgroundAlpha and nested FeImage/Pattern scope cases, plus ClipPath and Use/viewport families. Treat them as independent failing groups until shared causes are demonstrated; do not infer one root cause from their count.
 - **Status:** square constant-output restore diagnostic passed; anisotropic extension committed and pending CI; composed-affine input/primitive-stage diagnosis remains open. No SVG protocol coverage percentage is advanced.
+
+
+## L2641 — Trace nested BackgroundAlpha snapshot and region lifecycle (2026-12-21)
+
+- Re-polled Actions Run #19006 (ID `50822020940`) for code SHA `ffadddc87a029fcf07477a361a00141dbd539e48`: run and job remain **queued**; no Test or Vet result is available. Do not supersede this exact-head validation with a code commit.
+- Traced the renderer lifecycle in `engine.go`: nested `svg` enters a background scope in `renderNodeContent`; after the nested viewport transform is composed, `configureBackgroundRegion` maps the explicit region into device space; `seedCurrentBackgroundScope` seeds the child scope from the nearest ancestor's accumulated surface and overlays the current transactional destination within that region.
+- `renderNodeWithBackgroundCapture` renders the nested container into a temporary layer, then publishes it to the visible destination and the nearest background owner after successful child rendering. This establishes a concrete sequence to inspect rather than assuming the backdrop is simply the live destination.
+- FilterRes input review confirms SourceGraphic and BackgroundImage share `materializeSVGFilterRasterInput` / `resampleFilterSurfaceToRaster`; BackgroundAlpha is extracted from the materialized BackgroundImage. This makes a distinct coordinate-mapping implementation for BackgroundAlpha less likely, but does not exclude different source pixels entering the shared resampler.
+- No production change is justified yet. The next diagnostic should compare, for the failing nested fixture, the ancestor accumulated snapshot, nested scope seed, post-region BackgroundImage/BackgroundAlpha, SourceGraphic, and primitive output in that order. Keep related assertions in `background_test.go`; do not add a new test file.
+- **Status:** lifecycle traced; exact-head CI queued; 13×11 constant-output restore test still unverified; root cause and production fix open. No conformance percentage advanced.
