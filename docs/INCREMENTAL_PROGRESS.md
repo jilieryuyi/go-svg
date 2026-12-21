@@ -2719,3 +2719,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Fixed the production clone in `filter.go` to copy the host feImage's `preserveAspectRatio`, or clear the referenced root attribute when the host omits it.
 - Commit `06eb7f913cd9e420a1b3ff3b9653d5b39468ea8f`; Run #19015 pending. No test pass claimed until exact-head CI completes.
 - Next: inspect #19015; if feImage alignment passes, move to the next persistent CI failure cluster and maintain grouped tests.
+
+## 2026-12-21 — feImage conflicting-root regression guard added
+
+- Added explicit conflicting `preserveAspectRatio="xMidYMid meet"` to the referenced SVG fixture in the existing grouped slice-alignment test. The host feImage requests slice, so this catches any regression where target-root alignment overrides the host primitive.
+- Commit `b8c173b359de36eb8d87c287e53e7112376b1626`; exact-head Run #19016 pending.
+- #19015 cancelled after newer push; #19012 still running on older SHA with Test step active. No CI result claimed.
