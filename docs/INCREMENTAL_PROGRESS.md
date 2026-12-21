@@ -3364,3 +3364,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `5a6cee9d4d9b8033e0f933572a5f28206ea0e545`; Actions lookup returned no run, so Test/Vet remain unverified.
 - No conformance percentage advanced; independent renderer comparison remains open.
 - Next: fractional transformed Filter Region edges under rotation/skew, outward raster rounding, and exact-head CI diagnosis.
+
+## L2554 — fractional transformed primitive edges under skew/rotation-like affine mapping (2026-12-22)
+
+- Added `TestSVGFilterPrimitiveRegionRotatedFractionalBoundsRoundOutwardAfterClip` in existing `filter_test.go`; no test-file proliferation.
+- Exercises cross-axis affine terms, fractional translation, non-origin Filter Region clipping, and outward rounding of fractional maximum bounds. Expected device raster bounds are `image.Rect(3, 6, 10, 13)`.
+- Test commit: `03b9d91451bb20ec4d12db85da52d4487c23c9ce`; exact-head Actions lookup returned no run. Test/Vet and renderer parity are still unverified.
+- No overall protocol coverage percentage advanced.
+- Next: negative fractional coordinates, reflected transforms, empty intersections, and exact-head CI follow-up.
