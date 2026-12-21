@@ -17211,3 +17211,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Production commit: `ba9fc6b04438c44fc372df72b8e96291f85c02b5`; regression commit: `9a8797634b4f4584086b789e58999dfa833e6cb9`; plan commit: 243fd6715ba07e4350848b93399b11797579f663.
 - Pending: focused/full test execution, all turbulence render regressions, Vet and exact-head CI. This corrects one algorithmic mismatch; it does not establish complete feTurbulence or SVG coverage.
 - Normative source: https://www.w3.org/TR/SVG11/filters.html#feTurbulence
+
+
+## DEV-031 — XML attribute literal greater-than assertion
+
+- Run #19247 logs showed the UTF-16 parser returned `a>bD`, while the test incorrectly expected `a>D`. XML 1.0 Fifth Edition §2.3 `AttValue` permits literal `>`; §2.4 only requires escaping `>` in content when it appears in `]]>`.
+- Corrected the existing UTF-8 and UTF-16 assertions to `a>bD`; numeric reference `&#68;` still decodes to `D`. Test commit: b35511046c4df895aa327b96b8e694714d8e0017.
+- The earlier UTF-8 empty-value failure was on pre-DEV-027 SHA `c8e3a34`, whose fixture lacked the attribute; later commit `ec15149` fixed it. Do not treat that stale failure as current HEAD evidence.
+- The same old CI run reports multiple `use`/clipPath/nested viewport failures; re-check against current HEAD before triage. No production parser change was made.
