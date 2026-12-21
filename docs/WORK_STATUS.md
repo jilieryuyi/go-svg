@@ -2438,3 +2438,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Next gap is an independent affine sampling oracle: compare transformed samples at equivalent primitive-space periodic points and compare equivalent primitive coordinates across filterRes densities, without calling production stitch-wrap helpers from the reference.
 - No source/test change in this increment; no coverage percentage advanced. New DEV-019 task is plan-first and remains 0% implemented.
 - DEV-018: test authored 100%; exact SHA Actions #19213 remains pending with no jobs; Test/Vet execution and conformance acceptance remain unverified.
+
+
+## 2026-12-22 — DEV-019 affine Stitch raster seam regression
+
+- Added `TestRenderTurbulenceStitchAffineRasterPreservesBothPrimitiveTileSeams` to the existing `filter_test.go` in commit `6ef4ada6086c0724adbd0296a0c94065f015ad36`.
+- The test renders a translated, anisotropically scaled sample map over fractional primitive tile bounds with five octaves, then compares final RGBA values along both horizontal and vertical tile seams.
+- This extends prior affine tests that checked successful rendering or a limited sample pair. No new test file and no production change.
+- Authored test: 100%; focused/full tests, vet, exact-head CI: pending; conformance acceptance: pending.
