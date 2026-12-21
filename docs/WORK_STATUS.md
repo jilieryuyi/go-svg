@@ -1879,3 +1879,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - #19024 (`8b6a5a3c`): queued at last poll; exact revised-test result pending.
 - BackgroundImage repeated-read regression still fails with transparent output. Keep Background dual-input/snapshot path open; the prior branch fix is not accepted as complete.
 - Filtered nested SVG clip:auto code change is committed; regression's exact-head CI remains pending.
+
+
+## L2628 — Current development checkpoint (2026-12-22)
+
+- Branch: `main`; latest branch HEAD `4c8da3b913b0e241b3db0e7a627371296cad6edc` (plan/status documentation commit); latest source candidate `39546cdb529c175f6e264cb174053c35954a6d59`.
+- Latest source CI Run #19045 is Pending with no jobs. Run #19044 is also Pending. No green exact-head Test/Vet result is available; no tests are represented as passing based on authoring alone.
+- GEO-004a negative arc radii: implemented, exact-head CI pending. Background input/snapshot, nested feImage/Pattern isolation, affine filterRes, rollback/budget, ClipPath, and Use remain open.
+- Next: continue with the earliest reproducible Background or nested feImage/Pattern failure while CI queues; retain grouped module tests and strict expected pixels/budgets. CI failure is a repair signal, not a reason to stop development.
+- Overall SVG protocol coverage: unquantified; 100% is not yet established.

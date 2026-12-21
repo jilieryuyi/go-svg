@@ -1504,3 +1504,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 - #19027 (`e3a9440`) completed: Test failed, Vet passed. The first BackgroundImage read and both later checkpoints still produced transparent output; the failed-filter retry also left the destination unchanged. Other independent Background/feImage/Pattern/Use/geometry suites remain failing.
 - #19028 (`4d12af2`) was cancelled/superseded. #19029 (`63f5f00`) contains the new active-frame, dependency-graph and independent SourceGraphic probes and remains pending. Await its exact result before selecting a production fix.
+
+
+## L2628 — Exact-head queue check and path-arc clause acceptance gate (2026-12-22)
+
+- Main branch source candidate: `39546cdb529c175f6e264cb174053c35954a6d59`; the follow-up branch HEAD is documentation commit `4c8da3b913b0e241b3db0e7a627371296cad6edc`.
+- Run #19045 (`50854443787`) targets the exact source SHA `39546cdb` but remains Pending and GitHub has not created jobs. Run #19044 (`50854422691`) is the preceding test-only SHA and is also unresolved. Neither is a pass.
+- GEO-004a (negative elliptical-arc radii) remains implemented-unverified. The grouped test compares negative `rx`/`ry` variants against absolute-radius geometry and analytic bounds; exact-head CI must pass before acceptance.
+- Do not spend another source edit on this clause until its current run is reconciled. Continue other planned work while the runner is pending; do not infer test results from source review.
+- Next implementation priority remains the open Background input/snapshot and nested feImage/Pattern isolation defects, using existing `background_test.go` and exact staged diagnostics. Then continue ClipPath/Use and remaining SVG 1.1/2.0 ledger clauses. No overall coverage percentage is claimed.

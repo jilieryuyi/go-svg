@@ -16896,3 +16896,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Added GEO-004a evidence to the SVG 1.1 static clause ledger: negative `rx`/`ry` normalize by magnitude consistently across geometry and analytic bounds.
 - Implementation and grouped regression are committed (`6d8b1b65`, `39546cdb`); exact-head CI #19045 remains Pending with no jobs. This is authored/unverified evidence only. Overall SVG protocol coverage remains unquantified; no percentage or clause-completion claim is made.
+
+
+### GEO-004a — Negative elliptical-arc radii in analytic path bounds (2026-12-22)
+
+- Clause evidence: SVG 1.1/2 path arc radii are treated by magnitude. The existing grouped regression now verifies negative `rx`, negative `ry`, and both-negative cases produce identical parsed geometry, exact analytic bounds, and rendered pixels to positive radii.
+- Implementation: `exactPathBounds` no longer rejects negative radii before delegating to `exactArcBounds`, which applies absolute values consistently with `arcToPoints`.
+- Source/test commits: `6d8b1b65`, `39546cdb`. Exact-head Run #19045 (`50854443787`) remains Pending with no jobs; Run #19044 (`50854422691`) is also pending.
+- **Status: implemented-unverified; not counted as accepted conformance.** Global protocol coverage remains unquantified until the ledger denominator and exact-head evidence are audited.

@@ -3152,3 +3152,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added assertions to the existing TestSVGArcNegativeRadiiUseAbsoluteValues in path_parser_test.go so negative-rx, negative-ry, and both-negative variants must produce exact bounds identical to their positive-radius equivalents. Test commit: 6d8b1b653b4778cbde7f7aac40f822a68ff7ff60.
 - Removed the contradictory guard from exactPathBounds; exactArcBounds already normalizes radii using absolute values. Implementation commit: 39546cdb529c175f6e264cb174053c35954a6d59.
 - CI #19044 (50854422691) is pending for the test-only SHA; #19045 (50854443787) is pending for the implementation SHA. Exact-head tests/vet have not completed. No local test claim. Broader REC-05 clause coverage remains open.
+
+
+## L2653 — Path arc negative-radius implementation and CI queue reconciliation (2026-12-22)
+
+- Verified the main branch source sequence: test commit `6d8b1b653b4778cbde7f7aac40f822a68ff7ff60` adds negative `rx`, negative `ry`, and both-negative analytic-bounds parity assertions to the existing `path_parser_test.go`; implementation commit `39546cdb529c175f6e264cb174053c35954a6d59` removes the contradictory negative-radius rejection from `exactPathBounds`. The parser/render path and `exactArcBounds` already normalize radii by magnitude.
+- Exact-head CI #19045 (`50854443787`) targets `39546cdb` and is Pending with zero jobs at the time of inspection. Test-only Run #19044 (`50854422691`) is also pending. No local Go execution is available through the GitHub integration; do not mark these tests passed.
+- Test grouping preserved: all arc grammar, geometry, bounds, and tangent regressions remain in `path_parser_test.go`; no new test file was added.
+- Next: reconcile #19045 when GitHub creates jobs; while waiting, resume Background and nested feImage/Pattern isolation from the staged regressions in `background_test.go`. Preserve strict pixel/budget assertions. Overall SVG protocol coverage remains unquantified; GEO-004a is implemented-unverified, not accepted.
