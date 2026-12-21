@@ -3312,10 +3312,16 @@ func TestFeImageNestedContextualPatternFilterReadsBothBackgroundInputs(t *testin
 				} else {
 					changedMarks++
 				}
-			} else if got != plain {
-				t.Errorf("nested Background Filter changed transparent Pattern gap at (%d,%d): %#v -> %#v", x, y, plain, got)
 			} else {
-				unchangedGaps++
+				// BackgroundAlpha is transparent in the Pattern tile gap.
+				// The explicit feComposite operator="in" therefore removes
+				// the blue SourceGraphic there; comparing with the unfiltered
+				// control would incorrectly expect that source to survive.
+				if got.A != 0 {
+					t.Errorf("BackgroundAlpha-gated output in transparent Pattern gap at (%d,%d) = %#v, want transparent", x, y, got)
+				} else {
+					unchangedGaps++
+				}
 			}
 		}
 	}
