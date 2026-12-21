@@ -1793,3 +1793,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Audited Filter failures and found a consistent runtime defect: blank `in2` on `feBlend`, `feComposite`, and `feDisplacementMap` was accepted because dependency planning defaulted an absent secondary input to SourceGraphic. Added required-attribute checks to the semantic preflight, before empty-region early return.
 - Consolidated test updates in existing `filter_test.go`: retained missing feBlend and feDisplacementMap cases, added missing feComposite case, and changed the alleged unsupported blend mode from `overlay` (supported) to `not-a-blend-mode`.
 - Commits: `8592bfc4`, `09d59113`. Exact-HEAD CI `50764357103` queued. Earlier scope-boundary CI `50763808174` remains queued. No test pass is claimed until CI reports completion.
+
+
+## 2026-12-21 17:35 +08:00 — latest-ref CI queue and conformance status
+
+- Verified current `main` HEAD `5a1c560a6c6b7773dce386a64f4911e9018143fc`; latest source/test checkpoint is `6aaf1748f913e1472b732e6a1d05ad3430258d9f`. The commits after that source checkpoint are documentation/CI-policy changes.
+- Confirmed workflow concurrency now groups by workflow + ref and cancels superseded same-ref runs. Latest policy run `50771260103` (SHA `326f4110a35b486ce93702ea1e9da065d4fb3c97`) remains queued with no job steps started. Source-equivalent run `50767866522` (SHA `6aaf1748f913e1472b732e6a1d05ad3430258d9f`) also remains queued.
+- No exact-source test/vet result is available. Do not infer success from a queued run or from historical Vet passes on unrelated SHAs. Existing broad failures on older SHAs remain historical evidence only.
+- Status: CSS flood-property cascade/`feDropShadow` slice = implementation and grouped tests authored, CI pending; Filter required-`in2` slice = source complete/tests authored, CI pending; Background and cross-feature rendering acceptance remain open. Overall SVG protocol coverage is not 100% and no global percentage is claimed.
+- Next independent work remains the Filter Effects primitive-by-primitive normative matrix, while monitoring the newest main/ref CI result; keep tests in `filter_test.go` and do not create per-case files.
