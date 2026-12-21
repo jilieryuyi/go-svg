@@ -2042,3 +2042,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI Run #18874 (`50780696632`) for the preceding preserveAlpha test commit remained queued at the last poll; Run #18875 for this new test commit must be checked independently. No test pass is claimed until the exact commit's workflow completes.
 - **Plan status:** P0 exact-HEAD CI validation/triage — in progress; P1 edge-mode boundaries — authored, validation pending; P1 preserveAlpha — authored, validation pending; P1 kernelUnitLength attribute grammar — authored, validation pending; P2 anisotropic sampling, objectBoundingBox transform mapping and color-interpolation-filters — open; overall SVG protocol acceptance — open.
 - **Next:** verify Run #18875, then add image-level tests for anisotropic kernel sampling and lattice phase/origin invariance; keep all convolve cases grouped in the existing filter-convolve test family.
+
+
+## L2530 — feConvolveMatrix anisotropic lattice sampling (2026-12-21)
+
+- Added `filter_convolve_lattice_test.go` with horizontal and vertical anisotropic kernel-unit steps, non-zero/negative raster origins, and fractional 1.5-pixel sampling on each axis. The tests assert the actual sampled channel values rather than only checking parser output.
+- The initial expected values were manually re-evaluated against the non-zero source origins and corrected in a follow-up test commit before recording this increment.
+- Test commits: `b068e1ea2b891a1bbe8f19f30dedcbdb98341e8f` (initial test) and `5b5aea57ce0ca2dd4dd37ac6d3b659f9f0690cf6` (expected-value correction).
+- CI Run #18875 (`50780892511`) for the preceding parser-test commit was still queued at the last poll; it must not be treated as passing. The corrected lattice-test commit requires its own exact-HEAD Actions run. No local Go execution is available in this session.
+- **Plan status:** P0 exact-HEAD CI validation/triage — in progress; P1 edge-mode boundary tests — authored, CI pending; P1 preserveAlpha sampling/output — authored, CI pending; P1 kernelUnitLength parsing — authored, CI pending; P1 anisotropic/fractional raster sampling — authored, CI pending; P2 lattice phase/origin invariance, objectBoundingBox mapping and color-interpolation-filters — open; full SVG protocol acceptance — open.
+- **Next:** validate the exact HEAD Actions run; extend tests to the full affine sampling lattice (translation, non-uniform scale, rotation/shear policy, inverse output restoration), then audit objectBoundingBox primitiveUnits and filter color-space interactions.
