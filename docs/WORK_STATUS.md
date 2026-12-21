@@ -2181,3 +2181,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
   - [ ] Derive stitch tile bounds in primitive coordinates and integrate affine stitch sampling.
   - [ ] Validate stitch behavior with and without filterRes against an independent reference.
 - Validation status: new regression is authored but not executed locally. Run #50879678324 for the previous HEAD was queued; no passing Test/Vet result is asserted. CI failure or queue delay does not block the next planned work item.
+
+
+## L2850 — Non-uniform affine scale parity (2026-12-22)
+
+- [x] Added an affine non-uniform scale equivalence test for `feTurbulence` sampling.
+- [x] Kept test cases in existing `filter_test.go`.
+- [ ] Public-render verification for non-uniform scale, rotation and skew — in progress.
+- [ ] Rotation/shear affine sampling reference parity — next.
+- [ ] Primitive-space stitch tile bounds and affine stitch sampling — pending.
+- [ ] Stitch behavior with and without `filterRes` against an independent reference — pending.
+- CI: Run #50880486022 for SHA `900e1af10020c0106240e8a580954a3237d30861` is still queued; the new L2850 test has not been executed. Do not report a test pass until an exact-head run completes.
