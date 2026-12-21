@@ -16878,3 +16878,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 ### SourceGraphic repeated-BackgroundImage probe fixture correction (2026-12-22)
 
 - The direct test probe had been initialized with zero-value `svgStyle{}, which is not a valid renderer root style and yields zero opacity/fill-opacity. Both probe and filter invocation now use `inheritedSVGStyleForNode(target)` (code commit `ba286ef86ac025c027ffb867e78af42fba38a56d`). This is a test-context correction, not proof of protocol conformance; exact-head CI is pending.
+
+
+### Affine filterRes investigation checkpoint (2026-12-22)
+
+- BackgroundAlpha and BackgroundImage use separate entry points but matching pixel-center/bilinear sampling conventions. This inspection does not establish that their sampling kernels cause the observed affine mismatch.
+- The current filterRes context maps the device-space filter-region AABB to the requested raster dimensions. The affine transform composition and inverse-mapped filter-region clip need an end-to-end coordinate trace before claiming conformance or changing implementation.
+- CI for the latest code fix remains pending (run #19038); SVG protocol coverage is still not certified at 100%.
