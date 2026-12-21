@@ -3183,3 +3183,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Its Background diagnostics include affine filterRes pixel mismatch, nested feImage caller-backdrop mutation, snapshot refresh/retry publication failures, and nested Pattern cache invalidation/ownership failures. Independent ClipPath and Use suites also contain failures; keep them separately tracked.
 - #19046 (`50855617236`) targets `b345657d` and its Test job is queued without steps. Await exact-head Test/Vet. No pass is claimed.
 - Preserve module test grouping. Next diagnostic choice follows #19046's exact log, then one isolated Background/feImage defect at a time.
+
+
+## L2657 — Run #19046 exact-source test started (2026-12-22)
+
+- Exact source/test commit `b345657d` is now executing in Run #19046 (`50855617236`). Test job `156964341161` has completed checkout and Go setup and is currently in Test; Vet and diagnostics upload remain pending.
+- No log is available until the running job publishes it. Keep the inherited-style test fixture correction marked implemented-unverified; do not claim success.
+- Continue with the exact-head outcome before selecting a production fix. Old Run #19041 failures remain historical and are not a current-source verdict.

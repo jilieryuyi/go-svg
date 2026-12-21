@@ -1910,3 +1910,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19041 on older SHA `5e57f8f2` completed **Test failed / Vet passed**. It reports numerous Background/Filter/feImage/Pattern, ClipPath, and Use regressions; this is historical diagnostic evidence only and predates the latest fixture correction.
 - Current source/test SHA `b345657d` is under Run #19046 (`50855617236`), status Pending; Test job `156964341161` is queued with no steps. The latest main HEAD is the documentation-only follow-up `734cd290`. No exact-head test/vet result is available.
 - Do not count old failures as a verdict on the new fixture or claim current tests pass. Continue only with evidence-backed, narrowly scoped fixes after #19046 begins and its failure log identifies the first relevant assertion.
+
+
+## L2632 — Current CI gate update (2026-12-22)
+
+- Run #19046 (`50855617236`) is **in progress** for exact source/test SHA `b345657d8180d384b58435a33af6cb532196ad16`. Test job `156964341161` is running after successful checkout and Go setup; Vet is pending.
+- This is the first execution observed for the corrected Pattern retry fixture. It is not yet a pass. No production code changed in this checkpoint; main HEAD is updated only by this documentation entry.
+- Next: inspect exact run output after completion. If fixture passes, resume a narrowly scoped Background snapshot/retry defect using current-source evidence. Protocol coverage remains unquantified.

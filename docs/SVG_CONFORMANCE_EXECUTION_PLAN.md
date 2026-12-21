@@ -1538,3 +1538,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The same run contains broad ClipPath and Use failures; do not conflate those independent suites with the Background workstream or attribute the old checkout's entire failure set to current main.
 - Run #19046 (`50855617236`) is queued for source/test commit `b345657d`; its Test job (`156964341161`) is queued and no steps have started. Wait for this exact-source run before accepting the fixture correction. No current-head green result exists.
 - Next: read #19046's exact test output. If the corrected retry fixture passes, isolate the next deterministic Background issue with one narrow test; avoid speculative rewrites across the broad failing suites. Continue development while the CI queue advances.
+
+
+## L2632 — Exact-source retry-fixture CI started (2026-12-22)
+
+- Run #19046 (`50855617236`) has advanced from Pending/Queued to **In progress** on exact test commit `b345657d8180d384b58435a33af6cb532196ad16`. Job `156964341161`: checkout and Go setup passed; Test is running; Vet and diagnostics upload are pending.
+- The job log endpoint has not published a downloadable log while Test is active. Do not infer a pass/failure from the in-progress state.
+- The corrected Pattern retry fixture remains unverified until Test and Vet finish. Next step: recheck this exact run and inspect its first failure or completed summary; if it passes, move to the next independently reproducible Background snapshot issue. No production code change in this checkpoint.

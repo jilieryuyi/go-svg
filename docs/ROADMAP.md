@@ -1780,3 +1780,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - Run #19041 completed with Test failed / Vet passed on older source SHA `5e57f8f2`. It exposed independent failure clusters across Background/Filter/feImage/Pattern, ClipPath, and Use. Representative Background issues include affine filterRes sampling, backdrop snapshot mutation/refresh, retry publication, and nested Pattern cache ownership. This run predates the later test-fixture style correction and is not an exact-head verdict.
 - Run #19046 targets `b345657d`; its Test job is queued and has not started. Do not accept the latest fixture correction until that run completes. Continue with one reproducible failure at a time; no overall protocol coverage percentage is yet established.
+
+
+### CI update — exact-source Pattern retry fixture (2026-12-22)
+
+- Run #19046 (`50855617236`) is now in progress on test commit `b345657d`. Test job `156964341161` has passed checkout and Go setup and is executing Test; Vet remains pending. Job logs are not yet downloadable while execution continues.
+- The test fixture correction is implemented but still unverified. Do not mark REC-04 complete until exact-source Test and Vet finish. Continue with evidence-led fixes after inspecting this run's output.
