@@ -2862,3 +2862,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - #19023 for production commit `dbaac71f` completed: 2,887 test failure records; `go vet ./...` passed.
 - This run contains the pre-update auto-clip test, so its old assertion does not validate the revised test. #19024 for test commit `8b6a5a3c` remains queued at last poll.
 - Background repeated-read regression still fails with transparent output. Earlier dual-input initialization change remains unverified/insufficient; continue diagnosis without broad claims.
+
+
+## 2026-12-21 — L2617 Background retry fixture correction
+
+- Exact CI #19024 for SHA 8b6a5a3 failed Test and passed Vet. The failure log still contains multiple independent Background/feImage/Pattern failures; no blanket root cause inferred.
+- Corrected TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure in the existing background_test.go: replaced the disconnected terminal feFlood with a dependent feComposite that consumes the first named result and SourceGraphic. This aligns the test with primary dependency-tree execution and makes its intended temporary-pixel exhaustion reachable.
+- Commit: 3f3178b8e2363623d3f04c849e232cc7439aaf67. Exact-head CI pending/not returned; do not mark runtime validation complete.
+- Still open: transparent repeated BackgroundImage output, transformed filterRes Background region sampling, nested feImage/Pattern cache ownership and snapshot restoration, and multiple failure-injection cases. SVG 1.1/2 global coverage remains unquantified.
