@@ -16253,3 +16253,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added a render-level symbol-versus-nested-SVG comparison for non-zero viewBox origin, oversized child content, explicit overflow clipping, and default/none/slice alignment.
 - This is test inventory only. Exact-head execution and independent SVG reference-renderer comparison remain pending; no protocol clause is marked accepted.
+
+
+## 2026-12-21 — feImage symbol CSS selector preservation (L2528)
+
+- Added a diagnostic test for `symbol { overflow: visible }` matching versus explicit `overflow="visible"`.
+- Source behavior has not yet been proven conformant; exact-head test execution and independent browser comparison remain pending. No coverage credit is awarded.
