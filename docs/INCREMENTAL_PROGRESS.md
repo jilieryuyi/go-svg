@@ -3339,3 +3339,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 生产修复提交 f11a0a2a2398df950615705fcaf42c5e736555ca：对正 viewport 尺寸使用 math.Ceil 向外取整，检查有限性、正值及 maxTemporarySurfacePixels 上限后再转 int，避免截断 fractional viewport 或溢出转换。
 - 测试提交 44b30df591720feecd935cf06672c29398696665：在 filter_test.go 增加 TestRenderFeImageFragmentRoundsFractionalViewportSnapshotBoundsOutward，验证 2.25×1.25 viewport 创建 3×2 snapshot，保持 available=false，恢复原 lazy owner 状态并释放预算。
 - 当前精确测试 SHA 44b30df591720feecd935cf06672c29398696665 对应 Run #19074（ID 50867290794）Pending；前一生产 SHA f11a0a2a 对应 #19073 Queued。两者均尚无执行结果；不将编译修复视为 CI 已通过。
+
+## L2551 — Primitive validation before empty Filter clipping (2026-12-22)
+
+- Added grouped regression `TestSVGFilterPrimitiveRegionValidatesBeforeEmptyFilterClip` to existing `filter_test.go`: valid empty output, invalid numeric primitive attribute, and invalid `primitiveUnits` are distinguished even when the Filter Region is empty.
+- No new test file and no production behavior change; this is a validation-order regression, not a claim of broader rendering conformance.
+- Test commit: `dd18ae522013de28fda2a7ffe70453898f276ddd`.
+- CI: exact test SHA Run #19075 pending/pending; workflow SHA Run #19076 queued/pending. Test/Vet remain unverified unless their steps execute and finish.
+- Status: authoring 100%; runtime Test 0%; Vet 0%; reference renderer 0%; acceptance open. No protocol coverage percentage advanced.
+- Next: objectBoundingBox primitive subregions with non-origin Filter Region clipping, partial defaults, and fractional transformed bounds; follow exact-head CI and repair concrete errors.
