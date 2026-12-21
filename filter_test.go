@@ -34980,6 +34980,63 @@ func TestFilterPrimitiveDefaultBoundsFromFloatRejectsInvalidBounds(t *testing.T)
 	}
 }
 
+
+func TestFilterPrimitiveInputFloatRegionPreservesFractionalInputs(t *testing.T) {
+	filter := floatBounds{minX: 0.25, minY: 0.5, maxX: 100.75, maxY: 80.5, valid: true}
+	current := floatBounds{minX: 10.25, minY: 11.5, maxX: 30.75, maxY: 31.5, valid: true}
+	named := map[string]floatBounds{
+		"prior": {minX: 40.125, minY: 5.25, maxX: 60.875, maxY: 25.75, valid: true},
+	}
+	got := filterPrimitiveInputFloatRegion(&svgNode{name: "feOffset", attrs: map[string]string{"in": "prior"}}, current, filter, named)
+	if got != named["prior"] {
+		t.Fatalf("named float input region = %#v, want %#v", got, named["prior"])
+	}
+}
+
+func TestFilterPrimitiveInputFloatRegionMergesAndClipsInputs(t *testing.T) {
+	filter := floatBounds{minX: 0.5, minY: 0.25, maxX: 50.5, maxY: 40.75, valid: true}
+	current := floatBounds{minX: 2.25, minY: 3.5, maxX: 20.75, maxY: 25.5, valid: true}
+	named := map[string]floatBounds{
+		"right": {minX: 35.25, minY: 10.125, maxX: 60.75, maxY: 30.5, valid: true},
+	}
+	primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in": "CURRENT", "in2": "right"}}
+	got := filterPrimitiveInputFloatRegion(primitive, current, filter, named)
+	want := floatBounds{minX: 2.25, minY: 3.5, maxX: 50.5, maxY: 30.5, valid: true}
+	if got != want {
+		t.Fatalf("merged float input region = %#v, want %#v", got, want)
+	}
+}
+
+func TestFilterPrimitiveInputFloatRegionPreservesEmptyNamedResult(t *testing.T) {
+	filter := floatBounds{minX: 0, minY: 0, maxX: 100, maxY: 100, valid: true}
+	current := floatBounds{minX: 10, minY: 10, maxX: 30, maxY: 30, valid: true}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"in": "empty"}}
+	got := filterPrimitiveInputFloatRegion(primitive, current, filter, map[string]floatBounds{"empty": {}})
+	if got.valid {
+		t.Fatalf("empty named result widened to %#v", got)
+	}
+}
+
+func TestFilterPrimitiveInputFloatRegionDefaultsAndBuiltins(t *testing.T) {
+	filter := floatBounds{minX: 0.25, minY: 0.5, maxX: 100.75, maxY: 80.5, valid: true}
+	current := floatBounds{minX: 10.25, minY: 11.5, maxX: 30.75, maxY: 31.5, valid: true}
+	for _, primitive := range []*svgNode{
+		{name: "feOffset", attrs: map[string]string{}},
+		{name: "feOffset", attrs: map[string]string{"in": "forward"}},
+		{name: "feOffset", attrs: map[string]string{"in": "SourceAlpha"}},
+		{name: "feFlood", attrs: map[string]string{"in": "CURRENT"}},
+	} {
+		got := filterPrimitiveInputFloatRegion(primitive, current, filter, nil)
+		want := current
+		if primitive.name == "feFlood" || primitive.attrs["in"] == "SourceAlpha" {
+			want = filter
+		}
+		if got != want {
+			t.Errorf("%s input region = %#v, want %#v", primitive.name, got, want)
+		}
+	}
+}
+
 func TestFilterPrimitiveDefaultBoundsMapsAxisAlignedInput(t *testing.T) {
 	got, err := filterPrimitiveDefaultBounds(image.Rect(20, 30, 60, 70), matrix{a: 2, d: 4, e: 10, f: 10})
 	if err != nil { t.Fatal(err) }

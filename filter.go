@@ -2801,6 +2801,124 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 	return union.Intersect(filterRegion)
 }
 
+
+// floatBoundsFromRect converts a raster rectangle to exact edge coordinates.
+func floatBoundsFromRect(region image.Rectangle) floatBounds {
+	if region.Empty() {
+		return floatBounds{}
+	}
+	return floatBounds{
+		minX: float64(region.Min.X), minY: float64(region.Min.Y),
+		maxX: float64(region.Max.X), maxY: float64(region.Max.Y), valid: true,
+	}
+}
+
+func unionFloatBounds(a, b floatBounds) floatBounds {
+	if !a.finite() || a.maxX == a.minX || a.maxY == a.minY {
+		return b
+	}
+	if !b.finite() || b.maxX == b.minX || b.maxY == b.minY {
+		return a
+	}
+	return floatBounds{
+		minX: math.Min(a.minX, b.minX), minY: math.Min(a.minY, b.minY),
+		maxX: math.Max(a.maxX, b.maxX), maxY: math.Max(a.maxY, b.maxY), valid: true,
+	}
+}
+
+func intersectFloatBounds(a, b floatBounds) floatBounds {
+	if !a.finite() || !b.finite() {
+		return floatBounds{}
+	}
+	result := floatBounds{
+		minX: math.Max(a.minX, b.minX), minY: math.Max(a.minY, b.minY),
+		maxX: math.Min(a.maxX, b.maxX), maxY: math.Min(a.maxY, b.maxY), valid: true,
+	}
+	if result.maxX <= result.minX || result.maxY <= result.minY {
+		return floatBounds{}
+	}
+	return result
+}
+
+// filterPrimitiveInputFloatRegion mirrors the SVG input dependency rules of
+// filterPrimitiveInputRegion while retaining fractional subregion edges.
+func filterPrimitiveInputFloatRegion(primitive *svgNode, current, filterRegion floatBounds, named map[string]floatBounds) floatBounds {
+	if primitive == nil {
+		return filterRegion
+	}
+	switch primitive.name {
+	case "feFlood", "feImage", "feTurbulence", "feTile":
+		return filterRegion
+	}
+	inputs := make([]string, 0, 3)
+	addInput := func(raw string) {
+		name := trimSVGWhitespace(raw)
+		if name != "" {
+			inputs = append(inputs, name)
+		}
+	}
+	twoInput := primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap"
+	if twoInput {
+		if trimSVGWhitespace(primitive.attrs["in"]) == "" {
+			inputs = append(inputs, "CURRENT")
+		} else {
+			addInput(primitive.attrs["in"])
+		}
+		if trimSVGWhitespace(primitive.attrs["in2"]) == "" {
+			inputs = append(inputs, "SourceGraphic")
+		} else {
+			addInput(primitive.attrs["in2"])
+		}
+	} else {
+		addInput(primitive.attrs["in"])
+	}
+	if primitive.name == "feMerge" {
+		inputs = inputs[:0]
+		for _, child := range primitive.children {
+			if child.name == "feMergeNode" {
+				if trimSVGWhitespace(child.attrs["in"]) == "" {
+					inputs = append(inputs, "CURRENT")
+				} else {
+					addInput(child.attrs["in"])
+				}
+			}
+		}
+	}
+	if len(inputs) == 0 {
+		if primitive.name == "feMerge" {
+			return filterRegion
+		}
+		return current
+	}
+	var union floatBounds
+	resolved := false
+	for _, name := range inputs {
+		var subregion floatBounds
+		switch name {
+		case "CURRENT":
+			subregion = current
+		case "SourceGraphic", "SourceAlpha", "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint":
+			subregion = filterRegion
+		default:
+			value, ok := named[name]
+			if !ok {
+				subregion = current
+			} else {
+				subregion = value
+			}
+		}
+		if !resolved {
+			union, resolved = subregion, true
+		} else {
+			union = unionFloatBounds(union, subregion)
+		}
+	}
+	if !resolved {
+		return current
+	}
+	return intersectFloatBounds(union, filterRegion)
+}
+
 // svgFilterPrimitiveRegion resolves an explicit primitive subregion. The
 // renderer keeps full-size intermediate surfaces for predictable memory
 // accounting, then clears pixels outside this bounded rectangle.
