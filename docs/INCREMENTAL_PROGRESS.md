@@ -4071,3 +4071,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 本测试锁定百分比解析规则：objectBoundingBox 的 10%/20%/50%/40% 先解析为归一化值，再映射到目标几何；userSpaceOnUse 则按活动 viewport 的宽高解析。该测试不代表已覆盖嵌套 SVG/use host 的全部坐标情形。
 - 测试提交：3d5a12b8cce9e70f18a5c6610e2740209937103a。CI 尚待该 SHA 对应 Actions 执行；未声称本地 Go 测试通过。
 - DEV-044：测试编写 100%；源码审查 100%；聚焦/全量测试 0%；Vet 0%；CI 验收 0%；嵌套 SVG/use host 端到端验收 0%。
+
+
+## CI 诊断补充 — Run #19290（2026-12-22）
+
+- Run #19290 / job 157216331302 已结束：Test failed，Vet success，diagnostics artifact `go-ci-diagnostics` 已上传（artifact ID 17493706314）。日志：`https://github.com/jilieryuyi/go-svg/actions/runs/50928730127`。
+- 失败不是单个 DEV-041 测试：日志显示大量既有模块回归失败。与当前 Filter 工作直接相关的明确失败包括 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 的 filterRes-raster 与 anisotropic-fractional-filterRes 子场景（实际像素分别为 RGBA(47,104,0,151)、RGBA(83,86,0,169)，期望 RGBA(128,64,0,192)）；`TestComposedAffineNestedSVGRegionScopesBackgroundImage` 两个 filterRes 子场景也出现非预期混色。另有 BackgroundAlpha/BackgroundImage filterRes backdrop、nested feImage scope/cache、clip/use、XML markup 等多组失败。
+- Vet 成功不等于测试通过。该 CI SHA 为 `4360e50d`，早于 DEV-043/044 的新测试提交；不可用它判断新测试编译状态，但它明确暴露当前 main 的全量测试基线不健康。
+- 后续优先独立复现并定位两个 affine nested SVG + filterRes 背景输入失败，按阶段记录 raster sample 与 backdrop input；同时分批分析其他模块失败，避免用跳过测试或放宽期望掩盖回归。DEV-041 仍未验收；DEV-043/044 的新 SHA CI pending。
