@@ -12,7 +12,8 @@ on:
 concurrency:
   # Documentation-only pushes are ignored above. Code revisions are validated
   # independently; keep queued/running checks alive across subsequent pushes.
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Isolate each commit so GitHub's single-pending-run rule cannot replace an older SHA.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
   # Keep each code revision's validation alive; later pushes must not cancel it.
   cancel-in-progress: false
 
