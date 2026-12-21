@@ -3806,6 +3806,58 @@ func svgFilterTurbulencePrimitiveTile(rasterToPrimitive matrix, rasterTile image
 // svgFilterTurbulenceSampleCoordinatesFit validates all four raster corners
 // after the affine map. Each noise coordinate is affine, so its extrema over
 // the rectangular raster occur at a corner.
+// turbulenceStitchParametersFit prevents float-to-int overflow in the
+// primitive-space stitch lattice setup. renderTurbulence converts the adjusted
+// period and wrap origins to int, then doubles them for each octave; validate
+// every intermediate before entering that allocation-free hot path.
+func turbulenceStitchParametersFit(cfg turbulenceConfig) bool {
+	if !cfg.stitch {
+		return true
+	}
+	tileMinX, tileMinY := float64(cfg.tile.Min.X), float64(cfg.tile.Min.Y)
+	tileWidth, tileHeight := float64(cfg.tile.Dx()), float64(cfg.tile.Dy())
+	if cfg.hasPrimitiveTile {
+		tileMinX, tileMinY = cfg.primitiveTile.minX, cfg.primitiveTile.minY
+		tileWidth = cfg.primitiveTile.maxX - cfg.primitiveTile.minX
+		tileHeight = cfg.primitiveTile.maxY - cfg.primitiveTile.minY
+	}
+	if tileWidth <= 0 || tileHeight <= 0 ||
+		!finiteMatrixValue(tileMinX) || !finiteMatrixValue(tileMinY) ||
+		!finiteMatrixValue(tileWidth) || !finiteMatrixValue(tileHeight) ||
+		!finiteMatrixValue(cfg.offsetX) || !finiteMatrixValue(cfg.offsetY) {
+		return false
+	}
+	frequencyX := stitchedTurbulenceFrequencyExtent(cfg.frequencyX, tileWidth)
+	frequencyY := stitchedTurbulenceFrequencyExtent(cfg.frequencyY, tileHeight)
+	if !finiteMatrixValue(frequencyX) || !finiteMatrixValue(frequencyY) {
+		return false
+	}
+	limit := float64(int(^uint(0)>>1)) / 4
+	width := frequencyX * tileWidth
+	height := frequencyY * tileHeight
+	wrapX := (tileMinX+cfg.offsetX)*frequencyX + turbulencePerlinN + width
+	wrapY := (tileMinY+cfg.offsetY)*frequencyY + turbulencePerlinN + height
+	if !finiteMatrixValue(width) || !finiteMatrixValue(height) ||
+		!finiteMatrixValue(wrapX) || !finiteMatrixValue(wrapY) ||
+		width < 0 || height < 0 || width >= limit || height >= limit ||
+		math.Abs(wrapX) >= limit || math.Abs(wrapY) >= limit {
+		return false
+	}
+	for octave := 1; octave < cfg.octaves; octave++ {
+		width *= 2
+		height *= 2
+		wrapX = 2*wrapX - turbulencePerlinN
+		wrapY = 2*wrapY - turbulencePerlinN
+		if !finiteMatrixValue(width) || !finiteMatrixValue(height) ||
+			!finiteMatrixValue(wrapX) || !finiteMatrixValue(wrapY) ||
+			width >= limit || height >= limit ||
+			math.Abs(wrapX) >= limit || math.Abs(wrapY) >= limit {
+			return false
+		}
+	}
+	return true
+}
+
 func svgFilterTurbulenceSampleCoordinatesFit(cfg turbulenceConfig, bounds image.Rectangle) bool {
 	if bounds.Empty() || !cfg.sampleTransform.finite() {
 		return false
@@ -3827,7 +3879,8 @@ func svgFilterTurbulenceSampleCoordinatesFit(cfg turbulenceConfig, bounds image.
 		minY, maxY = math.Min(minY, y), math.Max(maxY, y)
 	}
 	return turbulenceFrequencyFitsCoordinates(cfg.frequencyX, minX, maxX, 0, cfg.octaves) &&
-		turbulenceFrequencyFitsCoordinates(cfg.frequencyY, minY, maxY, 0, cfg.octaves)
+		turbulenceFrequencyFitsCoordinates(cfg.frequencyY, minY, maxY, 0, cfg.octaves) &&
+		turbulenceStitchParametersFit(cfg)
 }
 
 // svgFilterTurbulencePrimitiveToDevice returns the effective coordinate-to-device
