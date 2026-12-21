@@ -2346,7 +2346,7 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Added a parsed-SVG integration regression: arithmetic `feComposite` creates non-zero RGB with zero alpha, then `feComponentTransfer` restores alpha and applies gamma in both `linearRGB` and `sRGB`. The fixture uses `k2=1`, `k3=-1` against opaque black.
 - Verifies visible outputs and a color-space-dependent difference, exercising named-result handoff between primitives.
-- Commit: `bbfc9841`. Exact-HEAD CI and test execution remain pending; no protocol coverage increase is claimed before validation.
+- Corrected fixture commit: `27fc5f07` (the initial fixture commit `bbfc9841` was superseded after correcting the arithmetic/color-matrix alpha semantics). Exact-HEAD CI and test execution remain pending; no protocol coverage increase is claimed before validation.
 
 
 ## L2576 — LinearRGB arithmetic composite zero-alpha regression (2026-12-21)
@@ -2354,3 +2354,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Documented the zero-alpha conversion behavior in the specialized linearRGB composite path and added `TestCompositeFilterSurfacesLinearRGBPreservesZeroAlphaArithmeticRGB` to the existing `filter_test.go`.
 - Audit confirmed the existing conditional premultiply logic already retains zero-alpha RGB; no runtime behavior change is claimed.
 - Commits: `1c7881f7` (clarifying comments), `befa48e1` (regression test). Exact-HEAD validation pending.
+
+
+## L2577 — feMorphology per-channel and transparent-input audit (2026-12-21)
+
+- Audited `morphologyRGBA`: independent R/G/B/A extrema, separable horizontal/vertical radii, and transparent finite-boundary behavior.
+- Mapped existing tests for non-zero bounds/channel extrema, 2D finite corners, SourceAlpha-only dilation, erosion/dilation across transparent gaps, fractional radius rounding, and long monotonic windows. No redundant tests or new test files added.
+- Status: source/test audit complete; exact-HEAD CI still pending. No 100% conformance claim.
