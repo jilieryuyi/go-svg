@@ -48128,7 +48128,8 @@ func TestSVGFilterInvocationReleasesSourceGraphicAfterLastUse(t *testing.T) {
 		invocation.Close()
 		t.Fatalf("reserved pixels after SourceGraphic release = %d, want only SourceAlpha storage", budget.usedPixels)
 	}
-	if got := alpha.RGBAAt(bounds.Min.X, bounds.Min.Y); got != (color.RGBA{A: 137}) {
+	alphaOrigin := alpha.Bounds().Min
+	if got := alpha.RGBAAt(alphaOrigin.X, alphaOrigin.Y); got != (color.RGBA{A: 137}) {
 		invocation.Close()
 		t.Fatalf("cached SourceAlpha after SourceGraphic release = %#v, want alpha-only 137", got)
 	}
@@ -48148,8 +48149,8 @@ func TestSVGFilterInvocationReleasesSourceGraphicAfterLastUse(t *testing.T) {
 	if budget.usedPixels != 0 {
 		t.Fatalf("reserved pixels after Close = %d, want 0", budget.usedPixels)
 	}
-	if source.Bounds() != bounds {
-		t.Fatal("test source backing image unexpectedly changed bounds")
+	if source.Bounds() != context.rasterBounds() {
+		t.Fatalf("test source backing image bounds = %v, want invocation raster bounds %v", source.Bounds(), context.rasterBounds())
 	}
 }
 
