@@ -2650,3 +2650,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Exact Background/Filter observations include transformed BackgroundAlpha filterRes alpha 164 vs 192, BackgroundImage filterRes output color mismatch, uniform backdrop alpha 129 vs 128, and combined named-result backdrop alpha 160/148 vs 128. The same run also contains failures in feImage/Pattern scope/cache, ClipPath geometry/budget, CSS/geometry and Use/viewport/overflow. These are evidence from that historical SHA only.
 - Current code SHA `247dbece...` validation Run #19004 is still running at last check (Test active; Vet pending). Its result must be read independently. The CI workflow cancels older runs on new commits to main, so avoid code commits until this run finishes; docs-only changes are excluded by `.github/workflows/go.yml` paths-ignore.
 - Next: reproduce the uniform-alpha resampling discrepancy with a focused case in the existing `background_test.go`, trace the conversion/rounding path, and only then make a production fix if confirmed. Keep transformed integration alpha mismatch as the next gate.
+
+
+## L2615 — Record exact SHA 247dbee CI outcome and isolate remaining filterRes stage (2026-12-21)
+
+- GitHub Actions Run #19004 (ID `50819473690`) completed for SHA `247dbecee7b97687e8ab94a5ecd09988d356a372`: Test failed, Vet passed, diagnostics artifact uploaded.
+- `TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels` passed, as did the transformed snapshot stage regression. Therefore the rotated/sheared accumulation and direct BackgroundAlpha raster materialization are not the demonstrated cause in this fixture.
+- `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` still fails only for filterRes and anisotropic fractional filterRes in this run: output RGBA `{0x47,0x5c,0x00,0xa4}`, expected `{0x80,0x40,0x00,0xc0}`. Device-raster variant did not fail. The unresolved boundary is later in filterRes processing/restoration/final composition; root cause is not yet proven.
+- `go vet ./...` passed. Full `go test ./...` remains failing across multiple modules; no broad acceptance claim.
+- Next: add stage-by-stage assertions to the existing `background_test.go` around filterRes primitive output, restore-to-device, and final composition; fix the first observed divergence only.
