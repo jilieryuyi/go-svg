@@ -154,6 +154,6 @@
 
 - Added a grouped render regression in `filter_test.go` comparing a stylesheet rule `symbol { overflow: visible }` with an equivalent explicit `overflow="visible"` presentation attribute on the referenced symbol.
 - The test targets selector matching across the internal symbol-to-svg viewport instantiation path. It is a diagnostic regression test; do not assume the current implementation passes.
-- Commit: `b82397bf08a3ac43b7ff6b616bc4552437191771`.
+- Commit: `f63dded45856c4836c5e6bf30a8bfa0219821cb1`.
 - **Status:** test authored; exact-head Test/Vet pending; independent browser/reference renderer confirmation pending. No protocol clause or coverage percentage is accepted.
 - **Next:** inspect the exact-head CI result. If the regression fails, preserve original selector identity/computed style for the symbol instance while retaining SVG viewport behavior; add a focused fix and rerun.
