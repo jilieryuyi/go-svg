@@ -1418,3 +1418,12 @@
 - Traced same-document feImage fragment rendering: host style is computed from the feImage element and its rendering parent; opacity is reset for the referenced subtree and composited once on the primitive surface. The Symbol instance receives this host-derived style as its inherited parent style.
 - The cloned Symbol retains the source node's parent pointer and child nodes. This preserves source-document stylesheet lookup, but instance-tree selector ancestry is not independently modeled. Full use-shadow-tree selector conformance is not claimed.
 - Run #18728 remains pending; its job is queued with no steps. Exact-head Test/Vet and external renderer comparison remain unverified. Next add focused inherited-property and selector-ancestry differential tests after the runner starts.
+
+
+## 2026-12-21 — L2533 Symbol selector ancestry workstream
+
+- Reconciled the latest main history through `0ceb9f667551b8996974ff9f8ff96085003663f6`. The newest commit records source-inspection evidence only: host-derived inherited style is passed to referenced Symbol rendering and opacity is composited once, while cloned Symbol nodes retain original parent ancestry.
+- Rechecked the exact commit's workflow lookup: no push/pull-request run was returned. The preceding L2532 record says Run #18728 was queued with no Test/Vet steps. Therefore exact-head test status is unavailable; no pass is claimed.
+- Added L2533 to `docs/ROADMAP.md`: establish normative selector ancestry/instance-tree semantics before writing or changing implementation. Next test increment stays in existing `filter_test.go`; no new test file.
+- Progress: evidence reconciliation 100%; normative selector model 0%; discriminating regression extension 0%; implementation 0% (intentionally gated); runtime validation 0%; independent renderer validation 0%. Overall protocol acceptance remains open; no coverage percentage is claimed.
+- CI lookup is currently inconclusive, not a test failure. Continue the selector audit and other independent protocol work; do not let queue delays halt development and do not label missing jobs as successful.
