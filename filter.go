@@ -3341,7 +3341,19 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 				// the backdrop snapshot always lives in device coordinates.
 				snapshotBounds = owner.surface.Bounds()
 			} else if budget.viewportWidth > 0 && budget.viewportHeight > 0 {
-				snapshotBounds = image.Rect(0, 0, budget.viewportWidth, budget.viewportHeight)
+				// Viewport dimensions are SVG user-space floats, while an
+				// image.Rectangle requires integer pixel extents. Round outward
+				// so fractional viewport edges are not truncated; reject values
+				// beyond the render-wide surface limit before converting to int.
+				width := math.Ceil(budget.viewportWidth)
+				height := math.Ceil(budget.viewportHeight)
+				if !finiteMatrixValue(width) || !finiteMatrixValue(height) ||
+					width <= 0 || height <= 0 ||
+					width > float64(maxTemporarySurfacePixels) ||
+					height > float64(maxTemporarySurfacePixels) {
+					return ErrTemporaryPixelLimit
+				}
+				snapshotBounds = image.Rect(0, 0, int(width), int(height))
 			}
 			restore, err := budget.pushBackgroundSnapshot(snapshotBounds)
 			if err != nil {
