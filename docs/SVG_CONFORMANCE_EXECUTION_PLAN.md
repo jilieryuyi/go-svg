@@ -1591,3 +1591,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 - Added one grouped regression test in `filter_test.go` covering success, returned error, and panic paths of `renderFeImageFragment` when a render-wide `temporarySurfaceBudget` is supplied. Each case begins with a nonzero caller-owned scope count and verifies the helper restores that count, removes its local reference key, and releases temporary pixels on failure; success retains the surface until the pipeline releases it.
 - Test commit `893fec57bf4317311e08c47b3a71f48fa8aea87c`. CI is pending; this is test-only and does not claim a production defect or fix. Run #19048 for the preceding test commit was cancelled; #19047 remains queued.
+
+
+## L2810 — filterRes affine backdrop sampling audit (2026-12-22)
+
+- Re-audited the device/raster coordinate contract before changing sampling code. `svgFilterSurfaceContext.deviceBounds` and `rasterSpace.userBounds` are in the renderer's device-coordinate plane; `rasterToUser` maps origin-zero filterRes pixel centers back into that same plane. Therefore the current `makeBackgroundAlphaRasterSurface` mapping is not, by itself, evidence of a missing SVG element transform. Do not insert the element CTM into this helper without proving a distinct coordinate-space mismatch.
+- `resampleFilterSurfaceToRaster` and `makeBackgroundAlphaRasterSurface` both use the shared pixel-center convention (`rasterToUser(center) - 0.5`) and bilinear sampling. The affine failure must be isolated among backdrop capture region clipping, filter primitive raster transform/subregion, and final device resampling/compositing. Existing device-raster control passes, while filterRes variants fail.
+- No speculative production change made. Keep P0 affine filterRes BackgroundAlpha/Image open; next step is a minimal staged diagnostic/regression that independently compares captured backdrop, rasterized input, primitive result, and final output for the same transformed fixture. Run #19049 for test SHA `893fec57...` remains pending without jobs.
