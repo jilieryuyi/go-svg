@@ -480,3 +480,12 @@
 - Test commit: `6504a63af479dd52d3995a7f081d1d6cd2be094c`.
 - Status: test authored/committed; exact-HEAD Go Test, Vet, and independent renderer comparison pending. This is not accepted SVG conformance coverage yet.
 - Next: validate this exact HEAD; then continue auditing declared-region lifecycle transitions (CURRENT, duplicate names, SourceGraphic initialization/release, empty/out-of-filter regions) and resume the broader Filter Effects clause matrix.
+
+## L2562 — Preserve empty declared feTile regions through invocation publication (2026-12-21)
+
+- Added `TestSVGFilterRasterInvocationPreservesEmptyDeclaredTileRegion` to the existing `filter_test.go` group.
+- The test publishes a named result with an empty declared subregion after filling its allocated surface, then verifies the named tile metadata remains present and empty, the `feTile` input-region adapter does not widen it, and the published surface is transparent black.
+- The regression covers the empty-result boundary in the invocation layer; it complements the lower-level empty tile and named-region tests without creating another test file.
+- Final test edit commit: `69ac5bc8d194c3bd548b1ffc3c7e494ca43fed64` (initial draft commit `26fd0e1` was immediately corrected to avoid introducing an unnecessary import).
+- Status: authored/committed; exact-HEAD Go Test, Vet, and independent renderer comparison pending. No conformance acceptance until verified.
+- Next: validate the exact HEAD, then continue the declared-region lifecycle and broader SVG Filter Effects conformance matrix.
