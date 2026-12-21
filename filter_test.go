@@ -33590,12 +33590,32 @@ func TestParseSVGFilterRes(t *testing.T) {
 }
 
 func TestParseFilterNumberRejectsNonFiniteNumbers(t *testing.T) {
-	for _, raw := range []string{"NaN", "+Inf", "-Inf", "Infinity", "-Infinity", "1e9999", "-1e9999"} {
+	for _, raw := range []string{"NaN", "+Inf", "-Inf", "Infinity", "-Infinity", "1e9999", "-1e9999", "0x1p2", "0x1.8p+1"} {
 		t.Run(raw, func(t *testing.T) {
 			if value, err := parseFilterNumber(raw, 7); err == nil {
 				t.Fatalf("parseFilterNumber(%q) = %v, want an error", raw, value)
 			}
 		})
+	}
+}
+
+func TestParseFilterAlphaValueUsesSVGDecimalGrammar(t *testing.T) {
+	for _, raw := range []string{"0x1p2", "0x1.8p+1", "0x1p2%", "NaN", "Inf", "1e9999"} {
+		t.Run(raw, func(t *testing.T) {
+			if value, err := parseFilterAlphaValue(raw, 1); err == nil {
+				t.Fatalf("parseFilterAlphaValue(%q) = %v, want error", raw, value)
+			}
+		})
+	}
+	for _, tc := range []struct{ raw string; want float64 }{
+		{raw: "0.25", want: 0.25},
+		{raw: "25%", want: 0.25},
+		{raw: " 1.5e1 % ", want: 0.15},
+	} {
+		got, err := parseFilterAlphaValue(tc.raw, 1)
+		if err != nil || math.Abs(got-tc.want) > 1e-12 {
+			t.Fatalf("parseFilterAlphaValue(%q) = %v, %v; want %v", tc.raw, got, err, tc.want)
+		}
 	}
 }
 
