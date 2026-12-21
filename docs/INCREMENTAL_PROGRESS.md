@@ -3562,3 +3562,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This complements L2862's scale case with cross-axis affine sampling and exercises the actual filter execution path. It remains a limited shear oracle; arbitrary rotation, reflection, fractional sampling, and independent-renderer parity remain open.
 - **Validation:** committed as `3b624b88ee1bcb7acb178da2237eeccb4662de92`; exact-head Test/Vet and independent renderer validation pending. No test pass or protocol coverage credit is claimed.
 - **Next:** inspect the exact-head CI run; correct any concrete compile/pixel failures, then extend the affine oracle to rotation/reflection and non-identity filterRes densities.
+
+## L2864 — exact-head Actions queue review (2026-12-22)
+
+- The scale-test commit `2e42accd76b80e3ac371007bf21e803685807753` received Run #19156 (`50888109659`), which was cancelled before any job was created when a newer code push superseded the pending ref run.
+- The latest affine-shear code commit `3b624b88ee1bcb7acb178da2237eeccb4662de92` received Run #19157 (`50888291724`), currently `pending`; the Actions jobs endpoint returns no jobs, so neither Test nor Vet has started.
+- This is queue/supersession evidence, not a test failure and not a pass. The workflow remains `cancel-in-progress: false`; GitHub retains only the newest pending run for the same concurrency group while an earlier active run finishes.
+- **Status:** affine scale/shear regressions authored; exact-head runtime validation remains pending. Continue implementation work, but avoid interpreting cancelled/queued runs as successful validation.
+- **Next:** recheck Run #19157 for a runner-backed Test job; inspect Test and Vet independently once available. If the queue remains stuck, record the GitHub-side runner blockage and keep the validation gate open.
