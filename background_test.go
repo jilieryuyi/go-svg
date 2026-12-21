@@ -13894,7 +13894,7 @@ func TestRotatedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters(t *testing.T) 
 		{x: 3, y: 1, want: 192}, // interior
 		{x: 2, y: 0, want: 128}, // exclusive user-space bottom edge
 		{x: 3, y: 2, want: 128}, // exclusive user-space right edge
-		{x: 4, y: 0, want: 128}, // outside transformed region
+		{x: 3, y: 3, want: 128}, // outside capture region but inside nested viewport
 	} {
 		if got := dst.RGBAAt(sample.x, sample.y).A; got != sample.want {
 			t.Errorf("rotated nested SVG pixel (%d,%d) alpha = %d, want %d", sample.x, sample.y, got, sample.want)
