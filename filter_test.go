@@ -62260,8 +62260,8 @@ func TestSVGFilterTurbulenceStitchAffineShearPreservesPrimitiveSamples(t *testin
 
 // TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip
 // distinguishes the primitive's inherited input period from the smaller
-// filter output clip. Omitted primitive geometry must retain the full input
-// subregion when the filter region clips the visible result.
+// filter output clip. Omitted primitive-subregion components must inherit
+// from the input subregion, not the filter-clipped visible output rectangle.
 func TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip(t *testing.T) {
 	render := func(primitiveRegion string) []byte {
 		t.Helper()
@@ -62280,15 +62280,28 @@ func TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip(t *
 		return append([]byte(nil), img.Pix...)
 	}
 
-	omitted := render("")
-	explicitInput := render(`x="0" y="0" width="20" height="16"`)
-	if !bytes.Equal(omitted, explicitInput) {
-		for i := range omitted {
-			if omitted[i] != explicitInput[i] {
-				pixel := i / 4
-				t.Fatalf("omitted primitive region changed inherited Stitch period at (%d,%d), channel %d: omitted=%d explicit=%d",
-					pixel%20, pixel/20, i%4, omitted[i], explicitInput[i])
+	cases := []struct {
+		name, actual, explicit string
+	}{
+		{"all omitted", "", `x="0" y="0" width="20" height="16"`},
+		{"x explicit", `x="2"`, `x="2" y="0" width="20" height="16"`},
+		{"y explicit", `y="3"`, `x="0" y="3" width="20" height="16"`},
+		{"x percentage", `x="10%"`, `x="2" y="0" width="20" height="16"`},
+		{"width percentage", `width="50%"`, `x="0" y="0" width="10" height="16"`},
+		{"height percentage", `height="50%"`, `x="0" y="0" width="20" height="8"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, want := render(tc.actual), render(tc.explicit)
+			if !bytes.Equal(got, want) {
+				for i := range got {
+					if got[i] != want[i] {
+						pixel := i / 4
+						t.Fatalf("primitive region %q differs from explicit resolved tile at (%d,%d), channel %d: got=%d want=%d",
+							tc.actual, pixel%20, pixel/20, i%4, got[i], want[i])
+					}
+				}
 			}
-		}
+		})
 	}
 }
