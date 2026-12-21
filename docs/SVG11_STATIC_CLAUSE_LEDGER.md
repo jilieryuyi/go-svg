@@ -5520,3 +5520,12 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Reviewed cache key scope identity and Background generation, stale entry invalidation, failed-build rollback, nested scope cleanup, and render teardown.
 - Existing focused tests exercise failure/retry, ancestor retention, child invalidation, generation transitions, and idempotent close.
 - No SVG protocol clause status changed: this is implementation lifecycle validation, not evidence of 100% SVG 1.1 conformance.
+
+## L2392 — XML character-reference lexical context
+
+- XML 1.0 Fifth Edition §§2.5–2.7 and §4.1: comments, CDATA sections, and processing instructions contain literal character data; a character-reference-looking sequence in those constructs is not expanded/validated as a CharRef. References are recognized in element content and attribute values.
+- Fixed `xmlNumericReferenceReader` to track text, quoted attribute values, comments, CDATA, and PI lexical contexts before validating numeric references. The stream remains incremental; no whole-document buffering was added.
+- Grouped public-parser regression in `xml_test.go`: `TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals` checks invalid-looking `&#X41;` in PI/comment/CDATA alongside valid `&#65;` attribute expansion.
+- Commits: implementation `1c5dcda5d7a775fad9a1e131b6c9dca2800d9d72`; test `72034e96ab671a5774e64a2052be841e6e4228a4`.
+- Evidence status: source review complete; runtime, UTF-16 and chunk-boundary tests, full suite, Vet and exact-head CI remain open. Run #19236 is pending with no jobs; no coverage percentage is advanced.
+- Normative source: https://www.w3.org/TR/xml/
