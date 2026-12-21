@@ -2251,3 +2251,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Obtain completed CI execution for the new regression commits.
 - [ ] Continue SVG protocol coverage audit after turbulence validation.
 - CI: test commit SHA `c78b35b7847845970832d3e6001e1daea6b50390` awaits Actions. No local test execution or CI pass is claimed.
+
+
+## L2857 — CI cancellation policy correction (2026-12-22)
+
+- [x] Identify repeated cancellation source: workflow concurrency had `cancel-in-progress: true`.
+- [x] Change to `cancel-in-progress: false` so active test/vet jobs are not killed by each incremental push.
+- [ ] Verify a run under the new policy reaches and completes Test and Vet.
+- [ ] Fix any reported test/vet failures.
+- [ ] Continue affine Stitch edge continuity and filterRes SVG fixture coverage.
