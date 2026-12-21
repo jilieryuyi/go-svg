@@ -1490,3 +1490,11 @@
 - Commit: `d677497b83d4fe794adf5f3a19cdf2f8335b9ec6`. No production changes or new test files.
 - Exact-head Actions lookup returned no push run; combined status has no checks. Go Test/Vet and independent renderer remain unverified.
 - Progress: test authoring 100%; Go Test 0%; Vet 0%; independent renderer 0%; protocol acceptance 0% for this increment.
+
+
+## 2026-12-21 — L2541 empty and degenerate objectBoundingBox defaults
+
+- Added four grouped cases in `TestSVGFilterObjectBoundingBoxPartialDefaultsEmptyAndDegenerate`: empty input with explicit/omitted components, plus zero-width target geometry with explicit/partial primitive bounds.
+- Commit: `46ca88e0cbdf904fd7c95caaaec2dd5aed295ebb`. Test-only change; no new test file.
+- Exact-head Actions lookup returned no push run; combined status has no checks. Go Test/Vet and independent renderer remain unverified.
+- Progress: test authoring 100%; Go Test 0%; Vet 0%; independent renderer 0%; protocol acceptance 0% for this increment.
