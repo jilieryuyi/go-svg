@@ -326,8 +326,20 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle) 
 	if owner == nil || owner.surface == nil {
 		return nil, errors.New("SVG background snapshot source is unavailable")
 	}
+	// Creating the owner's lazy surface is part of this snapshot operation:
+	// if the second allocation fails, roll the first one back as well. A
+	// failed snapshot must not leave a newly allocated empty backdrop (or a
+	// generation bump) visible to the caller's retry.
+	createdOwnerSurface := owner.release != nil && owner.surface != nil
+	ownerGeneration := owner.generation
 	surface, release, err := b.allocate(bounds)
 	if err != nil {
+		if createdOwnerSurface {
+			owner.release()
+			owner.release = nil
+			owner.surface = nil
+			owner.generation = ownerGeneration
+		}
 		return nil, err
 	}
 	copyBounds := bounds.Intersect(owner.surface.Bounds()).Intersect(surface.Bounds())
