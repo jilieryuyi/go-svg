@@ -1919,3 +1919,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 扩展既有 `TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails`：在第一个兄弟已成功发布后，记录父级 Background generation；第二个兄弟因非法矩形渲染失败后，除继续验证可见目标与父级像素不变外，额外断言 generation 不变。该用例也验证前一兄弟已完成的发布不会被后续失败撤销。
 - 测试提交：`f48fe84a`。这是对上一轮捕获事务回滚的补充保护，不改变生产行为；当前 Actions 仍需针对最新提交确认，未执行本地 Go 测试。
 - 状态：新建 owner 失败回滚、既有 owner 失败保留均已有定向断言；下一阶段继续定位 Filter 重试与 feImage 临时资源预算问题，优先选择能建立确定性根因的最小复现。
+
+
+### 修正 BackgroundImage 重试测试的依赖图 — 2026-12-22
+
+- 追查旧 CI 中 `TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure` 的“重试输出未更新”失败。根因是测试在重试前将两个 primitive 截断为一个，但第一个 primitive 带有 `result="first-image-read"`，它原本是为第二个 primitive 提供输入的中间结果。截断消费者后，该命名结果变成不再被引用的非主依赖节点，`svgFilterPrimaryPrimitiveIndices` 会将其排除；第二次调用因此没有执行该 primitive，目标画布保持原值。这不是 BackgroundImage 快照缓存陈旧的证据。
+- 已修正既有测试：保留完整两级 primitive 依赖链；只在重试前释放额外 4 像素的模拟预算，使重试能够分配第二个 primitive 输出；断言完整链条成功执行且读取变更后的绿色 backdrop。测试后恢复模拟预算计数。未改动生产代码。
+- 修改提交：`df32ca57`。这项修正避免通过删除依赖消费者来“制造”重试成功，从而错误地把一个已断开的滤镜图当作仍在执行的滤镜图。
+- 旧失败日志来自历史 SHA b345657d，不能代表当前 HEAD。最新回归测试提交需等待其 Actions 验证；本地 Go 测试仍未执行。
+- 状态：该重试测试的失败原因已定位为测试 fixture 的依赖图断开，并已修正；feImage 多层预算、Pattern 缓存失效和 filterRes 采样问题仍是独立待办，不能据此视为已解决。
