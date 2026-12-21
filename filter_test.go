@@ -58483,3 +58483,54 @@ func TestSVGFilterPrimitiveRegionDegenerateInputAndSingularTransform(t *testing.
 		})
 	}
 }
+
+
+// L2550: an input subregion removed by the non-origin filter clip is empty
+// before inverse mapping, so partial primitive defaults must not revive it.
+func TestSVGFilterPrimitiveRegionEmptyAfterNonOriginFilterClip(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "30", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	viewport := image.Rect(0, 0, 200, 160)
+	filterRegion := image.Rect(80, 60, 140, 120)
+	singular := matrix{a: 1, d: 0}
+	cases := []struct {
+		name  string
+		input image.Rectangle
+		attrs map[string]string
+	}{
+		{
+			name: "input lies before non-origin filter region",
+			input: image.Rect(10, 10, 40, 40),
+			attrs: map[string]string{"x": "0"},
+		},
+		{
+			name: "input lies beyond non-origin filter region",
+			input: image.Rect(150, 130, 180, 150),
+			attrs: map[string]string{"width": "50"},
+		},
+		{
+			name: "empty input with all primitive components omitted",
+			input: image.Rectangle{},
+			attrs: map[string]string{},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feOffset", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, filterRegion, tc.input, target, filter, primitive,
+				singular, nil, 200, 160,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if !got.Empty() {
+				t.Fatalf("clipped empty input produced primitive region %v, want empty", got)
+			}
+		})
+	}
+}
