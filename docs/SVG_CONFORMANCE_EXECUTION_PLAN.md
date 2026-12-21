@@ -1272,3 +1272,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Run #19012 (older SHA `8755ec3`) completed with the same 3,061 failure records / 1,583 top-level tests as #19011. This is the pre-feImage-fix baseline and shows that the broad failures are not introduced by the feImage work.
 - W3C SVG 1.1 Second Edition §15.14 specifies 3×3 Sobel kernels, with distinct interior/edge/corner kernels, and defines `dx`/`dy` from `kernelUnitLength` in current filter units: https://www.w3.org/TR/SVG11/REC-SVG11-20110816/#feDiffuseLightingElement . The affine edge behavior must be reconciled with these exact matrices before implementation changes.
 - Exact-head #19016 is queued; no pass claim.
+
+## L2603 — Production affine Lighting path: three verified regressions
+
+- `filter.go` does call `renderLightingLattice` for both `feDiffuseLighting` and `feSpecularLighting`; this is the active production path, not dead code.
+- #19012 confirms failures in `TestSVGFilterLightingRotatedSobelKernelAtAllImageEdges`, `TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges`, `TestSVGFilterLightingLatticeNormalIsInRasterDeviceFrame`, `TestSVGFilterSpotLightLatticePixelFactorMatchesRasterOnIdentityGrid`, and `TestSVGFilterLightingProductionPathUsesAnisotropicFilterRes`.
+- Separate acceptance gates: (a) affine Sobel gradient mapped back to raster/device normal, (b) identity-grid point/spot sample equivalence, (c) Diffuse output alpha=1 and strict primitive-region clipping after lattice resampling.
+- SVG 1.1 Second Edition §15.14 explicitly specifies resampling to the `kernelUnitLength` implicit grid when misaligned with `filterRes`, Sobel filtering, then resampling back; exact kernels/factors are enumerated in the Recommendation: https://www.w3.org/TR/SVG11/REC-SVG11-20110816/#feDiffuseLightingElement .
+- Status: root-cause clusters isolated; code fix and exact-head validation pending.
