@@ -1842,3 +1842,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added cases to the existing turbulence test group: `numOctaves="-0"` and `"+2"` are valid signed integer forms; `"1.5"` is invalid because the attribute type is integer.
 - Commit: `8f47862484790559358ae90506e34b76bb731789`. No new test file or production code change.
 - Exact-source CI is pending; no local test pass claimed.
+
+
+## 2026-12-21 — feTurbulence filterRes offset safety
+
+- Fixed a validation gap: `mapSVGFilterTurbulenceToRaster` checked frequency against raster bounds but did not include `offsetX/offsetY` in the coordinate range. Since sampling uses `(pixel + offset) * frequency`, large translations could bypass the lattice-index safety check.
+- Coordinate validation now takes axis-specific min/max and the mapped offset; it guards upper integer overflow and prevents coordinates falling below the `PerlinN` origin used by the integer lattice lookup. Normal base-frequency parsing uses the same axis-aware helper.
+- Added grouped regressions in `filter_test.go`: regular positive offset accepted; -4096 boundary accepted; -4097 rejected; huge positive offset rejected; unsafe filterRes translation rejected.
+- Commits: `0206bcf8f39f0e84b044256c5e3c79deec872d12`, `b30e866ce76a951c3ae3fbae8263a7514a241485`.
+- Validation: latest code has been pushed to main; exact-source CI is pending. No local test pass claimed. Continue with StitchTiles and independent reference vectors.
