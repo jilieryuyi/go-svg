@@ -1734,3 +1734,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - #19038 failed on its old source SHA; it cannot validate the newer nested viewport fix or the latest affine/test changes. #19041 is the current validation run for source SHA `5e57f8f2` and remains pending with no job yet.
 - Keep REC-01 and REC-03 open. Do not count older failure logs as evidence that later fixes failed or passed.
+
+
+### REC-04 follow-up — feMerge subregion assertion audit (2026-12-22)
+
+- #19038 log showed the outside-subregion pixel as premultiplied `RGBA(128,0,0,128)`, exactly representing the original 50%-opacity red backdrop. The old assertion incorrectly expected an unassociated red channel of 255 from `image.RGBA.RGBAAt`. Corrected the existing `background_test.go` assertion to compare premultiplied values; no renderer change.
+- Keep REC-04 open: static Pattern retry, nested cache ownership/generation, and backdrop refresh failures remain unresolved. This correction must pass a new exact-head CI run before being accepted.
