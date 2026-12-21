@@ -5484,12 +5484,13 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Both tests remain unexecuted pending CI capacity; no production change or conformance-complete claim is made.
 
 
-## SVG 2 use viewport sizing — CSS math integration (2026-12-22)
+## SVG 2 use geometry CSS applicability correction (2026-12-22)
 
-- Added `TestUseSymbolStylesheetCSSMathDimensionsMatchExplicitViewport` in existing `use_test.go`.
-- Verifies stylesheet-computed `calc(50% - 10px)` and `min(50%, 20px)` dimensions are used for a referenced symbol viewport and produce the same raster as explicit 40×20 dimensions.
-- This is integration evidence for the SVG 2 use width/height geometry properties and CSS computed-value path; it does not establish complete `use` conformance.
-- Await focused/full test, vet, and exact-head CI.
+- Supersedes the earlier, incorrect “CSS math integration” entry below: the current SVG 2 Candidate Recommendation explicitly states that `use` has width/height attributes but does **not** accept width/height as CSS properties; CSS declarations with those names are ignored. The Geometry Properties chapter limits CSS `x`/`y` applicability to `svg`, `rect`, `image`, and `foreignObject`, not `use`.
+- Source: W3C SVG 2 CR, §7.6–7.8 and Document Structure / `use`: https://www.w3.org/TR/2026/CR-SVG2-20261006/single-page.html
+- Reverted the unsupported `use` inclusion in `svgGeometryCSSPropertyApplies`; XML `x`, `y`, `width`, and `height` attributes remain supported and continue to drive the instance geometry.
+- Reworked existing `use_test.go` cases to assert stylesheet/inline CSS geometry is ignored on `use`, while XML dimensions, percentage dimensions, absolute units, negative-dimension handling, nested viewports, bounds, and transforms remain covered. Tests stay in the existing module file.
+- This is a standards correction, not a claim of full SVG 2 conformance. Exact-head CI and full test/vet execution remain pending.
 
 
 ## SVG 1.1 enable-background — rotated nested viewport test probe correction
