@@ -1867,3 +1867,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `TestRenderTurbulenceStitchRepeatsAtNonzeroTileOrigin` to existing `filter_test.go`. Cases cover nonzero tile origin, fractional positive/negative offsets, one and four octaves, and equality across horizontal/vertical tile periods and boundary samples.
 - No production code change; implementation matched the reference recurrence in this audit. Commit: `64a80ad6c4345469edab128b3b45f42bf54137c6`.
 - Validation: exact-source CI pending; no local Go test pass claimed. This closes only a focused periodicity regression slice.
+
+
+## 2026-12-21 — feTurbulence negative/fractional lattice-origin boundaries
+
+- Verified that the renderer's `PerlinN` offset makes truncating float-to-int equivalent to floor only while the lowest sampled coordinate stays nonnegative after the offset. The safety check accounts for the highest octave multiplier.
+- Added grouped exact-boundary and one-ULP-below cases for four-octave integer frequency and three-octave fractional frequency in `filter_test.go`.
+- No production change; the current guard passed source-level arithmetic review. Commit: `dc876ce9be846f4e90cffdcd24c90f7306d8b803`.
+- Validation: CI pending; no local Go test result claimed. Continue independent reference vectors and end-to-end filterRes/stitch coordinate tests.
