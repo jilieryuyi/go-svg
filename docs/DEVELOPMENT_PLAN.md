@@ -470,3 +470,9 @@
 - 复查 `engine.go` 时又发现一条过时注释仍声称 `<use>` 接受 CSS width/height；已改为明确 `use` 与 `symbol` 只保留 XML width/height 属性，不接受同名 CSS 属性，`use` 的 x/y 也为 XML-only。提交 `bad031ba1d3b1babb572e8efa37bbe00292033c2`。这是注释修正，不改变执行逻辑。
 - 最新 HEAD 精确 SHA `bad031ba1d3b1babb572e8efa37bbe00292033c2` 对应 Run #19233（ID `50911473869`）为 **pending**，Jobs 列表为空。Run #19232（测试提交 `7475c9d`）检查时仍 pending；更早运行多次 cancelled。
 - 因而 DEV-024 的 CSS applicability 测试和 DEV-025 的 Stitch 默认区域测试均尚未得到运行证据；当前 focused/full tests、vet、CI 均保持 0% 验收，不得提升覆盖率。
+
+#### DEV-025 注释一致性复核（2026-12-22）
+
+- 对 `filter.go` 与 `filter_test.go` 再次检索所有 feTurbulence “input subregion / inherits input” 表述，发现测试函数头部仍保留旧语义注释，和已修订的测试名及实际 filter-region 对照值冲突。
+- 已在原有 `filter_test.go` 将该注释改为：无输入的 feTurbulence 默认使用完整 filter region，且与更小的 filter output clip 分离。未新增文件、未改生产行为。提交 `4249a15b4060cc3113714e1e76f07bf3e41561ad`。
+- 对该精确测试提交的 Actions Run #19234（ID `50911745716`）为 **pending**，尚无 Test/Vet job 结果；此前 Run #19233（ID `50911473869`）同样 pending 且 Jobs 为空。当前测试执行证据仍为 0。
