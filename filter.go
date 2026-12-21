@@ -1898,6 +1898,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					// A symbol is a reusable template. feImage's use-like
 					// reference establishes a viewport sized by the primitive.
 					clone := *target
+					clone.selectorName = target.name
 					clone.name = "svg"
 					clone.attrs = make(map[string]string, len(target.attrs)+4)
 					for key, value := range target.attrs { clone.attrs[key] = value }
