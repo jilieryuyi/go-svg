@@ -1186,3 +1186,12 @@ Last updated: 2026-12-21
 - SourceGraphic lifetime: budget fixtures that expect allocation after the last SourceGraphic consumer may be stale after early release. Verify dependency liveness before changing fixtures; do not undo correct release behavior to satisfy outdated budget expectations.
 - Progress: CI triage evidence captured; production repair **0%**; exact-head validation for #18792 **pending**; Filter Effects conformance **not complete**.
 - Next: isolate the 2×2 BackgroundAlpha output mismatch; then repair only demonstrated snapshot/raster/compositing defects and update budget tests whose assumptions are proven obsolete.
+
+
+## L2575 — Transform coordinate and affine inverse fixes (2026-12-21)
+
+- CI #18792 source SHA `4fa9eaaa569104818f54350141363ee38e937fc0`: Test **failed**, Vet **passed**.
+- Confirmed failures: percentage/length transform-origin values were scaled twice; affine inverse accepted NaN translation.
+- Committed fixes: `2356d698` (`transform.go`), `31a7eed4` (`engine.go`). Existing grouped tests cover the cases; no test files added.
+- Validation status: no local test execution available in this GitHub editing workflow; exact-SHA CI for new commits pending. Do not mark complete until CI.
+- Remaining high-priority failures from #18792 include unsupported direct `symbol`, `<use>` viewport behavior and context paint/Pattern issues. Continue investigating these independently.
