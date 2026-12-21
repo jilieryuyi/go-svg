@@ -1019,3 +1019,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Checked the implementation in `filter.go` against the current W3C Filter Effects Level 1 definition: absent `no-composite`, feBlend combines the selected blend mode with Source Over; when the attribute is present, it omits alpha compositing. The W3C note explicitly identifies BackgroundImage as a common reason to use `no-composite`. This supports the test expectation correction in `e0829dbd`, not a renderer code change.
 - Audited existing grouped `filter_test.go` coverage: it already exercises all supported blend modes across sRGB/linearRGB, several source/backdrop alpha pairs, both compositing modes, non-overlapping bounds, and zero-alpha arithmetic intermediates. Do not duplicate these cases in new test files.
 - CI #18817 (`50762506355`, job `156645121328`) remains `queued`; GitHub reports no steps and no logs, so the updated test expectations have not yet been executed. No source runtime change is justified until exact-HEAD tests run.
+
+
+## 2026-12-21 — Exact-HEAD validation started
+
+- CI #18817 (`50762506355`) has advanced from queue to execution for source commit `e0829dbd029ba0f4786b8946014911204ed330ee`: checkout and Go setup passed; `go test ./...` is currently running; Vet has not started. Keep the acceptance gate open until both steps finish.
+- Reviewed the exact test-only diff. Five Background/Filter pixel assertions and their explanatory comments changed; no production renderer files changed. One diagnostic string in the chained-input test still contains its former expected-value wording and should be corrected in a follow-up after this run completes, so the in-flight CI remains attributable to one source revision.
