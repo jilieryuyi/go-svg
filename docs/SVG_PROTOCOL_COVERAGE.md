@@ -16418,3 +16418,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added grouped cases for negative percentage origins, oversized percentages, negative width, negative height, and zero height in `filter_test.go`.
 - Negative origins remain valid coordinates and are clipped to the viewport; non-positive extents yield empty regions.
 - Test commit: `0c10df8085d83c49a30bd27d0ed76bec8a567a13`. Execution and normative conformance remain unverified.
+
+
+
+## 2026-12-21 — L2553 affine objectBoundingBox primitive bounds
+
+- Added grouped coverage for objectBoundingBox primitive subregions transformed through reflection, non-uniform scale, skew, and translation, including negative origins, oversized extents, and subpixel outward rounding.
+- Test commit: `3e434fd32aec625637b62e4290ff1c8eade070e1`.
+- This is authored regression inventory only. Exact-head Go Test/Vet, independent-renderer comparison, and normative clause acceptance are pending; no SVG protocol conformance credit is assigned yet.
