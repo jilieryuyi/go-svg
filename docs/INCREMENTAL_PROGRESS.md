@@ -1985,3 +1985,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added rejection cases for zero/negative axes, malformed separators, excess components, unit suffixes, NaN/Infinity, overflow, and underflow.
 - Kept coverage in filter_test.go; no new test file and no production parser changes.
 - Actions validation for this combined development head is pending.
+
+
+## 2026-12-21 — feConvolveMatrix anisotropic filterRes full-raster oracle
+
+- Strengthened TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes: instead of checking one interior pixel, it now checks every public Render output pixel against the independently rendered unfiltered source shifted by the analytically derived device-space kernel offset (+2,+6).
+- The full comparison also asserts transparent output along the none-edge boundaries, catching phase, anisotropic scale, output restoration, and clipping regressions.
+- Test remains grouped in filter_test.go. No production changes or new test files.
+- The prior Actions run for 85f26ec is still queued; the new combined HEAD will require its own Actions validation.

@@ -56700,9 +56700,20 @@ func TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes(t *testing.T) {
 	}
 	plain, filtered := render(false), render(true)
 	// Target scale=(2,3), filterRes scale=(2,3), and KUL=(1,2).
-	// The second kernel tap is (+2,+6) in device space.
-	if got, want := filtered.RGBAAt(2, 3), plain.RGBAAt(4, 9); got != want {
-		t.Fatalf("anisotropic filterRes convolution sample = %#v, want source pixel at (4,9): %#v", got, want)
+	// The second kernel tap is (+2,+6) in device space. Check the
+	// complete output, including the transparent none-edge boundary,
+	// rather than a single interior sample.
+	for y := 0; y < filtered.Bounds().Dy(); y++ {
+		for x := 0; x < filtered.Bounds().Dx(); x++ {
+			want := color.RGBA{}
+			if x+2 < plain.Bounds().Dx() && y+6 < plain.Bounds().Dy() {
+				want = plain.RGBAAt(x+2, y+6)
+			}
+			if got := filtered.RGBAAt(x, y); got != want {
+				t.Fatalf("anisotropic filterRes convolution pixel (%d,%d) = %#v, want shifted source pixel (%d,%d) = %#v",
+					x, y, got, x+2, y+6, want)
+			}
+		}
 	}
 }
 

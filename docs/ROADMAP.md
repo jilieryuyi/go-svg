@@ -1136,3 +1136,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [x] Cover non-positive values, malformed lists, excess components, suffixes, non-finite values, overflow, and underflow.
 - [ ] Validate the accumulated main HEAD with GitHub Actions Test and Vet.
 - [ ] Continue independent sampling checks for KUL combined with fractional filterRes.
+
+
+## 2026-12-21 — anisotropic feConvolveMatrix raster verification
+
+- [x] Upgrade the anisotropic filterRes + kernelUnitLength public-render regression from one sample to a full-raster expected-output comparison.
+- [x] Check both shifted source samples and transparent none-edge boundaries at every output pixel.
+- [ ] Validate accumulated main HEAD with GitHub Actions Test and Vet.
+- [ ] Continue independent coverage of transformed sampling phase and edge extension.
