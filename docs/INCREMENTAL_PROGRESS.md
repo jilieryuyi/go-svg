@@ -2832,3 +2832,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Confirmed the existing module-grouped test suites cover nested SVG overflow/clip semantics, extensive ClipPath geometry and resource isolation, Lighting/Sobel edge behavior, and BackgroundAlpha/filterRes cases. No additional test file was created in this review.
 - The #19018 failure baseline cannot validate or reject the two newer fixes because it predates them. Wait for #19021 before accepting either fix; then use its actual failing assertions to choose the next implementation slice.
 - Coverage accounting unchanged: no clause newly completed; overall protocol coverage remains unquantified.
+
+
+## L2613 — Fix simultaneous BackgroundImage and BackgroundAlpha inputs (2026-12-21)
+
+- #19021 finished: `go test ./...` failed with 2,891 failure records; `go vet ./...` passed. `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` still returned transparent output; `TestNestedSVGClipAutoDoesNotOverrideOverflowVisible` was not listed among failures.
+- Root cause found: `filter.go` used `else if` for BackgroundAlpha, skipping alpha materialization whenever BackgroundImage was also requested. SVG filters can consume both inputs in one filter graph.
+- Changed the two materializations to independent conditions. Existing regression in `background_test.go` covers this exact combination and remains grouped with Background tests.
+- Commit: `2b9e454287b4a118222b405598cafe6f0e3224af`. Validation pending on the new exact source SHA; no passing claim yet.
