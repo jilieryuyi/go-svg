@@ -1389,3 +1389,11 @@
 
 - Run #18723 (prior symbol overflow test SHA) and Run #18724 (initial CSS-selector test SHA) were cancelled before test execution when superseded.
 - Final CSS-selector test SHA `f63dded` maps to Run #18725; its test job is queued. No Test/Vet result is available.
+
+
+## 2026-12-21 — L2529 feImage Symbol CSS selector identity
+
+- Root cause identified: the feImage Symbol adapter renames the clone to `svg`; the CSS selector engine was matching on the adapted name instead of the source Symbol element type.
+- Added a retained selector identity on internal nodes and used it for CSS type selector matching, namespace-qualified type selectors, and `:nth-of-type` sibling comparisons. Rendering still sees the adapted `svg` viewport node.
+- Added a regression test comparing `symbol { overflow: visible }` against explicit `overflow="visible"`. Commits: `345aae4` (engine), `202602a` (filter).
+- Exact-head CI Run #18727 is queued; no Test/Vet pass is claimed. Independent browser comparison remains pending.
