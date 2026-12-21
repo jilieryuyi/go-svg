@@ -691,3 +691,10 @@
 - Implementation commit: 7eb30770.
 - Validation pending exact-SHA CI; existing grouped regressions TestFeImageNestedSVGUsesContextualPatternContent and TestFeImageNestedContextualPatternFilterReadsBothBackgroundInputs exercise the affected paths. Do not mark complete until CI passes.
 - Prior linearRGB commits 9f6378e8 and 46efe83b remain under CI validation.
+
+
+## L2587 — Isolate feImage nested-SVG viewport regression (2026-12-21)
+
+- Added TestFeImageNestedSVGFragmentUsesPrimitiveViewport to background_test.go. The fixture references a 2x2 nested SVG fragment through a 4x4 feImage viewport and asserts that all destination pixels are painted, proving the referenced SVG root is instantiated at the primitive viewport rather than its definition-time geometry.
+- Test commit: ecde1f68; implementation commit: 7eb30770.
+- Exact-SHA CI pending. Existing contextual Pattern/Background tests remain the broader regression set.
