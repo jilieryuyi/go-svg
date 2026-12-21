@@ -3309,3 +3309,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 代码提交：a5a977ac1613b34e0b508824372fac095df20e9f（修复不可用 Background child canvas 隔离）；00127c83bf090f6e634d07bf3490cc3f48e95a4a（新增回归测试）。
 - Run #19068（SHA 1412cf17）已被取消，Run #19065（SHA 318f3508）仍 queued；最新代码测试提交触发 Run #19070（ID 50865394624，SHA 00127c83bf090f6e634d07bf3490cc3f48e95a4a），当前 Pending。Run #19069（仅生产代码 SHA a5a977ac）已取消。待 Run #19070 实际创建 Test/Vet jobs 后验证。
 - 本轮没有本地 Go 测试执行结果。该修正尚未得到 CI 证实；历史 Run #19064 失败日志只作为根因线索，不代表本轮代码结果。SVG 协议覆盖 100% 目标仍未完成。
+## L2833 — unavailable Background snapshot allocation rollback regression（2026-12-22）
+
+- 在现有 background_test.go 集中新增 TestUnavailableBackgroundSnapshotSecondAllocationFailureRollsBackLazyCanvas，不新增测试文件。
+- 测试使用 unavailable (regionValid=false) 的 nearest new Background scope，并将临时像素预算设置为只容纳一张 2×2 surface：snapshot 操作先 lazy 创建 child-paint canvas，随后第二张 snapshot surface 分配必须失败。
+- 断言失败后仍保持原 Background frame 与 unavailable 状态；本次创建的 owner canvas/release 被完整回滚；generation 恢复原值；像素预算恢复到调用前基线。该测试补齐上一轮新语义的失败路径，与成功路径 TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas 配套。
+- 测试提交：11c80d61e146696cadfc26b0d8b004955fe5983c。该提交触发新的 Go workflow；精确 SHA 的 Test/Vet 结果待查询。没有本地测试执行证据。
