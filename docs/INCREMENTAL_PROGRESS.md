@@ -2951,3 +2951,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI #19027 (`50842695024`, tested commit `e3a9440`) completed with Test failure; Vet succeeded. The BackgroundImage repeated-read regression still returns transparent output at all three checkpoints, and the retry test still retains the previous destination pixel. Numerous independent Background/feImage/Pattern/Use and geometry suites also fail.
 - The added frame/dependency assertions were not present in #19027's tested commit; they are in subsequent commits. CI #19028 (`50843781225`) was cancelled when superseded. The latest diagnostic test commit `63f5f00` is #19029 (`50844217064`), currently pending.
 - Root cause remains unproven; do not make a speculative production patch or mark conformance complete.
+
+
+## L2628 — Exact-main CI #19027 and SourceGraphic probe tracking (2026-12-22)
+
+- Confirmed Run #19027 (`50842695024`, tested SHA `e3a9440cd68e9da200e69223432b0a60b3800943`) completed with **Test failure; Vet passed**. The new nested unavailable Background-scope tests were included, but the existing repeated BackgroundImage staged outputs remained transparent and the retry regression retained the prior destination pixel. Other Background/feImage/Pattern/Use and geometry failures remain independently open.
+- Run #19028 (`50843781225`, SHA `4d12af2911c75063566ea4e222293862bb1b4b51`) was cancelled/superseded; it provides no test verdict.
+- Run #19029 (`50844217064`, exact test SHA `63f5f0066d2f828e568abc29d21fbc3e1622c1b8`) is in progress at the latest poll. The Test step is running; Vet is pending. This commit adds an independent render of the target subtree into the existing grouped `filter_test.go` regression, checking opaque SourceGraphic pixels before the actual filter invocation.
+- Diagnostic boundaries are now: active Background frame → primary dependency graph → independent SourceGraphic target rendering → Background input materialization / primitive result. The completed #19027 predates the last two diagnostic assertions and cannot determine their outcomes.
+- No production change is made without an observed failing boundary. Keep pixel, allocation-budget, and cleanup assertions strict; no test file added. Next: inspect #19029 logs, identify the first failing boundary, fix only the demonstrated cause, then run exact-head CI again.
+- Plan status: CI-1 green baseline **0% accepted / in progress**; Background/Filter diagnosis **in progress**; protocol acceptance and global percentage **unchanged / unquantified**.
