@@ -970,3 +970,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This isolates the two resampling stages from the transformed geometry-edge mask. It is a diagnostic guard, not a fix for the composed-affine 164-vs-192 failure; the end-to-end expected alpha remains 192 and is unchanged.
 - CI #18989 for `a55856e` remains queued. The new test is committed at `0fa88c9` and awaits its own CI run.
 - **Next:** use the exact-head CI result to verify this control test, then add a stage-specific affine-mask sample test before changing the interpolation or backdrop-capture algorithm.
+
+
+## L2624 — Fix premature temporary-budget assertion in BackgroundAlpha control test (2026-12-21)
+
+- The L2623 control test scheduled both temporary-surface releases with `defer`, then inspected `budget.usedPixels` before either deferred callback could execute. The assertion therefore measured live allocations rather than post-cleanup state.
+- Corrected the existing `background_test.go` test to register idempotent `t.Cleanup` fallbacks and explicitly release both surfaces before the zero-budget assertion. The test now verifies the intended invariant while preserving cleanup if an earlier assertion or allocation fails.
+- Commit: `07ecfd0`. Production code and pixel expectations are unchanged.
+- **Status:** test correction committed; exact-HEAD CI pending. No conformance credit is awarded until Test and Vet execute successfully.
+- **Next:** validate exact HEAD, then add an alpha step-edge fixture that asserts source-to-filterRes samples and filterRes-to-device samples separately for the transformed-region investigation.
