@@ -238,7 +238,7 @@ func TestSVGFilterFloodPropertiesUseCSSInvalidValueFallbackAndClamping(t *testin
 	shadow := &svgNode{name: "feDropShadow", attrs: map[string]string{
 		"flood-color": "red", "flood-opacity": "25%",
 	}}
-	if got := computedSVGFilterFloodColor(shadow); color.NRGBAModel.Convert(got) != color.NRGBA{R: 255, A: 255} {
+	if got := computedSVGFilterFloodColor(shadow); color.NRGBAModel.Convert(got) != (color.NRGBA{R: 255, A: 255}) {
 		t.Fatalf("feDropShadow flood-color = %#v, want opaque red", got)
 	}
 	if got, err := computedSVGFilterFloodOpacity(shadow); err != nil || got != 0.25 {
