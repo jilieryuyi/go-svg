@@ -1477,3 +1477,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Extended the convolution numeric audit beyond simple coefficient/divisor scaling. Added a focused regression using opposite-sign `1e308` coefficients and an opaque two-pixel source to verify cancellation, coefficient rotation order, duplicate-edge sampling, and `preserveAlpha` output.
 - Kept the test in the existing consolidated `filter_test.go`; no additional test file was introduced.
 - **Status:** regression committed. The prior CI run (#18916) was still queued at last inspection; this new commit has not yet returned a CI run result. Full test execution remains unverified.
+
+
+
+## L2563 — Exact-head CI compile repair and next Filter Effects work (2026-12-21)
+
+- Current work remains on `main`. CI #18981 for `b94fc0b` failed at compilation in both Test and Vet: `parentTransform` was declared in the wrong function scope; obsolete filter-paint locals also remained in that older checkout.
+- The filter-paint locals were removed in `9bf8861`; the remaining parent-transform declaration was moved into `renderNode` in fix commit `65f32a1`.
+- **Plan status:** CI compile diagnosis — complete; source correction — committed; exact-head Test/Vet — pending. `feConvolveMatrix` implementation inventory remains audited but not accepted; execution and independent-renderer evidence remain open. Morphology affine behavior and `feDisplacementMap` transform support remain active protocol workstreams.
+- **Next:** verify CI on exact SHA `65f32a1`; continue the Morphology affine oracle and resource-budget cases, then close the affine `feDisplacementMap` clause matrix. Do not publish a global coverage percentage until the S0 normative denominator is stable and evidence gates are met.
