@@ -962,3 +962,11 @@ Last updated: 2026-12-21
 - L2547 Run #18747 (ID `50712507620`) was pending before this later push; recheck its final state. L2548 exact-head CI result is pending discovery.
 - L2548: authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Overall SVG protocol 100% coverage is not achieved.
 - Next: singular/non-invertible transforms, empty input, degenerate input, and filterRegion clipping edge cases.
+
+## 2026-12-21 — L2549 development checkpoint
+
+- Active branch: `main`; latest code-bearing commit: `b33ef0e705ea93e7bd5d9419093de91613dc85e7`.
+- Added five degenerate-input/singular-transform cases to existing `filter_test.go`; no new test file or production change.
+- L2548 Run #18748 (ID `50712625843`) was in progress at last check. It targets the previous code SHA and does not validate L2549.
+- L2549: authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open. Overall SVG 100% coverage is not achieved.
+- Next: objectBoundingBox degenerate inputs with non-origin filter clipping, then normative primitive subregion/default/clipping cross-check.
