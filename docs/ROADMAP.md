@@ -656,3 +656,10 @@
 - Foreign-namespace children remain excluded from clip geometry and are skipped rather than reclassified as SVG.
 - Implementation commit: c033da85. Existing grouped regression in background_test.go is reused; no new test file.
 - Validation: CI for c033da85 is pending. #18797 for 0cee7a56 remains the first validation run for SourceGraphic allocation optimization; it is still in progress at the latest poll.
+
+
+## L2583 — CI tracking for ClipPath namespace fix (2026-12-21)
+
+- Exact-SHA CI #18798 for c033da85 is running; its Test job is pending at the latest poll. Do not count it as validated yet.
+- CI #18797 for 0cee7a56 remains in progress with its Test job still running. Its BackgroundAlpha budget/retry outcomes are not yet available.
+- Current next action: inspect both exact-SHA runs when they complete, verify the targeted existing regressions first, then use the remaining failures to select the next minimal SVG conformance fix.
