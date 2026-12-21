@@ -3270,3 +3270,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 代码提交：ee4fb8bc91a303d22181af62e1ef9a3ff8935156（往返测试）；fc7d7060dea4e66f2b052521049051da19433dcc（恢复阶段边缘采样）；ffcd036f3c0ffb402d6472ea6e91f8f352f2a51b（输入阶段边缘采样）。
 - CI：Run #19060，ID 50863069964，head SHA ffcd036f3c0ffb402d6472ea6e91f8f352f2a51b，状态 Pending；当前 jobs 列表仍为空，Test/Vet 尚未开始。Run #19057 也仍为 Pending 且无 jobs。没有本地 Go 测试结果，故本修复与新增用例均标记为待 CI 验证，不能声称通过。
 - 下一步：读取 Run #19060 的 Test/Vet；若 round-trip 用例或既有仿射用例失败，按实际失败像素继续定位。若通过，再检查 filterRes 背景输入、feImage 和 Pattern 的独立失败项。协议覆盖 100% 目标仍未完成。
+
+## L2829 — 按 Run #19056 失败日志校正 Background 测试与 inherit 计算（2026-12-22）
+
+- 读取 Run #19056（ID 50861820977，SHA f48fe84ace5a4865a6d09763316111646765fac6）的完整 Test 日志：Test 失败、Vet 通过。该 SHA 早于 filterRes edge-clamp 修复及部分后续 fixture 修正，不能作为当前 HEAD 的最终判定。
+- 识别出 Background capture 失败测试与后续原子回滚语义冲突：renderNodeWithBackgroundCapture 在本次新建 owner surface 后，若 foreground layer 分配或子树渲染失败，会释放本次 surface 并恢复 generation。旧测试仍要求失败后保留空 surface，且另两个失败用例直接对 nil surface 调用 RGBAAt 导致 panic。已在 enable_background_test.go 中将这些断言改为检查未提交 surface 不保留、capture owner 恢复、临时像素预算回到调用前基线；层分配失败测试也明确保留原有预算占用。
+- TestInvalidNewBackgroundDoesNotAllocateSurface 与既有语义注释及 TestInvalidNewScopeKeepsDirectChildInOwnCanvas 不一致：不可用的 new scope 仍需拥有 child-paint canvas，只是 Background 输入不可用。已将其改为 TestInvalidNewBackgroundOwnsChildCanvasWithoutExposingInput，验证 available=false、surface 尺寸、预算释放，不再要求跳过 child canvas 分配。
+- 修正 computedEnableBackground 的 inherit 处理：styleProperty 过去先按 svgNode.parent 解析 CSS-wide inherit；对于克隆/脱离 XML 父链的节点，会丢失 renderer 传入的活动 Background scope 值。现在对 enable-background 保留 inherit 关键字，由 computedEnableBackground 根据显式传入的 parent scope 解析。覆盖既有 TestComputedEnableBackground/explicit_inherit_copies_parent_new_region 断言。
+- TestApplySVGFilterSourceCloneRestoresBackgroundScope 原本使用默认 objectBoundingBox filter region，却检查 offset 后超出默认区域的像素。为隔离该测试真正目标（source clone 后 Background scope 恢复），fixture 现在显式设置 userSpaceOnUse 及完整 10×10 filter region，避免把默认区域裁剪误判为 scope 泄漏。
+- 本轮代码提交：bd61c1ace5e3e25f15323e26914363c9f9eb5bb1（失败回滚断言）；e7b0025e0003a657cfb4fc4ec373acfc90bbb238（inherit scope）；94c8ae82d9c67fee5e537881bd953486cf50203c（不可用 new scope child canvas fixture）；17eeec28fc77f88df76f0955e6bbbd3d56740f68（filter fixture region）。
+- 新代码提交触发 Run #19064（ID 50863693573），head SHA 17eeec28fc77f88df76f0955e6bbbd3d56740f68，当前 Pending；需等 job 实际启动后读取 Test/Vet。Run #19056 的其余失败包含 filterRes 仿射背景、feImage 预算/缓存、CSS selector/color parsing 等独立模块；按新 SHA CI 结果重新确认哪些仍存在，避免追修已被后续提交解决的旧失败。
+- 本轮没有本地 Go 测试执行结果；以上修改均待 CI 验证。SVG 协议 100% 覆盖仍未完成。
