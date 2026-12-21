@@ -3963,3 +3963,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19286（SHA 748ed6421e960d4a9f9970e6d78d5dc04f15f12e）仍 queued、无 job steps；最新 use host-level Mask parity 测试尚未执行验证。
 - 本轮状态：CI 失败已分类，DEV-034 诊断记录完成；源码修复 0%，聚焦测试/全量测试/Vet 当前 SHA 验证待完成。没有声称本地测试通过。
 - 下一步：先检查 #19286；然后优先复现 filterRes 失败，按模块拆分背景生命周期/预算、Clip/Mask、Use/viewport、XML 失败簇。测试继续集中在现有模块测试文件。
+
+
+## 2026-12-22 — DEV-034 源码路径复核
+
+- 检查了 filterRes raster context、BackgroundAlpha alpha-only raster sampler，以及 device↔raster 双线性重采样。两条路径均以 raster pixel center 映射回 device/user coordinates，再减 0.5 转为图像像素中心；BackgroundAlpha 专用函数重复实现了采样步骤。
+- 目前不能仅凭像素差异断定存在固定半像素偏移。更值得优先验证的是 nested SVG 复合仿射变换下，背景 frame 的 device-space capture region 与 filter region 的 user/device bounds 是否一致，尤其是 capture region clip 与 filterRes 重采样的边界组合。
+- Run #19286 仍 pending；job 157205708463 queued 且 steps 为空。当前 SHA 无测试/Vet 结论。本轮未修改生产代码，避免未经复现的坐标补偿。
+- 进度：CI 失败分类 100%；采样链路源码复核 100%；根因确认 0%；实现修复 0%；最新 SHA 全量验证 0%。
