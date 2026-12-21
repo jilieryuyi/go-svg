@@ -540,3 +540,10 @@
 - 提交：ec15149898351296173db2da28cc5a9945a03b7b。
 - 验收：夹具/断言一致性审查完成；focused/full go test ./...、go vet ./... 和精确 HEAD CI 尚待执行；不提升 XML/SVG 协议覆盖率。
 - 下一步：读取该提交触发的 Actions Test/Vet 结果；若仍失败，按最新日志继续定位和修复，开发不因 CI 失败停摆。
+
+
+#### DEV-027 CI 追踪（2026-12-22）
+
+- 测试修复提交 ec15149898351296173db2da28cc5a9945a03b7b 对应 Actions Run #19248（ID 50914105308）。复查时状态为 pending，Jobs 列表为空。
+- 该 run 是精确测试 SHA 的执行入口；尚无 focused/full Test 或 Vet 结果。后续 docs-only 提交不改变被测代码/测试 SHA。
+- DEV-027 当前验收：夹具一致性审查 100%；测试执行 0%；Vet 0%；exact-HEAD CI 0%；协议覆盖率不变。继续推进其他计划项，不等待该 run 才开始下一项；出现失败时按日志修复。
