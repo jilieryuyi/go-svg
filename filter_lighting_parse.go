@@ -188,7 +188,15 @@ func computedSVGFilterFloodOpacity(node *svgNode) (float64, error) {
 	case "inherit":
 		return computedSVGFilterFloodOpacity(node.parent)
 	}
-	return parseFilterAlphaValue(raw, 1)
+	value, err := parseFilterAlphaValue(raw, 1)
+	if err != nil {
+		// An invalid value produced after var() substitution is invalid at
+		// computed-value time. CSS treats it as unset; flood-opacity is
+		// non-inherited, so its initial value is 1.
+		return 1, nil
+	}
+	// Filter Effects defines the computed flood-opacity as clamped to [0,1].
+	return math.Max(0, math.Min(1, value)), nil
 }
 
 func isSVGFilterLightingColorWideKeyword(value string) bool {
