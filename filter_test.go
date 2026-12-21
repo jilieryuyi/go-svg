@@ -14455,6 +14455,7 @@ func TestParseConvolveMatrixKernelResourceAndNumericBoundaries(t *testing.T) {
 		divisor string
 		bias string
 		wantErr bool
+		wantPassThrough bool
 	}{
 		{name: "square kernel beyond former cap", order: "10", kernel: strings.Repeat("1 ", 99) + "1"},
 		{name: "non-square kernel beyond former cap", order: "12 9", kernel: strings.Repeat("0 ", 107) + "1"},
