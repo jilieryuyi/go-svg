@@ -16374,4 +16374,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added grouped regression cases in existing `filter_test.go`: percentage x/y positions include the active viewport origin; percentage lengths use viewport extents only; explicit user coordinates are not offset twice; output is clipped to viewport bounds.
 - Test commit: `5126ab9f272d79f623a801d647a12b9e28a743a9`; corrected the expected clipped maximum Y in `c83964f9c9f35a0a8533834da62fe424558be95e`.
-- Exact-head workflow lookup has not yet returned a run. Tests are authored but runtime, Vet, and independent-renderer evidence remain pending; no conformance credit is awarded.
+- A later lookup found Run #18744 (ID `50712111343`) for the preceding corrected test SHA `c83964f9`; it is in progress and does not validate later commits. Tests are authored but runtime, Vet, and independent-renderer evidence remain pending; no conformance credit is awarded.
+
+## 2026-12-21 — L2545 negative and non-uniform transform bounds
+
+- Added two cases in existing `filter_test.go` for negative X scale/reflection, non-uniform scaling, fractional outward rounding, and clipping of transformed bounds to the viewport.
+- Test commit: `e73953f2af4eabb5f2eb162477d46b0045fd9c25`. No production changes; authored only, exact-head CI/Vet and independent renderer checks pending.
