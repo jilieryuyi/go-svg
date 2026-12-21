@@ -1958,7 +1958,7 @@ func TestSVGFilterTurbulencePrimitiveFloatTileBoundsPreservesFractionalEdges(t *
 		{
 			name:      "shear",
 			transform: matrix{a: 1, b: 0.5, c: 0.25, d: 1},
-			want:      turbulenceTileBounds{minX: 0.5, minY: -1.5, maxX: 6, maxY: 6.5},
+			want:      turbulenceTileBounds{minX: 0.625, minY: -1.875, maxX: 11.28125, maxY: 11},
 		},
 	}
 	raster := floatBounds{minX: 1.25, minY: -2.5, maxX: 9.75, maxY: 6.125, valid: true}
