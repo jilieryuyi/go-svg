@@ -785,3 +785,10 @@
 - 测试提交 `348fa6bb49d224b243262a05d9b4af4dcbcb3ae4`：新增 `TestUseObjectBoundingBoxFilterTurbulenceIncludesPlacementExactlyOnce`，验证 objectBoundingBox filter/primitiveUnits 的 use 定位与显式平移 group 一致。
 - 当前验收：以上生产代码和回归用例已提交；尚无当前测试 SHA 的 Go Test/Go Vet 成功日志。此前工作流因后续 push 被取消或排队，不能标记通过。当前环境无法连接 GitHub 进行本地 clone，因此不报告本地测试结果。
 - 下一步：检查 primitive subregion 百分比与 viewBox 非零原点组合；覆盖 use 的旋转/缩放与 x/y 矩阵顺序；补充 objectBoundingBox mask/filter 对照；处理当前 Actions 排队/取消状态并获取精确 SHA 的完整日志。
+
+
+### CI 追踪补充（2026-12-22）
+
+- 历史 Run #19266（SHA `334e20592ca5f20df265bf594d2c8197dbaa14af`）现已完成，结论为 **failure**：Go Test 失败，Go Vet 成功。失败日志覆盖 background/filter、clipPath、nested use、XML 等多个既有模块，不能据此认定本轮 filter primitive 改动导致全部失败，也不能将其忽略；需在后续精确 SHA 运行中区分回归与已有失败。
+- 本轮最新测试提交 `348fa6bb49d224b243262a05d9b4af4dcbcb3ae4` 对应 Run #19275，当前为 **pending**，jobs 为空，尚无可读取的新测试日志。
+- 验收状态继续保持“待验收”；不将旧 SHA 的 Go Vet 成功当作新 SHA 通过，也不把 pending 当作成功。
