@@ -4087,3 +4087,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 在 background_test.go 增加 `TestAffineFilterResBackgroundInputsFollowFilterToDevice`，使用 90° 旋转、8×4 filterRes、16×16 device surface 和非均匀 premultiplied 像素，逐点校验 raster(x,y) 对应 device(11-y,2+x)，同时检查 BackgroundImage 与 BackgroundAlpha。
 - 测试提交：`47d906e37ea79f3a42e4e2c07fea18cfa491d25b`。尚未取得该 SHA 的 CI 运行结果；当前 #19291（8bb1b601）仍在 Test in_progress，#19292（3d5a12b8）仍 pending；均早于 DEV-045，不能验收本测试。
 - 本轮未执行本地 Go 测试，不声称通过。DEV-045：测试编写 100%；代码审查 100%；本地执行 0%；CI 0%；nested SVG BackgroundAlpha/BackgroundImage 端到端失败的根因确认及生产修复仍为 0%。
+
+
+## DEV-045 CI checkpoint — 2026-12-22
+
+- DEV-045 source test SHA `47d906e37ea79f3a42e4e2c07fea18cfa491d25b` created Actions Run #19293 (ID `50930106871`), currently `pending`; no job steps have started. This is the first CI run containing the new affine Background sampling regression.
+- Run #19291 (SHA `8bb1b601`) remains `in_progress` in the Test step; Vet has not started and job logs endpoint currently returns NOT_FOUND, so no diagnosis or pass can be claimed.
+- Run #19292 (SHA `3d5a12b8`) was cancelled when the newer run entered the workflow concurrency queue. Its DEV-044 test has not been independently validated by CI.
+- Queue handling: Run #19293 is the exact-HEAD validation target for DEV-045. Avoid another source push until this run starts/completes unless a verified code defect requires correction; CI failures do not stop planned development, but should be triaged from diagnostics before the next patch.
