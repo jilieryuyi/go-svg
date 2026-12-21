@@ -11313,11 +11313,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// 100%-by-100% viewport when width/height and viewBox are omitted.
 		clipViewport := n.name=="svg" && !n.deferNestedSVGViewportClip && viewportWidth > 0 && viewportHeight > 0 && nestedSVGViewportClipsOverflow(n)
 		clipRect, hasClipRect := svg11ClipBounds(groupStyle.clip, n, viewportWidth, viewportHeight, groupStyle.fontSize, groupStyle.xHeight)
-		// SVG 1.1 clip:auto independently clips to the viewport, even when
-		// overflow is visible. Keep the two causes distinct for composition.
-		clipAuto := strings.EqualFold(strings.TrimSpace(groupStyle.clip), "auto")
-		clipAutoViewport := n.name == "svg" && !n.deferNestedSVGViewportClip && viewportWidth > 0 && viewportHeight > 0 && clipAuto
-		clipSurface := n.name == "svg" && viewportWidth > 0 && viewportHeight > 0 && (clipViewport || clipAutoViewport || hasClipRect)
+		// CSS clip:auto means that the legacy clip property contributes no
+		// clipping region. The nested SVG viewport is clipped independently
+		// by its computed overflow value; do not let clip:auto override
+		// overflow:visible.
+		clipSurface := n.name == "svg" && viewportWidth > 0 && viewportHeight > 0 && (clipViewport || hasClipRect)
 		if opacity<1 || clipSurface {
 			layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 			childParent:=parent;childParent.opacity=opacity
