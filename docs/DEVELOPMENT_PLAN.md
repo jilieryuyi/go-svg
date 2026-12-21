@@ -210,3 +210,11 @@
 - 在既有 `filter_test.go` 集中覆盖 SVG 1.1 显式 divisor=0 报错、隐式 divisor=kernelMatrix 求和、零和时回退 1；覆盖 SVG 2 显式 divisor=0 使用默认值、零和回退 1，以及显式非零值覆盖。
 - 规范依据：SVG 1.1 将显式零 divisor 定义为错误；Filter Effects Level 1 将显式零视为默认值。不得将两个版本行为混为一谈。
 - 未修改生产代码、未新增测试文件。测试执行、全量测试、vet 与精确 SHA CI 待验证。
+
+### DEV-015：feConvolveMatrix order SVG 2 截断边界与旧断言校正
+
+- 状态：**测试已提交；执行/CI 待验证**
+- 代码提交：`26c6471675c642734afd402268fb3eb75537fe5c`、`ce484c29fb58b3b505910dc576328048c074e480`。
+- 修正既有测试把 `3.0`、`3e0` 误判为 SVG 2 非法 order 的断言；规范规定 SVG 2 对非整数值向零截断，整数值的十进制/科学计数法表示仍有效。
+- 新增截断边界：正小数向零、科学计数法小数、`0.9` 截断为零、`-0.9` 截断为零、`-1.9` 截断为负数后拒绝；保留 SVG 1.1 非整数拒绝矩阵。
+- 仅修改既有 `filter_test.go`，未修改生产代码、未新增测试文件。需执行 gofmt、focused test、全量 go test、vet 与精确 SHA CI。
