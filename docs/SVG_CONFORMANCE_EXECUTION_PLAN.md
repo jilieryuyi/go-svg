@@ -83,3 +83,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The previous renderer/test history had a conflicting assumption that omitted `in2` inherited the default of `in`. Removed the two most recent public-render regressions that asserted this behavior. The consolidated empty-region validation matrix continues to check missing `in2` for all three primitive families.
 - This is a deliberate correction toward SVG 1.1 document validity, not a claim that every older test has been reconciled. Remaining legacy omitted-`in2` tests and helper expectations must be audited and corrected in grouped batches. Do not reintroduce the implicit fallback as normative behavior.
 - Normative references: SVG 1.1 DTD attribute table and Filter Effects Level 1 primitive definitions. Current exact-head CI is required to expose any remaining conflicting regressions.
+
+
+## Follow-up checkpoint — required-input cleanup and CI regression triage (2026-12-21)
+
+- Removed 11 additional render tests that asserted omitted `in2` was a valid default for `feBlend`, `feComposite`, or `feDisplacementMap`. Tests for unrelated defaults (for example, omitted `feComposite operator` and omitted primary `in`) were retained with an explicit required `in2`.
+- Added empty-string and XML-whitespace-only `in2` cases to the consolidated empty-region validation matrix. Only two remaining SVG markup occurrences without `in2` are the deliberate negative tests for missing required input.
+- The execution-time secondary-input resolver now also rejects absent/blank `in2`, so internal callers cannot silently substitute a made-up source after preflight.
+- CI #18818/#18819 both failed with the same broad pre-existing failure clusters. The added nearest-disabled-scope regression was the one extra failure in #18819; its code path was corrected in commit `dd46e5e3bab93655bfd3ca45c2a1ca78616052af` to continue to the nearest available ancestor surface. Exact-head rerun remains pending.
+- CI #18822 failed on the older test snapshot. Its failure log did not show failures from the obsolete omitted-`in2` tests alone; the suite also has broad Background/Pattern/ClipPath/viewport and Filter rendering mismatches. Do not claim the current source is green.
+- New exact-head runs #18823–#18827 were queued for the successive test/source commits. At this checkpoint, #18827 for the latest backdrop-seeding correction is queued; no exact-head pass is available.
+- Next: audit the remaining Filter Effects test expectations against normative invalid-value behavior (especially CSS presentation properties versus XML filter attributes), then continue Background Inputs C5. Do not convert every historical failing assertion into a production-code defect without normative evidence.
