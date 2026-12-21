@@ -381,3 +381,13 @@
 - 状态：测试编写 100%；运行时、Vet、独立渲染器及规范验收待执行。
 - CI：L2551 对应 Run #18751（ID `50713142182`）在后续 push 后取消，未形成通过结论。
 - 下一步：检查对象包围盒边界的浮点外扩取整、非均匀/旋转变换组合；并安排连续 CI 验收窗口，避免每次增量 push 都取消上一轮运行。
+
+
+
+## L2553 — objectBoundingBox 仿射变换下的边界取整（2026-12-21）
+
+- 在既有 `filter_test.go` 增加 `TestSVGFilterObjectBoundingBoxFractionalBoundsUnderAffineTransform`，以表驱动方式覆盖 objectBoundingBox 百分比区域与负向 X 缩放、非均匀缩放、斜切及平移的组合。
+- 两个场景分别验证负百分比原点/超 100% 尺寸的四角包围盒，以及对象最大角附近亚像素区域的向外取整；没有新增测试文件，也没有改动生产逻辑。
+- 测试提交：`3e434fd32aec625637b62e4290ff1c8eade070e1`。
+- 状态：测试编写 100%；精确 HEAD Go Test、Vet、独立渲染器及规范验收均待执行；不计协议覆盖通过率。
+- 下一步：先取得精确 SHA 的 CI Test/Vet 证据并修复实际失败；随后开始按 SVG Filter Effects 规范逐条核对 primitive subregion 的坐标系、默认值、裁剪顺序和取整边界，补充独立渲染器差异用例。
