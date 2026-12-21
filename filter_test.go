@@ -48149,6 +48149,18 @@ func TestSVGFilterInvocationReleasesSourceGraphicAfterLastUse(t *testing.T) {
 		t.Fatal("SourceGraphic lookup succeeded after its storage was released")
 	}
 
+	// Re-publishing SourceGraphic after early release would leave the cached
+	// SourceAlpha surface describing the old pixels. Initialization is one-shot
+	// for the entire invocation, even after the source reservation is released.
+	if _, err := invocation.setSourceDeviceInput(device); err == nil {
+		invocation.Close()
+		t.Fatal("SourceGraphic was reinitialized after release")
+	}
+	if got, err := invocation.lookup("SourceAlpha"); err != nil || got != alpha {
+		invocation.Close()
+		t.Fatalf("SourceAlpha changed after rejected SourceGraphic reinitialization = %p, %v; want %p", got, err, alpha)
+	}
+
 	// The explicit early release and Close's reverse-order cleanup must not
 	// release the same reservation twice.
 	invocation.releaseSourceGraphic()
