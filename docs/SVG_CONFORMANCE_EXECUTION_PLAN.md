@@ -1051,3 +1051,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 - Extended the transformed half-alpha snapshot regression to assert exact premultiplied RGBA preservation for copied in-region pixels and transparent pixels outside the region. This complements the subsequent half-alpha source-over assertion.
 - Commit `b73d724`; implemented-unverified pending CI. Nested SVG integration discrepancy remains open.
+
+
+## L2634 — Strengthen composed-affine integration assertions
+
+- The three raster modes now assert full premultiplied output color inside the transformed BackgroundAlpha region and unchanged green pixels outside it. This gives a stronger end-to-end oracle while the 164/192 discrepancy is investigated; it does not presume a production root cause.
+- Commit `29c5efc`; implemented-unverified pending CI. Keep the composed-affine discrepancy open.
