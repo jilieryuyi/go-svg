@@ -2582,27 +2582,23 @@ func TestNestedClipPreserveAspectRatioParserGrammar(t *testing.T) {
 		})
 	}
 }
-func TestNestedClipPreserveAspectRatioComputedCSSCascadeAndFallback(t *testing.T) {
+func TestNestedClipPreserveAspectRatioAttributeAndCSSIsolation(t *testing.T) {
 	const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
 		<style>
 			#sheet { preserveAspectRatio: xMaxYMin slice; }
-			#important { preserveAspectRatio: xMinYMax meet !important; }
-			#invalid { preserveAspectRatio: xMidYMax stretch; }
 			#variable { --viewport-map: xMaxYMax slice; preserveAspectRatio: var(--viewport-map); }
-			#parent { preserveAspectRatio: xMinYMax slice; }
 		</style>
 		<svg id="attribute" preserveAspectRatio="xMinYMax meet"/>
 		<svg id="sheet" preserveAspectRatio="xMinYMin meet"/>
 		<svg id="inline" preserveAspectRatio="xMinYMin meet" style="preserveAspectRatio: xMidYMax slice"/>
-		<svg id="important" preserveAspectRatio="xMinYMin meet" style="preserveAspectRatio: xMaxYMin slice"/>
-		<svg id="invalid" preserveAspectRatio="xMinYMin meet"/>
+		<svg id="css-only" style="preserveAspectRatio: xMaxYMin slice"/>
 		<svg id="variable" preserveAspectRatio="xMinYMin meet"/>
-		<svg id="parent"><svg id="inherited" style="preserveAspectRatio: inherit"/></svg>
-		<svg id="unset" preserveAspectRatio="xMinYMax slice" style="preserveAspectRatio: unset"/>
+		<svg id="invalid" preserveAspectRatio="xMinYMin stretch"/>
+		<svg id="missing"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(doc))
 	if err != nil {
-		t.Fatalf("parse computed preserveAspectRatio fixture: %v", err)
+		t.Fatalf("parse preserveAspectRatio fixture: %v", err)
 	}
 	byID := make(map[string]*svgNode)
 	var visit func(*svgNode)
@@ -2614,15 +2610,16 @@ func TestNestedClipPreserveAspectRatioComputedCSSCascadeAndFallback(t *testing.T
 	visit(root)
 	cases := []struct { id, want string }{
 		{"attribute", "xMinYMax meet"},
-		{"sheet", "xMaxYMin slice"},
-		{"inline", "xMidYMax slice"},
-		{"important", "xMinYMax meet"},
-		// A malformed winning author declaration is invalid at computed-value
-		// time; it must not expose the lower-priority presentation attribute.
+		// CSS declarations with the same spelling are not SVG attributes
+		// and must not override an explicit preserveAspectRatio attribute.
+		{"sheet", "xMinYMin meet"},
+		{"inline", "xMinYMin meet"},
+		// A CSS-only declaration is ignored; the SVG initial value applies.
+		{"css-only", "xMidYMid meet"},
+		{"variable", "xMinYMin meet"},
+		// Invalid XML attribute values fall back to the initial value.
 		{"invalid", "xMidYMid meet"},
-		{"variable", "xMaxYMax slice"},
-		{"inherited", "xMinYMax slice"},
-		{"unset", "xMidYMid meet"},
+		{"missing", "xMidYMid meet"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.id, func(t *testing.T) {
@@ -2634,6 +2631,7 @@ func TestNestedClipPreserveAspectRatioComputedCSSCascadeAndFallback(t *testing.T
 		})
 	}
 }
+
 func TestNestedClipPreserveAspectRatioMalformedTokenBoundaries(t *testing.T) {
 	invalid := []string{
 		"xMinYMin xMinYMax",
