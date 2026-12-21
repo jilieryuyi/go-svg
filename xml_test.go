@@ -1802,7 +1802,7 @@ func TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals(t *testing.
 func TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals(t *testing.T) {
 	// XML character references are recognized in text and attribute values,
 	// but remain literal in comments, CDATA sections, and processing instructions.
-	source := `<?probe value="&#X41;"?><svg id="&#65;" data-single='&#66;'><!-- &#X41; --><![CDATA[&#X41;]]><?inside &#X41;?><style>&#67;</style></svg>`
+	source := `<?probe value="&#X41;"?><svg id="&#65;" data-single='&#66;' data-entity="&amp;"><!-- &#X41; --><![CDATA[&#X41;]]><?inside &#X41;?><style>&#67;&amp;</style></svg>`
 	for _, chunkSize := range []int{1, 2, 3, 7, 64} {
 		t.Run(fmt.Sprintf("chunk-%d", chunkSize), func(t *testing.T) {
 			root, err := parseSVG(&xmlTestChunkReader{
