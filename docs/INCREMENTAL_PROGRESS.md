@@ -3035,3 +3035,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `TestCombinedBackgroundInputsRefreshAfterFilterFailure` no longer appears as failing, validating the updated allocation expectation. `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` still fails at `background_test.go:5445`: independent SourceGraphic probe remains transparent even after adding the SVG namespace. Namespace was a necessary fixture correction but not sufficient; investigate the direct `renderNode` test setup and rendering preconditions before another edit.
 - Exact-head Background failures include composed affine/filterRes BackgroundAlpha/Image sampling, nested SVG viewport capture outside viewport, nested feImage/Pattern gap/caller-snapshot isolation, cache generation/owner cleanup and retry, and budget rollback boundaries. Other failures remain across ClipPath, Pattern, marker, stroke/path, CSS, viewport/use and parsing.
 - No production code was changed in this pass. Next batch: SourceGraphic probe root cause, then affine filterRes coordinate mapping, then viewport publication and feImage/Pattern cache ownership as separate commits. Overall SVG protocol coverage remains unquantified.
+
+
+## L2638 — SourceGraphic probe root cause corrected (2026-12-22)
+
+- Diagnosed `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` failure: direct calls used zero-value `svgStyle{}, whose zero opacity/fill-opacity made the target transparent. The earlier SVG namespace addition was necessary but insufficient.
+- Updated both the standalone `renderNode` SourceGraphic probe and `applySVGFilter` call to share `inheritedSVGStyleForNode(target)`, matching the renderer's initialized SVG defaults. Production code unchanged.
+- Commit: `ba286ef86ac025c027ffb867e78af42fba38a56d`. Awaiting CI for this exact head; not yet marked verified.
