@@ -2737,3 +2737,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19012 completed on older SHA `8755ec3` with the same 3,061 failure records / 1,583 top-level tests as #19011. It predates the feImage fix and confirms the broad baseline was already present.
 - Reviewed SVG 1.1 Second Edition §15.14: lighting normals use the specified 3×3 Sobel kernels with distinct interior/edge/corner tables; `dx`/`dy` follow `kernelUnitLength` in current filter units. Affine edge fix remains pending normative reconciliation.
 - Run #19016 for the latest feImage regression fixture remains queued.
+
+## 2026-12-21 — Lighting production-path regressions isolated
+
+- Corrected prior investigation note: the production dispatcher already uses the affine lattice renderer (`renderLightingLattice` in `filter.go`).
+- #19012 exposes distinct failures for rotated/sheared Sobel normals, lattice normal device-frame mapping, identity-grid SpotLight parity, and anisotropic-filterRes Diffuse alpha/region clipping.
+- SVG 1.1 §15.14 requires resampling to the `kernelUnitLength` grid when misaligned with `filterRes`, applying the Sobel filter, then resampling back. Exact factors and edge kernels were reviewed; do not change coefficients without a derived comparison to the normative tables.
+- No code changed; next implementation batch is to isolate lattice normal transform, point/spot sampling, and post-resample region/alpha handling independently.
