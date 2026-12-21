@@ -52,3 +52,12 @@
 - This extends the direct raster helper regression from L2515 to scope capture, invocation rasterization, primitive input lookup, and end-to-end output equivalence. It is a regression assertion, not a confirmed pass: no exact-HEAD CI result is available yet.
 - Current acceptance: P1 direct BackgroundAlpha resampling test authored; P1 filterRes integration test authored; both runtime validation pending. No production fix or protocol coverage credit claimed.
 - Next: validate exact HEAD in CI; if the equivalence test fails, inspect the first differing pixel and trace scope clipping versus filterRes sampling. Then cover BackgroundImage/BackgroundAlpha shared-snapshot ordering under nested feImage and Pattern scopes.
+
+
+## L2517 — Nested Pattern backdrop isolation and CI preservation (2026-12-21)
+
+- Added `TestSVGLightingKeepsCallerBackdropAcrossNestedPatternFilter` to the existing `filter_test.go`. It covers both `feDiffuseLighting` and `feSpecularLighting`; a nested Pattern child filter reads `BackgroundImage` and `BackgroundAlpha`, while the caller's later Lighting primitive reads its pinned `BackgroundAlpha`. The render with nested backdrop reads is compared byte-for-byte with the control render. Commit: `03520a19eb913ab97013e9b7aef074c651ab8bbd`.
+- CI workflow `.github/workflows/go.yml` now uses `cancel-in-progress: false` for the main/ref concurrency group. Previously rapid follow-up commits cancelled an in-flight Test job before it reached Go setup, leaving no exact-commit evidence. This change preserves queued validations instead of discarding earlier revisions. Commit: `8535a778c505b2570441f441660198d2fa7b0d36`.
+- Validation: the prior Run #18700 was still in progress with Go setup marked cancelled and Test skipped; Vet had not completed when inspected. The new test commit has a pending run (#18701), and the workflow change plus subsequent docs commits will each queue validations under the new non-cancelling policy. No test pass is claimed yet.
+- Plan status: P1 direct BackgroundAlpha resampling and filterRes integration tests authored; P1 nested feImage backdrop isolation already has an existing regression; new nested Pattern backdrop isolation regression authored; exact CI execution pending. No production behavior change and no conformance credit awarded yet.
+- Next: let queued runs drain, inspect Test/Vet results for the test commit and workflow commit, fix any real failures, then add further Pattern/feImage shared-snapshot ordering and SVG Filter Effects semantic coverage.
