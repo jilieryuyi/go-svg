@@ -824,3 +824,12 @@ Last updated: 2026-12-21
 
 
 - L2504 correction: fixed an escaping mistake in the prior edit; source now excludes form-feed and regressions contain actual U+000C at runtime. Awaiting exact-HEAD CI.
+
+
+## 2026-12-21 — L2505 exact-HEAD CI triage
+
+- Current HEAD before this status update: `f23a7a59d700d2e2c6ccc4c00eb124b52e2c1697`.
+- Run #18672 (`50700778515`) completed: Test FAIL, Vet PASS. The log contains 3,562 failure records / 3,561 unique test names. The dominant clusters remain Background/Filter, nested feImage/Pattern, ClipPath, Marker, Geometry, and Use/Viewport.
+- Five ConditionalProcessing integration tests fail, including language selection and Shape Feature public-Render coverage. The direct `requiredFeatures` list-token semantics table passes; that is narrower evidence and does not prove renderer integration.
+- L2502 remains unverified. L2503 direct list semantics is test-covered but not a protocol-complete milestone. L2504 helper semantics is exercised by the exact run; broader integration remains blocked by the failing suite.
+- Next investigation: isolate why even an unconstrained `<switch>` child / language-matching child does not paint through public `Render`, then trace the direct Filter path for BackgroundAlpha input and allocation accounting. No coverage percentage advanced.

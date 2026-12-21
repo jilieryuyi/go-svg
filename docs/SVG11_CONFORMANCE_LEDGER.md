@@ -426,3 +426,8 @@ Normative references: [SVG 1.1 §5.8.3](https://www.w3.org/TR/SVG11/struct.html#
 ### L2504 correction — enforce the four-character separator in code and runtime tests (2026-12-21)
 
 A source review caught that the first L2504 patch updated the ledger and introduced intended regression cases but its escaped source replacement did not actually remove form-feed from the predicate, and the test literals initially represented backslash-plus-f rather than a form-feed. This corrective commit changes the predicate to the exact four XML list-of-strings separators and makes both tests construct an actual U+000C form-feed at runtime. L2504 remains unverified until CI completes.
+
+
+### L2505 — exact-HEAD conditional-processing and Filter evidence (2026-12-21)
+
+Run #18672 on `f23a7a59d700d2e2c6ccc4c00eb124b52e2c1697` completed Test FAIL / Vet PASS. Five ConditionalProcessing integration tests failed, including systemLanguage selection and Shape Feature rendering through public `Render`; the direct `requiredFeatures` token-list helper test passed. Therefore the Shape feature string is implemented in the capability map but is **not verified end-to-end** and must not count as accepted protocol coverage. The Filter/Background test failures remain a separate, dominant cluster; L2505 records triage only, not a claimed fix.

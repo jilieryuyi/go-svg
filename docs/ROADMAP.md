@@ -14,10 +14,10 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 当前 HEAD 尚未验证**：当前 `main` HEAD 为 `b9c6e924f7dd9421ef2ace21ee579f0ab41a3673`，Run #18643（`50695265942`）的唯一 Test Job（`156431479162`）仍 queued，尚无步骤启动；当前 SHA 的 Test/Vet 均未知。Run #18641/#18642 等旧 SHA 的排队状态不能替代当前提交验证。协议覆盖率保持冻结。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：当前 HEAD `f23a7a59d700d2e2c6ccc4c00eb124b52e2c1697` 的 Run #18672（`50700778515`）已完成，Test FAIL、Vet PASS；Go 测试输出 3,562 条失败记录（3,561 个唯一测试名，含子测试记录）。主要失败簇为 BackgroundAlpha/BackgroundImage/Filter、嵌套 feImage/Pattern、ClipPath、Marker、Geometry、Use/Viewport；另有 5 条 ConditionalProcessing 集成测试失败。`requiredFeatures` 直接列表语义表驱动测试通过，但 Shape Feature 的公开 Render 集成回归失败，故 L2502 不得标记已验证。协议覆盖率保持冻结。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
-| P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；L2482/L2484 已补充 BackgroundAlpha-only filterRes 映射及回滚检查；L2493 复核 identity/filterRes 输入路径、快照所有权和 feComposite 预乘 Alpha 规则，静态检查未证明剩余 alpha=0/预算失败根因。当前 SHA CI 未执行，旧失败簇仍待 exact-HEAD 验证，协议覆盖率不提前计入。 |
+| P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；Run #18672 在最新 SHA 仍复现 BackgroundAlpha 输出 alpha=0、临时像素预算错误未触发、背景快照/嵌套 Pattern 与 feImage 隔离失败。下一步从 `applySVGFilter` 的 primary primitive graph、背景帧 pinning 和 filter invocation ownership 建立最小复现；不以单个 alpha 重采样 helper 视为根因修复。 |
 | P4 | Text | text/tspan/textPath、字体度量、基线、锚定、空白、双向/垂直文字、引用与布局边界 | 待全面条款审计；当前明确记录不支持项，不以占位实现计入覆盖。 |
 | P5 | Geometry / Transform / Viewport | 基本图形、path 全命令与弧线、嵌套 viewport、viewBox、preserveAspectRatio、百分比/单位、矩阵与数值边界 | 待全面条款审计；L2331 修复了相关测试文件中的重复声明，但尚未获得编译验证。 |
 | P6 | Paint / Clip / Mask / Marker | fill/stroke、dash/cap/join、clipPath、mask、marker、opacity、混合与引用 | 待全面条款审计；保留模块化测试归档，避免重复声明及单例文件膨胀。 |
@@ -1502,3 +1502,12 @@
 
 
 - **L2504 correction:** follow-up source inspection found the initial edit had not changed the predicate and the test literals were over-escaped. Corrected the implementation and test literals in the subsequent commit; verify the exact final HEAD before marking complete.
+
+
+## L2505 — Exact-HEAD CI triage: conditional processing integration and Background inputs (2026-12-21)
+
+- Exact HEAD `f23a7a59d700d2e2c6ccc4c00eb124b52e2c1697`, Run #18672 (`50700778515`): Test **FAIL**, Vet **PASS**. The job completed; this is not a pending run.
+- The test log contains 3,562 `--- FAIL` records and 3,561 unique test names (nested subtests contribute additional records). The recurring modules are BackgroundAlpha/BackgroundImage/Filter, nested feImage/Pattern, ClipPath, Marker, Geometry, and Use/Viewport.
+- Five `TestSVG11ConditionalProcessing*` integration tests also fail, including existing language-selection coverage and the new Shape Feature Render checks. The direct table-driven `requiredFeatures` token semantics test passes, but this does not validate end-to-end rendering. L2502 stays **待 CI / integration failure**, not completed.
+- L2504's implementation now uses exactly XML list-of-strings whitespace (space, tab, LF, CR); its direct helper coverage passes in this run. Keep this separate from the unresolved renderer integration failures.
+- **Next:** construct a minimal public-Render fixture for `switch` with no conditions, systemLanguage, and requiredFeatures, then trace the root-to-child render path before changing feature capability declarations. In parallel, isolate one BackgroundAlpha direct invocation with explicit frame/surface and budget accounting; do not batch speculative changes across modules.
