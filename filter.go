@@ -1457,6 +1457,33 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// rendering SourceGraphic unless the primary tree explicitly references it.
 	needsSource := filterNeedsSourceGraphic(filter)
 	lastSourceGraphicUse := svgFilterLastSourceGraphicUse(filter, primaryPrimitives, needsSource)
+	// BackgroundImage and BackgroundAlpha are defined against the backdrop
+	// that exists when this Filter invocation begins. SourceGraphic rendering
+	// can itself traverse nested SVG, Pattern, Mask, or feImage content and
+	// publish additional background contributions. Pin an invocation-local
+	// snapshot before rendering SourceGraphic so later backdrop lookups cannot
+	// observe those in-flight contributions or a nested scope's replacement.
+	dependencyPlan, dependencyErr := svgFilterDependencyPlan(filter)
+	if dependencyErr != nil {
+		return dependencyErr
+	}
+	usesBackgroundInput := false
+	for _, dependency := range dependencyPlan {
+		if !primaryPrimitives[dependency.PrimitiveIndex] {
+			continue
+		}
+		if dependency.InputName == "BackgroundImage" || dependency.InputName == "BackgroundAlpha" {
+			usesBackgroundInput = true
+			break
+		}
+	}
+	if usesBackgroundInput {
+		restoreBackgroundSnapshot, snapshotErr := budget.pushBackgroundSnapshot(dst.Bounds())
+		if snapshotErr != nil {
+			return snapshotErr
+		}
+		defer restoreBackgroundSnapshot()
+	}
 	// The default path retains identity device coordinates. An explicit
 	// filterRes instead owns a region-sized intermediate raster; every input,
 	// primitive surface, named result, and final sample uses this same context.
