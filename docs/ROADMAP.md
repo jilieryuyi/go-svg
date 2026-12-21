@@ -1567,3 +1567,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Mapped the active filterRes pipeline from affine Background capture through alpha raster sampling to device restoration. The discrepancy is at the transformed sharp-region boundary path; exact stage/root cause still requires intermediate assertions.
 - Keep interpolation and pixel expectations unchanged until a stage-level test isolates the error. Extend `background_test.go` rather than creating a separate test file.
 - Exact-head CI #18989 for `a55856e` remains queued.
+
+
+## L2576 — Added filterRes resampling control coverage; affine backdrop issue open (2026-12-21)
+
+- `background_test.go` now covers constant BackgroundAlpha round trips for square and anisotropic filterRes, filter-region clipping, and pixel-budget release.
+- The composed-affine 164-vs-192 case remains open; no production sampling behavior or expected output was changed. New test commit: `0fa88c9`, CI pending.
