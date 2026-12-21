@@ -3239,3 +3239,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Verified the coordinate-space contract: filter `userBounds` is the device-space filter region; `rasterToUser` maps filterRes pixel centers back to device coordinates. The existing alpha sampler's mapping is therefore internally consistent, and blindly applying the nested SVG CTM again would double-transform the backdrop.
 - The remaining mismatch is not yet localized: investigate capture-region coverage, primitive subregion/matrix conversion, and final raster-to-device composition independently. No production changes made from an unproven hypothesis. Run #19049 remains pending for test commit `893fec57...`.
+
+
+## L2826 — 本轮 main 分支核查与重试依赖图回归（2026-12-22）
+
+- 本轮确认 main HEAD 为 `e6f476a305af92c966b33582fead9a78c6388f79`。HEAD 最新提交是 Background retry dependency graph diagnosis 文档记录；最近的代码/测试提交 `df32ca575c302835c2e0cb663c303e5ff189e6ff` 修正了 BackgroundImage 重试用例：保留完整的两级 primitive 命名结果依赖链，只调整模拟像素预算，避免把无消费者的中间 primitive 截断后误判为快照刷新缺陷。
+- 精确提交 CI：Run #19057（ID `50862142147`）对应 `df32ca57`，当前状态 Pending，尚无 job 结果；不能将该回归标记为 CI 已通过。相邻 Run #19054/#19055 已取消，不能作为验证证据。当前 HEAD 为文档提交，push 工作流对 Markdown 使用 paths-ignore，因此不能把旧代码提交的 CI 结果冒充为当前 HEAD 的 Test/Vet 结论。
+- 复核 `.github/workflows/go.yml`：Test 执行 `go test ./...`；Vet 使用 `if: always()`，即使 Test 失败也会执行；保留 `cancel-in-progress: false`。不因 CI 红灯中断开发。
+- 继续保留三个互相独立的问题域，禁止混修：A) 仿射嵌套 SVG + filterRes 的 Background 输入/输出采样及 region clip；B) Filter/Mask 成功重试后的父级 Background 发布；C) feImage 多层临时像素预算与 Pattern 缓存生命周期。已修正的 BackgroundImage 重试测试依赖图不再作为生产快照缺陷证据。
+- 本轮状态：仓库/分支/CI 工作流核查完成；已有测试修正等待 Run #19057 精确 SHA 验证；本轮没有新增生产代码，不宣称全量测试通过或 SVG 协议覆盖率达到 100%。
+- 下一开发批次：先获取 Run #19057 的 Test/Vet 结果并按首个可复现失败推进；优先在现有 `background_test.go` 中增加最小分层探针，比较 filterRes primitive 输出、回采样后的 deviceScratch、clip 前后像素，锁定仿射 filterRes 偏差首次出现的阶段。随后单独处理 Filter/Mask 父级快照发布与 feImage/Pattern 资源生命周期。所有新增用例继续合并到现有模块测试文件。
