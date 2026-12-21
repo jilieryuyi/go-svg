@@ -395,3 +395,18 @@
 - 期望值复核：第二个亚像素用例的 X 包围区间为 [44,45)，已在后续测试提交 `bbbace5b0dc062bef287bb1babdc48d0cdc75363` 修正；该修正仍待精确 HEAD CI 验证。
 
 - CI 跟踪：修正后的测试 SHA `bbbace5b0dc062bef287bb1babdc48d0cdc75363` 对应 Run #18754（ID `50713838792`），当前 queued；Run #18753 对应未修正的初始测试 SHA，已 cancelled。当前没有可确认的 Test/Vet 结果。
+
+
+## L2554 — Filter Effects 1.0 primitive-subregion normative audit + CI queue policy (2026-12-21)
+
+- P0 CI policy: changed `.github/workflows/go.yml` concurrency to `cancel-in-progress: false`, so each code-bearing push keeps its own validation rather than cancelling the previous run. Documentation-only pushes remain ignored. Updated the explanatory comment to match behavior.
+- Workflow-policy commit: `9f35da35548fa5c115fc90d950362ccacac9710f`; comment alignment commit recorded separately.
+- Normative reference: W3C Filter Effects Module Level 1, §8 “Filter Region”, §9.2 “Common filter primitive attributes”, and §9.4 “Filter primitive subregion”: https://www.w3.org/TR/filter-effects-1/
+- Clause audit:
+  - Primitive coordinate system follows `primitiveUnits`; initial value `userSpaceOnUse`: implementation defaults to userSpaceOnUse and accepts objectBoundingBox — source present; runtime/reference acceptance pending.
+  - Default primitive subregion is the union of referenced input subregions; if there are no referenced nodes, a standard input is used, or the primitive is feTile, default is the filter region — input-region resolver has named-input union and built-in/full-region handling; verify each primitive's actual input/default mapping and execution.
+  - Negative or zero width/height disables the primitive — source returns an empty region for non-positive extents; runtime acceptance pending.
+  - Filter region hard-clips primitive input; primitive subregion hard-clips result; working offscreens must fit the intersection and include partially intersecting pixels — source-level clipping and outward rounding tests exist; full execution and renderer parity pending.
+  - feTile samples its referenced primitive's subregion and tiles it into its own subregion — separate feTile source tests exist; normative pixel-level comparison pending.
+- L2554 status: plan/audit entry 100%; source-to-clause mapping partial; exact-head CI pending; independent renderer pending; no protocol coverage credit awarded.
+- Next: after CI starts, fetch Test/Vet step summaries and diagnostics; inspect any actual failure. Then build a per-primitive input/default matrix (including implicit first input, two-input defaults, feMergeNode, built-ins, and feTile), adding only missing cases to existing `filter_test.go`.
