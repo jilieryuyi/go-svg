@@ -17091,3 +17091,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Expanded the single existing objectBoundingBox + filterRes test into a table covering uniform and nonuniform sampling density plus omitted y/width components.
 - All cases use the same public `Render` comparison and remain grouped in `filter_test.go`.
 - **Status:** committed as `ee8ce551d7fa5d0b1cba1a62d2839c9f94cb89e6`; runner-backed validation pending. This expands regression coverage only; it does not complete float input-region propagation or affine filterRes support.
+
+
+## Execution checkpoint — partial affine feTurbulence inherited-region matrix (2026-12-22)
+
+- Extended the existing grouped affine/filterRes public-render test with partial omission of x, y, and height plus percentage width. Rotation, reflection and shear remain represented, with non-identity uniform/nonuniform filterRes.
+- Each partial declaration is compared byte-for-byte with its fully explicit normalized objectBoundingBox tile. No additional test file was created.
+- This only increases regression coverage. Integer-raster-derived inherited bounds remain an explicit open precision limitation; no clause or global coverage percentage is marked complete pending exact-head CI and independent renderer comparison.

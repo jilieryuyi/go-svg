@@ -2248,3 +2248,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - The current branch has since advanced 46 commits; filter.go changed after that run while engine.go and several large regression files are unchanged. Therefore the historical failure set must be rechecked against the latest source rather than mass-edited or treated as a current baseline.
 - Exact-head Run #50891285556 for test commit a7040910710786c419b3485b3c5aa0f33d3b278a is pending and has no job result yet. Test/Vet acceptance remains open.
 - **P0 status:** historical failure diagnostics retrieved 100%; current-head reproduction 0%; root-cause fixes 0%. Continue development while the current run waits; fix only reproducible defects and preserve strict regression assertions.
+
+
+## L2575 — partial feTurbulence region inheritance under affine filterRes (2026-12-22)
+
+- Extended the existing affine objectBoundingBox Stitch public-render table to compare omitted and explicitly normalized primitive geometry for partial x/y/width/height omission, including percentage width.
+- Cases cover rotation, reflection and shear with non-identity uniform/nonuniform filterRes. All fixtures keep filterUnits and primitiveUnits consistently objectBoundingBox.
+- This is regression coverage only; it does not remove the integer-raster source limitation for inherited bounds and earns no protocol completion credit until exact-head CI and independent renderer checks pass.
+- **Status:** authored 100%; exact-head Test/Vet pending; exact pre-raster float region propagation remains open.

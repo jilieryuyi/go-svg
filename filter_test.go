@@ -62473,10 +62473,13 @@ func TestSVGFilterTurbulenceOmittedStitchRegionInheritsInputBeforeFilterClip(t *
 func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithAffineFilterRes(t *testing.T) {
 	tests := []struct {
 		name, filterRes, transform string
+		omitted, explicit          string
 	}{
-		{name: "rotated uniform resolution", filterRes: "48 40", transform: "rotate(17 12 10)"},
-		{name: "reflected nonuniform resolution", filterRes: "36 50", transform: "translate(24 0) scale(-1 1)"},
-		{name: "sheared inverse resolution", filterRes: "60 30", transform: "matrix(1 0.25 0.4 1 0 0)"},
+		{name: "rotated uniform resolution", filterRes: "48 40", transform: "rotate(17 12 10)", omitted: "", explicit: `x="0" y="0" width="1" height="1"`},
+		{name: "reflected nonuniform resolution", filterRes: "36 50", transform: "translate(24 0) scale(-1 1)", omitted: `x="0" width="1" height="1"`, explicit: `x="0" y="0" width="1" height="1"`},
+		{name: "sheared inverse resolution", filterRes: "60 30", transform: "matrix(1 0.25 0.4 1 0 0)", omitted: `x="0" y="0" height="1"`, explicit: `x="0" y="0" width="1" height="1"`},
+		{name: "rotated omitted x and percentage width", filterRes: "54 36", transform: "rotate(-11 12 10)", omitted: `y="0" width="100%" height="1"`, explicit: `x="0" y="0" width="1" height="1"`},
+		{name: "reflected omitted y and height", filterRes: "42 54", transform: "translate(24 0) scale(-1 1)", omitted: `x="0" width="1"`, explicit: `x="0" y="0" width="1" height="1"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -62498,8 +62501,8 @@ func TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithAffineFilterRes(t
 				}
 				return append([]byte(nil), img.Pix...)
 			}
-			got := render("")
-			want := render(`x="0" y="0" width="1" height="1"`)
+			got := render(tt.omitted)
+			want := render(tt.explicit)
 			if !bytes.Equal(got, want) {
 				for i := range got {
 					if got[i] != want[i] {

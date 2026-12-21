@@ -3650,3 +3650,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Leading failure clusters: nested BackgroundImage/BackgroundAlpha and filterRes semantics; feImage/Pattern cache ownership and allocation rollback; ClipPath geometry/reference handling; Use/Symbol viewport, style, and clip behavior.
 - This run predates 46 subsequent commits and is not current-head evidence. filter.go changed after the failed SHA; the current exact-head run #50891285556 for a704091 is pending with no job result. Do not bulk-change expectations or call the current branch failed until its exact-head diagnostics arrive.
 - **Next:** continue with exact-head run #50891285556; once it starts, separate regressions that persist from issues already corrected by later filter changes. Keep P0 CI repair active without stopping independent SVG protocol work.
+
+
+## L2875 — partial affine/filterRes Stitch inheritance matrix (2026-12-22)
+
+- Expanded `TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithAffineFilterRes` in the existing `filter_test.go`; no new test file.
+- Added partial omission cases (x, y, height, and percentage width) under rotation/reflection/shear and non-identity filterRes. Each compares public Render output against the equivalent fully explicit normalized tile.
+- Commit: pending at documentation preparation; no Test/Vet result is claimed. This remains an oracle extension, not proof of exact pre-raster geometry.
