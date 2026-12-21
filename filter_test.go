@@ -234,6 +234,17 @@ func TestSVGFilterFloodPropertiesUseCSSInvalidValueFallbackAndClamping(t *testin
 		})
 	}
 
+	// Filter Effects Level 1 also applies flood properties to feDropShadow.
+	shadow := &svgNode{name: "feDropShadow", attrs: map[string]string{
+		"flood-color": "red", "flood-opacity": "25%",
+	}}
+	if got := computedSVGFilterFloodColor(shadow); color.NRGBAModel.Convert(got) != color.NRGBA{R: 255, A: 255} {
+		t.Fatalf("feDropShadow flood-color = %#v, want opaque red", got)
+	}
+	if got, err := computedSVGFilterFloodOpacity(shadow); err != nil || got != 0.25 {
+		t.Fatalf("feDropShadow flood-opacity = %v, %v; want 0.25, nil", got, err)
+	}
+
 	// Invalid CSS declarations are ignored by the cascade and resolve to the
 	// property's initial value rather than making the filter invalid.
 	flood := &svgNode{name: "feFlood", attrs: map[string]string{
