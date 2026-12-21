@@ -2361,3 +2361,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Audited `morphologyRGBA`: independent R/G/B/A extrema, separable horizontal/vertical radii, and transparent finite-boundary behavior.
 - Mapped existing tests for non-zero bounds/channel extrema, 2D finite corners, SourceAlpha-only dilation, erosion/dilation across transparent gaps, fractional radius rounding, and long monotonic windows. No redundant tests or new test files added.
 - Status: source/test audit complete; exact-HEAD CI still pending. No 100% conformance claim.
+
+
+## L2578 — feDisplacementMap channel and sampling audit (2026-12-21)
+
+- Audited channel selectors/defaults, unpremultiplied RGB sampling, zero-alpha map behavior, signed scale, bilinear source sampling, finite map/source boundaries, color interpolation, and affine displacement transforms.
+- Existing tests cover R/G/B/A selection, partial and zero alpha, color-space conversion, negative scale, non-zero origins, out-of-bounds samples, rotation/reflection/shear/non-uniform scale, and transformed region cropping. No duplicate tests added.
+- Status: source/test audit complete; CI validation pending; no coverage-completion claim.
