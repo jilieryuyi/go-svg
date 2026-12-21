@@ -1649,3 +1649,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `378845c`; no production changes. Latest test run must be matched to this exact SHA before claiming pass.
 - BackgroundAlpha affine integration, raster interpolation, and full SVG protocol coverage remain open. Coverage percentage remains unreported until the normative feature denominator is established.
 - **Next:** inspect latest exact-head CI; use failures to isolate geometry versus sampling/compositing.
+
+
+## 2026-12-21 — Rotated Background accumulation boundary test
+
+- Added `TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak` to `background_test.go`, covering the real `accumulateBackgroundSurface` path, rotated/sheared inverse region membership, AABB false positives, and allocation cleanup.
+- Commit `3bde922`; production code unchanged. Exact-head CI is pending; no pass claim made.
+- This adds a second independently testable region stage after the geometry-membership unit test. It does not close the nested SVG 164/192 alpha mismatch.
+- **Next:** validate this exact commit, then isolate child capture -> Background surface -> filter output -> destination composite.
