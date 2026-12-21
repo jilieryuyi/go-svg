@@ -16995,3 +16995,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Added grouped filter tests for fractional translation, anisotropic scale, rotation/shear, empty regions, and non-finite transforms.
 - **Scope note:** the source subregion is still supplied by the existing raster-region resolver; recovering pre-rasterization source geometry for omitted components remains a separate conformance refinement. This checkpoint improves affine precision but does not claim full implicit-region exactness.
 - **Status:** implementation and tests committed; CI validation pending.
+
+
+## Execution checkpoint — affine Stitch render integration (2026-12-22)
+
+- Added an end-to-end `renderTurbulence` test that obtains the floating primitive tile from `svgFilterTurbulencePrimitiveTileBounds` and exercises fractional translation, anisotropic scaling, rotation/shear, and reflection.
+- The test validates stitch lattice safety before rendering and checks that each affine case produces a non-empty raster result.
+- The region source remains the integer raster primitive subregion; exact pre-rasterization bounds for inherited/omitted components are still open and explicitly not marked complete.
+- **Status:** integration test committed; CI validation pending.
