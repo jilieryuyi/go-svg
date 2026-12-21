@@ -1046,29 +1046,25 @@ func TestSVGFilterRegionNumbersRejectNonSVGWhitespace(t *testing.T) {
 		filterAttrs string
 		primitiveAttrs string
 	}{
-		{name: "filter x leading NBSP", filterAttrs: `x=" 0"`},
-		{name: "filter width trailing EM SPACE", filterAttrs: `width="8 "`},
-		{name: "filter percentage with NBSP before percent", filterAttrs: `width="100 %"`},
+		{name: "filter x leading NBSP", filterAttrs: `filterUnits="userSpaceOnUse" x=" 0" y="0" width="8" height="8"`},
+		{name: "filter width trailing EM SPACE", filterAttrs: `filterUnits="userSpaceOnUse" x="0" y="0" width="8 " height="8"`},
+		{name: "filter percentage with NBSP before percent", filterAttrs: `filterUnits="userSpaceOnUse" x="0" y="0" width="100 %" height="8"`},
 		{name: "primitive x leading NBSP", primitiveAttrs: `x=" 0"`},
 		{name: "primitive height trailing EM SPACE", primitiveAttrs: `height="8 "`},
 		{name: "primitive percentage with NBSP before percent", primitiveAttrs: `width="100 %"`},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			filterAttrs := tc.filterAttrs
+			if filterAttrs == "" {
+				filterAttrs = `filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8"`
+			}
 			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
-				<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+				<defs><filter id="f" ` + filterAttrs + `>
 					<feOffset dx="0" dy="0" ` + tc.primitiveAttrs + `/>
 				</filter></defs>
 				<rect width="8" height="8" fill="red" filter="url(#f)"/>
 			</svg>`)
-			if tc.filterAttrs != "" {
-				source = []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
-					<defs><filter id="f" filterUnits="userSpaceOnUse" ` + tc.filterAttrs + ` x="0" y="0" width="8" height="8">
-						<feOffset dx="0" dy="0"/>
-					</filter></defs>
-					<rect width="8" height="8" fill="red" filter="url(#f)"/>
-				</svg>`)
-			}
 			if _, err := Render(source, Options{Width: 8, Height: 8}); err == nil {
 				t.Fatalf("Render() accepted non-SVG whitespace in %s", tc.name)
 			}
