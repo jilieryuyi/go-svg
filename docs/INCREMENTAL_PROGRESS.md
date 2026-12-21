@@ -4016,3 +4016,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Filter / Marker / Pattern 合计 4014 条诊断，是首要分析簇。Filter 先追踪 region、primitive 输入和 feImage 嵌套 scope；Marker/Pattern 先追踪 context paint、引用实例矩阵、缓存键和 viewport clip。暂不因失败数量大就盲改共享基础设施。
 - DEV-038：CI 日志统计 100%；根因聚类 0%；代码修复 0%；最新 SHA 全量验收 0%。
 - Run #19287 的 Test step 仍在执行，Run #19288 仍 pending；均未产生最终验收结果。旧 Run #19286 的失败不用于判定本轮新测试结果。
+
+
+## 2026-12-22 — DEV-039：新增回归测试的 CI 结果与问题收敛
+
+- Run #19287（SHA `d3014f26a7ec3f1124070032a27c08c42f6a013c`）最终 Go Test failure、Go Vet success。CI `go-test.log` 中没有 `TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes` 的失败项；该用例本身未报告失败，但全量测试仍失败。
+- 同一 CI 仍复现 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 的两个 filterRes 子场景 `(72,92,0,164)` vs `(128,64,0,192)`，以及 BackgroundImage 的两个 filterRes 混色差异；device-raster 子场景未报告失败。
+- 源码对照发现 BackgroundAlpha 快速路径与 BackgroundImage 通用输入路径在 filterRes 输入阶段都采用 raster pixel center → `rasterToUser` → 减半像素 → device bounds clamp → bilinear sample。新增 parity 用例验证了 alpha 输出与通用路径一致，缩小了排查范围，但并未解释端到端嵌套 SVG 仿射组合问题。
+- 不修改采样矩阵、不改测试期望。下一步在同一端到端 fixture 逐阶段核对 filterRegion/userBounds、rasterToUser 坐标、双背景输入、SourceGraphic、primitive output 和最终 device resample，特别关注整数 filterRegion AABB 与连续变换区域的边界对应关系。
+- Run #19288（SHA `00996c0c90b1b78720fcca2d12748552b90877a5`）当前 queued。DEV-039：新增 parity 用例在 #19287 未见失败 100%；端到端根因确认 0%；生产修复 0%；#19288 验收待开始。
