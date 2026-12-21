@@ -5690,3 +5690,12 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Mask region geometry uses the user coordinate system selected by maskUnits=userSpaceOnUse. Non-percentage lengths must be resolved in the referencing element's font context rather than parsed as bare floating-point numbers.
 - DEV-032 routes userSpaceOnUse mask region x/y/width/height through nestedSVGLengthWithFont with target font-size, root font-size, and x-height. Supported units are CSS absolute units plus em/ex/rem. Percentages remain separate because x/y add the active viewBox origin while width/height use viewport extents only.
 - objectBoundingBox behavior remains unchanged. Regression: mask_test.go::TestUserSpaceMaskFontRelativeAndAbsoluteLengths. Exact-HEAD runtime validation pending.
+
+
+## CI checkpoint — DEV-032 (2026-12-22)
+
+- Code/test commit: fad2653be5fb507d4aef7de3f2b9c8b47df6308d.
+- Exact-HEAD workflow: Run #19280 (ID 50922237369), status Pending; no jobs available at this check. No focused/full Go Test or Vet pass is claimed.
+- Previous validation Run #19279 (test SHA adeca75062faa1c262af2cf90230c5aa2b2d35f5) is still In Progress at its Test step; it does not validate DEV-032.
+- Historical Run #19273 completed with Test failure and Vet success. Its failures span Background/Filter, ClipPath, nested SVG/use, and other areas; treat them as historical open triage, not as failures caused by DEV-032.
+- Documentation-only checkpoint commits are excluded by workflow paths-ignore; the exact code SHA above remains the CI acceptance target.

@@ -822,3 +822,12 @@
 - [x] Add one grouped regression to the existing mask_test.go for rem/em/ex and all four region boundaries; no new test file.
 - [ ] Focused/full go test ./..., go vet ./..., and exact-HEAD Actions acceptance.
 - Completion: implementation/test source 100%; runtime verification 0%; protocol clause remains unaccepted and overall SVG coverage is unchanged.
+
+
+## CI checkpoint — DEV-032 (2026-12-22)
+
+- Code/test commit: fad2653be5fb507d4aef7de3f2b9c8b47df6308d.
+- Exact-HEAD workflow: Run #19280 (ID 50922237369), status Pending; no jobs available at this check. No focused/full Go Test or Vet pass is claimed.
+- Previous validation Run #19279 (test SHA adeca75062faa1c262af2cf90230c5aa2b2d35f5) is still In Progress at its Test step; it does not validate DEV-032.
+- Historical Run #19273 completed with Test failure and Vet success. Its failures span Background/Filter, ClipPath, nested SVG/use, and other areas; treat them as historical open triage, not as failures caused by DEV-032.
+- Documentation-only checkpoint commits are excluded by workflow paths-ignore; the exact code SHA above remains the CI acceptance target.

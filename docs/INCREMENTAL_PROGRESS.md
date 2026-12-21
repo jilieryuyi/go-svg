@@ -3841,3 +3841,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added TestUserSpaceMaskFontRelativeAndAbsoluteLengths to the existing mask_test.go. It checks rem/em/ex resolution and samples inside and beyond all four region edges.
 - No new test file. Source review is complete; local Go tests were not run. Exact-HEAD CI is pending, so this does not count as test pass or coverage increase.
 - Next: commit the consolidated code/test/docs batch, await that exact SHA's CI, then audit objectBoundingBox invalid-unit behavior and nested viewport/use transform ordering for mask region/content.
+
+
+## CI checkpoint — DEV-032 (2026-12-22)
+
+- Code/test commit: fad2653be5fb507d4aef7de3f2b9c8b47df6308d.
+- Exact-HEAD workflow: Run #19280 (ID 50922237369), status Pending; no jobs available at this check. No focused/full Go Test or Vet pass is claimed.
+- Previous validation Run #19279 (test SHA adeca75062faa1c262af2cf90230c5aa2b2d35f5) is still In Progress at its Test step; it does not validate DEV-032.
+- Historical Run #19273 completed with Test failure and Vet success. Its failures span Background/Filter, ClipPath, nested SVG/use, and other areas; treat them as historical open triage, not as failures caused by DEV-032.
+- Documentation-only checkpoint commits are excluded by workflow paths-ignore; the exact code SHA above remains the CI acceptance target.
