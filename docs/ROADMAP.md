@@ -1678,3 +1678,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - The grouped BackgroundImage regression now also probes target SourceGraphic rasterization independently, after frame/dependency preconditions. This is diagnostic test coverage only; the production implementation remains unchanged until a failing boundary is established.
 - Commit `63f5f00` awaits CI #19029; #19028 is pending and #19027 still in progress. Background/Filter Effects remain incomplete.
+
+
+## L2627 — CI evidence update
+
+- #19027 (`e3a9440`) failed Test while Vet passed. BackgroundImage first-read and retry regressions remain unresolved; other Background/feImage/Pattern/Use/geometry families also fail.
+- #19028 was cancelled/superseded; #19029 (`63f5f00`) is pending with expanded diagnostic assertions. Background/Filter Effects and broader SVG protocol coverage remain incomplete.
