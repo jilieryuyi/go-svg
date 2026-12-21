@@ -16368,4 +16368,4 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added a grouped direct regression in the existing `filter_test.go` for percentage x/y/width/height on a target with a non-zero object-box origin, composed with a translated viewport transform.
 - The matrix checks fractional percentage bounds, the complete object box, and coordinates beginning at the object's maximum edge, including outward rounding to device pixels.
 - Test commit: `696ed9576bbb0c26048cb763144eaa70848a37cf`.
-- Evidence status: authored only. The exact commit has no returned push workflow run; Go Test, Vet, and independent renderer checks remain unverified. No protocol coverage credit is awarded.
+- Evidence status: authored only. A later exact-SHA lookup found Run #18742 (ID `50711864290`) queued; its Test job has not started. Go Test, Vet, and independent renderer checks remain unverified. No protocol coverage credit is awarded.
