@@ -16775,3 +16775,10 @@ The existing three-mode integration fixture now checks full premultiplied RGBA i
 ### Rotated BackgroundAlpha capture-to-raster diagnostic (2026-12-21)
 
 Added a regression test covering half-alpha accumulation through a rotated/sheared capture region and subsequent BackgroundAlpha rasterization at three raster configurations (**implemented-unverified**). This validates the helper-stage contract, not full SVG protocol coverage or the unresolved nested-renderer discrepancy.
+
+
+### Nested SVG clip:auto and overflow separation (2026-12-21)
+
+- Corrected the nested SVG viewport layer condition so CSS `clip:auto` no longer creates a viewport clip. Computed `overflow` remains the independent control for default viewport clipping; explicit legacy `clip:rect(...)` continues to add its own clip region.
+- Added grouped regression `TestNestedSVGClipAutoDoesNotOverrideOverflowVisible` in `clip_test.go`.
+- **Status: implemented-unverified.** Exact-head CI is pending. This is a narrow rendering-semantics correction, not completion of nested SVG viewport handling and not a protocol coverage percentage increase.
