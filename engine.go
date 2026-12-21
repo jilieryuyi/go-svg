@@ -308,15 +308,15 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 }
 
 // pushBackgroundSnapshot creates an isolated, budgeted working copy of the
-// nearest enabled backdrop. It is used while rendering the children of an
-// isolated accumulate container: child filters observe prior siblings, but
-// the container's own post-render effects are not written into that snapshot.
+// nearest new-scope canvas. Canvas isolation is independent of Background
+// input availability: an unavailable new scope still owns a child-paint
+// surface, and nested fragment rendering must not publish into its caller.
 func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle) (func(), error) {
 	if b == nil {
 		return func() {}, nil
 	}
 	owner := nearestBackgroundNewFrame(b)
-	if owner == nil || !owner.available {
+	if owner == nil {
 		return func() {}, nil
 	}
 	ownerHadSurface := owner.surface != nil
