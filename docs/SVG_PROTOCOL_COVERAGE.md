@@ -17366,3 +17366,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Code review found the first parity test attached the Mask to the referenced child rectangle. That exercises inherited instance placement but does not directly exercise a `userSpaceOnUse` Mask attached to the `<use>` host itself.
 - Refined `TestUseSupplementalXYTranslationAppendsAfterHostTransform` so the Mask is attached to `<use>`; the explicit equivalent attaches the same Mask to the expanded `<g>` with `host transform` followed by `translate(x y)`. Rotation, non-uniform scale, and skew cases still compare the full raster pixel-for-pixel.
 - This is a test-strengthening correction only; production source remains unchanged. Verification is pending. Current CI #19284 remains queued for the previous test SHA and will not validate this refinement.
+
+
+## DEV-033b test markup verification correction (2026-12-22)
+
+- Follow-up source inspection caught that the prior edit had moved the Mask onto the `<use>` host but left it on the referenced rectangle in the explicit comparison. Corrected the expanded markup too: `<use ... mask="url(#use-transform-mask)">` is now compared with `<g ... mask="url(#use-transform-mask)">`, and the child rectangle has no Mask. This makes the two host-level effect placements equivalent.
+- The test directly compares host-level `userSpaceOnUse` Mask coordinate composition under rotation, non-uniform scaling, and skew. This is test-only; verification must target the latest pushed SHA, not Run #19284's earlier code SHA.

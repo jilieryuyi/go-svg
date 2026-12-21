@@ -9529,7 +9529,7 @@ func TestUseSupplementalXYTranslationAppendsAfterHostTransform(t *testing.T) {
 				`<use href="#use-transform-target" x="20" y="10" transform="` + tc.hostTransform + `" mask="url(#use-transform-mask)"/>` +
 				`</svg>`
 			expandedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">` + defs +
-				`<g transform="` + tc.expandedTransform + `"><rect x="0" y="0" width="12" height="8" fill="crimson" mask="url(#use-transform-mask)"/></g>` +
+				`<g transform="` + tc.expandedTransform + `" mask="url(#use-transform-mask)"><rect x="0" y="0" width="12" height="8" fill="crimson"/></g>` +
 				`</svg>`
 			got, err := Render([]byte(useSVG), Options{Width: 80, Height: 60})
 			if err != nil {
