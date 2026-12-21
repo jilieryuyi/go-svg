@@ -464,3 +464,9 @@
 - #19229（`17469d8`）、#19230（`9213880`）、#19231（`9e81baa`）均 cancelled；旧 Run #19222 仍 queued。所有这些状态都不构成通过证据。
 - 最新提交后的文档更新不触发 CI（workflow 对 Markdown 配置了 paths-ignore）；被测 Go 源码和测试精确对应 #19232 的 SHA。
 - 本项当前验收：规范/源码复核 100%；测试修订 100%；focused/full tests 0%；vet 0%；CI 0%；Filter Effects conformance status remains OPEN。
+
+#### DEV-024 / DEV-025 规范注释与 CI 合并跟踪（2026-12-22）
+
+- 复查 `engine.go` 时又发现一条过时注释仍声称 `<use>` 接受 CSS width/height；已改为明确 `use` 与 `symbol` 只保留 XML width/height 属性，不接受同名 CSS 属性，`use` 的 x/y 也为 XML-only。提交 `bad031ba1d3b1babb572e8efa37bbe00292033c2`。这是注释修正，不改变执行逻辑。
+- 最新 HEAD 精确 SHA `bad031ba1d3b1babb572e8efa37bbe00292033c2` 对应 Run #19233（ID `50911473869`）为 **pending**，Jobs 列表为空。Run #19232（测试提交 `7475c9d`）检查时仍 pending；更早运行多次 cancelled。
+- 因而 DEV-024 的 CSS applicability 测试和 DEV-025 的 Stitch 默认区域测试均尚未得到运行证据；当前 focused/full tests、vet、CI 均保持 0% 验收，不得提升覆盖率。
