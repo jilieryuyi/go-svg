@@ -1873,3 +1873,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added positive/negative fractional boundaries, fractions below one, exponent-form fractions, and an integer-valued decimal notation case.
 - Commits: `26c6471675c642734afd402268fb3eb75537fe5c`, `ce484c29fb58b3b505910dc576328048c074e480`.
 - Existing `filter_test.go` only; no production code or new test file. Formatting and execution gates remain pending.
+
+## DEV-015 — feConvolveMatrix order truncation boundaries (2026-12-22)
+
+- Corrected legacy test expectations that treated `3.0` and `3e0` as invalid under SVG 2; Filter Effects Level 1 specifies truncation toward zero for non-integer order values.
+- Added positive/negative fractional boundaries, fractions below one, exponent-form fractions, and an integer-valued decimal notation case.
+- Commits: `26c6471675c642734afd402268fb3eb75537fe5c`, `ce484c29fb58b3b505910dc576328048c074e480`, `ccd0dc484dd1da88ad24cb8104a20818d1692d79`.
+- Existing `filter_test.go` only; no production code or new test file. Formatting and execution gates remain pending.
