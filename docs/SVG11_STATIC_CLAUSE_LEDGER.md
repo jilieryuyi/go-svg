@@ -5505,3 +5505,10 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Pixel center (2.5,0.5), corresponding to pixel (2,0), lies inside. Two existing Background tests had incorrectly classified it as outside.
 - Corrected the assertions in `background_test.go`, commits `bf7f60e6e4b5fb836db54a99cc675c5bab05cc4f` and `bd57e9f8412d3cbb285e7fe9b4e6642e23ae72a2`.
 - This isolates viewport contribution from outside-viewport leakage; test execution pending.
+
+
+## BackgroundImage snapshot non-mutation — alpha composition probe
+
+- The nested feImage regression fixture composites a half-alpha (128) filtered result over a half-alpha (128) backdrop. Correct source-over alpha is 192, not 160.
+- Corrected the expected alpha interval to 191–193 while preserving comparison with a control render that does not perform the nested BackgroundImage read.
+- Commit: `fde7c3cfd196c116e26e9e8febfdad759bdc2022`. Test execution pending.
