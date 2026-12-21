@@ -1175,3 +1175,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This complements the direct geometry tests (axis-aligned, rotation, shear) by exercising the production filter invocation and final compositor. Expected output is opaque red only where the exact fractional filter region contains the device pixel center.
 - Commit: `82d5a3944c7db367b6ef9fefeeae8b237cd316d6`.
 - Validation: exact-head CI for this commit is required; previous Run #19009 targets `ccdb24c` and does not validate this added integration test. No passing claim or acceptance percentage is made.
+
+
+## L2587 — Rotated end-to-end fractional filter-region clipping (2026-12-21)
+
+- Added `TestSVGFilterFractionalRegionClipsRenderedOutputAfterRotation` to the existing Filter region test group. The SVG rotates the filtered target by a 90-degree affine matrix while retaining fractional `userSpaceOnUse` filter bounds; final pixels are checked on both sides of the transformed region boundary.
+- This is an integration-level complement to the direct inverse-affine membership test. It is authored evidence only until exact-head CI and a reference-render comparison complete.
+- Commit: `54ca25828a1bad3f5c4861143eca9c80dad7577b`.
