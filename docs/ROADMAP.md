@@ -362,3 +362,13 @@
 - 状态：测试编写 100%；精确 SHA 的 CI/Vet/独立渲染器验证待执行；协议验收未完成。
 - CI：L2549 对应 Run #18749（ID `50712830193`）当前 in_progress；L2548 Run #18748 已因后续 push cancelled，未获得通过/失败结论。
 - 下一步：跟进最新 SHA CI，随后验证 objectBoundingBox 模式下非原点 filterRegion 裁剪与空默认区域，并开始逐条对照 Filter Effects 规范。
+
+## L2551 — objectBoundingBox 与非原点 Filter Region 交互（2026-12-21）
+
+- 在既有 `filter_test.go` 中增加两个测试：`TestSVGFilterObjectBoundingBoxPartialDefaultsAfterNonOriginFilterClip` 与 `TestSVGFilterObjectBoundingBoxEmptyInputAfterNonOriginFilterClip`。
+- 第一项验证输入区域先与非原点 filterRegion 相交，再逆映射到对象包围盒归一化坐标；显式 x 只覆盖 x，y/width/height 从裁剪后的输入区域继承，最后再映射并裁剪。
+- 第二项使用奇异外层变换验证 objectBoundingBox 模式下裁剪后为空的输入不会触发逆映射，也不会恢复出可绘制区域。
+- 测试提交：`6fb588d549e5de31d4eace8a0e91eafcb01f04fb`。
+- 状态：测试编写 100%；精确 SHA CI、运行时、Vet、独立渲染器验证待执行；规范验收未完成。
+- CI：此前 L2550 对应 Run #18750（ID `50712936801`）已被后续 push 取消，未产生测试结论。
+- 下一步：检查 objectBoundingBox 负尺寸、目标几何退化和边界舍入的交互；随后按 Filter Effects 规范逐条建立可追踪验收矩阵。
