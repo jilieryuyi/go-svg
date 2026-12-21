@@ -319,6 +319,8 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle) 
 	if owner == nil || !owner.available {
 		return func() {}, nil
 	}
+	ownerHadSurface := owner.surface != nil
+	ownerGeneration := owner.generation
 	if err := b.ensureBackgroundSurface(bounds); err != nil {
 		return nil, err
 	}
@@ -330,8 +332,7 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle) 
 	// if the second allocation fails, roll the first one back as well. A
 	// failed snapshot must not leave a newly allocated empty backdrop (or a
 	// generation bump) visible to the caller's retry.
-	createdOwnerSurface := owner.release != nil && owner.surface != nil
-	ownerGeneration := owner.generation
+	createdOwnerSurface := !ownerHadSurface && owner.surface != nil
 	surface, release, err := b.allocate(bounds)
 	if err != nil {
 		if createdOwnerSurface {
