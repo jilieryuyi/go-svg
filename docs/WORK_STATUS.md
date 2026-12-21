@@ -2520,3 +2520,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
   - BackgroundImage nested failure: outer feImage output 4 + nested SourceGraphic 4 + first primitive output 4 = 12 pixels; BackgroundImage itself adds no duplicate full-frame allocation in the default device-raster path.
   - Combined BackgroundAlpha + BackgroundImage case: 16 pixels; both inputs share the pinned image snapshot and alpha is separately allocated.
 - No production or assertion change was justified by this audit. The failure-boundary tests are internally consistent with the current allocation path; CI remains the required execution check.
+
+
+## 2026-12-22 — Pattern cache scope/generation lifecycle audit
+
+- Reviewed `patternContextCache.getOrBuild`, generation/frame invalidation, cache close, `svgPattern.contextualTile`, `pushBackgroundScope`, and `pushBackgroundSnapshot`.
+- Cache keys distinguish the active Background frame, its generation, and nearest new-scope identity. Lookup validates active frame/scope; generation changes reclaim stale entries and fast paths.
+- A build that observes a generation or scope transition is not published. The unpublished tile reservation is released by defer, and the Pattern build guard is unwound.
+- Scope exit invalidates dependent entries and fast paths before releasing the Background surface. Render teardown clears Pattern-held references before releasing cache entries.
+- Existing focused tests cover failure/retry, ancestor cache preservation, child-scope cleanup, generation transitions, and repeated cache close. No production defect was established; no speculative code change made.
+- Run `50908776744` for SHA `fde7c3cfd196c116e26e9e8febfdad759bdc2022` remains pending; other runs are not validation of that SHA.
