@@ -3333,3 +3333,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 该 job 日志共含 2,837 条 `--- FAIL:` 记录，涉及 PathLength/dash、root viewport sizing、CSS custom properties、Use/Pattern/ClipPath 等多个既有模块。不能把它们合并解释成一个根因；需要按模块分组，且只用 exact-head CI 判断本轮代码。
 - 源码复核已定位 filterRes 主链：`materializeSVGFilterRasterInput` -> `resampleFilterSurfaceToRaster` -> primitive raster execution -> `resampleFilterSurfaceToDevice` -> `compositeSVGFilterDeviceSurface`。BackgroundImage 通过 invocation.materializeDeviceInput，BackgroundAlpha 通过 makeBackgroundAlphaRasterSurface；下一步应在这两个输入完成后、primitive output commit 前、deviceScratch 回采样后分别建立观测点，找到偏差首次出现的位置，而不是继续修改通用 edge clamp。
 - Run #19072（SHA 2125a863f5d71eff999daa320e178dec40166d51）当前 Queued，jobs=0；本轮 feImage success/error/panic 测试尚未执行。
+## L2837 — 修复 feImage viewport snapshot 的 float64→image.Rectangle 编译错误（2026-12-22）
+
+- Run #19072（SHA 2125a863f5d71eff999daa320e178dec40166d51）Test 与 Vet 均因 filter.go:3344 将 float64 viewportWidth/viewportHeight 直接传给 image.Rect(int, int, int, int) 而失败；这是编译错误，不是测试断言失败。
+- 生产修复提交 f11a0a2a2398df950615705fcaf42c5e736555ca：对正 viewport 尺寸使用 math.Ceil 向外取整，检查有限性、正值及 maxTemporarySurfacePixels 上限后再转 int，避免截断 fractional viewport 或溢出转换。
+- 测试提交 44b30df591720feecd935cf06672c29398696665：在 filter_test.go 增加 TestRenderFeImageFragmentRoundsFractionalViewportSnapshotBoundsOutward，验证 2.25×1.25 viewport 创建 3×2 snapshot，保持 available=false，恢复原 lazy owner 状态并释放预算。
+- 当前精确测试 SHA 44b30df591720feecd935cf06672c29398696665 对应 Run #19074（ID 50867290794）Pending；前一生产 SHA f11a0a2a 对应 #19073 Queued。两者均尚无执行结果；不将编译修复视为 CI 已通过。
