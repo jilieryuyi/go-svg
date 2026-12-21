@@ -433,3 +433,9 @@
 - 覆盖范围：本项仅修正 SVG 2 use CSS geometry applicability；不影响 SVG 1.1 的 XML 属性解析目标，也不表示 SVG 2 use 全条款完成。
 - 验收状态：代码修正 100%；测试预期修订 100%（需 CI 编译/运行确认）；focused/full `go test ./...` 0%；`go vet ./...` 0%；精确 HEAD CI 0%。不把 Pending/Cancelled 计为通过。
 - 下一步：先获取最新 HEAD 的 Actions 结果；若测试失败，按最新日志逐条复核剩余不符合 CR 的测试预期或真正的实现缺陷；随后回到 DEV-019 feTurbulence Stitch 和 SVG 1.1 静态条款主线。
+
+#### DEV-024 CI 跟踪（2026-12-22）
+
+- 对应最新测试提交 `28cc3469b6c1157941bbc0215da611036a4408f7` 的 Actions Run #19227（ID `50910578675`）目前为 **pending**，Jobs 列表为空。
+- 随后的提交 `1eef9cbac3f71f74568df980df519b9f9cd16408`（协议台账）与 `db35a1c937068687536c1f1a9b4eddef5598eca9`（开发计划）仅修改文档，不改变被测 Go 源码/测试内容。
+- 因此本轮代码与测试修订已推送，但尚无 Test/Vet 执行结果；必须等待 #19227，不将 cancelled/queued/pending 视为通过。
