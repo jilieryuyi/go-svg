@@ -2062,3 +2062,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI status for preceding exact head remained queued at the last poll; this new commit needs a fresh exact-commit run. Local Go test execution is unavailable in this session.
 - **Plan status:** edge-mode, preserveAlpha, parser, anisotropic step, fractional step, translation phase and affine inverse tests — authored; exact-HEAD CI verification remains open. objectBoundingBox primitive mapping and color-interpolation-filters interaction — open. SVG protocol 100% acceptance — open.
 - **Next:** validate this commit in CI; then add full resample-input/output round-trip tests (including transparent boundary behavior and destination/source rectangles with differing origins), and continue objectBoundingBox and filter color-space coverage.
+
+
+## L2532 — feConvolveMatrix objectBoundingBox mapping and raster round-trip (2026-12-21)
+
+- Added focused tests to the existing `filter_convolve_lattice_test.go` group; no extra test file was introduced.
+- Covered `primitiveUnits="objectBoundingBox"` mapping from target geometry to primitive-space affine scale/translation, including composition with an existing filter transform and independent X/Y `kernelUnitLength` vectors.
+- Added identity-lattice input resampling → output restoration coverage using a negative/non-zero source origin and per-pixel RGBA values. This verifies the full resampling pair, not only affine matrix inversion.
+- Commit: `b62cc312d217a8350fcd85b33fb58fb782bdbc71`.
+- Existing repository coverage already includes render-level `linearRGB`/sRGB KUL parity and distinction (`TestConvolveMatrixKernelUnitLengthPreservesColorInterpolation`); this increment therefore focuses on missing geometry/resampling assertions rather than duplicating that test.
+- Exact-HEAD CI for the prior commit was still queued at last poll; the new commit requires a fresh run. Local Go execution is unavailable, so test execution remains unverified pending CI.
+- **Plan status:** parser, edge modes, preserveAlpha, anisotropic/fractional KUL sampling, affine phase/round-trip, objectBoundingBox mapping and identity resampling — tests authored; CI validation pending. Color interpolation render-level behavior — existing test present, CI validation pending. Remaining: non-identity resample boundaries/transparent fringe, objectBoundingBox render-level KUL and filterRes combinations, broader SVG protocol matrix.
