@@ -2180,3 +2180,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Run #19156 for the scale regression was cancelled before job creation when superseded by a newer pending push. Run #19157 for the latest scale+shear source/test head remains pending with no jobs created.
 - No Test/Vet result is available. This is not a source failure or a pass; exact-head validation remains open.
 - Continue the implementation plan independently of runner queue state, while avoiding unnecessary pushes that only replace pending validations.
+
+## L2565 — inherited Stitch tile uses the input subregion, not the clipped output region (2026-12-22)
+
+- Fixed omitted feTurbulence primitive geometry to inherit from the pre-clipping input subregion, preserving its Stitch period when the filter output region is smaller.
+- Added a public-render comparison against the equivalent explicit input tile in the existing filter test group.
+- Commits: `f4f669c` (implementation), `d512cab` (regression).
+- Status: CI Run #19159 pending; Test/Vet and independent renderer checks remain open. Next add mixed omitted/explicit component and transformed-input cases.
