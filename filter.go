@@ -4780,8 +4780,6 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 				return 0, offset, fmt.Errorf("SVG 1.1 feConvolveMatrix order values must be integers")
 			}
 			value = math.Trunc(value)
-			// Keep the per-dimension bound aligned with the existing kernel
-			// element budget, while allowing non-square kernels such as 10x1.
 			// Order has no fixed SVG protocol maximum. Keep conversion to
 			// int defined on the current architecture; the actual coefficient
 			// list below, not an order-derived allocation, bounds parser memory.
