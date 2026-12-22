@@ -5240,3 +5240,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `filter_test.go` 新增 `TestSVGFilterConvolveLatticeInverseMatchesScaledAffineInverse`，比较保存的逆矩阵与权威 `newAffineInverse.point` 在边界及内部点的结果。
 - 代码提交：`c8e62d099e6df1e51b02e99eef9e373a0054a536`；回归测试提交：`5e341a469d39d2f159f35f9dea35850d1bd6ec91`。
 - 本轮未执行 Go 测试。各向异性 filterRes 的透明首像素尚未解决；用户日志中的 `primitiveUnits=""` 仍来自未同步 DEV-179 的旧测试副本，当前 main 已改为省略属性的默认值用例。CI 忽略。
+
+## 2026-12-22 — DEV-181：8-bit filter color-space round-trip 测试校准
+
+- `TestFilterColorSpaceRoundTripPreservesTransparentArithmeticRGB` 原先要求零 alpha 的隐藏 RGB 经 8-bit linearRGB 中间 surface 往返后误差不超过 1；实际 32→linear byte 4→sRGB 34、16→linear byte 1→sRGB 13，属于中间 8-bit 量化，不是 alpha 或隐藏通道被清零。
+- 已把断言改为根据 `srgbToLinear`、`linearToSRGB` 和 8-bit 中间量化计算精确预期，继续验证零 alpha 和隐藏 RGB 通道确实保留且转换结果符合当前存储精度。
+- 提交：`d2466a6e73d05f011043a150395b2ae3550f49d1`；归一化公式修正：`5ca2a5a5b0cdf8435770d4eaf03a5120addd84a9`。
+- anisotropic filterRes 透明首像素仍未定位。Affine 测试的 `-timeout 10s` 是包级总超时，日志只显示测试开始，没有实际工作 goroutine 堆栈；需独立运行进一步判定。本轮未执行 Go 测试。CI 忽略。
