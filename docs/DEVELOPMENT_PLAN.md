@@ -2146,3 +2146,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] Re-run `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` alone with `-count=1 -v -timeout 60s`. If it stalls, capture the complete goroutine stack and CPU profile before changing affine lattice or convolution logic.
 - [ ] Run the full package with a timeout appropriate to the full suite (at least 60s, preferably 120s for this large conformance suite) after focused tests. Ignore CI results as instructed.
 - Status: source inspection complete; no code change made because the target ID is present in current `main` and the 10s stack is consistent with a suite-wide deadline. Runtime verification is pending; no test-pass claim is made.
+
+
+## DEV-158 — DisplacementMap premultiplied sampling assertions and scale symmetry (2026-12-22)
+
+- [x] Trace `TestSVGFilterDisplacementMapLinearRGBChannelSamplingUsesConvertedMap`: the observed `R=98, A=220` is a premultiplied sample; its unassociated channel is approximately 114. Correct the assertion to compare unassociated RGB and require non-zero alpha, rather than incorrectly requiring opaque alpha and comparing premultiplied bytes to straight-color values.
+- [x] Trace `TestSVGFilterDisplacementMapNegativeScaleReversesChannelOffsets`: the test compares encoded-channel complements while relying on the default `linearRGB` filter space. Encoded sRGB complements are not complements after the nonlinear sRGB-to-linear conversion. Explicitly set `color-interpolation-filters="sRGB"` so the test isolates the intended signed-scale symmetry.
+- [x] Keep production displacement sampling and color conversion unchanged; the supplied pixel evidence is consistent with correct premultiplied interpolation and linear-light channel conversion.
+- [ ] Run both focused DisplacementMap tests independently with `-count=1 -v -timeout 60s` on a local checkout.
+- [ ] Run `TestSVGFilterDisplacementMapRenderTransformCompositionCases` independently with `-count=1 -v -timeout 60s`; the reported `(0s)` under the 10s package alarm is not proof of a transform-loop hang.
+- [ ] Run the complete suite with `go test ./... -count=1 -timeout 120s` after focused validation. Ignore CI results as instructed.
+- Status: two incorrect test assumptions corrected in `filter_test.go`; no production code change. Runtime validation is pending because this session has no local checkout. No pass claim.
