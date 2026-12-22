@@ -2062,3 +2062,20 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Status: fixture corrections committed; tests not run in this session. CI ignored.
 
 - Follow-up audit found the same incorrect `G>=200` threshold in the objectBoundingBox cycle sibling assertion; updated it to exact `#20c040` RGBA as well. Additional test-only commit: `ae40e9c628d043aed31737b968f09ab69e705575`.
+
+
+## Follow-up checkpoint — feImage currentColor and affine ConvolveMatrix triage (2026-12-22)
+
+- New user report supersedes the DEV-095 source-level expectation: `TestSVGFilterFeImageSymbolCurrentColorUsesHostContext/host_green` and `/host_red` still render opaque black at pixel (3,3), not the expected host color. Treat DEV-095 as an attempted source correction, not a resolved/accepted item.
+- Current implementation path in `filter.go`: compute inherited style from `filter.parent`, apply the effective filter style, then compute the `feImage` primitive style and pass it as the referenced instance's parent style. The cloned reference subtree is detached and recursively reparented. This path is present in source, but the observed pixel proves the host `currentColor` is still not reaching the rendered symbol; inspect the computed-style/property cascade and the style passed through the nested SVG viewport before changing pixel expectations.
+- Keep the existing grouped `TestSVGFilterFeImageSymbolCurrentColorUsesHostContext` in `filter_test.go`. Add a focused computed-style assertion in that same test group only after identifying the precise boundary where green/red becomes black; do not add another test file.
+- The reported `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` timeout is from the package-wide `-timeout 10s` alarm. Its test is a 32×24 fixture with a 3×1 kernel and two KUL renders plus one unit-length comparison. The supplied truncated stack does not establish a deadlock or identify a hot loop. Isolate with `go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -timeout 60s`; if it is slow independently, profile lattice construction, resampling and convolution separately before optimizing.
+- The aggregate count of 1,094 failing test cases is triage evidence, not 1,094 independent root causes. Prioritize the earliest reproducible failure clusters and avoid broad assertion weakening.
+- Validation state: no Go test, vet, race, or CI result is claimed in this checkpoint. Per user instruction, CI outcomes are ignored; local test evidence is recorded only when actually executed.
+
+## Updated next execution order (2026-12-22)
+
+1. Resolve the feImage host `currentColor` propagation defect at the computed-style boundary; retain red/green pixel oracles and add no new test file.
+2. Isolate the affine ConvolveMatrix KUL test with a longer per-test timeout; optimize only if its standalone runtime demonstrates a real performance defect.
+3. Re-run focused Filter regressions and then the full local suite with a realistic timeout; classify failures by shared root cause rather than treating the aggregate count as separate defects.
+4. Continue P2 Background Inputs and P3 Filter primitive acceptance; keep source, authored-test, executed-test, and reference-check states separate.
