@@ -3765,11 +3765,17 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
  // decodeSVGFilterPercentEncodedBytes decodes a data-URI payload directly into
  // its final byte slice. Unlike url.PathUnescape it avoids an intermediate
  // string allocation and preserves arbitrary binary octets without UTF-8 rules.
-func decodeSVGFilterPercentEncodedBytes(payload string) ([]byte, error) {
-	// Binary data URIs commonly encode every byte as %HH. This is also the
-	// worst-case expansion path, so decode it directly in one pass rather than
-	// first scanning the entire payload to calculate its decoded length.
+func decodeSVGFilterPercentEncodedBytes(payload string, maxDecodedBytes int) ([]byte, error) {
+	if maxDecodedBytes < 0 {
+		return nil, fmt.Errorf("invalid SVG feImage decoded byte limit")
+	}
+	// Binary data URIs commonly encode every byte as %HH. Reject an
+	// over-budget all-escaped payload from its exact expansion ratio before
+	// allocating the decoded buffer.
 	if len(payload) > 0 && len(payload)%3 == 0 && payload[0] == '%' {
+		if len(payload)/3 > maxDecodedBytes {
+			return nil, fmt.Errorf("SVG feImage image data exceeds size limit")
+		}
 		decoded := make([]byte, len(payload)/3)
 		for i, out := 0, 0; i < len(payload); i, out = i+3, out+1 {
 			if payload[i] != '%' {
@@ -3806,6 +3812,9 @@ func decodeSVGFilterPercentEncodedBytes(payload string) ([]byte, error) {
 			return nil, fmt.Errorf("invalid percent escape at byte %d", i)
 		}
 		decodedLength++
+		if decodedLength > maxDecodedBytes {
+			return nil, fmt.Errorf("SVG feImage image data exceeds size limit")
+		}
 		i += 3
 	}
 	decoded := make([]byte, decodedLength)
@@ -3872,7 +3881,7 @@ func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
 		if len(payload) > maxFilterImageDataBytes*3 {
 			return nil, image.Config{}, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
 		}
-		decoded, decodeErr := decodeSVGFilterPercentEncodedBytes(payload)
+		decoded, decodeErr := decodeSVGFilterPercentEncodedBytes(payload, maxFilterImageDataBytes)
 		if decodeErr != nil {
 			return nil, image.Config{}, fmt.Errorf("invalid SVG feImage percent-encoded data: %w", decodeErr)
 		}
