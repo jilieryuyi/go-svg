@@ -1,3 +1,12 @@
+## L2319 — Filter primitive coordinate-space audit and CI-independent execution (2026-12-22)
+
+- Continued on `main`; CI is explicitly ignored and is not read or used to gate work.
+- Traced the current float-region call chain in `filter.go`: raster-space conversion is applied to `userToDevice`, then `svgFilterPrimitiveFloatRegionMode` resolves the target-space matrix; `objectBoundingBox` adds the target geometry-bounds mapping. Existing `filter_test.go` coverage includes fractional explicit regions, fractional inherited input bounds, and nested-SVG transform non-duplication for both primitive-unit modes.
+- The trace narrows the next task but does not establish a defect or full correctness. Ordinary-target transform composition, CSS transform-origin / transform-box, and combined filterRes affine cases remain to be audited.
+- **DEV-202 status:** in progress, 30%. Next: build a compact table-driven transform matrix in existing `filter_test.go`, derive expected device-space bounds from the SVG transform contract, then fix only demonstrated source mismatches.
+- **No test execution is claimed.** This remote source-inspection/documentation increment did not run Go commands; no test/vet/gofmt/fuzz/race/reference-renderer status is inferred.
+- Same-module test grouping is preserved; no new test file was added.
+
 
 
 ## L2307 — Mixed-unit Pattern spatial test (2026-12-20)
