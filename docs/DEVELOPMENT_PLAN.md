@@ -2212,3 +2212,11 @@ CI is fully ignored and is not a validation gate.
 - [x] Confirm current `main` HEAD at investigation start is `7610d287525bfa9a4f14b2bd4fb0a1c7ee9e43ad`, and the `filter_test.go` blob is unchanged from the prior verified fixed version (`8a478f8174f559df92fbe8e550a21f473bedd4d1`).
 - [ ] Reconcile the user's local checkout: reported line 64849 still compiles an `int64` directly, while current upstream line 64875 already converts it. Obtain local `git rev-parse HEAD` and the exact failing source line before making any further code change.
 - Status: no reproducible remaining source defect on `main`; do not add redundant casts or alter the constant's type without confirming the user's source revision. Runtime tests pending; CI ignored.
+
+
+## DEV-165 — Make temporary pixel limit an untyped constant (2026-12-22)
+
+- [x] Trace the declaration: `engine.go` defined `const maxTemporarySurfacePixels int64 = 16 << 20`.
+- [x] Remove the explicit `int64` type so Go treats the limit as an untyped integer constant. This allows old/current test fixtures to pass it directly to `image.Rect` (whose coordinates are `int`) while retaining contextual conversion to `int64` for budget arithmetic and to `uint64` for bounds checks.
+- [ ] Run focused temporary-surface budget and lighting-source preparation tests, then the full suite with a realistic timeout. Runtime validation pending in this environment.
+- Status: source-level compatibility fix committed; CI ignored.
