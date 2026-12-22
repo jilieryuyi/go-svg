@@ -716,3 +716,5 @@ Last updated: 2026-12-22
 - Added an explicit budget.activeReferenceScopes == 0 assertion in addition to the existing backdrop, temporary-pixel, filter/use/clip recursion-map invariants.
 - Commit: 263eba7f8dc35b08f8b8d90e579be13165d9e390.
 - Validation: this session has no local go-svg checkout, so focused and full Go tests were not run. CI results are intentionally ignored and were not inspected. No test-pass claim or protocol-coverage increase is made.
+
+- Follow-up correction: commit 3cf81bea4bfe33e5005d303db058b5e8e601ead5 moves the sentinel setup into the intended grouped failure-matrix test; no test execution is claimed.
