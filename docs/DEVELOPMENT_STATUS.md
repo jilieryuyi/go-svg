@@ -106,3 +106,13 @@ Last updated: 2026-12-22
 - `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter` remains to be isolated. The supplied panic reports it at 0s when the package-wide 10-second deadline fires; this does not establish a test-local hang.
 - Static source/test review completed on main. Runtime Go tests were not executed in this environment; no test pass is claimed. CI is ignored.
 - DEV-073: root-cause fixes 100%; focused test source adjusted 100%; runtime validation pending; isolated timeout investigation pending.
+
+
+## DEV-074 update — 2026-12-22
+- Corrected both failing foreignObject integration fixtures in the existing `engine_viewport_test.go`: nested `<svg>` roots below XHTML `<div xmlns="http://www.w3.org/1999/xhtml">` now explicitly declare `xmlns="http://www.w3.org/2000/svg"`. Under XML namespace rules the previous unqualified nested roots inherited the XHTML namespace, so their `svg` and `rect` descendants were foreign XHTML nodes and correctly did not enter SVG delegated painting. Renderer namespace isolation is unchanged.
+- The custom-property pixel test still verifies inherited `--host-paint`, a nested override, and var() fallback. The edge test still checks all four viewport corners and outside transparency.
+- Audited `TestAlternatingSVGReferenceChainUsesSharedDepthLimit`: it uses the shortest generated chain currently calculated to exceed the shared depth limit (five distinct reference mechanisms per layer) and retains a one-layer positive paint control. Do not shorten it or weaken the limit based solely on a package-wide timeout.
+- The supplied `-timeout 10s` alarm reports this test active at 1s; this remains a package-wide deadline, not proof of a test-local hang. Isolated 30-second execution and a full goroutine stack remain required if it times out independently.
+- Commits: `189454b` (DEV-074 plan), `450304b` (namespace-correct fixtures), `2564654` (plan checkpoint).
+- Static source/test review completed on main. Runtime tests were not executed in this environment; no pass is claimed. CI is ignored.
+- DEV-074: namespace fixture corrections 100%; depth-test source audit 100%; isolated runtime validation pending.
