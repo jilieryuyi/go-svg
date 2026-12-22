@@ -5375,6 +5375,52 @@ func filterPrimitiveMorphologyExtents(m matrix, x, y float64) (float64, float64,
 // morphologyRGBAAffine applies a rectangular primitive-space morphology
 // kernel after its complete affine transform into raster space. Sampling is
 // performed at raster pixel centers; pixels outside the source are transparent.
+// morphologyLineWindow applies a sliding minimum or maximum over the
+// asymmetric source interval [i+minOffset, i+maxOffset]. It keeps the same
+// transparent exterior semantics as morphologyRGBAAffine while doing linear
+// work per scanline instead of visiting every kernel pixel for every output.
+func morphologyLineWindow(dst, src []uint8, minOffset, maxOffset int, dilate bool, deque []int) {
+	if len(dst) == 0 {
+		return
+	}
+	head, tail, next := 0, 0, 0
+	for i := range dst {
+		left, right := i+minOffset, i+maxOffset
+		for next < len(src) && next <= right {
+			value := src[next]
+			for tail > head {
+				last := src[deque[tail-1]]
+				if (dilate && last > value) || (!dilate && last < value) {
+					break
+				}
+				tail--
+			}
+			deque[tail] = next
+			tail++
+			next++
+		}
+		for head < tail && deque[head] < left {
+			head++
+		}
+		if left < 0 || right >= len(src) {
+			if !dilate {
+				dst[i] = 0
+				continue
+			}
+		}
+		if head == tail {
+			dst[i] = 0
+		} else {
+			dst[i] = src[deque[head]]
+		}
+	}
+}
+
+// morphologyRGBAAffine applies a rectangular primitive-space morphology
+// kernel after its complete affine transform into raster space. Each
+// horizontal raster row of the transformed parallelogram is a contiguous
+// interval; processing those intervals with monotonic deques reduces the
+// general-affine path from O(pixels*kernel-area) to O(pixels*kernel-height).
 func morphologyRGBAAffine(dst, src *image.RGBA, primitiveToRaster matrix, radiusX, radiusY float64, dilate bool) {
 	bounds := src.Bounds()
 	determinant := primitiveToRaster.a*primitiveToRaster.d - primitiveToRaster.b*primitiveToRaster.c
@@ -5384,37 +5430,59 @@ func morphologyRGBAAffine(dst, src *image.RGBA, primitiveToRaster matrix, radius
 	invD := primitiveToRaster.a / determinant
 	extentX := int(math.Ceil(math.Abs(primitiveToRaster.a)*radiusX + math.Abs(primitiveToRaster.c)*radiusY))
 	extentY := int(math.Ceil(math.Abs(primitiveToRaster.b)*radiusX + math.Abs(primitiveToRaster.d)*radiusY))
-	offsets := make([]image.Point, 0, (2*extentX+1)*(2*extentY+1))
+
+	type rowSpan struct {
+		dy, minDX, maxDX int
+	}
+	spans := make([]rowSpan, 0, 2*extentY+1)
 	const epsilon = 1e-9
 	for dy := -extentY; dy <= extentY; dy++ {
+		minDX, maxDX := extentX+1, -extentX-1
 		for dx := -extentX; dx <= extentX; dx++ {
 			primitiveX := invA*float64(dx) + invC*float64(dy)
 			primitiveY := invB*float64(dx) + invD*float64(dy)
 			if math.Abs(primitiveX) <= radiusX+epsilon && math.Abs(primitiveY) <= radiusY+epsilon {
-				offsets = append(offsets, image.Pt(dx, dy))
+				if dx < minDX { minDX = dx }
+				if dx > maxDX { maxDX = dx }
 			}
 		}
+		if minDX <= maxDX {
+			spans = append(spans, rowSpan{dy: dy, minDX: minDX, maxDX: maxDX})
+		}
 	}
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			di := dst.PixOffset(x, y)
+
+	initial := uint8(0)
+	if !dilate { initial = 255 }
+	for i := range dst.Pix {
+		dst.Pix[i] = initial
+	}
+	width := bounds.Dx()
+	lineIn := make([]uint8, width)
+	lineOut := make([]uint8, width)
+	deque := make([]int, width)
+	for _, span := range spans {
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			sourceY := y + span.dy
 			for channel := 0; channel < 4; channel++ {
-				value := uint8(255)
-				if dilate { value = 0 }
-				for _, offset := range offsets {
-					sx, sy := x+offset.X, y+offset.Y
-					if !image.Pt(sx, sy).In(bounds) {
-						if !dilate { value = 0; break }
-						continue
+				if sourceY < bounds.Min.Y || sourceY >= bounds.Max.Y {
+					clear(lineOut)
+				} else {
+					row := src.PixOffset(bounds.Min.X, sourceY)
+					for x := 0; x < width; x++ {
+						lineIn[x] = src.Pix[row+x*4+channel]
 					}
-					sample := src.Pix[src.PixOffset(sx, sy)+channel]
+					morphologyLineWindow(lineOut, lineIn, span.minDX, span.maxDX, dilate, deque)
+				}
+				destinationRow := dst.PixOffset(bounds.Min.X, y)
+				for x := 0; x < width; x++ {
+					index := destinationRow + x*4 + channel
+					value := lineOut[x]
 					if dilate {
-						if sample > value { value = sample }
-					} else if sample < value {
-						value = sample
+						if value > dst.Pix[index] { dst.Pix[index] = value }
+					} else if value < dst.Pix[index] {
+						dst.Pix[index] = value
 					}
 				}
-				dst.Pix[di+channel] = value
 			}
 		}
 	}
