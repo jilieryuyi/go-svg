@@ -5232,3 +5232,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`：用例本身只渲染小尺寸 32×24，但用户给出的 panic 堆栈截断在测试框架层，缺少超时 goroutine 的实际执行栈，无法安全判断死锁/循环位置。
 - 提醒：`go test -timeout 10s` 设置的是测试二进制整体运行时限，不是单个测试的独立时限；需单独运行该测试并提高总时限以区分性能问题和真实循环。
 - 提交：`e3e26ac95ebeda59a4553d956820b467b8e86f3a`。未运行 Go 测试；CI 忽略；协议覆盖率不变。
+
+## 2026-12-22 — DEV-180：修复卷积 lattice 仿射逆矩阵
+
+- 对照 `affineInverse.point` / `invertSVGFilterMatrix` 检查 `filter_lighting_geometry.go` 后，发现 `newSVGFilterLightingSamplingLattice` 手动展开逆矩阵时，非对角系数的缩放轴写反：`b` 错乘 `invScaleY`、`c` 错乘 `invScaleX`。
+- 已修正为 `b * invScaleX`、`c * invScaleY`。该问题会在列尺度不同且存在旋转/剪切时使 `rasterToLattice` 映射错误，影响 Affine Target Transform 的 KUL 采样。
+- `filter_test.go` 新增 `TestSVGFilterConvolveLatticeInverseMatchesScaledAffineInverse`，比较保存的逆矩阵与权威 `newAffineInverse.point` 在边界及内部点的结果。
+- 代码提交：`c8e62d099e6df1e51b02e99eef9e373a0054a536`；回归测试提交：`5e341a469d39d2f159f35f9dea35850d1bd6ec91`。
+- 本轮未执行 Go 测试。各向异性 filterRes 的透明首像素尚未解决；用户日志中的 `primitiveUnits=""` 仍来自未同步 DEV-179 的旧测试副本，当前 main 已改为省略属性的默认值用例。CI 忽略。
