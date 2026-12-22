@@ -2593,3 +2593,8 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 ## 2026-12-22 — DEV-164
 
 Third repeat of the `int64` to `int` `image.Rect` compile diagnostic. Verified current `main` source again: `farOutput` already passes `int(maxTemporarySurfacePixels)` at line 64875. The reported line 64849 does not match the current source line/content. No redundant code edit made; need the local checkout SHA and exact failing line to identify the divergence. No tests run; CI ignored.
+
+
+## 2026-12-22 — DEV-165
+
+Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typed `int64`. Changed it to an untyped integer constant (`16 << 20`), preserving existing arithmetic semantics while allowing implicit contextual conversion to `image.Rect`'s `int` parameters. Code commit: `d2e38ea8c21ce93db2d6c5aab24a146c61c72941`. Tests not run in this environment.
