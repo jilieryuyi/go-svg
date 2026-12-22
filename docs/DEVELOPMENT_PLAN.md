@@ -1346,3 +1346,26 @@ CI remains fully ignored and is not a validation gate.
 - [ ] Run focused regressions and the full Go test suite with an adequate timeout when runtime execution is available.
 
 CI remains fully ignored and is not a validation gate.
+
+
+## DEV-077 — ClipPath/use cycle isolation and shared reference budget during geometry preflight (2026-12-22)
+
+### Reported failures
+- `TestSVGClipPathUseReferenceCycleAndDepthBoundary/cycle_through_use`: a cyclic ClipPath/use reference was reported as contaminating a later unrelated sibling paint.
+- `TestSVGClipPathUseReferenceCycleAndDepthBoundary/one_beyond_shared_reference_limit`: the generated use chain was accepted instead of returning `ErrDocumentTooComplex`.
+- `TestSVGObjectBoundingBoxClipUseGeometryPrepass/combined_limit_exceeded_after_geometry_prepass`: the test process timed out while the objectBoundingBox target geometry prepass expanded the use chain.
+
+### Root cause and changes
+- The ClipPath reference scope was entered only after target geometry bounds had been measured. For `clipPathUnits="objectBoundingBox"`, that means the prepass traversed a potentially deep `<use>` chain without counting the already-active ClipPath reference in the shared budget.
+- Move ClipPath scope entry to immediately after the resource's display/eligibility checks and before target transform/bounds resolution. The same scope now covers geometry preflight, temporary-layer allocation, target rendering, and clip-mask rendering; deferred cleanup restores the stack and budget on every return path.
+- The cycle regression's expected sibling color must be exact opaque `#20c040` (green channel 192), not a threshold of 200. The current main branch already contains this correction in the grouped tests.
+- The over-limit fixture must use SVG 1.1-valid direct basic-shape clip geometry and put the nested `<use>` chain on the painted target. The current main branch already contains that corrected fixture; do not restore the earlier invalid direct ClipPath-to-`<g>` use fixture.
+
+### Acceptance
+- [x] Keep the ClipPath reference active during objectBoundingBox geometry preflight.
+- [x] Preserve deferred cleanup for clip stack and shared reference counters.
+- [x] Retain exact-limit acceptance and one-beyond rejection tests with a valid SVG 1.1 clipPath fixture.
+- [ ] Run the three focused regressions independently with a 60-second timeout and run the full package suite with a realistic timeout when local Go execution is available.
+- [ ] Confirm no sibling-paint regression and no prepass timeout on the user's checkout after syncing main.
+
+CI is fully ignored and is not a validation gate.
