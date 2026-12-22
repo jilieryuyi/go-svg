@@ -776,3 +776,15 @@ Current `main` still contains the explicit `int(maxTemporarySurfacePixels)` conv
 ## DEV-165 — Untyped temporary pixel limit (2026-12-22)
 
 Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to the untyped `const maxTemporarySurfacePixels = 16 << 20`. This addresses the recurring `image.Rect` int-argument compile failure at its source rather than relying on every test call site to cast. Integer budget operations retain contextual typing. Focused and full Go tests remain unrun here; CI ignored.
+
+
+## DEV-166 — 复核 beforeDst 作用域与临时 Surface 像素上限类型（2026-12-22）
+
+- 用户报告的编译诊断：`filter_test.go:42831` declared and not used: beforeDst；`filter_test.go:43052` undefined: beforeDst；`maxTemporarySurfacePixels`（int64）不能传入 `image.Rect` 的 int 参数。
+- 复核当前 `main`：
+  - `filter_test.go` 的 nested feImage failure matrix 在当前版本约 43034 行声明 `beforeDst`，并在同一个子测试闭包约 43052 行使用；声明、初始化与断言处于同一作用域。当前文件另外一组 beforeDst 声明也有对应使用。
+  - `engine.go` 当前为无类型常量 `const maxTemporarySurfacePixels = 16 << 20`（约 11633 行），已从根源避免 int64 与 image.Rect 的 int 类型冲突。
+- 结论：用户提供的 42831/43052 与当前 main 源码结构不一致；当前 main 已包含相应修复（像素上限类型修复亦已有 DEV-165 记录）。不再重复修改正确源码。
+- 当前工作项：**静态复核完成；本地同步与实际编译验证待完成**。
+- 本轮没有运行 Go 测试、vet 或 CI；不宣称编译/测试通过。CI 结果按要求完全忽略。
+- 下一步：同步最新 main 后重新执行用户给出的命令；若错误仍存在，按本地 HEAD 和最新行号继续定位。测试仍集中放在既有 `filter_test.go`。
