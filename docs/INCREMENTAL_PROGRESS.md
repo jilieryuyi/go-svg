@@ -5654,3 +5654,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - No production renderer changes made: the previous static inspection already showed fallback retained in computed style and consumed when the paint-server lookup fails. The next run should establish whether any true alpha discrepancy remains after fixing the oracle.
 - SpotLight SourceAlpha timeout remains unlocalized. Isolated command requested: `go test -run '^TestSVGFilterPointAndSpotLightingUseAlphaAsHeightNotRGB/feSpotLight/SourceAlpha$' -count=1 -v -timeout 120s`. Full goroutine stack is required if it still times out.
 - Status: test oracle correction committed; local gofmt/build/tests not run. CI/Actions ignored.
+
+
+## 2026-12-22 — DEV-220：Pattern Lighting clip/mask 测试 oracle 范围修正
+
+- 用户按要求以 `-timeout 120s` 独立执行 Pattern paint holes 子测试，结果 0.04s 完成并以像素不一致失败，确认这不是该子测试自身的长时间卡死。
+- 复核测试后发现它仍把 FillPaint 与 SourceGraphic 在整个 16×12 filter region 上逐字节比较；两种 built-in input 对目标几何外像素没有等价保证。
+- 在既有 `filter_test.go` 为 clip、alpha mask、luminance mask、transformed pattern + clip + mask 四个 fixture 增加明确比较矩形，仅在目标几何/描边覆盖范围内比较；仍覆盖 diffuse/specular Lighting。没有生产代码改动，也没有新增测试文件。
+- 提交：`9fe364d702c212f8fd1f9b282948541a0e34e198`。本地未运行 gofmt/build/test；等待用户复跑定向用例。若比较区域内仍失败，需首个差异坐标和 RGBA，不再调整 oracle 规避真正缺陷。CI/Actions 忽略。
