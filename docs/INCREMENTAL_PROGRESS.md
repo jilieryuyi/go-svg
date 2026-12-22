@@ -5516,3 +5516,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 失败 C：静态检查 `applySVGFilter.lookup`，命名结果未找到时返回 `invocation.current`，符合 forward/unresolved 输入回退的预期；仍需检查 `commitPrimitiveWithFloatDeclaredRegion` 后 current/result region 是否保持一致。测试本身只执行少量小画布 Render，给出的 10 秒栈只有 testing alarm，需独立测试确认是否真超时。
 - 进度：源码路径审查 100%；根因确认 0%；生产修复 0%；测试运行 0%。没有改测试期望或生产代码，没有本地执行 go test；CI 完全忽略。
 - 下一步：对 filterRes 像素中心和 stitch phase 增加同模块诊断；对区域交集验证 noise field 的全局 primitive 坐标是否在裁剪前保持；检查结果发布与 composite fallback 的区域/表面快照。确认后做最小补丁并单独运行三个命名用例。
+
+
+## 2026-12-22 — DEV-203：filterRes 最终 primitive fractional edge 修复
+
+- 确认 alpha 衰减发生在最终 raster→device 双线性重采样：primitive surface 已按 float subregion 的 raster pixel center 正确清零，但重采样仍会混入 subregion 外透明像素，导致设备像素中心位于区域内部时 alpha 被稀释。
+- `filter.go` 新增 `resampleFilterSurfaceToDeviceWithinFloatRegion`，最终采样按 `invocation.currentTileFloatRegion` 判断设备像素中心是否位于最终 primitive 区域内，并将双线性采样限制在区域内的有效 raster pixel centers；`compositeSVGFilterRasterSurface` 使用新路径。中间 primitive 的透明裁剪不变，避免影响后续 blur/merge 等 primitive 的输入语义。
+- `filter_test.go` 新增 `TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity`，37×29 filterRes → 16×12 device，检查 fractional region 内边缘像素不再混入外部透明样本，外部仍透明。
+- 进度：根因确认 100%；生产修复 100%；单元回归补充 100%；定向运行 0%；全量运行 0%。未在当前环境执行 Go 测试/gofmt/race；CI 忽略。
+- 待验证：三个用户报告的 public Render 用例独立运行，尤其 `TestSVGFilterPositiveFilterResFeImageAsymmetricFractionalEdgesPreserveBackdrop` 用 120s timeout；再运行 feImage/filterRes 测试组及全量测试。
