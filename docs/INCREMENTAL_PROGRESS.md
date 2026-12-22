@@ -6021,3 +6021,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Both the currentColor and custom-property tests failing to black points to a shared inherited-style/shadow-host boundary, but the exact first failing transition cannot be proven by source inspection alone.
 - No production/test change made in this pass: this session can read/write GitHub files but cannot execute the repository's Go tests against the same checkout. Avoided speculative modifications to scope ordering/parent links that could regress external paint-server isolation.
 - Required next probe: record raw stop-color, gradientStyle.currentColor, stopStyle.currentColor, fallback scope tuple (host/targetRoot/hostBoundary/instanceRoot), expanded var() result, and gradientNodeColorRGBA output; repair the first incorrect stage. Keep tests in existing `use_test.go` grouping. No local pass claimed; CI ignored.
+
+
+## L2541 — Fix template-stop currentColor recomputation through original DOM ancestry (2026-12-23)
+
+- Inspected the current stop reconstruction sequence in `gradient.go`: `styleFor(child, gradientStyle)` computes the template stop's inherited style in the derived Gradient's Use instance, but the subsequent precise RGBA path independently called `gradientNodeColorRGBA(child, 0, fallbacks)`.
+- That second lookup walks the template stop's original DOM parent chain. For an external href template, it can bypass the derived Gradient's shadow-tree inherited style and yield black, overwriting the correct instance-style result. This explains why currentColor and the precise var()/currentColor path can both turn black.
+- Fixed by converting `stopStyle.currentColor` to normalized RGBA and passing that value to `computedGradientStopRGBA`; the precise path no longer re-derives currentColor from the template's original ancestry.
+- Production change committed as `82e4e1b11196320b1d87ee4a76366fed9fa2c5e6` in `gradient.go`.
+- No Go test execution is available in this session. The three user-reported cases plus explicit-inherit, external-gradient isolation, multi-level href and sibling-instance tests remain mandatory before marking the item complete. No test pass is claimed; CI ignored.
