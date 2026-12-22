@@ -18673,7 +18673,7 @@ func TestFilterResConstantOutputRestoresWithoutAlphaLoss(t *testing.T) {
 				}
 			}
 			deviceScratch := image.NewRGBA(deviceBounds)
-			if err := compositeSVGFilterRasterSurface(dst, raster, deviceScratch, context, filterRegion, 1, nil); err != nil {
+			if err := compositeSVGFilterRasterSurface(dst, raster, deviceScratch, context, filterRegion, 1, nil, false); err != nil {
 				t.Fatalf("restore and composite constant filterRes output: %v", err)
 			}
 
