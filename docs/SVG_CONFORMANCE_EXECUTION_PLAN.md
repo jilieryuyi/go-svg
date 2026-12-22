@@ -2060,3 +2060,5 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Updated existing `filter_test.go`; no new test file and no production behavior changed in this checkpoint.
 - Commit: `513e0657003fbd34226742f922df99f43aa1e444`.
 - Status: fixture corrections committed; tests not run in this session. CI ignored.
+
+- Follow-up audit found the same incorrect `G>=200` threshold in the objectBoundingBox cycle sibling assertion; updated it to exact `#20c040` RGBA as well. Additional test-only commit: `ae40e9c628d043aed31737b968f09ab69e705575`.
