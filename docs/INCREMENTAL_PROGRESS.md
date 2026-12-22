@@ -5296,3 +5296,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 仍未收到执行端 `git rev-parse HEAD`、`git status --short`、`git diff -- filter_lighting_geometry.go engine.go filter_test.go`。因此无法确认执行源码是否与远端 main 一致，也无法对该错误进行可信修复。
 - 下一步应将三个测试分别运行并使用更长 timeout；anisotropic 用例需输出 SourceGraphic filterRes、lattice bounds/矩阵、latticeInput(1,1)、latticeOutput(0,0)、restored(0,0) 阶段数据。
 - 本轮未修改生产算法，未运行 Go 测试/vet，不宣称通过。CI 忽略。进度：源码复核 100%；执行端版本核验 0%；隔离复现 0%；anisotropic 根因 0%；affine 单测耗时确认 0%。
+
+
+## 2026-12-22 — DEV-187：增加仿射 lattice 失败诊断
+
+- 修改现有 `filter_test.go` 的 fractional-shear 失败信息，额外输出 `rasterToLattice` 和 `latticeToRaster` 两个矩阵。这样下一次失败可以区分矩阵输入错误、逆矩阵构造错误与实际执行版本不一致。
+- 提交：`de13964b5aef5c828550d3f1aa1e8007d0ecce96`。
+- 该提交仅增加诊断信息，不是算法修复。anisotropic 仍需逐阶段数据；affine 需独立延长 timeout 运行。本轮未运行 Go 测试/vet；CI 忽略。
