@@ -3105,3 +3105,11 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run the two stylesheet-dimension tests on exact main HEAD; verify inside/outside viewport pixels and analytical bounds agree.
 - [ ] Investigate the independent transformed percentage parity difference at pixel (17,8). Compare direct nested SVG and referenced instance viewport matrices and clipping coverage; do not claim this third failure fixed by DEV-256.
 - **Status:** production change committed; runtime tests unavailable in this pass; no passing-test or protocol-coverage claim. CI ignored.
+
+
+## DEV-257 — Canonical nested viewport clipping transform (2026-12-23)
+
+- [x] Canonicalized nested SVG viewport clipping by folding the viewport x/y origin into the affine transform before inverse-transform coverage sampling.
+- [x] This makes direct nested SVG and `<use>`-instantiated SVG represent equivalent viewport placement in the same matrix form, avoiding edge-sample discrepancies from applying translation on opposite sides of inverse mapping.
+- [ ] Run `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` and nested viewport clipping regressions; inspect the first differing pixel if any remains.
+- [ ] Run the two DEV-256 stylesheet sizing regressions and full package tests. No runtime validation is claimed in this pass. CI ignored.
