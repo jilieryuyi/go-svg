@@ -528,3 +528,20 @@ Last updated: 2026-12-22
 
 - 增量审慎说明：Pattern 内容 viewport 修复是独立的坐标语义修复，但三个嵌套 viewport 端到端用例尚未运行，不能确认该改动已消除其差异。当前已观察到三层、四层失败点分别位于目标顶边前一行（nested y=40 / flattened y=40，目标顶边 y=41；四层 y=82，目标顶边 y=83），后续必须核对 nested viewport clipping 与 flattened clipPath 的边缘覆盖，以及 filterRes 回采样；不调整比较容差。
 - 直接回归测试夹具已精化为两个独立 4×4 target，确保 50% objectBoundingBox 内容恰好覆盖 2×4 user-space 区域，从而能区分正确的半 tile 与错误 viewport 解析。
+
+
+## DEV-138 — filterRes 上下文 Pattern 的内容 viewport（2026-12-22）
+
+- 本轮用户报告 `TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition`、`...FourLevel...` 在 nested 与 flattened 像素比较时失败；五层用例的堆栈显示 `0s`，仍属于包级 10s timeout 触发时测试刚启动，不能认定五层用例自身超时。
+- 三项失败用例的 Pattern 都是 `patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"`，内容含 `<rect width="50%" height="100%">`。`contextualTile` 已将 objectBoundingBox 内容 transform 映射到单位对象框，但渲染内容子节点时没有同步切换百分比几何的 viewport，继续使用共享 budget 的外层文档 viewport。这是一个真实的生产上下文缺失，属于本轮修复的独立语义问题；是否为三个失败的唯一根因仍待运行时验证。
+- 生产修复提交：`00bc2344ebfceb22114fe52608fd5d916801cb23`。`pattern.go` 的 contextual tile 构建现按优先级设置内容 viewport：有效 Pattern viewBox 的宽高/原点；无 viewBox 且 `patternContentUnits=objectBoundingBox` 时 1×1/0,0；`userSpaceOnUse` 内容保持当前 viewport。通过 `pushViewport` 的恢复回调保证退出 tile 构建时还原原上下文。
+- 回归测试提交：`c8f3856a25fd7c37722c59cbd14438772d398197`；测试夹具精化提交：`b34916029f129281a4776787cd6eb5ce03cf1a81`。在既有 `pattern_test.go` 新增 `TestUserSpacePatternObjectBoundingBoxContentPercentagesUseUnitViewport`，使用两个独立 4×4 target，验证 50% objectBoundingBox 内容恰好覆盖 2×4 user-space 区域，并检查重复 tile 和透明区域；未新增测试文件。
+- 未修改三个端到端测试的期望值或容差。未触碰 FilterRes 矩阵和 nested SVG viewport 变换。
+- 边界差异待诊断：三层、四层报告坐标分别位于目标矩形顶边前一行（y=40 对 y=41；y=82 对 y=83）。需要确认 nested viewport clipping 与 flattened clipPath 的边缘覆盖、FilterRes 回采样是否造成差异；不调整比较容差。
+- 本地环境没有可用 Go toolchain，未执行 `go test` 或 gofmt；本轮提交不代表测试已通过。CI 结果忽略。
+- DEV-138 进度：失败用例共同路径定位 100%；Pattern 内容 viewport 独立语义修复 100%；直接回归测试编写 100%；三个端到端失败的根因确认 0%；定向/全量运行验证 0%。
+- 定向命令：
+  - `go test ./... -run '^TestUserSpacePatternObjectBoundingBoxContentPercentagesUseUnitViewport$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition$' -count=1 -v -timeout 60s`
