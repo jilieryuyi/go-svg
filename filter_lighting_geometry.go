@@ -860,6 +860,64 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 	top := !insideSampleCenters(cx-dyX, cy-dyY)
 	bottom := !insideSampleCenters(cx+dyX, cy+dyY)
 
+	// Under a general affine transform, the rectangular raster boundary can
+	// become a slanted polygon in the user-space sampling lattice. In that
+	// case both ends of one lattice axis may be outside, or the two axes may
+	// cross different raster edges; none of the eight axis-aligned Sobel edge
+	// tables describes that support. Fit the local height plane to the valid
+	// lattice taps instead. This reproduces exact gradients for planar fields
+	// and avoids selecting an unrelated corner table (for example, a sheared
+	// bottom-right sample can simultaneously cross the top and bottom raster
+	// edges in lattice coordinates).
+	if left && right || top && bottom {
+		var count int
+		var sumU, sumV, sumH float64
+		var samples [9][3]float64
+		index := 0
+		for row := 0; row < 3; row++ {
+			for col := 0; col < 3; col++ {
+				u, v := float64(col-1), float64(row-1)
+				sampleX := cx + u*dxX + v*dyX
+				sampleY := cy + u*dxY + v*dyY
+				if !insideSampleCenters(sampleX, sampleY) {
+					continue
+				}
+				h := svgFilterAlphaHeightAt(src, sampleX, sampleY, 1)
+				samples[index] = [3]float64{u, v, h}
+				index++
+				count++
+				sumU += u
+				sumV += v
+				sumH += h
+			}
+		}
+		if count >= 3 {
+			meanU, meanV, meanH := sumU/float64(count), sumV/float64(count), sumH/float64(count)
+			var uu, uv, vv, uh, vh float64
+			for i := 0; i < index; i++ {
+				u := samples[i][0] - meanU
+				v := samples[i][1] - meanV
+				h := samples[i][2] - meanH
+				uu += u * u
+				uv += u * v
+				vv += v * v
+				uh += u * h
+				vh += v * h
+			}
+			determinant := uu*vv - uv*uv
+			if finiteMatrixValue(determinant) && determinant > 1e-12 {
+				slopeU := (uh*vv - vh*uv) / determinant
+				slopeV := (vh*uu - uh*uv) / determinant
+				du, dv := slopeU/kernelUnitX, slopeV/kernelUnitY
+				normal, ok := svgFilterLightingSurfaceNormalForScale(du, dv, surfaceScale, scale,
+					normalA, normalB, normalC, normalD, determinant)
+				if ok {
+					return normal, nil
+				}
+			}
+		}
+	}
+
 	switch {
 	case top && left:
 		factorX, factorY = 2/(3*kernelUnitX), 2/(3*kernelUnitY)
