@@ -474,6 +474,10 @@ type svgNode struct {
 	// internally adapted to another rendering primitive (for example,
 	// symbol instantiated as an svg viewport by feImage).
 	selectorName string
+	// styleInheritanceBoundary keeps selector ancestry available for internally
+	// instantiated reference nodes without inheriting presentation properties
+	// from their unrelated source-document ancestors.
+	styleInheritanceBoundary bool
 	effectiveBaseURI string
 	documentBaseURI string
 	namespaceURI string
@@ -6978,6 +6982,11 @@ func styleProperty(n *svgNode,key string)(string,bool){
     return "", false
    }
    if keyword == "inherit" {
+    // Referenced instances use their explicit host computed style as the
+    // inheritance parent. Their retained source ancestry is selector-only.
+    if n.styleInheritanceBoundary {
+     return "", false
+    }
     // enable-background is resolved against the renderer's active
     // background-scope frame, not merely the XML parent node. Preserve the
     // keyword here so computedEnableBackground can apply the supplied scope
