@@ -3504,3 +3504,17 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 修正过程中一次编辑误命中了文件中前三个同名循环；随后已立即通过独立提交恢复这三个无关测试的双 primitive 覆盖，并只在目标三个 alpha 等价测试中移除 Specular 比较。最终修复提交：`a1527e87bacf959170bfdf5592014d11c5d2816e`。前一临时提交 `f2f7572ef6fafb3a15c1203b66e6e221a71f99ec` 的三处非目标修改已在后续提交中恢复。
 - **进度：** Specular alpha 语义静态核对 100%；测试前提修正 100%；生产缺陷确认 0%（当前证据指向测试前提错误，不支持生产 bug 结论）；本地 gofmt/编译/定向测试/全量测试 0%；等待用户复验。CI/Actions 忽略。
 - **下一步：** 重跑用户提供的三组测试命令；若 Specular Lighting 仍有独立的规范性失败（例如输出 alpha 不等于 max RGB，或 SourceGraphic/SourceAlpha 同 alpha 输入结果不一致），再依据首个失败像素定位生产代码。随后继续 SVG 规范覆盖计划。
+
+
+
+## DEV-224 — Lighting FillPaint/StrokePaint alpha oracle 重构（2026-12-22）
+
+- **复核结论：** DEV-223 的“Specular 输出 alpha 不等于输入 alpha”是正确的规范事实，但据此删除 Specular 对照覆盖不合理；DEV-222/223 的 Diffuse alpha-only 断言也无效，因为 feDiffuseLighting 的 primitive 输出 alpha 固定为 255，不能用最终 alpha 验证高度场。
+- **规范依据：** Filter Effects 将 FillPaint/StrokePaint 定义为概念上具有无限范围的 paint 输入；它们不是目标几何经过 clip/mask 后的 SourceGraphic。旧测试将两种不同输入直接比较，即使限制在目标几何 bounds 内，也会受到目标几何外邻域像素对 Lighting 法线采样的影响。
+- **测试修复：** 在现有 filter_test.go 中，为三个测试组增加 full-filter-region SourceGraphic 参考 fixture。参考 fixture 使用同一 solid/gradient/Pattern paint 与坐标系，并覆盖整个 16×12 filter region；不再把原目标的 geometry、clip、mask 或 element opacity 错误地施加到 FillPaint/StrokePaint 参考输入。
+- **断言：** 恢复 feDiffuseLighting 与 feSpecularLighting 两类 primitive；两者均比较最终 RGBA。Diffuse 的输出 alpha 虽然不携带输入高度信息，但 RGB 受 alpha height field 的法线计算影响；Specular 则比较完整高光输出（包含由 max(R,G,B) 定义的输出 alpha）。不再做“Lighting 输出 alpha = SourceGraphic 输入 alpha”的错误断言。
+- **文件组织：** 仅修改现有 filter_test.go；无新增测试文件；未改生产渲染代码。
+- **提交：** `be896977cc82665930b340c6541706cbda90799e`。
+- **进度：** 规范语义复核 100%；测试 oracle 重构 100%；生产缺陷判断 0%（需由新测试结果决定）；本地 gofmt/编译/定向测试/全量测试 0%；用户验收待定。CI/Actions 忽略。
+- **验收命令：** `go test -run '^(TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha|TestSVGLightingPatternPaintAlphaHolesMatchSourceGraphic|TestSVGLightingPatternPaintHolesComposeWithClipAndMasks)$' -count=1 -v -timeout 120s`。
+- **后续：** 若新参考仍有差异，按第一个 primitive/fixture/像素/通道继续定位 FillPaint/StrokePaint materialization 或 Lighting height-map sampling；不得再通过删除 primitive、只比较恒定 alpha、放宽比较区域来消除失败。
