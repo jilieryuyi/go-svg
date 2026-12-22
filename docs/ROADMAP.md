@@ -3352,7 +3352,7 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **状态**：生产采样边界调整 100%；定向回归/全量测试/基准 0%；协议覆盖率不增加。下一步仍按 DEV-207a/207b 执行 Lighting paint-server 对照，并单独取得 Pattern timeout 的可归因证据。CI 完全忽略。
 
 
-## L2536 — SVG 2 geometry-property coordinate value validation
+## L2658 — SVG 2 geometry-property coordinate value validation
 
 - **计划项 DEV-062：** 补齐 SVG 2 几何属性坐标类属性的 CSS 长度语法校验，覆盖 cx、cy、x1、y1、x2、y2。这些属性此前虽已进入几何属性解析和渲染路径，但未进入统一的 pre-cascade CSS 长度值校验列表；无单位非零值或未知单位可能错误参与级联并覆盖 XML presentation attribute。
 - **实现：** 将六个坐标属性纳入 isSVGGeometryLengthProperty 的共享校验集合。沿用现有长度百分比 token 规则：CSS 非零 unitless 值无效，零可无单位；长度/百分比/受支持数学函数可解析；坐标允许负值。XML presentation attribute 仍保留 SVG 对无单位数值的接受规则。
