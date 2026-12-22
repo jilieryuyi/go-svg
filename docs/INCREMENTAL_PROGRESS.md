@@ -5393,3 +5393,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 当前最短诊断命令：`go env GOTMPDIR; [IO.Path]::GetTempPath(); Get-PSDrive -PSProvider FileSystem | Select-Object Name,Free`。将这三项输出发回即可继续精准处理。若已设置 `GOTMPDIR`，请在运行失败的同一个终端执行以上命令。
 - 本轮不提交生产代码/测试改动，不宣称编译或测试通过。待临时目录卷可写后，先运行 DEV-192 定向测试，再执行全量测试；全量 timeout 使用 10m，而非 10s。
 - **进度**：故障分类 100%；执行机诊断/处置/Go 验证均待用户提供输出。CI 完全忽略。
+
+## 2026-12-22 — DEV-198：免指定盘符的 Go 临时目录迁移方案
+
+- 同一 `$WORK\\b001\\_pkg_.a` 磁盘写入错误再次出现，仍无新源码错误信息。本轮补充自动选择磁盘的 PowerShell 脚本：枚举文件系统卷，按空闲空间从大到小排序，逐个尝试创建专用目录并做写入探测，选中第一个可写卷后设置当前会话的 `GOTMPDIR`。
+- 脚本不清理缓存、不删除任何已有文件，也不改动 SVG 生产代码或测试。用户执行后应在同一窗口运行 `go env GOTMPDIR` 和 `go test ./... -count=1 -v -timeout 10m`。
+- **进度**：处理脚本准备 100%；用户环境执行 0%；Go 编译/测试 0%。没有声称故障已修复。CI 完全忽略。
