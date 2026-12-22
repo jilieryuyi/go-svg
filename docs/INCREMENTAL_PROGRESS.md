@@ -5549,3 +5549,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 再次核对 GitHub `main`：`background_test.go` 的 1 处及 `filter_test.go` 的 3 处 `compositeSVGFilterRasterSurface` 调用均已传入 `floatBoundsFromRect(...)`。生产函数签名和 `applySVGFilter` 调用均匹配 9 参数。
 - `main` HEAD = `093d522f1f70c080dc4ff8cff3348bd2b778f46e`。用户复报日志仍显示 8 参数旧调用，故优先排查本地 checkout 未拉取、错误分支或不同模块目录；不重复制造无效代码改动。
 - 建议先同步 `origin/main` 并核验 `git rev-parse HEAD`、`git branch --show-current`、`go env GOMOD`。Go 测试尚未在此环境执行。
+
+
+## 2026-12-22 — DEV-206 RGBA uint8 编译错误
+
+- 修复 `filter_test.go` 两处 `color.RGBA{R: 0xffff, A: 0xffff}`，改为 `R: 0xff, A: 0xff`。`color.RGBA` 通道是 `uint8`，65535 超出范围；255 才是完全不透明通道值。
+- 提交：`8bf8b5dd2c7ffc8d58936030cd03532173468e41`。未改变生产代码。
+- Go 编译/测试未在当前环境执行；等待用户重新运行完整测试命令并反馈下一条错误。
