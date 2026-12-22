@@ -59742,7 +59742,7 @@ func TestSVGFilterFeImageSymbolOverflowCascadePrecedence(t *testing.T) {
 		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
 			<style>` + style + `</style>
 			<defs>
-				<symbol id="source" viewBox="0 0 2 2">
+				<symbol id="source" viewBox="0 0 2 2" preserveAspectRatio="none">
 					<svg id="inner" x="0.5" y="0.5" width="1" height="1" viewBox="0 0 1 1" ` + attrs + `>
 						<rect x="-10" y="-10" width="20" height="20" fill="#ff0000"/>
 					</svg>
