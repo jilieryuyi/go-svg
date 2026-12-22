@@ -17543,3 +17543,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - User-run focused validation passed for both `feDiffuseLighting` and `feSpecularLighting` transformed spotlight subtests (0.171s total), including visible output and partial cone-boundary coverage assertions.
 - User-run SourceGraphic/SourceAlpha equivalence test passed for both `fePointLight` and `feSpotLight` (0.073s total). The earlier package-wide 10s timeout was not reproduced in isolated execution.
 - This validates the corrected regression fixture, not new protocol behavior. No SVG protocol coverage increase is recorded.
+
+
+## DEV-230 focused validation — 2026-12-23
+
+- User-run focused parser/lattice tests passed (0.036s): all four large finite parser values and the original coarse-lattice budget test.
+- This is targeted regression evidence only. Full Lighting and repository-wide validation remain pending; no global SVG protocol coverage percentage is changed.
+- A follow-up adds maximum-finite isotropic and anisotropic affine-lattice runtime cases in the existing `filter_test.go` (commit `813cb6b23ca656944165791d1207f5073a1c1090`). Those added cases have not yet been executed.
+- No new protocol requirement is marked accepted by this test-only increment.
