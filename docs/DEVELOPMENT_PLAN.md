@@ -2472,3 +2472,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 继续定位 anisotropic filterRes convolution 的坐标/采样错位。
 - [ ] affine-target 测试需独立运行并使用足够 timeout；10s 包级 timeout 不能作为单测耗时结论。
 - **状态**：生产逻辑已修改，尚未执行 Go 测试/vet；修复未经运行验证。
+
+
+### DEV-189 — FilterRes 下 Diffuse Lighting alpha 保真（2026-12-22）
+
+- [x] 标记当前 primitive 是否为 `feDiffuseLighting`，并将该语义传递到 filterRes 最终设备栅格恢复阶段。
+- [x] 双线性恢复后，对仍有覆盖的 Diffuse Lighting 样本恢复 alpha=255，并同步恢复 premultiplied RGB 的直通颜色，避免只改 alpha 导致边缘颜色变暗。
+- [ ] 增加/运行专门回归测试，验证部分覆盖 alpha 与 RGB 一致性。
+- [ ] 修复 `TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes` 的采样偏移。
+- [ ] 独立运行 affine KUL 测试，获取完整堆栈并定位 10s 总超时背后的实际耗时。
+- **状态**：代码已提交，尚未执行 Go 测试/vet；本修复未经运行验证。
