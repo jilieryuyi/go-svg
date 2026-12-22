@@ -43283,9 +43283,11 @@ func TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Render() error = %v", err)
 			}
-			got := img.RGBAAt(3, 3)
-			if got.R < 240 || got.B > 10 || got.A < tc.minAlpha || got.A > tc.maxAlpha {
-				t.Fatalf("filtered pixel = %#v, want red with alpha in [%d,%d]",
+			// RGBAAt returns premultiplied channels. Check the straight
+			// color separately from the mask-reduced alpha.
+			got := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+			if got.R < 240 || got.G > 10 || got.B > 10 || got.A < tc.minAlpha || got.A > tc.maxAlpha {
+				t.Fatalf("filtered pixel = %#v, want straight red with alpha in [%d,%d]",
 					got, tc.minAlpha, tc.maxAlpha)
 			}
 			if outside := img.RGBAAt(1, 1); outside.A != 0 {
