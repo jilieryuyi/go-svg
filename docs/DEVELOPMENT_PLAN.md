@@ -2411,3 +2411,17 @@ CI is fully ignored and is not a validation gate.
 - [x] 新增 `TestInvertSVGFilterMatrixMatchesScaledAffineInverse`，并保留 `TestSVGFilterConvolveLatticeInverseMatchesScaledAffineInverse` 作为格点逆矩阵回归覆盖。
 - [ ] 本地运行全部测试；重点单测 fractional lattice、anisotropic filterRes 和 affine KUL。
 - **状态**：生产代码和回归测试已提交；未在当前环境执行 Go 测试。CI 忽略。
+
+
+### DEV-184 — 复核 KUL 仿射边界、filterRes 采样与超时报告（2026-12-22）
+
+- **目标**：针对最新反馈的 1078 项失败，优先确认 DEV-183 逆矩阵修复是否进入实际测试源码，并继续定位 feConvolveMatrix 的 filterRes/KUL 输出映射；不以 CI 状态作为验收依据。
+- [x] 确认当前远端目标分支为 main，HEAD 为 bfd6570afe0c764d63a116e42406387a50c6749e（DEV-183 文档提交）。
+- [x] 复核 filter_lighting_geometry.go：当前 lattice 逆矩阵各项按逆矩阵输出轴缩放，X 行使用 invScaleX，Y 行使用 invScaleY；其展开公式与 affineInverse.point 一致。
+- [x] 复核 filter.go：invertSVGFilterMatrix 使用同一行缩放规则；KUL 输入按 lattice pixel center 映射到 filter raster，输出按 raster pixel center 逆映射并双线性采样。
+- [x] 复核现有 TestConvolveMatrixKernelUnitLengthLatticeFractionalBounds：测试已覆盖非零栅格原点 + fractional shear，并逐角验证逆映射点位于向外取整的 lattice bounds；无需新增测试文件。
+- [ ] 核对用户实际执行测试的本地 HEAD 是否包含 DEV-183 的三个代码提交（69b466f、244b147、e01861e）；若仍出现本轮报告的坐标值，需基于该 checkout 的源码重新定位，避免对当前 main 重复提交同一逆矩阵修复。
+- [ ] 在包含 DEV-183 的源码上单独运行 fractional-bounds、anisotropic-filterRes、affine-target 三个目标用例；先以足够的总 timeout 隔离执行，不用包级 -timeout 10s 的超时结果判断单个测试是否死循环。
+- [ ] 若 anisotropic 用例仍失败，沿 SourceGraphic filterRes → latticeInput → latticeOutput → restored pixel 逐阶段记录坐标与 RGBA，定位第一个偏离点后再修复生产算法，并把同模块回归继续放在 filter_test.go。
+- **本增量状态**：远端源码静态审查完成；当前没有足够证据证明 main 仍存在同一逆矩阵缺陷，因此本轮不做猜测性生产代码改动；Go 测试未在远端编辑环境执行；CI 忽略。
+- **完成进度**：源码审查 100%；本地版本核验 0%；运行复现 0%；根因修复/验收 0%。
