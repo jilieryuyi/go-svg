@@ -892,3 +892,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Corrected the test table `want` field back to int because `activeSVGReferenceDepth` returns int. DEV-175's int64 field declaration was incorrect and caused the newly reported line-415 mismatch.
 - Kept DEV-176's explicit int64 conversion for the independent `budget.usedPixels` assertion at line 79.
 - Commit: `e0a94495e0a1a4c874e8eb20374638718aba66e6`. Runtime tests pending; CI ignored.
+
+## DEV-178 — reference depth assertion type normalization (2026-12-22)
+
+- Normalized both sides of the assertion to int64, so it compiles whether the local test table declares `want` as int or int64.
+- Existing test file only; production code unchanged. Commit: `8df2a8321b0db038fd8aa70058b44642436a3932`.
+- Runtime validation pending; CI ignored.
