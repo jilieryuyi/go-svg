@@ -58768,6 +58768,11 @@ func TestSVGFilterSpatialPaintServerSamplingContext(t *testing.T) {
 				viewportWidth: 16, viewportHeight: 12, svgVersion: SVGVersion2,
 			}
 			gradients := parseGradientsWithViewportAndIDs(root, 16, 12, ids)
+			if tc.name == "gradient" {
+				if gradient := gradients["g"]; gradient == nil || math.Abs(gradient.transform.e-2) > 1e-9 {
+					t.Fatalf("gradientTransform translate(2 0) = %#v, want x translation 2", gradient)
+				}
+			}
 			patterns, releasePatterns := buildPatterns(root, gradients, ids, budget)
 			defer releasePatterns()
 			parent := inheritedSVGStyleForNode(target.parent)
