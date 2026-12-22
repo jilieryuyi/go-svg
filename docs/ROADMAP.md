@@ -3378,3 +3378,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **下一步诊断：** 在同一个现有 filter_test.go 测试模块中分阶段验证 (0,0) 对应的 device center、raster coordinate、lattice coordinate、input lattice pixel、convolution tap 和 restored raster sample；每阶段只增加失败时的坐标和值，不在生产热路径添加日志。确认是输入物化、lattice bounds、卷积 tap、primitive clipping 或最终恢复后再修生产逻辑。
 - **超时：** 将 affine public-render 用例独立执行，使用 -timeout 120s；若仍超时，保留完整 goroutine stack。不能把 package 级 10s alarm 当作该测试自身无限循环的证据。
 - **状态：** 根因确认 0%；生产修复 0%；定向诊断用例 0%；DEV-208 的 identity-phase 修改待执行验收。CI/Actions 继续完全忽略。
+
+
+## L2661 — DEV-210：单位 KUL 栅格直接执行卷积，避免无意义双重重采样
+
+- DEV-208 的仅调整锚点仍保留了 input/output 两次 bilinear resampling；即使有效 lattice 基为单位矩阵，双重重采样也可能在 filterRes 边缘改变 alpha 和颜色。
+- 将单位有效栅格分支改为直接在 convolveInput 上执行 convolveMatrixRGBA，与省略 KUL 的隐式一像素栅格路径一致；仅非单位 KUL 继续分配独立 lattice 并进行输入/输出重采样。
+- 保留用户报告的 TestSVGConvolveFilterResDefaultsKernelUnitLengthToRasterPixel 作为端到端验收。该修改的目的在于消除 identity transform 下完全多余的重采样，不放宽测试预期。
+- **状态：** 源码修改已提交；本环境未运行 gofmt、编译或定向测试，运行验收待确认。各向异性输出透明和 affine 超时仍未解决，不将 DEV-210 误记为它们的修复。
