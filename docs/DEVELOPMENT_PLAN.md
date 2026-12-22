@@ -2088,3 +2088,5 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha independently with a larger timeout; determine whether the reported 10-second package timeout is a test cost or a renderer regression.
 - [ ] Run go test ./... -count=1 -timeout 60s locally; CI outcomes remain intentionally ignored.
 - Status: production fix and grouped regression test committed; runtime verification pending. No global SVG protocol coverage percentage is advanced.
+
+- [x] Handle an empty source raster with a nonempty primitive output: preparation now creates a transparent-black output-sized height field instead of returning an empty source surface.
