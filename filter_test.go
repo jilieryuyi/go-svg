@@ -54146,7 +54146,8 @@ func TestSVGFilterDisplacementMapPartialAlphaChannelsAtFractionalScale(t *testin
 		t.Run(tc.name, func(t *testing.T) {
 			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
 				<defs><filter id="partial-alpha-map" filterUnits="userSpaceOnUse"
-					x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+					x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse"
+					color-interpolation-filters="sRGB">
 					<feFlood flood-color="#bf8040" flood-opacity="0.5"
 						x="3" y="0" width="2" height="3" result="partial-map"/>
 					<feDisplacementMap in="SourceGraphic" in2="partial-map" scale="2"
