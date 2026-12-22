@@ -13471,13 +13471,13 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 		// pixels outside the viewport enter the ancestor backdrop before the
 		// nested SVG's final viewport composite can remove them.
 		viewportIsolated := n.name == "svg" && nestedSVGViewportClipsOverflow(n)
-		// A non-isolated accumulate container does not create a new backdrop
-		// boundary. Let its children publish one by one so later siblings can
-		// observe earlier siblings through BackgroundImage/BackgroundAlpha.
-		if value.mode == enableBackgroundAccumulate && !isolated && !viewportIsolated &&
-			!containerHasDescendantBackgroundFilter(n, ids) {
-			return renderNode(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
-		}
+		// Keep the container transactional even when it is not an SVG
+		// isolation boundary. Its descendants render into the private layer;
+		// successful top-level siblings are still committed independently by
+		// the caller's renderNodeWithBackgroundCapture loop. If a descendant
+		// reads BackgroundImage/BackgroundAlpha, renderNodeContent creates a
+		// private incremental snapshot so later descendants see earlier ones
+		// without exposing a partially rendered container to its caller.
 	}
 	if owner == nil || budget.backgroundCaptureOwner == owner {
 		return renderNode(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
