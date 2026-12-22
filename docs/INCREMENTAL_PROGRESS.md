@@ -4208,3 +4208,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 新增单一模块测试 `TestAccumulateBackgroundRestoreWaitsForNestedNewScopeAndClearsBorrow`，放入已有 `background_test.go`。
 - 验证 out-of-order restore 在子 New 作用域活动时保持可重试；子作用域退出后 Accumulate 恢复清空借用 surface；重复调用旧 restore 不会弹出后续作用域；最终释放所有临时像素。
 - 测试提交：`684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`。尚未取得该 SHA 的 CI 结果，不能标记测试完成。
+
+
+### DEV-056 — CI 队列诊断与 feConvolveMatrix 版本上下文审计（2026-12-22）
+
+- 复查 main 代码验证 Run #19306（SHA `684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`）：仍为 `pending`，GitHub Actions 未创建 job；Run #19303（SHA `54d484cc6947e67d6ddb60b217c56a7a5cbb5ce0`）为 `queued`，仅有 queued job。查询 main 最近 100 条 workflow runs，没有发现 `in_progress` 的运行；不能将 pending/queued 计为通过。
+- Workflow 已配置 `workflow_dispatch`，但当前可用 GitHub 操作未提供 workflow dispatch 写入能力；本轮不伪造测试结果，也不修改并发策略以制造更多排队任务。
+- 审计 `feConvolveMatrix`：主执行/校验路径显式传入 `budget.svgVersion`；反向依赖区域规划中的两个解析点调用 `parseConvolveMatrix(primitive)`，使用默认 SVG 2 profile。当前公开渲染路径会先做 filter primitive 校验，因此尚未证明该默认值造成可观察的 SVG 1.1 错误；列为版本上下文一致性待办，需追踪所有入口后再决定是否将版本传入依赖规划 helper。
+- 已确认 parser 已有 order、kernelMatrix 数量/分隔符、divisor、targetX/Y、edgeMode、preserveAlpha、kernelUnitLength 的分组测试；本轮不重复添加相同覆盖。
+- **状态：** CI 队列问题已复核；feConvolveMatrix 版本上下文审计发现潜在不一致，尚未证明为缺陷；DEV-054/055 和既有 Filter 回归仍未取得当前代码 SHA 的 Test/Vet 结果；SVG 协议覆盖率不变。
+- **下一步：** 优先取得 Run #19306 / #19303 的实际 job 结果；并沿 `svgFilterRequiredPrimitiveInputRegionsClipped` → `svgFilterRequiredPrimitiveInputRegionsWithSubregions` → `filterPrimitiveRequiredInputBounds` 检查 SVG 版本是否可从 render budget 可靠传递。若确认有可达的版本差异路径，补充 SVG 1.1/SVG 2 对照测试后再修复；测试继续归入现有 `filter_test.go`。
