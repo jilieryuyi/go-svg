@@ -85,3 +85,14 @@ Last updated: 2026-12-22
 - The alternating-reference panic is a package-wide 10-second test deadline. The reported test had been running about one second at alarm time; isolate it with 30 seconds and run the complete package with 2 minutes. Do not infer a test-local 10-second hang from this stack.
 - Runtime Go tests remain unexecuted in this environment. Source and test files were reread on main; no pass claim is made. CI is completely ignored.
 - DEV-071: implementation 100%; regression added 100%; runtime validation pending.
+
+
+## DEV-072 update — 2026-12-22
+- Mask source and mask-content surfaces now retain the full device bounds whenever either subtree contains a clipped nested SVG viewport. The Mask region remains applied at final composition; this avoids cropping the device coordinate frame before nested viewport clipping and supersampled edge coverage are resolved.
+- Added `svgSubtreeHasClippedNestedViewport` and extended the Mask intermediate-surface selection.
+- Filter SourceGraphic preflight now validates the renderable source subtree before filter-region geometry can short-circuit. It skips display:none nodes, non-SVG foreign namespaces, resource roots, and unselected switch branches; namespace-less synthetic foreignObject descendants return `ErrUnsupportedElement`.
+- Added `TestFilterSourcePreflightValidatesNestedSyntheticForeignObject` to the existing `engine_viewport_test.go`. The existing end-to-end Mask and ancestor-filter unwind tests remain in place.
+- Commits: `7172a74` (filter source preflight), `3ca925a` (Mask device-frame preservation), `046fc81` (regression), `c6cc4c9` (nil-safe switch preflight), `732686c` (plan).
+- CSS transform/ancestor-filter timeout remains classified as package-wide timeout until the isolated test is run; the supplied stack says it had just started when the 10-second package alarm fired.
+- Source and test files were reread on main. Runtime Go tests were not executed in this environment; no pass claim is made. CI is completely ignored.
+- DEV-072 implementation: 100%; focused regression source: 100%; runtime validation: pending.
