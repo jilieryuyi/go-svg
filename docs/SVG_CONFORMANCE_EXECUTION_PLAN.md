@@ -2249,3 +2249,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Rechecked filterRes mapping (`filterToRaster` → `rasterToDevice` → `deviceToRaster`) and composition with primitive user-space coordinates, then KUL lattice center sampling in both resampling directions.
 - The repeated transparent-RGB assertion is stale relative to current `main`; DEV-181 already replaced the lossless-roundtrip expectation with the exact 8-bit intermediate-quantization result.
 - Open: isolate the anisotropic first-pixel loss with intermediate pixel/matrix observations; isolate the affine KUL test with a longer per-command timeout. No Go tests run. CI ignored.
+
+## DEV-183 — anisotropic affine inverse mapping
+
+- Corrected inverse coefficient scaling in both lattice `rasterToLattice` and filterRes `deviceToRaster`: X-output row (`a`, `c`) uses `invScaleX`; Y-output row (`b`, `d`) uses `invScaleY`.
+- This fixes the DEV-180 off-diagonal factor swap and addresses the common coordinate-mapping defect behind fractional shear bounds and anisotropic filterRes sampling.
+- Regression coverage added for `invertSVGFilterMatrix`; existing lattice inverse test remains.
+- Validation pending local Go test execution; CI ignored.
