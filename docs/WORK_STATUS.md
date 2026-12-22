@@ -2530,3 +2530,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Scope exit invalidates dependent entries and fast paths before releasing the Background surface. Render teardown clears Pattern-held references before releasing cache entries.
 - Existing focused tests cover failure/retry, ancestor cache preservation, child-scope cleanup, generation transitions, and repeated cache close. No production defect was established; no speculative code change made.
 - Run `50908776744` for SHA `fde7c3cfd196c116e26e9e8febfdad759bdc2022` remains pending; other runs are not validation of that SHA.
+
+
+## 2026-12-22 — DEV-156 nested feImage cleanup invariant strengthening
+
+- Added destination atomicity sentinels and aggregate activeReferenceScopes cleanup assertions to the existing grouped nested-feImage failure matrix in filter_test.go.
+- No new test file and no production code change.
+- Commit: 263eba7f8dc35b08f8b8d90e579be13165d9e390.
+- Go execution: not run; this session has no local repository checkout. CI is ignored by instruction. Keep runtime validation pending.
