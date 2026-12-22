@@ -1230,3 +1230,29 @@ The same three failures have been reported again after the earlier DEV-067/069 f
 ### DEV-070 implementation checkpoint
 - Source and focused regression changes completed and committed on main: `d56e0e2`, `21cfb84`, `748579d`.
 - Static re-read: completed. Runtime test execution: pending because this environment cannot run the repository's Go test suite. The remaining alternating-chain/package-timeout investigation is intentionally open until an isolated test run and full output are available.
+
+
+## DEV-071 — Resolve foreignObject overflow clips after completed layout (2026-12-22)
+
+### Reported failures
+- `TestForeignObjectNestedSVGCustomPropertyScopeAndFallback`: nested SVG pixels are fully transparent.
+- `TestForeignObjectNestedSVGViewportTouchesAllForeignObjectEdges`: all four expected edge pixels are transparent.
+- `TestAlternatingSVGReferenceChainUsesSharedDepthLimit`: package test process timed out with `-timeout 10s`.
+
+### Root cause and implementation
+- During recursive layout, block and nested-SVG children were given the parent's `effectiveClipX/Y/Width/Height` before the parent box had completed layout. Those fields were still zero, so descendant clips collapsed to an empty rectangle. This suppressed nested SVG delegated painting even though its render callback ran.
+- Pass the inherited ancestor clip into child layout instead of reading the not-yet-finalized parent clip.
+- After the full box tree has final dimensions, run `resolveForeignLayoutBoxEffectiveClips` top-down. Each box intersects the inherited clip with its own finalized overflow clip; descendants inherit that result.
+- Add a focused regression in the existing `engine_viewport_test.go` for an overflow-hidden XHTML box containing a nested SVG. Existing pixel tests cover custom-property paint and all four viewport edges.
+
+### Timeout interpretation
+- The reported stack says the alternating-chain test had run for about one second when the package-wide 10-second Go deadline fired. This is not evidence that the test itself ran for ten seconds. The full package must be run with a realistic process timeout (recommended 2 minutes), while the isolated test is run separately with 30 seconds.
+- Do not reduce `maxSVGReferenceDepth` or skip the end-to-end depth test to hide the package-wide timeout.
+
+### Status
+- [x] Fix child-layout clip input.
+- [x] Add top-down finalized clip propagation.
+- [x] Add focused regression in existing test file.
+- [ ] Execute focused foreignObject tests on a local Go toolchain.
+- [ ] Execute isolated alternating-reference test and full suite with corrected timeout.
+- Runtime test status remains pending; no test pass is claimed. CI remains fully ignored.
