@@ -2695,3 +2695,13 @@ CI is fully ignored and is not a validation gate.
 - **状态**：脚本实现与 main 提交 100%；Windows PowerShell 实际执行 0%；全量测试验证 0%；协议覆盖率不变。
 - **约束**：脚本不自动删除任何缓存或临时文件，不依赖 CI，不删减测试或降低断言。
 - **CI**：完全忽略，不查询、不引用、不作为门槛。
+
+### DEV-211 — 修复 feTurbulence 的继承级联并校正 stitched 频率回归期望（2026-12-22）
+
+- [x] 对照 Filter Effects / SVG 规范核对 stitchTiles 的频率选择公式：当 `frequency/lowFreq < hiFreq/frequency` 时选 low，否则选 high。`frequency=0.1, extent=16` 时左侧为 1.6、右侧为 1.25，因此规范结果为 high，即 0.125；原测试把该用例误标为 lower closer 并期望 0.0625，已修正测试名称和期望，不改符合规范的算法。
+- [x] 修复 `svg11PropertyAppliesTo` 对 `color-interpolation-filters` 仅允许 filter primitive 的限制。该属性需要沿 SVG 元素树继承；现在 SVG 容器（root/group/defs 等）的 CSS/style 声明可以进入级联并传递给 primitive。原有 presentation attribute applicability 逻辑不变。
+- [x] 复用 `filter_test.go` 已有根/组/滤镜/primitive 继承与覆盖用例，不新增测试文件。
+- [ ] 在本地执行定向用例：`go test . -run 'TestStitchedTurbulenceFrequencyUsesNearestRelativeCycleCount|TestSVGFilterTurbulenceColorInterpolation(InheritsSVGAncestors|StyleAttribute|UsesDefinitionAncestors)' -count=1 -v -timeout 2m`。
+- [ ] 执行全量测试：`go test -p 1 ./... -count=1 -v -timeout 10m`。之前 `-timeout 10s` 是整个测试二进制的总超时，对当前大型回归套件过短；不能把超时堆栈误判为单个子测试死锁。
+- **状态**：规范公式核对 100%；CSS 继承实现修复 100%；频率测试期望校正 100%；定向测试运行 0%；全量测试运行 0%；SVG 协议整体覆盖率不因未执行测试而上调。
+- **CI**：完全忽略，不查询、不引用、不作为门槛。
