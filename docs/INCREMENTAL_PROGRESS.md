@@ -4806,3 +4806,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - feTile 跟进：`9194fa8798280890cebdca9ff044d344335b111f` 已在当前 main 中直接保留零宽声明区域坐标；所报相同失败若来自该提交之后的测试，应先核对测试 checkout 的 HEAD 是否包含该提交，并检查测试是否实际调用 `commitPrimitiveWithDeclaredRegion`。
 - ConvolveMatrix 跟进：当前 10 秒堆栈只显示测试开始运行，不能证明该用例自身超时。其 KUL 路径已包含卷积操作预算预检；需用独立测试计时与完整栈确认热点，避免基于包级超时盲目改动仿射几何。
 - 下一步：隔离运行三个 focused tests（建议先用 60 秒单测超时），再跑 Filter 模块相关测试；CI 结果忽略，不作为开发阻断。
+
+
+## 2026-12-22 — DEV-089：修复 Background snapshot 发布路径的编译类型错误
+
+- 报错：`engine.go:408` 将 `snapshot.parent`（`*backgroundContext`）传入仅接受 `*temporarySurfaceBudget` 的 `nearestBackgroundNewFrame`。
+- 根因：两种遍历起点被混用：调用者一类持有可变 budget，另一类已持有 snapshot 捕获的 parent frame 链。
+- 修复：抽出 `nearestBackgroundNewFrameIn(frame *backgroundContext)`；budget helper 继续作为原 API 并委托到新 helper；snapshot 发布调用改为 `nearestBackgroundNewFrameIn(snapshot.parent)`。
+- 提交：`ccd80897f6ea6c5b40e816e6666475e4e34792a3`、`799e3826acc924ecc0074cf545db9c20572d4ea1`。
+- 验证：未运行 Go 编译/测试；当前只确认该处实参与形参类型一致，不宣称构建通过。
