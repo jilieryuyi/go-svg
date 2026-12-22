@@ -2779,3 +2779,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Kept CR/LF rejection strict but added offending byte and payload offset to both embedded-SVG URI validation errors while preserving the stable `line breaks are not permitted` phrase.
 - Commits: `b0d14c6`, `3fba6c9`, `f4dc4a9`, `3debda2`.
 - Status: committed, not executed. Rotated/skewed Render failures remain pending; run the newly added XML attribute-path regression directly and inspect the diagnostic byte offset if the Render error persists. Timeout requires a complete stack or targeted execution with a longer package timeout. CI ignored.
+
+
+## DEV-092 — Triage feImage report against current main (2026-12-22)
+
+- Verified current 1x1 embedded-SVG decode path reaches 2x1 raster for a 2:1 intrinsic SVG; existing grouped test asserts the bound and budget release.
+- Verified current embedded-SVG line-break error includes offending byte and payload offset. The user's reported bare error string therefore does not match current `main`; confirm local checkout contains `3debda266f1cc69f594b439600d61388a76c7f99` before another production edit.
+- Interpreted the 10s panic correctly as package-wide alarm: `(0s)` on the currently running test does not establish that test itself hung. Isolate it with a 60s timeout.
+- Status: triage complete; local reproduction pending; tests not run here; CI ignored.
