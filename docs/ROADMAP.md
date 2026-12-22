@@ -3275,3 +3275,15 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 10 秒超时栈只显示 testing alarm，缺少 renderer 活跃栈；该用例对每种对齐会分别渲染 unrestricted、inner-only、outer-only、combined 四幅图。当前日志不足以判断它自身超时还是整个 package 在 10 秒内累计超时。需单独执行该测试并使用至少 60 秒 timeout。
 - 状态：失败类别归档与关键调用链静态审查完成；生产修复、定向 Go 测试、全量测试均未完成。没有调整断言、容差或测试数量；CI 完全忽略。
 - 下一步：分别运行 `TestClipPathUseInstanceInheritanceIsIsolatedAcrossSiblings`、`TestUseObjectBoundingBoxClipPathRespectsReferencedSVGSliceAlignment`、`TestRotatedScaledNestedUseSliceClipPathsAcrossVerticalAlignments`；对前两项临时记录 host/use matrix、instance matrix、target geometry bounds、clipBase、clip mask bounds。先确定是 shadow inheritance 还是 viewport matrix 次序错误，再做最小生产修复，并增加/复用同模块回归用例。
+
+
+## L2655 — DEV-202：feTurbulence filterRes / primitive subregion / result fallback 回归分诊（2026-12-22）
+
+- 用户报告三类失败：anisotropic filterRes（48×9 over 24×18）与独立 stitched reference 在 (0,0) RGB channel 0 相差 3；public Render 的 filter region [4,10)×[3,7) 与 turbulence primitive region [1,9)×[1,6) 应交于 [4,9)×[3,6)，但交集内部 (4,3) 的噪声 RGBA 也与 reference 不符；forward/unresolved result fallback 用例触发包级 `-timeout 10s`。
+- 已审查 `renderTurbulence`、`mapSVGFilterTurbulenceToRaster`、`svgFilterTurbulenceRasterToPrimitive`、`svgFilterTurbulencePrimitiveToDevice`、`applySVGFilter` 的 `feTurbulence` 分支，以及 `lookup`/`commitPrimitiveWithFloatDeclaredRegion` 结果发布路径。
+- anisotropic filterRes 的两条实现路径不同：生产代码保留 primitive baseFrequency 并通过 raster-to-primitive sample transform 采样；测试 reference 将 baseFrequency 映射到 raster 频率后直接采样。需要严格核对 raster 像素中心、变换平移项、频率缩放和 Stitch wrap 递推，不能只比较频率乘以宽高后的周期。
+- 区域交集测试明确指定 `color-interpolation-filters="sRGB"`，并在有效交集内部失败，因此单纯的最终 clip 不足以解释数值偏差。下一步需分别比较 primitiveToDevice、rasterToPrimitive、实际 sample 坐标，以及 primitiveFloatRegion/declaredPrimitiveFloatRegion；同时确认 `feTurbulence` 的生成场是否在正确 primitive region 中计算后再裁剪。
+- `lookup` 当前实现对空/SourceGraphic 返回 invocation 输入；对 Background、FillPaint、StrokePaint 走专用分支；先查命名结果，缺失或 forward reference 时回退 `invocation.current`。该静态路径符合本用例的预期语义，但还需核实 commit 后 `current`、result region 和后续 composite 的具体输入快照。
+- 10 秒 timeout 栈仅显示 testing alarm。forward/unresolved 测试仅渲染基线和两种引用变体，需单独运行并用 60 秒以上 timeout；没有 active renderer 栈时不能推断为死循环。
+- **状态**：源码路径审查完成；生产根因未最终确认；未修改生产代码或测试 oracle；未运行本地 Go 测试。CI 完全忽略。
+- **下一步**：新增/复用同一 filter_test.go 模块的定向诊断，分别断言 filterRes 像素中心映射、stitch tile primitive 坐标、非 stitch 区域交集采样坐标；确认差异来自矩阵、区域裁剪还是颜色空间后再提交最小生产修复。然后独立运行三个用例（timeout 至少 60s），再运行 turbulence 测试组。
