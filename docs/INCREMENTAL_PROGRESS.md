@@ -4592,3 +4592,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Embedded SVG CR/LF validation reports offending byte and offset. The only remaining bare line-break error in `image_element.go` is in the non-SVG raster image branch. `filter.go` dispatches `image/svg+xml` to the embedded-document validator. Thus the bare error in the latest rotated/skewed report does not match the inspected `main` code; request exact failing checkout HEAD and diff instead of weakening validation.
 - The tiny decode test is a 2:1 SVG decoded for 1x1 and current code caps the intermediate at 2x1; the test checks this and releases the temporary pixel budget. `-timeout 10s` is package-process-wide, and `(0s)` does not prove the named test independently timed out.
 - No code changes because no current-main defect is reproducible from the supplied report. Tests not run here. Next: compare local HEAD/diff and isolate tests with 60s; run full suite with a realistic global timeout. CI ignored.
+
+
+## 2026-12-22 — nested `<use>` slice ClipPath coordinate fix
+
+- `engine.go`: removed the duplicate `<use>` x/y translation from the userSpaceOnUse/default ClipPath coordinate frame. The translation still positions referenced shadow content; it must not shift the host's ClipPath resource a second time. Host transform handling and objectBoundingBox ClipPath bounds are unchanged.
+- Existing grouped regressions in `engine_viewport_test.go` cover the transformed slice/use clip, nested inner/outer clip intersection, and rotated/scaled alignment variants.
+- Commit: `ee579c421299fd09d523e9752280a952bdb34c64`.
+- Validation: tests not run in this session. Run focused regressions with `-timeout 60s`, then package tests with `-timeout 5m`. The reported 10s process alarm does not independently establish a hang in the named subtest. CI ignored.
