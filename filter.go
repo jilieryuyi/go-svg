@@ -2461,20 +2461,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseInput != nil { releaseInput() }
 					return rasterErr
 				}
-				// Keep the KUL lattice phase aligned with device pixel centers.
-				// Anchoring at rasterBounds.Min+0.5 is incorrect when filterRes
-				// oversamples the device grid: the lattice then samples between
-				// device pixels and the final raster-to-device pass blurs an
-				// otherwise integral device-space kernel displacement.
-				anchorX, anchorY := invocation.context.rasterSpace.userToRaster.point(0.5, 0.5)
-				// When the explicit KUL basis resolves to exactly one
-				// filter-raster pixel on each axis, it is the same sampling
-				// lattice as the implicit offscreen-pixel grid. Preserve that
-				// grid's pixel-center phase instead of shifting it to device
-				// pixel centers (which may fall between filterRes samples).
-				// For genuinely coarser/anisotropic/affine KUL grids, retain
-				// the device-pixel-center anchor so integral device-space taps
-				// remain exact after the final raster-to-device resampling.
 				effectiveLattice := matrix{
 					a: rasterUnitMatrix.a * unitX,
 					b: rasterUnitMatrix.b * unitX,
@@ -2482,26 +2468,37 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					d: rasterUnitMatrix.d * unitY,
 				}
 				const latticeIdentityEpsilon = 1e-12
-				if math.Abs(effectiveLattice.a-1) <= latticeIdentityEpsilon &&
+				identityRasterLattice :=
+					math.Abs(effectiveLattice.a-1) <= latticeIdentityEpsilon &&
 					math.Abs(effectiveLattice.b) <= latticeIdentityEpsilon &&
 					math.Abs(effectiveLattice.c) <= latticeIdentityEpsilon &&
-					math.Abs(effectiveLattice.d-1) <= latticeIdentityEpsilon {
-					anchorX = float64(convolveInput.Bounds().Min.X) + 0.5
-					anchorY = float64(convolveInput.Bounds().Min.Y) + 0.5
-				}
-				if !finiteMatrixValue(anchorX) || !finiteMatrixValue(anchorY) {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return fmt.Errorf("non-finite SVG feConvolveMatrix lattice anchor")
-				}
-				lattice, latticeErr := newSVGFilterSamplingLatticeAtAnchor(
-					convolveInput.Bounds(), rasterUnitMatrix, unitX, unitY, anchorX, anchorY,
-				)
-				if latticeErr != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return latticeErr
-				}
+					math.Abs(effectiveLattice.d-1) <= latticeIdentityEpsilon
+				if identityRasterLattice {
+					// This explicit KUL is exactly one filter-raster pixel
+					// along both axes. It is semantically the same grid as
+					// the implicit KUL path, so do not round-trip through two
+					// bilinear resamplers: doing so can dilute alpha at the
+					// filterRes boundary despite an identity coordinate map.
+					convolveMatrixRGBA(out, convolveInput, kernel, columns, rows,
+						divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
+				} else {
+					// For a genuinely distinct KUL grid, anchor its first
+					// sample at the device pixel center. This keeps affine and
+					// anisotropic primitive-space steps tied to device sampling.
+					anchorX, anchorY := invocation.context.rasterSpace.userToRaster.point(0.5, 0.5)
+					if !finiteMatrixValue(anchorX) || !finiteMatrixValue(anchorY) {
+						release()
+						if releaseInput != nil { releaseInput() }
+						return fmt.Errorf("non-finite SVG feConvolveMatrix lattice anchor")
+					}
+					lattice, latticeErr := newSVGFilterSamplingLatticeAtAnchor(
+						convolveInput.Bounds(), rasterUnitMatrix, unitX, unitY, anchorX, anchorY,
+					)
+					if latticeErr != nil {
+						release()
+						if releaseInput != nil { releaseInput() }
+						return latticeErr
+					}
 				// The lattice dimensions are now known. Reject excessive cumulative
 				// work before allocating either lattice surface or resampling input.
 				if err := budget.reserveFilterConvolutionOperations(lattice.bounds, len(kernel)); err != nil {
@@ -2531,6 +2528,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					release()
 					if releaseInput != nil { releaseInput() }
 					return err
+				}
 				}
 			} else {
 				// Without an explicit kernelUnitLength, the implicit grid is
