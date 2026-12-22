@@ -6190,7 +6190,7 @@ var cssGeometryLengthToken = regexp.MustCompile("^([+-]?(?:[0-9]+(?:[.][0-9]*)?|
 
 func isSVGGeometryLengthProperty(key string) bool {
 	switch key {
-	case "x", "y", "width", "height", "r", "rx", "ry":
+	case "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height":
 		return true
 	}
 	return false
