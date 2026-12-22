@@ -4744,3 +4744,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Updated `enterSVGReferenceStack` in `filter.go` to restore a key's previous state on release rather than always deleting it; release is idempotent. This prevents nested same-key scopes from clearing an outer cycle guard. Commit: `110eacdd525636ed636e78424151003d75fa932e`.
 - Simplified the exact shared use-reference-depth fixture in the existing `filter_test.go` to direct use-to-use links instead of wrapping each link in a group. It retains the same use-reference count and valid direct basic-shape clipPath child while avoiding unrelated container traversal. Commit: `45e681513055c4075149aa26ba7aba856868088a`.
 - Runtime validation remains pending; the source-level hardening is not yet proven to resolve the reported sibling pixels or 10-second timeout. No Go tests run; CI results ignored.
+
+
+## 2026-12-22 — Preserve SourceGraphic outside the filter output region
+
+- Found that the non-`filterRes` SourceGraphic surface was clipped to the final filter region before filter primitive execution. This incorrectly removed source pixels needed by `feOffset` / `feDisplacementMap` to produce pixels inside that region.
+- The non-`filterRes` invocation surface now covers both the full transformed filter region and transformed target geometry when SourceGraphic is needed. SourceGraphic itself is no longer clipped early; CURRENT/tile region bookkeeping remains tied to the actual filter region, preserving output clipping. Explicit `filterRes` path unchanged. Commit: `064d90d6d3b9a91556a7cf14ade2fcf0c8cba9bd`.
+- Still open: flood-only transformed fractional crop mismatch (no SourceGraphic dependency) and quarter-turn timeout. The latter needs a complete stack to establish the hot path.
+- No Go tests run; runtime validation pending. CI results ignored.
