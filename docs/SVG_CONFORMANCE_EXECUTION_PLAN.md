@@ -8,7 +8,7 @@
 - Implementation: pure Go and Go standard library only. No browser, CGO, external SVG engine, implicit network access, or implicit filesystem resource loading.
 - A feature is not accepted merely because parsing or source code exists. Acceptance requires normative behavior review, focused positive/negative tests, resource-boundary coverage, executed Go tests, and independent-renderer comparison for pixel semantics.
 - Keep tests for one subsystem together in its existing test file (for example, Filter Effects in `filter_test.go`, Background inputs in `background_test.go`, Use in `use_test.go`). Do not create one-file-per-case tests.
-- CI failure does not stop development. Record the exact SHA and failure evidence, fix reproducible defects, and continue with independent work.
+- CI runs and results are ignored by explicit user instruction: do not query, poll, analyze, or use CI as a gate. Continue development from source review and the maintained plan. Record local Go test/vet execution only when actually run; never claim unexecuted checks passed.
 
 ## Status vocabulary
 
@@ -28,12 +28,12 @@
 | ID | Work item | Progress | Status | Remaining acceptance gates |
 |---|---|---:|---|---|
 | P0 | Define static-rendering scope and evidence rules | 100% | Documented | Keep scope/exclusions aligned with the normative inventory |
-| P1 | Filter primitive required secondary inputs (`feBlend`, `feComposite`, `feDisplacementMap`) | 100% authoring / 0% validation | Source complete; tests authored | Exact-HEAD CI, focused/full test pass, vet, reference check where applicable |
-| P2 | Filter Background Inputs C1-C5 | 70% (implementation-oriented estimate; not conformance acceptance) | In progress | BackgroundImage-only filterRes parity; combined Image/Alpha allocation and cleanup; nested feImage/Mask isolation; no-active-scope behavior; exact-head execution and reference comparison |
+| P1 | Filter primitive required secondary inputs (`feBlend`, `feComposite`, `feDisplacementMap`) | 100% authoring / 0% validation | Source complete; tests authored | Focused/full local test pass, vet, reference check where applicable |
+| P2 | Filter Background Inputs C1-C5 | 70% (implementation-oriented estimate; not conformance acceptance) | In progress | BackgroundImage-only filterRes parity; combined Image/Alpha allocation and cleanup; nested feImage/Mask isolation; no-active-scope behavior; local execution and reference comparison |
 | P3 | Primitive-by-primitive Filter Effects matrix | 35% (audit/implementation estimate) | In progress | Complete required/default attributes, named-result ordering, primitive/filter subregions, color spaces, invalid values, limits, and renderer comparisons for every primitive |
 | P4 | Pattern paint-server acceptance | 65% (source/test inventory estimate) | In progress | Finish per-host tile-phase oracles across unit combinations, transformed instances, clipping/gaps, execute tests, compare independent renderer |
 | P5 | Core document, geometry, viewport, path, transform and stroke audit | 60% (source/test inventory estimate) | In progress | Clause-linked gaps, nested viewport/percentage edge cases, bounds/raster parity, executed tests, reference fixtures |
-| P6 | ClipPath, Mask, Marker and Use cross-feature acceptance | 55% (source/test inventory estimate) | In progress | Coordinate/compositing matrix, nested transforms/viewports, reference cycles, rollback and sibling isolation, exact-head CI |
+| P6 | ClipPath, Mask, Marker and Use cross-feature acceptance | 55% (source/test inventory estimate) | In progress | Coordinate/compositing matrix, nested transforms/viewports, reference cycles, rollback and sibling isolation, local test execution |
 | P7 | Text/font subsystem | 10% | Planned / design gated | Follow TEXT_LAYOUT_PLAN.md; deterministic font contract and end-to-end layout before implementation acceptance |
 | P8 | Embedded image and resource/security audit | 45% | In progress | Format/MIME validation, dimension/byte budgets, fragment scope, malformed payloads and deterministic external-resource rejection |
 | P9 | Animation, scripting, events and DOM interaction | 100% of exclusion documentation | Excluded from static raster profile | Keep non-execution deterministic and exclusions explicit |
@@ -56,12 +56,12 @@ Percentages above are per-workstream planning estimates, not a global SVG confor
 
 ## Next execution order
 
-1. Poll the active exact-SHA runs. For any failure, retrieve the Test log and fix only reproducible failures; do not infer a defect from a queued run or an older SHA.
-2. Complete Background Inputs C5 acceptance, beginning with BackgroundImage-only `filterRes` parity and the combined Image/Alpha lazy/eager allocation and cleanup matrix. Keep regressions in `background_test.go`.
+1. Continue the active DEV-174 parser-first SVG Text slice: inspect `svgNode` and XML token handling, preserve ordered text/child content and inherited `xml:space`; keep tests in `xml_test.go`.
+2. Complete Background Inputs C5 work, beginning with BackgroundImage-only `filterRes` parity and the combined Image/Alpha lazy/eager allocation and cleanup matrix. Keep regressions in `background_test.go`.
 3. Continue the Filter Effects primitive matrix: verify each primitive's normative required/optional attributes, defaults, enum grammar, input resolution, result replacement, filter/primitive subregions, color-interpolation, invalid-value handling and resource limits. Keep tests in `filter_test.go`.
 4. Close Pattern reference acceptance with explicit tile-phase pixel oracles and independent-renderer comparison. Keep tests in `pattern_test.go`.
 5. Return to the clause-linked core geometry/viewport and Clip/Mask/Use cross-feature gaps; do not mark source-only work as accepted.
-6. Update this tracker after each meaningful slice, marking source, tests, execution and reference status separately.
+6. Update this tracker after each meaningful slice, marking source, tests, local execution and reference status separately. CI is not part of the workflow.
 
 ## Validation commands
 
@@ -2194,3 +2194,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` 仍保留三次 Render（两次 anisotropic 检查确定性，一次 unit KUL 检查采样差异）。包级 `-timeout 10s` 的报告无法测量该测试独立耗时；不得仅据 0s 堆栈修改算法或删掉确定性断言。需独立 `-run` 并设置较长 timeout 验证。
 - 本轮只修改测试夹具，没有修改 BackgroundAlpha、CSS cascade 或 ConvolveMatrix 生产实现。验证仅静态审查，未运行 Go tests，CI 忽略。
 - 状态：两个不等价对照夹具已校准；ConvolveMatrix 独立性能验证待完成。
+
+## DEV-174 — Parser-first SVG Text coverage (2026-12-22)
+
+- The SVG Text workstream is a major uncovered static-rendering area. The existing text plan confirms that ordinary SVG character data is not retained as an ordered sequence with child elements and that the renderer rejects ordinary text.
+- Parser-only work is now allowed to proceed in parallel with Pattern acceptance. This does not enable layout or glyph rendering; those remain gated by non-CI Pattern acceptance evidence.
+- First implementation target: ordered text segments/child references, source-order preservation, CDATA handling, and inherited xml:space. Keep regression tests in xml_test.go.
+- Status: planning/scope audit complete; source 0%; tests 0%; local execution not started; no protocol acceptance percentage change. CI ignored.
