@@ -13132,7 +13132,42 @@ func foreignObjectViewportDeviceClip(n *svgNode, viewportWidth, viewportHeight, 
 		{x: float64(bounds.Max.X), y: float64(bounds.Max.Y)},
 		{x: float64(bounds.Min.X), y: float64(bounds.Max.Y)},
 	}
-	return intersectForeignLayoutPolygons(device, surface)
+	clipped, clipErr := intersectForeignLayoutPolygons(device, surface)
+	if clipErr != nil || len(clipped) == 0 {
+		return clipped, clipErr
+	}
+	return normalizeForeignLayoutPolygon(clipped, foreignLayoutPolygonArea2(device)), nil
+}
+
+// normalizeForeignLayoutPolygon gives equivalent clipped polygons a stable
+// vertex order. Sutherland-Hodgman can choose a different cyclic starting
+// vertex when subject and clip edges coincide; preserve the original viewport
+// winding and rotate the result to its topmost, then leftmost, vertex.
+func normalizeForeignLayoutPolygon(polygon []foreignLayoutPoint, referenceArea2 float64) []foreignLayoutPoint {
+	if len(polygon) < 3 || referenceArea2 == 0 {
+		return polygon
+	}
+	result := append([]foreignLayoutPoint(nil), polygon...)
+	area2 := foreignLayoutPolygonArea2(result)
+	if area2 != 0 && area2*referenceArea2 < 0 {
+		for left, right := 0, len(result)-1; left < right; left, right = left+1, right-1 {
+			result[left], result[right] = result[right], result[left]
+		}
+	}
+	start := 0
+	for i := 1; i < len(result); i++ {
+		if result[i].y < result[start].y ||
+			(result[i].y == result[start].y && result[i].x < result[start].x) {
+			start = i
+		}
+	}
+	if start == 0 {
+		return result
+	}
+	ordered := make([]foreignLayoutPoint, 0, len(result))
+	ordered = append(ordered, result[start:]...)
+	ordered = append(ordered, result[:start]...)
+	return ordered
 }
 
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
