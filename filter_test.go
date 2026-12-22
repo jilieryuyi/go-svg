@@ -43016,7 +43016,7 @@ func TestNestedFeImageFailurePhasesShareCleanupInvariants(t *testing.T) {
 				children: []*svgNode{
 					{name: "feOffset", attrs: map[string]string{"in": "BackgroundImage", "dx": "0", "dy": "0", "result": "caller-image"}},
 					{name: "feOffset", attrs: map[string]string{"in": "BackgroundAlpha", "dx": "0", "dy": "0", "result": "caller-alpha"}},
-					{name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2"}},
+					{name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2", "result": "nested-fragment"}},
 					{name: "feMerge", children: []*svgNode{
 						{name: "feMergeNode", attrs: map[string]string{"in": "caller-image"}},
 						{name: "feMergeNode", attrs: map[string]string{"in": "caller-alpha"}},
