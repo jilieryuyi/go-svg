@@ -45,7 +45,7 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 	// coordinate. Point/spot source positions are also unrestricted SVG numbers;
 	// their vector math normalizes before subtraction to avoid overflow.
 	unboundedNumber := (node.name == "feDistantLight" && (key == "azimuth" || key == "elevation")) ||
-		(node.name == "feSpotLight" && key == "specularExponent") ||
+		(node.name == "feSpotLight" && (key == "specularExponent" || key == "limitingConeAngle")) ||
 		(node.name == "feDiffuseLighting" && key == "diffuseConstant") ||
 		(node.name == "feSpecularLighting" && key == "specularConstant") ||
 		(node.name == "feDiffuseLighting" || node.name == "feSpecularLighting") && key == "surfaceScale" ||
@@ -330,7 +330,6 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 			}
 			angle, parseErr := parseSVGFilterLightingNumber(light, "limitingConeAngle", 0)
 			if parseErr != nil { return result, parseErr }
-			if angle < 0 || angle > 180 { return result, fmt.Errorf("SVG feSpotLight limitingConeAngle must be between 0 and 180") }
 			result.light.values["limitingConeAngle"] = angle
 		}
 	}
