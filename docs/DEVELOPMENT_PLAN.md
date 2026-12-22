@@ -2260,3 +2260,16 @@ CI is fully ignored and is not a validation gate.
 - 结论：报错来自不同于当前 main 文件快照的本地源码（未同步、构建目录指向另一份 checkout，或本地未提交版本）。不能在远端重复提交相同修复，也不能覆盖未知的本地改动。
 - 下一步：在实际执行 go test 的目录运行 `git rev-parse --show-toplevel`、`git rev-parse HEAD`，确认仓库根目录与 HEAD；再执行 `git pull --ff-only origin main`。确认第 64875 行包含 `int(maxTemporarySurfacePixels)` 后重跑。
 - 验证：远端源码静态检查完成；未执行 Go 测试/vet；CI 忽略。
+
+
+### DEV-169：feConvolveMatrix KUL 边界测试 Alpha 预期修正（2026-12-22）
+
+- 状态：**断言修正已准备；提交与本地验证待完成**
+- 失败用例：`TestConvolveMatrixKernelUnitLengthFractionalAffineLatticeEdgeModes`、`TestConvolveMatrixKernelUnitLengthLatticeEdgeModes`。
+- 根因：两组测试仅以灰度通道值构造期望 RGBA，错误地把灰度值同时用作 Alpha；并将 `edgeMode=none` 的越界透明黑色错误断言为不透明黑色。
+- 按 SVG 滤镜边界语义修正为完整 `color.RGBA` 期望：
+  - none：`RGBA(0,0,0,0)`；
+  - duplicate/wrap/mirror：源像素为不透明时保持 `A=255`，RGB 按对应边界采样值断言。
+- 不改动卷积采样实现，不降低测试覆盖。
+- 超时说明：`go test -timeout 10s` 的 10 秒是整个包测试二进制的总时限，不是单个测试用例时限。当前测试集规模很大，需提高 timeout 后再判断是否存在真实挂起。
+- 验证待办：运行两个定向用例；随后运行完整 `go test ./... -count=1 -timeout 2m`。CI 忽略。

@@ -58377,12 +58377,13 @@ func TestConvolveMatrixKernelUnitLengthFractionalAffineLatticeEdgeModes(t *testi
 	lastValue := input.RGBAAt(lastX, sampleY).R
 	for _, tc := range []struct {
 		mode string
-		want uint8
+		want color.RGBA
 	}{
-		{mode: "none", want: 0},
-		{mode: "duplicate", want: lastValue},
-		{mode: "wrap", want: firstValue},
-		{mode: "mirror", want: lastValue},
+		// edgeMode=none samples transparent black outside the lattice.
+		{mode: "none", want: color.RGBA{}},
+		{mode: "duplicate", want: color.RGBA{R: lastValue, G: lastValue, B: lastValue, A: 255}},
+		{mode: "wrap", want: color.RGBA{R: firstValue, G: firstValue, B: firstValue, A: 255}},
+		{mode: "mirror", want: color.RGBA{R: lastValue, G: lastValue, B: lastValue, A: 255}},
 	} {
 		t.Run(tc.mode, func(t *testing.T) {
 			output := image.NewRGBA(lattice.bounds)
@@ -58390,9 +58391,8 @@ func TestConvolveMatrixKernelUnitLengthFractionalAffineLatticeEdgeModes(t *testi
 			// this fixture reads exactly one sample beyond the right edge.
 			convolveMatrixRGBA(output, input, []float64{1, 0}, 2, 1, 1, 0, 0, 0, tc.mode, false)
 			got := output.RGBAAt(lastX, sampleY)
-			want := color.RGBA{R: tc.want, G: tc.want, B: tc.want, A: tc.want}
-			if got != want {
-				t.Fatalf("right-edge sample on fractional affine lattice with edgeMode=%q = %#v, want %#v", tc.mode, got, want)
+			if got != tc.want {
+				t.Fatalf("right-edge sample on fractional affine lattice with edgeMode=%q = %#v, want %#v", tc.mode, got, tc.want)
 			}
 		})
 	}
@@ -58415,12 +58415,13 @@ func TestConvolveMatrixKernelUnitLengthLatticeEdgeModes(t *testing.T) {
 
 	for _, tc := range []struct {
 		mode string
-		want uint8
+		want color.RGBA
 	}{
-		{mode: "none", want: 0},
-		{mode: "duplicate", want: 30},
-		{mode: "wrap", want: 10},
-		{mode: "mirror", want: 30},
+		// SVG edgeMode=none contributes transparent black for the out-of-bounds tap.
+		{mode: "none", want: color.RGBA{}},
+		{mode: "duplicate", want: color.RGBA{R: 30, G: 30, B: 30, A: 255}},
+		{mode: "wrap", want: color.RGBA{R: 10, G: 10, B: 10, A: 255}},
+		{mode: "mirror", want: color.RGBA{R: 30, G: 30, B: 30, A: 255}},
 	} {
 		t.Run(tc.mode, func(t *testing.T) {
 			latticeOutput := image.NewRGBA(lattice.bounds)
@@ -58432,8 +58433,8 @@ func TestConvolveMatrixKernelUnitLengthLatticeEdgeModes(t *testing.T) {
 			if err := resampleSVGFilterConvolveOutput(restored, latticeOutput, lattice); err != nil {
 				t.Fatalf("restore KUL output: %v", err)
 			}
-			if got := restored.RGBAAt(bounds.Max.X-1, bounds.Min.Y); got != (color.RGBA{R: tc.want, G: tc.want, B: tc.want, A: 255}) {
-				t.Fatalf("last KUL lattice pixel with edgeMode=%q = %#v, want opaque channel %d", tc.mode, got, tc.want)
+			if got := restored.RGBAAt(bounds.Max.X-1, bounds.Min.Y); got != tc.want {
+				t.Fatalf("last KUL lattice pixel with edgeMode=%q = %#v, want %#v", tc.mode, got, tc.want)
 			}
 		})
 	}

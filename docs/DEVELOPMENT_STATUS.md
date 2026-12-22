@@ -812,3 +812,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 因而本地编译使用的源码与当前远端 main 不一致；本轮不重复修改已正确的远端源码。
 - 待办：确认执行目录、仓库根目录和 HEAD，fast-forward 到最新 main；若仍报错，需用本地 HEAD 及该行上下文定位不同 checkout/未提交变更。
 - 本轮完成远端静态核对，未运行 go test/vet；不声称测试通过。CI 完全忽略。
+
+
+## DEV-169 — feConvolveMatrix KUL 边界测试 Alpha 预期修正（2026-12-22）
+
+- 失败位置：`filter_test.go:58395`、`filter_test.go:58436`。
+- 两处测试期望错误地将灰度 RGB 值复用为 Alpha；`edgeMode=none` 越界 tap 按 SVG 语义应为透明黑色（A=0），而不是不透明黑色。
+- 已将两组测试期望改为完整 RGBA 值：none 透明；duplicate/wrap/mirror 对不透明输入保持 A=255。
+- 滤镜生产实现未改动，避免为迎合错误断言破坏 SVG 语义。
+- 10 秒 package timeout 覆盖整个测试包，不足以据此判断某个用例死锁；后续改用更合理的 2 分钟上限。
+- 本轮提交后仍需执行定向测试、完整测试；CI 不查询、不等待、不作为门槛。
