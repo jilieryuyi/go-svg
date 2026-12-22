@@ -11798,7 +11798,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// clip: source pixels just outside the Mask can be shifted or blurred
 		// into it. In that case retain the destination bounds for correctness.
 		surfaceBounds := region
-		if svgSubtreeHasFilter(n) || svgSubtreeHasFilter(maskNode) {
+		if svgSubtreeHasFilter(n) || svgSubtreeHasFilter(maskNode) ||
+			svgSubtreeHasClippedNestedViewport(n) || svgSubtreeHasClippedNestedViewport(maskNode) {
+			// A nested viewport performs transformed, supersampled clipping in
+			// device space. Preserve the full coordinate frame until that clip
+			// is complete; the Mask region remains the final compositing limit.
 			surfaceBounds = dst.Bounds()
 		}
 		layer,releaseLayer,e:=budget.allocate(surfaceBounds); if e!=nil{return e}; defer releaseLayer(); maskLayer,releaseMask,e:=budget.allocate(surfaceBounds); if e!=nil{return e}; defer releaseMask()
@@ -11942,6 +11946,26 @@ func svgSubtreeHasFilter(n *svgNode) bool {
 	}
 	for _, child := range n.children {
 		if svgSubtreeHasFilter(child) {
+			return true
+		}
+	}
+	return false
+}
+
+// svgSubtreeHasClippedNestedViewport reports whether rendering the subtree
+// can invoke a nested SVG viewport compositor. Mask source surfaces must keep
+// the complete device coordinate frame for that compositor; cropping the
+// intermediate to the Mask region before the nested viewport transaction can
+// change edge coverage when child paint extends beyond a non-zero viewBox.
+func svgSubtreeHasClippedNestedViewport(n *svgNode) bool {
+	if n == nil {
+		return false
+	}
+	if n.name == "svg" && n.parent != nil && nestedSVGViewportClipsOverflow(n) {
+		return true
+	}
+	for _, child := range n.children {
+		if svgSubtreeHasClippedNestedViewport(child) {
 			return true
 		}
 	}
