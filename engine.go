@@ -6615,6 +6615,8 @@ func svgGeometryPresentationAttributeApplies(n *svgNode, key string) bool {
 		return n.name == "circle" || n.name == "ellipse"
 	case "r":
 		return n.name == "circle"
+	case "rx", "ry":
+		return n.name == "rect" || n.name == "ellipse"
 	case "x", "y", "width", "height":
 		// SVG 2 §6.6 maps these XML presentation attributes on use and
 		// symbol as well as the ordinary viewport/shape elements. This is
@@ -12271,9 +12273,9 @@ func svgComputedStyleForNode(n *svgNode) svgStyle {
 }
 
 func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
-	if n != nil && n.svgVersion == SVGVersion11 && (key == "rx" || key == "ry") {
-		// SVG 1.1 defines rx/ry as presentation attributes, not CSS geometry
-		// properties. Keep the XML attribute path available below.
+	if n != nil && n.svgVersion == SVGVersion11 {
+		// CSS geometry properties were introduced by SVG 2. In SVG 1.1,
+		// geometry is sourced from the element's XML attributes only.
 		return false
 	}
 	if !isSVGElementNode(n) {
