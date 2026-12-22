@@ -441,6 +441,7 @@ type svgContentPart struct {
 
 type svgNode struct {
 	name string
+	svgVersion SVGVersion
 	// selectorName preserves the source element type when a node is
 	// internally adapted to another rendering primitive (for example,
 	// symbol instantiated as an svg viewport by feImage).
@@ -12270,6 +12271,11 @@ func svgComputedStyleForNode(n *svgNode) svgStyle {
 }
 
 func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
+	if n != nil && n.svgVersion == SVGVersion11 && (key == "rx" || key == "ry") {
+		// SVG 1.1 defines rx/ry as presentation attributes, not CSS geometry
+		// properties. Keep the XML attribute path available below.
+		return false
+	}
 	if !isSVGElementNode(n) {
 		return false
 	}
@@ -12321,6 +12327,9 @@ func svgGeometryProperty(n *svgNode, key string) string {
 			return ""
 		}
 		value, ok = n.attrs[key]
+		if ok && n.svgVersion == SVGVersion11 && (key == "rx" || key == "ry") && strings.EqualFold(strings.TrimSpace(value), "auto") {
+			return ""
+		}
 		if ok && !validSVGGeometryLengthValue(key, value, true) {
 			return ""
 		}
