@@ -2604,3 +2604,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - `TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto`：原 `calc(2px)` 是合法 CSS 数学长度，不应被当作无效值。改为语法错误的 `calc(2px +)`，使测试确实验证 computed-value invalid 后的 auto fallback。
 - 提交：`46fb188`（像素采样与颜色期望）；`b10959f`（无效 calc 测试数据）。
 - `TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto` 的 10 秒 panic 堆栈截断且显示子测试刚启动，无法据此判定单测本身死循环。建议单独执行 `go test . -run '^TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto$' -count=1 -v -timeout 30s`；整包执行使用足够的 timeout。当前环境未运行 Go 测试，不报告通过。CI 仍按要求忽略。
+
+
+## L2542 — nested SVG 非零 viewBox 与效果边界差异诊断（2026-12-22）
+
+- 当前 `clipPath`/`mask` 两个子用例在 `overflowing` 与 `preClipped` 的整图字节比较中失败，而 bounded-filter 对照未报告失败。测试文档使用非零 viewBox、旋转父组和 nested SVG viewport，差异可能位于 viewport 边缘的多重抗锯齿覆盖，也可能是实际裁剪泄漏；仅凭整图比较失败无法区分，不能直接改生产逻辑或放宽断言。
+- `engine_viewport_test.go` 增加差异像素计数、包围盒、首个差异点及两幅图对应 RGBA 的诊断输出。下一次隔离运行可据此判断是边缘 coverage 还是大范围坐标/裁剪错误。
+- 本轮未修改生产渲染逻辑，避免在没有差异坐标的情况下猜测 clipPath/Mask 合成次序。
+- `TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter` 的 `-timeout 10s` 堆栈显示测试刚启动 0s，无法判断单测是否慢；请隔离运行并提高 timeout：`go test . -run '^TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter$' -count=1 -v -timeout 30s`。当前环境未执行 Go 测试。CI 忽略。
+- 提交：`498ddff`（诊断信息）。
