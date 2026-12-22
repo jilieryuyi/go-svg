@@ -4776,3 +4776,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - No Go build/test execution in this environment. Awaiting runtime validation; CI results ignored as requested.
 
 - Follow-up: changed the direct percent decoder to a two-pass implementation that validates and counts decoded bytes first, then allocates the exact output length (avoiding a worst-case 3× oversized buffer). Commit: `79b22d38a15a99938d5fe421191cb4c8650d4b07`.
+
+
+## 2026-12-22 — Nested backdrop publication and ClipPath/use deep-chain cost
+
+- Fixed the nested accumulate-container snapshot lifecycle: after all children succeed, the completed private snapshot is copied back to the enclosing `enable-background:new` surface. Errors still skip publication and deferred cleanup restores/releases the snapshot. This preserves descendant incremental Background reads while making the completed container visible to later parent siblings. Commit: `9879ba94950358d88f65920a8ed2001403850b5b`.
+- Added a conservative fast preflight for plain direct use-to-use chains that would exceed the combined use/ClipPath reference limit. It avoids expensive recursive instance transform work before returning `ErrDocumentTooComplex`; cycles and styled/conditional nodes continue through the ordinary renderer. Same engine commit.
+- Updated only the existing StrokePaint case in `filter_test.go` to declare a userSpaceOnUse filter region covering the viewport. Its previous pixel was outside the default objectBoundingBox filter region because the stroke exceeded the fill geometry bounds; this case now isolates Paint built-in lookup from region clipping. Commit: `91ceb68a10b8631710023d5d0c38bd952c5b270e`.
+- Go build/tests were not executed. Awaiting local runtime validation; CI results remain non-blocking per project instructions.
