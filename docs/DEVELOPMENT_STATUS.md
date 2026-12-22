@@ -209,3 +209,11 @@ Last updated: 2026-12-22
 - Commits: 5e7c2d5 (full-viewport sibling clip), 28ff23c (direct use chain).
 - Go tests not executed here. Focused cycle/depth tests remain pending. CI ignored.
 - DEV-085 fixture implementation complete; runtime validation pending.
+
+
+## 2026-12-22 — DEV-086/087/088 状态更新
+
+- DEV-086 feTile：生产代码已提交（`9194fa8`），声明区域的退化轴坐标由显式有效 floatBounds 保留；focused test 与 named feTile 链验证未执行。当前报告中的相同失败需先核对运行端 HEAD 是否早于该提交。
+- DEV-087 feImage：生产代码已提交（`a302f8c`，格式整理 `85c2022`），引用根副本的 parent 被置空，host 自定义属性仍由显式 fallback scope 提供。Focused test 未执行，状态为“实现已提交、运行时待验证”。
+- DEV-088 ConvolveMatrix：尚未修改生产代码。当前堆栈只有包级 10 秒 alarm 和测试起始帧，不能归因为单测内部无限循环；已有 lattice 尺寸和 convolution operation budget 预检。需要独立运行和完整堆栈。
+- 验证边界：本轮未执行 Go build/test；没有测试通过声明。CI 完全忽略，不作为阻断条件。
