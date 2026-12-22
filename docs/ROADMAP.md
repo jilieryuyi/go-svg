@@ -3658,3 +3658,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Restored the SVG 2 transform sequence in `engine.go` (commit `357fa2e67eb00f41dd37519bf2a708966cf0cbd2`).
 - Corrected the explicit-reference fixtures in `use_test.go` so clip geometry is expressed in the local coordinate system and the references apply the same host transform plus x/y supplemental translation (commits `091d0eb`, `dbc85c9`, `d69d343`). This fixes the test oracle rather than weakening protocol behavior.
 - Status: implementation and regression fixtures updated; runtime verification pending because local clone/test execution is unavailable in this session. CI ignored. Do not mark DEV-242 complete until focused and full-suite test output is captured.
+
+
+### DEV-243 — nested <use> / referenced SVG viewport clip composition — 2026-12-23
+
+- [ ] Isolate whether right-instance paint is lost in nested SVG content rendering, nested viewport overflow compositor, inner clip mask, or outer host clip mask.
+- [ ] Correct matrix/clip stage while preserving SVG 2 semantics: parent matrix → host transform → <use> supplemental x/y; referenced SVG x/y establishes its nested viewport; viewBox mapping applies only to descendants; overflow clip intersects with explicit clips.
+- [ ] Add/adjust focused regressions in existing `use_test.go` only.
+- [ ] Verify the three reported tests, adjacent nested viewport/negative placement tests, package tests, and full suite on the exact source HEAD. Do not mark complete without runtime output. CI ignored.
+
+Current representative failures: `TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping`, `TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection`, `TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection`. Current investigation points to the nested viewport rendering/compositing plus nested clip stack; no speculative code edit has been made because this environment cannot execute Go tests.
