@@ -17453,3 +17453,12 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Latest source-level increment remains DEV-066. No protocol requirement is promoted to accepted solely because code or a test was committed.
 - No overall percentage is published: the supported normative edition, complete requirement denominator, and per-requirement independent-renderer evidence are not yet finalized.
 - This entry is documentation/process maintenance only; it does not change implementation or assert local test success.
+
+
+## DEV-069 — foreignObject bounds preflight and cross-kind reference-depth regression (2026-12-22)
+
+- foreignObject namespace rejection now occurs during geometry bounds preflight as well as rendering.
+- Contextual Pattern entry preserves ErrDocumentTooComplex when depth exhaustion coincides with invalid tile context, without changing generic cycle-failure accounting.
+- Pattern dependency traversal stops immediately after nested use depth overflow.
+- Alternating reference test uses the minimal five-reference-per-layer chain that still crosses the shared limit.
+- Status: source and grouped regression changes committed; runtime verification pending. No overall SVG protocol coverage percentage change.
