@@ -17507,3 +17507,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - The materializePaint sampling loop now iterates the intersection of the paint surface and filter region rather than the full device bounds, avoiding irrelevant Pattern tile and nested paint work outside the region.
 - Sampling coordinates, paint-server bounds, target transform, opacity, surface allocation, and in-region output remain unchanged. This is a performance change only; no protocol coverage credit is awarded.
 - Local tests and benchmarks remain unrun. CI is ignored and is not a gate.
+
+
+## SVG 2 geometry-property value grammar — DEV-062
+
+- Coordinate properties cx, cy, x1, y1, x2, and y2 use the shared CSS length-percentage validation path alongside x, y, width, height, r, rx, and ry.
+- CSS nonzero unitless values and unknown units are invalid before cascade; unitless zero remains valid. Negative coordinate values remain valid. XML presentation attributes retain their SVG-specific unitless-number behavior.
+- Regression inventory: grammar table plus rendered equivalence for invalid CSS cx, cy, x1, and y2 declarations against the corresponding XML-attribute-only rendering. Tests are grouped in the existing svg2image_test.go.
+- Evidence state: implementation and tests authored; local execution and independent-renderer comparison not performed in this increment. Not accepted yet.
