@@ -3855,6 +3855,22 @@ func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
 		if len(payload) > base64.StdEncoding.EncodedLen(maxFilterImageDataBytes)+4 {
 			return nil, image.Config{}, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
 		}
+		// Reject a canonical Base64 payload that decodes beyond the byte
+		// budget before DecodeString allocates the complete decoded image.
+		// EncodedLen alone is not exact: adjacent decoded sizes can share
+		// the same padded Base64 length.
+		if len(payload)%4 == 0 {
+			padding := 0
+			if len(payload) > 0 && payload[len(payload)-1] == '=' {
+				padding++
+				if len(payload) > 1 && payload[len(payload)-2] == '=' {
+					padding++
+				}
+			}
+			if padding <= 2 && base64.StdEncoding.DecodedLen(len(payload))-padding > maxFilterImageDataBytes {
+				return nil, image.Config{}, fmt.Errorf("SVG feImage image data exceeds size limit")
+			}
+		}
 		if strings.ContainsAny(payload, "\r\n") {
 			return nil, image.Config{}, fmt.Errorf("invalid SVG feImage base64 data: line breaks are not permitted")
 		}
