@@ -1560,3 +1560,28 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run related ClipPath/use tests and the full suite.
 
 CI is fully ignored and is not a validation gate.
+
+
+## DEV-086 — feTile 零宽/零高命名区域元数据（2026-12-22）
+
+- [x] 声明区域与裁剪后的 CURRENT 栅格区域分离保存。
+- [x] 零宽/零高区域保留非零原点与另一轴范围。
+- [ ] 单测验证 `(4,2)-(4,6)` 命名区域及后续 feTile 取样。
+- [ ] 验证所有 feTile named-result 输入路径。
+- 代码提交：`9194fa8`。若运行端仍报告旧值，先确认 checkout HEAD 已包含该提交。
+
+## DEV-087 — feImage 引用根继承上下文隔离（2026-12-22）
+
+- [x] feImage 引用根实例化时切断原始 DOM parent 链。
+- [x] 通过 `customPropertyFallback` 显式保留 feImage host 继承上下文。
+- [ ] 验证 Symbol / SVG / 普通容器引用及嵌套 use。
+- [ ] 验证 CSS 祖先选择器、局部自定义属性优先级与 host fallback。
+- 代码提交：`a302f8c`，格式整理：`85c2022`。
+
+## DEV-088 — ConvolveMatrix affine kernelUnitLength 性能归因（2026-12-22）
+
+- [x] 静态确认 affine KUL 使用独立 lattice，并在分配前执行 convolution operation budget 检查。
+- [ ] 单独运行 `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`，记录真实耗时与完整栈。
+- [ ] 如单测仍超时，定位 lattice bounds、重采样或卷积热点后再优化。
+- [ ] 验证相关 affine/shear/rotation/reflection KUL 用例。
+- 不因 package-wide 10s alarm 直接放宽限制或修改几何语义。
