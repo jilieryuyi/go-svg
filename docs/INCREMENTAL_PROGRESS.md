@@ -4542,3 +4542,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - filter_test.go: added a grouped Base64 payload regression covering ordinary r/n characters and actual LF/CR/CRLF rejection; extended the existing embedded SVG decode/release test with a fallback raster bound assertion.
 - Commits: 0184330f836277a2ac9abab8d840ed0c8803961b, 79b7c76959d5feab90ba343c52afa16eddccce16, 7a81e231c0479330d1c85a85815627d6dc35340d.
 - Validation: not run locally; clone failed because github.com could not be resolved. CI was intentionally ignored as requested. The reported 617 failures are not yet considered resolved as a group.
+
+
+## 2026-12-22 — nested SVG Mask bounds and coverage performance
+
+- `engine.go`: separated Mask objectBoundingBox geometry from nested physical viewport clipping using `svgBoundsOptions.ignoreNestedViewportClip`; propagated through nested descendants and `<use>` instances.
+- `engine.go`: added transparent-pixel fast paths before 4x4 supersampling in nested viewport compositing and Mask coverage. Sampling density is unchanged.
+- Commits: `46a737fe838499abfe982a0ed1edcf738dc52b19`, `11c4d608f81fe928f5e588060a486cdf028c45ca`.
+- Validation: no local Go test execution in this session. The named failures are not marked resolved; 1-pixel slice edge mismatch and filter composition timeout remain open pending reproduction. CI ignored as instructed.
