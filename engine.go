@@ -10726,6 +10726,28 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	return bounds, nil
 }
 
+// svgSubtreeHasClippedNestedViewport reports whether a referenced SVG's
+// descendants establish an overflow-clipped nested viewport. In that case the
+// descendant viewport is the effective geometric clip for the referenced
+// content; adding the outer referenced viewport as an independent bounds
+// contribution would incorrectly expand the clipped result back to the full
+// use rectangle.
+func svgSubtreeHasClippedNestedViewport(root *svgNode) bool {
+	if root == nil { return false }
+	var visit func(*svgNode) bool
+	visit = func(n *svgNode) bool {
+		if n == nil { return false }
+		if n != root && n.name == "svg" && nestedSVGViewportClipsOverflow(n) {
+			return true
+		}
+		for _, child := range n.children {
+			if visit(child) { return true }
+		}
+		return false
+	}
+	return visit(root)
+}
+
 func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget, options ...svgBoundsOptions) (floatBounds, error) {
 	var bounds floatBounds
 	boundsOptions := svgBoundsOptions{parentStyle: svgStyle{fontSize: fontSize}}
@@ -10814,13 +10836,12 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
 		return bounds, err
 	}
-	if instance.name == "svg" {
-		// A referenced SVG contributes its viewport box to the instance
-		// bounds as well as the painted descendant geometry. Descendants may
-		// leave letterboxed space (preserveAspectRatio meet) or occupy only a
-		// subset of the viewBox; omitting the viewport here makes use bounds
-		// depend on those internal details instead of the instantiated SVG
-		// viewport dimensions.
+	if instance.name == "svg" && !svgSubtreeHasClippedNestedViewport(instance) {
+		// Preserve the referenced viewport extent for ordinary descendants,
+		// including preserveAspectRatio letterboxing. If a descendant SVG
+		// establishes its own overflow clip, however, its clipped geometry is
+		// the effective extent: unioning the outer use viewport would undo
+		// that nested clip in analytical bounds.
 		// The caller's fontSize is the active inherited font size used to
 		// resolve XML width/height on the <use> element. styleForWithBudget
 		// computes the referenced host's own style, whose default font size
