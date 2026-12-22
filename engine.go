@@ -11843,7 +11843,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	}
 	raw=strings.TrimSpace(raw)
 	ref:=svgNodeCSSURLReference(n, raw)
-	if ref!="" && clipStack[ref] { return nil }
+	if ref!="" && clipStack[ref] {
+		// A cyclic clip-path edge is ignored; it must not suppress the
+		// element carrying the reference. Continue painting that element
+		// without applying this already-active clipping resource.
+		return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+	}
 	if ref!="" {
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		clip:=ids[ref]
@@ -11864,7 +11869,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		for _, child := range clip.children {
 			if child.name == "use" && !svgNodeDisplayNone(child, clipStyleForValidation) &&
 				!svgClipPathUseHasDirectGeometryReference(child, ids) {
-				return fmt.Errorf("%w: SVG 1.1 clipPath use must directly reference path, text, or a basic shape", ErrUnsupportedElement)
+				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 			}
 		}
 		// The resource passed the display check above. Its display value
@@ -11985,7 +11990,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				return fmt.Errorf("%w: <%s> is not permitted as SVG 1.1 clipPath geometry", ErrUnsupportedElement, child.name)
 			}
 			if child.name == "use" && !svgClipPathUseHasDirectGeometryReference(child, ids) {
-				return fmt.Errorf("%w: SVG 1.1 clipPath use must directly reference path, text, or a basic shape", ErrUnsupportedElement)
+				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 			}
 			geometry := clipGeometryNode(child)
 			if err := renderNode(mask, geometry, clipStyle, clipMatrix, gradients, patterns, ids, useStack, clipStack, budget); err != nil { return err }
