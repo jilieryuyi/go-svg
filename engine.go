@@ -3205,12 +3205,18 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 				if len(stack[len(stack)-1].text) > 1<<20 { return nil, ErrDocumentTooComplex }
 			}
 			if len(stack) > 0 && stack[len(stack)-1].preserveMixedContent {
-				foreignObjectTextBytes += len(t)
-				if foreignObjectTextBytes > maxForeignObjectTextBytes {
-					return nil, ErrDocumentTooComplex
-				}
 				current := stack[len(stack)-1]
-				current.content = append(current.content, svgContentPart{text:string(t)})
+				// Whitespace surrounding the foreignObject fragment's root
+				// elements is XML formatting, not fragment content. Keep all
+				// character data inside XHTML descendants, where its position
+				// relative to inline elements is significant.
+				if current.name != "foreignObject" || !isXMLWhitespace(t) {
+					foreignObjectTextBytes += len(t)
+					if foreignObjectTextBytes > maxForeignObjectTextBytes {
+						return nil, ErrDocumentTooComplex
+					}
+					current.content = append(current.content, svgContentPart{text: string(t)})
+				}
 			}
 			// XML permits whitespace around the document element, but any
 			// non-whitespace character data outside it makes the document
@@ -11871,7 +11877,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), groupStyle.xHeight)
 		// Every nested <svg> establishes a viewport, including the default
 		// 100%-by-100% viewport when width/height and viewBox are omitted.
-		clipViewport := n.name=="svg" && !n.deferNestedSVGViewportClip && viewportWidth > 0 && viewportHeight > 0 && nestedSVGViewportClipsOverflow(n)
+		// The legacy SVG 1.1 clip property uses auto to clip the nested
+		// viewport to its established rectangle. This viewport clip is
+		// independent of overflow:visible on the nested SVG; overflow controls
+		// descendant overflow only when no legacy clip:auto viewport applies.
+		clipViewport := n.name == "svg" && !n.deferNestedSVGViewportClip &&
+			viewportWidth > 0 && viewportHeight > 0 &&
+			(nestedSVGViewportClipsOverflow(n) || strings.EqualFold(strings.TrimSpace(groupStyle.clip), "auto"))
 		clipRect, hasClipRect := svg11ClipBounds(groupStyle.clip, n, viewportWidth, viewportHeight, groupStyle.fontSize, groupStyle.xHeight)
 		// CSS clip:auto means that the legacy clip property contributes no
 		// clipping region. The nested SVG viewport is clipped independently
