@@ -2394,3 +2394,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - CI #19305 在编译阶段发现 DEV-050 的 Pattern 分配失败测试将 `int64` 常量直接传给 `image.Rect` 的 `int` 参数，导致 `go test ./...` 与 `go vet ./...` 均无法开始。
 - 已将测试边界改为显式转换后再加一：`int(maxTemporarySurfacePixels)+1`。此测试只构造超限矩形，不分配超限像素缓冲区。
 - 修复提交：`94330f356623d5d7a3d1777c40b9f7674b7216ba`。等待新 CI 验证。
+
+
+### DEV-054 清理 Background 累积帧的借用 surface 引用（2026-12-22）
+
+- 根因定位：`pushBackgroundScope` 的 restore 闭包仅在 `frame.release != nil` 时清空 `frame.surface`。Accumulate 帧不拥有 surface，因此退出时释放逻辑跳过，也遗留指向祖先/快照 surface 的借用指针。
+- 修复：无论帧是否拥有 surface，离开作用域时都清空本帧的 `surface` 引用；仅对拥有者执行 release。现有混合 Accumulate/New/Snapshot 顺序恢复测试覆盖该行为。
+- 代码提交：`63053dd67a0d45698fca0802f20d8b11dd86b387`。等待 CI 验证。
