@@ -9551,6 +9551,27 @@ func TestUseSupplementalXYTranslationAppendsAfterHostTransform(t *testing.T) {
 	}
 }
 
+func TestParsedSVGDocumentCachesStylesheetRules(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<style>rect { fill: blue; }</style>
+		<rect id="target" width="2" height="2"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse stylesheet cache fixture: %v", err)
+	}
+	if !root.cssRulesCacheReady {
+		t.Fatal("parsed SVG document did not initialize its stylesheet rule cache")
+	}
+	if len(root.cssRulesCache) != 1 {
+		t.Fatalf("cached stylesheet rule count = %d, want 1", len(root.cssRulesCache))
+	}
+	target := root.children[1]
+	if got, ok := styleProperty(target, "fill"); !ok || got != "blue" {
+		t.Fatalf("cached stylesheet fill = %q, present=%v; want blue", got, ok)
+	}
+}
+
 func TestSVGDocumentUsesContextPaintDetectionAndCache(t *testing.T) {
 	plain := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
 		{name: "defs", namespaceURI: svgNamespaceURI, children: []*svgNode{
