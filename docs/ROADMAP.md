@@ -3617,3 +3617,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Status: implementation committed; runtime validation pending. The current environment cannot execute Go tests, so this change is not marked verified or complete. Keep the sibling and nested viewport tests together in `use_test.go`; do not use CI as a gate.
 - Focused verification: `go test . -run '^(TestUseSiblingInstancesIsolateMixedUnitHostClips|TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms|TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping|TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection|TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection)$' -count=1 -v -timeout 120s`.
 
+
+## L2542 — Keep userSpaceOnUse host clip in pre-transform coordinates (2026-12-23)
+
+- Revisited the three still-failing representatives and compared the sibling `<use>` fixtures against their explicit `<g>` expansions. The key distinction is that `clipPathUnits="userSpaceOnUse"` geometry is resolved in the referencing element's current user coordinate system before the host element's own transform and `<use>` instance placement are applied. The previous branch incorrectly multiplied both the host transform and use x/y placement into the clip resource matrix, shifting the clip away from the painted instance in sibling cases.
+- Production change committed in `engine.go`: for `userSpaceOnUse` (including the omitted default), initialize `clipBase` from the incoming parent matrix `m` only. Host transform and use placement remain on the paint path in `renderNodeContent`; `objectBoundingBox` retains its separate bounds/transform calculation.
+- Commit: `94e1fe8dd9bcd517becf383413719e8b865c6a65`.
+- Status: code committed; runtime verification pending. Do not mark sibling or nested viewport tests complete until the focused tests and full suite run locally. No test files added; existing related tests remain grouped in `use_test.go`. CI remains non-blocking.
+- Focused verification: `go test . -run '^(TestUseSiblingInstancesIsolateMixedUnitHostClips|TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms|TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping|TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection|TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection)$' -count=1 -v -timeout 120s`.
+
