@@ -1133,3 +1133,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commits: parser `ac19906c59d69166e19da507a88bd22286ef2b12`; geometry `6c0f84a2e19368867209a475e5d1ecf946a31bf5`; tests `b4ada16d903dd8fac1a1d6203b9a8ec493a8c5cc`.
 - Source and regression authoring are committed. No local gofmt/build/test or independent renderer comparison was executed in this environment; runtime validation remains pending and no protocol acceptance/coverage increase is claimed.
 - Next: run the focused test command recorded in `docs/DEVELOPMENT_PLAN.md`, then continue the SVG 1.1 Lighting clause audit. CI is ignored completely.
+
+
+## DEV-226 update — 2026-12-23
+- User reported two Lighting currentColor fallback pixel mismatches and a 10-second timeout in the transformed Pattern + clip + mask subtest.
+- Static review found the fallback test compares FillPaint/StrokePaint against SourceGraphic rendered through the same target geometry. That is not an equivalent reference for paint-field filter inputs; other nearby tests correctly use a full-filter-region SourceGraphic reference.
+- Planned to compare against a full-region rectangle painted with the resolved currentColor fallback, preserving the source URL fallback fixtures.
+- The Pattern timeout was observed under a package-wide `-timeout 10s`; no isolated timing or complete goroutine stack was supplied. No deadlock or production Pattern defect is claimed yet.
+- Pending: commit corrected grouped regression; run the two fallback cases and the transformed Pattern case independently with a 2m timeout in an environment with Go; only then decide whether production Pattern code needs optimization.
+- CI remains completely ignored.
