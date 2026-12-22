@@ -48535,10 +48535,19 @@ func TestSVGFilterRasterInvocationPublishesFloatDeclaredRegions(t *testing.T) {
 
 	surface, release, err := invocation.allocateSurface()
 	if err != nil { t.Fatal(err) }
-	declared := floatBounds{minX: 1.25, minY: 2.5, maxX: 8.75, maxY: 9.125, valid: true}
+	for i := range surface.Pix { surface.Pix[i] = 255 }
+	declared := floatBounds{minX: 1.75, minY: 2.75, maxX: 8.25, maxY: 9.125, valid: true}
 	if err := invocation.commitPrimitiveWithFloatDeclaredRegion(surface, image.Rect(1, 2, 9, 10), declared, "fractional", release); err != nil {
 		release()
 		t.Fatal(err)
+	}
+	for _, point := range []image.Point{{1, 3}, {2, 2}, {8, 3}, {2, 9}} {
+		if got := surface.RGBAAt(point.X, point.Y); got != (color.RGBA{}) {
+			t.Errorf("fractional edge pixel (%d,%d) = %#v, want transparent", point.X, point.Y, got)
+		}
+	}
+	if got := surface.RGBAAt(2, 3); got != (color.RGBA{R: 255, G: 255, B: 255, A: 255}) {
+		t.Fatalf("pixel inside fractional region = %#v, want opaque", got)
 	}
 	if invocation.currentTileFloatRegion != declared {
 		t.Fatalf("CURRENT float region = %#v, want %#v", invocation.currentTileFloatRegion, declared)
