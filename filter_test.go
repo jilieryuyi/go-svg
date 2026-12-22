@@ -602,8 +602,8 @@ func TestSVGFilterFloodCreatesConfiguredColorAndOpacity(t *testing.T) {
 	</svg>`)
 	opts:=DefaultOptions();opts.Width,opts.Height=8,8
 	img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
-	got:=img.RGBAAt(4,4)
-	if got.G<240||got.A<120||got.A>136{t.Fatalf("flood result = %#v, want green with about 50%% alpha",got)}
+	got:=color.NRGBAModel.Convert(img.RGBAAt(4,4)).(color.NRGBA)
+	if got.G<240||got.R>5||got.B>5||got.A<120||got.A>136{t.Fatalf("flood result = %#v, want straight-alpha green with about 50%% alpha",got)}
 }
 
 func TestSVGFilterHrefInheritanceAppliesPrimitiveUnitsToSubregion(t *testing.T) {
