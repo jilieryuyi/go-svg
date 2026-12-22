@@ -4609,3 +4609,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `filter_test.go`: expanded the existing float-declared-region test with inside/outside pixel assertions; retained transparent RGB round-trip regression; flattened the morphology deque oracle's hundreds of micro-subtests while preserving its full input/radius/operator matrix.
 - Commits: `a4ecf14228a9600caa432d629e1311c0226b6ba1`, `5c1b35d4cafa2a9b88022419478ad24a7f0a5f61`, `454bea5cf87a186177c3676df604ce7b2ff4c557`.
 - Tests not run in this session. Targeted tests and full suite still require local execution; CI ignored.
+
+
+## 2026-12-22 — clipPath/use reference depth regression fixture corrections
+
+- `filter_test.go`: corrected sibling-cycle pixel assertion from `G>=200` to exact opaque `#20c040` (`G=192`), eliminating a false failure against the authored color.
+- `filter_test.go`: replaced an invalid clipPath direct `<use>` -> `<g>` depth fixture with valid direct basic-shape clip geometry and a nested use chain on the painted target. The terminal shape references the clipPath, so exact/over-limit cases exercise the shared budget correctly.
+- No production code changed. Commit: `513e0657003fbd34226742f922df99f43aa1e444`.
+- Tests not run in this session. `-timeout 10s` is global to the test binary; the alarm stack does not prove the active subtest is deadlocked. CI ignored.
