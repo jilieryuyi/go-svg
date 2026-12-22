@@ -23751,58 +23751,65 @@ func TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha(t *testing.T) {
 		name string
 		paintInput string
 		target string
-		compare image.Rectangle
+		referenceTarget string
 	}{
 		{
 			name: "fill-opacity",
-			compare: image.Rect(2, 2, 11, 9),
 			paintInput: "FillPaint",
 			target: `<rect x="2" y="2" width="9" height="7" fill="#e08030" fill-opacity="0.35" stroke="none" filter="url(#lighting)"/>`,
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#e08030" fill-opacity="0.35" stroke="none" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "fill-opacity-and-element-opacity",
-			compare: image.Rect(2, 2, 11, 9),
 			paintInput: "FillPaint",
 			target: `<rect x="2" y="2" width="9" height="7" fill="#40a0e0" fill-opacity="0.6" opacity="0.5" stroke="none" filter="url(#lighting)"/>`,
+			// FillPaint is the fill paint value, not the target's post-filter
+			// element opacity. The reference therefore keeps fill-opacity but
+			// deliberately omits the element opacity.
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#40a0e0" fill-opacity="0.6" stroke="none" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "gradient-stop-opacity",
-			compare: image.Rect(2, 2, 11, 9),
 			paintInput: "FillPaint",
-			target: `<defs><linearGradient id="g"><stop offset="0" stop-color="#e04020" stop-opacity="0.2"/><stop offset="1" stop-color="#2040e0" stop-opacity="0.8"/></linearGradient></defs><rect x="2" y="2" width="9" height="7" fill="url(#g)" stroke="none" filter="url(#lighting)"/>`,
+			target: `<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="11" y2="2"><stop offset="0" stop-color="#e04020" stop-opacity="0.2"/><stop offset="1" stop-color="#2040e0" stop-opacity="0.8"/></linearGradient></defs><rect x="2" y="2" width="9" height="7" fill="url(#g)" stroke="none" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="11" y2="2"><stop offset="0" stop-color="#e04020" stop-opacity="0.2"/><stop offset="1" stop-color="#2040e0" stop-opacity="0.8"/></linearGradient></defs><rect x="0" y="0" width="16" height="12" fill="url(#g)" stroke="none" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "stroke-opacity",
-			compare: image.Rect(2, 2, 12, 8),
 			paintInput: "StrokePaint",
 			target: `<path d="M2 5H12" fill="none" stroke="#30c080" stroke-width="5" stroke-opacity="0.4" filter="url(#lighting)"/>`,
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#30c080" fill-opacity="0.4" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "stroke-opacity-and-element-opacity",
-			compare: image.Rect(2, 2, 12, 8),
 			paintInput: "StrokePaint",
 			target: `<path d="M2 5H12" fill="none" stroke="#d08040" stroke-width="5" stroke-opacity="0.7" opacity="0.5" filter="url(#lighting)"/>`,
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#d08040" fill-opacity="0.7" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "gradient-stroke-stop-opacity",
-			compare: image.Rect(2, 2, 12, 8),
 			paintInput: "StrokePaint",
 			target: `<defs><linearGradient id="sg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="12" y2="0"><stop offset="0" stop-color="#e04020" stop-opacity="0.2"/><stop offset="1" stop-color="#2040e0" stop-opacity="0.8"/></linearGradient></defs><path d="M2 5H12" fill="none" stroke="url(#sg)" stroke-width="5" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><linearGradient id="sg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="12" y2="0"><stop offset="0" stop-color="#e04020" stop-opacity="0.2"/><stop offset="1" stop-color="#2040e0" stop-opacity="0.8"/></linearGradient></defs><rect x="0" y="0" width="16" height="12" fill="url(#sg)" filter="url(#lighting)"/>`,
 		},
 	}
-	for _, primitive := range []string{"feDiffuseLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
 		for _, tc := range cases {
 			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
 				got := renderLightingPaintAlphaInput(t, primitive, tc.paintInput, tc.target)
-				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
-				// These cases verify the alpha height field, not equality of
-				// Lighting RGB generated from distinct built-in input surfaces.
-				for y := tc.compare.Min.Y; y < tc.compare.Max.Y; y++ {
-					for x := tc.compare.Min.X; x < tc.compare.Max.X; x++ {
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.referenceTarget)
+				// FillPaint/StrokePaint have conceptually infinite extent.
+				// Compare them with an equivalent paint rendered as SourceGraphic
+				// over the whole filter region, not with the filtered element's
+				// geometry-clipped SourceGraphic.
+				for y := 0; y < 12; y++ {
+					for x := 0; x < 16; x++ {
 						offset := (y*16 + x) * 4
-						if got[offset+3] != want[offset+3] {
-							t.Fatalf("%s Lighting alpha from %s at (%d,%d) = %d, SourceGraphic = %d",
-								primitive, tc.paintInput, x, y, got[offset+3], want[offset+3])
+						for channel := 0; channel < 4; channel++ {
+							if got[offset+channel] != want[offset+channel] {
+								t.Fatalf("%s %s Lighting channel %d at (%d,%d) = %d, full-region paint reference = %d",
+									primitive, tc.paintInput, channel, x, y, got[offset+channel], want[offset+channel])
+							}
 						}
 					}
 				}
@@ -23810,7 +23817,6 @@ func TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha(t *testing.T) {
 		}
 	}
 }
-
 func TestSVGLightingFillPaintAndStrokePaintRemainIndependent(t *testing.T) {
 	cases := []struct {
 		name string
@@ -27084,48 +27090,51 @@ func TestSVGLightingPatternPaintHolesComposeWithClipAndMasks(t *testing.T) {
 		name string
 		input string
 		target string
-		compare image.Rectangle
+		referenceTarget string
 	}{
 		{
 			name: "fill-pattern-clip",
 			input: "FillPaint",
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#d05030"/></pattern><clipPath id="c"><rect x="2" y="2" width="6" height="7"/></clipPath></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" stroke="none" clip-path="url(#c)" filter="url(#lighting)"/>`,
-			compare: image.Rect(2, 2, 8, 9),
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#d05030"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "fill-pattern-alpha-mask",
 			input: "FillPaint",
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#d05030"/></pattern><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="6" height="7" fill="white" fill-opacity="0.5"/></mask></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" stroke="none" mask="url(#m)" filter="url(#lighting)"/>`,
-			compare: image.Rect(2, 2, 12, 9),
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#d05030"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "stroke-pattern-luminance-mask",
 			input: "StrokePaint",
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#30b080"/></pattern><mask id="m" mask-type="luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="6" height="7" fill="#808080"/></mask></defs><path d="M2 5H12" fill="none" stroke="url(#p)" stroke-width="5" mask="url(#m)" filter="url(#lighting)"/>`,
-			compare: image.Rect(2, 2, 12, 8),
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#30b080"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "transformed-pattern-clip-mask",
 			input: "FillPaint",
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="translate(1 0) scale(0.9 1)"><rect width="2" height="4" fill="#d05030"/></pattern><clipPath id="c"><rect x="2" y="2" width="9" height="7"/></clipPath><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="4" y="2" width="5" height="7" fill="white" fill-opacity="0.6"/></mask></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" stroke="none" clip-path="url(#c)" mask="url(#m)" filter="url(#lighting)"/>`,
-			compare: image.Rect(2, 2, 12, 9),
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="translate(1 0) scale(0.9 1)"><rect width="2" height="4" fill="#d05030"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
 		},
 	}
-	for _, primitive := range []string{"feDiffuseLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
 		for _, tc := range cases {
 			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
 				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
-				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
-				// FillPaint/StrokePaint are paint-source inputs over the filter
-				// region; SourceGraphic is constrained by target geometry. Compare
-				// only the target's painted bounds so this test checks pattern-hole
-				// alpha under clip/mask/transform without asserting equivalence in
-				// unrelated pixels outside the target geometry.
-				for y := tc.compare.Min.Y; y < tc.compare.Max.Y; y++ {
-					for x := tc.compare.Min.X; x < tc.compare.Max.X; x++ {
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.referenceTarget)
+				// FillPaint/StrokePaint are conceptually infinite paint fields.
+				// Clip and mask constrain the target's SourceGraphic, not the
+				// paint field used as a filter input. The full-region reference
+				// preserves the paint server and its coordinate system while
+				// avoiding an invalid geometry/clip/mask equivalence.
+				for y := 0; y < 12; y++ {
+					for x := 0; x < 16; x++ {
 						offset := (y*16 + x) * 4
-						if got[offset+3] != want[offset+3] {
-							t.Fatalf("%s Lighting pattern alpha at (%d,%d) = %d, SourceGraphic = %d inside target bounds", tc.input, x, y, got[offset+3], want[offset+3])
+						for channel := 0; channel < 4; channel++ {
+							if got[offset+channel] != want[offset+channel] {
+								t.Fatalf("%s %s Lighting channel %d at (%d,%d) = %d, full-region paint reference = %d",
+									primitive, tc.input, channel, x, y, got[offset+channel], want[offset+channel])
+							}
 						}
 					}
 				}
@@ -27133,45 +27142,47 @@ func TestSVGLightingPatternPaintHolesComposeWithClipAndMasks(t *testing.T) {
 		}
 	}
 }
-
-// Source: filter_lighting_pattern_none_fallback_paint_render_test.go
 func TestSVGLightingPatternPaintAlphaHolesMatchSourceGraphic(t *testing.T) {
 	cases := []struct {
 		name string
 		input string
 		target string
-		compare image.Rectangle
+		referenceTarget string
 	}{
 		{
 			name: "fill-pattern-alpha-holes",
-			compare: image.Rect(2, 2, 12, 9),
 			input: "FillPaint",
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#e04020"/></pattern></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" stroke="none" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#e04020"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "stroke-pattern-alpha-holes",
-			compare: image.Rect(2, 2, 12, 8),
 			input: "StrokePaint",
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#20c080"/></pattern></defs><path d="M2 5H12" fill="none" stroke="url(#p)" stroke-width="5" filter="url(#lighting)"/>`,
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#20c080"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "fill-pattern-with-element-opacity",
-			compare: image.Rect(2, 2, 12, 9),
 			input: "FillPaint",
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#e04020" fill-opacity="0.5"/></pattern></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" opacity="0.6" stroke="none" filter="url(#lighting)"/>`,
+			// Element opacity is applied to the filtered element, not to the
+			// conceptually infinite FillPaint input.
+			referenceTarget: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#e04020" fill-opacity="0.5"/></pattern></defs><rect x="0" y="0" width="16" height="12" fill="url(#p)" stroke="none" filter="url(#lighting)"/>`,
 		},
 	}
-	for _, primitive := range []string{"feDiffuseLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
 		for _, tc := range cases {
 			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
 				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
-				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
-				for y := tc.compare.Min.Y; y < tc.compare.Max.Y; y++ {
-					for x := tc.compare.Min.X; x < tc.compare.Max.X; x++ {
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.referenceTarget)
+				for y := 0; y < 12; y++ {
+					for x := 0; x < 16; x++ {
 						offset := (y*16 + x) * 4
-						if got[offset+3] != want[offset+3] {
-							t.Fatalf("%s Lighting pattern alpha at (%d,%d) = %d, SourceGraphic = %d",
-								tc.input, x, y, got[offset+3], want[offset+3])
+						for channel := 0; channel < 4; channel++ {
+							if got[offset+channel] != want[offset+channel] {
+								t.Fatalf("%s %s Lighting channel %d at (%d,%d) = %d, full-region paint reference = %d",
+									primitive, tc.input, channel, x, y, got[offset+channel], want[offset+channel])
+							}
 						}
 					}
 				}
@@ -27179,7 +27190,6 @@ func TestSVGLightingPatternPaintAlphaHolesMatchSourceGraphic(t *testing.T) {
 		}
 	}
 }
-
 func TestSVGLightingNonePaintInputsAreTransparent(t *testing.T) {
 	cases := []struct {
 		name string
