@@ -1974,3 +1974,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 独立运行 ConvolveMatrix 用例时采用 60s timeout；只有独立运行证实慢，才 profile lattice bounds、resample 或 convolution。
 - [ ] 修复首个被观测到的失效阶段并完成定向回归；本地测试未执行前不标记通过。
 - 状态：调用链静态核查完成；端到端根因未锁定；DEV-141 保持待验证。CI 忽略。
+
+
+## DEV-143 — Filter Paint 使用目标元素坐标系（2026-12-22）
+
+- [x] 确认 Filter 在 renderNode 中先于目标图形元素自身 transform 分支执行；父级矩阵 m 不等价于被过滤目标的完整 user-to-device 矩阵。
+- [x] 修正 Filter materializePaint：普通目标通过 svgFilterUserSpaceTargetMatrix 计算目标自身 transform / <use> supplemental placement；嵌套 <svg> 继续使用已建立 viewport 的 filterMatrix。FillPaint/StrokePaint 采样使用此 paintMatrix，而不是父级 m。
+- [x] 在既有 filter_test.go 增加 TestSVGFilterSpatialGradientUsesFilteredTargetTransform，覆盖目标 transform 与 gradientTransform 叠加、reflect 周期以及 filter region 内目标几何外的空间采样。
+- [ ] 定向运行新测试及 TestSVGFilterSpatialRadialGradientPaintField、TestSVGFilterSpatialGradientTransformAndReflectSpread，确认本轮变更实际效果。
+- [ ] 继续定位未解释的 radial 中心采样混色；目标矩阵修正不应被当作该问题已解决。
+- [ ] 单独运行 TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform（建议 -timeout 60s）。当前 10s panic 的 running test 0s 仅是包级 alarm 到期时的栈状态，尚无单测运行时数据。
+- [ ] 完成 Filter/Gradient 同组及全量本地回归；未运行不标记通过。CI 忽略。
+- 状态：目标元素矩阵遗漏已修复并补充回归测试；三个用户报告的失败均尚未由本地运行确认消除。
