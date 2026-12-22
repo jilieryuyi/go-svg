@@ -364,3 +364,11 @@ Last updated: 2026-12-22
 - ConvolveMatrix test source is only 8×3 with a 2×1 kernel; package-level 10s timeout and `running ... (0s)` do not establish an internal hang. Focused 60s test is the next diagnostic.
 - All changes remain in existing `filter_test.go`; no production code or tolerance changes. Go tests/gofmt not run in this session; CI intentionally unused.
 - Test commit: `3df58ac666c625089e128e7fc3e10eb87969334f`.
+
+
+## DEV-124 update — 1070-failure report reconciliation (2026-12-22)
+
+- Current `main` already contains the DEV-123 test-oracle corrections: mixed-unit Pattern checks x=4..7 inside the target; BackgroundAlpha compares only its declared filter region. The supplied Pattern x=0 and older BackgroundAlpha fatal signature are not aligned with this source snapshot. Require the failing worktree HEAD before attributing these diagnostics to current main.
+- ConvolveMatrix remains unresolved but unproven: a package-wide 10s alarm with the test shown at 0s is not evidence of an internal hang. Required next command is the exact test alone with `-timeout 60s`; retain all pixel assertions and inspect a full stack/profile only if it independently stalls.
+- No production code or assertions changed in this increment; no new test file. No local Go test/gofmt executed. CI intentionally ignored.
+- DEV-124: static report/source reconciliation 100%; same-HEAD Pattern/BackgroundAlpha runtime reproduction pending; ConvolveMatrix focused runtime measurement 0%; production defect confirmation 0%; SVG protocol acceptance unchanged.
