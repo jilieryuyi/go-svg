@@ -1329,3 +1329,20 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run the host matrix and the exact invalid-important subtest independently with a 30-second timeout, then run the full suite with a realistic package-wide timeout when local Go execution is available.
 
 CI remains fully ignored and is not a validation gate.
+
+
+## DEV-076 — nested Filter/Mask composition and feImage data URI regression triage (2026-12-22)
+
+### Reported failures
+- `TestNestedSVGFilterSemiTransparentContentAlphaVsLuminanceMask`: mask resources specify `mask-type` with an XML attribute, but `resolveSVGMaskTypeCascade` previously read only CSS declarations. The XML hint was silently ignored, causing alpha masks to compute with the default luminance mode.
+- `TestNestedSVGFilterAndMaskRegionOverflowAtViewportEdges`: nested viewport and flattened clip-path output differ. Root cause remains under investigation; preserve the exact regression before changing filter/mask clipping.
+- `TestSVGFilterFeImageDataURISchemeAndMIMETypeAreCaseInsensitive`: package-wide 10-second timeout reports the test at 1s; this is not evidence of a data-URI parser hang. Inspect parser case-folding and isolate execution before changing decoding.
+
+### Work plan
+- [x] Restore XML `mask-type="alpha|luminance"` as a lowest-priority presentation hint while keeping stylesheet and inline CSS declarations above it.
+- [ ] Add/retain regression coverage for XML alpha versus luminance behavior and verify author CSS overrides the XML hint.
+- [ ] Trace nested Filter → Mask → nested viewport compositing order and identify the first differing device pixel; fix only the incorrect region/clip boundary.
+- [ ] Audit data URI scheme/MIME case folding, payload decoding, and repeated decode cost; isolate the named test with a 30-second timeout.
+- [ ] Run focused regressions and the full Go test suite with an adequate timeout when runtime execution is available.
+
+CI remains fully ignored and is not a validation gate.
