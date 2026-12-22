@@ -2207,3 +2207,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The reported compile failure was a test-only type mismatch: `activeSVGReferenceDepth` returns int64 while the table's `want` field was int.
 - Changed the existing table field to int64; no production behavior change and no additional test file.
 - Source correction committed as `1d65eeb268f9901bb8789d72739d6c5316291791`. Local Go execution is pending. CI is ignored.
+
+## DEV-176 — Pattern pixel budget test compile correction (2026-12-22)
+
+- Follow-up inspection showed the repeated compiler error came from a second assertion at line 79, distinct from DEV-175's table field mismatch.
+- Converted the expected budget expression to int64; production code unchanged. Commit: `0682356e835f6f97357ce4da28d988d9ee3f6157`.
+- Local Go test execution remains pending. CI is ignored.
