@@ -13754,7 +13754,17 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				compositeSurfaceOver(target, stage, 1)
 				return nil
 			})
-	case "text","filter","mask","clipPath":
+	case "text":
+		// Text is valid clipPath geometry, including when reached through a
+		// direct <use> reference. The renderer does not yet have an SVG text
+		// shaping/painting path; do not turn an otherwise valid clip resource
+		// into a document-level unsupported-element error. Until glyph-outline
+		// clipping is implemented, this contributes an empty silhouette.
+		if s.clipGeometry {
+			break
+		}
+		return fmt.Errorf("%w: %s", ErrUnsupportedElement, n.name)
+	case "filter","mask","clipPath":
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	default:
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
