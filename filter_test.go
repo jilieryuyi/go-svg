@@ -27977,6 +27977,38 @@ func TestSVGFilterDiffuseLightingRejectsInvalidSamplingBeforeMutatingOutput(t *t
 	}
 }
 
+func TestSVGFilterSpotLightSpecularExponentRange(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		value string
+		wantErr bool
+	}{
+		{name: "minimum", value: "1"},
+		{name: "maximum", value: "128"},
+		{name: "below minimum", value: "0", wantErr: true},
+		{name: "above maximum", value: "129", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{
+				name: "feDiffuseLighting",
+				attrs: map[string]string{"lighting-color": "white"},
+				children: []*svgNode{{
+					name: "feSpotLight",
+					attrs: map[string]string{
+						"x": "0", "y": "0", "z": "10",
+						"pointsAtX": "0", "pointsAtY": "0", "pointsAtZ": "0",
+						"specularExponent": tc.value,
+					},
+				}},
+			}
+			_, err := parseSVGFilterLighting(primitive)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("parseSVGFilterLighting(specularExponent=%s) error = %v, wantErr %v", tc.value, err, tc.wantErr)
+			}
+		})
+	}
+}
+
 func TestSVGFilterDiffuseLightingRejectsInvalidSpotlightBeforeMutatingOutput(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
 	dst := image.NewRGBA(src.Bounds())
@@ -28789,7 +28821,7 @@ func TestSVGFilterLightingShearedNamedInputBoundsUseConservativeDeviceClip(t *te
 						</PRIMITIVE>
 					</filter>
 				</defs>
-				<rect x="2" y="2" width="8" height="8" transform="matrix(1 0.5 0.75 1 0.5 0.25)" fill="black" filter="url(#sheared-light-input)"/>
+				<rect x="2" y="2" width="8" height="8" transform="matrix(1 0.5 0.75 1 0.5 0.25)" transform-origin="0 0" fill="black" filter="url(#sheared-light-input)"/>
 			</svg>`
 			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
 			img, err := Render([]byte(svg), Options{Width: 20, Height: 16})
