@@ -1471,3 +1471,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - A repeated report still shows the pre-fix values `x=26` for the second sibling assertion and an opaque reference pixel at `(12,2)` for the child/host intersection. Current main's `use_test.go` has `x=25` and a pre-intersection rectangle width of 4, so those two reported observations cannot have come from the currently committed fixture contents.
 - The first test's generic zero-visible-pixels message can still occur with either fixture version; its runtime status is unresolved. No production edit is justified until the user runs the focused tests against the verified main HEAD.
 - Current main HEAD: `fd7ca551245b36ebd6becf77480374b1927776c0`; test file blob: `7f25708d666096cce8061c4be89c6a82ea930554`. Required next evidence: `git rev-parse HEAD`, then focused test output after `git pull --ff-only origin main`. Do not mark DEV-244 complete.
+
+
+### DEV-243 static trace update (2026-12-23)
+
+- Traced current renderNode, renderNodeContent, and compositeNestedSVGViewport implementations against the three nested <use> / referenced <svg> regression fixtures in use_test.go.
+- Current sequence: host <use> placement is composed into the incoming matrix; referenced <svg> x/y and viewBox mapping are applied by its content renderer; overflow clipping renders to a temporary layer and composites through the nested viewport; the outer host clip wrapper then intersects the instance with the host clip mask.
+- The viewport compositor uses inverse affine mapping and bounded supersampling. Static inspection alone does not establish which stage drops the right-hand instance or in-viewport pixels. No production matrix change is justified yet.
+- Next diagnostic: count non-transparent pixels after referenced SVG child rendering, after nested viewport composition, after inner clip, and after outer host clip. Keep diagnostics/regressions in use_test.go; do not create another test file.
+- Status: investigation open; no Go test execution in this environment; no production source change.
