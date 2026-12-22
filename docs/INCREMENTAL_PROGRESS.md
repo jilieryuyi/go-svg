@@ -5378,3 +5378,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 先跑定向测试 `go test . -run TestSVGFilterDisplacementMapAffineTargetAnisotropicFilterResMatchesOffset -count=1 -v -timeout 120s`，再跑全量 `go test ./... -count=1 -v -timeout 10m`。原始 `-timeout 10s` 是测试二进制运行超时设置，与本次磁盘写入错误无关。
 - 本轮未更改 SVG 生产代码或测试，避免把环境故障误修成代码改动；当前无法直接访问用户 Windows 执行机，未能代为释放磁盘或验证测试。
 - **进度**：错误分类 100%；临时目录/缓存卷诊断待用户执行；GOTMPDIR 迁移/清理待执行；Go 编译及测试仍未运行。CI 完全忽略。
+
+## 2026-12-22 — DEV-196：同一 Go 编译临时目录磁盘错误再次出现
+
+- 新日志仍为 `compile: writing output: write $WORK\\b001\\_pkg_.a: There is not enough space on the disk.`，与 DEV-193 的故障完全同类。它发生在 Go 编译器写临时归档文件时，测试函数尚未开始执行；`-timeout 10s` 不是本次磁盘错误的原因。
+- 本轮不改 SVG 源码、不删减测试、不调整断言。先要求从真正运行 `go test` 的 PowerShell 会话确认临时目录的实际落盘位置与各卷空间：`go env GOCACHE GOTMPDIR`、`[IO.Path]::GetTempPath()`、`$env:TEMP`、`$env:TMP`、`Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free`。
+- 将 `GOTMPDIR` 指向空间充足的卷后，必须在同一会话验证 `go env GOTMPDIR`，再运行定向测试；只有编译和定向测试成功后才运行全量测试。若磁盘显示有空间仍失败，进一步检查配额、只读/权限、临时目录清理软件及其他进程占用。
+- **进度**：故障分类 100%；用户执行机诊断 0%；临时目录迁移 0%；Go 编译与测试验证 0%。在收到真实执行环境输出前，不重复提交无效源码补丁，也不声称问题已解决。CI 完全忽略。
