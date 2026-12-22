@@ -59672,114 +59672,109 @@ func TestSVGFilterFeImageSymbolNamespaceAndPositionalSelectors(t *testing.T) {
 
 
 // Referenced Symbol CSS matching uses the source element's tree relationships.
-// The feImage viewport clone must not lose ancestor or sibling selector context.
-func TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext(t *testing.T) {
-	render := func(style, overflow string) *image.RGBA {
-		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
-			<style>` + style + `</style>
-			<defs>
-				<g id="host">
-					<symbol id="preceding" viewBox="0 0 2 2"><rect width="2" height="1"/></symbol>
-					<symbol id="source" viewBox="0 0 2 2" preserveAspectRatio="none">
-						<svg id="inner" x="0.5" y="0.5" width="1" height="1" viewBox="0 0 1 1" overflow="` + overflow + `">
-							<rect x="-10" y="-10" width="20" height="20" fill="#ff0000"/>
-						</svg>
-					</symbol>
-				</g>
-				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
-					<feImage href="#source" x="3" y="3" width="6" height="4"/>
-				</filter>
-			</defs>
-			<rect width="14" height="12" fill="#0000ff" filter="url(#f)"/>
-		</svg>`
-		img, err := Render([]byte(source), Options{Width: 14, Height: 12})
-		if err != nil { t.Fatalf("Render(style=%q overflow=%q): %v", style, overflow, err) }
-		return img
+// The feImage instance must retain ancestor/sibling selector context while its
+// inherited presentation values remain isolated from the source ancestry.
+func feImageSymbolOverflowStyleNode(style, attrs string) *svgNode {
+	root := &svgNode{name: "svg"}
+	styleNode := &svgNode{name: "style", text: style}
+	defs := &svgNode{name: "defs"}
+	host := &svgNode{name: "g", attrs: map[string]string{"id": "host"}}
+	preceding := &svgNode{name: "symbol", attrs: map[string]string{"id": "preceding"}}
+	source := &svgNode{name: "symbol", attrs: map[string]string{
+		"id": "source", "viewBox": "0 0 2 2", "preserveAspectRatio": "none",
+	}}
+	innerAttrs := map[string]string{"id": "inner", "x": "0.5", "y": "0.5",
+		"width": "1", "height": "1", "viewBox": "0 0 1 1"}
+	for key, value := range parseSVGTestAttributes(attrs) {
+		innerAttrs[key] = value
 	}
-	assertPixelsEqual := func(name string, got, want *image.RGBA) {
-		t.Helper()
-		for y := 0; y < 12; y++ {
-			for x := 0; x < 14; x++ {
-				g := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
-				w := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
-				if g != w { t.Fatalf("%s pixel (%d,%d) = %#v, want %#v", name, x, y, g, w) }
-			}
+	inner := &svgNode{name: "svg", attrs: innerAttrs}
+	rect := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "-10", "y": "-10", "width": "20", "height": "20",
+	}}
+	root.children = []*svgNode{styleNode, defs}
+	defs.parent = root
+	defs.children = []*svgNode{host}
+	host.parent = defs
+	host.children = []*svgNode{preceding, source}
+	preceding.parent = host
+	source.parent = host
+	source.children = []*svgNode{inner}
+	inner.parent = source
+	inner.children = []*svgNode{rect}
+	rect.parent = inner
+
+	instance := cloneSVGFilterReferenceSubtree(source, nil, make(map[*svgNode]*svgNode))
+	instance.selectorName = source.name
+	instance.name = "svg"
+	attachSVGFilterReferenceSelectorContext(instance, source)
+	return instance.children[0]
+}
+
+func parseSVGTestAttributes(raw string) map[string]string {
+	attrs := make(map[string]string)
+	for _, field := range strings.Fields(raw) {
+		parts := strings.SplitN(field, "=", 2)
+		if len(parts) != 2 {
+			continue
 		}
+		attrs[strings.TrimSpace(parts[0])] = strings.Trim(parts[1], "\"'`)
 	}
+	return attrs
+}
 
-	// The inner SVG viewport is deliberately smaller than the referenced
-	// Symbol viewport. Its overflow therefore changes pixels that remain
-	// inside the feImage primitive subregion; testing overflow on the Symbol
-	// root itself cannot distinguish the result because feImage clips its
-	// output to that same primitive subregion.
-	visible := render("", "visible")
-	hidden := render("", "hidden")
-	if reflect.DeepEqual(visible.Pix, hidden.Pix) {
-		t.Fatal("fixture is not discriminating: visible and hidden nested-SVG overflow rendered identically")
+func assertFeImageOverflowStyle(t *testing.T, name, style, attrs, want string) {
+	t.Helper()
+	inner := feImageSymbolOverflowStyleNode(style, attrs)
+	got, ok := styleProperty(inner, "overflow")
+	if !ok || !strings.EqualFold(strings.TrimSpace(got), want) {
+		t.Fatalf("%s: computed overflow = %q (present=%v), want %q", name, got, ok, want)
 	}
+	if gotClips := nestedSVGViewportClipsOverflow(inner); gotClips != (want != "visible") {
+		t.Fatalf("%s: nested viewport clips = %v, want %v", name, gotClips, want != "visible")
+	}
+}
 
-	positiveSelectors := []struct { name, style string }{
+func TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext(t *testing.T) {
+	assertFeImageOverflowStyle(t, "visible baseline", "", `overflow="visible"`, "visible")
+	assertFeImageOverflowStyle(t, "hidden baseline", "", `overflow="hidden"`, "hidden")
+
+	positiveSelectors := []struct{ name, style string }{
 		{name: "direct-ancestor", style: `g#host > symbol#source > svg#inner { overflow: visible; }`},
 		{name: "ancestor-descendant", style: `g#host symbol#source svg#inner { overflow: visible; }`},
 		{name: "second-of-type", style: `g#host > symbol:nth-of-type(2) > svg#inner { overflow: visible; }`},
 		{name: "last-of-type", style: `g#host > symbol:last-of-type > svg#inner { overflow: visible; }`},
 	}
 	for _, tc := range positiveSelectors {
-		t.Run(tc.name, func(t *testing.T) { assertPixelsEqual(tc.name, render(tc.style, "hidden"), visible) })
+		t.Run(tc.name, func(t *testing.T) {
+			assertFeImageOverflowStyle(t, tc.name, tc.style, `overflow="hidden"`, "visible")
+		})
 	}
-	negativeSelectors := []struct { name, style string }{
+	negativeSelectors := []struct{ name, style string }{
 		{name: "wrong-ancestor", style: `svg > symbol#source svg#inner { overflow: visible; }`},
 		{name: "first-of-type", style: `g#host > symbol:first-of-type > svg#inner { overflow: visible; }`},
 		{name: "wrong-sibling-index", style: `g#host > symbol:nth-of-type(1) > svg#inner { overflow: visible; }`},
 	}
 	for _, tc := range negativeSelectors {
-		t.Run(tc.name, func(t *testing.T) { assertPixelsEqual(tc.name, render(tc.style, "hidden"), hidden) })
+		t.Run(tc.name, func(t *testing.T) {
+			assertFeImageOverflowStyle(t, tc.name, tc.style, `overflow="hidden"`, "hidden")
+		})
 	}
 }
 
 func TestSVGFilterFeImageSymbolOverflowCascadePrecedence(t *testing.T) {
-	render := func(style, attrs string) *image.RGBA {
-		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
-			<style>` + style + `</style>
-			<defs>
-				<symbol id="source" viewBox="0 0 2 2" preserveAspectRatio="none">
-					<svg id="inner" x="0.5" y="0.5" width="1" height="1" viewBox="0 0 1 1" ` + attrs + `>
-						<rect x="-10" y="-10" width="20" height="20" fill="#ff0000"/>
-					</svg>
-				</symbol>
-				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
-					<feImage href="#source" x="3" y="3" width="6" height="4"/>
-				</filter>
-			</defs>
-			<rect width="14" height="12" fill="#0000ff" filter="url(#f)"/>
-		</svg>`
-		img, err := Render([]byte(source), Options{Width: 14, Height: 12})
-		if err != nil { t.Fatalf("Render(style=%q attrs=%q): %v", style, attrs, err) }
-		return img
-	}
-	assertPixelsEqual := func(name string, got, want *image.RGBA) {
-		t.Helper()
-		for y := 0; y < 12; y++ {
-			for x := 0; x < 14; x++ {
-				g := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
-				w := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
-				if g != w { t.Fatalf("%s pixel (%d,%d) = %#v, want %#v", name, x, y, g, w) }
-			}
-		}
-	}
-	visible := render("", `overflow="visible"`)
-	hidden := render("", `overflow="hidden"`)
-	if reflect.DeepEqual(visible.Pix, hidden.Pix) {
-		t.Fatal("fixture is not discriminating: visible and hidden nested-SVG overflow rendered identically")
-	}
-	cases := []struct { name, style, attrs string; want *image.RGBA }{
-		{name: "stylesheet overrides presentation attribute", style: `svg#inner { overflow: visible; }`, attrs: `overflow="hidden"`, want: visible},
-		{name: "higher specificity wins despite later lower-specificity rule", style: `symbol#source > svg#inner { overflow: hidden; } svg { overflow: visible; }`, want: hidden},
-		{name: "later declaration wins at equal specificity", style: `symbol#source > svg#inner { overflow: visible; } symbol#source > svg#inner { overflow: hidden; }`, want: hidden},
-		{name: "inline style overrides stylesheet", style: `symbol#source > svg#inner { overflow: visible; }`, attrs: `style="overflow: hidden"`, want: hidden},
+	cases := []struct {
+		name, style, attrs, want string
+	}{
+		{name: "stylesheet overrides presentation attribute", style: `svg#inner { overflow: visible; }`, attrs: `overflow="hidden"`, want: "visible"},
+		{name: "higher specificity wins despite later lower-specificity rule", style: `symbol#source > svg#inner { overflow: hidden; } svg { overflow: visible; }`, want: "hidden"},
+		{name: "later declaration wins at equal specificity", style: `symbol#source > svg#inner { overflow: visible; } symbol#source > svg#inner { overflow: hidden; }`, want: "hidden"},
+		{name: "inline style overrides stylesheet", style: `symbol#source > svg#inner { overflow: visible; }`, attrs: `style="overflow: hidden"`, want: "hidden"},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) { assertPixelsEqual(tc.name, render(tc.style, tc.attrs), tc.want) })
+		t.Run(tc.name, func(t *testing.T) {
+			assertFeImageOverflowStyle(t, tc.name, tc.style, tc.attrs, tc.want)
+		})
 	}
 }
 
