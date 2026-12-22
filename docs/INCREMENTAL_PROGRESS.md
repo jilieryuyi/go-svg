@@ -5247,3 +5247,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 已把断言改为根据 `srgbToLinear`、`linearToSRGB` 和 8-bit 中间量化计算精确预期，继续验证零 alpha 和隐藏 RGB 通道确实保留且转换结果符合当前存储精度。
 - 提交：`d2466a6e73d05f011043a150395b2ae3550f49d1`；归一化公式修正：`5ca2a5a5b0cdf8435770d4eaf03a5120addd84a9`。
 - anisotropic filterRes 透明首像素仍未定位。Affine 测试的 `-timeout 10s` 是包级总超时，日志只显示测试开始，没有实际工作 goroutine 堆栈；需独立运行进一步判定。本轮未执行 Go 测试。CI 忽略。
+
+## 2026-12-22 — DEV-182：重复日志核对与 filterRes 坐标链复查
+
+- 本轮用户仍报告透明 RGB 断言 `want 32 (+/-1)`、`want 16 (+/-1)`。但当前 `main` 的 `TestFilterColorSpaceRoundTripPreservesTransparentArithmeticRGB` 已由 DEV-181 改为按 8-bit linearRGB 中间量化计算预期。因此当前执行测试的本地工作树未包含 DEV-181 的 `d2466a6` / `5ca2a5a` 修正；先同步 main 才能验证该项。
+- 复查 filterRes 坐标映射：`newSVGFilterRasterSpaceWithGeometry` 构造 `filterToRaster` 与 `rasterToDevice`，反转得到 `deviceToRaster`；随后 `svgFilterRasterMatrix` 与 target primitive matrix 组合。KUL lattice 再以 `latticeToRaster` 和逆矩阵映射采样点。
+- `resampleSVGFilterConvolveInput` 对 lattice 像素中心映射到 filter raster；`resampleSVGFilterConvolveOutput` 将目标 raster 像素中心映射回 lattice。现有静态检查仍不足以证明首像素透明产生在哪一层，故不修改卷积实现或放宽断言。
+- anisotropic 首像素问题的下一步诊断点：SourceGraphic 的 filterRes 输入像素、lattice bounds / 两个映射矩阵、latticeInput(1,1)、latticeOutput(0,0)、restored(0,0)。Affine 用例应单独运行，避免把包级 10 秒超时误认为该测试的独立耗时。
+- 本轮未执行 Go 测试。CI 忽略。
