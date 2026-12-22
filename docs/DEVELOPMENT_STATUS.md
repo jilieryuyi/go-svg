@@ -771,3 +771,8 @@ Last updated: 2026-12-22
 ## DEV-164 — Repeated temporary pixel compile report (2026-12-22)
 
 Current `main` still contains the explicit `int(maxTemporarySurfacePixels)` conversion at `filter_test.go:64875`; there is no unconverted `image.Rect` use of that constant in the current file. The user's reported line 64849 therefore comes from a different/stale local source snapshot or local edit. Await local HEAD and exact source line before further code edits. Tests not run in this environment; CI ignored.
+
+
+## DEV-165 — Untyped temporary pixel limit (2026-12-22)
+
+Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to the untyped `const maxTemporarySurfacePixels = 16 << 20`. This addresses the recurring `image.Rect` int-argument compile failure at its source rather than relying on every test call site to cast. Integer budget operations retain contextual typing. Focused and full Go tests remain unrun here; CI ignored.
