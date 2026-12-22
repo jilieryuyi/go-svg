@@ -57187,7 +57187,7 @@ func TestFilterColorSpaceRoundTripPreservesTransparentArithmeticRGB(t *testing.T
 		// Filter surfaces are 8-bit RGBA. The linear-light intermediate is
 		// quantized to one byte before the inverse transfer function runs, so
 		// an exact sRGB round trip is not representable for every component.
-		linearByte := filterByte(srgbToLinear(float64(source) / 255 * 255))
+		linearByte := filterByte(srgbToLinear(float64(source) / 255) * 255)
 		want := filterByte(linearToSRGB(float64(linearByte) / 255) * 255)
 		if restored.Pix[channel] != want {
 			t.Errorf("round-trip transparent RGB channel %d = %d, want 8-bit transfer result %d; pixel=%v", channel, restored.Pix[channel], want, restored.Pix)
