@@ -12362,7 +12362,7 @@ func TestAlternatingSVGReferenceChainUsesSharedDepthLimit(t *testing.T) {
 	// shortest chain that must cross the shared limit; a 256-layer fixture
 	// needlessly creates a much larger document than the boundary requires.
 	const referenceKindsPerLayer = 5
-	overDepthLayers := maxSVGReferenceDepth/referenceKindsPerLayer + 2
+	overDepthLayers := (maxSVGReferenceDepth + referenceKindsPerLayer) / referenceKindsPerLayer
 	if _, err := Render(buildAlternatingSVGReferenceChain(overDepthLayers), opts); !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("Render() for %d-layer alternating reference chain error = %v, want ErrDocumentTooComplex", overDepthLayers, err)
 	}
