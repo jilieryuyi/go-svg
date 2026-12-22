@@ -4837,3 +4837,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：实现 `bb8f6f58b4f33b01f6b504e830db47ee087f1f54`；测试 `3ba1c1ccb1df9706f5ebf3bafc98a47eb0797d95`。
 - ConvolveMatrix：10 秒超时栈目前只证明包级测试超时，不足以认定目标测试自身超时；建议单独执行 `go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -timeout 60s` 并记录耗时/完整栈，再决定是否优化。
 - 验证：当前环境无法运行 Go 测试，未宣称通过。
+
+## 2026-12-22 — DEV-092：feImage preserveAspectRatio 回归修正
+
+- 新发现：feImage 没有显式 preserveAspectRatio 时，旧逻辑会删除引用根节点的 preserveAspectRatio。当前回归样例的 symbol 使用 `preserveAspectRatio="none"`，删除后落到默认 meet，造成视口边缘像素 alpha=128。
+- 修复：仅当 feImage 自身显式设置该属性时才覆盖；省略时保留引用 SVG/symbol 的属性。
+- scope.targetRoot 改为克隆后的 instance 根，避免引用原始 DOM 根节点作为实例树边界。
+- 提交：`51789922179452110d02bacf49bcf2189939b6ef`。
+- ConvolveMatrix：当前 lattice 先计算并限制面积，再 reserve convolution operation budget；10 秒超时来自整包运行，不能仅凭截断栈断定单测死循环。建议独立执行：`go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -timeout 60s`。
+- 验证：未运行 Go 测试；待用户端同步 main 后验证。
