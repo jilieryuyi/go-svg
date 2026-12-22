@@ -4825,3 +4825,5 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 同步核查 engine.go：当前 main 中 `nearestBackgroundNewFrame(snapshot.parent)` 计数为 0，`nearestBackgroundNewFrameIn(snapshot.parent)` 计数为 1。报告中的旧类型错误应来自未包含 `799e382` 的旧 checkout；请确保测试使用最新 main。
 - 提交：`a7dc0950184b268dde7aa8c9516c41ba818a9044`。
 - 验证：未运行 Go 编译/测试；静态源码核对完成，构建待用户端重新拉取后验证。
+
+- 用户再次报告相同的 `undefined: instance`。复查 main 当前源码时已能看到 `var instance`，但为消除声明/赋值分离的潜在作用域歧义，改为 clone 后直接 `instance := &clone`。提交 `c1938433dbceae76d5c8535c7e0543fb5e07475d`。尚未运行 Go 编译/测试；需确认用户侧测试已拉取该提交。
