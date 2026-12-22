@@ -1007,7 +1007,7 @@ func validateSVGFilterLightingStructure(primitive *svgNode) error {
 // a caller-owned device-space scratch surface, then applies the ordinary
 // device compositor. Keeping scratch ownership with the caller lets the
 // renderer account for this surface in its temporary-pixel budget.
-func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, opacity float64, clip func(float64, float64) bool) error {
+func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, opacity float64, clip func(float64, float64) bool, opaqueOutput bool) error {
 	if dst == nil || raster == nil || deviceScratch == nil {
 		return fmt.Errorf("nil SVG filter raster compositor surface")
 	}
@@ -1017,6 +1017,20 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 	}
 	if err := resampleFilterSurfaceToDevice(deviceScratch, raster, context.rasterSpace); err != nil {
 		return err
+	}
+	if opaqueOutput {
+		// Diffuse Lighting is defined to produce an opaque result. Restoring a
+		// filterRes raster uses bilinear interpolation at the primitive edge;
+		// that interpolation can dilute alpha with transparent samples outside
+		// the primitive subregion. Preserve opacity for every covered sample.
+		for y := deviceScratch.Bounds().Min.Y; y < deviceScratch.Bounds().Max.Y; y++ {
+			for x := deviceScratch.Bounds().Min.X; x < deviceScratch.Bounds().Max.X; x++ {
+				offset := deviceScratch.PixOffset(x, y)
+				if deviceScratch.Pix[offset+3] != 0 {
+					deviceScratch.Pix[offset+3] = 255
+				}
+			}
+		}
 	}
 	compositeSVGFilterDeviceSurface(dst, deviceScratch, region.Intersect(context.deviceBounds), opacity, clip)
 	return nil
@@ -1971,6 +1985,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			continue
 		}
 		executionPrimitiveIndex++
+		primitiveDiffuseOpaque := false
 		primitiveErr := func() error {
 			var pendingRelease func()
 			defer func() { if pendingRelease != nil { pendingRelease() } }()
@@ -2690,6 +2705,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if err = renderLightingLattice(parameters, rasterPrimitiveUnitsTransform, colorSpace, false); err != nil {
 				return err
 			}
+			primitiveDiffuseOpaque = true
 		case "feMerge":
 			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if colorErr != nil { return colorErr }
@@ -2723,6 +2739,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 			resultName := trimSVGWhitespace(p.attrs["result"])
 			if commitErr := invocation.commitPrimitiveWithFloatDeclaredRegion(out, primitiveRegion, declaredPrimitiveFloatRegion, resultName, release); commitErr != nil { return commitErr }
+			invocation.currentDiffuseOpaque = primitiveDiffuseOpaque
 			pendingRelease = nil
 			return nil
 		}()
@@ -2770,7 +2787,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		deviceScratch, releaseScratch, scratchErr := budget.allocate(dst.Bounds())
 		if scratchErr != nil { return scratchErr }
 		defer releaseScratch()
-		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, opacity, deviceClip); compositeErr != nil {
+		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, opacity, deviceClip, invocation.currentDiffuseOpaque); compositeErr != nil {
 			return compositeErr
 		}
 	} else {
@@ -8281,6 +8298,7 @@ type svgFilterRasterInvocation struct {
 	resultTileFloatRegions map[string]floatBounds
 	releases      []func()
 	primitiveCount int
+	currentDiffuseOpaque bool
 	closed        bool
 }
 
