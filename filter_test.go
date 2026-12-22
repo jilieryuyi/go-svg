@@ -46305,7 +46305,12 @@ func TestSVGObjectBoundingBoxClipUseGeometryPrepass(t *testing.T) {
 	buildTarget := func(useReferences int) string {
 		var b strings.Builder
 		b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><defs><clipPath id="object-clip" clipPathUnits="objectBoundingBox"><rect width="1" height="1"/></clipPath>`)
-		for i := 0; i < useReferences-1; i++ { fmt.Fprintf(&b, `<g id="u%d"><use href="#u%d"/></g>`, i, i+1) }
+		// Use a direct use-to-use chain rather than wrapping each reference in
+		// an extra group. Every link is still a real SVG use reference, while
+		// the fixture avoids unrelated group traversal in the exact-depth test.
+		for i := 0; i < useReferences-1; i++ {
+			fmt.Fprintf(&b, `<use id="u%d" href="#u%d"/>`, i, i+1)
+		}
 		fmt.Fprintf(&b, `<rect id="u%d" width="2" height="2" fill="white"/></defs><use href="#u0" clip-path="url(#object-clip)"/></svg>`, useReferences-1)
 		return b.String()
 	}
