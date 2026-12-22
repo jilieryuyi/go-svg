@@ -17444,3 +17444,12 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Contextual Pattern exact-boundary depth failures are recorded before cache-key validation.
 - Pattern dependency depth memoization now covers rejected definitions, avoiding repeated traversal of known over-depth suffixes without changing the shared limit.
 - Status: implementation committed, runtime verification pending; no overall SVG protocol coverage percentage change.
+
+
+## DEV-067 — Coverage accounting and workflow policy (2026-12-22)
+
+- Main branch planning baseline refreshed in `docs/DEVELOPMENT_PLAN.md`; work remains organized by SVG 1.1 static-rendering modules with SVG 2 behavior tracked separately.
+- Per user instruction, all CI runs and results are ignored: they are not queried, interpreted, used as a gate, or included in coverage accounting.
+- Latest source-level increment remains DEV-066. No protocol requirement is promoted to accepted solely because code or a test was committed.
+- No overall percentage is published: the supported normative edition, complete requirement denominator, and per-requirement independent-renderer evidence are not yet finalized.
+- This entry is documentation/process maintenance only; it does not change implementation or assert local test success.
