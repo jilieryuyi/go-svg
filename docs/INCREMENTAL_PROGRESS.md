@@ -4737,3 +4737,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Updated the gate to permit CSS `transform` on SVG-namespace nodes while preserving the distinct XML presentation-attribute spellings (`patternTransform`, `gradientTransform`). Commit: `650cbe6d3202d79fa81c616873e9e0b2d7ad7c4a`.
 - Still open: BackgroundAlpha/filterRes equivalence regression; namespace-qualified `feImage` Symbol selector timeout. The supplied timeout stack is truncated, so no recursion cause is asserted.
 - No Go tests were run in this session; no test pass is claimed. CI results ignored.
+
+
+## 2026-12-22 — ClipPath reference-scope hardening
+
+- Updated `enterSVGReferenceStack` in `filter.go` to restore a key's previous state on release rather than always deleting it; release is idempotent. This prevents nested same-key scopes from clearing an outer cycle guard. Commit: `110eacdd525636ed636e78424151003d75fa932e`.
+- Simplified the exact shared use-reference-depth fixture in the existing `filter_test.go` to direct use-to-use links instead of wrapping each link in a group. It retains the same use-reference count and valid direct basic-shape clipPath child while avoiding unrelated container traversal. Commit: `45e681513055c4075149aa26ba7aba856868088a`.
+- Runtime validation remains pending; the source-level hardening is not yet proven to resolve the reported sibling pixels or 10-second timeout. No Go tests run; CI results ignored.
