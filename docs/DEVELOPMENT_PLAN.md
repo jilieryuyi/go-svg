@@ -1417,3 +1417,26 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run the full suite with a realistic package timeout when local Go execution is available.
 
 CI is fully ignored and is not a validation gate.
+
+
+## DEV-080 — feTurbulence affine equivalence, exact percentage geometry, and reflected default Stitch tile (2026-12-22)
+
+### Reported failures
+- `TestRenderTurbulenceAffineNonUniformScaleMatchesFrequencyMapping`: the reference configuration used the affine translation directly as the frequency-scaled sampler offset. Algebraically, the equivalent offset is translation divided by the per-axis scale.
+- `TestSVGFilterTurbulenceExplicitPrimitiveTileResolvesPercentages/object_bounding_box_percentages_preserve_normalized_fractions`: exact struct equality treated ordinary binary floating-point addition (`0.2 + 0.4`) as a protocol mismatch against the nearest representation of `0.6`.
+- `TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsUnderReflection`: the implicit default tile was reconstructed from an outward-rounded raster AABB and inverse-mapped. Reflection can make that integer envelope larger than the original filter geometry, changing Stitch frequency quantization relative to explicit `0 0 1 1`.
+
+### Changes
+- Added `svgFilterTurbulenceDefaultPrimitiveTileBounds`: map the exact filter-region corners through `filterToDevice` and then through the inverse primitive-to-device transform. This derives the implicit primitive-space tile from original float geometry, not the raster allocation rectangle.
+- `feTurbulence` Stitch now uses that exact default tile as the fallback for omitted primitive-subregion components. Explicit numeric and percentage components continue through the existing primitive-region resolver.
+- Corrected the affine parity test: if `sample = scale*pixel + translation`, then a frequency-scaled equivalent uses `frequency' = frequency*scale` and `offset' = translation/scale`.
+- Changed the percentage geometry test to compare coordinates with a tight relative/absolute floating-point tolerance, while retaining the expected normalized fractions.
+
+### Acceptance
+- [x] Derive implicit Stitch tile from exact filter geometry under reflection.
+- [x] Correct the affine parity reference mapping.
+- [x] Make percentage geometry assertion robust to binary floating-point representation.
+- [ ] Run affine parity, percentage tile, and reflected Stitch tests independently.
+- [ ] Run all turbulence tests and then the full package suite with a timeout appropriate to the environment.
+
+CI is fully ignored and is not a validation gate.
