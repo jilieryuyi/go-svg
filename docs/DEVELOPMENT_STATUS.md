@@ -217,3 +217,11 @@ Last updated: 2026-12-22
 - DEV-087 feImage：生产代码已提交（`a302f8c`，格式整理 `85c2022`），引用根副本的 parent 被置空，host 自定义属性仍由显式 fallback scope 提供。Focused test 未执行，状态为“实现已提交、运行时待验证”。
 - DEV-088 ConvolveMatrix：尚未修改生产代码。当前堆栈只有包级 10 秒 alarm 和测试起始帧，不能归因为单测内部无限循环；已有 lattice 尺寸和 convolution operation budget 预检。需要独立运行和完整堆栈。
 - 验证边界：本轮未执行 Go build/test；没有测试通过声明。CI 完全忽略，不作为阻断条件。
+
+
+## DEV-089 update — Background snapshot 类型错误
+
+- 构建报错：`engine.go:408` 将 `snapshot.parent (*backgroundContext)` 传给参数类型为 `*temporarySurfaceBudget` 的 `nearestBackgroundNewFrame`。
+- 修复：`background_filter_inputs.go` 新增 `nearestBackgroundNewFrameIn(*backgroundContext)`，现有 budget 入口委托给它；`engine.go` 的 snapshot 发布逻辑改用 frame-chain 入口。
+- 提交：`ccd80897f6ea6c5b40e816e6666475e4e34792a3`、`799e3826acc924ecc0074cf545db9c20572d4ea1`。
+- 未在本环境运行 Go build/test；编译错误的类型不匹配已从源代码层面修正，但尚无构建通过结论。CI 忽略。
