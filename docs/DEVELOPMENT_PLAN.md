@@ -1925,3 +1925,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 单独运行 ConvolveMatrix KUL 用例 60s，记录真实耗时及 goroutine 栈；10s 全包堆栈 0s 不作为该测试死锁证据。
 - [ ] 完成空间 Paint、Offset、ConvolveMatrix 定向回归及全量本地测试；CI 忽略。
 - 状态：调用链与输入区域语义核查完成；根因尚未锁定；本轮不提交未经验证的生产算法修改。
+
+
+## DEV-140 — 首个 Filter 输入名称校验与独立 Flood 预算夹具（2026-12-22）
+
+- [x] 复核 TestSVGFilterRejectsUnknownNamedInput：失败来自 svgFilterDependencyPlan 与运行时 lookup 将所有未知/前向名称统一回退为 CURRENT；但仓库已有回归明确要求前向引用及已有前序结果后的未知名称保留 fallback。
+- [x] 采用最小兼容规则：只对第一个可达 primitive 检查显式命名输入；若该名称不是内建输入、没有已生成结果、也没有后续 producer，则返回 unresolved SVG filter input。已知的前向 result 仍按既有 CURRENT fallback；后续 primitive 的 unknown-name fallback 不变。
+- [x] filter.go 新增 validateSVGFilterInitialNamedInputs，并在 Filter region 非空后、分配 invocation surfaces 前调用。空 region 仍走原快速路径，保留空区域输入 fallback 测试的惰性行为。
+- [x] 修正 TestSVGFilterInputIndependentPrimitiveDoesNotMaterializeBackgroundAlpha 的预算夹具：显式设置 filterUnits=userSpaceOnUse、x=0、y=0、width=2、height=2，使测试只测 2×2 Flood 输出及是否额外分配 BackgroundAlpha，不再把默认 120% 扩展 Filter region 错当成 2×2。
+- [ ] 定向运行 BackgroundAlpha、UnknownNamedInput、SingleInputMissingAndForwardReferences、PrimitiveUnknownOrForwardInput 四项测试。
+- [ ] 单独运行 TestSVGFilterRejectsOverDepthMixedReferencesDuringRender，使用 60s timeout 并检查完整堆栈；10s package alarm 显示 0s 只说明测试在总超时触发时刚启动，不能据此更改递归限制。
+- [ ] 完成 Filter 输入/引用深度相关组及全量本地测试；CI 忽略。
+- 状态：首个 primitive 的不可解析命名输入修复已提交；Flood 测试夹具修正已提交；运行时验证待执行。
