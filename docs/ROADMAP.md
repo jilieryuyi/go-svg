@@ -3495,3 +3495,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **提交：** 7f81af6a0b9e1a0f387c08b4892a55d6b7927b80。
 - **状态：** 静态检查和源码提交 100%；本地 gofmt/编译/定向测试/全量测试 0%；用户验收待定。不能把 DEV-221 单个子测试通过外推为 DEV-222 或全模块通过。
 - **下一步：** 用户先运行 Lighting alpha 专项测试组，观察是否存在真正的 alpha 差异；如有，按首个坐标和值追踪生产路径，不再通过放宽比较范围掩盖差异。随后继续 SVG 规范覆盖计划中的其他未完成模块。CI/Actions 完全忽略。
+
+
+## DEV-223 — 修正 Specular Lighting 输入 alpha 等价测试前提（2026-12-22）
+
+- 用户组合测试显示 feDiffuseLighting 的 paint alpha 用例通过，而 feSpecularLighting 的输出 alpha 与 SourceGraphic alpha 不同。静态核对 `filter_lighting_specular.go` 与 `filter_lighting_render.go`：Specular Lighting 的输出 alpha 按规范由已计算的 specular RGB 最大通道决定（Sa=max(Sr,Sg,Sb)），不是输入 alpha 的复制值；输入 alpha 只作为 surface height 参与法线/光照计算，因此不能断言最终 specular 输出 alpha 等于 SourceGraphic 的 alpha。
+- 现有测试 helper 只返回最终渲染结果，不能直接观察 Lighting height map。故将三个“最终输出 alpha 必须等于 SourceGraphic alpha”的等价测试限制为 feDiffuseLighting；保留 Specular Lighting 的专门测试（alpha=max RGB、SourceGraphic/SourceAlpha/named alpha-height 等价、alpha 派生高度等）继续覆盖其正确语义。没有修改生产渲染逻辑，没有新增测试文件。
+- 修正过程中一次编辑误命中了文件中前三个同名循环；随后已立即通过独立提交恢复这三个无关测试的双 primitive 覆盖，并只在目标三个 alpha 等价测试中移除 Specular 比较。最终修复提交：`a1527e87bacf959170bfdf5592014d11c5d2816e`。前一临时提交 `f2f7572ef6fafb3a15c1203b66e6e221a71f99ec` 的三处非目标修改已在后续提交中恢复。
+- **进度：** Specular alpha 语义静态核对 100%；测试前提修正 100%；生产缺陷确认 0%（当前证据指向测试前提错误，不支持生产 bug 结论）；本地 gofmt/编译/定向测试/全量测试 0%；等待用户复验。CI/Actions 忽略。
+- **下一步：** 重跑用户提供的三组测试命令；若 Specular Lighting 仍有独立的规范性失败（例如输出 alpha 不等于 max RGB，或 SourceGraphic/SourceAlpha 同 alpha 输入结果不一致），再依据首个失败像素定位生产代码。随后继续 SVG 规范覆盖计划。
