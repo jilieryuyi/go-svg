@@ -2450,3 +2450,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - `feConvolveMatrix` parser/profile 一致性审计已完成：已有测试覆盖主要 SVG 1.1/SVG 2 语义差异；未发现依赖区域分析中存在可达且改变有效 SVG 1.1 结果的缺陷，因此本轮不做无必要的调用链改动。
 - 仍需执行 filterRes/raster 依赖区域端到端验证。Run #19306 对应 SHA `684a6b57...，当前 Test job queued，Test/Vet 未执行；DEV-053/054/055 保持待验证。
+
+
+### DEV-057 — Path grammar audit status
+
+- SVG path-data grammar 源码/测试审计已完成：现有 `path.go` 与集中式 `path_parser_test.go` 已覆盖命令族、参数组、重复组、分隔符、arc flags、closepath 和曲线反射状态等主要语法边界。本轮没有发现可复现的生产解析缺陷，因此不做推测性改动。
+- 验证状态：精确 SHA CI 仍待执行。Path 几何/渲染语义仍为 Partial，不因语法审计完成而升级。
+- 下一项：按 SVG 1.1 Shape 章节审计圆/椭圆/矩形的百分比长度基准、零/负值规则及 bounds/raster 一致性；仅对确认的缺陷增加同模块回归并修复。
