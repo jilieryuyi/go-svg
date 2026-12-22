@@ -1480,3 +1480,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The viewport compositor uses inverse affine mapping and bounded supersampling. Static inspection alone does not establish which stage drops the right-hand instance or in-viewport pixels. No production matrix change is justified yet.
 - Next diagnostic: count non-transparent pixels after referenced SVG child rendering, after nested viewport composition, after inner clip, and after outer host clip. Keep diagnostics/regressions in use_test.go; do not create another test file.
 - Status: investigation open; no Go test execution in this environment; no production source change.
+
+
+### DEV-245 — clipPath cycle / indirect-use fallback (2026-12-23)
+
+- Fixed `renderNode` cycle handling: a reference to an already-active clipPath now ignores only that cyclic clip-path edge and continues painting the referencing element via `renderNodeContent`, rather than returning nil and suppressing the element's geometry.
+- Fixed invalid direct `<use>` child handling: a clipPath `<use>` that references a container (rather than a path/text/basic shape) now invalidates the clipping resource and falls back to painting the target without that clip. Updated both resource preflight and defensive raster validation.
+- Commit: `128dbf569ae45eb4b276cc5f8312ea80c1e0b5bf` (`engine.go` only). Existing regressions remain in `use_test.go`; no extra test file.
+- Verification pending: no Go runtime test was executed in this environment. Run the focused circular/indirect-use tests, then the full suite. Do not mark verified until actual output is available.
