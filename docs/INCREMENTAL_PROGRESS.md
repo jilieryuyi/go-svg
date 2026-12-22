@@ -1,3 +1,12 @@
+## L2320 — Lighting parser fixture namespace correction and remaining runtime regressions (2026-12-22)
+
+- Updated `lightingNode` in existing `filter_test.go` to construct nodes with `namespaceURI: svgNamespaceURI`. This aligns synthetic test fixtures with parsed SVG nodes and exercises `lighting-color` through the intended SVG presentation-property applicability path.
+- Commit: `44cde9c95a92ba1349559d64e98959fb5eab12ac`.
+- Investigated the remaining `FillPaint` inherited-gradient mismatch and Pattern/ClipPath/Mask timeout. Gradient href resolution and Pattern contextual tile cache are present, but static source inspection alone does not isolate the mismatch or timeout root cause. Do not make speculative changes to paint alpha semantics or cache lifetimes.
+- Next: add a focused regression around Lighting FillPaint gradient href resolution; trace whether the filter's gradient map contains the derived id and inherited stops. For timeout, capture the complete goroutine stack and narrow the active function before optimizing.
+- No Go test command was run in this remote editing step; no test/vet/gofmt/race/resource pass is claimed. CI is ignored as requested.
+- Same-module tests remain grouped in `filter_test.go`; no new test file.
+
 ## L2319 — Filter primitive coordinate-space audit and CI-independent execution (2026-12-22)
 
 - Continued on `main`; CI is explicitly ignored and is not read or used to gate work.
