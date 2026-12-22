@@ -682,3 +682,15 @@ Last updated: 2026-12-22
 - [ ] If it remains slow, capture a CPU profile or longer isolated stack before changing affine kernel sampling; do not weaken the regression assertion.
 - [ ] Run full regression and inspect remaining failures; CI ignored.
 - Status: GradientTransform fallback and direct matrix assertion committed; no Go test result available. ConvolveMatrix requires isolated measurement.
+
+
+## DEV-149 — Align filter paint target transform context (2026-12-22)
+
+- The objectBoundingBox FillPaint/StrokePaint gradient regression exercises a filtered target with its own transform. Filter invocation begins before that transform is applied to SourceGraphic, but spatial paint sampling still requires the complete target local-to-device transform.
+- Updated `svgFilterUserSpaceTargetMatrix` to use `nodeTransformWithContext`, aligning transform-origin and transform-box handling with the normal `renderNode` traversal. `<use>` supplemental placement remains composed afterward.
+- Existing FillPaint/StrokePaint pixel checks remain the end-to-end regression coverage.
+- [ ] Run the focused fill/stroke cases and related transform-origin/transform-box filter tests; Go execution is unavailable here.
+- [ ] If pixels remain shifted, compare local geometry bounds and target matrices to identify duplicated or omitted transforms.
+- [ ] Run `TestSVGFilterFeImageSymbolNonZeroViewBoxAndOverflowMatchesNestedSVG` alone with a 60s timeout. The supplied 10s stack shows the subtest just starting; treat it as a likely package-wide cumulative timeout until isolated evidence says otherwise.
+- [ ] Run full regression and inspect remaining failures; CI ignored.
+- Status: Filter paint target matrix now uses the same contextual transform path as rendering; no Go test result available.
