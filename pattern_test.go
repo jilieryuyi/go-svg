@@ -890,7 +890,7 @@ func TestPatternContextCacheAllocationFailurePreservesConcreteCause(t *testing.T
 	cache := &patternContextCache{}
 	key := patternContextKey{definitionID: "allocation-failure"}
 	// Exceed the temporary surface cap without allocating backing memory.
-	bounds := image.Rect(0, 0, maxTemporarySurfacePixels+1, 1)
+	bounds := image.Rect(0, 0, int(maxTemporarySurfacePixels)+1, 1)
 
 	if _, ok := cache.getOrBuild(key, bounds, budget, nil); ok {
 		t.Fatal("cache unexpectedly allocated an over-budget Pattern tile")
