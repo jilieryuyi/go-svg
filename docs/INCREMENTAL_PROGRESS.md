@@ -5823,3 +5823,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The user's reported failure text says the assertion received a `[]*svgNode` and expected one style child, unlike the current-main assertion, which checks `root.children[0].text`. The exact test source / checkout therefore must be reconciled before production changes.
 - Status: **source/history investigation complete; runtime verification pending; defect not marked fixed**. No Go command was run and no CI result was used.
 - Next: sync to `origin/main`, compare the exact test body at the reported line, run the focused parser test on the synchronized checkout, and only then patch the shared XML lexical-state / style-content path if the current-main test reproduces. Keep cases in `xml_test.go`.
+
+
+## DEV-242 — <use> sibling host-clip isolation — 2026-12-23
+
+- 收到全量测试摘要：2,097 个失败用例。代表性失败为普通 sibling host clip、带变换的 sibling host clip，以及混合 objectBoundingBox/userSpaceOnUse 的第二实例交集。
+- 当前第三项失败坐标为 (26,9)，与 main 中已修正后的测试探针一致；不能再简单归因为 DEV-240/241 所记录的旧坐标 (24,7) 和过期工作区。
+- 已检查 main 的 `engine.go` clip 分支：userSpaceOnUse 路径当前组合父矩阵、host transform 和 use supplemental placement，再独立栅格化 clip mask 并与目标图层相交。下一步必须先确认进入 renderNode 时的矩阵是否已经包含其中任一变换，以及 renderNodeContent 绘制实例时的矩阵顺序；在确认前不继续叠加矩阵补丁。
+- 测试继续集中在 `use_test.go`，不新增测试文件。计划：追踪矩阵入口和实际绘制链 → 在现有测试区增加窄范围诊断 → 修复共享矩阵构造 → 定向验证三项失败及相邻 sibling/transform/mixed-unit 用例 → 包级和全量测试。
+- 状态：问题簇与计划已记录；根因待证；本轮未修改生产代码或测试；当前环境未执行 Go 测试。SVG 协议 100% 覆盖目标未变；CI 忽略。
