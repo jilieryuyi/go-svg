@@ -451,6 +451,73 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 	default:
 		return matrix{}, false
 	}
+	// When tile placement uses user coordinates but content coordinates
+	// use the target's object bounding box, the target box may lie in a
+	// different repeated tile cell than the canonical tile raster [x,x+w)×
+	// [y,y+h). Translate the object-box content by whole tile periods so the
+	// cell containing the target's transformed bounds is represented in this
+	// canonical raster. Without this normalization, negative (or sufficiently
+	// positive) nested-viewBox origins can place all content outside the tile.
+	if p.units == "userSpaceOnUse" && p.contentUnits == "objectBoundingBox" {
+		effectiveTransform := p.transform
+		originReference := bounds
+		if p.budget != nil &&
+			finiteMatrixValue(p.budget.viewportWidth) && p.budget.viewportWidth > 0 &&
+			finiteMatrixValue(p.budget.viewportHeight) && p.budget.viewportHeight > 0 &&
+			finiteMatrixValue(p.budget.viewportOriginX) && finiteMatrixValue(p.budget.viewportOriginY) {
+			originReference = floatBounds{
+				minX: p.budget.viewportOriginX, minY: p.budget.viewportOriginY,
+				maxX: p.budget.viewportOriginX + p.budget.viewportWidth,
+				maxY: p.budget.viewportOriginY + p.budget.viewportHeight, valid: true,
+			}
+		}
+		originX, originY, originErr := parseTransformOrigin(p.transformOrigin, originReference,
+			p.contentStyle.fontSize, p.contentStyle.rootFontSize)
+		if originErr != nil {
+			originX, originY = bounds.minX, bounds.minY
+		}
+		effectiveTransform, err = composeTransformOrigin(effectiveTransform, originX, originY)
+		if err != nil {
+			return matrix{}, false
+		}
+		inversePatternTransform, invertible := effectiveTransform.inverse()
+		if !invertible {
+			return matrix{}, false
+		}
+		contentUnits, err = multiplyFiniteMatrices(inversePatternTransform, contentUnits)
+		if err != nil {
+			return matrix{}, false
+		}
+		var minX, minY float64
+		haveBounds := false
+		for _, corner := range [][2]float64{
+			{bounds.minX, bounds.minY}, {bounds.maxX, bounds.minY},
+			{bounds.maxX, bounds.maxY}, {bounds.minX, bounds.maxY},
+		} {
+			x, y := inversePatternTransform.point(corner[0], corner[1])
+			if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+				return matrix{}, false
+			}
+			if !haveBounds {
+				minX, minY, haveBounds = x, y, true
+			} else {
+				minX, minY = math.Min(minX, x), math.Min(minY, y)
+			}
+		}
+		if !haveBounds {
+			return matrix{}, false
+		}
+		cellX := p.x + math.Floor((minX-p.x)/p.width)*p.width
+		cellY := p.y + math.Floor((minY-p.y)/p.height)*p.height
+		if !finiteMatrixValue(cellX) || !finiteMatrixValue(cellY) {
+			return matrix{}, false
+		}
+		cellTranslation := matrix{a: 1, d: 1, e: -cellX, f: -cellY}
+		contentUnits, err = multiplyFiniteMatrices(cellTranslation, contentUnits)
+		if err != nil {
+			return matrix{}, false
+		}
+	}
 	inverseTileUnits, ok := tileUnits.inverse()
 	if !ok {
 		return matrix{}, false
