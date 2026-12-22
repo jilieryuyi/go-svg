@@ -444,3 +444,12 @@ This is a renderer compatibility extension, not a normative SVG 1.1 namespace ru
 
 
 L2507 refinement: legacy recognition now supplies a synthetic SVG default namespace only when the root `<svg>` has no explicit default namespace declaration. XML namespace scope resolution then naturally preserves descendant `xmlns=""` resets. This avoids treating an explicit no-namespace descendant as SVG merely because the document uses the legacy unqualified root form.
+
+
+### Filter Effects / Lighting — SVG 1.1 §15.8.4 limitingConeAngle number grammar (DEV-225)
+
+The `feSpotLight` `limitingConeAngle` attribute is specified as `<number>`; SVG 1.1 does not prescribe a 0–180 numeric range. The prior parser and runtime checks rejected finite values outside that interval and therefore imposed a non-normative restriction. Both checks now accept any finite SVG number. Runtime trigonometry reduces degrees modulo 360 before converting to radians, preserving periodic angle semantics without overflowing on large finite values. Non-finite values remain invalid.
+
+Grouped regressions are in the existing `filter_test.go`: negative and >180 values, periodic-equivalent angles, very large finite values, and NaN rejection. Source and test changes are committed; local execution and independent-renderer comparison have not been performed. **Classification: implemented-unverified; no accepted coverage credit yet.**
+
+Normative source: [SVG 1.1 Second Edition §15.8.4–15.8.5](https://www.w3.org/TR/SVG11/single-page.html#LightSourceElement).
