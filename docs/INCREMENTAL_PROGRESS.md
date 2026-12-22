@@ -5602,3 +5602,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - affine test 的 10s timeout 来自 package alarm；目前没有 active renderer stack，尚不能归因于该测试的具体代码路径。
 - 下一步在 filter_test.go 集中补充分阶段诊断，定向运行三个用户报告测试（单测 timeout 120s），再修复被证据确认的阶段。
 - 进度：根因 0%；生产修复 0%；定向诊断 0%；CI 忽略。
+
+
+## 2026-12-22 — DEV-210：identity KUL fast path
+
+- The earlier phase-only change still performed input and output bilinear resampling even when the composed raster-space KUL basis was identity. That round trip is unnecessary and can alter edge alpha.
+- Updated filter.go: when rasterUnitMatrix × KUL is the identity basis, execute the convolution directly on convolveInput, matching the implicit one-raster-pixel path. Only non-identity KUL uses the independent lattice and two resampling passes.
+- The user's default-vs-explicit-0.5 public Render regression remains the acceptance test. No expected pixels were weakened.
+- Status: source change committed; gofmt/build/targeted tests not run in this environment. The anisotropic transparent-pixel report and affine timeout remain open. CI ignored.
