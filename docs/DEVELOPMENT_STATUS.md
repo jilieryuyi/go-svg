@@ -116,3 +116,14 @@ Last updated: 2026-12-22
 - Commits: `189454b` (DEV-074 plan), `450304b` (namespace-correct fixtures), `2564654` (plan checkpoint).
 - Static source/test review completed on main. Runtime tests were not executed in this environment; no pass is claimed. CI is ignored.
 - DEV-074: namespace fixture corrections 100%; depth-test source audit 100%; isolated runtime validation pending.
+
+
+## DEV-075 update — 2026-12-22
+- Corrected `TestSVGGeometryCSSAndPresentationAttributeHostMatrices` expected host sets in the existing test file; production applicability code was not changed because it already matches the SVG 2 distinctions.
+- CSS geometry matrix: `use` no longer expects CSS `x/y/width/height`. SVG 2 Geometry §7.6–7.8 limits these CSS geometry properties to `svg`, `rect`, `image`, and `foreignObject` (with width/height restricted to the applicable sizing elements; `use` is excluded). XML `use` attributes remain accepted as presentation attributes under SVG 2 Styling §6.6.
+- XML presentation matrix: `ellipse` now expects `rx/ry` true, consistent with SVG 2 Styling §6.6, which explicitly maps these attributes to both `ellipse` and `rect`.
+- Audited the invalid-important radius cascade path. `cssDeclarationValue` discards invalid inline geometry declarations before importance comparison, and `stylesheetPropertyExcludingLayers` discards invalid stylesheet candidates before choosing the winner. Existing render-equivalence subtest directly covers valid important stylesheet fallback; no production change is justified by a package-wide timeout alone.
+- References: W3C SVG 2 Geometry §7.6–7.8 and Styling §6.6. The original timeout shows the nested subtest at 0s as the 10-second package-wide alarm fires; isolated execution is still needed to assess its runtime.
+- Commits: `daf908a` (DEV-075 plan), `d30ce22` (host matrix conformance), `8e93888` (plan checkpoint).
+- Static source/test review completed on main. Runtime Go tests were not executed in this environment; no test pass is claimed. CI is ignored.
+- DEV-075: matrix conformance corrections 100%; cascade source audit 100%; isolated runtime validation pending.
