@@ -2986,3 +2986,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 二层比较改为复用现有 `filterRasterPixelsWithinTolerance(..., 4)`，与三至六层保持一致；图案内部着色/非空以及视口外透明断言继续严格执行。
 - 四层测试的 `-timeout 10s` 失败来自整个测试二进制的超时报警，截断日志不足以认定单测死锁。下一步独立延长 timeout 验证。
 - 代码/测试提交 `ba37fd6b9e2e7fa08b00881f65d29a935972a6b5`；未运行 Go 测试，待运行时验收。CI 忽略。
+
+## L2617 — Lighting 高度场 fixture 与 Specular Alpha 比较语义（2026-12-22）
+
+- `feTurbulence` 输出 alpha 恒为不透明，原测试对 `feFuncA` 的离散映射无法生成变化高度场。测试现改为用 `feColorMatrix` 从 RGB 噪声亮度生成 alpha，再执行离散传递。
+- Specular Lighting 的 `image.RGBA` 通道为预乘值，原测试直接比较预乘 RGB 与 alpha 不符合存储语义。改为 unpremultiply 到 NRGBA 后比较 straight RGB 最大值，允许最多 2 个字节值的重采样/量化误差。
+- 提交 `ed639c9d1432830759f9d192c222e20e079e3234`；未运行 Go 测试。Clip/Mask Lighting 子测试触发的是测试进程整体 10 秒超时，需独立长 timeout 验证。
