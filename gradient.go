@@ -555,7 +555,11 @@ func computedGradientTransform(n *svgNode, depth int, fallbacks []cssCustomPrope
 		parent, _ := computedGradientTransform(n.parent, depth+1, fallbacks)
 		return parent, true
 	default:
-		transform, err := parseCSSPatternTransform(resolved)
+		// gradientTransform is an SVG transform-list attribute and accepts
+		// SVG comma-wsp syntax such as translate(2 0). CSS transform
+		// declarations use CSS length/angle syntax; try that grammar first,
+		// then retain the SVG transform-list compatibility parser.
+		transform, err := parseSVGTransformOrCSS(resolved)
 		if err != nil {
 			// transform is non-inherited; invalid winning declarations compute
 			// to unset, which is the identity transform.
