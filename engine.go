@@ -12055,14 +12055,29 @@ func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, 
 			if a == 0 {
 				continue
 			}
+			// Most painted pixels are wholly inside a nested viewport. Since
+			// an affine transform maps the viewport to a convex parallelogram,
+			// all four device-pixel corners inside the viewport prove complete
+			// pixel coverage. Avoid the sixteen-point boundary supersample for
+			// those interior pixels; retain the full grid for edge intersections.
+			inside := func(deviceX, deviceY float64) bool {
+				ux, uy, valid := inverse.point(transform, deviceX, deviceY)
+				return valid && ux >= x && ux < x+width && uy >= y && uy < y+height
+			}
 			covered := 0
-			for sy := 0; sy < samplesPerAxis; sy++ {
-				for sx := 0; sx < samplesPerAxis; sx++ {
-					deviceX := float64(px) + (float64(sx)+0.5)/samplesPerAxis
-					deviceY := float64(py) + (float64(sy)+0.5)/samplesPerAxis
-					ux, uy, valid := inverse.point(transform, deviceX, deviceY)
-					if valid && ux >= x && ux < x+width && uy >= y && uy < y+height {
-						covered++
+			if inside(float64(px), float64(py)) &&
+				inside(float64(px+1), float64(py)) &&
+				inside(float64(px), float64(py+1)) &&
+				inside(float64(px+1), float64(py+1)) {
+				covered = sampleCount
+			} else {
+				for sy := 0; sy < samplesPerAxis; sy++ {
+					for sx := 0; sx < samplesPerAxis; sx++ {
+						deviceX := float64(px) + (float64(sx)+0.5)/samplesPerAxis
+						deviceY := float64(py) + (float64(sy)+0.5)/samplesPerAxis
+						if inside(deviceX, deviceY) {
+							covered++
+						}
 					}
 				}
 			}
