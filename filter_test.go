@@ -17645,8 +17645,8 @@ func TestDecodeFilterImageDataURIRendersEmbeddedSVGAndReleasesBudget(t *testing.
 	if img == nil || release == nil {
 		t.Fatalf("decoded image=%T release=%v, want image and release callback", img, release != nil)
 	}
-	if max(img.Bounds().Dx(), img.Bounds().Dy()) > 256 {
-		t.Fatalf("unsized embedded SVG raster bounds = %v, want longest side <= 256", img.Bounds())
+	if max(img.Bounds().Dx(), img.Bounds().Dy()) > 2 {
+		t.Fatalf("1x1 feImage decode raster bounds = %v, want 2x oversampling only", img.Bounds())
 	}
 	got := color.NRGBAModel.Convert(img.At(img.Bounds().Dx()/2, img.Bounds().Dy()/2)).(color.NRGBA)
 	if got.G < 190 || got.R > 20 || got.B > 20 || got.A < 240 {
