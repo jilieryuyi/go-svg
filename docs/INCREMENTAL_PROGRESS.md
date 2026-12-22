@@ -5507,3 +5507,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 静态检查 `renderNode`、use 实例化、`nodeGeometryBoundsForUseInstance` 和 `nestedSVGViewportMatrixWithParentOrigin`。直接给 use host 的 userSpaceOnUse clipPath 叠加 use x/y 会违反现有 host user-space 语义，因此暂不做全局矩阵补丁。显式 inherit 的 source parent 链也不能在未确定 shadow-host 计算规则前直接重写。
 - 进度：错误分类 100%；关键调用链审查 100%；生产根因最终确认 0%；生产修复 0%；定向测试 0%；全量测试 0%。没有修改或放宽测试断言，没有执行本地 Go 测试。CI 完全忽略。
 - 下一步：用至少 60 秒 timeout 单独跑三个命名用例；针对前两项采集 host/use/instance transform、引用几何 bbox、clipBase 和 clip mask 边界，再针对确认的单一根因提交最小修复。
+
+
+## 2026-12-22 — DEV-202：feTurbulence filterRes / primitive region / result fallback 分诊
+
+- 失败 A：48×9 filterRes 到 24×18 device 的 anisotropic stitched reference 在首像素 RGB 通道出现 3 个字节的偏差。已对照生产 `svgFilterTurbulenceRasterToPrimitive`（保留 primitive 频率、逆变换采样）和测试 `mapSVGFilterTurbulenceToRaster`（变换频率/offset 后 raster 采样）两条路径；需继续核对采样中心和 Stitch wrap 的相位，不能仅凭采样频率比例判定等价。
+- 失败 B：Filter 与 feTurbulence primitive 的交集为 [4,9)×[3,6)，交集内部像素值也偏离 reference，说明只调整最终裁剪范围不能解释该差异。需检查 primitiveToDevice/rasterToPrimitive 矩阵、primitive float region 与 sRGB 输出路径。
+- 失败 C：静态检查 `applySVGFilter.lookup`，命名结果未找到时返回 `invocation.current`，符合 forward/unresolved 输入回退的预期；仍需检查 `commitPrimitiveWithFloatDeclaredRegion` 后 current/result region 是否保持一致。测试本身只执行少量小画布 Render，给出的 10 秒栈只有 testing alarm，需独立测试确认是否真超时。
+- 进度：源码路径审查 100%；根因确认 0%；生产修复 0%；测试运行 0%。没有改测试期望或生产代码，没有本地执行 go test；CI 完全忽略。
+- 下一步：对 filterRes 像素中心和 stitch phase 增加同模块诊断；对区域交集验证 noise field 的全局 primitive 坐标是否在裁剪前保持；检查结果发布与 composite fallback 的区域/表面快照。确认后做最小补丁并单独运行三个命名用例。
