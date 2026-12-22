@@ -355,3 +355,12 @@ Last updated: 2026-12-22
 - Five-level case uses a 500×260 document with 1000×520 filterRes and two render passes. The reported 10s timeout is package-wide and stack shows the test at 0s; this is insufficient evidence of a deadlock. Focused 60s and full 120s test timeouts recommended.
 - Test changes remain in `filter_test.go`; no new test file. Go tests/gofmt not run in this session; CI intentionally unused.
 - Test commit: `2fdec806f3a621c24fe9a9b46f94ff64a03737eb`.
+
+
+## DEV-123 update — Spatial FillPaint / BackgroundAlpha assertions (2026-12-22)
+
+- Spatial Pattern FillPaint assertion now checks only x=4..7, the actual target rectangle geometry `[4,8)`. `FillPaint` is the target's actual painted geometry, not an unbounded paint field across the entire filter region. Red/blue tile alternation and nontransparent assertions remain intact.
+- BackgroundAlpha filterRes equivalence now compares only the declared filter region x=[2,6), y=[1,4). The old whole-canvas comparison included off-region pixels whose group-isolation composition differs between the `enable-background` group and ungrouped control; this is not the filterRes/BackgroundAlpha output under test. RGBA equality inside the region remains exact.
+- ConvolveMatrix test source is only 8×3 with a 2×1 kernel; package-level 10s timeout and `running ... (0s)` do not establish an internal hang. Focused 60s test is the next diagnostic.
+- All changes remain in existing `filter_test.go`; no production code or tolerance changes. Go tests/gofmt not run in this session; CI intentionally unused.
+- Test commit: `3df58ac666c625089e128e7fc3e10eb87969334f`.
