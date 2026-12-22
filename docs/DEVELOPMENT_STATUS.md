@@ -834,3 +834,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 需要在实际运行测试的目录确认 `git rev-parse --show-toplevel` 和 `git rev-parse HEAD`，再 `git pull --ff-only origin main`。
 - 10 秒 timeout 限制整个测试包；推荐先运行定向用例，再将全量测试 timeout 提高到 2 分钟。
 - 本轮未访问用户本地工作树，未执行 Go 测试/vet；不宣称通过。CI 忽略。
+
+
+## DEV-171 — Background temporary-pixel test type correction (2026-12-22)
+
+- The compiler diagnostics were reproducible in the current `main` source: test-local `baseline := maxTemporarySurfacePixels - N` inferred `int` from the untyped constant, while `temporarySurfaceBudget.usedPixels` is `int64`.
+- Updated all such baseline declarations in `background_test.go` to start with `int64(maxTemporarySurfacePixels)`, preserving the production budget field and arithmetic as int64.
+- Updated the four direct expected-value declarations comparing `budget.usedPixels` with `maxTemporarySurfacePixels-12` to explicitly use int64.
+- Re-scanned the file: remaining uses of the untyped limit occur in struct-field, function-argument, assignment, or comparison contexts where the typed int64 operand/target supplies the correct type.
+- Code commit: `a74edb0953b8a0f35184b2125983d5ac14bffc85`.
+- Documentation plan updated in a separate commit. Go tests and vet were not run in this environment; this is a source-level compile fix, not a test-pass claim. CI ignored.
