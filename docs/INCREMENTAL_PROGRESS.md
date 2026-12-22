@@ -5892,3 +5892,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - viewport compositor 通过逆仿射变换和边界超采样限制视口。静态阅读尚不能证明右侧实例或视口内像素具体在哪个阶段丢失，因此不做猜测性的生产矩阵修改。
 - 下一步诊断：分别统计被引用 SVG 子内容绘制后、nested viewport 合成后、inner clip 后、outer host clip 后的非透明像素数量。诊断与回归继续放在现有 use_test.go，不新增测试文件。
 - 状态：调查进行中；本会话未执行 Go 测试；未修改生产代码。
+
+
+## DEV-245 clipPath 循环引用与间接 use 失效回退（2026-12-23）
+
+- 修复用户报告的三个代表失败：self-cycle / mutual-cycle clipPath 导致目标像素完全透明，以及 clipPath 的 `<use>` 间接引用 group 时错误地中止整个 Render。
+- 循环引用处理：旧逻辑检测到 `clipStack` 中已有该引用就直接 `return nil`，误把循环裁剪边当成元素不可绘制。现改为忽略循环边，继续绘制引用该 clip-path 的元素。self-cycle 保留自身几何；mutual-cycle 忽略回边，仍保留非循环方向上的几何交集。
+- 间接 `<use>` 处理：clipPath 直接子 `<use>` 引用容器时，整个 clipPath 资源无效，忽略裁剪效果并正常绘制目标。preflight 和 raster 防御分支均已调整，不再返回 `ErrUnsupportedElement`。
+- 生产代码提交：`128dbf569ae45eb4b276cc5f8312ea80c1e0b5bf`。只修改 `engine.go`，沿用现有 `use_test.go` 测试，没有新增测试文件。
+- 验证状态：待运行。当前环境未执行 Go 测试，不宣称通过。先运行 `go test . -run '^(TestUseCircularClipPathReferencesAreIgnored|TestUseClipPathRejectsIndirectUseReferences)$' -count=1 -v -timeout 120s`，再运行全量 `go test ./... -count=1 -timeout 300s`。忽略 CI。
