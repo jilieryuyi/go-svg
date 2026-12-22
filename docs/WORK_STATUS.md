@@ -2555,3 +2555,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `TestSVGFilterDisplacementMapNegativeScaleReversesChannelOffsets`: pin the filter to `sRGB`, because the test's complementary 8-bit colors are complements only in encoded sRGB, not after default linearRGB conversion.
 - Commit `1bb099eaa795312526f929e3b316b37793a92671` contains only these focused test-fixture/assertion corrections. No production code changed.
 - Affine composition test still requires isolated 60s execution; 10s whole-suite alarm is insufficient evidence of a renderer hang. Local Go tests unavailable; CI ignored.
+
+
+## 2026-12-22 — DEV-159 KUL edge-mode assertion correction and pattern timeout triage
+
+- Commit `a54b1353c8b187eab598921bb2f4f138b2937a12` fixes `TestConvolveMatrixKernelUnitLengthLatticeEdgeModes`: expected RGB channel remains 10/30 for wrap/mirror; expected alpha is 255, not the gray channel value.
+- Inspected `TestSVGFilterSpatialPaintServerSamplingContext`; the reported `(0s)` subtest under the package's 10s global alarm does not establish a pattern recursion/hang. Require an isolated 60s run and complete diagnostic stack before production changes.
+- No production code change. Local Go validation unavailable; CI ignored.
