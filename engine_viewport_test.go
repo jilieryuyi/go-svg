@@ -22312,3 +22312,28 @@ func TestGaussianBlurPrimitiveSubregionHardClipWithinFilterRegion(t *testing.T) 
 	// The enclosing Filter region remains an independent outer bound.
 	assertWithin(wide, 20, 10, 80, 60)
 }
+
+// L2004: nested viewport clipping should restrict compositing to the transformed
+// viewport AABB, including rotated viewports and off-canvas coordinates.
+func TestNestedSVGViewportDeviceBounds(t *testing.T) {
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 20, f: 30}
+	got, ok := nestedSVGViewportDeviceBounds(transform, 2, 3, 6, 4, image.Rect(0, 0, 40, 40))
+	if !ok {
+		t.Fatal("nestedSVGViewportDeviceBounds() rejected a finite rotated viewport")
+	}
+	want := image.Rect(13, 22, 17, 28)
+	if got != want {
+		t.Fatalf("rotated viewport bounds = %v, want %v", got, want)
+	}
+	clipped, ok := nestedSVGViewportDeviceBounds(transform, 2, 3, 6, 4, image.Rect(14, 24, 16, 27))
+	if !ok || clipped != image.Rect(14, 24, 16, 27) {
+		t.Fatalf("clipped viewport bounds = %v, valid=%v, want [14,24)-[16,27)", clipped, ok)
+	}
+	offscreen, ok := nestedSVGViewportDeviceBounds(transform, 2, 3, 6, 4, image.Rect(30, 30, 40, 40))
+	if !ok || !offscreen.Empty() {
+		t.Fatalf("offscreen viewport bounds = %v, valid=%v, want empty valid bounds", offscreen, ok)
+	}
+	if _, ok := nestedSVGViewportDeviceBounds(transform, 2, 3, math.NaN(), 4, image.Rect(0, 0, 40, 40)); ok {
+		t.Fatal("non-finite viewport dimensions should be rejected")
+	}
+}
