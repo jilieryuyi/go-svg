@@ -21669,7 +21669,7 @@ func TestObjectBoundingBoxMaskDefaultPercentageAndNonPositiveRegions(t *testing.
 
 	t.Run("omitted region equals SVG default", func(t *testing.T) {
 		omitted := render(`<mask id="m" mask-type="alpha"><rect x="0" y="0" width="1" height="1" fill="white"/></mask>`)
-		explicit := render(`<mask id="m" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+		explicit := render(`<mask id="m" maskUnits="objectBoundingBox"
 			x="-10%" y="-10%" width="120%" height="120%" mask-type="alpha">
 			<rect x="0" y="0" width="1" height="1" fill="white"/>
 		</mask>`)
@@ -21835,7 +21835,22 @@ func TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip(t *testing.T) {
 			</g>`)
 			flattened := render(`<g transform="translate(9 6) rotate(11 35 30)">`+tc.flatRect+`</g>`)
 			if !bytes.Equal(nested.Pix, flattened.Pix) {
-				t.Fatalf("nested SVG %s Mask mapping differs from equivalent flattened geometry and viewport clip", tc.preserveAspectRatio)
+				firstX, firstY := -1, -1
+				minX, minY := imgBoundsMaxInt(), imgBoundsMaxInt()
+				maxX, maxY, different := -1, -1, 0
+				for y := 0; y < nested.Bounds().Dy(); y++ {
+					for x := 0; x < nested.Bounds().Dx(); x++ {
+						a, b := nested.RGBAAt(x, y), flattened.RGBAAt(x, y)
+						if a == b { continue }
+						if firstX < 0 { firstX, firstY = x, y }
+						different++
+						if x < minX { minX = x }; if y < minY { minY = y }
+						if x > maxX { maxX = x }; if y > maxY { maxY = y }
+					}
+				}
+				t.Fatalf("nested SVG %s Mask mapping differs: %d pixels, bounds=(%d,%d)-(%d,%d), first=(%d,%d) nested=%#v flattened=%#v",
+					tc.preserveAspectRatio, different, minX, minY, maxX, maxY, firstX, firstY,
+					nested.RGBAAt(firstX, firstY), flattened.RGBAAt(firstX, firstY))
 			}
 		})
 	}
