@@ -6046,3 +6046,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Mark DEV-268 as unverified and ineffective for this report; do not claim the previous patch fixed the failures.
 - Static inspection narrowed the path: external template Gradient stores stop nodes, derived local Gradient inherits them via href, and the derived Gradient should recompute them with the Use-instance style. The `svgStyleForUseInstanceNode` ancestry-miss fallback is a candidate because it discards inherited Use style, but no runtime evidence confirms that branch is reached.
 - No production code changed in this pass. Need runtime probes or a runnable focused test before selecting a code change. Go tests not run here; CI ignored.
+
+
+## L2544 — Shift diagnosis from style input to shadow Gradient selection (2026-12-23)
+
+- New user report: 2,151 failures; the same three representative black-pixel assertions remain.
+- Static review confirms Use rendering computes `s` with `styleForWithBudget`, captures `useContext := s`, and passes it to per-instance Gradient parsing. This rules out a missing style argument at the visible call site, not a runtime loss further down the chain.
+- Derived local Gradients are recomputed against `styleRoot=target` and inherit external template stop nodes. Next inspect whether the shadow Gradient map contains the derived ID, whether it overwrites the document-level map entry, and whether final paint lookup reads that entry.
+- No production code changed without executable evidence. Go 1.23.2 is present but GitHub DNS prevents obtaining a checkout; no Go tests run. CI ignored.
