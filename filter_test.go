@@ -65111,7 +65111,7 @@ func TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity(t *testin
 	}
 	for _, point := range [][2]int{{4, 3}, {6, 5}, {9, 7}} {
 		pixel := got.RGBAAt(point[0], point[1])
-		if pixel != (color.RGBA{R: 0xffff, A: 0xffff}) {
+		if pixel != (color.RGBA{R: 0xff, A: 0xff}) {
 			t.Errorf("interior sample %v = %#v, want opaque red", point, pixel)
 		}
 	}
