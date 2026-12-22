@@ -129,15 +129,22 @@ func resampleSVGFilterLightingHeightMap(dst, src *image.RGBA, lattice svgFilterL
 		!lattice.latticeToRaster.finite() {
 		return fmt.Errorf("invalid SVG Lighting height-map resampling geometry")
 	}
-	// Validate every mapped coordinate before the first write. A finite affine
-	// matrix can still overflow when evaluated at a large pixel origin; a late
-	// overflow must not leave a partially updated height map.
-	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
-		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
-			rasterX, rasterY := lattice.latticeToRaster.point(float64(x)+0.5, float64(y)+0.5)
-			if !finiteMatrixValue(rasterX) || !finiteMatrixValue(rasterY) {
-				return fmt.Errorf("non-finite SVG Lighting height-map sample coordinate")
-			}
+	// An affine coordinate reaches its extrema over a rectangle at one of
+	// the four corners. Validate those four edge corners before writing any
+	// pixels: this preserves the no-partial-update guarantee without a second
+	// full-raster traversal. Pixel centers lie strictly inside this rectangle,
+	// so finite corner mappings also bound every sample mapping.
+	bounds := dst.Bounds()
+	corners := [4][2]float64{
+		{float64(bounds.Min.X) + 0.5, float64(bounds.Min.Y) + 0.5},
+		{float64(bounds.Max.X) - 0.5, float64(bounds.Min.Y) + 0.5},
+		{float64(bounds.Min.X) + 0.5, float64(bounds.Max.Y) - 0.5},
+		{float64(bounds.Max.X) - 0.5, float64(bounds.Max.Y) - 0.5},
+	}
+	for _, corner := range corners {
+		rasterX, rasterY := lattice.latticeToRaster.point(corner[0], corner[1])
+		if !finiteMatrixValue(rasterX) || !finiteMatrixValue(rasterY) {
+			return fmt.Errorf("non-finite SVG Lighting height-map sample coordinate")
 		}
 	}
 	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
