@@ -941,3 +941,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The 10-second Go test timeout is package-binary-wide. A timeout report with a truncated stack does not establish that the affine test itself loops; isolate it with a longer total timeout and retain the complete goroutine stack.
 - No Go tests or vet were executed in this remote editing session. CI results ignored as requested. No test-pass claim.
 - Next: verify the local checkout includes DEV-183 code commits; run the three named tests individually; if anisotropic filterRes still fails, instrument/compare SourceGraphic raster, lattice input, lattice output, and restored output before changing production behavior. Keep tests in existing filter_test.go.
+
+
+## DEV-185 — Reconcile repeated DEV-183 fractional-shear failure (2026-12-22)
+
+- Current main HEAD at inspection: 75327e0b3d3b4f0ce1b28199c2725842ea4c8060. Its commit ancestry includes the actual DEV-183 code commits 69b466f, 244b147, and e01861e; this is not merely a docs-only branch missing the fix.
+- Recomputed the checked-in fractional-shear fixture from current source. latticeToRaster linear matrix is [[0.6,-0.55],[0.2,1.375]], translation (-2.525,3.7125). The four raster edge corners map to (-0.52941176,0.28609626), (6.82352941,-0.78342246), (1.23529412,2.21122995), and (8.58823529,1.14171123). Outward-rounded bounds are (-1,-1)-(9,3); all four corners are inside.
+- Therefore the reported (6.728208556149732,-2.033645276292335) cannot be produced by the exact fixture and current main mapping reviewed in this session. The executing checkout/binary or actual test source differs from the inspected source, or the report combines outputs from different revisions. Do not patch the matrix blindly.
+- Still open: anisotropic filterRes first-pixel transparency and affine test timeout. They require execution-stage pixel/coordinate traces and a complete isolated-test stack respectively. No Go test/vet run in this session; CI ignored.
+- Required execution-side evidence: git rev-parse HEAD; git status --short; git diff -- filter_lighting_geometry.go engine.go filter_test.go; confirm working directory is repository root. For anisotropic failure capture SourceGraphic filterRes pixel, lattice bounds/matrices, latticeInput(1,1), latticeOutput(0,0), restored(0,0).
+- Progress: remote ancestry/source audit 100%; independent matrix calculation 100%; executing-checkout reconciliation 0%; anisotropic root cause 0%; timeout root cause 0%.
