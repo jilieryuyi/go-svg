@@ -4343,6 +4343,6 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - contextual Pattern 在 tile 上下文初始校验失败时，如果共享引用深度也已耗尽，现在先记录 ErrDocumentTooComplex，再记录普通失败 generation。通用 notePatternContextFailure 保持中性，避免把正常循环引用或无效 Pattern 错误误分类为文档结构超限。
 - Pattern 依赖扫描中，嵌套 use 一旦使当前 Pattern 路径超限，立即返回，不再继续扫描该路径的 fill/stroke 和后代节点。
 - 交替引用测试原先创建 256 层，每层含 use、clipPath、mask、filter、Pattern 五类引用。现改为 maxSVGReferenceDepth/5 + 2 层，仍必然超过共享深度上限，但显著减少无意义 XML、Pattern 定义和递归扫描。
-- 提交：8629ec59c0d5e17d2da096970820ab746aa7247a、100b066b4faf01b99918ef69ecbe210d14461226、703af673c3316e68ea5a368ab5ea896da8226ec6、cbe83681afeb124156e4a72635a14065b82a804d、b0b3833296c33a7226adffee8fec43052191910d。
+- 提交：26a94161b2d648802798ec63d29f0fff5b11e5c6、100b066b4faf01b99918ef69ecbe210d14461226、703af673c3316e68ea5a368ab5ea896da8226ec6、cbe83681afeb124156e4a72635a14065b82a804d、b0b3833296c33a7226adffee8fec43052191910d。
 - 状态：已提交并静态复核；当前环境无法运行 Go 测试。367 个失败尚未确认解决。CI 按要求忽略。
 - 下一步：在最新 main 上执行完整测试；若缩小后的交替引用链仍超时，必须取得包含实际渲染调用帧的完整 goroutine 堆栈，再针对具体引用处理器 profile；不降低 maxSVGReferenceDepth。
