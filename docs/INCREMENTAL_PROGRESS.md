@@ -5186,3 +5186,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 修复：Base64 与 percent-encoded 的超限分支均改用解码长度精确为 limit+1 的合成 payload：Base64 在解码长度预检处拒绝，percent-encoded 走有界字节解码器并在 limit+1 处拒绝，避免额外 PNG 构造和编码；exact-limit 分支仍使用真实 PNG，确保边界可接受。
 - 验证：当前环境没有运行 Go 测试；不能宣称通过。下一步独立运行两个目标测试，再运行全量测试。CI 结果忽略。
 - 状态：测试改动已提交；生产渲染器未修改；运行验证待完成。
+
+## 2026-12-22 — DEV-174：启动 SVG Text 有序内容解析阶段
+
+- SVG 文本是当前协议覆盖中的明确大缺口：README 仍将 text 列为不支持；TEXT_LAYOUT_PLAN.md 的历史审计确认普通 SVG 节点只保留文本存在标记，未保留字符数据与子元素交错顺序。
+- 已确认 parser 先行的安全切入点：在不启用文本绘制的前提下，先建立普通 SVG 节点的 ordered mixed-content 表示，并计算继承的 xml:space。这不会把现有 foreignObject XHTML 内容路径误标为 SVG Text。
+- 测试组织固定为追加到 xml_test.go，覆盖 text/tspan 交错、CDATA、注释、空 span、xml:space 继承与覆盖；不新增零散测试文件。
+- 本增量计划和范围定义已完成；尚未修改 xml.go，尚未新增测试，源码/测试完成度均为 0%。SVG 协议验收率不变。
+- 后续先检查 svgNode 与 XML token 消费路径，再实施 parser model；文本布局、字体与 glyph rasterization 仍按独立阶段推进。CI 不查询、不等待、不纳入状态。
