@@ -1,3 +1,11 @@
+## L2324 — DisplacementMap test-fixture correction (2026-12-22)
+
+- Updated the existing displacement tests in filter_test.go: the disjoint-input case now gives the red source flood a result name and explicitly binds it to feDisplacementMap in; the partial-region case uses a neutral vertical G channel (map #ff8080, selectors R/G) so the asserted motion is horizontal only.
+- The prior fixtures implicitly selected CURRENT instead of the intended earlier red flood, and a white A/A map displaced both axes. These were fixture/expectation mismatches; production input-default and selector behavior was left unchanged.
+- Commit: dc506839649e8eed5f77f323602e48b5e8c94719.
+- The reported 10-second alarm is the package-wide test timeout; its truncated stack does not identify a CSS cascade or renderer frame. No speculative code change was made for the color-interpolation var()/revert-layer case.
+- No Go test, vet, gofmt, race, fuzz, or benchmark command was run. No pass claim; CI is ignored as requested.
+
 ## L2323 — Nested viewport origin ordering for contextual Pattern under Filter (2026-12-22)
 
 - Fixed renderNodeContent in engine.go: the current nested SVG element's transform and viewport placement are now resolved using the parent viewport origin. Only after the mapping is composed does the renderer push the nested viewBox width, height, and origin for descendant geometry and percentage resolution.
