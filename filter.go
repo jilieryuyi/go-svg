@@ -3836,19 +3836,26 @@ func decodeSVGFilterPercentEncodedBytes(payload string, maxDecodedBytes int) ([]
 	if maxDecodedBytes < 0 {
 		return nil, fmt.Errorf("invalid SVG feImage decoded byte limit")
 	}
-	// Binary data URIs commonly encode every byte as %HH. Reject an
-	// over-budget all-escaped payload from its exact expansion ratio before
-	// allocating the decoded buffer.
-	allEscaped := len(payload) > 0 && len(payload)%3 == 0
-	for i := 0; allEscaped && i < len(payload); i += 3 {
-		allEscaped = payload[i] == '%'
+	// Decode in one pass. Large binary data URIs commonly encode every byte
+	// as %HH; scanning once to classify that shape and then decoding it again
+	// needlessly doubles work on payloads near the configured byte ceiling.
+	// The output capacity is bounded by both the encoded length and the
+	// decoded-byte limit, so malformed/oversized input cannot trigger an
+	// unbounded allocation.
+	capacity := len(payload)
+	if capacity > maxDecodedBytes {
+		capacity = maxDecodedBytes
 	}
-	if allEscaped {
-		if len(payload)/3 > maxDecodedBytes {
-			return nil, fmt.Errorf("SVG feImage image data exceeds size limit")
-		}
-		decoded := make([]byte, len(payload)/3)
-		for i, out := 0, 0; i < len(payload); i, out = i+3, out+1 {
+	decoded := make([]byte, 0, capacity)
+	for i := 0; i < len(payload); {
+		var value byte
+		if payload[i] != '%' {
+			value = payload[i]
+			i++
+		} else {
+			if i+2 >= len(payload) {
+				return nil, fmt.Errorf("incomplete percent escape at byte %d", i)
+			}
 			hi, ok := uriHexValue(payload[i+1])
 			if !ok {
 				return nil, fmt.Errorf("invalid percent escape at byte %d", i)
@@ -3857,48 +3864,13 @@ func decodeSVGFilterPercentEncodedBytes(payload string, maxDecodedBytes int) ([]
 			if !ok {
 				return nil, fmt.Errorf("invalid percent escape at byte %d", i)
 			}
-			decoded[out] = hi<<4 | lo
-			if i+3 == len(payload) {
-				return decoded, nil
-			}
+			value = hi<<4 | lo
+			i += 3
 		}
-	}
-	decodedLength := 0
-	for i := 0; i < len(payload); {
-		if payload[i] != '%' {
-			decodedLength++
-			i++
-			continue
-		}
-		if i+2 >= len(payload) {
-			return nil, fmt.Errorf("incomplete percent escape at byte %d", i)
-		}
-		if _, ok := uriHexValue(payload[i+1]); !ok {
-			return nil, fmt.Errorf("invalid percent escape at byte %d", i)
-		}
-		if _, ok := uriHexValue(payload[i+2]); !ok {
-			return nil, fmt.Errorf("invalid percent escape at byte %d", i)
-		}
-		decodedLength++
-		if decodedLength > maxDecodedBytes {
+		if len(decoded) >= maxDecodedBytes {
 			return nil, fmt.Errorf("SVG feImage image data exceeds size limit")
 		}
-		i += 3
-	}
-	decoded := make([]byte, decodedLength)
-	written := 0
-	for i := 0; i < len(payload); {
-		if payload[i] != '%' {
-			decoded[written] = payload[i]
-			written++
-			i++
-			continue
-		}
-		hi, _ := uriHexValue(payload[i+1])
-		lo, _ := uriHexValue(payload[i+2])
-		decoded[written] = hi<<4 | lo
-		written++
-		i += 3
+		decoded = append(decoded, value)
 	}
 	return decoded, nil
 }
