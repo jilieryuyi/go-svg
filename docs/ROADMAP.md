@@ -2753,3 +2753,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Optimized nested viewport supersampling and Mask-region coverage by skipping transparent pixels before inverse-transform sample loops. Sampling remains 4x4; no visual tolerance or coverage quality was reduced.
 - Commits: `46a737fe838499abfe982a0ed1edcf738dc52b19`, `11c4d608f81fe928f5e588060a486cdf028c45ca`.
 - Status: committed and source-rechecked; tests not run. The reported slice one-pixel alpha mismatch and Filter/ClipPath/Mask timeout remain unverified. CI is intentionally ignored.
+
+
+## L2529 — feConvolveMatrix execution correctness and resource guard (2026-12-22)
+
+- Corrected affine unit-length sampling to compose the independent X/Y basis vectors as `(a,b)` and `(c,d)`; this fixes collapsed Y-axis sampling.
+- Removed duplicate kernel reversal: convolution helpers already reverse coefficient lookup according to SVG semantics, so the caller must retain parsed source order.
+- Charge implicit-grid work before color-conversion/output allocations; charge explicit-lattice work immediately after lattice bounds are computed and before allocating/resampling the lattice.
+- Commit: `cafa4ec56931f8dab49554902ea8163e10d85a39`.
+- Status: committed; targeted tests not run locally. Keep all three reported cases open until independently reproduced. CI ignored.
