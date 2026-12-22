@@ -86,8 +86,8 @@ func newSVGFilterLightingSamplingLattice(rasterBounds image.Rectangle, rasterTra
 	// Store the inverse as an affine matrix for cheap point mapping.
 	inverseMatrix := matrix{
 		a: (rasterToLattice.d / rasterToLattice.det) * rasterToLattice.invScaleX,
-		b: (-rasterToLattice.b / rasterToLattice.det) * rasterToLattice.invScaleX,
-		c: (-rasterToLattice.c / rasterToLattice.det) * rasterToLattice.invScaleY,
+		b: (-rasterToLattice.b / rasterToLattice.det) * rasterToLattice.invScaleY,
+		c: (-rasterToLattice.c / rasterToLattice.det) * rasterToLattice.invScaleX,
 		d: (rasterToLattice.a / rasterToLattice.det) * rasterToLattice.invScaleY,
 	}
 	inverseMatrix.e = -(inverseMatrix.a*latticeToRaster.e + inverseMatrix.c*latticeToRaster.f)
