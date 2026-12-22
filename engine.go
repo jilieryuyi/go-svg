@@ -13218,7 +13218,12 @@ func svgUseViewportDimensionAttribute(n *svgNode, key string) string {
 	if n == nil || n.name != "use" || (key != "width" && key != "height") {
 		return ""
 	}
-	return strings.TrimSpace(n.attrs[key])
+	// <use> width/height are XML-only geometry attributes, but they still
+	// participate in computed-value substitution (including var()). The
+	// shared geometry resolver enforces that CSS width/height do not apply to
+	// <use>, while resolving CSS-wide keywords and custom properties on the
+	// XML presentation attribute consistently with the rest of SVG geometry.
+	return svgGeometryProperty(n, key)
 }
 
 // svgUsePlacementWithViewportOrigin resolves the <use> x/y translation in
