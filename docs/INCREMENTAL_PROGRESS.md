@@ -4794,3 +4794,15 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：`9194fa8798280890cebdca9ff044d344335b111f`。
 - 验证：未执行 Go 测试；此项为“代码已提交、运行时待验证”，不宣称测试通过。CI 结果忽略。
 - 后续：隔离验证该回归及相邻 feTile 命名输入测试；继续定位 feImage Symbol host custom-property 继承与 affine kernelUnitLength 的超时。
+
+
+## 2026-12-22 — DEV-087：隔离 feImage 引用根的原始 DOM 继承链
+
+- 失败：`TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext/host_custom_property_red` 在 Symbol 外层 `g` 声明蓝色自定义属性时，feImage 结果仍使用蓝色/半透明值，而不是 Filter 宿主链上的红色值。
+- 根因：Symbol/SVG 的 viewport clone 复制了原节点的 `parent` 指针。尽管后续 var() 解析器带有 host fallback scope，clone 根自身的计算样式仍可沿原始 DOM 父链读取无关的蓝色声明。
+- 修复：feImage 现在始终创建引用根的实例副本，并将副本的 `parent` 置空；Symbol 仍适配为 viewport SVG，子节点保留模板内的父子关系。宿主继承由显式 `customPropertyFallback` 提供，原始 DOM 祖先不再参与实例根的继承。
+- 提交：`a302f8c50cfb43fc3d829d9a8fb117214a06c78a`；格式整理：`85c202268a2c5865ae85a4ea3121b61d5f2ec06c`。
+- 验证：未执行 Go 测试；代码已提交，focused regression 待运行。需同时检查 use/feImage 嵌套、样式表祖先选择器与 SVG/Symbol viewport 行为。
+- feTile 跟进：`9194fa8798280890cebdca9ff044d344335b111f` 已在当前 main 中直接保留零宽声明区域坐标；所报相同失败若来自该提交之后的测试，应先核对测试 checkout 的 HEAD 是否包含该提交，并检查测试是否实际调用 `commitPrimitiveWithDeclaredRegion`。
+- ConvolveMatrix 跟进：当前 10 秒堆栈只显示测试开始运行，不能证明该用例自身超时。其 KUL 路径已包含卷积操作预算预检；需用独立测试计时与完整栈确认热点，避免基于包级超时盲目改动仿射几何。
+- 下一步：隔离运行三个 focused tests（建议先用 60 秒单测超时），再跑 Filter 模块相关测试；CI 结果忽略，不作为开发阻断。
