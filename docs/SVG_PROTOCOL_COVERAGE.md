@@ -17500,3 +17500,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - This aligns the oracle with the current materializePaint contract: FillPaint/StrokePaint are sampled as paint-server fields over the filter region while retaining target paint coordinates; they are not copies of SourceGraphic coverage.
 - Covers Diffuse/Specular Lighting with FillPaint/StrokePaint. No new test file and no production behavior change.
 - Source review and test-oracle edit are complete; local execution and independent-renderer parity are pending. No protocol coverage credit is awarded until validation and normative acceptance are complete. CI is ignored and is not a gate.
+
+
+## DEV-207d — Bound Filter Paint Server sampling to the filter region（2026-12-22）
+
+- The materializePaint sampling loop now iterates the intersection of the paint surface and filter region rather than the full device bounds, avoiding irrelevant Pattern tile and nested paint work outside the region.
+- Sampling coordinates, paint-server bounds, target transform, opacity, surface allocation, and in-region output remain unchanged. This is a performance change only; no protocol coverage credit is awarded.
+- Local tests and benchmarks remain unrun. CI is ignored and is not a gate.
