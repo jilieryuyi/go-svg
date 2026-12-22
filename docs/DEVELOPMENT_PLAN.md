@@ -2203,3 +2203,12 @@ CI is fully ignored and is not a validation gate.
 - [x] Confirm current `main` includes the code-fix commit `7bb1702ea70eb83250f72259c5ec0a6b0bd7d0eb` (current HEAD at investigation start: `53f86eef8950f8a20ac9b4a38296e97b056d6c11`).
 - [ ] User must sync local `main` and verify the checked-out file around the oversized fixture contains the explicit `int(...)` conversion; rerun `go test ./... -count=1 -run '^TestSVGFilterLightingSourcePreparationCoversOutputRegion$'`.
 - Status: no remaining matching source defect found on current `main`; reported diagnostic is stale relative to repository source. Runtime validation pending; CI ignored.
+
+
+## DEV-164 — Third repeat of `maxTemporarySurfacePixels` compile error (2026-12-22)
+
+- [x] Re-fetch `main` and inspect every `maxTemporarySurfacePixels` occurrence in `filter_test.go`.
+- [x] Confirm the sole `image.Rect` call using this limit is `farOutput := image.Rect(0, 0, int(maxTemporarySurfacePixels), 2)` at current line 64875; the other image-rectangle-related fixture uses `width: int(maxTemporarySurfacePixels)`.
+- [x] Confirm current `main` HEAD at investigation start is `7610d287525bfa9a4f14b2bd4fb0a1c7ee9e43ad`, and the `filter_test.go` blob is unchanged from the prior verified fixed version (`8a478f8174f559df92fbe8e550a21f473bedd4d1`).
+- [ ] Reconcile the user's local checkout: reported line 64849 still compiles an `int64` directly, while current upstream line 64875 already converts it. Obtain local `git rev-parse HEAD` and the exact failing source line before making any further code change.
+- Status: no reproducible remaining source defect on `main`; do not add redundant casts or alter the constant's type without confirming the user's source revision. Runtime tests pending; CI ignored.
