@@ -62416,6 +62416,22 @@ func TestSVGFilterTurbulenceDeclaredPrimitiveTileRejectsIntegerOverflow(t *testi
 	}
 }
 
+func TestSVGFilterTurbulenceDefaultPrimitiveTileUsesExactReflectedFilterGeometry(t *testing.T) {
+	reflected := matrix{a: -17.5, d: 14.25, e: 20.75, f: 2.5}
+	geometry := svgFilterRasterGeometry{
+		filterToDevice: reflected,
+		x: 0, y: 0, width: 1, height: 1, valid: true,
+	}
+	got, err := svgFilterTurbulenceDefaultPrimitiveTileBounds(geometry, reflected)
+	if err != nil {
+		t.Fatalf("svgFilterTurbulenceDefaultPrimitiveTileBounds() error = %v", err)
+	}
+	want := turbulenceTileBounds{minX: 0, minY: 0, maxX: 1, maxY: 1}
+	if got != want {
+		t.Fatalf("reflected default tile = %+v, want %+v", got, want)
+	}
+}
+
 func TestSVGFilterTurbulenceExplicitPrimitiveTileResolvesPercentages(t *testing.T) {
 	tests := []struct {
 		name string
