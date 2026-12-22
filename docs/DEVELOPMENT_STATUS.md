@@ -96,3 +96,13 @@ Last updated: 2026-12-22
 - CSS transform/ancestor-filter timeout remains classified as package-wide timeout until the isolated test is run; the supplied stack says it had just started when the 10-second package alarm fired.
 - Source and test files were reread on main. Runtime Go tests were not executed in this environment; no pass claim is made. CI is completely ignored.
 - DEV-072 implementation: 100%; focused regression source: 100%; runtime validation: pending.
+
+
+## DEV-073 update — 2026-12-22
+- `nodeGeometryBoundsWithViewport` now builds a document-local ID index when callers pass either nil or an empty map. A populated caller index remains authoritative. This restores local fragment resolution for direct geometry queries that pass `map[string]*svgNode{}`, including nested `<use>` instances.
+- The `outer_meet_inner_slice` percentage-geometry fixture had placed every child shape entirely outside the inner viewBox's x interval: the rectangle ended at x=24 while the viewBox began at x=25, and the circle's rightmost point was also below x=25. The test therefore expected valid painted bounds for content that was correctly clipped away. Adjusted the rectangle x percentage from 8% to 18% and circle cx from 55% to 85% in both source and expanded documents, so both shapes intersect the visible viewBox while retaining the percentage-basis/parity coverage.
+- Existing `TestUsePercentageViewportInsideNestedSVGRestoresRootBasis` now covers the empty-index rebuild path; no extra test file was added.
+- Commits: `591c92c` (empty ID-index rebuild), `1ea5343` (correct percentage geometry fixture), `a3da8a9` (DEV-073 plan).
+- `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter` remains to be isolated. The supplied panic reports it at 0s when the package-wide 10-second deadline fires; this does not establish a test-local hang.
+- Static source/test review completed on main. Runtime Go tests were not executed in this environment; no test pass is claimed. CI is ignored.
+- DEV-073: root-cause fixes 100%; focused test source adjusted 100%; runtime validation pending; isolated timeout investigation pending.
