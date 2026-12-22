@@ -5326,3 +5326,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：c74d519ba6702ab0b0328aa2c2e48f63b1073d43、5844699489d71265ba13d620968acff17c194cec。
 - 尚未运行 Go 测试/vet，不能宣称 anisotropic 测试已通过。Diffuse Lighting alpha 的已有修复仍需在最新 HEAD 上验证。affine 测试日志中的 running tests: ... (0s) 是包级 10s 计时器触发时的当前测试状态，不能证明该用例自身死循环；需要独立运行。
 - 本增量状态：根因分析与生产修改已完成；执行端测试验证待完成。CI 忽略。
+
+
+## 2026-12-22 — DEV-191：feDisplacementMap 部分透明通道颜色空间夹具
+
+- 用户报告 `TestSVGFilterDisplacementMapPartialAlphaChannelsAtFractionalScale` 的 green/blue 子用例像素值低于期望。
+- 根因定位到测试前提不一致：断言按 #bf8040 的未关联 sRGB 通道值计算位移，但 Filter 默认 `color-interpolation-filters` 为 `linearRGB`。该测试要隔离的是“RGB 解除预乘后参与通道选择、A 仍按 alpha 覆盖率参与”的行为，因此应显式指定 `sRGB`，不能让默认颜色空间成为未声明变量。
+- 已在既有 `filter_test.go` 的 `partial-alpha-map` Filter 上设置 `color-interpolation-filters="sRGB"`。未改生产代码、未放宽断言、未新增测试文件。提交：`c1cf4f850c43c47486662042e321e31b5df653a8`。
+- `TestSVGFilterDisplacementMapComposesTargetTransformThroughRender` 的 panic 显示的是 `go test -timeout 10s` 测试二进制总计时器触发时正在运行该用例（显示 0s），不能单凭该堆栈认定该用例自身耗时超过 10 秒或存在死循环。需独立运行确认；若独立仍慢，再基于完整 goroutine 栈优化生产路径。
+- 开发计划已追加 DEV-191。状态：测试夹具修正已提交；本地定向测试 0%；变换用例独立耗时确认 0%；整体 SVG 协议覆盖率不变。
+- CI 完全忽略，不查询、不纳入进度。
