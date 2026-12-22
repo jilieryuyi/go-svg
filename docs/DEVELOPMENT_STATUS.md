@@ -448,3 +448,12 @@ Last updated: 2026-12-22
 - This targets the transparent-outside-target failures in the spatial Gradient and transformed Pattern tests without expanding target geometry and corrupting objectBoundingBox. Mixed-unit Pattern now reaches the contextual tile sampler with original target bounds.
 - Go tests cannot be run in this environment; no passing result is claimed. The affine KUL test only timed out as part of the package run at 0s; its body renders three small 32×24 images, so isolate it with a larger timeout before changing convolution implementation. CI remains ignored.
 - Next: independently run the spatial Gradient and Pattern tests; add StrokePaint spatial sampling, opacity, objectBoundingBox, and filterRes tests in `filter_test.go`; then isolate affine KUL convolution.
+
+
+## DEV-133 — DisplacementMap 输入裁剪一致性（2026-12-22）
+
+- 根因已确认：无 filterRes 时 SourceGraphic 直接渲染到 invocation source surface，缺少 filter-region 裁剪；有 filterRes 时 device scratch 路径已有 `clipFilterSurface(sourceDevice, region)`。因此相同 SVG 在两条路径上会让 DisplacementMap 采到不同的区域外像素。SourceAlpha 由同一 SourceGraphic 派生，随之出现相同边界泄漏。
+- 修复已提交：`c74dc324213d09db75bee52e144b39e6ff01f2b5`。无 filterRes 路径现在在渲染 SourceGraphic 后、任何 primitive 查找/采样前执行 `clipFilterSurface(source, region)`。未改变 displacement 公式、插值、selector 语义和测试 oracle。
+- 涉及测试均已存在于 `filter_test.go`：SourceGraphic 边界、SourceAlpha 边界、map producer subregion 四 selector。没有新增测试文件。
+- 超时判读：报告显示 alpha 子测试在包级 10 秒 alarm 时刚启动（0s）；这不能证明 selector 子测试自身死锁。当前环境只能通过 GitHub 远程源码操作，未执行本地 Go toolchain，故不宣称测试通过。
+- DEV-133 进度：根因定位 100%；生产修复 100%；计划/状态记录 100%；定向运行时验证 0%；同组与全量本地回归 0%。CI 忽略。
