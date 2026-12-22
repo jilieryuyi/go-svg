@@ -64327,7 +64327,7 @@ func TestValidateEmbeddedSVGDataURIRejectsOnlyActualLineBreaks(t *testing.T) {
 	if err := validateEmbeddedSVGDocumentDataURI(uri); err != nil {
 		t.Fatalf("valid Base64 SVG payload containing r/n was rejected: %v", err)
 	}
-	for _, newline := range []string{"\\n", "\\r", "\\r\\n"} {
+	for _, newline := range []string{"\n", "\r", "\r\n"} {
 		if err := validateEmbeddedSVGDocumentDataURI(uri + newline); err == nil || !strings.Contains(err.Error(), "line breaks are not permitted") {
 			t.Errorf("payload with appended %q: error = %v, want line-break rejection", newline, err)
 		}
