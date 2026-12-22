@@ -17417,3 +17417,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Deep nested `<use>` rendering avoids repeated subtree geometry and gradient discovery when the document does not use context paints or gradient URL paint servers. Per-document feature results are cached in the render-scoped budget.
 - Regression tests cover stylesheet/inline context paint detection and gradient scan caching in existing `use_test.go`; no new test files.
 - Status: code and tests committed; runtime verification pending. This is renderer robustness/performance work and does not alter the claimed SVG protocol coverage percentage.
+
+## DEV-063 — Reference traversal cache and clip regression fixture refinement (2026-12-22)
+
+- Deep-reference traversal now memoizes document-root lookup and root computed font size within the render budget. This reduces repeated parent-chain resolution without changing SVG reference semantics or the configured depth limit.
+- Clip regression tests use a larger interior target and a sample farther from the extreme-coordinate transformed clip edge. These are test robustness changes, not a claim of new SVG feature coverage.
+- Status: committed; runtime validation pending. No global protocol coverage percentage change.
