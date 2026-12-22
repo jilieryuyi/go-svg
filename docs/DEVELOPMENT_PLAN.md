@@ -2835,3 +2835,15 @@ CI is fully ignored and is not a validation gate.
 - **状态**：规范核对 100%；解析修复 100%；回归源码 100%；本地 gofmt/编译/定向测试/全量测试/vet 0%；独立渲染器比较未要求（纯数值解析/预算边界）；条款运行验收待本地执行，不上调整体协议覆盖率。
 - **下一步**：先执行 `go test . -run '^(TestParseSVGFilterLightingKernelUnitLengthAcceptsLargeFiniteValues|TestSVGFilterLightingLargeKernelUnitLengthRespectsLatticeBudget)$' -count=1 -v -timeout 2m`；通过后执行 `go test -p 1 ./... -count=1 -timeout 10m` 与 `go vet -p 1 ./...`。若极大值用例失败，按实际矩阵/预算路径修复，不恢复无规范依据的解析上限。
 - **CI**：按用户要求完全忽略，不查询、不引用、不作为门槛。
+
+## DEV-231 — Transformed SpotLight regression fixture and timeout isolation（2026-12-23）
+
+- [x] 对照 TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix 的输入图构造，确认 feFlood 显式设置 x=0.1 y=0.1 width=0.8 height=0.8；Filter 的 primitiveUnits 默认是 userSpaceOnUse，因此该测试只生成原始用户坐标中 0.8×0.8 的高度图，而 SpotLight 的光源/目标位于 (8,8)，被照明目标也不在该小区域内。测试把“没有输入高度数据”误判为“变换后的聚光灯没有贡献”。
+- [x] 将该测试的 feFlood 改为省略 x/y/width/height，使用规范默认的 Filter region 作为完整高度图输入；保留 nested/flat 像素等价、可见贡献、窄圆锥部分覆盖三个断言。修改只作用于现有 filter_test.go，不新增文件、不放宽输出断言。
+- [ ] 用户同步 main 后，单独运行 TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix，确认两种 Lighting primitive 的实际像素结果。
+- [ ] 单独运行 TestSVGFilterDiffusePointAndSpotLightingSourceGraphicSourceAlphaEquivalent 并记录耗时。原始 -timeout 10s 是整个测试二进制的总时限；堆栈显示该子测试刚开始时总时限触发，尚不足以证明该子测试本身存在死循环或性能退化。
+- [ ] 若等价性测试独立运行仍超时，基于完整 goroutine 栈和 profile 定位 SourceGraphic/SourceAlpha 的共同渲染路径；禁止仅通过增大 timeout 关闭问题，也禁止在无证据时改动 Lighting 像素算法。
+- [ ] 定向测试通过后，再按串行方式执行 Lighting 相关测试组和完整测试；全量测试使用合理总时限。CI 完全忽略。
+- **状态**：测试夹具根因静态确认 100%；夹具修正 100%；定向运行验证 0%；SourceGraphic/SourceAlpha 超时根因 0%；生产代码未修改；SVG 协议覆盖率不增加。
+- **提交**：测试夹具 6ea897f4dc288a5e12fec35889456e06d2d4186e。
+- **验收边界**：这次修正消除一个无效的 SpotLight 测试前提，不代表 689 个报告失败已全部解决。必须按单测隔离结果继续处理真实失败。
