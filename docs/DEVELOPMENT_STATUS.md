@@ -650,3 +650,13 @@ Last updated: 2026-12-22
 - [ ] Run `TestSVGFilterComponentTransferLinearAndGamma` separately with a larger timeout. The 10s package alarm stack shows it had just entered when the alarm fired; it does not establish an algorithm failure or isolated hang.
 - [ ] Continue remaining regression failures; CI results ignored.
 - Status: two incorrect test expectations corrected; component-transfer timeout remains unverified.
+
+
+## DEV-146 — Nested SVG viewport mapping for Mask userSpace coordinates (2026-12-22)
+
+- Identified that `nodeTransformWithContext` resolves only the element transform, while `renderNodeContent` additionally applies the nested `<svg>` x/y and viewBox mapping via `nestedSVGViewportMatrixWithParentOrigin`.
+- Added a shared effective target user-space matrix for Mask region and content `userSpaceOnUse` paths. Ordinary elements retain their existing mapping; objectBoundingBox continues to use the measured target geometry bbox so the viewBox mapping is not applied twice.
+- [ ] Run focused nested SVG user-space and objectBoundingBox Mask tests; Go execution is unavailable in this environment.
+- [ ] Investigate `TestNestedSVGOverflowClipComposesWithAncestorTransformAndChildClipPath`. Static analysis suggests some child clipPath edges coincide with viewport clip edges and may be antialiased twice; do not alter compositing until pixel-diff evidence confirms this.
+- [ ] Run the objectBoundingBox test separately with a wider timeout. A `0s` entry in the 10s package alarm stack does not establish an isolated test timeout.
+- Status: userSpaceOnUse matrix omission fixed and committed; the remaining two issues require runtime verification/root-cause isolation. CI ignored.
