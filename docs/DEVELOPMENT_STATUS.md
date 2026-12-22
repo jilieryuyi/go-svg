@@ -420,3 +420,13 @@ Last updated: 2026-12-22
 - No production edits or new test files: Go tests cannot be run in this environment and shared raster semantics must not be changed without a reproducible coordinate-level diagnosis. CI ignored.
 - Follow-up: run each named test independently with `-count=1 -v -timeout 60s` and record `git rev-parse HEAD` from that same worktree.
 - DEV-129: test/source alignment 100%; SourceGraphic clip call path identified 100%; displacement input path traced 100%; runtime root causes pending; SVG protocol acceptance unchanged.
+
+
+## DEV-130 — Nested SVG CSS clip post-filter investigation (2026-12-22)
+
+- Both reported tests exist on current main. The CSS clip test covers local `var(--clip-box)` and inherited `clip:inherit`; the source rectangle lies just outside the clip, so Gaussian blur must consume the unclipped SourceGraphic and clipping must occur after filtering.
+- `applySVGFilter` already attempts this: it computes `legacyClipBounds` for final `deviceClip`, strips the legacy clip attribute from the SourceGraphic clone, overrides inline `clip` to `none` and `overflow` to `visible`, and sets `deferNestedSVGViewportClip=true`. Yet the reported premultiplied red/alpha at (13,8) is 44 versus the test's minimum 180. This points to SourceGraphic still being clipped/altered before blur, or a mismatch between filter-specific and ordinary nested-SVG clip geometry. Next trace `styleForWithBudget` -> `resolveSVGClipCascade` on the clone, inspect the source pixel just outside the clip before blur, then verify final clip transform independently. Do not lower the assertion threshold.
+- The filtered `<use>` test has two instances of one nested SVG and one plain reference. A package timeout at 0s does not establish an infinite loop; isolate the 36×8 scene with a 60s timeout.
+- No production changes or new test files: Go tests cannot be executed in this environment, and the existing deferral path needs pixel-level diagnosis before shared clip semantics are changed. CI ignored.
+- Follow-up: run both named tests independently with `-count=1 -v -timeout 60s`; record `git rev-parse HEAD` from the same worktree.
+- DEV-130: current-test alignment 100%; filter clip deferral path identified 100%; pre-filter clipping vs blur-output root cause pending; use-instance runtime cause pending; SVG protocol acceptance unchanged.
