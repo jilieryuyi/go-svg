@@ -5525,3 +5525,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `filter_test.go` 新增 `TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity`，37×29 filterRes → 16×12 device，检查 fractional region 内边缘像素不再混入外部透明样本，外部仍透明。
 - 进度：根因确认 100%；生产修复 100%；单元回归补充 100%；定向运行 0%；全量运行 0%。未在当前环境执行 Go 测试/gofmt/race；CI 忽略。
 - 待验证：三个用户报告的 public Render 用例独立运行，尤其 `TestSVGFilterPositiveFilterResFeImageAsymmetricFractionalEdgesPreserveBackdrop` 用 120s timeout；再运行 feImage/filterRes 测试组及全量测试。
+
+
+## 2026-12-22 — DEV-204：Lighting paint-server / parser / Pattern timeout
+
+- `filter_lighting_parse.go`：严格验证显式 XML `lighting-color` 属性。此前 `resolveSVGFilterColorProperty` 会先将非法 presentation attribute 从 cascade candidates 过滤掉，导致 parser 看到 initial white 而不是报告 invalid value。现在对非 CSS-wide、非 `var()` 的显式非法属性直接返回 `invalid SVG lighting-color`；有效 CSS author declarations 仍通过 computed cascade 解析。提交：`c054816`。
+- `FillPaint`：静态检查 `materializePaint`、`resolveSVGPaint`、`parseGradientsWithViewportAndFallbackAndIDsAndStyle`。确认服务器查找成功时应优先使用 gradient/pattern，fallback blue 只在服务器无法解析时生效；派生 gradient 的 href 应继承模板 stops。实际传入 map/stop alpha 和首个差异像素还未运行时确认，暂不做猜测性生产修改。
+- Pattern timeout：当前堆栈只有 testing alarm。已发现 paint materialization 对整个 device bounds 逐像素调用 `paint.colorAt`，Pattern sample/tile dependency 可能是主要成本，但需独立运行完整堆栈确认，不直接改递归或缓存策略。
+- 进度：parser 修复 100%；FillPaint 根因确认 0%；Pattern timeout 根因确认 0%；本地测试运行 0%。没有执行 go test/gofmt/race；CI 忽略。
+- 下一步：追踪 inherited gradient 的 `fillRef`、gradient map 命中、stop count/alpha；为 paint sample 增加仅在测试中的可观察断言或最小内部测试；独立运行 Pattern 子用例 120s，随后按真实热点做缓存/裁剪优化。
