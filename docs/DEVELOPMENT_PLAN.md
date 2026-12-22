@@ -2125,3 +2125,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run `TestNestedFeImageFailurePhasesShareCleanupInvariants` and `TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit` independently with `-timeout 60s`.
 - [ ] Run `go test ./... -count=1 -timeout 60s`; CI remains intentionally ignored.
 - Status: test corrections committed; runtime verification pending. No production renderer change in this item.
+
+
+
+## DEV-156 — Nested feImage failure must preserve destination and aggregate reference accounting (2026-12-22)
+
+- [x] Review DEV-155's grouped failure matrix against the complete render-scoped cleanup state. The existing cases assert backdrop immutability, zero temporary pixels, and empty filter/use/clip recursion maps, but do not directly assert the aggregate `activeReferenceScopes` counter or caller destination atomicity.
+- [ ] Extend the existing `TestNestedFeImageFailurePhasesShareCleanupInvariants` in `filter_test.go` (no new test file): seed the destination with sentinel pixels and assert byte-for-byte preservation after every nested failure phase.
+- [ ] Assert `budget.activeReferenceScopes == 0` alongside the existing map/pixel invariants; this catches counter leaks even when individual recursion maps have been emptied.
+- [ ] Review the matching successful/retry tests to avoid duplicate one-off coverage; keep the shared cleanup matrix as the single grouped failure contract.
+- [ ] Run the focused nested-feImage cleanup test and the full Go suite locally if an executable checkout is available. Per user instruction, do not inspect or use CI results.
+- Status: gap identified by source/test review; implementation change not yet made. This test-hardening item does not claim a production fix or increase SVG protocol coverage until runtime evidence exists.
