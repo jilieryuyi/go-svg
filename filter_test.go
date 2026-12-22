@@ -23728,7 +23728,7 @@ func renderLightingPaintAlphaInput(t *testing.T, primitive, input, target string
 	} else {
 		lightingAttrs += ` specularConstant="1" specularExponent="8"`
 	}
-	filter := `<filter id="lighting" x="0" y="0" width="16" height="12" color-interpolation-filters="linearRGB">
+	filter := `<filter id="lighting" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" color-interpolation-filters="linearRGB">
 		<` + primitive + ` in="` + input + `" ` + lightingAttrs + `><feDistantLight azimuth="35" elevation="55"/></` + primitive + `>
 	</filter>`
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>` + filter + `</defs>` + target + `</svg>`
