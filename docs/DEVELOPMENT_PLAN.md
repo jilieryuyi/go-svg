@@ -1073,3 +1073,17 @@
 - 文件组织：复用 background_test.go，不新增测试文件。
 - 验收：新 SHA Actions 的测试和 Vet 结果；若失败按日志定位，不降低期望。此测试覆盖输入采样的矩阵映射，不等同于 nested SVG 背景捕获端到端问题已修复。
 - DEV-045：测试编写 100%；源码审查 100%；本地执行 0%；CI 执行 0%；nested SVG 端到端根因/修复 0%。
+
+ 
+## 2026-12-22 — DEV-046：Background/filterRes 端到端失败分层与根因收敛
+
+- 当前优先级：P0。DEV-045 的直接仿射采样单元测试不能替代真实 SVG 的 Background 输入、filterRes、嵌套 viewport 与 enable-background scope 端到端验证。
+- CI 基线：Run #19291（SHA `8bb1b6014e1e78fc7a0cb5a83a2618dd963c065c`）已完成 Test=失败、Vet=成功；Run #19293（SHA `47d906e37ea79f3a42e4e2c07fea18cfa491d25b`）仍 pending，尚无 jobs，包含 DEV-045。
+- 需优先复现/修复的最小失败集：
+  1. `TestFilterBackgroundImageFilterResUsesBackdropSnapshot/filterRes-raster`：BackgroundImage multiply 输出红通道 0x2b，期望 0。
+  2. `TestFilterBackgroundAlphaFilterResUsesBackdropSnapshot/filterRes-raster`：输出 alpha 187，期望 192。
+  3. `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 与 `...BackgroundImage` 的 filterRes-raster / anisotropic-fractional-filterRes 子场景。
+  4. `TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot`、`...BackgroundImageRegionDoesNotClipOuterSnapshot`：窄内层区域污染/裁剪外层快照。
+- 排查路径：从 enable-background frame 的 device-space surface、snapshot publication/rollback、filter invocation entry snapshot，到 filterRes 的 device↔raster 双向采样逐段检查；区分背景捕获错误、filterRegion裁剪错误、插值边界错误和最终合成误差。
+- 完成标准：每个根因至少有一个最小红测；生产修复通过该测试及相关背景测试；完整 CI Test 与 Vet 通过。不得仅因 Vet 成功或单元测试新增而标记完成。
+- DEV-046 状态：失败集整理 100%；生产根因定位 25%；最小复现 0%；生产修复 0%；CI 验证 0%。CI 失败不阻断其他 SVG 协议模块的覆盖推进。
