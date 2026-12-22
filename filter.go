@@ -3549,16 +3549,28 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
 	if err != nil { return floatBounds{}, err }
 	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY { return floatBounds{}, nil }
-	targetTransform, err := nodeTransform(target)
-	if err != nil { return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
-	base, composeErr := multiplyFiniteMatrices(m, targetTransform)
-	if composeErr != nil {
-		return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
-	}
-	if units == "objectBoundingBox" {
-		base, composeErr = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
-		if composeErr != nil {
-			return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
+	var base matrix
+	if units == "userSpaceOnUse" {
+		// Keep the float resolver aligned with the integer production path:
+		// nested SVG viewport transforms are already part of m, while ordinary
+		// targets need the full context-aware local transform (including CSS
+		// transform-origin/transform-box handling).
+		base, err = svgFilterUserSpaceTargetMatrix(target, m, viewportWidth, viewportHeight, budget)
+		if err != nil {
+			return floatBounds{}, err
+		}
+	} else {
+		targetTransform, transformErr := nodeTransform(target)
+		if transformErr != nil {
+			return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
+		}
+		base, err = multiplyFiniteMatrices(m, targetTransform)
+		if err != nil {
+			return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
+		base, err = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
+		if err != nil {
+			return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
 		}
 	}
 	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
