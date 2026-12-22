@@ -1254,3 +1254,19 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 用户已运行 `go test . -run '^TestSVGFilterDiffusePointAndSpotLightingSourceGraphicSourceAlphaEquivalent$' -count=1 -v -timeout 2m`：PASS，fePointLight 0.01s、feSpotLight 0.03s，总计 0.073s。
 - 两个 transformed SpotLight 的无可见输出/无部分覆盖问题由 feFlood 高度图区域不覆盖目标坐标造成，修正夹具后原有像素断言通过。SourceGraphic/SourceAlpha 独立运行没有复现 10s timeout；无需修改生产 Lighting 算法。
 - DEV-231 已完成。仅修正测试夹具，不增加协议覆盖率。用户结果不代表全量 689 项失败均已解决；全量测试与 DEV-230 KUL 回归仍待执行。CI 完全忽略。
+
+
+## DEV-230 focused verification — 2026-12-23
+
+- 用户已执行 `go test . -run '^(TestParseSVGFilterLightingKernelUnitLengthAcceptsLargeFiniteValues|TestSVGFilterLightingLargeKernelUnitLengthRespectsLatticeBudget)$' -count=1 -v -timeout 2m`：PASS，耗时 0.036s。
+- parser 测试的 4 组子用例全部通过：1,000,001、1e7/2e7、1e100、最大有限 float64；原 coarse-lattice budget 用例通过。
+- 此结果验证原始 DEV-230 修改，不代表全量 Lighting 或全仓测试通过。
+- 随后追加最大有限 isotropic / anisotropic lattice 运行边界用例，提交 `813cb6b23ca656944165791d1207f5073a1c1090`；新加测试尚未执行。
+- 当前 DEV-230：原始 focused 验证完成；新增极大值 lattice 验证待执行；全量测试、vet 未执行；协议覆盖率不变。CI 忽略。
+
+## DEV-232 — Extreme finite Lighting lattice runtime bounds — 2026-12-23
+
+- 在既有 `filter_test.go` 扩展大 kernelUnitLength lattice 测试，覆盖最大有限 float64 isotropic 与 anisotropic 情况。
+- 断言 lattice bounds 有界、像素预算不超限、正逆变换有限；无生产代码改动，无新增测试文件。
+- Commit: `813cb6b23ca656944165791d1207f5073a1c1090`。
+- 运行验证待用户执行；未增加协议覆盖率。CI 完全忽略。
