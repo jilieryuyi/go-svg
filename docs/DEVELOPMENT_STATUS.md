@@ -754,3 +754,9 @@ Last updated: 2026-12-22
 - Current `main` already has the KUL edge assertion fix: alpha is 255 and failure text says `want opaque channel`. The repeated supplied log says `want channel`, so the tested local checkout is behind the committed fix.
 - Inspected `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`: three renders at 32×24, with a 3×1 kernel. This does not by itself explain a 10-second hang. The supplied alarm stack reports the test at `(0s)` and lacks the running goroutine's active renderer frame.
 - No production code changed. Require an isolated 60s run and complete stack/CPU profile before changing affine KUL implementation. Runtime tests pending; CI ignored.
+
+
+## DEV-162 — Temporary pixel limit type mismatch (2026-12-22)
+
+- Fixed the oversized output fixture in `filter_test.go`: explicitly convert `maxTemporarySurfacePixels` from `int64` to `int` before passing it to `image.Rect`.
+- Focused and full Go tests have not been run in this environment; CI ignored.
