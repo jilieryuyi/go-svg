@@ -982,3 +982,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Added per-primitive opaque-output tracking for `feDiffuseLighting`. During final filterRes raster-to-device resampling, covered samples restore alpha to 255 and unpremultiply RGB proportionally before marking the sample opaque, preventing bilinear edge coverage from producing translucent diffuse output or darkening its color.
 - Commit: `331a02ce8e695bb03f8aa2e4a57c5a71db103015` (semantic propagation and compositor); `e04ec8350affc3d43c3626d65f8894fc8b2c970b` (premultiplied RGB preservation).
 - Tests not run. Anisotropic convolution alignment and affine-target test duration remain unresolved. CI ignored.
+
+
+## DEV-190 — ConvolveMatrix filterRes lattice 相位
+
+- newSVGFilterSamplingLatticeAtAnchor 新增显式 raster-space anchor，保留 Lighting 原有默认锚点。
+- feConvolveMatrix 的 KUL lattice 现在以设备像素中心 (0.5,0.5) 经 userToRaster 映射得到的栅格坐标作为相位锚点。此前统一锚定 rasterBounds.Min+0.5，在 filterRes 过采样时会使卷积格相对设备像素中心偏移，最终输出发生额外双线性混合。
+- Commits: c74d519ba6702ab0b0328aa2c2e48f63b1073d43 (filter_lighting_geometry.go), 5844699489d71265ba13d620968acff17c194cec (filter.go).
+- 未执行 Go 测试/vet。DEV-188/189 的 Diffuse Lighting alpha 仍需在包含最新提交的本地 checkout 上验证；affine KUL 的 10s panic 是包级超时，需独立运行确认实际耗时。CI 忽略。
