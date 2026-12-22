@@ -2376,3 +2376,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 调查 `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`：目前提供的超时堆栈被截断，无法定位阻塞函数；需要完整 goroutine 堆栈及单测独立运行结果。
 - [ ] 在本地运行目标单测和完整套件；本会话未执行 Go 命令。`-timeout 10s` 是整个测试进程的总超时，不能据此认定该单测自身存在死循环。
 - **状态**：错误测试夹具已修复；两项卷积问题待继续定位；CI 忽略。
+
+### DEV-180 — 修复卷积采样格点仿射逆矩阵轴缩放错误（2026-12-22）
+
+- [x] 检查 `newSVGFilterLightingSamplingLattice`，发现其把 `newAffineInverse` 的列归一化比例用于逆矩阵时，非对角项 `b`、`c` 的 `invScaleX` / `invScaleY` 乘数互换。
+- [x] 修正为与 `affineInverse.point` 和 `invertSVGFilterMatrix` 一致：`b` 使用 `invScaleX`，`c` 使用 `invScaleY`。
+- [x] 在既有 `filter_test.go` 增加仿射逆矩阵一致性回归测试，覆盖四角和内部采样点；未新增测试文件。
+- [ ] 执行该回归测试、两个 ConvolveMatrix 用例及完整 Go 测试；当前会话未运行 Go 命令。
+- [ ] anisotropic filterRes 首像素透明问题仍待隔离；DEV-180 修复的是 affine/shear lattice 逆映射，不宣称解决该独立故障。
+- **状态**：仿射逆矩阵源码和回归测试已提交；运行验证待执行；CI 忽略。
