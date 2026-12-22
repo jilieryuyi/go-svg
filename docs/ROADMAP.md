@@ -3643,3 +3643,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Tests remain consolidated in `use_test.go`; extend the existing sibling/transform/mixed-unit section only.
 - Acceptance: all three reported tests and the adjacent explicit-reference tests pass; no clip-state leakage across two or three sibling instances; transformed and mixed-unit intersections match pixel-for-pixel; package and full-suite tests recorded separately. Full protocol coverage remains a separate long-term objective and must not be called 100% based on this fix.
 - Status: investigation open; no source or test change; runtime validation pending. CI ignored.
+
+
+### DEV-242 implementation correction — 2026-12-23
+
+- Root cause: current `main` had regressed from the correct pre-transform clip coordinate frame. Commit `94e1fe8` used the incoming matrix `m`; subsequent `a15e8d3` folded the host transform and <use> x/y into the userSpaceOnUse clip matrix. This double-applied placement and shifted sibling clips away from their expected pixels.
+- Fix committed: `122354c410325d2698b59676eff4f5b103cf458c`. The userSpaceOnUse/default branch now sets `clipBase = m`; objectBoundingBox remains unchanged. The instance paint path continues to apply host transform and <use> placement in the normal traversal.
+- Verification pending. Run the exact three reported tests first, then `TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms`, adjacent sibling clip cases, package tests, and the full suite. Do not mark complete until execution output from this code head is available. Keep tests in `use_test.go`; CI ignored.
