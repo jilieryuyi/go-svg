@@ -64386,3 +64386,86 @@ func TestValidateEmbeddedSVGDataURIRejectsOnlyActualLineBreaks(t *testing.T) {
 		}
 	}
 }
+
+
+// TestMorphologyRGBAAffineMatchesBruteForceReference verifies the scanline
+// optimization against the direct transformed-kernel definition for
+// rotations, shear, reflections, fractional radii, erosion, and dilation.
+func TestMorphologyRGBAAffineMatchesBruteForceReference(t *testing.T) {
+	cases := []struct {
+		name string
+		transform matrix
+		radiusX, radiusY float64
+	}{
+		{name: "shear", transform: matrix{a: 1, b: 0.25, c: 0.5, d: 1}, radiusX: 1, radiusY: 1},
+		{name: "quarter-turn", transform: matrix{a: 0, b: 1, c: -1, d: 0}, radiusX: 1.5, radiusY: 0.75},
+		{name: "arbitrary-rotation", transform: matrix{a: 0.866025403784, b: 0.5, c: -0.5, d: 0.866025403784}, radiusX: 1.2, radiusY: 0.8},
+		{name: "reflection-fractional", transform: matrix{a: -1.5, b: 0.2, c: 0.3, d: 0.75}, radiusX: 0.8, radiusY: 1.2},
+	}
+	bounds := image.Rect(-3, 4, 10, 15)
+	for _, tc := range cases {
+		for _, dilate := range []bool{false, true} {
+			mode := "erode"
+			if dilate { mode = "dilate" }
+			t.Run(tc.name+"/"+mode, func(t *testing.T) {
+				src := image.NewRGBA(bounds)
+				got := image.NewRGBA(bounds)
+				want := image.NewRGBA(bounds)
+				for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+					for x := bounds.Min.X; x < bounds.Max.X; x++ {
+						i := src.PixOffset(x, y)
+						for channel := 0; channel < 4; channel++ {
+							src.Pix[i+channel] = uint8((x*31 + y*17 + channel*53 + 1024) % 256)
+						}
+					}
+				}
+				morphologyRGBAAffine(got, src, tc.transform, tc.radiusX, tc.radiusY, dilate)
+
+				det := tc.transform.a*tc.transform.d - tc.transform.b*tc.transform.c
+				invA, invB := tc.transform.d/det, -tc.transform.b/det
+				invC, invD := -tc.transform.c/det, tc.transform.a/det
+				extentX := int(math.Ceil(math.Abs(tc.transform.a)*tc.radiusX + math.Abs(tc.transform.c)*tc.radiusY))
+				extentY := int(math.Ceil(math.Abs(tc.transform.b)*tc.radiusX + math.Abs(tc.transform.d)*tc.radiusY))
+				offsets := make([]image.Point, 0)
+				for dy := -extentY; dy <= extentY; dy++ {
+					for dx := -extentX; dx <= extentX; dx++ {
+						px := invA*float64(dx) + invC*float64(dy)
+						py := invB*float64(dx) + invD*float64(dy)
+						if math.Abs(px) <= tc.radiusX+1e-9 && math.Abs(py) <= tc.radiusY+1e-9 {
+							offsets = append(offsets, image.Pt(dx, dy))
+						}
+					}
+				}
+				for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+					for x := bounds.Min.X; x < bounds.Max.X; x++ {
+						di := want.PixOffset(x, y)
+						for channel := 0; channel < 4; channel++ {
+							value := uint8(255)
+							if dilate { value = 0 }
+							for _, offset := range offsets {
+								sx, sy := x+offset.X, y+offset.Y
+								sample := uint8(0)
+								if image.Pt(sx, sy).In(bounds) {
+									sample = src.Pix[src.PixOffset(sx, sy)+channel]
+								}
+								if dilate {
+									if sample > value { value = sample }
+								} else if sample < value {
+									value = sample
+								}
+							}
+							want.Pix[di+channel] = value
+						}
+					}
+				}
+				for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+					for x := bounds.Min.X; x < bounds.Max.X; x++ {
+						if g, w := got.RGBAAt(x, y), want.RGBAAt(x, y); g != w {
+							t.Fatalf("affine morphology mismatch at (%d,%d): got %#v, want %#v", x, y, g, w)
+						}
+					}
+				}
+			})
+		}
+	}
+}
