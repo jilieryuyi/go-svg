@@ -2529,3 +2529,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Pattern dependency depth is memoized for failed definitions as well as successful ones. Repeated document-order attempts can skip suffixes that cannot fit, while valid shallower suffixes remain eligible for construction.
 - Commits: dedb9750e1f2edd8b381942e8945700d84f8475a, 3a4f0691b156409ff330483f8828b973e2d9f904, 3b5213bb95b243669ba22e73976138222d12fcfb.
 - Status: source statically rechecked; runtime tests not run; 367 failures not claimed resolved. Ignore CI.
+
+## L2533 — foreignObject bounds preflight, contextual Pattern error cause, and minimal shared-depth fixture (2026-12-22)
+
+- nodeGeometryBoundsWithStyle now validates foreignObject namespace separately from rect. Invalid namespace targets are rejected during use geometry preflight with ErrUnsupportedElement, before layout geometry resolution.
+- Contextual Pattern entry records ErrDocumentTooComplex when the shared depth is already exhausted, including when the tile context itself is invalid. Generic Pattern failure accounting remains neutral for cycle and ordinary invalid-context fallbacks.
+- Pattern dependency traversal exits immediately after a nested use proves the current definition over-depth.
+- Alternating reference regression now uses maxSVGReferenceDepth/5 + 2 layers because each layer introduces five distinct reference scopes. It still exceeds the shared depth limit while avoiding a needlessly 256-layer document.
+- Commits: 8629ec59c0d5e17d2da096970820ab746aa7247a, 100b066b4faf01b99918ef69ecbe210d14461226, 703af673c3316e68ea5a368ab5ea896da8226ec6, cbe83681afeb124156e4a72635a14065b82a804d, b0b3833296c33a7226adffee8fec43052191910d.
+- Status: committed and statically rechecked; runtime tests not run, repeated 367 failures not claimed resolved. Ignore CI.
