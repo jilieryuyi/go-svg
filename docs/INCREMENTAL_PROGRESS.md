@@ -5063,3 +5063,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `TestMorphologyLineWithDequeMatchesReference` 本身只遍历长度 0..64、半径 0..length+2、两种算子，与直接参考算法逐项比较。整包 `-timeout 10s` 且堆栈标注该测试刚进入 0s，不能证明 Deque 算法本身超时；不删减穷举范围、不放宽比较。应单独运行该测试并测量耗时。
 - 变更仅在 `filter.go` 和既有 `filter_test.go`，没有新增测试文件。本轮未执行 Go 测试或 gofmt；CI 按要求忽略。
 - 进度：子元素模型修复 100%；sRGB 测试夹具校正 100%；定向运行验证待完成；Morphology 独立耗时验证待完成；协议覆盖验收不变。
+
+
+## 2026-12-22 — DEV-126：Mask 输出区域测试语义与 feImage 百分号解码上限
+
+- Mask alpha/luminance 测试原先把 feFlood 的 filter region 设为整个 8×8 viewport，却要求目标矩形外透明。feFlood 会填充 filter region；显式 region 为 0..8 时，目标外输出符合该 primitive 的区域语义。现将测试中的 filter region 改为 x=2、y=2、width=4、height=4，继续验证 alpha/luminance 两种 mask 解释及目标外透明断言，不修改 mask 合成生产逻辑。
+- decodeSVGFilterPercentEncodedBytes 增加显式 decoded-byte ceiling：全 %HH 快速路径在分配前按精确比例检查；混合普通字符与转义序列的路径在长度扫描中一旦超过上限立即返回。inspectFilterImageDataURI 传入 maxFilterImageDataBytes，避免 one-byte-over 的百分号编码内容先分配完整解码缓冲区再拒绝。精确上限仍正常解码并执行图片头校验。
+- 日志中的 0s 嵌套测试名来自整包 10 秒 timeout，不能单凭该堆栈断定解码函数死锁。新逻辑已消除超限载荷不必要的完整解码分配；定向耗时验证仍待执行。
+- 仅修改 filter.go 与既有 filter_test.go，没有新增测试文件。本轮未执行本地 Go 测试/gofmt；CI 忽略。
+- 进度：Mask 测试语义校正 100%；百分号解码上限实现 100%；exact-limit/one-byte-over 定向运行验证待完成；协议验收状态不变。
