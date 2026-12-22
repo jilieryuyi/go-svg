@@ -10,7 +10,7 @@
 2. 直接在 `main` 上提交；不创建功能分支或 PR。
 3. 同一模块的回归优先追加到已有模块测试文件（例如 Filter Effects 使用 `filter_test.go`）；只有远程编辑限制或文件职责确实不适合时才新增测试文件。
 4. 每个增量先更新本计划/工作状态，再实施代码和测试；逐项记录完成状态、验证证据、CI 运行编号与后续事项。
-5. CI 失败不停止开发。先提取失败日志、定位可复现根因并修复，再继续计划；不得关闭检查、跳过测试或把 pending/cancelled/failed 记作通过。
+5. 按用户要求忽略 CI 的运行结果：不查询、不等待、不解释 CI 状态，也不以 CI 作为开发门槛。代码验证仅记录实际可执行的本地结果；不得虚报测试通过。
 6. 不得虚报本地执行、全量测试、竞品/参考渲染器比对或协议覆盖率。当前执行环境无法运行仓库 Go 测试时，明确标记为待 CI 验证。
 
 ## 总体阶段
@@ -1949,3 +1949,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 单独运行 `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`，timeout 60s；10s 全包堆栈中 `0s` 只表明包级 alarm 触发时该测试刚启动，不证明它本身超时。
 - [ ] 完成 Gradient / Filter 同组及全量本地测试；CI 忽略。
 - 状态：Gradient transform 根因已定位并修复；RadialGradient 测试样本已校正；运行时验证待执行。
+
+
+### DEV-本轮：feImage Data URI 解码与嵌套引用失败传播
+
+- 分支：`main`。
+- 状态：
+  - [x] 定位百分号解码器存在对全量 %HH payload 的额外预扫描及二次解码路径。
+  - [x] 将百分号解码改为单次扫描、边验证边写入，并在写入前执行精确 decoded-byte 上限检查。
+  - [ ] 修复 `TestNestedFeImageFailurePhasesShareCleanupInvariants` 中 descendant dispatch / viewport transform 未传播错误的问题。
+  - [ ] 对精确上限、超限、非法转义及嵌套 feImage 失败清理进行本地回归验证。
+- 说明：当前连接可直接修改 GitHub 文件，但不能在此执行仓库 Go 测试；未执行的测试不标记通过。嵌套引用问题继续作为下一优先任务，不通过放宽断言或跳过测试规避。
