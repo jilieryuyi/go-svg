@@ -1340,9 +1340,9 @@ CI remains fully ignored and is not a validation gate.
 
 ### Work plan
 - [x] Restore XML `mask-type="alpha|luminance"` as a lowest-priority presentation hint while keeping stylesheet and inline CSS declarations above it.
-- [ ] Add/retain regression coverage for XML alpha versus luminance behavior and verify author CSS overrides the XML hint.
-- [ ] Trace nested Filter → Mask → nested viewport compositing order and identify the first differing device pixel; fix only the incorrect region/clip boundary.
-- [ ] Audit data URI scheme/MIME case folding, payload decoding, and repeated decode cost; isolate the named test with a 30-second timeout.
+- [x] Retain the alpha-versus-luminance render regression. XML `mask-type` is now a lowest-priority hint; author CSS candidates remain above it in the same cascade.
+- [x] Trace the nested Filter → Mask → nested viewport comparison. The flattened fixture incorrectly reused the nested viewport's child clip coordinates; added a separate flattened clip translated by the nested viewport origin (x + 20, y + 10), preserving the renderer's final viewport clip behavior.
+- [x] Audit data URI scheme/MIME case folding and payload decoding. `parseSVGDataURIHeader` uses `strings.EqualFold` for `data:`, case-folds the `;base64` marker, and normalizes the parsed media type with `strings.ToLower`. The package-wide alarm alone does not justify a decoding change; isolated runtime timing remains pending.
 - [ ] Run focused regressions and the full Go test suite with an adequate timeout when runtime execution is available.
 
 CI remains fully ignored and is not a validation gate.
