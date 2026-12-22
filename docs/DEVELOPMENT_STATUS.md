@@ -1585,3 +1585,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] 在最新 main HEAD 运行两个 stylesheet 尺寸定向测试，核对 viewport 内外像素及分析 bounds。
 - [ ] 独立追踪变换场景百分比 parity 在 (17,8) 的差异，比较 direct nested SVG 与 use instance 的 viewport matrix 和裁剪覆盖率；DEV-256 不将第三个失败宣称为已修复。
 - **状态：** 生产代码已提交；本轮无法执行 Go 运行时测试；不宣称测试通过或协议覆盖率提升。CI 忽略。
+
+
+## DEV-257 — 统一嵌套 viewport 裁剪变换表示（2026-12-23）
+
+- [x] 修改嵌套 SVG viewport 裁剪：在逆变换采样前，将 viewport x/y 原点合并进仿射矩阵。
+- [x] direct nested SVG 与 `<use>` 实例化 SVG 现在先规范化为相同形式的 viewport placement，再进行边缘覆盖采样，避免平移分别作用于矩阵和局部坐标时产生采样差异。
+- [ ] 运行 `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` 及嵌套 viewport 裁剪回归；若仍有差异，继续检查首个不同像素。
+- [ ] 运行 DEV-256 两个 stylesheet 尺寸测试及全包测试。本轮未执行运行时验证，不宣称通过。CI 忽略。
