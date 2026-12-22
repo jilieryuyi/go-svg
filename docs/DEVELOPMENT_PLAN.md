@@ -1997,3 +1997,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 对 RenderTransformCompositionCases 使用单测更宽 timeout 复核；其包含五个场景且每个场景执行两次 Render，10s 包级超时栈中的 0s 不足以证明单独测试卡死。
 - [ ] 运行 LinearRGB selector、negative scale、transform composition 三组定向回归；本地未执行前不标记通过。CI 忽略。
 - 状态：已修复一个明确的测试夹具错误；negative scale 运行时差异和包级超时仍未定位。
+
+
+## DEV-145 — Filter 输入回退与线性光颜色矩阵预期（2026-12-22）
+
+- [x] 修正 `TestSVGFilterReleasesSourceWhenPrimitiveInputFails` 的错误协议预期：Filter Effects 中无法解析为已发布 result 的非关键字输入名按未指定输入处理，回退到该 primitive 的默认输入（例如 SourceGraphic），不是必然报错。测试改为验证回退成功且临时 surface 预算归零，并据此更名。
+- [x] 修正 `TestSVGFilterColorMatrixSaturateRemovesColor` 的颜色预期：`color-interpolation-filters` 初始值为 `linearRGB`；纯红 `saturate(0)` 的线性亮度约 0.2125，转换回 sRGB 约为 127，而不是 sRGB 直接计算得到的约 54。生产颜色矩阵实现未改动。
+- [ ] 独立执行以上两个测试，确认实现与协议预期一致；当前环境不能运行 Go。
+- [ ] 独立执行 `TestSVGFilterComponentTransferLinearAndGamma` 并使用更宽 timeout。当前堆栈只显示 10s 包级 alarm 到期时测试刚进入，不能据此判断 component transfer 算法失败或卡死。
+- [ ] 继续全量回归并检查余下失败用例；CI 忽略。
+- 状态：两个明确的测试预期错误已修正；组件传递超时仍待独立验证。
