@@ -6119,10 +6119,10 @@ func isSVGGeometryLengthProperty(key string) bool {
 // validSVGGeometryLengthValue validates the basic length-percentage
 // token grammar used by SVG geometry properties. Presentation attributes
 // additionally accept unitless numbers under SVG 2 attribute parsing; CSS
-// declarations accept only unitless zero. Negative values are syntactically
-// valid and are handled as property-specific initial values by geometry
-// consumers, not discarded as parse-time-invalid declarations. var() and
-// math functions are deferred to computed time.
+// declarations accept only unitless zero. Literal negative radius values
+// are discarded before cascade resolution; var() and math functions are
+// deferred to computed time so negative computed results use the initial
+// value without falling back to lower-priority declarations.
 func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bool {
 	value := strings.ToLower(strings.TrimSpace(raw))
 	if value == "" { return false }
