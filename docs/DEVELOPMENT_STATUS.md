@@ -545,3 +545,20 @@ Last updated: 2026-12-22
   - `go test ./... -run '^TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition$' -count=1 -v -timeout 60s`
   - `go test ./... -run '^TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition$' -count=1 -v -timeout 60s`
   - `go test ./... -run '^TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition$' -count=1 -v -timeout 60s`
+
+
+## DEV-139 — 空间 FillPaint 输入在 Filter 执行链中的首个失效点（2026-12-22）
+
+- 用户再次报告同一组失败：`TestSVGFilterSpatialGradientTransformAndReflectSpread` 在 x=3 透明；`TestSVGFilterSpatialPatternTransformShiftsTilePhase` 在 (1,6) 透明；`TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` 在全量 `-timeout 10s` 中堆栈显示 0s。
+- 最新源码复核：`materializePaint` 的调用链是 computed style → `resolveSVGPaint` / `resolveStrokeSVGPaint` → device pixel center `colorAt` → Paint Surface 写入 → `clipFilterSurface(region)` → `invocation.materializeDeviceInput` → primitive lookup → primitive output → `commitPrimitiveWithFloatDeclaredRegion` → 最终 device compositor。
+- 核对 `filterNeedsSourceGraphic`：FillPaint/StrokePaint 属于可独立解析的内建输入，不要求 SourceGraphic；无 SourceGraphic 时 invocation 构造仍有 CURRENT 空表面和初始化区域信息。
+- 核对 `filterPrimitiveInputFloatRegion` 与 `svgFilterPrimitiveFloatRegionMode`：FillPaint/StrokePaint 输入默认覆盖完整 Filter region；未发现默认子区域计算会把用户报告的 x=3 或 x=1 排除。复现用例首个 primitive 是零位移 `feOffset`，其输入从 `lookup(FillPaint)` 获取，随后输出由 `offsetRGBAFloat` 生成。
+- 之前的 `TestSVGFilterSpatialPaintServerSamplingContext` 只覆盖资源解析与 `colorAt` 直接采样，不经过 `applySVGFilter` 的 invocation / materialization / primitive / compositor；即使该测试通过，也不足以证明端到端 Paint 输入正常。本轮将后续诊断明确改为真实 invocation 阶段的逐段像素对照。
+- 尚未获得足以证明某个生产阶段为首个失效点的证据，故本轮不修改 Gradient/Pattern 矩阵、filter region、feOffset 或 compositor，不调整失败测试断言。
+- ConvolveMatrix 的 0s 堆栈只反映包级 10s alarm 在测试刚启动时触发；需要单独 60s 定向运行才能判断自身耗时。当前环境没有本地 Go toolchain，未运行测试或 gofmt；不能声称通过。CI 结果忽略。
+- DEV-139 进度：FillPaint 输入依赖分析 100%；默认输入区域核查 100%；执行链静态核查 100%；真实 invocation 分层测试 0%；生产根因定位 0%；生产修复 0%；定向/全量验证 0%。
+- 定向命令：
+  - `go test ./... -run '^TestSVGFilterSpatialPaintServerSamplingContext$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterSpatialGradientTransformAndReflectSpread$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterSpatialPatternTransformShiftsTilePhase$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s`
