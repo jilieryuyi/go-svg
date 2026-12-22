@@ -15610,7 +15610,7 @@ func TestSVGFilterDisplacementMapReleasesLinearMapWhenMapAllocationFails(t *test
 	}
 	ids := map[string]*svgNode{"displacement-second-input": filter}
 
-	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	err := applySVGFilter(dst, target, svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-second-input")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("linearRGB feDisplacementMap map conversion allocation error = %v, want ErrTemporaryPixelLimit", err)
@@ -15634,7 +15634,7 @@ func TestSVGFilterDisplacementMapReleasesLinearMapWhenMapAllocationFails(t *test
 		usedPixels: retryBaseline,
 		filterStack: make(map[string]bool),
 	}
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	if err := applySVGFilter(dst, target, svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), retryBudget, "displacement-second-input"); err != nil {
 		t.Fatalf("sRGB feDisplacementMap retry after map allocation failure = %v", err)
 	}
@@ -15681,7 +15681,7 @@ func TestSVGFilterDisplacementMapReleasesLinearMapWhenOutputAllocationFails(t *t
 	}
 	ids := map[string]*svgNode{"displacement-output": filter}
 
-	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	err := applySVGFilter(dst, target, svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-output")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("linearRGB feDisplacementMap output allocation error = %v, want ErrTemporaryPixelLimit", err)
@@ -15697,7 +15697,7 @@ func TestSVGFilterDisplacementMapReleasesLinearMapWhenOutputAllocationFails(t *t
 	}
 
 	filter.attrs["color-interpolation-filters"] = "sRGB"
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	if err := applySVGFilter(dst, target, svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-output"); err != nil {
 		t.Fatalf("sRGB displacement retry after output allocation failure = %v", err)
 	}
