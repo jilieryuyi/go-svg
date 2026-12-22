@@ -3713,11 +3713,10 @@ func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
 
 func validateFilterImageDataURI(uri string) error {
 	if mediaType, _, _, headerErr := parseSVGDataURIHeader(uri); headerErr == nil && mediaType == "image/svg+xml" {
-		img, release, decodeErr := decodeEmbeddedSVGImage(uri, &temporarySurfaceBudget{}, 1, 1)
-		if release != nil { release() }
-		if decodeErr != nil { return fmt.Errorf("decode SVG feImage document: %w", decodeErr) }
-		if img == nil { return fmt.Errorf("decode SVG feImage document returned no image") }
-		return nil
+		// Preflight validates the complete document and its secure-static
+		// restrictions, but must not rasterize it. The feImage primitive will
+		// decode and rasterize the document once its actual subregion is known.
+		return validateEmbeddedSVGDocumentDataURI(uri)
 	}
 	_, _, err := inspectFilterImageDataURI(uri)
 	return err
