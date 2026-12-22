@@ -1358,3 +1358,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Plan update commit: `1912c44bc437ac7346e0d83fac5af6c69a5a9e52`.
 - **Status:** implementation edit 100%; runtime verification pending (no Go toolchain execution available in this environment). Existing `use_test.go` tests remain the regression suite. CI is ignored completely.
 - Before any further speculative production edits, identify the tested revision using `git rev-parse HEAD` and confirm `git show HEAD:engine.go` contains the new `nodeTransformWithContext` composition. If the tests are on the new revision and still fail, use their exact first differing pixel and current source to isolate the remaining nested viewport issue.
+
+
+## DEV-239 build-fix update — declare transformErr in userSpaceOnUse branch — 2026-12-23
+
+- User reported a compile error at `engine.go:11934-11935`: `undefined: transformErr`.
+- Cause: the `transformErr` short declaration in the sibling `objectBoundingBox` branch is scoped to that branch; the `userSpaceOnUse` branch attempted assignment without declaring its own variable.
+- Fix: changed the first `clipBase, transformErr = multiplyFiniteMatrices(...)` in the `userSpaceOnUse` branch to a short declaration `:=`. `clipBase` already exists in the enclosing scope, so it is reassigned while `transformErr` is declared locally for this branch and remains available for the subsequent `<use>` placement composition.
+- Commit: `5f3435d354ff5c9fe5756a1c45a967ff97a753ed`.
+- Status: reported compile error corrected in source; compilation and tests have not been run in this environment. Next check: `go test . -run '^(TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping|TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection|TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection)$' -count=1 -v -timeout 120s`, then relevant regressions and full suite. CI remains ignored.
