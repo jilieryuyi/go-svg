@@ -3230,3 +3230,14 @@ CI is fully ignored and is not a validation gate.
 - 本轮不再追加猜测性生产代码修改。下一步需要运行时观测 Use 节点的 `s.currentColor`、`useContext.currentColor`、派生 Gradient 的 `gradientStyle.currentColor`、stopStyle 的 `currentColor`，以及 `customPropertyFallback` 的 host/targetRoot/hostBoundary/instanceRoot 顺序。
 - 如前三个值在 Use 节点处已为黑，追查 Use 的样式计算入口；若 Use 节点正确而 Gradient 变黑，追查 `svgStyleForUseInstanceNode` 的样式链；若 currentColor 正确但 var() 仍黑，追查 custom-property scope 命中与 fallback 展开。
 - 测试继续集中在 `use_test.go`。Go 测试未执行，DEV-268/269 均不得标记为验收完成；CI 忽略。
+
+
+### DEV-270：复现确认 DEV-268 未解决 Use 模板 Gradient 黑色问题
+
+- 状态：**未解决；等待可执行运行时诊断**
+- 用户再次报告完整测试仍有 2150 个失败用例，且三个代表用例与 DEV-268 修复前完全一致：两个 sibling Use 的 currentColor/custom property 均为黑色，嵌套 Use 仍未命中最近宿主蓝色。
+- 因此 DEV-268 不能标记为有效修复或验收完成。当前实现仍需修正。
+- 静态调用链：外部模板 Gradient 先解析并保存 stopNodes/stopSourceRoot；本地派生 Gradient 通过 href 继承这些 stop 节点，再使用派生 Gradient 的 gradientStyle 重算 stop。
+- 高风险分支：`svgStyleForUseInstanceNode` 在 `n` 不属于 `styleRoot` 的祖先链时回退到 `inheritedSVGStyleForNode(n)`，会丢失 Use 宿主 inheritedStyle。当前静态证据尚不能证明三个失败用例确实进入该分支，因此暂不将猜测写成根因，也不再提交未经验证的生产代码补丁。
+- 下一步必须增加运行时可观测性或可运行的窄范围测试，分别确认 Use 节点 `s.currentColor`、派生 Gradient 的 styleRoot 链是否命中、`gradientStyle.currentColor`、stopStyle.currentColor，以及 custom-property scope 的命中宿主。随后按第一个偏离预期的边界修复，并运行三个定向用例及完整测试。
+- 用户要求忽略 CI；本项不依赖 CI 判定。当前执行环境没有 Go runtime/本地 checkout，本轮未运行 Go 测试。
