@@ -3045,3 +3045,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] Investigate percentage rendering parity separately; no pixel-equivalence fix is claimed in this change.
 - **Commit:** `4ee8b95c1a2a3caa48fc9c512645de1a7baeee58`.
 - **Status:** targeted font-metric correction committed; runtime verification pending. CI ignored.
+
+
+## DEV-251 — Preserve nested overflow clips in referenced SVG bounds (2026-12-23)
+
+- [x] Trace `TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip` to the unconditional referenced-root viewport union added in DEV-249. The descendant nested SVG correctly clips its own geometry, but the later union re-expands the result to the outer use rectangle `[20,10]-[120,60]`.
+- [x] Detect overflow-clipped nested SVG descendants and suppress only the extra outer viewport contribution in that case; retain the referenced viewport contribution for ordinary descendants and letterboxed viewBox content.
+- [ ] Run `TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip` and adjacent nested viewport bounds tests.
+- [ ] Diagnose `TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds` transparency at the exact failing pixel. CSS width/height on `<use>` should not override XML dimensions; do not infer a rendering fix from the bounds change.
+- [ ] Compare the two instances in `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` at the first differing pixel, including context-fill bounds/transform and active viewport before and after each sibling.
+- **Commit:** `8a1f669f1ea959a6e1c77c54fe99a2f30ddcc3d3`.
+- **Status:** targeted bounds correction committed; Go compile/runtime verification pending. CI ignored.
