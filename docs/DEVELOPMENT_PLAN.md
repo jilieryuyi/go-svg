@@ -2628,4 +2628,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 后续切片：继续按 SVG Filter Effects 规范审计 primitive subregion 的 objectBoundingBox/userSpaceOnUse 单位语义、filterRes fractional bounds 与 primitiveUnits 的交互；发现差异后再添加最小回归。
 - [ ] Windows `$WORK` 磁盘阻塞解除后执行定向及全量测试；本地测试运行验证仍为 0%。
 - **状态**：调用链静态追踪 100%；源码修复 0%（未发现有证据的缺陷）；测试运行 0%；不增加协议覆盖率。
-- **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
+- **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。 
+### DEV-204 — 修复浮点 primitive region 的嵌套 SVG 目标矩阵重复变换（2026-12-22）
+
+- [x] 对照整数与浮点 primitiveUnits region resolver，确认两者原先不一致：整数 userSpaceOnUse 路径调用 svgFilterUserSpaceTargetMatrix；浮点路径却无条件追加 nodeTransform(target)。
+- [x] 修复浮点路径：userSpaceOnUse 统一调用 svgFilterUserSpaceTargetMatrix；该 helper 对普通目标使用上下文感知的 transform 解析，并避免对嵌套 svg 重复追加已进入调用矩阵的 transform/viewBox 映射。
+- [x] objectBoundingBox 分支保持与整数路径一致，继续组合目标 SVG transform 与对象边界映射。
+- [x] 在既有 filter_test.go 增加嵌套 svg 的浮点 primitive region 回归用例，验证目标 transform 不被重复应用；未新增测试文件。
+- [ ] 用户本机 $WORK 磁盘空间问题解除后运行定向回归与 go test ./... -count=1 -v -timeout 10s；本轮无法执行 Go 测试，测试运行验证 0%。
+- **状态**：生产代码修复已提交；回归测试已提交但尚未运行；协议覆盖率不因未运行测试而上调。
+- **CI**：完全忽略，不查询、不引用、不作为验收门槛。
