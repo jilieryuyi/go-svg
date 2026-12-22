@@ -3150,3 +3150,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run both corrected tests and verify the expected full viewport paint.
 - [ ] Continue investigating `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports`; its explicit `preserveAspectRatio="none"` fixture has a genuine direct-vs-use pixel mismatch at (17,8), not explained by the invalid meet assertions.
 - **Status:** test-fixture correction committed; no Go test execution available and no renderer fix claimed. CI ignored.
+
+
+## DEV-262 — Align context-paint semantics in viewport parity fixture (2026-12-23)
+
+- [x] Audited `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports`: the direct nested SVG children paint their rectangles with `fill="context-fill"`, but the referenced SVG template used a hard-coded `fill="crimson"`. This made the two fixtures semantically different, particularly for the second navy instance, and invalidated the intended context-paint parity comparison.
+- [x] Changed the reusable target rectangle to `fill="context-fill"`, matching the direct fixtures. The two `<use>` hosts already specify their respective `fill` values, so each instance now exercises the same context-paint rule as its direct SVG counterpart.
+- [ ] Re-run the parity test and inspect the first differing pixel if the transformed viewport mismatch remains.
+- [ ] The two stylesheet tests were previously changed to explicit `preserveAspectRatio="none"`; their continued failure report has not yet been independently verified against the latest commit.
+- **Status:** parity fixture corrected; no renderer behavior change and no Go test execution available. CI ignored.
