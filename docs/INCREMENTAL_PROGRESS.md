@@ -4174,3 +4174,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - 在现有 `pattern_test.go` 中新增 `TestPatternContextCacheAllocationFailurePreservesConcreteCause`：使用超过临时 surface 上限的矩形边界触发错误，不实际分配超大像素缓冲；断言保留 `ErrTemporaryPixelLimit`、错误归属下一 failure generation，并确认 cache/budget 无资源残留。
 - 测试提交：`fcb92ce28f842e7d7c429730e08cbf64abe8c1f7`，已确认是当前 main HEAD。记录时 Actions 列表尚未出现该 SHA 的新运行；旧 Run #19304 对应 `8900e994...`，不能作为本次测试提交的验证依据。等待最新 HEAD CI。
+
+
+### DEV-051 feImage 快照隔离回归覆盖（2026-12-22）
+
+- 在现有 `background_test.go` 中新增 `TestRenderFeImageFragmentNeverPublishesNestedBackdropWrites`，分别覆盖片段成功和失败路径；验证嵌套渲染只写入隔离快照，不修改调用方像素，并检查背景帧、引用栈和临时像素预算均恢复。
+- 测试提交：`5f5a56d4a2dce8671c4be755b96ebb55109db1d5`。最近观察到的 Actions Run #19305 / ID `50933430788` 仍对应前一个测试提交 SHA `fcb92ce...`，当时处于 queued，不能用于验证 DEV-051。本项暂不宣称测试通过。
+- 当前是回归测试补强，不代表已修复所有嵌套 feImage CI 失败；若 CI 或完整场景发现 helper 边界之外仍有像素写入路径，继续追踪并修复后再标记完成。
