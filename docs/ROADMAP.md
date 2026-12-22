@@ -2951,3 +2951,8 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Corrected the Mask regression fixture: opaque gray has alpha 1.0, so it cannot represent 50% coverage in `mask-type=alpha`. A 50%-opacity gray sample now checks alpha coverage (~128) against linear-light luminance coverage (~27).
 - Added a single-pass fast path for all-percent-encoded `%HH` binary data URI payloads in `decodeSVGFilterPercentEncodedBytes`. Mixed literal/escaped payloads retain the existing strict validation path.
 - Status: code and fixture changes committed; runtime tests remain pending. The reported 907 failures are not claimed fixed as a whole. CI is ignored per user instruction.
+## L2611 — Nested SVG viewport clip scan bounds (2026-12-22)
+
+- Added a conservative transformed viewport AABB and restricted nested viewport compositing to that rectangle, avoiding a full filterRes surface scan at every nested SVG level.
+- Added focused tests for rotated bounds, clip intersection, off-canvas viewports, and non-finite dimensions.
+- Pixel semantics are unchanged; runtime validation is pending. The reported exact-4 channel discrepancy remains under investigation; no tolerance was widened. CI is ignored.
