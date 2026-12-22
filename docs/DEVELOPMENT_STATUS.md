@@ -583,3 +583,19 @@ Last updated: 2026-12-22
 
 
 - DEV-140 补充：`filter.go` 的初始命名输入校验已做一次可读性整理，改为显式 `forward` 标志，不改变规则；整理提交 `3203e0d7a002972748dcf6495da7bc05974b9beb`。最终计划与状态仍保留定向运行待办。
+
+
+## DEV-141 — Gradient SVG transform-list 解析与 RadialGradient 像素中心夹具（2026-12-22）
+
+- 用户报告：`TestSVGFilterSpatialRadialGradientPaintField` 的中心像素为红蓝混色；`TestSVGFilterSpatialGradientTransformAndReflectSpread` 的三处颜色与 reflect 预期相反；ConvolveMatrix 用例在全量 10s timeout 报告中显示 0s。
+- Gradient 根因已从源码定位：`gradient.go` 的 `computedGradientTransform` 将 CSS transform 解析器 `parseCSSPatternTransform` 用于 SVG `gradientTransform` 属性。该 CSS 解析器对 `translate()` 要求 CSS 逗号分隔参数，而合法 SVG transform-list 的 `translate(2 0)` 使用 comma-wsp，CSS 解析失败后旧逻辑回退 identity，故 end-to-end 空间 FillPaint 的 gradientTransform 实际未生效。
+- 生产修复提交：`dc78b63180186473f9e55729b109181d3406e7d2`。改为 `parseSVGTransformOrCSS`：先解析 CSS 语法，再回退 SVG transform-list 语法，兼容 CSS 长度单位声明与 SVG 1.1 属性逗号/空格语法。现有空间 paint-server 直接采样测试和端到端 Filter 测试均覆盖 `translate(2 0)` + reflect。
+- RadialGradient 失败属于测试像素采样点与几何中心不一致：原 rect [5,7]×[5,7] 的几何中心是 (6,6)，但像素 (6,6) 在 rasterizer 中以 (6.5,6.5) 采样，归一化半径位置约为 sqrt(0.5²+0.5²)/1 = 0.707，因此输出约 0.707 的蓝色插值完全符合渐变定义。测试目标现改为 [5.5,7.5]×[5.5,7.5]，令像素中心 (6.5,6.5) 与 objectBoundingBox radial center 重合。
+- 测试夹具提交：`f095ab49eb73f8015be1d3a53924206183d50b0f`。
+- ConvolveMatrix `0s` 堆栈不作为自身死锁证据；需独立 60s 定向运行并检查完整堆栈。当前环境无本地 Go toolchain，未执行测试或 gofmt；不能声称通过。CI 结果忽略。
+- DEV-141 进度：Gradient transform 根因定位 100%；生产修复 100%；RadialGradient 采样 oracle 修正 100%；定向运行 0%；ConvolveMatrix 独立运行诊断 0%；全量验证 0%。
+- 定向命令：
+  - `go test ./... -run '^TestSVGFilterSpatialPaintServerSamplingContext$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterSpatialRadialGradientPaintField$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterSpatialGradientTransformAndReflectSpread$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s`
