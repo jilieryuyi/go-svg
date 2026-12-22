@@ -4265,3 +4265,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - DEV-059 补充：将版本赋值下沉到 `renderTreeWithBudget` 入口，确保顶层文档以及运行期间解析的 embedded SVG 都继承同一 `temporarySurfaceBudget.svgVersion`；避免只修复顶层 Render、嵌入文档仍按 SVG 2 默认语义渲染。
 - 最后代码提交：`f1e045a1a508a857a93e955939da8506315c005b`。当前 Run #19313 对应该精确 SHA，状态 pending 且尚未创建 job；#19312 旧 SHA 已取消。Go Test/Vet 尚无执行证据。
+
+
+## DEV-060 — SVG 1.1 geometry attributes / CSS Geometry Properties boundary（2026-12-22）
+
+- 形状几何属性审计发现：`svgGeometryCSSPropertyApplies` 只对 SVG 1.1 的 `rx/ry` 做了 CSS 禁用，遗漏了 `cx/cy/r/x/y/width/height`。SVG 2 才引入 CSS Geometry Properties；SVG 1.1 应从 XML 几何属性读取值，不应被同名 CSS 声明覆盖。
+- 修复：对 SVG 1.1 节点统一关闭 CSS geometry-property applicability；保留 XML 几何属性读取通道，并补齐 `rx/ry` 的 XML 属性适用名单，修正上一轮版本隔离后 SVG 1.1 rx/ry 属性可能被过滤的问题。
+- 在既有 `svg2image_test.go` 增加矩阵测试，覆盖 circle/ellipse/rect 的 `cx/cy/r/rx/ry/x/width` 适用范围；增加实际渲染等价性测试，验证 SVG 1.1 的 rect rx/ry、circle cx/r、ellipse rx/ry 不会被 CSS 几何声明覆盖。
+- SVG 2 原有 CSS 几何属性级联测试保留，确保新限制只作用于 SVG 1.1。
+- 当前代码提交：`7308cb4a`（版本边界）、`38fe7d1e`（适用范围回归）、`9f162d14`（命名空间测试修正）、`a516f06c`（circle/ellipse 渲染级回归）。均在 main。
+- CI：之前 #19313 及本轮 #19314/#19315 在后续 push 后被取消；最新提交的工作流需继续观察，尚无 Test/Vet 成功证据。不能据此宣称测试通过。
