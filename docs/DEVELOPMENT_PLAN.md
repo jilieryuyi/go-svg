@@ -3159,3 +3159,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Re-run the parity test and inspect the first differing pixel if the transformed viewport mismatch remains.
 - [ ] The two stylesheet tests were previously changed to explicit `preserveAspectRatio="none"`; their continued failure report has not yet been independently verified against the latest commit.
 - **Status:** parity fixture corrected; no renderer behavior change and no Go test execution available. CI ignored.
+
+
+## DEV-263 — Make symbol viewport mapping explicit in external-gradient endpoint test (2026-12-23)
+
+- [x] Audited `TestUseExternalGradientPercentagesResolveInSymbolViewBox`: its `<symbol>` has `viewBox="0 0 8 8"` and is instantiated at 16×8, but omits `preserveAspectRatio`. SVG defaults to `xMidYMid meet`, so the square viewBox is centered in the wide viewport and the test's sample at x=15 lies outside the painted viewport content. The transparent pixel therefore does not establish a missing-gradient renderer defect.
+- [x] Added `preserveAspectRatio="none"` to that symbol fixture so its 8×8 viewBox intentionally maps across the full 16×8 instance viewport; the rightmost pixel now tests the 100% gradient endpoint rather than the default meet letterbox.
+- [ ] Run the focused symbol-gradient test to verify the corrected fixture and endpoint color.
+- [ ] Investigate `TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio/slice`: its current midpoint sample is purple (`#780087`) while the test expects red-dominant; derive the expected sample from the nested viewBox transform before changing renderer behavior or assertions.
+- [ ] Continue investigating the independent transformed percentage-geometry parity mismatch at (17,8).
+- **Status:** one test-fixture correction committed; no production renderer change and no Go test execution available. CI ignored.
