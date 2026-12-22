@@ -7317,12 +7317,18 @@ func cssCustomPropertyValueWithNode(n *svgNode, name string) (string, bool, *svg
 			// the author origin reaches the guaranteed-invalid initial value.
 			return "", false, nil
 		case "inherit", "unset":
+			if n.styleInheritanceBoundary {
+				return "", false, nil
+			}
 			return cssCustomPropertyValueWithNode(n.parent, name)
 		case "initial":
 			return "", false, nil
 		default:
 			return winner.value, true, n
 		}
+	}
+	if n.styleInheritanceBoundary {
+		return "", false, nil
 	}
 	return cssCustomPropertyValueWithNode(n.parent, name)
 }
