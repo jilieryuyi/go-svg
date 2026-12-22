@@ -1,3 +1,11 @@
+## L2325 — DisplacementMap subregion/interpolation test correction (2026-12-22)
+
+- Corrected TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions: the sample at x=2 reads SourceGraphic outside Filter region [2,6), so it must be transparent under the renderer's Filter-region input clipping contract. Kept the x=3 interior map assertion.
+- Corrected TestSVGFilterDisplacementMapFractionalScaleAtMapSubregionEdge by explicitly selecting sRGB interpolation; its expected fractional displacement is calculated from the unlinearized #bf0000 channel, whereas the SVG default is linearRGB.
+- Commit: 3d5c97bbe17a18b35799601659aefdaff6dbc940. No production code changed for these two mismatches.
+- Nested nonuniform-scale/rotation timeout remains unclassified: supplied stack truncation contains no useful hot-path frame, and 10s is the package-wide test deadline. Need isolated reproduction/full stack before optimization.
+- No Go tests, vet, gofmt, race, fuzz, or benchmarks were run. No pass claim; CI ignored.
+
 ## L2324 — DisplacementMap test-fixture correction (2026-12-22)
 
 - Updated the existing displacement tests in filter_test.go: the disjoint-input case now gives the red source flood a result name and explicitly binds it to feDisplacementMap in; the partial-region case uses a neutral vertical G channel (map #ff8080, selectors R/G) so the asserted motion is horizontal only.
