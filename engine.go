@@ -13629,6 +13629,11 @@ func renderTree(root *svgNode, dst *image.RGBA) (float64, float64, error) {
 // embedded-resource accounting is shared.
 func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporarySurfaceBudget) (float64, float64, error) {
 	if root == nil { return 0, 0, nil }
+	if sharedBudget != nil {
+		// Also cover nested/embedded SVG documents parsed during rendering, not
+		// only the top-level document parsed by Render.
+		assignSVGVersion(root, sharedBudget.svgVersion)
+	}
 	// A zero root viewport dimension disables rendering even when a viewBox
 	// is present. Negative dimensions are invalid CSS sizes and are ignored
 	// by rootSVGIntrinsicSize rather than becoming negative viewport extents.
