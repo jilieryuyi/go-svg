@@ -1713,3 +1713,11 @@ CI is fully ignored and is not a validation gate.
 - [ ] 定向运行 Pattern CSS transform 与 BackgroundAlpha filterRes 两项测试，确认回归结果。
 - [ ] 独立运行 `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`，并与整包 `-timeout 10s` 结果区分；若单测超时，再分析采样 lattice 尺寸和卷积工作量。
 - 状态：源码与测试夹具/诊断已提交；本地 Go 测试未执行，运行时验收待完成。CI 忽略。
+
+## DEV-113 — 多层嵌套 SVG viewport + filterRes Pattern 比较一致性（2026-12-22）
+
+- [x] 对照二至六层用例的比较策略：三至六层已使用 `filterRasterPixelsWithinTolerance(..., 4)`，仅二层仍使用逐像素严格相等。
+- [x] 将二层 nested-vs-flattened 比较统一为每通道最大差值 4；保留独立的图案内部颜色、非空绘制和视口外完全透明断言，不放宽几何边界语义。
+- [ ] 定向运行二、三、四层用例，确认边缘采样差异在既有容差内且内部/外部断言仍严格成立。
+- [ ] 对四层用例独立使用更长 timeout 测量耗时；当前 `-timeout 10s` 是整个测试二进制的总时限，完整堆栈未显示该测试内部死锁。
+- 状态：比较策略修正已提交；Go 测试未执行，运行时验收待完成。CI 忽略。
