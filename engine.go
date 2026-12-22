@@ -11914,11 +11914,28 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units=="" || units=="userSpaceOnUse" {
-			// userSpaceOnUse is resolved in the referencing element's current
-			// user coordinate system, before the referencing element's own
-			// transform and geometry placement. The target's transform and a
-			// <use>'s x/y are applied to its painted instance, not to this clip.
-			// clipBase therefore remains the incoming parent transform m.
+			// The clip is attached to the referencing element. Its transform
+			// property and <use> x/y placement therefore move the clip and the
+			// referenced paint together. Match renderNodeContent's composition:
+			// parent matrix, element transform, then use geometry translation.
+			targetStyle := styleForWithBudget(n, parent, budget)
+			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
+				rootComputedFontSizeWithBudget(n, budget), budget, parent, floatBounds{}, false)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			clipBase, transformErr = multiplyFiniteMatrices(m, targetTransform)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			if n.name == "use" {
+				useX := svgViewportCoordinate(svgUseGeometryAttribute(n, "x"), 0,
+					parentViewportWidth, svgViewportOriginX(budget), targetStyle.fontSize,
+					rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
+				useY := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0,
+					parentViewportHeight, svgViewportOriginY(budget), targetStyle.fontSize,
+					rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
+				usePlacement := matrix{a: 1, d: 1, e: useX, f: useY}
+				clipBase, transformErr = multiplyFiniteMatrices(clipBase, usePlacement)
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			}
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		// Render the target without reapplying its own clip-path. Descendant
