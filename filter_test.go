@@ -64347,7 +64347,7 @@ func TestValidateFilterImageDataURIEmbeddedSVGAttributePreservesBase64Payload(t 
 	mediaType, payload, base64Encoded, err := parseSVGDataURIHeader(href)
 	if err != nil { t.Fatalf("parse feImage data URI header: %v", err) }
 	if mediaType != "image/svg+xml" || !base64Encoded { t.Fatalf("parsed data URI header = (%q, base64=%v)", mediaType, base64Encoded) }
-	if strings.ContainsAny(payload, "\\r\\n") {
+	if strings.ContainsAny(payload, "\r\n") {
 		t.Fatalf("XML attribute parser inserted line breaks into Base64 payload: %q", payload)
 	}
 	if err := validateFilterImageDataURI(href); err != nil {
