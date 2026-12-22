@@ -5848,3 +5848,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 本次反馈的三个测试名及像素坐标与修复前报告完全一致。远端 `main` 当前 HEAD 为 `be9b7ff83a1498b38b76def8106c32b90d874cb6`，其提交链包含生产修复 `122354c410325d2698b59676eff4f5b103cf458c`；当前 `engine.go` 仍保留 default/userSpaceOnUse 分支 `clipBase = m`。
 - 未再做第二次猜测性代码修改：当前源码已不包含导致 clip 双重偏移的 host transform / use x-y 叠加。重复错误暂时不能归因于当前远端代码；可能是本地 checkout 未同步，也可能是测试使用了不同源码树或构建产物。没有测试运行器 HEAD 信息，尚不能定论。
 - 下一步先在实际运行测试的目录执行 `git rev-parse HEAD`，并在同一 checkout 重跑三个指定测试。如果 HEAD 早于 `122354c`，先同步 main；若 HEAD 已包含该修复仍失败，再分别对 clip mask 和 instance layer 加临时矩阵/像素诊断。当前会话未执行 Go 测试，DEV-242 仍未验证完成。忽略 CI。
+
+
+## DEV-242 标准语义纠正 — SVG 2 的 <use> x/y 会影响 host userSpaceOnUse clip（2026-12-23）
+
+- 重新核对 SVG 2 §5.5.2 后，纠正此前判断：项目默认 `SVGVersion2`；SVG 2 明确规定 <use> 的 x/y 是作用于 <use> 元素自身的补充变换，并影响该元素上的 userSpaceOnUse clip/mask/filter 坐标系。规范：https://www.w3.org/TR/SVG/single-page.html#UseLayout。
+- 因此正确矩阵顺序是：父矩阵 × host transform list × <use> x/y supplemental translation。此前提交 `122354c` 将矩阵退回父矩阵的改动不符合默认 SVG 2 语义，现已由 `357fa2e67eb00f41dd37519bf2a708966cf0cbd2` 恢复正确组合；objectBoundingBox 分支不变。
+- 发现原三个显式参考用例的 clip geometry 使用了 viewport/world 坐标，却没有在参考图形上表达 <use> 的 x/y 变换，导致参考图本身与 SVG 2 语义不等价。现已把 clip geometry 调整为实例局部坐标，并在 reference SVG 上显式应用相同 transform+x/y 顺序。修改集中在既有 `use_test.go`，未新增测试文件。
+- 测试夹具提交：`091d0eb0f91073b32689bdb0dd25883cd0c91282`、`dbc85c9a153b30cbf3c2bb31e3d76d4245b662be`、`d69d3437c38f7056ab5b3db1daacfe4156f84b43`。
+- 状态：生产逻辑和测试 oracle 已按 SVG 2 规范修正；尚未运行 Go 测试。当前环境无法解析 github.com，不能 clone 本地仓库，故不能宣称测试通过。下一步在最新 main 执行三个指定用例、相邻混合单位/非交换变换用例及全量测试。忽略 CI。
