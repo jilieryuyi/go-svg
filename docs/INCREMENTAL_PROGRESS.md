@@ -4881,3 +4881,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 1,094 个失败用例是当前整包失败记录，不代表 1,094 个独立根因。按最早可复现的共同根因聚类修复，不放宽像素断言。
 - 验证：本轮完成源码/测试静态复核，未运行 Go 测试、vet 或 race；不声称修复通过。按用户要求忽略 CI 结果。
 - 计划状态：feImage currentColor 缺陷重新打开（In progress）；ConvolveMatrix 独立性能确认待执行（In progress）；Filter Effects 整体协议覆盖仍按 P3 继续推进。
+
+
+## 2026-12-22 — DEV-097：校正 Lighting 指数幂与 Specular Alpha 测试预期
+
+- Spotlight 失败：`svgFilterSpotLightFactor` 使用 `math.Pow(max(0, cosine), focusExponent)`。当前 fixture 的 cosine 为 `sqrt(0.5)`，指数 0.5 的正确结果应为 `math.Pow(math.Sqrt(0.5), 0.5)`（约 0.840896415），原测试误写成 `sqrt(0.5)`。仅修正 `filter_test.go` 的 oracle，不改生产算法；保留指数 0、129 和大负有限值边界。
+- 部分重叠 Lighting 失败：Diffuse Lighting 在输出栅格区域内应为不透明；Specular Lighting 的 alpha 来自高光强度（最大 lighting RGB），合法结果可以是 0 到 255 之间的部分透明值。测试改为按 primitive 区分：Diffuse 仍要求 alpha=255；Specular 在输入/输出重叠区域要求 alpha 非零；区域外仍要求透明。不把 Specular 错误强制为不透明。
+- Pattern + Clip + Mask 超时：当前堆栈是包级 `-timeout 10s` 报警，目标子测试运行时间显示 0s，尚无证据证明该子测试独立超时或死锁。保留 FillPaint/SourceGraphic 像素等价断言，后续单独使用较长 timeout 执行并在确有慢点时再 profile。
+- 测试仍集中在既有 `filter_test.go`，未新建测试文件。
+- 提交前验证状态：源码与测试预期静态核对；本环境未执行 Go 测试。CI 结果按用户要求忽略，不宣称通过。
+- 计划状态：两个测试预期修正已准备提交；Pattern/Clip/Mask 独立性能确认待执行；Lighting 生产实现暂不改动，等待真实回归证据。
