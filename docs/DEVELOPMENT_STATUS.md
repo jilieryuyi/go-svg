@@ -1367,3 +1367,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Fix: changed the first `clipBase, transformErr = multiplyFiniteMatrices(...)` in the `userSpaceOnUse` branch to a short declaration `:=`. `clipBase` already exists in the enclosing scope, so it is reassigned while `transformErr` is declared locally for this branch and remains available for the subsequent `<use>` placement composition.
 - Commit: `5f3435d354ff5c9fe5756a1c45a967ff97a753ed`.
 - Status: reported compile error corrected in source; compilation and tests have not been run in this environment. Next check: `go test . -run '^(TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping|TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection|TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection)$' -count=1 -v -timeout 120s`, then relevant regressions and full suite. CI remains ignored.
+
+
+## DEV-239 follow-up — prevent clipBase shadowing — 2026-12-23
+
+- Re-audited commit `5f3435d` rather than treating the previous compile-fix explanation as sufficient. Its `clipBase, transformErr := ...` short declaration was inside the `else if` branch: although it introduced a new branch-local variable and compiled in principle, it shadowed the outer `clipBase`. That would discard the host element transform before the later ClipPath rasterization.
+- Corrected this by calculating into `transformedClipBase` and assigning it to the outer `clipBase`; the `<use>` placement multiplication similarly uses `placedClipBase` before assigning back. This avoids both shadowing and reliance on the ambiguous `transformErr` name.
+- Production commit: `292ccf10cc8a27ba110b7dce64679849d4121435`.
+- Plan follow-up commit: `e3d2ce91efb1d20b145d7ceb7da1a6dceeaedb9a`.
+- Validation: no Go compiler or tests executed in this environment. The reported build error is addressed structurally, but must be confirmed with a local focused test. Then run the three DEV-239 pixel tests and sibling/mixed-unit clip tests. CI remains ignored.
