@@ -43765,12 +43765,15 @@ func TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit(t *testing.T) {
 		return out
 	}
 	percentEncode := func(data []byte) string {
-		var out strings.Builder
-		out.Grow(len(data)*3)
-		for _, b := range data {
-			fmt.Fprintf(&out, "%%%02X", b)
+		const hex = "0123456789ABCDEF"
+		encoded := make([]byte, len(data)*3)
+		for i, b := range data {
+			j := i * 3
+			encoded[j] = '%'
+			encoded[j+1] = hex[b>>4]
+			encoded[j+2] = hex[b&0x0f]
 		}
-		return out.String()
+		return string(encoded)
 	}
 
 	limit := maxFilterImageDataBytes
