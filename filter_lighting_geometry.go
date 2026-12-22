@@ -407,7 +407,7 @@ func validateSVGFilterSpotLight(spotExponent float64, limitingCone *float64, lig
 	if !finiteMatrixValue(spotExponent) {
 		return fmt.Errorf("invalid SVG spot-light focus exponent")
 	}
-	if limitingCone != nil && (!finiteMatrixValue(*limitingCone) || *limitingCone < 0 || *limitingCone > 180) {
+	if limitingCone != nil && !finiteMatrixValue(*limitingCone) {
 		return fmt.Errorf("invalid SVG spot-light limiting cone angle")
 	}
 	if _, _, ok := svgFilterVectorDirection(target, light); !ok {
@@ -546,15 +546,19 @@ func svgFilterSpotLightFactor(light, target, surface svgFilterVector3, focusExpo
 		return 0, nil
 	}
 	if limitingConeAngle != nil {
-		if !finiteMatrixValue(*limitingConeAngle) || *limitingConeAngle < 0 || *limitingConeAngle > 180 {
+		if !finiteMatrixValue(*limitingConeAngle) {
 			return 0, fmt.Errorf("invalid SVG spot-light limiting cone angle")
 		}
-		minimumCosine := math.Cos(*limitingConeAngle * math.Pi / 180)
+		// SVG 1.1 defines limitingConeAngle as an unrestricted <number>.
+		// Reduce degrees before converting to radians so every finite value,
+		// including very large magnitudes, remains safe for trigonometry.
+		normalizedAngle := math.Mod(*limitingConeAngle, 360)
+		minimumCosine := math.Cos(normalizedAngle * math.Pi / 180)
 		// cos(pi/2) is a small positive floating-point residue, but the
 		// mathematical threshold at exactly 90 degrees is zero. Normalize
 		// this cardinal-angle case instead of adding a broad epsilon that
 		// could incorrectly admit samples just outside narrow cones.
-		switch *limitingConeAngle {
+		switch normalizedAngle {
 		case 0:
 			// Independently normalized but exactly collinear vectors can
 			// produce a dot product a few ULPs below one. Keep the zero-angle
