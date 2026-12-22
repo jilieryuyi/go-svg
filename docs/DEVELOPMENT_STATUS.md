@@ -136,3 +136,11 @@ Last updated: 2026-12-22
 - Commits: `e51791f` (mask XML hint), `9e9f128` (presentation-origin sentinel), `e76c021` (DEV-076 plan), `06d7d9c` (flattened clip fixture), `b94b14d` (plan checkpoint).
 - Static source and fixture review completed on main. Runtime Go tests were not executed in this environment; no test pass is claimed. CI is ignored.
 - DEV-076: mask-type cascade correction 100%; flattened clip fixture correction 100%; data URI parser source audit 100%; focused runtime and full-suite validation pending.
+
+## DEV-077 update — ClipPath/use shared-depth preflight correction (2026-12-22)
+- `engine.go`: moved `enterSVGReferenceStackWithBudget(clipStack, ref, budget)` from the post-preflight raster setup to immediately after ClipPath resource eligibility checks. It now remains active while objectBoundingBox target geometry and transforms are resolved, so nested `<use>` traversal consumes the combined reference budget before any expensive expansion.
+- The same deferred scope spans surface allocation, unclipped target rendering, clip geometry rendering, and resource-level clip intersections; all early errors unwind the ClipPath map and active-reference counter.
+- Reviewed the current main test fixtures: the sibling check compares exact opaque `#20c040` (the authored green is G=192), and the over-limit test uses valid direct basic-shape clip geometry plus a target-side nested use chain. If a local run still reports the old threshold/fixture behavior, sync the latest main test file before interpreting it as a production regression.
+- Commits: `4aecf29` (initial scope relocation), `5af046f` (scope moved ahead of geometry preflight).
+- Static source/test review completed. Go tests were not executed in this environment; no pass is claimed. CI ignored.
+- DEV-077: production scope correction 100%; source-level regression-fixture audit 100%; focused and full runtime validation pending.
