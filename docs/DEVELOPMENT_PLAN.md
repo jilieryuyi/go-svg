@@ -1089,6 +1089,16 @@
 - DEV-046 状态：失败集整理 100%；生产根因定位 25%；最小复现 0%；生产修复 0%；CI 验证 0%。CI 失败不阻断其他 SVG 协议模块的覆盖推进。
 
 
+## CI 结果补充 — Run #19293（2026-12-22）
+
+- Run #19293 / ID `50930106871` / SHA `47d906e37ea79f3a42e4e2c07fea18cfa491d25b` 已完成：Go Test **failure**，Go Vet **success**；诊断 artifact ID `17494186603`。
+- Background 失败仍集中在 affine nested SVG + filterRes、窄区域 nested feImage 快照污染、多层 Background scope、Pattern cache generation/identity、失败后重试资源回滚等场景。
+- 该 SHA 只包含 DEV-045，不包含 DEV-047；因此不能用此轮结果验收 DEV-047，也不能把上述失败归因于 DEV-047。
+- DEV-045 的单独仿射采样测试是否通过，需从该 artifact 的完整 `go-test.log` 中单独核对；即使单测通过，也不代表 nested SVG 端到端行为符合规范。
+- 当前准确验收目标转为 Run #19295（ID `50931356236`，SHA `10352e60ad5f71b435a49086385647b3eb8a6a17`），截至本记录时仍 Pending、尚无 runner job。
+- Background/filterRes 端到端问题保持 P0 未解决；DEV-047 保持“生产修改已提交、CI 待验证”。
+
+
 ## DEV-047 — Background capture：非隔离容器的失败原子性（P0）
 
 - 根因：`renderNodeWithBackgroundCapture` 对非隔离、accumulate 且不含 Background filter 的 `g/svg` 容器提前直接调用 `renderNode`。这使容器内已成功绘制的前序子节点在后续子节点失败前就写入调用方 dst，违反“容器失败不得发布部分像素”的提交边界。
