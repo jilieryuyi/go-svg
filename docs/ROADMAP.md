@@ -3359,3 +3359,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **回归：** 在既有 svg2image_test.go 集中增加表驱动语法矩阵，以及端到端像素等价用例，验证非法 CSS 坐标声明不会覆盖有效 XML 属性。
 - **状态：** 实现 100%；回归用例编写 100%；本轮未执行本地 Go 测试/格式化/竞态/模糊测试，未获得独立渲染器对照；因此运行验收与规范接受仍未完成。CI 结果按用户要求忽略，不查询、不记录、不作为门槛。
 - **后续：** DEV-063 审计 SVG 2 geometry properties 的全部元素适用矩阵与 XML/CSS 双通道；重点检查 width/height、x/y 在 svg、image、foreignObject、rect、use、symbol 的版本边界，以及百分比/负值/auto 的 computed/used-value 一致性。仅在规范和源码共同证明存在缺陷时修复。
+
+
+## L2659 — DEV-208：修复 filterRes 下 feConvolveMatrix 的 KUL 采样相位（2026-12-22）
+
+- 用户报告：省略 kernelUnitLength 与显式 0.5 在 filterRes="8 2" 下输出不一致；各向异性 filterRes/KUL 用例在边缘像素得到透明值；另有 -timeout 10s 超时。
+- 根因：显式 KUL 路径始终把独立 lattice 锚定到设备像素中心。当 userToRaster × primitiveUnitMatrix × KUL 的有效 lattice 基恰好为单位 raster 像素时，这个锚点可能落在 filterRes 栅格像素中心之间，导致输入/输出双线性重采样错相位；而省略 KUL 路径直接在原 filterRes raster 上卷积。
+- 修复：当有效 KUL lattice 的二维线性基矩阵等于单位 raster 像素基（容差 1e-12）时，将 lattice anchor 设为当前卷积输入 raster 的首个像素中心；其余粗采样、各向异性和 affine lattice 继续使用设备像素中心锚点，避免改变既有设备空间采样对齐策略。
+- 回归：在现有 filter_test.go 增加单位有效基的像素中心相位测试；保留 TestSVGConvolveFilterResDefaultsKernelUnitLengthToRasterPixel、TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes 和 affine public-render 用例作为端到端回归。
+- 超时判断：用户提供的堆栈只有 testing alarm，没有活跃 renderer 栈；-timeout 10s 是整个 package 测试进程的总时限，不能据此认定 affine 用例自身死循环。本轮不改生产算法规避超时；需单独定向运行该用例并使用更长 timeout 获取证据。
+- 状态：生产修复与回归用例已写入；本环境未运行 Go 编译/测试/gofmt；三个用户报告用例的运行验收仍待用户环境确认。CI 完全忽略。
