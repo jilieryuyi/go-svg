@@ -15629,16 +15629,17 @@ func TestSVGFilterDisplacementMapReleasesLinearMapWhenMapAllocationFails(t *test
 	// a fresh budget with room for SourceGraphic plus the primitive output to
 	// independently verify that the sRGB path needs no conversion scratch.
 	filter.attrs["color-interpolation-filters"] = "sRGB"
+	retryBaseline := int64(maxTemporarySurfacePixels) - 8
 	retryBudget := &temporarySurfaceBudget{
-		usedPixels: int64(maxTemporarySurfacePixels) - 8,
+		usedPixels: retryBaseline,
 		filterStack: make(map[string]bool),
 	}
 	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), retryBudget, "displacement-second-input"); err != nil {
 		t.Fatalf("sRGB feDisplacementMap retry after map allocation failure = %v", err)
 	}
-	if got := retryBudget.usedPixels; got != int64(maxTemporarySurfacePixels) - 8 {
-		t.Fatalf("temporary pixels after sRGB displacement retry = %d, want baseline %d", got, retryBudgetBaseline)
+	if got := retryBudget.usedPixels; got != retryBaseline {
+		t.Fatalf("temporary pixels after sRGB displacement retry = %d, want baseline %d", got, retryBaseline)
 	}
 	if len(retryBudget.filterStack) != 0 {
 		t.Fatalf("filter recursion stack after displacement retry = %v, want empty", retryBudget.filterStack)
