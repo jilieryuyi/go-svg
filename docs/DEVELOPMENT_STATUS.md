@@ -1090,3 +1090,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - `filter_test.go` 提交 `57851ee03175946a78ce248f7beb3cca7783f10c`：半透明绿色输出在 `image.RGBA` 中以预乘 alpha 保存，`RGBAAt` 得到 G=128/A=128 符合 50% alpha；测试改用 `color.NRGBAModel.Convert` 后检查直通绿色通道为 255、alpha 约 128，不更改生产像素算法。
 - 混合深度测试堆栈仅显示测试进程触发 `-timeout 10s`，截断内容没有定位到循环或具体函数。应单独用 2m 超时执行并保留完整堆栈，避免把测试总超时直接判成代码死锁。
 - 尚未执行本地 Go 测试。源码/断言修复提交不代表测试通过；协议覆盖率不变。CI 完全忽略。
+
+## DEV-213 — 仿射光照边界与 Specular Alpha（2026-12-22）
+
+- filter_lighting_geometry.go：
+  - 提交 e029c38a0fc1f6cee4dd3cfb582bd167f9302735 增加仿射采样格斜边界处理：当相对边同时越界时，不再误用八种轴对齐 Sobel 表之一，而是对有效的 3×3 格点拟合局部高度平面。
+  - 提交 a67261ed806e62ea5eff54a9db845c2bb2b53c62 修正拟合行列式变量遮蔽，保留仿射矩阵行列式。
+  - 提交 2d4d777e8a72d1550e67d9061a1bcba2dcfe41fc 保留 Sobel 线性坡度二倍增益，避免法线斜率减半。
+- filter_lighting_specular.go 提交 71a7b0af907c86d04bad0969b80e2f95963ba259：直接渲染路径不再将规范的 S_r/S_g/S_b 再乘一次 S_a。
+- filter_lighting_render.go 提交 46f03eafa36e024271df2f6157cef62353e3287e：仿射 lattice 渲染路径同步修复双重预乘。
+- TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion 的 panic 只证明整个测试进程达到 -timeout 10s 时该子测试正在运行；日志没有显示它单独耗时 10 秒或出现循环栈。测试矩阵含多组变换/光照/背景输入，需单独运行 2m 定向测试确认。
+- 本轮没有本地 Go 执行环境，未运行定向或全量测试；不得据提交宣称通过。协议覆盖率不变。CI 完全忽略。
