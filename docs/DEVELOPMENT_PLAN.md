@@ -2509,8 +2509,8 @@ CI is fully ignored and is not a validation gate.
 
 - [x] 盘点现有 displacement-map 测试矩阵：四通道选择及默认值、无效参数、部分/零 alpha 与 RGB 解除预乘、sRGB/linearRGB 级联、双线性采样、透明边缘、输入/输出子区域、负 scale、非零 raster origin、旋转/反射/剪切/非均匀缩放、filterRes 与视口裁剪均已有分组覆盖。
 - [x] 确认现有 TestSVGFilterDisplacementMapAnisotropicFractionalFilterResMatchesOffset 已覆盖剪切 CTM + 非整数 filterRes；TestSVGFilterDisplacementMapComposesTargetTransformThroughRender 覆盖非均匀缩放 CTM，但没有显式 filterRes。二者不可互相替代。
-- [ ] 在现有 filter_test.go 中补充一个 public-Render 组合回归：非均匀缩放/旋转 CTM + anisotropic fractional filterRes + 常量位移图，并与等价 feOffset 逐像素比较；保持现有测试文件，不新增测试文件。
+- [x] 在现有 filter_test.go 追加 public-Render 组合回归 TestSVGFilterDisplacementMapAffineTargetAnisotropicFilterResMatchesOffset：非均匀缩放+剪切 CTM、anisotropic fractional filterRes、常量位移图，与等价 feOffset 逐像素比较；未新增测试文件。提交 7e6103c0e9995841d97da29da2c731ac62e9d913。
 - [ ] 审查该组合路径中 svgFilterRasterMatrix、convolvePrimitiveUnitMatrix、displacementMapRGBAWithTransform 的向量坐标契约；仅在回归能区分出实际偏差时修改生产代码。
 - [ ] 在可执行 Go 环境运行该定向测试及 displacement-map 相关测试组；未运行前不标记运行验证完成。
-- **状态**：现有测试矩阵静态盘点完成；新增组合回归 0%；生产缺陷确认 0%；运行验证 0%。不增加整体 SVG 协议覆盖率。
+- **状态**：现有测试矩阵静态盘点完成；组合回归已提交（100%）；生产缺陷确认 0%；本地运行验证 0%。不增加整体 SVG 协议覆盖率。
 - **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
