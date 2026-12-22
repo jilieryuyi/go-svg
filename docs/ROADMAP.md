@@ -3147,3 +3147,8 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - The same `$WORK\\b001\\_pkg_.a` write failure recurred. It is a local build-environment blocker before test execution, not an SVG regression. Do not change production code, remove tests, or weaken assertions to address it.
 - Require actual PowerShell diagnostics from the test-running session (`go env GOCACHE GOTMPDIR`, `[IO.Path]::GetTempPath()`, `%TEMP%`/`%TMP%`, and filesystem volume free space), then relocate `GOTMPDIR` to a writable volume with adequate capacity and verify the setting in that same session before testing.
 - Environment diagnosis, remediation, compilation, and tests remain pending; no SVG coverage progress is claimed. CI is ignored.
+
+## L2651 — DEV-197：repeat report without local volume diagnostics
+
+- The same compiler `$WORK\\b001\\_pkg_.a` disk-full failure was reported again. Earlier plan entries already describe the `GOTMPDIR` relocation; no PowerShell diagnostics have been returned, so the actual temp volume and free capacity remain unknown.
+- No safe repository-side source change can resolve an exhausted local build volume. Await the temp path and free-space output before choosing a target drive or performing any cleanup. No test success or SVG coverage increase is claimed; CI remains ignored.
