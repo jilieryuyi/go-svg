@@ -4505,3 +4505,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：`46b50fc4bd4476612578d4c87af8406618eb4a96`。
 - 16×2×3×2 的 SVG feBlend 集成矩阵仍出现 10s 超时，待独立计时并取得完整堆栈；没有证据表明是死锁或单一 mode 失控。
 - 验证：未运行 Go 测试，不报告通过；CI 忽略。
+
+
+## 2026-12-22 — DEV-087：修复 foreignObject XHTML 内嵌 SVG 未委托渲染
+
+- `engine.go`：foreignObject 布局树识别 XHTML namespace 下的 `<svg>` 为嵌套 SVG 集成点。委托渲染期间将该 SVG 子树中继承 XHTML namespace 的节点临时提升为 SVG namespace，保留显式外部扩展 namespace，并在渲染结束后恢复原状态。
+- 该缺陷导致 nested SVG 完全没有绘制，像素上只剩 XHTML 容器绿色背景；因此同时解释 `currentColor` 蓝色像素缺失与 host clipPath/mask 交集红色像素缺失。
+- 代码提交：`bc84ee4e55217405fe32a667dcd597eb6e8011e0`。
+- `engine_viewport_test.go`：交替引用链超深度 fixture 从 53 层收敛到刚好越过 256 深度的 52 层，减少不必要的引用/滤镜/Pattern 工作。提交：`cbbeba9b2a90aa85272d847e18f97793fe494373`。
+- 交替引用链超时仍待独立验证；减少一层仅为避免冗余 fixture，不视为性能问题已解决。
+- 验证：本轮未运行 Go 测试，不报告通过；CI 忽略。
