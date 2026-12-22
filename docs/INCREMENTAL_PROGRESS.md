@@ -4997,3 +4997,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 对报告的 (157,82) 差异保持原有 4 通道容差，不放宽断言。当前 main 上 helper 的比较为 `<= 4`，而日志展示的差值恰为 4；这两者理论上不应失败，需对照执行端源码版本继续查证。
 - 本轮未运行本地 Go 测试，不宣称超时或像素差异已解决；CI 忽略。
 - 计划状态：扫描范围优化 100%；新增单元测试编写 100%；本地验证 0%；边缘差异根因确认 0%。
+## 2026-12-22 — DEV-109：普通 nested viewport 扫描优化
+
+- 发现 DEV-108 只覆盖 `hasClipRect` 分支。常规 nested `<svg>` 走 `compositeNestedSVGViewport`，该函数仍遍历完整高分辨率 surface，并对每个非透明像素做边界检测/4×4 超采样。
+- 现已在普通 viewport 合成入口复用 `nestedSVGViewportDeviceBounds`，把像素遍历限制到变换 viewport AABB；保留原有 4×4 超采样与精确逆变换，不改变边缘覆盖公式。
+- 修正三层 filterRes 对比：此前使用 exact `color.Color` 相等，和四层/五层使用的 4 通道单位容差不一致。统一使用既有 `filterRasterPixelsWithinTolerance(..., 4)`，仍保留 viewport 外部必须完全透明、内部必须有可见 lime 的断言。
+- 本轮未执行本地 Go 测试，不宣称 1014 个失败已解决；需要聚焦运行三至六层用例并检查实际耗时。CI 忽略。
+- 计划状态：普通 viewport AABB 优化 100%；三层边缘容差一致化 100%；本地验证 0%；超时根因验收 0%。
