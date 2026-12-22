@@ -1625,3 +1625,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 运行 `TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext` 和相关 preserveAspectRatio 用例。
 - [ ] 核实运行环境 checkout 包含提交 `5178992`；此前重复的完全相同像素结果不能证明最新克隆代码已执行。
 - 提交：`5178992`。未运行 Go 测试。
+
+## DEV-093 — filterRes 下深层嵌套 viewport / Pattern 边缘一致性（2026-12-22）
+
+- [x] 收集四层、五层、六层失败用例；确认四层和五层首个差异均位于目标左边界外一像素（x=157 / x=313），像素差异为扁平路径 alpha=4、嵌套路径 alpha=0。
+- [x] 检查 filterRes 双向重采样：`resampleFilterSurfaceToRaster` 与 `resampleFilterSurfaceToDevice` 均采用边缘夹取和双线性采样。
+- [x] 检查嵌套 SVG viewport：`renderNode` 在 filter SourceGraphic 子树中通过 `compositeNestedSVGViewport` 做 4×4 覆盖率裁剪；嵌套 viewport 变换由 `renderNodeContent` 逐层累积。
+- [ ] 对比 nested 与 flattened 的 filterRes raster 输入，在 resample 前记录边界像素及 userToRaster/rasterToUser 矩阵，确定 4/255 像素来自几何抗锯齿还是 viewport clip。
+- [ ] 检查四层/五层/六层用例单独运行耗时；区分整包 10 秒 timeout 与六层用例自身性能问题。
+- [ ] 基于差异来源修复变换/覆盖率或重采样边界，并保留完整像素一致性断言。
+- 状态：调查中；本轮未修改渲染算法，避免凭单个输出像素猜测并破坏 SVG clipping 语义。
