@@ -2176,3 +2176,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Reproduce `TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits` alone with `-count=1 -v -timeout 60s` on the exact local checkout after syncing `main`. If it still stalls, capture the complete goroutine dump (especially the running goroutine stack, not only the testing alarm header) and CPU profile; identify the hot frame before changing Pattern transforms/cache logic.
 - [ ] Run `TestConvolveMatrixKernelUnitLengthLatticeEdgeModes` alone after syncing `main`, then run the full suite with `-timeout 120s`.
 - Status: source discrepancy established for the repeated KUL report; Pattern path statically traced but no reproducible hot frame supplied. No speculative production change. Runtime validation pending; CI ignored.
+
+
+## DEV-161 — Repeated stale KUL assertion and affine-target convolution timeout (2026-12-22)
+
+- [x] Verify current `main` source for `TestConvolveMatrixKernelUnitLengthLatticeEdgeModes`: the `wrap`/`mirror` assertion expects `{R: tc.want, G: tc.want, B: tc.want, A: 255}` and emits `want opaque channel`. The supplied report still says `want channel`, confirming the test runner is executing a checkout predating the already committed correction; do not alter the corrected assertion again.
+- [x] Inspect `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`: the fixture renders a 32×24 output three times (two deterministic anisotropic renders and one unit-length comparison), with a 3×1 kernel. The test itself does not establish an unbounded kernel loop or large requested output.
+- [ ] Sync the local checkout to `main` and run `TestConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` alone with `-count=1 -v -timeout 60s`.
+- [ ] If isolated execution exceeds 60s, capture the complete goroutine dump including the running test goroutine's active renderer frame, and capture a CPU profile. Inspect actual filter-surface bounds and temporary-surface budget before changing affine lattice/resampling logic.
+- [ ] Run `TestConvolveMatrixKernelUnitLengthLatticeEdgeModes` alone after syncing; then run `go test ./... -count=1 -timeout 120s`.
+- Status: stale-source mismatch confirmed for KUL assertions; affine test statically inspected, but the supplied timeout header shows `(0s)` and omits the active stack. No production change justified yet. Local runtime validation pending; CI ignored.
