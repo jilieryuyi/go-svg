@@ -2822,3 +2822,5 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - The objectBoundingBox depth test's `-timeout 10s` report is a package-wide alarm; it does not establish a test deadlock. Keep the test and isolate it with a longer timeout.
 - Test changes are grouped in `filter_test.go`; no production code changed.
 - Commit: `513e065`. Tests pending; CI ignored.
+
+- Follow-up: corrected the duplicate `G>=200` false-positive in the objectBoundingBox cycle sibling assertion to exact `#20c040`. Additional test-only commit: `ae40e9c`.
