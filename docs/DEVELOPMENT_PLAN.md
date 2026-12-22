@@ -2965,3 +2965,14 @@ CI is fully ignored and is not a validation gate.
 - [x] Confirmed the three reported pixel regression tests and the sibling/mixed-unit transform tests remain present in `use_test.go`; no extra test file is warranted.
 - [ ] Runtime acceptance remains pending: compile first, then run the three reported tests and the sibling/mixed-unit tests. Do not infer pixel correctness from source parity alone.
 - **Status:** source-order/coordinate-context parity audit complete; runtime validation pending; DEV-239 remains open. CI ignored.
+
+
+## DEV-240 — 修正混合坐标系 ClipPath 回归夹具的坐标与等价展开（2026-12-23）
+
+- [x] 审查 `TestUseSiblingInstancesIsolateMixedUnitHostClips`：第二个实例的 host clip 原始 x=21，再经过 use x=14 与 host transform translate(1) 后整体落在 x=38..46，与目标几何 x≈22..31 完全不相交；原测试却要求该实例在 x=24 可见。将第二个 clip 的局部 x 修正为 6，使变换后的 host clip 与目标 objectBoundingBox 子裁剪区域真实相交；同时将第一个可见探针从 (12,7) 调整到交集内部 (12,8)，第二个探针调整到 (26,9)。
+- [x] 审查 `TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms`：middle host clip 原始 x=23 又经过 translate(18,2)，被重复平移到目标几何右侧；将 clip 局部 x 修正为 5，使它与旋转后的目标实例处于同一局部坐标约定。
+- [x] 审查 `TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping` 的显式展开：原参考图把被引用 `<svg>` 的 x/y 提前搬到包围 `<g>` 的 transform 上，并把 host clip 宽度从 19/18 改成 28/27，改变了 clip-path 所属元素和坐标空间。修正为 clip 仍附着在展开的 use 对应 `<g>` 上，而被引用 `<svg>` 保留自身 x/y；host clip 尺寸与组合图一致。
+- [ ] 在 go-svg 根目录运行这三个测试以及 `TestUseThreeSiblingInstancesPreserveRepeatedAndDistinctMixedUnitClips`、`TestUseTransformListOrderPreservesMixedUnitClipGeometry`、`TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection`，确认像素等价与显式可见/透明探针。
+- [ ] 若定向测试通过，按串行方式执行 `go test -p 1 ./... -count=1 -timeout 10m`；对其余失败继续按真实首个失败和测试坐标空间逐项定位，不用猜测或放宽断言。
+- **状态**：三组夹具静态坐标审计与修正已提交；编译、定向测试、全量测试尚未运行；未修改生产渲染算法；协议覆盖率不增加。CI 完全忽略。
+- **提交**：`8b6c6b6a17349f2b344f654a75380eed24d61c67`、`b12208dcb79769632b5aa887f722d514955b5d82`。
