@@ -2478,3 +2478,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 已统一禁止 SVG 1.1 节点使用 SVG 2 CSS Geometry Properties，同时保留 XML 几何属性通道；补齐 rect/ellipse `rx/ry` XML 属性适用范围。
 - 已添加适用范围矩阵与实际像素等价测试，覆盖 circle、ellipse、rect 的 CSS 声明不覆盖 SVG 1.1 XML 几何属性；SVG 2 级联测试继续保留。
 - 代码提交：`7308cb4a`、`38fe7d1e`、`9f162d14`、`a516f06c`。CI 仍需针对最终 SHA 完成 Test/Vet 验证。
+
+
+## L2527 — SVG 1.1 / SVG 2 line geometry-property edition boundary (2026-12-22)
+
+- Audited the shared geometry-property path and found that line endpoint coordinates x1/y1/x2/y2 were consumed by `svgLineEndpoints` but omitted from the shared geometry key set and both applicability lists. This left SVG 1.1 vulnerable to CSS endpoint overrides and SVG 2 CSS endpoint properties inactive.
+- Added all four endpoint keys to the resolver, restricted CSS applicability to `line`, and retained XML geometry attributes for SVG 1.1. No unrelated shape/viewport behavior was changed.
+- Added grouped applicability and render-equivalence cases to existing `svg2image_test.go`; no new test file.
+- Commits: implementation `e4c1640aca47c60f1792c785d39448558e3712cb`; tests `3f08d8eca41791b2407de50eb6ba4e404a30a79c`.
+- Status: implementation 100%; regression authoring 100%; runtime/reference acceptance not assessed. No global SVG protocol coverage percentage is claimed.
+- Next: continue Geometry Properties applicability and value semantics across the complete SVG 2 element matrix, then audit SVG 1.1 line endpoint XML parsing/used values.
