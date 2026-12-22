@@ -5777,3 +5777,5 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 状态：模块身份问题已识别并记录；DEV-232 定向验证仍待正确仓库执行；无新增测试文件；无协议覆盖率提升；CI 忽略。
 
 - Commit record: `engine.go` coordinate fix `a6c34ba0b393de4a047a7e7349c798082310d492`; duplicate declaration cleanup `6c464e2699959d1a05bd6bd6d50b394804e23145`. GitHub source re-read confirms the final `objectBoundingBox` branch has one `targetStyle` declaration and the `userSpaceOnUse` branch leaves `clipBase=m`. No Go test execution was available here; status remains unverified.
+
+- Follow-up correction: when the <use> target is itself an `<svg>`, also compose that referenced viewport's x/y origin into the host clip matrix (without applying the target viewBox scale). This matches the explicit-reference fixture where the host clip is on a translated group surrounding the referenced SVG viewport. Commit: `c711f3c29e4672fdf07f020d2c093a6c2a601153`.
