@@ -1585,3 +1585,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 如单测仍超时，定位 lattice bounds、重采样或卷积热点后再优化。
 - [ ] 验证相关 affine/shear/rotation/reflection KUL 用例。
 - 不因 package-wide 10s alarm 直接放宽限制或修改几何语义。
+
+
+## DEV-089 — 修复 Background snapshot 发布路径的编译类型错误（2026-12-22）
+
+- [x] 将“从 budget 当前栈查找最近 new frame”与“从已捕获 parent frame 链查找最近 new frame”拆分为不同入口。
+- [x] `nearestBackgroundNewFrame(budget)` 保留现有调用语义，并委托给 `nearestBackgroundNewFrameIn(frame)`。
+- [x] `publishCurrentBackgroundSnapshot` 改为传入 `snapshot.parent` 到 frame-chain helper，消除 `*backgroundContext` 误传给 `*temporarySurfaceBudget` 的编译错误。
+- [ ] 运行 `go test ./... -run Test.*Background.*Snapshot -count=1`。
+- [ ] 运行 `go test ./... -count=1`（忽略 CI 状态，但本地测试仍应执行）。
+- 提交：`ccd8089`、`799e382`。本地未运行 Go 编译器，状态为代码修复已提交、构建待验证。
