@@ -1775,3 +1775,15 @@ CI is fully ignored and is not a validation gate.
 - 生产源码静态检查：Pattern CSS transform 的 computed cascade 已进入 `buildPatternTile`，采样路径在 `sampleWithBounds` 使用 transform inverse；Convolve KUL 路径按仿射 X/Y basis 分离 kernel step；BackgroundAlpha filterRes 路径对 backdrop alpha 使用与 BackgroundImage 相同的 resampler。
 - 本轮未改生产代码或测试 oracle，避免将不同版本日志误修为错误实现。未运行 Go 测试/gofmt；CI 不查询、不使用。
 - 下一步：先确保本地 `main` 与上述 HEAD 同步，再单独运行三个命名测试；BackgroundAlpha 失败需保留首个像素坐标与 RGBA，Convolve 使用至少 `-timeout 60s`。拿到同版本可复现结果后按根因修复。
+
+
+## DEV-119 — 重复失败日志与当前 main 测试基线再核验（2026-12-22）
+
+- 状态：**日志/源码版本差异确认；等待用户本地 HEAD 对齐后复测**
+- 当前基线：`9284281a6b1a94762c4b4321ef0d5b488217960d`。
+- Pattern：当前用例只遍历 x=5、6；报告仍为 x=1，故不是当前 main 该用例的失败位置。
+- BackgroundAlpha：当前 `Render` 在 `Options{Width:8, Height:5}` 下创建固定 `image.Rect(0,0,8,5)` 的 RGBA 输出；测试 helper 返回 `img.Pix`，因此两边成功渲染的长度均固定为 8*5*4=160。报告落入“output lengths differ”兜底分支，在当前源码与固定选项下不可达。此项同样确认测试源码/执行版本不一致，而不是可据此定位 filterRes 算法缺陷。
+- ConvolveMatrix：当前用例重复渲染三次 32×24 画布，堆栈在包级 10s 截止点显示子测试 0s。未单独执行的情况下仍不能认定死锁；全量测试耗时与单测耗时必须分开测量。
+- 本轮没有改生产实现或测试 oracle。避免在本地版本未对齐时制造无效修复。CI 不查询、不使用；当前环境未执行 Go 测试/gofmt。
+- 对齐后定向命令：`go test ./... -run '^TestSVGFilterSpatialPatternCSSCascadeTransform$' -count=1 -v -timeout 60s`；`go test ./... -run '^TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap$' -count=1 -v -timeout 60s`；`go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s`。
+- 对齐方式：先 `git fetch origin`，确认当前分支为 `main`，执行 `git pull --ff-only origin main`；随后 `git rev-parse HEAD` 应等于本记录基线或其后续提交。不要用 `reset --hard` 覆盖本地工作区。
