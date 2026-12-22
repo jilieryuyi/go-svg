@@ -1028,8 +1028,12 @@ func validateFilterSourceSubtree(n *svgNode, parent svgStyle, budget *temporaryS
 	children := n.children
 	if n.name == "switch" {
 		children = nil
+		var preferredLanguages []string
+		if budget != nil {
+			preferredLanguages = budget.preferredLanguages
+		}
 		for _, candidate := range n.children {
-			if !conditionalProcessingMatches(candidate, budget.preferredLanguages) {
+			if !conditionalProcessingMatches(candidate, preferredLanguages) {
 				continue
 			}
 			children = []*svgNode{candidate}
