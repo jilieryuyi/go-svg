@@ -1751,3 +1751,15 @@ CI is fully ignored and is not a validation gate.
 - 提交：`d56d49eefdc02f26776941fdbc98d62b9b73c973`（Mask straight-color 测试）；`9e80095e2d6633e1817f6987e887fc43f599aabb`（Base64 精确大小预检）。
 - 待验证：Mask alpha/luminance 两个子测试；Base64 exact-limit accepted / one-byte-over rejected；percent-encoded exact-limit 与超限分支；非法 padding、非法字符和非 4 字节倍数仍由 Strict 解码拒绝。
 - 验证边界：本轮仅完成远程源码静态检查，未执行 Go 测试或 gofmt；CI 完全忽略，不查询、不使用。
+
+
+## DEV-117 — DisplacementMap 双线性量化与采样方向回归校准（2026-12-22）
+
+- 状态：**测试 oracle 修正已提交；运行时验证待执行**
+- 根因 A：`TestDisplacementMapAffineFractionalVectorUsesBilinearSampling` 的 G 通道期望值为 60，但按测试数据和仿射向量计算，绿色插值为 `40 + 10*(130/255) + 30*(131/255) = 60.5098...`，`filterByte` 四舍五入后应为 61。修正为 61，R=91、Alpha=255 断言不变。
+- 根因 B：DisplacementMap 公式按输出位置 P 采样 SourceGraphic 的 `P + displacement`，因此正位移向量对应的可见内容移动方向与 `feOffset(dx=+1,dy=+1)` 相反。两项 Render 组合测试均以正白色 map 产生局部 (+1,+1) 采样向量，等价偏移应为 `feOffset(dx=-1,dy=-1)`；修正比较 oracle 的符号，不改生产采样算法。两项夹具均已显式使用 `primitiveUnits=userSpaceOnUse`。
+- 超时判读：报告堆栈显示 10 秒测试二进制 alarm 触发时 `TestSVGFilterDisplacementMapRenderTransformCompositionCases` 子测试刚启动（显示 0s）。这不足以证明子测试自身超时或死锁；应在 Go 环境分别执行 DisplacementMap 聚焦测试并使用更宽松的 `-timeout`，再判断耗时。
+- 变更：仅更新既有 `filter_test.go`，不新增测试文件、不修改生产算法。
+- 提交：`b06eab6a596a120c8ea6efc8d2c253e3380c0d48`。
+- 待验证：`TestDisplacementMapAffineFractionalVectorUsesBilinearSampling`；`TestSVGFilterDisplacementMapComposesTargetTransformThroughRender`；`TestSVGFilterDisplacementMapRenderTransformCompositionCases` 的全部子用例；再执行 DisplacementMap 测试组与全量本地测试。
+- 验证边界：本环境仅完成公式/源码静态核对，未执行 gofmt 或 Go 测试；CI 完全忽略，不查询、不使用。
