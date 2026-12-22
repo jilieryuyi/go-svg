@@ -3099,12 +3099,20 @@ func TestSVGEllipseAutoAndNegativeRadiiMatchResolvedGeometry(t *testing.T) {
 // SVG 1.1 does not recognize "auto" as an rx/ry presentation-attribute
 // length and does not define rx/ry as CSS geometry properties.
 func TestSVG11EllipseDoesNotApplySVG2AutoRadiusSemantics(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><ellipse cx="12" cy="12" rx="auto" ry="6" fill="red"/></svg>`)
-	img, err := Render(src, Options{Width: 24, Height: 24, SVGVersion: SVGVersion11})
-	if err != nil { t.Fatalf("Render(SVG 1.1 ellipse): %v", err) }
-	for i := 3; i < len(img.Pix); i += 4 {
-		if img.Pix[i] != 0 {
-			t.Fatalf("SVG 1.1 ellipse with invalid rx=auto painted pixel %d; want no geometry", i/4)
-		}
+	for _, tc := range []struct { name, radii string }{
+		{name: "auto rx is invalid", radii: `rx="auto" ry="6"`},
+		{name: "missing rx stays zero", radii: `ry="6"`},
+		{name: "missing ry stays zero", radii: `rx="6"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><ellipse cx="12" cy="12" ` + tc.radii + ` fill="red"/></svg>`)
+			img, err := Render(src, Options{Width: 24, Height: 24, SVGVersion: SVGVersion11})
+			if err != nil { t.Fatalf("Render(SVG 1.1 ellipse): %v", err) }
+			for i := 3; i < len(img.Pix); i += 4 {
+				if img.Pix[i] != 0 {
+					t.Fatalf("SVG 1.1 ellipse %s painted pixel %d; want no geometry", tc.name, i/4)
+				}
+			}
+		})
 	}
 }
