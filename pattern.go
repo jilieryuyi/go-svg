@@ -731,15 +731,6 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextCache == cache && p.lastContextBounds == bounds && p.lastContextTransform == target && p.lastContextViewport == viewportContext && p.lastContextBackground == backgroundFrame && p.lastContextBackgroundGeneration == backgroundGeneration && p.lastContextBackgroundScope == backgroundScope {
 		return p.lastContextTile
 	}
-	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
-	if !ok {
-		// Failed builds are not stable cache results: the same definition and
-		// target may be retried after a transient resource or child-render error.
-		p.lastContextTile = nil
-		p.lastContextValid = false
-		p.budget.notePatternContextFailure()
-		return nil
-	}
 	// A definition-level guard is required in addition to cache-key lookup:
 	// recursive paint-server references can change target bounds on each
 	// nested render and would otherwise evade an exact-context-key cycle check.
@@ -756,6 +747,15 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	if activeSVGReferenceDepth(nil, nil, p.budget) >= maxSVGReferenceDepth {
 		p.budget.patternContextFailureErr = ErrDocumentTooComplex
 		p.budget.patternContextFailureErrGeneration = p.budget.patternContextFailureGeneration + 1
+		p.budget.notePatternContextFailure()
+		return nil
+	}
+	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
+	if !ok {
+		// Failed builds are not stable cache results: the same definition and
+		// target may be retried after a transient resource or child-render error.
+		p.lastContextTile = nil
+		p.lastContextValid = false
 		p.budget.notePatternContextFailure()
 		return nil
 	}
@@ -1412,6 +1412,11 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			delete(depthLimited, id)
 			delete(depthLimitedAt, id)
 		}
+		if knownDescendantDepth, known := patternDependencyDepth[id]; known &&
+			dependencyDepth+1+knownDescendantDepth > maxSVGReferenceDepth {
+			markDepthLimited(id)
+			return nil
+		}
 		if !canEnterPatternDependencyDepth(dependencyDepth) {
 			markDepthLimited(id)
 			return nil
@@ -1516,6 +1521,12 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return nil
 		}
 		if depthLimited[id] {
+			// maximumDepth includes this Pattern's own active frame. Store
+			// only the descendant contribution so another caller can combine
+			// it with its current depth without rescanning the suffix.
+			if descendantDepth := maximumDepth - dependencyDepth; descendantDepth > patternDependencyDepth[id] {
+				patternDependencyDepth[id] = descendantDepth
+			}
 			return nil
 		}
 
