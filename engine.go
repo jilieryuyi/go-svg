@@ -301,8 +301,11 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 		if frame.release != nil {
 			frame.release()
 			frame.release = nil
-			frame.surface = nil
 		}
+		// Accumulate frames borrow their ancestor's surface. Drop that borrowed
+		// pointer on scope exit as well; otherwise a restored frame can retain
+		// a stale reference to a snapshot that has already been released.
+		frame.surface = nil
 		b.background = previous
 	}
 }
