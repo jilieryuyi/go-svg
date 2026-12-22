@@ -26480,25 +26480,28 @@ func TestSVGLightingResolvedPaintServersOverrideFallback(t *testing.T) {
 		name string
 		input string
 		target string
+		resolvedTarget string
 	}{
 		{
 			name: "fill-inherited-gradient",
 			input: "FillPaint",
 			target: `<defs><linearGradient id="base"><stop offset="0" stop-color="#d05030"/><stop offset="1" stop-color="#d05030"/></linearGradient><linearGradient id="paint" href="#base"/></defs><rect x="2" y="2" width="10" height="7" fill="url(#paint) blue" stroke="none" filter="url(#lighting)"/>`,
+			resolvedTarget: `<defs><linearGradient id="paint"><stop offset="0" stop-color="#d05030"/><stop offset="1" stop-color="#d05030"/></linearGradient></defs><rect x="2" y="2" width="10" height="7" fill="url(#paint)" stroke="none" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "stroke-inherited-pattern",
 			input: "StrokePaint",
 			target: `<defs><pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="#30b080"/></pattern><pattern id="paint" href="#base"/></defs><path d="M2 5H12" fill="none" stroke="url(#paint) blue" stroke-width="5" filter="url(#lighting)"/>`,
+			resolvedTarget: `<defs><pattern id="paint" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="#30b080"/></pattern></defs><path d="M2 5H12" fill="none" stroke="url(#paint)" stroke-width="5" filter="url(#lighting)"/>`,
 		},
 	}
 	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
 		for _, tc := range cases {
 			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
 				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
-				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.resolvedTarget)
 				if !bytes.Equal(got, want) {
-					t.Fatalf("%s resolved server did not preserve its paint over fallback for %s", tc.input, tc.name)
+					t.Fatalf("%s did not resolve the inherited paint server identically to its expanded definition for %s", tc.input, tc.name)
 				}
 			})
 		}
