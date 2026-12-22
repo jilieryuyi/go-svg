@@ -2453,3 +2453,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 对 anisotropic 用例提供 SourceGraphic filterRes raster、lattice bounds、latticeToRaster/rasterToLattice、latticeInput(1,1)、latticeOutput(0,0)、restored(0,0) 的阶段值；以第一个偏离预期的阶段定位根因。
 - **本增量状态**：重复日志已复核；当前远端代码没有足够证据支持新的生产算法补丁。未运行 Go 测试/vet；CI 忽略。
 - **完成进度**：源码复核 100%；版本/工作树核验 0%；隔离复现 0%；anisotropic 根因 0%；affine 独立耗时确认 0%。
+
+
+### DEV-187 — 为 lattice 边界失败增加可判别诊断（2026-12-22）
+
+- [x] 在现有 `filter_test.go` fractional-shear 边界断言中，失败信息附加 `rasterToLattice` 与 `latticeToRaster` 完整矩阵，避免只看到映射点而无法判断是逆矩阵构造错误、输入矩阵错误还是运行版本差异。
+- [ ] 使用新诊断重新运行 fractional-shear 单测；对照两矩阵乘积是否为单位矩阵，并核对执行端 checkout。
+- [ ] anisotropic filterRes 仍需在执行环境记录 SourceGraphic raster、lattice bounds/matrices、输入重采样、卷积输出和恢复输出的首个异常阶段；本轮未增加未经验证的生产逻辑。
+- [ ] affine 测试需单独以较长 timeout 运行；不要再用包级 10s 总时限推断单测内部死循环。
+- **状态**：只增加失败诊断；未运行 Go 测试/vet；CI 忽略。DEV-187 的根因修复尚未完成。
