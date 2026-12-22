@@ -2796,7 +2796,20 @@ func svgFilterUserSpaceTargetMatrix(target *svgNode, parent matrix, viewportWidt
 	}
 	base := parent
 	if target.name != "svg" {
-		local, err := nodeTransform(target)
+		// Use the same transform-origin/transform-box-aware computation as
+		// renderNode. A filter is evaluated before the target transform is
+		// applied to SourceGraphic, but its spatial paint servers must still
+		// sample in the target's complete local-to-device coordinate system.
+		parentStyle := inheritedSVGStyleForNode(target.parent)
+		targetStyle := styleForWithBudget(target, parentStyle, budget)
+		xHeight, err := svgComputedFontXHeight(targetStyle, budget)
+		if err != nil {
+			return matrix{}, err
+		}
+		targetStyle.xHeight = xHeight
+		local, err := nodeTransformWithContext(target, nil, make(map[string]bool),
+			viewportWidth, viewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(target, budget),
+			budget, parentStyle, floatBounds{}, false)
 		if err != nil {
 			return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
 		}
