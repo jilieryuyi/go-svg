@@ -4,7 +4,7 @@ This document defines the next feature phase after Pattern paint-server acceptan
 
 ## Entry gate
 
-Do not begin production text rendering until the Phase 1 gates in [PATTERN_ACCEPTANCE.md](PATTERN_ACCEPTANCE.md) are satisfied:
+Parser-only Phase 2A work (ordered character data and inherited xml:space) may proceed in parallel with Pattern acceptance. Do not enable production text layout or glyph rendering until the non-CI Phase 1 gates in [PATTERN_ACCEPTANCE.md](PATTERN_ACCEPTANCE.md) are satisfied:
 
 - Run `go test ./...` and resolve failures.
 - Run `go vet ./...` and resolve or document findings.
@@ -473,7 +473,7 @@ A baseline test now pins the current parser limitation for ordinary SVG text: mi
 
 The parser already stores explicit per-element `xml:space` declarations under the expanded XML namespace key, including declarations using an alternate prefix. It does not yet compute inherited effective whitespace mode. Avoid duplicating namespace-preservation tests; add inheritance tests alongside the eventual text-tree builder.
 
-**Gate status:** Pattern acceptance remains incomplete and its accumulated regressions are still marked authored/unverified. Therefore no production SVG text capture, layout, or rendering changes are authorized yet. Continue Pattern validation first. After gate closure, the intended model is an ordered sequence of text segments and child-element references, with source character offsets preserved independently of glyph count; effective `xml:space` is computed during text-tree construction. The generic parser must continue preserving existing foreignObject mixed-content behavior and resource limits.
+**Gate status:** Pattern acceptance remains incomplete and its accumulated regressions are still marked authored/unverified. Therefore production SVG text layout and glyph rendering remain gated, but parser-only SVG text capture is now authorized as a parallel protocol-coverage task. The intended model is an ordered sequence of text segments and child-element references, with source character offsets preserved independently of glyph count; effective `xml:space` is computed during text-tree construction. The generic parser must continue preserving existing foreignObject mixed-content behavior and resource limits. CI is ignored; local execution and reference evidence remain separately tracked.
 
 
 ## L2159 — Explicit SVG Text versus foreignObject boundary (2026-12-20)
@@ -483,3 +483,9 @@ The current font abstractions and optional x/image adapter must not be mistaken 
 The generic XML node model retains ordered foreignObject mixed content, but ordinary SVG nodes retain child elements separately and only a text-presence marker. Before layout, implement the Phase 2A ordered text/child representation and inherited `xml:space` processing described above. Do not expose the existing glyph contracts as SVG text support, and do not bypass the Pattern acceptance entry gate.
 
 **Current status:** audit complete; parser/layout/raster implementation not started; production text work remains gated. No test execution or conformance acceptance is claimed.
+
+## L2160 — DEV-174 parser-first authorization (2026-12-22)
+
+Parser-only work is authorized before Pattern Phase 1 closes because retaining XML character data and child order does not enable text rendering or change paint output. Implement only the ordered SVG text-content representation and effective inherited xml:space model. Keep text layout, font selection, shaping, glyph rasterization, and textPath gated until the non-CI Pattern acceptance evidence is complete. Add parser regressions to the existing xml_test.go; do not create a separate text_parser_test.go.
+
+Status: scope authorized; implementation and tests not yet started. CI is ignored by user instruction; no CI evidence is requested or used.
