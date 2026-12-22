@@ -64320,6 +64320,41 @@ func TestSVGFilterPrimitiveRegionPercentagesFollowPrimitiveUnits(t *testing.T) {
 }
 
 
+// Keep the complete XML attribute path under test: the data URI is embedded
+// in a multiline outer SVG document, parsed into svgNode attributes, and then
+// passed through the same feImage preflight used by Render.
+func TestValidateFilterImageDataURIEmbeddedSVGAttributePreservesBase64Payload(t *testing.T) {
+	inner := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1">
+		<rect width="1" height="1" fill="red"/>
+		<rect x="1" width="1" height="1" fill="blue"/>
+	</svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(inner))
+	outer := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10" viewBox="0 0 12 10">
+		<defs><filter id="f"><feImage href="` + uri + `" x="-25%" y="-50%" width="150%" height="200%"/></filter></defs>
+		<rect x="2" y="1" width="4" height="2" transform="matrix(0 1 -1 0 10 0)" filter="url(#f)"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(outer))
+	if err != nil { t.Fatalf("parse outer SVG: %v", err) }
+	var href string
+	var find func(*svgNode)
+	find = func(node *svgNode) {
+		if node == nil || href != "" { return }
+		if node.name == "feImage" { href = filterImageHref(node.attrs); return }
+		for _, child := range node.children { find(child) }
+	}
+	find(root)
+	if href == "" { t.Fatal("parsed outer SVG has no feImage href") }
+	mediaType, payload, base64Encoded, err := parseSVGDataURIHeader(href)
+	if err != nil { t.Fatalf("parse feImage data URI header: %v", err) }
+	if mediaType != "image/svg+xml" || !base64Encoded { t.Fatalf("parsed data URI header = (%q, base64=%v)", mediaType, base64Encoded) }
+	if strings.ContainsAny(payload, "\\r\\n") {
+		t.Fatalf("XML attribute parser inserted line breaks into Base64 payload: %q", payload)
+	}
+	if err := validateFilterImageDataURI(href); err != nil {
+		t.Fatalf("feImage preflight rejected parsed valid Base64 SVG payload: %v", err)
+	}
+}
+
 func TestValidateEmbeddedSVGDataURIRejectsOnlyActualLineBreaks(t *testing.T) {
 	markup := `<svg><rect width="1" height="1"/></svg>`
 	payload := base64.StdEncoding.EncodeToString([]byte(markup))
