@@ -8850,7 +8850,7 @@ func TestUseNestedSVGViewportOverflowComputedValueResolution(t *testing.T) {
 				<rect x="-4" y="2" width="18" height="6" fill="royalblue"/>
 			</svg>`, tc.declaration)
 			if tc.wrapper != "" {
-				viewport = fmt.Sprintf(tc.wrapper, viewport)
+				viewport = strings.Replace(tc.wrapper, "%s", viewport, 1)
 			}
 			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
 				<defs>%s</defs>
