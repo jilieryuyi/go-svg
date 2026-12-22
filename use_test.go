@@ -9566,6 +9566,12 @@ func TestSVGDocumentUsesContextPaintDetectionAndCache(t *testing.T) {
 	if !budget.contextPaintUsageChecked[plain] {
 		t.Fatal("document context-paint scan result was not cached")
 	}
+	if budget.documentRootByNode[plain.children[0].children[0]] != plain {
+		t.Fatal("document root was not memoized for a nested reference target")
+	}
+	if got := svgDocumentRoot(plain.children[0].children[0], budget); got != plain {
+		t.Fatalf("memoized document root = %p, want %p", got, plain)
+	}
 
 	styled := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
 		{name: "style", namespaceURI: svgNamespaceURI, text: "rect { fill: context-fill; }", hasText: true},
@@ -9603,6 +9609,12 @@ func TestSVGDocumentUsesContextPaintDetectionAndCache(t *testing.T) {
 	}
 	if !gradientBudget.gradientResolutionUsageChecked[gradientDoc] {
 		t.Fatal("gradient-resolution scan result was not cached")
+	}
+	if got := rootComputedFontSizeWithBudget(gradientDoc.children[1], gradientBudget); got != 16 {
+		t.Fatalf("default root computed font size = %v, want 16", got)
+	}
+	if !gradientBudget.rootFontSizeChecked[gradientDoc] {
+		t.Fatal("root computed font size was not memoized")
 	}
 	if svgDocumentNeedsGradientResolution(plain, &temporarySurfaceBudget{}) {
 		t.Fatal("document without gradients or URL paint unexpectedly requires gradient resolution")
