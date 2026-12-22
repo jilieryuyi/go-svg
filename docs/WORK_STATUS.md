@@ -2588,3 +2588,8 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Current `filter_test.go` has no remaining direct `int64` `maxTemporarySurfacePixels` argument to `image.Rect`; the oversized fixture explicitly converts to `int`. The current branch already contains `7bb1702`.
 - Reported line 64841 does not identify a remaining occurrence in current source. No additional code change made; local checkout sync and runtime test are required to distinguish stale source from a different local modification.
+
+
+## 2026-12-22 — DEV-164
+
+Third repeat of the `int64` to `int` `image.Rect` compile diagnostic. Verified current `main` source again: `farOutput` already passes `int(maxTemporarySurfacePixels)` at line 64875. The reported line 64849 does not match the current source line/content. No redundant code edit made; need the local checkout SHA and exact failing line to identify the divergence. No tests run; CI ignored.
