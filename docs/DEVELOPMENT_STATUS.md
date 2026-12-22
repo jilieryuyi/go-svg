@@ -246,3 +246,12 @@ Last updated: 2026-12-22
 - 提交：`bb8f6f58b4f33b01f6b504e830db47ee087f1f54`、`3ba1c1ccb1df9706f5ebf3bafc98a47eb0797d95`。
 - ConvolveMatrix：10 秒 panic 是 package timeout 告警，当前堆栈未给出足以归因单测内部死循环的帧；DEV-088 保持待独立计时验证，不修改仿射采样语义。
 - 验证：未运行 Go 编译/测试；代码与测试已提交，运行结果待用户端验证。
+
+## DEV-092 update — feImage 对齐属性和实例边界
+
+- 复查原始失败像素 alpha=128 后发现另一个独立问题：feImage 未显式提供 preserveAspectRatio 时，代码删除了引用 symbol/svg 根节点自己的属性，导致测试中的 `preserveAspectRatio="none"` 被替换为默认 meet，视口边缘出现半透明像素。
+- 修复：仅在 feImage 显式提供 preserveAspectRatio 时覆盖克隆根；否则保留引用根节点原有值。
+- 同时将 custom-property scope 的 targetRoot 指向克隆实例根，而非原始 target，保持 scope 的边界引用与实例树一致。
+- 提交：`51789922179452110d02bacf49bcf2189939b6ef`。
+- 验证：未运行 Go 测试。必须确认用户侧 checkout 包含 `bb8f6f5`、`3ba1c1c`、`5178992`；若仍报告完全相同的蓝色半透明像素，优先检查实际 HEAD 是否过旧。
+- ConvolveMatrix：当前代码中 lattice bounds 受 maxTemporarySurfacePixels 限制，卷积 operation budget 在分配 lattice surface 前预检；仅凭 package 10 秒超时不能定位内部热点。建议独立测试并将 timeout 提高到 60 秒。
