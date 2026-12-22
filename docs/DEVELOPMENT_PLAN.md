@@ -1296,3 +1296,20 @@ The same three failures have been reported again after the earlier DEV-067/069 f
 - [ ] Run focused tests and the full suite locally when a Go toolchain is available; do not claim unexecuted tests pass.
 
 CI remains fully ignored and is not part of this plan's validation gates.
+
+
+## DEV-074 — foreignObject embedded SVG namespace fixtures and reference-depth runtime triage (2026-12-22)
+
+### Reported failures
+- `TestForeignObjectNestedSVGCustomPropertyScopeAndFallback`: expected nested SVG paint is transparent.
+- `TestForeignObjectNestedSVGViewportTouchesAllForeignObjectEdges`: all four expected edge pixels are transparent.
+- `TestAlternatingSVGReferenceChainUsesSharedDepthLimit`: package-wide 10-second timeout fires while this test is active.
+
+### Work plan
+- [ ] Correct the XHTML+SVG XML fixtures: nested SVG roots inside XHTML must explicitly declare `xmlns="http://www.w3.org/2000/svg"`. Keep renderer namespace isolation intact; do not reinterpret XHTML `svg` names as SVG by local name alone.
+- [ ] Add/retain regression assertions for inherited custom properties and all four viewport edge pixels using namespace-correct embedded SVG.
+- [ ] Audit the alternating reference-chain builder and shared-depth traversal for avoidable repeated work. Preserve the exact cross-kind depth boundary and positive-control render.
+- [ ] If the isolated chain still exceeds 30 seconds, use a complete goroutine stack from an isolated run to identify the actual traversal hotspot before changing algorithms or fixture size.
+- [ ] Run the two focused foreignObject tests, the isolated alternating-chain test, and the full suite locally when a Go toolchain is available. Record only tests actually executed.
+
+CI is fully ignored and is not a validation gate.
