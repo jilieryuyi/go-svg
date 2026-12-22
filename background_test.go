@@ -6432,6 +6432,57 @@ func TestRenderFeImageFragmentNeverPublishesNestedBackdropWrites(t *testing.T) {
 	}
 }
 
+func TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 1)
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 2, viewportHeight: 1,
+		filterStack: make(map[string]bool),
+	}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	defer restoreOwner()
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate caller backdrop: %v", err)
+	}
+	owner.surface.SetRGBA(0, 0, color.RGBA{R: 70, A: 255})
+	ownerPixel := owner.surface.RGBAAt(0, 0)
+	ownerPixels := budget.usedPixels
+	out, release, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate feImage output: %v", err)
+	}
+	useStack := make(map[string]bool)
+
+	func() {
+		defer func() {
+			if got := recover(); got != "nested render panic" {
+				t.Fatalf("renderFeImageFragment panic = %v, want nested render panic", got)
+			}
+		}()
+		_ = renderFeImageFragment(out, bounds, useStack, "panic-fragment", release,
+			func() error {
+				budget.accumulateBackgroundSurface(image.NewRGBA(bounds), 1)
+				panic("nested render panic")
+			}, budget)
+	}()
+
+	if budget.background != owner {
+		t.Fatal("panic did not restore caller Background frame")
+	}
+	if got := owner.surface.RGBAAt(0, 0); got != ownerPixel {
+		t.Fatalf("caller backdrop pixel after panic = %#v, want %#v", got, ownerPixel)
+	}
+	if len(useStack) != 0 {
+		t.Fatalf("feImage reference stack leaked after panic: %v", useStack)
+	}
+	if budget.usedPixels != ownerPixels {
+		t.Fatalf("temporary pixels after panic = %d, want caller baseline %d",
+			budget.usedPixels, ownerPixels)
+	}
+}
+
 func TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2, filterStack: make(map[string]bool)}
