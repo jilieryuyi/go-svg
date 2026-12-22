@@ -3849,8 +3849,23 @@ func decodeFilterImageDataURIForRegion(uri string, budget *temporarySurfaceBudge
 // to the nested render. The allocated surface is retained only on success;
 // errors and panics both unwind the reference key and release the surface.
 func enterSVGReferenceStack(stack map[string]bool, key string) func() {
+	// Reference scopes can be nested through helpers that reuse a traversal
+	// map. Restore the prior state instead of unconditionally deleting the key:
+	// an inner scope must never clear an outer scope's cycle guard.
+	previous := stack[key]
 	stack[key] = true
-	return func() { delete(stack, key) }
+	released := false
+	return func() {
+		if released {
+			return
+		}
+		released = true
+		if previous {
+			stack[key] = true
+		} else {
+			delete(stack, key)
+		}
+	}
 }
 
 // enterSVGReferenceStackWithBudget mirrors each per-kind stack entry in the
