@@ -281,3 +281,13 @@ Last updated: 2026-12-22
 - 已有测试 `TestSVGFilterFeImageSymbolCurrentColorUsesHostContext` 精确覆盖 filter style green/red；另有 custom-property host-context 测试覆盖 var()。尚未运行测试。
 - ConvolveMatrix：当前失败堆栈仅显示包级 10 秒 alarm 触发时该测试刚启动 0s。测试本身 32×24、3×1 kernel；必须单独执行 60 秒命令才能区分包级累计耗时与真实算法慢/死循环。
 - 本轮代码提交仅解决 currentColor 继承；ConvolveMatrix 未修改、未声称通过。
+
+
+## DEV-115 update — Lighting fractional-boundary alpha assertion (2026-12-22)
+
+- Main-branch test changes: diffuse Lighting now requires alpha=255 only for pixel centers safely inside both the transformed target and primitive subregion; antialiased boundary pixels remain subject to strict target-bound checks but are not incorrectly required to be fully opaque.
+- Added a positive assertion that the fixture actually contains at least one fully interior diffuse sample.
+- Specular straight-color/alpha comparison and the non-uniform-height-field diversity assertion are unchanged.
+- Commits: `e24785e` (boundary-aware assertion), `7f84075` (interior sample presence).
+- Production code unchanged. No Go formatting or test command was run in this environment. CI was not queried or used, per instruction.
+- DEV-115: test-source correction 100%; static geometry review 100%; focused runtime validation pending; full-suite validation pending; protocol acceptance unchanged.
