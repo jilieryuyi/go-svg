@@ -1695,3 +1695,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Production implementation: changed; runtime verification: pending; acceptance credit: not yet complete.
 - Files changed: `gradient.go` only. Existing Use/Gradient regression tests remain grouped in `use_test.go`; no new test file.
 - Required verification: the three user-reported failures, explicit-inherit, external-definition isolation, multi-level href templates, and sibling-instance isolation. Go tests could not be executed in this session; no pass is claimed. CI ignored.
+
+
+## DEV-269 — Verify computed Use-host style reaches the derived Gradient (2026-12-23)
+- Static call-chain review: Use rendering initializes `useContext` from the computed style `s` of the Use element and passes it into per-instance Gradient parsing. `svgStyleForUseInstanceNode` accumulates style from the referenced subtree root to the derived Gradient. When a node has no local color declaration, `styleFor` retains its parent's computed `currentColor`.
+- DEV-268 addresses the later overwrite caused by re-reading the template stop's original DOM ancestry. It does not prove that the incoming Use-host style is non-black at the derived Gradient, nor that nested custom-property lookup selects the nearest host.
+- No speculative production edit added in this pass. Required runtime probes: Use node `s.currentColor`; `useContext.currentColor`; derived Gradient `gradientStyle.currentColor`; stop `stopStyle.currentColor`; and ordered fallback scope tuples (host/targetRoot/hostBoundary/instanceRoot).
+- Branch diagnosis: if Use style is already black, inspect Use style calculation; if only derived Gradient is black, inspect `svgStyleForUseInstanceNode`; if currentColor is correct but var() fails, inspect custom-property scope lookup and fallback expansion.
+- Keep regression tests grouped in `use_test.go`. Go tests not executed; DEV-268/269 are not acceptance-complete. CI ignored.
