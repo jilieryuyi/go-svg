@@ -2482,3 +2482,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 修复 `TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes` 的采样偏移。
 - [ ] 独立运行 affine KUL 测试，获取完整堆栈并定位 10s 总超时背后的实际耗时。
 - **状态**：代码已提交，尚未执行 Go 测试/vet；本修复未经运行验证。
+
+
+### DEV-190 — 对齐 filterRes 下 ConvolveMatrix 的采样格相位（2026-12-22）
+
+- [x] 将仿射采样格构造器拆分为默认 raster-origin 锚点包装器和显式锚点实现，Lighting 继续使用原有 raster-origin 锚点语义。
+- [x] feConvolveMatrix 显式 kernelUnitLength 路径改为把设备像素中心 (0.5, 0.5) 经 userToRaster 映射后作为 lattice anchor，避免 filterRes 倍率下 lattice 与设备像素中心错相。
+- [ ] 执行 TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes，确认 (0,0) 对应设备源像素 (2,6)，并执行 affine KUL 独立测试。
+- [ ] 单独验证 Diffuse Lighting filterRes alpha；必须确认本地 HEAD 包含 DEV-188/189，不能用旧 checkout 的结果判定新代码。
+- **状态**：生产代码已提交，未运行 Go 测试/vet；CI 忽略。根因修复待执行端验证。
