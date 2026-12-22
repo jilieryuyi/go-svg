@@ -64787,7 +64787,10 @@ func TestSVGFilterLightingSourcePreparationCoversOutputRegion(t *testing.T) {
 	source.SetRGBA(4, 3, color.RGBA{B: 255, A: 255})
 	output := image.Rect(1, 0, 7, 6)
 
-	prepared := prepareSVGFilterLightingSource(source, output, true)
+	prepared, err := prepareSVGFilterLightingSource(source, output, true)
+	if err != nil {
+		t.Fatalf("prepare source: %v", err)
+	}
 	if prepared == source {
 		t.Fatal("preparation must snapshot when extending the input bounds")
 	}
@@ -64809,7 +64812,10 @@ func TestSVGFilterLightingSourcePreparationCoversOutputRegion(t *testing.T) {
 	}
 
 	emptyInput := image.NewRGBA(image.Rectangle{})
-	emptyPrepared := prepareSVGFilterLightingSource(emptyInput, output, false)
+	emptyPrepared, err := prepareSVGFilterLightingSource(emptyInput, output, false)
+	if err != nil {
+		t.Fatalf("prepare empty source: %v", err)
+	}
 	if got := emptyPrepared.Bounds(); got != output {
 		t.Fatalf("empty input prepared bounds = %v, want output bounds %v", got, output)
 	}
@@ -64818,10 +64824,14 @@ func TestSVGFilterLightingSourcePreparationCoversOutputRegion(t *testing.T) {
 	}
 
 	contained := image.NewRGBA(image.Rect(0, 0, 8, 8))
-	if got := prepareSVGFilterLightingSource(contained, output, false); got != contained {
-		t.Fatal("contained stable input should not allocate a replacement")
+	if got, err := prepareSVGFilterLightingSource(contained, output, false); err != nil || got != contained {
+		t.Fatalf("contained stable input should not allocate a replacement: image=%p err=%v", got, err)
 	}
-	if got := prepareSVGFilterLightingSource(contained, output, true); got == contained {
-		t.Fatal("snapshot request must clone a contained input")
+	if got, err := prepareSVGFilterLightingSource(contained, output, true); err != nil || got == contained {
+		t.Fatalf("snapshot request must clone a contained input: image=%p err=%v", got, err)
+	}
+	farOutput := image.Rect(0, 0, maxTemporarySurfacePixels, 2)
+	if _, err := prepareSVGFilterLightingSource(source, farOutput, false); err != ErrTemporaryPixelLimit {
+		t.Fatalf("oversized source/output union error = %v, want ErrTemporaryPixelLimit", err)
 	}
 }
