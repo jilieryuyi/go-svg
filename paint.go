@@ -19,6 +19,20 @@ func (p solidSVGPaint) colorAt(_, _ float64, _ floatBounds, _ matrix) color.Colo
 	return p.color
 }
 
+// svgPaintIsSolid reports whether a paint input is spatially constant. A
+// contextual paint wrapper preserves its coordinate frame but does not change
+// the wrapped paint's spatial character.
+func svgPaintIsSolid(paint svgPaint) bool {
+	switch p := paint.(type) {
+	case solidSVGPaint:
+		return p.color != nil
+	case contextualSVGPaint:
+		return svgPaintIsSolid(p.paint)
+	default:
+		return false
+	}
+}
+
 type gradientSVGPaint struct{ gradient *svgGradient }
 
 func (p gradientSVGPaint) colorAt(x, y float64, bounds floatBounds, transform matrix) color.Color {
