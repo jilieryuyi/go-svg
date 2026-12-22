@@ -8919,6 +8919,27 @@ func TestPatternContentTransformForTileMatchingModesPreservesSharedMapping(t *te
 	}
 }
 
+func TestPatternContentTransformForTileCanonicalizesNegativeObjectBoxIntoUserSpaceTile(t *testing.T) {
+	pattern := &svgPattern{
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		x: 0, y: 0, width: 4, height: 4, scaleX: 4, scaleY: 4,
+		transform: identity(),
+	}
+	bounds := floatBounds{minX: -2, minY: -1.5, maxX: 1, maxY: -0.5, valid: true}
+	got, ok := pattern.contentTransformForTile(bounds, identity())
+	want := matrix{a: 12, d: 4, e: 8, f: 10}
+	if !ok || got != want {
+		t.Fatalf("canonicalized content transform = %#v, %v; want %#v, true", got, ok, want)
+	}
+	// The target box belongs to tile cell (-4,-4). After translation into
+	// the canonical (0,0)-(4,4) tile, its content must occupy visible pixels.
+	left, top := got.point(0, 0)
+	right, bottom := got.point(0.5, 1)
+	if left < 0 || top < 0 || right > 16 || bottom > 16 || right <= left || bottom <= top {
+		t.Fatalf("canonicalized content bounds = (%v,%v)-(%v,%v), outside 16x16 tile", left, top, right, bottom)
+	}
+}
+
 func TestPatternContentTransformForTileRejectsInvalidContext(t *testing.T) {
 	bounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
 	tests := []struct {
