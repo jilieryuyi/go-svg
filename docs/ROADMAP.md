@@ -3100,3 +3100,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - A solid FillPaint/StrokePaint is an infinite constant field over the filter region. Its morphology result must be reconstructed from the computed solid paint color and paint opacity, not copied from a finite materialized raster whose edge representation can cause erosion to transparent.
 - DEV-153 adds solid color extraction through contextual wrappers and direct full-output reconstruction for solid-paint morphology, retaining linearRGB handling. Regression tests remain grouped in filter_test.go.
 - ConvolveMatrix affine KUL timeout remains a separate diagnostic item: isolate the test with a longer timeout before changing lattice or convolution logic. Runtime tests are pending; no global conformance percentage is advanced.
+
+
+## L2644 — FilterRes Pattern tests must paint the filtered element (2026-12-22)
+
+- `feOffset in="FillPaint"` samples the computed fill of the element carrying the filter. A Pattern fill assigned only to a descendant does not become the filtered group's FillPaint.
+- DEV-154 corrects the first two nested viewport fixtures by assigning the contextual Pattern fill to the filtered `<g>`, matching the third fixture's existing semantics. Pixel comparisons and clipping assertions remain intact.
+- The three-level test's 10-second package timeout is tracked separately for isolated 60-second execution; no renderer performance conclusion is made without a full stack. Runtime validation remains pending.
