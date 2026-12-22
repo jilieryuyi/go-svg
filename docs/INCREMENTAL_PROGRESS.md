@@ -4285,3 +4285,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：实现 `e4c1640aca47c60f1792c785d39448558e3712cb`；测试 `3f08d8eca41791b2407de50eb6ba4e404a30a79c`。
 - 完成状态：实现 100%；测试编写 100%；运行验证及规范/独立渲染器验收尚未评估。本轮不提升全局协议覆盖率，也不宣称 SVG 协议整体完成。
 - 下一步：继续审计 SVG 2 Geometry Properties 在各元素上的适用范围、解析、百分比/参考盒和 CSS-wide 级联语义；随后补齐 SVG 1.1 line 端点 XML 属性的词法与 used-value 规则。
+
+
+## 2026-12-22 — DEV-062：clip 测试边界修正与深层 use 性能
+
+- 修正极端坐标 clip 测试的采样位置：原 row 0 与变换后的分数像素上边缘相交，测到的是边缘覆盖率而非内部像素；改到 row 1，保留外部透明和未裁剪 sibling 可见断言。
+- 修正组合引用深度测试的直接调用环境：原测试传入零值 `svgStyle{}`，其继承的 fillOpacity 为 0，并非 SVG 初始计算样式；改用 `inheritedSVGStyleForNode(nil)` 初始化默认继承样式。超过深度的分支仍验证 `ErrDocumentTooComplex`。
+- 深层 `<use>` 超时的高成本路径：每层 use 都重复计算完整目标子树的 context-paint bounds，并重复遍历子树解析梯度。新增按文档根节点缓存的特性扫描；无 context-fill/context-stroke 时跳过 context 几何 bounds；无 gradient 定义与 URL paint server 时跳过 per-use 梯度模板扫描和解析。
+- 在既有 `use_test.go` 中增加 context paint（inline / stylesheet）、gradient usage 和扫描缓存测试；clip 测试仍集中在既有 `clip_test.go`，未新增测试文件。
+- 提交：性能优化 `395f0f731008c338712fd45eb25e5fa85e744a6c`、`9696f625ebc2167b501d0f56c531db307b1783d9`；clip 测试修正 `6e8352367d15e73895d7f56dad8050b1b697b395`；扫描测试 `6b05a5fdcc9bd386b1deeb4a0d5d9d3f50cfd34d`、`2c55f0b6e79f6bf5453911538b23d23fab1c913e`。
+- 状态：代码和回归测试已提交；当前环境未实际执行用户提供的 Go 测试命令，运行结果未验证。报告包含 74 个失败用例，但仅展示 3 个，因此不能声称 74 个已全部解决。CI 结果继续忽略。
+- 下一步：在 Go 环境执行完整命令；若 255 层嵌套 use 仍慢，再对 computed style、custom-property scope、transform resolution 做 profiling，不通过降低引用深度来绕过问题。
