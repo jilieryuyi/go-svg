@@ -2274,3 +2274,21 @@ CI is fully ignored and is not a validation gate.
 - 超时说明：`go test -timeout 10s` 的 10 秒是整个包测试二进制的总时限，不是单个测试用例时限。当前测试集规模很大，需提高 timeout 后再判断是否存在真实挂起。
 - 提交：`997d6d349efd73d1defa03b58ef28023696fa726`（main）。
 - 验证待办：在本地同步后运行两个定向用例；随后运行完整 `go test ./... -count=1 -timeout 2m`。本轮未执行 Go 测试。CI 忽略。
+
+
+### DEV-170：重复 KUL 边界失败的本地源码版本核验（2026-12-22）
+
+- 状态：**远端修正已确认；用户本地工作树同步待完成**
+- 用户再次报告的两个断言仍是旧版预期：
+  - fractional affine mirror：期望 Alpha 等于灰度值（如 0xb9），而非 255；
+  - lattice none：期望不透明黑色，而非透明黑色。
+- 重新核对当前 main：两处期望均已在 DEV-169 改为完整 RGBA，分别是 mirror A=255、none `color.RGBA{}`。
+- 当前 main HEAD：`35e2a77139b8357838034fe4ba9507ea06249794`；DEV-169 源码提交：`997d6d349efd73d1defa03b58ef28023696fa726`。
+- 结论：本次日志对应的测试源码早于 DEV-169，或测试运行在另一份 checkout；不再重复提交相同补丁。
+- 本地核验命令：
+  `git rev-parse --show-toplevel`
+  `git rev-parse HEAD`
+  `git pull --ff-only origin main`
+  然后检查 `filter_test.go` 两处期望是否分别为 mirror Alpha 255、none `color.RGBA{}`。
+- 超时：`-timeout 10s` 是整个测试二进制的总超时；先运行定向用例，再用 `go test ./... -count=1 -timeout 2m` 评估完整套件。
+- 验证：本轮只核对远端源码与提交历史；没有本地工作树访问权限，未运行 Go 测试。CI 忽略。
