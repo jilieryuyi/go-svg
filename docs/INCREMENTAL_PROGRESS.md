@@ -5286,3 +5286,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - anisotropic filterRes 首像素透明仍需执行时逐阶段取证：SourceGraphic filterRes、lattice bounds/矩阵、latticeInput(1,1)、latticeOutput(0,0)、restored(0,0)。Affine 超时需单测隔离运行并提供完整 goroutine 栈。
 - 本轮未运行 Go 测试/vet；没有声称测试通过。CI 忽略。
 - 状态：远端版本与祖先核验 100%；矩阵独立计算 100%；执行端一致性核验 0%；anisotropic 根因 0%；超时根因 0%。
+
+
+## 2026-12-22 — DEV-186：重复失败日志与执行版本证据收敛
+
+- 再次核对当前 main 的 fractional shear 测试夹具和 DEV-183 逆矩阵实现。夹具参数 bounds=(-3,4)-(2,7)、transform=(0.75,0.25,-0.5,1.25,2.5,-1.75)、KUL=(0.8,1.1)；当前 latticeToRaster 线性部分为 (0.6,0.2,-0.55,1.375)，平移为 (-2.525,3.7125)。
+- 当前实现中逆矩阵 X 行 a/c 使用 invScaleX，Y 行 b/d 使用 invScaleY，与 affineInverse.point 一致。按当前源码数学计算，四角均在期望 lattice bounds 内；报告坐标 (6.728208556149732,-2.033645276292335) 仍不可能由该夹具和当前映射直接产生。
+- `go test ./... -timeout 10s` 是测试二进制总时限；`running tests: ... (0s)` 表示总计时器触发时该测试刚开始，不能据此认定单测内部死循环。
+- 仍未收到执行端 `git rev-parse HEAD`、`git status --short`、`git diff -- filter_lighting_geometry.go engine.go filter_test.go`。因此无法确认执行源码是否与远端 main 一致，也无法对该错误进行可信修复。
+- 下一步应将三个测试分别运行并使用更长 timeout；anisotropic 用例需输出 SourceGraphic filterRes、lattice bounds/矩阵、latticeInput(1,1)、latticeOutput(0,0)、restored(0,0) 阶段数据。
+- 本轮未修改生产算法，未运行 Go 测试/vet，不宣称通过。CI 忽略。进度：源码复核 100%；执行端版本核验 0%；隔离复现 0%；anisotropic 根因 0%；affine 单测耗时确认 0%。
