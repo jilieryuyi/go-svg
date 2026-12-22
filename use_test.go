@@ -4766,7 +4766,15 @@ func TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports(t *test
    <use href="#sized-viewport" x="70" y="20" width="25%" height="25%" fill="navy"/>
   </g></svg>`
  render:=func(s string)*image.RGBA{img,err:=Render([]byte(s),Options{Width:120,Height:80});if err!=nil{t.Fatalf("Render(): %v",err)};return img}
- if a,b:=render(direct),render(instanced);!bytes.Equal(a.Pix,b.Pix){t.Fatal("percentage XML geometry on use instances differs from equivalent nested SVG viewports")}
+ if a,b:=render(direct),render(instanced);!bytes.Equal(a.Pix,b.Pix){
+  for y:=0;y<a.Bounds().Dy();y++ { for x:=0;x<a.Bounds().Dx();x++ {
+   directPixel,instancePixel:=a.RGBAAt(x,y),b.RGBAAt(x,y)
+   if directPixel!=instancePixel {
+    t.Fatalf("percentage XML geometry on use instances differs from equivalent nested SVG viewports; first differing pixel (%d,%d): direct=%#v use=%#v",x,y,directPixel,instancePixel)
+   }
+  }}
+  t.Fatal("percentage XML geometry on use instances differs from equivalent nested SVG viewports; pixel buffers differ without an addressable pixel mismatch")
+}
 }
 
 func TestUseReferencedSVGInvalidCustomPropertyDimensionsRestoreSiblingViewport(t *testing.T) {
