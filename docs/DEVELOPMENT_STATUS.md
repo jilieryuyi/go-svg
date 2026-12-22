@@ -1198,3 +1198,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 用户运行初版分层测试时，首个断言显示直接 renderNode 得到透明像素。复核 engine.go 后确认该测试绕过公开 Render 入口，传入零值 svgStyle 且没有完整 document/root viewport 上下文，故该 SourceGraphic 夹具无效；不能据此判定 renderNode 或生产绘制路径有缺陷。
 - 已将同一测试修正为通过 Render 渲染最小 2×2 SVG 文档生成真实源图，再单独验证 displacement sampler 与 device compositor。提交：ae7da3ffdcc8e032b689530af19ead0c098fe2d2。
 - 修正后的测试尚未由用户执行；DEV-228 两条 sRGB retry 像素不更新仍未定位。没有生产代码变更，没有测试通过声明。CI 继续完全忽略。
+
+
+## DEV-229 update — valid direct applySVGFilter test style context — 2026-12-23
+
+- 用户独立运行 `TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite`，测试通过（0.00s）。因此通过公开 `Render` 构建的 SourceGraphic、零位移 displacement sampler、device compositor 三个独立阶段均已得到运行验证。
+- 继续对照 `filter_test.go` 中其他直接调用 `applySVGFilter` 的测试，发现 DEV-228 两条故障注入测试向 `applySVGFilter` 传入零值 `svgStyle{}`；同文件其他需要验证像素输出的直接调用测试均提供完整基础父样式（`visibility: visible`、`opacity/fillOpacity/strokeOpacity: 1`、默认 stroke 参数等）。零值父样式不能代表正常 Render 入口的计算样式上下文，可能导致 SourceGraphic 不可见。
+- 已修正两条 DEV-228 故障注入测试的四次 `applySVGFilter` 调用，使用与现有直接调用测试一致的基础父样式。保留原始预算阈值、预算回滚、filterStack 清理、失败时 dst 不变及 sRGB retry opaque-red 像素断言；没有修改生产代码。
+- 本次测试夹具修正尚未由用户运行；不能提前宣称两条故障注入测试通过，也不能将推测根因标记为最终确认。下一步运行两条 DEV-228 定向测试；若仍失败，继续隔离 SourceGraphic 初始化和 filter region / invocation 状态。
+- 本环境未运行 Go 测试、编译或 gofmt。SVG 协议覆盖率不增加。CI 完全忽略。
