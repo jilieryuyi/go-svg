@@ -4262,3 +4262,6 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 同文件 `svg2image_test.go` 新增 SVG 1.1 回归：auto rx、缺失 rx、缺失 ry 均不绘制；已有 SVG 2 测试覆盖单轴 auto/负值复制、双轴 auto 和双轴缺省。
 - 代码提交：`fa9fc344`（node version / CSS property gate）、`ef542f9c`（Render version propagation）、`2ca9566f`（SVG 1.1 regression）、`1ba878d1`（SVG 1.1 ellipse zero initial values）、`e70b67dd`（omitted-axis cases）。这些提交位于 main，必须以最新完整 SHA 的 CI 为准。
 - 验证状态：此前 #19307/#19308/#19309/#19310 多次被更新提交取消；#19306 仍 pending，未执行。当前最新代码仍未获得真实 Go Test/Vet 通过证据。禁止将提交成功或 workflow 创建等同于测试通过。
+
+- DEV-059 补充：将版本赋值下沉到 `renderTreeWithBudget` 入口，确保顶层文档以及运行期间解析的 embedded SVG 都继承同一 `temporarySurfaceBudget.svgVersion`；避免只修复顶层 Render、嵌入文档仍按 SVG 2 默认语义渲染。
+- 最后代码提交：`f1e045a1a508a857a93e955939da8506315c005b`。当前 Run #19313 对应该精确 SHA，状态 pending 且尚未创建 job；#19312 旧 SHA 已取消。Go Test/Vet 尚无执行证据。
