@@ -17731,7 +17731,7 @@ func TestNestedUseReferencedSVGSliceOverflowComposesSymbolViewport(t *testing.T)
  } {
   t.Run(tc.name,func(t *testing.T) {
    src:=`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><defs>`+
-    `<svg id="sliceTarget" viewBox="0 0 10 10" preserveAspectRatio="xMidYMax slice" overflow="`+tc.innerOverflow+`"><rect x="-2" y="0" width="14" height="5" fill="teal"/></svg>`+
+    `<svg id="sliceTarget" viewBox="0 0 10 10" preserveAspectRatio="xMidYMax slice" overflow="`+tc.innerOverflow+`"><rect x="-2" y="-2" width="14" height="10" fill="teal"/></svg>`+
     `<symbol id="outerSymbol" viewBox="0 0 20 10" overflow="`+tc.outerOverflow+`"><use href="#sliceTarget" x="0" y="5" width="20" height="10"/></symbol>`+
     `</defs><use href="#outerSymbol" x="10" y="10" width="20" height="10"/></svg>`
    img,err:=Render([]byte(src),Options{Width:40,Height:30})
