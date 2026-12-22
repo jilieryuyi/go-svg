@@ -4218,3 +4218,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 已确认 parser 已有 order、kernelMatrix 数量/分隔符、divisor、targetX/Y、edgeMode、preserveAlpha、kernelUnitLength 的分组测试；本轮不重复添加相同覆盖。
 - **状态：** CI 队列问题已复核；feConvolveMatrix 版本上下文审计发现潜在不一致，尚未证明为缺陷；DEV-054/055 和既有 Filter 回归仍未取得当前代码 SHA 的 Test/Vet 结果；SVG 协议覆盖率不变。
 - **下一步：** 优先取得 Run #19306 / #19303 的实际 job 结果；并沿 `svgFilterRequiredPrimitiveInputRegionsClipped` → `svgFilterRequiredPrimitiveInputRegionsWithSubregions` → `filterPrimitiveRequiredInputBounds` 检查 SVG 版本是否可从 render budget 可靠传递。若确认有可达的版本差异路径，补充 SVG 1.1/SVG 2 对照测试后再修复；测试继续归入现有 `filter_test.go`。
+
+
+### DEV-056 CI 结果补充（2026-12-22）
+
+- Run #19303（ID `50933816480`，SHA `54d484cc6947e67d6ddb60b217c56a7a5cbb5ce0`）已完成，结论 `failure`。Go Test 与 Vet 均在编译阶段失败，唯一错误仍是旧 SHA 的 `pattern_test.go:893` 将 int64 常量传给 `image.Rect` 的 int 参数。该 SHA 早于 DEV-053 修复，因此该结果不否定修复后的代码，但也不能验证 DEV-053/054/055。
+- Run #19306（ID `50934643444`，SHA `684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`）现已创建 test job，job 状态为 `queued`；尚未开始 Go Test。它是当前 DEV-053/054/055 的精确代码验证目标。
+- **状态：** 旧 SHA 编译错误已由 DEV-053 修复；当前 SHA 验证仍待执行。不得将 #19303 failure 误归因于 DEV-054/055，也不得将 #19306 queued 视为通过。
