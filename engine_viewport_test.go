@@ -19297,8 +19297,10 @@ func TestForeignObjectBreakElementUsesOwnLineHeight(t *testing.T) {
 	if err != nil { t.Fatalf("buildForeignLayoutTree: %v", err) }
 	box, err := layoutForeignObject(layoutRoot, 100, 100)
 	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
-	if len(box.lines) != 2 { t.Fatalf("line count=%d, want 2: %#v", len(box.lines), box.lines) }
-	if got, want := box.lines[0].height, 36.0; got != want {
+	if len(box.children) != 1 { t.Fatalf("foreign-root children=%d, want one XHTML block: %#v", len(box.children), box.children) }
+	lines := box.children[0].lines
+	if len(lines) != 2 { t.Fatalf("line count=%d, want 2: %#v", len(lines), lines) }
+	if got, want := lines[0].height, 36.0; got != want {
 		t.Errorf("first line height=%v, want %v from br computed metrics", got, want)
 	}
 }
