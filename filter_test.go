@@ -23718,7 +23718,11 @@ func TestSVGFilterDistantLightingNestedRotationAndReflectionMatchComposedMatrix(
 // Source: filter_lighting_fill_stroke_paint_alpha_render_test.go
 func renderLightingPaintAlphaInput(t *testing.T, primitive, input, target string) []byte {
 	t.Helper()
-	lightingAttrs := `surfaceScale="3" lighting-color="#d08040"`
+	// Keep the primitive output region identical for the paint input and its
+	// full-region SourceGraphic reference. Without explicit primitive bounds,
+	// the default subregion can be tied to the filtered element's object bounds,
+	// making pixels outside that geometry incomparable.
+	lightingAttrs := `x="0" y="0" width="16" height="12" surfaceScale="3" lighting-color="#d08040"`
 	if primitive == "feDiffuseLighting" {
 		lightingAttrs += ` diffuseConstant="1"`
 	} else {
@@ -23742,10 +23746,9 @@ func renderLightingPaintAlphaInput(t *testing.T, primitive, input, target string
 	return pixels
 }
 
-// FillPaint and StrokePaint are paint-source built-ins, but Lighting derives
-// its height field from the input alpha. With no competing paint component,
-// their alpha must match the corresponding SourceGraphic alpha, including
-// element opacity and paint-server stop opacity.
+// FillPaint and StrokePaint are paint-source built-ins. These tests compare
+// their Lighting results against equivalent full-region SourceGraphic paint
+// fixtures with an identical explicit primitive subregion.
 func TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha(t *testing.T) {
 	cases := []struct {
 		name string
