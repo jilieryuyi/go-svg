@@ -3085,3 +3085,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 根据下一次定向测试给出的首差异像素，追踪对应 use 实例的 viewport 尺寸、矩阵和 context-fill 状态，再实施最小生产代码修复。
 - [ ] 定向验证三个失败测试及全量测试；当前环境未执行 Go 编译或测试。
 - **状态：** 测试诊断增强已提交；生产代码根因仍待像素级证据。CI 忽略。
+
+
+## DEV-255 — Percentage-sized referenced SVG viewport render-path audit (2026-12-23)
+
+- [x] Confirmed current \`TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports\` compares sibling instances against equivalent direct nested SVG viewports and reports the first differing pixel with both RGBA values.
+- [x] Re-read \`nodeGeometryBoundsForUseInstance\` and \`nodeGeometryBoundsWithViewport\`: analytical bounds resolve use width/height overrides against the active parent viewport and carry nested viewport clips through the referenced subtree.
+- [x] Confirmed DEV-254 already added the pixel coordinate diagnostic; do not duplicate it or change viewport matrices based only on the aggregate failure count.
+- [ ] Next required evidence: execute the percentage and stylesheet rendering tests against exact \`main\` HEAD and record \`git rev-parse HEAD\`. For percentage parity, capture the first differing pixel plus stage-level alpha counts after referenced child render, nested viewport composition, and outer host clipping. For stylesheet clipping, capture the exact failed pixel and expected viewport edge.
+- [ ] Only after stage evidence identifies the first divergent operation, implement the smallest source correction and add the regression to existing \`use_test.go\`.
+- **Status:** static audit complete; no new production change; no Go runtime execution available in this pass; no conformance coverage credit. CI ignored.
