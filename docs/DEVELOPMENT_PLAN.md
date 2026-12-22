@@ -3023,3 +3023,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] The supplied error text (`SVG 1.1 clipPath use must directly reference path, text, or a basic shape`) is not emitted by the current `engine.go` direct-child guard. Reproduce against the exact `main` commit and capture the complete stack/context before changing this guard; likely stale checkout or a separate preflight path.
 - [ ] Run the focused test on exact HEAD and identify the actual source location of the reported error before making a production change.
 - **Status:** static guard audit complete; reported runtime failure unresolved; no unsupported behavior is being silently accepted. CI ignored.
+
+
+## DEV-249 — Referenced SVG viewport bounds in `<use>` instances (2026-12-23)
+
+- [x] Trace the reported `rem-and-em` / `rem-and-em` bounds and CSS-width isolation cases to `nodeGeometryBoundsForUseInstance`.
+- [x] Include the instantiated referenced `<svg>` viewport rectangle in the resulting `<use>` bounds, in addition to transformed descendant geometry. This accounts for letterboxed `preserveAspectRatio` space and SVG viewport extents when descendants occupy only part of the viewBox.
+- [x] Resolve the referenced viewport origin against the active parent user-space viewport origin, then apply the same use/target transform as descendant bounds.
+- [ ] Verify `TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds` and `TestUseCSSDimensionsDoNotOverrideNestedUseViewport` against the committed source; font-relative dimensions remain unverified until the focused test is run.
+- [ ] Investigate `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` separately. It compares rendered pixels, so the bounds change alone does not establish a fix.
+- **Commits:** `73ed7868a784c4027e98f85c9a69aeaba96473cd`, `f2a66ca68da104e4cc293679212f0d8a157e253d`.
+- **Status:** source correction committed; compile/runtime verification pending; no test pass or coverage increase claimed. CI ignored.
