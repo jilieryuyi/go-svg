@@ -4187,3 +4187,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - 在现有 `background_test.go` 中新增 `TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface`，在嵌套片段渲染中主动触发 panic，验证 defer 清理可恢复调用方 Background 帧、保留调用方像素、清除 feImage 引用栈，并将临时像素预算恢复到调用前基线。
 - 测试提交：`54d484cc6947e67d6ddb60b217c56a7a5cbb5ce0`。本次是回归测试补强，等待 CI 执行，不宣称测试通过。
+
+
+### DEV-053 修复 Pattern 像素上限测试编译错误（2026-12-22）
+
+- CI #19305 暴露 `pattern_test.go:893` 的类型不匹配：`maxTemporarySurfacePixels` 为 `int64`，而 `image.Rect` 接收 `int`。
+- 已修正为 `image.Rect(0, 0, int(maxTemporarySurfacePixels)+1, 1)`，避免改变测试意图，也不会实际分配该矩形的像素内存。
+- 修复提交：`94330f356623d5d7a3d1777c40b9f7674b7216ba`；等待后续 CI 结果。
