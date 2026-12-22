@@ -2271,3 +2271,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The five-level fixture now uses a 144×64 filter region with 288×128 filterRes rather than a 500×260 region with 1000×520 filterRes. This reduces the filterRes sample count from 520,000 to 36,864 (about 92.9%) without reducing target viewport coverage.
 - Changes are limited to existing filter_test.go fixtures; no production compositor or Pattern implementation was modified. Runtime verification remains pending; CI is ignored.
 - Next: run the three named tests independently with a 60-second timeout, then adjacent two-/six-level cases. If a mismatch remains inside the target region, inspect target bounds, Pattern objectBoundingBox, filterRes coordinate transforms, and reconstruction samples before changing production code.
+
+
+## Follow-up checkpoint — DEV-201 use-instance clipPath / slice viewport (2026-12-22)
+
+- Regression targets: explicit clip-path inheritance within sibling use instances; objectBoundingBox clipPath on a referenced SVG using slice alignment; nested use slice viewport clips under rotation and non-uniform scale.
+- Preserve the distinction between the use host's userSpaceOnUse clip coordinate system and the x/y placement of shadow content. Do not append use x/y to every host clip matrix: this would double-shift direct use clipPath cases. For objectBoundingBox, trace the exact geometry bounds after nested SVG slice mapping and viewport clipping before changing matrix order.
+- The timeout report is inconclusive: the test renders four variants per alignment, while the supplied stack shows only the testing alarm. Re-run the named test independently with `-timeout 60s` or higher before treating it as a renderer hang.
+- No production patch or test assertion change made in this triage checkpoint; runtime validation remains pending. CI is ignored.
