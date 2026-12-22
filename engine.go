@@ -2220,7 +2220,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			case foreignLayoutBlock:
 				pendingCollapsedSpace=nil
 				if line.text!="" {if err:=flush(false);err!=nil{return nil,err}}
-				childBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics,foreignLayoutClip{x:box.effectiveClipX,y:box.effectiveClipY,width:box.effectiveClipWidth,height:box.effectiveClipHeight});if err!=nil{return nil,err}
+				childBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics,inheritedClip);if err!=nil{return nil,err}
 				box.children=append(box.children,childBox)
 				paintItemCount++
 				if paintItemCount>maxForeignObjectPaintItems{return nil,ErrDocumentTooComplex}
@@ -2238,7 +2238,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			case foreignLayoutNestedSVG:
 				pendingCollapsedSpace=nil
 				if line.text!="" { if err:=flush(false);err!=nil{return nil,err} }
-				nestedBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics,foreignLayoutClip{x:box.effectiveClipX,y:box.effectiveClipY,width:box.effectiveClipWidth,height:box.effectiveClipHeight})
+				nestedBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics,inheritedClip)
 				if err!=nil{return nil,err}
 				if nestedBox.width>contentWidth { return nil,fmt.Errorf("%w: nested SVG viewport exceeds XHTML containing block",ErrUnsupportedElement) }
 				box.children=append(box.children,nestedBox)
@@ -2282,7 +2282,37 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 		if box.height>maxForeignObjectLayoutExtent||box.flowEndY>height+maxForeignObjectLayoutExtent {return nil,ErrDocumentTooComplex}
 		return box,nil
 	}
-	return layout(root,0,0,width,inherited,foreignLayoutClip{x:0,y:0,width:width,height:height})
+	outerClip := foreignLayoutClip{x:0,y:0,width:width,height:height}
+	rootBox, err := layout(root,0,0,width,inherited,outerClip)
+	if err != nil {
+		return nil, err
+	}
+	// Parent overflow clips depend on final box dimensions, which are not
+	// known while descendants are being laid out. Resolve effective clips in
+	// a second top-down pass after the complete box tree has been measured.
+	resolveForeignLayoutBoxEffectiveClips(rootBox, outerClip)
+	return rootBox, nil
+}
+
+// resolveForeignLayoutBoxEffectiveClips propagates finalized ancestor clips
+// after layout. During bottom-up measurement a parent's effective clip is not
+// available yet, so passing it to children would propagate an empty rectangle.
+func resolveForeignLayoutBoxEffectiveClips(box *foreignLayoutBox, inherited foreignLayoutClip) {
+	if box == nil {
+		return
+	}
+	effective := inherited
+	if box.clip {
+		effective = intersectForeignLayoutClips(inherited, foreignLayoutClip{
+			x: box.clipX, y: box.clipY, width: box.clipWidth, height: box.clipHeight,
+		})
+	}
+	box.effectiveClip = true
+	box.effectiveClipX, box.effectiveClipY = effective.x, effective.y
+	box.effectiveClipWidth, box.effectiveClipHeight = effective.width, effective.height
+	for _, child := range box.children {
+		resolveForeignLayoutBoxEffectiveClips(child, effective)
+	}
 }
 
 var foreignAllowedStyleProperties = map[string]bool{
