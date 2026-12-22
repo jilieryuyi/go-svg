@@ -2937,3 +2937,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 根据实际文本定位 xmlNumericReferenceReader 的词法状态/分块边界问题；不要在诊断数据缺失时继续猜测或修改 XML 规范期望值。
 - [ ] 定向修复后运行 XML parser 测试组，再运行 `go test -p 1 ./... -count=1 -timeout 10m`。CI 结果完全忽略。
 - 状态：诊断信息增强 100%；根因确认 0%；生产代码修复 0%；Go 编译与测试执行 0%。
+
+
+### DEV-239：修复 `<use>` 宿主 userSpaceOnUse ClipPath 漏应用 x/y 位移
+
+- 状态：**根因已由当前实现与三个端到端失败夹具交叉确认；源码修复待提交；运行验证待用户执行**
+- 现象：以下三个已有 `use_test.go` 端到端像素等价测试同时失败：`TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping`、`TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection`、`TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection`。
+- 根因：`renderNode` 的 `userSpaceOnUse` ClipPath 分支以传入矩阵 `m` 构造宿主 clip 矩阵；但 `<use>` 实例内容以 `m × svgUsePlacementWithViewportOrigin(...)` 开始渲染。宿主 clip 因而遗漏 `<use>` 的 x/y supplemental placement，导致 clip mask 与实际内容错位。被引用 `<svg>` 自己的 x/y 与 viewBox 映射是后续变换，不能提前混入宿主 clip 坐标。
+- 修复：仅当被裁剪节点为 `<use>` 且 clipPathUnits 为 `userSpaceOnUse`（或省略，按默认 userSpaceOnUse）时，在当前矩阵后组合与内容渲染完全相同的 `svgUsePlacementWithViewportOrigin`。普通节点、objectBoundingBox 分支及引用目标 SVG viewport 变换保持原语义。
+- 测试：复用现有 `use_test.go` 三个失败用例，不新增测试文件、不改变像素 oracle；定向验证三个用例后，再验证相关 sibling/mixed-unit host clip 组。
+- 验收：三个像素对照用例通过；相关 use/clip 组通过；全仓本地测试通过。只有用户提供或实际执行的 Go 结果才能记为运行验证。CI 完全忽略。
