@@ -951,3 +951,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Still open: anisotropic filterRes first-pixel transparency and affine test timeout. They require execution-stage pixel/coordinate traces and a complete isolated-test stack respectively. No Go test/vet run in this session; CI ignored.
 - Required execution-side evidence: git rev-parse HEAD; git status --short; git diff -- filter_lighting_geometry.go engine.go filter_test.go; confirm working directory is repository root. For anisotropic failure capture SourceGraphic filterRes pixel, lattice bounds/matrices, latticeInput(1,1), latticeOutput(0,0), restored(0,0).
 - Progress: remote ancestry/source audit 100%; independent matrix calculation 100%; executing-checkout reconciliation 0%; anisotropic root cause 0%; timeout root cause 0%.
+
+
+## DEV-186 — repeated failure report and execution evidence (2026-12-22)
+
+- Rechecked the repeated 1077-failure report against current main. The fractional-shear fixture and current DEV-183 inverse implementation mathematically map the four raster corners inside the expected lattice bounds; the reported coordinate `(6.728208556149732,-2.033645276292335)` is inconsistent with that exact source fixture.
+- Confirmed current main uses the correct inverse row scaling: inverse X row coefficients `a/c` share `invScaleX`, inverse Y row coefficients `b/d` share `invScaleY`, matching `affineInverse.point`.
+- `go test ./... -timeout 10s` applies a total test-binary deadline. The report `running tests: Test...(0s)` means the alarm fired as that test started; it does not prove an internal infinite loop.
+- Awaiting execution-side evidence still not present in the conversation: `git rev-parse HEAD`, `git status --short`, `git diff -- filter_lighting_geometry.go engine.go filter_test.go`, from the repository root.
+- Next validation commands should isolate each test with a longer timeout. For anisotropic filterRes, capture SourceGraphic raster, lattice bounds and matrices, latticeInput(1,1), latticeOutput(0,0), and restored(0,0) to identify the first divergent stage.
+- No speculative production patch was made; Go tests/vet were not run in this editing environment. CI ignored. Progress: source review 100%; execution checkout verification 0%; isolated reproduction 0%; anisotropic root cause 0%; affine isolated timing 0%.
