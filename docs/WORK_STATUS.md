@@ -2582,3 +2582,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Fixed `image.Rect(0, 0, maxTemporarySurfacePixels, 2)` by explicitly converting the typed `int64` limit to `int`. The current source location is near the end of `filter_test.go`; local compiler line numbers may differ if the checkout has drifted.
 - No production code changed. Focused/full Go tests pending; CI ignored.
+
+
+## 2026-12-22 — DEV-163 repeated image.Rect type diagnostic
+
+- Current `filter_test.go` has no remaining direct `int64` `maxTemporarySurfacePixels` argument to `image.Rect`; the oversized fixture explicitly converts to `int`. The current branch already contains `7bb1702`.
+- Reported line 64841 does not identify a remaining occurrence in current source. No additional code change made; local checkout sync and runtime test are required to distinguish stale source from a different local modification.
