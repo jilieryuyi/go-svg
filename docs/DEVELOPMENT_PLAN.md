@@ -2302,3 +2302,13 @@ CI is fully ignored and is not a validation gate.
 - [x] Re-scan all `maxTemporarySurfacePixels` / `baseline` usages in `background_test.go`; remaining untyped constant expressions are used in int64-typed argument or assignment contexts.
 - [ ] Run focused Background budget tests and then `go test ./... -count=1 -timeout 120s` on a synchronized checkout.
 - Status: source-level type mismatch corrected and committed; Go test/vet execution is not available in this remote editing session. CI ignored.
+
+
+### DEV-172 — Align Clip, EnableBackground, and Filter test budgets with int64 (2026-12-22)
+
+- [x] Convert inferred `baseline := maxTemporarySurfacePixels - ...` declarations in `clip_test.go` and `enable_background_test.go` to explicit int64 arithmetic.
+- [x] Convert inferred `baseline` and `initialUsed` declarations in `filter_test.go` to explicit int64 arithmetic.
+- [x] Convert direct `budget.usedPixels` expected values in `filter_test.go` to int64, including the no-subtraction maximum-budget assertion.
+- [x] Re-scan the three files for remaining inferred baseline/initialUsed declarations and direct untyped budget expectations.
+- [ ] Run focused ClipPath, EnableBackground, and Filter budget tests; then run `go test ./... -count=1 -timeout 120s` after syncing.
+- Status: source-level type corrections committed; Go test/vet execution unavailable in this editing session. CI ignored.
