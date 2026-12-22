@@ -2613,3 +2613,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 本轮未修改生产渲染逻辑，避免在没有差异坐标的情况下猜测 clipPath/Mask 合成次序。
 - `TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter` 的 `-timeout 10s` 堆栈显示测试刚启动 0s，无法判断单测是否慢；请隔离运行并提高 timeout：`go test . -run '^TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter$' -count=1 -v -timeout 30s`。当前环境未执行 Go 测试。CI 忽略。
 - 提交：`498ddff`（诊断信息）。
+
+
+## L2543 — nested SVG mask / CSS transform 与 ancestor filter 差异定位（2026-12-22）
+
+- 最新报告中，非零 viewBox 的 Mask 对照仍不相等；CSS `transform-box:view-box` + `transform-origin` 的 nested SVG 在 ancestor filter 输入对照中也不相等。当前两者都需要像素坐标级证据，不能仅凭整图不等推断裁剪顺序错误。
+- 前一轮已为 `clipPath`/`mask` 非零 viewBox 对照加入差异像素计数、边界框和首个像素 RGBA。本轮为 CSS transform-box + ancestor filter 对照补充相同诊断，保留完整像素相等断言。
+- 当前关键实现路径：`renderNode` 对 nested `<svg>` 先将子树渲染到独立 surface，再通过 `compositeNestedSVGViewport` 依据 `nodeTransformWithContext` 计算的 CSS transform 矩阵裁剪；ancestor filter 的 SourceGraphic 通过 `applySVGFilter` 中的 `renderNode` 生成。应根据差异位置确认是 CSS viewport clip 矩阵错位，还是边缘 coverage 的重复合成。
+- `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 的 10s 全包超时显示测试刚启动 0s，仍不能认定单测卡死。隔离命令：`go test . -run '^TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter$' -count=1 -v -timeout 30s`。
+- 本轮没有修改生产渲染代码；未在当前环境运行 Go 测试。CI 忽略。
+- 提交：`db3c58a`（CSS 差异诊断）。
