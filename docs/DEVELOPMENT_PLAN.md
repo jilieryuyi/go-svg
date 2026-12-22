@@ -2777,3 +2777,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 最后以 `go test -p 1 ./... -count=1 -v -timeout 10m` 作为用户本地全量验证建议；原始 10s 全包超时不作为正确的全量验收时限。
 - **初始判断**：CurrentColor 两例的对照对象存在语义不等价风险；Pattern 超时尚未证明为死锁或生产缺陷。修复/验证状态按实际证据更新。
 - **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
+
+
+## DEV-227 — feDisplacementMap linearRGB 双输入转换与临时表面释放（2026-12-23）
+
+- [x] 根据 Filter Effects `color-interpolation-filters` 输入处理语义，确认 feDisplacementMap 的 `in` 与 `in2` 均须在 primitive 运算前转换到指定工作色彩空间；不能只转换位移通道图。
+- [x] 修复 `filter.go`：linearRGB 下分别分配并转换 source input 与 displacement map input；第二次辅助分配失败时释放第一次；输出表面分配失败时释放两份转换表面；成功执行后释放两份辅助表面并将输出转换回 sRGB。
+- [x] 保留现有 `filter_test.go` 两个故障注入测试，覆盖第二输入分配失败、输出分配失败、预算回滚、目标图像不变和 sRGB 重试；未新建测试文件。
+- [x] 保留既有 `TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace`，其 sRGB/linearRGB 两种链路差异断言用于验证双输入工作色彩空间的可见效果。
+- **提交**：`332d786bcc9c5cef66f65cd4c89fb1ad2ae152e8`。
+- **状态**：根因确认 100%；生产修复已提交 100%；现有故障注入/颜色空间回归覆盖 100%；本环境未执行 gofmt、编译或测试，运行验证 0%；不得据此宣称测试通过。
+- **剩余超时**：`TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace` 仅报告在整包 `-timeout 10s` 下超时，缺少独立运行耗时和完整堆栈。先用 `go test . -run '^TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace$' -count=1 -v -timeout 2m` 隔离；若仍慢，再对 turbulence render 建立 CPU profile/完整 goroutine 采样后优化，不以降低 octave 或像素精度规避。
+- **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
