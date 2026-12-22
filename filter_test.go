@@ -28514,13 +28514,18 @@ func TestSVGFilterDiffuseLightingUsesNonUniformAlphaHeightThroughFilterPipeline(
 	}
 	for _, light := range lights {
 		t.Run(light.name, func(t *testing.T) {
-			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
-				<defs><linearGradient id="alpha-ramp" x1="0" y1="0" x2="1" y2="0">
-					<stop offset="0" stop-color="white" stop-opacity="0.05"/><stop offset="1" stop-color="white" stop-opacity="1"/>
-				</linearGradient><filter id="light" color-interpolation-filters="linearRGB">
-					<feDiffuseLighting in="SourceGraphic" surfaceScale="2" diffuseConstant="1" lighting-color="white">` + light.markup + `</feDiffuseLighting>
-				</filter></defs><rect x="0" y="0" width="12" height="8" fill="url(#alpha-ramp)" filter="url(#light)"/>
-			</svg>`)
+			var sourceMarkup strings.Builder
+			sourceMarkup.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<defs><filter id="light" color-interpolation-filters="linearRGB">
+					<feDiffuseLighting in="SourceGraphic" surfaceScale="2" diffuseConstant="1" lighting-color="white">`)
+			sourceMarkup.WriteString(light.markup)
+			sourceMarkup.WriteString(`</feDiffuseLighting></filter></defs>`)
+			for x := 0; x < 12; x++ {
+				opacity := 0.05 + 0.95*float64(x)/11
+				fmt.Fprintf(&sourceMarkup, `<rect x="%d" y="0" width="1" height="8" fill="white" fill-opacity="%g" filter="url(#light)"/>`, x, opacity)
+			}
+			sourceMarkup.WriteString(`</svg>`)
+			source := []byte(sourceMarkup.String())
 			opts := DefaultOptions(); opts.Width, opts.Height = 12, 8
 			got, err := Render(source, opts)
 			if err != nil { t.Fatalf("Render non-uniform alpha height with %s: %v", light.name, err) }
@@ -28579,8 +28584,11 @@ func TestSVGFilterLightingRotatedNamedInputRegionDefinesInheritedOutput(t *testi
 					got := img.RGBAAt(x, y)
 					inside := x >= 8 && x < 12 && y >= 4 && y < 8
 					if inside {
-						if got.A != 255 {
-							t.Errorf("inside rotated inherited input region (%d,%d) = %#v, want opaque output", x, y, got)
+						if primitiveTag == "feDiffuseLighting" && got.A != 255 {
+							t.Errorf("inside rotated diffuse inherited input region (%d,%d) = %#v, want opaque output", x, y, got)
+						}
+						if primitiveTag == "feSpecularLighting" && got.A != max(got.R, max(got.G, got.B)) {
+							t.Errorf("inside rotated specular inherited input region (%d,%d) alpha = %d, want max RGB %d", x, y, got.A, max(got.R, max(got.G, got.B)))
 						}
 					} else if got.A != 0 {
 						t.Errorf("outside rotated inherited input region (%d,%d) = %#v, want transparent", x, y, got)
@@ -28684,8 +28692,11 @@ func TestSVGFilterLightingShearedNamedInputBoundsUseConservativeDeviceClip(t *te
 					got := img.RGBAAt(x, y)
 					inside := x >= 7 && x < 15 && y >= 6 && y < 13
 					if inside {
-						if got.A != 255 {
-							t.Errorf("inside sheared inherited input region (%d,%d) = %#v, want opaque output", x, y, got)
+						if primitiveTag == "feDiffuseLighting" && got.A != 255 {
+							t.Errorf("inside sheared diffuse inherited input region (%d,%d) = %#v, want opaque output", x, y, got)
+						}
+						if primitiveTag == "feSpecularLighting" && got.A != max(got.R, max(got.G, got.B)) {
+							t.Errorf("inside sheared specular inherited input region (%d,%d) alpha = %d, want max RGB %d", x, y, got.A, max(got.R, max(got.G, got.B)))
 						}
 					} else if got.A != 0 {
 						t.Errorf("outside sheared inherited input region (%d,%d) = %#v, want transparent", x, y, got)
