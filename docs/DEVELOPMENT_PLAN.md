@@ -1839,3 +1839,17 @@ CI is fully ignored and is not a validation gate.
 - [ ] 对 selector 的 alpha 子测试独立运行；如 10 秒超时仍出现，使用 `-timeout 60s` 区分单测自身耗时与包级总时限，再据实际 profile/堆栈定位，不凭 0s 堆栈修改算法。
 - [ ] 执行 Filter/DisplacementMap 同组回归及完整本地测试（采用足以覆盖整包的 timeout）；CI 结果完全忽略。
 - 状态：生产修复已提交；本环境未执行 Go 测试，运行时验证待完成。
+
+
+## DEV-134 — Spatial FillPaint 透明输入与 ConvolveMatrix 超时分诊（2026-12-22）
+
+- [x] 核对当前 main 已包含 DEV-132 的空间 FillPaint/StrokePaint 采样实现（提交 b14090cdd6d2420c7cf8a2ac3bd003c5b3d96533），确认采样遍历 device bounds、使用目标原始 geometry bounds 与 CTM，并在 materialize 前裁剪到 filter region。
+- [x] 核对两个失败用例的采样点：Gradient x=3/7/11、Pattern x=1/3/5/7/9 均位于各自 userSpace filter region 内；失败不是测试点落在 filter region 外导致。
+- [x] 核对 ConvolveMatrix 测试体：每次仅渲染 32×24 三次；包级 10s alarm 显示测试刚启动（0s），不足以证明单测自身超时或存在死循环。
+- [ ] 逐层追踪 styleForWithBudget 的 fillRef、gradient/pattern map 命中、nodeGeometryBounds、paint.colorAt 返回值，以及 surfaceContext.deviceBounds/region；确定两个 Paint 测试共同透明的首个断点后再修改实现。
+- [ ] 单独运行 go test ./... -run '^TestSVGFilterSpatialGradientTransformAndReflectSpread$' -count=1 -v -timeout 60s。
+- [ ] 单独运行 go test ./... -run '^TestSVGFilterSpatialPatternTransformShiftsTilePhase$' -count=1 -v -timeout 60s。
+- [ ] 单独运行 go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s；若仍慢，再采集 CPU profile/完整堆栈定位。
+- [ ] 修复后在既有 filter_test.go 增补必要回归，覆盖 Gradient、Pattern 与 filterRes/no-filterRes 的空间 FillPaint 行为；不新增测试文件。
+- [ ] 执行 Filter 相关测试组及全量本地测试；CI 结果完全忽略。
+- 状态：源码核对与故障分类完成；Paint 首个失效断点、单测运行时验证及生产修复待完成。本环境未运行 Go 测试，不宣称通过。
