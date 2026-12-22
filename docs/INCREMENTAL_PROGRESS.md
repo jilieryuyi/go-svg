@@ -5678,3 +5678,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - filter_test.go 已提交：7f81af6a0b9e1a0f387c08b4892a55d6b7927b80。保留 diffuse/specular、fill/stroke、opacity、gradient stop opacity 和 Pattern holes fixture；无生产代码改动、无新增测试文件。
 - **进度：** 静态语义审计 100%；测试 oracle 修改 100%；本地 gofmt/build/定向测试/全量测试 0%；用户验收待定。未声称全模块通过。
 - **下一步：** 请执行 go test -run '^(TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha|TestSVGLightingPatternPaintAlphaHolesMatchSourceGraphic|TestSVGLightingPatternPaintHolesComposeWithClipAndMasks)$' -count=1 -v -timeout 120s。若失败，按首个 alpha 差异坐标继续追踪；若通过，再推进 Lighting 其余规范点与 SVG 总体覆盖计划。CI/Actions 忽略。
+
+
+## 2026-12-22 — DEV-223：Specular Lighting alpha 等价测试前提修正
+
+- 用户反馈中，Diffuse Lighting 三组 alpha 对照全部通过；Specular Lighting 在 FillPaint/Pattern fixture 中出现 0/不同值。复核 specular renderer：最终 alpha 是 max(specular RGB)，其变化由 alpha height field 计算出的法线和光照强度决定；并非直接等于输入 alpha。因此把最终输出 alpha 与 SourceGraphic alpha 比较的 oracle 对 Specular Lighting 不成立。
+- 在现有 `filter_test.go` 中，将 `TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha`、`TestSVGLightingPatternPaintHolesComposeWithClipAndMasks`、`TestSVGLightingPatternPaintAlphaHolesMatchSourceGraphic` 限定为 Diffuse Lighting 的输入 alpha 等价断言。保留已有 Specular 专项测试验证 max-RGB alpha、SourceGraphic/SourceAlpha/named alpha input 等价及 alpha-derived height。无生产代码改动，无新增测试文件。
+- 编辑过程中的临时提交曾误改三个无关测试循环，已在后续提交恢复其 feDiffuseLighting + feSpecularLighting 覆盖；最终目标范围修正提交：`a1527e87bacf959170bfdf5592014d11c5d2816e`。
+- **进度：** 语义核对 100%；目标测试修正 100%；生产修复 0%（未发现足以支持生产修改的证据）；本地 gofmt/build/定向/全量测试 0%；用户验收待定。CI/Actions 忽略。
+- **下一步：** 用户重跑三个 Lighting alpha 专项测试；如仍有 Specular 专项测试失败，按其独立规范断言继续定位，不能再用 SourceGraphic alpha 等价作为 Specular 输出 oracle。
