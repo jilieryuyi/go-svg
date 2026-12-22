@@ -2251,11 +2251,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				copyFilterSurface(out, in1)
 				break
 			}
-			// SVG defines the convolution with the kernel rotated 180 degrees
-			// relative to the input image. Keep parseConvolveMatrix's result in
-			// source-attribute order; reverse only for execution.
-			for left, right := 0, len(kernel)-1; left < right; left, right = left+1, right-1 {
-				kernel[left], kernel[right] = kernel[right], kernel[left]
+			// convolveMatrixRGBA applies the SVG-required 180-degree kernel
+			// rotation while indexing the source-attribute-order coefficient list.
+			// Charge the implicit one-pixel raster before allocating any
+			// convolution intermediates. A hostile large kernel must fail before
+			// color conversion or output-surface work begins.
+			unitX, unitY, hasUnitLength, unitErr := parseConvolveKernelUnitLength(p)
+			if unitErr != nil { return unitErr }
+			if !hasUnitLength {
+				if err := budget.reserveFilterConvolutionOperations(in1.Bounds(), len(kernel)); err != nil {
+					return err
+				}
 			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
@@ -2270,12 +2276,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if err != nil {
 				if releaseInput != nil { releaseInput() }
 				return err
-			}
-			unitX, unitY, hasUnitLength, unitErr := parseConvolveKernelUnitLength(p)
-			if unitErr != nil {
-				release()
-				if releaseInput != nil { releaseInput() }
-				return unitErr
 			}
 			if hasUnitLength {
 				// An explicit kernelUnitLength defines an independent affine
@@ -2300,6 +2300,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseInput != nil { releaseInput() }
 					return latticeErr
 				}
+				// The lattice dimensions are now known. Reject excessive cumulative
+				// work before allocating either lattice surface or resampling input.
+				if err := budget.reserveFilterConvolutionOperations(lattice.bounds, len(kernel)); err != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return err
+				}
 				latticeInput, _, allocErr := allocateFilterPrimitiveAuxiliarySurface(budget, lattice.bounds, &auxiliaryReleases)
 				if allocErr != nil {
 					release()
@@ -2317,11 +2324,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseInput != nil { releaseInput() }
 					return err
 				}
-				if err := budget.reserveFilterConvolutionOperations(lattice.bounds, len(kernel)); err != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return err
-				}
 				convolveMatrixRGBA(latticeOutput, latticeInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
 				if err := resampleSVGFilterConvolveOutput(out, latticeOutput, lattice); err != nil {
 					release()
@@ -2332,11 +2334,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				// Without an explicit kernelUnitLength, the implicit grid is
 				// exactly one pixel in the offscreen bitmap, including when
 				// filterRes is specified.
-				if err := budget.reserveFilterConvolutionOperations(convolveInput.Bounds(), len(kernel)); err != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return err
-				}
 				convolveMatrixRGBA(out, convolveInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
 			}
 			if releaseInput != nil {
@@ -5303,8 +5300,10 @@ func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, co
 			var sums [4]float64
 			for ky := 0; ky < rows; ky++ {
 				for kx := 0; kx < columns; kx++ {
-					dx := float64(kx-targetX)*stepX.a + float64(ky-targetY)*stepY.a
-					dy := float64(kx-targetX)*stepX.b + float64(ky-targetY)*stepY.b
+					// A matrix's X basis is (a,b) and Y basis is (c,d).
+				// Keep the two kernel axes independent for rotated/sheared lattices.
+				dx := float64(kx-targetX)*stepX.a + float64(ky-targetY)*stepY.c
+					dy := float64(kx-targetX)*stepX.b + float64(ky-targetY)*stepY.d
 					sample := convolveSampleRGBA(src, float64(x)+dx, float64(y)+dy, edgeMode, preserveAlpha)
 					// SVG defines kernelMatrix in matrix order but applies it rotated 180 degrees.
 					weight := kernel[(rows-1-ky)*columns+(columns-1-kx)]
