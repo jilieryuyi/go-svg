@@ -43266,7 +43266,7 @@ func TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 				<defs>
-					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+					<filter id="f" filterUnits="userSpaceOnUse" x="2" y="2" width="4" height="4">
 						<feFlood flood-color="red"/>
 					</filter>
 					<mask id="m" mask-type="` + tc.maskType + `"
