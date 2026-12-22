@@ -9478,7 +9478,8 @@ func fillShape(dst *image.RGBA, paths [][]pathPoint, s svgStyle, m matrix, gradi
 	if budget != nil { failureGeneration = budget.patternContextFailureGeneration }
 	return rasterizeFloatPaintWithError(dst, mapped, s.fillRule, func(x, y float64) (color.Color, error) {
 		c := paint.colorAt(x, y, bounds, m)
-		if budget != nil && budget.patternContextFailureGeneration != failureGeneration && budget.patternContextFailureErr != nil {
+		if budget != nil && budget.patternContextFailureGeneration != failureGeneration &&
+			budget.patternContextFailureErr != nil && budget.patternContextFailureErrGeneration > failureGeneration {
 			return nil, budget.patternContextFailureErr
 		}
 		return withOpacity(c, opacity), nil
@@ -11128,6 +11129,7 @@ type temporarySurfaceBudget struct {
 	patternContexts *patternContextCache
 	patternContextFailureGeneration uint64
 	patternContextFailureErr error
+	patternContextFailureErrGeneration uint64
 }
 
 // reserveFilterConvolutionOperations charges the render-scoped CPU work
@@ -11234,6 +11236,9 @@ func activeSVGReferenceDepth(useStack, clipStack map[string]bool, budget *tempor
 func (b *temporarySurfaceBudget) notePatternContextFailure() {
 	if b != nil {
 		b.patternContextFailureGeneration++
+		if b.patternContextFailureErr != nil {
+			b.patternContextFailureErrGeneration = b.patternContextFailureGeneration
+		}
 	}
 }
 
@@ -13669,12 +13674,16 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	previousBackground := budget.background
 	previousPatternContexts := budget.patternContexts
 	previousPatternFailureGeneration := budget.patternContextFailureGeneration
+	previousPatternFailureErr := budget.patternContextFailureErr
+	previousPatternFailureErrGeneration := budget.patternContextFailureErrGeneration
 	if !ownsBudget {
 		// A referenced SVG is a separate document: it gets its own background
 		// and pattern-cache scope, but shares aggregate resource accounting.
 		budget.background = nil
 		budget.patternContexts = nil
 		budget.patternContextFailureGeneration = 0
+		budget.patternContextFailureErr = nil
+		budget.patternContextFailureErrGeneration = 0
 	}
 	budget.viewportWidth, budget.viewportHeight = vw, vh
 	budget.viewportOriginX, budget.viewportOriginY = vx, vy
@@ -13686,6 +13695,8 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 			budget.background = previousBackground
 			budget.patternContexts = previousPatternContexts
 			budget.patternContextFailureGeneration = previousPatternFailureGeneration
+			budget.patternContextFailureErr = previousPatternFailureErr
+			budget.patternContextFailureErrGeneration = previousPatternFailureErrGeneration
 		}
 	}()
 	rootBackground, backgroundErr := computedEnableBackground(root, budget.currentEnableBackground())
