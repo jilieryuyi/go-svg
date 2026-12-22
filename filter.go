@@ -1620,6 +1620,20 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if frame := activeBackgroundFrame(budget); frame != nil {
 			backgroundSurface = frame.surface
 			if backgroundSurface != nil {
+				// The filter invocation can extend beyond the output viewport.
+				// Extend the pinned backdrop with transparent pixels so
+				// BackgroundImage and BackgroundAlpha share the invocation's
+				// device-space bounds.
+				if !hasFilterRes && backgroundSurface.Bounds() != invocation.context.deviceBounds {
+					extended, releaseExtended, allocErr := budget.allocate(invocation.context.deviceBounds)
+					if allocErr != nil { return allocErr }
+					copyFilterSurface(extended, backgroundSurface)
+					if ownErr := invocation.ownSurface(extended, releaseExtended); ownErr != nil {
+						releaseExtended()
+						return ownErr
+					}
+					backgroundSurface = extended
+				}
 				if usesBackgroundImage {
 					if hasFilterRes {
 						backgroundRasterInput, err = invocation.materializeDeviceInput(backgroundSurface)
@@ -1627,22 +1641,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 							return err
 						}
 					} else {
-						// The invocation may cover filter pixels outside the output
-						// viewport. Extend the entry snapshot with transparent pixels
-						// there so all filter inputs share the invocation coordinate
-						// bounds without inventing backdrop content off-canvas.
-						if backgroundSurface.Bounds() == invocation.context.deviceBounds {
-							backgroundRasterInput = backgroundSurface
-						} else {
-							extended, releaseExtended, allocErr := budget.allocate(invocation.context.deviceBounds)
-							if allocErr != nil { return allocErr }
-							copyFilterSurface(extended, backgroundSurface)
-							if ownErr := invocation.ownSurface(extended, releaseExtended); ownErr != nil {
-								releaseExtended()
-								return ownErr
-							}
-						backgroundRasterInput = extended
-					}
+						// Without filterRes the invocation raster is device-space;
+						// the pinned entry snapshot now shares its bounds.
+						backgroundRasterInput = backgroundSurface
+
 					}
 				}
 				if usesBackgroundAlpha {
