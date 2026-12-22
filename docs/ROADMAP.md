@@ -2457,3 +2457,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - SVG path-data grammar 源码/测试审计已完成：现有 `path.go` 与集中式 `path_parser_test.go` 已覆盖命令族、参数组、重复组、分隔符、arc flags、closepath 和曲线反射状态等主要语法边界。本轮没有发现可复现的生产解析缺陷，因此不做推测性改动。
 - 验证状态：精确 SHA CI 仍待执行。Path 几何/渲染语义仍为 Partial，不因语法审计完成而升级。
 - 下一项：按 SVG 1.1 Shape 章节审计圆/椭圆/矩形的百分比长度基准、零/负值规则及 bounds/raster 一致性；仅对确认的缺陷增加同模块回归并修复。
+
+
+### DEV-058 — SVG 2 ellipse radius semantics
+
+- 已在现有 `svg2image_test.go` 增加端到端逐像素回归：单轴 `auto`、单轴负值（按 auto 处理）、双轴 auto/负值及省略属性。
+- 代码提交 `56ce0b34228761cafa135f16363d8b0dd83e5077`；验证待精确 SHA 的完整 Test/Vet。该项是 ellipse 子语义回归，不等于 Shape 章节完成。
