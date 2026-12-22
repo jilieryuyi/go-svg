@@ -4923,3 +4923,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 文件组织：继续使用既有 filter_test.go，没有新增测试文件；本轮无生产代码修改。
 - 验证状态：静态检查，未执行 Go 测试；不宣称通过。CI 按要求忽略。
 - 计划状态：feImage overflow fixture 根因与修正已提交；ConvolveMatrix 独立耗时确认待执行。
+
+
+## 2026-12-22 — DEV-101：修正 nested use slice overflow 测试几何
+
+- 失败点：`TestNestedUseReferencedSVGSliceOverflowComposesSymbolViewport` 的 inside-both sample (12,17) 未被 source rect 覆盖。inner SVG 的 10×10 viewBox 映射到 20×10 viewport，使用 xMidYMax slice，纵向 scale=2、Y 对齐偏移=-10；原 rect y=0..5 映射到 inner viewport 放置坐标的 -5..5，只覆盖上方溢出区域，没有覆盖断言的 viewport 内部样本。
+- 修复：仅调整测试夹具 rect 为 y=-2、height=10。映射后范围为 -9..11，既覆盖 inner viewport 外部样本，也覆盖 viewport 内部 (12,17)，可分别检验 inner overflow 与 outer Symbol viewport。
+- `TestRotatedScaledNestedUseSliceClipPathsAcrossVerticalAlignments` 当前显示在包级 10 秒 timeout 中触发，子测试耗时报告 0s；不能据此认定死锁。单独 60s timeout 验证后再决定是否优化 supersampled clip。
+- 生产代码未改动；测试仍在既有 `engine_viewport_test.go`，未新增文件。
+- 验证状态：静态几何推导，未执行 Go 测试，不宣称通过。CI 忽略。
+- 计划状态：nested slice fixture 几何根因已修正并提交；旋转/缩放测试独立耗时待验证。
