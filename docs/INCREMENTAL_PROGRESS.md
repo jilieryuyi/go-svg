@@ -5385,3 +5385,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 本轮不改 SVG 源码、不删减测试、不调整断言。先要求从真正运行 `go test` 的 PowerShell 会话确认临时目录的实际落盘位置与各卷空间：`go env GOCACHE GOTMPDIR`、`[IO.Path]::GetTempPath()`、`$env:TEMP`、`$env:TMP`、`Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free`。
 - 将 `GOTMPDIR` 指向空间充足的卷后，必须在同一会话验证 `go env GOTMPDIR`，再运行定向测试；只有编译和定向测试成功后才运行全量测试。若磁盘显示有空间仍失败，进一步检查配额、只读/权限、临时目录清理软件及其他进程占用。
 - **进度**：故障分类 100%；用户执行机诊断 0%；临时目录迁移 0%；Go 编译与测试验证 0%。在收到真实执行环境输出前，不重复提交无效源码补丁，也不声称问题已解决。CI 完全忽略。
+
+## 2026-12-22 — DEV-197：磁盘阻塞再次复现，等待执行机诊断
+
+- 最新日志与 DEV-193、DEV-196 完全相同：Go 编译器无法写入 `$WORK\\b001\\_pkg_.a`。没有新的源码位置或测试断言失败信息，不能据此修改 SVG 算法。
+- 已在前两轮给出 `GOTMPDIR` 迁移方法和磁盘诊断命令；目前没有收到 PowerShell 输出，因此无法知道 `$WORK` 实际使用哪个卷，也不能安全地替用户清理文件或指定迁移盘符。
+- 当前最短诊断命令：`go env GOTMPDIR; [IO.Path]::GetTempPath(); Get-PSDrive -PSProvider FileSystem | Select-Object Name,Free`。将这三项输出发回即可继续精准处理。若已设置 `GOTMPDIR`，请在运行失败的同一个终端执行以上命令。
+- 本轮不提交生产代码/测试改动，不宣称编译或测试通过。待临时目录卷可写后，先运行 DEV-192 定向测试，再执行全量测试；全量 timeout 使用 10m，而非 10s。
+- **进度**：故障分类 100%；执行机诊断/处置/Go 验证均待用户提供输出。CI 完全忽略。
