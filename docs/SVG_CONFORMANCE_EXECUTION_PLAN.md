@@ -2318,3 +2318,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [x] Re-fetch both files and verify all four occurrences use the new signature.
 - [ ] Run `go test ./... -count=1 -v -timeout 10s` in the user's Go environment and fix any subsequent compile/runtime failures.
 - Validation limitation: static source inspection only; no local Go compiler/test execution. CI remains non-blocking.
+
+
+## DEV-205 — Repeated stale-signature report
+
+- [x] Re-check current GitHub `main` source for all four affected test call sites.
+- [x] Verify the current production function declaration and production call use the matching 9-argument signature.
+- [x] Verify GitHub `main` HEAD is `093d522f1f70c080dc4ff8cff3348bd2b778f46e`, after both test-file commits.
+- [ ] User updates the local checkout to `origin/main`, confirms branch/HEAD/module root, and reruns the exact command.
+- [ ] If an error remains, request the fresh compiler output plus the exact output of `git rev-parse HEAD`, `git branch --show-current`, and `go env GOMOD`; investigate any remaining source divergence.
+- Validation: remote source inspection only; no local Go compile/test. CI is non-blocking.
