@@ -1194,11 +1194,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" {
 			continue
 		}
-		// Filter Effects permits descriptive children on every filter primitive.
-		// Only the structured containers may additionally contain their
-		// primitive-specific children; metadata payloads are intentionally opaque.
-		structured := primitive.name == "feMerge" || primitive.name == "feComponentTransfer" ||
-			primitive.name == "feDiffuseLighting" || primitive.name == "feSpecularLighting"
+		// Metadata payloads are intentionally opaque; child content is
+		// validated according to the owning primitive's content model.
 		for _, child := range primitive.children {
 			if isSVGFilterInertChildElement(child.name) {
 				continue
