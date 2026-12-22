@@ -404,8 +404,8 @@ func validateSVGFilterLightingSampling(surfaceScale, kernelUnitX, kernelUnitY fl
 }
 
 func validateSVGFilterSpotLight(spotExponent float64, limitingCone *float64, light, target svgFilterVector3) error {
-	if !finiteMatrixValue(spotExponent) {
-		return fmt.Errorf("invalid SVG spot-light focus exponent")
+	if !finiteMatrixValue(spotExponent) || spotExponent < 1 || spotExponent > 128 {
+		return fmt.Errorf("SVG spot-light specularExponent must be between 1 and 128")
 	}
 	if limitingCone != nil && !finiteMatrixValue(*limitingCone) {
 		return fmt.Errorf("invalid SVG spot-light limiting cone angle")
