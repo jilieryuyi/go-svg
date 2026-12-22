@@ -5924,3 +5924,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [x] Fold nested SVG viewport x/y into the affine transform before inverse-transform clipping coverage sampling, giving direct and `<use>`-instantiated viewport placements a common representation.
 - [ ] Run percentage parity and nested viewport clipping regressions; continue from the first differing pixel if needed.
 - [ ] Run DEV-256 stylesheet sizing tests and full package tests. No runtime validation is claimed. CI ignored.
+
+
+## DEV-258 — Keep `<use>` viewport sizing consistent between paint and bounds
+
+- [x] Routed `nodeGeometryBoundsForUseInstance` through the same XML-only viewport override helper used by referenced-instance rendering.
+- [x] Retained the referenced SVG element transform in physical viewport clipping; a parent-matrix-only experiment was reverted because it would drop the referenced element's own transform.
+- [ ] Re-run all three reported regressions on exact `main` HEAD. This consistency change is not yet a verified fix for the transparent pixels or percentage parity failure.
+- [ ] If stylesheet output remains transparent, instrument child-layer alpha before/after referenced SVG traversal and before viewport compositing, with diagnostics kept in `use_test.go`.
+- No Go test execution or conformance coverage increase is claimed. CI ignored.
