@@ -3411,14 +3411,14 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 		base, err = svgFilterUserSpaceTargetMatrix(target, m, viewportWidth, viewportHeight, budget)
 		if err != nil { return image.Rectangle{}, err }
 	} else {
-		targetTransform, transformErr := nodeTransform(target)
-		if transformErr != nil { return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-		base, err = multiplyFiniteMatrices(m, targetTransform)
-		if err != nil { return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+		// The caller matrix may already contain a nested SVG viewport mapping.
+		// Resolve the target transform through the shared context-aware helper
+		// before applying the object-bounding-box coordinate mapping.
+		base, err = svgFilterUserSpaceTargetMatrix(target, m, viewportWidth, viewportHeight, budget)
+		if err != nil { return image.Rectangle{}, err }
 		base, err = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
-		if err != nil { return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
-	}
-	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
+		if err != nil { return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	}	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
 	percentWidth, percentHeight := width, height
 	if units == "userSpaceOnUse" {
 		percentWidth, percentHeight = viewportWidth, viewportHeight
@@ -3560,20 +3560,12 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 			return floatBounds{}, err
 		}
 	} else {
-		targetTransform, transformErr := nodeTransform(target)
-		if transformErr != nil {
-			return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
-		}
-		base, err = multiplyFiniteMatrices(m, targetTransform)
-		if err != nil {
-			return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
-		}
+		// Match the integer resolver and renderer transform contract.
+		base, err = svgFilterUserSpaceTargetMatrix(target, m, viewportWidth, viewportHeight, budget)
+		if err != nil { return floatBounds{}, err }
 		base, err = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
-		if err != nil {
-			return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
-		}
-	}
-	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
+		if err != nil { return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	}	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
 	percentWidth, percentHeight := width, height
 	if units == "userSpaceOnUse" {
 		percentWidth, percentHeight = viewportWidth, viewportHeight
