@@ -3668,3 +3668,14 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - [ ] Verify the three reported tests, adjacent nested viewport/negative placement tests, package tests, and full suite on the exact source HEAD. Do not mark complete without runtime output. CI ignored.
 
 Current representative failures: `TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping`, `TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection`, `TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection`. Current investigation points to the nested viewport rendering/compositing plus nested clip stack; no speculative code edit has been made because this environment cannot execute Go tests.
+
+
+### DEV-244 — <use> userSpaceOnUse and mixed-unit clip test-oracle corrections — 2026-12-23
+
+- [x] Inspect the three newly reported fixtures against current render matrix order and SVG 2 <use> supplemental-transform semantics.
+- [x] Correct non-zero-viewBox fixture clip coordinates so transformed and resolved userSpaceOnUse paths overlap the painted target in the same local coordinate frame.
+- [x] Correct the child/host clip reference intersection from width 6 to width 4 ([6,10] is the intersection of [0,10] and [6,16]).
+- [x] Move the second sibling's visible pixel assertion from x=26 (outside pixel-center coverage of its objectBoundingBox clip) to x=25.
+- [ ] Run the three focused tests and full suite on latest main; production behavior remains unverified until then.
+
+Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code change and no new test file. CI ignored.
