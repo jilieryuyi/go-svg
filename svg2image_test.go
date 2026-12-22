@@ -3199,3 +3199,77 @@ func TestSVG11GeometryAttributesDoNotUseSVG2CSSGeometryProperties(t *testing.T) 
 		renderSVG2(`<line x1="4" y1="5" x2="28" y2="5" style="x1:4px;y1:5px;x2:4px;y2:25px" stroke="red" stroke-width="2"/>`),
 		renderSVG2(`<line x1="4" y1="5" x2="4" y2="25" stroke="red" stroke-width="2"/>`))
 }
+
+func TestSVG2GeometryPropertyLengthGrammar(t *testing.T) {
+	for _, key := range []string{"cx", "cy", "x1", "y1", "x2", "y2"} {
+		t.Run(key, func(t *testing.T) {
+			if !isSVGGeometryLengthProperty(key) {
+				t.Fatalf("%s is missing from geometry length validation", key)
+			}
+			for _, raw := range []string{"0", "12px", "-3.5px", "25%", "1.25em", "calc(10px + 2%)"} {
+				if !validSVGGeometryLengthValue(key, raw, false) {
+					t.Errorf("%s should accept CSS geometry value %q", key, raw)
+				}
+			}
+			for _, raw := range []string{"12", "2qu", "NaN", "Inf", "1px 2px"} {
+				if validSVGGeometryLengthValue(key, raw, false) {
+					t.Errorf("%s should reject invalid CSS geometry value %q", key, raw)
+				}
+			}
+			if !validSVGGeometryLengthValue(key, "-12", true) {
+				t.Errorf("%s XML presentation attribute should accept a unitless negative number", key)
+			}
+		})
+	}
+}
+
+func TestSVG2InvalidCoordinateGeometryDeclarationsDoNotOverrideXMLAttributes(t *testing.T) {
+	assertSame := func(t *testing.T, name string, got, want image.Image) {
+		t.Helper()
+		b := got.Bounds()
+		if b != want.Bounds() { t.Fatalf("%s bounds differ: %v vs %v", name, b, want.Bounds()) }
+		for y := b.Min.Y; y < b.Max.Y; y++ {
+			for x := b.Min.X; x < b.Max.X; x++ {
+				gr, gg, gb, ga := got.At(x, y).RGBA()
+				wr, wg, wb, wa := want.At(x, y).RGBA()
+				if gr != wr || gg != wg || gb != wb || ga != wa {
+					t.Fatalf("%s differs at (%d,%d)", name, x, y)
+				}
+			}
+		}
+	}
+	render := func(t *testing.T, markup string) image.Image {
+		t.Helper()
+		src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"32\">" + markup + "</svg>")
+		img, err := Render(src, Options{Width: 32, Height: 32, SVGVersion: SVGVersion2})
+		if err != nil { t.Fatalf("Render SVG 2: %v", err) }
+		return img
+	}
+	cases := []struct { name, withInvalidCSS, withoutCSS string }{
+		{
+			name: "circle cx unitless nonzero",
+			withInvalidCSS: "<circle cx=\"16\" cy=\"16\" r=\"8\" style=\"cx:4\" fill=\"red\"/>",
+			withoutCSS: "<circle cx=\"16\" cy=\"16\" r=\"8\" fill=\"red\"/>",
+		},
+		{
+			name: "circle cy unknown unit",
+			withInvalidCSS: "<circle cx=\"16\" cy=\"16\" r=\"8\" style=\"cy:4qu\" fill=\"red\"/>",
+			withoutCSS: "<circle cx=\"16\" cy=\"16\" r=\"8\" fill=\"red\"/>",
+		},
+		{
+			name: "line x1 unitless nonzero",
+			withInvalidCSS: "<line x1=\"4\" y1=\"5\" x2=\"28\" y2=\"25\" style=\"x1:20\" stroke=\"red\" stroke-width=\"2\"/>",
+			withoutCSS: "<line x1=\"4\" y1=\"5\" x2=\"28\" y2=\"25\" stroke=\"red\" stroke-width=\"2\"/>",
+		},
+		{
+			name: "line y2 unknown unit",
+			withInvalidCSS: "<line x1=\"4\" y1=\"5\" x2=\"28\" y2=\"25\" style=\"y2:2qu\" stroke=\"red\" stroke-width=\"2\"/>",
+			withoutCSS: "<line x1=\"4\" y1=\"5\" x2=\"28\" y2=\"25\" stroke=\"red\" stroke-width=\"2\"/>",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assertSame(t, tc.name, render(t, tc.withInvalidCSS), render(t, tc.withoutCSS))
+		})
+	}
+}
