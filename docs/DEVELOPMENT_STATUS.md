@@ -733,3 +733,10 @@ Last updated: 2026-12-22
 - Explicitly selected `sRGB` in the negative-scale/complementary-map test. Complementarity in encoded sRGB bytes is not preserved by the default linearRGB conversion, so the previous fixture did not test signed-scale symmetry in a common channel space.
 - Production code was not changed. The affine transform test's 10s timeout stack reports the subtest at 0s while the global package alarm expires; isolated execution is still required to establish whether there is a genuine slow path.
 - Focused and full Go tests are pending because no local checkout is available. CI ignored.
+
+
+## DEV-159 — KUL edge-mode assertion and spatial pattern timeout (2026-12-22)
+
+- Fixed the KUL edge-mode expected pixel: `wrap` and `mirror` correctly produced opaque gray values 10 and 30, but the test mistakenly set expected alpha equal to the gray channel. Expected alpha is now 255; RGB semantics remain unchanged.
+- The spatial paint-server pattern test's supplied timeout stack reports `(0s)` as the package-wide 10s alarm fires. This is not evidence of a pattern rendering deadlock; isolated execution with a longer timeout is required.
+- No production implementation changed. Focused/full Go tests are pending due to the lack of a local checkout; CI ignored.
