@@ -1171,3 +1171,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The output-allocation failure test's expected budget must be recalculated against the normative single conversion surface, not two conversion surfaces.
 - The turbulence timeout remains unisolated. A package-wide 10-second timeout does not establish a turbulence deadlock.
 - No test/build/gofmt was run in this environment. No completion or coverage credit claimed. CI ignored completely.
+
+
+## DEV-228 update — 2026-12-23
+- User-provided isolated run: TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace passed in 0.01s. This case is no longer an open timeout issue; package-wide 10s timeout should not be attributed to this test.
+- Corrected the two existing displacement allocation tests in filter_test.go to match the normative single converted input:
+  - map-conversion allocation failure uses maxTemporarySurfacePixels - 7 (4 pixels for SourceGraphic fit; 4-pixel in2 scratch cannot fit);
+  - primitive-output allocation failure uses maxTemporarySurfacePixels - 11 (SourceGraphic and in2 scratch fit; 4-pixel output cannot fit).
+- Renamed tests to describe the actual one-scratch allocation behavior, retained budget rollback, filterStack cleanup, unchanged destination, and sRGB retry assertions. Retry in the first test uses a separate budget with exactly 8 pixels of headroom because the 7-pixel failing budget cannot also hold SourceGraphic plus output.
+- Commits: 5f43b98b966846001bbaafdb1a4b1d6b307503f8; assertion correction 891688259d36c67adafb8e87a714a78a8c48fb4d.
+- The reported sRGB retry pixel failure remains unresolved. No production behavior was changed in this update. The next step is to run the corrected focused tests and inspect the first pixel/data path if the retry still fails.
+- No gofmt, build or tests were run in this environment. CI ignored completely.
