@@ -11921,15 +11921,25 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			// content in renderNodeContent. The referenced target's own transform,
 			// nested-SVG x/y, and viewBox mapping are later instance transforms
 			// and must not be folded into this host clip matrix.
-			clipBase = m
+			// Match the element transform that renderNodeContent applies before
+			// painting the referenced instance. userSpaceOnUse clip geometry is
+			// transformed with its referencing element; <use> then adds its
+			// SVG 2 x/y supplemental placement before entering the referenced tree.
+			targetStyle := styleForWithBudget(n, parent, budget)
+			targetXHeight, styleErr := svgComputedFontXHeight(targetStyle, budget)
+			if styleErr != nil { return styleErr }
+			targetStyle.xHeight = targetXHeight
+			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
+				rootComputedFontSizeWithBudget(n, budget), budget, parent, floatBounds{}, false)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			clipBase, transformErr = multiplyFiniteMatrices(m, targetTransform)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			if n.name == "use" {
-				useStyle := styleForWithBudget(n, parent, budget)
-				useXHeight, styleErr := svgComputedFontXHeight(useStyle, budget)
-				if styleErr != nil { return styleErr }
 				usePlacement, placementErr := svgUsePlacementWithViewportOrigin(n,
 					parentViewportWidth, parentViewportHeight,
 					svgViewportOriginX(budget), svgViewportOriginY(budget),
-					useStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), useXHeight)
+					targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
 				if placementErr != nil { return placementErr }
 				clipBase, transformErr = multiplyFiniteMatrices(clipBase, usePlacement)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
