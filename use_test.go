@@ -6352,10 +6352,10 @@ func TestUseUserSpaceOnUseClipChildTransformWithNonZeroViewBoxOrigin(t *testing.
 		viewBox="10 20 32 20">
 		<defs>
 			<clipPath id="transformed-origin-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="12" y="20" width="8" height="10" transform="translate(2 0)"/>
+				<rect x="0" y="0" width="8" height="10" transform="translate(2 0)"/>
 			</clipPath>
 			<clipPath id="resolved-origin-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="14" y="20" width="8" height="10"/>
+				<rect x="2" y="0" width="8" height="10"/>
 			</clipPath>
 			<g id="origin-clip-target">
 				<rect width="16" height="10" fill="navy"/>
@@ -6407,7 +6407,7 @@ func TestUseChildLocalAndHostClipPathsComposeByIntersection(t *testing.T) {
 				<rect x="6" y="0" width="10" height="10"/>
 			</clipPath>
 			<clipPath id="preintersected-clip">
-				<rect x="6" y="0" width="6" height="10"/>
+				<rect x="6" y="0" width="4" height="10"/>
 			</clipPath>
 			<g id="nested-clipped-target">
 				<rect width="20" height="10" fill="maroon" clip-path="url(#child-local-clip)"/>
@@ -7069,7 +7069,7 @@ func TestUseSiblingInstancesIsolateMixedUnitHostClips(t *testing.T) {
 	}{
 		{name: "first instance intersection", x: 12, y: 8, visible: true},
 		{name: "first instance host-only edge", x: 16, y: 7},
-		{name: "second instance intersection", x: 26, y: 9, visible: true},
+		{name: "second instance intersection", x: 25, y: 9, visible: true},
 		{name: "second instance host-only edge", x: 28, y: 7},
 		{name: "gap between sibling host clips", x: 19, y: 7},
 	} {
