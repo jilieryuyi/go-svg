@@ -4902,3 +4902,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 文件组织：继续使用既有 `engine.go`、`filter.go`、`filter_test.go`，没有新建测试文件。
 - 验证状态：静态检查已完成；未运行 Go 测试、vet 或 race；不声称通过。按用户要求忽略 CI。
 - 计划状态：feImage selector ancestry / style isolation 修复已提交；overflow fixture 修复已提交；ConvolveMatrix 独立耗时确认待执行。
+
+
+## 2026-12-22 — DEV-099：修正 feBlend no-composite 零 Alpha 测试不变量
+
+- 根因：`blendFilterSurfacesNoComposite` 有意保留 source alpha，同时保留混合后的 unassociated RGB 中间值。透明黑 source + 半透明 backdrop 在 difference/exclusion 下得到隐藏 RGB `(32,64,96)`、alpha=0，这是供后续 filter primitive 使用的中间数据，不满足普通 premultiplied RGBA 的 channel<=alpha 约束是预期行为。
+- 修复：`TestBlendFilterSurfacesAllModesAlphaMatrix` 仅在 no-composite alpha 非零时检查 RGB<=alpha；对 sample 0 的 difference/exclusion 明确断言隐藏 RGB 为 `(32,64,96)`。普通 compositing 的 RGB<=alpha 断言保持不变。
+- 大矩阵超时：16 blend modes × 2 color spaces × 3 alpha pairs × 2 no-composite variants；包级 10 秒 timer 报告子测试运行 0s，不能认定该子测试本身死锁或慢。保留全覆盖，后续独立运行并适当延长 timeout。
+- 生产代码未改动，测试仍在既有 `filter_test.go`，无新文件。
+- 验证状态：静态核对，未运行 Go tests；不宣称通过。忽略 CI。
+- 计划状态：零 Alpha 中间值测试预期修正已提交；大矩阵独立运行待验证。
