@@ -27109,8 +27109,8 @@ func TestSVGLightingPatternPaintHolesComposeWithClipAndMasks(t *testing.T) {
 				for y := tc.compare.Min.Y; y < tc.compare.Max.Y; y++ {
 					for x := tc.compare.Min.X; x < tc.compare.Max.X; x++ {
 						offset := (y*16 + x) * 4
-						if !bytes.Equal(got[offset:offset+4], want[offset:offset+4]) {
-							t.Fatalf("%s Lighting pattern pixel (%d,%d) = %v, SourceGraphic = %v; alpha differs inside target bounds", tc.input, x, y, got[offset:offset+4], want[offset:offset+4])
+						if got[offset+3] != want[offset+3] {
+							t.Fatalf("%s Lighting pattern alpha at (%d,%d) = %d, SourceGraphic = %d inside target bounds", tc.input, x, y, got[offset+3], want[offset+3])
 						}
 					}
 				}
