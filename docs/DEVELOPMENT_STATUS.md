@@ -1703,3 +1703,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - No speculative production edit added in this pass. Required runtime probes: Use node `s.currentColor`; `useContext.currentColor`; derived Gradient `gradientStyle.currentColor`; stop `stopStyle.currentColor`; and ordered fallback scope tuples (host/targetRoot/hostBoundary/instanceRoot).
 - Branch diagnosis: if Use style is already black, inspect Use style calculation; if only derived Gradient is black, inspect `svgStyleForUseInstanceNode`; if currentColor is correct but var() fails, inspect custom-property scope lookup and fallback expansion.
 - Keep regression tests grouped in `use_test.go`. Go tests not executed; DEV-268/269 are not acceptance-complete. CI ignored.
+
+
+## DEV-270 — DEV-268 regression report (2026-12-23)
+- Status: **unresolved; runtime diagnosis required**.
+- User reran the full test command and still reports 2,150 failures. The same three representative pixel failures remain unchanged: sibling Use instances render black for both currentColor and custom-property cases; nested Use still fails to select the nearest host's blue value.
+- DEV-268 is therefore not an effective fix and must not be marked accepted.
+- Static path: the external template Gradient is resolved first and stores stopNodes/stopSourceRoot; a local derived Gradient inherits those stops through href and is expected to recompute them using its own derived `gradientStyle`.
+- Risky branch: `svgStyleForUseInstanceNode` falls back to `inheritedSVGStyleForNode(n)` when `n` is not under `styleRoot`. That fallback would discard Use-host inheritedStyle. Static inspection alone does not prove the failing cases enter this branch, so do not present it as confirmed root cause and do not add another speculative production patch.
+- Next: obtain runtime observability or an executable focused test for Use `s.currentColor`, styleRoot ancestry match, derived `gradientStyle.currentColor`, stopStyle currentColor, and the exact custom-property scope host selected. Fix the first observed divergence, then run the three focused cases and full suite.
+- CI is explicitly ignored. Go tests were not run in this environment because no Go runtime/local checkout is available.
