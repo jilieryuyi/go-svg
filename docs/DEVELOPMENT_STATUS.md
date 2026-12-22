@@ -1270,3 +1270,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 断言 lattice bounds 有界、像素预算不超限、正逆变换有限；无生产代码改动，无新增测试文件。
 - Commit: `813cb6b23ca656944165791d1207f5073a1c1090`。
 - 运行验证待用户执行；未增加协议覆盖率。CI 完全忽略。
+
+
+## DEV-232 verification checkpoint — 2026-12-23
+
+- 已确认 DEV-232 测试源码仍位于现有 `filter_test.go`，覆盖最大有限 float64 的 isotropic / anisotropic Lighting lattice bounds、像素预算及正逆矩阵有限性。
+- 最近一份全量测试记录显示模块路径为 `github.com/jilieryuyi/go-headless`，不是本仓库 `github.com/jilieryuyi/go-svg`。因此该次 689 failures 不作为 go-svg 失败统计，也不据此修改 go-svg 实现。
+- DEV-232 正确验证命令前必须确认 `go list -m` 输出 `github.com/jilieryuyi/go-svg`。随后执行定向测试，再逐步扩大测试范围。
+- **当前状态**：代码/测试已提交；最大有限值 lattice 新增用例尚无可归属到 go-svg 的执行结果；全量测试、vet 未验证；SVG 全局协议覆盖率不变。CI 完全忽略。
