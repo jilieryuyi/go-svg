@@ -1007,7 +1007,7 @@ func validateSVGFilterLightingStructure(primitive *svgNode) error {
 // a caller-owned device-space scratch surface, then applies the ordinary
 // device compositor. Keeping scratch ownership with the caller lets the
 // renderer account for this surface in its temporary-pixel budget.
-func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, opacity float64, clip func(float64, float64) bool, opaqueOutput bool) error {
+func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, primitiveRegion floatBounds, opacity float64, clip func(float64, float64) bool, opaqueOutput bool) error {
 	if dst == nil || raster == nil || deviceScratch == nil {
 		return fmt.Errorf("nil SVG filter raster compositor surface")
 	}
@@ -1015,7 +1015,7 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 		raster.Bounds() != context.rasterBounds() {
 		return fmt.Errorf("SVG filter raster compositor bounds mismatch")
 	}
-	if err := resampleFilterSurfaceToDevice(deviceScratch, raster, context.rasterSpace); err != nil {
+	if err := resampleFilterSurfaceToDeviceWithinFloatRegion(deviceScratch, raster, context.rasterSpace, primitiveRegion); err != nil {
 		return err
 	}
 	if opaqueOutput {
@@ -2803,7 +2803,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		deviceScratch, releaseScratch, scratchErr := budget.allocate(dst.Bounds())
 		if scratchErr != nil { return scratchErr }
 		defer releaseScratch()
-		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, opacity, deviceClip, invocation.currentDiffuseOpaque); compositeErr != nil {
+		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque); compositeErr != nil {
 			return compositeErr
 		}
 	} else {
@@ -8101,6 +8101,47 @@ func resampleFilterSurfaceToDevice(dst, src *image.RGBA, space svgFilterRasterSp
 			// rather than blending it with transparent pixels beyond the raster.
 			sampleX := math.Max(float64(src.Bounds().Min.X), math.Min(float64(src.Bounds().Max.X-1), rx-0.5))
 			sampleY := math.Max(float64(src.Bounds().Min.Y), math.Min(float64(src.Bounds().Max.Y-1), ry-0.5))
+			sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
+		}
+	}
+	return nil
+}
+
+// resampleFilterSurfaceToDeviceWithinFloatRegion restores the final filterRes
+// image without allowing bilinear interpolation to mix transparent samples
+// from beyond the final primitive's hard subregion edge. The device sample
+// itself must lie inside the exact primitive region; interpolation is then
+// restricted to raster pixel centers that also lie inside that region.
+func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space svgFilterRasterSpace, primitiveRegion floatBounds) error {
+	if dst == nil || src == nil || src.Bounds() != space.rasterBounds || space.userBounds.Empty() || !primitiveRegion.valid || !primitiveRegion.finite() {
+		return fmt.Errorf("invalid SVG filter primitive-region resampling input")
+	}
+	clear(dst.Pix)
+	bounds := src.Bounds()
+	minSampleX := math.Max(float64(bounds.Min.X), math.Ceil(primitiveRegion.minX-0.5))
+	minSampleY := math.Max(float64(bounds.Min.Y), math.Ceil(primitiveRegion.minY-0.5))
+	maxSampleX := math.Min(float64(bounds.Max.X-1), math.Ceil(primitiveRegion.maxX-0.5)-1)
+	maxSampleY := math.Min(float64(bounds.Max.Y-1), math.Ceil(primitiveRegion.maxY-0.5)-1)
+	if maxSampleX < minSampleX || maxSampleY < minSampleY {
+		return nil
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			if !image.Pt(x, y).In(space.userBounds) {
+				continue
+			}
+			rx, ry := space.userToRaster.point(float64(x)+0.5, float64(y)+0.5)
+			if !finiteMatrixValue(rx) || !finiteMatrixValue(ry) {
+				return fmt.Errorf("non-finite SVG filter primitive-region sample")
+			}
+			if rx < primitiveRegion.minX || rx >= primitiveRegion.maxX ||
+				ry < primitiveRegion.minY || ry >= primitiveRegion.maxY ||
+				rx < float64(bounds.Min.X) || ry < float64(bounds.Min.Y) ||
+				rx > float64(bounds.Max.X) || ry > float64(bounds.Max.Y) {
+				continue
+			}
+			sampleX := math.Max(minSampleX, math.Min(maxSampleX, rx-0.5))
+			sampleY := math.Max(minSampleY, math.Min(maxSampleY, ry-0.5))
 			sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
 		}
 	}
