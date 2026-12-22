@@ -3131,3 +3131,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Execute the new test and the three reported viewport regressions on exact `main` HEAD.
 - [ ] Continue root-cause isolation for the reported fully transparent viewport pixels and transformed percentage mismatch. DEV-259 is a computed-value correctness fix and is not claimed to resolve those rendering failures.
 - **Status:** code and regression test committed; Go tests not executable in this environment; no pass/coverage claim. CI ignored.
+
+
+## DEV-260 — Isolate referenced nested-SVG viewport compositing regressions (2026-12-23)
+
+- [x] Re-read the exact fixtures and assertions for `TestUseReferencedSVGStylesheetDimensionsAndViewportClipping`, `TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds`, and `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports`.
+- [x] Confirmed the first stylesheet test compares the complete `got.Pix` buffer with the XML-dimension-only baseline before checking pixels; therefore the CSS width/height rule is not the source of its blank interior. The second test independently verifies use geometry bounds as `[10,10]-[30,30]` before observing blank raster pixels. Geometry preflight is therefore not sufficient to explain the rendering failure.
+- [x] Traced the shared raster path: `renderNode` creates a full-frame intermediate for clipped nested `<svg>`, `renderNodeContent` paints into it, then `compositeNestedSVGViewport` applies the physical viewport clip. The percentage parity fixture exercises the same viewport transaction under a transformed parent and non-zero viewBox origin.
+- [ ] Add a focused regression/diagnostic that distinguishes pixels present in the intermediate layer from pixels lost during viewport compositing, then correct the transform/clip coordinate contract.
+- [ ] Run the three focused tests and full `go test ./...` on exact main HEAD.
+- **Status:** diagnostic narrowed to nested SVG viewport paint/compositing transaction; no production change made in this increment because static inspection alone does not establish which stage drops the pixels. Go tests unavailable here; CI ignored.
