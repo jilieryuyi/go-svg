@@ -2201,3 +2201,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Parser-only work is now allowed to proceed in parallel with Pattern acceptance. This does not enable layout or glyph rendering; those remain gated by non-CI Pattern acceptance evidence.
 - First implementation target: ordered text segments/child references, source-order preservation, CDATA handling, and inherited xml:space. Keep regression tests in xml_test.go.
 - Status: planning/scope audit complete; source 0%; tests 0%; local execution not started; no protocol acceptance percentage change. CI ignored.
+
+## DEV-175 — temporary surface budget test compile correction (2026-12-22)
+
+- The reported compile failure was a test-only type mismatch: `activeSVGReferenceDepth` returns int64 while the table's `want` field was int.
+- Changed the existing table field to int64; no production behavior change and no additional test file.
+- Source correction committed as `1d65eeb268f9901bb8789d72739d6c5316291791`. Local Go execution is pending. CI is ignored.
