@@ -2596,3 +2596,14 @@ CI is fully ignored and is not a validation gate.
 - **状态**：源码路径审计 100%；现有测试映射审计 100%；新代码变更 0%（无已证实缺陷）；本地运行验证 0%。不提升 SVG 协议覆盖率。
 - **下一步**：转入 Filter Effects 的 SVG 1.1 条款矩阵审计，优先核对 primitive input/result 解析、输入图像边界、primitive subregion、颜色插值空间和无效值回退之间的一致性；所有同模块回归继续放在 `filter_test.go`。
 - **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
+### DEV-201 — Filter input graph 与 primitive subregion 双路径一致性审计（2026-12-22）
+
+- [x] 静态追踪 `svgFilterDependencyPlan`、`svgFilterPrimaryPrimitiveIndices`、`validateSVGFilterInitialNamedInputs` 与 `applySVGFilter` 的索引关系：执行图先过滤描述性/静态不执行节点；依赖计划和 primary index 使用同一有效 primitive 序列；执行循环对 `display:none` 节点先跳过，再递增有效 primitive index。
+- [x] 对照 `filterPrimitiveInputRegion` 与 `filterPrimitiveInputFloatRegion`：两者对 `CURRENT`、SourceGraphic/SourceAlpha/Background*/FillPaint/StrokePaint、命名 result、未解析/前向 result 回退、空命名结果以及 feMerge 空节点的区域合并规则保持一致；浮点版本保留 fractional bounds。
+- [x] 对照 filterRes 适配层 `svgFilterRasterPrimitiveInputRegion`：先把 filter device region 映射到 invocation raster，再调用统一输入区域规则；避免额外维护一套不同的输入语义。
+- [x] 对照 `svgFilterRasterInvocation.lookup`：空输入返回 CURRENT；SourceGraphic / SourceAlpha 独立解析；命名 result 查找失败回退 CURRENT。初始有效 primitive 的未知命名输入另由 `validateSVGFilterInitialNamedInputs` 拒绝，后续前向引用沿用既有 CURRENT 回退策略。
+- [x] 结论：本轮静态审计未发现可证实的索引错位或整数/浮点区域语义分叉；不做无依据源码修改，不重复堆叠已有测试。
+- [ ] 后续核查 SVG 1.1 Filter Effects 的 primitive subregion 默认值推导与显式 x/y/width/height 在 filterRes + 仿射变换组合下的规范边界；新增回归集中到 `filter_test.go`。
+- [ ] Windows Go `$WORK` 磁盘阻塞解除后，执行 Filter 定向测试与全量测试；当前运行验证 0%。
+- **状态**：输入依赖图静态审计 100%；整数/浮点区域路径对照 100%；源码修复 0%（未发现有证据的缺陷）；本地运行验证 0%。不增加 SVG 协议覆盖率。
+- **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
