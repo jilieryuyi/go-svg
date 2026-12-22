@@ -1227,3 +1227,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 该上限是否属于必要的资源保护，尚未由规范和后续 lattice 预算路径共同证明。本轮仅记录可疑边界并建立 DEV-230，不做无证据的 parser 放宽，也不宣称协议覆盖率提升。
 - 待办：核对 SVG 1.1 §15.14 / Filter Effects 的 KUL 值域；追踪极大正值的矩阵及临时 surface 行为；在现有 `filter_test.go` Lighting 测试组补齐边界用例；执行定向与本地全量测试及 vet。
 - 本轮没有运行 Go 编译、测试、gofmt 或 vet；CI 完全忽略。
+
+
+## DEV-230 implementation update — 2026-12-23
+- W3C SVG 1.1 Second Edition §15.14 / §15.22 confirms Lighting `kernelUnitLength` is a positive `<number-optional-number>` with zero/negative values treated as errors; there is no 1e6 maximum.
+- Removed the parser's 1e6 upper bound while retaining finite and positive validation. The renderer's affine-lattice checks and temporary-pixel budget remain the safety boundary.
+- Added large finite parser cases (1,000,001; 1e7; 1e100; max finite float64) and a coarse-lattice budget regression to the existing `filter_test.go`. No new test file.
+- Commits: `f3b735cc9691751146b4fd53e2edc50d8605066c` and `1188ff2944fd728120684a0dcc2e090f3a231b1d`.
+- Source and test authoring complete; this environment has not run gofmt, compilation, focused tests, the full suite, or vet. Runtime verification remains 0%; global SVG protocol coverage is unchanged.
+- Next: run the two DEV-230 focused tests, then serial full tests and vet locally. CI remains completely ignored.
