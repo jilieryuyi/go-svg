@@ -3540,6 +3540,28 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 	return nil
 }
 
+// clipFilterSurfaceToFloatBounds removes pixels whose centers lie outside an
+// exact geometric primitive subregion. clipFilterSurface uses an outward
+// integer raster rectangle; that conservative rectangle alone can expose
+// edge pixels whose centers are beyond a fractional SVG subregion boundary.
+func clipFilterSurfaceToFloatBounds(surface *image.RGBA, region floatBounds) {
+	if surface == nil || !region.valid {
+		return
+	}
+	bounds := surface.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		cy := float64(y) + 0.5
+		row := surface.PixOffset(bounds.Min.X, y)
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			cx := float64(x) + 0.5
+			if cx < region.minX || cx >= region.maxX || cy < region.minY || cy >= region.maxY {
+				index := row + (x-bounds.Min.X)*4
+				clear(surface.Pix[index : index+4])
+			}
+		}
+	}
+}
+
 func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 	if surface == nil {
 		return
@@ -7150,18 +7172,12 @@ func convertFilterSurfaceColorSpace(dst, src *image.RGBA, toLinear bool) {
 			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
 			alpha := float64(src.Pix[si+3]) / 255
 			if alpha == 0 {
-				// When unpremultiplying a zero-alpha sample, its stored
-				// premultiplied component is retained as the unassociated
-				// component. This matters for feComposite arithmetic, which
-				// can produce nonzero RGB with zero alpha and feed it to a
-				// later primitive.
-				for channel := 0; channel < 3; channel++ {
-					value := float64(src.Pix[si+channel]) / 255
-					var converted float64
-					if toLinear { converted = srgbToLinear(value) } else { converted = linearToSRGB(value) }
-					dst.Pix[di+channel] = filterByte(converted * 255)
-				}
-				dst.Pix[di+3] = 0
+				// RGB at zero alpha is unassociated hidden color, not a
+				// premultiplied quantity. Keep its 8-bit representation stable:
+				// converting it through an 8-bit linear intermediate is lossy
+				// (for example sRGB 16 -> linear 1 -> sRGB 13), and no alpha
+				// division can recover the original value.
+				copy(dst.Pix[di:di+4], src.Pix[si:si+4])
 				continue
 			}
 			for channel := 0; channel < 3; channel++ {
@@ -7955,10 +7971,14 @@ func (invocation *svgFilterRasterInvocation) commitPrimitiveWithFloatDeclaredReg
 	if invocation.primitiveCount >= 32 {
 		return ErrDocumentTooComplex
 	}
-	// Enforce the SVG filter-region and primitive-subregion hard clip at the
-	// ownership boundary. This also guarantees that an empty subregion is
-	// transparent black before CURRENT or a named result can expose the surface.
+	if declaredFloatRegion.valid && (!declaredFloatRegion.finite() || declaredFloatRegion.maxX < declaredFloatRegion.minX || declaredFloatRegion.maxY < declaredFloatRegion.minY) {
+		return fmt.Errorf("invalid SVG filter primitive float subregion")
+	}
+	// Enforce both the conservative integer raster extent and the exact
+	// fractional geometry. The integer rectangle protects allocation/range;
+	// pixel-center clipping prevents fractional edge leakage.
 	clipFilterSurface(surface, region)
+	clipFilterSurfaceToFloatBounds(surface, declaredFloatRegion)
 	// Lazily initialize result maps because focused callers and tests may
 	// construct an invocation directly instead of using the constructor.
 	// Do this only after validation, before publishing any named result.
@@ -7973,9 +7993,6 @@ func (invocation *svgFilterRasterInvocation) commitPrimitiveWithFloatDeclaredReg
 	}
 	if invocation.resultTileFloatRegions == nil {
 		invocation.resultTileFloatRegions = make(map[string]floatBounds)
-	}
-	if declaredFloatRegion.valid && (!declaredFloatRegion.finite() || declaredFloatRegion.maxX < declaredFloatRegion.minX || declaredFloatRegion.maxY < declaredFloatRegion.minY) {
-		return fmt.Errorf("invalid SVG filter primitive float subregion")
 	}
 	// No state is changed until every validation above has succeeded.
 	if err := invocation.ownSurface(surface, release); err != nil {
