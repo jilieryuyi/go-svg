@@ -2104,3 +2104,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run `go test -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s` independently. The supplied 10-second alarm stack has no convolution frames; do not alter the affine lattice/convolution algorithm until isolated execution demonstrates a renderer-level stall.
 - [ ] Run `go test ./... -count=1 -timeout 60s` locally. CI results remain intentionally ignored.
 - Status: code and grouped tests committed; runtime verification pending. Overall SVG protocol coverage is not declared complete.
+
+
+## DEV-154 — FilterRes contextual Pattern nested viewport fixtures (2026-12-22)
+
+- [x] Trace the three reported cases to their filtered target and FillPaint source: the filter is attached to a `<g>`, while the first two fixtures assigned `fill="url(#contextual)"` only to a descendant `<rect>`.
+- [x] Correct the first two fixtures to set the filtered group's computed fill to the contextual Pattern. `feOffset in="FillPaint"` samples the filtered element's computed fill; it does not inherit a descendant's fill value. The third fixture already used the correct group-level fill.
+- [x] Keep nested-vs-flattened pixel comparisons, lime-dominance assertions, and viewport exterior clipping assertions unchanged. No renderer behavior or expected pixels were weakened.
+- [ ] Run the three focused tests independently with `-timeout 60s` to validate the corrected fixtures and measure the three-level case.
+- [ ] If the three-level case exceeds 60s in isolation, capture a full goroutine stack and profile the contextual Pattern build/sampling path before optimizing.
+- [ ] Run `go test ./... -count=1 -timeout 60s` locally. CI results remain intentionally ignored.
+- Status: test fixture correction committed; runtime verification pending. No production renderer change or global SVG coverage claim in this item.
