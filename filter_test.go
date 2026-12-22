@@ -64779,3 +64779,40 @@ func TestSVGFilterPaintSolidClassification(t *testing.T) {
 		t.Fatal("nil paint must not be classified as spatially constant")
 	}
 }
+
+
+func TestSVGFilterLightingSourcePreparationCoversOutputRegion(t *testing.T) {
+	source := image.NewRGBA(image.Rect(2, 1, 5, 4))
+	source.SetRGBA(2, 1, color.RGBA{R: 255, A: 255})
+	source.SetRGBA(4, 3, color.RGBA{B: 255, A: 255})
+	output := image.Rect(1, 0, 7, 6)
+
+	prepared := prepareSVGFilterLightingSource(source, output, true)
+	if prepared == source {
+		t.Fatal("preparation must snapshot when extending the input bounds")
+	}
+	if got := prepared.Bounds(); got != source.Bounds().Union(output) {
+		t.Fatalf("prepared bounds = %v, want union %v", got, source.Bounds().Union(output))
+	}
+	if got := prepared.RGBAAt(2, 1); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("source pixel was not preserved: %#v", got)
+	}
+	if got := prepared.RGBAAt(4, 3); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("source pixel was not preserved: %#v", got)
+	}
+	if got := prepared.RGBAAt(1, 0); got != (color.RGBA{}) {
+		t.Fatalf("newly exposed output area = %#v, want transparent black", got)
+	}
+	prepared.SetRGBA(1, 0, color.RGBA{G: 255, A: 255})
+	if got := source.RGBAAt(2, 1); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("prepared surface aliases source pixels: %#v", got)
+	}
+
+	contained := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	if got := prepareSVGFilterLightingSource(contained, output, false); got != contained {
+		t.Fatal("contained stable input should not allocate a replacement")
+	}
+	if got := prepareSVGFilterLightingSource(contained, output, true); got == contained {
+		t.Fatal("snapshot request must clone a contained input")
+	}
+}
