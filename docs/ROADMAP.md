@@ -3135,3 +3135,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Updated four stale test call sites after `compositeSVGFilterRasterSurface` gained the `opaqueOutput bool` parameter: one in `background_test.go`, three in `filter_test.go`. Ordinary compositor tests explicitly pass `false`; production behavior and assertions are unchanged.
 - Commits: `f97859604fbab4fa2c2078b06402a13e72a3a128`, `20a6b60c84c005dec500e1700bb8de618448ea7f`.
 - Static call-site review complete. Go compilation and tests remain unverified; resolve the earlier local temporary-disk-space blocker before running. CI is ignored entirely.
+
+## L2649 — DEV-193 follow-up: distinguish Go work temp volume from cache volume
+
+- Repeated `$WORK\\b001\\_pkg_.a` write failure confirms the local build temp volume still lacks writable capacity. `GOTMPDIR`/OS temp controls `$WORK`; `GOCACHE` is a separate location, so cleaning the cache alone may not fix a full temp volume.
+- Windows remediation: inspect `go env GOCACHE GOTMPDIR`, `%TEMP%`/`%TMP%`, and `Get-PSDrive -PSProvider FileSystem`; move `GOTMPDIR` to a directory on a volume with adequate free space, and clean Go cache only if its own volume is constrained. Then run the targeted test followed by the full suite with a realistic timeout.
+- No source/test change is justified by this environment error. Local disk inspection and Go test execution remain pending; CI is ignored.
