@@ -4600,3 +4600,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Existing grouped regressions in `engine_viewport_test.go` cover the transformed slice/use clip, nested inner/outer clip intersection, and rotated/scaled alignment variants.
 - Commit: `ee579c421299fd09d523e9752280a952bdb34c64`.
 - Validation: tests not run in this session. Run focused regressions with `-timeout 60s`, then package tests with `-timeout 5m`. The reported 10s process alarm does not independently establish a hang in the named subtest. CI ignored.
+
+
+## 2026-12-22 — filter fractional edges, hidden RGB, morphology oracle
+
+- `filter.go`: primitive output commit now applies both conservative integer bounds and exact fractional float-region clipping by pixel center. This closes edge leakage where anisotropic filterRes plus shear produced a fractional primitive max edge but the outward integer rectangle included an out-of-region pixel.
+- `filter.go`: alpha-zero RGB bytes are preserved through sRGB/linearRGB conversion, avoiding irreversible 8-bit round-trip loss for transparent arithmetic intermediates. Nonzero-alpha conversion unchanged.
+- `filter_test.go`: expanded the existing float-declared-region test with inside/outside pixel assertions; retained transparent RGB round-trip regression; flattened the morphology deque oracle's hundreds of micro-subtests while preserving its full input/radius/operator matrix.
+- Commits: `a4ecf14228a9600caa432d629e1311c0226b6ba1`, `5c1b35d4cafa2a9b88022419478ad24a7f0a5f61`, `454bea5cf87a186177c3676df604ce7b2ff4c557`.
+- Tests not run in this session. Targeted tests and full suite still require local execution; CI ignored.
