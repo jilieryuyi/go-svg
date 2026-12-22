@@ -5942,3 +5942,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Run the new regression and the three reported viewport failures on exact `main` HEAD.
 - [ ] Continue investigating the transparent viewport output and transformed percentage parity. DEV-259 is not claimed as a fix for those reported render failures.
 - No Go test execution or conformance coverage increase is claimed. CI ignored.
+
+
+## DEV-260 — Isolate nested SVG viewport paint/compositing failures
+
+- [x] Rechecked the exact fixtures and assertions of the three reported use/viewport tests.
+- [x] The stylesheet test compares its full pixel buffer against the XML-only baseline before checking the interior, so CSS width/height is not the direct cause of the blank output. The bounds test confirms `[10,10]-[30,30]` before raster output remains transparent; geometry preflight alone does not explain the failure.
+- [x] Traced the common raster transaction: clipped nested `<svg>` paints into a full-frame intermediate in `renderNode`/`renderNodeContent`, then `compositeNestedSVGViewport` applies the physical viewport clip. The percentage parity test exercises this transaction with a transformed parent and non-zero viewBox origin.
+- [ ] Add focused instrumentation/regression coverage to determine whether pixels are absent from the intermediate layer or discarded by viewport compositing; then fix the transform/clip coordinate contract.
+- [ ] Run the focused regressions and full suite on exact main HEAD.
+- No production change or test pass is claimed in this diagnostic increment. Go tests unavailable in this environment; CI ignored.
