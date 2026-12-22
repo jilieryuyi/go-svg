@@ -2056,6 +2056,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						// not from the referenced element's original DOM parent. opacity is not
 						// inherited; it is composited once on the resulting feImage surface.
 						fragmentStyle := styleFor(p, parent)
+						// Resolve var() in the referenced instance against the feImage
+						// host chain after local declarations inside the referenced root.
+						// Its unrelated original-DOM ancestors must not override the host.
+						scope := cssCustomPropertyScope{host: p, targetRoot: target, instanceRoot: instance}
+						if len(fragmentStyle.customPropertyFallback) > 0 {
+							scope.hostBoundary = fragmentStyle.customPropertyFallback[0].targetRoot
+						}
+						fragmentStyle.customPropertyFallback = append([]cssCustomPropertyScope{scope}, fragmentStyle.customPropertyFallback...)
 						fragmentStyle.opacity = 1
 						return renderNode(out, instance, fragmentStyle, rasterImageTransform, gradients, patterns, ids, useStack, clipStack, budget)
 					}, budget)
@@ -2973,17 +2981,20 @@ func unionFloatBounds(a, b floatBounds) floatBounds {
 // floatBoundsOutwardRect converts exact float geometry into a conservative
 // integer raster clip. It is intentionally the final quantization boundary.
 func floatBoundsOutwardRectUnclipped(bounds floatBounds) image.Rectangle {
-	if !bounds.finite() || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
+	if !bounds.finite() || bounds.maxX < bounds.minX || bounds.maxY < bounds.minY {
 		return image.Rectangle{}
 	}
 	limit := float64(int(^uint(0) >> 1))
 	if bounds.minX < -limit || bounds.minY < -limit || bounds.maxX > limit || bounds.maxY > limit {
 		return image.Rectangle{}
 	}
-	return image.Rect(
-		int(math.Floor(bounds.minX)), int(math.Floor(bounds.minY)),
-		int(math.Ceil(bounds.maxX)), int(math.Ceil(bounds.maxY)),
-	)
+	minX, minY := int(math.Floor(bounds.minX)), int(math.Floor(bounds.minY))
+	maxX, maxY := int(math.Ceil(bounds.maxX)), int(math.Ceil(bounds.maxY))
+	// Zero-width/height declared subregions retain their location because
+	// feTile uses that degenerate rectangle as named-result metadata.
+	if bounds.maxX == bounds.minX { maxX = minX }
+	if bounds.maxY == bounds.minY { maxY = minY }
+	return image.Rect(minX, minY, maxX, maxY)
 }
 
 // floatBoundsOutwardRect clips only at the raster allocation boundary.
