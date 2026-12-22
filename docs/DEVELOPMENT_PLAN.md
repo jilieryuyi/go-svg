@@ -2536,3 +2536,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 运行 `go test ./... -count=1 -v -timeout 10m`，确认全量测试与 vet/build。
 - **状态**：编译错误根因定位 100%；4 处旧签名调用修正并提交 100%；Go 编译/测试运行验证 0%（当前工具环境仅能修改 GitHub 文件，未执行 Go 编译）。
 - **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
+
+### DEV-195 — 复核重复出现的 raster compositor 旧签名编译日志（2026-12-22）
+
+- [x] 重新从 `main` 获取 `background_test.go`、`filter_test.go`，核对报告中的 4 个行号；当前文件分别已传入第 8 个参数 `false`。
+- [x] 核对函数定义：`compositeSVGFilterRasterSurface(..., clip, opaqueOutput bool)`；核对生产调用点仍传入 `invocation.currentDiffuseOpaque`。
+- [x] 确认修复代码已存在于 `main`：background 测试提交 `f97859604fbab4fa2c2078b06402a13e72a3a128`，filter 测试提交 `20a6b60c84c005dec500e1700bb8de618448ea7f`；当前最新 main 文档提交 `9a2789f19fb0599a20f2787f22c46634ef3be5e5` 位于这些代码提交之后。
+- [ ] 在用户执行环境确认当前 checkout 的 `git branch --show-current`、`git rev-parse HEAD`，并同步 `main` 后重跑编译；若仍报错，提供新的完整编译日志及对应 HEAD。
+- **状态**：远端 main 静态复核 100%；确认远端四处调用均已修复 100%；用户本地 checkout 同步状态未知；本地 Go 编译与测试未执行。
+- **判断**：本次重复日志与当前远端 main 文件内容不一致，优先按旧 checkout/旧源码执行处理；在取得用户本地 HEAD 前不再重复修改相同调用点。
+- **CI**：完全忽略，不查询、不引用、不作为验收门槛。
