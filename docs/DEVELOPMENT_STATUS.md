@@ -389,3 +389,5 @@ Last updated: 2026-12-22
 - Percent-decoded feImage payloads now enforce maxFilterImageDataBytes during decoding-size analysis: exact all-escaped inputs are rejected before allocation when oversized; mixed payloads stop counting as soon as the decoded ceiling is crossed. Exact-limit input continues through image decoding/header checks.
 - No local Go tests/gofmt executed; CI ignored. Runtime confirmation remains pending.
 - DEV-126: mask fixture correction authored 100%; decoder allocation-bound authored 100%; focused tests pending; SVG protocol acceptance unchanged.
+
+- Follow-up: all-escaped fast path verifies every triplet boundary before allocation; mixed payloads use bounded counting without speculative decoded-buffer allocation. Latest code commit: 5719a0c.
