@@ -2961,3 +2961,8 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Extended transformed viewport AABB scan restriction to the ordinary nested SVG viewport compositor, not only the `clip:rect()` compositor. Existing inverse-transform coverage and 4×4 edge supersampling remain unchanged.
 - Aligned the three-level filterRes nested-versus-flattened comparison with the existing four-channel tolerance of 4; exterior transparency and interior paint assertions remain exact.
 - Runtime test validation remains pending; no claim that the reported failure batch is resolved. CI is ignored.
+## L2613 — DisplacementMap channel-selector test fixture (2026-12-22)
+
+- The RGB selector subtests now use an opaque red/green/blue displacement-map pixel so the selected channel is 255 in each case; the Alpha case uses an opaque map pixel. The transparent exterior remains transparent black and therefore selects zero for every channel.
+- The renderer's transparent-map channel normalization was not changed because the reported 72 value is the expected negative displacement for zero-valued G/B channels in the old red-only fixture.
+- Zero-alpha timeout requires a complete stack and focused runtime measurement; no test run was performed in this environment. CI ignored.
