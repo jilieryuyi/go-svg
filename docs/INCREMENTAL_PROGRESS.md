@@ -5092,3 +5092,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 由于前两条日志不属于当前源码状态，第三条也只有全局超时证据，本轮不修改生产算法或测试预期，避免无依据改变 SVG 渲染语义。当前 main 文件 blob：filter_test.go `9d1fde71c5a40854d0bc1d4b7c88eb3457ebb3fd`；filter.go `42b9a38c50dd784396bce0f2a8fb29bdc6cb59ea`；pattern.go `f9b8ad00f8a3eb028de6725f38a54bc3d6dd5732`。
 - 后续需在同一工作区分别运行三个测试，并记录 `git rev-parse HEAD`；ConvolveMatrix 使用 `-timeout 60s`。本环境未运行 Go 测试/gofmt；CI 忽略；未新增测试文件。
 - 进度：源码/诊断矛盾复核 100%；ConvolveMatrix 静态工作量排查 100%；运行复现待完成；SVG 协议验收状态不变。
+
+
+## 2026-12-22 — DEV-129：Filter SourceGraphic 裁剪、DisplacementMap 子区域与 Blend 超时排查
+
+- 重新核对当前 main 的三个测试函数；与此前重复出现的 Pattern/BackgroundAlpha 日志不同，本轮测试名称及断言均能在当前测试源码中对应。
+- `TestSVGFilterSourceGraphicIsClippedToFilterRegionBeforeFiltering`：视口 8×4，Filter Region 为 x=2..6，红色源矩形为 x=0..2。生产路径确实在 SourceGraphic scratch surface 渲染后、写入 invocation 前调用 `clipFilterSurface(sourceDevice, region)`。报告中的低 alpha 像素说明需要继续检查边缘覆盖是否在裁剪后残留，或 `region` 与 device-space scratch bounds 是否不一致；重点检查 `svgFilterRegionWithClipAndGeometry`、raster geometry 转换和 source scratch bounds，不能直接删除裁剪。
+- `TestSVGFilterDisplacementMapNonZeroScaleRespectsPartialPrimitiveRegion`：视口 6×4，命名红色/白色输入各为 2×2，DisplacementMap primitive 限制在 x=2,width=1。执行路径解析 in2、计算 primitiveUnits 仿射矩阵，再调用 `displacementMapRGBAWithTransform`。反向依赖规划会按 scale 扩大主输入需求并与 producer region 相交；次输入 map 则只需要输出区域。期望采样点 (3,2) 仍在红色 producer 区域内。实际透明更可能涉及请求/分配输入 raster 的坐标映射或命名输入边界，需联合追踪。
+- `TestSVGFilterBlendDefaultInputUsesPreviousPrimitiveResult` 只对 8×8 文档渲染两次并比较省略 in 与显式 `in="backdrop"` 的像素，工作量很小。全包 10 秒 alarm 在测试 0s 触发不足以证明 Blend 存在循环；需独立 60 秒 timeout 验证。
+- 本环境无法运行 Go 测试；在未获得定向复现和 raster 坐标证据前，本轮不修改共享裁剪/输入语义，不新增测试文件。CI 忽略。
+- 后续分别执行三个测试，均使用 `-count=1 -v -timeout 60s`，并提供同一工作区的 `git rev-parse HEAD`。
+- 进度：当前测试/源码对应核查 100%；SourceGraphic 裁剪调用链定位 100%；DisplacementMap 输入调用链定位 100%；运行时根因待完成；SVG 协议验收状态不变。
