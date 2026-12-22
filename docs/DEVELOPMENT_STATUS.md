@@ -1298,3 +1298,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: f51b21844cd6ef6a8b4984b9050faf51a8644950。
 - 未执行本地 gofmt、编译或 Go 测试。不能声称三个测试通过；先运行定向命令。-timeout 10s 是包级测试二进制总超时，不是每个子测试的独立预算；全量建议 -timeout 10m 并串行 -p 1。CI 完全忽略。
 - 生产 filter.go 未修改；无新增测试文件；SVG 协议覆盖率不增加。
+
+
+## DEV-235 — Lighting exponent validation and sheared fixture coordinates — 2026-12-23
+
+- 生产代码修复：feSpotLight.specularExponent 在 parse/preflight 和 validateSVGFilterSpotLight 两处统一限制为有限且 [1,128]，修复 0 未被拒绝的问题。Commits: eb781090cfdb1a2870a49778e9dbc0575c258179, c0bb435b08f7e35494626750f989ac26d61f0012。
+- 测试：新增 TestSVGFilterSpotLightSpecularExponentRange，覆盖 1、128 合法及 0、129 非法；sheared named-input fixture 显式指定 transform-origin="0 0"，使预期矩阵边界的坐标原点明确。Commit: be82143a0ee939fef3dfad4c0d3954120eb147e2。
+- Sheared case 说明：失败坐标位于测试手工推导的设备边界附近。当前修订固定了测试的 transform-origin，不代表已通过渲染验证；如复验仍失败，下一步比较实际 computed target matrix 与 primitive declared float region，不修改像素 oracle。
+- Timeout 说明：TestSVGFilterSpecularLightingUsesAlphaAsHeightNotRGB/SourceAlpha 是 12×10 小型渲染对比；10s 是 go test 整个测试二进制的总 deadline，堆栈出现该子测试不等于它自身耗时超过 10s。单测用独立进程运行以区分真实慢测试与前序套件累计超时。
+- 验证：本环境不能运行 Go；所有改动尚未 gofmt/编译/定向执行。不要宣称通过。CI 完全忽略。
