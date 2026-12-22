@@ -961,3 +961,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Awaiting execution-side evidence still not present in the conversation: `git rev-parse HEAD`, `git status --short`, `git diff -- filter_lighting_geometry.go engine.go filter_test.go`, from the repository root.
 - Next validation commands should isolate each test with a longer timeout. For anisotropic filterRes, capture SourceGraphic raster, lattice bounds and matrices, latticeInput(1,1), latticeOutput(0,0), and restored(0,0) to identify the first divergent stage.
 - No speculative production patch was made; Go tests/vet were not run in this editing environment. CI ignored. Progress: source review 100%; execution checkout verification 0%; isolated reproduction 0%; anisotropic root cause 0%; affine isolated timing 0%.
+
+
+## DEV-187 — lattice failure diagnostics
+
+- Updated the existing fractional-shear assertion in `filter_test.go` to print both `rasterToLattice` and `latticeToRaster` matrices whenever a corner falls outside the lattice bounds. This is diagnostic instrumentation only, not a claimed algorithm fix.
+- Commit: `de13964b5aef5c828550d3f1aa1e8007d0ecce96`.
+- Awaiting a rerun with the expanded diagnostic, isolated anisotropic stage values, and an affine test run with a longer standalone timeout. No Go tests/vet run here; CI ignored.
