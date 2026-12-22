@@ -1593,3 +1593,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [x] direct nested SVG 与 `<use>` 实例化 SVG 现在先规范化为相同形式的 viewport placement，再进行边缘覆盖采样，避免平移分别作用于矩阵和局部坐标时产生采样差异。
 - [ ] 运行 `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` 及嵌套 viewport 裁剪回归；若仍有差异，继续检查首个不同像素。
 - [ ] 运行 DEV-256 两个 stylesheet 尺寸测试及全包测试。本轮未执行运行时验证，不宣称通过。CI 忽略。
+
+
+## DEV-258 — 统一 `<use>` viewport override 的绘制与 bounds 语义（2026-12-23）
+
+- [x] `nodeGeometryBoundsForUseInstance` 改为与实际 shadow instance 绘制路径共用 `svgUseViewportDimensionAttribute`，统一从 `<use>` XML width/height 属性建立引用 viewport，避免分析 bounds 与实际绘制将来因 CSS 几何属性解析分叉。
+- [x] 保留 `clipTransform` 作为物理 viewport clip 的变换，并使用父级用户坐标中的 viewport origin。曾尝试只用父级矩阵，但这会漏掉被引用 SVG 元素自身的 transform，已撤销该尝试，没有保留该语义回归。
+- [ ] 在精确 main HEAD 重新运行三个失败测试。DEV-258 是绘制/bounds 路径一致性修正，尚不能宣称已经解释或修复透明像素与百分比 parity 差异。
+- [ ] 若 stylesheet 测试仍透明，在 `renderNodeContent` 的引用 SVG 子节点遍历前后、viewport compositing 前分别记录非透明像素数，区分子层未绘制与裁剪阶段清空；诊断继续放在 `use_test.go`。
+- **状态：** 代码已提交；当前环境无法执行 Go 测试；不宣称测试通过或覆盖率提升。CI 忽略。
