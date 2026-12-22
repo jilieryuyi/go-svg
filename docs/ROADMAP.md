@@ -2632,3 +2632,14 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - `TestSVGFilterFeImageDataURISchemeAndMIMETypeAreCaseInsensitive` 使用 8×8 feImage 和 percent-encoded SVG data URI；`parseSVGDataURIHeader` 已对 data scheme 做 EqualFold，MIME type 经 ParseMediaType 后小写化。全包 `-timeout 10s` 的超时不能说明该用例本身有性能缺陷。隔离运行：`go test . -run '^TestSVGFilterFeImageDataURISchemeAndMIMETypeAreCaseInsensitive$' -count=1 -v -timeout 30s`。
 - 本轮未执行 Go 测试；未读取或使用 CI 结果。
 - 提交：`fc310f7`（测试 fixture 修正与 slice 差异诊断）。
+
+
+## 2026-12-22 — DEV-080：viewBox 百分比坐标基准与 Stroke 回归断言
+
+- 根因确认：`svgViewportLength` 只返回百分比相对 viewport 的长度分量；当活动 viewBox 的 min-x/min-y 非零时，几何坐标 `x/y/cx/cy/x1/y1/x2/y2` 未加上当前 user-space viewport origin，导致嵌套 SVG 的百分比几何落在 viewBox 外。新增 `svgViewportCoordinate`，仅对包含百分比的坐标值加当前 viewport origin，不影响 width/height、半径等尺寸属性。
+- 修复覆盖渲染与几何边界路径：rect、circle/ellipse、line、image 的边界计算、use 实例坐标、foreignObject 坐标；line 与 foreignObject 保留旧调用接口兼容。
+- 修正 Stroke 百分比测试的 oracle：`parseDashArrayWithViewport` 返回 SVG 规范定义的 computed dash pattern；奇数个 dash 值必须重复一次成为偶数列表。测试改为验证 3 项输入产生 6 项输出，并断言后半部分逐项重复。此项是测试预期错误，不是生产解析器缺陷。
+- 当前提交：坐标实现 `0a550839cc418bc416f65b624c2d5d727ca1e74e`；Stroke 测试修正 `ae9791610eeb5311f6a5df821eccf49b93f29351`。均直接提交 `main`。
+- 状态：viewBox 百分比坐标根因与代码修正已提交；完整运行验证尚未执行。Stroke parser 测试断言已修正，尚未执行。`TestNestedSVGClipRectIntersectsOverflowViewport/none_hidden` 的超时仍未定位；需要独立隔离运行并取得完整 goroutine 堆栈，当前不以猜测修改裁剪逻辑。
+- 本轮未执行 Go 测试；未读取或使用 CI 结果。不得据此标记任何测试通过。
+- 下一步：优先单独复现 `none_hidden` 超时；并运行三个指定回归测试，确认 viewBox 坐标修复没有影响绝对长度及尺寸百分比。随后检查 image 实际绘制路径是否也需要应用 viewport origin，并扩展到 SVG 其他坐标属性。
