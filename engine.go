@@ -11915,13 +11915,25 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units=="" || units=="userSpaceOnUse" {
 			// userSpaceOnUse clip geometry is resolved in the referencing
-			// element's current user coordinate system before that element's
-			// own transform and <use> instance placement are applied. Those
-			// transforms affect the painted instance, not the clip resource's
-			// coordinate frame. Keep the incoming parent matrix unchanged;
-			// descendants and referenced content receive the host transform
-			// later through renderNodeContent.
+			// element's current user coordinate system. A <use> element's x/y
+			// supplemental placement is part of that host coordinate frame and
+			// must be applied to its clip just as it is applied to the instance
+			// content in renderNodeContent. The referenced target's own transform,
+			// nested-SVG x/y, and viewBox mapping are later instance transforms
+			// and must not be folded into this host clip matrix.
 			clipBase = m
+			if n.name == "use" {
+				useStyle := styleForWithBudget(n, parent, budget)
+				useXHeight, styleErr := svgComputedFontXHeight(useStyle, budget)
+				if styleErr != nil { return styleErr }
+				usePlacement, placementErr := svgUsePlacementWithViewportOrigin(n,
+					parentViewportWidth, parentViewportHeight,
+					svgViewportOriginX(budget), svgViewportOriginY(budget),
+					useStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), useXHeight)
+				if placementErr != nil { return placementErr }
+				clipBase, transformErr = multiplyFiniteMatrices(clipBase, usePlacement)
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			}
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		// Render the target without reapplying its own clip-path. Descendant
