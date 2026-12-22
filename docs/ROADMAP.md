@@ -2787,3 +2787,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Verified current embedded-SVG line-break error includes offending byte and payload offset. The user's reported bare error string therefore does not match current `main`; confirm local checkout contains `3debda266f1cc69f594b439600d61388a76c7f99` before another production edit.
 - Interpreted the 10s panic correctly as package-wide alarm: `(0s)` on the currently running test does not establish that test itself hung. Isolate it with a 60s timeout.
 - Status: triage complete; local reproduction pending; tests not run here; CI ignored.
+
+
+## DEV-093 — verify stale feImage failure report against source blobs (2026-12-22)
+
+- Current `main` `image_element.go` blob `8aba9ce...` includes offending byte and offset in the embedded-SVG line-break error; the remaining bare error is limited to raster image MIME types. Current `filter.go` routes `image/svg+xml` through this validator. The two reported SVG feImage errors therefore cannot match the inspected source path verbatim.
+- Current decode regression requests 1x1, rasterizes 2x1 for the 2:1 SVG, and asserts temporary-pixel release. The 10s Go test timeout applies to the entire test binary, not separately to each test.
+- Status: source inspection complete; need failing checkout `git rev-parse HEAD` and local diff to identify mismatch. No speculative production edit; tests not run here; CI ignored.
