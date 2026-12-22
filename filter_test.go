@@ -65085,3 +65085,39 @@ func TestSVGFilterPrimitiveRegionNestedSVGObjectBoundingBoxDoesNotRepeatTransfor
 		t.Fatalf("nested SVG objectBoundingBox integer region = %v, want (7,3)-(17,13)", intGot)
 	}
 }
+
+
+// L2142: final filterRes restoration must not dilute an opaque feImage sample
+// merely because bilinear support crosses the fractional primitive edge.
+func TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 16, 12)
+	rasterSpace, err := newSVGFilterRasterSpace(deviceBounds, 37, 29)
+	if err != nil {
+		t.Fatalf("newSVGFilterRasterSpace: %v", err)
+	}
+	source := image.NewRGBA(rasterSpace.rasterBounds)
+	primitive := floatBounds{minX: 4.25 * 37 / 16, minY: 3.25 * 29 / 12, maxX: 9.75 * 37 / 16, maxY: 7.75 * 29 / 12, valid: true}
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			if float64(x)+0.5 >= primitive.minX && float64(x)+0.5 < primitive.maxX &&
+				float64(y)+0.5 >= primitive.minY && float64(y)+0.5 < primitive.maxY {
+				source.SetRGBA(x, y, color.RGBA{R: 0xffff, A: 0xffff})
+			}
+		}
+	}
+	got := image.NewRGBA(deviceBounds)
+	if err := resampleFilterSurfaceToDeviceWithinFloatRegion(got, source, rasterSpace, primitive); err != nil {
+		t.Fatalf("resampleFilterSurfaceToDeviceWithinFloatRegion: %v", err)
+	}
+	for _, point := range [][2]int{{4, 3}, {6, 5}, {9, 7}} {
+		pixel := got.RGBAAt(point[0], point[1])
+		if pixel != (color.RGBA{R: 0xffff, A: 0xffff}) {
+			t.Errorf("interior sample %v = %#v, want opaque red", point, pixel)
+		}
+	}
+	for _, point := range [][2]int{{3, 5}, {10, 5}, {6, 2}, {6, 8}} {
+		if pixel := got.RGBAAt(point[0], point[1]); pixel.A != 0 {
+			t.Errorf("sample outside final primitive region %v = %#v, want transparent", point, pixel)
+		}
+	}
+}
