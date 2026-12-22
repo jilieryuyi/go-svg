@@ -11875,11 +11875,27 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			budget, parent, floatBounds{}, false)
 		if err != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 		bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
+		// User-space Mask coordinates on a nested <svg> are expressed in
+		// that viewport's active user coordinate system. targetTransform only
+		// resolves the element's transform property; it does not include the
+		// nested viewport x/y and viewBox mapping established by
+		// renderNodeContent. Compose that mapping once for userSpaceOnUse.
+		targetUserMatrix, matrixErr := multiplyFiniteMatrices(m, targetTransform)
+		if matrixErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, matrixErr) }
+		if n.name == "svg" {
+			physicalWidth, physicalHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight,
+				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
+			targetUserMatrix, _, matrixErr = nestedSVGViewportMatrixWithParentOrigin(n, targetUserMatrix,
+				physicalWidth, physicalHeight, parentViewportWidth, parentViewportHeight,
+				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
+				svgViewportOriginX(budget), svgViewportOriginY(budget), targetStyle.xHeight)
+			if matrixErr != nil { return matrixErr }
+		}
 		maskUnits:=maskNode.attrs["maskUnits"]; regionMatrix:=m; x,y,w,h:=-0.1,-0.1,1.2,1.2
 		if maskUnits=="" || maskUnits=="objectBoundingBox" {
 			regionMatrix,err=multiplyFiniteMatrices(m,targetTransform);if err==nil{regionMatrix,err=multiplyFiniteMatrices(regionMatrix,bbox)};if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if maskUnits!="userSpaceOnUse" { return fmt.Errorf("unsupported maskUnits %q",maskUnits) } else {
-			regionMatrix,err=multiplyFiniteMatrices(m,targetTransform);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+			regionMatrix=targetUserMatrix
 			usePlacement, placementErr := svgUseSupplementalTransform(n, parentViewportWidth, parentViewportHeight,
 				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
 			if placementErr != nil { return placementErr }
@@ -11937,6 +11953,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if e := renderNode(layer, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); e != nil { return e }
 		contentMatrix,composeErr:=multiplyFiniteMatrices(m,targetTransform);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 		contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,bbox);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}} else if contentUnits=="" || contentUnits=="userSpaceOnUse" {
+			contentMatrix=targetUserMatrix
 			usePlacement, placementErr := svgUseSupplementalTransform(n, parentViewportWidth, parentViewportHeight,
 				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
 			if placementErr != nil { return placementErr }
