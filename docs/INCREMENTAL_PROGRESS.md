@@ -4701,3 +4701,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - No production reference-stack code changed. Inspection shows renderNode guards active ClipPath IDs and defers the corresponding leave callback; a different later resource ID cannot be suppressed merely by a leaked earlier ID. The actual rendering failure still needs focused runtime reproduction.
 - Commits: 5e7c2d50bc1e56688c1caa5d105316ee80023914, 28ff23cd17c7ebb344f4eb247c7810f77f37dc6d.
 - Validation: static inspection only; no Go tests executed. CI ignored.
+
+
+## 2026-12-22 — ClipPath cycle recovery: next-step plan
+
+- Active branch: `main`. Current focus is the reported ClipPath self-cycle, two-resource cycle, cycle-through-`use`, and combined objectBoundingBox ClipPath/`use` depth boundary.
+- Reviewed `engine.go`: the ClipPath ID is checked before entry; the active resource scope spans target geometry preflight and rasterization; deferred cleanup is present. This static trace is not enough to declare the failing cases fixed or to attribute the observed failures to a production defect.
+- Reviewed the existing grouped regressions in `filter_test.go`; retain that file for all related cycle, sibling-isolation, depth-boundary, and error-unwind cases.
+- Plan progress: independent reproduction/classification 35%; state-transition trace 0%; evidence-based production fix 0%; grouped regression refinement 0%; SVG clause re-audit 0%.
+- Next: isolate the first failing case and compare recursion maps, render-wide active-scope count, temporary-pixel budget, and sibling pixels before/after the cycle. Only then change production logic or test expectations.
+- CI is intentionally ignored for this workflow. No Go test execution or passing result is claimed in this entry.
