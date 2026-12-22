@@ -1649,3 +1649,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] 调查 `TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio/slice`：当前中心采样为紫色 `#780087`，而测试要求红色占优。修改渲染器或断言之前，先依据嵌套 viewBox 变换推导正确采样值。
 - [ ] 继续调查独立的 transformed percentage geometry parity 差异 (17,8)。
 - **状态：** 已提交一处测试 fixture 修正；未修改生产渲染器，当前无法执行 Go 测试。CI 忽略。
+
+
+## DEV-264 — 修正 nested slice 采样与 direct/use viewport 填充对照（2026-12-23）
+
+- [x] 修正 TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio/slice：16×8 viewBox 以居中 slice 映射到 8×8 viewport 时，左右各裁掉 4 个 user units。viewport 中心采样点映射到渐变中点，因此原先要求红色占优的断言在几何上不成立。现改为检查红蓝均有明显贡献且差值处于容差范围内。
+- [x] 修正 TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports 的 direct fixture：直接嵌套 SVG 没有 context element，context-fill 与 use 实例中的语义不同。direct rect 现在继承 viewport 的 crimson/navy 填充；use 模板保留 context-fill，继续验证 host context paint。
+- [ ] 在可用 Go 运行环境/仓库 checkout 中运行两个聚焦测试及完整测试集。
+- [ ] 继续定位 TestUseExternalGradientPercentagesResolveInSymbolViewBox：fixture 已显式设置 preserveAspectRatio=none，但报告的透明端点问题仍未验证。没有运行证据前不修改生产渐变解析器。
+- **状态：** 修正两处测试期望/fixture 前提；未执行 Go 测试。CI 忽略。
