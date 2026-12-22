@@ -5072,3 +5072,5 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 日志中的 0s 嵌套测试名来自整包 10 秒 timeout，不能单凭该堆栈断定解码函数死锁。新逻辑已消除超限载荷不必要的完整解码分配；定向耗时验证仍待执行。
 - 仅修改 filter.go 与既有 filter_test.go，没有新增测试文件。本轮未执行本地 Go 测试/gofmt；CI 忽略。
 - 进度：Mask 测试语义校正 100%；百分号解码上限实现 100%；exact-limit/one-byte-over 定向运行验证待完成；协议验收状态不变。
+
+- 追加优化：全转义快速路径先确认每个三字节单元均以 `%` 开始，再分配解码缓冲区；混合编码直接进入有上限的长度扫描，不再产生试探性大缓冲区分配。代码提交：5719a0c。
