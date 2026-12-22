@@ -2237,3 +2237,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added a regression test in the existing `filter_test.go` comparing mapped corners and an interior point against the scaled inverse reference.
 - Commits: `c8e62d099e6df1e51b02e99eef9e373a0054a536` and `5e341a469d39d2f159f35f9dea35850d1bd6ec91`.
 - Tests not run in this session. The anisotropic filterRes transparent output remains a separate open issue. CI ignored.
+
+## DEV-181 — transparent RGB 8-bit round-trip expectation (2026-12-22)
+
+- Corrected the unit-test oracle to include the unavoidable byte quantization of the intermediate linearRGB RGBA surface. The expected value is calculated through the same transfer functions and byte conversion, rather than assuming exact inverse transfer.
+- Commits: `d2466a6e73d05f011043a150395b2ae3550f49d1` and `5ca2a5a5b0cdf8435770d4eaf03a5120addd84a9`.
+- Still open: anisotropic filterRes convolution returns transparent at the first output pixel. The affine test's 10-second alarm is package-wide and needs isolated reproduction. No Go tests run in this session. CI ignored.
