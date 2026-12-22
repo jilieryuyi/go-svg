@@ -5345,3 +5345,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 复核生产路径：applySVGFilter 先由 convolvePrimitiveUnitMatrix 取得 primitive-to-device 变换，再经 svgFilterRasterMatrix 组合到 invocation raster；displacementMapRGBAWithTransform 将两个通道组成的完整向量映射后采样 SourceGraphic。当前静态检查未证明生产算法存在缺陷，因此不做猜测性修改。
 - **进度**：现有用例盘点 100%；组合回归编写/提交 100%；生产缺陷确认 0%；Go 运行验证 0%；独立渲染器比对 0%。整体协议覆盖率不变。
 - 按用户最新要求，CI 完全忽略；本记录不查询、不引用任何 CI 结果。
+
+## 2026-12-22 — DEV-193：Go 构建临时磁盘空间故障
+
+- 用户反馈 `go test ./... -count=1 -v -timeout 10s` 在编译阶段失败：`compile: writing output: write $WORK\\b001\\_pkg_.a: There is not enough space on the disk.` 该错误是 Go 编译器写临时归档文件时磁盘空间不足，测试尚未进入执行阶段；不能归因于 SVG 实现或测试逻辑，也不是 timeout 触发。
+- 本轮不修改生产代码、不删除测试、不缩小协议覆盖。环境处理建议：先检查 `go env GOCACHE GOTMPDIR` 与 `TEMP`/`TMP` 所在盘空间；清理确认可重建的 Go 缓存，或将 `GOTMPDIR` 指向空间充足的磁盘目录，再执行定向测试。Windows PowerShell 可使用 `$env:GOTMPDIR='D:\\go-tmp'`（先创建目录），随后重新打开终端运行测试。
+- 后续验收顺序：先运行 DEV-192 新增 displacement-map 定向测试，再运行相关测试组，最后运行全量 `go test ./... -count=1 -v`；大型包不使用 10s 作为总 timeout。
+- **进度**：错误归类 100%；环境磁盘检查 0%；缓存清理/临时目录迁移 0%；定向及全量 Go 测试 0%。由于当前无法访问用户执行机的磁盘，不能声称已修复环境或测试通过。
+- CI 按用户要求完全忽略。
