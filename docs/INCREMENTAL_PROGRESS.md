@@ -4559,3 +4559,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Moved convolution work reservation before implicit-grid allocations/color conversion and before explicit lattice allocations/resampling.
 - Commit: `cafa4ec56931f8dab49554902ea8163e10d85a39`.
 - Validation not run in this session. Direct 2D, non-square render, and cumulative-work regression tests remain pending; CI ignored by instruction.
+
+
+## 2026-12-22 — feImage Base64 attribute-path diagnostic regression
+
+- Added a grouped `filter_test.go` regression covering a valid embedded-SVG Base64 URI inserted into the same multiline outer SVG structure used by rotated/skewed feImage tests. It parses the document, extracts `feImage[href]`, checks for actual CR/LF bytes, and runs Filter preflight.
+- Existing direct helper regression already checks ordinary Base64 `r`/`n` characters and rejects actual appended LF/CR/CRLF. The new test narrows the remaining discrepancy to XML attribute parsing versus Render/preflight integration.
+- Commits: `2bac9b85bb629d8e23005c3e0a8a14fadd98c351`, `9f8e2fef8bb3d3509df7a86cb5a536726ab5dcf5`.
+- Validation not run in this session. The 10-second timeout excerpt lacks active render frames; it is not enough to establish an isolated decode hang. Rotated/skewed failures and timeout remain open. CI ignored.
