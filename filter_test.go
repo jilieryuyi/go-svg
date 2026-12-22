@@ -53461,6 +53461,10 @@ func TestSVGFilterDisplacementMapTransparentExteriorUsesZeroChannels(t *testing.
 	for _, selector := range []string{"R", "G", "B", "A"} {
 		t.Run(selector, func(t *testing.T) {
 			var source strings.Builder
+			// Keep the selected map channel opaque white within the producer
+			// subregion. A red map only exercises R and A; G and B must use
+			// matching source colors to test their positive displacement too.
+			mapColor := map[string]string{"R": "#ff0000", "G": "#00ff00", "B": "#0000ff", "A": "#ff0000"}[selector]
 			for x := 0; x < 9; x++ {
 				value := x * 24
 				fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
@@ -53469,12 +53473,12 @@ func TestSVGFilterDisplacementMapTransparentExteriorUsesZeroChannels(t *testing.
 			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
 				<defs><filter id="transparent-map-exterior" filterUnits="userSpaceOnUse"
 					x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
-					<feFlood x="3" y="0" width="3" height="3" flood-color="red" result="map"/>
+					<feFlood x="3" y="0" width="3" height="3" flood-color="%s" result="map"/>
 					<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
 						xChannelSelector="%s" yChannelSelector="A"/>
 				</filter></defs>
 				<g filter="url(#transparent-map-exterior)">%s</g>
-			</svg>`, selector, source.String())
+			</svg>`, selector, mapColor, source.String())
 
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 9, 3
