@@ -5669,3 +5669,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 用户复测首个差异像素 (3,8)：FillPaint RGBA `[0 0 0 128]`，SourceGraphic `[3 1 0 128]`。alpha 实际相同，差异仅为 RGB，证明 DEV-220 的 bounds 修正后仍有测试断言过宽的问题。
 - 该测试针对 Pattern 透明孔洞的 alpha 行为，不应要求 FillPaint 与 SourceGraphic 的光照 RGB 完全一致。将比较改为仅比较 alpha 通道，并修正失败信息，避免将 RGB 差异误报为 alpha 差异。
 - 提交：`63df56f38d8d8ea397a18a0ee45e8a593415c1bd`。没有生产代码改动，没有新增测试文件；本地未运行 gofmt/build/test，等待用户定向复测。CI/Actions 忽略。
+
+
+## 2026-12-22 — DEV-222：Lighting paint alpha 测试 oracle 一致性审计
+
+- 用户确认 DEV-221 的 feDiffuseLighting/fill-pattern-alpha-mask 定向用例通过，0.04s。
+- 顺着同一测试模块审计发现两个相邻 alpha 专项仍有不一致的断言：Pattern holes 测试整图 RGBA 比较；FillPaint/StrokePaint alpha-height 测试也比较完整 RGBA。将两者统一为目标几何范围内 alpha-only 比较。
+- filter_test.go 已提交：7f81af6a0b9e1a0f387c08b4892a55d6b7927b80。保留 diffuse/specular、fill/stroke、opacity、gradient stop opacity 和 Pattern holes fixture；无生产代码改动、无新增测试文件。
+- **进度：** 静态语义审计 100%；测试 oracle 修改 100%；本地 gofmt/build/定向测试/全量测试 0%；用户验收待定。未声称全模块通过。
+- **下一步：** 请执行 go test -run '^(TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha|TestSVGLightingPatternPaintAlphaHolesMatchSourceGraphic|TestSVGLightingPatternPaintHolesComposeWithClipAndMasks)$' -count=1 -v -timeout 120s。若失败，按首个 alpha 差异坐标继续追踪；若通过，再推进 Lighting 其余规范点与 SVG 总体覆盖计划。CI/Actions 忽略。
