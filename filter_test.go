@@ -65274,22 +65274,25 @@ func TestConvolveKernelUnitLengthIdentityRasterBasisPreservesPixelCenterPhase(t 
 // compositor from applySVGFilter's invocation/region orchestration.
 func TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
-	target := &svgNode{name: "rect", attrs: map[string]string{
-		"width": "2", "height": "2", "fill": "red",
-	}}
-	budget := &temporarySurfaceBudget{
-		viewportWidth:  2,
-		viewportHeight: 2,
-		filterStack:    make(map[string]bool),
+	// Render through the public document entry point so the source raster has
+	// the same root viewport, inherited style, and renderer context as a real
+	// SourceGraphic. A bare renderNode call with a zero svgStyle is not a valid
+	// document-level source fixture.
+	document := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<rect width="2" height="2" fill="red"/>
+	</svg>`)
+	rendered, err := Render(document, Options{Width: 2, Height: 2})
+	if err != nil {
+		t.Fatalf("render SourceGraphic fixture: %v", err)
 	}
-	ids := make(map[string]*svgNode)
 	source := image.NewRGBA(bounds)
-	if err := renderNode(source, target, svgStyle{}, identity(), nil, nil,
-		ids, make(map[string]bool), make(map[string]bool), budget); err != nil {
-		t.Fatalf("render SourceGraphic directly: %v", err)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			source.SetRGBA(x, y, color.RGBAModel.Convert(rendered.At(x, y)).(color.RGBA))
+		}
 	}
 	if got := source.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
-		t.Fatalf("direct SourceGraphic pixel = %#v, want opaque red", got)
+		t.Fatalf("rendered SourceGraphic pixel = %#v, want opaque red", got)
 	}
 
 	output := image.NewRGBA(bounds)
@@ -65303,8 +65306,5 @@ func TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite(t *testi
 	compositeSVGFilterDeviceSurface(dst, output, bounds, 1, nil)
 	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
 		t.Fatalf("direct device composite pixel = %#v, want opaque red", got)
-	}
-	if budget.usedPixels != 0 {
-		t.Fatalf("direct stage test unexpectedly allocated temporary pixels: %d", budget.usedPixels)
 	}
 }
