@@ -1519,3 +1519,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 此改动针对两个 bounds 失败的共同症状，但尚未运行定向测试；尤其 `rem/em` 维度是否正确仍需验证。
 - `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` 是渲染像素对比，viewport bounds 改动不能证明该项已修复，需单独排查实例 viewport 百分比计算 / context paint。
 - 本轮未执行 Go 编译、测试或 CI；不宣称失败数已下降。
+
+
+## DEV-250 — 引用 SVG viewport 尺寸使用调用方字体度量（2026-12-23）
+
+- 定位到 `rem-and-em` 的高度偏差：use width/height override 校验使用了 `nodeGeometryBoundsForUseInstance` 的 `fontSize` 参数，但随后计算引用 SVG viewport 尺寸时改用 `useStyle.fontSize`。独立 bounds 查询中的引用宿主默认字号可能是 16，导致 `1.5em` 被算成 24，而调用方传入 20 时应为 30。
+- 已修正 viewport width/height 与 viewport origin 的解析，统一使用调用方 `fontSize` / `rootFontSize`，保留计算后的 `xHeight`。
+- 提交：`4ee8b95c1a2a3caa48fc9c512645de1a7baeee58`。
+- DEV-249 已加入引用 SVG viewport 矩形与内容 bounds 的合并，但用户反馈的 CSS dimensions bounds 输出仍需在当前 HEAD 上重跑确认；不能仅凭静态阅读宣称修复。
+- 百分比尺寸的最终像素一致性仍未解决，需单独比较 nested viewport 和 use instance 的 viewport context / context paint。
+- 本轮未执行 Go 编译、定向测试或全量测试；不宣称失败数下降。CI 忽略。
