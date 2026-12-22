@@ -1912,3 +1912,16 @@ CI is fully ignored and is not a validation gate.
 - 状态：生产上下文修复与直接回归测试已提交；运行时验证待完成。
 
 - [ ] 追加边界像素诊断：三层/四层失败坐标分别是目标矩形顶边前一行（y=40 对 y=41；y=82 对 y=83），需单独确认 nested viewport 的硬裁剪与 flattened clipPath 的抗锯齿/FilterRes 重采样是否产生不同边缘覆盖；不得把 Pattern 内容 viewport 修复直接等同于三个端到端用例已解决。
+
+
+## DEV-139 — 空间 FillPaint 输入在 Filter 执行链中的首个失效点（2026-12-22）
+
+- [x] 重新核对复现用例：Gradient / Pattern 均以首个 `feOffset in="FillPaint" dx="0" dy="0"` 读取空间 Paint；目标几何之外的像素应仍可见。
+- [x] 核对 `filterNeedsSourceGraphic`：`FillPaint` / `StrokePaint` 被识别为内建 paint 输入，不应错误回退为 SourceGraphic；此用例不依赖 SourceGraphic 初始化。
+- [x] 核对 `filterPrimitiveInputFloatRegion`：FillPaint/StrokePaint 默认输入区域明确为完整 Filter region，并在 primitive 默认子区域解析时与 filterRegion 求交；该处未发现能解释 x=3/(1,6) 透明的区域缩减。
+- [x] 核对 primitive 执行顺序：先解析 `in1` 并调用 `lookup(FillPaint)`，再计算 primitive float region，`feOffset` 将输入采样到输出，最后 `commitPrimitiveWithFloatDeclaredRegion` 裁剪并发布结果。`materializePaint` 中 paintSurface 的采样循环、Filter region 整数裁剪、`materializeDeviceInput` 仍是需要逐像素观测的阶段。
+- [ ] 在既有 `filter_test.go` 将诊断测试升级为真实 Filter invocation 阶段对照：为同一 SVG 增加同色/同相位的 `feFlood` 控制组，并分别检查 `FillPaint` 经零位移 feOffset 的结果与普通 paint server 直接渲染结果；随后用同一内部调用路径检查 materialize 前后像素。不得仅用 `colorAt` 直采结果代表 invocation 已验证。
+- [ ] 若 Filter invocation 之前 Paint Surface 有像素、`materializeDeviceInput` 后丢失，修复 device/raster 映射；若 primitive output 丢失，修复 feOffset 输入/输出映射；若最终 compositor 丢失，修复 filterRegionClip 或 compositor。仅修首个确认的失效环节。
+- [ ] 单独运行 ConvolveMatrix KUL 用例 60s，记录真实耗时及 goroutine 栈；10s 全包堆栈 0s 不作为该测试死锁证据。
+- [ ] 完成空间 Paint、Offset、ConvolveMatrix 定向回归及全量本地测试；CI 忽略。
+- 状态：调用链与输入区域语义核查完成；根因尚未锁定；本轮不提交未经验证的生产算法修改。
