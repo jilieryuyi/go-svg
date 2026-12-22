@@ -265,3 +265,11 @@ Last updated: 2026-12-22
 - 静态追踪：嵌套 SVG 的 viewport 变换在 `renderNodeContent` 中通过 `budget.pushViewport` 和 `nestedSVGViewportMatrixWithParentOrigin` 建立；viewport clip 在 `renderNode` 的 `compositeNestedSVGViewport` 中按 4×4 子像素覆盖率合成。filterRes 输入/输出分别经过 `resampleFilterSurfaceToRaster` / `resampleFilterSurfaceToDevice`，使用双线性采样并夹取 raster 边界。
 - 目前只能确认两条路径在左边界外一像素处的抗锯齿/裁剪结果不同，尚未确认是 viewport transform 累积偏差还是 resample 采样核造成；本轮不通过降低断言精度来掩盖差异。
 - 待办：在用户环境分别运行四层、五层、六层测试并采集 resample 前 raster 像素与矩阵；本环境未运行 Go 测试。
+
+## DEV-094 update — feImage alpha=128 与 affine ConvolveMatrix
+
+- 最新报告中 `TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext` 的 RGB 已符合 host custom property（green/red），但 alpha=128，期望 alpha=255。该结果不同于此前蓝色 A=128 的报告：颜色上下文问题与 alpha 问题应分开处理。
+- 静态追踪 feImage：`computedSVGFilterPrimitiveOpacity` 计算 primitive opacity；`renderFeImageFragment` 隔离 backdrop snapshot；symbol 克隆根改名为 svg 后由 `renderNode` 处理 viewport layer；`compositeNestedSVGViewport` 通过 4×4 子像素覆盖率合成。当前未能证明 alpha=128 是 primitive opacity=0.5，还是 viewport clip coverage=0.5。
+- 当前测试引用 symbol 的 viewBox 为 2×1、preserveAspectRatio=none，feImage viewport 为 x=3,y=3,width=6,height=4。需在 viewport compositor 处记录 inverse transform 的 16 个采样点及计算出的 viewport 边界，不能仅凭 alpha 值直接改 opacity 或取消 clip。
+- affine ConvolveMatrix 用例自身仅 32×24、3×1 kernel，但显式 KUL 会构建独立 lattice 并执行双向重采样。包级 10 秒 timeout 堆栈显示测试启动时间 0s；需单独运行 60 秒并取得完整堆栈/耗时后判断性能问题。
+- 本轮未修改算法，未运行 Go 测试；不把静态检查记作测试通过。
