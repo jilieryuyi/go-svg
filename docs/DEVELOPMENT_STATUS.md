@@ -1347,3 +1347,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Production commit: `91f8179b82c4c2a9b75a01e520ecbfd7d891dc49`.
 - No new test file and no test-oracle changes; all three existing end-to-end tests remain grouped in `use_test.go`.
 - **Status:** root-cause analysis 100%; production source edit 100%; plan entry 100%; local gofmt/build/focused tests/full suite not executed in this environment; runtime validation pending. Do not mark DEV-239 accepted until the three named tests and relevant sibling/mixed-unit clip tests pass. CI is completely ignored.
+
+
+## DEV-239 update — align host user-space clip with element transform chain — 2026-12-23
+
+- The user repeated the same three pixel failures after the initial x/y-only correction. The reported output did not include the tested checkout SHA, so it cannot establish whether the earlier fix was present in that test run.
+- Further source-order inspection identified an additional definite mismatch: `renderNode` constructs the host clip before `renderNodeContent` applies the referencing element's `transform`; the prior correction only appended `<use>` x/y and therefore still omitted the host transform list.
+- Updated the `userSpaceOnUse` clip matrix to compose `m × nodeTransformWithContext(...)`, followed by the same `<use>` x/y supplemental placement used by the instance renderer. Referenced target transforms and nested SVG viewport/viewBox mappings remain downstream and are not duplicated.
+- Follow-up production commit: `b55ba366f9fc91b1c92293560b1794b1fb34748d`.
+- Plan update commit: `1912c44bc437ac7346e0d83fac5af6c69a5a9e52`.
+- **Status:** implementation edit 100%; runtime verification pending (no Go toolchain execution available in this environment). Existing `use_test.go` tests remain the regression suite. CI is ignored completely.
+- Before any further speculative production edits, identify the tested revision using `git rev-parse HEAD` and confirm `git show HEAD:engine.go` contains the new `nodeTransformWithContext` composition. If the tests are on the new revision and still fail, use their exact first differing pixel and current source to isolate the remaining nested viewport issue.
