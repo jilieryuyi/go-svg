@@ -64891,6 +64891,31 @@ func TestSVGFilterLightingSourcePreparationCoversOutputRegion(t *testing.T) {
 }
 
 
+func TestInvertSVGFilterMatrixMatchesScaledAffineInverse(t *testing.T) {
+	transform := matrix{a: 0.6, b: 0.2, c: -0.55, d: 1.375, e: -2.525, f: 3.7125}
+	got, ok := invertSVGFilterMatrix(transform)
+	if !ok {
+		t.Fatal("invertSVGFilterMatrix rejected an invertible anisotropic affine transform")
+	}
+	inverse, ok := newAffineInverse(transform)
+	if !ok {
+		t.Fatal("reference affine inverse rejected the test transform")
+	}
+	for _, point := range [][2]float64{
+		{-3, 4}, {2, 4}, {-3, 7}, {2, 7}, {0.25, 5.5},
+	} {
+		wantX, wantY, valid := inverse.point(transform, point[0], point[1])
+		if !valid {
+			t.Fatalf("reference inverse failed at (%g,%g)", point[0], point[1])
+		}
+		gotX, gotY := got.point(point[0], point[1])
+		if math.Abs(gotX-wantX) > 1e-10 || math.Abs(gotY-wantY) > 1e-10 {
+			t.Fatalf("filter matrix inverse at (%g,%g) = (%g,%g), want (%g,%g)",
+				point[0], point[1], gotX, gotY, wantX, wantY)
+		}
+	}
+}
+
 func TestSVGFilterConvolveLatticeInverseMatchesScaledAffineInverse(t *testing.T) {
 	rasterBounds := image.Rect(-7, -3, 5, 6)
 	transform := matrix{a: 0.85, b: 0.2, c: -0.3, d: 1.1}
