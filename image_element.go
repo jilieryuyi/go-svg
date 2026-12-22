@@ -117,6 +117,76 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 	return img, release, nil
 }
 
+// validateEmbeddedSVGDocumentDataURI performs the structural/security preflight for
+// an SVG data URI without allocating and rasterizing a 1024px working image.
+// Filter preflight runs before primitive execution; rendering here duplicated
+// the full embedded-document render and made small feImage resources needlessly
+// expensive (the actual primitive decodes/rasterizes the resource once later).
+func validateEmbeddedSVGDocumentDataURI(uri string) error {
+	mediaType, payload, base64Encoded, err := parseSVGDataURIHeader(uri)
+	if err != nil {
+		return fmt.Errorf("invalid embedded SVG data URI: %w", err)
+	}
+	if mediaType != "image/svg+xml" {
+		return fmt.Errorf("embedded SVG data URI has MIME type %q, want image/svg+xml", mediaType)
+	}
+	if strings.ContainsAny(payload, "\\r\\n") {
+		return errors.New("invalid embedded SVG data URI: line breaks are not permitted")
+	}
+	var raw []byte
+	if base64Encoded {
+		decodedSize, sizeErr := embeddedSVGBase64DecodedSize(payload)
+		if sizeErr != nil {
+			return fmt.Errorf("invalid embedded SVG data URI: %w", sizeErr)
+		}
+		if decodedSize > maxEmbeddedSVGResourceBytes {
+			return ErrInputTooLarge
+		}
+		raw, err = base64.StdEncoding.Strict().DecodeString(payload)
+	} else {
+		if int64(len(payload)) > maxEmbeddedSVGResourceBytes*3 {
+			return ErrInputTooLarge
+		}
+		var decoded string
+		decoded, err = url.PathUnescape(payload)
+		if err == nil {
+			if int64(len(decoded)) > maxEmbeddedSVGResourceBytes {
+				return ErrInputTooLarge
+			}
+			raw = []byte(decoded)
+		}
+	}
+	if err != nil {
+		return fmt.Errorf("invalid embedded SVG data URI: %w", err)
+	}
+	root, err := parseSVG(bytes.NewReader(raw))
+	if err != nil {
+		return fmt.Errorf("parse embedded SVG document: %w", err)
+	}
+	var inspect func(*svgNode) error
+	inspect = func(node *svgNode) error {
+		if node == nil {
+			return nil
+		}
+		if node.name == "image" || node.name == "feImage" {
+			return errors.New("nested image references are disabled in embedded SVG documents")
+		}
+		for _, child := range node.children {
+			if err := inspect(child); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := inspect(root); err != nil {
+		return err
+	}
+	if ratio, ok := svgIntrinsicAspectRatio(root); ok && (ratio <= 0 || !finiteMatrixValue(ratio)) {
+		return errors.New("embedded SVG has invalid intrinsic aspect ratio")
+	}
+	return nil
+}
+
 // embeddedSVGOverflowViewBox computes a conservative expanded viewBox for the
 // supported overflow:visible subset. It deliberately falls back to the original
 // viewport when effects or transforms need paint-bound models not implemented
