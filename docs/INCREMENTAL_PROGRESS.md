@@ -4243,3 +4243,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19306（代码 SHA `684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`）再次检查仍为 pending；Test job `157238004088` queued，尚无执行步骤。DEV-053/054/055 继续待精确 SHA 的 Test/Vet 结果。
 - 后续优先从 SVG 1.1 Shape 章节中挑选可复现的几何语义缺口（percentage basis、圆角矩形半径处理、零尺寸/负值处理及几何 bounds 与 raster parity），只在确认具体差异后改生产代码；相关测试继续放在现有 `geometry_bounds_test.go` / 对应模块测试文件。
 - 本项不增加 SVG 协议覆盖率；当前仍不能声称 path geometry 或 SVG 协议整体达到 100%。
+
+
+## DEV-058 — SVG 2 ellipse auto/negative radius 几何语义回归（2026-12-22）
+
+- 规范依据：SVG 2 Geometry Properties §7.4/§7.5 与 Basic Shapes §10.4：ellipse 的 rx/ry 初始值为 auto；单轴 auto 使用另一轴的 used radius；双轴 auto 不绘制；负值按 auto 处理。
+- 在现有 `svg2image_test.go` 增加单个分组测试 `TestSVGEllipseAutoAndNegativeRadiiMatchResolvedGeometry`，覆盖 rx/ry 单轴 auto、单轴负值、双轴 auto/负值及属性省略；通过与显式圆形椭圆逐像素比较验证 used geometry，并验证无效/双 auto 状态不产生 alpha。
+- 未新增测试文件，未改生产实现。该测试补齐了 ellipse 语义的端到端验收证据，不代表整个 Shape 章节已完成。
+- 代码提交：`56ce0b34228761cafa135f16363d8b0dd83e5077`。精确 SHA 的 Go Test/Vet 尚未取得结果；不得视为通过。
+- 当前 CI 队列仍有 Run #19306（旧 SHA `684a6b57...`）pending / job queued；本次代码提交应触发新的 Go workflow，待 run 创建后核对精确 SHA。
