@@ -8377,16 +8377,16 @@ func TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping(t *testing.
 			</clipPath>
 		</defs>
 		<g transform="translate(8 6)" clip-path="url(#offset-host-left)">
-			<g transform="translate(4 3)" clip-path="url(#offset-viewport-inner)">
-				<svg x="0" y="0" width="22" height="16" viewBox="10 20 11 8"
+			<g clip-path="url(#offset-viewport-inner)">
+				<svg x="4" y="3" width="22" height="16" viewBox="10 20 11 8"
 					preserveAspectRatio="none">
 					<rect x="10" y="20" width="11" height="8" fill="darkorange"/>
 				</svg>
 			</g>
 		</g>
 		<g transform="translate(60 6)" clip-path="url(#offset-host-right)">
-			<g transform="translate(3 2)" clip-path="url(#offset-viewport-inner)">
-				<svg x="0" y="0" width="21" height="17" viewBox="-5 7 7 9"
+			<g clip-path="url(#offset-viewport-inner)">
+				<svg x="3" y="2" width="21" height="17" viewBox="-5 7 7 9"
 					preserveAspectRatio="none">
 					<rect x="-5" y="7" width="7" height="9" fill="teal"/>
 				</svg>
