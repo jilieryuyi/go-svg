@@ -1,3 +1,12 @@
+## L2524 — Lighting alpha regressions and lattice validation cost (2026-12-22)
+
+- New diagnostics: unresolved `FillPaint` fallback alpha differs from `SourceGraphic` for diffuse/specular Lighting; point/spot Lighting `SourceGraphic` subtest reaches the package-wide `-timeout 10s` alarm.
+- Production change: `filter_lighting_geometry.go` now validates affine lattice sample coordinates at the four extreme pixel centers before writing the height map. Because each mapped coordinate is affine over the rectangular sample domain, extrema occur at corners; finite corner mappings bound every interior sample. This retains the no-partial-write guarantee while removing a redundant full-raster validation traversal.
+- Commit: `dbe55a75affbc7a9eb5cbaf8dda9f884dea86acb`.
+- The paint fallback mismatch is not changed speculatively. Existing `materializePaint` intentionally resolves the computed paint server over the filter region, while Lighting reads alpha as height. The remaining question is the required interaction between unresolved URL fallback, fill/stroke coverage, element opacity, and paint opacity. Resolve that contract against the existing consolidated tests before changing alpha composition.
+- The 10-second alarm is the Go package test-binary timeout, not a per-subtest timeout. The shown stack was truncated before the active renderer frame, so it does not yet identify a specific hot loop. The affine validation optimization is a bounded, semantics-preserving reduction in work, not a claim that it alone resolves the timeout.
+- No Go tests, vet, gofmt, race, fuzz, or benchmark were run in this remote edit. No test pass is claimed. CI remains ignored as requested. Tests stay in the existing `filter_test.go` / `filter_lighting_geometry_test.go` modules; no test file added.
+
 ## L2523 — Lighting regression triage: synthetic SVG namespace (2026-12-22)
 
 - Failure cluster received: 692 reported failures; representative cases include inherited Gradient FillPaint mismatch, invalid `lighting-color` accepted by parser, and Pattern + ClipPath + Mask lighting test timeout.
