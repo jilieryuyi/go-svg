@@ -9181,6 +9181,28 @@ func TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice(t *testing.T) {
 
 // L1040: use/symbol viewport dimension overrides share the SVG CSS math
 // length resolver and reject invalid or negative computed values.
+// XML width/height on use remain XML-only geometry attributes, but var()
+// substitution still occurs at computed-value time for the viewport override.
+func TestUseViewportDimensionAttributeResolvesCustomProperties(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<use href="#target" width="var(--instance-width)" height="var(--instance-height)"
+			style="--instance-width:calc(25% + 5px);--instance-height:2em"/>
+	</svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG(): %v", err)
+	}
+	if len(root.children) != 1 || root.children[0].name != "use" {
+		t.Fatalf("unexpected document structure: %#v", root.children)
+	}
+	use := root.children[0]
+	if got := svgUseViewportDimensionAttribute(use, "width"); got != "calc(25% + 5px)" {
+		t.Fatalf("computed use width attribute = %q, want calc(25%% + 5px)", got)
+	}
+	if got := svgUseViewportDimensionAttribute(use, "height"); got != "2em" {
+		t.Fatalf("computed use height attribute = %q, want 2em", got)
+	}
+}
+
 func TestUseViewportDimensionOverrideCSSMath(t *testing.T) {
 	tests := []struct {
 		name      string
