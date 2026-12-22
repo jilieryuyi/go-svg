@@ -5709,3 +5709,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - **提交：** `edd59365604b20d05c02e8e6d10b6bbfc84326a0`。
 - **状态：** 根据日志定位比较域问题 100%；primitive subregion 对齐修改 100%；本地 gofmt/编译/定向/全量测试 0%；生产路径正确性仍待测试结果判断；CI/Actions 忽略。
 - **下一步：** 重跑三组定向测试。若仍在 `(0,0)` 失败，继续核对 filter primitive subregion 解析和合成裁剪；若首个差异进入元素内部，再按 primitive/paint server/通道检查输入高度场，不放宽断言。
+
+
+## 2026-12-23 — DEV-224：Lighting 参考夹具 Filter Region 单位修正
+
+- 最新失败日志仍在 (0,0) 出现 built-in paint 与 full-region reference 不一致。继续追查后发现 renderLightingPaintAlphaInput 的 filter 未声明 filterUnits，而 SVG 默认 objectBoundingBox；原目标和铺满画布的参考目标拥有不同 objectBoundingBox，故同样的 x/y/width/height 会映射为不同 Filter Region。
+- 已在现有 filter_test.go helper 中为 filter 显式添加 filterUnits="userSpaceOnUse"。结合已有显式 primitive subregion，两个渲染路径现在使用相同的 16×12 Filter Region 和 Lighting 输出子区域。
+- 本次只修正测试坐标前提；没有修改 FillPaint/StrokePaint 生产逻辑，没有新增测试文件，没有放宽 RGBA 断言。
+- filter_test.go commit：6a1295393d1d095d8d111aa7c272662a0d04e515；ROADMAP commit：2b4700eec4be142889635bf8f0b97c8fc7f53174。
+- 状态：根因定位与测试夹具修正已提交；用户定向测试复验待反馈。本地未运行 Go 命令，不声称 gofmt、编译或测试通过；CI/Actions 忽略。
+- 下一步：重跑三个 DEV-224 定向测试组。若失败像素进入共同 Filter Region 内部，再追踪 FillPaint/StrokePaint 的实际像素与 Lighting 高度场。
