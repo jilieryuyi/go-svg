@@ -1076,3 +1076,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 脚本创建 `tmp`/`cache` 目录，分别设置 `GOTMPDIR`/`GOCACHE`，显示目标卷剩余空间，并使用 `-p 1` 串行运行 `go test ./... -count=1 -v -timeout 10m`。脚本不擅自清理用户文件，并返回 Go 测试的退出码。
 - 该脚本仅提供可重复的本地测试环境配置；当前尚未在用户 Windows 机器执行，不能据此声称磁盘问题已解决或测试通过。
 - **进度**：脚本编写 100%；用户环境执行 0%；全量测试 0%；协议覆盖率不变。CI 完全忽略。
+
+## DEV-211 — feTurbulence 继承与 stitched 频率用例（2026-12-22）
+
+- `engine.go` 提交 `87cf65ff70a9427517e5acd0e17f4ea61b451289`：`color-interpolation-filters` 是继承属性，CSS 级联适用性不能只限制到 fe* primitive，否则根 SVG、g、defs 上的 style 声明无法进入继承链。已放宽 CSS 属性适用性到 SVG 元素；presentation attribute 适用性仍由原独立规则控制。
+- `filter_test.go` 提交 `e8b4d8bb2a9cff8bfadbeca9a63140a6ed65d99c`：规范公式要求 `frequency/lowFreq < hiFreq/frequency` 才选 low。对 0.1/16，1.6 < 1.25 为假，应选 high=0.125；原测试期望 0.0625 与 W3C 规则冲突，已修正用例名称与期望，生产频率算法保持不变。
+- `TestSVGFilterTurbulenceColorInterpolationStyleAttribute/group_style` 的 panic 堆栈显示整个测试二进制触发 `-timeout 10s`，日志并未证明子测试自身死锁。大型测试套件应以至少 10m 运行，定向测试使用 2m；不得通过删除测试或降低断言消除超时。
+- 尚未在用户环境运行定向或全量测试。代码提交不代表测试通过，协议覆盖率不变。CI 完全忽略。
