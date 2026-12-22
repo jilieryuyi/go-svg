@@ -59590,7 +59590,7 @@ func TestSVGFilterFeImageSymbolCSSOverflowSelectorMatchesPresentationAttribute(t
 	inlineVisible := func() *image.RGBA {
 		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
 			<defs>
-				<symbol id="source" viewBox="0 0 2 1.5" overflow="visible">
+				<symbol id="source" viewBox="0 0 2 2" overflow="visible">
 					<rect x="-1" y="0" width="4" height="1" fill="#ff0000"/>
 				</symbol>
 				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
@@ -59630,7 +59630,7 @@ func TestSVGFilterFeImageSymbolNamespaceAndPositionalSelectors(t *testing.T) {
 				source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
 					<style>` + style + `</style>
 					<defs>
-						<symbol id="source" viewBox="0 0 2 1.5" ` + attr + `>
+						<symbol id="source" viewBox="0 0 2 2" ` + attr + `>
 							<rect x="-1" y="0" width="4" height="1" fill="#ff0000"/>
 						</symbol>
 						<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
@@ -59667,8 +59667,8 @@ func TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext(t *testing.T) {
 			<style>` + style + `</style>
 			<defs>
 				<g id="host">
-					<symbol id="preceding" viewBox="0 0 2 1.5"><rect width="2" height="1"/></symbol>
-					<symbol id="source" viewBox="0 0 2 1.5" overflow="` + overflow + `">
+					<symbol id="preceding" viewBox="0 0 2 2"><rect width="2" height="1"/></symbol>
+					<symbol id="source" viewBox="0 0 2 2" overflow="` + overflow + `">
 						<rect x="-1" y="0" width="4" height="1" fill="#ff0000"/>
 					</symbol>
 				</g>
@@ -59741,7 +59741,7 @@ func TestSVGFilterFeImageSymbolOverflowCascadePrecedence(t *testing.T) {
 		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
 			<style>` + style + `</style>
 			<defs>
-				<symbol id="source" viewBox="0 0 2 1.5" ` + attrs + `>
+				<symbol id="source" viewBox="0 0 2 2" ` + attrs + `>
 					<rect x="-1" y="0" width="4" height="1" fill="#ff0000"/>
 				</symbol>
 				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
