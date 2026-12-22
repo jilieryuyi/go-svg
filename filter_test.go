@@ -22691,6 +22691,7 @@ func TestSVGFilterLightingAlphaStepUnderShearedTargetTransform(t *testing.T) {
 			}
 
 			seen := make(map[[4]uint8]bool)
+			interiorDiffuseSamples := 0
 			for y := 0; y < 16; y++ {
 				for x := 0; x < 20; x++ {
 					p := img.RGBAAt(x, y)
@@ -26326,8 +26327,11 @@ func TestSVGFilterLightingNonuniformAlphaAcrossShearedFractionalBoundary(t *test
 					if primitiveTag == "feDiffuseLighting" {
 						localY := float64(y) + 0.5 - 0.5
 						localX := float64(x) + 0.5 - 0.25 - 0.35*localY
-						if localX >= 5.4 && localX <= 8.6 && localY >= 4.76 && localY <= 7.24 && p.A != 255 {
-							t.Errorf("interior diffuse alpha at (%d,%d), local (%.2f,%.2f) = %d, want opaque", x, y, localX, localY, p.A)
+						if localX >= 5.4 && localX <= 8.6 && localY >= 4.76 && localY <= 7.24 {
+							interiorDiffuseSamples++
+							if p.A != 255 {
+								t.Errorf("interior diffuse alpha at (%d,%d), local (%.2f,%.2f) = %d, want opaque", x, y, localX, localY, p.A)
+							}
 						}
 					}
 					if primitiveTag == "feSpecularLighting" {
@@ -26343,6 +26347,9 @@ func TestSVGFilterLightingNonuniformAlphaAcrossShearedFractionalBoundary(t *test
 						}
 					}
 				}
+			}
+			if primitiveTag == "feDiffuseLighting" && interiorDiffuseSamples == 0 {
+				t.Fatal("diffuse lighting fixture did not cover any fully interior sample centers")
 			}
 			if len(seen) < 3 {
 				t.Fatalf("%s produced %d distinct nontransparent pixels; want height-field variation", primitiveTag, len(seen))
