@@ -4327,3 +4327,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：396f084aa7f4e3abcf0047ca1e8ef97103ad88a7、97ead325727d1128661289916937580f08bff8cc、c57616a8910b654a4d69adc955a37535c7ac24c6。
 - 状态：代码、测试已提交并从 main 静态复核；当前环境没有执行 Go 测试。不能宣称 366 个失败已修复。CI 按要求忽略。
 - 下一步：本地重新执行完整测试；若交替引用链仍超时，分别 profile buildPatterns 与 contextual tile sampling。额外验证未引用的超限 Pattern 不影响文档，而被实际引用时必须返回 ErrDocumentTooComplex。
+
+## 2026-12-22 — DEV-066：修复 foreignObject 预计算错误与 Pattern 后缀重复扫描
+
+- 上一轮只在 renderNodeContent 校验 foreignObject，但嵌套 <use> 会先执行目标几何边界预计算，直接调用 foreignObjectViewportGeometry，绕过该入口。现在统一几何函数也将非法节点错误包装为 ErrUnsupportedElement，使预计算与实际绘制返回一致的公开错误；并在原测试中增加预计算回归断言。
+- contextualTile 将共享引用深度判断提前到缓存键校验之前。达到深度边界时，稳定记录 ErrDocumentTooComplex；循环引用检测仍优先执行。
+- buildPatterns 对失败 Pattern 同样记录相对后代依赖深度。后续按文档顺序尝试时，结合当前深度和已知后缀深度判断是否可能成功，不可能时直接跳过，避免重复扫描长链；真正从较浅入口能够满足深度限制的后缀仍可继续构建。
+- 提交：dedb9750e1f2edd8b381942e8945700d84f8475a、3a4f0691b156409ff330483f8828b973e2d9f904、3b5213bb95b243669ba22e73976138222d12fcfb。
+- 状态：已从 main 重新读取源码并静态检查关键逻辑；当前环境无法运行 Go 测试。不能宣称 367 个失败已解决。CI 按要求忽略。
+- 下一步：重新执行完整测试命令。若交替引用链仍超时，需要完整 goroutine 堆栈来区分耗时是在 renderNode 资源边界计算、filter 栅格化还是 Pattern 预检查；不降低共享引用深度限制。
