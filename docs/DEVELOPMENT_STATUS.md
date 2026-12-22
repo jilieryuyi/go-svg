@@ -381,3 +381,11 @@ Last updated: 2026-12-22
 - Morphology deque reference test has a bounded exhaustive input space; the 10s package timeout at `running ... (0s)` is not sufficient evidence of a test-local hang. Preserve both implementation and reference assertions pending a focused measurement.
 - No local Go tests/gofmt run; CI ignored. No new test files.
 - DEV-125: production child-grammar correction authored 100%; color-space fixture correction authored 100%; focused tests pending; Morphology independent timing pending; SVG conformance acceptance unchanged.
+
+
+## DEV-126 update — Mask region oracle and feImage percent-decoder bound (2026-12-22)
+
+- Mask alpha/luminance fixture now uses a 4×4 filter region aligned to its 4×4 target. A full-viewport feFlood region is allowed to paint outside the target, so the previous outside-target transparency expectation was inconsistent with the fixture's explicit filter region. Production mask compositing was left unchanged.
+- Percent-decoded feImage payloads now enforce maxFilterImageDataBytes during decoding-size analysis: exact all-escaped inputs are rejected before allocation when oversized; mixed payloads stop counting as soon as the decoded ceiling is crossed. Exact-limit input continues through image decoding/header checks.
+- No local Go tests/gofmt executed; CI ignored. Runtime confirmation remains pending.
+- DEV-126: mask fixture correction authored 100%; decoder allocation-bound authored 100%; focused tests pending; SVG protocol acceptance unchanged.
