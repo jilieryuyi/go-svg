@@ -2425,3 +2425,17 @@ CI is fully ignored and is not a validation gate.
 - [ ] 若 anisotropic 用例仍失败，沿 SourceGraphic filterRes → latticeInput → latticeOutput → restored pixel 逐阶段记录坐标与 RGBA，定位第一个偏离点后再修复生产算法，并把同模块回归继续放在 filter_test.go。
 - **本增量状态**：远端源码静态审查完成；当前没有足够证据证明 main 仍存在同一逆矩阵缺陷，因此本轮不做猜测性生产代码改动；Go 测试未在远端编辑环境执行；CI 忽略。
 - **完成进度**：源码审查 100%；本地版本核验 0%；运行复现 0%；根因修复/验收 0%。
+
+
+### DEV-185 — 复核 DEV-183 逆映射回归仍复现的矛盾（2026-12-22）
+
+- **目标**：解释当前 main 上用户仍报告 DEV-183 已修复的 fractional-shear 坐标值，并将可验证的源码计算与实际执行产物对齐；禁止基于不一致日志盲改算法。
+- [x] 确认本轮 main HEAD 为 75327e0b3d3b4f0ce1b28199c2725842ea4c8060；其祖先链包含 DEV-183 代码提交 69b466f、244b147、e01861e（不是仅更新了文档而遗漏代码）。
+- [x] 重新核对当前 filter_lighting_geometry.go、engine.go：当前 latticeToRaster 对测试夹具的线性部分为 [[0.6,-0.55],[0.2,1.375]]，平移为 (-2.525,3.7125)；scaled affine inverse 展开后与 affineInverse.point 一致。
+- [x] 独立按当前源码矩阵计算 fractional-shear 四角：(-3,4)→(-0.52941176,0.28609626)，(2,4)→(6.82352941,-0.78342246)，(-3,7)→(1.23529412,2.21122995)，(2,7)→(8.58823529,1.14171123)。对应向外取整 bounds 为 (-1,-1)-(9,3)，四角均在边界内。
+- [x] 因而本轮日志中的 (6.728208556149732,-2.033645276292335) 不可能由当前已检查的 fixture + 当前 main 代码路径直接得到；这比“main 未包含 DEV-183”更具体，提示执行二进制/工作树源码与当前 main 至少有一处不一致，或失败并非来自所展示的同一版本。
+- [ ] 需要执行端提供 `git rev-parse HEAD`、`git status --short`，并确认测试实际目录是 go-svg 根目录；若 HEAD 对齐，提供 `git diff -- filter_lighting_geometry.go engine.go filter_test.go` 和完整首个失败输出。
+- [ ] 重新定位 anisotropic filterRes：在执行环境逐阶段记录 SourceGraphic filterRes 像素、lattice bounds、latticeToRaster、latticeInput(1,1)、latticeOutput(0,0)、restored(0,0)；当前静态审查不足以判断首像素变透明的首个错误阶段。
+- [ ] affine timeout 单独运行目标测试并使用较长 timeout；保留完整 goroutine 堆栈。不能从 10s 包级超时推断内部死循环。
+- **本增量状态**：main 祖先链和矩阵数学复核完成；未取得执行端 checkout/diff/中间像素，故未修改生产代码；本会话未运行 Go 测试；CI 忽略。
+- **完成进度**：远端版本与祖先核验 100%；矩阵独立计算 100%；执行端一致性核验 0%；anisotropic 根因 0%；超时根因 0%。
