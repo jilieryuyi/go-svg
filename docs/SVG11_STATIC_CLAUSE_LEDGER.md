@@ -5803,3 +5803,11 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Run #19285 (ID `50925408083`, intermediate test SHA `b1b1615...`) was cancelled as a newer pending run replaced it. Run #19286 (ID `50925656595`) is `pending` for the latest code SHA `748ed642...`; no runner job has started.
 - Current code verification is therefore pending on #19286. No test/Vet pass is claimed, and protocol coverage percentages remain unchanged.
 - Avoid further source pushes until #19284 completes and #19286 starts; workflow concurrency keeps one active run and one latest pending run.
+
+## DEV-061 — Line endpoint geometry-property edition boundary (2026-12-22)
+
+- SVG 1.1: line endpoint coordinates x1/y1/x2/y2 remain XML geometry attributes and must not be sourced from SVG 2 CSS Geometry Properties.
+- SVG 2: x1/y1/x2/y2 are CSS geometry properties applicable to `line` only.
+- Implementation now routes all four keys through the common geometry resolver and applies the edition-specific CSS/XML applicability split. Grouped regression cases live in the existing `svg2image_test.go`.
+- Commits: `e4c1640aca47c60f1792c785d39448558e3712cb` (implementation), `3f08d8eca41791b2407de50eb6ba4e404a30a79c` (tests).
+- Status: implementation and regression authoring complete for this narrow item; runtime and reference-renderer acceptance not assessed. Do not infer full Geometry Properties or SVG protocol conformance from this entry.
