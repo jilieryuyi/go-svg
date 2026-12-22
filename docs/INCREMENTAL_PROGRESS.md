@@ -4964,3 +4964,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：6a079a62（viewport 覆盖优化）、a7c790e1（filterRes 对照容差）、6684b692（覆盖判断谓词优化）。
 - 验证状态：未运行 Go 测试；静态检查通过不等于测试通过。CI 忽略。
 - 计划状态：边缘误差容差和 viewport 内部采样优化已提交，待运行时验证；若误差超过 4 或六层独立运行仍超时，继续定位 filterRes resample 与 Pattern raster 的实际路径。
+
+
+## 2026-12-22 — DEV-105：校准 BackgroundAlpha 与 feImage overflow 对照夹具
+
+- BackgroundAlpha/filterRes 测试原先 filter region 为 8×5，而 enable-background capture region 为 (2,1,4,3)，feFlood 与 lighting primitive 也采用不一致区域。将 filter region、feFlood height map、feDiffuseLighting primitive region 和 enable-background 区域统一为 (2,1,4,3)，filterRes=4×3，确保比较发生在相同的 raster 网格。
+- feImage CSS overflow 测试的 CSS Symbol viewBox=2×1，显式 overflow 对照为 2×2。统一为 2×2，避免将 viewport meet 缩放差异误判为 CSS overflow 计算差异。
+- ConvolveMatrix affine/KUL 测试保留三次 Render 与确定性断言；10 秒包级 timeout 不能代表单测耗时，不删减断言、不改生产算法。
+- 提交：`f58e708b`（统一 filter region 与 Symbol viewBox）、`c6e99304`（统一 Lighting primitive region）。
+- 验证状态：静态检查，未执行 go test；CI 忽略。
+- 计划状态：两个测试对照夹具校准已提交，待运行时验证；ConvolveMatrix 单测独立性能验证待完成。
