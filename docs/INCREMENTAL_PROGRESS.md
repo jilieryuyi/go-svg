@@ -4151,3 +4151,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 源码调查将重点缩小到：renderNodeWithBackgroundCapture 的嵌套捕获旁路、renderNodeContent 的 Background snapshot，以及 renderEmbeddedSVG 复用预算时对 background / patternContexts 的保存、切换和错误恢复。尚未安全证明缓存生命周期根因，因此本轮不盲目修改生产代码。
 - 状态：CI 日志分析 100%；失败断言清单 100%；DEV-047 直接回归未出现在失败清单；Background/feImage/Pattern 根因待隔离；其他模块根因待隔离；代码修复及新 SHA CI 待完成。当前环境无法本地运行 Go 测试，不宣称本地通过。
 - 下一步：先隔离最小的嵌套 feImage 缓存保留失败用例，逐条追踪 pushBackgroundScope、pushBackgroundSnapshot 和 embedded-SVG 缓存切换在成功/错误路径的生命周期；确保只释放嵌套拥有的缓存、不破坏调用方缓存。测试继续合并在 background_test.go，再单独处理 filterRes 背景采样，Clip/Use 与 XML 解析分别立项。
+
+
+## 2026-12-22 — DEV-050：Pattern 失败原因传播与缓存作用域回归
+
+- 已确认一组 CI 失败的根因：contextual Pattern tile 分配/构建失败会在 paint callback 中转成 nil tile；此前 `patternContextCache.getOrBuild` 丢弃 `budget.allocate` 的具体错误，builder 也只保留 `ErrDocumentTooComplex`。外层 Filter rasterizer 因此只看到 Pattern failure generation 变化，却没有可传播的具体错误，最终可能错误返回 nil，而不是 `ErrTemporaryPixelLimit`。
+- main 已提交修复：`b8f0450374e5a6987e7503c9d7ee2ec5e498571b`，将分配失败和 builder 原因写入 render budget；外层 builder 返回 `errNestedPatternBuildFailed` 时保留内层已记录的根因。
+- 后续提交：`2bb416ac58e159d936e344a5813009ce0fc527ba`，为失败原因增加 generation 归属，避免旧错误污染后续 rasterization；嵌入式 SVG 子渲染保存、隔离并恢复该错误状态。
+- 已修正 `background_test.go` 中缓存保留断言，提交 `eb6884e03bd4f363e076de6c52aacb69c3820175`。旧断言在子 Background new scope 仍活动时调用祖先 Pattern 并期待缓存命中，这与缓存按最近 new scope 身份隔离的设计冲突。新断言直接检查祖先缓存 entry 和 fast-path 引用是否仍存在，验证“保留”而不要求跨作用域复用。
+- 验证：生产代码提交后 GitHub Actions 自动启动；记录时 SHA b8f0450 对应运行正在执行，SHA 2bb416a 对应运行 pending；测试提交可能触发另一轮运行。最新 main head CI 完成前不宣称通过。当前环境无法本地执行 Go。
+- 剩余问题：Background snapshot 发布/隔离、嵌套 feImage 修改调用方像素、filterRes 仿射 Background 采样，以及独立的 Clip/Use 和 XML 解析失败。DEV-050 仅针对 Pattern 分配错误传播，不宣称已修复其他失败簇。
