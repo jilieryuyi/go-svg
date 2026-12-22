@@ -7608,6 +7608,31 @@ func rootComputedFontSize(n *svgNode) float64 {
 	return computedFontSizeWithRoot(resolved,16,16)
 }
 
+// rootComputedFontSizeWithBudget shares the document-root cache with nested
+// reference feature scans and memoizes the root's computed font-size once per
+// render. The document tree is immutable during a render operation.
+func rootComputedFontSizeWithBudget(n *svgNode, budget *temporarySurfaceBudget) float64 {
+	root := svgDocumentRoot(n, budget)
+	if root == nil { return 16 }
+	if budget == nil { return rootComputedFontSize(root) }
+	if budget.rootFontSizeChecked != nil && budget.rootFontSizeChecked[root] {
+		return budget.rootFontSizeByDocument[root]
+	}
+	value, ok := styleProperty(root, "font-size")
+	result := 16.0
+	if ok && !strings.EqualFold(value, "initial") &&
+		!strings.EqualFold(value, "inherit") && !strings.EqualFold(value, "unset") {
+		if resolved, err := resolveCSSVariables(root, value); err == nil {
+			result = computedFontSizeWithRoot(resolved, 16, 16)
+		}
+	}
+	if budget.rootFontSizeByDocument == nil { budget.rootFontSizeByDocument = make(map[*svgNode]float64) }
+	if budget.rootFontSizeChecked == nil { budget.rootFontSizeChecked = make(map[*svgNode]bool) }
+	budget.rootFontSizeByDocument[root] = result
+	budget.rootFontSizeChecked[root] = true
+	return result
+}
+
 // resolveSVGClipCascade applies the shared author candidate resolver to
 // SVG 1.1 clip. Invalid declarations without var() are discarded before
 // cascade; values containing var() are validated after substitution. The
@@ -11145,6 +11170,12 @@ type temporarySurfaceBudget struct {
 	contextPaintUsageChecked map[*svgNode]bool
 	gradientResolutionUsage map[*svgNode]bool
 	gradientResolutionUsageChecked map[*svgNode]bool
+	// documentRootByNode memoizes parent-chain resolution for deeply nested
+	// reference targets. Without this, each nested <use> climbs to the root
+	// again, turning a linear reference chain into repeated quadratic work.
+	documentRootByNode map[*svgNode]*svgNode
+	rootFontSizeByDocument map[*svgNode]float64
+	rootFontSizeChecked map[*svgNode]bool
 }
 
 // reserveFilterConvolutionOperations charges the render-scoped CPU work
@@ -11247,13 +11278,42 @@ func svgNodeTreeContainsContextPaint(n *svgNode) bool {
 	return false
 }
 
+// svgDocumentRoot resolves a node's owning SVG document root. Render-time
+// memoization also records every traversed ancestor so successive nested
+// <use> instances do not repeatedly walk the same parent chain.
+func svgDocumentRoot(n *svgNode, budget *temporarySurfaceBudget) *svgNode {
+	if n == nil { return nil }
+	if budget == nil {
+		for n.parent != nil { n = n.parent }
+		return n
+	}
+	if root, ok := budget.documentRootByNode[n]; ok { return root }
+	if budget.documentRootByNode == nil { budget.documentRootByNode = make(map[*svgNode]*svgNode) }
+	chain := make([]*svgNode, 0, 8)
+	current := n
+	var root *svgNode
+	for current != nil {
+		if cached, ok := budget.documentRootByNode[current]; ok {
+			root = cached
+			break
+		}
+		chain = append(chain, current)
+		if current.parent == nil {
+			root = current
+			break
+		}
+		current = current.parent
+	}
+	for _, node := range chain { budget.documentRootByNode[node] = root }
+	return root
+}
+
 // svgDocumentUsesContextPaint memoizes the conservative document-wide scan
 // for this render. When no context paint exists, per-use object-bounds work is
 // unnecessary; skipping it prevents quadratic repeated subtree walks for deep
 // chains of nested <use> elements.
 func svgDocumentUsesContextPaint(n *svgNode, budget *temporarySurfaceBudget) bool {
-	root := n
-	for root != nil && root.parent != nil { root = root.parent }
+	root := svgDocumentRoot(n, budget)
 	if root == nil { return false }
 	if budget == nil { return svgNodeTreeContainsContextPaint(root) }
 	if budget.contextPaintUsageChecked == nil {
@@ -11272,8 +11332,7 @@ func svgDocumentUsesContextPaint(n *svgNode, budget *temporarySurfaceBudget) boo
 // servers. The scan is conservative: a gradient definition and any url()
 // paint/resource token are enough to keep the full resolver enabled.
 func svgDocumentNeedsGradientResolution(n *svgNode, budget *temporarySurfaceBudget) bool {
-	root := n
-	for root != nil && root.parent != nil { root = root.parent }
+	root := svgDocumentRoot(n, budget)
 	if root == nil { return false }
 	if budget != nil && budget.gradientResolutionUsageChecked != nil && budget.gradientResolutionUsageChecked[root] {
 		return budget.gradientResolutionUsage[root]
@@ -11465,7 +11524,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		}
 		targetStyle := styleFor(n, parent)
 		targetTransform, err := nodeTransformWithContext(n, ids, useStack,
-			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n),
+			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 			budget, parent, floatBounds{}, false)
 		if err != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 		clipBase,err=multiplyFiniteMatrices(m,targetTransform)
@@ -11477,7 +11536,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			}
 			targetStyle := styleFor(n, parent)
 			bounds, err := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
-				parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n), budget)
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget)
 			if err != nil { return err }
 			if !bounds.valid {
 				return nil
@@ -11499,7 +11558,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			// already include the positioned instance geometry.
 			usePlacement, placementErr := svgUseSupplementalTransform(n,
 				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
-				rootComputedFontSize(n), targetStyle.xHeight)
+				rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
 			if placementErr != nil {
 				return placementErr
 			}
@@ -11528,7 +11587,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		clipMatrix := clipBase
 		clipStyle := inheritedSVGStyleForNode(clip)
 		clipTransform, transformErr := nodeTransformWithContext(clip, ids, useStack,
-			parentViewportWidth, parentViewportHeight, clipStyle.fontSize, rootComputedFontSize(clip),
+			parentViewportWidth, parentViewportHeight, clipStyle.fontSize, rootComputedFontSizeWithBudget(clip, budget),
 			budget, clipStyle, floatBounds{}, false)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		clipMatrix, transformErr = multiplyFiniteMatrices(clipMatrix, clipTransform)
@@ -11606,10 +11665,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		}
 		targetStyle := styleFor(n, parent)
 		bounds, err := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
-			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n), budget)
+			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget)
 		if err != nil { return err }; if !bounds.valid || bounds.maxX<=bounds.minX || bounds.maxY<=bounds.minY{return nil}
 		targetTransform, err := nodeTransformWithContext(n, ids, useStack,
-			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n),
+			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 			budget, parent, floatBounds{}, false)
 		if err != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 		bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
@@ -11619,7 +11678,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		} else if maskUnits!="userSpaceOnUse" { return fmt.Errorf("unsupported maskUnits %q",maskUnits) } else {
 			regionMatrix,err=multiplyFiniteMatrices(m,targetTransform);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 			usePlacement, placementErr := svgUseSupplementalTransform(n, parentViewportWidth, parentViewportHeight,
-				targetStyle.fontSize, rootComputedFontSize(n), targetStyle.xHeight)
+				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
 			if placementErr != nil { return placementErr }
 			regionMatrix,err=multiplyFiniteMatrices(regionMatrix,usePlacement);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 			// The default region is expressed in the active user-space
@@ -11641,7 +11700,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			}
 			if maskUnits=="userSpaceOnUse" {
 				return nestedSVGLengthWithFont(raw, fallback, 0, targetStyle.fontSize,
-					rootComputedFontSize(n), targetStyle.xHeight)
+					rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
 			}
 			return number(raw,fallback)
 		}
@@ -11672,7 +11731,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		contentMatrix,composeErr:=multiplyFiniteMatrices(m,targetTransform);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 		contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,bbox);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}} else if contentUnits=="" || contentUnits=="userSpaceOnUse" {
 			usePlacement, placementErr := svgUseSupplementalTransform(n, parentViewportWidth, parentViewportHeight,
-				targetStyle.fontSize, rootComputedFontSize(n), targetStyle.xHeight)
+				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
 			if placementErr != nil { return placementErr }
 			contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,usePlacement);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 		} else {return fmt.Errorf("unsupported maskContentUnits %q",contentUnits)}
@@ -11711,7 +11770,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// Width/height describe the nested viewport in the containing
 		// coordinate system. viewBox describes its user coordinate system and
 		// must not replace the viewport dimensions when width/height are omitted.
-		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n), groupStyle.xHeight)
+		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), groupStyle.xHeight)
 		// Every nested <svg> establishes a viewport, including the default
 		// 100%-by-100% viewport when width/height and viewBox are omitted.
 		clipViewport := n.name=="svg" && !n.deferNestedSVGViewportClip && viewportWidth > 0 && viewportHeight > 0 && nestedSVGViewportClipsOverflow(n)
@@ -11740,14 +11799,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					}
 				}
 				localTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
-					parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n),
+					parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 					budget, childParent, transformViewBox, hasTransformViewBox)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 				clipTransform, transformErr := multiplyFiniteMatrices(m, localTransform)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-				viewportX, viewportY := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n), groupStyle.xHeight)
+				viewportX, viewportY := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), groupStyle.xHeight)
 				if hasClipRect {
-					userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n), groupStyle.xHeight)
+					userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), groupStyle.xHeight)
 					if mapErr != nil { return mapErr }
 					if err := compositeNestedSVGClip(dst, layer, clipTransform, viewportX, viewportY, viewportWidth, viewportHeight, clipViewport, userTransform, clipRect, opacity); err != nil { return err }
 				} else if err:=compositeNestedSVGViewport(dst,layer,clipTransform,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
