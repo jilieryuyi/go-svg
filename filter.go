@@ -2472,7 +2472,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					math.Abs(effectiveLattice.a-1) <= latticeIdentityEpsilon &&
 					math.Abs(effectiveLattice.b) <= latticeIdentityEpsilon &&
 					math.Abs(effectiveLattice.c) <= latticeIdentityEpsilon &&
-					math.Abs(effectiveLattice.d-1) <= latticeIdentityEpsilon
+					math.Abs(effectiveLattice.d-1) <= latticeIdentityEpsilon &&
+					math.Abs(rasterUnitMatrix.e-math.Round(rasterUnitMatrix.e)) <= latticeIdentityEpsilon &&
+					math.Abs(rasterUnitMatrix.f-math.Round(rasterUnitMatrix.f)) <= latticeIdentityEpsilon
 				if identityRasterLattice {
 					// This explicit KUL is exactly one filter-raster pixel
 					// along both axes. It is semantically the same grid as
