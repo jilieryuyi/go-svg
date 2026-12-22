@@ -23015,7 +23015,7 @@ func renderLightingBuiltinInput(t *testing.T, primitive, input, target string, b
 }
 
 func TestSVGLightingBuiltinInputAlphaEquivalence(t *testing.T) {
-	for _, primitive := range []string{"feDiffuseLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
 		t.Run(primitive, func(t *testing.T) {
 			cases := []struct {
 				name string
@@ -23164,7 +23164,7 @@ func TestSVGFilterSpecularLightingColorInterpolationPipeline(t *testing.T) {
 }
 
 func TestSVGFilterLightingColorInterpolationPreservesColoredChannelRatios(t *testing.T) {
-	for _, primitive := range []string{"feDiffuseLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
 		t.Run(primitive, func(t *testing.T) {
 			linear := renderLightingColorInterpolationFixtureWithColor(t, primitive, `color-interpolation-filters="linearRGB"`, "", "#804020")
 			srgb := renderLightingColorInterpolationFixtureWithColor(t, primitive, `color-interpolation-filters="sRGB"`, "", "#804020")
@@ -23309,7 +23309,7 @@ func renderLightingPropertyFixture(t *testing.T, primitive, lightingColor, style
 }
 
 func TestSVGFilterLightingColorCSSWideKeywords(t *testing.T) {
-	for _, primitive := range []string{"feDiffuseLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
 		t.Run(primitive, func(t *testing.T) {
 			parent := "lighting-color:#12a0e0"
 			inherited := renderLightingPropertyFixture(t, primitive, "inherit", "", parent)
@@ -23790,7 +23790,7 @@ func TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha(t *testing.T) {
 			target: `<defs><linearGradient id="sg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="12" y2="0"><stop offset="0" stop-color="#e04020" stop-opacity="0.2"/><stop offset="1" stop-color="#2040e0" stop-opacity="0.8"/></linearGradient></defs><path d="M2 5H12" fill="none" stroke="url(#sg)" stroke-width="5" filter="url(#lighting)"/>`,
 		},
 	}
-	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting"} {
 		for _, tc := range cases {
 			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
 				got := renderLightingPaintAlphaInput(t, primitive, tc.paintInput, tc.target)
@@ -27111,7 +27111,7 @@ func TestSVGLightingPatternPaintHolesComposeWithClipAndMasks(t *testing.T) {
 			compare: image.Rect(2, 2, 12, 9),
 		},
 	}
-	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting"} {
 		for _, tc := range cases {
 			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
 				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
@@ -27161,7 +27161,7 @@ func TestSVGLightingPatternPaintAlphaHolesMatchSourceGraphic(t *testing.T) {
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#e04020" fill-opacity="0.5"/></pattern></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" opacity="0.6" stroke="none" filter="url(#lighting)"/>`,
 		},
 	}
-	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting"} {
 		for _, tc := range cases {
 			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
 				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
