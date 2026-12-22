@@ -1,3 +1,9 @@
+## L2327 — Nested viewport compile fix (2026-12-22)
+
+- Removed the unused contextOriginX/contextOriginY locals from the initial nested-SVG style-preparation block in engine.go. That block only needs the viewBox width/height to calculate normalized viewport diagonal; actual origin propagation remains in the later budget.pushViewport call.
+- Commit: 65084909e6a8bd5887bb7bd89f13d8bd745386c3.
+- Go tests and compilation were not executed; no validation pass is claimed.
+
 ## L2326 — Nested SVG effect-region viewport edge fixture (2026-12-22)
 
 - Updated TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions in engine_viewport_test.go. Its exact-edge “pre-clipped” baseline multiplied geometry antialiasing and viewport-clip antialiasing at the same transformed boundary, producing half-alpha values compared with the overflowing variant. Baseline now overfills the viewport slightly (-12..22); the other variant overfills it more (-20..30). The test still checks that extra off-viewport paint does not affect visible output, but no longer compares different edge-rasterization pipelines.
