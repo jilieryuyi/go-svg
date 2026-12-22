@@ -1831,6 +1831,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			releasePaint()
 			return nil, boundsErr
 		}
+		// Paint servers are evaluated in the filtered element's current user
+		// coordinate system. renderNode enters applySVGFilter before applying
+		// the target element's own transform, so the parent matrix alone is
+		// insufficient here (notably for userSpaceOnUse gradients and
+		// objectBoundingBox gradients on transformed targets).
+		paintMatrix := filterMatrix
+		if n.name != "svg" {
+			paintMatrix, boundsErr = svgFilterUserSpaceTargetMatrix(n, m, viewportWidth, viewportHeight, budget)
+			if boundsErr != nil {
+				releasePaint()
+				return nil, boundsErr
+			}
+		}
 		var paint svgPaint
 		paintOpacity := paintStyle.fillOpacity
 		if name == "FillPaint" {
@@ -1843,7 +1856,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			failureGeneration := budget.patternContextFailureGeneration
 			for y := paintSurface.Bounds().Min.Y; y < paintSurface.Bounds().Max.Y; y++ {
 				for x := paintSurface.Bounds().Min.X; x < paintSurface.Bounds().Max.X; x++ {
-					c := paint.colorAt(float64(x)+0.5, float64(y)+0.5, paintBounds, m)
+					c := paint.colorAt(float64(x)+0.5, float64(y)+0.5, paintBounds, paintMatrix)
 					if budget.patternContextFailureGeneration != failureGeneration &&
 						budget.patternContextFailureErr != nil &&
 						budget.patternContextFailureErrGeneration > failureGeneration {
