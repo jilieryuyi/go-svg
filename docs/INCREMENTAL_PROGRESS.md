@@ -5901,3 +5901,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 间接 `<use>` 处理：clipPath 直接子 `<use>` 引用容器时，整个 clipPath 资源无效，忽略裁剪效果并正常绘制目标。preflight 和 raster 防御分支均已调整，不再返回 `ErrUnsupportedElement`。
 - 生产代码提交：`128dbf569ae45eb4b276cc5f8312ea80c1e0b5bf`。只修改 `engine.go`，沿用现有 `use_test.go` 测试，没有新增测试文件。
 - 验证状态：待运行。当前环境未执行 Go 测试，不宣称通过。先运行 `go test . -run '^(TestUseCircularClipPathReferencesAreIgnored|TestUseClipPathRejectsIndirectUseReferences)$' -count=1 -v -timeout 120s`，再运行全量 `go test ./... -count=1 -timeout 300s`。忽略 CI。
+
+
+## DEV-255 — Referenced SVG viewport parity audit (2026-12-23)
+
+- Reviewed the existing first-differing-pixel diagnostic in \`TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports\`; no duplicate diagnostic or new test file was added.
+- Static review confirms analytical bounds resolve referenced \`<svg>\` use dimensions against the active parent viewport and apply nested viewport transforms/clips. This does not prove paint-stage parity.
+- Next evidence must come from the exact \`main\` HEAD: focused percentage and stylesheet-dimension render tests; for percentage parity, report alpha/non-transparent pixel counts after child rendering, nested viewport composition, and outer host clipping, together with the first differing pixel.
+- No production matrix/CSS change is justified without identifying the first divergent stage. No runtime test execution or protocol coverage increase is claimed. CI ignored.
