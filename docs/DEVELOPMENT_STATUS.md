@@ -879,3 +879,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Existing `temporary_surface_budget_test.go` retained; no new test file. Production behavior unchanged.
 - Commit: `1d65eeb268f9901bb8789d72739d6c5316291791`.
 - Source correction: complete. Runtime test execution: pending. CI ignored; no protocol coverage credit.
+
+## DEV-176 — Pattern temporary pixel budget assertion type correction (2026-12-22)
+
+- Fixed the separate line-79 mismatch: `budget.usedPixels` is int64, expected expression was int. Expected value is now explicitly int64.
+- Existing test file retained; production behavior unchanged.
+- Commit: `0682356e835f6f97357ce4da28d988d9ee3f6157`.
+- Source correction complete; runtime validation pending; CI ignored.
