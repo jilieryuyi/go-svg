@@ -2358,6 +2358,41 @@ func parseForeignInlineStyle(raw string) (map[string]string, error) {
 	return result, nil
 }
 
+// promoteXHTMLNestedSVGNamespace applies the SVG/HTML integration-point
+// rule to an <svg> element encountered in XHTML foreignObject content. XML
+// namespace inheritance otherwise leaves unprefixed descendants in XHTML;
+// once an SVG integration point is entered, unprefixed descendants belong to
+// SVG until an explicitly foreign namespace is encountered. The original
+// namespace state is restored after delegated rendering.
+func promoteXHTMLNestedSVGNamespace(root *svgNode) func() {
+	type namespaceState struct {
+		node *svgNode
+		namespaceURI string
+		foreignNamespace bool
+	}
+	changed := make([]namespaceState, 0, 16)
+	var visit func(*svgNode)
+	visit = func(node *svgNode) {
+		if node == nil || node.namespaceURI != xhtmlNamespaceURI {
+			return
+		}
+		changed = append(changed, namespaceState{node: node, namespaceURI: node.namespaceURI, foreignNamespace: node.foreignNamespace})
+		node.namespaceURI = svgNamespaceURI
+		node.foreignNamespace = false
+		for _, child := range node.children {
+			visit(child)
+		}
+	}
+	visit(root)
+	return func() {
+		for i := len(changed)-1; i >= 0; i-- {
+			state := changed[i]
+			state.node.namespaceURI = state.namespaceURI
+			state.node.foreignNamespace = state.foreignNamespace
+		}
+	}
+}
+
 func buildForeignLayoutTree(root *svgNode) (*foreignLayoutNode, error) {
 	if root == nil || root.name != "foreignObject" || root.namespaceURI != svgNamespaceURI {
 		return nil, errors.New("foreignObject layout requires an SVG foreignObject root")
@@ -2369,8 +2404,8 @@ func buildForeignLayoutTree(root *svgNode) (*foreignLayoutNode, error) {
 		if count > maxForeignObjectLayoutNodes || depth > maxForeignObjectLayoutDepth {
 			return nil, ErrDocumentTooComplex
 		}
-		if node.namespaceURI == svgNamespaceURI {
-			if node.name != "svg" { return nil, fmt.Errorf("%w: SVG %s inside foreignObject", ErrUnsupportedElement, node.name) }
+		if node.namespaceURI == svgNamespaceURI || node.namespaceURI == xhtmlNamespaceURI && strings.EqualFold(node.name, "svg") {
+			if !strings.EqualFold(node.name, "svg") { return nil, fmt.Errorf("%w: SVG %s inside foreignObject", ErrUnsupportedElement, node.name) }
 			return &foreignLayoutNode{kind:foreignLayoutNestedSVG, source:node, tag:"svg"}, nil
 		}
 		if node.namespaceURI != xhtmlNamespaceURI {
@@ -13693,6 +13728,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		return paintForeignLayoutTreeClippedOpacityWithNestedSVG(dst,layout,offset,viewportClip,budget,s.opacity,
 			func(target *image.RGBA, box *foreignLayoutBox, foreignTransform matrix, inheritedClip []foreignLayoutPoint, shared *temporarySurfaceBudget) error {
 				if box.source == nil { return errors.New("nested SVG foreignObject source is missing") }
+				restoreNamespaces := promoteXHTMLNestedSVGNamespace(box.source)
+				defer restoreNamespaces()
 				stage, release, allocErr := shared.allocate(target.Bounds())
 				if allocErr != nil { return allocErr }
 				defer release()
