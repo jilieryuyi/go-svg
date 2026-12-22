@@ -1899,3 +1899,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 单独运行 `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`，timeout 60s。全量报告的 0s 堆栈仅表示 package alarm 在测试启动时触发，不足以认定该用例本身卡死。
 - [ ] 完成 Filter paint / ConvolveMatrix 同组及全量本地测试；忽略 CI。
 - 状态：分层诊断测试已提交；根因与生产修复待测试结果进一步确认。
+
+
+## DEV-138 — filterRes 上下文 Pattern 的内容 viewport（2026-12-22）
+
+- [x] 读取最新三层、四层、五层嵌套 SVG viewport + 正 filterRes + 混合单位 Pattern 用例，确认三项共享 `pattern.contextualTile`：Pattern 使用 `patternUnits=userSpaceOnUse`、`patternContentUnits=objectBoundingBox`，内容子节点包含百分比几何长度。
+- [x] 定位生产上下文缺失：`contextualTile` 使用 `contentTransformForTile` 将 objectBoundingBox 的单位内容坐标映射进 tile，但调用 `renderNode` 渲染 Pattern 子节点时仍沿用文档/外层 viewport。于是内容节点的 `width="50%"` / `height="100%"` 以错误 viewport 解析，而非单位 object bounding box。嵌套 viewport 深度改变可影响该百分比解析，导致 Pattern tile 内容位置/覆盖不一致。
+- [x] 修复 `pattern.go`：上下文 Pattern 内容渲染时，若存在有效 `viewBox`，临时将 viewport 设为 viewBox 的宽高和原点；否则当 `patternContentUnits=objectBoundingBox` 时临时设为 1×1、原点 0,0；`userSpaceOnUse` 内容不改变既有 viewport。使用 `pushViewport` 的恢复回调确保嵌套/递归 Pattern 与后续渲染不会泄漏 viewport 状态。
+- [x] 在既有 `pattern_test.go` 新增 `TestUserSpacePatternObjectBoundingBoxContentPercentagesUseUnitViewport`，检查 4×4 user-space tile 内 50% 宽度内容的蓝色半 tile 与透明半 tile，避免新增测试文件。
+- [ ] 定向运行新增 Pattern 百分比测试及三层、四层、五层 FilterRes 嵌套 viewport 测试；若出现后续差异，继续追踪 filterRes 重采样和最终 viewport clip。
+- [ ] 运行 Pattern 同组、FilterRes 同组及全量本地测试；CI 忽略。
+- 状态：生产上下文修复与直接回归测试已提交；运行时验证待完成。
