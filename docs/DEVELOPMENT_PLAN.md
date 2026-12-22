@@ -2854,3 +2854,22 @@ CI is fully ignored and is not a validation gate.
 - [x] 先前报告的两个“无可见光照/无部分覆盖”失败由错误的 feFlood 测试输入区域引起；修正后实际像素断言通过。
 - [x] 先前报告的 SourceGraphic/SourceAlpha 子测试 10s timeout 在独立执行下不复现；0.073s 完成。没有证据支持修改生产渲染算法。
 - **DEV-231 状态**：夹具修正、两条定向验证均完成；生产代码未修改；SVG 协议覆盖率不增加。未据此推断其余 689 项失败已经解决。
+
+
+### DEV-230 focused verification update — 2026-12-23
+
+- [x] 用户已运行原始 DEV-230 两项定向测试：`TestParseSVGFilterLightingKernelUnitLengthAcceptsLargeFiniteValues` 的 4 个数值子用例全部 PASS；`TestSVGFilterLightingLargeKernelUnitLengthRespectsLatticeBudget` PASS；总耗时 0.036s。
+- [x] 定向结果确认：大于 1e6、1e7/2e7、1e100、最大有限 float64 均可通过解析；1e7/2e7 coarse lattice 在既有临时像素预算内。
+- [ ] 新增极大有限值的实际 affine lattice 回归（最大有限 isotropic / anisotropic）尚待用户执行。
+- [ ] 串行执行 Lighting 测试组、`go test -p 1 ./... -count=1 -timeout 10m` 与 `go vet -p 1 ./...`；不得将当前 focused PASS 扩大解释为全量通过。
+- **当前状态**：规范核对 100%；parser 修复 100%；首批 parser/lattice 定向验证 100%；极大值 lattice 新增回归待验证；全量测试与 vet 未执行；SVG 全局协议覆盖率不变。
+
+## DEV-232 — Extreme finite Lighting lattice runtime bounds（2026-12-23）
+
+- [x] 扩展既有 `filter_test.go` 的 `TestSVGFilterLightingLargeKernelUnitLengthRespectsLatticeBudget`，增加最大有限 float64 的 isotropic 与 anisotropic kernelUnitLength lattice 场景。
+- [x] 每个场景同时检查 lattice bounds 非空且维度不超过 2、像素乘积不超过 `maxTemporarySurfacePixels`，以及 lattice 正/逆变换系数保持有限。
+- [x] 不新增测试文件、不修改生产代码、不放宽原有断言。
+- **提交**：`813cb6b23ca656944165791d1207f5073a1c1090`。
+- **状态**：测试源码 100%；本地 gofmt/编译/定向执行待用户验证；不增加协议覆盖率。
+- **下一步**：运行 DEV-230 两项定向测试命令，确认新加的最大有限值 lattice 子测试通过；若返回矩阵或预算错误，按具体数值路径修复，不预设必须成功。
+- **CI**：按用户要求完全忽略。
