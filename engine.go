@@ -11095,6 +11095,47 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 }
 
 
+
+// validateSVGClipPathResourceReferenceDepth walks resource-level clip-path
+// links before allocating nested target/mask surfaces. Deep acyclic chains
+// must fail at the structural boundary without recursively constructing
+// hundreds of intermediate render layers. The current resource is already
+// included in activeDepth by the caller.
+func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*svgNode, activeDepth int) error {
+	seen := map[*svgNode]bool{}
+	for current := clip; current != nil; {
+		if seen[current] {
+			return nil
+		}
+		seen[current] = true
+		raw, _ := styleProperty(current, "clip-path")
+		raw = strings.TrimSpace(raw)
+		if raw == "" || strings.EqualFold(raw, "none") ||
+			strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
+			return nil
+		}
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(current, nil, raw, 0); valid {
+			raw = resolved
+		} else {
+			return nil
+		}
+		id := svgNodeCSSURLReference(current, raw)
+		if id == "" {
+			return nil
+		}
+		next := ids[id]
+		if !isSVGElementNode(next) || next.name != "clipPath" {
+			return nil
+		}
+		activeDepth++
+		if activeDepth > maxSVGReferenceDepth {
+			return ErrDocumentTooComplex
+		}
+		current = next
+	}
+	return nil
+}
+
 func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNode) bool {
 	if !isSVGElementNode(n) || n.name != "use" {
 		return false
@@ -11737,7 +11778,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		for _, child := range clip.children {
 			if child.name == "use" && !svgNodeDisplayNone(child, clipStyleForValidation) &&
 				!svgClipPathUseHasDirectGeometryReference(child, ids) {
-				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+				return fmt.Errorf("%w: SVG 1.1 clipPath use must directly reference path, text, or a basic shape", ErrUnsupportedElement)
 			}
 		}
 		// The resource passed the display check above. Its display value
@@ -11751,6 +11792,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// beyond the document-wide limit.
 		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
 		defer leaveClipReference()
+		if err := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget)); err != nil {
+			return err
+		}
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
