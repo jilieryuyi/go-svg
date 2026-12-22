@@ -7168,10 +7168,13 @@ func TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions(t *testin
 				if err != nil { t.Fatalf("Render(non-zero viewBox + %s): %v", effect.name, err) }
 				return img
 			}
-			// The nested viewBox spans x=-10..20. The first rect extends
-			// beyond both horizontal edges; the second is pre-clipped.
+			// The nested viewBox spans x=-10..20. Both rectangles cover the
+			// complete viewport with margin, but the first adds substantially
+			// more off-viewport paint. Keeping the baseline beyond the edge
+			// avoids multiplying geometry-edge antialiasing by viewport-edge
+			// antialiasing (which an exactly coincident pre-clipped edge does).
 			overflowing := render("-20", "50")
-			preClipped := render("-10", "30")
+			preClipped := render("-12", "34")
 			if !bytes.Equal(overflowing.Pix, preClipped.Pix) {
 				// Report the spatial extent and representative values of the
 				// raster difference. This distinguishes a viewport-wide leak
