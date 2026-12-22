@@ -2243,3 +2243,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Corrected the unit-test oracle to include the unavoidable byte quantization of the intermediate linearRGB RGBA surface. The expected value is calculated through the same transfer functions and byte conversion, rather than assuming exact inverse transfer.
 - Commits: `d2466a6e73d05f011043a150395b2ae3550f49d1` and `5ca2a5a5b0cdf8435770d4eaf03a5120addd84a9`.
 - Still open: anisotropic filterRes convolution returns transparent at the first output pixel. The affine test's 10-second alarm is package-wide and needs isolated reproduction. No Go tests run in this session. CI ignored.
+
+## DEV-182 — filterRes / KUL coordinate-chain audit (2026-12-22)
+
+- Rechecked filterRes mapping (`filterToRaster` → `rasterToDevice` → `deviceToRaster`) and composition with primitive user-space coordinates, then KUL lattice center sampling in both resampling directions.
+- The repeated transparent-RGB assertion is stale relative to current `main`; DEV-181 already replaced the lossless-roundtrip expectation with the exact 8-bit intermediate-quantization result.
+- Open: isolate the anisotropic first-pixel loss with intermediate pixel/matrix observations; isolate the affine KUL test with a longer per-command timeout. No Go tests run. CI ignored.
