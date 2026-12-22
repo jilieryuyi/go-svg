@@ -5123,3 +5123,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 本轮不改生产代码、不新增测试。已将 FillPaint 问题定位到“空间 paint field 与目标几何栅格化契约”不一致；实现时必须保留 paint-server 坐标上下文。本环境无法运行 Go 测试；CI 忽略。
 - 后续：实现独立的 FillPaint/StrokePaint field 栅格路径，在 Filter Region 上采样，同时沿用原目标 paint bounds 和 transform；对混合单位 Pattern 的 contextual transform 与 tile 像素加定向验证；独立运行两个 Pattern 测试；FeImage selector 测试单独以 `-timeout 60s` 运行。
 - 状态：测试/源码对应 100%；FillPaint 几何与空间场契约冲突定位 100%；混合单位 Pattern tile 运行时差异待查；FeImage timeout 根因待查；SVG 协议验收状态不变。
+
+
+## 2026-12-22 — DEV-132：滤镜空间 FillPaint/StrokePaint 实现
+
+- 已在 `filter.go` 实现并提交（`b14090cdd6d2420c7cf8a2ac3bd003c5b3d96533`）：`materializePaint` 不再克隆目标并重绘其几何覆盖，而是解析目标计算后的 fill/stroke paint，在滤镜调用设备区域的每个像素中心直接采样。采样保留原目标几何 bounds 与 CTM：userSpaceOnUse 使用原目标变换，objectBoundingBox 使用原目标几何框。应用 fill-opacity/stroke-opacity；元素/组 opacity 仍在滤镜之后处理；最终输入仍裁剪到 filter region。Pattern 上下文构建失败沿用现有 budget generation/error 机制向上传播。
+- 该修改直接针对空间 Gradient 和 patternTransform Pattern 测试中“目标矩形外采样点透明”的问题，同时避免扩大目标几何这一会破坏 objectBoundingBox 的错误绕过。混合单位 Pattern 现在也通过原始目标 bounds 进入已有 contextual tile 采样逻辑。
+- 验证限制：当前环境无法执行 Go 测试，不宣称测试通过。`TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` 只报告整包在 0s timeout；其测试仅渲染三张 32×24 小图，不能据此认定卷积算法挂起，应提高 timeout 单独运行。CI 结果继续忽略。
+- 后续：分别运行两个空间 paint 测试；在 `filter_test.go` 补充 StrokePaint 空间采样、opacity、objectBoundingBox、filterRes 覆盖；再单独验证 affine KUL 卷积测试。测试仍集中在 `filter_test.go`。
