@@ -1787,3 +1787,13 @@ CI is fully ignored and is not a validation gate.
 - 本轮没有改生产实现或测试 oracle。避免在本地版本未对齐时制造无效修复。CI 不查询、不使用；当前环境未执行 Go 测试/gofmt。
 - 对齐后定向命令：`go test ./... -run '^TestSVGFilterSpatialPatternCSSCascadeTransform$' -count=1 -v -timeout 60s`；`go test ./... -run '^TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap$' -count=1 -v -timeout 60s`；`go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s`。
 - 对齐方式：先 `git fetch origin`，确认当前分支为 `main`，执行 `git pull --ff-only origin main`；随后 `git rev-parse HEAD` 应等于本记录基线或其后续提交。不要用 `reset --hard` 覆盖本地工作区。
+
+
+## DEV-120 — BackgroundAlpha 重构遗留未使用导入核验（2026-12-22）
+
+- 状态：**已修复并包含在当前 main；用户需同步后重跑构建**
+- 报错：`background_filter_inputs.go:6:2: "math" imported and not used`。
+- 核验结果：当前 `main` 的 `background_filter_inputs.go` import block 仅包含 `errors` 与 `image`，全文无 `math` 引用或导入；该修复已由提交 `17f035b8e158a6a0f69adb4d50fa188a291e9bda`（`Remove unused math import from BackgroundAlpha refactor`）完成，且该提交已在当前 main 历史中。
+- 本轮无需再次改源码，避免制造无意义重复提交。此错误对应的是修复提交之前的旧工作区/旧提交构建结果。
+- 下一步：同步 `origin/main` 后重新运行 `go test ./... -count=1 -v -timeout 10s`。如果仍报告同一导入错误，请提供 `git rev-parse HEAD` 和 `background_filter_inputs.go` 第 1–12 行，检查是否构建了旧目录、旧分支或未同步工作树。
+- 本会话未运行本地 Go 测试或 gofmt；CI 不查询、不使用。
