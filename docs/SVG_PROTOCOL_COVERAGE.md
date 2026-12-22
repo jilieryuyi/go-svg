@@ -17392,3 +17392,12 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Run #19291 confirms unresolved SVG 1.1 Background/filterRes failures: BackgroundImage multiply residual red channel 0x2b; BackgroundAlpha composite alpha 187 vs 192; affine nested scope cases; narrow nested snapshot clipping/publication; nested feImage retry/resource rollback; Pattern-content stale background; and lighting background inputs.
 - Source inspection has not established a safe production fix. The geometry path already composes raster-to-filter with filter-to-device, and both Background input resamplers use pixel-center sampling. Root-cause investigation now prioritizes enable-background frame/snapshot ownership and nested publication/rollback in `engine.go`, not an unverified change to the resampling math.
 - Coverage status: DEV-045 test coverage is authored but not runtime-verified; Background/filterRes interoperability remains **not conformant / incomplete**. Do not increment SVG protocol coverage percentage until the current-SHA tests and relevant end-to-end cases pass.
+
+
+## DEV-047 — Background capture failed-child atomicity
+
+- CI artifact Run #19291 exposed a concrete protocol/runtime correctness defect: `TestRenderNodeWithBackgroundCaptureDoesNotPublishFailedChild` observed a red child pixel in the caller's destination after a later sibling failed.
+- Root cause: an early-return fast path in `renderNodeWithBackgroundCapture` bypassed the container's private layer for non-isolated accumulate containers without descendant Background filters.
+- The fast path was removed. Containers now publish only after successful completion; root-level completed siblings remain independently committed, and containers with descendant Background reads retain their private incremental snapshot.
+- Source commit: `43f78432bf96aa0f1ddfafbbc457b80e1254b6b5`.
+- Verification: pending current-SHA CI. This is a targeted Background capture correctness fix, not a claim that the broader Background/filterRes failures or SVG 1.1 conformance suite are resolved.
