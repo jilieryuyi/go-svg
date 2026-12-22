@@ -2050,3 +2050,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Tests updated in existing `filter_test.go`: fractional pixel-center clipping assertions added to `TestSVGFilterRasterInvocationPublishesFloatDeclaredRegions`; existing transparent RGB round-trip test retained; morphology oracle loop flattened. No new test file.
 - Commits: `a4ecf142` (production); `5c1b35d4` and `454bea5c` (tests).
 - Status: committed; tests not run in this session. Run the three reported tests individually with `-timeout 60s`, then the complete suite with a realistic package-process timeout (e.g. `-timeout 5m`). CI ignored.
+
+
+## Follow-up checkpoint — clipPath/use cycle fixture and shared reference-depth boundary (2026-12-22)
+
+- Investigated `TestSVGClipPathUseReferenceCycleAndDepthBoundary/cycle_through_use`: the reported sibling pixel was exactly the authored opaque `#20c040` (`R=32,G=192,B=64,A=255`). The test incorrectly required `G>=200`, so it rejected its own expected green paint. Replaced the loose threshold with an exact expected-color assertion to verify cycle unwind preserves the sibling unchanged.
+- The original shared-depth fixture placed `<use href="#u0">` directly under `<clipPath>` while `u0` was a `<g>`. That is an indirect, invalid SVG 1.1 clipPath use reference, and the renderer intentionally ignores the unusable clipping resource before reference-depth traversal. Rebuilt the fixture with a valid direct basic-shape child in clipPath and a nested use chain as the target; the terminal shape references the clipPath. The exact case now models `max-1` use scopes plus one clip scope; the over-limit case models `max` use scopes plus one clip scope. This tests the shared budget through valid SVG structure.
+- `TestSVGObjectBoundingBoxClipUseGeometryPrepass/exact_combined_clip_and_use_limit` is reported only as the active test when the entire test binary hits `-timeout 10s`. The panic stack shown is Go's package-wide test alarm, not evidence of a deadlock or a per-test 0-second timeout. Retain the boundary test; run it alone with a larger timeout, and use a realistic timeout for the full suite.
+- Updated existing `filter_test.go`; no new test file and no production behavior changed in this checkpoint.
+- Commit: `513e0657003fbd34226742f922df99f43aa1e444`.
+- Status: fixture corrections committed; tests not run in this session. CI ignored.
