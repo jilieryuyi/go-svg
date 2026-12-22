@@ -1488,3 +1488,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Fixed invalid direct `<use>` child handling: a clipPath `<use>` that references a container (rather than a path/text/basic shape) now invalidates the clipping resource and falls back to painting the target without that clip. Updated both resource preflight and defensive raster validation.
 - Commit: `128dbf569ae45eb4b276cc5f8312ea80c1e0b5bf` (`engine.go` only). Existing regressions remain in `use_test.go`; no extra test file.
 - Verification pending: no Go runtime test was executed in this environment. Run the focused circular/indirect-use tests, then the full suite. Do not mark verified until actual output is available.
+
+
+## DEV-246 — Strengthen mutual ClipPath-cycle boundary regression（2026-12-23）
+
+- 静态复核 DEV-245 的 `renderNode` 循环引用回退路径及 `use_test.go` 中的 `TestUseCircularClipPathReferencesAreIgnored`。
+- 原有 mutual-cycle 断言只验证 x=25 可见、x=32 透明；无法区分嵌套 clipPath B 的边界是否正确保留。
+- 在现有测试表中增加 x=29 透明探针：该点位于首层 clipPath A 的宽度 8 范围内，但位于嵌套 clipPath B 的宽度 4 范围外。它与 x=25 正向探针、x=32 首层外探针共同区分循环回边忽略与有效前向引用保留。
+- 修改仅涉及现有 `use_test.go`，没有新增测试文件，也没有修改生产渲染代码。
+- 提交：`96e47900f4cd31d069b9dad5bd393c7df8566e04`。
+- 验证：源码与坐标关系静态审查完成；Go 编译、定向测试、全量测试均未在本环境执行。不得标记测试通过或增加协议覆盖率。CI 忽略。
+- 下一步：在 go-svg 根目录核对 `git rev-parse HEAD` 与 `go list -m`，运行 `go test . -run '^TestUseCircularClipPathReferencesAreIgnored$' -count=1 -v`；通过后运行相邻 ClipPath/use 循环测试，再执行串行全量测试。
