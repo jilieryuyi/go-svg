@@ -59121,7 +59121,7 @@ func TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap(t *testing.
 			filterRes="4 3" color-interpolation-filters="sRGB">` + heightSource + `
 			<feDiffuseLighting in="height-map" surfaceScale="3"
 				diffuseConstant="1" lighting-color="#f0c080"
-				x="0" y="0" width="8" height="5">
+				x="2" y="1" width="4" height="3">
 				<feDistantLight azimuth="25" elevation="40"/>
 			</feDiffuseLighting>
 		</filter>`
