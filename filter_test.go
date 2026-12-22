@@ -28519,7 +28519,7 @@ func TestSVGFilterDiffuseLightingUsesNonUniformAlphaHeightThroughFilterPipeline(
 				<defs><filter id="light" color-interpolation-filters="linearRGB">
 					<feDiffuseLighting in="SourceGraphic" surfaceScale="2" diffuseConstant="1" lighting-color="white">`)
 			sourceMarkup.WriteString(light.markup)
-			sourceMarkup.WriteString(`</feDiffuseLighting></filter></defs>`)
+			sourceMarkup.WriteString(`</feDiffuseLighting></filter></defs><g filter="url(#light)">`)
 			for x := 0; x < 12; x++ {
 				opacity := 0.05 + 0.95*float64(x)/11
 				fmt.Fprintf(&sourceMarkup, `<rect x="%d" y="0" width="1" height="8" fill="white" fill-opacity="%g"/>`, x, opacity)
