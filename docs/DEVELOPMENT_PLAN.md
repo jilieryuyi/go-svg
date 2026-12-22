@@ -1960,3 +1960,17 @@ CI is fully ignored and is not a validation gate.
   - [ ] 修复 `TestNestedFeImageFailurePhasesShareCleanupInvariants` 中 descendant dispatch / viewport transform 未传播错误的问题。
   - [ ] 对精确上限、超限、非法转义及嵌套 feImage 失败清理进行本地回归验证。
 - 说明：当前连接可直接修改 GitHub 文件，但不能在此执行仓库 Go 测试；未执行的测试不标记通过。嵌套引用问题继续作为下一优先任务，不通过放宽断言或跳过测试规避。
+
+
+## DEV-142 — Filter 空间 Paint 端到端采样与仿射 ConvolveMatrix 性能诊断（2026-12-22）
+
+- [x] 确认 DEV-141 的 Gradient transform parser 与 RadialGradient 采样夹具改动已在 main；当前用户仍报告同一端到端用例失败，因此不得将 DEV-141 标记为验证完成。
+- [x] 复核 computedGradientTransform：通过 styleProperty(n, "transform") 读取 gradientTransform，并调用 parseSVGTransformOrCSS；复核 svgGradient.sampleWithBounds：先将 paint frame 映射到 gradientUnits 坐标，再应用 gradient transform 并求逆。
+- [x] 复核 Filter 的 materializePaint：FillPaint 使用目标几何 bounds 与原始 CTM，在完整 filter surface 上逐像素采样，再执行 filter-region 裁剪及 invocation raster 转换。静态检查不足以确认失效环节。
+- [x] 复核 ConvolveMatrix 定向测试：单个测试包含三次完整 Render；包级超时栈显示该测试刚启动 0s，不能据此断言该用例本身超过 10s。
+- [ ] 扩展既有 filter_test.go：对照 FillPaint 采样面、materializeDeviceInput 后输入面、feOffset 输出面及最终合成面在相同设备像素的颜色；不新增测试文件。
+- [ ] 增加同组径向 Gradient frame 诊断：记录 target bounds、gradient units/coords/radius/transform、逆变换后的 gradient-local sample。
+- [ ] 在真实 Filter 资源构建路径断言 g.transform 平移分量及 sampleWithBounds 逆映射坐标。
+- [ ] 独立运行 ConvolveMatrix 用例时采用 60s timeout；只有独立运行证实慢，才 profile lattice bounds、resample 或 convolution。
+- [ ] 修复首个被观测到的失效阶段并完成定向回归；本地测试未执行前不标记通过。
+- 状态：调用链静态核查完成；端到端根因未锁定；DEV-141 保持待验证。CI 忽略。
