@@ -2512,3 +2512,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Refined extreme-coordinate clip fixture using the viewBox-to-device mapping to keep the sibling outside the red interior sample; direct reference-depth fixture now uses explicit SVG namespaces.
 - Existing grouped test file only; commits 311a52bbc25603d74b42778ef11d9118c6d5eef6, 77c8ae9dda246d173b14d7b41b1a4ae4723e526, 5d5fd560b3bb10553f5ddce149ef241f1748e62c, 741ad0bb4b190a0dfe927b9ea174c514da4b2665, d36c973789418895eca30c8caa5db0ead1ebc3a3.
 - Status: committed and source-rechecked; runtime tests not run. Do not report the 76 failures fixed until verified. Ignore CI.
+
+## L2531 — Cross-kind reference-depth error propagation and Pattern dependency scan bounds (2026-12-22)
+
+- ForeignObject nodes without the SVG namespace now fail at the renderer boundary with ErrUnsupportedElement, preserving the expected public error rather than leaking an internal geometry precondition.
+- Fixed the shared-depth Pattern fixture so it passes valid dimensions/scales and reaches the actual reference-depth guard.
+- Pattern dependency traversal now remembers the depth at which each definition was rejected, avoids retrying at the same/deeper depth, and stops scanning the current dependency path immediately after overflow.
+- Depth-limited Pattern IDs are stored per SVG document and cause ErrDocumentTooComplex only when rendered fill/stroke actually references them; unused definitions remain non-fatal.
+- Commits: 396f084aa7f4e3abcf0047ca1e8ef97103ad88a7, 97ead325727d1128661289916937580f08bff8cc, c57616a8910b654a4d69adc955a37535c7ac24c6.
+- Status: committed and source-rechecked; runtime tests not run. Do not claim the 366 failures resolved until the full command is executed. Ignore CI.
