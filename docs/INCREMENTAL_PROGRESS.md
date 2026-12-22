@@ -4678,3 +4678,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `engine.go`: reuse the computed `<use>` style across target geometry and transform resolution in `nodeGeometryBoundsForUseInstance`, avoiding repeated style/cascade/custom-property resolution on deep chains.
 - Commits: `e5ad50354cfe58a6687c2bfdbb45180eec067ec0`, `be7b197d6b1c7c4db5f4b89c336520eedd5c42ff`, `1a76f4bc3dc3a3a20adaeb02860a11c4fd381706`, `514f53119d2bbee3e2a3091f7d7ead0d2194f49f`.
 - Validation: source review only; Go tests not executed. Independently validate both cycle cases and exact combined use/clip reference boundary with a 60-second timeout. Package-wide 10-second timeout alone is insufficient to attribute a performance defect to the named subtest. CI ignored.
+
+## 2026-12-22 — isolate ClipPath cycle cleanup fixture
+
+- `filter_test.go`: valid sibling ClipPath now uses `clipPathUnits="userSpaceOnUse"` and an explicit rectangle x=4, y=1, width=4, height=2, covering both later sibling targets. This removes objectBoundingBox preflight as a confounding factor in the reference-stack unwind regression.
+- `maxSVGReferenceDepth=256`; exact combined boundary is one ClipPath plus 255 use references. The package-wide 10-second timeout stack does not prove the named subtest itself is slow. Isolated timing is required before any optimization.
+- Commit: `ed1b81bc9cf4f52d0b871c89600ba073276d9fea`.
+- Validation: static source review only; no Go tests executed. CI ignored.
