@@ -4384,3 +4384,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 现有 `TestSVGNegativeCSSCornerRadiiAreIgnoredByCascade`、computed radius 测试和 `TestSVGCircleRadiusNegativeAndMathValues` 覆盖这两类差异，无需新增测试文件，也未削弱断言。
 - 提交：`64281423d38690d487848884d0cc0916ef5f5692`（实现）；`29c5a1c71376468f4b2d4dcde72cc7bd81719814`（注释同步）。
 - 当前环境未执行 Go 测试。`-timeout 10s` 报告在 circle 测试刚开始（显示 0s）时触发，可能是测试二进制全局 10 秒时限已被前序测试耗尽；需单独运行该测试确认，不能据此断言该用例自身超时或全套 407 项失败已解决。按用户要求忽略 CI。
+
+
+## 2026-12-22 — DEV-074：修复 clip:auto 视口裁剪与 foreignObject 混合内容
+
+- `engine.go`：显式生效的 SVG 1.1 `clip:auto` 即使与 `overflow:visible` 同时出现，也会裁剪嵌套 SVG 的视口。判断依据是 `resolveSVGClipCascade` 返回的真实声明，而不是默认计算值 `auto`；因此没有显式 `clip` 且 `overflow:visible` 的嵌套 SVG 仍保留溢出绘制。
+- `engine_viewport_test.go`：修正 SVG 命名颜色断言。SVG `green` 是 `#008000`（G=128），不是 `lime`；视口外部透明像素断言保留。
+- `engine.go` XML 解析：不再把 foreignObject 根元素前后的纯格式化空白作为片段内容；XHTML 后代内部的文本节点仍按原顺序保留，且继续计入 `maxForeignObjectTextBytes` 预算。
+- 1 MiB 超限测试断言未放宽。报告中的 `-timeout 10s` 在该用例刚开始时（0s）触发，可能是整个 package 测试进程的总时限已耗尽；建议单独执行 `go test . -run '^TestForeignObjectFragmentTextBudgetIsBounded$' -count=1 -v -timeout 30s` 进一步区分。
+- 提交：`e987af2`（初步实现）；`c51a3cd`（显式 clip:auto 判定）；`7af8ec5`（颜色断言修正）。
+- 当前环境未执行 Go 测试，不能宣称整套测试通过。按用户要求忽略 CI。
