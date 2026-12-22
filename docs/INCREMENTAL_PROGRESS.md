@@ -5866,3 +5866,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - SVG 2 语义必须分层：父矩阵 → host transform → <use> supplemental x/y；被引用 SVG 的 x/y 建立自己的 nested viewport；viewBox 映射只作用于 viewport 内后代；viewport overflow clip 再与显式 clip 相交。规范：https://www.w3.org/TR/SVG/single-page.html#UseLayout、https://www.w3.org/TR/SVG2/render.html#OverflowProperty。
 - 本轮没有提交猜测性生产代码修改。必须先用运行时像素计数确定丢失发生在 nested SVG 子内容绘制、viewport compositor、inner clip mask 还是 outer host clip mask。当前会话没有本地仓库，且无法解析 GitHub DNS，不能运行 Go 测试；盲目调整矩阵顺序有破坏 SVG 2 语义的风险。
 - 下一步：在实际失败目录提供 `git rev-parse HEAD`；分别运行三个指定测试；在现有 `use_test.go` 中加入临时诊断或窄范围回归，分别统计 nested SVG 子绘制后、viewport compositor 后、inner clip 后、outer host clip 后的非透明像素。定位首个丢失阶段后再改生产逻辑。测试继续集中在 `use_test.go`，不新增测试文件；忽略 CI。DEV-243 尚未完成、尚未验证。
+
+
+## DEV-244 修正三个 <use> clip 测试参考坐标（2026-12-23）
+
+- 针对 2095 个失败中的三个代表用例，检查了当前 `engine.go` 变换顺序及测试 fixture。确认本轮报告暴露出三个测试 oracle 问题，尚无依据再改生产矩阵：
+  1. 非零 viewBox origin 用例把 userSpaceOnUse clip child 放在 (12,20)，但被引用目标图形位于局部 (0,0)-(16,10)。SVG 2 的 <use> x/y 补充变换会作用于 host 的 userSpaceOnUse clip 坐标系，原坐标再叠加 use 定位后与目标没有交集。现将 transformed clip 改为局部 (0,0) 并保留 translate(2,0)，resolved clip 改为等价的 (2,0)，继续覆盖根 viewBox 非零原点。
+  2. child clip [0,10] 与 host clip [6,16] 的交集是 [6,10]，宽度应为 4；原 reference 写成宽度 6，错误地要求 x=12 边界外仍有绘制。现已修正为 4。
+  3. 第二个 mixed-unit sibling 的 objectBoundingBox 裁剪右边界不足以覆盖 x=26 像素中心；改用位于有效范围内的 x=25 作为可见采样点。
+- 修改集中在既有 `use_test.go`，没有新增文件，也没有改生产代码。提交：`b903a728ed02ded049bcc3426609d240a320a941`。
+- 尚未运行 Go 测试；当前会话无本地 checkout 且无法执行本地 Go 测试。下一步先运行三个指定用例，再运行全量测试。CI 忽略。DEV-244 的测试修正已提交，验证状态待确认。
