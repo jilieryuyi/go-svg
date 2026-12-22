@@ -2696,3 +2696,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - `TestForeignObjectFragmentTextBudgetIsBounded` 超时待查。该用例构造略大于 1 MiB 的单段 XHTML text；parser 的 `xmlNumericReferenceReader` 逐字节读取值得性能剖析，但当前缺少完整 goroutine stack 和本地计时，不能直接认定它是瓶颈或放宽文本预算。
 - 状态：bounds/clip 原点错配修复已提交；CSS transform/filter 结果差异待定位；ForeignObject 解析超时待定位；本轮未运行 Go 测试，未宣称通过；CI 忽略。
 - 下一步：隔离运行三个测试（分别设置 30s timeout），取得完整堆栈；为 1 MiB 文本解析路径增加基准/剖析后再决定是否将 reader 改为批量扫描；CSS transform 项优先对比 nested viewport 进入 filter 前后的 layer 像素。
+
+
+## 2026-12-22 — DEV-086：feBlend no-composite 零 alpha 非可分离模式
+
+- 修复 `blendFilterSurfacesNoComposite` 中 `hue/saturation/color/luminosity` 的零 alpha 源处理：此前源 alpha 为 0 时仍调用 `blendNonSeparableColor`，其结果可能从 backdrop 引入非零 RGB，而输出 alpha 被固定为 0，产生非法的 premultiplied RGB（例如 saturation/color 通道 58、alpha 0）。
+- 现在零 alpha 源不再提供未定义的 straight color 给非可分离混合；保留源像素原有未关联通道，透明黑继续为透明黑，同时不抹除零 alpha 算术中间值中合法保留的隐藏 RGB。非零 alpha 路径保持原有混合公式。
+- 提交：`46b50fc4bd4476612578d4c87af8406618eb4a96`。
+- `TestSVGFeBlendAllModesColorSpacesAndAlphaCombinations` 仍报告 10s 超时。该集成用例覆盖 16 种 mode × 2 种色彩空间 × 3 组 alpha × 2 种 no-composite，共 192 次完整 Render；需要单独计时/剖析确认超时是否来自累计工作量或单个模式的异常路径。本轮未取得完整堆栈，未擅自调整测试超时。
+- 状态：no-composite 零 alpha 非可分离混合逻辑已修复并提交；集成测试耗时待确认；本轮未运行 Go 测试，未宣称通过；CI 忽略。
