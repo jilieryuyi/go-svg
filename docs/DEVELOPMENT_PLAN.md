@@ -1704,3 +1704,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 定向运行 `TestNestedSVGLengthRejectsUnsupportedOrNonFiniteUnits` 与 `TestNestedSVGViewportSizeAndOriginResolveAbsoluteUnits`。
 - [ ] 使用更宽松的进程超时独立运行 `TestNestedSVGDefaultViewportClippingWithoutDimensionsOrViewBox`，再运行完整测试集；区分单测耗时与 `-timeout 10s` 的整包时限。
 - 状态：两个长度转换根因已修复并提交；本地 Go 测试未执行，运行时验证待完成。CI 忽略。
+
+## DEV-112 — Filter Pattern / BackgroundAlpha / ConvolveMatrix 回归处理（2026-12-22）
+
+- [x] Pattern CSS transform 回归：将采样点限制在被过滤矩形自身的已绘制范围（x=5、6），避免把目标几何外的透明像素误判为 Pattern transform 失败；保留红/蓝 tile phase 断言。
+- [x] BackgroundAlpha filterRes 路径统一复用 `resampleFilterSurfaceToRaster`，随后清零 RGB，仅保留与 BackgroundImage 完全一致的 alpha 采样；维持单次预算分配。
+- [x] BackgroundAlpha 集成测试失败时输出首个差异像素坐标及 RGBA，便于定位剩余问题，不放宽像素断言。
+- [ ] 定向运行 Pattern CSS transform 与 BackgroundAlpha filterRes 两项测试，确认回归结果。
+- [ ] 独立运行 `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`，并与整包 `-timeout 10s` 结果区分；若单测超时，再分析采样 lattice 尺寸和卷积工作量。
+- 状态：源码与测试夹具/诊断已提交；本地 Go 测试未执行，运行时验收待完成。CI 忽略。
