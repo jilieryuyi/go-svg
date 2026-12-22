@@ -2917,3 +2917,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 运行 SpecularLighting SourceAlpha 等效测试单独测试；用户报告的 10s panic 是整包测试进程总 deadline，不足以证明该小尺寸子测试自身超时。
 - [ ] 定向通过后执行 Lighting 测试组，再运行 go test -p 1 ./... -count=1 -timeout 10m。
 - 状态：生产数值校验修复 100%（静态）；测试覆盖更新 100%；sheared fixture 坐标约定更新 100%；Go 编译/运行 0%；CI 忽略。
+
+
+### DEV-236 — Correct XML mixed character-data expectation (2026-12-23)
+
+- [x] 审计 UTF-8/UTF-16 的 markup-literal 数字引用测试输入，逐段按 XML 规则核对实体展开。
+- [x] 修正两处 style 文本期望值：&#67; 展开为 C，&amp; 展开为 &，CDATA 中 &#69; 保留，&amp;#70; 形成字面 &#70;；最终文本为 C&&#69;&#70;。
+- [x] 保持解析器和 xmlNumericReferenceReader 生产逻辑不变，避免为错误 oracle 引入不必要的解析器改动。
+- [ ] 运行 UTF-8 与 UTF-16 markup-literal 定向测试及 XML parser 测试组。
+- [ ] 定向通过后执行 go test -p 1 ./... -count=1 -timeout 10m。
+- 状态：测试期望值修正 100%；生产代码变更 0%；本环境 Go 执行 0%；CI 忽略。
