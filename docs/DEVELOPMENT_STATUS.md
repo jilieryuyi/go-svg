@@ -400,3 +400,12 @@ Last updated: 2026-12-22
 - Reviewed current Pattern mixed-unit and BackgroundAlpha filterRes paths; no production change is justified until the exact tested checkout is identified. Request same-workspace HEAD and focused test output if the failures persist.
 - No Go tests/gofmt executed; CI ignored; no new test files.
 - DEV-127: source/log reconciliation 100%; implementation fix pending matching evidence; focused timing pending; SVG protocol acceptance unchanged.
+
+
+## DEV-128 — Repeated diagnostics and affine ConvolveMatrix timeout triage (2026-12-22)
+
+- Rechecked exact current-main line contents: filter_test.go:58785 is the Pattern loop struct declaration; its actual x cases are 4,5,6,7 (line 58787), so current source cannot report tc.x=0 at (0,5). BackgroundAlpha line 59191 iterates x=2..5 with y=1..3, so it cannot report (0,0) as the first difference. The repeated diagnostics remain inconsistent with current main despite matching line numbers.
+- Affine ConvolveMatrix fixture is bounded: 32×24 viewport, 3×1 kernel, three renders. convolveMatrixRGBAWithUnitLength performs columns×rows samples per source pixel; this fixture has three taps per pixel. The supplied alarm shows the test at 0s with no inner goroutine stack, which does not establish a local infinite loop. Treat as package-wide 10s exhaustion pending isolated execution.
+- No production or test semantics changed without reproducible evidence. Current main blob SHAs: filter_test.go 9d1fde71c5a40854d0bc1d4b7c88eb3457ebb3fd; filter.go 42b9a38c50dd784396bce0f2a8fb29bdc6cb59ea; pattern.go f9b8ad00f8a3eb028de6725f38a54bc3d6dd5732.
+- Required: run named tests separately from the same checkout, record git rev-parse HEAD, and give ConvolveMatrix a 60s timeout. No local Go tests/gofmt executed; CI ignored; no new test files.
+- DEV-128: source/log reconciliation 100%; static convolution workload triage 100%; runtime reproduction pending; SVG protocol acceptance unchanged.
