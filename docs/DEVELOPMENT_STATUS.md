@@ -924,3 +924,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Confirmed current `main` has the DEV-181 color round-trip oracle; the user's repeated `want 32 (+/-1)` / `want 16 (+/-1)` output is from a worktree that has not incorporated those commits.
 - Re-audited filterRes device/raster mapping and KUL input/output center mapping. The anisotropic transparent first pixel remains unlocalized; no speculative production change was made.
 - Affine timeout remains unproven as a per-test hang because `-timeout 10s` applies to the whole test binary. Go tests not run. CI ignored.
+
+## DEV-183 — anisotropic affine inverse correction (2026-12-22)
+
+- Fixed the swapped off-diagonal scale factors in both the KUL lattice inverse and `invertSVGFilterMatrix`. Correct inverse rows share their respective output-axis scale: `a/c` use `invScaleX`; `b/d` use `invScaleY`.
+- Added a direct inverse regression test; existing lattice inverse regression also exercises the corrected path.
+- This is the identified common root for fractional-shear inverse-bound failures and a likely contributor to anisotropic filterRes output sampling. Go tests not run. CI ignored.
