@@ -4336,3 +4336,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：dedb9750e1f2edd8b381942e8945700d84f8475a、3a4f0691b156409ff330483f8828b973e2d9f904、3b5213bb95b243669ba22e73976138222d12fcfb。
 - 状态：已从 main 重新读取源码并静态检查关键逻辑；当前环境无法运行 Go 测试。不能宣称 367 个失败已解决。CI 按要求忽略。
 - 下一步：重新执行完整测试命令。若交替引用链仍超时，需要完整 goroutine 堆栈来区分耗时是在 renderNode 资源边界计算、filter 栅格化还是 Pattern 预检查；不降低共享引用深度限制。
+
+## 2026-12-22 — DEV-067：修复 foreignObject 边界预检、Pattern 错误原因及交替链测试规模
+
+- foreignObject 上一轮只修复了专用布局函数和绘制入口；nodeGeometryBoundsWithStyle 仍把 foreignObject 与 rect 合并处理。use 目标会先经过几何边界预检，因此仍可能绕过绘制入口。现已将 foreignObject 从 rect 分支拆开，在预检阶段拒绝 namespace-less / foreign namespace 节点，返回 ErrUnsupportedElement；在原测试中增加对 g 子树几何预检的断言。
+- contextual Pattern 在 tile 上下文初始校验失败时，如果共享引用深度也已耗尽，现在先记录 ErrDocumentTooComplex，再记录普通失败 generation。通用 notePatternContextFailure 保持中性，避免把正常循环引用或无效 Pattern 错误误分类为文档结构超限。
+- Pattern 依赖扫描中，嵌套 use 一旦使当前 Pattern 路径超限，立即返回，不再继续扫描该路径的 fill/stroke 和后代节点。
+- 交替引用测试原先创建 256 层，每层含 use、clipPath、mask、filter、Pattern 五类引用。现改为 maxSVGReferenceDepth/5 + 2 层，仍必然超过共享深度上限，但显著减少无意义 XML、Pattern 定义和递归扫描。
+- 提交：8629ec59c0d5e17d2da096970820ab746aa7247a、100b066b4faf01b99918ef69ecbe210d14461226、703af673c3316e68ea5a368ab5ea896da8226ec6、cbe83681afeb124156e4a72635a14065b82a804d、b0b3833296c33a7226adffee8fec43052191910d。
+- 状态：已提交并静态复核；当前环境无法运行 Go 测试。367 个失败尚未确认解决。CI 按要求忽略。
+- 下一步：在最新 main 上执行完整测试；若缩小后的交替引用链仍超时，必须取得包含实际渲染调用帧的完整 goroutine 堆栈，再针对具体引用处理器 profile；不降低 maxSVGReferenceDepth。
