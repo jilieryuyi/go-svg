@@ -2840,10 +2840,17 @@ CI is fully ignored and is not a validation gate.
 
 - [x] 对照 TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix 的输入图构造，确认 feFlood 显式设置 x=0.1 y=0.1 width=0.8 height=0.8；Filter 的 primitiveUnits 默认是 userSpaceOnUse，因此该测试只生成原始用户坐标中 0.8×0.8 的高度图，而 SpotLight 的光源/目标位于 (8,8)，被照明目标也不在该小区域内。测试把“没有输入高度数据”误判为“变换后的聚光灯没有贡献”。
 - [x] 将该测试的 feFlood 改为省略 x/y/width/height，使用规范默认的 Filter region 作为完整高度图输入；保留 nested/flat 像素等价、可见贡献、窄圆锥部分覆盖三个断言。修改只作用于现有 filter_test.go，不新增文件、不放宽输出断言。
-- [ ] 用户同步 main 后，单独运行 TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix，确认两种 Lighting primitive 的实际像素结果。
-- [ ] 单独运行 TestSVGFilterDiffusePointAndSpotLightingSourceGraphicSourceAlphaEquivalent 并记录耗时。原始 -timeout 10s 是整个测试二进制的总时限；堆栈显示该子测试刚开始时总时限触发，尚不足以证明该子测试本身存在死循环或性能退化。
-- [ ] 若等价性测试独立运行仍超时，基于完整 goroutine 栈和 profile 定位 SourceGraphic/SourceAlpha 的共同渲染路径；禁止仅通过增大 timeout 关闭问题，也禁止在无证据时改动 Lighting 像素算法。
-- [ ] 定向测试通过后，再按串行方式执行 Lighting 相关测试组和完整测试；全量测试使用合理总时限。CI 完全忽略。
+- [x] 用户已同步 main 并运行 TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix：feDiffuseLighting、feSpecularLighting 均 PASS；总耗时 0.171s。
+- [x] 用户已单独运行 TestSVGFilterDiffusePointAndSpotLightingSourceGraphicSourceAlphaEquivalent：fePointLight、feSpotLight 均 PASS；总耗时 0.073s。确认原始 10s panic 属于包级测试二进制总时限环境下的执行时序，独立运行未复现超时。
+- [x] 独立等价性测试未复现超时，无需对 SourceGraphic/SourceAlpha 公共路径做无证据的生产代码改动。
+- [ ] 继续运行 DEV-230 的 kernelUnitLength 定向测试；随后按串行方式执行 Lighting 相关测试组和完整测试，使用合理总时限。CI 完全忽略。
 - **状态**：测试夹具根因静态确认 100%；夹具修正 100%；定向运行验证 0%；SourceGraphic/SourceAlpha 超时根因 0%；生产代码未修改；SVG 协议覆盖率不增加。
 - **提交**：测试夹具 6ea897f4dc288a5e12fec35889456e06d2d4186e。
 - **验收边界**：这次修正消除一个无效的 SpotLight 测试前提，不代表 689 个报告失败已全部解决。必须按单测隔离结果继续处理真实失败。
+
+### DEV-231 verification closure — 2026-12-23
+
+- [x] 用户提供两条定向命令的完整结果，所有子测试通过：transformed SpotLight matrix/cone boundary 0.171s；Diffuse Point/Spot SourceGraphic-vs-SourceAlpha equivalence 0.073s。
+- [x] 先前报告的两个“无可见光照/无部分覆盖”失败由错误的 feFlood 测试输入区域引起；修正后实际像素断言通过。
+- [x] 先前报告的 SourceGraphic/SourceAlpha 子测试 10s timeout 在独立执行下不复现；0.073s 完成。没有证据支持修改生产渲染算法。
+- **DEV-231 状态**：夹具修正、两条定向验证均完成；生产代码未修改；SVG 协议覆盖率不增加。未据此推断其余 689 项失败已经解决。
