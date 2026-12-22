@@ -1599,14 +1599,31 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if hasFilterRes {
 		surfaceContext, contextErr = newSVGFilterRasterExecutionContextWithGeometry(dst.Bounds(), region, filterResX, filterResY, rasterGeometry)
 	} else {
-		// Without filterRes, retain the complete filter region in device space.
-		// It may extend beyond the output viewport so upstream filter inputs can
-		// still be sampled by pixels whose final output lies inside the viewport.
+		// SourceGraphic is the target before filter-region clipping. Spatial
+		// primitives may sample source pixels outside the final region and move
+		// them back inside. Retain the transformed target geometry in the
+		// invocation raster, while keeping region as the independent output clip.
+		invocationRegion := region
+		if needsSource {
+			targetBounds, boundsErr := nodeGeometryBounds(n, ids, make(map[string]bool), budget)
+			if boundsErr != nil { return boundsErr }
+			if targetBounds.valid && targetBounds.usable() {
+				targetMatrix, matrixErr := svgFilterUserSpaceTargetMatrix(n, filterMatrix, viewportWidth, viewportHeight, budget)
+				if matrixErr != nil { return matrixErr }
+				sourceBounds, valid := transformedFilterBounds(targetMatrix,
+					targetBounds.minX, targetBounds.minY,
+					targetBounds.maxX-targetBounds.minX, targetBounds.maxY-targetBounds.minY)
+				if !valid { return fmt.Errorf("non-finite SVG SourceGraphic bounds") }
+				sourceRegion := floatBoundsOutwardRectUnclipped(sourceBounds)
+				if sourceRegion.Empty() { return fmt.Errorf("empty SVG SourceGraphic bounds") }
+				invocationRegion = invocationRegion.Union(sourceRegion)
+			}
+		}
 		identitySpace := svgFilterRasterSpace{
-			userBounds: region, rasterBounds: region,
+			userBounds: invocationRegion, rasterBounds: invocationRegion,
 			userToRaster: identity(), rasterToUser: identity(),
 		}
-		surfaceContext, contextErr = newSVGFilterSurfaceContext(region, identitySpace)
+		surfaceContext, contextErr = newSVGFilterSurfaceContext(invocationRegion, identitySpace)
 	}
 	if contextErr != nil { return contextErr }
 	invocation, invocationErr := newSVGFilterRasterInvocation(surfaceContext, nil, budget)
@@ -1695,7 +1712,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if renderErr := renderNode(source, &clone, parent, sourceParentTransform, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
 				return renderErr
 			}
-			clipFilterSurface(source, region)
+			// SourceGraphic is not clipped to the final filter region: spatial
+			// primitives may sample pixels outside it before producing in-region output.
 		} else {
 			// With filterRes, renderNode still operates in device coordinates.
 			// Render into a bounded device-space scratch surface, then
@@ -1712,6 +1730,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if err != nil { return err }
 		}
 		invocation.currentRegion = surfaceContext.deviceRectToRaster(region)
+		invocation.currentTileRegion = invocation.currentRegion
+		invocation.currentTileFloatRegion = floatBoundsFromRect(invocation.currentRegion)
 	}
 	// The invocation now owns all persistent filter-result surfaces. Auxiliary
 	// backdrop/paint surfaces are also registered here for one cleanup path.
