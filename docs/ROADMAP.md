@@ -3449,3 +3449,20 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **当前证据：** 仅有包级超时与测试 runner 堆栈，没有活动渲染 goroutine 栈帧；该测试组合了 Pattern tile 构建、clip、mask、filter 输入物化及两类 Lighting。
 - **下一步：** 单独运行 `go test -run '^TestSVGLightingPatternPaintHolesComposeWithClipAndMasks/feDiffuseLighting/fill-pattern-alpha-mask$' -count=1 -v -timeout 120s`。若仍超时，提供完整 goroutine 堆栈后再定位具体 Pattern tile 或 mask 阶段；若独立通过，则归类为全包 10 秒 deadline 累计耗时。
 - **状态：** 根因未证实；生产代码不改；等待独立执行数据。CI/Actions 忽略。
+
+
+## L2669 — DEV-218：unresolved paint fallback alpha 测试基准统一
+
+- **失败表现：** `TestSVGLightingUnresolvedPaintServerUsesFallbackAlpha` 的 FillPaint 在 feDiffuseLighting / feSpecularLighting 下被断言必须与 SourceGraphic 整图相同。
+- **原因：** 该断言与 DEV-216 的 cyclic fallback 测试具有相同的语义混淆：FillPaint/StrokePaint 是 paint 输入，不应在整个 filter region 内直接等同于 SourceGraphic 几何输入。
+- **调整：** fill 与 stroke 分别将 `url(#missing) fallback-color` 与相同几何、相同样式、显式纯色 fallback 的目标对照；Lighting 输入仍分别使用 FillPaint / StrokePaint。这样验证 unresolved reference 是否采用 fallback，而不要求不同 built-in input 等价。
+- **生产代码：** 本轮未改动。先修正测试 oracle，再根据新的真实失败结果定位生产问题。
+- **状态：** 测试基准已调整并提交；未执行本地 gofmt/build/test；运行验收待定。
+
+
+## L2670 — DEV-219：SpotLight SourceAlpha 子测试超时
+
+- **失败表现：** `TestSVGFilterPointAndSpotLightingUseAlphaAsHeightNotRGB/feSpotLight/SourceAlpha` 在 package `-timeout 10s` 下触发 testing alarm。
+- **当前证据：** 用户提供的堆栈被截断，仅显示 testing alarm 与子测试名称，未显示活动渲染栈。该子测试会执行红/蓝两次独立 Render，画布为 12×10，使用单个 SpotLight。
+- **下一步：** 独立运行 `go test -run '^TestSVGFilterPointAndSpotLightingUseAlphaAsHeightNotRGB/feSpotLight/SourceAlpha$' -count=1 -v -timeout 120s`。若仍超时，提供完整 goroutine 堆栈；若独立通过，视为全包 10 秒 deadline 累计耗时，避免无证据修改 SpotLight 算法。
+- **状态：** 根因未证实；生产代码不改；等待独立执行数据。CI/Actions 忽略。
