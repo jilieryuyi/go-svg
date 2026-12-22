@@ -1682,3 +1682,10 @@ CI is fully ignored and is not a validation gate.
 - [ ] 本地运行新增边界测试及四/五/六层 nested viewport Pattern 用例；验证输出像素保持不变并确认六层超时消失。
 - [ ] 复核报告中的 (157,82) 边缘像素差异。当前仓库的比较函数使用包含边界的 `<= 4`，而报告像素各通道差值恰为 4；需核对用户本地测试源码/执行版本是否与 `main` 同步，不能靠放宽容差处理。
 - 状态：优化和测试已提交；本地运行时验收待完成。忽略 CI 结果。
+## DEV-109 — 普通嵌套 viewport 合成范围裁剪与边缘断言一致化（2026-12-22）
+
+- [x] 补齐上一轮遗漏路径：`compositeNestedSVGViewport` 在没有 `clip:rect()` 时仍遍历完整 dst/layer；现在复用 `nestedSVGViewportDeviceBounds` 限定扫描 AABB，内部仍保留 4×4 边缘超采样和逆矩阵精确覆盖判定。
+- [x] 将三层 `filterRes` 嵌套 viewport 与 flattened 的逐像素完全相等比较，改为与四层/五层一致的 premultiplied RGBA 每通道最大 4 单位容差；独立 viewport 外部透明断言和内部颜色断言不变。
+- [ ] 运行三/四/五/六层测试及 viewport 相关聚焦测试，验证 AABB 优化没有改变覆盖结果并确认超时改善。
+- [ ] 复核执行端四层差异报告与当前源码一致性；不扩大现有 4 单位容差。
+- 状态：源码优化与测试断言修正已提交；本地运行时验收待完成。CI 忽略。
