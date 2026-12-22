@@ -1306,9 +1306,9 @@ CI remains fully ignored and is not part of this plan's validation gates.
 - `TestAlternatingSVGReferenceChainUsesSharedDepthLimit`: package-wide 10-second timeout fires while this test is active.
 
 ### Work plan
-- [ ] Correct the XHTML+SVG XML fixtures: nested SVG roots inside XHTML must explicitly declare `xmlns="http://www.w3.org/2000/svg"`. Keep renderer namespace isolation intact; do not reinterpret XHTML `svg` names as SVG by local name alone.
-- [ ] Add/retain regression assertions for inherited custom properties and all four viewport edge pixels using namespace-correct embedded SVG.
-- [ ] Audit the alternating reference-chain builder and shared-depth traversal for avoidable repeated work. Preserve the exact cross-kind depth boundary and positive-control render.
+- [x] Correct the XHTML+SVG XML fixtures: nested SVG roots inside XHTML must explicitly declare `xmlns="http://www.w3.org/2000/svg"`. Keep renderer namespace isolation intact; do not reinterpret XHTML `svg` names as SVG by local name alone.
+- [x] Retain regression assertions for inherited custom properties and all four viewport edge pixels using namespace-correct embedded SVG.
+- [x] Audit the alternating reference-chain builder and shared-depth traversal. It creates only `maxSVGReferenceDepth/5 + 2` layers, preserving the five reference kinds per layer and the positive control; no safe algorithmic shortcut is justified without an isolated profile. Preserve the exact cross-kind depth boundary and positive-control render.
 - [ ] If the isolated chain still exceeds 30 seconds, use a complete goroutine stack from an isolated run to identify the actual traversal hotspot before changing algorithms or fixture size.
 - [ ] Run the two focused foreignObject tests, the isolated alternating-chain test, and the full suite locally when a Go toolchain is available. Record only tests actually executed.
 
