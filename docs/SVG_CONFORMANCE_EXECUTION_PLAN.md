@@ -2366,3 +2366,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
   - go test . -run '^TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit$' -count=1 -v -timeout 2m
 - [ ] Then run feImage tests with -timeout 5m, followed by go test -p 1 ./... -count=1 -timeout 10m.
 - Status: dependency diagnosis 100%; test fixture correction 100%; large fixture reuse 100%; Go execution 0%; production behavior unchanged; conformance percentage unchanged. CI ignored.
+
+
+## DEV-235 — feSpotLight exponent domain and sheared fixture transform origin
+
+- [x] feSpotLight.specularExponent now rejects non-finite values and values outside [1,128] in parser preflight and the shared Spotlight geometry validator. Production commits eb781090cfdb1a2870a49778e9dbc0575c258179, c0bb435b08f7e35494626750f989ac26d61f0012.
+- [x] Add boundary test for 1/128 accepted and 0/129 rejected; retain no-partial-destination-mutation assertion. Add explicit transform-origin="0 0" to the sheared named-input fixture so its documented affine bounds use an unambiguous origin. Test commit be82143a0ee939fef3dfad4c0d3954120eb147e2.
+- [ ] Run go test . -run '^(TestSVGFilterSpotLightSpecularExponentRange|TestSVGFilterDiffuseLightingRejectsInvalidSpotlightBeforeMutatingOutput)$' -count=1 -v -timeout 2m.
+- [ ] Run go test . -run '^TestSVGFilterLightingShearedNamedInputBoundsUseConservativeDeviceClip$' -count=1 -v -timeout 2m.
+- [ ] Run go test . -run '^TestSVGFilterSpecularLightingUsesAlphaAsHeightNotRGB$' -count=1 -v -timeout 2m separately to distinguish test cost from the package-wide 10s deadline.
+- [ ] Run the broader Lighting suite and go test -p 1 ./... -count=1 -timeout 10m after targeted tests pass.
+- Status: implementation and fixture edits complete; Go execution 0%; conformance verification pending; CI ignored.
