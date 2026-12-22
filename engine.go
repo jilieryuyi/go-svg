@@ -11416,6 +11416,18 @@ func (b *temporarySurfaceBudget) notePatternContextFailure() {
 	}
 }
 
+// notePatternContextDepthFailure records a structural-limit failure as one
+// atomic state transition. The error generation must identify the generation
+// produced by this exact failure so paint sampling can propagate the cause.
+func (b *temporarySurfaceBudget) notePatternContextDepthFailure() {
+	if b == nil {
+		return
+	}
+	b.patternContextFailureGeneration++
+	b.patternContextFailureErr = ErrDocumentTooComplex
+	b.patternContextFailureErrGeneration = b.patternContextFailureGeneration
+}
+
 // pushViewport scopes percentage-coordinate resolution to one SVG viewport.
 // The returned function restores the previous context when traversal leaves
 // the nested SVG, including early returns caused by rendering errors.
@@ -11486,6 +11498,13 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
+	// Reject namespace-less synthetic foreignObject nodes before any computed
+	// style, transform, use-bounds, or paint preflight can reach the geometry
+	// helper. Parsed SVG foreignObject elements carry the SVG namespace URI.
+	// Foreign-namespaced elements retain the normal SVG 1.1 ignore behavior.
+	if n != nil && n.name == "foreignObject" && n.namespaceURI == "" && !n.foreignNamespace {
+		return ErrUnsupportedElement
+	}
 	parentTransform := m
 	// SVG resource/template elements define reusable content but do not
 	// paint when encountered directly or through <use>. A referenced symbol
