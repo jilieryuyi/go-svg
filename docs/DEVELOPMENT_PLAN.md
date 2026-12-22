@@ -1696,3 +1696,11 @@ CI is fully ignored and is not a validation gate.
 - [ ] 聚焦运行透明外部、零 Alpha selector 一致性及位移采样测试；本地运行环境尚未执行。
 - [ ] 若 10 秒超时仍可复现，依据完整 goroutine 堆栈定位零 Alpha 测试的真实耗时位置；不能仅凭截断堆栈认定算法死锁。
 - 状态：测试夹具修正已提交；运行时验证待完成。CI 忽略。
+
+## DEV-111 — 修正 nested SVG 长度单位兼容性（2026-12-22）
+
+- [x] 修复 CSS point 单位换算：将 `96 / 72` 改为浮点除法 `96.0 / 72.0`，避免 Go 常量整数除法将 1pt 错算为 1px。
+- [x] 保持 `nestedSVGLength` 旧接口不接受 `em`/`rem` 等字体相对单位；需要字体上下文的渲染路径继续通过 `nestedSVGLengthWithFont` 使用 computed font/root-font size。
+- [ ] 定向运行 `TestNestedSVGLengthRejectsUnsupportedOrNonFiniteUnits` 与 `TestNestedSVGViewportSizeAndOriginResolveAbsoluteUnits`。
+- [ ] 使用更宽松的进程超时独立运行 `TestNestedSVGDefaultViewportClippingWithoutDimensionsOrViewBox`，再运行完整测试集；区分单测耗时与 `-timeout 10s` 的整包时限。
+- 状态：两个长度转换根因已修复并提交；本地 Go 测试未执行，运行时验证待完成。CI 忽略。
