@@ -2685,3 +2685,14 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - `em/ex/rem` 超时堆栈只显示包级 10 秒 alarm 已触发，子测试标记 0s；没有完整 goroutine stack，暂不认定为死循环。需要用 `go test . -run '^TestNestedSVGFontRelativeAndVariableLengthsUseScopedContext$' -count=1 -v -timeout 30s` 单独验证。
 - 状态：坐标原点修复已提交；本轮未运行 Go 测试，不能标记测试通过；CI 忽略。
 - 下一步：隔离第一项透明像素失败，检查 nested SVG content matrix 与 viewport compositor 是否重复/错位应用 viewBox；随后单测 font-relative 长度，保留 `engine_viewport_test.go` 内聚合测试组织。
+
+
+## 2026-12-22 — DEV-085：嵌套 viewport 裁剪原点一致性
+
+- 根据 `TestNestedViewportPercentageGeometryAcrossAspectRatios/outer_meet_inner_slice` 的无效 bounds，定位到 DEV-084 引入父 viewBox 原点感知后，几何 bounds 路径仍使用旧的零原点 `nestedSVGViewportOrigin` 构造 nested viewport overflow 裁剪矩形。子树 bounds 已按父 viewBox 原点定位，裁剪矩形却未同步，二者相交后可能变成空 bounds。
+- 已将几何 bounds 的 nested viewport clip rectangle 改为 `nestedSVGViewportOriginWithParentOrigin`；同时将渲染中 `clip:rect()` 所用的 user-space viewport matrix 改为同一 parent-origin-aware helper，避免物理 viewport 与 user-space clip 分别采用不同原点。
+- 提交：`49445af884845e849a0ffb7ac99f5b3b9b0c610c`。
+- `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter` 尚未修复。需要继续核对 CSS transform-origin / transform-box view-box 的矩阵是否在 viewport layer 生成与 ancestor filter 采样之间一致；当前没有足够证据安全改动矩阵组合顺序。
+- `TestForeignObjectFragmentTextBudgetIsBounded` 超时待查。该用例构造略大于 1 MiB 的单段 XHTML text；parser 的 `xmlNumericReferenceReader` 逐字节读取值得性能剖析，但当前缺少完整 goroutine stack 和本地计时，不能直接认定它是瓶颈或放宽文本预算。
+- 状态：bounds/clip 原点错配修复已提交；CSS transform/filter 结果差异待定位；ForeignObject 解析超时待定位；本轮未运行 Go 测试，未宣称通过；CI 忽略。
+- 下一步：隔离运行三个测试（分别设置 30s timeout），取得完整堆栈；为 1 MiB 文本解析路径增加基准/剖析后再决定是否将 reader 改为批量扫描；CSS transform 项优先对比 nested viewport 进入 filter 前后的 layer 像素。
