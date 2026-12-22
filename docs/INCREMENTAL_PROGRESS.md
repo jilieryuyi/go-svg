@@ -5369,3 +5369,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 用户再次提供的编译日志仍显示旧的 7 参数调用，与远端 main 当前文件不一致。优先判断为本地 checkout 未同步、执行脚本引用旧工作目录，或错误日志来自旧构建输入；不对远端已经修复的同一行重复打补丁。
 - 请在报错机器核对 `git branch --show-current` 与 `git rev-parse HEAD`，然后 `git fetch origin; git switch main; git pull --ff-only origin main`，确认 `git rev-parse HEAD` 至少包含代码修复提交，再运行 `go test`。若仍复现，需提供新 HEAD 和完整编译错误。
 - **进度**：远端源码复核 100%；用户本地同步确认待完成；Go 编译/测试仍未执行。CI 完全忽略。
+
+## 2026-12-22 — DEV-193 续：区分 Go 临时构建目录与构建缓存卷
+
+- 用户再次报告相同错误：编译器无法写入 `$WORK\\b001\\_pkg_.a`。这是 Go 编译临时工作目录所在卷空间不足（或卷配额耗尽）的直接信号；测试尚未执行。仅清理 `GOCACHE` 不一定能解决，因为 `$WORK` 由 `GOTMPDIR`/系统临时目录决定，两者可能位于不同磁盘。
+- Windows PowerShell 诊断：`go env GOCACHE GOTMPDIR`；`$env:TEMP; $env:TMP`；`Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free`。当 `GOTMPDIR` 为空时，检查系统临时目录所在卷。
+- 如果临时卷不足，先在有足够空间的卷创建目录，例如 `New-Item -ItemType Directory -Force D:\\go-tmp`，再设置 `$env:GOTMPDIR='D:\\go-tmp'` 并在同一 PowerShell 会话运行 Go 命令。缓存卷不足时再执行 `go clean -cache -testcache`；不要删除正在运行的 Go 构建临时目录。
+- 先跑定向测试 `go test . -run TestSVGFilterDisplacementMapAffineTargetAnisotropicFilterResMatchesOffset -count=1 -v -timeout 120s`，再跑全量 `go test ./... -count=1 -v -timeout 10m`。原始 `-timeout 10s` 是测试二进制运行超时设置，与本次磁盘写入错误无关。
+- 本轮未更改 SVG 生产代码或测试，避免把环境故障误修成代码改动；当前无法直接访问用户 Windows 执行机，未能代为释放磁盘或验证测试。
+- **进度**：错误分类 100%；临时目录/缓存卷诊断待用户执行；GOTMPDIR 迁移/清理待执行；Go 编译及测试仍未运行。CI 完全忽略。
