@@ -42986,10 +42986,11 @@ func TestNestedFeImageContentRenderFailureRestoresBackdropScope(t *testing.T) {
 		children: []*svgNode{
 			{name: "feOffset", attrs: map[string]string{"in": "BackgroundImage", "dx": "0", "dy": "0", "result": "caller-image"}},
 			{name: "feOffset", attrs: map[string]string{"in": "BackgroundAlpha", "dx": "0", "dy": "0", "result": "caller-alpha"}},
-			{name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2"}},
+			{name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2", "result": "nested"}},
 			{name: "feMerge", children: []*svgNode{
 				{name: "feMergeNode", attrs: map[string]string{"in": "caller-image"}},
 				{name: "feMergeNode", attrs: map[string]string{"in": "caller-alpha"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "nested"}},
 			}},
 		},
 	}
@@ -43037,10 +43038,11 @@ func TestNestedFeImageViewportTransformFailureRestoresBackdropScope(t *testing.T
 		children: []*svgNode{
 			{name: "feOffset", attrs: map[string]string{"in": "BackgroundImage", "dx": "0", "dy": "0", "result": "caller-image"}},
 			{name: "feOffset", attrs: map[string]string{"in": "BackgroundAlpha", "dx": "0", "dy": "0", "result": "caller-alpha"}},
-			{name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2"}},
+			{name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2", "result": "nested"}},
 			{name: "feMerge", children: []*svgNode{
 				{name: "feMergeNode", attrs: map[string]string{"in": "caller-image"}},
 				{name: "feMergeNode", attrs: map[string]string{"in": "caller-alpha"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "nested"}},
 			}},
 		},
 	}
@@ -43956,6 +43958,10 @@ func TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit(t *testing.T) {
 	}
 
 	limit := maxFilterImageDataBytes
+	// Reuse the same valid exact-limit PNG across both encodings. Building
+	// and copying an 8 MiB ancillary chunk twice added avoidable work to the
+	// full package test deadline without increasing boundary coverage.
+	limitPNG := makePNGOfSize(limit)
 	for _, tc := range []struct {
 		name string
 		encode func([]byte) string
@@ -43987,7 +43993,7 @@ func TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit(t *testing.T) {
 						}
 						uri += "," + payload
 					} else {
-						data := makePNGOfSize(sizeCase.size)
+						data := limitPNG
 						uri += "," + tc.encode(data)
 					}
 					_, _, err := inspectFilterImageDataURI(uri)
