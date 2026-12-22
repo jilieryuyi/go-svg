@@ -3141,3 +3141,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] Add a focused regression/diagnostic that distinguishes pixels present in the intermediate layer from pixels lost during viewport compositing, then correct the transform/clip coordinate contract.
 - [ ] Run the three focused tests and full `go test ./...` on exact main HEAD.
 - **Status:** diagnostic narrowed to nested SVG viewport paint/compositing transaction; no production change made in this increment because static inspection alone does not establish which stage drops the pixels. Go tests unavailable here; CI ignored.
+
+
+## DEV-261 — Correct viewport clipping test fixtures for preserveAspectRatio (2026-12-23)
+
+- [x] Audited the two stylesheet viewport tests against SVG's default `preserveAspectRatio="xMidYMid meet"`. Their target viewBox is 100×60 while the `<use>` viewport is 20×20. The default meet mapping paints only a centered 20×12 content region; the tests incorrectly asserted that pixels at both vertical viewport edges (y=10 and y=29) must be painted. The second fixture's oversized rect is still mapped through the same meet transform before clipping, so those edge assertions were likewise invalid.
+- [x] Made `preserveAspectRatio="none"` explicit on the referenced SVG fixtures in both tests. This matches their stated intent to verify viewport clipping over the full 20×20 viewport and makes the edge samples meaningful without changing renderer behavior.
+- [ ] Run both corrected tests and verify the expected full viewport paint.
+- [ ] Continue investigating `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports`; its explicit `preserveAspectRatio="none"` fixture has a genuine direct-vs-use pixel mismatch at (17,8), not explained by the invalid meet assertions.
+- **Status:** test-fixture correction committed; no Go test execution available and no renderer fix claimed. CI ignored.
