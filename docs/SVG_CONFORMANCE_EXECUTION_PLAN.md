@@ -2213,3 +2213,8 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Follow-up inspection showed the repeated compiler error came from a second assertion at line 79, distinct from DEV-175's table field mismatch.
 - Converted the expected budget expression to int64; production code unchanged. Commit: `0682356e835f6f97357ce4da28d988d9ee3f6157`.
 - Local Go test execution remains pending. CI is ignored.
+
+## DEV-177 — reference depth test expected type correction (2026-12-22)
+
+- The function's result type is int, so the table's `want` field is int (not int64). Reverted the incorrect DEV-175 type change. The independent pixel-budget assertion remains explicitly int64 from DEV-176.
+- Commit: `e0a94495e0a1a4c874e8eb20374638718aba66e6`. Local Go tests not run; CI ignored.
