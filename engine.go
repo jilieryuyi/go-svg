@@ -10821,11 +10821,17 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		// subset of the viewBox; omitting the viewport here makes use bounds
 		// depend on those internal details instead of the instantiated SVG
 		// viewport dimensions.
+		// The caller's fontSize is the active inherited font size used to
+		// resolve XML width/height on the <use> element. styleForWithBudget
+		// computes the referenced host's own style, whose default font size
+		// can differ from this geometry-query context (notably in analytical
+		// bounds callers). Use the same metrics that validated the use override
+		// above, otherwise an em-sized height is resolved twice against 16px.
 		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(instance,
-			viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize, useStyle.xHeight)
+			viewportWidth, viewportHeight, fontSize, rootFontSize, useStyle.xHeight)
 		if viewportWidth > 0 && viewportHeight > 0 {
 			originX, originY := nestedSVGViewportOriginWithParentOrigin(instance,
-				viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize,
+				viewportWidth, viewportHeight, fontSize, rootFontSize,
 				svgViewportOriginX(budget), svgViewportOriginY(budget), useStyle.xHeight)
 			viewportBounds := floatBounds{minX: originX, minY: originY,
 				maxX: originX + viewportWidth, maxY: originY + viewportHeight, valid: true}
