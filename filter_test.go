@@ -64947,3 +64947,47 @@ func TestSVGFilterConvolveLatticeInverseMatchesScaledAffineInverse(t *testing.T)
 		}
 	}
 }
+
+
+// DEV-192: combine a non-uniform affine target transform with anisotropic
+// fractional filterRes. The constant white map yields (+1,+1) in primitive
+// user space; DisplacementMap and the equivalent inverse feOffset must agree
+// after the same rasterization and final device-space restoration.
+func TestSVGFilterDisplacementMapAffineTargetAnisotropicFilterResMatchesOffset(t *testing.T) {
+	render := func(primitive string) *image.RGBA {
+		t.Helper()
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40">
+			<defs><filter id="affine-filter-res" filterUnits="userSpaceOnUse"
+				x="-30" y="-30" width="120" height="100" primitiveUnits="userSpaceOnUse"
+				filterRes="173 137" color-interpolation-filters="sRGB">%s</filter></defs>
+			<g transform="matrix(1.5 0.4 -0.25 2 8 5)" filter="url(#affine-filter-res)">
+				<rect x="1" y="1" width="2" height="9" fill="#ff0000"/>
+				<rect x="3" y="1" width="2" height="9" fill="#00ff00"/>
+				<rect x="5" y="1" width="2" height="9" fill="#0000ff"/>
+				<rect x="7" y="1" width="2" height="9" fill="#ffffff"/>
+				<rect x="9" y="1" width="2" height="9" fill="#808080"/>
+			</g>
+		</svg>`, primitive)
+		img, err := Render([]byte(svg), Options{Width: 48, Height: 40})
+		if err != nil {
+			t.Fatalf("Render affine anisotropic-filterRes displacement fixture: %v", err)
+		}
+		return img
+	}
+
+	displaced := render(`<feFlood flood-color="#ffffff" result="map"/>
+		<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+			xChannelSelector="R" yChannelSelector="G"/>`)
+	offset := render(`<feOffset in="SourceGraphic" dx="-1" dy="-1"/>`)
+	if displaced.Bounds() != offset.Bounds() {
+		t.Fatalf("bounds: displacement=%v offset=%v", displaced.Bounds(), offset.Bounds())
+	}
+	for y := displaced.Bounds().Min.Y; y < displaced.Bounds().Max.Y; y++ {
+		for x := displaced.Bounds().Min.X; x < displaced.Bounds().Max.X; x++ {
+			if got, want := displaced.RGBAAt(x, y), offset.RGBAAt(x, y); got != want {
+				t.Fatalf("pixel (%d,%d): affine filterRes displacement=%#v, equivalent offset=%#v",
+					x, y, got, want)
+			}
+		}
+	}
+}
