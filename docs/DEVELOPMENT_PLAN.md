@@ -2264,7 +2264,7 @@ CI is fully ignored and is not a validation gate.
 
 ### DEV-169：feConvolveMatrix KUL 边界测试 Alpha 预期修正（2026-12-22）
 
-- 状态：**断言修正已准备；提交与本地验证待完成**
+- 状态：**测试断言修正已提交；本地 Go 测试验证待完成**
 - 失败用例：`TestConvolveMatrixKernelUnitLengthFractionalAffineLatticeEdgeModes`、`TestConvolveMatrixKernelUnitLengthLatticeEdgeModes`。
 - 根因：两组测试仅以灰度通道值构造期望 RGBA，错误地把灰度值同时用作 Alpha；并将 `edgeMode=none` 的越界透明黑色错误断言为不透明黑色。
 - 按 SVG 滤镜边界语义修正为完整 `color.RGBA` 期望：
@@ -2272,4 +2272,5 @@ CI is fully ignored and is not a validation gate.
   - duplicate/wrap/mirror：源像素为不透明时保持 `A=255`，RGB 按对应边界采样值断言。
 - 不改动卷积采样实现，不降低测试覆盖。
 - 超时说明：`go test -timeout 10s` 的 10 秒是整个包测试二进制的总时限，不是单个测试用例时限。当前测试集规模很大，需提高 timeout 后再判断是否存在真实挂起。
-- 验证待办：运行两个定向用例；随后运行完整 `go test ./... -count=1 -timeout 2m`。CI 忽略。
+- 提交：`997d6d349efd73d1defa03b58ef28023696fa726`（main）。
+- 验证待办：在本地同步后运行两个定向用例；随后运行完整 `go test ./... -count=1 -timeout 2m`。本轮未执行 Go 测试。CI 忽略。
