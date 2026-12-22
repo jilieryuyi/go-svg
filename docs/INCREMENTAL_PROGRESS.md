@@ -4296,3 +4296,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：性能优化 `395f0f731008c338712fd45eb25e5fa85e744a6c`、`9696f625ebc2167b501d0f56c531db307b1783d9`；clip 测试修正 `6e8352367d15e73895d7f56dad8050b1b697b395`；扫描测试 `6b05a5fdcc9bd386b1deeb4a0d5d9d3f50cfd34d`、`2c55f0b6e79f6bf5453911538b23d23fab1c913e`。
 - 状态：代码和回归测试已提交；当前环境未实际执行用户提供的 Go 测试命令，运行结果未验证。报告包含 74 个失败用例，但仅展示 3 个，因此不能声称 74 个已全部解决。CI 结果继续忽略。
 - 下一步：在 Go 环境执行完整命令；若 255 层嵌套 use 仍慢，再对 computed style、custom-property scope、transform resolution 做 profiling，不通过降低引用深度来绕过问题。
+
+## 2026-12-22 — DEV-063：深层引用根节点缓存与 Clip 内部像素采样
+
+- 新一轮超时转移到“超出最大深度拒绝”子用例。继续检查后发现，上一轮虽然缓存了文档特性扫描结果，但每次查缓存前仍要沿 parent 链重复寻找文档根节点；root font-size 也反复遍历父链。新增 render-budget 级 documentRoot 缓存，将遍历路径上的节点都映射到同一文档根；同时缓存每个文档根的 computed root font-size，并将渲染、clip、mask 热路径改用带 budget 的解析函数。不改变最大引用深度和拒绝语义。
+- 组合深度直接测试从 2×1 改为 4×4，使用 (1,1) 的内部像素并要求不透明，避免窄表面每个像素都触及栅格边界；超限分支也统一使用 computed initial inherited style。
+- 极端坐标 clip 断言改为采样 (3,2)，与变换后的裁剪边界保持更大距离；sibling 继续保持在 viewBox 内。
+- 在既有 use_test.go 中补充文档根缓存与 root font-size 缓存断言；未新增测试文件。
+- 提交：023e75a9abf62958e5df8ecc81db4b71943e699c、e1b30eb818333038b2f52c5442036127116d1477、814a2a5342bd28b2fcc1ab15c138887024e049fd、508c41964f2535f6b816d264d0e441cac2f8de36。
+- 状态：代码和测试已提交并从 main 重新读取核对；当前环境没有执行 Go 测试命令。像素采样调整仍待真实运行验证，不能宣称 76 个失败已解决。CI 继续忽略。
+- 下一步：重新执行完整命令；若嵌套 use 超时仍存在，直接 profile 递归 renderer 和 CSS cascade/parent-style 路径；若极端 clip 仍半透明，分别检查 clip mask 与 target layer 的像素，不再仅移动采样点。
