@@ -2111,3 +2111,19 @@ Use focused test names while iterating, but the full suite remains an acceptance
 2. Isolate `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` with a 60-second timeout; profile only if standalone execution is still slow.
 3. Run focused feImage Symbol and ConvolveMatrix tests, then broader Filter Effects coverage using a package timeout appropriate to the full suite.
 4. Continue SVG conformance by root-cause clusters; keep all related tests in `filter_test.go`.
+
+
+## Follow-up checkpoint — feBlend no-composite zero-alpha intermediates (2026-12-22)
+
+- `TestBlendFilterSurfacesAllModesAlphaMatrix` failure is an invalid test invariant, not a production blend defect. The no-composite path intentionally preserves source alpha while retaining blended unassociated RGB as an intermediate. With transparent-black source and half-alpha backdrop, difference/exclusion produce hidden RGB (32,64,96) while output alpha remains zero. The test incorrectly applied the ordinary premultiplied RGBA channel<=alpha invariant to zero-alpha no-composite intermediates.
+- Correct the test to enforce premultiplied channel bounds only when no-composite output alpha is nonzero. Add an explicit regression oracle for the zero-alpha difference/exclusion hidden RGB values. Keep regular compositing's premultiplied invariant unchanged.
+- `TestSVGFeBlendAllModesColorSpacesAndAlphaCombinations` panic is the package-wide 10-second timer; the reported subtest runtime is 0s. The test expands 16 modes × 2 color spaces × 3 alpha pairs × 2 no-composite settings. Do not change blend math or drop coverage based on this package-level timeout. Run this group separately with a longer timeout when executable validation is available.
+- No production code changes in this checkpoint. Tests remain in existing `filter_test.go`; no new test files.
+- Validation: static review only; no Go test execution available in this environment. CI results ignored per request.
+
+## Updated execution order (2026-12-22)
+
+1. Validate the no-composite alpha matrix with focused tests and preserve hidden RGB at zero alpha.
+2. Run the full feBlend modes/color-space/alpha matrix independently with a realistic timeout.
+3. Check any remaining blend failures by alpha state and color-space conversion before touching production blend formulas.
+4. Continue Filter Effects conformance by root-cause clusters.
