@@ -4141,3 +4141,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - 在 Run #19295 的完整 package log 中未发现 `TestRenderNodeWithBackgroundCaptureDoesNotPublishFailedChild` 的失败记录；该用例未出现在失败清单中。可记录为本次 CI 未观察到该回归失败，但不能据此宣布全量测试通过。
 - DEV-047 原子失败子节点不发布部分像素：当前 CI 未见该用例失败；Background/feImage/Pattern、仿射 filterRes 等广泛回归仍失败；Test gate failed，Vet gate passed。
+
+
+## 2026-12-22 — DEV-049：精确失败断言与根因隔离
+
+- 重新获取 Run #19295 的完整 Test job 日志（job 157225128244，源 SHA 10352e60ad5f71b435a49086385647b3eb8a6a17）。日志共有 2,854 行 --- FAIL:（包含父测试和子测试）；此前记录的 1,498 个顶层标记统计不准确，本条修正并替代旧统计。测试包运行 148.136 秒后退出 1；go vet ./... 成功。
+- 具体失败断言已提取：① Background/filterRes 栅格采样与预期背景合成不符；② 多个嵌套 feImage 失败/重试测试得到 nil 而非 ErrTemporaryPixelLimit；③ 嵌套 feImage 失败导致 Pattern 缓存条目失效；④ 嵌套 feImage 修改调用方背景像素；⑤ Clip/Use 引用深度及变换裁剪像素断言失败；⑥ 嵌套 SVG overflow 测试夹具 XML 解析失败；⑦ XML markup literal 测试未保留预期的字面 CDATA/引用文本。
+- DEV-047 的原子发布回归本身不在失败测试名称中。失败覆盖多个模块，不能全部归因于 DEV-047。
+- 源码调查将重点缩小到：renderNodeWithBackgroundCapture 的嵌套捕获旁路、renderNodeContent 的 Background snapshot，以及 renderEmbeddedSVG 复用预算时对 background / patternContexts 的保存、切换和错误恢复。尚未安全证明缓存生命周期根因，因此本轮不盲目修改生产代码。
+- 状态：CI 日志分析 100%；失败断言清单 100%；DEV-047 直接回归未出现在失败清单；Background/feImage/Pattern 根因待隔离；其他模块根因待隔离；代码修复及新 SHA CI 待完成。当前环境无法本地运行 Go 测试，不宣称本地通过。
+- 下一步：先隔离最小的嵌套 feImage 缓存保留失败用例，逐条追踪 pushBackgroundScope、pushBackgroundSnapshot 和 embedded-SVG 缓存切换在成功/错误路径的生命周期；确保只释放嵌套拥有的缓存、不破坏调用方缓存。测试继续合并在 background_test.go，再单独处理 filterRes 背景采样，Clip/Use 与 XML 解析分别立项。
