@@ -2012,7 +2012,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if allocErr != nil {
 					return allocErr
 				}
-				rasterBounds := out.Bounds().Intersect(in1.Bounds())
+				rasterBounds := out.Bounds()
 				if rasterBounds.Empty() {
 					return fmt.Errorf("empty SVG Lighting raster region")
 				}
