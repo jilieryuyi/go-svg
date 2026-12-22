@@ -2082,6 +2082,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				// the instance. The host context is supplied explicitly below through
 				// customPropertyFallback, while descendants retain their template
 				// ancestry and stop at targetRoot during custom-property lookup.
+				var instance *svgNode
 				clone := *target
 				clone.parent = nil
 				clone.selectorName = target.name
