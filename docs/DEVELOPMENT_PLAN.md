@@ -2039,3 +2039,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 若单测仍慢，采集 CPU profile/更宽 timeout 堆栈后再分析 affine kernel sampling；禁止用放宽测试断言代替修复。
 - [ ] 全量回归检查剩余失败；CI 忽略。
 - 状态：GradientTransform 属性回退及直接矩阵断言已提交，未获得 Go 运行结果；ConvolveMatrix 待独立测量。
+
+
+## DEV-149 — Filter paint target transform context alignment（2026-12-22）
+
+- [x] 检查 objectBoundingBox FillPaint/StrokePaint 渐变在带 `transform` 的目标上采样偏移；确认 Filter 在目标 transform 应用到 SourceGraphic 前执行，但 paint field 必须使用完整目标 local-to-device 矩阵。
+- [x] 将 `svgFilterUserSpaceTargetMatrix` 从仅调用 `nodeTransform` 改为 `nodeTransformWithContext`，与 `renderNode` 的 transform-origin / transform-box 解析路径保持一致，并保留 `<use>` supplemental placement 的后续合成。
+- [x] 保留既有 FillPaint/StrokePaint 像素回归：目标局部 objectBoundingBox 渐变在 filter region 中应随目标变换定位。
+- [ ] 定向运行 `TestSVGFilterSpatialObjectBoundingBoxGradientPaintTransform` 的 fill/stroke 子测试及相关 transform-origin/transform-box filter 用例；当前环境无法运行 Go。
+- [ ] 对比 Filter 外同一目标的常规渐变渲染与 Filter FillPaint/StrokePaint 的采样矩阵，若仍偏移，继续核对 `nodeGeometryBounds` 的局部 bbox 与目标矩阵是否重复/遗漏变换。
+- [ ] 独立运行 `TestSVGFilterFeImageSymbolNonZeroViewBoxAndOverflowMatchesNestedSVG`，设置 60s timeout；10s 堆栈显示子测试刚启动，优先视为包级累计超时，不据此修改 feImage。
+- [ ] 全量回归检查剩余失败；CI 忽略。
+- 状态：Filter paint target matrix 已切换到与渲染一致的上下文变换计算并提交；Go 测试未执行，效果待验证。
