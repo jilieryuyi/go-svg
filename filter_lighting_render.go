@@ -309,8 +309,11 @@ func renderSVGFilterLightingLatticeInternal(dst, src *image.RGBA, parameters svg
 			if alpha <= 0 {
 				continue
 			}
+			// S_r/S_g/S_b are the already-scaled specular output
+			// channels. Store them directly in premultiplied RGBA; multiplying
+			// by S_a here would apply alpha twice.
 			for channel := range straight {
-				latticeOutput.Pix[offset+channel] = filterByte(straight[channel] * alpha * 255)
+				latticeOutput.Pix[offset+channel] = filterByte(straight[channel] * 255)
 			}
 			latticeOutput.Pix[offset+3] = filterByte(alpha * 255)
 		}
