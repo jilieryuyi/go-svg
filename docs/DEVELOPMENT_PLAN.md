@@ -2051,3 +2051,16 @@ CI is fully ignored and is not a validation gate.
 - [ ] 独立运行 `TestSVGFilterFeImageSymbolNonZeroViewBoxAndOverflowMatchesNestedSVG`，设置 60s timeout；10s 堆栈显示子测试刚启动，优先视为包级累计超时，不据此修改 feImage。
 - [ ] 全量回归检查剩余失败；CI 忽略。
 - 状态：Filter paint target matrix 已切换到与渲染一致的上下文变换计算并提交；Go 测试未执行，效果待验证。
+
+
+## DEV-150 — Preserve default SVG transform-list semantics for filtered paint sampling（2026-12-22）
+
+- [x] 复核 DEV-149 后 FillPaint/StrokePaint 仍在相同像素位置失败；定位 `nodeTransformWithContext` 未显式声明 `transform-origin` / `transform-box` 时仍进入 CSS reference-box 路径，与其注释承诺的传统 SVG transform-list 回退不一致。
+- [x] 在 `nodeTransformWithContext` 中，当两项 CSS 属性均无级联声明时直接使用 `parseSVGTransformOrCSS(rawTransform)`；显式 CSS transform-origin 或 transform-box 仍走上下文 reference-box 计算。
+- [x] 在 objectBoundingBox FillPaint/StrokePaint 同一回归测试中，直接断言过滤目标 `translate(1 0)` 的 Filter paint CTM 平移量为 1，并保留最终颜色采样断言。
+- [ ] 定向运行 `TestSVGFilterSpatialObjectBoundingBoxGradientPaintTransform`，确认矩阵断言及 fill/stroke 端到端像素断言。
+- [ ] 回归显式 transform-origin / transform-box、view-box、fill-box、stroke-box 与 CSS transform cascade 用例，确保新增快速路径只覆盖未声明 reference-box 属性的元素。
+- [ ] 独立运行 `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`，使用 `-timeout 60s`；其测试仅渲染 3 次小型 32x24 画布，10 秒包级超时栈 `(0s)` 仍不能证明卷积实现自身耗时或死锁。
+- [ ] 若独立运行仍超时，获取完整 goroutine 堆栈及 CPU profile，再定位 `kernelUnitLength` 的逆矩阵采样循环；不通过放宽 timeout 或断言掩盖。
+- [ ] 全量回归检查剩余失败；CI 忽略。
+- 状态：默认 SVG transform-list 回退及 Filter paint CTM 直接断言已提交；Go 测试尚未执行，像素修复待验证。ConvolveMatrix 仍待独立测量。
