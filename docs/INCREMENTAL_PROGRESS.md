@@ -5841,3 +5841,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 已在 `engine.go` 恢复 userSpaceOnUse（含默认值）分支 `clipBase = m`。objectBoundingBox 的 bounds/transform 分支未改；普通 <use> 绘制仍在 `renderNodeContent` 中应用 host transform 与 x/y 一次。
 - 生产代码提交：`122354c410325d2698b59676eff4f5b103cf458c`。
 - 状态：根因定位完成、生产修复已提交；Go 测试尚未在本环境执行，故不能标记验证完成。下一步在该提交上运行用户报告的三个测试、非交换 host transform 混合单位测试、相邻 sibling 用例、包级测试和全量测试。测试仍集中于 `use_test.go`；忽略 CI。
+
+
+## DEV-242 重复失败报告复核 — 2026-12-23
+
+- 本次反馈的三个测试名及像素坐标与修复前报告完全一致。远端 `main` 当前 HEAD 为 `be9b7ff83a1498b38b76def8106c32b90d874cb6`，其提交链包含生产修复 `122354c410325d2698b59676eff4f5b103cf458c`；当前 `engine.go` 仍保留 default/userSpaceOnUse 分支 `clipBase = m`。
+- 未再做第二次猜测性代码修改：当前源码已不包含导致 clip 双重偏移的 host transform / use x-y 叠加。重复错误暂时不能归因于当前远端代码；可能是本地 checkout 未同步，也可能是测试使用了不同源码树或构建产物。没有测试运行器 HEAD 信息，尚不能定论。
+- 下一步先在实际运行测试的目录执行 `git rev-parse HEAD`，并在同一 checkout 重跑三个指定测试。如果 HEAD 早于 `122354c`，先同步 main；若 HEAD 已包含该修复仍失败，再分别对 clip mask 和 instance layer 加临时矩阵/像素诊断。当前会话未执行 Go 测试，DEV-242 仍未验证完成。忽略 CI。
