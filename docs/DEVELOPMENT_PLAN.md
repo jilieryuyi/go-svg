@@ -2092,3 +2092,15 @@ CI is fully ignored and is not a validation gate.
 - [x] Handle an empty source raster with a nonempty primitive output: preparation now creates a transparent-black output-sized height field instead of returning an empty source surface.
 
 - [x] Bound the input/output union allocation by maxTemporarySurfacePixels and return ErrTemporaryPixelLimit rather than allocating an oversized temporary height field; add regression coverage.
+
+
+## DEV-153 — Morphology constant FillPaint/StrokePaint reconstruction (2026-12-22)
+
+- [x] Revisit the repeated `fill-opacity` and `stroke` failures: the earlier optimization copied the finite materialized raster for a paint field that is mathematically infinite and constant. This unnecessarily coupled the identity result to the raster materialization/edge representation.
+- [x] Extract the underlying color from solid and contextual solid paints (including pointer-backed wrappers) with `svgPaintSolidColor`.
+- [x] For `feMorphology` consuming a solid FillPaint/StrokePaint, reconstruct the complete output from the computed constant paint value, including computed fill/stroke opacity, instead of copying a finite raster. Preserve linearRGB conversion behavior.
+- [x] Extend the existing grouped classification test for pointer-backed and contextual pointer-backed solid paints; retain the end-to-end per-pixel morphology regression unchanged.
+- [ ] Run `go test -run '^(TestSVGFilterPaintSolidClassification|TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs)$' -count=1 -v -timeout 60s`.
+- [ ] Run `go test -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s` independently. The supplied 10-second alarm stack has no convolution frames; do not alter the affine lattice/convolution algorithm until isolated execution demonstrates a renderer-level stall.
+- [ ] Run `go test ./... -count=1 -timeout 60s` locally. CI results remain intentionally ignored.
+- Status: code and grouped tests committed; runtime verification pending. Overall SVG protocol coverage is not declared complete.
