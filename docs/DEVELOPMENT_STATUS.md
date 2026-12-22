@@ -185,3 +185,10 @@ Last updated: 2026-12-22
 - Commits: `e5ad503`, `be7b197`, `1a76f4b`, `514f531`.
 - Runtime tests not executed in this environment. The exact-boundary timeout was observed under the package-wide 10-second deadline; isolated performance remains unverified. CI ignored.
 - DEV-082 implementation: source and fixture changes complete; runtime validation pending.
+
+## DEV-083 update — isolate ClipPath stack cleanup test (2026-12-22)
+- `filter_test.go`: changed the later valid sibling clip to explicit `userSpaceOnUse`, covering x=[4,8], y=[1,3]. This avoids coupling a reference-stack cleanup test to objectBoundingBox preflight; it still tests two later siblings after a cyclic ClipPath render.
+- The exact combined boundary is 1 ClipPath + 255 `<use>` references (limit 256). The reported timeout was the package-wide 10-second alarm; the named subtest's isolated runtime is not established. No recursion-limit change made.
+- Commit: `ed1b81b`.
+- Go tests not executed here. Focused cycle and exact-boundary commands remain pending. CI ignored.
+- DEV-083 implementation: fixture isolation complete; runtime validation pending.
