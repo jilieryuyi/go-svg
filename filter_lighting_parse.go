@@ -94,9 +94,8 @@ func parseSVGFilterLightingKernelUnitLength(raw string) (float64, float64, bool,
 			return 0, 0, false, false, fmt.Errorf("unexpected kernelUnitLength content")
 		}
 	}
-	if !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
-		x > maxSVGFilterLightCoordinate || y > maxSVGFilterLightCoordinate {
-		return 0, 0, false, false, fmt.Errorf("kernelUnitLength exceeds supported range")
+	if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+		return 0, 0, false, false, fmt.Errorf("kernelUnitLength must contain finite numbers")
 	}
 	if x <= 0 || y <= 0 {
 		return 0, 0, false, false, fmt.Errorf("kernelUnitLength values must be positive under SVG 1.1")
