@@ -5103,3 +5103,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 本环境无法运行 Go 测试；在未获得定向复现和 raster 坐标证据前，本轮不修改共享裁剪/输入语义，不新增测试文件。CI 忽略。
 - 后续分别执行三个测试，均使用 `-count=1 -v -timeout 60s`，并提供同一工作区的 `git rev-parse HEAD`。
 - 进度：当前测试/源码对应核查 100%；SourceGraphic 裁剪调用链定位 100%；DisplacementMap 输入调用链定位 100%；运行时根因待完成；SVG 协议验收状态不变。
+
+
+## 2026-12-22 — DEV-130：Nested SVG CSS clip 后置滤镜处理
+
+- 当前 main 中存在本轮两个测试。`TestNestedSVGFilterResolvesCSSClipAfterFilterEffects` 覆盖 nested `<svg>` 上的局部 `var(--clip-box)` 与继承 `clip:inherit`；源矩形紧邻 clip 外侧，Gaussian blur 必须先处理完整 SourceGraphic，再对滤镜结果应用 clip。
+- `applySVGFilter` 已有延迟裁剪设计：为最终 `deviceClip` 计算 `legacyClipBounds`；SourceGraphic 克隆会移除 `filter` 和 legacy `clip` 属性，把 inline `clip` 改为 `none`、`overflow` 改为 `visible`，并设置 `deferNestedSVGViewportClip=true`。但 (13,8) 实际 premultiplied red/alpha 为 44，远低于测试要求的 180，说明滤镜输入仍可能被提前裁剪，或滤镜专用路径计算的 nested-SVG clip 几何与普通渲染路径不一致。下一步应追踪克隆节点上的 `styleForWithBudget -> resolveSVGClipCascade`，在 blur 前检查 clip 外侧 SourceGraphic 像素，再单独核对最终 clip transform。不要降低测试阈值。
+- `TestUseReferencedFilteredNestedSVGDefersViewportClipPerInstance` 使用同一 filtered nested SVG 的两个 `<use>` 实例及一个普通引用，要求每个实例独立保留滤镜后的 viewport clip。全包 10 秒 timeout 在测试 0s 触发不能证明死循环；36×8 的场景需要独立加大 timeout 运行。
+- 本环境不能运行 Go 测试。由于生产代码已经存在延迟裁剪尝试，在没有像素级确认前不改共享裁剪语义。本轮不改生产代码、不新增测试文件；CI 忽略。
+- 后续分别以 `-count=1 -v -timeout 60s` 独立运行上述两个测试，并提供同一工作区 `git rev-parse HEAD`。
+- 状态：失败用例与当前 main 对应 100%；滤镜裁剪延迟调用链定位 100%；提前裁剪/模糊输出差异根因待定；use 实例运行时原因待定；SVG 协议验收状态不变。
