@@ -1087,3 +1087,11 @@
 - 排查路径：从 enable-background frame 的 device-space surface、snapshot publication/rollback、filter invocation entry snapshot，到 filterRes 的 device↔raster 双向采样逐段检查；区分背景捕获错误、filterRegion裁剪错误、插值边界错误和最终合成误差。
 - 完成标准：每个根因至少有一个最小红测；生产修复通过该测试及相关背景测试；完整 CI Test 与 Vet 通过。不得仅因 Vet 成功或单元测试新增而标记完成。
 - DEV-046 状态：失败集整理 100%；生产根因定位 25%；最小复现 0%；生产修复 0%；CI 验证 0%。CI 失败不阻断其他 SVG 协议模块的覆盖推进。
+
+
+## DEV-047 — Background capture：非隔离容器的失败原子性（P0）
+
+- 根因：`renderNodeWithBackgroundCapture` 对非隔离、accumulate 且不含 Background filter 的 `g/svg` 容器提前直接调用 `renderNode`。这使容器内已成功绘制的前序子节点在后续子节点失败前就写入调用方 dst，违反“容器失败不得发布部分像素”的提交边界。
+- 修复：取消该提前返回路径。容器统一先渲染到私有 layer，成功后再一次性合成并发布到最近 Background owner。容器内部含 BackgroundImage/BackgroundAlpha 的情况仍由 `renderNodeContent` 的私有增量 snapshot 保证同容器后续子节点可观察前序贡献。
+- 回归：复用既有 `enable_background_test.go` 的 `TestRenderNodeWithBackgroundCaptureDoesNotPublishFailedChild`；同时观察 sibling 顺序、嵌套 snapshot、失败回滚和 surface budget 测试。
+- 状态：生产修复已提交；本地测试未执行；CI 待验证。不得在 CI 通过前标记完成。
