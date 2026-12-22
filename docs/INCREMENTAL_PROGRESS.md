@@ -1,3 +1,11 @@
+## L2323 — Nested viewport origin ordering for contextual Pattern under Filter (2026-12-22)
+
+- Fixed renderNodeContent in engine.go: the current nested SVG element's transform and viewport placement are now resolved using the parent viewport origin. Only after the mapping is composed does the renderer push the nested viewBox width, height, and origin for descendant geometry and percentage resolution.
+- This addresses the common coordinate-context defect behind the reported negative viewBox origin, transform-list composition, and multi-level nested viewport Pattern regressions.
+- Commits: 1cbf55b0ebff2725140e0e716f4eacd3ab87eebf, 63de26479cf491e085c9bedc6599bc9209bbba25.
+- Existing tests in filter_test.go cover the three reported cases. No new test file. No Go test, vet, gofmt, race, fuzz, or benchmark command was run; no validation pass is claimed. CI is ignored as requested.
+- Remaining: verify nested viewport origin handling across geometry-bounds preflight and use instances; obtain the full timeout stack if timeout remains.
+
 ## L2322 — ClipPath invalid-use errors and resource-depth preflight (2026-12-22)
 
 - Changed `engine.go`: visible `<use>` children inside a ClipPath whose href does not directly resolve to an SVG path/text/basic shape now fail with `ErrUnsupportedElement` instead of silently dropping the clipping effect and rendering the target normally.
