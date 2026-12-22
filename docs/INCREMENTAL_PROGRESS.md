@@ -5155,3 +5155,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 追加边界修正：源输入 raster 为空但 primitive output 非空时，也必须构造 outputBounds 的透明黑高度场；已纳入 DEV-152 和既有 filter_test.go 的同组测试。
 
 - 资源边界：输入/输出区域并集扩展受 maxTemporarySurfacePixels 限制；超限返回 ErrTemporaryPixelLimit，避免修复区域缺失时引入无界临时内存分配。filter_test.go 已覆盖超限拒绝。
+
+
+## 2026-12-22 — DEV-153：改为从常量 Paint 重建 Morphology 输出
+
+- 对重复出现的 FillPaint `fill-opacity` 和 StrokePaint 失败重新检查后，调整之前的修复方式：之前虽然识别了常量 Paint，但仍从有限 raster 复制输出，结果仍依赖输入 raster 的边缘/重采样表示。
+- 新增 `svgPaintSolidColor`，提取 solidSVGPaint 及 contextualSVGPaint（包括指针包装）的底层颜色。
+- `feMorphology` 遇到常量 FillPaint/StrokePaint 时，直接用计算后的 paint 颜色及 fill-opacity/stroke-opacity 重建完整输出区域；linearRGB 路径先转换常量像素再填充，避免有限输入边界参与腐蚀。
+- 在既有 `filter_test.go` 扩展分类测试，覆盖指针包装和带透明度的颜色；原有端到端逐像素断言不变。
+- ConvolveMatrix：当前 10 秒 panic 堆栈只显示 testing 包级 alarm，没有卷积内部调用栈。独立 60 秒测试是下一步诊断依据，不贸然更改 affine lattice。
+- 验证：当前环境无法运行 Go 测试；不声称通过。CI 按用户要求忽略。
+- 状态：生产代码与回归测试已提交；Focused/full test 待运行；SVG 协议整体覆盖率尚未验收。
