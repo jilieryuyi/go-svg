@@ -4685,3 +4685,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `maxSVGReferenceDepth=256`; exact combined boundary is one ClipPath plus 255 use references. The package-wide 10-second timeout stack does not prove the named subtest itself is slow. Isolated timing is required before any optimization.
 - Commit: `ed1b81bc9cf4f52d0b871c89600ba073276d9fea`.
 - Validation: static source review only; no Go tests executed. CI ignored.
+
+## 2026-12-22 — cropped viewport filter sampling
+
+- `filter.go`: no-`filterRes` filter invocations now use the complete transformed filter region as their working device raster. This lets displacement/sampling primitives read SourceGraphic pixels beyond a cropped destination viewport. Final composition remains clipped by `dst.Bounds()` and the exact filter-region predicate.
+- Background inputs are padded with transparent pixels to invocation bounds; FillPaint/StrokePaint materialization now allocates against invocation bounds.
+- `filter_test.go`: the white displacement-map equivalence fixture now compares against `feOffset dx="-1" dy="-1"`, matching the SVG displacement sampling direction.
+- Commits: `a96dbd79b89338b5e58ca230c9e972dc96c1e1c4`, `45012e057dcc690a458fe3cc0354a219f30e876e`, `b92051e04158711f81f57e3ee19b719ae55550d1`.
+- Validation: static source inspection only; Go tests were not executed. `feImage` negative-height timeout requires isolated timing. CI ignored.
