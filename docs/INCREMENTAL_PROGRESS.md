@@ -4515,3 +4515,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `engine_viewport_test.go`：交替引用链超深度 fixture 从 53 层收敛到刚好越过 256 深度的 52 层，减少不必要的引用/滤镜/Pattern 工作。提交：`cbbeba9b2a90aa85272d847e18f97793fe494373`。
 - 交替引用链超时仍待独立验证；减少一层仅为避免冗余 fixture，不视为性能问题已解决。
 - 验证：本轮未运行 Go 测试，不报告通过；CI 忽略。
+
+
+## 2026-12-22 — DEV-088：feBlend 顺序语义核对
+
+- 依据 Filter Effects Level 1，`in` 是 source，`in2` 是 backdrop；normal 模式执行 source-over。因此红色不透明 `in` + 蓝色不透明 `in2` 应输出红色。
+- `filter_test.go` 中两个 primitive subregion 用例原本要求蓝色，断言与规范不符。已修正为不透明红色，并保留区域内外裁剪断言。提交：`071103f89d156dfb9592382868bbb0e457b17257`。
+- 核查命名结果区域路径：输入区域 union、filter region 相交、primitive commit clip 的链路均有实现；未从当前代码发现 5×1 用例的无限递归点。
+- 第三个用例的 10 秒超时来自 `go test ./... -timeout 10s` 进程级总时限，现有堆栈截断，无法确定是否由该单测独立耗时造成。后续需独立运行 `go test . -run '^TestSVGFilterBlendUsesUnionOfNamedInputSubregions$' -count=1 -v -timeout 30s`。
+- 验证：本轮未运行 Go 测试；不报告通过；CI 忽略。
