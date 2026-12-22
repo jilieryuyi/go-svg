@@ -4346,3 +4346,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：26a94161b2d648802798ec63d29f0fff5b11e5c6、100b066b4faf01b99918ef69ecbe210d14461226、703af673c3316e68ea5a368ab5ea896da8226ec6、cbe83681afeb124156e4a72635a14065b82a804d、b0b3833296c33a7226adffee8fec43052191910d。
 - 状态：已提交并静态复核；当前环境无法运行 Go 测试。367 个失败尚未确认解决。CI 按要求忽略。
 - 下一步：在最新 main 上执行完整测试；若缩小后的交替引用链仍超时，必须取得包含实际渲染调用帧的完整 goroutine 堆栈，再针对具体引用处理器 profile；不降低 maxSVGReferenceDepth。
+
+
+## 2026-12-22 — DEV-070：嵌套 Filter/Mask 语义与 feImage Data URI 超时定位
+
+- 根据用户提供的本地输出记录：共 509 个失败；当前优先处理的三个用例分别涉及 Alpha/Luminance Mask 结果差异、嵌套 Filter/Mask 区域与 Viewport 裁剪不等价，以及 feImage Data URI 用例运行 10 秒后超时。
+- 已检查 main 分支的 engine.go、filter.go、engine_viewport_test.go、filter_test.go 和 mask_test.go。Mask 路径先对 maskLayer 的像素 alpha 和区域覆盖率求值，再按 mask-type 执行 luminance 转换，最后将 Mask alpha 乘到目标层；目前尚未证明错误发生在该计算、嵌套 viewport 坐标映射还是中间层合成。
+- Filter/Mask 区域用例需要分开核对 nested SVG viewport clip、Filter region、Mask region transform 和最终 viewport clip；保留像素等价断言，不放宽测试。
+- feImage Data URI 路径包含 filter 预检中的 validateFilterImageDataURI，以及实际输出阶段的 decodeFilterImageDataURIForRegion；超时尚未定位到 URI header 解析、嵌入 SVG 递归、图片解码或引用栈处理，暂不修改解析限制或递归深度。
+- 开发计划：① Alpha/Luminance Mask 根因定位（进行中，源码路径已确认，根因未确认）；② 嵌套 Filter/Mask/Viewport 裁剪（进行中，坐标阶段已列出，根因未确认）；③ feImage 大小写不敏感 Data URI 超时（进行中，预检与解码入口已确认，超时位置未确认）。本条不宣称修复完成，也不增加协议覆盖率。
+- 下一步：补取三个完整测试输入及 Data URI header / embedded-SVG decoder 实现，在现有 mask_test.go、engine_viewport_test.go、filter_test.go 中增加或收敛最小回归；定位首个错误计算点后再改生产代码。遵循用户要求忽略 CI，不查询、不记录、不使用任何 CI 结果。
