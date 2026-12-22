@@ -1,3 +1,12 @@
+## L2526 — Nested SVG viewport origin ordering in contextual Pattern rendering (2026-12-22)
+
+- Reported cases: positive-filterRes contextual Pattern with a negative nested viewBox origin, ancestor transform-list composition, and two-level nested viewport composition; observed black/incorrect pixels and a package-wide 10-second timeout.
+- Root cause found in renderNodeContent: the nested SVG's child viewport context (including its viewBox origin) was pushed before resolving that same nested SVG element's own CSS transform and viewport placement. Consequently, nodeTransformWithContext and nestedSVGViewportMatrixWithParentOrigin could read the child's origin where the parent's origin was required. This breaks the parent-to-child coordinate transition and can compound across nested viewports.
+- Changed engine.go: compute the nested SVG element's local transform and viewport mapping while the budget still carries the parent viewport context; push the nested viewBox/viewport context only after that mapping succeeds, immediately before rendering descendants. Descendant percentage lengths still receive the child viewport and origin.
+- Commits: 1cbf55b0ebff2725140e0e716f4eacd3ab87eebf (initial ordering adjustment), 63de26479cf491e085c9bedc6599bc9209bbba25 (complete child viewport context scope).
+- Existing regression tests remain in filter_test.go; no new test file. The reported test command was not executed by this remote edit. No pass claim; CI is ignored as requested.
+- Follow-up: check equivalent viewport-origin ordering in bounds/preflight and use-instance paths, then inspect the complete timeout stack if the package-wide timeout persists.
+
 ## L2525 — ClipPath use validation and deep resource-chain preflight (2026-12-22)
 
 - Reported regressions: foreign-namespace and indirect-group targets referenced by `<use>` inside `<clipPath>` incorrectly returned success; a resource-level ClipPath chain one item beyond `maxSVGReferenceDepth` exceeded the 10-second package test timeout.
