@@ -2127,3 +2127,18 @@ Use focused test names while iterating, but the full suite remains an acceptance
 2. Run the full feBlend modes/color-space/alpha matrix independently with a realistic timeout.
 3. Check any remaining blend failures by alpha state and color-space conversion before touching production blend formulas.
 4. Continue Filter Effects conformance by root-cause clusters.
+
+
+## Follow-up checkpoint — feImage Symbol overflow fixture observability (2026-12-22)
+
+- The previous Symbol-root overflow fixtures were not discriminating for a structural reason: the referenced Symbol viewport and the feImage primitive output subregion coincide. Overflow outside that outer viewport is clipped again by the feImage primitive region, so changing Symbol-root overflow cannot change final pixels. Enlarging the Symbol viewBox letterbox does not solve this.
+- Replace the pixel oracle with a nested SVG viewport inside the Symbol. The nested viewport is smaller than the Symbol viewport; its visible overflow paints into pixels that remain inside the outer Symbol and feImage primitive region. This makes visible/hidden genuinely observable while preserving the intended feImage CSS ancestor/sibling selector-context and cascade coverage.
+- Selector tests now target the nested SVG through the original Symbol ancestry (g#host > symbol#source > svg#inner, descendant, and sibling-position variants). Cascade tests exercise stylesheet-vs-presentation-attribute, specificity, source order, and inline-style precedence on that nested viewport.
+- ConvolveMatrix report: the target test appears with 0s runtime in a package-wide -timeout 10s alarm. The alarm is shared across the whole package; this does not establish that this target test independently takes 10 seconds. Keep the affine sampling implementation unchanged until a standalone run (go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -timeout 60s) provides evidence of a real performance defect.
+- Validation: static fixture and selector review only; Go tests were not executable in this environment. CI remains intentionally ignored.
+
+## Updated execution order (2026-12-22)
+
+1. Run the two revised feImage nested-SVG overflow tests independently; confirm visible/hidden produce distinct pixels and selector/cascade cases match their expected baselines.
+2. Run the ConvolveMatrix affine KUL test alone with a 60-second timeout; profile only if it remains slow in isolation.
+3. Run broader Filter Effects tests with a package timeout sized for the full suite, then continue root-cause clusters.
