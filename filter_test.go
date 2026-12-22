@@ -46238,18 +46238,24 @@ func TestSVGClipPathUseReferenceCycleAndDepthBoundary(t *testing.T) {
 				if got := img.RGBAAt(x, y); got.A != 0 { t.Fatalf("cyclic use-clipped pixel (%d,%d) = %#v; want transparent", x, y, got) }
 			}
 			for x := 3; x < 6; x++ {
-				if got := img.RGBAAt(x, y); got.G < 200 || got.A < 240 { t.Fatalf("unrelated sibling pixel (%d,%d) = %#v; cycle contaminated later paint", x, y, got) }
+				if got := img.RGBAAt(x, y); got != (color.RGBA{R: 0x20, G: 0xc0, B: 0x40, A: 0xff}) {
+					t.Fatalf("unrelated sibling pixel (%d,%d) = %#v; want unchanged opaque #20c040 after cycle unwind", x, y, got)
+				}
 			}
 		}
 	})
 
 	buildUseChain := func(referenceCount int) string {
 		var b strings.Builder
-		b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><defs><clipPath id="depth-clip"><use href="#u0"/></clipPath>`)
+		// Keep the clipPath child valid under SVG 1.1: it directly references
+		// a basic shape. The use chain is the painted target, and the terminal
+		// shape references the clipPath. This exercises the shared depth budget
+		// without relying on an invalid clipPath -> use -> group indirection.
+		b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><defs><clipPath id="depth-clip"><rect width="2" height="2"/></clipPath>`)
 		for i := 0; i < referenceCount-1; i++ {
 			fmt.Fprintf(&b, `<g id="u%d"><use href="#u%d"/></g>`, i, i+1)
 		}
-		fmt.Fprintf(&b, `<rect id="u%d" width="2" height="2" fill="white"/></defs><rect width="2" height="2" fill="red" clip-path="url(#depth-clip)"/></svg>`, referenceCount-1)
+		fmt.Fprintf(&b, `<rect id="u%d" width="2" height="2" fill="white" clip-path="url(#depth-clip)"/></defs><use href="#u0"/></svg>`, referenceCount-1)
 		return b.String()
 	}
 	t.Run("exact shared reference limit", func(t *testing.T) {
