@@ -4486,3 +4486,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 第一个 viewBox 子图形透明失败尚未确认根因，本次改动不声称覆盖该项。font-relative 子测试的 10 秒超时需单独以 30 秒 timeout 复测；当前堆栈不足以认定无限循环。
 - 验证：没有本地 Go 执行环境，本轮未运行 `go test`；不报告通过。CI 忽略。
 - 计划状态：父 viewBox 原点缺口修复已提交；第一项像素故障待定位；font-relative 测试隔离待执行；SVG 100% 覆盖持续推进。
+
+
+## 2026-12-22 — DEV-085：修复 nested viewport clip 原点错配
+
+- `engine.go`：nested SVG geometry bounds 中的 overflow clip rectangle 改用父 viewBox 原点感知的坐标解析；此前子树几何已按父 viewBox 原点偏移，但 clip bounds 仍从零原点解析，导致 `outer_meet_inner_slice` 场景 bounds 被错误裁成空。
+- `engine.go`：nested SVG `clip:rect()` 的 user-space matrix 也改为同一 origin-aware builder，统一几何 bounds 与实际绘制的 viewport/clip 坐标语义。
+- 提交：`49445af884845e849a0ffb7ac99f5b3b9b0c610c`。
+- CSS transform cascade + ancestor filter 输出差异仍待定位；不在缺少矩阵/像素证据时修改 transform 顺序。
+- ForeignObject 超时仍待定位；待取得完整堆栈并隔离 1 MiB 文本解析路径。逐字节 XML wrapper 是待测热点，不是已确认根因。
+- 验证：本轮未执行 Go 测试；不报告通过。CI 忽略。
