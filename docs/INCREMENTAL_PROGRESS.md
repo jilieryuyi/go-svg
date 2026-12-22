@@ -5952,3 +5952,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Add focused instrumentation/regression coverage to determine whether pixels are absent from the intermediate layer or discarded by viewport compositing; then fix the transform/clip coordinate contract.
 - [ ] Run the focused regressions and full suite on exact main HEAD.
 - No production change or test pass is claimed in this diagnostic increment. Go tests unavailable in this environment; CI ignored.
+
+
+## DEV-261 — Correct preserveAspectRatio assumptions in viewport clipping fixtures
+
+- [x] The two stylesheet viewport tests used a 100×60 viewBox in a 20×20 use viewport but asserted paint at both vertical edges. SVG's default `xMidYMid meet` maps the content to a centered 20×12 region, so those edge-pixel expectations were invalid. The oversized-rect fixture is subject to the same viewBox mapping before clipping.
+- [x] Set `preserveAspectRatio="none"` explicitly on the referenced SVG fixtures to test the intended full-viewport clipping behavior.
+- [ ] Run the two corrected tests.
+- [ ] Investigate the separate transformed percentage parity failure at (17,8), whose fixture already specifies `preserveAspectRatio="none"`.
+- Test fixture correction committed; no Go tests run and no renderer fix claimed. CI ignored.
