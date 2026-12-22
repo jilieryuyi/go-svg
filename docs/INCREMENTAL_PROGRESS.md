@@ -5699,3 +5699,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：`be896977cc82665930b340c6541706cbda90799e`。
 - **进度：** 规范语义复核 100%；测试 oracle 重构 100%；生产缺陷确认 0%；本地 gofmt/编译/定向/全量测试 0%；用户验收待定。未声称测试通过。无生产代码改动、无新增测试文件。CI/Actions 忽略。
 - **下一步：** 执行上述三个 Lighting alpha 专项测试组，若失败提供首个 primitive、fixture、坐标、通道及 got/want 值；再追踪 paint materialization 或 Lighting height-map，不再弱化 oracle。
+
+
+
+## 2026-12-23 — DEV-224 复验反馈与 primitive subregion 对齐
+
+- 用户反馈三组定向测试均失败，首个差异均出现在比较区域左上角 `(0,0)`，built-in paint 输出为 0，而 full-region SourceGraphic 参考为非零值（Diffuse 参考 RGB 190；Specular 参考 RGB 176）。这首先暴露的是比较两侧的 primitive 输出子区域未统一，不能立即归因于 paint alpha / height-field 生产代码。
+- 已在现有 `filter_test.go` 的 `renderLightingPaintAlphaInput` helper 中为 Lighting primitive 显式设置 `x="0" y="0" width="16" height="12"`，使两侧使用与 filter region 相同的输出子区域；更新 helper 注释。
+- **提交：** `edd59365604b20d05c02e8e6d10b6bbfc84326a0`。
+- **状态：** 根据日志定位比较域问题 100%；primitive subregion 对齐修改 100%；本地 gofmt/编译/定向/全量测试 0%；生产路径正确性仍待测试结果判断；CI/Actions 忽略。
+- **下一步：** 重跑三组定向测试。若仍在 `(0,0)` 失败，继续核对 filter primitive subregion 解析和合成裁剪；若首个差异进入元素内部，再按 primitive/paint server/通道检查输入高度场，不放宽断言。
