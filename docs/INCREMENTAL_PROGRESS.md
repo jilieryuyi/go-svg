@@ -4827,3 +4827,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 验证：未运行 Go 编译/测试；静态源码核对完成，构建待用户端重新拉取后验证。
 
 - 用户再次报告相同的 `undefined: instance`。复查 main 当前源码时已能看到 `var instance`，但为消除声明/赋值分离的潜在作用域歧义，改为 clone 后直接 `instance := &clone`。提交 `c1938433dbceae76d5c8535c7e0543fb5e07475d`。尚未运行 Go 编译/测试；需确认用户侧测试已拉取该提交。
+
+## 2026-12-22 — DEV-091：修复 feImage 子树祖先样式泄漏
+
+- 测试现象：host custom property 设置绿色/红色，但像素仍为蓝色半透明。
+- 根因：feImage 之前只浅拷贝目标根节点；其 children 仍为原始节点，parent 链穿透到模板外层 `<g style="--symbol-fill: blue">`。仅设置克隆根 parent=nil 无法隔离后代节点的原始祖先链。
+- 实现：递归克隆引用子树；独立复制 attrs；重建 parent/children；同步 content 中 child 节点引用，确保 mixed-content 与渲染树引用同一克隆节点。feImage 渲染改为使用完整实例树。
+- 测试：新增 `TestCloneSVGFilterReferenceSubtreeIsolatesAncestorInheritance`，断言 parent/content 指针与 host custom-property fallback。
+- 提交：实现 `bb8f6f58b4f33b01f6b504e830db47ee087f1f54`；测试 `3ba1c1ccb1df9706f5ebf3bafc98a47eb0797d95`。
+- ConvolveMatrix：10 秒超时栈目前只证明包级测试超时，不足以认定目标测试自身超时；建议单独执行 `go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -timeout 60s` 并记录耗时/完整栈，再决定是否优化。
+- 验证：当前环境无法运行 Go 测试，未宣称通过。
