@@ -4891,3 +4891,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 测试仍集中在既有 `filter_test.go`，未新建测试文件。
 - 提交前验证状态：源码与测试预期静态核对；本环境未执行 Go 测试。CI 结果按用户要求忽略，不宣称通过。
 - 计划状态：两个测试预期修正已准备提交；Pattern/Clip/Mask 独立性能确认待执行；Lighting 生产实现暂不改动，等待真实回归证据。
+
+
+## 2026-12-22 — DEV-098：修复 feImage Symbol 选择器上下文隔离
+
+- 生产代码：feImage 引用实例继续使用 host computed style 作为继承父级，但不再丢弃原始 DOM 的 CSS 结构上下文。新增结构性祖先链副本，保留 ancestor/descendant 与兄弟序号选择器所需的父子/兄弟关系。
+- 样式隔离：新增 instance style inheritance boundary。普通 presentation property 的 `inherit` 在实例根部回到显式 host style；custom property 缺失、`inherit`、`unset` 时也在该边界停止，继续使用现有 host custom-property fallback，避免原始 DOM 祖先的样式泄漏。
+- 测试 fixture：Symbol viewBox 调整为 `0 0 2 1.5`，让内容在 viewport 的水平 letterbox 区域发生溢出；此前 viewBox 比例导致溢出完全落在 feImage primitive 输出区域之外，visible/hidden 都会被 primitive region 裁掉，测试本身无法区分。
+- ConvolveMatrix：包级 10s timeout 中目标测试显示运行 0s，不能归因到该测试内部。待用独立 60s timeout 验证后再决定是否优化算法。
+- 文件组织：继续使用既有 `engine.go`、`filter.go`、`filter_test.go`，没有新建测试文件。
+- 验证状态：静态检查已完成；未运行 Go 测试、vet 或 race；不声称通过。按用户要求忽略 CI。
+- 计划状态：feImage selector ancestry / style isolation 修复已提交；overflow fixture 修复已提交；ConvolveMatrix 独立耗时确认待执行。
