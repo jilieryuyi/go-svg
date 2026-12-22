@@ -2504,3 +2504,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Enlarged the direct clip boundary fixture to 4×4 and assert an opaque interior pixel; moved the extreme-coordinate sample farther from the transformed clip edge. Existing grouped tests only; no new test file.
 - Commits: 023e75a9abf62958e5df8ecc81db4b71943e699c, e1b30eb818333038b2f52c5442036127116d1477, 814a2a5342bd28b2fcc1ab15c138887024e049fd, 508c41964f2535f6b816d264d0e441cac2f8de36.
 - Status: committed and source-rechecked; no runtime test execution available. Do not claim the reported 76 failures are resolved until the full command is run and remaining failures inspected. Ignore CI results.
+
+## L2530 — Parsed stylesheet rule cache for nested reference rendering (2026-12-22)
+
+- Identified repeated collectCSSRules(root) tree walks inside every cssCascadeCandidates lookup. Parsed SVG roots now retain an immutable stylesheet-rule cache populated once after XML parsing; cascade lookups reuse it. Uncached synthetic trees keep the fallback behavior.
+- Added budget-aware style computation and propagated root-font caching through rendering and geometry-bound paths.
+- Refined extreme-coordinate clip fixture using the viewBox-to-device mapping to keep the sibling outside the red interior sample; direct reference-depth fixture now uses explicit SVG namespaces.
+- Existing grouped test file only; commits 311a52bbc25603d74b42778ef11d9118c6d5eef6, 77c8ae9dda246d173b14d7b41b1a4ae4723e526, 5d5fd560b3bb10553f5ddce149ef241f1748e62c, 741ad0bb4b190a0dfe927b9ea174c514da4b2665, d36c973789418895eca30c8caa5db0ead1ebc3a3.
+- Status: committed and source-rechecked; runtime tests not run. Do not report the 76 failures fixed until verified. Ignore CI.
