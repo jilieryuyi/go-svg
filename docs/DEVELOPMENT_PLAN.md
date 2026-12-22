@@ -3076,3 +3076,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 当前静态路径未能唯一解释先前报告的全透明像素或首个差异像素；在精确 HEAD 获取失败输出/像素坐标前，不改动 viewport clip、context paint 或 CSS cascade，以免破坏已有语义。
 - [ ] 用户端对精确 HEAD 执行上述两个定向渲染测试，并提供完整失败信息；如 parity 失败，增加首个差异像素、对应实例矩阵和活动 viewport 的测试诊断，仍集中在 use_test.go。
 - **状态：** 静态路径追踪完成；两个像素级问题仍未复现，未修改生产代码；Go 编译和测试未执行。CI 忽略。
+
+
+## DEV-254 — 为 use 百分比 viewport parity 增加首差异像素诊断（2026-12-23）
+
+- [x] 根据用户最新全量测试反馈，确认三个首批失败仍集中在引用 SVG viewport clipping / percentage parity；2155 是失败用例总数，不能据此认定所有失败均属于同一根因。
+- [x] 在现有 use_test.go 的 TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports 中，将泛化的像素缓冲区不一致错误改为报告首个不同像素的坐标及 direct/use 两侧 RGBA 值。
+- [ ] 根据下一次定向测试给出的首差异像素，追踪对应 use 实例的 viewport 尺寸、矩阵和 context-fill 状态，再实施最小生产代码修复。
+- [ ] 定向验证三个失败测试及全量测试；当前环境未执行 Go 编译或测试。
+- **状态：** 测试诊断增强已提交；生产代码根因仍待像素级证据。CI 忽略。
