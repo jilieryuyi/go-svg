@@ -9,7 +9,6 @@ import (
 	"image/draw"
 	"math"
 	"math/big"
-	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
