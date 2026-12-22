@@ -4524,3 +4524,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 核查命名结果区域路径：输入区域 union、filter region 相交、primitive commit clip 的链路均有实现；未从当前代码发现 5×1 用例的无限递归点。
 - 第三个用例的 10 秒超时来自 `go test ./... -timeout 10s` 进程级总时限，现有堆栈截断，无法确定是否由该单测独立耗时造成。后续需独立运行 `go test . -run '^TestSVGFilterBlendUsesUnionOfNamedInputSubregions$' -count=1 -v -timeout 30s`。
 - 验证：本轮未运行 Go 测试；不报告通过；CI 忽略。
+
+
+## 2026-12-22 — DEV-089：clipPath use 引用 text 的处理
+
+- `engine.go`：当 `text` 处于 `clipGeometry` 上下文时，不再返回 `ErrUnsupportedElement`，避免合法的 `<clipPath><use href="#text"/></clipPath>` 使整份 SVG 渲染失败。
+- 限制：目前 SVG text shaping/glyph outline 仍未实现；此路径暂时贡献空剪裁轮廓。此次是错误中止处理，不代表 text clip 几何已实现。提交：`27f97240a9c9326a5acfb26ccda69e2b400974fa`。
+- `TestClipPathDefaultTransformBoxUsesViewportViewBox` 的堆栈截断在 timeout 头部；`-timeout 10s` 是 go test 进程总时限，尚不能断定该用例自身超时。默认 `transform-box:view-box` 变换路径直接使用 viewport/viewBox reference box，暂未发现必然的 bounds 递归。
+- 后续需独立运行 `go test . -run '^TestClipPathDefaultTransformBoxUsesViewportViewBox$' -count=1 -v -timeout 30s`；若仍超时，获取完整 goroutine 堆栈再修复。
+- 验证：本轮未运行 Go 测试；不报告通过；CI 忽略。
