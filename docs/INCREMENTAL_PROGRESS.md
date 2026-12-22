@@ -4655,3 +4655,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `TestSVGConvolveMatrixFilterAndPrimitiveRegionsClipIndependently`: reported as the test running when the global 10-second timeout fired. No standalone failure evidence; defer kernel optimization until isolated reproduction.
 - Commit: `d6e1ea85b7f37fea6cbdf96204db9d254582b3f6`.
 - Validation: no Go tests run in this environment. Focused feImage, tile-region, convolution tests and the full suite remain pending. CI ignored.
+
+## 2026-12-22 — turbulence affine parity and reflected default tile
+
+- `filter.go`: added exact implicit Stitch tile resolution based on `svgFilterRasterGeometry`. Filter-region corners are transformed using the exact filter-to-device matrix, then inverse-mapped into primitive coordinates. The raster AABB remains an allocation bound and no longer defines the default turbulence tile.
+- This prevents reflection (and analogous affine AABB expansion) from changing the implicit Stitch period compared with an equivalent explicit primitive subregion.
+- `filter_test.go`: fixed the non-uniform affine reference: with (f(sx+t)), the frequency-scaled equivalent uses frequency (fs) and offset (t/s). Replaced exact float struct comparison for percentage-derived endpoints with a tight tolerance and added an exact reflected-tile geometry test.
+- Commits: `23c588135915920d5ecf0d7607c0c2616b400114`, `bdfda850f85993bcaa75694ebe67f04d867b3c3f`, `b47e1a699747d0f4b512c3e58a8597f9856f84b8`, `6436e27d09749db44fc1e9e7279bd2c1e98d9aa4`.
+- Validation: no Go tests executed in this environment. Focused tests and the full suite remain pending. CI ignored.
