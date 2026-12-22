@@ -599,3 +599,13 @@ Last updated: 2026-12-22
   - `go test ./... -run '^TestSVGFilterSpatialRadialGradientPaintField$' -count=1 -v -timeout 60s`
   - `go test ./... -run '^TestSVGFilterSpatialGradientTransformAndReflectSpread$' -count=1 -v -timeout 60s`
   - `go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s`
+
+
+## 2026-12-22 incremental update — feImage failures
+
+- Branch: `main`.
+- [x] Reviewed the reported timeout path: `decodeSVGFilterPercentEncodedBytes` previously classified all-`%HH` payloads with a full preliminary scan and then performed a second full decoding pass.
+- [x] Reworked percent decoding into a single bounded pass. It validates each escape, checks the decoded-byte ceiling before append, and caps initial allocation by both encoded length and the configured decoded limit.
+- [ ] Open: `TestNestedFeImageFailurePhasesShareCleanupInvariants` still reports that nested descendant-dispatch and viewport-transform failures are not propagated. This remains unresolved and is the next implementation target.
+- [ ] Local Go regression tests not run in this environment; no test-pass claim is made.
+- CI results are ignored per the current user instruction and are not used as a gate.
