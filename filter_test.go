@@ -52335,6 +52335,7 @@ func TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition(t 
 			// T(2,1)*S(1.5,1): (77,41), 36x16.
 			target = `<rect x="77" y="41" width="36" height="16" clip-path="url(#flattened-viewport)" fill="url(#contextual)"/>`
 		}
+		// FillPaint is the filtered group's computed fill; inherit the contextual Pattern from the group rather than setting it only on the child.
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="100">
 			<defs>
 				<clipPath id="flattened-viewport"><rect x="77" y="41" width="36" height="16"/></clipPath>
@@ -52346,7 +52347,7 @@ func TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition(t 
 					<feOffset in="FillPaint" dx="0" dy="0"/>
 				</filter>
 			</defs>
-			<g filter="url(#f)" stroke="none">` + target + `</g>
+			<g filter="url(#f)" fill="url(#contextual)" stroke="none">` + target + `</g>
 		</svg>`
 		img, err := Render([]byte(svg), Options{Width: 180, Height: 100})
 		if err != nil {
@@ -52416,6 +52417,7 @@ func TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition(t *
 			// T(2,1)*S(1.5,1): (158,83), 72x32.
 			target = `<rect x="158" y="83" width="72" height="32" clip-path="url(#flattened-viewport)" fill="url(#contextual)"/>`
 		}
+		// FillPaint is the filtered group's computed fill; inherit the contextual Pattern from the group rather than setting it only on the child.
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="160">
 			<defs>
 				<clipPath id="flattened-viewport"><rect x="158" y="83" width="72" height="32"/></clipPath>
@@ -52427,7 +52429,7 @@ func TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition(t *
 					<feOffset in="FillPaint" dx="0" dy="0"/>
 				</filter>
 			</defs>
-			<g filter="url(#f)" stroke="none">` + target + `</g>
+			<g filter="url(#f)" fill="url(#contextual)" stroke="none">` + target + `</g>
 		</svg>`
 		img, err := Render([]byte(svg), Options{Width: 260, Height: 160})
 		if err != nil {
@@ -52516,6 +52518,7 @@ func TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition(t *
 			// yields the final target (314,165), size 144x64.
 			target = `<rect x="314" y="165" width="144" height="64" clip-path="url(#flattened-viewport)" fill="url(#contextual)"/>`
 		}
+		// FillPaint is the filtered group's computed fill; inherit the contextual Pattern from the group rather than setting it only on the child.
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="260">
 			<defs>
 				<clipPath id="flattened-viewport"><rect x="314" y="165" width="144" height="64"/></clipPath>
@@ -52527,7 +52530,7 @@ func TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition(t *
 					<feOffset in="FillPaint" dx="0" dy="0"/>
 				</filter>
 			</defs>
-			<g filter="url(#f)" stroke="none">` + target + `</g>
+			<g filter="url(#f)" fill="url(#contextual)" stroke="none">` + target + `</g>
 		</svg>`
 		img, err := Render([]byte(svg), Options{Width: 500, Height: 260})
 		if err != nil {
