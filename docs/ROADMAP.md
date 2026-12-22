@@ -2911,3 +2911,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Fix: declare the local `err` alongside `contentUnits` before the conditional compositions. Existing short declarations later in the function remain valid.
 - Commit: `35d9d3a77da938655e00fec222473e47cb661878`.
 - Status: source-level compile error addressed; Go build/tests not executed in this environment. Runtime validation pending.
+
+
+## L2606 — Eliminate Pattern tile transform undefined-error regression (2026-12-22)
+
+- Repeated report still referenced the earlier compiler diagnostics at `pattern.go:479–517`, although the current `main` file already contained a local `var err error` declaration immediately before those assignments. The reported line positions therefore corresponded to a source snapshot predating that fix, or to an unupdated checkout; the exact local build source was not available to inspect.
+- Hardened the implementation by renaming the explicitly declared variable to `transformErr` and using that name for all transform-origin and matrix-composition error assignments/checks in `contentTransformForTile`. This removes any ambiguity about the intended variable scope.
+- Commit: `a03f5bbc465033ca74b494b71ae9a9567a14ab1c`.
+- Confirmed by re-fetching `main`: the declaration and all six relevant assignment/check sites are present in the same function. Go build/tests were not run; runtime validation pending. If the same diagnostics persist, compare the tested checkout's `git rev-parse HEAD` and `git show HEAD:pattern.go` with this commit because the reported lines do not match current `main`.
