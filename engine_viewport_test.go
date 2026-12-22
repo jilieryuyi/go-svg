@@ -11915,6 +11915,11 @@ func TestForeignObjectNestedSVGUseReferenceStackUnwindsAfterFailure(t *testing.T
 	if _, err := foreignObjectViewportGeometry(&svgNode{name: "foreignObject"}, 24, 18, 16, 16); !errors.Is(err, ErrUnsupportedElement) {
 		t.Fatalf("foreignObject geometry preflight error = %v, want ErrUnsupportedElement", err)
 	}
+	invalidTarget := &svgNode{name: "g", children: []*svgNode{{name: "foreignObject"}}}
+	invalidTarget.children[0].parent = invalidTarget
+	if _, err := nodeGeometryBoundsWithStyle(invalidTarget, nil, nil, &temporarySurfaceBudget{viewportWidth: 24, viewportHeight: 18}, inheritedSVGStyleForNode(nil)); !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("foreignObject use-bounds preflight error = %v, want ErrUnsupportedElement", err)
+	}
 	style := svgStyle{
 		fill: color.Black, currentColor: color.Black, visibility: "visible",
 		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
