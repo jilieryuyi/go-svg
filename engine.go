@@ -10787,10 +10787,10 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 			delete(clone.attrs, "x")
 			delete(clone.attrs, "y")
 		}
-		if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, viewportWidth, fontSize, rootFontSize) {
+		if width := svgUseViewportDimensionAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, viewportWidth, fontSize, rootFontSize) {
 			clone.attrs["width"] = width
 		}
-		if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, viewportHeight, fontSize, rootFontSize) {
+		if height := svgUseViewportDimensionAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, viewportHeight, fontSize, rootFontSize) {
 			clone.attrs["height"] = height
 		}
 		instance = &clone
@@ -12266,7 +12266,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					userTransform, _, mapErr := nestedSVGViewportMatrixWithParentOrigin(n, clipTransform, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), groupStyle.xHeight)
 					if mapErr != nil { return mapErr }
 					if err := compositeNestedSVGClip(dst, layer, clipTransform, viewportX, viewportY, viewportWidth, viewportHeight, clipViewport, userTransform, clipRect, opacity); err != nil { return err }
-				} else if err:=compositeNestedSVGViewport(dst,layer,m,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
+				} else if err:=compositeNestedSVGViewport(dst,layer,clipTransform,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
 			} else { compositeOpacity(dst,layer,opacity) }
 			return nil
 		}
