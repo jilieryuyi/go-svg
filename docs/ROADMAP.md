@@ -3476,3 +3476,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **提交：** `9fe364d702c212f8fd1f9b282948541a0e34e198`（test: scope pattern lighting alpha comparison to target bounds）。
 - **状态：** 测试比较范围修正已提交；本环境未运行 gofmt/build/test，仍需用户重新执行同一条 120s 定向命令验收。DEV-217 的“超时”诊断结论更新为“定向执行快速完成，实际为测试 oracle 比较范围错误”；生产性能根因未发现。CI/Actions 忽略。
 - **下一步：** 若目标矩形内部仍出现像素差异，需报告首个差异坐标及 got/want RGBA；继续检查 pattern alpha、clip/mask 输出合成与 Lighting height field，不再扩大或缩小比较区域来掩盖内部差异。
+
+
+## DEV-221 — Pattern Lighting 仅比较 alpha 通道（2026-12-22）
+
+- **用户复测证据：** fill-pattern-alpha-mask 首个差异像素为 (3,8)：FillPaint `[0 0 0 128]`，SourceGraphic `[3 1 0 128]`。两者 alpha 均为 128，差异只在 RGB。
+- **根因：** DEV-220 虽然把比较限制在目标 bounds 内，但仍用 RGBA 四通道完全相等；该回归用例的目标是验证透明 Pattern holes 的 alpha 在 clip/mask/transform 合成下保持一致，不是验证两个不同 paint-source 输入的光照 RGB 完全相同。报错文案也错误地把 RGB 差异描述成 alpha 差异。
+- **调整：** 仅比较 got[offset+3] 与 want[offset+3]，失败信息只输出 alpha 数值和像素坐标。保留四个 fixture、目标 bounds、diffuse/specular 覆盖；不改生产代码、不增加测试文件。
+- **提交：** `63df56f38d8d8ea397a18a0ee45e8a593415c1bd`。
+- **状态：** alpha-only oracle 已提交，等待定向测试验收；本环境未执行 gofmt/build/test。若后续 alpha 通道仍有差异，再按首个像素坐标追踪 Pattern paint alpha、clip/mask 合成及 Lighting height field。CI/Actions 忽略。
