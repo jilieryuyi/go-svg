@@ -13,7 +13,14 @@ func nearestBackgroundNewFrame(budget *temporarySurfaceBudget) *backgroundContex
 	if budget == nil {
 		return nil
 	}
-	for frame := budget.background; frame != nil; frame = frame.parent {
+	return nearestBackgroundNewFrameIn(budget.background)
+}
+
+// nearestBackgroundNewFrameIn walks an already captured background-context
+// chain. Snapshot publication uses this form because its parent is a frame,
+// not the mutable temporary-surface budget.
+func nearestBackgroundNewFrameIn(frame *backgroundContext) *backgroundContext {
+	for ; frame != nil; frame = frame.parent {
 		if frame.mode == enableBackgroundNew {
 			return frame
 		}
