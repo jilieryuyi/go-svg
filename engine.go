@@ -9763,6 +9763,10 @@ type svgBoundsOptions struct {
 	parentStyle svgStyle
 	includeStroke bool
 	omitZeroOpacity bool
+	// ignoreNestedViewportClip keeps geometric object bounds independent
+	// of the nested SVG's physical viewport overflow clip. SVG objectBoundingBox
+	// is derived from geometry before clipping effects are applied.
+	ignoreNestedViewportClip bool
 }
 
 // nodeLocalGeometryBounds measures a node's own local coordinate-space
@@ -10564,7 +10568,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		defer restoreViewport()
 	}
 	for _, child := range n.children {
-		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: style, includeStroke: includeStroke, omitZeroOpacity: len(options) > 0 && options[0].omitZeroOpacity})
+		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: style, includeStroke: includeStroke, omitZeroOpacity: len(options) > 0 && options[0].omitZeroOpacity, ignoreNestedViewportClip: len(options) > 0 && options[0].ignoreNestedViewportClip})
 		if err != nil {
 			return bounds, err
 		}
@@ -10595,7 +10599,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		}
 		bounds = mapped
 	}
-	if clipNestedViewport {
+	if clipNestedViewport && !(len(options) > 0 && options[0].ignoreNestedViewportClip) {
 		bounds = intersectFloatBounds(bounds, nestedClipBounds)
 	}
 	return bounds, nil
@@ -10650,7 +10654,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	}
 	leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 	defer leaveUseReference()
-	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: styleForWithBudget(n, boundsOptions.parentStyle, budget), includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity})
+	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: styleForWithBudget(n, boundsOptions.parentStyle, budget), includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity, ignoreNestedViewportClip: boundsOptions.ignoreNestedViewportClip})
 	if err != nil {
 		return bounds, err
 	}
@@ -11814,7 +11818,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		}
 		targetStyle := styleForWithBudget(n, parent, budget)
 		bounds, err := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
-			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget)
+			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget,
+		svgBoundsOptions{parentStyle: targetStyle, ignoreNestedViewportClip: true})
 		if err != nil { return err }; if !bounds.valid || bounds.maxX<=bounds.minX || bounds.maxY<=bounds.minY{return nil}
 		targetTransform, err := nodeTransformWithContext(n, ids, useStack,
 			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
