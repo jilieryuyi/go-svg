@@ -255,3 +255,13 @@ Last updated: 2026-12-22
 - 提交：`51789922179452110d02bacf49bcf2189939b6ef`。
 - 验证：未运行 Go 测试。必须确认用户侧 checkout 包含 `bb8f6f5`、`3ba1c1c`、`5178992`；若仍报告完全相同的蓝色半透明像素，优先检查实际 HEAD 是否过旧。
 - ConvolveMatrix：当前代码中 lattice bounds 受 maxTemporarySurfacePixels 限制，卷积 operation budget 在分配 lattice surface 前预检；仅凭 package 10 秒超时不能定位内部热点。建议独立测试并将 timeout 提高到 60 秒。
+
+## DEV-093 update — filterRes 深层嵌套 viewport Pattern
+
+- 用户报告四层、五层、六层嵌套 viewport + Pattern + filterRes 用例失败。
+- 四层：首个差异在 (157,82)，nested alpha=0、flattened alpha=4；目标左边界为 x=158。
+- 五层：首个差异在 (313,164)，nested alpha=0、flattened alpha=4；目标左边界为 x=314。
+- 六层：报告为包级 10 秒 timeout，堆栈显示测试刚启动 0s；暂不能认定六层用例自身超时。
+- 静态追踪：嵌套 SVG 的 viewport 变换在 `renderNodeContent` 中通过 `budget.pushViewport` 和 `nestedSVGViewportMatrixWithParentOrigin` 建立；viewport clip 在 `renderNode` 的 `compositeNestedSVGViewport` 中按 4×4 子像素覆盖率合成。filterRes 输入/输出分别经过 `resampleFilterSurfaceToRaster` / `resampleFilterSurfaceToDevice`，使用双线性采样并夹取 raster 边界。
+- 目前只能确认两条路径在左边界外一像素处的抗锯齿/裁剪结果不同，尚未确认是 viewport transform 累积偏差还是 resample 采样核造成；本轮不通过降低断言精度来掩盖差异。
+- 待办：在用户环境分别运行四层、五层、六层测试并采集 resample 前 raster 像素与矩阵；本环境未运行 Go 测试。
