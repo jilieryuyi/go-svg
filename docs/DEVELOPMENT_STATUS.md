@@ -990,3 +990,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - feConvolveMatrix 的 KUL lattice 现在以设备像素中心 (0.5,0.5) 经 userToRaster 映射得到的栅格坐标作为相位锚点。此前统一锚定 rasterBounds.Min+0.5，在 filterRes 过采样时会使卷积格相对设备像素中心偏移，最终输出发生额外双线性混合。
 - Commits: c74d519ba6702ab0b0328aa2c2e48f63b1073d43 (filter_lighting_geometry.go), 5844699489d71265ba13d620968acff17c194cec (filter.go).
 - 未执行 Go 测试/vet。DEV-188/189 的 Diffuse Lighting alpha 仍需在包含最新提交的本地 checkout 上验证；affine KUL 的 10s panic 是包级超时，需独立运行确认实际耗时。CI 忽略。
+
+## DEV-199 — Windows Go build 临时磁盘耗尽（2026-12-22）
+
+- 本轮日志同时显示 `cmd/pngdiff.test` 链接输出文件与根包 `_pkg_.a` 编译归档写入失败，错误均为磁盘空间不足。故障发生在测试执行前的编译/链接产物写入阶段，不是 SVG 源码语法错误或测试断言失败。
+- 远端 `main` 的源码无需为此修改；保留 `cmd/pngdiff` 测试及现有测试覆盖，不通过删除测试或放宽断言降低构建体积。
+- 处理顺序：检查系统临时目录和 GOCACHE 所在卷；将 `GOTMPDIR`（必要时 `GOCACHE`）迁移到实际有足够空间的卷；使用 `go test -p 1` 降低并发构建峰值。串行构建不能弥补总空间不足。
+- 推荐验证命令：`go test -p 1 ./... -count=1 -v -timeout 10m`。原命令的 10s 总超时不适合作为本仓库全量构建/测试的验收超时。
+- **进度**：故障分类 100%；本地磁盘诊断 0%；目录迁移 0%；编译/测试执行 0%。没有声称测试通过，也不增加 SVG 协议覆盖率。
+- **CI**：完全忽略。
