@@ -788,3 +788,16 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 当前工作项：**静态复核完成；本地同步与实际编译验证待完成**。
 - 本轮没有运行 Go 测试、vet 或 CI；不宣称编译/测试通过。CI 结果按要求完全忽略。
 - 下一步：同步最新 main 后重新执行用户给出的命令；若错误仍存在，按本地 HEAD 和最新行号继续定位。测试仍集中放在既有 `filter_test.go`。
+
+
+## DEV-167 — 重复报告的 image.Rect 像素上限类型错误（2026-12-22）
+
+- 用户报告：`filter_test.go:64862` 将 int64 类型的 `maxTemporarySurfacePixels` 传给要求 int 的 `image.Rect`。
+- 复核当前 `main` HEAD `b713da268d55409f41b57158a9364650f0d6d305`：
+  - `engine.go` 定义为无类型常量 `const maxTemporarySurfacePixels = 16 << 20`。
+  - `filter_test.go` 当前对应 oversized-output 用例在约 64875 行，已经写成 `image.Rect(0, 0, int(maxTemporarySurfacePixels), 2)`。
+  - 当前文件中该调用已显式转换，用户日志的行号及代码状态与当前 main 不一致。
+- 本轮工作状态：**源码复核完成；无需对当前 main 重复打补丁；本地同步及实际编译待确认**。
+- 不更改像素预算的 int64 计算语义，不删除测试、不新建测试文件。
+- 未运行 Go 测试或 vet；不宣称通过。CI 结果完全忽略。
+- 下一步：本地同步到上述 main HEAD 后重新执行命令；若错误仍在，提供本地 HEAD 和报错行上下文以区分未同步与本地改动。
