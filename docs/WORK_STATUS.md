@@ -2569,3 +2569,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Repeated KUL failure still prints the old assertion wording and expected-alpha bug. Current `main` already contains commit `a54b1353c8b187eab598921bb2f4f138b2937a12`; sync the local checkout before interpreting this as an unresolved source failure.
 - Traced `TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits`: objectBoundingBox tile with userSpaceOnUse content; its tile builder renders two solid rectangles. No nested Pattern dependency is visible. A complete running-goroutine stack and isolated 60s run are needed before touching renderer code.
 - No speculative production changes; focused/full Go tests not run in this session; CI ignored.
+
+
+## 2026-12-22 — DEV-161 stale KUL assertion and affine-target convolution timeout
+
+- Current `filter_test.go` on `main` verifies opaque KUL edge pixels and uses the updated `want opaque channel` message. The reported `want channel` lines originate from an older local checkout; sync before rerunning.
+- Affine-target test inspected: 32×24 output, three renders, 3×1 kernel. Timeout alarm says test `(0s)` and provided stack is truncated before the active test goroutine. No evidence supports a production-loop change yet.
+- No production code modified. Isolated/full Go tests remain pending; CI ignored.
