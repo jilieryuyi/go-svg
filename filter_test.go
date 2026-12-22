@@ -58544,6 +58544,32 @@ func TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs(t *testing.T) {
 				<rect x="4" y="4" width="2" height="2" fill="` + tc.fill + `" stroke="` + tc.stroke + `" ` + tc.opacityAttr + `
 					stroke-width="1" filter="url(#infinite-paint)"/>
 			</svg>`)
+			root, err := parseSVG(bytes.NewReader(source))
+			if err != nil {
+				t.Fatalf("parseSVG(): %v", err)
+			}
+			ids := make(map[string]*svgNode)
+			var collectIDs func(*svgNode)
+			collectIDs = func(node *svgNode) {
+				if node == nil { return }
+				if id := node.attrs["id"]; id != "" { ids[id] = node }
+				for _, child := range node.children { collectIDs(child) }
+			}
+			collectIDs(root)
+			var targetNode *svgNode
+			for _, node := range ids {
+				if node.name == "rect" && node.attrs["filter"] == "url(#f)" {
+					targetNode = node
+					break
+				}
+			}
+			if targetNode == nil { t.Fatal("filtered rect not found") }
+			budget := &temporarySurfaceBudget{viewportWidth: 12, viewportHeight: 12}
+			paintMatrix, matrixErr := svgFilterUserSpaceTargetMatrix(targetNode, identity(), 12, 12, budget)
+			if matrixErr != nil { t.Fatalf("svgFilterUserSpaceTargetMatrix(): %v", matrixErr) }
+			if math.Abs(paintMatrix.e-1) > 1e-9 {
+				t.Fatalf("filtered target transform x translation = %g, want 1 (matrix %#v)", paintMatrix.e, paintMatrix)
+			}
 			img, err := Render(source, Options{Width: 12, Height: 12})
 			if err != nil {
 				t.Fatalf("Render() error = %v", err)
