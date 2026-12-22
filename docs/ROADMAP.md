@@ -3679,3 +3679,6 @@ Current representative failures: `TestNestedUseAndReferencedSVGViewportOffsetsCo
 - [ ] Run the three focused tests and full suite on latest main; production behavior remains unverified until then.
 
 Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code change and no new test file. CI ignored.
+
+
+- DEV-244 verification note (2026-12-23): latest repeated log still reports old fixture expectations (x=26 and width-6 reference behavior), whereas main HEAD `fd7ca551245b36ebd6becf77480374b1927776c0` contains x=25 and width 4. Treat the reported second/third failures as stale-checkout evidence; first test remains unresolved. No production change until focused tests are run on that exact HEAD.
