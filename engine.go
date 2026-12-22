@@ -7969,6 +7969,17 @@ func resolveSVGMaskTypeCascade(n *svgNode, parent svgStyle) (string, bool) {
 		return "", false
 	}
 	candidates := cssCascadeCandidates(n, "mask-type")
+	// mask-type is also accepted through the SVG mask resource's legacy XML
+	// attribute spelling. Treat it as a presentation hint below every author
+	// declaration, just like the other SVG presentation attributes.
+	if hint, exists := n.attrs["mask-type"]; exists {
+		value := strings.ToLower(strings.TrimSpace(hint))
+		if value == "alpha" || value == "luminance" {
+			candidates = append(candidates, cssCascadeCandidate{
+				value: hint, layer: "\\x00presentation", layerRank: -1,
+			})
+		}
+	}
 	winner, ok := resolveCSSCascadeCandidates(candidates, func(raw string) (string, bool) {
 		return resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0)
 	})
