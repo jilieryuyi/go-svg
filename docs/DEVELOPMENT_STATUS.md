@@ -766,3 +766,8 @@ Last updated: 2026-12-22
 
 - Re-scanned all matching `image.Rect`/`maxTemporarySurfacePixels` usages in `filter_test.go`. The oversized fixture already uses `int(maxTemporarySurfacePixels)`; the other occurrence is an explicitly converted struct width. Current `main` contains code fix `7bb1702`.
 - No further source edit is appropriate until the failing runner is confirmed to use the current commit. Runtime tests pending; CI ignored.
+
+
+## DEV-164 — Repeated temporary pixel compile report (2026-12-22)
+
+Current `main` still contains the explicit `int(maxTemporarySurfacePixels)` conversion at `filter_test.go:64875`; there is no unconverted `image.Rect` use of that constant in the current file. The user's reported line 64849 therefore comes from a different/stale local source snapshot or local edit. Await local HEAD and exact source line before further code edits. Tests not run in this environment; CI ignored.
