@@ -694,3 +694,16 @@ Last updated: 2026-12-22
 - [ ] Run `TestSVGFilterFeImageSymbolNonZeroViewBoxAndOverflowMatchesNestedSVG` alone with a 60s timeout. The supplied 10s stack shows the subtest just starting; treat it as a likely package-wide cumulative timeout until isolated evidence says otherwise.
 - [ ] Run full regression and inspect remaining failures; CI ignored.
 - Status: Filter paint target matrix now uses the same contextual transform path as rendering; no Go test result available.
+
+
+## DEV-150 — Preserve default SVG transform-list semantics for filtered paint sampling (2026-12-22)
+
+- DEV-149 did not change the reported FillPaint/StrokePaint pixels. Inspection found `nodeTransformWithContext` always entered CSS reference-box resolution even when neither `transform-origin` nor `transform-box` had a cascaded declaration, contrary to the intended legacy SVG transform-list fallback.
+- Added a direct `parseSVGTransformOrCSS` path when both CSS properties are absent. Explicit declarations continue through contextual reference-box resolution.
+- Extended the existing objectBoundingBox FillPaint/StrokePaint regression with a direct assertion that the filtered target's `translate(1 0)` contributes x translation 1 to the paint CTM; end-to-end pixel assertions remain intact.
+- [ ] Run `TestSVGFilterSpatialObjectBoundingBoxGradientPaintTransform` and verify both CTM and pixel assertions.
+- [ ] Regress explicit transform-origin/transform-box and CSS transform cascade cases to ensure the fast path only applies when both properties are absent.
+- [ ] Run `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` alone with `-timeout 60s`. The test renders a small 32x24 image three times; a package-wide 10-second timeout with `(0s)` does not establish a convolution deadlock.
+- [ ] If isolated execution still times out, capture a full goroutine dump and CPU profile before changing the affine kernel sampling loop.
+- [ ] Run full regression and inspect remaining failures; CI ignored.
+- Status: Default SVG transform-list fallback and direct filter-paint CTM assertion committed; Go tests have not been executed, so pixel fix remains unverified. ConvolveMatrix requires isolated measurement.
