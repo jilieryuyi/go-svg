@@ -1146,3 +1146,13 @@
 - 代码实现：本条仅更新计划，不改变生产代码。
 - 本地运行验证：0%（本轮没有可用的本地仓库执行环境）。
 - CI：按用户要求完全忽略，不纳入状态统计。
+
+
+## DEV-068 — foreignObject clip polygon canonicalization and root viewBox timeout triage (2026-12-22)
+
+- 用户提供的本地命令为 `go test ./... -count=1 -v -timeout 10s`，末尾诊断包含两个 `TestForeignObjectViewportClipResolvesLengthUnits` 顶点顺序差异，以及 `TestRootViewBoxPreserveAspectRatioModesOnNonSquareSurface` 触发 package-level test timeout。
+- 源码定位：foreignObject viewport 与 legacy `clip: rect()` 分别生成同一坐标区域后，经过两次 Sutherland–Hodgman 相交；相交结果的顶点起点受边遍历/重合边影响，几何区域相同但顶点循环起点不稳定。对外绘制 mask 不受顶点起点影响，内部几何回归断言却要求稳定顺序。
+- 修复策略：在最终 surface intersection 后，将输出凸多边形规范化为保持原 viewport 绕序、并以最小 (y,x) 顶点作为起点；不改变坐标、不扩大/缩小裁剪区域，也不改变像素覆盖。
+- timeout 诊断：Go 的 `-timeout` 是整个 package 测试二进制的总时限，不是单个当前子测试的专属时限。10 秒到期时栈顶显示正在运行的 root viewBox 子测试，不能据此认定 preserveAspectRatio 算法自身死循环。该项先记录为验证命令时限问题；必须使用足够的总时限重新区分实际测试失败与总时限中断。
+- 本轮完全不查询、不等待、不分析 CI；本地验证状态独立记录。
+- 状态：根因分析 100%；代码修复待提交；本地聚焦/全量测试未执行；CI 按用户要求忽略。
