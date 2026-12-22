@@ -2574,3 +2574,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 用户执行脚本后确认 `go env GOTMPDIR` 指向新目录，执行全量 Go 测试并回传完整结果。
 - **状态**：自动迁移方案准备 100%；用户执行/编译/测试验证待完成。环境阻塞未解除前不计 SVG 覆盖进度。
 - **CI**：完全忽略。
+### DEV-199 — cmd/pngdiff 与主包同时出现的 Windows 磁盘耗尽（2026-12-22）
+
+- [x] 解析本轮日志：`cmd/pngdiff.test` 在 Windows `link.exe` 阶段无法扩展 `$WORK\b148\pngdiff.test.exe`；根包编译同时无法写入 `$WORK\b001\_pkg_.a`。两个独立构建目标均报告 `There is not enough space on the disk`，确认是 Go 临时工作目录所在卷空间耗尽/配额不足，不是 SVG 代码编译诊断或测试断言失败。
+- [x] 与 DEV-193/196/197/198 对照：属于同一未解除的执行环境阻塞；远端 `main` 仍保留现有源码和测试，不删除 `cmd/pngdiff` 测试、不缩小测试、不调整 SVG 实现。
+- [x] 补充低并行构建策略：在空间充足的本地卷设置 `GOTMPDIR`；必要时将 `GOCACHE` 也迁移到该卷；用 `go test -p 1` 降低多个包并发编译/链接造成的峰值临时空间。`-p 1` 仅降低峰值，不替代足够的总磁盘容量。
+- [ ] 用户执行机先检查 `go env GOCACHE GOTMPDIR`、`[IO.Path]::GetTempPath()` 和 `Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free`；根据实际剩余空间选择卷，不猜测盘符、不自动删除用户数据。
+- [ ] 在有足够空间的卷创建独立目录，并在同一 PowerShell 会话设置 `$env:GOTMPDIR`；如 GOCACHE 所在卷也紧张，再设置 `$env:GOCACHE` 到该卷。确认 `go env GOTMPDIR GOCACHE` 后执行 `go test -p 1 ./... -count=1 -v -timeout 10m`。
+- [ ] 若仍报错，提供设置后的 `go env`、卷剩余空间和完整新日志；仅在确认缓存可重建且确有需要时运行 `go clean -cache -testcache`，不要删除正在运行的 `$WORK`。
+- **状态**：错误分类 100%；源码根因确认 100%（无源码错误证据）；执行机磁盘定位 0%；临时目录/缓存迁移 0%；Go 编译、定向测试、全量测试 0%。本项是环境阻塞，不计入 SVG 协议覆盖率。
+- **工作树**：本增量仅更新开发记录；没有生产代码或测试代码变更。
+- **CI**：按要求完全忽略，不查询、不引用、不作为开发或验收门槛。
