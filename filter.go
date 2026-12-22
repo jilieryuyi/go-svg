@@ -1026,7 +1026,10 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 		for y := deviceScratch.Bounds().Min.Y; y < deviceScratch.Bounds().Max.Y; y++ {
 			for x := deviceScratch.Bounds().Min.X; x < deviceScratch.Bounds().Max.X; x++ {
 				offset := deviceScratch.PixOffset(x, y)
-				if deviceScratch.Pix[offset+3] != 0 {
+				if alpha := deviceScratch.Pix[offset+3]; alpha != 0 {
+					for channel := 0; channel < 3; channel++ {
+						deviceScratch.Pix[offset+channel] = uint8(min(255, uint32(deviceScratch.Pix[offset+channel])*255/uint32(alpha)))
+					}
 					deviceScratch.Pix[offset+3] = 255
 				}
 			}
