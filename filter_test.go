@@ -20874,7 +20874,7 @@ func TestSVGFilterDataURIReleasesDecodedPixelsWhenOutputAllocationFails(t *testi
 	}}}
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
 	ids := map[string]*svgNode{"f": filter}
-	initialPixels := maxTemporarySurfacePixels - 10
+	initialPixels := int64(maxTemporarySurfacePixels) - 10
 	budget := &temporarySurfaceBudget{usedPixels: initialPixels}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 
@@ -50698,7 +50698,7 @@ func TestSVGFilterPositiveFilterResPaintInputAllocationFailureRollsBack(t *testi
 		"x": "5", "y": "5", "width": "5", "height": "5",
 		"fill": "red", "stroke": "blue", "stroke-width": "4",
 	}}
-	initialPixels := maxTemporarySurfacePixels - 2000
+	initialPixels := int64(maxTemporarySurfacePixels) - 2000
 	budget := &temporarySurfaceBudget{
 		usedPixels: initialPixels,
 		viewportWidth: 20, viewportHeight: 20,
@@ -58218,7 +58218,7 @@ func TestSVGConvolveKernelUnitLengthRenderReleasesPartialLatticeOnAllocationFail
 	}}
 	ids := map[string]*svgNode{"f": filter}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
-	initial := maxTemporarySurfacePixels - 16
+	initial := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{usedPixels: initial, filterStack: make(map[string]bool)}
 	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids,
 		make(map[string]bool), make(map[string]bool), budget, "f")
@@ -58249,7 +58249,7 @@ func TestSVGConvolveKernelUnitLengthRenderReleasesPartialLatticeOnAllocationFail
 func TestConvolveKernelUnitLengthAuxiliarySurfaceAllocationRollback(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	t.Run("first lattice surface rejected", func(t *testing.T) {
-		initial := maxTemporarySurfacePixels - 3
+		initial := int64(maxTemporarySurfacePixels) - 3
 		budget := &temporarySurfaceBudget{usedPixels: initial}
 		var releases []func()
 		if _, _, err := allocateFilterPrimitiveAuxiliarySurface(budget, bounds, &releases); !errors.Is(err, ErrTemporaryPixelLimit) {
@@ -58260,7 +58260,7 @@ func TestConvolveKernelUnitLengthAuxiliarySurfaceAllocationRollback(t *testing.T
 		}
 	})
 	t.Run("second lattice surface rejected", func(t *testing.T) {
-		initial := maxTemporarySurfacePixels - 4
+		initial := int64(maxTemporarySurfacePixels) - 4
 		budget := &temporarySurfaceBudget{usedPixels: initial}
 		var releases []func()
 		first, _, err := allocateFilterPrimitiveAuxiliarySurface(budget, bounds, &releases)
