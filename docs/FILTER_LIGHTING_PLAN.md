@@ -1,3 +1,11 @@
+## L10 — Lighting pipeline regression repair (2026-12-22)
+
+- Consolidated render regressions in `filter_test.go`; no additional test files.
+- The non-uniform-alpha end-to-end fixture now uses adjacent per-column opacity values so its height-field gradient is explicit and independent of Gradient paint behavior.
+- Rotated/sheared Specular Lighting tests now assert SVG's specular output alpha (`max(R,G,B)`), while Diffuse Lighting remains opaque. This fixes incorrect test expectations without weakening region clipping assertions.
+- **Status:** source/test correction committed; focused/full execution and independent-renderer comparison remain unverified. Do not mark L1-L5 accepted.
+- **Next:** run focused lighting cases; inspect SourceGraphic alpha and lattice normal values if the diffuse regression remains flat, then continue light-source, affine-boundary and allocation-cleanup acceptance.
+
 # SVG Filter Lighting Implementation Plan
 
 ## Goal and scope
