@@ -4140,7 +4140,7 @@ func TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions(t *testing.T)
 func TestUseReferencedSVGStylesheetDimensionsAndViewportClipping(t *testing.T) {
  render:=func(style,use string)*image.RGBA{
   src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"><style>`+style+`</style>
-   <defs><svg id="referenced-svg" viewBox="0 0 100 60" overflow="hidden"><rect width="100" height="60" fill="red"/></svg></defs>`+use+`</svg>`)
+   <defs><svg id="referenced-svg" viewBox="0 0 100 60" preserveAspectRatio="none" overflow="hidden"><rect width="100" height="60" fill="red"/></svg></defs>`+use+`</svg>`)
   img,err:=Render(src,Options{Width:100,Height:60});if err!=nil{t.Fatalf("Render(): %v",err)};return img
  }
  got:=render(`.use-size { width:var(--instance-width);height:var(--instance-height) }`,
@@ -4155,7 +4155,7 @@ func TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds(t *testing.T) {
  parseCase:=func(width,height string)(*svgNode,map[string]*svgNode){
   src:=`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
    <style>.use-size { width:var(--instance-width);height:var(--instance-height) }</style>
-   <defs><svg id="bounds-target" viewBox="0 0 100 60" overflow="hidden"><rect x="-10" y="-10" width="120" height="80" fill="red"/></svg></defs>
+   <defs><svg id="bounds-target" viewBox="0 0 100 60" preserveAspectRatio="none" overflow="hidden"><rect x="-10" y="-10" width="120" height="80" fill="red"/></svg></defs>
    <use class="use-size" href="#bounds-target" x="10" y="10" width="20" height="20" style="--instance-width:`+width+`;--instance-height:`+height+`"/>
   </svg>`
   root,err:=parseSVG(strings.NewReader(src));if err!=nil{t.Fatalf("parseSVG(): %v",err)}
@@ -4170,7 +4170,7 @@ func TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds(t *testing.T) {
  }
  img,err:=Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
   <style>.use-size { width:var(--instance-width);height:var(--instance-height) }</style>
-  <defs><svg id="bounds-target" viewBox="0 0 100 60" overflow="hidden"><rect x="-10" y="-10" width="120" height="80" fill="red"/></svg></defs>
+  <defs><svg id="bounds-target" viewBox="0 0 100 60" preserveAspectRatio="none" overflow="hidden"><rect x="-10" y="-10" width="120" height="80" fill="red"/></svg></defs>
   <use class="use-size" href="#bounds-target" x="10" y="10" width="20" height="20" style="--instance-width:40px;--instance-height:30px"/>
  </svg>`),Options{Width:100,Height:60})
  if err!=nil{t.Fatalf("Render(): %v",err)}
