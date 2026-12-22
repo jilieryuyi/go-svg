@@ -2156,3 +2156,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 1. Run `TestNestedUseReferencedSVGSliceOverflowComposesSymbolViewport` alone and verify the corrected y-range makes (12,17) painted for both viewport policies while outside samples still distinguish the clips.
 2. Run `TestRotatedScaledNestedUseSliceClipPathsAcrossVerticalAlignments` alone with a 60-second timeout. If slow, profile the repeated render and 4×4 clip coverage loops before changing production code.
 3. Continue nested use viewport / clip-path intersection conformance based on isolated failures.
+
+
+## Follow-up checkpoint — feImage nested viewport fixture expansion (2026-12-22)
+
+- The prior inner-SVG fixture still failed to distinguish visible/hidden. It placed a narrow source rectangle on the nested viewport's horizontal span and did not provide robust coverage across both axes after the referenced Symbol's viewBox mapping and feImage raster transform.
+- Reworked both existing feImage tests to use a centered nested viewport (`x=0.5`, `y=0.5`, `width=1`, `height=1`) within a 2×2 Symbol viewBox, with `preserveAspectRatio=none` on the Symbol. The nested SVG paints a deliberately oversized rectangle (`x=-10`, `y=-10`, `width=20`, `height=20`). Thus `overflow:hidden` can only paint the central 1×1 viewport while `overflow:visible` can reach the surrounding area still inside the Symbol and feImage output region. The fixture now exercises unambiguous two-dimensional overflow rather than a marginal edge case.
+- The same source geometry is used for ancestor/sibling selector matching and cascade-precedence assertions; no additional test files were created.
+- `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` still appears in a package-wide `-timeout 10s` panic at 0s. The timeout is package-global; this output cannot establish an isolated hang. Preserve the affine coverage and validate separately with a longer timeout. Do not reduce assertions or alter convolution semantics based only on this stack.
+- Validation: code and fixture reviewed statically; no Go test execution available in this workflow. CI intentionally ignored.
