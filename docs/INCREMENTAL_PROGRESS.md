@@ -4095,3 +4095,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19291 (SHA `8bb1b601`) remains `in_progress` in the Test step; Vet has not started and job logs endpoint currently returns NOT_FOUND, so no diagnosis or pass can be claimed.
 - Run #19292 (SHA `3d5a12b8`) was cancelled when the newer run entered the workflow concurrency queue. Its DEV-044 test has not been independently validated by CI.
 - Queue handling: Run #19293 is the exact-HEAD validation target for DEV-045. Avoid another source push until this run starts/completes unless a verified code defect requires correction; CI failures do not stop planned development, but should be triaged from diagnostics before the next patch.
+
+ 
+## 2026-12-22 — DEV-046：Run #19291 失败日志完整检查
+
+- Run #19291 / ID `50929534921` / SHA `8bb1b6014e1e78fc7a0cb5a83a2618dd963c065c` 已结束：Test **failure**，Vet **success**；Test 约 244.6 秒。诊断 artifact：`go-ci-diagnostics`，ID `17494555329`。
+- Filter/Background 相关失败并非单一采样测试：filterRes BackgroundImage/Alpha 有 0x2b 红通道残留与 alpha 187/192 偏差；nested SVG affine scope、feImage failure rollback、narrow nested region snapshot publication、nested viewport Pattern-content stale BackgroundImage、旋转/错切 Pattern 背景、Lighting 背景输入均失败。
+- 还存在大量跨模块失败（CSS URL tokenizer、URI identity、rounded-rect/pathLength、nested use/viewBox、XML markup literal 等），不能把整轮 CI 归因于 DEV-043/044/045，也不能用这一轮判定 DEV-045 的测试状态，因为该 SHA 是 DEV-043 的提交。
+- 代码追踪确认 filterRes context 的 `rasterToUser` 在 geometry 路径中实际持有完整 raster→device 矩阵；`resampleFilterSurfaceToRaster` 与 `makeBackgroundAlphaRasterSurface` 都以像素中心逆采样并 clamp 到 device surface 边界。当前证据不足以将错误归因于这两个采样函数本身。
+- 进一步发现需要优先核对的状态边界：`renderNodeContent` 中 `pushBackgroundScope`、`seedCurrentBackgroundScope`、`pushBackgroundSnapshot` 与 `renderNodeWithBackgroundCapture` 的嵌套提交/回滚顺序。尤其是窄内层 Background region 失败，说明 snapshot 的区域范围或提交生命周期可能比单纯 filterRes 像素映射更靠近根因。
+- DEV-045 的 Run #19293（SHA `47d906e37ea79f3a42e4e2c07fea18cfa491d25b`）仍 pending、无 job；尚不能报告 DEV-045 CI 结果。本轮没有本地 Go 测试执行，也没有提交未经验证的生产代码修改。
+- DEV-046：失败日志分层 100%；采样函数路径审查 100%；背景 scope/snapshot 根因 25%；修复及回归 0%。
