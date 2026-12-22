@@ -225,3 +225,13 @@ Last updated: 2026-12-22
 - 修复：`background_filter_inputs.go` 新增 `nearestBackgroundNewFrameIn(*backgroundContext)`，现有 budget 入口委托给它；`engine.go` 的 snapshot 发布逻辑改用 frame-chain 入口。
 - 提交：`ccd80897f6ea6c5b40e816e6666475e4e34792a3`、`799e3826acc924ecc0074cf545db9c20572d4ea1`。
 - 未在本环境运行 Go build/test；编译错误的类型不匹配已从源代码层面修正，但尚无构建通过结论。CI 忽略。
+
+
+## DEV-090 update — feImage instance 声明缺失
+
+- 构建报错：`filter.go:2109/2122/2128 undefined: instance`。
+- 根因：前一轮将 feImage 的 `instance := target` 改为始终 clone，但没有在 clone 之前声明实例变量，导致随后的赋值、闭包和 renderNode 参数均引用未声明标识符。
+- 修复：在 clone 之前增加 `var instance *svgNode`，随后由 `instance = &clone` 统一指向引用实例。
+- engine.go：当前 main 中旧调用 `nearestBackgroundNewFrame(snapshot.parent)` 已不存在；`publishCurrentBackgroundSnapshot` 使用 `nearestBackgroundNewFrameIn(snapshot.parent)`。用户报告的 engine.go 错误很可能来自未同步到提交 `799e382` 的 checkout。
+- 提交：`a7dc0950184b268dde7aa8c9516c41ba818a9044`。
+- 验证：本轮未运行 Go 编译/测试；仅静态核对当前 main 中相关调用和变量声明，不宣称构建通过。
