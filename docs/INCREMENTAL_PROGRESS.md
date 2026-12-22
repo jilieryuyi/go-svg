@@ -4584,3 +4584,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Current embedded-SVG line-break diagnostic appends offending byte and payload offset. User report still shows the old bare message, indicating a likely checkout/revision mismatch; verify commit `3debda2` or newer before changing the same code again.
 - Go `-timeout 10s` is process-wide. The test reported as running for `0s` may simply be the test active when the whole package exceeded 10s; it is not proof of an isolated hang.
 - Next: run the decode, XML-attribute preflight, and rotated/skewed render tests individually with `-timeout 60s`; capture exact HEAD and new byte/offset diagnostics if still failing. No new production patch made pending a current-head reproduction. Tests not run here; CI ignored.
+
+
+## 2026-12-22 — current-main feImage error path verified
+
+- Inspected current source blobs: `image_element.go` `8aba9ce6411027a521b19b8ea2dd2aea54570373`; `filter.go` `c9d1c5e0086e7356b05e553204cc10d414e67671`.
+- Embedded SVG CR/LF validation reports offending byte and offset. The only remaining bare line-break error in `image_element.go` is in the non-SVG raster image branch. `filter.go` dispatches `image/svg+xml` to the embedded-document validator. Thus the bare error in the latest rotated/skewed report does not match the inspected `main` code; request exact failing checkout HEAD and diff instead of weakening validation.
+- The tiny decode test is a 2:1 SVG decoded for 1x1 and current code caps the intermediate at 2x1; the test checks this and releases the temporary pixel budget. `-timeout 10s` is package-process-wide, and `(0s)` does not prove the named test independently timed out.
+- No code changes because no current-main defect is reproducible from the supplied report. Tests not run here. Next: compare local HEAD/diff and isolate tests with 60s; run full suite with a realistic global timeout. CI ignored.
