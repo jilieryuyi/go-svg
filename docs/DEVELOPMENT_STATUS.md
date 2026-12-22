@@ -740,3 +740,10 @@ Last updated: 2026-12-22
 - Fixed the KUL edge-mode expected pixel: `wrap` and `mirror` correctly produced opaque gray values 10 and 30, but the test mistakenly set expected alpha equal to the gray channel. Expected alpha is now 255; RGB semantics remain unchanged.
 - The spatial paint-server pattern test's supplied timeout stack reports `(0s)` as the package-wide 10s alarm fires. This is not evidence of a pattern rendering deadlock; isolated execution with a longer timeout is required.
 - No production implementation changed. Focused/full Go tests are pending due to the lack of a local checkout; CI ignored.
+
+
+## DEV-160 — Repeated KUL report and mixed-unit Pattern timeout (2026-12-22)
+
+- The repeated KUL error text is from the pre-fix assertion: current `main` expects `color.RGBA{R: tc.want, G: tc.want, B: tc.want, A: 255}` and says `want opaque channel`. The reported `want channel` / gray-valued alpha means the tested checkout has not incorporated commit `a54b1353c8b187eab598921bb2f4f138b2937a12`.
+- Inspected the mixed-unit Pattern fixture and contextual tile builder. It creates a single 2×4 tile from two solid user-space rectangles; no recursive Pattern dependency is present in the fixture. The timeout alarm header alone does not identify which renderer frame is consuming time.
+- No production change is justified without an isolated reproduction and the complete running-goroutine stack. Tests remain pending; CI ignored.
