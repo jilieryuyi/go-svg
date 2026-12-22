@@ -1376,3 +1376,19 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Production commit: `292ccf10cc8a27ba110b7dce64679849d4121435`.
 - Plan follow-up commit: `e3d2ce91efb1d20b145d7ceb7da1a6dceeaedb9a`.
 - Validation: no Go compiler or tests executed in this environment. The reported build error is addressed structurally, but must be confirmed with a local focused test. Then run the three DEV-239 pixel tests and sibling/mixed-unit clip tests. CI remains ignored.
+
+
+## DEV-240 — mixed-unit ClipPath failure triage and fixture correction — 2026-12-23
+
+- User reported 2,100 failures; latest examples were `TestUseSiblingInstancesIsolateMixedUnitHostClips/second_instance_intersection`, `TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms/middle_rotated_instance`, and `TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping`.
+- Static coordinate audit found test-oracle inconsistencies, not yet evidence of a production renderer defect:
+  - In the sibling test, second host clip x=21 was translated by use x=14 and host transform x=1, putting the clip around x=38..46 while the referenced target is around x=22..31. The asserted visible pixel at x=24 could not be in that intersection. Changed the second clip's local x to 6 and moved the two positive sample points to pixels inside the intended intersections.
+  - In the non-commuting test, the middle host clip x=23 was itself translated by x=18, moving it away from the target; changed its local x to 5 so both are expressed in the same host coordinate system.
+  - In the nested SVG equivalence fixture, the reference moved the referenced SVG's x/y onto an ancestor `<g>` that owns the clip, and enlarged host clip widths 19/18 to 28/27. This changed which element owns the clip and its coordinate system. Restored clip ownership to the `<g>` representing the `<use>` host, retained x/y on the referenced `<svg>`, and made reference host clip dimensions match the combined source.
+- Test-only commits: `8b6c6b6a17349f2b344f654a75380eed24d61c67` and `b12208dcb79769632b5aa887f722d514955b5d82`.
+- Production `engine.go` was not changed in this triage; DEV-239 remains unaccepted until runtime tests establish the behavior.
+- Validation has not been run here. Required focused command:
+  ```sh
+  go test . -run '^(TestUseSiblingInstancesIsolateMixedUnitHostClips|TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms|TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping|TestUseThreeSiblingInstancesPreserveRepeatedAndDistinctMixedUnitClips|TestUseTransformListOrderPreservesMixedUnitClipGeometry|TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection)$' -count=1 -v -timeout 180s
+  ```
+- If focused tests pass, run serial full suite `go test -p 1 ./... -count=1 -timeout 10m`. Do not infer that all 2,100 failures are fixed from three fixture corrections. CI is ignored.
