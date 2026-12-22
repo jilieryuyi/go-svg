@@ -4252,3 +4252,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 未新增测试文件，未改生产实现。该测试补齐了 ellipse 语义的端到端验收证据，不代表整个 Shape 章节已完成。
 - 代码提交：`56ce0b34228761cafa135f16363d8b0dd83e5077`。精确 SHA 的 Go Test/Vet 尚未取得结果；不得视为通过。
 - 当前 CI 队列仍有 Run #19306（旧 SHA `684a6b57...`）pending / job queued；本次代码提交应触发新的 Go workflow，待 run 创建后核对精确 SHA。
+
+
+## DEV-059 — SVG 1.1 / SVG 2 ellipse radii version split（2026-12-22）
+
+- 发现并修复一个可达的跨版本语义缺陷：原 ellipse 半径 used-value helper 无条件使用 SVG 2 的 auto 复制规则；SVG 1.1 下 rx/ry 缺失应保持零初始值，且 SVG 1.1 不接受 rx/ry 的 auto presentation-attribute 值。
+- 在 `svgNode` 增加兼容版本字段，`Render` 解析文档后递归赋予 `Options.SVGVersion`；geometry CSS 属性判定在 SVG 1.1 禁止 rx/ry CSS geometry-property 分支，presentation-attribute 分支拒绝 auto。
+- 新增版本感知的 ellipse radius resolver：SVG 2 保留 auto 互相回退；SVG 1.1 分别解析两个轴，缺失/无效轴为零。bounds、几何分析与绘制三个调用点统一使用同一版本感知 helper。
+- 同文件 `svg2image_test.go` 新增 SVG 1.1 回归：auto rx、缺失 rx、缺失 ry 均不绘制；已有 SVG 2 测试覆盖单轴 auto/负值复制、双轴 auto 和双轴缺省。
+- 代码提交：`fa9fc344`（node version / CSS property gate）、`ef542f9c`（Render version propagation）、`2ca9566f`（SVG 1.1 regression）、`1ba878d1`（SVG 1.1 ellipse zero initial values）、`e70b67dd`（omitted-axis cases）。这些提交位于 main，必须以最新完整 SHA 的 CI 为准。
+- 验证状态：此前 #19307/#19308/#19309/#19310 多次被更新提交取消；#19306 仍 pending，未执行。当前最新代码仍未获得真实 Go Test/Vet 通过证据。禁止将提交成功或 workflow 创建等同于测试通过。
