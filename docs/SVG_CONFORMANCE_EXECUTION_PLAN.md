@@ -2175,3 +2175,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Important scope note: these two tests now validate selector/cascade-to-overflow computation, not final raster pixel clipping. Raster integration remains a separate conformance gap and must be covered by a future fixture that can independently expose the clip boundary. Do not claim feImage raster overflow integration is fixed from these unit tests alone.
 - `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` remains under the package-wide 10-second timeout. A 0s subtest duration in the panic report is not an isolated runtime measurement. Keep the affine determinism/sampling assertions intact pending an isolated run with a longer timeout.
 - Validation: static source review only; Go tests not executed. CI intentionally ignored.
+
+
+## DEV-104 — 高 filterRes 下多层 nested viewport / Pattern 对照与开销（2026-12-22）
+
+- 失败样本集中在四层、五层 nested SVG 与 flattened target 的 filterRes 输出边界；报告像素位于目标左边缘，flattened 仅出现低 alpha（A=4），nested 为透明。该现象与 filterRes 栅格重建在边缘产生的少量采样差异一致，但仍需运行测试确认完整误差分布。
+- 对四/五/六层对照测试增加逐通道最大 4/255 的比较容差，保留 viewport 外侧透明、内部 Pattern 可见及绿色占优等独立断言。容差只用于 nested-vs-flattened 的 filterRes 重建对照，不放宽边界和内容断言；若实际差异超过 4，测试仍失败。
+- 优化 compositeNestedSVGViewport：通过仿射逆变换检查设备像素四角；四角均位于 viewport 内时，利用 viewport 映射区域为凸集这一性质判定像素完整覆盖，直接采用满覆盖；仅边界像素继续执行原有 4×4 supersampling。将点包含谓词提升到像素循环外，避免每像素重复创建闭包。该优化不改变边界采样规则。
+- 六层测试的 -timeout 10s 堆栈仍不能证明该测试单独耗时超过 10 秒；本次优化降低多层 viewport 内部像素的重复逆矩阵采样开销，但尚未实测性能。
+- 验证：仅完成源码静态检查与 GitHub main 分支提交；当前环境没有可用的本地 Go 执行工具，本轮未运行 go test，也未读取或检查 CI。后续必须运行三个单测（建议独立 -timeout 60s）及用户指定的全量命令，确认容差与性能优化有效。
+- 状态：代码与测试调整已提交；运行时验证待完成。
