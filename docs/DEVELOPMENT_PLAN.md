@@ -2799,3 +2799,15 @@ CI is fully ignored and is not a validation gate.
 - [x] 用户已独立运行 TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace，0.01s 通过；排除该用例自身稳定超时。
 - **规范约束**：in 不做 color-interpolation-filters 转换；in2 按属性值转换为 linearRGB 或 sRGB。不得将双输入转换引入实现。
 - **CI**：完全忽略。
+
+
+## DEV-229 — feDisplacementMap sRGB retry 像素不更新的分层隔离（2026-12-23）
+
+- [x] 接收用户对两个校准后故障注入用例的独立结果：map 辅助面分配失败后的 sRGB retry 返回 nil，但像素仍为原始蓝色 B=0x47；output 分配失败后的 sRGB retry 同样返回 nil，但像素仍为原始蓝色 B=0x43。两项像素断言均失败，问题仍然存在。
+- [x] 静态追踪 applySVGFilter：SourceGraphic 由 invocation 持有；in 与 in2 均按名称查找 SourceGraphic；sRGB 不分配 map 转换面；displacement output 分配后由 commitPrimitiveWithFloatDeclaredRegion 更新 invocation.current；最终通过 compositeSVGFilterDeviceSurface 合成。静态路径没有发现可直接证明根因的错误，不据此修改生产算法。
+- [x] 在既有 filter_test.go 增加 TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite，分别断言直接 renderNode SourceGraphic、scale=0 displacement sampler、最终 device compositor 三个独立阶段均产生 opaque red。该测试用于区分底层绘制/采样/合成与 applySVGFilter 的 invocation/region 编排。
+- [ ] 用户执行新分层测试，确认三个独立阶段是否通过；若失败，按第一个失败阶段定位；若通过，继续在 applySVGFilter 的 SourceGraphic 初始化、primitive region、CURRENT commit、最终 composite 之间增加最小化隔离断言。
+- [ ] 两条故障注入测试均须在 sRGB retry 后将像素更新为 opaque red，同时保留预算回滚、filterStack 清理、失败时 dst 不变断言。
+- [ ] 定位并修复真实生产根因后，重新运行三条定向测试；之后按用户环境条件执行根包及全量测试。没有运行证据前不标记通过。
+- **状态**：用户复现确认 2/2 像素断言失败；调用链静态追踪 100%；分层回归测试已提交；分层运行验证 0%；生产根因定位/修复 0%；协议覆盖率不增加。
+- **CI**：按用户要求完全忽略，不查询、不引用、不作为开发或验收门槛。
