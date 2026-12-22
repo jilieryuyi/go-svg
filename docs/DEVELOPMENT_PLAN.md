@@ -1323,9 +1323,9 @@ CI is fully ignored and is not a validation gate.
 - `TestSVGNegativeCSSCornerRadiiAreIgnoredByCascade/invalid_important_inline_rx_permits_important_stylesheet_declaration`: the 10-second package-wide alarm fires as the subtest starts; isolate it before diagnosing a cascade defect.
 
 ### Work plan
-- [ ] Correct only the test matrix expectations to match SVG 2: ellipse XML rx/ry are true; use CSS x/y/width/height are false. Keep use XML x/y/width/height true.
-- [ ] Add a short standards note beside the matrix to preserve the distinction between CSS geometry applicability and XML presentation-attribute applicability.
-- [ ] Audit the invalid-important inline declaration path: invalid CSS declarations must be discarded before importance comparison so a valid important stylesheet declaration can win.
+- [x] Correct only the test matrix expectations to match SVG 2: ellipse XML rx/ry are true; use CSS x/y/width/height are false. Keep use XML x/y/width/height true.
+- [x] Add a short standards note beside the matrix to preserve the distinction between CSS geometry applicability and XML presentation-attribute applicability.
+- [x] Audit the invalid-important inline declaration path: `cssDeclarationValue` drops invalid geometry declarations before importance comparison, while `stylesheetPropertyExcludingLayers` filters invalid stylesheet candidates before choosing a winner. The supplied test is already a direct render-equivalence regression; no production cascade change is indicated by the package-wide timeout.: invalid CSS declarations must be discarded before importance comparison so a valid important stylesheet declaration can win.
 - [ ] Run the host matrix and the exact invalid-important subtest independently with a 30-second timeout, then run the full suite with a realistic package-wide timeout when local Go execution is available.
 
 CI remains fully ignored and is not a validation gate.
