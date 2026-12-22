@@ -2803,3 +2803,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Regression tests are grouped in `engine_viewport_test.go`: transformed referenced-SVG slice overflow with use ClipPath; nested inner/outer use ClipPath intersection; rotated/scaled alignments.
 - Commit: `ee579c4`.
 - Status: implementation committed; local tests not run. Targeted tests pending. The 10s timeout remains a package-wide timeout report, not a confirmed per-subtest hang. CI ignored.
+
+
+## DEV-095 — exact fractional filter-region enforcement and test-runtime cleanup (2026-12-22)
+
+- Added exact pixel-center clipping against fractional primitive subregions at filter-result commit. The previous outward-rounded integer rectangle admitted edge pixels beyond a transformed fractional boundary; this caused anisotropic filterRes + shear lighting leakage.
+- Preserved zero-alpha RGB bytes across color-space conversion because an 8-bit linear intermediate cannot reversibly encode arbitrary hidden RGB values. Nonzero-alpha conversion path unchanged.
+- Flattened the small-window morphology deque oracle's nested `t.Run` calls to reduce verbose test harness overhead without reducing combinations or assertions.
+- Regressions remain grouped in `filter_test.go`; no new test file.
+- Commits: `a4ecf14`, `5c1b35d`, `454bea5`.
+- Status: committed, not executed locally. Targeted and full-suite verification pending. `-timeout 10s` is a package-wide process deadline. CI ignored.
