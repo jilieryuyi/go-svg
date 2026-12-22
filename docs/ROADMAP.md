@@ -3331,3 +3331,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - [x] 修复 `filter_test.go` 中 `TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity` 的两处 `color.RGBA` 字面量：将 `R/A: 0xffff` 改为 `R/A: 0xff`。`color.RGBA` 的通道类型为 `uint8`，最大值是 255；`0xffff` 会在编译期溢出。
 - [ ] 等待用户重新运行 `go test ./... -count=1 -v -timeout 10s`，继续处理后续编译或测试失败。
 - 本轮只修复测试数据的类型错误，不改变生产渲染逻辑；未在当前环境运行 Go 编译或测试。
+
+
+## L2656 — DEV-207：Lighting Paint Server 回归预期修正（2026-12-22）
+
+- 复核 TestSVGLightingResolvedPaintServersOverrideFallback 时发现，原测试把 FillPaint / StrokePaint 的整张 filter-region paint-server 栅格与 SourceGraphic 比较。两者语义并不等价：paint-server input 在 filter region 中按目标 computed paint 取样，不应被目标几何的覆盖范围裁成 SourceGraphic；因此几何外像素差异不能证明 href 继承或 fallback 解析错误。
+- 已在现有 filter_test.go 修正测试 oracle：继承式 linearGradient 与其展开后的 stop 定义比较；继承式 Pattern 与其展开后的 pattern 内容比较。两边均使用同一个 Lighting built-in input，且保留 url(#paint) blue fallback 侧与无 fallback 的展开定义侧，从而直接验证已解析 paint server 优先于 fallback。
+- 覆盖 feDiffuseLighting / feSpecularLighting × FillPaint / StrokePaint 四个组合；未新增测试文件，未改生产渲染逻辑。
+- **状态**：测试 oracle 修正已提交（8672f9e751c08be7a06b93005e23ce1c8e7268b6）；本环境无法运行 Go 命令，定向执行/全量执行/独立渲染器对照均待验证。协议覆盖率不增加。
+- **后续计划**：DEV-207a：执行四个定向子用例并核对输出；DEV-207b：若展开定义仍不一致，记录首个差异像素及 gradient/pattern computed paint、bounds、target matrix 后再定位生产根因；DEV-207c：继续 Lighting 的 SVG 1.1 规范属性、坐标/采样边界及 renderer parity 验收。Pattern + ClipPath/Mask 的耗时问题单独追踪，不根据 10 秒包级超时猜测递归或缓存缺陷。
+- **执行策略**：GitHub Actions / CI 状态、队列、日志和结果全部忽略；后续开发不等待 CI，也不以 CI 结果推进或回退协议覆盖状态。
