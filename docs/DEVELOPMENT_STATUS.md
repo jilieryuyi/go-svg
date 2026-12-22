@@ -660,3 +660,13 @@ Last updated: 2026-12-22
 - [ ] Investigate `TestNestedSVGOverflowClipComposesWithAncestorTransformAndChildClipPath`. Static analysis suggests some child clipPath edges coincide with viewport clip edges and may be antialiased twice; do not alter compositing until pixel-diff evidence confirms this.
 - [ ] Run the objectBoundingBox test separately with a wider timeout. A `0s` entry in the 10s package alarm stack does not establish an isolated test timeout.
 - Status: userSpaceOnUse matrix omission fixed and committed; the remaining two issues require runtime verification/root-cause isolation. CI ignored.
+
+
+## DEV-147 — Correct FilterRes nested-viewport Pattern FillPaint fixtures (2026-12-22)
+
+- Inspected the three-, four-, and five-level regressions: the filter is attached to a `<g>`, while the contextual Pattern was assigned only to its child `<rect>`. The filtered group's computed `fill` therefore remained the initial black paint; a child's explicit fill does not become its parent's FillPaint.
+- Set `fill="url(#contextual)"` on each filtered group so the Pattern is the group's computed FillPaint, retaining the nested/flattened geometry comparison and filterRes coverage.
+- [ ] Run the three focused tests; Go execution is unavailable in this environment.
+- [ ] If the five-level case still hits the 10s package timeout, run it alone with 60s timeout to distinguish render cost from cumulative package time. A `0s` alarm-stack entry does not prove an isolated hang.
+- [ ] Run full regression and inspect remaining failures; CI ignored.
+- Status: test fixture semantics corrected; no runtime result yet and no production Pattern/filter code changed.
