@@ -2089,24 +2089,24 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					clone.name = "svg"
 				}
 				clone.attrs = make(map[string]string, len(target.attrs)+4)
-					for key, value := range target.attrs {
+				for key, value := range target.attrs {
+					clone.attrs[key] = value
+				}
+				for _, key := range []string{"x", "y", "width", "height"} {
+					if value, ok := p.attrs[key]; ok {
 						clone.attrs[key] = value
 					}
-					for _, key := range []string{"x", "y", "width", "height"} {
-						if value, ok := p.attrs[key]; ok {
-							clone.attrs[key] = value
-						}
-					}
-					// feImage owns the viewport-fitting preserveAspectRatio for the
-					// referenced image. Do not let the referenced SVG root's own
-					// default/explicit alignment override the host primitive's
-					// requested meet/slice crop.
-					if value, ok := p.attrs["preserveAspectRatio"]; ok {
-						clone.attrs["preserveAspectRatio"] = value
-					} else {
-						delete(clone.attrs, "preserveAspectRatio")
-					}
-					instance = &clone
+				}
+				// feImage owns the viewport-fitting preserveAspectRatio for the
+				// referenced image. Do not let the referenced SVG root's own
+				// default/explicit alignment override the host primitive's
+				// requested meet/slice crop.
+				if value, ok := p.attrs["preserveAspectRatio"]; ok {
+					clone.attrs["preserveAspectRatio"] = value
+				} else {
+					delete(clone.attrs, "preserveAspectRatio")
+				}
+				instance = &clone
 				if !primitiveRegion.Empty() {
 					rasterImageTransform, transformErr := svgFilterRasterMatrix(invocation.context.rasterSpace, m)
 					if transformErr != nil { return transformErr }
