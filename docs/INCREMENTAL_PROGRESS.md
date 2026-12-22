@@ -4194,3 +4194,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI #19305 暴露 `pattern_test.go:893` 的类型不匹配：`maxTemporarySurfacePixels` 为 `int64`，而 `image.Rect` 接收 `int`。
 - 已修正为 `image.Rect(0, 0, int(maxTemporarySurfacePixels)+1, 1)`，避免改变测试意图，也不会实际分配该矩形的像素内存。
 - 修复提交：`94330f356623d5d7a3d1777c40b9f7674b7216ba`；等待后续 CI 结果。
+
+
+### DEV-054 Background 累积帧借用 surface 清理（2026-12-22）
+
+- 根据 `TestBackgroundSnapshotRestoreWaitsForMixedAccumulateAndNewScopes` 定位到真实问题：Accumulate 帧只借用祖先 surface，原 restore 逻辑仅在本帧拥有 release 回调时才清空 surface，导致作用域退出后残留借用引用。
+- 已修改 restore：拥有者帧仍负责释放资源；所有退出帧都会清空自己的 surface 指针，避免恢复后保留已释放快照的引用。
+- 代码提交：`63053dd67a0d45698fca0802f20d8b11dd86b387`；待 CI 验证，不提前标记完成。
