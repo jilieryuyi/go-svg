@@ -3115,3 +3115,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - DEV-155 assigns a result to the outer `feImage` and consumes it in `feMerge`, preserving cleanup/backdrop invariants.
 - Both Base64 and percent-encoded limit+1 rejection fixtures now use synthetic payloads to avoid building and encoding an unnecessary oversized PNG; they exercise the Base64 decoded-length preflight and bounded percent decoder respectively. Exact-limit acceptance still uses valid PNG fixtures.
 - Runtime validation is pending; no pass claim is made.
+
+
+## L2646 — DEV-192：DisplacementMap affine × filterRes coverage audit (2026-12-22)
+
+- Audited the existing grouped cases in filter_test.go: channel/default validation, partial alpha and unpremultiplied RGB, A-channel coverage, sRGB/linearRGB cascade, bilinear transparent-edge sampling, producer subregions, negative scale, affine transforms, anisotropic fractional filterRes, and viewport crops are represented.
+- Existing TestSVGFilterDisplacementMapAnisotropicFractionalFilterResMatchesOffset combines shear with fractional anisotropic filterRes; TestSVGFilterDisplacementMapComposesTargetTransformThroughRender separately covers non-uniform scale. A single public-Render fixture combining non-uniform/rotated target CTM with anisotropic fractional filterRes is still missing.
+- Next: add that combined regression to the existing filter_test.go and compare against an equivalent feOffset; inspect the raster/primitive vector contract before changing production code. Static source review has not established a production defect.
+- Status: inventory audit complete; combined regression, runtime execution, and renderer comparison pending. No overall SVG coverage percentage is advanced. CI is ignored entirely per user instruction.
