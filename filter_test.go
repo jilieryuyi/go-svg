@@ -65124,3 +65124,38 @@ func TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity(t *testin
 		}
 	}
 }
+
+func TestConvolveKernelUnitLengthIdentityRasterBasisPreservesPixelCenterPhase(t *testing.T) {
+	bounds := image.Rect(0, 0, 8, 2)
+	rasterTransform := matrix{a: 2, d: 2}
+	kernelUnitX, kernelUnitY := 0.5, 0.5
+	effective := matrix{
+		a: rasterTransform.a * kernelUnitX,
+		b: rasterTransform.b * kernelUnitX,
+		c: rasterTransform.c * kernelUnitY,
+		d: rasterTransform.d * kernelUnitY,
+	}
+	if effective != (matrix{a: 1, d: 1}) {
+		t.Fatalf("effective KUL raster basis = %+v, want identity", effective)
+	}
+	lattice, err := newSVGFilterSamplingLatticeAtAnchor(
+		bounds, rasterTransform, kernelUnitX, kernelUnitY,
+		float64(bounds.Min.X)+0.5, float64(bounds.Min.Y)+0.5,
+	)
+	if err != nil {
+		t.Fatalf("create identity raster KUL lattice: %v", err)
+	}
+	if lattice.bounds != bounds {
+		t.Fatalf("identity raster KUL lattice bounds = %v, want %v", lattice.bounds, bounds)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			lx, ly := lattice.rasterToLattice.point(float64(x)+0.5, float64(y)+0.5)
+			if math.Abs(lx-(float64(x)+0.5)) > 1e-9 ||
+				math.Abs(ly-(float64(y)+0.5)) > 1e-9 {
+				t.Fatalf("raster pixel center (%d,%d) maps to lattice (%v,%v), want same center", x, y, lx, ly)
+			}
+		}
+	}
+}
+
