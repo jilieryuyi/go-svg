@@ -59117,7 +59117,7 @@ func TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap(t *testing.
 				<rect width="8" height="5" fill="#804020" opacity="0.5"/>`
 		}
 		filter := `<filter id="f" filterUnits="userSpaceOnUse"
-			x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse"
+			x="2" y="1" width="4" height="3" primitiveUnits="userSpaceOnUse"
 			filterRes="4 3" color-interpolation-filters="sRGB">` + heightSource + `
 			<feDiffuseLighting in="height-map" surfaceScale="3"
 				diffuseConstant="1" lighting-color="#f0c080"
@@ -59601,7 +59601,7 @@ func TestSVGFilterFeImageSymbolCSSOverflowSelectorMatchesPresentationAttribute(t
 		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
 			<style>` + style + `</style>
 			<defs>
-				<symbol id="source" viewBox="0 0 2 1">
+				<symbol id="source" viewBox="0 0 2 2">
 					<rect x="-1" y="0" width="4" height="1" fill="#ff0000"/>
 				</symbol>
 				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
