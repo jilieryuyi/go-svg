@@ -64808,6 +64808,15 @@ func TestSVGFilterLightingSourcePreparationCoversOutputRegion(t *testing.T) {
 		t.Fatalf("prepared surface aliases source pixels: %#v", got)
 	}
 
+	emptyInput := image.NewRGBA(image.Rectangle{})
+	emptyPrepared := prepareSVGFilterLightingSource(emptyInput, output, false)
+	if got := emptyPrepared.Bounds(); got != output {
+		t.Fatalf("empty input prepared bounds = %v, want output bounds %v", got, output)
+	}
+	if got := emptyPrepared.RGBAAt(3, 2); got != (color.RGBA{}) {
+		t.Fatalf("empty input must extend as transparent black, got %#v", got)
+	}
+
 	contained := image.NewRGBA(image.Rect(0, 0, 8, 8))
 	if got := prepareSVGFilterLightingSource(contained, output, false); got != contained {
 		t.Fatal("contained stable input should not allocate a replacement")
