@@ -3056,3 +3056,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Compare the two instances in `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` at the first differing pixel, including context-fill bounds/transform and active viewport before and after each sibling.
 - **Commit:** `8a1f669f1ea959a6e1c77c54fe99a2f30ddcc3d3`.
 - **Status:** targeted bounds correction committed; Go compile/runtime verification pending. CI ignored.
+
+
+## DEV-252 — 修复嵌套 viewport helper 重复声明（2026-12-23）
+
+- [x] 对照 engine.go 两处同名 svgSubtreeHasClippedNestedViewport 定义及全部调用点，确认两者语义不同：DEV-251 版本检查指定根节点的后代（排除根本身）；较早的 Mask surface 预检版本检查整棵树中的嵌套 SVG（根节点仅在其本身是嵌套 SVG 时计入）。
+- [x] 保留 DEV-251 的 svgSubtreeHasClippedNestedViewport 名称和“排除传入根节点”的语义，避免改变 <use> 引用 viewport bounds 判断。
+- [x] 将 Mask surface 预检 helper 改名为 svgTreeHasClippedNestedViewport，更新递归调用及两个 Mask surface 调用点，消除 Go 包级函数重复声明。
+- [x] 不新增测试文件；沿用 use_test.go 的现有嵌套 viewport / Mask 回归测试。
+- [ ] 在精确 main HEAD 执行 go test ./... -count=1 -v -timeout 300s；确认重复声明编译错误消失，再处理运行时失败。
+- 状态：重复声明静态修复完成；Go 编译和测试尚未执行。CI 忽略。
