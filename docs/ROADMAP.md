@@ -3287,3 +3287,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 10 秒 timeout 栈仅显示 testing alarm。forward/unresolved 测试仅渲染基线和两种引用变体，需单独运行并用 60 秒以上 timeout；没有 active renderer 栈时不能推断为死循环。
 - **状态**：源码路径审查完成；生产根因未最终确认；未修改生产代码或测试 oracle；未运行本地 Go 测试。CI 完全忽略。
 - **下一步**：新增/复用同一 filter_test.go 模块的定向诊断，分别断言 filterRes 像素中心映射、stitch tile primitive 坐标、非 stitch 区域交集采样坐标；确认差异来自矩阵、区域裁剪还是颜色空间后再提交最小生产修复。然后独立运行三个用例（timeout 至少 60s），再运行 turbulence 测试组。
+
+
+## DEV-203 — filterRes 最终 primitive fractional edge resampling（2026-12-22）
+
+- 用户报告 `feImage` 的三个回归：filterRes 下 primitive 内部不透明红色在设备像素处被重采样成 alpha 0x90/0x40；非零 viewBox 原点用例内部 alpha=0xc4；非对称 fractional edge + feMerge 用例触发 `-timeout 10s`。
+- 根因：每个 primitive 提交时 `commitPrimitiveWithFloatDeclaredRegion` 正确按 raster pixel center 将声明区域外的样本清零；但最终 `resampleFilterSurfaceToDevice` 对设备像素中心做双线性采样时，仍把 primitive 区域外的透明 raster 样本纳入插值。设备像素中心明明位于最终 primitive 区域内，仍被区域外透明样本稀释 alpha。整数 `primitiveRegion` 不能表达该 fractional boundary。
+- 生产修复：新增 `resampleFilterSurfaceToDeviceWithinFloatRegion`。最终恢复时先将设备像素中心映射到 raster 坐标并严格检查最终 primitive float region；对区域内像素，双线性采样限制在 primitive 区域内有效 raster pixel centers，避免从硬裁剪边缘外的透明样本混合。`compositeSVGFilterRasterSurface` 改用该路径，并传入 `invocation.currentTileFloatRegion`。中间 primitive surfaces 仍按原规则清零区域外样本，不改变后续滤镜输入语义。
+- 测试：在现有 `filter_test.go` 添加 `TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity`，覆盖 37×29 → 16×12 的 fractional 区域，检查区域内边缘像素保持 opaque red、区域外透明。既有三个 public Render 回归用例保留，不放宽断言。
+- 超时：当前日志只显示 testing alarm，缺少 renderer active stack；没有将其归因为死循环或通过改算法掩盖。需独立以 60s/120s timeout 运行。
+- **状态**：生产修复和单元回归已提交；本环境未执行本地 Go 测试、gofmt 或 race；CI 忽略。定向运行和全量运行待用户本地验证。
