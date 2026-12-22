@@ -11630,7 +11630,7 @@ func (b *temporarySurfaceBudget) closePatternContextCache() {
 	b.patternContexts.close()
 	b.patternContexts = nil
 }
-const maxTemporarySurfacePixels int64 = 16 << 20
+const maxTemporarySurfacePixels = 16 << 20
 func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(),error) {
  if b==nil || pixels<0 || b.usedPixels<0 || b.usedPixels>maxTemporarySurfacePixels || pixels>maxTemporarySurfacePixels-b.usedPixels {
   return nil,ErrTemporaryPixelLimit
