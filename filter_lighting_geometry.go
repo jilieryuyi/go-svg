@@ -265,13 +265,13 @@ func prepareSVGFilterLightingSource(src *image.RGBA, outputBounds image.Rectangl
 		return nil
 	}
 	sourceBounds := src.Bounds()
-	if sourceBounds.Empty() || outputBounds.Empty() {
+	if outputBounds.Empty() {
 		if snapshot {
 			return cloneSVGFilterLightingSource(src)
 		}
 		return src
 	}
-	if sourceBounds.Min.X <= outputBounds.Min.X && sourceBounds.Min.Y <= outputBounds.Min.Y &&
+	if !sourceBounds.Empty() && sourceBounds.Min.X <= outputBounds.Min.X && sourceBounds.Min.Y <= outputBounds.Min.Y &&
 		sourceBounds.Max.X >= outputBounds.Max.X && sourceBounds.Max.Y >= outputBounds.Max.Y {
 		if snapshot {
 			return cloneSVGFilterLightingSource(src)
