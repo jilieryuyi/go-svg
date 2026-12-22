@@ -11933,7 +11933,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
 				rootComputedFontSizeWithBudget(n, budget), budget, parent, floatBounds{}, false)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			clipBase, transformErr = multiplyFiniteMatrices(m, targetTransform)
+			clipBase, transformErr := multiplyFiniteMatrices(m, targetTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			if n.name == "use" {
 				usePlacement, placementErr := svgUsePlacementWithViewportOrigin(n,
