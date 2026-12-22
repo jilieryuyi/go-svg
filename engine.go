@@ -395,6 +395,34 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle) 
 	}, nil
 }
 
+
+// publishCurrentBackgroundSnapshot commits a successfully rendered nested
+// accumulate-container snapshot to the enclosing new-scope backdrop. The
+// snapshot is a full copy of the owner at entry, so publication replaces the
+// owner's pixels rather than source-over compositing them a second time.
+func (b *temporarySurfaceBudget) publishCurrentBackgroundSnapshot() {
+	if b == nil || b.background == nil || b.background.surface == nil {
+		return
+	}
+	snapshot := b.background
+	owner := nearestBackgroundNewFrame(snapshot.parent)
+	if owner == nil || owner.surface == nil || owner.surface == snapshot.surface {
+		return
+	}
+	bounds := owner.surface.Bounds().Intersect(snapshot.surface.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if !backgroundPixelInRegion(owner, x, y) {
+				continue
+			}
+			si := snapshot.surface.PixOffset(x, y)
+			di := owner.surface.PixOffset(x, y)
+			copy(owner.surface.Pix[di:di+4], snapshot.surface.Pix[si:si+4])
+		}
+	}
+	owner.generation++
+}
+
 // ensureBackgroundSurface lazily creates the destination-sized canvas
 // owned by the nearest new scope. Filter-input availability is independent of
 // canvas ownership: an unavailable new scope still owns its child-paint buffer.
@@ -13380,6 +13408,60 @@ func normalizeForeignLayoutPolygon(polygon []foreignLayoutPoint, referenceArea2 
 	return ordered
 }
 
+
+// svgPlainUseChainExceedsReferenceLimit cheaply recognizes direct, unstyled
+// use-to-use chains. It is deliberately conservative: if style, conditional
+// processing, or a cycle could change whether a hop is traversed, it leaves
+// the ordinary renderer in charge. The terminal clipPath reference is counted
+// because clipPath remains active while the referenced target is rendered.
+func svgPlainUseChainExceedsReferenceLimit(firstID string, ids map[string]*svgNode,
+	useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) bool {
+	depth := activeSVGReferenceDepth(useStack, clipStack, budget)
+	seen := make(map[string]bool)
+	id := firstID
+	for id != "" {
+		if useStack[id] || seen[id] {
+			return false
+		}
+		target := ids[id]
+		if target == nil {
+			return false
+		}
+		depth++
+		if depth > maxSVGReferenceDepth {
+			return true
+		}
+		seen[id] = true
+		if target.name == "use" {
+			for _, key := range []string{"style", "display", "visibility", "requiredFeatures", "requiredExtensions", "systemLanguage"} {
+				if _, present := target.attrs[key]; present {
+					return false
+				}
+			}
+			href, ok := target.attrs["href"]
+			if !ok {
+				href = target.attrs["xlink:href"]
+			}
+			id = svgNodeLocalFragmentReference(target, href)
+			continue
+		}
+		for _, key := range []string{"style", "display", "visibility", "requiredFeatures", "requiredExtensions", "systemLanguage"} {
+			if _, present := target.attrs[key]; present {
+				return false
+			}
+		}
+		clipID := svgNodeCSSURLReference(target, strings.TrimSpace(nodeProperty(target, "clip-path")))
+		if clipID != "" && !clipStack[clipID] {
+			if clip := ids[clipID]; clip != nil && clip.name == "clipPath" {
+				depth++
+				return depth > maxSVGReferenceDepth
+			}
+		}
+		return false
+	}
+	return false
+}
+
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	// Enter scopes at the content boundary rather than the outer renderNode
 	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
@@ -13486,6 +13568,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	// consumers needs a private, incrementally updated snapshot. The completed
 	// container contribution is published to its enclosing snapshot only once,
 	// after all child-level filters have observed their preceding siblings.
+	backgroundSnapshotActive := false
 	if backgroundFrame != nil && backgroundFrame.mode == enableBackgroundAccumulate &&
 		containerHasDescendantBackgroundFilter(n, ids) && nearestBackgroundNewFrame(budget) != nil {
 		restoreSnapshot, snapshotErr := budget.pushBackgroundSnapshot(dst.Bounds())
@@ -13493,6 +13576,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			return snapshotErr
 		}
 		defer restoreSnapshot()
+		backgroundSnapshotActive = true
 	}
 	drawVisible:=s.visibility!="hidden"&&s.visibility!="collapse"
 	switch n.name {
@@ -13599,6 +13683,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		id:=svgNodeLocalFragmentReference(n, href)
 		target:=ids[id]
 		if id!="" && target!=nil && !useStack[id] {
+			if svgPlainUseChainExceedsReferenceLimit(id, ids, useStack, clipStack, budget) {
+				return ErrDocumentTooComplex
+			}
 			if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 			parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
@@ -13827,6 +13914,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if err := renderNodeWithBackgroundCapture(dst, child, childStyle, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
 			return err
 		}
+	}
+	if backgroundSnapshotActive {
+		budget.publishCurrentBackgroundSnapshot()
 	}
 	return nil
 }
