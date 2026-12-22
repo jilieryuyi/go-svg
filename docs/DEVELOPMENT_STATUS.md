@@ -1123,3 +1123,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
   go test . -run '^TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition$' -count=1 -v -timeout 2m
   go test . -run '^TestSVGFilterPositiveFilterResPatternSixLevelNestedViewportComposition$' -count=1 -v -timeout 2m
 - 本轮未运行 Go 测试，未修改生产代码/测试断言；修复与运行验证均为 0%，协议覆盖率不变。CI 完全忽略。
+
+
+## DEV-225 update — 2026-12-23
+- Current main HEAD: `b4ada16d903dd8fac1a1d6203b9a8ec493a8c5cc`.
+- SVG 1.1 §15.8.4 defines `feSpotLight limitingConeAngle` as an unrestricted `<number>`; it does not define a 0–180 range.
+- Removed the parser and runtime range restrictions. Finite angles are reduced modulo 360 before radians conversion; non-finite values remain invalid.
+- Added grouped regressions in existing `filter_test.go` for negative, >180, periodic-equivalent and extreme finite angles, plus NaN rejection. No new test file.
+- Commits: parser `ac19906c59d69166e19da507a88bd22286ef2b12`; geometry `6c0f84a2e19368867209a475e5d1ecf946a31bf5`; tests `b4ada16d903dd8fac1a1d6203b9a8ec493a8c5cc`.
+- Source and regression authoring are committed. No local gofmt/build/test or independent renderer comparison was executed in this environment; runtime validation remains pending and no protocol acceptance/coverage increase is claimed.
+- Next: run the focused test command recorded in `docs/DEVELOPMENT_PLAN.md`, then continue the SVG 1.1 Lighting clause audit. CI is ignored completely.
