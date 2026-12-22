@@ -5832,3 +5832,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 已检查 main 的 `engine.go` clip 分支：userSpaceOnUse 路径当前组合父矩阵、host transform 和 use supplemental placement，再独立栅格化 clip mask 并与目标图层相交。下一步必须先确认进入 renderNode 时的矩阵是否已经包含其中任一变换，以及 renderNodeContent 绘制实例时的矩阵顺序；在确认前不继续叠加矩阵补丁。
 - 测试继续集中在 `use_test.go`，不新增测试文件。计划：追踪矩阵入口和实际绘制链 → 在现有测试区增加窄范围诊断 → 修复共享矩阵构造 → 定向验证三项失败及相邻 sibling/transform/mixed-unit 用例 → 包级和全量测试。
 - 状态：问题簇与计划已记录；根因待证；本轮未修改生产代码或测试；当前环境未执行 Go 测试。SVG 协议 100% 覆盖目标未变；CI 忽略。
+
+
+## DEV-242 根因修复 — userSpaceOnUse clip 禁止重复应用 host transform / use x/y（2026-12-23）
+
+- 根因已定位：提交 `94e1fe8` 曾正确将 userSpaceOnUse host clip 的矩阵设为入口父矩阵 `m`；后续 `a15e8d3` 为统一 placement helper，又把 host transform 和 <use> x/y 加回 clip 矩阵，导致裁剪几何重复偏移。
+- 像素证据：第一个用例 clip 从 x=2 开始，host use 的 x=2 被重复叠加后从 x=4 开始，因此 (2,3) 错误透明；第二实例 clip 的 x=21 再叠加 use x=16 后移出画布；混合单位第二实例同属此问题。
+- 已在 `engine.go` 恢复 userSpaceOnUse（含默认值）分支 `clipBase = m`。objectBoundingBox 的 bounds/transform 分支未改；普通 <use> 绘制仍在 `renderNodeContent` 中应用 host transform 与 x/y 一次。
+- 生产代码提交：`122354c410325d2698b59676eff4f5b103cf458c`。
+- 状态：根因定位完成、生产修复已提交；Go 测试尚未在本环境执行，故不能标记验证完成。下一步在该提交上运行用户报告的三个测试、非交换 host transform 混合单位测试、相邻 sibling 用例、包级测试和全量测试。测试仍集中于 `use_test.go`；忽略 CI。
