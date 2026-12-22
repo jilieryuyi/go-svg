@@ -5166,3 +5166,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - ConvolveMatrix：当前 10 秒 panic 堆栈只显示 testing 包级 alarm，没有卷积内部调用栈。独立 60 秒测试是下一步诊断依据，不贸然更改 affine lattice。
 - 验证：当前环境无法运行 Go 测试；不声称通过。CI 按用户要求忽略。
 - 状态：生产代码与回归测试已提交；Focused/full test 待运行；SVG 协议整体覆盖率尚未验收。
+
+
+## 2026-12-22 — DEV-154：修正 FilterRes 嵌套视口 Pattern 测试夹具
+
+- 定位：前两个失败用例将 filter 设置在 `<g>`，却只在子 `<rect>` 上设置 `fill="url(#contextual)"`。`feOffset in="FillPaint"` 读取被过滤元素 `<g>` 自身的 computed fill，不会读取子元素的 fill；因此 `<g>` 的 FillPaint 是默认黑色，日志中的不透明黑像素符合该夹具实际表达的语义。
+- 修复：为前两个用例的被过滤 `<g>` 设置 `fill="url(#contextual)"`，与第三个用例一致。子元素仍保留自己的 Pattern fill。
+- 保留：nested/flattened 全图比较、lime-dominant 内部像素断言、视口外部透明断言均未删除或放宽；本项不改生产 Renderer。
+- 超时：第三个用例的 10 秒 panic 堆栈被截断，当前无法区分全包累计耗时与该用例本身较慢。下一步单独以 60 秒运行；若仍超时，采集完整 goroutine 栈后再定位 contextual Pattern 构建/采样。
+- 验证：本环境未执行 Go 测试；不声称通过。CI 按用户要求忽略。
+- 状态：测试夹具修复已提交；focused/full test 待运行；SVG 协议整体覆盖率不变。
