@@ -4912,3 +4912,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 生产代码未改动，测试仍在既有 `filter_test.go`，无新文件。
 - 验证状态：静态核对，未运行 Go tests；不宣称通过。忽略 CI。
 - 计划状态：零 Alpha 中间值测试预期修正已提交；大矩阵独立运行待验证。
+
+
+## 2026-12-22 — DEV-100：重构 feImage Symbol overflow 可观测测试夹具
+
+- 根因：之前测试直接比较 Symbol 根 viewport 的 overflow visible/hidden，但 Symbol viewport 与 feImage primitive output subregion 重合。即使 visible 允许内容溢出 Symbol viewport，feImage primitive 最终仍会按同一 subregion 裁剪，因此最终像素必然相同；单纯扩大 viewBox letterbox 无法解决这个观测问题。
+- 修复：在 Symbol 内增加更小的 nested SVG viewport。其 overflow 内容可以进入外层 Symbol viewport 内的像素，且这些像素仍位于 feImage primitive subregion 中，因此 visible/hidden 可区分。
+- 选择器覆盖：改为通过原始 Symbol ancestry 匹配 nested SVG，覆盖 direct ancestor、ancestor-descendant、nth-of-type、last-of-type 与负向选择器；cascade 覆盖 presentation attribute、stylesheet、specificity、source order、inline style。
+- ConvolveMatrix：当前 10 秒 panic 是包级测试计时器，目标用例显示 0s；未证明该用例独立慢或死锁。暂不修改卷积算法，要求单独使用 60s timeout 验证。
+- 文件组织：继续使用既有 filter_test.go，没有新增测试文件；本轮无生产代码修改。
+- 验证状态：静态检查，未执行 Go 测试；不宣称通过。CI 按要求忽略。
+- 计划状态：feImage overflow fixture 根因与修正已提交；ConvolveMatrix 独立耗时确认待执行。
