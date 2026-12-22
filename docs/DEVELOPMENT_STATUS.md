@@ -1054,3 +1054,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - main 提交：a147e017341b0bf9dc64dff97f65275957d42747。
 - 尚未运行 Go 编译或测试；修复提交不代表测试通过。下一步先执行根包编译，再运行全量测试并处理后续首错。
 - **进度**：根因定位 100%；语法修复 100%；编译验证 0%；测试运行 0%；SVG 协议覆盖率暂不变。CI 完全忽略。
+
+## DEV-208 — 本地源码版本与 Windows 临时磁盘问题（2026-12-22）
+
+- 再次读取 GitHub main 的 `filter.go`，确认该处现为 `}` 与 `width, height := ...` 两个独立行。用户日志仍指向旧行号/旧语句形态，优先排查本地工作区是否同步到最新 main，而不是重复改远端源码。
+- 同一日志另有 `link.exe: resize output file failed: truncate $WORK...: There is not enough space on the disk.`，属于独立的 Windows 临时磁盘不足，发生于 `pngdiff.test.exe` 链接阶段。
+- 当前远端源码复核与问题分类完成；本地仓库版本、磁盘空间恢复、编译和测试均未验证。没有将任何测试标记为通过，协议覆盖率不变。
+- 建议测试机先 `git status -sb`、`git log -1 --oneline`，确认在 main 并 `git pull --ff-only origin main`；再检查 `filter.go` 对应代码。之后检查 `go env GOCACHE GOTMPDIR`、`[IO.Path]::GetTempPath()` 与 `Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free`，释放系统盘空间或把 `GOTMPDIR`/`GOCACHE` 指向空间充足的磁盘。
+- CI 完全忽略。
