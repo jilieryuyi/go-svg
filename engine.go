@@ -13149,10 +13149,6 @@ func svgUseGeometryAttribute(n *svgNode, key string) string {
 	return svgGeometryProperty(n, key)
 }
 
-// svgUseSupplementalTransform resolves the SVG 2 x/y geometry translation
-// for a <use> host. It is composed after the host's transform list and is
-// shared by host graphical effects that use the referencing element's
-// user-space coordinate system.
 // svgUsePlacementWithViewportOrigin resolves the <use> x/y translation in
 // the same viewport coordinate frame for normal instance rendering and
 // host clip-path construction.
@@ -13168,6 +13164,10 @@ func svgUsePlacementWithViewportOrigin(n *svgNode, viewportWidth, viewportHeight
 	return placement, nil
 }
 
+// svgUseSupplementalTransform resolves the SVG 2 x/y geometry translation
+// for a <use> host. It is composed after the host's transform list and is
+// shared by host graphical effects that use the referencing element's
+// user-space coordinate system.
 func svgUseSupplementalTransform(n *svgNode, viewportWidth, viewportHeight float64,
 	fontSize, rootFontSize, xHeight float64) (matrix, error) {
 	if n == nil || n.name != "use" {
