@@ -9550,3 +9550,41 @@ func TestUseSupplementalXYTranslationAppendsAfterHostTransform(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGDocumentUsesContextPaintDetectionAndCache(t *testing.T) {
+	plain := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "defs", namespaceURI: svgNamespaceURI, children: []*svgNode{
+			{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "nested"}},
+		}},
+	}}
+	plain.children[0].parent = plain
+	plain.children[0].children[0].parent = plain.children[0]
+	budget := &temporarySurfaceBudget{}
+	if svgDocumentUsesContextPaint(plain.children[0].children[0], budget) {
+		t.Fatal("document without context paints was reported as using context paint")
+	}
+	if !budget.contextPaintUsageChecked[plain] {
+		t.Fatal("document context-paint scan result was not cached")
+	}
+
+	styled := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "style", namespaceURI: svgNamespaceURI, text: "rect { fill: context-fill; }", hasText: true},
+		{name: "defs", namespaceURI: svgNamespaceURI, children: []*svgNode{
+			{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"width": "2", "height": "2"}},
+		}},
+	}}
+	styled.children[0].parent = styled
+	styled.children[1].parent = styled
+	styled.children[1].children[0].parent = styled.children[1]
+	if !svgDocumentUsesContextPaint(styled.children[1].children[0], &temporarySurfaceBudget{}) {
+		t.Fatal("embedded stylesheet context-fill declaration was not detected")
+	}
+
+	inline := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"style": "stroke: context-stroke"}},
+	}}
+	inline.children[0].parent = inline
+	if !svgDocumentUsesContextPaint(inline.children[0], &temporarySurfaceBudget{}) {
+		t.Fatal("inline context-stroke declaration was not detected")
+	}
+}
