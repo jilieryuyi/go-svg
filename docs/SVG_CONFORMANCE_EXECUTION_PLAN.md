@@ -2165,3 +2165,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The same source geometry is used for ancestor/sibling selector matching and cascade-precedence assertions; no additional test files were created.
 - `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` still appears in a package-wide `-timeout 10s` panic at 0s. The timeout is package-global; this output cannot establish an isolated hang. Preserve the affine coverage and validate separately with a longer timeout. Do not reduce assertions or alter convolution semantics based only on this stack.
 - Validation: code and fixture reviewed statically; no Go test execution available in this workflow. CI intentionally ignored.
+
+
+## Follow-up checkpoint — isolate feImage selector/cascade behavior from raster fixture (2026-12-22)
+
+- Repeated rendered-pixel fixtures remained non-discriminating even after expanding the nested viewport geometry. Continuing to enlarge rectangles would not isolate whether the failure came from selector matching, computed overflow, nested viewport clipping, or feImage surface compositing.
+- Replaced the two brittle pixel-difference assertions in the focused selector/cascade tests with a direct instantiated-tree test. The test constructs the source ancestry/sibling structure, clones the Symbol as the feImage SVG instance, attaches selector-only ancestry, and checks the computed `overflow` plus `nestedSVGViewportClipsOverflow` decision.
+- Coverage retained: direct-child and descendant selectors; `:nth-of-type(2)` and `:last-of-type`; wrong ancestor and wrong sibling positions; stylesheet over presentation attribute; specificity; source order; inline style. This specifically verifies that the copied selector ancestry is retained while source-tree inheritance is isolated.
+- Important scope note: these two tests now validate selector/cascade-to-overflow computation, not final raster pixel clipping. Raster integration remains a separate conformance gap and must be covered by a future fixture that can independently expose the clip boundary. Do not claim feImage raster overflow integration is fixed from these unit tests alone.
+- `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` remains under the package-wide 10-second timeout. A 0s subtest duration in the panic report is not an isolated runtime measurement. Keep the affine determinism/sampling assertions intact pending an isolated run with a longer timeout.
+- Validation: static source review only; Go tests not executed. CI intentionally ignored.
