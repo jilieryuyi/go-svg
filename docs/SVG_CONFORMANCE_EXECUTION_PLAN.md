@@ -2279,3 +2279,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Preserve the distinction between the use host's userSpaceOnUse clip coordinate system and the x/y placement of shadow content. Do not append use x/y to every host clip matrix: this would double-shift direct use clipPath cases. For objectBoundingBox, trace the exact geometry bounds after nested SVG slice mapping and viewport clipping before changing matrix order.
 - The timeout report is inconclusive: the test renders four variants per alignment, while the supplied stack shows only the testing alarm. Re-run the named test independently with `-timeout 60s` or higher before treating it as a renderer hang.
 - No production patch or test assertion change made in this triage checkpoint; runtime validation remains pending. CI is ignored.
+
+
+## Follow-up checkpoint — DEV-202 feTurbulence anisotropic filterRes and primitive subregions (2026-12-22)
+
+- Keep the independent stitched-reference test unchanged while comparing the production primitive-coordinate sampler with the reference raster-frequency sampler. Verify pixel-center convention, rasterToPrimitive translation, per-axis frequency scaling, and per-octave stitch wrap before changing either path.
+- The public region-intersection mismatch occurs inside the expected intersection, so do not treat it as an outside-clip-only defect. Compare the full turbulence field at the same primitive-space sample coordinate, then inspect the float primitive region and final sRGB/premultiplied conversion.
+- The current missing/forward result lookup path falls back to invocation.current after named lookup misses. Verify the committed surface and result-region snapshot across the following feComposite before changing fallback semantics.
+- Timeout evidence is incomplete (testing alarm only). Run the forward/unresolved test independently with at least a 60-second timeout. No production or test-oracle edits in this triage checkpoint; local Go validation pending; CI ignored.
