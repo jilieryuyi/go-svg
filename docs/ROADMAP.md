@@ -2735,3 +2735,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - `TestClipPathDefaultTransformBoxUsesViewportViewBox`：测试包含两次完整 Render，当前报错仅提供 go test 进程级 10 秒超时头部，没有后续 goroutine 堆栈。该超时可能是整个包测试累计运行达到 `-timeout 10s`，不能据此认定该 80×40 测试自身存在递归或算法死循环。当前 `nodeTransformWithContext` 对默认 `transform-box:view-box` 直接使用 viewport/viewBox reference box，不需要计算 clipPath 的几何 bounds；尚无足够证据修改变换算法。
 - 下一步：取得该测试单独运行的耗时/完整堆栈；若独立超时，再追踪 clipPath transform 的渲染/资源引用路径。不得用提高全局 timeout 代替性能修复。
 - 状态：合法 text clipPath/use 不再触发文档级错误（glyph silhouette 尚未支持）；transform-box timeout 待独立确认；本轮未运行 Go 测试，不宣称通过；CI 忽略。
+
+
+## L2527 — embedded SVG Data URI validation and bounded raster sizing (2026-12-22)
+
+- Corrected the embedded-SVG preflight newline check: the old Go literal searched for backslash/r/n characters and rejected normal Base64 payloads containing r or n; it now checks actual CR/LF characters.
+- Added a grouped filter_test.go regression accepting a valid Base64 SVG whose payload contains r/n, and rejecting actual LF, CR, and CRLF. Existing rotated/skewed out-of-range feImage render cases exercise the public path affected by the false rejection.
+- Replaced unconditional 1024px embedded-SVG rasterization with target-aware 2x oversampling, capped at 1024px; calls without concrete target dimensions use a 256px longest-side fallback. Temporary pixel reservations and release behavior are unchanged. The existing decode/release test now asserts this fallback bound.
+- Commits: 0184330f836277a2ac9abab8d840ed0c8803961b, 79b7c76959d5feab90ba343c52afa16eddccce16, 7a81e231c0479330d1c85a85815627d6dc35340d.
+- Status: implementation 100% for this narrow defect slice; regression authoring 100%; runtime validation 0% (not run in this session). Overall SVG protocol coverage remains open; no global percentage is claimed.
+- Next: continue the reported 617-failure triage by clustering failures by root cause, then fix and record each independently reproducible defect without weakening pixel/resource assertions.
