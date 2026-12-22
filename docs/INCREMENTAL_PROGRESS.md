@@ -4720,3 +4720,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Timeout report is truncated before the relevant recursive frames; exact recursion loop cannot be responsibly inferred from the supplied excerpt.
 - Plan progress: isolated reproduction + full stack 30%; coordinate propagation trace 25%; recursion edge trace 0%; production fix 0%; grouped regression refinement 0%.
 - Keep tests in existing `engine_viewport_test.go`; no new test file. CI is ignored per project instruction. No local Go test execution or pass is claimed.
+
+
+## 2026-12-22 — Arithmetic hidden RGB / feOffset interpolation fix
+
+- Fixed `convertFilterSurfaceColorSpace`: zero-alpha arithmetic RGB is now color-converted as unassociated RGB instead of being copied unchanged. Alpha remains zero; no alpha is invented. Nonzero-alpha channels retain unassociate/convert/premultiply behavior and extended arithmetic components.
+- Fixed `feOffset`: the input is converted to the primitive's computed filter interpolation space before fractional spatial sampling, and the sampled output is converted back to the renderer's sRGB storage space. This prevents mixing sRGB and linearRGB samples in a single interpolation kernel.
+- Commit: `e0a63c55b910d702be0ac245f8359182b1d8fd17`.
+- Remaining: inspect the timeout's complete stack and confirm whether the arithmetic -> color matrix -> component transfer case is a separate defect or simply the package-level 10s deadline; audit other spatial sampling primitives.
+- Runtime tests were not executed in this session. No test pass is claimed; CI results remain ignored.
