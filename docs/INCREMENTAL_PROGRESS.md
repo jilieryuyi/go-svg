@@ -4943,3 +4943,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - ConvolveMatrix 的 10 秒 panic 仍是包级计时器触发时的堆栈，目标用例显示 0s；不能证明单测自身卡死。需要单独以 60 秒 timeout 验证，不能仅据此改动卷积实现。
 - 验证状态：静态审查，未执行 Go 测试；不宣称通过。CI 忽略。
 - 计划状态：feImage fixture 第二次扩展已提交，待真实回归确认；ConvolveMatrix 独立耗时仍待验证。
+
+
+## 2026-12-22 — DEV-103：隔离 feImage selector/cascade 单测
+
+- 连续扩大嵌套 viewport 几何后，两个 feImage 像素差异夹具仍然无法区分 visible/hidden。继续扩大矩形不能判断问题究竟来自 selector 匹配、overflow 计算、nested viewport clip 还是 feImage surface 合成。
+- 将两个脆弱的像素差异断言改为直接检查 feImage Symbol 实例树：构造源祖先/兄弟结构，克隆 Symbol 并适配为 SVG viewport，挂接仅用于 selector 的原始祖先上下文，然后验证计算后的 `overflow` 及 `nestedSVGViewportClipsOverflow` 裁剪决策。
+- 保留覆盖：直接子代/后代选择器、`:nth-of-type(2)`、`:last-of-type`、错误祖先/错误兄弟位置、样式表覆盖 presentation attribute、specificity、source order、inline style。仍在 `filter_test.go`，没有增加测试文件。
+- 范围说明：这两项测试现在验证 selector/cascade 到 overflow 决策的链路，不再声称验证最终栅格像素裁剪。feImage raster integration 仍是待补 conformance 项，需要另行设计能独立观察 clip 边界的夹具。
+- ConvolveMatrix 测试仍出现在包级 10 秒 timeout 堆栈；0s 不能代表独立耗时。保留仿射确定性与采样差异断言，等待单独延长 timeout 验证。
+- 验证状态：静态审查，未运行 Go 测试；不宣称通过。CI 忽略。
+- 计划状态：selector/cascade 单测隔离已提交；feImage 栅格集成验证待办；ConvolveMatrix 独立性能验证待办。
