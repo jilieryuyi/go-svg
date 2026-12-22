@@ -11916,11 +11916,19 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units=="" || units=="userSpaceOnUse" {
 			// userSpaceOnUse clip geometry is expressed in the host element's
-			// current user coordinate system. The <use> x/y geometry positions
-			// the referenced shadow content; it does not translate the clipPath
-			// resource's coordinate system a second time. The host transform is
-			// already represented by clipBase, while the x/y placement is applied
-			// only when renderNodeContent instantiates the referenced target.
+			// current user coordinate system. For <use>, x/y positions the
+			// referenced shadow tree and therefore also positions the host's
+			// clipping region. Apply that placement exactly once here.
+			usePlacement, placementErr := svgUseSupplementalTransform(n,
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
+				rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
+			if placementErr != nil {
+				return placementErr
+			}
+			clipBase, err = multiplyFiniteMatrices(clipBase, usePlacement)
+			if err != nil {
+				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+			}
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		// Render the target without reapplying its own clip-path. Descendant
