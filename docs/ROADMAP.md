@@ -3682,3 +3682,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 
 
 - DEV-244 verification note (2026-12-23): latest repeated log still reports old fixture expectations (x=26 and width-6 reference behavior), whereas main HEAD `fd7ca551245b36ebd6becf77480374b1927776c0` contains x=25 and width 4. Treat the reported second/third failures as stale-checkout evidence; first test remains unresolved. No production change until focused tests are run on that exact HEAD.
+
+
+### DEV-243 static trace update (2026-12-23)
+
+- Traced the current renderNode / renderNodeContent / compositeNestedSVGViewport path against all three existing regressions in use_test.go.
+- Confirmed the rendering stages: referenced <svg> is instantiated by the <use> branch with incoming matrix × use x/y; referenced SVG then applies its own x/y and viewBox mapping in renderNodeContent; when overflow requires clipping, the SVG node is rendered to a temporary layer and composited through its physical viewport; the outer <use> clip-path wrapper then intersects the completed instance layer with its host clip mask.
+- compositeNestedSVGViewport inverse-maps device samples through the viewport transform and clips the viewport rectangle. Static trace does not identify a proven matrix-order defect; changing transform order without pixel evidence would be speculative.
+- Existing tests compare final output to explicit expansion and check branch visibility, but do not expose intermediate alpha counts at the four stages. Next: add temporary/test-local stage diagnostics in existing use_test.go, or obtain local focused-test output with a synchronized HEAD, before changing production rendering.
+- Status remains investigation open; no production change. No Go tests were run in this session.
