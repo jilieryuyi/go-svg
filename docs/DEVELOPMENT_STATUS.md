@@ -1621,3 +1621,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] 增加聚焦诊断/回归测试，区分中间层已有像素但被 viewport 合成丢弃，还是中间层本身未绘制；据此修正变换/裁剪坐标契约。
 - [ ] 在精确 main HEAD 运行三个定向测试及完整 `go test ./...`。
 - **状态：** 已将问题范围缩小到嵌套 SVG viewport 绘制/合成事务；本轮未仅凭静态检查贸然修改生产代码，因为尚不能证明丢失像素的具体阶段。当前环境无法运行 Go 测试；CI 忽略。
+
+
+## DEV-261 — 修正 viewport 裁剪测试的 preserveAspectRatio 前提（2026-12-23）
+
+- [x] 按 SVG 默认 `preserveAspectRatio="xMidYMid meet"` 核对两个 stylesheet viewport 测试。目标 viewBox 为 100×60，而 `<use>` viewport 为 20×20；默认 meet 映射只会绘制居中的 20×12 内容区域。原测试却要求 viewport 上下边缘（y=10 和 y=29）也必须有颜色，断言与默认比例保持规则矛盾。第二个测试中的超出 viewBox 的 rect 同样先经过 meet 映射，再进行裁剪，因此边缘像素断言也不成立。
+- [x] 在两个测试的引用 SVG fixture 中显式增加 `preserveAspectRatio="none"`，使测试确实验证其意图中的完整 20×20 viewport 裁剪，而不是错误地依赖默认 meet 行为。
+- [ ] 运行修正后的两个测试，确认整个 viewport 的绘制结果。
+- [ ] 继续定位 `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports`。该测试已显式指定 `preserveAspectRatio="none"`，其 (17,8) 像素差异是真实的 direct/use 不一致，不能用前述无效断言解释。
+- **状态：** 已提交测试 fixture 修正；当前环境无法执行 Go 测试，不宣称渲染器已修复。CI 忽略。
