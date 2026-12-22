@@ -1196,3 +1196,13 @@ Current main also contains the focused foreignObject preflight regression assert
 - Third reported defect: package-timeout versus isolated-test hang not yet distinguished; reproduction pending.
 - New production code in this DEV item: none. Do not claim the supplied local run passes.
 - CI remains fully ignored per user instruction and is not queried or included in progress.
+
+
+### DEV-069 补充核对（当前 main 后续提交）
+
+进一步核对发现，当前 main 在本次失败日志对应的代码之后，又包含以下更精确的修正：
+- `cbe83681afeb124156e4a72635a14065b82a804d`：在 contextualTile 的初始上下文校验失败分支中，也先检查共享深度是否已耗尽，并保留 `ErrDocumentTooComplex`。这覆盖了“上下文本身无效”与“共享深度同时耗尽”的组合边界。
+- `b0b3833296c33a7226adffee8fec43052191910d`：将通用 `notePatternContextFailure` 恢复为只递增失败 generation；只有明确的深度超限分支设置结构超限原因，避免把普通无效 Pattern 或循环引用误判成结构超限。
+- `703af673c3316e68ea5a368ab5ea896da8226ec6`：交替引用测试从 256 层缩减为 `maxSVGReferenceDepth/5 + 2` 层；每层仍含 use、clipPath、mask、filter、contextual Pattern 五种引用，保留超限断言但避免构造冗余文档。
+
+这些提交共同构成当前 main 的处理方案。由于当前执行环境没有本地 Go 运行环境，尚未获得这些修复后的新测试结果。下一步应在该 HEAD 运行聚焦测试与全量测试；如果聚焦测试单独仍超时，再依据完整 goroutine 栈做性能定位。不得把文档提交或源码静态检查记为测试通过。
