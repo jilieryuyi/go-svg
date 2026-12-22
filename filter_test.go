@@ -802,7 +802,7 @@ func TestFilterNeedsSourceGraphicUsesOnlyConsumedInputSlots(t *testing.T) {
 
 func TestSVGFilterInputIndependentPrimitiveDoesNotMaterializeBackgroundAlpha(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
-	filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: []*svgNode{
+	filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f", "filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2"}, children: []*svgNode{
 		{name: "feFlood", attrs: map[string]string{"in": "BackgroundAlpha", "flood-color": "lime"}},
 	}}
 	node := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
