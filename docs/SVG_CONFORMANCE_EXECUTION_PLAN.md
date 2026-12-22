@@ -1965,3 +1965,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commits: engine bounds preflight 26a94161b2d648802798ec63d29f0fff5b11e5c6; grouped preflight test 100b066b4faf01b99918ef69ecbe210d14461226; minimal alternating chain test 703af673c3316e68ea5a368ab5ea896da8226ec6; contextual Pattern early depth cause cbe83681afeb124156e4a72635a14065b82a804d; neutral generic failure helper b0b3833296c33a7226adffee8fec43052191910d.
 - Status: changes are committed and source-rechecked. Runtime Go tests remain unavailable here; the repeated 367-failure report is not considered resolved. CI remains ignored.
 - Next: execute the exact test command on the updated main commit. If the minimized alternating chain still times out, obtain the complete goroutine stack (the current report is truncated before the active render frames) and profile the specific reference handler; do not lower maxSVGReferenceDepth.
+
+
+## Follow-up checkpoint — embedded SVG Data URI and raster budget (2026-12-22)
+
+- Fixed the embedded-SVG preflight check to reject actual CR/LF characters, rather than literal backslash/r/n characters. The previous check rejected ordinary Base64 payloads containing r or n, explaining the rotated/skewed feImage failures.
+- Added a grouped regression to the existing filter_test.go: a valid Base64 SVG containing r/n is accepted, while appended LF, CR, and CRLF are rejected. No new test file.
+- Changed embedded SVG working raster sizing: retain the 1024-pixel maximum and 2x target oversampling when concrete target dimensions are known; use a 256-pixel longest-side fallback when they are not. The shared temporary-pixel budget and release callback remain in force.
+- Extended the existing TestDecodeFilterImageDataURIRendersEmbeddedSVGAndReleasesBudget to assert the no-target fallback stays within 256 pixels.
+- Commits: source 0184330f836277a2ac9abab8d840ed0c8803961b; grouped regression 79b7c76959d5feab90ba343c52afa16eddccce16; fallback-resolution assertion 7a81e231c0479330d1c85a85815627d6dc35340d.
+- Status: source fix complete; focused regressions authored; execution not performed in this session. Local clone/test execution was unavailable because github.com DNS resolution failed. CI results are intentionally not used for this task, per the current instruction. No claim is made that all 617 failures are fixed.
+- Next: continue triage from the full failure log by grouping remaining failures by first root cause; prioritize deterministic source defects in Filter Effects/embedded resources, preserve budget rollback assertions, and keep related tests in filter_test.go.
