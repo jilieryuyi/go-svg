@@ -912,3 +912,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Added an affine inverse consistency regression test to existing `filter_test.go`.
 - Commits: `c8e62d099e6df1e51b02e99eef9e373a0054a536`, `5e341a469d39d2f159f35f9dea35850d1bd6ec91`.
 - Runtime validation pending. This does not yet resolve the separate anisotropic filterRes transparent-pixel report. CI ignored.
+
+## DEV-181 — color-space round-trip quantization expectation (2026-12-22)
+
+- Updated the transparent-RGB round-trip test to assert the exact result of the existing 8-bit linear intermediate quantization rather than demanding a lossless 8-bit round trip.
+- Commits: `d2466a6e73d05f011043a150395b2ae3550f49d1`, `5ca2a5a5b0cdf8435770d4eaf03a5120addd84a9`.
+- Anisotropic filterRes first-pixel issue remains open. The affine test timeout needs an isolated run; a package-wide 10-second timeout does not prove an internal hang. Go tests not run. CI ignored.
