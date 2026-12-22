@@ -5141,3 +5141,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - ConvolveMatrix：当前 fixture 为 32×24、3×1 kernel、三次 Render。10 秒堆栈只显示包级 alarm 且目标用例为 0s，不能据此认定算法 hang。本轮不猜测修改采样格点；需独立 -timeout 60s 测量后再决定是否 profile。
 - 验证：本环境未运行 Go 测试或 vet；不声称通过。按用户要求忽略 CI。
 - 状态：常量 Paint 分类/生产修复/测试编写已提交；运行时验证待执行；ConvolveMatrix 独立耗时确认待执行；SVG 协议整体验收不变。
+
+
+## 2026-12-22 — DEV-152：修复 Lighting 输入区域与输出区域不一致
+
+- 根因：Diffuse/Specular Lighting renderer 只遍历 dst.Bounds().Intersect(src.Bounds())。但 SVG lighting primitive 的输出子区域与输入图像区域独立；输入不覆盖输出区域时，缺失输入像素应作为透明黑高度样本参与 Sobel 邻域计算，不能直接跳过输出像素。Specular 的高光 alpha 因此出现半透明边缘或未写入；Diffuse 也会漏算输出区域。
+- 修复：在 filter_lighting_geometry.go 增加 prepareSVGFilterLightingSource，构造 input/output bounds 的并集；完整保留输入像素，新增区域默认为透明黑，并维持 snapshotSource 的隔离语义。Diffuse 与 Specular renderer 共用该准备逻辑，随后可在完整输出 bounds 上计算。
+- 测试：在既有 filter_test.go 增加输入/输出 bounds 并集、原始像素保留、透明扩展区和快照隔离测试；保留 TestSVGFilterLightingInputExtendingPastOutputEdgesPreservesOutputRegion 原有逐像素断言。
+- 超时：TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha 的 10 秒 panic 需要单独延长 timeout 验证；现有堆栈不足以证明其内部死循环。本轮不通过放宽生产逻辑或删除测试处理。
+- 验证：本环境未运行 Go 测试/vet；不声称通过。CI 按用户要求忽略。
+- 状态：生产修复和回归测试已提交；focused/full test 验证待执行；SVG 协议整体覆盖率不变。
