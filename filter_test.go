@@ -6855,9 +6855,9 @@ func TestSVGFilterDisplacementMapKeepsBothInputSubregions(t *testing.T) {
  source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
   <defs>
    <filter id="displace" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-    <feFlood flood-color="red" x="1" y="1" width="2" height="2"/>
+    <feFlood flood-color="red" x="1" y="1" width="2" height="2" result="source"/>
     <feFlood flood-color="white" x="5" y="1" width="2" height="2" result="map"/>
-    <feDisplacementMap in2="map" scale="0"/>
+    <feDisplacementMap in="source" in2="map" scale="0"/>
    </filter>
   </defs>
   <rect width="8" height="5" fill="green" filter="url(#displace)"/>
@@ -7019,8 +7019,8 @@ func TestSVGFilterDisplacementMapNonZeroScaleRespectsPartialPrimitiveRegion(t *t
 		<defs>
 			<filter id="displace-clip" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 				<feFlood flood-color="red" x="2" y="1" width="2" height="2" result="source"/>
-				<feFlood flood-color="white" x="2" y="1" width="2" height="2" result="map"/>
-				<feDisplacementMap in="source" in2="map" scale="2" x="2" width="1"/>
+				<feFlood flood-color="#ff8080" x="2" y="1" width="2" height="2" result="map"/>
+				<feDisplacementMap in="source" in2="map" scale="2" xChannelSelector="R" yChannelSelector="G" x="2" width="1"/>
 			</filter>
 		</defs>
 		<rect width="6" height="4" fill="green" filter="url(#displace-clip)"/>
