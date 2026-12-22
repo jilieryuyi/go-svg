@@ -1,0 +1,46 @@
+# Development Status
+
+Last updated: 2026-12-22
+
+## Working rules
+- Develop directly on `main`.
+- Prioritize complete, evidence-based SVG protocol coverage, with SVG 1.1 static rendering as the initial normative baseline and SVG 2 additions tracked separately.
+- Ignore all CI runs and results completely. Do not query, wait for, interpret, or use CI as a development gate.
+- Keep tests for the same module together in existing test files; avoid unnecessary test-file proliferation.
+- Do not claim a feature is accepted merely because source code or tests were committed. Record source review, local execution, and independent-renderer comparison separately.
+- Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
+
+## Latest repository baseline
+- Latest observed main HEAD before this status update: `8635e666b0a5cada02b7f4df9a43f1de12f63ae4`.
+- Latest implementation increment: DEV-066.
+- DEV-066 source-level changes: foreignObject geometry preflight/rendering now share the typed unsupported-element error; Pattern exact-boundary shared-depth failures are recorded before cache-key validation; rejected Pattern dependency suffixes are memoized to avoid repeated traversal.
+- DEV-066 implementation is committed; local runtime verification is not established here.
+- The current turn made documentation-only commits; no production source or test code was changed.
+
+## Plan progress
+
+| Area | Status | Planning estimate | Acceptance notes |
+|---|---|---:|---|
+| SVG 1.1 scope and normative inventory | In progress | 70% | Requirement-to-spec mapping and explicit exclusions remain |
+| XML, document structure, namespaces | In progress | 85% | Normative lexical and failure-boundary audit remains |
+| Geometry, shapes, paths, coordinate systems | In progress | 75% | Geometry Properties version matrix and percentage/reference-box audit remain |
+| CSS, cascade, inheritance, colors, paint | In progress | 65% | Custom properties, CSS-wide keywords and color grammar audit remains |
+| Gradient, Pattern, Marker, ClipPath, Mask, Use | In progress | 60% | Contextual rendering, reference chains and full normative acceptance remain |
+| Filter Effects and Background Inputs | In progress | 55% | Primitive/input/region/unit matrix and reference-renderer acceptance remain |
+| Images, foreignObject, text | Partial | 35% | Supported subset and fail-closed behavior need explicit acceptance |
+| Animation, scripting, events, external resources | Explicitly unsupported | Scope declaration complete | Excluded from static-rendering coverage unless separately approved |
+| Independent-renderer comparison and final accounting | Not started | 0% | Begin after requirement denominator is fixed |
+
+*Percentages above are planning estimates for work decomposition, not measured SVG conformance or test pass rates.*
+
+## Next implementation queue
+1. Pattern / Use / SVG reference traversal: finish shared-depth boundary and error propagation audit; ensure alternating reference chains do not cause repeated high-cost traversal and that caching preserves instance context.
+2. Geometry Properties: complete SVG 1.1 versus SVG 2 applicability, percentage lengths, and reference-box behavior.
+3. Filter Effects: complete primitive-by-primitive input, region, units, color-space, invalid-value, and resource-limit matrix.
+4. XML / CSS / color / paint servers: close normative syntax and negative-case gaps.
+5. Perform focused local validation where a local Go environment is available; otherwise record source review only and do not mark execution complete.
+
+## Latest documentation commits
+- Development plan refresh: `40a7c86f0fa144b0151669a2499ea56f92d636cd`.
+- Coverage inventory policy refresh: `a55680a03be2deeef02fc915c93550dac3b834ee`.
+- This status file is a planning/status artifact; no production implementation was changed in these documentation commits.
