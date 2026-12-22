@@ -1790,7 +1790,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// The invocation now owns all persistent filter-result surfaces. Auxiliary
 	// backdrop/paint surfaces are also registered here for one cleanup path.
 	paintInputs := make(map[string]*image.RGBA, 2)
-	solidPaintInputs := make(map[string]bool, 2)
+	solidPaintColors := make(map[string]color.Color, 2)
 	var emptyBackground *image.RGBA
 	transparentBackground := func() (*image.RGBA, error) {
 		if emptyBackground != nil {
@@ -1852,7 +1852,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			paint = resolveStrokeSVGPaint(paintStyle, gradients, patterns)
 			paintOpacity = paintStyle.strokeOpacity
 		}
-		solidPaintInputs[name] = svgPaintIsSolid(paint)
+		if solidColor, solid := svgPaintSolidColor(paint); solid {
+			solidPaintColors[name] = withOpacity(solidColor, paintOpacity)
+		}
 		if paint != nil {
 			failureGeneration := budget.patternContextFailureGeneration
 			for y := paintSurface.Bounds().Min.Y; y < paintSurface.Bounds().Max.Y; y++ {
@@ -2532,13 +2534,23 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseInput != nil { releaseInput() }
 				return err
 			}
-			if solidPaintInputs[trimSVGWhitespace(p.attrs["in"])] {
-				// Solid FillPaint and StrokePaint are constant fields over the
-				// filter region, with the same value beyond its raster boundary.
-				// Morphology is therefore an identity operation; applying the
-				// finite-surface transparent exterior would incorrectly erode
-				// pixels along the filter-region edge.
-				copyFilterSurface(out, morphologyInput)
+			if solidColor, solid := solidPaintColors[trimSVGWhitespace(p.attrs["in"])]; solid {
+				// Solid FillPaint and StrokePaint are infinite constant fields.
+				// Reconstruct the output from the computed paint value rather than
+				// copying a finite raster: the latter can lose the constant field
+				// at a filterRes boundary or during device-to-raster materialization.
+				// Morphology of a constant field is the same constant field.
+				solidPixel := image.NewRGBA(image.Rect(0, 0, 1, 1))
+				solidPixel.Set(0, 0, solidColor)
+				if releaseInput != nil {
+					convertFilterSurfaceColorSpace(solidPixel, solidPixel, true)
+				}
+				for y := out.Bounds().Min.Y; y < out.Bounds().Max.Y; y++ {
+					for x := out.Bounds().Min.X; x < out.Bounds().Max.X; x++ {
+						offset := out.PixOffset(x, y)
+						copy(out.Pix[offset:offset+4], solidPixel.Pix[:4])
+					}
+				}
 			} else if axisAligned {
 				tmp, releaseTmp, allocErr := allocateAuxiliarySurface()
 				if allocErr != nil {
