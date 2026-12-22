@@ -458,6 +458,11 @@ type svgNode struct {
 	content []svgContentPart
 	parent *svgNode
 	children []*svgNode
+	// cssRulesCache is populated once after XML parsing completes. The node
+	// tree and stylesheet text are immutable during rendering, so every
+	// computed-property lookup can share the parsed document rule set.
+	cssRulesCache []cssStyleRule
+	cssRulesCacheReady bool
 }
 
 const (
@@ -3204,6 +3209,11 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 	}
 	if root==nil || len(stack)!=0 { return nil,errors.New("incomplete SVG document") }
 	if root.name!="svg" { return nil,errors.New("root element must be svg") }
+	// Parse author stylesheets once per immutable document. CSS property
+	// lookups are frequent during deep <use> expansion; collecting rules on
+	// every property lookup repeatedly traverses the entire XML tree.
+	root.cssRulesCache = collectCSSRules(root)
+	root.cssRulesCacheReady = true
 	return root,nil
 }
 
@@ -6528,7 +6538,11 @@ func stylesheetWinningLayer(n *svgNode, key string, excludedLayers map[string]bo
 	var found, important bool
 	var bestLayer string
 	bestRank, bestID, bestClass, bestType, bestOrder := -1, -1, -1, -1, -1
-	for _, rule := range collectCSSRules(root) {
+	rules := root.cssRulesCache
+	if !root.cssRulesCacheReady {
+		rules = collectCSSRules(root)
+	}
+	for _, rule := range rules {
 		if excludedLayers[rule.layer] || !matchCSSSelector(n, rule.selector) { continue }
 		value, ok := rule.declarations[key]
 		if !ok { continue }
@@ -8043,6 +8057,10 @@ func svgComputedFontXHeight(s svgStyle,budget *temporarySurfaceBudget)(float64,e
 }
 
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
+	return styleForWithBudget(n, parent, nil)
+}
+
+func styleForWithBudget(n *svgNode, parent svgStyle, budget *temporarySurfaceBudget) svgStyle {
 	s := parent
 	// opacity is a non-inherited compositing property. Group opacity is
 	// applied when the group is composited, not copied into each descendant.
@@ -10779,13 +10797,13 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 	if svgNodeDisplayNone(n, parentStyle) {
 		return b, nil
 	}
-	computedStyle := styleFor(n, parentStyle)
+	computedStyle := styleForWithBudget(n, parentStyle, budget)
 	selectedXHeight, xHeightErr := svgComputedFontXHeight(computedStyle, budget)
 	if xHeightErr != nil {
 		return b, xHeightErr
 	}
 	computedStyle.xHeight = selectedXHeight
-	rootFontSize := rootComputedFontSize(n)
+	rootFontSize := rootComputedFontSizeWithBudget(n, budget)
 	if useStack == nil {
 		useStack = make(map[string]bool)
 	}
@@ -10862,7 +10880,7 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 				if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
 				parentStyle := computedStyle
 				targetTransform, transformErr := nodeTransformWithContext(target, ids, useStack,
-					viewportWidth, viewportHeight, parentStyle.fontSize, rootComputedFontSize(n),
+					viewportWidth, viewportHeight, parentStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 					budget, parentStyle, floatBounds{}, false)
 				if transformErr != nil { return b, transformErr }
 				tm := targetTransform
@@ -10894,7 +10912,7 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 				}
 			}
 			cm, err := nodeTransformWithContext(child, ids, useStack,
-				viewportWidth, viewportHeight, parentStyle.fontSize, rootComputedFontSize(n),
+				viewportWidth, viewportHeight, parentStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 				budget, parentStyle, childViewBox, childHasViewBox)
 			if err != nil { return b, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 			if err := b.addBoundsChecked(cb, cm); err != nil {
@@ -11506,7 +11524,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// unusable and ignore the clipping effect, rather than aborting the
 		// entire target render. A display:none child contributes no geometry
 		// and therefore does not invalidate otherwise usable clip content.
-		clipStyleForValidation := styleFor(clip, parent)
+		clipStyleForValidation := styleForWithBudget(clip, parent, budget)
 		for _, child := range clip.children {
 			if child.name == "use" && !svgNodeDisplayNone(child, clipStyleForValidation) &&
 				!svgClipPathUseHasDirectGeometryReference(child, ids) {
@@ -11522,7 +11540,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
-		targetStyle := styleFor(n, parent)
+		targetStyle := styleForWithBudget(n, parent, budget)
 		targetTransform, err := nodeTransformWithContext(n, ids, useStack,
 			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 			budget, parent, floatBounds{}, false)
@@ -11534,7 +11552,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
-			targetStyle := styleFor(n, parent)
+			targetStyle := styleForWithBudget(n, parent, budget)
 			bounds, err := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
 				parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget)
 			if err != nil { return err }
@@ -11663,7 +11681,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
-		targetStyle := styleFor(n, parent)
+		targetStyle := styleForWithBudget(n, parent, budget)
 		bounds, err := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
 			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget)
 		if err != nil { return err }; if !bounds.valid || bounds.maxX<=bounds.minX || bounds.maxY<=bounds.minY{return nil}
@@ -13132,11 +13150,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		backgroundFrame = budget.background
 	}
 	// Resolve computed font context before geometry lengths such as em/ex/rem.
-	containerStyle := styleFor(n, parent)
+	containerStyle := styleForWithBudget(n, parent, budget)
 	selectedXHeight,xHeightErr:=svgComputedFontXHeight(containerStyle,budget)
 	if xHeightErr!=nil{return xHeightErr}
 	containerStyle.xHeight=selectedXHeight
-	rootFontSize := rootComputedFontSize(n)
+	rootFontSize := rootComputedFontSizeWithBudget(n, budget)
 	viewportWidth, viewportHeight := 0.0, 0.0
 	parentViewportWidth, parentViewportHeight := 0.0, 0.0
 	if n.name == "svg" {
@@ -13224,7 +13242,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if viewportWidth <= 0 || viewportHeight <= 0 {
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
-		rootFontSize := rootComputedFontSize(n)
+		rootFontSize := rootComputedFontSizeWithBudget(n, budget)
 		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, s.fontSize, rootFontSize,s.xHeight)
 		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, s.fontSize, rootFontSize,s.xHeight)
@@ -13256,7 +13274,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if viewportWidth <= 0 || viewportHeight <= 0 {
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
-		rootFontSize := rootComputedFontSize(n)
+		rootFontSize := rootComputedFontSizeWithBudget(n, budget)
 		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, s.fontSize, rootFontSize,s.xHeight)
 		cy := svgViewportLength(svgGeometryProperty(n, "cy"), 0, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 		rx, ry := 0.0, 0.0
@@ -13285,7 +13303,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if viewportWidth <= 0 || viewportHeight <= 0 {
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
-		rootFontSize := rootComputedFontSize(n)
+		rootFontSize := rootComputedFontSizeWithBudget(n, budget)
 		local := svgLineEndpoints(n, viewportWidth, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local}}, m)
 		renderStrokePaint(dst, local, false, strokeStyle, m, gradients, patterns)
@@ -13323,8 +13341,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
-			useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, parentViewportWidth, s.fontSize, rootComputedFontSize(n),s.xHeight)
-			useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, parentViewportHeight, s.fontSize, rootComputedFontSize(n),s.xHeight)
+			useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, parentViewportWidth, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight)
+			useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight)
 			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:useX,f:useY});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 			// A use instance is a reference to the target, not a direct rendering
 			// of the referenced element. SVG 2 explicitly says conditional
@@ -13350,10 +13368,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// viewport. SVG 2 use width/height override that viewport; keeping
 			// this outside the symbol-only promotion also covers href to svg.
 			if target.name == "symbol" || target.name == "svg" {
-				if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, parentViewportWidth, s.fontSize, rootComputedFontSize(n),s.xHeight) {
+				if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, parentViewportWidth, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight) {
 					clone.attrs["width"] = width
 				}
-				if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, parentViewportHeight, s.fontSize, rootComputedFontSize(n),s.xHeight) {
+				if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight) {
 					clone.attrs["height"] = height
 				}
 			}
@@ -13373,7 +13391,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			contextBounds := floatBounds{}
 			if svgDocumentUsesContextPaint(n, budget) {
 				var boundsErr error
-				contextBounds, boundsErr = nodeGeometryBoundsWithViewport(instance, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSize(n), budget)
+				contextBounds, boundsErr = nodeGeometryBoundsWithViewport(instance, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), budget)
 				if boundsErr != nil { return boundsErr }
 			}
 			var instanceViewBox floatBounds
@@ -13387,7 +13405,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				}
 			}
 			contextTransform, transformErr := nodeTransformWithContext(instance, ids, useStack,
-				parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSize(n),
+				parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget),
 				budget, useContext, instanceViewBox, instanceHasViewBox)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
@@ -13437,7 +13455,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 	case "image":
 		if !drawVisible { break }
-		if err := drawSVGImage(dst, n, m, s.opacity, budget, s.fontSize, rootComputedFontSize(n)); err != nil { return err }
+		if err := drawSVGImage(dst, n, m, s.opacity, budget, s.fontSize, rootComputedFontSizeWithBudget(n, budget)); err != nil { return err }
 	case "foreignObject":
 		if !drawVisible { return nil }
 		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
