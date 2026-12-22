@@ -5054,3 +5054,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - ConvolveMatrix 的 `-timeout 10s` 是整个测试进程的总时限，报警堆栈显示测试刚进入（0s），不足以证明卷积内部死循环。下一步必须单独运行 `go test -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s`；若仍超时，再用完整 goroutine 堆栈/CPU profile定位。保留三次 Render 和像素断言，不先改算法或削弱测试。
 - 未新增测试文件；继续复用 `filter_test.go`。本轮未执行 Go 测试或 gofmt；CI 按要求完全忽略，不作为开发门槛。
 - 进度：失败报告与当前源码静态对齐 100%；Pattern/BackgroundAlpha 同 HEAD 运行复现待完成；ConvolveMatrix 独立耗时验证 0%；生产缺陷确认 0%；协议覆盖率/验收状态不变。
+
+
+## 2026-12-22 — DEV-125：Filter 子元素模型回归与 ComponentTransfer 色彩空间夹具
+
+- 修复 Filter Primitive 子元素校验回归：普通 primitive 只忽略描述性元素及不执行的 `script`，不再普遍放行 `animate`/`set`。因此 `feFlood` 下的动态子元素继续返回 `ErrUnsupportedElement`。`feMerge`、`feComponentTransfer`、`feDiffuseLighting`、`feSpecularLighting` 仍交由各自的结构化子元素校验；其中合法脚本保持 inert，不执行。
+- ComponentTransfer 测试期望 sRGB 输出，但原 filter 未声明 `color-interpolation-filters`，SVG 默认是 linearRGB。输入 `#804080` 的 R=128 在线性空间变换到 0.25 后再转回 sRGB，约为 137（0x89），与失败日志完全吻合。已在现有测试夹具明确声明 sRGB，使该测试专注验证脚本惰性和通道结果，而不是默认色彩空间转换。
+- `TestMorphologyLineWithDequeMatchesReference` 本身只遍历长度 0..64、半径 0..length+2、两种算子，与直接参考算法逐项比较。整包 `-timeout 10s` 且堆栈标注该测试刚进入 0s，不能证明 Deque 算法本身超时；不删减穷举范围、不放宽比较。应单独运行该测试并测量耗时。
+- 变更仅在 `filter.go` 和既有 `filter_test.go`，没有新增测试文件。本轮未执行 Go 测试或 gofmt；CI 按要求忽略。
+- 进度：子元素模型修复 100%；sRGB 测试夹具校正 100%；定向运行验证待完成；Morphology 独立耗时验证待完成；协议覆盖验收不变。
