@@ -13208,6 +13208,19 @@ func svgUseGeometryAttribute(n *svgNode, key string) string {
 	return svgGeometryProperty(n, key)
 }
 
+// svgUseViewportDimensionAttribute returns the XML width/height attribute used
+// to size a referenced SVG viewport. The referenced viewport override is
+// established by the <use> element's width/height attributes; CSS width and
+// height declarations on the <use> host must not be re-applied as a second
+// viewport-sizing mechanism. x/y remain geometry properties and continue to
+// use svgUseGeometryAttribute.
+func svgUseViewportDimensionAttribute(n *svgNode, key string) string {
+	if n == nil || n.name != "use" || (key != "width" && key != "height") {
+		return ""
+	}
+	return strings.TrimSpace(n.attrs[key])
+}
+
 // svgUsePlacementWithViewportOrigin resolves the <use> x/y translation in
 // the same viewport coordinate frame for normal instance rendering and
 // host clip-path construction.
@@ -14022,10 +14035,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// viewport. SVG 2 use width/height override that viewport; keeping
 			// this outside the symbol-only promotion also covers href to svg.
 			if target.name == "symbol" || target.name == "svg" {
-				if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, parentViewportWidth, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight) {
+				if width := svgUseViewportDimensionAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, parentViewportWidth, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight) {
 					clone.attrs["width"] = width
 				}
-				if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight) {
+				if height := svgUseViewportDimensionAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight) {
 					clone.attrs["height"] = height
 				}
 			}
