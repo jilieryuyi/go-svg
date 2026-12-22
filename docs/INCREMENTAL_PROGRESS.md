@@ -4367,3 +4367,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：`24559e89ff19c065a61d038b5747f70a69608770`（image_element.go）、`201c6ddfa43ca15a5c484642d55beb40bfd28dbf`（filter.go）、`264dc32a8ab9a4ebf072c788a6d9e24e628c5b02`（filter_test.go）。
 - 状态：代码与回归用例已提交 main；当前没有执行 Go 测试，不能宣称报告中的端到端超时已解决，需由用户本地运行对应测试确认。
 - 计划状态：① feImage Data URI 性能根因——已修复重复预检栅格化，待运行验证；② Alpha/Luminance Mask 语义——进行中；③ 嵌套 Filter/Mask/Viewport 裁剪等价——进行中。没有提高协议覆盖率统计。按用户要求完全忽略 CI。
+
+
+## 2026-12-22 — DEV-072：ClipPath use / 非零 viewBox transform-origin 失败定位
+
+- 修正 `TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry` 的颜色期望：SVG 命名颜色 `green` 标准值为 `#008000`，绿色通道为 128；原断言要求 `G>=180` 与其输入颜色冲突。改为精确检查 RGB `0,128,0` 和不透明 alpha，完整 raster 与展平几何的比较未变。提交 `32a7c9282e70da51750c434c7ba590e4cc5dcd33`。
+- 检查 `nodeTransformWithContext`、`svgTransformReferenceBox`、`parseTransformOrigin`、`pushViewport` 及 clipPath compositing matrix。当前代码路径在未显式传入 viewBox 时会从活动 viewport scope 读取非零 origin；尚未证实第二个用例的矩阵差异发生在哪个环节，因此暂不猜测修改生产代码。
+- 第三个用例的 10 秒 timeout 可能是命令级累计时间触发；仅凭堆栈无法断定该测试自身死循环。需要单独运行该用例以区分单测耗时和全套测试累计耗时。
+- 状态：第一项断言已纠正；transform-origin 的生产行为及 timeout 仍在定位中。没有宣称整条命令通过或提高 SVG 协议覆盖率。按要求忽略 CI。
