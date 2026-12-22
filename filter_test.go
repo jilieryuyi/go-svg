@@ -28522,9 +28522,9 @@ func TestSVGFilterDiffuseLightingUsesNonUniformAlphaHeightThroughFilterPipeline(
 			sourceMarkup.WriteString(`</feDiffuseLighting></filter></defs>`)
 			for x := 0; x < 12; x++ {
 				opacity := 0.05 + 0.95*float64(x)/11
-				fmt.Fprintf(&sourceMarkup, `<rect x="%d" y="0" width="1" height="8" fill="white" fill-opacity="%g" filter="url(#light)"/>`, x, opacity)
+				fmt.Fprintf(&sourceMarkup, `<rect x="%d" y="0" width="1" height="8" fill="white" fill-opacity="%g"/>`, x, opacity)
 			}
-			sourceMarkup.WriteString(`</svg>`)
+			sourceMarkup.WriteString(`</g></svg>`)
 			source := []byte(sourceMarkup.String())
 			opts := DefaultOptions(); opts.Width, opts.Height = 12, 8
 			got, err := Render(source, opts)
