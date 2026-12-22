@@ -2387,3 +2387,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - Added `TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface` to the existing `background_test.go` suite. It deliberately panics inside the nested fragment renderer and verifies deferred cleanup restores the caller Background frame, preserves caller pixels, clears the feImage reference-stack entry, and returns temporary pixel accounting to the caller baseline.
 - Test commit: `54d484cc6947e67d6ddb60b217c56a7a5cbb5ce0`. This is additional regression coverage; execution is pending CI and no pass is claimed.
+
+
+### DEV-053 修复 Pattern 临时像素上限测试的类型错误（2026-12-22）
+
+- CI #19305 在编译阶段发现 DEV-050 的 Pattern 分配失败测试将 `int64` 常量直接传给 `image.Rect` 的 `int` 参数，导致 `go test ./...` 与 `go vet ./...` 均无法开始。
+- 已将测试边界改为显式转换后再加一：`int(maxTemporarySurfacePixels)+1`。此测试只构造超限矩形，不分配超限像素缓冲区。
+- 修复提交：`94330f356623d5d7a3d1777c40b9f7674b7216ba`。等待新 CI 验证。
