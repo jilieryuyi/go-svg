@@ -4533,3 +4533,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `TestClipPathDefaultTransformBoxUsesViewportViewBox` 的堆栈截断在 timeout 头部；`-timeout 10s` 是 go test 进程总时限，尚不能断定该用例自身超时。默认 `transform-box:view-box` 变换路径直接使用 viewport/viewBox reference box，暂未发现必然的 bounds 递归。
 - 后续需独立运行 `go test . -run '^TestClipPathDefaultTransformBoxUsesViewportViewBox$' -count=1 -v -timeout 30s`；若仍超时，获取完整 goroutine 堆栈再修复。
 - 验证：本轮未运行 Go 测试；不报告通过；CI 忽略。
+
+
+## 2026-12-22 — embedded SVG Data URI regression repair
+
+- image_element.go: corrected the false-positive CR/LF check in embedded SVG preflight.
+- image_element.go: changed embedded SVG raster sizing from unconditional 1024px to target-aware 2x oversampling (maximum 1024px), with a 256px fallback when target dimensions are absent.
+- filter_test.go: added a grouped Base64 payload regression covering ordinary r/n characters and actual LF/CR/CRLF rejection; extended the existing embedded SVG decode/release test with a fallback raster bound assertion.
+- Commits: 0184330f836277a2ac9abab8d840ed0c8803961b, 79b7c76959d5feab90ba343c52afa16eddccce16, 7a81e231c0479330d1c85a85815627d6dc35340d.
+- Validation: not run locally; clone failed because github.com could not be resolved. CI was intentionally ignored as requested. The reported 617 failures are not yet considered resolved as a group.
