@@ -2770,3 +2770,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - This follows the earlier direct validator regression and distinguishes XML attribute-path mutation from a stale/different test checkout.
 - Commits: `2bac9b85bb629d8e23005c3e0a8a14fadd98c351`, `9f8e2fef8bb3d3509df7a86cb5a536726ab5dcf5`.
 - Status: test authored, not executed. Two public Render failures remain unverified. The embedded-SVG decode timeout has no active goroutine stack in the supplied excerpt; `-timeout 10s` may be the overall package deadline. Do not treat it as a confirmed isolated hang. CI ignored.
+
+
+## DEV-091 — feImage URI diagnostics and target-aware embedded raster (2026-12-22)
+
+- Known 1x1 feImage requests no longer trigger a 64px minimum embedded SVG raster. Keep 2x target oversampling, 2px minimum, and 1024px maximum; a 2:1 tiny source now rasterizes at 2x1 for the direct 1x1 decode path.
+- Tightened the existing decode-and-budget regression to assert this target-aware raster bound.
+- Kept CR/LF rejection strict but added offending byte and payload offset to both embedded-SVG URI validation errors while preserving the stable `line breaks are not permitted` phrase.
+- Commits: `b0d14c6`, `3fba6c9`, `f4dc4a9`, `3debda2`.
+- Status: committed, not executed. Rotated/skewed Render failures remain pending; run the newly added XML attribute-path regression directly and inspect the diagnostic byte offset if the Render error persists. Timeout requires a complete stack or targeted execution with a longer package timeout. CI ignored.
