@@ -1,3 +1,12 @@
+## L2525 — ClipPath use validation and deep resource-chain preflight (2026-12-22)
+
+- Reported regressions: foreign-namespace and indirect-group targets referenced by `<use>` inside `<clipPath>` incorrectly returned success; a resource-level ClipPath chain one item beyond `maxSVGReferenceDepth` exceeded the 10-second package test timeout.
+- In `engine.go`, invalid direct `<use>` references in visible ClipPath children now return `ErrUnsupportedElement` at preflight instead of silently falling back to rendering the unclipped target. The existing helper already rejects foreign-namespace targets and non-geometry containers such as groups.
+- Added `validateSVGClipPathResourceReferenceDepth`, which walks resource-level `clip-path` links before allocating target and mask surfaces. It respects the combined active-reference count, stops on cycles, and returns `ErrDocumentTooComplex` as soon as the chain exceeds the configured limit. This avoids recursively allocating intermediate render layers for an already-invalid over-limit chain.
+- Commit: `e4239d247e2c74011d768695bcf4bc7b3b3e1932`.
+- Existing coverage remains in `clip_test.go`; no new test file was created. The supplied test command was not run from this remote edit, so the two reported regressions are implementation targets, not claimed verified passes. CI is ignored as requested.
+- Follow-up: inspect adjacent reference-kind interactions (ClipPath ↔ use ↔ mask/filter) to ensure the early preflight's chain count composes with the shared reference budget and preserves cycle semantics.
+
 ## L2524 — Lighting alpha regressions and lattice validation cost (2026-12-22)
 
 - New diagnostics: unresolved `FillPaint` fallback alpha differs from `SourceGraphic` for diffuse/specular Lighting; point/spot Lighting `SourceGraphic` subtest reaches the package-wide `-timeout 10s` alarm.
