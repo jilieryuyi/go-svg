@@ -6617,6 +6617,8 @@ func svgGeometryPresentationAttributeApplies(n *svgNode, key string) bool {
 		return n.name == "circle"
 	case "rx", "ry":
 		return n.name == "rect" || n.name == "ellipse"
+	case "x1", "y1", "x2", "y2":
+		return n.name == "line"
 	case "x", "y", "width", "height":
 		// SVG 2 §6.6 maps these XML presentation attributes on use and
 		// symbol as well as the ordinary viewport/shape elements. This is
@@ -12288,6 +12290,8 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 		return n.name == "circle"
 	case "rx", "ry":
 		return n.name == "rect" || n.name == "ellipse"
+	case "x1", "y1", "x2", "y2":
+		return n.name == "line"
 	case "x", "y":
 		// SVG 2 Geometry Properties §7.6–7.7: use/symbol retain XML
 		// positioning attributes, but do not accept x/y as CSS properties.
@@ -12315,7 +12319,7 @@ func svgGeometryProperty(n *svgNode, key string) string {
 	if n == nil { return "" }
 	geometryProperty := false
 	switch key {
-	case "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height":
+	case "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height":
 		geometryProperty = true
 	}
 	var value string
