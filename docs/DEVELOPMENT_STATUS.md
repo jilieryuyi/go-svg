@@ -1153,3 +1153,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
   `go test . -run '^TestSVGLightingPatternPaintHolesComposeWithClipAndMasks/feSpecularLighting/transformed-pattern-clip-mask$' -count=1 -v -timeout 2m`
   Then `go test -p 1 ./... -count=1 -v -timeout 10m`.
 - Source regression correction committed; runtime verification 0%; Pattern performance diagnosis 0%; no protocol coverage increase. CI ignored completely.
+
+
+## DEV-227 update — 2026-12-23
+- Fixed a confirmed Filter Effects color-space bug in `filter.go`: `feDisplacementMap` now converts both `in` (displaced source) and `in2` (displacement channel map) to linearRGB when required, performs sampling in that space, then converts the primitive output back to sRGB.
+- Allocation cleanup is explicit: if the second conversion surface fails, the first is released; if output allocation fails, both conversion surfaces are released; on success both are released after output conversion.
+- Existing grouped failure-injection tests in `filter_test.go` cover second-input allocation failure and output allocation failure, accounting rollback and sRGB retry. Existing inherited-color-space render test remains the behavioral regression. No new test file.
+- Commit: `332d786bcc9c5cef66f65cd4c89fb1ad2ae152e8`.
+- No local Go formatting, build or tests were run; runtime validation remains pending.
+- The turbulence test timeout is not yet attributed to a production defect: it was reported only under package-wide `-timeout 10s`. Isolate with the focused 2m command in the plan before profiling or changing turbulence code.
+- CI ignored completely.
