@@ -64872,7 +64872,7 @@ func TestSVGFilterLightingSourcePreparationCoversOutputRegion(t *testing.T) {
 	if got, err := prepareSVGFilterLightingSource(contained, output, true); err != nil || got == contained {
 		t.Fatalf("snapshot request must clone a contained input: image=%p err=%v", got, err)
 	}
-	farOutput := image.Rect(0, 0, maxTemporarySurfacePixels, 2)
+	farOutput := image.Rect(0, 0, int(maxTemporarySurfacePixels), 2)
 	if _, err := prepareSVGFilterLightingSource(source, farOutput, false); err != ErrTemporaryPixelLimit {
 		t.Fatalf("oversized source/output union error = %v, want ErrTemporaryPixelLimit", err)
 	}
