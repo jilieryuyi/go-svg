@@ -2157,3 +2157,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run `TestSVGFilterDisplacementMapRenderTransformCompositionCases` independently with `-count=1 -v -timeout 60s`; the reported `(0s)` under the 10s package alarm is not proof of a transform-loop hang.
 - [ ] Run the complete suite with `go test ./... -count=1 -timeout 120s` after focused validation. Ignore CI results as instructed.
 - Status: two incorrect test assumptions corrected in `filter_test.go`; no production code change. Runtime validation is pending because this session has no local checkout. No pass claim.
+
+
+## DEV-159 — KUL convolution edge alpha assertion and paint-server timeout triage (2026-12-22)
+
+- [x] Trace `TestConvolveMatrixKernelUnitLengthLatticeEdgeModes`: wrap and mirror return the expected RGB bytes (10 and 30 respectively), with alpha 255. The assertion incorrectly constructed its expected RGBA with `A: tc.want`, confusing the expected color-channel value with opacity. Correct the expected alpha to 255; retain all edge-mode RGB expectations.
+- [x] Inspect `TestSVGFilterSpatialPaintServerSamplingContext/pattern`: it is a small direct parse/build/sample test; the supplied stack reports the subtest at `(0s)` when the global 10s package timeout fires. No evidence in this trace identifies a pattern recursion or renderer hang.
+- [ ] Run `TestConvolveMatrixKernelUnitLengthLatticeEdgeModes` alone with `-count=1 -v -timeout 60s` on a local checkout.
+- [ ] Run `TestSVGFilterSpatialPaintServerSamplingContext` alone with `-count=1 -v -timeout 60s`; if it stalls, capture a complete stack and CPU profile before changing pattern sampling.
+- [ ] Run the complete suite with `go test ./... -count=1 -timeout 120s` after focused tests. Ignore CI results as instructed.
+- Status: test expectation corrected; no production code change. Runtime validation pending because no local checkout is available in this session; no pass claim.
