@@ -4458,3 +4458,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：`a6d9352`、`4f8385d`、`7120722`。
 - 验证：本轮未运行 Go 测试；忽略 CI。三个回归项当前均为“已提交、待验证”，不能标记通过。
 - 后续：优先运行 displacement、bilinear、color-interpolation-filters var rollback 三个隔离测试；若第三项仍超时，需取得完整堆栈并继续定位 custom-property fallback 递归链。
+
+
+## 2026-12-22 — DEV-082：ClipPath display 资源判断
+
+- `engine.go`：引用的 `clipPath` 计算后若 `display:none`，跳过裁剪并直接渲染目标；复用现有 computed display/custom-property fallback 解析，覆盖普通声明、缺失变量 fallback、继承变量 fallback。
+- 提交：`258a004`、`2ec3382`。
+- 验证：未运行 Go 测试；本项为已提交、待验证。对象包围盒 symbol `viewBox meet xMinYMin` 子测试 10 秒超时仍待隔离定位，不能标记完成。
+- 后续：先隔离运行 `TestObjectBoundingBoxClipPathMapsUseInstanceBounds`，保存完整超时堆栈；再验证三个 display:none ClipPath 子测试和完整 clip 测试组。
