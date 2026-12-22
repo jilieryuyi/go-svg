@@ -440,3 +440,11 @@ Last updated: 2026-12-22
 - No production changes or tests added. The FillPaint geometry-vs-spatial-field contract is identified; preserve paint-server coordinate context in the eventual fix. Go tests cannot be executed here; CI ignored.
 - Follow-up: dedicated FillPaint/StrokePaint field rasterization over filter region with original target paint bounds/transform; instrument mixed-unit Pattern contextual tile; run both Pattern tests independently; isolate FeImage selector test with 60s timeout.
 - DEV-131: source alignment 100%; FillPaint field-vs-geometry mismatch identified 100%; mixed-unit Pattern runtime mismatch pending; FeImage timeout pending; SVG protocol acceptance unchanged.
+
+
+## DEV-132 — Filter FillPaint/StrokePaint spatial field implementation (2026-12-22)
+
+- Implemented in `filter.go` (`b14090cdd6d2420c7cf8a2ac3bd003c5b3d96533`): `materializePaint` now resolves the target's computed fill/stroke paint and samples it at each pixel center over the filter invocation device bounds instead of cloning/rerendering target geometry. It preserves original geometry bounds for objectBoundingBox and the original target CTM for userSpaceOnUse; applies fill-opacity/stroke-opacity while leaving element/group opacity post-filter; clips the completed input to the filter region; and propagates contextual Pattern failures through the existing budget generation/error mechanism.
+- This targets the transparent-outside-target failures in the spatial Gradient and transformed Pattern tests without expanding target geometry and corrupting objectBoundingBox. Mixed-unit Pattern now reaches the contextual tile sampler with original target bounds.
+- Go tests cannot be run in this environment; no passing result is claimed. The affine KUL test only timed out as part of the package run at 0s; its body renders three small 32×24 images, so isolate it with a larger timeout before changing convolution implementation. CI remains ignored.
+- Next: independently run the spatial Gradient and Pattern tests; add StrokePaint spatial sampling, opacity, objectBoundingBox, and filterRes tests in `filter_test.go`; then isolate affine KUL convolution.
