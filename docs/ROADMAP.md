@@ -3398,3 +3398,20 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **修复：** 对具有非零非对角项（旋转/剪切）的变换，只要 3×3 lattice 邻域任一方向被边界裁切，就对实际有效采样点执行局部最小二乘平面拟合；未裁切的 affine 邻域和 axis-aligned Sobel 仍走原有规范表。平面拟合沿用现有归一化与梯度尺度，不更改像素/法线期望。
 - **回归：** 既有 TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges 已覆盖整张边界；保留在 filter_test.go，不拆分测试文件。
 - **状态：** 生产逻辑修改已提交；本环境未执行 gofmt、编译或定向测试，运行验收待用户环境确认。
+
+
+## L2663 — DEV-212：定位各向异性 filterRes/KUL 的输出边界透明问题
+
+- **现象：** TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes 的最终设备像素 (0,0) 为全透明，预期对应未滤镜输入的 (2,6)。
+- **已核对的执行链：** filterRes raster 的 device↔raster 变换；primitiveUnits 的 target-local→device 矩阵；两者组合成 rasterUnitMatrix；按 KUL 构造 lattice；SourceGraphic 物化到 filter raster；输入双线性重采样；lattice 卷积；输出双线性恢复；最终 raster→device 采样。
+- **尚未证实的假设：** 透明值可能发生于 lattice bounds 对 raster edge 的覆盖、primitive subregion clipping、lattice 输出边缘重采样或最终 raster→device 恢复。仅从最终像素无法判定，不能继续盲改 anchor 或扩大 bounds。
+- **下一步：** 在现有 filter_test.go 增加一个分阶段、可直接调用内部函数的诊断用例，固定当前测试的 transform 和 bounds，逐段断言 latticeToRaster/rasterToLattice、lattice bounds、输入 lattice 对应的 device pixel、卷积输出、恢复后 raster 像素；必要时把同一 fixture 的 filterRes raster intermediate 直接暴露给测试 helper，不在生产热路径加日志。确认首个变透明阶段后再改生产代码。
+- **状态：** 执行链已静态核对；首个差异阶段 0%；生产修复 0%；验收待定。
+
+
+## L2664 — DEV-213：区分 affine ConvolveMatrix 单测超时与包级总超时
+
+- 用户命令使用 -timeout 10s，这是 package 测试二进制的总 deadline。所给堆栈仅包含 testing alarm 和主测试 goroutine，未包含可归因于卷积/渲染内部的活跃栈帧。
+- affine fixture 本身为 32×24 输出、3×1 kernel；在未取得独立执行数据前，不据此增加算法复杂度上限或改动渲染逻辑。
+- 下一步：用户本地单独运行 `go test -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 120s`；若仍超时，提供完整堆栈。若独立通过，则本项归类为包级累计耗时/测试规模问题，而非该用例自身卡死。
+- **状态：** 根因未证实；生产代码不改；等待独立执行证据。CI/Actions 完全忽略。
