@@ -6483,7 +6483,7 @@ func TestUseSiblingInstancesKeepHostClipStateIsolated(t *testing.T) {
 				<rect x="21" y="3" width="3" height="8"/>
 			</clipPath>
 		</defs>
-		<rect x="2" y="3" width="8" height="8" fill="teal" clip-path="url(#first-instance-clip)"/>
+		<rect width="8" height="8" fill="teal" transform="translate(2 3)" clip-path="url(#first-instance-clip)"/>
 		<rect x="16" y="3" width="8" height="8" fill="teal" clip-path="url(#second-instance-clip)"/>
 	</svg>`
 	combined, err := Render([]byte(combinedSVG), Options{Width: 28, Height: 14})
@@ -6554,10 +6554,10 @@ func TestUseTransformedSiblingInstancesKeepClipStateIsolated(t *testing.T) {
 				<rect x="20" y="3" width="4" height="6"/>
 			</clipPath>
 		</defs>
-		<rect x="2" y="2" width="8" height="6" fill="darkcyan"
-			transform="translate(2 1)" clip-path="url(#translated-instance-clip)"/>
-		<rect x="16" y="2" width="8" height="6" fill="darkcyan"
-			transform="rotate(8 20 5)" clip-path="url(#rotated-instance-clip)"/>
+		<rect width="8" height="6" fill="darkcyan"
+			transform="translate(2 1) translate(2 2)" clip-path="url(#translated-instance-clip)"/>
+		<rect width="8" height="6" fill="darkcyan"
+			transform="rotate(8 20 5) translate(16 2)" clip-path="url(#rotated-instance-clip)"/>
 	</svg>`
 	combined, err := Render([]byte(combinedSVG), Options{Width: 40, Height: 28})
 	if err != nil {
