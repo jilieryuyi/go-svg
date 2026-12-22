@@ -2497,3 +2497,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added grouped detection/cache tests in existing `use_test.go`; kept clip regression tests in existing `clip_test.go`. No new test files.
 - Commits: `395f0f731008c338712fd45eb25e5fa85e744a6c`, `9696f625ebc2167b501d0f56c531db307b1783d9`, `6e8352367d15e73895d7f56dad8050b1b697b395`, `6b05a5fdcc9bd386b1deeb4a0d5d9d3f50cfd34d`, `2c55f0b6e79f6bf5453911538b23d23fab1c913e`.
 - Status: implementation and test edits committed; full runtime test command not run in this environment. The reported 74 failures are not considered resolved until all remaining output is checked. CI is not a blocker and its results are ignored.
+
+## L2529 — Deep-reference root cache and clip interior assertions (2026-12-22)
+
+- Added render-scoped memoization from each encountered SVG node to its document root, and cached root computed font size per document. The context-paint and gradient feature caches now reuse this root mapping; nested render, clip and mask paths use the budget-aware root-font resolver. Reference-depth limits and exact-boundary behavior are unchanged.
+- Enlarged the direct clip boundary fixture to 4×4 and assert an opaque interior pixel; moved the extreme-coordinate sample farther from the transformed clip edge. Existing grouped tests only; no new test file.
+- Commits: 023e75a9abf62958e5df8ecc81db4b71943e699c, e1b30eb818333038b2f52c5442036127116d1477, 814a2a5342bd28b2fcc1ab15c138887024e049fd, 508c41964f2535f6b816d264d0e441cac2f8de36.
+- Status: committed and source-rechecked; no runtime test execution available. Do not claim the reported 76 failures are resolved until the full command is run and remaining failures inspected. Ignore CI results.
