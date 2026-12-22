@@ -65061,7 +65061,7 @@ func TestSVGFilterPrimitiveRegionNestedSVGObjectBoundingBoxDoesNotRepeatTransfor
 	intGot, err := svgFilterPrimitiveRegionMode(
 		image.Rect(-20, -20, 30, 30), image.Rect(-20, -20, 30, 30),
 		image.Rect(-20, -20, 30, 30), target, filter, primitive,
-		identity(), nil, 10, 10, false,
+		matrix{e: 7, f: 3}, nil, 10, 10, false,
 	)
 	if err != nil {
 		t.Fatalf("resolve nested SVG objectBoundingBox integer region: %v", err)
