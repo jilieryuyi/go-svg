@@ -1616,3 +1616,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 运行 `TestCloneSVGFilterReferenceSubtreeIsolatesAncestorInheritance` 与 `TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext`。
 - [ ] 运行 feImage 模块测试，确认 CSS selector、局部声明、嵌套引用未回归。
 - 提交：`bb8f6f5`（实现）、`3ba1c1c`（回归测试）；未运行 Go 测试，验证待执行。
+
+## DEV-092 — 修正 feImage 引用视口对齐与实例边界（2026-12-22）
+
+- [x] 当 feImage 显式设置 preserveAspectRatio 时，以 feImage 值覆盖引用根节点。
+- [x] 当 feImage 未设置 preserveAspectRatio 时，保留引用 SVG/symbol 根节点自己的 preserveAspectRatio，避免将 none 意外改为默认 meet。
+- [x] 将 feImage custom-property scope 的 targetRoot 指向克隆实例根，与 instanceRoot 一致，避免 scope 边界引用原始 DOM 节点。
+- [ ] 运行 `TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext` 和相关 preserveAspectRatio 用例。
+- [ ] 核实运行环境 checkout 包含提交 `5178992`；此前重复的完全相同像素结果不能证明最新克隆代码已执行。
+- 提交：`5178992`。未运行 Go 测试。
