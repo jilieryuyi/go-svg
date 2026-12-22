@@ -58628,7 +58628,7 @@ func TestSVGFilterSpatialObjectBoundingBoxGradientPaintTransform(t *testing.T) {
 					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="12"
 						primitiveUnits="userSpaceOnUse"><feOffset in="` + tc.paint + `" dx="0" dy="0"/></filter>
 				</defs>
-				<rect x="5" y="5" width="2" height="2" transform="translate(1 0)"
+				<rect id="filtered-target" x="5" y="5" width="2" height="2" transform="translate(1 0)"
 					fill="` + tc.fill + `" stroke="` + tc.stroke + `" stroke-width="1" filter="url(#f)"/>
 			</svg>`)
 			root, err := parseSVG(bytes.NewReader(source))
@@ -58643,13 +58643,7 @@ func TestSVGFilterSpatialObjectBoundingBoxGradientPaintTransform(t *testing.T) {
 				for _, child := range node.children { collectIDs(child) }
 			}
 			collectIDs(root)
-			var targetNode *svgNode
-			for _, node := range ids {
-				if node.name == "rect" && node.attrs["filter"] == "url(#f)" {
-					targetNode = node
-					break
-				}
-			}
+			targetNode := ids["filtered-target"]
 			if targetNode == nil { t.Fatal("filtered rect not found") }
 			budget := &temporarySurfaceBudget{viewportWidth: 12, viewportHeight: 12}
 			paintMatrix, matrixErr := svgFilterUserSpaceTargetMatrix(targetNode, identity(), 12, 12, budget)
