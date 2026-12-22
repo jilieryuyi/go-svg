@@ -2902,3 +2902,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Remaining: the flood/displacement fractional crop mismatch has a graph with no SourceGraphic dependency, so it is not explained by the source-lifecycle correction; trace the transformed primitive-region calculation and final clip predicate separately. The quarter-turn timeout stack is truncated; no specific recursion or performance cause is asserted.
 - Plan: (1) preserve un-clipped SourceGraphic sampling support — implemented, awaiting runtime validation, 85%; (2) transformed fractional crop with input-independent flood producers — pending, 15%; (3) quarter-turn transformed-region timeout stack/complexity — pending, 10%; (4) add targeted regressions to existing `filter_test.go` only after each root cause is established — pending, 0%.
 - No Go tests were run in this session. No test pass is claimed. CI results ignored as requested.
+
+
+## L2605 — Restore Pattern tile transform compilation (2026-12-22)
+
+- Trigger: package build failed in `pattern.go:479, 480, 487, 488, 516, 517` with `undefined: err`.
+- Cause: `contentTransformForTile` assigned to `err` in several conditional transform-composition steps without declaring it in the function scope.
+- Fix: declare the local `err` alongside `contentUnits` before the conditional compositions. Existing short declarations later in the function remain valid.
+- Commit: `35d9d3a77da938655e00fec222473e47cb661878`.
+- Status: source-level compile error addressed; Go build/tests not executed in this environment. Runtime validation pending.
