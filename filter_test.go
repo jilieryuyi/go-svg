@@ -59147,8 +59147,20 @@ func TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap(t *testing.
 		}
 		return append([]byte(nil), img.Pix...)
 	}
-	if got, want := render(true), render(false); !bytes.Equal(got, want) {
-		t.Fatal("BackgroundAlpha with filterRes differs from an equivalent half-alpha height map")
+	got, want := render(true), render(false)
+	if !bytes.Equal(got, want) {
+		for offset := 0; offset+3 < len(got) && offset+3 < len(want); offset += 4 {
+			if got[offset] == want[offset] && got[offset+1] == want[offset+1] &&
+				got[offset+2] == want[offset+2] && got[offset+3] == want[offset+3] {
+				continue
+			}
+			pixel := offset / 4
+			x, y := pixel%8, pixel/8
+			t.Fatalf("BackgroundAlpha filterRes first difference at (%d,%d): got RGBA(%d,%d,%d,%d), want RGBA(%d,%d,%d,%d)",
+				x, y, got[offset], got[offset+1], got[offset+2], got[offset+3],
+				want[offset], want[offset+1], want[offset+2], want[offset+3])
+		}
+		t.Fatal("BackgroundAlpha with filterRes output lengths differ")
 	}
 }
 
