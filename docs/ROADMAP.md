@@ -3141,3 +3141,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Repeated `$WORK\\b001\\_pkg_.a` write failure confirms the local build temp volume still lacks writable capacity. `GOTMPDIR`/OS temp controls `$WORK`; `GOCACHE` is a separate location, so cleaning the cache alone may not fix a full temp volume.
 - Windows remediation: inspect `go env GOCACHE GOTMPDIR`, `%TEMP%`/`%TMP%`, and `Get-PSDrive -PSProvider FileSystem`; move `GOTMPDIR` to a directory on a volume with adequate free space, and clean Go cache only if its own volume is constrained. Then run the targeted test followed by the full suite with a realistic timeout.
 - No source/test change is justified by this environment error. Local disk inspection and Go test execution remain pending; CI is ignored.
+
+## L2650 — DEV-196：repeated Go compiler temp-file disk exhaustion
+
+- The same `$WORK\\b001\\_pkg_.a` write failure recurred. It is a local build-environment blocker before test execution, not an SVG regression. Do not change production code, remove tests, or weaken assertions to address it.
+- Require actual PowerShell diagnostics from the test-running session (`go env GOCACHE GOTMPDIR`, `[IO.Path]::GetTempPath()`, `%TEMP%`/`%TMP%`, and filesystem volume free space), then relocate `GOTMPDIR` to a writable volume with adequate capacity and verify the setting in that same session before testing.
+- Environment diagnosis, remediation, compilation, and tests remain pending; no SVG coverage progress is claimed. CI is ignored.
