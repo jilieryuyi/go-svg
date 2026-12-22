@@ -8052,20 +8052,21 @@ func svgFilterRasterMatrix(space svgFilterRasterSpace, userToDevice matrix) (mat
 // svgFilterDeviceVectorToRaster converts a displacement expressed in
 // device coordinates into the invocation's raster coordinates. Translation
 // is intentionally ignored because displacements are vectors, not points.
-func svgFilterDeviceVectorToRaster(context svgFilterSurfaceContext, userToDevice matrix, dx, dy float64) (float64, float64, error) {
+func svgFilterDeviceVectorToRaster(context svgFilterSurfaceContext, _ matrix, dx, dy float64) (float64, float64, error) {
 	if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) {
 		return 0, 0, fmt.Errorf("non-finite SVG filter device displacement")
 	}
-	rasterToDevice, err := svgFilterDeviceMatrix(context.rasterSpace, userToDevice)
-	if err != nil {
-		return 0, 0, err
+	// dx/dy have already been transformed from primitive user units into
+	// device-space vectors by the caller. The raster surface is related to
+	// device space solely by userToRaster; applying the target CTM's inverse
+	// here converts the vector back to user units and under-scales offsets
+	// whenever the filtered element is transformed.
+	space := context.rasterSpace
+	if !space.userToRaster.finite() || space.userBounds.Empty() || space.rasterBounds.Empty() {
+		return 0, 0, fmt.Errorf("invalid SVG filter raster displacement space")
 	}
-	determinant := rasterToDevice.a*rasterToDevice.d - rasterToDevice.b*rasterToDevice.c
-	if !finiteMatrixValue(determinant) || math.Abs(determinant) < 1e-15 {
-		return 0, 0, fmt.Errorf("singular SVG filter raster-to-device transform")
-	}
-	rasterDX := (rasterToDevice.d*dx - rasterToDevice.c*dy) / determinant
-	rasterDY := (-rasterToDevice.b*dx + rasterToDevice.a*dy) / determinant
+	rasterDX := space.userToRaster.a*dx + space.userToRaster.c*dy
+	rasterDY := space.userToRaster.b*dx + space.userToRaster.d*dy
 	if !finiteMatrixValue(rasterDX) || !finiteMatrixValue(rasterDY) {
 		return 0, 0, fmt.Errorf("non-finite SVG filter raster displacement")
 	}
