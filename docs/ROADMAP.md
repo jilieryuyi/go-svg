@@ -2521,3 +2521,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Depth-limited Pattern IDs are stored per SVG document and cause ErrDocumentTooComplex only when rendered fill/stroke actually references them; unused definitions remain non-fatal.
 - Commits: 396f084aa7f4e3abcf0047ca1e8ef97103ad88a7, 97ead325727d1128661289916937580f08bff8cc, c57616a8910b654a4d69adc955a37535c7ac24c6.
 - Status: committed and source-rechecked; runtime tests not run. Do not claim the 366 failures resolved until the full command is executed. Ignore CI.
+
+## L2532 — foreignObject preflight error contract and Pattern suffix-depth memoization (2026-12-22)
+
+- foreignObject geometry validation now wraps invalid-node failures with ErrUnsupportedElement. This covers the nested <use> bounds-preflight path as well as normal rendering.
+- Contextual Pattern depth rejection is checked before cache-key validation and records ErrDocumentTooComplex at the exact boundary.
+- Pattern dependency depth is memoized for failed definitions as well as successful ones. Repeated document-order attempts can skip suffixes that cannot fit, while valid shallower suffixes remain eligible for construction.
+- Commits: dedb9750e1f2edd8b381942e8945700d84f8475a, 3a4f0691b156409ff330483f8828b973e2d9f904, 3b5213bb95b243669ba22e73976138222d12fcfb.
+- Status: source statically rechecked; runtime tests not run; 367 failures not claimed resolved. Ignore CI.
