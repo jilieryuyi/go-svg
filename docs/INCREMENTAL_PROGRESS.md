@@ -4983,3 +4983,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 在既有 `filter_test.go` 追加 `TestSVGFilterResDeviceResamplingDoesNotLeakOutsideTransformedRegion`，覆盖旋转映射下 AABB 内真实区域外的透明约束。
 - 本轮仅完成静态源码修改与测试编写，未运行 Go 测试；不宣称通过。CI 完全忽略。
 - 计划状态：实现 100%；集中回归编写 100%；聚焦运行时验证 0%；全量验证 0%；规范/参考渲染验收 0%；不提升协议覆盖率。
+## 2026-12-22 — DEV-107：Mask alpha 测试夹具与 feImage 解码性能
+
+- 修正 `TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance`：Mask 内容改为半透明灰色，alpha 模式验证约 128，luminance 模式验证线性亮度与 Alpha 相乘后的约 27。原夹具是不透明灰色，其 Alpha 本应为 255，旧断言不符合 alpha mask 语义。
+- 优化 `decodeSVGFilterPercentEncodedBytes`：针对全量 `%HH` 编码的二进制 data URI 增加一次扫描解码分支；混合编码继续走原来的严格双遍实现，保留对错误转义的拒绝行为。
+- 本轮只完成源码审查和 GitHub 提交，未运行本地 Go 测试；不宣称通过。907 个失败用例尚未整体消除，需继续从完整测试输出分组定位。
+- 计划状态：Mask 夹具修正 100%；百分号解码优化 100%；聚焦运行时验证 0%；全量验证 0%；CI 忽略。
