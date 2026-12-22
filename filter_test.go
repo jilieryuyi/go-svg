@@ -65308,3 +65308,38 @@ func TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite(t *testi
 		t.Fatalf("direct device composite pixel = %#v, want opaque red", got)
 	}
 }
+
+
+// SVG 1.1 §15.14 and §15.22 require positive kernelUnitLength values but do
+// not define an arbitrary upper bound. Very large sampling distances remain
+// bounded by the affine lattice and temporary-surface checks at render time.
+func TestParseSVGFilterLightingKernelUnitLengthAcceptsLargeFiniteValues(t *testing.T) {
+	for _, raw := range []string{
+		"1000001",
+		"1e7 2e7",
+		"1e100",
+		"1.7976931348623157e308",
+	} {
+		t.Run(raw, func(t *testing.T) {
+			x, y, xSpecified, ySpecified, err := parseSVGFilterLightingKernelUnitLength(raw)
+			if err != nil {
+				t.Fatalf("parseSVGFilterLightingKernelUnitLength(%q): %v", raw, err)
+			}
+			if !xSpecified || !ySpecified || !finiteMatrixValue(x) || !finiteMatrixValue(y) || x <= 0 || y <= 0 {
+				t.Fatalf("parsed kernel units = (%g,%g), specified=(%v,%v); want positive finite values", x, y, xSpecified, ySpecified)
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingLargeKernelUnitLengthRespectsLatticeBudget(t *testing.T) {
+	lattice, err := newSVGFilterLightingSamplingLattice(
+		image.Rect(0, 0, 32, 24), identity(), 1e7, 2e7,
+	)
+	if err != nil {
+		t.Fatalf("large positive kernelUnitLength should produce a bounded coarse lattice: %v", err)
+	}
+	if lattice.bounds.Empty() || lattice.bounds.Dx() > 2 || lattice.bounds.Dy() > 2 {
+		t.Fatalf("large kernelUnitLength produced unexpected lattice bounds %v", lattice.bounds)
+	}
+}
