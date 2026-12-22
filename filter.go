@@ -3566,7 +3566,8 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 		if err != nil { return floatBounds{}, err }
 		base, err = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
 		if err != nil { return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
-	}	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
+	}
+	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
 	percentWidth, percentHeight := width, height
 	if units == "userSpaceOnUse" {
 		percentWidth, percentHeight = viewportWidth, viewportHeight
