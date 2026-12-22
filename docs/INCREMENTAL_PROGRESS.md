@@ -1,3 +1,11 @@
+## L2535 — Reconcile repeated viewport failures with current main (2026-12-23)
+
+- Rechecked current `main`: `engine.go` contains the user-space clip placement composition from commit `50e65ba527adf81988e9c3203fb2c6e21991f899`; `use_test.go` contains the literal `strings.Replace(tc.wrapper, "%s", viewport, 1)` fixture correction from commit `f25f19d96b2886866c1238c49e0dfaacc624fe52`.
+- Independently reconstructed both inherited-overflow SVG inputs from the current test and parsed them successfully with Python's XML parser and Go's `encoding/xml.Decoder.RawToken`. Therefore the reported XML syntax error cannot be reproduced from the current fixture construction; likely the failing test process is not using the current `main` contents, or a different generated input is reaching `Render`. Do not patch the XML tokenizer speculatively.
+- The negative viewport mismatch still needs a focused execution against the exact current source. The earlier clip placement change is committed but has not been runtime-verified; keep it **unverified**, not completed.
+- Status: **source commits verified on GitHub; local test execution unavailable in this environment; reported failures remain open pending exact checkout confirmation**. CI remains ignored.
+- Next action: synchronize the test checkout with `origin/main`, record `git rev-parse HEAD`, confirm `git show HEAD:use_test.go` contains the `strings.Replace` correction, then run the two focused tests. If the XML failure persists on the corrected source, temporarily log the exact generated `svg` string immediately before `Render` and isolate that byte sequence in `xml_test.go`; if the negative viewport case persists, compare the clip mask bounds/transform against the explicit translated-group reference before changing matrix composition again.
+
 ## L2534 — Correct use-host clip placement and overflow fixture formatting (2026-12-23)
 
 - New reported run: 2,109 failing tests. The representative failures split into (a) a real rendering mismatch for a negative-positioned nested SVG referenced through `<use>`, where the host `clip-path` was not translated with the use instance's x/y placement; and (b) malformed XML in two overflow subtests caused by the test helper calling `fmt.Sprintf` on a wrapper containing the literal SVG percentage `100%`.
