@@ -52194,7 +52194,7 @@ func TestSVGFilterPositiveFilterResPatternNestedViewportTransformListComposition
 					<feOffset in="FillPaint" dx="0" dy="0"/>
 				</filter>
 			</defs>
-			<g filter="url(#f)" stroke="none">` + target + `</g>
+			<g filter="url(#f)" fill="url(#contextual)" stroke="none">` + target + `</g>
 		</svg>`
 		img, err := Render([]byte(svg), Options{Width: 40, Height: 28})
 		if err != nil {
@@ -52268,7 +52268,7 @@ func TestSVGFilterPositiveFilterResPatternTwoLevelNestedViewportComposition(t *t
 					<feOffset in="FillPaint" dx="0" dy="0"/>
 				</filter>
 			</defs>
-			<g filter="url(#f)" stroke="none">` + target + `</g>
+			<g filter="url(#f)" fill="url(#contextual)" stroke="none">` + target + `</g>
 		</svg>`
 		img, err := Render([]byte(svg), Options{Width: 96, Height: 64})
 		if err != nil {
