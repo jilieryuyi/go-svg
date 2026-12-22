@@ -5876,3 +5876,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
   3. 第二个 mixed-unit sibling 的 objectBoundingBox 裁剪右边界不足以覆盖 x=26 像素中心；改用位于有效范围内的 x=25 作为可见采样点。
 - 修改集中在既有 `use_test.go`，没有新增文件，也没有改生产代码。提交：`b903a728ed02ded049bcc3426609d240a320a941`。
 - 尚未运行 Go 测试；当前会话无本地 checkout 且无法执行本地 Go 测试。下一步先运行三个指定用例，再运行全量测试。CI 忽略。DEV-244 的测试修正已提交，验证状态待确认。
+
+
+### DEV-244 验证补充（2026-12-23）
+
+- 最新重复日志仍报告旧测试数据：第二实例采样点 x=26、child/host reference 在 (12,2) 仍期待宽度为 6 的区域。但 main HEAD `fd7ca551245b36ebd6becf77480374b1927776c0` 的 `use_test.go` 已是 x=25、交集 reference 宽度 4。因此这两项日志不可能来自当前已提交的测试 fixture。
+- 第一项“无可见像素”错误文案在新旧 fixture 中相同，不能据此判断已修复；必须在当前 HEAD 上重新执行才能确定。暂不修改生产代码，不标记 DEV-244 完成。
+- 当前测试文件 blob：`7f25708d666096cce8061c4be89c6a82ea930554`。下一步需要用户同步 `git pull --ff-only origin main` 后提供 `git rev-parse HEAD` 与三个定向测试的实际输出。
