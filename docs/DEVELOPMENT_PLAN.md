@@ -2783,11 +2783,11 @@ CI is fully ignored and is not a validation gate.
 
 - [x] 复核规范并纠正此前错误判断：SVG 1.1 §15.20 明确规定 `color-interpolation-filters` 只作用于 `in2`；`in` 必须保留当前色彩空间。
 - [x] 撤销错误的双输入转换实现；当前 `filter.go` 只转换 `in2`，保持 `in1` 原有色彩空间。纠正提交：`851cedb86b8527ecf7dccb6d266eaf10599b7b04`。
-- [ ] 重新校准两个故障注入测试的预算和命名：规范路径只有一个 `in2` linearRGB 转换面；明确区分 map 转换分配失败与输出表面分配失败，并验证失败后 sRGB 重试确实更新目标像素。
+- [x] 重新校准两个故障注入测试的预算和命名：第一个以 `max-7` 余量让 SourceGraphic 分配成功、`in2` 转换面分配失败；第二个以 `max-11` 余量让 SourceGraphic 与转换面成功、primitive output 分配失败。提交：`5f43b98b966846001bbaafdb1a4b1d6b307503f8`（随后修正 retry baseline 断言：`891688259d36c67adafb8e87a714a78a8c48fb4d`）。
 - [x] 保留既有 `TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace`，其 sRGB/linearRGB 两种链路差异断言用于验证双输入工作色彩空间的可见效果。
 - **作废提交**：`332d786bcc9c5cef66f65cd4c89fb1ad2ae152e8`（违反 SVG 1.1 输入色彩空间规则）；纠正提交：`851cedb86b8527ecf7dccb6d266eaf10599b7b04`。
 - **状态**：规范语义核对 100%；错误双输入实现已撤销；故障注入测试与原始像素未更新问题仍未修复；运行验证 0%；不得据此宣称测试通过。
-- **剩余超时**：`TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace` 仅报告在整包 `-timeout 10s` 下超时，缺少独立运行耗时和完整堆栈。先用 `go test . -run '^TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace$' -count=1 -v -timeout 2m` 隔离；若仍慢，再对 turbulence render 建立 CPU profile/完整 goroutine 采样后优化，不以降低 octave 或像素精度规避。
+- **Turbulence 验证**：用户已提供独立运行结果，`TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace` 在 0.01s 通过；该用例不再列为待排查超时。
 - **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
 
 
@@ -2796,6 +2796,6 @@ CI is fully ignored and is not a validation gate.
 - [ ] 逐项按 SVG 1.1 §15.20 复核测试预算：SourceGraphic、单个 in2 linearRGB 辅助面、primitive output 的实际分配顺序与尺寸；禁止按两个输入转换面推算。
 - [ ] 重新设计两个现有故障注入测试：分别稳定触发 in2 辅助面分配失败、primitive output 分配失败；验证 usedPixels 精确回滚、filterStack 清空、dst 不变。
 - [ ] 单独定位用户报告的第一个测试中 sRGB retry 返回 nil 但目标仍保留蓝色的问题；追踪 invocation.current、SourceGraphic、primitive output 和 composite region，不放宽像素断言。
-- [ ] 隔离运行 TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace；仅在 2m 隔离运行仍超时时，采集 CPU profile 和完整堆栈，确认 turbulence 实际热点后再优化。
+- [x] 用户已独立运行 TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace，0.01s 通过；排除该用例自身稳定超时。
 - **规范约束**：in 不做 color-interpolation-filters 转换；in2 按属性值转换为 linearRGB 或 sRGB。不得将双输入转换引入实现。
 - **CI**：完全忽略。
