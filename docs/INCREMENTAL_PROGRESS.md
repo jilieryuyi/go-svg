@@ -1,3 +1,11 @@
+## L2321 — Lighting lattice validation optimization and alpha fallback follow-up (2026-12-22)
+
+- Optimized `resampleSVGFilterLightingHeightMap` in `filter_lighting_geometry.go`: validate the four extreme pixel-center mappings once before writing, rather than traversing every lattice pixel for a separate validation pass. Affine coordinate extrema over the rectangular sample domain are bounded by those corners, preserving preflight validation and avoiding partial writes.
+- Commit: `dbe55a75affbc7a9eb5cbaf8dda9f884dea86acb`.
+- Still open: unresolved paint-server fallback alpha must be compared with SourceGraphic while preserving fill/stroke independence and opacity semantics. No guessed change to the paint surface was made.
+- The reported 10-second alarm is package-wide. The supplied stack is truncated before identifying the active rendering function; current optimization removes one redundant O(N) pass from the lighting lattice height-map path but is not claimed as a complete timeout fix.
+- No Go test/vet/gofmt/race/fuzz/benchmark command was run. No validation pass is claimed; CI is ignored as requested.
+
 ## L2320 — Lighting parser fixture namespace correction and remaining runtime regressions (2026-12-22)
 
 - Updated `lightingNode` in existing `filter_test.go` to construct nodes with `namespaceURI: svgNamespaceURI`. This aligns synthetic test fixtures with parsed SVG nodes and exercises `lighting-color` through the intended SVG presentation-property applicability path.
