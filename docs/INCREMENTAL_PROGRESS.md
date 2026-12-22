@@ -4628,3 +4628,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commits: 08d19935fb0c3a699fb70288825ab8fba86e931b, f15121547b86627d4dc2ec2cb2fc0e8c52be690c.
 - Validation: not run locally; CI intentionally ignored. The reported shear timeout remains open pending local execution of the differential and focused end-to-end tests.
 - Filter failure triage: DEV-095 already contains the exact fractional primitive-region clipping fix for the lighting leakage and the alpha-zero hidden-RGB preservation fix. Verify the failing checkout is at or beyond 5c1b35d before treating those two old reports as current-main regressions.
+
+## 2026-12-22 — ClipPath/use shared reference scope during objectBoundingBox preflight
+
+- `engine.go`: ClipPath references now enter the shared reference stack immediately after resource eligibility checks, before target transform and geometry-bound calculation. This closes the gap where an objectBoundingBox prepass could walk a deep `<use>` chain without counting its owning ClipPath, then reach the raster phase with an inconsistent budget.
+- The scope remains active across allocation, target rendering, clip geometry rendering, and resource-level intersection; deferred release handles success and every error return.
+- Audited grouped regressions in `filter_test.go`: the sibling-cycle assertion uses exact opaque `#20c040` (G=192), and the over-limit chain uses a valid direct basic-shape ClipPath child. These fixture corrections already exist on current main; an older local checkout can continue to report their previous false failure forms.
+- Commits: `4aecf29547e42018372ef93e6639081ea872afc2` (initial relocation), `5af046f4ddb622d644e16cc189a2e3a32970ca4e` (move ahead of geometry preflight).
+- Validation: source-level review only; tests not run here. Run the two reference-boundary tests and the objectBoundingBox prepass test individually with `-timeout 60s`, then the package suite with a realistic timeout. CI ignored.
