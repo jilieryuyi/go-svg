@@ -5933,3 +5933,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Re-run all three reported regressions on exact `main` HEAD. This consistency change is not yet a verified fix for the transparent pixels or percentage parity failure.
 - [ ] If stylesheet output remains transparent, instrument child-layer alpha before/after referenced SVG traversal and before viewport compositing, with diagnostics kept in `use_test.go`.
 - No Go test execution or conformance coverage increase is claimed. CI ignored.
+
+
+## DEV-259 — Preserve computed values for `<use>` XML viewport dimensions
+
+- [x] Route `<use>` XML width/height through `svgGeometryProperty`, preserving XML-only applicability while resolving `var()` and CSS-wide computed-value behavior.
+- [x] Added `TestUseViewportDimensionAttributeResolvesCustomProperties` to the existing `use_test.go` module test file.
+- [ ] Run the new regression and the three reported viewport failures on exact `main` HEAD.
+- [ ] Continue investigating the transparent viewport output and transformed percentage parity. DEV-259 is not claimed as a fix for those reported render failures.
+- No Go test execution or conformance coverage increase is claimed. CI ignored.
