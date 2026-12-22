@@ -2813,3 +2813,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Regressions remain grouped in `filter_test.go`; no new test file.
 - Commits: `a4ecf14`, `5c1b35d`, `454bea5`.
 - Status: committed, not executed locally. Targeted and full-suite verification pending. `-timeout 10s` is a package-wide process deadline. CI ignored.
+
+
+## DEV-096 — clipPath/use cycle and reference-depth regression fixtures (2026-12-22)
+
+- Corrected the cycle-unwind sibling assertion: expected `#20c040` has green channel 192, not 200; exact RGBA comparison now verifies sibling paint is unchanged.
+- Corrected the shared depth fixture to use valid SVG 1.1 clipPath content (direct basic shape), while arranging nested `<use>` scopes on the painted target and a terminal clip-path reference. Exact and one-beyond cases now genuinely exercise combined clip/use depth rather than being short-circuited as invalid clipPath content.
+- The objectBoundingBox depth test's `-timeout 10s` report is a package-wide alarm; it does not establish a test deadlock. Keep the test and isolate it with a longer timeout.
+- Test changes are grouped in `filter_test.go`; no production code changed.
+- Commit: `513e065`. Tests pending; CI ignored.
