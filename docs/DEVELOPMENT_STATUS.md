@@ -319,3 +319,12 @@ Last updated: 2026-12-22
 - The Convolve timeout stack showing 0s at the package 10s alarm is not evidence of a hang. No source/oracle edits made because the current report cannot be matched safely to current main test source.
 - Baseline before this documentation update: `bd6019d0b1dfa7d23182fce7fb1d1594071a581b`. Plan entry DEV-118 records the exact mismatch and required focused reproduction. No Go tests/gofmt executed; CI ignored.
 - DEV-118: static source/report comparison 100%; same-commit reproduction pending; code fix pending reproduction evidence.
+
+
+## DEV-119 update — Repeated report verification (2026-12-22)
+
+- Current `main` baseline: `9284281a6b1a94762c4b4321ef0d5b488217960d`.
+- Pattern failure coordinate remains incompatible with the current test, which checks only x=5 and x=6.
+- BackgroundAlpha failure text is the current test's length-mismatch fallback. However, both helper renders use `Render(..., Options{Width:8, Height:5})`, and `Render` allocates a fixed 8×5 RGBA output; successful `img.Pix` lengths must both be 160. Thus that fallback is unreachable in current source and the supplied log is from a different test/source version.
+- Convolve's package-level 10s alarm stack still does not establish an individual test hang. Run the named test alone with 60s timeout after syncing.
+- No runtime code/test change made because all three reports remain unaligned with the current baseline or insufficient to establish a runtime defect. Go tests/gofmt not run; CI ignored. DEV-119: source comparison 100%, same-commit focused reproduction pending.
