@@ -5687,3 +5687,15 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 编辑过程中的临时提交曾误改三个无关测试循环，已在后续提交恢复其 feDiffuseLighting + feSpecularLighting 覆盖；最终目标范围修正提交：`a1527e87bacf959170bfdf5592014d11c5d2816e`。
 - **进度：** 语义核对 100%；目标测试修正 100%；生产修复 0%（未发现足以支持生产修改的证据）；本地 gofmt/build/定向/全量测试 0%；用户验收待定。CI/Actions 忽略。
 - **下一步：** 用户重跑三个 Lighting alpha 专项测试；如仍有 Specular 专项测试失败，按其独立规范断言继续定位，不能再用 SourceGraphic alpha 等价作为 Specular 输出 oracle。
+
+
+
+## 2026-12-22 — DEV-224：Lighting FillPaint/StrokePaint alpha oracle 重构
+
+- Review 回退 DEV-223 的结论：Specular 输出 alpha=max(R,G,B) 不代表两个等价输入的 Specular 输出不能互相比较；Diffuse 输出 alpha 固定 255，因此原 alpha-only 对照是 vacuous test。
+- 按 W3C Filter Effects 定义，FillPaint/StrokePaint 是概念上无限范围的 paint 输入，不等于目标 geometry/clip/mask 后的 SourceGraphic。旧测试即使只比较目标 bounds，Lighting 的法线邻域仍会采样到 geometry 外不同的 alpha。
+- 现有 filter_test.go 三组测试现改为比较原 FillPaint/StrokePaint 与 full-filter-region SourceGraphic paint reference：复用相同 solid/gradient/Pattern 及 userSpaceOnUse 坐标；参考几何覆盖完整 16×12 filter region；不带原目标的 clip/mask/element opacity。
+- 恢复 feDiffuseLighting + feSpecularLighting 两种 primitive，并比较最终 RGBA。Diffuse RGB 验证 alpha height field 对法线/光照的影响；Specular RGBA 验证完整高光输出，不再错误要求输出 alpha 复制输入 alpha。
+- 提交：`be896977cc82665930b340c6541706cbda90799e`。
+- **进度：** 规范语义复核 100%；测试 oracle 重构 100%；生产缺陷确认 0%；本地 gofmt/编译/定向/全量测试 0%；用户验收待定。未声称测试通过。无生产代码改动、无新增测试文件。CI/Actions 忽略。
+- **下一步：** 执行上述三个 Lighting alpha 专项测试组，若失败提供首个 primitive、fixture、坐标、通道及 got/want 值；再追踪 paint materialization 或 Lighting height-map，不再弱化 oracle。
