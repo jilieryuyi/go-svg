@@ -3297,3 +3297,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 测试：在现有 `filter_test.go` 添加 `TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity`，覆盖 37×29 → 16×12 的 fractional 区域，检查区域内边缘像素保持 opaque red、区域外透明。既有三个 public Render 回归用例保留，不放宽断言。
 - 超时：当前日志只显示 testing alarm，缺少 renderer active stack；没有将其归因为死循环或通过改算法掩盖。需独立以 60s/120s timeout 运行。
 - **状态**：生产修复和单元回归已提交；本环境未执行本地 Go 测试、gofmt 或 race；CI 忽略。定向运行和全量运行待用户本地验证。
+
+
+## DEV-204 — Lighting paint-server / parser validation / Pattern timeout（2026-12-22）
+
+- 用户报告：`TestSVGLightingResolvedPaintServersOverrideFallback/feSpecularLighting/fill-inherited-gradient` 中 FillPaint 与 SourceGraphic 的输出不一致；`TestParseSVGFilterLightingRejectsInvalidContent/invalid_lighting_color` 对显式非法 XML presentation attribute 未报错；Pattern + clip/mask 的 specular 子用例触发 `-timeout 10s`。
+- 已检查 `materializePaint`：FillPaint/StrokePaint 使用目标节点的 computed style，按目标 geometry bounds 和 filter target matrix 对 paint server 采样，再 materialize 到 filter raster。`resolveSVGPaint` 对成功查找到的 gradient/pattern 优先使用 paint server，仅在服务器无法解析时使用 SVG2 fallback。已检查 `parseGradientsWithViewportAndFallbackAndIDsAndStyle` 的 href 模板合并路径，确认派生 gradient 应继承 template stops；当前仍需对实际调用传入的 gradient map、style parent 和 paint server sample 作运行时诊断，尚不能安全断言生产根因。
+- 已修复 parser 对显式 `lighting-color` XML 属性的严格验证：非 CSS-wide、非 `var()` 的非法颜色不再先被 cascade valid-filter 静默丢弃并回落 white，而是在 `parseSVGFilterLighting` 返回包含 `lighting-color` 的错误。有效 CSS 声明仍由 computed cascade 决定；运行时 computed color 的解析路径未改变。
+- Pattern timeout：提供的堆栈只有 testing alarm，缺少 pattern renderer 的 active frames。`materializePaint` 当前对完整 device bounds 逐像素采样 Pattern；需在独立运行中确认耗时是否来自 Pattern tile construction / nested dependency / render 递归，再决定缓存或采样区域优化，不能仅因 10 秒 alarm 改递归逻辑。
+- **状态**：parser 生产修复已提交；FillPaint inherited-gradient 根因待确认；Pattern timeout 待独立复现；未运行本地 Go 测试、gofmt 或 race；CI 忽略。
+- **下一步**：为 `filter_lighting_parse_test.go` 对应现有测试段增加/保持非法 XML 属性与合法 CSS override 对照；为 inherited-gradient 用例追踪 FillPaint 的 `fillRef`、gradient map entry、resolved gradient stop count/alpha 和 SourceGraphic 首个差异像素；独立运行 Pattern 子用例（120s），获得完整 renderer 栈后再优化。
