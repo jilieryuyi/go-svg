@@ -4636,3 +4636,6 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Audited grouped regressions in `filter_test.go`: the sibling-cycle assertion uses exact opaque `#20c040` (G=192), and the over-limit chain uses a valid direct basic-shape ClipPath child. These fixture corrections already exist on current main; an older local checkout can continue to report their previous false failure forms.
 - Commits: `4aecf29547e42018372ef93e6639081ea872afc2` (initial relocation), `5af046f4ddb622d644e16cc189a2e3a32970ca4e` (move ahead of geometry preflight).
 - Validation: source-level review only; tests not run here. Run the two reference-boundary tests and the objectBoundingBox prepass test individually with `-timeout 60s`, then the package suite with a realistic timeout. CI ignored.
+
+
+- Follow-up: updated the grouped objectBoundingBox regression's documentation and renamed its over-limit subtest to `combined limit exceeded during geometry prepass`, reflecting the corrected early budget enforcement. Commit: `d66140626b244e005b9fe3655d479a946ecc9adc`.
