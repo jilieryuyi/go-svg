@@ -26825,7 +26825,7 @@ func TestSVGFilterSpotLightFactorUsesUnrestrictedFiniteExponent(t *testing.T) {
 	for _, test := range []struct {
 		exponent float64
 		want float64
-	}{{0, 1}, {0.5, math.Sqrt(0.5)}, {129, math.Pow(math.Sqrt(0.5), 129)}, {-1, math.Sqrt(2)}, {-1e6, math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)}, {-1e308, math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)}} {
+	}{{0, 1}, {0.5, math.Pow(math.Sqrt(0.5), 0.5)}, {129, math.Pow(math.Sqrt(0.5), 129)}, {-1, math.Sqrt(2)}, {-1e6, math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)}, {-1e308, math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)}} {
 		got, err := svgFilterSpotLightFactor(light, target, surface, test.exponent, nil)
 		if err != nil {
 			t.Fatalf("exponent %v: %v", test.exponent, err)
@@ -27000,8 +27000,11 @@ func TestSVGFilterLightingPartiallyOverlappingInputAndOutputRegions(t *testing.T
 					got := img.RGBAAt(x, y)
 					inside := x >= 3 && x < 7 && y >= 1 && y < 6
 					if inside {
-						if got.A != 255 {
-							t.Errorf("inside partial-overlap lighting output (%d,%d) = %#v, want opaque output", x, y, got)
+						if primitiveTag == "feDiffuseLighting" && got.A != 255 {
+							t.Errorf("inside partial-overlap diffuse lighting output (%d,%d) = %#v, want opaque output", x, y, got)
+						}
+						if primitiveTag == "feSpecularLighting" && got.A == 0 {
+							t.Errorf("inside partial-overlap specular lighting output (%d,%d) = %#v, want non-transparent highlight", x, y, got)
 						}
 					} else if got.A != 0 {
 						t.Errorf("outside partial-overlap lighting output (%d,%d) = %#v, want transparent", x, y, got)
