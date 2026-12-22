@@ -4161,3 +4161,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 已修正 `background_test.go` 中缓存保留断言，提交 `eb6884e03bd4f363e076de6c52aacb69c3820175`。旧断言在子 Background new scope 仍活动时调用祖先 Pattern 并期待缓存命中，这与缓存按最近 new scope 身份隔离的设计冲突。新断言直接检查祖先缓存 entry 和 fast-path 引用是否仍存在，验证“保留”而不要求跨作用域复用。
 - 验证：生产代码提交后 GitHub Actions 自动启动；记录时 SHA b8f0450 对应运行正在执行，SHA 2bb416a 对应运行 pending；测试提交可能触发另一轮运行。最新 main head CI 完成前不宣称通过。当前环境无法本地执行 Go。
 - 剩余问题：Background snapshot 发布/隔离、嵌套 feImage 修改调用方像素、filterRes 仿射 Background 采样，以及独立的 Clip/Use 和 XML 解析失败。DEV-050 仅针对 Pattern 分配错误传播，不宣称已修复其他失败簇。
+
+
+### DEV-050 后续收敛（2026-12-22）
+
+- 后续提交 `71c6a96ef571e0232deaba44f5fd7b6d74272c3a`、`8900e994f8492b1612fd536a9affd2745ba99048` 收紧错误 generation 归属：失败通知函数不再把旧错误重新标记为新错误；具体 allocation/build 失败自行记录将推进到的 generation，避免后续无关 Pattern 失败误报历史 ErrTemporaryPixelLimit / ErrDocumentTooComplex。
+- 测试提交 `eb6884e03bd4f363e076de6c52aacb69c3820175` 将祖先缓存检查改为直接验证缓存条目仍存活，不在另一个最近 new scope 活动时错误要求跨作用域复用。
+- 当前 main HEAD：`8900e994f8492b1612fd536a9affd2745ba99048`。对应最新 Actions Run #19304（ID `50933223404`）处于 pending；同系列旧 SHA 的运行被后续提交取消/替代，不能作为当前 main 的验证结果。
