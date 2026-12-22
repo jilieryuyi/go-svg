@@ -4394,3 +4394,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 1 MiB 超限测试断言未放宽。报告中的 `-timeout 10s` 在该用例刚开始时（0s）触发，可能是整个 package 测试进程的总时限已耗尽；建议单独执行 `go test . -run '^TestForeignObjectFragmentTextBudgetIsBounded$' -count=1 -v -timeout 30s` 进一步区分。
 - 提交：`e987af2`（初步实现）；`c51a3cd`（显式 clip:auto 判定）；`7af8ec5`（颜色断言修正）。
 - 当前环境未执行 Go 测试，不能宣称整套测试通过。按用户要求忽略 CI。
+
+
+## 2026-12-22 — DEV-075：修复 foreignObject white-space 初始值与 Marker 默认裁剪
+
+- `foreignObjectInheritedTextMetrics`：遇到 CSS-wide `white-space:initial` 时，同时写入计算值 `normal` 到 `metrics.whiteSpace` 和 `metrics.style`。这样后代 `inherit` 可以继承到 `normal`，不会因 style map 中键缺失而丢失初始值。
+- `nestedSVGViewportClipsOverflow`：Marker 未声明 `overflow` 时按 SVG Marker 视口 UA 默认行为裁剪。显式 `visible`、`initial`、`unset` 仍按 CSS 初始可见值处理；显式 `hidden`/`scroll`/`clip` 保持裁剪。
+- 修正 `TestForeignObjectBreakElementUsesOwnLineHeight` 的检查对象：`buildForeignLayoutTree` 会用合成的 `foreign-root` 包裹片段根节点，实际 XHTML `<div>` 的文本行保存在其子 box，而不是外层空容器。测试仍严格要求两行，且第一行高度为 `<br>` 的 24px × 1.5 = 36px。
+- 提交：`975cff3`（实现）；`f50328d`（测试检查正确布局节点）。
+- 当前环境未执行 Go 测试。Marker 测试的 10 秒超时发生在子测试显示 0s 时，可能是 package 全局 deadline 已被前序测试消耗；建议单独运行 `go test . -run '^TestSVGMarkerOverflowCascadeControlsViewportClipping$' -count=1 -v -timeout 30s`。按用户要求忽略 CI。
