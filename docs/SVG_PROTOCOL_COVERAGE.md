@@ -17487,4 +17487,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Fixed a real integer/float resolver mismatch for primitiveUnits=userSpaceOnUse. The integer path used svgFilterUserSpaceTargetMatrix, while the float path appended nodeTransform(target) unconditionally. That could repeat a nested svg transform already included by the caller matrix and bypass context-aware target transform resolution.
 - The float resolver now uses the shared target-matrix helper for user-space units; object-bounding-box composition remains aligned with the integer path.
-- Added a nested-SVG regression case to the existing filter_test.go; no new test file was created. The test has been committed but not executed because the local Go temporary build volume is full. No test pass or measured coverage increase is claimed.
+- Added a nested-SVG regression case to the existing filter_test.go; no new test file was created. The test has been committed but not executed because the local Go temporary build volume is full. No test pass or measured coverage increase is claimed. 
+## DEV-205 — objectBoundingBox primitive-region target matrix parity
+
+- Aligned both integer and float objectBoundingBox primitive-region resolvers with the renderer's context-aware target-matrix helper before applying the object bounding-box mapping. This avoids blindly appending a target transform when the invocation matrix already carries nested-SVG viewport/transform state.
+- Added nested-SVG integer/float objectBoundingBox regression coverage in the existing filter_test.go. Also corrected the userSpaceOnUse regression to provide the target translation in the invocation matrix and assert exactly-once application.
+- Changes are committed but tests have not been executed because the local Go `$WORK` volume remains out of disk space. No test pass or measured protocol coverage increase is claimed.
