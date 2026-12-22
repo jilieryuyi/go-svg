@@ -3528,3 +3528,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 同步修正 helper 注释，去掉“built-in alpha 必须直接等于 SourceGraphic alpha”的过时表述。
 - 当前判断仅针对比较域不一致；尚不能据此断言 FillPaint/StrokePaint 生产路径正确或错误。下一轮以同一显式 primitive subregion 下的结果为准，若仍有差异再检查 paint materialization 和输入高度场。
 - **复验状态：** 用户提供的上一轮命令确实失败；本次子区域修正尚未运行测试。
+
+### DEV-224 复验补充二：统一 Filter Region 坐标单位（2026-12-23）
+
+- 对用户最新日志继续追踪后，确认前一轮把失败归因于 primitive subregion 不一致并不充分。renderLightingPaintAlphaInput 的 filter 仅设置 x/y/width/height，未声明 filterUnits；SVG 默认值是 objectBoundingBox。
+- 同一 helper 分别渲染原目标与铺满 16×12 的 SourceGraphic 参考元素时，两者 objectBoundingBox 不同，导致相同数值的 filter 区域映射到不同设备坐标。原目标的 Filter Region 从其几何边界映射，参考目标则从整幅画布映射；(0,0) 的透明/非透明差异首先是测试比较域不等价，不能证明 FillPaint/StrokePaint 生产路径错误。
+- 已修正现有 filter_test.go helper：给 filter 显式增加 filterUnits="userSpaceOnUse"，使两种 fixture 的 x=0 y=0 width=16 height=12 都表示同一个用户空间区域。保留前一轮 Lighting primitive 显式子区域设置，继续比较完整 RGBA，不放宽断言，不改生产代码，不新增测试文件。
+- 提交：6a1295393d1d095d8d111aa7c272662a0d04e515。
+- 状态：Filter Region 默认单位问题定位 100%；helper 坐标单位修正 100%；定向测试复验 0%（尚未取得用户新运行结果）；生产路径正确性仍待同一坐标域下的结果判断。CI/Actions 忽略。
+- 下一步：重跑 DEV-224 三组定向测试。若仍失败，再按首个像素追踪 paint materialization、filterRes raster 输入与 Lighting height-map，不再将不同 Filter Region 的输出直接比较。
