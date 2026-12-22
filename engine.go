@@ -11411,17 +11411,9 @@ func activeSVGReferenceDepth(useStack, clipStack map[string]bool, budget *tempor
 }
 
 func (b *temporarySurfaceBudget) notePatternContextFailure() {
-	if b == nil {
-		return
+	if b != nil {
+		b.patternContextFailureGeneration++
 	}
-	// Contextual paint failures are normally transparent fallbacks, but once
-	// the shared SVG reference budget is exhausted the cause must survive the
-	// paint-server boundary so Render can reject the incomplete document.
-	if activeSVGReferenceDepth(nil, nil, b) >= maxSVGReferenceDepth {
-		b.patternContextFailureErr = ErrDocumentTooComplex
-		b.patternContextFailureErrGeneration = b.patternContextFailureGeneration + 1
-	}
-	b.patternContextFailureGeneration++
 }
 
 // pushViewport scopes percentage-coordinate resolution to one SVG viewport.
