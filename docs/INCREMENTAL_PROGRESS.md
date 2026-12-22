@@ -5362,3 +5362,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 静态复核当前 `filter.go`、`background_test.go`、`filter_test.go` 的全部调用点后，普通测试调用均显式提供 `opaqueOutput=false`。编译与测试尚未运行，因此不能宣称构建通过。
 - **进度**：根因定位 100%；4 处调用修复 100%；本地 Go 编译 0%；定向测试 0%；全量测试 0%。上一轮磁盘空间问题仍可能阻止 Go 编译，需先确保 GOCACHE/GOTMPDIR 所在磁盘有足够空间。
 - CI 完全忽略。
+
+## 2026-12-22 — DEV-195：重复旧签名编译日志复核
+
+- 再次获取远端 `main` 的 `background_test.go` 与 `filter_test.go`，检查报错指出的 4 处调用；四处当前均已带 `opaqueOutput=false`。函数定义需要 8 个参数，生产调用传递 `invocation.currentDiffuseOpaque`。修复代码提交为 `f97859604fbab4fa2c2078b06402a13e72a3a128`、`20a6b60c84c005dec500e1700bb8de618448ea7f`，均已包含在当前 main 历史中。
+- 用户再次提供的编译日志仍显示旧的 7 参数调用，与远端 main 当前文件不一致。优先判断为本地 checkout 未同步、执行脚本引用旧工作目录，或错误日志来自旧构建输入；不对远端已经修复的同一行重复打补丁。
+- 请在报错机器核对 `git branch --show-current` 与 `git rev-parse HEAD`，然后 `git fetch origin; git switch main; git pull --ff-only origin main`，确认 `git rev-parse HEAD` 至少包含代码修复提交，再运行 `go test`。若仍复现，需提供新 HEAD 和完整编译错误。
+- **进度**：远端源码复核 100%；用户本地同步确认待完成；Go 编译/测试仍未执行。CI 完全忽略。
