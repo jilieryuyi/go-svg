@@ -1763,3 +1763,15 @@ CI is fully ignored and is not a validation gate.
 - 提交：`b06eab6a596a120c8ea6efc8d2c253e3380c0d48`。
 - 待验证：`TestDisplacementMapAffineFractionalVectorUsesBilinearSampling`；`TestSVGFilterDisplacementMapComposesTargetTransformThroughRender`；`TestSVGFilterDisplacementMapRenderTransformCompositionCases` 的全部子用例；再执行 DisplacementMap 测试组与全量本地测试。
 - 验证边界：本环境仅完成公式/源码静态核对，未执行 gofmt 或 Go 测试；CI 完全忽略，不查询、不使用。
+
+
+## DEV-118 — Filter/Pattern/Convolve 报错复现源一致性核对（2026-12-22）
+
+- 状态：**静态核对完成；当前错误报告与 main 源码存在不一致，等待同版本复现信息**
+- 核对基线：main HEAD `bd6019d0b1dfa7d23182fce7fb1d1594071a581b`。
+- Pattern：当前 `TestSVGFilterSpatialPatternCSSCascadeTransform` 只读取 `(5,6)` 与 `(6,6)` 两个像素；用户报告的失败坐标 `(1,6)` 不可能由当前该断言产生。当前实现通过 `patternComputedTransformValue` 解析 CSS transform，并在 `sampleWithBounds` 逆变换采样；暂不根据不匹配坐标修改生产代码或改写期望值。
+- BackgroundAlpha：当前 `TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap` 的失败消息为逐像素 `first difference at (...)` 或 `output lengths differ`；用户报告的 `BackgroundAlpha with filterRes differs from an equivalent half-alpha height map` 不存在于当前 `filter_test.go`。需要同一提交上的实际首个差异像素/RGBA，才能区分 backdrop alpha 捕获、filterRes 重采样和 Lighting 高度场误差。
+- ConvolveMatrix：当前 affine KUL 用例尺寸为 32×24，kernel 为 3×1。堆栈仅显示该测试在包级 10 秒 alarm 触发时刚启动（0s），不能据此认定该测试死锁或算法复杂度异常。需独立执行并提高 timeout 后再归因。
+- 生产源码静态检查：Pattern CSS transform 的 computed cascade 已进入 `buildPatternTile`，采样路径在 `sampleWithBounds` 使用 transform inverse；Convolve KUL 路径按仿射 X/Y basis 分离 kernel step；BackgroundAlpha filterRes 路径对 backdrop alpha 使用与 BackgroundImage 相同的 resampler。
+- 本轮未改生产代码或测试 oracle，避免将不同版本日志误修为错误实现。未运行 Go 测试/gofmt；CI 不查询、不使用。
+- 下一步：先确保本地 `main` 与上述 HEAD 同步，再单独运行三个命名测试；BackgroundAlpha 失败需保留首个像素坐标与 RGBA，Convolve 使用至少 `-timeout 60s`。拿到同版本可复现结果后按根因修复。
