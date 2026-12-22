@@ -1639,3 +1639,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] 重新运行 parity 测试；若变换后的 viewport 像素差异仍存在，继续分析首个差异像素。
 - [ ] 两个 stylesheet 测试此前已显式设置 `preserveAspectRatio="none"`；尚未在最新提交上独立验证用户报告是否仍然成立。
 - **状态：** 已修正 parity 测试 fixture；未修改渲染器，当前无法执行 Go 测试。CI 忽略。
+
+
+## DEV-263 — 明确 symbol 渐变端点测试的 viewport 映射规则（2026-12-23）
+
+- [x] 检查 `TestUseExternalGradientPercentagesResolveInSymbolViewBox`：`<symbol>` 的 `viewBox="0 0 8 8"` 被实例化为 16×8，但没有指定 `preserveAspectRatio`。SVG 默认 `xMidYMid meet`，正方形 viewBox 会在宽 viewport 中居中，测试采样的 x=15 实际位于内容区域之外。因此透明像素不能证明渐变资源缺失。
+- [x] 在 symbol fixture 中显式增加 `preserveAspectRatio="none"`，使 8×8 viewBox 按测试意图映射到完整的 16×8 实例 viewport；最右侧像素现在用于验证 100% 渐变端点，而不是默认 meet 留白区域。
+- [ ] 运行 symbol-gradient 单测，验证 fixture 修正和端点颜色。
+- [ ] 调查 `TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio/slice`：当前中心采样为紫色 `#780087`，而测试要求红色占优。修改渲染器或断言之前，先依据嵌套 viewBox 变换推导正确采样值。
+- [ ] 继续调查独立的 transformed percentage geometry parity 差异 (17,8)。
+- **状态：** 已提交一处测试 fixture 修正；未修改生产渲染器，当前无法执行 Go 测试。CI 忽略。
