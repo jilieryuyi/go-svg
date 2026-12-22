@@ -52330,10 +52330,11 @@ func TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition(t 
 			// Middle viewport: (24,19), 12x8.
 			// Outermost viewport: (50,40), 24x16.
 			// T(2,1)*S(1.5,1): (77,41), 36x16.
-			target = `<rect x="77" y="41" width="36" height="16" fill="url(#contextual)"/>`
+			target = `<rect x="77" y="41" width="36" height="16" clip-path="url(#flattened-viewport)" fill="url(#contextual)"/>`
 		}
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="100">
 			<defs>
+				<clipPath id="flattened-viewport"><rect x="77" y="41" width="36" height="16"/></clipPath>
 				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
 					x="0" y="0" width="4" height="4">
 					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
@@ -52410,10 +52411,11 @@ func TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition(t *
 			// Third viewport: (50,40), 24x16.
 			// Fourth viewport: (104,82), 48x32.
 			// T(2,1)*S(1.5,1): (158,83), 72x32.
-			target = `<rect x="158" y="83" width="72" height="32" fill="url(#contextual)"/>`
+			target = `<rect x="158" y="83" width="72" height="32" clip-path="url(#flattened-viewport)" fill="url(#contextual)"/>`
 		}
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="160">
 			<defs>
+				<clipPath id="flattened-viewport"><rect x="158" y="83" width="72" height="32"/></clipPath>
 				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
 					x="0" y="0" width="4" height="4">
 					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
@@ -52509,10 +52511,11 @@ func TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition(t *
 			// The fifth viewport has viewBox origin (2,1), mapping to
 			// (208,164), size 96x64; ancestor T(2,1)*S(1.5,1)
 			// yields the final target (314,165), size 144x64.
-			target = `<rect x="314" y="165" width="144" height="64" fill="url(#contextual)"/>`
+			target = `<rect x="314" y="165" width="144" height="64" clip-path="url(#flattened-viewport)" fill="url(#contextual)"/>`
 		}
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="260">
 			<defs>
+				<clipPath id="flattened-viewport"><rect x="314" y="165" width="144" height="64"/></clipPath>
 				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
 					x="0" y="0" width="4" height="4">
 					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
@@ -52591,10 +52594,11 @@ func TestSVGFilterPositiveFilterResPatternSixLevelNestedViewportComposition(t *t
 			// Inner through fifth viewport: (208,164), size 96x64.
 			// Sixth viewport viewBox (192,128) maps it to (12,20), 48x32.
 			// Ancestor T(2,1)*S(1.5,1) yields (20,21), 72x32.
-			target = `<rect x="20" y="21" width="72" height="32" fill="url(#contextual)"/>`
+			target = `<rect x="20" y="21" width="72" height="32" clip-path="url(#flattened-viewport)" fill="url(#contextual)"/>`
 		}
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="160">
 			<defs>
+				<clipPath id="flattened-viewport"><rect x="20" y="21" width="72" height="32"/></clipPath>
 				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
 					x="0" y="0" width="4" height="4">
 					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
