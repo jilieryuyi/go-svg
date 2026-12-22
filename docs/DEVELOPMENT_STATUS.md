@@ -237,3 +237,12 @@ Last updated: 2026-12-22
 - 验证：本轮未运行 Go 编译/测试；仅静态核对当前 main 中相关调用和变量声明，不宣称构建通过。
 
 - 追加修正：将 `var instance *svgNode` + 后续赋值改为紧邻 clone 的 `instance := &clone`，确保变量在后续闭包及 renderNode 调用的词法作用域内可见。提交 `c1938433dbceae76d5c8535c7e0543fb5e07475d`。测试仍未运行。
+
+## DEV-091 update — feImage 引用子树继承隔离
+
+- 根因：仅浅拷贝 feImage 引用根节点并置空 root.parent，根节点 children 仍指向原始 XML 子节点，子节点 parent 链仍能访问原始祖先（测试中的蓝色 `<g>`），从而错误覆盖 feImage host 的绿色/红色自定义属性。
+- 修复：新增 `cloneSVGFilterReferenceSubtree`，递归复制引用子树，独立复制 attrs，并重建 parent、children、content.child 的内部指针。feImage 实例渲染改用完整克隆树。
+- 回归测试：在 filter_test.go 增加 `TestCloneSVGFilterReferenceSubtreeIsolatesAncestorInheritance`，覆盖父链隔离、混合内容指针一致性及 host fallback。
+- 提交：`bb8f6f58b4f33b01f6b504e830db47ee087f1f54`、`3ba1c1ccb1df9706f5ebf3bafc98a47eb0797d95`。
+- ConvolveMatrix：10 秒 panic 是 package timeout 告警，当前堆栈未给出足以归因单测内部死循环的帧；DEV-088 保持待独立计时验证，不修改仿射采样语义。
+- 验证：未运行 Go 编译/测试；代码与测试已提交，运行结果待用户端验证。
