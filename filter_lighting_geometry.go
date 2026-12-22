@@ -18,10 +18,27 @@ type svgFilterLightingSamplingLattice struct {
 // X/Y kernel vectors, so rotation, shear, reflection, and anisotropic filterRes
 // are represented without collapsing the grid back onto device X/Y axes.
 func newSVGFilterLightingSamplingLattice(rasterBounds image.Rectangle, rasterTransform matrix, kernelUnitX, kernelUnitY float64) (svgFilterLightingSamplingLattice, error) {
+	if rasterBounds.Empty() {
+		return svgFilterLightingSamplingLattice{}, fmt.Errorf("invalid SVG Lighting sampling lattice input")
+	}
+	return newSVGFilterSamplingLatticeAtAnchor(
+		rasterBounds, rasterTransform, kernelUnitX, kernelUnitY,
+		float64(rasterBounds.Min.X)+0.5, float64(rasterBounds.Min.Y)+0.5,
+	)
+}
+
+// newSVGFilterSamplingLatticeAtAnchor builds an affine sampling grid whose
+// first lattice pixel center maps to the supplied raster-space anchor. The
+// anchor is independent of the raster allocation origin: filterRes rasters
+// are commonly oversampled relative to device pixels, so anchoring at the
+// first raster pixel center changes the sampling phase and causes KUL
+// convolution to interpolate between neighboring device pixels.
+func newSVGFilterSamplingLatticeAtAnchor(rasterBounds image.Rectangle, rasterTransform matrix, kernelUnitX, kernelUnitY, anchorX, anchorY float64) (svgFilterLightingSamplingLattice, error) {
 	if rasterBounds.Empty() || !rasterTransform.finite() ||
 		!finiteMatrixValue(kernelUnitX) || !finiteMatrixValue(kernelUnitY) ||
+		!finiteMatrixValue(anchorX) || !finiteMatrixValue(anchorY) ||
 		kernelUnitX <= 0 || kernelUnitY <= 0 {
-		return svgFilterLightingSamplingLattice{}, fmt.Errorf("invalid SVG Lighting sampling lattice input")
+		return svgFilterLightingSamplingLattice{}, fmt.Errorf("invalid SVG sampling lattice input")
 	}
 	latticeToRaster := matrix{
 		a: rasterTransform.a * kernelUnitX,
@@ -29,7 +46,6 @@ func newSVGFilterLightingSamplingLattice(rasterBounds image.Rectangle, rasterTra
 		c: rasterTransform.c * kernelUnitY,
 		d: rasterTransform.d * kernelUnitY,
 	}
-	anchorX, anchorY := float64(rasterBounds.Min.X)+0.5, float64(rasterBounds.Min.Y)+0.5
 	latticeToRaster.e = anchorX - 0.5*(latticeToRaster.a+latticeToRaster.c)
 	latticeToRaster.f = anchorY - 0.5*(latticeToRaster.b+latticeToRaster.d)
 	if !latticeToRaster.finite() {
