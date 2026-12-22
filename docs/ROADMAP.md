@@ -2595,3 +2595,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Corrected `TestForeignObjectBreakElementUsesOwnLineHeight` to inspect the actual XHTML block child box. `buildForeignLayoutTree` intentionally wraps fragment roots in a synthetic `foreign-root`; its own empty line is not where the XHTML `<div>` text lines live. The assertion still requires two lines and a 36px first line from `<br>`'s computed 24px × 1.5 metrics.
 - Commits: `975cff3` implementation; `f50328d` test ownership correction.
 - Runtime tests were not executed in this environment. The marker report's timeout at 0s may be due to the package-wide 10s test deadline; isolate with `go test . -run '^TestSVGMarkerOverflowCascadeControlsViewportClipping$' -count=1 -v -timeout 30s`. CI remains ignored per user instruction.
+
+
+## L2541 — 三层 nested SVG 视口采样与无效长度测试修正（2026-12-22）
+
+- `TestThreeLevelNestedSVGViewBoxPercentageScopesRestoreForSiblings`：按三层 `translate × viewBox` 矩阵组合重新核算，最深矩形实际映射到根像素区域 `[50,70) × [15,45)`；原采样 `(55,50)`、`(69,74)` 位于矩形外。更新为内部点 `(55,20)`、远边点 `(69,44)`，并将越界采样改为 `(70,20)`。生产代码未做未经证实的变更。
+- `TestNestedSVGViewportScopesRestoreAtMiddleAndOuterSiblingBoundaries`：组合渲染与隔离渲染的绿色像素一致，实际 `#008000`；测试错误地将 SVG named green 当作 `#00ff00`。期望值改为 `G=128`，不改变 sibling scope 的一致性断言。
+- `TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto`：原 `calc(2px)` 是合法 CSS 数学长度，不应被当作无效值。改为语法错误的 `calc(2px +)`，使测试确实验证 computed-value invalid 后的 auto fallback。
+- 提交：`46fb188`（像素采样与颜色期望）；`b10959f`（无效 calc 测试数据）。
+- `TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto` 的 10 秒 panic 堆栈截断且显示子测试刚启动，无法据此判定单测本身死循环。建议单独执行 `go test . -run '^TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto$' -count=1 -v -timeout 30s`；整包执行使用足够的 timeout。当前环境未运行 Go 测试，不报告通过。CI 仍按要求忽略。
