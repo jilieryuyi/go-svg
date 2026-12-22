@@ -12199,6 +12199,9 @@ func TestContextualPatternRejectsSharedDepthAndPreservesScopes(t *testing.T) {
 	if !errors.Is(budget.patternContextFailureErr, ErrDocumentTooComplex) {
 		t.Fatalf("pattern depth failure cause = %v, want %v", budget.patternContextFailureErr, ErrDocumentTooComplex)
 	}
+	if budget.patternContextFailureErrGeneration != beforeGeneration+1 {
+		t.Fatalf("pattern depth error generation = %d, want %d", budget.patternContextFailureErrGeneration, beforeGeneration+1)
+	}
 }
 
 
