@@ -1875,3 +1875,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 独立运行 `TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha`，使用 `-timeout 60s`；报告中的 0s 堆栈是包级 10s alarm 时该子测试刚启动，不能视为其断言失败。
 - [ ] 执行 DisplacementMap/Offset/FilterRegion 同组回归与全量本地测试；CI 忽略。
 - 状态：生产坐标转换修复与错误测试参照修正已提交；运行时验证待完成。
+
+
+## DEV-136 — Spotlight 仿射锥测试夹具修正（2026-12-22）
+
+- [x] 核对 `feDiffuseLighting` / `feSpecularLighting` 共用的 `renderLightingLattice` 路径：光源与 pointsAt 坐标经 primitiveUnits transform 映射到 raster/device，采样点也映射到同一坐标空间；未发现足以证明需要修改生产光照算法的矩阵错误。
+- [x] 定位失败测试夹具问题：`TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix` 的 Filter 使用 `filterUnits="userSpaceOnUse"`，且未指定 `primitiveUnits`，其默认值也是 `userSpaceOnUse`。因此 `<feFlood x="0.1" y="0.1" width="0.8" height="0.8">` 表示不足一个用户单位的小矩形，而不是 filter region 的 10%～80%。该高度图不覆盖经仿射变换后的 spotlight 轴附近目标区域，两个 Lighting primitive 没有可照明的输入，测试对“可见贡献/锥边缘部分覆盖”的断言不成立。
+- [x] 将同一测试夹具的高度图 subregion 改为明确的 user-space 坐标 `x=2 y=2 width=20 height=16`，使其覆盖光源轴附近和锥边界，同时仍受 filter region 裁剪；保留嵌套矩阵与等价合成矩阵逐像素一致断言、可见贡献断言及部分覆盖断言。
+- [x] 不修改 Spotlight 角度公式、光源变换、Sobel 法线、lattice 采样或生产代码；不新增测试文件。
+- [ ] 定向运行 `TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix`。
+- [ ] 定向运行 `TestSVGFilterDiffusePointAndSpotLightingUseAlphaAsHeightNotRGB`，timeout 提高到 60s；原报告显示 0s 子测试堆栈，不能据此认定该测试自身耗时或死锁。
+- [ ] 执行 Lighting 测试组及全量本地测试；CI 忽略。
+- 状态：夹具语义根因定位与测试数据修正已提交；运行时验证待完成。
