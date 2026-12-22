@@ -2987,3 +2987,20 @@ CI is fully ignored and is not a validation gate.
 - [ ] On that checkout, run go clean -testcache and the three focused tests. If the middle/nested failures reproduce, capture full failure output and fix the production matrix/viewport path only after identifying which intermediate transform or clip surface differs. Do not weaken pixel assertions.
 - [ ] Once focused tests pass, run the adjacent mixed-unit clip group, then go test -p 1 ./... -count=1 -timeout 10m. CI is ignored.
 - **Status**: source transform-order parity reviewed; coordinate oracle for current probes reviewed; runtime confirmation 0%; production changes 0%; protocol coverage unchanged. No test files added.
+
+## DEV-242—DEV-245 status synchronization (2026-12-23)
+
+- DEV-242: `userSpaceOnUse` host ClipPath base restored to the incoming parent matrix; source correction committed, exact-HEAD runtime validation remains pending.
+- DEV-243: nested `<use>` / referenced `<svg>` viewport clipping investigation remains open; no production matrix change is justified without stage-level pixel diagnostics.
+- DEV-244: mixed-unit and child/host clip regression fixtures corrected; current `main` use_test.go no longer matches some previously reported failure coordinates, so stale-checkout identity must be ruled out.
+- DEV-245: circular ClipPath edge handling and invalid indirect `<use>` child fallback committed in `engine.go`; runtime validation remains pending.
+- CI is ignored throughout. No Go execution or coverage increase is claimed.
+
+## DEV-246 — Strengthen mutual ClipPath-cycle boundary regression (2026-12-23)
+
+- [x] Re-read the DEV-245 cycle fallback in `renderNode` and the grouped regression `TestUseCircularClipPathReferencesAreIgnored` in `use_test.go`.
+- [x] Add a discriminating probe at x=29: it is inside the first clipPath A's width-8 geometry but outside the nested clipPath B's width-4 geometry. The probe verifies that the non-cyclic A→B edge remains effective while only the B→A back-edge is ignored; the existing x=25 positive probe and x=32 outside-first-geometry probe remain.
+- [x] Keep the regression in the existing `use_test.go`; no test file added.
+- [ ] Run `TestUseCircularClipPathReferencesAreIgnored` on the exact `main` checkout, then run adjacent ClipPath/use cycle tests and the package suite. Record `git rev-parse HEAD` and `go list -m` with the output.
+- **Commit:** `96e47900f4cd31d069b9dad5bd393c7df8566e04`.
+- **Status:** test oracle strengthened 100%; source change 0%; local compile/runtime verification 0%; protocol acceptance/coverage unchanged. CI ignored.
