@@ -1656,3 +1656,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 运行 currentColor 与 custom-property 两组 feImage 定向回归。
 - [ ] 独立运行 affine ConvolveMatrix 用例并获取完整耗时/堆栈；整包 10 秒超时不能判定该用例自身卡死。
 - 状态：currentColor 修复已提交，测试待执行；ConvolveMatrix 性能问题仍待独立复现。
+
+## DEV-106 — filterRes 变换区域 AABB 外溢采样隔离（2026-12-22）
+
+- [x] 静态审查 filterRes 输出重采样：`userBounds` 是变换后滤镜区域的设备空间整数 AABB；在旋转/剪切下，AABB 包含真实滤镜区域平行四边形之外的像素。
+- [x] 定位 `resampleFilterSurfaceToDevice` 的边缘夹取路径：此前仅判断设备像素是否位于 AABB，随后无条件将映射采样坐标夹取到 raster 边缘，可能把最近边缘颜色扩散到真实滤镜区域之外。
+- [x] 增加 raster 坐标域判断：只有采样中心落在 `[minX,maxX] × [minY,maxY]` 的滤镜区域边缘足迹内才执行边缘夹取；AABB 内但实际变换区域外的像素保持透明。
+- [x] 在既有 `filter_test.go` 增加旋转 filterRes 重采样回归，验证 AABB 内部真实区域外像素不产生边缘颜色泄漏。
+- [ ] 运行该回归及 filterRes 相关聚焦测试；检查旋转/剪切边界的抗锯齿是否仍由后续裁剪阶段正确处理。
+- [ ] 运行全量本地 Go 测试与 vet；CI 结果完全忽略，不查询、不解释、不作为门槛。
+- 状态：源码与集中回归已提交；运行时验证待执行。此修复不提升 SVG 协议覆盖率，须经 SVG 1.1 filterRes 规范核对及边界对照后再决定是否验收。
