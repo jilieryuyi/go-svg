@@ -4225,3 +4225,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19303（ID `50933816480`，SHA `54d484cc6947e67d6ddb60b217c56a7a5cbb5ce0`）已完成，结论 `failure`。Go Test 与 Vet 均在编译阶段失败，唯一错误仍是旧 SHA 的 `pattern_test.go:893` 将 int64 常量传给 `image.Rect` 的 int 参数。该 SHA 早于 DEV-053 修复，因此该结果不否定修复后的代码，但也不能验证 DEV-053/054/055。
 - Run #19306（ID `50934643444`，SHA `684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`）现已创建 test job，job 状态为 `queued`；尚未开始 Go Test。它是当前 DEV-053/054/055 的精确代码验证目标。
 - **状态：** 旧 SHA 编译错误已由 DEV-053 修复；当前 SHA 验证仍待执行。不得将 #19303 failure 误归因于 DEV-054/055，也不得将 #19306 queued 视为通过。
+
+
+### DEV-056 审计结论补充（2026-12-22）
+
+- 对照现有实现与 `filter_test.go` 后，`feConvolveMatrix` parser 的主要版本差异已有分组覆盖：SVG 1.1 严格 kernelMatrix 数量、SVG 2 数量不匹配 pass-through、SVG 2 order 截断语义、SVG 1.1 整数 order 要求、edgeMode 扩展枚举及 preserveAlpha 大小写/空值边界。
+- 版本上下文风险目前未形成可观察缺陷证据：`svgFilterRequiredPrimitiveInputRegionsClipped` 在进入反向依赖分析前已调用带 render budget 的 primitive region 解析/校验；对有效 SVG 1.1 输入，依赖 helper 默认 SVG 2 的 `parseConvolveMatrix` 解析结果不会改变合法 kernel 的尺寸或采样边界。暂不为纯粹传参一致性而改动调用链，避免扩大变更面。
+- 剩余工作不是重复 parser 用例，而是等待当前 SHA 的完整执行，并对 filterRes/raster 依赖区域路径做独立端到端对照。DEV-056 子项“feConvolveMatrix parser/profile 审计”标记完成（审计结论：未发现需修复的可达缺陷）；总体 Filter 与 SVG 1.1/2 协议覆盖仍未完成。
+- Run #19306（SHA `684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`）最新仍是 pending，Test job queued；Test/Vet 均未执行。DEV-053/054/055 不变，继续待验收。
