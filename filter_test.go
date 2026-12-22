@@ -42826,9 +42826,6 @@ func TestNestedFeImageReferenceFailureRestoresBackdropScope(t *testing.T) {
 			budget := &temporarySurfaceBudget{background: background, filterStack: make(map[string]bool)}
 			useStack, clipStack := make(map[string]bool), make(map[string]bool)
 			dst := image.NewRGBA(bounds)
-			dst.SetRGBA(0, 0, color.RGBA{R: 17, G: 83, B: 149, A: 211})
-			dst.SetRGBA(2, 1, color.RGBA{R: 201, G: 137, B: 73, A: 167})
-			beforeDst := append([]byte(nil), dst.Pix...)
 
 			err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer")
 			if err == nil {
@@ -43032,6 +43029,9 @@ func TestNestedFeImageFailurePhasesShareCleanupInvariants(t *testing.T) {
 			budget := &temporarySurfaceBudget{background: background, filterStack: make(map[string]bool)}
 			useStack, clipStack := make(map[string]bool), make(map[string]bool)
 			dst := image.NewRGBA(bounds)
+			dst.SetRGBA(0, 0, color.RGBA{R: 17, G: 83, B: 149, A: 211})
+			dst.SetRGBA(2, 1, color.RGBA{R: 201, G: 137, B: 73, A: 167})
+			beforeDst := append([]byte(nil), dst.Pix...)
 
 			err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer")
 			if err == nil {
