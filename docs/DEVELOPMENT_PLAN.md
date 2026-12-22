@@ -2337,3 +2337,11 @@ CI is fully ignored and is not a validation gate.
 - **本增量状态**：规范缺口和现有解析边界审查完成；源码实现 0%；回归测试 0%；协议验收不变。
 - **边界**：本增量只建立可验证的文本内容模型，不启用 glyph rasterization，不宣称支持 textPath、字体 shaping、双向文本或完整 SVG Text。
 - **完成标准**：字符与子节点源顺序无损；xml:space 有效继承语义明确；foreignObject 行为保持；资源限制和错误传播不回退；测试集中于 xml_test.go。
+
+### DEV-175 — 修复 SVG 引用深度测试期望值类型不一致（2026-12-22）
+
+- [x] 定位 `temporary_surface_budget_test.go` 中 `activeSVGReferenceDepth` 的返回值为 int64，而表驱动用例 `want` 字段声明为 int，导致 `got != want` 编译失败。
+- [x] 将同一测试表的 `want` 字段改为 int64；保留生产计数类型及断言语义，不通过强制转换生产返回值或削弱类型安全绕过问题。
+- [x] 测试继续归档在现有 `temporary_surface_budget_test.go`，未新增测试文件。
+- [ ] 在本地执行该测试文件相关用例及 `go test ./... -count=1 -v -timeout 10s`；当前远程编辑会话未执行 Go 命令。
+- **状态**：源码级编译错误修正已提交；运行验证待执行；CI 完全忽略。
