@@ -4815,3 +4815,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 修复：抽出 `nearestBackgroundNewFrameIn(frame *backgroundContext)`；budget helper 继续作为原 API 并委托到新 helper；snapshot 发布调用改为 `nearestBackgroundNewFrameIn(snapshot.parent)`。
 - 提交：`ccd80897f6ea6c5b40e816e6666475e4e34792a3`、`799e3826acc924ecc0074cf545db9c20572d4ea1`。
 - 验证：未运行 Go 编译/测试；当前只确认该处实参与形参类型一致，不宣称构建通过。
+
+
+## 2026-12-22 — DEV-090：修复 feImage 实例变量未声明
+
+- 报错：`filter.go:2109`、`2122`、`2128` 均提示 `undefined: instance`。
+- 根因：feImage 代码从条件 clone 改为无条件 clone 后，删除了原先的 `instance := target`，但漏掉变量声明。
+- 修复：clone 前声明 `var instance *svgNode`，随后赋值为 `&clone`，供 render closure 和 renderNode 共用。
+- 同步核查 engine.go：当前 main 中 `nearestBackgroundNewFrame(snapshot.parent)` 计数为 0，`nearestBackgroundNewFrameIn(snapshot.parent)` 计数为 1。报告中的旧类型错误应来自未包含 `799e382` 的旧 checkout；请确保测试使用最新 main。
+- 提交：`a7dc0950184b268dde7aa8c9516c41ba818a9044`。
+- 验证：未运行 Go 编译/测试；静态源码核对完成，构建待用户端重新拉取后验证。
