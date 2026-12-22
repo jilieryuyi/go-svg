@@ -670,3 +670,15 @@ Last updated: 2026-12-22
 - [ ] If the five-level case still hits the 10s package timeout, run it alone with 60s timeout to distinguish render cost from cumulative package time. A `0s` alarm-stack entry does not prove an isolated hang.
 - [ ] Run full regression and inspect remaining failures; CI ignored.
 - Status: test fixture semantics corrected; no runtime result yet and no production Pattern/filter code changed.
+
+
+## DEV-148 — Spatial Filter GradientTransform attribute fallback (2026-12-22)
+
+- The spatial FillPaint gradient and reflect failures share `gradientTransform="translate(2 0)"`; their sampled colors match the unshifted gradient ramp.
+- Added a fallback to the raw `gradientTransform` attribute when `styleProperty("transform")` supplies no value. A winning CSS transform remains authoritative and can override the presentation attribute.
+- Added a direct matrix assertion requiring the spatial gradient's x translation to equal 2.
+- [ ] Run the focused spatial FillPaint gradient, reflect-spread, and gradient-transform cascade tests; Go execution is unavailable here.
+- [ ] Run `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` alone with a 60s timeout. The supplied 10s alarm stack shows the test just starting and does not establish a convolution deadlock.
+- [ ] If it remains slow, capture a CPU profile or longer isolated stack before changing affine kernel sampling; do not weaken the regression assertion.
+- [ ] Run full regression and inspect remaining failures; CI ignored.
+- Status: GradientTransform fallback and direct matrix assertion committed; no Go test result available. ConvolveMatrix requires isolated measurement.
