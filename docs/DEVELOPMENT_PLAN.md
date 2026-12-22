@@ -2090,3 +2090,5 @@ CI is fully ignored and is not a validation gate.
 - Status: production fix and grouped regression test committed; runtime verification pending. No global SVG protocol coverage percentage is advanced.
 
 - [x] Handle an empty source raster with a nonempty primitive output: preparation now creates a transparent-black output-sized height field instead of returning an empty source surface.
+
+- [x] Bound the input/output union allocation by maxTemporarySurfacePixels and return ErrTemporaryPixelLimit rather than allocating an oversized temporary height field; add regression coverage.
