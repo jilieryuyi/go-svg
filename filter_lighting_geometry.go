@@ -904,10 +904,10 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 				uh += u * h
 				vh += v * h
 			}
-			determinant := uu*vv - uv*uv
-			if finiteMatrixValue(determinant) && determinant > 1e-12 {
-				slopeU := (uh*vv - vh*uv) / determinant
-				slopeV := (vh*uu - uh*uv) / determinant
+			covarianceDeterminant := uu*vv - uv*uv
+			if finiteMatrixValue(covarianceDeterminant) && covarianceDeterminant > 1e-12 {
+				slopeU := (uh*vv - vh*uv) / covarianceDeterminant
+				slopeV := (vh*uu - uh*uv) / covarianceDeterminant
 				du, dv := slopeU/kernelUnitX, slopeV/kernelUnitY
 				normal, ok := svgFilterLightingSurfaceNormalForScale(du, dv, surfaceScale, scale,
 					normalA, normalB, normalC, normalD, determinant)
