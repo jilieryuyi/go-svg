@@ -821,4 +821,5 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已将两组测试期望改为完整 RGBA 值：none 透明；duplicate/wrap/mirror 对不透明输入保持 A=255。
 - 滤镜生产实现未改动，避免为迎合错误断言破坏 SVG 语义。
 - 10 秒 package timeout 覆盖整个测试包，不足以据此判断某个用例死锁；后续改用更合理的 2 分钟上限。
-- 本轮提交后仍需执行定向测试、完整测试；CI 不查询、不等待、不作为门槛。
+- 代码与文档提交：`997d6d349efd73d1defa03b58ef28023696fa726`（main）。
+- 本轮仅完成远端源码静态核对和提交，未执行 Go 测试/vet，不宣称通过；待本地同步后执行定向测试及完整测试。CI 不查询、不等待、不作为门槛。
