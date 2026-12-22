@@ -170,3 +170,11 @@ Last updated: 2026-12-22
 - Commits: `23c5881`, `bdfda85`, `b47e1a6`, `6436e27`.
 - Static source review completed. Go tests were not run in this environment; focused and full runtime validation pending. CI ignored.
 - DEV-080: implementation 100%; runtime validation pending.
+
+## DEV-081 update — contextual Pattern tile placement under negative nested viewBox origins (2026-12-22)
+- `pattern.go`: contextual tile content for the mixed mode `patternUnits=userSpaceOnUse` + `patternContentUnits=objectBoundingBox` is now shifted by whole tile periods into the canonical tile raster. The translation is computed after inverse effective `patternTransform`/transform-origin mapping, so a negative-origin target box does not render wholly outside the tile image.
+- `pattern_test.go`: added a focused negative-origin mapping test. For object bounds (-2,-1.5)-(1,-0.5) and a 4×4 tile, the normalized content now maps into the canonical 16×16 raster.
+- The three- and four-level failures share this geometry path. The five-level 10-second timeout remains unproven as an isolated performance failure.
+- Commits: `309defa`, `5a0dadf`.
+- Static source review completed; Go tests not executed here. Focused runtime validation pending. CI ignored.
+- DEV-081: implementation 100%; runtime validation pending.
