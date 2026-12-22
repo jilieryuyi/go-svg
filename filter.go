@@ -998,6 +998,52 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 	}
 }
 
+// validateFilterSourceSubtree checks renderable descendants before filter
+// geometry can short-circuit an empty target. A malformed synthetic SVG node
+// must not become silently successful merely because its geometry contributes
+// no bounds. Resource definitions and unselected switch branches are not part
+// of the SourceGraphic rendering tree.
+func validateFilterSourceSubtree(n *svgNode, parent svgStyle, budget *temporarySurfaceBudget) error {
+	if n == nil || n.foreignNamespace || (n.namespaceURI != "" && n.namespaceURI != svgNamespaceURI) {
+		return nil
+	}
+	if svgNodeDisplayNone(n, parent) {
+		return nil
+	}
+	if n.name == "foreignObject" {
+		if n.namespaceURI != svgNamespaceURI {
+			return ErrUnsupportedElement
+		}
+		// XHTML descendants are handled by the foreignObject layout engine;
+		// they are not ordinary SVG SourceGraphic children.
+		return nil
+	}
+	switch n.name {
+	case "defs", "symbol", "clipPath", "filter", "linearGradient",
+		"radialGradient", "pattern", "mask", "marker",
+		"title", "desc", "metadata", "style":
+		return nil
+	}
+	style := styleForWithBudget(n, parent, budget)
+	children := n.children
+	if n.name == "switch" {
+		children = nil
+		for _, candidate := range n.children {
+			if !conditionalProcessingMatches(candidate, budget.preferredLanguages) {
+				continue
+			}
+			children = []*svgNode{candidate}
+			break
+		}
+	}
+	for _, child := range children {
+		if err := validateFilterSourceSubtree(child, style, budget); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string, sourceParentTransforms ...matrix) error {
 	filter:=ids[ref]
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
@@ -1433,6 +1479,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if !hasRenderablePrimitive {
 		return nil
 	}
+	// Decide whether the primary filter graph needs SourceGraphic before
+	// resolving its effect region. If it does, validate the renderable source
+	// subtree now: an empty geometry estimate must not hide a descendant render
+	// error (for example, an unsupported synthetic foreignObject).
+	needsSource := filterNeedsSourceGraphic(filter)
+	if needsSource {
+		if err := validateFilterSourceSubtree(n, parent, budget); err != nil {
+			return err
+		}
+	}
 	var rasterGeometry svgFilterRasterGeometry
 	region, filterRegionClip, err := svgFilterRegionWithClipAndGeometry(dst.Bounds(), n, filter, filterMatrix, ids, viewportWidth, viewportHeight, &rasterGeometry, budget)
 	if err != nil { return err }
@@ -1474,7 +1530,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// allocation, or primitive-specific evaluation errors.
 	// Filters that begin with an input-independent primitive can avoid
 	// rendering SourceGraphic unless the primary tree explicitly references it.
-	needsSource := filterNeedsSourceGraphic(filter)
 	lastSourceGraphicUse := svgFilterLastSourceGraphicUse(filter, primaryPrimitives, needsSource)
 	// Background inputs must be captured before SourceGraphic traversal; nested
 	// SVG, Pattern, Mask, or feImage rendering must not replace the caller's
