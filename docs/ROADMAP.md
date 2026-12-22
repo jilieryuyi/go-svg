@@ -3608,3 +3608,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Status: investigation open; no production code changed in this entry. Do not mark any nested-use viewport item complete. Keep tests grouped in use_test.go and ignore CI. Required next verification is the focused command below; its complete output will distinguish whether each discrepancy is a paint-position error, viewport-coverage error, or clip-intersection error.
 - Focused command: `go test . -run '^(TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping|TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection|TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection)$' -count=1 -v -timeout 120s`.
 
+
+## L2541 — Share exact `<use>` placement between paint and host clip (2026-12-23)
+
+- Latest suite report: 2,101 failures; sibling mixed-unit host-clip regressions reappeared alongside the nested referenced-SVG viewport case. This is evidence that the host clip transform path and normal `<use>` paint path must be kept mechanically identical, rather than independently reconstructing x/y placement.
+- Production change committed in `engine.go`: introduced `svgUsePlacementWithViewportOrigin` and routed both `renderNodeContent`'s `<use>` instance matrix and the `userSpaceOnUse` host clip matrix through it. The helper uses the same viewport-origin-aware length resolver and rejects non-finite translations. Also resolved computed font x-height for the clip target style before resolving use placement, matching the computed style setup in normal content rendering.
+- Commit: `a15e8d36c346dfeabc2d7ac242c09b97a46e8830`.
+- Status: implementation committed; runtime validation pending. The current environment cannot execute Go tests, so this change is not marked verified or complete. Keep the sibling and nested viewport tests together in `use_test.go`; do not use CI as a gate.
+- Focused verification: `go test . -run '^(TestUseSiblingInstancesIsolateMixedUnitHostClips|TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms|TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping|TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection|TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection)$' -count=1 -v -timeout 120s`.
+
