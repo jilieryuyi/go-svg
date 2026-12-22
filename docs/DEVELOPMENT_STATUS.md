@@ -823,3 +823,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 10 秒 package timeout 覆盖整个测试包，不足以据此判断某个用例死锁；后续改用更合理的 2 分钟上限。
 - 代码与文档提交：`997d6d349efd73d1defa03b58ef28023696fa726`（main）。
 - 本轮仅完成远端源码静态核对和提交，未执行 Go 测试/vet，不宣称通过；待本地同步后执行定向测试及完整测试。CI 不查询、不等待、不作为门槛。
+
+
+## DEV-170 — 重复 KUL 边界失败的本地源码版本核验（2026-12-22）
+
+- 再次收到的 mirror 失败仍显示旧期望 `A=0xb9`；none 失败仍显示旧期望为不透明黑色。
+- 当前 main 的 `filter_test.go` 已按 DEV-169 改为 mirror Alpha=255、none 透明黑色（`color.RGBA{}`）。
+- 当前 main HEAD：`35e2a77139b8357838034fe4ba9507ea06249794`；DEV-169 源码提交：`997d6d349efd73d1defa03b58ef28023696fa726`。
+- 本轮判断：用户执行测试的源码版本仍旧，或命令运行目录指向另一份 checkout；远端不重复修改同一断言。
+- 需要在实际运行测试的目录确认 `git rev-parse --show-toplevel` 和 `git rev-parse HEAD`，再 `git pull --ff-only origin main`。
+- 10 秒 timeout 限制整个测试包；推荐先运行定向用例，再将全量测试 timeout 提高到 2 分钟。
+- 本轮未访问用户本地工作树，未执行 Go 测试/vet；不宣称通过。CI 忽略。
