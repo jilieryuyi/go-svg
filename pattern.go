@@ -715,10 +715,10 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 			// overflow. Preserve the structural cause before recording the
 			// generic contextual paint failure.
 			if activeSVGReferenceDepth(nil, nil, p.budget) >= maxSVGReferenceDepth {
-				p.budget.patternContextFailureErr = ErrDocumentTooComplex
-				p.budget.patternContextFailureErrGeneration = p.budget.patternContextFailureGeneration + 1
+				p.budget.notePatternContextDepthFailure()
+			} else {
+				p.budget.notePatternContextFailure()
 			}
-			p.budget.notePatternContextFailure()
 		}
 		return nil
 	}
@@ -752,9 +752,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		return nil
 	}
 	if activeSVGReferenceDepth(nil, nil, p.budget) >= maxSVGReferenceDepth {
-		p.budget.patternContextFailureErr = ErrDocumentTooComplex
-		p.budget.patternContextFailureErrGeneration = p.budget.patternContextFailureGeneration + 1
-		p.budget.notePatternContextFailure()
+		p.budget.notePatternContextDepthFailure()
 		return nil
 	}
 	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
