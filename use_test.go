@@ -3602,7 +3602,7 @@ func TestUseExternalGradientPercentagesResolveInSymbolViewBox(t *testing.T) {
 			<linearGradient id="external" gradientUnits="userSpaceOnUse" x1="0%" y1="0%" x2="100%" y2="0%">
 				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
 			</linearGradient>
-			<symbol id="symbol" viewBox="0 0 8 8">
+			<symbol id="symbol" viewBox="0 0 8 8" preserveAspectRatio="none">
 				<rect width="8" height="8" fill="url(#external)"/>
 			</symbol>
 		</defs>
