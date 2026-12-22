@@ -150,6 +150,7 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 		// rasterizeFloatPaintWithError boundary can turn the transparent sample
 		// back into the original error instead of silently accepting it.
 		budget.patternContextFailureErr = err
+		budget.patternContextFailureErrGeneration = budget.patternContextFailureGeneration + 1
 		return nil, false
 	}
 	published := false
@@ -175,6 +176,7 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 			// exhaustion) for the rasterization boundary to propagate.
 			if !errors.Is(err, errNestedPatternBuildFailed) || budget.patternContextFailureErr == nil {
 				budget.patternContextFailureErr = err
+				budget.patternContextFailureErrGeneration = budget.patternContextFailureGeneration + 1
 			}
 			return nil, false
 		}
@@ -753,6 +755,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	}
 	if activeSVGReferenceDepth(nil, nil, p.budget) >= maxSVGReferenceDepth {
 		p.budget.patternContextFailureErr = ErrDocumentTooComplex
+		p.budget.patternContextFailureErrGeneration = p.budget.patternContextFailureGeneration + 1
 		p.budget.notePatternContextFailure()
 		return nil
 	}
