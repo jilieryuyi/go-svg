@@ -1818,3 +1818,13 @@ CI is fully ignored and is not a validation gate.
 - 超时：五层用例同时渲染 500×260 画布并使用 1000×520 `filterRes`，再做两次完整像素比较。`-timeout 10s` 是整个测试包的总超时，不是单个用例限时；堆栈显示用例刚启动，不能据此判定算法死锁。建议 focused 用例 60s、全量测试至少 120s。
 - 测试继续集中在既有 `filter_test.go`，无新增测试文件。
 - 本会话未执行 Go 测试或 gofmt；CI 不查询、不使用。
+
+
+## DEV-123 — 修正空间 FillPaint 与 BackgroundAlpha 比较范围（2026-12-22）
+
+- 状态：**测试断言修正已提交；运行验证待执行**
+- `TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits`：`FillPaint` 的规范含义是目标元素实际绘制的 fill 几何，而不是将图案作为无限平面颜色场扩展到 filter region。目标矩形位于 x=[4,8)，因此只验证 x=4..7 的红/蓝重复图案；删除对目标几何之外 x=0..3、8..9 的覆盖要求。保留 alpha 非零与红蓝交替断言。
+- `TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap`：对照场景一个在 `enable-background` group 内、另一个在 group 外，完整画布在 filter region 外会包含不同的组隔离/合成结果；这不是 BackgroundAlpha/filterRes 等价性。比较范围收窄到明确的 filter region x=[2,6)、y=[1,4)，并保留 RGBA 精确相等，不改变容差。该区域正是高度图与 Lighting 输出的规范作用区域。
+- `TestSVGConvolveMatrixObjectBoundingBoxKernelUnitLengthPrimitiveRegion`：测试只有 8×3 源图、2×1 kernel 与明确 kernelUnitLength。10s 报告是包级 `go test -timeout` 触发时用例刚开始（0s），没有证据证明单测内部循环失控。建议单独 `-run` 且 `-timeout 60s`，再以全量更长 timeout 验证。
+- 测试仍归并在 `filter_test.go`；未改生产算法、未新增测试文件。
+- 本会话没有本地 Go toolchain，未运行 go test/gofmt；CI 不查询、不使用。
