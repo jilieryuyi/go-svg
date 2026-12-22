@@ -3174,4 +3174,10 @@ func TestSVG11GeometryAttributesDoNotUseSVG2CSSGeometryProperties(t *testing.T) 
 	assertSame("SVG 1.1 circle XML r survives CSS",
 		render(`<circle cx="16" cy="16" r="10" style="r:3px" fill="red"/>`),
 		render(`<circle cx="16" cy="16" r="10" fill="red"/>`))
+	assertSame("SVG 1.1 circle XML cx survives CSS",
+		render(`<circle cx="16" cy="16" r="10" style="cx:5px" fill="red"/>`),
+		render(`<circle cx="16" cy="16" r="10" fill="red"/>`))
+	assertSame("SVG 1.1 ellipse XML rx/ry survive CSS",
+		render(`<ellipse cx="16" cy="16" rx="10" ry="7" style="rx:2px;ry:2px" fill="red"/>`),
+		render(`<ellipse cx="16" cy="16" rx="10" ry="7" fill="red"/>`))
 }
