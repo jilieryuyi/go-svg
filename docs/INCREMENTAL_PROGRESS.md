@@ -5559,3 +5559,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 
 - 补充核验：首次更新只替换了初始化像素字面量，期望值处仍有一处旧字面量；已在 `213205fb0e1a03a2d52b35002e2a36b765571456` 修复。重新读取文件确认该测试区域两处均为 `0xff`，不再残留 `0xffff`。
+
+
+## 2026-12-22 — DEV-207：Lighting Paint Server 测试 oracle 修正
+
+- 检查当前 main 的 materializePaint 实现与 TestSVGLightingResolvedPaintServersOverrideFallback。实现按目标 computed fill/stroke paint 在 filter region 中采样，并保留 paint-server 坐标上下文；原测试却把该字段与几何覆盖受限的 SourceGraphic 做全画布字节比较，比较对象不满足相同语义。
+- 修正现有 filter_test.go：FillPaint 的 href 继承渐变对比展开后的等价 linearGradient；StrokePaint 的 href 继承 Pattern 对比展开后的等价 Pattern。两种 primitive（Diffuse/Specular）均保留，直接检查解析后的服务器是否胜过 url() fallback。
+- 提交：8672f9e751c08be7a06b93005e23ce1c8e7268b6。
+- **进度**：源码语义审查 100%；错误 oracle 定位 100%；测试修正 100%；本地 gofmt/编译/定向测试/全量测试 0%；独立渲染器对照 0%。未修改生产逻辑，不宣称测试通过，不增加 SVG 协议覆盖率。
+- 下一步：在本地执行 go test . -run '^TestSVGLightingResolvedPaintServersOverrideFallback$' -count=1 -v -timeout 120s；若失败，记录首个差异像素和两侧 paint server 的 stop/child、bounds、matrix，再按证据修复。CI 完全忽略。
