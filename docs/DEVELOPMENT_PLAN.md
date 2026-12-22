@@ -3169,3 +3169,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] Investigate `TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio/slice`: its current midpoint sample is purple (`#780087`) while the test expects red-dominant; derive the expected sample from the nested viewBox transform before changing renderer behavior or assertions.
 - [ ] Continue investigating the independent transformed percentage-geometry parity mismatch at (17,8).
 - **Status:** one test-fixture correction committed; no production renderer change and no Go test execution available. CI ignored.
+
+
+## DEV-264 — Correct nested slice sampling and direct/use viewport paint equivalence (2026-12-23)
+
+- [x] Corrected TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio/slice: with a 16×8 viewBox sliced into an 8×8 viewport using centered alignment, four user units are cropped from each horizontal side. The viewport-center sample maps to the gradient midpoint, so the previous red-dominant expectation was geometrically incorrect. The test now checks for a balanced red/blue blend with tolerance.
+- [x] Corrected TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports direct fixtures: context-fill has no context element on a direct nested SVG, so it resolves differently from a use instance. Direct nested SVG rectangles now inherit crimson/navy from their SVG viewport; the use template retains context-fill to exercise the intended host-context behavior.
+- [ ] Run the two focused tests and full suite when a Go runtime/repository checkout is available.
+- [ ] Continue root-cause investigation of TestUseExternalGradientPercentagesResolveInSymbolViewBox: the fixture now explicitly uses preserveAspectRatio=none, but the reported transparent endpoint remains unverified. No production gradient resolver change is made without execution evidence.
+- **Status:** two invalid test expectations/fixtures corrected; no Go test execution. CI ignored.
