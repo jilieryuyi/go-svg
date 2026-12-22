@@ -1612,7 +1612,7 @@ func TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure(t *tes
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("filter error = %v, want ErrTemporaryPixelLimit from the later primitive", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-12); got != want {
 		t.Fatalf("temporary pixel budget after failed filter = %d, want restored baseline %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -1624,7 +1624,7 @@ func TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure(t *tes
 		ids, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
 		t.Fatalf("retry after BackgroundAlpha cache cleanup = %v", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-12); got != want {
 		t.Fatalf("temporary pixel budget after successful retry = %d, want restored baseline %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -1755,7 +1755,7 @@ func TestFilterGraphReusesBackgroundAlphaWithinTemporaryPixelBudget(t *testing.T
 		map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
 		t.Fatalf("filter graph should fit with one shared BackgroundAlpha allocation: %v", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-12); got != want {
 		t.Fatalf("temporary pixel budget after filter = %d, want restored baseline %d", got, want)
 	}
 	if got := dst.RGBAAt(0, 0).A; got != 64 {
@@ -1793,7 +1793,7 @@ func TestFilterGraphDoesNotAllocateUnusedBackgroundAlpha(t *testing.T) {
 		map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
 		t.Fatalf("BackgroundImage-only filter should fit without a BackgroundAlpha allocation: %v", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-12); got != want {
 		t.Fatalf("temporary pixel budget after BackgroundImage-only filter = %d, want restored baseline %d", got, want)
 	}
 }
@@ -1988,7 +1988,7 @@ func TestBackgroundAlphaFirstLookupSharesSnapshotAcrossBackgroundImageReads(t *t
 	// SourceGraphic, one cached BackgroundAlpha materialization, and three
 	// primitive outputs consume twenty pixels. BackgroundImage borrows the
 	// active backdrop and the final BackgroundAlpha read reuses its cache.
-	baseline := maxTemporarySurfacePixels - 20
+	baseline := int64(maxTemporarySurfacePixels) - 20
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
@@ -2141,7 +2141,7 @@ func TestFilterBackgroundAlphaAllocationFailureReleasesEarlierSourceAlpha(t *tes
 	// SourceGraphic, SourceAlpha, and the first primitive output fit exactly.
 	// BackgroundAlpha is the next allocation and must fail. The failure must
 	// release every earlier invocation-owned surface, not only its own input.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		background: frame,
 		usedPixels: baseline,
@@ -2264,7 +2264,7 @@ func TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization(t *testi
 	target := &svgNode{name: "rect", attrs: map[string]string{
 		"width": "2", "height": "2", "fill": "red",
 	}}
-	baseline := maxTemporarySurfacePixels - 16
+	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
@@ -2316,7 +2316,7 @@ func TestBackgroundAlphaSnapshotIsReleasedAndRefreshedAfterFilterFailure(t *test
 	// SourceGraphic, BackgroundAlpha, and the first primitive output each
 	// reserve four pixels. The second (CURRENT-consuming) primitive must fail,
 	// exercising cleanup after the snapshot has been cached.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
@@ -2443,7 +2443,7 @@ func TestFilterSourceAlphaAllocationFailureReleasesEarlierBackgroundAlpha(t *tes
 	// SourceGraphic, BackgroundAlpha, and the first primitive output fit.
 	// The later SourceAlpha allocation must fail and release the cached alpha
 	// snapshot together with all other invocation-owned temporary surfaces.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		background: frame,
 		usedPixels: baseline,
@@ -3201,7 +3201,7 @@ func TestCombinedBackgroundInputsRefreshAfterFilterFailure(t *testing.T) {
 	// BackgroundImage borrows the immutable device-space snapshot when no
 	// filterRes is active. BackgroundAlpha and the first primitive output
 	// each reserve four pixels; the second primitive must fail.
-	baseline := maxTemporarySurfacePixels - 8
+	baseline := int64(maxTemporarySurfacePixels) - 8
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
@@ -5104,7 +5104,7 @@ func TestBackgroundFilterBudgetFailureUnwindsNestedMaskClipScopesForRetry(t *tes
 	// three pixels. Leave no capacity for the Filter's SourceGraphic surface:
 	// its allocation is the first one that must fail, while both outer scopes
 	// are active.
-	baseline := maxTemporarySurfacePixels - 3
+	baseline := int64(maxTemporarySurfacePixels) - 3
 	releaseReservation, err := budget.reservePixels(baseline)
 	if err != nil {
 		t.Fatal(err)
@@ -5421,7 +5421,7 @@ func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testin
 			// SourceGraphic, one derived BackgroundAlpha materialization, and
 			// the requested primitive outputs fit within this shared peak.
 			// BackgroundImage reads borrow the immutable backdrop.
-			baseline := maxTemporarySurfacePixels - 20
+			baseline := int64(maxTemporarySurfacePixels) - 20
 			budget := &temporarySurfaceBudget{
 				background: background,
 				usedPixels: baseline,
@@ -5524,7 +5524,7 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 	// SourceGraphic and the first primitive output each reserve four pixels;
 	// the dependent second output must exceed the remaining budget. The
 	// explicit result edge keeps both primitives in the primary dependency tree.
-	baseline := maxTemporarySurfacePixels - 8
+	baseline := int64(maxTemporarySurfacePixels) - 8
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
@@ -5950,7 +5950,7 @@ func TestMaskContentCombinedBackgroundFilterPixelBudgetFailureRestoresScopesForR
 	// rendering its content. Leave room for exactly those two 2x2 surfaces;
 	// the Mask child's Filter must then fail when it requests its first
 	// temporary surface.
-	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy())
+	baseline := int64(maxTemporarySurfacePixels) - 2*int64(bounds.Dx()*bounds.Dy())
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
@@ -6296,7 +6296,7 @@ func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testin
 
 	// Reserve room for the nested feImage chain to finish and force failure
 	// only when the outer Filter reaches its final feFlood allocation.
-	baseline := maxTemporarySurfacePixels - 24
+	baseline := int64(maxTemporarySurfacePixels) - 24
 	budget := &temporarySurfaceBudget{background: root, usedPixels: baseline, filterStack: make(map[string]bool)}
 	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
 	accumulate := budget.background
@@ -6688,7 +6688,7 @@ func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *tes
 	// The two feImage outputs, nested SourceGraphic, BackgroundAlpha snapshot,
 	// and first inner primitive output account for 20 live pixels. The next
 	// inner primitive must fail without leaking any of those reservations.
-	baseline := maxTemporarySurfacePixels - 20
+	baseline := int64(maxTemporarySurfacePixels) - 20
 	budget := &temporarySurfaceBudget{
 		background:  background,
 		usedPixels:  baseline,
@@ -7284,7 +7284,7 @@ func TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry(t *t
 	// Outer feImage output, nested SourceGraphic, BackgroundAlpha snapshot,
 	// and the first nested primitive output consume 16 pixels. The following
 	// nested primitive must fail at this exact budget boundary.
-	baseline := maxTemporarySurfacePixels - 16
+	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{
 		background:  background,
 		usedPixels:  baseline,
@@ -7373,7 +7373,7 @@ func TestNestedFeImageBackgroundAlphaSnapshotAllocationFailureReleasesOuterAndNe
 	// The outer feImage result and nested SourceGraphic consume eight pixels.
 	// Leave room for exactly those surfaces so the nested BackgroundAlpha
 	// snapshot allocation itself fails before its first primitive can run.
-	baseline := maxTemporarySurfacePixels - 8
+	baseline := int64(maxTemporarySurfacePixels) - 8
 	budget := &temporarySurfaceBudget{
 		background: background, usedPixels: baseline, filterStack: make(map[string]bool),
 	}
@@ -7476,7 +7476,7 @@ func TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry(t 
 
 	// The outer feImage output, nested SourceGraphic, and first nested
 	// primitive output consume 12 pixels. The following primitive must fail.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		background:  background,
 		usedPixels:  baseline,
@@ -7671,7 +7671,7 @@ func TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry(t *t
 	// Outer feImage output, nested SourceGraphic, BackgroundAlpha snapshot,
 	// and first primitive output consume 16 pixels. BackgroundImage itself
 	// reuses the active snapshot; the subsequent flood output must fail.
-	baseline := maxTemporarySurfacePixels - 16
+	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{
 		background:  background,
 		usedPixels:  baseline,
@@ -7884,7 +7884,7 @@ func TestNestedFeImageDualBackdropCacheRefreshesAfterLateFailure(t *testing.T) {
 	// Outer feImage, nested SourceGraphic, BackgroundAlpha, and the two
 	// successful nested primitive outputs fit. The final flood output fails
 	// only after both backdrop inputs have been read and cached.
-	baseline := maxTemporarySurfacePixels - 20
+	baseline := int64(maxTemporarySurfacePixels) - 20
 	budget := &temporarySurfaceBudget{
 		background: background, usedPixels: baseline, filterStack: make(map[string]bool),
 	}
@@ -8065,7 +8065,7 @@ func TestNestedFeImageBackgroundImageThenAlphaAllocationFailureReleasesScopesFor
 	// Outer feImage output, nested SourceGraphic, and the first primitive
 	// output (which has already consumed BackgroundImage) fit exactly. The
 	// subsequent BackgroundAlpha snapshot allocation must fail.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		background: background, usedPixels: baseline, filterStack: make(map[string]bool),
 	}
@@ -9232,7 +9232,7 @@ func TestNestedMaskInnerSurfaceBudgetFailureReleasesOuterAndRetries(t *testing.T
 	}
 	// The outer Mask reserves two destination-sized surfaces. Permit one
 	// additional inner-Mask surface, then force its second allocation to fail.
-	baseline := maxTemporarySurfacePixels - 3*int64(bounds.Dx()*bounds.Dy())
+	baseline := int64(maxTemporarySurfacePixels) - 3*int64(bounds.Dx()*bounds.Dy())
 	budget := &temporarySurfaceBudget{
 		background: background,
 		filterStack: make(map[string]bool),
@@ -12373,7 +12373,7 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 	// definitions. Both completed tiles remain cached when the later Filter
 	// primitive allocation is rejected.
 	patternTilePixels := int64(2 * 8 * 8)
-	baseline := maxTemporarySurfacePixels - 3*int64(bounds.Dx()*bounds.Dy()) - patternTilePixels
+	baseline := int64(maxTemporarySurfacePixels) - 3*int64(bounds.Dx()*bounds.Dy()) - patternTilePixels
 	releasePressure, err := budget.reservePixels(baseline - budget.usedPixels)
 	if err != nil {
 		t.Fatalf("reserve deterministic Filter allocation pressure: %v", err)
@@ -12577,7 +12577,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 	// SourceGraphic, the first Filter output, and BackgroundAlpha fit; the
 	// second Filter output exceeds the remaining budget. The child scope must
 	// release both Pattern tiles before Filter evaluation reaches that point.
-	baseline := maxTemporarySurfacePixels - 7*int64(bounds.Dx()*bounds.Dy())/2
+	baseline := int64(maxTemporarySurfacePixels) - 7*int64(bounds.Dx()*bounds.Dy())/2
 	releasePressure, err := budget.reservePixels(baseline - budget.usedPixels)
 	if err != nil {
 		t.Fatalf("reserve deterministic Filter allocation pressure: %v", err)
@@ -13330,7 +13330,7 @@ func TestPatternDualBackgroundInputsBudgetFailureRestoresScopesForRetry(t *testi
 
 	// The Mask wrapper reserves two destination-sized surfaces. Leave exactly
 	// that capacity, so the nested Filter's SourceGraphic allocation fails.
-	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy())
+	baseline := int64(maxTemporarySurfacePixels) - 2*int64(bounds.Dx()*bounds.Dy())
 	budget.usedPixels = baseline
 	dst := image.NewRGBA(bounds)
 	dst.SetRGBA(0, 0, color.RGBA{R: 17, G: 31, B: 47, A: 255})
@@ -15310,7 +15310,7 @@ func TestBackgroundCaptureFailureRollsBackNewOwnerSurface(t *testing.T) {
 
 func TestBackgroundSnapshotSecondAllocationFailureRollsBackLazyOwnerSurface(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
-	baseline := maxTemporarySurfacePixels - 4
+	baseline := int64(maxTemporarySurfacePixels) - 4
 	budget := &temporarySurfaceBudget{
 		viewportWidth: 2, viewportHeight: 2, usedPixels: baseline,
 	}
@@ -15340,7 +15340,7 @@ func TestBackgroundSnapshotSecondAllocationFailureRollsBackLazyOwnerSurface(t *t
 
 func TestUnavailableBackgroundSnapshotSecondAllocationFailureRollsBackLazyCanvas(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
-	baseline := maxTemporarySurfacePixels - 4
+	baseline := int64(maxTemporarySurfacePixels) - 4
 	budget := &temporarySurfaceBudget{
 		viewportWidth: 2, viewportHeight: 2, usedPixels: baseline,
 	}
@@ -16264,7 +16264,7 @@ func TestThreeLevelFeImageCombinedBackdropFailureRestoresScopesForRetry(t *testi
 
 	// Outer and middle feImage outputs, nested SourceGraphic, BackgroundAlpha,
 	// and the two successful primitive outputs account for 24 live pixels.
-	baseline := maxTemporarySurfacePixels - 24
+	baseline := int64(maxTemporarySurfacePixels) - 24
 	budget := &temporarySurfaceBudget{background: background, usedPixels: baseline, filterStack: make(map[string]bool)}
 	dst := image.NewRGBA(bounds)
 	originalDestination := []color.RGBA{
@@ -16439,7 +16439,7 @@ func TestThreeLevelFeImageOuterStageFailureRestoresCompletedNestedScopesForRetry
 	// The complete three-level feImage chain, including both innermost backdrop
 	// primitives, completes before the outer Filter's flood allocation fails.
 	// Its live outputs account for 24 pixels at the failure boundary.
-	baseline := maxTemporarySurfacePixels - 24
+	baseline := int64(maxTemporarySurfacePixels) - 24
 	budget := &temporarySurfaceBudget{background: background, usedPixels: baseline, filterStack: make(map[string]bool)}
 	dst := image.NewRGBA(bounds)
 	originalDestination := []color.RGBA{
@@ -16944,7 +16944,7 @@ func TestTransformedNestedSVGBackgroundAlphaAllocationFailureRollsBackAndRetries
 	// SourceGraphic and BackgroundAlpha each need one full-canvas surface.
 	// Leave room for exactly those two allocations, then fail the primitive
 	// output allocation while the transformed nested viewport is active.
-	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy())
+	baseline := int64(maxTemporarySurfacePixels) - 2*int64(bounds.Dx()*bounds.Dy())
 	releasePressure, err := budget.reservePixels(baseline)
 	if err != nil {
 		t.Fatal(err)
@@ -17124,7 +17124,7 @@ func TestTransformedNestedSVGFilterBudgetFailurePreservesContextualPatternCache(
 	// The nested target creates one additional 8x8 contextual Pattern tile
 	// while rendering SourceGraphic, before BackgroundAlpha is captured.
 	patternTilePixels := int64(8 * 8)
-	baseline := maxTemporarySurfacePixels - 2*int64(bounds.Dx()*bounds.Dy()) - patternTilePixels
+	baseline := int64(maxTemporarySurfacePixels) - 2*int64(bounds.Dx()*bounds.Dy()) - patternTilePixels
 	releasePressure, err := budget.reservePixels(baseline - budget.usedPixels)
 	if err != nil {
 		t.Fatalf("reserve deterministic Filter allocation pressure: %v", err)
@@ -17388,7 +17388,7 @@ func TestUnavailableBackdropFallbackReleasedAfterLateFilterFailure(t *testing.T)
 	// SourceGraphic, both primitive outputs, and the shared transparent
 	// fallback require sixteen pixels on retry. The first attempt fails before
 	// allocating its second primitive output.
-	baseline := maxTemporarySurfacePixels - 16
+	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{usedPixels: baseline}
 	ids := map[string]*svgNode{"f": filter}
 
