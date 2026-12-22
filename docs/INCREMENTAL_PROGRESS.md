@@ -5004,3 +5004,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 修正三层 filterRes 对比：此前使用 exact `color.Color` 相等，和四层/五层使用的 4 通道单位容差不一致。统一使用既有 `filterRasterPixelsWithinTolerance(..., 4)`，仍保留 viewport 外部必须完全透明、内部必须有可见 lime 的断言。
 - 本轮未执行本地 Go 测试，不宣称 1014 个失败已解决；需要聚焦运行三至六层用例并检查实际耗时。CI 忽略。
 - 计划状态：普通 viewport AABB 优化 100%；三层边缘容差一致化 100%；本地验证 0%；超时根因验收 0%。
+## 2026-12-22 — DEV-110：DisplacementMap selector 夹具修正
+
+- 失败根因已定位到测试数据：`TransparentExteriorUsesZeroChannels` 对 R/G/B/A 四个 selector 全部使用红色 Flood Map，但 G/B 通道在不透明红色像素中仍为 0。测试却统一期望正向位移并采样 source x=5，导致 G/B 实际正确采样 source x=3（值 72）却被误判为 120。
+- 已改为按 selector 选择红/绿/蓝 Map（A 使用不透明红色即可），确保当前选择通道为 255，透明区域仍然为透明黑、通道值为 0。修正 fmt 参数顺序，确保 Map 颜色与 selector 不错位。
+- `displacementMapRGBAWithTransform` 的透明 Map 通道处理本轮未改动：透明像素 RGB 归零、Alpha 保留为 0，符合该测试意图；没有证据表明此处实现导致 72/120 差异。
+- 零 Alpha selector 一致性测试的 10 秒超时尚未有完整堆栈，不能归因于具体函数；本轮未执行本地 Go 测试。CI 忽略。
+- 计划状态：测试夹具根因修正 100%；聚焦运行验证 0%；零 Alpha 超时定位 0%。
