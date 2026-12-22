@@ -4870,3 +4870,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 复用现有 `TestSVGFilterFeImageSymbolCurrentColorUsesHostContext` 与 custom-property 回归，不增加重复测试文件。
 - ConvolveMatrix 报错仍未确认是自身超时：包级 10 秒超时堆栈标记该测试 0s。待用户单独运行 60 秒命令取得耗时和完整堆栈。
 - 验证：本环境未运行 Go 测试；代码和测试路径静态检查。
+
+
+## 2026-12-22 — DEV-096：重新打开 feImage currentColor 与 affine ConvolveMatrix 超时问题
+
+- 最新用户测试报告：`TestSVGFilterFeImageSymbolCurrentColorUsesHostContext/host_green` 与 `host_red` 的像素 (3,3) 仍为不透明黑色，分别期望绿色、红色。该结果直接推翻 DEV-095 的“资源上下文修复已覆盖此回归”的假设；DEV-095 只能保留为已提交的尝试，不能标记为缺陷已解决。
+- 静态复核 `filter.go`：当前路径从 `filter.parent` 计算资源父级样式，再依次计算 effective filter 与 feImage primitive 样式，并将 primitive 样式作为克隆 Symbol 实例的 parent style。递归克隆已切断原始 DOM ancestor 泄漏。下一步必须沿 computed-style/property cascade 与 nested SVG viewport 的 style 传递链定位 currentColor 从绿色/红色变黑色的具体边界，不能仅重复修改同一处父样式计算。
+- 保留现有 `TestSVGFilterFeImageSymbolCurrentColorUsesHostContext` 的红/绿像素断言；新增诊断断言也应放入现有 `filter_test.go` 同模块测试组，不新增测试文件。
+- ConvolveMatrix 用例的 fixture 为 32×24、3×1 kernel，依次执行两次 `kernelUnitLength="1.5 0.75"` 和一次 `"1 1"`。当前堆栈来自包级 `-timeout 10s`，目标测试显示运行 0s，不能据此认定死锁。建议单独执行：`go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -timeout 60s`；若单测本身慢，再分别分析 lattice 构造、输入重采样和卷积循环。
+- 1,094 个失败用例是当前整包失败记录，不代表 1,094 个独立根因。按最早可复现的共同根因聚类修复，不放宽像素断言。
+- 验证：本轮完成源码/测试静态复核，未运行 Go 测试、vet 或 race；不声称修复通过。按用户要求忽略 CI 结果。
+- 计划状态：feImage currentColor 缺陷重新打开（In progress）；ConvolveMatrix 独立性能确认待执行（In progress）；Filter Effects 整体协议覆盖仍按 P3 继续推进。
