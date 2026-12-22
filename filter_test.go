@@ -26508,7 +26508,7 @@ func TestSVGLightingResolvedPaintServersOverrideFallback(t *testing.T) {
 // Source: filter_lighting_parse_test.go
 func lightingNode(name string, attrs map[string]string, children ...*svgNode) *svgNode {
 	if attrs == nil { attrs = map[string]string{} }
-	return &svgNode{name: name, attrs: attrs, children: children}
+	return &svgNode{name: name, namespaceURI: svgNamespaceURI, attrs: attrs, children: children}
 }
 
 func TestParseSVGFilterLightingDefaultsAndLightSources(t *testing.T) {
