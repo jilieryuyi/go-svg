@@ -430,3 +430,13 @@ Last updated: 2026-12-22
 - No production changes or new test files: Go tests cannot be executed in this environment, and the existing deferral path needs pixel-level diagnosis before shared clip semantics are changed. CI ignored.
 - Follow-up: run both named tests independently with `-count=1 -v -timeout 60s`; record `git rev-parse HEAD` from the same worktree.
 - DEV-130: current-test alignment 100%; filter clip deferral path identified 100%; pre-filter clipping vs blur-output root cause pending; use-instance runtime cause pending; SVG protocol acceptance unchanged.
+
+
+## DEV-131 — Filter FillPaint spatial field and mixed-unit Pattern mapping (2026-12-22)
+
+- Both Pattern failures match current main tests. The transform-phase test samples x=1,3,5,7,9 while the target rect occupies x=5..7, so FillPaint is expected as a spatial paint field across the filter region, not only the target's geometric coverage. Current `applySVGFilter.materializePaint` clones the target and calls `renderNode`, rasterizing only target geometry before clipping the scratch surface to the filter region; this necessarily leaves x=1,3,9 transparent. The correct implementation must rasterize the paint field over the filter region while preserving the original target objectBoundingBox and CTM for Pattern/Gradient resolution. Expanding target geometry naively would corrupt objectBoundingBox mapping.
+- The mixed-unit test uses objectBoundingBox tile placement with userSpaceOnUse content, a 0.5×1 tile, and target bounds (4,4)-(8,8). The Pattern is contextual; `contentTransformForTile` composes inverse tile-unit mapping with user-space content coordinates and should map child x=4..6 into the canonical 2-pixel tile. Capture actual bounds, contextual transform, and tile pixels before changing phase math.
+- The FeImage namespace-qualified selector subtest renders six 14×12 images. A package timeout at 0s does not prove selector recursion/hang; isolate it with a larger timeout. No selector assertion failure was supplied.
+- No production changes or tests added. The FillPaint geometry-vs-spatial-field contract is identified; preserve paint-server coordinate context in the eventual fix. Go tests cannot be executed here; CI ignored.
+- Follow-up: dedicated FillPaint/StrokePaint field rasterization over filter region with original target paint bounds/transform; instrument mixed-unit Pattern contextual tile; run both Pattern tests independently; isolate FeImage selector test with 60s timeout.
+- DEV-131: source alignment 100%; FillPaint field-vs-geometry mismatch identified 100%; mixed-unit Pattern runtime mismatch pending; FeImage timeout pending; SVG protocol acceptance unchanged.
