@@ -1288,3 +1288,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: cc2173b7616bd3b3bda8897955a8d126917445de。
 - 验证：尚未执行本地 gofmt、编译或 Go 测试；不得宣称测试通过。先执行三条定向测试，再执行相邻 Tile 组。全量命令的 10s 包级 deadline 可能在测试集前序耗时后触发，建议在定向通过后使用 -timeout 10m。CI 完全忽略。
 - 协议覆盖率：不增加。此轮是测试 oracle/测试输入修正，不代表发现或修复生产协议行为缺陷。
+
+
+## DEV-234 — nested feImage failure fixtures and data-URI test cost — 2026-12-23
+
+- 两项嵌套错误测试返回 nil 的原因是 feImage primitive 未被最终输出使用：没有 result 的 feImage 结果被后续 feMerge 的显式 caller-image / caller-alpha 输入覆盖，依赖图分析将其识别为 disconnected non-primary primitive 并跳过执行。这是测试夹具接线错误，不是嵌套渲染器吞错。
+- 修正 TestNestedFeImageContentRenderFailureRestoresBackdropScope 与 TestNestedFeImageViewportTransformFailureRestoresBackdropScope：feImage 显式命名 result="nested"，并在 feMerge 中消费该命名结果。原有 backdrop 未变、预算无泄漏、filter/use/clip stack 清空等断言保持不变。
+- 精确字节上限测试原先在 Base64 与 percent-encoded 两个子测试中各自构造一次 8 MiB PNG。改为共享同一份有效精确上限 PNG fixture，减少不必要的大块内存分配和 CRC/拷贝开销；两种编码路径及 limit / limit+1 断言全部保留。
+- Commit: f51b21844cd6ef6a8b4984b9050faf51a8644950。
+- 未执行本地 gofmt、编译或 Go 测试。不能声称三个测试通过；先运行定向命令。-timeout 10s 是包级测试二进制总超时，不是每个子测试的独立预算；全量建议 -timeout 10m 并串行 -p 1。CI 完全忽略。
+- 生产 filter.go 未修改；无新增测试文件；SVG 协议覆盖率不增加。
