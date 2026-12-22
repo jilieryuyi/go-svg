@@ -1937,3 +1937,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 单独运行 TestSVGFilterRejectsOverDepthMixedReferencesDuringRender，使用 60s timeout 并检查完整堆栈；10s package alarm 显示 0s 只说明测试在总超时触发时刚启动，不能据此更改递归限制。
 - [ ] 完成 Filter 输入/引用深度相关组及全量本地测试；CI 忽略。
 - 状态：首个 primitive 的不可解析命名输入修复已提交；Flood 测试夹具修正已提交；运行时验证待执行。
+
+
+## DEV-141 — Gradient SVG transform-list 解析与 RadialGradient 像素中心夹具（2026-12-22）
+
+- [x] 定位 reflect / gradientTransform 失败根因：`computedGradientTransform` 对 `gradientTransform` 属性仅调用 CSS transform 解析器；SVG 合法属性语法 `translate(2 0)` 使用空格分隔参数，不符合 CSS `translate()` 的逗号参数解析器，因此解析失败并静默回退 identity。空间 FillPaint 采样本身保留了原始 target CTM，但实际 Gradient transform 已在资源解析时丢失。
+- [x] 修复 `gradient.go`：改用 `parseSVGTransformOrCSS`，优先解析 CSS transform 声明，再回退 SVG transform-list 语法。既兼容 `translate(2px, 0px)` 等 CSS 声明，也支持 `translate(2 0)` 等 SVG `gradientTransform` 属性语法。
+- [x] 保留现有 `TestSVGFilterSpatialPaintServerSamplingContext` 的平移 + reflect 采样点作为资源解析层回归；端到端 `TestSVGFilterSpatialGradientTransformAndReflectSpread` 覆盖真实 Filter invocation。
+- [x] 修正 `TestSVGFilterSpatialRadialGradientPaintField` 的采样夹具：目标 rect 原先中心位于 (6,6)，但读取的像素中心是 (6.5,6.5)，故原样本天然落在半径 0.5 的 radial ramp 内约 t=0.707，得到红蓝混色并非生产错误。将 rect 移至 (5.5,5.5)，使被断言像素中心 (6.5,6.5) 与对象边界框中心及 radialGradient 中心重合。
+- [ ] 定向运行 `TestSVGFilterSpatialPaintServerSamplingContext`、`TestSVGFilterSpatialRadialGradientPaintField`、`TestSVGFilterSpatialGradientTransformAndReflectSpread`。
+- [ ] 单独运行 `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`，timeout 60s；10s 全包堆栈中 `0s` 只表明包级 alarm 触发时该测试刚启动，不证明它本身超时。
+- [ ] 完成 Gradient / Filter 同组及全量本地测试；CI 忽略。
+- 状态：Gradient transform 根因已定位并修复；RadialGradient 测试样本已校正；运行时验证待执行。
