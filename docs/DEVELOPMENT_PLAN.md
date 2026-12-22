@@ -1729,3 +1729,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 定向验证 diffuse/specular sheared fractional boundary 测试，确认高度场产生多种像素值且 Specular Alpha 语义断言成立。
 - [ ] 单独运行 `TestSVGLightingPaintBuiltinsRespectClipAndMaskAlpha`，区分测试二进制 10 秒总超时与该用例本身的执行耗时。
 - 状态：测试夹具与像素 oracle 修正已提交；生产 Lighting 算法尚未修改，运行时验证待完成。
+
+
+## DEV-115：Lighting 非均匀高度场在剪切/小数边界下的 Alpha 断言校准（2026-12-22）
+
+- 状态：**测试夹具断言已调整；运行时验证待执行**
+- 发现：`TestSVGFilterLightingNonuniformAlphaAcrossShearedFractionalBoundary` 将所有非透明 diffuse 输出像素都要求 alpha=255，但目标图形和 Lighting primitive 子区域均经过剪切及小数边界裁剪。最终合成时边界像素允许携带部分几何覆盖率，不能把“非透明”直接等同于“完全覆盖”。
+- 调整：在既有 `filter_test.go` 中移除对所有非透明像素的全局 255 断言；通过逆变换将像素中心映射回目标局部坐标，只对同时远离目标边界和 primitive 子区域边界的内部采样点要求 diffuse alpha=255，并要求至少存在一个内部采样点。边缘像素仍保留越界检测和高度场颜色变化断言。
+- 约束：不修改 Lighting 生产算法；不放宽目标边界检查；不新增测试文件；Specular 的 straight-RGB/alpha 断言保持不变。
+- 提交：测试断言校准 `e24785e88a32f728c4e0fcb7c75238141bb5b338`；内部采样存在性强化 `7f840758ec161949ceff1bcd86fef9c545d406fc`。
+- 验证：仅完成远程源码/几何静态审查；本环境未运行 gofmt、聚焦测试或全量测试。CI 按用户要求完全忽略，不查询、不使用其结果。
+- 后续：先在可运行 Go 的环境执行该测试及 Lighting 同组测试；若内部采样仍失败，再检查 Lighting 输出 Alpha 与最终 target coverage 的分层，不根据边界像素反推生产算法缺陷。
