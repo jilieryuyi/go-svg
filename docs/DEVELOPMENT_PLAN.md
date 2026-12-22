@@ -2939,11 +2939,11 @@ CI is fully ignored and is not a validation gate.
 - 状态：诊断信息增强 100%；根因确认 0%；生产代码修复 0%；Go 编译与测试执行 0%。
 
 
-### DEV-239：修复 `<use>` 宿主 userSpaceOnUse ClipPath 漏应用 x/y 位移
+### DEV-239：修复宿主 userSpaceOnUse ClipPath 与引用元素变换链不一致
 
-- 状态：**根因已由当前实现与三个端到端失败夹具交叉确认；源码修复待提交；运行验证待用户执行**
-- 现象：以下三个已有 `use_test.go` 端到端像素等价测试同时失败：`TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping`、`TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection`、`TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection`。
-- 根因：`renderNode` 的 `userSpaceOnUse` ClipPath 分支以传入矩阵 `m` 构造宿主 clip 矩阵；但 `<use>` 实例内容以 `m × svgUsePlacementWithViewportOrigin(...)` 开始渲染。宿主 clip 因而遗漏 `<use>` 的 x/y supplemental placement，导致 clip mask 与实际内容错位。被引用 `<svg>` 自己的 x/y 与 viewBox 映射是后续变换，不能提前混入宿主 clip 坐标。
-- 修复：仅当被裁剪节点为 `<use>` 且 clipPathUnits 为 `userSpaceOnUse`（或省略，按默认 userSpaceOnUse）时，在当前矩阵后组合与内容渲染完全相同的 `svgUsePlacementWithViewportOrigin`。普通节点、objectBoundingBox 分支及引用目标 SVG viewport 变换保持原语义。
-- 测试：复用现有 `use_test.go` 三个失败用例，不新增测试文件、不改变像素 oracle；定向验证三个用例后，再验证相关 sibling/mixed-unit host clip 组。
-- 验收：三个像素对照用例通过；相关 use/clip 组通过；全仓本地测试通过。只有用户提供或实际执行的 Go 结果才能记为运行验证。CI 完全忽略。
+- 状态：**实现已提交；定向与全量运行验证待完成**
+- 失败用例：`TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping`、`TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection`、`TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection`。
+- 根因：`renderNode` 在 `renderNodeContent` 应用引用元素本身的 `transform` 及 `<use>` 的 x/y supplemental placement 之前，先构造宿主 `userSpaceOnUse` clip mask。旧实现只补入 `<use>` x/y，仍漏掉元素 `transform`，导致 clip 几何与实例内容不处于同一变换链。
+- 修复：`userSpaceOnUse` 分支现在按内容渲染顺序解析 `nodeTransformWithContext`，先组合 `m × targetTransform`；若元素为 `<use>`，再组合 `svgUsePlacementWithViewportOrigin`。目标引用树自身的 transform、嵌套 `<svg>` x/y 和 viewBox 映射仍留在后续渲染阶段，避免重复应用。
+- 回归：复用 `use_test.go` 现有嵌套 viewport 像素等价测试，以及 `TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms`、`TestUseTransformListOrderPreservesMixedUnitClipGeometry` 等变换顺序测试；不新增测试文件，不改测试 oracle。
+- 验收：三个用户报告用例、相邻 sibling/mixed-unit clip 组和全仓本地测试均通过。不得把未执行的测试标为通过。CI 结果完全忽略。
