@@ -2530,7 +2530,7 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Commits: dedb9750e1f2edd8b381942e8945700d84f8475a, 3a4f0691b156409ff330483f8828b973e2d9f904, 3b5213bb95b243669ba22e73976138222d12fcfb.
 - Status: source statically rechecked; runtime tests not run; 367 failures not claimed resolved. Ignore CI.
 
-## L2533 — foreignObject bounds preflight, contextual Pattern error cause, and minimal shared-depth fixture (2026-12-22)
+## L2534 — foreignObject bounds preflight, contextual Pattern error cause, and minimal shared-depth fixture (2026-12-22)
 
 - nodeGeometryBoundsWithStyle now validates foreignObject namespace separately from rect. Invalid namespace targets are rejected during use geometry preflight with ErrUnsupportedElement, before layout geometry resolution.
 - Contextual Pattern entry records ErrDocumentTooComplex when the shared depth is already exhausted, including when the tile context itself is invalid. Generic Pattern failure accounting remains neutral for cycle and ordinary invalid-context fallbacks.
