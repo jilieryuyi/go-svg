@@ -1314,3 +1314,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 根因：测试输入中的 style 文本正确 XML 解码结果是 C&&#69;&#70;。原断言 C&#69;&#70; 漏掉了普通字符数据中 &amp; 应展开产生的第一个 &。
 - 修复：更新 xml_test.go 中 UTF-8 与 UTF-16 两处相同断言，解析器生产代码未改。Commit: f4d10effa70adba268b0c124c7e3632efebf60e0。
 - 验证：尚未在本环境运行 Go 编译或测试；等待用户执行定向测试确认。CI 忽略。
+
+
+## DEV-237 — XML mixed character-data failure diagnostics — 2026-12-23
+
+- 用户报告 2,116 个测试失败，最近失败仍指向 markup-literal 测试中的 style 内容断言。
+- 复核 main：断言期望值已为 XML 规范结果 `C&&#69;&#70;`。旧失败消息用 `%#v` 打印 `[]*svgNode`，只显示指针地址，不包含实际文本，因此不能据此判断是 parser 结果错误、节点结构错误，还是执行了旧工作区代码。
+- 已将 UTF-8/UTF-16 两处失败消息改为输出 children 数量、首节点名称、首节点文本，并校验节点名称为 style。Commit: ca6bc607100a51ce59f01a92df65a03bfaee0594。
+- 下一步必须先取得新诊断中的实际文本；未确认根因前不修改 parser 生产逻辑或放宽 XML 断言。
+- Go 编译/定向测试尚未执行；CI 忽略。
