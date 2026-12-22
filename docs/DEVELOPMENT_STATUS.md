@@ -760,3 +760,9 @@ Last updated: 2026-12-22
 
 - Fixed the oversized output fixture in `filter_test.go`: explicitly convert `maxTemporarySurfacePixels` from `int64` to `int` before passing it to `image.Rect`.
 - Focused and full Go tests have not been run in this environment; CI ignored.
+
+
+## DEV-163 — Repeated int64/image.Rect diagnostic (2026-12-22)
+
+- Re-scanned all matching `image.Rect`/`maxTemporarySurfacePixels` usages in `filter_test.go`. The oversized fixture already uses `int(maxTemporarySurfacePixels)`; the other occurrence is an explicitly converted struct width. Current `main` contains code fix `7bb1702`.
+- No further source edit is appropriate until the failing runner is confirmed to use the current commit. Runtime tests pending; CI ignored.
