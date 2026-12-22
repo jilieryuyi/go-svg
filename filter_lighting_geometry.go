@@ -254,6 +254,41 @@ func cloneSVGFilterLightingSource(src *image.RGBA) *image.RGBA {
 	}
 	return snapshot
 }
+ 
+// prepareSVGFilterLightingSource keeps the complete height field needed by the
+// primitive output. Filter input and primitive subregion are independent: a
+// lighting primitive must still evaluate every output pixel when its input
+// raster ends before that output region. Missing source pixels are transparent
+// black, but remain valid samples for the Sobel neighborhood.
+func prepareSVGFilterLightingSource(src *image.RGBA, outputBounds image.Rectangle, snapshot bool) *image.RGBA {
+	if src == nil {
+		return nil
+	}
+	sourceBounds := src.Bounds()
+	if sourceBounds.Empty() || outputBounds.Empty() {
+		if snapshot {
+			return cloneSVGFilterLightingSource(src)
+		}
+		return src
+	}
+	if sourceBounds.Min.X <= outputBounds.Min.X && sourceBounds.Min.Y <= outputBounds.Min.Y &&
+		sourceBounds.Max.X >= outputBounds.Max.X && sourceBounds.Max.Y >= outputBounds.Max.Y {
+		if snapshot {
+			return cloneSVGFilterLightingSource(src)
+		}
+		return src
+	}
+	bounds := sourceBounds.Union(outputBounds)
+	padded := image.NewRGBA(bounds)
+	for y := sourceBounds.Min.Y; y < sourceBounds.Max.Y; y++ {
+		srcOffset := src.PixOffset(sourceBounds.Min.X, y)
+		dstOffset := padded.PixOffset(sourceBounds.Min.X, y)
+		rowBytes := sourceBounds.Dx() * 4
+		copy(padded.Pix[dstOffset:dstOffset+rowBytes], src.Pix[srcOffset:srcOffset+rowBytes])
+	}
+	return padded
+}
+
 
 type svgFilterVector3 struct {
 	x, y, z float64
