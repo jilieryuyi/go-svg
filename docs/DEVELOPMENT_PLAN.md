@@ -1797,3 +1797,13 @@ CI is fully ignored and is not a validation gate.
 - 本轮无需再次改源码，避免制造无意义重复提交。此错误对应的是修复提交之前的旧工作区/旧提交构建结果。
 - 下一步：同步 `origin/main` 后重新运行 `go test ./... -count=1 -v -timeout 10s`。如果仍报告同一导入错误，请提供 `git rev-parse HEAD` 和 `background_filter_inputs.go` 第 1–12 行，检查是否构建了旧目录、旧分支或未同步工作树。
 - 本会话未运行本地 Go 测试或 gofmt；CI 不查询、不使用。
+
+
+## DEV-121 — 修正混合单位 Pattern 与 BackgroundAlpha 对照夹具（2026-12-22）
+
+- 状态：**测试夹具修正已提交；运行验证待执行**
+- Pattern 根因：`patternUnits=objectBoundingBox`、`patternContentUnits=userSpaceOnUse` 时，Pattern 子元素坐标处于引用元素的用户坐标系。原测试把子元素放在 `(0,0)`，而被引用矩形位于 `(4,4)`，图案内容实际不与平铺区域相交；断言却要求该图案覆盖整个 filter region。将红/蓝子矩形移至 `(4,4)` 和 `(5,4)`，保持每个 1 用户单位的颜色分段，使图案内容与引用元素坐标系及预期平铺相位一致。没有改生产采样算法，也没有放宽像素断言。
+- BackgroundAlpha 根因：对照组此前没有绘制半透明底图，而启用 BackgroundAlpha 的组绘制了底图；比较整张画布必然在滤镜区域外产生背景差异。现在两组均绘制同一底图，只有实验组启用 `enable-background` 并从 `BackgroundAlpha` 生成高度图。保留逐像素完整比较，从而继续验证 filterRes 下 BackgroundAlpha 与等效半透明高度图一致。
+- ConvolveMatrix：全量测试使用 `-timeout 10s` 触发包级计时器，堆栈显示该测试刚开始（测试自身 0s）；该证据不支持修改卷积算法。后续用单测 `-run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -timeout 60s` 与全量 `-timeout 120s` 分离验证。
+- 测试仍集中在既有 `filter_test.go`，未新增测试文件。
+- 本会话没有本地 Go toolchain，未执行 go test/gofmt；CI 不查询、不使用。
