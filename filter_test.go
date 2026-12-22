@@ -54802,7 +54802,9 @@ func TestSVGFilterDisplacementMapTransformedFilterRegionBoundaryMatchesOffset(t 
 	displaced := render(`<feFlood flood-color="#ffffff" result="map"/>
 		<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
 			xChannelSelector="R" yChannelSelector="G"/>`)
-	offset := render(`<feOffset in="SourceGraphic" dx="1" dy="1"/>`)
+	// DisplacementMap samples SourceGraphic at P + displacement, so its
+	// visible content moves opposite the sample vector used by feOffset.
+	offset := render(`<feOffset in="SourceGraphic" dx="-1" dy="-1"/>`)
 	if displaced.Bounds() != offset.Bounds() {
 		t.Fatalf("bounds: displacement=%v offset=%v", displaced.Bounds(), offset.Bounds())
 	}
