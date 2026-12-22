@@ -17382,3 +17382,13 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Run #19285 (ID `50925408083`, intermediate test SHA `b1b1615...`) was cancelled as a newer pending run replaced it. Run #19286 (ID `50925656595`) is `pending` for the latest code SHA `748ed642...`; no runner job has started.
 - Current code verification is therefore pending on #19286. No test/Vet pass is claimed, and protocol coverage percentages remain unchanged.
 - Avoid further source pushes until #19284 completes and #19286 starts; workflow concurrency keeps one active run and one latest pending run.
+
+
+## DEV-045/046 — Filter Background affine filterRes verification (2026-12-22)
+
+- DEV-045 added `TestAffineFilterResBackgroundInputsFollowFilterToDevice` to `background_test.go`. It exercises a 90-degree affine filter-to-device mapping, anisotropic 8×4 filterRes, and independent BackgroundImage/BackgroundAlpha sample values. Test authored; no successful current-SHA CI evidence yet.
+- Run #19291 (ID `50929534921`, code SHA `8bb1b6014e1e78fc7a0cb5a83a2618dd963c065c`) completed with Test failure and Vet success. It does not contain DEV-045 and therefore cannot validate that test.
+- Run #19293 (ID `50930106871`, DEV-045 SHA `47d906e37ea79f3a42e4e2c07fea18cfa491d25b`) remains pending with no runner job at this checkpoint.
+- Run #19291 confirms unresolved SVG 1.1 Background/filterRes failures: BackgroundImage multiply residual red channel 0x2b; BackgroundAlpha composite alpha 187 vs 192; affine nested scope cases; narrow nested snapshot clipping/publication; nested feImage retry/resource rollback; Pattern-content stale background; and lighting background inputs.
+- Source inspection has not established a safe production fix. The geometry path already composes raster-to-filter with filter-to-device, and both Background input resamplers use pixel-center sampling. Root-cause investigation now prioritizes enable-background frame/snapshot ownership and nested publication/rollback in `engine.go`, not an unverified change to the resampling math.
+- Coverage status: DEV-045 test coverage is authored but not runtime-verified; Background/filterRes interoperability remains **not conformant / incomplete**. Do not increment SVG protocol coverage percentage until the current-SHA tests and relevant end-to-end cases pass.
