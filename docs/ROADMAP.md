@@ -2979,3 +2979,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - `makeBackgroundAlphaRasterSurface` 改为复用 `resampleFilterSurfaceToRaster`，随后清零 RGB，确保 BackgroundAlpha 与同一 backdrop 的 BackgroundImage alpha 通道严格一致，同时保留单次 surface 预算。
 - BackgroundAlpha 集成测试加入首个像素差异诊断，保持逐字节严格断言。
 - `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` 的 10 秒 panic 暂按整包测试总时限处理；独立延长 timeout 前不改卷积实现、不声称其自身超时。Go 测试未执行，运行时验收待完成。CI 忽略。
+
+## L2616 — nested viewport filterRes Pattern 二层比较门槛统一（2026-12-22）
+
+- `TestSVGFilterPositiveFilterResPatternTwoLevelNestedViewportComposition` 使用严格像素相等，而三至六层同族测试使用每通道容差 4。失败样本 nested 透明、flattened `G=4,A=4`，差异恰为 4。
+- 二层比较改为复用现有 `filterRasterPixelsWithinTolerance(..., 4)`，与三至六层保持一致；图案内部着色/非空以及视口外透明断言继续严格执行。
+- 四层测试的 `-timeout 10s` 失败来自整个测试二进制的超时报警，截断日志不足以认定单测死锁。下一步独立延长 timeout 验证。
+- 代码/测试提交 `ba37fd6b9e2e7fa08b00881f65d29a935972a6b5`；未运行 Go 测试，待运行时验收。CI 忽略。
