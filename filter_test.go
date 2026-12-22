@@ -65015,12 +65015,12 @@ func TestSVGFilterPrimitiveFloatRegionNestedSVGDoesNotRepeatTargetTransform(t *t
 	viewport := floatBounds{minX: -20, minY: -20, maxX: 30, maxY: 30, valid: true}
 	got, err := svgFilterPrimitiveFloatRegionMode(
 		viewport, viewport, viewport, target, filter, primitive,
-		identity(), nil, 10, 10, false,
+		matrix{e: 7, f: 3}, nil, 10, 10, false,
 	)
 	if err != nil {
 		t.Fatalf("resolve nested SVG float primitive region: %v", err)
 	}
-	want := floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 10, valid: true}
+	want := floatBounds{minX: 7, minY: 3, maxX: 17, maxY: 13, valid: true}
 	if got != want {
 		t.Fatalf("nested SVG float primitive region = %#v, want %#v (target transform must not be repeated)", got, want)
 	}
@@ -65049,12 +65049,12 @@ func TestSVGFilterPrimitiveRegionNestedSVGObjectBoundingBoxDoesNotRepeatTransfor
 	viewport := floatBounds{minX: -20, minY: -20, maxX: 30, maxY: 30, valid: true}
 	got, err := svgFilterPrimitiveFloatRegionMode(
 		viewport, viewport, viewport, target, filter, primitive,
-		identity(), nil, 10, 10, false,
+		matrix{e: 7, f: 3}, nil, 10, 10, false,
 	)
 	if err != nil {
 		t.Fatalf("resolve nested SVG objectBoundingBox float region: %v", err)
 	}
-	want := floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 10, valid: true}
+	want := floatBounds{minX: 7, minY: 3, maxX: 17, maxY: 13, valid: true}
 	if got != want {
 		t.Fatalf("nested SVG objectBoundingBox float region = %#v, want %#v", got, want)
 	}
@@ -65066,7 +65066,7 @@ func TestSVGFilterPrimitiveRegionNestedSVGObjectBoundingBoxDoesNotRepeatTransfor
 	if err != nil {
 		t.Fatalf("resolve nested SVG objectBoundingBox integer region: %v", err)
 	}
-	if intGot != image.Rect(0, 0, 10, 10) {
-		t.Fatalf("nested SVG objectBoundingBox integer region = %v, want (0,0)-(10,10)", intGot)
+	if intGot != image.Rect(7, 3, 17, 13) {
+		t.Fatalf("nested SVG objectBoundingBox integer region = %v, want (7,3)-(17,13)", intGot)
 	}
 }
