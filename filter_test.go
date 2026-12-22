@@ -59954,6 +59954,40 @@ func TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext(t *testing.T) {
 }
 
 
+func TestCloneSVGFilterReferenceSubtreeIsolatesAncestorInheritance(t *testing.T) {
+	originalAncestor := &svgNode{name: "g", attrs: map[string]string{
+		"style": "--symbol-fill: #0000ff",
+	}}
+	templateChild := &svgNode{name: "rect", attrs: map[string]string{
+		"style": "fill: var(--symbol-fill)",
+	}}
+	template := &svgNode{name: "symbol", parent: originalAncestor, children: []*svgNode{templateChild}}
+	templateChild.parent = template
+	template.content = []svgContentPart{{child: templateChild}}
+	host := &svgNode{name: "filter", attrs: map[string]string{
+		"style": "--symbol-fill: #00ff00",
+	}}
+
+	instance := cloneSVGFilterReferenceSubtree(template, nil, make(map[*svgNode]*svgNode))
+	if instance.parent != nil {
+		t.Fatal("cloned reference root retained its original DOM parent")
+	}
+	if len(instance.children) != 1 || instance.children[0].parent != instance {
+		t.Fatal("cloned child does not point to the cloned reference root")
+	}
+	if len(instance.content) != 1 || instance.content[0].child != instance.children[0] {
+		t.Fatal("cloned mixed-content child does not share the cloned child node")
+	}
+	scope := cssCustomPropertyScope{host: host, targetRoot: template, instanceRoot: instance}
+	got, ok := resolveCSSCustomPropertiesWithFallbacks(
+		instance.children[0], []cssCustomPropertyScope{scope}, "var(--symbol-fill)", 0,
+	)
+	if !ok || got != "#00ff00" {
+		t.Fatalf("cloned subtree custom property = %q, valid=%v; want host value #00ff00", got, ok)
+	}
+}
+
+
 // L2539: an entirely omitted primitive subregion defaults to the input
 // subregion, clipped first to the Filter region and then to the viewport.
 func TestSVGFilterPrimitiveRegionDefaultInputSubregionClipping(t *testing.T) {
