@@ -3034,3 +3034,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] Investigate `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` separately. It compares rendered pixels, so the bounds change alone does not establish a fix.
 - **Commits:** `73ed7868a784c4027e98f85c9a69aeaba96473cd`, `f2a66ca68da104e4cc293679212f0d8a157e253d`.
 - **Status:** source correction committed; compile/runtime verification pending; no test pass or coverage increase claimed. CI ignored.
+
+
+## DEV-250 — Preserve caller font metrics for referenced SVG viewport sizing (2026-12-23)
+
+- [x] Trace the `rem-and-em` result `[10,13]-[50,37]`: the use override was validated with the caller's `fontSize`, but the subsequent referenced-viewport measurement used `useStyle.fontSize` (the referenced host's computed default), resolving `1.5em` against 16 instead of the active 20.
+- [x] Use the same `fontSize` and `rootFontSize` inputs for viewport width/height and viewport-origin measurement as the use-override validation; retain the computed `xHeight` metric.
+- [ ] Verify `TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds/rem-and-em` and sibling subtest.
+- [ ] Re-run `TestUseCSSDimensionsDoNotOverrideNestedUseViewport`; viewport-rectangle union is present in DEV-249 but its reported output has not yet been reproduced on current HEAD.
+- [ ] Investigate percentage rendering parity separately; no pixel-equivalence fix is claimed in this change.
+- **Commit:** `4ee8b95c1a2a3caa48fc9c512645de1a7baeee58`.
+- **Status:** targeted font-metric correction committed; runtime verification pending. CI ignored.
