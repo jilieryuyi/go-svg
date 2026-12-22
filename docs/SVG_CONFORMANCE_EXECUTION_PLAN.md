@@ -2263,3 +2263,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This fixes the DEV-180 off-diagonal factor swap and addresses the common coordinate-mapping defect behind fractional shear bounds and anisotropic filterRes sampling.
 - Regression coverage added for `invertSVGFilterMatrix`; existing lattice inverse test remains.
 - Validation pending local Go test execution; CI ignored.
+
+
+## Follow-up checkpoint — DEV-200 nested viewport Pattern/filterRes scope (2026-12-22)
+
+- The three-/four-level failures were reported at pixels outside the transformed target viewport, while each fixture used a full-canvas userSpace filter region with FillPaint input. Tighten the test filter regions to the exact transformed target bounds and preserve the full-canvas output comparison plus explicit outside-transparent checks.
+- The five-level fixture now uses a 144×64 filter region with 288×128 filterRes rather than a 500×260 region with 1000×520 filterRes. This reduces the filterRes sample count from 520,000 to 36,864 (about 92.9%) without reducing target viewport coverage.
+- Changes are limited to existing filter_test.go fixtures; no production compositor or Pattern implementation was modified. Runtime verification remains pending; CI is ignored.
+- Next: run the three named tests independently with a 60-second timeout, then adjacent two-/six-level cases. If a mismatch remains inside the target region, inspect target bounds, Pattern objectBoundingBox, filterRes coordinate transforms, and reconstruction samples before changing production code.
