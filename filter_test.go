@@ -966,15 +966,15 @@ func TestSVGFilterSourceAlphaCanBeUsedAsPrimitiveInput(t *testing.T) {
 	if got.R<55||got.R>75||got.G!=0||got.B!=0||got.A<55||got.A>75{t.Fatalf("SourceAlpha composite = %#v, want premultiplied quarter-alpha red",got)}
 }
 
-func TestSVGFilterReleasesSourceWhenPrimitiveInputFails(t *testing.T) {
+func TestSVGFilterUnresolvedPrimitiveInputFallsBackWithoutLeakingSource(t *testing.T) {
 	dst:=image.NewRGBA(image.Rect(0,0,2,2))
 	filter:=&svgNode{name:"filter",attrs:map[string]string{"id":"f"},children:[]*svgNode{{name:"feOffset",attrs:map[string]string{"in":"missing","dx":"1"}}}}
 	node:=&svgNode{name:"rect",attrs:map[string]string{"width":"2","height":"2","fill":"red"}}
 	budget:=&temporarySurfaceBudget{}
 	parent:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 	err:=applySVGFilter(dst,node,parent,identity(),nil,nil,map[string]*svgNode{"f":filter},make(map[string]bool),make(map[string]bool),budget,"f")
-	if err==nil{t.Fatal("unresolved input should fail")}
-	if budget.usedPixels!=0{t.Fatalf("temporary budget leaked %d pixels after filter error",budget.usedPixels)}
+	if err!=nil{t.Fatalf("unresolved result input must fall back to the primitive default input: %v",err)}
+	if budget.usedPixels!=0{t.Fatalf("temporary budget leaked %d pixels after filter completion",budget.usedPixels)}
 }
 
 func TestSVGFilterRegionClipsObjectBoundingBoxOutput(t *testing.T) {
@@ -1305,8 +1305,11 @@ func TestSVGFilterColorMatrixSaturateRemovesColor(t *testing.T) {
 	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
 	img, err := Render(src, opts); if err != nil { t.Fatal(err) }
 	got := img.RGBAAt(4, 4)
-	if got.A < 240 || got.R < 45 || got.R > 65 || got.G < 45 || got.G > 65 || got.B < 45 || got.B > 65 {
-		t.Fatalf("saturate(0) result = %#v, want opaque neutral gray", got)
+	// Filter Effects defaults color-interpolation-filters to linearRGB.
+	// Saturating pure red to luminance gives 0.2125 in linear light, which
+	// converts back to approximately 127 in sRGB (not 54, the sRGB-space value).
+	if got.A < 240 || got.R < 120 || got.R > 135 || got.G < 120 || got.G > 135 || got.B < 120 || got.B > 135 {
+		t.Fatalf("saturate(0) result = %#v, want opaque neutral gray near 127 after linearRGB conversion", got)
 	}
 }
 
