@@ -1156,3 +1156,14 @@
 - timeout 诊断：Go 的 `-timeout` 是整个 package 测试二进制的总时限，不是单个当前子测试的专属时限。10 秒到期时栈顶显示正在运行的 root viewBox 子测试，不能据此认定 preserveAspectRatio 算法自身死循环。该项先记录为验证命令时限问题；必须使用足够的总时限重新区分实际测试失败与总时限中断。
 - 本轮完全不查询、不等待、不分析 CI；本地验证状态独立记录。
 - 状态：根因分析 100%；代码修复待提交；本地聚焦/全量测试未执行；CI 按用户要求忽略。
+
+
+### DEV-068 实施结果
+
+- 状态：**代码与回归用例已提交；本地执行验证待进行**。
+- 修复提交：`d73b3c066adb01d335719a127eea09c59cc44eee`。在 `foreignObjectViewportDeviceClip` 的最终 surface intersection 后，对凸多边形做确定性规范化：保持原 viewport 的绕序，顶点循环起点统一为最小 y、再最小 x；不修改顶点坐标和裁剪区域。
+- 测试提交：`5478920b16af25eb5ea467c4f2394d906a5d02ac` 增加正向/反射绕序的规范化测试；`6304708d995dced03c709326d3788a222c8ccee6` 修正反射绕序期望，继续复用 `engine_viewport_test.go`。
+- 预期影响：修复 auto edges 与 physical mm/cm 场景在重合边相交时的循环顶点起点不稳定；不应改变 clip mask 的像素覆盖。
+- root viewBox timeout：当前证据只说明整个测试进程的 `-timeout 10s` 总时限触发时，正在执行该子测试；不能认定其本身存在死循环。建议单独运行 `go test ./... -count=1 -run '^TestRootViewBoxPreserveAspectRatioModesOnNonSquareSurface$' -timeout 30s`，再以 `go test ./... -count=1 -timeout 2m` 执行全量测试，区分真实断言失败和总时限超时。
+- DEV-068 状态：错误定位 100%；生产修复 100%；同模块回归用例 100%；本地编译/聚焦测试/全量测试 0%（本轮未执行）；CI 完全忽略，不纳入状态。
+- 未提供的其余失败用例不做猜测性修改；取得完整本地输出后按模块聚类继续处理。
