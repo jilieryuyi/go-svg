@@ -61884,7 +61884,7 @@ func TestSVGFilterRasterInvocationBackgroundInputPairAllocationFailure(t *testin
 		if imageInput != nil || alphaInput != nil {
 			t.Fatalf("failed paired materialization returned image=%v alpha=%v, want nil outputs", imageInput, alphaInput)
 		}
-		if got, want := budget.usedPixels, maxTemporarySurfacePixels; got != want {
+		if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels); got != want {
 			t.Fatalf("budget after first allocation and second failure = %d, want %d", got, want)
 		}
 		invocation.Close()
