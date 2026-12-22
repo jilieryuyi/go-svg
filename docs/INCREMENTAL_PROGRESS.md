@@ -5028,3 +5028,4 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - ConvolveMatrix 测试的 fixture 只有 32×24 输出且执行三次渲染；提供的堆栈只表明整包 `go test` 的 10 秒总时限触发时它正在运行，不能认定该测试自身超时或算法死循环。需要独立提高 timeout 验证。
 - 源码/测试提交：`33b690e`、`02018be`、`31e1391`。本轮未执行 Go 测试，不宣称通过；CI 忽略。
 - 计划状态：Pattern 测试 oracle 修正 100%；BackgroundAlpha 采样路径统一 100%；定向验证 0%；ConvolveMatrix 单测耗时确认 0%。
+- BackgroundAlpha 重采样改造后的清理提交：`17f035b`，移除了不再使用的 `math` import；通过静态引用检查确认该文件已无 `math.` 调用。
