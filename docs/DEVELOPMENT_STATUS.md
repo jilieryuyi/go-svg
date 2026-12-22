@@ -801,3 +801,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 不更改像素预算的 int64 计算语义，不删除测试、不新建测试文件。
 - 未运行 Go 测试或 vet；不宣称通过。CI 结果完全忽略。
 - 下一步：本地同步到上述 main HEAD 后重新执行命令；若错误仍在，提供本地 HEAD 和报错行上下文以区分未同步与本地改动。
+
+
+## DEV-168 — 重复出现的 maxTemporarySurfacePixels 编译错误（2026-12-22）
+
+- 最新用户错误：`filter_test.go:64875` 将 `maxTemporarySurfacePixels`（int64）直接传入 `image.Rect`。
+- 本轮从 GitHub main 重新读取 `filter_test.go` 完整源码：第 64875 行实际是 `farOutput := image.Rect(0, 0, int(maxTemporarySurfacePixels), 2)`，已显式转为 int。
+- 同一快照的 `engine.go` 定义为无类型常量 `const maxTemporarySurfacePixels = 16 << 20`。
+- 文件 SHA：`filter_test.go` = `8a478f8174f559df92fbe8e550a21f473bedd4d1`。
+- 因而本地编译使用的源码与当前远端 main 不一致；本轮不重复修改已正确的远端源码。
+- 待办：确认执行目录、仓库根目录和 HEAD，fast-forward 到最新 main；若仍报错，需用本地 HEAD 及该行上下文定位不同 checkout/未提交变更。
+- 本轮完成远端静态核对，未运行 go test/vet；不声称测试通过。CI 完全忽略。
