@@ -2076,3 +2076,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run the complete Filter Effects test group and go test ./... -count=1 -timeout 60s; do not use CI results.
 - [ ] Independently measure TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform with -timeout 60s. The supplied 10-second stack only shows the package alarm and the test at 0s; current fixture is a 32×24 target with a 3×1 kernel and three renders. Do not alter lattice math or convolution loops without independent runtime evidence.
 - Status: production root cause and fix committed; grouped test authored; runtime validation not performed in this environment. ConvolveMatrix timeout root cause remains unconfirmed. No overall SVG protocol coverage percentage is advanced.
+
+
+## DEV-152 — Lighting input/output region independence (2026-12-22)
+
+- [x] Trace both diffuse and specular renderers: each evaluated only dst.Bounds().Intersect(src.Bounds()), even though a lighting primitive's output subregion is independent of its input image region.
+- [x] Add prepareSVGFilterLightingSource: preserve all original input samples and extend the transparent-black height field to cover the full primitive output bounds; retain source snapshot/aliasing guarantees.
+- [x] Route both diffuse and specular renderers through the shared preparation helper, so Sobel neighborhoods are evaluated against the correct union of input and output regions.
+- [x] Add helper regression coverage to the existing filter_test.go; existing end-to-end TestSVGFilterLightingInputExtendingPastOutputEdgesPreservesOutputRegion assertions remain unchanged.
+- [ ] Run focused lighting region tests for both primitive types and the source preparation test.
+- [ ] Run TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha independently with a larger timeout; determine whether the reported 10-second package timeout is a test cost or a renderer regression.
+- [ ] Run go test ./... -count=1 -timeout 60s locally; CI outcomes remain intentionally ignored.
+- Status: production fix and grouped regression test committed; runtime verification pending. No global SVG protocol coverage percentage is advanced.
