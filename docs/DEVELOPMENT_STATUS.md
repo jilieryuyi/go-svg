@@ -968,3 +968,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Updated the existing fractional-shear assertion in `filter_test.go` to print both `rasterToLattice` and `latticeToRaster` matrices whenever a corner falls outside the lattice bounds. This is diagnostic instrumentation only, not a claimed algorithm fix.
 - Commit: `de13964b5aef5c828550d3f1aa1e8007d0ecce96`.
 - Awaiting a rerun with the expanded diagnostic, isolated anisotropic stage values, and an affine test run with a longer standalone timeout. No Go tests/vet run here; CI ignored.
+
+
+## DEV-188 — Lighting primitive output bounds
+
+- Fixed the Lighting lattice setup to cover the complete primitive output surface rather than intersecting it with the input image bounds. The input alpha sampler already treats out-of-source samples as transparent black; this preserves the required distinction between input coverage and primitive output coverage. Diffuse output alpha is now finalized across the full output surface, while Specular remains intensity-alpha based.
+- Commits: `789cd4baa1601a3074055f4455ff86feaf5092ac` (`filter_lighting_render.go`), `7a1ee9bb821db8580217d5084105277b0883f533` (`filter.go`).
+- Tests not run. Anisotropic convolution alignment and the isolated affine-target timeout remain open. CI ignored.
