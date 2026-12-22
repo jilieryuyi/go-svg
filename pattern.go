@@ -711,6 +711,13 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	if p == nil || !p.contextual || p.definitionID == "" || p.budget == nil ||
 		!bounds.usable() || !target.finite() {
 		if p != nil && p.budget != nil {
+			// Invalid tile context must not hide a simultaneous shared-depth
+			// overflow. Preserve the structural cause before recording the
+			// generic contextual paint failure.
+			if activeSVGReferenceDepth(nil, nil, p.budget) >= maxSVGReferenceDepth {
+				p.budget.patternContextFailureErr = ErrDocumentTooComplex
+				p.budget.patternContextFailureErrGeneration = p.budget.patternContextFailureGeneration + 1
+			}
 			p.budget.notePatternContextFailure()
 		}
 		return nil
