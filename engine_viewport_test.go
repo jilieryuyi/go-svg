@@ -9295,7 +9295,9 @@ func TestSVG11ClipAutoClipsNestedSVGViewportWithVisibleOverflow(t *testing.T) {
 	if err != nil { t.Fatalf("Render(clip:auto): %v", err) }
 	for _, point := range [][2]int{{10, 4}, {15, 8}, {21, 13}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
-		if got.G < 150 || got.A < 240 { t.Errorf("clip:auto viewport interior %v = %#v, want opaque green", point, got) }
+		if got.R != 0 || got.G != 128 || got.B != 0 || got.A < 240 {
+			t.Errorf("clip:auto viewport interior %v = %#v, want opaque SVG green (#008000)", point, got)
+		}
 	}
 	for _, point := range [][2]int{{8, 8}, {9, 8}, {22, 8}, {15, 3}, {15, 14}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
