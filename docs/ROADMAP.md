@@ -3316,3 +3316,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 修改文件：`background_test.go`、`filter_test.go`。调用点签名已静态复查，未发现这两个文件中仍有旧参数序列。
 - **状态**：源码调用同步完成；未执行本地 Go 编译、gofmt 或测试，不能据此宣称构建通过。CI 忽略，不阻断后续开发。
 - **下一步**：用户环境重新运行 `go test ./... -count=1 -v -timeout 10s`；若仍有编译错误，继续修复遗漏调用点或新增编译问题。随后回到 DEV-204 的 lighting FillPaint 和 Pattern 超时根因排查。
+
+
+## DEV-205 follow-up — Stale local source diagnosis（2026-12-22）
+
+- 用户再次报告的编译错误仍显示旧的 8 参数调用。重新读取 GitHub `main` 当前文件后确认：`background_test.go:18676` 与 `filter_test.go:49273/49296/49360` 均已包含第 6 个 `floatBounds` 参数；`filter.go` 当前函数签名也是 9 参数，生产调用亦匹配。
+- GitHub API 确认 `main` HEAD 为 `093d522f1f70c080dc4ff8cff3348bd2b778f46e`，该提交包含此前两份测试文件修复。因此本次日志与当前远端 `main` 不一致，最可能是本地工作副本未更新或测试运行在其他 checkout/分支；不能把它误判为远端修复无效。
+- 当前无需重复修改源码。下一步应先在报错机器执行 `git fetch origin && git switch main && git pull --ff-only origin main`，然后核对 `git rev-parse HEAD`、`git branch --show-current` 和 4 个调用点；若仍报旧参数，检查实际测试目录与 `go env GOMOD`。
+- 未运行本地 Go 编译/测试；CI 忽略。
