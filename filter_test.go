@@ -64315,3 +64315,21 @@ func TestSVGFilterPrimitiveRegionPercentagesFollowPrimitiveUnits(t *testing.T) {
 		})
 	}
 }
+
+
+func TestValidateEmbeddedSVGDataURIRejectsOnlyActualLineBreaks(t *testing.T) {
+	markup := `<svg><rect width="1" height="1"/></svg>`
+	payload := base64.StdEncoding.EncodeToString([]byte(markup))
+	if !strings.ContainsAny(payload, "rn") {
+		t.Fatalf("fixture payload %q must contain ordinary Base64 letters r or n", payload)
+	}
+	uri := "data:image/svg+xml;base64," + payload
+	if err := validateEmbeddedSVGDocumentDataURI(uri); err != nil {
+		t.Fatalf("valid Base64 SVG payload containing r/n was rejected: %v", err)
+	}
+	for _, newline := range []string{"\\n", "\\r", "\\r\\n"} {
+		if err := validateEmbeddedSVGDocumentDataURI(uri + newline); err == nil || !strings.Contains(err.Error(), "line breaks are not permitted") {
+			t.Errorf("payload with appended %q: error = %v, want line-break rejection", newline, err)
+		}
+	}
+}
