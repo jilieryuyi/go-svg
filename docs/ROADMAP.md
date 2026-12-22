@@ -2410,3 +2410,22 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 未新增测试文件。测试尚待 CI 执行；未声称通过。
 - 测试提交：`684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`。
 - **状态：** 回归用例已提交；CI 待验证。DEV-054 生产修复仍待完整验证。
+
+## DEV-054/055 — Background scope restore and borrowed-surface lifecycle (2026-12-22)
+
+| Work item | Implementation / test status | Verification status |
+|---|---|---|
+| DEV-050 Pattern allocation failure cause propagation | Production fix and generation-scoped cause tracking committed; grouped regression added to `pattern_test.go` | Initial exact-head run #19301 failed before package tests because the test passed an `int64` to `image.Rect`; DEV-053 corrected the test. Await exact-head rerun |
+| DEV-051 feImage snapshot isolation | Success/failure regression committed in existing `background_test.go` | Pending execution |
+| DEV-052 feImage panic unwind | Deferred-cleanup regression committed in existing `background_test.go` | Pending execution |
+| DEV-053 Pattern test compile repair | Explicit int conversion committed; no oversized pixel buffer is allocated | Await exact-head CI |
+| DEV-054 Accumulate borrowed-surface cleanup | Restore now clears each popped frame's borrowed `surface` pointer while only the owner releases the allocation | Source change committed; full-suite verification pending |
+| DEV-055 deferred/out-of-order Accumulate restore | Regression covers retry after nested New scope, idempotence, stack integrity, and final pixel-budget release | Test committed in existing `background_test.go`; exact-head CI pending |
+
+### CI checkpoint and next execution
+
+- Current code-validation target: commit `684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`; Actions Run #19306 (ID `50934643444`) is pending. The current `main` branch has a later documentation-only commit; the workflow ignores Markdown-only pushes, so #19306 is the relevant code validation.
+- Run #19301 (SHA `fcb92ce...`) completed with Test and Vet failures caused by the same compile-time type mismatch in `pattern_test.go:893`. The failure was corrected in DEV-053; it is not evidence of a production-code regression.
+- Runs #19302 and #19305 were cancelled before validating their respective newer code heads. Run #19303 is queued for an older SHA. None is a pass for current code.
+- Do not advance SVG protocol coverage or mark these work items accepted until the latest code head completes `go test ./...` and `go vet ./...`; inspect the uploaded diagnostics for any runtime failures and fix them without weakening assertions.
+- While CI is queued, continue independent normative SVG 1.1 / Filter Effects clause work. Keep the Background/filterRes, nested feImage/Pattern isolation, Clip/Use, and XML parsing failure clusters as separate root-cause work items; do not attribute the broad historical failures to DEV-054/055 without exact-head evidence.
