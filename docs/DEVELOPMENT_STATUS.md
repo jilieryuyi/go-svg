@@ -144,3 +144,12 @@ Last updated: 2026-12-22
 - Commits: `4aecf29` (initial scope relocation), `5af046f` (scope moved ahead of geometry preflight).
 - Static source/test review completed. Go tests were not executed in this environment; no pass is claimed. CI ignored.
 - DEV-077: production scope correction 100%; source-level regression-fixture audit 100%; focused and full runtime validation pending.
+
+## DEV-078 update — turbulence Stitch fractional-origin correction (2026-12-22)
+- `filter.go`: each `feTurbulence` octave now derives `wrapX/wrapY` from the original fractional primitive-tile origin and that octave's frequency/period. Removed recurrence based on doubling a previously truncated integer wrap coordinate. This avoids a one-lattice-cell drift when the tile origin has a fractional frequency product.
+- `filter.go`: `turbulenceStitchParametersFit` now independently validates each octave's calculated wrap coordinate using the same origin-based formula as rendering.
+- `filter_test.go`: updated `TestValidateEmbeddedSVGDataURIRejectsOnlyActualLineBreaks` to use inert `data-name="render"` SVG metadata; its Base64 encoding contains both ordinary `r` and `n` characters, so the test now reaches URI line-break validation rather than failing its fixture precondition.
+- Radial-gradient triage: `TestRenderRadialGradient` is a 100×100 render with a two-stop radial gradient. The supplied alarm lists it at 0s under a 10-second package-wide deadline; no source evidence of a radial-gradient loop or standalone hang was established. No speculative production change made.
+- Commits: `b417c8f` (turbulence implementation/validation), `23ccd6c` (Base64 fixture).
+- Static source review completed. Go tests were not executed in this environment; no pass is claimed. CI ignored.
+- DEV-078: implementation and fixture corrections 100%; focused and full runtime validation pending.
