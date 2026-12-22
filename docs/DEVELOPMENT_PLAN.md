@@ -3200,3 +3200,14 @@ CI is fully ignored and is not a validation gate.
 - 下一步：在与上述 SHA 完全一致的 checkout 上单独运行 nearest-host、explicit-inherit、external-gradient-isolation、href-chain 四组测试；如失败，临时记录每个 stop 的 var() 原始值、命中的 scope/host、resolved token 和 computed color，沿现有 `use_test.go` 测试组补充最小回归，再修改共享解析路径。
 - 测试文件约束：所有相关回归继续集中在 `use_test.go` 或现有 `gradient_test.go`，不新建零散文件。
 - 验收：最近宿主变量正确优先；未命中时按外层 Use 顺序回退；模板定义自身祖先仍保留正确作用域；显式 inherit、currentColor、var() fallback、href 多层继承和 sibling instance 隔离均有像素断言。运行验证未完成前不得标记完成或增加协议覆盖率。
+
+
+### DEV-267：Use 实例中的模板 Gradient stop 全黑回归
+
+- 状态：**失败样本已归类；根因定位/修复/运行验证待完成**
+- 用户提供的测试结果：`go test ./... -count=1 -v -timeout 300s` 报告 2150 个失败用例；已知最近三项集中于模板 Gradient stop 在 Use 实例中变黑：`TestUseInstancesRecomputeGradientTemplateStopsPerHost/currentColor_is_isolated_per_Use_host`、`.../custom_properties_are_isolated_per_Use_host`、`TestNestedUseInstancesRecomputeGradientStopsAtNearestHost`。
+- 关键像素均为不透明黑色，预期分别为红/绿、蓝、最近宿主蓝色。两类输入（currentColor 与 var(--instance-paint)）同时变黑，优先怀疑 stop 的 computed color/currentColor 继承上下文或 shadow-tree host 重定向，而非单独的 CSS var 词法解析。
+- 本轮复查：`engine.go` 在 Use 渲染时构建 `useContext.customPropertyFallback`，并将它传入 per-instance Gradient 重解析；`gradient.go` 在 href 模板 stop 重算时追加模板 host scope，再由 `gradientNodeColorRGBA` / `computedGradientStopRGBA` 计算颜色。
+- 重要限制：GitHub 源码读取可确认调用链，但当前执行环境没有该仓库的本地 checkout/Go 执行器，无法在相同 SHA 运行单测或插入临时诊断。因此本轮不做未经验证的生产代码猜测性修改，也不宣称修复完成。
+- 下一步诊断必须记录：stop 的原始 `stop-color`、`gradientStyle.currentColor`、`stopStyle.currentColor`、fallback scope 顺序（host/targetRoot/hostBoundary/instanceRoot）、var() 展开结果、`gradientNodeColorRGBA` 输出。以这组证据定位首个丢失宿主上下文的位置后，再修共享解析路径。
+- 测试继续集中在 `use_test.go` 的现有 Use/Gradient 测试组；不新增独立测试文件。验收必须覆盖 currentColor、custom property、nested nearest-host、external-definition isolation、explicit inherit。
