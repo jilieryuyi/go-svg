@@ -52,3 +52,12 @@ Last updated: 2026-12-22
 - Commits: production `d73b3c0`; tests `5478920`, `6304708`; plan update `89f4f42`.
 - The reported `-timeout 10s` is a package-wide test-binary deadline. A timeout while the root viewBox subtest is active does not prove that subtest is intrinsically stuck. Run it separately with 30s, then run the full suite with a realistic total timeout such as 2m.
 - Local execution was not performed in this environment. No claim of passing tests is made. CI remains completely ignored as requested.
+
+
+## DEV-069 update — 2026-12-22
+- Reconciled the three reported failures against current main. Existing targeted source fixes are present: `26a9416` adds fail-closed foreignObject namespace preflight and preserves the shared-depth error cause for contextual Pattern failures; `1c000ef` stops Pattern dependency scanning immediately when the current definition becomes depth-limited. Focused regression assertions are present in the existing module test files.
+- The supplied failure output must be rerun against current main before adding another code change to those paths; otherwise we risk duplicating fixes for a stale local revision.
+- The 10-second Go test timeout is package-wide. The reported alternating-reference test had been active for about one second when the overall deadline fired, so the stack does not yet prove a per-test hang.
+- Recommended local isolation: `go test . -count=1 -run '^TestAlternatingSVGReferenceChainUsesSharedDepthLimit$' -timeout 30s`; then full suite `go test ./... -count=1 -timeout 2m`.
+- Local execution is not available in this environment. No test-pass claim is made. CI is completely ignored as requested.
+- Plan entry: DEV-069 in `docs/DEVELOPMENT_PLAN.md`.
