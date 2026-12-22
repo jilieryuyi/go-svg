@@ -5692,6 +5692,7 @@ func TestUseCircularClipPathReferencesAreIgnored(t *testing.T) {
 		{name: "self-cycle geometry remains usable", x: 7, wantVisible: true},
 		{name: "self-cycle does not expand beyond own geometry", x: 15, wantVisible: false},
 		{name: "mutual-cycle geometry remains usable", x: 25, wantVisible: true},
+		{name: "mutual-cycle keeps the nested clip geometry boundary", x: 29, wantVisible: false},
 		{name: "mutual-cycle does not expand beyond first clip geometry", x: 32, wantVisible: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
