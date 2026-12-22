@@ -64371,7 +64371,10 @@ func TestValidateFilterImageDataURIEmbeddedSVGAttributePreservesBase64Payload(t 
 }
 
 func TestValidateEmbeddedSVGDataURIRejectsOnlyActualLineBreaks(t *testing.T) {
-	markup := `<svg><rect width="1" height="1"/></svg>`
+	// Keep ordinary Base64 alphabet characters 'r' and 'n' in the
+	// payload without introducing line breaks. The data-name value is inert
+	// SVG metadata and deliberately encodes to both characters.
+	markup := `<svg><rect width="1" height="1" data-name="render"/></svg>`
 	payload := base64.StdEncoding.EncodeToString([]byte(markup))
 	if !strings.ContainsAny(payload, "rn") {
 		t.Fatalf("fixture payload %q must contain ordinary Base64 letters r or n", payload)
