@@ -3485,3 +3485,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **调整：** 仅比较 got[offset+3] 与 want[offset+3]，失败信息只输出 alpha 数值和像素坐标。保留四个 fixture、目标 bounds、diffuse/specular 覆盖；不改生产代码、不增加测试文件。
 - **提交：** `63df56f38d8d8ea397a18a0ee45e8a593415c1bd`。
 - **状态：** alpha-only oracle 已提交，等待定向测试验收；本环境未执行 gofmt/build/test。若后续 alpha 通道仍有差异，再按首个像素坐标追踪 Pattern paint alpha、clip/mask 合成及 Lighting height field。CI/Actions 忽略。
+
+
+## DEV-222 — Lighting paint alpha 测试 oracle 一致性审计（2026-12-22）
+
+- **验收输入：** DEV-221 的 feDiffuseLighting/fill-pattern-alpha-mask 已由用户独立执行并通过（0.04s）。这确认 alpha-only 断言可用于该专项，但不代表整组 Lighting 测试通过。
+- **审计发现：** 同模块另有 TestSVGLightingPatternPaintAlphaHolesMatchSourceGraphic，仍对整个 16×12 filter region 执行 RGBA 字节相等比较；TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha 也以完整 RGBA 比较 alpha 高度场。两者都把 alpha 专项目标与不同 built-in 输入产生的 RGB/几何外像素混为一谈。
+- **调整：** 在既有 filter_test.go 为 fill rect、stroke path 的 alpha 专项用例明确设置目标几何比较矩形；仅比较 alpha 通道，保留 diffuse/specular、fill/stroke、fill-opacity、element opacity、gradient stop opacity 和 Pattern transparent holes 的覆盖。不修改生产渲染代码，不新增测试文件。
+- **提交：** 7f81af6a0b9e1a0f387c08b4892a55d6b7927b80。
+- **状态：** 静态检查和源码提交 100%；本地 gofmt/编译/定向测试/全量测试 0%；用户验收待定。不能把 DEV-221 单个子测试通过外推为 DEV-222 或全模块通过。
+- **下一步：** 用户先运行 Lighting alpha 专项测试组，观察是否存在真正的 alpha 差异；如有，按首个坐标和值追踪生产路径，不再通过放宽比较范围掩盖差异。随后继续 SVG 规范覆盖计划中的其他未完成模块。CI/Actions 完全忽略。
