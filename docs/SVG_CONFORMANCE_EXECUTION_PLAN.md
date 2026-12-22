@@ -2335,3 +2335,6 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [x] Correct both `color.RGBA` channel literals in `TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity` from `0xffff` to `0xff`; the channel fields are `uint8`.
 - [ ] Re-run the full Go test command and address any subsequent failures.
 - Validation status: source edit committed; no local Go compile/test executed.
+
+
+- Follow-up verification caught one remaining expected-value literal after the first edit; fixed it in `213205fb0e1a03a2d52b35002e2a36b765571456`. Re-fetched `filter_test.go`: both RGBA literals are `0xff`, and no `0xffff` literal remains in this regression-test expression.
