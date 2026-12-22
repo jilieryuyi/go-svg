@@ -1313,3 +1313,19 @@ CI remains fully ignored and is not part of this plan's validation gates.
 - [ ] Run the two focused foreignObject tests, the isolated alternating-chain test, and the full suite locally when a Go toolchain is available. Record only tests actually executed.
 
 CI is fully ignored and is not a validation gate.
+
+
+## DEV-075 — SVG geometry host applicability matrix conformance (2026-12-22)
+
+### Reported failures
+- `TestSVGGeometryCSSAndPresentationAttributeHostMatrices/ellipse`: the matrix expects XML `rx/ry` presentation attributes to be rejected, but SVG 2 maps both to ellipse and rect.
+- `TestSVGGeometryCSSAndPresentationAttributeHostMatrices/use`: the matrix expects CSS `x/y/width/height` geometry properties to apply to `use`, but SVG 2 §7.6–7.8 excludes `use` from CSS geometry-property applicability; its XML attributes remain supported presentation attributes.
+- `TestSVGNegativeCSSCornerRadiiAreIgnoredByCascade/invalid_important_inline_rx_permits_important_stylesheet_declaration`: the 10-second package-wide alarm fires as the subtest starts; isolate it before diagnosing a cascade defect.
+
+### Work plan
+- [ ] Correct only the test matrix expectations to match SVG 2: ellipse XML rx/ry are true; use CSS x/y/width/height are false. Keep use XML x/y/width/height true.
+- [ ] Add a short standards note beside the matrix to preserve the distinction between CSS geometry applicability and XML presentation-attribute applicability.
+- [ ] Audit the invalid-important inline declaration path: invalid CSS declarations must be discarded before importance comparison so a valid important stylesheet declaration can win.
+- [ ] Run the host matrix and the exact invalid-important subtest independently with a 30-second timeout, then run the full suite with a realistic package-wide timeout when local Go execution is available.
+
+CI remains fully ignored and is not a validation gate.
