@@ -3389,3 +3389,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 
 - **DEV-210 边界收紧：** identity 快速路径还要求 raster-space 变换的平移分量为整数，避免目标存在分数像素平移时把原本应保留的采样相位误判为普通栅格对齐。
+
+
+## L2662 — DEV-211：修复剪切/旋转 Lighting 边缘 Sobel 支持集选择
+
+- **失败表现：** TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges 在剪切矩阵下的图像边缘得到错误平面法线。
+- **根因：** 代码只在 left && right || top && bottom 时执行有效采样点的局部平面拟合。一般旋转/剪切会把矩形 raster 边界映射成斜边；单个 Sobel 轴的正负采样可能分别跨越不同设备边界，因此即使只有 left 和 top 为真，轴对齐八种边缘表也不代表真实有效 tap 集合。
+- **修复：** 对具有非零非对角项（旋转/剪切）的变换，只要 3×3 lattice 邻域任一方向被边界裁切，就对实际有效采样点执行局部最小二乘平面拟合；未裁切的 affine 邻域和 axis-aligned Sobel 仍走原有规范表。平面拟合沿用现有归一化与梯度尺度，不更改像素/法线期望。
+- **回归：** 既有 TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges 已覆盖整张边界；保留在 filter_test.go，不拆分测试文件。
+- **状态：** 生产逻辑修改已提交；本环境未执行 gofmt、编译或定向测试，运行验收待用户环境确认。
