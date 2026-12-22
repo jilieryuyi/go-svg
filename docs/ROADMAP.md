@@ -3123,3 +3123,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Existing TestSVGFilterDisplacementMapAnisotropicFractionalFilterResMatchesOffset combines shear with fractional anisotropic filterRes; TestSVGFilterDisplacementMapComposesTargetTransformThroughRender separately covers non-uniform scale. A single public-Render fixture combining non-uniform/rotated target CTM with anisotropic fractional filterRes is still missing.
 - Added TestSVGFilterDisplacementMapAffineTargetAnisotropicFilterResMatchesOffset to the existing filter_test.go; it combines a non-uniform/sheared target CTM with filterRes=173×137 and compares DisplacementMap against equivalent feOffset pixel-for-pixel. Commit: 7e6103c0e9995841d97da29da2c731ac62e9d913. Static source review has not established a production defect.
 - Status: inventory audit and combined regression authoring complete; local runtime execution and independent renderer comparison pending. No overall SVG coverage percentage is advanced. CI is ignored entirely per user instruction.
+
+## L2647 — DEV-193：Go test build temporary-disk capacity blocker (2026-12-22)
+
+- User-provided log fails while the Go compiler writes `$WORK\\b001\\_pkg_.a`: `There is not enough space on the disk`. This is an environment storage failure during compilation, before test execution; it is not evidence of an SVG implementation regression or a 10-second test timeout.
+- No production code or tests were weakened/removed. Next inspect GOCACHE/GOTMPDIR and TEMP/TMP volume capacity, clear only rebuildable caches or move GOTMPDIR to a volume with sufficient free space, then rerun the targeted DEV-192 test and relevant package tests before the full suite.
+- Status: classification complete; environment inspection, remediation, and Go test execution pending. CI remains completely ignored.
