@@ -14416,8 +14416,46 @@ func svg11ClipBounds(raw string, n *svgNode, viewportWidth, viewportHeight, font
 	return floatBounds{minX:left, minY:top, maxX:right, maxY:bottom, valid:true}, true
 }
 
+// nestedSVGViewportDeviceBounds returns the conservative device-space AABB
+// of a nested SVG viewport, clipped before integer conversion. The renderer
+// uses it to avoid scanning the full filterRes surface for every nested level.
+func nestedSVGViewportDeviceBounds(transform matrix, x, y, width, height float64, clip image.Rectangle) (image.Rectangle, bool) {
+	if !transform.finite() || !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
+		!finiteMatrixValue(width) || !finiteMatrixValue(height) || width <= 0 || height <= 0 || clip.Empty() {
+		return image.Rectangle{}, false
+	}
+	maxX, maxY := x+width, y+height
+	if !finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) {
+		return image.Rectangle{}, false
+	}
+	minDeviceX, minDeviceY := math.Inf(1), math.Inf(1)
+	maxDeviceX, maxDeviceY := math.Inf(-1), math.Inf(-1)
+	for _, corner := range [][2]float64{{x, y}, {maxX, y}, {maxX, maxY}, {x, maxY}} {
+		dx, dy := transform.point(corner[0], corner[1])
+		if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) {
+			return image.Rectangle{}, false
+		}
+		minDeviceX, minDeviceY = math.Min(minDeviceX, dx), math.Min(minDeviceY, dy)
+		maxDeviceX, maxDeviceY = math.Max(maxDeviceX, dx), math.Max(maxDeviceY, dy)
+	}
+	// Intersect in floating point first. This prevents overflow when a valid
+	// but far-off-canvas SVG viewport is converted to integer pixel bounds.
+	minDeviceX = math.Max(minDeviceX, float64(clip.Min.X))
+	minDeviceY = math.Max(minDeviceY, float64(clip.Min.Y))
+	maxDeviceX = math.Min(maxDeviceX, float64(clip.Max.X))
+	maxDeviceY = math.Min(maxDeviceY, float64(clip.Max.Y))
+	if maxDeviceX <= minDeviceX || maxDeviceY <= minDeviceY {
+		return image.Rectangle{}, true
+	}
+	return image.Rect(
+		int(math.Floor(minDeviceX)), int(math.Floor(minDeviceY)),
+		int(math.Ceil(maxDeviceX)), int(math.Ceil(maxDeviceY)),
+	), true
+}
+
 // compositeNestedSVGClip intersects an optional physical viewport clip with a
-// clip:rect() in the nested SVG's mapped user coordinate system.
+// clip:rect() in the nested SVG's mapped user coordinate system. Restrict its
+// pixel walk to the transformed viewport AABB instead of the full target.
 func compositeNestedSVGClip(dst, layer *image.RGBA, viewportTransform matrix, x, y, width, height float64, applyViewport bool, userTransform matrix, clip floatBounds, opacity float64) error {
 	if opacity <= 0 { return nil }
 	var viewportInverse, userInverse affineInverse
@@ -14429,6 +14467,11 @@ func compositeNestedSVGClip(dst, layer *image.RGBA, viewportTransform matrix, x,
 	userInverse, ok = newAffineInverse(userTransform)
 	if !ok { return nil }
 	bounds := dst.Bounds().Intersect(layer.Bounds())
+	if applyViewport {
+		viewportBounds, valid := nestedSVGViewportDeviceBounds(viewportTransform, x, y, width, height, bounds)
+		if !valid { return nil }
+		bounds = bounds.Intersect(viewportBounds)
+	}
 	for py := bounds.Min.Y; py < bounds.Max.Y; py++ {
 		for px := bounds.Min.X; px < bounds.Max.X; px++ {
 			pointX, pointY := float64(px)+0.5, float64(py)+0.5
