@@ -2312,3 +2312,13 @@ CI is fully ignored and is not a validation gate.
 - [x] Re-scan the three files for remaining inferred baseline/initialUsed declarations and direct untyped budget expectations.
 - [ ] Run focused ClipPath, EnableBackground, and Filter budget tests; then run `go test ./... -count=1 -timeout 120s` after syncing.
 - Status: source-level type corrections committed; Go test/vet execution unavailable in this editing session. CI ignored.
+
+
+### DEV-173 — 修复 Filter 临时像素预算基线类型（2026-12-22）
+
+- [x] 将 `filter_test.go` 中两个 `initialPixels := maxTemporarySurfacePixels - N` 改为显式 int64 运算。
+- [x] 将三个 `initial := maxTemporarySurfacePixels - N` 基线改为显式 int64 运算，覆盖 KUL 部分分配失败及辅助 Surface 回滚测试。
+- [x] 保持生产字段 `temporarySurfaceBudget.usedPixels` 为 int64，不通过修改预算字段类型规避测试编译错误。
+- [x] 静态复查文件中所有对应 initial/initialPixels 声明及预算比较，确认变量声明与比较类型一致。
+- [ ] 在同步后的本地 checkout 运行相关 Filter 预算测试及完整 `go test ./... -count=1 -timeout 120s`。
+- 状态：源码修正已提交；本环境未执行 Go 测试/vet。CI 忽略。
