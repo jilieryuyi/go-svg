@@ -4759,3 +4759,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Fixed `pattern.go` build errors at lines 479–517: declared the local error variable used by conditional `composeTransformOrigin` and `multiplyFiniteMatrices` assignments in `contentTransformForTile`.
 - Commit: `35d9d3a77da938655e00fec222473e47cb661878`.
 - Static review only; Go build and tests were not run. Runtime validation pending.
+
+
+## 2026-12-22 — Harden Pattern tile transform error scope
+
+- Repeated undefined `err` diagnostics referenced the pre-fix line layout even though the prior fix was present in current `main`. Renamed the explicitly declared local error variable to `transformErr` throughout `contentTransformForTile`, including transform-origin composition and finite matrix multiplication checks.
+- Commit: `a03f5bbc465033ca74b494b71ae9a9567a14ab1c`.
+- Re-fetched and statically inspected current `main`; no Go compiler/test execution. If the same line diagnostics persist, the tested checkout is likely not at this commit; compare its HEAD and file contents.
