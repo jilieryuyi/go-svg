@@ -2322,3 +2322,18 @@ CI is fully ignored and is not a validation gate.
 - [x] 静态复查文件中所有对应 initial/initialPixels 声明及预算比较，确认变量声明与比较类型一致。
 - [ ] 在同步后的本地 checkout 运行相关 Filter 预算测试及完整 `go test ./... -count=1 -timeout 120s`。
 - 状态：源码修正已提交；本环境未执行 Go 测试/vet。CI 忽略。
+
+### DEV-174 — SVG Text 有序混合内容解析阶段启动（2026-12-22）
+
+- **目标**：推进 SVG 1.1 静态文本协议覆盖；先补齐 XML 文本树的数据保真，不提前宣称字体、排版或字形渲染已支持。
+- [x] 复核 docs/TEXT_LAYOUT_PLAN.md：普通 SVG text/tspan 的字符数据目前没有进入通用有序节点内容；主渲染器仍对普通 SVG text fail-closed。
+- [x] 确认 xml:space 的显式 expanded-name 属性已被解析保留，但尚未在文本树构建阶段计算继承后的有效 default / preserve 模式。
+- [x] 确认测试归属：XML 节点顺序、CDATA、注释和 xml:space 解析测试集中放在既有 xml_test.go；不为每种文本节点新建测试文件。
+- [ ] 审查 svgNode、XML token 消费及 foreignObject ordered-content 路径，设计兼容现有调用方的 SVG 文本/子节点有序表示。
+- [ ] 在 xml.go 实现文本段与子元素顺序保留；CDATA 作为字符数据处理，注释不产生文本段；不得破坏 foreignObject 当前 mixed-content 顺序。
+- [ ] 实现并测试 xml:space 的祖先继承、default/preserve 覆盖和非法值处理；保留原始字符数据，空白折叠放在后续文本布局阶段。
+- [ ] 在 xml_test.go 增加 interleaved text/tspan、CDATA 边界、comment、empty span、继承覆盖和 unsupported value 的表驱动测试。
+- [ ] 有条件时执行 XML 定向测试与全量 Go 测试；未执行的检查明确标记 pending。CI 结果完全忽略。
+- **本增量状态**：规范缺口和现有解析边界审查完成；源码实现 0%；回归测试 0%；协议验收不变。
+- **边界**：本增量只建立可验证的文本内容模型，不启用 glyph rasterization，不宣称支持 textPath、字体 shaping、双向文本或完整 SVG Text。
+- **完成标准**：字符与子节点源顺序无损；xml:space 有效继承语义明确；foreignObject 行为保持；资源限制和错误传播不回退；测试集中于 xml_test.go。
