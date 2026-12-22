@@ -11894,6 +11894,9 @@ func TestForeignObjectNestedSVGViewportTouchesAllForeignObjectEdges(t *testing.T
 // while rendering the referenced subtree. The reference stack and temporary
 // surface budget must both unwind so the same use instance can be retried.
 func TestForeignObjectNestedSVGUseReferenceStackUnwindsAfterFailure(t *testing.T) {
+	if _, err := foreignObjectViewportGeometry(&svgNode{name: "foreignObject"}, 24, 18, 16, 16); !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("foreignObject geometry preflight error = %v, want ErrUnsupportedElement", err)
+	}
 	style := svgStyle{
 		fill: color.Black, currentColor: color.Black, visibility: "visible",
 		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
