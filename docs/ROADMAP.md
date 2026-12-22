@@ -2992,3 +2992,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - `feTurbulence` 输出 alpha 恒为不透明，原测试对 `feFuncA` 的离散映射无法生成变化高度场。测试现改为用 `feColorMatrix` 从 RGB 噪声亮度生成 alpha，再执行离散传递。
 - Specular Lighting 的 `image.RGBA` 通道为预乘值，原测试直接比较预乘 RGB 与 alpha 不符合存储语义。改为 unpremultiply 到 NRGBA 后比较 straight RGB 最大值，允许最多 2 个字节值的重采样/量化误差。
 - 提交 `ed639c9d1432830759f9d192c222e20e079e3234`；未运行 Go 测试。Clip/Mask Lighting 子测试触发的是测试进程整体 10 秒超时，需独立长 timeout 验证。
+
+
+## L2618 — 1070-failure report reconciliation and ConvolveMatrix timeout isolation (2026-12-22)
+
+- The supplied Pattern mixed-unit failure (x=0) and BackgroundAlpha failure signature do not match the current `main` regression source after DEV-123: the Pattern test now samples only the target geometry x=[4,8), and the BackgroundAlpha test reports per-pixel differences only inside the declared filter region x=[2,6), y=[1,4). Treat the supplied output as originating from an older or different worktree until its HEAD is captured; do not revert the corrected assertions or change production behavior based on mismatched diagnostics.
+- `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` remains unclassified. The package-level `-timeout 10s` alarm and `running ... (0s)` stack do not prove an internal hang. The next discriminating action is a focused run of that exact test with `-timeout 60s`, then inspect CPU/profile/stack only if it still fails to finish. Preserve the three-render pixel assertions; do not weaken the fixture or alter the convolution algorithm without a reproduced defect.
+- Scope remains the SVG static-rendering conformance plan in `docs/SVG_CONFORMANCE_PLAN.md`; this diagnostic entry does not increase protocol coverage or acceptance status. Keep tests in existing `filter_test.go`.
+- Validation: no Go test or gofmt command executed in this connector session. CI is intentionally ignored and is not used as a gate or evidence.
+- Status: report/source reconciliation 100%; Pattern/BackgroundAlpha same-HEAD runtime reproduction pending; ConvolveMatrix focused runtime measurement 0%; production defect confirmation 0%; protocol acceptance unchanged.
