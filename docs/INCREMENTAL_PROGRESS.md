@@ -1,3 +1,10 @@
+## L2326 — Nested SVG effect-region viewport edge fixture (2026-12-22)
+
+- Updated TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions in engine_viewport_test.go. Its exact-edge “pre-clipped” baseline multiplied geometry antialiasing and viewport-clip antialiasing at the same transformed boundary, producing half-alpha values compared with the overflowing variant. Baseline now overfills the viewport slightly (-12..22); the other variant overfills it more (-20..30). The test still checks that extra off-viewport paint does not affect visible output, but no longer compares different edge-rasterization pipelines.
+- Commit: 56a3caae9c029e5000b8a236e7be3631af7b6df8. No production code changed.
+- CSS viewBox-transform + ancestor-filter timeout remains unclassified; the provided stack only shows the testing alarm, and 10s is the package-wide deadline.
+- No Go test, vet, gofmt, race, fuzz, or benchmark was run. No pass claim; CI ignored.
+
 ## L2325 — DisplacementMap subregion/interpolation test correction (2026-12-22)
 
 - Corrected TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions: the sample at x=2 reads SourceGraphic outside Filter region [2,6), so it must be transparent under the renderer's Filter-region input clipping contract. Kept the x=3 interior map assertion.
