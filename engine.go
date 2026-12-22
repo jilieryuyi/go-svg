@@ -13057,7 +13057,7 @@ func conditionalProcessingAppliesToDirectRendering(n *svgNode) bool {
  // already-composed element transform; callers must apply that transform once.
  func foreignObjectViewportGeometry(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, xHeight ...float64) (foreignLayoutClip, error) {
   if n == nil || n.name != "foreignObject" || n.namespaceURI != svgNamespaceURI {
-   return foreignLayoutClip{}, errors.New("foreignObject geometry requires an SVG foreignObject node")
+   return foreignLayoutClip{}, fmt.Errorf("%w: foreignObject geometry requires an SVG foreignObject node", ErrUnsupportedElement)
   }
   for _, value := range []float64{viewportWidth, viewportHeight, fontSize, rootFontSize} {
    if !finiteMatrixValue(value) || value < 0 { return foreignLayoutClip{}, fmt.Errorf("%w: invalid foreignObject viewport or font context", ErrUnsupportedTransform) }
