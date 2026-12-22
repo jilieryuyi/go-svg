@@ -5499,3 +5499,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：ddf4ac3bbb53d25392f5e1aa759c196a7dbc1475（测试夹具）；3adef5940ebbc2f9f19cd678f901c22a894489d5（ROADMAP）。
 - 进度：失败样本/夹具审查 100%；测试区域收敛 100%；本地编译 0%；三项定向测试 0%；相关测试组与全量测试 0%；独立渲染器对照 0%。未改生产代码，不宣称问题已修复。CI 完全忽略。
 - 下一步：分别以 60 秒进程超时执行三层、四层、五层测试；若单测通过，再运行相邻两层与六层 Pattern/filterRes 对照，确认缩小 filter region 不改变 Pattern phase 与 viewport clip。
+
+
+## 2026-12-22 — DEV-201：use-instance ClipPath / slice viewport 回归分诊
+
+- sibling isolation 失败指向 use shadow tree 的显式 `clip-path:inherit`；slice alignment 失败指向 referenced SVG 的 objectBoundingBox 几何 bounds 与 preserveAspectRatio slice 映射；旋转/缩放用例包含多次完整 Render，当前 `-timeout 10s` 栈只有 testing alarm，不能据此断定 renderer 死循环。
+- 静态检查 `renderNode`、use 实例化、`nodeGeometryBoundsForUseInstance` 和 `nestedSVGViewportMatrixWithParentOrigin`。直接给 use host 的 userSpaceOnUse clipPath 叠加 use x/y 会违反现有 host user-space 语义，因此暂不做全局矩阵补丁。显式 inherit 的 source parent 链也不能在未确定 shadow-host 计算规则前直接重写。
+- 进度：错误分类 100%；关键调用链审查 100%；生产根因最终确认 0%；生产修复 0%；定向测试 0%；全量测试 0%。没有修改或放宽测试断言，没有执行本地 Go 测试。CI 完全忽略。
+- 下一步：用至少 60 秒 timeout 单独跑三个命名用例；针对前两项采集 host/use/instance transform、引用几何 bbox、clipBase 和 clip mask 边界，再针对确认的单一根因提交最小修复。
