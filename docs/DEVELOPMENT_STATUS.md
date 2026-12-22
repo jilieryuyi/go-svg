@@ -127,3 +127,12 @@ Last updated: 2026-12-22
 - Commits: `daf908a` (DEV-075 plan), `d30ce22` (host matrix conformance), `8e93888` (plan checkpoint).
 - Static source/test review completed on main. Runtime Go tests were not executed in this environment; no test pass is claimed. CI is ignored.
 - DEV-075: matrix conformance corrections 100%; cascade source audit 100%; isolated runtime validation pending.
+
+
+## DEV-076 update — 2026-12-22
+- Fixed `resolveSVGMaskTypeCascade`: the mask resource's XML `mask-type="alpha|luminance"` value now enters the cascade as a lowest-priority presentation hint. Inline and stylesheet author declarations still outrank it; invalid XML values are ignored.
+- Fixed the nested Filter/Mask edge comparison fixture in the existing `engine_viewport_test.go`. The flattened reference previously reused `overflow-child-clip` at nested-SVG-local coordinates (5,3), even though the flattened geometry is in root coordinates. Added `overflow-flat-child-clip` at the translated coordinates (25,13), and pointed only the flattened rect at it. This preserves the test's intended viewport-edge equivalence without changing renderer clipping.
+- Audited `parseSVGDataURIHeader`: the `data:` scheme is checked with `strings.EqualFold`; the `;base64` marker is case-folded; MIME types are parsed by `mime.ParseMediaType` and normalized with `strings.ToLower`. No speculative decoder change was made based on a package-wide 10-second alarm.
+- Commits: `e51791f` (mask XML hint), `9e9f128` (presentation-origin sentinel), `e76c021` (DEV-076 plan), `06d7d9c` (flattened clip fixture), `b94b14d` (plan checkpoint).
+- Static source and fixture review completed on main. Runtime Go tests were not executed in this environment; no test pass is claimed. CI is ignored.
+- DEV-076: mask-type cascade correction 100%; flattened clip fixture correction 100%; data URI parser source audit 100%; focused runtime and full-suite validation pending.
