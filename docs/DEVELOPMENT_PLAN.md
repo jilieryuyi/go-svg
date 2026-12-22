@@ -2618,3 +2618,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 用户本地需先把 `GOTMPDIR` 移到空间充足卷；可同时设置独立 `GOCACHE`，再以 `go test -p 1 ./... -count=1 -v -timeout 10m` 验证。当前没有远端 Windows shell 权限，不能替用户清理磁盘或设置本机环境变量。
 - **状态**：错误分类 100%；primitive subregion 静态路径审计 100%；生产调用矩阵责任核查待完成；源码/测试修改 0%；本地编译和测试运行 0%；不增加 SVG 协议覆盖率。
 - **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
+### DEV-203 — Filter target transform 与 SourceGraphic 调用链责任核查（2026-12-22）
+
+- [x] 追踪 `engine.go` 的 `renderNode`：过滤器在目标节点自身 transform 作用前进入 `applySVGFilter`；调用时传入当前父级矩阵，`sourceParentTransforms` 显式保留 SourceGraphic 的父级绘制矩阵。
+- [x] 追踪 `filter.go` 的 `applySVGFilter`：SourceGraphic 通过克隆目标节点并调用 `renderNode` 绘制，目标节点自身 transform 仍由普通渲染路径应用；filter region 与 userSpaceOnUse paint-server 则通过 `svgFilterUserSpaceTargetMatrix` 单独解析目标局部变换。
+- [x] 核对嵌套 `<svg>` 特殊路径：`filterMatrix` 在 filter invocation 前组合 nested viewport/viewBox 映射；`svgFilterUserSpaceTargetMatrix` 对 `<svg>` 不重复追加普通目标 transform，SourceGraphic 仍交给 nested SVG 渲染路径处理 viewport。
+- [x] 核对 filterRes 路径：SourceGraphic 先在 device-space scratch 中通过同一父级矩阵绘制，再 materialize 到 invocation raster；raster transform 由 `svgFilterRasterMatrix` 统一组合。当前静态证据未显示 target CTM 被重复应用或遗漏。
+- [x] 结论：DEV-202 留下的生产调用矩阵责任核查完成；未发现可证实的矩阵缺陷，不修改生产代码，不添加重复测试。相关测试继续集中在 `filter_test.go`。
+- [ ] 后续切片：继续按 SVG Filter Effects 规范审计 primitive subregion 的 objectBoundingBox/userSpaceOnUse 单位语义、filterRes fractional bounds 与 primitiveUnits 的交互；发现差异后再添加最小回归。
+- [ ] Windows `$WORK` 磁盘阻塞解除后执行定向及全量测试；本地测试运行验证仍为 0%。
+- **状态**：调用链静态追踪 100%；源码修复 0%（未发现有证据的缺陷）；测试运行 0%；不增加协议覆盖率。
+- **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
