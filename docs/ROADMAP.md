@@ -3265,3 +3265,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 预计五层测试的 filterRes 像素量从 520,000 降至 36,864（约减少 92.9%）；三层/四层也同步减少无关区域的采样工作。该改动只调整测试的采样域，不改生产渲染算法。
 - 状态：测试夹具已提交；本地 Go 编译、三个定向测试、全量测试及性能验证尚未执行。不能据静态修改宣称失败已消除。CI 按用户要求忽略，不查询、不作为门槛。
 - 下一步：先独立运行三层/四层/五层测试（建议每个 -timeout 60s），检查 filterRes 区域边缘与 Pattern 相位；再运行相关 nested viewport Pattern 测试组。若仍有目标区域内像素差异，采集两条路径的 filter target bbox、Pattern objectBoundingBox、filterRes 映射和恢复采样坐标后再修生产代码。
+
+
+## L2654 — DEV-201：use-instance clipPath 与 slice viewport 回归分诊（2026-12-22）
+
+- 用户报告三类失败：use shadow-tree 中显式 `clip-path:inherit` 的 sibling isolation 用例在第三个实例的预期区域未绘制；referenced SVG 的 `objectBoundingBox` clipPath + `preserveAspectRatio` slice 用例在 xMax 对齐实例的目标像素未绘制；旋转/缩放嵌套 use + slice + 双 clipPath 子测试触发 `-timeout 10s`。
+- 静态追踪 `renderNode` 的 clipPath host 坐标、use 实例 x/y 放置、`nodeGeometryBoundsForUseInstance` 的引用几何、`nestedSVGViewportMatrixWithParentOrigin` 的 slice 对齐矩阵。当前实现明确将 userSpaceOnUse clipPath 放在 host 当前用户坐标系，且 use x/y 仅平移 shadow content；不能简单把 use x/y 再叠加到 host clip，否则会破坏已有直接 use clipPath 用例。objectBoundingBox 路径则依赖引用几何 bounds 与 slice 映射/viewport clipping 的先后顺序，需要通过目标像素的 bounds/matrix 跟踪确认。
+- `clip-path:inherit` 在 shadow tree 中还涉及源 DOM parent 链与 use host computed style 的区分；直接修改通用 `styleProperty` 或全局 clip 矩阵会改变 CSS 非继承属性及 userSpaceOnUse 语义，当前证据不足，不做猜测性生产补丁。
+- 10 秒超时栈只显示 testing alarm，缺少 renderer 活跃栈；该用例对每种对齐会分别渲染 unrestricted、inner-only、outer-only、combined 四幅图。当前日志不足以判断它自身超时还是整个 package 在 10 秒内累计超时。需单独执行该测试并使用至少 60 秒 timeout。
+- 状态：失败类别归档与关键调用链静态审查完成；生产修复、定向 Go 测试、全量测试均未完成。没有调整断言、容差或测试数量；CI 完全忽略。
+- 下一步：分别运行 `TestClipPathUseInstanceInheritanceIsIsolatedAcrossSiblings`、`TestUseObjectBoundingBoxClipPathRespectsReferencedSVGSliceAlignment`、`TestRotatedScaledNestedUseSliceClipPathsAcrossVerticalAlignments`；对前两项临时记录 host/use matrix、instance matrix、target geometry bounds、clipBase、clip mask bounds。先确定是 shadow inheritance 还是 viewport matrix 次序错误，再做最小生产修复，并增加/复用同模块回归用例。
