@@ -3127,15 +3127,15 @@ func TestSVG11GeometryAttributesDoNotUseSVG2CSSGeometryProperties(t *testing.T) 
 		node *svgNode
 		key string
 	}{
-		{name: "circle cx", node: &svgNode{name: "circle", svgVersion: SVGVersion11}, key: "cx"},
-		{name: "circle cy", node: &svgNode{name: "circle", svgVersion: SVGVersion11}, key: "cy"},
-		{name: "circle r", node: &svgNode{name: "circle", svgVersion: SVGVersion11}, key: "r"},
-		{name: "ellipse rx", node: &svgNode{name: "ellipse", svgVersion: SVGVersion11}, key: "rx"},
-		{name: "ellipse ry", node: &svgNode{name: "ellipse", svgVersion: SVGVersion11}, key: "ry"},
-		{name: "rect rx", node: &svgNode{name: "rect", svgVersion: SVGVersion11}, key: "rx"},
-		{name: "rect ry", node: &svgNode{name: "rect", svgVersion: SVGVersion11}, key: "ry"},
-		{name: "rect x", node: &svgNode{name: "rect", svgVersion: SVGVersion11}, key: "x"},
-		{name: "rect width", node: &svgNode{name: "rect", svgVersion: SVGVersion11}, key: "width"},
+		{name: "circle cx", node: &svgNode{name: "circle", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "cx"},
+		{name: "circle cy", node: &svgNode{name: "circle", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "cy"},
+		{name: "circle r", node: &svgNode{name: "circle", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "r"},
+		{name: "ellipse rx", node: &svgNode{name: "ellipse", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "rx"},
+		{name: "ellipse ry", node: &svgNode{name: "ellipse", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "ry"},
+		{name: "rect rx", node: &svgNode{name: "rect", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "rx"},
+		{name: "rect ry", node: &svgNode{name: "rect", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "ry"},
+		{name: "rect x", node: &svgNode{name: "rect", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "x"},
+		{name: "rect width", node: &svgNode{name: "rect", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "width"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if svgGeometryCSSPropertyApplies(tc.node, tc.key) {
