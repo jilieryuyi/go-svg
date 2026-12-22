@@ -65101,7 +65101,7 @@ func TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity(t *testin
 		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
 			if float64(x)+0.5 >= primitive.minX && float64(x)+0.5 < primitive.maxX &&
 				float64(y)+0.5 >= primitive.minY && float64(y)+0.5 < primitive.maxY {
-				source.SetRGBA(x, y, color.RGBA{R: 0xffff, A: 0xffff})
+				source.SetRGBA(x, y, color.RGBA{R: 0xff, A: 0xff})
 			}
 		}
 	}
