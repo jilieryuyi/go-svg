@@ -872,3 +872,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Started a parser-first increment: inspect and extend the generic SVG node model without enabling glyph rendering. Preserve the existing foreignObject mixed-content implementation and its bounds.
 - Tests belong in the existing xml_test.go; no new test file is planned.
 - Planning and scope audit complete. Source implementation: 0%; grouped regression authoring: 0%; runtime validation: not started. No protocol acceptance percentage is advanced. CI ignored.
+
+## DEV-175 — temporary surface budget test type correction (2026-12-22)
+
+- Fixed `TestActiveSVGReferenceDepthCombinesVisibleStacksAndHiddenScopes`: table field `want` is now int64 to match `activeSVGReferenceDepth` result.
+- Existing `temporary_surface_budget_test.go` retained; no new test file. Production behavior unchanged.
+- Commit: `1d65eeb268f9901bb8789d72739d6c5316291791`.
+- Source correction: complete. Runtime test execution: pending. CI ignored; no protocol coverage credit.
