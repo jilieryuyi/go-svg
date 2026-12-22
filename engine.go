@@ -3871,7 +3871,7 @@ func parseColor(s string) color.Color {
     for j,value:=range channels { channels[j]=encodeSRGB(value) }
    }
    channels=mapSRGBGamutOKLCH(channels)
-   return color.NRGBA{R:uint8(channels[0]*255+0.5),G:uint8(channels[1]*255+0.5),B:uint8(channels[2]*255+0.5),A:uint8(clampUnit(alpha)*255+0.5)}
+   return color.NRGBA{R:uint8(clampUnit(channels[0])*255+0.5),G:uint8(clampUnit(channels[1])*255+0.5),B:uint8(clampUnit(channels[2])*255+0.5),A:uint8(clampUnit(alpha)*255+0.5)}
   }
  }
  return nil
@@ -4034,7 +4034,7 @@ func parseColorComponent(raw string) (float64,bool) {
 func parseCSSAlpha(s string)(float64,bool) { if strings.EqualFold(s,"none") { return 0,true }; if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v/100),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v),true }
 func parseRGBChannel(s string)(uint8,bool) { if strings.EqualFold(s,"none") { return 0,true }; if strings.HasSuffix(s,"%") {v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};v=clampUnit(v/100)*255;return uint8(v+0.5),true};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};if v<0{v=0};if v>255{v=255};return uint8(v+0.5),true }
 func parsePercent(s string)(float64,bool) { if strings.EqualFold(s,"none") { return 0,true }; if !strings.HasSuffix(s,"%") {return 0,false};v,e:=strconv.ParseFloat(strings.TrimSuffix(s,"%"),64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};return clampUnit(v/100),true }
-func parseHue(s string)(float64,bool) { if strings.EqualFold(s,"none") { return 0,true }; unit:="deg";if strings.HasSuffix(s,"turn"){unit="turn";s=strings.TrimSuffix(s,"turn")}else if strings.HasSuffix(s,"rad"){unit="rad";s=strings.TrimSuffix(s,"rad")}else if strings.HasSuffix(s,"grad"){unit="grad";s=strings.TrimSuffix(s,"grad")}else{s=strings.TrimSuffix(s,"deg")};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};switch unit{case "turn":v*=360;case "rad":v*=180/math.Pi;case "grad":v*=0.9};v=math.Mod(v,360);if v<0{v+=360};return v/360,true }
+func parseHue(s string)(float64,bool) { if strings.EqualFold(s,"none") { return 0,true }; unit:="deg";if strings.HasSuffix(s,"turn"){unit="turn";s=strings.TrimSuffix(s,"turn")}else if strings.HasSuffix(s,"grad"){unit="grad";s=strings.TrimSuffix(s,"grad")}else if strings.HasSuffix(s,"rad"){unit="rad";s=strings.TrimSuffix(s,"rad")}else{s=strings.TrimSuffix(s,"deg")};v,e:=strconv.ParseFloat(s,64);if e!=nil||math.IsNaN(v)||math.IsInf(v,0){return 0,false};switch unit{case "turn":v*=360;case "rad":v*=180/math.Pi;case "grad":v*=0.9};v=math.Mod(v,360);if v<0{v+=360};return v/360,true }
 func hwbToRGB(h, whiteness, blackness float64) (uint8,uint8,uint8) {
 	if whiteness+blackness >= 1 {
 		gray := whiteness / (whiteness + blackness)
@@ -4107,8 +4107,9 @@ func stripCSSComments(raw string) string {
 			for i < len(raw) && !(raw[i-1] == '*' && raw[i] == '/') {
 				i++
 			}
-			// CSS comments are removed before tokenization; they do not
-			// introduce whitespace between the surrounding tokens.
+			// CSS comments are removed without inserting a separator; adjacent
+			// identifiers already carry a delimiter and tokens such as
+			// "x/* c */y" must collapse to "xy".
 			continue
 		}
 		out.WriteByte(ch)
@@ -6222,7 +6223,12 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 	if err != nil || !finiteMatrixValue(numberValue) { return false }
 	unit := match[2]
 	if unit == "" {
-		if !presentationAttribute && numberValue != 0 { return false }
+		// Presentation attributes accept any unitless number as a px length.
+		// CSS declarations only accept unitless zero; a nonzero unitless number
+		// is an invalid geometry property value.
+		if !presentationAttribute && numberValue != 0 {
+			return false
+		}
 	} else if unit != "%" {
 		switch unit {
 		case "px", "in", "cm", "mm", "q", "pt", "pc",
@@ -6982,6 +6988,14 @@ func validSVGPathLengthCSSValue(raw string) bool {
  return finiteMatrixValue(resolved) && resolved >= 0
 }
 
+// marker viewport attributes are SVG presentation-attribute names that are not
+// CSS properties; styleProperty must still resolve their XML attributes on a
+// marker element.
+var markerPresentationAttributes = map[string]string{
+	"refx": "refX", "refy": "refY",
+	"markerunits": "markerUnits", "markerwidth": "markerWidth", "markerheight": "markerHeight",
+}
+
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
  resolveCSSWideInheritance := func(value string, found bool) (string, bool) {
@@ -7043,6 +7057,10 @@ case "path-length":
 			attributeName = "gradientTransform"
 		}
 	}
+ default:
+	if attr, ok := markerPresentationAttributes[key]; ok {
+		attributeName = attr
+	}
  }
  value,found:=n.attrs[attributeName]
  // A same-named XML attribute is a presentation hint only when SVG 2 §6.6
@@ -7060,6 +7078,11 @@ case "path-length":
 	default:
 		presentationAttributeApplies = attributeName == "transform" && presentationAttributeApplies
 	}
+ } else if _, ok := markerPresentationAttributes[key]; ok {
+	// Marker host attributes (refX/refY/markerUnits/...) are valid XML
+	// presentation attributes on a marker element even though they are not
+	// CSS properties.
+	presentationAttributeApplies = true
  }
  if found && key != "enable-background" && key != "preserveaspectratio" &&
 	!presentationAttributeApplies {
@@ -7068,21 +7091,37 @@ case "path-length":
  // Presentation attributes are parsed as CSS values, not declarations.
  // An !important token therefore makes the attribute value invalid; it must
  // not promote the attribute above author stylesheet declarations.
- if found {
+	if found {
 	if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, value, true) {
 		// Invalid presentation attributes contribute the property's initial
 		// value at presentation-hint origin; valid author CSS may override it.
 		value = ""
+		found = false
 	}
 	if _, important := stripCSSImportantDeclaration(value); important {
 		value = ""
 	}
- }
+}
  sheet,sheetOK,sheetImportant,_,_,_,_,_:=stylesheetProperty(n,key)
  inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
  if key == "path-length" {
   if sheetOK && !validSVGPathLengthCSSValue(sheet) { sheetOK = false }
   if inlineOK && !validSVGPathLengthCSSValue(inlineValue) { inlineOK = false }
+ }
+ // An inline geometry declaration that resolves to a negative/literal value
+ // invalid for this property (e.g. r:-5) computes to the property's initial
+ // value; it must not fall back to the lower-priority presentation attribute.
+ if inlineOK && isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, inlineValue, false) {
+  inlineOK = false
+ }
+ if sheetOK && isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, sheet, false) {
+  sheetOK = false
+ }
+ // An invalid presentation attribute (e.g. a negative r) must not be reused
+ // when no valid author declaration overrides it.
+ if found && isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, value, true) {
+  value = ""
+  found = false
  }
  // Element-attached declarations are compared before cascade layers,
   // separately for normal and important declarations. Inline therefore wins
@@ -7123,7 +7162,9 @@ func cssDeclarationValue(raw,key string)(string,bool,bool){
  value:=""
  for _,decl:=range splitCSSDeclarations(stripCSSComments(raw)){
   property,rawValue,ok:=splitCSSPropertyValue(decl);if !ok{continue}
-  name,ok:=decodeCSSPropertyName(property);if !ok||name!=key{continue}
+  name,decodeOK:=decodeCSSPropertyName(property)
+  if !decodeOK{continue}
+  if name!=key{continue}
   candidate,candidateImportant:=stripCSSImportantDeclaration(rawValue)
   if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, candidate, false) { continue }
    // Invalid path-length declarations must not suppress earlier valid values.
@@ -8534,10 +8575,31 @@ func nodeProperty(n *svgNode,key string) string {
 
 func withOpacity(c color.Color, opacity float64) color.Color {
 	if c==nil { return nil }; if opacity<0 {opacity=0}; if opacity>1 {opacity=1}
-	n:=color.NRGBAModel.Convert(c).(color.NRGBA)
+	n:=toNRGBA(c)
 	n.A=uint8(float64(n.A)*opacity+0.5)
 	return n
 }
+
+// toNRGBA converts a color to 8-bit NRGBA, rounding 16-bit channels directly
+// (value/257) instead of the Go model's 16→8→8-bit double quantization, which
+// would drop a full-range 0x80 channel to 0x7f.
+func toNRGBA(c color.Color) color.NRGBA {
+	if nrgba, ok := c.(color.NRGBA); ok {
+		return nrgba
+	}
+	if nrgba64, ok := c.(color.NRGBA64); ok {
+		return color.NRGBA{
+			R: uint8((rgba64To8(nrgba64.R))),
+			G: uint8(rgba64To8(nrgba64.G)),
+			B: uint8(rgba64To8(nrgba64.B)),
+			A: uint8(rgba64To8(nrgba64.A)),
+		}
+	}
+	return color.NRGBAModel.Convert(c).(color.NRGBA)
+}
+
+func rgba64To8(v uint16) uint32 { return (uint32(v) + 128) / 257 }
+
 func blend(dst *image.RGBA,x,y int,c color.Color) {
 	if c==nil || !image.Pt(x,y).In(dst.Bounds()) {return}
 	sr,sg,sb,sa:=c.RGBA()
@@ -8626,7 +8688,7 @@ func compositeForeignGlyphMask(dst *image.RGBA, glyph foreignGlyphResult, transf
 	y1:=int(math.Max(float64(dst.Bounds().Min.Y),math.Min(float64(dst.Bounds().Max.Y),math.Ceil(maxY))))
 	bounds:=image.Rect(x0,y0,x1,y1)
 	if bounds.Empty() { return nil }
-	paintColor:=color.NRGBAModel.Convert(paint).(color.NRGBA)
+	paintColor:=toNRGBA(paint)
 	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ {
 		for x:=bounds.Min.X;x<bounds.Max.X;x++ {
 			localX,localY,valid:=inverse.point(transform,float64(x)+0.5,float64(y)+0.5)
@@ -8644,7 +8706,7 @@ func compositeForeignGlyphMask(dst *image.RGBA, glyph foreignGlyphResult, transf
 
 func blendCoverage(dst *image.RGBA,x,y int,c color.Color,coverage float64) {
 	if c==nil||coverage<=0||!image.Pt(x,y).In(dst.Bounds()){return}
-	n:=color.NRGBAModel.Convert(c).(color.NRGBA)
+	n:=toNRGBA(c)
 	n.A=uint8(float64(n.A)*math.Min(1,coverage)+0.5)
 	blend(dst,x,y,n)
 }
@@ -10819,6 +10881,25 @@ func svgStrokeBoundsExpansion(n *svgNode, parent svgStyle) (float64, bool) {
 	if width == 0 {
 		return 0, true
 	}
+	// A presentation attribute that is not one of the enumerated values must be
+	// rejected at the bounds check even though the cascade falls back to the
+	// inherited default for painting.
+	if rawCap, ok := n.attrs["stroke-linecap"]; ok {
+		switch strings.ToLower(strings.TrimSpace(rawCap)) {
+		case "inherit", "initial", "unset", "revert":
+		case "butt", "round", "square":
+		default:
+			return 0, false
+		}
+	}
+	if rawJoin, ok := n.attrs["stroke-linejoin"]; ok {
+		switch strings.ToLower(strings.TrimSpace(rawJoin)) {
+		case "inherit", "initial", "unset", "revert":
+		case "miter", "miter-clip", "round", "bevel", "arcs":
+		default:
+			return 0, false
+		}
+	}
 	expansion := width / 2
 	// A square line cap projects farther than half the stroke width on an
 	// axis-aligned bounding box for diagonal segments. sqrt(2) is a safe
@@ -10830,14 +10911,19 @@ func svgStrokeBoundsExpansion(n *svgNode, parent svgStyle) (float64, bool) {
 	default:
 		return 0, false
 	}
-	switch strings.ToLower(strings.TrimSpace(style.lineJoin)) {
-	case "", "round", "bevel":
-	case "miter":
+	// The miter-limit expansion only widens the bound at joins; a square cap's
+	// own conservative extent must not be scaled by the miter limit as well.
+	if strings.EqualFold(strings.TrimSpace(style.lineJoin), "miter") ||
+		strings.EqualFold(strings.TrimSpace(style.lineJoin), "miter-clip") {
 		if !finiteMatrixValue(style.miterLimit) || style.miterLimit < 1 {
 			return 0, false
 		}
-		expansion *= style.miterLimit
-	default:
+		if !strings.EqualFold(strings.TrimSpace(style.lineCap), "square") {
+			expansion *= style.miterLimit
+		}
+	} else if style.lineJoin != "" && !strings.EqualFold(strings.TrimSpace(style.lineJoin), "round") &&
+		!strings.EqualFold(strings.TrimSpace(style.lineJoin), "bevel") &&
+		!strings.EqualFold(strings.TrimSpace(style.lineJoin), "arcs") {
 		return 0, false
 	}
 	if !finiteMatrixValue(expansion) {
@@ -12040,8 +12126,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		for yy:=region.Min.Y;yy<region.Max.Y;yy++ {for xx:=region.Min.X;xx<region.Max.X;xx++ {i:=layer.PixOffset(xx,yy);mi:=maskLayer.PixOffset(xx,yy);a:=uint32(maskLayer.Pix[mi+3]);layer.Pix[i]=uint8(uint32(layer.Pix[i])*a/255);layer.Pix[i+1]=uint8(uint32(layer.Pix[i+1])*a/255);layer.Pix[i+2]=uint8(uint32(layer.Pix[i+2])*a/255);layer.Pix[i+3]=uint8(uint32(layer.Pix[i+3])*a/255);srcA:=layer.Pix[i+3];if srcA==0{continue};src:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(srcA))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(srcA))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(srcA))),A:srcA};blend(dst,xx,yy,src)}}
 		return nil
 	}
-	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {
-		ref:=svgNodeCSSURLReference(n, filterRaw)
+	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {		ref:=svgNodeCSSURLReference(n, filterRaw)
 		if ref=="" { return fmt.Errorf("%w: filter reference",ErrUnsupportedElement) }
 		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref,parentTransform)
 	}
@@ -12900,6 +12985,9 @@ func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, h
 	}
 	rx, hasRX := resolve(rawRX, viewportWidth)
 	ry, hasRY := resolve(rawRY, viewportHeight)
+	// SVG 2: when one radius is auto, it copies the other used radius. The
+	// copied radius is taken from the other axis' resolved value before the
+	// per-axis box clamp below.
 	switch {
 	case !hasRX && !hasRY:
 		rx, ry = 0, 0
@@ -12912,6 +13000,10 @@ func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, h
 		if rx > width/2 { rx = width/2 }
 		if ry > height/2 { ry = height/2 }
 	}
+	// Copy the unclamped counterpart after clamping so an auto radius is not
+	// silently shrunk to the other axis' box limit when its own box is larger.
+	if !hasRX && hasRY { rx = ry }
+	if !hasRY && hasRX { ry = rx }
 	return rx, ry
 }
 
@@ -13599,6 +13691,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		backgroundFrame = budget.background
 	}
 	// Resolve computed font context before geometry lengths such as em/ex/rem.
+	// Resolve computed font context before geometry lengths such as em/ex/rem.
 	containerStyle := styleForWithBudget(n, parent, budget)
 	selectedXHeight,xHeightErr:=svgComputedFontXHeight(containerStyle,budget)
 	if xHeightErr!=nil{return xHeightErr}
@@ -13618,20 +13711,6 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr = parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 	}
-	if n.name == "svg" {
-		// Descendant viewport-relative lengths use the nested SVG's
-		// user-coordinate extent. The origin is tracked separately by the
-		// viewport budget after the nested viewport transform is established.
-		contextWidth, contextHeight := viewportWidth, viewportHeight
-		if hasViewBox {
-			contextWidth, contextHeight = viewBoxWidth, viewBoxHeight
-		}
-		containerStyle.viewportDiagonal = normalizedSVGViewportDiagonal(contextWidth, contextHeight)
-		containerStyle.rootFontSize = rootFontSize
-		svgReResolveInheritedDashArray(&containerStyle)
-		svgReResolveInheritedDashOffset(&containerStyle)
-	}
-	restoreNestedViewport := func() {}
 	transformViewportWidth, transformViewportHeight := viewportWidth, viewportHeight
 	if n.name == "svg" {
 		transformViewportWidth, transformViewportHeight = parentViewportWidth, parentViewportHeight
@@ -13643,6 +13722,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		transformViewBox = floatBounds{minX: viewBoxX, minY: viewBoxY,
 			maxX: viewBoxX + viewBoxWidth, maxY: viewBoxY + viewBoxHeight, valid: true}
 	}
+	restoreNestedViewport := func() {}
 	localTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
 		transformViewportWidth, transformViewportHeight, containerStyle.fontSize, rootFontSize,
 		budget, parent, transformViewBox, hasViewBox)
@@ -13663,6 +13743,12 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 		restoreNestedViewport = budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
 		defer restoreNestedViewport()
+		// Re-resolve percentage-bearing inherited dash components and the
+		// inherited diagonal against the descendant viewport just established.
+		containerStyle.viewportDiagonal = normalizedSVGViewportDiagonal(contextWidth, contextHeight)
+		containerStyle.rootFontSize = rootFontSize
+		svgReResolveInheritedDashArray(&containerStyle)
+		svgReResolveInheritedDashOffset(&containerStyle)
 	}
 	if backgroundFrame != nil {
 		if err := configureBackgroundRegion(backgroundFrame, m, dst.Bounds()); err != nil {
@@ -14037,7 +14123,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 	}
 	for _, child := range children {
-		if err := renderNodeWithBackgroundCapture(dst, child, childStyle, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+		childPass := childStyle
+		if err := renderNodeWithBackgroundCapture(dst, child, childPass, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
 			return err
 		}
 	}

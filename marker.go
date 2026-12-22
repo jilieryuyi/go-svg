@@ -278,6 +278,9 @@ func markerViewportContentMatrix(markerSVG *svgNode, viewportWorld matrix, width
 	if err != nil || !visible {
 		return viewWorld, visible, err
 	}
+	// refX/refY are author lengths in the marker viewport coordinate system.
+	// The viewBox mapping already places the viewBox content inside that
+	// viewport, so the reference offset composes after the mapping.
 	viewWorld, err = multiplyFiniteMatrices(viewWorld, matrix{a: 1, d: 1, e: -refX, f: -refY})
 	if err != nil {
 		return matrix{}, false, fmt.Errorf("%w: invalid Marker reference point transform", ErrUnsupportedTransform)
