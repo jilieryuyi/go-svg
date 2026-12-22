@@ -609,3 +609,15 @@ Last updated: 2026-12-22
 - [ ] Open: `TestNestedFeImageFailurePhasesShareCleanupInvariants` still reports that nested descendant-dispatch and viewport-transform failures are not propagated. This remains unresolved and is the next implementation target.
 - [ ] Local Go regression tests not run in this environment; no test-pass claim is made.
 - CI results are ignored per the current user instruction and are not used as a gate.
+
+
+## DEV-142 — Filter spatial paint / affine convolution follow-up (2026-12-22)
+
+- Current report: radial FillPaint center still renders red/blue mixed; gradientTransform + reflect sample colors still mismatch; affine ConvolveMatrix appears in a package timeout report with 0s.
+- Rechecked computedGradientTransform -> styleProperty("transform") -> parseSVGTransformOrCSS, svgGradient.sampleWithBounds transform inversion, and Filter materializePaint. Static source review alone does not identify the failing boundary.
+- The affine KUL test performs three complete Render calls. The package-level 0s stack only means it had just started when the package timeout fired; no standalone runtime conclusion follows.
+- [ ] Extend existing filter_test.go to compare the same pixel at paint sampling, device-input materialization, primitive output, and final composite.
+- [ ] Assert radial gradient-local coordinates and resolved frame values in the same diagnostic test.
+- [ ] Assert parsed g.transform and inverse sample coordinates through the real Filter resource construction path.
+- [ ] Run ConvolveMatrix independently with a 60s timeout; profile only if isolated execution demonstrates a performance issue.
+- No production algorithm change made: failure boundary is not yet established. DEV-141 is not marked verified. Local tests unavailable here; no pass claim. CI results ignored.
