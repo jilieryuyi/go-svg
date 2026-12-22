@@ -26437,25 +26437,31 @@ func TestSVGLightingPaintFallbackCurrentColorMatchesSourceGraphic(t *testing.T) 
 		name string
 		input string
 		target string
+		referenceTarget string
 	}{
 		{
 			name: "fill-currentColor-fallback",
 			input: "FillPaint",
 			target: `<g color="#8040c0"><rect x="2" y="2" width="10" height="7" fill="url(#missing-fill) currentColor" stroke="none" filter="url(#lighting)"/></g>`,
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#8040c0" stroke="none" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "stroke-currentColor-fallback",
 			input: "StrokePaint",
 			target: `<g color="#20a060"><path d="M2 5H12" fill="none" stroke="url('#missing-stroke') currentColor" stroke-width="5" filter="url(#lighting)"/></g>`,
+			referenceTarget: `<rect x="0" y="0" width="16" height="12" fill="#20a060" stroke="none" filter="url(#lighting)"/>`,
 		},
 	}
 	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
 		for _, tc := range cases {
 			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
 				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
-				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
+				// FillPaint and StrokePaint are paint fields over the filter
+				// region, not geometry-clipped SourceGraphic. Compare against
+				// the same resolved fallback color painted over that full region.
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.referenceTarget)
 				if !bytes.Equal(got, want) {
-					t.Fatalf("%s Lighting %s fallback differs from SourceGraphic", primitive, tc.name)
+					t.Fatalf("%s Lighting %s fallback differs from full-region SourceGraphic fallback", primitive, tc.name)
 				}
 			})
 		}
