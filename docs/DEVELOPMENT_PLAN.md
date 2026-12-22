@@ -2810,3 +2810,17 @@ CI is fully ignored and is not a validation gate.
 - [x] 根因归类为测试夹具不完整，而非已证实的生产算法缺陷；没有修改生产代码，没有放宽断言。分层测试与两条故障注入测试均由用户执行通过。
 - **最终状态**：DEV-229 已完成；涉及的 3 条定向测试全部通过。SVG 协议覆盖率不增加（本任务修正测试上下文，不新增协议实现）。全量测试未在本轮执行；本环境未运行 Go 测试、编译或 gofmt。
 - **CI**：按用户要求完全忽略，不查询、不引用、不作为开发或验收门槛。
+
+
+## DEV-230 — SVG 1.1 Filter Effects Lighting numeric-domain audit（2026-12-23）
+
+- [x] 从 main 最新提交 `557fa4803d8df7957d348f498061432ab3c935cd` 开始；确认 DEV-229 的三条位移映射定向回归已由用户执行通过，作为本轮起点，不重复修改已完成夹具。
+- [x] 静态复核 `filter_lighting_parse.go` 中 Lighting 数值属性分派：DistantLight 的 azimuth/elevation、SpotLight 的 specularExponent/limitingConeAngle、Point/Spot 坐标、surfaceScale、diffuseConstant、specularConstant 已走无任意绝对值上限的有限 SVG number 路径；diffuse/specular 常量仍分别执行规范的非负约束，Lighting specularExponent 仍限制在 [1,128]。
+- [x] 发现一个需继续核验的实现边界：`parseSVGFilterLightingKernelUnitLength` 对正有限 `kernelUnitLength` 额外施加 `maxSVGFilterLightCoordinate`（1e6）上限，而规范描述的是正数长度，没有相同的 1e6 协议上限。该上限可能是实现安全策略，但必须证明它确实用于防止不可控资源消耗，并与后续 affine lattice / temporary-pixel budget 的拒绝路径区分；当前不把它误报为已修复。
+- [ ] 对照 SVG 1.1 §15.14 及 Filter Effects 对 Lighting kernelUnitLength 的完整定义，确认允许值域、无效值处理及 SVG 1.1 / Filter Effects Level 1 的版本边界。
+- [ ] 追踪大正值从解析到 `newSVGFilterLightingSamplingLattice` 的矩阵、逆矩阵和采样边界计算，判断是否可移除 1e6 解析上限并依靠有限性检查与临时像素预算安全失败；不得仅放宽 parser 而引入溢出、无限循环或超预算分配。
+- [ ] 在现有 `filter_test.go` Lighting parser / lattice 测试组补齐 1e6 边界、超过 1e6 的有限值、极大有限值、非有限值和运行时预算/矩阵失败原子性用例；不新增测试文件。
+- [ ] 运行定向测试、`go test -p 1 ./... -count=1 -timeout 10m` 与 `go vet -p 1 ./...`；本轮不查询、不引用、不等待 CI。
+- **状态**：main 基线核对 100%；现有 Lighting 数值分派静态审查 100%；KUL 上限风险识别 100%；规范确认 0%；安全性证明 0%；代码修复 0%；新增回归 0%；本地执行 0%；SVG 协议覆盖率不变。
+- **验收原则**：只有规范核对、生产实现、边界回归和实际本地执行均完成后，才更新该条款的覆盖状态；不得用源码存在或 CI 状态代替测试结果。
+- **CI**：按用户要求完全忽略，不查询、不引用、不作为开发或验收门槛。
