@@ -26289,7 +26289,9 @@ func TestSVGFilterLightingNonuniformAlphaAcrossShearedFractionalBoundary(t *test
 				<defs>
 					<filter id="sheared-fractional-height" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="16" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
 						<feTurbulence type="fractalNoise" baseFrequency="0.31 0.23" numOctaves="2" seed="19" result="noise"/>
-						<feComponentTransfer in="noise" result="height-map"><feFuncA type="discrete" tableValues="0 0.25 1"/></feComponentTransfer>
+						<!-- feTurbulence is opaque; derive a varying alpha height field from its RGB noise. -->
+						<feColorMatrix in="noise" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2126 0.7152 0.0722 0 0" result="height-source"/>
+						<feComponentTransfer in="height-source" result="height-map"><feFuncA type="discrete" tableValues="0 0.25 1"/></feComponentTransfer>
 						<PRIMITIVE in="height-map" x="0.24" y="0.22" width="0.52" height="0.56" ` + lightingAttrs + `>
 							<feDistantLight azimuth="35" elevation="55"/>
 						</PRIMITIVE>
@@ -26320,8 +26322,17 @@ func TestSVGFilterLightingNonuniformAlphaAcrossShearedFractionalBoundary(t *test
 					if primitiveTag == "feDiffuseLighting" && p.A != 0 && p.A != 255 {
 						t.Errorf("diffuse alpha at (%d,%d) = %d, want opaque when covered", x, y, p.A)
 					}
-					if primitiveTag == "feSpecularLighting" && p.A != max(p.R, max(p.G, p.B)) {
-						t.Errorf("specular alpha at (%d,%d) = %d, want max RGB %d", x, y, p.A, max(p.R, max(p.G, p.B)))
+					if primitiveTag == "feSpecularLighting" {
+						// image.RGBA stores premultiplied channels. Compare alpha with
+						// the straight-color maximum after unpremultiplication; allow
+						// two byte values for the round trip through raster resampling.
+						straight := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+						maxChannel := max(straight.R, max(straight.G, straight.B))
+						delta := int(straight.A) - int(maxChannel)
+						if delta < 0 { delta = -delta }
+						if delta > 2 {
+							t.Errorf("specular alpha at (%d,%d) = %d, want straight RGB maximum %d (premultiplied pixel %#v)", x, y, straight.A, maxChannel, p)
+						}
 					}
 				}
 			}
