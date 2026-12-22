@@ -952,6 +952,24 @@ func TestForeignObjectViewportClipScalesLegacyClipRect(t *testing.T) {
 	}
 }
 
+func TestNormalizeForeignLayoutPolygonPreservesWindingAndCanonicalStart(t *testing.T) {
+	clockwise := []foreignLayoutPoint{{x: 10, y: 40}, {x: 10, y: 20}, {x: 40, y: 20}, {x: 40, y: 40}}
+	want := []foreignLayoutPoint{{x: 10, y: 20}, {x: 40, y: 20}, {x: 40, y: 40}, {x: 10, y: 40}}
+	got := normalizeForeignLayoutPolygon(clockwise, foreignLayoutPolygonArea2(want))
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("normalized polygon = %#v, want %#v", got, want)
+	}
+
+	// Reflections reverse the viewport winding. Canonicalization must retain
+	// that reflected orientation rather than imposing a global winding rule.
+	reflected := []foreignLayoutPoint{{x: 40, y: 40}, {x: 40, y: 20}, {x: 10, y: 20}, {x: 10, y: 40}}
+	reflectedWant := []foreignLayoutPoint{{x: 40, y: 20}, {x: 10, y: 20}, {x: 10, y: 40}, {x: 40, y: 40}}
+	got = normalizeForeignLayoutPolygon(reflected, foreignLayoutPolygonArea2(reflectedWant))
+	if !reflect.DeepEqual(got, reflectedWant) {
+		t.Fatalf("reflected normalized polygon = %#v, want %#v", got, reflectedWant)
+	}
+}
+
 func TestForeignObjectViewportClipResolvesLengthUnits(t *testing.T) {
 	node := &svgNode{name: "foreignObject", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 		"x": "10", "y": "20", "width": "40", "height": "30",
