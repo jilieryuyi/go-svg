@@ -336,3 +336,12 @@ Last updated: 2026-12-22
 - The fix is already present in commit `17f035b8e158a6a0f69adb4d50fa188a291e9bda` (`Remove unused math import from BackgroundAlpha refactor`). No duplicate source edit was necessary.
 - User report is consistent with a build against an older checkout. Sync `origin/main` and rerun. If it persists, capture HEAD and file lines 1–12 to identify the actual worktree being built.
 - Go tests/gofmt not run in this session; CI intentionally unused.
+
+
+## DEV-121 update — Pattern / BackgroundAlpha fixtures (2026-12-22)
+
+- `filter_test.go` updated: mixed-unit Pattern child rectangles now use the referencing element's user-space coordinates `(4,4)` and `(5,4)`, matching the target at `(4,4)` while preserving red/blue 1-unit tile segments. The original `(0,0)` geometry was outside the tile's user-space content coordinates, contradicting the coverage expectation.
+- BackgroundAlpha equivalence fixture now paints the same half-alpha backdrop in both runs; only the `enable-background` scope and input source differ. Full-canvas byte comparison remains, so the test still catches real filterRes/channel mismatches.
+- Convolve timeout remains a package-level 10s limit, not proof of an individual convolution hang. Use focused 60s and full-suite 120s timeouts to distinguish runtime from suite duration.
+- Test changes remain in existing `filter_test.go`; no extra test files. Go tests/gofmt not run in this session; CI intentionally unused.
+- Code/test commit: `8bae677ba173aea070eb5833a39c3d39806b1920`.
