@@ -3095,3 +3095,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Next required evidence: execute the percentage and stylesheet rendering tests against exact \`main\` HEAD and record \`git rev-parse HEAD\`. For percentage parity, capture the first differing pixel plus stage-level alpha counts after referenced child render, nested viewport composition, and outer host clipping. For stylesheet clipping, capture the exact failed pixel and expected viewport edge.
 - [ ] Only after stage evidence identifies the first divergent operation, implement the smallest source correction and add the regression to existing \`use_test.go\`.
 - **Status:** static audit complete; no new production change; no Go runtime execution available in this pass; no conformance coverage credit. CI ignored.
+
+
+## DEV-256 — Separate referenced viewport dimensions from CSS host sizing (2026-12-23)
+
+- [x] Reproduced the reported failure contract from the existing TestUseReferencedSVGStylesheetDimensionsAndViewportClipping and TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds cases.
+- [x] Added svgUseViewportDimensionAttribute: referenced SVG/symbol viewport overrides now read the <use> XML width/height attributes, while <use> x/y continue through the geometry-property resolver. This prevents unrelated CSS width/height declarations matching the host from silently replacing the explicit referenced viewport dimensions.
+- [x] Updated the <use> SVG/symbol instantiation branch to use the isolated viewport-dimension helper.
+- [ ] Run the two stylesheet-dimension tests on exact main HEAD; verify inside/outside viewport pixels and analytical bounds agree.
+- [ ] Investigate the independent transformed percentage parity difference at pixel (17,8). Compare direct nested SVG and referenced instance viewport matrices and clipping coverage; do not claim this third failure fixed by DEV-256.
+- **Status:** production change committed; runtime tests unavailable in this pass; no passing-test or protocol-coverage claim. CI ignored.
