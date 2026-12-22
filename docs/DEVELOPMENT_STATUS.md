@@ -1247,3 +1247,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
   - go test . -run '^TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix$' -count=1 -v -timeout 2m
   - go test . -run '^TestSVGFilterDiffusePointAndSpotLightingSourceGraphicSourceAlphaEquivalent$' -count=1 -v -timeout 2m
 - DEV-231：静态根因定位 100%；测试夹具修正 100%；定向运行验证 0%；SourceGraphic/SourceAlpha 独立超时诊断待完成；生产代码未修改；协议覆盖率不增加。
+
+## DEV-231 verification — 2026-12-23
+
+- 用户已运行 `go test . -run '^TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix$' -count=1 -v -timeout 2m`：PASS，feDiffuseLighting 0.07s、feSpecularLighting 0.06s，总计 0.171s。
+- 用户已运行 `go test . -run '^TestSVGFilterDiffusePointAndSpotLightingSourceGraphicSourceAlphaEquivalent$' -count=1 -v -timeout 2m`：PASS，fePointLight 0.01s、feSpotLight 0.03s，总计 0.073s。
+- 两个 transformed SpotLight 的无可见输出/无部分覆盖问题由 feFlood 高度图区域不覆盖目标坐标造成，修正夹具后原有像素断言通过。SourceGraphic/SourceAlpha 独立运行没有复现 10s timeout；无需修改生产 Lighting 算法。
+- DEV-231 已完成。仅修正测试夹具，不增加协议覆盖率。用户结果不代表全量 689 项失败均已解决；全量测试与 DEV-230 KUL 回归仍待执行。CI 完全忽略。
