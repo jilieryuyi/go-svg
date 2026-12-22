@@ -2525,3 +2525,14 @@ CI is fully ignored and is not a validation gate.
 - **状态**：错误分类与处理路径已完成；环境磁盘检查 0%；清理/迁移临时目录 0%；Go 测试执行 0%。代码正确性未得到新的验证结论。
 - **边界**：仓库代码无法扩展或清理用户运行机器的磁盘；在未获得该机器执行权限时，不声称已清理或修复环境。
 - **CI**：按用户要求完全忽略，不查询、不引用、不作为验收门槛。
+
+### DEV-194 — 修复 raster compositor 新增参数导致的测试编译错误（2026-12-22）
+
+- [x] 对照 `filter.go` 确认 `compositeSVGFilterRasterSurface` 当前签名新增 `opaqueOutput bool`，用于区分 Diffuse Lighting 的不透明输出恢复语义。
+- [x] 全仓相关源码调用点静态盘点：生产调用点已传入完整参数；发现 4 处测试辅助调用仍使用旧的 7 参数签名（`background_test.go` 1 处、`filter_test.go` 3 处）。
+- [x] 对普通 raster compositor 测试调用显式补充 `false`，保持测试原本的普通 alpha 合成语义；没有将普通测试误设为 Diffuse Lighting opaque 模式。
+- [x] 保留原有测试文件分组，不新增测试文件、不修改生产逻辑、不放宽断言。
+- [ ] 在有可用磁盘空间的 Go 环境运行 `go test ./... -run 'Test(FilterResConstantOutputRestoresWithoutAlphaLoss|CompositeSVGFilterRasterSurface|SVGFilterRasterResampleAndFinalCompositeKeepFilterRegionWithinDeviceBounds)' -count=1 -v`。
+- [ ] 运行 `go test ./... -count=1 -v -timeout 10m`，确认全量测试与 vet/build。
+- **状态**：编译错误根因定位 100%；4 处旧签名调用修正并提交 100%；Go 编译/测试运行验证 0%（当前工具环境仅能修改 GitHub 文件，未执行 Go 编译）。
+- **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
