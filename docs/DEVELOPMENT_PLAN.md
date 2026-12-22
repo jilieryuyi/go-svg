@@ -1271,3 +1271,11 @@ The same three failures have been reported again after the earlier DEV-067/069 f
 - [ ] Add regressions in existing `engine_viewport_test.go`; do not create a new test file for these related viewport/effect cases.
 - [ ] Review the CSS viewBox transform + ancestor Filter test independently; use a 30-second isolated test and a 2-minute package timeout.
 - Runtime tests remain pending until executed on a local Go toolchain. CI is ignored and must not be queried or used as a gate.
+
+### DEV-072 implementation checkpoint
+- [x] Preserve the full device coordinate frame for Mask source/content surfaces when either subtree contains a clipped nested SVG viewport; the Mask region remains the final compositing boundary.
+- [x] For filters that consume SourceGraphic, validate the renderable source subtree before geometry-region resolution can return an empty region. The walk respects display:none, SVG resource roots, foreign namespaces, and selected switch branches.
+- [x] Add a focused preflight regression to existing `engine_viewport_test.go` for nested synthetic foreignObject, display:none, and foreign namespace behavior.
+- [x] Retain the existing non-zero-viewBox Mask integration regression and ancestor-filter unwind regression.
+- [ ] Execute the Mask, ancestor-filter unwind, and CSS transform/ancestor-filter tests locally.
+- [ ] Execute the isolated CSS transform test and complete suite with corrected timeout.
