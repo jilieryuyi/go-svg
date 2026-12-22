@@ -2401,3 +2401,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 根因定位：`pushBackgroundScope` 的 restore 闭包仅在 `frame.release != nil` 时清空 `frame.surface`。Accumulate 帧不拥有 surface，因此退出时释放逻辑跳过，也遗留指向祖先/快照 surface 的借用指针。
 - 修复：无论帧是否拥有 surface，离开作用域时都清空本帧的 `surface` 引用；仅对拥有者执行 release。现有混合 Accumulate/New/Snapshot 顺序恢复测试覆盖该行为。
 - 代码提交：`63053dd67a0d45698fca0802f20d8b11dd86b387`。等待 CI 验证。
+
+
+### DEV-055 Accumulate Background 作用域延迟恢复回归（2026-12-22）
+
+- 在现有 `background_test.go` 增加 `TestAccumulateBackgroundRestoreWaitsForNestedNewScopeAndClearsBorrow`。
+- 覆盖 Accumulate 帧借用父 surface、子 New 帧活动时提前 restore 不得越栈、子帧退出后重试必须清除借用指针、重复 restore 不得弹出后续无关作用域，以及最终像素预算归零。
+- 未新增测试文件。测试尚待 CI 执行；未声称通过。
+- 测试提交：`684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`。
+- **状态：** 回归用例已提交；CI 待验证。DEV-054 生产修复仍待完整验证。
