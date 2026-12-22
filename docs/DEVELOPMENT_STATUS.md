@@ -1033,3 +1033,16 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - filter_test.go 新增 objectBoundingBox 嵌套 SVG 整数/浮点路径测试；并修正 userSpaceOnUse 测试，显式把平移放入调用矩阵，检查目标变换恰好应用一次。未新建测试文件。
 - 提交：生产修复 f846059（后续矩阵统一变更 1bfc64a）；回归测试 2dc08a2、2c592bc。注意：本轮 Go 测试未运行，当前本地 `$WORK` 磁盘空间错误仍未解除，测试运行验证 0%。CI 完全忽略。
 - 补充提交：`filter.go` 格式整理 `41f31ba`；对象边界回归测试的整数 resolver 调用矩阵修正为显式平移 `cc9313d`，确保测试输入与嵌套 SVG 调用矩阵契约一致。上述测试仍未运行。
+
+## DEV-206 — build failed 汇总缺少根因诊断（2026-12-22）
+
+- 当前 main HEAD：5bcff933003c2646c9e2205eae3c9455ecbeab23。本次日志只显示根包、cmd/pngdiff、cmd/svg2image 均 [build failed]，没有任何编译器首错、文件行号或磁盘写入错误详情。
+- 已核对 go.mod（Go 1.23.0）及两个命令入口。两个命令包依赖根模块；根包构建失败足以导致三个包一起失败。现有证据不能区分源码编译错误、工具链问题或磁盘空间问题，因此不猜测性修改生产代码/测试。
+- 请在失败机器保留以下输出：
+  ```powershell
+  go test . -run '^$' -count=1 2>&1
+  go test ./cmd/pngdiff ./cmd/svg2image -run '^$' -count=1 2>&1
+  ```
+  如第一条仍报临时 $WORK 写入空间不足，再按 DEV-193/199 检查 GOTMPDIR/GOCACHE 和对应磁盘剩余空间；若出现具体 Go 编译错误，则按文件/行号修复。
+- **进度**：静态核查 100%；编译根因定位 0%；源码修复 0%；本地编译/测试 0%；协议覆盖率不变。未声称测试通过。
+- CI 完全忽略。
