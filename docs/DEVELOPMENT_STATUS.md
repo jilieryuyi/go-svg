@@ -153,3 +153,11 @@ Last updated: 2026-12-22
 - Commits: `b417c8f` (turbulence implementation/validation), `23ccd6c` (Base64 fixture).
 - Static source review completed. Go tests were not executed in this environment; no pass is claimed. CI ignored.
 - DEV-078: implementation and fixture corrections 100%; focused and full runtime validation pending.
+
+## DEV-079 update — feImage custom-property scope and empty tile region (2026-12-22)
+- `filter.go`: same-document `feImage` fragment rendering now prepends a `cssCustomPropertyScope` whose host is the `feImage` primitive and whose target/instance roots delimit lookup inside the referenced subtree. Local custom properties within the referenced root still win; unrelated original-DOM ancestors outside that root no longer shadow host custom properties. Existing nested fallback scopes are retained.
+- `filter.go`: `floatBoundsOutwardRectUnclipped` now preserves degenerate axes instead of replacing any zero-width/height bounds with the origin rectangle. A zero-width declared region at x=4 with y=[2,6] remains (4,2)-(4,6), allowing named feTile inputs to retain their declared period origin.
+- Convolution timeout triage: the reported stack excerpt only shows the test starting at 0s when the package-wide 10-second alarm fires. No standalone convolution performance defect is established; no speculative kernel change made.
+- Commit: `d6e1ea8`.
+- Static source review completed. Go tests were not executed here; focused and full runtime validation pending. CI ignored.
+- DEV-079: implementation 100%; runtime validation pending.
