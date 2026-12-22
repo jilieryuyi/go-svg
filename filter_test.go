@@ -57990,8 +57990,8 @@ func TestConvolveMatrixKernelUnitLengthLatticeFractionalBounds(t *testing.T) {
 					x > float64(lattice.bounds.Max.X)+epsilon ||
 					y < float64(lattice.bounds.Min.Y)-epsilon ||
 					y > float64(lattice.bounds.Max.Y)+epsilon {
-					t.Fatalf("raster corner (%v,%v) maps outside lattice bounds %v: (%v,%v)",
-						corner[0], corner[1], lattice.bounds, x, y)
+					t.Fatalf("raster corner (%v,%v) maps outside lattice bounds %v: (%v,%v); rasterToLattice=%+v latticeToRaster=%+v",
+						corner[0], corner[1], lattice.bounds, x, y, lattice.rasterToLattice, lattice.latticeToRaster)
 				}
 			}
 		})
