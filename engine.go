@@ -11919,6 +11919,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			// referenced paint together. Match renderNodeContent's composition:
 			// parent matrix, element transform, then use geometry translation.
 			targetStyle := styleForWithBudget(n, parent, budget)
+			selectedXHeight, xHeightErr := svgComputedFontXHeight(targetStyle, budget)
+			if xHeightErr != nil { return xHeightErr }
+			targetStyle.xHeight = selectedXHeight
 			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
 				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
 				rootComputedFontSizeWithBudget(n, budget), budget, parent, floatBounds{}, false)
@@ -11926,13 +11929,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			clipBase, transformErr = multiplyFiniteMatrices(m, targetTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			if n.name == "use" {
-				useX := svgViewportCoordinate(svgUseGeometryAttribute(n, "x"), 0,
-					parentViewportWidth, svgViewportOriginX(budget), targetStyle.fontSize,
+				usePlacement, placementErr := svgUsePlacementWithViewportOrigin(n,
+					parentViewportWidth, parentViewportHeight, svgViewportOriginX(budget),
+					svgViewportOriginY(budget), targetStyle.fontSize,
 					rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
-				useY := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0,
-					parentViewportHeight, svgViewportOriginY(budget), targetStyle.fontSize,
-					rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
-				usePlacement := matrix{a: 1, d: 1, e: useX, f: useY}
+				if placementErr != nil { return placementErr }
 				clipBase, transformErr = multiplyFiniteMatrices(clipBase, usePlacement)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			}
@@ -13152,6 +13153,21 @@ func svgUseGeometryAttribute(n *svgNode, key string) string {
 // for a <use> host. It is composed after the host's transform list and is
 // shared by host graphical effects that use the referencing element's
 // user-space coordinate system.
+// svgUsePlacementWithViewportOrigin resolves the <use> x/y translation in
+// the same viewport coordinate frame for normal instance rendering and
+// host clip-path construction.
+func svgUsePlacementWithViewportOrigin(n *svgNode, viewportWidth, viewportHeight, originX, originY,
+	fontSize, rootFontSize, xHeight float64) (matrix, error) {
+	if n == nil || n.name != "use" { return identity(), nil }
+	x := svgViewportCoordinate(svgUseGeometryAttribute(n, "x"), 0,
+		viewportWidth, originX, fontSize, rootFontSize, xHeight)
+	y := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0,
+		viewportHeight, originY, fontSize, rootFontSize, xHeight)
+	placement := matrix{a: 1, d: 1, e: x, f: y}
+	if !placement.finite() { return matrix{}, fmt.Errorf("%w: non-finite use x/y translation", ErrUnsupportedTransform) }
+	return placement, nil
+}
+
 func svgUseSupplementalTransform(n *svgNode, viewportWidth, viewportHeight float64,
 	fontSize, rootFontSize, xHeight float64) (matrix, error) {
 	if n == nil || n.name != "use" {
@@ -13918,9 +13934,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
-			useX := svgViewportCoordinate(svgUseGeometryAttribute(n, "x"), 0, parentViewportWidth, budget.viewportOriginX, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight)
-			useY := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0, parentViewportHeight, budget.viewportOriginY, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight)
-			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:useX,f:useY});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
+			usePlacement, placementErr := svgUsePlacementWithViewportOrigin(n,
+				parentViewportWidth, parentViewportHeight, budget.viewportOriginX, budget.viewportOriginY,
+				s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.xHeight)
+			if placementErr != nil { return placementErr }
+			useMatrix,composeErr:=multiplyFiniteMatrices(m,usePlacement);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 			// A use instance is a reference to the target, not a direct rendering
 			// of the referenced element. SVG 2 explicitly says conditional
 			// processing does not prevent successful referencing via use. Remove
