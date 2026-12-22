@@ -365,7 +365,7 @@ func TestActiveSVGReferenceDepthCombinesVisibleStacksAndHiddenScopes(t *testing.
 		filter     int
 		pattern    int
 		active     int
-		want       int64
+		want       int
 	}{
 		{
 			name: "visible per-kind stacks exceed mirrored budget counter",
