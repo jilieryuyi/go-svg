@@ -4974,3 +4974,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：`f58e708b`（统一 filter region 与 Symbol viewBox）、`c6e99304`（统一 Lighting primitive region）。
 - 验证状态：静态检查，未执行 go test；CI 忽略。
 - 计划状态：两个测试对照夹具校准已提交，待运行时验证；ConvolveMatrix 单测独立性能验证待完成。
+
+## 2026-12-22 — DEV-106：隔离旋转 filterRes 区域 AABB 外的边缘采样
+
+- 复核 `resampleFilterSurfaceToDevice`：`userBounds` 只表示变换后 filter region 的设备空间整数 AABB；旋转/剪切时，AABB 比实际滤镜区域平行四边形更大。
+- 原实现对 AABB 内所有像素执行 raster 边缘夹取，可能将滤镜区域边缘像素扩散到真实变换区域之外。
+- 修复：将采样坐标映射回 filterRes raster 后，先检查是否处于 raster edge-coordinate domain 内；超出真实区域的采样保持透明，半像素边缘足迹内仍保留原边缘夹取。
+- 在既有 `filter_test.go` 追加 `TestSVGFilterResDeviceResamplingDoesNotLeakOutsideTransformedRegion`，覆盖旋转映射下 AABB 内真实区域外的透明约束。
+- 本轮仅完成静态源码修改与测试编写，未运行 Go 测试；不宣称通过。CI 完全忽略。
+- 计划状态：实现 100%；集中回归编写 100%；聚焦运行时验证 0%；全量验证 0%；规范/参考渲染验收 0%；不提升协议覆盖率。
