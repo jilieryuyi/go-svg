@@ -130,7 +130,7 @@ func validateEmbeddedSVGDocumentDataURI(uri string) error {
 	if mediaType != "image/svg+xml" {
 		return fmt.Errorf("embedded SVG data URI has MIME type %q, want image/svg+xml", mediaType)
 	}
-	if strings.ContainsAny(payload, "\\r\\n") {
+	if strings.ContainsAny(payload, "\r\n") {
 		return errors.New("invalid embedded SVG data URI: line breaks are not permitted")
 	}
 	var raw []byte
@@ -402,9 +402,27 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 	}
 	// Rasterize at a bounded working resolution. Expanded content changes
 	// allocation dimensions, never the source's intrinsic sizing ratio.
-	const maxSide = 1024
+	// Oversample the requested display size, but avoid a megapixel render
+	// when the caller has no concrete target dimensions (for example, a
+	// standalone decode used by a filter primitive).
+	maxSide := 256
+	if targetWidth > 0 && targetHeight > 0 &&
+		finiteMatrixValue(targetWidth) && finiteMatrixValue(targetHeight) {
+		targetSide := math.Ceil(math.Max(targetWidth, targetHeight) * 2)
+		if targetSide < 64 {
+			targetSide = 64
+		}
+		if targetSide > 1024 {
+			targetSide = 1024
+		}
+		maxSide = int(targetSide)
+	}
 	rasterWidth, rasterHeight := maxSide, maxSide
-	if rasterRatio >= 1 { rasterHeight = max(1, int(math.Round(float64(maxSide)/rasterRatio))) } else { rasterWidth = max(1, int(math.Round(float64(maxSide)*rasterRatio))) }
+	if rasterRatio >= 1 {
+		rasterHeight = max(1, int(math.Round(float64(maxSide)/rasterRatio)))
+	} else {
+		rasterWidth = max(1, int(math.Round(float64(maxSide)*rasterRatio)))
+	}
 	if int64(rasterWidth) > maxTemporarySurfacePixels/int64(rasterHeight) { return nil, nil, ErrTemporaryPixelLimit }
 	releasePixels, err := budget.reservePixels(int64(rasterWidth)*int64(rasterHeight))
 	if err != nil { return nil, nil, fmt.Errorf("embedded SVG raster exceeds temporary pixel budget: %w", err) }
