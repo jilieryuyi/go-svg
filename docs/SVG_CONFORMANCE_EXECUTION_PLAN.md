@@ -1956,7 +1956,7 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Status: source re-read and static anchors checked; runtime tests not available in this environment. The 367 reported failures are not claimed fixed. CI remains ignored.
 - Next: rerun the exact full test command. If the alternating-chain test still times out, use the complete timeout goroutine stack to identify whether the remaining cost is in renderNode resource bounds, filter rasterization, or Pattern preflight; do not weaken the shared reference-depth limit.
 
-## DEV-067 — Enforce foreignObject namespace in geometry preflight and tighten the alternating-chain regression (2026-12-22)
+## DEV-069 — Enforce foreignObject namespace in geometry preflight and tighten the alternating-chain regression (2026-12-22)
 
 - The previous foreignObject fix covered the dedicated layout helper and paint entry, but nodeGeometryBoundsWithStyle still grouped foreignObject with rect and treated it as an ordinary rectangle. A use target can be rejected during bounds preflight before renderNodeContent is entered. Split foreignObject from rect in the bounds switch and return ErrUnsupportedElement for namespace-less or foreign-namespace nodes before reading geometry. Added a grouped regression assertion that walks a g target through nodeGeometryBoundsWithStyle.
 - Contextual Pattern failure accounting now preserves ErrDocumentTooComplex even when a depth-exhausted call also fails the initial tile-context validity check. The shared-depth cause is recorded at that early boundary; generic notePatternContextFailure remains neutral so ordinary cyclic/invalid Pattern fallbacks are not globally reclassified as document complexity errors.
