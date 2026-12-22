@@ -5621,3 +5621,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Updated filter_lighting_geometry.go: for a transform with a non-zero off-diagonal component, any clipped 3×3 neighborhood uses the existing least-squares fit over its actual valid taps. Interior affine samples and axis-aligned edge tables remain unchanged.
 - Existing TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges remains the focused regression in filter_test.go.
 - Status: source change committed; gofmt/compile/targeted tests not run locally. Convolve anisotropic filterRes and affine timeout remain open. CI ignored.
+
+
+## 2026-12-22 — DEV-212/213：convolve filterRes 与 affine timeout 继续诊断
+
+- For the anisotropic filterRes/KUL failure, traced the full static transform and sampling chain but did not identify the first stage that turns the expected source sample transparent. Candidate stages are lattice bounds/edge coverage, primitive-subregion clipping, output restoration, and final raster-to-device sampling. No speculative production change was made.
+- Next: add a focused staged regression in the existing filter_test.go, asserting lattice transforms/bounds, source device sample mapping, convolution output, and restored raster pixels. Fix only the first proven divergent stage.
+- The 10s timeout is the package-wide testing deadline; the supplied truncated stack has no active renderer frames. Request independent execution of the affine test with `-timeout 120s` and full stack if it still times out.
+- DEV-211 affine Lighting edge-fit change is committed; runtime validation remains pending. CI/Actions ignored.
