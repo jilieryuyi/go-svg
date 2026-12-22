@@ -3136,6 +3136,10 @@ func TestSVG11GeometryAttributesDoNotUseSVG2CSSGeometryProperties(t *testing.T) 
 		{name: "rect ry", node: &svgNode{name: "rect", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "ry"},
 		{name: "rect x", node: &svgNode{name: "rect", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "x"},
 		{name: "rect width", node: &svgNode{name: "rect", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "width"},
+		{name: "line x1", node: &svgNode{name: "line", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "x1"},
+		{name: "line y1", node: &svgNode{name: "line", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "y1"},
+		{name: "line x2", node: &svgNode{name: "line", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "x2"},
+		{name: "line y2", node: &svgNode{name: "line", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion11}, key: "y2"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if svgGeometryCSSPropertyApplies(tc.node, tc.key) {
@@ -3180,4 +3184,18 @@ func TestSVG11GeometryAttributesDoNotUseSVG2CSSGeometryProperties(t *testing.T) 
 	assertSame("SVG 1.1 ellipse XML rx/ry survive CSS",
 		render(`<ellipse cx="16" cy="16" rx="10" ry="7" style="rx:2px;ry:2px" fill="red"/>`),
 		render(`<ellipse cx="16" cy="16" rx="10" ry="7" fill="red"/>`))
+	assertSame("SVG 1.1 line XML endpoints survive CSS",
+		render(`<line x1="4" y1="5" x2="28" y2="25" style="x1:28px;y1:5px;x2:4px;y2:25px" stroke="red" stroke-width="2"/>`),
+		render(`<line x1="4" y1="5" x2="28" y2="25" stroke="red" stroke-width="2"/>`))
+
+	renderSVG2 := func(markup string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">` + markup + `</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32, SVGVersion: SVGVersion2})
+		if err != nil { t.Fatalf("Render SVG 2: %v", err) }
+		return img
+	}
+	assertSame("SVG 2 line CSS endpoints override XML attributes",
+		renderSVG2(`<line x1="4" y1="5" x2="28" y2="5" style="x1:4px;y1:5px;x2:4px;y2:25px" stroke="red" stroke-width="2"/>`),
+		renderSVG2(`<line x1="4" y1="5" x2="4" y2="25" stroke="red" stroke-width="2"/>`))
 }
