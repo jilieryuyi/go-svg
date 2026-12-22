@@ -43224,8 +43224,8 @@ func TestSVGFilterGaussianBlurContributionCrossesMaskRegionBoundary(t *testing.T
 
 
 // L728: Filter output must be attenuated by the selected Mask interpretation.
-// The same mid-gray mask is ~50% coverage in alpha mode, but its linear-light
-// relative luminance is substantially lower in luminance mode.
+// Half-opacity mid-gray has alpha coverage near 50%; its linear-light relative
+// luminance further reduces coverage in luminance mode.
 func TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance(t *testing.T) {
 	cases := []struct {
 		name string
@@ -43234,7 +43234,7 @@ func TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance(t *testing.T) {
 		maxAlpha uint8
 	}{
 		{name: "alpha", maskType: "alpha", minAlpha: 120, maxAlpha: 136},
-		{name: "luminance", maskType: "luminance", minAlpha: 45, maxAlpha: 66},
+		{name: "luminance", maskType: "luminance", minAlpha: 24, maxAlpha: 32},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -43245,7 +43245,7 @@ func TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance(t *testing.T) {
 					</filter>
 					<mask id="m" mask-type="` + tc.maskType + `"
 						maskUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
-						<rect width="8" height="8" fill="#808080"/>
+						<rect width="8" height="8" fill="#808080" opacity="0.5"/>
 					</mask>
 				</defs>
 				<rect x="2" y="2" width="4" height="4" fill="blue"
