@@ -2849,3 +2849,17 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Acceptance rule for this workstream: cycle targets fail closed without poisoning later independent siblings; the shared reference budget accepts the exact inclusive limit and rejects the first excess reference with `ErrDocumentTooComplex`; all per-render recursion scopes and temporary-surface reservations unwind on success and failure.
 - Validation policy for this project increment: ignore GitHub Actions/CI results as requested. Do not report tests as passing unless they were actually executed locally; source inspection and authored tests remain separately labelled.
 - Overall SVG protocol conformance remains open; no global coverage percentage is claimed.
+
+
+## L2548 — Nested SVG viewport / ClipPath composition regression (2026-12-22)
+
+- Triggering regressions: `TestClipPathDefaultTransformBoxUsesNonzeroViewBoxOrigin`, `TestNestedSVGOverflowClipComposesWithAncestorTransformAndChildClipPath`, and timeout in `TestNestedSVGViewportOverflowIntersectsClipPathOnNestedSVG`.
+- Files traced: `engine_viewport_test.go`, `engine.go`, `transform.go`. The transform reference-box implementation uses the active viewBox rectangle when present and the viewport origin/extent fallback otherwise. Nested SVG rendering separately composes the node transform, viewBox mapping, viewport overflow compositor, and clipPath wrapper.
+- Important finding: the reported failures cross two coordinate spaces (physical nested viewport in parent user space and clip geometry in the nested SVG user space). The current source has separate `clipTransform` and `userTransform` paths; the flattened-raster mismatches indicate that their mapping/composition needs a focused audit. The timeout stack in the user's report is truncated before the recursive call chain, so the exact loop has not yet been proven.
+- Plan:
+  1. Reproduce each of the three cases independently and capture the complete timeout stack. Status: in progress; source/tests inspected, runtime reproduction unavailable in this GitHub-only session. Progress: 30%.
+  2. Trace viewBox origin propagation through `temporarySurfaceBudget.pushViewport`, `nodeTransformWithContext`, and `nestedSVGViewportMatrixWithParentOrigin`; identify any double application or missing parent-origin translation. Status: in progress. Progress: 25%.
+  3. Trace ClipPath wrapper re-entry and nested viewport compositing to identify the timeout recursion edge. Status: pending. Progress: 0%.
+  4. Make a minimal fix in `engine.go` or `transform.go` only after the coordinate/recursion defect is demonstrated. Status: pending. Progress: 0%.
+  5. Keep all related regressions grouped in `engine_viewport_test.go`; add exact pixel/coordinate assertions and a bounded timeout regression. Status: pending. Progress: 0%.
+- Do not treat CI status as a blocker or as evidence. No test pass is claimed; this session did not execute Go tests.
