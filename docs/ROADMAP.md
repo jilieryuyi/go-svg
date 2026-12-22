@@ -2429,3 +2429,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Runs #19302 and #19305 were cancelled before validating their respective newer code heads. Run #19303 is queued for an older SHA. None is a pass for current code.
 - Do not advance SVG protocol coverage or mark these work items accepted until the latest code head completes `go test ./...` and `go vet ./...`; inspect the uploaded diagnostics for any runtime failures and fix them without weakening assertions.
 - While CI is queued, continue independent normative SVG 1.1 / Filter Effects clause work. Keep the Background/filterRes, nested feImage/Pattern isolation, Clip/Use, and XML parsing failure clusters as separate root-cause work items; do not attribute the broad historical failures to DEV-054/055 without exact-head evidence.
+
+
+### DEV-056 — CI 队列与 Filter profile 一致性审计（2026-12-22）
+
+- **状态：** CI 仍待执行；规范审计进行中；无覆盖率变更。
+- Run #19306 对应代码 SHA `684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`，状态 `pending` 且无 job；Run #19303 为 `queued`。最近 100 条 main workflow runs 未发现正在执行的 job。Pending/queued/cancelled 均不计为通过。
+- 对 `feConvolveMatrix` 的校验与实际执行显式使用 SVG profile；反向依赖区域分析中的解析调用仍使用默认 SVG 2 profile。公开渲染入口当前先做 profile-aware 校验，尚未证实其会改变有效输入的最终行为，因此先作为一致性风险审计，不直接修改。
+- 已有 parser 测试覆盖 order、kernelMatrix、divisor、target、edgeMode、preserveAlpha、kernelUnitLength；避免重复增加测试。
+- **下一步：** 取得 #19306/#19303 运行结果；追踪 profile 从 render budget 到依赖规划 helper 的可达路径；确认缺陷后在现有 `filter_test.go` 添加双版本回归，再修复实现。DEV-054/055 仍待精确 SHA 的 `go test ./...` 与 `go vet ./...` 通过后验收。
