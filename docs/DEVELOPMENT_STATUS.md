@@ -1464,3 +1464,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
   3. The second mixed-unit sibling's objectBoundingBox clip ends before the center of pixel x=26; x=25 is the in-bounds sample. Updated the visible assertion from x=26 to x=25 without changing render output expectations.
 - Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code changed in this round; no new test file added.
 - Verification pending: no local checkout / Go runtime execution available in this session. Run the three named tests first, then the complete suite on this commit. CI ignored. DEV-244 is not complete until test output confirms the fixture corrections and reveals any remaining production failures.
+
+
+### DEV-244 follow-up — stale test output detected (2026-12-23)
+
+- A repeated report still shows the pre-fix values `x=26` for the second sibling assertion and an opaque reference pixel at `(12,2)` for the child/host intersection. Current main's `use_test.go` has `x=25` and a pre-intersection rectangle width of 4, so those two reported observations cannot have come from the currently committed fixture contents.
+- The first test's generic zero-visible-pixels message can still occur with either fixture version; its runtime status is unresolved. No production edit is justified until the user runs the focused tests against the verified main HEAD.
+- Current main HEAD: `fd7ca551245b36ebd6becf77480374b1927776c0`; test file blob: `7f25708d666096cce8061c4be89c6a82ea930554`. Required next evidence: `git rev-parse HEAD`, then focused test output after `git pull --ff-only origin main`. Do not mark DEV-244 complete.
