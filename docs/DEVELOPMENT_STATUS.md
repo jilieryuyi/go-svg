@@ -1062,3 +1062,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 当前远端源码复核与问题分类完成；本地仓库版本、磁盘空间恢复、编译和测试均未验证。没有将任何测试标记为通过，协议覆盖率不变。
 - 建议测试机先 `git status -sb`、`git log -1 --oneline`，确认在 main 并 `git pull --ff-only origin main`；再检查 `filter.go` 对应代码。之后检查 `go env GOCACHE GOTMPDIR`、`[IO.Path]::GetTempPath()` 与 `Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free`，释放系统盘空间或把 `GOTMPDIR`/`GOCACHE` 指向空间充足的磁盘。
 - CI 完全忽略。
+
+## DEV-209 — Go 编译临时工作目录空间耗尽（2026-12-22）
+
+- 最新错误为 `compile: writing output: write $WORK\\b001\\_pkg_.a: There is not enough space on the disk.`。这明确是 Go 编译器写临时构建产物时所在卷空间耗尽，不是源码语法或测试断言错误。
+- 本轮不改生产源码、不删测试、不降低断言。应在 Windows 测试机检查 `go env GOTMPDIR GOCACHE`、`[IO.Path]::GetTempPath()` 和文件系统卷剩余空间；将 `GOTMPDIR` 指向空间充足的磁盘。`-p 1` 可降低并行编译造成的临时空间峰值，但不能替代释放/扩充磁盘空间。
+- 建议先执行 `go test -p 1 . -run '^$' -count=1`，再执行 `go test -p 1 ./... -count=1 -v -timeout 10m`。
+- **进度**：故障分类 100%；无需源码变更；磁盘空间恢复 0%；编译/测试验证 0%；协议覆盖率不变。CI 完全忽略。
