@@ -1,3 +1,10 @@
+## Follow-up — lighting regression repair (2026-12-22)
+
+- Updated existing `filter_test.go` only. Diffuse Lighting's non-uniform-height fixture now uses explicit adjacent opacity columns; rotated and sheared Specular Lighting assertions use the normative `alpha = max(R,G,B)` output rule.
+- **Progress:** regression fixture/assertion repair authored; runtime verification 0%, independent renderer verification 0%, acceptance remains open. No global protocol percentage is advanced.
+- **Timeout triage:** the supplied stack contains the package-wide testing alarm but no active renderer frame. Do not infer a sheared-clip infinite loop from the abbreviated stack. The 10-second command deadline may expire cumulatively in the very large package suite; isolate the named subtest with a longer local deadline and capture the full stack before optimizing production code.
+- **Next:** execute focused Diffuse/Specular tests locally; if the opacity-column case remains uniform, inspect SourceGraphic alpha, lattice resampling and per-pixel normals with targeted diagnostics. Keep all regressions in `filter_test.go`.
+
 # SVG Conformance Execution Plan
 
 > Companion execution tracker for [SVG_CONFORMANCE_PLAN.md](SVG_CONFORMANCE_PLAN.md) and [SVG_PROTOCOL_COVERAGE.md](SVG_PROTOCOL_COVERAGE.md). Updated incrementally on `main`; this file records actionable checkpoints without duplicating the clause-level inventory.
