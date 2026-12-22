@@ -1005,3 +1005,8 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 现有 `pattern_test.go` 已覆盖深度 helper 边界、Use 精确边界/越界、混合 Use + paint-server 依赖的定义顺序差异及传递依赖；测试文件分组符合要求。
 - 本轮静态审计未发现可证实的缺陷，不做猜测性生产代码修改，不重复增加相似测试。源码审计 100%；本地测试运行 0%；SVG 协议覆盖率不变。
 - 下一执行切片：Filter Effects SVG 1.1 条款矩阵，重点核查 input/result、primitive subregion、颜色空间和无效值语义。相关测试只追加到 `filter_test.go`。磁盘环境恢复后再执行定向与全量测试；CI 完全忽略。
+## DEV-201 — Filter 输入依赖图与 primitive subregion 双路径审计（2026-12-22）
+
+- 已对照依赖计划、primary primitive 索引、初始命名输入验证、运行时 lookup，以及整数/浮点 primitive 输入区域计算。当前有效 primitive 索引过滤规则一致；CURRENT、内建输入、命名 result、未解析/前向引用回退和空区域处理在两套区域路径中一致。
+- filterRes 适配层通过统一的 `filterPrimitiveInputRegion` 规则计算 invocation raster 输入区域；没有发现应通过源码改动修复的语义分叉。
+- 本轮只完成静态审计，无生产代码/测试代码改动；本地 Go 测试仍因 `$WORK` 所在卷空间不足而无法执行，运行验证 0%，不增加协议覆盖率。下一项审计显式 primitive subregion 在 filterRes 与仿射变换组合下的规范边界。CI 完全忽略。
