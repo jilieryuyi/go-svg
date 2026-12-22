@@ -12041,6 +12041,10 @@ func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, 
 	// Surfaces normally share bounds, but keep compositing safe for callers
 	// that provide offset or partially overlapping image rectangles.
 	bounds := dst.Bounds().Intersect(layer.Bounds())
+	insideViewport := func(deviceX, deviceY float64) bool {
+		ux, uy, valid := inverse.point(transform, deviceX, deviceY)
+		return valid && ux >= x && ux < x+width && uy >= y && uy < y+height
+	}
 	// Supersample the physical viewport boundary so fractional x/y/width/
 	// height and transformed edges contribute partial pixel coverage instead
 	// of a binary pixel-center decision.
@@ -12060,22 +12064,18 @@ func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, 
 			// all four device-pixel corners inside the viewport prove complete
 			// pixel coverage. Avoid the sixteen-point boundary supersample for
 			// those interior pixels; retain the full grid for edge intersections.
-			inside := func(deviceX, deviceY float64) bool {
-				ux, uy, valid := inverse.point(transform, deviceX, deviceY)
-				return valid && ux >= x && ux < x+width && uy >= y && uy < y+height
-			}
 			covered := 0
-			if inside(float64(px), float64(py)) &&
-				inside(float64(px+1), float64(py)) &&
-				inside(float64(px), float64(py+1)) &&
-				inside(float64(px+1), float64(py+1)) {
+			if insideViewport(float64(px), float64(py)) &&
+				insideViewport(float64(px+1), float64(py)) &&
+				insideViewport(float64(px), float64(py+1)) &&
+				insideViewport(float64(px+1), float64(py+1)) {
 				covered = sampleCount
 			} else {
 				for sy := 0; sy < samplesPerAxis; sy++ {
 					for sx := 0; sx < samplesPerAxis; sx++ {
 						deviceX := float64(px) + (float64(sx)+0.5)/samplesPerAxis
 						deviceY := float64(py) + (float64(sy)+0.5)/samplesPerAxis
-						if inside(deviceX, deviceY) {
+						if insideViewport(deviceX, deviceY) {
 							covered++
 						}
 					}
