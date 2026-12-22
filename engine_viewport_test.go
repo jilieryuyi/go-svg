@@ -7437,7 +7437,22 @@ func TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter(t *testi
 	overflowing := render("-20", "50")
 	preClipped := render("-10", "30")
 	if !bytes.Equal(overflowing.Pix, preClipped.Pix) {
-		t.Fatal("CSS transform-box/view-box clip was not applied to nested SVG content before ancestor filter input")
+		firstX, firstY := -1, -1
+		minX, minY := imgBoundsMaxInt(), imgBoundsMaxInt()
+		maxX, maxY, different := -1, -1, 0
+		for y := 0; y < overflowing.Bounds().Dy(); y++ {
+			for x := 0; x < overflowing.Bounds().Dx(); x++ {
+				a, b := overflowing.RGBAAt(x, y), preClipped.RGBAAt(x, y)
+				if a == b { continue }
+				if firstX < 0 { firstX, firstY = x, y }
+				different++
+				if x < minX { minX = x }; if y < minY { minY = y }
+				if x > maxX { maxX = x }; if y > maxY { maxY = y }
+			}
+		}
+		t.Fatalf("CSS transform-box/view-box clip differs before ancestor filter: %d pixels, bounds=(%d,%d)-(%d,%d), first=(%d,%d) overflowing=%#v preClipped=%#v",
+			different, minX, minY, maxX, maxY, firstX, firstY,
+			overflowing.RGBAAt(firstX, firstY), preClipped.RGBAAt(firstX, firstY))
 	}
 }
 
