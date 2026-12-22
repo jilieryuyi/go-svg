@@ -17437,3 +17437,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Contextual Pattern shared-depth test now reaches the intended guard with a valid Pattern fixture.
 - Pattern dependency traversal is bounded against repeated depth-limited suffix retries. Actual references to definitions rejected by the shared depth limit propagate ErrDocumentTooComplex; unused definitions do not.
 - Status: implementation and grouped regression fixture committed; runtime verification pending. No overall SVG protocol coverage percentage change.
+
+## DEV-066 — Error propagation through bounds preflight and Pattern depth efficiency (2026-12-22)
+
+- foreignObject geometry preflight and rendering now return the same typed unsupported-element error.
+- Contextual Pattern exact-boundary depth failures are recorded before cache-key validation.
+- Pattern dependency depth memoization now covers rejected definitions, avoiding repeated traversal of known over-depth suffixes without changing the shared limit.
+- Status: implementation committed, runtime verification pending; no overall SVG protocol coverage percentage change.
