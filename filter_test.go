@@ -65267,3 +65267,44 @@ func TestConvolveKernelUnitLengthIdentityRasterBasisPreservesPixelCenterPhase(t 
 	}
 }
 
+
+
+// TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite isolates
+// the SourceGraphic raster, zero-scale displacement sampler, and final device
+// compositor from applySVGFilter's invocation/region orchestration.
+func TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	budget := &temporarySurfaceBudget{
+		viewportWidth:  2,
+		viewportHeight: 2,
+		filterStack:    make(map[string]bool),
+	}
+	ids := make(map[string]*svgNode)
+	source := image.NewRGBA(bounds)
+	if err := renderNode(source, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget); err != nil {
+		t.Fatalf("render SourceGraphic directly: %v", err)
+	}
+	if got := source.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("direct SourceGraphic pixel = %#v, want opaque red", got)
+	}
+
+	output := image.NewRGBA(bounds)
+	displacementMapRGBAWithTransform(output, source, source, 0, identity(), 0, 1)
+	if got := output.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("zero-scale displacement output pixel = %#v, want opaque red", got)
+	}
+
+	dst := image.NewRGBA(bounds)
+	dst.SetRGBA(0, 0, color.RGBA{B: 71, A: 255})
+	compositeSVGFilterDeviceSurface(dst, output, bounds, 1, nil)
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("direct device composite pixel = %#v, want opaque red", got)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("direct stage test unexpectedly allocated temporary pixels: %d", budget.usedPixels)
+	}
+}
