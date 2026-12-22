@@ -44,3 +44,11 @@ Last updated: 2026-12-22
 - Development plan refresh: `40a7c86f0fa144b0151669a2499ea56f92d636cd`.
 - Coverage inventory policy refresh: `a55680a03be2deeef02fc915c93550dac3b834ee`.
 - This status file is a planning/status artifact; no production implementation was changed in these documentation commits.
+
+
+## DEV-068 update — 2026-12-22
+- Fixed unstable cyclic vertex ordering from coincident foreignObject viewport/legacy clip rectangle edges. Final clipped polygon now preserves the viewport winding and starts at the topmost/leftmost vertex; pixel geometry is unchanged.
+- Added normalization regression coverage to the existing `engine_viewport_test.go`; no new test file.
+- Commits: production `d73b3c0`; tests `5478920`, `6304708`; plan update `89f4f42`.
+- The reported `-timeout 10s` is a package-wide test-binary deadline. A timeout while the root viewBox subtest is active does not prove that subtest is intrinsically stuck. Run it separately with 30s, then run the full suite with a realistic total timeout such as 2m.
+- Local execution was not performed in this environment. No claim of passing tests is made. CI remains completely ignored as requested.
