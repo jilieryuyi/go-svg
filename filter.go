@@ -2084,6 +2084,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				// ancestry and stop at targetRoot during custom-property lookup.
 				clone := cloneSVGFilterReferenceSubtree(target, nil, make(map[*svgNode]*svgNode))
 				clone.selectorName = target.name
+				attachSVGFilterReferenceSelectorContext(clone, target)
 				if target.name == "symbol" {
 					clone.name = "svg"
 				}
@@ -5451,6 +5452,31 @@ func writeConvolvePixel(dst, src *image.RGBA, x, y int, sums [4]float64, divisor
 // cloneSVGFilterReferenceSubtree creates an isolated instance tree for feImage.
 // A shallow root copy is insufficient: original descendants retain parent links
 // into the source document and can inherit declarations from unrelated ancestors.
+// attachSVGFilterReferenceSelectorContext retains the referenced node's
+// original ancestor/sibling relationships for CSS selector matching. The
+// copied ancestry is structural only: the instance root's computed style is
+// still inherited from the feImage host, not from those source ancestors.
+func attachSVGFilterReferenceSelectorContext(instance, source *svgNode) {
+	if instance == nil || source == nil {
+		return
+	}
+	instance.styleInheritanceBoundary = true
+	originalChild, instanceChild := source, instance
+	for ancestor := source.parent; ancestor != nil; ancestor = ancestor.parent {
+		context := *ancestor
+		context.children = append([]*svgNode(nil), ancestor.children...)
+		for i, child := range context.children {
+			if child == originalChild {
+				context.children[i] = instanceChild
+				break
+			}
+		}
+		context.parent = nil
+		instanceChild.parent = &context
+		originalChild, instanceChild = ancestor, &context
+	}
+}
+
 func cloneSVGFilterReferenceSubtree(source, parent *svgNode, clones map[*svgNode]*svgNode) *svgNode {
 	if source == nil {
 		return nil
