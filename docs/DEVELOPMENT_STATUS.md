@@ -1499,3 +1499,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 提交：`96e47900f4cd31d069b9dad5bd393c7df8566e04`。
 - 验证：源码与坐标关系静态审查完成；Go 编译、定向测试、全量测试均未在本环境执行。不得标记测试通过或增加协议覆盖率。CI 忽略。
 - 下一步：在 go-svg 根目录核对 `git rev-parse HEAD` 与 `go list -m`，运行 `go test . -run '^TestUseCircularClipPathReferencesAreIgnored$' -count=1 -v`；通过后运行相邻 ClipPath/use 循环测试，再执行串行全量测试。
+
+
+## DEV-247 / DEV-248 — ClipPath cycle and indirect-use failures（2026-12-23）
+
+- DEV-247 已修改 `engine.go`：在处理 ClipPath 资源自身的 `clip-path` 时，若该资源边指向当前 `clipStack` 中已激活的 ClipPath，则跳过这条循环边，不再递归创建合成 group；保留当前资源已经生成的子几何 mask。这样 self-cycle 保留自身几何，mutual-cycle 保留 A 与 B 的有效交集，只忽略 B→A 的回边。
+- DEV-247 提交：`acae5fb1d628445031310afe9088588f5bb12812`。
+- DEV-248 已静态确认：当前 `renderNode` 在资源深度预检、几何预检和 mask 光栅化之前，已检查非隐藏的直接 `<use>` 子节点；若目标不是 path/text/basic shape，则应忽略整个 ClipPath 并继续渲染宿主元素。
+- 用户提供的 indirect-use 错误文本并未出现在当前 `engine.go` 的该校验路径中；需要用精确 `main` HEAD 重跑并定位完整错误来源，暂不盲目放宽校验。
+- 当前未执行 Go 编译、定向测试或全量测试；本轮不宣称 2092 个失败已全部解决，不增加协议覆盖率。CI 忽略。
+- 下一步：在用户实际测试目录核对 `git rev-parse HEAD` 与 `go list -m`；运行 `go test . -run '^(TestUseCircularClipPathReferencesAreIgnored|TestUseClipPathRejectsIndirectUseReferences)$' -count=1 -v`，收集完整错误后继续修复。
