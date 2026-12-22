@@ -999,3 +999,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 推荐验证命令：`go test -p 1 ./... -count=1 -v -timeout 10m`。原命令的 10s 总超时不适合作为本仓库全量构建/测试的验收超时。
 - **进度**：故障分类 100%；本地磁盘诊断 0%；目录迁移 0%；编译/测试执行 0%。没有声称测试通过，也不增加 SVG 协议覆盖率。
 - **CI**：完全忽略。
+## DEV-200 — Pattern / Use 混合引用深度静态审计（2026-12-22）
+
+- 复核 `pattern.go`：Pattern 和 `<use>` 递归共用 `dependencyDepth`；成功 Pattern 缓存记录 `maximumDepth - dependencyDepth`，复用时把当前路径深度与缓存的最大后代深度合并校验；超深定义通过 `depthLimitedAt` 避免同深度/更深路径重复扫描。
+- 现有 `pattern_test.go` 已覆盖深度 helper 边界、Use 精确边界/越界、混合 Use + paint-server 依赖的定义顺序差异及传递依赖；测试文件分组符合要求。
+- 本轮静态审计未发现可证实的缺陷，不做猜测性生产代码修改，不重复增加相似测试。源码审计 100%；本地测试运行 0%；SVG 协议覆盖率不变。
+- 下一执行切片：Filter Effects SVG 1.1 条款矩阵，重点核查 input/result、primitive subregion、颜色空间和无效值语义。相关测试只追加到 `filter_test.go`。磁盘环境恢复后再执行定向与全量测试；CI 完全忽略。
