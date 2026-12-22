@@ -2473,14 +2473,30 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
 				return fmt.Errorf("SVG filter offset exceeds viewport limit")
 			}
-			// color-interpolation-filters does not affect feOffset. In
-				// particular, fractional sampling must not be gamma-converted:
-				// offset is a geometric resampling operation, not a color operation.
+			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
+			if colorErr != nil { return colorErr }
+			offsetInput := in1
+			var releaseLinearInput func()
+			if colorSpace == "linearRGB" {
+				offsetInput, releaseLinearInput, err = allocateAuxiliarySurface()
+				if err != nil { return err }
+				convertFilterSurfaceColorSpace(offsetInput, in1, true)
+			}
 			rasterDX, rasterDY, rasterErr := svgFilterDeviceVectorToRaster(invocation.context, unitTransform, deviceDX, deviceDY)
-			if rasterErr != nil { return rasterErr }
+			if rasterErr != nil {
+				if releaseLinearInput != nil { releaseLinearInput() }
+				return rasterErr
+			}
 			out, release, err = allocatePrimitiveSurface()
-			if err != nil { return err }
-			offsetRGBAFloat(out, in1, rasterDX, rasterDY)
+			if err != nil {
+				if releaseLinearInput != nil { releaseLinearInput() }
+				return err
+			}
+			offsetRGBAFloat(out, offsetInput, rasterDX, rasterDY)
+			if releaseLinearInput != nil {
+				releaseLinearInput()
+				convertFilterSurfaceColorSpace(out, out, false)
+			}
 		case "feFlood":
 			col:=computedSVGFilterFloodColor(p)
 			alpha,e:=computedSVGFilterFloodOpacity(p);if e!=nil{return e}
@@ -7333,24 +7349,16 @@ func convertFilterSurfaceColorSpace(dst, src *image.RGBA, toLinear bool) {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
 			alpha := float64(src.Pix[si+3]) / 255
-			if alpha == 0 {
-				// RGB at zero alpha is unassociated hidden color, not a
-				// premultiplied quantity. Keep its 8-bit representation stable:
-				// converting it through an 8-bit linear intermediate is lossy
-				// (for example sRGB 16 -> linear 1 -> sRGB 13), and no alpha
-				// division can recover the original value.
-				copy(dst.Pix[di:di+4], src.Pix[si:si+4])
-				continue
-			}
+			// Arithmetic feComposite permits hidden RGB to survive at zero
+			// alpha. Convert it as an unassociated component rather than
+			// skipping the color-space boundary when opacity happens to be zero.
 			for channel := 0; channel < 3; channel++ {
-				// Arithmetic feComposite may produce a component greater than
-				// alpha. Preserve that component through the transfer function:
-				// clamping the unassociated value to 1 or the result to alpha
-				// would silently change the component-wise arithmetic result.
-				straight := math.Max(0, float64(src.Pix[si+channel])/255/alpha)
+				straight := float64(src.Pix[si+channel]) / 255
+				if alpha > 0 { straight /= alpha }
 				var converted float64
 				if toLinear { converted = srgbToLinear(straight) } else { converted = linearToSRGB(straight) }
-				dst.Pix[di+channel] = filterByte(converted * alpha * 255)
+				if alpha > 0 { converted *= alpha }
+				dst.Pix[di+channel] = filterByte(converted * 255)
 			}
 			dst.Pix[di+3] = src.Pix[si+3]
 		}
