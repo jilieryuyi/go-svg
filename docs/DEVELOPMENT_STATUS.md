@@ -725,3 +725,11 @@ Last updated: 2026-12-22
 - Current `main` source inspection confirms the target fixture in `TestSVGFilterSpatialObjectBoundingBoxGradientPaintTransform` already includes `id="filtered-target"`; the parser stores unqualified attributes in `svgNode.attrs`. The reported missing-node failure therefore needs comparison against the exact local checkout SHA before a parser or renderer change is made.
 - The affine convolution regression renders only 32x24 surfaces three times. The provided timeout stack reports the test at `(0s)` as the package alarm fires at 10s, so this output alone does not prove a convolution deadlock.
 - Focused tests with 60s timeout and a full-suite run with a larger timeout remain pending; no local checkout is available in this session. CI is ignored. No production change or test-pass claim.
+
+
+## DEV-158 — DisplacementMap regression corrections (2026-12-22)
+
+- Corrected the linearRGB sampling test to compare unassociated RGB. `image.RGBA` stores premultiplied channels; the reported `R=98, A=220` corresponds to straight red approximately 114 and is not evidence of a wrong displacement offset.
+- Explicitly selected `sRGB` in the negative-scale/complementary-map test. Complementarity in encoded sRGB bytes is not preserved by the default linearRGB conversion, so the previous fixture did not test signed-scale symmetry in a common channel space.
+- Production code was not changed. The affine transform test's 10s timeout stack reports the subtest at 0s while the global package alarm expires; isolated execution is still required to establish whether there is a genuine slow path.
+- Focused and full Go tests are pending because no local checkout is available. CI ignored.
