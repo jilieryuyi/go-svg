@@ -442,7 +442,7 @@ func TestRenderNodeMaskAndClipFailuresRestoreBackgroundScopeForRetry(t *testing.
 				lineCap: "butt", lineJoin: "miter", miterLimit: 4,
 			}
 			dst := image.NewRGBA(image.Rect(0, 0, 10, 10))
-			baseline := maxTemporarySurfacePixels - 1
+			baseline := int64(maxTemporarySurfacePixels) - 1
 			budget := &temporarySurfaceBudget{
 				background: root,
 				usedPixels: baseline,
