@@ -4202,6 +4202,7 @@ func svgFilterTurbulenceDefaultPrimitiveTileBounds(geometry svgFilterRasterGeome
 		return turbulenceTileBounds{}, fmt.Errorf("%w: singular feTurbulence primitive transform", ErrUnsupportedTransform)
 	}
 	var bounds turbulenceTileBounds
+	haveBounds := false
 	for _, corner := range [][2]float64{
 		{geometry.x, geometry.y},
 		{geometry.x + geometry.width, geometry.y},
@@ -4216,11 +4217,9 @@ func svgFilterTurbulenceDefaultPrimitiveTileBounds(geometry svgFilterRasterGeome
 		if !valid || !finiteMatrixValue(primitiveX) || !finiteMatrixValue(primitiveY) {
 			return turbulenceTileBounds{}, fmt.Errorf("%w: invalid feTurbulence default tile mapping", ErrUnsupportedTransform)
 		}
-		if !bounds.valid {
+		if !haveBounds {
 			bounds = turbulenceTileBounds{minX: primitiveX, minY: primitiveY, maxX: primitiveX, maxY: primitiveY}
-			// The first corner establishes a valid accumulator even though
-			// its width and height are temporarily zero.
-			bounds.valid = true
+			haveBounds = true
 		} else {
 			bounds.minX = math.Min(bounds.minX, primitiveX)
 			bounds.minY = math.Min(bounds.minY, primitiveY)
@@ -4228,7 +4227,7 @@ func svgFilterTurbulenceDefaultPrimitiveTileBounds(geometry svgFilterRasterGeome
 			bounds.maxY = math.Max(bounds.maxY, primitiveY)
 		}
 	}
-	if bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
+	if !haveBounds || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
 		return turbulenceTileBounds{}, fmt.Errorf("empty SVG feTurbulence default primitive tile")
 	}
 	return bounds, nil
