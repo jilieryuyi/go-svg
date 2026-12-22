@@ -12790,3 +12790,10 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 ## Normative correction — dual-input filter attributes (2026-12-21)
 
 Earlier plan entries describing omitted `in2` as a valid default are superseded for SVG 1.1 conformance. The SVG 1.1 Second Edition DTD declares `in2` required on `feBlend`, `feComposite`, and `feDisplacementMap`. This does not change the omitted primary `in` default or `feMergeNode in` behavior. Current source rejects absent/empty/XML-whitespace-only `in2`; the XML-whitespace trimmer preserves NBSP as part of an identifier. See the current execution tracker `SVG_CONFORMANCE_EXECUTION_PLAN.md` for implementation, grouped tests, CI evidence, and remaining acceptance gates. Source/test authoring for this narrow slice is complete; exact-head CI and reference comparison remain pending.
+
+
+## DEV-062 — SVG 2 coordinate geometry-property value grammar
+
+The shared CSS geometry-property validation set now includes cx, cy, x1, y1, x2, and y2. These coordinate properties use the same CSS length-percentage token grammar as the other geometry properties: nonzero unitless CSS values and unknown units are rejected before cascade, unitless zero is accepted, and negative coordinates remain valid. XML presentation attributes keep their distinct SVG numeric syntax.
+
+Regression cases are grouped in the existing svg2image_test.go: table-driven grammar coverage and pixel-equivalence checks showing invalid coordinate declarations do not override XML attributes. Status: source and tests authored; local Go execution and independent-renderer comparison remain outstanding. Next: audit the full SVG 2 geometry-property element applicability matrix and edition-specific XML/CSS resolution.
