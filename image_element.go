@@ -409,8 +409,12 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 	if targetWidth > 0 && targetHeight > 0 &&
 		finiteMatrixValue(targetWidth) && finiteMatrixValue(targetHeight) {
 		targetSide := math.Ceil(math.Max(targetWidth, targetHeight) * 2)
-		if targetSide < 64 {
-			targetSide = 64
+		// The requested display dimensions are the quality floor. A fixed
+		// 64px minimum made a 1x1 feImage decode render 2,048 pixels for a
+		// tiny intrinsic SVG even though the caller can only consume one
+		// destination pixel. Keep 2x oversampling, with a 2px safety floor.
+		if targetSide < 2 {
+			targetSide = 2
 		}
 		if targetSide > 1024 {
 			targetSide = 1024
