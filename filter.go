@@ -3775,7 +3775,26 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
  // its final byte slice. Unlike url.PathUnescape it avoids an intermediate
  // string allocation and preserves arbitrary binary octets without UTF-8 rules.
 func decodeSVGFilterPercentEncodedBytes(payload string) ([]byte, error) {
-	decoded := make([]byte, len(payload))
+	decodedLength := 0
+	for i := 0; i < len(payload); {
+		if payload[i] != '%' {
+			decodedLength++
+			i++
+			continue
+		}
+		if i+2 >= len(payload) {
+			return nil, fmt.Errorf("incomplete percent escape at byte %d", i)
+		}
+		if _, ok := uriHexValue(payload[i+1]); !ok {
+			return nil, fmt.Errorf("invalid percent escape at byte %d", i)
+		}
+		if _, ok := uriHexValue(payload[i+2]); !ok {
+			return nil, fmt.Errorf("invalid percent escape at byte %d", i)
+		}
+		decodedLength++
+		i += 3
+	}
+	decoded := make([]byte, decodedLength)
 	written := 0
 	for i := 0; i < len(payload); {
 		if payload[i] != '%' {
@@ -3784,19 +3803,13 @@ func decodeSVGFilterPercentEncodedBytes(payload string) ([]byte, error) {
 			i++
 			continue
 		}
-		if i+2 >= len(payload) {
-			return nil, fmt.Errorf("incomplete percent escape at byte %d", i)
-		}
-		hi, okHi := uriHexValue(payload[i+1])
-		lo, okLo := uriHexValue(payload[i+2])
-		if !okHi || !okLo {
-			return nil, fmt.Errorf("invalid percent escape at byte %d", i)
-		}
+		hi, _ := uriHexValue(payload[i+1])
+		lo, _ := uriHexValue(payload[i+2])
 		decoded[written] = hi<<4 | lo
 		written++
 		i += 3
 	}
-	return decoded[:written], nil
+	return decoded, nil
 }
 
 func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
