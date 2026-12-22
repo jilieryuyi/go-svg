@@ -5913,15 +5913,16 @@ func TestThreeLevelNestedSVGViewBoxPercentageScopesRestoreForSiblings(t *testing
 		t.Fatalf("Render(three-level nested SVG percentage scopes): %v", err)
 	}
 
-	// Deepest child: 10x15 user units in the third viewBox maps to
-	// 10x15 units in the middle viewport, then 2x into root pixels.
-	if got := img.RGBAAt(55, 50); got != (color.RGBA{R: 255, A: 255}) {
+	// Deepest child: its x/y are resolved against the middle viewBox,
+	// then the three viewport mappings place its 10x15 area at root pixels
+	// [50,70) x [15,45). Sample both the interior and far edge.
+	if got := img.RGBAAt(55, 20); got != (color.RGBA{R: 255, A: 255}) {
 		t.Errorf("deep nested viewport pixel = %#v, want opaque red", got)
 	}
-	if got := img.RGBAAt(69, 74); got != (color.RGBA{R: 255, A: 255}) {
+	if got := img.RGBAAt(69, 44); got != (color.RGBA{R: 255, A: 255}) {
 		t.Errorf("deep nested viewport far-edge pixel = %#v, want opaque red", got)
 	}
-	if got := img.RGBAAt(70, 50); got != (color.RGBA{}) {
+	if got := img.RGBAAt(70, 20); got != (color.RGBA{}) {
 		t.Errorf("pixel beyond deepest viewport = %#v, want transparent", got)
 	}
 
@@ -5976,8 +5977,9 @@ func TestNestedSVGViewportScopesRestoreAtMiddleAndOuterSiblingBoundaries(t *test
 	// The green middle-level sibling occupies root pixels [50,60) x [25,32.5).
 	for _, point := range [][2]int{{52, 27}, {58, 31}} {
 		got, want := combined.RGBAAt(point[0], point[1]), withoutDeep.RGBAAt(point[0], point[1])
-		if got != want || got != (color.RGBA{G: 255, A: 255}) {
-			t.Errorf("middle sibling at (%d,%d): combined=%#v isolated=%#v; want matching opaque green", point[0], point[1], got, want)
+		// SVG's named green is #008000, not lime (#00ff00).
+		if got != want || got != (color.RGBA{G: 128, A: 255}) {
+			t.Errorf("middle sibling at (%d,%d): combined=%#v isolated=%#v; want matching opaque #008000 green", point[0], point[1], got, want)
 		}
 	}
 
