@@ -975,3 +975,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Fixed the Lighting lattice setup to cover the complete primitive output surface rather than intersecting it with the input image bounds. The input alpha sampler already treats out-of-source samples as transparent black; this preserves the required distinction between input coverage and primitive output coverage. Diffuse output alpha is now finalized across the full output surface, while Specular remains intensity-alpha based.
 - Commits: `789cd4baa1601a3074055f4455ff86feaf5092ac` (`filter_lighting_render.go`), `7a1ee9bb821db8580217d5084105277b0883f533` (`filter.go`).
 - Tests not run. Anisotropic convolution alignment and the isolated affine-target timeout remain open. CI ignored.
+
+
+## DEV-189 — Diffuse Lighting filterRes alpha preservation
+
+- Added per-primitive opaque-output tracking for `feDiffuseLighting`. During final filterRes raster-to-device resampling, covered samples restore alpha to 255 and unpremultiply RGB proportionally before marking the sample opaque, preventing bilinear edge coverage from producing translucent diffuse output or darkening its color.
+- Commit: `331a02ce8e695bb03f8aa2e4a57c5a71db103015` (semantic propagation and compositor); `e04ec8350affc3d43c3626d65f8894fc8b2c970b` (premultiplied RGB preservation).
+- Tests not run. Anisotropic convolution alignment and affine-target test duration remain unresolved. CI ignored.
