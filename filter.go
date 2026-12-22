@@ -2095,14 +2095,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						clone.attrs[key] = value
 					}
 				}
-				// feImage owns the viewport-fitting preserveAspectRatio for the
-				// referenced image. Do not let the referenced SVG root's own
-				// default/explicit alignment override the host primitive's
-				// requested meet/slice crop.
+				// An explicit feImage preserveAspectRatio overrides the referenced
+				// viewport's alignment. When omitted, retain the referenced SVG
+				// or symbol root's own value; deleting it here would silently
+				// replace preserveAspectRatio="none" with the default meet fit.
 				if value, ok := p.attrs["preserveAspectRatio"]; ok {
 					clone.attrs["preserveAspectRatio"] = value
-				} else {
-					delete(clone.attrs, "preserveAspectRatio")
 				}
 				instance := clone
 				if !primitiveRegion.Empty() {
@@ -2117,7 +2115,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						// Resolve var() in the referenced instance against the feImage
 						// host chain after local declarations inside the referenced root.
 						// Its unrelated original-DOM ancestors must not override the host.
-						scope := cssCustomPropertyScope{host: p, targetRoot: target, instanceRoot: instance}
+						scope := cssCustomPropertyScope{host: p, targetRoot: instance, instanceRoot: instance}
 						if len(fragmentStyle.customPropertyFallback) > 0 {
 							scope.hostBoundary = fragmentStyle.customPropertyFallback[0].targetRoot
 						}
