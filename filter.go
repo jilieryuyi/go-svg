@@ -2456,7 +2456,20 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseInput != nil { releaseInput() }
 					return rasterErr
 				}
-				lattice, latticeErr := newSVGFilterLightingSamplingLattice(convolveInput.Bounds(), rasterUnitMatrix, unitX, unitY)
+				// Keep the KUL lattice phase aligned with device pixel centers.
+				// Anchoring at rasterBounds.Min+0.5 is incorrect when filterRes
+				// oversamples the device grid: the lattice then samples between
+				// device pixels and the final raster-to-device pass blurs an
+				// otherwise integral device-space kernel displacement.
+				anchorX, anchorY := invocation.context.rasterSpace.userToRaster.point(0.5, 0.5)
+				if !finiteMatrixValue(anchorX) || !finiteMatrixValue(anchorY) {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return fmt.Errorf("non-finite SVG feConvolveMatrix lattice anchor")
+				}
+				lattice, latticeErr := newSVGFilterSamplingLatticeAtAnchor(
+					convolveInput.Bounds(), rasterUnitMatrix, unitX, unitY, anchorX, anchorY,
+				)
 				if latticeErr != nil {
 					release()
 					if releaseInput != nil { releaseInput() }
