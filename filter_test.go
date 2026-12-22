@@ -7042,14 +7042,20 @@ func TestSVGFilterDisplacementMapNonZeroScaleRespectsPartialPrimitiveRegion(t *t
 }
 
 func TestDisplacementMapTreatsTransparentMapPixelsAsZeroChannels(t *testing.T) {
-	source := image.NewRGBA(image.Rect(0, 0, 4, 1))
-	source.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+	// A zero-valued transparent map pixel displaces both selected channels
+	// by -scale/2. Keep the source sample at (1,-1), not merely one pixel
+	// left, so the test verifies the actual two-dimensional SVG equation.
+	source := image.NewRGBA(image.Rect(0, -1, 4, 1))
+	source.SetRGBA(1, -1, color.RGBA{R: 255, A: 255})
 
+	insideBoundsMap := image.NewRGBA(image.Rect(0, 0, 4, 1))
+	// Hidden RGB in a fully transparent map pixel must still resolve to zero.
+	insideBoundsMap.SetRGBA(2, 0, color.RGBA{R: 255, G: 255, B: 255, A: 0})
 	tests := []struct {
 		name     string
 		mapImage *image.RGBA
 	}{
-		{name: "transparent pixel inside map bounds", mapImage: image.NewRGBA(image.Rect(0, 0, 4, 1))},
+		{name: "transparent pixel inside map bounds", mapImage: insideBoundsMap},
 		{name: "pixel outside map bounds", mapImage: image.NewRGBA(image.Rect(0, 0, 2, 1))},
 	}
 	for _, tt := range tests {
@@ -7058,7 +7064,7 @@ func TestDisplacementMapTreatsTransparentMapPixelsAsZeroChannels(t *testing.T) {
 			displacementMapRGBA(dst, source, tt.mapImage, 2, 0, 1)
 			got := dst.RGBAAt(2, 0)
 			if got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
-				t.Fatalf("displaced pixel = %#v, want opaque red sampled one pixel to the left", got)
+				t.Fatalf("displaced pixel = %#v, want opaque red sampled at the zero-channel displacement coordinate", got)
 			}
 			for x := 0; x < 4; x++ {
 				if x == 2 {
