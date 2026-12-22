@@ -1101,3 +1101,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - filter_lighting_render.go 提交 46f03eafa36e024271df2f6157cef62353e3287e：仿射 lattice 渲染路径同步修复双重预乘。
 - TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion 的 panic 只证明整个测试进程达到 -timeout 10s 时该子测试正在运行；日志没有显示它单独耗时 10 秒或出现循环栈。测试矩阵含多组变换/光照/背景输入，需单独运行 2m 定向测试确认。
 - 本轮没有本地 Go 执行环境，未运行定向或全量测试；不得据提交宣称通过。协议覆盖率不变。CI 完全忽略。
+
+
+## 2026-12-22 — DEV-214 Windows 构建盘预检
+
+- 最新用户日志再次确认 $WORK\b001\_pkg_.a 写入时磁盘空间耗尽；属于本地构建环境阻塞，不是 SVG 编译诊断或测试断言失败。
+- scripts/test-windows.ps1 已强化：默认要求目标本地卷至少 8 GiB 可用空间（可用 -MinimumFreeGiB 调整），检查卷就绪与目录写入能力，显示 Go 实际采用的 GOTMPDIR/GOCACHE，并继续以 -p 1 运行全量测试。
+- 推荐执行：./scripts/test-windows.ps1 -BuildRoot 'D:\go-svg-build'。若 D 盘可用空间不足，选择另一个空间充足的本地盘；不要仅把 -MinimumFreeGiB 调低来绕过真实空间不足。
+- 本轮未在用户 Windows 环境运行脚本；磁盘问题尚未证明解除，Go 编译/测试运行验证仍为 0%，SVG 协议覆盖率不变。没有清理用户文件或缓存。
+- CI 完全忽略。
