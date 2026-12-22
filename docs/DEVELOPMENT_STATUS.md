@@ -494,3 +494,17 @@ Last updated: 2026-12-22
   - `go test ./... -run '^TestSVGFilterDisplacementMapRenderTransformCompositionCases$' -count=1 -v -timeout 60s`
   - `go test ./... -run '^TestSVGFilterDisplacementMapTransformedFilterRegionBoundaryMatchesOffset$' -count=1 -v -timeout 60s`
   - `go test ./... -run '^TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha$' -count=1 -v -timeout 60s`
+
+
+## DEV-136 — Spotlight 仿射锥测试夹具修正（2026-12-22）
+
+- 失败点：`TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix` 的两个子测试分别报告 diffuse 无部分强度像素、specular 无可见贡献。
+- 根因是测试输入而非已证明的生产算法缺陷。测试 Filter 明确使用 `filterUnits="userSpaceOnUse"`，没有 `primitiveUnits`，SVG 默认 `primitiveUnits="userSpaceOnUse"`。所以 feFlood 的 `x="0.1" y="0.1" width="0.8" height="0.8"` 是以 user units 计量的小区域，不是 10% / 80% 的百分比区域。其高度图不覆盖经过目标仿射矩阵映射后的 Spotlight 轴附近表面，SpotLight 没有可照明的高度图输入，原测试却要求输出可见像素和锥边缘部分覆盖。
+- 测试修正提交：`930202b7672834f036fbed97f17b32c51698bb01`。将高度图区域改为 `x="2" y="2" width="20" height="16"`，与 24×20 的 filter user-space region 相匹配，并覆盖变换后轴附近区域。嵌套变换与等价合成矩阵的完整像素一致性断言保持不变，仍要求 diffuse 部分强度像素及 specular 部分 alpha 像素。
+- 生产 Lighting 算法本轮未改动：spotlight axis / target 与 surface point 在 lattice 路径都映射到 raster/device 坐标；静态审查没有发现可证明的生产矩阵错误，不做猜测式修复。
+- `TestSVGFilterDiffusePointAndSpotLightingUseAlphaAsHeightNotRGB/feSpotLight/SourceAlpha` 的堆栈显示测试刚启动时包级 10s timeout 触发（0s），这不是该用例本身超时的证据。该用例需独立用 60s timeout 测量。
+- 本轮未执行 Go 测试或 gofmt；当前操作环境无本地 Go toolchain，不能宣称测试通过。CI 结果忽略。
+- DEV-136 进度：根因定位 100%；测试夹具修复 100%；生产算法变更 0%（当前无证据要求变更）；定向验证 0%；Lighting 组/全量回归 0%。
+- 定向命令：
+  - `go test ./... -run '^TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterDiffusePointAndSpotLightingUseAlphaAsHeightNotRGB$' -count=1 -v -timeout 60s`
