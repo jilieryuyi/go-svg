@@ -66,3 +66,12 @@ Last updated: 2026-12-22
 ### DEV-069 latest-main reconciliation
 - Additional relevant commits verified: `cbe8368` preserves the depth-limit cause even when contextual Pattern's initial tile-context validation fails; `b0b3833` keeps generic Pattern failure accounting neutral; `703af67` reduces the alternating reference fixture to `maxSVGReferenceDepth/5 + 2` layers while retaining all five reference mechanisms per layer.
 - The code/test changes for all three reported categories are now present in current main. This is a source-level reconciliation only; no local test execution was available, so runtime resolution remains unverified.
+
+
+## DEV-070 update — 2026-12-22
+- Added an early renderNode guard for namespace-less synthetic foreignObject nodes. This executes before computed style, transforms, bounds, Use instances, or foreign-layout geometry helpers; genuinely foreign-namespaced nodes retain the existing ignore behavior.
+- Added `temporarySurfaceBudget.notePatternContextDepthFailure` to set `ErrDocumentTooComplex` and increment/associate the error generation in one operation. Both contextualTile depth-rejection branches now use it; generic cycle/invalid-context failures still use neutral generation accounting.
+- Extended the existing contextual Pattern regression to assert the error generation is exactly the generation produced by the depth failure. Existing nested foreignObject Use regression exercises the new early guard through the real reference path.
+- Commits: `d56e0e2` (foreignObject guard), `21cfb84` (Pattern depth state helper), `748579d` (Pattern generation regression).
+- Static source re-read confirms the changes are present on main. Runtime Go tests remain unavailable in this environment; no pass claim is made. The 10-second timeout is package-wide, and the supplied stack still does not prove the alternating-reference test itself is stuck. CI remains fully ignored.
+- DEV-070 source changes: 100%; regression additions: 100%; runtime validation: pending.
