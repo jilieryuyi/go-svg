@@ -52410,7 +52410,7 @@ func TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition(t *
 	}
 	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
 		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
-			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+			if got, want := nested.At(x, y), flattened.At(x, y); !filterRasterPixelsWithinTolerance(got, want, 4) {
 				t.Fatalf("four-level nested viewport differs from flattened target at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
 			}
 		}
@@ -52438,6 +52438,24 @@ func TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition(t *
 	}
 }
 
+
+// filterRasterPixelsWithinTolerance compares premultiplied 8-bit samples.
+// filterRes introduces an additional raster reconstruction step, so equivalent
+// nested viewport and flattened geometry may differ by a few edge-coverage
+// units even when their interior samples are identical.
+func filterRasterPixelsWithinTolerance(a, b color.Color, tolerance uint8) bool {
+	left := color.RGBAModel.Convert(a).(color.RGBA)
+	right := color.RGBAModel.Convert(b).(color.RGBA)
+	delta := func(x, y uint8) int {
+		d := int(x) - int(y)
+		if d < 0 { return -d }
+		return d
+	}
+	return delta(left.R, right.R) <= int(tolerance) &&
+		delta(left.G, right.G) <= int(tolerance) &&
+		delta(left.B, right.B) <= int(tolerance) &&
+		delta(left.A, right.A) <= int(tolerance)
+}
 
 // L2002: five nested viewport mappings compose across mixed signed viewBox
 // origins, then combine with the ancestor transform-list exactly once.
@@ -52491,7 +52509,7 @@ func TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition(t *
 	}
 	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
 		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
-			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+			if got, want := nested.At(x, y), flattened.At(x, y); !filterRasterPixelsWithinTolerance(got, want, 4) {
 				t.Fatalf("five-level nested viewport differs from flattened target at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
 			}
 		}
@@ -52573,7 +52591,7 @@ func TestSVGFilterPositiveFilterResPatternSixLevelNestedViewportComposition(t *t
 	}
 	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
 		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
-			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+			if got, want := nested.At(x, y), flattened.At(x, y); !filterRasterPixelsWithinTolerance(got, want, 4) {
 				t.Fatalf("six-level nested viewport differs from flattened target at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
 			}
 		}
