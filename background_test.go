@@ -6372,6 +6372,66 @@ func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testin
 }
 
 // Consolidated from background_mixed_scope_feimage_failure_pattern_cache_test.go
+func TestRenderFeImageFragmentNeverPublishesNestedBackdropWrites(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	for _, tc := range []struct {
+		name string
+		renderErr error
+	}{
+		{name: "successful fragment"},
+		{name: "failed fragment", renderErr: ErrUnsupportedElement},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{
+				viewportWidth: 1, viewportHeight: 1,
+				filterStack: make(map[string]bool),
+			}
+			restoreOwner := budget.pushBackgroundScope(enableBackground{
+				mode: enableBackgroundNew, regionValid: true,
+			})
+			defer restoreOwner()
+			owner := budget.background
+			if err := budget.ensureBackgroundSurface(bounds); err != nil {
+				t.Fatalf("allocate caller backdrop: %v", err)
+			}
+			owner.surface.SetRGBA(0, 0, color.RGBA{R: 80, G: 20, A: 128})
+			before := owner.surface.RGBAAt(0, 0)
+			usedBefore := budget.usedPixels
+
+			nestedLayer := image.NewRGBA(bounds)
+			nestedLayer.SetRGBA(0, 0, color.RGBA{B: 200, A: 200})
+			useStack := make(map[string]bool)
+			err := renderFeImageFragment(image.NewRGBA(bounds), bounds, useStack,
+				"nested-fragment", nil, func() error {
+					budget.accumulateBackgroundSurface(nestedLayer, 1)
+					if budget.background == owner {
+						t.Fatal("nested feImage rendered directly into caller Background frame")
+					}
+					if got := budget.background.surface.RGBAAt(0, 0); got == before {
+						t.Fatal("nested feImage did not write to its isolated snapshot")
+					}
+					return tc.renderErr
+				}, budget)
+			if !errors.Is(err, tc.renderErr) {
+				t.Fatalf("renderFeImageFragment error = %v, want %v", err, tc.renderErr)
+			}
+			if budget.background != owner {
+				t.Fatal("nested feImage did not restore caller Background frame")
+			}
+			if got := owner.surface.RGBAAt(0, 0); got != before {
+				t.Fatalf("caller Background pixel changed from %#v to %#v", before, got)
+			}
+			if len(useStack) != 0 {
+				t.Fatalf("feImage reference stack leaked: %v", useStack)
+			}
+			if budget.usedPixels != usedBefore {
+				t.Fatalf("nested snapshot retained temporary pixels: got %d, want %d",
+					budget.usedPixels, usedBefore)
+			}
+		})
+	}
+}
+
 func TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2, filterStack: make(map[string]bool)}
