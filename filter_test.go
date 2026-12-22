@@ -32821,7 +32821,7 @@ func TestSVGFilterPrimitiveStillRejectsUnsupportedChildren(t *testing.T) {
 
 func TestSVGFilterComponentTransferAcceptsInertScriptElements(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
-		<defs><filter id="f">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
 			<feComponentTransfer>
 				<script>throw new Error("must not execute")</script>
 				<feFuncR type="linear" slope="0" intercept="0.25">
