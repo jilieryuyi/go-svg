@@ -441,6 +441,8 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 		return matrix{}, false
 	}
 	contentUnits := identity()
+	// Several later transform compositions update this matrix conditionally.
+	var err error
 	switch p.contentUnits {
 	case "userSpaceOnUse":
 	case "objectBoundingBox":
