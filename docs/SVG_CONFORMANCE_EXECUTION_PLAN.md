@@ -2352,3 +2352,17 @@ Use focused test names while iterating, but the full suite remains an acceptance
   - go test . -run '^TestSVGFilterTileUsesTransparentNamedResultDeclaredSubregion$' -count=1 -v -timeout 2m
 - [ ] Then run related feTile / named-result / feMerge tests, followed by go test -p 1 ./... -count=1 -timeout 10m. Do not use the original 10s package deadline for the full suite.
 - Status: test file recovery 100%; test-oracle diagnosis/edit 100%; Go execution 0%; no production behavior change; protocol conformance percentage unchanged. CI ignored.
+
+
+## DEV-234 — nested feImage failure fixture dependency and exact-limit test runtime
+
+- [x] 根因：两个独立清理测试将 feImage 作为断开的 primitive。feImage 未声明 result，而后续 feMerge 仅使用 caller-image / caller-alpha；primary primitive dependency analysis 因此跳过 feImage，嵌套内容与 transform 错误路径从未运行。
+- [x] 将 feImage 输出命名为 nested，并将 nested 加入最终 feMerge 输入；保留原有 backdrop、surface budget、reference-stack 回滚断言。
+- [x] 精确数据字节上限测试在两种编码下复用一份精确 8 MiB 的合法 PNG fixture，避免重复构造大 ancillary chunk；Base64 / percent encoding、exact limit accepted、limit+1 rejected 均保留。
+- [x] Existing test file only: filter_test.go。无生产实现变更，无新增测试文件。
+- [ ] Run:
+  - go test . -run '^TestNestedFeImageContentRenderFailureRestoresBackdropScope$' -count=1 -v -timeout 2m
+  - go test . -run '^TestNestedFeImageViewportTransformFailureRestoresBackdropScope$' -count=1 -v -timeout 2m
+  - go test . -run '^TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit$' -count=1 -v -timeout 2m
+- [ ] Then run feImage tests with -timeout 5m, followed by go test -p 1 ./... -count=1 -timeout 10m.
+- Status: dependency diagnosis 100%; test fixture correction 100%; large fixture reuse 100%; Go execution 0%; production behavior unchanged; conformance percentage unchanged. CI ignored.
