@@ -2884,3 +2884,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 定向通过后，再串行执行 Lighting 相关测试组；全量测试只在正确模块根目录执行，并使用足够的总时限。CI 仍完全忽略。
 - **状态**：源码审查 100%；测试文件组织符合要求 100%；最大有限值 lattice 定向运行验证 0%；Lighting 条款运行验收未完成；全局 SVG 协议覆盖率不变。
 - **验收约束**：测试输出必须同时记录当前仓库目录、`go list -m` 和命令结果。其他模块的 PASS/FAIL 均不得计入 go-svg 覆盖率或缺陷统计。
+
+
+### DEV-233 — feTile input subregion phase regression triage (2026-12-23)
+
+- [x] 修复 DEV-232 意外覆盖 filter_test.go 的文件完整性问题：从 DEV-232 父提交恢复完整 65,346 行测试文件，并保留最大有限 Lighting lattice 新增用例。恢复提交：942ab28a9971956f10b8f1427ee920ceb83dfcd6。
+- [x] 核对三个 Tile 失败的输入子区域与测试 oracle。生产路径按命名结果声明子区域计算 tile 周期；feMerge 的默认输出子区域是其输入子区域并集。第一个 fixture 的输入并集为 x=[1,4)，周期 3；第三个 fixture 的输入并集为 x=[1,5)，周期 4。原测试分别按周期 4、5 断言，和声明区域不一致。
+- [x] 修正现有 filter_test.go：partial-output 用例按周期 3 检查输入相位；transparent named-result 用例按周期 4 检查；低层 tileFilterSurface 测试明确传入真正的输入 tile 子区域 image.Rect(-1,3,2,4)，而不是把整张 backing surface bounds 误当作 tile 子区域。
+- [x] 保留透明间隙断言、输出子区域裁剪断言及命名结果引用；未修改生产 Tile 算法、未删除测试、未放宽像素容差、未新增测试文件。
+- [ ] 用户本地串行执行三个目标测试，确认修正后的 oracle 与实际输出一致。
+- [ ] 执行相邻 feTile / 命名结果 / feMerge 测试组；最后再用足够的包级 timeout 执行全量测试。CI 完全忽略。
+- 状态：完整测试文件恢复 100%；三个测试 oracle 静态核对与修正 100%；本地 gofmt/编译/定向运行 0%；生产代码缺陷未确认；SVG 协议覆盖率不增加。
