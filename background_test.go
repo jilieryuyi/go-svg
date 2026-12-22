@@ -19015,3 +19015,75 @@ func TestAffineFilterResBackgroundInputsFollowFilterToDevice(t *testing.T) {
 		}
 	}
 }
+
+
+func TestAccumulateBackgroundRestoreWaitsForNestedNewScopeAndClearsBorrow(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner surface: %v", err)
+	}
+	ownerSurface := owner.surface
+
+	restoreAccumulate := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundAccumulate, regionValid: true,
+	})
+	accumulate := budget.background
+	if accumulate.surface != ownerSurface {
+		t.Fatal("accumulate frame must borrow the owner surface")
+	}
+
+	restoreChild := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	child := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate child surface: %v", err)
+	}
+	childSurface := child.surface
+	if childSurface == ownerSurface || budget.usedPixels != 8 {
+		t.Fatalf("nested surfaces are not independently reserved: child=%p owner=%p pixels=%d",
+			childSurface, ownerSurface, budget.usedPixels)
+	}
+
+	// An out-of-order restore must remain retryable and must not clear a
+	// borrowed surface while the nested owner is still active.
+	restoreAccumulate()
+	if budget.background != child || accumulate.surface != ownerSurface ||
+		budget.usedPixels != 8 {
+		t.Fatal("out-of-order accumulate restore disturbed the active child")
+	}
+
+	restoreChild()
+	if budget.background != accumulate || child.surface != nil ||
+		budget.usedPixels != 4 {
+		t.Fatal("child restore did not return to the accumulate frame")
+	}
+	restoreAccumulate()
+	if budget.background != owner || accumulate.surface != nil ||
+		accumulate.release != nil || budget.usedPixels != 4 {
+		t.Fatalf("accumulate restore did not clear only its borrowed reference: background=%p surface=%p release=%v pixels=%d",
+			budget.background, accumulate.surface, accumulate.release != nil, budget.usedPixels)
+	}
+
+	// A repeated restore closure must not pop a later, unrelated scope.
+	restoreLater := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	later := budget.background
+	restoreAccumulate()
+	if budget.background != later {
+		t.Fatal("repeated accumulate restore popped a later scope")
+	}
+	restoreLater()
+	restoreOwner()
+	if budget.background != nil || owner.surface != nil || budget.usedPixels != 0 {
+		t.Fatalf("final cleanup leaked state: background=%p ownerSurface=%p pixels=%d",
+			budget.background, owner.surface, budget.usedPixels)
+	}
+}
