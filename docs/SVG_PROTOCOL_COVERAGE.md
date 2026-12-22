@@ -17493,3 +17493,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Aligned both integer and float objectBoundingBox primitive-region resolvers with the renderer's context-aware target-matrix helper before applying the object bounding-box mapping. This avoids blindly appending a target transform when the invocation matrix already carries nested-SVG viewport/transform state.
 - Added nested-SVG integer/float objectBoundingBox regression coverage in the existing filter_test.go. Also corrected the userSpaceOnUse regression to provide the target translation in the invocation matrix and assert exactly-once application.
 - Changes are committed but tests have not been executed because the local Go `$WORK` volume remains out of disk space. No test pass or measured protocol coverage increase is claimed.
+
+## DEV-207 — Lighting paint-server inheritance test-oracle correction（2026-12-22）
+
+- Corrected the grouped filter_test.go regression to compare inherited linearGradient/Pattern paint servers with their equivalent expanded definitions, rather than comparing filter-region paint fields against geometry-clipped SourceGraphic.
+- This aligns the oracle with the current materializePaint contract: FillPaint/StrokePaint are sampled as paint-server fields over the filter region while retaining target paint coordinates; they are not copies of SourceGraphic coverage.
+- Covers Diffuse/Specular Lighting with FillPaint/StrokePaint. No new test file and no production behavior change.
+- Source review and test-oracle edit are complete; local execution and independent-renderer parity are pending. No protocol coverage credit is awarded until validation and normative acceptance are complete. CI is ignored and is not a gate.
