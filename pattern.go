@@ -144,6 +144,12 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 	}
 	tile, release, err := budget.allocate(bounds)
 	if err != nil {
+		// A contextual Pattern is sampled from a paint callback, whose public
+		// contract is to return a color rather than an error. Preserve the
+		// concrete resource failure on the render budget so the enclosing
+		// rasterizeFloatPaintWithError boundary can turn the transparent sample
+		// back into the original error instead of silently accepting it.
+		budget.patternContextFailureErr = err
 		return nil, false
 	}
 	published := false
@@ -162,7 +168,14 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 	}()
 	if build != nil {
 		if err := build(tile); err != nil {
-			if errors.Is(err, ErrDocumentTooComplex) { budget.patternContextFailureErr = err }
+			// Nested Pattern sampling reports a sentinel after recording its
+			// underlying failure on the shared budget. Do not overwrite that
+			// actionable cause with the sentinel; otherwise preserve the exact
+			// error returned by this tile's builder (including pixel-budget
+			// exhaustion) for the rasterization boundary to propagate.
+			if !errors.Is(err, errNestedPatternBuildFailed) || budget.patternContextFailureErr == nil {
+				budget.patternContextFailureErr = err
+			}
 			return nil, false
 		}
 		// A nested render may publish an accumulate contribution while this
