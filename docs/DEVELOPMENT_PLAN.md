@@ -1440,3 +1440,27 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run all turbulence tests and then the full package suite with a timeout appropriate to the environment.
 
 CI is fully ignored and is not a validation gate.
+
+
+## DEV-081 — contextual Pattern content canonicalization for nested negative viewBox origins (2026-12-22)
+
+### Reported failures
+- `TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition`: nested target produced no visible Pattern pixels.
+- `TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition`: same failure at a deeper viewport nesting level.
+- `TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition`: the supplied stack only shows this test running when the package-wide 10-second timeout fired; it is not independent evidence of a five-level hang.
+
+### Root cause
+The contextual Pattern combines `patternUnits="userSpaceOnUse"` with `patternContentUnits="objectBoundingBox"`. Its content is mapped into the target's object bounding box, but the contextual tile raster is stored in the canonical tile cell `[x,x+width) × [y,y+height)`. For nested viewBoxes with negative user-space origins, the mapped object box could sit wholly in a neighboring repeated cell (for example target bounds x=[-2,1], tile x=[0,4], object-box content x=[-2,-0.5]). Rendering that content without translating the containing tile cell placed every pixel outside the tile raster, making the Pattern transparent.
+
+### Changes
+- `pattern.go`: when tile units are userSpaceOnUse and content units are objectBoundingBox, transform the target object-box through the inverse effective pattern transform, find the repeated tile cell containing its transformed minimum corner, and translate the object-box content by whole tile periods into the canonical tile raster before pixel scaling.
+- The effective transform includes the Pattern's transform-origin composition, matching sampling's coordinate system. The four object-box corners are checked for finite transformed coordinates; invalid/singular mappings still fail closed.
+- `pattern_test.go`: added `TestPatternContentTransformForTileCanonicalizesNegativeObjectBoxIntoUserSpaceTile`, asserting that a negative-origin object box maps into visible pixels of the canonical 16×16 tile.
+
+### Acceptance
+- [x] Canonicalize mixed userSpaceOnUse/objectBoundingBox content into the correct repeated tile cell.
+- [x] Cover negative-origin tile placement with a focused transform test.
+- [ ] Run three-, four-, and five-level nested viewport Filter/Pattern tests independently.
+- [ ] Run related contextual Pattern tests and the full package suite.
+
+CI is fully ignored and is not a validation gate.
