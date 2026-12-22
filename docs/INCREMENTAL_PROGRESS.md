@@ -4115,3 +4115,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 已移除该提前返回，保持容器级私有 layer；容器成功才发布。根层各 sibling 仍由外层循环独立提交；存在后代 Background 输入时仍通过私有 snapshot 维持兄弟节点间的 backdrop 可见性。
 - 提交：`43f78432bf96aa0f1ddfafbbc457b80e1254b6b5`。本地未运行 Go 测试；提交后 CI 尚未出结果。
 - 状态：根因定位 100%；生产修改 100%；CI 回归验证 0%；任务总体约 65%。
+
+
+### DEV-047 follow-up — obsolete branch locals removed
+
+- Review after the initial DEV-047 commit found that the removed fast-path body left behind obsolete local calculations (`value`, `isolated`, `viewportIsolated`) in the enclosing conditional. These no longer controlled behavior and would fail Go compilation as unused locals.
+- Removed the now-empty conditional and retained the transaction-boundary rationale as a function-level comment.
+- Follow-up source commit: `10352e60ad5f71b435a49086385647b3eb8a6a17`.
+- Run #19294 for the first DEV-047 commit was cancelled by the follow-up push before a runner started. Run #19295 (ID `50931356236`, exact current source SHA above) is pending; no test result is available yet.
+- Run #19293 (DEV-045 SHA) remains in progress and does not include either DEV-047 change.
+- No local Go test was run. DEV-047 remains implementation-complete but verification-pending.
