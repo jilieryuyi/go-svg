@@ -64991,3 +64991,37 @@ func TestSVGFilterDisplacementMapAffineTargetAnisotropicFilterResMatchesOffset(t
 		}
 	}
 }
+
+
+// DEV-204: float primitive regions must use the same target matrix contract as
+// the integer resolver. A nested SVG's transform/viewBox mapping is already
+// present in the caller matrix and must not be appended a second time.
+func TestSVGFilterPrimitiveFloatRegionNestedSVGDoesNotRepeatTargetTransform(t *testing.T) {
+	target := &svgNode{
+		name: "svg",
+		attrs: map[string]string{
+			"width": "10", "height": "10", "viewBox": "0 0 10 10",
+			"transform": "translate(7 3)",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"},
+		}},
+	}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feFlood", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "10", "height": "10",
+	}}
+	viewport := floatBounds{minX: -20, minY: -20, maxX: 30, maxY: 30, valid: true}
+	got, err := svgFilterPrimitiveFloatRegionMode(
+		viewport, viewport, viewport, target, filter, primitive,
+		identity(), nil, 10, 10, false,
+	)
+	if err != nil {
+		t.Fatalf("resolve nested SVG float primitive region: %v", err)
+	}
+	want := floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 10, valid: true}
+	if got != want {
+		t.Fatalf("nested SVG float primitive region = %#v, want %#v (target transform must not be repeated)", got, want)
+	}
+}
