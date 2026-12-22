@@ -1887,3 +1887,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 定向运行 `TestSVGFilterDiffusePointAndSpotLightingUseAlphaAsHeightNotRGB`，timeout 提高到 60s；原报告显示 0s 子测试堆栈，不能据此认定该测试自身耗时或死锁。
 - [ ] 执行 Lighting 测试组及全量本地测试；CI 忽略。
 - 状态：夹具语义根因定位与测试数据修正已提交；运行时验证待完成。
+
+
+## DEV-137 — 空间 FillPaint 渐变/Pattern 故障分层诊断（2026-12-22）
+
+- [x] 重新核对最新 `main`：两个失败用例仍共同经过 `applySVGFilter.materializePaint`；它依次计算目标 style / geometry bounds、调用 `svgPaint.colorAt` 填充 device-space surface、按 filter region 裁剪，再调用 `materializeDeviceInput` 转为 invocation raster。
+- [x] 核对 Filter primitive 默认输入区域：`filterPrimitiveInputFloatRegion` 对 `FillPaint` 明确返回完整 filter region；`newSVGFilterRasterInvocation` 即使没有 SourceGraphic，也会将 CURRENT region 初始化为 invocation raster bounds。因此不能把问题归因于“首个 primitive 使用 FillPaint 时 CURRENT 区域为空”。
+- [x] 在既有 `filter_test.go` 增加 `TestSVGFilterSpatialPaintServerSamplingContext`，以同一 SVG 定义、ID 索引、computed target style、gradient/pattern resource build 及 `colorAt` 直接采样，独立验证 filter region 中目标几何之外的空间渐变/Pattern 颜色与相位。该测试用于把“资源解析/采样”与“Filter surface/materialization/compositing”分层。
+- [x] 保留原端到端失败测试的完整断言，不更改 oracle，不调整 Gradient/Pattern 公式；不新增测试文件。
+- [ ] 运行新诊断测试及两个端到端用例。若直接采样通过，下一步把诊断下沉到 `materializePaint` 的采样计数、device surface 像素、materialize 后像素和 primitive commit 后像素，定位第一个丢失阶段；若直接采样失败，则按测试输出修复 style/resource/paint sampler。
+- [ ] 单独运行 `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`，timeout 60s。全量报告的 0s 堆栈仅表示 package alarm 在测试启动时触发，不足以认定该用例本身卡死。
+- [ ] 完成 Filter paint / ConvolveMatrix 同组及全量本地测试；忽略 CI。
+- 状态：分层诊断测试已提交；根因与生产修复待测试结果进一步确认。
