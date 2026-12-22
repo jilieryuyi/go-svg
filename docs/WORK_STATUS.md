@@ -2576,3 +2576,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Current `filter_test.go` on `main` verifies opaque KUL edge pixels and uses the updated `want opaque channel` message. The reported `want channel` lines originate from an older local checkout; sync before rerunning.
 - Affine-target test inspected: 32×24 output, three renders, 3×1 kernel. Timeout alarm says test `(0s)` and provided stack is truncated before the active test goroutine. No evidence supports a production-loop change yet.
 - No production code modified. Isolated/full Go tests remain pending; CI ignored.
+
+
+## 2026-12-22 — DEV-162 compile error in oversized filter-source fixture
+
+- Fixed `image.Rect(0, 0, maxTemporarySurfacePixels, 2)` by explicitly converting the typed `int64` limit to `int`. The current source location is near the end of `filter_test.go`; local compiler line numbers may differ if the checkout has drifted.
+- No production code changed. Focused/full Go tests pending; CI ignored.
