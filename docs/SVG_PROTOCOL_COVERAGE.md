@@ -17430,3 +17430,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Renderer and geometry-bound style computation now propagate render-scoped root-font resolution.
 - Clip regression fixtures now isolate a fully interior red sample from the unclipped sibling and explicitly identify synthetic nodes as SVG.
 - Status: implementation and grouped regression test committed; runtime verification pending. No protocol coverage percentage change.
+
+## DEV-065 — Shared reference-depth enforcement and error-path correctness (2026-12-22)
+
+- SVG namespace validation for foreignObject now returns the public unsupported-element error at the correct renderer boundary.
+- Contextual Pattern shared-depth test now reaches the intended guard with a valid Pattern fixture.
+- Pattern dependency traversal is bounded against repeated depth-limited suffix retries. Actual references to definitions rejected by the shared depth limit propagate ErrDocumentTooComplex; unused definitions do not.
+- Status: implementation and grouped regression fixture committed; runtime verification pending. No overall SVG protocol coverage percentage change.
