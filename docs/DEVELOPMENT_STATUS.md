@@ -898,3 +898,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Normalized both sides of the assertion to int64, so it compiles whether the local test table declares `want` as int or int64.
 - Existing test file only; production code unchanged. Commit: `8df2a8321b0db038fd8aa70058b44642436a3932`.
 - Runtime validation pending; CI ignored.
+
+## DEV-179 — primitiveUnits fixture and convolution triage (2026-12-22)
+
+- Fixed the test fixture to represent omitted `primitiveUnits` as an absent attribute; explicit empty values remain invalid as required by the parser contract.
+- Anisotropic filterRes + KUL transparent output remains under investigation; no speculative production change made.
+- Affine-target timeout remains unlocalized because the supplied panic stack is truncated. The 10s `go test -timeout` is a process-wide deadline.
+- Commit: `e3e26ac95ebeda59a4553d956820b467b8e86f3a`. Runtime validation pending; CI ignored.
