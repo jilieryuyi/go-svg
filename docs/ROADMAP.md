@@ -2559,3 +2559,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Commits: image_element.go `24559e89ff19c065a61d038b5747f70a69608770`; filter.go `201c6ddfa43ca15a5c484642d55beb40bfd28dbf`; filter_test.go `264dc32a8ab9a4ebf072c788a6d9e24e628c5b02`.
 - Status: implementation and regression test committed to main; runtime tests were not executed in this environment. The reported feImage timeout is not yet claimed resolved until the named end-to-end test is run locally.
 - Still in progress: Alpha/Luminance Mask semantics and nested Filter/Mask/Viewport pixel equivalence. No overall SVG protocol coverage percentage change is claimed. CI remains ignored by explicit user instruction.
+
+
+## L2537 — ClipPath use transform and non-zero viewBox transform-origin regression triage (2026-12-22)
+
+- Corrected one invalid assertion in `TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry`: SVG named color `green` is `#008000` (channel 128), not a green channel >=180. The test still checks exact RGB and opaque alpha, and its full-raster comparison against flattened geometry remains unchanged.
+- Commit: `engine_viewport_test.go` `32a7c9282e70da51750c434c7ba590e4cc5dcd33`.
+- Investigated the two transform-origin failures across `nodeTransformWithContext`, `svgTransformReferenceBox`, `parseTransformOrigin`, active viewport scopes, and the clipPath compositing matrix. The active viewport scope carries `viewBox` origin; the current source path uses it when no explicit viewBox argument is passed. The exact mismatch between the raster paths has not yet been isolated, so no production transform code was changed speculatively.
+- The 10-second timeout is reported while running the third test; because the command-wide timeout may include preceding package work, the stack alone does not establish an infinite loop in that test. Re-run the named test in isolation to distinguish per-test cost from suite-wide timeout.
+- Status: named-color test assertion corrected; clipPath transform-origin production behavior and timeout remain in progress. No claim of full command success or SVG coverage increase. CI remains ignored by user instruction.
