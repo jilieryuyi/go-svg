@@ -7274,6 +7274,37 @@ func TestNestedSVGViewportClipSurfaceAndScopeUnwindAfterDescendantFailure(t *tes
 }
 
 
+// A filter that consumes SourceGraphic must not skip validation of a
+// renderable descendant merely because geometry preflight estimates an empty
+// target. Resource roots, hidden descendants, and foreign namespaces remain
+// outside this SVG source validation walk.
+func TestFilterSourcePreflightValidatesNestedSyntheticForeignObject(t *testing.T) {
+	style := svgStyle{fontSize: 16, visibility: "visible"}
+	budget := &temporarySurfaceBudget{}
+	foreignObject := &svgNode{name: "foreignObject"}
+	nested := &svgNode{name: "svg", children: []*svgNode{foreignObject}}
+	foreignObject.parent = nested
+	root := &svgNode{name: "g", children: []*svgNode{nested}}
+	nested.parent = root
+	if err := validateFilterSourceSubtree(root, style, budget); !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("validate nested synthetic foreignObject: error = %v, want %v", err, ErrUnsupportedElement)
+	}
+
+	hidden := &svgNode{name: "foreignObject", attrs: map[string]string{"display": "none"}}
+	hiddenRoot := &svgNode{name: "g", children: []*svgNode{hidden}}
+	hidden.parent = hiddenRoot
+	if err := validateFilterSourceSubtree(hiddenRoot, style, budget); err != nil {
+		t.Fatalf("hidden synthetic foreignObject should not enter SourceGraphic: %v", err)
+	}
+
+	foreignNamespace := &svgNode{name: "foreignObject", namespaceURI: "urn:example:foreign"}
+	foreignRoot := &svgNode{name: "g", children: []*svgNode{foreignNamespace}}
+	foreignNamespace.parent = foreignRoot
+	if err := validateFilterSourceSubtree(foreignRoot, style, budget); err != nil {
+		t.Fatalf("foreign-namespaced element should be ignored: %v", err)
+	}
+}
+
 // L847 follow-up: an ancestor filter failure while rendering a clipped nested
 // SVG must release both the filter's intermediate surfaces and the nested
 // viewport wrapper surface, and restore the caller's viewport before retry.
