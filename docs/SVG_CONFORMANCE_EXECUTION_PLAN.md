@@ -2377,3 +2377,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run go test . -run '^TestSVGFilterSpecularLightingUsesAlphaAsHeightNotRGB$' -count=1 -v -timeout 2m separately to distinguish test cost from the package-wide 10s deadline.
 - [ ] Run the broader Lighting suite and go test -p 1 ./... -count=1 -timeout 10m after targeted tests pass.
 - Status: implementation and fixture edits complete; Go execution 0%; conformance verification pending; CI ignored.
+
+
+## DEV-236 — XML markup-literal character-reference test expectation
+
+- [x] Correct UTF-8 and UTF-16 style-text expected values to C&&#69;&#70;: the ordinary &amp; before CDATA expands to &, the CDATA numeric-looking sequence stays literal, and the escaped ampersand after CDATA becomes a literal numeric-reference spelling. Commit: f4d10effa70adba268b0c124c7e3632efebf60e0.
+- [ ] Run go test . -run '^TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals$' -count=1 -v -timeout 2m.
+- [ ] Run go test . -run '^TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals$' -count=1 -v -timeout 2m.
+- [ ] Run the XML parser test group, then go test -p 1 ./... -count=1 -timeout 10m.
+- Status: test oracle corrected; parser production code unchanged; Go execution 0%; CI ignored.
