@@ -5593,3 +5593,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added a focused lattice phase regression in the existing filter_test.go; retained the three public Render regressions reported by the user.
 - Timeout: the supplied stack only shows the package testing alarm and no active renderer frames. -timeout 10s is a package-wide deadline; do not infer a per-test infinite loop. Re-run the affine case independently with a longer timeout to obtain an attributable stack if it still stalls.
 - Progress: source fix 100%; regression authored 100%; local gofmt/compile/targeted/full tests 0%; acceptance pending. CI/Actions ignored.
+
+
+## 2026-12-22 — DEV-209：anisotropic KUL/filterRes 未决问题拆分
+
+- DEV-208 已处理有效 raster lattice 基为 identity 时的相位不一致，但不能据此宣称 anisotropic public-render 用例已修复。
+- 当前未解决：anisotropic 用例的 (0,0) 输出透明，与预期的 source pixel (2,6) 不符；需要分别观察 input raster materialization、KUL lattice sampling、convolution tap、output restoration、final device resampling 的坐标和值。
+- affine test 的 10s timeout 来自 package alarm；目前没有 active renderer stack，尚不能归因于该测试的具体代码路径。
+- 下一步在 filter_test.go 集中补充分阶段诊断，定向运行三个用户报告测试（单测 timeout 120s），再修复被证据确认的阶段。
+- 进度：根因 0%；生产修复 0%；定向诊断 0%；CI 忽略。
