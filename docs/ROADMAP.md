@@ -3019,3 +3019,5 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - The reported timeout stack shows nested test names at 0s under the package-wide 10s alarm; it does not establish that percent decoding itself deadlocked. The new early-bound check addresses unnecessary allocation for the one-byte-over case. A focused runtime timing remains pending.
 - Changes are limited to filter.go and existing filter_test.go; no new test file. No local Go tests/gofmt run. CI ignored.
 - Status: mask fixture semantic correction authored 100%; bounded percent-decoder authored 100%; exact-limit/over-limit runtime verification pending; protocol acceptance unchanged.
+
+- Follow-up refinement: the all-escaped fast path now verifies the `%` marker at every triplet boundary before allocating. Mixed payloads therefore go directly to the bounded counting path without a speculative decoded-buffer allocation.
