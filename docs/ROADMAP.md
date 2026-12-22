@@ -3650,3 +3650,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Root cause: current `main` had regressed from the correct pre-transform clip coordinate frame. Commit `94e1fe8` used the incoming matrix `m`; subsequent `a15e8d3` folded the host transform and <use> x/y into the userSpaceOnUse clip matrix. This double-applied placement and shifted sibling clips away from their expected pixels.
 - Fix committed: `122354c410325d2698b59676eff4f5b103cf458c`. The userSpaceOnUse/default branch now sets `clipBase = m`; objectBoundingBox remains unchanged. The instance paint path continues to apply host transform and <use> placement in the normal traversal.
 - Verification pending. Run the exact three reported tests first, then `TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms`, adjacent sibling clip cases, package tests, and the full suite. Do not mark complete until execution output from this code head is available. Keep tests in `use_test.go`; CI ignored.
+
+
+### DEV-242 standards correction — SVG 2 use host clip coordinate frame — 2026-12-23
+
+- Corrected the earlier DEV-242 assumption: this repository defaults to `SVGVersion2`. SVG 2 §5.5.2 says <use> x/y form a supplemental transform on the <use> element and explicitly affect userSpaceOnUse clip/mask/filter coordinate systems. The correct host clip matrix is parent × host transform × use supplemental x/y, not parent alone. Specification: https://www.w3.org/TR/SVG/single-page.html#UseLayout.
+- Restored the SVG 2 transform sequence in `engine.go` (commit `357fa2e67eb00f41dd37519bf2a708966cf0cbd2`).
+- Corrected the explicit-reference fixtures in `use_test.go` so clip geometry is expressed in the local coordinate system and the references apply the same host transform plus x/y supplemental translation (commits `091d0eb`, `dbc85c9`, `d69d343`). This fixes the test oracle rather than weakening protocol behavior.
+- Status: implementation and regression fixtures updated; runtime verification pending because local clone/test execution is unavailable in this session. CI ignored. Do not mark DEV-242 complete until focused and full-suite test output is captured.
