@@ -1863,3 +1863,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 下一步必须获得运行时观测：在既有测试中临时或永久加入针对性断言/诊断，分别验证 paintStyle.fillRef、map 命中、paint 非 nil、paintBounds、target matrix、colorAt 单点返回值、paintSurface 写入值及 materialize 后像素。只修复首个确定失效环节。
 - [ ] 若 paintStyle.fillRef 未解析，追踪 CSS URL / ID 规范化；若 paint 非 nil 但 colorAt nil，按对应 Gradient/Pattern 的采样变换修复；若写入正确而 materialize 后丢失，修复栅格映射；禁止跨层猜测式调整。
 - [ ] 将 Gradient / Pattern 的空间输入与普通元素填充的采样结果做同一坐标对照，确保两者 paint server 解析与采样语义一致。
+
+
+## DEV-135 — DisplacementMap 与 Offset 仿射向量一致性（2026-12-22）
+
+- [x] 定位 `svgFilterDeviceVectorToRaster` 的坐标空间错误：调用方已将 feOffset dx/dy 通过目标 CTM 转换为 device-space vector，但旧实现又将 `userToDevice` 复合进矩阵并求逆，导致在无 filterRes（device raster）时把 device 向量错误地还原成 target user 向量，变换缩放下偏移量被缩小。
+- [x] 修复为只通过 `context.rasterSpace.userToRaster` 将 device-space vector 映射到 invocation raster；不再对已转换的 device 向量应用目标 CTM 逆变换。保留原函数签名以避免内部调用兼容性破坏。
+- [x] 修正 `TestSVGFilterDisplacementMapTransformedFilterRegionBoundaryMatchesOffset` 的等价参照：白色 displacement map 与 scale=2 的采样向量为 (+1,+1) user units，输出内容移动方向相反，因此等价 feOffset 必须为 dx=-1、dy=-1，而非原测试错误写入的 +1、+1。测试仍逐像素比较完整画布，不缩小断言范围。
+- [x] 不改 displacement map 的采样公式、channel selector、source clip 或 filter-region 算法；不新增测试文件。
+- [ ] 定向运行 `TestSVGFilterDisplacementMapRenderTransformCompositionCases` 全部子测试与 `TestSVGFilterDisplacementMapTransformedFilterRegionBoundaryMatchesOffset`。
+- [ ] 独立运行 `TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha`，使用 `-timeout 60s`；报告中的 0s 堆栈是包级 10s alarm 时该子测试刚启动，不能视为其断言失败。
+- [ ] 执行 DisplacementMap/Offset/FilterRegion 同组回归与全量本地测试；CI 忽略。
+- 状态：生产坐标转换修复与错误测试参照修正已提交；运行时验证待完成。
