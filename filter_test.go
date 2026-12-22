@@ -38003,7 +38003,7 @@ func TestStitchedTurbulenceFrequencyUsesNearestRelativeCycleCount(t *testing.T) 
 		want float64
 	}{
 		{name: "already integral cycles", frequency: 0.125, extent: 16, want: 0.125},
-		{name: "lower cycle count is relatively closer", frequency: 0.1, extent: 16, want: 0.0625},
+		{name: "upper cycle count is relatively closer per SVG ratio rule", frequency: 0.1, extent: 16, want: 0.125},
 		{name: "upper cycle count is relatively closer", frequency: 0.2, extent: 16, want: 0.1875},
 		{name: "positive frequency never collapses to zero cycles", frequency: 0.001, extent: 16, want: 0.0625},
 		{name: "zero frequency remains zero", frequency: 0, extent: 16, want: 0},
