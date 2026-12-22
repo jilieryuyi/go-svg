@@ -1,3 +1,11 @@
+## L2536 — Prevent <use> x/y from shifting user-space host clips (2026-12-23)
+
+- New report: 2,101 failures, including sibling <use> instances with mixed objectBoundingBox/userSpaceOnUse clips and nested <use> plus referenced SVG viewport offsets.
+- Root-cause correction: the previous change appended `svgUseSupplementalTransform(n, ...)` to the `userSpaceOnUse` clip matrix. That is the wrong coordinate space: <use> x/y positions the referenced shadow instance in `renderNodeContent`; it does not redefine the user coordinate system in which the host's userSpaceOnUse clipPath is authored. Applying it to the clip moved the clip away from the host clip geometry and broke sibling isolation / viewport intersections.
+- Production change: remove only that extra use x/y composition. Keep the host element's transform in `clipBase`, and leave objectBoundingBox mapping unchanged. This specifically reverses the unverified extra translation from commit `50e65ba527adf81988e9c3203fb2c6e21991f899`.
+- Status: **correction committed; runtime verification pending**. The three reported tests still require focused execution. The rotated middle-instance assertion is also retained as an independent check of host-transform ordering; do not weaken it without pixel evidence.
+- Verification: `go test . -run '^(TestUseSiblingInstancesIsolateMixedUnitHostClips|TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms|TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping)$' -count=1 -v -timeout 120s`, followed by the full suite. Keep all related cases in `use_test.go`; CI remains ignored.
+
 ## L2535 — Reconcile repeated viewport failures with current main (2026-12-23)
 
 - Rechecked current `main`: `engine.go` contains the user-space clip placement composition from commit `50e65ba527adf81988e9c3203fb2c6e21991f899`; `use_test.go` contains the literal `strings.Replace(tc.wrapper, "%s", viewport, 1)` fixture correction from commit `f25f19d96b2886866c1238c49e0dfaacc624fe52`.
