@@ -856,6 +856,26 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 			return ErrTemporaryPixelLimit
 		}
 		base := p.contentStyle
+		// Pattern content has its own percentage-length viewport. A viewBox
+		// establishes that viewport directly; otherwise objectBoundingBox
+		// content is expressed in the normalized 1×1 target coordinate space.
+		// Reusing the document/ancestor viewport here makes percentage child
+		// geometry depend on how many nested SVG viewports surround the target,
+		// even though contentTransformForTile already maps normalized content
+		// coordinates into the target box.
+		restoreContentViewport := func() {}
+		if rawViewBox := trimPatternXMLWhitespace(p.rawViewBox); rawViewBox != "" {
+			viewX, viewY, viewWidth, viewHeight, present, viewErr := parseViewBox(rawViewBox)
+			if viewErr != nil {
+				return viewErr
+			}
+			if present && viewWidth > 0 && viewHeight > 0 {
+				restoreContentViewport = p.budget.pushViewport(viewWidth, viewHeight, viewX, viewY)
+			}
+		} else if p.contentUnits == "objectBoundingBox" {
+			restoreContentViewport = p.budget.pushViewport(1, 1, 0, 0)
+		}
+		defer restoreContentViewport()
 		useStack := make(map[string]bool)
 		failureGeneration := p.budget.patternContextFailureGeneration
 		for _, child := range p.content {
