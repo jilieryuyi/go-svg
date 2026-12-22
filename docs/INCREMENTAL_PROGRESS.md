@@ -4466,3 +4466,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：`258a004`、`2ec3382`。
 - 验证：未运行 Go 测试；本项为已提交、待验证。对象包围盒 symbol `viewBox meet xMinYMin` 子测试 10 秒超时仍待隔离定位，不能标记完成。
 - 后续：先隔离运行 `TestObjectBoundingBoxClipPathMapsUseInstanceBounds`，保存完整超时堆栈；再验证三个 display:none ClipPath 子测试和完整 clip 测试组。
+
+
+## 2026-12-22 — DEV-083：嵌套 slice viewport / ClipPath 问题排查
+
+- 复核三个失败测试及 `renderNode`、`renderNodeContent`、`nestedSVGViewportMatrix`、`compositeNestedSVGViewport`、`compositeNestedSVGClip`、`nodeGeometryBoundsForUseInstance` 路径。
+- 当前实现将物理 viewport frame（`clipTransform`）与 viewBox user-space 映射（`userTransform`）分开使用；需要针对嵌套 use 场景验证两者坐标系，不在缺少可运行测试证据时改矩阵顺序。
+- 性能观察：`compositeNestedSVGViewport` 对每个 nested viewport 都扫描整张 destination 并执行 16 次采样。嵌套 use 与多个 ClipPath 会放大重复工作。下一步只缩小扫描 AABB，不改变逆矩阵和 coverage 语义。
+- 超时日志不完整，尚不能区分包级 10 秒总时限与子测试内部耗时；需隔离运行并取得完整堆栈。
+- 验证：本轮未运行 Go 测试；没有代码提交；CI 忽略。
+- 计划状态：viewport/clip 坐标空间审查完成；AABB 性能优化待做；两项视觉故障根因待确认；xMidYMid 超时待隔离。
