@@ -2939,3 +2939,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **ClipPath/use depth timeout:** added a conservative linear preflight for plain direct use-to-use chains. It declines to shortcut cycles, missing targets, or nodes with style/conditional-processing attributes. For an eligible chain it counts the active use references plus a terminal ClipPath reference and returns `ErrDocumentTooComplex` before the renderer repeats expensive per-instance transform/context work. The exact-limit path remains accepted; only an over-limit chain is rejected early.
 - Commits: `9879ba94950358d88f65920a8ed2001403850b5b` (engine changes), `91ceb68a10b8631710023d5d0c38bd952c5b270e` (StrokePaint fixture).
 - Status: source and focused regression fixture updated on `main`; runtime verification pending. No Go build/test was run in this environment.
+
+## L2609 — filterRes transformed-region edge isolation (2026-12-22)
+
+- Static review found that `resampleFilterSurfaceToDevice` treated the transformed filter region's device-space AABB as if it were the actual region. For rotated/sheared filter transforms, pixels inside the AABB but outside the filter-region parallelogram could be populated by unconditional raster-edge clamping.
+- Added a raster-coordinate-domain guard before edge extension. Samples outside the raster edge-coordinate domain remain transparent; clamping is retained only for sample centers within the raster's half-pixel edge footprint.
+- Added a grouped regression to the existing `filter_test.go` using a rotated affine raster transform, checking one interior sample and one AABB-only exterior sample.
+- Status: implementation and regression authored; no Go test execution in this session. This is a targeted filterRes clipping correction, not an overall SVG conformance acceptance. CI is ignored per user instruction.
