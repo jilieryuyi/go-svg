@@ -2403,3 +2403,11 @@ CI is fully ignored and is not a validation gate.
 - [ ] anisotropic filterRes 首像素透明仍未定位；下一步必须在用户本地针对单测记录 SourceGraphic filterRes 像素、lattice bounds、latticeToRaster、latticeInput(1,1)、latticeOutput(0,0) 和 restored(0,0)，或在可运行 Go 的环境单独复现后再改生产代码。
 - [ ] affine KUL 用例的 10 秒告警仍不能证明单测自身卡死；需要 `-run` 单独运行并采用较长 timeout，保留完整堆栈。
 - **状态**：完成重复日志与 main 分支状态核对；未对卷积算法作无证据修改；本轮未运行 Go 测试；CI 忽略。
+
+### DEV-183 — 修正各向异性仿射逆矩阵的行/列缩放因子（2026-12-22）
+
+- [x] 定位 `newSVGFilterLightingSamplingLattice` 中保存的 `rasterToLattice` 矩阵：`affineInverse.point` 的 X 输出两项都必须乘 `invScaleX`，Y 输出两项都必须乘 `invScaleY`。此前 DEV-180 将两个非对角项的缩放因子互换，导致剪切 + 非均匀缩放时逆映射错误。
+- [x] 同步修正 `invertSVGFilterMatrix`，避免 filterRes 的 `deviceToRaster` 在非均匀仿射变换下产生相同错误。
+- [x] 新增 `TestInvertSVGFilterMatrixMatchesScaledAffineInverse`，并保留 `TestSVGFilterConvolveLatticeInverseMatchesScaledAffineInverse` 作为格点逆矩阵回归覆盖。
+- [ ] 本地运行全部测试；重点单测 fractional lattice、anisotropic filterRes 和 affine KUL。
+- **状态**：生产代码和回归测试已提交；未在当前环境执行 Go 测试。CI 忽略。
