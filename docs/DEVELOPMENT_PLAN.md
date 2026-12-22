@@ -2220,3 +2220,16 @@ CI is fully ignored and is not a validation gate.
 - [x] Remove the explicit `int64` type so Go treats the limit as an untyped integer constant. This allows old/current test fixtures to pass it directly to `image.Rect` (whose coordinates are `int`) while retaining contextual conversion to `int64` for budget arithmetic and to `uint64` for bounds checks.
 - [ ] Run focused temporary-surface budget and lighting-source preparation tests, then the full suite with a realistic timeout. Runtime validation pending in this environment.
 - Status: source-level compatibility fix committed; CI ignored.
+
+
+### DEV-166：复核 beforeDst 作用域与临时 Surface 像素上限类型（2026-12-22）
+
+- 状态：**当前 main 源码已包含修复；用户提供的编译日志与当前 main 快照不一致；等待本地同步后验证**
+- 用户报告：`filter_test.go:42831` 声明的 `beforeDst` 未使用，`filter_test.go:43052` 引用时未定义；另有 `maxTemporarySurfacePixels`（int64）传入 `image.Rect` 的类型错误。
+- 当前 main 静态复核：
+  - 当前 `filter_test.go` 中 nested feImage failure matrix 在同一子测试作用域内创建并初始化 `beforeDst`，随后在同一作用域比较 `dst.Pix`；当前文件的所有 `beforeDst` 命中均为成对声明/使用，不存在报告所述的错位作用域。
+  - 当前 `engine.go` 将 `maxTemporarySurfacePixels` 声明为无类型常量 `const maxTemporarySurfacePixels = 16 << 20`，预算计算仍由上下文安全推导类型，不再强制为 int64。
+  - 当前 main 的上述文件 blob 与检查结果一致；报告中的行号/作用域布局并非当前 main 文件布局，推断本地工作树尚未同步到当前 main 或含有未提交改动。
+- 本轮不对已正确的当前 main 代码重复打补丁，不覆盖用户本地改动，也不删除测试。
+- 后续：将本地工作树同步到最新 main 后重新执行编译；若仍有错误，提供对应本地 HEAD 和这两个位置的最新代码片段，再按真实源码定位。
+- 验证：仅完成 GitHub 当前 main 静态源码检查；未在此环境执行 Go 测试或 vet，不声称运行通过。CI 完全忽略。
