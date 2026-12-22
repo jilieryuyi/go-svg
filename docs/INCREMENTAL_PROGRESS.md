@@ -4317,3 +4317,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：311a52bbc25603d74b42778ef11d9118c6d5eef6、77c8ae9dda246d173b14d7b41b1a4ae4723e526、5d5fd560b3bb10553f5ddce149ef241f1748e62c、741ad0bb4b190a0dfe927b9ea174c514da4b2665、d36c973789418895eca30c8caa5db0ead1ebc3a3。
 - 状态：代码、测试和计划已提交并从 main 静态复核；当前环境仍未执行 Go 测试。重复 CSS 整树扫描的根因已在代码路径上处理，但 76 个失败仍须以实际测试结果确认。CI 按要求忽略。
 - 下一步：执行完整 go test ./... -count=1 -v -timeout 10s。若最大深度仍超时，使用 CPU profile 检查 selector/cascade 和 transform-property 路径；不得放宽 maxSVGReferenceDepth。若 Clip 仍失败，先记录 clip mask 与 target layer 的实际像素，再决定是否调整实现或测试。
+
+## 2026-12-22 — DEV-065：修复引用深度错误传播与 Pattern 依赖扫描重试
+
+- foreignObject 渲染入口增加 SVG namespace 校验。非 SVG namespace 的合成节点现在返回 ErrUnsupportedElement，不再进入 geometry 校验并返回内部参数错误；真实解析得到的 SVG foreignObject 路径不变。
+- 修正 TestContextualPatternRejectsSharedDepthAndPreservesScopes 的测试夹具：原 Pattern 的 width/height 和 scaleX/scaleY 都为零，导致测试提前在 Pattern cache key 校验处退出，根本没有执行共享深度拒绝逻辑。现在使用有效的 8×8 尺寸和单位 scale。
+- buildPatterns 增加 depthLimitedAt，只有新调用方的依赖深度严格浅于上一次失败深度时才重试；相同或更深的调用直接终止。某个 Pattern 路径一旦确定超限，立即停止继续扫描该路径的兄弟节点，避免反复遍历长依赖链。
+- 将超限 Pattern ID 按所属 SVG 文档记录到 render budget。实际绘制内容通过 fill/stroke（含 CSS 自定义属性解析）引用超限 Pattern 时返回 ErrDocumentTooComplex；未被引用的超限定义不单独导致文档失败。
+- 提交：396f084aa7f4e3abcf0047ca1e8ef97103ad88a7、97ead325727d1128661289916937580f08bff8cc、c57616a8910b654a4d69adc955a37535c7ac24c6。
+- 状态：代码、测试已提交并从 main 静态复核；当前环境没有执行 Go 测试。不能宣称 366 个失败已修复。CI 按要求忽略。
+- 下一步：本地重新执行完整测试；若交替引用链仍超时，分别 profile buildPatterns 与 contextual tile sampling。额外验证未引用的超限 Pattern 不影响文档，而被实际引用时必须返回 ErrDocumentTooComplex。
