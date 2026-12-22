@@ -3129,3 +3129,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - User-provided log fails while the Go compiler writes `$WORK\\b001\\_pkg_.a`: `There is not enough space on the disk`. This is an environment storage failure during compilation, before test execution; it is not evidence of an SVG implementation regression or a 10-second test timeout.
 - No production code or tests were weakened/removed. Next inspect GOCACHE/GOTMPDIR and TEMP/TMP volume capacity, clear only rebuildable caches or move GOTMPDIR to a volume with sufficient free space, then rerun the targeted DEV-192 test and relevant package tests before the full suite.
 - Status: classification complete; environment inspection, remediation, and Go test execution pending. CI remains completely ignored.
+
+## L2648 — DEV-194：raster compositor signature compile fix (2026-12-22)
+
+- Updated four stale test call sites after `compositeSVGFilterRasterSurface` gained the `opaqueOutput bool` parameter: one in `background_test.go`, three in `filter_test.go`. Ordinary compositor tests explicitly pass `false`; production behavior and assertions are unchanged.
+- Commits: `f97859604fbab4fa2c2078b06402a13e72a3a128`, `20a6b60c84c005dec500e1700bb8de618448ea7f`.
+- Static call-site review complete. Go compilation and tests remain unverified; resolve the earlier local temporary-disk-space blocker before running. CI is ignored entirely.
