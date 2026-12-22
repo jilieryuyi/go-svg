@@ -11791,7 +11791,7 @@ func TestForeignObjectNestedSVGCustomPropertyScopeAndFallback(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
 		<foreignObject x="1" y="1" width="14" height="9" style="--host-paint:#0000ff">
 			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px;background-color:#00ff00">
-				<svg width="8" height="6" viewBox="0 0 8 6">
+				<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6" viewBox="0 0 8 6">
 					<rect width="3" height="6" fill="var(--host-paint)"/>
 					<g style="--host-paint:#ff0000"><rect x="3" width="3" height="6" fill="var(--host-paint)"/></g>
 					<rect x="6" width="2" height="6" fill="var(--missing-paint, #ffff00)"/>
@@ -11956,7 +11956,7 @@ func TestForeignObjectNestedSVGViewportTouchesAllForeignObjectEdges(t *testing.T
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
 		<foreignObject x="3" y="2" width="8" height="6">
 			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:8px;height:6px">
-				<svg width="8" height="6" viewBox="0 0 8 6">
+				<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6" viewBox="0 0 8 6">
 					<rect width="8" height="6" fill="#ff0000"/>
 				</svg>
 			</div>
