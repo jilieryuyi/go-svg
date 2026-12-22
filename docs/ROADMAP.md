@@ -3113,5 +3113,5 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - A same-document `feImage` whose result is not consumed by the final filter output may be removed by dependency pruning. Failure-injection tests must connect the referenced fragment result to the output graph to guarantee that nested dispatch/transform paths execute.
 - DEV-155 assigns a result to the outer `feImage` and consumes it in `feMerge`, preserving cleanup/backdrop invariants.
-- The Base64 limit+1 rejection fixture now uses a synthetic payload to test the pre-decode decoded-length guard without building and encoding an unnecessary oversized PNG. Exact-limit acceptance still uses a valid PNG fixture.
+- Both Base64 and percent-encoded limit+1 rejection fixtures now use synthetic payloads to avoid building and encoding an unnecessary oversized PNG; they exercise the Base64 decoded-length preflight and bounded percent decoder respectively. Exact-limit acceptance still uses valid PNG fixtures.
 - Runtime validation is pending; no pass claim is made.
