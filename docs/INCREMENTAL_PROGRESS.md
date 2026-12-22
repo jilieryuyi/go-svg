@@ -5989,3 +5989,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Run focused tests and full suite when a Go runtime and checkout are available.
 - [ ] Continue investigating the still-reported transparent external-gradient endpoint in TestUseExternalGradientPercentagesResolveInSymbolViewBox. The fixture already specifies preserveAspectRatio=none; no production resolver change is claimed.
 - Two test-fixture corrections committed; Go tests not executed. CI ignored.
+
+
+## DEV-265 — Diagnose nested Use Gradient stop inheritance and stale test output
+
+- [x] The current `main` slice test already asserts a balanced gradient midpoint and reports `nested slice midpoint pixel`; the user's `red-dominant clipped Gradient` failure text is from a different/older test source or stale checkout.
+- [x] Inspected nested Use scope construction and gradient-stop reconstruction. Each Use prepends its host custom-property scope, and the derived gradient recomputes inherited template stops with those scopes. Static inspection does not yet explain the black nearest-host result.
+- [x] The current direct nested-SVG parity fixture no longer uses `context-fill`; its reported mismatch may likewise be from a stale checkout.
+- [ ] Run against the exact current `main` commit and inspect the resolved stop value/scope order for the nearest-host test.
+- [ ] Re-run slice and viewport parity tests on that same commit before making further changes.
+- Diagnostic only; no code/test changes and no Go test execution. CI ignored.
