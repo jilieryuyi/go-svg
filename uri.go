@@ -275,6 +275,20 @@ func classifyURIReference(raw, effectiveBase, documentBase string) resolvedURIRe
 }
 
 
+// classifySVGNodeURIReference resolves a URI-reference using the same XML
+// Base/document identity rules as svgNodeLocalFragmentReference, while
+// preserving the invalid-vs-external distinction needed for diagnostics.
+func classifySVGNodeURIReference(node *svgNode, raw string) resolvedURIReference {
+	if node == nil {
+		return resolvedURIReference{kind: uriReferenceInvalid}
+	}
+	root := node
+	for root.parent != nil {
+		root = root.parent
+	}
+	return classifyURIReference(trimXMLURIWhitespace(raw), node.effectiveBaseURI, root.documentBaseURI)
+}
+
 // svgNodeLocalFragmentReference resolves an element reference in the context
 // of its XML Base and the identity of the containing SVG document. It returns
 // an ID only when the URI identifies this document; external resources are
