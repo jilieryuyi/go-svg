@@ -2381,3 +2381,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added `TestRenderFeImageFragmentNeverPublishesNestedBackdropWrites` to the existing `background_test.go` module suite. It exercises both successful and failing fragment callbacks, verifies nested rendering writes into the isolated snapshot rather than the caller frame, and checks caller pixels, frame stack, reference stack, and temporary-pixel accounting are restored.
 - Test commit: `5f5a56d4a2dce8671c4be755b96ebb55109db1d5`. The latest observed Actions run #19305 / ID `50933430788` targets the preceding test commit SHA `fcb92ce...` and was queued; it does not validate DEV-051. No test pass is claimed.
 - This is regression coverage, not a production fix for any remaining CI failure. If CI or the full nested feImage scenarios expose a mutation path outside the helper boundary, continue tracing that path and fix it before marking the item complete.
+
+
+### DEV-052 feImage panic-unwind regression coverage (2026-12-22)
+
+- Added `TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface` to the existing `background_test.go` suite. It deliberately panics inside the nested fragment renderer and verifies deferred cleanup restores the caller Background frame, preserves caller pixels, clears the feImage reference-stack entry, and returns temporary pixel accounting to the caller baseline.
+- Test commit: `54d484cc6947e67d6ddb60b217c56a7a5cbb5ce0`. This is additional regression coverage; execution is pending CI and no pass is claimed.
