@@ -3178,3 +3178,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run the two focused tests and full suite when a Go runtime/repository checkout is available.
 - [ ] Continue root-cause investigation of TestUseExternalGradientPercentagesResolveInSymbolViewBox: the fixture now explicitly uses preserveAspectRatio=none, but the reported transparent endpoint remains unverified. No production gradient resolver change is made without execution evidence.
 - **Status:** two invalid test expectations/fixtures corrected; no Go test execution. CI ignored.
+
+
+## DEV-265 — Diagnose nested Use inherited Gradient stops and stale test output (2026-12-23)
+
+- [x] Re-read current `use_test.go`: the current slice assertion is already the balanced midpoint check (`nested slice midpoint pixel ...`), not the red-dominant assertion reported in the latest user test output. The reported run is therefore not testing the current `main` test source, or the local checkout is stale.
+- [x] Re-read the nested Use path and gradient resolver. Each Use prepends a `cssCustomPropertyScope` for its host; gradient parsing rebuilds the referenced subtree and carries the nested host scopes into inherited template-stop resolution. The failing nearest-host blue result is not yet explained by static inspection alone.
+- [x] Confirmed the percentage viewport parity fixture in current `main` no longer uses `context-fill` for direct nested-SVG rectangles; the reported parity failure may also come from a stale checkout.
+- [ ] Obtain a test run against the exact current `main` commit and isolate `TestNestedUseInstancesRecomputeGradientStopsAtNearestHost`; inspect the resolved stop custom-property value and scope order before changing production logic.
+- [ ] Re-run slice and viewport parity tests against the same commit; investigate only if the current assertion/output still fails.
+- **Status:** diagnostic only; no production code or test assertions changed in this item. Go tests not run here. CI ignored.
