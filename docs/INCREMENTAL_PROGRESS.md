@@ -4576,3 +4576,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Kept malformed Data URI line-break rejection intact and added offending byte/offset diagnostics to both image and filter embedded-SVG validation paths. Stable error wording retained.
 - Commits: `b0d14c6`, `3fba6c9`, `f4dc4a9`, `3debda2`.
 - Tests not run in this session. XML attribute-path regression remains available in the existing `filter_test.go`; if Render still fails, its error now reports the exact payload offset/byte. Need current checkout HEAD and full timeout goroutine stack to resolve remaining issues. CI ignored.
+
+
+## 2026-12-22 — feImage repeated report triage
+
+- Rechecked current `main`: 1x1 feImage decode passes target dimensions to embedded-SVG decoding, resulting in a 2x1 raster for the existing 2:1 fixture; regression already checks raster bound and temporary-pixel release.
+- Current embedded-SVG line-break diagnostic appends offending byte and payload offset. User report still shows the old bare message, indicating a likely checkout/revision mismatch; verify commit `3debda2` or newer before changing the same code again.
+- Go `-timeout 10s` is process-wide. The test reported as running for `0s` may simply be the test active when the whole package exceeded 10s; it is not proof of an isolated hang.
+- Next: run the decode, XML-attribute preflight, and rotated/skewed render tests individually with `-timeout 60s`; capture exact HEAD and new byte/offset diagnostics if still failing. No new production patch made pending a current-head reproduction. Tests not run here; CI ignored.
