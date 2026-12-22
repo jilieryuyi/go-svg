@@ -6484,7 +6484,7 @@ func TestUseSiblingInstancesKeepHostClipStateIsolated(t *testing.T) {
 			</clipPath>
 		</defs>
 		<rect width="8" height="8" fill="teal" transform="translate(2 3)" clip-path="url(#first-instance-clip)"/>
-		<rect x="16" y="3" width="8" height="8" fill="teal" clip-path="url(#second-instance-clip)"/>
+		<rect width="8" height="8" fill="teal" transform="translate(16 3)" clip-path="url(#second-instance-clip)"/>
 	</svg>`
 	combined, err := Render([]byte(combinedSVG), Options{Width: 28, Height: 14})
 	if err != nil {
