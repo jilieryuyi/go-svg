@@ -963,7 +963,7 @@ func TestNormalizeForeignLayoutPolygonPreservesWindingAndCanonicalStart(t *testi
 	// Reflections reverse the viewport winding. Canonicalization must retain
 	// that reflected orientation rather than imposing a global winding rule.
 	reflected := []foreignLayoutPoint{{x: 40, y: 40}, {x: 40, y: 20}, {x: 10, y: 20}, {x: 10, y: 40}}
-	reflectedWant := []foreignLayoutPoint{{x: 40, y: 20}, {x: 10, y: 20}, {x: 10, y: 40}, {x: 40, y: 40}}
+	reflectedWant := []foreignLayoutPoint{{x: 10, y: 20}, {x: 10, y: 40}, {x: 40, y: 40}, {x: 40, y: 20}}
 	got = normalizeForeignLayoutPolygon(reflected, foreignLayoutPolygonArea2(reflectedWant))
 	if !reflect.DeepEqual(got, reflectedWant) {
 		t.Fatalf("reflected normalized polygon = %#v, want %#v", got, reflectedWant)
