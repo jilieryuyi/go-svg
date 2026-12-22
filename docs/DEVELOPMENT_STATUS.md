@@ -580,3 +580,6 @@ Last updated: 2026-12-22
   go test ./... -run '^TestSVGSingleInputMissingAndForwardReferencesMatchOmittedInput$' -count=1 -v -timeout 60s
   go test ./... -run '^TestSVGFilterPrimitiveUnknownOrForwardInputFallsBackForEmptyRegion$' -count=1 -v -timeout 60s
   go test ./... -run '^TestSVGFilterRejectsOverDepthMixedReferencesDuringRender$' -count=1 -v -timeout 60s
+
+
+- DEV-140 补充：`filter.go` 的初始命名输入校验已做一次可读性整理，改为显式 `forward` 标志，不改变规则；整理提交 `3203e0d7a002972748dcf6495da7bc05974b9beb`。最终计划与状态仍保留定向运行待办。
