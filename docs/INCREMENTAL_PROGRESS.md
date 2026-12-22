@@ -5629,3 +5629,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Next: add a focused staged regression in the existing filter_test.go, asserting lattice transforms/bounds, source device sample mapping, convolution output, and restored raster pixels. Fix only the first proven divergent stage.
 - The 10s timeout is the package-wide testing deadline; the supplied truncated stack has no active renderer frames. Request independent execution of the affine test with `-timeout 120s` and full stack if it still times out.
 - DEV-211 affine Lighting edge-fit change is committed; runtime validation remains pending. CI/Actions ignored.
+
+
+## 2026-12-22 — DEV-214/215：Lighting fallback alpha 与 SpotLight timeout
+
+- Static inspection confirms the SVG paint parser retains the `url(#missing) #fallback` color, `styleForWithBudget` stores it in fill/stroke, and `resolveSVGPaint` uses the fallback when no local gradient/pattern resolves. The failure is therefore downstream of fallback parsing.
+- The remaining mismatch may be introduced when the independent FillPaint/StrokePaint raster is materialized versus SourceGraphic geometry coverage, during primitive-region clipping, or while resampling the Lighting height lattice. No production change is justified until a staged regression identifies the first divergent surface. Keep FillPaint and StrokePaint independent; do not alias either wholesale to SourceGraphic.
+- Next: extend existing filter_test.go with separate fill/stroke fallback checks for parsed style alpha, materialized paint raster alpha, lighting heightMap, and final lattice output.
+- SpotLight's 10s alarm currently provides no renderer stack. Ask for isolated execution with `-timeout 120s`; do not classify as an infinite loop from the package timeout alone.
+- DEV-211 affine Lighting patch remains runtime-unverified. CI/Actions ignored.
