@@ -5131,3 +5131,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 该修改直接针对空间 Gradient 和 patternTransform Pattern 测试中“目标矩形外采样点透明”的问题，同时避免扩大目标几何这一会破坏 objectBoundingBox 的错误绕过。混合单位 Pattern 现在也通过原始目标 bounds 进入已有 contextual tile 采样逻辑。
 - 验证限制：当前环境无法执行 Go 测试，不宣称测试通过。`TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` 只报告整包在 0s timeout；其测试仅渲染三张 32×24 小图，不能据此认定卷积算法挂起，应提高 timeout 单独运行。CI 结果继续忽略。
 - 后续：分别运行两个空间 paint 测试；在 `filter_test.go` 补充 StrokePaint 空间采样、opacity、objectBoundingBox、filterRes 覆盖；再单独验证 affine KUL 卷积测试。测试仍集中在 `filter_test.go`。
+
+
+## 2026-12-22 — DEV-151：修复常量 FillPaint/StrokePaint 经 feMorphology 被错误侵蚀
+
+- 根因：applySVGFilter 已存在 solidPaintInputs 常量空间字段快速路径，但 materializePaint 从未向该 map 写入任何值，导致普通 solid fill/stroke 也进入有限栅格的 morphology 运算。erode 将 filter region 栅格边界之外视为透明，从而把本应在整个 filter region 保持不变的无限常量 Paint 字段侵蚀成透明。
+- 修复：新增 svgPaintIsSolid，识别 solidSVGPaint 并递归识别 contextualSVGPaint 包装；Gradient/Pattern 仍按空间变化 Paint 处理。解析 FillPaint/StrokePaint 后立即填充 solidPaintInputs 标记。
+- 测试：在既有 filter_test.go 增加 Paint 分类单测；原 TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs 三组 fill/fill-opacity/stroke 逐像素断言保持不变；未新增测试文件。
+- ConvolveMatrix：当前 fixture 为 32×24、3×1 kernel、三次 Render。10 秒堆栈只显示包级 alarm 且目标用例为 0s，不能据此认定算法 hang。本轮不猜测修改采样格点；需独立 -timeout 60s 测量后再决定是否 profile。
+- 验证：本环境未运行 Go 测试或 vet；不声称通过。按用户要求忽略 CI。
+- 状态：常量 Paint 分类/生产修复/测试编写已提交；运行时验证待执行；ConvolveMatrix 独立耗时确认待执行；SVG 协议整体验收不变。
