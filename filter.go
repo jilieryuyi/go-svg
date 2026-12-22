@@ -6577,8 +6577,8 @@ func invertSVGFilterMatrix(transform matrix) (matrix, bool) {
 		return matrix{}, false
 	}
 	a := (inverse.d / inverse.det) * inverse.invScaleX
-	b := (-inverse.b / inverse.det) * inverse.invScaleX
-	c := (-inverse.c / inverse.det) * inverse.invScaleY
+	b := (-inverse.b / inverse.det) * inverse.invScaleY
+	c := (-inverse.c / inverse.det) * inverse.invScaleX
 	d := (inverse.a / inverse.det) * inverse.invScaleY
 	result := matrix{
 		a: a, b: b, c: c, d: d,
