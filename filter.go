@@ -3982,8 +3982,15 @@ func displacementMapRGBAWithTransform(dst, source, mapImage *image.RGBA, scale f
 				mi := mapImage.PixOffset(x, y)
 				mapR, mapG, mapB, mapA = float64(mapImage.Pix[mi]), float64(mapImage.Pix[mi+1]), float64(mapImage.Pix[mi+2]), float64(mapImage.Pix[mi+3])
 			}
-			// Channel selectors use unpremultiplied RGB values.
-			if mapA != 0 { mapR, mapG, mapB = mapR*255/mapA, mapG*255/mapA, mapB*255/mapA }
+			// SVG displacement channels are sampled as unassociated values.
+			// A fully transparent map pixel (including a pixel outside the
+			// map image bounds) contributes zero RGB, regardless of any hidden
+			// color bytes carried by an RGBA buffer.
+			if mapA > 0 {
+				mapR, mapG, mapB = mapR*255/mapA, mapG*255/mapA, mapB*255/mapA
+			} else {
+				mapR, mapG, mapB = 0, 0, 0
+			}
 			channels := [4]float64{mapR, mapG, mapB, mapA}
 			localDX := scale * (channels[xChannel]/255 - 0.5)
 			localDY := scale * (channels[yChannel]/255 - 0.5)
@@ -4014,28 +4021,31 @@ func sampleFilterBilinear(dst *image.RGBA, destX, destY int, src *image.RGBA, x,
 
 	x0, y0 := int(math.Floor(x)), int(math.Floor(y))
 	fx, fy := x-float64(x0), y-float64(y0)
-	for channel := 0; channel < 4; channel++ {
-		sum := 0.0
-		for oy := 0; oy <= 1; oy++ {
-			for ox := 0; ox <= 1; ox++ {
-				sx, sy := x0+ox, y0+oy
-				if !image.Pt(sx, sy).In(bounds) {
-					continue
-				}
-				weight := 1.0
-				if ox == 0 {
-					weight *= 1 - fx				} else {
-					weight *= fx
-				}
-				if oy == 0 {
-					weight *= 1 - fy
-				} else {
-					weight *= fy
-				}
-				sum += float64(src.Pix[src.PixOffset(sx, sy)+channel]) * weight
+	var sums [4]float64
+	for oy := 0; oy <= 1; oy++ {
+		for ox := 0; ox <= 1; ox++ {
+			sx, sy := x0+ox, y0+oy
+			if !image.Pt(sx, sy).In(bounds) {
+				continue
 			}
+			weight := 1.0
+			if ox == 0 { weight *= 1 - fx } else { weight *= fx }
+			if oy == 0 { weight *= 1 - fy } else { weight *= fy }
+			si := src.PixOffset(sx, sy)
+			alpha := float64(src.Pix[si+3])
+			for channel := 0; channel < 3; channel++ {
+				component := float64(src.Pix[si+channel])
+				// image.RGBA is premultiplied, but callers can populate its
+				// byte buffer with non-canonical transparent RGB. Such hidden
+				// color must not leak into interpolation.
+				if alpha == 0 { component = 0 }
+				sums[channel] += component * weight
+			}
+			sums[3] += alpha * weight
 		}
-		dst.Pix[di+channel] = filterByte(sum)
+	}
+	for channel := range sums {
+		dst.Pix[di+channel] = filterByte(sums[channel])
 	}
 }
 
