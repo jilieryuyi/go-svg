@@ -2444,3 +2444,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - Run #19303 对旧 SHA `54d484c...` 执行失败，Test/Vet 都只报告 `pattern_test.go:893` 的 int64→int 编译错误；该 SHA 尚未包含 DEV-053，故不能用于评价其后的修复。
 - 当前验证 Run #19306 对应 `684a6b57...`，已创建 queued test job，尚未执行；DEV-053/054/055 继续标记为待验证。
+
+
+### DEV-056 子项状态更新（2026-12-22）
+
+- `feConvolveMatrix` parser/profile 一致性审计已完成：已有测试覆盖主要 SVG 1.1/SVG 2 语义差异；未发现依赖区域分析中存在可达且改变有效 SVG 1.1 结果的缺陷，因此本轮不做无必要的调用链改动。
+- 仍需执行 filterRes/raster 依赖区域端到端验证。Run #19306 对应 SHA `684a6b57...，当前 Test job queued，Test/Vet 未执行；DEV-053/054/055 保持待验证。
