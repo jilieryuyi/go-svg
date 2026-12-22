@@ -2586,3 +2586,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - The oversized-text test still validates the 1 MiB bound. The reported `-timeout 10s` panic begins as this test starts at 0s, so it may reflect the package-wide test deadline rather than this parser case; isolate it with `go test . -run '^TestForeignObjectFragmentTextBudgetIsBounded$' -count=1 -v -timeout 30s`.
 - Commits: `e987af2` initial parser/clip handling; `c51a3cd` explicit-clip distinction; `7af8ec5` exact SVG named-green assertion.
 - Tests were not executed in this environment. No full-suite pass is claimed. CI remains ignored per user instruction.
+
+
+## L2540 — foreignObject inherited white-space, XHTML line-box ownership, Marker UA overflow (2026-12-22)
+
+- `foreignObjectInheritedTextMetrics`: CSS-wide `white-space:initial` now records the computed initial value `normal` in both the inherited metric and style map. A later descendant `inherit` therefore receives `normal` rather than an absent map entry.
+- `nestedSVGViewportClipsOverflow`: a Marker with no authored `overflow` now uses the SVG Marker viewport UA default (clipped). Explicit `visible`, `initial`, and `unset` continue to resolve to the CSS initial visible behavior; explicit hidden/scroll/clip clip.
+- Corrected `TestForeignObjectBreakElementUsesOwnLineHeight` to inspect the actual XHTML block child box. `buildForeignLayoutTree` intentionally wraps fragment roots in a synthetic `foreign-root`; its own empty line is not where the XHTML `<div>` text lines live. The assertion still requires two lines and a 36px first line from `<br>`'s computed 24px × 1.5 metrics.
+- Commits: `975cff3` implementation; `f50328d` test ownership correction.
+- Runtime tests were not executed in this environment. The marker report's timeout at 0s may be due to the package-wide 10s test deadline; isolate with `go test . -run '^TestSVGMarkerOverflowCascadeControlsViewportClipping$' -count=1 -v -timeout 30s`. CI remains ignored per user instruction.
