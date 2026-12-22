@@ -1,3 +1,11 @@
+## L2538 — Align user-space host clip with use transform and x/y (2026-12-23)
+
+- The latest failures again isolate the userSpaceOnUse clip wrapper: it retained only the incoming parent matrix, while the painted <use> instance is rendered with its element transform followed by its x/y geometry translation. This mismatch makes the clip stationary while the referenced paint moves, causing both false transparency in the sibling-instance intersection and paint outside the expected host intersection in nested viewport cases.
+- Production change: in the userSpaceOnUse branch, compose the host element's computed transform with the incoming matrix; for <use>, then compose x/y using the same viewport-aware coordinate resolver used by the use rendering path (including percentage viewport origins and computed font/x-height). Leave objectBoundingBox logic separate and unchanged.
+- This deliberately replaces the prior L2537 assumption that a host user-space clip stays at the incoming parent matrix. The test fixtures' explicit expanded references demonstrate that the clip follows the host transform/placement.
+- Status: **source and plan committed; runtime verification pending**. The three reported nested viewport tests and the two sibling mixed-unit tests remain unverified until run. Do not mark them complete based on source inspection alone. Keep tests grouped in `use_test.go`; CI remains ignored.
+- Verification: `go test . -run '^(TestUseSiblingInstancesIsolateMixedUnitHostClips|TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms|TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping|TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection|TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection)$' -count=1 -v -timeout 120s`.
+
 ## L2537 — Resolve userSpaceOnUse host clips before element placement (2026-12-23)
 
 - The three failures persisted after removing only the extra <use> x/y translation. Inspection of the explicit-reference fixtures identifies the remaining coordinate error: `renderNode` was still composing the referencing node's own `transform` into `clipBase` for `userSpaceOnUse`. This moves a host clip with the host transform, while the independently expanded fixtures place that clip in the incoming parent user coordinate system.
