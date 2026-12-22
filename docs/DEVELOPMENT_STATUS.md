@@ -707,3 +707,12 @@ Last updated: 2026-12-22
 - [ ] If isolated execution still times out, capture a full goroutine dump and CPU profile before changing the affine kernel sampling loop.
 - [ ] Run full regression and inspect remaining failures; CI ignored.
 - Status: Default SVG transform-list fallback and direct filter-paint CTM assertion committed; Go tests have not been executed, so pixel fix remains unverified. ConvolveMatrix requires isolated measurement.
+
+
+## DEV-156 — Nested feImage failure atomicity and aggregate scope cleanup (2026-12-22)
+
+- Extended the existing grouped TestNestedFeImageFailurePhasesShareCleanupInvariants in filter_test.go; no new test file.
+- Each failure phase now starts with sentinel pixels in the caller destination and asserts byte-for-byte destination preservation after failure.
+- Added an explicit budget.activeReferenceScopes == 0 assertion in addition to the existing backdrop, temporary-pixel, filter/use/clip recursion-map invariants.
+- Commit: 263eba7f8dc35b08f8b8d90e579be13165d9e390.
+- Validation: this session has no local go-svg checkout, so focused and full Go tests were not run. CI results are intentionally ignored and were not inspected. No test-pass claim or protocol-coverage increase is made.
