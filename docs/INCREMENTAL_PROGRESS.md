@@ -4617,3 +4617,5 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `filter_test.go`: replaced an invalid clipPath direct `<use>` -> `<g>` depth fixture with valid direct basic-shape clip geometry and a nested use chain on the painted target. The terminal shape references the clipPath, so exact/over-limit cases exercise the shared budget correctly.
 - No production code changed. Commit: `513e0657003fbd34226742f922df99f43aa1e444`.
 - Tests not run in this session. `-timeout 10s` is global to the test binary; the alarm stack does not prove the active subtest is deadlocked. CI ignored.
+
+- Follow-up audit found and corrected the same green-channel threshold mistake in `TestSVGObjectBoundingBoxClipUseGeometryPrepass` sibling validation. Exact `#20c040` comparison now used in both cycle tests. Commit: `ae40e9c628d043aed31737b968f09ab69e705575`.
