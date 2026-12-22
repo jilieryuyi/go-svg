@@ -10675,7 +10675,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	}
 	targetTransform, err := nodeTransformWithContext(instance, ids, useStack,
 		viewportWidth, viewportHeight, fontSize, rootFontSize, budget,
-		styleForWithBudget(n, boundsOptions.parentStyle, budget), targetViewBox, targetHasViewBox)
+		useStyle, targetViewBox, targetHasViewBox)
 	if err != nil {
 		return bounds, err
 	}
