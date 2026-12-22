@@ -1206,3 +1206,22 @@ Current main also contains the focused foreignObject preflight regression assert
 - `703af673c3316e68ea5a368ab5ea896da8226ec6`：交替引用测试从 256 层缩减为 `maxSVGReferenceDepth/5 + 2` 层；每层仍含 use、clipPath、mask、filter、contextual Pattern 五种引用，保留超限断言但避免构造冗余文档。
 
 这些提交共同构成当前 main 的处理方案。由于当前执行环境没有本地 Go 运行环境，尚未获得这些修复后的新测试结果。下一步应在该 HEAD 运行聚焦测试与全量测试；如果聚焦测试单独仍超时，再依据完整 goroutine 栈做性能定位。不得把文档提交或源码静态检查记为测试通过。
+
+
+## DEV-070 — Enforce foreignObject namespace at render entry and centralize Pattern depth failure (2026-12-22)
+
+### Motivation
+The same three failures have been reported again after the earlier DEV-067/069 fixes. Avoid assuming the local test runner has picked up those commits. Add a second, earlier invariant boundary for synthetic namespace-less foreignObject nodes, and make Pattern depth failure state transition a single helper so error/generation ordering cannot diverge between call sites.
+
+### Tasks
+- [ ] Validate a namespace-less synthetic `foreignObject` at the top of `renderNode`, before style, transform, bounds, or nested reference processing can call geometry helpers. Preserve existing behavior for genuinely foreign-namespaced elements (ignored by SVG rendering).
+- [ ] Add `notePatternContextDepthFailure` to atomically set `ErrDocumentTooComplex`, increment the Pattern failure generation once, and associate the error with that generation.
+- [ ] Route both contextualTile depth-rejection paths through the helper; retain neutral `notePatternContextFailure` for cycles and ordinary invalid contexts.
+- [ ] Keep regression coverage in `engine_viewport_test.go`; no new test file.
+- [ ] Reconcile the alternating-reference fixture and package timeout; do not lower the global reference-depth limit.
+
+### Acceptance
+- Namespace-less synthetic foreignObject fails as `ErrUnsupportedElement` before geometry helpers run; retry on the same stacks/budget remains clean.
+- Contextual Pattern depth rejection returns no tile, leaves stacks/cache empty, and sets `errors.Is(patternContextFailureErr, ErrDocumentTooComplex)` with exactly one generation increment.
+- The positive one-layer alternating-reference render remains successful and the over-depth chain still fails closed.
+- Record runtime test results only if actually executed. CI remains fully ignored.
