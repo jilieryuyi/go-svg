@@ -46195,7 +46195,7 @@ func TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings(t *testing.T) {
 			// This keeps the regression focused on reference-stack cleanup,
 			// without depending on objectBoundingBox geometry preflight.
 			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"><defs>` + tt.cycleDefinitions + `
-			<clipPath id="valid-clip" clipPathUnits="userSpaceOnUse"><rect x="4" y="1" width="4" height="2"/></clipPath>
+			<clipPath id="valid-clip" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="8" height="4"/></clipPath>
 			</defs>
 			<rect x="0" y="1" width="2" height="2" fill="#d02010" clip-path="url(#cycle-a)"/>
 			<rect x="4" y="1" width="2" height="2" fill="#20c040" clip-path="url(#valid-clip)"/>
