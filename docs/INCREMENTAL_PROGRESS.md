@@ -1,3 +1,11 @@
+## L2531 — Lighting regression fixture and specular alpha semantics (2026-12-22)
+
+- Reworked `TestSVGFilterDiffuseLightingUsesNonUniformAlphaHeightThroughFilterPipeline` to use adjacent one-pixel `fill-opacity` columns instead of an alpha-stop gradient. This isolates the lighting pipeline's SourceGraphic alpha-height behavior from gradient-stop interpolation; the test still checks distant, point, and spot light response at separated height samples.
+- Corrected the rotated and sheared named-input render assertions for `feSpecularLighting`: SVG lighting output alpha is the maximum of its RGB output components, not unconditionally opaque. Kept the opaque-alpha requirement for `feDiffuseLighting` and retained transparent-outside-region checks.
+- No production behavior was changed because the reported rotated mismatch is consistent with the specular alpha contract, not a renderer defect. The sheared 10-second stack contains only the Go test alarm and no active renderer frames; it is treated as a package-wide timeout, not evidence of a specific infinite loop.
+- Test changes committed; no local Go test, vet, gofmt, race, fuzz, or reference-renderer run was available in this remote edit. No pass is claimed. CI is ignored as requested.
+- Next: obtain local execution of the focused lighting tests when available; if the diffuse alpha-column fixture still produces equal samples, instrument the exact post-SourceGraphic alpha values and lattice normals before changing production code. Continue affine named-input region clipping and lighting acceptance.
+
 ## L2327 — Nested viewport compile fix (2026-12-22)
 
 - Removed the unused contextOriginX/contextOriginY locals from the initial nested-SVG style-preparation block in engine.go. That block only needs the viewBox width/height to calculate normalized viewport diagonal; actual origin propagation remains in the later budget.pushViewport call.
