@@ -11627,9 +11627,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 			}
 		}
-		// SVG 1.1 §14.3.5: display does not apply to clipPath. A clipPath
-		// remains available for reference even when it or an ancestor has
-		// display:none; its own child geometry is still processed normally.
+		// The resource passed the display check above. Its display value
+		// does not propagate to the child geometry; each child is evaluated
+		// in the clipPath's inherited style context below.
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
