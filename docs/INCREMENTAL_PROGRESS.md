@@ -5638,3 +5638,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Next: extend existing filter_test.go with separate fill/stroke fallback checks for parsed style alpha, materialized paint raster alpha, lighting heightMap, and final lattice output.
 - SpotLight's 10s alarm currently provides no renderer stack. Ask for isolated execution with `-timeout 120s`; do not classify as an infinite loop from the package timeout alone.
 - DEV-211 affine Lighting patch remains runtime-unverified. CI/Actions ignored.
+
+
+## 2026-12-22 — DEV-216/217：cyclic paint fallback test oracle 与 Pattern Lighting timeout
+
+- Updated the existing cyclic paint-server regression in `filter_test.go`: compare `url(#cyclic) fallback-color` against the same geometry rendered with that literal solid fallback using the same `FillPaint`/`StrokePaint` input, rather than comparing the whole filter region to `SourceGraphic`. The latter conflates distinct built-in input semantics for non-full-region geometry.
+- Static inspection: cyclic gradient resolution returns nil for an invalid href cycle; cyclic Pattern dependency building returns nil; `resolveSVGPaint` then selects the fallback color already stored in computed style. No production change was justified by this test mismatch.
+- Pattern paint holes test timeout remains unlocalized. Ask for isolated `feDiffuseLighting/fill-pattern-alpha-mask` execution with `-timeout 120s` and full goroutine stack if it still times out.
+- Status: test expectation corrected and committed; local gofmt/build/tests not run. CI/Actions ignored.
