@@ -58432,8 +58432,8 @@ func TestConvolveMatrixKernelUnitLengthLatticeEdgeModes(t *testing.T) {
 			if err := resampleSVGFilterConvolveOutput(restored, latticeOutput, lattice); err != nil {
 				t.Fatalf("restore KUL output: %v", err)
 			}
-			if got := restored.RGBAAt(bounds.Max.X-1, bounds.Min.Y); got != (color.RGBA{R: tc.want, G: tc.want, B: tc.want, A: tc.want}) {
-				t.Fatalf("last KUL lattice pixel with edgeMode=%q = %#v, want channel %d", tc.mode, got, tc.want)
+			if got := restored.RGBAAt(bounds.Max.X-1, bounds.Min.Y); got != (color.RGBA{R: tc.want, G: tc.want, B: tc.want, A: 255}) {
+				t.Fatalf("last KUL lattice pixel with edgeMode=%q = %#v, want opaque channel %d", tc.mode, got, tc.want)
 			}
 		})
 	}
