@@ -1538,3 +1538,25 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run related filter tests and full suite.
 
 CI is fully ignored and is not a validation gate.
+
+
+## DEV-085 — Make ClipPath sibling regression coordinate-robust and streamline exact depth fixture (2026-12-22)
+
+### Follow-up analysis
+- The DEV-083 fixture used a userSpaceOnUse clip rectangle at x=4..8. Although it covered the siblings in the untransformed root coordinate model, the test is intended to isolate reference-scope recovery, not test a narrow coordinate alignment. Broaden the valid clip silhouette to the entire 8×4 viewport so both later siblings remain inside even if the host transform path contributes an origin translation.
+- The exact combined-depth test's chain used a <g> wrapper around every <use>. Those groups do not contribute to the reference-depth contract; they add unrelated geometry traversal and style resolution to the boundary test.
+
+### Changes
+- filter_test.go: make valid-clip a full-viewport userSpaceOnUse rectangle (0,0)-(8,4), retaining two separately painted sibling targets after the cyclic target.
+- filter_test.go: replace per-link <g><use/></g> wrappers in the objectBoundingBox exact/over-limit fixture with a direct <use>-to-<use> chain. The root <use> plus its referenced use links still totals the requested 255 or 256 use references, and the active ClipPath remains the additional shared reference.
+- No production reference-stack behavior changed: source inspection shows the active ClipPath entry is guarded against re-entry and its leave callback is deferred on every return path. The reported blank sibling output does not by itself demonstrate a leaked key, because the later sibling references a different ID. The broadened fixture is intended to remove narrow-coordinate ambiguity before changing runtime semantics.
+
+### Acceptance
+- [x] Broaden the valid sibling clip to the full viewport.
+- [x] Remove unrelated group wrappers from the exact combined-depth fixture while preserving reference counts.
+- [ ] Run the cycle regression independently and inspect both sibling regions.
+- [ ] Run the exact combined-depth test independently with -timeout 60s.
+- [ ] Run the over-limit case and verify ErrDocumentTooComplex.
+- [ ] Run related ClipPath/use tests and the full suite.
+
+CI is fully ignored and is not a validation gate.
