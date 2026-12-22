@@ -3518,3 +3518,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **进度：** 规范语义复核 100%；测试 oracle 重构 100%；生产缺陷判断 0%（需由新测试结果决定）；本地 gofmt/编译/定向测试/全量测试 0%；用户验收待定。CI/Actions 忽略。
 - **验收命令：** `go test -run '^(TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha|TestSVGLightingPatternPaintAlphaHolesMatchSourceGraphic|TestSVGLightingPatternPaintHolesComposeWithClipAndMasks)$' -count=1 -v -timeout 120s`。
 - **后续：** 若新参考仍有差异，按第一个 primitive/fixture/像素/通道继续定位 FillPaint/StrokePaint materialization 或 Lighting height-map sampling；不得再通过删除 primitive、只比较恒定 alpha、放宽比较区域来消除失败。
+
+
+
+### DEV-224 复验补充（2026-12-23）
+
+- 用户运行三组定向测试后，所有用例在首个比较点失败，集中在 `(0,0)`：FillPaint/StrokePaint 侧输出为透明黑，而 full-region SourceGraphic 参考输出有颜色。这说明参考图扩展到整个 filter region 后，比较还必须统一 Lighting primitive 自身的输出子区域；不能把默认子区域下的结果直接逐像素比较。
+- 已在 `renderLightingPaintAlphaInput` helper 中给两个对照路径显式设置相同的 primitive subregion：`x=0 y=0 width=16 height=12`，与测试 filter region 一致。这样测试不再依赖 primitive subregion 对象边界的默认推导。
+- 同步修正 helper 注释，去掉“built-in alpha 必须直接等于 SourceGraphic alpha”的过时表述。
+- 当前判断仅针对比较域不一致；尚不能据此断言 FillPaint/StrokePaint 生产路径正确或错误。下一轮以同一显式 primitive subregion 下的结果为准，若仍有差异再检查 paint materialization 和输入高度场。
+- **复验状态：** 用户提供的上一轮命令确实失败；本次子区域修正尚未运行测试。
