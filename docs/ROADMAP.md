@@ -2745,3 +2745,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Commits: 0184330f836277a2ac9abab8d840ed0c8803961b, 79b7c76959d5feab90ba343c52afa16eddccce16, 7a81e231c0479330d1c85a85815627d6dc35340d.
 - Status: implementation 100% for this narrow defect slice; regression authoring 100%; runtime validation 0% (not run in this session). Overall SVG protocol coverage remains open; no global percentage is claimed.
 - Next: continue the reported 617-failure triage by clustering failures by root cause, then fix and record each independently reproducible defect without weakening pixel/resource assertions.
+
+
+## L2528 — nested SVG Mask object bounds and coverage-loop performance (2026-12-22)
+
+- Added `svgBoundsOptions.ignoreNestedViewportClip`. Mask target objectBoundingBox measurement enables this option so nested physical viewport overflow clipping does not shrink the geometric bounds; descendant viewBox mapping and `<use>` recursion propagate the option. Other geometry callers retain existing clipping semantics.
+- Optimized nested viewport supersampling and Mask-region coverage by skipping transparent pixels before inverse-transform sample loops. Sampling remains 4x4; no visual tolerance or coverage quality was reduced.
+- Commits: `46a737fe838499abfe982a0ed1edcf738dc52b19`, `11c4d608f81fe928f5e588060a486cdf028c45ca`.
+- Status: committed and source-rechecked; tests not run. The reported slice one-pixel alpha mismatch and Filter/ClipPath/Mask timeout remain unverified. CI is intentionally ignored.
