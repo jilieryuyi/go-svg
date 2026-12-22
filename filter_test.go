@@ -52376,7 +52376,7 @@ func TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition(t 
 					x="0" y="0" width="4" height="4">
 					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
 				</pattern>
-				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="180" height="100" filterRes="360 200">
+				<filter id="f" filterUnits="userSpaceOnUse" x="77" y="41" width="36" height="16" filterRes="72 32">
 					<feOffset in="FillPaint" dx="0" dy="0"/>
 				</filter>
 			</defs>
@@ -52458,7 +52458,7 @@ func TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition(t *
 					x="0" y="0" width="4" height="4">
 					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
 				</pattern>
-				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="260" height="160" filterRes="520 320">
+				<filter id="f" filterUnits="userSpaceOnUse" x="158" y="83" width="72" height="32" filterRes="144 64">
 					<feOffset in="FillPaint" dx="0" dy="0"/>
 				</filter>
 			</defs>
@@ -52559,7 +52559,7 @@ func TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition(t *
 					x="0" y="0" width="4" height="4">
 					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
 				</pattern>
-				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="500" height="260" filterRes="1000 520">
+				<filter id="f" filterUnits="userSpaceOnUse" x="314" y="165" width="144" height="64" filterRes="288 128">
 					<feOffset in="FillPaint" dx="0" dy="0"/>
 				</filter>
 			</defs>
