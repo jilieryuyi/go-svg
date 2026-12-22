@@ -5341,7 +5341,7 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 ## 2026-12-22 — DEV-192：feDisplacementMap 仿射与 filterRes 组合覆盖审计
 
 - 静态盘点 filter_test.go 中现有 displacement-map 用例，确认已覆盖通道默认/校验、部分 alpha、RGB 解除预乘、A 通道覆盖率、sRGB/linearRGB、双线性边缘采样、输入子区域、负 scale、旋转/反射/剪切/非均匀缩放、filterRes 与裁剪。
-- 识别组合覆盖缺口：已有剪切 CTM + anisotropic fractional filterRes 测试；另有非均匀缩放 CTM 的 public Render 测试，但未将非均匀缩放/旋转与 anisotropic fractional filterRes 放在同一个 fixture 中。下一步在既有 filter_test.go 增加组合回归，并与等价 feOffset 逐像素比较。
+- 识别组合覆盖缺口：已有剪切 CTM + anisotropic fractional filterRes 测试；另有非均匀缩放 CTM 的 public Render 测试，但未将非均匀缩放/旋转与 anisotropic fractional filterRes 放在同一个 fixture 中。已在既有 filter_test.go 追加 TestSVGFilterDisplacementMapAffineTargetAnisotropicFilterResMatchesOffset，使用非均匀缩放+剪切 CTM、filterRes=173×137，与等价 feOffset 逐像素比较；提交 7e6103c0e9995841d97da29da2c731ac62e9d913。
 - 复核生产路径：applySVGFilter 先由 convolvePrimitiveUnitMatrix 取得 primitive-to-device 变换，再经 svgFilterRasterMatrix 组合到 invocation raster；displacementMapRGBAWithTransform 将两个通道组成的完整向量映射后采样 SourceGraphic。当前静态检查未证明生产算法存在缺陷，因此不做猜测性修改。
-- **进度**：现有用例盘点 100%；组合回归 0%；生产缺陷确认 0%；Go 运行验证 0%；独立渲染器比对 0%。整体协议覆盖率不变。
+- **进度**：现有用例盘点 100%；组合回归编写/提交 100%；生产缺陷确认 0%；Go 运行验证 0%；独立渲染器比对 0%。整体协议覆盖率不变。
 - 按用户最新要求，CI 完全忽略；本记录不查询、不引用任何 CI 结果。
