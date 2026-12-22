@@ -6038,3 +6038,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Re-read `svgStyleForUseInstanceNode`: it walks from the derived Gradient toward the referenced subtree root and applies each node's computed style over the inherited Use-host style. `styleFor` preserves inherited `currentColor` when no local color declaration wins.
 - Conclusion: the DEV-268 patch removes one proven wrong ancestry lookup, but the remaining black pixels cannot be conclusively attributed without observing whether `s.currentColor` survives into `gradientStyle.currentColor`. The custom-property case additionally needs scope-hit evidence.
 - No further production code changed; avoiding a second speculative patch without runtime evidence. Added DEV-269 diagnostic branches and required probes. Tests remain grouped in `use_test.go`; no Go test execution or pass claim. CI ignored.
+
+
+## L2543 — Record unchanged Use-template Gradient failures (2026-12-23)
+
+- User rerun still reports 2,150 failures; the same currentColor, per-Use custom-property, and nested nearest-host pixel assertions remain black.
+- Mark DEV-268 as unverified and ineffective for this report; do not claim the previous patch fixed the failures.
+- Static inspection narrowed the path: external template Gradient stores stop nodes, derived local Gradient inherits them via href, and the derived Gradient should recompute them with the Use-instance style. The `svgStyleForUseInstanceNode` ancestry-miss fallback is a candidate because it discards inherited Use style, but no runtime evidence confirms that branch is reached.
+- No production code changed in this pass. Need runtime probes or a runnable focused test before selecting a code change. Go tests not run here; CI ignored.
