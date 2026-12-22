@@ -2386,3 +2386,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run go test . -run '^TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals$' -count=1 -v -timeout 2m.
 - [ ] Run the XML parser test group, then go test -p 1 ./... -count=1 -timeout 10m.
 - Status: test oracle corrected; parser production code unchanged; Go execution 0%; CI ignored.
+
+
+### DEV-237 — XML mixed character-data diagnostics — 2026-12-23
+
+- [x] 将 markup-literal UTF-8/UTF-16 测试的失败输出改为可读诊断：子节点数量、首子节点名称、实际文本及期望文本；同时验证唯一子节点是 style。
+- [ ] 获取用户本地定向测试输出，确认实际 style 文本及节点结构。
+- [ ] 根据观测值修复真实的 XML token/reader 分块问题；保留 XML 规范语义，不凭猜测修改期望值。
+- [ ] 运行 XML parser 测试组及串行全量测试；CI 完全忽略。
+- Commit: ca6bc607100a51ce59f01a92df65a03bfaee0594。
