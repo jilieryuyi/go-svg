@@ -1635,3 +1635,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 检查四层/五层/六层用例单独运行耗时；区分整包 10 秒 timeout 与六层用例自身性能问题。
 - [ ] 基于差异来源修复变换/覆盖率或重采样边界，并保留完整像素一致性断言。
 - 状态：调查中；本轮未修改渲染算法，避免凭单个输出像素猜测并破坏 SVG clipping 语义。
+
+## DEV-094 — feImage symbol 实例 alpha 被减半与 affine ConvolveMatrix 验证（2026-12-22）
+
+- [x] 复查用户最新失败：host custom property 的 RGB 已分别正确变为绿/红，但两组像素 alpha 均为 128；这与早期 RGB 取错的失败不同，说明 host custom-property 解析路径至少已产生预期颜色，剩余问题是独立的 alpha/viewport 合成问题。
+- [x] 复查 feImage 执行：primitive opacity 由 `computedSVGFilterPrimitiveOpacity` 单独计算，引用实例通过 `renderFeImageFragment` 调用 `renderNode`；`renderNode` 对 symbol 适配出的 svg viewport 使用独立 layer，并在 `compositeNestedSVGViewport` 中按 4×4 子像素 coverage 合成。
+- [x] 核实 clone 保留 symbol 的 `preserveAspectRatio="none"`，且克隆树 parent/content.child 已隔离。
+- [ ] 对照独立直渲染与 feImage 渲染，在 `renderFeImageFragment` 前后记录 pixel (3,3)、viewportX/Y/width/height、clipTransform inverse 采样点及 primitiveOpacity；确定 alpha=128 是 viewport coverage 还是 opacity。
+- [ ] 修复后增加回归：host green/red 都必须完整不透明，并覆盖 fractional viewport 与 preserveAspectRatio none。
+- [x] 检查 affine ConvolveMatrix 用例的测试体：目标 32×24、3×1 kernel、显式 KUL 1.5×0.75；当前调用路径会构建 KUL lattice、做输入/输出重采样及卷积。
+- [ ] 独立运行该 ConvolveMatrix 用例（60s）取得真实耗时和完整栈；10s 整包超时且测试显示 0s 不能证明该单测自身卡死。
+- 状态：feImage alpha 根因调查中；ConvolveMatrix 等待单测独立耗时。未修改渲染算法，未宣称测试通过。
