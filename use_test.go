@@ -3732,7 +3732,7 @@ func TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio(t *testin
 				// xMidYMid slice crops four user units from either side of the
 				// 16-unit viewBox. The viewport-center sample maps to x=8,
 				// so it must be a near-midpoint blend, not red-dominant.
-				if got.R < 90 || got.B < 90 || absInt(int(got.R)-int(got.B)) > 40 {
+				if got.R < 90 || got.B < 90 || math.Abs(float64(got.R)-float64(got.B)) > 40 {
 					t.Fatalf("nested slice midpoint pixel = %#v, want a balanced red/blue blend after centered clipping", got)
 				}
 			} else if tc.wantBlue && got.B <= got.R {
