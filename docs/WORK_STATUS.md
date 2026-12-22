@@ -2547,3 +2547,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Verified current `main` already has the `filtered-target` ID in the failing gradient test fixture; compare local checkout SHA because the reported error is inconsistent with the current committed fixture.
 - The convolution timeout occurs with the test reported at 0s under a 10s suite alarm; isolated 60s execution is required before attributing it to the renderer.
 - No speculative code edits. Focused and full local Go validation unavailable in this session; CI ignored.
+
+
+## 2026-12-22 — DEV-158 DisplacementMap regression corrections
+
+- `TestSVGFilterDisplacementMapLinearRGBChannelSamplingUsesConvertedMap`: compare straight RGB after unpremultiplying the sampled RGBA pixel; preserve the non-zero-alpha requirement. The reported `98/220` premultiplied sample represents approximately `114` unassociated gray.
+- `TestSVGFilterDisplacementMapNegativeScaleReversesChannelOffsets`: pin the filter to `sRGB`, because the test's complementary 8-bit colors are complements only in encoded sRGB, not after default linearRGB conversion.
+- Commit `1bb099eaa795312526f929e3b316b37793a92671` contains only these focused test-fixture/assertion corrections. No production code changed.
+- Affine composition test still requires isolated 60s execution; 10s whole-suite alarm is insufficient evidence of a renderer hang. Local Go tests unavailable; CI ignored.
