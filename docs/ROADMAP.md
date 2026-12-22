@@ -3001,3 +3001,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Scope remains the SVG static-rendering conformance plan in `docs/SVG_CONFORMANCE_PLAN.md`; this diagnostic entry does not increase protocol coverage or acceptance status. Keep tests in existing `filter_test.go`.
 - Validation: no Go test or gofmt command executed in this connector session. CI is intentionally ignored and is not used as a gate or evidence.
 - Status: report/source reconciliation 100%; Pattern/BackgroundAlpha same-HEAD runtime reproduction pending; ConvolveMatrix focused runtime measurement 0%; production defect confirmation 0%; protocol acceptance unchanged.
+
+
+## L2619 — Filter primitive child content models and ComponentTransfer color-space fixture (2026-12-22)
+
+- Restored strict child validation for simple filter primitives: descriptive elements and inert `script` are ignored, but dynamic `animate`/`set` children are rejected. Structured containers (`feMerge`, `feComponentTransfer`, diffuse/specular lighting) retain their dedicated nested-child validation; their legal `script` children remain inert. This fixes the regression where a generic animation exception accidentally made `<feFlood><animate/></feFlood>` acceptable.
+- The ComponentTransfer regression expected sRGB byte values but inherited the SVG default `color-interpolation-filters=linearRGB`. With input `#804080` and `feFuncR slope=0 intercept=.25`, linearRGB maps 0.25 back to sRGB ~137, matching the observed R=0x89. The test now explicitly requests `color-interpolation-filters="sRGB"` so its intended expected value (64,64,128) tests inert script handling rather than the default color-space conversion.
+- `TestMorphologyLineWithDequeMatchesReference` performs a bounded exhaustive comparison (line lengths 0..64, radii 0..length+2, both operators) against a direct reference. A package-level `-timeout 10s` panic with the test listed at 0s does not demonstrate that this test itself is slow or incorrect. Keep its oracle and deque implementation unchanged until an isolated run reproduces a defect.
+- All tests remain grouped in existing `filter_test.go`; no new test files. No Go test/gofmt run in this connector session. CI is ignored.
+- Status: child content-model fix authored 100%; explicit sRGB fixture correction authored 100%; focused runtime verification pending; morphology performance diagnosis pending; SVG protocol acceptance unchanged.
