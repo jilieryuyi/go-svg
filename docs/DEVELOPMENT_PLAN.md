@@ -2607,3 +2607,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] Windows Go `$WORK` 磁盘阻塞解除后，执行 Filter 定向测试与全量测试；当前运行验证 0%。
 - **状态**：输入依赖图静态审计 100%；整数/浮点区域路径对照 100%；源码修复 0%（未发现有证据的缺陷）；本地运行验证 0%。不增加 SVG 协议覆盖率。
 - **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
+### DEV-202 — 重复 Windows `$WORK` 磁盘耗尽与 Filter primitive subregion 路径审计（2026-12-22）
+
+- [x] 分类最新日志：根包测试编译器写入 `$WORK\b001\_pkg_.a` 时系统报告磁盘空间不足；失败发生于编译产物写入阶段，尚未进入 Go 测试执行/vet 断言阶段。与 DEV-193、DEV-196 至 DEV-199 记录为同一未解除的本地构建卷容量阻塞，不创建新的源码修复任务。
+- [x] 复核 `svgFilterPrimitiveRegionMode` 与 `svgFilterPrimitiveFloatRegionMode`：显式 x/y/width/height 先做数值合法性检查；缺省分量从输入 subregion 反变换到 primitive 坐标系后逐项继承；显式宽高非正时返回空区域；仿射变换四角映射后再按 filter region/viewport 裁剪。
+- [x] 复核 filterRes float adapter：`svgFilterRasterPrimitiveFloatRegionMode` 先通过 `svgFilterRasterMatrix` 组合 invocation raster 映射，再调用统一 float region resolver；保留 fractional subregion，避免先取整后丢失边界信息。
+- [x] 复核整数/浮点路径差异：整数兼容路径通过 `svgFilterUserSpaceTargetMatrix` 计算 userSpaceOnUse target matrix；浮点核心路径接收调用者传入的坐标矩阵，并在 objectBoundingBox 模式追加对象边界归一化。当前找到的直接调用仅为 raster float adapter 与测试；未据此推断生产执行路径存在漏乘变换，暂不做未经调用链证明的改动。
+- [x] 检索 `filter_test.go`：已有部分省略属性继承、旋转/斜切反变换、fractional float bounds、非均匀 filterRes、仿射 target 和 objectBoundingBox 组合测试；沿用该文件，不新增测试文件。
+- [ ] 需要进一步追踪生产执行调用点中 `userToDevice` 的构造与 target transform 是否已包含，确认矩阵责任边界；若发现重复/遗漏变换，再补最小回归并修复。
+- [ ] 用户本地需先把 `GOTMPDIR` 移到空间充足卷；可同时设置独立 `GOCACHE`，再以 `go test -p 1 ./... -count=1 -v -timeout 10m` 验证。当前没有远端 Windows shell 权限，不能替用户清理磁盘或设置本机环境变量。
+- **状态**：错误分类 100%；primitive subregion 静态路径审计 100%；生产调用矩阵责任核查待完成；源码/测试修改 0%；本地编译和测试运行 0%；不增加 SVG 协议覆盖率。
+- **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
