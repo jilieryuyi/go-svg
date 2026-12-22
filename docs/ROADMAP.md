@@ -3432,3 +3432,20 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **当前证据：** 堆栈仅显示 testing alarm 与测试 runner；fixture 输出为 12×10，使用一个 spot light 和 3×3 lighting lattice。现有日志没有 renderer 活跃 goroutine 栈帧，不能确认算法死循环。
 - **下一步：** 独立运行 `go test -run '^TestSVGFilterPointAndSpotLightingSourceGraphicSourceAlphaEquivalent/feSpotLight$' -count=1 -v -timeout 120s`；如果仍超时，提供完整堆栈（包括除 testing alarm 外所有 goroutine）。如独立通过，再将全包 10 秒超时归类为累计测试时长问题。
 - **状态：** 根因未证实；生产代码不改；等待独立执行数据。CI/Actions 忽略。
+
+
+## L2667 — DEV-216：修正 cyclic paint fallback 回归测试的比较基准
+
+- **失败表现：** TestSVGLightingPaintFallbackWithCyclicServersMatchesSourceGraphic 的 fill-cyclic-gradient / fill-cyclic-pattern 将非满屏目标几何的 FillPaint 输出与 SourceGraphic 整图比较。
+- **根因：** FillPaint/StrokePaint 是独立的 paint-server 输入；它们不能在 filter region 全图范围内被直接等同于 SourceGraphic 几何覆盖图。该测试把 fallback 解析是否正确与两个 built-in input 的覆盖范围语义混为一谈，产生错误 oracle。
+- **调整：** 测试改为比较循环 gradient/pattern 引用加显式 fallback 的输出，与相同几何、相同 fallback 颜色的普通纯色 FillPaint/StrokePaint 输出。这样直接验证循环资源未解析时确实采用 fallback，同时保留 FillPaint 与 SourceGraphic 的语义差异。测试仍位于现有 filter_test.go。
+- **生产代码：** 本轮未改动；静态检查显示 gradient resolver 对循环 href 返回 nil，pattern builder 对循环依赖返回 nil，paint resolver 随后使用 style 中保留的 fallback。
+- **状态：** 测试 oracle 已调整并提交；未执行 gofmt/编译/测试；运行验收待定。
+
+
+## L2668 — DEV-217：PatternPaintHoles Lighting 用例超时诊断
+
+- **失败表现：** TestSVGLightingPatternPaintHolesComposeWithClipAndMasks/feDiffuseLighting/fill-pattern-alpha-mask 在包级 `-timeout 10s` 下被 testing alarm 中断。
+- **当前证据：** 仅有包级超时与测试 runner 堆栈，没有活动渲染 goroutine 栈帧；该测试组合了 Pattern tile 构建、clip、mask、filter 输入物化及两类 Lighting。
+- **下一步：** 单独运行 `go test -run '^TestSVGLightingPatternPaintHolesComposeWithClipAndMasks/feDiffuseLighting/fill-pattern-alpha-mask$' -count=1 -v -timeout 120s`。若仍超时，提供完整 goroutine 堆栈后再定位具体 Pattern tile 或 mask 阶段；若独立通过，则归类为全包 10 秒 deadline 累计耗时。
+- **状态：** 根因未证实；生产代码不改；等待独立执行数据。CI/Actions 忽略。
