@@ -2873,3 +2873,14 @@ CI is fully ignored and is not a validation gate.
 - **状态**：测试源码 100%；本地 gofmt/编译/定向执行待用户验证；不增加协议覆盖率。
 - **下一步**：运行 DEV-230 两项定向测试命令，确认新加的最大有限值 lattice 子测试通过；若返回矩阵或预算错误，按具体数值路径修复，不预设必须成功。
 - **CI**：按用户要求完全忽略。
+
+
+### DEV-232 verification checkpoint — repository/module identity guard（2026-12-23）
+
+- [x] 核对最新 main HEAD：`643a2a86b2f65ccd86215b60d1d3620de34e2a35`；DEV-232 的最大有限 isotropic / anisotropic lattice 测试源码仍在既有 `filter_test.go`，没有新增测试文件。
+- [x] 对照最近提供的测试记录，发现后续一次 `go test ./... -count=1 -v -timeout 10s` 输出的模块为 `github.com/jilieryuyi/go-headless`，并非本仓库 `github.com/jilieryuyi/go-svg`。该结果不能用于判断 go-svg 的测试状态，也不能据此修改 go-svg 代码。
+- [ ] 用户环境先执行 `go list -m`，确认输出为 `github.com/jilieryuyi/go-svg`；若不是，先切换到 go-svg 仓库根目录再执行测试。
+- [ ] 在正确仓库根目录重新执行 DEV-232 定向命令：`go test . -run '^(TestParseSVGFilterLightingKernelUnitLengthAcceptsLargeFiniteValues|TestSVGFilterLightingLargeKernelUnitLengthRespectsLatticeBudget)$' -count=1 -v -timeout 2m`。
+- [ ] 定向通过后，再串行执行 Lighting 相关测试组；全量测试只在正确模块根目录执行，并使用足够的总时限。CI 仍完全忽略。
+- **状态**：源码审查 100%；测试文件组织符合要求 100%；最大有限值 lattice 定向运行验证 0%；Lighting 条款运行验收未完成；全局 SVG 协议覆盖率不变。
+- **验收约束**：测试输出必须同时记录当前仓库目录、`go list -m` 和命令结果。其他模块的 PASS/FAIL 均不得计入 go-svg 覆盖率或缺陷统计。
