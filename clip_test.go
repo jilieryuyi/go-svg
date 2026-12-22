@@ -1820,7 +1820,7 @@ func TestClipNegativeExtremeViewBoxWithMixedSignTransforms(t *testing.T) {
 	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
 		t.Fatalf("render negative extreme-coordinate clip fixture: %v", err)
 	}
-	inside := color.NRGBAModel.Convert(dst.At(2, 1)).(color.NRGBA)
+	inside := color.NRGBAModel.Convert(dst.At(3, 2)).(color.NRGBA)
 	outside := color.NRGBAModel.Convert(dst.At(6, 1)).(color.NRGBA)
 	sibling := color.NRGBAModel.Convert(dst.At(6, 3)).(color.NRGBA)
 	if inside.R < 200 || inside.A < 200 {
@@ -1841,11 +1841,11 @@ func TestClipNegativeExtremeViewBoxWithMixedSignTransforms(t *testing.T) {
 // L1175: the combined use/clip reference budget permits exactly the configured
 // maximum number of active scopes and rejects the next scope without leaks.
 func TestClipCombinedReferenceDepthExactBoundary(t *testing.T) {
-	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
 	target := &svgNode{
 		name: "rect",
 		attrs: map[string]string{
-			"width": "2", "height": "1", "fill": "red",
+			"width": "4", "height": "4", "fill": "red",
 			"clip-path": "url(#outer)",
 		},
 	}
@@ -1853,7 +1853,7 @@ func TestClipCombinedReferenceDepthExactBoundary(t *testing.T) {
 		name: "clipPath",
 		children: []*svgNode{{
 			name: "rect",
-			attrs: map[string]string{"width": "2", "height": "1"},
+			attrs: map[string]string{"width": "4", "height": "4"},
 		}},
 	}
 	ids := map[string]*svgNode{"outer": outer}
@@ -1879,8 +1879,8 @@ func TestClipCombinedReferenceDepthExactBoundary(t *testing.T) {
 	if budget.usedPixels != 0 {
 		t.Fatalf("temporary pixels retained at exact reference boundary: %d", budget.usedPixels)
 	}
-	if got := dst.RGBAAt(0, 0).A; got == 0 {
-		t.Fatal("exact-boundary clip did not paint its target")
+	if got := dst.RGBAAt(1, 1).A; got < 250 {
+		t.Fatalf("exact-boundary clip interior did not paint its target opaquely: alpha=%d", got)
 	}
 
 	// One additional active scope reaches the limit before entering the outer
@@ -1889,7 +1889,7 @@ func TestClipCombinedReferenceDepthExactBoundary(t *testing.T) {
 	if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != maxSVGReferenceDepth {
 		t.Fatalf("combined reference depth before rejection = %d, want %d", got, maxSVGReferenceDepth)
 	}
-	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget); !errors.Is(err, ErrDocumentTooComplex) {
+	if err := renderNode(dst, target, inheritedSVGStyleForNode(nil), identity(), nil, nil, ids, useStack, clipStack, budget); !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("reference beyond exact boundary error = %v, want ErrDocumentTooComplex", err)
 	}
 	if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != maxSVGReferenceDepth {
