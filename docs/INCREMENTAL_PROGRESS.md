@@ -4233,3 +4233,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 版本上下文风险目前未形成可观察缺陷证据：`svgFilterRequiredPrimitiveInputRegionsClipped` 在进入反向依赖分析前已调用带 render budget 的 primitive region 解析/校验；对有效 SVG 1.1 输入，依赖 helper 默认 SVG 2 的 `parseConvolveMatrix` 解析结果不会改变合法 kernel 的尺寸或采样边界。暂不为纯粹传参一致性而改动调用链，避免扩大变更面。
 - 剩余工作不是重复 parser 用例，而是等待当前 SHA 的完整执行，并对 filterRes/raster 依赖区域路径做独立端到端对照。DEV-056 子项“feConvolveMatrix parser/profile 审计”标记完成（审计结论：未发现需修复的可达缺陷）；总体 Filter 与 SVG 1.1/2 协议覆盖仍未完成。
 - Run #19306（SHA `684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`）最新仍是 pending，Test job queued；Test/Vet 均未执行。DEV-053/054/055 不变，继续待验收。
+
+
+## DEV-057 — SVG path-data grammar 规范审计（2026-12-22）
+
+- 审计范围：SVG path data 的命令集合与大小写、初始 moveto、参数组基数、重复参数组、隐式 lineto、相对坐标、number/comma-wsp 词法、紧凑 arc flags、closepath 状态及平滑曲线反射状态。
+- 现有实现位于 `path.go`，同模块测试集中在 `path_parser_test.go`。检索到已有分组用例覆盖上述主要语法边界，包括命令中断不完整参数组、重复 closepath、moveto 后续坐标对、arc flags 相邻坐标和非法 flag 值。
+- 本轮未发现足以证明生产解析器违反上述语法规则的具体反例，因此不做无依据的 parser 改动，也不重复堆叠同类测试。Path command grammar 子项标记为“源码/测试审计完成，执行验证待 CI”；路径几何、弧线误差、marker/stroke 交互仍属独立未完成范围。
+- Run #19306（代码 SHA `684a6b57f1d04fe0ac4a83ffd4fe5d0ca00f30c6`）再次检查仍为 pending；Test job `157238004088` queued，尚无执行步骤。DEV-053/054/055 继续待精确 SHA 的 Test/Vet 结果。
+- 后续优先从 SVG 1.1 Shape 章节中挑选可复现的几何语义缺口（percentage basis、圆角矩形半径处理、零尺寸/负值处理及几何 bounds 与 raster parity），只在确认具体差异后改生产代码；相关测试继续放在现有 `geometry_bounds_test.go` / 对应模块测试文件。
+- 本项不增加 SVG 协议覆盖率；当前仍不能声称 path geometry 或 SVG 协议整体达到 100%。
