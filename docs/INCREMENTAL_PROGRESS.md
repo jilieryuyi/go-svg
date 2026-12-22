@@ -4421,3 +4421,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 暂不修改生产渲染代码，避免未经定位就更改 clipPath/Mask 的渲染顺序。
 - CSS transform + ancestor filter 测试在全包 `-timeout 10s` 下显示刚启动 0s，不能据此认定单测死锁。建议隔离运行：`go test . -run '^TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter$' -count=1 -v -timeout 30s`。本环境未执行 Go 测试；忽略 CI。
 - 提交：`498ddff`。
+
+
+## 2026-12-22 — DEV-078：nested SVG Mask / CSS transform filter 对照诊断
+
+- Mask 的非零 viewBox 对照仍失败；CSS `transform-box:view-box` 的 nested SVG 在 ancestor filter 前置裁剪对照也失败。当前日志缺少完整像素差异信息，先定位而非猜测性调整渲染顺序。
+- 已在 CSS transform-box + ancestor filter 测试加入差异像素计数、差异包围盒、首个差异像素坐标及两张图对应 RGBA。非零 viewBox clipPath/Mask 用例沿用前轮诊断输出。所有像素一致性断言保持不变。
+- 下一步用差异分布确认：若仅落在旋转后 viewport 边界，则重点修复 CSS transform clip 的 coverage 合成；若差异出现在 viewport 内部，则追踪 `nodeTransformWithContext` / `nestedSVGViewportMatrix` 的矩阵组合及 filter SourceGraphic 的渲染上下文。
+- 非交换 CSS transform 列表用例仍只有全包 10s 超时记录，需隔离执行：`go test . -run '^TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter$' -count=1 -v -timeout 30s`。本环境未执行 Go 测试；忽略 CI。
+- 提交：`db3c58a`。
