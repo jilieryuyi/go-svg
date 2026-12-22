@@ -17423,3 +17423,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Deep-reference traversal now memoizes document-root lookup and root computed font size within the render budget. This reduces repeated parent-chain resolution without changing SVG reference semantics or the configured depth limit.
 - Clip regression tests use a larger interior target and a sample farther from the extreme-coordinate transformed clip edge. These are test robustness changes, not a claim of new SVG feature coverage.
 - Status: committed; runtime validation pending. No global protocol coverage percentage change.
+
+## DEV-064 — Stylesheet cascade reuse and Clip fixture correction (2026-12-22)
+
+- Parsed SVG documents now reuse one immutable parsed stylesheet-rule set during CSS cascade lookups, avoiding repeated whole-tree stylesheet collection on nested reference paths.
+- Renderer and geometry-bound style computation now propagate render-scoped root-font resolution.
+- Clip regression fixtures now isolate a fully interior red sample from the unclipped sibling and explicitly identify synthetic nodes as SVG.
+- Status: implementation and grouped regression test committed; runtime verification pending. No protocol coverage percentage change.
