@@ -13657,6 +13657,12 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		m, visible, err = nestedSVGViewportMatrixWithParentOrigin(n, m, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize, svgViewportOriginX(budget), svgViewportOriginY(budget), containerStyle.xHeight)
 		if err != nil { return err }
 		if !visible { return nil }
+		contextWidth, contextHeight := viewportWidth, viewportHeight
+		contextOriginX, contextOriginY := 0.0, 0.0
+		if hasViewBox {
+			contextWidth, contextHeight = viewBoxWidth, viewBoxHeight
+			contextOriginX, contextOriginY = viewBoxX, viewBoxY
+		}
 		restoreNestedViewport = budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
 		defer restoreNestedViewport()
 	}
