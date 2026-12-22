@@ -864,3 +864,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 静态扫描确认相关声明均为显式 int64，且所有使用处与 `budget.usedPixels` 类型一致；之前 DEV-172 修正的 baseline/initialUsed 也保持正确。
 - 代码提交：`cb67228d387f2cd30fcfeefc05e906d6955f806a`。
 - Go tests/vet 未在本环境运行；不宣称测试通过。CI 忽略。
+
+## DEV-174 — SVG Text ordered-content parser phase (2026-12-22)
+
+- Current gap: ordinary SVG text character data and child elements are not represented as one ordered sequence; the renderer continues to reject ordinary SVG text.
+- xml:space explicit expanded-name attributes are preserved, but inherited effective whitespace mode is not yet computed for SVG text content.
+- Started a parser-first increment: inspect and extend the generic SVG node model without enabling glyph rendering. Preserve the existing foreignObject mixed-content implementation and its bounds.
+- Tests belong in the existing xml_test.go; no new test file is planned.
+- Planning and scope audit complete. Source implementation: 0%; grouped regression authoring: 0%; runtime validation: not started. No protocol acceptance percentage is advanced. CI ignored.
