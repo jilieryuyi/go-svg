@@ -46256,7 +46256,10 @@ func TestSVGClipPathUseReferenceCycleAndDepthBoundary(t *testing.T) {
 		// without relying on an invalid clipPath -> use -> group indirection.
 		b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><defs><clipPath id="depth-clip"><rect width="2" height="2"/></clipPath>`)
 		for i := 0; i < referenceCount-1; i++ {
-			fmt.Fprintf(&b, `<g id="u%d"><use href="#u%d"/></g>`, i, i+1)
+			// Keep each reference hop as a direct <use> target. Wrapper groups
+			// add unrelated container traversal to the depth-boundary fixture
+			// and make the exact-limit case needlessly expensive.
+			fmt.Fprintf(&b, `<use id="u%d" href="#u%d"/>`, i, i+1)
 		}
 		fmt.Fprintf(&b, `<rect id="u%d" width="2" height="2" fill="white" clip-path="url(#depth-clip)"/></defs><use href="#u0"/></svg>`, referenceCount-1)
 		return b.String()
