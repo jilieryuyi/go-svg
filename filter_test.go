@@ -58764,8 +58764,9 @@ func TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits(t *testing.T)
 		<defs>
 			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse"
 				x="0" y="0" width="0.5" height="1">
-				<rect x="0" y="0" width="1" height="4" fill="red"/>
-				<rect x="1" y="0" width="1" height="4" fill="blue"/>
+				<!-- userSpaceOnUse content is expressed in the referencing element's user coordinate system. -->
+				<rect x="4" y="4" width="1" height="4" fill="red"/>
+				<rect x="5" y="4" width="1" height="4" fill="blue"/>
 			</pattern>
 			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="12"
 				primitiveUnits="userSpaceOnUse"><feOffset in="FillPaint" dx="0" dy="0"/></filter>
@@ -59148,12 +59149,11 @@ func TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap(t *testing.
 		t.Helper()
 		heightSource := `<feFlood flood-color="white" flood-opacity="0.5"
 			x="2" y="1" width="4" height="3" result="height-map"/>`
-		scope := ""
+		scope := `<rect width="8" height="5" fill="#804020" opacity="0.5"/>`
 		if useBackdrop {
 			heightSource = `<feComposite in="BackgroundAlpha" in2="SourceGraphic"
 				operator="in" result="height-map"/>`
-			scope = `<g enable-background="new 2 1 4 3">
-				<rect width="8" height="5" fill="#804020" opacity="0.5"/>`
+			scope = `<g enable-background="new 2 1 4 3">` + scope
 		}
 		filter := `<filter id="f" filterUnits="userSpaceOnUse"
 			x="2" y="1" width="4" height="3" primitiveUnits="userSpaceOnUse"
