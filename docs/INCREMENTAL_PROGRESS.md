@@ -5909,3 +5909,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Static review confirms analytical bounds resolve referenced \`<svg>\` use dimensions against the active parent viewport and apply nested viewport transforms/clips. This does not prove paint-stage parity.
 - Next evidence must come from the exact \`main\` HEAD: focused percentage and stylesheet-dimension render tests; for percentage parity, report alpha/non-transparent pixel counts after child rendering, nested viewport composition, and outer host clipping, together with the first differing pixel.
 - No production matrix/CSS change is justified without identifying the first divergent stage. No runtime test execution or protocol coverage increase is claimed. CI ignored.
+
+
+## DEV-256 — Isolate referenced viewport sizing from host CSS dimensions (2026-12-23)
+
+- [x] Added svgUseViewportDimensionAttribute and routed SVG/symbol <use> viewport overrides through the host XML width/height attributes. Host CSS width/height declarations no longer replace the explicit reference viewport size; x/y geometry-property resolution is unchanged.
+- [ ] Run both stylesheet-dimension regressions and verify paint pixels against analytical bounds on exact main HEAD.
+- [ ] Continue the separate transformed percentage parity investigation at (17,8); DEV-256 does not claim to fix it.
+- No Go test execution or conformance coverage increase is claimed. CI ignored.
