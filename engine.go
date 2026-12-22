@@ -11143,6 +11143,8 @@ type temporarySurfaceBudget struct {
 	// geometry bounds only when such a paint can consume them.
 	contextPaintUsage map[*svgNode]bool
 	contextPaintUsageChecked map[*svgNode]bool
+	gradientResolutionUsage map[*svgNode]bool
+	gradientResolutionUsageChecked map[*svgNode]bool
 }
 
 // reserveFilterConvolutionOperations charges the render-scoped CPU work
@@ -11263,6 +11265,41 @@ func svgDocumentUsesContextPaint(n *svgNode, budget *temporarySurfaceBudget) boo
 	budget.contextPaintUsage[root] = found
 	budget.contextPaintUsageChecked[root] = true
 	return found
+}
+
+// svgDocumentNeedsGradientResolution avoids repeatedly walking every nested
+// <use> target to discover gradients when the document has no gradient paint
+// servers. The scan is conservative: a gradient definition and any url()
+// paint/resource token are enough to keep the full resolver enabled.
+func svgDocumentNeedsGradientResolution(n *svgNode, budget *temporarySurfaceBudget) bool {
+	root := n
+	for root != nil && root.parent != nil { root = root.parent }
+	if root == nil { return false }
+	if budget != nil && budget.gradientResolutionUsageChecked != nil && budget.gradientResolutionUsageChecked[root] {
+		return budget.gradientResolutionUsage[root]
+	}
+	hasGradient, hasURL := false, false
+	var scan func(*svgNode)
+	scan = func(node *svgNode) {
+		if node == nil || hasGradient && hasURL { return }
+		if node.name == "linearGradient" || node.name == "radialGradient" { hasGradient = true }
+		for _, value := range node.attrs {
+			if strings.Contains(strings.ToLower(value), "url(") { hasURL = true; break }
+		}
+		if !hasURL && strings.Contains(strings.ToLower(node.text), "url(") { hasURL = true }
+		for _, child := range node.children { scan(child) }
+	}
+	scan(root)
+	needed := hasGradient && hasURL
+	if budget != nil {
+		if budget.gradientResolutionUsageChecked == nil {
+			budget.gradientResolutionUsageChecked = make(map[*svgNode]bool)
+			budget.gradientResolutionUsage = make(map[*svgNode]bool)
+		}
+		budget.gradientResolutionUsage[root] = needed
+		budget.gradientResolutionUsageChecked[root] = true
+	}
+	return needed
 }
 
 // activeSVGReferenceDepth counts all simultaneously active SVG reference
@@ -13324,13 +13361,15 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				}
 			}
 			instanceGradients := gradients
-			if shadowGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
-				target, gradientViewportWidth, gradientViewportHeight, gradientTemplateFallbackNodes(target, ids, useContext.customPropertyFallback), ids, target, useContext,
-			); len(shadowGradients) > 0 {
-				applyGradientSVGVersion(shadowGradients, budget.svgVersion)
-				instanceGradients = make(map[string]*svgGradient, len(gradients)+len(shadowGradients))
-				for gradientID, gradient := range gradients { instanceGradients[gradientID] = gradient }
-				for gradientID, gradient := range shadowGradients { instanceGradients[gradientID] = gradient }
+			if svgDocumentNeedsGradientResolution(n, budget) {
+				if shadowGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
+					target, gradientViewportWidth, gradientViewportHeight, gradientTemplateFallbackNodes(target, ids, useContext.customPropertyFallback), ids, target, useContext,
+				); len(shadowGradients) > 0 {
+					applyGradientSVGVersion(shadowGradients, budget.svgVersion)
+					instanceGradients = make(map[string]*svgGradient, len(gradients)+len(shadowGradients))
+					for gradientID, gradient := range gradients { instanceGradients[gradientID] = gradient }
+					for gradientID, gradient := range shadowGradients { instanceGradients[gradientID] = gradient }
+				}
 			}
 			err := renderWithSVGReferenceStack(useStack, id, func() error {
 				return renderNode(dst, instance, useContext, useMatrix, instanceGradients, patterns, ids, useStack, clipStack, budget)
