@@ -2136,3 +2136,13 @@ CI is fully ignored and is not a validation gate.
 - [x] Review the matching successful/retry tests; retain the shared cleanup matrix without adding a one-off test file.
 - [ ] Run the focused nested-feImage cleanup test and the full Go suite locally if an executable checkout is available. Per user instruction, do not inspect or use CI results.
 - Status: regression assertions committed in `263eba7f8dc35b08f8b8d90e579be13165d9e390`; a follow-up `3cf81bea4bfe33e5005d303db058b5e8e601ead5` places the destination sentinel setup in the intended grouped test (the first edit matched an earlier similar fixture). Focused/full Go execution is unavailable because this session has no repository checkout. No production renderer behavior changed, and no SVG protocol coverage percentage is claimed.
+
+
+## DEV-157 — Spatial gradient target lookup and affine feConvolveMatrix timeout triage (2026-12-22)
+
+- [x] Inspect the exact `TestSVGFilterSpatialObjectBoundingBoxGradientPaintTransform` fixture on `main`: the `<rect>` already carries `id="filtered-target"`, and the test indexes that parsed attribute before calling `svgFilterUserSpaceTargetMatrix`. No speculative renderer change is justified from the supplied failure alone; compare the failing checkout SHA with current `main` before changing parser behavior.
+- [x] Inspect the reported `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`: it performs three small 32x24 renders (two deterministic anisotropic renders and one isotropic comparison). The supplied alarm says the test had been running `(0s)` when the package-level 10s timeout fired; this does not establish that the convolution loop itself hung.
+- [ ] Re-run `TestSVGFilterSpatialObjectBoundingBoxGradientPaintTransform` alone with `-count=1 -v -timeout 60s` on the exact failing checkout. If it still cannot find the node, inspect the parsed root/rect attributes and parser revision; do not weaken the lookup or pixel assertions.
+- [ ] Re-run `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` alone with `-count=1 -v -timeout 60s`. If it stalls, capture the complete goroutine stack and CPU profile before changing affine lattice or convolution logic.
+- [ ] Run the full package with a timeout appropriate to the full suite (at least 60s, preferably 120s for this large conformance suite) after focused tests. Ignore CI results as instructed.
+- Status: source inspection complete; no code change made because the target ID is present in current `main` and the 10s stack is consistent with a suite-wide deadline. Runtime verification is pending; no test-pass claim is made.
