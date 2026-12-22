@@ -2374,3 +2374,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - Added `TestPatternContextCacheAllocationFailurePreservesConcreteCause` to the existing `pattern_test.go` module test file. It exceeds the temporary-surface cap using a rectangle bound (no oversized backing allocation), asserts `ErrTemporaryPixelLimit` is retained, verifies the cause is attached to the next failure generation, and checks cache/budget accounting remains zero.
 - Test commit: `fcb92ce28f842e7d7c429730e08cbf64abe8c1f7`. Current main HEAD confirmed at this SHA. The Actions listing had not yet surfaced a new run for this head at the time of this update; previous run #19304 refers to older SHA `8900e994...` and is not valid evidence for this test commit. Await latest-head CI.
+
+
+### DEV-051 feImage snapshot isolation regression coverage (2026-12-22)
+
+- Added `TestRenderFeImageFragmentNeverPublishesNestedBackdropWrites` to the existing `background_test.go` module suite. It exercises both successful and failing fragment callbacks, verifies nested rendering writes into the isolated snapshot rather than the caller frame, and checks caller pixels, frame stack, reference stack, and temporary-pixel accounting are restored.
+- Test commit: `5f5a56d4a2dce8671c4be755b96ebb55109db1d5`. The latest observed Actions run #19305 / ID `50933430788` targets the preceding test commit SHA `fcb92ce...` and was queued; it does not validate DEV-051. No test pass is claimed.
+- This is regression coverage, not a production fix for any remaining CI failure. If CI or the full nested feImage scenarios expose a mutation path outside the helper boundary, continue tracing that path and fix it before marking the item complete.
