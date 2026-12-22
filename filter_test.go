@@ -815,7 +815,7 @@ func TestSVGFilterInputIndependentPrimitiveDoesNotMaterializeBackgroundAlpha(t *
 	if err := applySVGFilter(dst, node, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
 		t.Fatalf("input-independent feFlood should not allocate BackgroundAlpha: %v", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-4; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-4); got != want {
 		t.Fatalf("temporary pixel budget after filter = %d, want %d", got, want)
 	}
 	if got := dst.RGBAAt(0, 0); got.G < 240 || got.A < 240 {
@@ -3941,7 +3941,7 @@ func TestSVGFilterImageDecodeHonorsRemainingTemporaryPixelBudget(t *testing.T) {
 	if img != nil || release != nil {
 		t.Fatalf("failed decode returned image %v or release callback %v", img, release != nil)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-3; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-3); got != want {
 		t.Fatalf("reserved pixels after rejected decode = %d, want %d", got, want)
 	}
 }
@@ -4047,7 +4047,7 @@ func TestSVGFilterLinearRGBInputAllocationFailureRestoresBudget(t *testing.T) {
 			}}
 			node := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
 			parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
-			initialUsed := maxTemporarySurfacePixels - 7
+			initialUsed := int64(maxTemporarySurfacePixels) - 7
 			budget := &temporarySurfaceBudget{usedPixels: initialUsed}
 
 			err := applySVGFilter(dst, node, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f")
@@ -8658,7 +8658,7 @@ func TestSVGFilterBlendReleasesFirstLinearInputWhenSecondAllocationFails(t *test
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("linearRGB feBlend error = %v, want ErrTemporaryPixelLimit", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-8; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-8); got != want {
 		t.Fatalf("temporary pixel budget after partial feBlend allocation = %d, want %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -8672,7 +8672,7 @@ func TestSVGFilterBlendReleasesFirstLinearInputWhenSecondAllocationFails(t *test
 		ids, make(map[string]bool), make(map[string]bool), budget, "blend"); err != nil {
 		t.Fatalf("sRGB feBlend retry after partial allocation failure = %v", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-8; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-8); got != want {
 		t.Fatalf("temporary pixel budget after feBlend retry = %d, want %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -8886,7 +8886,7 @@ func TestSVGFilterBlendReleasesFirstLinearInputWhenSecondAllocationFailsFromfilt
 
 	// SourceGraphic and the first linearRGB input conversion fit; the
 	// second converted input must fail without leaking the first allocation.
-	baseline := maxTemporarySurfacePixels - 8
+	baseline := int64(maxTemporarySurfacePixels) - 8
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -8950,7 +8950,7 @@ func TestSVGFilterBlendReleasesBothLinearInputsWhenOutputAllocationFails(t *test
 
 	// SourceGraphic and both linearRGB input conversions fit. The blend
 	// output allocation must fail, releasing both converted inputs.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -9339,7 +9339,7 @@ func TestFeBlendBackgroundLinearRGBOutputAllocationFailureReleasesAllSurfaces(t 
 	target := &svgNode{name: "rect", attrs: map[string]string{
 		"x": "0", "y": "0", "width": "2", "height": "2",
 	}}
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		background: background, usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -9411,7 +9411,7 @@ func TestFeBlendLinearRGBRefreshesChangedBackdropAfterOutputAllocationFailure(t 
 	}}
 	// BackgroundAlpha plus both linearRGB conversion surfaces consume twelve
 	// pixels. The final feBlend output allocation must fail at this baseline.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		background: background, usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -9483,7 +9483,7 @@ func TestFeBlendBackgroundLinearRGBSecondInputAllocationFailureReleasesFirst(t *
 	}}
 	// BackgroundAlpha materialization and the first linearRGB conversion each
 	// need four pixels. Leave room for exactly those two allocations.
-	baseline := maxTemporarySurfacePixels - 8
+	baseline := int64(maxTemporarySurfacePixels) - 8
 	budget := &temporarySurfaceBudget{
 		background: background, usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -12811,7 +12811,7 @@ func TestSVGFilterCompositeReleasesBothLinearInputsWhenOutputAllocationFails(t *
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("linearRGB feComposite error = %v, want ErrTemporaryPixelLimit", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-12); got != want {
 		t.Fatalf("temporary pixel budget after failed composite output allocation = %d, want %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -12823,7 +12823,7 @@ func TestSVGFilterCompositeReleasesBothLinearInputsWhenOutputAllocationFails(t *
 		ids, make(map[string]bool), make(map[string]bool), budget, "composite"); err != nil {
 		t.Fatalf("sRGB feComposite retry = %v", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-12); got != want {
 		t.Fatalf("temporary pixel budget after composite retry = %d, want %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -13281,7 +13281,7 @@ func TestSVGFilterCompositeReleasesFirstLinearInputWhenSecondAllocationFails(t *
 
 	// SourceGraphic and the first linearRGB conversion fit; the second
 	// converted input allocation must fail.
-	baseline := maxTemporarySurfacePixels - 8
+	baseline := int64(maxTemporarySurfacePixels) - 8
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -13345,7 +13345,7 @@ func TestSVGFilterCompositeReleasesBothLinearInputsWhenOutputAllocationFailsFrom
 
 	// SourceGraphic and both linearRGB input conversions fit; the
 	// feComposite output allocation must fail and release both conversions.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -15603,7 +15603,7 @@ func TestSVGFilterDisplacementMapReleasesFirstLinearInputWhenSecondAllocationFai
 
 	// SourceGraphic and the first linearRGB conversion fit; the second
 	// converted displacement-map input allocation must fail.
-	baseline := maxTemporarySurfacePixels - 8
+	baseline := int64(maxTemporarySurfacePixels) - 8
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -15668,7 +15668,7 @@ func TestSVGFilterDisplacementMapReleasesBothLinearInputsWhenOutputAllocationFai
 
 	// SourceGraphic and both linearRGB input conversions fit; the output
 	// allocation must fail and release both conversion surfaces.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -16658,7 +16658,7 @@ func TestSVGFilterDisplacementMapReleasesBothLinearInputsWhenOutputAllocationFai
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("linearRGB feDisplacementMap error = %v, want ErrTemporaryPixelLimit", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-12); got != want {
 		t.Fatalf("temporary pixel budget after failed displacement output allocation = %d, want %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -16670,7 +16670,7 @@ func TestSVGFilterDisplacementMapReleasesBothLinearInputsWhenOutputAllocationFai
 		ids, make(map[string]bool), make(map[string]bool), budget, "displacement"); err != nil {
 		t.Fatalf("sRGB feDisplacementMap retry = %v", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-12); got != want {
 		t.Fatalf("temporary pixel budget after displacement retry = %d, want %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -16919,7 +16919,7 @@ func TestSVGFilterDropShadowBlurScratchReleasesBeforeNextPrimitive(t *testing.T)
 	// blur scratch surface. The next linearRGB blend needs two converted inputs
 	// and an output in addition to SourceGraphic and the retained DropShadow
 	// output (20 pixels total). Leave exactly 16 pixels available.
-	baseline := maxTemporarySurfacePixels - 16
+	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -17040,7 +17040,7 @@ func TestSVGFilterDropShadowReleasesPromotedOutputWhenLinearInputAllocationFails
 
 	// SourceGraphic, the initial primitive output, and the promoted alpha
 	// output fit; the final linearRGB source conversion must fail.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -17109,7 +17109,7 @@ func TestSVGFilterDropShadowOneAxisBlurFitsWithoutScratchSurface(t *testing.T) {
 			// A one-axis blur writes directly into the primitive output. Only
 			// SourceGraphic, the initial output, and the alpha surface are live
 			// at peak; unlike a two-axis blur, it must not allocate scratch.
-			baseline := maxTemporarySurfacePixels - 12
+			baseline := int64(maxTemporarySurfacePixels) - 12
 			budget := &temporarySurfaceBudget{
 				usedPixels: baseline,
 				filterStack: make(map[string]bool),
@@ -17164,7 +17164,7 @@ func TestSVGFilterDropShadowReleasesSurfacesWhenBlurAllocationFails(t *testing.T
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("blurred feDropShadow error = %v, want ErrTemporaryPixelLimit", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-12); got != want {
 		t.Fatalf("temporary pixel budget after failed drop-shadow blur = %d, want %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -17178,7 +17178,7 @@ func TestSVGFilterDropShadowReleasesSurfacesWhenBlurAllocationFails(t *testing.T
 		ids, make(map[string]bool), make(map[string]bool), budget, "shadow"); err != nil {
 		t.Fatalf("zero-radius feDropShadow retry = %v", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-12); got != want {
 		t.Fatalf("temporary pixel budget after drop-shadow retry = %d, want %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -17214,7 +17214,7 @@ func TestSVGFilterDropShadowPromotedAlphaSurfaceRemainsBudgeted(t *testing.T) {
 	// linearRGB Offset input and output require 16 pixels at peak. Leave only
 	// 15 available: the second primitive must fail rather than undercount the
 	// still-live promoted output surface.
-	baseline := maxTemporarySurfacePixels - 15
+	baseline := int64(maxTemporarySurfacePixels) - 15
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -17388,7 +17388,7 @@ func TestSVGFilterNestedFailureReleasesAllSurfacesAndStacksForRetry(t *testing.T
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("nested applySVGFilter() error = %v, want ErrTemporaryPixelLimit", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-8; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-8); got != want {
 		t.Fatalf("temporary pixel budget after nested failure = %d, want baseline %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -17405,7 +17405,7 @@ func TestSVGFilterNestedFailureReleasesAllSurfacesAndStacksForRetry(t *testing.T
 		ids, useStack, make(map[string]bool), budget, "outer"); err != nil {
 		t.Fatalf("nested retry after allocation failure = %v", err)
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-8; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-8); got != want {
 		t.Fatalf("temporary pixel budget after nested retry = %d, want baseline %d", got, want)
 	}
 	if len(budget.filterStack) != 0 {
@@ -19096,7 +19096,7 @@ func TestSVGFilterPaintInputAllocationFailureReleasesSurfaceForRetry(t *testing.
 	ids := map[string]*svgNode{"paint": filter}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 
-	baseline := maxTemporarySurfacePixels - 4
+	baseline := int64(maxTemporarySurfacePixels) - 4
 	budget := &temporarySurfaceBudget{usedPixels: baseline, filterStack: make(map[string]bool)}
 	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, make(map[string]bool), make(map[string]bool), budget, "paint")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
@@ -19289,7 +19289,7 @@ func TestSVGFilterPaintInputRepeatedReferencesReuseCachedSurface(t *testing.T) {
 			}
 			ids := map[string]*svgNode{"paint":filter}
 			dst := image.NewRGBA(image.Rect(0,0,2,2))
-			baseline := maxTemporarySurfacePixels - 8
+			baseline := int64(maxTemporarySurfacePixels) - 8
 			budget := &temporarySurfaceBudget{usedPixels:baseline, filterStack:make(map[string]bool)}
 			err := applySVGFilter(dst, tc.target, svgStyle{}, identity(), nil, nil, ids, make(map[string]bool), make(map[string]bool), budget, "paint")
 			if err != nil {
@@ -20014,7 +20014,7 @@ func TestSVGFilterGaussianBlurReleasesLinearInputAndOutputWhenScratchAllocationF
 
 	// SourceGraphic, the converted linearRGB input, and the primitive output
 	// fit. The additional two-axis Gaussian blur scratch surface must fail.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -20077,7 +20077,7 @@ func TestSVGFilterGaussianBlurReleasesLinearRGBInputAndOutputWhenScratchAllocati
 
 	// SourceGraphic, the linearRGB conversion input, and the primitive output
 	// fit exactly. The additional two-axis blur scratch Surface must fail.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -20143,7 +20143,7 @@ func TestSVGFilterGaussianBlurOneAxisReleasesLinearRGBInputWhenOutputAllocationF
 			// SourceGraphic and the linearRGB input conversion fit; the
 			// primitive output allocation must fail. One-axis blur itself
 			// requires no additional Gaussian scratch Surface.
-			baseline := maxTemporarySurfacePixels - 8
+			baseline := int64(maxTemporarySurfacePixels) - 8
 			budget := &temporarySurfaceBudget{
 				usedPixels: baseline,
 				filterStack: make(map[string]bool),
@@ -27497,7 +27497,7 @@ func TestSVGFilterLightingSnapshotUsesTemporarySurfaceBudget(t *testing.T) {
 			before := append([]byte(nil), dst.Pix...)
 			// SourceGraphic and the lighting output consume eight pixels.
 			// The snapshot is a third surface and must be rejected.
-			baseline := maxTemporarySurfacePixels - 8
+			baseline := int64(maxTemporarySurfacePixels) - 8
 			budget := &temporarySurfaceBudget{
 				usedPixels: baseline,
 				filterStack: make(map[string]bool),
@@ -27547,7 +27547,7 @@ func TestSVGFilterLightingSnapshotReleasesTemporarySurfaceBudget(t *testing.T) {
 				"width": "2", "height": "2", "fill": "red",
 			}}
 			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
-			baseline := maxTemporarySurfacePixels - 12
+			baseline := int64(maxTemporarySurfacePixels) - 12
 			budget := &temporarySurfaceBudget{
 				usedPixels: baseline,
 				filterStack: make(map[string]bool),
@@ -29956,7 +29956,7 @@ func TestSVGFilterLinearRGBChainedPrimitivesRollbackWhenSecondOutputAllocationFa
 
 	// SourceGraphic and the first primitive's output remain live for the
 	// second primitive. Its converted input fits, but its output must fail.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -30120,7 +30120,7 @@ func assertSVGFilterLinearRGBPrimitiveOutputAllocationRollback(t *testing.T, pri
 
 	// SourceGraphic and the linearRGB conversion fit, but the primitive
 	// output allocation must fail.
-	baseline := maxTemporarySurfacePixels - 8
+	baseline := int64(maxTemporarySurfacePixels) - 8
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -30218,7 +30218,7 @@ func TestSVGFilterLinearRGBSingleInputScratchRollsBackOnOutputAllocationFailure(
 			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 			dst.SetRGBA(0, 0, color.RGBA{B: 73, A: 255})
 			before := append([]byte(nil), dst.Pix...)
-			baseline := maxTemporarySurfacePixels - 12
+			baseline := int64(maxTemporarySurfacePixels) - 12
 			budget := &temporarySurfaceBudget{
 				usedPixels: baseline,
 				filterStack: make(map[string]bool),
@@ -31102,7 +31102,7 @@ func TestSVGFilterMergeReleasesOutputWhenLinearInputScratchAllocationFails(t *te
 
 	// SourceGraphic and the feMerge output fit, but the single reusable
 	// linearRGB input-conversion scratch surface must fail to allocate.
-	baseline := maxTemporarySurfacePixels - 8
+	baseline := int64(maxTemporarySurfacePixels) - 8
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -31163,7 +31163,7 @@ func TestSVGFilterMergeReleasesLinearRGBScratchWhenAllocationFails(t *testing.T)
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 	dst.SetRGBA(0, 0, color.RGBA{B: 91, A: 255})
 	before := append([]byte(nil), dst.Pix...)
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -31638,7 +31638,7 @@ func TestFeMergeLinearRGBAlternatingBackgroundInputsReuseSnapshotsAndScratch(t *
 	// and one reusable linearRGB conversion scratch surface are required.
 	// Repeated BackgroundAlpha nodes must share the snapshot; BackgroundImage
 	// nodes borrow the immutable backdrop and must not allocate copies.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
@@ -31697,7 +31697,7 @@ func TestFeMergeLinearRGBNamedAlphaResultAndBackdropInputsRemainReusable(t *test
 	// scratch are allocated alongside the two feComposite conversion inputs.
 	// The exact seven-surface budget prevents duplicate backdrop snapshots
 	// and per-node conversion scratch allocations.
-	baseline := maxTemporarySurfacePixels - 28
+	baseline := int64(maxTemporarySurfacePixels) - 28
 	budget := &temporarySurfaceBudget{
 		background: background,
 		usedPixels: baseline,
@@ -31796,7 +31796,7 @@ func TestFeMergeLinearRGBScratchAllocationFailureRollsBackInputsAndOutput(t *tes
 	// SourceGraphic, BackgroundAlpha, and the merge output each reserve four
 	// pixels. The linearRGB per-node conversion scratch surface is next and
 	// must fail at this limit, rolling back all three earlier allocations.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{background: frame, usedPixels: baseline, filterStack: make(map[string]bool)}
 	dst := image.NewRGBA(bounds)
 	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
@@ -31962,7 +31962,7 @@ func TestFeMergeNamedResultsAndBackdropSnapshotRollbackAfterLaterAllocationFailu
 	// (12), BackgroundAlpha (4), the merge output and conversion scratch (8),
 	// and the final composite's two conversion inputs (8): 36 pixels total.
 	// Leave exactly that capacity so the final output allocation must fail.
-	baseline := maxTemporarySurfacePixels - 36
+	baseline := int64(maxTemporarySurfacePixels) - 36
 	budget := &temporarySurfaceBudget{background: background, usedPixels: baseline, filterStack: make(map[string]bool)}
 	dst := image.NewRGBA(bounds)
 	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
@@ -32269,7 +32269,7 @@ func TestFeMergeSourceAlphaAllocationFailureReleasesEarlierBackgroundAlpha(t *te
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
 	// SourceGraphic, the feMerge output, and BackgroundAlpha fit. The
 	// subsequent SourceAlpha lookup inside the merge-node loop must fail.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{background: frame, usedPixels: baseline, filterStack: make(map[string]bool)}
 	dst := image.NewRGBA(bounds)
 	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
@@ -32339,7 +32339,7 @@ func TestFeMergeRepeatedDualBackgroundSnapshotReleasedAfterLaterFailure(t *testi
 	}}
 	// SourceGraphic, the merge output, and one shared BackgroundAlpha snapshot
 	// consume twelve pixels. The following feBlend output must fail.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		background: frame,
 		usedPixels: baseline,
@@ -32421,7 +32421,7 @@ func TestFeMergeRepeatedDualBackgroundInputsReuseSingleAlphaSnapshot(t *testing.
 	// sRGB feMerge needs only its output surface and one lazily materialized
 	// BackgroundAlpha snapshot. Repeated nodes must reuse that snapshot, while
 	// BackgroundImage nodes borrow the original immutable backdrop.
-	baseline := maxTemporarySurfacePixels - 8
+	baseline := int64(maxTemporarySurfacePixels) - 8
 	budget := &temporarySurfaceBudget{
 		background: &backgroundContext{
 			mode: enableBackgroundNew, available: true, surface: backdrop,
@@ -32531,7 +32531,7 @@ func TestUnavailableBackdropFeMergeFallbackReleasedAfterLateFailure(t *testing.T
 	before := append([]byte(nil), dst.Pix...)
 	// The merge output, shared transparent fallback, and final blend output
 	// each need four pixels. Keep exactly that capacity for the retry.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{usedPixels: baseline}
 	ids := map[string]*svgNode{"f": filter}
 	apply := func() error {
@@ -32596,7 +32596,7 @@ func TestUnavailableBackdropFeMergeLinearRGBReusesOneFallbackAndScratch(t *testi
 	// The invocation needs exactly one merge output, one shared transparent
 	// fallback for both backdrop keywords, and one reusable linearRGB scratch
 	// surface. Repeated nodes must not allocate additional fallback copies.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -33128,7 +33128,7 @@ func TestSVGFilterMorphologyReleasesLinearInputAndOutputWhenScratchAllocationFai
 
 	// SourceGraphic, converted input, and primitive output fit; morphology's
 	// additional two-axis scratch surface must fail to allocate.
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -34564,7 +34564,7 @@ func TestReleaseFilterPrimitiveAuxiliarySurfacesOnAllocationFailure(t *testing.T
 	}
 
 	releaseFilterPrimitiveAuxiliarySurfaces(releases)
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-6; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-6); got != want {
 		t.Fatalf("temporary pixels after scope cleanup = %d, want %d", got, want)
 	}
 }
@@ -36257,7 +36257,7 @@ func TestSVGFilterBlendSecondarySourceGraphicAllocatesSource(t *testing.T) {
 		name: "rect",
 		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
 	}
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{usedPixels: baseline}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 
@@ -36293,7 +36293,7 @@ func TestSVGFilterBlendSecondarySourceAlphaAllocatesSource(t *testing.T) {
 		name: "rect",
 		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
 	}
-	baseline := maxTemporarySurfacePixels - 16
+	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{usedPixels: baseline}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 
@@ -36331,7 +36331,7 @@ func TestSVGFilterMergeNodeSourceAlphaAllocatesSource(t *testing.T) {
 		name: "rect",
 		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
 	}
-	baseline := maxTemporarySurfacePixels - 16
+	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{usedPixels: baseline}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 
@@ -36367,7 +36367,7 @@ func TestSVGFilterCompositeSecondarySourceAlphaAllocatesSource(t *testing.T) {
 		name: "rect",
 		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
 	}
-	baseline := maxTemporarySurfacePixels - 16
+	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{usedPixels: baseline}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 
@@ -36405,7 +36405,7 @@ func TestSVGFilterDisplacementMapSecondarySourceAlphaAllocatesSource(t *testing.
 		name: "rect",
 		attrs: map[string]string{"width": "2", "height": "2", "fill": "blue"},
 	}
-	baseline := maxTemporarySurfacePixels - 12
+	baseline := int64(maxTemporarySurfacePixels) - 12
 	budget := &temporarySurfaceBudget{usedPixels: baseline}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 
@@ -36444,7 +36444,7 @@ func TestSVGFilterBlendLinearRGBReleasesTemporarySurfaces(t *testing.T) {
 	}
 	// SourceGraphic, feFlood output, two linearRGB inputs, and blend output
 	// coexist at the peak: five 2x2 temporary surfaces.
-	baseline := maxTemporarySurfacePixels - 20
+	baseline := int64(maxTemporarySurfacePixels) - 20
 	budget := &temporarySurfaceBudget{usedPixels: baseline}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 
@@ -36485,7 +36485,7 @@ func TestSVGFilterCompositeLinearRGBReleasesTemporarySurfaces(t *testing.T) {
 	}
 	// SourceGraphic, SourceAlpha, feFlood output, two linearRGB inputs,
 	// and composite output coexist at the peak: six 2x2 surfaces.
-	baseline := maxTemporarySurfacePixels - 24
+	baseline := int64(maxTemporarySurfacePixels) - 24
 	budget := &temporarySurfaceBudget{usedPixels: baseline}
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 
@@ -61871,7 +61871,7 @@ func TestSVGFilterRasterInvocationBackgroundInputPairAllocationFailure(t *testin
 	rasterPixels := int64(space.rasterBounds.Dx() * space.rasterBounds.Dy())
 
 	t.Run("alpha allocation failure releases image on close", func(t *testing.T) {
-		baseline := maxTemporarySurfacePixels - rasterPixels
+		baseline := int64(maxTemporarySurfacePixels) - rasterPixels
 		budget := &temporarySurfaceBudget{usedPixels: baseline}
 		invocation, err := newSVGFilterRasterInvocation(context, nil, budget)
 		if err != nil {
