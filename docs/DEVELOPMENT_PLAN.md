@@ -1807,3 +1807,14 @@ CI is fully ignored and is not a validation gate.
 - ConvolveMatrix：全量测试使用 `-timeout 10s` 触发包级计时器，堆栈显示该测试刚开始（测试自身 0s）；该证据不支持修改卷积算法。后续用单测 `-run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -timeout 60s` 与全量 `-timeout 120s` 分离验证。
 - 测试仍集中在既有 `filter_test.go`，未新增测试文件。
 - 本会话没有本地 Go toolchain，未执行 go test/gofmt；CI 不查询、不使用。
+
+
+## DEV-122 — FilterRes Pattern 嵌套视口等价参照裁剪（2026-12-22）
+
+- 状态：**测试参照修正已提交；同提交运行验证待执行**
+- 涉及：`TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition`、`...FourLevel...`、`...FiveLevel...`，并同步修正同系列 `...SixLevel...`，避免下一个深度复现同一参照缺陷。
+- 根因：嵌套版本由 `<svg>` viewport 自动裁剪；扁平参照版本只绘制了等尺寸 `<rect>`，没有对应 viewport clip。FilterRes 在高分辨率栅格回采样时，扁平矩形边缘会向几何边界外产生少量覆盖（报告中的 y=40 / y=82 正是目标上边界外一像素），而嵌套版本被 viewport clip 正确裁掉。两种输入因此并非等价。
+- 修复：在每个扁平参照 SVG 中加入与最外层嵌套 viewport 完全相同的 `clipPath`，并将其应用于扁平矩形。保留全画布比较、4 通道容差 4、内部着色和外部透明断言；未放宽容差，未改生产代码。
+- 超时：五层用例同时渲染 500×260 画布并使用 1000×520 `filterRes`，再做两次完整像素比较。`-timeout 10s` 是整个测试包的总超时，不是单个用例限时；堆栈显示用例刚启动，不能据此判定算法死锁。建议 focused 用例 60s、全量测试至少 120s。
+- 测试继续集中在既有 `filter_test.go`，无新增测试文件。
+- 本会话未执行 Go 测试或 gofmt；CI 不查询、不使用。
