@@ -2338,3 +2338,17 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 
 - Follow-up verification caught one remaining expected-value literal after the first edit; fixed it in `213205fb0e1a03a2d52b35002e2a36b765571456`. Re-fetched `filter_test.go`: both RGBA literals are `0xff`, and no `0xffff` literal remains in this regression-test expression.
+
+
+## DEV-233 — feTile input subregion phase regression triage (2026-12-23)
+
+- [x] 从 DEV-232 父提交恢复完整 filter_test.go；此前 DEV-232 commit 的 diff 意外删除 65,322 行，仅留下 47 行。恢复提交 942ab28a9971956f10b8f1427ee920ceb83dfcd6 保留原有 65k 行测试和新增 Lighting lattice cases。
+- [x] 审计失败像素相位：partial-output case 的命名 feMerge 输入子区域并集 [1,4)，tile period=3；named-result gap case 的并集 [1,5)，tile period=4。测试旧期望分别使用 4 和 5，实际与 Filter primitive input subregion 不符。
+- [x] 低层 tile surface test 将输入 tile 子区域明确设为 image.Rect(-1,3,2,4)；backing RGBA allocation bounds 不是 tile period 的替代品。
+- [x] 更新现有 filter_test.go，保留 gap、phase 和 output clipping assertions；无生产代码改动、无新测试文件。Commit cc2173b7616bd3b3bda8897955a8d126917445de。
+- [ ] Run:
+  - go test . -run '^TestSVGTilePartialOutputRegionKeepsInputTilePhase$' -count=1 -v -timeout 2m
+  - go test . -run '^TestTileFilterSurfacePreservesTransparentGapsAndPhase$' -count=1 -v -timeout 2m
+  - go test . -run '^TestSVGFilterTileUsesTransparentNamedResultDeclaredSubregion$' -count=1 -v -timeout 2m
+- [ ] Then run related feTile / named-result / feMerge tests, followed by go test -p 1 ./... -count=1 -timeout 10m. Do not use the original 10s package deadline for the full suite.
+- Status: test file recovery 100%; test-oracle diagnosis/edit 100%; Go execution 0%; no production behavior change; protocol conformance percentage unchanged. CI ignored.
