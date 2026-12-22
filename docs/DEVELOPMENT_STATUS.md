@@ -1015,3 +1015,8 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 最新错误仍是根包编译产物 `$WORK\b001\_pkg_.a` 写入失败，系统返回磁盘空间不足。它与 DEV-193/196/197/198/199 是同一未解除的 Windows 临时构建卷问题；不是 SVG 代码错误或测试断言失败。未删测试、未降低覆盖率、未改生产代码。
 - 已复核整数/浮点 primitive region resolver 的缺省分量继承、显式数值校验、非正宽高空区域、仿射四角映射与 filter/viewport clipping；filterRes float adapter 保留 fractional bounds。已有测试覆盖省略属性、仿射反变换及非均匀 filterRes。
 - 尚需追踪生产调用点的 `userToDevice` 矩阵构造，证明 target transform 的包含边界后再决定是否修改。当前静态审计不等于运行验证；本地编译/测试 0%，协议覆盖率不增加。建议先迁移 `GOTMPDIR` 到足够空间的磁盘，再运行 `go test -p 1 ./... -count=1 -v -timeout 10m`。CI 完全忽略。
+## DEV-203 — Filter target transform / SourceGraphic 调用链核查（2026-12-22）
+
+- 已从 `engine.go:renderNode` 追踪至 `filter.go:applySVGFilter`：过滤器在目标自身 transform 前进入；SourceGraphic 克隆目标后仍走普通 `renderNode`，因此目标 transform 在源图绘制路径中应用一次。filter region 与 userSpaceOnUse paint-server 通过 `svgFilterUserSpaceTargetMatrix` 单独计算目标局部映射。
+- 嵌套 `<svg>` 的 filterMatrix 已组合 viewport/viewBox 映射；helper 跳过 `<svg>` 的普通目标 transform，避免重复组合，SourceGraphic 由 nested SVG 绘制路径处理 viewport。filterRes 则先 device-space 绘制 SourceGraphic，再通过 invocation materialize 映射至 raster。
+- 静态调用链未发现可证实的重复/遗漏 target CTM；不做猜测性源码修改。测试仍未运行，运行验证 0%，不增加协议覆盖率。下一步审计 primitive subregion 的单位语义及 filterRes fractional bounds 与 primitiveUnits 交互。CI 完全忽略。
