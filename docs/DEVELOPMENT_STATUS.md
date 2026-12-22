@@ -1110,3 +1110,16 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 推荐执行：./scripts/test-windows.ps1 -BuildRoot 'D:\go-svg-build'。若 D 盘可用空间不足，选择另一个空间充足的本地盘；不要仅把 -MinimumFreeGiB 调低来绕过真实空间不足。
 - 本轮未在用户 Windows 环境运行脚本；磁盘问题尚未证明解除，Go 编译/测试运行验证仍为 0%，SVG 协议覆盖率不变。没有清理用户文件或缓存。
 - CI 完全忽略。
+
+
+## 2026-12-22 — DEV-215 嵌套 viewport / filterRes Pattern
+
+- 三层与四层 nested-vs-flattened 的像素差异属于真实回归；alpha 差值超过容差，不能通过放宽比较阈值处理。
+- 静态追踪发现 nested SVG 的 viewport clip 会在每一层独立创建 surface，并以 4×4 子像素覆盖率合成。若多个祖先/后代 viewport 的设备边界重合，逐层相乘可能重复衰减同一边缘覆盖率；这是当前优先验证的候选根因，尚未作为已证实缺陷提交生产修复。
+- FillPaint/filterRes 路径已追踪到目标几何 bounds、CTM、Pattern contextual cache 和 raster materialization；目前没有足够证据认定这些步骤本身错误。
+- 请先独立执行以下测试，避免整个包的 10 秒全局 timeout 混淆诊断：
+  go test . -run '^TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition$' -count=1 -v -timeout 2m
+  go test . -run '^TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition$' -count=1 -v -timeout 2m
+  go test . -run '^TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition$' -count=1 -v -timeout 2m
+  go test . -run '^TestSVGFilterPositiveFilterResPatternSixLevelNestedViewportComposition$' -count=1 -v -timeout 2m
+- 本轮未运行 Go 测试，未修改生产代码/测试断言；修复与运行验证均为 0%，协议覆盖率不变。CI 完全忽略。
