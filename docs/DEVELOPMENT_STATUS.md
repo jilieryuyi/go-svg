@@ -328,3 +328,11 @@ Last updated: 2026-12-22
 - BackgroundAlpha failure text is the current test's length-mismatch fallback. However, both helper renders use `Render(..., Options{Width:8, Height:5})`, and `Render` allocates a fixed 8×5 RGBA output; successful `img.Pix` lengths must both be 160. Thus that fallback is unreachable in current source and the supplied log is from a different test/source version.
 - Convolve's package-level 10s alarm stack still does not establish an individual test hang. Run the named test alone with 60s timeout after syncing.
 - No runtime code/test change made because all three reports remain unaligned with the current baseline or insufficient to establish a runtime defect. Go tests/gofmt not run; CI ignored. DEV-119: source comparison 100%, same-commit focused reproduction pending.
+
+
+## DEV-120 update — BackgroundAlpha unused import (2026-12-22)
+
+- Confirmed current `main` `background_filter_inputs.go` contains only `errors` and `image` imports; no `math` occurrence remains.
+- The fix is already present in commit `17f035b8e158a6a0f69adb4d50fa188a291e9bda` (`Remove unused math import from BackgroundAlpha refactor`). No duplicate source edit was necessary.
+- User report is consistent with a build against an older checkout. Sync `origin/main` and rerun. If it persists, capture HEAD and file lines 1–12 to identify the actual worktree being built.
+- Go tests/gofmt not run in this session; CI intentionally unused.
