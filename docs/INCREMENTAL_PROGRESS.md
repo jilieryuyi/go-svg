@@ -4639,3 +4639,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 
 - Follow-up: updated the grouped objectBoundingBox regression's documentation and renamed its over-limit subtest to `combined limit exceeded during geometry prepass`, reflecting the corrected early budget enforcement. Commit: `d66140626b244e005b9fe3655d479a946ecc9adc`.
+
+## 2026-12-22 — affine turbulence Stitch seam and Base64 fixture repairs
+
+- `filter.go`: fixed multi-octave Stitch wrapping for fractional primitive tile origins. The old recurrence `wrap = 2*wrap - PerlinN` doubled an integer that had already lost the fractional origin; this is not equivalent to flooring the exact doubled coordinate. Each octave now calculates its wrap boundary directly from the original tile origin and current octave frequency. The fit/preflight check follows the same formula.
+- `filter_test.go`: the embedded SVG Base64 fixture now includes inert `data-name="render"` metadata, which guarantees its encoded text contains ordinary lowercase `r` and `n`. The original minimal fixture did not encode either letter and failed its own precondition.
+- `TestRenderRadialGradient` audit: the reported 10-second alarm shows the test starting at 0s, which is consistent with a package-wide deadline expiring; it is not evidence of an isolated radial-gradient failure. Keep this test unchanged until an isolated run reproduces a timeout.
+- Commits: `b417c8fda9d26f07d2c230e9f3605bcd14ebf3df`, `23ccd6c8c88993618fe56c82c09ced1b550c1138`.
+- Validation: tests not run in this environment. Focused seam, URI, and radial-gradient tests plus the full suite remain pending local execution. CI ignored.
