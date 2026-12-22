@@ -4854,3 +4854,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 追踪代码路径：`renderNodeContent` 对嵌套 svg push/pop viewport context；`renderNode` 使用 `compositeNestedSVGViewport` 做 4×4 clip coverage；filterRes 输入/输出经 `resampleFilterSurfaceToRaster` / `resampleFilterSurfaceToDevice` 双线性重采样。
 - 当前尚未能证明 alpha=4 来自哪一侧，故未修改算法、未放宽精确像素断言。下一步需要对比重采样前的边界 raster 和 viewport matrix，确认后做最小修复。
 - 验证：未运行 Go 测试；本轮为源码静态追踪。
+
+## 2026-12-22 — DEV-094：拆分 feImage 颜色与 alpha 回归
+
+- 最新 feImage 测试中 RGB 已分别正确解析为 host green/red，alpha 仍为 128（期望 255）。与此前 RGB 错误不同，当前重点转为 primitive opacity 与 nested SVG viewport coverage。
+- 静态追踪：feImage primitive opacity -> renderFeImageFragment -> renderNode(symbol-as-svg) -> compositeNestedSVGViewport(4×4 coverage)。尚未证明 0.5 来自 opacity 还是 viewport inverse mapping 的采样覆盖率。
+- 测试几何为 symbol viewBox 2×1 / preserveAspectRatio none，feImage x=3 y=3 width=6 height=4。下一步需输出 compositor 的 viewportX/Y、变换矩阵及 pixel(3,3) 的 16 个采样点，之后做最小修复。
+- affine ConvolveMatrix 用例是 32×24、3×1 kernel，显式 kernelUnitLength=1.5 0.75。当前执行会建立 lattice 并双向重采样；10 秒整包超时且测试刚启动 0s 不足以确认其单测自身超时。
+- 验证：未运行 Go 测试；本轮源码静态追踪，未改渲染代码。
