@@ -2810,6 +2810,8 @@ CI is fully ignored and is not a validation gate.
 - [ ] 用户执行新分层测试，确认三个独立阶段是否通过；若失败，按第一个失败阶段定位；若通过，继续在 applySVGFilter 的 SourceGraphic 初始化、primitive region、CURRENT commit、最终 composite 之间增加最小化隔离断言。
 - [ ] 两条故障注入测试均须在 sRGB retry 后将像素更新为 opaque red，同时保留预算回滚、filterStack 清理、失败时 dst 不变断言。
 - [ ] 定位并修复真实生产根因后，重新运行三条定向测试；之后按用户环境条件执行根包及全量测试。没有运行证据前不标记通过。
-- **状态**：用户复现确认 2/2 像素断言失败；调用链静态追踪 100%；分层回归测试已提交；分层运行验证 0%；生产根因定位/修复 0%；协议覆盖率不增加。
+- **状态**：用户复现确认原始 2/2 像素断言失败；分层测试由用户执行通过 100%；已定位并修正两条故障注入测试的零值父样式夹具，待用户复测确认；生产代码未修改；协议覆盖率不增加。
 - **CI**：按用户要求完全忽略，不查询、不引用、不作为开发或验收门槛。
-- [ ] 用户运行修正后的 TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite；确认 SourceGraphic、sampler、compositor 三个阶段的实际结果后再继续定位。
+- [x] 用户已执行修正后的 TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite，SourceGraphic、零位移 sampler、device compositor 三个阶段全部通过。由此排除三个基础阶段的独立像素处理故障。
+- [x] 静态对照其他直接调用 applySVGFilter 的测试，发现 DEV-228 两条故障注入用例传入零值 svgStyle{}；仓库既有像素测试均传入完整基础样式（visibility=visible、opacity/fillOpacity/strokeOpacity=1 等）。已将两条故障注入测试的四次 applySVGFilter 调用改为一致的有效父样式上下文，保留所有预算与像素断言；仅修改测试夹具，不改生产算法。
+- [ ] 用户重新运行 DEV-228 两条故障注入测试。若像素更新通过，则确认根因是直接调用夹具缺少计算样式上下文；若仍失败，再继续检查 SourceGraphic 的实际像素和 filter region / invocation 编排。
