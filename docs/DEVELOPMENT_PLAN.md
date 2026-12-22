@@ -1509,3 +1509,32 @@ The DEV-082 sibling fixture was changed to `clipPathUnits="objectBoundingBox"`, 
 - [ ] Run related ClipPath/use tests and the full suite.
 
 CI is fully ignored and is not a validation gate.
+
+
+## DEV-084 — Preserve off-viewport filter inputs for cropped viewports (2026-12-22)
+
+### Symptoms
+- `TestSVGFilterDisplacementMapTransformedFractionalRegionCropMatchesFullRender` showed a cropped root viewBox returning transparent pixels where a full render had valid displaced output.
+- The no-`filterRes` invocation raster was exactly `dst.Bounds()`. The SourceGraphic was therefore clipped to the output viewport before sampling primitives ran. A displacement sample that crossed the crop's left/top edge could not read a source pixel that existed in the corresponding full render.
+- The filter-region geometry already retains the exact transformed filter rectangle in `svgFilterRasterGeometry`; it can safely define the invocation's larger working surface while final compositing remains clipped to the destination.
+
+### Implementation
+- `filter.go`: for the default (no filterRes) path, derive the full outward-rounded device-space filter rectangle from `filterToDevice` and its exact x/y/width/height. Use that rectangle as the invocation surface and identity raster bounds, instead of restricting all intermediate surfaces to `dst.Bounds()`.
+- Keep `filterRegionClip` as the exact final clip. `compositeSVGFilterDeviceSurface` still intersects destination bounds, so off-viewport pixels are available as inputs but never painted outside the requested output.
+- Extend pinned BackgroundImage/BackgroundAlpha snapshots with transparent pixels when the invocation is larger than the destination. Allocate FillPaint/StrokePaint materialization against invocation bounds as well.
+- The existing transformed displacement-vs-offset comparison had the wrong offset sign: white R/G channels make feDisplacementMap sample SourceGraphic at positive x/y offsets, which shifts painted content toward negative x/y. Its equivalent `feOffset` is `dx="-1" dy="-1"`, not positive values. Corrected the fixture to compare equivalent sampling.
+- Positive `filterRes` retains its existing region-sized raster path; this change specifically addresses the default device-raster path.
+
+### Timeout note
+- The `TestFeImageNonPositivePrimitiveSubregionDisablesPrimitive/negative_height` stack is from the package-wide 10-second alarm. Its isolated runtime has not been measured. The primitive-region code already returns an empty region for non-positive width/height, and execution skips fragment rasterization for an empty region; do not alter semantics based on a package-wide timeout alone.
+
+### Acceptance
+- [x] Expand no-filterRes working surfaces to the complete transformed filter region.
+- [x] Keep final painting clipped to destination bounds and exact filter-region predicate.
+- [x] Align the displacement/offset comparison fixture with the SVG sampling direction.
+- [ ] Run transformed fractional crop comparison independently.
+- [ ] Run transformed filter-region displacement comparison independently.
+- [ ] Run non-positive feImage region test independently.
+- [ ] Run related filter tests and full suite.
+
+CI is fully ignored and is not a validation gate.
