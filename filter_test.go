@@ -64759,3 +64759,23 @@ func TestSVGFilterResDeviceResamplingDoesNotLeakOutsideTransformedRegion(t *test
 		t.Fatalf("outside transformed filter region pixel = %#v, want transparent", got)
 	}
 }
+
+
+func TestSVGFilterPaintSolidClassification(t *testing.T) {
+	if !svgPaintIsSolid(solidSVGPaint{color: color.RGBA{R: 255, A: 255}}) {
+		t.Fatal("solid color paint must be classified as spatially constant")
+	}
+	contextual := contextualSVGPaint{paint: solidSVGPaint{color: color.RGBA{B: 255, A: 255}}}
+	if !svgPaintIsSolid(contextual) {
+		t.Fatal("contextual wrapper must preserve the wrapped solid paint classification")
+	}
+	if svgPaintIsSolid(gradientSVGPaint{gradient: &svgGradient{}}) {
+		t.Fatal("gradient paint must not be classified as spatially constant")
+	}
+	if svgPaintIsSolid(patternSVGPaint{pattern: &svgPattern{}}) {
+		t.Fatal("pattern paint must not be classified as spatially constant")
+	}
+	if svgPaintIsSolid(nil) {
+		t.Fatal("nil paint must not be classified as spatially constant")
+	}
+}
