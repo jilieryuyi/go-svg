@@ -391,3 +391,12 @@ Last updated: 2026-12-22
 - DEV-126: mask fixture correction authored 100%; decoder allocation-bound authored 100%; focused tests pending; SVG protocol acceptance unchanged.
 
 - Follow-up: all-escaped fast path verifies every triplet boundary before allocation; mixed payloads use bounded counting without speculative decoded-buffer allocation. Latest code commit: 5719a0c.
+
+
+## DEV-127 — Reconcile supplied failures with current main test source (2026-12-22)
+
+- Current main's Pattern mixed-units test samples only x=4..7 at y=5, so it cannot emit the reported failure at (0,5). Current BackgroundAlpha filterRes equivalence test compares only x=2..5 and y=1..3, so it cannot emit a first difference at (0,0). The supplied diagnostics therefore do not match the current main test bodies.
+- Current preserveAspectRatio alignment test is a small bounded in-memory workload (nine vertical combinations over 8×6 pixels plus three horizontal cases). A nested test name shown at 0s by the package-wide 10s alarm does not prove a local infinite loop or hang.
+- Reviewed current Pattern mixed-unit and BackgroundAlpha filterRes paths; no production change is justified until the exact tested checkout is identified. Request same-workspace HEAD and focused test output if the failures persist.
+- No Go tests/gofmt executed; CI ignored; no new test files.
+- DEV-127: source/log reconciliation 100%; implementation fix pending matching evidence; focused timing pending; SVG protocol acceptance unchanged.
