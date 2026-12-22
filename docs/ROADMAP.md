@@ -3369,3 +3369,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 回归：在现有 filter_test.go 增加单位有效基的像素中心相位测试；保留 TestSVGConvolveFilterResDefaultsKernelUnitLengthToRasterPixel、TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes 和 affine public-render 用例作为端到端回归。
 - 超时判断：用户提供的堆栈只有 testing alarm，没有活跃 renderer 栈；-timeout 10s 是整个 package 测试进程的总时限，不能据此认定 affine 用例自身死循环。本轮不改生产算法规避超时；需单独定向运行该用例并使用更长 timeout 获取证据。
 - 状态：生产修复与回归用例已写入；本环境未运行 Go 编译/测试/gofmt；三个用户报告用例的运行验收仍待用户环境确认。CI 完全忽略。
+
+
+## L2660 — DEV-209：继续定位 anisotropic filterRes/KUL 输出透明及测试超时
+
+- **未关闭问题：** TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes 在 (0,0) 得到透明像素，而期望取样的设备像素 (2,6) 不透明；TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform 在 package 总 timeout 10s 时被 alarm 中断。
+- **当前证据：** 已静态追踪 KUL 路径：primitive user-to-device matrix → filterRes user-to-raster composition → independent affine lattice → input resampling → convolution → output resampling。有效 lattice 基和 anchor 的关系已在 DEV-208 中修正 identity-grid phase，但 anisotropic 用例的首个透明像素尚未定位到具体阶段。
+- **下一步诊断：** 在同一个现有 filter_test.go 测试模块中分阶段验证 (0,0) 对应的 device center、raster coordinate、lattice coordinate、input lattice pixel、convolution tap 和 restored raster sample；每阶段只增加失败时的坐标和值，不在生产热路径添加日志。确认是输入物化、lattice bounds、卷积 tap、primitive clipping 或最终恢复后再修生产逻辑。
+- **超时：** 将 affine public-render 用例独立执行，使用 -timeout 120s；若仍超时，保留完整 goroutine stack。不能把 package 级 10s alarm 当作该测试自身无限循环的证据。
+- **状态：** 根因确认 0%；生产修复 0%；定向诊断用例 0%；DEV-208 的 identity-phase 修改待执行验收。CI/Actions 继续完全忽略。
