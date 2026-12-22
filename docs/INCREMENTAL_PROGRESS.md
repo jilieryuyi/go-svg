@@ -5353,3 +5353,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 后续验收顺序：先运行 DEV-192 新增 displacement-map 定向测试，再运行相关测试组，最后运行全量 `go test ./... -count=1 -v`；大型包不使用 10s 作为总 timeout。
 - **进度**：错误归类 100%；环境磁盘检查 0%；缓存清理/临时目录迁移 0%；定向及全量 Go 测试 0%。由于当前无法访问用户执行机的磁盘，不能声称已修复环境或测试通过。
 - CI 按用户要求完全忽略。
+
+## 2026-12-22 — DEV-194：compositeSVGFilterRasterSurface 测试调用签名修复
+
+- 用户报告编译错误：`compositeSVGFilterRasterSurface` 需要 8 个参数，4 处测试调用仍传 7 个参数。对照 `filter.go` 确认新增的最后一个参数是 `opaqueOutput bool`，由 FilterRes 恢复阶段在 Diffuse Lighting 不透明输出时启用。
+- 修复 `background_test.go` 1 处、`filter_test.go` 3 处普通合成测试调用，显式追加 `false`，保持这些用例原有的 alpha 合成语义。生产代码已经使用完整签名；没有更改生产算法、断言或容差，也未新增测试文件。
+- 变更提交：`f97859604fbab4fa2c2078b06402a13e72a3a128`（background_test.go）；`20a6b60c84c005dec500e1700bb8de618448ea7f`（filter_test.go）。
+- 静态复核当前 `filter.go`、`background_test.go`、`filter_test.go` 的全部调用点后，普通测试调用均显式提供 `opaqueOutput=false`。编译与测试尚未运行，因此不能宣称构建通过。
+- **进度**：根因定位 100%；4 处调用修复 100%；本地 Go 编译 0%；定向测试 0%；全量测试 0%。上一轮磁盘空间问题仍可能阻止 Go 编译，需先确保 GOCACHE/GOTMPDIR 所在磁盘有足够空间。
+- CI 完全忽略。
