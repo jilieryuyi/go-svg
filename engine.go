@@ -11181,6 +11181,7 @@ type temporarySurfaceBudget struct {
 	patternContextFailureGeneration uint64
 	patternContextFailureErr error
 	patternContextFailureErrGeneration uint64
+	patternDepthLimitedDefinitions map[*svgNode]map[string]bool
 	// contextPaintUsage caches whether a document contains context-fill or
 	// context-stroke declarations. Nested <use> instances need aggregate
 	// geometry bounds only when such a paint can consume them.
@@ -13219,6 +13220,23 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 	}
 	s:=containerStyle
+	if budget != nil {
+		root := svgDocumentRoot(n, budget)
+		if limited := budget.patternDepthLimitedDefinitions[root]; len(limited) > 0 {
+			for _, property := range []string{"fill", "stroke"} {
+				raw, present := styleProperty(n, property)
+				if !present { continue }
+				if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0); valid {
+					raw = resolved
+				} else {
+					continue
+				}
+				if ref := svgNodeCSSURLPaintReference(n, raw); ref != "" && limited[ref] {
+					return ErrDocumentTooComplex
+				}
+			}
+		}
+	}
 	// A nested container with descendant BackgroundImage/BackgroundAlpha
 	// consumers needs a private, incrementally updated snapshot. The completed
 	// container contribution is published to its enclosing snapshot only once,
@@ -13457,6 +13475,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if !drawVisible { break }
 		if err := drawSVGImage(dst, n, m, s.opacity, budget, s.fontSize, rootComputedFontSizeWithBudget(n, budget)); err != nil { return err }
 	case "foreignObject":
+		if !isSVGElementNode(n) || n.namespaceURI != svgNamespaceURI {
+			return fmt.Errorf("%w: foreignObject outside the SVG namespace", ErrUnsupportedElement)
+		}
 		if !drawVisible { return nil }
 		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
 		if viewportWidth <= 0 || viewportHeight <= 0 {
