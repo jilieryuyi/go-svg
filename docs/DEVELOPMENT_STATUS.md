@@ -630,3 +630,13 @@ Last updated: 2026-12-22
 - This closes a real transform-frame omission in Filter paint materialization. It does not establish that the reported radial-center blend or the existing gradient-transform endpoint mismatch is fixed; those still require targeted execution and further isolation.
 - The ConvolveMatrix timeout is a package-wide 10s alarm; the displayed `0s` test stack does not establish an isolated test timeout. Run it independently with a larger timeout before profiling.
 - Local Go tests were not executable in this environment. No test-pass claim. CI results ignored per user instruction.
+
+
+## DEV-144 — DisplacementMap selector / affine follow-up (2026-12-22)
+
+- Corrected `TestSVGFilterDisplacementMapLinearRGBConvertsRGBSelectorsNotAlpha`: the test computed only horizontal displacement but assigned the same selected channel to both axes. For G, the unintended negative Y offset sampled outside SourceGraphic and legitimately produced partial alpha. The fixture now fixes `yChannelSelector="A"` so only the horizontal RGB selector is under test.
+- No production sampling behavior was changed; transparent-edge bilinear sampling remains intact.
+- [ ] `TestSVGFilterDisplacementMapNegativeScaleReversesChannelOffsets` remains unresolved. Complementary map channels and negated scale should produce the same displacement vector; next compare flood result surface, SourceGraphic, displacement output, and final composite.
+- [ ] Verify computed flood-color/result publication for `#407fbf` and whether the positive case's SourceGraphic is clipped or lost.
+- [ ] The transform composition test performs five scenarios with two Render calls each. Its `0s` entry in a package-level 10s timeout stack does not establish an isolated test hang; rerun independently with a larger timeout.
+- Local Go tests unavailable in this environment; no pass claim. CI results ignored per user instruction.
