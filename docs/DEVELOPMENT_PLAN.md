@@ -2167,3 +2167,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run `TestSVGFilterSpatialPaintServerSamplingContext` alone with `-count=1 -v -timeout 60s`; if it stalls, capture a complete stack and CPU profile before changing pattern sampling.
 - [ ] Run the complete suite with `go test ./... -count=1 -timeout 120s` after focused tests. Ignore CI results as instructed.
 - Status: test expectation corrected; no production code change. Runtime validation pending because no local checkout is available in this session; no pass claim.
+
+
+## DEV-160 — Repeated stale KUL failure and mixed-unit Pattern timeout triage (2026-12-22)
+
+- [x] Re-check `main` after the repeated `TestConvolveMatrixKernelUnitLengthLatticeEdgeModes` report. The committed source already expects `A: 255` and reports `want opaque channel`; the supplied failure still reports the pre-fix `A: tc.want` assertion text (`want channel`). Treat this as a local checkout that has not incorporated commit `a54b1353c8b187eab598921bb2f4f138b2937a12`, not as a new renderer regression.
+- [x] Trace `TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits`: its fixture uses one objectBoundingBox tile (`0.5 × 1`) with userSpaceOnUse content consisting of two solid rectangles and a single identity `feOffset` consuming FillPaint. The contextual tile builder renders only those children; the fixture contains no nested Pattern or recursive paint-server reference.
+- [ ] Reproduce `TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits` alone with `-count=1 -v -timeout 60s` on the exact local checkout after syncing `main`. If it still stalls, capture the complete goroutine dump (especially the running goroutine stack, not only the testing alarm header) and CPU profile; identify the hot frame before changing Pattern transforms/cache logic.
+- [ ] Run `TestConvolveMatrixKernelUnitLengthLatticeEdgeModes` alone after syncing `main`, then run the full suite with `-timeout 120s`.
+- Status: source discrepancy established for the repeated KUL report; Pattern path statically traced but no reproducible hot frame supplied. No speculative production change. Runtime validation pending; CI ignored.
