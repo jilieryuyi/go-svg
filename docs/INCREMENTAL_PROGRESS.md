@@ -4135,3 +4135,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 源码审查发现 `renderNodeWithBackgroundCapture` 在 `budget.backgroundCaptureOwner == owner` 时直接进入 `renderNode`，嵌套子层最终随外层节点一次性发布；这可能影响外层私有层内“前序兄弟节点对后续 Background 输入可见”的增量语义，但尚未形成可复现根因，暂不修改生产代码。
 - DEV-048 状态：CI artifact 获取/检查 100%；失败簇初步分类 100%；DEV-047 因果隔离 0%；最小回归复现 0%；生产修复 0%；新 SHA Test/Vet 验收 0%。本地 Go runner 不可用，未声称本地测试通过。
 - 下一步：在既有 `background_test.go` 中添加最小嵌套容器用例，验证后续兄弟 Filter 能观察前序兄弟的累积背景，同时失败的外层容器不得向调用者发布部分像素；再分别验证 Pattern cache 和临时像素预算回滚。确认根因后再改生产逻辑，随后检查新 SHA 的完整 CI。协议覆盖率不因测试数量或源码存在而增加。
+
+
+### DEV-048 follow-up：DEV-047 原子发布用例状态
+
+- 在 Run #19295 的完整 package log 中未发现 `TestRenderNodeWithBackgroundCaptureDoesNotPublishFailedChild` 的失败记录；该用例未出现在失败清单中。可记录为本次 CI 未观察到该回归失败，但不能据此宣布全量测试通过。
+- DEV-047 原子失败子节点不发布部分像素：当前 CI 未见该用例失败；Background/feImage/Pattern、仿射 filterRes 等广泛回归仍失败；Test gate failed，Vet gate passed。
