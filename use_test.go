@@ -6465,10 +6465,10 @@ func TestUseSiblingInstancesKeepHostClipStateIsolated(t *testing.T) {
 		<defs>
 			<g id="shared-sibling-target"><rect width="8" height="8" fill="teal"/></g>
 			<clipPath id="first-instance-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="2" y="3" width="3" height="8"/>
+				<rect x="0" y="0" width="3" height="8"/>
 			</clipPath>
 			<clipPath id="second-instance-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="21" y="3" width="3" height="8"/>
+				<rect x="5" y="0" width="3" height="8"/>
 			</clipPath>
 		</defs>
 		<use href="#shared-sibling-target" x="2" y="3" clip-path="url(#first-instance-clip)"/>
@@ -6477,10 +6477,10 @@ func TestUseSiblingInstancesKeepHostClipStateIsolated(t *testing.T) {
 	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="14">
 		<defs>
 			<clipPath id="first-instance-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="2" y="3" width="3" height="8"/>
+				<rect x="0" y="0" width="3" height="8"/>
 			</clipPath>
 			<clipPath id="second-instance-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="21" y="3" width="3" height="8"/>
+				<rect x="5" y="0" width="3" height="8"/>
 			</clipPath>
 		</defs>
 		<rect width="8" height="8" fill="teal" transform="translate(2 3)" clip-path="url(#first-instance-clip)"/>
@@ -6537,7 +6537,7 @@ func TestUseTransformedSiblingInstancesKeepClipStateIsolated(t *testing.T) {
 				<rect x="4" y="3" width="4" height="6"/>
 			</clipPath>
 			<clipPath id="rotated-instance-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="20" y="3" width="4" height="6"/>
+				<rect x="4" y="1" width="4" height="6"/>
 			</clipPath>
 		</defs>
 		<use href="#transformed-shared-target" x="2" y="2" transform="translate(2 1)"
@@ -6551,7 +6551,7 @@ func TestUseTransformedSiblingInstancesKeepClipStateIsolated(t *testing.T) {
 				<rect x="4" y="3" width="4" height="6"/>
 			</clipPath>
 			<clipPath id="rotated-instance-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="20" y="3" width="4" height="6"/>
+				<rect x="4" y="1" width="4" height="6"/>
 			</clipPath>
 		</defs>
 		<rect width="8" height="6" fill="darkcyan"
