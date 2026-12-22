@@ -2946,3 +2946,8 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added a raster-coordinate-domain guard before edge extension. Samples outside the raster edge-coordinate domain remain transparent; clamping is retained only for sample centers within the raster's half-pixel edge footprint.
 - Added a grouped regression to the existing `filter_test.go` using a rotated affine raster transform, checking one interior sample and one AABB-only exterior sample.
 - Status: implementation and regression authored; no Go test execution in this session. This is a targeted filterRes clipping correction, not an overall SVG conformance acceptance. CI is ignored per user instruction.
+## L2610 — Mask alpha fixture and feImage URI decode fast path (2026-12-22)
+
+- Corrected the Mask regression fixture: opaque gray has alpha 1.0, so it cannot represent 50% coverage in `mask-type=alpha`. A 50%-opacity gray sample now checks alpha coverage (~128) against linear-light luminance coverage (~27).
+- Added a single-pass fast path for all-percent-encoded `%HH` binary data URI payloads in `decodeSVGFilterPercentEncodedBytes`. Mixed literal/escaped payloads retain the existing strict validation path.
+- Status: code and fixture changes committed; runtime tests remain pending. The reported 907 failures are not claimed fixed as a whole. CI is ignored per user instruction.
