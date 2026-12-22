@@ -5310,3 +5310,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 生产路径原先将 `out.Bounds()` 与 `in1.Bounds()` 求交，再构造 lattice；这把 primitive 的输出范围错误地限制为输入图像范围。现改为完整输出 surface bounds。高度图对输入范围外位置仍按透明黑采样，Diffuse 输出 alpha 覆盖完整 primitive 输出区域，Specular 仍由高光强度决定 alpha。
 - 提交：`789cd4baa1601a3074055f4455ff86feaf5092ac`、`7a1ee9bb821db8580217d5084105277b0883f533`。
 - 尚未运行测试。anisotropic convolution 错位及 affine 测试独立耗时待继续排查；CI 忽略。
+
+
+## 2026-12-22 — DEV-189：修复 filterRes 恢复阶段的 Diffuse Lighting alpha 稀释
+
+- 确认 `renderSVGFilterLightingLatticeInternal` 在 raster lattice 内已将 Diffuse Lighting alpha 设为 255；但最终 `resampleFilterSurfaceToDevice` 会在 primitive 边缘将透明区域参与双线性插值，使设备栅格 alpha 再次变成部分透明。现增加当前 primitive 的 Diffuse 不透明语义，并在最终恢复后仅对仍有覆盖的样本恢复 alpha=255；同时按 alpha 比例还原 premultiplied RGB，避免颜色变暗。
+- 提交：`331a02ce8e695bb03f8aa2e4a57c5a71db103015`、`e04ec8350affc3d43c3626d65f8894fc8b2c970b`。
+- 尚未运行 Go 测试/vet。ConvolveMatrix anisotropic filterRes 错位及 affine KUL 测试耗时仍待处理；CI 忽略。
