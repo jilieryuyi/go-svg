@@ -345,3 +345,13 @@ Last updated: 2026-12-22
 - Convolve timeout remains a package-level 10s limit, not proof of an individual convolution hang. Use focused 60s and full-suite 120s timeouts to distinguish runtime from suite duration.
 - Test changes remain in existing `filter_test.go`; no extra test files. Go tests/gofmt not run in this session; CI intentionally unused.
 - Code/test commit: `8bae677ba173aea070eb5833a39c3d39806b1920`.
+
+
+## DEV-122 update — Nested viewport FilterRes reference clipping (2026-12-22)
+
+- Updated all 3/4/5/6-level `FilterResPattern...NestedViewportComposition` comparisons in existing `filter_test.go`.
+- Each flattened reference rectangle now has a `clipPath` matching the outermost nested SVG viewport rectangle exactly. This removes the unmatched one-pixel filterRes reconstruction fringe seen just outside nested viewport boundaries (e.g. y=40 vs viewport top 41, y=82 vs top 83).
+- Kept the full-canvas pixel comparison, channel tolerance 4, painted-interior assertions and nested exterior transparency assertions unchanged. No production behavior or tolerance changed.
+- Five-level case uses a 500×260 document with 1000×520 filterRes and two render passes. The reported 10s timeout is package-wide and stack shows the test at 0s; this is insufficient evidence of a deadlock. Focused 60s and full 120s test timeouts recommended.
+- Test changes remain in `filter_test.go`; no new test file. Go tests/gofmt not run in this session; CI intentionally unused.
+- Test commit: `2fdec806f3a621c24fe9a9b46f94ff64a03737eb`.
