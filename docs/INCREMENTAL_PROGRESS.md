@@ -5211,3 +5211,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 测试仍集中在 `temporary_surface_budget_test.go`。
 - 提交：`0682356e835f6f97357ce4da28d988d9ee3f6157`。
 - 未执行 Go 测试；运行验证待执行；CI 忽略；协议覆盖率不变。
+
+## 2026-12-22 — DEV-177：校正 active SVG reference depth 的期望类型
+
+- 复核当前 main 后，行 79 已包含 DEV-176 的 int64 显式转换；本次报告中该行仍显示旧表达式，说明报错日志对应的工作副本可能尚未包含 DEV-176。当前 main 的正确表达式为 `int64(maxTemporarySurfacePixels-512)`。
+- 第二条错误揭示 `activeSVGReferenceDepth` 的结果 `got` 是 int，因此测试表 `want` 必须为 int。撤销 DEV-175 对该字段的错误 int64 声明，恢复 `want int`。
+- 提交：`e0a94495e0a1a4c874e8eb20374638718aba66e6`。
+- 未执行 Go 测试；运行验证待执行；CI 忽略；协议覆盖率不变。
