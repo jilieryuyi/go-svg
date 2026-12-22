@@ -1278,3 +1278,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 最近一份全量测试记录显示模块路径为 `github.com/jilieryuyi/go-headless`，不是本仓库 `github.com/jilieryuyi/go-svg`。因此该次 689 failures 不作为 go-svg 失败统计，也不据此修改 go-svg 实现。
 - DEV-232 正确验证命令前必须确认 `go list -m` 输出 `github.com/jilieryuyi/go-svg`。随后执行定向测试，再逐步扩大测试范围。
 - **当前状态**：代码/测试已提交；最大有限值 lattice 新增用例尚无可归属到 go-svg 的执行结果；全量测试、vet 未验证；SVG 全局协议覆盖率不变。CI 完全忽略。
+
+
+## DEV-233 — feTile input subregion phase triage — 2026-12-23
+
+- 仓库完整性修复：DEV-232 曾将 65,322 行旧测试误删，只留下 Lighting 新增片段。已从 DEV-232 父提交恢复完整 filter_test.go（65,362 行），并保留最大有限 isotropic/anisotropic Lighting lattice 测试。Commit: 942ab28a9971956f10b8f1427ee920ceb83dfcd6。
+- Tile 根因：三个失败的相位期望与传入的声明 tile 子区域不一致。partial-output fixture 的 feMerge 输入并集为 [1,4)，周期 3，而测试错误使用周期 4；transparent named-result fixture 的并集为 [1,5)，周期 4，而测试错误使用周期 5。低层 helper 测试把 backing surface bounds 当成 tile 子区域，已改为显式输入子区域 [-1,3,2,4)。
+- 改动：只修正既有 filter_test.go 的三个测试输入/期望；生产 filter.go 未改；透明 gap、相位、输出 clip 断言保留；无新增测试文件。
+- Commit: cc2173b7616bd3b3bda8897955a8d126917445de。
+- 验证：尚未执行本地 gofmt、编译或 Go 测试；不得宣称测试通过。先执行三条定向测试，再执行相邻 Tile 组。全量命令的 10s 包级 deadline 可能在测试集前序耗时后触发，建议在定向通过后使用 -timeout 10m。CI 完全忽略。
+- 协议覆盖率：不增加。此轮是测试 oracle/测试输入修正，不代表发现或修复生产协议行为缺陷。
