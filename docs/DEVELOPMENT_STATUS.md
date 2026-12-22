@@ -562,3 +562,21 @@ Last updated: 2026-12-22
   - `go test ./... -run '^TestSVGFilterSpatialGradientTransformAndReflectSpread$' -count=1 -v -timeout 60s`
   - `go test ./... -run '^TestSVGFilterSpatialPatternTransformShiftsTilePhase$' -count=1 -v -timeout 60s`
   - `go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s`
+
+
+## DEV-140 — 首个 Filter 输入名称校验与独立 Flood 预算夹具（2026-12-22）
+
+- 用户报告：TestSVGFilterInputIndependentPrimitiveDoesNotMaterializeBackgroundAlpha 在临时像素预算分配失败；TestSVGFilterRejectsUnknownNamedInput 未拒绝 in=missing；TestSVGFilterRejectsOverDepthMixedReferencesDuringRender 在全量 10s 包级 timeout 中堆栈显示 0s。
+- 已确认 filterPrimitiveInputValues 对 feFlood 返回 nil，filterPrimitiveUsesPrimaryInput 也将 feFlood 视为 input-independent；因此其 in=BackgroundAlpha 不应建立 BackgroundAlpha 依赖，也不应触发其 materialization。失败测试原先没有限制 Filter region，默认 region 会扩展至目标外侧；无 filterRes 路径保留完整 Filter region 作为 invocation raster，测试只预留 4 个像素，连实际 Flood 输出面都无法容纳，不能据此认定 BackgroundAlpha 被额外分配。
+- 测试夹具修正提交：d2183bdc253556de81602acb652754d41957032c。给该测试的 filter 显式设置 filterUnits=userSpaceOnUse、x=0、y=0、width=2、height=2，使其输出栅格确为 2×2，预算余量只够一个 surface；这样若错误额外创建 BackgroundAlpha，测试仍会失败。
+- 已确认未知输入问题：依赖图与执行 lookup 对未知及前向名称都回退 CURRENT；但已有测试明确保留前向引用、以及有前序结果时 unknown-name 的 fallback。新失败用例要求第一条可达 primitive 的 in=missing 在没有前序结果且无未来 producer 时被拒绝。修复限定在该边界，不破坏既有 fallback 兼容性。
+- 生产修复提交：a253ce04a9d66ceda6841abfbb5707553c8fe926。新增 validateSVGFilterInitialNamedInputs，只验证第一个可达 primitive 的显式命名输入：内建输入通过；后续 result producer 存在则作为前向引用保留 fallback；没有 producer 的未知名称返回 unresolved SVG filter input。在 region 非空后、invocation 分配前执行，因此空 region 仍维持既有惰性验证。
+- TestSVGSingleInputMissingAndForwardReferencesMatchOmittedInput 的 unresolved / forward 两种情况发生在前面已有 Flood 结果之后，不会被新校验误伤；TestSVGFilterPrimitiveUnknownOrForwardInputFallsBackForEmptyRegion 的零面积目标也仍在 region 空分支提前返回。
+- 深度测试未据 0s 堆栈判定生产逻辑失败。用例构造 use 与 feImage 交替链，总引用深度略超 maxSVGReferenceDepth=256；当前 activeSVGReferenceDepth 会累计 use/clip/mask/filter/pattern scopes。需单独 60s 运行以确认真实行为。
+- 当前环境没有本地 Go toolchain；未执行 Go 测试或 gofmt。不能声称测试通过。CI 结果忽略。
+- DEV-140 进度：失败语义定位 100%；首 primitive unknown-name 生产修复 100%；Flood 预算夹具隔离 100%；定向运行 0%；混合引用深度运行时诊断 0%；全量本地验证 0%。
+- 定向命令：go test ./... -run '^TestSVGFilterInputIndependentPrimitiveDoesNotMaterializeBackgroundAlpha$' -count=1 -v -timeout 60s
+  go test ./... -run '^TestSVGFilterRejectsUnknownNamedInput$' -count=1 -v -timeout 60s
+  go test ./... -run '^TestSVGSingleInputMissingAndForwardReferencesMatchOmittedInput$' -count=1 -v -timeout 60s
+  go test ./... -run '^TestSVGFilterPrimitiveUnknownOrForwardInputFallsBackForEmptyRegion$' -count=1 -v -timeout 60s
+  go test ./... -run '^TestSVGFilterRejectsOverDepthMixedReferencesDuringRender$' -count=1 -v -timeout 60s
