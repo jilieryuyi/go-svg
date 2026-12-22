@@ -5255,3 +5255,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `resampleSVGFilterConvolveInput` 对 lattice 像素中心映射到 filter raster；`resampleSVGFilterConvolveOutput` 将目标 raster 像素中心映射回 lattice。现有静态检查仍不足以证明首像素透明产生在哪一层，故不修改卷积实现或放宽断言。
 - anisotropic 首像素问题的下一步诊断点：SourceGraphic 的 filterRes 输入像素、lattice bounds / 两个映射矩阵、latticeInput(1,1)、latticeOutput(0,0)、restored(0,0)。Affine 用例应单独运行，避免把包级 10 秒超时误认为该测试的独立耗时。
 - 本轮未执行 Go 测试。CI 忽略。
+
+## 2026-12-22 — DEV-183：修正各向异性仿射逆矩阵
+
+- 根因已定位：`affineInverse.point` 的 X 分量为 `(d*dx - c*dy)/det * invScaleX`，Y 分量为 `(-b*dx + a*dy)/det * invScaleY`。因此逆矩阵的 `a/c` 必须共用 `invScaleX`，`b/d` 必须共用 `invScaleY`。
+- DEV-180 曾把 `b`、`c` 的缩放因子互换。该错误会使剪切且两轴尺度不同的格点逆映射错误，既解释 fractional shear corner 超界，也会影响 filterRes 的设备到栅格逆映射，并可能造成 anisotropic KUL 输出采样落到错误位置。
+- 已修正 `filter_lighting_geometry.go` 的 `rasterToLattice` 构造，以及 `filter.go` 的 `invertSVGFilterMatrix`。
+- 新增 `TestInvertSVGFilterMatrixMatchesScaledAffineInverse`；既有 `TestSVGFilterConvolveLatticeInverseMatchesScaledAffineInverse` 覆盖 lattice 路径。
+- 提交：`69b466f`（lattice inverse）、`244b147`（filter raster inverse）、`e01861e`（regression test）。
+- 本轮未执行 Go 测试；affine 用例的 10 秒告警仍需单独运行确认。CI 忽略。
