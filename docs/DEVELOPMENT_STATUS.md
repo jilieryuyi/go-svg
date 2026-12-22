@@ -1509,3 +1509,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 用户提供的 indirect-use 错误文本并未出现在当前 `engine.go` 的该校验路径中；需要用精确 `main` HEAD 重跑并定位完整错误来源，暂不盲目放宽校验。
 - 当前未执行 Go 编译、定向测试或全量测试；本轮不宣称 2092 个失败已全部解决，不增加协议覆盖率。CI 忽略。
 - 下一步：在用户实际测试目录核对 `git rev-parse HEAD` 与 `go list -m`；运行 `go test . -run '^(TestUseCircularClipPathReferencesAreIgnored|TestUseClipPathRejectsIndirectUseReferences)$' -count=1 -v`，收集完整错误后继续修复。
+
+
+## DEV-249 — `<use>` 引用 SVG 的 viewport bounds（2026-12-23）
+
+- 已修改 `nodeGeometryBoundsForUseInstance`：引用目标为 `<svg>` 时，结果 bounds 除包含经过实例变换的子几何外，还合并该 SVG 实例的 viewport 矩形。这样 bounds 不再因 `preserveAspectRatio` 的 letterbox 空白或内部子几何只占 viewBox 一部分而缩小到内容区域。
+- viewport 原点按当前活动 user-space viewport 的 origin 解析，并与目标 transform、use x/y placement 使用同一实例矩阵。
+- 提交：`73ed7868a784c4027e98f85c9a69aeaba96473cd`、`f2a66ca68da104e4cc293679212f0d8a157e253d`。
+- 此改动针对两个 bounds 失败的共同症状，但尚未运行定向测试；尤其 `rem/em` 维度是否正确仍需验证。
+- `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` 是渲染像素对比，viewport bounds 改动不能证明该项已修复，需单独排查实例 viewport 百分比计算 / context paint。
+- 本轮未执行 Go 编译、测试或 CI；不宣称失败数已下降。
