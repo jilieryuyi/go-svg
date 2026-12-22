@@ -1307,3 +1307,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Sheared case 说明：失败坐标位于测试手工推导的设备边界附近。当前修订固定了测试的 transform-origin，不代表已通过渲染验证；如复验仍失败，下一步比较实际 computed target matrix 与 primitive declared float region，不修改像素 oracle。
 - Timeout 说明：TestSVGFilterSpecularLightingUsesAlphaAsHeightNotRGB/SourceAlpha 是 12×10 小型渲染对比；10s 是 go test 整个测试二进制的总 deadline，堆栈出现该子测试不等于它自身耗时超过 10s。单测用独立进程运行以区分真实慢测试与前序套件累计超时。
 - 验证：本环境不能运行 Go；所有改动尚未 gofmt/编译/定向执行。不要宣称通过。CI 完全忽略。
+
+
+## DEV-236 — XML mixed character-data test oracle — 2026-12-23
+
+- 根因：测试输入中的 style 文本正确 XML 解码结果是 C&&#69;&#70;。原断言 C&#69;&#70; 漏掉了普通字符数据中 &amp; 应展开产生的第一个 &。
+- 修复：更新 xml_test.go 中 UTF-8 与 UTF-16 两处相同断言，解析器生产代码未改。Commit: f4d10effa70adba268b0c124c7e3632efebf60e0。
+- 验证：尚未在本环境运行 Go 编译或测试；等待用户执行定向测试确认。CI 忽略。
