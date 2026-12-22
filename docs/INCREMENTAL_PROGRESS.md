@@ -5646,3 +5646,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Static inspection: cyclic gradient resolution returns nil for an invalid href cycle; cyclic Pattern dependency building returns nil; `resolveSVGPaint` then selects the fallback color already stored in computed style. No production change was justified by this test mismatch.
 - Pattern paint holes test timeout remains unlocalized. Ask for isolated `feDiffuseLighting/fill-pattern-alpha-mask` execution with `-timeout 120s` and full goroutine stack if it still times out.
 - Status: test expectation corrected and committed; local gofmt/build/tests not run. CI/Actions ignored.
+
+
+## 2026-12-22 — DEV-218/219：unresolved fallback alpha 与 SpotLight timeout
+
+- Reworked `TestSVGLightingUnresolvedPaintServerUsesFallbackAlpha` in the existing `filter_test.go`. Missing gradient/pattern URL plus fallback is compared against the same geometry/style with the literal solid fallback, using the same `FillPaint` or `StrokePaint` input. This removes the invalid whole-image equivalence assumption against `SourceGraphic` while preserving alpha/opacity coverage.
+- No production renderer changes made: the previous static inspection already showed fallback retained in computed style and consumed when the paint-server lookup fails. The next run should establish whether any true alpha discrepancy remains after fixing the oracle.
+- SpotLight SourceAlpha timeout remains unlocalized. Isolated command requested: `go test -run '^TestSVGFilterPointAndSpotLightingUseAlphaAsHeightNotRGB/feSpotLight/SourceAlpha$' -count=1 -v -timeout 120s`. Full goroutine stack is required if it still times out.
+- Status: test oracle correction committed; local gofmt/build/tests not run. CI/Actions ignored.
