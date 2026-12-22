@@ -470,3 +470,12 @@ Last updated: 2026-12-22
   - go test ./... -run '^TestSVGFilterSpatialGradientTransformAndReflectSpread$' -count=1 -v -timeout 60s
   - go test ./... -run '^TestSVGFilterSpatialPatternTransformShiftsTilePhase$' -count=1 -v -timeout 60s
   - go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s
+
+
+### DEV-134 增量核查（第二轮）
+
+- 已沿调用链核对：Gradient 输入通过 `gradientSVGPaint.colorAt` 进入 `svgGradient.sampleWithBounds`；Pattern 输入通过 `patternSVGPaint.colorAt` 进入 `svgPattern.sampleWithBounds`。`materializePaint` 对 nil 采样保持透明，没有提供足够的运行时信息来判断透明发生在 paint 解析、采样矩阵、tile 内容还是 device-to-raster 转换。
+- Gradient userSpaceOnUse 采样将传入 target matrix 与 gradientTransform 组合后求逆；Pattern 采样将 patternTransform 纳入 tile placement 后求逆。静态审查没有发现可以不依赖运行时证据就安全修改的唯一错误点。
+- 因此本轮不改生产算法、不改测试期望值。下一步的明确诊断点是：fillRef/map 命中、paint 非 nil、paintBounds/target matrix、colorAt 单点、paintSurface 写入、materialize 后像素。首个断点确定后再提交代码修复。
+- ConvolveMatrix 用例仍需独立运行测量；其测试体是三次 32×24 Render，包级 10 秒 timeout 中显示 0 秒不能证明该用例自身慢或死锁。
+- 本轮仅增量更新计划，没有执行 Go 测试；没有声称修复通过。CI 结果忽略。
