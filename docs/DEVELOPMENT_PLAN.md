@@ -2927,3 +2927,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 运行 UTF-8 与 UTF-16 markup-literal 定向测试及 XML parser 测试组。
 - [ ] 定向通过后执行 go test -p 1 ./... -count=1 -timeout 10m。
 - 状态：测试期望值修正 100%；生产代码变更 0%；本环境 Go 执行 0%；CI 忽略。
+
+
+### DEV-237 — XML mixed character-data failure diagnostics (2026-12-23)
+
+- [x] 对用户报告的 2,116 个失败进行复核：main 上 DEV-236 的预期值已经是 XML 规范推导值 `C&&#69;&#70;`，但现有失败消息只打印指针地址，未暴露实际子节点数量、名称和文本，无法判断失败来自内容、节点结构还是本地代码版本。
+- [x] 更新 UTF-8/UTF-16 两处同模块断言，失败时明确输出 children 数量、首子节点名称和实际文本；同时校验唯一子节点名称为 style。
+- [ ] 用户在 go-svg 仓库根目录分别运行 UTF-8/UTF-16 定向测试，并提供新的实际文本诊断。
+- [ ] 根据实际文本定位 xmlNumericReferenceReader 的词法状态/分块边界问题；不要在诊断数据缺失时继续猜测或修改 XML 规范期望值。
+- [ ] 定向修复后运行 XML parser 测试组，再运行 `go test -p 1 ./... -count=1 -timeout 10m`。CI 结果完全忽略。
+- 状态：诊断信息增强 100%；根因确认 0%；生产代码修复 0%；Go 编译与测试执行 0%。
