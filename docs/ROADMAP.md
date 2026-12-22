@@ -2471,3 +2471,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 版本通过 svgNode 在 Render 解析后向节点树传递；绘制、bounds 与 geometry analysis 使用统一版本感知 resolver。
 - 已在既有 `svg2image_test.go` 增加 SVG 1.1 auto/缺失轴回归。CI 多次被后续提交取消，完整 Test/Vet 仍待验证。
 - DEV-059 补充：版本传播统一放在 `renderTreeWithBudget`，覆盖顶层及 embedded SVG 的实际渲染入口；最终代码 SHA `f1e045a1a508a857a93e955939da8506315c005b`，Run #19313 pending、job 尚未创建，验证待执行。
+
+
+### DEV-060 — SVG 1.1 geometry attributes vs SVG 2 CSS geometry properties
+
+- 已统一禁止 SVG 1.1 节点使用 SVG 2 CSS Geometry Properties，同时保留 XML 几何属性通道；补齐 rect/ellipse `rx/ry` XML 属性适用范围。
+- 已添加适用范围矩阵与实际像素等价测试，覆盖 circle、ellipse、rect 的 CSS 声明不覆盖 SVG 1.1 XML 几何属性；SVG 2 级联测试继续保留。
+- 代码提交：`7308cb4a`、`38fe7d1e`、`9f162d14`、`a516f06c`。CI 仍需针对最终 SHA 完成 Test/Vet 验证。
