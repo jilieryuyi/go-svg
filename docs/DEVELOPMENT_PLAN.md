@@ -1369,3 +1369,28 @@ CI remains fully ignored and is not a validation gate.
 - [ ] Confirm no sibling-paint regression and no prepass timeout on the user's checkout after syncing main.
 
 CI is fully ignored and is not a validation gate.
+
+
+## DEV-078 — Fractional-origin affine turbulence Stitch octaves and embedded SVG Base64 fixture (2026-12-22)
+
+### Reported failures
+- `TestRenderTurbulenceStitchAffineRasterPreservesBothPrimitiveTileSeams`: the horizontal seam matched but the vertical seam differed under a translated anisotropic primitive-space sampler and multiple octaves.
+- `TestValidateEmbeddedSVGDataURIRejectsOnlyActualLineBreaks`: its hard-coded markup encoded to Base64 without either ordinary alphabet character `r` or `n`, so the fixture's own precondition failed before the URI validator was exercised.
+- `TestRenderRadialGradient`: the supplied stack only shows the package-wide 10-second test alarm firing as this test begins (0s); it does not establish a radial-gradient hang or defect.
+
+### Root cause and changes
+- Stitch wrap boundaries were doubled from the previous octave's already-truncated integer lattice coordinate. With a fractional tile origin, `floor(2*x)` can differ from `2*floor(x)`; the rounded boundary therefore drifts at later octaves and one seam samples a different gradient lattice.
+- Recompute each octave's wrapX/wrapY from the original fractional primitive tile origin, the current octave frequency, and that octave's integer stitch width/height. Keep the current per-octave frequency doubling and period doubling semantics.
+- Make `turbulenceStitchParametersFit` validate the same independently derived per-octave wrap coordinates, rather than validating the old recurrence.
+- Replace the Base64 fixture markup with a harmless `data-name="render"` attribute; its encoded payload contains both lowercase `r` and `n` and remains valid embedded SVG.
+- Do not change radial-gradient production code based only on a package-wide timeout. Isolate that exact test before diagnosing it.
+
+### Acceptance
+- [x] Derive each octave's Stitch wrap from the original fractional tile origin.
+- [x] Keep validation arithmetic aligned with the render path.
+- [x] Ensure the Base64 test payload contains ordinary `r` and `n` characters.
+- [ ] Run the affine horizontal/vertical seam regression and Base64 validation regression independently.
+- [ ] Run `TestRenderRadialGradient` independently with a longer timeout; inspect a complete stack only if it times out by itself.
+- [ ] Run the full Go suite with a realistic global timeout when local Go execution is available.
+
+CI is fully ignored and is not a validation gate.
