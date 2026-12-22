@@ -2491,3 +2491,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 执行 TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes，确认 (0,0) 对应设备源像素 (2,6)，并执行 affine KUL 独立测试。
 - [ ] 单独验证 Diffuse Lighting filterRes alpha；必须确认本地 HEAD 包含 DEV-188/189，不能用旧 checkout 的结果判定新代码。
 - **状态**：生产代码已提交，未运行 Go 测试/vet；CI 忽略。根因修复待执行端验证。
+
+
+
+### DEV-191 — 修正 feDisplacementMap 部分透明通道测试的颜色空间前提（2026-12-22）
+
+- [x] 复核失败用例：测试以 #bf8040 的未关联 sRGB 通道值推导位移距离，但 Filter 的初始 `color-interpolation-filters` 是 `linearRGB`；原夹具没有声明其期望的 sRGB 通道解释环境。
+- [x] 将现有 `filter_test.go` 的 `partial-alpha-map` Filter 显式设置 `color-interpolation-filters="sRGB"`，使测试专注验证部分透明输入的 RGB 通道先解除预乘、A 通道仍按覆盖率读取；不更改生产算法、不放宽像素容差、不新增测试文件。
+- [ ] 在本地运行 `TestSVGFilterDisplacementMapPartialAlphaChannelsAtFractionalScale`，确认四个 selector 子用例通过。
+- [ ] 运行 `TestSVGFilterDisplacementMapComposesTargetTransformThroughRender` 单测并记录真实耗时；再执行全量测试时使用足够的总 timeout。
+- [ ] 若独立变换用例仍异常缓慢，采集完整 goroutine 栈并定位真实热点，再做生产性能修复；不得把包级超时误判为单测死循环。
+- **状态**：测试前提修正已提交；本地运行验证待执行。SVG Filter Effects 的颜色空间和仿射位移协议验收仍未完成，不增加整体 SVG 覆盖率。
+- **CI**：按用户要求完全忽略，不查询、不引用、不作为验收门槛。
