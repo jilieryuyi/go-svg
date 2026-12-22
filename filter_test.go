@@ -58701,6 +58701,89 @@ func TestSVGFilterSpatialRadialGradientPaintField(t *testing.T) {
 
 // L2305: gradientTransform and reflect spread are applied before the spatial
 // paint field is exposed to filter primitives.
+// TestSVGFilterSpatialPaintServerSamplingContext isolates paint-server
+// resolution from filter invocation allocation/compositing. The failing
+// end-to-end cases sample well outside the target rectangle, so this checks
+// that the computed target style, resource indexes, and user-space sampler
+// produce the expected spatial field at those coordinates.
+func TestSVGFilterSpatialPaintServerSamplingContext(t *testing.T) {
+	cases := []struct {
+		name string
+		source string
+		targetID string
+		samples []struct { x, y float64; wantRed bool }
+	}{
+		{
+			name: "gradient",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+				<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="4" y2="0"
+					gradientTransform="translate(2 0)" spreadMethod="reflect">
+					<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+				</linearGradient></defs>
+				<rect id="target" x="7" y="3" width="2" height="2" fill="url(#g)"/>
+			</svg>`,
+			targetID: "target",
+			samples: []struct { x, y float64; wantRed bool }{
+				{3.5, 4.5, true}, {7.5, 4.5, false}, {11.5, 4.5, true},
+			},
+		},
+		{
+			name: "pattern",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<defs><pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+					width="4" height="4" patternTransform="translate(2 0)">
+					<rect width="2" height="4" fill="red"/><rect x="2" width="2" height="4" fill="blue"/>
+				</pattern></defs>
+				<rect id="target" x="5" y="5" width="2" height="2" fill="url(#p)"/>
+			</svg>`,
+			targetID: "target",
+			samples: []struct { x, y float64; wantRed bool }{
+				{1.5, 6.5, false}, {3.5, 6.5, true}, {5.5, 6.5, false},
+				{7.5, 6.5, true}, {9.5, 6.5, false},
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root, err := parseSVG(bytes.NewReader([]byte(tc.source)))
+			if err != nil { t.Fatal(err) }
+			assignSVGVersion(root, SVGVersion2)
+			ids := make(map[string]*svgNode)
+			var collect func(*svgNode)
+			collect = func(n *svgNode) {
+				if n == nil { return }
+				if id := n.attrs["id"]; id != "" { ids[id] = n }
+				for _, child := range n.children { collect(child) }
+			}
+			collect(root)
+			target := ids[tc.targetID]
+			if target == nil { t.Fatal("target node not indexed") }
+			budget := &temporarySurfaceBudget{
+				viewportWidth: 16, viewportHeight: 12, svgVersion: SVGVersion2,
+			}
+			gradients := parseGradientsWithViewportAndIDs(root, 16, 12, ids)
+			patterns, releasePatterns := buildPatterns(root, gradients, ids, budget)
+			defer releasePatterns()
+			parent := inheritedSVGStyleForNode(target.parent)
+			style := styleForWithBudget(target, parent, budget)
+			if style.fillRef == "" { t.Fatalf("computed fill reference is empty: fill=%v", style.fill) }
+			paint := resolveSVGPaint(style, gradients, patterns)
+			if paint == nil { t.Fatalf("paint server %q did not resolve (gradient=%v pattern=%v)", style.fillRef, gradients[style.fillRef] != nil, patterns[style.fillRef] != nil) }
+			bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
+			if err != nil { t.Fatal(err) }
+			for _, sample := range tc.samples {
+				got := paint.colorAt(sample.x, sample.y, bounds, identity())
+				if got == nil { t.Fatalf("paint server %q returned nil at (%.1f,%.1f), bounds=%+v", style.fillRef, sample.x, sample.y, bounds) }
+				r, _, b, a := got.RGBA()
+				if a == 0 { t.Fatalf("paint server %q returned transparent at (%.1f,%.1f)", style.fillRef, sample.x, sample.y) }
+				if sample.wantRed && r <= b || !sample.wantRed && b <= r {
+					t.Fatalf("paint server %q color at (%.1f,%.1f) = %#v, want %s", style.fillRef, sample.x, sample.y, got, map[bool]string{true:"red",false:"blue"}[sample.wantRed])
+				}
+			}
+		})
+	}
+}
+
 func TestSVGFilterSpatialGradientTransformAndReflectSpread(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
 		<defs>
