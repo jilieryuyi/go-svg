@@ -2834,3 +2834,18 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Commits: production 08d19935fb0c3a699fb70288825ab8fba86e931b; differential regression f15121547b86627d4dc2ec2cb2fc0e8c52be690c.
 - Status: implementation and regression committed; local Go execution unavailable in this session. CI results are intentionally ignored. Keep the shear timeout open until the differential test and focused Render case are run in a local Go environment.
 - Next: run the new differential test and TestSVGFilterMorphologySupportsAffineTargetTransforms/shear locally with a longer process timeout; profile a representative larger surface; then continue Filter Effects lighting bounds and hidden-color edge audits.
+
+
+## L2535 — ClipPath reference-cycle recovery workstream (2026-12-22)
+
+- Scope: continue SVG protocol work on `main`, prioritizing the currently reported ClipPath cycle/sibling-isolation and combined ClipPath/`use` reference-depth cases. Keep all related regressions in the existing `filter_test.go` module suite; do not split these cases into new test files.
+- Static source trace: `renderNode` checks the active ClipPath ID before entering a resource, keeps the ClipPath scope active across objectBoundingBox geometry preflight and rasterization, and defers scope release on every normal/error return. The direct self-cycle and two-resource cycle therefore do not yet identify a proven production defect from source inspection alone. The current tests cover self-reference, two-resource nesting, cycle-through-`use`, exact shared depth, one-over-depth, and objectBoundingBox preflight unwind.
+- Development plan:
+  1. Reproduce and classify each failing case independently (cycle fail-closed output, later-sibling recovery, use-cycle unwind, objectBoundingBox preflight, exact/over-limit depth). Status: in progress; source paths inspected, runtime reproduction not yet established. Progress: 35%.
+  2. Trace the first divergent state across `clipStack`, `useStack`, `budget.activeReferenceScopes`, temporary pixel reservations, and sibling raster output. Status: pending. Progress: 0%.
+  3. Apply the smallest production correction only after a leaked scope, incorrect depth count, or wrong raster result is demonstrated. Status: pending. Progress: 0%.
+  4. Add/adjust table-driven regressions in existing `filter_test.go`, including error-path cleanup and a valid independent sibling after each cycle kind. Status: pending. Progress: 0%.
+  5. Re-audit SVG 1.1 §14.3.5 and SVG 2 clipping/reference semantics; update the clause ledger only for behavior supported by implementation and regression evidence. Status: pending. Progress: 0%.
+- Acceptance rule for this workstream: cycle targets fail closed without poisoning later independent siblings; the shared reference budget accepts the exact inclusive limit and rejects the first excess reference with `ErrDocumentTooComplex`; all per-render recursion scopes and temporary-surface reservations unwind on success and failure.
+- Validation policy for this project increment: ignore GitHub Actions/CI results as requested. Do not report tests as passing unless they were actually executed locally; source inspection and authored tests remain separately labelled.
+- Overall SVG protocol conformance remains open; no global coverage percentage is claimed.
