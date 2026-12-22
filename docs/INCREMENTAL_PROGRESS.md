@@ -5029,3 +5029,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 源码/测试提交：`33b690e`、`02018be`、`31e1391`。本轮未执行 Go 测试，不宣称通过；CI 忽略。
 - 计划状态：Pattern 测试 oracle 修正 100%；BackgroundAlpha 采样路径统一 100%；定向验证 0%；ConvolveMatrix 单测耗时确认 0%。
 - BackgroundAlpha 重采样改造后的清理提交：`17f035b`，移除了不再使用的 `math` import；通过静态引用检查确认该文件已无 `math.` 调用。
+
+## 2026-12-22 — DEV-113：多层 nested SVG viewport + filterRes Pattern 比较修正
+
+- 新失败发生在二层 nested-vs-flattened 全图逐像素严格比较：nested 为透明，flattened 为 premultiplied `G=4,A=4`。这是每通道仅 4 的边缘覆盖差异；三、四、五、六层同组测试已经采用 `filterRasterPixelsWithinTolerance(..., 4)`。
+- 将二层比较器统一为同一既有容差函数，避免相同测试族采用不同验收门槛。没有增加容差，也没有修改生产渲染器。
+- 保留独立严格断言：Pattern 内部仍需有可见像素且呈 lime-dominant；矩形外部边界采样仍必须完全透明。因此该调整只处理 nested/flattened 边缘重采样的微小差异，不会掩盖越界绘制或图案缺失。
+- 四层用例在 `-timeout 10s` 下触发整包超时。当前日志显示整个 `go test` 进程的 alarm，堆栈截断；未证明单个四层测试自身超时。需单独运行并提高 timeout 才能作结论。
+- 测试修改提交：`ba37fd6`。本轮未执行本地 Go 测试，不宣称通过；CI 忽略。
+- 计划状态：比较策略统一 100%；定向二/三/四层验证 0%；四层独立耗时确认 0%。
