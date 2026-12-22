@@ -10278,7 +10278,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	if svgNodeDisplayNone(n, parentStyle) {
 		return floatBounds{}, nil
 	}
-	if len(options) > 0 && options[0].omitZeroOpacity && styleFor(n, parentStyle).opacity <= 0 {
+	if len(options) > 0 && options[0].omitZeroOpacity && styleForWithBudget(n, parentStyle, budget).opacity <= 0 {
 		return floatBounds{}, nil
 	}
 	// Geometry callers may omit a render budget. Keep a lightweight viewport
@@ -10297,7 +10297,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	if len(options) > 0 {
 		includeStroke = options[0].includeStroke
 	}
-	shapeStyle := styleFor(n, parentStyle)
+	shapeStyle := styleForWithBudget(n, parentStyle, budget)
 	selectedXHeight,xHeightErr:=svgComputedFontXHeight(shapeStyle,budget)
 	if xHeightErr!=nil{return floatBounds{},xHeightErr}
 	shapeStyle.xHeight=selectedXHeight
@@ -10555,7 +10555,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	}
 	leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 	defer leaveUseReference()
-	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: styleFor(n, boundsOptions.parentStyle), includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity})
+	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: styleForWithBudget(n, boundsOptions.parentStyle, budget), includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity})
 	if err != nil {
 		return bounds, err
 	}
@@ -10571,11 +10571,11 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	}
 	targetTransform, err := nodeTransformWithContext(instance, ids, useStack,
 		viewportWidth, viewportHeight, fontSize, rootFontSize, budget,
-		styleFor(n, boundsOptions.parentStyle), targetViewBox, targetHasViewBox)
+		styleForWithBudget(n, boundsOptions.parentStyle, budget), targetViewBox, targetHasViewBox)
 	if err != nil {
 		return bounds, err
 	}
-	useStyle := styleFor(n, boundsOptions.parentStyle)
+	useStyle := styleForWithBudget(n, boundsOptions.parentStyle, budget)
 	selectedXHeight, xHeightErr := svgComputedFontXHeight(useStyle, budget)
 	if xHeightErr != nil {
 		return bounds, xHeightErr
@@ -11775,7 +11775,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref,parentTransform)
 	}
 	if n.name=="g" || n.name=="svg" || n.name=="use" || n.name=="a" || n.name=="switch" {
-		groupStyle:=styleFor(n,parent)
+		groupStyle:=styleForWithBudget(n,parent,budget)
 		selectedXHeight,xHeightErr:=svgComputedFontXHeight(groupStyle,budget)
 		if xHeightErr!=nil{return xHeightErr}
 		groupStyle.xHeight=selectedXHeight
