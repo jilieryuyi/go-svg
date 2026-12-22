@@ -1323,3 +1323,17 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已将 UTF-8/UTF-16 两处失败消息改为输出 children 数量、首节点名称、首节点文本，并校验节点名称为 style。Commit: ca6bc607100a51ce59f01a92df65a03bfaee0594。
 - 下一步必须先取得新诊断中的实际文本；未确认根因前不修改 parser 生产逻辑或放宽 XML 断言。
 - Go 编译/定向测试尚未执行；CI 忽略。
+
+
+## DEV-238 — Reconcile XML style-content diagnostics against current main — 2026-12-23
+
+- Re-read the current `main` versions of `xml_test.go` and `engine.go`. The UTF-8 and UTF-16 chunk-boundary tests both expect the XML-decoded style text `C&&#69;&#70;`; the diagnostic now reports child count, first child name, and first child text rather than opaque node pointers.
+- Re-read the `xmlNumericReferenceReader` lexical-state machine and `parseSVG` style CharData aggregation. The inspected source preserves reference recognition only in XML text / quoted attribute values, leaves comments, CDATA, and processing instructions literal, and aggregates style CharData in source order. No source-level defect was established from inspection alone.
+- The prior reported assertion shape does not match the current-main assertion. A stale checkout, wrong repository/module directory, or different generated input remains possible; none is treated as proven.
+- **Decision:** no speculative production parser edit and no weakened XML assertion. The next required evidence is the current diagnostic output from the exact checkout, after confirming `git rev-parse HEAD` is the current `origin/main` and `go list -m` is `github.com/jilieryuyi/go-svg`.
+- Focused command (run from the go-svg repository root):
+  ```sh
+  go test . -run '^(TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals|TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals|TestParseSVGRejectsInvalidNumericReferencesInTextAndQuotedAttributesAcrossChunks|TestXMLNumericReferenceReaderHandlesChunkBoundaries|TestXMLNumericReferenceReaderRejectsSurrogateAcrossChunkBoundaries)$' -count=1 -v -timeout 120s
+  ```
+- **Status:** current-main source inspection 100%; failure reproduction 0%; production correction 0% (no evidenced defect); focused runtime validation pending; SVG protocol acceptance/coverage unchanged. Related tests remain grouped in `xml_test.go`. CI is ignored.
+- In parallel, the nested `<use>` / referenced-`<svg>` host-clip discrepancy remains open under ROADMAP L2540–L2542. Do not combine its coordinate-space investigation with this XML parser task.
