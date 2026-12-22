@@ -1214,10 +1214,10 @@ Current main also contains the focused foreignObject preflight regression assert
 The same three failures have been reported again after the earlier DEV-067/069 fixes. Avoid assuming the local test runner has picked up those commits. Add a second, earlier invariant boundary for synthetic namespace-less foreignObject nodes, and make Pattern depth failure state transition a single helper so error/generation ordering cannot diverge between call sites.
 
 ### Tasks
-- [ ] Validate a namespace-less synthetic `foreignObject` at the top of `renderNode`, before style, transform, bounds, or nested reference processing can call geometry helpers. Preserve existing behavior for genuinely foreign-namespaced elements (ignored by SVG rendering).
-- [ ] Add `notePatternContextDepthFailure` to atomically set `ErrDocumentTooComplex`, increment the Pattern failure generation once, and associate the error with that generation.
-- [ ] Route both contextualTile depth-rejection paths through the helper; retain neutral `notePatternContextFailure` for cycles and ordinary invalid contexts.
-- [ ] Keep regression coverage in `engine_viewport_test.go`; no new test file.
+- [x] Validate a namespace-less synthetic `foreignObject` at the top of `renderNode`, before style, transform, bounds, or nested reference processing can call geometry helpers. Preserve existing behavior for genuinely foreign-namespaced elements (ignored by SVG rendering).
+- [x] Add `notePatternContextDepthFailure` to atomically set `ErrDocumentTooComplex`, increment the Pattern failure generation once, and associate the error with that generation.
+- [x] Route both contextualTile depth-rejection paths through the helper; retain neutral `notePatternContextFailure` for cycles and ordinary invalid contexts.
+- [x] Keep regression coverage in `engine_viewport_test.go`; no new test file.
 - [ ] Reconcile the alternating-reference fixture and package timeout; do not lower the global reference-depth limit.
 
 ### Acceptance
@@ -1225,3 +1225,8 @@ The same three failures have been reported again after the earlier DEV-067/069 f
 - Contextual Pattern depth rejection returns no tile, leaves stacks/cache empty, and sets `errors.Is(patternContextFailureErr, ErrDocumentTooComplex)` with exactly one generation increment.
 - The positive one-layer alternating-reference render remains successful and the over-depth chain still fails closed.
 - Record runtime test results only if actually executed. CI remains fully ignored.
+
+
+### DEV-070 implementation checkpoint
+- Source and focused regression changes completed and committed on main: `d56e0e2`, `21cfb84`, `748579d`.
+- Static re-read: completed. Runtime test execution: pending because this environment cannot run the repository's Go test suite. The remaining alternating-chain/package-timeout investigation is intentionally open until an isolated test run and full output are available.
