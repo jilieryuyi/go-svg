@@ -3078,3 +3078,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - This directly addresses the observed transparent samples outside the target rectangle in the spatial gradient and transformed Pattern tests, while avoiding the incorrect workaround of expanding target geometry (which would alter objectBoundingBox). It also routes the mixed-unit Pattern through the existing contextual tile sampler with the actual target bounds.
 - Verification limitation: Go test execution is unavailable in this environment. No claim of passing tests is made. The reported `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` panic was only a package timeout at 0s; its test renders three small 32×24 images, so it is not evidence of an algorithmic hang. Isolate it with a larger timeout before changing convolution code. CI results remain ignored.
 - Next: run the two spatial paint tests independently and add coverage for StrokePaint spatial sampling, opacity, objectBoundingBox, and filterRes. Then isolate the affine KUL convolution test. Keep tests in `filter_test.go`.
+
+
+## L2641 — Constant Filter Paint morphology boundary semantics (2026-12-22)
+
+- The current main branch contained a dormant fast path intended to preserve spatially constant FillPaint/StrokePaint through morphology, but the dispatch map was never populated. Solid paint therefore entered finite-surface erosion and was incorrectly erased at the filter-region boundary.
+- DEV-151 adds explicit solid-paint classification, including contextual wrappers, and connects it to the existing morphology fast path. Gradient and Pattern remain spatial paint fields and continue through the real morphology kernel.
+- Regression coverage remains grouped in filter_test.go; no test file was added. Existing end-to-end assertions for fill, fill-opacity, and stroke remain strict.
+- Runtime verification is pending because no local Go execution is available in this session. No global SVG protocol coverage percentage is advanced. The affine ConvolveMatrix timeout remains a separate unconfirmed package-timeout issue pending independent 60-second execution.
