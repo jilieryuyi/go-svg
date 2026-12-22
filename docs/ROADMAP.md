@@ -2654,3 +2654,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 提交：`a6d9352706404fe3479f92460fdd536fc4947f86`（filter 采样与透明 map）；`4f8385d72f4b03be47380f07e83b220abd525ca4`（位移测试坐标修正）；`7120722873ef9666b135923631e4d8a364dc9636`（display 快速路径）。
 - 状态：三个故障对应的代码/测试修正均已提交；本轮没有执行 Go 测试，所有结果均为待验证。不得把提交状态等同于测试通过。
 - 下一步：运行三个单测及 Filter 相关测试组；如 CSS var 回滚仍超时，获取完整堆栈后追查 custom-property fallback 的递归链，而不是继续增加无证据的短路。
+
+
+## 2026-12-22 — DEV-082：display:none ClipPath 资源引用
+
+- 在 `renderNode` 解析目标的 `clip-path` URL 后、建立 clip mask 之前，检查被引用的 `clipPath` 资源自身的 computed `display`。当资源计算为 `none`（包括 `var(--missing, none)` 和从引用元素继承的 custom-property fallback）时，忽略该 clipping effect，直接正常渲染目标内容。
+- 该判断复用 `svgNodeDisplayNone(clip, parent)`，使用引用目标当前的继承样式环境，不另造一套 CSS 变量解析逻辑。
+- 提交：`258a004bf3bd62eb626248c134151da912cd4f45`（加入资源判断）；`2ec3382e35d07fffcdbae1358d928a4b243f1d86`（修正 fallback 调用参数，保持原有 patterns 参数传递）。
+- `TestObjectBoundingBoxClipPathMapsUseInstanceBounds/symbol_viewBox_meet_aligned_to_minimum_y` 的 10 秒超时尚未定位。现有日志只显示测试超时，没有足够 goroutine 栈判断是该 case 的递归，还是包级 10 秒总时限临近时才进入该子测试。不要通过修改期望或提高默认超时掩盖问题；下一步需要单独运行该测试并保留完整栈，再检查 `nodeGeometryBoundsForUseInstance` 与 `nodeTransformWithContext` 的 viewBox 组合路径。
+- 状态：ClipPath 逻辑已提交、待测试；symbol viewBox 超时待定位；本轮未运行 Go 测试。
