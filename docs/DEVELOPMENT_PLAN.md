@@ -1910,3 +1910,5 @@ CI is fully ignored and is not a validation gate.
 - [ ] 定向运行新增 Pattern 百分比测试及三层、四层、五层 FilterRes 嵌套 viewport 测试；若出现后续差异，继续追踪 filterRes 重采样和最终 viewport clip。
 - [ ] 运行 Pattern 同组、FilterRes 同组及全量本地测试；CI 忽略。
 - 状态：生产上下文修复与直接回归测试已提交；运行时验证待完成。
+
+- [ ] 追加边界像素诊断：三层/四层失败坐标分别是目标矩形顶边前一行（y=40 对 y=41；y=82 对 y=83），需单独确认 nested viewport 的硬裁剪与 flattened clipPath 的抗锯齿/FilterRes 重采样是否产生不同边缘覆盖；不得把 Pattern 内容 viewport 修复直接等同于三个端到端用例已解决。
