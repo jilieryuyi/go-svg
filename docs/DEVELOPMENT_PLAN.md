@@ -3004,3 +3004,22 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run `TestUseCircularClipPathReferencesAreIgnored` on the exact `main` checkout, then run adjacent ClipPath/use cycle tests and the package suite. Record `git rev-parse HEAD` and `go list -m` with the output.
 - **Commit:** `96e47900f4cd31d069b9dad5bd393c7df8566e04`.
 - **Status:** test oracle strengthened 100%; source change 0%; local compile/runtime verification 0%; protocol acceptance/coverage unchanged. CI ignored.
+
+
+## DEV-247 — Ignore only cyclic ClipPath-resource edges (2026-12-23)
+
+- [x] Trace self-cycle A→A and mutual-cycle A→B→A through the resource-level `clip-path` composition pass.
+- [x] Fix resource composition so a resource edge whose target is already active in `clipStack` is skipped before allocating/rendering a recursive synthetic group. Keep the current resource's already-rendered child silhouette as `finalMask`.
+- [x] Preserve valid forward composition: A→B still intersects A and B; only B→A is ignored when A is active. Self-cycle keeps A's own geometry.
+- [x] No test file added; existing `TestUseCircularClipPathReferencesAreIgnored` and its x=29 boundary probe remain the regression group.
+- [ ] Run self-cycle and mutual-cycle subtests, then adjacent ClipPath-resource tests and the package suite on exact `main` HEAD.
+- **Commit:** `acae5fb1d628445031310afe9088588f5bb12812`.
+- **Status:** production source correction committed; compile/runtime verification pending; protocol acceptance not yet claimed. CI ignored.
+
+## DEV-248 — Indirect `<use>` inside ClipPath fallback audit (2026-12-23)
+
+- [x] Confirm current `renderNode` checks every non-hidden direct `<use>` child with `svgClipPathUseHasDirectGeometryReference` before resource-depth validation, geometry preflight, and mask rasterization; an indirect group/symbol/another-use target must cause the whole referenced ClipPath to be ignored.
+- [x] Confirm the current `use_test.go` already contains `TestUseClipPathRejectsIndirectUseReferences` and expects the target to remain visible.
+- [ ] The supplied error text (`SVG 1.1 clipPath use must directly reference path, text, or a basic shape`) is not emitted by the current `engine.go` direct-child guard. Reproduce against the exact `main` commit and capture the complete stack/context before changing this guard; likely stale checkout or a separate preflight path.
+- [ ] Run the focused test on exact HEAD and identify the actual source location of the reported error before making a production change.
+- **Status:** static guard audit complete; reported runtime failure unresolved; no unsupported behavior is being silently accepted. CI ignored.
