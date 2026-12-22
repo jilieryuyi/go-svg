@@ -2221,7 +2221,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				// feTurbulence has no input nodes, so omitted primitive-subregion
 				// components default to the complete filter region. Keep its exact
 				// pre-raster float bounds for Stitch frequency quantization.
-				inheritedTile, tileErr := svgFilterTurbulencePrimitiveFloatTileBounds(cfg.sampleTransform, defaultPrimitiveFloatRegion)
+				inheritedTile, tileErr := svgFilterTurbulenceDefaultPrimitiveTileBounds(rasterGeometry, primitiveToDevice)
 				if tileErr != nil { return tileErr }
 				cfg.primitiveTile, exactTile, transformErr = svgFilterTurbulenceExplicitPrimitiveTile(
 					p, filter, primitiveToDevice, viewportWidth, viewportHeight, budget, inheritedTile,
@@ -4183,6 +4183,55 @@ func svgFilterTurbulencePrimitiveFloatTileBounds(rasterToPrimitive matrix, raste
 		return turbulenceTileBounds{}, fmt.Errorf("empty SVG feTurbulence float stitch tile")
 	}
 	return turbulenceTileBounds{minX:minX,minY:minY,maxX:maxX,maxY:maxY}, nil
+}
+
+// svgFilterTurbulenceDefaultPrimitiveTileBounds maps the exact filter
+// region into feTurbulence primitive coordinates. Using the filter's original
+// float geometry avoids feeding an outward-rounded raster AABB back through
+// an inverse affine transform (which can expand the default tile under
+// reflection or rotation).
+func svgFilterTurbulenceDefaultPrimitiveTileBounds(geometry svgFilterRasterGeometry, primitiveToDevice matrix) (turbulenceTileBounds, error) {
+	if !geometry.valid || !geometry.filterToDevice.finite() || !primitiveToDevice.finite() ||
+		!finiteMatrixValue(geometry.x) || !finiteMatrixValue(geometry.y) ||
+		!finiteMatrixValue(geometry.width) || !finiteMatrixValue(geometry.height) ||
+		geometry.width <= 0 || geometry.height <= 0 {
+		return turbulenceTileBounds{}, fmt.Errorf("invalid SVG feTurbulence default filter tile geometry")
+	}
+	inverse, ok := newAffineInverse(primitiveToDevice)
+	if !ok {
+		return turbulenceTileBounds{}, fmt.Errorf("%w: singular feTurbulence primitive transform", ErrUnsupportedTransform)
+	}
+	var bounds turbulenceTileBounds
+	for _, corner := range [][2]float64{
+		{geometry.x, geometry.y},
+		{geometry.x + geometry.width, geometry.y},
+		{geometry.x, geometry.y + geometry.height},
+		{geometry.x + geometry.width, geometry.y + geometry.height},
+	} {
+		deviceX, deviceY := geometry.filterToDevice.point(corner[0], corner[1])
+		if !finiteMatrixValue(deviceX) || !finiteMatrixValue(deviceY) {
+			return turbulenceTileBounds{}, fmt.Errorf("%w: invalid feTurbulence filter geometry", ErrUnsupportedTransform)
+		}
+		primitiveX, primitiveY, valid := inverse.point(primitiveToDevice, deviceX, deviceY)
+		if !valid || !finiteMatrixValue(primitiveX) || !finiteMatrixValue(primitiveY) {
+			return turbulenceTileBounds{}, fmt.Errorf("%w: invalid feTurbulence default tile mapping", ErrUnsupportedTransform)
+		}
+		if !bounds.valid {
+			bounds = turbulenceTileBounds{minX: primitiveX, minY: primitiveY, maxX: primitiveX, maxY: primitiveY}
+			// The first corner establishes a valid accumulator even though
+			// its width and height are temporarily zero.
+			bounds.valid = true
+		} else {
+			bounds.minX = math.Min(bounds.minX, primitiveX)
+			bounds.minY = math.Min(bounds.minY, primitiveY)
+			bounds.maxX = math.Max(bounds.maxX, primitiveX)
+			bounds.maxY = math.Max(bounds.maxY, primitiveY)
+		}
+	}
+	if bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
+		return turbulenceTileBounds{}, fmt.Errorf("empty SVG feTurbulence default primitive tile")
+	}
+	return bounds, nil
 }
 
 // svgFilterTurbulencePrimitiveTile maps the rasterized primitive subregion
