@@ -10652,9 +10652,14 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		}
 		instance = &clone
 	}
+	// Resolve the referencing <use> style once. The same inherited style
+	// feeds target geometry, transform-origin resolution, and x/y placement;
+	// recomputing it at each stage needlessly repeats cascade and custom-
+	// property work along deeply nested reference chains.
+	useStyle := styleForWithBudget(n, boundsOptions.parentStyle, budget)
 	leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 	defer leaveUseReference()
-	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: styleForWithBudget(n, boundsOptions.parentStyle, budget), includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity, ignoreNestedViewportClip: boundsOptions.ignoreNestedViewportClip})
+	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: useStyle, includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity, ignoreNestedViewportClip: boundsOptions.ignoreNestedViewportClip})
 	if err != nil {
 		return bounds, err
 	}
@@ -10674,7 +10679,6 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if err != nil {
 		return bounds, err
 	}
-	useStyle := styleForWithBudget(n, boundsOptions.parentStyle, budget)
 	selectedXHeight, xHeightErr := svgComputedFontXHeight(useStyle, budget)
 	if xHeightErr != nil {
 		return bounds, xHeightErr
