@@ -7701,8 +7701,20 @@ func TestBlendFilterSurfacesAllModesAlphaMatrix(t *testing.T) {
 					if regular.Pix[channel] > regular.Pix[3] {
 						t.Errorf("sample %d regular channel %d=%d exceeds alpha %d", sampleIndex, channel, regular.Pix[channel], regular.Pix[3])
 					}
-					if noComposite.Pix[channel] > noComposite.Pix[3] {
-						t.Errorf("sample %d no-composite channel %d=%d exceeds alpha %d", sampleIndex, channel, noComposite.Pix[channel], noComposite.Pix[3])
+					// no-composite deliberately retains the source alpha while
+					// preserving the blended, unassociated RGB intermediate. At
+					// zero source alpha those channels are not premultiplied and
+					// must not be rejected by the ordinary RGBA invariant.
+					if noComposite.Pix[3] > 0 && noComposite.Pix[channel] > noComposite.Pix[3] {
+						t.Errorf("sample %d no-composite channel %d=%d exceeds nonzero alpha %d", sampleIndex, channel, noComposite.Pix[channel], noComposite.Pix[3])
+					}
+				}
+				if sampleIndex == 0 && (mode == "difference" || mode == "exclusion") {
+					wantHidden := [3]uint8{32, 64, 96}
+					for channel, want := range wantHidden {
+						if got := noComposite.Pix[channel]; got != want {
+							t.Errorf("sample %d no-composite %s hidden RGB channel %d=%d, want %d at zero alpha", sampleIndex, mode, channel, got, want)
+						}
 					}
 				}
 			}
