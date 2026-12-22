@@ -2863,3 +2863,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
   4. Make a minimal fix in `engine.go` or `transform.go` only after the coordinate/recursion defect is demonstrated. Status: pending. Progress: 0%.
   5. Keep all related regressions grouped in `engine_viewport_test.go`; add exact pixel/coordinate assertions and a bounded timeout regression. Status: pending. Progress: 0%.
 - Do not treat CI status as a blocker or as evidence. No test pass is claimed; this session did not execute Go tests.
+
+
+## L2562 — Arithmetic filter hidden-RGB color-space and spatial sampling (2026-12-22)
+
+- Regression cases: zero-alpha arithmetic RGB conversion in `linearRGB`; fractional `feOffset` after arithmetic; arithmetic -> `feColorMatrix` -> `feComponentTransfer` chain.
+- Root cause confirmed in `convertFilterSurfaceColorSpace`: zero-alpha pixels bypassed transfer functions entirely, leaving hidden RGB encoded in sRGB while adjacent nonzero-alpha pixels were converted to linearRGB. This made interpolation and later alpha revelation inconsistent.
+- Production fix committed: always convert zero-alpha RGB as unassociated color; preserve alpha at zero. For nonzero alpha, continue unassociate -> transfer -> premultiply. Also update `feOffset` execution to sample in the primitive's selected `color-interpolation-filters` space (linearRGB by default), then convert its output back to the renderer's sRGB storage representation.
+- Plan: (1) zero-alpha color conversion correction — completed, 100%; (2) feOffset interpolation-space resampling — implemented, awaiting runtime validation, 80%; (3) arithmetic -> matrix -> transfer regression — pending runtime validation, 50%; (4) inspect timeout stack and determine whether it is a separate execution loop or suite deadline — pending, 0%; (5) audit other spatial primitives for consistent interpolation-space semantics — pending, 0%.
+- Do not claim tests passed: this GitHub connector session did not execute Go tests. Ignore CI outcomes per project instruction.
