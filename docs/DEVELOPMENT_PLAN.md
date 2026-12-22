@@ -2770,8 +2770,8 @@ CI is fully ignored and is not a validation gate.
 
 ## DEV-226 — Lighting FillPaint/StrokePaint currentColor fallback comparison and Pattern timeout triage（2026-12-23）
 
-- [ ] 修正 `TestSVGLightingPaintFallbackCurrentColorMatchesSourceGraphic` 的参考图：FillPaint/StrokePaint 是滤镜输入中的 paint field，不能用同一几何形状裁剪后的 SourceGraphic 作为全区域逐像素等价图；改为与解析出的 currentColor 相同、覆盖完整 filter region 的 SourceGraphic 参考矩形。保持原始 fallback URL 与 currentColor 场景不变。
-- [ ] 复核 `styleForWithBudget` / `parseSVGPaintReference` / `resolveSVGPaint` 的 currentColor fallback 解析链；若修正参考图后仍失败，再按首个像素差异追查生产代码，禁止先改生产逻辑掩盖测试语义错误。
+- [x] 修正 `TestSVGLightingPaintFallbackCurrentColorMatchesSourceGraphic` 的参考图：FillPaint/StrokePaint 是滤镜输入中的 paint field，不能用同一几何形状裁剪后的 SourceGraphic 作为全区域逐像素等价图；改为与解析出的 currentColor 相同、覆盖完整 filter region 的 SourceGraphic 参考矩形。保持原始 fallback URL 与 currentColor 场景不变。提交：`6faf079c3e93c54272bdecfbbf100ce5a67da571`。
+- [x] 静态复核 `styleForWithBudget` / `parseSVGPaintReference` / `resolveSVGPaint`：当前 Color 在 fill/stroke 计算前解析，`url(...) currentColor` 将解析出的颜色保存在 fallback paint 中；本次失败首先来自参考图把 paint field 错误地与几何裁剪后的 SourceGraphic 等同。若新参考仍失败，再按首个像素差异追查生产代码。
 - [ ] 隔离执行 `TestSVGLightingPatternPaintHolesComposeWithClipAndMasks/feSpecularLighting/transformed-pattern-clip-mask`，使用至少 2m timeout 并记录单测耗时；再分别运行两个 currentColor fallback 子测试。
 - [ ] 若单独 Pattern 用例仍超时，基于完整 goroutine 栈定位 Pattern build/cache、clip 或 mask 的真实热点；仅在证实存在无效重复计算/递归后修改生产代码，并在现有 filter/pattern 测试文件补回归。
 - [ ] 最后以 `go test -p 1 ./... -count=1 -v -timeout 10m` 作为用户本地全量验证建议；原始 10s 全包超时不作为正确的全量验收时限。
