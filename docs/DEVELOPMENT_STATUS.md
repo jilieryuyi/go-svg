@@ -640,3 +640,13 @@ Last updated: 2026-12-22
 - [ ] Verify computed flood-color/result publication for `#407fbf` and whether the positive case's SourceGraphic is clipped or lost.
 - [ ] The transform composition test performs five scenarios with two Render calls each. Its `0s` entry in a package-level 10s timeout stack does not establish an isolated test hang; rerun independently with a larger timeout.
 - Local Go tests unavailable in this environment; no pass claim. CI results ignored per user instruction.
+
+
+## DEV-145 — Filter input fallback and linear-light matrix expectations (2026-12-22)
+
+- Corrected the unresolved primitive-input test: an unrecognized non-keyword input token is treated as an unspecified input and falls back to the primitive's default input (e.g. SourceGraphic), rather than necessarily failing. The test now checks successful fallback and zero temporary-surface budget after completion.
+- Corrected the `saturate(0)` expectation. `color-interpolation-filters` defaults to `linearRGB`; pure red's linear luminance is about 0.2125, which converts back to sRGB near 127. The previous expected value near 54 assumed sRGB-space matrix arithmetic. No production color-matrix code changed.
+- [ ] Run both focused tests locally; execution unavailable in this environment.
+- [ ] Run `TestSVGFilterComponentTransferLinearAndGamma` separately with a larger timeout. The 10s package alarm stack shows it had just entered when the alarm fired; it does not establish an algorithm failure or isolated hang.
+- [ ] Continue remaining regression failures; CI results ignored.
+- Status: two incorrect test expectations corrected; component-transfer timeout remains unverified.
