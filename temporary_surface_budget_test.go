@@ -412,7 +412,7 @@ func TestActiveSVGReferenceDepthCombinesVisibleStacksAndHiddenScopes(t *testing.
 			} else {
 				got = activeSVGReferenceDepth(makeStack("use", tc.use), makeStack("clip", tc.clip), budget)
 			}
-			if got != tc.want {
+			if int64(got) != int64(tc.want) {
 				t.Fatalf("activeSVGReferenceDepth() = %d, want %d", got, tc.want)
 			}
 		})
