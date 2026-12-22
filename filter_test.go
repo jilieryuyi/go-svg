@@ -46274,10 +46274,10 @@ func TestSVGClipPathUseReferenceCycleAndDepthBoundary(t *testing.T) {
 	})
 }
 
-// L1343: objectBoundingBox clip evaluation measures a <use> target before
-// entering the clipPath reference scope. The prepass must terminate cycles,
-// while the subsequent raster traversal must enforce the combined clip/use
-// depth budget and restore state for unrelated siblings.
+// L1343: objectBoundingBox clip evaluation measures a <use> target while the
+// owning clipPath reference is already active. The prepass must terminate
+// cycles and enforce the combined clip/use depth budget before expanding an
+// over-limit chain; all reference state must unwind for unrelated siblings.
 func TestSVGObjectBoundingBoxClipUseGeometryPrepass(t *testing.T) {
 	t.Run("cyclic use geometry fails closed", func(t *testing.T) {
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3"><defs>
@@ -46314,9 +46314,9 @@ func TestSVGObjectBoundingBoxClipUseGeometryPrepass(t *testing.T) {
 		if err != nil { t.Fatalf("Render at exact combined objectBoundingBox clip/use limit: %v", err) }
 		if got := img.RGBAAt(0, 0); got.A == 0 { t.Fatalf("exact-limit objectBoundingBox clip pixel = %#v; want visible output", got) }
 	})
-	t.Run("combined limit exceeded after geometry prepass", func(t *testing.T) {
-		// The geometry prepass alone can measure max use references, but the
-		// raster traversal must reject them once the active clipPath is counted.
+	t.Run("combined limit exceeded during geometry prepass", func(t *testing.T) {
+		// The active ClipPath consumes one slot during preflight, so the max-use
+		// chain must be rejected before the renderer recursively expands it.
 		svg := buildTarget(maxSVGReferenceDepth)
 		_, err := Render([]byte(svg), Options{Width: 2, Height: 2})
 		if !errors.Is(err, ErrDocumentTooComplex) { t.Fatalf("Render beyond combined objectBoundingBox clip/use limit = %v; want ErrDocumentTooComplex", err) }
