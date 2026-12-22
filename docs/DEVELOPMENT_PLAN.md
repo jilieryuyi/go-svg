@@ -2824,3 +2824,14 @@ CI is fully ignored and is not a validation gate.
 - **状态**：main 基线核对 100%；现有 Lighting 数值分派静态审查 100%；KUL 上限风险识别 100%；规范确认 0%；安全性证明 0%；代码修复 0%；新增回归 0%；本地执行 0%；SVG 协议覆盖率不变。
 - **验收原则**：只有规范核对、生产实现、边界回归和实际本地执行均完成后，才更新该条款的覆盖状态；不得用源码存在或 CI 状态代替测试结果。
 - **CI**：按用户要求完全忽略，不查询、不引用、不作为开发或验收门槛。
+
+
+### DEV-230 implementation follow-up — 2026-12-23
+
+- [x] Normative check: W3C SVG 1.1 Second Edition §15.14 (`feDiffuseLighting`) and §15.22 (`feSpecularLighting`) define `kernelUnitLength` as `<number-optional-number>`; negative or zero is an error, and neither clause defines a 1e6 upper limit. References: https://www.w3.org/TR/SVG11/filters.html#feDiffuseLightingElement and https://www.w3.org/TR/SVG11/filters.html#feSpecularLightingElement.
+- [x] Removed the arbitrary `maxSVGFilterLightCoordinate` upper-bound check from `parseSVGFilterLightingKernelUnitLength`. The parser still rejects non-finite values and non-positive components. Runtime affine-lattice finite checks and temporary-surface pixel budgets remain responsible for rejecting unrepresentable or oversized work.
+- [x] Added grouped regressions to the existing `filter_test.go`: values just above 1e6, anisotropic 1e7 values, 1e100, the largest finite float64, and a 1e7×2e7 coarse lattice bounded by the existing surface budget. No test file was added.
+- **Commits**: parser `f3b735cc9691751146b4fd53e2edc50d8605066c`; regression tests `1188ff2944fd728120684a0dcc2e090f3a231b1d`.
+- **状态**：规范核对 100%；解析修复 100%；回归源码 100%；本地 gofmt/编译/定向测试/全量测试/vet 0%；独立渲染器比较未要求（纯数值解析/预算边界）；条款运行验收待本地执行，不上调整体协议覆盖率。
+- **下一步**：先执行 `go test . -run '^(TestParseSVGFilterLightingKernelUnitLengthAcceptsLargeFiniteValues|TestSVGFilterLightingLargeKernelUnitLengthRespectsLatticeBudget)$' -count=1 -v -timeout 2m`；通过后执行 `go test -p 1 ./... -count=1 -timeout 10m` 与 `go vet -p 1 ./...`。若极大值用例失败，按实际矩阵/预算路径修复，不恢复无规范依据的解析上限。
+- **CI**：按用户要求完全忽略，不查询、不引用、不作为门槛。
