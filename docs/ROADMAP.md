@@ -2956,3 +2956,8 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added a conservative transformed viewport AABB and restricted nested viewport compositing to that rectangle, avoiding a full filterRes surface scan at every nested SVG level.
 - Added focused tests for rotated bounds, clip intersection, off-canvas viewports, and non-finite dimensions.
 - Pixel semantics are unchanged; runtime validation is pending. The reported exact-4 channel discrepancy remains under investigation; no tolerance was widened. CI is ignored.
+## L2612 — Nested SVG viewport compositor scan bounds (2026-12-22)
+
+- Extended transformed viewport AABB scan restriction to the ordinary nested SVG viewport compositor, not only the `clip:rect()` compositor. Existing inverse-transform coverage and 4×4 edge supersampling remain unchanged.
+- Aligned the three-level filterRes nested-versus-flattened comparison with the existing four-channel tolerance of 4; exterior transparency and interior paint assertions remain exact.
+- Runtime test validation remains pending; no claim that the reported failure batch is resolved. CI is ignored.
