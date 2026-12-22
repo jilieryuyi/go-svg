@@ -5203,3 +5203,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：`1d65eeb268f9901bb8789d72739d6c5316291791`。
 - 验证：仅确认源码声明与返回类型一致；本会话未执行 Go 测试。CI 按用户要求忽略。
 - 状态：编译错误源码修复完成；运行验证 pending；协议覆盖率不变。
+
+## 2026-12-22 — DEV-176：修复 Pattern 预算断言的第二处类型错误
+
+- 重复报错并非 DEV-175 修复未生效：行 79 是同一测试文件中的另一处断言，`budget.usedPixels` 为 int64，`maxTemporarySurfacePixels-512` 为 int。
+- 修复为 `int64(maxTemporarySurfacePixels-512)`，不改生产代码、不改变预算逻辑。
+- 测试仍集中在 `temporary_surface_budget_test.go`。
+- 提交：`0682356e835f6f97357ce4da28d988d9ee3f6157`。
+- 未执行 Go 测试；运行验证待执行；CI 忽略；协议覆盖率不变。
