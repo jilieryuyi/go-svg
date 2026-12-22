@@ -161,3 +161,12 @@ Last updated: 2026-12-22
 - Commit: `d6e1ea8`.
 - Static source review completed. Go tests were not executed here; focused and full runtime validation pending. CI ignored.
 - DEV-079: implementation 100%; runtime validation pending.
+
+## DEV-080 update — turbulence affine and reflected Stitch geometry (2026-12-22)
+- `filter.go`: added `svgFilterTurbulenceDefaultPrimitiveTileBounds`, mapping exact filter-region corners from filter coordinates to device and then into primitive coordinates. This avoids reconstructing an implicit tile from a rounded raster AABB, which could expand the tile under reflection and alter Stitch frequency quantization.
+- `filter.go`: omitted `feTurbulence` primitive-region components now inherit this exact filter geometry. Explicit attributes still use the existing resolver.
+- `filter_test.go`: corrected the non-uniform affine frequency-equivalence fixture. The frequency-scaled sampler offset must be `translation/scale` to preserve the affine sample coordinate.
+- `filter_test.go`: changed the percentage-region comparison from exact struct equality to a tight floating-point tolerance; added a direct reflected-geometry test for the implicit default tile.
+- Commits: `23c5881`, `bdfda85`, `b47e1a6`, `6436e27`.
+- Static source review completed. Go tests were not run in this environment; focused and full runtime validation pending. CI ignored.
+- DEV-080: implementation 100%; runtime validation pending.
