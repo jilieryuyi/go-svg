@@ -908,7 +908,10 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 			if finiteMatrixValue(covarianceDeterminant) && covarianceDeterminant > 1e-12 {
 				slopeU := (uh*vv - vh*uv) / covarianceDeterminant
 				slopeV := (vh*uu - uh*uv) / covarianceDeterminant
-				du, dv := slopeU/kernelUnitX, slopeV/kernelUnitY
+				// The normative Sobel tables have a factor-of-two gain for a
+				// linear ramp; retain that normalization when fitting the
+				// truncated affine boundary neighborhood.
+				du, dv := 2*slopeU/kernelUnitX, 2*slopeV/kernelUnitY
 				normal, ok := svgFilterLightingSurfaceNormalForScale(du, dv, surfaceScale, scale,
 					normalA, normalB, normalC, normalD, determinant)
 				if ok {
