@@ -1713,3 +1713,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Risky branch: `svgStyleForUseInstanceNode` falls back to `inheritedSVGStyleForNode(n)` when `n` is not under `styleRoot`. That fallback would discard Use-host inheritedStyle. Static inspection alone does not prove the failing cases enter this branch, so do not present it as confirmed root cause and do not add another speculative production patch.
 - Next: obtain runtime observability or an executable focused test for Use `s.currentColor`, styleRoot ancestry match, derived `gradientStyle.currentColor`, stopStyle currentColor, and the exact custom-property scope host selected. Fix the first observed divergence, then run the three focused cases and full suite.
 - CI is explicitly ignored. Go tests were not run in this environment because no Go runtime/local checkout is available.
+
+
+## DEV-271 — Exclude missing Use-host style argument as the primary cause (2026-12-23)
+- Status: **static review complete; root cause unconfirmed**.
+- User reports 2,151 failures (previously 2,150); the same three representative pixel assertions remain unchanged.
+- Re-read `renderNodeContent`: `containerStyle := styleForWithBudget(n, parent, budget)` computes the current node style, `s := containerStyle`, and the Use branch captures `useContext := s` and passes it to per-instance Gradient resolution. The source call path does pass the Use element's computed style as the inherited instance style; do not attribute the failure simply to a missing host-style argument.
+- `parseGradientsWithViewportAndFallbackAndIDsAndStyle` computes local derived Gradients along `styleRoot=target`, while external template Gradients are intentionally computed in their definition ancestry. The derived Gradient inherits template stop nodes and recomputes them with its own style.
+- Shift the next investigation to whether the shadow Gradient map is actually produced and whether its same-ID entry replaces the document-level cached Gradient used by rendering. If the shadow map is absent or its ID is not used by paint lookup, all three cases can continue sampling the initially parsed black stops.
+- Add focused checks around `svgDocumentNeedsGradientResolution`, keys returned by `parseGradientsWithViewportAndFallbackAndIDsAndStyle`, same-ID overwrite in `instanceGradients`, and final paint lookup. Keep tests in `use_test.go`.
+- Go 1.23.2 exists in this environment, but github.com DNS resolution fails and no repository checkout is present, so repository tests cannot be run. No speculative production edit or pass claim. CI ignored.
