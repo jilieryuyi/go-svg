@@ -1677,3 +1677,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Implementation: 0%; focused runtime validation: pending; protocol acceptance credit: 0%.
 - Next: run the nearest-host, explicit-inherit, external-definition-isolation, and multi-level href-chain tests against this exact SHA. If the nearest-host result remains wrong, log matched scope/host and resolved token in the existing Use/Gradient test group, then make the smallest shared resolver correction.
 - All tests remain grouped in existing `use_test.go` / `gradient_test.go`; CI is ignored.
+
+
+## DEV-267 — Use-scoped inherited Gradient stops render opaque black (2026-12-23)
+- User-reported full-suite result: 2150 failures; the three supplied failures all produce opaque black where per-instance red/green/blue is expected.
+- Affected cases: per-Use `currentColor`, per-Use custom property, and nested nearest-host custom property.
+- Reviewed the engine Use-context fallback construction and the Gradient href-template stop recomputation path. Both paths are wired, but static reading cannot identify which computed-style/scope transition drops the host value.
+- Diagnosis: shared inherited stop style/currentColor or shadow-host redirection is a stronger common suspect than the var() tokenizer alone because both currentColor and custom-property cases fail to black.
+- No speculative production edit made; no Go test execution is available in this session. Implementation remains pending, and no test pass is claimed.
+- Next diagnostic values: raw stop-color; gradientStyle.currentColor; stopStyle.currentColor; each fallback scope's host/targetRoot/hostBoundary/instanceRoot; expanded var() token; gradientNodeColorRGBA result. Then fix the first failing boundary and rerun focused tests.
+- Tests stay grouped in `use_test.go`; CI ignored.
