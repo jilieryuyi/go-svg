@@ -2298,3 +2298,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run the three reported public Render tests independently (60s for the first two, 120s for the asymmetric edge case).
 - [ ] Run the feImage/filterRes test group and `go test ./... -count=1 -v -timeout 10m`.
 - Validation limitation: source changes are committed to `main`; no local Go execution or CI result is claimed. CI remains non-blocking and ignored.
+
+
+## DEV-204 — Lighting paint server and parser validation
+
+- [x] Trace strict `lighting-color` failure: the cascade's invalid-declaration filtering hid an explicitly malformed XML presentation attribute from the direct parser test.
+- [x] Reject malformed explicit XML `lighting-color` values before accepting the computed default; preserve CSS-wide and `var()` computed-value handling.
+- [ ] Trace `FillPaint` inherited-gradient case from computed target `fillRef` through gradient map lookup and inherited stop resolution; compare the first differing alpha/output pixel with SourceGraphic.
+- [ ] Run Pattern + clip/mask specular test independently with `-timeout 120s`; capture active renderer stack or confirm package-timeout accumulation.
+- [ ] Based on confirmed hotspot, optimize paint-server tile reuse or restrict sampling to the relevant bounded region without changing paint semantics.
+- [ ] Run the three reported tests and lighting test group; full suite after focused regressions.
+- Validation: parser change committed as `c054816`; no local Go tests/gofmt/race run. CI ignored and non-blocking.
