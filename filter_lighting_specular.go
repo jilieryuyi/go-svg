@@ -123,8 +123,11 @@ func renderSVGFilterSpecularLightingInternal(dst, src *image.RGBA, parameters sv
 			}
 			alpha := math.Max(straight[0], math.Max(straight[1], straight[2]))
 			if alpha <= 0 { continue }
+			// The specular equations already produce the premultiplied
+			// output channels S_r/S_g/S_b (each is <= S_a). Do not multiply
+			// them by S_a again: doing so double-premultiplies the highlight.
 			for channel := range straight {
-				dst.Pix[offset+channel] = filterByte(straight[channel] * alpha * 255)
+				dst.Pix[offset+channel] = filterByte(straight[channel] * 255)
 			}
 			dst.Pix[offset+3] = filterByte(alpha * 255)
 		}
