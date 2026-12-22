@@ -7976,7 +7976,7 @@ func resolveSVGMaskTypeCascade(n *svgNode, parent svgStyle) (string, bool) {
 		value := strings.ToLower(strings.TrimSpace(hint))
 		if value == "alpha" || value == "luminance" {
 			candidates = append(candidates, cssCascadeCandidate{
-				value: hint, layer: "\\x00presentation", layerRank: -1,
+				value: hint, layer: "\x00presentation", layerRank: -1,
 			})
 		}
 	}
