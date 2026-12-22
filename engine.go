@@ -10344,7 +10344,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
 			rx, ry = r, r
 		} else {
-			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, n.svgVersion, shapeStyle.xHeight)
 		}
 		var bounds floatBounds
 		if rx > 0 && ry > 0 {
@@ -10795,7 +10795,7 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 			rx, ry = r, r
 		} else {
-			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, n.svgVersion, computedStyle.xHeight)
 		}
 		if rx > 0 && ry > 0 {
 			b.addPoint(cx-rx, cy-ry)
@@ -12415,6 +12415,17 @@ func svgEllipseRadii(rawRX, rawRY string, viewportWidth, viewportHeight, fontSiz
 	return svgCornerRadii(rawRX, rawRY, viewportWidth, viewportHeight, 0, 0, fontSize, rootFontSize, false,xHeight...)
 }
 
+func svgEllipseRadiiForVersion(rawRX, rawRY string, viewportWidth, viewportHeight, fontSize, rootFontSize float64, version SVGVersion, xHeight ...float64) (float64, float64) {
+	if version != SVGVersion11 {
+		return svgEllipseRadii(rawRX, rawRY, viewportWidth, viewportHeight, fontSize, rootFontSize, xHeight...)
+	}
+	// SVG 1.1 gives omitted/invalid ellipse radii their zero initial value;
+	// SVG 2 changes the initial value to auto, which copies the other radius.
+	rx, _ := svgCornerRadii(rawRX, "", viewportWidth, viewportHeight, 0, 0, fontSize, rootFontSize, false, xHeight...)
+	_, ry := svgCornerRadii("", rawRY, viewportWidth, viewportHeight, 0, 0, fontSize, rootFontSize, false, xHeight...)
+	return rx, ry
+}
+
 // svgCircleRadius resolves the SVG 2 r geometry property. A negative or
 // invalid radius has the initial used value zero and disables the circle.
 func svgCircleRadius(raw string, viewportWidth, viewportHeight, fontSize, rootFontSize float64, xHeight ...float64) float64 {
@@ -13106,7 +13117,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 			rx, ry = r, r
 		} else {
-			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
+			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, s.fontSize, rootFontSize, n.svgVersion, s.xHeight)
 		}
 		// A circle/ellipse with a zero used radius is disabled by SVG and
 		// must not emit marker artwork at its degenerate centerline.
