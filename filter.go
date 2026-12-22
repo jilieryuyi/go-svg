@@ -3772,15 +3772,16 @@ func decodeSVGFilterPercentEncodedBytes(payload string, maxDecodedBytes int) ([]
 	// Binary data URIs commonly encode every byte as %HH. Reject an
 	// over-budget all-escaped payload from its exact expansion ratio before
 	// allocating the decoded buffer.
-	if len(payload) > 0 && len(payload)%3 == 0 && payload[0] == '%' {
+	allEscaped := len(payload) > 0 && len(payload)%3 == 0
+	for i := 0; allEscaped && i < len(payload); i += 3 {
+		allEscaped = payload[i] == '%'
+	}
+	if allEscaped {
 		if len(payload)/3 > maxDecodedBytes {
 			return nil, fmt.Errorf("SVG feImage image data exceeds size limit")
 		}
 		decoded := make([]byte, len(payload)/3)
 		for i, out := 0, 0; i < len(payload); i, out = i+3, out+1 {
-			if payload[i] != '%' {
-				break
-			}
 			hi, ok := uriHexValue(payload[i+1])
 			if !ok {
 				return nil, fmt.Errorf("invalid percent escape at byte %d", i)
