@@ -46192,7 +46192,10 @@ func TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"><defs>` + tt.cycleDefinitions + `
-				<clipPath id="valid-clip"><rect x="0" y="0" width="2" height="2"/></clipPath>
+				// Use objectBoundingBox so the same valid clip covers each sibling's
+			// own geometry. A default userSpaceOnUse clip at x=0..2 would not
+			// intersect these targets at x=4..8, independently of cycle cleanup.
+			<clipPath id="valid-clip" clipPathUnits="objectBoundingBox"><rect width="1" height="1"/></clipPath>
 			</defs>
 			<rect x="0" y="1" width="2" height="2" fill="#d02010" clip-path="url(#cycle-a)"/>
 			<rect x="4" y="1" width="2" height="2" fill="#20c040" clip-path="url(#valid-clip)"/>
