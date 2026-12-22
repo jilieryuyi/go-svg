@@ -508,3 +508,20 @@ Last updated: 2026-12-22
 - 定向命令：
   - `go test ./... -run '^TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix$' -count=1 -v -timeout 60s`
   - `go test ./... -run '^TestSVGFilterDiffusePointAndSpotLightingUseAlphaAsHeightNotRGB$' -count=1 -v -timeout 60s`
+
+
+## DEV-137 — 空间 FillPaint 渐变/Pattern 故障分层诊断（2026-12-22）
+
+- 本轮重复报告：`TestSVGFilterSpatialGradientTransformAndReflectSpread` 在 filter region 内 x=3 透明；`TestSVGFilterSpatialPatternTransformShiftsTilePhase` 在 (1,6) 透明；`TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` 的包级 10s timeout 堆栈显示测试刚启动（0s）。
+- 已重新读取最新 `filter.go` / `paint.go` / `gradient.go` / `pattern.go` / `engine.go` / `filter_test.go`。Gradient 与 Pattern 两项共享 `materializePaint`，执行顺序是：computed style → paint server resolve → `colorAt` 按 device pixel center 采样 → `clipFilterSurface` → `materializeDeviceInput` → primitive input / output commit → 最终 compositor。
+- 排除一项曾可能怀疑的原因：Filter invocation 在 `newSVGFilterRasterInvocation` 中即使没有 SourceGraphic，也会初始化 `currentRegion`、`currentTileRegion` 和 `currentTileFloatRegion`；`filterPrimitiveInputFloatRegion` 对 FillPaint 明确使用 filterRegion。因此不能归因于首个 primitive 的 CURRENT region 为空。
+- 测试诊断提交：`195b8eef737dab7365fa3fbc855d9b40e1ae5962`。新增 `TestSVGFilterSpatialPaintServerSamplingContext`，在不经过 Filter invocation 的情况下，按相同资源解析和 paint server 构建流程，直接检查 Gradient / Pattern 在 target geometry 外、filter region 内的 `colorAt` 采样结果。测试覆盖 Gradient reflect + gradientTransform 和 Pattern tile phase；没有降低原端到端测试要求。
+- 当前仍未证明 `materializePaint` 的哪一阶段丢失像素，因此本轮不修改 Gradient/Pattern 的采样矩阵、不改变 filter region 规则，也不把未运行的诊断测试描述为通过。
+- ConvolveMatrix timeout 的堆栈时长是 0s，属于 package-level 10s alarm 触发时测试刚开始的现象；需单独 `-run` 并设 60s timeout 才能判断其真实耗时。
+- 本环境无本地 Go toolchain；未执行 Go 测试或 gofmt。CI 结果忽略。
+- DEV-137 进度：源码调用链核查 100%；CURRENT region 假设排除 100%；分层诊断测试编写提交 100%；诊断测试运行 0%；生产根因定位 0%；生产修复 0%；定向/全量回归 0%。
+- 定向命令：
+  - `go test ./... -run '^TestSVGFilterSpatialPaintServerSamplingContext$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterSpatialGradientTransformAndReflectSpread$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterSpatialPatternTransformShiftsTilePhase$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s`
