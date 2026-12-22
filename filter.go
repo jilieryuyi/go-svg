@@ -1535,6 +1535,28 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		return nil
 	}
+	// A filter's SourceGraphic is evaluated before the destination viewport
+	// clips the final result. When the viewport is cropped (for example by a
+	// non-zero root viewBox origin), displacement and other sampling primitives
+	// may need source pixels outside dst.Bounds() to produce pixels inside it.
+	// Keep the full transformed filter region as the invocation surface; the
+	// final device compositor still intersects dst.Bounds() and applies the
+	// exact filterRegionClip predicate.
+	if !hasFilterRes && rasterGeometry.valid {
+		fullRegion, valid := transformedFilterBounds(
+			rasterGeometry.filterToDevice,
+			rasterGeometry.x, rasterGeometry.y,
+			rasterGeometry.width, rasterGeometry.height,
+		)
+		if !valid {
+			return fmt.Errorf("non-finite SVG filter invocation region")
+		}
+		expandedRegion := floatBoundsOutwardRectUnclipped(fullRegion)
+		if expandedRegion.Empty() {
+			return fmt.Errorf("empty SVG filter invocation region")
+		}
+		region = expandedRegion
+	}
 	// Only the primary primitive tree contributes to the Filter result.
 	// Disconnected non-primary trees must not trigger rendering work, resource
 	// allocation, or primitive-specific evaluation errors.
@@ -1577,11 +1599,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if hasFilterRes {
 		surfaceContext, contextErr = newSVGFilterRasterExecutionContextWithGeometry(dst.Bounds(), region, filterResX, filterResY, rasterGeometry)
 	} else {
+		// Without filterRes, retain the complete filter region in device space.
+		// It may extend beyond the output viewport so upstream filter inputs can
+		// still be sampled by pixels whose final output lies inside the viewport.
 		identitySpace := svgFilterRasterSpace{
-			userBounds: dst.Bounds(), rasterBounds: dst.Bounds(),
+			userBounds: region, rasterBounds: region,
 			userToRaster: identity(), rasterToUser: identity(),
 		}
-		surfaceContext, contextErr = newSVGFilterSurfaceContext(dst.Bounds(), identitySpace)
+		surfaceContext, contextErr = newSVGFilterSurfaceContext(region, identitySpace)
 	}
 	if contextErr != nil { return contextErr }
 	invocation, invocationErr := newSVGFilterRasterInvocation(surfaceContext, nil, budget)
@@ -1602,10 +1627,22 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 							return err
 						}
 					} else {
-						// Without filterRes the invocation raster is the device
-						// raster itself. Borrow the immutable entry snapshot rather
-						// than charging the pixel budget for an identical copy.
-						backgroundRasterInput = backgroundSurface
+						// The invocation may cover filter pixels outside the output
+						// viewport. Extend the entry snapshot with transparent pixels
+						// there so all filter inputs share the invocation coordinate
+						// bounds without inventing backdrop content off-canvas.
+						if backgroundSurface.Bounds() == invocation.context.deviceBounds {
+							backgroundRasterInput = backgroundSurface
+						} else {
+							extended, releaseExtended, allocErr := budget.allocate(invocation.context.deviceBounds)
+							if allocErr != nil { return allocErr }
+							copyFilterSurface(extended, backgroundSurface)
+							if ownErr := invocation.ownSurface(extended, releaseExtended); ownErr != nil {
+								releaseExtended()
+								return ownErr
+							}
+						backgroundRasterInput = extended
+					}
 					}
 				}
 				if usesBackgroundAlpha {
@@ -1697,7 +1734,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if img := paintInputs[name]; img != nil {
 			return img, nil
 		}
-		paintSurface, releasePaint, allocErr := budget.allocate(dst.Bounds())
+		paintSurface, releasePaint, allocErr := budget.allocate(surfaceContext.deviceBounds)
 		if allocErr != nil {
 			return nil, allocErr
 		}
