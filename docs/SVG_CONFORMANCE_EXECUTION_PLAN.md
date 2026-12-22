@@ -2287,3 +2287,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The public region-intersection mismatch occurs inside the expected intersection, so do not treat it as an outside-clip-only defect. Compare the full turbulence field at the same primitive-space sample coordinate, then inspect the float primitive region and final sRGB/premultiplied conversion.
 - The current missing/forward result lookup path falls back to invocation.current after named lookup misses. Verify the committed surface and result-region snapshot across the following feComposite before changing fallback semantics.
 - Timeout evidence is incomplete (testing alarm only). Run the forward/unresolved test independently with at least a 60-second timeout. No production or test-oracle edits in this triage checkpoint; local Go validation pending; CI ignored.
+
+
+## DEV-203 — final filterRes primitive-edge restoration
+
+- [x] Trace the alpha loss to final raster-to-device bilinear resampling: raster pixels outside the fractional final primitive subregion are transparent, and ordinary interpolation mixes them into device samples whose centers are still inside the primitive region.
+- [x] Add a final-output resampler that checks device sample centers against `currentTileFloatRegion` and clamps interpolation support to raster pixel centers inside that region.
+- [x] Route `compositeSVGFilterRasterSurface` through the new resampler; preserve existing transparent clipping on intermediate primitive surfaces so later primitives still receive correct bounded inputs.
+- [x] Add one focused regression in existing `filter_test.go`; preserve the public Render assertions.
+- [ ] Run the three reported public Render tests independently (60s for the first two, 120s for the asymmetric edge case).
+- [ ] Run the feImage/filterRes test group and `go test ./... -count=1 -v -timeout 10m`.
+- Validation limitation: source changes are committed to `main`; no local Go execution or CI result is claimed. CI remains non-blocking and ignored.
