@@ -5917,3 +5917,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Run both stylesheet-dimension regressions and verify paint pixels against analytical bounds on exact main HEAD.
 - [ ] Continue the separate transformed percentage parity investigation at (17,8); DEV-256 does not claim to fix it.
 - No Go test execution or conformance coverage increase is claimed. CI ignored.
+
+
+## DEV-257 — Canonicalize nested viewport clipping transforms (2026-12-23)
+
+- [x] Fold nested SVG viewport x/y into the affine transform before inverse-transform clipping coverage sampling, giving direct and `<use>`-instantiated viewport placements a common representation.
+- [ ] Run percentage parity and nested viewport clipping regressions; continue from the first differing pixel if needed.
+- [ ] Run DEV-256 stylesheet sizing tests and full package tests. No runtime validation is claimed. CI ignored.
