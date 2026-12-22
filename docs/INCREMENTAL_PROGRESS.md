@@ -4412,3 +4412,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `calc(2px)` 是合法 CSS 数学长度，不能作为“无效 custom property token”测试数据。将其替换为语法无效的 `calc(2px +)`，保留验证无效计算值回退 auto 的意图。
 - 提交：`46fb188`、`b10959f`。本轮未修改生产渲染代码，因为这三项失败均可由测试采样/测试输入与规范语义不一致解释。
 - 10 秒超时出现在子测试显示 0s 时，现有截断堆栈不足以证明该测试自身卡死。建议隔离运行 `go test . -run '^TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto$' -count=1 -v -timeout 30s`。当前环境未执行 Go 测试；不宣称通过。忽略 CI。
+
+
+## 2026-12-22 — DEV-077：nested SVG 效果边界差异诊断
+
+- `clipPath` 和 `mask` 子用例在整图比较中失败，filter 对照未见失败。现有失败消息没有差异坐标，无法确认是旋转后的 viewport 边缘多重抗锯齿覆盖，还是实际内容越界泄漏。
+- 在原测试中加入差异像素总数、差异包围盒、首个差异坐标及对应 RGBA 输出。保持整图相等断言，不隐藏差异、不降低覆盖标准。
+- 暂不修改生产渲染代码，避免未经定位就更改 clipPath/Mask 的渲染顺序。
+- CSS transform + ancestor filter 测试在全包 `-timeout 10s` 下显示刚启动 0s，不能据此认定单测死锁。建议隔离运行：`go test . -run '^TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter$' -count=1 -v -timeout 30s`。本环境未执行 Go 测试；忽略 CI。
+- 提交：`498ddff`。
