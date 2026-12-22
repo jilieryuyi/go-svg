@@ -2328,3 +2328,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] User updates the local checkout to `origin/main`, confirms branch/HEAD/module root, and reruns the exact command.
 - [ ] If an error remains, request the fresh compiler output plus the exact output of `git rev-parse HEAD`, `git branch --show-current`, and `go env GOMOD`; investigate any remaining source divergence.
 - Validation: remote source inspection only; no local Go compile/test. CI is non-blocking.
+
+
+## DEV-206 — RGBA test literal overflow
+
+- [x] Correct both `color.RGBA` channel literals in `TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity` from `0xffff` to `0xff`; the channel fields are `uint8`.
+- [ ] Re-run the full Go test command and address any subsequent failures.
+- Validation status: source edit committed; no local Go compile/test executed.
