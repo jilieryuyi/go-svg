@@ -18592,12 +18592,18 @@ func TestSVGStrokeLengthPercentagesUseScopedNormalizedDiagonal(t *testing.T) {
 	assertClose("stroke calc percentage", svgStrokeLength("calc(10% + 2px)", math.NaN(), parent), diagonal*0.1+2)
 
 	dashes := parseDashArrayWithViewport("10% 5% calc(2% + 3px)", parent)
-	if len(dashes) != 3 {
-		t.Fatalf("dash array length = %d, want 3 (values %v)", len(dashes), dashes)
+	// SVG stroke-dasharray repeats an odd-length list to make an even-length
+	// pattern. The parser returns the computed pattern, not the authored
+	// component count.
+	if len(dashes) != 6 {
+		t.Fatalf("dash array length = %d, want 6 (odd list duplicated; values %v)", len(dashes), dashes)
 	}
 	assertClose("first dash percentage", dashes[0], diagonal*0.1)
 	assertClose("second dash percentage", dashes[1], diagonal*0.05)
 	assertClose("third dash calc percentage", dashes[2], diagonal*0.02+3)
+	for i := 0; i < 3; i++ {
+		assertClose(fmt.Sprintf("duplicated dash component %d", i), dashes[i+3], dashes[i])
+	}
 
 	nested := parent
 	nested.viewportDiagonal = normalizedSVGViewportDiagonal(40, 20)
