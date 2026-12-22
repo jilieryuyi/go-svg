@@ -5719,3 +5719,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - filter_test.go commit：6a1295393d1d095d8d111aa7c272662a0d04e515；ROADMAP commit：2b4700eec4be142889635bf8f0b97c8fc7f53174。
 - 状态：根因定位与测试夹具修正已提交；用户定向测试复验待反馈。本地未运行 Go 命令，不声称 gofmt、编译或测试通过；CI/Actions 忽略。
 - 下一步：重跑三个 DEV-224 定向测试组。若失败像素进入共同 Filter Region 内部，再追踪 FillPaint/StrokePaint 的实际像素与 Lighting 高度场。
+
+
+## 2026-12-23 — DEV-232 验证目录与模块身份复核
+
+- 复核 main HEAD `643a2a86b2f65ccd86215b60d1d3620de34e2a35`，最大有限值 Lighting lattice 回归仍集中在既有 `filter_test.go`。
+- 最近一次全量测试日志的模块路径为 `github.com/jilieryuyi/go-headless`，与目标仓库 `github.com/jilieryuyi/go-svg` 不符。该日志不能证明 go-svg 有 689 个失败，也不能作为 go-svg 的验证结果。
+- 下一步先在目标仓库根目录执行 `go list -m`，确认 `github.com/jilieryuyi/go-svg`，再运行 DEV-232 定向测试。避免在错误项目目录重复执行大规模测试。
+- 状态：模块身份问题已识别并记录；DEV-232 定向验证仍待正确仓库执行；无新增测试文件；无协议覆盖率提升；CI 忽略。
