@@ -13619,13 +13619,16 @@ func TestSVGGeometryCSSAndPresentationAttributeHostMatrices(t *testing.T) {
 		"ellipse":      {"cx": true, "cy": true, "rx": true, "ry": true},
 		"image":        {"x": true, "y": true, "width": true, "height": true},
 		"foreignObject": {"x": true, "y": true, "width": true, "height": true},
-		"use":          {"x": true, "y": true, "width": true, "height": true},
+		// SVG 2 §7.6–7.8: <use> keeps XML geometry attributes, but
+		// x/y/width/height are not CSS geometry properties on <use>.
+		"use":          {},
 	}
 	xmlHosts := map[string]map[string]bool{
 		"svg":          {"x": true, "y": true, "width": true, "height": true},
 		"rect":         {"x": true, "y": true, "width": true, "height": true, "rx": true, "ry": true},
 		"circle":       {"cx": true, "cy": true, "r": true},
-		"ellipse":      {"cx": true, "cy": true},
+		// SVG 2 §6.6 maps rx/ry XML presentation attributes to ellipse.
+		"ellipse":      {"cx": true, "cy": true, "rx": true, "ry": true},
 		"image":        {"x": true, "y": true, "width": true, "height": true},
 		"foreignObject": {"x": true, "y": true, "width": true, "height": true},
 		"use":          {"x": true, "y": true, "width": true, "height": true},
