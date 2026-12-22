@@ -13619,14 +13619,12 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if viewBoxErr != nil { return viewBoxErr }
 	}
 	if n.name == "svg" {
-		// Descendant percentages use the nested SVG's user coordinate viewport.
-		// A viewBox changes both its extent and its origin; without one, the
-		// nested viewport starts at the local origin.
+		// Descendant viewport-relative lengths use the nested SVG's
+		// user-coordinate extent. The origin is tracked separately by the
+		// viewport budget after the nested viewport transform is established.
 		contextWidth, contextHeight := viewportWidth, viewportHeight
-		contextOriginX, contextOriginY := 0.0, 0.0
 		if hasViewBox {
 			contextWidth, contextHeight = viewBoxWidth, viewBoxHeight
-			contextOriginX, contextOriginY = viewBoxX, viewBoxY
 		}
 		containerStyle.viewportDiagonal = normalizedSVGViewportDiagonal(contextWidth, contextHeight)
 		containerStyle.rootFontSize = rootFontSize
