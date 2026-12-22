@@ -855,3 +855,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Code commits: `d735b66fe110e35d22819fba7348f1e20ac680fd` (clip), `03b90672bfeab4dc7eb5c3c035f2cb9d0a1b6c01` (enable_background), `47879a4f88f788285210d19a53533e56c0259613` and `d420a03cc3c0bdc122ea952606f69de68556ad5b` (filter).
 - Static re-scan confirms no remaining inferred baseline/initialUsed declarations in these three files. Direct filter budget comparisons no longer infer an int expected value.
 - Go tests/vet were not run in this environment; this is not a test-pass claim. CI ignored.
+
+
+## DEV-173 — Filter temporary-pixel baseline type correction (2026-12-22)
+
+- 用户报告 `filter_test.go` 中 `initialPixels` / `initial` 被推导为 int，但用于 int64 的 `usedPixels` 字段及比较，导致构建失败。
+- 已将文件内全部五处对应基线声明统一改为 `int64(maxTemporarySurfacePixels) - N`，覆盖 feImage 输出分配失败、FillPaint 输入物化失败、KUL 卷积部分分配失败和辅助 Surface 回滚场景。
+- 静态扫描确认相关声明均为显式 int64，且所有使用处与 `budget.usedPixels` 类型一致；之前 DEV-172 修正的 baseline/initialUsed 也保持正确。
+- 代码提交：`cb67228d387f2cd30fcfeefc05e906d6955f806a`。
+- Go tests/vet 未在本环境运行；不宣称测试通过。CI 忽略。
