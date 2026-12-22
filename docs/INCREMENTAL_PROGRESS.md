@@ -5556,3 +5556,6 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 修复 `filter_test.go` 两处 `color.RGBA{R: 0xffff, A: 0xffff}`，改为 `R: 0xff, A: 0xff`。`color.RGBA` 通道是 `uint8`，65535 超出范围；255 才是完全不透明通道值。
 - 提交：`8bf8b5dd2c7ffc8d58936030cd03532173468e41`。未改变生产代码。
 - Go 编译/测试未在当前环境执行；等待用户重新运行完整测试命令并反馈下一条错误。
+
+
+- 补充核验：首次更新只替换了初始化像素字面量，期望值处仍有一处旧字面量；已在 `213205fb0e1a03a2d52b35002e2a36b765571456` 修复。重新读取文件确认该测试区域两处均为 `0xff`，不再残留 `0xffff`。
