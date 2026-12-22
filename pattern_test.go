@@ -263,7 +263,8 @@ func TestUserSpacePatternObjectBoundingBoxContentPercentagesUseUnitViewport(t *t
 				<rect x="0" y="0" width="50%" height="100%" fill="blue"/>
 			</pattern>
 		</defs>
-		<rect width="8" height="4" fill="url(#p)"/>
+		<rect x="0" y="0" width="4" height="4" fill="url(#p)"/>
+		<rect x="4" y="0" width="4" height="4" fill="url(#p)"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 8, Height: 4})
 	if err != nil {
