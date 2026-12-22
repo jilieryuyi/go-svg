@@ -4774,3 +4774,5 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Replaced the percent-encoded binary payload path's PathUnescape/string/copy sequence with a direct bounded byte decoder; removed the now-unused `net/url` import. Commit: `0b71882cfe2351b4733df2d666e16eefcef45b8b`.
 - Reworked the existing exact-decoded-byte-limit test's percent encoder to preallocate and use a hex lookup table rather than invoking `fmt.Fprintf` for every byte. The exact-limit and over-limit cases remain unchanged. Commit: `4b0e368a2beed1a1bf60d9259dfba22815264ba6`.
 - No Go build/test execution in this environment. Awaiting runtime validation; CI results ignored as requested.
+
+- Follow-up: changed the direct percent decoder to a two-pass implementation that validates and counts decoded bytes first, then allocates the exact output length (avoiding a worst-case 3× oversized buffer). Commit: `79b22d38a15a99938d5fe421191cb4c8650d4b07`.
