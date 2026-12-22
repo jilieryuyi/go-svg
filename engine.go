@@ -11887,19 +11887,19 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
-		targetStyle := styleForWithBudget(n, parent, budget)
-		targetTransform, err := nodeTransformWithContext(n, ids, useStack,
-			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
-			budget, parent, floatBounds{}, false)
-		if err != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
-		clipBase,err=multiplyFiniteMatrices(m,targetTransform)
-		if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		if units=="objectBoundingBox" {
 			parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
 			targetStyle := styleForWithBudget(n, parent, budget)
+			targetStyle := styleForWithBudget(n, parent, budget)
+			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
+				budget, parent, floatBounds{}, false)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			clipBase, transformErr = multiplyFiniteMatrices(m, targetTransform)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			bounds, err := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
 				parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget)
 			if err != nil { return err }
@@ -11916,11 +11916,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units=="" || units=="userSpaceOnUse" {
 			// userSpaceOnUse is resolved in the referencing element's current
-			// user coordinate system. The <use> x/y geometry translation is
-			// applied to the referenced instance content in renderNodeContent;
-			// it must not be folded into the clip resource's coordinate system.
-			// Keep the host's own transform in clipBase (already composed above),
-			// but do not append the instance placement a second time.
+			// user coordinate system, before the referencing element's own
+			// transform and geometry placement. The target's transform and a
+			// <use>'s x/y are applied to its painted instance, not to this clip.
+			// clipBase therefore remains the incoming parent transform m.
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		// Render the target without reapplying its own clip-path. Descendant
