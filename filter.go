@@ -2076,20 +2076,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if err != nil {
 					return err
 				}
-				instance := target
-				if target.name == "symbol" || target.name == "svg" {
-					// A symbol is a reusable template, while a nested SVG fragment
-					// already establishes a viewport of its own. In either case,
-					// feImage supplies the destination viewport: retaining the
-					// referenced root's original width/height would rasterize it at
-					// its definition-time size and leave the rest of the feImage
-					// subregion empty (or mis-phase contextual Pattern sampling).
-					clone := *target
-					clone.selectorName = target.name
-					if target.name == "symbol" {
-						clone.name = "svg"
-					}
-					clone.attrs = make(map[string]string, len(target.attrs)+4)
+				// feImage references content with use-element inheritance semantics.
+				// Detach the referenced root from its original DOM parent: styles and
+				// custom properties from that unrelated ancestry must not leak into
+				// the instance. The host context is supplied explicitly below through
+				// customPropertyFallback, while descendants retain their template
+				// ancestry and stop at targetRoot during custom-property lookup.
+				clone := *target
+				clone.parent = nil
+				clone.selectorName = target.name
+				if target.name == "symbol" {
+					clone.name = "svg"
+				}
+				clone.attrs = make(map[string]string, len(target.attrs)+4)
 					for key, value := range target.attrs {
 						clone.attrs[key] = value
 					}
@@ -2108,7 +2107,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						delete(clone.attrs, "preserveAspectRatio")
 					}
 					instance = &clone
-				}
 				if !primitiveRegion.Empty() {
 					rasterImageTransform, transformErr := svgFilterRasterMatrix(invocation.context.rasterSpace, m)
 					if transformErr != nil { return transformErr }
