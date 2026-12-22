@@ -2439,3 +2439,17 @@ CI is fully ignored and is not a validation gate.
 - [ ] affine timeout 单独运行目标测试并使用较长 timeout；保留完整 goroutine 堆栈。不能从 10s 包级超时推断内部死循环。
 - **本增量状态**：main 祖先链和矩阵数学复核完成；未取得执行端 checkout/diff/中间像素，故未修改生产代码；本会话未运行 Go 测试；CI 忽略。
 - **完成进度**：远端版本与祖先核验 100%；矩阵独立计算 100%；执行端一致性核验 0%；anisotropic 根因 0%；超时根因 0%。
+
+
+### DEV-186 — 重复失败日志与执行版本证据收敛（2026-12-22）
+
+- **目标**：处理用户再次报告的 1077 项失败；先区分实际源码版本、真实算法错误与测试总时限，不在缺少可复现输入时制造回归。
+- [x] 再次核对 main 上 fractional shear fixture：bounds=(-3,4)-(2,7)，transform=(0.75,0.25,-0.5,1.25,2.5,-1.75)，KUL=(0.8,1.1)；当前构造的 latticeToRaster 线性部分为 (0.6,0.2,-0.55,1.375)，平移 (-2.525,3.7125)。
+- [x] 确认 DEV-183 的正确逆矩阵行缩放规则在 main：逆矩阵 X 行 a/c 共用 invScaleX，Y 行 b/d 共用 invScaleY；该规则与 affineInverse.point 的缩放列定义一致。
+- [x] 重新判定报告值 (6.728208556149732,-2.033645276292335)：与当前 fixture 的数学逆映射不一致；重复报告仍不能证明当前 main 的实现产生此值。
+- [x] 确认 `go test ./... -timeout 10s` 限制的是测试进程总运行时间；`running tests: Test... (0s)` 只说明报警时该测试刚启动，不证明测试内部死循环。
+- [ ] 用户执行端需提供 `git rev-parse HEAD`、`git status --short`、`git diff -- filter_lighting_geometry.go engine.go filter_test.go`，并在仓库根目录执行；当前对话仍未收到这些证据。
+- [ ] 单独执行 `go test . -run '^TestConvolveMatrixKernelUnitLengthLatticeFractionalBounds/fractional_shear_with_non-zero_raster_origin$' -count=1 -v -timeout 30s`，然后单独执行 anisotropic 和 affine 用例，避免包级总时限混淆。
+- [ ] 对 anisotropic 用例提供 SourceGraphic filterRes raster、lattice bounds、latticeToRaster/rasterToLattice、latticeInput(1,1)、latticeOutput(0,0)、restored(0,0) 的阶段值；以第一个偏离预期的阶段定位根因。
+- **本增量状态**：重复日志已复核；当前远端代码没有足够证据支持新的生产算法补丁。未运行 Go 测试/vet；CI 忽略。
+- **完成进度**：源码复核 100%；版本/工作树核验 0%；隔离复现 0%；anisotropic 根因 0%；affine 独立耗时确认 0%。
