@@ -164,7 +164,7 @@ func renderSVGFilterLightingLatticeInternal(dst, src *image.RGBA, parameters svg
 	if dst == nil || src == nil || heightMap == nil || latticeOutput == nil {
 		return fmt.Errorf("SVG Lighting lattice renderer requires all surfaces")
 	}
-	rasterBounds := dst.Bounds().Intersect(src.Bounds())
+	rasterBounds := dst.Bounds()
 	if rasterBounds.Empty() || heightMap.Bounds() != lattice.bounds ||
 		latticeOutput.Bounds() != lattice.bounds || !lattice.latticeToRaster.finite() ||
 		!lattice.rasterToLattice.finite() {
