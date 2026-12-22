@@ -2115,3 +2115,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] If the three-level case exceeds 60s in isolation, capture a full goroutine stack and profile the contextual Pattern build/sampling path before optimizing.
 - [ ] Run `go test ./... -count=1 -timeout 60s` locally. CI results remain intentionally ignored.
 - Status: test fixture correction committed; runtime verification pending. No production renderer change or global SVG coverage claim in this item.
+
+
+## DEV-155 — Nested feImage failure reachability and exact Base64 limit test cost (2026-12-22)
+
+- [x] Trace the two nested feImage cleanup failures: the outer `feImage` result was unused by the final `feMerge`, so primary-primitive dependency pruning could legitimately omit the fragment render and its injected descendant/transform failure.
+- [x] Give the outer `feImage` a named result and consume it from `feMerge`; the failure-injection cases now exercise the nested dispatch and viewport-transform paths instead of relying on an unused primitive.
+- [x] Reduce Base64 one-byte-over fixture work: synthesize a correctly sized unpadded Base64 payload whose decoded length is exactly limit+1. This path is rejected by the decoded-length preflight before allocating/encoding a second 8 MiB PNG.
+- [ ] Run `TestNestedFeImageFailurePhasesShareCleanupInvariants` and `TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit` independently with `-timeout 60s`.
+- [ ] Run `go test ./... -count=1 -timeout 60s`; CI remains intentionally ignored.
+- Status: test corrections committed; runtime verification pending. No production renderer change in this item.
