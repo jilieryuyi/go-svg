@@ -4711,3 +4711,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Plan progress: independent reproduction/classification 35%; state-transition trace 0%; evidence-based production fix 0%; grouped regression refinement 0%; SVG clause re-audit 0%.
 - Next: isolate the first failing case and compare recursion maps, render-wide active-scope count, temporary-pixel budget, and sibling pixels before/after the cycle. Only then change production logic or test expectations.
 - CI is intentionally ignored for this workflow. No Go test execution or passing result is claimed in this entry.
+
+
+## 2026-12-22 — Nested SVG viewport / ClipPath regressions
+
+- Investigated the three reported failures in `engine_viewport_test.go`: non-zero viewBox origin in default transform-box, ancestor transform + nested viewport + child clipPath, and ClipPath intersecting nested SVG overflow viewport (timeout).
+- Static trace confirms the code has distinct transforms for the physical viewport clip and user-space clip rectangle. `transform.go` selects the explicit viewBox bounds when available; otherwise it constructs the view-box fallback from viewport origin and extent. This narrows the likely defect to origin propagation / transform composition or a ClipPath re-entry path, but does not prove which one.
+- Timeout report is truncated before the relevant recursive frames; exact recursion loop cannot be responsibly inferred from the supplied excerpt.
+- Plan progress: isolated reproduction + full stack 30%; coordinate propagation trace 25%; recursion edge trace 0%; production fix 0%; grouped regression refinement 0%.
+- Keep tests in existing `engine_viewport_test.go`; no new test file. CI is ignored per project instruction. No local Go test execution or pass is claimed.
