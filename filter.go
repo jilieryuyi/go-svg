@@ -8199,7 +8199,17 @@ func (invocation *svgFilterRasterInvocation) commitPrimitive(surface *image.RGBA
 }
 
 func (invocation *svgFilterRasterInvocation) commitPrimitiveWithDeclaredRegion(surface *image.RGBA, region, declaredRegion image.Rectangle, resultName string, release func()) error {
-	return invocation.commitPrimitiveWithFloatDeclaredRegion(surface, region, floatBoundsFromRect(declaredRegion), resultName, release)
+	// Unlike a clipped raster region, the declared SVG primitive subregion
+	// may legitimately have zero width or height. image.Rectangle.Empty()
+	// treats those declarations as empty and floatBoundsFromRect intentionally
+	// drops empty raster regions; preserve the declaration's coordinates here
+	// because a later feTile may reference this named result's tile region.
+	declaredFloatRegion := floatBounds{
+		minX: float64(declaredRegion.Min.X), minY: float64(declaredRegion.Min.Y),
+		maxX: float64(declaredRegion.Max.X), maxY: float64(declaredRegion.Max.Y),
+		valid: true,
+	}
+	return invocation.commitPrimitiveWithFloatDeclaredRegion(surface, region, declaredFloatRegion, resultName, release)
 }
 
 // commitPrimitiveWithFloatDeclaredRegion publishes the exact geometric
