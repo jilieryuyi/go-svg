@@ -2309,3 +2309,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Based on confirmed hotspot, optimize paint-server tile reuse or restrict sampling to the relevant bounded region without changing paint semantics.
 - [ ] Run the three reported tests and lighting test group; full suite after focused regressions.
 - Validation: parser change committed as `c054816`; no local Go tests/gofmt/race run. CI ignored and non-blocking.
+
+
+## DEV-205 — Restore test compilation after compositor signature change
+
+- [x] Enumerate `compositeSVGFilterRasterSurface` test call sites in `background_test.go` and `filter_test.go`.
+- [x] Add the matching float primitive region argument without changing each test's original region, opacity, clip, or intentional scratch-bounds mismatch.
+- [x] Re-fetch both files and verify all four occurrences use the new signature.
+- [ ] Run `go test ./... -count=1 -v -timeout 10s` in the user's Go environment and fix any subsequent compile/runtime failures.
+- Validation limitation: static source inspection only; no local Go compiler/test execution. CI remains non-blocking.
