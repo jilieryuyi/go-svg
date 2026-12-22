@@ -291,3 +291,12 @@ Last updated: 2026-12-22
 - Commits: `e24785e` (boundary-aware assertion), `7f84075` (interior sample assertion), `260eaf4` (place the counter in the intended test; keep the adjacent alpha-step test unchanged).
 - Production code unchanged. No Go formatting or test command was run in this environment. CI was not queried or used, per instruction.
 - DEV-115: test-source correction 100%; static geometry review 100%; focused runtime validation pending; full-suite validation pending; protocol acceptance unchanged.
+
+
+## DEV-116 update — Masked Filter output and feImage Base64 size guard (2026-12-22)
+
+- Corrected the Mask regression oracle to inspect straight NRGBA channels; the prior `RGBAAt` red-channel expectation incorrectly treated premultiplied R=alpha as straight red. The alpha ranges for alpha/luminance mask modes remain strict.
+- Added an exact decoded-size preflight for canonical Base64 payload lengths (including trailing padding) before `DecodeString`; the strict decoder remains authoritative for malformed encodings. This closes the 8 MiB+1 case that shared a padded encoded length with the exact-limit payload and was unnecessarily decoded before rejection.
+- Commits: `d56d49e` and `9e80095`.
+- Static source review only. No local Go test/gofmt execution was available in this session. CI was not queried or used.
+- DEV-116: source/test edits 100%; focused runtime verification pending; full-suite verification pending; SVG protocol acceptance unchanged.
