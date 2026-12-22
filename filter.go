@@ -758,6 +758,59 @@ func filterPrimitiveUsesPrimaryInput(primitive *svgNode) bool {
 	}
 }
 
+// validateSVGFilterInitialNamedInputs rejects an explicit name that cannot
+// resolve when the first reachable primitive executes. Later unknown names and
+// forward references retain the renderer's established CURRENT fallback.
+func validateSVGFilterInitialNamedInputs(filter *svgNode, primary map[int]bool) error {
+	if filter == nil {
+		return fmt.Errorf("invalid SVG filter input graph")
+	}
+	type indexedPrimitive struct {
+		node *svgNode
+		index int
+	}
+	var active []indexedPrimitive
+	for _, primitive := range filter.children {
+		if primitive == nil || primitive.name == "title" || primitive.name == "desc" ||
+			primitive.name == "metadata" || filterPrimitiveDisplayNone(primitive, filter) {
+			continue
+		}
+		active = append(active, indexedPrimitive{node: primitive, index: len(active)})
+	}
+	first := -1
+	for _, item := range active {
+		if primary[item.index] {
+			first = item.index
+			break
+		}
+	}
+	if first < 0 {
+		return nil
+	}
+	primitive := active[first].node
+	inputs := filterPrimitiveInputValues(primitive)
+	for _, raw := range inputs {
+		name := trimSVGWhitespace(raw)
+		if name == "" {
+			continue
+		}
+		switch name {
+		case "SourceGraphic", "SourceAlpha", "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint":
+			continue
+		}
+		// A result produced later is a forward reference. Existing execution
+		// semantics intentionally treat it as the current/default input.
+		for _, later := range active[first+1:] {
+			if trimSVGWhitespace(later.node.attrs["result"]) == name {
+				goto nextInput
+			}
+		}
+		return fmt.Errorf("unresolved SVG filter input %q", name)
+	nextInput:
+	}
+	return nil
+}
+
 func filterNeedsSourceGraphic(filter *svgNode) bool {
 	primary, err := svgFilterPrimaryPrimitiveIndices(filter)
 	if err != nil {
@@ -1528,6 +1581,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		return nil
 	}
+	// An explicit unknown name on the first reachable primitive has no
+	// preceding result to fall back to. Validate it only after the empty-region
+	// fast path, so invisible/disconnected graphs retain lazy validation.
+	if inputErr := validateSVGFilterInitialNamedInputs(filter, primaryPrimitives); inputErr != nil {
+		return inputErr
+	}
+
 	// A filter's SourceGraphic is evaluated before the destination viewport
 	// clips the final result. When the viewport is cropped (for example by a
 	// non-zero root viewBox origin), displacement and other sampling primitives
