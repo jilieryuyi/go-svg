@@ -4181,3 +4181,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 在现有 `background_test.go` 中新增 `TestRenderFeImageFragmentNeverPublishesNestedBackdropWrites`，分别覆盖片段成功和失败路径；验证嵌套渲染只写入隔离快照，不修改调用方像素，并检查背景帧、引用栈和临时像素预算均恢复。
 - 测试提交：`5f5a56d4a2dce8671c4be755b96ebb55109db1d5`。最近观察到的 Actions Run #19305 / ID `50933430788` 仍对应前一个测试提交 SHA `fcb92ce...`，当时处于 queued，不能用于验证 DEV-051。本项暂不宣称测试通过。
 - 当前是回归测试补强，不代表已修复所有嵌套 feImage CI 失败；若 CI 或完整场景发现 helper 边界之外仍有像素写入路径，继续追踪并修复后再标记完成。
+
+
+### DEV-052 feImage panic 回滚回归覆盖（2026-12-22）
+
+- 在现有 `background_test.go` 中新增 `TestRenderFeImageFragmentPanicRestoresBackgroundAndReleasesSurface`，在嵌套片段渲染中主动触发 panic，验证 defer 清理可恢复调用方 Background 帧、保留调用方像素、清除 feImage 引用栈，并将临时像素预算恢复到调用前基线。
+- 测试提交：`54d484cc6947e67d6ddb60b217c56a7a5cbb5ce0`。本次是回归测试补强，等待 CI 执行，不宣称测试通过。
