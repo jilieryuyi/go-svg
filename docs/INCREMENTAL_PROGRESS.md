@@ -4496,3 +4496,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CSS transform cascade + ancestor filter 输出差异仍待定位；不在缺少矩阵/像素证据时修改 transform 顺序。
 - ForeignObject 超时仍待定位；待取得完整堆栈并隔离 1 MiB 文本解析路径。逐字节 XML wrapper 是待测热点，不是已确认根因。
 - 验证：本轮未执行 Go 测试；不报告通过。CI 忽略。
+
+
+## 2026-12-22 — DEV-086：修复 feBlend 零 alpha no-composite
+
+- `filter.go`：`blendFilterSurfacesNoComposite` 对 `hue`、`saturation`、`color`、`luminosity` 不再从 backdrop 为 alpha=0 的 source 合成未定义颜色。输出保留 source 的未关联 RGB；透明黑不再错误产生 RGB=58、A=0 等结果。
+- 非零 alpha 的非可分离混合以及 separable 混合路径保持不变，保留已有零 alpha 算术中间值行为。
+- 提交：`46b50fc4bd4476612578d4c87af8406618eb4a96`。
+- 16×2×3×2 的 SVG feBlend 集成矩阵仍出现 10s 超时，待独立计时并取得完整堆栈；没有证据表明是死锁或单一 mode 失控。
+- 验证：未运行 Go 测试，不报告通过；CI 忽略。
