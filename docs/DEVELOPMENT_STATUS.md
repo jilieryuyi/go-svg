@@ -300,3 +300,13 @@ Last updated: 2026-12-22
 - Commits: `d56d49e` and `9e80095`.
 - Static source review only. No local Go test/gofmt execution was available in this session. CI was not queried or used.
 - DEV-116: source/test edits 100%; focused runtime verification pending; full-suite verification pending; SVG protocol acceptance unchanged.
+
+
+## DEV-117 update — DisplacementMap affine tests (2026-12-22)
+
+- Fixed the fractional bilinear interpolation oracle: computed green is 60.5098..., rounded to byte value 61, not 60.
+- Corrected both public Render equivalence oracles to use `feOffset(dx=-1,dy=-1)`: DisplacementMap samples SourceGraphic at output point plus the displacement vector, so visible content moves in the opposite direction from the sample vector. Both fixtures already specify `primitiveUnits=userSpaceOnUse`.
+- No production DisplacementMap code changed. Commit: `b06eab6`.
+- The reported `-timeout 10s` stack shows the transform-composition child test at 0s when the package-level alarm fired; this alone does not establish a child-test hang. Run the focused group with a longer timeout to measure it independently.
+- Static formula/source review only; no gofmt or local Go test executed. CI not queried or used.
+- DEV-117: test-oracle corrections 100%; focused runtime verification pending; full-suite verification pending; protocol acceptance unchanged.
