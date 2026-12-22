@@ -4168,3 +4168,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 后续提交 `71c6a96ef571e0232deaba44f5fd7b6d74272c3a`、`8900e994f8492b1612fd536a9affd2745ba99048` 收紧错误 generation 归属：失败通知函数不再把旧错误重新标记为新错误；具体 allocation/build 失败自行记录将推进到的 generation，避免后续无关 Pattern 失败误报历史 ErrTemporaryPixelLimit / ErrDocumentTooComplex。
 - 测试提交 `eb6884e03bd4f363e076de6c52aacb69c3820175` 将祖先缓存检查改为直接验证缓存条目仍存活，不在另一个最近 new scope 活动时错误要求跨作用域复用。
 - 当前 main HEAD：`8900e994f8492b1612fd536a9affd2745ba99048`。对应最新 Actions Run #19304（ID `50933223404`）处于 pending；同系列旧 SHA 的运行被后续提交取消/替代，不能作为当前 main 的验证结果。
+
+
+### DEV-050 分配失败回归测试（2026-12-22）
+
+- 在现有 `pattern_test.go` 中新增 `TestPatternContextCacheAllocationFailurePreservesConcreteCause`：使用超过临时 surface 上限的矩形边界触发错误，不实际分配超大像素缓冲；断言保留 `ErrTemporaryPixelLimit`、错误归属下一 failure generation，并确认 cache/budget 无资源残留。
+- 测试提交：`fcb92ce28f842e7d7c429730e08cbf64abe8c1f7`，已确认是当前 main HEAD。记录时 Actions 列表尚未出现该 SHA 的新运行；旧 Run #19304 对应 `8900e994...`，不能作为本次测试提交的验证依据。等待最新 HEAD CI。
