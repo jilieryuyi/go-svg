@@ -1417,10 +1417,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					return err
 				}
 			} else {
-				id := svgNodeLocalFragmentReference(primitive, href)
-				if id == "" {
+				reference := classifySVGNodeURIReference(primitive, href)
+				if reference.kind == uriReferenceInvalid {
+					return fmt.Errorf("invalid SVG feImage fragment reference %q", href)
+				}
+				if reference.kind != uriReferenceLocalFragment || reference.fragment == "" {
 					return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
 				}
+				id := reference.fragment
 				if ids[id] == nil {
 					return fmt.Errorf("unresolved SVG feImage reference %q", href)
 				}
@@ -3767,6 +3771,35 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 	return scan(filter)
 }
 
+
+ // decodeSVGFilterPercentEncodedBytes decodes a data-URI payload directly into
+ // its final byte slice. Unlike url.PathUnescape it avoids an intermediate
+ // string allocation and preserves arbitrary binary octets without UTF-8 rules.
+func decodeSVGFilterPercentEncodedBytes(payload string) ([]byte, error) {
+	decoded := make([]byte, len(payload))
+	written := 0
+	for i := 0; i < len(payload); {
+		if payload[i] != '%' {
+			decoded[written] = payload[i]
+			written++
+			i++
+			continue
+		}
+		if i+2 >= len(payload) {
+			return nil, fmt.Errorf("incomplete percent escape at byte %d", i)
+		}
+		hi, okHi := uriHexValue(payload[i+1])
+		lo, okLo := uriHexValue(payload[i+2])
+		if !okHi || !okLo {
+			return nil, fmt.Errorf("invalid percent escape at byte %d", i)
+		}
+		decoded[written] = hi<<4 | lo
+		written++
+		i += 3
+	}
+	return decoded[:written], nil
+}
+
 func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
 	// Percent-encoded binary data can expand to three bytes per source byte.
 	// Bound the complete URI before allocating the decoded payload.
@@ -3797,11 +3830,11 @@ func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
 		if len(payload) > maxFilterImageDataBytes*3 {
 			return nil, image.Config{}, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
 		}
-		decoded, decodeErr := url.PathUnescape(payload)
+		decoded, decodeErr := decodeSVGFilterPercentEncodedBytes(payload)
 		if decodeErr != nil {
 			return nil, image.Config{}, fmt.Errorf("invalid SVG feImage percent-encoded data: %w", decodeErr)
 		}
-		data = []byte(decoded)
+		data = decoded
 	}
 	if len(data) > maxFilterImageDataBytes {
 		return nil, image.Config{}, fmt.Errorf("SVG feImage image data exceeds size limit")
