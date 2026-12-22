@@ -4729,3 +4729,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `e0a63c55b910d702be0ac245f8359182b1d8fd17`.
 - Remaining: inspect the timeout's complete stack and confirm whether the arithmetic -> color matrix -> component transfer case is a separate defect or simply the package-level 10s deadline; audit other spatial sampling primitives.
 - Runtime tests were not executed in this session. No test pass is claimed; CI results remain ignored.
+
+
+## 2026-12-22 — CSS Pattern transform cascade regression
+
+- Confirmed the cascade gate in `styleProperty` returned early for `transform` because transform is not part of the SVG 1.1 presentation-attribute table. This prevented CSS Transforms declarations on SVG resource elements such as `pattern` from reaching the specialized transform property mapping and `patternComputedTransformValue`.
+- Updated the gate to permit CSS `transform` on SVG-namespace nodes while preserving the distinct XML presentation-attribute spellings (`patternTransform`, `gradientTransform`). Commit: `650cbe6d3202d79fa81c616873e9e0b2d7ad7c4a`.
+- Still open: BackgroundAlpha/filterRes equivalence regression; namespace-qualified `feImage` Symbol selector timeout. The supplied timeout stack is truncated, so no recursion cause is asserted.
+- No Go tests were run in this session; no test pass is claimed. CI results ignored.
