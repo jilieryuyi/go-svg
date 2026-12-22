@@ -42826,6 +42826,9 @@ func TestNestedFeImageReferenceFailureRestoresBackdropScope(t *testing.T) {
 			budget := &temporarySurfaceBudget{background: background, filterStack: make(map[string]bool)}
 			useStack, clipStack := make(map[string]bool), make(map[string]bool)
 			dst := image.NewRGBA(bounds)
+			dst.SetRGBA(0, 0, color.RGBA{R: 17, G: 83, B: 149, A: 211})
+			dst.SetRGBA(2, 1, color.RGBA{R: 201, G: 137, B: 73, A: 167})
+			beforeDst := append([]byte(nil), dst.Pix...)
 
 			err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer")
 			if err == nil {
@@ -43042,6 +43045,12 @@ func TestNestedFeImageFailurePhasesShareCleanupInvariants(t *testing.T) {
 			}
 			if budget.background != background || budget.usedPixels != 0 {
 				t.Fatalf("nested failure changed caller background or leaked temporary pixels: background=%p usedPixels=%d", budget.background, budget.usedPixels)
+			}
+			if budget.activeReferenceScopes != 0 {
+				t.Fatalf("nested failure leaked aggregate reference scopes: active=%d, want 0", budget.activeReferenceScopes)
+			}
+			if !bytes.Equal(dst.Pix, beforeDst) {
+				t.Fatal("nested failure partially modified the caller's destination")
 			}
 			if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
 				t.Fatalf("nested failure left recursion state: filter=%v feImage=%v clip=%v", budget.filterStack, useStack, clipStack)
