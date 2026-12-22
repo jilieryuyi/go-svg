@@ -3188,3 +3188,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] Obtain a test run against the exact current `main` commit and isolate `TestNestedUseInstancesRecomputeGradientStopsAtNearestHost`; inspect the resolved stop custom-property value and scope order before changing production logic.
 - [ ] Re-run slice and viewport parity tests against the same commit; investigate only if the current assertion/output still fails.
 - **Status:** diagnostic only; no production code or test assertions changed in this item. Go tests not run here. CI ignored.
+
+
+### DEV-266：嵌套 Use 的 Gradient stop 最近宿主作用域验收
+
+- 状态：**静态审查完成；生产修复未实施；运行时验证待完成**
+- 基线：当前 main HEAD 为 `9ca3e90eb30c8b6713079e045b320b0d475991a5`。该 HEAD 最近提交仅更新增量诊断记录；本项检查的源码和测试均来自该 HEAD。
+- 已核对：`use_test.go` 中 `TestNestedUseInstancesRecomputeGradientStopsAtNearestHost` 当前断言最近一层 Use 的蓝色 stop；`TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio/slice` 当前已采用几何上正确的中点红蓝混色断言，不再是旧的 red-dominant 断言。
+- 已审查：`gradient.go` 的 `resolveCSSCustomPropertiesWithFallbacks`、`gradientStopInheritanceParent`、`gradientNodeColorRGBA`、`computedGradientStopColor` 及 Gradient href 模板 stop 重建流程；`engine.go` 的 Use 实例 Gradient 重解析入口。现有实现将实例本地祖先与最近到最远的 Use host scopes 分层解析，模板 stop 通过 `targetRoot` 边界回接派生 Gradient host。
+- 当前判断：静态阅读尚不足以确定 nearest-host 蓝色值变黑的具体断点；不能仅凭猜测调整 fallback 顺序或模板节点 parent 关系，否则可能破坏外部 Gradient 不受引用宿主污染、显式 inherit 和多层 href 链行为。
+- 下一步：在与上述 SHA 完全一致的 checkout 上单独运行 nearest-host、explicit-inherit、external-gradient-isolation、href-chain 四组测试；如失败，临时记录每个 stop 的 var() 原始值、命中的 scope/host、resolved token 和 computed color，沿现有 `use_test.go` 测试组补充最小回归，再修改共享解析路径。
+- 测试文件约束：所有相关回归继续集中在 `use_test.go` 或现有 `gradient_test.go`，不新建零散文件。
+- 验收：最近宿主变量正确优先；未命中时按外层 Use 顺序回退；模板定义自身祖先仍保留正确作用域；显式 inherit、currentColor、var() fallback、href 多层继承和 sibling instance 隔离均有像素断言。运行验证未完成前不得标记完成或增加协议覆盖率。
