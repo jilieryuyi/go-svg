@@ -273,3 +273,11 @@ Last updated: 2026-12-22
 - 当前测试引用 symbol 的 viewBox 为 2×1、preserveAspectRatio=none，feImage viewport 为 x=3,y=3,width=6,height=4。需在 viewport compositor 处记录 inverse transform 的 16 个采样点及计算出的 viewport 边界，不能仅凭 alpha 值直接改 opacity 或取消 clip。
 - affine ConvolveMatrix 用例自身仅 32×24、3×1 kernel，但显式 KUL 会构建独立 lattice 并执行双向重采样。包级 10 秒 timeout 堆栈显示测试启动时间 0s；需单独运行 60 秒并取得完整堆栈/耗时后判断性能问题。
 - 本轮未修改算法，未运行 Go 测试；不把静态检查记作测试通过。
+
+## DEV-095 update — feImage currentColor host context
+
+- 根因：同文档 feImage symbol 实例原先通过 `styleFor(p, parent)` 计算 primitive 样式，parent 是当前被过滤目标的样式，而不是 filter resource 的 DOM 继承样式。因此 `<filter style="color:#00ff00">` 上的 currentColor 没有传递给 feImage 和引用 symbol，测试结果为不透明黑色。
+- 修复：在 feImage 实例渲染闭包中，先计算 `filterParentStyle := inheritedSVGStyleForNode(filter.parent)`，再计算 `filterStyle := styleForWithBudget(filter, filterParentStyle, budget)`，最后计算 `fragmentStyle := styleForWithBudget(p, filterStyle, budget)`。保留 customPropertyFallback scope、fragmentStyle.opacity=1 和 primitive surface 上的 opacity 单次合成。
+- 已有测试 `TestSVGFilterFeImageSymbolCurrentColorUsesHostContext` 精确覆盖 filter style green/red；另有 custom-property host-context 测试覆盖 var()。尚未运行测试。
+- ConvolveMatrix：当前失败堆栈仅显示包级 10 秒 alarm 触发时该测试刚启动 0s。测试本身 32×24、3×1 kernel；必须单独执行 60 秒命令才能区分包级累计耗时与真实算法慢/死循环。
+- 本轮代码提交仅解决 currentColor 继承；ConvolveMatrix 未修改、未声称通过。
