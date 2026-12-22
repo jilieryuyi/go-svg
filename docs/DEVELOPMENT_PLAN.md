@@ -2976,3 +2976,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 若定向测试通过，按串行方式执行 `go test -p 1 ./... -count=1 -timeout 10m`；对其余失败继续按真实首个失败和测试坐标空间逐项定位，不用猜测或放宽断言。
 - **状态**：三组夹具静态坐标审计与修正已提交；编译、定向测试、全量测试尚未运行；未修改生产渲染算法；协议覆盖率不增加。CI 完全忽略。
 - **提交**：`8b6c6b6a17349f2b344f654a75380eed24d61c67`、`b12208dcb79769632b5aa887f722d514955b5d82`。
+
+## DEV-241 — DEV-239 host ClipPath matrix parity audit for nested and rotated use instances — 2026-12-23
+
+- [x] Re-read the current renderNode host userSpaceOnUse ClipPath path and renderNodeContent use-instance path on main. For a use host, both paths compose the incoming parent matrix, the host element transform, and the use x/y supplemental placement in that order. The referenced target root transform and nested SVG viewport mapping remain in the referenced-instance rendering path, not in the host clip coordinate frame.
+- [x] Confirmed the current middle rotated fixture uses a host clip rect at local x=5, y=4, width=9, height=9 and a use transform translate(18 2) rotate(-6 0 0). The probe (27,8) lies within the expected intersection of the transformed host clip and the target's objectBoundingBox-clipped geometry; it remains a meaningful runtime regression probe.
+- [x] Confirmed the current nested viewport fixture's host clip rectangles end at device x=27 and x=78 after outer use placement. Its explicit reference preserves the nested SVG x/y and viewBox, with inner and outer clips attached to corresponding host groups. The old (63,8) mismatch is not a boundary probe and must be resolved by actual pixel comparison, not by changing the oracle based on visual guesswork.
+- [x] Reconfirmed that the reported sibling (24,7) failure text is stale relative to current use_test.go: the current second-instance positive probe is (26,9). The middle rotated (27,8) and nested mismatch (63,8) still correspond to current assertions and therefore remain unverified, not dismissed.
+- [ ] Obtain the exact tested checkout git rev-parse HEAD and go list -m from the user's test directory. The report must identify github.com/jilieryuyi/go-svg and a HEAD containing fixture commits 8b6c6b6a and b12208dc.
+- [ ] On that checkout, run go clean -testcache and the three focused tests. If the middle/nested failures reproduce, capture full failure output and fix the production matrix/viewport path only after identifying which intermediate transform or clip surface differs. Do not weaken pixel assertions.
+- [ ] Once focused tests pass, run the adjacent mixed-unit clip group, then go test -p 1 ./... -count=1 -timeout 10m. CI is ignored.
+- **Status**: source transform-order parity reviewed; coordinate oracle for current probes reviewed; runtime confirmation 0%; production changes 0%; protocol coverage unchanged. No test files added.
