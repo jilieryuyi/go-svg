@@ -3257,3 +3257,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - Added a user-run PowerShell procedure to enumerate filesystem volumes by free space, probe a dedicated temp directory for write access, and set `GOTMPDIR` for the current session. It does not delete files or modify source.
 - Execution and Go test verification remain pending; no SVG coverage increase is claimed. CI ignored.
+
+## L2653 — DEV-200：nested viewport Pattern/filterRes 对照域收敛（2026-12-22）
+
+- 用户报告三层、四层嵌套 viewport 对照在画布左上角出现非目标区域差异（例如 (1,0)、(2,2)），五层测试同时触发包级 10 秒 timeout。检查测试夹具发现三组用例都把 feOffset in="FillPaint" 的 userSpace filter region 扩展到整张画布，导致比较范围包含目标 viewport 之外的 FillPaint 栅格；五层用例还以 1000×520 的 filterRes 为仅 144×64 的目标区域分配过大的中间栅格。
+- 将三层、四层、五层用例的 filter region 分别收敛到变换后目标区域：36×16、72×32、144×64；filterRes 保持 2 倍采样，分别调整为 72×32、144×64、288×128。保留全画布逐像素比较、目标内部 Pattern 可见性/颜色断言及 viewport 外部透明断言，未放宽容差、未删除覆盖。
+- 预计五层测试的 filterRes 像素量从 520,000 降至 36,864（约减少 92.9%）；三层/四层也同步减少无关区域的采样工作。该改动只调整测试的采样域，不改生产渲染算法。
+- 状态：测试夹具已提交；本地 Go 编译、三个定向测试、全量测试及性能验证尚未执行。不能据静态修改宣称失败已消除。CI 按用户要求忽略，不查询、不作为门槛。
+- 下一步：先独立运行三层/四层/五层测试（建议每个 -timeout 60s），检查 filterRes 区域边缘与 Pattern 相位；再运行相关 nested viewport Pattern 测试组。若仍有目标区域内像素差异，采集两条路径的 filter target bbox、Pattern objectBoundingBox、filterRes 映射和恢复采样坐标后再修生产代码。
