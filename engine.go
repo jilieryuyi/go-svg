@@ -12005,21 +12005,28 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		resourceClip = strings.TrimSpace(resourceClip)
 		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
-			intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
-			if intersectionErr != nil {
-				return intersectionErr
+			resourceClipRef := svgNodeCSSURLReference(clip, resourceClip)
+			if resourceClipRef == "" || !clipStack[resourceClipRef] {
+				// Ignore only the cyclic resource edge. The current clipPath's
+				// already-rendered child silhouette remains valid and must not be
+				// discarded. For A→B→A, B's back-edge to active A is skipped,
+				// while A∩B is still composed by the outer resource pass.
+				intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
+				if intersectionErr != nil {
+					return intersectionErr
+				}
+				defer releaseIntersectionMask()
+				resourceGroup := &svgNode{
+					name: "g", namespaceURI: svgNamespaceURI,
+					attrs: map[string]string{"clip-path": resourceClip},
+					children: clip.children,
+				}
+				if err := renderNode(intersectionMask, resourceGroup, clipStyle, clipMatrix,
+					gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+					return err
+				}
+				finalMask = intersectionMask
 			}
-			defer releaseIntersectionMask()
-			resourceGroup := &svgNode{
-				name: "g", namespaceURI: svgNamespaceURI,
-				attrs: map[string]string{"clip-path": resourceClip},
-				children: clip.children,
-			}
-			if err := renderNode(intersectionMask, resourceGroup, clipStyle, clipMatrix,
-				gradients, patterns, ids, useStack, clipStack, budget); err != nil {
-				return err
-			}
-			finalMask = intersectionMask
 		}
 		compositeMasked(dst, layer, finalMask)
 		return nil
