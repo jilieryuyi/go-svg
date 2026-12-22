@@ -4306,3 +4306,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：023e75a9abf62958e5df8ecc81db4b71943e699c、e1b30eb818333038b2f52c5442036127116d1477、814a2a5342bd28b2fcc1ab15c138887024e049fd、508c41964f2535f6b816d264d0e441cac2f8de36。
 - 状态：代码和测试已提交并从 main 重新读取核对；当前环境没有执行 Go 测试命令。像素采样调整仍待真实运行验证，不能宣称 76 个失败已解决。CI 继续忽略。
 - 下一步：重新执行完整命令；若嵌套 use 超时仍存在，直接 profile 递归 renderer 和 CSS cascade/parent-style 路径；若极端 clip 仍半透明，分别检查 clip mask 与 target layer 的像素，不再仅移动采样点。
+
+## 2026-12-22 — DEV-064：缓存样式表规则，消除深层 use 的重复整树扫描
+
+- 进一步定位到真正可疑的重复工作：每次 styleProperty 调用都会进入 cssCascadeCandidates，后者重新执行 collectCSSRules(root)，递归遍历整棵 SVG 树。深层 use 的每一级都要计算大量 CSS 属性，导致反复进行完整文档扫描。
+- 新增解析完成后的文档级 CSS 规则缓存：parseSVG 在 XML 树构建结束后只收集一次规则；后续 CSS cascade 查询直接复用。未经过解析器缓存的程序化合成树仍保留原有按需收集路径。
+- 新增 styleForWithBudget，让渲染和几何边界路径复用 render-budget 的 root font-size，并优先继承已经计算好的 svgStyle.rootFontSize。覆盖 use、Clip、Mask 和几何边界热路径。
+- 根据 viewBox 映射重新核算极端坐标测试：之前 sibling 从第 2 行开始绘制，与红色内部采样点重叠。现将 sibling 移到第 3 行，并把红色采样点放在 (2,2) 的完整内部区域。组合引用深度直接测试为合成节点显式设置 SVG namespace，确保 presentation attributes 按 SVG 规则处理。
+- 在既有 use_test.go 增加 stylesheet cache 测试，不新增测试文件。
+- 提交：311a52bbc25603d74b42778ef11d9118c6d5eef6、77c8ae9dda246d173b14d7b41b1a4ae4723e526、5d5fd560b3bb10553f5ddce149ef241f1748e62c、741ad0bb4b190a0dfe927b9ea174c514da4b2665、d36c973789418895eca30c8caa5db0ead1ebc3a3。
+- 状态：代码、测试和计划已提交并从 main 静态复核；当前环境仍未执行 Go 测试。重复 CSS 整树扫描的根因已在代码路径上处理，但 76 个失败仍须以实际测试结果确认。CI 按要求忽略。
+- 下一步：执行完整 go test ./... -count=1 -v -timeout 10s。若最大深度仍超时，使用 CPU profile 检查 selector/cascade 和 transform-property 路径；不得放宽 maxSVGReferenceDepth。若 Clip 仍失败，先记录 clip mask 与 target layer 的实际像素，再决定是否调整实现或测试。
