@@ -5568,3 +5568,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：8672f9e751c08be7a06b93005e23ce1c8e7268b6。
 - **进度**：源码语义审查 100%；错误 oracle 定位 100%；测试修正 100%；本地 gofmt/编译/定向测试/全量测试 0%；独立渲染器对照 0%。未修改生产逻辑，不宣称测试通过，不增加 SVG 协议覆盖率。
 - 下一步：在本地执行 go test . -run '^TestSVGLightingResolvedPaintServersOverrideFallback$' -count=1 -v -timeout 120s；若失败，记录首个差异像素和两侧 paint server 的 stop/child、bounds、matrix，再按证据修复。CI 完全忽略。
+
+
+## 2026-12-22 — DEV-207d：Filter Paint Server 区域采样优化
+
+- 在 filter.go 的 materializePaint 中，将 paint.colorAt 的遍历范围由完整 deviceBounds 收敛到 paintSurface.Bounds().Intersect(region)。此前区域外像素虽然最终会被 clipFilterSurface 清零，但在清零前仍会触发 Pattern tile 构建和嵌套 paint-server 采样。
+- 只减少 filter region 外的无效计算；区域内的目标 paint、几何 bounds、CTM、opacity 和采样中心不变。surface 分配及预算策略不变。
+- 提交：e305ee21c3fd700234cd9ab44d0e78c1004702a4。
+- **进度**：调用链审查 100%；采样区域优化 100%；定向测试/全量测试/基准 0%。这是静态可审查的优化，未执行 Go 命令，不宣称测试通过，也不宣称已解决 Pattern 超时。协议覆盖率不增加。CI 完全忽略。
