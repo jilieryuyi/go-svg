@@ -2264,38 +2264,23 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
-			displacedSource, displacementMap := in1, in2
-			var releaseSource, releaseMap func()
+			displacementMap := in2
+			var releaseMap func()
 			if colorSpace == "linearRGB" {
-				// Filter Effects converts both feDisplacementMap inputs to the
-				// primitive's color-interpolation-filters space before sampling:
-				// in1 supplies the displaced colors and in2 supplies the channel
-				// values that determine the displacement vector.
-				displacedSource, releaseSource, e = allocateAuxiliarySurface()
-				if e != nil { return e }
-				convertFilterSurfaceColorSpace(displacedSource, in1, true)
+				// SVG 1.1 §15.20: color-interpolation-filters applies only
+				// to the displacement map (in2). The displaced source image
+				// (in1) must remain in its existing color space.
 				displacementMap, releaseMap, e = allocateAuxiliarySurface()
-				if e != nil {
-					releaseSource()
-					return e
-				}
+				if e != nil { return e }
 				convertFilterSurfaceColorSpace(displacementMap, in2, true)
 			}
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil {
 				if releaseMap != nil { releaseMap() }
-				if releaseSource != nil { releaseSource() }
 				return err
 			}
-			displacementMapRGBAWithTransform(out, displacedSource, displacementMap, scale, rasterTransform, xChannel, yChannel)
-			if releaseMap != nil {
-				releaseMap()
-				releaseSource()
-				// Primitive results leave the working filter color space after
-				// the operation, just as they do for the other color-sensitive
-				// filter primitives.
-				convertFilterSurfaceColorSpace(out, out, false)
-			}
+			displacementMapRGBAWithTransform(out, in1, displacementMap, scale, rasterTransform, xChannel, yChannel)
+			if releaseMap != nil { releaseMap() }
 		case "feDropShadow":
 			dx, e := parseFilterNumberAttribute(p,"dx",2)
 			if e != nil { return e }
