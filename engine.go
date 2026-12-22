@@ -10814,6 +10814,25 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
 		return bounds, err
 	}
+	if instance.name == "svg" {
+		// A referenced SVG contributes its viewport box to the instance
+		// bounds as well as the painted descendant geometry. Descendants may
+		// leave letterboxed space (preserveAspectRatio meet) or occupy only a
+		// subset of the viewBox; omitting the viewport here makes use bounds
+		// depend on those internal details instead of the instantiated SVG
+		// viewport dimensions.
+		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(instance,
+			viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize, useStyle.xHeight)
+		if viewportWidth > 0 && viewportHeight > 0 {
+			originX, originY := nestedSVGViewportOriginWithParentOrigin(instance,
+				viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize, 0, 0, useStyle.xHeight)
+			viewportBounds := floatBounds{minX: originX, minY: originY,
+				maxX: originX + viewportWidth, maxY: originY + viewportHeight, valid: true}
+			if err := bounds.addBoundsChecked(viewportBounds, instanceMatrix); err != nil {
+				return bounds, err
+			}
+		}
+	}
 	return bounds, nil
 }
 // svgSubtreeHasGeometryOnlyPaintBounds reports whether a subtree's painted
