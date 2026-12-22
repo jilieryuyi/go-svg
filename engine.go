@@ -10812,7 +10812,16 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 		viewportWidth, viewportHeight := 0.0, 0.0
 		if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
 		return nodeGeometryBoundsWithViewport(n, nil, useStack, viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: computedStyle})
-	case "rect", "foreignObject":
+	case "foreignObject":
+		// The bounds preflight runs before renderNodeContent. Reject a
+		// namespace-less synthetic foreignObject here as well, so a nested
+		// <use> cannot reach the foreign-layout geometry helper with an
+		// invalid node and leak its internal precondition error.
+		if n.namespaceURI != svgNamespaceURI || n.foreignNamespace {
+			return b, ErrUnsupportedElement
+		}
+		fallthrough
+	case "rect":
 		viewportWidth, viewportHeight := 0.0, 0.0
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
@@ -11402,9 +11411,17 @@ func activeSVGReferenceDepth(useStack, clipStack map[string]bool, budget *tempor
 }
 
 func (b *temporarySurfaceBudget) notePatternContextFailure() {
-	if b != nil {
-		b.patternContextFailureGeneration++
+	if b == nil {
+		return
 	}
+	// Contextual paint failures are normally transparent fallbacks, but once
+	// the shared SVG reference budget is exhausted the cause must survive the
+	// paint-server boundary so Render can reject the incomplete document.
+	if activeSVGReferenceDepth(nil, nil, b) >= maxSVGReferenceDepth {
+		b.patternContextFailureErr = ErrDocumentTooComplex
+		b.patternContextFailureErrGeneration = b.patternContextFailureGeneration + 1
+	}
+	b.patternContextFailureGeneration++
 }
 
 // pushViewport scopes percentage-coordinate resolution to one SVG viewport.
