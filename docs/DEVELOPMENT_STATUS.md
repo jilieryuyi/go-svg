@@ -1025,4 +1025,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 找到整数/浮点路径的真实差异：整数 userSpaceOnUse resolver 通过 svgFilterUserSpaceTargetMatrix 解析目标矩阵；浮点 resolver 直接 m * nodeTransform(target)，可能把已经包含在调用矩阵中的嵌套 svg transform 再应用一次，也绕过普通目标的上下文感知变换处理。
 - 已修改 filter.go：浮点 userSpaceOnUse 分支改用统一 helper；objectBoundingBox 分支保留与整数实现相同的目标 transform + object box 组合。
 - 已在 filter_test.go 增加嵌套 SVG transform 不重复应用的回归用例，沿用同模块测试文件。
-- 提交：生产修复 cce9688；回归测试 54aacb7。测试尚未运行：用户提供的 Go 编译错误仍是 $WORK 所在磁盘空间不足，测试运行验证 0%。需迁移 GOTMPDIR 后执行定向和全量测试。CI 完全忽略。
+- 提交：生产修复 cce9688；回归测试 54aacb7。测试尚未运行：用户提供的 Go 编译错误仍是 $WORK 所在磁盘空间不足，测试运行验证 0%。需迁移 GOTMPDIR 后执行定向和全量测试。CI 完全忽略。 
+## DEV-205 — objectBoundingBox primitive region 目标矩阵一致性（2026-12-22）
+
+- 在 DEV-204 修复 userSpaceOnUse 浮点路径后，进一步发现整数和浮点 objectBoundingBox 分支仍直接追加 nodeTransform(target)，与渲染调用矩阵可能已包含嵌套 SVG viewport/transform 的契约不一致。
+- 已将两个 resolver 的 objectBoundingBox 分支统一改为 svgFilterUserSpaceTargetMatrix(target, m, ...)，随后再乘 object-bounding-box 映射矩阵。这样普通目标使用上下文感知 transform，嵌套 SVG 不重复追加已由调用矩阵承载的变换。
+- filter_test.go 新增 objectBoundingBox 嵌套 SVG 整数/浮点路径测试；并修正 userSpaceOnUse 测试，显式把平移放入调用矩阵，检查目标变换恰好应用一次。未新建测试文件。
+- 提交：生产修复 f846059（后续矩阵统一变更 1bfc64a）；回归测试 2dc08a2、2c592bc。注意：本轮 Go 测试未运行，当前本地 `$WORK` 磁盘空间错误仍未解除，测试运行验证 0%。CI 完全忽略。
