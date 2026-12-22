@@ -1646,3 +1646,13 @@ CI is fully ignored and is not a validation gate.
 - [x] 检查 affine ConvolveMatrix 用例的测试体：目标 32×24、3×1 kernel、显式 KUL 1.5×0.75；当前调用路径会构建 KUL lattice、做输入/输出重采样及卷积。
 - [ ] 独立运行该 ConvolveMatrix 用例（60s）取得真实耗时和完整栈；10s 整包超时且测试显示 0s 不能证明该单测自身卡死。
 - 状态：feImage alpha 根因调查中；ConvolveMatrix 等待单测独立耗时。未修改渲染算法，未宣称测试通过。
+
+## DEV-095 — feImage currentColor 从 Filter 资源上下文继承（2026-12-22）
+
+- [x] 复现路径静态定位：测试将 `color` 写在 `<filter style="color:…">`，但 feImage 实例样式原先使用 `styleFor(p, parent)`，其中 parent 是被过滤目标的继承样式，绕过了 filter 资源自身的 CSS 祖先/声明。
+- [x] 修复 feImage 实例样式构建：先通过 `inheritedSVGStyleForNode(filter.parent)` 计算 filter 资源父级样式，再依次计算 filter 与 feImage primitive 的样式；引用 symbol 的根和后代由此继承正确 currentColor。
+- [x] 保留既有 custom-property fallback scope 与 opacity 单次合成路径，避免把非继承 opacity 传入引用树。
+- [x] 复用已有集成回归 `TestSVGFilterFeImageSymbolCurrentColorUsesHostContext`（host green/red）；无需另建重复测试文件。
+- [ ] 运行 currentColor 与 custom-property 两组 feImage 定向回归。
+- [ ] 独立运行 affine ConvolveMatrix 用例并获取完整耗时/堆栈；整包 10 秒超时不能判定该用例自身卡死。
+- 状态：currentColor 修复已提交，测试待执行；ConvolveMatrix 性能问题仍待独立复现。
