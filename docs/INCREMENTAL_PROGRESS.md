@@ -4862,3 +4862,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 测试几何为 symbol viewBox 2×1 / preserveAspectRatio none，feImage x=3 y=3 width=6 height=4。下一步需输出 compositor 的 viewportX/Y、变换矩阵及 pixel(3,3) 的 16 个采样点，之后做最小修复。
 - affine ConvolveMatrix 用例是 32×24、3×1 kernel，显式 kernelUnitLength=1.5 0.75。当前执行会建立 lattice 并双向重采样；10 秒整包超时且测试刚启动 0s 不足以确认其单测自身超时。
 - 验证：未运行 Go 测试；本轮源码静态追踪，未改渲染代码。
+
+## 2026-12-22 — DEV-095：修复 feImage symbol currentColor 资源上下文
+
+- 修改 `filter.go`：同文档 feImage symbol 实例原来从被过滤目标的 parent style 计算 feImage primitive 样式，导致 filter 自身 `style="color:…"` 未进入引用实例继承链，host green/red 测试渲染为不透明黑色。
+- 现在先计算 filter 资源父级继承样式，再计算 filter 和 feImage primitive 的 computed style，引用 symbol 的根节点/后代继承该 currentColor。保留自定义属性 fallback scope 与 opacity 只合成一次的语义。
+- 复用现有 `TestSVGFilterFeImageSymbolCurrentColorUsesHostContext` 与 custom-property 回归，不增加重复测试文件。
+- ConvolveMatrix 报错仍未确认是自身超时：包级 10 秒超时堆栈标记该测试 0s。待用户单独运行 60 秒命令取得耗时和完整堆栈。
+- 验证：本环境未运行 Go 测试；代码和测试路径静态检查。
