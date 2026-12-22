@@ -1,3 +1,11 @@
+## L2523 — Lighting regression triage: synthetic SVG namespace (2026-12-22)
+
+- Failure cluster received: 692 reported failures; representative cases include inherited Gradient FillPaint mismatch, invalid `lighting-color` accepted by parser, and Pattern + ClipPath + Mask lighting test timeout.
+- Fixed the directly demonstrated parser-test fixture defect in existing `filter_test.go`: `lightingNode` now assigns `svgNamespaceURI`. The production property applicability predicate intentionally rejects non-SVG nodes; the synthetic helper had been constructing namespace-less nodes, so the invalid `lighting-color` case could bypass the CSS property path. Commit: `44cde9c95a92ba1349559d64e98959fb5eab12ac`.
+- DEV-203 remains in progress. Two runtime cases remain open: `FillPaint` with an href-inherited gradient fallback and the contextual Pattern + ClipPath + Mask timeout. Source inspection confirms Paint inputs are materialized over the filter region and Pattern contextual tiles are cached by render/context; this is not enough evidence to safely change either semantic behavior or the cache. Next: isolate Gradient map/style resolution for `url(#paint) blue` and obtain the complete timeout stack / isolate whether time is spent in target clip, mask, contextual tile construction, or lighting raster loop. Fix only a reproduced root cause.
+- No new test file; fixture correction is in the existing consolidated `filter_test.go`.
+- No Go tests were executed in this remote edit. The reported 692 failures and timeout are treated as user-provided diagnostics only; no CI status was queried or used as a gate. No pass claim is made.
+
 ## L2522 — Main-branch continuation and Filter primitive coordinate audit (2026-12-22)
 
 - Branch policy: continue directly on `main`; no feature branch or pull request.
