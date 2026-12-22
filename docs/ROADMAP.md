@@ -3341,3 +3341,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **状态**：测试 oracle 修正已提交（8672f9e751c08be7a06b93005e23ce1c8e7268b6）；本环境无法运行 Go 命令，定向执行/全量执行/独立渲染器对照均待验证。协议覆盖率不增加。
 - **后续计划**：DEV-207a：执行四个定向子用例并核对输出；DEV-207b：若展开定义仍不一致，记录首个差异像素及 gradient/pattern computed paint、bounds、target matrix 后再定位生产根因；DEV-207c：继续 Lighting 的 SVG 1.1 规范属性、坐标/采样边界及 renderer parity 验收。Pattern + ClipPath/Mask 的耗时问题单独追踪，不根据 10 秒包级超时猜测递归或缓存缺陷。
 - **执行策略**：GitHub Actions / CI 状态、队列、日志和结果全部忽略；后续开发不等待 CI，也不以 CI 结果推进或回退协议覆盖状态。
+
+
+## L2657 — DEV-207d：限制 Filter Paint Server 的采样区域（2026-12-22）
+
+- 在 filter.go 的 materializePaint 中，paintSurface 仍按现有预算策略分配；但 paint.colorAt 原先遍历整个 deviceBounds，之后才调用 clipFilterSurface 清除 filter region 外像素。Pattern paint 因此可能在无效区域构建 tile、解析嵌套 paint 依赖并执行逐像素采样。
+- 将采样循环边界改为 paintSurface.Bounds().Intersect(region)，region 与该临时 surface 同属 device 坐标。filter region 内的 paint-server 坐标、target geometry bounds、target CTM、opacity 和最终裁剪均未改变；区域外像素本来就会被清零，因此不再提前计算它们不会改变可观察输出。
+- 此优化减少大型画布/小 filter region 场景的无效 Pattern/Gradient 采样工作；它是有界采样优化，不宣称已解决 Pattern + ClipPath/Mask 超时。
+- 提交：e305ee21c3fd700234cd9ab44d0e78c1004702a4。未执行本地 Go 测试或基准，不宣称运行验证通过。
+- **状态**：生产采样边界调整 100%；定向回归/全量测试/基准 0%；协议覆盖率不增加。下一步仍按 DEV-207a/207b 执行 Lighting paint-server 对照，并单独取得 Pattern timeout 的可归因证据。CI 完全忽略。
