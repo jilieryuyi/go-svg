@@ -58812,6 +58812,38 @@ func TestSVGFilterSpatialGradientTransformAndReflectSpread(t *testing.T) {
 }
 
 
+
+
+// L2305a: spatial FillPaint must use the filtered target's own transform as
+// well as the gradient's transform. The samples deliberately lie outside the
+// transformed target geometry but inside the filter region.
+func TestSVGFilterSpatialGradientUsesFilteredTargetTransform(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="4" y2="0"
+				gradientTransform="translate(2 0)" spreadMethod="reflect">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="8"
+				primitiveUnits="userSpaceOnUse"><feOffset in="FillPaint" dx="0" dy="0"/></filter>
+		</defs>
+		<rect x="7" y="3" width="2" height="2" transform="translate(2 0)"
+			fill="url(#g)" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 16, Height: 8})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	start, reflected, nextCycle := img.RGBAAt(5, 4), img.RGBAAt(9, 4), img.RGBAAt(13, 4)
+	if start.A == 0 || reflected.A == 0 || nextCycle.A == 0 {
+		t.Fatalf("transformed spatial FillPaint missing: start=%#v reflected=%#v nextCycle=%#v", start, reflected, nextCycle)
+	}
+	if start.R <= start.B || reflected.B <= reflected.R || nextCycle.R <= nextCycle.B {
+		t.Fatalf("target/gradient transform sampling mismatch: start=%#v reflected=%#v nextCycle=%#v", start, reflected, nextCycle)
+	}
+}
+
+
 // L2306: patternTransform changes the device-space tile phase when a Pattern
 // is materialized as a spatial FillPaint field for a filter primitive.
 func TestSVGFilterSpatialPatternTransformShiftsTilePhase(t *testing.T) {
