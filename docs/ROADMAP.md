@@ -2368,3 +2368,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Follow-up commits `71c6a96ef571e0232deaba44f5fd7b6d74272c3a` and `8900e994f8492b1612fd536a9affd2745ba99048` tightened error-generation ownership: the failure notifier no longer re-stamps a stale error; each concrete allocation/build failure records the generation it will advance to. This prevents an unrelated later Pattern failure from surfacing an old ErrTemporaryPixelLimit/ErrDocumentTooComplex.
 - The test-only commit `eb6884e03bd4f363e076de6c52aacb69c3820175` verifies ancestor cache retention without requesting reuse while a different nearest-new scope is active.
 - Current main head is `8900e994f8492b1612fd536a9affd2745ba99048`. Latest-head Actions run #19304 / run ID `50933223404` is pending. Earlier same-series runs were superseded/cancelled by newer commits; run #19300 / ID `50933018365` was still executing when last queried. Do not treat any cancelled or older-SHA result as validation of current main.
+
+
+### DEV-050 allocation-path regression coverage (2026-12-22)
+
+- Added `TestPatternContextCacheAllocationFailurePreservesConcreteCause` to the existing `pattern_test.go` module test file. It exceeds the temporary-surface cap using a rectangle bound (no oversized backing allocation), asserts `ErrTemporaryPixelLimit` is retained, verifies the cause is attached to the next failure generation, and checks cache/budget accounting remains zero.
+- Test commit: `fcb92ce28f842e7d7c429730e08cbf64abe8c1f7`. Current main HEAD confirmed at this SHA. The Actions listing had not yet surfaced a new run for this head at the time of this update; previous run #19304 refers to older SHA `8900e994...` and is not valid evidence for this test commit. Await latest-head CI.
