@@ -2562,3 +2562,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit `a54b1353c8b187eab598921bb2f4f138b2937a12` fixes `TestConvolveMatrixKernelUnitLengthLatticeEdgeModes`: expected RGB channel remains 10/30 for wrap/mirror; expected alpha is 255, not the gray channel value.
 - Inspected `TestSVGFilterSpatialPaintServerSamplingContext`; the reported `(0s)` subtest under the package's 10s global alarm does not establish a pattern recursion/hang. Require an isolated 60s run and complete diagnostic stack before production changes.
 - No production code change. Local Go validation unavailable; CI ignored.
+
+
+## 2026-12-22 — DEV-160 repeated KUL report and mixed-unit Pattern timeout
+
+- Repeated KUL failure still prints the old assertion wording and expected-alpha bug. Current `main` already contains commit `a54b1353c8b187eab598921bb2f4f138b2937a12`; sync the local checkout before interpreting this as an unresolved source failure.
+- Traced `TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits`: objectBoundingBox tile with userSpaceOnUse content; its tile builder renders two solid rectangles. No nested Pattern dependency is visible. A complete running-goroutine stack and isolated 60s run are needed before touching renderer code.
+- No speculative production changes; focused/full Go tests not run in this session; CI ignored.
