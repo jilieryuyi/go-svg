@@ -1485,3 +1485,27 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run related clip/use geometry tests and the full package suite.
 
 The supplied 10-second timeout stack is package-wide and does not establish that the exact-boundary subtest independently exceeds 10 seconds. CI is fully ignored and is not a validation gate.
+
+
+## DEV-083 — Isolate ClipPath cycle-unwind regression from objectBoundingBox preflight (2026-12-22)
+
+### Follow-up finding
+The DEV-082 sibling fixture was changed to `clipPathUnits="objectBoundingBox"`, but the reported failure persisted. That fixture unnecessarily coupled the cycle-stack regression to a second, complex feature: object-bounding-box geometry preflight. It therefore could not isolate whether a prior cyclic resource poisoned a later independent resource.
+
+### Change
+- `filter_test.go`: replace the sibling's valid clip with an explicit `clipPathUnits="userSpaceOnUse"` rectangle at x=4, y=1, width=4, height=2. It directly covers both later sibling targets at x=[4,6] and x=[6,8].
+- This keeps the cyclic first target and the later valid sibling resource in the same render traversal, while removing objectBoundingBox from the control path. If this focused test still fails, the defect is in reference scope lifetime or clip compositing, not target-bounds normalization.
+
+### Exact-depth timeout interpretation
+- `maxSVGReferenceDepth` is 256. The exact combined test uses one active ClipPath plus 255 use references.
+- The supplied stack came from the package-wide `-timeout 10s` command and does not show an independently timed-out test. Do not change recursion limits or relax the exact-boundary assertion based only on that stack.
+- Run the exact combined-depth subtest alone with a longer timeout before profiling or changing its traversal.
+
+### Acceptance
+- [x] Make the cycle-unwind regression's later valid clip geometrically explicit and independent of objectBoundingBox.
+- [ ] Run both cycle subtests independently.
+- [ ] Run the exact combined-depth subtest independently with `-timeout 60s`.
+- [ ] If isolated execution is slow, profile the use/geometry traversal before optimizing it.
+- [ ] Run related ClipPath/use tests and the full suite.
+
+CI is fully ignored and is not a validation gate.
