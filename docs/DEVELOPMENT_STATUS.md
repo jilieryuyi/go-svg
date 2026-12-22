@@ -1069,3 +1069,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 本轮不改生产源码、不删测试、不降低断言。应在 Windows 测试机检查 `go env GOTMPDIR GOCACHE`、`[IO.Path]::GetTempPath()` 和文件系统卷剩余空间；将 `GOTMPDIR` 指向空间充足的磁盘。`-p 1` 可降低并行编译造成的临时空间峰值，但不能替代释放/扩充磁盘空间。
 - 建议先执行 `go test -p 1 . -run '^$' -count=1`，再执行 `go test -p 1 ./... -count=1 -v -timeout 10m`。
 - **进度**：故障分类 100%；无需源码变更；磁盘空间恢复 0%；编译/测试验证 0%；协议覆盖率不变。CI 完全忽略。
+
+## DEV-210 — Windows 测试临时目录辅助脚本（2026-12-22）
+
+- 新增 `scripts/test-windows.ps1`（提交 `bccd7d7276cff91255a6d99ece65c89dabffef63`）。调用时必须指定空间充足的构建盘路径，例如 `.scripts\test-windows.ps1 -BuildRoot 'D:\go-svg-build'`。
+- 脚本创建 `tmp`/`cache` 目录，分别设置 `GOTMPDIR`/`GOCACHE`，显示目标卷剩余空间，并使用 `-p 1` 串行运行 `go test ./... -count=1 -v -timeout 10m`。脚本不擅自清理用户文件，并返回 Go 测试的退出码。
+- 该脚本仅提供可重复的本地测试环境配置；当前尚未在用户 Windows 机器执行，不能据此声称磁盘问题已解决或测试通过。
+- **进度**：脚本编写 100%；用户环境执行 0%；全量测试 0%；协议覆盖率不变。CI 完全忽略。
