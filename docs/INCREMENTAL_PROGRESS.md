@@ -4647,3 +4647,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `TestRenderRadialGradient` audit: the reported 10-second alarm shows the test starting at 0s, which is consistent with a package-wide deadline expiring; it is not evidence of an isolated radial-gradient failure. Keep this test unchanged until an isolated run reproduces a timeout.
 - Commits: `b417c8fda9d26f07d2c230e9f3605bcd14ebf3df`, `23ccd6c8c88993618fe56c82c09ced1b550c1138`.
 - Validation: tests not run in this environment. Focused seam, URI, and radial-gradient tests plus the full suite remain pending local execution. CI ignored.
+
+## 2026-12-22 — feImage custom-property host context and degenerate tile-region metadata
+
+- `filter.go`: added a scoped custom-property fallback for same-document `feImage` fragment rendering. The referenced Symbol/SVG subtree resolves local declarations within its root first, then inherits from the `feImage` host and its ancestor chain; unrelated original-DOM ancestors are excluded. This mirrors use-instance custom-property scope behavior.
+- `filter.go`: changed outward float-bounds conversion to preserve degenerate x/y axes. A zero-width but vertically extended named region retains its declared x coordinate and vertical extent instead of collapsing to the origin. This is important to feTile's named-result region metadata even though no pixels are available in that region.
+- `TestSVGConvolveMatrixFilterAndPrimitiveRegionsClipIndependently`: reported as the test running when the global 10-second timeout fired. No standalone failure evidence; defer kernel optimization until isolated reproduction.
+- Commit: `d6e1ea85b7f37fea6cbdf96204db9d254582b3f6`.
+- Validation: no Go tests run in this environment. Focused feImage, tile-region, convolution tests and the full suite remain pending. CI ignored.
