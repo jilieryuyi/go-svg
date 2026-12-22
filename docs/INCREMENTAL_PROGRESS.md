@@ -5264,3 +5264,15 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 新增 `TestInvertSVGFilterMatrixMatchesScaledAffineInverse`；既有 `TestSVGFilterConvolveLatticeInverseMatchesScaledAffineInverse` 覆盖 lattice 路径。
 - 提交：`69b466f`（lattice inverse）、`244b147`（filter raster inverse）、`e01861e`（regression test）。
 - 本轮未执行 Go 测试；affine 用例的 10 秒告警仍需单独运行确认。CI 忽略。
+
+
+## 2026-12-22 — DEV-184：KUL 仿射边界与 filterRes 失败分诊
+
+- 检查目标分支 main，当前 HEAD 为 bfd6570afe0c764d63a116e42406387a50c6749e。
+- 静态复核当前 filter_lighting_geometry.go 和 filter.go：DEV-183 修正后的逆矩阵行缩放规则已存在，展开矩阵与 affineInverse.point 一致；KUL 输入/输出分别按 lattice/raster 像素中心进行双线性重采样。
+- 现有 filter_test.go 的 fractional shear bounds 用例已检查四个 raster 边界角点，不需要拆出新测试文件。
+- 用户报告的映射点 (6.728208556149732,-2.033645276292335) 与当前 main 的修正逆矩阵及该测试夹具不一致，优先怀疑实际测试 checkout 未包含 DEV-183 的代码提交（69b466f、244b147、e01861e）；先核对本地 HEAD，避免重复/错误补丁。
+- anisotropic filterRes 仍需按 SourceGraphic filterRes raster → latticeInput → latticeOutput → restored pixel 逐阶段追踪；没有中间像素证据前不猜测修改算法。
+- -timeout 10s 是测试二进制总时限，截断堆栈不足以证明 affine 单测自身死循环。需单独运行并保留完整堆栈。
+- 本轮只完成远端源码静态检查；未运行 Go 测试/vet，不宣称通过。CI 忽略。
+- 状态：源码审查 100%；本地版本核验 0%；运行复现 0%；根因修复/验收 0%。
