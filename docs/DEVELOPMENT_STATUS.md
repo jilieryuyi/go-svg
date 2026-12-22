@@ -886,3 +886,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Existing test file retained; production behavior unchanged.
 - Commit: `0682356e835f6f97357ce4da28d988d9ee3f6157`.
 - Source correction complete; runtime validation pending; CI ignored.
+
+## DEV-177 — active SVG reference depth expected type correction (2026-12-22)
+
+- Corrected the test table `want` field back to int because `activeSVGReferenceDepth` returns int. DEV-175's int64 field declaration was incorrect and caused the newly reported line-415 mismatch.
+- Kept DEV-176's explicit int64 conversion for the independent `budget.usedPixels` assertion at line 79.
+- Commit: `e0a94495e0a1a4c874e8eb20374638718aba66e6`. Runtime tests pending; CI ignored.
