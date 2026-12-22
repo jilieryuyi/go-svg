@@ -8876,8 +8876,8 @@ func TestNestedViewportPercentageGeometryAcrossAspectRatios(t *testing.T) {
 					preserveAspectRatio="` + tc.outerPAR + `">
 					<svg x="15%" y="12%" width="62%" height="58%"
 						viewBox="25 -15 30 90" preserveAspectRatio="` + tc.innerPAR + `">
-						<rect x="8%" y="12%" width="72%" height="65%" fill="mediumseagreen"/>
-						<circle cx="55%" cy="48%" r="9%" fill="goldenrod"/>
+						<rect x="18%" y="12%" width="72%" height="65%" fill="mediumseagreen"/>
+						<circle cx="85%" cy="48%" r="9%" fill="goldenrod"/>
 					</svg>
 				</svg>
 			</svg>`
@@ -8887,8 +8887,8 @@ func TestNestedViewportPercentageGeometryAcrossAspectRatios(t *testing.T) {
 						preserveAspectRatio="` + tc.outerPAR + `">
 						<svg x="15%" y="12%" width="62%" height="58%"
 							viewBox="25 -15 30 90" preserveAspectRatio="` + tc.innerPAR + `">
-							<rect x="8%" y="12%" width="72%" height="65%" fill="mediumseagreen"/>
-							<circle cx="55%" cy="48%" r="9%" fill="goldenrod"/>
+							<rect x="18%" y="12%" width="72%" height="65%" fill="mediumseagreen"/>
+							<circle cx="85%" cy="48%" r="9%" fill="goldenrod"/>
 						</svg>
 					</svg>
 				</g>
