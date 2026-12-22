@@ -3021,3 +3021,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Status: mask fixture semantic correction authored 100%; bounded percent-decoder authored 100%; exact-limit/over-limit runtime verification pending; protocol acceptance unchanged.
 
 - Follow-up refinement: the all-escaped fast path now verifies the `%` marker at every triplet boundary before allocating. Mixed payloads therefore go directly to the bounded counting path without a speculative decoded-buffer allocation.
+
+
+## L2621 — Reconcile reported Pattern / BackgroundAlpha failures against main (2026-12-22)
+
+- Compared the supplied failure locations and pixel coordinates with the current main branch's filter_test.go. The current TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits samples only x=4,5,6,7 at y=5; the reported failure at (0,5) cannot be emitted by this test body. The current TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap compares only x=2..5 and y=1..3; the reported first difference at (0,0) likewise cannot be emitted by the current body. These diagnostics were produced by a different/stale test source revision or workspace, not the current main test source.
+- The current preserveAspectRatio test is a bounded in-memory raster test: 3×3 alignment combinations over an 8×6 destination, plus 3 horizontal fractional-alignment cases. Its nested subtest name appearing at 0s in a package-wide 10s timeout does not establish a hang in drawFilterRaster; the suite alarm may simply have fired while this test was next in execution. Do not change correct raster semantics based on this stack alone.
+- Inspected the current Pattern mixed-units implementation and BackgroundAlpha filterRes test body; the test source already contains the narrowed sampling regions and the corresponding contextual/background alpha raster paths. No production code was changed because the supplied failing coordinates are impossible under current main's test assertions. Next required evidence is the exact tested HEAD (`git rev-parse HEAD`) and the current test body from the same checkout, or focused output from the three named tests.
+- No Go tests/gofmt run. CI ignored. No new test files.
+- Status: diagnostic/source reconciliation 100%; production fix blocked pending matching checkout evidence; preserveAspectRatio focused runtime timing pending; protocol acceptance unchanged.
