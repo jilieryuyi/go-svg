@@ -11914,29 +11914,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units=="" || units=="userSpaceOnUse" {
-			// The clip is attached to the referencing element. Its transform
-			// property and <use> x/y placement therefore move the clip and the
-			// referenced paint together. Match renderNodeContent's composition:
-			// parent matrix, element transform, then use geometry translation.
-			targetStyle := styleForWithBudget(n, parent, budget)
-			selectedXHeight, xHeightErr := svgComputedFontXHeight(targetStyle, budget)
-			if xHeightErr != nil { return xHeightErr }
-			targetStyle.xHeight = selectedXHeight
-			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
-				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
-				rootComputedFontSizeWithBudget(n, budget), budget, parent, floatBounds{}, false)
-			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			clipBase, transformErr = multiplyFiniteMatrices(m, targetTransform)
-			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			if n.name == "use" {
-				usePlacement, placementErr := svgUsePlacementWithViewportOrigin(n,
-					parentViewportWidth, parentViewportHeight, svgViewportOriginX(budget),
-					svgViewportOriginY(budget), targetStyle.fontSize,
-					rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
-				if placementErr != nil { return placementErr }
-				clipBase, transformErr = multiplyFiniteMatrices(clipBase, usePlacement)
-				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			}
+			// userSpaceOnUse clip geometry is resolved in the referencing
+			// element's current user coordinate system before that element's
+			// own transform and <use> instance placement are applied. Those
+			// transforms affect the painted instance, not the clip resource's
+			// coordinate frame. Keep the incoming parent matrix unchanged;
+			// descendants and referenced content receive the host transform
+			// later through renderNodeContent.
+			clipBase = m
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		// Render the target without reapplying its own clip-path. Descendant
