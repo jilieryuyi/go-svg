@@ -3220,3 +3220,13 @@ CI is fully ignored and is not a validation gate.
 - 修复：在 `parseGradientsWithViewportAndFallbackAndIDsAndStyle` 的 stop 重算处，将 `stopStyle.currentColor` 转成 RGBA，并将其传给 `computedGradientStopRGBA`。两条 stop-color 计算路径现在共享同一个实例化后的 computed currentColor，不再在第二条路径回走模板 DOM 祖先。
 - 变更文件：仅 `gradient.go`；没有新增测试文件，既有回归继续集中在 `use_test.go`。
 - 待验收：执行用户提供的三个失败用例，并补跑 explicit inherit、外部 Gradient 定义隔离、href 多层模板和 sibling Use 隔离。当前会话不能执行 Go 测试，故不能将 DEV-268 标记为完成；若回归仍失败，下一步检查 var() 解析和 stop host scope，而不是恢复原始 DOM 颜色回溯。
+
+
+### DEV-269：确认 Use 宿主 computed style 是否到达派生 Gradient
+
+- 状态：**静态调用链复核完成；运行时断点待验证**
+- 复核发现：Use 渲染阶段以当前 Use 节点的计算样式 `s` 初始化 `useContext`，并将其传入实例 Gradient 解析；`svgStyleForUseInstanceNode(n, styleRoot, inheritedStyle)` 从引用子树根节点向派生 Gradient 累积样式；`styleFor` 在节点没有本地 `color` 声明时保留父样式的 `currentColor`。
+- 因而 DEV-268 修复的是“模板 stop 精确 RGBA 路径回走原始 DOM 祖先”的覆盖问题；它不能单独证明派生 Gradient 收到的 `inheritedStyle.currentColor` 非黑，也不能证明嵌套作用域中的 custom property 查找命中最近宿主。
+- 本轮不再追加猜测性生产代码修改。下一步需要运行时观测 Use 节点的 `s.currentColor`、`useContext.currentColor`、派生 Gradient 的 `gradientStyle.currentColor`、stopStyle 的 `currentColor`，以及 `customPropertyFallback` 的 host/targetRoot/hostBoundary/instanceRoot 顺序。
+- 如前三个值在 Use 节点处已为黑，追查 Use 的样式计算入口；若 Use 节点正确而 Gradient 变黑，追查 `svgStyleForUseInstanceNode` 的样式链；若 currentColor 正确但 var() 仍黑，追查 custom-property scope 命中与 fallback 展开。
+- 测试继续集中在 `use_test.go`。Go 测试未执行，DEV-268/269 均不得标记为验收完成；CI 忽略。
