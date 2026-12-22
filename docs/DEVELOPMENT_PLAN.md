@@ -1167,3 +1167,32 @@
 - root viewBox timeout：当前证据只说明整个测试进程的 `-timeout 10s` 总时限触发时，正在执行该子测试；不能认定其本身存在死循环。建议单独运行 `go test ./... -count=1 -run '^TestRootViewBoxPreserveAspectRatioModesOnNonSquareSurface$' -timeout 30s`，再以 `go test ./... -count=1 -timeout 2m` 执行全量测试，区分真实断言失败和总时限超时。
 - DEV-068 状态：错误定位 100%；生产修复 100%；同模块回归用例 100%；本地编译/聚焦测试/全量测试 0%（本轮未执行）；CI 完全忽略，不纳入状态。
 - 未提供的其余失败用例不做猜测性修改；取得完整本地输出后按模块聚类继续处理。
+
+
+## DEV-069 — Cross-reference regression reconciliation and package-timeout triage (2026-12-22)
+
+### Failure reconciliation against current main
+The supplied local output reports:
+1. `TestForeignObjectNestedSVGUseReferenceStackUnwindsAfterFailure`: leaked internal precondition text from `foreignObjectViewportGeometry` instead of the public `ErrUnsupportedElement` category.
+2. `TestContextualPatternRejectsSharedDepthAndPreservesScopes`: missing `ErrDocumentTooComplex` cause after contextual Pattern depth rejection.
+3. `TestAlternatingSVGReferenceChainUsesSharedDepthLimit`: test process timeout under `-timeout 10s`.
+
+Current main already contains two corrective source commits that directly target the first two reported causes:
+- `26a94161b2d648802798ec63d29f0fff5b11e5c6`: `nodeGeometryBoundsWithStyle` rejects namespace-less/foreign-namespace synthetic foreignObject nodes before the use-bounds path can call foreign-layout geometry helpers. The same commit makes `notePatternContextFailure` preserve `ErrDocumentTooComplex` whenever the shared reference depth is exhausted.
+- `1c000ef11d041f206f0c33a43113ee773c597cc6`: Pattern dependency traversal stops immediately after a use-target subtree marks the current definition depth-limited, rather than continuing through the remaining subtree.
+
+Current main also contains the focused foreignObject preflight regression assertion in `engine_viewport_test.go` (commit `100b066b4faf01b99918ef69ecbe210d14461226`) and the contextual Pattern shared-depth regression test. The failure log therefore needs to be rerun against the current main HEAD before further edits to these two paths; duplicating the fixes without reproducing the failure risks masking a stale checkout or an unobserved alternate path.
+
+### Timeout interpretation
+- Go's `-timeout 10s` is a package test-binary deadline, not a per-test timeout. The reported test line says the test had been running for approximately 1 second when the 10-second process deadline fired; prior tests in the same package may have consumed the preceding time.
+- This stack alone does not establish that the alternating-reference test itself loops. Do not change reference-depth limits or weaken the boundary fixture to silence the timeout.
+- Reproduction sequence: `go test . -count=1 -run '^TestAlternatingSVGReferenceChainUsesSharedDepthLimit$' -timeout 30s`; then `go test ./... -count=1 -timeout 2m`. Record elapsed time for the isolated test separately from the package-wide run.
+- If the isolated test itself exceeds 30s, capture the complete goroutine dump and profile the active recursion before changing implementation. In particular, inspect Pattern dependency scanning, use-target geometry preflight, and nested Filter/Mask/ClipPath traversal.
+
+### DEV-069 status
+- Current-main source reconciliation: 100%.
+- First reported defect: targeted fix present on main; fresh local reproduction pending.
+- Second reported defect: targeted fix present on main; fresh local reproduction pending.
+- Third reported defect: package-timeout versus isolated-test hang not yet distinguished; reproduction pending.
+- New production code in this DEV item: none. Do not claim the supplied local run passes.
+- CI remains fully ignored per user instruction and is not queried or included in progress.
