@@ -3043,3 +3043,54 @@ func TestRenderRejectsTruncatedCompressedSVG(t *testing.T) {
 		})
 	}
 }
+
+
+// SVG 2 Geometry Properties: ellipse rx/ry auto values and negative-value
+// fallback resolve through the opposite radius. Keep these raster-equivalence
+// cases beside the existing basic-shape geometry matrix.
+func TestSVGEllipseAutoAndNegativeRadiiMatchResolvedGeometry(t *testing.T) {
+	render := func(elem string) []byte {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">` + elem + `</svg>`)
+		img, err := Render(src, Options{Width: 24, Height: 24, SVGVersion: SVGVersion2})
+		if err != nil {
+			t.Fatalf("Render(%s): %v", elem, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	reference := render(`<ellipse cx="12" cy="12" rx="6" ry="6" fill="red"/>`)
+	for _, tc := range []struct {
+		name string
+		elem string
+	}{
+		{name: "auto ry copies rx", elem: `<ellipse cx="12" cy="12" rx="6" ry="auto" fill="red"/>`},
+		{name: "auto rx copies ry", elem: `<ellipse cx="12" cy="12" rx="auto" ry="6" fill="red"/>`},
+		{name: "negative ry computes to auto", elem: `<ellipse cx="12" cy="12" rx="6" ry="-6" fill="red"/>`},
+		{name: "negative rx computes to auto", elem: `<ellipse cx="12" cy="12" rx="-6" ry="6" fill="red"/>`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := render(tc.elem); !bytes.Equal(got, reference) {
+				t.Fatalf("%s raster differs from the equivalent 6-by-6 ellipse", tc.name)
+			}
+		})
+	}
+
+	for _, tc := range []struct {
+		name string
+		elem string
+	}{
+		{name: "both auto", elem: `<ellipse cx="12" cy="12" rx="auto" ry="auto" fill="red"/>`},
+		{name: "both negative", elem: `<ellipse cx="12" cy="12" rx="-6" ry="-6" fill="red"/>`},
+		{name: "both omitted", elem: `<ellipse cx="12" cy="12" fill="red"/>`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.elem)
+			for i := 3; i < len(got); i += 4 {
+				if got[i] != 0 {
+					t.Fatalf("%s painted alpha at pixel index %d: %d; want no rendered geometry", tc.name, i/4, got[i])
+				}
+			}
+		})
+	}
+}
