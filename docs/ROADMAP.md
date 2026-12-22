@@ -3307,3 +3307,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Pattern timeout：提供的堆栈只有 testing alarm，缺少 pattern renderer 的 active frames。`materializePaint` 当前对完整 device bounds 逐像素采样 Pattern；需在独立运行中确认耗时是否来自 Pattern tile construction / nested dependency / render 递归，再决定缓存或采样区域优化，不能仅因 10 秒 alarm 改递归逻辑。
 - **状态**：parser 生产修复已提交；FillPaint inherited-gradient 根因待确认；Pattern timeout 待独立复现；未运行本地 Go 测试、gofmt 或 race；CI 忽略。
 - **下一步**：为 `filter_lighting_parse_test.go` 对应现有测试段增加/保持非法 XML 属性与合法 CSS override 对照；为 inherited-gradient 用例追踪 FillPaint 的 `fillRef`、gradient map entry、resolved gradient stop count/alpha 和 SourceGraphic 首个差异像素；独立运行 Pattern 子用例（120s），获得完整 renderer 栈后再优化。
+
+
+## DEV-205 — Synchronize filterRes raster compositor test call sites（2026-12-22）
+
+- 用户报告编译失败：`compositeSVGFilterRasterSurface` 新增 `primitiveRegion floatBounds` 参数后，3 处 `filter_test.go` 与 1 处 `background_test.go` 的测试调用仍沿用旧签名。
+- 已逐一检查该函数在这两个测试文件中的全部调用，并补入对应的 `floatBoundsFromRect(...)`：普通全设备区域使用 `deviceBounds`；缩放/裁剪测试和背景 filterRes 测试使用各自的 `filterRegion`；错误 bounds 测试仍保留故意错误的 scratch bounds，只补充有效 primitive region，确保原本要验证的 mismatch 分支不变。
+- 修改文件：`background_test.go`、`filter_test.go`。调用点签名已静态复查，未发现这两个文件中仍有旧参数序列。
+- **状态**：源码调用同步完成；未执行本地 Go 编译、gofmt 或测试，不能据此宣称构建通过。CI 忽略，不阻断后续开发。
+- **下一步**：用户环境重新运行 `go test ./... -count=1 -v -timeout 10s`；若仍有编译错误，继续修复遗漏调用点或新增编译问题。随后回到 DEV-204 的 lighting FillPaint 和 Pattern 超时根因排查。
