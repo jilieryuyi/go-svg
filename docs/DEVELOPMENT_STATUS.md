@@ -1019,4 +1019,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 
 - 已从 `engine.go:renderNode` 追踪至 `filter.go:applySVGFilter`：过滤器在目标自身 transform 前进入；SourceGraphic 克隆目标后仍走普通 `renderNode`，因此目标 transform 在源图绘制路径中应用一次。filter region 与 userSpaceOnUse paint-server 通过 `svgFilterUserSpaceTargetMatrix` 单独计算目标局部映射。
 - 嵌套 `<svg>` 的 filterMatrix 已组合 viewport/viewBox 映射；helper 跳过 `<svg>` 的普通目标 transform，避免重复组合，SourceGraphic 由 nested SVG 绘制路径处理 viewport。filterRes 则先 device-space 绘制 SourceGraphic，再通过 invocation materialize 映射至 raster。
-- 静态调用链未发现可证实的重复/遗漏 target CTM；不做猜测性源码修改。测试仍未运行，运行验证 0%，不增加协议覆盖率。下一步审计 primitive subregion 的单位语义及 filterRes fractional bounds 与 primitiveUnits 交互。CI 完全忽略。
+- 静态调用链未发现可证实的重复/遗漏 target CTM；不做猜测性源码修改。测试仍未运行，运行验证 0%，不增加协议覆盖率。下一步审计 primitive subregion 的单位语义及 filterRes fractional bounds 与 primitiveUnits 交互。CI 完全忽略。 
+## DEV-204 — 浮点 primitive region 嵌套 SVG 矩阵修复（2026-12-22）
+
+- 找到整数/浮点路径的真实差异：整数 userSpaceOnUse resolver 通过 svgFilterUserSpaceTargetMatrix 解析目标矩阵；浮点 resolver 直接 m * nodeTransform(target)，可能把已经包含在调用矩阵中的嵌套 svg transform 再应用一次，也绕过普通目标的上下文感知变换处理。
+- 已修改 filter.go：浮点 userSpaceOnUse 分支改用统一 helper；objectBoundingBox 分支保留与整数实现相同的目标 transform + object box 组合。
+- 已在 filter_test.go 增加嵌套 SVG transform 不重复应用的回归用例，沿用同模块测试文件。
+- 提交：生产修复 cce9688；回归测试 54aacb7。测试尚未运行：用户提供的 Go 编译错误仍是 $WORK 所在磁盘空间不足，测试运行验证 0%。需迁移 GOTMPDIR 后执行定向和全量测试。CI 完全忽略。
