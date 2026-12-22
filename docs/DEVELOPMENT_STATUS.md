@@ -1611,3 +1611,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] 在精确 main HEAD 执行新测试及三个已报告的 viewport 回归测试。
 - [ ] 继续定位 viewport 内完全透明像素和变换场景百分比差异的根因。DEV-259 修复 computed-value 语义，不宣称已解决这几项绘制失败。
 - **状态：** 代码和回归测试已提交；当前环境无法执行 Go 测试；不宣称测试通过或覆盖率提升。CI 忽略。
+
+
+## DEV-260 — 隔离引用嵌套 SVG viewport 合成回归（2026-12-23）
+
+- [x] 重新核对 `TestUseReferencedSVGStylesheetDimensionsAndViewportClipping`、`TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds`、`TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` 的完整 fixture 和断言。
+- [x] 确认第一个 stylesheet 测试先比较 `got.Pix` 与仅使用 XML 尺寸的基线，说明 CSS width/height 规则不是内部空白的直接原因。第二个测试先独立确认 use 几何 bounds 为 `[10,10]-[30,30]`，之后栅格像素仍为空，说明几何预检正确并不足以解释绘制失败。
+- [x] 追踪共同栅格路径：裁剪的嵌套 `<svg>` 由 `renderNode` 创建全尺寸中间层，`renderNodeContent` 绘制内容，随后 `compositeNestedSVGViewport` 应用物理 viewport 裁剪。百分比 parity 测试在父级变换和非零 viewBox 原点下执行同一 viewport 事务。
+- [ ] 增加聚焦诊断/回归测试，区分中间层已有像素但被 viewport 合成丢弃，还是中间层本身未绘制；据此修正变换/裁剪坐标契约。
+- [ ] 在精确 main HEAD 运行三个定向测试及完整 `go test ./...`。
+- **状态：** 已将问题范围缩小到嵌套 SVG viewport 绘制/合成事务；本轮未仅凭静态检查贸然修改生产代码，因为尚不能证明丢失像素的具体阶段。当前环境无法运行 Go 测试；CI 忽略。
