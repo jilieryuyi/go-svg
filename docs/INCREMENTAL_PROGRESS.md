@@ -4403,3 +4403,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 修正 `TestForeignObjectBreakElementUsesOwnLineHeight` 的检查对象：`buildForeignLayoutTree` 会用合成的 `foreign-root` 包裹片段根节点，实际 XHTML `<div>` 的文本行保存在其子 box，而不是外层空容器。测试仍严格要求两行，且第一行高度为 `<br>` 的 24px × 1.5 = 36px。
 - 提交：`975cff3`（实现）；`f50328d`（测试检查正确布局节点）。
 - 当前环境未执行 Go 测试。Marker 测试的 10 秒超时发生在子测试显示 0s 时，可能是 package 全局 deadline 已被前序测试消耗；建议单独运行 `go test . -run '^TestSVGMarkerOverflowCascadeControlsViewportClipping$' -count=1 -v -timeout 30s`。按用户要求忽略 CI。
+
+
+## 2026-12-22 — DEV-076：校正三层 nested SVG 视口回归用例
+
+- 三层 viewBox 变换按矩阵组合后，最深矩形映射到根像素 `[50,70) × [15,45)`。旧采样 y=50/74 实际在矩形外；改为 `(55,20)`、`(69,44)`，越界检查 `(70,20)`。
+- middle sibling 的组合图和隔离图像素相同，均为 SVG named green `#008000`；修正测试把 `green` 错当 `lime` 的 `G=255` 期望为 `G=128`。
+- `calc(2px)` 是合法 CSS 数学长度，不能作为“无效 custom property token”测试数据。将其替换为语法无效的 `calc(2px +)`，保留验证无效计算值回退 auto 的意图。
+- 提交：`46fb188`、`b10959f`。本轮未修改生产渲染代码，因为这三项失败均可由测试采样/测试输入与规范语义不一致解释。
+- 10 秒超时出现在子测试显示 0s 时，现有截断堆栈不足以证明该测试自身卡死。建议隔离运行 `go test . -run '^TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto$' -count=1 -v -timeout 30s`。当前环境未执行 Go 测试；不宣称通过。忽略 CI。
