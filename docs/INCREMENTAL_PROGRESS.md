@@ -5534,3 +5534,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Pattern timeout：当前堆栈只有 testing alarm。已发现 paint materialization 对整个 device bounds 逐像素调用 `paint.colorAt`，Pattern sample/tile dependency 可能是主要成本，但需独立运行完整堆栈确认，不直接改递归或缓存策略。
 - 进度：parser 修复 100%；FillPaint 根因确认 0%；Pattern timeout 根因确认 0%；本地测试运行 0%。没有执行 go test/gofmt/race；CI 忽略。
 - 下一步：追踪 inherited gradient 的 `fillRef`、gradient map 命中、stop count/alpha；为 paint sample 增加仅在测试中的可观察断言或最小内部测试；独立运行 Pattern 子用例 120s，随后按真实热点做缓存/裁剪优化。
+
+
+## 2026-12-22 — DEV-205：修复 filterRes compositor 测试调用签名
+
+- 同步 `compositeSVGFilterRasterSurface` 新增的 `primitiveRegion floatBounds` 参数：`background_test.go` 1 处、`filter_test.go` 3 处。
+- 每个调用都传入与原测试语义一致的 `floatBoundsFromRect(filterRegion/deviceBounds)`；错误 bounds 测试仍保留不匹配的 scratch surface。
+- 重新读取两份文件并枚举所有调用：4 处均已使用新签名。
+- 未执行 Go 编译/测试/gofmt；当前只完成静态调用点核查。CI 忽略。
