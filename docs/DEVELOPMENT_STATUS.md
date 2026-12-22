@@ -905,3 +905,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Anisotropic filterRes + KUL transparent output remains under investigation; no speculative production change made.
 - Affine-target timeout remains unlocalized because the supplied panic stack is truncated. The 10s `go test -timeout` is a process-wide deadline.
 - Commit: `e3e26ac95ebeda59a4553d956820b467b8e86f3a`. Runtime validation pending; CI ignored.
+
+## DEV-180 — convolution affine lattice inverse correction (2026-12-22)
+
+- Fixed swapped independent-axis scale factors in the off-diagonal coefficients of the stored inverse matrix (`b` uses `invScaleX`; `c` uses `invScaleY`).
+- Added an affine inverse consistency regression test to existing `filter_test.go`.
+- Commits: `c8e62d099e6df1e51b02e99eef9e373a0054a536`, `5e341a469d39d2f159f35f9dea35850d1bd6ec91`.
+- Runtime validation pending. This does not yet resolve the separate anisotropic filterRes transparent-pixel report. CI ignored.
