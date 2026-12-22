@@ -765,31 +765,25 @@ func validateSVGFilterInitialNamedInputs(filter *svgNode, primary map[int]bool) 
 	if filter == nil {
 		return fmt.Errorf("invalid SVG filter input graph")
 	}
-	type indexedPrimitive struct {
-		node *svgNode
-		index int
-	}
-	var active []indexedPrimitive
+	var active []*svgNode
 	for _, primitive := range filter.children {
 		if primitive == nil || primitive.name == "title" || primitive.name == "desc" ||
 			primitive.name == "metadata" || filterPrimitiveDisplayNone(primitive, filter) {
 			continue
 		}
-		active = append(active, indexedPrimitive{node: primitive, index: len(active)})
+		active = append(active, primitive)
 	}
 	first := -1
-	for _, item := range active {
-		if primary[item.index] {
-			first = item.index
+	for index := range active {
+		if primary[index] {
+			first = index
 			break
 		}
 	}
 	if first < 0 {
 		return nil
 	}
-	primitive := active[first].node
-	inputs := filterPrimitiveInputValues(primitive)
-	for _, raw := range inputs {
+	for _, raw := range filterPrimitiveInputValues(active[first]) {
 		name := trimSVGWhitespace(raw)
 		if name == "" {
 			continue
@@ -800,13 +794,16 @@ func validateSVGFilterInitialNamedInputs(filter *svgNode, primary map[int]bool) 
 		}
 		// A result produced later is a forward reference. Existing execution
 		// semantics intentionally treat it as the current/default input.
+		forward := false
 		for _, later := range active[first+1:] {
-			if trimSVGWhitespace(later.node.attrs["result"]) == name {
-				goto nextInput
+			if trimSVGWhitespace(later.attrs["result"]) == name {
+				forward = true
+				break
 			}
 		}
-		return fmt.Errorf("unresolved SVG filter input %q", name)
-	nextInput:
+		if !forward {
+			return fmt.Errorf("unresolved SVG filter input %q", name)
+		}
 	}
 	return nil
 }
