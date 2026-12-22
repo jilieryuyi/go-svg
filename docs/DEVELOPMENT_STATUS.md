@@ -1236,3 +1236,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commits: `f3b735cc9691751146b4fd53e2edc50d8605066c` and `1188ff2944fd728120684a0dcc2e090f3a231b1d`.
 - Source and test authoring complete; this environment has not run gofmt, compilation, focused tests, the full suite, or vet. Runtime verification remains 0%; global SVG protocol coverage is unchanged.
 - Next: run the two DEV-230 focused tests, then serial full tests and vet locally. CI remains completely ignored.
+
+## DEV-231 update — 2026-12-23
+
+- 用户报告的两个 transformed SpotLight 子测试共用同一个无效高度图夹具：feFlood 明确指定了 x=0.1 y=0.1 width=0.8 height=0.8。由于 Filter 默认 primitiveUnits=userSpaceOnUse，实际输入高度图只有 0.8×0.8，而 SpotLight 的光源和目标坐标是 (8,8)，目标图形也位于该小区域之外；因此“没有可见光照”是夹具没有提供可照明输入，不足以证明生产 Lighting 算法错误。
+- 已在现有 filter_test.go 将该 feFlood 改为省略子区域属性，采用默认 Filter region 作为高度图范围；保留原有 nested/flat 等价、可见像素和 cone 边界部分覆盖断言。提交：6ea897f4dc288a5e12fec35889456e06d2d4186e。
+- SourceGraphic/SourceAlpha 等价测试的 10s panic 暂不归因于该 SpotLight 算法：Go -timeout 限制的是整个测试二进制，堆栈只显示子测试在总时限触发时刚开始。必须单独运行并观察真实耗时；若独立复现，再定位公共输入渲染路径。
+- 本环境没有 Go 运行环境，未执行 gofmt、编译、定向测试、全量测试或 vet。不能宣称这次测试修正已通过，也不能宣称 689 个失败已全部解决。CI 完全忽略。
+- 下一步定向命令：
+  - go test . -run '^TestSVGFilterSpotLightingTransformedAxisAndConeBoundaryMatchEquivalentMatrix$' -count=1 -v -timeout 2m
+  - go test . -run '^TestSVGFilterDiffusePointAndSpotLightingSourceGraphicSourceAlphaEquivalent$' -count=1 -v -timeout 2m
+- DEV-231：静态根因定位 100%；测试夹具修正 100%；定向运行验证 0%；SourceGraphic/SourceAlpha 独立超时诊断待完成；生产代码未修改；协议覆盖率不增加。
