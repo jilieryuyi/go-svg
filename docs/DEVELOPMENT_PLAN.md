@@ -2248,3 +2248,15 @@ CI is fully ignored and is not a validation gate.
 - 不重复修改当前已正确的转换，不强制改写常量为 int（预算运算已有 int64 语义）；不添加冗余测试文件。
 - 下一步：将本地 main fast-forward 到上述 HEAD，并确认本地 `filter_test.go` 对应行已包含 `int(maxTemporarySurfacePixels)`，再运行用户指定的本地命令。若仍失败，记录本地 `git rev-parse HEAD` 与实际报错行上下文，按该源码快照修复。
 - 验证：GitHub 源码静态检查完成；未在本环境执行 `go test` / vet。CI 忽略。
+
+
+### DEV-168：重复出现的 maxTemporarySurfacePixels 编译错误（2026-12-22）
+
+- 状态：**当前 main 已有正确转换；用户构建源码与远端 main 不一致，待本地同步**
+- 最新报告位置：`filter_test.go:64875`，诊断称将 int64 类型常量直接传给 `image.Rect`。
+- 本轮重新读取远端 main 的完整文件并核对该行：第 64875 行实际为 `farOutput := image.Rect(0, 0, int(maxTemporarySurfacePixels), 2)`，传入的是显式转换后的 int。
+- 同一远端快照中 `engine.go` 的定义为无类型常量 `const maxTemporarySurfacePixels = 16 << 20`；不会产生用户日志所述的 int64 常量类型错误。
+- `filter_test.go` blob SHA：`8a478f8174f559df92fbe8e550a21f473bedd4d1`。本次确认并未发现远端对应代码回退。
+- 结论：报错来自不同于当前 main 文件快照的本地源码（未同步、构建目录指向另一份 checkout，或本地未提交版本）。不能在远端重复提交相同修复，也不能覆盖未知的本地改动。
+- 下一步：在实际执行 go test 的目录运行 `git rev-parse --show-toplevel`、`git rev-parse HEAD`，确认仓库根目录与 HEAD；再执行 `git pull --ff-only origin main`。确认第 64875 行包含 `int(maxTemporarySurfacePixels)` 后重跑。
+- 验证：远端源码静态检查完成；未执行 Go 测试/vet；CI 忽略。
