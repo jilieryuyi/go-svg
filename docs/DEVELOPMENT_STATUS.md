@@ -1142,3 +1142,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The Pattern timeout was observed under a package-wide `-timeout 10s`; no isolated timing or complete goroutine stack was supplied. No deadlock or production Pattern defect is claimed yet.
 - Pending: commit corrected grouped regression; run the two fallback cases and the transformed Pattern case independently with a 2m timeout in an environment with Go; only then decide whether production Pattern code needs optimization.
 - CI remains completely ignored.
+
+
+## DEV-226 follow-up — 2026-12-23
+- Corrected the grouped regression in `filter_test.go` (commit `6faf079c3e93c54272bdecfbbf100ce5a67da571`): the reference for FillPaint/StrokePaint is now a full-filter-region SourceGraphic rectangle using the resolved `currentColor` fallback. The prior same-geometry SourceGraphic was not equivalent to the paint-field input.
+- Static path review confirms `styleForWithBudget` resolves inherited `color` before fill/stroke; `parseSVGPaintReference` stores the computed `currentColor` as the URL fallback; `resolveSVGPaint` uses that fallback when the referenced paint server is unresolved. No production-code change was justified by the supplied failure text.
+- Pattern transformed clip/mask timeout remains unverified. The reported `-timeout 10s` is package-wide and the supplied stack is truncated; no isolated duration or complete goroutine stack was available. Do not classify as a deadlock or change Pattern production code without a focused reproduction.
+- Focused verification still pending (requires user's Go environment):
+  `go test . -run '^TestSVGLightingPaintFallbackCurrentColorMatchesSourceGraphic$' -count=1 -v -timeout 2m`
+  `go test . -run '^TestSVGLightingPatternPaintHolesComposeWithClipAndMasks/feSpecularLighting/transformed-pattern-clip-mask$' -count=1 -v -timeout 2m`
+  Then `go test -p 1 ./... -count=1 -v -timeout 10m`.
+- Source regression correction committed; runtime verification 0%; Pattern performance diagnosis 0%; no protocol coverage increase. CI ignored completely.
