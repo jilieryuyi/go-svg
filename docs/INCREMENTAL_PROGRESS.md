@@ -4375,3 +4375,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 检查 `nodeTransformWithContext`、`svgTransformReferenceBox`、`parseTransformOrigin`、`pushViewport` 及 clipPath compositing matrix。当前代码路径在未显式传入 viewBox 时会从活动 viewport scope 读取非零 origin；尚未证实第二个用例的矩阵差异发生在哪个环节，因此暂不猜测修改生产代码。
 - 第三个用例的 10 秒 timeout 可能是命令级累计时间触发；仅凭堆栈无法断定该测试自身死循环。需要单独运行该用例以区分单测耗时和全套测试累计耗时。
 - 状态：第一项断言已纠正；transform-origin 的生产行为及 timeout 仍在定位中。没有宣称整条命令通过或提高 SVG 协议覆盖率。按要求忽略 CI。
+
+
+## 2026-12-22 — DEV-073：负数 SVG CSS 半径在级联前丢弃
+
+- 修复 `engine.go` 的 `validSVGGeometryLengthValue`：`r`、`rx`、`ry` 的字面负数现在对 CSS 声明和 XML presentation attribute 一视同仁，在级联前判为无效。由此负数 `!important` stylesheet 声明不会压制有效的正数 presentation attribute；负数 inline 声明也允许回退到有效 stylesheet 或属性值。
+- 保留 computed-value 语义：`var()`、`calc()`、`min()`、`max()`、`clamp()` 仍延迟到计算值阶段。若变量替换/数学计算结果为负数，该声明仍赢得级联并使用属性初始值，不回退到 presentation attribute。
+- 现有 `TestSVGNegativeCSSCornerRadiiAreIgnoredByCascade`、computed radius 测试和 `TestSVGCircleRadiusNegativeAndMathValues` 覆盖这两类差异，无需新增测试文件，也未削弱断言。
+- 提交：`64281423d38690d487848884d0cc0916ef5f5692`（实现）；`29c5a1c71376468f4b2d4dcde72cc7bd81719814`（注释同步）。
+- 当前环境未执行 Go 测试。`-timeout 10s` 报告在 circle 测试刚开始（显示 0s）时触发，可能是测试二进制全局 10 秒时限已被前序测试耗尽；需单独运行该测试确认，不能据此断言该用例自身超时或全套 407 项失败已解决。按用户要求忽略 CI。
