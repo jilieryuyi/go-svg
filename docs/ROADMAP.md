@@ -1,3 +1,11 @@
+## L2533 — XML markup-literal / style-content chunk-boundary regression (2026-12-23)
+
+- Reported failure: `go test ./... -count=1 -v -timeout 300s` reports 2,119 failures, with representative subtests `TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals/chunk-3`, `chunk-7`, and `chunk-64`. Treat the repeated chunk failures as one XML tokenizer/parser defect until proven otherwise; do not patch individual subtests.
+- Scope inspected on `main`: `engine.go` contains `xmlNumericReferenceReader` (around lines 2894–3075) and `parseSVG` (around lines 3078–3320). The reader tracks text/tag/comment/CDATA/PI lexical states while validating numeric references; `parseSVG` consumes `xml.Decoder.RawToken` and aggregates `xml.CharData` into style text. The existing tests also cover UTF-16 and short-read chunk boundaries.
+- Current working hypothesis: the failure is at the boundary between the byte-level lexical-state tracker and the XML token/content model, not in the SVG renderer. The exact assertion reported by the user does not match the currently fetched `xml_test.go` assertion text, so verify the current main-branch test body and actual `style` node shape before changing parser semantics.
+- Status: **investigation in progress; production fix not yet applied; no test pass claimed**. No CI result was used as a gate.
+- Next steps: (1) reconcile the reported failing assertion with the current test source; (2) add a focused regression in the existing XML test file covering style text + CDATA + escaped named reference under chunk sizes 1/2/3/7/64 and UTF-16; (3) fix the shared tokenizer/parser path while preserving attribute decoding and literal CDATA/comment/PI behavior; (4) run the focused test and then the full local Go suite when execution is available. Keep XML tests consolidated in `xml_test.go`.
+
 ## L2532 — Make the diffuse height-field regression discriminating (2026-12-22)
 
 - Refined the grouped Diffuse Lighting fixture to use a quadratic per-column alpha profile (`0.05 + 0.95*(x/11)^2`) rather than a linear ramp. A linear ramp has a constant interior surface normal, so comparing two interior samples under a distant light does not prove spatially varying normals; the quadratic profile gives different local slopes at the selected samples.
