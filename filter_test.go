@@ -62208,7 +62208,10 @@ func TestRenderTurbulenceAffineNonUniformScaleMatchesFrequencyMapping(t *testing
 		frequencyX: affineCfg.frequencyX * scaleX,
 		frequencyY: affineCfg.frequencyY * scaleY,
 		octaves: affineCfg.octaves, seed: affineCfg.seed, fractal: affineCfg.fractal,
-		offsetX: translateX, offsetY: translateY,
+		// The affine sampler computes baseFrequency*(scale*pixel+translation).
+		// In the frequency-scaled form, the equivalent raster-space offset is
+		// translation/scale, not the unscaled primitive-space translation.
+		offsetX: translateX / scaleX, offsetY: translateY / scaleY,
 	}
 
 	renderTurbulence(affine, affineCfg)
@@ -62451,8 +62454,10 @@ func TestSVGFilterTurbulenceExplicitPrimitiveTileResolvesPercentages(t *testing.
 			if !ok {
 				t.Fatal("explicit percentage region was not resolved")
 			}
-			if got != tt.want {
-				t.Fatalf("resolved tile = %+v, want %+v", got, tt.want)
+			close := func(a, b float64) bool { return math.Abs(a-b) <= 1e-14*math.Max(1, math.Max(math.Abs(a), math.Abs(b))) }
+			if !close(got.minX, tt.want.minX) || !close(got.minY, tt.want.minY) ||
+				!close(got.maxX, tt.want.maxX) || !close(got.maxY, tt.want.maxY) {
+				t.Fatalf("resolved tile = %+v, want %+v (within floating-point tolerance)", got, tt.want)
 			}
 		})
 	}
