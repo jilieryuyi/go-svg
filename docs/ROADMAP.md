@@ -3577,3 +3577,5 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 提交：6a1295393d1d095d8d111aa7c272662a0d04e515。
 - 状态：Filter Region 默认单位问题定位 100%；helper 坐标单位修正 100%；定向测试复验 0%（尚未取得用户新运行结果）；生产路径正确性仍待同一坐标域下的结果判断。CI/Actions 忽略。
 - 下一步：重跑 DEV-224 三组定向测试。若仍失败，再按首个像素追踪 paint materialization、filterRes raster 输入与 Lighting height-map，不再将不同 Filter Region 的输出直接比较。
+
+- Commit record: `engine.go` coordinate fix `a6c34ba0b393de4a047a7e7349c798082310d492`; duplicate declaration cleanup `6c464e2699959d1a05bd6bd6d50b394804e23145`. GitHub source re-read confirms the final `objectBoundingBox` branch has one `targetStyle` declaration and the `userSpaceOnUse` branch leaves `clipBase=m`. No Go test execution was available here; status remains unverified.
