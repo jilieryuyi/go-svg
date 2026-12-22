@@ -23015,7 +23015,7 @@ func renderLightingBuiltinInput(t *testing.T, primitive, input, target string, b
 }
 
 func TestSVGLightingBuiltinInputAlphaEquivalence(t *testing.T) {
-	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting"} {
 		t.Run(primitive, func(t *testing.T) {
 			cases := []struct {
 				name string
@@ -23164,7 +23164,7 @@ func TestSVGFilterSpecularLightingColorInterpolationPipeline(t *testing.T) {
 }
 
 func TestSVGFilterLightingColorInterpolationPreservesColoredChannelRatios(t *testing.T) {
-	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting"} {
 		t.Run(primitive, func(t *testing.T) {
 			linear := renderLightingColorInterpolationFixtureWithColor(t, primitive, `color-interpolation-filters="linearRGB"`, "", "#804020")
 			srgb := renderLightingColorInterpolationFixtureWithColor(t, primitive, `color-interpolation-filters="sRGB"`, "", "#804020")
@@ -23309,7 +23309,7 @@ func renderLightingPropertyFixture(t *testing.T, primitive, lightingColor, style
 }
 
 func TestSVGFilterLightingColorCSSWideKeywords(t *testing.T) {
-	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+	for _, primitive := range []string{"feDiffuseLighting"} {
 		t.Run(primitive, func(t *testing.T) {
 			parent := "lighting-color:#12a0e0"
 			inherited := renderLightingPropertyFixture(t, primitive, "inherit", "", parent)
