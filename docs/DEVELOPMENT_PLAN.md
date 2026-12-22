@@ -2646,3 +2646,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 受本机 Go $WORK 临时卷空间不足影响，未运行定向或全量测试；解除空间阻塞后执行 go test -p 1 ./... -count=1 -v -timeout 10m。
 - **状态**：整数与浮点 objectBoundingBox 目标矩阵修复已提交；回归用例已提交但未运行；协议覆盖率不因静态检查或未执行测试而上调。
 - **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
+### DEV-206 — 缺少根包编译诊断的 build failed 汇总（2026-12-22）
+
+- [x] 确认目标分支为 main；当前 HEAD 为 5bcff933003c2646c9e2205eae3c9455ecbeab23。
+- [x] 核对 go.mod：模块为 github.com/jilieryuyi/go-svg，声明 Go 1.23.0；两个命令包均依赖根模块。
+- [x] 核对 cmd/pngdiff 与 cmd/svg2image 入口：未发现仅凭现有日志可确认的命令包独立编译错误。三个包同时 build failed，更需要先取得根包首条 compiler diagnostic。
+- [x] 将本次日志与既有磁盘错误区分：本次仅有三个包的 [build failed] 汇总，没有 compile:、undefined:、cannot use、文件行号或磁盘错误文本；不能据此断定仍是磁盘空间问题，也不能安全地猜测并修改源码。
+- [ ] 从失败机器重新运行并保留完整首个错误：go test . -run '^$' -count=1 2>&1；随后 go test ./cmd/pngdiff ./cmd/svg2image -run '^$' -count=1 2>&1。不要只复制最后的 FAIL 汇总。
+- [ ] 若首条诊断仍是磁盘写入失败，按 DEV-193/199/202 检查 GOTMPDIR、GOCACHE 与临时卷空间；若是源码诊断，按具体文件/行号修复并在同一模块现有测试文件中追加回归。
+- [ ] 完成编译诊断后再执行定向测试和全量测试；全量命令使用 go test -p 1 ./... -count=1 -v -timeout 10m，避免将 10s 包级 timeout 当作构建诊断。
+- **状态**：仓库/入口静态核查 100%；真实编译根因定位 0%（日志缺少首条诊断）；源码修复 0%；本地编译/测试运行 0%；SVG 协议覆盖率不变。不得将未运行测试标记为通过。
+- **下一步**：优先取得根包的第一条完整编译错误，再按证据修复；不删除测试、不降低断言、不新增分散的测试文件。
+- **CI**：按用户要求完全忽略，不查询、不引用、不作为开发或验收门槛。
