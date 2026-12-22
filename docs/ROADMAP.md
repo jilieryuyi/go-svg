@@ -2663,3 +2663,14 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 提交：`258a004bf3bd62eb626248c134151da912cd4f45`（加入资源判断）；`2ec3382e35d07fffcdbae1358d928a4b243f1d86`（修正 fallback 调用参数，保持原有 patterns 参数传递）。
 - `TestObjectBoundingBoxClipPathMapsUseInstanceBounds/symbol_viewBox_meet_aligned_to_minimum_y` 的 10 秒超时尚未定位。现有日志只显示测试超时，没有足够 goroutine 栈判断是该 case 的递归，还是包级 10 秒总时限临近时才进入该子测试。不要通过修改期望或提高默认超时掩盖问题；下一步需要单独运行该测试并保留完整栈，再检查 `nodeGeometryBoundsForUseInstance` 与 `nodeTransformWithContext` 的 viewBox 组合路径。
 - 状态：ClipPath 逻辑已提交、待测试；symbol viewBox 超时待定位；本轮未运行 Go 测试。
+
+
+## 2026-12-22 — DEV-083：嵌套 use / slice viewport 与 ClipPath 交集
+
+- 本轮复核 `TestTransformedReferencedSVGSliceOverflowIntersectsUseClipPath`、`TestNestedUseSliceOverflowIntersectsInnerAndOuterClipPaths`、`TestRotatedScaledNestedUseSliceClipPathsAcrossHorizontalAlignments` 三组测试和渲染路径。
+- 已确认当前实现中：`<use>` 的补充 x/y 平移在 use 实例矩阵中应用；引用的 `<svg>/<symbol>` viewport 再应用 viewBox/preserveAspectRatio 映射；viewport overflow 在子树完成后由 `compositeNestedSVGViewport` 与 ClipPath mask 分别执行；目标 clip 和后代 clip 在独立 layer/mask 中相交。
+- `compositeNestedSVGViewport` 当前遍历整个 destination bounds，并对每个像素做 4×4 supersampling。嵌套引用/多重 ClipPath 会重复扫描全画布；这是可确认的性能放大点，但尚不能证明它是视觉透明故障的根因。下一步可以安全优化为只遍历经 viewportTransform 映射后的 viewport AABB，并保留现有逐像素逆矩阵与 4×4 coverage 判定。
+- 两个像素失败的根因仍未完全确定；特别要分别核对 `clipTransform`（不含 viewBox 的物理 viewport frame）与 `nestedSVGViewportMatrix`（含 viewBox 的 user-space mapping）是否在嵌套 use 场景下采用了同一父坐标系。不要仅为使样本点变不透明而改矩阵顺序。
+- 10 秒超时堆栈被用户日志截断，当前仅能看到包级测试 alarm 正在执行 `xMidYMid` 子测试；不能据此断言存在无限递归。需独立运行该测试或提高隔离测试 timeout，取得完整 goroutine stack。
+- 状态：本轮未修改渲染算法、未运行 Go 测试；本项处于“已完成代码路径审查、根因待确认”。忽略 CI。
+- 下一步：先为 `compositeNestedSVGViewport` 增加 viewport AABB 限定扫描（不改变采样判定），并在同一 `engine_viewport_test.go` 文件中补充非零 bounds/旋转/缩放回归；再隔离定位两项透明像素故障。
