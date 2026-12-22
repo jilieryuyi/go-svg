@@ -2919,3 +2919,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Hardened the implementation by renaming the explicitly declared variable to `transformErr` and using that name for all transform-origin and matrix-composition error assignments/checks in `contentTransformForTile`. This removes any ambiguity about the intended variable scope.
 - Commit: `a03f5bbc465033ca74b494b71ae9a9567a14ab1c`.
 - Confirmed by re-fetching `main`: the declaration and all six relevant assignment/check sites are present in the same function. Go build/tests were not run; runtime validation pending. If the same diagnostics persist, compare the tested checkout's `git rev-parse HEAD` and `git show HEAD:pattern.go` with this commit because the reported lines do not match current `main`.
+
+
+## L2607 — Correct feImage fragment diagnostics and percent-data decoding cost (2026-12-22)
+
+- Invalid percent-decoded UTF-8 in same-document `feImage` fragments was collapsed by `svgNodeLocalFragmentReference` into an empty string, making malformed fragments indistinguishable from external/non-local references. Added `classifySVGNodeURIReference` to retain the URI classifier's invalid/local/external distinction; filter preflight now returns the required `invalid SVG feImage fragment reference` diagnostic for malformed escapes and invalid UTF-8 while preserving external-reference rejection.
+- Replaced percent-data decoding through `url.PathUnescape` plus a second string-to-byte copy with a bounded direct byte decoder. It preserves binary bytes and literal plus signs, validates each escape, and allocates only the decoded output buffer.
+- Optimized the existing large percent-encoded byte-limit test fixture: the previous per-byte `fmt.Fprintf` formatter was replaced with a single pre-sized byte slice and hex lookup table. This removes substantial test-fixture formatting overhead without weakening the exact-limit assertions.
+- Commits: `0616b70368c382ee6e91261811c94150f5f8bb69` (URI classification), `f627a955809f917dd924a8201ed29b56986e90a2` and `0b71882cfe2351b4733df2d666e16eefcef45b8b` (filter validation/decoder/import cleanup), `4b0e368a2beed1a1bf60d9259dfba22815264ba6` (test fixture).
+- Status: implementation and test fixture updated on `main`; awaiting Go runtime validation. No Go build/test was run in this environment, and no passing result is claimed. The 10-second suite timeout may still expose additional slow tests after this fixture is accelerated.
