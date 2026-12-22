@@ -538,7 +538,15 @@ func computedGradientTransform(n *svgNode, depth int, fallbacks []cssCustomPrope
 	}
 	value, found := styleProperty(n, "transform")
 	if !found {
-		return identity(), false
+		// gradientTransform is the SVG host-attribute spelling of the
+		// transform property. Some SVG 1.1 parsing paths do not expose it
+		// through the CSS presentation-hint cascade; retain the resource
+		// attribute as the fallback while still allowing any winning CSS
+		// transform declaration returned by styleProperty to take precedence.
+		value, found = n.attrs["gradientTransform"]
+		if !found {
+			return identity(), false
+		}
 	}
 	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
 	if !valid {
