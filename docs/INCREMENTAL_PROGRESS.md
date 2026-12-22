@@ -4550,3 +4550,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `engine.go`: added transparent-pixel fast paths before 4x4 supersampling in nested viewport compositing and Mask coverage. Sampling density is unchanged.
 - Commits: `46a737fe838499abfe982a0ed1edcf738dc52b19`, `11c4d608f81fe928f5e588060a486cdf028c45ca`.
 - Validation: no local Go test execution in this session. The named failures are not marked resolved; 1-pixel slice edge mismatch and filter composition timeout remain open pending reproduction. CI ignored as instructed.
+
+
+## 2026-12-22 — feConvolveMatrix correctness and work-budget preflight
+
+- Fixed unit-length affine axis composition: Y-axis displacement now uses matrix `(c,d)` rather than incorrectly reading `(a,b)`.
+- Removed duplicate 180-degree kernel rotation in filter dispatch; convolution execution helpers already reverse coefficient indexing.
+- Moved convolution work reservation before implicit-grid allocations/color conversion and before explicit lattice allocations/resampling.
+- Commit: `cafa4ec56931f8dab49554902ea8163e10d85a39`.
+- Validation not run in this session. Direct 2D, non-square render, and cumulative-work regression tests remain pending; CI ignored by instruction.
