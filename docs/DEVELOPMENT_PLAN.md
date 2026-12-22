@@ -2705,3 +2705,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 执行全量测试：`go test -p 1 ./... -count=1 -v -timeout 10m`。之前 `-timeout 10s` 是整个测试二进制的总超时，对当前大型回归套件过短；不能把超时堆栈误判为单个子测试死锁。
 - **状态**：规范公式核对 100%；CSS 继承实现修复 100%；频率测试期望校正 100%；定向测试运行 0%；全量测试运行 0%；SVG 协议整体覆盖率不因未执行测试而上调。
 - **CI**：完全忽略，不查询、不引用、不作为门槛。
+
+### DEV-212 — 修复 feDropShadow flood 属性适用性并校正半透明像素断言（2026-12-22）
+
+- [x] 定位 `feDropShadow flood-color` 回退为黑色的原因：`svg11PropertyAppliesTo` 已允许 CSS 属性，但 XML presentation attribute 仍被 SVG 1.1 Appendix M.2 共享元素白名单拦截；Filter Effects Level 1 的 feDropShadow 扩展未同步到该入口。
+- [x] 在 `svgPresentationAttributeApplies` 中为 `feDropShadow` 的 `flood-color`/`flood-opacity` 增加明确适用性分支，保持其他 SVG 1.1 属性白名单不变。
+- [x] 修正 `TestSVGFilterFloodCreatesConfiguredColorAndOpacity` 的像素取值方式：`image.RGBA`/`RGBAAt` 返回预乘 alpha 分量，半透明绿色的 G=128、A=128 是正确存储值；断言改为经 `color.NRGBAModel` 转换后检查直通颜色分量和 alpha，避免把预乘表示误判为颜色变暗。
+- [ ] 执行定向测试：`go test . -run 'TestSVGFilterFloodPropertiesUseCSSInvalidValueFallbackAndClamping|TestSVGFilterFloodCreatesConfiguredColorAndOpacity' -count=1 -v -timeout 2m`。
+- [ ] 对 `TestSVGFilterRejectsOverDepthMixedReferencesDuringRender` 单独执行 `go test . -run '^TestSVGFilterRejectsOverDepthMixedReferencesDuringRender$' -count=1 -v -timeout 2m`，收集完整堆栈；当前仅有 `-timeout 10s` 截断堆栈，不能证明存在递归死锁。若 2m 仍超时，按完整 goroutine 栈定位混合 use/feImage 深度校验路径。
+- [ ] 定向通过后执行 `go test -p 1 ./... -count=1 -v -timeout 10m`。
+- **状态**：根因定位 100%；feDropShadow 适用性修复 100%；像素断言修正 100%；定向测试运行 0%；深度测试诊断 0%；全量测试 0%；协议覆盖率不提前上调。
+- **CI**：完全忽略，不查询、不引用、不作为门槛。
