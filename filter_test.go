@@ -59752,7 +59752,9 @@ func TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext(t *testing.T) {
 
 func TestSVGFilterFeImageSymbolOverflowCascadePrecedence(t *testing.T) {
 	cases := []struct {
-		name, style, attrs, want string
+		name, style string
+		attrs map[string]string
+		want string
 	}{
 		{name: "stylesheet overrides presentation attribute", style: `svg#inner { overflow: visible; }`, attrs: map[string]string{"overflow": "hidden"}, want: "visible"},
 		{name: "higher specificity wins despite later lower-specificity rule", style: `symbol#source > svg#inner { overflow: hidden; } svg { overflow: visible; }`, want: "hidden"},
