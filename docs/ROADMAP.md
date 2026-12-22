@@ -3466,3 +3466,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - **当前证据：** 用户提供的堆栈被截断，仅显示 testing alarm 与子测试名称，未显示活动渲染栈。该子测试会执行红/蓝两次独立 Render，画布为 12×10，使用单个 SpotLight。
 - **下一步：** 独立运行 `go test -run '^TestSVGFilterPointAndSpotLightingUseAlphaAsHeightNotRGB/feSpotLight/SourceAlpha$' -count=1 -v -timeout 120s`。若仍超时，提供完整 goroutine 堆栈；若独立通过，视为全包 10 秒 deadline 累计耗时，避免无证据修改 SpotLight 算法。
 - **状态：** 根因未证实；生产代码不改；等待独立执行数据。CI/Actions 忽略。
+
+
+## DEV-220 — Pattern Lighting + Clip/Mask 测试比较区域修正（2026-12-22）
+
+- **用户验收结果：** 独立命令在 0.04s 内结束，不再超时；失败变为明确像素断言：`TestSVGLightingPatternPaintHolesComposeWithClipAndMasks/feDiffuseLighting/fill-pattern-alpha-mask` 的 FillPaint 输出与 SourceGraphic 全图不同。该证据排除了此子用例本身存在 120s 级卡死的假设。
+- **根因分析：** 现有测试对 16×12 整张 filter region 做字节级相等比较。FillPaint/StrokePaint 是独立 paint-source built-in，SourceGraphic 则受目标几何覆盖约束；整张 filter region 的几何外像素不具备等价前提。clip/mask/transform 的目标是验证目标绘制区域内 pattern alpha holes 的组合行为，而不是要求 paint-source 输入在几何外也与 SourceGraphic 一致。
+- **调整：** 在现有 `filter_test.go` 为四种 clip/mask/transform fixture 增加各自明确的目标比较矩形；仅比较目标几何/描边覆盖范围内的 RGBA 像素，并保留 feDiffuseLighting 与 feSpecularLighting 两类覆盖。没有新增测试文件，没有修改生产渲染器。
+- **提交：** `9fe364d702c212f8fd1f9b282948541a0e34e198`（test: scope pattern lighting alpha comparison to target bounds）。
+- **状态：** 测试比较范围修正已提交；本环境未运行 gofmt/build/test，仍需用户重新执行同一条 120s 定向命令验收。DEV-217 的“超时”诊断结论更新为“定向执行快速完成，实际为测试 oracle 比较范围错误”；生产性能根因未发现。CI/Actions 忽略。
+- **下一步：** 若目标矩形内部仍出现像素差异，需报告首个差异坐标及 got/want RGBA；继续检查 pattern alpha、clip/mask 输出合成与 Lighting height field，不再扩大或缩小比较区域来掩盖内部差异。
