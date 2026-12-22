@@ -4275,3 +4275,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - SVG 2 原有 CSS 几何属性级联测试保留，确保新限制只作用于 SVG 1.1。
 - 当前代码提交：`7308cb4a`（版本边界）、`38fe7d1e`（适用范围回归）、`9f162d14`（命名空间测试修正）、`a516f06c`（circle/ellipse 渲染级回归）。均在 main。
 - CI：之前 #19313 及本轮 #19314/#19315 在后续 push 后被取消；最新提交的工作流需继续观察，尚无 Test/Vet 成功证据。不能据此宣称测试通过。
+
+
+## 2026-12-22 — DEV-061：line 几何属性的 SVG 1.1 / SVG 2 版本边界
+
+- 在 `engine.go` 发现 `svgLineEndpoints` 已统一调用 `svgGeometryProperty`，但 x1/y1/x2/y2 未进入几何属性键集合、CSS 适用范围和 XML 几何属性适用范围，导致 SVG 1.1 版本隔离漏掉 line 端点，同时 SVG 2 CSS Geometry Properties 支持不完整。
+- 修复：将 x1/y1/x2/y2 纳入统一解析；CSS 几何属性仅对 SVG `line` 元素生效；SVG 1.1 使用 XML 端点属性，不接受 CSS 同名属性覆盖。
+- 在既有 `svg2image_test.go` 的几何属性版本测试组中补充四个端点的适用性矩阵、SVG 1.1 CSS 不覆盖 XML 的像素等价测试，以及 SVG 2 CSS 覆盖 XML 的像素等价测试。未新增测试文件。
+- 提交：实现 `e4c1640aca47c60f1792c785d39448558e3712cb`；测试 `3f08d8eca41791b2407de50eb6ba4e404a30a79c`。
+- 完成状态：实现 100%；测试编写 100%；运行验证及规范/独立渲染器验收尚未评估。本轮不提升全局协议覆盖率，也不宣称 SVG 协议整体完成。
+- 下一步：继续审计 SVG 2 Geometry Properties 在各元素上的适用范围、解析、百分比/参考盒和 CSS-wide 级联语义；随后补齐 SVG 1.1 line 端点 XML 属性的词法与 used-value 规则。
