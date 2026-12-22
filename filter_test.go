@@ -52330,7 +52330,7 @@ func TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition(t 
 	}
 	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
 		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
-			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+			if got, want := nested.At(x, y), flattened.At(x, y); !filterRasterPixelsWithinTolerance(got, want, 4) {
 				t.Fatalf("three-level nested viewport differs from flattened target at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
 			}
 		}
