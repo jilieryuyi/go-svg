@@ -1394,3 +1394,26 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run the full Go suite with a realistic global timeout when local Go execution is available.
 
 CI is fully ignored and is not a validation gate.
+
+
+## DEV-079 — feImage host custom-property context and degenerate named tile-region preservation (2026-12-22)
+
+### Reported failures
+- `TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext/host_custom_property_red`: a referenced Symbol descendant resolved a custom property from its original DOM ancestor rather than the `feImage` host chain.
+- `TestSVGFilterRasterInvocationPreservesEmptyDeclaredTileRegion`: a zero-width named primitive region was collapsed to the zero rectangle at the origin, losing its declared x/y coordinate and non-zero height.
+- `TestSVGConvolveMatrixFilterAndPrimitiveRegionsClipIndependently`: the supplied output only shows this small test starting as the package-wide 10-second alarm fires; it does not establish a convolution loop or a deterministic standalone timeout.
+
+### Root cause and changes
+- Same-document `feImage` rendered the target with `styleFor(p, parent)`, but did not install the custom-property fallback scope used by `<use>`. The referenced subtree therefore walked its original DOM ancestry and could see an unrelated wrapper's `--symbol-fill: blue` before the host's `--symbol-fill: red`.
+- Install a nearest-first `cssCustomPropertyScope` for the feImage host. Lookup within the referenced instance stops at the referenced root, then falls back to the host `feImage` and its ancestors. Preserve any enclosing fallback scopes and host boundary.
+- `floatBoundsOutwardRectUnclipped` previously rejected equality on either axis and returned `image.Rectangle{}`. It now accepts degenerate axes, rounds non-degenerate axes outward, and preserves the floored coordinate on an axis whose declared extent is zero. This keeps named `feTile` input-region metadata stable even when the rectangle is empty.
+- Do not alter convolution production code based solely on a package-wide timeout. Isolate the exact convolution test before profiling or changing its kernel.
+
+### Acceptance
+- [x] Apply feImage host custom-property fallback semantics to same-document referenced Symbol/SVG content.
+- [x] Preserve zero-width and zero-height declared region coordinates in raster metadata.
+- [ ] Run the host custom-property Symbol test and empty named tile-region test independently.
+- [ ] Run the convolution filter/primitive clipping test independently with a 60-second timeout.
+- [ ] Run the full suite with a realistic package timeout when local Go execution is available.
+
+CI is fully ignored and is not a validation gate.
