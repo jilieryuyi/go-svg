@@ -2185,3 +2185,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - 六层测试的 -timeout 10s 堆栈仍不能证明该测试单独耗时超过 10 秒；本次优化降低多层 viewport 内部像素的重复逆矩阵采样开销，但尚未实测性能。
 - 验证：仅完成源码静态检查与 GitHub main 分支提交；当前环境没有可用的本地 Go 执行工具，本轮未运行 go test，也未读取或检查 CI。后续必须运行三个单测（建议独立 -timeout 60s）及用户指定的全量命令，确认容差与性能优化有效。
 - 状态：代码与测试调整已提交；运行时验证待完成。
+
+
+## DEV-105 — BackgroundAlpha filterRes 与 feImage Symbol overflow 回归（2026-12-22）
+
+- `TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap` 原先把 8×5 filter region 与 2,1 到 6,4 的 enable-background capture region 混用。BackgroundAlpha 必须先按设备像素 backdrop 在 filterRes 网格采样；而对照 feFlood 则在另一个空间范围内生成高度图，两个输入在低分辨率网格边缘不具备同一采样域。将 filter region、feDiffuseLighting primitive region、feFlood height-map 和 enable-background new region 统一到 userSpace 的 x=2,y=1,width=4,height=3，filterRes 保持 4×3，使两条路径比较同一网格区域。
+- `TestSVGFilterFeImageSymbolCSSOverflowSelectorMatchesPresentationAttribute` 的 CSS 版本 Symbol viewBox 为 2×1，显式 overflow 版本为 2×2；在比较 overflow 行为前，viewport aspect ratio 不一致，导致 CSS 与显式属性渲染结果不具可比性。统一两者 viewBox 为 2×2，保留样式表 selector 与 presentation attribute 的实际比较。
+- `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` 仍保留三次 Render（两次 anisotropic 检查确定性，一次 unit KUL 检查采样差异）。包级 `-timeout 10s` 的报告无法测量该测试独立耗时；不得仅据 0s 堆栈修改算法或删掉确定性断言。需独立 `-run` 并设置较长 timeout 验证。
+- 本轮只修改测试夹具，没有修改 BackgroundAlpha、CSS cascade 或 ConvolveMatrix 生产实现。验证仅静态审查，未运行 Go tests，CI 忽略。
+- 状态：两个不等价对照夹具已校准；ConvolveMatrix 独立性能验证待完成。
