@@ -11905,7 +11905,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// Only pixels intersecting the transformed mask region can contribute to
 		// the final composite. Restrict coverage work to this clipped rectangle;
 		// mask content outside it is intentionally ignored rather than cleared.
-		for yy:=region.Min.Y;yy<region.Max.Y;yy++ {for xx:=region.Min.X;xx<region.Max.X;xx++ {i:=maskLayer.PixOffset(xx,yy);coverage:=0.0;const samples=4;for sy:=0;sy<samples;sy++{for sx:=0;sx<samples;sx++{u,v,ok:=regionInverse.point(regionMatrix,float64(xx)+(float64(sx)+0.5)/samples,float64(yy)+(float64(sy)+0.5)/samples);if ok&&u>=0&&u<1&&v>=0&&v<1{coverage++}}};coverage/=samples*samples;if coverage==0{maskLayer.Pix[i+3]=0;continue};a:=float64(maskLayer.Pix[i+3])/255*coverage;if maskType=="luminance" && a>0 {r:=float64(maskLayer.Pix[i])*255/float64(maskLayer.Pix[i+3])/255;g:=float64(maskLayer.Pix[i+1])*255/float64(maskLayer.Pix[i+3])/255;b:=float64(maskLayer.Pix[i+2])*255/float64(maskLayer.Pix[i+3])/255;linear:=func(v float64) float64 {if v<=0.04045{return v/12.92};return math.Pow((v+0.055)/1.055,2.4)}; a*=0.2126*linear(r)+0.7152*linear(g)+0.0722*linear(b)};maskLayer.Pix[i+3]=uint8(math.Max(0,math.Min(255,a*255+0.5)))}}
+		for yy:=region.Min.Y;yy<region.Max.Y;yy++ {for xx:=region.Min.X;xx<region.Max.X;xx++ {i:=maskLayer.PixOffset(xx,yy);if maskLayer.Pix[i+3]==0 {continue};coverage:=0.0;const samples=4;for sy:=0;sy<samples;sy++{for sx:=0;sx<samples;sx++{u,v,ok:=regionInverse.point(regionMatrix,float64(xx)+(float64(sx)+0.5)/samples,float64(yy)+(float64(sy)+0.5)/samples);if ok&&u>=0&&u<1&&v>=0&&v<1{coverage++}}};coverage/=samples*samples;if coverage==0{maskLayer.Pix[i+3]=0;continue};a:=float64(maskLayer.Pix[i+3])/255*coverage;if maskType=="luminance" && a>0 {r:=float64(maskLayer.Pix[i])*255/float64(maskLayer.Pix[i+3])/255;g:=float64(maskLayer.Pix[i+1])*255/float64(maskLayer.Pix[i+3])/255;b:=float64(maskLayer.Pix[i+2])*255/float64(maskLayer.Pix[i+3])/255;linear:=func(v float64) float64 {if v<=0.04045{return v/12.92};return math.Pow((v+0.055)/1.055,2.4)}; a*=0.2126*linear(r)+0.7152*linear(g)+0.0722*linear(b)};maskLayer.Pix[i+3]=uint8(math.Max(0,math.Min(255,a*255+0.5)))}}
 		for yy:=region.Min.Y;yy<region.Max.Y;yy++ {for xx:=region.Min.X;xx<region.Max.X;xx++ {i:=layer.PixOffset(xx,yy);mi:=maskLayer.PixOffset(xx,yy);a:=uint32(maskLayer.Pix[mi+3]);layer.Pix[i]=uint8(uint32(layer.Pix[i])*a/255);layer.Pix[i+1]=uint8(uint32(layer.Pix[i+1])*a/255);layer.Pix[i+2]=uint8(uint32(layer.Pix[i+2])*a/255);layer.Pix[i+3]=uint8(uint32(layer.Pix[i+3])*a/255);srcA:=layer.Pix[i+3];if srcA==0{continue};src:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(srcA))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(srcA))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(srcA))),A:srcA};blend(dst,xx,yy,src)}}
 		return nil
 	}
@@ -11999,6 +11999,13 @@ func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, 
 	const sampleCount = samplesPerAxis * samplesPerAxis
 	for py:=bounds.Min.Y; py<bounds.Max.Y; py++ {
 		for px:=bounds.Min.X; px<bounds.Max.X; px++ {
+			i := layer.PixOffset(px, py)
+			a := layer.Pix[i+3]
+			// Most pixels in a full-frame intermediate are transparent. Avoid
+			// sixteen inverse-transform samples for pixels that cannot contribute.
+			if a == 0 {
+				continue
+			}
 			covered := 0
 			for sy := 0; sy < samplesPerAxis; sy++ {
 				for sx := 0; sx < samplesPerAxis; sx++ {
@@ -12011,7 +12018,6 @@ func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, 
 				}
 			}
 			if covered == 0 { continue }
-			i:=layer.PixOffset(px,py); a:=layer.Pix[i+3]; if a==0 { continue }
 			coverage := float64(covered) / float64(sampleCount)
 			c:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(a))),A:uint8(float64(a)*opacity*coverage+0.5)}
 			blend(dst,px,py,c)
