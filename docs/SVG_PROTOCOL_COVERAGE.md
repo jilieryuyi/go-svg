@@ -17482,4 +17482,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Traced `renderNode` into `applySVGFilter`: filter evaluation starts before the target's own transform; SourceGraphic is rendered from a clone through ordinary `renderNode`, preserving the single application of the target transform. Filter-region and userSpaceOnUse paint-server calculations resolve the target mapping separately.
 - Nested `<svg>` filter mapping already composes its viewport/viewBox transform; the target-matrix helper avoids adding the ordinary `<svg>` transform again. With filterRes, SourceGraphic is rendered in device space before materialization into the invocation raster.
-- No evidenced duplicate or missing target CTM was found. No production change or coverage increase is claimed. Local tests remain unexecuted due to `$WORK` disk exhaustion.
+- No evidenced duplicate or missing target CTM was found. No production change or coverage increase is claimed. Local tests remain unexecuted due to `$WORK` disk exhaustion. 
+## DEV-204 — Float primitive-region target matrix parity
+
+- Fixed a real integer/float resolver mismatch for primitiveUnits=userSpaceOnUse. The integer path used svgFilterUserSpaceTargetMatrix, while the float path appended nodeTransform(target) unconditionally. That could repeat a nested svg transform already included by the caller matrix and bypass context-aware target transform resolution.
+- The float resolver now uses the shared target-matrix helper for user-space units; object-bounding-box composition remains aligned with the integer path.
+- Added a nested-SVG regression case to the existing filter_test.go; no new test file was created. The test has been committed but not executed because the local Go temporary build volume is full. No test pass or measured coverage increase is claimed.
