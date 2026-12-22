@@ -1256,3 +1256,18 @@ The same three failures have been reported again after the earlier DEV-067/069 f
 - [ ] Execute focused foreignObject tests on a local Go toolchain.
 - [ ] Execute isolated alternating-reference test and full suite with corrected timeout.
 - Runtime test status remains pending; no test pass is claimed. CI remains fully ignored.
+
+
+## DEV-072 — Nested SVG effect-region isolation and filter source preflight (2026-12-22)
+
+### Reported failures
+- `TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions/mask`: adding only out-of-viewport child paint changes the mask result.
+- `TestAncestorFilterFailureUnwindsNestedSVGViewportSurfaceAndScope`: a synthetic namespace-less foreignObject nested below an SVG/group is not surfaced as the expected unsupported-element error when an ancestor Filter is present.
+- `TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter`: the package-wide `-timeout 10s` alarm fired while this test was reported as running at 0s; isolate before treating it as a test-local hang.
+
+### Investigation and implementation plan
+- [ ] Trace Mask's region-sized source surfaces when the target subtree establishes nested SVG viewports; preserve viewport clipping and effect-region semantics without prematurely cropping source pixels.
+- [ ] Ensure a Filter that consumes SourceGraphic validates renderable descendants before an empty/invalid geometry region can short-circuit rendering. Respect display:none, resource roots, and foreign namespaces.
+- [ ] Add regressions in existing `engine_viewport_test.go`; do not create a new test file for these related viewport/effect cases.
+- [ ] Review the CSS viewBox transform + ancestor Filter test independently; use a 30-second isolated test and a 2-minute package timeout.
+- Runtime tests remain pending until executed on a local Go toolchain. CI is ignored and must not be queried or used as a gate.
