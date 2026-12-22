@@ -17515,3 +17515,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - CSS nonzero unitless values and unknown units are invalid before cascade; unitless zero remains valid. Negative coordinate values remain valid. XML presentation attributes retain their SVG-specific unitless-number behavior.
 - Regression inventory: grammar table plus rendered equivalence for invalid CSS cx, cy, x1, and y2 declarations against the corresponding XML-attribute-only rendering. Tests are grouped in the existing svg2image_test.go.
 - Evidence state: implementation and tests authored; local execution and independent-renderer comparison not performed in this increment. Not accepted yet.
+
+
+## DEV-230 — Lighting kernelUnitLength numeric-domain audit（2026-12-23）
+
+- `parseSVGFilterLightingKernelUnitLength` currently rejects positive finite X/Y values above 1e6 through `maxSVGFilterLightCoordinate`. The current evidence identifies this as an implementation restriction, not a normative SVG 1.1 upper bound.
+- Acceptance remains open until the SVG 1.1 / Filter Effects edition wording and the downstream affine sampling-lattice / temporary-pixel safety behavior are reviewed together. Do not count the parser's existing positive-value tests as coverage of the unbounded normative domain.
+- No implementation or regression test changed in this checkpoint; no local execution or coverage increase is claimed. Related tests must remain grouped in `filter_test.go`. CI is ignored.
