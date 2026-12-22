@@ -4784,3 +4784,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added a conservative fast preflight for plain direct use-to-use chains that would exceed the combined use/ClipPath reference limit. It avoids expensive recursive instance transform work before returning `ErrDocumentTooComplex`; cycles and styled/conditional nodes continue through the ordinary renderer. Same engine commit.
 - Updated only the existing StrokePaint case in `filter_test.go` to declare a userSpaceOnUse filter region covering the viewport. Its previous pixel was outside the default objectBoundingBox filter region because the stroke exceeded the fill geometry bounds; this case now isolates Paint built-in lookup from region clipping. Commit: `91ceb68a10b8631710023d5d0c38bd952c5b270e`.
 - Go build/tests were not executed. Awaiting local runtime validation; CI results remain non-blocking per project instructions.
+
+
+## 2026-12-22 — DEV-086：保留 feTile 命名结果的退化声明区域
+
+- 失败：`TestSVGFilterRasterInvocationPreservesEmptyDeclaredTileRegion` 中，零宽声明区域 `(4,2)-(4,6)` 被转换成无效的空 `floatBounds`，随后命名结果的 tile 区域退化为原点零矩形。
+- 根因：`commitPrimitiveWithDeclaredRegion` 复用了 `floatBoundsFromRect`；该 helper 面向普通栅格区域，按 `image.Rectangle.Empty()` 丢弃空矩形，因此不能用于保存 SVG 声明区域。声明区域与裁剪后的 CURRENT 栅格区域必须分别建模。
+- 修复：该提交路径现在直接构造 `valid=true` 的声明几何，即使宽或高为零也保留原始 min/max 坐标；CURRENT 仍使用裁剪后的空栅格区域，透明输出语义不变。
+- 提交：`9194fa8798280890cebdca9ff044d344335b111f`。
+- 验证：未执行 Go 测试；此项为“代码已提交、运行时待验证”，不宣称测试通过。CI 结果忽略。
+- 后续：隔离验证该回归及相邻 feTile 命名输入测试；继续定位 feImage Symbol host custom-property 继承与 affine kernelUnitLength 的超时。
