@@ -61,3 +61,8 @@ Last updated: 2026-12-22
 - Recommended local isolation: `go test . -count=1 -run '^TestAlternatingSVGReferenceChainUsesSharedDepthLimit$' -timeout 30s`; then full suite `go test ./... -count=1 -timeout 2m`.
 - Local execution is not available in this environment. No test-pass claim is made. CI is completely ignored as requested.
 - Plan entry: DEV-069 in `docs/DEVELOPMENT_PLAN.md`.
+
+
+### DEV-069 latest-main reconciliation
+- Additional relevant commits verified: `cbe8368` preserves the depth-limit cause even when contextual Pattern's initial tile-context validation fails; `b0b3833` keeps generic Pattern failure accounting neutral; `703af67` reduces the alternating reference fixture to `maxSVGReferenceDepth/5 + 2` layers while retaining all five reference mechanisms per layer.
+- The code/test changes for all three reported categories are now present in current main. This is a source-level reconciliation only; no local test execution was available, so runtime resolution remains unverified.
