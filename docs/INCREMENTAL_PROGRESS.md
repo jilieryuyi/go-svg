@@ -5224,3 +5224,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 用户仍遇到 `got int` / `tc.want int64` 不匹配。当前 main 文件曾显示 `want int`，说明报错工作副本与远程 main 存在版本差异。
 - 为消除该断言对字段声明类型的耦合，改为 `int64(got) != int64(tc.want)`；两种 int 声明均可编译，数值断言语义不变。
 - 提交：`8df2a8321b0db038fd8aa70058b44642436a3932`。未执行 Go 测试；CI 忽略。
+
+## 2026-12-22 — DEV-179：primitiveUnits 默认值夹具修复与卷积问题分诊
+
+- `TestConvolvePrimitiveUnitMatrixSkipsBoundsForUserSpaceUnits` 原测试将 `primitiveUnits=""` 当作默认值。属性缺省才会触发 SVG 默认 `userSpaceOnUse`；显式空值应由解析器拒绝。已改为一组属性缺省用例和一组显式 `userSpaceOnUse` 用例。
+- `TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes`：已跟踪执行链至 `convolvePrimitiveUnitMatrix` → `svgFilterRasterMatrix` → sampling lattice → input resample/convolution/output resample；透明输出问题尚未定位，暂不修改生产算法。
+- `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`：用例本身只渲染小尺寸 32×24，但用户给出的 panic 堆栈截断在测试框架层，缺少超时 goroutine 的实际执行栈，无法安全判断死锁/循环位置。
+- 提醒：`go test -timeout 10s` 设置的是测试二进制整体运行时限，不是单个测试的独立时限；需单独运行该测试并提高总时限以区分性能问题和真实循环。
+- 提交：`e3e26ac95ebeda59a4553d956820b467b8e86f3a`。未运行 Go 测试；CI 忽略；协议覆盖率不变。
