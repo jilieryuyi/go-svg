@@ -12492,7 +12492,7 @@ func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFont
 		// CSS absolute lengths are defined relative to the 96dpi CSS pixel.
 		{"rem", rootFontSize}, {"em", fontSize}, {"ex", svgExLengthScale(fontSize, xHeight)},
 		{"in", 96}, {"cm", 96 / 2.54}, {"mm", 96 / 25.4},
-		{"q", 96 / 101.6}, {"pt", 96 / 72}, {"pc", 16}, {"px", 1},
+		{"q", 96 / 101.6}, {"pt", 96.0 / 72.0}, {"pc", 16}, {"px", 1},
 	} {
 		if strings.HasSuffix(raw, unit.suffix) {
 			value, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw, unit.suffix)), 64)
@@ -12941,7 +12941,10 @@ func svgViewportNormalizedDiagonal(width, height float64) float64 {
 }
 
 func nestedSVGLength(raw string, fallback, reference float64) float64 {
-	return nestedSVGLengthWithFont(raw, fallback, reference, 16, 16)
+	// Preserve the legacy helper contract: font-relative units require an
+	// explicit font context and therefore fall back here. Production viewport
+	// resolution uses nestedSVGLengthWithFont with the computed font sizes.
+	return nestedSVGLengthWithFont(raw, fallback, reference, math.NaN(), math.NaN())
 }
 
 // validUseViewportDimensionOverride reports whether a use-level dimension is
