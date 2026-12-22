@@ -885,6 +885,34 @@ func TestPatternContextCacheFailedBuildRollsBackReservation(t *testing.T) {
 	}
 }
 
+func TestPatternContextCacheAllocationFailurePreservesConcreteCause(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	key := patternContextKey{definitionID: "allocation-failure"}
+	// Exceed the temporary surface cap without allocating backing memory.
+	bounds := image.Rect(0, 0, maxTemporarySurfacePixels+1, 1)
+
+	if _, ok := cache.getOrBuild(key, bounds, budget, nil); ok {
+		t.Fatal("cache unexpectedly allocated an over-budget Pattern tile")
+	}
+	if !errors.Is(budget.patternContextFailureErr, ErrTemporaryPixelLimit) {
+		t.Fatalf("allocation failure cause = %v, want ErrTemporaryPixelLimit", budget.patternContextFailureErr)
+	}
+	if budget.patternContextFailureErrGeneration != budget.patternContextFailureGeneration+1 {
+		t.Fatalf("allocation failure generation = %d, current=%d; want next generation",
+			budget.patternContextFailureErrGeneration, budget.patternContextFailureGeneration)
+	}
+	budget.notePatternContextFailure()
+	if budget.patternContextFailureErrGeneration != budget.patternContextFailureGeneration {
+		t.Fatalf("cause generation=%d, failure generation=%d after notification",
+			budget.patternContextFailureErrGeneration, budget.patternContextFailureGeneration)
+	}
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("allocation failure retained resources: budget=%d cache=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
+	}
+}
+
 func TestPatternContextCacheEnforcesEntryLimit(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
 	cache := &patternContextCache{}
