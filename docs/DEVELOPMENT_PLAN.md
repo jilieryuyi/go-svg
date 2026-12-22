@@ -3113,3 +3113,12 @@ CI is fully ignored and is not a validation gate.
 - [x] This makes direct nested SVG and `<use>`-instantiated SVG represent equivalent viewport placement in the same matrix form, avoiding edge-sample discrepancies from applying translation on opposite sides of inverse mapping.
 - [ ] Run `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` and nested viewport clipping regressions; inspect the first differing pixel if any remains.
 - [ ] Run the two DEV-256 stylesheet sizing regressions and full package tests. No runtime validation is claimed in this pass. CI ignored.
+
+
+## DEV-258 — Unify `<use>` viewport override semantics in paint and bounds (2026-12-23)
+
+- [x] Updated `nodeGeometryBoundsForUseInstance` to use the same XML-only `svgUseViewportDimensionAttribute` helper as shadow-instance construction in the paint path. This keeps analytical bounds and rendered viewport sizing on one source of truth and prevents later CSS geometry-property changes from splitting the two paths.
+- [x] Kept physical viewport clipping in the transform frame produced by the SVG element transform (`clipTransform`) with its parent-user-space viewport origin. A trial using only the parent matrix was rejected because it would omit transforms on the referenced SVG element; no such behavior change remains.
+- [ ] Re-run the three reported regressions on exact main HEAD. DEV-258 is a consistency correction, not yet a verified explanation for the transparent pixels or percentage parity mismatch.
+- [ ] If stylesheet cases still render transparent, instrument `renderNodeContent` immediately before/after the referenced SVG child traversal and immediately before viewport compositing to distinguish an empty child layer from a clipping rejection. Keep diagnostics in `use_test.go`.
+- **Status:** code committed; Go tests could not be executed in this environment; no passing-test or coverage claim. CI ignored.
