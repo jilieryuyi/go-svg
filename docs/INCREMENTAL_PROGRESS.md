@@ -5613,3 +5613,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 
 - Tightened DEV-210: the identity fast path also requires integer raster-space translation, so fractional target/filter offsets retain the independent lattice and its phase rather than being incorrectly collapsed to the implicit raster grid.
+
+
+## 2026-12-22 — DEV-211：affine Lighting edge-support selection
+
+- Root cause: the local least-squares plane fit only ran when both ends of one lattice axis were outside (left && right || top && bottom). Under a rotated/sheared mapping, a single 3×3 neighborhood can be clipped by unrelated device edges while neither full lattice axis is outside; choosing an axis-aligned Sobel edge table then uses the wrong tap support.
+- Updated filter_lighting_geometry.go: for a transform with a non-zero off-diagonal component, any clipped 3×3 neighborhood uses the existing least-squares fit over its actual valid taps. Interior affine samples and axis-aligned edge tables remain unchanged.
+- Existing TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges remains the focused regression in filter_test.go.
+- Status: source change committed; gofmt/compile/targeted tests not run locally. Convolve anisotropic filterRes and affine timeout remain open. CI ignored.
