@@ -5011,3 +5011,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `displacementMapRGBAWithTransform` 的透明 Map 通道处理本轮未改动：透明像素 RGB 归零、Alpha 保留为 0，符合该测试意图；没有证据表明此处实现导致 72/120 差异。
 - 零 Alpha selector 一致性测试的 10 秒超时尚未有完整堆栈，不能归因于具体函数；本轮未执行本地 Go 测试。CI 忽略。
 - 计划状态：测试夹具根因修正 100%；聚焦运行验证 0%；零 Alpha 超时定位 0%。
+
+## 2026-12-22 — DEV-111：nested SVG 长度单位换算修正
+
+- `72pt` 返回 72 的根因是 Go 对常量表达式 `96 / 72` 执行整数除法，单位比例被折叠为 1。现改为 `96.0 / 72.0`，使 72pt 正确换算为 96 CSS px。
+- `nestedSVGLength` 是不带字体上下文的旧兼容入口，原先固定传入 16 导致 `1em`/`1rem` 被意外接受。现在传入 NaN 字体上下文，让相对单位回退到调用方 fallback；生产路径 `nestedSVGLengthWithFont` 仍按 computed font-size/root-font-size 解析相对单位。
+- 默认 viewport 测试的 10 秒 panic 只显示该测试在报警时正在运行，堆栈截断且命令设置的是整个测试进程的总时限。尚不能判定测试内部死锁；下一步应独立提高 timeout 验证。
+- 源码提交：`4d2b7d1`。本轮未执行 Go 测试，不宣称通过；CI 忽略。
+- 计划状态：长度单位代码修复 100%；定向运行验证 0%；默认 viewport 单测独立耗时确认 0%；全量测试验证 0%。
