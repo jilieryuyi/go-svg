@@ -7586,8 +7586,8 @@ func TestSVGBlendExplicitPrimitiveSubregionClipsResult(t *testing.T) {
 		for x := 0; x < 8; x++ {
 			got := img.RGBAAt(x, y)
 			if x >= 2 && x < 6 && y >= 1 && y < 3 {
-				if got.R > 15 || got.G > 15 || got.B < 240 || got.A < 240 {
-					t.Errorf("pixel inside feBlend subregion at (%d,%d) = %#v, want opaque blue", x, y, got)
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("pixel inside feBlend subregion at (%d,%d) = %#v, want opaque red (in is the source)", x, y, got)
 				}
 			} else if got.A != 0 {
 				t.Errorf("pixel outside feBlend subregion at (%d,%d) = %#v, want transparent", x, y, got)
@@ -7616,8 +7616,8 @@ func TestSVGBlendPrimitiveSubregionIsClippedToFilterRegion(t *testing.T) {
 		for x := 0; x < 8; x++ {
 			got := img.RGBAAt(x, y)
 			if x >= 2 && x < 6 && y >= 1 && y < 3 {
-				if got.R > 15 || got.G > 15 || got.B < 240 || got.A < 240 {
-					t.Errorf("pixel inside filter/primitive intersection at (%d,%d) = %#v, want opaque blue", x, y, got)
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("pixel inside filter/primitive intersection at (%d,%d) = %#v, want opaque red (in is the source)", x, y, got)
 				}
 			} else if got.A != 0 {
 				t.Errorf("pixel outside filter/primitive intersection at (%d,%d) = %#v, want transparent", x, y, got)
