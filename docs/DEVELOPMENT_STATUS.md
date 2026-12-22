@@ -844,3 +844,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Re-scanned the file: remaining uses of the untyped limit occur in struct-field, function-argument, assignment, or comparison contexts where the typed int64 operand/target supplies the correct type.
 - Code commit: `a74edb0953b8a0f35184b2125983d5ac14bffc85`.
 - Documentation plan updated in a separate commit. Go tests and vet were not run in this environment; this is a source-level compile fix, not a test-pass claim. CI ignored.
+
+
+## DEV-172 — Clip, EnableBackground, and Filter budget test type correction (2026-12-22)
+
+- Fixed test-only integer inference mismatches caused by `maxTemporarySurfacePixels` being an untyped constant while `temporarySurfaceBudget.usedPixels` is int64.
+- `clip_test.go`: converted the failing baseline declaration and all matching inferred baseline declarations to explicit int64 arithmetic.
+- `enable_background_test.go`: converted the inferred baseline declarations to explicit int64 arithmetic.
+- `filter_test.go`: converted inferred baseline/initialUsed declarations to int64 and direct budget expected values to int64, including the direct maximum-limit assertion.
+- Code commits: `d735b66fe110e35d22819fba7348f1e20ac680fd` (clip), `03b90672bfeab4dc7eb5c3c035f2cb9d0a1b6c01` (enable_background), `47879a4f88f788285210d19a53533e56c0259613` and `d420a03cc3c0bdc122ea952606f69de68556ad5b` (filter).
+- Static re-scan confirms no remaining inferred baseline/initialUsed declarations in these three files. Direct filter budget comparisons no longer infer an int expected value.
+- Go tests/vet were not run in this environment; this is not a test-pass claim. CI ignored.
