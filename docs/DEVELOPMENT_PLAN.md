@@ -1828,3 +1828,14 @@ CI is fully ignored and is not a validation gate.
 - `TestSVGConvolveMatrixObjectBoundingBoxKernelUnitLengthPrimitiveRegion`：测试只有 8×3 源图、2×1 kernel 与明确 kernelUnitLength。10s 报告是包级 `go test -timeout` 触发时用例刚开始（0s），没有证据证明单测内部循环失控。建议单独 `-run` 且 `-timeout 60s`，再以全量更长 timeout 验证。
 - 测试仍归并在 `filter_test.go`；未改生产算法、未新增测试文件。
 - 本会话没有本地 Go toolchain，未运行 go test/gofmt；CI 不查询、不使用。
+
+
+## DEV-133 — 统一 DisplacementMap 的 SourceGraphic / SourceAlpha 输入裁剪（2026-12-22）
+
+- [x] 对照 no-filterRes 与 filterRes 两条 SourceGraphic 建立路径，确认前者直接渲染到 invocation source surface 后未执行 filter-region clip，后者则在 device scratch materialize 前执行了 clip。
+- [x] 在 no-filterRes 路径的 SourceGraphic 渲染完成后调用 `clipFilterSurface(source, region)`，使两条路径对内建输入使用相同的 filter-region 裁剪语义；SourceAlpha 从已裁剪 SourceGraphic 派生，因而同步得到正确边界。
+- [x] 不修改 displacement 向量公式、双线性采样、channel selector 解码或测试期望值；不新增测试文件。
+- [ ] 定向运行 `TestSVGFilterDisplacementMapClipsSourceGraphicAtFilterRegionBoundary`、`TestSVGFilterDisplacementMapClipsSourceAlphaAtFilterRegionBoundary`、`TestSVGFilterDisplacementMapChannelSelectorsRespectMapSubregion`，并记录实际执行时间。
+- [ ] 对 selector 的 alpha 子测试独立运行；如 10 秒超时仍出现，使用 `-timeout 60s` 区分单测自身耗时与包级总时限，再据实际 profile/堆栈定位，不凭 0s 堆栈修改算法。
+- [ ] 执行 Filter/DisplacementMap 同组回归及完整本地测试（采用足以覆盖整包的 timeout）；CI 结果完全忽略。
+- 状态：生产修复已提交；本环境未执行 Go 测试，运行时验证待完成。
