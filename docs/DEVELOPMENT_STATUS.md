@@ -1428,3 +1428,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Production fix committed in `engine.go`: restore `clipBase = m` for `clipPathUnits=\"userSpaceOnUse\"` and the omitted default. Keep objectBoundingBox transform/bounds logic unchanged. The regular <use> paint path still applies host transform and x/y exactly once in `renderNodeContent`.
 - Commit: `122354c410325d2698b59676eff4f5b103cf458c`.
 - **Status:** root cause identified and production correction committed. Runtime test status is unverified because no local Go execution environment is available in this session. Do not mark the work item fully complete until the three reported tests, adjacent mixed-unit/non-commuting-transform tests, package tests, and full suite are run on this exact commit. CI ignored.
+
+
+### DEV-242 repeated failure report — 2026-12-23
+
+- The newly reported three failure signatures are byte-for-byte the same tests and pixel coordinates as the pre-fix report. The current `main` head is `be9b7ff83a1498b38b76def8106c32b90d874cb6`; its parent chain includes production fix `122354c410325d2698b59676eff4f5b103cf458c`. Current `engine.go` still contains the corrected `clipBase = m` branch for default/userSpaceOnUse.
+- No second speculative code change was made: the checked-in source no longer contains the transform/x-y composition that caused the reported double offset. The repeated output therefore cannot yet be attributed to the current source head; likely possibilities include a local checkout that has not pulled the main commit or a different source tree/build cache. This is not proven without the test runner's exact HEAD.
+- Next verification input: run `git rev-parse HEAD` and the three named tests on the same checkout; if HEAD is older than `122354c`, fast-forward/pull `main` before rerunning. If HEAD is current or newer and failures persist, capture the exact command output and proceed to instrument the clip mask and instance layer independently. No Go tests were executed in this session; do not mark DEV-242 verified. CI ignored.
