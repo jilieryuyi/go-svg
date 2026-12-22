@@ -6908,7 +6908,10 @@ func svg11PropertyAppliesTo(n *svgNode, key string) bool {
 		// pattern and marker for both properties.
 		return n.name == "svg" || n.name == "symbol" || n.name == "image" || n.name == "foreignObject" || n.name == "pattern" || n.name == "marker"
 	case "color-interpolation-filters":
-		return svgFilterPrimitiveElement(n.name)
+		// This property is inherited: declarations on SVG containers (including
+		// the root, groups, and defs ancestors) must participate in the cascade
+		// so filter primitives receive the computed value through inheritance.
+		return true
 	case "stop-color", "stop-opacity":
 		return n.name == "stop"
 	case "flood-color", "flood-opacity":
