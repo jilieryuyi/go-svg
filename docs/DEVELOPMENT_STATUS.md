@@ -1668,3 +1668,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] 使用与当前 `main` 完全一致的提交运行测试，单独隔离 `TestNestedUseInstancesRecomputeGradientStopsAtNearestHost`；在修改生产逻辑前检查 stop 的 custom-property 实际解析值及 scope 顺序。
 - [ ] 在同一提交上重跑 slice 与 viewport parity 测试；只有当前断言/输出仍失败时才继续修改。
 - **状态：** 本项仅完成诊断，没有修改生产代码或测试断言；当前未执行 Go 测试。CI 忽略。
+
+
+## DEV-266 — Nested Use Gradient stop scope acceptance (2026-12-23)
+- Current inspected main HEAD: `9ca3e90eb30c8b6713079e045b320b0d475991a5`.
+- Static review: the current nearest-host regression expects blue; the nested `slice` regression already uses the corrected balanced midpoint oracle. The older red-dominant failure text does not match the current test source.
+- Reviewed the custom-property fallback resolver, template-stop host redirection, computed stop color/currentColor path, and per-Use Gradient re-resolution entry point. No source change is justified without observing the exact runtime resolution stage.
+- Implementation: 0%; focused runtime validation: pending; protocol acceptance credit: 0%.
+- Next: run the nearest-host, explicit-inherit, external-definition-isolation, and multi-level href-chain tests against this exact SHA. If the nearest-host result remains wrong, log matched scope/host and resolved token in the existing Use/Gradient test group, then make the smallest shared resolver correction.
+- All tests remain grouped in existing `use_test.go` / `gradient_test.go`; CI is ignored.
