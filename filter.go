@@ -1852,6 +1852,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			paint = resolveStrokeSVGPaint(paintStyle, gradients, patterns)
 			paintOpacity = paintStyle.strokeOpacity
 		}
+		solidPaintInputs[name] = svgPaintIsSolid(paint)
 		if paint != nil {
 			failureGeneration := budget.patternContextFailureGeneration
 			for y := paintSurface.Bounds().Min.Y; y < paintSurface.Bounds().Max.Y; y++ {
