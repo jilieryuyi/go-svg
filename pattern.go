@@ -1365,6 +1365,11 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	// repeated IDs, but they must not be mistaken for an acyclic depth bound.
 	dependencyDepth := 0
 	depthLimited := make(map[string]bool)
+	depthLimitedAt := make(map[string]int)
+	markDepthLimited := func(id string) {
+		depthLimited[id] = true
+		depthLimitedAt[id] = dependencyDepth
+	}
 	patternDependencyDepth := make(map[string]int)
 	var activePatternDepthFrames []*int
 	recordDependencyDepth := func(depth int) {
@@ -1396,12 +1401,19 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		if node == nil || building[id] || len(patterns)+len(building) >= maxPatterns {
 			return nil
 		}
-		// A previous caller may have attempted this definition at a deeper
-		// stack and marked that attempt depth-limited. Re-evaluate it for the
-		// current caller instead of letting transient failure poison siblings.
-		delete(depthLimited, id)
+		// Re-evaluate a depth-limited definition only when this caller
+		// starts at a strictly shallower dependency depth. A repeated attempt
+		// at the same or deeper depth cannot succeed and would rescan the same
+		// long dependency suffix for every definition in document order.
+		if depthLimited[id] {
+			if dependencyDepth >= depthLimitedAt[id] {
+				return nil
+			}
+			delete(depthLimited, id)
+			delete(depthLimitedAt, id)
+		}
 		if !canEnterPatternDependencyDepth(dependencyDepth) {
-			depthLimited[id] = true
+			markDepthLimited(id)
 			return nil
 		}
 		dependencyDepth++
@@ -1424,7 +1436,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		useStack := make(map[string]bool)
 		var resolveDependencies func(*svgNode, []cssCustomPropertyScope)
 		resolveDependencies = func(n *svgNode, inheritedUseStyles []cssCustomPropertyScope) {
-			if n == nil {
+			if n == nil || depthLimited[id] {
 				return
 			}
 			// A use instance contributes the referenced element's subtree to
@@ -1440,7 +1452,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				if ref != "" && !useStack[ref] {
 					if target := ids[ref]; target != nil {
 						if !canEnterPatternDependencyDepth(dependencyDepth) {
-							depthLimited[id] = true
+							markDepthLimited(id)
 						} else {
 							useStack[ref] = true
 							dependencyDepth++
@@ -1468,12 +1480,12 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 								// deeper reference path from this caller.
 								neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
 								if neededDepth > maxSVGReferenceDepth {
-									depthLimited[id] = true
+									markDepthLimited(id)
 								} else {
 									recordDependencyDepth(neededDepth)
 								}
 							} else if !canEnterPatternDependencyDepth(dependencyDepth) {
-								depthLimited[id] = true
+								markDepthLimited(id)
 							} else if building[ref] {
 								cyclic[ref] = true
 								cyclicDependency = true
@@ -1483,7 +1495,8 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 									cyclicDependency = true
 								}
 								if depthLimited[ref] {
-									depthLimited[id] = true
+									markDepthLimited(id)
+									return
 								}
 							}
 						}
@@ -1491,6 +1504,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				}
 			}
 			for _, child := range n.children {
+				if depthLimited[id] { return }
 				resolveDependencies(child, inheritedUseStyles)
 			}
 		}
@@ -1543,6 +1557,14 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 
 	for _, id := range definitionOrder {
 		build(id)
+	}
+	if budget != nil {
+		limited := make(map[string]bool)
+		for id := range depthLimited { limited[id] = true }
+		if budget.patternDepthLimitedDefinitions == nil {
+			budget.patternDepthLimitedDefinitions = make(map[*svgNode]map[string]bool)
+		}
+		budget.patternDepthLimitedDefinitions[root] = limited
 	}
 	completed = true
 	return patterns, func() {
