@@ -2064,3 +2064,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 若独立运行仍超时，获取完整 goroutine 堆栈及 CPU profile，再定位 `kernelUnitLength` 的逆矩阵采样循环；不通过放宽 timeout 或断言掩盖。
 - [ ] 全量回归检查剩余失败；CI 忽略。
 - 状态：默认 SVG transform-list 回退及 Filter paint CTM 直接断言已提交；Go 测试尚未执行，像素修复待验证。ConvolveMatrix 仍待独立测量。
+
+
+## DEV-151 — Restore constant FillPaint/StrokePaint morphology identity (2026-12-22)
+
+- [x] Reproduce the reported TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs contract from current main: the morphology executor already has a constant-field fast path, but its solidPaintInputs map was never populated. Consequently solidSVGPaint inputs fell through to finite-surface erosion, which treated the filter-region exterior as transparent and erased edge pixels.
+- [x] Add svgPaintIsSolid in paint.go; recognize solidSVGPaint and recursively unwrap contextualSVGPaint, while keeping Gradient and Pattern paint servers spatial.
+- [x] Populate solidPaintInputs[name] immediately after resolving computed FillPaint/StrokePaint, before raster materialization. The existing morphology branch now treats a constant field as an identity operation over the filter region, including its boundary.
+- [x] Add grouped classification regression coverage in the existing filter_test.go; retain the existing end-to-end fill/fill-opacity/stroke pixel tests unchanged. No new test file.
+- [ ] Run TestSVGFilterPaintSolidClassification and TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs locally.
+- [ ] Run the complete Filter Effects test group and go test ./... -count=1 -timeout 60s; do not use CI results.
+- [ ] Independently measure TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform with -timeout 60s. The supplied 10-second stack only shows the package alarm and the test at 0s; current fixture is a 32×24 target with a 3×1 kernel and three renders. Do not alter lattice math or convolution loops without independent runtime evidence.
+- Status: production root cause and fix committed; grouped test authored; runtime validation not performed in this environment. ConvolveMatrix timeout root cause remains unconfirmed. No overall SVG protocol coverage percentage is advanced.
