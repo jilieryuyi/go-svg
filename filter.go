@@ -6863,12 +6863,17 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 					case "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "overlay":
 						blended = blendSeparableChannel(cb, cs, mode)
 					case "hue", "saturation", "color", "luminosity":
+						// A zero-alpha source has no defined straight color for
+						// non-separable blending. Preserve its stored unassociated
+						// channel instead of borrowing visible backdrop components;
+						// this also keeps transparent-black inputs transparent black.
+						if aa == 0 {
+							blended = cs
+							break
+						}
 						var sourceColor, backdropColor [3]float64
 						for i := 0; i < 3; i++ {
-							sourceColor[i] = float64(ap[i]) / 255
-							if aa > 0 {
-								sourceColor[i] /= aa
-							}
+							sourceColor[i] = float64(ap[i]) / 255 / aa
 							backdropColor[i] = float64(bp[i]) / 255
 							if ba > 0 {
 								backdropColor[i] /= ba
