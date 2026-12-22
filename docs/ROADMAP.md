@@ -2705,3 +2705,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 提交：`46b50fc4bd4476612578d4c87af8406618eb4a96`。
 - `TestSVGFeBlendAllModesColorSpacesAndAlphaCombinations` 仍报告 10s 超时。该集成用例覆盖 16 种 mode × 2 种色彩空间 × 3 组 alpha × 2 种 no-composite，共 192 次完整 Render；需要单独计时/剖析确认超时是否来自累计工作量或单个模式的异常路径。本轮未取得完整堆栈，未擅自调整测试超时。
 - 状态：no-composite 零 alpha 非可分离混合逻辑已修复并提交；集成测试耗时待确认；本轮未运行 Go 测试，未宣称通过；CI 忽略。
+
+
+## 2026-12-22 — DEV-087：foreignObject 内 XHTML→SVG 集成点
+
+- 修复两个 foreignObject 嵌套 SVG 像素失败的共同根因：XHTML `<div>` 内的 `<svg>` 没有显式声明 SVG 默认命名空间，XML 解码后 `<svg>` 及其未显式切换命名空间的子节点仍属于 XHTML。原 `buildForeignLayoutTree` 只识别 SVG namespace 的 `svg`，因此该子树被当作普通 XHTML 布局内容，未进入 SVG 渲染器；父 div 的绿色背景留在像素上，表现为 currentColor 蓝色缺失，且 host clipPath/mask 交集中的红色缺失。
+- `buildForeignLayoutTree` 现在将 XHTML 命名空间下的 `<svg>` 识别为嵌套 SVG 集成点。委托绘制时，`promoteXHTMLNestedSVGNamespace` 临时把该子树中继承的 XHTML namespace 节点提升为 SVG namespace；遇到显式其他 namespace 即停止，不改写扩展命名空间。渲染完成后按逆序恢复原 namespace 状态，避免污染后续绘制/引用。
+- 提交：`bc84ee4e55217405fe32a667dcd597eb6e8011e0`。
+- 同时收紧 `TestAlternatingSVGReferenceChainUsesSharedDepthLimit` 的 over-depth fixture：按每层五类引用计算刚好超过 256 深度的最小层数（52 层，而非多构造一层），避免额外的无效工作。提交：`cbbeba9b2a90aa85272d847e18f97793fe494373`。
+- 交替引用链 10s 超时仍未证明已解决；该测试仍需独立执行并取得完整堆栈/耗时。此次只减少冗余 fixture 层，不宣称解决全部性能瓶颈。
+- 状态：XHTML 内 SVG 集成点识别与 namespace 生命周期修复已提交；两个对应像素失败待运行验证；深引用链测试仍待验证；本轮未运行 Go 测试，未宣称通过；CI 忽略。
