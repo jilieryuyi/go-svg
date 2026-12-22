@@ -1,3 +1,14 @@
+## L2528 — DisplacementMap filter/map subregion and interpolation regressions (2026-12-22)
+
+- Reported cases: TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions, TestSVGFilterDisplacementMapFractionalScaleAtMapSubregionEdge, and the nested nonuniform-scale/rotation transform-composition subtest timing out under -timeout 10s.
+- The first fixture expected the SourceGraphic sample at x=1 to remain visible even though its Filter region begins at x=2. This conflicts with the established Filter-region input clipping invariant (also covered by the adjacent SourceGraphic boundary regression). Corrected the expected pixel at x=2 to transparent; the x=3 sample still checks map-subregion interior displacement.
+- The fractional edge fixture used #bf0000 but omitted color-interpolation-filters. The SVG default is linearRGB; the asserted 78 value assumes sRGB channel interpretation. Added explicit color-interpolation-filters="sRGB" to make the test's intended channel math unambiguous.
+- No production DisplacementMap sampling or transform code was changed: the reported first two mismatches were caused by inconsistent test setup/expectations, not evidence of a production defect.
+- Commit: 3d5c97bbe17a18b35799601659aefdaff6dbc940.
+- The transform-composition timeout stack is truncated before any useful renderer frames. -timeout 10s is the package-wide deadline; the named subtest may simply be where the full suite's deadline expired. No transform semantics were changed without a reproducible isolated stack.
+- No Go test, vet, gofmt, race, fuzz, or benchmark command was run. No pass claim; CI remains ignored as requested.
+- Next: if transform composition still times out when run in isolation with a sufficiently large deadline, inspect the complete stack and optimize the measured hot path rather than changing expected pixels or weakening coverage.
+
 ## L2527 — DisplacementMap regression fixture semantics and timeout triage (2026-12-22)
 
 - Reported failures: displacement-map input-subregion preservation and partial primitive-region output; a CSS color-interpolation var()/revert-layer subtest appeared at the package-wide 10-second alarm.
