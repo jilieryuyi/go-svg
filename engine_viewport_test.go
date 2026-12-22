@@ -6307,7 +6307,7 @@ func TestNestedSVGViewportCustomPropertyPercentagesOverridesAndFallbacks(t *test
 // unlike unresolved var() references, and must match explicit auto dimensions.
 func TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto(t *testing.T) {
 	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="70"
-		style="--bad-width:10px 20px; --bad-height:calc(2px); --valid-x:10px">
+		style="--bad-width:10px 20px; --bad-height:calc(2px +); --valid-x:10px">
 		<svg x="var(--valid-x)" y="0" width="var(--bad-width)" height="var(--bad-height)"
 			viewBox="0 0 120 70" preserveAspectRatio="none">
 			<rect width="120" height="70" fill="red"/>
