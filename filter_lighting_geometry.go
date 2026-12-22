@@ -867,16 +867,17 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 	top := !insideSampleCenters(cx-dyX, cy-dyY)
 	bottom := !insideSampleCenters(cx+dyX, cy+dyY)
 
-	// Under a general affine transform, the rectangular raster boundary can
-	// become a slanted polygon in the user-space sampling lattice. In that
-	// case both ends of one lattice axis may be outside, or the two axes may
-	// cross different raster edges; none of the eight axis-aligned Sobel edge
-	// tables describes that support. Fit the local height plane to the valid
-	// lattice taps instead. This reproduces exact gradients for planar fields
-	// and avoids selecting an unrelated corner table (for example, a sheared
-	// bottom-right sample can simultaneously cross the top and bottom raster
-	// edges in lattice coordinates).
-	if left && right || top && bottom {
+	// Under a rotated or sheared transform, even a single clipped lattice
+	// axis can have a support pattern that differs from the eight axis-aligned
+	// Sobel edge tables. A corner sample may cross two unrelated device edges
+	// without either complete lattice axis being outside. For every clipped
+	// affine neighborhood, fit the local height plane to the valid lattice
+	// taps instead of selecting an edge table based only on four booleans.
+	// This preserves exact gradients for planar fields at all transformed edges.
+	const affineSupportEpsilon = 1e-12
+	affineKernel := math.Abs(transform.b) > affineSupportEpsilon ||
+		math.Abs(transform.c) > affineSupportEpsilon
+	if affineKernel && (left || right || top || bottom) {
 		var count int
 		var sumU, sumV, sumH float64
 		var samples [9][3]float64
