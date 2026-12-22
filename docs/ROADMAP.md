@@ -3093,3 +3093,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - SVG lighting input image and primitive subregion are independent rectangles. Missing input pixels inside the primitive output are transparent-black height samples, not a reason to skip output pixels.
 - DEV-152 extends the source height field to the union of source and destination bounds, preserving the original source samples and snapshot isolation. Both Diffuse and Specular Lighting share this preparation path.
 - Regression coverage is grouped in filter_test.go. Runtime tests are pending; no global conformance percentage is advanced.
+
+
+## L2643 — Reconstruct constant paint values for morphology (2026-12-22)
+
+- A solid FillPaint/StrokePaint is an infinite constant field over the filter region. Its morphology result must be reconstructed from the computed solid paint color and paint opacity, not copied from a finite materialized raster whose edge representation can cause erosion to transparent.
+- DEV-153 adds solid color extraction through contextual wrappers and direct full-output reconstruction for solid-paint morphology, retaining linearRGB handling. Regression tests remain grouped in filter_test.go.
+- ConvolveMatrix affine KUL timeout remains a separate diagnostic item: isolate the test with a longer timeout before changing lattice or convolution logic. Runtime tests are pending; no global conformance percentage is advanced.
