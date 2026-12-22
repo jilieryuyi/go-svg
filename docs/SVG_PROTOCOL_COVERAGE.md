@@ -17522,3 +17522,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - `parseSVGFilterLightingKernelUnitLength` currently rejects positive finite X/Y values above 1e6 through `maxSVGFilterLightCoordinate`. The current evidence identifies this as an implementation restriction, not a normative SVG 1.1 upper bound.
 - Acceptance remains open until the SVG 1.1 / Filter Effects edition wording and the downstream affine sampling-lattice / temporary-pixel safety behavior are reviewed together. Do not count the parser's existing positive-value tests as coverage of the unbounded normative domain.
 - No implementation or regression test changed in this checkpoint; no local execution or coverage increase is claimed. Related tests must remain grouped in `filter_test.go`. CI is ignored.
+
+
+## DEV-230 — Lighting kernelUnitLength numeric domain（2026-12-23）
+
+- SVG 1.1 Second Edition §15.14 and §15.22 specify a positive `<number-optional-number>` and define zero/negative values as errors; no normative upper bound of 1e6 is present.
+- Removed the implementation-only 1e6 parser ceiling. Non-finite and non-positive values remain rejected; affine sampling-lattice validation and temporary-surface budgets continue to bound actual rendering work.
+- Grouped tests in `filter_test.go` cover values above 1e6, very large finite values, max finite float64 parsing, and bounded coarse-lattice construction.
+- Status: source/test authored; local execution pending. No global coverage percentage or clause acceptance is claimed until the focused and full local test runs succeed.
