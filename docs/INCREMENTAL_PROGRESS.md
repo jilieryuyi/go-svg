@@ -5610,3 +5610,6 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Updated filter.go: when rasterUnitMatrix × KUL is the identity basis, execute the convolution directly on convolveInput, matching the implicit one-raster-pixel path. Only non-identity KUL uses the independent lattice and two resampling passes.
 - The user's default-vs-explicit-0.5 public Render regression remains the acceptance test. No expected pixels were weakened.
 - Status: source change committed; gofmt/build/targeted tests not run in this environment. The anisotropic transparent-pixel report and affine timeout remain open. CI ignored.
+
+
+- Tightened DEV-210: the identity fast path also requires integer raster-space translation, so fractional target/filter offsets retain the independent lattice and its phase rather than being incorrectly collapsed to the implicit raster grid.
