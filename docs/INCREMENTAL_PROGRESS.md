@@ -4439,3 +4439,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 生产代码尚未修改：slice 对照需要差异像素坐标后才能区分 bbox 矩阵、viewBox slice 映射、viewport clip 的问题。
 - feImage 大小仅 8×8，URI parser 已实现 scheme 大小写不敏感和 MIME type 归一化；当前全包 10 秒超时尚不足以判定该单测挂起。建议隔离运行上述 30 秒命令。本环境未执行 Go 测试；CI 忽略。
 - 提交：`fc310f7`。
+
+
+## 2026-12-22 — DEV-080：viewBox 百分比坐标与 Stroke 列表 oracle
+
+- `engine.go` 新增 `svgViewportCoordinate`：坐标百分比在长度分量上叠加当前 viewBox origin，尺寸百分比保持原语义。已接入 rect、circle/ellipse、line、image 几何边界、use 和 foreignObject 路径。
+- `engine_viewport_test.go` 修正 `TestSVGStrokeLengthPercentagesUseScopedNormalizedDiagonal`：3 项奇数 dash list 按 SVG 规则重复为 6 项；仍逐项验证原始三个值及重复结果。
+- 提交：`0a550839cc418bc416f65b624c2d5d727ca1e74e`（生产代码）；`ae9791610eeb5311f6a5df821eccf49b93f29351`（测试断言）。
+- 验证状态：本轮未运行 Go 测试；CI 结果按要求忽略。百分比几何修复与 Stroke 测试修正均为“已提交、未验证”，不能标记为通过。
+- `TestNestedSVGClipRectIntersectsOverflowViewport/none_hidden` 超时保持未解决；下一轮先隔离此单测并获取完整堆栈，不做无证据的预期值或裁剪逻辑修改。
