@@ -5961,3 +5961,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Run the two corrected tests.
 - [ ] Investigate the separate transformed percentage parity failure at (17,8), whose fixture already specifies `preserveAspectRatio="none"`.
 - Test fixture correction committed; no Go tests run and no renderer fix claimed. CI ignored.
+
+
+## DEV-262 — Make context-paint semantics equivalent in viewport parity test
+
+- [x] The direct SVG fixtures painted their rectangles with `context-fill`, while the reusable referenced SVG hard-coded `crimson`. That made the direct and `<use>` cases semantically different, notably for the navy second instance.
+- [x] Changed the referenced template rectangle to `fill="context-fill"`; the two `<use>` hosts already provide their respective fill values.
+- [ ] Re-run the parity test and continue investigating any remaining transformed viewport pixel mismatch.
+- [ ] Verify the two stylesheet tests against the latest commit; the previous reported run may predate the explicit `preserveAspectRatio="none"` fixture correction.
+- Fixture correction committed; no renderer fix or passing Go test is claimed. CI ignored.
