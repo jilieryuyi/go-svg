@@ -54,7 +54,7 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 		return nil, nil, fmt.Errorf("invalid SVG image data URI: %w", err)
 	}
 	if offset := strings.IndexAny(payload, "\r\n"); offset >= 0 {
-		return nil, nil, fmt.Errorf("invalid SVG image data URI: line break byte 0x%02x at payload offset %d", payload[offset], offset)
+		return nil, nil, fmt.Errorf("invalid SVG image data URI: line breaks are not permitted (byte 0x%02x at payload offset %d)", payload[offset], offset)
 	}
 	if mediaType == "image/svg+xml" {
 		return decodeEmbeddedSVGDocument(payload, base64Encoded, budget, targetWidth, targetHeight)
@@ -131,7 +131,7 @@ func validateEmbeddedSVGDocumentDataURI(uri string) error {
 		return fmt.Errorf("embedded SVG data URI has MIME type %q, want image/svg+xml", mediaType)
 	}
 	if offset := strings.IndexAny(payload, "\r\n"); offset >= 0 {
-		return fmt.Errorf("invalid embedded SVG data URI: line break byte 0x%02x at payload offset %d", payload[offset], offset)
+		return fmt.Errorf("invalid embedded SVG data URI: line breaks are not permitted (byte 0x%02x at payload offset %d)", payload[offset], offset)
 	}
 	var raw []byte
 	if base64Encoded {
