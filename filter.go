@@ -347,10 +347,16 @@ func filterPrimitiveDisplayNone(primitive, filter *svgNode) bool {
 	if primitive == nil {
 		return true
 	}
-	// The filter resource may inherit custom properties from ancestors such
-	// as <defs>, <g>, and the root <svg>. Reconstruct its full computed style
-	// rather than starting at the resource node with an empty custom-property
-	// environment.
+	// Most filter primitives have no display declaration. Avoid rebuilding
+	// the filter resource's complete inherited style in that common case:
+	// doing so needlessly resolves unrelated properties (including
+	// color-interpolation-filters var()/revert-layer declarations) once per
+	// primitive. A missing display declaration cannot compute to none.
+	if _, declared := styleProperty(primitive, "display"); !declared {
+		return false
+	}
+	// When display is declared, custom properties may be inherited from the
+	// filter resource and its ancestors, so resolve against the full context.
 	parentStyle := svgComputedStyleForNode(filter)
 	return svgNodeDisplayNone(primitive, parentStyle)
 }
