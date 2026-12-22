@@ -4289,7 +4289,7 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 ## 2026-12-22 — DEV-062：clip 测试边界修正与深层 use 性能
 
-- 修正极端坐标 clip 测试的采样位置：原 row 0 与变换后的分数像素上边缘相交，测到的是边缘覆盖率而非内部像素；改到 row 1，保留外部透明和未裁剪 sibling 可见断言。
+- 修正极端坐标 clip 测试：采样从 row 0 移到 row 1，避开分数像素上边缘；同时将 sibling 的 y 从 `-9.9995e149` 改为 `-9.9999999995e149`，确保其矩形确实落在高度为 `1e140` 的 viewBox 内。
 - 修正组合引用深度测试的直接调用环境：原测试传入零值 `svgStyle{}`，其继承的 fillOpacity 为 0，并非 SVG 初始计算样式；改用 `inheritedSVGStyleForNode(nil)` 初始化默认继承样式。超过深度的分支仍验证 `ErrDocumentTooComplex`。
 - 深层 `<use>` 超时的高成本路径：每层 use 都重复计算完整目标子树的 context-paint bounds，并重复遍历子树解析梯度。新增按文档根节点缓存的特性扫描；无 context-fill/context-stroke 时跳过 context 几何 bounds；无 gradient 定义与 URL paint server 时跳过 per-use 梯度模板扫描和解析。
 - 在既有 `use_test.go` 中增加 context paint（inline / stylesheet）、gradient usage 和扫描缓存测试；clip 测试仍集中在既有 `clip_test.go`，未新增测试文件。
