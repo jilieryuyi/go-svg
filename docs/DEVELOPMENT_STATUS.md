@@ -1658,3 +1658,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] 在可用 Go 运行环境/仓库 checkout 中运行两个聚焦测试及完整测试集。
 - [ ] 继续定位 TestUseExternalGradientPercentagesResolveInSymbolViewBox：fixture 已显式设置 preserveAspectRatio=none，但报告的透明端点问题仍未验证。没有运行证据前不修改生产渐变解析器。
 - **状态：** 修正两处测试期望/fixture 前提；未执行 Go 测试。CI 忽略。
+
+
+## DEV-265 — 排查嵌套 Use Gradient stop 继承及过期测试输出（2026-12-23）
+
+- [x] 重新读取当前 `use_test.go`：当前 slice 断言已经是中点红蓝混色检查（错误提示为 `nested slice midpoint pixel ...`），不是本次报告中的 red-dominant 旧断言。因此用户提供的测试输出并非来自当前 `main` 测试源码，或本地 checkout 尚未同步。
+- [x] 重新检查嵌套 Use 与 Gradient 解析路径：每层 Use 都会把对应 host 的 `cssCustomPropertyScope` 放到最近优先级；Gradient 解析会重建引用子树，并把嵌套 host scope 带入继承模板 stop 的解析。仅凭静态代码尚不能解释 nearest-host blue 为什么得到黑色。
+- [x] 确认当前 `main` 的 percentage viewport parity fixture 已经移除 direct nested-SVG rect 上的 `context-fill`；本次报告的 parity 错误也可能来自旧 checkout。
+- [ ] 使用与当前 `main` 完全一致的提交运行测试，单独隔离 `TestNestedUseInstancesRecomputeGradientStopsAtNearestHost`；在修改生产逻辑前检查 stop 的 custom-property 实际解析值及 scope 顺序。
+- [ ] 在同一提交上重跑 slice 与 viewport parity 测试；只有当前断言/输出仍失败时才继续修改。
+- **状态：** 本项仅完成诊断，没有修改生产代码或测试断言；当前未执行 Go 测试。CI 忽略。
