@@ -3122,3 +3122,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] Re-run the three reported regressions on exact main HEAD. DEV-258 is a consistency correction, not yet a verified explanation for the transparent pixels or percentage parity mismatch.
 - [ ] If stylesheet cases still render transparent, instrument `renderNodeContent` immediately before/after the referenced SVG child traversal and immediately before viewport compositing to distinguish an empty child layer from a clipping rejection. Keep diagnostics in `use_test.go`.
 - **Status:** code committed; Go tests could not be executed in this environment; no passing-test or coverage claim. CI ignored.
+
+
+## DEV-259 — Preserve computed-value substitution on `<use>` XML viewport dimensions (2026-12-23)
+
+- [x] Corrected `svgUseViewportDimensionAttribute` to delegate to `svgGeometryProperty` instead of returning the raw XML string. `<use>` width/height remain XML-only (CSS geometry declarations on the host remain inapplicable), while `var()` substitution and CSS-wide computed-value behavior on the XML attributes are preserved.
+- [x] Added `TestUseViewportDimensionAttributeResolvesCustomProperties` in the existing `use_test.go` module test file.
+- [ ] Execute the new test and the three reported viewport regressions on exact `main` HEAD.
+- [ ] Continue root-cause isolation for the reported fully transparent viewport pixels and transformed percentage mismatch. DEV-259 is a computed-value correctness fix and is not claimed to resolve those rendering failures.
+- **Status:** code and regression test committed; Go tests not executable in this environment; no pass/coverage claim. CI ignored.
