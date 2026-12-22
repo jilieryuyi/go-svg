@@ -3241,3 +3241,14 @@ CI is fully ignored and is not a validation gate.
 - 高风险分支：`svgStyleForUseInstanceNode` 在 `n` 不属于 `styleRoot` 的祖先链时回退到 `inheritedSVGStyleForNode(n)`，会丢失 Use 宿主 inheritedStyle。当前静态证据尚不能证明三个失败用例确实进入该分支，因此暂不将猜测写成根因，也不再提交未经验证的生产代码补丁。
 - 下一步必须增加运行时可观测性或可运行的窄范围测试，分别确认 Use 节点 `s.currentColor`、派生 Gradient 的 styleRoot 链是否命中、`gradientStyle.currentColor`、stopStyle.currentColor，以及 custom-property scope 的命中宿主。随后按第一个偏离预期的边界修复，并运行三个定向用例及完整测试。
 - 用户要求忽略 CI；本项不依赖 CI 判定。当前执行环境没有 Go runtime/本地 checkout，本轮未运行 Go 测试。
+
+
+### DEV-271：排除 Use 渲染入口未传入宿主样式的静态路径
+
+- 状态：**静态复核完成；根因未确认**
+- 用户本轮报告失败数由 2150 变为 2151，三个代表性像素断言仍完全相同。
+- 复核 `renderNodeContent`：节点样式由 `containerStyle := styleForWithBudget(n, parent, budget)` 计算，随后 `s := containerStyle`；Use 分支再执行 `useContext := s`，并把它传给实例 Gradient 解析。因此，源码调用路径确实会把 Use 节点的 computed style 作为实例继承样式输入；不能再简单归因于 Use 分支忘记传入宿主样式。
+- `parseGradientsWithViewportAndFallbackAndIDsAndStyle` 对本地派生 Gradient 的路径会以 `styleRoot=target` 计算样式；模板 Gradient 本身在 styleRoot 外则按定义文档祖先样式计算。派生 Gradient 继承模板 stop 节点后，再以派生 Gradient 的 style 重新计算 stop。
+- 因而下一步重点应从“Use 样式是否传参”转向验证 shadow gradient 是否真正替换了渲染时的同 ID 文档级缓存，以及实例渲染中的 URL 引用最终命中了哪个 Gradient 对象。若 shadow map 未生成/未命中，三个颜色测试都会继续读到首次文档级解析的黑色 stop。
+- 下一轮应围绕 `svgDocumentNeedsGradientResolution`、`parseGradientsWithViewportAndFallbackAndIDsAndStyle` 返回 map 的 key 集合、`instanceGradients` 同 ID 覆盖和最终 paint lookup 增加窄范围测试/断言。测试仍集中在 `use_test.go`。
+- 本环境 Go 1.23.2 可用，但无法解析 github.com，无法拉取仓库完整源码，当前 checkout 不存在；因此不能运行仓库测试。本轮没有提交生产代码猜测性修改，也没有声称测试通过。CI 结果忽略。
