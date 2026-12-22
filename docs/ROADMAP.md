@@ -2966,3 +2966,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - The RGB selector subtests now use an opaque red/green/blue displacement-map pixel so the selected channel is 255 in each case; the Alpha case uses an opaque map pixel. The transparent exterior remains transparent black and therefore selects zero for every channel.
 - The renderer's transparent-map channel normalization was not changed because the reported 72 value is the expected negative displacement for zero-valued G/B channels in the old red-only fixture.
 - Zero-alpha timeout requires a complete stack and focused runtime measurement; no test run was performed in this environment. CI ignored.
+
+## L2614 — nested SVG 绝对/字体相对长度单位修正（2026-12-22）
+
+- 修复 point 单位常量整数除法：`96 / 72` 原本求值为 1，导致 72pt 被换算为 72px；改为浮点比例 `96.0 / 72.0`。
+- 将无字体上下文的 `nestedSVGLength` 兼容包装器改为无效字体尺度，使 `em`/`rem` 回退；真实 viewport 渲染继续通过 `nestedSVGLengthWithFont` 解析字体相对单位。
+- 默认 viewport 裁剪用例在整包 `-timeout 10s` 时触发总时限；需单测延长 timeout 后才能判断自身性能。源码已提交，Go 测试未执行，运行时验收待完成。CI 忽略。
