@@ -6030,3 +6030,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Fixed by converting `stopStyle.currentColor` to normalized RGBA and passing that value to `computedGradientStopRGBA`; the precise path no longer re-derives currentColor from the template's original ancestry.
 - Production change committed as `82e4e1b11196320b1d87ee4a76366fed9fa2c5e6` in `gradient.go`.
 - No Go test execution is available in this session. The three user-reported cases plus explicit-inherit, external-gradient isolation, multi-level href and sibling-instance tests remain mandatory before marking the item complete. No test pass is claimed; CI ignored.
+
+
+## L2542 — Trace the remaining Use-host-to-derived-Gradient style boundary (2026-12-23)
+
+- Re-read Use rendering: `useContext := s` captures the Use node's computed style, then prepends its custom-property scope and passes the context into per-instance Gradient parsing.
+- Re-read `svgStyleForUseInstanceNode`: it walks from the derived Gradient toward the referenced subtree root and applies each node's computed style over the inherited Use-host style. `styleFor` preserves inherited `currentColor` when no local color declaration wins.
+- Conclusion: the DEV-268 patch removes one proven wrong ancestry lookup, but the remaining black pixels cannot be conclusively attributed without observing whether `s.currentColor` survives into `gradientStyle.currentColor`. The custom-property case additionally needs scope-hit evidence.
+- No further production code changed; avoiding a second speculative patch without runtime evidence. Added DEV-269 diagnostic branches and required probes. Tests remain grouped in `use_test.go`; no Go test execution or pass claim. CI ignored.
