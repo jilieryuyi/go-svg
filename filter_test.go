@@ -43845,11 +43845,15 @@ func TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit(t *testing.T) {
 					if tc.name == "base64" {
 						uri += ";base64"
 					}
-					if sizeCase.wantErr && tc.name == "base64" {
-						// This case is rejected from its canonical decoded length
-						// before decoding. A synthetic payload avoids constructing,
-						// copying, and Base64-encoding another 8 MiB PNG fixture.
-						uri += "," + strings.Repeat("A", base64.StdEncoding.EncodedLen(sizeCase.size))
+					if sizeCase.wantErr {
+						// Both oversized encodings are rejected before image decoding.
+						// Keep the payload's decoded byte count at limit+1 without
+						// constructing, copying, and encoding another 8 MiB PNG.
+						payload := strings.Repeat("A", sizeCase.size)
+						if tc.name == "base64" {
+							payload = strings.Repeat("A", base64.StdEncoding.EncodedLen(sizeCase.size))
+						}
+						uri += "," + payload
 					} else {
 						data := makePNGOfSize(sizeCase.size)
 						uri += "," + tc.encode(data)
