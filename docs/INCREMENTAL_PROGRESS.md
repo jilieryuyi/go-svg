@@ -5816,3 +5816,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Status: code committed; runtime verification pending. Do not mark sibling or nested viewport tests complete until the focused tests and full suite run locally. No test files added; existing related tests remain grouped in `use_test.go`. CI remains non-blocking.
 - Focused verification: `go test . -run '^(TestUseSiblingInstancesIsolateMixedUnitHostClips|TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms|TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping|TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection|TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection)$' -count=1 -v -timeout 120s`.
 
+## L2539 — Reconcile XML style CDATA-reference failures with current main (2026-12-23)
+
+- Reviewed the reported chunk-3 / chunk-7 / chunk-64 failures against current `main`. The relevant historical test change is `741692bae14d5b8df645edb501b0bdab22003e15`; the test expectation was subsequently corrected in `938b2bcaaa393f706beb17e12ed1f5e01467a4c1`.
+- Current `main` has a further expanded fixture: style content contains decoded `&#67;`, decoded `&amp;`, literal CDATA `&#69;`, and a trailing escaped numeric-looking reference `&amp;#70;`; expected combined text is `C&&#69;&#70;`. Current parser aggregation stores style CharData in `svgNode.text`.
+- The user's reported failure text says the assertion received a `[]*svgNode` and expected one style child, unlike the current-main assertion, which checks `root.children[0].text`. The exact test source / checkout therefore must be reconciled before production changes.
+- Status: **source/history investigation complete; runtime verification pending; defect not marked fixed**. No Go command was run and no CI result was used.
+- Next: sync to `origin/main`, compare the exact test body at the reported line, run the focused parser test on the synchronized checkout, and only then patch the shared XML lexical-state / style-content path if the current-main test reproduces. Keep cases in `xml_test.go`.
