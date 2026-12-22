@@ -2427,7 +2427,7 @@ func TestNestedClipSubtreeAllocationFailureUnwindsAllReferences(t *testing.T) {
 			clipStack := make(map[string]bool)
 			// Each surface is one pixel. Leave exactly enough room for all
 			// allocations preceding the selected failure point.
-			baseline := maxTemporarySurfacePixels - (stage.allocation - 1)
+			baseline := int64(maxTemporarySurfacePixels) - (stage.allocation - 1)
 			budget := &temporarySurfaceBudget{
 				usedPixels: baseline,
 				viewportWidth: 7, viewportHeight: 9,
@@ -2834,7 +2834,7 @@ func TestSharedNestedClipPathSecondConsumerAllocationFailuresAndRetry(t *testing
 			}
 			ids := map[string]*svgNode{"outer": outer, "inner": inner}
 			clipStack := make(map[string]bool)
-			baseline := maxTemporarySurfacePixels - (stage.allocation - 1)
+			baseline := int64(maxTemporarySurfacePixels) - (stage.allocation - 1)
 			budget := &temporarySurfaceBudget{
 				usedPixels: baseline,
 				viewportWidth: 7, viewportHeight: 9,
@@ -2909,7 +2909,7 @@ func TestSharedNestedPercentageClipPathLaterConsumerFailureIsolation(t *testing.
 	clipStack := make(map[string]bool)
 	// The first consumer needs three temporary allocations for its target,
 	// outer clip mask, and nested child clip; fail the second consumer's target.
-	baseline := maxTemporarySurfacePixels - 4
+	baseline := int64(maxTemporarySurfacePixels) - 4
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		viewportWidth: 7, viewportHeight: 9,
