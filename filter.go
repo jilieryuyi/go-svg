@@ -1194,15 +1194,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" {
 			continue
 		}
-		// Metadata payloads are intentionally opaque; child content is
-		// validated according to the owning primitive's content model.
+		// Structured containers validate their own child element grammar
+		// below; simple primitives accept only descriptive and inert script
+		// children. Animation timelines are not evaluated by this renderer.
+		structured := primitive.name == "feMerge" || primitive.name == "feComponentTransfer" ||
+			primitive.name == "feDiffuseLighting" || primitive.name == "feSpecularLighting"
 		for _, child := range primitive.children {
 			if isSVGFilterInertChildElement(child.name) {
 				continue
 			}
-			// Filter primitive content models do not admit arbitrary SVG
-			// animation children at this level. Only descriptive and inert
-			// script elements are ignored; dynamic children remain rejected.
 			if !structured {
 				return fmt.Errorf("%w: filter primitive %s child %s", ErrUnsupportedElement, primitive.name, child.name)
 			}
