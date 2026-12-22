@@ -2716,3 +2716,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 定向通过后执行 `go test -p 1 ./... -count=1 -v -timeout 10m`。
 - **状态**：根因定位 100%；feDropShadow 适用性修复 100%；像素断言修正 100%；定向测试运行 0%；深度测试诊断 0%；全量测试 0%；协议覆盖率不提前上调。
 - **CI**：完全忽略，不查询、不引用、不作为门槛。
+
+### DEV-213 — 修复仿射光照边界法线与 Specular Alpha 双重预乘（2026-12-22）
+
+- [x] 定位仿射边界法线错误：剪切/旋转采样格映射到矩形输入栅格后成为斜边多边形；某一采样轴的正、负方向可能分别越过不同的栅格边界，使原先互斥的八种轴对齐 Sobel 边缘表分类失效（例如同时命中 top 与 bottom，按分支顺序误选 top-right）。
+- [x] 对出现相对边同时越界的仿射边界，基于 3×3 采样格中仍落在有效像素中心范围内的样本拟合局部高度平面；将拟合梯度按 kernelUnitLength 换算，并保留规范 Sobel 线性坡度的二倍增益，再通过原有逆转置仿射法线变换。普通轴对齐边缘仍使用原有规范 Sobel 表。
+- [x] 修复 feSpecularLighting 两条执行路径的双重 Alpha 预乘：规范输出 S_r/S_g/S_b 本身已经是输出颜色分量，S_a=max(S_r,S_g,S_b)；这些分量满足预乘 RGBA 的 RGB<=A，写入 image.RGBA 时不能再乘一次 Alpha。同步修复直接栅格路径与仿射 lattice 路径。
+- [ ] 定向验证法线：go test . -run '^TestSVGFilterSurfaceNormalAffineKernelsAtAllOffsetBoundaries$' -count=1 -v -timeout 2m。
+- [ ] 定向验证 Specular：go test . -run '^TestSVGFilterLightingAlphaStepUnderShearedTargetTransform$' -count=1 -v -timeout 2m。
+- [ ] 定向验证背景输入：go test . -run '^TestSVGLightingBackgroundInputsHonorAffineTransformedEnableBackgroundRegion$' -count=1 -v -timeout 2m。用户日志只有全局 10 秒超时，没有该子测试内部完整栈；不能据此认定背景捕获路径死锁。
+- [ ] 定向用例通过后执行 go test -p 1 ./... -count=1 -v -timeout 10m。
+- **状态**：两个源码根因修复 100%；本地定向测试 0%；背景超时诊断 0%；全量测试 0%；协议验收覆盖率不提前上调。
+- **CI**：完全忽略，不查询、不引用、不作为门槛。
