@@ -1337,3 +1337,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
   ```
 - **Status:** current-main source inspection 100%; failure reproduction 0%; production correction 0% (no evidenced defect); focused runtime validation pending; SVG protocol acceptance/coverage unchanged. Related tests remain grouped in `xml_test.go`. CI is ignored.
 - In parallel, the nested `<use>` / referenced-`<svg>` host-clip discrepancy remains open under ROADMAP L2540–L2542. Do not combine its coordinate-space investigation with this XML parser task.
+
+
+## DEV-239 update — use host userSpaceOnUse clip placement correction — 2026-12-23
+
+- User supplied three failing existing `use_test.go` pixel-equivalence tests: nested use/referenced SVG viewport offsets, referenced SVG overflow plus explicit host clip intersection, and negative viewport placement with partial visibility.
+- Current-main source comparison confirmed the mismatch: referenced instance content composes `m × usePlacement` in the `<use>` branch, while the host `userSpaceOnUse` ClipPath branch used only `m`. Thus the host clip mask was evaluated without the `<use>` x/y supplemental placement.
+- Added DEV-239 to `docs/DEVELOPMENT_PLAN.md` before the production edit. The implementation now resolves the same `<use>` placement using the current viewport origin and computed font context, then composes it onto the host clip matrix. It deliberately does not include the referenced target's own transform, nested `<svg>` x/y, or viewBox mapping; those remain subsequent instance transforms. `objectBoundingBox` and non-`use` paths are unchanged.
+- Production commit: `91f8179b82c4c2a9b75a01e520ecbfd7d891dc49`.
+- No new test file and no test-oracle changes; all three existing end-to-end tests remain grouped in `use_test.go`.
+- **Status:** root-cause analysis 100%; production source edit 100%; plan entry 100%; local gofmt/build/focused tests/full suite not executed in this environment; runtime validation pending. Do not mark DEV-239 accepted until the three named tests and relevant sibling/mixed-unit clip tests pass. CI is completely ignored.
