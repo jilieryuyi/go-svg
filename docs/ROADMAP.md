@@ -2492,7 +2492,7 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 ## L2528 — Clip regression triage and nested-use performance (2026-12-22)
 
-- Corrected two direct clip test-fixture problems: sample the transformed interior away from the fractional top edge; seed direct `renderNode` invocation with computed default inherited style rather than zero-value `svgStyle{}` (which has zero fill opacity).
+- Corrected clip test-fixture problems: sample the transformed interior away from the fractional top edge; move the sibling rectangle into the declared viewBox (the previous y coordinate was hundreds of thousands of viewBox heights away); seed direct `renderNode` invocation with computed default inherited style rather than zero-value `svgStyle{}` (which has zero fill opacity).
 - Removed avoidable quadratic repeated work in deep `<use>` chains: document-root feature scans are cached per render; skip context-paint aggregate geometry bounds when the document has no context paints; skip per-use gradient fallback/collection when no gradient definition and URL paint server exist.
 - Added grouped detection/cache tests in existing `use_test.go`; kept clip regression tests in existing `clip_test.go`. No new test files.
 - Commits: `395f0f731008c338712fd45eb25e5fa85e744a6c`, `9696f625ebc2167b501d0f56c531db307b1783d9`, `6e8352367d15e73895d7f56dad8050b1b697b395`, `6b05a5fdcc9bd386b1deeb4a0d5d9d3f50cfd34d`, `2c55f0b6e79f6bf5453911538b23d23fab1c913e`.
