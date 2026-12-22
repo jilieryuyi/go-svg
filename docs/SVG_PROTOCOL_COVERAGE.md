@@ -17401,3 +17401,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - The fast path was removed. Containers now publish only after successful completion; root-level completed siblings remain independently committed, and containers with descendant Background reads retain their private incremental snapshot.
 - Source commit: `43f78432bf96aa0f1ddfafbbc457b80e1254b6b5`.
 - Verification: pending current-SHA CI. This is a targeted Background capture correctness fix, not a claim that the broader Background/filterRes failures or SVG 1.1 conformance suite are resolved.
+
+
+## DEV-061 — line geometry properties edition boundary (2026-12-22)
+
+- Added x1/y1/x2/y2 to the shared geometry-property resolver key set, SVG 2 CSS applicability for `line`, and XML geometry-attribute applicability. SVG 1.1 remains XML-attribute-only for these coordinates; SVG 2 accepts the corresponding CSS geometry properties.
+- Grouped tests in the existing `svg2image_test.go` cover the four endpoint keys, SVG 1.1 CSS non-override rendering parity, and SVG 2 CSS override rendering parity.
+- Commits: implementation `e4c1640aca47c60f1792c785d39448558e3712cb`; tests `3f08d8eca41791b2407de50eb6ba4e404a30a79c`.
+- Status: implementation and test authoring complete for this increment; runtime and independent-renderer acceptance not assessed. This narrow fix does not establish complete SVG Geometry Properties conformance and does not change the global protocol coverage percentage.
