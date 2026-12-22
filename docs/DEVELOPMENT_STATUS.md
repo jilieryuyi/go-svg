@@ -1083,3 +1083,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - `filter_test.go` 提交 `e8b4d8bb2a9cff8bfadbeca9a63140a6ed65d99c`：规范公式要求 `frequency/lowFreq < hiFreq/frequency` 才选 low。对 0.1/16，1.6 < 1.25 为假，应选 high=0.125；原测试期望 0.0625 与 W3C 规则冲突，已修正用例名称与期望，生产频率算法保持不变。
 - `TestSVGFilterTurbulenceColorInterpolationStyleAttribute/group_style` 的 panic 堆栈显示整个测试二进制触发 `-timeout 10s`，日志并未证明子测试自身死锁。大型测试套件应以至少 10m 运行，定向测试使用 2m；不得通过删除测试或降低断言消除超时。
 - 尚未在用户环境运行定向或全量测试。代码提交不代表测试通过，协议覆盖率不变。CI 完全忽略。
+
+## DEV-212 — feDropShadow flood 属性与 alpha 像素断言（2026-12-22）
+
+- `engine.go` 提交 `2f04b372e4bd9deec8659d0e5669b18c4b116d8e`：为 `feDropShadow` 的 flood-color/flood-opacity presentation attributes 补充 SVG 2/Filter Effects 适用性。此前 CSS 属性适用性已包含 feDropShadow，但 presentation attribute 仍被 SVG 1.1 Appendix M.2 共享元素列表挡住，导致 XML 属性 `flood-color="red"` 回退到初始黑色。
+- `filter_test.go` 提交 `57851ee03175946a78ce248f7beb3cca7783f10c`：半透明绿色输出在 `image.RGBA` 中以预乘 alpha 保存，`RGBAAt` 得到 G=128/A=128 符合 50% alpha；测试改用 `color.NRGBAModel.Convert` 后检查直通绿色通道为 255、alpha 约 128，不更改生产像素算法。
+- 混合深度测试堆栈仅显示测试进程触发 `-timeout 10s`，截断内容没有定位到循环或具体函数。应单独用 2m 超时执行并保留完整堆栈，避免把测试总超时直接判成代码死锁。
+- 尚未执行本地 Go 测试。源码/断言修复提交不代表测试通过；协议覆盖率不变。CI 完全忽略。
