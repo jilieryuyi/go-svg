@@ -5970,3 +5970,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Re-run the parity test and continue investigating any remaining transformed viewport pixel mismatch.
 - [ ] Verify the two stylesheet tests against the latest commit; the previous reported run may predate the explicit `preserveAspectRatio="none"` fixture correction.
 - Fixture correction committed; no renderer fix or passing Go test is claimed. CI ignored.
+
+
+## DEV-263 — Specify symbol viewport mapping in the external-gradient endpoint fixture
+
+- [x] The test used an 8×8 symbol viewBox in a 16×8 use viewport without specifying `preserveAspectRatio`. SVG's default `xMidYMid meet` centers the square content, leaving x=15 outside the painted region; the transparent sample did not prove a missing-gradient bug.
+- [x] Set `preserveAspectRatio="none"` on the symbol fixture so the viewBox maps to the full 16×8 viewport and the rightmost pixel meaningfully checks the 100% gradient endpoint.
+- [ ] Run the focused symbol-gradient test.
+- [ ] Derive the correct expected color for the nested `slice` midpoint (`#780087` currently observed) before modifying the renderer or assertion.
+- [ ] Continue investigating the independent percentage-geometry parity mismatch at (17,8).
+- Fixture correction committed; no production renderer change or passing test claimed. CI ignored.
