@@ -12039,8 +12039,14 @@ func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, 
 	inverse, ok := newAffineInverse(transform)
 	if !ok { return nil }
 	// Surfaces normally share bounds, but keep compositing safe for callers
-	// that provide offset or partially overlapping image rectangles.
+	// that provide offset or partially overlapping image rectangles. Restrict
+	// the scan to the transformed viewport AABB; the per-sample inverse test
+	// below remains authoritative for rotated and fractional boundaries.
 	bounds := dst.Bounds().Intersect(layer.Bounds())
+	viewportBounds, valid := nestedSVGViewportDeviceBounds(transform, x, y, width, height, bounds)
+	if !valid { return nil }
+	bounds = bounds.Intersect(viewportBounds)
+	if bounds.Empty() { return nil }
 	insideViewport := func(deviceX, deviceY float64) bool {
 		ux, uy, valid := inverse.point(transform, deviceX, deviceY)
 		return valid && ux >= x && ux < x+width && uy >= y && uy < y+height
