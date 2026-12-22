@@ -3415,3 +3415,20 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - affine fixture 本身为 32×24 输出、3×1 kernel；在未取得独立执行数据前，不据此增加算法复杂度上限或改动渲染逻辑。
 - 下一步：用户本地单独运行 `go test -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 120s`；若仍超时，提供完整堆栈。若独立通过，则本项归类为包级累计耗时/测试规模问题，而非该用例自身卡死。
 - **状态：** 根因未证实；生产代码不改；等待独立执行证据。CI/Actions 完全忽略。
+
+
+## L2665 — DEV-214：Lighting unresolved paint fallback alpha
+
+- **失败表现：** TestSVGLightingUnresolvedPaintServerUsesFallbackAlpha 中 FillPaint 的 fill-fallback 在 feDiffuseLighting 与 feSpecularLighting 下均与 SourceGraphic 输出不同。
+- **已确认：** SVG paint parser 的 parseSVGPaintReference 会保留 `url(#missing) #color` 中的 fallback；styleForWithBudget 将 fallback 颜色写入 fill/stroke；resolveSVGPaint 在本地 gradient/pattern 未命中时会回退到 style.fill。因此失败不是 fallback 在解析阶段被丢弃。
+- **仍待定位：** materializePaint 将 FillPaint/StrokePaint 作为独立 paint field 在 filter region 内采样，而 SourceGraphic 走 target geometry rasterization。当前最终 Lighting 输出差异尚不能仅凭最终图像断言是 fallback alpha、geometry coverage、filter primitive subregion 或 lattice height resampling 引起。不能直接将 FillPaint 整体替换为 SourceGraphic，因为 FillPaint 与 StrokePaint 必须保持独立，且 fallback paint color 语义需保留。
+- **下一步：** 在现有 filter_test.go 增加 fallback 专项分阶段测试：分别比较 style fallback 的 alpha、materializePaint 后 raster 的 alpha、Lighting heightMap、最终 lighting lattice 输出；fill 与 stroke 分开覆盖。确认首个不同阶段后再修复。
+- **状态：** parser/style fallback 保留已静态确认；首个数值差异阶段 0%；生产修复 0%；验收待定。
+
+
+## L2666 — DEV-215：Point/Spot Lighting 测试超时诊断
+
+- **失败表现：** TestSVGFilterPointAndSpotLightingSourceGraphicSourceAlphaEquivalent/feSpotLight 在 `go test ./... -timeout 10s` 中被 package alarm 中断。
+- **当前证据：** 堆栈仅显示 testing alarm 与测试 runner；fixture 输出为 12×10，使用一个 spot light 和 3×3 lighting lattice。现有日志没有 renderer 活跃 goroutine 栈帧，不能确认算法死循环。
+- **下一步：** 独立运行 `go test -run '^TestSVGFilterPointAndSpotLightingSourceGraphicSourceAlphaEquivalent/feSpotLight$' -count=1 -v -timeout 120s`；如果仍超时，提供完整堆栈（包括除 testing alarm 外所有 goroutine）。如独立通过，再将全包 10 秒超时归类为累计测试时长问题。
+- **状态：** 根因未证实；生产代码不改；等待独立执行数据。CI/Actions 忽略。
