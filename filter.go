@@ -2111,7 +2111,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						// referenced content inherits presentation properties from the feImage host,
 						// not from the referenced element's original DOM parent. opacity is not
 						// inherited; it is composited once on the resulting feImage surface.
-						fragmentStyle := styleFor(p, parent)
+						// A filter primitive inherits presentation properties from
+						// its filter resource ancestry, not from the filtered target.
+						// In particular, currentColor on <filter> must reach <feImage>
+						// and then the referenced symbol instance.
+						filterParentStyle := inheritedSVGStyleForNode(filter.parent)
+						filterStyle := styleForWithBudget(filter, filterParentStyle, budget)
+						fragmentStyle := styleForWithBudget(p, filterStyle, budget)
 						// Resolve var() in the referenced instance against the feImage
 						// host chain after local declarations inside the referenced root.
 						// Its unrelated original-DOM ancestors must not override the host.
