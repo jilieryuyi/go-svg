@@ -26600,7 +26600,7 @@ func TestParseSVGFilterLightingRejectsInvalidContent(t *testing.T) {
 		{"specular exponent too high", lightingNode("feSpecularLighting", map[string]string{"specularExponent":"129"}, lightingNode("fePointLight", nil)), "specularExponent"},
 		{"invalid lighting color", lightingNode("feDiffuseLighting", map[string]string{"lighting-color":"not-a-color"}, lightingNode("fePointLight", nil)), "lighting-color"},
 		{"non-finite distant elevation", lightingNode("feDiffuseLighting", nil, lightingNode("feDistantLight", map[string]string{"elevation":"NaN"})), "elevation"},
-		{"spot cone range", lightingNode("feDiffuseLighting", nil, lightingNode("feSpotLight", map[string]string{"limitingConeAngle":"181"})), "limitingConeAngle"},
+		{"non-finite limiting cone angle", lightingNode("feDiffuseLighting", nil, lightingNode("feSpotLight", map[string]string{"limitingConeAngle":"NaN"})), "limitingConeAngle"},
 		{"non-finite coordinate", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", map[string]string{"x":"NaN"})), "invalid SVG"},
 		{"non-SVG hexadecimal number", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", map[string]string{"x":"0x1p2"})), "invalid SVG"},
 	}
@@ -26621,14 +26621,50 @@ func TestParseSVGFilterLightingRequiresLightingPrimitive(t *testing.T) {
 }
 
  
-func TestParseSVGFilterLightingAcceptsWideSpotCone(t *testing.T) {
-	got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
-		lightingNode("feSpotLight", map[string]string{"limitingConeAngle": "120"})))
+func TestParseSVGFilterLightingAcceptsUnrestrictedFiniteSpotCone(t *testing.T) {
+	for _, raw := range []string{"-45", "120", "181", "270", "450", "1e308", "-1e308"} {
+		t.Run(raw, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+				lightingNode("feSpotLight", map[string]string{"limitingConeAngle": raw})))
+			if err != nil {
+				t.Fatalf("finite limitingConeAngle %q should be accepted: %v", raw, err)
+			}
+			want, parseErr := strconv.ParseFloat(raw, 64)
+			if parseErr != nil {
+				t.Fatal(parseErr)
+			}
+			if angle := got.light.values["limitingConeAngle"]; angle != want {
+				t.Fatalf("limitingConeAngle = %v, want %v", angle, want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterSpotLightLimitingConeAngleUsesPeriodicDegrees(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 10}
+	target := svgFilterVector3{x: 0, y: 0, z: 0}
+	surface := svgFilterVector3{x: 3, y: 0, z: 0}
+	angle20, angle380, angleMinus340 := 20.0, 380.0, -340.0
+	want, err := svgFilterSpotLightFactor(light, target, surface, 1, &angle20)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if angle := got.light.values["limitingConeAngle"]; angle != 120 {
-		t.Fatalf("limitingConeAngle = %v, want 120", angle)
+	for name, angle := range map[string]float64{
+		"positive full turn": angle380,
+		"negative full turn": angleMinus340,
+	} {
+		got, factorErr := svgFilterSpotLightFactor(light, target, surface, 1, &angle)
+		if factorErr != nil {
+			t.Fatalf("%s: %v", name, factorErr)
+		}
+		if math.Abs(got-want) > 1e-12 {
+			t.Errorf("%s factor = %.17g, want %.17g", name, got, want)
+		}
+	}
+	veryLarge := 1e308
+	got, err := svgFilterSpotLightFactor(light, target, surface, 1, &veryLarge)
+	if err != nil || !finiteMatrixValue(got) {
+		t.Fatalf("very large finite cone angle produced factor %g, err %v", got, err)
 	}
 }
 
@@ -26755,9 +26791,9 @@ func TestParseSVGFilterLightingDistinguishesOmittedAndZeroLimitingCone(t *testin
 		t.Fatalf("explicit limitingConeAngle=0 stored as (%v, present %v), want (0, true)", angle, exists)
 	}
 
-	explicitMaximum := parse(map[string]string{"limitingConeAngle": "180"})
-	if angle, exists := explicitMaximum.light.values["limitingConeAngle"]; !exists || angle != 180 {
-		t.Fatalf("explicit limitingConeAngle=180 stored as (%v, present %v), want (180, true)", angle, exists)
+	explicitWide := parse(map[string]string{"limitingConeAngle": "270"})
+	if angle, exists := explicitWide.light.values["limitingConeAngle"]; !exists || angle != 270 {
+		t.Fatalf("explicit limitingConeAngle=270 stored as (%v, present %v), want (270, true)", angle, exists)
 	}
 }
 
