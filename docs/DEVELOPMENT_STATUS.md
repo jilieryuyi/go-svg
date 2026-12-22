@@ -525,3 +525,6 @@ Last updated: 2026-12-22
   - `go test ./... -run '^TestSVGFilterSpatialGradientTransformAndReflectSpread$' -count=1 -v -timeout 60s`
   - `go test ./... -run '^TestSVGFilterSpatialPatternTransformShiftsTilePhase$' -count=1 -v -timeout 60s`
   - `go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s`
+
+- 增量审慎说明：Pattern 内容 viewport 修复是独立的坐标语义修复，但三个嵌套 viewport 端到端用例尚未运行，不能确认该改动已消除其差异。当前已观察到三层、四层失败点分别位于目标顶边前一行（nested y=40 / flattened y=40，目标顶边 y=41；四层 y=82，目标顶边 y=83），后续必须核对 nested viewport clipping 与 flattened clipPath 的边缘覆盖，以及 filterRes 回采样；不调整比较容差。
+- 直接回归测试夹具已精化为两个独立 4×4 target，确保 50% objectBoundingBox 内容恰好覆盖 2×4 user-space 区域，从而能区分正确的半 tile 与错误 viewport 解析。
