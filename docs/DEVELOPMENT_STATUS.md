@@ -235,3 +235,5 @@ Last updated: 2026-12-22
 - engine.go：当前 main 中旧调用 `nearestBackgroundNewFrame(snapshot.parent)` 已不存在；`publishCurrentBackgroundSnapshot` 使用 `nearestBackgroundNewFrameIn(snapshot.parent)`。用户报告的 engine.go 错误很可能来自未同步到提交 `799e382` 的 checkout。
 - 提交：`a7dc0950184b268dde7aa8c9516c41ba818a9044`。
 - 验证：本轮未运行 Go 编译/测试；仅静态核对当前 main 中相关调用和变量声明，不宣称构建通过。
+
+- 追加修正：将 `var instance *svgNode` + 后续赋值改为紧邻 clone 的 `instance := &clone`，确保变量在后续闭包及 renderNode 调用的词法作用域内可见。提交 `c1938433dbceae76d5c8535c7e0543fb5e07475d`。测试仍未运行。
