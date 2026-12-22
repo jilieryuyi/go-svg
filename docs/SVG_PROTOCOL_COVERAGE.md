@@ -17462,3 +17462,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Pattern dependency traversal stops immediately after nested use depth overflow.
 - Alternating reference test uses the minimal five-reference-per-layer chain that still crosses the shared limit.
 - Status: source and grouped regression changes committed; runtime verification pending. No overall SVG protocol coverage percentage change.
+
+## DEV-200 — Pattern / Use reference-depth audit (2026-12-22)
+
+- Static review confirms Pattern and `<use>` dependency traversal share one depth counter. Successfully built Pattern definitions record their maximum transitive descendant depth before cache publication; cached reuse combines that depth with the caller's current path depth. Over-depth definitions are memoized with the depth at which rejection occurred, allowing only a strictly shallower retry.
+- Existing grouped cases in `pattern_test.go` cover exact/over boundaries, nested Use frames, mixed Use + paint-server chains, and definition-order permutations. No additional test file or speculative source patch was warranted.
+- Static source audit complete; runtime validation remains blocked by the user's Windows Go temporary-volume exhaustion. No SVG protocol coverage percentage is advanced.
