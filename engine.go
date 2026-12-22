@@ -6970,7 +6970,13 @@ func styleProperty(n *svgNode,key string)(string,bool){
  // element so non-rendering containers (for example defs and clipPath) can
  // pass the computed value to descendant geometry. Its visual effect remains
  // limited to clipping geometry by svgStyle.clipGeometry in styleFor.
- if !svg11PropertyAppliesTo(n, key) && !(key == "clip-rule" && isSVGElementNode(n)) {
+ // CSS Transforms applies to SVG transformable elements independently
+ // of the SVG 1.1 presentation-attribute property table. In particular,
+ // Pattern and gradient CSS transforms use host-specific XML attribute
+ // spellings, but stylesheet declarations still participate in the cascade.
+ if !svg11PropertyAppliesTo(n, key) &&
+	!(key == "clip-rule" && isSVGElementNode(n)) &&
+	!(key == "transform" && isSVGElementNode(n)) {
 	return "", false
  }
  attributeName := key
