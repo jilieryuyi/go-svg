@@ -479,3 +479,18 @@ Last updated: 2026-12-22
 - 因此本轮不改生产算法、不改测试期望值。下一步的明确诊断点是：fillRef/map 命中、paint 非 nil、paintBounds/target matrix、colorAt 单点、paintSurface 写入、materialize 后像素。首个断点确定后再提交代码修复。
 - ConvolveMatrix 用例仍需独立运行测量；其测试体是三次 32×24 Render，包级 10 秒 timeout 中显示 0 秒不能证明该用例自身慢或死锁。
 - 本轮仅增量更新计划，没有执行 Go 测试；没有声称修复通过。CI 结果忽略。
+
+
+## DEV-135 — DisplacementMap 与 Offset 仿射向量一致性（2026-12-22）
+
+- 根因：`feOffset` 先通过 `convolvePrimitiveUnitMatrix` 将 primitive-space dx/dy 转换为 device-space 向量，再调用 `svgFilterDeviceVectorToRaster`。旧 helper 却计算 `inverse(rasterToUser * userToDevice) * deviceVector`，把 device 向量错误地转换回 target user units；无 filterRes 时 raster 本身就是 device pixels，因此目标非单位缩放下偏移量会被缩小。`feDisplacementMap` 则直接使用 `userToRaster * userToDevice` 变换采样向量，二者不再等价。
+- 生产修复提交：`9cfdf9d0c731dda421387adc6e33b337410cfcea`。helper 现在只用 `context.rasterSpace.userToRaster` 把已转换的 device-space 向量映射到 invocation raster；目标 CTM 不会被重复逆变换。函数签名保留，未改变 displacement 采样公式。
+- 测试参照修正提交：`38c82e6230d2a49d001f072511888d65092f6ed0`。`TestSVGFilterDisplacementMapTransformedFilterRegionBoundaryMatchesOffset` 原来用白色 map、scale=2，却与 `feOffset dx=+1,dy=+1` 比较。按 SVG 定义 displacement 输出在 P 采样 SourceGraphic 的 P+(+1,+1)，其可见内容移动方向与 feOffset 相反；正确等价参照应为 dx=-1,dy=-1。逐像素比较保留，没有放宽测试。
+- `TestSVGFilterDisplacementMapRenderTransformCompositionCases/nested_transform_list` 由 helper 的仿射向量单位错误直接覆盖：scale(2,1) 时旧 offset 分支把 device (-2,-1) 错变成 user (-1,-1)，而 displacement 分支按 CTM 得到正确 device sample vector。
+- `TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha/horizontal_reflection` 的报告堆栈仅显示包级 `-timeout 10s` alarm 时子测试刚启动（0s），没有断言失败证据。本轮没有改 filter-region clipping；需单独以 60s timeout 验证，避免误判。
+- 本轮未执行 Go 测试或 gofmt；本环境不具备本地 Go toolchain，不能宣称通过。CI 结果忽略。
+- DEV-135 进度：根因定位 100%；生产修复 100%；等价测试 oracle 修正 100%；定向运行时验证 0%；FilterRegion 独立超时诊断 0%；同组/全量回归 0%。
+- 定向命令：
+  - `go test ./... -run '^TestSVGFilterDisplacementMapRenderTransformCompositionCases$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterDisplacementMapTransformedFilterRegionBoundaryMatchesOffset$' -count=1 -v -timeout 60s`
+  - `go test ./... -run '^TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha$' -count=1 -v -timeout 60s`
