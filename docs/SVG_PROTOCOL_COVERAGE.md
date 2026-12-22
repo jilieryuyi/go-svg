@@ -17409,3 +17409,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Grouped tests in the existing `svg2image_test.go` cover the four endpoint keys, SVG 1.1 CSS non-override rendering parity, and SVG 2 CSS override rendering parity.
 - Commits: implementation `e4c1640aca47c60f1792c785d39448558e3712cb`; tests `3f08d8eca41791b2407de50eb6ba4e404a30a79c`.
 - Status: implementation and test authoring complete for this increment; runtime and independent-renderer acceptance not assessed. This narrow fix does not establish complete SVG Geometry Properties conformance and does not change the global protocol coverage percentage.
+
+
+## DEV-062 — Renderer regression and reference-depth performance (2026-12-22)
+
+- Clip test fixtures now sample a genuine transformed interior pixel and provide a valid computed initial inherited style for direct internal rendering.
+- Deep nested `<use>` rendering avoids repeated subtree geometry and gradient discovery when the document does not use context paints or gradient URL paint servers. Per-document feature results are cached in the render-scoped budget.
+- Regression tests cover stylesheet/inline context paint detection and gradient scan caching in existing `use_test.go`; no new test files.
+- Status: code and tests committed; runtime verification pending. This is renderer robustness/performance work and does not alter the claimed SVG protocol coverage percentage.
