@@ -75,3 +75,13 @@ Last updated: 2026-12-22
 - Commits: `d56e0e2` (foreignObject guard), `21cfb84` (Pattern depth state helper), `748579d` (Pattern generation regression).
 - Static source re-read confirms the changes are present on main. Runtime Go tests remain unavailable in this environment; no pass claim is made. The 10-second timeout is package-wide, and the supplied stack still does not prove the alternating-reference test itself is stuck. CI remains fully ignored.
 - DEV-070 source changes: 100%; regression additions: 100%; runtime validation: pending.
+
+
+## DEV-071 update — 2026-12-22
+- Root cause confirmed in layout ordering: block and nested-SVG children were passed their parent's effective clip before parent dimensions/overflow were finalized, so zero-value clip fields collapsed descendant clips to empty rectangles.
+- Fixed `layoutForeignObjectWithMetricsAndBudget`: children receive the inherited ancestor clip during measurement; after the complete layout tree is measured, `resolveForeignLayoutBoxEffectiveClips` propagates finalized ancestor and overflow clips top-down.
+- Added `TestForeignObjectNestedSVGReceivesFinalizedAncestorClip` in existing `engine_viewport_test.go`. The two supplied pixel tests remain end-to-end coverage for inherited custom-property paint and all four nested viewport edges.
+- Commits: `3af5979` (clip propagation fix), `f1fa32f` (focused regression), `3855678` (plan update).
+- The alternating-reference panic is a package-wide 10-second test deadline. The reported test had been running about one second at alarm time; isolate it with 30 seconds and run the complete package with 2 minutes. Do not infer a test-local 10-second hang from this stack.
+- Runtime Go tests remain unexecuted in this environment. Source and test files were reread on main; no pass claim is made. CI is completely ignored.
+- DEV-071: implementation 100%; regression added 100%; runtime validation pending.
