@@ -1,3 +1,15 @@
+## L2522 — Main-branch continuation and Filter primitive coordinate audit (2026-12-22)
+
+- Branch policy: continue directly on `main`; no feature branch or pull request.
+- Execution policy: ignore all GitHub Actions / CI statuses, results, queue state, and diagnostics. They are not consulted as development gates and do not pause implementation. Do not modify workflow files for this policy.
+- Plan DEV-202 — Filter primitive coordinate-space contract: **in progress (30%)**. Source trace confirms the floating-region path composes `svgFilterRasterMatrix(context.rasterSpace, userToDevice)`, then delegates to `svgFilterPrimitiveFloatRegionMode`; that resolver applies `svgFilterUserSpaceTargetMatrix` and, for `objectBoundingBox`, the target geometry-bounds mapping. Existing grouped tests cover fractional subregions, fractional input defaults, and nested-SVG transform non-duplication in both primitive-unit modes. This source trace does not yet prove all target transform / CSS transform-origin / filterRes combinations are correct; no production defect is asserted.
+- Next implementation slice: finish the normative matrix contract for ordinary graphics targets, nested SVG targets, `userSpaceOnUse` and `objectBoundingBox`, affine transforms (translation, non-uniform scale, rotation and shear), fractional input defaults, and filterRes raster mapping. Add only discriminating cases to existing `filter_test.go`; correct production code only where a mismatch is demonstrated.
+- Plan DEV-203 — Filter Effects primitive/region conformance: **in progress (ongoing; no global percentage)**. Continue primitive-by-primitive attribute defaults, input graph, primitive subregion, color interpolation, invalid-input and resource-budget coverage.
+- Plan DEV-204 — SVG protocol inventory and remaining module coverage: **in progress**. Keep the specification denominator explicit; do not publish a global coverage percentage until the intended static SVG 1.1 / SVG 2 profile and exclusions are enumerated.
+- Plan DEV-205 — Pattern, Mask, ClipPath, CSS, Use/Viewport and BackgroundImage/BackgroundAlpha interactions: **in progress**. Preserve strict pixel and resource-budget oracles; do not change expected output merely to silence regressions.
+- Test organization: reuse existing module test files, especially `filter_test.go`, `background_test.go`, `pattern_test.go`, `mask_test.go`, `clip_test.go`, and `use_test.go`; create a new test file only when a genuinely separate module requires it.
+- Validation reporting: this increment records source inspection and plan state only. No Go command has been executed in this remote editing step; no test, vet, formatting, fuzz, race, or renderer-parity pass is claimed.
+
 ## L2511 — SourceGraphic last-use regression coverage (2026-12-21)
 
 - Added table-driven tests in existing `filter_test.go`; no new test file.
