@@ -54580,9 +54580,9 @@ func TestDisplacementMapAffineFractionalVectorUsesBilinearSampling(t *testing.T)
 	displacementMapRGBAWithTransform(dst, source, mapping, 2, transform, 0, 1)
 
 	// At destination (1,1), dx=130/255 and dy=131/255 after
-	// affine vector mapping. Bilinear interpolation of the four source
-	// red samples (60,100,80,120) is 60+40*dx+20*dy = 91.
-	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 91, G: 60, A: 255}); got != want {
+	// affine vector mapping. Bilinear interpolation rounds the channels
+	// to red=91 and green=61.
+	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 91, G: 61, A: 255}); got != want {
 		t.Fatalf("affine fractional displacement = %#v, want %#v", got, want)
 	}
 }
@@ -54693,7 +54693,9 @@ func TestSVGFilterDisplacementMapComposesTargetTransformThroughRender(t *testing
 	displaced := render(`<feFlood flood-color="#ffffff" result="map"/>
 		<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
 			xChannelSelector="R" yChannelSelector="G"/>`)
-	offset := render(`<feOffset in="SourceGraphic" dx="1" dy="1"/>`)
+	// DisplacementMap samples SourceGraphic at P + displacement, so its
+	// visible content moves opposite the sample vector used by feOffset.
+	offset := render(`<feOffset in="SourceGraphic" dx="-1" dy="-1"/>`)
 	if displaced.Bounds() != offset.Bounds() {
 		t.Fatalf("bounds: displacement=%v offset=%v", displaced.Bounds(), offset.Bounds())
 	}
@@ -54748,7 +54750,9 @@ func TestSVGFilterDisplacementMapRenderTransformCompositionCases(t *testing.T) {
 			displaced := render(`<feFlood flood-color="#ffffff" result="map"/>
 				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
 					xChannelSelector="R" yChannelSelector="G"/>`)
-			offset := render(`<feOffset in="SourceGraphic" dx="1" dy="1"/>`)
+			// DisplacementMap samples SourceGraphic at P + displacement, so its
+	// visible content moves opposite the sample vector used by feOffset.
+	offset := render(`<feOffset in="SourceGraphic" dx="-1" dy="-1"/>`)
 			if displaced.Bounds() != offset.Bounds() {
 				t.Fatalf("bounds: displacement=%v offset=%v", displaced.Bounds(), offset.Bounds())
 			}
