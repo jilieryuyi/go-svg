@@ -53478,7 +53478,7 @@ func TestSVGFilterDisplacementMapTransparentExteriorUsesZeroChannels(t *testing.
 						xChannelSelector="%s" yChannelSelector="A"/>
 				</filter></defs>
 				<g filter="url(#transparent-map-exterior)">%s</g>
-			</svg>`, selector, mapColor, source.String())
+			</svg>`, mapColor, selector, source.String())
 
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 9, 3
