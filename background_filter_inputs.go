@@ -3,7 +3,6 @@ package svg2image
 import (
 	"errors"
 	"image"
-	"math"
 )
 
 // nearestBackgroundNewFrame finds the nearest new scope without applying
