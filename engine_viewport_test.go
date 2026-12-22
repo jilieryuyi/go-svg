@@ -22025,6 +22025,9 @@ func TestNestedSVGFilterAndMaskRegionOverflowAtViewportEdges(t *testing.T) {
 				<clipPath id="overflow-viewport-clip" clipPathUnits="userSpaceOnUse">
 					<rect x="20" y="10" width="60" height="40"/>
 				</clipPath>
+				<clipPath id="overflow-flat-child-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="25" y="13" width="50" height="34"/>
+				</clipPath>
 			</defs>` + markup + `
 		</svg>`)
 		img, err := Render(src, Options{Width: 120, Height: 90})
@@ -22044,7 +22047,7 @@ func TestNestedSVGFilterAndMaskRegionOverflowAtViewportEdges(t *testing.T) {
 	flattened := render(`<g transform="translate(8 4) rotate(10 50 30)" clip-path="url(#overflow-viewport-clip)">
 		<rect x="27.5" y="15.25" width="50.5" height="32.5" fill="red"
 			filter="url(#overflow-filter)" mask="url(#overflow-mask)"
-			clip-path="url(#overflow-child-clip)"/>
+			clip-path="url(#overflow-flat-child-clip)"/>
 	</g>`)
 	if !bytes.Equal(nested.Pix, flattened.Pix) {
 		t.Fatal("nested Filter and Mask region overflow differs from equivalent flattened geometry clipped by the viewport")
