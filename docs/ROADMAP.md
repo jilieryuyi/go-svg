@@ -3107,3 +3107,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - `feOffset in="FillPaint"` samples the computed fill of the element carrying the filter. A Pattern fill assigned only to a descendant does not become the filtered group's FillPaint.
 - DEV-154 corrects the first two nested viewport fixtures by assigning the contextual Pattern fill to the filtered `<g>`, matching the third fixture's existing semantics. Pixel comparisons and clipping assertions remain intact.
 - The three-level test's 10-second package timeout is tracked separately for isolated 60-second execution; no renderer performance conclusion is made without a full stack. Runtime validation remains pending.
+
+
+## L2645 — Nested feImage failure tests must consume the fragment result (2026-12-22)
+
+- A same-document `feImage` whose result is not consumed by the final filter output may be removed by dependency pruning. Failure-injection tests must connect the referenced fragment result to the output graph to guarantee that nested dispatch/transform paths execute.
+- DEV-155 assigns a result to the outer `feImage` and consumes it in `feMerge`, preserving cleanup/backdrop invariants.
+- The Base64 limit+1 rejection fixture now uses a synthetic payload to test the pre-decode decoded-length guard without building and encoding an unnecessary oversized PNG. Exact-limit acceptance still uses a valid PNG fixture.
+- Runtime validation is pending; no pass claim is made.
