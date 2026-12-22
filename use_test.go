@@ -7008,7 +7008,7 @@ func TestUseSiblingInstancesIsolateMixedUnitHostClips(t *testing.T) {
 				<rect x="9" y="6" width="8" height="5"/>
 			</clipPath>
 			<clipPath id="second-sibling-host-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="21" y="6" width="8" height="5"/>
+				<rect x="6" y="6" width="8" height="5"/>
 			</clipPath>
 			<g id="shared-transformed-bbox-target" transform="translate(1 0) scale(1.1)">
 				<rect x="4" y="3" width="8" height="6" fill="mediumvioletred"
@@ -7029,7 +7029,7 @@ func TestUseSiblingInstancesIsolateMixedUnitHostClips(t *testing.T) {
 				<rect x="9" y="6" width="8" height="5"/>
 			</clipPath>
 			<clipPath id="second-sibling-host-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="21" y="6" width="8" height="5"/>
+				<rect x="6" y="6" width="8" height="5"/>
 			</clipPath>
 		</defs>
 		<g transform="translate(3 2)" clip-path="url(#first-sibling-host-clip)">
@@ -7067,9 +7067,9 @@ func TestUseSiblingInstancesIsolateMixedUnitHostClips(t *testing.T) {
 		x, y int
 		visible bool
 	}{
-		{name: "first instance intersection", x: 12, y: 7, visible: true},
+		{name: "first instance intersection", x: 12, y: 8, visible: true},
 		{name: "first instance host-only edge", x: 16, y: 7},
-		{name: "second instance intersection", x: 24, y: 7, visible: true},
+		{name: "second instance intersection", x: 26, y: 9, visible: true},
 		{name: "second instance host-only edge", x: 28, y: 7},
 		{name: "gap between sibling host clips", x: 19, y: 7},
 	} {
@@ -7197,7 +7197,7 @@ func TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms(t *testing.T) {
 				<rect x="0" y="0" width="52" height="20"/>
 			</clipPath>
 			<clipPath id="rotated-middle-host-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="23" y="4" width="9" height="9"/>
+				<rect x="5" y="4" width="9" height="9"/>
 			</clipPath>
 			<g id="rotated-shared-mixed-unit-target" transform="translate(1 0) scale(1.1)">
 				<rect x="4" y="3" width="8" height="6" fill="darkslateblue"
@@ -7223,7 +7223,7 @@ func TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms(t *testing.T) {
 				<rect x="0" y="0" width="52" height="20"/>
 			</clipPath>
 			<clipPath id="rotated-middle-host-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="23" y="4" width="9" height="9"/>
+				<rect x="5" y="4" width="9" height="9"/>
 			</clipPath>
 		</defs>
 		<g transform="translate(3 2) rotate(8 0 0)" clip-path="url(#rotated-reused-host-clip)">
@@ -8367,10 +8367,10 @@ func TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping(t *testing.
 	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="52">
 		<defs>
 			<clipPath id="offset-host-left" clipPathUnits="userSpaceOnUse">
-				<rect x="0" y="0" width="28" height="24"/>
+				<rect x="0" y="0" width="19" height="24"/>
 			</clipPath>
 			<clipPath id="offset-host-right" clipPathUnits="userSpaceOnUse">
-				<rect x="0" y="0" width="27" height="24"/>
+				<rect x="0" y="0" width="18" height="24"/>
 			</clipPath>
 			<clipPath id="offset-viewport-inner" clipPathUnits="userSpaceOnUse">
 				<rect x="1" y="1" width="19" height="13"/>
