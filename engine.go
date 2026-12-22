@@ -11893,7 +11893,6 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
 			targetStyle := styleForWithBudget(n, parent, budget)
-			targetStyle := styleForWithBudget(n, parent, budget)
 			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
 				parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 				budget, parent, floatBounds{}, false)
