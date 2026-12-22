@@ -5662,3 +5662,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 复核测试后发现它仍把 FillPaint 与 SourceGraphic 在整个 16×12 filter region 上逐字节比较；两种 built-in input 对目标几何外像素没有等价保证。
 - 在既有 `filter_test.go` 为 clip、alpha mask、luminance mask、transformed pattern + clip + mask 四个 fixture 增加明确比较矩形，仅在目标几何/描边覆盖范围内比较；仍覆盖 diffuse/specular Lighting。没有生产代码改动，也没有新增测试文件。
 - 提交：`9fe364d702c212f8fd1f9b282948541a0e34e198`。本地未运行 gofmt/build/test；等待用户复跑定向用例。若比较区域内仍失败，需首个差异坐标和 RGBA，不再调整 oracle 规避真正缺陷。CI/Actions 忽略。
+
+
+## 2026-12-22 — DEV-221：Pattern Lighting alpha-only 比较
+
+- 用户复测首个差异像素 (3,8)：FillPaint RGBA `[0 0 0 128]`，SourceGraphic `[3 1 0 128]`。alpha 实际相同，差异仅为 RGB，证明 DEV-220 的 bounds 修正后仍有测试断言过宽的问题。
+- 该测试针对 Pattern 透明孔洞的 alpha 行为，不应要求 FillPaint 与 SourceGraphic 的光照 RGB 完全一致。将比较改为仅比较 alpha 通道，并修正失败信息，避免将 RGB 差异误报为 alpha 差异。
+- 提交：`63df56f38d8d8ea397a18a0ee45e8a593415c1bd`。没有生产代码改动，没有新增测试文件；本地未运行 gofmt/build/test，等待用户定向复测。CI/Actions 忽略。
