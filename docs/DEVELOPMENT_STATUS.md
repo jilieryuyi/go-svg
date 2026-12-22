@@ -621,3 +621,12 @@ Last updated: 2026-12-22
 - [ ] Assert parsed g.transform and inverse sample coordinates through the real Filter resource construction path.
 - [ ] Run ConvolveMatrix independently with a 60s timeout; profile only if isolated execution demonstrates a performance issue.
 - No production algorithm change made: failure boundary is not yet established. DEV-141 is not marked verified. Local tests unavailable here; no pass claim. CI results ignored.
+
+
+## DEV-143 — Filter Paint target coordinate frame (2026-12-22)
+
+- Fixed `materializePaint` to sample FillPaint/StrokePaint using the filtered target's complete coordinate frame via `svgFilterUserSpaceTargetMatrix` for non-`svg` targets. Nested `svg` continues using its already-resolved viewport `filterMatrix`.
+- Added `TestSVGFilterSpatialGradientUsesFilteredTargetTransform` to the existing `filter_test.go`; no new test file.
+- This closes a real transform-frame omission in Filter paint materialization. It does not establish that the reported radial-center blend or the existing gradient-transform endpoint mismatch is fixed; those still require targeted execution and further isolation.
+- The ConvolveMatrix timeout is a package-wide 10s alarm; the displayed `0s` test stack does not establish an isolated test timeout. Run it independently with a larger timeout before profiling.
+- Local Go tests were not executable in this environment. No test-pass claim. CI results ignored per user instruction.
