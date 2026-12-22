@@ -5074,3 +5074,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 进度：Mask 测试语义校正 100%；百分号解码上限实现 100%；exact-limit/one-byte-over 定向运行验证待完成；协议验收状态不变。
 
 - 追加优化：全转义快速路径先确认每个三字节单元均以 `%` 开始，再分配解码缓冲区；混合编码直接进入有上限的长度扫描，不再产生试探性大缓冲区分配。代码提交：5719a0c。
+
+
+## 2026-12-22 — DEV-127：核对 Pattern、BackgroundAlpha 与 preserveAspectRatio 失败日志
+
+- 将用户提供的失败坐标与当前 main 的 filter_test.go 逐项核对。当前 TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits 只采样 y=5 上的 x=4、5、6、7，不可能产生 (0,5) 失败；当前 TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap 只比较 x=2..5、y=1..3，不可能报告 (0,0) 为首个差异。两条诊断来自不同/过期的测试源码版本或工作区，与当前 main 测试体不一致。
+- 当前 preserveAspectRatio 测试是有界内存图像测试：垂直方向 3×3 对齐组合，每个仅遍历 8×6 目标图像，另有 3 个水平 fractional midpoint 组合。整包 10 秒 timeout 堆栈恰好列出该子测试且耗时 0s，不能据此证明 drawFilterRaster 死锁；可能只是全局 alarm 在测试执行队列到达此项时触发。没有据此修改正确的栅格绘制语义。
+- 已检查当前 Pattern 混合坐标单位实现、BackgroundAlpha filterRes 测试体及相关 alpha raster 路径。由于报告坐标与当前断言不可能同时成立，本轮不盲目改生产逻辑。下一步需要同一测试工作区的 git rev-parse HEAD、对应测试体，或三个测试的独立运行输出。
+- 未运行 Go 测试/gofmt；CI 忽略；未新增测试文件。
+- 进度：日志与源码版本差异核对 100%；生产修复等待同版本证据；preserveAspectRatio 定向耗时验证待完成；协议覆盖验收不变。
