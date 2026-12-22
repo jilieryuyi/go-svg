@@ -37637,7 +37637,7 @@ func TestSVGTilePartialOutputRegionKeepsInputTilePhase(t *testing.T) {
 				}
 				continue
 			}
-			phase := ((x-1)%4 + 4) % 4
+			phase := ((x-1)%3 + 3) % 3
 			switch phase {
 			case 0:
 				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
@@ -37664,7 +37664,7 @@ func TestTileFilterSurfacePreservesTransparentGapsAndPhase(t *testing.T) {
 	src.SetRGBA(1, 3, color.RGBA{B: 30, A: 255})
 
 	dst := image.NewRGBA(image.Rect(0, 0, 7, 2))
-	tileFilterSurface(dst, src, src.Bounds())
+	tileFilterSurface(dst, src, image.Rect(-1, 3, 2, 4))
 
 	want := []color.RGBA{
 		{},                         // x=0 maps to the transparent middle cell
@@ -37766,7 +37766,7 @@ func TestSVGFilterTileUsesTransparentNamedResultDeclaredSubregion(t *testing.T) 
 	for y := 0; y < 4; y++ {
 		for x := 0; x < 10; x++ {
 			got := img.RGBAAt(x, y)
-			phase := ((x-1)%5 + 5) % 5
+			phase := ((x-1)%4 + 4) % 4
 			switch phase {
 			case 0:
 				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
