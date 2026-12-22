@@ -5542,3 +5542,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 每个调用都传入与原测试语义一致的 `floatBoundsFromRect(filterRegion/deviceBounds)`；错误 bounds 测试仍保留不匹配的 scratch surface。
 - 重新读取两份文件并枚举所有调用：4 处均已使用新签名。
 - 未执行 Go 编译/测试/gofmt；当前只完成静态调用点核查。CI 忽略。
+
+
+## 2026-12-22 — DEV-205 复报：远端已修复，日志疑似旧 checkout
+
+- 再次核对 GitHub `main`：`background_test.go` 的 1 处及 `filter_test.go` 的 3 处 `compositeSVGFilterRasterSurface` 调用均已传入 `floatBoundsFromRect(...)`。生产函数签名和 `applySVGFilter` 调用均匹配 9 参数。
+- `main` HEAD = `093d522f1f70c080dc4ff8cff3348bd2b778f46e`。用户复报日志仍显示 8 参数旧调用，故优先排查本地 checkout 未拉取、错误分支或不同模块目录；不重复制造无效代码改动。
+- 建议先同步 `origin/main` 并核验 `git rev-parse HEAD`、`git branch --show-current`、`go env GOMOD`。Go 测试尚未在此环境执行。
