@@ -2040,3 +2040,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commit: `ee579c421299fd09d523e9752280a952bdb34c64`.
 - Status: implementation committed; tests not run in this session. Run the two named tests first with `-timeout 60s`, then the full package with a realistic process timeout (e.g. `-timeout 5m`). CI ignored as requested.
 - The reported timeout on `TestRotatedScaledNestedUseSliceClipPathsAcrossVerticalAlignments/xMidYMax` is still not independently diagnosed: `-timeout 10s` applies to the whole test binary, and `(0s)` does not prove this subtest itself hung. Benchmark/isolated execution is required before changing rendering complexity.
+
+
+## Follow-up checkpoint — fractional filter clipping, transparent RGB, and morphology test cost (2026-12-22)
+
+- Lighting leak root cause: primitive geometry is retained as `floatBounds`, but `commitPrimitiveWithFloatDeclaredRegion` previously enforced only its outward-rounded integer rectangle. Under the anisotropic `filterRes` + shear case, the primitive's max X is fractional (13.05); integer outward rounding includes pixel x=13 even though its center (13.5) lies outside the declared subregion. Added `clipFilterSurfaceToFloatBounds`, which clips pixel centers against exact fractional geometry after the conservative integer clip. Validation of float bounds now occurs before mutating the surface.
+- Transparent arithmetic RGB round-trip: an alpha-zero channel is hidden/unassociated data. Converting it through an 8-bit linear intermediate is inherently lossy (e.g. sRGB 16 -> linear byte 1 -> sRGB 13). Preserve all four bytes unchanged when alpha is zero; nonzero-alpha premultiplied conversion remains unchanged.
+- Morphology timeout report: `TestMorphologyLineWithDequeMatchesWindowOracle` created hundreds of tiny nested `t.Run` subtests. Flattened the inner subtest loop while retaining all length/radius/dilate/oracle combinations and detailed failure context. This reduces testing-framework/logging overhead under `-v`; it does not change the deque implementation.
+- Tests updated in existing `filter_test.go`: fractional pixel-center clipping assertions added to `TestSVGFilterRasterInvocationPublishesFloatDeclaredRegions`; existing transparent RGB round-trip test retained; morphology oracle loop flattened. No new test file.
+- Commits: `a4ecf142` (production); `5c1b35d4` and `454bea5c` (tests).
+- Status: committed; tests not run in this session. Run the three reported tests individually with `-timeout 60s`, then the complete suite with a realistic package-process timeout (e.g. `-timeout 5m`). CI ignored.
