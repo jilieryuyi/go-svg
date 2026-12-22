@@ -2467,6 +2467,28 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				// device pixels and the final raster-to-device pass blurs an
 				// otherwise integral device-space kernel displacement.
 				anchorX, anchorY := invocation.context.rasterSpace.userToRaster.point(0.5, 0.5)
+				// When the explicit KUL basis resolves to exactly one
+				// filter-raster pixel on each axis, it is the same sampling
+				// lattice as the implicit offscreen-pixel grid. Preserve that
+				// grid's pixel-center phase instead of shifting it to device
+				// pixel centers (which may fall between filterRes samples).
+				// For genuinely coarser/anisotropic/affine KUL grids, retain
+				// the device-pixel-center anchor so integral device-space taps
+				// remain exact after the final raster-to-device resampling.
+				effectiveLattice := matrix{
+					a: rasterUnitMatrix.a * unitX,
+					b: rasterUnitMatrix.b * unitX,
+					c: rasterUnitMatrix.c * unitY,
+					d: rasterUnitMatrix.d * unitY,
+				}
+				const latticeIdentityEpsilon = 1e-12
+				if math.Abs(effectiveLattice.a-1) <= latticeIdentityEpsilon &&
+					math.Abs(effectiveLattice.b) <= latticeIdentityEpsilon &&
+					math.Abs(effectiveLattice.c) <= latticeIdentityEpsilon &&
+					math.Abs(effectiveLattice.d-1) <= latticeIdentityEpsilon {
+					anchorX = float64(convolveInput.Bounds().Min.X) + 0.5
+					anchorY = float64(convolveInput.Bounds().Min.Y) + 0.5
+				}
 				if !finiteMatrixValue(anchorX) || !finiteMatrixValue(anchorY) {
 					release()
 					if releaseInput != nil { releaseInput() }
