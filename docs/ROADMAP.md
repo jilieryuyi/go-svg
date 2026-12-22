@@ -3691,3 +3691,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - compositeNestedSVGViewport inverse-maps device samples through the viewport transform and clips the viewport rectangle. Static trace does not identify a proven matrix-order defect; changing transform order without pixel evidence would be speculative.
 - Existing tests compare final output to explicit expansion and check branch visibility, but do not expose intermediate alpha counts at the four stages. Next: add temporary/test-local stage diagnostics in existing use_test.go, or obtain local focused-test output with a synchronized HEAD, before changing production rendering.
 - Status remains investigation open; no production change. No Go tests were run in this session.
+
+
+## DEV-245 — clipPath 循环引用与间接 use 子项的失效回退（2026-12-23）
+
+- 用户报告：`TestUseCircularClipPathReferencesAreIgnored/self-cycle_geometry_remains_usable`、`mutual-cycle_geometry_remains_usable` 在目标可见像素处透明；`TestUseClipPathRejectsIndirectUseReferences` 因间接 `<use>` 子项返回 `ErrUnsupportedElement`。
+- 根因 1：renderNode 在 `clipStack` 检测到循环引用时直接 `return nil`，这会中止承载该 clip-path 的元素本身的绘制，而不是仅忽略循环的裁剪边。现改为跳过该 clip-path，继续调用 `renderNodeContent` 绘制元素。对 self-cycle，原 clipPath 子几何仍保留；对 mutual-cycle，回边忽略，非循环方向的 clip 几何仍参与交集。
+- 根因 2：clipPath 的直接 `<use>` 子项若引用 group/container，资源应视为不可用并忽略整个 clipping effect；旧代码在 preflight 和 raster loop 两处均返回 `ErrUnsupportedElement`。现两处均回退为正常绘制目标，不再把无效 clipPath 传播成整个 Render 错误。
+- 生产修复提交：`128dbf569ae45eb4b276cc5f8312ea80c1e0b5bf`（仅修改 engine.go；没有新增测试文件，复用 use_test.go 既有用例）。
+- 状态：代码已提交；Go 测试尚未执行，不能标记验证通过。定向测试命令：`go test . -run '^(TestUseCircularClipPathReferencesAreIgnored|TestUseClipPathRejectsIndirectUseReferences)$' -count=1 -v -timeout 120s`。之后运行 `go test ./... -count=1 -timeout 300s`。CI 结果忽略。
