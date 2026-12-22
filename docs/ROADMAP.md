@@ -1,3 +1,13 @@
+## L2527 — DisplacementMap regression fixture semantics and timeout triage (2026-12-22)
+
+- Reported failures: displacement-map input-subregion preservation and partial primitive-region output; a CSS color-interpolation var()/revert-layer subtest appeared at the package-wide 10-second alarm.
+- Inspection found both displacement fixtures did not express the semantics their assertions described. The disjoint-input test left the first flood unnamed and omitted the displacement primitive's primary input, so the renderer correctly followed the implicit CURRENT-input rule instead of selecting that earlier red flood. The partial-region test used a fully white map with default A/A channel selectors; both channels therefore requested positive displacement, while its assertion described horizontal-only displacement.
+- Corrected only the existing cases in filter_test.go: name the red flood as source and explicitly use in="source"; change the partial map to #ff8080 and explicitly select R/G so the x channel displaces right while the neutral G channel leaves y unchanged. This keeps production input-default and channel-selector semantics intact and avoids adding a test file.
+- Commit: dc506839649e8eed5f77f323602e48b5e8c94719.
+- The timeout report does not include the active renderer/CSS frames: Go's -timeout 10s is the package test binary's total deadline, not a per-subtest allowance. The truncated stack is insufficient to attribute a CSS cascade hang. No timeout workaround or speculative cascade change was made.
+- No Go test, vet, gofmt, race, fuzz, or benchmark command was run; fixture corrections are not claimed verified. CI is ignored as requested.
+- Follow-up: validate the displacement fixtures when a local test runner is available; inspect the full timeout stack or rerun the isolated color-interpolation test with a larger package deadline to determine whether there is an actual cascade hotspot.
+
 ## L2526 — Nested SVG viewport origin ordering in contextual Pattern rendering (2026-12-22)
 
 - Reported cases: positive-filterRes contextual Pattern with a negative nested viewBox origin, ancestor transform-list composition, and two-level nested viewport composition; observed black/incorrect pixels and a package-wide 10-second timeout.
