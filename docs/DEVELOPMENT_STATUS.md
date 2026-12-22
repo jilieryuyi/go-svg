@@ -747,3 +747,10 @@ Last updated: 2026-12-22
 - The repeated KUL error text is from the pre-fix assertion: current `main` expects `color.RGBA{R: tc.want, G: tc.want, B: tc.want, A: 255}` and says `want opaque channel`. The reported `want channel` / gray-valued alpha means the tested checkout has not incorporated commit `a54b1353c8b187eab598921bb2f4f138b2937a12`.
 - Inspected the mixed-unit Pattern fixture and contextual tile builder. It creates a single 2×4 tile from two solid user-space rectangles; no recursive Pattern dependency is present in the fixture. The timeout alarm header alone does not identify which renderer frame is consuming time.
 - No production change is justified without an isolated reproduction and the complete running-goroutine stack. Tests remain pending; CI ignored.
+
+
+## DEV-161 — Stale KUL report and affine-target convolution timeout (2026-12-22)
+
+- Current `main` already has the KUL edge assertion fix: alpha is 255 and failure text says `want opaque channel`. The repeated supplied log says `want channel`, so the tested local checkout is behind the committed fix.
+- Inspected `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`: three renders at 32×24, with a 3×1 kernel. This does not by itself explain a 10-second hang. The supplied alarm stack reports the test at `(0s)` and lacks the running goroutine's active renderer frame.
+- No production code changed. Require an isolated 60s run and complete stack/CPU profile before changing affine KUL implementation. Runtime tests pending; CI ignored.
