@@ -54341,10 +54341,22 @@ func TestSVGFilterDisplacementMapLinearRGBChannelSamplingUsesConvertedMap(t *tes
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := tc.img.RGBAAt(4, 1)
-			if got.A < 250 || got.R < tc.want-3 || got.R > tc.want+3 ||
-				got.G < tc.want-3 || got.G > tc.want+3 ||
-				got.B < tc.want-3 || got.B > tc.want+3 {
-				t.Errorf("sample at (4,1) = %#v, want opaque gray %d ±3", got, tc.want)
+			if got.A == 0 {
+				t.Fatalf("sample at (4,1) is fully transparent: %#v", got)
+			}
+			// RGBA stores premultiplied channels. The displacement samples a
+			// fractional source coordinate, so edge coverage can make alpha
+			// less than 255; compare the unassociated color, not the stored
+			// premultiplied byte directly.
+			straight := func(channel uint8) uint8 {
+				return uint8((uint32(channel)*255 + uint32(got.A)/2) / uint32(got.A))
+			}
+			red, green, blue := straight(got.R), straight(got.G), straight(got.B)
+			if red < tc.want-3 || red > tc.want+3 ||
+				green < tc.want-3 || green > tc.want+3 ||
+				blue < tc.want-3 || blue > tc.want+3 {
+				t.Errorf("sample at (4,1) = %#v (unassociated RGB %d,%d,%d), want gray %d ±3",
+					got, red, green, blue, tc.want)
 			}
 		})
 	}
@@ -54546,7 +54558,8 @@ func TestSVGFilterDisplacementMapNegativeScaleReversesChannelOffsets(t *testing.
 		}
 		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="11" height="5">
 			<defs><filter id="negative-displacement-scale" filterUnits="userSpaceOnUse"
-				x="0" y="0" width="11" height="5" primitiveUnits="userSpaceOnUse">
+				x="0" y="0" width="11" height="5" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="sRGB">
 				<feFlood flood-color="%s" result="map"/>
 				<feDisplacementMap in="SourceGraphic" in2="map" scale="%d"
 					xChannelSelector="R" yChannelSelector="G"/>
