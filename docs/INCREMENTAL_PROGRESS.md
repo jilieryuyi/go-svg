@@ -5491,3 +5491,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 下一步应检查 `go env GOCACHE GOTMPDIR`、`[IO.Path]::GetTempPath()`、`$env:TEMP`/`$env:TMP` 和各文件系统卷 Free 空间；将 GOTMPDIR（必要时 GOCACHE）迁移到真实有空间的卷，并用 `go test -p 1 ./... -count=1 -v -timeout 10m` 降低并发峰值。
 - `-p 1` 只能降低峰值空间，不能替代足够的磁盘容量。不要猜盘符或删除正在使用的 `$WORK`；缓存清理仅在确认缓存卷紧张且可重建时执行。
 - **进度**：错误归类 100%；本地磁盘诊断/目录迁移/Go 编译/测试均 0%。未执行本地 Go 命令；没有测试通过声明；SVG 协议覆盖进度不变。CI 完全忽略。
+
+## 2026-12-22 — DEV-200：收敛 nested viewport Pattern 的 filterRes 测试区域
+
+- 根因线索：三层/四层失败样本落在目标 viewport 左上方的全画布区域；测试对整个输出画布做比较，但 Filter 的 userSpace 区域也设成了整个画布，且输入为 FillPaint。五层用例只需覆盖 144×64 的最终 viewport，却分配 1000×520 filterRes 栅格，容易放大包级测试耗时。
+- 已在现有 filter_test.go 中修改三组测试：三层 filter region/filterRes 为 (77,41,36,16)/72×32；四层为 (158,83,72,32)/144×64；五层为 (314,165,144,64)/288×128。保留完整画布比较和目标外部透明断言，确保收紧 filter region 后输出不越界。
+- 提交：ddf4ac3bbb53d25392f5e1aa759c196a7dbc1475（测试夹具）；3adef5940ebbc2f9f19cd678f901c22a894489d5（ROADMAP）。
+- 进度：失败样本/夹具审查 100%；测试区域收敛 100%；本地编译 0%；三项定向测试 0%；相关测试组与全量测试 0%；独立渲染器对照 0%。未改生产代码，不宣称问题已修复。CI 完全忽略。
+- 下一步：分别以 60 秒进程超时执行三层、四层、五层测试；若单测通过，再运行相邻两层与六层 Pattern/filterRes 对照，确认缩小 filter region 不改变 Pattern phase 与 viewport clip。
