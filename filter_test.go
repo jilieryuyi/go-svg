@@ -58779,10 +58779,13 @@ func TestSVGFilterSpatialPatternCSSCascadeTransform(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
+	// FillPaint is sampled over the filtered target's painted geometry;
+	// points outside this 2px-wide target are transparent and must not be
+	// used to infer the Pattern's tile phase.
 	for _, tc := range []struct {
 		x int
 		wantRed bool
-	}{{x: 1, wantRed: false}, {x: 3, wantRed: true}, {x: 5, wantRed: false}, {x: 7, wantRed: true}, {x: 9, wantRed: false}} {
+	}{{x: 5, wantRed: false}, {x: 6, wantRed: true}} {
 		got := img.RGBAAt(tc.x, 6)
 		if got.A == 0 {
 			t.Fatalf("CSS-transformed Pattern FillPaint at (%d,6) = %#v, want tile coverage", tc.x, got)
