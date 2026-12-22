@@ -1207,3 +1207,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已修正两条 DEV-228 故障注入测试的四次 `applySVGFilter` 调用，使用与现有直接调用测试一致的基础父样式。保留原始预算阈值、预算回滚、filterStack 清理、失败时 dst 不变及 sRGB retry opaque-red 像素断言；没有修改生产代码。
 - 本次测试夹具修正尚未由用户运行；不能提前宣称两条故障注入测试通过，也不能将推测根因标记为最终确认。下一步运行两条 DEV-228 定向测试；若仍失败，继续隔离 SourceGraphic 初始化和 filter region / invocation 状态。
 - 本环境未运行 Go 测试、编译或 gofmt。SVG 协议覆盖率不增加。CI 完全忽略。
+
+
+## DEV-229 closed — displacement retry test fixture corrected — 2026-12-23
+
+- 用户运行 `TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite`：PASS（0.00s）。公开 Render 构建的 SourceGraphic、scale=0 displacement sampler、device compositor 三个阶段均通过。
+- 用户随后运行两条故障注入测试：
+  - `TestSVGFilterDisplacementMapReleasesLinearMapWhenMapAllocationFails`：PASS（0.00s）。
+  - `TestSVGFilterDisplacementMapReleasesLinearMapWhenOutputAllocationFails`：PASS（0.00s）。
+  - 命令整体结果：`PASS / ok github.com/jilieryuyi/go-svg 0.041s`。
+- 失败原因定位为测试夹具：原测试直接调用 `applySVGFilter` 时传入零值 `svgStyle{}`，没有模拟正常 Render 路径的可见性和透明度计算样式。已在四次调用中补齐基础父样式。预算故障注入、资源回滚、filterStack 清理、失败时 dst 不变及 sRGB retry 红色像素断言均保持原样并通过。
+- 本任务没有修改生产代码，不属于 displacement 算法修复，也不增加 SVG 协议覆盖率。DEV-229 已关闭。
+- 本轮没有运行全量测试、编译或 gofmt；CI 按用户要求完全忽略。
