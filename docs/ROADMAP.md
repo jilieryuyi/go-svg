@@ -2643,3 +2643,14 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 状态：viewBox 百分比坐标根因与代码修正已提交；完整运行验证尚未执行。Stroke parser 测试断言已修正，尚未执行。`TestNestedSVGClipRectIntersectsOverflowViewport/none_hidden` 的超时仍未定位；需要独立隔离运行并取得完整 goroutine 堆栈，当前不以猜测修改裁剪逻辑。
 - 本轮未执行 Go 测试；未读取或使用 CI 结果。不得据此标记任何测试通过。
 - 下一步：优先单独复现 `none_hidden` 超时；并运行三个指定回归测试，确认 viewBox 坐标修复没有影响绝对长度及尺寸百分比。随后检查 image 实际绘制路径是否也需要应用 viewport origin，并扩展到 SVG 其他坐标属性。
+
+
+## 2026-12-22 — DEV-081：Filter 采样透明像素与 display 样式开销
+
+- `sampleFilterBilinear` 改为按预乘 RGBA 语义插值：完全透明像素中的隐藏 RGB 字节不参与采样；alpha 与有效颜色分量使用相同双线性权重。保留非有限坐标、边缘透明覆盖和非零 bounds 原有路径。
+- `displacementMapRGBAWithTransform` 显式将 alpha=0 的 map RGB 归零，再进行通道解预乘/位移计算。map image bounds 外仍以全零通道处理。
+- 修正 `TestDisplacementMapTreatsTransparentMapPixelsAsZeroChannels` 的测试几何：当 x/y 两个通道都为零时，SVG displacement 公式会同时产生 `-scale/2` 的 X/Y 偏移。原测试只把 source 放在左侧、却忽略向上的同等位移，导致断言坐标错误。现在 source sample 放在真实二维位移位置，并在透明 map 像素内写入隐藏 RGB，验证透明像素仍等价于零通道。
+- `filterPrimitiveDisplayNone` 增加快速路径：primitive 没有任何 display 声明时直接返回非 none，不再为每个普通 primitive 重建完整 filter/祖先 computed style。仅当 display 声明存在时，才计算完整继承 custom-property 环境。该路径避免无关的 `color-interpolation-filters: var(..., revert-layer)` 级联计算在 filter 依赖分析中重复触发。
+- 提交：`a6d9352706404fe3479f92460fdd536fc4947f86`（filter 采样与透明 map）；`4f8385d72f4b03be47380f07e83b220abd525ca4`（位移测试坐标修正）；`7120722873ef9666b135923631e4d8a364dc9636`（display 快速路径）。
+- 状态：三个故障对应的代码/测试修正均已提交；本轮没有执行 Go 测试，所有结果均为待验证。不得把提交状态等同于测试通过。
+- 下一步：运行三个单测及 Filter 相关测试组；如 CSS var 回滚仍超时，获取完整堆栈后追查 custom-property fallback 的递归链，而不是继续增加无证据的短路。
