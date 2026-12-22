@@ -2585,3 +2585,14 @@ CI is fully ignored and is not a validation gate.
 - **状态**：错误分类 100%；源码根因确认 100%（无源码错误证据）；执行机磁盘定位 0%；临时目录/缓存迁移 0%；Go 编译、定向测试、全量测试 0%。本项是环境阻塞，不计入 SVG 协议覆盖率。
 - **工作树**：本增量仅更新开发记录；没有生产代码或测试代码变更。
 - **CI**：按要求完全忽略，不查询、不引用、不作为开发或验收门槛。
+### DEV-200 — Pattern / Use 混合引用深度缓存静态审计（2026-12-22）
+
+- [x] 复核 `pattern.go` 中 `buildPatterns` 的共享 `dependencyDepth`：Pattern build frame 与递归 `<use>` frame 共用同一计数；每次进入前均通过 `canEnterPatternDependencyDepth` 检查，边界为当前深度小于 `maxSVGReferenceDepth` 才允许新增 frame。
+- [x] 复核跨定义顺序缓存：成功构建的 Pattern 在发布到 `patterns[id]` 前记录 `patternDependencyDepth[id] = maximumDepth - dependencyDepth`；后续复用时将当前深度、被引用 Pattern 自身 frame 和其最大后代深度合并检查，避免先构建的定义绕过后续调用者的深度限制。
+- [x] 复核超深失败缓存：`depthLimitedAt` 只允许更浅调用者重试；同深度/更深调用直接拒绝，避免反复扫描相同依赖后缀。实际引用导致的深度拒绝向调用者传播；无引用的独立定义不污染兄弟定义。
+- [x] 对照既有 `pattern_test.go`：`TestPatternDependencyDepthBoundary`、`TestPatternUseDependencyDepthExactBoundaryAndOverflow`、`TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder` 以及后续 transitive-depth fixtures 已覆盖 helper 边界、`<use>` 叠加、paint-server 依赖和定义顺序差异；沿用现有测试文件，无需新增文件。
+- [x] 结论：当前 main 已包含成功路径与失败路径的传递深度记账；本轮没有发现可由现有静态证据支持的缺陷，不重复修改生产代码或堆叠同义测试。
+- [ ] 本地运行上述 Pattern 深度测试及全量测试；当前 Windows `$WORK` 磁盘耗尽阻塞尚未解除，运行验证保持 0%。
+- **状态**：源码路径审计 100%；现有测试映射审计 100%；新代码变更 0%（无已证实缺陷）；本地运行验证 0%。不提升 SVG 协议覆盖率。
+- **下一步**：转入 Filter Effects 的 SVG 1.1 条款矩阵审计，优先核对 primitive input/result 解析、输入图像边界、primitive subregion、颜色插值空间和无效值回退之间的一致性；所有同模块回归继续放在 `filter_test.go`。
+- **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
