@@ -2079,3 +2079,19 @@ Use focused test names while iterating, but the full suite remains an acceptance
 2. Isolate the affine ConvolveMatrix KUL test with a longer per-test timeout; optimize only if its standalone runtime demonstrates a real performance defect.
 3. Re-run focused Filter regressions and then the full local suite with a realistic timeout; classify failures by shared root cause rather than treating the aggregate count as separate defects.
 4. Continue P2 Background Inputs and P3 Filter primitive acceptance; keep source, authored-test, executed-test, and reference-check states separate.
+
+
+## Follow-up checkpoint — Lighting exponent oracle, specular alpha, and pattern timeout (2026-12-22)
+
+- `TestSVGFilterSpotLightFactorUsesUnrestrictedFiniteExponent`: implementation computes the SVG angular falloff as `pow(max(0, cosine), focusExponent)`. For the fixture vectors, cosine is `sqrt(0.5)`; therefore exponent 0.5 must yield `pow(sqrt(0.5), 0.5)` (= 0.840896415...), not `sqrt(0.5)`. Correct the test oracle; do not alter the production exponent calculation. Keep zero, 129, and large negative finite exponent cases.
+- `TestSVGFilterLightingPartiallyOverlappingInputAndOutputRegions`: Diffuse Lighting output is opaque within the rasterized region, while Specular Lighting alpha is derived from the highlight intensity (max lighting RGB), and can legitimately be between 0 and 255. Make the existing test primitive-aware: retain alpha=255 for diffuse; require a nonzero highlight alpha for specular inside the overlap; retain transparent output outside. Do not force specular output opaque.
+- `TestSVGLightingPatternPaintHolesComposeWithClipAndMasks/feSpecularLighting/fill-pattern-clip`: supplied panic is the package-wide 10-second timeout and reports this subtest as running for 0s. It does not establish an isolated test timeout or deadlock. Isolate this exact subtest with a longer timeout and profile only if it remains slow; do not weaken pattern/clip/mask pixel equivalence.
+- Test organization: modify the existing lighting group in `filter_test.go`; no new test files.
+- Validation: source/test review only in this checkpoint; no Go test command executed here. CI outcomes remain ignored as requested.
+
+## Updated execution order (2026-12-22)
+
+1. Commit the two corrected test oracles and retain production lighting math.
+2. Isolate the Pattern + Clip + Mask specular subtest with a longer timeout; investigate actual hot path only if standalone execution reproduces slowness.
+3. Re-run the focused lighting group, then the broader Filter Effects tests with a realistic package timeout.
+4. Continue protocol coverage by failure clusters; track implementation, test-oracle correction, and runtime verification as separate completion states.
