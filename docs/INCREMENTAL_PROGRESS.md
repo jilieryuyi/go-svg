@@ -5980,3 +5980,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Derive the correct expected color for the nested `slice` midpoint (`#780087` currently observed) before modifying the renderer or assertion.
 - [ ] Continue investigating the independent percentage-geometry parity mismatch at (17,8).
 - Fixture correction committed; no production renderer change or passing test claimed. CI ignored.
+
+
+## DEV-264 — Fix nested slice sampling and direct/use viewport paint fixtures
+
+- [x] The centered xMidYMid slice mapping crops four units from each side of a 16×8 viewBox in an 8×8 viewport. The viewport-center sample therefore lands at the gradient midpoint; replaced the invalid red-dominant assertion with a bounded balanced-blend check.
+- [x] Removed context-fill from direct nested-SVG rects in the percentage viewport parity fixture. A direct SVG has no use-context element; the rects now inherit crimson/navy from their viewport. The referenced template continues to use context-fill to validate host paint inheritance.
+- [ ] Run focused tests and full suite when a Go runtime and checkout are available.
+- [ ] Continue investigating the still-reported transparent external-gradient endpoint in TestUseExternalGradientPercentagesResolveInSymbolViewBox. The fixture already specifies preserveAspectRatio=none; no production resolver change is claimed.
+- Two test-fixture corrections committed; Go tests not executed. CI ignored.
