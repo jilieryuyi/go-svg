@@ -2740,3 +2740,16 @@ CI is fully ignored and is not a validation gate.
 - [ ] 先完成根包编译检查，再执行全量测试；若编译仍因空间失败，回传脚本的卷空间输出与完整首条错误，按实际卷/配额继续处理。
 - 状态：错误分类 100%；脚本预检强化已提交；用户机器磁盘恢复 0%；Go 编译/全量测试执行 0%；SVG 协议覆盖率不变。没有声称测试通过。
 - CI：按用户要求完全忽略，不查询、不引用、不作为开发或验收门槛。
+
+
+## DEV-215 — 嵌套 SVG viewport 的 filterRes Pattern 像素差异定位（2026-12-22）
+
+- [x] 对照用户日志确认三层、四层测试是实际像素断言失败；差异远超测试容差 4（例如透明与 alpha=28），不是可接受的 filterRes 边缘微差。
+- [x] 核对三/四/五/六层测试 fixture：各层 viewport/viewBox 组合后形成嵌套裁剪边界；同一最终几何区域被多个嵌套 viewport 约束。五层测试也执行 nested 与 flattened 两次完整 Render，10s 全局超时堆栈不足以证明单测试死锁。
+- [x] 追踪 renderNode 的 nested SVG 分支：当 viewport clip 生效时，每层分别分配 full-frame layer，并由 compositeNestedSVGViewport 做 4×4 子像素覆盖，再将覆盖 alpha 合成到父 surface。多个嵌套 viewport 若映射到相同/重合的设备边界，逐层乘覆盖率可能重复衰减边缘 alpha；该路径与 nested 输出比 flattened 输出更透明的现象相符。
+- [x] 核对 filterRes Pattern 输入路径：applySVGFilter.materializePaint 对 FillPaint 使用目标几何 bounds 与目标 CTM，逐设备像素采样后再 materialize 到 filterRes；Pattern contextual tile 的 cache key 同时包含 target bounds/transform 和当前 viewport context。没有足够证据将根因归到 filterRes 栅格映射或 Pattern cache 本身。
+- [ ] 用单独的三层/四层测试进一步区分 viewport clipping 的重复覆盖与 Pattern target bounds/phase 差异；需要在用户执行环境运行定向测试并输出完整失败位置/运行耗时。
+- [ ] 在 filter_test.go 为重合 viewport clip 建立最小合成覆盖回归；随后实现累计几何 clip（交集只栅格化一次），或其他能保证重合裁剪幂等的方案；不得简单跳过真实不同的祖先 viewport clip。
+- [ ] 运行三层、四层、五层、六层定向测试（每条至少 2m timeout），再运行 go test -p 1 ./... -count=1 -v -timeout 10m。
+- 状态：失败分类 100%；调用链静态追踪 100%；重复覆盖是高可信候选根因但尚未通过单测隔离确认；生产修复 0%；回归验证 0%；协议覆盖率不增加。
+- CI：完全忽略，不查询、不引用、不作为开发或验收门槛。
