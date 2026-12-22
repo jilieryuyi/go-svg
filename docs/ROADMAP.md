@@ -2470,3 +2470,4 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 已修复 SVG 1.1 与 SVG 2 ellipse rx/ry used-value 差异：SVG 1.1 缺失/无效轴保持零值，且不接受 auto；SVG 2 保留 auto 复制另一轴的规则。
 - 版本通过 svgNode 在 Render 解析后向节点树传递；绘制、bounds 与 geometry analysis 使用统一版本感知 resolver。
 - 已在既有 `svg2image_test.go` 增加 SVG 1.1 auto/缺失轴回归。CI 多次被后续提交取消，完整 Test/Vet 仍待验证。
+- DEV-059 补充：版本传播统一放在 `renderTreeWithBudget`，覆盖顶层及 embedded SVG 的实际渲染入口；最终代码 SHA `f1e045a1a508a857a93e955939da8506315c005b`，Run #19313 pending、job 尚未创建，验证待执行。
