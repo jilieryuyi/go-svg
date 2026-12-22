@@ -3324,3 +3324,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - GitHub API 确认 `main` HEAD 为 `093d522f1f70c080dc4ff8cff3348bd2b778f46e`，该提交包含此前两份测试文件修复。因此本次日志与当前远端 `main` 不一致，最可能是本地工作副本未更新或测试运行在其他 checkout/分支；不能把它误判为远端修复无效。
 - 当前无需重复修改源码。下一步应先在报错机器执行 `git fetch origin && git switch main && git pull --ff-only origin main`，然后核对 `git rev-parse HEAD`、`git branch --show-current` 和 4 个调用点；若仍报旧参数，检查实际测试目录与 `go env GOMOD`。
 - 未运行本地 Go 编译/测试；CI 忽略。
+
+
+## DEV-206 — 修复 filterRes 回归测试的 RGBA 通道溢出（2026-12-22）
+
+- [x] 修复 `filter_test.go` 中 `TestSVGFilterResampleFinalPrimitiveRegionPreservesInteriorOpacity` 的两处 `color.RGBA` 字面量：将 `R/A: 0xffff` 改为 `R/A: 0xff`。`color.RGBA` 的通道类型为 `uint8`，最大值是 255；`0xffff` 会在编译期溢出。
+- [ ] 等待用户重新运行 `go test ./... -count=1 -v -timeout 10s`，继续处理后续编译或测试失败。
+- 本轮只修复测试数据的类型错误，不改变生产渲染逻辑；未在当前环境运行 Go 编译或测试。
