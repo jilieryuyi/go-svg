@@ -409,3 +409,14 @@ Last updated: 2026-12-22
 - No production or test semantics changed without reproducible evidence. Current main blob SHAs: filter_test.go 9d1fde71c5a40854d0bc1d4b7c88eb3457ebb3fd; filter.go 42b9a38c50dd784396bce0f2a8fb29bdc6cb59ea; pattern.go f9b8ad00f8a3eb028de6725f38a54bc3d6dd5732.
 - Required: run named tests separately from the same checkout, record git rev-parse HEAD, and give ConvolveMatrix a 60s timeout. No local Go tests/gofmt executed; CI ignored; no new test files.
 - DEV-128: source/log reconciliation 100%; static convolution workload triage 100%; runtime reproduction pending; SVG protocol acceptance unchanged.
+
+
+## DEV-129 — Filter source clipping, displacement subregion, and blend timeout triage (2026-12-22)
+
+- All three reported test names/assertions match the current main test source (unlike the earlier repeated Pattern/BackgroundAlpha diagnostics).
+- SourceGraphic clipping test: 8×4 viewport, filter region x=2..6, red source rectangle x=0..2. Current production path calls `clipFilterSurface(sourceDevice, region)` after rendering the source scratch surface and before materializing it into the invocation. Low-alpha pixels indicate either edge coverage surviving this clip or a mismatch between resolved region and device-space scratch bounds. Next inspect `svgFilterRegionWithClipAndGeometry`, raster geometry conversion, and scratch bounds; do not remove clipping without protocol evidence.
+- DisplacementMap test: 6×4 viewport, named red/white 2×2 floods, primitive x=2,width=1. The primary dependency is expanded by displacement support then intersected with its producer region; the secondary map dependency is the requested output rectangle. Expected source sample (3,2) is inside the red producer region. Transparent output suggests raster-coordinate or named-input-bound mismatch; trace both through allocation and lookup.
+- Blend default-input test renders an 8×8 document twice. Its workload is tiny; package-wide 10s alarm at 0s does not establish a local loop. Isolated 60s execution is required.
+- No production edits or new test files: Go tests cannot be run in this environment and shared raster semantics must not be changed without a reproducible coordinate-level diagnosis. CI ignored.
+- Follow-up: run each named test independently with `-count=1 -v -timeout 60s` and record `git rev-parse HEAD` from that same worktree.
+- DEV-129: test/source alignment 100%; SourceGraphic clip call path identified 100%; displacement input path traced 100%; runtime root causes pending; SVG protocol acceptance unchanged.
