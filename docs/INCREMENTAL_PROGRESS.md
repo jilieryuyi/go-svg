@@ -5218,3 +5218,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 第二条错误揭示 `activeSVGReferenceDepth` 的结果 `got` 是 int，因此测试表 `want` 必须为 int。撤销 DEV-175 对该字段的错误 int64 声明，恢复 `want int`。
 - 提交：`e0a94495e0a1a4c874e8eb20374638718aba66e6`。
 - 未执行 Go 测试；运行验证待执行；CI 忽略；协议覆盖率不变。
+
+## 2026-12-22 — DEV-178：统一引用深度断言比较类型
+
+- 用户仍遇到 `got int` / `tc.want int64` 不匹配。当前 main 文件曾显示 `want int`，说明报错工作副本与远程 main 存在版本差异。
+- 为消除该断言对字段声明类型的耦合，改为 `int64(got) != int64(tc.want)`；两种 int 声明均可编译，数值断言语义不变。
+- 提交：`8df2a8321b0db038fd8aa70058b44642436a3932`。未执行 Go 测试；CI 忽略。
