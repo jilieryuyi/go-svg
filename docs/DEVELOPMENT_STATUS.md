@@ -372,3 +372,12 @@ Last updated: 2026-12-22
 - ConvolveMatrix remains unresolved but unproven: a package-wide 10s alarm with the test shown at 0s is not evidence of an internal hang. Required next command is the exact test alone with `-timeout 60s`; retain all pixel assertions and inspect a full stack/profile only if it independently stalls.
 - No production code or assertions changed in this increment; no new test file. No local Go test/gofmt executed. CI intentionally ignored.
 - DEV-124: static report/source reconciliation 100%; same-HEAD Pattern/BackgroundAlpha runtime reproduction pending; ConvolveMatrix focused runtime measurement 0%; production defect confirmation 0%; SVG protocol acceptance unchanged.
+
+
+## DEV-125 update — Filter child grammar and Morphology timeout triage (2026-12-22)
+
+- `filter.go`: simple filter primitives now reject dynamic animation children rather than treating `animate`/`set` as globally permitted. Descriptive and inert script elements remain accepted. Structured filter containers retain their dedicated grammar path, including inert scripts in ComponentTransfer function nodes.
+- `filter_test.go`: the ComponentTransfer expected byte values are explicitly tested in sRGB. The prior observed R=0x89 is explained by the SVG default linearRGB round-trip of 0.25, not by execution of the embedded script.
+- Morphology deque reference test has a bounded exhaustive input space; the 10s package timeout at `running ... (0s)` is not sufficient evidence of a test-local hang. Preserve both implementation and reference assertions pending a focused measurement.
+- No local Go tests/gofmt run; CI ignored. No new test files.
+- DEV-125: production child-grammar correction authored 100%; color-space fixture correction authored 100%; focused tests pending; Morphology independent timing pending; SVG conformance acceptance unchanged.
