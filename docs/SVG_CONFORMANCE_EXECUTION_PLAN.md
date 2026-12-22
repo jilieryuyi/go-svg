@@ -2142,3 +2142,17 @@ Use focused test names while iterating, but the full suite remains an acceptance
 1. Run the two revised feImage nested-SVG overflow tests independently; confirm visible/hidden produce distinct pixels and selector/cascade cases match their expected baselines.
 2. Run the ConvolveMatrix affine KUL test alone with a 60-second timeout; profile only if it remains slow in isolation.
 3. Run broader Filter Effects tests with a package timeout sized for the full suite, then continue root-cause clusters.
+
+
+## Follow-up checkpoint — nested use slice fixture intersection (2026-12-22)
+
+- The failing sample at device pixel (12,17) was not actually covered by the referenced SVG's painted geometry. With a 10×10 viewBox mapped into a 20×10 viewport using xMidYMax slice, the vertical scale is 2 and the Y alignment offset is -10 user units. The old source rectangle y=0..5 therefore mapped to y=-5..5 within the inner SVG's local placement; it overflowed above the inner viewport but did not extend far enough into the viewport's visible interior at the asserted sample.
+- Correct the fixture geometry, not the renderer: expand the source rectangle to y=-2..8 (height 10). After slice mapping it spans y=-9..11 relative to the inner SVG placement, so it paints both outside and inside the nested viewport. This makes the existing samples distinguish inner overflow from the overlapping visible viewport region while retaining the independent outer Symbol viewport.
+- The rotated/scaled vertical-alignment test reports a 10-second package alarm with the target subtest at 0s. Its matrix renders multiple variants under affine transforms and supersampled clip masks. Do not treat the package-level alarm as proof of a per-test hang. Run it alone with a longer timeout before optimizing or changing clip math.
+- Validation: static transform/fixture calculation only; no Go tests executed. CI intentionally ignored.
+
+## Updated execution order (2026-12-22)
+
+1. Run `TestNestedUseReferencedSVGSliceOverflowComposesSymbolViewport` alone and verify the corrected y-range makes (12,17) painted for both viewport policies while outside samples still distinguish the clips.
+2. Run `TestRotatedScaledNestedUseSliceClipPathsAcrossVerticalAlignments` alone with a 60-second timeout. If slow, profile the repeated render and 4×4 clip coverage loops before changing production code.
+3. Continue nested use viewport / clip-path intersection conformance based on isolated failures.
