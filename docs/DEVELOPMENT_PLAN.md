@@ -3066,3 +3066,13 @@ CI is fully ignored and is not a validation gate.
 - [x] 不新增测试文件；沿用 use_test.go 的现有嵌套 viewport / Mask 回归测试。
 - [ ] 在精确 main HEAD 执行 go test ./... -count=1 -v -timeout 300s；确认重复声明编译错误消失，再处理运行时失败。
 - 状态：重复声明静态修复完成；Go 编译和测试尚未执行。CI 忽略。
+
+
+## DEV-253 — <use> viewport 像素一致性静态追踪（2026-12-23）
+
+- [x] 复核 stylesheet dimensions fixture：use 上的 CSS width/height 由自定义属性提供，但 use 的 CSS 几何属性适用性检查应阻止其覆盖 XML width/height；渲染分支通过 svgUseGeometryAttribute 读取 XML 属性，并将有效值复制到引用 svg 实例。
+- [x] 复核 renderNodeContent 的 use 分支：实例先应用 use x/y placement，再计算引用 svg 的 viewport transform；context-fill bounds/transform 在实例级建立，并通过引用栈渲染 shadow instance。
+- [x] 复核百分比 parity fixture：直接嵌套 svg 与 use 实例分别建立 viewport，测试还包含父级旋转/平移、非零 viewBox 原点、preserveAspectRatio=none、overflow=hidden 和 context-fill；不能将其简化为单纯 width/height 换算问题。
+- [ ] 当前静态路径未能唯一解释先前报告的全透明像素或首个差异像素；在精确 HEAD 获取失败输出/像素坐标前，不改动 viewport clip、context paint 或 CSS cascade，以免破坏已有语义。
+- [ ] 用户端对精确 HEAD 执行上述两个定向渲染测试，并提供完整失败信息；如 parity 失败，增加首个差异像素、对应实例矩阵和活动 viewport 的测试诊断，仍集中在 use_test.go。
+- **状态：** 静态路径追踪完成；两个像素级问题仍未复现，未修改生产代码；Go 编译和测试未执行。CI 忽略。
