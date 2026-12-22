@@ -26319,8 +26319,16 @@ func TestSVGFilterLightingNonuniformAlphaAcrossShearedFractionalBoundary(t *test
 						}
 						seen[[4]uint8{p.R, p.G, p.B, p.A}] = true
 					}
-					if primitiveTag == "feDiffuseLighting" && p.A != 0 && p.A != 255 {
-						t.Errorf("diffuse alpha at (%d,%d) = %d, want opaque when covered", x, y, p.A)
+					// Fractional transformed target and primitive boundaries are
+					// antialiased during final composition. Only assert fully opaque
+					// alpha at pixel centers safely inside both regions; boundary
+					// pixels may correctly carry partial geometric coverage.
+					if primitiveTag == "feDiffuseLighting" {
+						localY := float64(y) + 0.5 - 0.5
+						localX := float64(x) + 0.5 - 0.25 - 0.35*localY
+						if localX >= 5.4 && localX <= 8.6 && localY >= 4.76 && localY <= 7.24 && p.A != 255 {
+							t.Errorf("interior diffuse alpha at (%d,%d), local (%.2f,%.2f) = %d, want opaque", x, y, localX, localY, p.A)
+						}
 					}
 					if primitiveTag == "feSpecularLighting" {
 						// image.RGBA stores premultiplied channels. Compare alpha with
