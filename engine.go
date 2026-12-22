@@ -11607,7 +11607,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	if ref!="" {
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		clip:=ids[ref]
-		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
+		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,ids,useStack,clipStack,budget) }
+		// A clipPath resource whose computed display is none is unavailable
+		// for reference. Its display declaration is evaluated with the
+		// referencing element's inherited custom-property environment, so
+		// var() fallbacks work for both local and inherited custom properties.
+		if svgNodeDisplayNone(clip, parent) {
+			return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget)
+		}
 		// SVG 1.1 §14.3.5 leaves a clipPath undefined when a direct <use>
 		// child references a non-geometry element. Treat that resource as
 		// unusable and ignore the clipping effect, rather than aborting the
