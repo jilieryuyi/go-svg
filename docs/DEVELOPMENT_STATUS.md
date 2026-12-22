@@ -1602,3 +1602,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] 在精确 main HEAD 重新运行三个失败测试。DEV-258 是绘制/bounds 路径一致性修正，尚不能宣称已经解释或修复透明像素与百分比 parity 差异。
 - [ ] 若 stylesheet 测试仍透明，在 `renderNodeContent` 的引用 SVG 子节点遍历前后、viewport compositing 前分别记录非透明像素数，区分子层未绘制与裁剪阶段清空；诊断继续放在 `use_test.go`。
 - **状态：** 代码已提交；当前环境无法执行 Go 测试；不宣称测试通过或覆盖率提升。CI 忽略。
+
+
+## DEV-259 — 保留 `<use>` XML viewport 尺寸的 computed-value 替换（2026-12-23）
+
+- [x] 修正 `svgUseViewportDimensionAttribute`：改为调用 `svgGeometryProperty`，不再直接返回原始 XML 字符串。`<use>` width/height 仍为 XML-only（宿主 CSS 几何属性不适用），但 XML 属性中的 `var()` 和 CSS-wide computed-value 语义得到保留。
+- [x] 在现有 `use_test.go` 中增加 `TestUseViewportDimensionAttributeResolvesCustomProperties`。
+- [ ] 在精确 main HEAD 执行新测试及三个已报告的 viewport 回归测试。
+- [ ] 继续定位 viewport 内完全透明像素和变换场景百分比差异的根因。DEV-259 修复 computed-value 语义，不宣称已解决这几项绘制失败。
+- **状态：** 代码和回归测试已提交；当前环境无法执行 Go 测试；不宣称测试通过或覆盖率提升。CI 忽略。
