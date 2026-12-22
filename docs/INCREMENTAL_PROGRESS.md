@@ -4766,3 +4766,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Repeated undefined `err` diagnostics referenced the pre-fix line layout even though the prior fix was present in current `main`. Renamed the explicitly declared local error variable to `transformErr` throughout `contentTransformForTile`, including transform-origin composition and finite matrix multiplication checks.
 - Commit: `a03f5bbc465033ca74b494b71ae9a9567a14ab1c`.
 - Re-fetched and statically inspected current `main`; no Go compiler/test execution. If the same line diagnostics persist, the tested checkout is likely not at this commit; compare its HEAD and file contents.
+
+
+## 2026-12-22 — feImage malformed fragments and percent-encoded payload performance
+
+- Added node-context URI classification so filter preflight distinguishes malformed URI fragments (including percent-decoded invalid UTF-8) from valid external/non-local references. Malformed fragments now produce the explicit `invalid SVG feImage fragment reference` diagnostic. Commit: `0616b70368c382ee6e91261811c94150f5f8bb69` and filter integration `f627a955809f917dd924a8201ed29b56986e90a2`.
+- Replaced the percent-encoded binary payload path's PathUnescape/string/copy sequence with a direct bounded byte decoder; removed the now-unused `net/url` import. Commit: `0b71882cfe2351b4733df2d666e16eefcef45b8b`.
+- Reworked the existing exact-decoded-byte-limit test's percent encoder to preallocate and use a hex lookup table rather than invoking `fmt.Fprintf` for every byte. The exact-limit and over-limit cases remain unchanged. Commit: `4b0e368a2beed1a1bf60d9259dfba22815264ba6`.
+- No Go build/test execution in this environment. Awaiting runtime validation; CI results ignored as requested.
