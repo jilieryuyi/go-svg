@@ -1705,8 +1705,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if renderErr := renderNode(source, &clone, parent, sourceParentTransform, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
 				return renderErr
 			}
-			// SourceGraphic is not clipped to the final filter region: spatial
-			// primitives may sample pixels outside it before producing in-region output.
+			// Keep the no-filterRes path semantically identical to the
+			// device-scratch path: built-in SourceGraphic is clipped to the
+			// filter region before SourceAlpha is derived or any primitive
+			// samples it. Otherwise displacement maps can read pixels outside
+			// the filter input clip only when filterRes is omitted.
+			clipFilterSurface(source, region)
 		} else {
 			// With filterRes, renderNode still operates in device coordinates.
 			// Render into a bounded device-space scratch surface, then
