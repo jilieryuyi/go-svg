@@ -2519,10 +2519,10 @@ CI is fully ignored and is not a validation gate.
 
 - [x] 解析用户提供的失败日志：Go 编译器在写入 `$WORK\\b001\\_pkg_.a` 时返回 `There is not enough space on the disk`；失败发生在编译产物写入阶段，不是 Go 断言失败、源码语法错误或 10s 测试超时。
 - [x] 将本次结果归类为执行环境存储容量/临时目录空间不足，不据此修改 SVG 算法、不删除测试、不降低覆盖率，也不把失败计入代码回归失败。
-- [ ] 由可执行测试环境检查 `go env GOCACHE GOTMPDIR` 及 Windows `TEMP`/`TMP` 所在盘剩余空间。
-- [ ] 清理确认可删除的旧 Go 构建缓存，或将 `GOTMPDIR` 指向有足够空间的磁盘目录后重跑定向测试。
-- [ ] 定向测试通过后再运行完整 `go test ./... -count=1 -v`；将 timeout 设为与测试规模相符的值，不使用 10s 作为大型包的默认总超时。
-- **状态**：错误分类与处理路径已完成；环境磁盘检查 0%；清理/迁移临时目录 0%；Go 测试执行 0%。代码正确性未得到新的验证结论。
+- [ ] 在报错机器运行 `go env GOCACHE GOTMPDIR`，并检查 `GOTMPDIR`（为空时为系统临时目录，通常由 `%TEMP%`/`%TMP%` 决定）所在卷的剩余空间；同时检查 `GOCACHE` 所在卷。
+- [ ] 若系统临时卷空间不足，在空间充足的卷创建独立目录（如 `D:\\go-tmp`），设置 `$env:GOTMPDIR='D:\\go-tmp'` 后重跑；若缓存卷空间不足，确认可重建后运行 `go clean -cache -testcache`。不要删除正在使用的 `$WORK` 临时目录。
+- [ ] 先执行 `go test . -run TestSVGFilterDisplacementMapAffineTargetAnisotropicFilterResMatchesOffset -count=1 -v -timeout 120s`，再运行完整 `go test ./... -count=1 -v -timeout 10m`；不使用 10s 作为大型包的总超时。
+- **状态**：错误分类与处理路径已完成；用户执行机的临时卷/缓存卷空间检查 0%；缓存清理或 GOTMPDIR 迁移 0%；Go 测试执行 0%。重复出现相同错误仍说明执行环境空间问题尚未解除。
 - **边界**：仓库代码无法扩展或清理用户运行机器的磁盘；在未获得该机器执行权限时，不声称已清理或修复环境。
 - **CI**：按用户要求完全忽略，不查询、不引用、不作为验收门槛。
 
