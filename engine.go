@@ -11935,6 +11935,24 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				usePlacement := matrix{a: 1, d: 1, e: useX, f: useY}
 				clipBase, transformErr = multiplyFiniteMatrices(clipBase, usePlacement)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				// When <use> references an <svg>, that referenced viewport's
+				// x/y establishes the coordinate origin for its instance. The
+				// viewport's viewBox mapping belongs to its descendants, but the
+				// user-space clip on the host use follows the viewport placement.
+				href := n.attrs["href"]
+				if href == "" { href = n.attrs["xlink:href"] }
+				if targetID := svgNodeLocalFragmentReference(n, href); targetID != "" {
+					if referenced := ids[targetID]; referenced != nil && referenced.name == "svg" {
+						referencedStyle := styleForWithBudget(referenced, targetStyle, budget)
+						referencedX, referencedY := nestedSVGViewportOriginWithParentOrigin(
+							referenced, parentViewportWidth, parentViewportHeight,
+							referencedStyle.fontSize, rootComputedFontSizeWithBudget(referenced, budget),
+							svgViewportOriginX(budget), svgViewportOriginY(budget), referencedStyle.xHeight)
+						referencedPlacement := matrix{a: 1, d: 1, e: referencedX, f: referencedY}
+						clipBase, transformErr = multiplyFiniteMatrices(clipBase, referencedPlacement)
+						if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+					}
+				}
 			}
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
