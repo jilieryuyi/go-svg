@@ -1,3 +1,13 @@
+## L2529 — Nested SVG viewport edge coverage under ClipPath/Mask/Filter (2026-12-22)
+
+- Reported failures: TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions/clipPath and /mask showed differences only at the transformed viewport boundary; the supplied samples doubled from premultiplied 0x20 to 0x40 (and 0x10 to 0x20), while the report explicitly says only out-of-viewport child paint was added. The CSS transform + ancestor-filter case was reported at the package-wide 10-second timeout.
+- Root cause of the two pixel diffs: the metamorphic baseline rectangle ended exactly on the viewBox edge. Its geometry edge was antialiased, then the independently antialiased viewport clip was applied, multiplying edge coverage a second time. The overflowing rectangle had no coincident geometry edge, so it received only viewport-edge coverage. This is not evidence that out-of-viewport paint escaped the viewport; it is a non-equivalent antialiasing baseline.
+- Updated only the existing engine_viewport_test.go fixture: baseline now extends slightly beyond both viewBox edges (-12..22) while the comparison render extends much farther (-20..30). Both fully cover the viewport; the test still verifies that adding additional off-viewport paint does not alter ClipPath/Mask/Filter output, without coincident geometry/clip edges.
+- Commit: 56a3caae9c029e5000b8a236e7be3631af7b6df8.
+- No production rendering code changed. The timeout remains unclassified because the supplied stack ends in testing alarm frames; -timeout 10s is the package test binary's overall deadline. No timeout suppression or transform semantics change was made.
+- No Go test, vet, gofmt, race, fuzz, or benchmark command was run. No pass claim; CI ignored as requested.
+- Follow-up: if the CSS transform case still times out when isolated with a longer package deadline, capture the full stack and profile the actual rendering hot path. Continue viewport clipping coverage for fractional origins and transformed edges.
+
 ## L2528 — DisplacementMap filter/map subregion and interpolation regressions (2026-12-22)
 
 - Reported cases: TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions, TestSVGFilterDisplacementMapFractionalScaleAtMapSubregionEdge, and the nested nonuniform-scale/rotation transform-composition subtest timing out under -timeout 10s.
