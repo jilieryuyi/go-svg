@@ -5194,3 +5194,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 测试组织固定为追加到 xml_test.go，覆盖 text/tspan 交错、CDATA、注释、空 span、xml:space 继承与覆盖；不新增零散测试文件。
 - 本增量计划和范围定义已完成；尚未修改 xml.go，尚未新增测试，源码/测试完成度均为 0%。SVG 协议验收率不变。
 - 后续先检查 svgNode 与 XML token 消费路径，再实施 parser model；文本布局、字体与 glyph rasterization 仍按独立阶段推进。CI 不查询、不等待、不纳入状态。
+
+## 2026-12-22 — DEV-175：修复 active SVG reference depth 测试类型错误
+
+- 报错位置：`temporary_surface_budget_test.go` 的表驱动 `TestActiveSVGReferenceDepthCombinesVisibleStacksAndHiddenScopes`，`got` 为 int64，`tc.want` 因字段声明为 int 而导致比较编译失败。
+- 修复：将该表结构的 `want` 字段统一声明为 int64。测试值仍使用原有数值，生产实现和深度计算逻辑未修改。
+- 测试文件保持原位，没有新增文件。
+- 提交：`1d65eeb268f9901bb8789d72739d6c5316291791`。
+- 验证：仅确认源码声明与返回类型一致；本会话未执行 Go 测试。CI 按用户要求忽略。
+- 状态：编译错误源码修复完成；运行验证 pending；协议覆盖率不变。
