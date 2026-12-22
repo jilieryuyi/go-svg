@@ -2781,11 +2781,21 @@ CI is fully ignored and is not a validation gate.
 
 ## DEV-227 — feDisplacementMap linearRGB 双输入转换与临时表面释放（2026-12-23）
 
-- [x] 根据 Filter Effects `color-interpolation-filters` 输入处理语义，确认 feDisplacementMap 的 `in` 与 `in2` 均须在 primitive 运算前转换到指定工作色彩空间；不能只转换位移通道图。
-- [x] 修复 `filter.go`：linearRGB 下分别分配并转换 source input 与 displacement map input；第二次辅助分配失败时释放第一次；输出表面分配失败时释放两份转换表面；成功执行后释放两份辅助表面并将输出转换回 sRGB。
-- [x] 保留现有 `filter_test.go` 两个故障注入测试，覆盖第二输入分配失败、输出分配失败、预算回滚、目标图像不变和 sRGB 重试；未新建测试文件。
+- [x] 复核规范并纠正此前错误判断：SVG 1.1 §15.20 明确规定 `color-interpolation-filters` 只作用于 `in2`；`in` 必须保留当前色彩空间。
+- [x] 撤销错误的双输入转换实现；当前 `filter.go` 只转换 `in2`，保持 `in1` 原有色彩空间。纠正提交：`851cedb86b8527ecf7dccb6d266eaf10599b7b04`。
+- [ ] 重新校准两个故障注入测试的预算和命名：规范路径只有一个 `in2` linearRGB 转换面；明确区分 map 转换分配失败与输出表面分配失败，并验证失败后 sRGB 重试确实更新目标像素。
 - [x] 保留既有 `TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace`，其 sRGB/linearRGB 两种链路差异断言用于验证双输入工作色彩空间的可见效果。
-- **提交**：`332d786bcc9c5cef66f65cd4c89fb1ad2ae152e8`。
-- **状态**：根因确认 100%；生产修复已提交 100%；现有故障注入/颜色空间回归覆盖 100%；本环境未执行 gofmt、编译或测试，运行验证 0%；不得据此宣称测试通过。
+- **作废提交**：`332d786bcc9c5cef66f65cd4c89fb1ad2ae152e8`（违反 SVG 1.1 输入色彩空间规则）；纠正提交：`851cedb86b8527ecf7dccb6d266eaf10599b7b04`。
+- **状态**：规范语义核对 100%；错误双输入实现已撤销；故障注入测试与原始像素未更新问题仍未修复；运行验证 0%；不得据此宣称测试通过。
 - **剩余超时**：`TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace` 仅报告在整包 `-timeout 10s` 下超时，缺少独立运行耗时和完整堆栈。先用 `go test . -run '^TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace$' -count=1 -v -timeout 2m` 隔离；若仍慢，再对 turbulence render 建立 CPU profile/完整 goroutine 采样后优化，不以降低 octave 或像素精度规避。
 - **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
+
+
+## DEV-228 — DisplacementMap budget regression correction and sRGB retry pixel investigation（2026-12-23）
+
+- [ ] 逐项按 SVG 1.1 §15.20 复核测试预算：SourceGraphic、单个 in2 linearRGB 辅助面、primitive output 的实际分配顺序与尺寸；禁止按两个输入转换面推算。
+- [ ] 重新设计两个现有故障注入测试：分别稳定触发 in2 辅助面分配失败、primitive output 分配失败；验证 usedPixels 精确回滚、filterStack 清空、dst 不变。
+- [ ] 单独定位用户报告的第一个测试中 sRGB retry 返回 nil 但目标仍保留蓝色的问题；追踪 invocation.current、SourceGraphic、primitive output 和 composite region，不放宽像素断言。
+- [ ] 隔离运行 TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace；仅在 2m 隔离运行仍超时时，采集 CPU profile 和完整堆栈，确认 turbulence 实际热点后再优化。
+- **规范约束**：in 不做 color-interpolation-filters 转换；in2 按属性值转换为 linearRGB 或 sRGB。不得将双输入转换引入实现。
+- **CI**：完全忽略。
