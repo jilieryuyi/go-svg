@@ -4619,3 +4619,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Tests not run in this session. `-timeout 10s` is global to the test binary; the alarm stack does not prove the active subtest is deadlocked. CI ignored.
 
 - Follow-up audit found and corrected the same green-channel threshold mistake in `TestSVGObjectBoundingBoxClipUseGeometryPrepass` sibling validation. Exact `#20c040` comparison now used in both cycle tests. Commit: `ae40e9c628d043aed31737b968f09ab69e705575`.
+
+
+## 2026-12-22 — affine morphology performance repair
+
+- filter.go: replaced general-affine morphology's O(output pixels × kernel area) nested offset scan with per-raster-row kernel spans and monotonic-deque horizontal extrema. The exact transformed integer offset set is retained; erosion still treats any out-of-bounds sample as transparent, while dilation ignores the transparent exterior.
+- filter_test.go: added a grouped differential oracle test across shear, quarter-turn, arbitrary rotation, reflection, fractional radii, erosion/dilation, non-zero image origins, and RGBA channels. Existing axis-aligned fast path is unchanged.
+- Commits: 08d19935fb0c3a699fb70288825ab8fba86e931b, f15121547b86627d4dc2ec2cb2fc0e8c52be690c.
+- Validation: not run locally; CI intentionally ignored. The reported shear timeout remains open pending local execution of the differential and focused end-to-end tests.
+- Filter failure triage: DEV-095 already contains the exact fractional primitive-region clipping fix for the lighting leakage and the alpha-zero hidden-RGB preservation fix. Verify the failing checkout is at or beyond 5c1b35d before treating those two old reports as current-main regressions.
