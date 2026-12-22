@@ -405,7 +405,7 @@ func (b *temporarySurfaceBudget) publishCurrentBackgroundSnapshot() {
 		return
 	}
 	snapshot := b.background
-	owner := nearestBackgroundNewFrame(snapshot.parent)
+	owner := nearestBackgroundNewFrameIn(snapshot.parent)
 	if owner == nil || owner.surface == nil || owner.surface == snapshot.surface {
 		return
 	}
