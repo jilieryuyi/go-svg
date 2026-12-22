@@ -5151,3 +5151,5 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 超时：TestSVGLightingPaintBuiltinsPreserveFillAndStrokeAlpha 的 10 秒 panic 需要单独延长 timeout 验证；现有堆栈不足以证明其内部死循环。本轮不通过放宽生产逻辑或删除测试处理。
 - 验证：本环境未运行 Go 测试/vet；不声称通过。CI 按用户要求忽略。
 - 状态：生产修复和回归测试已提交；focused/full test 验证待执行；SVG 协议整体覆盖率不变。
+
+- 追加边界修正：源输入 raster 为空但 primitive output 非空时，也必须构造 outputBounds 的透明黑高度场；已纳入 DEV-152 和既有 filter_test.go 的同组测试。
