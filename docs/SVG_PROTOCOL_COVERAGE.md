@@ -17530,3 +17530,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Removed the implementation-only 1e6 parser ceiling. Non-finite and non-positive values remain rejected; affine sampling-lattice validation and temporary-surface budgets continue to bound actual rendering work.
 - Grouped tests in `filter_test.go` cover values above 1e6, very large finite values, max finite float64 parsing, and bounded coarse-lattice construction.
 - Status: source/test authored; local execution pending. No global coverage percentage or clause acceptance is claimed until the focused and full local test runs succeed.
+
+## DEV-231 — SpotLight transformed regression fixture audit（2026-12-23）
+
+- The transformed SpotLight test previously supplied a feFlood subregion of only 0.8×0.8 user units (x/y=0.1, width/height=0.8) while the light/target were at (8,8). With the default primitiveUnits=userSpaceOnUse, this did not create a height field beneath the target geometry.
+- The fixture now omits the primitive subregion attributes so the default Filter region supplies the height map. Existing visible-output, transformed-matrix equivalence, and partial cone-coverage assertions remain unchanged.
+- This corrects a test precondition only. It does not establish production Lighting conformance or increase protocol coverage. Run the focused transformed SpotLight test before accepting the regression.
+- The SourceGraphic/SourceAlpha timeout remains open until the equivalence test is run independently; a 10-second package-wide timeout is not evidence of a test-local hang.
