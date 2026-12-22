@@ -57626,14 +57626,20 @@ func TestSVGFilterMorphologyObjectBoundingBoxNegativeOrigin(t *testing.T) {
 func TestConvolvePrimitiveUnitMatrixSkipsBoundsForUserSpaceUnits(t *testing.T) {
 	target := &svgNode{name: "g"}
 	transform := matrix{a: 2, d: 3, e: 5, f: 7}
-	for _, units := range []string{"", "userSpaceOnUse"} {
-		filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": units}}
+	for _, tc := range []struct {
+		name  string
+		attrs map[string]string
+	}{
+			{name: "default userSpaceOnUse"},
+			{name: "explicit userSpaceOnUse", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}},
+		} {
+		filter := &svgNode{name: "filter", attrs: tc.attrs}
 		got, err := convolvePrimitiveUnitMatrix(target, filter, transform, map[string]*svgNode{})
 		if err != nil {
-			t.Fatalf("primitiveUnits=%q: %v", units, err)
+			t.Fatalf("%s: %v", tc.name, err)
 		}
 		if got != transform {
-			t.Fatalf("primitiveUnits=%q matrix = %#v, want %#v", units, got, transform)
+			t.Fatalf("%s matrix = %#v, want %#v", tc.name, got, transform)
 		}
 	}
 }
