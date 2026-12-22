@@ -2637,4 +2637,12 @@ CI is fully ignored and is not a validation gate.
 - [x] 在既有 filter_test.go 增加嵌套 svg 的浮点 primitive region 回归用例，验证目标 transform 不被重复应用；未新增测试文件。
 - [ ] 用户本机 $WORK 磁盘空间问题解除后运行定向回归与 go test ./... -count=1 -v -timeout 10s；本轮无法执行 Go 测试，测试运行验证 0%。
 - **状态**：生产代码修复已提交；回归测试已提交但尚未运行；协议覆盖率不因未运行测试而上调。
-- **CI**：完全忽略，不查询、不引用、不作为验收门槛。
+- **CI**：完全忽略，不查询、不引用、不作为验收门槛。 
+### DEV-205 — objectBoundingBox primitive region 统一目标矩阵（2026-12-22）
+
+- [x] 继续核对 primitiveUnits 两种单位路径，发现 objectBoundingBox 分支在整数与浮点 resolver 中都直接追加 nodeTransform(target)，没有复用 DEV-204 引入的上下文感知矩阵 helper。
+- [x] 修复整数和浮点 resolver：objectBoundingBox 分支先通过 svgFilterUserSpaceTargetMatrix 解析目标局部到设备矩阵，再组合目标几何边界映射；避免嵌套 svg 调用矩阵已含 viewport/transform 时重复追加目标变换。
+- [x] 在 filter_test.go 增加 objectBoundingBox 嵌套 SVG 整数/浮点双路径回归，并修正 userSpaceOnUse 用例，使调用矩阵显式包含目标平移，验证变换恰好应用一次。
+- [ ] 受本机 Go $WORK 临时卷空间不足影响，未运行定向或全量测试；解除空间阻塞后执行 go test -p 1 ./... -count=1 -v -timeout 10m。
+- **状态**：整数与浮点 objectBoundingBox 目标矩阵修复已提交；回归用例已提交但未运行；协议覆盖率不因静态检查或未执行测试而上调。
+- **CI**：完全忽略，不查询、不引用、不作为开发或验收门槛。
