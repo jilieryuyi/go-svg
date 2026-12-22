@@ -1604,3 +1604,5 @@ CI is fully ignored and is not a validation gate.
 - [ ] 执行 `go test ./... -run 'TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext|TestSVGFilterRasterInvocationPreservesEmptyDeclaredTileRegion' -count=1`。
 - [ ] 执行完整 `go test ./... -count=1`，继续处理后续编译/测试错误。
 - 提交：`a7dc095`。未在本环境运行 Go 编译器；修复基于当前 main 源码静态检查。
+
+- 补充修正：将声明改为 clone 之后同一词法块中的短变量声明 `instance := &clone`，避免声明与赋值分离；提交 `c193843`。focused/full tests 仍待执行。
