@@ -1687,3 +1687,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - No speculative production edit made; no Go test execution is available in this session. Implementation remains pending, and no test pass is claimed.
 - Next diagnostic values: raw stop-color; gradientStyle.currentColor; stopStyle.currentColor; each fallback scope's host/targetRoot/hostBoundary/instanceRoot; expanded var() token; gradientNodeColorRGBA result. Then fix the first failing boundary and rerun focused tests.
 - Tests stay grouped in `use_test.go`; CI ignored.
+
+
+## DEV-268 — Preserve computed Use-host currentColor for template stops (2026-12-23)
+- Root cause identified in the precise RGBA path: stop style was computed using the derived Gradient's instance style, but a subsequent `gradientNodeColorRGBA(child, ...)` re-traversed the template stop's original DOM ancestry. For external href templates that ancestry does not represent the Use shadow-tree inheritance chain, so the precise path could replace the already-correct instance color with black.
+- Fix committed in `gradient.go`: derive the RGBA currentColor input from `stopStyle.currentColor` and pass it to `computedGradientStopRGBA`. Both stop-color paths now use the same computed instance style.
+- Production implementation: changed; runtime verification: pending; acceptance credit: not yet complete.
+- Files changed: `gradient.go` only. Existing Use/Gradient regression tests remain grouped in `use_test.go`; no new test file.
+- Required verification: the three user-reported failures, explicit-inherit, external-definition isolation, multi-level href templates, and sibling-instance isolation. Go tests could not be executed in this session; no pass is claimed. CI ignored.
