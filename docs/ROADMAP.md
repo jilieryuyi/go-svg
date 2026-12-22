@@ -2725,3 +2725,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 检查 `svgFilterDependencyPlan`、`svgFilterPrimaryPrimitiveIndices`、`filterPrimitiveInputFloatRegion`、`commitPrimitiveWithFloatDeclaredRegion`：两个命名 flood 结果分别保留自己的 declared region；feBlend 的默认区域取两个输入子区域的并集并与 Filter Region 相交；结果在 commit 时再按 primitive region 硬裁剪。当前代码路径未发现会导致 5×1 用例无限递归的环。
 - `TestSVGFilterBlendUsesUnionOfNamedInputSubregions` 的 timeout 堆栈被截断，单独测试耗时未知。`go test ./... -timeout 10s` 的 10 秒是整个测试进程的总超时，不能仅凭当前测试名判定此单测本身运行超过 10 秒；需隔离执行确认。未擅自增加全局 timeout 或修改测试来隐藏耗时。
 - 状态：两条错误断言已修正，待实际运行验证；named-input union 测试待独立定位；本轮未运行 Go 测试，未宣称通过；CI 忽略。
+
+
+## 2026-12-22 — DEV-089：clipPath 直接引用 text 的错误中止处理
+
+- `TestClipPathUseDirectGeometryKindsAndHrefSpellings` 中 `text/href` 与 `text/xlink:href` 已通过 `svgClipPathUseHasDirectGeometryReference` 的直接几何引用校验，但引用实例最终进入 `renderNodeContent` 后，`text` 被统一列入 `ErrUnsupportedElement` 分支，导致整个 Render 失败。
+- 修改：当 `svgStyle.clipGeometry` 为 true 时，`text` 节点不再使整个文档渲染失败，而作为空剪裁轮廓处理。该处理只保证合法 clipPath/use 结构不会因尚未实现的 SVG 文本字形轮廓渲染而中止；**尚未实现真实文字字形轮廓的剪裁贡献**，不能标记为 SVG text clip 完整支持。
+- 提交：`27f97240a9c9326a5acfb26ccda69e2b400974fa`。
+- `TestClipPathDefaultTransformBoxUsesViewportViewBox`：测试包含两次完整 Render，当前报错仅提供 go test 进程级 10 秒超时头部，没有后续 goroutine 堆栈。该超时可能是整个包测试累计运行达到 `-timeout 10s`，不能据此认定该 80×40 测试自身存在递归或算法死循环。当前 `nodeTransformWithContext` 对默认 `transform-box:view-box` 直接使用 viewport/viewBox reference box，不需要计算 clipPath 的几何 bounds；尚无足够证据修改变换算法。
+- 下一步：取得该测试单独运行的耗时/完整堆栈；若独立超时，再追踪 clipPath transform 的渲染/资源引用路径。不得用提高全局 timeout 代替性能修复。
+- 状态：合法 text clipPath/use 不再触发文档级错误（glyph silhouette 尚未支持）；transform-box timeout 待独立确认；本轮未运行 Go 测试，不宣称通过；CI 忽略。
