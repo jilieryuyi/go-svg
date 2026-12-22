@@ -1853,3 +1853,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 修复后在既有 filter_test.go 增补必要回归，覆盖 Gradient、Pattern 与 filterRes/no-filterRes 的空间 FillPaint 行为；不新增测试文件。
 - [ ] 执行 Filter 相关测试组及全量本地测试；CI 结果完全忽略。
 - 状态：源码核对与故障分类完成；Paint 首个失效断点、单测运行时验证及生产修复待完成。本环境未运行 Go 测试，不宣称通过。
+
+
+### DEV-134 增量核查（2026-12-22，第二轮）
+
+- [x] 确认两个失败测试分别走 `gradientSVGPaint.colorAt → svgGradient.sampleWithBounds` 与 `patternSVGPaint.colorAt → svgPattern.sampleWithBounds`；空间 Paint 入口确实调用 paint.colorAt，而非 SourceGraphic 覆盖率路径。
+- [x] 确认 `materializePaint` 对采样返回 nil 的处理是直接保留透明像素；当前实现没有区分“paint server 未解析”与“有效 paint 在该坐标返回透明”。因此单凭最终透明像素不能证明是矩阵采样错误。
+- [x] 检查 Gradient `sampleWithBounds` 的 userSpaceOnUse 分支：使用传入的 target matrix 与 gradientTransform 组合后求逆；Pattern `sampleWithBounds` 先组合 patternTransform，再反算采样坐标。现有静态源码尚不足以证明这两处任一处有确定错误。
+- [ ] 下一步必须获得运行时观测：在既有测试中临时或永久加入针对性断言/诊断，分别验证 paintStyle.fillRef、map 命中、paint 非 nil、paintBounds、target matrix、colorAt 单点返回值、paintSurface 写入值及 materialize 后像素。只修复首个确定失效环节。
+- [ ] 若 paintStyle.fillRef 未解析，追踪 CSS URL / ID 规范化；若 paint 非 nil 但 colorAt nil，按对应 Gradient/Pattern 的采样变换修复；若写入正确而 materialize 后丢失，修复栅格映射；禁止跨层猜测式调整。
+- [ ] 将 Gradient / Pattern 的空间输入与普通元素填充的采样结果做同一坐标对照，确保两者 paint server 解析与采样语义一致。
