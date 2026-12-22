@@ -5019,3 +5019,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 默认 viewport 测试的 10 秒 panic 只显示该测试在报警时正在运行，堆栈截断且命令设置的是整个测试进程的总时限。尚不能判定测试内部死锁；下一步应独立提高 timeout 验证。
 - 源码提交：`4d2b7d1`。本轮未执行 Go 测试，不宣称通过；CI 忽略。
 - 计划状态：长度单位代码修复 100%；定向运行验证 0%；默认 viewport 单测独立耗时确认 0%；全量测试验证 0%。
+
+## 2026-12-22 — DEV-112：Filter Pattern、BackgroundAlpha 与 ConvolveMatrix 超时分诊
+
+- Pattern 报错的失败坐标是 (1,6)，但被过滤的目标矩形只覆盖 x=[5,7)。当前 FillPaint 物化路径复用目标图形的实际几何栅格化，因此目标外本应透明。修正现有 `filter_test.go` 的采样范围为 x=5、6，分别验证 CSS translate 后的蓝/红 tile phase；没有放宽颜色断言，也没有新增测试文件。
+- BackgroundAlpha 的 filterRes 实现现在直接调用 `resampleFilterSurfaceToRaster`，与 BackgroundImage 共用同一套坐标映射、边界 clamp 和双线性采样，再清零 RGB 形成 alpha-only 输入。只使用一个已预算的目标 surface，不额外分配完整 BackgroundImage。
+- BackgroundAlpha 集成回归保留严格逐字节比较，并增强失败诊断：报告首个不同像素坐标和双方 RGBA。这样下一次运行能直接区分 alpha、色彩或区域映射偏差。
+- ConvolveMatrix 测试的 fixture 只有 32×24 输出且执行三次渲染；提供的堆栈只表明整包 `go test` 的 10 秒总时限触发时它正在运行，不能认定该测试自身超时或算法死循环。需要独立提高 timeout 验证。
+- 源码/测试提交：`33b690e`、`02018be`、`31e1391`。本轮未执行 Go 测试，不宣称通过；CI 忽略。
+- 计划状态：Pattern 测试 oracle 修正 100%；BackgroundAlpha 采样路径统一 100%；定向验证 0%；ConvolveMatrix 单测耗时确认 0%。
