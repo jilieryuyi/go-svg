@@ -2576,3 +2576,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - `var()`, `calc()`, `min()`, `max()`, and `clamp()` remain deferred to computed-value time. Thus a substituted/computed negative value still wins the cascade and resolves to the property's initial value, without incorrectly falling back to an XML attribute. Existing `TestSVGNegativeCSSCornerRadiiAreIgnoredByCascade`, computed-radius tests, and `TestSVGCircleRadiusNegativeAndMathValues` exercise these distinctions.
 - Commits: `engine.go` `64281423d38690d487848884d0cc0916ef5f5692` and comment clarification `29c5a1c71376468f4b2d4dcde72cc7bd81719814`.
 - Runtime tests were not executed in this environment. The reported `-timeout 10s` panic occurs as the circle test starts at 0s; this is consistent with the Go test binary's global timeout being reached after preceding suite work, but must be distinguished by running that test alone. No claim that the full 407-failure report is resolved. CI remains ignored per user instruction.
+
+
+## L2539 — SVG 1.1 `clip:auto` and foreignObject fragment whitespace (2026-12-22)
+
+- Fixed nested SVG viewport composition: an explicitly specified legacy SVG 1.1 `clip:auto` now clips the established viewport even when `overflow:visible` is set. The condition is based on an actual winning `clip` declaration/attribute (`resolveSVGClipCascade`), not the default computed `auto`; therefore a nested SVG with no explicit clip and `overflow:visible` retains visible overflow.
+- Corrected the viewport test's named-color assertion: SVG `green` is `#008000` (G=128), not `lime`; transparent exterior checks remain unchanged.
+- Fixed foreignObject mixed-content parsing: formatting whitespace directly surrounding the foreignObject fragment's root elements is no longer stored as fragment content. Character data inside XHTML descendants remains ordered and is still counted against `maxForeignObjectTextBytes`.
+- The oversized-text test still validates the 1 MiB bound. The reported `-timeout 10s` panic begins as this test starts at 0s, so it may reflect the package-wide test deadline rather than this parser case; isolate it with `go test . -run '^TestForeignObjectFragmentTextBudgetIsBounded$' -count=1 -v -timeout 30s`.
+- Commits: `e987af2` initial parser/clip handling; `c51a3cd` explicit-clip distinction; `7af8ec5` exact SVG named-green assertion.
+- Tests were not executed in this environment. No full-suite pass is claimed. CI remains ignored per user instruction.
