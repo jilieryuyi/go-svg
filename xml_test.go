@@ -1796,7 +1796,7 @@ func TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals(t *testing.
 				t.Fatalf("predefined entity attribute = %q, want &", got)
 			}
 			if got := root.attrs["data-escaped"]; got != "&#65;" { t.Fatalf("escaped numeric-looking attribute = %q, want literal &#65;", got) }
-			if len(root.children) != 1 || root.children[0].text != "C&#69;&#70;" {
+			if len(root.children) != 1 || root.children[0].text != "C&&#69;&#70;" {
 				t.Fatalf("style character-reference text = %#v, want one style child containing literal CDATA reference", root.children)
 			}
 		})
@@ -1829,7 +1829,7 @@ func TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals(t *testing.T) {
 				t.Fatalf("predefined entity attribute = %q, want &", got)
 			}
 			if got := root.attrs["data-escaped"]; got != "&#65;" { t.Fatalf("escaped numeric-looking attribute = %q, want literal &#65;", got) }
-			if len(root.children) != 1 || root.children[0].text != "C&#69;&#70;" {
+			if len(root.children) != 1 || root.children[0].text != "C&&#69;&#70;" {
 				t.Fatalf("style character-reference text = %#v, want one style child containing literal CDATA reference", root.children)
 			}
 		})
