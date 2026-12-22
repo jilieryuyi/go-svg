@@ -1575,3 +1575,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 静态复核 \`nodeGeometryBoundsForUseInstance\` 与 \`nodeGeometryBoundsWithViewport\`：分析 bounds 路径会按活动父 viewport 解析 use 的 XML width/height，并将 nested viewport transform 与 overflow clip 纳入后代几何计算。该路径不能单独证明实际绘制阶段一致。
 - 下一步需要精确 \`main\` HEAD 的两个定向渲染测试结果。百分比 parity 应记录 child render、nested viewport composite、outer host clip 三阶段的非透明像素数，并保留首差异像素；stylesheet dimensions 测试应记录失败像素及 viewport 边缘。
 - 当前没有足够的运行时证据支持再次修改生产矩阵或 CSS cascade；本轮不做猜测性修改，不宣称测试通过或协议覆盖率提升。测试继续集中在 \`use_test.go\`，CI 忽略。
+
+
+## DEV-256 — 修正 use 引用 viewport 尺寸与宿主 CSS 尺寸混用（2026-12-23）
+
+- [x] 根据 TestUseReferencedSVGStylesheetDimensionsAndViewportClipping 和 TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds 确认问题边界。
+- [x] 新增 svgUseViewportDimensionAttribute：引用 SVG/symbol 的 viewport override 只读取 <use> XML width/height 属性；x/y 仍使用原有几何属性解析。避免命中 <use> 宿主的 CSS width/height 规则意外替换明确指定的引用 viewport 尺寸。
+- [x] 更新 <use> 实例化分支，统一使用独立的 viewport 尺寸读取函数。
+- [ ] 在最新 main HEAD 运行两个 stylesheet 尺寸定向测试，核对 viewport 内外像素及分析 bounds。
+- [ ] 独立追踪变换场景百分比 parity 在 (17,8) 的差异，比较 direct nested SVG 与 use instance 的 viewport matrix 和裁剪覆盖率；DEV-256 不将第三个失败宣称为已修复。
+- **状态：** 生产代码已提交；本轮无法执行 Go 运行时测试；不宣称测试通过或协议覆盖率提升。CI 忽略。
