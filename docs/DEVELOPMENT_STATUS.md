@@ -178,3 +178,10 @@ Last updated: 2026-12-22
 - Commits: `309defa`, `5a0dadf`.
 - Static source review completed; Go tests not executed here. Focused runtime validation pending. CI ignored.
 - DEV-081: implementation 100%; runtime validation pending.
+
+## DEV-082 update — ClipPath cycle fixture and nested-use prepass (2026-12-22)
+- `filter_test.go`: corrected `valid-clip` in `TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings`. With omitted `clipPathUnits`, SVG defaults to `userSpaceOnUse`; the original x=[0,2] clip cannot cover sibling targets at x=[4,8]. The fixture now uses `objectBoundingBox` with a normalized 1×1 rectangle, making its sibling-preservation assertion valid.
+- `engine.go`: `nodeGeometryBoundsForUseInstance` now computes the current `<use>` style once and reuses it for referenced target geometry, transform-origin resolution, and placement. This removes duplicate style/cascade/custom-property work along deep use chains.
+- Commits: `e5ad503`, `be7b197`, `1a76f4b`, `514f531`.
+- Runtime tests not executed in this environment. The exact-boundary timeout was observed under the package-wide 10-second deadline; isolated performance remains unverified. CI ignored.
+- DEV-082 implementation: source and fixture changes complete; runtime validation pending.
