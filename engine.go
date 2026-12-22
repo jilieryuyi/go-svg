@@ -11933,16 +11933,18 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
 				rootComputedFontSizeWithBudget(n, budget), budget, parent, floatBounds{}, false)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			clipBase, transformErr := multiplyFiniteMatrices(m, targetTransform)
-			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			transformedClipBase, multiplyErr := multiplyFiniteMatrices(m, targetTransform)
+			if multiplyErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, multiplyErr) }
+			clipBase = transformedClipBase
 			if n.name == "use" {
 				usePlacement, placementErr := svgUsePlacementWithViewportOrigin(n,
 					parentViewportWidth, parentViewportHeight,
 					svgViewportOriginX(budget), svgViewportOriginY(budget),
 					targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
 				if placementErr != nil { return placementErr }
-				clipBase, transformErr = multiplyFiniteMatrices(clipBase, usePlacement)
-				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				placedClipBase, placementErr := multiplyFiniteMatrices(clipBase, usePlacement)
+				if placementErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, placementErr) }
+				clipBase = placedClipBase
 			}
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
