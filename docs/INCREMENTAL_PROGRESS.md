@@ -4663,3 +4663,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `filter_test.go`: fixed the non-uniform affine reference: with (f(sx+t)), the frequency-scaled equivalent uses frequency (fs) and offset (t/s). Replaced exact float struct comparison for percentage-derived endpoints with a tight tolerance and added an exact reflected-tile geometry test.
 - Commits: `23c588135915920d5ecf0d7607c0c2616b400114`, `bdfda850f85993bcaa75694ebe67f04d867b3c3f`, `b47e1a699747d0f4b512c3e58a8597f9856f84b8`, `6436e27d09749db44fc1e9e7279bd2c1e98d9aa4`.
 - Validation: no Go tests executed in this environment. Focused tests and the full suite remain pending. CI ignored.
+
+## 2026-12-22 — contextual Pattern canonical tile cell
+
+- `pattern.go`: for mixed Pattern units (user-space tile placement with object-bounding-box content), mapped content is now canonicalized into the repeated tile cell containing the target's transformed object-box origin. Previously, a negative nested viewBox origin could leave all content outside the canonical tile raster even though sampling addressed the neighboring repeated tile.
+- The cell calculation accounts for the effective Pattern transform and transform-origin, validates transformed corners and finite cell coordinates, and retains fail-closed behavior for invalid transforms.
+- `pattern_test.go`: added focused regression `TestPatternContentTransformForTileCanonicalizesNegativeObjectBoxIntoUserSpaceTile`.
+- Commits: `309defa4f87d33b418228b133442c78d857034cf`, `5a0dadf13e449e0eb9a9358b8f95acbfb3631357`.
+- Validation: static review only; no Go tests executed. Three-/four-/five-level Filter/Pattern tests and full suite remain pending. CI ignored.
