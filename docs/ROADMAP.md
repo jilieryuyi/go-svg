@@ -2882,3 +2882,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Remaining investigation: BackgroundAlpha with filterRes mismatch appears in the branch that materializes a device-space backdrop into the invocation raster; compare alpha extraction before/after resampling and inspect the helper that creates BackgroundAlpha raster surfaces. The exact selector timeout recursion/CPU hotspot is not established because the supplied stack is truncated.
 - Plan: (1) CSS transform applicability fix — implemented, awaiting runtime validation, 90%; (2) BackgroundAlpha/filterRes pixel-equivalence trace and minimal correction — pending, 20%; (3) feImage namespace-qualified selector timeout stack/complexity trace — pending, 10%; (4) keep regressions together in existing `filter_test.go` and add targeted cases only after root causes are demonstrated — pending, 0%.
 - Tests were not executed in this session. Do not claim pass. CI status is ignored as requested.
+
+
+## L2591 — ClipPath cycle unwind and shared use-depth boundary (2026-12-22)
+
+- Triggering cases: `TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings` (self and two-resource cycles), and timeout in `TestSVGClipPathUseReferenceCycleAndDepthBoundary/exact_shared_reference_limit`.
+- Reference-scope hardening: `enterSVGReferenceStack` previously always deleted a key on release. It now restores the key's prior state and makes release idempotent, so a nested scope cannot erase an outer scope's active cycle guard if a helper re-enters the same key/map. This is a defensive lifecycle correction; runtime confirmation that it is the sole cause of the reported sibling regression is still pending.
+- Depth fixture: changed the exact shared-depth chain in the existing `filter_test.go` from use-wrapped group nodes to direct use-to-use references. The fixture now measures the intended reference-depth boundary without unrelated group traversal overhead; the clipPath still contains a direct basic-shape child, preserving SVG 1.1 validity.
+- Plan: (1) make reference-stack release restore prior state — implemented, awaiting runtime validation, 80%; (2) simplify exact-depth fixture — implemented, awaiting runtime validation, 90%; (3) if sibling output remains transparent, trace actual per-render `clipStack` and `budget.activeReferenceScopes` state and fix the demonstrated leak — pending, 20%; (4) validate inclusive max depth and first-over-limit behavior — pending, 0%.
+- No Go tests were run in this session. No test pass is claimed. CI results are ignored as requested.
