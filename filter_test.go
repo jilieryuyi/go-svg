@@ -27176,25 +27176,28 @@ func TestSVGLightingUnresolvedPaintServerUsesFallbackAlpha(t *testing.T) {
 		name string
 		input string
 		target string
+		fallbackTarget string
 	}{
 		{
 			name: "fill-fallback",
 			input: "FillPaint",
 			target: `<rect x="2" y="2" width="10" height="7" fill="url(#missing-fill) #e04020" stroke="none" filter="url(#lighting)"/>`,
+			fallbackTarget: `<rect x="2" y="2" width="10" height="7" fill="#e04020" stroke="none" filter="url(#lighting)"/>`,
 		},
 		{
 			name: "stroke-fallback",
 			input: "StrokePaint",
 			target: `<path d="M2 5H12" fill="none" stroke="url(#missing-stroke) #20c080" stroke-width="5" filter="url(#lighting)"/>`,
+			fallbackTarget: `<path d="M2 5H12" fill="none" stroke="#20c080" stroke-width="5" filter="url(#lighting)"/>`,
 		},
 	}
 	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
 		for _, tc := range cases {
 			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
 				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
-				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.fallbackTarget)
 				if !bytes.Equal(got, want) {
-					t.Fatalf("%s Lighting fallback paint alpha differs from SourceGraphic", tc.input)
+					t.Fatalf("%s Lighting did not preserve fallback alpha for %s", tc.input, tc.name)
 				}
 			})
 		}
