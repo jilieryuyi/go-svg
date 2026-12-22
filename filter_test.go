@@ -53829,11 +53829,13 @@ func TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions(t *testing.T) {
 		}
 	}
 	// At x=2 the map is outside its [3,5) subregion and transparent black,
-	// selecting source x=1. At x=3 the map is opaque red, selecting x=4.
+	// so its displacement samples SourceGraphic beyond the Filter region;
+	// the Filter region clips that input to transparent. At x=3 the map is
+	// opaque orange, selecting source x=4.
 	for _, tc := range []struct {
 		x    int
 		want uint8
-	}{{2, 24}, {3, 96}} {
+	}{{2, 0}, {3, 96}} {
 		got := img.RGBAAt(tc.x, 1)
 		if delta := int(got.R) - int(tc.want); delta < -3 || delta > 3 {
 			t.Errorf("clipped displacement at x=%d = %#v, want gray %d ±3", tc.x, got, tc.want)
@@ -54090,7 +54092,8 @@ func TestSVGFilterDisplacementMapFractionalScaleAtMapSubregionEdge(t *testing.T)
 	}
 	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
 		<defs><filter id="fractional-map-edge" filterUnits="userSpaceOnUse"
-			x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+			x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse"
+			color-interpolation-filters="sRGB">
 			<feFlood flood-color="#bf0000" x="3" y="0" width="2" height="3"
 				result="fractional-map"/>
 			<feDisplacementMap in="SourceGraphic" in2="fractional-map" scale="1"
