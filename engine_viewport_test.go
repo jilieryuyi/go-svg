@@ -12240,8 +12240,14 @@ func TestAlternatingSVGReferenceChainUsesSharedDepthLimit(t *testing.T) {
 
 	// Every layer consumes several shared reference scopes. This chain is
 	// deliberately longer than the configured limit and must fail closed.
-	if _, err := Render(buildAlternatingSVGReferenceChain(maxSVGReferenceDepth), opts); !errors.Is(err, ErrDocumentTooComplex) {
-		t.Fatalf("Render() for over-depth alternating reference chain error = %v, want ErrDocumentTooComplex", err)
+	// Each generated layer nests five distinct reference mechanisms:
+	// use, clipPath, mask, filter, and contextual Pattern. Build only the
+	// shortest chain that must cross the shared limit; a 256-layer fixture
+	// needlessly creates a much larger document than the boundary requires.
+	const referenceKindsPerLayer = 5
+	overDepthLayers := maxSVGReferenceDepth/referenceKindsPerLayer + 2
+	if _, err := Render(buildAlternatingSVGReferenceChain(overDepthLayers), opts); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render() for %d-layer alternating reference chain error = %v, want ErrDocumentTooComplex", overDepthLayers, err)
 	}
 
 	// A rejected document must not poison later independent render attempts.
