@@ -1464,3 +1464,24 @@ The contextual Pattern combines `patternUnits="userSpaceOnUse"` with `patternCon
 - [ ] Run related contextual Pattern tests and the full package suite.
 
 CI is fully ignored and is not a validation gate.
+
+
+## DEV-082 — ClipPath cycle isolation and objectBoundingBox use-prepass efficiency (2026-12-22)
+
+### Reported failures
+- `TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings/self-reference`
+- `TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings/two-resource-nested-cycle`
+- `TestSVGObjectBoundingBoxClipUseGeometryPrepass/exact_combined_clip_and_use_limit` appeared in a package-wide 10-second timeout stack.
+
+### Findings and changes
+- The sibling regression fixture used a `valid-clip` with omitted `clipPathUnits`, whose SVG default is `userSpaceOnUse`, and child geometry at x=[0,2]. It then expected that same clip to cover targets at x=[4,6] and x=[6,8]. Those regions do not intersect under userSpaceOnUse, independent of whether a prior cycle unwound. Corrected the fixture to explicitly use `clipPathUnits="objectBoundingBox"` and a normalized 1×1 rectangle, so the test actually verifies that valid sibling clip resources remain usable after a cycle.
+- `engine.go`: `nodeGeometryBoundsForUseInstance` now resolves the referencing `<use>` style once and reuses it for target geometry and transform resolution instead of repeating the cascade/custom-property computation at each stage. This reduces redundant work in deep reference chains without changing the active-reference accounting or recursion boundary.
+
+### Acceptance
+- [x] Make the cycle-isolation sibling fixture geometrically valid under SVG clipPath unit defaults.
+- [x] Reuse one computed style during each `<use>` geometry-prepass step.
+- [ ] Run both ClipPath cycle subtests independently.
+- [ ] Run the exact combined ClipPath/use-depth boundary test independently with a 60-second timeout.
+- [ ] Run related clip/use geometry tests and the full package suite.
+
+The supplied 10-second timeout stack is package-wide and does not establish that the exact-boundary subtest independently exceeds 10 seconds. CI is fully ignored and is not a validation gate.
