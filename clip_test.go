@@ -1809,7 +1809,7 @@ func TestClipNegativeExtremeViewBoxWithMixedSignTransforms(t *testing.T) {
 		</defs>
 		<rect x="-1e150" y="-1e150" width="2e140" height="1e140"
 			transform="translate(2e139 1e139)" fill="red" clip-path="url(#shifted-half)"/>
-		<rect x="-1e150" y="-9.9999999995e149" width="2e140" height="5e139" fill="green"/>
+		<rect x="-1e150" y="-9.99999999925e149" width="2e140" height="2.5e139" fill="green"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(src))
 	if err != nil {
@@ -1820,7 +1820,7 @@ func TestClipNegativeExtremeViewBoxWithMixedSignTransforms(t *testing.T) {
 	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
 		t.Fatalf("render negative extreme-coordinate clip fixture: %v", err)
 	}
-	inside := color.NRGBAModel.Convert(dst.At(3, 2)).(color.NRGBA)
+	inside := color.NRGBAModel.Convert(dst.At(2, 2)).(color.NRGBA)
 	outside := color.NRGBAModel.Convert(dst.At(6, 1)).(color.NRGBA)
 	sibling := color.NRGBAModel.Convert(dst.At(6, 3)).(color.NRGBA)
 	if inside.R < 200 || inside.A < 200 {
