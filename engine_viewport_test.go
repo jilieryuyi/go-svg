@@ -7126,6 +7126,10 @@ func TestNestedSVGViewportOverflowStylesheetCascade(t *testing.T) {
 // user-space viewBox, not at the origin of the outer document. Verify that a
 // non-zero viewBox origin composes identically with ancestor effects and that
 // the filter's own region remains an independent bound.
+
+// imgBoundsMaxInt returns a large positive sentinel for pixel-difference bounds.
+func imgBoundsMaxInt() int { return int(^uint(0) >> 1) }
+
 func TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions(t *testing.T) {
 	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="70">
 		<defs>
@@ -7169,7 +7173,26 @@ func TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions(t *testin
 			overflowing := render("-20", "50")
 			preClipped := render("-10", "30")
 			if !bytes.Equal(overflowing.Pix, preClipped.Pix) {
-				t.Fatalf("%s output differs for non-zero viewBox origin when only out-of-viewport child paint is added", effect.name)
+				// Report the spatial extent and representative values of the
+				// raster difference. This distinguishes a viewport-wide leak
+				// from subpixel coverage differences on the transformed clip edge.
+				firstX, firstY := -1, -1
+				minX, minY := imgBoundsMaxInt(), imgBoundsMaxInt()
+				maxX, maxY := -1, -1
+				different := 0
+				for y := 0; y < overflowing.Bounds().Dy(); y++ {
+					for x := 0; x < overflowing.Bounds().Dx(); x++ {
+						a, b := overflowing.RGBAAt(x, y), preClipped.RGBAAt(x, y)
+						if a == b { continue }
+						if firstX < 0 { firstX, firstY = x, y }
+						different++
+						if x < minX { minX = x }; if y < minY { minY = y }
+						if x > maxX { maxX = x }; if y > maxY { maxY = y }
+					}
+				}
+				t.Fatalf("%s output differs for non-zero viewBox origin: %d pixels, diff bounds=(%d,%d)-(%d,%d), first=(%d,%d) overflowing=%#v preClipped=%#v; only out-of-viewport child paint was added",
+					effect.name, different, minX, minY, maxX, maxY, firstX, firstY,
+					overflowing.RGBAAt(firstX, firstY), preClipped.RGBAAt(firstX, firstY))
 			}
 		})
 	}
