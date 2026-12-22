@@ -4356,3 +4356,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - feImage Data URI 路径包含 filter 预检中的 validateFilterImageDataURI，以及实际输出阶段的 decodeFilterImageDataURIForRegion；超时尚未定位到 URI header 解析、嵌入 SVG 递归、图片解码或引用栈处理，暂不修改解析限制或递归深度。
 - 开发计划：① Alpha/Luminance Mask 根因定位（进行中，源码路径已确认，根因未确认）；② 嵌套 Filter/Mask/Viewport 裁剪（进行中，坐标阶段已列出，根因未确认）；③ feImage 大小写不敏感 Data URI 超时（进行中，预检与解码入口已确认，超时位置未确认）。本条不宣称修复完成，也不增加协议覆盖率。
 - 下一步：补取三个完整测试输入及 Data URI header / embedded-SVG decoder 实现，在现有 mask_test.go、engine_viewport_test.go、filter_test.go 中增加或收敛最小回归；定位首个错误计算点后再改生产代码。遵循用户要求忽略 CI，不查询、不记录、不使用任何 CI 结果。
+
+
+## 2026-12-22 — DEV-071：消除 feImage 嵌入 SVG 预检的重复栅格化
+
+- 找到 feImage Data URI 路径中的明确性能问题：`validateFilterImageDataURI` 对 `image/svg+xml` 调用 `decodeEmbeddedSVGImage`，预检阶段就将嵌入 SVG 完整渲染为最长边 1024px 的栅格；随后主 `feImage` primitive 又按真实子区域解码、栅格化同一文档，导致一次渲染重复执行完整 SVG rasterization。
+- 在 `image_element.go` 增加 `validateEmbeddedSVGDocumentDataURI`：保留 RFC 2397 大小写不敏感的 scheme/MIME/charset/base64 解析、Base64 与百分号编码大小限制、XML 解析、嵌套 image/feImage 拒绝和 intrinsic ratio 校验，但不分配像素、不执行渲染。
+- `filter.go` 的 `validateFilterImageDataURI` 对 `image/svg+xml` 改为结构与安全预检；实际图像只在 primitive 执行阶段按真实子区域栅格化一次。PNG/JPEG/GIF 解码和 MIME 一致性校验路径未改变。
+- 在既有 `filter_test.go` 集中增加大小写混合的 data scheme、MIME、`;base64`、charset 参数回归用例，没有新建测试文件。
+- 提交：`24559e89ff19c065a61d038b5747f70a69608770`（image_element.go）、`201c6ddfa43ca15a5c484642d55beb40bfd28dbf`（filter.go）、`264dc32a8ab9a4ebf072c788a6d9e24e628c5b02`（filter_test.go）。
+- 状态：代码与回归用例已提交 main；当前没有执行 Go 测试，不能宣称报告中的端到端超时已解决，需由用户本地运行对应测试确认。
+- 计划状态：① feImage Data URI 性能根因——已修复重复预检栅格化，待运行验证；② Alpha/Luminance Mask 语义——进行中；③ 嵌套 Filter/Mask/Viewport 裁剪等价——进行中。没有提高协议覆盖率统计。按用户要求完全忽略 CI。
