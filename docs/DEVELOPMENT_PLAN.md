@@ -1595,3 +1595,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 运行 `go test ./... -run Test.*Background.*Snapshot -count=1`。
 - [ ] 运行 `go test ./... -count=1`（忽略 CI 状态，但本地测试仍应执行）。
 - 提交：`ccd8089`、`799e382`。本地未运行 Go 编译器，状态为代码修复已提交、构建待验证。
+
+
+## DEV-090 — 修复 feImage 实例变量声明缺失（2026-12-22）
+
+- [x] 在 feImage 引用根 clone 分支声明 `var instance *svgNode`，使后续 viewport 渲染闭包和 `renderNode` 调用引用同一实例变量。
+- [x] 检查 `engine.go`：`nearestBackgroundNewFrame(snapshot.parent)` 旧调用为 0 处，当前使用 `nearestBackgroundNewFrameIn(snapshot.parent)`。
+- [ ] 执行 `go test ./... -run 'TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext|TestSVGFilterRasterInvocationPreservesEmptyDeclaredTileRegion' -count=1`。
+- [ ] 执行完整 `go test ./... -count=1`，继续处理后续编译/测试错误。
+- 提交：`a7dc095`。未在本环境运行 Go 编译器；修复基于当前 main 源码静态检查。
