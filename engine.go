@@ -11737,7 +11737,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		} else {return fmt.Errorf("unsupported maskContentUnits %q",contentUnits)}
 		maskStyle:=inheritedSVGStyleForNode(maskNode)
 		maskTransform, transformErr := nodeTransformWithContext(maskNode, ids, useStack,
-			parentViewportWidth, parentViewportHeight, maskStyle.fontSize, rootComputedFontSize(maskNode),
+			parentViewportWidth, parentViewportHeight, maskStyle.fontSize, rootComputedFontSizeWithBudget(maskNode, budget),
 			budget, maskStyle, floatBounds{}, false)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		contentMatrix, transformErr = multiplyFiniteMatrices(contentMatrix, maskTransform)
