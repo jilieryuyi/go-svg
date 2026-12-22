@@ -2385,3 +2385,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 执行该回归测试、两个 ConvolveMatrix 用例及完整 Go 测试；当前会话未运行 Go 命令。
 - [ ] anisotropic filterRes 首像素透明问题仍待隔离；DEV-180 修复的是 affine/shear lattice 逆映射，不宣称解决该独立故障。
 - **状态**：仿射逆矩阵源码和回归测试已提交；运行验证待执行；CI 忽略。
+
+### DEV-181 — 修正透明 RGB 色彩空间往返测试的量化预期（2026-12-22）
+
+- [x] 复核 `convertFilterSurfaceColorSpace`：当前 filter surface 使用 8-bit RGBA，linearRGB 中间结果写回 8-bit 通道，随后反向转换不可保证任意 sRGB 字节精确往返。
+- [x] 将 `TestFilterColorSpaceRoundTripPreservesTransparentArithmeticRGB` 的期望改为按同一 8-bit sRGB→linearRGB→sRGB 两次传递函数和中间字节量化计算，避免把有损量化误判为隐藏 RGB 丢失。
+- [ ] 运行该单测和完整测试。
+- [ ] `TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes` 的首像素透明问题仍未定位，继续追踪 filterRes 栅格到 KUL 格点的坐标映射。
+- [ ] Affine Transform 测试在 `-timeout 10s` 下触发的是整个测试进程的超时；现有日志没有 goroutine 工作栈，尚不能据此判定该单测内部死锁。需要独立运行并提供完整堆栈。
+- **状态**：色彩测试预期已修正；两个卷积问题未解决；本轮未运行 Go 测试；CI 忽略。
