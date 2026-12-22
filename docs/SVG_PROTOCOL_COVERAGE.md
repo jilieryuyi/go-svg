@@ -17413,7 +17413,7 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 ## DEV-062 — Renderer regression and reference-depth performance (2026-12-22)
 
-- Clip test fixtures now sample a genuine transformed interior pixel and provide a valid computed initial inherited style for direct internal rendering.
+- Clip test fixtures now sample a genuine transformed interior pixel, keep the sibling geometry inside the viewBox, and provide a valid computed initial inherited style for direct internal rendering.
 - Deep nested `<use>` rendering avoids repeated subtree geometry and gradient discovery when the document does not use context paints or gradient URL paint servers. Per-document feature results are cached in the render-scoped budget.
 - Regression tests cover stylesheet/inline context paint detection and gradient scan caching in existing `use_test.go`; no new test files.
 - Status: code and tests committed; runtime verification pending. This is renderer robustness/performance work and does not alter the claimed SVG protocol coverage percentage.
