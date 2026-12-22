@@ -5999,3 +5999,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Run against the exact current `main` commit and inspect the resolved stop value/scope order for the nearest-host test.
 - [ ] Re-run slice and viewport parity tests on that same commit before making further changes.
 - Diagnostic only; no code/test changes and no Go test execution. CI ignored.
+
+
+## L2539 — Resume nearest-host nested Use Gradient scope investigation (2026-12-23)
+
+- Baseline verified from GitHub: `main` HEAD is `9ca3e90eb30c8b6713079e045b320b0d475991a5`; its latest commit changes only this progress document.
+- Re-read current `use_test.go`: `TestNestedUseInstancesRecomputeGradientStopsAtNearestHost` currently expects the inner/nearest Use host's blue custom property. `TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio/slice` currently expects a balanced midpoint blend, consistent with centered `xMidYMid slice` cropping. The previously reported red-dominant slice expectation is not present in current main.
+- Re-read `gradient.go`: traced `resolveCSSCustomPropertiesWithFallbacks`, `gradientStopInheritanceParent`, `gradientNodeColorRGBA`, `computedGradientStopColor`, and inherited stop reconstruction in `parseGradientsWithViewportAndFallbackAndIDsAndStyle`. Re-read the `engine.go` Use-instance Gradient re-resolution call.
+- Static inspection confirms the intended design is nearest instance ancestry first, followed by Use host scopes nearest-to-farthest, with template-stop inheritance redirected to the derived Gradient host. Static inspection does not prove which scope supplies the runtime value in the nested case.
+- No production or test change made: the exact runtime value and selected scope cannot be observed without running the current checkout. Avoid speculative scope-order or parent-pointer changes that could leak host styles into external Gradient definitions.
+- Next: run the nearest-host test plus explicit-inherit, external-definition isolation, and multi-level href-chain tests on the exact SHA; if the nearest-host test fails, instrument matched scope/host and resolved var() token in the existing tests, then fix the common resolver.
+- Tests remain grouped in `use_test.go` / `gradient_test.go`. No local test pass or protocol-coverage increase is claimed. CI ignored.
