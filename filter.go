@@ -1874,8 +1874,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		if paint != nil {
 			failureGeneration := budget.patternContextFailureGeneration
-			for y := paintSurface.Bounds().Min.Y; y < paintSurface.Bounds().Max.Y; y++ {
-				for x := paintSurface.Bounds().Min.X; x < paintSurface.Bounds().Max.X; x++ {
+			// Paint inputs are defined over the filter region, not the entire
+			// device surface. Restrict paint-server sampling before colorAt:
+			// Pattern tiles and nested paint dependencies outside this region
+			// cannot contribute to any filter primitive and should not be built.
+			paintRegion := paintSurface.Bounds().Intersect(region)
+			for y := paintRegion.Min.Y; y < paintRegion.Max.Y; y++ {
+				for x := paintRegion.Min.X; x < paintRegion.Max.X; x++ {
 					c := paint.colorAt(float64(x)+0.5, float64(y)+0.5, paintBounds, paintMatrix)
 					if budget.patternContextFailureGeneration != failureGeneration &&
 						budget.patternContextFailureErr != nil &&
