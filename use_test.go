@@ -4760,7 +4760,7 @@ func TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports(t *test
    <svg x="70" y="20" width="30" height="20" fill="navy" viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden"><rect x="-20" y="-20" width="70" height="55" fill="context-fill"/></svg>
   </g></svg>`
  instanced:=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
-  <defs><svg id="sized-viewport" width="90" height="70" viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden"><rect x="-20" y="-20" width="70" height="55" fill="crimson"/></svg></defs>
+  <defs><svg id="sized-viewport" width="90" height="70" viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden"><rect x="-20" y="-20" width="70" height="55" fill="context-fill"/></svg></defs>
   <g transform="translate(5.25 3.5) rotate(4 55 35)">
    <use href="#sized-viewport" x="10" y="8" width="40%" height="40%" fill="crimson"/>
    <use href="#sized-viewport" x="70" y="20" width="25%" height="25%" fill="navy"/>
