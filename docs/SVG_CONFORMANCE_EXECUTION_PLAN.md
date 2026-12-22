@@ -2218,3 +2218,8 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 - The function's result type is int, so the table's `want` field is int (not int64). Reverted the incorrect DEV-175 type change. The independent pixel-budget assertion remains explicitly int64 from DEV-176.
 - Commit: `e0a94495e0a1a4c874e8eb20374638718aba66e6`. Local Go tests not run; CI ignored.
+
+## DEV-178 — reference depth assertion type normalization (2026-12-22)
+
+- Changed comparison to `int64(got) != int64(tc.want)` to avoid compile failures when local and remote test-table `want` declarations differ between int and int64.
+- Commit: `8df2a8321b0db038fd8aa70058b44642436a3932`. Local tests not run; CI ignored.
