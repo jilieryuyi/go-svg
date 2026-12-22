@@ -1558,3 +1558,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 百分比 parity 测试同时覆盖父级仿射变换、非零 viewBox origin、preserveAspectRatio=none、overflow clip 与 context-fill；仅凭静态代码尚不能锁定首个像素差异的来源。
 - 本轮没有修改生产代码，也没有新增测试文件；未执行 Go 编译或测试，不宣称上述失败已修复。
 - 下一步：需要在精确 main HEAD 获取两个定向测试的完整失败信息；必要时在现有 use_test.go 中加入首个差异像素/实例变换/活动 viewport 诊断，再进行最小修复。CI 忽略。
+
+
+## DEV-254 — 为 use 百分比 viewport parity 增加首差异像素诊断（2026-12-23）
+
+- 用户最新反馈：全量测试仍有 2155 个失败用例，最近三个为 stylesheet viewport clipping、stylesheet dimensions bounds、percentage dimensions/direct sibling viewport parity。
+- 在已有 use_test.go 的 TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports 中增强失败诊断：遍历图像像素，报告首个不同像素坐标及 direct/use 两侧 RGBA 值；没有新增测试文件。
+- 当前两个 stylesheet 测试的 inside 像素仍为完全透明；这表明不能只从 CSS width/height bounds 推断修复，需要区分 referenced SVG 内容绘制与 viewport compositing 阶段。
+- 本轮未修改 engine.go；没有可用 Go 执行环境，未运行编译或测试。不得宣称修复或测试通过。
+- 下一步：用户拉取此提交后运行三个定向测试，提供首差异像素；基于坐标确认是 viewport transform、overflow compositor 还是 context-paint 实例状态，再修改生产逻辑。CI 忽略。
