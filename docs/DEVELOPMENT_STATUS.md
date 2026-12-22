@@ -1182,3 +1182,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commits: 5f43b98b966846001bbaafdb1a4b1d6b307503f8; assertion correction 891688259d36c67adafb8e87a714a78a8c48fb4d.
 - The reported sRGB retry pixel failure remains unresolved. No production behavior was changed in this update. The next step is to run the corrected focused tests and inspect the first pixel/data path if the retry still fails.
 - No gofmt, build or tests were run in this environment. CI ignored completely.
+
+
+## DEV-229 update — 2026-12-23
+
+- 用户已独立运行 DEV-228 两条更名后的定向测试。两条均能完成调用并返回 nil，但 sRGB retry 没有覆盖目标像素：第一条仍为 color.RGBA{B:0x47,A:0xff}，第二条仍为 color.RGBA{B:0x43,A:0xff}；两条均失败。不能将其归类为预算回滚失败，预算/stack 断言已先于像素断言执行。
+- 静态检查 applySVGFilter 的 SourceGraphic 初始化、lookup、feDisplacementMap 分支、commitPrimitiveWithFloatDeclaredRegion 和最终 device compositor。代码路径依次为 SourceGraphic → in/in2 lookup → output surface → CURRENT commit → compositor；尚未找到可由静态文本唯一确认的根因。
+- 在现有 filter_test.go 新增 TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite，独立验证直接 SourceGraphic 绘制、scale=0 displacement 采样和 device compositor。提交：d8268b85357a73d335756b1e53ee44a5d146c7d5。
+- 新测试尚未在 Go 环境执行；没有修改生产代码，没有放宽原有像素断言。下一步先运行新分层测试，依据第一个失败阶段继续隔离；若三阶段均通过，则问题位于 applySVGFilter 的 invocation/region/CURRENT 编排层。
+- Go 编译、测试与 gofmt 均未在本环境执行。SVG 协议覆盖率不增加。CI 完全忽略。
