@@ -11138,6 +11138,11 @@ type temporarySurfaceBudget struct {
 	patternContextFailureGeneration uint64
 	patternContextFailureErr error
 	patternContextFailureErrGeneration uint64
+	// contextPaintUsage caches whether a document contains context-fill or
+	// context-stroke declarations. Nested <use> instances need aggregate
+	// geometry bounds only when such a paint can consume them.
+	contextPaintUsage map[*svgNode]bool
+	contextPaintUsageChecked map[*svgNode]bool
 }
 
 // reserveFilterConvolutionOperations charges the render-scoped CPU work
@@ -11218,6 +11223,46 @@ func (b *temporarySurfaceBudget) enterEmbeddedSVGReference(resourceID string) (f
 		delete(b.embeddedSVGStack, resourceID)
 		b.embeddedSVGDepth--
 	}, nil
+}
+
+// svgNodeTreeContainsContextPaint conservatively detects context paint
+// tokens in presentation attributes, inline styles, and embedded stylesheets.
+// It scans the document tree rather than only the referenced subtree because
+// stylesheet rules in <style> elements can target referenced descendants.
+func svgNodeTreeContainsContextPaint(n *svgNode) bool {
+	if n == nil { return false }
+	contains := func(value string) bool {
+		value = strings.ToLower(value)
+		return strings.Contains(value, "context-fill") || strings.Contains(value, "context-stroke")
+	}
+	for _, value := range n.attrs {
+		if contains(value) { return true }
+	}
+	if contains(n.text) { return true }
+	for _, child := range n.children {
+		if svgNodeTreeContainsContextPaint(child) { return true }
+	}
+	return false
+}
+
+// svgDocumentUsesContextPaint memoizes the conservative document-wide scan
+// for this render. When no context paint exists, per-use object-bounds work is
+// unnecessary; skipping it prevents quadratic repeated subtree walks for deep
+// chains of nested <use> elements.
+func svgDocumentUsesContextPaint(n *svgNode, budget *temporarySurfaceBudget) bool {
+	root := n
+	for root != nil && root.parent != nil { root = root.parent }
+	if root == nil { return false }
+	if budget == nil { return svgNodeTreeContainsContextPaint(root) }
+	if budget.contextPaintUsageChecked == nil {
+		budget.contextPaintUsageChecked = make(map[*svgNode]bool)
+		budget.contextPaintUsage = make(map[*svgNode]bool)
+	}
+	if budget.contextPaintUsageChecked[root] { return budget.contextPaintUsage[root] }
+	found := svgNodeTreeContainsContextPaint(root)
+	budget.contextPaintUsage[root] = found
+	budget.contextPaintUsageChecked[root] = true
+	return found
 }
 
 // activeSVGReferenceDepth counts all simultaneously active SVG reference
@@ -13229,8 +13274,12 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			useContext.contextStroke, useContext.contextStrokeRef = s.stroke, s.strokeRef
 			// Context paints use the complete referenced instance geometry as
 			// their objectBoundingBox frame, not each descendant's local bounds.
-			contextBounds, boundsErr := nodeGeometryBoundsWithViewport(instance, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSize(n), budget)
-			if boundsErr != nil { return boundsErr }
+			contextBounds := floatBounds{}
+			if svgDocumentUsesContextPaint(n, budget) {
+				var boundsErr error
+				contextBounds, boundsErr = nodeGeometryBoundsWithViewport(instance, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSize(n), budget)
+				if boundsErr != nil { return boundsErr }
+			}
 			var instanceViewBox floatBounds
 			instanceHasViewBox := false
 			if instance.name == "svg" || instance.name == "symbol" {
