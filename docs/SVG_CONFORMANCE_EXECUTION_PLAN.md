@@ -2230,3 +2230,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Continue investigating the anisotropic filterRes/KUL transparent sample through input resampling and output restoration; do not alter the rendering algorithm without a reproducible isolated case.
 - For the affine-target timeout, obtain the full timeout goroutine stack and run the single test separately with a larger process timeout. The reported 10s deadline applies to the complete test process.
 - Test fixture commit: `e3e26ac95ebeda59a4553d956820b467b8e86f3a`. No Go test execution in this session; CI ignored.
+
+## DEV-180 — affine KUL lattice inverse fix (2026-12-22)
+
+- Corrected the stored affine inverse's off-diagonal normalization factors in `filter_lighting_geometry.go`, matching `affineInverse.point` / `invertSVGFilterMatrix`.
+- Added a regression test in the existing `filter_test.go` comparing mapped corners and an interior point against the scaled inverse reference.
+- Commits: `c8e62d099e6df1e51b02e99eef9e373a0054a536` and `5e341a469d39d2f159f35f9dea35850d1bd6ec91`.
+- Tests not run in this session. The anisotropic filterRes transparent output remains a separate open issue. CI ignored.
