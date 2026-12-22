@@ -46291,7 +46291,11 @@ func TestSVGObjectBoundingBoxClipUseGeometryPrepass(t *testing.T) {
 		if err != nil { t.Fatalf("Render objectBoundingBox clip with cyclic use geometry: %v", err) }
 		for y := 0; y < 3; y++ {
 			for x := 0; x < 3; x++ { if got := img.RGBAAt(x, y); got.A != 0 { t.Fatalf("cyclic use target pixel (%d,%d) = %#v; want transparent", x, y, got) } }
-			for x := 3; x < 6; x++ { if got := img.RGBAAt(x, y); got.G < 200 || got.A < 240 { t.Fatalf("unrelated sibling pixel (%d,%d) = %#v; want visible green", x, y, got) } }
+			for x := 3; x < 6; x++ {
+				if got := img.RGBAAt(x, y); got != (color.RGBA{R: 0x20, G: 0xc0, B: 0x40, A: 0xff}) {
+					t.Fatalf("unrelated sibling pixel (%d,%d) = %#v; want unchanged opaque #20c040 after geometry-cycle unwind", x, y, got)
+				}
+			}
 		}
 	})
 
