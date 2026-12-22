@@ -1820,8 +1820,8 @@ func TestClipNegativeExtremeViewBoxWithMixedSignTransforms(t *testing.T) {
 	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
 		t.Fatalf("render negative extreme-coordinate clip fixture: %v", err)
 	}
-	inside := color.NRGBAModel.Convert(dst.At(2, 0)).(color.NRGBA)
-	outside := color.NRGBAModel.Convert(dst.At(6, 0)).(color.NRGBA)
+	inside := color.NRGBAModel.Convert(dst.At(2, 1)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(dst.At(6, 1)).(color.NRGBA)
 	sibling := color.NRGBAModel.Convert(dst.At(6, 3)).(color.NRGBA)
 	if inside.R < 200 || inside.A < 200 {
 		t.Fatalf("mixed-sign transformed clip interior should be red: %#v", inside)
@@ -1870,7 +1870,7 @@ func TestClipCombinedReferenceDepthExactBoundary(t *testing.T) {
 	if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != maxSVGReferenceDepth-1 {
 		t.Fatalf("seeded combined reference depth = %d, want %d", got, maxSVGReferenceDepth-1)
 	}
-	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
+	if err := renderNode(dst, target, inheritedSVGStyleForNode(nil), identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
 		t.Fatalf("reference at exact maximum depth should render: %v", err)
 	}
 	if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != maxSVGReferenceDepth-1 {
