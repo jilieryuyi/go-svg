@@ -2368,3 +2368,11 @@ CI is fully ignored and is not a validation gate.
 - [x] 该写法兼容当前 main 的 `want int` 声明，也兼容用户报错工作副本中的 `want int64` 声明，避免依赖局部文件是否同步。
 - [x] 仅调整现有 `temporary_surface_budget_test.go`，不改生产逻辑、不新增测试文件。
 - [ ] 本地 Go 测试执行待验证；本会话未运行 Go 命令。CI 忽略。
+
+### DEV-179 — 修正 primitiveUnits 默认值测试夹具并拆分卷积回归问题（2026-12-22）
+
+- [x] 修正 `TestConvolvePrimitiveUnitMatrixSkipsBoundsForUserSpaceUnits`：默认 `primitiveUnits` 应通过属性缺省表达，不应构造显式空字符串；`parseFilterEnumAttribute` 对显式空值报错是正确的输入校验行为。
+- [ ] 调查 `TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes`：当前 filterRes/KUL 双轴采样路径输出透明像素，需进一步核对 SourceGraphic 到 filterRes 栅格的输入映射与卷积 lattice 还原路径；未做猜测性生产代码修改。
+- [ ] 调查 `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`：目前提供的超时堆栈被截断，无法定位阻塞函数；需要完整 goroutine 堆栈及单测独立运行结果。
+- [ ] 在本地运行目标单测和完整套件；本会话未执行 Go 命令。`-timeout 10s` 是整个测试进程的总超时，不能据此认定该单测自身存在死循环。
+- **状态**：错误测试夹具已修复；两项卷积问题待继续定位；CI 忽略。
