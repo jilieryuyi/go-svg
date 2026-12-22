@@ -59674,7 +59674,7 @@ func TestSVGFilterFeImageSymbolNamespaceAndPositionalSelectors(t *testing.T) {
 // Referenced Symbol CSS matching uses the source element's tree relationships.
 // The feImage instance must retain ancestor/sibling selector context while its
 // inherited presentation values remain isolated from the source ancestry.
-func feImageSymbolOverflowStyleNode(style, attrs string) *svgNode {
+func feImageSymbolOverflowStyleNode(style string, attrs map[string]string) *svgNode {
 	root := &svgNode{name: "svg"}
 	styleNode := &svgNode{name: "style", text: style}
 	defs := &svgNode{name: "defs"}
@@ -59685,7 +59685,7 @@ func feImageSymbolOverflowStyleNode(style, attrs string) *svgNode {
 	}}
 	innerAttrs := map[string]string{"id": "inner", "x": "0.5", "y": "0.5",
 		"width": "1", "height": "1", "viewBox": "0 0 1 1"}
-	for key, value := range parseSVGTestAttributes(attrs) {
+	for key, value := range attrs {
 		innerAttrs[key] = value
 	}
 	inner := &svgNode{name: "svg", attrs: innerAttrs}
@@ -59711,19 +59711,7 @@ func feImageSymbolOverflowStyleNode(style, attrs string) *svgNode {
 	return instance.children[0]
 }
 
-func parseSVGTestAttributes(raw string) map[string]string {
-	attrs := make(map[string]string)
-	for _, field := range strings.Fields(raw) {
-		parts := strings.SplitN(field, "=", 2)
-		if len(parts) != 2 {
-			continue
-		}
-		attrs[strings.TrimSpace(parts[0])] = strings.Trim(parts[1], "\"'`)
-	}
-	return attrs
-}
-
-func assertFeImageOverflowStyle(t *testing.T, name, style, attrs, want string) {
+func assertFeImageOverflowStyle(t *testing.T, name, style string, attrs map[string]string, want string) {
 	t.Helper()
 	inner := feImageSymbolOverflowStyleNode(style, attrs)
 	got, ok := styleProperty(inner, "overflow")
@@ -59736,8 +59724,8 @@ func assertFeImageOverflowStyle(t *testing.T, name, style, attrs, want string) {
 }
 
 func TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext(t *testing.T) {
-	assertFeImageOverflowStyle(t, "visible baseline", "", `overflow="visible"`, "visible")
-	assertFeImageOverflowStyle(t, "hidden baseline", "", `overflow="hidden"`, "hidden")
+	assertFeImageOverflowStyle(t, "visible baseline", "", map[string]string{"overflow": "visible"}, "visible")
+	assertFeImageOverflowStyle(t, "hidden baseline", "", map[string]string{"overflow": "hidden"}, "hidden")
 
 	positiveSelectors := []struct{ name, style string }{
 		{name: "direct-ancestor", style: `g#host > symbol#source > svg#inner { overflow: visible; }`},
@@ -59747,7 +59735,7 @@ func TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext(t *testing.T) {
 	}
 	for _, tc := range positiveSelectors {
 		t.Run(tc.name, func(t *testing.T) {
-			assertFeImageOverflowStyle(t, tc.name, tc.style, `overflow="hidden"`, "visible")
+			assertFeImageOverflowStyle(t, tc.name, tc.style, map[string]string{"overflow": "hidden"}, "visible")
 		})
 	}
 	negativeSelectors := []struct{ name, style string }{
@@ -59757,7 +59745,7 @@ func TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext(t *testing.T) {
 	}
 	for _, tc := range negativeSelectors {
 		t.Run(tc.name, func(t *testing.T) {
-			assertFeImageOverflowStyle(t, tc.name, tc.style, `overflow="hidden"`, "hidden")
+			assertFeImageOverflowStyle(t, tc.name, tc.style, map[string]string{"overflow": "hidden"}, "hidden")
 		})
 	}
 }
@@ -59766,10 +59754,10 @@ func TestSVGFilterFeImageSymbolOverflowCascadePrecedence(t *testing.T) {
 	cases := []struct {
 		name, style, attrs, want string
 	}{
-		{name: "stylesheet overrides presentation attribute", style: `svg#inner { overflow: visible; }`, attrs: `overflow="hidden"`, want: "visible"},
+		{name: "stylesheet overrides presentation attribute", style: `svg#inner { overflow: visible; }`, attrs: map[string]string{"overflow": "hidden"}, want: "visible"},
 		{name: "higher specificity wins despite later lower-specificity rule", style: `symbol#source > svg#inner { overflow: hidden; } svg { overflow: visible; }`, want: "hidden"},
 		{name: "later declaration wins at equal specificity", style: `symbol#source > svg#inner { overflow: visible; } symbol#source > svg#inner { overflow: hidden; }`, want: "hidden"},
-		{name: "inline style overrides stylesheet", style: `symbol#source > svg#inner { overflow: visible; }`, attrs: `style="overflow: hidden"`, want: "hidden"},
+		{name: "inline style overrides stylesheet", style: `symbol#source > svg#inner { overflow: visible; }`, attrs: map[string]string{"style": "overflow: hidden"}, want: "hidden"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
