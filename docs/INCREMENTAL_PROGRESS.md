@@ -5857,3 +5857,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 发现原三个显式参考用例的 clip geometry 使用了 viewport/world 坐标，却没有在参考图形上表达 <use> 的 x/y 变换，导致参考图本身与 SVG 2 语义不等价。现已把 clip geometry 调整为实例局部坐标，并在 reference SVG 上显式应用相同 transform+x/y 顺序。修改集中在既有 `use_test.go`，未新增测试文件。
 - 测试夹具提交：`091d0eb0f91073b32689bdb0dd25883cd0c91282`、`dbc85c9a153b30cbf3c2bb31e3d76d4245b662be`、`d69d3437c38f7056ab5b3db1daacfe4156f84b43`。
 - 状态：生产逻辑和测试 oracle 已按 SVG 2 规范修正；尚未运行 Go 测试。当前环境无法解析 github.com，不能 clone 本地仓库，故不能宣称测试通过。下一步在最新 main 执行三个指定用例、相邻混合单位/非交换变换用例及全量测试。忽略 CI。
+
+
+## DEV-243 嵌套 <use> / 被引用 SVG viewport 裁剪组合失败（2026-12-23）
+
+- 新错误：全量测试报告 2137 个失败；代表用例为 `TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping`（右实例没有绘制）、`TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection`（overflow=hidden 时连 viewport 内部几何也消失）、`TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection`（右侧负偏移实例没有绘制）。
+- 已检查三个测试夹具和渲染路径，共同交集是：嵌套 <use> 实例定位、被引用 <svg> 自身 x/y 与 viewBox 映射、userSpaceOnUse 内外层 clip mask，以及 overflow-hidden nested viewport 的 `compositeNestedSVGViewport` 合成。
+- SVG 2 语义必须分层：父矩阵 → host transform → <use> supplemental x/y；被引用 SVG 的 x/y 建立自己的 nested viewport；viewBox 映射只作用于 viewport 内后代；viewport overflow clip 再与显式 clip 相交。规范：https://www.w3.org/TR/SVG/single-page.html#UseLayout、https://www.w3.org/TR/SVG2/render.html#OverflowProperty。
+- 本轮没有提交猜测性生产代码修改。必须先用运行时像素计数确定丢失发生在 nested SVG 子内容绘制、viewport compositor、inner clip mask 还是 outer host clip mask。当前会话没有本地仓库，且无法解析 GitHub DNS，不能运行 Go 测试；盲目调整矩阵顺序有破坏 SVG 2 语义的风险。
+- 下一步：在实际失败目录提供 `git rev-parse HEAD`；分别运行三个指定测试；在现有 `use_test.go` 中加入临时诊断或窄范围回归，分别统计 nested SVG 子绘制后、viewport compositor 后、inner clip 后、outer host clip 后的非透明像素。定位首个丢失阶段后再改生产逻辑。测试继续集中在 `use_test.go`，不新增测试文件；忽略 CI。DEV-243 尚未完成、尚未验证。
