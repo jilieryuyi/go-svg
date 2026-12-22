@@ -3386,3 +3386,6 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 将单位有效栅格分支改为直接在 convolveInput 上执行 convolveMatrixRGBA，与省略 KUL 的隐式一像素栅格路径一致；仅非单位 KUL 继续分配独立 lattice 并进行输入/输出重采样。
 - 保留用户报告的 TestSVGConvolveFilterResDefaultsKernelUnitLengthToRasterPixel 作为端到端验收。该修改的目的在于消除 identity transform 下完全多余的重采样，不放宽测试预期。
 - **状态：** 源码修改已提交；本环境未运行 gofmt、编译或定向测试，运行验收待确认。各向异性输出透明和 affine 超时仍未解决，不将 DEV-210 误记为它们的修复。
+
+
+- **DEV-210 边界收紧：** identity 快速路径还要求 raster-space 变换的平移分量为整数，避免目标存在分数像素平移时把原本应保留的采样相位误判为普通栅格对齐。
