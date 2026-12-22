@@ -2017,3 +2017,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 分析 `TestNestedSVGOverflowClipComposesWithAncestorTransformAndChildClipPath` 的双重裁剪边缘差异。当前静态分析显示 child clipPath 与 viewport clip 的部分边缘重合，可能存在两次独立抗锯齿覆盖相乘；在获得像素差异证据前不修改合成算法。
 - [ ] 独立执行 objectBoundingBox 测试并使用更宽 timeout；10s 包级 alarm 的 0s 堆栈不构成单测超时根因证据。
 - 状态：Mask userSpaceOnUse 矩阵遗漏已修复并提交；其余两项待运行时验证/定位。CI 忽略。
+
+
+## DEV-147 — FilterRes + Nested SVG contextual Pattern FillPaint 测试夹具修正（2026-12-22）
+
+- [x] 检查三级、四级、五级 nested viewport 回归：Filter 实际挂在 `<g>` 上，但 `url(#contextual)` 只设置在子 `<rect>`；被过滤组自身的 computed `fill` 仍为初始黑色，因此 `FillPaint` 按目标组的计算样式采样为黑色。子元素的显式 fill 不会反向成为父组的 FillPaint。
+- [x] 在这三项测试的被过滤 `<g>` 上显式设置 `fill="url(#contextual)"`，使 Pattern 成为目标组的 computed fill，同时继续让子矩形继承/使用相同 Pattern；保留 nested 与 flattened 几何对照及 filterRes。
+- [ ] 定向运行三级、四级、五级测试确认 Pattern 输出与像素对照；当前环境无法运行 Go。
+- [ ] 若五级用例仍触发 10s 全包 timeout，使用单测 60s timeout 单独运行，区分渲染耗时与包级累计耗时；当前 `0s` 堆栈不证明该用例自身卡死。
+- [ ] 全量回归并检查剩余失败；CI 忽略。
+- 状态：已修正三项测试的 FillPaint 夹具语义；尚无运行结果，未修改 Pattern/filter 生产实现。
