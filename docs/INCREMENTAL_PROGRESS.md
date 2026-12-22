@@ -1,3 +1,11 @@
+## L2534 — Correct use-host clip placement and overflow fixture formatting (2026-12-23)
+
+- New reported run: 2,109 failing tests. The representative failures split into (a) a real rendering mismatch for a negative-positioned nested SVG referenced through `<use>`, where the host `clip-path` was not translated with the use instance's x/y placement; and (b) malformed XML in two overflow subtests caused by the test helper calling `fmt.Sprintf` on a wrapper containing the literal SVG percentage `100%`.
+- Production fix: for `clipPathUnits=userSpaceOnUse`, compose the `<use>` supplemental x/y translation into the clip transform exactly once. This aligns the host clipping region with the referenced shadow-tree placement; objectBoundingBox behavior is left unchanged.
+- Test-fixture fix: replace only the `%s` placeholder with `strings.Replace(..., 1)`, preserving literal percentage signs in SVG attributes. `strings` is already imported by `use_test.go`.
+- Status: **source and regression fixture updated on main; runtime verification pending**. The reported failures are not considered resolved until the focused tests and full local suite pass. CI remains ignored.
+- Verification sequence: run `go test . -run '^(TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection|TestUseNestedSVGViewportOverflowComputedValueResolution)$' -count=1 -v -timeout 120s`, then `go test ./... -count=1 -timeout 300s`. Keep related tests consolidated in `use_test.go`; do not create new test files for these cases.
+
 ## L2533 — XML markup-literal / style-content chunk-boundary regression (2026-12-23)
 
 - Reported failure: `go test ./... -count=1 -v -timeout 300s` reports 2,119 failures, with representative subtests `TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals/chunk-3`, `chunk-7`, and `chunk-64`. Treat the repeated chunk failures as one XML tokenizer/parser defect until proven otherwise; do not patch individual subtests.
