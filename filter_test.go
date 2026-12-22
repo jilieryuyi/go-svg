@@ -27069,26 +27069,31 @@ func TestSVGLightingPatternPaintHolesComposeWithClipAndMasks(t *testing.T) {
 		name string
 		input string
 		target string
+		compare image.Rectangle
 	}{
 		{
 			name: "fill-pattern-clip",
 			input: "FillPaint",
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#d05030"/></pattern><clipPath id="c"><rect x="2" y="2" width="6" height="7"/></clipPath></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" stroke="none" clip-path="url(#c)" filter="url(#lighting)"/>`,
+			compare: image.Rect(2, 2, 8, 9),
 		},
 		{
 			name: "fill-pattern-alpha-mask",
 			input: "FillPaint",
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#d05030"/></pattern><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="6" height="7" fill="white" fill-opacity="0.5"/></mask></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" stroke="none" mask="url(#m)" filter="url(#lighting)"/>`,
+			compare: image.Rect(2, 2, 12, 9),
 		},
 		{
 			name: "stroke-pattern-luminance-mask",
 			input: "StrokePaint",
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="#30b080"/></pattern><mask id="m" mask-type="luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="6" height="7" fill="#808080"/></mask></defs><path d="M2 5H12" fill="none" stroke="url(#p)" stroke-width="5" mask="url(#m)" filter="url(#lighting)"/>`,
+			compare: image.Rect(2, 2, 12, 8),
 		},
 		{
 			name: "transformed-pattern-clip-mask",
 			input: "FillPaint",
 			target: `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="translate(1 0) scale(0.9 1)"><rect width="2" height="4" fill="#d05030"/></pattern><clipPath id="c"><rect x="2" y="2" width="9" height="7"/></clipPath><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="4" y="2" width="5" height="7" fill="white" fill-opacity="0.6"/></mask></defs><rect x="2" y="2" width="10" height="7" fill="url(#p)" stroke="none" clip-path="url(#c)" mask="url(#m)" filter="url(#lighting)"/>`,
+			compare: image.Rect(2, 2, 12, 9),
 		},
 	}
 	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
@@ -27096,8 +27101,18 @@ func TestSVGLightingPatternPaintHolesComposeWithClipAndMasks(t *testing.T) {
 			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
 				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
 				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
-				if !bytes.Equal(got, want) {
-					t.Fatalf("%s Lighting pattern alpha differs from SourceGraphic with clip/mask/transform composition", tc.input)
+				// FillPaint/StrokePaint are paint-source inputs over the filter
+				// region; SourceGraphic is constrained by target geometry. Compare
+				// only the target's painted bounds so this test checks pattern-hole
+				// alpha under clip/mask/transform without asserting equivalence in
+				// unrelated pixels outside the target geometry.
+				for y := tc.compare.Min.Y; y < tc.compare.Max.Y; y++ {
+					for x := tc.compare.Min.X; x < tc.compare.Max.X; x++ {
+						offset := (y*16 + x) * 4
+						if !bytes.Equal(got[offset:offset+4], want[offset:offset+4]) {
+							t.Fatalf("%s Lighting pattern pixel (%d,%d) = %v, SourceGraphic = %v; alpha differs inside target bounds", tc.input, x, y, got[offset:offset+4], want[offset:offset+4])
+						}
+					}
 				}
 			})
 		}
