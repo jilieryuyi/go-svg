@@ -2186,3 +2186,11 @@ CI is fully ignored and is not a validation gate.
 - [ ] If isolated execution exceeds 60s, capture the complete goroutine dump including the running test goroutine's active renderer frame, and capture a CPU profile. Inspect actual filter-surface bounds and temporary-surface budget before changing affine lattice/resampling logic.
 - [ ] Run `TestConvolveMatrixKernelUnitLengthLatticeEdgeModes` alone after syncing; then run `go test ./... -count=1 -timeout 120s`.
 - Status: stale-source mismatch confirmed for KUL assertions; affine test statically inspected, but the supplied timeout header shows `(0s)` and omits the active stack. No production change justified yet. Local runtime validation pending; CI ignored.
+
+
+## DEV-162 — Fix int64 temporary-pixel limit used as image.Rect coordinate (2026-12-22)
+
+- [x] Locate the compile error in the current `filter_test.go`: the oversized-region fixture passed the typed `int64` constant `maxTemporarySurfacePixels` directly to `image.Rect`, whose coordinates are `int`.
+- [x] Convert the fixture coordinate explicitly with `int(maxTemporarySurfacePixels)`. The configured limit (16,777,216) is representable on supported 32-bit and 64-bit Go targets.
+- [ ] Run `go test ./... -run '^TestSVGFilterLightingSourcePreparationCoversOutputRegion$' -count=1 -v` and then `go test ./... -count=1 -timeout 120s` on the synchronized checkout.
+- Status: compile-time type mismatch corrected in source; runtime test validation pending. CI ignored.
