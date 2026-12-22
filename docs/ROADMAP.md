@@ -2536,5 +2536,5 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Contextual Pattern entry records ErrDocumentTooComplex when the shared depth is already exhausted, including when the tile context itself is invalid. Generic Pattern failure accounting remains neutral for cycle and ordinary invalid-context fallbacks.
 - Pattern dependency traversal exits immediately after a nested use proves the current definition over-depth.
 - Alternating reference regression now uses maxSVGReferenceDepth/5 + 2 layers because each layer introduces five distinct reference scopes. It still exceeds the shared depth limit while avoiding a needlessly 256-layer document.
-- Commits: 8629ec59c0d5e17d2da096970820ab746aa7247a, 100b066b4faf01b99918ef69ecbe210d14461226, 703af673c3316e68ea5a368ab5ea896da8226ec6, cbe83681afeb124156e4a72635a14065b82a804d, b0b3833296c33a7226adffee8fec43052191910d.
+- Commits: 26a94161b2d648802798ec63d29f0fff5b11e5c6, 100b066b4faf01b99918ef69ecbe210d14461226, 703af673c3316e68ea5a368ab5ea896da8226ec6, cbe83681afeb124156e4a72635a14065b82a804d, b0b3833296c33a7226adffee8fec43052191910d.
 - Status: committed and statically rechecked; runtime tests not run, repeated 367 failures not claimed resolved. Ignore CI.
