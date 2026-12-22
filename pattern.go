@@ -1467,6 +1467,9 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 							resolveDependencies(target, append([]cssCustomPropertyScope{scope}, inheritedUseStyles...))
 							dependencyDepth--
 							delete(useStack, ref)
+							if depthLimited[id] {
+								return
+							}
 						}
 					}
 				}
