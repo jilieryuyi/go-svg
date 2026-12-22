@@ -4389,27 +4389,22 @@ func turbulenceStitchParametersFit(cfg turbulenceConfig) bool {
 		return false
 	}
 	limit := float64(int(^uint(0)>>1)) / 4
-	width := frequencyX * tileWidth
-	height := frequencyY * tileHeight
-	wrapX := (tileMinX+cfg.offsetX)*frequencyX + turbulencePerlinN + width
-	wrapY := (tileMinY+cfg.offsetY)*frequencyY + turbulencePerlinN + height
-	if !finiteMatrixValue(width) || !finiteMatrixValue(height) ||
-		!finiteMatrixValue(wrapX) || !finiteMatrixValue(wrapY) ||
-		width < 0 || height < 0 || width >= limit || height >= limit ||
-		math.Abs(wrapX) >= limit || math.Abs(wrapY) >= limit {
-		return false
-	}
-	for octave := 1; octave < cfg.octaves; octave++ {
-		width *= 2
-		height *= 2
-		wrapX = 2*wrapX - turbulencePerlinN
-		wrapY = 2*wrapY - turbulencePerlinN
+	for octave := 0; octave < cfg.octaves; octave++ {
+		// Match renderTurbulence: derive each octave's wrap from the
+		// original fractional tile origin instead of doubling a truncated
+		// lattice coordinate.
+		width := frequencyX * tileWidth
+		height := frequencyY * tileHeight
+		wrapX := (tileMinX+cfg.offsetX)*frequencyX + turbulencePerlinN + width
+		wrapY := (tileMinY+cfg.offsetY)*frequencyY + turbulencePerlinN + height
 		if !finiteMatrixValue(width) || !finiteMatrixValue(height) ||
 			!finiteMatrixValue(wrapX) || !finiteMatrixValue(wrapY) ||
-			width >= limit || height >= limit ||
+			width < 0 || height < 0 || width >= limit || height >= limit ||
 			math.Abs(wrapX) >= limit || math.Abs(wrapY) >= limit {
 			return false
 		}
+		frequencyX *= 2
+		frequencyY *= 2
 	}
 	return true
 }
@@ -4836,9 +4831,16 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 		stitch.wrapY = int((tileMinY+cfg.offsetY)*frequencyY + turbulencePerlinN + float64(stitch.height))
 	}
 	for octave := 0; octave < cfg.octaves; octave++ {
-		var octaveStitch *turbulenceStitchInfo
 		if cfg.stitch {
-			octaveStitch = &stitch
+			// Recompute the lattice wrap boundary from the exact primitive
+			// tile origin at every octave. Doubling an already-truncated
+			// integer wrap loses fractional-origin information (for example,
+			// floor(2*x) is not always 2*floor(x)); that breaks the opposite
+			// tile seam for translated affine samplers.
+			stitch.width = int(frequencyX*tileWidth + 0.5)
+			stitch.height = int(frequencyY*tileHeight + 0.5)
+			stitch.wrapX = int((tileMinX+cfg.offsetX)*frequencyX + turbulencePerlinN + float64(stitch.width))
+			stitch.wrapY = int((tileMinY+cfg.offsetY)*frequencyY + turbulencePerlinN + float64(stitch.height))
 		}
 		octaveConfigs[octave] = octaveConfig{
 			frequencyX: frequencyX,
@@ -4849,12 +4851,6 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 		amplitude *= 0.5
 		frequencyX *= 2
 		frequencyY *= 2
-		if octaveStitch != nil {
-			stitch.width *= 2
-			stitch.height *= 2
-			stitch.wrapX = 2*stitch.wrapX - turbulencePerlinN
-			stitch.wrapY = 2*stitch.wrapY - turbulencePerlinN
-		}
 	}
 
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
