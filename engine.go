@@ -10505,7 +10505,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			// caller applies this SVG element's transform to the completed
 			// subtree bounds, so transforming the clip here mixes coordinate
 			// spaces and applies the element transform inconsistently.
-			clipX, clipY := nestedSVGViewportOrigin(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize, style.xHeight)
+			clipX, clipY := nestedSVGViewportOriginWithParentOrigin(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize, svgViewportOriginX(budget), svgViewportOriginY(budget), style.xHeight)
 			nestedClipBounds.addPoint(clipX, clipY)
 			nestedClipBounds.addPoint(clipX+nestedPhysicalWidth, clipY+nestedPhysicalHeight)
 		}
@@ -11932,7 +11932,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 				viewportX, viewportY := nestedSVGViewportOriginWithParentOrigin(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), groupStyle.xHeight)
 				if hasClipRect {
-					userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), groupStyle.xHeight)
+					userTransform, _, mapErr := nestedSVGViewportMatrixWithParentOrigin(n, clipTransform, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), groupStyle.xHeight)
 					if mapErr != nil { return mapErr }
 					if err := compositeNestedSVGClip(dst, layer, clipTransform, viewportX, viewportY, viewportWidth, viewportHeight, clipViewport, userTransform, clipRect, opacity); err != nil { return err }
 				} else if err:=compositeNestedSVGViewport(dst,layer,clipTransform,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
