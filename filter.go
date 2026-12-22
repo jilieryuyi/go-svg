@@ -1754,40 +1754,46 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return nil, allocErr
 		}
 
-		// FillPaint and StrokePaint are the target's actual painted geometry,
-		// not an unbounded color field sampled across its geometry bounds.
-		// Render a shallow target instance with only the requested paint
-		// channel enabled. This reuses the normal shape/text/path rasterizers,
-		// including gradient and Pattern sampling, while keeping the target's
-		// local transform in the ordinary renderNode path exactly once.
-		paintTarget := *n
-		paintTarget.attrs = make(map[string]string, len(n.attrs)+1)
-		for key, value := range n.attrs {
-			paintTarget.attrs[key] = value
-		}
-		overrides := []string{
-			"filter:none!important",
-			"clip-path:none!important",
-			"mask:none!important",
-			"opacity:1!important",
-			"marker-start:none!important",
-			"marker-mid:none!important",
-			"marker-end:none!important",
-		}
-		if name == "FillPaint" {
-			overrides = append(overrides, "stroke:none!important")
-		} else {
-			overrides = append(overrides, "fill:none!important")
-		}
-		if style := strings.TrimSpace(paintTarget.attrs["style"]); style != "" {
-			paintTarget.attrs["style"] = style + ";" + strings.Join(overrides, ";")
-		} else {
-			paintTarget.attrs["style"] = strings.Join(overrides, ";")
-		}
-		if renderErr := renderNode(paintSurface, &paintTarget, parent, m,
-			gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
+		// FillPaint and StrokePaint are paint-server fields, not copies of
+		// SourceGraphic coverage. Filter Effects defines these inputs as the
+		// element's computed fill/stroke paint sampled over the filter region.
+		// Rasterizing the target geometry here incorrectly makes every sample
+		// outside that geometry transparent (and loses gradient/Pattern phase
+		// information precisely where spatial primitives may read it).
+		//
+		// Keep the original geometry bounds and target CTM as the paint-server
+		// context: objectBoundingBox paints depend on the unmodified target box,
+		// while userSpaceOnUse paints depend on the target's user-to-device map.
+		paintStyle := styleForWithBudget(n, parent, budget)
+		paintBounds, boundsErr := nodeGeometryBounds(n, ids, make(map[string]bool), budget)
+		if boundsErr != nil {
 			releasePaint()
-			return nil, renderErr
+			return nil, boundsErr
+		}
+		var paint svgPaint
+		paintOpacity := paintStyle.fillOpacity
+		if name == "FillPaint" {
+			paint = resolveSVGPaint(paintStyle, gradients, patterns)
+		} else {
+			paint = resolveStrokeSVGPaint(paintStyle, gradients, patterns)
+			paintOpacity = paintStyle.strokeOpacity
+		}
+		if paint != nil {
+			failureGeneration := budget.patternContextFailureGeneration
+			for y := paintSurface.Bounds().Min.Y; y < paintSurface.Bounds().Max.Y; y++ {
+				for x := paintSurface.Bounds().Min.X; x < paintSurface.Bounds().Max.X; x++ {
+					c := paint.colorAt(float64(x)+0.5, float64(y)+0.5, paintBounds, m)
+					if budget.patternContextFailureGeneration != failureGeneration &&
+						budget.patternContextFailureErr != nil &&
+						budget.patternContextFailureErrGeneration > failureGeneration {
+						releasePaint()
+						return nil, budget.patternContextFailureErr
+					}
+					if c != nil {
+						paintSurface.Set(x, y, withOpacity(c, paintOpacity))
+					}
+				}
+			}
 		}
 		clipFilterSurface(paintSurface, region)
 		rasterPaint, materializeErr := invocation.materializeDeviceInput(paintSurface)
