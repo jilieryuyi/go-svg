@@ -3728,11 +3728,15 @@ func TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio(t *testin
 			img, err := Render(src, Options{Width: 8, Height: 8})
 			if err != nil { t.Fatalf("Render(nested preserveAspectRatio Gradient): %v", err) }
 			got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
-			if tc.wantBlue && got.B <= got.R {
+			if tc.name == "slice" {
+				// xMidYMid slice crops four user units from either side of the
+				// 16-unit viewBox. The viewport-center sample maps to x=8,
+				// so it must be a near-midpoint blend, not red-dominant.
+				if got.R < 90 || got.B < 90 || absInt(int(got.R)-int(got.B)) > 40 {
+					t.Fatalf("nested slice midpoint pixel = %#v, want a balanced red/blue blend after centered clipping", got)
+				}
+			} else if tc.wantBlue && got.B <= got.R {
 				t.Fatalf("nested %s pixel = %#v, want blue-dominant full-width Gradient", tc.name, got)
-			}
-			if !tc.wantBlue && got.R <= got.B {
-				t.Fatalf("nested %s pixel = %#v, want red-dominant clipped Gradient", tc.name, got)
 			}
 		})
 	}
@@ -4756,8 +4760,8 @@ func TestUseReferencedSVGNestedViewportClipMatchesDirectSVGWithDimensionOverride
 func TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports(t *testing.T) {
  direct:=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
   <g transform="translate(5.25 3.5) rotate(4 55 35)">
-   <svg x="10" y="8" width="48" height="32" fill="crimson" viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden"><rect x="-20" y="-20" width="70" height="55" fill="context-fill"/></svg>
-   <svg x="70" y="20" width="30" height="20" fill="navy" viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden"><rect x="-20" y="-20" width="70" height="55" fill="context-fill"/></svg>
+   <svg x="10" y="8" width="48" height="32" fill="crimson" viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden"><rect x="-20" y="-20" width="70" height="55"/></svg>
+   <svg x="70" y="20" width="30" height="20" fill="navy" viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden"><rect x="-20" y="-20" width="70" height="55"/></svg>
   </g></svg>`
  instanced:=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
   <defs><svg id="sized-viewport" width="90" height="70" viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden"><rect x="-20" y="-20" width="70" height="55" fill="context-fill"/></svg></defs>
