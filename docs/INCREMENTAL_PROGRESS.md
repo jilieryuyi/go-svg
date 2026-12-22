@@ -5576,3 +5576,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 只减少 filter region 外的无效计算；区域内的目标 paint、几何 bounds、CTM、opacity 和采样中心不变。surface 分配及预算策略不变。
 - 提交：e305ee21c3fd700234cd9ab44d0e78c1004702a4。
 - **进度**：调用链审查 100%；采样区域优化 100%；定向测试/全量测试/基准 0%。这是静态可审查的优化，未执行 Go 命令，不宣称测试通过，也不宣称已解决 Pattern 超时。协议覆盖率不增加。CI 完全忽略。
+
+
+## 2026-12-22 — DEV-062 SVG 2 coordinate geometry-property grammar
+
+- main commits: implementation 78bfa4fd3157d46d17647c7068cf9d3d86f65fe4; grouped regressions 96646682c03b4fed71354735f371c152cb422433; roadmap/coverage/conformance records 229fbd88278b733eaae62f65ef744635d334169e, b275cd2ea7b89c9e90779282a2202a2c9ca39232, 165812f1c4cb384e85bff1a6f0861f46a991660f.
+- Implementation: 100%. Regression authoring: 100%. Local Go test/vet/gofmt/race/fuzz: not run. Independent renderer comparison: not run. Acceptance: pending; no coverage percentage awarded.
+- CI/Actions: ignored completely per project instruction.
+- Next: DEV-063 full SVG 2 geometry-property element applicability and edition-specific XML/CSS resolution audit.
