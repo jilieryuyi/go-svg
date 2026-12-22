@@ -1392,3 +1392,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
   go test . -run '^(TestUseSiblingInstancesIsolateMixedUnitHostClips|TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms|TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping|TestUseThreeSiblingInstancesPreserveRepeatedAndDistinctMixedUnitClips|TestUseTransformListOrderPreservesMixedUnitClipGeometry|TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection)$' -count=1 -v -timeout 180s
   ```
 - If focused tests pass, run serial full suite `go test -p 1 ./... -count=1 -timeout 10m`. Do not infer that all 2,100 failures are fixed from three fixture corrections. CI is ignored.
+
+
+## DEV-240 repeated diagnostic — checkout SHA required before further edits — 2026-12-23
+
+- User re-reported the exact same three failure names, pixel coordinates, and old assertion text after the fixture correction commits `8b6c6b6a17349f2b344f654a75380eed24d61c67` and `b12208dcb79769632b5aa887f722d514955b5d82` had reached `main`.
+- Current `main` contains the updated fixtures: sibling second-instance probe is `(26,9)` (not `(24,7)`); the non-commuting middle clip fixture uses local x=5; the nested explicit reference retains `<svg x=4 y=3>` / `<svg x=3 y=2>` under the clip-owning `<g>` and host clip widths 19/18.
+- The reported diagnostics still show the pre-correction probe `(24,7)` and the prior nested reference mismatch at `(63,8)`. This strongly indicates the test was run against an older checkout or an unrefreshed worktree; without the tested HEAD SHA this cannot be distinguished from a stale build cache or a different local branch.
+- No additional source/test change is made on the basis of a stale-looking report. Required next datum: output of `git rev-parse HEAD` from the exact directory where `go test` was run. Compare against current main tip `af70dcca533e3a2c584c62123a00c1a65f776bcf`; if behind, `git pull origin main` (or fast-forward/reset only if local uncommitted work is safely preserved) and rerun the focused tests. If at/after this commit and diagnostics remain identical, capture `git status --short` and rerun with `go clean -testcache` before making further code changes.
+- Validation: no Go tests run here. CI ignored.
