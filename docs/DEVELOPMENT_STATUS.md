@@ -1032,3 +1032,4 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已将两个 resolver 的 objectBoundingBox 分支统一改为 svgFilterUserSpaceTargetMatrix(target, m, ...)，随后再乘 object-bounding-box 映射矩阵。这样普通目标使用上下文感知 transform，嵌套 SVG 不重复追加已由调用矩阵承载的变换。
 - filter_test.go 新增 objectBoundingBox 嵌套 SVG 整数/浮点路径测试；并修正 userSpaceOnUse 测试，显式把平移放入调用矩阵，检查目标变换恰好应用一次。未新建测试文件。
 - 提交：生产修复 f846059（后续矩阵统一变更 1bfc64a）；回归测试 2dc08a2、2c592bc。注意：本轮 Go 测试未运行，当前本地 `$WORK` 磁盘空间错误仍未解除，测试运行验证 0%。CI 完全忽略。
+- 补充提交：`filter.go` 格式整理 `41f31ba`；对象边界回归测试的整数 resolver 调用矩阵修正为显式平移 `cc9313d`，确保测试输入与嵌套 SVG 调用矩阵契约一致。上述测试仍未运行。
