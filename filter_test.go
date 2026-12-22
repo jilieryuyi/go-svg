@@ -17689,6 +17689,22 @@ func TestValidateFilterImageDataURIAcceptsEmbeddedSVGDocument(t *testing.T) {
 	}
 }
 
+func TestValidateFilterImageDataURIAcceptsCaseInsensitiveSVGHeader(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="red"/></svg>`
+	payload := base64.StdEncoding.EncodeToString([]byte(markup))
+	for _, uri := range []string{
+		"data:image/svg+xml;base64," + payload,
+		"DATA:IMAGE/SVG+XML;BASE64," + payload,
+		"DaTa:ImAgE/SvG+XmL;CHARSET=UTF-8;BaSe64," + payload,
+	} {
+		t.Run(uri[:min(len(uri), 32)], func(t *testing.T) {
+			if err := validateFilterImageDataURI(uri); err != nil {
+				t.Fatalf("validateFilterImageDataURI(%q): %v", uri[:min(len(uri), 48)], err)
+			}
+		})
+	}
+}
+
 func TestValidateFilterImageDataURIRejectsNestedImageInEmbeddedSVG(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,AA==" width="1" height="1"/></svg>`
 	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
