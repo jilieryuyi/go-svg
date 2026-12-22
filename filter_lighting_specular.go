@@ -82,7 +82,11 @@ func renderSVGFilterSpecularLightingInternal(dst, src *image.RGBA, parameters sv
 
 	// Snapshot before the first destination write so overlapping source/output
 	// pixel storage cannot corrupt subsequent neighborhood height samples.
-	src = prepareSVGFilterLightingSource(src, dst.Bounds(), snapshotSource)
+	var sourceErr error
+	src, sourceErr = prepareSVGFilterLightingSource(src, dst.Bounds(), snapshotSource)
+	if sourceErr != nil {
+		return sourceErr
+	}
 
 	bounds := dst.Bounds().Intersect(src.Bounds())
 	viewer := svgFilterVector3{z: 1}
