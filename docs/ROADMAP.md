@@ -2928,3 +2928,5 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Optimized the existing large percent-encoded byte-limit test fixture: the previous per-byte `fmt.Fprintf` formatter was replaced with a single pre-sized byte slice and hex lookup table. This removes substantial test-fixture formatting overhead without weakening the exact-limit assertions.
 - Commits: `0616b70368c382ee6e91261811c94150f5f8bb69` (URI classification), `f627a955809f917dd924a8201ed29b56986e90a2` and `0b71882cfe2351b4733df2d666e16eefcef45b8b` (filter validation/decoder/import cleanup), `4b0e368a2beed1a1bf60d9259dfba22815264ba6` (test fixture).
 - Status: implementation and test fixture updated on `main`; awaiting Go runtime validation. No Go build/test was run in this environment, and no passing result is claimed. The 10-second suite timeout may still expose additional slow tests after this fixture is accelerated.
+
+- Follow-up memory refinement: the direct percent decoder now performs a validation/length pass and allocates exactly the decoded byte count, rather than reserving the full encoded payload length. Commit: `79b22d38a15a99938d5fe421191cb4c8650d4b07`.
