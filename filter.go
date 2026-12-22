@@ -2082,15 +2082,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				// the instance. The host context is supplied explicitly below through
 				// customPropertyFallback, while descendants retain their template
 				// ancestry and stop at targetRoot during custom-property lookup.
-				clone := *target
-				clone.parent = nil
+				clone := cloneSVGFilterReferenceSubtree(target, nil, make(map[*svgNode]*svgNode))
 				clone.selectorName = target.name
 				if target.name == "symbol" {
 					clone.name = "svg"
 				}
-				clone.attrs = make(map[string]string, len(target.attrs)+4)
-				for key, value := range target.attrs {
-					clone.attrs[key] = value
+				if clone.attrs == nil {
+					clone.attrs = make(map[string]string, 4)
 				}
 				for _, key := range []string{"x", "y", "width", "height"} {
 					if value, ok := p.attrs[key]; ok {
@@ -2106,7 +2104,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				} else {
 					delete(clone.attrs, "preserveAspectRatio")
 				}
-				instance := &clone
+				instance := clone
 				if !primitiveRegion.Empty() {
 					rasterImageTransform, transformErr := svgFilterRasterMatrix(invocation.context.rasterSpace, m)
 					if transformErr != nil { return transformErr }
@@ -5446,6 +5444,42 @@ func writeConvolvePixel(dst, src *image.RGBA, x, y int, sums [4]float64, divisor
 // independent kernelUnitLength lattice. The affine lattice owns its sampling
 // phase; source coordinates are converted from edge coordinates to the
 // integer-centered convention used by sampleFilterBilinear.
+// cloneSVGFilterReferenceSubtree creates an isolated instance tree for feImage.
+// A shallow root copy is insufficient: original descendants retain parent links
+// into the source document and can inherit declarations from unrelated ancestors.
+func cloneSVGFilterReferenceSubtree(source, parent *svgNode, clones map[*svgNode]*svgNode) *svgNode {
+	if source == nil {
+		return nil
+	}
+	clone := *source
+	clone.parent = parent
+	if source.attrs != nil {
+		clone.attrs = make(map[string]string, len(source.attrs))
+		for key, value := range source.attrs {
+			clone.attrs[key] = value
+		}
+	}
+	clone.children = make([]*svgNode, len(source.children))
+	clones[source] = &clone
+	for i, child := range source.children {
+		clone.children[i] = cloneSVGFilterReferenceSubtree(child, &clone, clones)
+	}
+	if source.content != nil {
+		clone.content = make([]svgContentPart, len(source.content))
+		for i, part := range source.content {
+			clone.content[i] = part
+			if part.child != nil {
+				if childClone := clones[part.child]; childClone != nil {
+					clone.content[i].child = childClone
+				} else {
+					clone.content[i].child = cloneSVGFilterReferenceSubtree(part.child, &clone, clones)
+				}
+			}
+		}
+	}
+	return &clone
+}
+
 func resampleSVGFilterConvolveInput(dst, src *image.RGBA, lattice svgFilterLightingSamplingLattice) error {
 	if dst == nil || src == nil || src.Bounds().Empty() || dst.Bounds().Empty() || dst.Bounds() != lattice.bounds ||
 		!lattice.latticeToRaster.finite() {
