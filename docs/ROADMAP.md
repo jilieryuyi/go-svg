@@ -2794,3 +2794,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Current `main` `image_element.go` blob `8aba9ce...` includes offending byte and offset in the embedded-SVG line-break error; the remaining bare error is limited to raster image MIME types. Current `filter.go` routes `image/svg+xml` through this validator. The two reported SVG feImage errors therefore cannot match the inspected source path verbatim.
 - Current decode regression requests 1x1, rasterizes 2x1 for the 2:1 SVG, and asserts temporary-pixel release. The 10s Go test timeout applies to the entire test binary, not separately to each test.
 - Status: source inspection complete; need failing checkout `git rev-parse HEAD` and local diff to identify mismatch. No speculative production edit; tests not run here; CI ignored.
+
+
+## DEV-094 — nested use/slice ClipPath coordinate-frame correction (2026-12-22)
+
+- Fixed userSpaceOnUse/default `clipPath` coordinates on `<use>`: stopped applying the `<use>` x/y supplemental translation to the clip resource coordinate frame. The x/y translation is already applied to referenced shadow content; duplicating it displaced the clip and emptied valid intersections.
+- Kept host transforms and objectBoundingBox behavior unchanged. Did not alter Mask coordinate handling.
+- Regression tests are grouped in `engine_viewport_test.go`: transformed referenced-SVG slice overflow with use ClipPath; nested inner/outer use ClipPath intersection; rotated/scaled alignments.
+- Commit: `ee579c4`.
+- Status: implementation committed; local tests not run. Targeted tests pending. The 10s timeout remains a package-wide timeout report, not a confirmed per-subtest hang. CI ignored.
