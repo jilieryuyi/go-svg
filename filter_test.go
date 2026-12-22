@@ -22691,7 +22691,6 @@ func TestSVGFilterLightingAlphaStepUnderShearedTargetTransform(t *testing.T) {
 			}
 
 			seen := make(map[[4]uint8]bool)
-			interiorDiffuseSamples := 0
 			for y := 0; y < 16; y++ {
 				for x := 0; x < 20; x++ {
 					p := img.RGBAAt(x, y)
@@ -26307,6 +26306,7 @@ func TestSVGFilterLightingNonuniformAlphaAcrossShearedFractionalBoundary(t *test
 			}
 
 			seen := make(map[[4]uint8]bool)
+			interiorDiffuseSamples := 0
 			for y := 0; y < 16; y++ {
 				for x := 0; x < 20; x++ {
 					p := img.RGBAAt(x, y)
