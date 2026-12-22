@@ -1567,3 +1567,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 当前两个 stylesheet 测试的 inside 像素仍为完全透明；这表明不能只从 CSS width/height bounds 推断修复，需要区分 referenced SVG 内容绘制与 viewport compositing 阶段。
 - 本轮未修改 engine.go；没有可用 Go 执行环境，未运行编译或测试。不得宣称修复或测试通过。
 - 下一步：用户拉取此提交后运行三个定向测试，提供首差异像素；基于坐标确认是 viewport transform、overflow compositor 还是 context-paint 实例状态，再修改生产逻辑。CI 忽略。
+
+
+## DEV-255 — Referenced SVG viewport parity investigation (2026-12-23)
+
+- 已复核当前 \`use_test.go\` 中百分比尺寸 sibling parity 测试：direct 与 \`<use>\` 实例分别建立 viewport，并比较完整 RGBA 像素；DEV-254 已使其报告首个不同像素坐标及两侧颜色值。
+- 静态复核 \`nodeGeometryBoundsForUseInstance\` 与 \`nodeGeometryBoundsWithViewport\`：分析 bounds 路径会按活动父 viewport 解析 use 的 XML width/height，并将 nested viewport transform 与 overflow clip 纳入后代几何计算。该路径不能单独证明实际绘制阶段一致。
+- 下一步需要精确 \`main\` HEAD 的两个定向渲染测试结果。百分比 parity 应记录 child render、nested viewport composite、outer host clip 三阶段的非透明像素数，并保留首差异像素；stylesheet dimensions 测试应记录失败像素及 viewport 边缘。
+- 当前没有足够的运行时证据支持再次修改生产矩阵或 CSS cascade；本轮不做猜测性修改，不宣称测试通过或协议覆盖率提升。测试继续集中在 \`use_test.go\`，CI 忽略。
