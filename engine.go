@@ -6782,6 +6782,13 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 	if svgGeometryPresentationAttributeApplies(n, key) {
 		return true
 	}
+	if key == "flood-color" || key == "flood-opacity" {
+		// Filter Effects Level 1 extends these presentation attributes to
+		// feDropShadow, which is not part of SVG 1.1 Appendix M.2's shared set.
+		if n.name == "feDropShadow" {
+			return true
+		}
+	}
 	if svg11PresentationAttributeProperty(key) {
 		// SVG 1.1 Appendix M.2 applies one shared element set to this entire
 		// property list. Do not widen it using SVG 2 any-element behavior.
