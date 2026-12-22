@@ -1,3 +1,9 @@
+## L2532 — Make the diffuse height-field regression discriminating (2026-12-22)
+
+- Refined the grouped Diffuse Lighting fixture to use a quadratic per-column alpha profile (`0.05 + 0.95*(x/11)^2`) rather than a linear ramp. A linear ramp has a constant interior surface normal, so comparing two interior samples under a distant light does not prove spatially varying normals; the quadratic profile gives different local slopes at the selected samples.
+- The opacity columns are children of one filtered `<g>`, ensuring `SourceGraphic` is the combined height field rather than twelve independent one-column filter invocations.
+- This is a test-oracle correction based on the lighting model, not a production-code fix. Runtime remains unverified; no test pass is claimed. CI remains ignored.
+
 ## L2531 — Lighting regression fixture and specular alpha semantics (2026-12-22)
 
 - Reworked `TestSVGFilterDiffuseLightingUsesNonUniformAlphaHeightThroughFilterPipeline` to use adjacent one-pixel `fill-opacity` columns instead of an alpha-stop gradient. This isolates the lighting pipeline's SourceGraphic alpha-height behavior from gradient-stop interpolation; the test still checks distant, point, and spot light response at separated height samples.
