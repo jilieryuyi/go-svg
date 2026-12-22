@@ -2121,7 +2121,7 @@ CI is fully ignored and is not a validation gate.
 
 - [x] Trace the two nested feImage cleanup failures: the outer `feImage` result was unused by the final `feMerge`, so primary-primitive dependency pruning could legitimately omit the fragment render and its injected descendant/transform failure.
 - [x] Give the outer `feImage` a named result and consume it from `feMerge`; the failure-injection cases now exercise the nested dispatch and viewport-transform paths instead of relying on an unused primitive.
-- [x] Reduce Base64 one-byte-over fixture work: synthesize a correctly sized unpadded Base64 payload whose decoded length is exactly limit+1. This path is rejected by the decoded-length preflight before allocating/encoding a second 8 MiB PNG.
+- [x] Reduce one-byte-over fixture work for both encodings: synthesize payloads with decoded length exactly limit+1. Base64 is rejected by the decoded-length preflight; percent-encoded literal bytes exercise the bounded decoder without allocating/encoding another 8 MiB PNG.
 - [ ] Run `TestNestedFeImageFailurePhasesShareCleanupInvariants` and `TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit` independently with `-timeout 60s`.
 - [ ] Run `go test ./... -count=1 -timeout 60s`; CI remains intentionally ignored.
 - Status: test corrections committed; runtime verification pending. No production renderer change in this item.
