@@ -1,3 +1,11 @@
+## L2322 — ClipPath invalid-use errors and resource-depth preflight (2026-12-22)
+
+- Changed `engine.go`: visible `<use>` children inside a ClipPath whose href does not directly resolve to an SVG path/text/basic shape now fail with `ErrUnsupportedElement` instead of silently dropping the clipping effect and rendering the target normally.
+- Added a pre-allocation walk of resource-level ClipPath `clip-path` links. It counts against the active combined SVG reference depth, stops safely on cycles, and rejects the first over-limit link with `ErrDocumentTooComplex` before recursive mask/layer allocation.
+- Commit: `e4239d247e2c74011d768695bcf4bc7b3b3e1932`.
+- Existing tests in `clip_test.go` cover the foreign target, indirect group target, exact depth limit, and one-beyond boundary. No additional test files.
+- No Go test, vet, gofmt, race, fuzz, or benchmark command was run. No pass claim is made; CI is ignored as requested.
+
 ## L2321 — Lighting lattice validation optimization and alpha fallback follow-up (2026-12-22)
 
 - Optimized `resampleSVGFilterLightingHeightMap` in `filter_lighting_geometry.go`: validate the four extreme pixel-center mappings once before writing, rather than traversing every lattice pixel for a separate validation pass. Affine coordinate extrema over the rectangular sample domain are bounded by those corners, preserving preflight validation and avoiding partial writes.
