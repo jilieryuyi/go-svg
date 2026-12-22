@@ -4448,3 +4448,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：`0a550839cc418bc416f65b624c2d5d727ca1e74e`（生产代码）；`ae9791610eeb5311f6a5df821eccf49b93f29351`（测试断言）。
 - 验证状态：本轮未运行 Go 测试；CI 结果按要求忽略。百分比几何修复与 Stroke 测试修正均为“已提交、未验证”，不能标记为通过。
 - `TestNestedSVGClipRectIntersectsOverflowViewport/none_hidden` 超时保持未解决；下一轮先隔离此单测并获取完整堆栈，不做无证据的预期值或裁剪逻辑修改。
+
+
+## 2026-12-22 — DEV-081：Filter 透明像素、位移采样与样式快速路径
+
+- `filter.go`：`sampleFilterBilinear` 在插值时忽略完全透明像素的隐藏 RGB，防止透明色污染；`displacementMapRGBAWithTransform` 明确将透明 map 通道按零处理。
+- `filter_test.go`：修正零通道 displacement 测试坐标。X/Y 两个选定通道均为 0，位移向量同时向左和向上；将 source 放在对应坐标，并增加透明像素携带隐藏 RGB 的回归输入。
+- `filter.go`：`filterPrimitiveDisplayNone` 对未声明 display 的 primitive 直接返回 false，避免每个 primitive 都重建 filter 完整 computed style；display 有声明时保留原继承 custom-property 解析。
+- 提交：`a6d9352`、`4f8385d`、`7120722`。
+- 验证：本轮未运行 Go 测试；忽略 CI。三个回归项当前均为“已提交、待验证”，不能标记通过。
+- 后续：优先运行 displacement、bilinear、color-interpolation-filters var rollback 三个隔离测试；若第三项仍超时，需取得完整堆栈并继续定位 custom-property fallback 递归链。
