@@ -457,3 +457,16 @@ Last updated: 2026-12-22
 - 涉及测试均已存在于 `filter_test.go`：SourceGraphic 边界、SourceAlpha 边界、map producer subregion 四 selector。没有新增测试文件。
 - 超时判读：报告显示 alpha 子测试在包级 10 秒 alarm 时刚启动（0s）；这不能证明 selector 子测试自身死锁。当前环境只能通过 GitHub 远程源码操作，未执行本地 Go toolchain，故不宣称测试通过。
 - DEV-133 进度：根因定位 100%；生产修复 100%；计划/状态记录 100%；定向运行时验证 0%；同组与全量本地回归 0%。CI 忽略。
+
+
+## DEV-134 — Spatial FillPaint 透明输入与 ConvolveMatrix 超时分诊（2026-12-22）
+
+- 当前 main 的 filter.go 中，materializePaint 已按 DEV-132 在 invocation device bounds 上逐像素调用 paint.colorAt，保留目标原始 geometry bounds 与 CTM，再执行 filter-region clip 并调用 materializeDeviceInput。因此本轮 Gradient/Pattern 的透明结果不能简单归因为“仍只绘制目标几何”；DEV-132 的实现确实在当前源码中。
+- 两个失败测试的采样位置都位于各自 filter region 内：Gradient 的 x=3、7、11 属于 x=[0,16)；Pattern 的 x=1、3、5、7、9 属于 x=[0,12)。应继续定位共同透明的首个环节：目标 computed fillRef、paint-server map 查找、geometry bounds、Gradient/Pattern colorAt、device-to-raster materialization 或 primitive output。尚无运行时观测，禁止猜测性改写坐标公式。
+- ConvolveMatrix 测试体每次创建 32×24 图像并执行三次 Render。当前报告的 -timeout 10s 是包级超时，堆栈中的该测试刚启动且显示 0s；该信息不能证明该单测自身卡死。必须用独立 -run 与 60s timeout 先测真实耗时。
+- 本轮仅增加计划与状态记录，没有改生产代码、没有改测试 oracle、没有增加测试文件。当前环境未执行 Go toolchain 测试或 gofmt；CI 忽略。
+- DEV-134 进度：当前源码核对 100%；失败测试范围核对 100%；Paint 运行时首个失效点定位 0%；ConvolveMatrix 单测耗时测量 0%；生产修复 0%；回归验证 0%。
+- 定向命令：
+  - go test ./... -run '^TestSVGFilterSpatialGradientTransformAndReflectSpread$' -count=1 -v -timeout 60s
+  - go test ./... -run '^TestSVGFilterSpatialPatternTransformShiftsTilePhase$' -count=1 -v -timeout 60s
+  - go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s
