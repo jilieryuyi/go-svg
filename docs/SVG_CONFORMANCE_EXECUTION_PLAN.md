@@ -1986,3 +1986,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commits: `46a737fe838499abfe982a0ed1edcf738dc52b19` (Mask geometric bounds independent of viewport clipping); `11c4d608f81fe928f5e588060a486cdf028c45ca` (transparent-pixel coverage fast paths).
 - Status: source changes committed and re-read from main. Runtime validation not performed; do not mark the three reported failures as resolved. The 1-pixel alpha discrepancy under `xMidYMid slice` remains a verification target; no tolerance was weakened. The Filter/ClipPath/Mask timeout has a performance optimization but still requires direct reproduction.
 - Next: validate the three named tests and full suite locally when available; if slice still differs, trace the exact edge pixel through nested viewport coverage and Mask coverage separately. If composition still times out, capture the complete active goroutine stack and profile filter primitive execution rather than reducing correctness checks.
+
+
+## Follow-up checkpoint — feConvolveMatrix orientation and work preflight (2026-12-22)
+
+- Fixed the affine `kernelUnitLength` sampling basis in `convolveMatrixRGBAWithUnitLength`: matrix X basis is `(a,b)` and Y basis is `(c,d)`. The prior implementation incorrectly read `stepY.a/stepY.b`, collapsing the Y contribution for the identity Y basis and returning transparent output in the unit-length 2D rotation regression.
+- Removed the extra in-place 180-degree kernel reversal in the filter execution caller. `convolveMatrixRGBA` and `convolveMatrixRGBAWithUnitLength` already perform the SVG-defined reversed coefficient lookup; reversing the parsed coefficient array beforehand applied the rotation twice and changed non-square kernel output.
+- Moved implicit-grid convolution work reservation ahead of color-conversion and output-surface allocation. For explicit `kernelUnitLength`, reserve immediately after lattice dimensions are known and before lattice allocation/resampling. This makes oversized work fail before expensive pixel processing.
+- Commit: `cafa4ec56931f8dab49554902ea8163e10d85a39`.
+- Status: code committed and re-read from `main`; the three reported tests have not been executed in this session. Do not mark them passed yet. CI remains ignored. Next validation should run the direct/unit-length 2D kernel test, the non-square render test, and both excessive-work subtests, then the complete suite.
