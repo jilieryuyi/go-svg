@@ -1,3 +1,11 @@
+## L2530 — Remove unused nested viewport origin locals (2026-12-22)
+
+- Fixed the reported Go compile error in engine.go around line 13626. The first nested-SVG style-preparation block computes only the viewport extent needed by normalizedSVGViewportDiagonal; its temporary contextOriginX/contextOriginY values were never consumed. Removed those unused locals and assignments, and clarified that the origin is tracked separately when the nested viewport budget is pushed later in the render path.
+- Kept the later pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY) intact; that second block uses the origin and preserves non-zero viewBox-origin propagation.
+- Commit: 65084909e6a8bd5887bb7bd89f13d8bd745386c3.
+- No Go test, vet, gofmt, race, fuzz, or benchmark command was run. This change addresses the compiler's unused-local diagnostic by inspection; compilation is not claimed verified. CI remains ignored as requested.
+- Follow-up: continue SVG viewport origin / percentage geometry coverage and address any newly reported compiler or runtime regressions.
+
 ## L2529 — Nested SVG viewport edge coverage under ClipPath/Mask/Filter (2026-12-22)
 
 - Reported failures: TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions/clipPath and /mask showed differences only at the transformed viewport boundary; the supplied samples doubled from premultiplied 0x20 to 0x40 (and 0x10 to 0x20), while the report explicitly says only out-of-viewport child paint was added. The CSS transform + ancestor-filter case was reported at the package-wide 10-second timeout.
