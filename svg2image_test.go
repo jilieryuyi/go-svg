@@ -3116,3 +3116,62 @@ func TestSVG11EllipseDoesNotApplySVG2AutoRadiusSemantics(t *testing.T) {
 		})
 	}
 }
+
+
+// SVG 1.1 keeps geometry in XML attributes; CSS geometry properties are an
+// SVG 2 feature. The XML presentation attributes (including rect/ellipse
+// rx/ry) must remain available in SVG 1.1 even when CSS declarations exist.
+func TestSVG11GeometryAttributesDoNotUseSVG2CSSGeometryProperties(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		node *svgNode
+		key string
+	}{
+		{name: "circle cx", node: &svgNode{name: "circle", svgVersion: SVGVersion11}, key: "cx"},
+		{name: "circle cy", node: &svgNode{name: "circle", svgVersion: SVGVersion11}, key: "cy"},
+		{name: "circle r", node: &svgNode{name: "circle", svgVersion: SVGVersion11}, key: "r"},
+		{name: "ellipse rx", node: &svgNode{name: "ellipse", svgVersion: SVGVersion11}, key: "rx"},
+		{name: "ellipse ry", node: &svgNode{name: "ellipse", svgVersion: SVGVersion11}, key: "ry"},
+		{name: "rect rx", node: &svgNode{name: "rect", svgVersion: SVGVersion11}, key: "rx"},
+		{name: "rect ry", node: &svgNode{name: "rect", svgVersion: SVGVersion11}, key: "ry"},
+		{name: "rect x", node: &svgNode{name: "rect", svgVersion: SVGVersion11}, key: "x"},
+		{name: "rect width", node: &svgNode{name: "rect", svgVersion: SVGVersion11}, key: "width"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if svgGeometryCSSPropertyApplies(tc.node, tc.key) {
+				t.Fatalf("SVG 1.1 %s unexpectedly accepts CSS geometry property", tc.name)
+			}
+			if !svgGeometryPresentationAttributeApplies(tc.node, tc.key) {
+				t.Fatalf("SVG 1.1 %s XML attribute is not recognized", tc.name)
+			}
+		})
+	}
+
+	assertSame := func(name string, got, want image.Image) {
+		t.Helper()
+		b := got.Bounds()
+		if b != want.Bounds() { t.Fatalf("%s bounds differ: %v vs %v", name, b, want.Bounds()) }
+		for y := b.Min.Y; y < b.Max.Y; y++ {
+			for x := b.Min.X; x < b.Max.X; x++ {
+				gr, gg, gb, ga := got.At(x, y).RGBA()
+				wr, wg, wb, wa := want.At(x, y).RGBA()
+				if gr != wr || gg != wg || gb != wb || ga != wa {
+					t.Fatalf("%s differs at (%d,%d)", name, x, y)
+				}
+			}
+		}
+	}
+	render := func(markup string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">` + markup + `</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32, SVGVersion: SVGVersion11})
+		if err != nil { t.Fatalf("Render SVG 1.1: %v", err) }
+		return img
+	}
+	assertSame("SVG 1.1 rect XML rx/ry survives CSS",
+		render(`<rect x="4" y="4" width="24" height="24" rx="8" ry="8" style="rx:2px;ry:2px" fill="red"/>`),
+		render(`<rect x="4" y="4" width="24" height="24" rx="8" ry="8" fill="red"/>`))
+	assertSame("SVG 1.1 circle XML r survives CSS",
+		render(`<circle cx="16" cy="16" r="10" style="r:3px" fill="red"/>`),
+		render(`<circle cx="16" cy="16" r="10" fill="red"/>`))
+}
