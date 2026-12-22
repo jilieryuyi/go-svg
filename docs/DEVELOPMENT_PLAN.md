@@ -1986,3 +1986,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 单独运行 TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform（建议 -timeout 60s）。当前 10s panic 的 running test 0s 仅是包级 alarm 到期时的栈状态，尚无单测运行时数据。
 - [ ] 完成 Filter/Gradient 同组及全量本地回归；未运行不标记通过。CI 忽略。
 - 状态：目标元素矩阵遗漏已修复并补充回归测试；三个用户报告的失败均尚未由本地运行确认消除。
+
+
+## DEV-144 — DisplacementMap 通道采样夹具与仿射回归（2026-12-22）
+
+- [x] 定位 LinearRGB/R/G/B/A 用例的夹具错误：该测试只推导水平位移，却将同一通道同时用于 xChannelSelector 和 yChannelSelector；G 通道的负 Y 位移把采样点推到 SourceGraphic 上边界之外，导致部分透明 alpha。修正为 yChannelSelector="A"，保持 Y 轴中性，单独验证 X 轴颜色通道的线性光转换。
+- [x] 保持生产代码对透明边界的双线性采样行为不变；不能为满足错误测试预期而破坏 SVG 边界透明处理。
+- [ ] 调查 NegativeScaleReversesChannelOffsets：负 scale 与互补 map 理论上产生相同位移向量，但当前端到端输出不一致；需分别比较 feFlood 的 map surface、SourceGraphic、displacementMapRGBA 输出和最终合成，不应臆测为单纯 scale 符号问题。
+- [ ] 检查 `#407fbf` 的 computed flood-color / result surface 是否正确发布，以及 positive case 的 SourceGraphic 是否在执行阶段被提前裁剪或丢失。
+- [ ] 对 RenderTransformCompositionCases 使用单测更宽 timeout 复核；其包含五个场景且每个场景执行两次 Render，10s 包级超时栈中的 0s 不足以证明单独测试卡死。
+- [ ] 运行 LinearRGB selector、negative scale、transform composition 三组定向回归；本地未执行前不标记通过。CI 忽略。
+- 状态：已修复一个明确的测试夹具错误；negative scale 运行时差异和包级超时仍未定位。
