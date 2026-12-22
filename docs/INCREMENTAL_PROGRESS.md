@@ -5883,3 +5883,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 最新重复日志仍报告旧测试数据：第二实例采样点 x=26、child/host reference 在 (12,2) 仍期待宽度为 6 的区域。但 main HEAD `fd7ca551245b36ebd6becf77480374b1927776c0` 的 `use_test.go` 已是 x=25、交集 reference 宽度 4。因此这两项日志不可能来自当前已提交的测试 fixture。
 - 第一项“无可见像素”错误文案在新旧 fixture 中相同，不能据此判断已修复；必须在当前 HEAD 上重新执行才能确定。暂不修改生产代码，不标记 DEV-244 完成。
 - 当前测试文件 blob：`7f25708d666096cce8061c4be89c6a82ea930554`。下一步需要用户同步 `git pull --ff-only origin main` 后提供 `git rev-parse HEAD` 与三个定向测试的实际输出。
+
+
+## DEV-243 静态调用链复核（2026-12-23）
+
+- 已逐段检查 renderNode、renderNodeContent、compositeNestedSVGViewport，并对照 use_test.go 中三个嵌套 <use> / 被引用 <svg> 回归用例。
+- 当前代码路径：host <use> 先将自身 x/y placement 组合到入口矩阵；被引用 <svg> 的 x/y 与 viewBox 映射由其 content renderer 应用；当 overflow 需要裁剪时，SVG 内容先渲染到临时 layer，再按 nested viewport 物理边界合成；外层 <use> 的 host clip wrapper 最后将实例 layer 与 host clip mask 求交。
+- viewport compositor 通过逆仿射变换和边界超采样限制视口。静态阅读尚不能证明右侧实例或视口内像素具体在哪个阶段丢失，因此不做猜测性的生产矩阵修改。
+- 下一步诊断：分别统计被引用 SVG 子内容绘制后、nested viewport 合成后、inner clip 后、outer host clip 后的非透明像素数量。诊断与回归继续放在现有 use_test.go，不新增测试文件。
+- 状态：调查进行中；本会话未执行 Go 测试；未修改生产代码。
