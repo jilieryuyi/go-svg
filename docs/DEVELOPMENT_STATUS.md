@@ -1539,3 +1539,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - `TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds` 的透明像素问题仍需独立定位，不能由 bounds 修改推断已解决。
 - `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` 仍需比较首个差异像素及 context-fill bounds/transform、兄弟实例前后的活动 viewport。
 - 本轮未执行 Go 编译或测试；当前只确认源码与文档提交，不宣称测试通过或失败数下降。CI 忽略。
+
+
+## DEV-252 — 修复嵌套 viewport helper 重复声明（2026-12-23）
+
+- 用户反馈 Go 编译失败：svgSubtreeHasClippedNestedViewport redeclared，定义分别位于 engine.go:10735 与 engine.go:12363。
+- 静态比对确认两处 helper 并非完全等价：DEV-251 helper 从给定引用根节点开始遍历、排除根节点自身；原有 Mask surface helper 遍历整棵子树，并在根节点为嵌套 SVG（parent != nil）时计入。
+- 已保留 DEV-251 的 svgSubtreeHasClippedNestedViewport 及 <use> bounds 调用；将 Mask surface helper 改名为 svgTreeHasClippedNestedViewport，同步修改递归调用和 n / maskNode 两处调用点，保持 Mask 中间 surface 尺寸预检行为。
+- 提交：0d3731c9232123cb13c3622b9a77b35b7b58f76d（fix: resolve duplicate nested viewport helper）。
+- 本轮没有执行 Go 编译或测试；只能确认通过源码修改消除了重复声明的结构性原因，不能宣称构建已通过或此前 2158 个失败用例已减少。CI 忽略。
+- 下一步：在该提交上执行 go test ./... -count=1 -v -timeout 300s；若仍失败，按新的首批错误继续定位。
