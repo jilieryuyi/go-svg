@@ -930,3 +930,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Fixed the swapped off-diagonal scale factors in both the KUL lattice inverse and `invertSVGFilterMatrix`. Correct inverse rows share their respective output-axis scale: `a/c` use `invScaleX`; `b/d` use `invScaleY`.
 - Added a direct inverse regression test; existing lattice inverse regression also exercises the corrected path.
 - This is the identified common root for fractional-shear inverse-bound failures and a likely contributor to anisotropic filterRes output sampling. Go tests not run. CI ignored.
+
+
+## DEV-184 — KUL affine/filterRes failure triage (2026-12-22)
+
+- Current target branch: main; inspected HEAD: bfd6570afe0c764d63a116e42406387a50c6749e.
+- Current source statically contains DEV-183's corrected inverse-row scaling in both filter_lighting_geometry.go and filter.go. The lattice inverse matrix expansion matches affineInverse.point; the existing fractional-bounds test checks all four raster-edge corners against outward-rounded lattice bounds.
+- The reported mapped point (6.728208556149732,-2.033645276292335) is inconsistent with the corrected inverse currently present on main for the checked-in fractional-shear fixture. This strongly suggests the failing test binary was built from a checkout that does not contain the DEV-183 code commits; verify local HEAD before applying another production patch.
+- Current KUL resampling path was audited: input maps lattice pixel centers through latticeToRaster; output maps raster pixel centers through rasterToLattice; both use bilinear sampling. No additional algorithm change is justified without an intermediate pixel/coordinate trace.
+- The 10-second Go test timeout is package-binary-wide. A timeout report with a truncated stack does not establish that the affine test itself loops; isolate it with a longer total timeout and retain the complete goroutine stack.
+- No Go tests or vet were executed in this remote editing session. CI results ignored as requested. No test-pass claim.
+- Next: verify the local checkout includes DEV-183 code commits; run the three named tests individually; if anisotropic filterRes still fails, instrument/compare SourceGraphic raster, lattice input, lattice output, and restored output before changing production behavior. Keep tests in existing filter_test.go.
