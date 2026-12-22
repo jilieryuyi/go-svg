@@ -5046,3 +5046,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 未修改 Lighting 生产算法。代码/测试提交：`ed639c9d1432830759f9d192c222e20e079e3234`。
 - `TestSVGLightingPaintBuiltinsRespectClipAndMaskAlpha` 的 panic 堆栈表明 `go test` 整体 10 秒超时，当前截断内容不足以证明该子测试自身卡死。需要独立延长 timeout 执行。
 - 本轮未执行本地 Go 测试，不宣称通过；CI 忽略。计划状态：夹具/预乘像素 oracle 修正 100%；定向运行验证 0%；超时归因 0%。
+
+
+## 2026-12-22 — DEV-124：1070 个失败报告与当前 main 对齐，隔离 ConvolveMatrix 超时
+
+- 对照当前 `main` 的 `filter_test.go`：DEV-123 已将 mixed-unit Pattern 采样限制在目标矩形真实几何 x=[4,8)，BackgroundAlpha 只比较 filter region x=[2,6)、y=[1,4) 内的 RGBA。用户本轮日志中的 Pattern x=0 和 BackgroundAlpha 旧版报错文本与当前源码不一致，应先确认执行工作区 HEAD，不能把旧日志归因于当前 main，也不能回退已修正的测试 oracle。
+- ConvolveMatrix 的 `-timeout 10s` 是整个测试进程的总时限，报警堆栈显示测试刚进入（0s），不足以证明卷积内部死循环。下一步必须单独运行 `go test -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -v -timeout 60s`；若仍超时，再用完整 goroutine 堆栈/CPU profile定位。保留三次 Render 和像素断言，不先改算法或削弱测试。
+- 未新增测试文件；继续复用 `filter_test.go`。本轮未执行 Go 测试或 gofmt；CI 按要求完全忽略，不作为开发门槛。
+- 进度：失败报告与当前源码静态对齐 100%；Pattern/BackgroundAlpha 同 HEAD 运行复现待完成；ConvolveMatrix 独立耗时验证 0%；生产缺陷确认 0%；协议覆盖率/验收状态不变。
