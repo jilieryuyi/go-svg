@@ -3417,7 +3417,7 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 		base, err = svgFilterUserSpaceTargetMatrix(target, m, viewportWidth, viewportHeight, budget)
 		if err != nil { return image.Rectangle{}, err }
 		base, err = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
-		if err != nil { return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+		if err != nil { return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 	}	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
 	percentWidth, percentHeight := width, height
 	if units == "userSpaceOnUse" {
