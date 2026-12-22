@@ -201,3 +201,11 @@ Last updated: 2026-12-22
 - Commits: `a96dbd7`, `45012e0`, `b92051e`.
 - Go tests not executed here. Focused and full-suite validation pending. CI ignored.
 - DEV-084 implementation complete; runtime validation pending.
+
+## DEV-085 update — ClipPath regression fixture isolation
+- The valid sibling clip now covers the full 8×4 user-space viewport rather than the narrower x=4..8 region. This makes the regression insensitive to a possible host-origin transform contribution while retaining the two independent sibling paints.
+- The exact objectBoundingBox combined-depth fixture now uses direct <use>-to-<use> links instead of a group wrapper around every reference. It retains the same number of <use> reference entries (255 at the exact boundary, 256 for over-limit) plus one active ClipPath, while removing unrelated group geometry traversal.
+- No production cycle-stack change made: the current renderNode path enters the clip ID and defers the leave callback. Since the later valid sibling references a different ID, a leaked cycle-a key alone cannot explain its blank output. Runtime validation is required before asserting the root cause.
+- Commits: 5e7c2d5 (full-viewport sibling clip), 28ff23c (direct use chain).
+- Go tests not executed here. Focused cycle/depth tests remain pending. CI ignored.
+- DEV-085 fixture implementation complete; runtime validation pending.
