@@ -12167,7 +12167,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// into it. In that case retain the destination bounds for correctness.
 		surfaceBounds := region
 		if svgSubtreeHasFilter(n) || svgSubtreeHasFilter(maskNode) ||
-			svgSubtreeHasClippedNestedViewport(n) || svgSubtreeHasClippedNestedViewport(maskNode) {
+			svgTreeHasClippedNestedViewport(n) || svgTreeHasClippedNestedViewport(maskNode) {
 			// A nested viewport performs transformed, supersampled clipping in
 			// device space. Preserve the full coordinate frame until that clip
 			// is complete; the Mask region remains the final compositing limit.
@@ -12360,7 +12360,7 @@ func svgSubtreeHasFilter(n *svgNode) bool {
 // the complete device coordinate frame for that compositor; cropping the
 // intermediate to the Mask region before the nested viewport transaction can
 // change edge coverage when child paint extends beyond a non-zero viewBox.
-func svgSubtreeHasClippedNestedViewport(n *svgNode) bool {
+func svgTreeHasClippedNestedViewport(n *svgNode) bool {
 	if n == nil {
 		return false
 	}
@@ -12368,7 +12368,7 @@ func svgSubtreeHasClippedNestedViewport(n *svgNode) bool {
 		return true
 	}
 	for _, child := range n.children {
-		if svgSubtreeHasClippedNestedViewport(child) {
+		if svgTreeHasClippedNestedViewport(child) {
 			return true
 		}
 	}
