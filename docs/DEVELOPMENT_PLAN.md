@@ -1721,3 +1721,11 @@ CI is fully ignored and is not a validation gate.
 - [ ] 定向运行二、三、四层用例，确认边缘采样差异在既有容差内且内部/外部断言仍严格成立。
 - [ ] 对四层用例独立使用更长 timeout 测量耗时；当前 `-timeout 10s` 是整个测试二进制的总时限，完整堆栈未显示该测试内部死锁。
 - 状态：比较策略修正已提交；Go 测试未执行，运行时验收待完成。CI 忽略。
+
+## DEV-114 — Lighting 高度场与 Specular Alpha 回归测试修正（2026-12-22）
+
+- [x] 修正高度场测试输入：`feTurbulence` 的输出 alpha 为不透明常量，不能直接对其 alpha 通道做离散传递来构造空间变化高度；先用 `feColorMatrix` 将 RGB 噪声亮度写入 alpha，再执行 `feComponentTransfer`。
+- [x] 修正 Specular Lighting 像素断言：`image.RGBA` 保存预乘颜色通道，不能直接比较预乘 RGB 最大值与 alpha；改为转为 straight NRGBA 后比较，并给双线性重采样/字节往返保留 2 个通道值的量化误差。
+- [ ] 定向验证 diffuse/specular sheared fractional boundary 测试，确认高度场产生多种像素值且 Specular Alpha 语义断言成立。
+- [ ] 单独运行 `TestSVGLightingPaintBuiltinsRespectClipAndMaskAlpha`，区分测试二进制 10 秒总超时与该用例本身的执行耗时。
+- 状态：测试夹具与像素 oracle 修正已提交；生产 Lighting 算法尚未修改，运行时验证待完成。
