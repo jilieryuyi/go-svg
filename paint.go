@@ -19,18 +19,33 @@ func (p solidSVGPaint) colorAt(_, _ float64, _ floatBounds, _ matrix) color.Colo
 	return p.color
 }
 
-// svgPaintIsSolid reports whether a paint input is spatially constant. A
-// contextual paint wrapper preserves its coordinate frame but does not change
-// the wrapped paint's spatial character.
-func svgPaintIsSolid(paint svgPaint) bool {
+// svgPaintSolidColor unwraps a spatially constant paint. Contextual paint
+// wrappers preserve their coordinate frame but do not change the wrapped
+// paint's spatial character.
+func svgPaintSolidColor(paint svgPaint) (color.Color, bool) {
 	switch p := paint.(type) {
 	case solidSVGPaint:
-		return p.color != nil
+		return p.color, p.color != nil
+	case *solidSVGPaint:
+		if p == nil {
+			return nil, false
+		}
+		return p.color, p.color != nil
 	case contextualSVGPaint:
-		return svgPaintIsSolid(p.paint)
+		return svgPaintSolidColor(p.paint)
+	case *contextualSVGPaint:
+		if p == nil {
+			return nil, false
+		}
+		return svgPaintSolidColor(p.paint)
 	default:
-		return false
+		return nil, false
 	}
+}
+
+func svgPaintIsSolid(paint svgPaint) bool {
+	_, ok := svgPaintSolidColor(paint)
+	return ok
 }
 
 type gradientSVGPaint struct{ gradient *svgGradient }
