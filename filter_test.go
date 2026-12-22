@@ -58684,7 +58684,7 @@ func TestSVGFilterSpatialRadialGradientPaintField(t *testing.T) {
 			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="12"
 				primitiveUnits="userSpaceOnUse"><feOffset in="FillPaint" dx="0" dy="0"/></filter>
 		</defs>
-		<rect x="5" y="5" width="2" height="2" fill="url(#g)" filter="url(#f)"/>
+		<rect x="5.5" y="5.5" width="2" height="2" fill="url(#g)" filter="url(#f)"/>
 	</svg>`)
 	img, err := Render(source, Options{Width: 12, Height: 12})
 	if err != nil {
