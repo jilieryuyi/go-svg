@@ -2906,3 +2906,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 定向通过后运行 feImage 相关测试组，再运行 go test -p 1 ./... -count=1 -timeout 10m。原 -timeout 10s 是整个测试二进制的总 deadline，不用于全量验收。
 - 提交：f51b21844cd6ef6a8b4984b9050faf51a8644950。
 - 状态：根因静态定位 100%；测试依赖图修正 100%；精确上限 fixture 复用 100%；Go 编译/定向运行 0%；生产代码未修改；协议覆盖率不增加。CI 忽略。
+
+
+### DEV-235 — SVG Lighting spotlight exponent range and sheared fixture coordinate contract (2026-12-23)
+
+- [x] 修复 feSpotLight.specularExponent 未按 SVG 规范约束范围的问题：解析阶段和共享 Spotlight 几何预检均要求有限值且 1 ≤ exponent ≤ 128；无效值在目标表面写入前拒绝。
+- [x] 新增同模块测试，覆盖 exponent=1/128 接受、0/129 拒绝；原有 TestSVGFilterDiffuseLightingRejectsInvalidSpotlightBeforeMutatingOutput 继续验证输出缓冲区失败前不变。
+- [x] 固定 sheared named-input 测试的坐标约定：为测试矩阵明确写入 transform-origin="0 0"，使手工计算的目标变换边界与 SVG 元素的 transform-origin 语义一致；测试仍覆盖 diffuse/specular、边界内输出与边界外透明。
+- [ ] 在 go-svg 根目录分别运行 spotlight exponent 与 sheared named-input 两组测试，确认变更结果。
+- [ ] 运行 SpecularLighting SourceAlpha 等效测试单独测试；用户报告的 10s panic 是整包测试进程总 deadline，不足以证明该小尺寸子测试自身超时。
+- [ ] 定向通过后执行 Lighting 测试组，再运行 go test -p 1 ./... -count=1 -timeout 10m。
+- 状态：生产数值校验修复 100%（静态）；测试覆盖更新 100%；sheared fixture 坐标约定更新 100%；Go 编译/运行 0%；CI 忽略。
