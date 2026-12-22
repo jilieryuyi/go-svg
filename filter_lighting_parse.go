@@ -262,6 +262,19 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 		result.kernelUnitXSpecified, result.kernelUnitYSpecified = xSpecified, ySpecified
 	}
 
+	// A malformed XML presentation attribute is rejected by the strict
+	// lighting primitive parser. A valid author CSS declaration still wins
+	// over the presentation attribute through the ordinary cascade; CSS-wide
+	// keywords and var() are resolved at computed-value time below.
+	if raw, specified := primitive.attrs["lighting-color"]; specified {
+		value := strings.TrimSpace(raw)
+		lower := strings.ToLower(value)
+		cssWide := lower == "inherit" || lower == "initial" || lower == "unset" ||
+			lower == "revert" || lower == "revert-layer" || lower == "currentcolor"
+		if !cssWide && !strings.Contains(lower, "var(") && parseColor(value) == nil {
+			return result, fmt.Errorf("invalid SVG lighting-color %q", raw)
+		}
+	}
 	// Resolve the CSS property here as well as at execution time: this
 	// preflight runs before an empty filter region can skip lighting validation,
 	// and must see the same post-var() computed value as the renderer.
