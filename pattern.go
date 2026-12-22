@@ -441,8 +441,8 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 		return matrix{}, false
 	}
 	contentUnits := identity()
-	// Several later transform compositions update this matrix conditionally.
-	var err error
+	// Keep transform composition errors local to this mapping operation.
+	var transformErr error
 	switch p.contentUnits {
 	case "userSpaceOnUse":
 	case "objectBoundingBox":
@@ -478,16 +478,16 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 		if originErr != nil {
 			originX, originY = bounds.minX, bounds.minY
 		}
-		effectiveTransform, err = composeTransformOrigin(effectiveTransform, originX, originY)
-		if err != nil {
+		effectiveTransform, transformErr = composeTransformOrigin(effectiveTransform, originX, originY)
+		if transformErr != nil {
 			return matrix{}, false
 		}
 		inversePatternTransform, invertible := effectiveTransform.inverse()
 		if !invertible {
 			return matrix{}, false
 		}
-		contentUnits, err = multiplyFiniteMatrices(inversePatternTransform, contentUnits)
-		if err != nil {
+		contentUnits, transformErr = multiplyFiniteMatrices(inversePatternTransform, contentUnits)
+		if transformErr != nil {
 			return matrix{}, false
 		}
 		var minX, minY float64
@@ -515,8 +515,8 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 			return matrix{}, false
 		}
 		cellTranslation := matrix{a: 1, d: 1, e: -cellX, f: -cellY}
-		contentUnits, err = multiplyFiniteMatrices(cellTranslation, contentUnits)
-		if err != nil {
+		contentUnits, transformErr = multiplyFiniteMatrices(cellTranslation, contentUnits)
+		if transformErr != nil {
 			return matrix{}, false
 		}
 	}
@@ -524,13 +524,13 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 	if !ok {
 		return matrix{}, false
 	}
-	contentInTile, err := multiplyFiniteMatrices(inverseTileUnits, contentUnits)
-	if err != nil {
+	contentInTile, transformErr := multiplyFiniteMatrices(inverseTileUnits, contentUnits)
+	if transformErr != nil {
 		return matrix{}, false
 	}
 	pixelMapping := matrix{a: p.scaleX, d: p.scaleY, e: -p.x * p.scaleX, f: -p.y * p.scaleY}
-	mapped, err := multiplyFiniteMatrices(pixelMapping, contentInTile)
-	if err != nil {
+	mapped, transformErr := multiplyFiniteMatrices(pixelMapping, contentInTile)
+	if transformErr != nil {
 		return matrix{}, false
 	}
 	return mapped, true
