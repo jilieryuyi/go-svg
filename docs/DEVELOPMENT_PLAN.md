@@ -1674,3 +1674,11 @@ CI is fully ignored and is not a validation gate.
 - [ ] 运行 Mask 相关聚焦测试及 feImage URI 边界测试；检查非法/截断百分号转义仍被拒绝。
 - [ ] 运行 `go test ./... -count=1 -timeout 10s` 复核全量失败数量及超时位置；用户要求忽略 CI，故只看本地执行结果。
 - 状态：实现和回归夹具已提交；运行时验证待执行。未将 907 个失败直接归因于这两个已定位问题，需以聚焦测试和后续全量本地输出继续分诊。
+## DEV-108 — 深层嵌套 SVG viewport 裁剪扫描范围优化（2026-12-22）
+
+- [x] 定位六层 nested viewport + filterRes 用例的热点：`compositeNestedSVGClip` 对每一层都扫描完整目标 surface，即使该层 viewport 只覆盖很小区域。
+- [x] 新增有限值校验、四角变换、浮点裁剪和安全整数化的 `nestedSVGViewportDeviceBounds`，让 viewport clip 仅遍历其设备空间 AABB。
+- [x] 在集中测试文件增加旋转、裁剪、画布外和非有限输入回归用例。
+- [ ] 本地运行新增边界测试及四/五/六层 nested viewport Pattern 用例；验证输出像素保持不变并确认六层超时消失。
+- [ ] 复核报告中的 (157,82) 边缘像素差异。当前仓库的比较函数使用包含边界的 `<= 4`，而报告像素各通道差值恰为 4；需核对用户本地测试源码/执行版本是否与 `main` 同步，不能靠放宽容差处理。
+- 状态：优化和测试已提交；本地运行时验收待完成。忽略 CI 结果。
