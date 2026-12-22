@@ -10825,7 +10825,8 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 			viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize, useStyle.xHeight)
 		if viewportWidth > 0 && viewportHeight > 0 {
 			originX, originY := nestedSVGViewportOriginWithParentOrigin(instance,
-				viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize, 0, 0, useStyle.xHeight)
+				viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize,
+				svgViewportOriginX(budget), svgViewportOriginY(budget), useStyle.xHeight)
 			viewportBounds := floatBounds{minX: originX, minY: originY,
 				maxX: originX + viewportWidth, maxY: originY + viewportHeight, valid: true}
 			if err := bounds.addBoundsChecked(viewportBounds, instanceMatrix); err != nil {
