@@ -2674,3 +2674,14 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 10 秒超时堆栈被用户日志截断，当前仅能看到包级测试 alarm 正在执行 `xMidYMid` 子测试；不能据此断言存在无限递归。需独立运行该测试或提高隔离测试 timeout，取得完整 goroutine stack。
 - 状态：本轮未修改渲染算法、未运行 Go 测试；本项处于“已完成代码路径审查、根因待确认”。忽略 CI。
 - 下一步：先为 `compositeNestedSVGViewport` 增加 viewport AABB 限定扫描（不改变采样判定），并在同一 `engine_viewport_test.go` 文件中补充非零 bounds/旋转/缩放回归；再隔离定位两项透明像素故障。
+
+
+## 2026-12-22 — DEV-084：嵌套 SVG viewport 百分比坐标原点
+
+- 修复 `nestedSVGViewportOrigin` 只按父 viewport 宽高解析百分比、未纳入父 viewBox 非零原点的问题。
+- 新增 `nestedSVGViewportOriginWithParentOrigin` 与 `nestedSVGViewportMatrixWithParentOrigin`，让嵌套 viewport 的 x/y 放置与普通图形坐标共用 `svgViewportCoordinate` 规则。
+- 已接入几何边界遍历、嵌套 SVG 渲染以及 nested viewport 的 viewport/clip 合成路径；旧 helper 保留零原点兼容包装。
+- 对应失败项：`TestNestedSVGPercentageGeometryUsesCurrentViewportAndRestoresParent/child_viewport_percentages_use_parent_viewBox_dimensions`。第一项 `viewBox_establishes_descendant_percentage_basis` 仍需独立验证；该项本身父原点为零，不能仅凭本次修改宣称已修复。
+- `em/ex/rem` 超时堆栈只显示包级 10 秒 alarm 已触发，子测试标记 0s；没有完整 goroutine stack，暂不认定为死循环。需要用 `go test . -run '^TestNestedSVGFontRelativeAndVariableLengthsUseScopedContext$' -count=1 -v -timeout 30s` 单独验证。
+- 状态：坐标原点修复已提交；本轮未运行 Go 测试，不能标记测试通过；CI 忽略。
+- 下一步：隔离第一项透明像素失败，检查 nested SVG content matrix 与 viewport compositor 是否重复/错位应用 viewBox；随后单测 font-relative 长度，保留 `engine_viewport_test.go` 内聚合测试组织。
