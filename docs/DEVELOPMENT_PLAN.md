@@ -1740,3 +1740,14 @@ CI is fully ignored and is not a validation gate.
 - 提交：测试断言校准 `e24785e88a32f728c4e0fcb7c75238141bb5b338`；内部采样存在性强化 `7f840758ec161949ceff1bcd86fef9c545d406fc`；计数器归位修正 `260eaf4ec0d13719497e2f689fdc36ff65474e87`。
 - 验证：仅完成远程源码/几何静态审查；本环境未运行 gofmt、聚焦测试或全量测试。CI 按用户要求完全忽略，不查询、不使用其结果。
 - 后续：先在可运行 Go 的环境执行该测试及 Lighting 同组测试；若内部采样仍失败，再检查 Lighting 输出 Alpha 与最终 target coverage 的分层，不根据边界像素反推生产算法缺陷。
+
+
+## DEV-116 — Masked Filter straight-color 断言与 feImage Base64 精确字节预检（2026-12-22）
+
+- 状态：**源码/测试修正已提交；运行时验证待执行**
+- 根因 A：`image.RGBA` 的 RGB 通道是预乘颜色。Mask 把不透明红色 Filter 输出衰减到 alpha=128 后，`RGBAAt` 返回 R=128 是正确结果；原测试直接要求 R>=240，混淆了预乘 RGB 与 straight RGB。修正测试使用 `color.NRGBAModel.Convert(img.At(...))` 检查直通道，并继续检查 alpha 范围及非红色通道。
+- 根因 B：Base64 长度上限仅通过 `EncodedLen(limit)+4` 做粗略预检，8 MiB+1 字节的编码长度可能与 8 MiB 合法负载相同，导致超限数据先完整 DecodeString 分配，再进入 PNG header 解析。现增加 Base64 长度、末尾 padding 的精确解码字节数预检，在解码分配前拒绝超限；严格 Base64 解码仍负责验证编码合法性。
+- 变更：`filter_test.go`、`filter.go`；不新增测试文件，不修改 Mask 合成算法。
+- 提交：`d56d49eefdc02f26776941fdbc98d62b9b73c973`（Mask straight-color 测试）；`9e80095e2d6633e1817f6987e887fc43f599aabb`（Base64 精确大小预检）。
+- 待验证：Mask alpha/luminance 两个子测试；Base64 exact-limit accepted / one-byte-over rejected；percent-encoded exact-limit 与超限分支；非法 padding、非法字符和非 4 字节倍数仍由 Strict 解码拒绝。
+- 验证边界：本轮仅完成远程源码静态检查，未执行 Go 测试或 gofmt；CI 完全忽略，不查询、不使用。
