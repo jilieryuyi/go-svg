@@ -1606,3 +1606,13 @@ CI is fully ignored and is not a validation gate.
 - 提交：`a7dc095`。未在本环境运行 Go 编译器；修复基于当前 main 源码静态检查。
 
 - 补充修正：将声明改为 clone 之后同一词法块中的短变量声明 `instance := &clone`，避免声明与赋值分离；提交 `c193843`。focused/full tests 仍待执行。
+
+## DEV-091 — feImage 引用子树实例化与继承隔离（2026-12-22）
+
+- [x] 将 feImage 引用从浅拷贝根节点改为完整子树克隆。
+- [x] 重建所有克隆子节点的 parent 指针，并重映射混合内容 content 中的 child 指针。
+- [x] 保留节点属性、命名空间、CSS 规则缓存等不可变元数据；attrs map 独立复制。
+- [x] 在 filter_test.go 同一 feImage 模块增加子树 parent/content 关系及 host 自定义属性 fallback 回归测试。
+- [ ] 运行 `TestCloneSVGFilterReferenceSubtreeIsolatesAncestorInheritance` 与 `TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext`。
+- [ ] 运行 feImage 模块测试，确认 CSS selector、局部声明、嵌套引用未回归。
+- 提交：`bb8f6f5`（实现）、`3ba1c1c`（回归测试）；未运行 Go 测试，验证待执行。
