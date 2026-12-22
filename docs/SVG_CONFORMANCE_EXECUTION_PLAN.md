@@ -2223,3 +2223,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 - Changed comparison to `int64(got) != int64(tc.want)` to avoid compile failures when local and remote test-table `want` declarations differ between int and int64.
 - Commit: `8df2a8321b0db038fd8aa70058b44642436a3932`. Local tests not run; CI ignored.
+
+## DEV-179 — ConvolveMatrix filterRes regression triage (2026-12-22)
+
+- Corrected the `primitiveUnits` test fixture: default behavior is tested by omitting the attribute, while explicit empty values continue to be rejected.
+- Continue investigating the anisotropic filterRes/KUL transparent sample through input resampling and output restoration; do not alter the rendering algorithm without a reproducible isolated case.
+- For the affine-target timeout, obtain the full timeout goroutine stack and run the single test separately with a larger process timeout. The reported 10s deadline applies to the complete test process.
+- Test fixture commit: `e3e26ac95ebeda59a4553d956820b467b8e86f3a`. No Go test execution in this session; CI ignored.
