@@ -1689,3 +1689,10 @@ CI is fully ignored and is not a validation gate.
 - [ ] 运行三/四/五/六层测试及 viewport 相关聚焦测试，验证 AABB 优化没有改变覆盖结果并确认超时改善。
 - [ ] 复核执行端四层差异报告与当前源码一致性；不扩大现有 4 单位容差。
 - 状态：源码优化与测试断言修正已提交；本地运行时验收待完成。CI 忽略。
+## DEV-110 — DisplacementMap 测试夹具通道匹配（2026-12-22）
+
+- [x] 修正 `TestSVGFilterDisplacementMapTransparentExteriorUsesZeroChannels`：测试遍历 R/G/B/A selector 时，Map Producer 颜色必须让当前被测通道为 255。原测试固定使用红色 Map，导致 G/B 选择器实际读取 0，正确位移应为 -scale/2，却错误地要求 +scale/2。
+- [x] 保留透明 Map 区域对所有 selector 都为 0 的断言；保留内部样本与输出 Alpha 断言。
+- [ ] 聚焦运行透明外部、零 Alpha selector 一致性及位移采样测试；本地运行环境尚未执行。
+- [ ] 若 10 秒超时仍可复现，依据完整 goroutine 堆栈定位零 Alpha 测试的真实耗时位置；不能仅凭截断堆栈认定算法死锁。
+- 状态：测试夹具修正已提交；运行时验证待完成。CI 忽略。
