@@ -42996,7 +42996,7 @@ func TestNestedFeImageFailurePhasesShareCleanupInvariants(t *testing.T) {
 				})
 			case "recursive-reference":
 				innerFilter.children = append(innerFilter.children, &svgNode{
-					name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2", "result": "nested-fragment"},
+					name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2"},
 				})
 			case "descendant-dispatch":
 				nestedTarget = &svgNode{name: "g", children: []*svgNode{{name: "unsupported-descendant"}}}
