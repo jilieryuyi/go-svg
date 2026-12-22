@@ -4430,3 +4430,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 下一步用差异分布确认：若仅落在旋转后 viewport 边界，则重点修复 CSS transform clip 的 coverage 合成；若差异出现在 viewport 内部，则追踪 `nodeTransformWithContext` / `nestedSVGViewportMatrix` 的矩阵组合及 filter SourceGraphic 的渲染上下文。
 - 非交换 CSS transform 列表用例仍只有全包 10s 超时记录，需隔离执行：`go test . -run '^TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter$' -count=1 -v -timeout 30s`。本环境未执行 Go 测试；忽略 CI。
 - 提交：`db3c58a`。
+
+
+## 2026-12-22 — DEV-079：Mask 默认区域与 slice 映射
+
+- 修正 Mask 默认区域对照测试的 fixture：两侧原本 `maskContentUnits` 不一致，显式侧强制 objectBoundingBox，而省略侧按规范默认 userSpaceOnUse。现在只显式指定 `maskUnits=objectBoundingBox` 与默认对照相同的 region 参数，内容坐标系统保持一致。
+- 对 nested SVG `xMidYMid slice` Mask 映射增加差异像素数量、包围盒、首个差异坐标和 RGBA 诊断。meet/slice 原始整图相等断言不变。
+- 生产代码尚未修改：slice 对照需要差异像素坐标后才能区分 bbox 矩阵、viewBox slice 映射、viewport clip 的问题。
+- feImage 大小仅 8×8，URI parser 已实现 scheme 大小写不敏感和 MIME type 归一化；当前全包 10 秒超时尚不足以判定该单测挂起。建议隔离运行上述 30 秒命令。本环境未执行 Go 测试；CI 忽略。
+- 提交：`fc310f7`。
