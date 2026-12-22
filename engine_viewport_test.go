@@ -12144,6 +12144,7 @@ func TestContextualPatternRejectsSharedDepthAndPreservesScopes(t *testing.T) {
 		activeReferenceScopes: maxSVGReferenceDepth,
 	}
 	pattern := &svgPattern{
+		width: 8, height: 8, scaleX: 1, scaleY: 1,
 		contextual: true,
 		definitionID: "nested-pattern",
 		budget: budget,
