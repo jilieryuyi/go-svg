@@ -2462,3 +2462,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] anisotropic filterRes 仍需在执行环境记录 SourceGraphic raster、lattice bounds/matrices、输入重采样、卷积输出和恢复输出的首个异常阶段；本轮未增加未经验证的生产逻辑。
 - [ ] affine 测试需单独以较长 timeout 运行；不要再用包级 10s 总时限推断单测内部死循环。
 - **状态**：只增加失败诊断；未运行 Go 测试/vet；CI 忽略。DEV-187 的根因修复尚未完成。
+
+
+### DEV-188 — Lighting 输出区域与输入区域解耦（2026-12-22）
+
+- [x] `feDiffuseLighting` / `feSpecularLighting` 的采样 lattice 与输出范围以 primitive 输出 surface 为准，不再错误地与输入图像 bounds 求交。
+- [x] 输入高度图仍通过透明黑采样处理输入范围外的像素；Diffuse 输出在整个 primitive 输出区域保持不透明，Specular 则按高光强度生成 alpha。
+- [ ] 回归运行 `TestSVGFilterLightingProductionPathUsesAnisotropicFilterRes` 及 Lighting lattice 单测。
+- [ ] 继续定位 anisotropic filterRes convolution 的坐标/采样错位。
+- [ ] affine-target 测试需独立运行并使用足够 timeout；10s 包级 timeout 不能作为单测耗时结论。
+- **状态**：生产逻辑已修改，尚未执行 Go 测试/vet；修复未经运行验证。
