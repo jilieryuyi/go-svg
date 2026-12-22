@@ -1,3 +1,11 @@
+## L2537 — Resolve userSpaceOnUse host clips before element placement (2026-12-23)
+
+- The three failures persisted after removing only the extra <use> x/y translation. Inspection of the explicit-reference fixtures identifies the remaining coordinate error: `renderNode` was still composing the referencing node's own `transform` into `clipBase` for `userSpaceOnUse`. This moves a host clip with the host transform, while the independently expanded fixtures place that clip in the incoming parent user coordinate system.
+- Production correction: initialize `clipBase` from incoming `m`; calculate and compose `targetTransform` only in the `objectBoundingBox` branch, where it maps the target's geometry bounds. For `userSpaceOnUse`, retain incoming `m` unchanged. This keeps use x/y and the referencing element's own transform on painted content only, while inherited parent transforms remain in scope.
+- Expected impact: fixes host clip intersection for sibling use instances, non-commuting rotated instances, and the outer host clip in nested use/referenced-SVG viewport composition. Descendant clips still receive the full instance matrix while traversing referenced content.
+- Status: **source change committed; runtime verification pending**. Do not mark tests complete until focused and full-suite commands are run. Keep related tests in `use_test.go`; CI remains ignored.
+- Verification: `go test . -run '^(TestUseSiblingInstancesIsolateMixedUnitHostClips|TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms|TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping)$' -count=1 -v -timeout 120s`.
+
 ## L2536 — Prevent <use> x/y from shifting user-space host clips (2026-12-23)
 
 - New report: 2,101 failures, including sibling <use> instances with mixed objectBoundingBox/userSpaceOnUse clips and nested <use> plus referenced SVG viewport offsets.
