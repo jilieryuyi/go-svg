@@ -11669,6 +11669,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// The resource passed the display check above. Its display value
 		// does not propagate to the child geometry; each child is evaluated
 		// in the clipPath's inherited style context below.
+		// Keep the ClipPath reference active during target geometry preflight,
+		// not only during rasterization. ObjectBoundingBox needs to traverse
+		// the target's <use> chain before the clip transform can be composed;
+		// that traversal must still see this ClipPath in the shared reference
+		// budget so it cannot accept a chain that rasterization later expands
+		// beyond the document-wide limit.
+		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
+		defer leaveClipReference()
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
@@ -11710,14 +11718,6 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			// already represented by clipBase, while the x/y placement is applied
 			// only when renderNodeContent instantiates the referenced target.
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
-		// Keep the ClipPath reference active during target geometry preflight,
-		// not only during rasterization. ObjectBoundingBox needs to traverse
-		// the target's <use> chain before the clip transform can be composed;
-		// that traversal must still see this ClipPath in the shared reference
-		// budget so it cannot accept a chain that rasterization later expands
-		// beyond the document-wide limit.
-		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
-		defer leaveClipReference()
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		// Render the target without reapplying its own clip-path. Descendant
 		// clip paths remain active, and a recursive reference still fails closed.
