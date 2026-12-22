@@ -2027,3 +2027,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 若五级用例仍触发 10s 全包 timeout，使用单测 60s timeout 单独运行，区分渲染耗时与包级累计耗时；当前 `0s` 堆栈不证明该用例自身卡死。
 - [ ] 全量回归并检查剩余失败；CI 忽略。
 - 状态：已修正三项测试的 FillPaint 夹具语义；尚无运行结果，未修改 Pattern/filter 生产实现。
+
+
+## DEV-148 — Spatial Filter GradientTransform 资源属性回退（2026-12-22）
+
+- [x] 根据采样结果确认 `TestSVGFilterSpatialPaintServerSamplingContext/gradient` 与 reflect 用例共用 `gradientTransform="translate(2 0)"`；失败颜色对应未平移的 gradient ramp 采样位置。
+- [x] 在 `computedGradientTransform` 中增加 `styleProperty("transform")` 未提供值时对 gradient 节点原始 `gradientTransform` 属性的回退解析。已有 CSS cascade 结果仍优先，CSS transform 声明可覆盖 presentation attribute。
+- [x] 在空间 FillPaint 回归中增加解析矩阵断言，明确要求 x 平移为 2，避免只从最终颜色间接诊断。
+- [ ] 定向运行 `TestSVGFilterSpatialPaintServerSamplingContext/gradient`、`TestSVGFilterSpatialGradientTransformAndReflectSpread` 及 `TestGradientTransformCustomPropertyAndTemplateComputedValues`；当前环境无法运行 Go。
+- [ ] 独立运行 `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform`，使用 60s timeout；当前 10s 堆栈在测试刚启动时触发，不能据此认定卷积算法死锁。
+- [ ] 若单测仍慢，采集 CPU profile/更宽 timeout 堆栈后再分析 affine kernel sampling；禁止用放宽测试断言代替修复。
+- [ ] 全量回归检查剩余失败；CI 忽略。
+- 状态：GradientTransform 属性回退及直接矩阵断言已提交，未获得 Go 运行结果；ConvolveMatrix 待独立测量。
