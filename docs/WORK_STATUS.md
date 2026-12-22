@@ -2538,3 +2538,5 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - No new test file and no production code change.
 - Commit: 263eba7f8dc35b08f8b8d90e579be13165d9e390.
 - Go execution: not run; this session has no local repository checkout. CI is ignored by instruction. Keep runtime validation pending.
+
+- Follow-up correction commit: 3cf81bea4bfe33e5005d303db058b5e8e601ead5 ensures destination sentinels are initialized in the intended grouped failure test; validation remains pending.
