@@ -11607,7 +11607,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	if ref!="" {
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		clip:=ids[ref]
-		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,ids,useStack,clipStack,budget) }
+		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
 		// A clipPath resource whose computed display is none is unavailable
 		// for reference. Its display declaration is evaluated with the
 		// referencing element's inherited custom-property environment, so
