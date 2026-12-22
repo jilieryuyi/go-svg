@@ -2438,3 +2438,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 对 `feConvolveMatrix` 的校验与实际执行显式使用 SVG profile；反向依赖区域分析中的解析调用仍使用默认 SVG 2 profile。公开渲染入口当前先做 profile-aware 校验，尚未证实其会改变有效输入的最终行为，因此先作为一致性风险审计，不直接修改。
 - 已有 parser 测试覆盖 order、kernelMatrix、divisor、target、edgeMode、preserveAlpha、kernelUnitLength；避免重复增加测试。
 - **下一步：** 取得 #19306/#19303 运行结果；追踪 profile 从 render budget 到依赖规划 helper 的可达路径；确认缺陷后在现有 `filter_test.go` 添加双版本回归，再修复实现。DEV-054/055 仍待精确 SHA 的 `go test ./...` 与 `go vet ./...` 通过后验收。
+
+
+### DEV-056 CI 结果补充（2026-12-22）
+
+- Run #19303 对旧 SHA `54d484c...` 执行失败，Test/Vet 都只报告 `pattern_test.go:893` 的 int64→int 编译错误；该 SHA 尚未包含 DEV-053，故不能用于评价其后的修复。
+- 当前验证 Run #19306 对应 `684a6b57...`，已创建 queued test job，尚未执行；DEV-053/054/055 继续标记为待验证。
