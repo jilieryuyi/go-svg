@@ -4989,3 +4989,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 优化 `decodeSVGFilterPercentEncodedBytes`：针对全量 `%HH` 编码的二进制 data URI 增加一次扫描解码分支；混合编码继续走原来的严格双遍实现，保留对错误转义的拒绝行为。
 - 本轮只完成源码审查和 GitHub 提交，未运行本地 Go 测试；不宣称通过。907 个失败用例尚未整体消除，需继续从完整测试输出分组定位。
 - 计划状态：Mask 夹具修正 100%；百分号解码优化 100%；聚焦运行时验证 0%；全量验证 0%；CI 忽略。
+## 2026-12-22 — DEV-108：深层 nested viewport 裁剪扫描范围
+
+- `compositeNestedSVGClip` 之前每层都遍历完整目标 surface。filterRes 放大后，四至六层嵌套 viewport 重复扫描大量不属于当前 viewport 的像素，形成可避免的乘数开销。
+- 新增 `nestedSVGViewportDeviceBounds`，通过变换 viewport 四角得到设备空间 AABB，先与目标 surface 做浮点相交，再安全转换成整数矩形；裁剪合成只扫描相交区域。未改变像素中心的 viewport/clip 判定和混合公式。
+- 在 `engine_viewport_test.go` 集中增加旋转 viewport、裁剪范围、完全画布外及 NaN 输入测试。
+- 对报告的 (157,82) 差异保持原有 4 通道容差，不放宽断言。当前 main 上 helper 的比较为 `<= 4`，而日志展示的差值恰为 4；这两者理论上不应失败，需对照执行端源码版本继续查证。
+- 本轮未运行本地 Go 测试，不宣称超时或像素差异已解决；CI 忽略。
+- 计划状态：扫描范围优化 100%；新增单元测试编写 100%；本地验证 0%；边缘差异根因确认 0%。
