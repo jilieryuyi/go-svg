@@ -5038,3 +5038,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 四层用例在 `-timeout 10s` 下触发整包超时。当前日志显示整个 `go test` 进程的 alarm，堆栈截断；未证明单个四层测试自身超时。需单独运行并提高 timeout 才能作结论。
 - 测试修改提交：`ba37fd6`。本轮未执行本地 Go 测试，不宣称通过；CI 忽略。
 - 计划状态：比较策略统一 100%；定向二/三/四层验证 0%；四层独立耗时确认 0%。
+
+## 2026-12-22 — DEV-114：Lighting 高度场和预乘 Alpha 测试 oracle
+
+- 失败 `TestSVGFilterLightingNonuniformAlphaAcrossShearedFractionalBoundary` 的高度场夹具直接对 `feTurbulence` 的 alpha 通道做 `feFuncA` 离散映射。SVG `feTurbulence` 输出是不透明图像，alpha 恒为 1；因此该测试并没有构造预期的空间变化高度场。现在先通过 `feColorMatrix` 将 RGB 噪声亮度映射到 alpha，再执行离散 `feComponentTransfer`。
+- 原 Specular 断言将 `image.RGBA` 的预乘 RGB 最大通道直接与 alpha 比较。RGBA 内存通道是 premultiplied，二者并不应直接相等。现在先转换为 `color.NRGBA`，比较 straight RGB 最大值与 alpha，并仅允许 2 个 byte 值的往返/双线性重采样量化差异；不降低 alpha 语义要求。
+- 未修改 Lighting 生产算法。代码/测试提交：`ed639c9d1432830759f9d192c222e20e079e3234`。
+- `TestSVGLightingPaintBuiltinsRespectClipAndMaskAlpha` 的 panic 堆栈表明 `go test` 整体 10 秒超时，当前截断内容不足以证明该子测试自身卡死。需要独立延长 timeout 执行。
+- 本轮未执行本地 Go 测试，不宣称通过；CI 忽略。计划状态：夹具/预乘像素 oracle 修正 100%；定向运行验证 0%；超时归因 0%。
