@@ -2623,3 +2623,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 的 10s 全包超时显示测试刚启动 0s，仍不能认定单测卡死。隔离命令：`go test . -run '^TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter$' -count=1 -v -timeout 30s`。
 - 本轮没有修改生产渲染代码；未在当前环境运行 Go 测试。CI 忽略。
 - 提交：`db3c58a`（CSS 差异诊断）。
+
+
+## L2544 — Mask 默认区域语义与 nested SVG slice 对照（2026-12-22）
+
+- `TestObjectBoundingBoxMaskDefaultPercentageAndNonPositiveRegions/omitted_region_equals_SVG_default` 的两组 fixture 原本同时改变了 `maskUnits` 与 `maskContentUnits`：省略属性的一侧采用默认 `maskContentUnits=userSpaceOnUse`，显式侧却设置为 `objectBoundingBox`。该测试不能隔离验证 Mask region 默认值。已移除显式侧的 `maskContentUnits`，只比较省略 region 属性与 `x/y=-10%`、`width/height=120%`，保留相同内容坐标系统。
+- `TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip/slice` 的 nested 与 flattened 结果仍不一致。已在 meet/slice 对照失败时增加差异像素计数、包围盒、首个差异像素和两侧 RGBA，保持完整像素相等断言。根据诊断位置继续确认 bbox 映射、slice 的 viewBox 矩阵和 viewport clip 的执行边界；当前没有充分证据修改生产代码。
+- `TestSVGFilterFeImageDataURISchemeAndMIMETypeAreCaseInsensitive` 使用 8×8 feImage 和 percent-encoded SVG data URI；`parseSVGDataURIHeader` 已对 data scheme 做 EqualFold，MIME type 经 ParseMediaType 后小写化。全包 `-timeout 10s` 的超时不能说明该用例本身有性能缺陷。隔离运行：`go test . -run '^TestSVGFilterFeImageDataURISchemeAndMIMETypeAreCaseInsensitive$' -count=1 -v -timeout 30s`。
+- 本轮未执行 Go 测试；未读取或使用 CI 结果。
+- 提交：`fc310f7`（测试 fixture 修正与 slice 差异诊断）。
