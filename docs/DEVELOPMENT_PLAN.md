@@ -2895,3 +2895,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 用户本地串行执行三个目标测试，确认修正后的 oracle 与实际输出一致。
 - [ ] 执行相邻 feTile / 命名结果 / feMerge 测试组；最后再用足够的包级 timeout 执行全量测试。CI 完全忽略。
 - 状态：完整测试文件恢复 100%；三个测试 oracle 静态核对与修正 100%；本地 gofmt/编译/定向运行 0%；生产代码缺陷未确认；SVG 协议覆盖率不增加。
+
+
+### DEV-234 — 嵌套 feImage 错误传播回归夹具与精确字节上限测试开销（2026-12-23）
+
+- [x] 定位两个 nil 错误：两项测试中的 feImage primitive 没有 result，后续 feMerge 只消费 caller-image / caller-alpha。按 Filter primitive dependency graph，feImage 是断开的非 primary primitive，执行器有意不执行它；因此测试没有真正进入嵌套引用渲染路径。
+- [x] 修正现有 filter_test.go 两个测试夹具：feImage 增加 result="nested"，并将 nested 作为第三个 feMerge 输入。保留原 backdrop snapshot、resource release、reference-stack 清理断言；现在被测错误分支属于 primary dependency graph。
+- [x] 优化 TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit：同一个有效、精确达到 8 MiB 上限的 PNG fixture 在 Base64 与 percent-encoded 两个子测试间复用，避免重复编码/分配 8 MiB ancillary chunk；精确上限接受与超一字节拒绝仍分别覆盖两种编码。
+- [ ] 运行两条嵌套 feImage 清理测试及精确字节上限测试；确认真实错误分别为 ErrUnsupportedElement / ErrUnsupportedTransform，并确认所有 backdrop、pixel budget、reference stack 状态恢复。
+- [ ] 定向通过后运行 feImage 相关测试组，再运行 go test -p 1 ./... -count=1 -timeout 10m。原 -timeout 10s 是整个测试二进制的总 deadline，不用于全量验收。
+- 提交：f51b21844cd6ef6a8b4984b9050faf51a8644950。
+- 状态：根因静态定位 100%；测试依赖图修正 100%；精确上限 fixture 复用 100%；Go 编译/定向运行 0%；生产代码未修改；协议覆盖率不增加。CI 忽略。
