@@ -718,3 +718,10 @@ Last updated: 2026-12-22
 - Validation: this session has no local go-svg checkout, so focused and full Go tests were not run. CI results are intentionally ignored and were not inspected. No test-pass claim or protocol-coverage increase is made.
 
 - Follow-up correction: commit 3cf81bea4bfe33e5005d303db058b5e8e601ead5 moves the sentinel setup into the intended grouped failure-matrix test; no test execution is claimed.
+
+
+## DEV-157 — Spatial gradient target lookup and affine convolution timeout triage (2026-12-22)
+
+- Current `main` source inspection confirms the target fixture in `TestSVGFilterSpatialObjectBoundingBoxGradientPaintTransform` already includes `id="filtered-target"`; the parser stores unqualified attributes in `svgNode.attrs`. The reported missing-node failure therefore needs comparison against the exact local checkout SHA before a parser or renderer change is made.
+- The affine convolution regression renders only 32x24 surfaces three times. The provided timeout stack reports the test at `(0s)` as the package alarm fires at 10s, so this output alone does not prove a convolution deadlock.
+- Focused tests with 60s timeout and a full-suite run with a larger timeout remain pending; no local checkout is available in this session. CI is ignored. No production change or test-pass claim.
