@@ -1191,3 +1191,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 在现有 filter_test.go 新增 TestSVGFilterDisplacementMapDirectStagesPreserveSourceAndComposite，独立验证直接 SourceGraphic 绘制、scale=0 displacement 采样和 device compositor。提交：d8268b85357a73d335756b1e53ee44a5d146c7d5。
 - 新测试尚未在 Go 环境执行；没有修改生产代码，没有放宽原有像素断言。下一步先运行新分层测试，依据第一个失败阶段继续隔离；若三阶段均通过，则问题位于 applySVGFilter 的 invocation/region/CURRENT 编排层。
 - Go 编译、测试与 gofmt 均未在本环境执行。SVG 协议覆盖率不增加。CI 完全忽略。
+
+
+## DEV-229 fixture correction — 2026-12-23
+
+- 用户运行初版分层测试时，首个断言显示直接 renderNode 得到透明像素。复核 engine.go 后确认该测试绕过公开 Render 入口，传入零值 svgStyle 且没有完整 document/root viewport 上下文，故该 SourceGraphic 夹具无效；不能据此判定 renderNode 或生产绘制路径有缺陷。
+- 已将同一测试修正为通过 Render 渲染最小 2×2 SVG 文档生成真实源图，再单独验证 displacement sampler 与 device compositor。提交：ae7da3ffdcc8e032b689530af19ead0c098fe2d2。
+- 修正后的测试尚未由用户执行；DEV-228 两条 sRGB retry 像素不更新仍未定位。没有生产代码变更，没有测试通过声明。CI 继续完全忽略。
