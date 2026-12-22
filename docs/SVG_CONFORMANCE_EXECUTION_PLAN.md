@@ -1894,3 +1894,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added underflow regression cases for divisor, kernelMatrix coefficient, and bias in existing `filter_test.go`.
 - Commit: `40e00c9ddb64c9e85e4f4cb80466b71bbe89faaa`. No new test file.
 - Must run full tests and vet to check compatibility across other filter primitives; exact-SHA CI validation pending.
+
+
+## DEV-061 — SVG 1.1 / SVG 2 line geometry-property edition boundary (2026-12-22)
+
+- Source audit found that `svgLineEndpoints` already resolves x1/y1/x2/y2 through `svgGeometryProperty`, but the shared geometry-property key set, CSS applicability list, and XML geometry-attribute applicability list omitted all four line endpoint attributes. Consequently the SVG 1.1 edition gate did not apply to these values, and the SVG 2 CSS geometry-property path was incomplete.
+- Fixed the shared resolver to recognize x1/y1/x2/y2; restricted CSS applicability to SVG `line` elements; retained the XML endpoint attributes for SVG 1.1 and for non-CSS fallback handling.
+- Extended the existing `svg2image_test.go` geometry edition test group with all four SVG 1.1 applicability cases, a pixel-equivalence regression proving CSS declarations cannot override SVG 1.1 line endpoint attributes, and an SVG 2 render comparison proving CSS endpoint declarations override the XML attributes.
+- No new test file. Source commit: `e4c1640aca47c60f1792c785d39448558e3712cb`; grouped regression commit: `3f08d8eca41791b2407de50eb6ba4e404a30a79c`.
+- **Status:** implementation committed (100%); regression cases committed (100% authored); runtime execution and normative/reference-renderer acceptance are not assessed in this checkpoint. Do not claim global SVG protocol completion or increase a global coverage percentage from this slice alone.
+- **Next:** continue SVG 2 Geometry Properties audit for applicability, parsing, percentage/reference-box behavior, and CSS-wide cascade semantics across the full shape/viewport element matrix; then audit SVG 1.1 XML geometry attribute lexical and used-value rules for line endpoints.
