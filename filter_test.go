@@ -50017,7 +50017,10 @@ func TestSVGFilterDisplacementMapAnisotropicFractionalFilterResMatchesOffset(t *
 	displaced := render(`<feFlood flood-color="#ffffff" result="map"/>
 		<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
 			xChannelSelector="R" yChannelSelector="G"/>`)
-	offset := render(`<feOffset in="SourceGraphic" dx="1" dy="1"/>`)
+	// A white displacement map samples the source at +scale/2, which
+	// shifts painted content toward negative device coordinates. feOffset
+	// uses the opposite sampling convention for a positive translation.
+	offset := render(`<feOffset in="SourceGraphic" dx="-1" dy="-1"/>`)
 	if displaced.Bounds() != offset.Bounds() {
 		t.Fatalf("bounds: displacement=%v offset=%v", displaced.Bounds(), offset.Bounds())
 	}
