@@ -5317,3 +5317,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 确认 `renderSVGFilterLightingLatticeInternal` 在 raster lattice 内已将 Diffuse Lighting alpha 设为 255；但最终 `resampleFilterSurfaceToDevice` 会在 primitive 边缘将透明区域参与双线性插值，使设备栅格 alpha 再次变成部分透明。现增加当前 primitive 的 Diffuse 不透明语义，并在最终恢复后仅对仍有覆盖的样本恢复 alpha=255；同时按 alpha 比例还原 premultiplied RGB，避免颜色变暗。
 - 提交：`331a02ce8e695bb03f8aa2e4a57c5a71db103015`、`e04ec8350affc3d43c3626d65f8894fc8b2c970b`。
 - 尚未运行 Go 测试/vet。ConvolveMatrix anisotropic filterRes 错位及 affine KUL 测试耗时仍待处理；CI 忽略。
+
+
+## 2026-12-22 — DEV-190：修复 filterRes 下 ConvolveMatrix lattice 相位
+
+- 定位 anisotropic fixture 的坐标错位：filterRes 栅格在设备像素方向上过采样，旧构造器却把 KUL lattice 固定锚定到第一个 raster pixel center。以 filterRes=20×54、设备视口 10×18 为例，raster pixel center 不与设备像素中心重合；卷积后再恢复设备栅格时会额外进行双线性混合，无法得到测试要求的精确 (2,6) 位移。
+- 新增 newSVGFilterSamplingLatticeAtAnchor，保留 Lighting 旧锚点行为；ConvolveMatrix 显式 KUL 路径改用 userToRaster(0.5,0.5) 作为采样格锚点，使格点相位与设备像素中心对齐。
+- 提交：c74d519ba6702ab0b0328aa2c2e48f63b1073d43、5844699489d71265ba13d620968acff17c194cec。
+- 尚未运行 Go 测试/vet，不能宣称 anisotropic 测试已通过。Diffuse Lighting alpha 的已有修复仍需在最新 HEAD 上验证。affine 测试日志中的 running tests: ... (0s) 是包级 10s 计时器触发时的当前测试状态，不能证明该用例自身死循环；需要独立运行。
+- 本增量状态：根因分析与生产修改已完成；执行端测试验证待完成。CI 忽略。
