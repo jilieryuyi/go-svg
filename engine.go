@@ -11236,9 +11236,6 @@ func activeSVGReferenceDepth(useStack, clipStack map[string]bool, budget *tempor
 func (b *temporarySurfaceBudget) notePatternContextFailure() {
 	if b != nil {
 		b.patternContextFailureGeneration++
-		if b.patternContextFailureErr != nil {
-			b.patternContextFailureErrGeneration = b.patternContextFailureGeneration
-		}
 	}
 }
 
