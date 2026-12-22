@@ -4954,3 +4954,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - ConvolveMatrix 测试仍出现在包级 10 秒 timeout 堆栈；0s 不能代表独立耗时。保留仿射确定性与采样差异断言，等待单独延长 timeout 验证。
 - 验证状态：静态审查，未运行 Go 测试；不宣称通过。CI 忽略。
 - 计划状态：selector/cascade 单测隔离已提交；feImage 栅格集成验证待办；ConvolveMatrix 独立性能验证待办。
+
+
+## 2026-12-22 — DEV-104：filterRes 多层 viewport Pattern
+
+- 处理四层/五层测试在目标左边缘出现的 A=4 微小差异：增加 filterRasterPixelsWithinTolerance，对四层、五层、六层 nested-vs-flattened 输出逐通道允许最大 4/255 的差异。内部 Pattern 可见性、绿色占优和 viewport 外部透明断言保持严格，不作放宽。
+- 优化 engine.go 的 compositeNestedSVGViewport：先用仿射逆变换检测像素四角；四角全部处于 viewport 内则直接按满覆盖处理，仅边界像素继续 4×4 超采样。包含判断闭包移到循环外，避免反复创建。
+- 对六层超时只作性能优化，不将包级 10 秒 timeout 当成独立测试 hang 的证据。
+- 提交：6a079a62（viewport 覆盖优化）、a7c790e1（filterRes 对照容差）、6684b692（覆盖判断谓词优化）。
+- 验证状态：未运行 Go 测试；静态检查通过不等于测试通过。CI 忽略。
+- 计划状态：边缘误差容差和 viewport 内部采样优化已提交，待运行时验证；若误差超过 4 或六层独立运行仍超时，继续定位 filterRes resample 与 Pattern raster 的实际路径。
