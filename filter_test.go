@@ -64521,3 +64521,37 @@ func TestMorphologyRGBAAffineMatchesBruteForceReference(t *testing.T) {
 		}
 	}
 }
+
+// TestSVGFilterResDeviceResamplingDoesNotLeakOutsideTransformedRegion verifies
+// that the device-space allocation AABB is not mistaken for the transformed
+// filter-region shape when filterRes uses a rotated coordinate system.
+func TestSVGFilterResDeviceResamplingDoesNotLeakOutsideTransformedRegion(t *testing.T) {
+	const rasterWidth, rasterHeight = 4, 2
+	// (x,y) = (rasterX-rasterY, rasterX+rasterY), producing a
+	// parallelogram inside the larger device-space AABB.
+	rasterToDevice := matrix{a: 1, b: 1, c: -1, d: 1}
+	deviceToRaster := matrix{a: 0.5, b: -0.5, c: 0.5, d: 0.5}
+	space := svgFilterRasterSpace{
+		userBounds: image.Rect(-2, 0, 4, 6),
+		rasterBounds: image.Rect(0, 0, rasterWidth, rasterHeight),
+		userToRaster: deviceToRaster,
+		rasterToUser: rasterToDevice,
+	}
+	src := image.NewRGBA(space.rasterBounds)
+	for i := 0; i < len(src.Pix); i += 4 {
+		src.Pix[i], src.Pix[i+3] = 255, 255
+	}
+	dst := image.NewRGBA(space.userBounds)
+	if err := resampleFilterSurfaceToDevice(dst, src, space); err != nil {
+		t.Fatalf("resample rotated filterRes surface: %v", err)
+	}
+	// The center maps to raster (1, 0.5), inside the transformed region.
+	if got := dst.RGBAAt(0, 1); got.R == 0 || got.A == 0 {
+		t.Fatalf("inside transformed filter region pixel = %#v, want opaque red", got)
+	}
+	// This pixel is inside the AABB but maps to raster y=3.5, beyond
+	// the 2-pixel raster height. It must remain transparent, not edge-clamped.
+	if got := dst.RGBAAt(-2, 5); got != (color.RGBA{}) {
+		t.Fatalf("outside transformed filter region pixel = %#v, want transparent", got)
+	}
+}
