@@ -4933,3 +4933,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 生产代码未改动；测试仍在既有 `engine_viewport_test.go`，未新增文件。
 - 验证状态：静态几何推导，未执行 Go 测试，不宣称通过。CI 忽略。
 - 计划状态：nested slice fixture 几何根因已修正并提交；旋转/缩放测试独立耗时待验证。
+
+
+## 2026-12-22 — DEV-102：扩大 feImage 嵌套 viewport 溢出夹具
+
+- DEV-100 的内层 SVG 溢出夹具仍然无法让 visible/hidden 产生像素差异，说明先前的窄矩形和单轴覆盖不足以形成稳健的可观察区域。
+- 两个既有 feImage 测试统一改为：Symbol 的 viewBox 为 2×2 且 `preserveAspectRatio=none`；内部 SVG viewport 位于中心 `(0.5,0.5)`、尺寸 `1×1`；矩形扩大到 `x=-10,y=-10,width=20,height=20`。这样 hidden 仅显示中央 viewport，visible 可向四周溢出，但仍处于 Symbol 和 feImage 输出区域之内。
+- 祖先/兄弟选择器、正反选择器以及 CSS cascade 优先级断言均保留，测试仍集中在 `filter_test.go`。
+- ConvolveMatrix 的 10 秒 panic 仍是包级计时器触发时的堆栈，目标用例显示 0s；不能证明单测自身卡死。需要单独以 60 秒 timeout 验证，不能仅据此改动卷积实现。
+- 验证状态：静态审查，未执行 Go 测试；不宣称通过。CI 忽略。
+- 计划状态：feImage fixture 第二次扩展已提交，待真实回归确认；ConvolveMatrix 独立耗时仍待验证。
