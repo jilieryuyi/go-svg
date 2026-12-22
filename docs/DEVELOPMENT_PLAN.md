@@ -3211,3 +3211,12 @@ CI is fully ignored and is not a validation gate.
 - 重要限制：GitHub 源码读取可确认调用链，但当前执行环境没有该仓库的本地 checkout/Go 执行器，无法在相同 SHA 运行单测或插入临时诊断。因此本轮不做未经验证的生产代码猜测性修改，也不宣称修复完成。
 - 下一步诊断必须记录：stop 的原始 `stop-color`、`gradientStyle.currentColor`、`stopStyle.currentColor`、fallback scope 顺序（host/targetRoot/hostBoundary/instanceRoot）、var() 展开结果、`gradientNodeColorRGBA` 输出。以这组证据定位首个丢失宿主上下文的位置后，再修共享解析路径。
 - 测试继续集中在 `use_test.go` 的现有 Use/Gradient 测试组；不新增独立测试文件。验收必须覆盖 currentColor、custom property、nested nearest-host、external-definition isolation、explicit inherit。
+
+
+### DEV-268：模板 Gradient stop 使用实例计算后的 currentColor
+
+- 状态：**生产代码已修改；运行验证待完成**
+- 根因定位：模板 stop 的重算先通过 `styleFor(child, gradientStyle)` 得到 Use 实例化后的 `stopStyle.currentColor`，但随后又通过 `gradientNodeColorRGBA(child, 0, fallbacks)` 沿 stop 原始 DOM 父链重新计算 currentColor。模板 stop 位于外部 href 模板树时，这条父链不等同于派生 Gradient 的 shadow-tree 继承链，可能丢失 Use host 的继承颜色；精确 RGBA 路径再将黑色覆盖前面基于实例样式得到的颜色。
+- 修复：在 `parseGradientsWithViewportAndFallbackAndIDsAndStyle` 的 stop 重算处，将 `stopStyle.currentColor` 转成 RGBA，并将其传给 `computedGradientStopRGBA`。两条 stop-color 计算路径现在共享同一个实例化后的 computed currentColor，不再在第二条路径回走模板 DOM 祖先。
+- 变更文件：仅 `gradient.go`；没有新增测试文件，既有回归继续集中在 `use_test.go`。
+- 待验收：执行用户提供的三个失败用例，并补跑 explicit inherit、外部 Gradient 定义隔离、href 多层模板和 sibling Use 隔离。当前会话不能执行 Go 测试，故不能将 DEV-268 标记为完成；若回归仍失败，下一步检查 var() 解析和 stop host scope，而不是恢复原始 DOM 颜色回溯。
