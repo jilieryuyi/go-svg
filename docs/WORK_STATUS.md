@@ -2540,3 +2540,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Go execution: not run; this session has no local repository checkout. CI is ignored by instruction. Keep runtime validation pending.
 
 - Follow-up correction commit: 3cf81bea4bfe33e5005d303db058b5e8e601ead5 ensures destination sentinels are initialized in the intended grouped failure test; validation remains pending.
+
+
+## 2026-12-22 — DEV-157 spatial filter and affine convolution triage
+
+- Verified current `main` already has the `filtered-target` ID in the failing gradient test fixture; compare local checkout SHA because the reported error is inconsistent with the current committed fixture.
+- The convolution timeout occurs with the test reported at 0s under a 10s suite alarm; isolated 60s execution is required before attributing it to the renderer.
+- No speculative code edits. Focused and full local Go validation unavailable in this session; CI ignored.
