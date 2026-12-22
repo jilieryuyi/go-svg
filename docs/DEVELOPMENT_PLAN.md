@@ -2947,3 +2947,12 @@ CI is fully ignored and is not a validation gate.
 - 修复：`userSpaceOnUse` 分支现在按内容渲染顺序解析 `nodeTransformWithContext`，先组合 `m × targetTransform`；若元素为 `<use>`，再组合 `svgUsePlacementWithViewportOrigin`。目标引用树自身的 transform、嵌套 `<svg>` x/y 和 viewBox 映射仍留在后续渲染阶段，避免重复应用。
 - 回归：复用 `use_test.go` 现有嵌套 viewport 像素等价测试，以及 `TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms`、`TestUseTransformListOrderPreservesMixedUnitClipGeometry` 等变换顺序测试；不新增测试文件，不改测试 oracle。
 - 验收：三个用户报告用例、相邻 sibling/mixed-unit clip 组和全仓本地测试均通过。不得把未执行的测试标为通过。CI 结果完全忽略。
+
+
+### DEV-239 follow-up — preserve outer clip matrix during error-variable fix (2026-12-23)
+
+- [x] Re-audit the previous compile fix after the user requested continuation. The short declaration `clipBase, transformErr := ...` was syntactically legal because it introduced a branch-local `clipBase`, but it shadowed the outer clip matrix; the computed host transform would therefore not reach the later ClipPath rasterization.
+- [x] Replace the shadowing declaration with an explicit temporary (`transformedClipBase`) and assign it back to the outer `clipBase`. Use a separate `placedClipBase` for the `<use>` placement multiplication, avoiding dependence on `transformErr` scope and preventing accidental shadowing.
+- [ ] Confirm the reported undefined identifier is gone with `go test`/`go test -run` in a local Go environment; inspect the exact current source line numbers if the diagnostic persists.
+- [ ] Run the three DEV-239 pixel regressions and sibling/mixed-unit transform regressions, then the full package suite.
+- **Status:** source-level shadowing defect corrected; compilation and pixel behavior not executed here. No test oracle changed and no test file added. CI ignored.
