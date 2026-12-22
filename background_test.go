@@ -6450,7 +6450,19 @@ func TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries(t *testing.T
 		t.Fatalf("nested feImage failure damaged live Pattern cache accounting: entries=%d cachePixels=%d reserved=%d",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
-	if got := rootPattern.contextualTile(targetBounds, identity()); got != rootTile {
+	// The nested new scope is still active here, so asking the ancestor
+	// Pattern to build/reuse a tile would correctly fail the active-scope key
+	// check. Inspect the ancestor entry and fast path directly instead: the
+	// failed feImage must not have evicted a still-live ancestor cache entry.
+	rootEntryPreserved := false
+	for key, entry := range cache.entries {
+		if key.definitionID == rootPattern.definitionID && key.background == root && entry.tile == rootTile {
+			rootEntryPreserved = true
+			break
+		}
+	}
+	if !rootEntryPreserved || !rootPattern.lastContextValid || rootPattern.lastContextTile != rootTile ||
+		rootPattern.lastContextCache != cache || rootPattern.lastContextBackground != root {
 		t.Fatal("failed nested feImage invalidated the still-live ancestor Pattern tile")
 	}
 	if got := nestedPattern.contextualTile(targetBounds, identity()); got != nestedTile {
