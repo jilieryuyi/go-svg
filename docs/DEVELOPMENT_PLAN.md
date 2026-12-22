@@ -2353,3 +2353,11 @@ CI is fully ignored and is not a validation gate.
 - [x] 保留现有 `temporary_surface_budget_test.go`，不新增测试文件。
 - [ ] 执行相关测试及完整 `go test ./... -count=1 -v -timeout 10s`；本轮未运行 Go 命令。
 - **状态**：第二处类型错误已提交；运行验证待执行；CI 忽略。
+
+### DEV-177 — 校正 SVG 引用深度测试期望值类型（2026-12-22）
+
+- [x] 根据编译器第二条报错确认 `activeSVGReferenceDepth` 的实际返回类型是 int；将 DEV-175 中误改为 int64 的测试表 `want` 字段恢复为 int。
+- [x] 保留 DEV-176 对第 79 行预算断言的 int64 显式转换；当前 main 文件该行已是 `int64(maxTemporarySurfacePixels-512)`。
+- [x] 同一现有测试文件修正，无新增测试文件。
+- [ ] 本地执行针对性与全量 Go 测试；当前会话未执行 Go 命令。
+- **状态**：类型声明已校正；运行验证待执行；CI 忽略。
