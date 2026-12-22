@@ -76,7 +76,7 @@ func TestPatternTilesRespectRemainingTemporarySurfaceBudget(t *testing.T) {
 	if len(patterns) != 0 {
 		t.Fatalf("built patterns = %d, want none when the budget is exhausted", len(patterns))
 	}
-	if got, want := budget.usedPixels, maxTemporarySurfacePixels-512; got != want {
+	if got, want := budget.usedPixels, int64(maxTemporarySurfacePixels-512); got != want {
 		t.Fatalf("reserved pixels = %d, want %d", got, want)
 	}
 }
