@@ -3086,3 +3086,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - DEV-151 adds explicit solid-paint classification, including contextual wrappers, and connects it to the existing morphology fast path. Gradient and Pattern remain spatial paint fields and continue through the real morphology kernel.
 - Regression coverage remains grouped in filter_test.go; no test file was added. Existing end-to-end assertions for fill, fill-opacity, and stroke remain strict.
 - Runtime verification is pending because no local Go execution is available in this session. No global SVG protocol coverage percentage is advanced. The affine ConvolveMatrix timeout remains a separate unconfirmed package-timeout issue pending independent 60-second execution.
+
+
+## L2642 — Lighting primitive output region is independent of input region (2026-12-22)
+
+- SVG lighting input image and primitive subregion are independent rectangles. Missing input pixels inside the primitive output are transparent-black height samples, not a reason to skip output pixels.
+- DEV-152 extends the source height field to the union of source and destination bounds, preserving the original source samples and snapshot isolation. Both Diffuse and Specular Lighting share this preparation path.
+- Regression coverage is grouped in filter_test.go. Runtime tests are pending; no global conformance percentage is advanced.
