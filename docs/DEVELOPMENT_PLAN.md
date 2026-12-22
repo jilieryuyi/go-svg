@@ -1737,6 +1737,6 @@ CI is fully ignored and is not a validation gate.
 - 发现：`TestSVGFilterLightingNonuniformAlphaAcrossShearedFractionalBoundary` 将所有非透明 diffuse 输出像素都要求 alpha=255，但目标图形和 Lighting primitive 子区域均经过剪切及小数边界裁剪。最终合成时边界像素允许携带部分几何覆盖率，不能把“非透明”直接等同于“完全覆盖”。
 - 调整：在既有 `filter_test.go` 中移除对所有非透明像素的全局 255 断言；通过逆变换将像素中心映射回目标局部坐标，只对同时远离目标边界和 primitive 子区域边界的内部采样点要求 diffuse alpha=255，并要求至少存在一个内部采样点。边缘像素仍保留越界检测和高度场颜色变化断言。
 - 约束：不修改 Lighting 生产算法；不放宽目标边界检查；不新增测试文件；Specular 的 straight-RGB/alpha 断言保持不变。
-- 提交：测试断言校准 `e24785e88a32f728c4e0fcb7c75238141bb5b338`；内部采样存在性强化 `7f840758ec161949ceff1bcd86fef9c545d406fc`。
+- 提交：测试断言校准 `e24785e88a32f728c4e0fcb7c75238141bb5b338`；内部采样存在性强化 `7f840758ec161949ceff1bcd86fef9c545d406fc`；计数器归位修正 `260eaf4ec0d13719497e2f689fdc36ff65474e87`。
 - 验证：仅完成远程源码/几何静态审查；本环境未运行 gofmt、聚焦测试或全量测试。CI 按用户要求完全忽略，不查询、不使用其结果。
 - 后续：先在可运行 Go 的环境执行该测试及 Lighting 同组测试；若内部采样仍失败，再检查 Lighting 输出 Alpha 与最终 target coverage 的分层，不根据边界像素反推生产算法缺陷。
