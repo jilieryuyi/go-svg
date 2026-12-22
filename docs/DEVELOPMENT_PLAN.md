@@ -1279,3 +1279,20 @@ The same three failures have been reported again after the earlier DEV-067/069 f
 - [x] Retain the existing non-zero-viewBox Mask integration regression and ancestor-filter unwind regression.
 - [ ] Execute the Mask, ancestor-filter unwind, and CSS transform/ancestor-filter tests locally.
 - [ ] Execute the isolated CSS transform test and complete suite with corrected timeout.
+
+
+## DEV-073 — Nested viewport geometry and Use bounds parity (2026-12-22)
+
+### Reported failures
+- `TestUsePercentageViewportInsideNestedSVGRestoresRootBasis/none`: Use-based geometry bounds omit the referenced viewport while the explicit nested-SVG expansion produces a valid left extent.
+- `TestNestedViewportPercentageGeometryAcrossAspectRatios/outer_meet_inner_slice`: both source and explicit-expansion geometry bounds are invalid despite non-empty nested percentage geometry.
+- `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter`: the package-wide 10-second timeout fires as this test starts; isolate it before attributing a local hang.
+
+### Work plan
+- [ ] Audit the public geometry-bounds ID-index contract: nil and empty indexes must not silently diverge from callers' expectation that local fragment references resolve. Build an index for an empty caller-supplied map where appropriate.
+- [ ] Trace why both nested viewport bounds become invalid in the meet/slice case. Verify viewport dimensions, viewBox mapping, overflow intersection, and transform application in both source and explicit-expansion trees; fix the earliest incorrect stage.
+- [ ] Add focused tests in existing `engine_viewport_test.go` for empty ID index Use resolution and nested viewport bounds, without adding a new test file.
+- [ ] Inspect the CSS transform/filter timeout independently with a 30-second isolated test; do not weaken its fixture or global depth/resource limits.
+- [ ] Run focused tests and the full suite locally when a Go toolchain is available; do not claim unexecuted tests pass.
+
+CI remains fully ignored and is not part of this plan's validation gates.
