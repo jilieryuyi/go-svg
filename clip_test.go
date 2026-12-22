@@ -1844,6 +1844,7 @@ func TestClipCombinedReferenceDepthExactBoundary(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
 	target := &svgNode{
 		name: "rect",
+		namespaceURI: svgNamespaceURI,
 		attrs: map[string]string{
 			"width": "4", "height": "4", "fill": "red",
 			"clip-path": "url(#outer)",
@@ -1851,8 +1852,10 @@ func TestClipCombinedReferenceDepthExactBoundary(t *testing.T) {
 	}
 	outer := &svgNode{
 		name: "clipPath",
+		namespaceURI: svgNamespaceURI,
 		children: []*svgNode{{
 			name: "rect",
+			namespaceURI: svgNamespaceURI,
 			attrs: map[string]string{"width": "4", "height": "4"},
 		}},
 	}
