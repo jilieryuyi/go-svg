@@ -1046,3 +1046,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
   如第一条仍报临时 $WORK 写入空间不足，再按 DEV-193/199 检查 GOTMPDIR/GOCACHE 和对应磁盘剩余空间；若出现具体 Go 编译错误，则按文件/行号修复。
 - **进度**：静态核查 100%；编译根因定位 0%；源码修复 0%；本地编译/测试 0%；协议覆盖率不变。未声称测试通过。
 - CI 完全忽略。
+
+## DEV-207 — filter.go:3569 语法错误修复（2026-12-22）
+
+- 编译器报错 `syntax error: unexpected name width at end of statement`。定位到 float primitive region resolver：objectBoundingBox 分支结束的 `}` 与 `width, height := ...` 声明意外处于同一行，导致 Go 无法进行自动分号插入。
+- 已仅调整换行，将 width/height 声明放到独立语句行；计算表达式、分支逻辑和矩阵语义均保持不变。
+- main 提交：a147e017341b0bf9dc64dff97f65275957d42747。
+- 尚未运行 Go 编译或测试；修复提交不代表测试通过。下一步先执行根包编译，再运行全量测试并处理后续首错。
+- **进度**：根因定位 100%；语法修复 100%；编译验证 0%；测试运行 0%；SVG 协议覆盖率暂不变。CI 完全忽略。
