@@ -1529,3 +1529,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - DEV-249 已加入引用 SVG viewport 矩形与内容 bounds 的合并，但用户反馈的 CSS dimensions bounds 输出仍需在当前 HEAD 上重跑确认；不能仅凭静态阅读宣称修复。
 - 百分比尺寸的最终像素一致性仍未解决，需单独比较 nested viewport 和 use instance 的 viewport context / context paint。
 - 本轮未执行 Go 编译、定向测试或全量测试；不宣称失败数下降。CI 忽略。
+
+
+## DEV-251 — 保留引用 SVG 内部嵌套 viewport 的 overflow 裁剪（2026-12-23）
+
+- 定位 `TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip`：内部嵌套 SVG 的几何已按 `[25,15]-[75,45]` 裁剪，但 DEV-249 后续无条件合并引用根 SVG viewport，又把 bounds 扩大到 `[20,10]-[120,60]`。
+- 已增加子树检查：存在 overflow-clipped 嵌套 SVG 时，不再额外把引用根 viewport 作为独立 bounds 合并；普通子几何与 preserveAspectRatio letterbox 场景仍保留原 viewport extent 逻辑。
+- 提交：`8a1f669f1ea959a6e1c77c54fe99a2f30ddcc3d3`。
+- `TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds` 的透明像素问题仍需独立定位，不能由 bounds 修改推断已解决。
+- `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports` 仍需比较首个差异像素及 context-fill bounds/transform、兄弟实例前后的活动 viewport。
+- 本轮未执行 Go 编译或测试；当前只确认源码与文档提交，不宣称测试通过或失败数下降。CI 忽略。
