@@ -5303,3 +5303,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 修改现有 `filter_test.go` 的 fractional-shear 失败信息，额外输出 `rasterToLattice` 和 `latticeToRaster` 两个矩阵。这样下一次失败可以区分矩阵输入错误、逆矩阵构造错误与实际执行版本不一致。
 - 提交：`de13964b5aef5c828550d3f1aa1e8007d0ecce96`。
 - 该提交仅增加诊断信息，不是算法修复。anisotropic 仍需逐阶段数据；affine 需独立延长 timeout 运行。本轮未运行 Go 测试/vet；CI 忽略。
+
+
+## 2026-12-22 — DEV-188：修复 Lighting 输出区域被输入 bounds 截断
+
+- 生产路径原先将 `out.Bounds()` 与 `in1.Bounds()` 求交，再构造 lattice；这把 primitive 的输出范围错误地限制为输入图像范围。现改为完整输出 surface bounds。高度图对输入范围外位置仍按透明黑采样，Diffuse 输出 alpha 覆盖完整 primitive 输出区域，Specular 仍由高光强度决定 alpha。
+- 提交：`789cd4baa1601a3074055f4455ff86feaf5092ac`、`7a1ee9bb821db8580217d5084105277b0883f533`。
+- 尚未运行测试。anisotropic convolution 错位及 affine 测试独立耗时待继续排查；CI 忽略。
