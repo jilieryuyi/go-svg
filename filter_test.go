@@ -45706,7 +45706,7 @@ func TestSVGFilterBackdropAndPaintBuiltinsCannotBeShadowedByResults(t *testing.T
 		{
 			name: "StrokePaint reads target stroke",
 			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
-				<defs><filter id="f"><feFlood flood-color="lime" result="StrokePaint"/><feOffset in="StrokePaint" dx="2"/></filter></defs>
+				<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><feFlood flood-color="lime" result="StrokePaint"/><feOffset in="StrokePaint" dx="2"/></filter></defs>
 				<rect x="3" y="3" width="4" height="4" fill="blue" stroke="red" stroke-width="2" filter="url(#f)"/>
 			</svg>`,
 			x: 6, y: 2,
