@@ -3152,3 +3152,8 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - The same compiler `$WORK\\b001\\_pkg_.a` disk-full failure was reported again. Earlier plan entries already describe the `GOTMPDIR` relocation; no PowerShell diagnostics have been returned, so the actual temp volume and free capacity remain unknown.
 - No safe repository-side source change can resolve an exhausted local build volume. Await the temp path and free-space output before choosing a target drive or performing any cleanup. No test success or SVG coverage increase is claimed; CI remains ignored.
+
+## L2652 — DEV-198：automatic writable-volume selection for Go build temp
+
+- Added a user-run PowerShell procedure to enumerate filesystem volumes by free space, probe a dedicated temp directory for write access, and set `GOTMPDIR` for the current session. It does not delete files or modify source.
+- Execution and Go test verification remain pending; no SVG coverage increase is claimed. CI ignored.
