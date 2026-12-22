@@ -59680,9 +59680,9 @@ func TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext(t *testing.T) {
 			<defs>
 				<g id="host">
 					<symbol id="preceding" viewBox="0 0 2 2"><rect width="2" height="1"/></symbol>
-					<symbol id="source" viewBox="0 0 2 2">
-						<svg id="inner" x="0.5" y="0" width="1" height="1" viewBox="0 0 1 1" overflow="` + overflow + `">
-							<rect x="-0.5" y="0" width="2" height="1" fill="#ff0000"/>
+					<symbol id="source" viewBox="0 0 2 2" preserveAspectRatio="none">
+						<svg id="inner" x="0.5" y="0.5" width="1" height="1" viewBox="0 0 1 1" overflow="` + overflow + `">
+							<rect x="-10" y="-10" width="20" height="20" fill="#ff0000"/>
 						</svg>
 					</symbol>
 				</g>
@@ -59743,8 +59743,8 @@ func TestSVGFilterFeImageSymbolOverflowCascadePrecedence(t *testing.T) {
 			<style>` + style + `</style>
 			<defs>
 				<symbol id="source" viewBox="0 0 2 2">
-					<svg id="inner" x="0.5" y="0" width="1" height="1" viewBox="0 0 1 1" ` + attrs + `>
-						<rect x="-0.5" y="0" width="2" height="1" fill="#ff0000"/>
+					<svg id="inner" x="0.5" y="0.5" width="1" height="1" viewBox="0 0 1 1" ` + attrs + `>
+						<rect x="-10" y="-10" width="20" height="20" fill="#ff0000"/>
 					</svg>
 				</symbol>
 				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
