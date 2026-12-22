@@ -5083,3 +5083,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 已检查当前 Pattern 混合坐标单位实现、BackgroundAlpha filterRes 测试体及相关 alpha raster 路径。由于报告坐标与当前断言不可能同时成立，本轮不盲目改生产逻辑。下一步需要同一测试工作区的 git rev-parse HEAD、对应测试体，或三个测试的独立运行输出。
 - 未运行 Go 测试/gofmt；CI 忽略；未新增测试文件。
 - 进度：日志与源码版本差异核对 100%；生产修复等待同版本证据；preserveAspectRatio 定向耗时验证待完成；协议覆盖验收不变。
+
+
+## 2026-12-22 — DEV-128：重复失败日志复核与仿射 ConvolveMatrix 超时排查
+
+- 按当前 main 的精确行号重新核对：filter_test.go:58785 是 Pattern 测试循环结构体字段声明；line 58787 的实际样本只有 x=4、5、6、7，因此当前源码不可能产生 tc.x=0 的 `(0,5)` 失败。BackgroundAlpha 测试 line 59191 的循环范围是 x=2..5，外层 y=1..3，也不可能产生 `(0,0)` 首差异。虽然日志行号与当前文件相同，但两条失败诊断仍与当前源码内容矛盾。
+- 仿射 ConvolveMatrix 测试工作量有界：32×24 SVG 视口、3×1 卷积核、总共三次渲染（两次相同各向异性渲染及一次 1×1 对照）。convolveMatrixRGBAWithUnitLength 的内层采样次数为 columns×rows；此 fixture 为 3×1。日志仅显示整包 alarm 在测试 0s 时触发，没有内部 goroutine 栈，不能证明死循环或内核计算异常。先按整包 10 秒预算耗尽处理，需单独延长 timeout 验证。
+- 由于前两条日志不属于当前源码状态，第三条也只有全局超时证据，本轮不修改生产算法或测试预期，避免无依据改变 SVG 渲染语义。当前 main 文件 blob：filter_test.go `9d1fde71c5a40854d0bc1d4b7c88eb3457ebb3fd`；filter.go `42b9a38c50dd784396bce0f2a8fb29bdc6cb59ea`；pattern.go `f9b8ad00f8a3eb028de6725f38a54bc3d6dd5732`。
+- 后续需在同一工作区分别运行三个测试，并记录 `git rev-parse HEAD`；ConvolveMatrix 使用 `-timeout 60s`。本环境未运行 Go 测试/gofmt；CI 忽略；未新增测试文件。
+- 进度：源码/诊断矛盾复核 100%；ConvolveMatrix 静态工作量排查 100%；运行复现待完成；SVG 协议验收状态不变。
