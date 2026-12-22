@@ -2361,3 +2361,10 @@ CI is fully ignored and is not a validation gate.
 - [x] 同一现有测试文件修正，无新增测试文件。
 - [ ] 本地执行针对性与全量 Go 测试；当前会话未执行 Go 命令。
 - **状态**：类型声明已校正；运行验证待执行；CI 忽略。
+
+### DEV-178 — 统一引用深度断言的比较类型（2026-12-22）
+
+- [x] 针对重复出现的 `got int` 与 `tc.want int64` 编译错误，将断言比较两侧统一转换为 int64：`int64(got) != int64(tc.want)`。
+- [x] 该写法兼容当前 main 的 `want int` 声明，也兼容用户报错工作副本中的 `want int64` 声明，避免依赖局部文件是否同步。
+- [x] 仅调整现有 `temporary_surface_budget_test.go`，不改生产逻辑、不新增测试文件。
+- [ ] 本地 Go 测试执行待验证；本会话未运行 Go 命令。CI 忽略。
