@@ -13632,9 +13632,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		containerStyle.rootFontSize = rootFontSize
 		svgReResolveInheritedDashArray(&containerStyle)
 		svgReResolveInheritedDashOffset(&containerStyle)
-		restoreViewport := budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
-		defer restoreViewport()
 	}
+	restoreNestedViewport := func() {}
 	transformViewportWidth, transformViewportHeight := viewportWidth, viewportHeight
 	if n.name == "svg" {
 		transformViewportWidth, transformViewportHeight = parentViewportWidth, parentViewportHeight
@@ -13658,6 +13657,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		m, visible, err = nestedSVGViewportMatrixWithParentOrigin(n, m, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize, svgViewportOriginX(budget), svgViewportOriginY(budget), containerStyle.xHeight)
 		if err != nil { return err }
 		if !visible { return nil }
+		restoreNestedViewport = budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
+		defer restoreNestedViewport()
 	}
 	if backgroundFrame != nil {
 		if err := configureBackgroundRegion(backgroundFrame, m, dst.Bounds()); err != nil {
