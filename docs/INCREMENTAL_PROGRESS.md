@@ -4671,3 +4671,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `pattern_test.go`: added focused regression `TestPatternContentTransformForTileCanonicalizesNegativeObjectBoxIntoUserSpaceTile`.
 - Commits: `309defa4f87d33b418228b133442c78d857034cf`, `5a0dadf13e449e0eb9a9358b8f95acbfb3631357`.
 - Validation: static review only; no Go tests executed. Three-/four-/five-level Filter/Pattern tests and full suite remain pending. CI ignored.
+
+## 2026-12-22 — ClipPath cycle sibling fixture and nested-use prepass
+
+- `filter_test.go`: corrected the valid sibling ClipPath fixture to use `clipPathUnits="objectBoundingBox"` with a 1×1 rectangle. The previous omitted units defaulted to `userSpaceOnUse`, leaving its x=[0,2] clip disjoint from sibling targets at x=[4,8]; that assertion did not test reference-stack cleanup.
+- `engine.go`: reuse the computed `<use>` style across target geometry and transform resolution in `nodeGeometryBoundsForUseInstance`, avoiding repeated style/cascade/custom-property resolution on deep chains.
+- Commits: `e5ad50354cfe58a6687c2bfdbb45180eec067ec0`, `be7b197d6b1c7c4db5f4b89c336520eedd5c42ff`, `1a76f4bc3dc3a3a20adaeb02860a11c4fd381706`, `514f53119d2bbee3e2a3091f7d7ead0d2194f49f`.
+- Validation: source review only; Go tests not executed. Independently validate both cycle cases and exact combined use/clip reference boundary with a 60-second timeout. Package-wide 10-second timeout alone is insufficient to attribute a performance defect to the named subtest. CI ignored.
