@@ -256,6 +256,31 @@ func TestObjectBoundingBoxPatternWithUserSpaceContent(t *testing.T) {
 	}
 }
 
+func TestUserSpacePatternObjectBoundingBoxContentPercentagesUseUnitViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="4" height="4">
+				<rect x="0" y="0" width="50%" height="100%" fill="blue"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []int{0, 1, 4, 5} {
+		if got := img.RGBAAt(x, 2); got.B < 240 || got.A < 240 {
+			t.Fatalf("objectBoundingBox percentage content missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("objectBoundingBox percentage content should leave a half-tile gap at x=%d: %#v", x, got)
+		}
+	}
+}
+
 func TestUserSpacePatternWithObjectBoundingBoxContent(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs>
