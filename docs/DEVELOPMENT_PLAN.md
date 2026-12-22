@@ -2233,3 +2233,18 @@ CI is fully ignored and is not a validation gate.
 - 本轮不对已正确的当前 main 代码重复打补丁，不覆盖用户本地改动，也不删除测试。
 - 后续：将本地工作树同步到最新 main 后重新执行编译；若仍有错误，提供对应本地 HEAD 和这两个位置的最新代码片段，再按真实源码定位。
 - 验证：仅完成 GitHub 当前 main 静态源码检查；未在此环境执行 Go 测试或 vet，不声称运行通过。CI 完全忽略。
+
+
+### DEV-167：重复报告的 image.Rect 像素上限类型错误（2026-12-22）
+
+- 状态：**当前 main 已有显式转换；用户本地同步/构建状态待确认**
+- 用户重复报告：`filter_test.go:64862` 将 `maxTemporarySurfacePixels`（int64）直接传给 `image.Rect`，导致 int 参数类型不匹配。
+- 当前 main 实际源码复核：
+  - `engine.go`：`const maxTemporarySurfacePixels = 16 << 20`，为无类型常量。
+  - `filter_test.go` 对应 oversized output 测试目前位于约 64875 行，使用 `image.Rect(0, 0, int(maxTemporarySurfacePixels), 2)`，已显式转换。
+  - 当前 `filter_test.go` 在此测试处没有未经转换的 `image.Rect(... maxTemporarySurfacePixels ...)` 调用。
+  - 当前 main HEAD：`b713da268d55409f41b57158a9364650f0d6d305`。
+- 结论：这条诊断在当前 main 快照中已被修复；报告的 64862 行与当前文件行号/代码均不吻合，说明构建使用的本地源码不是当前 main 对应版本，或本地存在未提交修改。
+- 不重复修改当前已正确的转换，不强制改写常量为 int（预算运算已有 int64 语义）；不添加冗余测试文件。
+- 下一步：将本地 main fast-forward 到上述 HEAD，并确认本地 `filter_test.go` 对应行已包含 `int(maxTemporarySurfacePixels)`，再运行用户指定的本地命令。若仍失败，记录本地 `git rev-parse HEAD` 与实际报错行上下文，按该源码快照修复。
+- 验证：GitHub 源码静态检查完成；未在本环境执行 `go test` / vet。CI 忽略。
