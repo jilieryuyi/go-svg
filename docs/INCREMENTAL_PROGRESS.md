@@ -6010,3 +6010,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - No production or test change made: the exact runtime value and selected scope cannot be observed without running the current checkout. Avoid speculative scope-order or parent-pointer changes that could leak host styles into external Gradient definitions.
 - Next: run the nearest-host test plus explicit-inherit, external-definition isolation, and multi-level href-chain tests on the exact SHA; if the nearest-host test fails, instrument matched scope/host and resolved var() token in the existing tests, then fix the common resolver.
 - Tests remain grouped in `use_test.go` / `gradient_test.go`. No local test pass or protocol-coverage increase is claimed. CI ignored.
+
+
+## L2540 — Diagnose black template Gradient stops in Use instances (2026-12-23)
+
+- User supplied a full-suite report of 2150 failing cases; the three named recent failures share one visible symptom: stop output is opaque black instead of host-specific red/green/blue.
+- Confirmed current main HEAD before this update: `c67c1595dc43987c922b27194207895fdc5c4751`.
+- Re-traced `engine.go` Use rendering: a per-instance `useContext.customPropertyFallback` is built from the current Use host and inherited outer scopes, then passed to `parseGradientsWithViewportAndFallbackAndIDsAndStyle`.
+- Re-traced `gradient.go`: derived Gradient host style is computed with `svgStyleForUseInstanceNode`; inherited template stops add a host-to-template fallback scope; `gradientNodeColorRGBA` resolves inherited color and `computedGradientStopRGBA` resolves stop-color including currentColor/var().
+- Both the currentColor and custom-property tests failing to black points to a shared inherited-style/shadow-host boundary, but the exact first failing transition cannot be proven by source inspection alone.
+- No production/test change made in this pass: this session can read/write GitHub files but cannot execute the repository's Go tests against the same checkout. Avoided speculative modifications to scope ordering/parent links that could regress external paint-server isolation.
+- Required next probe: record raw stop-color, gradientStyle.currentColor, stopStyle.currentColor, fallback scope tuple (host/targetRoot/hostBoundary/instanceRoot), expanded var() result, and gradientNodeColorRGBA output; repair the first incorrect stage. Keep tests in existing `use_test.go` grouping. No local pass claimed; CI ignored.
