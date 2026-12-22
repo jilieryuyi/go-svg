@@ -2824,3 +2824,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Commit: `513e065`. Tests pending; CI ignored.
 
 - Follow-up: corrected the duplicate `G>=200` false-positive in the objectBoundingBox cycle sibling assertion to exact `#20c040`. Additional test-only commit: `ae40e9c`.
+
+
+## DEV-097 — affine morphology scanline optimization (2026-12-22)
+
+- Replaced the general-affine feMorphology per-pixel/per-kernel-offset scan with horizontal row-span extrema using monotonic deques. The transformed rectangular kernel intersects each integer raster row in a contiguous interval; processing those intervals preserves the exact discrete kernel and transparent exterior semantics while reducing work by approximately the horizontal kernel width.
+- Kept the axis-aligned separable implementation unchanged.
+- Added a grouped differential regression to the existing filter_test.go, comparing the optimized path against a direct brute-force transformed-kernel oracle for shear, quarter-turn, arbitrary rotation, reflection, fractional radii, erosion, dilation, non-zero image origins, and all RGBA channels.
+- Commits: production 08d19935fb0c3a699fb70288825ab8fba86e931b; differential regression f15121547b86627d4dc2ec2cb2fc0e8c52be690c.
+- Status: implementation and regression committed; local Go execution unavailable in this session. CI results are intentionally ignored. Keep the shear timeout open until the differential test and focused Render case are run in a local Go environment.
+- Next: run the new differential test and TestSVGFilterMorphologySupportsAffineTargetTransforms/shear locally with a longer process timeout; profile a representative larger surface; then continue Filter Effects lighting bounds and hidden-color edge audits.
