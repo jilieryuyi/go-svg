@@ -1219,3 +1219,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 失败原因定位为测试夹具：原测试直接调用 `applySVGFilter` 时传入零值 `svgStyle{}`，没有模拟正常 Render 路径的可见性和透明度计算样式。已在四次调用中补齐基础父样式。预算故障注入、资源回滚、filterStack 清理、失败时 dst 不变及 sRGB retry 红色像素断言均保持原样并通过。
 - 本任务没有修改生产代码，不属于 displacement 算法修复，也不增加 SVG 协议覆盖率。DEV-229 已关闭。
 - 本轮没有运行全量测试、编译或 gofmt；CI 按用户要求完全忽略。
+
+
+## DEV-230 update — 2026-12-23
+- 本轮基于 main HEAD `557fa4803d8df7957d348f498061432ab3c935cd` 复核 DEV-229 完成状态；用户提供的两条 displacement allocation-failure 测试及分层像素管线测试均通过，DEV-229 保持完成。
+- 开始下一条 SVG 1.1 Filter Effects Lighting 数值域审计。`parseSVGFilterLightingNumber` 对多数 number 属性已避免人为绝对值上限，但 `parseSVGFilterLightingKernelUnitLength` 仍拒绝大于 1e6 的正有限值。
+- 该上限是否属于必要的资源保护，尚未由规范和后续 lattice 预算路径共同证明。本轮仅记录可疑边界并建立 DEV-230，不做无证据的 parser 放宽，也不宣称协议覆盖率提升。
+- 待办：核对 SVG 1.1 §15.14 / Filter Effects 的 KUL 值域；追踪极大正值的矩阵及临时 surface 行为；在现有 `filter_test.go` Lighting 测试组补齐边界用例；执行定向与本地全量测试及 vet。
+- 本轮没有运行 Go 编译、测试、gofmt 或 vet；CI 完全忽略。
