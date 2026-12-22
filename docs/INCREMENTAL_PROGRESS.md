@@ -4752,3 +4752,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The non-`filterRes` invocation surface now covers both the full transformed filter region and transformed target geometry when SourceGraphic is needed. SourceGraphic itself is no longer clipped early; CURRENT/tile region bookkeeping remains tied to the actual filter region, preserving output clipping. Explicit `filterRes` path unchanged. Commit: `064d90d6d3b9a91556a7cf14ade2fcf0c8cba9bd`.
 - Still open: flood-only transformed fractional crop mismatch (no SourceGraphic dependency) and quarter-turn timeout. The latter needs a complete stack to establish the hot path.
 - No Go tests run; runtime validation pending. CI results ignored.
+
+
+## 2026-12-22 — Fix Pattern transform compilation regression
+
+- Fixed `pattern.go` build errors at lines 479–517: declared the local error variable used by conditional `composeTransformOrigin` and `multiplyFiniteMatrices` assignments in `contentTransformForTile`.
+- Commit: `35d9d3a77da938655e00fec222473e47cb661878`.
+- Static review only; Go build and tests were not run. Runtime validation pending.
