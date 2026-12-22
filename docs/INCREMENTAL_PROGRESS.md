@@ -4846,3 +4846,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 提交：`51789922179452110d02bacf49bcf2189939b6ef`。
 - ConvolveMatrix：当前 lattice 先计算并限制面积，再 reserve convolution operation budget；10 秒超时来自整包运行，不能仅凭截断栈断定单测死循环。建议独立执行：`go test ./... -run '^TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform$' -count=1 -timeout 60s`。
 - 验证：未运行 Go 测试；待用户端同步 main 后验证。
+
+## 2026-12-22 — DEV-093：定位深层嵌套 viewport Pattern 边缘差异
+
+- 复查 `filter_test.go` 四层/五层/六层用例。四层首差异 (157,82)：嵌套 alpha=0、扁平 alpha=4；五层首差异 (313,164)：嵌套 alpha=0、扁平 alpha=4。两处均在目标左边界前一像素。
+- 六层用例的 timeout 堆栈显示目标测试运行时间 0s；由于命令 timeout=10s 且同一包已有大量用例，必须单独运行才能确认是否为自身性能问题。
+- 追踪代码路径：`renderNodeContent` 对嵌套 svg push/pop viewport context；`renderNode` 使用 `compositeNestedSVGViewport` 做 4×4 clip coverage；filterRes 输入/输出经 `resampleFilterSurfaceToRaster` / `resampleFilterSurfaceToDevice` 双线性重采样。
+- 当前尚未能证明 alpha=4 来自哪一侧，故未修改算法、未放宽精确像素断言。下一步需要对比重采样前的边界 raster 和 viewport matrix，确认后做最小修复。
+- 验证：未运行 Go 测试；本轮为源码静态追踪。
