@@ -264,6 +264,14 @@ func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) 
 	return resolvedWidth, resolvedHeight
 }
 
+// assignSVGVersion carries the selected compatibility edition into node-level
+// geometry-property resolution, including bounds and nested rendering paths.
+func assignSVGVersion(n *svgNode, version SVGVersion) {
+	if n == nil { return }
+	n.svgVersion = version
+	for _, child := range n.children { assignSVGVersion(child, version) }
+}
+
 func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	defer func(){if v:=recover();v!=nil{img=nil;err=fmt.Errorf("%w: %v",ErrRenderPanic,v)}}()
 	if len(bytes.TrimSpace(src))==0{return nil,ErrEmptySVG}
@@ -279,6 +287,7 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	if w==0&&h==0{w,h=256,256}
 	root, e := parseSVG(bytes.NewReader(src))
 	if e != nil { return nil, fmt.Errorf("svg2image: parse SVG: %w", e) }
+	assignSVGVersion(root, opts.SVGVersion)
 	if err := assignEffectiveBaseURIs(root, baseURI); err != nil { return nil, fmt.Errorf("svg2image: resolve XML Base: %w", err) }
 	_, _, _, _, hasViewBox, viewBoxErr := parseViewBox(root.attrs["viewBox"])
 	if viewBoxErr != nil { return nil, fmt.Errorf("svg2image: parse SVG viewport: %w", viewBoxErr) }
