@@ -4125,3 +4125,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19294 for the first DEV-047 commit was cancelled by the follow-up push before a runner started. Run #19295 (ID `50931356236`, exact current source SHA above) is pending; no test result is available yet.
 - Run #19293 (DEV-045 SHA) remains in progress and does not include either DEV-047 change.
 - No local Go test was run. DEV-047 remains implementation-complete but verification-pending.
+
+
+## 2026-12-22 — DEV-048：DEV-047 exact-head CI 失败分层
+
+- 检查 Actions Run #19295（ID `50931356236`），对应源代码 SHA `10352e60ad5f71b435a49086385647b3eb8a6a17`。Job 已完成：Test **failure**，Vet **success**；Test 运行约 148.1 秒。诊断 artifact `go-ci-diagnostics`（ID `17492569249`）已下载并检查。
+- `go-test.log` 记录 1,498 个顶层失败标记，包级测试最终失败；这不是编译失败，也不是 runner 未启动。失败集中涉及 affine nested SVG 的 BackgroundImage/BackgroundAlpha/filterRes、嵌套 feImage 与 Pattern 缓存/分配回滚、背景快照隔离及预算错误预期；后续还有 Use/Symbol viewport、gradient、clip-path 和 XML markup literal 等跨模块失败。Vet 日志为空且步骤成功。
+- 当前失败不能全部归因于 DEV-047：该提交只改变 Background capture 容器的原子发布路径，现有全量失败包含大量跨模块行为。禁止通过跳过测试或放宽像素/资源断言来制造绿色结果。
+- 源码审查发现 `renderNodeWithBackgroundCapture` 在 `budget.backgroundCaptureOwner == owner` 时直接进入 `renderNode`，嵌套子层最终随外层节点一次性发布；这可能影响外层私有层内“前序兄弟节点对后续 Background 输入可见”的增量语义，但尚未形成可复现根因，暂不修改生产代码。
+- DEV-048 状态：CI artifact 获取/检查 100%；失败簇初步分类 100%；DEV-047 因果隔离 0%；最小回归复现 0%；生产修复 0%；新 SHA Test/Vet 验收 0%。本地 Go runner 不可用，未声称本地测试通过。
+- 下一步：在既有 `background_test.go` 中添加最小嵌套容器用例，验证后续兄弟 Filter 能观察前序兄弟的累积背景，同时失败的外层容器不得向调用者发布部分像素；再分别验证 Pattern cache 和临时像素预算回滚。确认根因后再改生产逻辑，随后检查新 SHA 的完整 CI。协议覆盖率不因测试数量或源码存在而增加。
