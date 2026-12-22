@@ -1126,7 +1126,7 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 
 
 ## DEV-225 update — 2026-12-23
-- Current main HEAD: `b4ada16d903dd8fac1a1d6203b9a8ec493a8c5cc`.
+- Implementation/test HEAD before the documentation-only follow-up commits: `b4ada16d903dd8fac1a1d6203b9a8ec493a8c5cc`.
 - SVG 1.1 §15.8.4 defines `feSpotLight limitingConeAngle` as an unrestricted `<number>`; it does not define a 0–180 range.
 - Removed the parser and runtime range restrictions. Finite angles are reduced modulo 360 before radians conversion; non-finite values remain invalid.
 - Added grouped regressions in existing `filter_test.go` for negative, >180, periodic-equivalent and extreme finite angles, plus NaN rejection. No new test file.
