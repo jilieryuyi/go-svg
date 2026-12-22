@@ -192,3 +192,12 @@ Last updated: 2026-12-22
 - Commit: `ed1b81b`.
 - Go tests not executed here. Focused cycle and exact-boundary commands remain pending. CI ignored.
 - DEV-083 implementation: fixture isolation complete; runtime validation pending.
+
+## DEV-084 update — cropped viewport filter sampling
+- No-`filterRes` invocations now allocate their working raster over the full outward-rounded transformed filter region, not only `dst.Bounds()`. This retains SourceGraphic samples outside a cropped output viewport while the final compositor still clips to destination bounds and the exact filter-region predicate.
+- Background snapshots are extended with transparent pixels to the invocation bounds; FillPaint/StrokePaint surfaces use the same bounds.
+- Corrected the displacement-map equivalence fixture: white R/G channels sample the source at +scale/2, so the equivalent offset is negative in x/y.
+- Positive `filterRes` remains unchanged. The non-positive feImage timeout remains unclassified because the report is from the package-wide 10-second timeout; isolated timing is pending.
+- Commits: `a96dbd7`, `45012e0`, `b92051e`.
+- Go tests not executed here. Focused and full-suite validation pending. CI ignored.
+- DEV-084 implementation complete; runtime validation pending.
