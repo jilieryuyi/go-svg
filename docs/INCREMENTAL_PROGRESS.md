@@ -5399,3 +5399,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 同一 `$WORK\\b001\\_pkg_.a` 磁盘写入错误再次出现，仍无新源码错误信息。本轮补充自动选择磁盘的 PowerShell 脚本：枚举文件系统卷，按空闲空间从大到小排序，逐个尝试创建专用目录并做写入探测，选中第一个可写卷后设置当前会话的 `GOTMPDIR`。
 - 脚本不清理缓存、不删除任何已有文件，也不改动 SVG 生产代码或测试。用户执行后应在同一窗口运行 `go env GOTMPDIR` 和 `go test ./... -count=1 -v -timeout 10m`。
 - **进度**：处理脚本准备 100%；用户环境执行 0%；Go 编译/测试 0%。没有声称故障已修复。CI 完全忽略。
+## 2026-12-22 — DEV-199：Windows Go 编译/链接临时磁盘耗尽
+
+- 用户本轮报告 `cmd/pngdiff.test` 在 `link.exe` 扩展输出文件时失败，同时根包无法写入 `$WORK\b001\_pkg_.a`；两个目标都返回 `There is not enough space on the disk`。
+- 该结果与此前 DEV-193/196/197/198 是同一类未解除的 Windows 临时卷空间阻塞。没有新的源码文件、行号或 Go 编译诊断；本轮不改 SVG 生产代码、不删减测试。
+- 下一步应检查 `go env GOCACHE GOTMPDIR`、`[IO.Path]::GetTempPath()`、`$env:TEMP`/`$env:TMP` 和各文件系统卷 Free 空间；将 GOTMPDIR（必要时 GOCACHE）迁移到真实有空间的卷，并用 `go test -p 1 ./... -count=1 -v -timeout 10m` 降低并发峰值。
+- `-p 1` 只能降低峰值空间，不能替代足够的磁盘容量。不要猜盘符或删除正在使用的 `$WORK`；缓存清理仅在确认缓存卷紧张且可重建时执行。
+- **进度**：错误归类 100%；本地磁盘诊断/目录迁移/Go 编译/测试均 0%。未执行本地 Go 命令；没有测试通过声明；SVG 协议覆盖进度不变。CI 完全忽略。
