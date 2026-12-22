@@ -20552,8 +20552,11 @@ func TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry(t *
 	}
 
 	inside := color.NRGBAModel.Convert(got.At(13, 5)).(color.NRGBA)
-	if inside.G < 180 || inside.A < 240 {
-		t.Fatalf("composed ClipPath use interior pixel = %#v, want opaque green", inside)
+	// SVG's named color green is #008000 (128), not CSS lime (#00ff00).
+	// Keep the exact RGB and opacity checks so this assertion verifies the
+	// specified paint instead of imposing a non-standard brightness threshold.
+	if inside.R != 0 || inside.G != 128 || inside.B != 0 || inside.A < 240 {
+		t.Fatalf("composed ClipPath use interior pixel = %#v, want opaque SVG green (#008000)", inside)
 	}
 	for _, point := range [][2]int{{8, 5}, {17, 5}, {13, 8}} {
 		outside := color.NRGBAModel.Convert(got.At(point[0], point[1])).(color.NRGBA)
