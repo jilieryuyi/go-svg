@@ -2007,3 +2007,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 独立执行 `TestSVGFilterComponentTransferLinearAndGamma` 并使用更宽 timeout。当前堆栈只显示 10s 包级 alarm 到期时测试刚进入，不能据此判断 component transfer 算法失败或卡死。
 - [ ] 继续全量回归并检查余下失败用例；CI 忽略。
 - 状态：两个明确的测试预期错误已修正；组件传递超时仍待独立验证。
+
+
+## DEV-146 — Nested SVG viewport 与 Mask userSpace 坐标映射（2026-12-22）
+
+- [x] 定位 Mask userSpaceOnUse 坐标矩阵遗漏：`nodeTransformWithContext` 只解析元素自身 transform，不包含 nested `<svg>` 的 x/y 与 viewBox 映射；而 `renderNodeContent` 在渲染其子树时会额外应用 `nestedSVGViewportMatrixWithParentOrigin`。
+- [x] 在 Mask 资源 region 与 content 的 userSpaceOnUse 分支共享目标 nested SVG 的完整 user-space 矩阵；普通元素维持原有矩阵，objectBoundingBox 分支仍使用已测量的目标几何 bbox，避免对 bbox 重复应用 viewBox 映射。
+- [ ] 定向运行 `TestNestedSVGMaskCoordinatesComposeWithAncestorTransform`、`TestNestedSVGObjectBoundingBoxMaskComposesWithAncestorTransform` 与现有 nested SVG mask/viewBox 测试；当前环境无法执行 Go。
+- [ ] 分析 `TestNestedSVGOverflowClipComposesWithAncestorTransformAndChildClipPath` 的双重裁剪边缘差异。当前静态分析显示 child clipPath 与 viewport clip 的部分边缘重合，可能存在两次独立抗锯齿覆盖相乘；在获得像素差异证据前不修改合成算法。
+- [ ] 独立执行 objectBoundingBox 测试并使用更宽 timeout；10s 包级 alarm 的 0s 堆栈不构成单测超时根因证据。
+- 状态：Mask userSpaceOnUse 矩阵遗漏已修复并提交；其余两项待运行时验证/定位。CI 忽略。
