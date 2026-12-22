@@ -11877,6 +11877,47 @@ func TestForeignObjectNestedSVGCustomPropertyCyclesAndMissingValues(t *testing.T
 }
 
 
+// Layout computes parent overflow boxes only after laying out their children.
+// The finalized clip must then propagate top-down to nested SVG paint items.
+func TestForeignObjectNestedSVGReceivesFinalizedAncestorClip(t *testing.T) {
+	nestedSource := &svgNode{
+		name: "svg", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"width": "8", "height": "6"},
+	}
+	tree := &foreignLayoutNode{
+		kind: foreignLayoutBlock, tag: "foreign-root",
+		children: []*foreignLayoutNode{{
+			kind: foreignLayoutBlock, tag: "div",
+			style: map[string]string{"width": "8px", "height": "6px", "overflow": "hidden"},
+			children: []*foreignLayoutNode{{
+				kind: foreignLayoutNestedSVG, tag: "svg", source: nestedSource,
+			}},
+		}},
+	}
+	root, err := layoutForeignObjectWithMetrics(tree, 14, 12, foreignLayoutMetrics{
+		fontSize: 16, rootFontSize: 16, xHeight: 8,
+		lineHeight: 19.2, lineHeightScale: 1.2, whiteSpace: "normal",
+	})
+	if err != nil {
+		t.Fatalf("layout nested SVG beneath overflow-hidden XHTML box: %v", err)
+	}
+	if len(root.children) != 1 || len(root.children[0].children) != 1 {
+		t.Fatalf("unexpected foreignObject layout tree: %#v", root)
+	}
+	parent, nested := root.children[0], root.children[0].children[0]
+	for name, box := range map[string]*foreignLayoutBox{"parent": parent, "nested SVG": nested} {
+		if !box.effectiveClip {
+			t.Errorf("%s has no finalized effective clip", name)
+			continue
+		}
+		got := foreignLayoutClip{x: box.effectiveClipX, y: box.effectiveClipY, width: box.effectiveClipWidth, height: box.effectiveClipHeight}
+		want := foreignLayoutClip{x: 0, y: 0, width: 8, height: 6}
+		if got != want {
+			t.Errorf("%s effective clip = %#v, want %#v", name, got, want)
+		}
+	}
+}
+
 // L991: a fixed nested SVG viewport may touch all four foreignObject edges;
 // its boundary pixels are included while immediately adjacent pixels remain
 // excluded by the replaced-content viewport transaction.
