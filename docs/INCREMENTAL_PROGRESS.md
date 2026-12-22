@@ -5767,3 +5767,5 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 最近一次全量测试日志的模块路径为 `github.com/jilieryuyi/go-headless`，与目标仓库 `github.com/jilieryuyi/go-svg` 不符。该日志不能证明 go-svg 有 689 个失败，也不能作为 go-svg 的验证结果。
 - 下一步先在目标仓库根目录执行 `go list -m`，确认 `github.com/jilieryuyi/go-svg`，再运行 DEV-232 定向测试。避免在错误项目目录重复执行大规模测试。
 - 状态：模块身份问题已识别并记录；DEV-232 定向验证仍待正确仓库执行；无新增测试文件；无协议覆盖率提升；CI 忽略。
+
+- Commit record: `engine.go` coordinate fix `a6c34ba0b393de4a047a7e7349c798082310d492`; duplicate declaration cleanup `6c464e2699959d1a05bd6bd6d50b394804e23145`. GitHub source re-read confirms the final `objectBoundingBox` branch has one `targetStyle` declaration and the `userSpaceOnUse` branch leaves `clipBase=m`. No Go test execution was available here; status remains unverified.
