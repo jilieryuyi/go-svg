@@ -2394,3 +2394,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] `TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes` 的首像素透明问题仍未定位，继续追踪 filterRes 栅格到 KUL 格点的坐标映射。
 - [ ] Affine Transform 测试在 `-timeout 10s` 下触发的是整个测试进程的超时；现有日志没有 goroutine 工作栈，尚不能据此判定该单测内部死锁。需要独立运行并提供完整堆栈。
 - **状态**：色彩测试预期已修正；两个卷积问题未解决；本轮未运行 Go 测试；CI 忽略。
+
+### DEV-182 — 核对重复测试日志与 filterRes 卷积坐标链（2026-12-22）
+
+- [x] 核对 `main` 当前 `filter_test.go`：透明 RGB 测试已不再使用 `want 32 (+/-1)` / `want 16 (+/-1)` 断言，而是计算 8-bit linearRGB 中间量化后的预期。用户本轮仍报告旧断言，表明其测试工作树没有包含 DEV-181 提交。
+- [x] 复核 `newSVGFilterRasterSpaceWithGeometry`：filterRes 通过 `filterToRaster`、`rasterToDevice`、`deviceToRaster` 建立映射；`svgFilterRasterMatrix` 再将 primitive user-space 变换映射到 filterRes 栅格。不能把 filterRes 比例和 target transform 简单重复相乘。
+- [x] 复核 KUL 输入/输出重采样：格点中心通过 `latticeToRaster` / `rasterToLattice` 映射，最终像素采样由 `sampleFilterBilinear` 完成。
+- [ ] anisotropic filterRes 首像素透明仍未定位；下一步必须在用户本地针对单测记录 SourceGraphic filterRes 像素、lattice bounds、latticeToRaster、latticeInput(1,1)、latticeOutput(0,0) 和 restored(0,0)，或在可运行 Go 的环境单独复现后再改生产代码。
+- [ ] affine KUL 用例的 10 秒告警仍不能证明单测自身卡死；需要 `-run` 单独运行并采用较长 timeout，保留完整堆栈。
+- **状态**：完成重复日志与 main 分支状态核对；未对卷积算法作无证据修改；本轮未运行 Go 测试；CI 忽略。
