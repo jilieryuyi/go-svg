@@ -64884,3 +64884,35 @@ func TestSVGFilterLightingSourcePreparationCoversOutputRegion(t *testing.T) {
 		t.Fatalf("oversized source/output union error = %v, want ErrTemporaryPixelLimit", err)
 	}
 }
+
+
+func TestSVGFilterConvolveLatticeInverseMatchesScaledAffineInverse(t *testing.T) {
+	rasterBounds := image.Rect(-7, -3, 5, 6)
+	transform := matrix{a: 0.85, b: 0.2, c: -0.3, d: 1.1}
+	lattice, err := newSVGFilterLightingSamplingLattice(rasterBounds, transform, 0.65, 1.35)
+	if err != nil {
+		t.Fatalf("create affine convolution lattice: %v", err)
+	}
+	inverse, ok := newAffineInverse(lattice.latticeToRaster)
+	if !ok {
+		t.Fatal("lattice transform must be invertible")
+	}
+	points := [][2]float64{
+		{float64(rasterBounds.Min.X), float64(rasterBounds.Min.Y)},
+		{float64(rasterBounds.Max.X), float64(rasterBounds.Min.Y)},
+		{float64(rasterBounds.Min.X), float64(rasterBounds.Max.Y)},
+		{float64(rasterBounds.Max.X), float64(rasterBounds.Max.Y)},
+		{1.25, 2.75},
+	}
+	for _, point := range points {
+		wantX, wantY, valid := inverse.point(lattice.latticeToRaster, point[0], point[1])
+		if !valid {
+			t.Fatalf("reference inverse failed at (%g,%g)", point[0], point[1])
+		}
+		gotX, gotY := lattice.rasterToLattice.point(point[0], point[1])
+		if math.Abs(gotX-wantX) > 1e-10 || math.Abs(gotY-wantY) > 1e-10 {
+			t.Fatalf("stored lattice inverse at (%g,%g) = (%g,%g), want (%g,%g)",
+				point[0], point[1], gotX, gotY, wantX, wantY)
+		}
+	}
+}
