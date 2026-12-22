@@ -2463,3 +2463,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - 已在现有 `svg2image_test.go` 增加端到端逐像素回归：单轴 `auto`、单轴负值（按 auto 处理）、双轴 auto/负值及省略属性。
 - 代码提交 `56ce0b34228761cafa135f16363d8b0dd83e5077`；验证待精确 SHA 的完整 Test/Vet。该项是 ellipse 子语义回归，不等于 Shape 章节完成。
+
+
+### DEV-059 — SVG edition-specific ellipse radii
+
+- 已修复 SVG 1.1 与 SVG 2 ellipse rx/ry used-value 差异：SVG 1.1 缺失/无效轴保持零值，且不接受 auto；SVG 2 保留 auto 复制另一轴的规则。
+- 版本通过 svgNode 在 Render 解析后向节点树传递；绘制、bounds 与 geometry analysis 使用统一版本感知 resolver。
+- 已在既有 `svg2image_test.go` 增加 SVG 1.1 auto/缺失轴回归。CI 多次被后续提交取消，完整 Test/Vet 仍待验证。
