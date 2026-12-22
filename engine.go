@@ -13460,25 +13460,10 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 // backdrop contribution; normal visible painting remains unaffected.
 func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack map[string]bool, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	owner := nearestBackgroundNewFrame(budget)
-	if owner != nil && (n.name == "g" || n.name == "svg") {
-		value, valueErr := computedEnableBackground(n, budget.currentEnableBackground())
-		if valueErr != nil {
-			return valueErr
-		}
-		isolated := backgroundContainerIsolated(n, parent)
-		// A nested SVG viewport with clipping must publish only its completed,
-		// viewport-clipped contribution. If its children publish individually,
-		// pixels outside the viewport enter the ancestor backdrop before the
-		// nested SVG's final viewport composite can remove them.
-		viewportIsolated := n.name == "svg" && nestedSVGViewportClipsOverflow(n)
-		// Keep the container transactional even when it is not an SVG
-		// isolation boundary. Its descendants render into the private layer;
-		// successful top-level siblings are still committed independently by
-		// the caller's renderNodeWithBackgroundCapture loop. If a descendant
-		// reads BackgroundImage/BackgroundAlpha, renderNodeContent creates a
-		// private incremental snapshot so later descendants see earlier ones
-		// without exposing a partially rendered container to its caller.
-	}
+	// Containers under an active Background owner are always rendered into
+	// a private layer below. This keeps the container's publication atomic,
+	// while renderNodeContent maintains private incremental snapshots for
+	// descendants that consume BackgroundImage or BackgroundAlpha.
 	if owner == nil || budget.backgroundCaptureOwner == owner {
 		return renderNode(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 	}
