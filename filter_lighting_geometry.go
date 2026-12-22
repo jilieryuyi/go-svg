@@ -260,25 +260,36 @@ func cloneSVGFilterLightingSource(src *image.RGBA) *image.RGBA {
 // lighting primitive must still evaluate every output pixel when its input
 // raster ends before that output region. Missing source pixels are transparent
 // black, but remain valid samples for the Sobel neighborhood.
-func prepareSVGFilterLightingSource(src *image.RGBA, outputBounds image.Rectangle, snapshot bool) *image.RGBA {
+// prepareSVGFilterLightingSource keeps the complete height field needed by the
+// primitive output. Filter input and primitive subregion are independent: a
+// lighting primitive must still evaluate every output pixel when its input
+// raster ends before that output region. Missing source pixels are transparent
+// black, but remain valid samples for the Sobel neighborhood.
+func prepareSVGFilterLightingSource(src *image.RGBA, outputBounds image.Rectangle, snapshot bool) (*image.RGBA, error) {
 	if src == nil {
-		return nil
+		return nil, fmt.Errorf("nil SVG Lighting source")
 	}
 	sourceBounds := src.Bounds()
 	if outputBounds.Empty() {
 		if snapshot {
-			return cloneSVGFilterLightingSource(src)
+			return cloneSVGFilterLightingSource(src), nil
 		}
-		return src
+		return src, nil
 	}
 	if !sourceBounds.Empty() && sourceBounds.Min.X <= outputBounds.Min.X && sourceBounds.Min.Y <= outputBounds.Min.Y &&
 		sourceBounds.Max.X >= outputBounds.Max.X && sourceBounds.Max.Y >= outputBounds.Max.Y {
 		if snapshot {
-			return cloneSVGFilterLightingSource(src)
+			return cloneSVGFilterLightingSource(src), nil
 		}
-		return src
+		return src, nil
 	}
 	bounds := sourceBounds.Union(outputBounds)
+	width, height := float64(bounds.Max.X)-float64(bounds.Min.X), float64(bounds.Max.Y)-float64(bounds.Min.Y)
+	if !finiteMatrixValue(width) || !finiteMatrixValue(height) || width <= 0 || height <= 0 ||
+		width > float64(maxTemporarySurfacePixels) || height > float64(maxTemporarySurfacePixels) ||
+		width*height > float64(maxTemporarySurfacePixels) {
+		return nil, ErrTemporaryPixelLimit
+	}
 	padded := image.NewRGBA(bounds)
 	for y := sourceBounds.Min.Y; y < sourceBounds.Max.Y; y++ {
 		srcOffset := src.PixOffset(sourceBounds.Min.X, y)
@@ -286,7 +297,7 @@ func prepareSVGFilterLightingSource(src *image.RGBA, outputBounds image.Rectangl
 		rowBytes := sourceBounds.Dx() * 4
 		copy(padded.Pix[dstOffset:dstOffset+rowBytes], src.Pix[srcOffset:srcOffset+rowBytes])
 	}
-	return padded
+	return padded, nil
 }
 
 
