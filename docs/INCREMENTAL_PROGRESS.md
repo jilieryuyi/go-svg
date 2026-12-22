@@ -5113,3 +5113,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 本环境不能运行 Go 测试。由于生产代码已经存在延迟裁剪尝试，在没有像素级确认前不改共享裁剪语义。本轮不改生产代码、不新增测试文件；CI 忽略。
 - 后续分别以 `-count=1 -v -timeout 60s` 独立运行上述两个测试，并提供同一工作区 `git rev-parse HEAD`。
 - 状态：失败用例与当前 main 对应 100%；滤镜裁剪延迟调用链定位 100%；提前裁剪/模糊输出差异根因待定；use 实例运行时原因待定；SVG 协议验收状态不变。
+
+
+## 2026-12-22 — DEV-131：滤镜 FillPaint 空间场与混合坐标 Pattern
+
+- 当前 main 的两个 Pattern 测试与失败日志对应。`TestSVGFilterSpatialPatternTransformShiftsTilePhase` 对目标矩形 x=5..7，却检查 x=1、3、5、7、9 的 Pattern 相位；这说明滤镜 FillPaint 输入需要提供 Filter Region 内的空间 paint field，而不是仅重绘目标几何。当前 `applySVGFilter.materializePaint` 克隆目标并调用 `renderNode`，只会栅格化目标几何，再裁剪 scratch surface，因此 x=1、3、9 必然透明，与测试要求冲突。正确实现必须在 Filter Region 上栅格化 paint field，同时保留原目标 objectBoundingBox 和 CTM 供 Pattern/Gradient 坐标解析；不能简单扩大目标几何，否则会破坏 objectBoundingBox 映射。
+- `TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits` 使用 `patternUnits=objectBoundingBox`、`patternContentUnits=userSpaceOnUse`、tile 0.5×1、目标 bounds (4,4)-(8,8)。`pattern.go` 会将其标记为 contextual，并由 `contextualTile` 延迟构建；`contentTransformForTile` 将 tile-unit 逆变换与 user-space 内容坐标组合，理论上应把子图形 x=4..6 映射到规范 2 像素 tile。实际失败还需在目标 bounds、contextual transform、生成 tile 像素处取证，不能猜测修改相位算法。
+- FeImage Symbol namespace selector 子测试会渲染六张 14×12 小图（每个 selector 比较 styled 与显式 baseline）。全包在 0s 超时不能证明 selector 递归或挂起；需要独立加大 timeout，当前没有报告断言失败。
+- 本轮不改生产代码、不新增测试。已将 FillPaint 问题定位到“空间 paint field 与目标几何栅格化契约”不一致；实现时必须保留 paint-server 坐标上下文。本环境无法运行 Go 测试；CI 忽略。
+- 后续：实现独立的 FillPaint/StrokePaint field 栅格路径，在 Filter Region 上采样，同时沿用原目标 paint bounds 和 transform；对混合单位 Pattern 的 contextual transform 与 tile 像素加定向验证；独立运行两个 Pattern 测试；FeImage selector 测试单独以 `-timeout 60s` 运行。
+- 状态：测试/源码对应 100%；FillPaint 几何与空间场契约冲突定位 100%；混合单位 Pattern tile 运行时差异待查；FeImage timeout 根因待查；SVG 协议验收状态不变。
