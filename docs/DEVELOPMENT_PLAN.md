@@ -2345,3 +2345,11 @@ CI is fully ignored and is not a validation gate.
 - [x] 测试继续归档在现有 `temporary_surface_budget_test.go`，未新增测试文件。
 - [ ] 在本地执行该测试文件相关用例及 `go test ./... -count=1 -v -timeout 10s`；当前远程编辑会话未执行 Go 命令。
 - **状态**：源码级编译错误修正已提交；运行验证待执行；CI 完全忽略。
+
+### DEV-176 — 修复 Pattern 剩余临时像素预算断言类型不一致（2026-12-22）
+
+- [x] 复核重复报错后发现 DEV-175 只修复了 `activeSVGReferenceDepth` 表驱动用例；当前报错行 79 是另一处独立比较：`budget.usedPixels` 为 int64，而 `maxTemporarySurfacePixels-512` 的表达式为 int。
+- [x] 将断言右侧期望值显式转换为 int64，保持预算计数类型及比较语义。
+- [x] 保留现有 `temporary_surface_budget_test.go`，不新增测试文件。
+- [ ] 执行相关测试及完整 `go test ./... -count=1 -v -timeout 10s`；本轮未运行 Go 命令。
+- **状态**：第二处类型错误已提交；运行验证待执行；CI 忽略。
