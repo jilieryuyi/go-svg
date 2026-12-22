@@ -2292,3 +2292,13 @@ CI is fully ignored and is not a validation gate.
   然后检查 `filter_test.go` 两处期望是否分别为 mirror Alpha 255、none `color.RGBA{}`。
 - 超时：`-timeout 10s` 是整个测试二进制的总超时；先运行定向用例，再用 `go test ./... -count=1 -timeout 2m` 评估完整套件。
 - 验证：本轮只核对远端源码与提交历史；没有本地工作树访问权限，未运行 Go 测试。CI 忽略。
+
+
+### DEV-171 — Align Background temporary-pixel test baselines with int64 (2026-12-22)
+
+- [x] Keep `temporarySurfaceBudget.usedPixels` as `int64`; do not weaken the production accounting type to satisfy test inference.
+- [x] Convert every `baseline := maxTemporarySurfacePixels - ...` declaration in `background_test.go` to an explicit `int64(maxTemporarySurfacePixels)` expression so the inferred variable type matches `usedPixels`.
+- [x] Make the four direct `got, want := budget.usedPixels, maxTemporarySurfacePixels-12` expectations explicitly int64.
+- [x] Re-scan all `maxTemporarySurfacePixels` / `baseline` usages in `background_test.go`; remaining untyped constant expressions are used in int64-typed argument or assignment contexts.
+- [ ] Run focused Background budget tests and then `go test ./... -count=1 -timeout 120s` on a synchronized checkout.
+- Status: source-level type mismatch corrected and committed; Go test/vet execution is not available in this remote editing session. CI ignored.
