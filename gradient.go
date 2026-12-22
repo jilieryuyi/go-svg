@@ -829,7 +829,19 @@ func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewport
 				opacity := computedGradientStopOpacity(child, fallbacks)
 				opacity = math.Max(0, math.Min(1, opacity))
 				rgba := [4]float64{float64(c.R)/255, float64(c.G)/255, float64(c.B)/255, float64(c.A)/255}
-				currentRGBA, _ := gradientNodeColorRGBA(child, 0, fallbacks)
+				// stopStyle already represents the stop's computed style in the
+				// derived Gradient's Use-instance shadow tree. Re-walking child.parent
+				// here would follow the template's original DOM ancestry and can lose
+				// the Use host's inherited color (notably currentColor). Use the
+				// computed currentColor from that same instance style for the precise
+				// stop-color path as well.
+				currentColor := color.NRGBAModel.Convert(stopStyle.currentColor).(color.NRGBA)
+				currentRGBA := [4]float64{
+					float64(currentColor.R) / 255,
+					float64(currentColor.G) / 255,
+					float64(currentColor.B) / 255,
+					float64(currentColor.A) / 255,
+				}
 				if precise, ok := computedGradientStopRGBA(child, currentRGBA, fallbacks); ok { rgba = precise }
 				rgba[3] *= opacity
 				c.A = uint8(math.Round(rgba[3] * 255))
