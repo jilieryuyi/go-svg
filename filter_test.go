@@ -54343,11 +54343,11 @@ func TestSVGFilterDisplacementMapLinearRGBConvertsRGBSelectorsNotAlpha(t *testin
 				x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
 				<feFlood flood-color="#8040c0" flood-opacity="0.5" result="map"/>
 				<feDisplacementMap in="SourceGraphic" in2="map" scale="4"
-					xChannelSelector="%s" yChannelSelector="%s"
+					xChannelSelector="%s" yChannelSelector="A"
 					color-interpolation-filters="linearRGB"/>
 			</filter></defs>
 			<g filter="url(#partial-alpha-channel-conversion)">%s</g>
-		</svg>`, xChannel, xChannel, source.String())
+		</svg>`, xChannel, source.String())
 		opts := DefaultOptions()
 		opts.Width, opts.Height = 9, 3
 		img, err := Render([]byte(svg), opts)
