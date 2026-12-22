@@ -9587,4 +9587,24 @@ func TestSVGDocumentUsesContextPaintDetectionAndCache(t *testing.T) {
 	if !svgDocumentUsesContextPaint(inline.children[0], &temporarySurfaceBudget{}) {
 		t.Fatal("inline context-stroke declaration was not detected")
 	}
+
+	gradientDoc := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "defs", namespaceURI: svgNamespaceURI, children: []*svgNode{
+			{name: "linearGradient", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "paint"}},
+		}},
+		{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"style": "fill: url(#paint)"}},
+	}}
+	gradientDoc.children[0].parent = gradientDoc
+	gradientDoc.children[0].children[0].parent = gradientDoc.children[0]
+	gradientDoc.children[1].parent = gradientDoc
+	gradientBudget := &temporarySurfaceBudget{}
+	if !svgDocumentNeedsGradientResolution(gradientDoc.children[1], gradientBudget) {
+		t.Fatal("document gradient definition and URL paint were not detected")
+	}
+	if !gradientBudget.gradientResolutionUsageChecked[gradientDoc] {
+		t.Fatal("gradient-resolution scan result was not cached")
+	}
+	if svgDocumentNeedsGradientResolution(plain, &temporarySurfaceBudget{}) {
+		t.Fatal("document without gradients or URL paint unexpectedly requires gradient resolution")
+	}
 }
