@@ -1032,3 +1032,12 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - The current parser keeps these values separate: the lighting primitive exponent is constrained to [1,128], while the spot-light focus exponent accepts any finite SVG number. The geometry path saturates extreme negative-exponent results to a finite bound rather than allowing overflow.
 - Existing grouped regressions in filter_test.go cover unrestricted finite spotlight exponents (TestSVGFilterSpotLightFactorUsesUnrestrictedFiniteExponent), zero/negative power edge cases, and end-to-end negative-exponent overflow protection (TestSVGFilterLightingNegativeSpotExponentSaturatesWithoutOverflow).
 - This is a normative clarification and regression-inventory confirmation; no implementation change is warranted. Tests remain unexecuted until exact-source CI is available.
+
+
+## L40 — SVG 1.1 limitingConeAngle number grammar (2026-12-23)
+
+- Corrected the former 0–180 restriction: SVG 1.1 §15.8.4 declares `limitingConeAngle` as `<number>` without a numeric interval.
+- Parser accepts all finite SVG numbers; runtime validates finiteness and reduces modulo 360 before radians conversion.
+- Grouped tests in `filter_test.go` cover negative, >180, periodic, extreme finite and non-finite values.
+- Commits: `ac19906`, `6c0f84a`, `b4ada16`.
+- Runtime validation and independent-renderer parity remain pending; do not mark Lighting accepted yet. CI ignored.
