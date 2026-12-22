@@ -1596,8 +1596,15 @@ func foreignObjectInheritedTextMetrics(root *svgNode, host svgStyle) (foreignLay
 			case "inherit", "unset":
 				continue
 			case "initial":
-				delete(metrics.style, property)
-				if property == "white-space" { metrics.whiteSpace = "normal" }
+				if property == "white-space" {
+					// Keep the computed initial value explicit in the transferred
+					// XHTML style map. A later descendant's inherit must inherit
+					// normal, not mistake the absent map entry for no resolution.
+					metrics.whiteSpace = "normal"
+					metrics.style[property] = "normal"
+				} else {
+					delete(metrics.style, property)
+				}
 				continue
 			}
 			if property == "color" && parseColor(raw) == nil {
@@ -12931,10 +12938,11 @@ func nestedSVGViewportClipsOverflow(n *svgNode) bool {
 	}
 	raw := strings.TrimSpace(nodeProperty(n, "overflow"))
 	if raw == "" {
-		// SVG elements that establish a nested viewport retain the SVG
-		// viewport's default clipping behavior. Other elements use the CSS
-		// initial value (visible) when an inheriting descendant asks for it.
-		return n.name == "svg"
+		// SVG viewports and Marker viewports have a clipping UA default.
+		// Marker overflow is hidden by default even though CSS overflow's
+		// general initial value is visible; an explicit declaration below
+		// overrides this default.
+		return n.name == "svg" || n.name == "marker"
 	}
 	// Presentation attributes and CSS declarations may contain var().
 	// Resolve it in the declaring element's custom-property environment
