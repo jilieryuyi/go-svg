@@ -17468,3 +17468,8 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Static review confirms Pattern and `<use>` dependency traversal share one depth counter. Successfully built Pattern definitions record their maximum transitive descendant depth before cache publication; cached reuse combines that depth with the caller's current path depth. Over-depth definitions are memoized with the depth at which rejection occurred, allowing only a strictly shallower retry.
 - Existing grouped cases in `pattern_test.go` cover exact/over boundaries, nested Use frames, mixed Use + paint-server chains, and definition-order permutations. No additional test file or speculative source patch was warranted.
 - Static source audit complete; runtime validation remains blocked by the user's Windows Go temporary-volume exhaustion. No SVG protocol coverage percentage is advanced.
+## DEV-201 — Filter input graph and primitive subregion path audit (2026-12-22)
+
+- Static review compared the effective-primitive indexing used by dependency planning, primary-tree selection, initial named-input validation, and execution. The integer and floating-point input-region resolvers agree on CURRENT, built-in inputs, named results, unresolved/forward-name fallback, explicitly empty named regions, and empty `feMerge` behavior.
+- The filterRes adapter maps the device filter region into invocation-raster coordinates and delegates to the shared integer region resolver rather than duplicating input semantics. No evidence-backed source correction was identified.
+- This is static consistency work only. Runtime verification remains blocked by the Windows Go `$WORK` disk-space error; no protocol coverage increase is claimed.
