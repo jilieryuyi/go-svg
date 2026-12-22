@@ -1630,3 +1630,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] 运行修正后的两个测试，确认整个 viewport 的绘制结果。
 - [ ] 继续定位 `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports`。该测试已显式指定 `preserveAspectRatio="none"`，其 (17,8) 像素差异是真实的 direct/use 不一致，不能用前述无效断言解释。
 - **状态：** 已提交测试 fixture 修正；当前环境无法执行 Go 测试，不宣称渲染器已修复。CI 忽略。
+
+
+## DEV-262 — 对齐 viewport parity 测试的 context-fill 语义（2026-12-23）
+
+- [x] 检查 `TestUseReferencedSVGPercentageDimensionsMatchDirectSiblingViewports`：直接嵌套 SVG 的矩形使用 `fill="context-fill"`，而 `<use>` 引用模板的矩形却硬编码为 `fill="crimson"`。两组 fixture 并不等价，尤其第二个实例的宿主填充色为 navy，原测试没有真正比较相同的 context-paint 行为。
+- [x] 将可复用目标矩形改为 `fill="context-fill"`，与直接 SVG fixture 保持一致。两个 `<use>` 宿主已经分别指定 fill，因此现在两条路径都通过宿主上下文决定矩形填充色。
+- [ ] 重新运行 parity 测试；若变换后的 viewport 像素差异仍存在，继续分析首个差异像素。
+- [ ] 两个 stylesheet 测试此前已显式设置 `preserveAspectRatio="none"`；尚未在最新提交上独立验证用户报告是否仍然成立。
+- **状态：** 已修正 parity 测试 fixture；未修改渲染器，当前无法执行 Go 测试。CI 忽略。
