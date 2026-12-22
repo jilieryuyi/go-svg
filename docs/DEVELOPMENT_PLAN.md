@@ -2194,3 +2194,12 @@ CI is fully ignored and is not a validation gate.
 - [x] Convert the fixture coordinate explicitly with `int(maxTemporarySurfacePixels)`. The configured limit (16,777,216) is representable on supported 32-bit and 64-bit Go targets.
 - [ ] Run `go test ./... -run '^TestSVGFilterLightingSourcePreparationCoversOutputRegion$' -count=1 -v` and then `go test ./... -count=1 -timeout 120s` on the synchronized checkout.
 - Status: compile-time type mismatch corrected in source; runtime test validation pending. CI ignored.
+
+
+## DEV-163 — Repeated stale int64/image.Rect compile diagnostic (2026-12-22)
+
+- [x] Re-scan the entire current `filter_test.go` for every `image.Rect` call involving `maxTemporarySurfacePixels`.
+- [x] Confirm the only direct `image.Rect` coordinate use is `int(maxTemporarySurfacePixels)` in the oversized output fixture. Other occurrence is a struct width field explicitly converted to `int`.
+- [x] Confirm current `main` includes the code-fix commit `7bb1702ea70eb83250f72259c5ec0a6b0bd7d0eb` (current HEAD at investigation start: `53f86eef8950f8a20ac9b4a38296e97b056d6c11`).
+- [ ] User must sync local `main` and verify the checked-out file around the oversized fixture contains the explicit `int(...)` conversion; rerun `go test ./... -count=1 -run '^TestSVGFilterLightingSourcePreparationCoversOutputRegion$'`.
+- Status: no remaining matching source defect found on current `main`; reported diagnostic is stale relative to repository source. Runtime validation pending; CI ignored.
