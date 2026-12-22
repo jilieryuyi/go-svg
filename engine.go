@@ -12266,7 +12266,19 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					userTransform, _, mapErr := nestedSVGViewportMatrixWithParentOrigin(n, clipTransform, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), groupStyle.xHeight)
 					if mapErr != nil { return mapErr }
 					if err := compositeNestedSVGClip(dst, layer, clipTransform, viewportX, viewportY, viewportWidth, viewportHeight, clipViewport, userTransform, clipRect, opacity); err != nil { return err }
-				} else if err:=compositeNestedSVGViewport(dst,layer,clipTransform,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
+				} else {
+					// Canonicalize the viewport origin into the affine transform
+					// before raster clipping. A direct nested <svg> expresses x/y
+					// as viewportX/viewportY, while an equivalent <use> instance
+					// has already composed that translation into clipTransform.
+					// Folding both forms into one matrix avoids edge-coverage
+					// differences caused by applying the same translation on
+					// opposite sides of the inverse-transform calculation.
+					viewportTransform, viewportErr := multiplyFiniteMatrices(clipTransform,
+						matrix{a: 1, d: 1, e: viewportX, f: viewportY})
+					if viewportErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, viewportErr) }
+					if err:=compositeNestedSVGViewport(dst,layer,viewportTransform,0,0,viewportWidth,viewportHeight,opacity);err!=nil{return err}
+				}
 			} else { compositeOpacity(dst,layer,opacity) }
 			return nil
 		}
