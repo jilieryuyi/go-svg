@@ -4567,3 +4567,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Existing direct helper regression already checks ordinary Base64 `r`/`n` characters and rejects actual appended LF/CR/CRLF. The new test narrows the remaining discrepancy to XML attribute parsing versus Render/preflight integration.
 - Commits: `2bac9b85bb629d8e23005c3e0a8a14fadd98c351`, `9f8e2fef8bb3d3509df7a86cb5a536726ab5dcf5`.
 - Validation not run in this session. The 10-second timeout excerpt lacks active render frames; it is not enough to establish an isolated decode hang. Rotated/skewed failures and timeout remain open. CI ignored.
+
+
+## 2026-12-22 — feImage target-aware raster sizing and URI diagnostics
+
+- Changed known-target embedded SVG raster sizing to 2x requested dimensions with a 2px minimum (previously 64px), preserving the 1024px cap. The direct 1x1 feImage decode no longer allocates/renders a 64x32 intermediate for a 2:1 source.
+- Tightened the existing decode/release test to check that its raster longest side is at most 2px.
+- Kept malformed Data URI line-break rejection intact and added offending byte/offset diagnostics to both image and filter embedded-SVG validation paths. Stable error wording retained.
+- Commits: `b0d14c6`, `3fba6c9`, `f4dc4a9`, `3debda2`.
+- Tests not run in this session. XML attribute-path regression remains available in the existing `filter_test.go`; if Render still fails, its error now reports the exact payload offset/byte. Need current checkout HEAD and full timeout goroutine stack to resolve remaining issues. CI ignored.
