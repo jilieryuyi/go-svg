@@ -918,3 +918,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Updated the transparent-RGB round-trip test to assert the exact result of the existing 8-bit linear intermediate quantization rather than demanding a lossless 8-bit round trip.
 - Commits: `d2466a6e73d05f011043a150395b2ae3550f49d1`, `5ca2a5a5b0cdf8435770d4eaf03a5120addd84a9`.
 - Anisotropic filterRes first-pixel issue remains open. The affine test timeout needs an isolated run; a package-wide 10-second timeout does not prove an internal hang. Go tests not run. CI ignored.
+
+## DEV-182 — repeated failure log and filterRes coordinate audit (2026-12-22)
+
+- Confirmed current `main` has the DEV-181 color round-trip oracle; the user's repeated `want 32 (+/-1)` / `want 16 (+/-1)` output is from a worktree that has not incorporated those commits.
+- Re-audited filterRes device/raster mapping and KUL input/output center mapping. The anisotropic transparent first pixel remains unlocalized; no speculative production change was made.
+- Affine timeout remains unproven as a per-test hang because `-timeout 10s` applies to the whole test binary. Go tests not run. CI ignored.
