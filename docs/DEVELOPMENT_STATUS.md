@@ -1163,3 +1163,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - No local Go formatting, build or tests were run; runtime validation remains pending.
 - The turbulence test timeout is not yet attributed to a production defect: it was reported only under package-wide `-timeout 10s`. Isolate with the focused 2m command in the plan before profiling or changing turbulence code.
 - CI ignored completely.
+
+
+## DEV-227 correction / DEV-228 status — 2026-12-23
+- Important correction: W3C SVG 1.1 §15.20 explicitly states that color-interpolation-filters applies only to the in2 source image; in must remain in its current color space. The attempted double-conversion commit 332d786 was therefore incorrect and has been superseded by 851cedb86b8527ecf7dccb6d266eaf10599b7b04, restoring the single-in2 conversion.
+- The user-reported test failures remain open. In particular, the sRGB retry returning nil while the destination pixel remains the original blue is an unresolved behavioral symptom; it must be traced through SourceGraphic creation, invocation.current, primitive output and final compositing.
+- The output-allocation failure test's expected budget must be recalculated against the normative single conversion surface, not two conversion surfaces.
+- The turbulence timeout remains unisolated. A package-wide 10-second timeout does not establish a turbulence deadlock.
+- No test/build/gofmt was run in this environment. No completion or coverage credit claimed. CI ignored completely.
