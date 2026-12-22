@@ -2715,3 +2715,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - 同时收紧 `TestAlternatingSVGReferenceChainUsesSharedDepthLimit` 的 over-depth fixture：按每层五类引用计算刚好超过 256 深度的最小层数（52 层，而非多构造一层），避免额外的无效工作。提交：`cbbeba9b2a90aa85272d847e18f97793fe494373`。
 - 交替引用链 10s 超时仍未证明已解决；该测试仍需独立执行并取得完整堆栈/耗时。此次只减少冗余 fixture 层，不宣称解决全部性能瓶颈。
 - 状态：XHTML 内 SVG 集成点识别与 namespace 生命周期修复已提交；两个对应像素失败待运行验证；深引用链测试仍待验证；本轮未运行 Go 测试，未宣称通过；CI 忽略。
+
+
+## 2026-12-22 — DEV-088：feBlend normal 合成预期校正与命名输入超时分析
+
+- 核对 Filter Effects Level 1：`feBlend` 的 `in` 输入是 source（Cs），`in2` 是 backdrop（Cb）；normal blend 后采用 Source Over。红色 `in="source"` 与蓝色 `in2="backdrop"` 都是不透明时，输出应为红色。规范来源：https://www.w3.org/TR/filter-effects-1/#feBlendElement。
+- 因此 `TestSVGBlendExplicitPrimitiveSubregionClipsResult` 与 `TestSVGBlendPrimitiveSubregionIsClippedToFilterRegion` 的输出实际为规范要求的红色；原测试却要求蓝色，属于断言方向错误，不应通过交换生产代码的 source/backdrop 顺序来迎合错误预期。
+- 已将这两个测试改为断言不透明红色，并保留子区域内外的透明度断言，继续验证 primitive subregion 与 filter region 的交集裁剪。提交：`071103f89d156dfb9592382868bbb0e457b17257`。
+- 检查 `svgFilterDependencyPlan`、`svgFilterPrimaryPrimitiveIndices`、`filterPrimitiveInputFloatRegion`、`commitPrimitiveWithFloatDeclaredRegion`：两个命名 flood 结果分别保留自己的 declared region；feBlend 的默认区域取两个输入子区域的并集并与 Filter Region 相交；结果在 commit 时再按 primitive region 硬裁剪。当前代码路径未发现会导致 5×1 用例无限递归的环。
+- `TestSVGFilterBlendUsesUnionOfNamedInputSubregions` 的 timeout 堆栈被截断，单独测试耗时未知。`go test ./... -timeout 10s` 的 10 秒是整个测试进程的总超时，不能仅凭当前测试名判定此单测本身运行超过 10 秒；需隔离执行确认。未擅自增加全局 timeout 或修改测试来隐藏耗时。
+- 状态：两条错误断言已修正，待实际运行验证；named-input union 测试待独立定位；本轮未运行 Go 测试，未宣称通过；CI 忽略。
