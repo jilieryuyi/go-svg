@@ -1549,3 +1549,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 提交：0d3731c9232123cb13c3622b9a77b35b7b58f76d（fix: resolve duplicate nested viewport helper）。
 - 本轮没有执行 Go 编译或测试；只能确认通过源码修改消除了重复声明的结构性原因，不能宣称构建已通过或此前 2158 个失败用例已减少。CI 忽略。
 - 下一步：在该提交上执行 go test ./... -count=1 -v -timeout 300s；若仍失败，按新的首批错误继续定位。
+
+
+## DEV-253 — <use> viewport 像素一致性静态追踪（2026-12-23）
+
+- 静态复核 stylesheet dimensions fixture：use 的 CSS width/height 不应作为其 CSS 几何属性生效；实例 viewport override 从 XML-only svgUseGeometryAttribute 读取，并写入引用 svg clone。
+- 静态复核 use 渲染流程：use x/y placement、引用 svg viewport transform、context-fill bounds/transform、shadow instance render 均存在对应处理。
+- 百分比 parity 测试同时覆盖父级仿射变换、非零 viewBox origin、preserveAspectRatio=none、overflow clip 与 context-fill；仅凭静态代码尚不能锁定首个像素差异的来源。
+- 本轮没有修改生产代码，也没有新增测试文件；未执行 Go 编译或测试，不宣称上述失败已修复。
+- 下一步：需要在精确 main HEAD 获取两个定向测试的完整失败信息；必要时在现有 use_test.go 中加入首个差异像素/实例变换/活动 viewport 诊断，再进行最小修复。CI 忽略。
