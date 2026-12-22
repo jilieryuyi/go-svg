@@ -2753,3 +2753,16 @@ CI is fully ignored and is not a validation gate.
 - [ ] 运行三层、四层、五层、六层定向测试（每条至少 2m timeout），再运行 go test -p 1 ./... -count=1 -v -timeout 10m。
 - 状态：失败分类 100%；调用链静态追踪 100%；重复覆盖是高可信候选根因但尚未通过单测隔离确认；生产修复 0%；回归验证 0%；协议覆盖率不增加。
 - CI：完全忽略，不查询、不引用、不作为开发或验收门槛。
+
+
+### DEV-225 — SVG 1.1 feSpotLight limitingConeAngle unrestricted-number conformance（2026-12-23）
+
+- [x] 对照 W3C SVG 1.1 Second Edition §15.8.4 核对：`limitingConeAngle` 的值类型为 `<number>`，规范没有规定 0–180 度范围；不能将实现习惯或几何直觉变成协议拒绝条件。
+- [x] 修复 `filter_lighting_parse.go`：将 `feSpotLight limitingConeAngle` 纳入 unrestricted finite SVG number 路径，移除 0–180 的解析拒绝。
+- [x] 修复 `filter_lighting_geometry.go`：运行时只拒绝非有限角度；先以 360 度取模，再转弧度计算余弦，避免极大有限值在角度转换时溢出。
+- [x] 在既有 `filter_test.go` Lighting 解析/几何测试组补充负角、181、270、450、±1e308 的接受用例；补充 NaN 拒绝、整周角度周期等价和大角度有限输出测试。未新增测试文件。
+- **提交**：解析修复 `ac19906c59d69166e19da507a88bd22286ef2b12`；几何修复 `6c0f84a2e19368867209a475e5d1ecf946a31bf5`；回归测试 `b4ada16d903dd8fac1a1d6203b9a8ec493a8c5cc`。
+- **状态**：规范条款核对 100%；解析/运行时修复已提交 100%；回归用例已提交 100%；本环境未执行 gofmt、编译、定向测试、全量测试或独立渲染器比较，运行验证 0%；条款验收待运行证据。不得据此上调全局协议覆盖率。
+- **定向验证**：`go test . -run '^(TestParseSVGFilterLightingAcceptsUnrestrictedFiniteSpotCone|TestSVGFilterSpotLightLimitingConeAngleUsesPeriodicDegrees|TestParseSVGFilterLightingRejectsInvalidContent|TestParseSVGFilterLightingDistinguishesOmittedAndZeroLimitingCone)$' -count=1 -v -timeout 2m`
+- **后续**：若定向测试通过，继续审计 SVG 1.1 §15.8 Lighting 属性/内容模型与 Filter Effects 颜色、采样矩阵；若失败，依据首个失败断言修复，不放宽测试。
+- **CI**：按用户要求完全忽略，不查询、不引用、不作为开发或验收门槛。
