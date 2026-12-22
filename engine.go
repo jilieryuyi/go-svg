@@ -11703,22 +11703,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units=="" || units=="userSpaceOnUse" {
-			// SVG 2 §5.5.2: the supplemental x/y translation is applied to the
-			// <use> element itself (after its transform list), not only to the
-			// referenced shadow content. It therefore also changes the user
-			// coordinate system used by a userSpaceOnUse clip-path on the host.
-			// Keep this separate from objectBoundingBox, whose measured bounds
-			// already include the positioned instance geometry.
-			usePlacement, placementErr := svgUseSupplementalTransform(n,
-				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
-				rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
-			if placementErr != nil {
-				return placementErr
-			}
-			clipBase, err = multiplyFiniteMatrices(clipBase, usePlacement)
-			if err != nil {
-				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
-			}
+			// userSpaceOnUse clip geometry is expressed in the host element's
+			// current user coordinate system. The <use> x/y geometry positions
+			// the referenced shadow content; it does not translate the clipPath
+			// resource's coordinate system a second time. The host transform is
+			// already represented by clipBase, while the x/y placement is applied
+			// only when renderNodeContent instantiates the referenced target.
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
