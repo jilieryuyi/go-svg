@@ -5584,3 +5584,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Implementation: 100%. Regression authoring: 100%. Local Go test/vet/gofmt/race/fuzz: not run. Independent renderer comparison: not run. Acceptance: pending; no coverage percentage awarded.
 - CI/Actions: ignored completely per project instruction.
 - Next: DEV-063 full SVG 2 geometry-property element applicability and edition-specific XML/CSS resolution audit.
+
+
+## 2026-12-22 — DEV-208：feConvolveMatrix KUL/filterRes phase correction
+
+- Reproduced the phase mismatch from source geometry: the explicit KUL lattice was always anchored at the device pixel center. When the effective raster-space lattice basis is exactly one filterRes pixel, this anchor can fall between raster pixel centers, unlike the implicit-KUL path which convolves directly on the filterRes raster.
+- Updated filter.go: detect an identity effective lattice basis (rasterUnitMatrix × KUL) and anchor it at the first input-raster pixel center. Non-identity anisotropic/affine lattices retain device-pixel-center alignment.
+- Added a focused lattice phase regression in the existing filter_test.go; retained the three public Render regressions reported by the user.
+- Timeout: the supplied stack only shows the package testing alarm and no active renderer frames. -timeout 10s is a package-wide deadline; do not infer a per-test infinite loop. Re-run the affine case independently with a longer timeout to obtain an attributable stack if it still stalls.
+- Progress: source fix 100%; regression authored 100%; local gofmt/compile/targeted/full tests 0%; acceptance pending. CI/Actions ignored.
