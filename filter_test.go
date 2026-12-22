@@ -15578,7 +15578,7 @@ func displacementTestAbsInt(v int) int {
 }
 
 // Source: filter_displacement_map_linear_rgb_allocation_failure_test.go
-func TestSVGFilterDisplacementMapReleasesFirstLinearInputWhenSecondAllocationFails(t *testing.T) {
+func TestSVGFilterDisplacementMapReleasesLinearMapWhenMapAllocationFails(t *testing.T) {
 	filter := &svgNode{
 		name: "filter",
 		attrs: map[string]string{
@@ -15601,9 +15601,9 @@ func TestSVGFilterDisplacementMapReleasesFirstLinearInputWhenSecondAllocationFai
 	dst.SetRGBA(0, 0, color.RGBA{B: 71, A: 255})
 	before := append([]byte(nil), dst.Pix...)
 
-	// SourceGraphic and the first linearRGB conversion fit; the second
-	// converted displacement-map input allocation must fail.
-	baseline := int64(maxTemporarySurfacePixels) - 8
+	// SourceGraphic fits, but the sole linearRGB conversion surface for
+	// in2 must fail. SVG 1.1 does not convert the displaced in input.
+	baseline := int64(maxTemporarySurfacePixels) - 7
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
@@ -15613,37 +15613,42 @@ func TestSVGFilterDisplacementMapReleasesFirstLinearInputWhenSecondAllocationFai
 	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-second-input")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
-		t.Fatalf("linearRGB feDisplacementMap second input allocation error = %v, want ErrTemporaryPixelLimit", err)
+		t.Fatalf("linearRGB feDisplacementMap map conversion allocation error = %v, want ErrTemporaryPixelLimit", err)
 	}
 	if got := budget.usedPixels; got != baseline {
-		t.Fatalf("temporary pixels after failed second displacement input allocation = %d, want baseline %d", got, baseline)
+		t.Fatalf("temporary pixels after failed displacement map conversion = %d, want baseline %d", got, baseline)
 	}
 	if len(budget.filterStack) != 0 {
 		t.Fatalf("filter recursion stack after failed displacement map = %v, want empty", budget.filterStack)
 	}
 	if !bytes.Equal(dst.Pix, before) {
-		t.Fatal("destination changed after second linearRGB displacement input allocation failure")
+		t.Fatal("destination changed after linearRGB displacement map conversion allocation failure")
 	}
 
-	// sRGB needs no conversion scratch surfaces, so the same remaining budget
-	// is sufficient and proves the first failed allocation was fully rolled back.
+	// The map-allocation failure leaves the original budget untouched. Use
+	// a fresh budget with room for SourceGraphic plus the primitive output to
+	// independently verify that the sRGB path needs no conversion scratch.
 	filter.attrs["color-interpolation-filters"] = "sRGB"
+	retryBudget := &temporarySurfaceBudget{
+		usedPixels: int64(maxTemporarySurfacePixels) - 8,
+		filterStack: make(map[string]bool),
+	}
 	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
-		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-second-input"); err != nil {
-		t.Fatalf("sRGB feDisplacementMap retry after second input allocation failure = %v", err)
+		ids, make(map[string]bool), make(map[string]bool), retryBudget, "displacement-second-input"); err != nil {
+		t.Fatalf("sRGB feDisplacementMap retry after map allocation failure = %v", err)
 	}
-	if got := budget.usedPixels; got != baseline {
-		t.Fatalf("temporary pixels after sRGB displacement retry = %d, want baseline %d", got, baseline)
+	if got := retryBudget.usedPixels; got != int64(maxTemporarySurfacePixels) - 8 {
+		t.Fatalf("temporary pixels after sRGB displacement retry = %d, want baseline %d", got, retryBudgetBaseline)
 	}
-	if len(budget.filterStack) != 0 {
-		t.Fatalf("filter recursion stack after displacement retry = %v, want empty", budget.filterStack)
+	if len(retryBudget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after displacement retry = %v, want empty", retryBudget.filterStack)
 	}
 	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
 		t.Fatalf("sRGB displacement retry output pixel = %#v, want opaque red", got)
 	}
 }
 
-func TestSVGFilterDisplacementMapReleasesBothLinearInputsWhenOutputAllocationFails(t *testing.T) {
+func TestSVGFilterDisplacementMapReleasesLinearMapWhenOutputAllocationFails(t *testing.T) {
 	filter := &svgNode{
 		name: "filter",
 		attrs: map[string]string{
@@ -15666,9 +15671,9 @@ func TestSVGFilterDisplacementMapReleasesBothLinearInputsWhenOutputAllocationFai
 	dst.SetRGBA(0, 0, color.RGBA{B: 67, A: 255})
 	before := append([]byte(nil), dst.Pix...)
 
-	// SourceGraphic and both linearRGB input conversions fit; the output
-	// allocation must fail and release both conversion surfaces.
-	baseline := int64(maxTemporarySurfacePixels) - 12
+	// SourceGraphic and the sole in2 linearRGB conversion fit; the primitive
+	// output allocation must fail and release the conversion surface.
+	baseline := int64(maxTemporarySurfacePixels) - 11
 	budget := &temporarySurfaceBudget{
 		usedPixels: baseline,
 		filterStack: make(map[string]bool),
