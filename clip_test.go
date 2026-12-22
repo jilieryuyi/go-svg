@@ -1809,7 +1809,7 @@ func TestClipNegativeExtremeViewBoxWithMixedSignTransforms(t *testing.T) {
 		</defs>
 		<rect x="-1e150" y="-1e150" width="2e140" height="1e140"
 			transform="translate(2e139 1e139)" fill="red" clip-path="url(#shifted-half)"/>
-		<rect x="-1e150" y="-9.9995e149" width="2e140" height="5e139" fill="green"/>
+		<rect x="-1e150" y="-9.9999999995e149" width="2e140" height="5e139" fill="green"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(src))
 	if err != nil {
