@@ -2095,3 +2095,19 @@ Use focused test names while iterating, but the full suite remains an acceptance
 2. Isolate the Pattern + Clip + Mask specular subtest with a longer timeout; investigate actual hot path only if standalone execution reproduces slowness.
 3. Re-run the focused lighting group, then the broader Filter Effects tests with a realistic package timeout.
 4. Continue protocol coverage by failure clusters; track implementation, test-oracle correction, and runtime verification as separate completion states.
+
+
+## Follow-up checkpoint — feImage selector ancestry and ConvolveMatrix timeout (2026-12-22)
+
+- feImage Symbol instances now retain a detached structural copy of the original ancestor chain and sibling lists for CSS selector matching. The instance root is explicitly marked as a style-inheritance boundary: inherited presentation properties continue to come from the feImage/filter host computed style, while selector matching can still see original ancestor and sibling relationships.
+- The custom-property resolver also stops at this instance boundary for missing, `inherit`, and `unset` custom properties; the existing explicit host fallback remains authoritative. This avoids reintroducing custom properties from unrelated source ancestors while restoring selectors such as ancestor, descendant, and nth/last-of-type.
+- The Symbol overflow fixtures use a viewBox aspect ratio that leaves horizontal letterbox space inside the feImage viewport. Their overflowing geometry can therefore distinguish visible from hidden overflow *inside* the feImage primitive's own output region; the prior aspect ratio placed the overflow outside the primitive region, so both results were necessarily clipped identically.
+- ConvolveMatrix report: the 10-second panic shows the target test as running for 0s while the package-wide timer fires. This is not evidence that the 32×24 fixture itself takes 10 seconds. Isolate it with a longer timeout before changing the lattice/convolution algorithm.
+- Validation in this checkpoint: source and fixture changes statically reviewed; Go tests were not run in this environment. No CI results were consulted.
+
+## Updated execution order (2026-12-22)
+
+1. Validate feImage selector-context and overflow fixtures independently; keep style-inheritance and custom-property host boundaries intact.
+2. Isolate `TestSVGConvolveMatrixKernelUnitLengthUnderAffineTargetTransform` with a 60-second timeout; profile only if standalone execution is still slow.
+3. Run focused feImage Symbol and ConvolveMatrix tests, then broader Filter Effects coverage using a package timeout appropriate to the full suite.
+4. Continue SVG conformance by root-cause clusters; keep all related tests in `filter_test.go`.
