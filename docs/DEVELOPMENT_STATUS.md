@@ -1010,3 +1010,8 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已对照依赖计划、primary primitive 索引、初始命名输入验证、运行时 lookup，以及整数/浮点 primitive 输入区域计算。当前有效 primitive 索引过滤规则一致；CURRENT、内建输入、命名 result、未解析/前向引用回退和空区域处理在两套区域路径中一致。
 - filterRes 适配层通过统一的 `filterPrimitiveInputRegion` 规则计算 invocation raster 输入区域；没有发现应通过源码改动修复的语义分叉。
 - 本轮只完成静态审计，无生产代码/测试代码改动；本地 Go 测试仍因 `$WORK` 所在卷空间不足而无法执行，运行验证 0%，不增加协议覆盖率。下一项审计显式 primitive subregion 在 filterRes 与仿射变换组合下的规范边界。CI 完全忽略。
+## DEV-202 — 重复磁盘阻塞与 Filter primitive subregion 审计（2026-12-22）
+
+- 最新错误仍是根包编译产物 `$WORK\b001\_pkg_.a` 写入失败，系统返回磁盘空间不足。它与 DEV-193/196/197/198/199 是同一未解除的 Windows 临时构建卷问题；不是 SVG 代码错误或测试断言失败。未删测试、未降低覆盖率、未改生产代码。
+- 已复核整数/浮点 primitive region resolver 的缺省分量继承、显式数值校验、非正宽高空区域、仿射四角映射与 filter/viewport clipping；filterRes float adapter 保留 fractional bounds。已有测试覆盖省略属性、仿射反变换及非均匀 filterRes。
+- 尚需追踪生产调用点的 `userToDevice` 矩阵构造，证明 target transform 的包含边界后再决定是否修改。当前静态审计不等于运行验证；本地编译/测试 0%，协议覆盖率不增加。建议先迁移 `GOTMPDIR` 到足够空间的磁盘，再运行 `go test -p 1 ./... -count=1 -v -timeout 10m`。CI 完全忽略。
