@@ -2762,3 +2762,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Charge implicit-grid work before color-conversion/output allocations; charge explicit-lattice work immediately after lattice bounds are computed and before allocating/resampling the lattice.
 - Commit: `cafa4ec56931f8dab49554902ea8163e10d85a39`.
 - Status: committed; targeted tests not run locally. Keep all three reported cases open until independently reproduced. CI ignored.
+
+
+## DEV-090 — feImage Data URI attribute-path isolation (2026-12-22)
+
+- Added a grouped regression in `filter_test.go` that parses the same multiline outer SVG through `parseSVG`, extracts the `feImage` href, and verifies the Base64 payload has no actual CR/LF before invoking the real filter preflight validator.
+- This follows the earlier direct validator regression and distinguishes XML attribute-path mutation from a stale/different test checkout.
+- Commits: `2bac9b85bb629d8e23005c3e0a8a14fadd98c351`, `9f8e2fef8bb3d3509df7a86cb5a536726ab5dcf5`.
+- Status: test authored, not executed. Two public Render failures remain unverified. The embedded-SVG decode timeout has no active goroutine stack in the supplied excerpt; `-timeout 10s` may be the overall package deadline. Do not treat it as a confirmed isolated hang. CI ignored.
