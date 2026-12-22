@@ -4693,3 +4693,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `filter_test.go`: the white displacement-map equivalence fixture now compares against `feOffset dx="-1" dy="-1"`, matching the SVG displacement sampling direction.
 - Commits: `a96dbd79b89338b5e58ca230c9e972dc96c1e1c4`, `45012e057dcc690a458fe3cc0354a219f30e876e`, `b92051e04158711f81f57e3ee19b719ae55550d1`.
 - Validation: static source inspection only; Go tests were not executed. `feImage` negative-height timeout requires isolated timing. CI ignored.
+
+## 2026-12-22 — ClipPath cycle and exact-depth fixture refinement
+
+- filter_test.go: broadened the valid sibling ClipPath to cover the complete 8×4 user-space viewport, avoiding a narrow clip rectangle as a possible coordinate-space confounder.
+- filter_test.go: exact and over-limit objectBoundingBox tests now use direct use-to-use reference chains. Reference counts remain unchanged: root use plus 254/255 referenced use links, with one active ClipPath.
+- No production reference-stack code changed. Inspection shows renderNode guards active ClipPath IDs and defers the corresponding leave callback; a different later resource ID cannot be suppressed merely by a leaked earlier ID. The actual rendering failure still needs focused runtime reproduction.
+- Commits: 5e7c2d50bc1e56688c1caa5d105316ee80023914, 28ff23cd17c7ebb344f4eb247c7810f77f37dc6d.
+- Validation: static inspection only; no Go tests executed. CI ignored.
