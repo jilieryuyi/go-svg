@@ -4106,3 +4106,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 进一步发现需要优先核对的状态边界：`renderNodeContent` 中 `pushBackgroundScope`、`seedCurrentBackgroundScope`、`pushBackgroundSnapshot` 与 `renderNodeWithBackgroundCapture` 的嵌套提交/回滚顺序。尤其是窄内层 Background region 失败，说明 snapshot 的区域范围或提交生命周期可能比单纯 filterRes 像素映射更靠近根因。
 - DEV-045 的 Run #19293（SHA `47d906e37ea79f3a42e4e2c07fea18cfa491d25b`）仍 pending、无 job；尚不能报告 DEV-045 CI 结果。本轮没有本地 Go 测试执行，也没有提交未经验证的生产代码修改。
 - DEV-046：失败日志分层 100%；采样函数路径审查 100%；背景 scope/snapshot 根因 25%；修复及回归 0%。
+
+
+## DEV-047 进展 — 失败原子性修复已提交（2026-12-22）
+
+- 通过 Run #19291 的 CI artifact `go-test.log` 确认 `TestRenderNodeWithBackgroundCaptureDoesNotPublishFailedChild` 失败：子矩形已把红色像素写入可见 dst，随后兄弟 text 节点失败。
+- 源码根因定位到 `renderNodeWithBackgroundCapture` 的 accumulate 容器快速路径：在无后代 Background filter 时直接调用 `renderNode`，绕过容器级暂存与提交。
+- 已移除该提前返回，保持容器级私有 layer；容器成功才发布。根层各 sibling 仍由外层循环独立提交；存在后代 Background 输入时仍通过私有 snapshot 维持兄弟节点间的 backdrop 可见性。
+- 提交：`43f78432bf96aa0f1ddfafbbc457b80e1254b6b5`。本地未运行 Go 测试；提交后 CI 尚未出结果。
+- 状态：根因定位 100%；生产修改 100%；CI 回归验证 0%；任务总体约 65%。
