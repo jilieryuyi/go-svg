@@ -310,3 +310,12 @@ Last updated: 2026-12-22
 - The reported `-timeout 10s` stack shows the transform-composition child test at 0s when the package-level alarm fired; this alone does not establish a child-test hang. Run the focused group with a longer timeout to measure it independently.
 - Static formula/source review only; no gofmt or local Go test executed. CI not queried or used.
 - DEV-117: test-oracle corrections 100%; focused runtime verification pending; full-suite verification pending; protocol acceptance unchanged.
+
+
+## DEV-118 update — Failure report/source alignment (2026-12-22)
+
+- Compared the reported failures with current `main` source. The Pattern test in main only asserts x=5 and x=6 at y=6, while the reported failure coordinate is x=1; the reported BackgroundAlpha fatal text is absent from current `filter_test.go`, whose assertion reports the first differing pixel or differing output lengths.
+- Reviewed relevant production paths: Pattern CSS transform cascade is resolved in `buildPatternTile` and applied by inverse mapping in `sampleWithBounds`; BackgroundAlpha filterRes is resampled through the shared filter raster sampler; ConvolveMatrix KUL uses the affine primitive-space X/Y basis.
+- The Convolve timeout stack showing 0s at the package 10s alarm is not evidence of a hang. No source/oracle edits made because the current report cannot be matched safely to current main test source.
+- Baseline before this documentation update: `bd6019d0b1dfa7d23182fce7fb1d1594071a581b`. Plan entry DEV-118 records the exact mismatch and required focused reproduction. No Go tests/gofmt executed; CI ignored.
+- DEV-118: static source/report comparison 100%; same-commit reproduction pending; code fix pending reproduction evidence.
