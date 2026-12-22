@@ -10288,7 +10288,11 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	// callers omit the document ID index, build one from the supplied subtree
 	// so <use> references resolve consistently with renderSVG. Recursive calls
 	// receive this same index and do not rebuild it.
-	if ids == nil {
+	if len(ids) == 0 {
+		// An empty caller-provided index is equivalent to an omitted index:
+		// geometry queries over a parsed subtree must still resolve local
+		// fragment references such as <use href="#shape">. A populated index
+		// remains authoritative and is reused by recursive calls.
 		ids = make(map[string]*svgNode)
 		var collectIDs func(*svgNode)
 		collectIDs = func(node *svgNode) {
