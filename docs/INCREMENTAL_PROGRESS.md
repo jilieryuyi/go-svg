@@ -5176,3 +5176,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 超时：第三个用例的 10 秒 panic 堆栈被截断，当前无法区分全包累计耗时与该用例本身较慢。下一步单独以 60 秒运行；若仍超时，采集完整 goroutine 栈后再定位 contextual Pattern 构建/采样。
 - 验证：本环境未执行 Go 测试；不声称通过。CI 按用户要求忽略。
 - 状态：测试夹具修复已提交；focused/full test 待运行；SVG 协议整体覆盖率不变。
+
+
+## 2026-12-22 — DEV-155：修正 nested feImage 失败注入可达性与 Base64 超限测试成本
+
+- 根因一：`TestNestedFeImageFailurePhasesShareCleanupInvariants` 的外层 `feImage` 没有 `result`，且最终 `feMerge` 没有消费它。Filter 依赖裁剪可以合法跳过这个无用 primitive，导致被注入的 referenced descendant / viewport transform 错误路径没有执行，测试反而报告 unexpectedly succeeded。
+- 修复：为外层 `feImage` 设置 `result="nested-fragment"`，并让最终 `feMerge` 消费该结果。现在 nested fragment 成为最终输出依赖，错误注入会实际进入引用内容渲染路径。保留背景像素不变、临时 surface 释放、filter/use/clip 栈清理断言。
+- 根因二：Base64 one-byte-over 测试为了触发预检查，仍完整构造、复制并编码额外 8 MiB PNG。该测试无需构造有效 PNG，因为正确实现应在 DecodeString 前按 Base64 长度拒绝。
+- 修复：超限 Base64 分支改用长度精确、可按 `DecodedLen` 判定为 limit+1 的合成 Base64 字符串，避免额外 PNG 构造和编码；exact-limit 分支仍使用真实 PNG，确保边界可接受。
+- 验证：当前环境没有运行 Go 测试；不能宣称通过。下一步独立运行两个目标测试，再运行全量测试。CI 结果忽略。
+- 状态：测试改动已提交；生产渲染器未修改；运行验证待完成。
