@@ -2956,3 +2956,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] Confirm the reported undefined identifier is gone with `go test`/`go test -run` in a local Go environment; inspect the exact current source line numbers if the diagnostic persists.
 - [ ] Run the three DEV-239 pixel regressions and sibling/mixed-unit transform regressions, then the full package suite.
 - **Status:** source-level shadowing defect corrected; compilation and pixel behavior not executed here. No test oracle changed and no test file added. CI ignored.
+
+
+### DEV-239 source-parity audit — renderNodeContent transform contract (2026-12-23)
+
+- [x] Compared the host-clip matrix construction with `renderNodeContent`'s actual transform path. For a normal host element, content applies `m × nodeTransformWithContext`; for `<use>`, its content branch then applies `useMatrix = transformedM × svgUsePlacementWithViewportOrigin`. The current `userSpaceOnUse` clip branch now follows the same order and uses the same viewport fallback, computed font size, root font size, and x-height context.
+- [x] Confirmed the clip matrix is assigned back to the outer `clipBase`, so the host transform is consumed by the later ClipPath rasterization rather than a branch-local shadow.
+- [x] Confirmed the three reported pixel regression tests and the sibling/mixed-unit transform tests remain present in `use_test.go`; no extra test file is warranted.
+- [ ] Runtime acceptance remains pending: compile first, then run the three reported tests and the sibling/mixed-unit tests. Do not infer pixel correctness from source parity alone.
+- **Status:** source-order/coordinate-context parity audit complete; runtime validation pending; DEV-239 remains open. CI ignored.
