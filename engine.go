@@ -11923,9 +11923,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	raw=strings.TrimSpace(raw)
 	ref:=svgNodeCSSURLReference(n, raw)
 	if ref!="" && clipStack[ref] {
-		// A cyclic clip-path edge is ignored; it must not suppress the
-		// element carrying the reference. Continue painting that element
-		// without applying this already-active clipping resource.
+		// A cyclic edge inside clip geometry contributes no silhouette. If it
+		// were rendered without its clip, the recursive geometry would turn a
+		// cyclic ClipPath into a non-empty mask. Outside a clipping context,
+		// however, ignore only the repeated edge and keep painting the host.
+		if parent.clipGeometry {
+			return nil
+		}
 		return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 	}
 	if ref!="" {
