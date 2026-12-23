@@ -2038,3 +2038,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 此结果确认 DEV-304 对应的 Nested Use + Context PatternTransform 回归通过；不等同于整个 Pattern / Use 模块或协议条款完成，不增加未经条款审查的覆盖率。
 - 此前用户已确认 `TestUseContextFillPatternObjectBBoxTileUserSpaceContent`、`TestNestedUseContextStrokePatternTracksRotatedInstance` PASS。
 - 下一单项验证：`TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`。本会话没有执行 Go；CI 忽略。
+
+
+## DEV-306 — 2026-12-23: Affine Use parity focused validation
+
+- User-confirmed PASS: `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`.
+- This validates the DEV-294 device-space parity fixture correction for the direct-host vs Use-host comparison. It does not establish complete Filter/Mask/ClipPath affine conformance or close the isolated effect-stage diagnostic.
+- Next focused test: `TestNonCommutingAffineUseIsolatesNestedSVGEffects`. No Go execution in this session; no protocol coverage percentage change; CI ignored.
