@@ -2488,3 +2488,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 生产代码提交：`bcb7dcd700d5dd29971f9ddcff30755c60cde2ac`；移除无用差值变量及注释整理：`0a47c3072bfa70ffe640a43a07f5b4206a0f3cb7`。
 - 定向验收：`go test -run '^TestArcMarkerTangentsAfterLogDomainRadiusCorrection$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，等待用户反馈。
 - CI 完全忽略。
+
+## DEV-354 — 极端椭圆次轴方向判定与端点导数一致性
+
+- 用户反馈 `TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle` 的两个极端长宽比子用例方向相反。
+- DEV-353 的 `ypn == 0` 可能仅由公共尺度归一化下溢造成，不能单独证明次轴弦在椭圆自身尺度下可忽略。现增加 `yp/ryCorrected` 比值限制，显著次轴分量不会进入主轴直径快捷分支。
+- 复核并保留极端椭圆圆心偏移的正确单位向量公式 `(uy/lambda, -ux/lambda) * factor`。
+- 代码提交：条件收窄 `7b387ab6c5961bc4bfebfd255fc1c49c7aa27205`；圆心偏移公式复核 `276bb70a1bf3cf171bfeee9119711983e936fc52`。
+- 定向验收：`go test -run '^TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，等待用户反馈。
+- CI 完全忽略。
