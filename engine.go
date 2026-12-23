@@ -1835,6 +1835,22 @@ func intersectForeignLayoutPolygons(subject, clip []foreignLayoutPoint) ([]forei
 		}
 	}
 	if len(output)<3||math.Abs(foreignLayoutPolygonArea2(output))<=1e-12{return nil,nil}
+	// Sutherland-Hodgman preserves winding but its first vertex depends on
+	// the subject/clip traversal order. Rotate the cycle to a deterministic
+	// topmost-then-leftmost vertex without reversing its winding.
+	first := 0
+	for i := 1; i < len(output); i++ {
+		if output[i].y < output[first].y ||
+			(output[i].y == output[first].y && output[i].x < output[first].x) {
+			first = i
+		}
+	}
+	if first != 0 {
+		canonical := make([]foreignLayoutPoint, 0, len(output))
+		canonical = append(canonical, output[first:]...)
+		canonical = append(canonical, output[:first]...)
+		output = canonical
+	}
 	return output,nil
 }
 
