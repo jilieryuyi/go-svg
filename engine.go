@@ -3949,11 +3949,13 @@ func encodeSRGB(value float64) float64 {
 // displayP3ToSRGB converts linear Display-P3 channels through XYZ D65.
 // decodeA98RGB converts an encoded Adobe RGB (1998) channel to linear light.
 // decodeRec2020 converts an encoded Rec.2020 channel to linear light.
+//
+// CSS Color 4's current rec2020 definition uses the BT.1886 display
+// transfer function (gamma 2.40). The earlier BT.2020 camera OETF with its
+// 4.5-linear toe and 0.45 exponent is not the display-referred transfer
+// function used by the CSS color() space.
 func decodeRec2020(value float64) float64 {
- const alpha=1.09929682680944
- const beta=0.018053968510807
- if value < 4.5*beta { return value/4.5 }
- return math.Copysign(math.Pow((math.Abs(value)+alpha-1)/alpha,1.0/0.45),value)
+ return math.Copysign(math.Pow(math.Abs(value), 2.4), value)
 }
 
 // rec2020ToSRGB converts linear Rec.2020 through XYZ D65 to sRGB.
