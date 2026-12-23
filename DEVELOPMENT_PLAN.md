@@ -2027,3 +2027,18 @@
 - 提交：`9e00cfbc7d5dbec25202bfbc8c443a4fd6c2f973`。
 - 后续：检查 `svgNode.content` 与 `svgNode.children` 在 foreignObject / nested SVG / foreignObject 递归场景中的一致性，并验证 whitespace collapsing 不会误吞 SVG 替换内容前后的 inline text。
 
+### DEV-527：foreignObject 内嵌 SVG 的 ID 资源作用域隔离（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGLocalIDShadowingDoesNotLeakToSibling`。第一个嵌套 SVG 内的同名本地 Gradient 应覆盖外层 Gradient；其后兄弟嵌套 SVG 不应继承该本地定义，而应重新解析外层定义。当前首个嵌套 SVG 绘制结果透明。
+- 根因：`renderTreeWithBudget` 的文档级 ID 收集递归进入 `foreignObject` 的 XHTML 内容，使嵌套 SVG 的局部 ID 污染外层文档 ID 表；所有嵌套 SVG 又共享同一张 ID 表，缺少逐 viewport 的局部覆盖层。
+- 修正：
+  - 文档级 ID 收集保留 `foreignObject` 自身 ID，但不递归收集其 XHTML / nested SVG 子树。
+  - 每次 delegated nested SVG 渲染时，复制外层 ID 表，再按该 nested SVG 子树的文档顺序收集本地 ID；本地 ID 仅在本次嵌套 SVG 渲染期间覆盖外层映射。
+  - 该局部映射传入普通 SVG renderer，使 Gradient 及其他 ID 引用资源解析共享同一作用域边界。
+- [x] 隔离外层文档 ID 索引与 foreignObject 内嵌 SVG 局部 ID。
+- [x] 复用现有 `engine_viewport_test.go` 的局部遮蔽与兄弟隔离测试，不新增测试文件。
+- [ ] 执行目标测试及嵌套 SVG paint-server / use / clipPath / mask / filter ID 引用回归。
+- 状态：生产修复已提交 main；当前环境无法执行 Go 测试，验证待本地执行，不宣称通过。CI 结果忽略。
+- 提交：`a32ec9b6af4f64c9386d8c227c37b660f5cf5b61`。
+- 后续：检查 nested SVG 子树内部的 `<use>` 与资源引用是否需要跨 nested SVG 根节点继承外层定义；并补齐局部定义的引用链与同名非资源节点遮蔽行为。
+
