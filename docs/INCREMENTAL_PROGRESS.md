@@ -7553,3 +7553,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Only existing `pattern_test.go` was changed; no test files added and no production behavior loosened.
 - **Status:** diagnosis and fixture correction complete; local Go test execution and affine/bounds/offset cache regressions pending. No pass claimed. CI ignored.
 - **Next:** run `go test -run '^(TestContextualPatternCacheSeparatesAffineTargetTransforms|TestContextualPatternCacheSeparatesDifferentTargetBounds|TestContextualPatternRendersIntoOffsetDestinationSurface)$' -count=1 -timeout=60s -v .`, then run rotated/skewed target and contextual cache lifecycle tests.
+
+
+## L2575 — Initialize Pattern transform in target-bounds/CTM cache fixture (2026-12-23)
+
+- Failure: `TestContextualPatternCacheSeparatesTargetBoundsAndCTM` reported that the initial contextual tile could not be built.
+- Cause: the test manually constructed `svgPattern` without setting `transform`. A Go zero-value matrix is singular; it is not the SVG initial `patternTransform` value (identity). The tile content transform attempted to invert that zero matrix and correctly rejected it.
+- Fix: initialize the fixture with `transform: identity()`. Production singular-transform validation remains unchanged.
+- Commit: `c4f350a5c57435bbe673118d01364b74f88912eb` on `main`.
+- Only the existing `pattern_test.go` fixture changed; no new test file.
+- **Status:** root cause and fixture correction complete; local test execution and adjacent fixture regression review pending. No pass claimed. CI ignored.
+- **Next:** run `go test -run '^TestContextualPatternCacheSeparatesTargetBoundsAndCTM$' -count=1 -timeout=60s -v .`, then review manually constructed contextual Pattern fixtures for omitted SVG initial values.
