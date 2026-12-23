@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"compress/zlib"
 	"errors"
+	"encoding/xml"
 	"fmt"
 	"image"
 	"image/color"
@@ -2108,8 +2109,12 @@ func TestCustomPropertyFallbackDependencyCyclesAndEscapedVarTokens(t *testing.T)
 func TestCSSVarTokenBoundariesAndNestedCommaFallback(t *testing.T) {
 	render := func(style string) image.Image {
 		t.Helper()
+		var escapedStyle bytes.Buffer
+		if err := xml.EscapeText(&escapedStyle, []byte(style)); err != nil {
+			t.Fatalf("escape style attribute: %v", err)
+		}
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
-			<rect x="4" y="4" width="24" height="24" fill="red" style="` + style + `"/>
+			<rect x="4" y="4" width="24" height="24" fill="red" style="` + escapedStyle.String() + `"/>
 		</svg>`)
 		img, err := Render(src, Options{Width: 32, Height: 32})
 		if err != nil { t.Fatalf("Render(style=%q): %v", style, err) }
