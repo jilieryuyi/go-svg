@@ -1,3 +1,13 @@
+## L2571 — Match canonical namespace-qualified universal type selectors (2026-12-23)
+
+- **Failure reported:** `TestCSSNamespaceQualifiedUniversalTypeSelectors` failed for canonical matcher input `{*}\x00rect` against both an unnamespaced `rect` and `{urn:custom}rect`.
+- **Root cause:** `cssQualifiedNameEndWithinBudget` parsed source-form `{namespace}local` only. The compound matcher test also supplies the helper's canonical internal form `{namespace}\x00local`, so the qualified-name reader attempted to parse the NUL separator as the beginning of a CSS identifier and rejected it.
+- **Correction on main:** commits `9ee0d4d1939fbcc66ef8f3959e698dfc37821177` and `451013bdca2481fa118b2d765e36a1951d093c10` make the reader accept both source-form and canonical internal separators, charging the extra separator against the active traversal budget.
+- **Matching semantics:** the existing matcher logic for namespace wildcard `*` remains unchanged: it matches the local type name regardless of the node namespace. Explicit namespace matching and wildcard local names retain their previous behavior.
+- **Test organization:** the regression remains in `color_test.go`; no new test file.
+- **Status:** source correction committed; runtime verification pending. No test pass claimed.
+- **Next:** run `go test -run '^TestCSSNamespaceQualifiedUniversalTypeSelectors$' -count=1 -timeout=60s -v .`, followed by the adjacent namespace matching and selector specificity tests. CI ignored.
+
 ## L2570 — Correct namespace URL whitespace regression fixture (2026-12-23)
 
 - **Failure reported:** `TestCSSNamespacePreludeTokenizesQuotedAndURLValues` reported that an invalid unquoted URL containing whitespace had been accepted.
