@@ -496,7 +496,7 @@
 
 - 失败用例：`TestCompositeForeignGlyphMaskAppliesTransformClipAndOpacity`，报告 clipped glyph pixel 为 `color.RGBA{R:0x80,G:0x0,B:0x0,A:0x80}`，测试却要求 `R=255,A=128`。
 - 根因：测试把 `image.RGBA` 的像素值按未预乘 RGB 解释。Go 的 `color.RGBA` / `image.RGBA` 使用预乘 Alpha；不透明纯红经过 0.5 opacity 后，正确存储值为 `R=128,A=128`。现有 `blendCoverage` → `blend` 路径执行标准 source-over 预乘合成，实际输出符合约定。
-- 修正：将该断言的红色通道预期由 255 改为 128；保留 opacity、局部 clip、transform 和其他像素断言，不改生产合成算法，避免引入不符合 `image.RGBA` 契约的像素数据。
+- 修正：将两个可见裁剪行的红色通道预期均由 255 改为 128；保留 opacity、局部 clip、transform 和其他像素断言，不改生产合成算法，避免引入不符合 `image.RGBA` 契约的像素数据。
 - 测试组织：仅修改 `engine_viewport_test.go` 既有 foreign glyph 测试，不新增测试文件。
 - [x] 核对 glyph 局部坐标到设备像素中心的逆变换与 clip 半开边界。
 - [x] 核对 opacity=0.5 下的预乘 Alpha 存储结果。
