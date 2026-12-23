@@ -12388,10 +12388,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				return nil
 			}
 			if bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
-				// SVG 2 §8.10: objectBoundingBox effects are ignored when
-				// the target geometry has no width or no height. The target
-				// itself (including any visible stroke) must still render.
-				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+				// A zero-area geometric reference box cannot define the
+				// objectBoundingBox coordinate system. Fail this clipped
+				// rendering closed instead of bypassing the clip and painting
+				// stroke-expanded pixels from a degenerate line or shape.
+				return nil
 			}
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
