@@ -1,3 +1,11 @@
+## L2553 — Subnormal arc tangent oracle signed-chord correction (2026-12-23)
+
+- Updated the existing subnormal tangent test in `marker_test.go` (no new test file). Commit `746678b733e69b0d5a1032c12a1a3e818ba4bba0`.
+- The fixture's start/end coordinates encode a negative ellipse-space half-chord on both axes, but the independent expected-value calculation used positive ratios. This selected the opposite ellipse center and produced tangents exactly reversed (`dot=-1`) for all flag combinations.
+- Corrected the expected-value oracle to use the signed chord. The production `arcEndpointTangents` implementation was not modified.
+- **One test to run:** `go test -run '^TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle$' -count=1 -timeout=60s -v .`.
+- **Status:** committed, awaiting user execution; not marked passed. CI ignored.
+
 ## L2552 — Eccentric arc tangent test fixture correction (2026-12-23)
 
 - Updated the existing L495 section in `marker_test.go` (no new test file). Commit `50b9b32e84570e1823cad98b2bffa374b36a746d`.
