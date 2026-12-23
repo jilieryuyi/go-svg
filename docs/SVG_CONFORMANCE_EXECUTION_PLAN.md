@@ -2589,3 +2589,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run TestDrawSVGImageMeetRotatedViewportDoesNotPaintBoundingBoxCorners locally.
 - [ ] Run adjacent rotated image meet/slice, transformed overflow clip, and ancestor clipPath intersections.
 - Status: transform/source sampling diagnosis 100%; assertion correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. No production renderer change. CI ignored.
+
+
+## DEV-458 — Non-uniform transform fractional ancestor clip samples (2026-12-23)
+
+- [x] Reclassify row y=1 samples as fractional top-edge coverage: the transformed clip begins at a fractional y coordinate, so these pixels cannot be required opaque.
+- [x] Reclassify x=2,y=1 as a fractional left/top corner intersection rather than fully transparent.
+- [x] Keep [3,2], [4,2], [5,2] as fully covered red interior samples; retain clearly outside samples [7,2], [4,0], [4,3].
+- [x] Assert partial red coverage at [2,1], [3,1], [4,1], [5,1], [6,2].
+- [ ] Run focused test and neighboring fractional clip/viewport intersection tests locally.
+- Status: geometric sample classification and test update committed 100%; local execution 0%; acceptance pending. No production renderer change. CI ignored.
