@@ -4554,3 +4554,14 @@ CI is fully ignored and is not a validation gate.
 - **验收：** 重新执行 `go test ./... -count=1 -timeout 300s`；本轮环境尚未运行 Go 工具链，待用户侧验证。CI 按要求忽略。
 - **提交：** `2d64ac6a44afa0616c320b7fb32e8657209bf106`（main）。
 - **完成度：** 根因定位 100%；格式修复 100%；本地 go test 0%；整体 75%。
+
+
+## DEV-338 — CSS functional-selector maximum-depth evaluation budget
+
+- **问题：** `TestCSSFunctionalSelectorNestingDepthBoundaryAndRecovery` 在恰好 `maxCSSNestingDepth` 层的 `:is()` 嵌套上匹配失败。
+- **根因：** 解析/匹配每一层功能伪类时，`parseCSSPseudoAtWithinBudget` 都需要扫描剩余嵌套参数；但顶层 selector wrapper 只给整个递归过程固定 10,000 字节预算。合法的 256 层嵌套因此因重复扫描累计耗尽预算，尽管深度本身仍在协议实现上限内。
+- **修复：** 新增 `newCSSSelectorEvaluationBudget`，根据 selector 长度和 `maxCSSNestingDepth` 为重复的有界扫描提供预算，并设置 1,000,000 的硬上限；`matchCSSSelectorWithin` 和 `cssSpecificity` 共用该策略。保留 `maxCSSNestingDepth` 的硬深度校验，超过深度仍然拒绝。
+- **测试：** 复用 `paint_test.go` 中现有 `TestCSSFunctionalSelectorNestingDepthBoundaryAndRecovery`，覆盖最大深度匹配、specificity、超深拒绝及后续规则恢复；未新增测试文件。
+- **验收：** `go test -run '^TestCSSFunctionalSelectorNestingDepthBoundaryAndRecovery$' -count=1 -timeout=60s -v .`；本轮环境未执行 Go 测试，待用户侧复测。CI 忽略。
+- **提交：** `349b953a7410f5a592ac645ea4cee78a538a548a`（main）。
+- **完成度：** 根因定位 100%；预算策略实现 100%；现有回归用例复用 100%；本地 Go 验证 0%；整体 80%。
