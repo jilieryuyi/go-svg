@@ -12805,9 +12805,16 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		for yy:=region.Min.Y;yy<region.Max.Y;yy++ {for xx:=region.Min.X;xx<region.Max.X;xx++ {i:=layer.PixOffset(xx,yy);mi:=maskLayer.PixOffset(xx,yy);a:=uint32(maskLayer.Pix[mi+3]);layer.Pix[i]=uint8(uint32(layer.Pix[i])*a/255);layer.Pix[i+1]=uint8(uint32(layer.Pix[i+1])*a/255);layer.Pix[i+2]=uint8(uint32(layer.Pix[i+2])*a/255);layer.Pix[i+3]=uint8(uint32(layer.Pix[i+3])*a/255);srcA:=layer.Pix[i+3];if srcA==0{continue};src:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(srcA))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(srcA))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(srcA))),A:srcA};blend(dst,xx,yy,src)}}
 		return nil
 	}
-	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {		ref:=svgNodeCSSURLReference(n, filterRaw)
+	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {
+		ref:=svgNodeCSSURLReference(n, filterRaw)
 		if ref=="" { return fmt.Errorf("%w: filter reference",ErrUnsupportedElement) }
-		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref,parentTransform)
+		// A URL fragment resolves through the final document ID map. If the
+		// winning ID belongs to a non-filter element (or no element), the
+		// filter resource is unavailable and the referencing graphics element
+		// is rendered normally; never resurrect an earlier duplicate ID.
+		if target := ids[ref]; target != nil && target.name == "filter" {
+			return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref,parentTransform)
+		}
 	}
 	if n.name=="g" || n.name=="svg" || n.name=="use" || n.name=="a" || n.name=="switch" {
 		groupStyle:=styleForWithBudget(n,parent,budget)
