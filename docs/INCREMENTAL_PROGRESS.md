@@ -7233,3 +7233,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Production commit:** `b2c99ef3070146f22242f53a325e7f3d3e9ad079`.
 - **Validation:** Source syntax inspected after correction; Go test execution still pending. CI ignored.
 - **Status:** Compile-blocking source correction committed; full-suite verification pending.
+
+
+## L2567 — CSS namespace at-keyword ASCII case folding (2026-12-23)
+
+- Fixed case-sensitive recognition of @namespace in both CSS comment-boundary preservation and namespace-prelude parsing. Known @namespace, @import, and @charset at-keywords now use ASCII case-insensitive comparison and require a CSS name-token boundary.
+- The boundary check also treats non-ASCII name bytes as identifier continuations, so a token such as @namespaceé is not mistaken for the @namespace at-keyword.
+- Added a mixed-case @NaMeSpAcE / @NAMESPACE regression with comments between the at-keyword, prefix, and URI in the existing engine_viewport_test.go TestCSSAtRuleCommentPreludes; no test file added.
+- Production commit: e2012594134d4b3ad77a5b4d25e5533d84a60ec5; test commit: 52fa321a74ffee991710ef2bc60b7544cd38a7fc.
+- Focused validation: go test -run '^(TestCSSAtRuleCommentPreludes|TestCSSAtRuleAndNamespacePreludeDelimiterValidation)$' -count=1 -timeout=60s -v . — not run. This environment cannot resolve github.com for a local checkout, so no Go test pass is claimed. CI ignored.
+- Protocol coverage percentage and accepted-clause count unchanged pending local execution and broader normative audit.
+- Status: implementation 100%; regression authored 100%; runtime verification pending; overall 85%.
