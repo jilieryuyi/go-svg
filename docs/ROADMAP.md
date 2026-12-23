@@ -4441,3 +4441,11 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Production commit: `16015cbcc6b6789ed8ae64694e230865602f085e`.
 - Pending focused validation: `go test . -run '^TestCSSAnonymousNestedLayersRemainDistinctAcrossStylesheets$' -count=1 -timeout=60s -v`.
 - Status: implementation committed; runtime validation pending; protocol coverage unchanged. CI ignored.
+
+
+## DEV-333 — Reject mismatched CSS at-rule prelude delimiters (2026-12-23)
+
+- `skipCSSAtRule` now remembers mismatched closing delimiters as a malformed prelude instead of clearing parser state and later accepting the at-rule. It still skips the malformed at-rule block and returns the following stylesheet text for recovery.
+- Production commit: `9ac60936198104fb015658b5eb7bc082b927b798`.
+- Focused validation pending: `go test . -run '^TestCSSAtRuleAndNamespacePreludeDelimiterValidation$' -count=1 -timeout=60s -v`.
+- Status: implementation committed; runtime validation pending; protocol coverage unchanged. CI ignored.
