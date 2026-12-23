@@ -17594,3 +17594,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Adjusted the existing `use_test.go` fixture for `TestUseContextStrokePatternTransformUsesPatternCoordinateFrame`: the horizontal 1-unit stroke center moves from y=1 to y=1.5, aligning the expected opaque sample row y=1 with the pixel center. The prior y=1 center produced 50% coverage at that row, matching the reported alpha 128; assertions are unchanged.
 - Commit: `0b57ea68d48481bf61f6a38705e1ef6a3cafb1e6`. No new test file and no production code change.
 - Runtime validation pending. Nested Use + PatternTransform and affine Filter/Mask/ClipPath parity remain open. This test fixture adjustment does not earn SVG protocol coverage credit until verified.
+
+## DEV-215 — Reconcile contextual stroke Pattern failure evidence
+
+- Current `main` already contains the DEV-214 fixture adjustment (`use_test.go` y=1.5). The newly supplied alpha-128 failure is consistent with the pre-adjustment geometry and may be stale; it is not sufficient evidence that the current test fails.
+- Traced the existing contextual stroke sampling path across `path.go`, `paint.go`, and `engine.go`. No proven production defect was isolated; avoid speculative changes to stroke CTM or opacity handling.
+- Validation required: focused post-commit run of `TestUseContextStrokePatternTransformUsesPatternCoordinateFrame`. The affine Use effect failure still requires complete stage-bound logs from `TestNonCommutingAffineUseIsolatesNestedSVGEffects`; nested Use + PatternTransform remains separately open.
+- No Go tests executed in this environment. No protocol coverage credit; CI ignored.
