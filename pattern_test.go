@@ -9135,9 +9135,13 @@ func TestContextualPatternRendersIntoOffsetDestinationSurface(t *testing.T) {
 			"x": "0", "y": "0", "width": "0.25", "height": "1", "fill": "red",
 		},
 	}}}
-	root := &svgNode{name: "svg", children: []*svgNode{
-		{name: "defs", children: []*svgNode{patternNode}},
-	}}
+	defs := &svgNode{name: "defs", children: []*svgNode{patternNode}}
+	root := &svgNode{name: "svg", children: []*svgNode{defs}}
+	// Keep the parent chain consistent with a parsed SVG tree. Pattern CSS
+	// transform and inherited-style resolution walk these links.
+	defs.parent = root
+	patternNode.parent = defs
+	patternNode.children[0].parent = patternNode
 	ids := map[string]*svgNode{"offset-context": patternNode}
 	patterns, releasePatterns := buildPatterns(root, nil, ids, budget)
 	if releasePatterns != nil {
