@@ -5415,9 +5415,6 @@ func cssFlatClassSpecificityWithinBudget(selector string, budget *int) (classes 
 		start := i
 		end, valid := cssIdentifierEnd(selector, i)
 		if !valid || !cssIdentifierStartsValid(selector[start:end]) { return 0, false, false }
-		cost := end - start
-		if cost > remaining { *budget = 0; return 0, true, false }
-		remaining -= cost
 		if _, valid := decodeCSSIdentifierWithinBudget(selector[start:end], &remaining); !valid {
 			*budget = remaining
 			return 0, true, false
