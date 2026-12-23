@@ -7563,7 +7563,13 @@ func TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip(t *testing.T)
 	if inside.R < 200 || inside.G > 60 || inside.B > 70 || inside.A < 240 {
 		t.Errorf("nested viewBox interior pixel = %#v, want opaque red", inside)
 	}
-	for _, point := range [][2]int{{1, 3}, {2, 3}, {7, 3}, {4, 1}, {4, 5}} {
+	// Pixel [2,3] intersects the transformed ancestor clip's fractional
+	// left edge (device x=2.375), so it must retain partial red coverage.
+	edge := color.NRGBAModel.Convert(img.At(2, 3)).(color.NRGBA)
+	if edge.R < 200 || edge.G > 60 || edge.B > 70 || edge.A == 0 || edge.A >= 255 {
+		t.Errorf("fractional ancestor clip edge pixel [2 3] = %#v, want partially covered red", edge)
+	}
+	for _, point := range [][2]int{{1, 3}, {7, 3}, {4, 1}, {4, 5}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("outside effective origin/viewport clip pixel %v = %#v, want transparent", point, got)
