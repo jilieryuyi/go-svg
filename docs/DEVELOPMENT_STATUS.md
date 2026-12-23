@@ -2110,3 +2110,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Root cause: the default primitive float region reused the unshifted input region for `feOffset`. The bilinear sampler could compute the fractional destination edge, but the output surface had already been clipped to the old bounds.
 - Changed the default `feOffset` primitive region to translate the input float bounds by the transformed dx/dy before applying the existing filter-region clip. Explicit primitive subregions remain unchanged. Only `filter.go` was modified; no new test file.
 - Commit: `575303e5ef8106e350111cee8ab6a2332778293a`. Awaiting the user's focused test result; not marked PASS. CI ignored completely.
+
+## DEV-314 — Nested Background render-error cleanup fixture
+- **Issue:** The previous fixture used a negative rectangle width as an injected render error. Current SVG geometry handling correctly treats negative rectangle dimensions as non-rendering geometry, so the test observed nil error.
+- **Change:** Replaced the invalid negative-size rectangle with a valid-size rectangle carrying a malformed transform. This injects a genuine child-render failure after the nested Background capture path begins, without changing production SVG geometry semantics.
+- **Files:** Existing `background_test.go` only; no new test file and no production renderer changes.
+- **Commit:** `fa17718c4e3acf1a124cdf901a3f20066292c368`.
+- **Status:** Code updated; focused test pending user confirmation. Parent-surface preservation and zero temporary-pixel leak assertions remain intact.
+- **CI:** Ignored completely.
