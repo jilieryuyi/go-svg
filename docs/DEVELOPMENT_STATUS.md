@@ -2264,3 +2264,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Progress:** Test coordinate-space correction committed; focused runtime validation pending.
 - **Status:** Not yet verified by focused test; do not report PASS until confirmed.
 - **CI:** Ignored completely.
+
+
+## DEV-331 — Fractional root viewport coverage in ClipPath regression
+- **Failure:** `TestFractionalClipBoundsAtPixelCenterEdges` observed the unclipped green sibling at alpha 143, below the assertion's 200 threshold.
+- **Cause:** Root `viewBox` begins at (0.25, 0.25), shifting content by -0.25. The sibling rectangle at (7,7) extends beyond the resulting viewport edge at 7.75 on both axes, leaving 0.75×0.75 = 9/16 pixel coverage (143 alpha). This is root viewport clipping, not leakage from the red element's ClipPath.
+- **Fix:** The existing sibling assertion now requires green visibility and alpha 143, documenting the expected 9/16 coverage. No renderer change and no new test file.
+- **Test commit:** `1160d7b7191fbee5a599316b4c60cd6a59732f94`.
+- **Plan commit:** `23671d6c7ba575d98ac888c5482d5a250a22510f`.
+- **Progress:** Test fixture expectation committed; focused runtime validation pending.
+- **Status:** Not yet verified by focused test; do not report PASS until confirmed.
+- **CI:** Ignored completely.
