@@ -3489,3 +3489,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **验证：** 尚未执行本地 Go 测试；目标用例及 foreignObject 样式回归待运行。CI 忽略。
 - **状态：** 根因分析 100%；测试夹具修正 100%；本地验证 0%。
 - **下一步：** 运行目标测试，并回归 XHTML 空白文本、inline formatting 与 foreign namespace 属性隔离用例。
+
+
+## DEV-516 — Nested SVG foreignObject error classification (2026-12-24)
+
+- **Failure:** `TestForeignObjectLayoutKeepsNestedSVGExplicitlyUnsupported` received a plain validation error instead of an error matching `ErrUnsupportedElement`.
+- **Fix:** `foreignNestedSVGFixedViewport` now wraps invalid/missing SVG source-node identity with `ErrUnsupportedElement`; valid source nodes retain existing viewport dimension validation.
+- **Tests:** existing focused regression retained; no new test file. Focused and adjacent Go tests have not been executed in this environment.
+- **Progress:** diagnosis 100%; implementation 100%; local verification 0%. CI ignored.

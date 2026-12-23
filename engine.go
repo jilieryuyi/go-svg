@@ -1309,7 +1309,7 @@ const maxForeignObjectPaintItems = 2*maxForeignObjectLayoutNodes + maxForeignObj
 // sizing are deferred until their containing-block negotiation is modeled.
 func foreignNestedSVGFixedViewport(node *svgNode) (float64, float64, error) {
 	if node == nil || node.name != "svg" || node.namespaceURI != svgNamespaceURI {
-		return 0, 0, errors.New("nested foreignObject SVG viewport requires an SVG node")
+		return 0, 0, fmt.Errorf("%w: nested foreignObject SVG viewport requires an SVG node", ErrUnsupportedElement)
 	}
 	widthRaw, widthOK := node.attrs["width"]
 	heightRaw, heightOK := node.attrs["height"]

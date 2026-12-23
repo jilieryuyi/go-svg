@@ -5315,3 +5315,15 @@ CI is fully ignored and is not a validation gate.
 - **Commit:** `51fed73e2081773890873a0b3a1ab1fc8ddf2dda`.
 - **Acceptance:** focused style-isolation and related foreignObject whitespace/inline-formatting regressions pending local execution. CI ignored.
 - **Progress:** diagnosis 100%; fixture correction 100%; local verification 0%.
+
+
+## DEV-516 — Classify invalid nested SVG layout sources as unsupported (2026-12-24)
+
+- **Failure:** `TestForeignObjectLayoutKeepsNestedSVGExplicitlyUnsupported`.
+- **Root cause:** a `foreignLayoutNestedSVG` node without a valid SVG source reached `foreignNestedSVGFixedViewport`, which returned a plain error. Callers could not classify this deliberately unsupported layout path with `errors.Is(err, ErrUnsupportedElement)`.
+- **Change:** wrap nil, wrong-name, and wrong-namespace nested SVG source failures with `ErrUnsupportedElement`. Valid SVG sources still undergo the existing explicit fixed-width/height checks; invalid-dimension and complexity errors are unchanged.
+- [x] Trace nested SVG viewport validation and existing error contracts.
+- [x] Correct the source-node error classification; reuse the existing regression test and add no test file.
+- [ ] Run the focused test and nested SVG / foreignObject layout regressions.
+- **Status:** diagnosis 100%; production change 100%; Go execution unavailable in this environment (verification 0%). CI ignored.
+- **Next:** audit namespace, explicit viewport sizing, and unsupported-capability error classification for SVG elements inside foreignObject.

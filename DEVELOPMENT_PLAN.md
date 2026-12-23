@@ -1886,3 +1886,15 @@
 - 状态：测试修正已提交 main；本环境无法运行 Go 测试，目标用例与回归待本地验证。CI 结果忽略。
 - 测试提交：`7e15b96687d92e7f24942e16b87b2b49567f8467`。
 - 后续：继续梳理 8 位滤镜中间表面造成的颜色精度边界；若实际 SVG 输出需要更高精度，再单独设计高精度中间表面，不通过扭曲颜色传递函数补偿量化误差。
+
+
+### DEV-516：统一 nested SVG foreignObject 布局错误分类（2026-12-24）
+
+- 失败用例：`TestForeignObjectLayoutKeepsNestedSVGExplicitlyUnsupported`。
+- 根因：布局树中的 `foreignLayoutNestedSVG` 节点缺少有效 SVG 源节点时，`foreignNestedSVGFixedViewport` 返回普通错误；调用方因此无法通过 `errors.Is(err, ErrUnsupportedElement)` 识别该能力明确不支持。
+- 修正：将 nil、错误元素名或错误命名空间的 nested SVG 源节点统一包装为 `ErrUnsupportedElement`。正向解析到的 SVG 节点仍继续执行显式固定宽高校验；无效尺寸及复杂度错误语义不变。
+- [x] 定位 nested SVG viewport 验证入口及现有错误分类。
+- [x] 修正无效源节点的错误包装，复用现有测试，不新增测试文件。
+- [ ] 执行目标测试及 nested SVG / foreignObject 布局回归。
+- 状态：根因分析 100%；生产修正 100%；本环境未执行 Go 测试，验证 0%。CI 结果忽略。
+- 后续：继续检查 foreignObject 中 SVG 元素的 namespace、显式 viewport 尺寸与不支持能力的错误分类一致性。
