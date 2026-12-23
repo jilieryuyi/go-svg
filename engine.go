@@ -14110,15 +14110,20 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				}
 			}
 			instanceGradients := gradients
-			if svgDocumentNeedsGradientResolution(n, budget) {
-				if shadowGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
-					target, gradientViewportWidth, gradientViewportHeight, gradientTemplateFallbackNodes(target, ids, useContext.customPropertyFallback), ids, target, useContext,
-				); len(shadowGradients) > 0 {
-					applyGradientSVGVersion(shadowGradients, budget.svgVersion)
-					instanceGradients = make(map[string]*svgGradient, len(gradients)+len(shadowGradients))
-					for gradientID, gradient := range gradients { instanceGradients[gradientID] = gradient }
-					for gradientID, gradient := range shadowGradients { instanceGradients[gradientID] = gradient }
-				}
+			// Do not gate shadow-tree Gradient resolution on the document-wide
+			// paint-server usage cache. A Use instance can reference a subtree
+			// whose template stops depend on this particular host's currentColor
+			// or custom properties; reusing the document cache silently paints
+			// those stops with the template's original (often initial black)
+			// style. Resolve the referenced subtree in this instance context and
+			// let the resolver return an empty map when it contains no gradients.
+			if shadowGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
+				target, gradientViewportWidth, gradientViewportHeight, gradientTemplateFallbackNodes(target, ids, useContext.customPropertyFallback), ids, target, useContext,
+			); len(shadowGradients) > 0 {
+				applyGradientSVGVersion(shadowGradients, budget.svgVersion)
+				instanceGradients = make(map[string]*svgGradient, len(gradients)+len(shadowGradients))
+				for gradientID, gradient := range gradients { instanceGradients[gradientID] = gradient }
+				for gradientID, gradient := range shadowGradients { instanceGradients[gradientID] = gradient }
 			}
 			err := renderWithSVGReferenceStack(useStack, id, func() error {
 				return renderNode(dst, instance, useContext, useMatrix, instanceGradients, patterns, ids, useStack, clipStack, budget)
