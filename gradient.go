@@ -135,7 +135,6 @@ func gradientInterpolatedColorFromRGBA(rgba [4]float64) color.NRGBA64 {
 		probeValue := [3]uint8{converted.R, converted.G, converted.B}[channel]
 		if probeValue == want {
 			switch channel { case 0: result.R = candidate; case 1: result.G = candidate; case 2: result.B = candidate }
-		} else {
 		}
 	}
 	return result
