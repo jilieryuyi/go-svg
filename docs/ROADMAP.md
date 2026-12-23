@@ -4771,3 +4771,8 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 ## L2607 — DEV-456 vertical meet sample-row correction (2026-12-23)
 - Corrected meet sampling to global rows y=3,4, both within the rendered content bounds [1,5). This restores meaningful YMin/YMid/YMax band classification; slice samples remain unchanged.
 - No production renderer change or new test file. Focused/adjacent local Go tests pending; CI ignored.
+
+
+## L2608 — DEV-457 rotated meet color classification (2026-12-23)
+- Corrected rotated source-color samples: [5,3] belongs to the blue source half after the 90-degree transform, not the red half. Kept [5,2] red and asserted [5,3]/[5,4] blue; bounding-box corner transparency checks remain.
+- No production renderer change or new test file. Focused and adjacent local Go tests pending; CI ignored.
