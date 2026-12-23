@@ -14088,13 +14088,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			contextUserTransform := contextFrameTransform
 			if instance.name == "svg" {
 				// A referenced symbol/svg establishes a new user coordinate
-				// system. Context paint userSpaceOnUse coordinates are expressed
-				// in that instance viewport (the viewBox when present), so its
-				// viewport mapping must be part of the paint CTM as well as the
-				// geometry bounds. renderNodeContent applies this mapping after
-				// the element transform; mirror that exact order here.
+				// system. userSpaceOnUse context paints must include its viewport
+				// mapping. Keep the objectBoundingBox frame separate: contextBounds
+				// is already expressed after viewport mapping, so applying that
+				// mapping again to its object box would scale it twice.
 				physicalWidth, physicalHeight := nestedSVGViewportSizeInParent(instance,
 					parentViewportWidth, parentViewportHeight, s.fontSize,
 					rootComputedFontSizeWithBudget(n, budget), s.xHeight)
@@ -14104,7 +14104,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 					rootComputedFontSizeWithBudget(n, budget),
 					svgViewportOriginX(budget), svgViewportOriginY(budget), s.xHeight)
 				if viewportErr != nil { return viewportErr }
-				contextFrameTransform, transformErr = multiplyFiniteMatrices(contextFrameTransform, viewportTransform)
+				contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, viewportTransform)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			}
 			if s.fillPaintContext {
@@ -14115,7 +14115,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				// drops that transform and misplaces userSpaceOnUse Pattern tiles.
 				useContext.contextFillBounds = s.fillPaintBounds
 				useContext.contextFillTransform = s.fillPaintTransform
-				useContext.contextFillUserTransform = contextFrameTransform
+				useContext.contextFillUserTransform = contextUserTransform
 			} else {
 				// A context paint server is evaluated in the context element's
 				// user coordinate system. The referenced instance's own transform
@@ -14130,7 +14130,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if s.strokePaintContext {
 				useContext.contextStrokeBounds = s.strokePaintBounds
 				useContext.contextStrokeTransform = s.strokePaintTransform
-				useContext.contextStrokeUserTransform = contextFrameTransform
+				useContext.contextStrokeUserTransform = contextUserTransform
 			} else {
 				useContext.contextStrokeBounds = contextBounds
 				useContext.contextStrokeTransform = contextFrameTransform
