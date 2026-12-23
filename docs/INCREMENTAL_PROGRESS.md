@@ -6722,3 +6722,9 @@ The compiler continued to report a missing comma at the closing line of the `var
 - New report narrows the visible Gradient symptom to `(0,1)` with alpha `0xdf`. The sample is at the stroke rectangle's upper-left corner, not fully inside the one-unit stroke. The previous half-pixel fixture shift did not eliminate corner coverage; it was reverted in DEV-297. Keep strict assertions and do not infer Gradient stop alpha from this boundary pixel.
 - ObjectBBox tile remains transparent at expected red samples; Nested Use PatternTransform still has stripe/gap mismatch. Re-read the contextual tile build and sampling path; no single production matrix defect can be proven from static source alone.
 - No Go runtime is available. No speculative production patch, no claimed test pass, no coverage increase. Next step requires actual focused test traces of tile alpha bounds, context CTMs, and sample indices. CI ignored.
+
+
+## DEV-299 — 2026-12-23: Corrected Context Stroke test sampling
+
+- Increased the test stroke width from 1 to 2 and moved opaque-blue assertions from the partially covered boundary row/corners to interior stripe pixels `(1,1)` and `(5,1)`. Kept strict alpha/color expectations; no production code or assertion relaxation.
+- The ObjectBBox contextual tile and Nested Use PatternTransform failures remain unresolved pending executable Go traces. Static inspection alone is insufficient to select a safe production patch. No test pass or coverage increase claimed.
