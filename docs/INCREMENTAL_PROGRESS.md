@@ -1,3 +1,4 @@
+- **Follow-up correction:** commit `7e1aadd0d1592ff6bec6d01fecea0afdc558cbed` keeps two coordinate frames distinct: objectBoundingBox retains the geometry frame (already viewport-mapped bounds), while userSpaceOnUse receives the additional symbol/SVG viewport mapping. This prevents double-scaling objectBoundingBox context paints.
 ## L2545 — Symbol viewport mapping in context paint (2026-12-23)
 
 - **Implemented:** commit `d2144b4628b4b1be3e13ee2ae6e3b109b62590ad`. Context Paint user-space sampling now includes the referenced symbol/SVG viewport transform, not just the `<use>` host transform. This is required when a symbol viewBox maps to a differently sized viewport (for example 10×10 → 20×10 with `preserveAspectRatio="none"`).
