@@ -2406,3 +2406,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Remote `paint.go` declares the local `bounds` variable in `contextualSVGPaint.colorAt`; remote `pattern.go` exposes variadic `contextualTile(...contextStyles ...*svgStyle)`, so the reported two-argument calls compile against current remote source.
 - The reported build diagnostics therefore do not match the current remote source snapshot. No speculative source edit was made. The local checkout must be fast-forwarded / checked for uncommitted divergence before interpreting another test failure.
 - Focused test remains blocked and unverified; CI ignored.
+
+## DEV-344 update — 2026-12-23
+
+- Recorded the exact expected circle radius and the asymmetric bounds result: minX is correct while minY is clamped to zero.
+- Audited percentage geometry resolution in `nodeGeometryBoundsWithViewport` and the circle/ellipse bounds branch; both read viewport dimensions and use the shared circle-radius resolver.
+- The current evidence does not isolate whether the negative Y is lost in circle bounds, child transform/union, or root viewport bounds handling. No production change was made without identifying the first incorrect stage.
+- Focused test remains failing per user-provided output; no local run claimed; CI ignored.
