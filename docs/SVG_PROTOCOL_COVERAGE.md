@@ -17738,3 +17738,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - `pushBackgroundSnapshot` now treats an unavailable nearest `enable-background: new` owner as a hard boundary and returns without allocation or changing the active frame.
 - The behavior is intended to preserve Background input isolation and prevent ancestor fallback. It is not counted as verified conformance until the focused regression passes in the user's environment.
 - Implementation commit: `c5a3bcb1e33cc1006e8081b091d9b9244c3c94b7`. Coverage percentage/accepted clauses unchanged. CI ignored.
+
+
+## DEV-330 — Bilinear sampler invalid input transparency
+
+- Empty source bounds and NaN sample coordinates now return the same concrete transparent sentinel (`color.RGBA{}`) as nearest-neighbor sampling.
+- The prior `color.RGBA64{}` had identical zero channels but a different dynamic interface type, so direct `color.Color` equality failed. This focused correction is not counted as verified until the regression passes.
+- Implementation commit: `c2bdd1bc5837d114e4262285af848a0f869f0bc9`. Coverage percentage/accepted clauses unchanged. CI ignored.
