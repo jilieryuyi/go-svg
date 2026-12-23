@@ -16433,7 +16433,10 @@ func TestThreeLevelFeImageOuterStageFailureRestoresCompletedNestedScopesForRetry
 		{name: "feImage", attrs: map[string]string{
 			"href": "#middle-target", "x": "0", "y": "0", "width": "2", "height": "2",
 		}},
-		{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+		// The final primitive must consume the preceding feImage result.
+		// An input-independent feFlood would make the complete nested chain
+		// unreachable in the filter dependency graph and would never execute.
+		{name: "feBlend", attrs: map[string]string{"mode": "multiply"}},
 	}}
 	innerTarget := &svgNode{name: "rect", attrs: map[string]string{
 		"width": "2", "height": "2", "fill": "lime", "filter": "url(#inner)",
