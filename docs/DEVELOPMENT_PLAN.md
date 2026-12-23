@@ -3356,3 +3356,16 @@ CI is fully ignored and is not a validation gate.
 - **判断：** 同一编译诊断再次出现，与已核验的远端 main 源码不一致。优先排查本地工作区未拉取最新 main、实际测试目录/模块不是该仓库当前 main，或本地文件未保存；不应重复改动同一处生产代码来掩盖版本不同步。
 - **下一步：** 在报错目录执行 `git fetch origin && git switch main && git pull --ff-only origin main`，再检查 `git rev-parse HEAD` 与 `pattern.go` import。若仍失败，提供 `git rev-parse HEAD`、`git status --short`、`Get-Content .\\pattern.go -TotalCount 12` 以及 `$PWD` 输出。
 - **状态：** 远端 main 的 fmt 修复已核实；本次重复报错尚未在远端复现，等待本地版本信息。未运行 Go 测试；不查询 CI。
+
+### DEV-279：复核 2,144 项失败中的嵌套 Pattern 与非交换仿射 Use 回归（2026-12-23）
+
+- **用户最新结果：** 全量 go test ./... -count=1 -v -timeout 300s 报告 2,144 个失败。明确列出的三项仍为 TestUseContextFillPatternResolvesHrefDerivedNestedPattern、TestNestedUseContextFillPatternComposesPatternAndUseTransforms、TestNonCommutingAffineUseMatchesDirectNestedSVGEffects。
+- **Pattern 现象：** href 派生的嵌套 Pattern 在预期透明的间隙仍采到蓝色；嵌套 Use + PatternTransform 场景中，预期红色条纹缺失且间隙出现红色。两者都涉及 Pattern 内容坐标、tile raster 坐标、context-fill 捕获的 userSpace CTM 和最终 device sample 坐标之间的转换。
+- **静态审查：** 已回读 pattern.go 的 contentTransformForTile、contentUserTransformForTile、contextualTile、sampleWithBounds，以及 paint.go 的 contextualSVGPaint.colorAt 和 engine.go 的 fillShape / nested Use 上下文构造。现有实现明确分离 paintUserTransform 与 paintUserSampleTransform；但用户最新像素结果证明这组映射仍未通过运行验收。不能再把 DEV-275 的矩阵组合视为已修复。
+- **Affine 现象：** direct 分支有半透明/不透明红色像素，Use 分支对应区域透明。现有 TestNonCommutingAffineUseIsolatesNestedSVGEffects 已包含 4 个 viewport 变体 × 7 个 Filter/Mask/ClipPath 组合，并会输出 direct/use nonzero bounds 与去除单个效果后的 stage bounds。当前用户截取未包含该诊断子测试输出，因此尚不能确定首个失效阶段。
+- **本轮决策：** 不凭全量失败摘要盲改 Pattern 矩阵，也不改变 Filter/Mask/ClipPath 矩阵乘法顺序；不放宽像素断言，不新增测试文件。当前执行环境不能联网克隆仓库，也没有本地 Go checkout，故未执行聚焦测试或全量测试。
+- **下一步必须取得的最小运行证据：**
+  1. go test . -run '^(TestUseContextFillPatternResolvesHrefDerivedNestedPattern|TestNestedUseContextFillPatternComposesPatternAndUseTransforms)$' -count=1 -v -timeout 2m
+  2. go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m
+  请保留完整输出，尤其 Affine 子测试中的 nonzero bounds 与 stage ... bounds。
+- **验收状态：** 三项回归仍失败；Pattern 双坐标映射待重新定位，Affine 首个分歧阶段待诊断。SVG 1.1 协议覆盖目标继续推进；CI 不查询、不作为阻断条件。
