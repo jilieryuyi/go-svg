@@ -141,7 +141,7 @@ func TestDrawSVGImagePreserveAspectRatioHorizontalAlignment(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
-			n := &svgNode{attrs: map[string]string{
+			n := &svgNode{name: "image", attrs: map[string]string{
 				"href": embeddedPNG(t),
 				"width": "4",
 				"height": "2",
@@ -166,7 +166,7 @@ func TestDrawSVGImagePreserveAspectRatioHorizontalAlignment(t *testing.T) {
 
 func TestDrawSVGImagePreserveAspectRatioNoneStretchesToViewport(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
-	n := &svgNode{attrs: map[string]string{
+	n := &svgNode{name: "image", attrs: map[string]string{
 		"href": embeddedPNG(t),
 		"width": "4",
 		"height": "2",
@@ -195,7 +195,7 @@ func TestDrawSVGImagePreserveAspectRatioVerticalAlignment(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dst := image.NewRGBA(image.Rect(0, 0, 2, 4))
-			n := &svgNode{attrs: map[string]string{
+			n := &svgNode{name: "image", attrs: map[string]string{
 				"href": embeddedPNG(t),
 				"width": "2",
 				"height": "4",
