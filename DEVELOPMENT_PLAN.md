@@ -1106,3 +1106,16 @@
 - [ ] 在用户同步当前 main 的工作树中执行目标测试。
 - [ ] 执行 preserveAlpha + 非方形 kernel + target/divisor 邻近回归。
 - 状态：远端源码核查 100%；数学推导 100%；测试断言审查 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。本轮未运行 Go 测试。CI 按用户要求忽略。
+
+
+### DEV-443 修正 fractional vertical kernelUnitLength 测试基向量（2026-12-23）
+
+- 用户反馈 `TestConvolveMatrixWithUnitLengthInterpolatesFractionalAxisSteps/fractional_vertical_step` 运行失败：实际 R=20，期望 R=35；水平子测试通过。
+- 根因在测试夹具而非生产实现：`convolveMatrixRGBAWithUnitLength` 将 X 轴步长读取为 `stepX.a/stepX.b`，将 Y 轴步长读取为 `stepY.c/stepY.d`，这是两个独立向量基底的约定。垂直子测试却把 1.5 写入 `stepY.b`（即仿射矩阵的第二行第一列），实际 Y 轴步长 `stepY.d` 仍为 0，故采样停留在原像素并得到 20。
+- 将垂直步长夹具改为 `matrix{c: 0, d: 1.5}`，明确将 1.5 放入 Y 基向量的 d 分量。此时目标像素 y=-2 加偏移 1.5，落在 y=-1 与 y=0 两像素之间，通道值 30 与 40 双线性插值为 35，与测试预期一致。
+- 生产代码保持不变；仅修改既有 `filter_test.go`，没有新增测试文件。
+- [x] 核对卷积采样中 stepX/stepY 两个独立基向量的分量约定。
+- [x] 对照水平子测试已正确使用 stepX.a=1.5。
+- [x] 将垂直子测试修正为 stepY.d=1.5。
+- [ ] 本地重跑目标测试及相关 kernelUnitLength 回归。
+- 状态：失败原因定位 100%；夹具修正 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。本轮未执行 Go 测试。CI 按用户要求忽略。
