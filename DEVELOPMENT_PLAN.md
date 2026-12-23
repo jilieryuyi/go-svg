@@ -2015,3 +2015,15 @@
 - 提交：`51e7f334815a36a46d97a5f6c80569aad98017d8`。
 - 后续：追查 XHTML/SVG integration-point 的属性级联为何未让根 transform 进入通用 `nodeTransformWithContext` 校验，避免只在 delegate 边界重复校验。
 
+### DEV-526：foreignObject 混合内容在嵌套命名空间中保持顺序（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent`。XHTML 容器中的 `before<svg>…</svg>after` 被构建为三个子节点，但中间节点未被识别为 `foreignLayoutNestedSVG`，导致文本 / 嵌套 SVG / 文本的有序布局计划失效。
+- 修正：XML 解析阶段不再只依赖单层父节点的 `preserveMixedContent` 标志；当新节点创建时，若当前开放元素栈中存在 SVG `foreignObject` 祖先，则显式恢复混合内容保留标志。这样在 XHTML 命名空间及 nested SVG integration point 之间切换时，后续字符数据仍按原始顺序写入 `content`。
+- 变更范围：仅调整 XML 节点混合内容保留状态；不改变 DOM children、命名空间身份或 nested SVG delegate 的 namespace promotion。
+- [x] 基于开放元素栈恢复 foreignObject fragment 的混合内容状态。
+- [x] 沿用现有 `engine_viewport_test.go` 混合内容与 nested SVG 布局测试，不新增测试文件。
+- [ ] 执行目标测试及 foreignObject 普通文本、inline wrapper、nested SVG namespace / paint-order 回归。
+- 状态：生产修复已提交 main；当前环境无法执行 Go 测试，验证待本地执行，不宣称通过。CI 结果忽略。
+- 提交：`9e00cfbc7d5dbec25202bfbc8c443a4fd6c2f973`。
+- 后续：检查 `svgNode.content` 与 `svgNode.children` 在 foreignObject / nested SVG / foreignObject 递归场景中的一致性，并验证 whitespace collapsing 不会误吞 SVG 替换内容前后的 inline text。
+
