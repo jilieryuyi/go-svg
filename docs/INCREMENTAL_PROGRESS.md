@@ -1,3 +1,11 @@
+## L2556 — Non-finite arc geometry rejection fixture (2026-12-23)
+
+- Updated `path_parser_test.go`; commit `8cb15295e640ba99349516129ddd4be9035fcfd8`.
+- The former `1e308` radii were finite and described valid geometry; the failure was caused by the test expecting an invalid-geometry error where the tessellator instead hit its legitimate sample budget.
+- Replaced the X radius with `math.Inf(1)` so the test actually verifies rejection of non-finite geometry. No production code changed and no test file was added.
+- **One test to run:** `go test -run '^TestArcToPointsRejectsNonFiniteGeometry$' -count=1 -timeout=60s -v .`.
+- **Status:** committed, awaiting user execution; not marked passed. CI ignored.
+
 ## L2555 — Extreme-eccentricity arc bounds sampling test (2026-12-23)
 
 - Updated `path_parser_test.go` only; commit `ebaff23160c79530609fa7badc03da001e996b21`.
