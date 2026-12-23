@@ -4623,3 +4623,18 @@ CI is fully ignored and is not a validation gate.
 - **测试：** 复用 `gradient_test.go` 中现有级联回归测试，无新增测试文件。
 - **提交：** `0b22cbf36793ed102ecb37835648fe62c99a4b4d`。
 - **验证：** 本轮未执行 Go 测试；CI 忽略。诊断 100%，实现 100%，本地测试 0%，整体 75%。
+
+
+### DEV-369：CSS namespace selector escaped pipe 与 local-name 解码
+
+- **状态：** 生产修复与回归用例已提交；本地 Go 定向验证待执行。
+- **用户失败：** `TestCSSNamespaceResolverPreservesEscapedPipeAndLocalNames`：escaped pipe selector 被拒绝；escaped namespaced local name 保留了原始转义文本且多输出了 prefix；specificity parser 拒绝 escaped pipe class identifier。
+- **根因：**
+  1. 回归测试使用 Go raw string，却写入双反斜杠，实际 CSS token 是“转义反斜杠 + 未转义 pipe”，并非 escaped pipe；已修正为单反斜杠的 CSS escaped identifier。
+  2. namespace resolver 在扫描到 `prefix|local` 时，prefix 已经写入输出 builder；改写只追加 `{URI}local`，未移除已输出的 prefix，导致结果形如 `s{URI}rect`。
+- **修复：** 在追加 expanded-name 前，从输出 builder 尾部移除已扫描的 prefix；保留 namespace separator 解析、CSS identifier escape 解码和原有预算约束。escaped pipe 由现有 identifier escape 消费路径完整跳过，不作为 namespace separator。
+- **测试组织：** 修正并复用 `color_test.go` 中原有用例，不新增测试文件；覆盖 class identifier escaped pipe、escaped namespaced local name 以及 specificity。
+- **提交：** engine `00aa9c8b666c60542eda7b83b839f982217d044c`；测试 `27e03a3efab808ce4e9cb5c386e153644d866706`。
+- **验收命令：** `go test -run '^TestCSSNamespaceResolverPreservesEscapedPipeAndLocalNames$' -count=1 -timeout=60s -v .`；随后 `go test -run 'CSS(Namespace|Selector|Specificity)' -count=1 -timeout=60s .`。
+- **完成度：** 失败定位 100%；修复实现 100%；回归用例 100%；本地运行验证 0%；整体 80%。未运行测试，不声称通过；不更新 SVG 协议覆盖率。
+- **CI：** 按用户要求完全忽略，不查询、不等待、不引用 CI 结果。
