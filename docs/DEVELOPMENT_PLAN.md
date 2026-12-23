@@ -4532,3 +4532,15 @@ CI is fully ignored and is not a validation gate.
 - Extended the same TestCSSAtRuleCommentPreludes subtest with negative assertions for @namespaceé and @namespace-extra.
 - Follow-up commits: production 61f4b4f85bb601568cefbcb9e387ec58c6c0a8eb; test bcbe5540b757c9cc4cb686fa838d3e6da202e7f6.
 - Runtime verification remains pending; protocol coverage counts unchanged; CI ignored.
+
+
+## DEV-336 — Restore `<use>` viewport-origin capture scope
+
+- **问题：** 用户反馈 `go test ./...` 编译失败：engine.go:12031 的 parentViewportOriginX/Y 声明未使用，而 engine.go:14319 使用处未定义。
+- **根因：** 保存 viewport origin 的局部变量被放在 `renderNode` 的 clip-path / objectBoundingBox 分支中，但它们真正用于稍后的 `<use>` 实例渲染闭包；两个代码路径属于不同词法作用域。
+- **修复：** 从 clip-path 分支移除错误声明；在 `<use>` 分支捕获 `budget.viewportOriginX/Y` 的位置，与 `parentViewportWidth/Height` 一起保存，供 `pushViewport` 在实例渲染期间恢复完整父 viewport frame。
+- **语义保护：** 不删除恢复逻辑、不更改 viewport origin 的值来源，也不改变嵌套 SVG 的坐标计算；仅将捕获移至正确作用域。
+- **验收：** 用户提供的 `go test ./...` 错误作为复现基线；修复后需重新执行 `go test ./...`，并回归 nested `<use>`、nested `<svg>`、viewport origin / viewBox 及 paint-server percentage resolution 测试。
+- **提交：** `a65d6c4279820669ec5055d373e44181a3bda136`（main）。
+- **完成度：** 根因定位 100%；作用域修复 100%；源码引用审查 100%（只剩 use 分支声明和对应闭包使用）；本地 Go 测试执行 0%；整体 80%。
+- **CI：** 按用户要求忽略。
