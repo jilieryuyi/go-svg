@@ -17660,3 +17660,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Corrected the rotated Context Stroke test fixture so the asserted pixel is fully covered by the stroke (stroke-width 2 rather than 1 at the x=8 centerline). This prevents geometric half-pixel coverage from being misclassified as a Pattern opacity failure.
 - This is a test geometry correction, not a renderer conformance fix. ObjectBoundingBox Pattern mixed-unit content and Nested Use PatternTransform composition remain open; no SVG protocol coverage increase is claimed pending executable tests.
+
+
+## DEV-303 — Context paint / Pattern transform audit
+
+- Rotated Context Stroke test sampling now uses width 3 so the asserted pixel column is wholly covered; pending execution.
+- ObjectBoundingBox tile with userSpace content and Nested Use + PatternTransform remain failing/open. Matrix-flow audit completed at source level only; no conformance improvement or coverage increase is claimed.
