@@ -6975,3 +6975,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - The reported alpha-128 pixels in the two direct/nested stroke tests are consistent with sampling half-covered stroke boundaries (unit stroke centered on integer y, sampled at pixel-row center y+0.5). Keep this geometric issue separate from the Pattern context propagation fix.
 - No source/test code changed in this diagnostic increment. No Go tests executed here; no PASS claim and no SVG coverage credit. CI ignored.
 - **Next implementation slice:** add host context to contextual Pattern tile rendering and its cache key, then run `TestUseContextStrokePatternContentResolvesContextFill` first; continue with the two direct/nested Context Stroke Pattern tests individually.
+
+
+## L2551 — 2026-12-23: Confirm Pattern context-paint root cause
+
+- Live main source confirms \`styleFor\` stores context-fill/context-stroke as paint refs plus a captured context frame; \`resolveSVGPaint\` wraps a referenced Pattern in \`contextualSVGPaint\`.
+- \`patternSVGPaint.colorAt\` drops the context-style information and invokes only \`sampleWithBounds\`. Further, \`buildPatternTile\` does not classify a same-units Pattern with context-fill/context-stroke descendants as contextual, so it can be rasterized once at definition time before a \`<use>\` host exists. This is the direct cause of Pattern content context paints becoming transparent.
+- Implementation design: add context-paint descendant detection to Pattern contextualization; propagate both host fill and stroke paints and their frames into the contextual tile's base style; make cache identity include the context paint references/frames (or conservatively prevent unsafe cross-context cache hits). Keep Paint Server objects and coordinate frames intact.
+- The direct/nested stroke alpha≈128 reports are geometrically consistent with sampling the half-covered edge of a one-unit stroke centered at integer y. Adjust those fixtures to sample fully covered stroke interior rather than weakening renderer antialiasing.
+- No source/test code changed in this diagnostic increment. No Go tests executed here; no PASS claim and no SVG coverage credit. CI ignored.
+- **Next implementation slice:** context-paint Pattern classification + host context propagation/cache identity; validate \`TestUseContextStrokePatternContentResolvesContextFill\` individually first.
