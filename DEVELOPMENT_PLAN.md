@@ -647,3 +647,18 @@
 - [ ] 本地执行 `TestConditionalProcessingAppliesOutsideSwitch`。
 - [ ] 回归 `TestSystemLanguageMatchesPreferredLanguagePrefix`、`TestSystemLanguageRejectsMalformedAndReversePrefixTags`、root SVG 条件处理及 switch 子项选择。
 - 状态：根因定位 100%；测试输入修正 100%；本地执行 0%；相关回归 0%；整体 50%。当前工具环境未运行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-403 排查 context-stroke 自定义属性回退颜色的半透明像素（2026-12-23）
+
+- 失败用例：`TestContextStrokeCustomPropertyPreservesWrongTypePaintServerFallback`，像素 (1,2) 的反预乘读数为 `color.NRGBA{R:0x65,G:0x43,B:0x21,A:0x80}`，期望同 RGB 且 Alpha=255。
+- 输入特征：`<use>` 通过 `style="--paint: url(#not-a-gradient) #654321; stroke: var(--paint)"` 设置 context stroke；被引用图形通过 `stroke="context-stroke"` 消费它。引用目标是 rect 而非 gradient，paint-server fallback 应回退到指定纯色。
+- 对照：同文件 `TestContextStrokePreservesWrongTypePaintServerFallback` 使用 presentation attribute 设置相同错误类型 paint server 和 fallback，且同样采样 (1,2)，预期不透明。两个测试几何一致，差异集中在自定义属性级联/上下文 paint 传递链。
+- 已核对：`styleForWithBudget` 的 stroke 级联在解析 `url(...) fallback` 后保存 `strokeRef` 与 fallback color；`<use>` 分支将 host stroke/color ref 复制到 contextStroke，再把上下文 paint frame 传给实例。尚未定位 Alpha 从 255 变为 128 的具体环节。
+- 当前判断：不能仅凭像素值将其归因于普通几何抗锯齿，因为同几何、同采样点的非自定义属性对照测试定义为不透明；也不能直接放宽测试预期。需要继续追踪自定义属性解析后的 computed stroke、contextStroke 快照、contextual paint sampling 与最终 stroke opacity/coverage。
+- [x] 获取失败用例及同文件 presentation-attribute 对照用例。
+- [x] 核对 stroke paint cascade 与 `<use>` contextStroke 赋值路径。
+- [ ] 定位 Alpha=128 的首次产生位置，区分颜色 Alpha、stroke-opacity、group opacity 和 coverage。
+- [ ] 修复生产逻辑或在证明 oracle 错误后修正测试，并在 `context_paint_test.go` 内补充必要边界断言。
+- [ ] 本地执行目标测试及 presentation-attribute/custom-property 两项对照回归。
+- 状态：问题复现信息整理 100%；路径静态检查 60%；根因定位 0%；代码修复 0%；本地执行 0%；整体 25%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
