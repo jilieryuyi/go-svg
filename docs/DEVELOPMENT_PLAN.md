@@ -4329,3 +4329,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestCSSAttributeSelectorFlagParsing$' -count=1 -timeout=60s -v .`。
 - **完成度：** 失败归类 100%；路径审查 60%；诊断日志 100%；根因定位 20%；生产修复 0%；整体 30%。
 - **CI：** 完全忽略。
+
+
+### DEV-362：CSS 属性选择器精确边界扫描预算
+
+- **状态：** 生产修复已提交；等待用户定向验证。
+- **失败用例：** `TestCSSAttributeSelectorScanBudget` 使用 `budget=len(raw)` 扫描合法属性选择器，边界识别成功但预算被扣至 0；测试要求成功后仍保留预算。
+- **根因：** `cssAttributeSelectorEndWithinBudget` 在检查当前字节前先扣预算，连闭合的 `]` 边界哨兵也作为 payload 字节扣费。该哨兵用于确认扫描结束，不应计入属性内容扫描成本。
+- **修复：** 在未处于字符串引号内时，先识别闭合 `]` 并成功返回，再扣除普通内容字节预算。引号内的 `]` 仍按字符串内容正常计费；转义字节仍按原逻辑扣费。开括号仍计费。
+- **测试组织：** 保留 `gradient_test.go` 中既有精确预算边界测试，无新增测试文件。
+- **验收命令：** `go test -run '^TestCSSAttributeSelectorScanBudget$' -count=1 -timeout=60s -v .`；随后运行 `go test -run 'CSS(Attribute|Namespace|Selector)' -count=1 -timeout=60s .`。
+- **完成度：** 根因定位 100%；生产修复 100%；既有边界断言覆盖 100%；用户定向验证待执行；整体 85%。
+- **CI：** 完全忽略。
