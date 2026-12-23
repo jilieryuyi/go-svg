@@ -7937,6 +7937,12 @@ func TestCSSAtRuleCommentPreludes(t *testing.T) {
 		if !strings.Contains(remaining, ".shape") {
 			t.Errorf("remaining stylesheet = %q, want qualified rule", remaining)
 		}
+		if cssHasAtKeyword("@namespaceé", "@namespace") {
+			t.Error("non-ASCII name continuation was treated as an at-keyword boundary")
+		}
+		if cssHasAtKeyword("@namespace-extra", "@namespace") {
+			t.Error("hyphenated name continuation was treated as an at-keyword boundary")
+		}
 	})
 
 	t.Run("malformed namespace does not hide later declaration", func(t *testing.T) {
