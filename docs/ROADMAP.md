@@ -4718,3 +4718,11 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 代码提交：`08ba234e14087b3835d54279f5a60895523d7301`，直接提交 main；复用现有 `TestClipPathMixedChildAndResourceCyclesTerminate`，未新增测试文件。
 - 验证状态：未在当前环境实际执行 Go 测试，不能标记目标用例通过；CI 结果按项目约定忽略。
 - 后续验收：重跑两个子用例，并回归纯 child cycle、纯 resource cycle、混合多层循环及非循环嵌套 clipPath，确保 fail-closed 只作用于活动剪切几何中的循环依赖。
+
+### 2026-12-23（续）：修正混合 use/ClipPath 深度边界测试 XML
+
+- 失败用例：`TestClipPathMixedUseReferenceDepthBoundary` 的两个子测试都在 XML 解析阶段失败，错误为属性引号内出现未转义的 `<`，因此尚未触达引用深度检查逻辑。
+- 根因：测试构造器生成 `<clipPath id="cN)><use ...>`，把属性结束引号误写成右括号，导致后续 `<use` 被解析器当成属性值内容。
+- 修正：将构造字符串改为 `<clipPath id="cN"><use ...>`，只修复测试 fixture 的 XML 语法，不改引用深度实现。这样 exact combined limit 与 one-pair-beyond 两个断言才会真正覆盖交替 use/ClipPath 深度预算。
+- 代码提交：`59ce44115f0a0f0eda8b6fb772242b4d68eda87c`，直接提交 main；复用原测试，无新增测试文件。
+- 验证状态：未在当前环境实际执行 Go 测试；修复后仍需运行目标用例，确认精确边界接受、超限一对被拒绝为 `ErrDocumentTooComplex`。CI 结果按项目约定忽略。
