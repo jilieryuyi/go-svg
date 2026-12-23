@@ -230,7 +230,7 @@ func TestDrawSVGImagePreserveAspectRatioSliceCropsSourceCenter(t *testing.T) {
 	}
 	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
 	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
-	n := &svgNode{attrs: map[string]string{
+	n := &svgNode{name: "image", attrs: map[string]string{
 		"href": uri, "width": "4", "height": "2",
 		"preserveAspectRatio": "xMidYMid slice",
 	}}
@@ -258,7 +258,7 @@ func TestDrawSVGImagePreserveAspectRatioSliceCropsSourceCenter(t *testing.T) {
 
 func TestDrawSVGImagePreserveAspectRatioSliceCoversViewport(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
-	n := &svgNode{attrs: map[string]string{
+	n := &svgNode{name: "image", attrs: map[string]string{
 		"href": embeddedPNG(t),
 		"width": "4",
 		"height": "2",
@@ -779,7 +779,7 @@ func TestDrawSVGImageNoneIgnoresMeetOrSlice(t *testing.T) {
 	render := func(value string) *image.RGBA {
 		t.Helper()
 		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
-		n := &svgNode{attrs: map[string]string{
+		n := &svgNode{name: "image", attrs: map[string]string{
 			"href": embeddedPNG(t),
 			"width": "4",
 			"height": "2",
@@ -1781,7 +1781,7 @@ func TestDrawSVGImageNineAlignmentsMeetAndSlicePixels(t *testing.T) {
 		for _, mode := range []string{"meet", "slice"} {
 			t.Run(alignment.name+"/"+mode, func(t *testing.T) {
 				dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
-				node := &svgNode{attrs: map[string]string{"href": href, "width": "4", "height": "4", "preserveAspectRatio": alignment.value+" "+mode}}
+				node := &svgNode{name: "image", attrs: map[string]string{"href": href, "width": "4", "height": "4", "preserveAspectRatio": alignment.value+" "+mode}}
 				if err := drawSVGImage(dst, node, identity(), 1, &temporarySurfaceBudget{}); err != nil { t.Fatalf("drawSVGImage() error = %v", err) }
 				if mode == "meet" {
 					for y := 0; y < 4; y++ {
