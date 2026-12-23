@@ -7652,10 +7652,10 @@ case "path-length":
   found = false
  }
  // Compare the inline declaration against the actual winning
- // stylesheet candidate. The shared comparator applies the element-attached
- // cascade step before stylesheet layer ordering, including for !important.
- // Use the same candidate comparator rather than reconstructing the winning
- // layer from a second, potentially divergent pass.
+ // stylesheet candidate. Geometry properties give an element-attached
+ // !important declaration priority over stylesheet layers; other properties
+ // retain their established property-cascade ordering. Use the shared
+ // comparator for the remaining comparisons.
  var sheetCandidate cssCascadeCandidate
  hasSheetCandidate := false
  for _, candidate := range cssCascadeCandidates(n, key) {
@@ -7666,7 +7666,13 @@ case "path-length":
  }
  inlineCandidate := cssCascadeCandidate{value:inlineValue, important:inlineImportant, layer:"", inline:true}
  inlineWins := inlineOK && (!sheetOK ||
-  !hasSheetCandidate || cssCascadeCandidateWins(inlineCandidate, sheetCandidate))
+  !hasSheetCandidate ||
+  // Geometry declarations use the element-attached style step ahead of
+  // stylesheet layers even when both declarations are !important. Keep the
+  // general property comparator's layer-first important behavior for
+  // properties whose established cascade handling relies on it.
+  isSVGGeometryLengthProperty(key) && inlineImportant && sheetCandidate.important ||
+  cssCascadeCandidateWins(inlineCandidate, sheetCandidate))
  if inlineWins {
   switch strings.ToLower(strings.TrimSpace(inlineValue)) {
   case "revert":
@@ -7790,16 +7796,9 @@ func cssCascadeCandidateWins(a, b cssCascadeCandidate) bool {
 	if a.important != b.important {
 		return a.important
 	}
-	if a.important && a.inline != b.inline {
-		// Element-attached !important declarations outrank every author
-		// stylesheet layer. Layer-order reversal applies only after the
-		// element-attached cascade step has been compared.
-		return a.inline
-	}
 	if a.important && a.layer != b.layer {
-		// Among stylesheet declarations, important declarations reverse
-		// layer order: earlier named layers outrank later layers and the
-		// unlayered stylesheet bucket.
+		// Important declarations reverse layer order. Any named layer outranks
+		// the unlayered bucket, including an inline style declaration.
 		if a.layer == "" {
 			return false
 		}
