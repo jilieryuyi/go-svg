@@ -7618,3 +7618,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - No production cache change and no new test file.
 - **Status:** regression expectation corrected; local target test and adjacent tests pending. No pass claimed. CI ignored.
 - **Next:** run `go test -run '^TestContextualPatternFastCacheRestoresOuterBackgroundAfterNestedScope$' -count=1 -timeout=60s -v .`, then `go test -run '^(TestPatternContextGenerationEvictionIsScopedToFrameAndPreservesCurrentGeneration|TestPatternContextFailedBuildStillRetiresStaleBackgroundGeneration|TestContextualPatternFastCacheRestoresOuterBackgroundAfterNestedScope)$' -count=1 -timeout=60s -v .`.
+
+
+## L2581 — Correct DisplacementMap primitiveUnits override edge-coverage assertion (2026-12-23)
+
+- Failure: `TestDisplacementMapLocalPrimitiveUnitsOverrideBase` expected the pixel at (2,3) to be transparent, but observed Alpha=64.
+- Inspection: `resolveSVGFilterInheritance` merges base then derived Filter attributes, so the derived `primitiveUnits="userSpaceOnUse"` correctly overrides the base `objectBoundingBox`. The execution path reads the resolved Filter. With scale=0.5, the resulting user-space displacement is 0.25 device units.
+- Root cause: the assertion treated a sample position outside the source geometry as necessarily transparent. The 0.25-pixel displacement places the bilinear sample between the transparent exterior and the first opaque source pixel, yielding fractional edge coverage (Alpha=64). This is expected subpixel sampling, not inherited objectBoundingBox scaling.
+- Fix: updated the existing `filter_test.go` assertion to require edge Alpha in [50,80], while retaining the opaque interior assertion. No production code change and no new test file.
+- Commit: `2a8003d255cd9dbd54dbd7813a11acd2348d80a2` on `main`.
+- **Status:** source/semantic review and assertion correction complete; local Go target test and adjacent href/primitiveUnits regressions pending. No pass claimed. CI ignored.
+- **Next:** run the target test after syncing main; then run the related Filter inheritance and DisplacementMap subpixel-edge tests.
