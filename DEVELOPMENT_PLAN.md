@@ -2003,3 +2003,15 @@
 - 提交：`688dc7c27f0e730528cf0fbb95a484b12f96c971`。
 - 后续：核查嵌套 SVG 的渐变/Pattern viewport map 与最终 ID shadowing 的一致性，并继续覆盖错误资源引用的 fallback、无 fallback 和后续兄弟资源隔离。
 
+### DEV-525：foreignObject 嵌套 SVG 根 transform 错误必须中止渲染（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGInvalidTransformAbortsRender`。XHTML `foreignObject` 中的嵌套 SVG 根元素带有非法 `transform="rotate(not-a-number)"`，Render 却返回 nil，且可能提交前序绘制结果。
+- 修正：在 XHTML→SVG integration-point delegate 交接处，直接校验嵌套 SVG 根节点保留的 XML `transform` 属性；解析失败时包装为 `ErrUnsupportedTransform` 并在分配/合成嵌套绘制 surface 前返回。正常 SVG 渲染仍沿用既有 transform cascade 与矩阵路径。
+- 回归：复用 `engine_viewport_test.go` 中的事务性失败测试，要求错误可由 `errors.Is` 识别，且返回图像为 nil。
+- [x] 在 nested SVG delegate 边界增加根 transform 的严格语法校验。
+- [x] 错误发生在 nested staging surface 分配之前。
+- [ ] 执行目标测试及 foreignObject nested SVG 有效 transform / namespace / rollback 回归。
+- 状态：生产修复已提交 main；当前环境无法执行 Go 测试，运行验证待本地执行，不宣称通过。CI 结果忽略。
+- 提交：`51e7f334815a36a46d97a5f6c80569aad98017d8`。
+- 后续：追查 XHTML/SVG integration-point 的属性级联为何未让根 transform 进入通用 `nodeTransformWithContext` 校验，避免只在 delegate 边界重复校验。
+
