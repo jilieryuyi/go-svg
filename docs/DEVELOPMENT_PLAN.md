@@ -5097,3 +5097,14 @@ CI is fully ignored and is not a validation gate.
 
 
 - Assertion refinement after reviewing the passing `meet` subtest: its selected x=2 sample is fully inside the ancestor clip and must remain opaque. The test now expects opaque red for `meet`, and partial red only for `slice`/`none`, whose selected x=0 sample straddles x=0.2. Follow-up test commit: `93c0001851a532780e5619ffcf3d508e3b2e8cd8`.
+
+
+## DEV-475 — Zero-dimension image short-circuit fixture (2026-12-24)
+
+- Failure: `TestDrawSVGImageZeroDimensionsSkipImageDecoding` returned the external-reference error for all zero-width/zero-height cases.
+- Root cause: the test constructed a bare `svgNode` with attributes but omitted `name`. SVG geometry resolution intentionally checks the host element; without `name: "image"`, the width/height presentation attributes are inapplicable and resolve as absent/auto, so decoding proceeds. Real parsed `<image>` nodes always carry their element name.
+- Fix: set `name: "image"` in the existing test fixture. Production code is unchanged; retain all three zero-dimension cases and the zero temporary-budget assertion.
+- Test commit: `0ee7a66378ac1d13fdb8f1ee44d520e964930138`.
+- Go test execution unavailable in this environment; no passing result is claimed. CI results remain ignored.
+- **Progress:** root-cause analysis 100%; fixture correction 100%; static review pending; focused test execution 0%; increment overall 70%.
+- **Next:** run the focused test locally and inspect nearby direct `drawSVGImage` tests for other incomplete node fixtures that omit the host element name.
