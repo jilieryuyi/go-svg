@@ -1629,3 +1629,18 @@
 - 状态：生产代码已提交；本地 Go 测试执行 0%；本轮无法运行目标测试，不宣称通过。CI 运行结果忽略。
 - 提交：`da855e869b8fb4787cb0e452616ef24323208f1e`。
 - 下一步：先执行目标测试和相邻 feImage viewport 回归；若通过，再检查嵌套 SVG 引用时 viewport origin 与 filterRes raster 坐标的组合。
+
+
+
+### DEV-493 验证 feImage 被引用嵌套 SVG 的 transform 与 placement 组合（2026-12-24）
+
+- 目标用例：`TestFeImageReferencedNestedSVGTransformComposesWithPlacement`。
+- 当前阻塞：用户本地编译错误显示 `paint.go` 中 contextual paint 的 bounds 局部变量缺失，且 `background_test.go` 仍按两参数调用 `contextualTile`；远程 `main` 对应源码已经包含 `bounds := p.bounds`，并且 `contextualTile` 使用可选样式参数（`contextStyles ...*svgStyle`）。这说明本次测试实际运行在落后于远程 main 的本地工作树，编译器尚未执行目标测试。
+- 远程 main 当前已包含 DEV-492 的 feImage SVG/symbol 中性 g 容器入口；目标测试检查引用 SVG 自身 `transform="translate(1 0)"` 与 feImage 的 x/y/width/height placement 是否共同生效。
+- [x] 核对目标测试夹具、预期像素及 feImage clone/render 入口。
+- [x] 核对嵌套 SVG transform 与 viewport mapping 的执行顺序：先应用元素 transform，再组合嵌套 viewport 的 x/y 与 viewBox mapping。
+- [ ] 将本地工作树同步到远程 `main` 最新提交 `7138f6e1d38b144ae09e15aa12f13c3fc7444c44`。
+- [ ] 在同步后的源码上执行目标测试；只有得到实际像素差异后再修改生产代码。
+- [ ] 回归 feImage nested SVG overflow 默认裁剪、overflow visible、百分比 viewport、viewBox meet/slice/none。
+- 状态：远程源码检查完成；目标测试尚未执行；本轮没有对 transform 行为作未经测试的生产修改。CI 忽略。
+- 下一步：同步本地 main 后重跑目标测试。若仍失败，记录实际像素与预期的差异，再追踪 transform 矩阵和 nested viewport 的组合，不以改测试预期代替修复。
