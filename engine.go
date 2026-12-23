@@ -485,6 +485,11 @@ type svgNode struct {
 	// instantiated reference nodes without inheriting presentation properties
 	// from their unrelated source-document ancestors.
 	styleInheritanceBoundary bool
+	// suppressClipPath is set only on the temporary clone used to paint a
+	// target's unclipped source graphic before applying its computed clipPath.
+	// It prevents the same stylesheet declaration from being re-applied to
+	// that clone; descendant clip paths remain active.
+	suppressClipPath bool
 	effectiveBaseURI string
 	documentBaseURI string
 	namespaceURI string
@@ -12263,7 +12268,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		!conditionalProcessingMatches(n, budget.preferredLanguages) { return nil }
 	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
 	if svgNodeDisplayNone(n, parent) { return nil }
-	raw,_:=styleProperty(n,"clip-path")
+	raw := ""
+	if !n.suppressClipPath {
+		raw, _ = styleProperty(n, "clip-path")
+	}
 	// CSS custom properties are substituted at computed-value time. An invalid
 	// substitution makes this non-inherited property compute to its initial none.
 	if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0); valid {
@@ -12382,6 +12390,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// Render the target without reapplying its own clip-path. Descendant
 		// clip paths remain active, and a recursive reference still fails closed.
 		clone:=*n
+		// The target layer must contain the target's unclipped paint. Removing
+		// only an authored attribute/style declaration is insufficient: the
+		// winning clip-path may come from a stylesheet and would be re-applied
+		// to this clone, intersecting the clip mask with itself (or another
+		// lower-priority clip). Suppress only the clone root; descendants keep
+		// their own computed clipping.
+		clone.suppressClipPath = true
 		clone.attrs=make(map[string]string,len(n.attrs))
 		for key,value:=range n.attrs { if key!="clip-path" { clone.attrs[key]=value } }
 		if style,ok:=clone.attrs["style"];ok {
