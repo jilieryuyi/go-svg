@@ -1,3 +1,10 @@
+## L2543 — Fix context-paint user-space frame for nested Use (2026-12-23)
+
+- **Implemented:** `engine.go` commit `ff02e7901b83583456393fcb452d7645f787252d`. Context-fill/context-stroke userSpaceOnUse paints now sample in `useMatrix`, the referencing `<use>` element's user coordinate system. Referenced target transforms and symbol/svg viewBox transforms no longer incorrectly shift/scale the context paint server. The separate objectBoundingBox frame (`contextBounds` + `contextFrameTransform`) is preserved.
+- **Regression coverage:** existing `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` exercises the nested scale + outer translation + transformed Pattern and preserves both painted stripe and transparent gap assertions.
+- **Not yet verified:** local Go tests could not be run here. Do not mark the regression as passing until `go test . -run '^TestNestedUseContextFillPatternComposesPatternAndUseTransforms$' -count=1 -v` succeeds.
+- **Still in progress:** direct nested SVG vs transformed symbol/use Filter + Mask + ClipPath parity (`TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects`, `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`). Next isolate Filter, Mask and ClipPath independently, then test pairwise composition; retain pixel-parity assertions.
+
 ## L2542 — Stale report reconciliation and transformed Symbol effects (2026-12-23)
 
 - **Verified against live main:** the absolute viewport test uses `[14,5]`, not the reported `[15,5]`; the encoded-fragment test accepts green channel `>=120`, matching CSS/SVG `green = #008000` (128). These failures are stale relative to the current test file and should be rerun after updating the checkout.
