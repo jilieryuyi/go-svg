@@ -2498,3 +2498,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] User runs `go test . -run '^TestCSSAtRuleAndNamespacePreludeDelimiterValidation$' -count=1 -timeout=60s -v` and returns complete output.
 - [ ] If it passes, continue with the next single CSS parser regression; otherwise inspect the exact delimiter recovery case.
 - Status: implementation committed; runtime validation pending; protocol coverage unchanged. CI ignored.
+
+
+## DEV-334 — CSS namespace prelude comments and tokenization (2026-12-23)
+
+- [x] Trace missing namespace registrations to comment removal joining `@namespace`, prefix, and URI tokens.
+- [x] Preserve separators only for namespace-prelude grammar boundaries while retaining comment concatenation inside ordinary identifiers.
+- [x] Commit on `main`: `baa0d95937fd8fdd7b5edea91bd991d0fd6343e9`.
+- [ ] User runs `go test . -run '^TestCSSAtRuleCommentPreludes$' -count=1 -timeout=60s -v` and returns complete output.
+- [ ] If it passes, continue with the next single CSS parser regression; otherwise refine namespace comment-boundary detection.
+- Status: implementation committed; runtime validation pending; coverage percentage unchanged. CI ignored.
