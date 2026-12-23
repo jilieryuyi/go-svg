@@ -4941,3 +4941,11 @@ CI is fully ignored and is not a validation gate.
 - 提交：测试 `2a8003d255cd9dbd54dbd7813a11acd2348d80a2`，直接提交 `main`。
 - 状态：源码继承链与采样语义核对 100%；根因确认 100%；测试断言修正 100%；本地 Go 目标测试及相邻 Filter href/primitiveUnits 回归 0%；整体 65%。不宣称测试通过。CI 完全忽略。
 - 下一步：本地同步 main 后运行目标用例；再回归派生 Filter 覆盖/继承 primitiveUnits、userSpaceOnUse 与 objectBoundingBox 两类单位，以及 DisplacementMap 亚像素边缘采样。
+
+
+## DEV-439 — 修正负 scale 位移测试夹具（2026-12-23）
+- 用户报告的测试命令未进入测试阶段，构建错误来自旧工作区：当前远程 main 的 `paint.go` 已在 `colorAt` 中定义局部 `bounds`；`pattern.go` 的 `contextualTile` 使用 variadic 可选上下文样式，旧式两参数调用仍兼容；当前 `background_test.go` 的相关调用均已同步。
+- 对当前 main 中的负 scale 测试进行静态核查，发现测试夹具自身把 alpha 通道作为 y 位移通道（值 255），导致 y 方向也产生 -1 像素位移，样本落到 3×1 源图之外；这与测试只想验证 x 方向负 scale 反向位移的意图冲突。
+- 修正既有 `filter_test.go` 测试夹具：扩展为 3×3；源图各行保持相同颜色梯度；位移图设置 G=128 并选择绿色作为近似中性 y 通道；只验证中心点的 x 方向反向位移。未改生产算法，未新增测试文件。
+- 当前分支：`main`。本地 Go 测试未运行；CI 忽略，不宣称通过。下一步同步最新 main 并执行目标用例及 DisplacementMap 邻近回归。
+- **状态：** 远程源码/测试静态核查 100%；错误夹具根因定位 100%；夹具修正待提交后 100%；本地测试执行 0%；整体 70%。
