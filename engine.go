@@ -12670,7 +12670,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	}
 	if maskRaw:=nodeProperty(n,"mask"); maskRaw!="" && !strings.EqualFold(maskRaw,"none") && !strings.EqualFold(maskRaw,"initial") && !strings.EqualFold(maskRaw,"unset") {
 		ref:=svgNodeCSSURLReference(n, maskRaw); maskNode:=ids[ref]
-		if ref=="" || maskNode==nil || maskNode.name!="mask" { return fmt.Errorf("%w: mask reference",ErrUnsupportedElement) }
+		if ref=="" { return fmt.Errorf("%w: mask reference",ErrUnsupportedElement) }
+		// Resolve mask URLs through the final document ID map. A later
+		// non-mask element may shadow an earlier mask with the same ID; in
+		// that case the unavailable mask is ignored and the element renders
+		// normally, without reviving the earlier duplicate.
+		if maskNode != nil && maskNode.name == "mask" {
 		if budget.maskStack==nil { budget.maskStack=make(map[string]bool) }; if budget.maskStack[ref] { return nil }; if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		// Keep the mask reference active from the start of resource processing,
 		// including bounds and transform resolution, through nested rendering.
@@ -12804,6 +12809,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		for yy:=region.Min.Y;yy<region.Max.Y;yy++ {for xx:=region.Min.X;xx<region.Max.X;xx++ {i:=maskLayer.PixOffset(xx,yy);if maskLayer.Pix[i+3]==0 {continue};coverage:=0.0;const samples=4;for sy:=0;sy<samples;sy++{for sx:=0;sx<samples;sx++{u,v,ok:=regionInverse.point(regionMatrix,float64(xx)+(float64(sx)+0.5)/samples,float64(yy)+(float64(sy)+0.5)/samples);if ok&&u>=0&&u<1&&v>=0&&v<1{coverage++}}};coverage/=samples*samples;if coverage==0{maskLayer.Pix[i+3]=0;continue};a:=float64(maskLayer.Pix[i+3])/255*coverage;if maskType=="luminance" && a>0 {r:=float64(maskLayer.Pix[i])*255/float64(maskLayer.Pix[i+3])/255;g:=float64(maskLayer.Pix[i+1])*255/float64(maskLayer.Pix[i+3])/255;b:=float64(maskLayer.Pix[i+2])*255/float64(maskLayer.Pix[i+3])/255;linear:=func(v float64) float64 {if v<=0.04045{return v/12.92};return math.Pow((v+0.055)/1.055,2.4)}; a*=0.2126*linear(r)+0.7152*linear(g)+0.0722*linear(b)};maskLayer.Pix[i+3]=uint8(math.Max(0,math.Min(255,a*255+0.5)))}}
 		for yy:=region.Min.Y;yy<region.Max.Y;yy++ {for xx:=region.Min.X;xx<region.Max.X;xx++ {i:=layer.PixOffset(xx,yy);mi:=maskLayer.PixOffset(xx,yy);a:=uint32(maskLayer.Pix[mi+3]);layer.Pix[i]=uint8(uint32(layer.Pix[i])*a/255);layer.Pix[i+1]=uint8(uint32(layer.Pix[i+1])*a/255);layer.Pix[i+2]=uint8(uint32(layer.Pix[i+2])*a/255);layer.Pix[i+3]=uint8(uint32(layer.Pix[i+3])*a/255);srcA:=layer.Pix[i+3];if srcA==0{continue};src:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(srcA))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(srcA))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(srcA))),A:srcA};blend(dst,xx,yy,src)}}
 		return nil
+		}
 	}
 	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {
 		ref:=svgNodeCSSURLReference(n, filterRaw)
