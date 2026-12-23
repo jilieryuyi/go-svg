@@ -435,3 +435,5 @@
 - [ ] 执行本失败用例与 marker 角色顺序、透明内容、opacity、clip/overflow 回归。
 - [ ] 检查不同顶点但设备像素重叠、不同 transform、非整数坐标下的覆盖行为。
 - 状态：根因定位 100%；实现 100%；本地 Go 测试 0%；扩展边界验证 0%；整体 50%。测试未运行，不标记验收通过。CI 忽略。
+
+- 实现边界补充：基线恢复目前覆盖无显式 clip-path/clip:rect 的 Marker 合成分支（包括 overflow visible/auto 与 viewport-clipped 分支）；带显式 Marker clip 的分支仍走原 compositor，列为待扩展验证，不将其标记为已覆盖。
