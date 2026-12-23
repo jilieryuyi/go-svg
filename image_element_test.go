@@ -5252,7 +5252,9 @@ func TestDecodeEmbeddedSVGDocumentUnwindsAccountingOnParseAndRenderFailures(t *t
 func TestDecodeEmbeddedSVGDocumentSharesAggregatePixelBudgetAcrossSiblings(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="red"/></svg>`
 	payload := base64.StdEncoding.EncodeToString([]byte(markup))
-	const rasterPixels int64 = 1024 * 1024 // maxSide × maxSide for a square intrinsic ratio.
+	// A 512×512 requested target is oversampled 2× to the 1024px maxSide,
+	// producing a 1024×1024 raster for this square intrinsic document.
+	const rasterPixels int64 = 1024 * 1024
 
 	t.Run("simultaneous siblings accumulate and release pixels", func(t *testing.T) {
 		budget := &temporarySurfaceBudget{}
