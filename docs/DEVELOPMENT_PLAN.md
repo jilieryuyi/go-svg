@@ -3460,3 +3460,18 @@ CI is fully ignored and is not a validation gate.
 - **本轮变更边界：** 没有可执行的本地 Go checkout；不能运行 Go 定向测试，也不能验证矩阵补丁。因此不提交猜测性的生产代码修改，不调整像素断言，不新增测试文件。CI 按用户要求完全忽略。
 - **下一步：** 先将本地 main fast-forward 到上述 HEAD，并核对 `use_test.go` 的 Pattern 宽度为 0.125；然后执行两个 Pattern 定向测试和 `TestNonCommutingAffineUseIsolatesNestedSVGEffects`，完整保留每个 variant/effect 的 bounds。若当前 HEAD 下 Stroke 用例仍失败，再按运行时矩阵/采样值定位 `contentUserTransformForTile` 或 `contextualTile`；Nested Fill 独立定位 `paintUserTransform`、`paintUserSampleTransform` 与 use context frame 的乘法顺序。
 - **状态：** 版本差异核验完成；Stroke 用户报告疑似来自未同步测试夹具，尚待当前 HEAD 复验；Nested Fill 与 Affine 仍开放；本轮生产代码修复 0 项；Go 验证未执行；SVG 协议 100% 覆盖目标持续推进。
+
+
+### DEV-288：Context Pattern 双坐标链路静态审计（2026-12-23）
+
+- **分支：** 直接在 `main`；审计基线为 DEV-287 后的当前 HEAD。
+- **审计文件：** `pattern.go`、`paint.go`、`engine.go`、既有 `use_test.go`。
+- **确认的执行链：** Pattern tile 构建时，`contentTransformForTile` 将子元素几何映射到离屏 tile；`contentUserTransformForTile` 另行构建 Pattern 内容用户坐标到引用元素设备坐标的 CTM；`contextualTile` 将两者分别写入 `paintUserTransform` 与 `paintUserSampleTransform`；`fillShape` / `affineStrokePaintPolygon` 在采样时先将 tile 像素坐标映射到文档设备坐标，再调用 paint server。
+- **Nested Use 路径：** `renderNodeContent` 会把 `paintUserTransform` 随引用节点的局部变换推进；Use 实例化还会通过 `usePlacement`、引用根变换和 SVG viewport 变换构造新的 `contextUserTransform`。该推进与采样点的 tile→device 映射是两个不同职责，不能简单地对矩阵做合并、交换顺序或重复乘入 Use 变换。
+- **当前可确认的风险边界：** 
+  1. Stroke Pattern 用例覆盖 `patternUnits=userSpaceOnUse + patternContentUnits=objectBoundingBox`，重点检查 tile raster transform 与 user-space context paint sample frame 是否一致。
+  2. Nested Fill 用例覆盖 `patternContentUnits=userSpaceOnUse`，并在 PatternTransform、内层 Use scale、外层 Use translate 同时存在时检查周期相位；它不应复用 objectBoundingBox 特例作为修复。
+  3. Affine Filter/Mask/ClipPath parity 是另一条渲染链，必须先取得既有隔离测试输出的 direct/use bounds 与 stage bounds，再决定修复位置。
+- **代码决策：** 本轮不修改生产矩阵、不改变像素断言、不增加新测试文件。静态审计只能确定坐标职责和诊断边界，无法确定哪一个实际矩阵值偏离；当前环境没有本地 Go checkout，不能运行定向测试或编译，因此不提交未经验证的代码猜测。
+- **下一步执行顺序：** 先运行 Stroke 与 Nested Fill 两个独立定向测试；若失败，在 `contextualTile` 的 tile build 回调中记录（仅用于诊断）`transform`、`paintUserTransform`、`paintUserSampleTransform`，并在 `fillShape` / `affineStrokePaintPolygon` 采样入口抽取首个样本的 tile 坐标与映射后设备坐标；再运行 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 并保留全部 stage bounds。定位首个偏离后只修公共根因，并在现有 `use_test.go` 模块内追加回归子用例。
+- **状态：** 双坐标职责静态审计完成；三个像素回归仍未解决；生产代码修改 0；Go 编译/定向测试未执行；SVG 协议 100% 覆盖目标持续推进。CI 按用户要求忽略。
