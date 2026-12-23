@@ -1852,3 +1852,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Fill sampling advances device sample coordinates before calling the paint server; nested use advances the captured context user transform separately. Runtime matrix values are still needed to verify multiplication order.
 - No production patch or test expectation change. github.com DNS failure still prevents local checkout and Go execution.
 - Three representative regressions remain open; next action is targeted runtime instrumentation and full output from the existing affine isolation test.
+
+
+## DEV-285 — 2026-12-23：Pattern 采样周期与内容栅格坐标复核
+- 进一步核对 `sampleWithBounds`：采样点经 `inverse(m × localPatternTransform)` 还原到 Pattern 坐标，再按原始 tile width/height 取模，最后映射至 tile raster 像素。
+- 明确 `patternTransform` 影响设备空间 tile 放置，但 canonical tile raster 的重复周期仍由 Pattern 原始 tile 尺寸定义；不能将变换后设备包围盒尺寸替代 modulo 周期。
+- Stroke 与 Nested Fill 两项失败命中不同 contentUnits 路径，暂不能认定同一根因。Affine 隔离测试的逐阶段 bounds 仍未出现在用户日志中。
+- 本轮无生产代码或测试断言修改；未新增测试文件。无本地 Go checkout，且运行环境无法解析 github.com，故没有执行测试或声称通过。CI 忽略。
+- **状态：** 三项回归仍开放；下一步必须取得两个 Pattern 用例的采样矩阵/坐标，以及 Affine 隔离测试完整输出，再按首个偏差实施生产修复。
