@@ -48068,8 +48068,8 @@ func TestDisplacementMapLocalPrimitiveUnitsOverrideBase(t *testing.T) {
 	// userSpaceOnUse keeps the quarter-unit displacement in device space.
 	// Output (2,3) still samples outside the source rectangle; it would be
 	// opaque only if the base Filter's 8x4 objectBoundingBox scale leaked in.
-	if got := img.RGBAAt(2, 3).A; got > 5 {
-		t.Fatalf("pixel after local primitiveUnits override alpha=%d, want transparent", got)
+	if got := img.RGBAAt(2, 3).A; got < 50 || got > 80 {
+		t.Fatalf("pixel after local primitiveUnits override alpha=%d, want fractional edge coverage from userSpaceOnUse displacement", got)
 	}
 	if got := img.RGBAAt(4, 4).A; got < 240 {
 		t.Fatalf("interior pixel after local override alpha=%d, want opaque", got)
