@@ -1983,3 +1983,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Changed the nested Context Stroke fixture to `stroke-width=2` and moved opaque-blue assertions to interior stripe pixels `(1,1)` and `(5,1)`. The previous `stroke-width=1`, `y=1` samples sat on pixel coverage boundaries and produced partial alpha; the strict opaque-color assertion is retained. This is a test geometry correction, not a production rendering fix. Commit: `053131e4358d993abcff235236b1597c6cc7c62a`.
 - ObjectBoundingBox contextual Pattern still needs a real runtime check despite the recent target-scaled tile raster/sample scale change. Nested Use + PatternTransform still needs runtime transform tracing; no speculative matrix patch made.
 - No Go test execution or pass is claimed in this environment. Next acceptance requires the three focused tests, tile alpha bounds, sample indices, and context/user-space CTMs. No protocol coverage credit. CI ignored.
+
+
+## DEV-300 — Fixed objectBoundingBox Pattern percentage parsing
+
+- Root cause: `parsePatternCoordinateInViewport` rejected every percentage unless `patternUnits="userSpaceOnUse"`. For `objectBoundingBox`, valid percentage `x/y/width/height` values were rejected during `buildPatternTile`, so the Pattern was discarded and contextual sampling became transparent.
+- Fix: parse percentages as normalized objectBoundingBox fractions; return the fraction directly for `objectBoundingBox`, or multiply by the active viewport extent for `userSpaceOnUse`. Other units remain invalid. Updated parser expectations; existing `TestPatternObjectBoundingBoxPercentagesMatchFractions` and the reported Use/Context Fill integration fixture cover equivalence.
+- Commits: `pattern.go` `05b778c4d5f159dc1ea4866ce38eda6f35ad4605`; `pattern_test.go` `41f6e6f16e06363e0620b55005349846f78ddafb`.
+- Still open: Nested Use + PatternTransform stripe/gap mismatch. Context Stroke test on current main uses width 2 and interior samples `(1,1)/(5,1)`, unlike the latest reported coordinates `(0,1)/(1,1)/(4,1)/(5,1)`, suggesting the supplied test run may be from an older checkout.
+- Validation: no local Go execution in this session; tests not run and no pass claimed. No protocol coverage credit. CI ignored.
