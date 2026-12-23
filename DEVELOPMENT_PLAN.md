@@ -900,3 +900,17 @@
 - [ ] 本地执行目标测试。
 - [ ] 回归 Background generation 定向淘汰、嵌套 scope 恢复、缓存关闭释放与 fast-path 清理。
 - 状态：根因定位 100%；测试断言修正 100%；本地执行 0%；相邻回归 0%；整体 60%。不修改生产缓存策略；CI 忽略。
+
+### DEV-420 明确 Background generation 快照淘汰与跨 scope 缓存隔离（2026-12-23）
+
+- 失败：`TestContextualPatternFastCacheSeparatesBackgroundSnapshots` 构建三个不同的 Pattern tile 后，缓存条目数为 2，测试却要求 3。
+- 根因：测试的三个 tile 实际对应两类缓存生命周期：第一个和第二个使用同一个 `backgroundContext`，但第二个在 `accumulateBackgroundSurface` 推进 generation 后构建；第三个使用全新的 `backgroundContext`。当前缓存策略会立即淘汰同一 frame 的旧 generation，避免失效快照继续占用缓存槽和临时像素预算；不同 frame 的条目则彼此隔离。因此最终保留两个 live entries 是正确行为。
+- 修正：保留 first/second/third tile 两两不同的断言，明确验证同 frame generation 更新会替换旧快照、不同 frame 会保留独立条目；将缓存数量预期修正为 2，并增加所有权断言：当前 frame generation 恰 1 项、nextFrame 恰 1 项、旧 generation 为 0 项。
+- 生产逻辑不变；复用既有 `pattern_test.go`，不新增测试文件。与 DEV-419 的旧 generation 定向淘汰策略保持一致。
+- [x] 对照 `getOrBuild` 与 `invalidateBackgroundGeneration` 确认 generation 变化时的淘汰行为。
+- [x] 确认不同 Background frame identity 仍产生独立缓存条目。
+- [x] 修正缓存数量预期并增加 generation/frame 所有权断言。
+- [ ] 本地执行目标测试。
+- [ ] 回归 DEV-419 嵌套 Background 恢复、generation 定向淘汰、fast-path 清理及 cache close 预算释放。
+- 状态：根因定位 100%；测试断言修正 100%；所有权断言 100%；本地执行 0%；回归 0%；整体 60%。当前未获得本地 Go 测试执行环境，不标记通过。CI 按用户要求忽略。
+
