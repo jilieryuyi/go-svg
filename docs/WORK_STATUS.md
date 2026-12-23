@@ -2638,3 +2638,5 @@ Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typ
 - `marker.go` 在相同 path vertex 上保存首个 marker 前的目标像素；后续 marker 在其非透明覆盖像素上恢复基线，再执行原有 viewport 合成。绘制顺序保持 start → mid → end。
 - 提交：`4be5239f4127ee2e84418de4e62f16163df95cf2`。测试集中在 marker_test.go；本地 Go 测试尚未执行。
 - 待验证透明 marker 子内容、opacity、clip/overflow、不同坐标及变换边界。CI 忽略。
+
+- 实现边界补充：基线恢复已放在 clip 分支判定之后，对所有无显式 clip 的 Marker 合成分支生效（含默认 overflow:auto/visible）；显式 clip 分支暂未纳入该处理，继续列为边界待验证。
