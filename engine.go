@@ -6999,26 +6999,36 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 	for parent := range children { byFirstDeclaration(children[parent]) }
 	ordered := make(map[string]int, len(layerOrder))
 	nextOrder := 0
-	// Use an explicit pre-order stack: declarations directly in a parent
-	// layer have lower normal-cascade precedence than its nested layers. The
-	// inverse rank used for !important consequently gives the parent layer
-	// precedence over its nested layers, as required by CSS Cascade.
-	// Layer nesting is input-controlled, so do not consume the Go call stack.
-	stack := make([]string, 0, len(layerOrder))
+	// Use an explicit post-order stack. CSS Cascade places declarations
+	// directly in a parent layer into its implicit final sublayer, after its
+	// nested layers for normal declarations. The inverse rank for !important
+	// naturally reverses that relationship. Layer nesting is input-controlled,
+	// so flatten iteratively rather than consuming the Go call stack.
+	type layerVisit struct {
+		name string
+		exit bool
+	}
+	stack := make([]layerVisit, 0, len(layerOrder)*2)
 	for i := len(topLevel)-1; i >= 0; i-- {
-		stack = append(stack, topLevel[i])
+		stack = append(stack, layerVisit{name: topLevel[i]})
 	}
 	for len(stack) > 0 {
 		last := len(stack)-1
-		name := stack[last]
+		visit := stack[last]
 		stack = stack[:last]
-		if _, exists := ordered[name]; exists { continue }
-		ordered[name] = nextOrder
-		nextOrder++
-		for i := len(children[name])-1; i >= 0; i-- {
-			child := children[name][i]
+		if visit.exit {
+			if _, exists := ordered[visit.name]; !exists {
+				ordered[visit.name] = nextOrder
+				nextOrder++
+			}
+			continue
+		}
+		if _, exists := ordered[visit.name]; exists { continue }
+		stack = append(stack, layerVisit{name: visit.name, exit: true})
+		for i := len(children[visit.name])-1; i >= 0; i-- {
+			child := children[visit.name][i]
 			if _, exists := ordered[child]; !exists {
-				stack = append(stack, child)
+				stack = append(stack, layerVisit{name: child})
 			}
 		}
 	}
