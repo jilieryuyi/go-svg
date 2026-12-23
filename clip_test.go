@@ -1990,8 +1990,8 @@ func TestClipMixedSignShearTransformPixelIntersection(t *testing.T) {
 	if outside.A != 0 {
 		t.Fatalf("pixel outside sheared clip intersection should be transparent: %#v", outside)
 	}
-	if sibling.G < 100 || sibling.A < 200 {
-		t.Fatalf("unclipped sibling should remain visible: %#v", sibling)
+	if sibling.G < 100 || sibling.A != 143 {
+		t.Fatalf("unclipped sibling should retain 9/16 viewport-edge coverage: %#v", sibling)
 	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("temporary pixels retained after sheared clip render: %d", budget.usedPixels)
