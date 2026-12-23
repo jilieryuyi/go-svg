@@ -7297,3 +7297,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Reused the regression test in `gradient_test.go`; no new test file.
 - Main commit: `b0ff5a758e88335b65103e3d62d84d8df0120ae1`.
 - Local Go tests not run; CI ignored. Progress: diagnosis 100%, implementation 100%, local validation 0%, overall 75%.
+
+
+## L2573 — Important declarations: compare reversed layer order before inline (2026-12-23)
+
+- Fixed `cssCascadeCandidateWins`: for important candidates, compare reversed cascade-layer rank before inline status. This lets earlier nested important layers outrank later layers and unlayered/inline important declarations. Normal inline declarations retain their prior precedence.
+- Same-layer source-order handling is unchanged. Existing regression remains in `gradient_test.go`; no new test file.
+- Main commit: `dbd76d5833b7c0e2572f18035667342572f58f8e`.
+- Go test execution: not run locally; CI ignored. Progress: diagnosis 100%, implementation 100%, local validation 0%, overall 75%.
