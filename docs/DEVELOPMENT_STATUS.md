@@ -2355,3 +2355,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 下一步只处理该单一回归：检查 clip mask 的 user-space 坐标是否与 use placement 和 referenced SVG viewport transform 使用同一 device frame；若需诊断，继续扩展 `engine_viewport_test.go` 的同组对照。
 - 验收命令：`go test -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v .`。
 - CI 结果按用户要求完全忽略。
+
+## DEV-338 update — 2026-12-23
+
+- Fixed non-zero-origin Pattern content rasterization for the `userSpaceOnUse` / `userSpaceOnUse` unit pair. `contentTransformForTile` no longer subtracts Pattern x/y a second time while mapping content into the tile pixel grid; the tile placement remains in the sampling-to-user-space mapping.
+- This specifically addresses the transparent tile in `TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport`; the same existing test checks root viewport and nested viewBox percentage contexts.
+- Production commit: `922b6d9495ef24a27c38f1acf99c1ad40c497b69`.
+- Updated plan entry: DEV-338. Reused `pattern_test.go`; no new test file.
+- The supplied failing test has not been executed in this environment. Source-level fix is committed; runtime acceptance is pending the user's focused test result. No pass claim is made.
+- Focused command: `go test -run '^TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport$' -count=1 -timeout=60s -v .`.
+- CI is fully ignored as requested.
