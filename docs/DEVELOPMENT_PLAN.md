@@ -4294,3 +4294,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestCSSAttributeDecodeSharedBudget$' -count=1 -timeout=60s -v .`；随后运行 `go test -run 'CSS(Attribute|QualifiedName|Selector)' -count=1 -timeout=60s .`。
 - **完成度：** 根因定位 100%；生产修复 100%；测试覆盖已有 100%；用户本地定向验证待执行；整体 85%。
 - **CI：** 按要求完全忽略。
+
+
+### DEV-359：CSS 属性选择器 namespace 通配符解析
+
+- **状态：** 生产修复已提交，等待用户定向测试验证。
+- **失败用例：** `TestCSSAttributeNamespaceWildcardsMatchAllCandidates` 中 `[{urn:first}*="shape"]` 与 `[*]` 未匹配。
+- **根因：** 两个解析边界问题：① 操作符扫描将 namespace-qualified local-name wildcard 的 `*=` 连在一起误识别为 substring-match 操作符，导致属性名被截断为不完整的 `{urn:first}`；② namespace-name 解码器把裸 `*` 送入 CSS identifier 解码器，而通配符 `*` 不是 identifier，导致 `[*]` 被拒绝。
+- **修复：** 操作符扫描在 `}` 后遇到 `*=` 时，将星号保留为 local-name wildcard，继续识别后续 `=`；其他位置的 `*=` 仍作为 substring-match 操作符。namespace-name 解码器显式接受裸通配符 `*`。保留 `[*="plain"]` 的既有负向断言，避免把裸通配符与 `*=` 操作符混淆。
+- **测试组织：** 复用 `color_test.go` 的 `TestCSSAttributeNamespaceWildcardsMatchAllCandidates`，无新增测试文件。
+- **验收命令：** `go test -run '^TestCSSAttributeNamespaceWildcardsMatchAllCandidates$' -count=1 -timeout=60s -v .`；随后运行 `go test -run 'CSS(Attribute|Namespace|Selector)' -count=1 -timeout=60s .`。
+- **完成度：** 根因定位 100%；生产修复 100%；现有正反向测试映射 100%；用户本地定向验证待执行；整体 85%。
+- **CI：** 按要求完全忽略。
