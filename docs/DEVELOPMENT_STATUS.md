@@ -3063,3 +3063,8 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 修复 use 几何 bounds 漏掉 symbol/引用 svg 的 viewport mapping（含 preserveAspectRatio）的问题，使 overflow-visible bounds 预检与 renderNode 实际 viewport 映射一致。
 - 仅修改 engine.go；未新增测试文件。目标测试及 use/symbol 几何回归待执行；CI 忽略。
 - 状态：实现修改完成；执行验证待完成；整体约 70%。
+
+
+### DEV-444 status correction
+- The attempted extra viewport mapping was reverted after confirming the existing bounds traversal already maps nested SVG/symbol viewports. No production change for this failure is currently retained.
+- Root cause remains under investigation; target test pending. Overall status revised to 25% (test-path analysis only).
