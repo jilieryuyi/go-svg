@@ -1969,3 +1969,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Re-audited the static path: `resolveStrokeSVGPaint` -> `resolveSVGPaint`; contextual Pattern content via `contentUserTransformForTile`, `paintUserSampleTransform`, and `sampleWithBounds`. Static inspection alone cannot isolate the first runtime divergence for the Gradient alpha, ObjectBBox empty tile, or Nested Use Pattern transform/gap failures.
 - No local Go checkout/command execution is available in this session. No focused tests were run; no production-code fix or coverage increase is claimed. Next step requires focused runtime traces of paint sample coordinates/CTMs/opacity/RGBA, contextual tile alpha bounds, and nested-use transform/sample coordinates. CI ignored.
 - **Status:** DEV-296 fixture adjustment reverted; all three regressions remain open; aggregate 2,134 failures not cleared.
+
+
+## DEV-298 — 2026-12-23: Re-triage latest Context Paint pixel report
+
+- Latest report still lists 2,134 failing tests. `TestUseContextStrokePatternContentResolvesHrefGradient` now reports alpha `0xdf` at `(0,1)`; the point is at the rectangle stroke's upper-left corner/boundary, so it is not a valid interior sample for proving Gradient stop opacity. A half-pixel geometry shift still leaves the left corner pixel partially covered; DEV-296 was ineffective and DEV-297 correctly restored the original fixture. No threshold was weakened.
+- ObjectBoundingBox Pattern still returns transparent at the two red sample points. Nested Use + PatternTransform still shifts the red stripe and fills a supposed gap. Static review followed `resolveStrokeSVGPaint` -> `resolveSVGPaint`, `contextualTile`, `contentUserTransformForTile`, `paintUserSampleTransform`, and `sampleWithBounds`; exact runtime divergence remains unknown.
+- No Go execution environment is available in this session. No production change or test pass is claimed. Required next evidence: focused test execution, interior stroke samples, tile alpha bounds, all relevant CTMs, and final Pattern sample indices. No coverage credit. CI ignored.
