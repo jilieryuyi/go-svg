@@ -4859,3 +4859,4 @@ CI is fully ignored and is not a validation gate.
 - 测试提交：`be2cda9c`（fixture 重构）、`3379e50a`（移除多余 import）、`f35ccb25`（总深度参数/重试路径）、`ef97549c`（常量与注释整理）。
 - 静态验收：63 个 Pattern 定义小于 64 上限；桥接 use 数按 `D - 63 - 2` 计算，连同外层 use、63 个 Pattern 和末尾 inner-use，总深度分别为 255/256/257。未运行 Go 测试，像素与运行时边界仍待执行确认。
 - 当前状态：根因确认 100%；fixture 修正 100%；静态深度核算 100%；本地测试 0%；相邻回归 0%；DEV-431 整体 70%。
+- 后续整理提交：`578efdf1`，将测试表字段明确命名为 `referenceDepth`，并修正文案；当前最新测试提交为 `578efdf17a1210ef044e1122805c5f186134933b`。
