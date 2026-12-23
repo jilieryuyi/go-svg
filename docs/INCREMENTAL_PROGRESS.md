@@ -7899,3 +7899,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commits: `06bfdc0cc3c54260969c6de58e7b0c68c744940d` and `b196d94e150c6973a1aa47016261bd4c8a204335`.
 - **Status:** implementation committed; focused runtime verification pending. CI ignored.
 - **Next command:** `go test -run '^(TestImageSVG11ClipExplicitInheritUsesParentComputedValue|TestImageSVG11ClipRectMasksImageViewport|TestImageSVG11ClipAutoUsesPositioningViewport)$' -count=1 -timeout=60s -v .`.
+
+## DEV-569 — Inline important geometry declarations vs cascade layers (2026-12-24)
+
+- Fixed geometry-property winner selection so an element-attached `!important` declaration outranks stylesheet-layer `!important` declarations.
+- Scope is intentionally limited to SVG geometry properties in `styleProperty`; the shared cascade comparator retains its existing layer-first important behavior for other properties, including the existing clip-path layer-order test.
+- Commits: `1e079db85a1e0cfce223be1fb54c8347110cdc50` (initial comparator experiment), `bcfe242e3329e84ce95c03ac23e82e688d1e1584` (final property-scoped implementation).
+- **Status:** implementation committed; local focused tests pending. CI ignored.
+- **Validation:** `go test -run '^(TestInlineImportantGeometryOutranksImportantCascadeLayers|TestGeometryRevertLayerAcrossElementFamilies|TestGeometryCustomPropertyImportantLayerOrdering|TestClipPathImportantLayerOrderingAndInlinePriority|TestUseInstanceViewportImportantMinMaxCascade)$' -count=1 -timeout=60s -v .`.
