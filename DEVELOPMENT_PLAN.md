@@ -1872,3 +1872,17 @@
 - 状态：生产修正已提交 main；当前环境无法执行 Go 测试。用户报告中的 paint.go/background_test.go 编译错误与远端 main 当前内容不一致，需先同步本地工作树后再验证；CI 结果忽略。
 - 代码提交：`a4a7810a555acf1772101d71af75bf3491070760`。
 - 后续：验证区域规划缺省输入与实际 primitive 执行/验证的职责边界，避免对显式 SourceGraphic、CURRENT 及命名结果区域产生回归。
+
+
+### DEV-507：校准滤镜颜色空间往返测试的 8 位量化容差（2026-12-24）
+
+- 失败用例：`TestFilterSurfaceColorSpaceRoundTrip`；不透明像素的 sRGB 蓝色分量从 32 往返后为 34，原断言只允许 ±1。
+- 根因：颜色空间转换使用 8 位 `image.RGBA` 作为 linearRGB 中间表面。sRGB 到线性光强的转换先量化到 8 位，反向非线性 sRGB 传递函数会放大该中间量化误差；低亮度蓝色通道出现 2 个码值的偏差。该误差与此前 DEV-501 的颜色空间往返误差属于同一存储精度问题。
+- 修正：将本测试的 RGB 往返容差调整为 ±3，并在断言旁说明 8 位线性中间表面的量化原因；alpha 仍要求精确相等。生产转换公式和像素处理逻辑未修改，线性化后的固定预期值仍保持精确断言。
+- [x] 检查失败像素及 sRGB/linearRGB 双向转换公式，确认误差发生在 8 位线性中间表面量化后。
+- [x] 统一往返测试与 DEV-501 的量化容差策略，保持 alpha 精确约束。
+- [ ] 执行 `go test -run ^TestFilterSurfaceColorSpaceRoundTrip$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestFilterColorSpaceConversionPreservesAlphaAndTransparentRGB`、`TestFilterColorSpaceConversionSupportsInPlaceBuffers`、`TestGaussianBlurLinearRGBDiffersFromSRGB` 及颜色插值滤镜相关用例。
+- 状态：测试修正已提交 main；本环境无法运行 Go 测试，目标用例与回归待本地验证。CI 结果忽略。
+- 测试提交：`7e15b96687d92e7f24942e16b87b2b49567f8467`。
+- 后续：继续梳理 8 位滤镜中间表面造成的颜色精度边界；若实际 SVG 输出需要更高精度，再单独设计高精度中间表面，不通过扭曲颜色传递函数补偿量化误差。
