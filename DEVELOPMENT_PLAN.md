@@ -2458,3 +2458,13 @@
 - **测试提交：** `7540988b2d7215ea46768285588277710c3226ab`，直接提交 `main`。
 - **验证状态：** 未运行 Go 测试；runtime verification 0%，验收待定。CI 忽略。
 - **回归：** `TestGradientHrefUsesEffectiveXMLBaseDocumentIdentity`，并覆盖此前 DEV-552 的最终 ID 遮蔽与跨类型 href 测试。
+
+
+### DEV-554：修正 Gradient CSS URL tokenizer 测试的 XML 属性引号（2026-12-24）
+
+- **失败用例：** `TestGradientPaintUsesSharedCSSURLTokenizer/quoted_case-insensitive_URL` 在进入 CSS URL tokenizer 前即报 XML 语法错误。
+- **根因：** 测试将 CSS 值 `URL( "#g" )` 放入双引号包围的 XML `fill` 属性，内部双引号提前终止属性值，导致 XML 文档无效。
+- **修复：** 仅将该测试的 XML `fill` 属性改为单引号包围，保留 CSS URL 函数内部的双引号；不修改运行时代码或 tokenizer。
+- **测试提交：** `9a5da8fecaf1418e997b51cebf268ff7d1cc22d2`，直接提交 `main`。
+- **验证状态：** 未运行 Go 测试；runtime verification 0%，验收待定。CI 忽略。
+- **回归：** `TestGradientPaintUsesSharedCSSURLTokenizer`、`TestMarkerReferenceUsesSharedCSSURLTokenizer`、`TestClipPathReferenceUsesSharedCSSURLTokenizer`。
