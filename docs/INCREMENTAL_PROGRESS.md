@@ -6582,3 +6582,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - DEV-275's tile sample transform is present in main but not runtime-validated. No additional speculative matrix edit was made in this increment; the failure still crosses several independently composed coordinate frames.
 - Existing affine isolation test already emits per-variant/per-effect direct/use bounds and per-stage bounds when parity fails. The full-suite excerpt supplied so far omits these diagnostic lines. Focused commands: `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m` and `go test . -run '^(TestUseContextFillPatternResolvesHrefDerivedNestedPattern|TestNestedUseContextFillPatternComposesPatternAndUseTransforms)$' -count=1 -v -timeout 2m`.
 - No test assertions weakened, no test file added, and no new production code committed. No local Go execution available; CI ignored. **Status:** diagnosis remains open; next production change must be based on focused output.
+
+
+## L2577 — Fix undefined fmt in pattern.go (2026-12-23)
+
+- Fixed the reported compile error `pattern.go:919:11: undefined: fmt` by adding `"fmt"` to the existing import block. The error path already used `fmt.Errorf`; the import was missing.
+- Commit: `b7f8954f1f2f3eca18087ed8f55393af50b3e295`.
+- Re-read the committed source to confirm the import and use are both present. No local Go toolchain execution was available, so compilation and tests remain unverified. This is only a build fix; it does not claim Pattern or affine rendering tests pass. CI ignored.
