@@ -3007,3 +3007,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 测试提交：89acd6270b0f85cf0f18b9ff5a418a4f165b50c7。
 - Go 测试及相邻回归未运行，等待同步 main 后验证。CI 忽略。
 - 当前进度：静态审查及测试修正完成；执行验证待完成；整体 65%。
+
+## DEV-437 — preserveAlpha 预乘期望值修正（2026-12-23）
+- 重复编译日志仍指向旧工作区：当前 main 中 paint.go 的 bounds 已声明、contextualTile 参数可选、background_test.go 调用均含 nil 样式参数。
+- 复核 DEV-436 测试时发现前次期望值计算漏掉 image.RGBA 的预乘存储语义；两个输入像素的非预乘 RGB 实际一致。
+- 已修正 filter_test.go：duplicate/wrap 的期望像素为 (60,30,15,64)、(120,60,30,128)；none 为 (0,0,0,64)、(40,20,10,128)。未修改生产算法。
+- 提交：b20b8f6434e97e0473fdfa22c32efc838c234778。
+- Go 测试未运行，等待用户工作区同步 main 后验证；CI 忽略。
+- 当前进度约 65%，执行验证待完成。
