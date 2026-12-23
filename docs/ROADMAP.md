@@ -4726,3 +4726,16 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 修正：将构造字符串改为 `<clipPath id="cN"><use ...>`，只修复测试 fixture 的 XML 语法，不改引用深度实现。这样 exact combined limit 与 one-pair-beyond 两个断言才会真正覆盖交替 use/ClipPath 深度预算。
 - 代码提交：`59ce44115f0a0f0eda8b6fb772242b4d68eda87c`，直接提交 main；复用原测试，无新增测试文件。
 - 验证状态：未在当前环境实际执行 Go 测试；修复后仍需运行目标用例，确认精确边界接受、超限一对被拒绝为 `ErrDocumentTooComplex`。CI 结果按项目约定忽略。
+
+## L2567 — Closed-path Marker endpoint orientation (2026-12-23)
+
+- **Failure:** `TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments` reported `marker-start` at -67.5° instead of 0°, `marker-end` at -67.5° instead of -135°, and `auto-start-reverse` at 112.5° instead of 180° for `M0 0 L10 0 L10 10 Z`.
+- **Normative behavior:** SVG automatic orientation uses the adjacent segment tangent at a path endpoint. A closed path's coincident seam has both incoming and outgoing tangents, but this does not turn its start/end markers into join markers. Start uses the first segment's outgoing tangent; end uses the closing segment's incoming tangent. Only a middle marker at a join uses the normalized direction bisector. `auto-start-reverse` reverses the start direction after selecting that tangent.
+- **Root cause:** `markerOrientation` treated any vertex with both tangent vectors as a join and calculated a bisector before considering endpoint position. Closed seam metadata therefore mixed the closing and first segment directions.
+- **Fix:** Select outgoing tangent for `position == 0`, incoming tangent for `position == 2`, and retain bisector logic for middle markers. Keep the existing nearest-nonzero tangent fallback and auto-start-reverse behavior.
+- **Implementation commit:** `857e92a221ab9046cd14c2b699259661d88ef674`, directly on `main`.
+- **Regression coverage:** Reuses `TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments` in `path_parser_test.go`; no test file added.
+- **Progress:** diagnosis 100%; implementation 100%; existing regression coverage 100%; source review 100%; local Go execution 0%; independent-renderer comparison 0%. Overall implementation slice 80%, acceptance pending runtime validation.
+- **Status:** implementation committed; do not mark the protocol clause accepted until the target test and adjacent open/closed/degenerate marker cases are executed. GitHub Actions/CI results are ignored by project instruction.
+- **Next:** validate the target test plus open endpoint tangents, closed seam marker-mid bisectors, auto-start-reverse on closed and open paths, and zero-length adjacent segment fallback. Continue the SVG marker clause audit after this slice is verified.
+
