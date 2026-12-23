@@ -1543,3 +1543,16 @@
 - [ ] 回归正常半径、负半径取绝对值、零半径退化、半径校正、旋转弧线及大坐标近共线弧线，确认合法输入未被过度拒绝。
 - 状态：静态代码审查 100%；实现和回归源码已提交；本地测试执行 0%；相邻测试执行 0%。本轮没有可用的本地 Go 执行环境，不宣称测试通过；按要求忽略 CI 结果。
 - 下一步：先执行上述聚焦用例。如果失败，依据具体数值路径修正；若通过，再检查 `arcEndpointTangents` 是否需要共享相同的中间值安全约束，避免边界计算与 Marker 切线计算对同一输入产生不一致的接受结果。
+
+### DEV-486 修正椭圆弧不可表示校正半径测试数据（2026-12-24）
+
+- 失败用例：TestExactArcBoundsRejectsUnrepresentableNormalizedRadii 未得到预期错误。
+- 根因：原测试从 (0,0) 到 (1e308,1e308)，初始半径为 1e-308。端点半弦坐标约为 5e307，SVG 半径校正后的两个半径约为 7.07e307，仍小于 MaxFloat64；归一化后约为 1.414，完全可表示。原测试将“初始半径极小”误当成“校正半径不可表示”。
+- 修正：将端点改为 (-1.7e308,-1.7e308) 到 (1.7e308,1.7e308)，利用异号坐标的安全 halfDifference 得到约 1.7e308 的半弦分量。半径校正结果将超过 MaxFloat64，correctArcRadii 应拒绝该几何输入。
+- 生产代码：不修改。保留 correctArcRadii 的对数域校正逻辑及 exactArcBounds 的有限值检查，避免拒绝仍可归一化处理的合法大坐标弧线。
+- [x] 用数值推导确认旧夹具校正半径仍可表示。
+- [x] 将测试端点改为真正导致校正半径溢出的异号极值坐标。
+- [ ] 本地执行 TestExactArcBoundsRejectsUnrepresentableNormalizedRadii。
+- [ ] 回归 TestExactArcBoundsHandlesLargeFiniteCoordinates、TestExactArcBoundsRejectsOverflowingIntermediateProducts、TestExactPathBoundsRejectsArcOverflow 及近共线弧线测试。
+- 状态：根因分析 100%；测试夹具修正已提交；本地测试执行 0%；相邻回归 0%。未宣称测试通过；CI 结果按用户要求忽略。
+- 下一步：确认不可表示校正半径被拒绝，同时大坐标但可归一化的弧线继续被接受。
