@@ -1348,3 +1348,15 @@
 - [x] 将边界像素从透明区断言移至部分覆盖断言。
 - [ ] 执行目标用例与反向 clip-unit 顺序、椭圆 clip 回归。
 - 状态：采样坐标根因定位 100%；测试修正 100%；生产代码变更 0%；Go 测试验证 0%。待执行，不标记通过。CI 忽略。
+
+
+#### DEV-458：诊断嵌套椭圆 clip 与等价单 clip 的像素差异（2026-12-23）
+
+- **失败用例：** `TestDrawSVGImageAlignmentGridNestedEllipseClipIntersectionMatchesSingleClip`，nested 双椭圆 clip 与单椭圆参考图像不一致。
+- **当前几何预期：** 外层 userSpaceOnUse 椭圆中心 (3,3)、半径 (2.5,2.5)；内层 objectBoundingBox 椭圆在 6×6 目标 bbox 中心 (3,3)、半径 (2,2)。若 bbox 和 clip transform 按规范映射，内层椭圆完全包含于外层椭圆，交集应等于单个半径 (2,2) 的椭圆。
+- **诊断动作：** 保留严格的整图像素相等断言；失败时输出前 12 个差异像素的坐标及 nested/single NRGBA 值，以区分 objectBoundingBox bbox/矩阵映射错误与双层抗锯齿 mask 合成差异。暂不调整半径或放宽断言，避免掩盖生产路径问题。
+- [x] 核对 nested 与 single 两套 clip fixture 和目标 bbox/矩阵预期。
+- [x] 为失败断言增加有界像素差异诊断。
+- [ ] 获取差异像素后定位 bbox、clipBase 或 mask 合成环节。
+- [ ] 修复并回归反向 clip-unit 顺序、offset ellipse 和矩形交集。
+- 状态：fixture 数学预期审计 80%；差异数据采集待执行；根因确认 20%；生产修复 0%；Go 测试验证 0%。不标记完成。CI 忽略。
