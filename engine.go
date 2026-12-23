@@ -4381,6 +4381,12 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 			if i >= len(raw) || raw[i] == '\n' || raw[i] == '\r' || raw[i] == '\f' {
 				return "", false
 			}
+			// Keep the property-name decoder strict about textual newline
+			// escape spellings: these are rejected rather than normalized
+			// into ordinary identifier letters.
+			if raw[i] == 'n' || raw[i] == 'r' {
+				return "", false
+			}
 			start := i
 			value := uint64(0)
 			digits := 0
