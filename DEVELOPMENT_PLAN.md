@@ -1201,3 +1201,15 @@
 - [ ] 回归 `TestDrawSVGImageVisibleNestedOverflowIntersectsAncestorClip` 及 nested SVG overflow hidden/visible 相关用例。
 - 状态：坐标根因分析 100%；测试夹具修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。不宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：执行目标测试，重点确认 meet/visible 在 x=2 仍能观察到溢出，而 meet/hidden 在同一视口外采样点保持透明；若 visible 不再绘制，则重新核对夹具中 image 的 viewBox 映射范围。
+
+### DEV-450 修正 preserveAspectRatio 嵌套视口裁剪测试的抗锯齿断言（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes` 在 meet、slice、none 下多个像素报告 alpha 分别为 0x80 / 0x40，测试却要求所有非透明像素 alpha >= 240。
+- 根因：嵌套 SVG 的 preserveAspectRatio 映射及 viewport 边界落在设备像素的分数位置，裁剪边缘采用覆盖率抗锯齿，边界像素出现部分 alpha 是合法结果。该用例同时已通过 objectBoundingBox 与 userSpaceOnUse 两种 clip 的逐像素相等比较；失败来自额外断言把有效的部分覆盖像素误判为颜色错误。
+- 修正：只对非透明像素验证源色 RGB，不再要求边缘覆盖 alpha 必须接近 255；保留两种 clip units 输出逐像素相等、存在绘制区域及透明外部区域的断言。修改既有 `image_element_test.go` 测试，不改生产渲染逻辑，不新增文件。
+- [x] 核对失败 alpha 值及逐像素比较断言，确认是边缘覆盖率而非 clip units 映射差异。
+- [x] 放宽测试中不正确的全不透明要求，保留源色验证。
+- [ ] 本地执行 `TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes`。
+- [ ] 回归 `TestDrawSVGImageNestedObjectClipIntersectsAncestorClipAcrossViewportModes` 与 `TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes`。
+- 状态：失败像素语义分析 100%；测试断言修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。不宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：运行上述三组嵌套 SVG clip 用例；如果 clip units 输出仍不相等，再定位实际坐标映射或边缘采样差异，不再通过调整 alpha 断言掩盖实现问题。
