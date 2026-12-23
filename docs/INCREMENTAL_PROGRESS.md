@@ -6894,3 +6894,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Status: awaiting focused test confirmation; not marked PASS.
 - Next command: `go test -run '^TestNestedFeImageMaskFilterPreservesCallerBackgroundPair$' -count=1 -timeout=60s -v .`.
 - CI is ignored completely.
+
+## DEV-321 — 2026-12-23: Keep three-level feImage failure chain reachable
+
+- User-reported failure: `TestThreeLevelFeImageOuterStageFailureRestoresCompletedNestedScopesForRetry` returned nil instead of `ErrTemporaryPixelLimit`.
+- Root cause was the fixture: its final outer `feFlood` had no dependency on the preceding `feImage`, so filter dependency pruning correctly skipped the entire nested chain. Replaced the final primitive with a default-input `feBlend`, which consumes the previous result and SourceGraphic.
+- Existing test file only; no production code change.
+- Commit: `512efbef01861e8df6ec144dce8f71c4059c19f7`.
+- Status: awaiting focused test confirmation; not marked PASS.
+- Next command: `go test -run '^TestThreeLevelFeImageOuterStageFailureRestoresCompletedNestedScopesForRetry$' -count=1 -timeout=60s -v .`.
+- CI is ignored completely.
