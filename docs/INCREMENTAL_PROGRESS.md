@@ -6542,3 +6542,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 ### L2572 补充修正 — viewBox 与非 viewBox 的逆映射差异
 
 在 `4b437c7` 中修正 `contentUserTransformForTile`：无 viewBox 时，`contentTransformForTile` 的 raster matrix 已包含 `inverseTileUnits`，需要先乘回 `tileUnits`；有 viewBox 时，`patternViewBoxTransform` 直接映射到 tile 像素，逆像素映射后已经处于 tile 用户坐标，不得再次乘 `tileUnits`。因此 helper 现在按两种路径分别恢复内容坐标。该补充仍未经过 Go 编译或测试，需与 `3e2ef4d` 一起验证。
+
+
+## L2573 — Persist paint-user CTM base at nested Use instance boundary (2026-12-23)
+
+- Revisited the split CTM propagation after DEV-072. The nested Use branch already calculated the full contextual paint matrix for `context-fill`/`context-stroke`, but the inherited `svgStyle.paintUserTransform` used by ordinary nested userSpaceOnUse paint servers was not advanced through the Use element's supplemental x/y placement.
+- Patched `engine.go`: when `paintUserTransformSet` is active, compute `usePaintBaseTransform = s.paintUserTransform × usePlacement`, store that as the instance's inherited paint-user CTM, and let `renderNodeContent` append the referenced root transform and viewport mapping exactly once. The context-paint snapshot still uses the full matrix including the referenced root transform.
+- This avoids both failure modes: dropping the Use x/y offset, or storing the already-advanced root matrix and applying the root transform/viewport a second time. Geometry rendering remains on `useMatrix` and is unchanged.
+- Commit: `3decc19e25adef1d6451b73d179c968e8b5f43d4`.
+- No additional test file was created. Existing nested contextual Pattern tests remain in `use_test.go`; add a non-zero nested Use x/y regression in that same file when a runnable Go environment is available.
+- Validation is static source review only. No local Go compile, focused test, full test suite, or vet was run. CI remains ignored. The href-derived nested Pattern phase and affine Filter/Mask/ClipPath parity failures remain open and unverified.
+- **Status:** targeted paint CTM inheritance fix committed; runtime verification pending; SVG protocol coverage remains ongoing.
