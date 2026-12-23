@@ -1776,3 +1776,15 @@
 - [ ] 回归 `TestFilterBackgroundAlphaFilterResUsesBackdropSnapshot`、`TestFilterCombinedBackgroundInputsFilterResNamedResults` 与相关 filterRes BackgroundImage 用例。
 - 状态：测试夹具调整已提交 main；当前环境未运行 Go 测试，仍待本地验证。CI 结果忽略。
 - 后续：若内部采样仍出现非黑色，继续检查 background frame snapshot 的捕获时机、filterRes 物化和 frame region 映射；不得将内部像素失败归因于边缘抗锯齿。
+
+### DEV-500：修正 color-interpolation-filters 旧式继承测试夹具（2026-12-24）
+
+- 失败用例：`TestFilterColorInterpolationResolutionLegacyInheritance` 在验证非法 presentation attribute 时没有得到错误。
+- 根因：同一 primitive 先设置了 inline style `color-interpolation-filters: linearRGB`，随后又设置 presentation attribute `color-interpolation-filters="unsupported"`。按 SVG/CSS cascade，inline style 优先级高于 presentation attribute，非法属性值不会成为最终计算值；当前实现正确遵循级联，测试却错误地期待报错。
+- 修正：在非法属性值断言前删除前一步的 inline style，使该断言单独验证 presentation attribute 的非法值处理。保留前面的 inline style 覆盖继承值断言。
+- [x] 对照测试设置与 CSS cascade 优先级，确认是测试夹具冲突而非解析器接受非法计算值。
+- [x] 调整同一测试中的属性状态，不新增测试文件、不放宽断言。
+- [ ] 执行 `go test -run ^TestFilterColorInterpolationResolutionLegacyInheritance$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestFilterColorInterpolationResolutionInitialAndInvalidFallback`、`TestFilterColorInterpolationDefaultsToLinearRGB` 与 `TestSVGFilterGaussianBlurRejectsUnsupportedColorInterpolation`。
+- 状态：测试夹具修正提交 main；本环境未执行 Go 测试，等待本地验证。CI 结果忽略。
+- 后续：继续核查 CSS cascade、继承与 invalid-value fallback 的交叉覆盖，避免将优先级正确行为误判为非法值容错。
