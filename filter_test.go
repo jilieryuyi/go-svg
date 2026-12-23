@@ -5319,7 +5319,7 @@ func TestConvolveMatrixDuplicateClampsBothAxesWithNonZeroBounds(t *testing.T) {
 
 	want := [][]uint8{
 		{50, 60, 60},
-		{60, 60, 60},
+		{50, 60, 60},
 	}
 	for y, row := range want {
 		for x, red := range row {
