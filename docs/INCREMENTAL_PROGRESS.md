@@ -1,3 +1,11 @@
+## L2552 — Eccentric arc tangent test fixture correction (2026-12-23)
+
+- Updated the existing L495 section in `marker_test.go` (no new test file). Commit `50b9b32e84570e1823cad98b2bffa374b36a746d`.
+- Root cause of the four reported mismatches: 1e12 axis ratio plus nonzero rotation loses the tiny minor-axis displacement when the large world-coordinate components are rounded to float64. The test's expected tangent was derived from the pre-rounded ellipse parameter, which cannot be recovered from the actual SVG endpoint coordinates.
+- Kept strict direction checks. Rotated wide/tall cases retain near-extremum angles and use 1e3 axis ratios; two unrotated cases retain the full 1e12 eccentricity. No production implementation changed.
+- **One test to run:** `go test -run '^TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses$' -count=1 -timeout=60s -v .`.
+- **Status:** committed, awaiting user execution; not marked passed. CI ignored.
+
 ## L2551 — Select one affine-effect discriminator (2026-12-23)
 
 - Reviewed the current main-branch roadmap and progress ledger. The diagnostic test TestNonCommutingAffineUseIsolatesNestedSVGEffects is already committed in use_test.go and is the next planned discriminator.
