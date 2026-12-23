@@ -662,3 +662,19 @@
 - [ ] 修复生产逻辑或在证明 oracle 错误后修正测试，并在 `context_paint_test.go` 内补充必要边界断言。
 - [ ] 本地执行目标测试及 presentation-attribute/custom-property 两项对照回归。
 - 状态：问题复现信息整理 100%；路径静态检查 60%；根因定位 0%；代码修复 0%；本地执行 0%；整体 25%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-404 修正 context-stroke fallback 测试的描边像素覆盖率（2026-12-23）
+
+- 新失败：`TestContextStrokePreservesWrongTypePaintServerFallback` 在 (1,2) 得到 `color.NRGBA{R:0,G:127,B:0,A:128}`，断言要求不透明绿色。
+- 根因：测试矩形左边框中心线位于整数 x=1，描边宽度为 1，描边区域横跨 x=0.5..1.5；像素列 [1,2) 仅被覆盖一半。y=2 处也在竖直边段内，因此 Alpha=128 是正确的抗锯齿覆盖率，不是 fallback 颜色 Alpha 丢失。
+- 交叉证据：之前的 `TestContextStrokeCustomPropertyPreservesWrongTypePaintServerFallback` 使用相同矩形几何、同一采样点，也得到相同 Alpha=128；两种声明方式共享同一几何覆盖问题，不能据此归因于 custom-property 或 context-stroke 传递。
+- 修改：将 context-stroke fallback 测试中的三个矩形几何从 x/y=1 改为 x/y=1.5，保持 width/height=3、stroke-width=1 和采样点 (1,2)。此时左描边覆盖像素列 [1,2)，采样点位于完整覆盖区域，可正确验证 fallback 色及不透明度。
+- 影响用例：循环渐变 fallback、错误类型 paint-server fallback、custom-property 错误类型 fallback 三个 context-stroke 用例统一修正；生产渲染逻辑不变。
+- 测试组织：只修改既有 `context_paint_test.go`，没有新增测试文件。
+- [x] 对照普通属性与 custom-property 两种失败，确认 Alpha=128 来自相同几何采样。
+- [x] 按 1px stroke 覆盖范围计算并确认采样像素处于半覆盖区域。
+- [x] 将三组测试几何平移半个像素，使采样像素完整落在描边内。
+- [ ] 本地执行三个 context-stroke fallback 测试。
+- [ ] 回归 context-fill fallback、context paint 无 context element、stroke opacity 与常规描边抗锯齿测试。
+- 状态：根因定位 100%；测试几何修正 100%；本地执行 0%；相邻回归 0%；整体 50%。当前工具环境未运行 Go 测试，不标记通过。CI 按用户要求忽略。
