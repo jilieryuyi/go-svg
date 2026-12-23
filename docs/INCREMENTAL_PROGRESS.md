@@ -7774,3 +7774,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [ ] Run focused test to capture actual mismatch distribution.
 - [ ] Fix the identified bbox, transform, or device-space mask alignment defect; run ellipse and nested viewport regressions.
 - Go test not run in this environment; no pass claimed. CI ignored.
+
+## L2600 — Correct nested offset ellipse clip edge samples (2026-12-23)
+- The reported pixels (8,4) (alpha 0x70) and (2,4) (alpha 0x40) are partially covered antialiased ellipse-edge pixels. The original assertions incorrectly treated them as fully interior and fully exterior samples.
+- Moved the right-overlap color sample to (7,4), and moved the left/right exterior samples to (1,4) and (10,4) respectively, retaining the other interior/exterior and following-sibling checks.
+- [x] Verify sample locations against transformed ellipse geometry.
+- [x] Adjust assertions in the existing image-element test file; no new test file and no production-code change.
+- [ ] Run the focused test and adjacent nested ellipse / viewport regressions.
+- Go tests not run in this environment; no pass claimed. CI ignored.
