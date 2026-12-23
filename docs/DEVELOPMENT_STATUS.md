@@ -2938,3 +2938,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 本地测试未运行；待目标测试和所有 feComposite operator 的颜色空间回归。进度：根因 100%；代码 100%；测试 0%；整体 50%。CI 忽略。
 
 - 补充边界保持：非 arithmetic operator 的线性 RGB 与 alpha 在最终编码前继续执行 [0,1] 限幅及 premultiplied RGB≤alpha 约束，避免取消中间量化时改变 lighter 等 operator 的饱和语义。追加代码提交：`59af407`。
+
+## DEV-428 — Contextual Pattern 手工树 parent 链（2026-12-23）
+- 当前 main 基线（测试提交后）：`c0a83ba2b223f085e69fd9b30cc58fb672a5c3e7`；计划记录提交前为 `eff5f3430b33389c0d95e223a381f0cd86d887c6`。
+- 修复既有 `pattern_test.go` 中 target-bounds 与 affine-transform 两个 contextual Pattern 手工夹具的 parent 链；不改生产代码、不放宽断言、不新增测试文件。
+- 对该文件 12 个 `buildPatterns` 调用点完成静态审查；剩余调用不依赖 Pattern 祖先 CSS transform/继承行为。
+- 状态：静态审查/夹具修复完成；本地 Go 测试未执行（当前容器无法解析 github.com，不能 checkout 仓库）；测试运行与相邻回归待执行。CI 完全忽略。
+- 下一步：执行 offset destination、不同 target bounds、affine transform 与 Pattern contextual/cache 回归；之后回到 SVG 1.1 协议台账逐项推进。
