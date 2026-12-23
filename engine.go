@@ -12224,6 +12224,20 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		contentMatrix, transformErr = multiplyFiniteMatrices(contentMatrix, maskTransform)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		// A Mask is a consumer of the current backdrop, not a new visible
+		// contribution to its caller. If Mask content contains filters that read
+		// BackgroundImage/BackgroundAlpha, render those children against a private
+		// snapshot so their nested accumulation cannot modify the caller's
+		// Background pair. The snapshot is intentionally discarded on restore:
+		// only the resulting mask alpha is consumed by the masked element.
+		if containerHasDescendantBackgroundFilter(maskNode, ids) &&
+			nearestBackgroundNewFrame(budget) != nil {
+			restoreMaskBackground, snapshotErr := budget.pushBackgroundSnapshot(surfaceBounds)
+			if snapshotErr != nil {
+				return snapshotErr
+			}
+			defer restoreMaskBackground()
+		}
 		for _,child:=range maskNode.children {if e:=renderNode(maskLayer,child,maskStyle,contentMatrix,gradients,patterns,ids,useStack,clipStack,budget);e!=nil{return e}}
 		maskType:=maskStyle.maskType; if maskType!="alpha" && maskType!="luminance"{return fmt.Errorf("unsupported mask-type %q",maskType)}
 		// Only pixels intersecting the transformed mask region can contribute to
