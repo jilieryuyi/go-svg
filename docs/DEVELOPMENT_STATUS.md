@@ -3667,3 +3667,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 修复：测试输入改为全域不透明黑色、中心不透明白色，确保 Alpha 全程为 255，使线性光平均与编码 sRGB 平均产生真实可观测差异；保留 Alpha 不变断言。
 - 测试提交：`128137f477095f2c0525d2c17c5425a25deb2433`。
 - **生产代码未修改；本环境未执行 Go 测试。** 等待用户运行定向测试及 color-interpolation-filters 回归，不宣称通过。CI 忽略。
+
+
+### DEV-543 contextualSVGPaint 采样边界变量显式化（2026-12-24）
+
+- 用户连续报告 GaussianBlur 定向测试在编译阶段失败：paint.go:85:50: undefined: bounds、paint.go:87:31: undefined: bounds。
+- 远端 main 原始文件中 contextualSVGPaint.colorAt 已声明 bounds := p.bounds，与用户本地编译错误位置/内容不一致。为消除同名局部变量歧义，将其改名为 sampleFrame，并将 fallback、pattern 及 paint server 采样的全部引用统一到该变量。
+- 源码提交：1541c9249cf9dbc24cf52db6eb766cdfd833a1e0。
+- **验证状态：** 未能在本环境执行 Go 编译/测试；用户需同步最新 main 后重跑。若同一错误仍出现，应检查本地 paint.go 第 72–100 行是否与远端一致。CI 忽略。
