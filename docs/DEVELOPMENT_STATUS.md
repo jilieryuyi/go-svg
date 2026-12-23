@@ -2728,3 +2728,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 提交：`9a66d2ef66d6a6ac0dd202d1a5f66b0b05619fb1`。
 - 本地未执行 Go 测试，不能标记通过；建议先运行精确预算测试，再运行相邻 namespace / selector budget 回归测试。
 - CI 结果按用户要求忽略。
+
+
+## 2026-12-23 — DEV-371 Empty-namespace selector style computation
+
+- 修复 `|rect[|role]` 对显式 `xmlns=""` 节点的 CSS 样式计算失败。
+- 根因不是 namespace selector 重写，而是 `styleProperty` 的 presentation-property applicability guard：仅允许非空 foreign namespace URI，未覆盖 `foreignNamespace=true` 且 `namespaceURI=""` 的节点，导致匹配成功后 `fill` 仍被提前拒绝。
+- `engine.go` 将门禁扩展为同时允许显式 no-namespace foreign 节点参与 CSS 属性计算；没有修改 `isSVGElementNode`，因此没有把 no-namespace foreign 节点改为可绘制 SVG 元素。
+- 生产代码提交：`85b15159c02fe2e15fdb601c658007b59310ab98`。
+- 复用 `color_test.go` 现有 `TestCSSNamespaceSelectorSpecificityAndEmptyNamespace`，没有新增测试文件。
+- 本地 Go 测试未执行，不能标记通过；建议先运行原始测试，再运行相邻 namespace / foreign-style 回归测试。
+- CI 结果继续忽略。
