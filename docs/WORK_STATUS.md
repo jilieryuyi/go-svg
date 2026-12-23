@@ -2602,7 +2602,7 @@ Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typ
 
 ## 2026-12-23 — DEV-384 Closed-path Marker endpoint orientation
 
-- 复核当前 main HEAD 990be0b8096255b7f2e23989d2e61179d22b5eac，确认闭合路径 Marker 方向实现提交 857e92a221ab9046cd14c2b699259661d88ef674 已包含。
+- 复核代码基线 990be0b8096255b7f2e23989d2e61179d22b5eac（本轮文档更新后 main HEAD 为 696e91bb2dbea845c446bbff1064ab2064fec3c5），确认闭合路径 Marker 方向实现提交 857e92a221ab9046cd14c2b699259661d88ef674 已包含。
 - markerOrientation 对闭合路径端点分别使用首段出射切线与闭合段入射切线；中间 Marker 使用入/出射方向角平分；auto-start-reverse 仅反转 start Marker。
 - 测试继续集中在 path_parser_test.go / marker_test.go，已有闭合 seam、零长度段、弧线端点切线相关覆盖，无新增测试文件。
 - 当前只完成远程源码与测试源码复核；没有执行 Go 测试，也没有独立渲染器比对。整体进度 60%，协议覆盖率不增加。
