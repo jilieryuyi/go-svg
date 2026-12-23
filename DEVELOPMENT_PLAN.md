@@ -946,3 +946,18 @@
 - [ ] 本地执行原始 Mask/ClipPath 失败测试。
 - [ ] 回归 Filter/Mask/ClipPath 组合、非零对象框原点、负坐标 canonicalization、旋转/倾斜 PatternTransform 及短于 tile 的对象框。
 - 状态：根因定位 100%；生产修复 100%；定向测试编写 100%；本地执行 0%；组合回归 0%；整体 60%。当前无法在此环境执行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-423 修正 Contextual Pattern + Gradient opacity 测试夹具的透明区域（2026-12-23）
+
+- 失败：`TestContextualPatternOpacityComposesWithGradientStopOpacity` 在像素 `(3,1)` 断言透明，但实际得到 `RGBA(64,0,0,64)`。
+- 根因：测试中的 Gradient 子元素为 `<rect width="1" height="1">`，而 `patternContentUnits="objectBoundingBox"` 下宽度 1 表示目标对象宽度的 100%。目标对象宽 8，首个 Pattern tile 宽 4，因此 x=3 位于子元素实际绘制区域内；该像素呈现 25% 红色 alpha（Gradient stop 50% × Pattern opacity 50%）符合输入，不是透明度合成泄漏。
+- 修正：将该测试矩形宽度改为 `25%`、高度 `100%`，与同组 child-opacity 测试一致，明确只绘制 2 个用户空间单位，并让首个 4 单位 tile 后半部分成为真正透明区。保留 Gradient stop opacity、Pattern opacity 和透明 gap 三项断言。
+- 不修改生产代码，不新增测试文件。
+- 测试提交：`d4650100e6f1984f343e759392578de73696b6b3`。
+- [x] 核对 Pattern 内容坐标单位和目标对象 Bounding Box。
+- [x] 证明 x=3 在原 width=1 输入的实际绘制范围内。
+- [x] 将测试夹具改为明确的 25% 绘制区域，保留透明间隙验证。
+- [ ] 本地执行原始目标测试。
+- [ ] 回归 child opacity、Pattern opacity、Gradient stop opacity、嵌套 Pattern opacity 及 tile gap。
+- 状态：根因定位 100%；测试夹具修正 100%；生产代码审查 100%（确认无需改动）；本地执行 0%；相邻回归 0%；整体 60%。当前无法在此环境执行 Go 测试，不标记通过。CI 按用户要求忽略。
