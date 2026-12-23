@@ -4645,3 +4645,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 代码提交：`f02f5f9c92acc12eb4c4533c7cab00bb7f9fac96`。
 - 状态：根因定位 100%；代码修改 100%；现有回归覆盖 100%；本执行环境未运行 Go 测试，运行验证 0%，不得标记为通过。按要求忽略 CI 结果。
 - 下一步：运行原始目标测试；随后运行 clip-path 的 presentation attribute / stylesheet / inline / revert / revert-layer、嵌套 clipPath、后代裁剪及 <use> 引用回归。通过后再更新本项验收状态。
+
+### 2026-12-23（续）：将 clip-path clone 抑制下沉到统一样式读取入口
+
+- 复现反馈：上一轮加入 `renderNode` 入口判断后，`TestClipPathCascadePrecedenceAndRollback/inline_overrides_stylesheet` 仍报告左右两半均不可见，说明只在渲染入口跳过 `clip-path` 解析不足以覆盖全部内部读取路径。
+- 修正：在 `styleProperty` 的统一计算属性读取入口增加针对 `suppressClipPath` 根节点的短路。这样 `nodeProperty`、边界预计算、资源/标记分析等间接调用也无法重新从 stylesheet 取回该 clone 根节点的 `clip-path`；抑制范围仍只限临时 clone 根节点，后代节点不受影响。保留 `renderNode` 入口保护作为快速路径。
+- 代码提交：`d7cd15db422475ad3fcc18691c20f8b13648dea5`。
+- 测试组织：复用 `engine_viewport_test.go` 中既有 `TestClipPathCascadePrecedenceAndRollback`，未新增测试文件。
+- 状态：统一读取入口修正已提交 main；当前环境未执行 Go 测试，目标用例运行验证仍为 0%，不得标记通过。忽略 CI 结果。
+- 下一步：重跑原始用例；若通过，再验证 clone 内部的间接 clip-path 查询、嵌套 clipPath、后代裁剪及 `<use>` 引用回归，并据实际结果更新验收状态。
