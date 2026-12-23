@@ -5130,3 +5130,16 @@ CI is fully ignored and is not a validation gate.
 - Go test execution unavailable; no pass claimed. CI results ignored.
 - **Progress:** ID-resolution trace 100%; implementation 100%; static review pending; focused test execution 0%; increment overall 70%.
 - **Next:** run `TestDuplicateIDWonByNonMaskDisablesEarlierMask`; audit remaining URL-resource dispatchers for consistent final-ID behavior.
+
+
+### DEV-478：Transformed nested SVG overflow bounds without raster expansion（2026-12-24）
+
+- 状态：**实现已提交；本地目标测试与相邻回归待执行**。
+- 失败：`TestEmbeddedSVGOverflowViewBoxClipsTransformedNestedSVG` 报告 transformed nested SVG clipping 无法产生 supported bounds。
+- 根因：`embeddedSVGOverflowViewBox` 已完成嵌套子树边界测量和裁剪，但把 `expanded == viewport` 直接判为不支持。该测试中的嵌套视口经变换后将子图形裁剪在根 viewBox 内，正确结果本来就不需要扩大栅格范围；边界未扩张不代表几何/裁剪模型不受支持。
+- 修复：仅在有界 fixed-point expansion 未收敛时 fail-closed。收敛后即使结果等于原始 viewBox，也返回有效的 viewport/expanded bounds，复用原始栅格尺寸，不额外分配更大图像。
+- 测试组织：复用 `engine_viewport_test.go` 中现有 `TestEmbeddedSVGOverflowViewBoxClipsTransformedNestedSVG`，不新增测试文件。
+- 实现提交：`b55b8dea47a5258e7681f3324bfa6e4c8b4b8989`。
+- 验证：已静态复核目标分支与 fail-closed 收敛保护；当前执行环境未运行 Go 测试，目标测试及相邻用例均未标记通过。CI 结果按要求忽略。
+- **进度：** 根因分析 100%；实现 100%；静态复核 100%；本地目标测试 0%；相邻回归 0%；本增量约 65%。
+- **下一步：** 本地运行目标测试及 nested SVG overflow visible/hidden/transformed、百分比 viewport 相关回归；确认百分比扩张不收敛时仍 fail-closed。
