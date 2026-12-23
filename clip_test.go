@@ -2157,8 +2157,8 @@ func TestNestedClippedUseInstancesWithDistinctAffineTransforms(t *testing.T) {
 }
 
 
-// L1182: fractional clip bounds that coincide with destination pixel centers
-// use the half-open geometry interval consistently.
+// L1182: fractional clip bounds retain half-open geometry semantics while
+// antialiasing pixels intersected by the fractional edges.
 func TestFractionalClipBoundsAtPixelCenterEdges(t *testing.T) {
 	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0.25 0.25 8 8">
 		<defs>
@@ -2182,11 +2182,11 @@ func TestFractionalClipBoundsAtPixelCenterEdges(t *testing.T) {
 	rightEdge := color.NRGBAModel.Convert(dst.At(3, 2)).(color.NRGBA)
 	bottomEdge := color.NRGBAModel.Convert(dst.At(2, 3)).(color.NRGBA)
 	sibling := color.NRGBAModel.Convert(dst.At(7, 7)).(color.NRGBA)
-	if inside.R < 200 || inside.A < 200 {
-		t.Fatalf("pixel center on inclusive fractional lower bounds should be red: %#v", inside)
+	if inside.R < 200 || inside.A != 143 {
+		t.Fatalf("fractional clip interior-edge coverage should be 9/16 red: %#v", inside)
 	}
-	if rightEdge.A != 0 || bottomEdge.A != 0 {
-		t.Fatalf("pixel centers on exclusive fractional upper bounds should be transparent: right=%#v bottom=%#v", rightEdge, bottomEdge)
+	if rightEdge.R < 200 || rightEdge.A != 48 || bottomEdge.R < 200 || bottomEdge.A != 48 {
+		t.Fatalf("fractional clip upper-edge coverage should be 3/16 red: right=%#v bottom=%#v", rightEdge, bottomEdge)
 	}
 	if sibling.G < 100 || sibling.A < 200 {
 		t.Fatalf("unclipped sibling should remain visible: %#v", sibling)
