@@ -6360,7 +6360,9 @@ func TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport(t *te
 		t.Fatalf("Render(image objectBoundingBox clip in nested SVG): %v", err)
 	}
 
-	for _, point := range [][2]int{{5, 3}, {7, 4}, {10, 7}} {
+	// Keep opaque-interior samples away from the fractional top/bottom
+	// edges of the objectBoundingBox clip after nested viewport mapping.
+	for _, point := range [][2]int{{6, 4}, {7, 5}, {10, 6}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R < 200 || got.G > 60 || got.A < 240 {
 			t.Errorf("nested image clip interior %v = %#v, want opaque red", point, got)
