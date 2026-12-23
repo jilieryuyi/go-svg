@@ -2235,13 +2235,46 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 						}
 					}
 					t.Logf("nonzero bounds: direct=%v use=%v", directBounds, useBounds)
+					parityMismatch := false
 					for y := 0; y < 14; y++ {
 						for x := 0; x < 10; x++ {
 							direct, instanced := img.RGBAAt(x+1, y+3), img.RGBAAt(x+15, y+3)
 							if direct != instanced {
+								parityMismatch = true
 								t.Errorf("direct pixel (%d,%d) = %#v, use pixel (%d,%d) = %#v; want parity", x+1, y+3, direct, x+15, y+3, instanced)
 							}
 						}
+					}
+					if parityMismatch {
+						// Diagnose effect composition without changing the asserted
+						// rendering result: compare the same fixture with ClipPath
+						// removed, and with Filter/Mask removed. This identifies
+						// whether the first divergence is in the filtered/masked
+						// target layer or in the final clip intersection.
+						logStageBounds := func(stage string, stageSource string) {
+							stageImage, stageErr := Render([]byte(stageSource), opts)
+							if stageErr != nil {
+								t.Logf("stage %s: Render failed: %v", stage, stageErr)
+								return
+							}
+						left, right := image.Rectangle{}, image.Rectangle{}
+							for py := 0; py < 24; py++ {
+								for px := 0; px < 36; px++ {
+									if stageImage.RGBAAt(px, py).A == 0 { continue }
+										if px < 14 { left = left.Union(image.Rect(px, py, px+1, py+1)) }
+										if px >= 15 { right = right.Union(image.Rect(px, py, px+1, py+1)) }
+								}
+							}
+							t.Logf("stage %s bounds: direct=%v use=%v", stage, left, right)
+						}
+						withoutClip := strings.ReplaceAll(src, `clip-path="url(#c)"`, "")
+						withoutFilter := strings.ReplaceAll(src, `filter="url(#f)"`, "")
+						withoutMask := strings.ReplaceAll(src, `mask="url(#m)"`, "")
+						withoutFilterMask := strings.ReplaceAll(withoutFilter, `mask="url(#m)"`, "")
+						logStageBounds("without-clip", withoutClip)
+						logStageBounds("without-filter", withoutFilter)
+						logStageBounds("without-mask", withoutMask)
+						logStageBounds("clip-only", withoutFilterMask)
 					}
 				})
 			}
