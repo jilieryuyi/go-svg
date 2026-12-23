@@ -13854,7 +13854,7 @@ func nestedSVGViewportMatrixWithParentOrigin(n *svgNode, parent matrix, viewport
 			if strings.HasPrefix(align, "xMid") { offsetX = extraX/2 } else if strings.HasPrefix(align, "xMax") { offsetX = extraX }
 			if strings.HasSuffix(align, "YMid") { offsetY = extraY/2 } else if strings.HasSuffix(align, "YMax") { offsetY = extraY }
 			scaleX, scaleY = scale, scale
-			tx, ty = offsetX-viewX*scale, offsetY-viewY*scale
+			tx, ty = math.FMA(-viewX, scale, offsetX), math.FMA(-viewY, scale, offsetY)
 		} else { tx, ty = -viewX*scaleX, -viewY*scaleY }
 		mapping := matrix{a: scaleX, d: scaleY, e: tx, f: ty}
 		local, err = multiplyFiniteMatrices(local, mapping)
@@ -15037,7 +15037,7 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 		extraX:=float64(dst.Bounds().Dx())-vw*scale;extraY:=float64(dst.Bounds().Dy())-vh*scale
 		if strings.HasPrefix(align,"xMid"){offsetX=extraX/2}else if strings.HasPrefix(align,"xMax"){offsetX=extraX}
 		if strings.HasSuffix(align,"YMid"){offsetY=extraY/2}else if strings.HasSuffix(align,"YMax"){offsetY=extraY}
-		scaleX,scaleY=scale,scale;tx=offsetX-vx*scale;ty=offsetY-vy*scale
+		scaleX,scaleY=scale,scale;tx=math.FMA(-vx,scale,offsetX);ty=math.FMA(-vy,scale,offsetY)
 	}
 	m:=matrix{a:scaleX,d:scaleY,e:tx,f:ty}
 	base:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,viewportDiagonal:normalizedSVGViewportDiagonal(vw,vh),rootFontSize:rootComputedFontSize(root),opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
