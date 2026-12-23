@@ -32574,7 +32574,7 @@ func TestFeMergeRepeatedDualBackgroundInputsReuseSingleAlphaSnapshot(t *testing.
 	filter := &svgNode{
 		name: "filter",
 		attrs: map[string]string{
-			"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+			"filterUnits": "userSpaceOnUse", "color-interpolation-filters": "sRGB", "x": "0", "y": "0", "width": "2", "height": "2",
 		},
 		children: []*svgNode{{
 			name: "feMerge",
