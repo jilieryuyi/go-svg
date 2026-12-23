@@ -14864,7 +14864,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				// under the source targetRoot. Bound its ancestor lookup by the
 				// enclosing instanceRoot so outer <use> variables remain visible
 				// without leaking through the source <defs> ancestry.
-				scope.hostBoundary = s.customPropertyFallback[0].targetRoot
+				scope.hostBoundary = s.customPropertyFallback[0].instanceRoot
 			}
 			useContext.customPropertyFallback = append([]cssCustomPropertyScope{scope}, s.customPropertyFallback...)
 			useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
