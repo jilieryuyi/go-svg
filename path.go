@@ -398,6 +398,17 @@ func appendMovePath(paths *[]pathSubpath, p pathPoint, pointCount *int) (*pathSu
 
 func finitePathPoint(p pathPoint) bool { return !math.IsNaN(p.x) && !math.IsNaN(p.y) && !math.IsInf(p.x,0) && !math.IsInf(p.y,0) }
 
+// finiteArcRadiusProducts reports whether the squared radii and their cross
+// product are representable. Keep the check division-based so the validation
+// itself cannot overflow.
+func finiteArcRadiusProducts(rx, ry float64) bool {
+	if !finitePositive(rx) || !finitePositive(ry) {
+		return false
+	}
+	max := math.MaxFloat64
+	return rx <= max/rx && ry <= max/ry && rx <= max/ry
+}
+
 // correctArcRadii applies the SVG endpoint-to-center radii correction.
 // The direct hypot path preserves precision for ordinary inputs. If a ratio
 // overflows even though the corrected radii are representable, the logarithmic
@@ -656,6 +667,13 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 	xp := cosPhi*dx + sinPhi*dy
 	yp := -sinPhi*dx + cosPhi*dy
 	rx, ry = math.Abs(rx), math.Abs(ry)
+	// Reject arcs whose radius products cannot be represented by float64.
+	// The normalized center calculation below avoids overflow internally,
+	// but accepting such inputs would silently bypass the numeric-safety
+	// contract shared by the exact bounds path and its intermediate geometry.
+	if !finiteArcRadiusProducts(rx, ry) {
+		return fmt.Errorf("invalid arc bounds geometry")
+	}
 
 	// Correct radii before normalization: dividing a subnormal radius by a
 	// much larger coordinate scale can underflow it to zero even though the
@@ -1217,7 +1235,7 @@ func exactArcBounds(bounds *floatBounds, start, end pathPoint, rx, ry, rotation 
 	// Correct radii before normalization so subnormal inputs are not rounded
 	// to zero when the endpoint coordinates use a much larger scale.
 	rxCorrected, ryCorrected, correctionErr := correctArcRadii(xp, yp, rx, ry)
-	if correctionErr != nil {
+	if correctionErr != nil || !finiteArcRadiusProducts(rxCorrected, ryCorrected) {
 		return fmt.Errorf("invalid arc bounds geometry")
 	}
 	// Normalize before squaring to keep the center and extrema calculations
