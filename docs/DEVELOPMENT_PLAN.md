@@ -5179,3 +5179,14 @@ CI is fully ignored and is not a validation gate.
 - No Go test execution in this environment; no pass claimed. CI ignored.
 - **Progress:** failure reproduction from supplied output 100%; coordinate/clip explanation 100%; spec/test consistency analysis 35%; accepted fix 0%; focused/adjacent tests 0%; increment overall 35%.
 - **Next:** inspect actual rendered symbol overflow behavior and the neighboring symbol viewport test matrix; align bounds measurement with rendering semantics, correcting either the fixture expectation or the shared symbol viewport clipping path as evidence dictates.
+
+
+## DEV-482 — Symbol slice overflow fixture must opt out of UA clipping (2026-12-24)
+
+- Failure: `TestEmbeddedSVGOverflowViewBoxMapsSymbolPreserveAspectRatioSlice` measured maxX=16 while the test expected 18. The preceding `...PreserveAspectRatioNone` case has the same mismatch.
+- Normative finding: SVG 2 §5.4.2 specifies a user-agent stylesheet rule setting `overflow:hidden` on `symbol`; graphics outside the symbol's viewport are clipped unless overflow is overridden. The renderer promotes a referenced symbol to an SVG instance, and its viewport clipping path is consistent with this rule. Sources: W3C SVG 2 structure spec and rendering model.
+- For both tests, the intended assertion is overflow-bound mapping under preserveAspectRatio variants, not default symbol clipping. Updated the two existing fixtures to explicitly set `overflow="visible"` on the symbol. This preserves the expected maxX=18 and makes the test intent normative. Production rendering/bounds logic remains unchanged.
+- Commit: `1419728e5a7eeabe5a230d38cc394a466ed95552`.
+- No new test file. Go tests were not run in this environment; no pass claimed. CI ignored.
+- **Progress:** spec semantics 100%; fixture correction 100%; production change not required; focused and adjacent test execution 0%; increment overall 75% pending local verification.
+- **Next:** run the two focused tests plus neighboring symbol viewport/clipping tests locally; inspect any further failures for whether the fixture explicitly expresses visible overflow or is testing default clipping.
