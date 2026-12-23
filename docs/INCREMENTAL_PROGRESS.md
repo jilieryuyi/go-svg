@@ -1,3 +1,13 @@
+## L2568 — CSS namespace prefix hexadecimal escapes (2026-12-23)
+
+- Fixed the backward namespace-prefix scan: whitespace consumed as the terminator of a hexadecimal CSS identifier escape is part of that identifier token.
+- For `s\\76 g|r\\65 ct`, the scanner now retains the full escaped prefix `s\\76 g`, allowing the existing decoder to resolve it as `svg`; local-name escape decoding remains unchanged.
+- The scanner handles a single whitespace terminator and CRLF only when `consumeCSSIdentifierEscape` confirms the exact token boundary. Malformed escapes/unresolved prefixes remain rejected.
+- Source commits: `daeffd130fcc9653c97fa7c1de7fc57c8727a6bc`, `643ec6cc6704b67f424bee7f95dea6d2ca052da6`.
+- Existing regression remains in `color_test.go`; no new test file.
+- **Next command:** `go test -run '^TestCSSNamespacePrefixHexEscapesAndMalformedEscapes$' -count=1 -timeout=60s -v .`.
+- **Status:** source committed; runtime verification pending. No pass claimed. CI ignored.
+
 ## L2567 — Cross-stylesheet CSS layer-order regression (2026-12-23)
 
 - Reported map keys were canonical identities (`4:base`, `5:theme`, `7:overlay`); assigned ranks were already the expected `0/1/2`.
