@@ -2579,3 +2579,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment locally.
 - [ ] Run adjacent vertical/horizontal alignment and nested viewBox clipping regressions.
 - Status: geometry diagnosis 100%; sample correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. No production renderer change. CI ignored.
+
+
+## DEV-457 — Rotated meet source-color boundary samples (2026-12-23)
+
+- [x] Derive meet content rectangle: source aspect 2:1 fitted into 4×4 gives painted content x=[1,5), y=[2,4) before transform.
+- [x] Apply translate(8,0) rotate(90): source horizontal red/blue split maps to a global vertical boundary; pixel [5,3] center maps to the blue half, not red.
+- [x] Keep [5,2] as red; classify [5,3] and [5,4] as blue. Preserve transparent rotated bounding-box-corner checks.
+- [ ] Run TestDrawSVGImageMeetRotatedViewportDoesNotPaintBoundingBoxCorners locally.
+- [ ] Run adjacent rotated image meet/slice, transformed overflow clip, and ancestor clipPath intersections.
+- Status: transform/source sampling diagnosis 100%; assertion correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. No production renderer change. CI ignored.
