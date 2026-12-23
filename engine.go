@@ -8693,7 +8693,15 @@ func styleForWithBudget(n *svgNode, parent svgStyle, budget *temporarySurfaceBud
 }
 func nodeProperty(n *svgNode,key string) string {
 	value,_:=styleProperty(n,key)
-	return strings.TrimSpace(value)
+	value = strings.TrimSpace(value)
+	// A computed mask value of none is the absence of a mask reference.
+	// Keep nodeProperty's resource-reference contract consistent with callers
+	// that treat an empty value as no mask; styleProperty remains available
+	// when the authored/computed CSS keyword itself is significant.
+	if strings.EqualFold(key, "mask") && strings.EqualFold(value, "none") {
+		return ""
+	}
+	return value
 }
 
 func withOpacity(c color.Color, opacity float64) color.Color {
