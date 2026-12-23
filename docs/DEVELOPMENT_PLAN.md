@@ -4818,3 +4818,12 @@ CI is fully ignored and is not a validation gate.
 - 计划：先将该测试子 rect width 从 0.5 改为 0.25，并保留 gradient href 派生链及原有像素断言；不修改生产代码、不弱化断言、不新增测试文件。静态检查 Gradient href 解析和 Pattern contextual render 的路径，确保本修正只纠正测试几何。
 - 验收：目标测试与相邻 Pattern nested paint-server / Gradient href 测试组执行；本地 Go 测试不可用时明确记录未执行。
 - 初始状态：语义核算 100%；fixture 修正 0%；本地测试 0%；整体 35%。
+
+#### DEV-429 实施记录
+
+- 已修正 `TestContextualPatternResolvesGradientHrefContent` 的子 rect 宽度为 0.25。外层目标 bbox 宽 8，0.25 对应 2 个 user units；Pattern tile 宽 4，因此每个 tile 前半为红色、后半保持透明，与原断言一致。
+- 保留 href 派生 Gradient（derived-gradient → base-gradient）、Pattern 混合坐标模式和所有原像素断言；未修改生产代码，未放宽断言，未新增测试文件。
+- 静态检查确认 `parseGradientsWithViewportAndIDs` 递归解析 href 模板并继承 stops；`buildPatterns` 将 Gradient map 传入 Pattern；contextual tile 在目标 bbox 坐标中绘制 child。该失败由 fixture 宽度与预期 gap 不匹配导致，不是 Gradient href 解析故障。
+- 测试提交：`8238292cada23ec34a9f2453f14f6285a2b7d308`。
+- 状态：语义核算 100%；fixture 修正 100%；生产代码变更 0%（确认无需修改）；本地 Go 测试 0%；相邻回归 0%；整体 65%。当前环境无法 checkout/运行仓库，故不声称目标测试通过。CI 完全忽略。
+- 待办：运行 `go test -run '^TestContextualPatternResolvesGradientHrefContent$' -count=1 -timeout=60s -v .`，再执行 Pattern href-derived nested Pattern、Gradient href 与 contextual Pattern 回归组。
