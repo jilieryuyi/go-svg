@@ -3746,3 +3746,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Source commits on `main`: `2d11447fc66571f19580cee012db68f11f13ffce` and `af81a5ed69ee8d6a1542c852281a0922333bf143`.
 - Validation: Go tests not executable in this editing session. Diagnosis 100%; implementation 100%; runtime verification 0%; acceptance pending. CI ignored.
 - Next: run the reported test and regress DEV-549 simple external Gradient host override, nested Use precedence/isolation, inherited custom-property computed values, fallback cycles, and DEV-548 expansion depth.
+
+
+### DEV-551 — Bind nested Use custom-property boundary to the active cloned instance (2026-12-24)
+
+- Failure: `TestGradientHrefInheritedStopsUseConsumingNestedUseScope`; two outer Use instances should resolve inherited template stops to their own red/blue values but instead used the green stop fallback.
+- Root cause: nested Use scope construction assigned `hostBoundary` from the enclosing scope's `targetRoot` (source template). The nested Use host actually resides in the enclosing active cloned tree, so the correct boundary is the enclosing scope's `instanceRoot`. The source-template pointer cannot terminate lookup on the active clone's ancestor chain.
+- Fix on `main`: set `scope.hostBoundary = s.customPropertyFallback[0].instanceRoot` in `engine.go`. This aligns the code with its existing comment and preserves scope ordering and source-DOM isolation.
+- Regression remains in `gradient_test.go`; no new test file.
+- Source commit: `60877461cf480ae626d4a48a5a314139fe4b9308`.
+- Validation: Go tests not executable in this editing session. Diagnosis 100%; implementation 100%; runtime verification 0%; acceptance pending. CI ignored.
+- Next: run the reported test and regress DEV-549 inner-host override, DEV-550 declaration-node var() fallback, nested-instance isolation, and DEV-548 expansion depth.
