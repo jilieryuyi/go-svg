@@ -6435,3 +6435,13 @@ The previous syntax correction removed one brace too many. Each `variants` entry
 ## L2562 — Refactor nested-viewport callback out of composite literal (2026-12-23)
 
 The compiler continued to report a missing comma at the closing line of the `variants` slice after the prior brace-only repair. To eliminate the fragile nested function-literal boundary, extracted the callback into `prepareDirectInnerViewport` immediately before the slice and changed the variant to reference that function. This preserves the fixture transformation and marker-count assertion while simplifying the composite literal. Runtime behavior remains unverified until Go tests run.
+
+
+## L2563 — Resume nested Use viewport/effect parity after test-fixture syntax repair (2026-12-23)
+
+- Latest main commit: `53e6350f759fba7c85f4d56b495f4443eefb4e5c`. It extracts `prepareDirectInnerViewport` from the `variants` literal in `use_test.go`; this is cleaner than further brace-only edits and retains the same fixture transformation and marker-count assertion.
+- The immediately preceding missing-brace fixes are superseded by the callback extraction. No production renderer behavior changed in this increment.
+- Next: inspect the current fixture structure; run `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v` when local Go execution is available; isolate the first failing effect; then add the href-derived nested Pattern direct-SVG oracle in the same `use_test.go`.
+- Keep production coordinate-frame changes evidence-driven. Do not weaken pixel assertions or duplicate module tests into new files.
+- **Validation:** no local Go test/vet execution is claimed in this increment. **GitHub Actions/CI results are ignored** and must not affect development decisions.
+- **Status:** test harness refactor committed; compilation/runtime **unverified**; nested effect parity and contextual Pattern parity **in progress**; full SVG protocol coverage **ongoing**.
