@@ -1212,3 +1212,19 @@
 
 
 - DEV-449 实施复核补充：首次提交时 helper 调用误落在 computed-value validator；静态复核发现后已调整，最终由 `validSVGGeometryLengthValue`（指定值/级联前校验）调用 `cssValueContainsVarFunction`，`validSVGGeometryComputedLengthValue` 保持原有行为。最终源码已重新读取确认。修正提交：`86f15b5221649c369dc0190fbf78a9e575b0bdac`。
+
+
+### DEV-450 Base64 嵌入式 SVG 超长输入优先于编码格式错误（2026-12-23）
+
+- 用户反馈：`TestDecodeEmbeddedSVGDocumentRejectsOversizedPayloadsBeforeAccounting/Base64_payload_over_encoded_input_ceiling` 返回 `invalid Base64 length`，预期为 `ErrInputTooLarge`；百分号编码超长子测试通过。
+- 根因：`decodeEmbeddedSVGDocument` 先调用 `embeddedSVGBase64DecodedSize` 做严格 Base64 长度/填充检查，再比较解码后大小。攻击输入超过允许的 Base64 编码输入上限时，测试构造的 payload 长度可能不是 4 的倍数，导致格式错误抢先返回，未遵循“先检查输入上限，再进行格式验证/资源记账”的处理顺序。
+- 修改：新增 `embeddedSVGBase64InputExceedsLimit`，用 `base64.StdEncoding.EncodedLen(maxEmbeddedSVGResourceBytes)` 计算编码输入上限。在 `decodeEmbeddedSVGDocument` 和 `validateEmbeddedSVGDocumentDataURI` 的 Base64 分支中，先检查原始 payload 长度，超限立即返回 `ErrInputTooLarge`，之后才进行严格 Base64 结构检查、解码大小核算及资源预算记账。
+- 百分号编码路径保持原有“先检查编码输入长度、再解码、再检查解码长度”的顺序；没有修改正常长度的 Base64 校验规则。
+- 仅修改 `image_element.go`，复用现有 `embedded_svg_resource_cleanup_test.go` 测试，没有新增测试文件。
+- [x] 核对失败测试构造：Base64 payload 长度为最大允许编码长度再加 1。
+- [x] 确认失败由 Base64 长度模 4 校验先于输入上限检查触发。
+- [x] 新增 Base64 原始编码输入上限预检查。
+- [x] 将预检查接入嵌入式 SVG 实际解码与 data URI 安全预检两个入口。
+- [ ] 在本地工作树执行原始目标测试。
+- [ ] 执行 Base64 正常/畸形/超限、percent-encoded 超限及资源记账回归。
+- 状态：根因定位 100%；修复实现 100%；远端源码复核待完成；本地 Go 测试 0%；相邻回归 0%；整体 60%。本轮未执行 Go 测试，不标记通过。CI 按用户要求忽略。
