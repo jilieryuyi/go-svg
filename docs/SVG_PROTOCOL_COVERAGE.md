@@ -17666,3 +17666,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Rotated Context Stroke test sampling now uses width 3 so the asserted pixel column is wholly covered; pending execution.
 - ObjectBoundingBox tile with userSpace content and Nested Use + PatternTransform remain failing/open. Matrix-flow audit completed at source level only; no conformance improvement or coverage increase is claimed.
+
+
+## DEV-304 — Nested Use / Context PatternTransform order (pending verification)
+
+- Adjusted Pattern content user-space CTM reconstruction to keep Pattern placement transforms out of the descendant CTM. This preserves the required ordering when nested `<use>` transforms and a Context Pattern's own `patternTransform` compose.
+- Regression test: `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` — pending focused execution. This is a candidate renderer fix, not yet counted as verified SVG protocol coverage.
