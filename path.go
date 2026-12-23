@@ -522,7 +522,14 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		startTangent := pathPoint{x: startSign * cosPhi, y: startSign * sinPhi}
 		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
 	}
-	if ryn == 0 && ypn == 0 && math.Abs(xpn) == rxn {
+	// A minor chord component can underflow during common-scale
+	// normalization even when its original value is representable. In that
+	// case the corrected major radius and half-chord may differ by a few
+	// rounding units; recognize the diameter limit with a tight ULP bound.
+	majorRadiusDelta := math.Abs(math.Abs(xpn) - rxn)
+	majorRadiusScale := math.Max(math.Abs(xpn), rxn)
+	if ypn == 0 && majorRadiusScale > 0 &&
+		majorRadiusDelta <= 8*(math.Nextafter(1, 2)-1)*majorRadiusScale {
 		startSign := -math.Copysign(1, xp)
 		if !sweep {
 			startSign = -startSign
