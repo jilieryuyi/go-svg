@@ -2879,3 +2879,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 修复提交：`32c971c096c124dac38f4bb70e60edcf2380fbf9`（path.go），移除错误的跨路径 tangent 回写；后续绘制命令仍由独立 continuation path 保存。
 - 未增加测试文件或放宽断言。本地 Go 测试执行 0%，保持待验证。
 - 进度：根因定位 100%；修复 100%；本地测试 0%；交叉命令边界验证 0%；整体 50%。下一步验证 Z 后各绘制命令与显式 M 的 Marker 隔离。CI 忽略。
+
+
+## DEV-386 补充 — Arc continuation 与 line/curve continuation 区分
+
+- 审查 `marker_test.go` 后确认：既有 L/C/Q continuation 测试要求继承首段 tangent；本次失败用例要求 Arc continuation 不得覆盖闭合路径自身首段 tangent。
+- 修正为窄化规则：新增 `pathSubpath.beginsWithArc`，仅当 ClosePath 后由 A 命令隐式建立 continuation 子路径时置位；收尾切线继承逻辑跳过此类子路径。line/curve continuation 继承保持不变。
+- Arc 子路径自身仍使用解析椭圆端点导数。提交：`b1010fdd427f4ab1124be4feb8236b7b6de7550d`。
+- 进度：根因与既有行为冲突审查 100%；修复 100%；本地测试 0%；新增边界验证 0%。未声称测试通过，CI 忽略。
