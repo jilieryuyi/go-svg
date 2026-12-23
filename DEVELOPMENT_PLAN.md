@@ -24,7 +24,7 @@
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
 | P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 57% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
-| P2 | SVG 文本、字体与 foreignObject | 进行中 | 46% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别与委托恢复 |
+| P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
 
@@ -1974,3 +1974,19 @@
 - 状态：生产代码和回归测试已提交 main；当前 GitHub 编辑环境不能执行 Go 测试，运行验证 0%，不宣称通过。CI 结果忽略。
 - 提交：生产修复 `3f6b777970c3805cc4db2e03e7fbcec89592581b`、`d678a3d62fc1e1e348207aa72f5ef561aefa848f`；测试 `78632a0b46910fba2704b069b022bd302468d35f`、`e6a71e2f001cfac81c3eb3868d3b7a752876e795`、`ca816b4496ad8b1d010e86eaff39a4bd9ce529cf`。
 - 后续：继续核查 XHTML/SVG 集成点的元素名、属性命名空间及显式 foreign namespace 子树边界；完成本地目标测试和相邻回归后再更新验收状态。
+
+
+### DEV-523：foreignObject 外层 clipPath 与 mask 同时生效（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGIntersectsOuterClipPathAndMask`。外层 `foreignObject` 同时引用 clipPath 和 mask，嵌套 SVG 在二者交集内的像素 (5,3) 意外透明。
+- 根因：`renderNode` 原先先执行 clip-path 分支；该分支完成裁剪合成后立即 return，导致同一元素后续的 mask 分支永远不会执行。单独 clip-path 或 mask 可工作，但二者同时出现时只应用先处理的 clip-path。
+- 修正：当元素同时引用有效的 mask 资源和 clipPath 时，跳过外层提前返回的 clip-path 分支，交由 mask 事务处理；mask 事务生成的目标 clone 仅移除 mask、保留 clip-path，递归渲染时正常执行 clipPath，最后再与 mask alpha 合成。这样两种效果在同一目标层上求交，避免重复绘制或绕过任一效果。
+- 回归：复用现有 `TestForeignObjectNestedSVGIntersectsOuterClipPathAndMask`，其断言同时覆盖交集内红色像素及分别被 mask、clipPath、nested SVG viewport 排除的透明像素；未新增测试文件。
+- [x] 定位 clip-path 分支提前 return 导致 mask 分支不可达。
+- [x] 让有效 mask 目标将 clip-path 留给 mask 的 staged clone 处理。
+- [x] 保留无效/缺失 mask 引用时原有 clip-path 行为。
+- [ ] 执行 `go test -run ^TestForeignObjectNestedSVGIntersectsOuterClipPathAndMask$ -count=1 -timeout=60s -v .`。
+- [ ] 回归单独 clipPath、单独 mask、mask cycle、clipPath cycle，以及 foreignObject 嵌套 SVG 的 viewport clip。
+- 状态：生产修复已提交 main；本环境不能执行 Go 测试，运行验证 0%，不宣称通过。CI 结果忽略。
+- 提交：`69ec145087279563a366edd9b656bcf6fe9a188b`。
+- 后续：验证同一元素同时具有 filter、clipPath、mask 时的事务顺序；继续排查 SVG 资源效果之间的组合与短路路径。
