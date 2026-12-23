@@ -17847,3 +17847,12 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Regression: `TestExactArcBoundsRejectsOverflowingIntermediateProducts` remains grouped in `path_parser_test.go`.
 - Implementation commit: `1b7aae8aa3f5f13f71631b1503deb3cbd831e9af`.
 - Runtime validation pending; do not count this item as verified protocol coverage until the focused and adjacent Go tests pass. CI ignored.
+
+
+## CSS Cascade — inline geometry revert-layer bucket rollback (2026-12-24)
+
+- Inline geometry declarations are unlayered author declarations. When an inline geometry declaration computes to `revert-layer`, the unlayered stylesheet bucket must be excluded as well; retaining unlayered stylesheet rules would prevent rollback to the preceding named layer.
+- The geometry style resolver now excludes the unlayered bucket when it reruns the stylesheet cascade after inline `revert-layer`. Named layers remain eligible and XML presentation attributes remain the fallback when no author stylesheet layer remains.
+- Regression coverage: existing `TestGeometryRevertLayerAcrossElementFamilies` in `engine_viewport_test.go`; no additional test file.
+- Implementation commit: pending.
+- Runtime validation pending; do not count this item as verified conformance until focused and adjacent Go tests pass. CI ignored.
