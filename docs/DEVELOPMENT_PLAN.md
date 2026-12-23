@@ -4843,3 +4843,9 @@ CI is fully ignored and is not a validation gate.
 - 计划：在既有深度边界测试失败路径上增加可复现的内部诊断（原始 Pattern depth error、failure generation、当前 scope/cache 数量），核实是实际深度多计、contextual tile 嵌套错误被吞掉，还是引用作用域重复进入。只在证据确认后修复计数/作用域；保留 255/256 接受、257 拒绝的边界断言，不新增测试文件。
 - 验收：one-below、exact-limit、one-over；同预算失败清理与重试；跨 use/Pattern/clip/mask/filter 深度回归。
 - 初始状态：失败边界复现 100%（用户日志）；静态调用链审查 50%；根因确认 0%；修复 0%；本地 Go 测试 0%；整体 20%。
+
+#### DEV-431 根因确认与修正方案
+
+- 根因已确认：`buildPatterns` 有独立的 `maxPatterns = 64` 资源上限；原测试直接创建 253–255 个不同 Pattern，早在触达 256 层 SVG 引用深度前就被 Pattern 数量上限拒绝。故 one-below/exact-limit 的透明输出不能归因于共享引用深度逻辑，one-over 通过也是假阳性。
+- 不提高生产资源上限（64 是独立的 Pattern 数量保护）。改为保留 63 个 Pattern 定义，并在首个 Pattern 内容中插入足量嵌套 `<use>` 桥接链，使总活动引用数精确覆盖 255/256/257；桥接链最终仍连接后续 Pattern，末尾 Pattern 仍通过 inner-use 绘制白色像素。
+- 同步调整同预算失败重试用例，明确使用 257 层 fixture。所有测试继续集中在既有 `pattern_test.go`。
