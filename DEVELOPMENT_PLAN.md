@@ -2447,3 +2447,14 @@
 - **验证状态：** 实现完成；当前环境未运行 Go 测试，runtime verification 0%，验收待定。
 - **回归：** `TestGradientHrefTemplateRespectsFinalShadowingID`、`TestGradientHrefUsesFinalCrossTypeDuplicateIDTarget`、`TestNestedSVGGradientScopeHonorsFinalShadowingID`。
 - CI 结果忽略。
+
+
+### DEV-553：隔离 Gradient href 与 paint-server URL 的 XML Base 测试范围（2026-12-24）
+
+- **失败用例：** `TestGradientHrefUsesEffectiveXMLBaseDocumentIdentity/relative_base_points_to_another_resource`。测试希望验证 Gradient 的 `href="#base"` 因 `xml:base="assets/"` 指向外部资源时，不继承本地蓝色模板，而使用自身红色 stops。
+- **根因：** 原测试把 `xml:base="assets/"` 放在根 SVG 上，因此矩形的 `fill="url(#derived)"` 也继承同一个外部基准。按 XML Base 规则，该 paint-server URL 同样不再指向当前文档，导致整个测试无法取得本地派生 Gradient；失败并非 Gradient href 继承实现本身。
+- **修复：** 仅在外部 href 子用例中，为矩形添加 `xml:base="../drawing.svg"`。根 SVG 和 Gradient 仍处于 `assets/` 基准，故 href 仍为外部引用；矩形的 paint-server URL 则显式回到 `https://example.test/drawing.svg`，准确隔离被测行为。
+- **源码：** 本轮未修改运行时代码。
+- **测试提交：** `7540988b2d7215ea46768285588277710c3226ab`，直接提交 `main`。
+- **验证状态：** 未运行 Go 测试；runtime verification 0%，验收待定。CI 忽略。
+- **回归：** `TestGradientHrefUsesEffectiveXMLBaseDocumentIdentity`，并覆盖此前 DEV-552 的最终 ID 遮蔽与跨类型 href 测试。
