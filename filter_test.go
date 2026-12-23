@@ -49441,7 +49441,7 @@ func TestCompositeSVGFilterRasterSurfaceIdentityMatchesDeviceCompositor(t *testi
 		t.Fatal(err)
 	}
 	compositeSVGFilterDeviceSurface(want, scratch, deviceBounds, 0.6, nil)
-	if err := compositeSVGFilterRasterSurface(got, raster, image.NewRGBA(deviceBounds), context, deviceBounds, floatBoundsFromRect(deviceBounds), 0.6, nil, false); err != nil {
+	if err := compositeSVGFilterRasterSurface(got, raster, image.NewRGBA(deviceBounds), context, deviceBounds, floatBoundsFromRect(context.rasterBounds()), 0.6, nil, false); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(got.Pix, want.Pix) {
