@@ -3556,6 +3556,19 @@ func parseCSSLabColorFloat(name string, fields []string, alpha float64) ([4]floa
 		radians := hue * 2 * math.Pi
 		a, b = chroma*math.Cos(radians), chroma*math.Sin(radians)
 	}
+	// CSS Color 4 gamut mapping preserves the neutral lightness endpoints.
+	// Check them only after parsing all components so malformed chroma/hue
+	// values are still rejected, but before conversion can introduce rounding
+	// noise or let out-of-gamut chroma tint nominal white or black.
+	if L <= 0 {
+		result = [4]float64{0, 0, 0, clampUnit(alpha)}
+		return result, true
+	}
+	if L >= lightnessScale {
+		result = [4]float64{1, 1, 1, clampUnit(alpha)}
+		return result, true
+	}
+
 	var rgb [3]float64
 	if name == "lab" || name == "lch" {
 		rgb = cssLabToSRGB(L, a, b)
