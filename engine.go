@@ -15057,7 +15057,21 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				defer release()
 				nestedTransform, transformErr := multiplyFiniteMatrices(foreignTransform, matrix{a:1,d:1,e:box.x,f:box.y})
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-				if err := renderNode(stage, box.source, s, nestedTransform, nestedGradients, nestedPatterns, nestedIDs, useStack, clipStack, shared); err != nil { return err }
+				// A delegated nested SVG is an independent reference traversal.
+				// Preserve references already active in its ancestors (so a nested
+				// use cannot recurse back through an enclosing use/clipPath), but
+				// do not share the mutable stacks with sibling foreignObject
+				// delegates. A cyclic use chain in one nested SVG must unwind only
+				// its own scope and must never make a later sibling appear cyclic.
+				nestedUseStack := make(map[string]bool, len(useStack))
+				for id, active := range useStack {
+					if active { nestedUseStack[id] = true }
+				}
+				nestedClipStack := make(map[string]bool, len(clipStack))
+				for id, active := range clipStack {
+					if active { nestedClipStack[id] = true }
+				}
+				if err := renderNode(stage, box.source, s, nestedTransform, nestedGradients, nestedPatterns, nestedIDs, nestedUseStack, nestedClipStack, shared); err != nil { return err }
 				mask, releaseMask, maskErr := rasterizeForeignLayoutClipMask(target.Bounds(), inheritedClip, shared)
 				if maskErr != nil { return maskErr }
 				defer releaseMask()
