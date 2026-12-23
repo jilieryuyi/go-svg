@@ -19435,3 +19435,33 @@ func TestPatternHrefInheritedPercentagesResolvePerNestedViewport(t *testing.T) {
 	assertUseContextPatternImagesEqual(t, want, got)
 }
 
+
+
+func TestPatternContentTransformForTileNormalizesObjectBoxOriginWhenTargetSpansTile(t *testing.T) {
+	pattern := &svgPattern{
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		x: 0, y: 0, width: 4, height: 4, scaleX: 4, scaleY: 4,
+		transform: identity(),
+	}
+	bounds := floatBounds{minX: 2, minY: 2, maxX: 10, maxY: 6, valid: true}
+	got, ok := pattern.contentTransformForTile(bounds, identity())
+	if !ok {
+		t.Fatal("valid mixed-unit target spanning tile periods was rejected")
+	}
+	// The target box starts at (2,2), spans two 4-unit horizontal tiles,
+	// and one vertical tile. ObjectBoundingBox coordinates are normalized
+	// relative to that box, then rasterized from the canonical tile origin.
+	for _, point := range []struct {
+		inputX, inputY float64
+		wantX, wantY   float64
+	}{
+		{0.25, 0, 8, 0},
+		{0.5, 1, 16, 16},
+	} {
+		x, y := got.point(point.inputX, point.inputY)
+		if math.Abs(x-point.wantX) > 1e-12 || math.Abs(y-point.wantY) > 1e-12 {
+			t.Errorf("mapped (%v,%v) = (%v,%v), want (%v,%v)",
+				point.inputX, point.inputY, x, y, point.wantX, point.wantY)
+		}
+	}
+}
