@@ -2413,3 +2413,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 3. Validate that a named result uses its declared subregion as the repeat period (`TestSVGFilterTileUsesTransparentNamedResultDeclaredSubregion`).
 4. Validate built-in BackgroundImage/BackgroundAlpha tile inputs against the full filter region, independently of a narrower preceding CURRENT result.
 5. Only after focused execution, inspect any concrete mismatch and patch the existing `filter_test.go` / production `filter.go` as justified. Keep the tests in the existing Filter group; no one-test files. CI ignored; no acceptance or coverage credit from source inspection alone.
+
+
+## P4 continuation — Sheared Pattern / nested viewBox / BackgroundImage
+
+- [x] Inspect the next queued regression and verify it covers transformed Pattern contribution in a nested viewBox.
+- [x] Confirm the fixture checks both half-alpha mark pixels and transparent gaps after a BackgroundImage read.
+- [ ] Run `go test . -run '^TestBackgroundImageReadsShearedPatternInNestedViewBox$' -count=1 -v -timeout=2m` and capture the complete result.
+- [ ] If it fails, use the exact mismatching pixel and trace Pattern tile geometry, content transform, nested viewport mapping, and backdrop publication independently; do not adjust expected pixels without geometric proof.
+- [ ] After this passes, continue the P4 host/unit/transform matrix and independent renderer comparison. No clause acceptance from static inspection alone.
