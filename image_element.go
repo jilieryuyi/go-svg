@@ -634,6 +634,27 @@ func svgImageIntrinsicBounds(src image.Image) image.Rectangle {
 // valid viewBox supplies the ratio. Percentage and auto dimensions are not
 // intrinsic dimensions. A false result means the resource has no intrinsic
 // aspect ratio and the referencing image must fill its positioning rectangle.
+// svgIntrinsicAbsoluteLength converts an absolute CSS/SVG length to CSS px.
+// Unitless SVG user units are retained as-is; physical units use the CSS
+// reference pixel (96 dpi), so equivalent physical dimensions yield ratio 1.
+func svgIntrinsicAbsoluteLength(raw string) (float64, bool) {
+	value := strings.TrimSpace(strings.ToLower(raw))
+	units := []struct{ suffix string; scale float64 }{
+		{"px", 1}, {"in", 96}, {"cm", 96 / 2.54}, {"mm", 96 / 25.4},
+		{"q", 96 / 101.6}, {"pt", 96 / 72}, {"pc", 16},
+	}
+	for _, unit := range units {
+		if strings.HasSuffix(value, unit.suffix) {
+			n, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value, unit.suffix)), 64)
+			if err != nil || n <= 0 || !finiteMatrixValue(n) { return 0, false }
+			converted := n * unit.scale
+			return converted, converted > 0 && finiteMatrixValue(converted)
+		}
+	}
+	n, err := strconv.ParseFloat(value, 64)
+	return n, err == nil && n > 0 && finiteMatrixValue(n)
+}
+
 func svgIntrinsicAspectRatio(root *svgNode) (float64, bool) {
 	if root == nil {
 		return 0, false
@@ -644,9 +665,9 @@ func svgIntrinsicAspectRatio(root *svgNode) (float64, bool) {
 	width := rootSVGDimensionValue(root, "width")
 	height := rootSVGDimensionValue(root, "height")
 	if width != "" && height != "" {
-		w := number(width, math.NaN())
-		h := number(height, math.NaN())
-		if w > 0 && h > 0 && finiteMatrixValue(w) && finiteMatrixValue(h) {
+		w, wOK := svgIntrinsicAbsoluteLength(width)
+		h, hOK := svgIntrinsicAbsoluteLength(height)
+		if wOK && hOK {
 			if ratio, ok := rootSVGScaledDimension(w, 1, h); ok {
 				return ratio, true
 			}
