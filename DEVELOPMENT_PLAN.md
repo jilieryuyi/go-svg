@@ -814,3 +814,18 @@
 - [ ] 本地执行 affine target transform 测试。
 - [ ] 回归 different target bounds、offset destination、旋转/倾斜目标与 cache entry 数量隔离。
 - 状态：根因定位 100%；fixture 修复 100%；同类 fixture 审查 100%；本地执行 0%；回归 0%；整体 55%。当前未执行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-414 修正目标 Bounds/CTM 缓存测试缺失的初始仿射变换（2026-12-23）
+
+- 失败：`TestContextualPatternCacheSeparatesTargetBoundsAndCTM` 在第一次调用 `contextualTile` 时就返回 nil。
+- 根因：该测试手工构造 `svgPattern`，但未初始化 `transform`。Go 零值矩阵是全零矩阵，不是 SVG `patternTransform` 的初始值 identity；`contentTransformForTile` 对其求逆失败，导致 tile 无法构建。
+- 修正：测试 fixture 显式设置 `transform: identity()`，保持生产代码对奇异矩阵的正确拒绝行为。
+- 代码提交：`c4f350a5c57435bbe673118d01364b74f88912eb`，直接提交 `main`。
+- 测试组织：复用现有 `pattern_test.go`，没有新增文件。
+- [x] 确认失败发生在第一次 tile 构建之前。
+- [x] 对照 `contentTransformForTile` 和 `effectiveTransform.inverse()` 定位零值矩阵问题。
+- [x] 将 fixture 的 `patternTransform` 初始值设为 identity。
+- [ ] 本地执行目标 Bounds/CTM 测试。
+- [ ] 回归同文件内其他手工构造 contextual Pattern 的默认变换初始化。
+- 状态：根因定位 100%；fixture 修复 100%；本地执行 0%；回归 0%；整体 55%。未声称测试通过。CI 结果忽略。
