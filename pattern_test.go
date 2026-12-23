@@ -16568,22 +16568,22 @@ func buildNestedContextualPatternUseDepthSVG(referenceDepth int) []byte {
 func TestContextualPatternUseReferenceDepthBoundary(t *testing.T) {
 	tests := []struct {
 		name         string
-		patternCount int
+		referenceDepth int
 		wantDepth    int
 		wantOpaque   bool
 	}{
-		{name: "one below", patternCount: maxSVGReferenceDepth - 1, wantDepth: maxSVGReferenceDepth - 1, wantOpaque: true},
-		{name: "exact limit", patternCount: maxSVGReferenceDepth, wantDepth: maxSVGReferenceDepth, wantOpaque: true},
-		{name: "one over", patternCount: maxSVGReferenceDepth + 1, wantDepth: maxSVGReferenceDepth + 1, wantOpaque: false},
+		{name: "one below", referenceDepth: maxSVGReferenceDepth - 1, wantDepth: maxSVGReferenceDepth - 1, wantOpaque: true},
+		{name: "exact limit", referenceDepth: maxSVGReferenceDepth, wantDepth: maxSVGReferenceDepth, wantOpaque: true},
+		{name: "one over", referenceDepth: maxSVGReferenceDepth + 1, wantDepth: maxSVGReferenceDepth + 1, wantOpaque: false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 1, 1
-			source := buildNestedContextualPatternUseDepthSVG(tc.patternCount)
+			source := buildNestedContextualPatternUseDepthSVG(tc.referenceDepth)
 			img, err := Render(source, opts)
 			if err != nil {
-				t.Fatalf("Render() with %d contextual Pattern scopes: %v", tc.patternCount, err)
+				t.Fatalf("Render() with %d contextual Pattern scopes: %v", tc.referenceDepth, err)
 			}
 			got := img.RGBAAt(0, 0)
 			if tc.wantOpaque && got.A < 240 {
@@ -16649,7 +16649,7 @@ func TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry(t *testing.
 		}
 		return nil
 	}
-	lastPattern := findNode(root, fmt.Sprintf("context-depth-%d", maxSVGReferenceDepth-2))
+	lastPattern := findNode(root, fmt.Sprintf("context-depth-%d", 62))
 	if lastPattern == nil || len(lastPattern.children) != 1 {
 		t.Fatal("contextual Pattern fixture is missing its final nested <use>")
 	}
