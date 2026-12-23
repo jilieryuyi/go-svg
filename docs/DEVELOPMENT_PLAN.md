@@ -4092,3 +4092,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -count=1 -timeout=60s -v .`。
 - **完成度：** 测试契约 100%；动态 viewport 解析审计 100%；contextual tile / sampling 根因 40%；生产修复 0%；整体 35%。
 - **CI：** 忽略。
+
+### DEV-343：修复定向测试被本地构建错误阻断（先对齐 main）
+
+- **状态：** 远端 main 静态核验完成；用户本地工作树与远端 main 存在版本差异；等待同步后复测。
+- **用户报告：** `paint.go:85/87 undefined: bounds`，以及多处 `contextualTile(bounds, identity())` 缺少第三参数导致编译失败。
+- **远端核验：** 当前远端 main 的 `paint.go` 中，`contextualSVGPaint.colorAt` 在调用 paint server 前已声明并维护局部变量 `bounds`；当前 `pattern.go` 的签名为 `contextualTile(bounds floatBounds, target matrix, contextStyles ...*svgStyle)`，因此两参数调用合法。
+- **远端 HEAD：** `fe8744a0315a0793f07320faebb9815b3bc7d3ca`。
+- **判断：** 用户提供的编译诊断与远端 main 当前源码不一致，优先排除本地未同步、工作树改动或执行目录不正确；不能在远端 main 盲目修改已正确的 variadic API 或凭旧行号改 paint.go。
+- **下一步：** 用户先将本地仓库 fast-forward 到 origin/main，确认 `git rev-parse HEAD` 等于上述 SHA，再重跑原定向测试。若仍报错，提供同步后完整首批编译错误和 `git status --short`。
+- **测试：** 原定向测试尚未真正进入执行阶段；本轮未声称测试通过。
+- **CI：** 忽略。
+- **完成度：** 远端源码核验 100%；本地版本差异确认 70%；同步及复测 0%；整体 55%。
