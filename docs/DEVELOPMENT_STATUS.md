@@ -3031,3 +3031,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 发现负 scale 测试误用 alpha=255 作为 y 位移通道，造成额外 -1px y 位移并越过 1px 高源图边界。已将夹具调整为 3×3，G=128 近似中性 y 通道，隔离验证 x 轴负 scale；测试夹具已提交，目标用例尚未执行。
 - 仅调整既有 filter_test.go；不改生产实现、不新增测试文件。Go 测试尚未执行，CI 忽略。
 - 状态：静态核查及根因定位完成；测试夹具更新待验证；整体约 70%。
+
+
+## DEV-440 — DisplacementMap unpremultiplied channel selector fixture
+- 四个子测试的输出都比 X-only 期望值低约 13.7%，说明夹具引入了额外 Y 方向边缘覆盖。
+- 原测试将 Alpha=200 用作 yChannelSelector，产生约 +0.137255px Y 位移，但期望值只计算 X 插值。已将 G 通道设为近似中性（存储 100 / A=200 => unassociated 127.5），并固定 Y selector 为 G；R/G/B/A 仍分别作为 X selector。
+- 仅修改既有 filter_test.go；生产实现未变，无新增测试文件。Go 目标测试待用户同步后执行；CI 忽略。
+- 状态：根因与夹具修正完成；执行验证待完成；整体约 75%。
