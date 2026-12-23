@@ -7706,3 +7706,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Current investigation focuses on parity between preflight bounds and raster traversal: promoted clone parent/style scope, use placement, symbol viewBox mapping, default symbol viewport clip, and expanded embedded root viewBox.
 - No speculative production change made. The execution environment cannot clone the repository or run Go tests, so the target test remains unverified. CI ignored.
 - Next: instrument/compare intermediate bounds and matrices for the exact fixture, identify the first divergence, then patch the existing `engine.go` or `image_element.go` path and reuse `image_element_test.go`.
+
+
+## L2593 — Continue DEV-455: trace expanded raster and symbol instance parity (2026-12-23)
+- Traced the complete embedded SVG path: `embeddedSVGOverflowViewBox` measures use-instance bounds; `decodeEmbeddedSVGDocument` writes the expanded viewBox into the temporary root while preserving the original intrinsic viewport as separate raster metadata; `drawSVGImage` maps the full expanded raster bounds while sizing against the intrinsic viewport bounds.
+- Confirmed both geometry and render paths promote a referenced symbol to an SVG viewport and use the shared nested SVG viewport mapping. The render path additionally sets `clone.useInstanceStyleRoot = target`; the geometry clone does not. This is a concrete shadow-tree style-scope parity difference to validate, not yet a proven cause of this fixture's transparent pixel.
+- Next diagnostic split: establish whether `embeddedSVGOverflowViewBox` returns an expanded viewBox reaching at least x=16. If not, investigate geometry preflight; if yes, investigate raster traversal/viewport clipping and source sampling. Avoid speculative viewport-matrix changes.
+- No production change and no new test file this pass. Go tests cannot be executed in the current environment; no pass claimed. CI ignored.
+- DEV-455 progress: source coordinate-chain audit 90%; root cause 45%; production fix 0%; local Go validation 0%; overall 40%.
