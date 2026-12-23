@@ -288,7 +288,11 @@ func embeddedSVGOverflowViewBox(root *svgNode) (floatBounds, floatBounds, bool) 
 	}
 	// A percentage-dependent expansion that does not settle within the bounded
 	// iteration budget is not safe to rasterize using an incomplete viewport.
-	if !converged || expanded == viewport {
+	// A fully clipped or transformed subtree can be supported even when its
+	// final paint bounds remain inside the original viewBox. Equality here is
+	// not evidence of an unsupported overflow model; it only means no raster
+	// expansion is necessary. Keep the original viewport as the raster bounds.
+	if !converged {
 		return floatBounds{}, floatBounds{}, false
 	}
 	return viewport, expanded, true
