@@ -859,7 +859,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		// Child geometry is rasterized through the Pattern tile mapping, but
 		// nested userSpaceOnUse paint servers remain in the referencing element's
 		// user coordinate system. Carry that CTM separately through descendants.
-		base.paintUserTransform = target
+		base.paintUserTransform = transform
 		base.paintUserTransformSet = true
 		// Pattern content has its own percentage-length viewport. A viewBox
 		// establishes that viewport directly; otherwise objectBoundingBox
