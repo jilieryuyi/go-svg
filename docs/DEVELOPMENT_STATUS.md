@@ -2577,3 +2577,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已在原有 `color_test.go` 测试增加 verbose 阶段诊断，输出 rawName、namespace-name decode、identifier 边界、剩余局部预算、rest 与 fields。原断言不变，无新增测试文件。
 - 诊断测试提交：`9d279009ea0d1d6a3d9b039d30fc0dd32e288f6f`；计划提交：`cf9378f95cf1e4a7b65f6da27bef520c71a31330`。
 - 请执行：`go test -run '^TestCSSAttributeSelectorFlagParsing$' -count=1 -timeout=60s -v .`，提供完整 verbose 日志后再按首个异常阶段修复生产代码。本环境未运行 Go 测试，不声称通过。当前整体进度 30%；CI 完全忽略。
+
+
+## DEV-362 — CSS 属性选择器精确扫描预算边界
+
+- 用户报告 `TestCSSAttributeSelectorScanBudget`：合法转义属性选择器使用精确 `len(raw)` 预算时，扫描成功却将预算扣为 0。
+- 根因确认：扫描器先扣除当前字节，再判断 `]`；闭合边界哨兵因此被误计入属性 payload 成本。
+- 已修复 `engine.go`：未处于引号内时，先识别 `]` 并返回；普通内容字节仍计费，引号内的 `]` 仍按字符串内容计费，转义消费预算规则不变。
+- 生产修复提交：`3e55a30c19e1a01a02cc59e32a4c1d8b49999131`；计划提交：`90c1b0d52ca80c4f08f4bce3ebbc2ed4f5b01b3c`。
+- 验收：`go test -run '^TestCSSAttributeSelectorScanBudget$' -count=1 -timeout=60s -v .`；CSS 属性选择器回归：`go test -run 'CSS(Attribute|Namespace|Selector)' -count=1 -timeout=60s .`。本环境未运行 Go 测试，不声称通过。当前整体进度 85%，等待用户定向验证。CI 完全忽略。
