@@ -6174,3 +6174,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Current remote main commit at inspection: `f9dd9b7ba6301febdc02056013eb079d065955ab`.
 - Group-opacity remains a genuine unresolved symptom: the pixel proves the completed layer contains only premultiplied blue at alpha 255 before the 0.5 group opacity. The expected purple blend requires identifying why the red sibling is missing in the intermediate; no generic compositor change made without that trace.
 - No Go tests executed. Request local `git rev-parse HEAD`, then sync to the above commit and rerun only the three named tests. CI ignored.
+
+
+## L2558 — Remove fatal feImage cycle pre-validation edge (2026-12-23)
+
+- User again reports 2,138 failures, including the mixed feImage/use cycle.
+- Located the actual remaining error source in `filter.go`: `validateFilterImageReferenceCycles` returned `cyclic SVG feImage reference` when `visitID` encountered an ID already in its active `visiting` set. This preflight runs before the runtime branch that had already been changed to produce a transparent surface at a repeated feImage edge. That explains why the earlier runtime fix did not resolve the reported error.
+- Changed the DFS back-edge behavior to return nil (skip only that recursive edge), while preserving unresolved fragment errors and max reference-depth enforcement.
+- Commit: `35e0a218ce97f8654962520b26f03384764c24e2` (`filter.go`).
+- Audited `TestUseSymbolViewportDimensionOverrideMatrix`: the percentage case maps a 40x20 viewport to a 10x10 viewBox using default xMidYMid meet, so the painted square ends at x=30; pixel x=30 is on the right boundary rather than safely inside the painted region. Prefer an interior sample (e.g. x=29) if the test intends to assert paint coverage.
+- Audited `TestUseSymbolViewportClipMaskAndGroupOpacityComposition`: at (5,5), both rectangles cover the point and the blue rectangle is painted second, fully covering the red rectangle under source-over. Applying group opacity once yields half-opacity blue, not a red/blue blend. The fixture/assertion needs clarification; do not distort source-over semantics to satisfy an inconsistent expected color.
+- No Go tests executed. CI ignored.
