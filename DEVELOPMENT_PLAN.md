@@ -154,3 +154,13 @@
 - 测试组织：复用 `engine_viewport_test.go` 中既有 `TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal`，未新增测试文件。
 - 状态：代码已提交 main；当前执行环境未运行 Go 测试，原始测试尚待执行验证。忽略 CI 结果。
 - 后续验收：同时验证负数 CSS radius 覆盖正数 XML 属性、负数 XML 属性仍为空、负数自定义属性替换结果使用初始值，以及合法非负 CSS radius 正常参与级联。
+
+
+### 2026-12-23（续）：修复当前文档中的纯片段 URI 分类
+
+- 失败用例：`TestClassifyURIReferenceUsesCurrentDocumentIdentity`，输入 `#shape`，effective base 与 document base 均为 `https://example.test/docs/main.svg`，却被分类为 external（kind 3），预期 local fragment（kind 2）。
+- 修改：在已成功解析片段且文档身份已知后，对纯片段引用（无 scheme、authority、path、query）增加直接身份判定。纯片段不改变资源身份，应直接比较有效 base 与当前文档 URI 的资源身份；匹配则分类为本地片段，否则分类为外部引用。该分支避免将片段引用交给通用 URI-reference 重建流程后再推断文档身份。
+- 代码提交：`d25b7205cf41adafbfa6a7dc550a00869ab03690`。
+- 测试组织：复用 `reference_test.go` 中既有 `TestClassifyURIReferenceUsesCurrentDocumentIdentity` 与 XML Base 回归测试，没有新增测试文件。
+- 状态：代码已提交 main；当前执行环境未运行 Go 测试，目标测试仍待实际执行验证。忽略 CI 结果。
+- 后续验收：验证同文档纯片段、外部 XML Base 下纯片段、空 document identity 的 standalone 兼容行为，以及带路径/查询的外部 URI 不被误分类为本地引用。
