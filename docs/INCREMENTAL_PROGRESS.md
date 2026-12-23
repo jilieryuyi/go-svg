@@ -6563,3 +6563,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Existing regression tests stay in `use_test.go`; no new file. Static review only; no Go compile/test run is claimed. CI ignored.
 - Affine Filter/Mask/ClipPath parity remains open pending output from the existing effect-isolation subtests. Do not change effect matrices without identifying the first failing stage.
 - **Status:** Pattern coordinate-domain correction committed; runtime validation pending; SVG protocol coverage continues.
+
+
+## L2575 — Separate Pattern tile sample coordinates from paint-server CTM (2026-12-23)
+
+- Refined the earlier tile-space CTM patch after tracing the actual paint contract: the rasterizer samples x/y in the off-screen Pattern tile, while a nested userSpaceOnUse paint server and a contextual paint wrapper must evaluate samples in the outer document device coordinate system.
+- `contextualTile` now stores `paintUserTransform` (Pattern content user → outer device) and `paintUserSampleTransform = paintUserTransform × inverse(rasterTransform)` (tile pixel → outer device) independently. Local descendant transforms and nested Use advance only the former; the latter remains the stable mapping for the whole tile raster.
+- `fillShape` and `affineStrokePaintPolygon` convert sample points for userSpace paint and contextual paint. Ordinary objectBoundingBox paints remain in tile space. Added `svgPaintNeedsDeviceSampleCoordinates` in `paint.go` to make contextual wrappers explicit.
+- Commits: `b4719e3513abdb410bc17028a04d5fe469e13663`, `7db7cd94ff83e0b18481806aa01b932ecc78ab8c`, `9d39b251945d472ba1ae5c421571141410bda56d`.
+- Existing regression tests remain grouped in `use_test.go`; no test file added. Source was re-read from main to confirm the fields, helper, and tile setup. No local Go compile/test run; do not mark the reported Pattern tests as passing.
+- The affine Filter/Mask/ClipPath parity issue remains unmodified pending the existing isolation test's per-effect logs. **Status:** implementation committed; runtime verification pending; SVG protocol coverage continues.
