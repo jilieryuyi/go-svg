@@ -862,3 +862,15 @@
 - [ ] 本地执行 cycle + independent Pattern 目标测试。
 - [ ] 回归不同 bounds cycle retry、深层无环引用深度限制及失败恢复。
 - 状态：根因定位 100%；实现和回归断言 100%；本地执行 0%；相邻回归 0%；整体 70%。未声称测试通过。CI 结果忽略。
+
+
+### DEV-417 修正递归 Pattern 重试测试的初始变换（2026-12-23）
+
+- 失败：`TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry` 在移除模拟递归标记后，合法 Pattern 仍无法构建。
+- 根因：测试手工构造的 `svgPattern` 没有初始化 `transform`。该字段的 Go 零值是奇异矩阵，不等于 SVG 默认的单位变换；因此测试在递归检测解除后仍会因无效变换而无法生成 tile。这是测试夹具问题，不是 cycle guard 再次阻断。
+- 修复：在现有 `pattern_test.go` 测试夹具中显式设置 `transform: identity()`，使其符合 SVG 默认 `patternTransform`。
+- 提交：`0211d80`（`main`）。
+- [x] 修复测试夹具初始变换。
+- [ ] 执行 cycle guard retry 目标测试。
+- [ ] 回归独立 Pattern、深层无环引用及递归失败恢复。
+- 状态：根因定位 100%；夹具修复 100%；本地执行 0%；相邻回归 0%；整体 60%。CI 忽略。
