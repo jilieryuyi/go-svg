@@ -56,27 +56,44 @@ func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathP
 		}
 		if !hasIn && prev>=0 { direction:=markerPointDirection(points[prev],points[index]);inX,inY=direction.x,direction.y;hasIn=true }
 		if !hasOut && next>=0 { direction:=markerPointDirection(points[index],points[next]);outX,outY=direction.x,direction.y;hasOut=true }
-		if hasIn && hasOut {
-			inLen,outLen:=math.Hypot(inX,inY),math.Hypot(outX,outY)
-			if inLen>0 {inX/=inLen;inY/=inLen}
-			if outLen>0 {outX/=outLen;outY/=outLen}
-			// A vertex with both incoming and outgoing tangents uses their
-			// direction bisector for start, mid, and end markers alike. Open
-			// endpoints naturally have only one tangent and use the fallback
-			// below; closed seams wrap to the other side of the same subpath.
-			dx,dy:=inX+outX,inY+outY
-			if dx == 0 && dy == 0 {dx,dy=inX,inY}
-			angle:=math.Atan2(dy,dx)*180/math.Pi
-			if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
+		// SVG marker-start and marker-end use the tangent of their adjacent
+		// path segment, even when a closed subpath has both directions at its
+		// coincident seam. Only marker-mid uses the join bisector.
+		if position == 0 && hasOut {
+			angle := math.Atan2(outY, outX) * 180 / math.Pi
+			if strings.EqualFold(value, "auto-start-reverse") {
+				angle += 180
+			}
 			return angle
 		}
-		dx,dy:=outX,outY
-		if (position==2 && hasIn) || (!hasOut && hasIn) {dx,dy=inX,inY}
-		angle:=math.Atan2(dy,dx)*180/math.Pi
-		if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
+		if position == 2 && hasIn {
+			return math.Atan2(inY, inX) * 180 / math.Pi
+		}
+		if hasIn && hasOut {
+			inLen, outLen := math.Hypot(inX, inY), math.Hypot(outX, outY)
+			if inLen > 0 {
+				inX, inY = inX/inLen, inY/inLen
+			}
+			if outLen > 0 {
+				outX, outY = outX/outLen, outY/outLen
+			}
+			dx, dy := inX+outX, inY+outY
+			if dx == 0 && dy == 0 {
+				dx, dy = inX, inY
+			}
+			return math.Atan2(dy, dx) * 180 / math.Pi
+		}
+		dx, dy := outX, outY
+		if !hasOut && hasIn {
+			dx, dy = inX, inY
+		}
+		angle := math.Atan2(dy, dx) * 180 / math.Pi
+		if position == 0 && strings.EqualFold(value, "auto-start-reverse") {
+			angle += 180
+		}
 		return angle
 	}
-	return parseMarkerAngle(value)
+		return parseMarkerAngle(value)
 }
 
 // parseMarkerAngle parses an SVG angle. Unitless values and deg values are
