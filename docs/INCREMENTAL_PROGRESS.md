@@ -6185,3 +6185,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Audited `TestUseSymbolViewportDimensionOverrideMatrix`: the percentage case maps a 40x20 viewport to a 10x10 viewBox using default xMidYMid meet, so the painted square ends at x=30; pixel x=30 is on the right boundary rather than safely inside the painted region. Prefer an interior sample (e.g. x=29) if the test intends to assert paint coverage.
 - Audited `TestUseSymbolViewportClipMaskAndGroupOpacityComposition`: at (5,5), both rectangles cover the point and the blue rectangle is painted second, fully covering the red rectangle under source-over. Applying group opacity once yields half-opacity blue, not a red/blue blend. The fixture/assertion needs clarification; do not distort source-over semantics to satisfy an inconsistent expected color.
 - No Go tests executed. CI ignored.
+
+
+## L2559 — Reconcile repeated Symbol/feImage failures (2026-12-23)
+
+- User again reports the same three failures (2,138 aggregate failures).
+- Re-fetched current `main` and confirmed `validateFilterImageReferenceCycles` now treats an active DFS back-edge as a non-rendering edge. The old fatal return is absent from that function. The runtime `feImage:<id>` cycle branch also allocates a transparent primitive surface and unwinds normally. Therefore an unchanged `cyclic SVG feImage reference` error is not explained by the current fetched implementation; local checkout revision must be checked before another code change is attempted.
+- Corrected `TestUseSymbolViewportDimensionOverrideMatrix`: the percentage case's painted viewport ends at x=30 (exclusive), so changed the coverage sample from x=30 to x=29.
+- Corrected `TestUseSymbolViewportClipMaskAndGroupOpacityComposition`: made the second (blue) rectangle partially transparent (`fill-opacity=0.6666667`) so red remains visible beneath blue and the fixture actually exercises source-over color blending. Changed pixel conversion from premultiplied `RGBAAt` to straight-alpha `color.NRGBA` before comparing RGB channels.
+- Commits: `c7edc30d` (fixture and sample point), `d32410ce` (straight-alpha assertion).
+- The feImage validator correction remains at `35e0a218`.
+- No Go tests executed in this environment. CI ignored as requested.
