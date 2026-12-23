@@ -7790,3 +7790,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [x] Adjust samples in existing image-element test file; no production code change.
 - [ ] Run focused test and adjacent nested viewport / ellipse clip regressions.
 - Go tests not run in this environment; no pass claimed. CI ignored.
+
+
+## L2602 — DEV-451 fractional clip intersection fixture follow-up (2026-12-23)
+- The existing TestDrawSVGImageFractionalClipIntersectionWithNestedViewport fixture now paints beyond the nested SVG viewport (image x=-1,y=-1,width=6,height=5) so viewport/ancestor-clip intersection edges have source pixels available for fractional coverage.
+- The nested viewport, ancestor clip geometry, transforms, and pixel sample assertions remain unchanged. This is a test-fixture correction, not a production rendering change.
+- Kept the regression in image_element_test.go; no new test file.
+- [x] Root-cause geometry review and fixture correction.
+- [ ] Run the focused test and adjacent nested viewport / clip intersection cases locally.
+- Validation remains unexecuted in this environment; no pass or protocol coverage increase is claimed. CI ignored.
