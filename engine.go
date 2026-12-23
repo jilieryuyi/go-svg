@@ -14986,12 +14986,25 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 						return fmt.Errorf("%w: %v", ErrUnsupportedTransform, parseErr)
 					}
 				}
+				// A nested SVG gets a local ID scope layered over the outer
+				// document scope. Definitions in this subtree shadow outer IDs
+				// only while this nested SVG is rendered; they cannot leak into
+				// sibling nested SVG viewports.
+				nestedIDs := make(map[string]*svgNode, len(ids)+16)
+				for id, target := range ids { nestedIDs[id] = target }
+				var collectNestedIDs func(*svgNode)
+				collectNestedIDs = func(node *svgNode) {
+					if node == nil { return }
+					if id := node.attrs["id"]; id != "" { nestedIDs[id] = node }
+					for _, child := range node.children { collectNestedIDs(child) }
+				}
+				collectNestedIDs(box.source)
 				stage, release, allocErr := shared.allocate(target.Bounds())
 				if allocErr != nil { return allocErr }
 				defer release()
 				nestedTransform, transformErr := multiplyFiniteMatrices(foreignTransform, matrix{a:1,d:1,e:box.x,f:box.y})
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-				if err := renderNode(stage, box.source, s, nestedTransform, gradients, patterns, ids, useStack, clipStack, shared); err != nil { return err }
+				if err := renderNode(stage, box.source, s, nestedTransform, gradients, patterns, nestedIDs, useStack, clipStack, shared); err != nil { return err }
 				mask, releaseMask, maskErr := rasterizeForeignLayoutClipMask(target.Bounds(), inheritedClip, shared)
 				if maskErr != nil { return maskErr }
 				defer releaseMask()
@@ -15432,7 +15445,15 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	if transformErr != nil { return 0, 0, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 	ids:=make(map[string]*svgNode)
 	var collectIDs func(*svgNode)
-	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
+	collectIDs=func(n *svgNode) {
+		if n == nil { return }
+		if id:=n.attrs["id"];id!="" {ids[id]=n}
+		// XHTML content hosted by foreignObject is a separate SVG integration
+		// scope. Its nested SVG definitions must not replace document-level
+		// IDs used by following siblings or by the outer SVG tree.
+		if n.name == "foreignObject" && n.namespaceURI == svgNamespaceURI { return }
+		for _,child:=range n.children {collectIDs(child)}
+	}
 	collectIDs(root)
 	// Validate directly referenced ClipPath resources before painting starts.
 	// Some render subpaths (notably geometry/bounds fallbacks) can decline to
