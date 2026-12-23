@@ -6740,6 +6740,7 @@ func TestContextualPatternAffineBudgetFailureCanRetrySameTarget(t *testing.T) {
 	pattern := &svgPattern{
 		width: 4, height: 4, scaleX: 4, scaleY: 4,
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), // SVG Pattern transform defaults to the identity matrix.
 		contextual: true, definitionID: "affine-retry",
 		content: []*svgNode{{name: "rect", attrs: map[string]string{
 			"x": "0", "y": "0", "width": "0.5", "height": "1", "fill": "red",
