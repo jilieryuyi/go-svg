@@ -10742,9 +10742,10 @@ func markerClipPathBoundsInContentSpaceRecursive(clip *svgNode, ids map[string]*
 			return floatBounds{}, false, err
 		}
 	}
+	clipViewBox, clipHasViewBox := svgActiveAncestorViewBox(clip)
 	clipTransform, err := nodeTransformWithContext(clip, ids, useStack,
 		viewportWidth, viewportHeight, clipStyle.fontSize, rootFontSize,
-		budget, parentStyle, floatBounds{}, false)
+		budget, parentStyle, clipViewBox, clipHasViewBox)
 	if err != nil { return floatBounds{}, false, err }
 	var transformed floatBounds
 	if err := transformed.addBoundsChecked(bounds, clipTransform); err != nil {
@@ -11745,6 +11746,24 @@ func nodeTransform(n *svgNode) (matrix,error) {
 // precomputed local geometry. The same helper is used by raster traversal and
 // viewport-aware geometry accumulation so their affine matrices stay aligned.
 // Elements without either property retain the established transform path.
+// svgActiveAncestorViewBox returns the nearest SVG viewport's user-space
+// viewBox for resource nodes (such as clipPath) referenced outside normal
+// descendant traversal. The resource itself is not a viewport, so its
+// transform-box:view-box must use the referencing document's active viewBox.
+func svgActiveAncestorViewBox(n *svgNode) (floatBounds, bool) {
+	for ancestor := n; ancestor != nil; ancestor = ancestor.parent {
+		if ancestor.name != "svg" || !isSVGElementNode(ancestor) {
+			continue
+		}
+		vx, vy, vw, vh, present, err := parseViewBox(ancestor.attrs["viewBox"])
+		if err != nil || !present || vw <= 0 || vh <= 0 {
+			return floatBounds{}, false
+		}
+		return floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}, true
+	}
+	return floatBounds{}, false
+}
+
 func svgDefaultTransformOrigin(n *svgNode) string {
 	// SVG 2's user-agent stylesheet places ordinary SVG elements at the
 	// viewport origin. Root SVG viewports (and SVG children of foreignObject)
@@ -12417,9 +12436,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
 		clipMatrix := clipBase
 		clipStyle := inheritedSVGStyleForNode(clip)
+		clipViewBox, clipHasViewBox := svgActiveAncestorViewBox(clip)
 		clipTransform, transformErr := nodeTransformWithContext(clip, ids, useStack,
 			parentViewportWidth, parentViewportHeight, clipStyle.fontSize, rootComputedFontSizeWithBudget(clip, budget),
-			budget, clipStyle, floatBounds{}, false)
+			budget, clipStyle, clipViewBox, clipHasViewBox)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		clipMatrix, transformErr = multiplyFiniteMatrices(clipMatrix, clipTransform)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
