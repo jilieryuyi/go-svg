@@ -4809,3 +4809,12 @@ CI is fully ignored and is not a validation gate.
 - 测试提交：`c0a83ba2b223f085e69fd9b30cc58fb672a5c3e7`；计划提交：本条记录所在提交。
 - 状态：源码定位 100%；两个 contextual fixture 修复 100%；同文件调用点审查 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。当前环境无法访问 GitHub 进行本地 checkout，故未执行 Go 测试，不声称通过。CI 按用户要求忽略。
 - 后续：在可运行 Go 的环境执行 `TestContextualPatternRendersIntoOffsetDestinationSurface`、`TestContextualPatternCacheSeparatesDifferentTargetBounds`、`TestContextualPatternCacheSeparatesAffineTargetTransforms` 及 Pattern cache/contextual 相关测试组；继续处理新的协议失败，不等待 CI。
+
+
+### DEV-429：Contextual Pattern 中 href 派生 Gradient 的 tile gap 断言核验（2026-12-23）
+
+- 失败：`TestContextualPatternResolvesGradientHrefContent` 在 x=2、3、6、7 得到不透明红色，测试预期透明。
+- 先按 SVG 坐标语义核算 fixture：外层目标 rect 的 object bounding box 宽度为 8；Pattern 的 `patternContentUnits="objectBoundingBox"`，因此子 rect 的宽度 0.5 映射为 4 个 user units；Pattern 的 `patternUnits="userSpaceOnUse"` 且 tile width=4，故子 rect 恰好覆盖整个 tile，当前 gap 断言与输入几何矛盾。要表达每 tile 前半绘制、后半透明，子 rect 宽度应为 0.25（8×0.25=2），不是 0.5。
+- 计划：先将该测试子 rect width 从 0.5 改为 0.25，并保留 gradient href 派生链及原有像素断言；不修改生产代码、不弱化断言、不新增测试文件。静态检查 Gradient href 解析和 Pattern contextual render 的路径，确保本修正只纠正测试几何。
+- 验收：目标测试与相邻 Pattern nested paint-server / Gradient href 测试组执行；本地 Go 测试不可用时明确记录未执行。
+- 初始状态：语义核算 100%；fixture 修正 0%；本地测试 0%；整体 35%。
