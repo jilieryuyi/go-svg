@@ -703,3 +703,17 @@
 - [ ] 本地执行目标测试。
 - [ ] 回归 contextual Pattern affine 映射、预算失败不发布 cache entry、失败后重试和 cache close 资源释放测试。
 - 状态：根因定位 100%；测试 fixture 修复 100%；本地执行 0%；回归 0%；整体 50%。当前环境未运行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-407 修正 contextual Pattern 预算重试测试的缺省变换（2026-12-23）
+
+- 失败：`TestContextualPatternBudgetExhaustionCanRetrySameTarget` 首次因临时像素预算不足正确返回 nil；释放预算后，同一目标重试仍返回 nil。
+- 根因：与 DEV-406 的 affine 重试 fixture 相同，该测试直接构造 `svgPattern`，遗漏 `transform`。零值 `matrix{}` 是奇异矩阵，而 SVG Pattern 未指定 `patternTransform` 时应使用单位矩阵。预算不足的首次调用在 tile builder 之前退出；重试才触发内容变换校验并失败。
+- 修复：为 `retry-after-budget` fixture 显式设置 `transform: identity()`。不修改缓存、预算分配或重试生产逻辑。
+- [x] 检查失败测试的 Pattern fixture 与 affine 重试测试差异。
+- [x] 确认 `contentTransformForTile` 在重试阶段使用 Pattern transform。
+- [x] 补齐测试 fixture 的 identity transform。
+- [ ] 本地执行目标测试。
+- [ ] 回归预算不足不发布部分 tile、相同目标重试、缓存唯一发布及 close 释放预算等测试。
+- [ ] 审查同一测试模块中其他手工构造的 contextual `svgPattern` 是否遗漏默认 identity transform。
+- 状态：根因定位 100%；fixture 修复 100%；同模块 fixture 审查 0%；本地执行 0%；回归 0%；整体 40%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
