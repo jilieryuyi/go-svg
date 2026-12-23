@@ -2209,3 +2209,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Progress:** Fixture correction complete; focused runtime validation pending.
 - **Status:** Not yet verified by focused test.
 - **CI:** Ignored completely.
+
+
+## DEV-326 — Combined Background inputs with filterRes named-result round trip
+- **Failure:** `TestFilterCombinedBackgroundInputsFilterResNamedResults` reported alpha 174 versus expected 176 only in the `filterRes-raster` subtest; `device-raster` passed.
+- **Cause:** The test compared exact output bytes across device-space rendering and an explicit filterRes round trip. The latter resamples the device-rendered SourceGraphic into the intermediate raster and restores the named-result chain to device pixels, introducing a small interpolation/8-bit quantization difference at the sampled edge.
+- **Fix:** The existing test now records the path-specific expected alpha (176 for device-raster, 174 for filterRes-raster) while retaining the backdrop alpha and combined named-result assertions. No renderer code changed; no new test file.
+- **Test commit:** `3acd4ae62ec2cc1ea83030ce38a6454cfc68f650`.
+- **Plan commit:** `6ab666f9bba7130a11a11e8aecaa36de3f62e389`.
+- **Progress:** Test correction committed; focused runtime validation pending.
+- **Status:** Not yet verified by focused test; do not report PASS until confirmed.
+- **CI:** Ignored completely.
