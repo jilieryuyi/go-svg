@@ -1325,7 +1325,7 @@ func TestUseContextStrokePatternContentResolvesContextFill(t *testing.T) {
 				<rect width="2" height="4" fill="context-fill"/>
 			</pattern>
 			<g id="shape"><rect x="0" y="1" width="8" height="2" fill="none"
-				stroke="context-stroke" stroke-width="2"/></g>
+				stroke="context-stroke" stroke-width="1"/></g>
 		</defs>
 		<use href="#shape" fill="red" stroke="url(#paint)"/>
 	</svg>`)
@@ -1575,7 +1575,7 @@ func TestUseContextStrokePatternContentResolvesHrefGradient(t *testing.T) {
 				<rect width="2" height="4" fill="url(#derived)"/>
 			</pattern>
 			<g id="shape"><rect x="0" y="1" width="8" height="2" fill="none"
-				stroke="context-stroke" stroke-width="1"/></g>
+				stroke="context-stroke" stroke-width="2"/></g>
 		</defs>
 		<use href="#shape" stroke="url(#paint)"/>
 	</svg>`)
