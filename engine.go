@@ -13855,7 +13855,7 @@ func nestedSVGViewportMatrixWithParentOrigin(n *svgNode, parent matrix, viewport
 			if strings.HasSuffix(align, "YMid") { offsetY = extraY/2 } else if strings.HasSuffix(align, "YMax") { offsetY = extraY }
 			scaleX, scaleY = scale, scale
 			tx, ty = math.FMA(-viewX, scale, offsetX), math.FMA(-viewY, scale, offsetY)
-		} else { tx, ty = -viewX*scaleX, -viewY*scaleY }
+		} else { tx, ty = math.FMA(-viewX, scaleX, 0), math.FMA(-viewY, scaleY, 0) }
 		mapping := matrix{a: scaleX, d: scaleY, e: tx, f: ty}
 		local, err = multiplyFiniteMatrices(local, mapping)
 		if err != nil { return matrix{}, false, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
@@ -15031,7 +15031,7 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	align, mode, parErr := parsePreserveAspectRatio(preserveAspectRatio)
 	if parErr != nil { return 0, 0, parErr }
 	var scaleX,scaleY,tx,ty float64
-	if align=="none" {scaleX,scaleY=sx,sy;tx=-vx*sx;ty=-vy*sy} else {
+	if align=="none" {scaleX,scaleY=sx,sy;tx=math.FMA(-vx,sx,0);ty=math.FMA(-vy,sy,0)} else {
 		offsetX,offsetY:=0.0,0.0
 		scale:=math.Min(sx,sy);if mode=="slice"{scale=math.Max(sx,sy)}
 		extraX:=float64(dst.Bounds().Dx())-vw*scale;extraY:=float64(dst.Bounds().Dy())-vh*scale
