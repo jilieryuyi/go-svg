@@ -21,7 +21,7 @@
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
 | P0 | CSS 声明解析与级联 | 进行中 | 69% | 明确父层隐式末级子层语义；修正测试中的无单位非零 CSS 长度，并验证 normal/important 的反向顺序 |
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
-| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
+| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 58% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
 | P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 66% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
@@ -2562,4 +2562,17 @@
 - **实现状态：** 根因分析 100%；代码修改 100%；测试执行 0%；验收待定。当前没有 Go 执行环境，未声称编译或测试通过。
 - **验收：** `go test -run 'TestGradientZeroAlphaStopsRetainInterpolatedRGB|TestGradientTransparentStopInterpolatesColorAndOpacitySeparately|TestGradientTransparentKeywordIsTransparentBlack|TestGradientZeroAlpha' -count=1 -timeout=60s -v .`
 - **相邻回归：** 半透明 16-bit 通道舍入、transparent keyword、端点 Stop、线性/径向 Gradient 采样及颜色空间切换。
+- **CI：** 按项目约定忽略 CI 结果。
+
+
+### DEV-563：宿主 ClipPath / Mask 同时约束 Marker 绘制（2026-12-24）
+
+- **失败用例：** `TestHostClipPathAndMaskIntersectOnMarkerPaint`。Marker 位于宿主 path 的 ClipPath 与 Mask 交集内却完全透明。
+- **根因：** Marker 子树渲染前，既有合成管线只将 Marker 自身的 `clip-path`、`mask`、`filter` 放入合成组；引用 Marker 的宿主图形节点上的效果没有包裹 Marker 的最终图层，因此宿主裁剪与遮罩没有参与 Marker 合成。
+- **修复：** 保留 Marker 自身效果作为内层合成组；再从宿主 `node` 解析 `clip-path`、`mask`、`filter`，将 Marker 内层结果包裹为外层组。外层按普通 SVG 容器效果管线处理，使宿主 ClipPath 与 Mask 在完整 Marker 图层上相交，且不把效果错误地逐个施加到 Marker 子元素。
+- **测试：** 复用 `marker_test.go` 现有 `TestHostClipPathAndMaskIntersectOnMarkerPaint`，不新增测试文件。
+- **提交：** `ece3b2070bb65f7195c1d1034f2eb59ec2f92aa7`，直接提交 `main`。
+- **实现状态：** 根因分析 100%；代码修改 100%；测试执行 0%；待本地验收。
+- **验收：** `go test -run 'TestHostClipPathAndMaskIntersectOnMarkerPaint|TestHostMaskRestrictsMarkerPaint|TestHostClipPathRestrictsMarkerPaint|TestMarker.*(Clip|Mask|Filter)' -count=1 -timeout=60s -v .`
+- **相邻回归：** Marker 自身 clip-path/mask/filter、宿主单独 ClipPath、宿主单独 Mask、host + marker effects 组合、marker viewport overflow 与 opacity。
 - **CI：** 按项目约定忽略 CI 结果。
