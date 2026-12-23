@@ -2153,3 +2153,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commit:** `ea4a2fc8ba44c7d191f0a3f0e3ad45c2670186e9`.
 - **Status:** Focused test pending user confirmation; not marked PASS.
 - **CI:** Ignored completely.
+
+## DEV-319 — Nested Pattern cache key mismatch investigation
+- **Failure:** Ancestor Pattern cache assertion fails while `len(cache.entries)` is still 1.
+- **Interpretation:** An entry remains, but it is not addressable by the expected ancestor key (definition, Background frame/generation, and scope). This is not yet proof of an eviction defect.
+- **Change:** Added detailed key/tile diagnostics to the existing test only; no production code changed.
+- **Commit:** `e064e220211628197694bcd7c4ecd371f6411f5e`.
+- **Status:** Awaiting focused test output. Do not mark fixed or passed.
+- **CI:** Ignored completely.
