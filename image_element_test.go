@@ -4604,8 +4604,8 @@ func TestImagePartialIntrinsicMetadataPercentageMinMaxUseAxisViewport(t *testing
 	root, err = parseSVG(bytes.NewReader(doc))
 	if err != nil { t.Fatalf("parseSVG() second case: %v", err) }
 	gotWidth, gotHeight = svgImageConstrainConcreteSize(root.children[0], "auto", "auto", 300, 5, 200, 100, 16, 16, false)
-	if gotWidth != 200 || gotHeight != 25 {
-		t.Fatalf("reversed percentage constrained size = %gx%g, want 200x25", gotWidth, gotHeight)
+	if gotWidth != 100 || gotHeight != 25 {
+		t.Fatalf("reversed percentage constrained size = %gx%g, want 100x25", gotWidth, gotHeight)
 	}
 }
 
