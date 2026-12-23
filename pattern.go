@@ -812,7 +812,7 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 		}
 	}
 
-	resolved := &svgNode{name: "pattern", attrs: make(map[string]string), parent: node.parent}
+	resolved := &svgNode{name: "pattern", namespaceURI: node.namespaceURI, svgVersion: node.svgVersion, attrs: make(map[string]string), parent: node.parent}
 	if inherited != nil {
 		// SVG 2 Pattern templating copies only the attributes listed for
 		// pattern[href]. Presentation attributes and style are not template
