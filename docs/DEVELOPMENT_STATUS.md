@@ -3398,3 +3398,16 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **验证：** 未在远端 GitHub 操作环境执行 Go 测试；目标测试及相邻 feMerge 回归待本地执行。CI 结果按用户要求忽略。
 - **状态：** 根因分析 100%；测试断言修正 100%；生产逻辑变更无需进行；本地验证 0%。
 - **下一步：** 运行目标测试；回归 `feMerge` 的 SourceGraphic、BackgroundImage、BackgroundAlpha 输入顺序与子区域裁剪，并检查其他测试是否混淆预乘与非预乘颜色。
+
+
+
+## DEV-510 — 保留 legacy foreign font 的 sized kerning 不支持错误（2026-12-24）
+
+- **失败用例：** `TestForeignFontFaceAdapterRejectsLegacyFaceForSizedText`。
+- **现象：** `KernAtSize` 返回 NaN 哨兵值，调用层将其误报为 `invalid sized foreignObject kerning adjustment`，测试期望 `ErrUnsupportedElement`。
+- **根因：** `foreignFontFaceAdapter` 为桥接 sized API 本身实现了内部 `foreignFontFaceAtSize` 接口。即使其包装的旧版 `FontFace` 没有实现公开 `FontFaceAtSize`，类型断言仍会成功，随后 NaN 哨兵丢失了“能力不支持”的语义。
+- **修正：** 在 `foreignGlyphKerningAtSize` 中识别 `foreignFontFaceAdapter`，先检查底层 face 是否实现 `FontFaceAtSize`；不支持时直接返回包装 `ErrUnsupportedElement`。nil face 也明确返回错误。保留 sized face 的数值有效性检查。
+- **代码提交：** `accff132064ca35876a014418f82942c1cec34a8`。
+- **验证：** 未在 GitHub 操作环境执行 Go 测试；目标用例及 sized-font / legacy-font 相关回归待本地执行。CI 忽略。
+- **状态：** 根因分析 100%；生产修复 100%；本地验证 0%。
+- **下一步：** 运行目标测试，并回归 sized Glyph、kerning、metrics、x-height 的能力缺失错误一致性，以及实现 sized 接口但返回非法 kerning 值时仍能正确报数据错误。
