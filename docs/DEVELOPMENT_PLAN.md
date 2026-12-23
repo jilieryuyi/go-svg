@@ -5010,3 +5010,14 @@ CI is fully ignored and is not a validation gate.
 - 修复：`embeddedSVGOverflowViewBox` 现在以当前扩展边界的宽高反复测量百分比几何，并单调合并边界，直到达到容差内固定点；最多 128 轮，无法收敛则 fail-closed，不使用不完整边界。
 - 修改仅涉及现有 `image_element.go`，没有新增测试文件；Go 测试未在当前环境执行，CI 结果按要求忽略。
 - **状态：** 根因定位 100%；实现修改 100%；代码复核待完成；Go 测试执行 0%；整体 75%。
+
+
+## DEV-468 — SVG 2 image geometry CSS properties regression coverage (2026-12-24)
+
+- Follow-up to DEV-467: the production fix allows applicable SVG 2 geometry CSS properties through `styleProperty` while retaining the SVG 1.1 presentation-attribute restrictions. The affected host matrix explicitly includes `image` for `x`, `y`, `width`, and `height`.
+- Added a public-`Render` regression to the existing `image_element_test.go` (no new test file). SVG 2 inline declarations for all four properties are compared pixel-for-pixel with equivalent XML geometry; SVG 1.1 declarations are compared with the same XML geometry without CSS declarations, proving the XML values remain authoritative.
+- Change committed directly to `main`: test commit `9adf968f7b3c69f28ad4af4d7aaabe41c03a8acb`.
+- Static review: fixtures use namespace-qualified SVG image elements, a valid embedded PNG data URI, explicit SVG edition selection, and equal output bounds. The test is authored but has **not** been executed locally in this environment. No CI result is used or considered.
+- Acceptance still requires execution of the focused test and adjacent image geometry / preserveAspectRatio cases in a local Go environment. No global SVG protocol coverage percentage is increased on authored tests alone.
+- **Progress:** production applicability fix already committed in DEV-467; focused regression authoring 100%; static fixture review 100%; local Go execution 0%; adjacent regression execution 0%; increment overall 70%.
+- **Next:** execute `TestSVG2ImageGeometryCSSPropertiesOverrideXMLAttributes`, then audit image geometry property applicability and cascade behavior for presentation attributes, inline declarations, stylesheet declarations, custom properties, invalid-at-computed-value values, and SVG 1.1 edition isolation. Continue protocol clauses only after preserving this edition boundary.
