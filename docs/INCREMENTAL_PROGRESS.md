@@ -7851,3 +7851,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - The test had classified fractional boundary pixels as opaque or fully transparent. Under the non-uniform transform, row y=1 intersects the fractional top edge; [2,1] also intersects the left/top corner. Their partial alpha is expected coverage, not evidence of lost paint.
 - Updated opaque interior samples to [3,2], [4,2], [5,2]; clear outside samples to [7,2], [4,0], [4,3]; added partial-red assertions for [2,1], [3,1], [4,1], [5,1], [6,2].
 - No production code change; reused image_element_test.go. [x] Diagnosis and test correction committed. [ ] Local focused/adjacent test execution pending; no pass claimed. CI ignored.
+
+
+## L2610 — Reject overflowing exact arc radius products (2026-12-24)
+- Failure: `TestExactArcBoundsRejectsOverflowingIntermediateProducts` accepted `rx=ry=1e308`.
+- Added `finiteArcRadiusProducts` in `path.go`; it checks whether (rx^2), (ry^2), and (rx\cdot ry) are representable using division comparisons, both for input and corrected radii. The guard itself does not perform overflowing multiplication.
+- Reused the existing regression in `path_parser_test.go`; no new test file and no weakened assertions.
+- Source commit: `1b7aae8aa3f5f13f71631b1503deb3cbd831e9af`.
+- Go execution unavailable in this session; focused and adjacent tests pending, no pass claimed. CI ignored.
+- [x] Root cause identified.
+- [x] Production guard committed to main.
+- [ ] Run focused overflow regression and adjacent arc bounds tests.
+- Progress: diagnosis 100%; implementation 100%; local verification 0%; acceptance pending.
