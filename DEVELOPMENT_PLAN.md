@@ -759,3 +759,17 @@
 - [ ] 回归构建失败不发布 tile、同目标重试、Pattern 内容 opacity、缓存预算释放。
 - [ ] 审查同模块手工构造 contextual Pattern 是否遗漏生产路径必需的 contentStyle。
 - 状态：根因定位 100%；fixture 修复 100%；本地执行 0%；同模块审查 0%；回归 0%；整体 40%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-411 修正 nested Filter 验证失败后的 contextual Pattern 重试 fixture（2026-12-23）
+
+- 失败：`TestContextualPatternCacheRetriesAfterNestedFilterValidationError` 在移除无效 Filter 后，Pattern tile 仍无法构建。
+- 根因：该测试直接构造 `svgPattern`，遗漏生产路径默认提供的两项状态：Pattern 的 `transform` 初始值为单位矩阵，以及通过 `patternContentBaseStyle` 计算的内容基准样式。零值矩阵不可逆，零值内容样式也不等同于实际 Pattern 子内容继承样式。
+- 修复：fixture 显式设置 `transform: identity()`，并用 `patternContentBaseStyle` 初始化 `contentStyle`。无效 filter 的首次失败、filterStack 恢复、缓存资源不泄漏，以及修复 filter 后同对象重试的断言均保留。
+- [x] 对照 `buildPatternTile` 的生产初始化路径。
+- [x] 确认 fixture 缺少单位变换与内容基准样式。
+- [x] 修复测试 fixture。
+- [ ] 本地执行目标测试。
+- [ ] 回归相邻 nested Filter/Mask/Clip 错误后的重试用例。
+- [ ] 审查同文件 contextual Pattern fixture 的初始化一致性。
+- 状态：根因定位 100%；fixture 修复 100%；本地执行 0%；相邻回归 0%；fixture 审查 0%；整体 40%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
