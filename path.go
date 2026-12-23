@@ -200,9 +200,18 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 				// Z contributes a vertex even when the current point already
 				// equals the subpath start (a zero-length closing segment).
 				current.vertices=append(current.vertices,closePoint)
-				current.incoming=append(current.incoming,pathPoint{closePoint.x-x,closePoint.y-y})
-				current.outgoing=append(current.outgoing,pathPoint{})
-				if len(current.incoming)>1 {current.incoming[0]=pathPoint{closePoint.x-current.points[len(current.points)-1].x,closePoint.y-current.points[len(current.points)-1].y};current.outgoing[len(current.outgoing)-1]=current.outgoing[0]}
+				closingDirection := pathPoint{closePoint.x - x, closePoint.y - y}
+				current.incoming = append(current.incoming, closingDirection)
+				current.outgoing = append(current.outgoing, pathPoint{})
+				if len(current.incoming) > 1 {
+					// The closing segment leaves the last explicit vertex and
+					// arrives at the duplicate start vertex contributed by Z.
+					// Preserve both endpoint tangents for marker orientation.
+					current.incoming[0] = closingDirection
+					current.outgoing[len(current.outgoing)-2] = closingDirection
+					// The duplicate start vertex continues with the first segment.
+					current.outgoing[len(current.outgoing)-1] = current.outgoing[0]
+				}
 				x,y=startX,startY
 				current=nil
 			}
