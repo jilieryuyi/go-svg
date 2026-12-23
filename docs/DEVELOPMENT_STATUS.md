@@ -3075,3 +3075,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已追踪 overflow bounds 与 renderNode 的 use 矩阵组合。bounds 路径为“引用目标 + x/y”后应用 use transform；渲染路径为“父矩阵 + use transform”后应用 x/y placement。对测试中的纯 translate 两者应等价，尚未发现可安全提交的修复。
 - 未修改生产代码；未新增测试文件。下一步对照目标实例的 computed style、viewport scope 和 transform context。Go 测试未执行；CI 忽略。
 - 状态：调查中，约 30%。
+
+
+## DEV-446 — Percentage-dependent overflow-visible symbol viewport
+- 修复嵌入 SVG overflow bounds 对百分比 use viewport 只测量一次的问题。
+- 当前算法按当前扩展 viewBox 的宽高重新计算 use/symbol 百分比几何，迭代并单调合并边界，达到容差后停止；128 次未收敛则 fail-closed。
+- 仅修改现有 `image_element.go`，未新增测试文件。目标测试及此前 overflow-visible 回归用例待执行；CI 忽略。
+- 状态：实现完成；测试执行待完成；整体约 75%。
