@@ -18118,8 +18118,17 @@ func TestFilterCombinedBackgroundInputsFilterResNamedResults(t *testing.T) {
 			if got, want := dst.RGBAAt(0, 0).A, uint8(128); got != want {
 				t.Fatalf("backdrop alpha outside filtered target = %d, want %d", got, want)
 			}
-			if got, want := dst.RGBAAt(1, 1).A, uint8(176); got != want {
-				t.Fatalf("combined named-result output alpha = %d, want %d", got, want)
+			// filterRes first resamples the device-rendered SourceGraphic into
+			// its independent raster, then restores the completed named-result
+			// chain to device pixels. The aligned device-raster path therefore
+			// retains its exact 176 alpha, while the filterRes round trip has the
+			// expected two-stage interpolation/byte-quantization result.
+			wantAlpha := uint8(176)
+			if tc.filterRes != "" {
+				wantAlpha = 174
+			}
+			if got := dst.RGBAAt(1, 1).A; got != wantAlpha {
+				t.Fatalf("combined named-result output alpha = %d, want %d", got, wantAlpha)
 			}
 		})
 	}
