@@ -1,3 +1,11 @@
+## L2553 — Correct signed endpoint-chord oracle for subnormal arc tangents (2026-12-23)
+
+- Investigated `TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle`. The production routine reconstructs ellipse-space half-chord coordinates from the actual endpoint order. This fixture sets `start=(-0.5*rx,-0.8*ry)` and `end=(+0.5*rx,+0.8*ry)`, so its signed half-chord is `(-0.5,-0.8)`.
+- The test oracle incorrectly constructed its center and endpoint parameter vectors using positive `(0.5,0.8)`, reversing the center branch and therefore expecting the opposite tangent for every large-arc/sweep combination. The `dot=-1` pattern across all eight comparisons is consistent with this oracle sign error, not evidence of a production tangent inversion.
+- Corrected only the oracle in the existing `marker_test.go`: derive `chordX/chordY` with the actual negative signs and use them consistently for center and start/end parameter vectors. Production code unchanged; no new test file.
+- **Next:** run only `go test -run '^TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle$' -count=1 -timeout=60s -v .` on the latest main checkout.
+- **Status:** oracle correction committed; runtime verification pending. No pass claimed. CI ignored.
+
 ## L2552 — Correct eccentric-arc tangent oracle conditioning (2026-12-23)
 
 - Investigated the supplied failure in `TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses`. The four failing fixtures used a 1e12 radius ratio and then rotated the ellipse by 37°/123°. Near the major-axis extrema, the minor-axis displacement is below the float64 ULP of the large rotated world coordinates. The rounded endpoints therefore no longer preserve the original analytic ellipse parameter; the test compared the endpoint-to-center arc reconstructed from rounded coordinates against a tangent that those coordinates cannot encode.
