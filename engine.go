@@ -6165,21 +6165,26 @@ func parseCSSLayerNameWithinBudget(raw string, budget *int) ([]string, bool) {
 	return parts, true
 }
 
-// Layer paths use length-prefixed segments instead of dotted concatenation.
-// This keeps an escaped dot inside an identifier distinct from a nesting dot.
+// Layer paths use canonical dotted names for ordinary identifiers. A dot
+// that belongs to an escaped identifier is escaped in the stored path, so it
+// cannot alias the separator between nested layer names. Anonymous segments
+// retain their reserved NUL-prefixed identity and remain unique per stylesheet.
 func appendCSSLayerPath(parent, segment string) string {
-	return parent + strconv.Itoa(len(segment)) + ":" + segment
+	segment = strings.ReplaceAll(segment, "\\\\", "\\\\\\\\")
+	segment = strings.ReplaceAll(segment, ".", "\\\\.")
+	if parent == "" { return segment }
+	return parent + "." + segment
 }
 
 func appendCSSLayerPathWithinBudget(parent, segment string, budget *int) (string, bool) {
-	length := strconv.Itoa(len(segment))
-	cost := len(parent) + len(length) + 1 + len(segment)
+	path := appendCSSLayerPath(parent, segment)
+	cost := len(path)
 	if budget == nil || cost > *budget {
 		if budget != nil { *budget = 0 }
 		return "", false
 	}
 	*budget -= cost
-	return parent + length + ":" + segment, true
+	return path, true
 }
 
 func splitCSSLayerNameList(raw string) ([]string, bool) {
