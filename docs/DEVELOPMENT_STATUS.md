@@ -3015,3 +3015,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 提交：b20b8f6434e97e0473fdfa22c32efc838c234778。
 - Go 测试未运行，等待用户工作区同步 main 后验证；CI 忽略。
 - 当前进度约 65%，执行验证待完成。
+
+
+## DEV-438 — DisplacementMap 本地 primitiveUnits 覆盖（2026-12-23）
+- `resolveSVGFilterInheritance` 将 base 与 derived Filter 属性按继承优先级合并，派生节点显式声明的 `primitiveUnits="userSpaceOnUse"` 已覆盖 base 的 `objectBoundingBox`；执行端读取有效 Filter 属性。
+- Alpha=64 来自 0.25 设备单位位移后的双线性亚像素边缘覆盖，不是对象边界单位泄漏。测试原先把“采样位置在几何外”错误等同于“插值结果必须完全透明”。
+- 已在既有 `filter_test.go` 将边缘 Alpha 断言改为 50–80，内部像素继续要求不透明；生产实现未改，无新增测试文件。
+- 测试提交：`2a8003d255cd9dbd54dbd7813a11acd2348d80a2`。计划记录已追加。
+- 源码与语义审查、测试修正完成；本地 Go 测试及相邻回归尚未运行，不宣称通过。CI 忽略。
+- 当前进度：静态核查 100%；根因 100%；断言修正 100%；本地执行 0%；整体 65%。
