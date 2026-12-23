@@ -1304,3 +1304,12 @@
 - **待完成：** 对同一 fixture 分别记录 use instance bounds、expanded viewBox、symbol viewport matrix、device clip 和实际 raster pixel；比较 bounds 与 render 的矩阵组合顺序；定位后只修改 `engine.go` 或 `image_element.go` 中对应生产路径，并复用 `image_element_test.go`。
 - **验收：** 原始失败用例；`TestDrawEmbeddedSVGOverflowVisibleHonorsSymbolPreserveAspectRatio`；普通 transformed use overflow；percentage symbol use viewport；symbol viewport clipping 与 preserveAspectRatio 回归。
 - **状态：** 失败复现信息 100%；相关源码路径审计 75%；根因确认 35%；生产修复 0%；本地 Go 测试 0%；整体 35%。不得标记为完成。CI 忽略。
+
+
+#### DEV-455 增量审计（继续，2026-12-23）
+
+- **进一步确认的坐标链：** `nodeGeometryBoundsForUseInstance` 将 symbol clone 提升为 svg，按 use width/height 求物理 viewport；`nodeGeometryBoundsWithViewport` 对该 svg 子树先测量，再由 `nestedSVGViewportMatrixWithParentOrigin` 映射 viewBox。实际绘制侧 `renderNode` 同样提升 symbol，并由 `renderNodeContent` 执行相同 viewport matrix；外层 group compositor 再按物理 viewport 做 clip。
+- **扩展光栅链：** `embeddedSVGOverflowViewBox` 使用 use 实例几何 bounds 计算 expanded viewBox；`decodeEmbeddedSVGDocument` 将 expanded viewBox 写回临时 root，同时单独保存原 intrinsic viewport 的 raster bounds；`drawSVGImage` 再将完整 raster bounds 映射到 image 的 user-space 绘制区域。因此不能把 expanded raster bounds 当成 image 的 intrinsic viewport。
+- **重要区别：** 当前几何预检克隆与实际渲染克隆并非完全一致：渲染路径会设置 `clone.useInstanceStyleRoot = target`，而 bounds 路径没有设置。该字段参与 use shadow-tree 样式/自定义属性作用域。它是一个需验证的 parity 差异，但尚无证据证明它单独导致本用例透明像素；不能直接将其认定为根因。
+- **仍待确认：** `embeddedSVGOverflowViewBox` 是否确实返回 expanded=true，以及最终 expanded viewBox 是否至少覆盖 x=16；如果没有，首个偏差在几何 bounds/preflight；如果覆盖充分而 raster 仍透明，偏差在实际 use instance viewport clip 或 root raster transform。下一次应优先增加可观察的内部测试断言/辅助测试，避免继续盲改生产逻辑。
+- **完成度更新：** 源码坐标链审计 90%；根因确认 45%；生产修复 0%；本地 Go 测试 0%；整体 40%。状态仍为进行中，CI 忽略。
