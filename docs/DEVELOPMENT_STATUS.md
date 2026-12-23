@@ -2008,3 +2008,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Adjusted only `TestNestedUseContextStrokePatternTracksRotatedInstance` to stroke-width 2 so x=7 is fully covered; retained stripe/gap assertions and strict alpha threshold. No production rasterizer change.
 - ObjectBoundingBox tile/userSpace content remains transparent after DEV-300; Nested Use + PatternTransform repeat alignment remains unresolved. `renderNodeContent` already accumulates the current node's local transform into `paintUserTransform`, so a missing-use-transform theory is not established.
 - Next diagnostics: capture context bounds/frame, paint user transform, Pattern local/base/inverse transforms, tile raster transform, and final sampled pixel coordinates. No Go tests run in this session; no pass or coverage increase claimed. CI ignored.
+
+
+## DEV-303 — Context Pattern transform-chain review
+
+- Corrected the rotated stroke fixture again: width 2 still leaves x=7 exactly on the geometric edge for a centerline at x=8. Width 3 places the entire x=7 pixel column inside the stroke. This is fixture geometry only, pending executable verification.
+- Reviewed the mixed-unit ObjectBoundingBox path: contextual tile raster scale is `p.scale × bounds extent`; content geometry maps through `inverse(tileUnits) × contentUnits`. Static inspection does not isolate the all-transparent cause. Avoid repeating percentage parser changes or blind scale changes; next trace context paint bounds, rendered tile pixels, and `fillShape` sample coordinates.
+- Reviewed Nested Use + PatternTransform: sampling inverts `m × (tileUnits × patternTransform)` and repeats with modulo. Need pixel-center matrix trace across transform-list parsing, context paint `m`, and final tile sample before changing matrix order.
+- No speculative production change. Two Pattern rendering failures remain open. No Go tests run; no pass or coverage increase claimed. CI ignored.
