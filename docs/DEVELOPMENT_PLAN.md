@@ -5143,3 +5143,15 @@ CI is fully ignored and is not a validation gate.
 - 验证：已静态复核目标分支与 fail-closed 收敛保护；当前执行环境未运行 Go 测试，目标测试及相邻用例均未标记通过。CI 结果按要求忽略。
 - **进度：** 根因分析 100%；实现 100%；静态复核 100%；本地目标测试 0%；相邻回归 0%；本增量约 65%。
 - **下一步：** 本地运行目标测试及 nested SVG overflow visible/hidden/transformed、百分比 viewport 相关回归；确认百分比扩张不收敛时仍 fail-closed。
+
+
+## DEV-479 — Embedded SVG overflow bounds for stroked rectangle (2026-12-24)
+
+- Failure: `TestEmbeddedSVGOverflowViewBoxExpandsForPaintedStroke` reports actual expanded bounds `[0,-2]-[17,10]`, expected `[0,0]-[18,10]`.
+- Trace: `embeddedSVGOverflowViewBox` requests `includeStroke: true`; `nodeGeometryBoundsWithViewport` delegates primitive stroke padding to `svgStrokeBoundsExpansion`. For the fixture's 2px stroke, default miter limit 4 currently yields 4 user units of conservative padding, explaining the observed y=-2 and x=17 from the rectangle's base bounds.
+- The expected bounds are asymmetric (no top overflow but +5 on the right), which is not explained by the current axis-aligned rectangle geometry or the generic miter-limit padding. A proposed primitive-specific padding change was briefly committed and immediately reverted because it did not explain or satisfy the expected maxX=18. No unverified production change remains from that experiment.
+- Reused existing `engine_viewport_test.go`; no new test file.
+- Code investigation commits: `1f8b40ca77a0398c6c7195dfcc92140be70c855a` (incomplete adjustment), immediately reverted by `0ce10ed323ffc742fe159e187bf3408be32c1c9c`. Current production behavior is restored to the pre-experiment implementation.
+- Local Go tests were not run; no pass is claimed. CI outcomes remain ignored.
+- **Progress:** failure reproduction from supplied output 100%; call-chain trace 100%; geometric expectation reconciliation 30%; accepted fix 0%; focused test 0%; increment overall 40%.
+- **Next:** inspect exact stroke style computation and paint bounds for this fixture, determine whether the expected bounds encode a fixture error or a missing SVG stroke-join/cap geometry rule, then make one coherent change and run this test plus adjacent stroke bounds tests locally.
