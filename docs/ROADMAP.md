@@ -1,3 +1,11 @@
+## L2552 — Correct eccentric-arc tangent oracle conditioning (2026-12-23)
+
+- Investigated the supplied failure in `TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses`. The four failing fixtures used a 1e12 radius ratio and then rotated the ellipse by 37°/123°. Near the major-axis extrema, the minor-axis displacement is below the float64 ULP of the large rotated world coordinates. The rounded endpoints therefore no longer preserve the original analytic ellipse parameter; the test compared the endpoint-to-center arc reconstructed from rounded coordinates against a tangent that those coordinates cannot encode.
+- Corrected the oracle rather than weakening the tangent assertion: rotated wide/tall cases now use a still-highly-eccentric 1e3 radius ratio, preserving the strict direction tolerance; added unrotated 1e12-ratio cases to retain coverage of the extreme eccentricity without rotation-induced cancellation.
+- Production `arcEndpointTangents` was not changed because the observed mismatch is an ill-conditioned test fixture, not yet evidence of a production defect. The exact SVG endpoint coordinates remain the source of truth for endpoint-to-center reconstruction.
+- **Next:** run only `go test -run '^TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses$' -count=1 -timeout=60s -v .` on the latest main checkout. If any subtest still fails, retain its output and investigate the first actual numerical divergence before changing production code.
+- **Status:** test fixture corrected and committed; runtime verification pending. No test pass claimed. CI ignored.
+
 ## L2551 — Establish first runtime discriminator for affine Use effects (2026-12-23)
 
 - Revalidated the current main-branch plan against L2550: the highest-value next step remains the diagnostic matrix TestNonCommutingAffineUseIsolatesNestedSVGEffects, not another speculative production transform change.
