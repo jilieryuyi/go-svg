@@ -5754,8 +5754,17 @@ func parseCSSNamespaceURI(token string) (string, bool) {
 // cssHasAtKeyword reports whether raw starts with the named CSS at-keyword.
 // Known at-keywords are ASCII-case-insensitive and must end at an identifier boundary.
 func cssHasAtKeyword(raw, keyword string) bool {
-	if len(raw) < len(keyword) || !strings.EqualFold(raw[:len(keyword)], keyword) {
+	if len(raw) < len(keyword) {
 		return false
+	}
+	for i := 0; i < len(keyword); i++ {
+		got, want := raw[i], keyword[i]
+		if got >= 'A' && got <= 'Z' {
+			got += 'a' - 'A'
+		}
+		if got != want {
+			return false
+		}
 	}
 	return len(raw) == len(keyword) || !cssNameByte(raw[len(keyword)])
 }
