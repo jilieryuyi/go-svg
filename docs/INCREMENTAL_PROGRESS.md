@@ -7697,3 +7697,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - `TestDrawEmbeddedSVGOverflowVisibleMapsPercentageSymbolUseViewport` exposed a one-pass preflight mismatch: expanding the root viewBox changes the user-space viewport, which changes percentage-based `<use width/height>` and therefore the referenced symbol's geometry.
 - Updated `embeddedSVGOverflowViewBox` to remeasure child geometry against the current expanded viewport, monotonically merge the resulting bounds, and stop at a scale-relative tolerance. The loop is bounded at 128 iterations and fails closed if it does not converge.
 - Updated existing `image_element.go`; no new test file. Go tests not run; CI ignored; no pass claimed.
+
+
+## L2592 — Track embedded SVG overflow-visible symbol/use viewport regression (2026-12-23)
+- User reported `TestDrawEmbeddedSVGOverflowVisibleMapsSymbolUseViewport`: pixel (15,4) is transparent instead of opaque red.
+- Audited the existing symbol promotion path: the `use` renderer clones a referenced symbol as an `svg`, applies use width/height, and delegates viewBox mapping/viewport clipping to `renderNodeContent`. Geometry preflight similarly promotes the symbol and calls `nodeGeometryBoundsWithViewport`, which already applies nested SVG viewport mapping.
+- The earlier extra mapping attempt in `nodeGeometryBoundsForUseInstance` was reverted because it duplicated the mapping already performed by `nodeGeometryBoundsWithViewport`; do not reintroduce that transform without proving the bounds coordinate space.
+- Current investigation focuses on parity between preflight bounds and raster traversal: promoted clone parent/style scope, use placement, symbol viewBox mapping, default symbol viewport clip, and expanded embedded root viewBox.
+- No speculative production change made. The execution environment cannot clone the repository or run Go tests, so the target test remains unverified. CI ignored.
+- Next: instrument/compare intermediate bounds and matrices for the exact fixture, identify the first divergence, then patch the existing `engine.go` or `image_element.go` path and reuse `image_element_test.go`.
