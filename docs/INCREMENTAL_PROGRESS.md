@@ -6123,3 +6123,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The next diagnostic must distinguish whether the helper-level shadow map contains the expected red/green/blue stops while the rectangle resolves a different Gradient object, or whether the stop computation itself is still black. Run `TestUseInstanceGradientTemplateStopsResolveInHostStyle` independently, then instrument/assert the exact Gradient ID and stop RGBA selected by the paint lookup in the rendering path. Keep tests in `use_test.go`.
 - No additional production change is committed in this entry: the remaining failure has not yet been localized to a single code path, and another speculative edit would risk masking the issue.
 - Validation remains pending; CI ignored.
+
+
+## L2553 — Fix symbol geometry bounds and nested Use custom-property boundary escape (2026-12-23)
+
+- User reported a new full-suite result with 2,148 failing tests, including: symbol geometry bounds incorrectly equal to the full [5,6]-[25,16] viewport instead of transformed child geometry [7,8]-[13,12]; context-fill Pattern stripes/gaps inverted or displaced in a symbol viewport; and a nested Use custom-property lookup incorrectly inheriting a red declaration from the definition ancestor instead of using the lime var() fallback.
+- Geometry root cause: `nodeGeometryBoundsForUseInstance` promoted `symbol` to a synthetic `svg`, then unconditionally unioned that synthetic viewport into geometry-only bounds. Restrict viewport-union behavior to targets that were actual referenced `svg` elements; keep symbol child geometry transformed through its viewBox.
+- Custom-property root cause: the scoped resolver called `cssCustomPropertyValue(current, name)`, which recursively walked original DOM ancestors before the caller checked the Use boundary. It could therefore return a declaration from `<defs>` outside the referenced symbol. Added `svgNodeWithinAncestorBoundary` and used `cssCustomPropertyValueWithNode` to validate the actual winning declaration node for both local shadow-tree and inherited host scopes.
+- Commits: `655fb734231911d564c8950ee87ca1b656f643aa` (`gradient.go`); `aaa6a5e48d7b1481ef26bec93bb675f3f892021d` (`engine.go`).
+- The context-paint Pattern failure is not yet changed. The Use render path computes context geometry in the symbol viewport and separately supplies a transform; inspect whether the bounds are expressed in the same coordinate space as the paint-server frame before changing it.
+- No Go tests were executed in this session. The two fixes are not marked passing; CI ignored.
