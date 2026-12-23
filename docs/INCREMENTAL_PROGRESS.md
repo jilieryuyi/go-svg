@@ -1,3 +1,11 @@
+## L2547 — Reopen unresolved Symbol effects and context Pattern regressions (2026-12-23)
+
+- Latest user run still reports 2,144 full-suite failures with the same three representative tests. The prior changes (4b6a9c3 context user transform and c51b907 fixture overflow adjustment) therefore cannot be marked as verified fixes. The exact reported pixels are unchanged in the supplied log.
+- Re-reviewed engine.go's use instance promotion, context-paint frame setup, renderNodeContent nested-SVG viewport mapping, and paint.go's contextualSVGPaint dispatch. The intended viewBox transform is present in contextUserTransform, and contextualSVGPaint uses it for userSpaceOnUse Pattern/Gradient sampling. The remaining defect may be in the matrix's composition/basis or the context paint state propagated to descendants; source inspection alone does not distinguish these.
+- The two effect parity tests still combine Filter + Mask + ClipPath, so their first failing resource remains unknown. Next implementation batch: add isolated single-effect and pairwise parity cases to the existing use_test.go section; compare direct nested SVG against symbol/use at each stage. Preserve full pixel assertions and do not adjust expected pixels.
+- For TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport, add a direct nested-SVG counterpart using the same viewport/viewBox ratio, then inspect the effective Pattern sampling CTM and Pattern period. Expected mapping is 10×10 user space to 20×10 viewport (scaleX=2, scaleY=1), with 4-unit Pattern tiles becoming 8 device pixels wide and the 1-unit red child becoming 2 device pixels wide.
+- **Status:** all three failures remain **in progress / unverified**. No production fix is claimed in this update. Local Go execution unavailable in this session; run focused tests first, then go test ./... -count=1 -v -timeout 300s. Ignore CI as requested.
+
 ## L2546 — Initial context paint viewport CTM and parity fixture correction (2026-12-23)
 
 - **Implemented:** `4b6a9c350a975bfb9be62ddcfa729443b7c81858` applies the referenced Symbol/SVG viewport transform to first-level context-fill/context-stroke as well as inherited context paints. This closes the branch missed by the prior viewport-mapping change.
