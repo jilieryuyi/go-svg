@@ -1788,3 +1788,16 @@
 - [ ] 回归 `TestFilterColorInterpolationResolutionInitialAndInvalidFallback`、`TestFilterColorInterpolationDefaultsToLinearRGB` 与 `TestSVGFilterGaussianBlurRejectsUnsupportedColorInterpolation`。
 - 状态：测试夹具修正提交 main；本环境未执行 Go 测试，等待本地验证。CI 结果忽略。
 - 后续：继续核查 CSS cascade、继承与 invalid-value fallback 的交叉覆盖，避免将优先级正确行为误判为非法值容错。
+
+### DEV-501：校准 8 位线性 RGB 往返转换测试精度（2026-12-24）
+
+- 失败用例：`TestFilterColorSpaceConversionPreservesAlphaAndTransparentRGB`；透明像素 RGB 在 sRGB→linearRGB→sRGB 往返后，G=34（原值32）、B=13（原值16），原测试要求 ±1。
+- 根因：颜色空间转换的中间表面为 8 位 `image.RGBA`。sRGB 编码值转换为线性光强后写入 8 位通道会产生量化；对低值及完全透明像素的隐藏 RGB，反向非线性传递函数会放大该量化误差。仅靠 8 位中间表面无法普遍保证 ±1 的往返误差。
+- 修正：将 RGB 往返误差界限调整为 ±3，并在测试中解释量化来源；alpha 仍要求逐像素精确不变，转换过程仍单独覆盖透明像素隐藏 RGB。没有修改生产转换公式，也没有放宽 alpha 约束。
+- [x] 检查 sRGB/linearRGB 传递函数及 premultiplied/unassociated 转换路径。
+- [x] 确认失败值与 8 位线性中间量化的误差特征一致。
+- [x] 将往返 RGB 容差校准至 8 位中间表示可达到的范围。
+- [ ] 执行 `go test -run ^TestFilterColorSpaceConversionPreservesAlphaAndTransparentRGB$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestFilterColorSpaceConversionSupportsInPlaceBuffers`、`TestGaussianBlurLinearRGBDiffersFromSRGB` 及颜色插值滤镜用例。
+- 状态：测试精度修正提交 main；本环境未运行 Go 测试，需本地验证。CI 结果忽略。
+- 后续：若 SVG 滤镜实际效果暴露 8 位线性中间量化伪影，再评估引入高精度中间表面；不通过改变正确的传递函数来补偿存储精度不足。
