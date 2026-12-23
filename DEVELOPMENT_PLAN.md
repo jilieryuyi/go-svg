@@ -311,3 +311,13 @@
 - 判断：当前证据指向测试执行目录尚未同步到 main 最新提交，或实际执行的二进制/源码并非该工作树；不能继续盲目修改白名单，也不能宣称测试通过。
 - 本轮未修改渲染实现，避免增加无效重复逻辑。请确保本地 `git rev-parse HEAD` 至少为 `6ab23f7b3f9565036a6f2e6d780ac3112ed95e2f`，然后重新运行原始目标测试。若同步后仍复现，下一步应采集失败工作树中 `svgClipPathChildIsGeometry` 的实际函数体和报错行号，再沿该实际调用路径定位。
 - 状态：main 源码核查完成；用户工作树运行版本待确认；目标测试验证未完成，进度不增加。忽略 CI 结果。
+
+
+### 2026-12-23（续）：ClipPath 嵌套 display/visibility 用例再次命中旧版 g 白名单错误
+
+- 新失败用例：`TestClipPathNestedChildrenInheritDisplayAndVisibility`，`inherited display none` 与 `inherited visibility hidden` 两个子用例均在 `engine_viewport_test.go:16861` 报 `<g> is not permitted as SVG 1.1 clipPath geometry`。
+- 源码核对：当前 main 的 `svgClipPathChildIsGeometry` 已将 `g` 列入允许类型；ClipPath 渲染循环的错误字符串仅有一个调用点，且先检查 `isSVGElementNode`。当前 main 中两个条件对合法 SVG 命名空间的 `g` 一致，故该版本不应对本测试的 `g` 返回该错误。
+- 测试语义：本测试夹具使用两层嵌套 `g`，分别覆盖组继承 `display:none` 和 `visibility:hidden`；只有先通过容器类型校验，才能验证后代矩形不贡献裁剪几何。
+- 处理：不重复修改已经存在的 `g` 白名单，也不把尚未执行的继承行为标记为通过。需先确认执行工作树已同步包含实现提交 `b9c37131d17740dba10d9c17aba469606a63f914`（及 main 上的后续计划提交）。
+- 建议诊断：执行 `git rev-parse HEAD`、`git show HEAD:engine.go | grep -A12 'func svgClipPathChildIsGeometry'`，确认当前文件函数体包含 `"g"`；再执行原始测试。若仍复现，请提供该工作树中函数体和报错行附近代码，以排除分支、未提交本地修改或测试使用了另一份源码目录。
+- 状态：main 源码核对完成；本轮未改渲染实现；继承 display/visibility 的运行验证仍未完成。CI 结果忽略。
