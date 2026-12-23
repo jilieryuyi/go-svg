@@ -1337,3 +1337,14 @@
 - [x] 将覆盖率判断限定为 alpha 通道。
 - [ ] 运行目标用例及相邻 fractional clip / nested viewport 回归。
 - 状态：断言根因定位 100%；测试修正 100%；生产代码变更 0%；Go 测试验证 0%。待执行，不标记通过。CI 忽略。
+
+
+#### DEV-457：修正变换后嵌套裁剪边界采样（2026-12-23）
+
+- **失败用例：** `TestDrawSVGImageAlignmentGridNestedClipIntersectionMatchesSingleClip`，像素 (8,4) 得到半透明青色，Alpha=128。
+- **根因：** 测试将该点误列为裁剪外部。外层 group 的 `translate(1 1) scale(1.5 1)` 会变换 clip 几何；内层 objectBoundingBox clip 的右边界为局部 x=5，变换后为输出用户坐标 x=8.5。像素 (8,4) 覆盖 x=[8,9)，跨越 x=8.5 边界，出现约半覆盖属于预期抗锯齿，而非裁剪泄漏。
+- **修正：** 将外部透明采样点从 (8,4) 移到 (8,1)，并单独断言 (8,4) 必须具有部分 Alpha（0<Alpha<255）。保留 nested/single 像素级等价比较及其他检查，不改生产代码。
+- [x] 根据 group transform 和 objectBoundingBox clip 推导裁剪交集边界。
+- [x] 将边界像素从透明区断言移至部分覆盖断言。
+- [ ] 执行目标用例与反向 clip-unit 顺序、椭圆 clip 回归。
+- 状态：采样坐标根因定位 100%；测试修正 100%；生产代码变更 0%；Go 测试验证 0%。待执行，不标记通过。CI 忽略。
