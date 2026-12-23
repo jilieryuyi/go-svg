@@ -2384,3 +2384,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - No production code was changed in this update; no speculative workaround was committed. Existing `pattern_test.go` remains the test location.
 - Focused command: `go test -run '^TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform$' -count=1 -timeout=60s -v .`.
 - No local Go test execution is claimed. CI is fully ignored as requested.
+
+## DEV-341 update — 2026-12-23
+
+- Audited the exact failed samples: renderer returned opaque `{R:0,G:128,B:0,A:255}` at every expected painted coordinate.
+- Confirmed the test uses SVG/CSS named color `green`, whose specified value is `#008000`; the assertion incorrectly required G >= 240 (the value associated with `lime`).
+- Corrected only the green-channel assertion to the CSS named-color range while preserving alpha, red/blue, and transparent-gap checks.
+- No production code changed. No test execution is claimed; focused verification remains pending. CI is ignored.
