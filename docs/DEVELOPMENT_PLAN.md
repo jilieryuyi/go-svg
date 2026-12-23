@@ -4705,3 +4705,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 用本地诊断分别记录 `resolveCSSNamespaceSelectors` 输出、`parseCSSAttributeFlags` 输出、节点 attrs 中 expanded-name key，以及 `matchCSSSelector` 对改写后 selector 的结果；据此确定是否是改写、规则收集或 matcher 环节丢失。
 - [ ] 根因确定后在 `color_test.go` 增加最小回归并修复；验证原始测试与全量测试。
 - 当前没有生产代码修改；不做猜测性修改。Go 测试未运行，CI 忽略。
+
+
+#### DEV-377 NBSP in unquoted attribute-selector identifier value（2026-12-23）
+
+- [x] 核对失败断言：`[data-x=foo\u00a0]` 应解析为 name=`data-x`、op=`=`、value=`foo\u00a0`、flag 为空。
+- [x] 确认 NBSP 不是 CSS Syntax whitespace；不应被 trim、拆词或作为属性值结束符。`cssTrimWhitespace` 与 `cssWhitespaceFields` 当前仅按 ASCII CSS whitespace 分隔；`cssNameByte` 接受非 ASCII UTF-8 字节。
+- [ ] 需要运行时分解 `parseCSSAttributeFlags`：依次打印 attribute source、inner、rest、`cssWhitespaceFields(rest)`、`cssIdentifierEnd(fields[0],0)`、`decodeCSSIdentifierTokenWithinBudget(fields[0], budget)`。静态检查尚未发现确定拒绝点，避免盲改。
+- [ ] 根据最小探针定位预算耗尽或 token 扫描边界错误，修复并在 `gradient_test.go` 保留 NBSP 回归；运行原测试及全量测试。
+- 当前无生产代码修改；Go 测试未运行，CI 忽略。
