@@ -2580,6 +2580,19 @@
 
 
 
+
+
+### DEV-566：image 绘制阶段继承自定义属性作用域（2026-12-24）
+
+- **失败用例：** `TestImageGeometryCustomPropertiesAbsoluteLengthsMatchExplicitGeometry`。几何 bounds 已正确解析 `var(--image-x/y/width/height)`，但绘制阶段图像内部采样点透明，导致与显式数值几何不一致。
+- **根因：** `nodeGeometryBoundsWithStyle` 通过计算样式的 `customPropertyFallback` 解析图像几何；但 `renderNode` 调用 `drawSVGImage` 时只传递 font-size，绘制函数再次调用 `svgGeometryProperty` 时未传入继承的 custom-property scopes。于是 bounds 使用了 24/8/96/48，实际绘制却把 var() 当作无效/零尺寸。
+- **修复：** `drawSVGImage` 显式接收 `customPropertyFallback`，并将该作用域传给 x/y/width/height 的每一次几何属性解析（包括 intrinsic sizing 和尺寸约束路径）；`renderNode` 传入当前计算样式的 `s.customPropertyFallback`。统一绘制与测量的 computed-value 输入。
+- **提交：** `0d7e9be3ca423e1aba591c4eb802ee8d5dd33e08`（image_element.go）；`474926ae3b4809e6f994743a3da3d32e4da4ac29`（engine.go），直接提交 `main`。
+- **实现状态：** 代码修改 100%；测试执行 0%；待本地验收。未声称目标测试通过。
+- **验收：** `go test -run 'TestImageGeometryCustomPropertiesAbsoluteLengthsMatchExplicitGeometry|TestImageCSSGeometryPercentagesUseViewportAxisBases|TestImageInvalidCustomPropertyDimensionUsesAutoIntrinsicSizing' -count=1 -timeout=60s -v .`
+- **相邻回归：** image XML 几何属性、CSS 几何属性、绝对长度单位、百分比 viewport 轴基准、无效/cyclic var() 的 auto/intrinsic sizing、foreignObject 几何自定义属性。
+- **CI：** 按项目约定忽略 CI 结果。
+
 ### DEV-565：href 继承 Pattern 保留 SVG 节点元数据（2026-12-24）
 
 - **失败用例：** `TestHrefDerivedPatternStrokeFlowsIntoMarkerContextStroke`；同一场景的 `TestHrefDerivedPatternFillFlowsIntoMarkerContextFill` 也已报告失败。宿主的 Pattern paint server 通过 Marker 的 context-stroke/context-fill 使用时得到全透明像素。
