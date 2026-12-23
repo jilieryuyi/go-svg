@@ -1969,7 +1969,7 @@ func TestDrawEmbeddedSVGOverflowVisibleSupportsNegativeCoordinates(t *testing.T)
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="-5 -5 15 15"><image x="5" y="5" width="10" height="10" overflow="visible" href="` + href + `"/></svg>`
 	img, err := Render([]byte(svg), Options{Width: 15, Height: 15})
 	if err != nil { t.Fatalf("Render() error = %v", err) }
-	inside := color.NRGBAModel.Convert(img.At(2, 4)).(color.NRGBA)
+	inside := color.NRGBAModel.Convert(img.At(7, 9)).(color.NRGBA)
 	if inside.R < 220 || inside.G > 40 || inside.B > 40 || inside.A < 240 {
 		t.Fatalf("negative-coordinate overflow pixel = %#v, want opaque red", inside)
 	}
