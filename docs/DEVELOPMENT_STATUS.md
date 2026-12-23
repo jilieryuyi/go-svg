@@ -2976,3 +2976,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 当前 main 核对结果：`paint.go` 对应方法已有 `bounds := p.bounds`；`pattern.go` 当前采用 variadic `contextStyles ...*svgStyle`，允许旧式二参数调用；用户列出的 `background_test.go` 调用点当前均显式传入 `nil`。当前源码与报错源码不一致，优先判断为本地工作树未同步/旧版本编译日志。
 - 本轮未修改生产逻辑，避免在当前 main 已有兼容实现的情况下制造重复改动。需要同步当前 main 后重新执行目标测试；如有新错误，再按新日志修复。
 - 当前 main 静态核对 100%；用户工作树同步确认 0%；目标测试和 ConvolveMatrix 回归未运行；CI 忽略。
+
+## DEV-433 — ConvolveMatrix Bias × Source Alpha（2026-12-23）
+- 用户报告 TestConvolveMatrixBiasScalesWithSourceAlpha 的实际像素为 preserved (16,16,16,128)、convolved (32,32,32,64)，但断言预期只让红色通道非零。
+- 根因是测试预期错误，不是生产实现错误。SVG 1.1 §15.13 明确每个颜色通道均使用 sum/divisor + bias * ALPHA(x,y)；Alpha=128、bias=0.25 时每通道 bias 为 32。preserveAlpha 在去预乘卷积后按原 Alpha 重新预乘，得到每通道 16。Alpha 输出独立计算。
+- 已在既有 filter_test.go 修正注释与期望：preserved {16,16,16,128}，convolved {32,32,32,64}；未修改 writeConvolvePixel，避免破坏 SVG 1.1 语义。
+- 依据：W3C SVG 1.1 §15.13；MDN bias 属性说明 bias 添加到每个分量。
+- 提交：计划 5455d2d067badbf507098eaf3b1d20646d9055ab；测试 a891185d93dafe374be20c7bdaf6f348f6d344d3。
+- 状态：规范核对、根因确认、断言修正均完成；Go 测试和相邻 ConvolveMatrix 回归未运行，不宣称通过。CI 忽略。
+- 待执行：TestConvolveMatrixBiasScalesWithSourceAlpha、TestConvolveMatrixAppliesBiasAfterDividingKernelResult、TestConvolveMatrixPreserveAlphaKeepsCenterAlphaWithBias 及 ConvolveMatrix 测试组。
