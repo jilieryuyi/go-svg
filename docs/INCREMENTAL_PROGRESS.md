@@ -6379,3 +6379,12 @@ The reported direct bounds `(3,4)-(9,9)` and Use bounds `(16,8)-(22,13)` are not
 Updated the existing `TestNonCommutingAffineUseIsolatesNestedSVGEffects` fixture: moved the same affine transform onto both corresponding target rects and left the direct SVG / Use viewport hosts untransformed. Their intended relative placement is now exactly the pure +14 horizontal translation used by the existing pixel comparison. The seven effect cases and four viewport variants are retained. No production rendering code was changed and no test file was added.
 
 Validation: attempted a shallow checkout and focused Go test, but the execution environment could not resolve github.com. Therefore the focused test and full suite remain unverified; CI is ignored per project instruction. Next: run the focused test in a Go-enabled environment, then inspect any remaining failures before considering a renderer change.
+
+
+## L2555 — Add stage-local diagnostics for nested Use + Filter/Mask + ClipPath (2026-12-23)
+
+The prior L2554 test-fixture coordinate change did not resolve the user's latest failure. The same Direct/Use bounds mismatch remains in the `direct_with_matching_inner_viewport` variant, so that adjustment is not considered a successful fix and does not count as renderer coverage progress.
+
+Added failure-only diagnostics inside the existing `TestNonCommutingAffineUseIsolatesNestedSVGEffects` in `use_test.go`. When parity fails, it re-renders variants with ClipPath removed, Filter removed, Mask removed, and both Filter/Mask removed (ClipPath-only), then logs the Direct and Use alpha bounds. This is intended to identify whether the first divergence occurs in the Filter/Mask target layer, ClipPath geometry, or their final composition. No new test file and no production renderer change in this increment.
+
+Validation: inspected the committed source and confirmed all four diagnostic render variants are present. Go tests have not been executed here, so the failure remains open. Next action is to run the focused test, identify the first divergent stage, and fix that renderer path rather than changing expected pixels.
