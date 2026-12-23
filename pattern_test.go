@@ -8686,7 +8686,9 @@ func TestContextualPatternOpacityComposesWithGradientStopOpacity(t *testing.T) {
 			<pattern id="context-gradient-pattern" patternUnits="userSpaceOnUse"
 				patternContentUnits="objectBoundingBox"
 				x="0" y="0" width="4" height="4" opacity="0.5">
-				<rect width="1" height="1" fill="url(#context-gradient)"/>
+				<!-- Keep the same 25% painted band as the child-opacity fixture;
+				     the remaining tile area is intentionally transparent. -->
+				<rect width="25%" height="100%" fill="url(#context-gradient)"/>
 			</pattern>
 		</defs>
 		<rect width="8" height="4" fill="url(#context-gradient-pattern)"/>
