@@ -5379,7 +5379,7 @@ func addCSSSpecificity(current, increment int) (int, bool) {
 }
 
 func cssSpecificity(selector string)(ids,classes,types int,ok bool) {
-	budget:=maxCSSHasTraversalNodes
+	budget:=newCSSSelectorEvaluationBudget(selector)
 	return cssSpecificityWithinBudget(selector,&budget)
 }
 func cssSpecificityWithinBudget(selector string,budget *int)(ids,classes,types int,ok bool) {
@@ -5555,12 +5555,27 @@ func previousCSSSibling(n *svgNode) *svgNode {
 	for i,sibling:=range n.parent.children{if sibling==n&&i>0{return n.parent.children[i-1]}}
 	return nil
 }
+// newCSSSelectorEvaluationBudget accounts for bounded re-scanning of nested
+// functional selector arguments. Each nesting level may scan the remaining
+// suffix while descending, so a fixed flat byte budget incorrectly rejects a
+// selector exactly at maxCSSNestingDepth. The cap keeps adversarial input
+// bounded while allowing the full configured nesting boundary.
+func newCSSSelectorEvaluationBudget(selector string) int {
+	const maxSelectorEvaluationBudget = 1_000_000
+	budget := maxCSSHasTraversalNodes
+	perDepth := len(selector)
+	if perDepth > (maxSelectorEvaluationBudget-budget)/maxCSSNestingDepth {
+		return maxSelectorEvaluationBudget
+	}
+	return budget + perDepth*maxCSSNestingDepth
+}
+
 func matchCSSSelector(n *svgNode, selector string) bool {
 	return matchCSSSelectorWithin(n, selector, nil)
 }
 
 func matchCSSSelectorWithin(n *svgNode, selector string, boundary *svgNode) bool {
-	budget:=maxCSSHasTraversalNodes
+	budget:=newCSSSelectorEvaluationBudget(selector)
 	return matchCSSSelectorWithinBudget(n,selector,boundary,&budget)
 }
 
