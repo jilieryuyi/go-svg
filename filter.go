@@ -1659,6 +1659,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 	}
 	var backgroundSurface *image.RGBA
+	var backgroundFrame *backgroundContext
 	var backgroundRasterInput *image.RGBA
 	var backgroundAlphaInput *image.RGBA
 	usesBackgroundImage, usesBackgroundAlpha := false, false
@@ -1713,6 +1714,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// budget: no additional full-frame copy is introduced.
 	if usesBackgroundInput {
 		if frame := activeBackgroundFrame(budget); frame != nil {
+			backgroundFrame = frame
 			backgroundSurface = frame.surface
 			if backgroundSurface != nil {
 				// The filter invocation can extend beyond the output viewport.
@@ -1731,7 +1733,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 				if usesBackgroundImage {
 					if hasFilterRes {
-						backgroundRasterInput, err = invocation.materializeDeviceInput(backgroundSurface)
+						backgroundRasterInput, err = invocation.materializeBackgroundDeviceInput(backgroundSurface, backgroundFrame)
 						if err != nil {
 							return err
 						}
@@ -1746,7 +1748,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					var releaseAlpha func()
 					if hasFilterRes {
 						backgroundAlphaInput, releaseAlpha, err = makeBackgroundAlphaRasterSurface(
-							invocation.context, invocation.budget, backgroundSurface,
+							invocation.context, invocation.budget, backgroundSurface, backgroundFrame,
 						)
 					} else {
 						// The default filter raster is already in device coordinates.
@@ -8141,6 +8143,54 @@ func materializeSVGFilterRasterInput(context svgFilterSurfaceContext, source *im
 }
 
 
+// resampleBackgroundFilterSurfaceToRaster preserves the hard enable-background
+// scope while sampling in the filter's affine raster space. Bilinear taps
+// outside that scope are excluded and the remaining weights are normalized,
+// preventing transparent pixels outside a rotated/sheared region from
+// diluting valid BackgroundImage and BackgroundAlpha samples.
+func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilterRasterSpace, frame *backgroundContext) error {
+	if dst == nil || src == nil || dst.Bounds() != space.rasterBounds || space.userBounds.Empty() {
+		return fmt.Errorf("invalid SVG background filter raster input surface")
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			ux, uy := space.rasterToUser.point(float64(x)+0.5, float64(y)+0.5)
+			if !finiteMatrixValue(ux) || !finiteMatrixValue(uy) {
+				return fmt.Errorf("non-finite SVG background filter raster sample")
+			}
+			sx := math.Max(float64(src.Bounds().Min.X), math.Min(float64(src.Bounds().Max.X-1), ux-0.5))
+			sy := math.Max(float64(src.Bounds().Min.Y), math.Min(float64(src.Bounds().Max.Y-1), uy-0.5))
+			x0, y0 := int(math.Floor(sx)), int(math.Floor(sy))
+			fx, fy := sx-float64(x0), sy-float64(y0)
+			var sums [4]float64
+			weightSum := 0.0
+			for oy := 0; oy <= 1; oy++ {
+				for ox := 0; ox <= 1; ox++ {
+					px, py := x0+ox, y0+oy
+					if !image.Pt(px, py).In(src.Bounds()) || !backgroundPixelInRegion(frame, px, py) { continue }
+					weight := 1.0
+					if ox == 0 { weight *= 1-fx } else { weight *= fx }
+					if oy == 0 { weight *= 1-fy } else { weight *= fy }
+					if weight == 0 { continue }
+					i := src.PixOffset(px, py)
+					alpha := float64(src.Pix[i+3])
+					for channel := 0; channel < 3; channel++ {
+						component := float64(src.Pix[i+channel])
+						if alpha == 0 { component = 0 }
+						sums[channel] += component * weight
+					}
+					sums[3] += alpha * weight
+					weightSum += weight
+				}
+			}
+			if weightSum == 0 { continue }
+			di := dst.PixOffset(x, y)
+			for channel := range sums { dst.Pix[di+channel] = filterByte(sums[channel] / weightSum) }
+		}
+	}
+	return nil
+}
+
 // resampleFilterSurfaceToRaster converts a device/user-space input surface to
 // the explicitly sized filterRes intermediate raster. Pixel centers are
 // mapped through the shared raster transform; subtracting 0.5 converts SVG
@@ -8688,6 +8738,24 @@ func (invocation *svgFilterRasterInvocation) allocateSurface() (*image.RGBA, fun
 		return nil, nil, fmt.Errorf("SVG filter raster invocation has no surface budget")
 	}
 	return allocateSVGFilterRasterSurface(invocation.context, invocation.budget)
+}
+
+// materializeBackgroundDeviceInput resamples a captured BackgroundImage
+// using its scope-aware region mask rather than treating the region's
+// transparent exterior as image content.
+func (invocation *svgFilterRasterInvocation) materializeBackgroundDeviceInput(source *image.RGBA, frame *backgroundContext) (*image.RGBA, error) {
+	if invocation == nil || invocation.closed { return nil, fmt.Errorf("SVG filter raster invocation is closed") }
+	if source == nil || source.Bounds() != invocation.context.deviceBounds {
+		return nil, fmt.Errorf("SVG background filter input bounds do not match invocation")
+	}
+	surface, release, err := allocateSVGFilterRasterSurface(invocation.context, invocation.budget)
+	if err != nil { return nil, err }
+	if err := resampleBackgroundFilterSurfaceToRaster(surface, source, invocation.context.rasterSpace, frame); err != nil {
+		release()
+		return nil, err
+	}
+	if err := invocation.ownSurface(surface, release); err != nil { release(); return nil, err }
+	return surface, nil
 }
 
 // materializeDeviceInput converts a complete device-space input into the
