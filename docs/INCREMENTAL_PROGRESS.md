@@ -7163,3 +7163,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Production commit: `9ac60936198104fb015658b5eb7bc082b927b798`.
 - Next single test: `go test . -run '^TestCSSAtRuleAndNamespacePreludeDelimiterValidation$' -count=1 -timeout=60s -v`.
 - Runtime validation pending; coverage percentage unchanged; CI ignored.
+
+
+## DEV-334 — 2026-12-23: Namespace comments preserve grammar token boundaries
+
+- Fixed `stripCSSComments` so comments separating `@namespace`, its optional prefix, and the URI do not merge those grammar tokens. The behavior remains context-specific; comments inside ordinary identifiers still concatenate, keeping the `theme/**/dark` layer-name case intact.
+- Production commit: `baa0d95937fd8fdd7b5edea91bd991d0fd6343e9`.
+- Next single test: `go test . -run '^TestCSSAtRuleCommentPreludes$' -count=1 -timeout=60s -v`.
+- Runtime validation pending; coverage percentage unchanged; CI ignored.
