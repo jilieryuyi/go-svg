@@ -1468,3 +1468,20 @@
 - [ ] 回归普通 image PAR、root/nested SVG PAR、image none/meet/slice 和非法属性错误路径。
 - 状态：根因分析 100%；生产修正和测试代码已提交；本地测试执行 0%；相邻回归 0%。当前环境无法运行 Go 测试，不宣称通过。CI 结果不作为开发阻断条件。
 - 下一步：继续审查 image 专用属性语法与通用 viewport 属性语法的差异，检查 `defer` 是否需要对引用 SVG 的自身 PAR 进行后续支持，以及所有错误路径是否一致。
+
+
+### DEV-475 更新嵌入 SVG 缺少 intrinsic ratio 用例的工作栅格期望（2026-12-24）
+
+- 失败用例：`TestEmbeddedSVGImageUsesTargetRatioWhenIntrinsicRatioIsMissing`。
+- 根因：两个子用例仍断言旧的固定 1024 最大边长栅格；当前实现已按有效目标尺寸进行 2x 超采样，并限制最大边长 1024。目标为 20×10 时，工作栅格最大边长应为 40。
+- 子用例区分：
+  - 无 width/height 且无 viewBox：无 intrinsic ratio，按目标比例 2:1 回退，工作栅格为 40×20。
+  - width/height 为百分比且有 viewBox 4×3：百分比尺寸不构成可用 intrinsic dimension，但 viewBox 仍提供 4:3 intrinsic ratio，工作栅格为 40×30。不能错误地把第二个用例改成目标比例 2:1。
+- 修正：只更新现有测试断言为 40×20、40×30，并增强失败消息说明这是 2x target-size working raster；未改生产代码，未新增测试文件。
+- [x] 核对目标尺寸 20×10 与当前 maxSide 计算。
+- [x] 分别核对缺少 ratio 的目标比例回退和 viewBox intrinsic ratio。
+- [x] 更新两个子用例的栅格尺寸断言。
+- [ ] 本地执行 `TestEmbeddedSVGImageUsesTargetRatioWhenIntrinsicRatioIsMissing`。
+- [ ] 回归 `TestEmbeddedImageDecodeAcceptsSecureEmbeddedSVG`、`TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio`、无目标尺寸默认 256、1024 上限及 intrinsic sizing 测试。
+- 状态：根因静态分析 100%；测试期望修正已提交；本地测试执行 0%；相邻回归 0%。当前环境不能执行 Go 测试，不标记通过。CI 结果不作为开发阻断条件。
+- 下一步：审查嵌入 SVG 在目标尺寸极端值、宽高比极端值及取整边界下的栅格分配，确保像素预算检查始终在分配前执行。
