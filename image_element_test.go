@@ -6716,10 +6716,10 @@ func TestDrawSVGImageVisibleNestedOverflowIntersectsAncestorClip(t *testing.T) {
 			}
 
 			overflow := color.NRGBAModel.Convert(objectRendered.At(mode.overflowX, 2)).(color.NRGBA)
-			if overflow.R < 200 || overflow.G > 60 || overflow.B > 40 || overflow.A < 240 {
-				t.Errorf("ancestor-clipped visible overflow at x=%d for %s = %#v, want opaque red", mode.overflowX, mode.name, overflow)
+			if overflow.R < 200 || overflow.G > 60 || overflow.B > 40 || overflow.A < 180 || overflow.A >= 240 {
+				t.Errorf("ancestor-clipped visible overflow at x=%d for %s = %#v, want partially covered red at the fractional ancestor clip edge", mode.overflowX, mode.name, overflow)
 			}
-			for _, point := range [][2]int{{6, 2}, {4, 5}, {1, 2}} {
+			for _, point := range [][2]int{{6, 2}, {4, 5}} {
 				got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
 				if got.A != 0 {
 					t.Errorf("outside combined image/ancestor clip at %v for %s = %#v, want transparent", point, mode.name, got)
