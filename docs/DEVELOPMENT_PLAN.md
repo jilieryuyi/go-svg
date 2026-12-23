@@ -4258,3 +4258,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestCSSAtRulePreludesUseOnlyCSSWhitespace$' -count=1 -timeout=60s -v .`；随后运行 CSS at-rule / namespace 相关测试组。
 - **完成度：** 根因定位 100%；生产修复 100%；测试已有 100%；本地定向执行待验证；整体 85%。
 - **CI：** 按要求忽略，不查询、不等待、不作为开发门槛。
+
+
+### DEV-356 复查：CSS @namespace 的 NBSP 前缀仍未绑定
+
+- **状态：** 上一轮修复未通过用户复测，重新打开；当前增加分层诊断断言，根因尚未确认，不得标记完成。
+- **用户复测：** `TestCSSAtRulePreludesUseOnlyCSSWhitespace` 仍报告 namespace map 不包含 NBSP+svg。
+- **已确认：** 当前 main 的关键字边界条件已允许 `@namespace` 后的非 ASCII 字节进入 namespace 解析分支；仅凭该修复不足以解释或解决映射缺失。
+- **本轮诊断增强：** 在原有 `gradient_test.go` 测试中分别断言 `cssReadNamespaceToken` 能否完整读取 NBSP+svg、`decodeCSSIdentifierToken` 能否保留该前缀、URI token/URI 解码能否得到 `urn:example:svg`；解析器失败时输出 namespace map 与 remaining stylesheet。仍复用原测试，不新增文件。
+- **下一步：** 依据用户下一次定向测试的首个失败断言定位具体阶段：若 token/identifier/URI 分层断言均通过而 map 缺失，则重点审计声明扫描的结束位置、invalid 标记和前缀绑定条件；不得再次只改 at-keyword 边界。
+- **验收命令：** `go test -run '^TestCSSAtRulePreludesUseOnlyCSSWhitespace$' -count=1 -timeout=60s -v .`。
+- **完成度：** 失败复现 100%；关键字边界修正 100%（但不足以修复）；分层诊断测试 100%；真实根因定位 30%；生产修复 0%；整体 45%。
+- **CI：** 按要求忽略。
