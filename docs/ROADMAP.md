@@ -4781,3 +4781,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 ## L2609 — DEV-458 fractional ancestor clip edge expectations (2026-12-23)
 - Corrected sample classification for the non-uniformly transformed ancestor clip: fractional boundary pixels now require partial red coverage, fully covered interior pixels are sampled away from the edge, and clearly excluded pixels remain transparent.
 - No production renderer change or new test file. Focused and adjacent local Go tests pending; CI ignored.
+
+
+## L2610 — Reject overflowing exact arc radius products (2026-12-24)
+
+- **Failure:** `TestExactArcBoundsRejectsOverflowingIntermediateProducts` reported that `exactArcBounds` accepted radii `rx=ry=1e308`.
+- **Root cause:** the center/extrema implementation normalizes large radii before its calculations, so it avoided overflowing arithmetic but did not enforce the path-bounds numeric-safety contract for the radius-square and radius cross-product intermediates. This allowed an input whose required intermediate products are outside float64 range to pass.
+- **Correction on main:** commit `1b7aae8aa3f5f13f71631b1503deb3cbd831e9af` adds a division-based `finiteArcRadiusProducts` guard for (rx^2), (ry^2), and (rx\cdot ry), before and after SVG radius correction. The guard itself cannot overflow and returns the existing invalid-arc-bounds error on failure.
+- **Test organization:** reuse the existing `TestExactArcBoundsRejectsOverflowingIntermediateProducts` in `path_parser_test.go`; no new test file and no test assertion changes.
+- **Validation:** Go execution is not available in this GitHub editing session. Focused and adjacent arc tests remain pending; no pass is claimed. CI ignored.
+- **Status:** root cause 100%; source guard 100%; focused runtime verification 0%; acceptance pending.
+- **Next:** run `go test -run '^(TestExactArcBoundsRejectsOverflowingIntermediateProducts|TestExactPathBoundsRejectsArcOverflow|TestExactPathBoundsRejectsNonFiniteArcRotation)$' -count=1 -timeout=60s -v .`, then adjacent exact path bounds and arc parsing tests.
