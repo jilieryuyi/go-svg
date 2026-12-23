@@ -1175,3 +1175,16 @@
 - [ ] 执行嵌入式 PNG alpha、image opacity 与 SVG group opacity 的相邻回归，确认透明源图像、部分透明源像素及多层合成无回归。
 - 状态：根因分析 100%；生产修复已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 70%。不宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：运行目标用例；若仍有单通道误差，检查 `color.NRGBA64.RGBA()` 的预乘舍入与 `blend` 的 16 位到 8 位输出舍入是否需要统一精度策略。
+
+### DEV-448 修正 SVG image 正负无穷透明度的边界钳制（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImageClampsInfiniteOpacity` 中正无穷与负无穷分别预期钳制为不透明/透明，但 `drawSVGImage` 在进入现有范围钳制前将所有 Inf 判为错误。
+- 根因：透明度代码同时拒绝 NaN 和 Inf；然而函数后续已有 `opacity < 0 => 0`、`opacity > 1 => 1` 的范围钳制逻辑，正负 Inf 应自然分别映射到 1 和 0。NaN 仍然必须拒绝，因为与范围比较均为 false，无法安全钳制。
+- 修复：只拒绝 NaN，保留后续统一范围钳制，使 +Inf -> 1、-Inf -> 0；错误文案调整为明确的 NaN opacity。文件：`image_element.go`。保留此前 DEV-447 的 16 位 alpha 合成精度修复。
+- [x] 对照目标测试确认正负 Inf 的期望行为。
+- [x] 确认后续已有 [0,1] 钳制逻辑可正确处理正负 Inf。
+- [x] 将非有限值校验收窄为仅拒绝 NaN。
+- [ ] 本地执行 `TestDrawSVGImageClampsInfiniteOpacity`。
+- [ ] 回归 `TestDrawSVGImageRejectsNaNOpacity`、`TestDrawSVGImageAppliesElementOpacityDuringCompositing` 和 image alpha 合成测试。
+- 状态：逻辑核对 100%；生产修复已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 70%。不宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：先执行正负 Inf 用例与 NaN 拒绝用例，再执行 DEV-447 的半透明合成用例，确保边界钳制和高精度合成兼容。
