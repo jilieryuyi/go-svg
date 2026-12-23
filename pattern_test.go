@@ -7267,6 +7267,7 @@ func TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry(t
 	budget := &temporarySurfaceBudget{}
 	pattern := &svgPattern{
 		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		transform: identity(),
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 		contextual: true, definitionID: "recursive-definition",
 		content: []*svgNode{{name: "rect", attrs: map[string]string{
