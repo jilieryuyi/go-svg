@@ -7652,3 +7652,9 @@ The compiler continued to report a missing comma at the closing line of the `var
 - The fixture selected Alpha=200 for the Y channel, which at scale=4 adds about +0.137255px vertical displacement. Its expected-value calculation modeled only X interpolation.
 - Updated the existing filter_test.go fixture: set stored G=100 with A=200, yielding unassociated G≈127.5 (neutral), and select G for the Y channel. Each subtest continues selecting R/G/B/A respectively for X, retaining coverage of unpremultiplied channel selection without unintended vertical edge sampling.
 - No production algorithm change and no new test file. Target Go execution remains pending; CI ignored; no pass claimed.
+
+
+## L2585 — Correct premultiplied displacement map fixture (2026-12-23)
+- The failing fixture claimed half-transparent red was stored as R=128/A=128 but actually wrote R=255/A=128, violating premultiplied RGBA constraints. Unpremultiplication therefore produced an out-of-range channel and an X offset near +3px rather than +1px. It also selected Alpha=128 for Y on a one-row image, introducing edge clipping.
+- Updated the existing test fixture to R=128/G=64/A=128, a valid premultiplied pixel with unassociated red=255 and near-neutral green=127.5. Expanded to 3×3 and asserted the middle row; R drives X and G drives Y. No production code change and no new test file.
+- Target Go test execution remains pending; CI ignored; no pass claimed.
