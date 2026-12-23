@@ -6742,3 +6742,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Diagnosed `A=0x80` in the rotated Context Stroke fixture: width-1 stroke centered at x=8 covers pixel column x=7 by 50%, so the half alpha is geometric coverage. Increased only that fixture's stroke width to 2, placing the sampled column fully inside the stroke; Pattern phase/gap sample rows are unchanged.
 - Re-inspected nested Use transform flow: `renderNodeContent` composes `localTransform` into `paintUserTransform`; therefore the current Nested Use PatternTransform failure needs matrix trace rather than an assumed missing transform.
 - ObjectBoundingBox mixed-unit Pattern and Nested Use PatternTransform still open. No Go tests executable in this session; no test pass or protocol coverage credit.
+
+
+## DEV-303 — 2026-12-23: Pattern coordinate-chain audit
+
+- Raised rotated Context Stroke fixture width from 2 to 3 because width 2 still places the x=7 sample column exactly on the stroke edge (centerline x=8). No renderer behavior changed.
+- Rechecked ObjectBoundingBox mixed-unit raster scale/content transform and Nested Use PatternTransform inverse-sampling flow. Static code inspection alone is insufficient to justify a production matrix change; next work must trace actual context bounds and pixel-center coordinates.
+- Two Pattern renderer failures remain unresolved; no tests executed and no protocol coverage credit.
