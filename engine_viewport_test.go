@@ -19314,11 +19314,15 @@ func TestForeignObjectBreakElementCreatesForcedLineBreaks(t *testing.T) {
 		if err != nil { t.Fatalf("buildForeignLayoutTree: %v", err) }
 		box, err := layoutForeignObject(root, 100, 100)
 		if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
-		if len(box.lines) != 3 { t.Fatalf("line count=%d, want 3: %#v", len(box.lines), box.lines) }
-		for i, want := range []string{"A", "B", ""} {
-			if got := box.lines[i].text; got != want { t.Errorf("line %d=%q, want %q", i, got, want) }
+		if len(box.children) != 1 {
+			t.Fatalf("foreign-root child count=%d, want one XHTML div: %#v", len(box.children), box.children)
 		}
-		if got := box.lines[0].height; got != 32 { t.Errorf("first line height=%v, want 32 from nested br line-height", got) }
+		lines := box.children[0].lines
+		if len(lines) != 3 { t.Fatalf("div line count=%d, want 3: %#v", len(lines), lines) }
+		for i, want := range []string{"A", "B", ""} {
+			if got := lines[i].text; got != want { t.Errorf("line %d=%q, want %q", i, got, want) }
+		}
+		if got := lines[0].height; got != 32 { t.Errorf("first line height=%v, want 32 from nested br line-height", got) }
 	})
 
 	t.Run("display none suppresses break", func(t *testing.T) {
@@ -19330,8 +19334,12 @@ func TestForeignObjectBreakElementCreatesForcedLineBreaks(t *testing.T) {
 		if err != nil { t.Fatalf("buildForeignLayoutTree: %v", err) }
 		box, err := layoutForeignObject(root, 100, 100)
 		if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
-		if len(box.lines) != 1 || box.lines[0].text != "AB" {
-			t.Fatalf("display:none br layout = %#v, want one joined line AB", box.lines)
+		if len(box.children) != 1 {
+			t.Fatalf("foreign-root child count=%d, want one XHTML div: %#v", len(box.children), box.children)
+		}
+		lines := box.children[0].lines
+		if len(lines) != 1 || lines[0].text != "AB" {
+			t.Fatalf("display:none br layout = %#v, want one joined line AB", lines)
 		}
 	})
 
