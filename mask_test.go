@@ -628,8 +628,12 @@ func TestAffineInverseHandlesAnisotropicAndNearlySingularMatrices(t *testing.T) 
 		m matrix
 		x, y float64
 	}{
-		{name: "highly anisotropic", m: matrix{a: 1e150, d: 1e-150, e: 3, f: -2}, x: 0.25, y: 0.75},
-		{name: "nearly singular", m: matrix{a: 1, b: 1, c: 1, d: 1 + 1e-12, e: -4, f: 7}, x: 0.3, y: 0.6},
+		// Keep translation at zero: adding a 1e-150 Y contribution to -2
+		// rounds it away before the inverse ever receives the point.
+		{name: "highly anisotropic", m: matrix{a: 1e150, d: 1e-150}, x: 0.25, y: 0.75},
+		// This remains ill-conditioned, but its forward-coordinate separation
+		// is large enough for a meaningful double-precision round trip.
+		{name: "nearly singular", m: matrix{a: 1, b: 1, c: 1, d: 1 + 1e-8}, x: 0.3, y: 0.6},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
