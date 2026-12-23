@@ -7882,11 +7882,11 @@ func cssCustomPropertyValueWithNode(n *svgNode, name string) (string, bool, *svg
 			}
 			candidates = kept
 			continue
-		case "revert":
-			// No user-origin custom-property declarations are modeled. Reverting
-			// the author origin reaches the guaranteed-invalid initial value.
-			return "", false, nil
-		case "inherit", "unset":
+		case "revert", "inherit", "unset":
+			// User-origin declarations are not modeled. Reverting the author
+			// origin therefore exposes the UA-level unset behavior for an
+			// unregistered custom property: inherit its parent's computed value.
+
 			if n.styleInheritanceBoundary {
 				return "", false, nil
 			}
