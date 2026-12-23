@@ -7109,3 +7109,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `f4008436bd887cf3e55504b72c5b4734912df94e`.
 - **Next single test:** `go test . -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -count=1 -timeout=60s -v`.
 - **Status:** implementation committed; focused execution pending; no protocol coverage credit until user confirms. CI ignored.
+
+
+## DEV-328 — 2026-12-23: Instrument remaining BackgroundAlpha regression
+
+- User reran DEV-327 and confirmed the same transparent output at (11,17), (12,17), and (13,17); therefore the previous coordinate-path change was insufficient.
+- Existing `filter_test.go` regression now checks the direct alpha-snapshot helper independently, asserts the active frame pointer, and logs dependency edges/primary primitive reachability before executing the public filter pipeline.
+- No expected pixel values were relaxed and no new test file was added. Production implementation unchanged in this diagnostic commit.
+- Commit: `3d6d5a7c2fa0884a8756126e279d775cd0156cda`.
+- Next: run only `go test . -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -count=1 -timeout=60s -v`; use the new direct-probe and dependency output to isolate the failing stage before changing production code.
