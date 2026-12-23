@@ -7863,3 +7863,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [x] Production guard committed to main.
 - [ ] Run focused overflow regression and adjacent arc bounds tests.
 - Progress: diagnosis 100%; implementation 100%; local verification 0%; acceptance pending.
+
+
+## L2611 — Inline geometry revert-layer excludes the entire unlayered author bucket (2026-12-24)
+- Failure: `TestGeometryRevertLayerAcrossElementFamilies` fell through to XML presentation values rather than the previous named cascade layer.
+- Cause: inline `revert-layer` discarded the inline declaration but left unlayered stylesheet declarations eligible. Both are in the unlayered author bucket.
+- Fix: the inline rollback path now calls `stylesheetPropertyExcludingLayers` with the unlayered bucket excluded, exposing the preceding named layer while retaining presentation-attribute fallback.
+- Reused the existing test in `engine_viewport_test.go`; no new test file.
+- Focused and adjacent local Go tests remain pending; no pass claimed. CI ignored.
+- Progress: diagnosis 100%; implementation 100%; local verification 0%; acceptance pending.
