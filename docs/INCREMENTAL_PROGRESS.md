@@ -6772,3 +6772,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - This verifies the focused Nested Use + Context PatternTransform regression after the DEV-304 renderer change and repeat-period test-oracle correction. It does not certify all Pattern/Use behavior or award blanket protocol coverage.
 - Previously user-confirmed focused passes also include `TestUseContextFillPatternObjectBBoxTileUserSpaceContent` and `TestNestedUseContextStrokePatternTracksRotatedInstance`.
 - Next: request one focused run of `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`, following DEV-294. No Go execution occurred in this session; CI ignored.
+
+
+## DEV-306 — 2026-12-23: Affine Use parity fixture verified
+
+- User ran `go test . -run '^TestNonCommutingAffineUseMatchesDirectNestedSVGEffects$' -count=1 -v`; result: PASS.
+- The DEV-294 direct-vs-Use device-space alignment fixture now has focused runtime confirmation. This verifies the parity test's comparison setup, not every non-commuting Filter/Mask/ClipPath transform interaction.
+- Next: run only `TestNonCommutingAffineUseIsolatesNestedSVGEffects` to inspect isolated effect-stage behavior. No Go execution occurred here; no SVG protocol coverage credit; CI ignored.
