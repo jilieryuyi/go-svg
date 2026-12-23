@@ -17343,8 +17343,9 @@ func TestTranslatedRotatedNestedSVGFilterPublishesWithinTransformedViewport(t *t
 		for x := 0; x < 6; x++ {
 			got := withNestedReads.RGBAAt(x, y)
 			plain := withoutNestedReads.RGBAAt(x, y)
-			// The 90-degree rotation creates a 1x3 viewport; the additional
-			// translation moves its interior column from x=2 to x=3.
+			// The 90-degree rotation maps the 3x1 viewport to x=[2,3),
+			// y=[0,3); the additional translation moves that column to x=3.
+			// Pixel centers at y=0,1,2 are therefore inside the viewport.
 			inside := x == 3 && (y == 0 || y == 1 || y == 2)
 			if inside {
 				if got == plain {
