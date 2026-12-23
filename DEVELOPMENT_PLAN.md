@@ -1260,3 +1260,18 @@
 - [ ] 在本地工作树执行原始目标测试（测试名称已更新）。
 - [ ] 执行 Base64 成功/失败、百分号编码成功/畸形/超限及资源释放回归。
 - 状态：根因定位 100%；测试期望修正 100%；远端源码复核 100%；本地 Go 测试 0%；相邻回归 0%；整体 65%。本轮未执行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-453 复核 feImage 内嵌 SVG intrinsic aspect ratio 测试前的编译阻断（2026-12-23）
+
+- 用户反馈目标测试 `TestDecodeFilterImageDataURIKeepsIntrinsicSVGAspectRatio` 未执行，Go 编译阶段报错：`paint.go` 中 `bounds` 未定义；`background_test.go` 多处 `contextualTile` 调用缺少第三个参数。
+- 远端 main 复核结果：当前 `paint.go` 的 `contextualSVGPaint.colorAt` 在函数开头声明 `bounds := p.bounds`，后续使用均在作用域内；当前 `pattern.go` 的 `contextualTile(bounds, target, contextStyles ...*svgStyle)` 为 variadic 参数，允许两参数和三参数调用；当前 `background_test.go` 用户报错列出的调用点均已传入第三个参数 `nil`。因此用户日志对应的本地工作树/源码快照与远端最新 main 不一致，不能把这些错误当作当前 main 的源码缺陷再进行盲目修改。
+- 目标测试本身已核对：位于既有 `filter_test.go`，SVG 仅提供 `viewBox="0 0 3 2"`，feImage primitive region 为 8×4；测试要求 raster 1024×683。当前 `decodeFilterImageDataURIForRegion` 将 8×4 传给 `decodeEmbeddedSVGImage`，后者保留 SVG intrinsic aspect ratio 3:2，最大边 1024，另一边按比例 round 得 683。静态逻辑与测试预期一致。
+- 本轮不改生产代码或测试夹具：现有远端 main 的相关声明、调用和目标测试期望已一致；应先将本地工作树同步到最新 main，再重新执行目标测试，以获得真正的运行时断言结果。
+- [x] 核对远端 main 的 `paint.go` 报错行及 `contextualSVGPaint.colorAt` 局部作用域。
+- [x] 核对 `pattern.go` 的 `contextualTile` 实际签名。
+- [x] 核对 `background_test.go` 中编译器报告的调用位置，确认均为三参数调用。
+- [x] 核对 `filter_test.go` 目标测试和 `decodeFilterImageDataURIForRegion` 的尺寸传递。
+- [ ] 同步本地工作树至远端最新 `main` 后执行原始目标测试。
+- [ ] 执行 intrinsic viewBox ratio、显式 width/height ratio、无 intrinsic ratio 使用 primitive region 等相邻 feImage 回归。
+- 状态：远端源码核对 100%；编译错误版本差异定位 100%；目标测试静态逻辑核对 100%；本地同步与 Go 测试 0%；相邻回归 0%；整体 55%。本轮没有本地 Go 执行环境，未声称编译或测试通过。CI 按用户要求忽略。
