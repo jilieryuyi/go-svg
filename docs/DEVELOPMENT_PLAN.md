@@ -4648,3 +4648,12 @@ CI is fully ignored and is not a validation gate.
 - 不应为了让双反斜杠输入得到错误的单反斜杠语义而修改 CSS tokenizer；CSS 中双反斜杠表示转义反斜杠，不能等同于 escaped pipe 或 hex escape。
 - 验证前置条件：本地执行 git pull origin main，确认 color_test.go 用例字面量为单反斜杠，再运行定向测试。
 - 进度调整：代码修复及回归源码 100%；实际 Go 测试执行仍为 0%；DEV-369 总体仍为 80%，不因远程文件存在而宣称测试通过。
+
+
+#### DEV-370 CSS namespace rewrite exact-budget accounting（2026-12-23）
+
+- [x] 定位 `TestCSSNamespaceSelectorRewriteBudget` 精确预算失败：namespace rewrite 入口已按完整 selector 长度扣减一次预算，但解析 `:is()` / `:where()` / `:not()` 与 `:nth-child(... of ...)` 时，又把同一输入子区间的扫描计入共享预算，造成嵌套参数被重复扣费。
+- [x] 修复 `resolveCSSNamespaceSelectorsWithinBudget`：顶层完整 selector span 仍只向调用方预算扣费一次；pseudo-token 扫描与递归 selector-list 重扫改用独立且有上限的局部预算，避免重复扣减，同时保留递归扫描的资源上限。
+- [ ] 在本地执行精确预算测试及相邻 namespace selector 测试；当前环境未运行 Go 测试。
+- 验收命令：`go test -run '^TestCSSNamespaceSelectorRewriteBudget$' -count=1 -timeout=60s -v .`；随后运行 `go test -run 'CSSNamespace|CSSSelectorPipeline|CSS.*Budget' -count=1 -timeout=60s .`。
+- 当前状态：代码修复已提交；本地验证待执行。CI 结果忽略。
