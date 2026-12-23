@@ -2870,3 +2870,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 测试：复用 marker_test.go 现有 DEV-428 测试矩阵，无新增测试文件，无断言放宽。
 - 进度：实现 100%；已有测试覆盖 100%；本地执行 0%；额外边界复核 50%；整体 65%。Go 测试未在本环境运行，保持待验证。
 - 下一步：执行失败用例、marker/path 闭合零长度相关测试；审查零长度 Z、单点路径、多个连续尾随零长度段和多子路径隔离。CI 忽略。
+
+
+## 2026-12-23 — DEV-386 ClosePath following-arc tangent isolation
+
+- 失败：TestClosedPathMarkerOrientationUsesFollowingArcTangent，闭合子路径 outgoing[0] 被后续 Arc tangent 覆盖，得到 `{0.4472135955,-0.894427191}`，而首段 `L10 0` 切线应为 `{10,0}`。
+- 根因：parsePathWithTolerance 尾部逻辑把下一 continuation path 的 outgoing 方向写回前一 closed path 的首/末 outgoing，破坏子路径 marker tangent 隔离。
+- 修复提交：`32c971c096c124dac38f4bb70e60edcf2380fbf9`（path.go），移除错误的跨路径 tangent 回写；后续绘制命令仍由独立 continuation path 保存。
+- 未增加测试文件或放宽断言。本地 Go 测试执行 0%，保持待验证。
+- 进度：根因定位 100%；修复 100%；本地测试 0%；交叉命令边界验证 0%；整体 50%。下一步验证 Z 后各绘制命令与显式 M 的 Marker 隔离。CI 忽略。
