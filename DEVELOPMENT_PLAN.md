@@ -2324,3 +2324,12 @@
 - 规范预期保持不变：普通未分层 `revert-layer` 移除未分层声明后命中第二层 `20px`；重要声明中第一层的 `revert-layer !important` 移除其所在层后命中第二层 `21px !important`；自定义属性路径命中 `32px`。
 - 提交：`engine_viewport_test.go`，`7192ca96d36ffc5c11184879ced9622e796e502e`，直接提交 `main`。本次没有修改级联实现代码。
 - 验证：当前执行环境不能运行仓库 Go 测试；尚未声称通过。请运行目标测试以及相邻的 layer rollback / importance 回归测试。CI 结果按项目约定忽略。
+
+
+### 2026-12-24：修复自定义属性 revert 的继承行为
+
+- 失败用例：`TestGeometryCustomPropertyCSSWideKeywordResolution/revert`。父元素声明 `--local: 17`，子元素声明 `--local: revert`，再通过 `var(--local)` 用于几何属性；实际结果为空，预期继承父元素的 `17`。
+- 根因：`cssCustomPropertyValueWithNode` 将自定义属性的 `revert` 直接处理为 guaranteed-invalid initial value。未注册自定义属性在 author origin 回退后，UA 层默认行为是 `unset`；由于自定义属性默认继承，结果应继承父级计算值，而非直接变成无效值。
+- 修复：将 `revert` 与 `inherit`、`unset` 统一走父级自定义属性解析路径；保留 `styleInheritanceBoundary` 的边界处理。显式 `initial` 仍保持 guaranteed-invalid。
+- 提交：`engine.go`，`dd7a00409c0535fd0996d49179970642cac5ce0e`，直接提交 `main`。
+- 验证：当前环境未运行 Go 测试；请执行目标测试以及自定义属性 CSS-wide keyword、继承边界和 var() fallback 相关测试。CI 结果忽略。
