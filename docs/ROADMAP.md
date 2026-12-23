@@ -1,3 +1,14 @@
+## L2565 — Separate CSS layer path allocation from token-scan budget (2026-12-23)
+
+- **Failure reported:** `TestCSSLayerFlatteningDeepNesting` used 1,024 dotted layer segments and received zero rules.
+- **Root cause:** each canonical ancestor identity is materialized as a map key. Charging the full accumulated path against the 10,000-unit stylesheet token-scan budget at every segment makes a valid 1,024-segment path exhaust that unrelated budget quadratically.
+- **Fix on main:** commit `728facea96bd385d864011fa070bc2c288f6ae85` introduces a separate bounded `maxCSSLayerPathBytes` allocation budget (2 MiB). The token-scan budget continues to bound stylesheet parsing; the path budget bounds aggregate canonical ancestor-path storage. Both are threaded through recursive stylesheet parsing, and path-budget exhaustion triggers the existing atomic stylesheet rollback.
+- **Resource bound:** named layers remain capped by `maxCSSLayerCount` (4,096); canonical path allocation is separately capped at 2 MiB per SVG document. This permits the 1,024-segment regression case without making layer-path storage unbounded.
+- **Test grouping:** retain `TestCSSLayerFlatteningDeepNesting`, `TestCSSLayerPathConstructionBudget`, and adjacent layer identity tests in `gradient_test.go`; no new test file.
+- **Status:** implementation committed; runtime verification pending. No test pass is claimed.
+- **Next:** run `go test -run '^(TestCSSLayerFlatteningDeepNesting|TestCSSLayerPathConstructionBudget|TestCSSLayerDottedPathMatchesNestedBlocks|TestCSSLayerEscapedDotIdentityAndParentIsolation)$' -count=1 -timeout=60s -v .`, then the layer-budget rollback and CSS cascade regressions.
+- **Plan progress:** implementation 100%; focused execution 0%; acceptance 0%. CI results ignored.
+
 ## L2564 — Canonical CSS layer path readability and identity (2026-12-23)
 
 - **Failure reported:** `TestCSSLayerDottedPathMatchesNestedBlocks` observed `"9:framework5:theme"` instead of `"framework.theme"`.
