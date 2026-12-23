@@ -2553,6 +2553,12 @@ type svgStyle struct {
 	// content is rasterized in a separate tile coordinate system.
 	paintUserTransform matrix
 	paintUserTransformSet bool
+	// paintUserBoundsTransform maps child geometry bounds from Pattern tile
+	// coordinates into the user-space frame used by nested userSpaceOnUse
+	// paint servers. Geometry itself may be rasterized in normalized
+	// objectBoundingBox coordinates, which are not that paint server's frame.
+	paintUserBoundsTransform matrix
+	paintUserBoundsTransformSet bool
 	// paintUserSampleTransform maps off-screen Pattern tile pixels back into
 	// the referencing document's device space. User-space and contextual paints
 	// consume device-space sample points together with their own user-to-device
@@ -10209,6 +10215,27 @@ func (b floatBounds) width() float64 {
 func (b floatBounds) height() float64 {
 	if !b.finite() { return math.NaN() }
 	return b.maxY - b.minY
+}
+
+ 
+// transformFloatBounds maps all four corners of a finite geometry box and
+// returns its axis-aligned bounds in the destination user-space frame.
+func transformFloatBounds(bounds floatBounds, transform matrix) (floatBounds, bool) {
+	if !bounds.usable() || !transform.finite() {
+		return floatBounds{}, false
+	}
+	var result floatBounds
+	for _, point := range [][2]float64{
+		{bounds.minX, bounds.minY}, {bounds.maxX, bounds.minY},
+		{bounds.maxX, bounds.maxY}, {bounds.minX, bounds.maxY},
+	} {
+		x, y := transform.point(point[0], point[1])
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return floatBounds{}, false
+		}
+		result.addPoint(x, y)
+	}
+	return result, result.usable()
 }
 
 func (b *floatBounds) addPoint(x,y float64) {
