@@ -4254,3 +4254,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - No source or test change in this checkpoint; no production behavior is being claimed. Keep Pattern/backdrop tests grouped in existing `background_test.go`.
 - **Next single test:** `go test . -run '^TestBackgroundImageReadsShearedPatternInNestedViewBox$' -count=1 -v -timeout=2m`.
 - Status: source/fixture audit complete; focused runtime verification pending; P4 remains in progress; no clause acceptance or coverage percentage increase. CI ignored.
+
+
+## DEV-324 — Context Paint Server inheritance inside Pattern content (2026-12-23)
+
+- **Reported failures:** `TestUseContextStrokePatternContentResolvesContextFill`, `TestUseContextStrokeResolvesPatternPaintServer`, and `TestNestedUseContextStrokePreservesPatternPaintServer` (the user's aggregate run reports 2,104 failures; CI is ignored).
+- **Source audit:** `patternSVGPaint` currently carries only the Pattern definition. Its `colorAt` calls `sampleWithBounds`, and contextual Pattern tile construction starts child rendering from the definition-time `p.contentStyle`. The target element's computed `contextFill/contextStroke` state is not passed into that tile build. This is a concrete missing data-flow edge for `context-fill` / `context-stroke` used inside Pattern children; a correct fix must propagate the host context into the Pattern content rendering scope.
+- **Cache constraint:** contextual tile reuse is keyed by definition, target bounds/transform, viewport and Background scope. Before adding host context, extend or otherwise isolate the cache identity so different Use instances / host Paint Servers cannot reuse a tile rasterized with another context. Do not solve this by flattening the host Paint Server to a solid color.
+- **Separate alpha observations:** the direct context-stroke fixture samples the top stroke boundary (rect y=1, stroke-width=1, row y=1), and the nested path fixture samples a half-covered boundary (path y=2, stroke-width=1, row y=2). Alpha 128 is geometrically consistent with half-pixel coverage; verify or correct those sample geometries independently of the missing Pattern-content context propagation.
+- **Status:** source-path diagnosis complete; implementation and focused runtime validation pending. No SVG protocol coverage credit. No Go tests executed in this editing environment. CI ignored.
+- **Next:** implement context-aware Pattern tile rendering and cache separation in existing `paint.go` / `pattern.go` / `engine.go`; keep regressions grouped in existing `use_test.go`. Then run the three named tests individually before updating the SVG clause ledger.
