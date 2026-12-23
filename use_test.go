@@ -1836,7 +1836,7 @@ func TestNestedUseContextFillPatternComposesPatternAndUseTransforms(t *testing.T
 				<rect x="0" y="0" width="1" height="4" fill="red"/>
 			</pattern>
 			<g id="composed-pattern-leaf">
-				<rect width="8" height="4" fill="context-fill"/>
+				<rect width="12" height="4" fill="context-fill"/>
 			</g>
 			<g id="composed-pattern-wrapper">
 				<use href="#composed-pattern-leaf" transform="scale(1.5 1)"/>
@@ -1849,15 +1849,16 @@ func TestNestedUseContextFillPatternComposesPatternAndUseTransforms(t *testing.T
 	if err != nil {
 		t.Fatalf("Render(composed nested Pattern transforms): %v", err)
 	}
-	// The patternTransform maps the one-unit red stripe to two user units;
-	// the nested use scales the target geometry, and the outer use translates it.
-	for _, point := range []image.Point{{4, 2}, {5, 2}, {10, 2}, {11, 2}} {
+	// patternTransform scales both the stripe and the repeat tile. The
+	// nested use then scales that pattern coordinate system by 1.5, and the
+	// outer use translates it by two units: the repeat period is 12 user units.
+	for _, point := range []image.Point{{4, 2}, {5, 2}, {16, 2}, {17, 2}} {
 		got := img.RGBAAt(point.X, point.Y)
 		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
 			t.Errorf("composed context Pattern at %v = %#v, want opaque red", point, got)
 		}
 	}
-	for _, point := range []image.Point{{2, 2}, {3, 2}, {8, 2}, {9, 2}, {14, 2}} {
+	for _, point := range []image.Point{{2, 2}, {7, 2}, {8, 2}, {10, 2}, {11, 2}, {14, 2}, {19, 2}} {
 		got := img.RGBAAt(point.X, point.Y)
 		if got.A != 0 {
 			t.Errorf("composed context Pattern gap at %v = %#v, want transparent", point, got)
