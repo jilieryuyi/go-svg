@@ -6113,3 +6113,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - No new test file; retain the relevant tests together in `use_test.go`.
 - Runtime validation 0% in this session. Do not mark the reported cases passing until local Go output confirms them. CI ignored.
 - Next: run the helper-level stop assertion first, then sibling currentColor/custom-property rendering and nested nearest-host rendering. If the helper passes but pixels remain black, inspect paint lookup IDs and final `resolveSVGPaint` selection.
+
+
+## L2552 — DEV-276 did not resolve the reported Use Gradient pixel failures (2026-12-23)
+
+- The user reran `go test ./... -count=1 -v -timeout 300s` and reported the same 2,151 failing tests, with the same three recent failures: sibling `currentColor`, sibling CSS custom properties, and nested nearest-host Gradient.
+- This confirms that the DEV-276 shallow-clone root marker change is insufficient. Do not describe DEV-275 or DEV-276 as successful fixes.
+- Re-inspected the Use shadow Gradient construction and `parseGradientsWithViewportAndFallbackAndIDsAndStyle`: local Gradient href-template stops are copied from the external template and then recomputed using the derived Gradient's style. The generic SVG root reparse was also examined and skipped for marked Use clones.
+- The next diagnostic must distinguish whether the helper-level shadow map contains the expected red/green/blue stops while the rectangle resolves a different Gradient object, or whether the stop computation itself is still black. Run `TestUseInstanceGradientTemplateStopsResolveInHostStyle` independently, then instrument/assert the exact Gradient ID and stop RGBA selected by the paint lookup in the rendering path. Keep tests in `use_test.go`.
+- No additional production change is committed in this entry: the remaining failure has not yet been localized to a single code path, and another speculative edit would risk masking the issue.
+- Validation remains pending; CI ignored.
