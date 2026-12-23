@@ -2528,3 +2528,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Execute adjacent nested viewport / ancestor clip regressions, including meet/slice/none and non-zero viewBox origin cases.
 - [ ] If edge coverage remains incorrect after the fixture correction, trace source-layer geometry and clip-mask sampling before changing production rendering.
 - Status: fixture root-cause analysis 100%; test correction authored 100%; local execution 0%; adjacent regression 0%; acceptance pending. CI is intentionally ignored and is not an acceptance gate.
+
+
+## DEV-452 — Fractional nested viewport with non-origin destination bounds (2026-12-23)
+
+- [x] Trace the opaque green sample to the destination's untouched background: the synthetic nested SVG was positioned at x=0.25,y=0.5 while the destination/user-space bounds were x=[-3,5), y=[5,11). With the identity CTM, that viewport was outside the destination vertically; the non-zero viewport origin does not implicitly translate absolute SVG coordinates.
+- [x] Correct the existing fixture to x=-2.75,y=5.5, retaining the fractional inset (0.25,0.5), 4.5x3.25 viewport, viewBox, raster-budget boundary values, non-origin destination bounds, and sample pixel.
+- [x] Keep the test in image_element_test.go; no new test file and no production renderer change.
+- [ ] Execute TestDrawSVGImageFractionalNestedViewportBudgetWithNonOriginBounds locally.
+- [ ] Execute TestDrawSVGImageNestedViewportDecodeExactTemporaryPixelBoundary and adjacent non-origin viewport/image sampling regressions.
+- [ ] If pixels still remain unchanged, inspect the nested viewport CTM and image source sample mapping before modifying renderer behavior.
+- Status: coordinate-space root cause 100%; fixture correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. CI is ignored and is not an acceptance gate.
