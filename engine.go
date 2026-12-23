@@ -4125,13 +4125,31 @@ func stripCSSComments(raw string) string {
 			continue
 		}
 		if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
+			commentStart := i
 			i += 2
 			for i < len(raw) && !(raw[i-1] == '*' && raw[i] == '/') {
 				i++
 			}
-			// CSS comments are removed without inserting a separator; adjacent
-			// identifiers already carry a delimiter and tokens such as
-			// "x/* c */y" must collapse to "xy".
+			// Comments normally concatenate adjacent CSS name characters. In a
+			// namespace prelude, however, comments between the at-keyword,
+			// optional prefix, and URI token delimit grammar tokens. Preserve
+			// only those token boundaries; comments inside ordinary identifiers
+			// (for example theme/*c*/dark) still collapse to one identifier.
+			prefix := out.String()
+			boundary := strings.LastIndexAny(prefix, ";{}")
+			segment := strings.TrimSpace(prefix[boundary+1:])
+			if strings.HasPrefix(segment, "@namespace") {
+				next := i + 1
+				for next < len(raw) && (raw[next] == ' ' || raw[next] == '\\t' || raw[next] == '\\r' || raw[next] == '\\n' || raw[next] == '\\f') { next++ }
+				lastToken := segment[len("@namespace"):]
+				if strings.TrimSpace(lastToken) == "" || next < len(raw) && (raw[next] == '\\'' || raw[next] == '"' || strings.HasPrefix(strings.ToLower(raw[next:]), "url(")) {
+					if out.Len() > 0 {
+						current := out.String()
+						if current[len(current)-1] != ' ' && current[len(current)-1] != '\\t' && current[len(current)-1] != '\\r' && current[len(current)-1] != '\\n' && current[len(current)-1] != '\\f' { out.WriteByte(' ') }
+					}
+				}
+			}
+			_ = commentStart
 			continue
 		}
 		out.WriteByte(ch)
