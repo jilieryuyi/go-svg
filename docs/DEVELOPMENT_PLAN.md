@@ -3510,3 +3510,14 @@ CI is fully ignored and is not a validation gate.
 - **本轮操作：** 复核 `pattern.go`、`paint.go`、`engine.go` 和现有 `use_test.go`；没有足够运行时证据支持新的生产代码改动，因此没有提交猜测性补丁、没有改断言、没有新增测试文件。当前容器无 Go checkout，网络不可用，无法执行 `go test`。
 - **下一步（阻塞解除条件）：** 从测试执行环境提供 `git rev-parse HEAD`；对三个失败用例运行定向测试，并附上完整输出，尤其是 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 中各 variant 的 `nonzero bounds` 和 `stage ... bounds`。objectBBox 用例需打印 contextual tile `Bounds()`、非透明像素 bounds、`contextFillBounds`、`contextFillTransform`、`rasterTransform` 和 sample 的 `tx/ty/px/py`。拿到首个不变量破坏点后再提交修复。
 - **状态：** DEV-289 已在当前 main；效果仍未被用户报告验证，暂列“待复验/待诊断”。Nested Use Pattern phase 与 Affine parity 均开放。SVG 协议 100% 覆盖目标不变。
+
+
+### DEV-292：Context Pattern 与 Symbol 效果链静态追踪（2026-12-23）
+
+- **基线/报告：** `main` HEAD `89376a514112881c49ef45a5fd09cc0151ed947c`；用户仍报告 2135 个失败用例，代表性三项与 DEV-291 完全一致，没有新增失败栈或隔离阶段日志。
+- **ObjectBoundingBox Pattern：** 已从 `use_test.go` 确认用例的 Pattern 为 `patternUnits=objectBoundingBox`、`patternContentUnits=userSpaceOnUse`，tile 为 50%×100%，目标为 8×4；预期 tile raster 16×16，子 rect 宽 1 user unit 应落入约 4 个 raster pixel。当前 `contextualTile` 的 bbox-adjusted scale 和 `contentTransformForTile` 的 inverse tile-unit 映射在该尺寸下计算自洽；仍需区分 tile build 失败与最终 sample 位置错误。不能据静态推导改动断言或缩放。
+- **Nested Use Pattern：** 路径确认 `contentUserTransformForTile` 把 Pattern 的 `patternTransform` 纳入 `paintUserTransform`；随后 Use 分支以 `s.paintUserTransform * usePlacement * contextTransform * viewportTransform` 推进 `contextFillUserTransform`，而 `contextualSVGPaint.colorAt` 将其作为 userSpaceOnUse Pattern 的采样 CTM，`sampleWithBounds` 再乘该 Pattern 自身的 `patternTransform`。这构成需要重点验证的潜在重复变换路径，但在明确 context-paint 坐标系的 SVG 语义前，不提交“删掉一次 transform”的猜测补丁。需要输出进入 `contextualSVGPaint.colorAt` 的 CTM、Pattern local/base 矩阵、inverse 后的 lx/ly 及 tx/ty/px/py。
+- **Affine parity：** 用例中的非交换 transform 位于 direct nested `<svg>` 与 `<use>` host；已有 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 将 transform 放到目标 rect，并在失败时输出 baseline 和去掉 Clip/Filter/Mask 的 stage bounds。当前报告只含最终像素，尚未提供这些 stage 日志。应以该测试找出第一个失配阶段，再定位 `renderNode` ClipPath、Mask/Filter region matrix。
+- **本轮改动：** 仅源码静态追踪 `pattern.go`、`paint.go`、`engine.go` 与已有 `use_test.go`；无运行时数据，不提交生产代码猜测补丁，不修改断言，不新增测试文件。Go checkout 不在当前环境且无法访问 GitHub 网络，未执行任何 Go 测试；CI 忽略。
+- **下一步：** 优先获取三条定向测试日志。特别是执行 `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v`，保留每个 variant/case 的 `nonzero bounds` 和 `stage ... bounds`；Pattern 两例需分别记录 contextual tile 的非透明 bounds 与 sample 的 local/modulo/pixel 坐标。收到第一处分歧数据后再做生产修复。
+- **状态：** DEV-289 修复在 main 但未获运行时验证；DEV-292 确认 Nested Use 有一条待验证的 PatternTransform/context-paint 变换链；Affine 首个失配阶段未确定。协议 100% 覆盖继续推进。
