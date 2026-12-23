@@ -1709,3 +1709,16 @@
 - [ ] 回归 `TestFeMergePreservesBackgroundImageAndAlphaInputOrder`、`TestFeMergeOmittedNodeInputUsesPreviousResultInsideSubregion`、`TestFeMergeNamedBackgroundAlphaResultRespectsPrimitiveSubregion`。
 - 状态：代码已提交，未运行 Go 测试；alpha 顺序和透明输出语义仍待用例确认。
 - 代码提交：`fb07d576d57578754d5813bb6af593fb88ed8257`。
+
+
+### DEV-495 follow-up 3：隔离 feImage 被引用子树的 Background scope（2026-12-24）
+
+- 新失败用例：`TestFeMergePreservesNestedFeImageAndBackgroundImageOrder`，嵌套 feImage 结果参与 feMerge 时 alpha 为 224，期望约 192。
+- 根因：same-document feImage 会在独立输出 surface 上调用 `renderNode`，但仍沿用调用方的 `temporarySurfaceBudget.background`。被引用子树内部的滤镜读取 BackgroundAlpha 时，嵌套 capture/snapshot 生命周期可能推进调用方 Background owner，使外层 feMerge 后续读取到被嵌套渲染污染的背景。
+- 修正：在渲染 same-document feImage 引用子树前，若该子树包含 BackgroundImage/BackgroundAlpha 消费者且当前存在 BackgroundNew owner，则调用 `pushBackgroundSnapshot(out.Bounds())`。子树在私有 snapshot 中读取并更新自己的背景序列；渲染结束恢复调用方 scope，不向外层发布内部中间结果。未涉及 Background 的 feImage 保持原路径。
+- [x] 复现并追踪 feImage 引用子树共享调用方 Background scope 的路径。
+- [x] 在 feImage 子树渲染边界建立私有 Background snapshot。
+- [ ] 验证 `TestFeMergePreservesNestedFeImageAndBackgroundImageOrder`。
+- [ ] 回归 `TestFeMergePreservesNamedBackgroundAlphaResultOrder`、`TestFeMergePreservesBackgroundImageAndAlphaInputOrder`、`TestNestedFeImageFeMergeRespectsPrimitiveSubregion`。
+- 状态：代码已提交；尚未运行 Go 测试。snapshot 的分配预算、嵌套兄弟顺序及 filterRes 路径仍需回归验证。
+- 代码提交：`ae727a9a8db529472ab7720793ab67c3a2c8faa4`。
