@@ -2106,6 +2106,10 @@ func paintForeignLayoutTreeClippedOpacityWithNestedSVG(dst *image.RGBA, root *fo
 				if err := paintBox(item.box, clip); err != nil { return err }
 			case foreignPaintNestedSVG:
 				if item.box == nil || item.box.source == nil { return errors.New("nil nested SVG foreignObject paint item") }
+				// A zero-area SVG viewport is a complete no-op. Do not enter
+				// delegated SVG rendering: descendants cannot contribute pixels,
+				// and resource/reference traversal must not affect later siblings.
+				if item.box.width == 0 || item.box.height == 0 { continue }
 				if renderNested == nil { return fmt.Errorf("%w: nested SVG foreignObject delegated paint integration",ErrUnsupportedElement) }
 				if err := renderNested(layer, item.box, transform, clip, budget); err != nil { return err }
 			default:
@@ -2170,10 +2174,13 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			width, height, err := foreignNestedSVGFixedViewport(node.source, available, containingHeight, parent)
 			if err != nil { return nil, err }
 
-			// A replaced SVG viewport participates in the same bounded flow
-			// coordinate space as XHTML boxes. Reject an extent that would push
-			// subsequent content beyond the renderer's documented layout bound.
-			flowEndY := y + height
+			// A zero-area replaced SVG viewport has no painted area and must
+			// not reserve flow space on its other, non-zero axis. In particular,
+			// width="0" height="N" must not push a following sibling down by N.
+			flowEndY := y
+			if width > 0 && height > 0 {
+				flowEndY += height
+			}
 			if !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
 				x < 0 || y < 0 || !finiteMatrixValue(flowEndY) ||
 				flowEndY > maxForeignObjectLayoutExtent {
