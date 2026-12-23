@@ -7845,3 +7845,9 @@ The compiler continued to report a missing comma at the closing line of the `var
 - A 4×2 source fitted with meet into a 4×4 positioning box paints local y=[2,4). After translate(8,0) rotate(90), the source's horizontal red/blue split maps to global y; [5,3] samples the blue half, so the former red expectation was incorrect.
 - Retained [5,2] as red and moved [5,3] into the blue sample set with [5,4]. Transparent rotated bounding-box-corner assertions remain.
 - No production code change; reused image_element_test.go. [x] Diagnosis and test correction committed. [ ] Local focused/adjacent Go test execution pending; no pass claimed. CI ignored.
+
+
+## L2609 — DEV-458 non-uniform transform ancestor clip sampling (2026-12-23)
+- The test had classified fractional boundary pixels as opaque or fully transparent. Under the non-uniform transform, row y=1 intersects the fractional top edge; [2,1] also intersects the left/top corner. Their partial alpha is expected coverage, not evidence of lost paint.
+- Updated opaque interior samples to [3,2], [4,2], [5,2]; clear outside samples to [7,2], [4,0], [4,3]; added partial-red assertions for [2,1], [3,1], [4,1], [5,1], [6,2].
+- No production code change; reused image_element_test.go. [x] Diagnosis and test correction committed. [ ] Local focused/adjacent test execution pending; no pass claimed. CI ignored.
