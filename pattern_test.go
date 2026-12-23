@@ -3631,7 +3631,7 @@ func TestContextualPatternResolvesGradientHrefContent(t *testing.T) {
 			<linearGradient id="derived-gradient" href="#base-gradient"/>
 			<pattern id="context-gradient-pattern" patternUnits="userSpaceOnUse"
 				patternContentUnits="objectBoundingBox" x="0" y="0" width="4" height="4">
-				<rect width="0.5" height="1" fill="url(#derived-gradient)"/>
+				<rect width="0.25" height="1" fill="url(#derived-gradient)"/>
 			</pattern>
 		</defs>
 		<rect width="8" height="4" fill="url(#context-gradient-pattern)"/>
