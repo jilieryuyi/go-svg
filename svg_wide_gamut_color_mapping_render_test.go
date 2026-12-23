@@ -22,7 +22,7 @@ func TestSVGWideGamutFillCompositesLikeMappedSRGBColor(t *testing.T) {
 	`)
 	mapped := renderSVGColorMappingFixture(t, `
 		<rect width="16" height="8" fill="#203040"/>
-		<rect width="16" height="8" fill="rgb(253 254 0 / 50%)"/>
+		<rect width="16" height="8" fill="rgb(254 255 0 / 50%)"/>
 	`)
 	if !bytes.Equal(wide, mapped) {
 		t.Fatalf("wide-gamut translucent fill differs from its mapped sRGB equivalent: wide=%v mapped=%v", wide[:4], mapped[:4])
