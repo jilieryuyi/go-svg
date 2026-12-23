@@ -23,7 +23,7 @@
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 65% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 66% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -2549,4 +2549,17 @@
 - **实现状态：** 根因分析 100%；代码修改 100%；测试执行 0%；验收待定。尚未在 Go 环境编译或执行，不宣称通过。
 - **验收：** `go test -run 'TestGradientVarCommentsDoNotCorruptArgumentsOrValues|TestCSSVarFunctionRequiresIdentifierBoundary|TestCSSVarBalancedComponentValueBlocks|TestCSSVarClosingParenInsideComponentBlockDoesNotEndFunction' -count=1 -timeout=60s -v .`
 - **相邻回归：** Gradient 自定义属性递归边界、注释嵌入函数名、字符串中的 var 文本、嵌套 fallback 及 Use-host scope。
+- **CI：** 按项目约定忽略 CI 结果。
+
+
+### DEV-562：保留零透明度 Gradient 插值的非预乘 RGB（2026-12-24）
+
+- **失败用例：** `TestGradientZeroAlphaStopsRetainInterpolatedRGB`。红色与蓝色 Stop 均为零透明度，采样中点应保留独立插值后的紫色 RGB，但通过 `color.NRGBAModel.Convert` 后变为透明黑。
+- **根因：** 插值结果虽以 `color.NRGBA64` 保存非预乘 RGB，但 Go 的 `color.NRGBAModel` 对该类型走通用 `Color.RGBA()` 转换；alpha 为零时，`RGBA()` 必须返回零 RGB，导致隐藏颜色信息不可逆丢失。先前只修正半透明 8-bit 舍入，未覆盖 alpha=0 的类型转换语义。
+- **修复：** `gradientInterpolatedColorFromRGBA` 改为返回 `color.Color`。当 16-bit alpha 为零时，将独立插值的通道量化为具体的 `color.NRGBA`，使 `color.NRGBAModel.Convert` 命中 NRGBA identity 分支并保留隐藏 RGB；非零 alpha 仍返回原有 NRGBA64，保留精度与半透明舍入逻辑。插值函数签名同步改为 `color.Color`。
+- **测试：** 复用 `gradient_test.go` 中 `TestGradientZeroAlphaStopsRetainInterpolatedRGB` 与已有 transparent-stop 测试，不新增测试文件。
+- **提交：** `bfb45f41fb322f9f8744b8379693d0fcb85bec68`（零 alpha 特殊颜色类型）；`3ee95dca1409f96ccb1861f0aa570d4c0564b4be`（同步插值返回类型），直接提交 `main`。
+- **实现状态：** 根因分析 100%；代码修改 100%；测试执行 0%；验收待定。当前没有 Go 执行环境，未声称编译或测试通过。
+- **验收：** `go test -run 'TestGradientZeroAlphaStopsRetainInterpolatedRGB|TestGradientTransparentStopInterpolatesColorAndOpacitySeparately|TestGradientTransparentKeywordIsTransparentBlack|TestGradientZeroAlpha' -count=1 -timeout=60s -v .`
+- **相邻回归：** 半透明 16-bit 通道舍入、transparent keyword、端点 Stop、线性/径向 Gradient 采样及颜色空间切换。
 - **CI：** 按项目约定忽略 CI 结果。
