@@ -1941,3 +1941,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Two Context Pattern regressions remain unresolved. No Pattern production code was changed because tile alpha bounds and sample-coordinate evidence are still absent.
 - Could not clone the repository or run Go locally in this environment; targeted and full tests were not executed. No pass claim. CI ignored as requested.
 - Status: affine fixture correction committed, awaiting execution validation; both Context Pattern failures remain open; SVG protocol coverage goal unchanged.
+
+
+## DEV-295 — 2026-12-23: Resume SVG protocol coverage with explicit runtime evidence gates
+
+- Audited the current main branch at fb40d4555c52aa0bcfea820e80e8c54df7eea72f and confirmed the repository already maintains a single development plan, status log, incremental progress log, protocol coverage ledger, and clause-level ledgers. Continue updating these existing files; do not create duplicate planning documents.
+- Reaffirmed the primary target: 100% SVG protocol coverage. Coverage is clause-based and requires applicability/version boundaries, implementation traceability, positive and negative cases, and executed regression evidence. Test count or static code presence alone is not completion.
+- Reconciled current open work: DEV-294 affine parity fixture correction is not runtime-verified; the two contextual Pattern regressions remain open; DEV-289 objectBoundingBox contextual tile fix remains unverified. No coverage credit is awarded for these pending items.
+- Next execution order: (1) verify the runnable checkout includes current main; (2) run the focused objectBoundingBox Pattern, nested Use Pattern, and Affine isolation tests with full output; (3) capture tile alpha bounds, target/tile transforms, context-paint CTMs, sample lx/ly/tx/ty/px/py, and per-stage Affine bounds; (4) patch only the first runtime-proven divergence; (5) resume uncovered SVG 1.1/SVG 2 clauses in batches, grouping tests in existing module files.
+- The current editing environment has GitHub repository access but no runnable local Go checkout. This increment therefore changed no production code or assertions and claims no test pass or coverage increase. GitHub Actions/CI results are ignored as requested.
+- **Status:** DEV-295 planning/audit complete; DEV-289/294 runtime verification pending; contextual Pattern and Affine regressions open; protocol coverage remains unchanged.
