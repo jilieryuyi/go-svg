@@ -3811,3 +3811,14 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Awaiting focused diagnostic output; root cause and fix remain open.
 - **Acceptance:** Run the focused test below and use the emitted key fields to select the minimal cache-lifecycle fix.
 - **CI:** Ignore all CI results.
+
+## DEV-320 — Isolate Background reads performed by nested Mask filters
+
+- **Trigger:** `TestNestedFeImageMaskFilterPreservesCallerBackgroundPair` reports the caller's output alpha changing from 255 to 253 when a Filter is added to Mask content.
+- **Root cause:** Mask children were rendered directly into `maskLayer` while sharing the active Background frame. A nested Mask-content Filter that reads BackgroundImage/BackgroundAlpha could run its own nested accumulation against that caller frame. Mask rendering consumes only the resulting mask alpha; its internal filtered contribution must not be published into the caller's Background pair.
+- **Change:** When Mask content contains a descendant Filter that reads BackgroundImage or BackgroundAlpha and a Background owner is active, push a private Background snapshot around Mask-child rendering. Nested filters can read and incrementally update that private snapshot, which is discarded on restore. Ordinary masks without backdrop-reading filters incur no extra snapshot allocation.
+- **Files:** Existing `engine.go`; no new test file.
+- **Source commit:** `d9c7c1096333262f0d4292711b29ee2d7f640749`.
+- **Status:** Awaiting focused test confirmation; no PASS claim.
+- **Acceptance:** Run the focused test below.
+- **CI:** Ignore all CI results.
