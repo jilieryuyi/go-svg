@@ -6749,3 +6749,9 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Raised rotated Context Stroke fixture width from 2 to 3 because width 2 still places the x=7 sample column exactly on the stroke edge (centerline x=8). No renderer behavior changed.
 - Rechecked ObjectBoundingBox mixed-unit raster scale/content transform and Nested Use PatternTransform inverse-sampling flow. Static code inspection alone is insufficient to justify a production matrix change; next work must trace actual context bounds and pixel-center coordinates.
 - Two Pattern renderer failures remain unresolved; no tests executed and no protocol coverage credit.
+
+
+## DEV-304 — 2026-12-23: Nested Use / Context Pattern transform order
+
+- Changed `contentUserTransformForTile` so the Pattern content user-space CTM no longer absorbs the current Pattern's `patternTransform` before descendant transforms are composed. Pattern placement remains applied at paint-server sampling, allowing the nested Use CTM to compose before that paint server's transform.
+- Production change committed; Go tests were not executable in this session. The focused regression test remains pending user confirmation. No conformance coverage credit yet; CI ignored.
