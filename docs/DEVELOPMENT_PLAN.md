@@ -3726,3 +3726,12 @@ CI is fully ignored and is not a validation gate.
 - **实现：** 将该专用路径的本地变换解析改为 `nodeTransformWithContext`，并将同一矩阵用于 filter sampling matrix 与 post-filter clip transform；传入父视口尺寸、computed style、x-height 和 viewBox reference box。
 - **状态：** 代码已提交 `b529e46673c4aaf8f39b89b1aea64918c5f5578e`；等待用户运行定向回归测试。未声称测试通过。
 - **验证：** 只运行本条回归测试；CI 完全忽略。
+
+
+## DEV-311 — ForeignObject nested SVG use references to non-graphics resources（2026-12-23）
+
+- **触发问题：** `TestForeignObjectNestedSVGUseMissingAndWrongTypeReferences` 中，缺失引用与指向 `linearGradient` 的错误类型引用之后，合法的 `#valid-shape` sibling 未绘制。
+- **代码路径：** `foreignObject` 委托回调临时提升 XHTML 子树命名空间后调用常规 SVG renderer；其 `<use>` 分支此前对所有已索引目标都先构建 shadow instance，再依赖 `renderNode` 的资源根 early-return。
+- **修复：** 在 use 实例化前识别非图形资源/元数据目标（defs、title/desc/metadata/style、gradient、pattern、clipPath、mask、filter、marker、stop），将其作为不可实例化目标跳过；缺失引用仍自然跳过。普通图形目标（如 g/svg/symbol/rect 等）仍走原有实例化流程。
+- **状态：** 代码已提交 `1c47db5c81c0fee1bacc4ea6aad3adba923dc58a`；待用户运行单个定向回归测试。根因属于 use 目标类型边界的修正，尚未验证该像素断言。
+- **验证：** 只运行本条回归测试；CI 完全忽略。
