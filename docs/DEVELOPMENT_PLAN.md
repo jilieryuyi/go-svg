@@ -3771,3 +3771,13 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Updated test comment and coverage assertions in commit `2962ef691e4b4724f583e0b5ca6bbfd613efb482`. Awaiting focused test confirmation.
 - **Acceptance:** `go test . -run '^TestFractionalClipBoundsAtPixelCenterEdges$' -count=1 -timeout=60s -v`.
 - **CI:** Ignore all CI results.
+
+## DEV-316 — Nested ClipPath allocation retry uses consistent device coordinates
+
+- **Trigger:** All four subtests in `TestNestedClipSubtreeAllocationFailureUnwindsAllReferences` correctly received `ErrTemporaryPixelLimit`, restored the baseline pixel budget and cleared active references, but the subsequent retry composited a fully transparent pixel.
+- **Root cause:** The fixture deliberately set the caller viewport origin to (11,13), but used a destination image with bounds (0,0)-(1,1) and an identity device transform. The retry therefore painted at device coordinates outside the destination; the final transparency assertion did not represent a valid compositing location.
+- **Plan/change:** Keep the non-zero caller viewport origin as a state-restoration sentinel. Move the one-pixel destination bounds to (11,13)-(12,14), apply the matching translation matrix (11,13) to the target, and inspect pixel (11,13). This makes the target, clip geometry and destination share one device coordinate frame while retaining the same four allocation-failure injection stages.
+- **Files:** Existing `clip_test.go` only; no production changes and no new test file.
+- **Status:** Updated in commit `9598dc88381fdaed89bea61cdad05a8a3e389a05`. Awaiting focused test confirmation.
+- **Acceptance:** `go test . -run '^TestNestedClipSubtreeAllocationFailureUnwindsAllReferences$' -count=1 -timeout=60s -v`.
+- **CI:** Ignore all CI results.
