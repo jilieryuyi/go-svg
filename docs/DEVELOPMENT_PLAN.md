@@ -3565,3 +3565,13 @@ CI is fully ignored and is not a validation gate.
 - **下一步：** 1) 在当前 main 执行三个定向用例，先确认描边采样 fixture 修正；2) 对 ObjectBBox 用例记录 contextBounds、target CTM、tile raster transform、tile alpha bounds、采样 lx/ly/tx/ty/px/py；3) 对 Nested Use 用例记录每层 useMatrix、contextUserTransform、Pattern base/inverse、tile 像素坐标与实际红色区间；4) 修复首个可复现的矩阵偏差，并把同模块回归留在 use_test.go；5) 定向测试通过后再运行全量 go test ./... -count=1 -v -timeout 300s。
 - **执行约束：** 当前执行环境可访问 GitHub API，但无法解析 github.com 域名进行 clone，故没有本地 Go checkout。此次只修正了已证实的描边测试采样几何，没有执行 Go 测试；Pattern 两项未修复，不增加协议覆盖率。CI 结果忽略。
 - **状态：** 描边 fixture 采样点修正已提交、待本地运行确认；ObjectBBox Pattern 与 Nested Use Pattern 两项仍开放；2134 失败总数尚未逐项归因，不能宣称已清零。
+
+
+### DEV-297：撤销未经验证的描边 fixture 调整，重开三项 Context Paint 回归（2026-12-23）
+
+- **复核输入：** 用户再次报告相同 2134 个失败用例及三项代表性失败。`TestUseContextStrokePatternContentResolvesHrefGradient` 仍报告像素 Alpha 0x80/0xbf，说明 DEV-296 将矩形平移半像素的修改并未解决该失败；之前仅凭 Alpha 值将问题归因于边缘抗锯齿，证据不足。
+- **回退：** 已将 `use_test.go` 该用例的几何恢复为原始 x=0、y=1，保留测试原始意图，不再用更改 fixture 的方式绕过错误。
+- **静态代码复核：** Context Stroke 的 `resolveStrokeSVGPaint` 将 stroke paint metadata 转入 fill resolver；Pattern tile 的 context paint 再经 `contentUserTransformForTile`、`paintUserSampleTransform` 与 `sampleWithBounds` 组合。当前源码不足以从静态分析唯一确定 Gradient alpha、ObjectBBox 空白或 Nested Use pattern gap 的首个偏差点。
+- **下一步必要证据：** 必须在当前 main 运行三个定向用例并记录：(a) Gradient/Pattern sample 接收的 x/y、bounds、CTM、paint opacity 及返回 RGBA；(b) ObjectBBox tile 构建时 transform、tile bounds、非透明 alpha bounds；(c) Nested Use 每层 useMatrix/contextUserTransform、Pattern inverse、lx/ly/tx/ty/px/py。然后只修正第一个已证明的生产代码偏差。
+- **执行限制：** 当前会话没有本地 Go checkout 或 Go 命令执行环境；GitHub API 仅能读写仓库文件，不能代替 `go test`。因此本轮不提交猜测性生产代码修改，不宣称修复成功，不增加协议覆盖率。用户要求忽略 CI，继续遵守。
+- **状态：** DEV-296 的 fixture 调整已撤销；三项回归全部开放；2134 失败用例仍未归因/清零。
