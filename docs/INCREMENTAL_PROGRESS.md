@@ -6082,3 +6082,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 ## L2548 — Fix Use Gradient test parser error
 - Replaced the compact anonymous-struct range loop in `use_test.go` with explicit first/second instance pixel assertions.
 - This addresses the reported syntax location at line 3509; compilation has not been run in this environment. Production code unchanged.
+
+
+## L2549 — Resume Use-instance Gradient regression after test parser repair (2026-12-23)
+
+- Baseline: main HEAD `84e6a8fdf62514bbb1f0fa459f892f7876fbd997`; the preceding increment corrected the malformed test closure/anonymous-struct assertion in `use_test.go` (reported parser location: line 3509).
+- Re-inspected the grouped `use_test.go` cases and current `gradient.go` resolver. The focused diagnostic `TestUseInstanceGradientTemplateStopsResolveInHostStyle` separates computed Use-host color, external template discovery, shadow Gradient ID selection, resolved stop color, precise stop RGBA, and final raster sampling.
+- The diagnostic currently covers a single Use instance per subtest; the existing rendering regressions cover two sibling instances and nested nearest-host precedence. Keep both layers: do not replace render-level pixel assertions with helper-only tests.
+- Current unresolved acceptance: run the diagnostic, `TestNestedUseInstancesRecomputeGradientStopsAtNearestHost`, external-gradient definition isolation, nested preserveAspectRatio (meet/slice/none), and href-chain/sibling-instance regressions on this exact HEAD. If the diagnostic passes but render tests fail, inspect per-instance shadow-map selection and final paint lookup rather than changing stop-color resolution again.
+- Status: remote source inspection complete; test syntax correction committed; compile/runtime execution 0% in this session; production behavior and SVG clause acceptance unchanged. No conformance percentage increase. CI ignored.
+- Next action: obtain focused local Go output from synchronized `main`; repair only the first proven failing stage, keep tests in `use_test.go` / `gradient_test.go`, then run the affected package group and the serial full suite.
