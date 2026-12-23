@@ -4899,3 +4899,11 @@ CI is fully ignored and is not a validation gate.
 - 已修正既有 filter_test.go 第二行首像素期望 60→50，生产实现未改。
 - 提交：计划 44974bcb41b9d09327f55f3d5b783f08109bf3c6；测试 1b4bbfda472fd50c5250319b13a7969d15499a9c。
 - 当前：版本差异核对 100%；坐标推导 100%；测试断言修正 100%；Go 测试 0%；相邻回归 0%；整体 65%。
+
+### DEV-435：ConvolveMatrix edgeMode 非零 bounds 断言通道混淆（2026-12-23）
+
+- 用户报告 TestConvolveMatrixEdgeModesAtNonZeroBounds 的 duplicate/wrap 子用例失败，实际 RGB 均为对应采样值，Alpha=255。
+- 静态检查发现测试把同一个 want 值同时用于红色通道和 Alpha 通道：got.R != tc.want || got.A != tc.want。tc.want 是输入样本的颜色通道值（30/20），不是 Alpha。实现的 duplicate clamp 与 wrap 模运算对非零 bounds 均与预期采样坐标一致。
+- 修正既有 filter_test.go 断言：检查 R/G/B 均等于 tc.want，Alpha 单独要求 255。生产代码不改，不增加测试文件。
+- 验收：目标测试，以及 ConvolveMatrix duplicate/wrap/none/mirror 非零 bounds 相关测试。当前环境不能运行 Go 测试。
+- 初始进度：像素采样坐标核对 100%；根因确认 100%；断言修正 0%；本地测试 0%；整体 45%。
