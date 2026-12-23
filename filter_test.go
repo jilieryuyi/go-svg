@@ -42763,6 +42763,28 @@ func TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds(t *testing
 	}}
 	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
 	budget := &temporarySurfaceBudget{background: background, filterStack: make(map[string]bool)}
+	if active := activeBackgroundFrame(budget); active != background {
+		t.Fatalf("active BackgroundAlpha frame = %p, want caller frame %p", active, background)
+	}
+	alphaProbe, releaseAlphaProbe, probeErr := makeBackgroundAlphaSurface(budget, bounds, backdrop)
+	if probeErr != nil {
+		t.Fatalf("materialize direct alpha probe: %v", probeErr)
+	}
+	for x, want := range []uint8{64, 128, 255} {
+		if got := alphaProbe.RGBAAt(11+x, 17).A; got != want {
+			t.Fatalf("direct alpha probe at (%d,17) = %d, want %d", 11+x, got, want)
+		}
+	}
+	releaseAlphaProbe()
+	plan, planErr := svgFilterDependencyPlan(filter)
+	if planErr != nil {
+		t.Fatalf("resolve BackgroundAlpha dependency plan: %v", planErr)
+	}
+	primary, primaryErr := svgFilterPrimaryPrimitiveIndices(filter)
+	if primaryErr != nil {
+		t.Fatalf("resolve primary filter primitives: %v", primaryErr)
+	}
+	t.Logf("BackgroundAlpha diagnostic: backdrop=%v active=%p dependencies=%+v primary=%v", backdrop.Bounds(), activeBackgroundFrame(budget), plan, primary)
 	dst := image.NewRGBA(bounds)
 	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
 		map[string]*svgNode{"alpha-mask": filter}, make(map[string]bool),
