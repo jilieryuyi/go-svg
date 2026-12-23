@@ -1066,7 +1066,16 @@ func TestCSSSpecificityWithEscapedIdentifiers(t *testing.T) {
 }
 
 func TestCSSAttributeSelectorEscapes(t *testing.T) {
- name,op,value,flag,ok:=parseCSSAttributeFlags(`[data\2d name="A\20 B" i]`)
+ selector:=`[data\2d name="A\20 B" i]`
+ name,op,value,flag,ok:=parseCSSAttributeFlags(selector)
+ if testing.Verbose() {
+  inner:=cssTrimWhitespace(selector[1:len(selector)-1])
+  rawName:=cssTrimWhitespace(inner[:strings.IndexByte(inner,'=')])
+  identifierEnd,identifierOK:=cssIdentifierEnd(rawName,0)
+  identifier,identifierDecodeOK:=decodeCSSIdentifier(rawName)
+  namespaceName,namespaceOK:=decodeCSSNamespaceNameWithinBudget(rawName,func()*int{b:=len(selector)*3;return &b}())
+  t.Logf("attribute escape stages: inner=%q rawName=%q identifierEnd=%d identifierOK=%v identifier=%q identifierDecodeOK=%v namespaceName=%q namespaceOK=%v",inner,rawName,identifierEnd,identifierOK,identifier,identifierDecodeOK,namespaceName,namespaceOK)
+ }
  if !ok||name!="data-name"||op!="="||value!="A B"||flag!="i"{t.Fatalf("escaped attribute parse = %q %q %q %q %v",name,op,value,flag,ok)}
  root,err:=parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>[data\2d name="A\20 B" i] { fill: red } [data-label="line\
 break"] { stroke: blue }</style><rect data-name="A B" data-label="linebreak"/></svg>`))
