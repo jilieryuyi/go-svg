@@ -4994,3 +4994,11 @@ CI is fully ignored and is not a validation gate.
 ### DEV-444 investigation correction
 - Follow-up code review found that `nodeGeometryBoundsWithViewport` already applies nested SVG/symbol viewport mapping while measuring the cloned instance. An additional viewport transform in `nodeGeometryBoundsForUseInstance` would double-apply preserveAspectRatio, so that attempted change was reverted in commit `fd74dce0690e17de4c99c28fcb748648bf96048b`.
 - DEV-444 is **not completed**. Continue tracing the discrepancy between overflow preflight and actual symbol instance rendering; do not count the attempted transform change as a fix.
+
+
+## DEV-445 — Transformed <use> overflow-visible bounds (2026-12-23)
+- 用户报告 `TestDrawEmbeddedSVGOverflowVisibleIncludesTransformedUse`：带 `transform="translate(1,0)"` 的 use 实例越过嵌入 SVG 原始 viewport 的绘制像素未出现在外层图像中。
+- 已核对预计算路径：`nodeGeometryBoundsWithViewport` 先通过 `nodeGeometryBoundsForUseInstance` 计算引用目标及 use x/y，再由 `embeddedSVGOverflowViewBox` 单独应用 use 自身 transform。
+- 已核对渲染路径：`renderNode` 将父级矩阵与 use 本地 transform 合成，再叠加 `svgUsePlacementWithViewportOrigin`，最终渲染引用实例。对本用例的纯平移，预期两个矩阵链在数学上等价；目前不能据此断言根因已找到。
+- 下一步：核对 use 几何边界与 renderNode 对目标实例的样式/引用树、viewport 原点及矩阵顺序是否存在差异；必要时添加同模块的 helper 级回归断言。避免未经验证的生产代码改动。
+- **状态：** 路径梳理 70%；根因定位 30%；修复 0%；测试执行 0%；整体 30%。
