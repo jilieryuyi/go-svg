@@ -2638,3 +2638,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Main commit: `2d64ac6a44afa0616c320b7fb32e8657209bf106`.
 - Production selector code and test expectations were not changed. Local `go test ./...` remains unexecuted; CI ignored.
 - Progress: root cause 100%; code fix 100%; local tests 0%; overall 75%.
+
+
+## 2026-12-23 — DEV-338 CSS functional selector depth-boundary fix
+
+- Raised the bounded evaluation work allowance for deeply nested functional selectors without raising the CSS nesting-depth limit. Added a selector-length/depth-derived budget capped at 1,000,000 and used it in `matchCSSSelectorWithin` and `cssSpecificity`.
+- Existing `paint_test.go` regression covers exact maximum-depth acceptance, over-limit rejection, specificity, and stylesheet recovery.
+- Main commit: `349b953a7410f5a592ac645ea4cee78a538a548a`.
+- Local Go test execution remains pending; CI ignored. Item progress: root cause 100%; implementation 100%; local tests 0%; overall 80%.
