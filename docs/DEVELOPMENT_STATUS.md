@@ -1992,3 +1992,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commits: `pattern.go` `05b778c4d5f159dc1ea4866ce38eda6f35ad4605`; `pattern_test.go` `41f6e6f16e06363e0620b55005349846f78ddafb`.
 - Still open: Nested Use + PatternTransform stripe/gap mismatch. Context Stroke test on current main uses width 2 and interior samples `(1,1)/(5,1)`, unlike the latest reported coordinates `(0,1)/(1,1)/(4,1)/(5,1)`, suggesting the supplied test run may be from an older checkout.
 - Validation: no local Go execution in this session; tests not run and no pass claimed. No protocol coverage credit. CI ignored.
+
+
+## DEV-301 — Re-triage of three remaining Pattern/Use failures
+
+- Latest report confirms Context Stroke still returns alpha `0x80` at the current main test's interior samples `(1,1)` and `(5,1)`. The previous edge-sampling explanation is insufficient. Both href Gradient stops are opaque blue, so inspect stroke rasterization / Pattern alpha composition rather than changing stop colors.
+- The DEV-300 objectBoundingBox percentage parser fix is present, but the mixed-unit contextual Pattern test remains transparent. Root cause must now be traced downstream in contextual tile geometry, tile rasterization, or sample coordinates; do not repeat the parser-only diagnosis.
+- Nested Use + PatternTransform still has a displaced repeat period (missing red stripe at x=10/11 and red where a gap is expected at x=3). Matrix-order changes remain unproven; no blind patch.
+- No production change in this update. A runnable Go workspace and focused diagnostics are required. Tests not run; no pass or coverage increase claimed. CI ignored.
