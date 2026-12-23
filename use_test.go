@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"sort"
 	"bytes"
 	"errors"
 	"fmt"
@@ -3505,7 +3506,69 @@ func TestUseInstancesRecomputeGradientTemplateStopsPerHost(t *testing.T) {
 				got := color.NRGBAModel.Convert(img.At(sample.x,4)).(color.NRGBA)
 				if got != sample.want { t.Errorf("%s pixel = %#v, want %#v", sample.name, got, sample.want) }
 			}
-		})
+		}
+ // DEV-273: isolate per-Use template stop resolution from the raster paint lookup.
+ // This verifies the computed host style and the exact Gradient object that the
+ // Use shadow map is expected to supply to renderNode.
+ func TestUseInstanceGradientTemplateStopsResolveInHostStyle(t *testing.T) {
+ 	tests := []struct {
+ 		name string
+ 		stopColor string
+ 		useStyle string
+ 		want color.NRGBA
+ 	}{
+ 		{name: "currentColor", stopColor: "currentColor", useStyle: "color:red", want: color.NRGBA{R:255,A:255}},
+ 		{name: "custom property", stopColor: "var(--instance-paint, currentColor)", useStyle: "color:red;--instance-paint:lime", want: color.NRGBA{G:255,A:255}},
+ 	}
+ 	for _, tc := range tests {
+ 		t.Run(tc.name, func(t *testing.T) {
+ 			source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+ 				<defs>
+ 					<linearGradient id="template"><stop offset="0" stop-color="`+tc.stopColor+`"/><stop offset="1" stop-color="`+tc.stopColor+`"/></linearGradient>
+ 					<symbol id="gradient-symbol" viewBox="0 0 8 8">
+ 						<defs><linearGradient id="instance-gradient" href="#template"/></defs>
+ 						<rect width="8" height="8" fill="url(#instance-gradient)"/>
+ 					</symbol>
+ 				</defs>
+ 				<use href="#gradient-symbol" width="8" height="8" style="`+tc.useStyle+`"/>
+ 			</svg>`
+ 			root, err := parseSVG(strings.NewReader(source))
+ 			if err != nil { t.Fatalf("parseSVG: %v", err) }
+ 			if len(root.children) < 2 || len(root.children[0].children) < 2 {
+ 				t.Fatalf("unexpected fixture tree shape")
+ 			}
+ 			defs, use := root.children[0], root.children[1]
+ 			template, symbol := defs.children[0], defs.children[1]
+ 			if len(symbol.children) < 1 || len(symbol.children[0].children) < 1 {
+ 				t.Fatalf("symbol is missing its local Gradient")
+ 			}
+ 			localGradient := symbol.children[0].children[0]
+ 			ids := map[string]*svgNode{
+ 				"template": template, "gradient-symbol": symbol, "instance-gradient": localGradient,
+ 			}
+ 			initial := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+ 			hostStyle := styleFor(use, initial)
+ 			hostColor := color.NRGBAModel.Convert(hostStyle.currentColor).(color.NRGBA)
+ 			if tc.name == "currentColor" && hostColor != (color.NRGBA{R:255,A:255}) {
+ 				t.Fatalf("Use host computed currentColor = %#v, want red", hostColor)
+ 			}
+ 			scope := cssCustomPropertyScope{host: use, targetRoot: symbol, instanceRoot: symbol}
+ 			instanceStyle := hostStyle
+ 			instanceStyle.customPropertyFallback = append([]cssCustomPropertyScope{scope}, hostStyle.customPropertyFallback...)
+ 			fallback := gradientTemplateFallbackNodes(symbol, ids, instanceStyle.customPropertyFallback)
+ 			shadow := parseGradientsWithViewportAndFallbackAndIDsAndStyle(symbol, 8, 8, fallback, ids, symbol, instanceStyle)
+ 			gradient := shadow["instance-gradient"]
+ 			if gradient == nil { t.Fatalf("shadow Gradient map does not contain instance-gradient; keys=%v", mapKeysForTest(shadow)) }
+ 			if len(gradient.stops) != 2 { t.Fatalf("shadow Gradient has %d stops, want 2", len(gradient.stops)) }
+ 			got := color.NRGBAModel.Convert(gradient.stops[0].col).(color.NRGBA)
+ 			if got != tc.want {
+ 				t.Fatalf("shadow Gradient first stop = %#v, want %#v (host currentColor=%#v, fallback templates=%v)", got, tc.want, hostColor, mapKeysForTest(fallback))
+ 			}
+ 		})
+ 	}
+ }
+
+)
 	}
 }
 
