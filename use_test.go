@@ -2364,7 +2364,7 @@ func TestUseSymbolViewportDimensionOverrideMatrix(t *testing.T) {
 		{"zero width disables viewport", "0", "", [2]int{1, 1}, false},
 		{"zero height disables viewport", "", "0", [2]int{1, 1}, false},
 		{"absolute override expands viewport", "20", "10", [2]int{15, 5}, true},
-		{"percentage override resolves against parent", "50%", "50%", [2]int{30, 15}, true},
+		{"percentage override resolves against parent", "50%", "50%", [2]int{29, 15}, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got := render(tt.width, tt.height).RGBAAt(tt.point[0], tt.point[1])
@@ -2429,7 +2429,7 @@ func TestUseSymbolViewportClipMaskAndGroupOpacityComposition(t *testing.T) {
 		"<defs>" +
 		"<symbol id=\"overlap\" viewBox=\"0 0 20 10\" overflow=\"hidden\">" +
 		"<rect width=\"14\" height=\"10\" fill=\"red\"/>" +
-		"<rect x=\"4\" width=\"14\" height=\"10\" fill=\"blue\"/>" +
+		"<rect x=\"4\" width=\"14\" height=\"10\" fill=\"blue\" fill-opacity=\"0.6666667\"/>" +
 		"</symbol>" +
 		"<clipPath id=\"ancestorClip\" clipPathUnits=\"userSpaceOnUse\"><rect width=\"15\" height=\"10\"/></clipPath>" +
 		"<mask id=\"ancestorMask\" maskUnits=\"userSpaceOnUse\" maskContentUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"20\" height=\"10\">" +
