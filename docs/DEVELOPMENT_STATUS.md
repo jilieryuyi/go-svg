@@ -1836,3 +1836,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Fill userSpace content uses `pixelInverse × rasterTransform` before composing Pattern transform and context CTM. Runtime evidence is still needed to distinguish a wrong captured context frame from incorrect tile sample restoration.
 - Found existing `TestNonCommutingAffineUseIsolatesNestedSVGEffects` already exercises baseline, no-inner-viewport, group-vs-symbol, and matching-direct-viewport variants, and logs nonzero bounds plus without-clip/filter/mask and clip-only stage bounds. Reuse it; do not add duplicate test files.
 - No production/test changes and no tests run: no local checkout and github.com is unreachable from this runtime. CI ignored. All three regressions remain open.
+
+ 
+## DEV-283 — 2026-12-23: Repeated regression report and execution blocker
+- User again reports the same 2,141 failures and identical representative Pattern/Use pixel mismatches; the affine output is still truncated before the isolation-test stage bounds.
+- `contextualSVGPaint.colorAt` selects the captured user-space CTM only for userSpaceOnUse Gradient/Pattern; objectBoundingBox paints retain their captured object frame. A patch must preserve that distinction.
+- The existing affine isolation test already prints variant/effect-stage bounds, but those logs are not present in the report, so the first failing effect layer cannot be identified.
+- Attempted shallow clone of main; runtime DNS cannot resolve github.com. No local checkout and no Go tests executed. No production/test expectation changes; CI ignored.
+- Next: run the focused isolation test with full output in a Go-capable workspace; instrument the existing Pattern sampling path to capture bounds, transforms, tile raster mapping, and final sample coordinates. All three regressions remain open.
