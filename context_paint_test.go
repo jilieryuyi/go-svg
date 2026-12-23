@@ -37,7 +37,7 @@ func TestContextStrokeUsesFallbackForCyclicGradientReference(t *testing.T) {
 		<defs>
 			<linearGradient id="a" href="#b"/>
 			<linearGradient id="b" href="#a"/>
-			<g id="shape"><rect x="1" y="1" width="3" height="3" fill="none" stroke="context-stroke" stroke-width="1"/></g>
+			<g id="shape"><rect x="1.5" y="1.5" width="3" height="3" fill="none" stroke="context-stroke" stroke-width="1"/></g>
 		</defs>
 		<use href="#shape" stroke="url(#a) #654321"/>
 	</svg>`)
@@ -84,7 +84,7 @@ func TestContextStrokePreservesWrongTypePaintServerFallback(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="5">
 		<defs>
 			<rect id="not-a-gradient" width="1" height="1"/>
-			<g id="shape"><rect x="1" y="1" width="3" height="3" fill="none" stroke="context-stroke" stroke-width="1"/></g>
+			<g id="shape"><rect x="1.5" y="1.5" width="3" height="3" fill="none" stroke="context-stroke" stroke-width="1"/></g>
 		</defs>
 		<use href="#shape" stroke="url(#not-a-gradient) green"/>
 	</svg>`)
@@ -137,7 +137,7 @@ func TestContextStrokeCustomPropertyPreservesWrongTypePaintServerFallback(t *tes
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="5">
 		<defs>
 			<rect id="not-a-gradient" width="1" height="1"/>
-			<g id="shape"><rect x="1" y="1" width="3" height="3" fill="none" stroke="context-stroke" stroke-width="1"/></g>
+			<g id="shape"><rect x="1.5" y="1.5" width="3" height="3" fill="none" stroke="context-stroke" stroke-width="1"/></g>
 		</defs>
 		<use href="#shape" style="--paint: url(#not-a-gradient) #654321; stroke: var(--paint)"/>
 	</svg>`)
