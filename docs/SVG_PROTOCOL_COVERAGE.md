@@ -17601,3 +17601,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Traced the existing contextual stroke sampling path across `path.go`, `paint.go`, and `engine.go`. No proven production defect was isolated; avoid speculative changes to stroke CTM or opacity handling.
 - Validation required: focused post-commit run of `TestUseContextStrokePatternTransformUsesPatternCoordinateFrame`. The affine Use effect failure still requires complete stage-bound logs from `TestNonCommutingAffineUseIsolatesNestedSVGEffects`; nested Use + PatternTransform remains separately open.
 - No Go tests executed in this environment. No protocol coverage credit; CI ignored.
+
+## DEV-216 — Make contextual stroke Pattern instance-isolation geometry disjoint
+
+- Updated existing test `TestUseContextStrokePatternInstancesKeepIndependentBounds` in commit `730da2a41f76a465804646f5f0713414097c4eaa`.
+- The previous 2-unit strokes physically occupied the asserted gap: the first rectangle's right edge at x=8 paints through x=9, and the second rectangle at x=10 paints back to x=9. The observed blue pixels at x=8,9 therefore did not demonstrate cross-instance Pattern leakage. The revised fixture narrows the first rectangle to width 6 and moves the second instance to x=12, leaving x=8,9 outside both stroke footprints while retaining distinct instance object bounds.
+- This is a test-fixture correction only; no production rendering/cache change. Focused runtime validation pending. Nested Use + PatternTransform and affine Use effects remain open. No protocol coverage credit; CI ignored.
