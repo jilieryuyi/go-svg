@@ -11656,6 +11656,51 @@ func TestForeignObjectNestedSVGIgnoresForeignNamespaceSubtree(t *testing.T) {
 	assert(9, 4, color.NRGBA{R: 255, A: 255})
 }
 
+func TestForeignObjectPrefixedXHTMLSVGIntegrationPoint(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" width="12" height="8">
+		<foreignObject x="1" y="1" width="8" height="6">
+			<h:div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:8px;height:6px">
+				<h:svg width="4" height="3" viewBox="0 0 4 3"><rect width="4" height="3" fill="#ff0000"/></h:svg>
+			</h:div>
+		</foreignObject>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parseSVG: %v", err)
+	}
+	tree, err := buildForeignLayoutTree(root.children[0])
+	if err != nil {
+		t.Fatalf("buildForeignLayoutTree: %v", err)
+	}
+	if len(tree.children) != 1 || len(tree.children[0].children) != 1 ||
+		tree.children[0].children[0].kind != foreignLayoutNestedSVG {
+		t.Fatalf("prefixed XHTML SVG integration point = %#v, want one delegated nested SVG child", tree)
+	}
+	nested := tree.children[0].children[0].source
+	if nested == nil || nested.namespaceURI != xhtmlNamespaceURI ||
+		nested.name != "{"+xhtmlNamespaceURI+"}svg" {
+		t.Fatalf("nested SVG source identity = %#v, want original expanded XHTML name and namespace", nested)
+	}
+	restore := promoteXHTMLNestedSVGNamespace(nested)
+	if nested.name != "svg" || nested.namespaceURI != svgNamespaceURI {
+		restore()
+		t.Fatalf("promoted nested SVG identity = (%q, %q), want SVG local name and namespace", nested.name, nested.namespaceURI)
+	}
+	restore()
+	if nested.name != "{"+xhtmlNamespaceURI+"}svg" || nested.namespaceURI != xhtmlNamespaceURI {
+		t.Fatalf("restored nested SVG identity = (%q, %q), want original expanded XHTML identity", nested.name, nested.namespaceURI)
+	}
+
+	img, err := Render([]byte(src), Options{Width:12, Height:8})
+	if err != nil {
+		t.Fatalf("Render prefixed XHTML SVG integration point: %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+		t.Fatalf("prefixed XHTML nested SVG pixel = %#v, want opaque red", got)
+	}
+}
+
 func TestForeignObjectNestedSVGDelegatesSVGRendering(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
 		<foreignObject x="2" y="2" width="12" height="8">
