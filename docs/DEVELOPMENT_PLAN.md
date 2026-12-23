@@ -4695,3 +4695,13 @@ CI is fully ignored and is not a validation gate.
 - [x] 将“third matching child from end is absent”修正为“fourth matching child from end is absent”，参数改为 `4 of .pick`，保留 want=false；不修改生产代码、不放宽 matcher。
 - [ ] 运行 `go test -run '^TestCSSNthChildFilteredPositionsAndArithmetic$' -count=1 -timeout=60s -v .` 与 `go test ./... -count=1 -timeout=300s`。
 - 当前环境未运行 Go 测试；测试修正已提交远程 main，仍待用户本地执行验证。CI 忽略。
+
+
+#### DEV-376 Reserved XML namespace attribute selector matching（2026-12-23）
+
+- [x] 确认 XML parser 对 namespaced attribute 同时保留 expanded-name key `{http://www.w3.org/XML/1998/namespace}lang` 与 `xml:lang` 兼容别名。
+- [x] 确认 CSS namespace prelude 默认预置 `xml` 到 XML namespace URI；`xmlns` 前缀仍被拒绝，且其他前缀绑定 XMLNS namespace 被拒绝。
+- [x] 检查 namespace selector rewrite、attribute selector parser 和 matcher 的主要路径；静态路径显示预期应将 `xml|lang` / `x|lang` 改写为 expanded-name attribute selector，但当前失败尚未在无 Go 运行环境下定位到唯一环节。
+- [ ] 用本地诊断分别记录 `resolveCSSNamespaceSelectors` 输出、`parseCSSAttributeFlags` 输出、节点 attrs 中 expanded-name key，以及 `matchCSSSelector` 对改写后 selector 的结果；据此确定是否是改写、规则收集或 matcher 环节丢失。
+- [ ] 根因确定后在 `color_test.go` 增加最小回归并修复；验证原始测试与全量测试。
+- 当前没有生产代码修改；不做猜测性修改。Go 测试未运行，CI 忽略。
