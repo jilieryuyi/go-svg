@@ -3743,3 +3743,12 @@ CI is fully ignored and is not a validation gate.
 - **根因：** DEV-310 添加嵌套 SVG 滤镜 CSS transform 解析时，复用了当前代码块中已声明的 `groupStyle` 与 `transformErr`，但仍使用短变量声明/重复 `var`。
 - **修复：** 将 `groupStyle :=` 改为赋值，并删除第二处 `transformErr` 声明，复用前面 `nodeTransformWithContext` 返回的变量。保留后续 viewport matrix 的错误检查。
 - **状态：** 已提交 `76fd3a35c0fe2632903cd6ed84b3e9281d806909`；待用户运行定向测试确认编译及渲染结果。CI 完全忽略。
+
+
+## DEV-313 — Preserve fractional feOffset output extent（2026-12-23）
+
+- **触发问题：** 用户运行 `TestSVGFilterOffsetPreservesFractionalTranslation`，目标像素 `(3,1)` 的 alpha 为 0，期望为亚像素平移产生的部分透明度。该次测试已成功编译并执行，和此前本地旧代码的编译错误不同。
+- **根因：** `svgFilterPrimitiveFloatRegionMode` 在 primitive 未显式指定 x/y/width/height 时，直接将输入 subregion 作为 feOffset 的输出 region。像素执行阶段虽然使用 `offsetRGBAFloat` 做双线性亚像素采样，但输出 surface 已被未平移的 region 截断，导致平移后新增的右侧边缘无法写入。
+- **修复：** 对未显式声明 primitive subregion 的 feOffset，将输入 float bounds 按 primitiveUnits 变换后的 dx/dy 平移，再按既有 filter region / viewport 规则裁剪；显式 x/y/width/height 的 subregion 行为不变。只修改现有 `filter.go`，不新增测试文件。
+- **状态：** 生产代码已提交 `575303e5ef8106e350111cee8ab6a2332778293a`；尚未由用户运行验证。不得标记为测试通过。
+- **下一步：** 用户只需运行 `TestSVGFilterOffsetPreservesFractionalTranslation` 定向测试；通过后再处理下一个失败用例。CI 完全忽略。
