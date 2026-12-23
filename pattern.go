@@ -585,7 +585,17 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 	if transformErr != nil {
 		return matrix{}, false
 	}
-	pixelMapping := matrix{a: p.scaleX, d: p.scaleY, e: -p.x * p.scaleX, f: -p.y * p.scaleY}
+	// For userSpaceOnUse tile and content units, the Pattern content
+	// coordinate system is anchored at the tile origin. The tile's x/y
+	// placement is applied when the sampled tile is mapped back to the
+	// referencing user space (contentUserTransformForTile), not while
+	// rasterizing its local content. Subtracting p.x/p.y here a second time
+	// moves ordinary content outside every non-zero-origin tile.
+	pixelOffsetX, pixelOffsetY := -p.x*p.scaleX, -p.y*p.scaleY
+	if p.units == "userSpaceOnUse" && p.contentUnits == "userSpaceOnUse" {
+		pixelOffsetX, pixelOffsetY = 0, 0
+	}
+	pixelMapping := matrix{a: p.scaleX, d: p.scaleY, e: pixelOffsetX, f: pixelOffsetY}
 	mapped, transformErr := multiplyFiniteMatrices(pixelMapping, contentInTile)
 	if transformErr != nil {
 		return matrix{}, false
