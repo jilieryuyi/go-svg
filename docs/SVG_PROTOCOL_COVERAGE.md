@@ -17567,3 +17567,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Static call-chain review confirms the contextual Pattern renderer carries separate content-user and tile-sample transforms. A possible mixed-unit leak remains under investigation: contentUnits=objectBoundingBox may be incorrectly influencing the userSpaceOnUse coordinate frame of a nested paint server. This is a hypothesis only and receives no conformance credit until verified against SVG coordinate semantics and pixel diagnostics.
 - The affine test already groups all effect combinations in `use_test.go`; use its stage-bound logs to isolate the first failing stage. Do not change Filter/Mask/ClipPath composition based only on final transparent output.
 - No implementation fix or test pass is claimed in this entry. No new test file, no weakened assertions, no coverage percentage change. Local runtime validation pending; GitHub Actions/CI ignored.
+
+## DEV-210 — Mixed-unit Pattern nested paint coordinate frame
+
+- Changed `svgPattern.contentUserTransformForTile` for the no-viewBox combination `patternUnits=userSpaceOnUse` and `patternContentUnits=objectBoundingBox`: nested user-space paints now use the referencing element's Pattern/user coordinate frame, while child geometry continues to rasterize through the objectBoundingBox mapping.
+- Existing test coverage: `TestUseContextFillPatternResolvesHrefDerivedNestedPattern` in `use_test.go`; tests remain grouped in the existing module test file.
+- Validation pending. This is an implementation attempt only; no pass or SVG protocol conformance credit is claimed until focused and full local Go tests pass.
+- Remaining independent failures: nested Use + PatternTransform composition; non-commuting affine Use Filter/Mask/ClipPath parity.
