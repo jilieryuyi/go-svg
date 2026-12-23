@@ -2031,3 +2031,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 最新失败像素与 SVG PatternTransform 对平铺周期的变换语义一致：Pattern 的 4-unit 周期经 scale(2) 和嵌套 Use scale(1.5) 后为 12 units。原断言 x=10/11 不在第二条纹内；x=3 则正好位于首条纹边界。
 - 已修正 `use_test.go`：将被引用矩形宽度扩至 12；红色样本调整为 (4,2)、(5,2)、(16,2)、(17,2)，删除边界透明点 (3,2)，并在实际间隙采样。
 - 这次是测试预期与采样位置修正，不是新的生产渲染修复。待用户执行当前 main 的单个定向用例；通过前 DEV-304 保持待验证，不增加协议覆盖率。CI 忽略。
+
+
+### DEV-305（2026-12-23）
+- 用户本地执行 `TestNestedUseContextFillPatternComposesPatternAndUseTransforms`，定向测试 PASS。
+- 此结果确认 DEV-304 对应的 Nested Use + Context PatternTransform 回归通过；不等同于整个 Pattern / Use 模块或协议条款完成，不增加未经条款审查的覆盖率。
+- 此前用户已确认 `TestUseContextFillPatternObjectBBoxTileUserSpaceContent`、`TestNestedUseContextStrokePatternTracksRotatedInstance` PASS。
+- 下一单项验证：`TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`。本会话没有执行 Go；CI 忽略。
