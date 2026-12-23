@@ -93,7 +93,7 @@ func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathP
 		}
 		return angle
 	}
-		return parseMarkerAngle(value)
+	return parseMarkerAngle(value)
 }
 
 // parseMarkerAngle parses an SVG angle. Unitless values and deg values are
