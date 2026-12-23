@@ -966,15 +966,15 @@ func TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio(t *testing.T) {
 
 func TestEmbeddedSVGImageUsesTargetRatioWhenIntrinsicRatioIsMissing(t *testing.T) {
 	for _, tc := range []struct{name, markup string; wantWidth, wantHeight int}{
-		{name:"missing dimensions and viewBox", markup:"<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"100%\" height=\"100%\"/></svg>", wantWidth:1024, wantHeight:512},
-		{name:"percentage dimensions with viewBox", markup:"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" viewBox=\"0 0 4 3\"><rect width=\"4\" height=\"3\"/></svg>", wantWidth:1024, wantHeight:768},
+		{name:"missing dimensions and viewBox", markup:"<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"100%\" height=\"100%\"/></svg>", wantWidth:40, wantHeight:20},
+		{name:"percentage dimensions with viewBox", markup:"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" viewBox=\"0 0 4 3\"><rect width=\"4\" height=\"3\"/></svg>", wantWidth:40, wantHeight:30},
 	} {
 		t.Run(tc.name,func(t *testing.T){
 			uri:="data:image/svg+xml;base64,"+base64.StdEncoding.EncodeToString([]byte(tc.markup))
 			img,release,err:=decodeEmbeddedSVGImage(uri,&temporarySurfaceBudget{},20,10)
 			if err!=nil { t.Fatalf("decode embedded SVG: %v",err) }
 			defer release()
-			if img.Bounds().Dx()!=tc.wantWidth||img.Bounds().Dy()!=tc.wantHeight { t.Fatalf("raster bounds=%v, want %dx%d",img.Bounds(),tc.wantWidth,tc.wantHeight) }
+			if img.Bounds().Dx()!=tc.wantWidth||img.Bounds().Dy()!=tc.wantHeight { t.Fatalf("raster bounds=%v, want %dx%d (2x target-size working raster preserving intrinsic ratio)",img.Bounds(),tc.wantWidth,tc.wantHeight) }
 		})
 	}
 }
