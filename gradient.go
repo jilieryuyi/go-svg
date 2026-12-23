@@ -135,14 +135,36 @@ func gradientInterpolatedColorFromRGBA(rgba [4]float64) color.NRGBA64 {
 		converted := color.NRGBAModel.Convert(result).(color.NRGBA)
 		got := [3]uint8{converted.R, converted.G, converted.B}[channel]
 		if got == want { continue }
-		candidate := uint16(want) * 257
-		probe := result
-		switch channel { case 0: probe.R = candidate; case 1: probe.G = candidate; case 2: probe.B = candidate }
-		probe.A = alpha
-		converted = color.NRGBAModel.Convert(probe).(color.NRGBA)
-		probeValue := [3]uint8{converted.R, converted.G, converted.B}[channel]
-		if probeValue == want {
-			switch channel { case 0: result.R = candidate; case 1: result.G = candidate; case 2: result.B = candidate }
+		// Search the 16-bit bucket that maps to the independently rounded
+		// 8-bit channel. The first expanded value (want*257) can still land
+		// one unit below the bucket after premultiply/unpremultiply truncation.
+		lower := uint32(want) * 257
+		upper := min(lower+256, 65535)
+		for candidate := lower; candidate <= upper; candidate++ {
+			probe := result
+			switch channel {
+			case 0:
+				probe.R = uint16(candidate)
+			case 1:
+				probe.G = uint16(candidate)
+			case 2:
+				probe.B = uint16(candidate)
+			}
+			probe.A = alpha
+			converted = color.NRGBAModel.Convert(probe).(color.NRGBA)
+			probeValue := [3]uint8{converted.R, converted.G, converted.B}[channel]
+			if probeValue != want {
+				continue
+			}
+			switch channel {
+			case 0:
+				result.R = uint16(candidate)
+			case 1:
+				result.G = uint16(candidate)
+			case 2:
+				result.B = uint16(candidate)
+			}
+			break
 		}
 	}
 	return result
