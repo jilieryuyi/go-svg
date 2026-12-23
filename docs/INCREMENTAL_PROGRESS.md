@@ -6343,3 +6343,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Re-read `nodeTransformWithContext`: because the fixture uses ordinary SVG `transform` lists without CSS `transform-origin` or `transform-box`, both the direct nested SVG and the Use element take the same plain SVG transform-list parser path. This rules out the CSS transform reference-box branch as the direct explanation for this particular fixture.
 - The unresolved high-value comparison is now the active viewport scope at the exact moment the target's Mask and ClipPath wrappers execute: `budget.viewportWidth/Height`, `viewportOriginX/Y`, incoming `m`, and the resulting `mask regionMatrix`, `mask contentMatrix`, and `clipMatrix`. Nominal viewBox dimensions alone do not prove that the runtime scope matches.
 - No production change made: the code still needs runtime evidence before changing matrix composition. Keep the diagnostic in `use_test.go` and use the reported pixel window as a focused sampling region. The suite report remains 2,151 failures; no local Go test was run; CI ignored.
+
+
+## L2558 — Add paired viewport-depth probes for Use effect parity (2026-12-23)
+
+- Extended the existing `TestNonCommutingAffineUseIsolatesNestedSVGEffects` in `use_test.go`; no new test file was created.
+- Kept the original baseline and its full pixel-parity assertions. Added two controlled fixture variants across the same seven effect combinations:
+  - `use_without_inner_viewport`: replaces the nested SVG below the symbol with a group, making both direct and Use paths cross one viewport boundary before the target.
+  - `direct_with_matching_inner_viewport`: adds an equivalent identity inner SVG to the direct branch, making both paths cross two viewport boundaries.
+- Each subtest logs nonzero device-space bounds for direct and Use regions before retaining the pixel-by-pixel parity assertion. These bounds should show whether the Use-side surface disappears at the same stage when viewport depth is matched.
+- This is a diagnostic test increment only; no rendering implementation change and no failure is marked fixed. The supplied full-suite report remains 2,151 failures. Local Go tests were not run in this environment; CI is ignored as requested.
+- **Next:** run `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v` on the user's checkout. If only the baseline and two-viewport variant fail, inspect nested viewport clipping composition; if all variants fail, instrument the first effect wrapper's input layer and ClipPath mask separately.
