@@ -4245,3 +4245,16 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents$' -count=1 -timeout=60s -v .`。
 - **完成度：** 溢出回退实现已提交；用户本地定向测试待确认；整体 85%。
 - **CI：** 按要求完全忽略。
+
+
+### DEV-356：CSS @namespace 前缀中的非 CSS 空白 Unicode 字符
+
+- **状态：** 生产修复已提交；用户提供的定向失败已针对根因修改；本地 Go 定向测试尚未执行，待验证。
+- **失败用例：** `TestCSSAtRulePreludesUseOnlyCSSWhitespace`，断言 `@namespace\u00a0svg "urn:example:svg";` 中 NBSP 必须保留为 namespace prefix 标识符的一部分，namespace map 应包含 `\u00a0svg`，不能归一化为 `svg`。
+- **根因：** `parseCSSNamespacePreludeWithinBudget` 使用 `cssNameByte` 判断 `@namespace` 后是否仍属于 at-keyword。该谓词将所有非 ASCII 字节都视为 name 字符，因此 NBSP 被错误地当成 ASCII 关键字后缀，整个声明无法进入 namespace 前缀解析流程。
+- **修复：** at-keyword 后缀保护仅对 ASCII CSS name 字节生效；非 ASCII 字节不作为 ASCII `@namespace` 关键字的后缀拒绝，而是留给 namespace prefix token parser 按标识符内容处理。ASCII 拼接形式（如 `@namespacefoo`）仍不会被误识别为独立的 `@namespace` 规则。
+- **测试组织：** 复用既有 `gradient_test.go` 的 `TestCSSAtRulePreludesUseOnlyCSSWhitespace`，未新增测试文件；保留现有 NBSP 媒体查询、namespace 前缀和 @layer 断言。
+- **代码提交：** `7394249a4935a7b64fa86263cafbd4c7a5b9e672`（最终修复）；此前的中间提交 `f5eb29d` 已由后续提交收紧 ASCII 关键字边界。
+- **验收命令：** `go test -run '^TestCSSAtRulePreludesUseOnlyCSSWhitespace$' -count=1 -timeout=60s -v .`；随后运行 CSS at-rule / namespace 相关测试组。
+- **完成度：** 根因定位 100%；生产修复 100%；测试已有 100%；本地定向执行待验证；整体 85%。
+- **CI：** 按要求忽略，不查询、不等待、不作为开发门槛。
