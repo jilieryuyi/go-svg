@@ -53584,9 +53584,12 @@ func TestDisplacementMapSelectsEachUnpremultipliedChannel(t *testing.T) {
 	mapImage := image.NewRGBA(bounds)
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			// All RGB components are premultiplied values (A=200). Their
-			// unassociated values are R=204, G=153, B=102; Alpha stays 200.
-			mapImage.SetRGBA(x, y, color.RGBA{R: 160, G: 120, B: 80, A: 200})
+			// RGB components are premultiplied values (A=200). Their
+			// unassociated values are R=204, G=127.5, B=102; Alpha stays 200.
+			// G is deliberately neutral so it can isolate the x-channel test
+			// from any y displacement, including when the selected x channel
+			// is Alpha.
+			mapImage.SetRGBA(x, y, color.RGBA{R: 160, G: 100, B: 80, A: 200})
 		}
 	}
 
@@ -53602,7 +53605,7 @@ func TestDisplacementMapSelectsEachUnpremultipliedChannel(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dst := image.NewRGBA(bounds)
-			displacementMapRGBA(dst, source, mapImage, 4, tc.channel, 3)
+			displacementMapRGBA(dst, source, mapImage, 4, tc.channel, 1)
 			dx := 4 * (tc.value/255 - 0.5)
 			sampleX := 2 + dx
 			x0 := int(math.Floor(sampleX))
