@@ -3326,3 +3326,14 @@ CI is fully ignored and is not a validation gate.
 - **验证：** 已通过 GitHub 源码回读检查字段、helper 和 Pattern tile 调用关系；没有可用本地 checkout，Go 编译、聚焦测试和全量测试未执行。当前不能标记两组 Pattern 回归通过。CI 完全忽略。
 - **Affine effects：** `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` 仍未修复。本轮复核了 Filter/Mask/ClipPath 的 userSpace 矩阵入口，但汇总像素错误不足以判定首个失效层；继续要求用现有 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 输出 baseline / use_without_inner_viewport / group_with_equivalent_child_viewport / direct_with_matching_inner_viewport 下七个 effect 组合的 bounds 日志，再对首个失效阶段改动。禁止盲改三种 effect 的矩阵顺序。
 - **状态：** Pattern 采样坐标域拆分已提交，运行验收待执行；Affine effects 诊断待补；SVG 协议 100% 覆盖持续推进。
+
+
+### DEV-276：复核 Pattern 双坐标映射与仿射 Use 效果隔离（2026-12-23）
+
+- **最新回归：** 全量测试报告由 2146 个失败变为 2144 个失败，但用户列出的两个 Pattern 测试仍分别出现蓝色 gap 污染、红色预期条纹缺失；`TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` 的 Use 一侧仍有整片透明像素。
+- **本轮源码复核：** 回读 `paint.go`、`pattern.go`、`engine.go` 和 `use_test.go`。确认 contextual paint 的采样合同：`contextualSVGPaint.colorAt` 对 userSpaceOnUse 使用捕获的 `userSpaceTransform`，对 objectBoundingBox 使用捕获的对象框及 `transform`；`sampleWithBounds` 则先通过 paint CTM 逆变换 device sample，再按 Pattern x/y/width/height 做周期映射。
+- **DEV-275 结论修订：** 新增的 tile-pixel→device sample 映射在矩阵构造层面闭合，但目前用户回归未通过，不能把它视为根因修复。尤其不能仅凭失败数减少 2 就归因于此提交；DEV-275 继续标记为运行验收失败/未确认。
+- **未盲改原因：** 当前 Pattern 失败同时涉及 contextual fill 捕获矩阵、Pattern tile raster matrix、嵌套 Use CTM 和 href 派生模板；缺少实际运行时的 tile sample/host CTM 数值，任意再调整矩阵乘法顺序会扩大回归面。Affine 测试的既有隔离子测试已经按 4 个 viewport variant × 7 个 Filter/Mask/ClipPath 组合打印 direct/use bounds，并在像素不一致时分别打印 without-clip、without-filter、without-mask、clip-only bounds；用户提供的全量日志截断了这些诊断结果。
+- **下一步必须取得的最小证据：** 在 Go 环境执行 `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m`，保留每个 variant/case 的 `nonzero bounds` 和 `stage ... bounds` 日志；Pattern 则执行 `go test . -run '^(TestUseContextFillPatternResolvesHrefDerivedNestedPattern|TestNestedUseContextFillPatternComposesPatternAndUseTransforms)$' -count=1 -v -timeout 2m`。前者定位首个 effect 分歧，后者确认本轮双坐标改动的实际 tile 相位。
+- **生产代码：** 本轮不提交新的矩阵逻辑，避免以静态猜测覆盖尚未定位的坐标域问题；未改动像素断言、未新增测试文件。CI 完全忽略。
+- **状态：** DEV-275 Pattern 坐标改动待回归证伪/确认；DEV-276 等待上述聚焦测试诊断输出；Affine Filter/Mask/ClipPath 根因仍未定位；SVG 协议 100% 覆盖持续推进。
