@@ -4066,3 +4066,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform$' -count=1 -timeout=60s -v .`。
 - **完成度：** 场景/像素契约 100%；viewport scope 静态审计 100%；采样 CTM 根因定位 30%；生产修复 0%；整体 30%。
 - **CI：** 完全忽略，不查询、不等待、不使用其结果。
+
+### DEV-341：修正 fractional Pattern transform 用例的颜色断言
+
+- **状态：** 测试断言已修正；待用户运行单项测试确认。
+- **用例：** `TestUserSpacePatternTransformScalesFractionalTilePeriod`（原有 `pattern_test.go`）。
+- **根因：** 用例使用 SVG 命名颜色 `green`，但断言要求 G 通道至少 240。SVG/CSS 的命名颜色 `green` 是 `#008000`（G=128），不是 `lime`（`#00ff00`）。失败输出中的 `{R:0,G:128,B:0,A:255}` 正是规范颜色值，且出现在预期涂色像素；这不是 Pattern 周期或变换绘制错误。
+- **修改：** 将该用例绿色通道检查改为 120–140，并继续检查红/蓝通道接近 0、alpha 不透明；透明间隙断言保持不变。
+- **生产代码：** 未修改。
+- **测试文件：** 沿用 `pattern_test.go`，未新增文件。
+- **验收命令：** `go test -run '^TestUserSpacePatternTransformScalesFractionalTilePeriod$' -count=1 -timeout=60s -v .`。
+- **完成度：** 颜色规范核对 100%；错误断言修正 100%；单项测试验证待用户执行；整体 80%。
+- **CI：** 完全忽略。
