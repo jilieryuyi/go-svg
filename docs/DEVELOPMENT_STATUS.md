@@ -3515,3 +3515,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Regression:** extended `TestForeignObjectLayoutResolvesFontRelativeBoxLengths` to check both implicit scaling and explicit 24px preservation. No new test file.
 - **Verification:** Go tests not run in this environment; local verification 0%. CI ignored.
 - **Progress:** diagnosis 100%; implementation 100%; execution pending.
+
+
+## DEV-519 — foreignObject ex unit expectation (2026-12-24)
+
+- **Failure:** test expected 20px for 2ex while passing font-size 20px and selected x-height 8px.
+- **Fix:** corrected expected value to 16px; added a selected x-height 10px case yielding 20px; retained the invalid/missing x-height fallback check.
+- **Verification:** Go tests not run in this environment; local verification 0%. CI ignored.
+- **Progress:** diagnosis 100%; regression-test correction 100%; execution pending.

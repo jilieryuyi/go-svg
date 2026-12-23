@@ -5351,3 +5351,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run focused font-relative box and foreignObject line-height regressions.
 - **Status:** diagnosis 100%; implementation and regression assertion 100%; Go tests not run here (verification 0%). CI ignored.
 - **Next:** audit font-relative units, line-height inheritance, fallback x-height, and box-model interactions.
+
+
+## DEV-519 — Correct foreignObject ex-unit test expectation (2026-12-24)
+
+- **Failure:** `TestForeignObjectLayoutWhitespaceAndLengthValidation` expected 20px for `2ex` with font-size=20px and x-height=8px.
+- **Root cause:** the expected value ignored the supplied selected-font x-height. CSS `ex` resolves against the current font's x-height, so 2 × 8px = 16px; 20px corresponds to a 10px x-height.
+- **Change:** corrected the assertion to 16px and added a 10px x-height case yielding 20px. Retained the invalid/missing x-height 0.5em fallback assertion.
+- [x] Correct selected-font x-height expectation.
+- [x] Cover both distinct selected x-heights and fallback behavior.
+- [ ] Run focused and broader foreignObject length/font regressions.
+- **Status:** diagnosis 100%; test correction 100%; Go tests not run here (verification 0%). CI ignored.
+- **Next:** continue auditing CSS font-relative units against selected-font metrics.

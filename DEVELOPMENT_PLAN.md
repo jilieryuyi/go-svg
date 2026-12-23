@@ -1922,3 +1922,15 @@
 - [ ] 执行目标用例及 foreignObject 字体/行高回归。
 - 状态：根因分析 100%；实现与回归断言 100%；本环境未执行 Go 测试，验证 0%。CI 结果忽略。
 - 后续：继续检查字体相对单位、行高继承、字体 fallback x-height 与盒模型长度的交互。
+
+
+### DEV-519：校正 foreignObject ex 单位测试期望（2026-12-24）
+
+- 失败用例：`TestForeignObjectLayoutWhitespaceAndLengthValidation` 将 `2ex` 在 font-size=20px、x-height=8px 时错误地期望为 20px。
+- 根因：测试期望忽略了调用参数中的真实 x-height。CSS `ex` 按当前字体的 x-height 解析，因此 2 × 8px = 16px；20px 对应 x-height=10px。
+- 修正：将原断言改为 16px，并增加 x-height=10px 时得到 20px 的断言；保留无效/缺失 x-height 回退到 0.5em 的测试。
+- [x] 校正真实 x-height 的期望值。
+- [x] 覆盖不同真实 x-height 和 fallback 两条路径。
+- [ ] 执行目标用例及 foreignObject 长度/字体回归。
+- 状态：根因分析 100%；测试修正 100%；本环境未执行 Go 测试，验证 0%。CI 结果忽略。
+- 后续：继续审查 CSS font-relative units 与实际选中字体度量的一致性。

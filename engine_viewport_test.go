@@ -9583,10 +9583,13 @@ func TestForeignObjectLayoutWhitespaceAndLengthValidation(t *testing.T) {
 	if _,ok:=parseForeignCSSLength("-2px",false);ok {t.Fatal("negative length unexpectedly accepted")}
 	if _,ok:=parseForeignCSSLength("12pt",false);!ok {t.Fatal("absolute point length rejected")}
 	for _,tc:=range []struct{raw string;want float64}{
-		{"2em",40},{"2ex",20},{"1.5rem",30},{"12pt",16},
+		{"2em",40},{"2ex",16},{"1.5rem",30},{"12pt",16},
 	} {
 		got,ok:=parseForeignCSSLengthWithFont(tc.raw,false,20,8,20)
 		if !ok||math.Abs(got-tc.want)>1e-9 {t.Errorf("parseForeignCSSLengthWithFont(%q)=(%v,%v), want %v",tc.raw,got,ok,tc.want)}
+	}
+	if got,ok:=parseForeignCSSLengthWithFont("2ex",false,20,10,20);!ok||got!=20 {
+		t.Fatalf("selected 10px x-height conversion=(%v,%v), want 20px",got,ok)
 	}
 	if got,ok:=parseForeignCSSLengthWithFont("2ex",false,20,math.NaN(),20);!ok||got!=20 {
 		t.Fatalf("missing x-height fallback=(%v,%v), want 20",got,ok)
