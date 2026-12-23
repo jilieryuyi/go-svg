@@ -4565,3 +4565,13 @@ CI is fully ignored and is not a validation gate.
 - **验收：** `go test -run '^TestCSSFunctionalSelectorNestingDepthBoundaryAndRecovery$' -count=1 -timeout=60s -v .`；本轮环境未执行 Go 测试，待用户侧复测。CI 忽略。
 - **提交：** `349b953a7410f5a592ac645ea4cee78a538a548a`（main）。
 - **完成度：** 根因定位 100%；预算策略实现 100%；现有回归用例复用 100%；本地 Go 验证 0%；整体 80%。
+
+
+## DEV-339 — 修复 CSS 属性选择器诊断日志参数错位
+
+- **问题：** 用户在 `go test ./...` 中仍遇到 `color_test.go:1051` 的 `Logf format %q has arg nsOK of wrong type bool`。
+- **根因：** 格式串包含 `rawName=%q`，但实参列表遗漏了 `rawName`，导致后续 `nsName`、`nsOK` 等参数整体错位；虽然 `%t` 已正确用于布尔值，但参数数量/顺序仍不匹配。
+- **修复：** 在 `t.Logf` 实参中补入 `rawName`，使格式串与实参逐项对齐。
+- **验证：** 已从 GitHub main 读取确认修复提交；本轮未执行 Go 测试，待用户复测。CI 忽略。
+- **提交：** `5528ec7223570e8dbfd9842495d56cf06cf4b934`。
+- **完成度：** 根因定位 100%；修复 100%；远端源码复核 100%；本地 Go 测试 0%；整体 80%。
