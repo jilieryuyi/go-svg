@@ -17620,3 +17620,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Reconciled the current main development records. DEV-289 objectBoundingBox contextual Pattern and DEV-294 Affine parity fixture changes still lack executed local Go regression evidence; nested Use Pattern phase and Affine effect parity remain open.
 - No SVG protocol clause is newly accepted in this increment. Static repository review and planning updates do not constitute conformance evidence; coverage totals/statuses are intentionally unchanged.
 - GitHub Actions/CI results are ignored. The next coverage update requires current-main local execution of the focused regressions and then clause-specific implementation/positive-negative tests.
+
+
+## DEV-296 — 2026-12-23: Context paint regression evidence checkpoint
+
+- A test-fixture antialiasing issue was corrected in the href-derived context-stroke Gradient case by moving the rectangle half a pixel in x/y so asserted pixel centers are inside the 1-unit stroke. This does not establish a protocol implementation fix and receives no clause coverage credit until executed.
+- ObjectBoundingBox Pattern tile with userSpaceOnUse content and Nested Use + PatternTransform remain unresolved. Required evidence: target bounds and CTM; tile transform and nontransparent tile bounds; sample inverse coordinates and tile pixel indices; nested use transform chain. Update the relevant SVG Paint Servers / Use clause entries only after implementation and focused positive/negative tests pass.
+- Aggregate report of 2,134 failing tests remains untriaged; no claim of conformance increase. CI ignored.
