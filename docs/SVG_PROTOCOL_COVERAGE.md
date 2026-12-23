@@ -17553,3 +17553,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - This is targeted regression evidence only. Full Lighting and repository-wide validation remain pending; no global SVG protocol coverage percentage is changed.
 - A follow-up adds maximum-finite isotropic and anisotropic affine-lattice runtime cases in the existing `filter_test.go` (commit `813cb6b23ca656944165791d1207f5073a1c1090`). Those added cases have not yet been executed.
 - No new protocol requirement is marked accepted by this test-only increment.
+
+## DEV-208 — Nested Pattern coordinate-frame evidence gate
+
+- Reconciled the current nested Pattern and nested Use failures with the recent CTM changes. The renderer has separate geometry-raster, Pattern content-user, tile-sample, and outer-device coordinate domains; coverage cannot be credited until the conversions are shown to be correct by pixel-level regression tests.
+- Existing regression coverage remains grouped in use_test.go: href-derived nested context-fill Pattern, nested Use + PatternTransform composition, and the Filter/Mask/ClipPath isolation matrix. No additional test file was created.
+- No production change is claimed in this audit. Static source inspection cannot determine which of the recently revised mappings is wrong without focused test output. Preserve current assertions and isolate the first differing pixel/matrix before changing the transform chain.
+- **Status:** specification/implementation audit — in progress; runtime verification — pending; no protocol coverage percentage increase. GitHub Actions/CI results are ignored and are not an acceptance gate.
