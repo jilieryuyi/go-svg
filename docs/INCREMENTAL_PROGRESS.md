@@ -7645,3 +7645,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Static review of TestDisplacementMapNegativeScaleReversesDisplacement found the fixture selected alpha (255) as the y displacement channel. With scale=-2 this adds a -1px y offset, pushing the sample outside its 1px-high source and invalidating the test's intended x-only assertion.
 - Updated the existing test fixture to 3x3, use G=128 as a near-neutral y channel, and sample at the center; the negative x displacement remains -1px and selects source column 0. No production code change and no new test file.
 - Local Go execution remains pending; do not claim pass. CI ignored.
+
+
+## L2584 — Isolate displacement channel selector test axis (2026-12-23)
+- All four subtests reported output values about 0.8627 times their X-only expectations (110/128, 83/96, 55/64, 108/125), consistent with extra Y-edge bilinear coverage.
+- The fixture selected Alpha=200 for the Y channel, which at scale=4 adds about +0.137255px vertical displacement. Its expected-value calculation modeled only X interpolation.
+- Updated the existing filter_test.go fixture: set stored G=100 with A=200, yielding unassociated G≈127.5 (neutral), and select G for the Y channel. Each subtest continues selecting R/G/B/A respectively for X, retaining coverage of unpremultiplied channel selection without unintended vertical edge sampling.
+- No production algorithm change and no new test file. Target Go execution remains pending; CI ignored; no pass claimed.
