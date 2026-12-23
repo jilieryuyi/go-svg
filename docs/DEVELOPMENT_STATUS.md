@@ -3118,3 +3118,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 仅修改既有 `image_element_bezier_bounds_test.go`，无生产代码改动、无新增测试文件。测试提交：`203346e0a75270738519c8b68b5e18d9417151a0`；计划提交：`27a4fab00b5d3adbf3d7a73d45b157a7115d1af7`。
 - 本地目标测试及相邻回归尚未执行；不宣称通过。CI 忽略。
 - 进度：坐标分析 100%；测试修正 100%；本地测试 0%；相邻回归 0%；整体约 65%。
+
+
+## DEV-463 — Image preserveAspectRatio horizontal alignment regression
+
+- 源 PNG 为 2×2，image viewport 为 4×2；meet 的预期绘制尺寸为 2×2，xMin/xMid/xMax 的偏移分别为 0/1/2。
+- 当前静态实现中 `drawSVGImage` 对 xMid/xMax 有明确偏移分支，`svgImageRasterViewportRect` 也应保留该偏移；这与报告中两个模式均表现为 xMin 的现象不一致。
+- 暂未修改生产代码或测试断言。当前环境无法执行 Go 测试，下一步需要记录运行时 `align, ax, aw, sourceBounds, renderX`，再定位尺寸/解码/映射环节。
+- 状态：静态核查完成；运行时定位、修复及回归均待完成；整体约 30%。未宣称通过。CI 忽略。
