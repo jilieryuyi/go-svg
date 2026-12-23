@@ -510,22 +510,17 @@ if nonScalingMarker {
 						return renderErr
 					}
 					clipBounds, hasClipRect := svg11ClipBounds(markerStyle.clip, &markerSVG, width, height, markerStyle.fontSize, markerStyle.xHeight)
-					clipAuto := strings.EqualFold(strings.TrimSpace(markerStyle.clip), "auto")
-					if clipAuto {
-						// clip:auto is independent of overflow and always bounds
-						// Marker painting to its viewport.
-						if err:=compositeNestedSVGViewport(dst,layer,viewportWorld,0,0,width,height,markerOpacity);err!=nil {
-							release();leaveMarkerReference();return err
-						}
-					} else if hasClipRect {
-						// clip:rect() is expressed in the mapped Marker content
-						// user space (including viewBox and refX/refY). Intersect
-						// the viewport only when Marker overflow clips it.
+					if hasClipRect {
+						// clip:rect() is an explicit clipping region in mapped
+						// Marker content user space. Intersect it with the viewport
+						// only when Marker overflow clips that viewport.
 						applyViewport := !markerOverflowAllowsVisible(marker)
 						if err:=compositeNestedSVGClip(dst,layer,viewportWorld,0,0,width,height,applyViewport,viewWorld,clipBounds,markerOpacity);err!=nil {
 							release();leaveMarkerReference();return err
 						}
 					} else if markerOverflowAllowsVisible(marker) {
+						// clip:auto adds no CSS clipping region. Marker overflow
+						// alone decides whether child painting is viewport-bounded.
 						compositeOpacity(dst,layer,markerOpacity)
 					} else if err:=compositeNestedSVGViewport(dst,layer,viewportWorld,0,0,width,height,markerOpacity);err!=nil {
 						release();leaveMarkerReference();return err
