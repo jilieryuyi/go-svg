@@ -7137,3 +7137,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `c2bdd1bc5837d114e4262285af848a0f869f0bc9`.
 - Next single test: `go test . -run '^TestBilinearImageColorHandlesEmptyBoundsAndNaN$' -count=1 -timeout=60s -v`.
 - Validation pending; no coverage percentage change; CI ignored.
+
+
+## DEV-331 — 2026-12-23: Correct bilinear absolute-coordinate mapping
+
+- User reported `TestBilinearImageColorUsesAbsoluteBoundsCoordinates` failed at origin (11,7): the sampler returned white rather than the pixel at the image bounds origin (red).
+- Root cause: bilinear sampling clamped absolute input coordinates directly against zero-based dimensions. It now subtracts `Bounds.Min` before clamping/interpolation and uses `Bounds.Min + relativePixel` for source access.
+- Commit: `71678e2214f6a1ecb71ea5013390747f0f76cae0`.
+- Next single test: `go test . -run '^TestBilinearImageColorUsesAbsoluteBoundsCoordinates$' -count=1 -timeout=60s -v`.
+- Validation pending; no protocol coverage percentage change; CI ignored.
