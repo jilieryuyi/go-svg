@@ -2138,6 +2138,10 @@ func TestNonCommutingAffineUseMatchesDirectNestedSVGEffects(t *testing.T) {
 // when the same nested SVG content is instantiated through symbol/use.
 
 func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
+	// Keep the affine transform on the target geometry, not on the differently
+	// positioned viewport hosts. The direct and Use instances then differ by
+	// the intended pure +14 device-pixel translation while both exercise the
+	// same non-commuting affine transform through Filter/Mask/ClipPath.
 	const allEffects = `filter="url(#f)" mask="url(#m)" clip-path="url(#c)"`
 	fixture := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24" viewBox="0 0 36 24">
 		<defs>
