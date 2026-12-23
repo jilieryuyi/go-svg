@@ -2793,3 +2793,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 静态复核：`clip_test.go` 中未发现其他 text-child-in-clipPath fixture；但仍需运行时检查经 `use` 间接引用进入 clipPath 的文本路径。
 - 本环境未执行 Go 测试；原始测试与相邻回归均为待验证，不能宣称通过。CI 继续忽略。
 - 完成度：根因定位 100%；代码修改 100%；定向测试执行 0%；相邻回归 0%；整体 60%。
+
+
+## 2026-12-23 — DEV-379 ClipPath use direct-reference validation
+
+- 失败表现：ClipPath 内的 `use` 指向缺失 ID、`g` 容器或另一个 `use` 时，Render 返回 nil；直接引用递归 fail-closed 子用例原本已通过。
+- 根因：直接引用验证 helper 已返回 false，但调用点错误地回退执行 `renderNodeContent(dst, n, ...)`，将目标元素不经 clip mask 直接绘制，且吞掉验证错误。
+- 修复：无效引用分支改为显式返回 `fmt.Errorf("%w: ...", ErrUnsupportedElement)`，不再回退无裁剪绘制。
+- 修改文件：仅 `engine.go`；复用既有 `engine_viewport_test.go`，未新增测试文件。
+- 生产代码提交：`8259777148a8a08dfb3ca354543446412473210b`；开发计划提交：`4e9ef06d8326bf385a71274b17f5fbcbb1415097`。
+- 静态检查确认直接引用递归分支未修改；缺失、group、nested-use 三种情况由同一 helper 拒绝并走显式错误路径。
+- Go 测试未在当前环境执行；定向测试和 ClipPath use 回归均待验证，不声称通过。CI 忽略。
+- 完成度：根因定位 100%；代码修改 100%；定向测试执行 0%；相关回归 0%；整体 60%。
