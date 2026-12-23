@@ -14125,7 +14125,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				// servers, whose frame is the referenced instance geometry.
 				useContext.contextFillBounds = contextBounds
 				useContext.contextFillTransform = contextFrameTransform
-				useContext.contextFillUserTransform = useMatrix
+				useContext.contextFillUserTransform = contextUserTransform
 			}
 			if s.strokePaintContext {
 				useContext.contextStrokeBounds = s.strokePaintBounds
@@ -14134,7 +14134,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			} else {
 				useContext.contextStrokeBounds = contextBounds
 				useContext.contextStrokeTransform = contextFrameTransform
-				useContext.contextStrokeUserTransform = useMatrix
+				useContext.contextStrokeUserTransform = contextUserTransform
 			}
 			// Gradient definitions inside a referenced subtree are part of this
 			// Use instance's shadow tree. Recompute them against this host's
