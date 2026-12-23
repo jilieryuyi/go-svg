@@ -1,3 +1,9 @@
+## L2546 — Initial context paint viewport CTM and parity fixture correction (2026-12-23)
+
+- **Implemented:** `4b6a9c350a975bfb9be62ddcfa729443b7c81858` applies the referenced Symbol/SVG viewport transform to first-level context-fill/context-stroke as well as inherited context paints. This closes the branch missed by the prior viewport-mapping change.
+- **Fixture correction:** `c51b90769c8c4636ad2f801040d64e08ad382f2c` sets `overflow="visible"` on the inner 12×4 SVG in the two direct-vs-use effect parity fixtures. Previously the `<use>` branch had an additional nested viewport clip not present in the direct branch. The outer viewport clipping and complete pixel parity assertions are preserved.
+- **Still unverified:** run `go test . -run '^(TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport|TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects|TestNonCommutingAffineUseMatchesDirectNestedSVGEffects)$' -count=1 -v`. If effect parity still fails, split Filter, Mask, and ClipPath in separate fixtures before any production change. Then run full `go test ./... -count=1 -v -timeout 300s`. CI ignored.
+
 - **Follow-up correction:** commit `7e1aadd0d1592ff6bec6d01fecea0afdc558cbed` keeps two coordinate frames distinct: objectBoundingBox retains the geometry frame (already viewport-mapped bounds), while userSpaceOnUse receives the additional symbol/SVG viewport mapping. This prevents double-scaling objectBoundingBox context paints.
 ## L2545 — Symbol viewport mapping in context paint (2026-12-23)
 
