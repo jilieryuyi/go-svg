@@ -1,3 +1,11 @@
+## L2562 — CSS namespace at-rule comment-boundary audit (2026-12-23)
+
+- Reviewed `stripCSSComments` and `parseCSSNamespacePreludeWithinBudget` on `main`.
+- Confirmed the source has a namespace-prelude-specific comment separator rule and bounded prefix/URI token parsing; ordinary identifier comments continue to concatenate.
+- Confirmed the existing `TestCSSAtRuleCommentPreludes` table already groups the namespace and layer-comment cases in `engine_viewport_test.go`; no new test file and no speculative production edit.
+- **Next command:** `go test -run '^TestCSSAtRuleCommentPreludes$' -count=1 -timeout=60s -v .`.
+- **Status:** source audit complete; local runtime verification pending. No test pass claimed. CI ignored.
+
 ## L2561 — Fix inline custom-property revert-layer rollback (2026-12-23)
 
 - **Failure:** `TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer` resolved `#345678` from an unlayered stylesheet rule instead of `#234567` from the last named layer.
