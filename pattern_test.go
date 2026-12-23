@@ -8737,7 +8737,9 @@ func TestContextualPatternHrefContentUsesDerivedHostStyles(t *testing.T) {
 
 	for _, x := range []int{0, 1, 4, 5} {
 		got := img.RGBAAt(x, 2)
-		if got.G < 180 || got.R > 80 || got.B > 80 || got.A < 240 {
+		// CSS/SVG named color "green" is #008000 (G=128), not
+		// "lime" (#00ff00). Accept the standards-defined green value.
+		if got.G < 120 || got.R > 80 || got.B > 80 || got.A < 240 {
 			t.Errorf("contextual inherited content should use derived host green at x=%d; got %#v", x, got)
 		}
 	}
