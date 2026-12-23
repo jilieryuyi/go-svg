@@ -5288,7 +5288,9 @@ func TestCSSLayerDottedPathMatchesNestedBlocks(t *testing.T) {
 	}
 }
 
-func TestCSSCustomPropertyRevertLayerOnlyRollsBackInnermostNestedLayer(t *testing.T) {
+// A later sibling layer wins before a revert-layer declaration in an
+// earlier nested layer can become the cascade winner.
+func TestCSSCustomPropertyLaterSiblingLayerWinsBeforeNestedRevertLayer(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
 	style := &svgNode{name: "style", text: "@layer framework { @layer theme { rect { --tone: #222222; } @layer dark { rect { --tone: revert-layer; } } } @layer base { rect { --tone: #111111; } } }", parent: root}
 	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
@@ -5297,8 +5299,8 @@ func TestCSSCustomPropertyRevertLayerOnlyRollsBackInnermostNestedLayer(t *testin
 	if err != nil {
 		t.Fatalf("resolveCSSVariables() error = %v", err)
 	}
-	if got != "#222222" {
-		t.Fatalf("resolved value = %q, want parent theme layer #222222 after innermost rollback", got)
+	if got != "#111111" {
+		t.Fatalf("resolved value = %q, want later sibling layer #111111; nested revert-layer is not the cascade winner", got)
 	}
 }
 
