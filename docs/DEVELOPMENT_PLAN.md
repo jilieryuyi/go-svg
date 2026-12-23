@@ -3952,3 +3952,15 @@ CI is fully ignored and is not a validation gate.
 - **Acceptance:** `go test . -run '^TestNestedUseContextStrokePreservesPatternPaintServer$' -count=1 -timeout=60s -v`.
 - **Next:** After this focused check, continue with `TestNestedUseContextStrokePatternTracksRotatedInstance` and independently investigate `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`.
 - **CI:** Ignore all CI results.
+
+
+## DEV-333 — Resolve userSpaceOnUse Pattern percentage positions from the active viewport origin
+
+- **Trigger:** `TestUserSpacePatternPercentagesRenderAgainstRootViewBox` reports a transparent pixel at device coordinate (2,2), where the Pattern should begin after resolving `x="10%" y="20%"` in a root viewBox with non-zero minimum coordinates.
+- **Root cause:** Dynamic Pattern sampling converted percentage `x/y` using only the active viewport width/height. Unlike ordinary SVG geometry (which uses `svgViewportCoordinate`), it omitted the active viewport origin. For `viewBox="10 20 20 10"`, the resolved Pattern position became (2,2) instead of (12,22).
+- **Change:** For `patternUnits="userSpaceOnUse"`, add the active viewport origin to percentage `x/y` at sampling time. Keep absolute coordinates unchanged; keep percentage `width/height` origin-free; preserve the standalone `parsePatternCoordinateInViewport` contract.
+- **Implementation:** Updated `pattern.go` in the dynamic viewport-coordinate sampling path.
+- **Progress:** Root-cause diagnosis 100%; implementation committed when the code update succeeds; focused runtime validation pending; overall 75%.
+- **Acceptance:** `go test . -run '^TestUserSpacePatternPercentagesRenderAgainstRootViewBox$' -count=1 -timeout=60s -v`.
+- **Next:** After the focused test passes, continue with related Pattern percentage tests involving nested SVG viewports and non-zero viewBox origins; then return to the outstanding nested `<use>` viewport/transform failures.
+- **CI:** Ignore all CI results; do not use CI status as a development gate.
