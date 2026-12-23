@@ -23,7 +23,7 @@
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 60% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 56% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链及嵌套资源失败后的缓存恢复；仍需本地执行回归 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 57% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 45% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -799,3 +799,18 @@
 - [ ] 回归 nested Filter、nested Mask、nested ClipPath 失败后修复资源并重试的用例。
 - [ ] 回归嵌套 Pattern 子级失败传播、预算释放、缓存关闭与同代错误检测。
 - 状态：根因定位 100%；生产修复 100%；本地执行 0%；相邻回归 0%；整体 55%。当前连接可提交 GitHub 源码，但本轮未获得本地 Go 测试执行环境，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-413 修正 contextual Pattern 仿射缓存测试的 ID 索引 fixture（2026-12-23）
+
+- 失败：`TestContextualPatternCacheSeparatesAffineTargetTransforms` 在缓存隔离断言之前失败，提示 mixed-coordinate Pattern 未被保留。
+- 根因：该测试及相邻的 `TestContextualPatternCacheSeparatesDifferentTargetBounds`、`TestContextualPatternRendersIntoOffsetDestinationSurface` 直接调用 `buildPatterns(root, nil, nil, budget)`。生产收集逻辑要求 `ids[id] == n` 才会把文档中的 Pattern 定义纳入索引；传入 nil ID 表使所有定义被跳过，故失败与仿射缓存键逻辑无关。
+- 修正：三个既有测试分别传入包含自身 Pattern 节点的 ID 索引 map，保留正式构建入口的 ID 身份校验，不放宽生产代码对重复/未索引定义的处理。
+- 代码提交：`a70ec83b2e228c5702515e209d0ecb9a664fc845`，直接提交 `main`。
+- 测试组织：仅修正既有 `pattern_test.go` fixture，没有新增测试文件。
+- [x] 对照 `buildPatterns.collect` 确认 Pattern 仅在 `ids[id] == n` 时登记。
+- [x] 为 affine target transform 测试补齐正确 ID 索引。
+- [x] 同步修正同文件中两个相同缺陷的 contextual Pattern fixture。
+- [ ] 本地执行 affine target transform 测试。
+- [ ] 回归 different target bounds、offset destination、旋转/倾斜目标与 cache entry 数量隔离。
+- 状态：根因定位 100%；fixture 修复 100%；同类 fixture 审查 100%；本地执行 0%；回归 0%；整体 55%。当前未执行 Go 测试，不标记通过。CI 按用户要求忽略。
