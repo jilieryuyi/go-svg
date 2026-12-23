@@ -2324,3 +2324,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation:** `go test . -run '^TestUseReferencedSVGPreserveAspectRatioViewportMapping$' -count=1 -timeout=60s -v`.
 - **Runtime status:** Pending user execution; no Go test run in this environment.
 - **CI:** Ignored completely.
+
+
+## DEV-336 — Referenced SVG slice overflow 与 use ClipPath 组合
+- **失败：** `TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath`；hidden/visible 两组均未绘制视口内像素 (15,8)，visible 组视口外像素 (15,18) 也缺失。
+- **期望：** hidden 只裁剪 referenced viewport 外内容；visible 允许 slice overflow；两者均继续受 use host ClipPath 限制，(15,22) 必须透明。
+- **检查：** 现有 `engine.go` 包含 slice viewport 映射、overflow clip 合成和 use host ClipPath 处理。当前尚未定位透明输出的唯一根因，不提交猜测性代码改动。
+- **后续：** 同一 `engine_viewport_test.go` 测试组增加/运行无 host ClipPath 的对照，逐层核验 use 实例矩阵、referenced viewport、绘制 surface 和 clip mask；定位后修复并复测原用例。
+- **进度：** 场景复核 100%；根因定位 30%；修复 0%；聚焦测试待执行。
+- **命令：** `go test -run '^TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath$' -count=1 -timeout=60s -v .`
+- **CI：** 完全忽略。
