@@ -2059,3 +2059,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **验证状态：** 用户已在当前修正后分别运行并确认两个定向测试通过：`go test . -run '^TestBackgroundCapturePublishesRotatedPatternInNestedViewBox
  -count=1 -v` 与 `go test . -run '^TestBackgroundImageReadsRotatedPatternInNestedViewBox
  -count=1 -v`。DEV-307 的两条 Background 回归验证完成；这是测试 fixture 语义校正，不增加 SVG 协议覆盖率。未运行全量测试；CI 结果忽略。
+
+### DEV-308 — Sheared Pattern 背景快照采样点校正（2026-12-23）
+
+- 用户报告原样本 `(0,0)` 为 `RGBA(95,0,60,156)`，预期完整覆盖色 `RGBA(128,0,64,192)`。
+- 该点落在 Shear 后 Pattern 标记的抗锯齿边缘；已将正向样本移至内部 `(1,0)`，未改生产代码。
+- 用户本地运行 `go test . -run '^TestBackgroundCapturePublishesShearedPatternInNestedViewBox$' -count=1 -v`，结果 PASS。
+- 这是测试采样点校正，不增加 SVG 协议覆盖率。用户清单按序前 4 项已验证；下一项：`TestBackgroundImageReadsShearedPatternInNestedViewBox`。本会话未运行 Go；CI 忽略。
+
