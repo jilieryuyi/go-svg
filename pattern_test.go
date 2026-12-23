@@ -6518,7 +6518,10 @@ func TestContextualPatternTileIsMemoizedForActiveTarget(t *testing.T) {
 	bounds := floatBounds{minX: 0, minY: 0, maxX: 8, maxY: 4, valid: true}
 	first := pattern.contextualTile(bounds, identity())
 	if first == nil {
-		t.Fatal("contextual tile build failed")
+		t.Fatalf("contextual tile build failed: error=%v errorGeneration=%d failureGeneration=%d viewport=(%g,%g @ %g,%g) usedPixels=%d",
+			budget.patternContextFailureErr, budget.patternContextFailureErrGeneration,
+			budget.patternContextFailureGeneration, budget.viewportWidth, budget.viewportHeight,
+			budget.viewportOriginX, budget.viewportOriginY, budget.usedPixels)
 	}
 	second := pattern.contextualTile(bounds, identity())
 	if second != first {
