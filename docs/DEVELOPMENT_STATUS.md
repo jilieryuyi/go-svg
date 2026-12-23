@@ -2118,3 +2118,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commit:** `fa17718c4e3acf1a124cdf901a3f20066292c368`.
 - **Status:** Code updated; focused test pending user confirmation. Parent-surface preservation and zero temporary-pixel leak assertions remain intact.
 - **CI:** Ignored completely.
+
+## DEV-315 — Fractional ClipPath edge coverage
+- **Issue:** The test asserted binary pixel-center inclusion/exclusion despite the clip rasterizer using 4×4 area coverage.
+- **Analysis:** After the 0.25 viewBox translation, the clip rectangle occupies device bounds [2.25, 3.25) on both axes. The current supersampling algorithm yields 9/16 coverage (alpha 143) for pixel (2,2), and 3/16 (alpha 48) for pixels (3,2) and (2,3).
+- **Change:** Updated the existing `clip_test.go` regression comment and assertions to verify fractional edge antialiasing. Production code unchanged; no new test file.
+- **Commit:** `2962ef691e4b4724f583e0b5ca6bbfd613efb482`.
+- **Status:** Pending user-run focused test; not marked PASS.
+- **CI:** Ignored completely.
