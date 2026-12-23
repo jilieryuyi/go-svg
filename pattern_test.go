@@ -7287,8 +7287,12 @@ func TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry(t
 	cache.buildingDefinitions[pattern.definitionID] = true
 	outerBounds := floatBounds{minX: 0, minY: 0, maxX: 8, maxY: 4, valid: true}
 	nestedBounds := floatBounds{minX: 10, minY: 0, maxX: 14, maxY: 4, valid: true}
+	failureGeneration := budget.patternContextFailureGeneration
 	if tile := pattern.contextualTile(nestedBounds, identity()); tile != nil {
 		t.Fatal("same recursive definition with different target bounds bypassed the cycle guard")
+	}
+	if budget.patternContextFailureGeneration != failureGeneration {
+		t.Fatal("transparent recursive paint sample changed the render-wide failure generation")
 	}
 	if !cache.buildingDefinitions[pattern.definitionID] {
 		t.Fatal("rejected nested lookup cleared the outer invocation's cycle marker")
