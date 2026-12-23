@@ -198,3 +198,14 @@
 - 状态：修复已提交 main；当前环境未运行 Go 测试，目标测试及既有裁剪边缘/普通填充抗锯齿回归仍待实际执行验证。按项目约定不以 CI 结果替代本地验证。
 - 后续验收：运行本测试；复测 `TestClipEdgesStraddlingPixelCentersBySubpixelOffsets`；确认普通 4×4 填充覆盖率、剪切/旋转/非整数变换下裁剪像素中心判定，以及裁剪后未裁剪兄弟元素的独立渲染。
 
+
+
+### 2026-12-23（续）：避免 inline/stylesheet clip-path 在目标离屏层重复应用
+
+- 失败用例：`TestClipPathCascadePrecedenceAndRollback/inline_overrides_stylesheet`。内联 `clip-path: url(#left)` 正确胜出后，最终左右两半却都不可见；同一测试中的 stylesheet、revert、revert-layer 子用例通过。
+- 根因：clip-path 渲染流程先把目标绘制到临时 source layer，再单独绘制 clipPath mask。临时目标 clone 仅删除了 XML presentation attribute 和 inline style 中的 clip-path；当获胜声明来自 stylesheet 时，clone 仍保留相同 ID/DOM 匹配上下文，`styleProperty` 会再次从 stylesheet 计算出 clip-path。目标 source layer 因而被重复裁剪（本例先按 inline 左半裁剪，clone 又按 stylesheet 右半裁剪），交集为空。
+- 修复：在 `svgNode` 增加仅供临时渲染 clone 使用的 `suppressClipPath` 标记；`renderNode` 在该标记生效时跳过 clone 根节点自身的 clip-path 解析。只抑制目标根节点，后代元素仍正常应用各自的 clip-path。
+- 测试组织：复用 `engine_viewport_test.go` 中既有 `TestClipPathCascadePrecedenceAndRollback`，未新增测试文件。
+- 代码提交：`f02f5f9c92acc12eb4c4533c7cab00bb7f9fac96`。
+- 状态：根因定位 100%；代码修改 100%；现有回归覆盖 100%；本执行环境未运行 Go 测试，运行验证 0%，不得标记为通过。按要求忽略 CI 结果。
+- 下一步：运行原始目标测试；随后运行 clip-path 的 presentation attribute / stylesheet / inline / revert / revert-layer、嵌套 clipPath、后代裁剪及 <use> 引用回归。通过后再更新本项验收状态。
