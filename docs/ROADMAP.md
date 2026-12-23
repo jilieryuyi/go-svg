@@ -1,3 +1,9 @@
+## L2546 — Initial Symbol context paint uses the instance viewport CTM (2026-12-23)
+
+- The previous viewport fix only updated inherited `context-fill`/`context-stroke` branches. A first-level `<use>` with a context paint still assigned `useMatrix` in the non-inherited branch, discarding the Symbol's viewBox mapping. Fixed in `engine.go`, commit `4b6a9c350a975bfb9be62ddcfa729443b7c81858`: both initial and inherited context fill/stroke now use `contextUserTransform` for userSpaceOnUse sampling; the objectBoundingBox frame remains separate.
+- The two direct-SVG vs Symbol-use effect parity fixtures also contained an extra nested `<svg width="12" height="4" viewBox="0 0 12 4">` with default overflow clipping, while the direct counterpart had only the outer 8×6 viewport. That added a second, smaller viewport clip only to the `<use>` side, so the fixtures were not equivalent. Set `overflow="visible"` on those inner SVGs in `use_test.go`, commit `c51b90769c8c4636ad2f801040d64e08ad382f2c`; the outer SVG/Symbol viewport remains clipped, and all pixel-by-pixel parity assertions remain intact. This is a fixture semantics correction, not an assertion relaxation.
+- Validation: neither commit has been executed under Go tests in this environment. Verify the three reported tests against latest `main`; do not mark them passed until the command output confirms it.
+
 - **Follow-up correction:** commit `7e1aadd0d1592ff6bec6d01fecea0afdc558cbed` separates the userSpaceOnUse CTM from the objectBoundingBox frame. `contextFrameTransform` remains the pre-viewport geometry-frame transform because `contextBounds` already includes the referenced viewport mapping; `contextUserTransform` adds the viewport mapping exactly once. This avoids accidentally applying the symbol viewBox scale twice to objectBoundingBox paint servers.
 ## L2545 — Context Paint CTM includes referenced symbol viewport mapping (2026-12-23)
 
