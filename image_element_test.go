@@ -939,10 +939,10 @@ func TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio(t *testing.T) {
 			img, release, err := decodeEmbeddedSVGImage(uri, &temporarySurfaceBudget{}, 20, 10)
 			if err != nil { t.Fatalf("decode embedded SVG: %v", err) }
 			defer release()
-			if img.Bounds().Dx() != 1024 || img.Bounds().Dy() != 512 {
-				t.Fatalf("raster bounds = %v, want 1024x512", img.Bounds())
+			if img.Bounds().Dx() != 40 || img.Bounds().Dy() != 20 {
+				t.Fatalf("raster bounds = %v, want 40x20 (2x target-size working raster)", img.Bounds())
 			}
-			if got := color.NRGBAModel.Convert(img.At(16, 256)).(color.NRGBA); got.G < 240 || got.A < 240 {
+			if got := color.NRGBAModel.Convert(img.At(16, 10)).(color.NRGBA); got.G < 240 || got.A < 240 {
 				t.Fatalf("right-side pixel = %#v, want opaque green (document preserveAspectRatio must not letterbox)", got)
 			}
 			pixels := make([]color.NRGBA, 0, img.Bounds().Dx()*img.Bounds().Dy())
