@@ -15058,20 +15058,25 @@ func TestDisplacementMapUsesIndependentSelectedChannelsForAxes(t *testing.T) {
 }
 
 func TestDisplacementMapNegativeScaleReversesDisplacement(t *testing.T) {
-	bounds := image.Rect(0, 0, 3, 1)
+	// Keep the y channel close to its neutral midpoint while placing the
+	// sample away from the source edge. This isolates the negative x scale:
+	// a fully opaque alpha channel is not a neutral displacement channel.
+	bounds := image.Rect(0, 0, 3, 3)
 	source := image.NewRGBA(bounds)
-	for x := 0; x < 3; x++ {
-		source.SetRGBA(x, 0, color.RGBA{R: uint8(x * 80), A: 255})
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: uint8(x * 80), A: 255})
+		}
 	}
 
 	mapImage := image.NewRGBA(bounds)
-	mapImage.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+	mapImage.SetRGBA(1, 1, color.RGBA{R: 255, G: 128, A: 255})
 
 	dst := image.NewRGBA(bounds)
-	displacementMapRGBA(dst, source, mapImage, -2, 0, 3)
+	displacementMapRGBA(dst, source, mapImage, -2, 0, 1)
 
-	if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 0, A: 255}) {
-		t.Fatalf("center pixel with negative scale = %#v, want source pixel at (0,0)", got)
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{R: 0, A: 255}) {
+		t.Fatalf("center pixel with negative scale = %#v, want source pixel at (0,1)", got)
 	}
 }
 
