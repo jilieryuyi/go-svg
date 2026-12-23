@@ -2805,3 +2805,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 静态检查确认直接引用递归分支未修改；缺失、group、nested-use 三种情况由同一 helper 拒绝并走显式错误路径。
 - Go 测试未在当前环境执行；定向测试和 ClipPath use 回归均待验证，不声称通过。CI 忽略。
 - 完成度：根因定位 100%；代码修改 100%；定向测试执行 0%；相关回归 0%；整体 60%。
+
+
+## 2026-12-23 — DEV-380 ClipPath use href 变体预检
+
+- 失败范围：空 SVG href（即使存在有效 xlink:href）、缺失本地目标、外部文档引用、foreign namespace 目标、间接 group 目标均未返回 `ErrUnsupportedElement`；三个合法引用子用例原本通过。
+- 根因：ClipPath 主渲染路径有两处验证。DEV-379 修复了 mask 构建阶段，但 bounds/资源预检阶段仍保留旧回退：非法引用时调用 `renderNodeContent`，因此错误在到达后续校验前就被吞掉。
+- 修复：预检遇到非 display:none 的非法 `use` 子节点时立即返回 `ErrUnsupportedElement`。仍尊重 SVG href 优先于 xlink:href 的属性存在性语义；display:none 子节点不参与剪裁且不触发验证。
+- 修改文件：`engine.go`；未新增测试文件。
+- 生产代码提交：`53b2594978627c79410c255e62659f598bc8fbc0`；计划提交：`140e27c89c91577a0a815c39f128a2922af6eafc`。
+- 静态源码检查完成；Go 定向测试、相关回归和全量测试未执行，不声称通过。
+- 完成度：根因定位 100%；代码修改 100%；测试执行 0%；回归 0%；整体 60%。
