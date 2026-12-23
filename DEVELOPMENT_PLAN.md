@@ -1059,3 +1059,17 @@
 - [ ] 在用户本地同步 main 后重新执行原始目标测试。
 - [ ] 若同步后仍失败，按新的首个编译/运行错误继续定位并修复。
 - 状态：远端代码核对 100%；采样数学推导 100%；本地复现 0%；Go 测试执行 0%；整体 55%。当前环境未运行 Go 测试。按用户要求忽略 CI 结果。
+
+
+### DEV-440 修正 preserveAlpha + bias 测试的过期预期（2026-12-23）
+
+- 用户触发测试：`TestConvolveMatrixPreserveAlphaKeepsCenterAlphaWithBias`。当前用户日志仍在 Go 编译阶段失败，尚未到达该测试断言；其编译错误与 DEV-439 核对的旧工作树版本不一致问题相同。
+- 代码审查发现：该测试原期望 `{74,69,66,128}` 与同一测试文件中已有的 `TestConvolveMatrixBiasScalesWithSourceAlpha`、`TestConvolveMatrixPreserveAlphaUnpremultipliesBeforeConvolution` 所覆盖的 preserveAlpha 语义冲突。现有实现对 preserveAlpha 的处理是：先将预乘颜色反预乘，按 divisor 缩放卷积和，再加 `bias*centerAlpha`，最后按中心 alpha 重新预乘；中心 alpha 原样保留。
+- 对本测试源像素 RGBA=(40,20,10,128)、单元素 kernel=1、divisor=4、bias=0.25：反预乘 RGB 后计算并重新预乘，结果应为 RGBA=(26,21,19,128)。原预期 74/69/66 实际对应另一套 raw-channel + bias*255 计算，与本仓库当前 SVG 1.1 bias*ALPHA 测试约定不兼容。
+- 修改：只修正既有 `filter_test.go` 测试期望及注释，不改变生产算法，不新增测试文件。
+- [x] 对照 preserveAlpha 反预乘/重新预乘实现。
+- [x] 对照现有 bias*ALPHA 与 preserveAlpha 回归用例，确认一致语义。
+- [x] 更新目标测试期望为 RGBA=(26,21,19,128)。
+- [ ] 本地执行该目标测试及 preserveAlpha/bias 邻近测试。
+- [ ] 用户同步最新 main 后确认之前报告的 paint.go/contextualTile 编译错误是否消失。
+- 状态：语义审查 100%；测试预期修正 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。当前未执行 Go 测试，不宣称通过。CI 按用户要求忽略。
