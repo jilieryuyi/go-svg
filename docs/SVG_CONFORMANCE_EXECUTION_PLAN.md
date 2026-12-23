@@ -2404,3 +2404,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] 在可运行 Go 工作区执行 go test . -run '^TestUseContextStrokePatternUserSpaceTileObjectBBoxContent$' -count=1 -v -timeout 2m。
 - [ ] 继续独立定位 Nested Fill Pattern 与 Affine Use；本次修复不代表这两项已解决。
 - Validation: 静态检查 fixture 几何与 objectBoundingBox 映射；本会话没有本地 Go checkout，测试未执行。CI 忽略。
+
+
+## P3 continuation — feTile source-region / phase slice (2026-12-23)
+
+1. Validate partial output clipping without shifting the tile phase (`TestSVGTilePartialOutputRegionKeepsInputTilePhase`).
+2. Validate transparent gaps and negative/non-zero source origins at the `tileFilterSurface` boundary (`TestTileFilterSurfacePreservesTransparentGapsAndPhase`).
+3. Validate that a named result uses its declared subregion as the repeat period (`TestSVGFilterTileUsesTransparentNamedResultDeclaredSubregion`).
+4. Validate built-in BackgroundImage/BackgroundAlpha tile inputs against the full filter region, independently of a narrower preceding CURRENT result.
+5. Only after focused execution, inspect any concrete mismatch and patch the existing `filter_test.go` / production `filter.go` as justified. Keep the tests in the existing Filter group; no one-test files. CI ignored; no acceptance or coverage credit from source inspection alone.
