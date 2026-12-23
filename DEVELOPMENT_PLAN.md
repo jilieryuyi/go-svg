@@ -961,3 +961,18 @@
 - [ ] 本地执行原始目标测试。
 - [ ] 回归 child opacity、Pattern opacity、Gradient stop opacity、嵌套 Pattern opacity 及 tile gap。
 - 状态：根因定位 100%；测试夹具修正 100%；生产代码审查 100%（确认无需改动）；本地执行 0%；相邻回归 0%；整体 60%。当前无法在此环境执行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-424 修复 Contextual Pattern 嵌套循环失败传播与重试（2026-12-23）
+
+- 失败：`TestContextualPatternParentDoesNotPublishAfterNestedCycleFailure` 首次构建遇到子 Pattern 自引用后，父级 tile 未能在修复子定义后正确重试并输出不透明蓝色。
+- 根因：`contextualTile` 的 definition-level cycle guard 检测到当前定义已在 `buildingDefinitions` 中时直接返回 nil，但没有递增 `patternContextFailureGeneration`。外层 tile builder 因而无法通过既有 generation 检查识别嵌套循环失败，可能把不完整的子渲染当成成功结果。
+- 修复：循环 guard 现在调用 `notePatternContextFailure()` 后返回 nil。当前活动依赖链上的每层 builder 都会观察到 generation 变化，返回 `errNestedPatternBuildFailed` 并由 `getOrBuild` 回滚未发布 tile。最外层构建退出后，独立后续构建以新的 generation 开始，不会被旧循环失败污染。
+- 生产代码提交：`0facea169f8b8f1328a2a7265b2c7bad2c0f7565`。
+- 复用现有 `pattern_test.go` 的 parent/child 自引用、缓存回滚、修复定义后同 cache 重试测试；未新增测试文件。
+- [x] 定位 definition-level cycle guard 未通知嵌套 builder 的问题。
+- [x] 让循环失败推进构建失败代数，接入现有嵌套失败回滚路径。
+- [x] 保留失败 tile 不发布、资源回收和同 render cache 重试的既有断言。
+- [ ] 本地执行原始目标测试。
+- [ ] 回归直接自引用、两层/多层循环、失败后独立兄弟 Pattern 构建、失败后修复重试及缓存资源计数。
+- 状态：根因定位 100%；生产修复 100%；既有定向测试覆盖审查 100%；本地执行 0%；相邻回归 0%；整体 60%。当前无法在此环境执行 Go 测试，不标记通过。CI 按用户要求忽略。
