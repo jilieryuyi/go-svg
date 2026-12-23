@@ -7063,7 +7063,7 @@ func TestDrawSVGImageFractionalNestedViewportBudgetWithNonOriginBounds(t *testin
 				"href": embeddedPNG(t),
 			}}
 			nested := &svgNode{name: "svg", attrs: map[string]string{
-				"x": "0.25", "y": "0.5", "width": "4.5", "height": "3.25",
+				"x": "-2.75", "y": "5.5", "width": "4.5", "height": "3.25",
 				"viewBox": "0 0 4.5 3.25", "overflow": "hidden",
 			}, children: []*svgNode{nestedImage}}
 			initialPixels := maxTemporarySurfacePixels - tc.headroom
