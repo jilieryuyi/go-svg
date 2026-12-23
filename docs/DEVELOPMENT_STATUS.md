@@ -3757,3 +3757,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Source commit: `60877461cf480ae626d4a48a5a314139fe4b9308`.
 - Validation: Go tests not executable in this editing session. Diagnosis 100%; implementation 100%; runtime verification 0%; acceptance pending. CI ignored.
 - Next: run the reported test and regress DEV-549 inner-host override, DEV-550 declaration-node var() fallback, nested-instance isolation, and DEV-548 expansion depth.
+
+
+### DEV-552 — Honor non-Gradient targets in the final ID map during Gradient href resolution (2026-12-24)
+
+- Failure: `TestGradientHrefTemplateRespectsFinalShadowingID`. A later ordinary element shadows an earlier Gradient template ID; the derived Gradient incorrectly remained an empty but valid paint server and suppressed the declared red paint fallback.
+- Root cause: collection correctly omitted the shadowed Gradient from the Gradient-node map, but href resolution only treated a failed recursive resolution as invalid when that map contained the ID. A final ID target of a non-Gradient element was therefore mistaken for an absent/inheritable template.
+- Fix on `main`: before recursive href resolution, consult the final document ID map. If the ID exists and its final target is neither `linearGradient` nor `radialGradient`, reject the href-derived Gradient. Cross-type Gradient inheritance remains supported.
+- Tests remain grouped in `gradient_test.go`; no new file.
+- Source commit: `ab0ceb298f0074a81cf8b78c73b2b19043efb169`.
+- Validation: Go tests not run in this editing session; runtime verification 0%, acceptance pending. CI ignored.
+- Regression commands should include the reported shadowing test, cross-type duplicate-ID inheritance, and nested-SVG final-ID shadowing.
