@@ -16460,7 +16460,7 @@ func TestDisplacementMapLinearRGBConversionChangesColorSelectorsButPreservesAlph
 
 	mapImage := image.NewRGBA(bounds)
 	for x := bounds.Min.X; x < bounds.Max.X; x++ {
-		mapImage.SetRGBA(x, 0, color.RGBA{R: 128, A: 128})
+		mapImage.SetRGBA(x, 0, color.RGBA{R: 64, A: 128})
 	}
 	linearMap := image.NewRGBA(bounds)
 	convertFilterSurfaceColorSpace(linearMap, mapImage, true)
