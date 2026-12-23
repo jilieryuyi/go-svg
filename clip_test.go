@@ -3658,7 +3658,7 @@ func TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances(t *testing.T) {
 				</g>
 			</defs>
 			<use href="#split-composition-group" transform="` + outerTransform + `"/>
-			<rect x="30" y="2" width="4" height="4" fill="green"
+			<rect x="20" y="2" width="4" height="4" fill="green"
 				clip-path="url(#split-composition-clip)"/>
 		</svg>`
 		root, err := parseSVG(strings.NewReader(src))
@@ -3729,7 +3729,7 @@ func TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances(t *testing.T) {
 	if !controlDiffers {
 		t.Fatal("non-equivalent inner-use transform order did not change rendered output")
 	}
-	green := color.NRGBAModel.Convert(outerOnly.At(31, 3)).(color.NRGBA)
+	green := color.NRGBAModel.Convert(outerOnly.At(21, 3)).(color.NRGBA)
 	if green.G < 120 || green.R > 30 || green.B > 30 || green.A < 240 {
 		t.Fatalf("later independent clipped sibling = %#v, want opaque green", green)
 	}
