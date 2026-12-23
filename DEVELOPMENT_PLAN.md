@@ -1328,3 +1328,17 @@
 - [ ] 回归 slice source crop、none meet/slice equivalence、nine alignments matrix，以及 DEV-464 三项 preserveAspectRatio 测试。
 - 状态：根因确认 100%；相关 fixture 修正已提交；Go 测试执行 0%；回归 0%；整体约 65%。当前环境无法执行 Go 测试，未宣称通过。CI 结果按用户要求忽略。
 - 下一步：运行本轮涉及的 preserveAspectRatio 测试组；随后系统性检查 image_element_test.go 中直接构造且依赖 geometry 属性的 image 节点，统一保证测试夹具符合真实 DOM 元素语义。
+
+
+### DEV-466 补齐 image 测试节点的 SVG namespace（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImagePreserveAspectRatioSliceCropsSourceCenter` 的左端采样变成纯红，右端透明。
+- DEV-465 只补了 `name: "image"`，但仍缺 `namespaceURI: svgNamespaceURI`。`svgGeometryProperty` 通过 `isSVGElementNode` 验证节点属于 SVG namespace；namespace 为空时，width/height 仍被拒绝，故实际绘制仍按源 PNG 的 intrinsic 2×2 尺寸处理。DEV-464/465 的先前根因分析不完整，本项更正该结论。
+- 已在现有 `image_element_test.go` 的七组 preserveAspectRatio 直接节点 fixture 中补齐 SVG namespace：slice center crop/viewport cover、none equivalence、九种对齐矩阵、horizontal alignment、none stretch、vertical alignment。
+- [x] 追踪 `svgGeometryProperty` → `svgGeometryCSSPropertyApplies` / `svgGeometryPresentationAttributeApplies` → `isSVGElementNode`，确认 namespace 检查。
+- [x] 补齐七组 fixture 的 SVG namespace。
+- [ ] 执行 slice center crop 与 viewport cover 两项测试。
+- [ ] 回归 none equivalence、九种对齐矩阵、horizontal/vertical alignment 和 none stretch。
+- [ ] 审查 image_element_test.go 中其余直接 image fixture 的 namespace，区分只测输入校验/错误路径与真正依赖几何属性的测试。
+- 状态：根因确认 100%；fixture 修正已提交；测试执行 0%；回归 0%。当前环境无法执行 Go 测试，不宣称通过。CI 状态不作为开发阻塞条件。
+- 下一步：优先运行本轮 preserveAspectRatio 回归，再系统审查 image fixture 的 namespace 一致性。
