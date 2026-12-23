@@ -5293,3 +5293,14 @@ CI is fully ignored and is not a validation gate.
 - **Commit:** `9371d313f3536aa50aae0268e731376cbf42bd96`.
 - **Acceptance:** focused octagon intersection and polygon clipping regressions pending local execution. CI ignored.
 - **Progress:** geometry diagnosis 100%; fixture correction 100%; local verification 0%.
+
+
+
+## DEV-514 — Selected-font x-height clip test fixture (2026-12-24)
+
+- **Failure:** `TestForeignObjectClipUsesSelectedFontXHeight` rejected its node as non-SVG.
+- **Root cause:** the hand-built `foreignObject` test node omitted `namespaceURI: svgNamespaceURI`, which is required by the production geometry contract.
+- **Change:** add the SVG namespace to the fixture; preserve the 4-vertex clip and 49.6 x-height assertions. No production code change.
+- **Commit:** `b5b95e36d323c3fe766507e710bcb4ae1e32c70c`.
+- **Acceptance:** focused test and adjacent selected-font x-height regressions pending local execution. CI ignored.
+- **Progress:** diagnosis 100%; fixture correction 100%; local verification 0%.
