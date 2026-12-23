@@ -3135,3 +3135,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 测试夹具提交：`1bbf90a3f0b966902dade144975834ba3e3fcd4b`。
 - 目标测试及相邻回归尚未执行；当前环境没有 Go 测试执行能力，不宣称通过。CI 忽略。
 - 状态：根因定位及夹具修改完成；目标测试 0%；相邻回归 0%；整体约 65%。
+
+
+## DEV-465 — Correct slice and alignment image fixtures
+
+- `TestDrawSVGImagePreserveAspectRatioSliceCoversViewport` 的透明像素来自测试节点缺少 `name: "image"`，使 width/height geometry attributes 被宿主适用性检查忽略，viewport 使用源图 intrinsic 2×2 而非目标 4×2。
+- 在现有 `image_element_test.go` 为 slice cover、slice center crop、none ignores meet/slice、nine alignments meet/slice 四组 fixture 补齐 image 宿主名。无生产代码修改、无新增测试文件。
+- 测试修正提交：`11fa3cc35e5ce3cb77d6b744e04b47b5e823e667`。
+- 目标测试及相邻回归尚未执行；当前环境无 Go 测试执行能力，不宣称通过。CI 忽略。
+- 状态：根因及修正完成；测试执行与回归待完成；整体约 65%。
