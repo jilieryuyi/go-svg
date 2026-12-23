@@ -11007,7 +11007,8 @@ func TestComputedMarkerPropertyCSSWideKeywords(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			parent := &svgNode{name: "g", attrs: map[string]string{"style": "marker-end: " + tt.inherited}}
 			node := &svgNode{name: "path", parent: parent, attrs: map[string]string{"style": tt.declaration}}
-			if got := computedMarkerProperty(node, "marker-end", "none", nil); got != tt.want {
+			inherited := computedMarkerProperty(parent, "marker-end", "none", nil)
+			if got := computedMarkerProperty(node, "marker-end", inherited, nil); got != tt.want {
 				t.Fatalf("computed marker-end = %q, want %q", got, tt.want)
 			}
 		})
@@ -11027,10 +11028,15 @@ func TestComputedMarkerShorthandCSSWideKeywordsApplyToAllLonghands(t *testing.T)
 			if keyword == "inherit" || keyword == "unset" || keyword == "revert-layer" {
 				want = []string{"url(#start)", "url(#mid)", "url(#end)"}
 			}
+			inherited := []string{
+				computedMarkerProperty(parent, "marker-start", "none", nil),
+				computedMarkerProperty(parent, "marker-mid", "none", nil),
+				computedMarkerProperty(parent, "marker-end", "none", nil),
+			}
 			got := []string{
-				computedMarkerProperty(node, "marker-start", "none", nil),
-				computedMarkerProperty(node, "marker-mid", "none", nil),
-				computedMarkerProperty(node, "marker-end", "none", nil),
+				computedMarkerProperty(node, "marker-start", inherited[0], nil),
+				computedMarkerProperty(node, "marker-mid", inherited[1], nil),
+				computedMarkerProperty(node, "marker-end", inherited[2], nil),
 			}
 			for i := range want {
 				if got[i] != want[i] {
