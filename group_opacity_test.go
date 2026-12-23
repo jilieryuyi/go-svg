@@ -360,7 +360,7 @@ func TestSwitchFallsBackWhenNoSystemLanguageMatches(t *testing.T) {
 func TestConditionalProcessingAppliesOutsideSwitch(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
 		<rect systemLanguage="fr" width="10" height="10" fill="red"/>
-		<g systemLanguage="zh-Hans"><rect x="10" width="10" height="10" fill="blue"/></g>
+		<g systemLanguage="zh-Hans-CN"><rect x="10" width="10" height="10" fill="blue"/></g>
 	</svg>`)
 	img, err := Render(src, Options{Width: 20, Height: 10, Languages: []string{"zh-Hans-CN"}})
 	if err != nil { t.Fatalf("Render() error = %v", err) }
