@@ -2533,6 +2533,12 @@ type svgStyle struct {
 	// content is rasterized in a separate tile coordinate system.
 	paintUserTransform matrix
 	paintUserTransformSet bool
+	// paintUserSampleTransform maps off-screen Pattern tile pixels back into
+	// the referencing document's device space. User-space and contextual paints
+	// consume device-space sample points together with their own user-to-device
+	// CTM; geometry rasterization itself remains in tile pixel coordinates.
+	paintUserSampleTransform matrix
+	paintUserSampleTransformSet bool
 	strokePaintContext bool
 	strokePaintBounds floatBounds
 	strokePaintTransform matrix
@@ -9355,7 +9361,16 @@ func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col colo
 
 func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, paint svgPaint, bounds floatBounds, opacity,width float64, style svgStyle, m matrix) {
 	if paint==nil || width<=0 || len(pts)==0 || (len(pts)<2 && !closed) { return }
-	sample:=func(x,y float64) color.Color { return withOpacity(paint.colorAt(x,y,bounds,m),opacity) }
+	sample:=func(x,y float64) color.Color {
+		if style.paintUserSampleTransformSet && svgPaintNeedsDeviceSampleCoordinates(paint) {
+			x, y = style.paintUserSampleTransform.point(x, y)
+		}
+		paintTransform := m
+		if style.paintUserTransformSet && svgPaintUsesUserSpace(paint) {
+			paintTransform = style.paintUserTransform
+		}
+		return withOpacity(paint.colorAt(x,y,bounds,paintTransform),opacity)
+	}
 	if style.nonScalingStroke {
 		hostPoints:=transformFloatPoints(pts,m)
 		hostStyle:=style
@@ -9749,10 +9764,14 @@ func fillShape(dst *image.RGBA, paths [][]pathPoint, s svgStyle, m matrix, gradi
 	if s.paintUserTransformSet && svgPaintUsesUserSpace(paint) {
 		sampleTransform = s.paintUserTransform
 	}
+	sampleInDeviceSpace := s.paintUserSampleTransformSet && svgPaintNeedsDeviceSampleCoordinates(paint)
 	opacity := s.opacity * s.fillOpacity
 	var failureGeneration uint64
 	if budget != nil { failureGeneration = budget.patternContextFailureGeneration }
 	return rasterizeFloatPaintWithError(dst, mapped, s.fillRule, func(x, y float64) (color.Color, error) {
+		if sampleInDeviceSpace {
+			x, y = s.paintUserSampleTransform.point(x, y)
+		}
 		c := paint.colorAt(x, y, bounds, sampleTransform)
 		if budget != nil && budget.patternContextFailureGeneration != failureGeneration &&
 			budget.patternContextFailureErr != nil && budget.patternContextFailureErrGeneration > failureGeneration {
