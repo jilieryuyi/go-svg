@@ -6240,8 +6240,8 @@ func cssRuleBlockBoundsWithinBudget(raw string, budget *int) (int, int, bool) {
 }
 
 // parseCSSLayerName decodes the supported CSS layer-name grammar.
-// Escaped dots remain inside one identifier segment; appendCSSLayerPath uses
-// length-prefixed segments so they cannot alias nested-layer separators.
+// Escaped dots remain inside one identifier segment; appendCSSLayerPath
+// escapes them in the canonical path so they cannot alias nested-layer separators.
 func parseCSSLayerName(raw string) ([]string, bool) {
 	budget := maxCSSHasTraversalNodes
 	return parseCSSLayerNameWithinBudget(raw, &budget)
