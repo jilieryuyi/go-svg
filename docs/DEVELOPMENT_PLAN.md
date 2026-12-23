@@ -4614,3 +4614,12 @@ CI is fully ignored and is not a validation gate.
 - **测试：** 复用 `color_test.go` 的现有回归测试，无新增测试文件。
 - **提交：** `5732b28a262d1d6fc969ddb6461559de1abef2fb`。
 - **验证：** 本轮未执行 Go 测试；CI 忽略。定位 100%，实现 100%，本地测试 0%，整体 75%。
+
+
+## DEV-344 — 显式比较重要声明的层级桶
+
+- **问题：** `TestCSSLayerCascadeImportantAndUnlayeredPrecedence` 中最早命名层的重要声明未能胜过未分层行内重要声明。
+- **修复：** 比较重要声明时先显式区分命名层与未分层桶；命名层胜过未分层桶；两个命名层再按反转后的层级 rank 比较。层级桶相同后才比较行内优先级和 specificity，避免把“未分层”和“行内”混成一个数值哨兵。
+- **测试：** 复用 `gradient_test.go` 中现有级联回归测试，无新增测试文件。
+- **提交：** `0b22cbf36793ed102ecb37835648fe62c99a4b4d`。
+- **验证：** 本轮未执行 Go 测试；CI 忽略。诊断 100%，实现 100%，本地测试 0%，整体 75%。
