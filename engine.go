@@ -6208,6 +6208,12 @@ func cssQualifiedNameEndWithinBudget(s string, start int, budget *int) (string, 
 	if *budget <= 0 { return "", start, false }
 	*budget--
 	localStart := end + 1
+	// Matcher callers may also supply the canonical qualified-name form
+	// emitted by this helper: {namespace}\x00local. Accept that internal
+	// separator as well as the source selector form {namespace}local.
+	if localStart < len(s) && s[localStart] == '\x00' {
+		localStart++
+	}
 	if localStart < len(s) && s[localStart] == '*' {
 		if *budget <= 0 { return "", start, false }
 		*budget--
