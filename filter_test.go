@@ -1712,8 +1712,8 @@ func TestConvolveMatrixEdgeModesAtNonZeroBounds(t *testing.T) {
 			// pixels right of the output and beyond the right image edge.
 			convolveMatrixRGBA(dst, src, []float64{1, 0, 0}, 3, 1, 1, 0, 0, 0, tc.mode, false)
 			got := dst.RGBAAt(bounds.Max.X-1, bounds.Min.Y)
-			if got.R != tc.want || got.A != tc.want {
-				t.Fatalf("edgeMode %q result = %#v, want channel %d", tc.mode, got, tc.want)
+			if got.R != tc.want || got.G != tc.want || got.B != tc.want || got.A != 255 {
+				t.Fatalf("edgeMode %q result = %#v, want RGB channels %d and alpha 255", tc.mode, got, tc.want)
 			}
 		})
 	}
