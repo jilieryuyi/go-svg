@@ -3424,3 +3424,16 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **验证：** 尚未在本环境运行 Go 测试；目标用例及相邻 forced-break 测试待本地执行。CI 忽略。
 - **状态：** 根因分析 100%；测试断言修正 100%；本地验证 0%。
 - **下一步：** 运行目标测试和 leading/consecutive empty lines、br 自身 line-height、嵌套 inline break 回归。
+
+
+
+## DEV-511 — 修正 leading/consecutive XHTML br 测试层级（2026-12-24）
+
+- **失败用例：** `TestForeignObjectBreakElementPreservesLeadingAndConsecutiveEmptyLines`。
+- **现象：** 测试读取 `box.lines`，得到合成 `foreign-root` 容器的默认空行，而不是 XHTML `div` 的真实换行结果。
+- **根因：** `buildForeignLayoutTree` 将 foreignObject 内容包装在合成根节点中；块级 XHTML `div` 布局后作为 `box.children[0]`，它的行列表位于 `box.children[0].lines`。同模块的相邻 forced-break 测试已按此层级检查。
+- **修正：** 测试先断言唯一 XHTML 子盒存在，再检查其三行内容 `["", "", "A"]`。生产布局逻辑未改动。
+- **代码提交：** `ffb7d8ad5687571ef6ad8239cac4ba02dbad25a6`。
+- **验证：** 尚未执行本地 Go 测试；目标用例及相邻 br 回归待运行。CI 忽略。
+- **状态：** 根因分析 100%；测试修正 100%；本地验证 0%。
+- **下一步：** 验证 leading/consecutive、nested/trailing、display:none 和 br 自身 line-height 的组合行为。
