@@ -548,7 +548,7 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		}
 		lambda = math.Min(1, lambda)
 		factor := math.Sqrt(math.Max(0, (1-lambda)*(1+lambda)))
-		centerX, centerY := uy*factor, -ux*factor
+		centerX, centerY := (uy/lambda)*factor, -(ux/lambda)*factor
 		if largeArc == sweep {
 			centerX, centerY = -centerX, -centerY
 		}
