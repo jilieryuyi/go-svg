@@ -4135,3 +4135,19 @@ CI is fully ignored and is not a validation gate.
 - **验收命令（当前）：** `go test -run '^TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions$' -count=1 -timeout=60s -v .`。
 - **完成度：** 失败族归类 100%；相关代码路径审计 65%；根因确认 0%；生产修复 0%；整体 25%。
 - **CI：** 忽略。
+
+### DEV-346：嵌套 `<use>` 引用 SVG viewport 偏移与裁剪交集
+
+- **状态：** 用户提供三条全量测试失败摘要；已确认属于同一类嵌套 SVG viewport / clip 交互，根因待单测隔离。
+- **失败用例：**
+  - `TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping`
+  - `TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection`
+  - `TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection`
+- **共同结构：** `<use>` 引用带有自身 `x/y/width/height/viewBox` 的 `<svg>`，且同时存在宿主 clipPath；部分用例还包含中间 `<g>/<use>`、负 viewport 偏移、`overflow:visible/hidden` 和目标内部 clipPath。
+- **失败特征：** 有的像素应绘制却透明，有的像素应被裁剪却仍绘制，说明不能只调整整体平移量；需要确认 viewport 映射和隐式 viewport clip 是否被漏用、重复使用，或与 host clip 采用了不同坐标空间。
+- **已审计：** `renderNode` 的 nested-svg clip compositor 将物理 viewport clip 放在 containing coordinate system；`renderNodeContent` 将 x/y 与 viewBox mapping 组合进内容 CTM；`use` 分支克隆被引用 svg 并在实例渲染时恢复父 viewport scope。当前证据尚不足以指出首次偏差位置。
+- **下一步：** 先单独运行第二个用例（正向偏移、overflow visible/hidden 两支并排比较），确定隐式 viewport clip 与 host clip 的交集是否出错；再依据像素差异决定是否需要检查 use 实例 viewport scope 或 compositor 的坐标逆变换。暂不修改生产逻辑。
+- **测试组织：** 继续复用 `use_test.go`，不新建文件。
+- **验收命令（当前）：** `go test -run '^TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection$' -count=1 -timeout=60s -v .`。
+- **完成度：** 失败族归类 100%；测试结构与参考渲染语义审计 75%；根因确认 0%；生产修复 0%；整体 30%。
+- **CI：** 忽略。
