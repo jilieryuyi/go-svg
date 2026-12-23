@@ -1145,3 +1145,18 @@
 - [x] 将问题归类为本地源码与远端 main 不一致。
 - [ ] 将本地工作树同步到最新 main 后重跑 `TestConvolveMatrixWrapsBothAxesWithNonZeroBounds`。
 - 状态：远端签名核查 100%；调用兼容性核查 100%；本地差异确认 50%（尚未取得本地文件）；本地测试 0%；整体 50%。CI 按用户要求忽略。
+
+
+### DEV-446 核查零和 kernel 的默认 divisor 失败（2026-12-23）
+
+- 用户本地 `TestConvolveMatrixZeroSumKernelDefaultsDivisorToOne` 运行失败，报告省略 divisor 时实际值为 0、期望为 1。
+- 核对当前远端 `main` 的同名测试：输入为 `order="2" kernelMatrix="1 -1"`，系数和为 0。
+- 当前远端 `filter.go` 的 `parseConvolveMatrix` 明确在解析 divisor 后执行 `if divisorValue == 0 { divisorValue = 1 }`，因此省略 divisor 且 kernel 系数和为零时应返回 1；Filter Effects Level 1 下显式 divisor=0 且零和 kernel 的分支也会先取 sum=0，再由同一默认逻辑归一为 1。SVG 1.1 显式 divisor=0 则按规范报错。
+- 远端源码逻辑与用户日志中的实际值 0 不相容；更可能是本地 `filter.go` 版本未同步到当前 main，或本地有未提交修改。当前远端同名测试断言仍为 1，与实现一致。
+- 本轮不修改远端生产代码或测试断言，避免对已正确的默认逻辑做重复/错误修补。
+- [x] 核对远端同名测试输入及期望。
+- [x] 核对 kernel 系数和为零的默认 divisor 路径。
+- [x] 核对显式零 divisor 的 SVG 1.1 / SVG 2 分支。
+- [ ] 获取用户本地 `filter.go` 对应片段或同步最新 main 后重跑目标测试。
+- [ ] 在同步后的工作树验证默认 divisor 与显式零 divisor 两个分支。
+- 状态：远端实现路径审查 100%；规范分支审查 100%；本地版本差异确认 50%（尚未取得本地文件）；本地 Go 测试 0%；整体 50%。CI 按用户要求忽略。
