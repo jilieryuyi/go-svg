@@ -2195,3 +2195,16 @@
 - [ ] 修复共同绘制/提交故障，保持视口内绘制与视口外透明两项语义。
 - [ ] 执行本测试及 DEV-533/534 的 nested SVG transform/clip 回归。
 - 状态：源代码路径审查完成；精确根因未确认；生产代码未修改；Go 测试未执行。CI 结果忽略。
+
+
+#### DEV-537 追加诊断（2026-12-24）
+
+- 已读取完整失败 fixture：foreignObject 位于 (1,1)，nested SVG viewport 为 x=2、y=1、width=8、height=4，viewBox 为 (10,20,4,4)，矩形正好覆盖 viewBox。
+- 期望的 device-space viewport 为 [3,11]×[2,6]。三种 preserveAspectRatio 的理论矩形覆盖：
+  - `meet`：scale=1，水平留白 2，矩形落在 [5,9]×[2,6]；测试点 (6,3) 在内部。
+  - `slice`：scale=2，垂直裁切 2，矩形映射为 [3,11]×[0,8]，再裁到 viewport；测试点 (4,3) 在内部。
+  - `none`：scaleX=2、scaleY=1，矩形映射为 [3,11]×[2,6]；测试点 (4,3) 在内部。
+- 因此 fixture 的点位与 preserveAspectRatio 映射计算自洽；共同故障仍位于内容生成或其提交阶段，不能归咎于测试采样点落在 viewBox 空白区域。
+- 重新核对 delegate：flow box 的 x/y=0；delegate 的外层 transform 含 foreignObject (1,1)；nested SVG 自身的 x/y=2,1 仅由 `nestedSVGViewportMatrixWithParentOrigin` 应用一次；nested viewport compositor 使用未乘 viewBox mapping 的物理 viewport transform 做裁剪。
+- [x] 计算三种模式的独立映射与测试像素位置，排除点位错误。
+- [ ] 在可执行 Go 环境下分别检查 renderNodeContent 输出 stage 的像素，以及 compositeNestedSVGViewport 前后像素；当前 GitHub 文件接口不能执行 Go 测试或注入运行时观测。
