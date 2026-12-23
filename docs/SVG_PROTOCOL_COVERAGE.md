@@ -17654,3 +17654,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Fixed parsing of percentage coordinates when `patternUnits="objectBoundingBox"`: percentages now resolve to normalized fractions instead of being rejected. This restores valid Pattern definitions such as `width="50%" height="100%"` and addresses a concrete source of empty contextual tiles.
 - The related parser and integration tests are present, but runtime validation remains pending. Do not mark the Paint Servers coverage item complete until the targeted and full test suites pass.
 - Nested Use + PatternTransform transform composition remains an open conformance issue; no coverage credit added.
+
+
+## DEV-302 — Context Stroke test coverage correction
+
+- Corrected the rotated Context Stroke test fixture so the asserted pixel is fully covered by the stroke (stroke-width 2 rather than 1 at the x=8 centerline). This prevents geometric half-pixel coverage from being misclassified as a Pattern opacity failure.
+- This is a test geometry correction, not a renderer conformance fix. ObjectBoundingBox Pattern mixed-unit content and Nested Use PatternTransform composition remain open; no SVG protocol coverage increase is claimed pending executable tests.
