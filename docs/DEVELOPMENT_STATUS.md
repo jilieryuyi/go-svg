@@ -2838,3 +2838,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 生产代码提交：`98760420749da58e01c43b6dc07d600991aa7d52`；计划提交：`03d0bc1306c448a59dc1080873e8f99ebcedc55e`。
 - 静态源码检查完成；定向测试、嵌套继承回归及全量测试未执行，不声称通过。
 - 完成度：根因定位 100%；代码修改 100%；测试执行 0%；回归 0%；整体 60%。
+
+
+## 2026-12-23 — DEV-383 closepath 后平滑曲线测试预期校正
+
+- 失败表现：`TestClosePathResetsSmoothCurveReflectionState` 比较 `Z S...` 与显式 cubic 时，第二子路径几何不一致。
+- 源码核对：`parsePathWithTolerance` 在 `Z` 后已将当前位置恢复为子路径起点，并清除 `lastWasC/lastWasQ`；`S` 在没有兼容前序 cubic 时将第一个控制点设为当前点。这符合 SVG smooth cubic 命令规则。
+- 测试预期错误：原显式 cubic 对照分别使用了 `C10 0 ...` / `C20 0 ...`，其首控制点并非 closepath 后的当前点。已改为 `C0 0 ...`。
+- 修改文件：`path_parser_test.go`；未修改生产解析器。
+- 测试提交：`6cc7026b5ceef23c1d4a6aa2ae0a8f55ae4f1c9d`；计划提交：`5108c12db45d3988ba99d293611fe28eef5941f5`。
+- 静态源码检查完成；定向测试、曲线回归及全量测试未执行。
+- 完成度：语义核对 100%；测试预期修正 100%；测试执行 0%；整体 60%。
