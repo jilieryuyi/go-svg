@@ -4914,3 +4914,11 @@ CI is fully ignored and is not a validation gate.
 - 已修正既有 filter_test.go 断言，分别检查 RGB 三通道等于 tc.want、Alpha 等于 255。生产算法未修改。
 - 提交：计划 ce1c88bd72099f5c11d519d59f5c7331283e9d75；测试 ec6602f1aa7011a3196e16dae675dbf4e2fdcf37。
 - 当前：坐标核对 100%；根因 100%；断言修正 100%；本地测试 0%；相邻回归 0%；整体 65%。
+
+### DEV-436：ConvolveMatrix edgeMode × preserveAlpha 测试语义（2026-12-23）
+
+- 用户提供的本地构建日志包含 paint.go / contextualTile 与当前 main 不一致的错误；当前 main 的 paint.go 已声明 bounds，contextualTile 为可选样式参数，background_test.go 调用均传 nil。该日志未能运行目标测试。
+- 进一步静态审查目标测试发现其原断言错误地要求 preserveAlpha 的 RGB 与普通卷积一致。preserveAlpha 会先将每个采样颜色反预乘，再按中心像素 Alpha 重新预乘，因此边界模式决定采样集合、中心 Alpha 决定输出 Alpha，RGB 不保证等于普通卷积。
+- 已将测试改为明确检查 duplicate、wrap、none 三种模式的 preserveAlpha RGBA 结果，覆盖不同 Alpha 的像素以及 none 丢弃越界样本的行为。未改生产算法，沿用 filter_test.go，不新增文件。
+- 验收：目标测试；并回归 DEV-435 非零 bounds edgeMode 测试及 preserveAlpha 基础测试。当前环境未运行 Go 测试。
+- 进度：源码版本核对 100%；测试语义核对 100%；期望值推导 100%；测试修正 100%；Go 测试 0%；整体 65%。
