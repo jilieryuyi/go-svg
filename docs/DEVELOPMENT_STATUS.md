@@ -2898,3 +2898,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 进度：根因定位 100%；实现 100%；本地测试 0%；透明/opacity/clip/坐标边界验证 0%；整体 50%。未声称通过，CI 忽略。
 
 - 实现边界补充：基线恢复已放在 clip 分支判定之后，对所有无显式 clip 的 Marker 合成分支生效（含默认 overflow:auto/visible）；显式 clip 分支暂未纳入该处理，继续列为边界待验证。
+
+
+## DEV-388 — Negative Rect error propagation in Background sibling capture
+
+- 失败：`TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails`。后续负宽 Rect 被静默跳过，`renderNodeWithBackgroundCapture` 收到 nil，无法验证失败 sibling 的原子回滚。
+- `engine.go` `rect` 分支将 `w < 0 || h < 0` 从 `break` 改为返回 `negative rectangle dimensions`。零尺寸仍然不绘制。
+- 提交：`3632d84068ce405ad18c512cd9861d5b16619838`。
+- 本地 Go 测试未执行；待验证父 Background surface、generation、可见 dst、临时像素预算及 release 回调均在后续 sibling 失败时保持正确。
+- 进度：根因 100%；修复 100%；本地测试 0%；回归 0%；整体 50%。CI 忽略。
