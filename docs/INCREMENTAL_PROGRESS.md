@@ -1,3 +1,12 @@
+## L2567 — Cross-stylesheet CSS layer-order regression (2026-12-23)
+
+- Reported map keys were canonical identities (`4:base`, `5:theme`, `7:overlay`); assigned ranks were already the expected `0/1/2`.
+- The test incorrectly treated internal canonical key spelling as public behavior.
+- Updated `TestCSSLayerOrderContinuesAcrossStyleElements` in `gradient_test.go` to assert rank by selector, stable identity for the repeated `base` layer across style elements, and distinct identities for `theme` / `overlay`.
+- Test-only commit: `70cac2f8a724dcfb68d3c8d62107ebedc124deee`. No production parser change.
+- **Next command:** `go test -run '^TestCSSLayerOrderContinuesAcrossStyleElements$' -count=1 -timeout=60s -v .`.
+- **Status:** assertion corrected; runtime verification pending. No pass claimed. CI ignored.
+
 ## L2566 — CSS layer comment-prelude fixture correction (2026-12-23)
 
 - Failure was caused by invalid test declarations `x: 17` and `x: 27`: nonzero unitless CSS geometry lengths are rejected before cascade. This was not evidence of a parser defect.
