@@ -7183,6 +7183,19 @@ func stylesheetPropertyExcludingLayers(n *svgNode, key string, excludedLayers ma
  return winner.value, true, winner.important, winner.ids, winner.classes, winner.types, winner.ruleOrder, winner.layerRank
 }
 
+func stylesheetPropertyExcludingLayerImportance(n *svgNode, key, excludedLayer string, important bool) (string, bool, bool, int, int, int, int, int) {
+ candidates := cssCascadeCandidates(n,key)
+ kept := candidates[:0]
+ for _, candidate := range candidates {
+  if candidate.inline || candidate.layer == excludedLayer && candidate.important == important { continue }
+  if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key,candidate.value,false) { continue }
+  kept = append(kept,candidate)
+ }
+ winner,ok := resolveCSSCascadeCandidates(kept,func(value string)(string,bool){ return value,true })
+ if !ok { return "",false,false,-1,-1,-1,-1,-1 }
+ return winner.value,true,winner.important,winner.ids,winner.classes,winner.types,winner.ruleOrder,winner.layerRank
+}
+
 // svgGeometryPresentationAttributeApplies enforces the SVG 2 §6.6
 // element matrix for geometry attributes. CSS declarations remain independent
 // of this XML-attribute eligibility check.
@@ -7632,7 +7645,7 @@ case "path-length":
    // otherwise a normal unlayered rule incorrectly masks the preceding
    // named layer. Keep named layers eligible and preserve presentation
    // attributes as the lower-priority fallback when no layer remains.
-   layered,ok,_,_,_,_,_,_:=stylesheetPropertyExcludingLayers(n,key,map[string]bool{"":true})
+   layered,ok,_,_,_,_,_,_:=stylesheetPropertyExcludingLayerImportance(n,key,"",inlineImportant)
    if ok {
     if strings.EqualFold(strings.TrimSpace(layered),"revert") { return "",false }
     return resolveCSSWideInheritance(layered,true)
