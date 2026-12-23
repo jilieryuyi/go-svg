@@ -3426,3 +3426,15 @@ CI is fully ignored and is not a validation gate.
 - **本轮变更：** 不修改生产逻辑和测试断言；仅记录复报与新的执行阻塞。CI 忽略，未查询 CI。
 - **下一步：** 在可访问仓库且能执行 Go 的工作区运行 `TestNonCommutingAffineUseIsolatesNestedSVGEffects`，保留完整日志；Pattern 两项在聚焦测试中临时输出 `bounds`、`m`、Pattern `base`、tile raster transform、`paintUserTransform`、`pixelToTile` 与最终 `lx/ly/px/py`。定位首个不一致后再修复对应生产函数，测试继续归并在 `use_test.go`。
 - **状态：** 三项回归仍未修复；待运行时诊断。SVG 协议 100% 覆盖目标持续推进。
+
+
+### DEV-284：Context Pattern tile 几何映射复核（2026-12-23）
+
+- **复核范围：** `pattern.go` 的 `contentTransformForTile`、`contentUserTransformForTile`、`contextualTile`、`sampleWithBounds`；`engine.go` 的 `fillShape`、`affineStrokePaintPolygon`、嵌套 `use` context frame 传播。
+- **确认的坐标链：** tile 子元素几何由 `pixelMapping × inverseTileUnits × contentUnits` 映射到 tile raster；context user-space paint 的采样则通过 `paintUserSampleTransform` 从 tile pixel 还原到引用元素 device frame。二者职责不同。
+- **关键分支：** `patternUnits=userSpaceOnUse + patternContentUnits=objectBoundingBox + no viewBox` 会将 nested user-space paint 的采样恢复路径改为 `paintUserTransform × pixelToTile`，不再使用 `inverseRasterTransform`。这与 Stroke 失败用例的几何绘制分支吻合，但仅凭像素差异还不能证明是 tile geometry 或 sample coordinate 错误。
+- **Fill 复合变换：** `fillShape` 在 contextual paint 下先对输出像素应用 `paintUserSampleTransform`，再以 `paintUserTransform` 作为 user-space paint CTM；嵌套 use 又单独推进 `contextFillUserTransform`。需要 runtime 数值确认 outer use transform、inner use transform 与 Pattern transform 的乘法顺序。
+- **Affine：** `renderNodeContent` 对 nested SVG 同时推进 geometry CTM 和 `paintUserTransform`；Use instance 分支额外为 symbol/svg 计算 viewport transform。静态阅读无法判断 direct/use 分支的首个不一致位置，必须拿到现有隔离测试的完整 stage bounds。
+- **本轮未修改生产代码和测试断言。** 工作区仍无法解析 github.com，不能本地运行 Go；不以静态猜测提交风险性矩阵补丁。
+- **下一步：** 在可运行环境输出三个 Pattern 用例的 bounds、`contentUnits`、`tileUnits`、`contentInTile`、`pixelMapping`、`paintUserTransform`、`paintUserSampleTransform`；对 Affine 隔离测试记录每个 variant/effect 的 stage bounds。完成首个错误映射定位后再改生产逻辑。
+- **状态：** 三项失败仍开放；坐标链静态复核完成，运行时根因定位未完成。
