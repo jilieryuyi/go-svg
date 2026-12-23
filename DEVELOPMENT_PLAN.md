@@ -23,7 +23,7 @@
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 63% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 64% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -2524,3 +2524,16 @@
 - **验收命令：** `go test -run '^TestGradientTransparentStopInterpolatesColorAndOpacitySeparately$' -count=1 -timeout=60s -v .`
 - **回归：** `TestGradientTransparentKeywordIsTransparentBlack`、`TestGradientZeroAlphaStopsRetainInterpolatedRGB`、`TestGradientLinearRGBInterpolationReturnsHighPrecisionColor`、`TestGradientStopOpacityPrecisionSurvivesUntilSampling`。
 - **CI：** 按项目要求忽略 CI 结果。
+
+
+### DEV-560：Use-host 自定义属性驱动的外部 Gradient 发现与 Stop 解析（2026-12-24）
+
+- **失败用例：** `TestGradientUseHostCustomPropertyDiscoversExternalPaintServer`。同一 referenced subtree 的两个 Use 实例分别通过 `--instance-paint: url(#shared-paint)` 引用文档级 Gradient，并通过 `--instance-stop` 提供红/蓝 Stop 颜色；实际均绘制为不透明黑色。
+- **根因：** `resolveCSSCustomPropertiesWithFallbacks` 无条件把最近 Use scope 的 `targetRoot` 作为本地自定义属性查找边界。该边界只适用于 referenced subtree 内的节点；外部 Gradient / Stop 不属于该子树，却仍被套用该边界，导致资源自身 DOM 继承链与 Use-host fallback 的查找语义不一致。
+- **修复：** 仅当当前变量消费节点确实位于 scope 的 `targetRoot` 子树内时，才施加 `localBoundary`。外部资源先按其原始 DOM 祖先链解析自定义属性；自身未定义时再按最近到最远顺序查找 Use-host scopes。保留现有 hostBoundary、instanceRoot 和嵌套 Use 隔离逻辑。
+- **测试：** 在现有 `gradient_test.go` 增加 `TestGradientExternalResourceCustomPropertyLookupUsesDOMThenUseHost`，覆盖资源 DOM 祖先定义优先、缺失时回退 Use host；原失败集成测试继续验证两个 Use 实例独立得到红色/蓝色。未新增测试文件。
+- **提交：** `19a2d3e38d644a81894afa9d89b838ffeaee2833`（实现）；`70752e572bfa5a4966c071ce5c50e1fcb1e779e8`（回归测试），直接提交 `main`。
+- **实现状态：** 根因分析 100%；代码修改 100%；测试执行 0%；验收待定。当前环境不能执行 Go 测试，不将目标用例标记为通过。
+- **验收：** `go test -run 'TestGradient(UseHostCustomPropertyDiscoversExternalPaintServer|ExternalResourceCustomPropertyLookupUsesDOMThenUseHost|HrefInheritedStopNestedVarFallbackUsesInstanceScope)' -count=1 -timeout=60s -v .`
+- **相邻回归：** `TestGradientCurrentColorUsesNestedUseInstanceStyle`、外部 Gradient href 链、嵌套 Use host 优先级及 sibling instance isolation。
+- **CI：** 按项目约定忽略 CI 结果。
