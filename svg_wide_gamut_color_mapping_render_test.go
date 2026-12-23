@@ -39,7 +39,7 @@ func TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation(t *testing.T)
 	`)
 	mapped := renderSVGColorMappingFixture(t, `
 		<defs><linearGradient id="g">
-			<stop offset="0" stop-color="rgb(253 254 0)" stop-opacity=".5"/>
+			<stop offset="0" stop-color="rgb(254 255 0)" stop-opacity=".5"/>
 			<stop offset="1" stop-color="#203040"/>
 		</linearGradient></defs>
 		<rect width="16" height="8" fill="url(#g)"/>
@@ -58,7 +58,7 @@ func TestSVGWideGamutPatternContentUsesSameOutputGamutMapping(t *testing.T) {
 	`)
 	mapped := renderSVGColorMappingFixture(t, `
 		<defs><pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse">
-			<rect width="4" height="4" fill="rgb(253 254 0)"/>
+			<rect width="4" height="4" fill="rgb(254 255 0)"/>
 		</pattern></defs>
 		<rect width="16" height="8" fill="url(#p)"/>
 	`)
