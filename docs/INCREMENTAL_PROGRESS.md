@@ -6757,3 +6757,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Production change committed; Go tests were not executable in this session. The focused regression test remains pending user confirmation. No conformance coverage credit yet; CI ignored.
 
 - Follow-up review kept tile-unit conversion exactly once: no-viewBox content mappings already include it; only viewBox mappings add the tile-unit frame. Focused test remains pending.
+
+
+## DEV-304 follow-up — Pattern repeat period oracle correction（2026-12-23）
+
+- User-run output showed the first red stripe begins at the x=3 pixel boundary (sample center 3.5), while x=10/11 are gaps rather than the next stripe. Under SVG PatternTransform semantics, `scale(2)` transforms the tile repeat period as well as its content; combined with nested Use `scale(1.5)`, the 4-unit period becomes 12 units.
+- Updated the existing `use_test.go` regression: extended the referenced rectangle to width 12, moved second-stripe opaque samples to x=16/17, removed the ambiguous x=3 boundary transparency sample, and retained interior gap assertions.
+- This corrects the test oracle and sample geometry; it does not independently validate the DEV-304 production change. Focused user execution remains pending; no protocol coverage credit. CI ignored.
