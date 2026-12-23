@@ -12486,7 +12486,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				return fmt.Errorf("%w: <%s> is not permitted as SVG 1.1 clipPath geometry", ErrUnsupportedElement, child.name)
 			}
 			if child.name == "use" && !svgClipPathUseHasDirectGeometryReference(child, ids) {
-				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+				// SVG 1.1 requires a clipPath use child to reference a
+				// supported geometry element directly. Missing references,
+				// groups, and nested use targets are invalid; do not fall back
+				// to painting the unclipped target.
+				return fmt.Errorf("%w: <use> in clipPath must reference a direct geometry element", ErrUnsupportedElement)
 			}
 			geometry := clipGeometryNode(child)
 			if err := renderNode(mask, geometry, clipStyle, clipMatrix, gradients, patterns, ids, useStack, clipStack, budget); err != nil { return err }
