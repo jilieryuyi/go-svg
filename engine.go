@@ -7347,6 +7347,13 @@ var markerPresentationAttributes = map[string]string{
 
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
+ // A clip-path source-layer clone must not regain its root clip through
+ // indirect style queries (nodeProperty, bounds preflight, marker analysis,
+ // etc.). Keep this suppression at the common computed-property boundary;
+ // descendants are separate nodes and retain their own clip-path values.
+ if key == "clip-path" && n != nil && n.suppressClipPath {
+  return "", false
+ }
  resolveCSSWideInheritance := func(value string, found bool) (string, bool) {
   if found {
    keyword := strings.ToLower(strings.TrimSpace(value))
