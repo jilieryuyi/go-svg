@@ -2466,3 +2466,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] User runs: `go test . -run '^TestBilinearImageColorHandlesEmptyBoundsAndNaN$' -count=1 -timeout=60s -v` and returns complete output.
 - [ ] On pass, validate adjacent bilinear interpolation regression; on failure, investigate the new assertion before changing expected values.
 - Status: implementation 100%; focused runtime validation pending; protocol coverage unchanged. CI ignored.
+
+
+## DEV-331 — Bilinear image sampling with non-zero Bounds.Min (2026-12-23)
+
+- [x] Identify coordinate-space mismatch: sampler received absolute source coordinates but treated them as bounds-relative.
+- [x] Normalize coordinates by subtracting `Bounds.Min` before interpolation; retain offset when indexing the source image.
+- [x] Commit on `main`: `71678e2214f6a1ecb71ea5013390747f0f76cae0`.
+- [ ] User runs: `go test . -run '^TestBilinearImageColorUsesAbsoluteBoundsCoordinates$' -count=1 -timeout=60s -v` and returns complete output.
+- [ ] On pass, run the next single adjacent bilinear interpolation regression; on failure, inspect exact coordinate expectations.
+- Status: implementation 100%; focused runtime validation pending; protocol coverage unchanged. CI ignored.
