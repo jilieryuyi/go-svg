@@ -690,3 +690,16 @@
 - [ ] 本地执行三个 context-stroke fallback 测试。
 - [ ] 如仍出现半覆盖，继续追踪矩形路径的实际坐标、stroke polygon 顶点和采样网格，不再通过猜测调整断言点。
 - 状态：渲染覆盖算法静态检查 100%；采样点调整 100%；根因最终确认 70%；本地执行 0%；回归 0%；整体 45%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-406 修正 affine contextual Pattern 重试测试的无效默认矩阵（2026-12-23）
+
+- 失败：`TestContextualPatternAffineBudgetFailureCanRetrySameTarget` 首次因预算不足返回 nil，释放预算后同一目标重试仍返回 nil。
+- 根因：该测试手工构造 `svgPattern`，但漏设 `transform`。Go 零值矩阵是全零奇异矩阵，不等同于 SVG `patternTransform` 缺省值（identity）。首次调用在 cache allocation 阶段因预算不足提前返回，因此没有触发后续矩阵校验；重试进入 tile builder 后，`contentTransformForTile` / `contentTransformForTarget` 处理奇异 Pattern transform，导致构建失败。失败重试机制本身并未被证明有缺陷。
+- 修复：仅在该测试 fixture 中显式设置 `transform: identity()`，保持目标 affine CTM、bounds、预算不足/释放/重试过程不变。生产代码无需修改。
+- [x] 检查 `svgPattern.transform` 的零值语义与 Pattern 缺省值。
+- [x] 追踪首次预算拒绝和第二次 tile builder 执行路径。
+- [x] 为手工构造的 Pattern 测试 fixture 补齐 identity transform。
+- [ ] 本地执行目标测试。
+- [ ] 回归 contextual Pattern affine 映射、预算失败不发布 cache entry、失败后重试和 cache close 资源释放测试。
+- 状态：根因定位 100%；测试 fixture 修复 100%；本地执行 0%；回归 0%；整体 50%。当前环境未运行 Go 测试，不标记通过。CI 按用户要求忽略。
