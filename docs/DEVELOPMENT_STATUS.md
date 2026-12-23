@@ -1820,3 +1820,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The affine parity failure still lacks the existing isolation test's per-effect stage bounds; first divergent Filter/Mask/ClipPath stage is unknown.
 - No production matrix or pixel expectation was changed. No new test file was created. The current session can read/write GitHub files but has no runnable local Go checkout, so the three focused test commands are recorded in `docs/DEVELOPMENT_PLAN.md` and remain unexecuted. No test pass is claimed. CI is ignored as requested.
 - **Status:** diagnostic scope and next steps recorded; all three reported regressions remain open; SVG 1.1 conformance work continues.
+
+
+## DEV-281 — 2026-12-23: Repeated 2,141-failure regression review
+- The user reports the same three representative failures as DEV-280; no focused-test output or affine stage bounds were included.
+- Corrected the preliminary symbol hypothesis: the use renderer promotes referenced `symbol` instances to `svg` before context transform handling, so the shared `instance.name == "svg"` viewport branch already applies. No symbol-specific patch is justified.
+- Rechecked Pattern mapping: the special userSpace tile/objectBoundingBox content/no-viewBox path overrides the general tile-pixel mapping with `paintUserTransform × pixelToTile`, while geometry coverage uses a distinct object-box mapping. The blue-gap failure shows the sampling contract is still wrong, but static source alone does not identify which matrix/frame is incorrect. The nested Fill test uses userSpace content units and is a separate path.
+- Affine Filter/Mask/ClipPath first-divergence stage remains unknown without the existing isolation test's bounds output.
+- No production code, pixel expectations, or test files changed. CI ignored. Status: all three regressions remain open pending focused runtime evidence.
