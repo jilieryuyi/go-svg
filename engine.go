@@ -10841,7 +10841,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
 		return bounds, err
 	}
-	if instance.name == "svg" && !svgSubtreeHasClippedNestedViewport(instance) {
+	if target.name == "svg" && instance.name == "svg" && !svgSubtreeHasClippedNestedViewport(instance) {
 		// Preserve the referenced viewport extent for ordinary descendants,
 		// including preserveAspectRatio letterboxing. If a descendant SVG
 		// establishes its own overflow clip, however, its clipped geometry is
