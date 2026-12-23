@@ -3276,3 +3276,18 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 未运行 Go 测试，不宣称通过；CI 结果忽略。
 - **状态：** ID 解析链路分析 100%；实现 100%；静态复核待完成；目标测试执行 0%；本增量约 70%。
 - **下一步：** 运行目标测试；审查其他 URL 资源分发入口的一致性。
+
+
+## DEV-478 — Transformed nested SVG overflow bounds without raster expansion（2026-12-24）
+
+- **分支：** `main`
+- **状态：** 实现已提交；本地测试待执行。
+- **失败用例：** `TestEmbeddedSVGOverflowViewBoxClipsTransformedNestedSVG`。
+- **根因：** 嵌套 SVG 的变换与 overflow 裁剪边界可以被正确测量，但最终边界落在根 viewBox 内时，旧逻辑因 `expanded == viewport` 错误地将其判为 unsupported。
+- **修改：** `embeddedSVGOverflowViewBox` 现在仅在 fixed-point 扩张未收敛时拒绝；收敛且无需扩大栅格范围时，仍返回有效 bounds。百分比尺寸导致的不收敛仍保留 fail-closed 保护。
+- **代码提交：** `b55b8dea47a5258e7681f3324bfa6e4c8b4b8989`。
+- **计划提交：** `0b6c54204bf0214d3e08e266ed7b0124ff8245d5`。
+- **测试组织：** 复用 `engine_viewport_test.go`，无新增测试文件。
+- **验证证据：** 已检查目标测试夹具、边界计算与收敛保护；当前执行环境未运行 Go 测试，目标测试/相邻回归均未通过验收标记。CI 结果忽略。
+- **完成进度：** 根因分析 100%；实现 100%；静态复核 100%；目标测试 0%；相邻回归 0%；本增量约 65%。
+- **下一步：** 本地运行目标测试，以及嵌套 SVG overflow visible/hidden/transformed 和百分比 viewport 回归组。
