@@ -1119,3 +1119,16 @@
 - [x] 将垂直子测试修正为 stepY.d=1.5。
 - [ ] 本地重跑目标测试及相关 kernelUnitLength 回归。
 - 状态：失败原因定位 100%；夹具修正 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。本轮未执行 Go 测试。CI 按用户要求忽略。
+
+
+### DEV-444 修正 anisotropic vertical kernelUnitLength 测试基向量（2026-12-23）
+
+- 用户反馈 `TestConvolveMatrixWithUnitLengthUsesAnisotropicAxisSteps/vertical_step` 实际 R=20、预期 R=40；水平子测试通过。
+- 根因仍是测试夹具把 Y 基向量分量写错：卷积实现以 `stepY.c`、`stepY.d` 表示 Y 轴步长，原测试写成 `matrix{a: 0, b: 2}`，其 `stepY.d` 为 0，故纵向采样没有移动，读到原值 20。
+- 将夹具改为 `matrix{c: 0, d: 2}`。目标像素 y=-2 沿 Y 基向量向下移动两个像素，命中 y=0 的像素值 40，与断言一致。
+- 生产算法不变；只改现有 `filter_test.go`，未新增测试文件。
+- [x] 核对卷积实现 Y 轴位移公式 `dy = (kx-targetX)*stepX.b + (ky-targetY)*stepY.d`。
+- [x] 确认失败夹具只设置了 `stepY.b`，未设置实际参与采样的 `stepY.d`。
+- [x] 将垂直各向异性测试改为 `stepY.d=2`。
+- [ ] 本地重跑目标测试及 fractional/anisotropic 两轴步长测试。
+- 状态：根因定位 100%；测试夹具修正 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。本轮未执行 Go 测试。CI 按用户要求忽略。
