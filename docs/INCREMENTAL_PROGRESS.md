@@ -1,3 +1,11 @@
+## L2560 — Pattern contextualTile test-call compatibility (2026-12-23)
+
+- Updated `background_test.go`; commit `b83c9191e64b23bbd21ef7f727d45872f71f95b2`.
+- Passed an explicit `nil` context style at all 42 direct test call sites. These tests do not provide context paint and should retain the empty-context behavior.
+- Production implementation unchanged; no new test files.
+- **One test to run:** `go test -run '^TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot$' -count=1 -timeout=60s -v .`.
+- **Status:** committed, awaiting local execution; not marked passed. CI ignored.
+
 ## L2559 — Marker clip:auto / visible overflow interaction (2026-12-23)
 
 - Updated `marker.go`; commit `6d50147dc1e6598cfa74a892a879a812faeeb68d`.
