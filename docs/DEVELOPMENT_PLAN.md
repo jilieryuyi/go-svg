@@ -3539,3 +3539,19 @@ CI is fully ignored and is not a validation gate.
 - **未解决：** 两项 Context Pattern 失败仍缺少 tile alpha bounds 与采样坐标证据，未改 Pattern 生产代码，避免盲目修改矩阵链。
 - **验证：** 当前环境无法访问 GitHub clone，也没有本地 Go checkout；未执行定向测试或全量测试，不能标记为通过。用户要求忽略 CI，未以 CI 结果作为依据。
 - **状态：** Affine 测试 fixture 的坐标逻辑已修正，待本地运行验证；两个 Context Pattern 回归仍开放；协议覆盖目标继续推进。
+
+
+### DEV-295：恢复 SVG 协议覆盖主线与运行验证门禁（2026-12-23）
+
+- **分支/基线：** 仅在 main；本轮审计基线 HEAD 为 fb40d4555c52aa0bcfea820e80e8c54df7eea72f。仓库已有 DEVELOPMENT_PLAN.md、DEVELOPMENT_STATUS.md、INCREMENTAL_PROGRESS.md、SVG_PROTOCOL_COVERAGE.md 和条款级 Ledger；继续增量维护，不另建重复计划文件。
+- **目标不变：** SVG 协议覆盖 100%。覆盖必须按协议条款、适用条件、实现位置、正反例、版本边界逐项核验；不能用测试数量、代码存在或静态审查替代覆盖完成。
+- **本轮复核：** 当前计划记录的最新已知工作为 DEV-294：Affine parity 测试 fixture 的设备空间对齐已修正但未执行验证；两项 Context Pattern 回归仍未解决。DEV-289 的 objectBoundingBox contextual tile 修复仍缺少运行时验证。没有足够证据把这些项目标记为完成或增加协议覆盖率。
+- **下一执行批次（按顺序）：**
+  1. **验证环境与基线：** 在可运行的 Go 工作副本中确认 git rev-parse HEAD 等于或包含当前 main；执行 DEV-294 两个 Pattern 定向用例及 Affine parity 隔离用例，保存完整输出。旧 SHA 的失败报告不用于判定当前源码。
+  2. **Context Pattern 根因定位：** 对 objectBoundingBox 用例采集 contextual tile 的实际非透明 bounds、目标 bounds、tile transform 与最终 sample 坐标；对 Nested Use 用例采集各层 CTM、context-paint user transform、tile bounds 及 lx/ly/tx/ty/px/py。以首个运行时不变量破坏点为修复边界。
+  3. **Affine 效果链定位：** 使用既有 TestNonCommutingAffineUseIsolatesNestedSVGEffects 的 variant/stage bounds，先确定首个偏离阶段，再修改对应 viewport/Filter/Mask/ClipPath 变换；不添加重复测试文件。
+  4. **协议条款推进：** 上述回归稳定后，回到 SVG 1.1 / SVG 2 clause ledger 中未覆盖或未验收条款，按模块批量实现，并把同模块测试追加到现有测试文件。
+  5. **覆盖记账：** 仅在当前 main 的本地定向测试与必要全量 Go 测试实际通过后，更新条款状态；不以 GitHub Actions/CI 结果作为依据。
+- **文件组织约束：** 继续复用现有模块测试文件；只有现有文件确实无法合理归类时才新增测试文件。不得为单个用例拆出新文件。
+- **本轮完成状态：** 完成仓库主分支与现有计划/状态/覆盖账本审计；未提交生产代码变更，未改变断言，未增加协议覆盖率。当前执行环境没有可运行的 Go checkout，因此无法声称完成源码修复或测试验证。
+- **下一项状态：** DEV-295 计划审计完成；DEV-289/294 待运行时复验；Context Pattern 与 Affine effect 链待诊断；SVG 协议 100% 覆盖仍为总目标，当前无新增完成比例。
