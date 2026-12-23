@@ -1365,3 +1365,19 @@
 - [x] 保持改动位于现有 `engine.go`，不增加测试文件。
 - [ ] 运行垂直对齐、水平对齐、none/stretch、slice/meet 与完整测试套件回归。
 - 状态：生产代码修复已提交；测试尚未执行，当前环境无法运行 Go 测试，不能标记测试通过。
+
+
+### DEV-468 修正重复 ID 非 Pattern 节点遮蔽模板引用测试（2026-12-24）
+
+- 失败用例：`TestDuplicateIDWonByNonPatternDoesNotRemainPaintServer`，第二个绘制区域意外出现绿色。
+- 根因：测试中的 `derived` Pattern 自身定义了完整的 `patternUnits`、`width`、`height` 和绘制子节点。按照当前 SVG 2 Pattern 模板规则，自包含 Pattern 不需要解析 `href`；指向非 Pattern 的引用不会使其自有内容失效，因此绿色输出是当前实现预期行为，原测试没有实际覆盖“非 Pattern 节点阻断模板继承”。
+- 修正：将 `derived` 改为仅含 `href="#shared"` 的模板引用 Pattern。此时它必须从目标节点继承模板属性；全局 ID 索引中的最终目标是 `rect`，不能从被遮蔽的旧 Pattern 继承 width/height 或内容，因此该绘画服务器不可构建，两个引用区域均应透明。
+- 生产代码：本轮不修改 `resolvePatternDefinition` 或 `buildPatterns`，避免把合法的自包含 Pattern 错误禁用。
+- 测试组织：继续复用 `pattern_test.go`，不新增测试文件。
+- [x] 核对重复 ID 的最终索引规则及 Pattern 注册条件。
+- [x] 核对 `resolvePatternDefinition` 的 needsTemplate 判断和自包含 Pattern 规则。
+- [x] 将测试夹具改为真正依赖 href 模板继承的 Pattern。
+- [ ] 本地执行 `TestDuplicateIDWonByNonPatternDoesNotRemainPaintServer`。
+- [ ] 回归 `TestDuplicateIDShadowedPatternDoesNotResolveThroughCSSURL`、`TestDuplicatePatternIDLastDefinitionWinsForDirectAndHrefReferences` 及 Pattern href 继承相关测试。
+- 状态：静态根因分析 100%；测试夹具修正已提交；本地 Go 测试执行 0%；相邻回归 0%；本项整体约 65%。未宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：执行目标及相邻 Pattern 测试；若仍出现旧定义继承，再检查所有 paint-server URL 与模板引用是否统一使用最终 ID 索引。
