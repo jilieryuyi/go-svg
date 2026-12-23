@@ -9178,11 +9178,11 @@ func adaptiveEllipseSegmentsWithTolerance(rx, ry float64, m matrix, tolerance fl
 		tolerance = 0.25
 	}
 	radius := math.Max(math.Abs(rx), math.Abs(ry)) * matrixMaxScale(m)
-	if math.IsNaN(radius) {
+	// An overflowed transformed radius is not a meaningful finite ellipse
+	// scale. Fall back to the minimum tessellation rather than allocating the
+	// maximum number of segments for invalid geometry.
+	if math.IsNaN(radius) || math.IsInf(radius, 0) {
 		return 12
-	}
-	if math.IsInf(radius, 0) {
-		return 4096
 	}
 	if radius <= tolerance {
 		return 12
