@@ -2559,3 +2559,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run TestDrawSVGImageFractionalTranslationAndScalePreserveClipCoverage locally.
 - [ ] Run adjacent fractional transformed clip edge and nested viewport intersection regressions.
 - Status: coordinate/coverage diagnosis 100%; assertion correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. No production renderer change. CI ignored.
+
+
+## DEV-455 — Meet letterboxing and fractional viewport-edge expectations (2026-12-23)
+
+- [x] Derive the meet scale: min(5/2.5, 2.75/5)=0.55; rendered viewBox content is 1.375 × 2.75 inside the 5 × 2.75 viewport.
+- [x] Distinguish alignment behavior: xMin meet places painted content against the fractional viewport left edge; xMid/xMax meet introduce horizontal letterboxing, so the viewport's left/right clip edges do not intersect painted content.
+- [x] Keep partial-edge assertions for all slice alignments and xMin meet; do not require a partial edge for xMid/xMax meet. Preserve opaque-image, transparent-area, and sibling-isolation assertions for all six cases.
+- [ ] Run TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip locally.
+- [ ] Run adjacent fractional viewBox meet/slice, non-zero viewBox origin, and nested viewport clip regressions.
+- Status: geometry diagnosis 100%; test expectation correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. No production code change. CI ignored.
