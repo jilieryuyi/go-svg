@@ -1103,3 +1103,18 @@
 - 测试组织：继续复用 `image_element_test.go` 现有的 alignment-grid 系列测试，不新增测试文件。
 - 状态：进行中；问题复现证据已记录，代码根因尚未最终确认；本轮未修改渲染实现，也未在当前环境运行 Go 测试。不得标记为修复或通过。按约定忽略 CI 结果。
 - 下一步：沿 `renderNode` 中 clip target layer → clip mask → nested SVG viewport compositor 的路径，逐层核对矩阵乘法顺序、viewport origin/size push-pop 与离屏 surface bounds；确认根因后在现有模块代码及测试文件中修复，并运行该用例及同组 offset/objectBoundingBox/viewport 回归。
+
+### DEV-443 支持 clipPath 中的嵌套变换 group（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImageAlignmentGridNestedTransformedNonRectangularClips` 在两个子用例中均因 `<g> is not permitted as SVG 1.1 clipPath geometry` 失败。测试在 `clipPathUnits="objectBoundingBox"` 的祖先 clipPath 内使用带 transform 列表的 `<g>`，并将其与等价 affine matrix 结果比较；同时要求保留非矩形边缘的 partial-alpha 覆盖及后续兄弟元素的裁剪状态隔离。
+- 核对当前远端 `main`：提交 `b9c37131d17740dba10d9c17aba469606a63f914`（`Support nested group containers in clipPath geometry`）已经将 `g` 加入 `svgClipPathChildIsGeometry` 白名单。该实现明确通过常规 `renderNode` 遍历组内容，以保留嵌套 transform、继承的 clip-rule 和子元素样式。
+- 当前远端 `image_element_test.go` 已包含该失败测试，当前远端 `engine.go` 也确实允许 `g`。因此用户日志中的错误对应的是尚未包含提交 `b9c37131` 的旧工作树/旧构建产物；当前远端 main 的源码不应再由该白名单分支抛出同一错误。
+- 未重复修改生产代码，避免在已完成修复上引入无效改动；未新增测试文件。
+- [x] 核对目标测试结构与失败触发元素。
+- [x] 核对当前 main 的 clipPath 几何白名单。
+- [x] 核对 group 通过常规节点渲染保留变换和继承样式。
+- [x] 确认修复提交已进入 main。
+- [ ] 将本地工作树同步到当前 main 后，执行目标测试两个子用例。
+- [ ] 执行同模块 objectBoundingBox、嵌套 transform、clip-rule 继承及兄弟元素状态隔离回归。
+- 状态：远端修复代码已提交并核对 100%；测试源码已核对 100%；本地 Go 测试执行 0%；运行时回归 0%；整体 70%。不宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：先同步到 main 最新提交 `435d2ce54f149666464f9431b5ea587317379dd7`，重跑目标测试。如果错误仍然出现，需核对实际执行的二进制/工作树及 `svgClipPathChildIsGeometry` 是否来自最新源码；如果白名单错误消失但像素等价断言失败，再继续排查 objectBoundingBox 的 clipBase、group transform 乘法顺序及 mask 合成。
