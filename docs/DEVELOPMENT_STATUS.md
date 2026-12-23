@@ -3291,3 +3291,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **验证证据：** 已检查目标测试夹具、边界计算与收敛保护；当前执行环境未运行 Go 测试，目标测试/相邻回归均未通过验收标记。CI 结果忽略。
 - **完成进度：** 根因分析 100%；实现 100%；静态复核 100%；目标测试 0%；相邻回归 0%；本增量约 65%。
 - **下一步：** 本地运行目标测试，以及嵌套 SVG overflow visible/hidden/transformed 和百分比 viewport 回归组。
+
+
+## DEV-479 — embedded SVG 中带描边矩形的 overflow bounds
+
+- 失败用例：`TestEmbeddedSVGOverflowViewBoxExpandsForPaintedStroke`，实际边界为 `[0,-2]-[17,10]`，期望 `[0,0]-[18,10]`。
+- 已追踪到 `embeddedSVGOverflowViewBox -> nodeGeometryBoundsWithViewport(includeStroke) -> svgStrokeBoundsExpansion`。2px stroke 在默认 miterLimit=4 下被通用逻辑扩张为 4 个用户单位，可解释当前 y=-2、x=17 的结果。
+- 但期望边界在上下方向不扩张、仅右侧扩张 5，无法由当前矩形几何和通用 miter padding 直接解释。尝试的 primitive 专用调整未能解释 maxX=18，已立即回退；当前生产逻辑恢复到实验前状态，没有保留未经验证的修复。
+- 实验提交：`1f8b40ca77a0398c6c7195dfcc92140be70c855a`；回退提交：`0ce10ed323ffc742fe159e187bf3408be32c1c9c`。
+- 复用 `engine_viewport_test.go`，未新增测试文件。未运行 Go 测试，不宣称通过；CI 结果忽略。
+- **状态：** 失败输出与调用链分析 100%；预期几何语义核对 30%；可接受修复 0%；目标测试执行 0%；本增量约 40%。
+- **下一步：** 检查该 fixture 的 computed stroke style 与实际 painted bounds，确认预期是否存在夹具问题，或缺少具体 stroke join/cap 的几何模型；再实施修复并运行目标及相邻描边边界测试。
