@@ -7672,3 +7672,9 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Example: intrinsic CSS viewport 20×10 over viewBox 10×10 expands to CSS viewport 24×10 when the viewBox becomes 12×10. Setting 12×10 incorrectly changes the root viewport scale.
 - Scale original intrinsic width and height independently by expanded/original viewBox extents. Keep intrinsic metadata and raster/viewport mapping separate. Updated image_element.go only; no new test file.
 - Go test execution pending; CI ignored; no pass claimed.
+
+
+## L2588 — Include symbol preserveAspectRatio in use geometry bounds (2026-12-23)
+- `TestDrawEmbeddedSVGOverflowVisibleHonorsSymbolPreserveAspectRatio` exposed a mismatch between geometry preflight and rendering: use-instance bounds omitted the referenced symbol/SVG viewport transform.
+- Apply `nestedSVGViewportMatrixWithParentOrigin` to target bounds for promoted symbol/referenced SVG instances, including viewport dimensions and preserveAspectRatio, then apply use x/y. Keep non-viewport referenced graphics on the prior path.
+- Updated engine.go only; no new test file. Go test execution pending; CI ignored; no pass claimed.
