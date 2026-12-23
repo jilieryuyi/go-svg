@@ -7564,3 +7564,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Only the existing `pattern_test.go` fixture changed; no new test file.
 - **Status:** root cause and fixture correction complete; local test execution and adjacent fixture regression review pending. No pass claimed. CI ignored.
 - **Next:** run `go test -run '^TestContextualPatternCacheSeparatesTargetBoundsAndCTM$' -count=1 -timeout=60s -v .`, then review manually constructed contextual Pattern fixtures for omitted SVG initial values.
+
+
+## L2576 — Preserve user-space bounds for nested contextual Pattern paints (2026-12-23)
+
+- Failure: `TestContextualPatternContentCanUseNestedContextualPattern` rendered transparent pixels where nested blue Pattern content was expected.
+- Cause: an outer Pattern with `patternContentUnits="objectBoundingBox"` rasterizes child geometry in normalized coordinates. A nested `userSpaceOnUse` paint server needs the child geometry's bounds mapped back into the outer referencing element's user-space frame. The prior implementation mapped sample points and paint CTM separately, but passed the normalized local bounds unchanged to the nested Pattern.
+- Fix: added a dedicated `paintUserBoundsTransform` to `svgStyle`; set it to `target * objectBox` for no-viewBox objectBoundingBox Pattern content (or retain the content user-space transform for viewBox content); map bounds only for userSpaceOnUse paint sampling. Both fill and stroke paint paths use the mapped bounds. Ordinary objectBoundingBox paint continues using local geometry bounds.
+- Commits: `cf722b9`, `d5692a6`, `7a80efe` on `main`.
+- Existing `pattern_test.go` test retained; no new test file created.
+- **Status:** implementation committed; local execution and regression checks pending. No pass claimed. CI ignored.
+- **Next:** run `go test -run '^TestContextualPatternContentCanUseNestedContextualPattern$' -count=1 -timeout=60s -v .`, then run adjacent objectBoundingBox/viewBox/nested-stroke Pattern tests.
