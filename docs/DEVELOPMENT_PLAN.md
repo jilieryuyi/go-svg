@@ -4488,3 +4488,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^(TestCSSCustomPropertiesAcrossNestedUseInstances|TestCSSCustomPropertiesInheritedByUseHost|TestUse|TestSVGGeometryProperties)$' -count=1 -timeout=60s -v .`
 - **完成度：** 根因定位 100%；geometry resolver fallback 支持 100%；render/bounds 主要调用链接线 100%；用户本地定向验证待执行；整体 85%。
 - **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
+
+
+### DEV-371：use shadow tree 圆角矩形实际绘制路径补齐变量作用域
+
+- **状态：** 修复已提交；等待用户本地定向验证。
+- **关联失败：** `TestCSSCustomPropertiesInUseShadowTree/use_host_custom_property_reaches_referenced_geometry`：use host 设置 `--corner:8px`，被引用 rect 的 `rx/ry:var(--corner)` 未生效，实例左上角仍被填充。
+- **根因：** DEV-370 已让几何解析器支持并传递 use fallback scope，但实际 rect 绘制分支在调用 `svgRectCornerRadii` 时仍以无 scope 形式读取 `rx/ry`。几何边界预计算路径和实际光栅绘制路径因此不一致；前者已支持 host 变量，后者把变量解析成无效值并退化为方角。
+- **修复：** 在 `renderNodeContent` 的 rect 分支中，读取 `rx/ry` 时传入当前计算样式的 `s.customPropertyFallback`，使圆角半径与几何属性解析及 use shadow-tree 继承使用同一变量环境。未修改测试期望。
+- **测试组织：** 沿用 `svg2image_test.go` 现有 `TestCSSCustomPropertiesInUseShadowTree` 与 `TestCSSCustomPropertiesAcrossNestedUseInstances`，不新增测试文件。
+- **验收命令：** `go test -run '^(TestCSSCustomPropertiesInUseShadowTree|TestCSSCustomPropertiesAcrossNestedUseInstances|TestCSSCustomPropertiesInheritedByUseHost)$' -count=1 -timeout=60s -v .`
+- **完成度：** 根因定位 100%；实际绘制路径修复 100%；用户本地定向验证待执行；整体 85%。
+- **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
