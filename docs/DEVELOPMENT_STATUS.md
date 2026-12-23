@@ -2765,3 +2765,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已将用例改为 `nth-last-child(4 of .pick)`，并更名为“fourth matching child from end is absent”，正确覆盖不存在的第四个匹配位置。
 - 仅修改 `paint_test.go` 测试参数与名称；生产代码保持不变。测试文件提交见本轮提交结果，开发计划提交 `c0425e7a7044c5d1fc32a80150229bd65ac9168b`。
 - 未在本环境运行 Go 测试，不声称通过；待本地运行原测试命令及全量测试。CI 忽略。
+
+
+## 2026-12-23 — DEV-376 reserved XML namespace attribute selector investigation
+
+- 失败用例：`xml|lang` 隐式保留前缀和 `x|lang` 显式别名都未应用样式；`xmlns` 不可绑定的负向用例通过。
+- 已确认 XML parser 保存 `{http://www.w3.org/XML/1998/namespace}lang`，CSS namespace prelude 预置 `xml` 映射；静态检查尚不足以证明失败发生在规则改写、收集还是最终匹配。
+- 暂不修改生产代码，避免破坏 reserved namespace 规则。下一步需要一次最小运行时探针分别打印 namespace rewrite、attribute parse、节点 attrs 和 selector match 结果。
+- 开发计划提交：`cd53daae7e08238a45d074a7436f70bc619d67dd`。未运行 Go 测试；CI 忽略。
