@@ -2586,3 +2586,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已修复 `engine.go`：未处于引号内时，先识别 `]` 并返回；普通内容字节仍计费，引号内的 `]` 仍按字符串内容计费，转义消费预算规则不变。
 - 生产修复提交：`3e55a30c19e1a01a02cc59e32a4c1d8b49999131`；计划提交：`90c1b0d52ca80c4f08f4bce3ebbc2ed4f5b01b3c`。
 - 验收：`go test -run '^TestCSSAttributeSelectorScanBudget$' -count=1 -timeout=60s -v .`；CSS 属性选择器回归：`go test -run 'CSS(Attribute|Namespace|Selector)' -count=1 -timeout=60s .`。本环境未运行 Go 测试，不声称通过。当前整体进度 85%，等待用户定向验证。CI 完全忽略。
+
+
+## DEV-363 — CSS 属性选择器 dash-match 失败
+
+- 用户报告 `[language|="en"]` 未匹配属性值 `en-US`。
+- 静态审查发现 matcher 中已有正确的 dash-match 条件：完整相等或 `want + "-"` 前缀；parser 操作符候选列表也包含 `|=`。当前不能据此断定是哪一层出错，避免盲改生产逻辑。
+- 已在既有 `color_test.go` 测试失败分支增加 verbose 诊断，打印解析字段、属性 map 查找及前缀判断；原断言不变，无新增测试文件。
+- 诊断测试提交：`eecac903f9d23d3f7b0e22258e7763aac9a06aa1`；计划提交：`5c949275b9d14884fa55f93c39e0ad39c2930a17`。
+- 请运行：`go test -run '^TestCSSAttributeSelectorsEmptyValuesAndCaseFlags$' -count=1 -timeout=60s -v .`，提供完整日志后按首个异常阶段修复。当前整体进度 35%；本环境未运行 Go 测试，不声称通过。CI 完全忽略。
