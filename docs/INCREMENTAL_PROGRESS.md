@@ -6755,3 +6755,5 @@ The compiler continued to report a missing comma at the closing line of the `var
 
 - Changed `contentUserTransformForTile` so the Pattern content user-space CTM no longer absorbs the current Pattern's `patternTransform` before descendant transforms are composed. Pattern placement remains applied at paint-server sampling, allowing the nested Use CTM to compose before that paint server's transform.
 - Production change committed; Go tests were not executable in this session. The focused regression test remains pending user confirmation. No conformance coverage credit yet; CI ignored.
+
+- Follow-up review kept tile-unit conversion exactly once: no-viewBox content mappings already include it; only viewBox mappings add the tile-unit frame. Focused test remains pending.
