@@ -4792,3 +4792,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **Validation:** Go execution is not available in this GitHub editing session. Focused and adjacent arc tests remain pending; no pass is claimed. CI ignored.
 - **Status:** root cause 100%; source guard 100%; focused runtime verification 0%; acceptance pending.
 - **Next:** run `go test -run '^(TestExactArcBoundsRejectsOverflowingIntermediateProducts|TestExactPathBoundsRejectsArcOverflow|TestExactPathBoundsRejectsNonFiniteArcRotation)$' -count=1 -timeout=60s -v .`, then adjacent exact path bounds and arc parsing tests.
+
+## L2573 — Preserve exact half-alpha gradient channel rounding (2026-12-24)
+
+- **Failure reported:** `TestGradientTransparentKeywordIsTransparentBlack` parsed the `transparent` stop as transparent black correctly, but its midpoint with `lime` produced green=127 instead of 128 (alpha=128).
+- **Root cause:** the interpolated unassociated 16-bit sample was converted through the generic premultiplied color path at exactly half alpha. Integer premultiplication/unpremultiplication can lower a mathematically exact 8-bit midpoint channel by one.
+- **Correction on main:** commit `131ea1f8b783fe680765a85be906f7c442298e2e` makes the interpolation conversion return an 8-bit `color.NRGBA` at the exact half-alpha boundary, preserving independently rounded channels. Zero-alpha handling remains unchanged; all other alpha values retain the 16-bit `color.NRGBA64` path.
+- **Test organization:** reuse the existing `TestGradientTransparentKeywordIsTransparentBlack` in `gradient_test.go`; no new test file.
+- **Status:** source committed; local Go execution is not available in this session. The target test and adjacent gradient interpolation / alpha-precision tests remain pending. Do not claim a pass. CI ignored.
+- **Next:** run `go test -run '^(TestGradientTransparentKeywordIsTransparentBlack|TestGradientZeroAlphaStopsRetainInterpolatedRGB|TestGradientStopOpacityMultipliesAlphaBearingColorSyntax)$' -count=1 -timeout=60s -v .`, then the broader gradient test group. Confirm quarter-alpha and other 16-bit interpolation cases remain unchanged.
