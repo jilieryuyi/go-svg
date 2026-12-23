@@ -36804,7 +36804,7 @@ func TestFilterNeedsSourceGraphicForBuiltinInputKeywordMatrix(t *testing.T) {
 	}
 	for _, input := range builtins {
 		t.Run("first single input "+input, func(t *testing.T) {
-			filter := &svgNode{children: []*svgNode{
+			filter := &svgNode{name: "filter", children: []*svgNode{
 				{name: "feOffset", attrs: map[string]string{"in": input}},
 			}}
 			want := input == "SourceGraphic" || input == "SourceAlpha"
@@ -36813,7 +36813,7 @@ func TestFilterNeedsSourceGraphicForBuiltinInputKeywordMatrix(t *testing.T) {
 			}
 		})
 		t.Run("first dual primary "+input, func(t *testing.T) {
-			filter := &svgNode{children: []*svgNode{
+			filter := &svgNode{name: "filter", children: []*svgNode{
 				{name: "feBlend", attrs: map[string]string{"in": input, "in2": "BackgroundAlpha"}},
 			}}
 			want := input == "SourceGraphic" || input == "SourceAlpha"
@@ -36822,7 +36822,7 @@ func TestFilterNeedsSourceGraphicForBuiltinInputKeywordMatrix(t *testing.T) {
 			}
 		})
 		t.Run("first dual secondary "+input, func(t *testing.T) {
-			filter := &svgNode{children: []*svgNode{
+			filter := &svgNode{name: "filter", children: []*svgNode{
 				{name: "feComposite", attrs: map[string]string{"in": "BackgroundImage", "in2": input}},
 			}}
 			want := input == "SourceGraphic" || input == "SourceAlpha"
@@ -36831,7 +36831,7 @@ func TestFilterNeedsSourceGraphicForBuiltinInputKeywordMatrix(t *testing.T) {
 			}
 		})
 		t.Run("first merge node "+input, func(t *testing.T) {
-			filter := &svgNode{children: []*svgNode{
+			filter := &svgNode{name: "filter", children: []*svgNode{
 				{name: "feMerge", children: []*svgNode{
 					{name: "feMergeNode", attrs: map[string]string{"in": input}},
 				}},
