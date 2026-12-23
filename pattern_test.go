@@ -6508,6 +6508,7 @@ func TestContextualPatternTileIsMemoizedForActiveTarget(t *testing.T) {
 	pattern := &svgPattern{
 		width: 4, height: 4, scaleX: 4, scaleY: 4,
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(),
 		contextual: true, definitionID: "contextual",
 		content: []*svgNode{{name: "rect", attrs: map[string]string{
 			"width": "0.25", "height": "1", "fill": "red",
@@ -6537,6 +6538,7 @@ func TestContextualPatternRenderFailureReleasesReservation(t *testing.T) {
 	pattern := &svgPattern{
 		width: 4, height: 4, scaleX: 4, scaleY: 4,
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(),
 		contextual: true, definitionID: "broken",
 		content: []*svgNode{{name: "rect", attrs: map[string]string{
 			"width": "-1", "height": "1", "fill": "red",
@@ -6561,6 +6563,7 @@ func TestContextualPatternBudgetExhaustionDoesNotCachePartialTile(t *testing.T) 
 	pattern := &svgPattern{
 		width: 4, height: 4, scaleX: 4, scaleY: 4,
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(),
 		contextual: true, definitionID: "over-budget",
 		content: []*svgNode{{name: "rect", attrs: map[string]string{
 			"width": "0.25", "height": "1", "fill": "red",
@@ -14349,6 +14352,7 @@ func TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry(t *tes
 	inner := &svgPattern{
 		width: 4, height: 4, scaleX: 1, scaleY: 1,
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(),
 		contextual: true, definitionID: "inner-failing-pattern",
 		content: []*svgNode{innerChild},
 		ids: map[string]*svgNode{"broken-filter": brokenFilter},
@@ -14357,6 +14361,7 @@ func TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry(t *tes
 	outer := &svgPattern{
 		width: 4, height: 4, scaleX: 1, scaleY: 1,
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(),
 		contextual: true, definitionID: "outer-pattern",
 		content: []*svgNode{{
 			name: "rect",
