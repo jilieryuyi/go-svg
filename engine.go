@@ -3317,6 +3317,20 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			} else if len(stack) > 0 {
 				n.preserveMixedContent = stack[len(stack)-1].preserveMixedContent
 			}
+			// Mixed-content preservation is a fragment property, not merely a
+			// one-step parent flag. Re-establish it from the open-element stack
+			// for every descendant of foreignObject so namespace transitions and
+			// nested SVG integration points cannot silently drop text/element
+			// ordering from the XHTML layout source.
+			if !n.preserveMixedContent {
+				for i := len(stack)-1; i >= 0; i-- {
+					ancestor := stack[i]
+					if ancestor.namespaceURI == svgNamespaceURI && ancestor.name == "foreignObject" {
+						n.preserveMixedContent = true
+						break
+					}
+				}
+			}
 			for _, a := range t.Attr {
 				// Namespace declarations affect name resolution but are not
 				// ordinary SVG attributes and must not enter the render tree.
