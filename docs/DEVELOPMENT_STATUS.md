@@ -2999,3 +2999,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已在既有 filter_test.go 修正断言，检查 R/G/B 三通道和 Alpha 分别符合预期；生产代码不变。
 - 提交：计划 ce1c88bd72099f5c11d519d59f5c7331283e9d75；测试 ec6602f1aa7011a3196e16dae675dbf4e2fdcf37。
 - Go 测试及相邻回归未在本环境运行，待同步 main 后验证。CI 忽略。
+
+## DEV-436 — ConvolveMatrix edgeMode × preserveAlpha（2026-12-23）
+- 当前 main 与用户提供的旧工作区编译日志不一致；目标测试未在该日志中执行。
+- 目标测试原先错误地断言 preserveAlpha RGB 必须与普通卷积相同。实际语义是采样颜色先反预乘，卷积后按中心像素 Alpha 重新预乘；边界模式改变采样集合，故 RGB 可能与普通卷积不同。
+- 已在既有 filter_test.go 中改为 duplicate / wrap / none 的明确 RGBA 期望值；生产代码未修改，无新增测试文件。
+- 测试提交：89acd6270b0f85cf0f18b9ff5a418a4f165b50c7。
+- Go 测试及相邻回归未运行，等待同步 main 后验证。CI 忽略。
+- 当前进度：静态审查及测试修正完成；执行验证待完成；整体 65%。
