@@ -4595,3 +4595,12 @@ CI is fully ignored and is not a validation gate.
 - **回归：** 复用 `gradient_test.go` 中的 `TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedLayers`，不新增测试文件。
 - **提交：** `dbd76d5833b7c0e2572f18035667342572f58f8e`。
 - **验证：** 已完成代码审查；本轮未执行 Go 测试，CI 忽略。失败定位 100%，代码修改 100%，本地测试 0%，整体 75%。
+
+
+## DEV-342 — Normalize computed `mask: none` resource lookup
+
+- **问题：** `TestCSSImportantPriorityIsSharedAcrossProperties` 的两个 mask 用例在重要声明获胜后，`nodeProperty(mask)` 返回了字面值 `none`，而资源引用查询约定要求无 mask 时返回空字符串。
+- **处理：** `nodeProperty` 对 `mask` 属性将计算值 `none` 归一化为空字符串；`styleProperty` 不变，仍保留 CSS 关键字以供需要区分计算值的调用方使用。`url(...)` 等实际资源引用不受影响。
+- **测试：** 复用 `mask_test.go` 现有跨属性重要性用例，无新增测试文件。
+- **提交：** `e5989e4d826e22b3a96aa1cf2b719bf9d0dc3a08`。
+- **验证：** 本轮未执行 Go 测试；CI 忽略。定位 100%，实现 100%，本地测试 0%，整体 75%。
