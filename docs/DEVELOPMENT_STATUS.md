@@ -2313,3 +2313,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation command:** `go test . -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v`.
 - **Runtime status:** Pending user execution; no Go test was run in this environment. Do not mark PASS until confirmed.
 - **CI:** Ignored completely.
+
+
+## DEV-335 — Referenced SVG meet geometry bounds
+
+- **Failure:** Only the `meet centers content in viewport` subtest fails; expected (6,7)-(8,9), actual (5,7)-(9,9). Other preserveAspectRatio modes in the same test pass.
+- **Diagnosis:** An unconditional union with the referenced SVG viewport counted unpainted letterboxing as geometry.
+- **Change:** Removed the viewport-union step from `nodeGeometryBoundsForUseInstance`; mapped descendant geometry and existing overflow clipping determine the bounds.
+- **Files:** `engine.go`, `docs/DEVELOPMENT_PLAN.md`, `docs/DEVELOPMENT_STATUS.md`.
+- **Validation:** `go test . -run '^TestUseReferencedSVGPreserveAspectRatioViewportMapping$' -count=1 -timeout=60s -v`.
+- **Runtime status:** Pending user execution; no Go test run in this environment.
+- **CI:** Ignored completely.
