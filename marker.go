@@ -565,7 +565,11 @@ if nonScalingMarker {
 					// extents (or viewport dimensions when no viewBox exists)
 					// through the render-scoped viewport context.
 					restoreViewport := budget.pushViewport(refWidth, refHeight, viewBoxX, viewBoxY)
-					renderErr := renderNode(layer, effectGroup, markerStyle, viewWorld,
+					renderMatrix := viewWorld
+					if len(hostEffectAttrs) > 0 {
+						renderMatrix = transform
+					}
+					renderErr := renderNode(layer, effectGroup, markerStyle, renderMatrix,
 						gradients, patterns, ids, useStack, clipStack, budget)
 					restoreViewport()
 					if renderErr != nil {
