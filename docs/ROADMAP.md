@@ -4423,3 +4423,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Production commit: `c2bdd1bc5837d114e4262285af848a0f869f0bc9`.
 - Pending focused validation: `go test . -run '^TestBilinearImageColorHandlesEmptyBoundsAndNaN$' -count=1 -timeout=60s -v`.
 - Status: implementation committed; runtime validation pending. Protocol coverage unchanged until pass. CI ignored.
+
+
+## DEV-331 — Bilinear sampler absolute image coordinates (2026-12-23)
+
+- Fixed `bilinearImageColor` to interpret sample coordinates in the source image's absolute coordinate space, subtracting `Bounds.Min` before interpolation and adding it back only for `At` addressing.
+- This corrects non-zero and negative image origins without changing the relative pixel-neighborhood interpolation algorithm.
+- Production commit: `71678e2214f6a1ecb71ea5013390747f0f76cae0`.
+- Pending focused validation: `go test . -run '^TestBilinearImageColorUsesAbsoluteBoundsCoordinates$' -count=1 -timeout=60s -v`.
+- Status: implementation committed; runtime validation pending; protocol coverage unchanged. CI ignored.
