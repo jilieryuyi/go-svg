@@ -3531,3 +3531,11 @@ CI is fully ignored and is not a validation gate.
 - **本轮改动：** 只做了最小 Pattern fixture 与现有隔离测试的源码核对；未改生产代码、未改断言、未新增测试文件。无本地 Go checkout，无法运行测试；CI 忽略。
 - **下一步：** 先执行 `go test . -run '^TestUseContextFillPatternObjectBBoxTileUserSpaceContent$' -count=1 -v` 与 `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v`，分别保留 Pattern 构建诊断（若无诊断则需在 `contextualTile` 的 build callback 记录 `dst` 非透明 bounds）和 Affine 阶段 bounds。Nested Use Pattern 需记录 `contextualSVGPaint.colorAt` 收到的 user-space CTM 与 sample 的 `lx/ly/tx/ty/px/py`。以第一处可复现的分歧为唯一修复点。
 - **状态：** DEV-289 仍未完成运行时验证；DEV-292/293 的坐标静态审计没有证明生产代码正确或错误。三个回归仍开放，协议覆盖目标不变。
+
+### DEV-294：修正 Affine parity fixture 的设备空间对齐（2026-12-23）
+
+- **定位结果：** `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` 将 direct nested SVG 的宿主位置设为 (1,3)，将 `<use>` 宿主设为 (15,3)，同时对两个宿主施加相同的 `rotate(17 4 2) skewX(12) translate(1 0)`。宿主变换会作用于 x/y viewport 平移，因此两者不是设备空间纯 +14px 水平平移；原测试却直接比较 `(x+1,y+3)` 与 `(x+15,y+3)`，比较坐标错误。
+- **修正：** 按共享变换的线性部分反算 `<use>` 的宿主 x/y 平移差，使经过 affine 变换后，两个 viewport 的设备空间原点相差 (+14,0)。更新后的 `<use>` 坐标为 x=15.25830392、y=-1.09320387；保留原效果和逐像素 parity 断言，不降低测试要求。
+- **未解决：** 两项 Context Pattern 失败仍缺少 tile alpha bounds 与采样坐标证据，未改 Pattern 生产代码，避免盲目修改矩阵链。
+- **验证：** 当前环境无法访问 GitHub clone，也没有本地 Go checkout；未执行定向测试或全量测试，不能标记为通过。用户要求忽略 CI，未以 CI 结果作为依据。
+- **状态：** Affine 测试 fixture 的坐标逻辑已修正，待本地运行验证；两个 Context Pattern 回归仍开放；协议覆盖目标继续推进。
