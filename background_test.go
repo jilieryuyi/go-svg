@@ -6505,7 +6505,7 @@ func TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries(t *testing.T
 	}
 	rootPattern := newPattern("mixed-scope-root-cache", "red")
 	targetBounds := floatBounds{minX: 0, minY: 0, maxX: 2, maxY: 2, valid: true}
-	rootTile := rootPattern.contextualTile(targetBounds, identity())
+	rootTile := rootPattern.contextualTile(targetBounds, identity(), nil)
 	if rootTile == nil {
 		t.Fatal("build root-scope contextual Pattern tile")
 	}
@@ -6522,7 +6522,7 @@ func TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries(t *testing.T
 		t.Fatalf("allocate nested new Background surface: %v", err)
 	}
 	nestedPattern := newPattern("mixed-scope-inner-cache", "blue")
-	nestedTile := nestedPattern.contextualTile(targetBounds, identity())
+	nestedTile := nestedPattern.contextualTile(targetBounds, identity(), nil)
 	if nestedTile == nil || nestedTile == rootTile {
 		t.Fatal("build independent nested-scope contextual Pattern tile")
 	}
@@ -6576,7 +6576,7 @@ func TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries(t *testing.T
 		rootPattern.lastContextCache != cache || rootPattern.lastContextBackground != root {
 		t.Fatal("failed nested feImage invalidated the still-live ancestor Pattern tile")
 	}
-	if got := nestedPattern.contextualTile(targetBounds, identity()); got != nestedTile {
+	if got := nestedPattern.contextualTile(targetBounds, identity(), nil); got != nestedTile {
 		t.Fatal("failed nested feImage invalidated the active nested-scope Pattern tile")
 	}
 	if budget.usedPixels != 16 || len(cache.entries) != 2 || cache.pixels != 8 {
@@ -6600,7 +6600,7 @@ func TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries(t *testing.T
 	if budget.background != root {
 		t.Fatal("accumulate scope exit did not restore root Background frame")
 	}
-	if got := rootPattern.contextualTile(targetBounds, identity()); got != rootTile {
+	if got := rootPattern.contextualTile(targetBounds, identity(), nil); got != rootTile {
 		t.Fatal("root Pattern cache entry was not reusable after nested failure and unwind")
 	}
 	restoreRoot()
@@ -9529,7 +9529,7 @@ func TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind(t *testing.T) {
 		}
 	}
 	pattern := makePattern("new-accumulate-new")
-	outerTile := pattern.contextualTile(bounds, identity())
+	outerTile := pattern.contextualTile(bounds, identity(), nil)
 	if outerTile == nil {
 		t.Fatal("build outer Pattern tile")
 	}
@@ -9545,7 +9545,7 @@ func TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind(t *testing.T) {
 	if outerAccumulate.parent != outer {
 		t.Fatal("outer accumulate frame is not linked to outer new frame")
 	}
-	if got := pattern.contextualTile(bounds, identity()); got != outerTile {
+	if got := pattern.contextualTile(bounds, identity(), nil); got != outerTile {
 		t.Fatal("outer accumulate frame changed nearest-new Pattern cache identity")
 	}
 
@@ -9559,7 +9559,7 @@ func TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind(t *testing.T) {
 	if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
 		t.Fatalf("allocate inner Background: %v", err)
 	}
-	innerTile := pattern.contextualTile(bounds, identity())
+	innerTile := pattern.contextualTile(bounds, identity(), nil)
 	if innerTile == nil || innerTile == outerTile {
 		t.Fatal("inner new frame reused the outer Pattern tile")
 	}
@@ -9581,7 +9581,7 @@ func TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind(t *testing.T) {
 	if inner.generation != 2 {
 		t.Fatalf("inner generation after accumulate publication = %d, want 2", inner.generation)
 	}
-	refreshedInnerTile := pattern.contextualTile(bounds, identity())
+	refreshedInnerTile := pattern.contextualTile(bounds, identity(), nil)
 	if refreshedInnerTile == nil || refreshedInnerTile == innerTile {
 		t.Fatal("inner Pattern cache was not refreshed after accumulate publication")
 	}
@@ -9593,7 +9593,7 @@ func TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind(t *testing.T) {
 	if budget.background != inner || inner.generation != 2 {
 		t.Fatal("restoring inner accumulate did not preserve the published inner generation")
 	}
-	if got := pattern.contextualTile(bounds, identity()); got != refreshedInnerTile {
+	if got := pattern.contextualTile(bounds, identity(), nil); got != refreshedInnerTile {
 		t.Fatal("inner Pattern tile was not reusable after accumulate unwind")
 	}
 	restoreInner()
@@ -9607,7 +9607,7 @@ func TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind(t *testing.T) {
 		pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
 		t.Fatal("shared Pattern retained an inner fast-path reference after inner scope exit")
 	}
-	if got := pattern.contextualTile(bounds, identity()); got != outerTile {
+	if got := pattern.contextualTile(bounds, identity(), nil); got != outerTile {
 		t.Fatal("outer Pattern tile was not restored after nested new/accumulate/new unwind")
 	}
 
@@ -9615,7 +9615,7 @@ func TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind(t *testing.T) {
 	if budget.background != outer {
 		t.Fatal("outer accumulate unwind did not restore outer new frame")
 	}
-	if got := pattern.contextualTile(bounds, identity()); got != outerTile {
+	if got := pattern.contextualTile(bounds, identity(), nil); got != outerTile {
 		t.Fatal("outer Pattern tile changed after outer accumulate unwind")
 	}
 	restoreOuter()
@@ -9652,7 +9652,7 @@ func TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries(t 
 		}}},
 		budget: budget,
 	}
-	outerTile := outerPattern.contextualTile(bounds, identity())
+	outerTile := outerPattern.contextualTile(bounds, identity(), nil)
 	if outerTile == nil {
 		t.Fatal("build ancestor Pattern tile")
 	}
@@ -9704,7 +9704,7 @@ func TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries(t 
 		patterns: map[string]*svgPattern{"nested-child": innerPattern},
 		budget: budget,
 	}
-	nestedTarget := outerNested.contextualTile(bounds, identity())
+	nestedTarget := outerNested.contextualTile(bounds, identity(), nil)
 	if nestedTarget != nil {
 		t.Fatal("parent Pattern published a tile after its nested Pattern Filter failed")
 	}
@@ -9741,7 +9741,7 @@ func TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries(t 
 
 	// Repair only the nested Filter and retry with the same live frames/cache.
 	delete(innerChild.attrs, "filter")
-	retried := outerNested.contextualTile(bounds, identity())
+	retried := outerNested.contextualTile(bounds, identity(), nil)
 	if retried == nil {
 		t.Fatal("nested Pattern did not recover after repairing its Filter")
 	}
@@ -9749,7 +9749,7 @@ func TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries(t 
 		t.Fatalf("successful nested retry accounting: entries=%d cache=%d reserved=%d, want 3/48/80",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
-	if !bytes.Equal(outerTile.Pix, outerPixels) || outerPattern.contextualTile(bounds, identity()) != outerTile {
+	if !bytes.Equal(outerTile.Pix, outerPixels) || outerPattern.contextualTile(bounds, identity(), nil) != outerTile {
 		t.Fatal("successful nested retry changed or evicted ancestor Pattern tile")
 	}
 	if len(cache.buildingDefinitions) != 0 || len(budget.filterStack) != 0 {
@@ -9768,7 +9768,7 @@ func TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries(t 
 		outerNested.lastContextCache != nil || outerNested.lastContextBackground != nil {
 		t.Fatal("nested Pattern definitions retained fast-path references after scope exit")
 	}
-	if outerPattern.contextualTile(bounds, identity()) != outerTile || !bytes.Equal(outerTile.Pix, outerPixels) {
+	if outerPattern.contextualTile(bounds, identity(), nil) != outerTile || !bytes.Equal(outerTile.Pix, outerPixels) {
 		t.Fatal("ancestor Pattern cache was not reusable after nested failure, retry, and unwind")
 	}
 
@@ -9810,7 +9810,7 @@ func TestNestedBackgroundGenerationRefreshReleasesChildPatternTilesAndRestoresPa
 		}
 	}
 	rootPattern := pattern("nested-generation-root")
-	rootTile := rootPattern.contextualTile(bounds, identity())
+	rootTile := rootPattern.contextualTile(bounds, identity(), nil)
 	if rootTile == nil {
 		t.Fatal("build root-scope Pattern tile")
 	}
@@ -9828,7 +9828,7 @@ func TestNestedBackgroundGenerationRefreshReleasesChildPatternTilesAndRestoresPa
 		t.Fatalf("allocate child backdrop: %v", err)
 	}
 	childPattern := pattern("nested-generation-child")
-	firstChildTile := childPattern.contextualTile(bounds, identity())
+	firstChildTile := childPattern.contextualTile(bounds, identity(), nil)
 	if firstChildTile == nil || firstChildTile == rootTile {
 		t.Fatal("build independent child-scope Pattern tile")
 	}
@@ -9840,7 +9840,7 @@ func TestNestedBackgroundGenerationRefreshReleasesChildPatternTilesAndRestoresPa
 	contribution := image.NewRGBA(surfaceBounds)
 	contribution.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
 	budget.accumulateBackgroundSurface(contribution, 1)
-	secondChildTile := childPattern.contextualTile(bounds, identity())
+	secondChildTile := childPattern.contextualTile(bounds, identity(), nil)
 	if secondChildTile == nil || secondChildTile == firstChildTile {
 		t.Fatal("child Pattern reused a tile from the previous Background generation")
 	}
@@ -9874,7 +9874,7 @@ func TestNestedBackgroundGenerationRefreshReleasesChildPatternTilesAndRestoresPa
 		childPattern.lastContextCache != nil || childPattern.lastContextBackground != nil {
 		t.Fatal("child Pattern retained a fast-path reference after its Background scope exited")
 	}
-	if got := rootPattern.contextualTile(bounds, identity()); got != rootTile {
+	if got := rootPattern.contextualTile(bounds, identity(), nil); got != rootTile {
 		t.Fatal("root Pattern cache was not reusable after child generation refresh and unwind")
 	}
 	if budget.usedPixels != 8 || len(cache.entries) != 1 {
@@ -9938,7 +9938,7 @@ func TestNestedPatternParentFailureRetainsCompletedChildWithinBackgroundScope(t 
 		budget: budget,
 	}
 
-	if tile := parent.contextualTile(bounds, identity()); tile != nil {
+	if tile := parent.contextualTile(bounds, identity(), nil); tile != nil {
 		t.Fatal("parent Pattern published a tile after a later child element failed")
 	}
 	cache := budget.patternContexts
@@ -9972,7 +9972,7 @@ func TestNestedPatternParentFailureRetainsCompletedChildWithinBackgroundScope(t 
 	// Repair only the parent's trailing content node. The already completed
 	// child tile must be reused rather than rasterized again.
 	parent.content = parent.content[:1]
-	retried := parent.contextualTile(bounds, identity())
+	retried := parent.contextualTile(bounds, identity(), nil)
 	if retried == nil {
 		t.Fatal("parent Pattern did not recover after removing the failing child element")
 	}
@@ -9980,10 +9980,10 @@ func TestNestedPatternParentFailureRetainsCompletedChildWithinBackgroundScope(t 
 		t.Fatalf("after parent retry: entries=%d cachePixels=%d reserved=%d, want 2/12/24",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
-	if got := parent.contextualTile(bounds, identity()); got != retried {
+	if got := parent.contextualTile(bounds, identity(), nil); got != retried {
 		t.Fatal("parent retry did not publish a reusable completed tile")
 	}
-	if got := child.contextualTile(bounds, identity()); got != childTile {
+	if got := child.contextualTile(bounds, identity(), nil); got != childTile {
 		t.Fatal("parent retry rebuilt or replaced the completed child tile")
 	}
 	if len(cache.fastPatterns) != 2 || len(cache.buildingDefinitions) != 0 ||
@@ -10080,7 +10080,7 @@ func TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreserves
 		budget: budget,
 	}
 	target := floatBounds{minX: 0, minY: 0, maxX: 2, maxY: 2, valid: true}
-	outerTile := outerPattern.contextualTile(target, identity())
+	outerTile := outerPattern.contextualTile(target, identity(), nil)
 	if outerTile == nil {
 		t.Fatal("ancestor contextual Pattern tile failed to build")
 	}
@@ -10124,7 +10124,7 @@ func TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreserves
 		if !ancestorTileFound {
 			t.Fatalf("failed nested source attempt %d removed ancestor Pattern tile", attempt)
 		}
-		if outerPattern.contextualTile(target, identity()) != outerTile {
+		if outerPattern.contextualTile(target, identity(), nil) != outerTile {
 			t.Fatalf("failed nested source attempt %d failed to reuse ancestor Pattern tile", attempt)
 		}
 		if !bytes.Equal(outerTile.Pix, outerPixels) {
@@ -10157,7 +10157,7 @@ func TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreserves
 		t.Fatalf("successful nested source retry retained child cache resources: entries=%d owners=%d cachePixels=%d reserved=%d",
 			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
 	}
-	if outerPattern.contextualTile(target, identity()) != outerTile ||
+	if outerPattern.contextualTile(target, identity(), nil) != outerTile ||
 		!bytes.Equal(outerTile.Pix, outerPixels) {
 		t.Fatal("successful nested source retry did not preserve ancestor Pattern tile")
 	}
@@ -10446,7 +10446,7 @@ func TestBackgroundScopeExitInvalidatesPatternTilesBeforeReleasingSurface(t *tes
 		budget: budget,
 	}
 	targetBounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
-	tile := pattern.contextualTile(targetBounds, identity())
+	tile := pattern.contextualTile(targetBounds, identity(), nil)
 	if tile == nil {
 		t.Fatal("contextual Pattern tile build failed inside Background scope")
 	}
@@ -10507,7 +10507,7 @@ func TestRepeatedBackgroundScopesDoNotAccumulateReleasedPatternEntries(t *testin
 		if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
 			t.Fatalf("scope %d Background allocation: %v", i, err)
 		}
-		if pattern.contextualTile(targetBounds, identity()) == nil {
+		if pattern.contextualTile(targetBounds, identity(), nil) == nil {
 			t.Fatalf("scope %d contextual Pattern tile build failed", i)
 		}
 		cache := budget.patternContexts
@@ -10559,7 +10559,7 @@ func TestInnerBackgroundScopeExitPreservesOuterPatternCacheEntry(t *testing.T) {
 	if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
 		t.Fatalf("allocate outer Background surface: %v", err)
 	}
-	outerTile := pattern.contextualTile(targetBounds, identity())
+	outerTile := pattern.contextualTile(targetBounds, identity(), nil)
 	if outerTile == nil {
 		t.Fatal("outer contextual Pattern tile build failed")
 	}
@@ -10576,7 +10576,7 @@ func TestInnerBackgroundScopeExitPreservesOuterPatternCacheEntry(t *testing.T) {
 	if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
 		t.Fatalf("allocate inner Background surface: %v", err)
 	}
-	innerTile := pattern.contextualTile(targetBounds, identity())
+	innerTile := pattern.contextualTile(targetBounds, identity(), nil)
 	if innerTile == nil || innerTile == outerTile {
 		t.Fatal("inner scope did not build an independent contextual Pattern tile")
 	}
@@ -10613,7 +10613,7 @@ func TestInnerBackgroundScopeExitPreservesOuterPatternCacheEntry(t *testing.T) {
 
 	// The outer entry must remain reusable even though the Pattern's single
 	// fast-path slot was invalidated when the inner scope ended.
-	reusedOuterTile := pattern.contextualTile(targetBounds, identity())
+	reusedOuterTile := pattern.contextualTile(targetBounds, identity(), nil)
 	if reusedOuterTile != outerTile {
 		t.Fatal("returning to the outer scope did not reuse its still-live cached tile")
 	}
@@ -10666,7 +10666,7 @@ func TestNestedBackgroundScopeExitInvalidatesMultipleRealPatternOwners(t *testin
 	if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
 		t.Fatalf("allocate outer Background surface: %v", err)
 	}
-	outerTile := outerPattern.contextualTile(targetBounds, identity())
+	outerTile := outerPattern.contextualTile(targetBounds, identity(), nil)
 	if outerTile == nil {
 		t.Fatal("build outer Pattern tile")
 	}
@@ -10686,7 +10686,7 @@ func TestNestedBackgroundScopeExitInvalidatesMultipleRealPatternOwners(t *testin
 	}
 	innerTiles := make([]*image.RGBA, 0, 2)
 	for i, pattern := range patterns[1:] {
-		tile := pattern.contextualTile(targetBounds, identity())
+		tile := pattern.contextualTile(targetBounds, identity(), nil)
 		if tile == nil || tile == outerTile {
 			t.Fatalf("build independent inner Pattern tile %d", i)
 		}
@@ -10729,7 +10729,7 @@ func TestNestedBackgroundScopeExitInvalidatesMultipleRealPatternOwners(t *testin
 		}
 	}
 
-	if got := outerPattern.contextualTile(targetBounds, identity()); got != outerTile {
+	if got := outerPattern.contextualTile(targetBounds, identity(), nil); got != outerTile {
 		t.Fatal("outer Pattern did not reuse its original tile after inner scope exit")
 	}
 	if budget.usedPixels != 32 || len(cache.entries) != 1 || len(cache.fastPatterns) != 1 {
@@ -10781,7 +10781,7 @@ func TestAccumulateSnapshotPatternCacheIsIsolatedAndRestored(t *testing.T) {
 		budget: budget,
 	}
 	target := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
-	ownerTile := pattern.contextualTile(target, identity())
+	ownerTile := pattern.contextualTile(target, identity(), nil)
 	if ownerTile == nil {
 		t.Fatal("build owner-scope Pattern tile")
 	}
@@ -10806,7 +10806,7 @@ func TestAccumulateSnapshotPatternCacheIsIsolatedAndRestored(t *testing.T) {
 		t.Fatalf("mutating private snapshot changed owner backdrop: %#v", got)
 	}
 
-	snapshotTile := pattern.contextualTile(target, identity())
+	snapshotTile := pattern.contextualTile(target, identity(), nil)
 	if snapshotTile == nil || snapshotTile == ownerTile {
 		t.Fatal("snapshot scope reused the owner's contextual Pattern tile")
 	}
@@ -10833,7 +10833,7 @@ func TestAccumulateSnapshotPatternCacheIsIsolatedAndRestored(t *testing.T) {
 		pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
 		t.Fatal("snapshot restore retained fast-path references to its ended scope")
 	}
-	if got := pattern.contextualTile(target, identity()); got != ownerTile {
+	if got := pattern.contextualTile(target, identity(), nil); got != ownerTile {
 		t.Fatal("owner Pattern tile was not reusable after snapshot restore")
 	}
 	if budget.usedPixels != 32 || len(cache.entries) != 1 {
@@ -17737,7 +17737,7 @@ func TestUnavailableBackgroundScopePatternFilterFailurePreservesAncestorAndRetri
 		}}},
 		budget: budget,
 	}
-	outerTile := outerPattern.contextualTile(bounds, identity())
+	outerTile := outerPattern.contextualTile(bounds, identity(), nil)
 	if outerTile == nil {
 		t.Fatal("build ancestor Pattern tile")
 	}
@@ -17791,7 +17791,7 @@ func TestUnavailableBackgroundScopePatternFilterFailurePreservesAncestorAndRetri
 		budget: budget,
 	}
 
-	if tile := parent.contextualTile(bounds, identity()); tile != nil {
+	if tile := parent.contextualTile(bounds, identity(), nil); tile != nil {
 		t.Fatal("parent Pattern published a tile after nested Filter failure")
 	}
 	if budget.background != inner || activeBackgroundFrame(budget) != nil ||
@@ -17822,7 +17822,7 @@ func TestUnavailableBackgroundScopePatternFilterFailurePreservesAncestorAndRetri
 	// Repair only the nested Filter and retry using the same unavailable scope,
 	// Pattern definitions, cache, and ancestor snapshot.
 	delete(innerChild.attrs, "filter")
-	retried := parent.contextualTile(bounds, identity())
+	retried := parent.contextualTile(bounds, identity(), nil)
 	if retried == nil {
 		t.Fatal("nested Pattern did not recover after repairing its Filter")
 	}
@@ -17859,7 +17859,7 @@ func TestUnavailableBackgroundScopePatternFilterFailurePreservesAncestorAndRetri
 			t.Fatalf("Pattern %q retained fast-path ownership after unavailable scope exit", pattern.definitionID)
 		}
 	}
-	if outerPattern.contextualTile(bounds, identity()) != outerTile ||
+	if outerPattern.contextualTile(bounds, identity(), nil) != outerTile ||
 		!bytes.Equal(outerTile.Pix, outerPixels) {
 		t.Fatal("ancestor Pattern cache was not reusable after unavailable-scope retry and unwind")
 	}
