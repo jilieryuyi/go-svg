@@ -6801,6 +6801,7 @@ func TestContextualPatternCacheSeparatesTargetBoundsAndCTM(t *testing.T) {
 	pattern := &svgPattern{
 		width: 4, height: 4, scaleX: 4, scaleY: 4,
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), // Match the SVG initial value for patternTransform.
 		contextual: true, definitionID: "same-definition-different-targets",
 		content: []*svgNode{{name: "rect", attrs: map[string]string{
 			"x": "0", "y": "0", "width": "0.25", "height": "1", "fill": "red",
