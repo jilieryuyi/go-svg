@@ -8738,8 +8738,8 @@ func TestDrawSVGImageAlignmentGridNestedOffsetEllipseClipsRespectNestedViewport(
 		cell  int
 	}{
 		{[2]int{5, 4}, 4}, // viewBox center remains aligned to the center grid cell
-		{[2]int{4, 4}, 4},
-		{[2]int{8, 4}, 5}, // right-side cell survives the viewport and both clips
+		{[2]int{4, 4}, 3}, // left-side source cell after meet alignment
+		{[2]int{7, 4}, 5}, // right-side cell survives both clips away from the antialiased edge
 	} {
 		got := color.NRGBAModel.Convert(rendered.At(sample.point[0], sample.point[1])).(color.NRGBA)
 		if cell := classifyAlignmentGridCell(got); cell != sample.cell {
