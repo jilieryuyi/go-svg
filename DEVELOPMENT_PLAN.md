@@ -98,3 +98,5 @@
 - 代码提交：`ce2528bf2fb34443a3c8f458d10d6c3830fcd621`。
 - 测试组织：复用 `engine_viewport_test.go` 现有测试，没有新增测试文件。
 - 状态：未运行 Go 测试；需验证列表中不同成员分别匹配、多个成员同时匹配时 specificity 取最高值，以及 @layer、!important、revert 等级联路径回归。
+
+- 后续一致性检查：将 `stylesheetWinningLayer` 的 best-specificity 缓存值同步改为当前元素实际匹配的 selector-list specificity，避免 `revert-layer` 路径仍使用列表首个成员的旧值。补充提交：`154f73e0e14d2aad9fee48b04343429232ca803a`。
