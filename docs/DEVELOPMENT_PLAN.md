@@ -4078,3 +4078,17 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestUserSpacePatternTransformScalesFractionalTilePeriod$' -count=1 -timeout=60s -v .`。
 - **完成度：** 颜色规范核对 100%；错误断言修正 100%；单项测试验证待用户执行；整体 80%。
 - **CI：** 完全忽略。
+
+### DEV-342：同一 userSpaceOnUse Pattern 在根与 nested viewBox 下按活动视口解析 x/y/width/height
+
+- **状态：** 失败场景与动态采样路径已审计；根因尚未完全定位；生产修复待定。
+- **用例：** `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`，沿用 `pattern_test.go`。
+- **测试契约：** 根 viewport 40×24 下 x/y=25%、width/height=50%，预期 tile 起点 (10,6)、周期 20×12；nested viewBox `10 20 12 12` 下预期 x/y=3、tile 周期 6×6，并经 nested viewport transform 映射到设备坐标 (25,1)、(31,7)。
+- **审计发现：** 百分比 Pattern 被标记为 `dynamicViewportCoordinates` 并在采样时从 budget 活动 viewport 解析；随后通过 contextual tile rasterization 生成 tile。采样端再以 inverse(target CTM × patternTransform) 转回 Pattern 用户坐标，并以 x/y 和 width/height 做周期取模。
+- **关联改动：** DEV-338 已将 `userSpaceOnUse/userSpaceOnUse` 的 tile 内容栅格原点锚定到 tile 原点，避免在 rasterization 时重复减去 Pattern x/y。当前用例同时在 root 与 nested 场景缺标记，提示问题可能发生在动态 contextual tile 的生成/发布或采样映射，不应直接回滚该修正，也不应再次盲目叠加 viewport push。
+- **已核实的边界：** contextual tile cache key 包含 viewport origin/extent、target CTM 和 raster scale；nested SVG 通过 scoped viewport push 建立 viewBox 用户空间并 defer 恢复。静态审计尚不能解释 tile 为什么未命中预期像素。
+- **下一步：** 对 `contextualTile` build 结果和 `sampleWithContext` 中的 `lx/ly`、`tx/ty`、`px/py` 建立最小诊断，分别核实 root 与 nested 首个失败像素。优先查动态 tile 构建是否被失败计数/缓存门控拒绝，以及采样点坐标是否已包含 tile x/y；在证据明确前不改生产逻辑。
+- **测试组织：** 继续使用 `pattern_test.go`，不新增测试文件。
+- **验收命令：** `go test -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -count=1 -timeout=60s -v .`。
+- **完成度：** 测试契约 100%；动态 viewport 解析审计 100%；contextual tile / sampling 根因 40%；生产修复 0%；整体 35%。
+- **CI：** 忽略。
