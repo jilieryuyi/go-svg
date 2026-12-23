@@ -2449,17 +2449,17 @@ func TestGeometryInlineRevertLayerBoundaries(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
 			@layer first {
-				rect#normal { x: 10 }
-				rect#important { x: 10 !important }
-				rect#customNormal { --geometry-x: 10 }
-				rect#customImportant { --geometry-x: 10 !important }
+				rect#normal { x: 10px }
+				rect#important { x: 10px !important }
+				rect#customNormal { --geometry-x: 10px }
+				rect#customImportant { --geometry-x: 10px !important }
 			}
-			rect#normal { x: 20 }
-			rect#important { x: 20 !important }
-			rect#customNormal { --geometry-x: 20 }
-			rect#customImportant { --geometry-x: 20 !important }
-			rect#importantUnlayered { x: 20 !important }
-			rect#customImportantUnlayered { --geometry-x: 20 !important }
+			rect#normal { x: 20px }
+			rect#important { x: 20px !important }
+			rect#customNormal { --geometry-x: 20px }
+			rect#customImportant { --geometry-x: 20px !important }
+			rect#importantUnlayered { x: 20px !important }
+			rect#customImportantUnlayered { --geometry-x: 20px !important }
 		</style>
 		<rect id="normal" x="1" style="x: revert-layer"/>
 		<rect id="important" x="2" style="x: revert-layer !important"/>
@@ -2482,11 +2482,11 @@ func TestGeometryInlineRevertLayerBoundaries(t *testing.T) {
 		return found
 	}
 	for _, tc := range []struct{ id, want string }{
-		{"normal", "20"},
-		{"important", "10"},
+		{"normal", "20px"},
+		{"important", "10px"},
 		{"customNormal", "20"},
 		{"customImportant", "10"},
-		{"importantUnlayered", "20"},
+		{"importantUnlayered", "20px"},
 		{"customImportantUnlayered", "20"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
