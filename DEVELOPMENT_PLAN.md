@@ -1844,3 +1844,17 @@
 - 状态：测试夹具修正已提交 main；当前执行环境不能运行 Go 测试，目标用例和回归待本地验证。CI 结果忽略。
 - 测试提交：`58775153f5fbd98eac8ea5e045ab3de700206786`。
 - 后续：若有效 Filter fixture 下仍失败，再检查 built-in input 的输入槽映射及 primary primitive 选择；不要改变无效依赖图的保守分配策略。
+
+
+### DEV-505：修正实际内置输入跟踪测试的 Filter fixture（2026-12-24）
+
+- 失败用例：`TestFilterNeedsSourceGraphicTracksActualBuiltInInputs`；flood/image 后接隐式 CURRENT，以及后续 feMergeNode 省略输入的场景错误返回需要 SourceGraphic。
+- 根因：该测试的九个 Filter fixture 全部省略根节点 `name: "filter"`。依赖图构建会因根节点类型无效而报错，`filterNeedsSourceGraphic` 按设计保守返回 `true`，因此这些场景没有真正执行输入依赖分析。
+- 修正：为九个 fixture（包括空 Filter）补齐正确节点名。保留现有期望：独立的 feFlood/feImage 产物被后续隐式 CURRENT 消费时不需要 SourceGraphic；首个 feTile 默认输入及显式 SourceGraphic/SourceAlpha 仍需要 SourceGraphic。未修改生产逻辑、未放宽断言、未新增测试文件。
+- [x] 核对依赖图根节点校验与错误回退行为。
+- [x] 修正九个 Filter fixture。
+- [ ] 执行 `go test -run ^TestFilterNeedsSourceGraphicTracksActualBuiltInInputs$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestFilterNeedsSourceGraphic`、`TestFilterNeedsSourceGraphicForBuiltinInputKeywordMatrix`、`TestFilterNeedsSourceGraphicBuiltinInputsDoNotHideLaterSourceInputs` 与相关 Filter dependency 测试。
+- 状态：测试夹具修正已提交 main；当前环境无法运行 Go 测试，目标用例及回归待本地验证。CI 结果忽略。
+- 测试提交：`0928011a8f04e04c3008eb99ac38d0a5524e9fd2`。
+- 后续：若有效 fixture 下仍失败，再沿 CURRENT 输入的 producer 解析和 primary graph 可达性定位；不要改变无效 Filter 图的保守分配策略。
