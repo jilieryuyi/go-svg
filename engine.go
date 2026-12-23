@@ -5707,7 +5707,7 @@ func cssCompoundHasScopePseudo(compound string) bool {
 		}
 		if ch == '\\' { next, ok := consumeCSSIdentifierEscape(compound, i); if !ok { return false }; i = next; continue }
 		if bracket > 0 {
-			if ch == '"' || ch == '\\'' { quote = ch } else if ch == ']' { bracket-- }
+			if ch == '"' || ch == '\'' { quote = ch } else if ch == ']' { bracket-- }
 			i++
 			continue
 		}
