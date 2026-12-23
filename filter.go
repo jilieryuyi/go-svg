@@ -6498,18 +6498,20 @@ func applyColorMatrixRow(matrix [20]float64, row int, input [5]float64) float64 
 		return sum
 	}
 
-	var sum, compensation float64
+	// Preserve low-magnitude residuals across cancellation of extreme
+	// coefficients. Scaling into float64 first can round a small coefficient
+	// away before the large terms cancel (for example, 0.5 next to 1e308).
+	// The exact rational sum is bounded to this five-term exceptional path.
+	var exactSum big.Rat
+	var coefficient, sample, term big.Rat
 	for column := 0; column < 5; column++ {
-		term := (matrix[start+column] / scale) * input[column]
-		next := sum + term
-		if math.Abs(sum) >= math.Abs(term) {
-			compensation += (sum - next) + term
-		} else {
-			compensation += (term - next) + sum
-		}
-		sum = next
+		coefficient.SetFloat64(matrix[start+column])
+		sample.SetFloat64(input[column])
+		term.Mul(&coefficient, &sample)
+		exactSum.Add(&exactSum, &term)
 	}
-	return (sum + compensation) * scale
+	result, _ := exactSum.Float64()
+	return result
 }
 
 func applyColorMatrix(dst, src *image.RGBA, mode string, values []float64) {
