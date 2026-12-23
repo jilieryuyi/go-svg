@@ -518,3 +518,16 @@
 - [ ] 用户本地同步最新 main 后重新运行原始目标测试。
 - [ ] 若仍失败，提供新的完整失败输出及 `git rev-parse HEAD`、`git status --short`、`git diff -- engine_viewport_test.go`，以定位实际执行源码。
 - 状态：远端源码复核 100%；本地复现 0%；本地同步验证待完成。当前不标记测试通过。CI 结果忽略。
+
+
+### DEV-393 修正 SVG Filter 设备表面测试的 clip 像素中心范围（2026-12-23）
+
+- 失败用例：`TestCompositeSVGFilterDeviceSurface`，测试报告 `(6,7)` 被绘制，但预期透明。
+- 根因：合成器 `compositeSVGFilterDeviceSurface` 按约定将设备像素中心 `(x+0.5,y+0.5)` 传给 clip predicate。原测试谓词 `x < 8.5 && y >= 7.5` 同时包含 `(6,7)` 的中心 `(6.5,7.5)` 与 `(6,9)` 的中心 `(6.5,9.5)`，却把这两个点列为应透明；同时它只想绘制 y=8 的一行。
+- 修正：仅修改既有 `filter_test.go` 测试谓词，将 y 范围限定为半开区间 `[8.5,9.5)`，即 `x < 8.5 && y >= 8.5 && y < 9.5`。保留合成器像素中心回调、设备 region、opacity 及所有像素断言，不改生产代码。
+- [x] 核对设备合成器向 clip 回调传递像素中心。
+- [x] 核对四个断言点与原谓词的布尔结果。
+- [x] 修正测试 clip 的半开 y 范围，使其与预期绘制行一致。
+- [ ] 本地执行 `TestCompositeSVGFilterDeviceSurface`。
+- [ ] 回归非零图像原点、region 边界、clip 半开边界、opacity=0/1 与 raster 恢复后的设备裁剪。
+- 状态：根因定位 100%；测试 oracle 修正 100%；本地执行 0%；边界回归 0%；整体 50%。未运行本地测试，不标记通过。CI 按要求忽略。
