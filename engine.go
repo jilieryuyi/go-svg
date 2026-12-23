@@ -201,19 +201,27 @@ func configureBackgroundRegion(frame *backgroundContext, transform matrix, bound
 	return nil
 }
 
-func backgroundPixelInRegion(frame *backgroundContext, x, y int) bool {
+func backgroundPointInRegion(frame *backgroundContext, x, y float64) bool {
 	if frame == nil || !frame.hasRegion {
 		return true
 	}
-	if !frame.regionMapped || frame.regionEmpty || !image.Pt(x, y).In(frame.regionDeviceBounds) {
+	if !frame.regionMapped || frame.regionEmpty {
 		return false
 	}
-	ux, uy, ok := frame.regionInverse.point(frame.regionTransform, float64(x)+0.5, float64(y)+0.5)
+	if x < float64(frame.regionDeviceBounds.Min.X) || x >= float64(frame.regionDeviceBounds.Max.X) ||
+		y < float64(frame.regionDeviceBounds.Min.Y) || y >= float64(frame.regionDeviceBounds.Max.Y) {
+		return false
+	}
+	ux, uy, ok := frame.regionInverse.point(frame.regionTransform, x, y)
 	if !ok {
 		return false
 	}
 	maxX, maxY := frame.region.x+frame.region.width, frame.region.y+frame.region.height
 	return ux >= frame.region.x && ux < maxX && uy >= frame.region.y && uy < maxY
+}
+
+func backgroundPixelInRegion(frame *backgroundContext, x, y int) bool {
+	return backgroundPointInRegion(frame, float64(x)+0.5, float64(y)+0.5)
 }
 
 func compositeSurfaceOverBackground(dst, layer *image.RGBA, opacity float64, frame *backgroundContext) {
