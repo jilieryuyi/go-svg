@@ -143,7 +143,7 @@ func (invocation *svgFilterRasterInvocation) materializeBackgroundInputs(backdro
 // into the active filterRes raster. It intentionally uses one budgeted
 // allocation, so requesting BackgroundAlpha does not materialize the full
 // BackgroundImage surface as a side effect.
-func makeBackgroundAlphaRasterSurface(context svgFilterSurfaceContext, budget *temporarySurfaceBudget, backdrop *image.RGBA) (*image.RGBA, func(), error) {
+func makeBackgroundAlphaRasterSurface(context svgFilterSurfaceContext, budget *temporarySurfaceBudget, backdrop *image.RGBA, frame *backgroundContext) (*image.RGBA, func(), error) {
 	if budget == nil || backdrop == nil || backdrop.Bounds() != context.deviceBounds {
 		return nil, nil, errors.New("SVG background alpha source does not match filter device bounds")
 	}
@@ -155,7 +155,7 @@ func makeBackgroundAlphaRasterSurface(context svgFilterSurfaceContext, budget *t
 	// then discard RGB. Keeping one resampling implementation guarantees
 	// BackgroundAlpha's channel cannot drift from the alpha channel of the
 	// corresponding BackgroundImage snapshot at fractional filterRes scales.
-	if err := resampleFilterSurfaceToRaster(dst, backdrop, context.rasterSpace); err != nil {
+	if err := resampleBackgroundFilterSurfaceToRaster(dst, backdrop, context.rasterSpace, frame); err != nil {
 		release()
 		return nil, nil, err
 	}
