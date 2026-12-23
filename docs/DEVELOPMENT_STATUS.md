@@ -3724,3 +3724,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Current-source review: `gradient.go` contains the committed guard and `gradient_test.go` contains the reported 33/34-chain boundary regression.
 - Verification: no local Go execution is available in this editing session. Diagnosis 100%; implementation 100%; runtime verification 0%; acceptance pending. Do not report the focused test as passing until executed locally.
 - Next: run `go test -run ^TestGradientCustomPropertyExpansionDepthBoundary$ -count=1 -timeout=60s -v .`, then custom-property cycle/fallback, gradient-stop color, and nested-use scope regressions. CI results ignored.
+
+
+### DEV-549 — External Gradient template custom-property scope in nested Use instances (2026-12-24)
+
+- Failure: `TestGradientHrefInheritedStopNestedUseHostOverridesOuterProperty`; both nested Use instances painted black instead of the inner host's green override.
+- Root cause: when an external Gradient node was outside the referenced graphics `styleRoot` (for example, a document-level `defs` resource), `svgStyleForUseInstanceNode` returned `inheritedSVGStyleForNode(n)` directly. That retained the resource's original DOM-inherited style but discarded the consuming Use instance's `customPropertyFallback` scopes. Href-inherited stops consequently could not see the inner Use host's custom property and selected their black fallback.
+- Fix on `main`: preserve the external resource's original DOM-inherited style and copy the consuming instance's custom-property fallback scopes onto it. Host lookup order, scope boundaries, and the 32-level expansion limit remain unchanged.
+- Regression: existing nested Use / href inheritance coverage in `gradient_test.go`; no new test file.
+- Source commit: `ec58639b681e3c37c649aae351b973a31acda554`.
+- Validation: no local Go execution in this editing session. Diagnosis 100%; implementation 100%; runtime verification 0%; acceptance pending. CI ignored.
+- Next: run the reported focused test, external Gradient URL discovery, multi-level href inheritance, nested Use host precedence/isolation, and DEV-548 expansion-depth boundary regressions.
