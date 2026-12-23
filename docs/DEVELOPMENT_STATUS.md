@@ -3313,3 +3313,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 未运行 Go 测试，不宣称通过；CI 结果忽略。
 - **状态：** 夹具/坐标分析 100%；调用链检查 100%；精确 false 分支隔离 0%；修复 0%；目标测试执行 0%；本增量约 35%。
 - **下一步：** 增加聚焦诊断分别确认 classifier、geometry error、transform error、convergence 状态，再修正 symbol 实例的 viewport 传递，并保护现有 chained-use 路径。
+
+
+## DEV-481 — symbol preserveAspectRatio=none 的 overflow 边界
+
+- 失败：`TestEmbeddedSVGOverflowViewBoxMapsSymbolPreserveAspectRatioNone`，实际 maxX=16，预期 maxX=18。
+- 夹具为 symbol viewBox 4×4、`preserveAspectRatio=none`，rect x=3,width=2；use 位于 x=8，viewport 为 8×4。非等比映射 sx=2、sy=1 时，未裁剪的矩形应映射到 x=[14,18]。实际 maxX=16 与 symbol 实例在 use viewport 右边界 x=16 被裁剪相符。
+- 已定位候选路径：`nodeGeometryBoundsForUseInstance` 将 symbol 克隆并提升为 `svg`；未显式设置 overflow 时，`nestedSVGViewportClipsOverflow` 默认裁剪 SVG viewport。因此 bounds walker 会裁掉超出 use viewport 的部分。但修改前必须确认 SVG symbol viewport 的规范语义及 renderer 实际绘制行为，不能只为通过测试而强制 visible。
+- 邻近测试期望仍需统一解释：`TestEmbeddedSVGOverflowViewBoxMapsSymbolUseViewport` 对类似溢出夹具期望 maxX=14，而 preserveAspectRatio 系列又有不同边界。暂不全局更改 symbol overflow。
+- 本轮未改生产代码、未新增测试文件；继续复用 `engine_viewport_test.go`。
+- 未运行 Go 测试，不宣称通过；CI 结果忽略。
+- **状态：** 失败输出记录 100%；坐标/裁剪解释 100%；规范与测试期望一致性 35%；修复 0%；目标及相邻测试 0%；本增量约 35%。
+- **下一步：** 检查 renderer 对 symbol overflow 的真实绘制行为及邻近测试矩阵，确保 bounds 测量与实际绘制语义一致，再决定修正测试期望还是共享 viewport 裁剪路径。
