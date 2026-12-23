@@ -18032,32 +18032,31 @@ func TestFilterBackgroundImageFilterResUsesBackdropSnapshot(t *testing.T) {
 		name, filterRes string
 	}{
 		{name: "device-raster"},
-		{name: "filterRes-raster", filterRes: ` filterRes="8 8"`},
+		{name: "filterRes-raster", filterRes: ` filterRes="16 16"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 				<defs><filter id="f"` + tc.filterRes + `>
 					<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
 				</filter></defs>
 				<g enable-background="new">
-					<rect width="4" height="4" fill="red"/>
-					<rect x="1" y="1" width="2" height="2" fill="blue" filter="url(#f)"/>
+					<rect width="8" height="8" fill="red"/>
+					<rect x="2" y="2" width="4" height="4" fill="blue" filter="url(#f)"/>
 				</g>
 			</svg>`
-			dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
 			if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
 				t.Fatalf("render BackgroundImage with %s: %v", tc.name, err)
 			}
 			if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 255, A: 255}); got != want {
 				t.Fatalf("backdrop outside filtered target = %#v, want %#v", got, want)
 			}
-			if got, want := dst.RGBAAt(1, 1), (color.RGBA{A: 255}); got != want {
+			if got, want := dst.RGBAAt(4, 4), (color.RGBA{A: 255}); got != want {
 				t.Fatalf("BackgroundImage multiply result = %#v, want opaque black %#v", got, want)
 			}
 		})
 	}
 }
-
 
 // L2581: BackgroundAlpha must be derived from the same active backdrop
 // snapshot when the filter executes in a separate filterRes raster. The
