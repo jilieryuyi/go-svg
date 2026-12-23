@@ -3980,3 +3980,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [x] Check exactly one opening and closing marker before rewriting, independent of the selected Filter/Mask/ClipPath attribute combination.
 - [ ] Run the focused test and confirm the parser error is gone; inspect the stage diagnostics and fix the actual renderer divergence.
 - **Validation:** fetched committed source and confirmed both markers and the marker-only rewrite are present; no Go test execution available in this environment.
+
+
+## L2559 — Align equivalent child viewport overflow in Use parity fixture (2026-12-23)
+
+- **Evidence from latest run:** for `group_with_equivalent_child_viewport`, `without-clip` still showed extra Use-side pixels and bounds, while `clip-only` also expanded on the Use side. This points to viewport overflow semantics, not a filter-only or mask-only transform error.
+- **Fixture mismatch:** the direct nested `<svg>` uses the SVG default overflow behavior (hidden for this nested viewport), but the equivalent child viewport under the referenced `<g>` explicitly had `overflow=\"visible`.
+- [x] Remove the explicit `overflow=\"visible`` from the equivalent Use-side child viewport so both sides use the same default clipping behavior.
+- [x] Guard the expected source viewport fragment count before replacement.
+- [ ] Run the focused test and verify direct/Use bounds and pixels now agree for filter, mask, and combinations.
+- [ ] If any mismatch remains after fixture equivalence is restored, diagnose and fix the first renderer stage that diverges.
+- **Validation:** source-level verification only; Go tests were not executed in this environment.
