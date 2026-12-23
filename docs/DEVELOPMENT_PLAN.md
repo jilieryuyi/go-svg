@@ -4225,3 +4225,13 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestArcMarkerTangentsAfterLogDomainRadiusCorrection$' -count=1 -timeout=60s -v .`。
 - **完成度：** 根因复核与实现提交 100%；用户本地定向测试待确认；整体 85%。
 - **CI：** 按要求完全忽略。
+
+### DEV-354：极端椭圆次轴方向判定与端点导数一致性
+
+- **状态：** 修复已提交，等待用户本地定向测试确认。
+- **失败用例：** `TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle`。
+- **根因：** DEV-353 的 `ypn == 0` 条件过宽：公共尺度归一化会令一个仍然具有显著椭圆参数分量的次轴弦变成零，错误地把非直径弧当作主轴直径。需要同时检查椭圆自身尺度下的次轴弦比值。
+- **修改：** 主轴直径回退仅在 `ypn == 0` 且 `abs(yp/ryCorrected)` 为零或不超过 128 machine epsilon 时启用；显著的次轴分量继续走椭圆导数计算。极端比例分支的圆心偏移继续使用单位圆垂直单位向量，即 `(uy/lambda, -ux/lambda) * factor`，避免改变几何构造。
+- **验收命令：** `go test -run '^TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle$' -count=1 -timeout=60s -v .`。
+- **完成度：** 条件收窄与几何公式复核已提交；用户本地定向测试待确认；整体 85%。
+- **CI：** 按要求完全忽略。
