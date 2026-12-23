@@ -976,3 +976,6 @@
 - [ ] 本地执行原始目标测试。
 - [ ] 回归直接自引用、两层/多层循环、失败后独立兄弟 Pattern 构建、失败后修复重试及缓存资源计数。
 - 状态：根因定位 100%；生产修复 100%；既有定向测试覆盖审查 100%；本地执行 0%；相邻回归 0%；整体 60%。当前无法在此环境执行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+- DEV-424 补充边界（同日）：回读既有 `TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry` 后，确认独立 cycle-guard 查询必须保持 failure generation 不变。最终实现将传播条件限定为 `budget.activeReferenceScopes > 0`：只有真实嵌套 tile build 中的循环才递增失败代数；没有活动构建栈的 guard 查询仍仅返回透明 paint。修正提交：`05f7e82d98e26dcd999f490eaeea7bf67b64b11c`。因此同时保留直接 guard 重试契约与父级嵌套失败回滚语义。
