@@ -6863,3 +6863,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Status: awaiting focused test confirmation; no PASS claim.
 - Next command: `go test . -run '^TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances$' -count=1 -timeout=60s -v`.
 - CI is ignored completely.
+
+## DEV-318 — 2026-12-23: Restore reachable BackgroundAlpha failure fixture
+
+- User-reported failure: `TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry` received nil instead of `ErrTemporaryPixelLimit`.
+- Analysis: The inner filter ended with input-independent `feFlood`; primary-output dependency analysis pruned the preceding BackgroundAlpha-consuming composite as a disconnected branch. The fixture did not actually execute the allocation path it claimed to test.
+- Replaced the trailing flood with a Gaussian blur consuming the composite output. The BackgroundAlpha dependency is now reachable from the filter's final output; the four-surface budget boundary remains intentional, and the retry truncates the final primitive to test cleanup.
+- No production renderer changes; no new test file.
+- Commit: `ea4a2fc8ba44c7d191f0a3f0e3ad45c2670186e9`.
+- Status: awaiting focused test confirmation; no PASS claim.
+- Next command: `go test -run '^TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry$' -count=1 -timeout=60s -v .`.
+- CI is ignored completely.
