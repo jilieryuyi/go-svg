@@ -540,7 +540,7 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 	// during scaling even though the endpoint chord is exactly a diameter
 	// along the major axis. Its endpoint tangents are still well-defined.
 	if rxn == 0 && xpn == 0 && math.Abs(ypn) == ryn {
-		startSign := math.Copysign(1, yp)
+		startSign := -math.Copysign(1, yp)
 		if !sweep {
 			startSign = -startSign
 		}
@@ -555,7 +555,7 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 	minorChordRatio := yp / ryCorrected
 	if ypn == 0 && majorRadiusScale > 0 &&
 		(minorChordRatio == 0 || math.Abs(minorChordRatio) <= 128*(math.Nextafter(1, 2)-1)) {
-		startSign := -math.Copysign(1, xp)
+		startSign := math.Copysign(1, xp)
 		if !sweep {
 			startSign = -startSign
 		}
