@@ -1007,7 +1007,7 @@ func validateSVGFilterLightingStructure(primitive *svgNode) error {
 // a caller-owned device-space scratch surface, then applies the ordinary
 // device compositor. Keeping scratch ownership with the caller lets the
 // renderer account for this surface in its temporary-pixel budget.
-func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, primitiveRegion floatBounds, opacity float64, clip func(float64, float64) bool, opaqueOutput bool) error {
+func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, primitiveRegion floatBounds, opacity float64, clip func(float64, float64) bool, opaqueOutput, replaceBackdrop bool) error {
 	if dst == nil || raster == nil || deviceScratch == nil {
 		return fmt.Errorf("nil SVG filter raster compositor surface")
 	}
@@ -1035,11 +1035,11 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 			}
 		}
 	}
-	compositeSVGFilterDeviceSurface(dst, deviceScratch, region.Intersect(context.deviceBounds), opacity, clip)
+	compositeSVGFilterDeviceSurface(dst, deviceScratch, region.Intersect(context.deviceBounds), opacity, clip, replaceBackdrop)
 	return nil
 }
 
-func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rectangle, opacity float64, clip func(float64, float64) bool) {
+func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rectangle, opacity float64, clip func(float64, float64) bool, replaceBackdrop bool) {
 	if dst == nil || current == nil || opacity <= 0 {
 		return
 	}
@@ -1049,6 +1049,10 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 		for x := region.Min.X; x < region.Max.X; x++ {
 			if clip != nil && !clip(float64(x)+0.5, float64(y)+0.5) {
 				continue
+			}
+			if replaceBackdrop {
+				di := dst.PixOffset(x, y)
+				dst.Pix[di], dst.Pix[di+1], dst.Pix[di+2], dst.Pix[di+3] = 0, 0, 0, 0
 			}
 			i := current.PixOffset(x, y)
 			a := current.Pix[i+3]
@@ -2863,11 +2867,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		deviceScratch, releaseScratch, scratchErr := budget.allocate(dst.Bounds())
 		if scratchErr != nil { return scratchErr }
 		defer releaseScratch()
-		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque); compositeErr != nil {
+		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, usesBackgroundInput); compositeErr != nil {
 			return compositeErr
 		}
 	} else {
-		compositeSVGFilterDeviceSurface(dst, invocation.current, region, opacity, deviceClip)
+		compositeSVGFilterDeviceSurface(dst, invocation.current, region, opacity, deviceClip, usesBackgroundInput)
 	}
 	return nil
 }
