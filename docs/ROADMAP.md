@@ -1,3 +1,10 @@
+## L2540 — Correct symbol viewport boundary sample; isolate blend regression (2026-12-23)
+
+- Rechecked the active `main` test fixture against SVG `preserveAspectRatio` semantics. With a `20×10` viewport and a `10×10` viewBox, default `xMidYMid meet` maps the content to x=[5,15); pixel x=15 is outside the painted geometry. Corrected the absolute-override sample from `[15,5]` to the interior pixel `[14,5]`; this is a test-coordinate correction, not a renderer fix.
+- The currently fetched `main` version already samples percentage override at `[29,15]`, while the supplied failure log reports `[30,15]`. Treat that percentage failure line as originating from a different/stale test revision until reproduced against current `main`.
+- Remaining production defect: `TestUseSymbolViewportClipMaskAndGroupOpacityComposition`. Source path reviewed: symbol promotion and use-level override in `renderNodeContent`; nested viewport isolation in `renderNode`; shape paint in `fillShape`; group clip/mask path and `compositeMasked` / `compositeSurfaceOver`. The observed blue-only half-alpha result indicates the red-under-blue source-over contribution is lost before or during an isolation/composite boundary. Exact faulty boundary is not yet proven; do not alter compositing arithmetic speculatively.
+- Validation limitation: this session has no working network route for cloning the repository and cannot execute Go tests locally. No test pass is claimed. User instruction remains to ignore CI results.
+
 ## L2539 — Isolate symbol viewport override and group compositing regressions (2026-12-23)
 
 - New reported run: `go test ./... -count=1 -v -timeout 300s` reports 2,145 failures. The representative failures are `TestUseSymbolViewportDimensionOverrideMatrix/absolute_override_expands_viewport`, `.../percentage_override_resolves_against_parent`, and `TestUseSymbolViewportClipMaskAndGroupOpacityComposition`.
