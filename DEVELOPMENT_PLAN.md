@@ -1226,3 +1226,19 @@
 - [ ] 回归 `TestDrawSVGImageNestedViewBoxMeetSliceRespectAncestorClip`、`TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip`。
 - 状态：夹具根因分析 100%；测试修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。不宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：运行目标测试，确认两个水平边缘像素及顶部边缘像素获得部分 alpha，内部仍不透明、交集外仍透明；若仍为透明，继续检查图像源层生成阶段的几何边缘覆盖策略。
+
+
+### DEV-459 修正非零 viewBox 原点 meet/slice 祖先裁剪测试采样（2026-12-23）
+
+- 失败用例：`TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip`。meet 的采样点 `(3,3)` 被判定为应绘制，但该像素中心实际落在 xMidYMid meet 的水平 letterbox 内；slice 的 `(2,3)` 被判定为应透明，但该点位于 slice 内容和嵌套 viewport 内，并受到祖先裁剪边缘的部分覆盖。
+- 坐标核算：祖先 group 的 `translate(0.5 0.25) scale(1.25 1.5)` 将祖先 clip 映射到设备坐标约 x=[2.375,6.125)、y=[2.125,4.375)。嵌套 viewport 在 group 局部坐标为 x=[1,5)、y=[1,3)，viewBox 为 2×4：
+  - meet 使用 0.5 缩放，内容局部 x=[2.5,3.5)，设备 x=[3.625,4.875)；设备像素列 3 的中心 x=3.5 在内容外，列 4 的中心 x=4.5 才是有效内部采样。
+  - slice 使用 2 倍缩放，内容覆盖整个嵌套 viewport，裁剪方向为纵向；不存在水平 letterbox。原 x=2 采样中心位于内容内部，且与祖先 clip 相交，因此出现部分 alpha 是合理结果，不能要求透明。
+- 修正：仅调整既有 `image_element_test.go` 测试夹具：meet 内部采样列改为 4；新增 `hasLetterbox` 标志，只对 meet 验证水平 letterbox；slice 不再把 x=2 的有效内容像素误判为 letterbox。保留 slice 内部样本、祖先 clip 外部样本和兄弟元素状态隔离断言。未修改生产渲染代码，未新增测试文件。
+- [x] 核对 nested SVG viewBox 与 viewport 的宽高比及 meet/slice 缩放。
+- [x] 核对祖先 clip 经 group transform 后的设备坐标范围。
+- [x] 修正 meet 的内部采样点及 slice 的无效水平 letterbox 断言。
+- [ ] 本地执行 `TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip`。
+- [ ] 回归 `TestDrawSVGImageFractionalNonZeroViewBoxMeetSliceClipEdges`、`TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip`、`TestDrawSVGImageNestedViewBoxMeetSliceRespectAncestorClip`。
+- 状态：坐标与协议语义静态核对 100%；测试夹具修正已提交；本地 Go 测试 0%；相邻回归 0%；整体约 65%。未宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：执行目标及相邻回归；若 meet 内部采样或 slice 输出仍异常，再检查 nested SVG viewBox matrix 与祖先 clip matrix 的实际合成，不再使用错误的 letterbox 采样推断生产逻辑缺陷。
