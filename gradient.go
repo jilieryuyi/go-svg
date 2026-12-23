@@ -379,6 +379,8 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 		if !strings.HasPrefix(name, "--") || len(name)<3 { return "", false }
 		var custom string
 		found := false
+		resolutionNode := n
+		resolutionScopes := inherited
 		localBoundary := (*svgNode)(nil)
 		if len(inherited) > 0 { localBoundary = inherited[0].targetRoot }
 		for current:=n; current!=nil; current=current.parent {
@@ -390,11 +392,20 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 			if (localBoundary != nil && current == localBoundary) || (len(inherited) > 0 && inherited[0].instanceRoot != nil && current == inherited[0].instanceRoot) { break }
 		}
 		if !found {
-			for _, scope := range inherited {
+			for scopeIndex, scope := range inherited {
 				for current:=scope.host; current!=nil; current=current.parent {
 					if v,ok,definition:=cssCustomPropertyValueWithNode(current,name); ok &&
 						(scope.hostBoundary == nil || svgNodeWithinAncestorBoundary(definition, scope.hostBoundary)) {
 						custom,found=v,true
+						// A custom property's var() references are computed where
+						// its winning declaration lives, not at the descendant that
+						// eventually consumes the inherited value. Drop nearer
+						// instance scopes: they are descendants of this declaration
+						// and cannot affect its already-computed value.
+						if definition != nil {
+							resolutionNode = definition
+							resolutionScopes = inherited[scopeIndex:]
+						}
 						break
 					}
 					if scope.hostBoundary != nil && current == scope.hostBoundary { break }
@@ -413,7 +424,7 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 		// contains another var() reference; otherwise a chain with exactly 33
 		// references incorrectly rejects its terminal literal at depth 33.
 		if strings.Contains(strings.ToLower(custom), "var(") {
-			resolved, ok = resolveCSSCustomPropertiesWithFallbacks(n, inherited, custom, depth+1)
+			resolved, ok = resolveCSSCustomPropertiesWithFallbacks(resolutionNode, resolutionScopes, custom, depth+1)
 		}
 		if !ok {
 			// A winning custom-property declaration is computed in its own
