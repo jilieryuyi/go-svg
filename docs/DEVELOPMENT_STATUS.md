@@ -3325,3 +3325,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 未运行 Go 测试，不宣称通过；CI 结果忽略。
 - **状态：** 失败输出记录 100%；坐标/裁剪解释 100%；规范与测试期望一致性 35%；修复 0%；目标及相邻测试 0%；本增量约 35%。
 - **下一步：** 检查 renderer 对 symbol overflow 的真实绘制行为及邻近测试矩阵，确保 bounds 测量与实际绘制语义一致，再决定修正测试期望还是共享 viewport 裁剪路径。
+
+
+## DEV-482 — 修正 symbol slice / none overflow 测试夹具
+
+- 失败：`TestEmbeddedSVGOverflowViewBoxMapsSymbolPreserveAspectRatioSlice` 实际 maxX=16、预期 18；前一条 `...PreserveAspectRatioNone` 同样如此。
+- 规范核实：SVG 2 §5.4.2 明确规定 UA stylesheet 对 `symbol` 设置 `overflow:hidden`，超出 symbol viewport 的图形默认裁剪，除非显式覆盖。当前 renderer 将被引用 symbol 提升为 SVG 实例并执行 viewport clipping，与该语义一致。参考 W3C SVG 2 Structure / Rendering Model。
+- 两个测试的目标是验证 preserveAspectRatio 不同模式下的溢出边界映射，而不是验证 symbol 默认裁剪。因此在现有两个 fixture 的 symbol 上明确增加 `overflow="visible"`，保留 maxX=18 的断言，使测试意图与 SVG 规范一致。没有修改生产渲染或 bounds 逻辑。
+- 提交：`1419728e5a7eeabe5a230d38cc394a466ed95552`。
+- 未新增测试文件。当前环境未运行 Go 测试，不宣称通过；CI 忽略。
+- **状态：** 规范语义 100%；夹具修正 100%；生产代码无需修改；目标及相邻测试执行 0%；本增量约 75%，待本地验证。
+- **下一步：** 本地运行 none/slice 两条目标测试及相邻 symbol viewport/clipping 测试；后续失败先核对 fixture 是否明确声明 visible overflow，或是否本来就在测试默认裁剪。
