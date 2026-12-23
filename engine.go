@@ -4763,6 +4763,10 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool) {
 }
 func parseCSSAttributeFlagsWithinBudget(s string,budget *int)(name,op,value,flag string,ok bool) {
 	if budget==nil||len(s)>*budget{if budget!=nil{*budget=0};return "","","","",false};*budget-=len(s)
+	// Normalize comments at the attribute-selector boundary as well as at the
+	// stylesheet boundary. The scanner is string-aware, so comment-like text
+	// inside a quoted attribute value (for example "a/*b*/c") remains literal.
+	s = stripCSSComments(s)
 	// The complete attribute source span is charged above. Nested decoding
 	// uses a separate bounded allowance: namespace-name decoding performs a
 	// validation/decode pass and then a decode pass, while quoted values add
