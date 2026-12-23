@@ -23,7 +23,7 @@
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 60% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 59% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 60% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -2410,4 +2410,16 @@
 - **代码提交：** `ec58639b681e3c37c649aae351b973a31acda554`，直接提交 `main`。
 - **进度：** 根因分析 100%；实现 100%；本地 Go 执行 0%；验收待定。当前编辑环境不能运行 Go 测试，不将用例标记为通过。
 - **下一步：** 运行该用例，并回归外部 Gradient URL 自定义属性发现、href 多级继承、嵌套 Use host 优先级、Use 作用域隔离及 DEV-548 展开深度边界。
+- CI 结果忽略。
+
+
+### DEV-550：嵌套 Use 的 href Gradient 自定义属性 fallback 计算环境（2026-12-24）
+
+- **失败用例：** `TestGradientHrefInheritedStopNestedVarFallbackUsesInstanceScope`。两个 Use 实例的 Gradient stop 均错误得到黑色，分别应为红色和蓝色。
+- **根因：** `resolveCSSCustomPropertiesWithFallbacks` 找到继承自 Use host 的自定义属性值后，展开其内部 `var()` 时仍使用 Gradient stop 作为解析节点，并保留所有更近的实例作用域。自定义属性值应在 winning declaration 所在元素计算；消费节点或更内层 Use 的变量不能重新绑定其内部 fallback。
+- **修复：** 解析器现在保留 winning custom property 的定义节点；嵌套 `var()` 在该定义节点继续展开。若值来自某个 Use host scope，则同时丢弃该声明节点不可见的更近实例 scopes，只保留该 scope 及更外层 scopes。未找到变量时，调用位置自己的 fallback 仍在原消费节点环境求值。
+- **测试组织：** 复用现有 `gradient_test.go` 的 `TestGradientHrefInheritedStopNestedVarFallbackUsesInstanceScope`，未新增测试文件。
+- **代码提交：** `2d11447fc66571f19580cee012db68f11f13ffce`（host scope 解析）及 `af81a5ed69ee8d6a1542c852281a0922333bf143`（补齐本地声明节点解析），直接提交 `main`。
+- **进度：** 根因分析 100%；实现 100%；本地 Go 执行 0%；验收待定。当前编辑环境不能运行 Go 测试，不将该用例标记为通过。
+- **下一步：** 运行本失败用例，并回归 DEV-549 外部 Gradient 简单 host override、嵌套 Use scope 优先级/隔离、继承自定义属性计算值、fallback 循环及 DEV-548 深度边界。
 - CI 结果忽略。
