@@ -16533,8 +16533,10 @@ func TestPatternHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 // active reference depth. Keep the number of distinct Pattern definitions
 // below buildPatterns' independent maxPatterns resource cap; nested <use>
 // bridge scopes provide the remaining depth without weakening that cap.
+const contextualPatternDepthPatternCount = 63
+
 func buildNestedContextualPatternUseDepthSVG(referenceDepth int) []byte {
-	const patternCount = 63
+	patternCount := contextualPatternDepthPatternCount
 	bridgeUseCount := referenceDepth - patternCount - 2 // outer use + final inner use
 	if bridgeUseCount < 1 {
 		panic("contextual Pattern reference depth requires at least one bridge use")
@@ -16563,8 +16565,8 @@ func buildNestedContextualPatternUseDepthSVG(referenceDepth int) []byte {
 }
 
 // L601: contextual Pattern builds participate in the same active reference
-// budget as <use>, ClipPath, Mask, and Filter references. The final <use>
-// contributes one additional scope beyond the nested Pattern build stack.
+// budget as <use>, ClipPath, Mask, and Filter references. Nested bridge
+// <use> scopes and the terminal inner <use> contribute alongside Pattern builds.
 func TestContextualPatternUseReferenceDepthBoundary(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -16649,7 +16651,7 @@ func TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry(t *testing.
 		}
 		return nil
 	}
-	lastPattern := findNode(root, fmt.Sprintf("context-depth-%d", 62))
+	lastPattern := findNode(root, fmt.Sprintf("context-depth-%d", contextualPatternDepthPatternCount-1))
 	if lastPattern == nil || len(lastPattern.children) != 1 {
 		t.Fatal("contextual Pattern fixture is missing its final nested <use>")
 	}
