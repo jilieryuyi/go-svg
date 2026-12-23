@@ -2625,3 +2625,15 @@
 - 测试组织：复用 `gradient_test.go` 现有测试，无新增测试文件。
 - 状态：代码已提交 main；本执行环境未运行 Go 测试，目标测试及相邻透明度/精度回归待验证。忽略 CI 结果。
 - 下一步：运行透明关键字、零 alpha RGB 保留、stop-opacity 乘算测试，再运行渐变模块回归。
+
+### DEV-567：image 的 CSS 百分比 min/max 尺寸约束（2026-12-24）
+
+- **失败用例：** `TestImagePartialIntrinsicMetadataPercentageMinMaxUseAxisViewport`。无 intrinsic ratio 的 image 使用 `min-width:50%` 时，约束没有生效，尺寸保持 300x5，期望 100x5。
+- **根因：** `svgGeometrySizeConstraintValues` 已按对应 viewport 轴解析百分比，但它通过 `styleProperty` 读取 min/max 声明；`styleProperty` 的 SVG 属性适用性门控未将 CSS sizing 属性 `min-width/max-width/min-height/max-height` 列入允许项，导致作者样式在读取前被过滤。
+- **修复：** 新增 `svgGeometryCSSSizeConstraintPropertyApplies`，将 CSS min/max 尺寸属性作为独立的 CSS sizing property 处理，不误认为 SVG presentation attribute。SVG `image`（包括 SVG 1.1 image replaced element）允许四项约束；其他元素沿用其 width/height geometry CSS applicability。样式门控接入该判定。
+- **测试：** 复用 `image_element_test.go` 中现有百分比 min/max 用例，无新增测试文件。修正第二分支期望：`max-width:50%` 在 200px viewport 中应为 100px，而不是 200px；百分比约束必须按对应 viewport 轴解析。
+- **提交：** `bd82ea5461220a5f1cc2d53e7e47735eb1ce0315`（实现）；`5ccff8ed077ef132c3fe49e71c847f2f771060fd`（校正测试期望），均直接提交 `main`。
+- **状态：** 根因分析 100%；代码修改 100%；测试执行 0%；待本地验收。当前未执行 Go 测试，不宣称通过。
+- **验收：** `go test -run '^(TestImagePartialIntrinsicMetadataPercentageMinMaxUseAxisViewport|TestImagePartialIntrinsicMetadataMinMaxConstraintMatrix|TestImageMinMaxWithoutIntrinsicRatioConstrainAxesIndependently|TestImageNestedViewportMinMaxGeometryAndRasterParity)$' -count=1 -timeout=60s -v .`
+- **相邻回归：** image 上 px/百分比/calc()/var() min/max；SVG 1.1 image replaced sizing；SVG 2 rect/foreignObject geometry constraints；有/无 intrinsic ratio 的轴间独立性及 ratio transfer。
+- **CI：** 按项目约定忽略 CI 结果。
