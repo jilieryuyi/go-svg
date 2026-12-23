@@ -387,13 +387,23 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 		} else { ratio = targetWidth / targetHeight }
 	}
 	if ratio <= 0 || !finiteMatrixValue(ratio) { return nil, nil, errors.New("embedded SVG has invalid intrinsic aspect ratio") }
+	// Preserve intrinsic sizing before changing the temporary root viewport
+	// used to rasterize overflow-visible paint. The expanded raster viewport
+	// must be large enough for the renderer's root viewport clip as well as
+	// the expanded viewBox; otherwise paint outside the original root viewport
+	// is discarded before the image element can sample the expanded pixels.
+	intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio :=
+		svgEmbeddedIntrinsicSizing(root, ratio, hasRatio)
 	// Expand only the explicitly supported overflow:visible subset. The
 	// intrinsic viewport remains a sub-rectangle of the allocated raster.
 	viewportViewBox, expandedViewBox, expanded := embeddedSVGOverflowViewBox(root)
 	if expanded {
+		expandedWidth := expandedViewBox.maxX - expandedViewBox.minX
+		expandedHeight := expandedViewBox.maxY - expandedViewBox.minY
 		root.attrs["viewBox"] = fmt.Sprintf("%.17g %.17g %.17g %.17g",
-			expandedViewBox.minX, expandedViewBox.minY,
-			expandedViewBox.maxX-expandedViewBox.minX, expandedViewBox.maxY-expandedViewBox.minY)
+			expandedViewBox.minX, expandedViewBox.minY, expandedWidth, expandedHeight)
+		root.attrs["width"] = strconv.FormatFloat(expandedWidth, 'g', -1, 64)
+		root.attrs["height"] = strconv.FormatFloat(expandedHeight, 'g', -1, 64)
 	}
 	rasterRatio := ratio
 	if expanded {
@@ -466,8 +476,6 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 		}
 		viewportBounds = image.Rect(x0, y0, x1, y1).Intersect(raster.Bounds())
 	}
-	intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio :=
-		svgEmbeddedIntrinsicSizing(root, ratio, hasRatio)
 	return &embeddedSVGRaster{Image: raster, viewportBounds: viewportBounds,
 		intrinsicWidth: intrinsicWidth, intrinsicHeight: intrinsicHeight,
 		hasIntrinsicWidth: hasIntrinsicWidth, hasIntrinsicHeight: hasIntrinsicHeight,
