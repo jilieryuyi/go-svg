@@ -4575,3 +4575,13 @@ CI is fully ignored and is not a validation gate.
 - **验证：** 已从 GitHub main 读取确认修复提交；本轮未执行 Go 测试，待用户复测。CI 忽略。
 - **提交：** `5528ec7223570e8dbfd9842495d56cf06cf4b934`。
 - **完成度：** 根因定位 100%；修复 100%；远端源码复核 100%；本地 Go 测试 0%；整体 80%。
+
+
+## DEV-340 — CSS 属性名中的文本换行转义拒绝
+
+- **问题：** `TestCSSIdentifierEscapeCodePointBoundaries` 中 `escaped_newline_is_invalid` 与 `escaped_carriage_return_is_invalid` 两项失败；`decodeCSSPropertyName` 将 `\\n`、`\\r` 当作普通字母转义并返回有效属性名。
+- **修复：** 在属性名专用解码器中，遇到转义后的字母 `n` 或 `r` 时拒绝该 token；实际 LF/CR/FF 字符仍由既有校验拒绝，十六进制转义及其空白终止符处理保持不变。
+- **回归：** 复用 `gradient_test.go` 中的 `TestCSSIdentifierEscapeCodePointBoundaries`，没有新增测试文件。
+- **验证：** 已提交 main；本轮未执行 Go 测试，等待用户复测。CI 忽略。
+- **提交：** `b0ff5a758e88335b65103e3d62d84d8df0120ae1`。
+- **完成度：** 失败定位 100%；代码修改 100%；本地 Go 测试 0%；整体 75%。
