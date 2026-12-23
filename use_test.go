@@ -1325,7 +1325,7 @@ func TestUseContextStrokePatternContentResolvesContextFill(t *testing.T) {
 				<rect width="2" height="4" fill="context-fill"/>
 			</pattern>
 			<g id="shape"><rect x="0" y="1" width="8" height="2" fill="none"
-				stroke="context-stroke" stroke-width="1"/></g>
+				stroke="context-stroke" stroke-width="2"/></g>
 		</defs>
 		<use href="#shape" fill="red" stroke="url(#paint)"/>
 	</svg>`)
@@ -1378,7 +1378,7 @@ func TestUseContextStrokeResolvesPatternPaintServer(t *testing.T) {
 			</pattern>
 			<g id="shape">
 				<rect x="1" y="1" width="5" height="2" fill="none"
-					stroke="context-stroke" stroke-width="1"/>
+					stroke="context-stroke" stroke-width="2"/>
 			</g>
 		</defs>
 		<use href="#shape" stroke="url(#paint)"/>
@@ -1437,7 +1437,7 @@ func TestNestedUseContextStrokePreservesPatternPaintServer(t *testing.T) {
 				<rect x="0" y="0" width="2" height="4" fill="blue"/>
 			</pattern>
 			<g id="nested-pattern-stroke-leaf">
-				<path d="M0 2 H8" fill="none" stroke="context-stroke" stroke-width="1"/>
+				<path d="M0 2 H8" fill="none" stroke="context-stroke" stroke-width="2"/>
 			</g>
 			<g id="nested-pattern-stroke-wrapper">
 				<use href="#nested-pattern-stroke-leaf"/>
