@@ -544,3 +544,16 @@
 - [ ] 本地执行 `TestCompositeSVGFilterRasterSurfaceIdentityMatchesDeviceCompositor`。
 - [ ] 回归 identity / scaled-translated mapping / fractional filterRes / primitive 子区域半开边界 / clip 与 opacity。
 - 状态：根因定位 100%；测试调用参数修正 100%；本地测试 0%；相关回归 0%；整体 50%。未运行测试，不标记通过。按用户要求忽略 CI 结果。
+
+
+### DEV-395 修正 scaled/translated filterRes 测试的 primitiveRegion 坐标空间（2026-12-23）
+
+- 失败用例：`TestCompositeSVGFilterRasterSurfaceScaledAndTranslatedMapping`，filter region 位于非零设备坐标 `(10,20)-(14,24)`，filterRes 栅格为 origin-zero 的 `(0,0)-(2,2)`。目标设备像素未得到栅格贡献。
+- 根因：测试仍将设备空间 `filterRegion` 传给 `compositeSVGFilterRasterSurface` 的 `primitiveRegion`。该参数由 `resampleFilterSurfaceToDeviceWithinFloatRegion` 在 raster 像素中心坐标中解释，设备坐标范围与 2x2 栅格不相交，因而 scratch 保持透明。此处与 DEV-394 的 identity 测试是同类坐标空间错误，但覆盖缩放和平移场景。
+- 修正：仅把测试的 primitiveRegion 参数改为 `floatBoundsFromRect(context.rasterBounds())`。device compositor 的 `region=filterRegion` 与 clip predicate 继续使用设备坐标，保持设备裁剪测试含义。
+- [x] 核对 filter region 的非零设备坐标及 2x2 origin-zero raster bounds。
+- [x] 核对 primitive-region resampler 的 raster-space 坐标契约。
+- [x] 修正 scaled/translated 测试的 primitiveRegion 参数。
+- [ ] 本地执行 `TestCompositeSVGFilterRasterSurfaceScaledAndTranslatedMapping`。
+- [ ] 回归 identity、缩放平移、fractional filterRes、设备 clip 与 primitive 半开边界。
+- 状态：根因定位 100%；测试参数修正 100%；本地测试 0%；回归 0%；整体 50%。未运行测试，不标记通过。CI 按要求忽略。
