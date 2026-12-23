@@ -3279,3 +3279,9 @@ CI is fully ignored and is not a validation gate.
 - 状态：**测试源已修正；运行验证待执行**。
 - 修正上轮诊断测试插入位置导致的父测试闭合符错位，确保诊断函数位于独立顶层作用域；补齐排序辅助函数，并增加对 Gradient stop 精确 RGBA（渲染采样使用的数据）的断言。
 - 当前仍未修改生产代码。下一步必须执行 `go test ./... -run '^(TestUseInstanceGradientTemplateStopsResolveInHostStyle|TestUseInstancesRecomputeGradientTemplateStopsPerHost|TestNestedUseInstancesRecomputeGradientStopsAtNearestHost)$' -count=1 -v`，依据诊断结果定位实际失败层。当前会话无法取得可执行 checkout，故不得宣称测试通过。
+
+
+### DEV-273 编译阻断修复
+- 状态：**源码层修正已提交，待 Go 编译验证**。
+- 根据 `use_test.go:3509` 的 parser 报错，将 Use Gradient 测试中匿名结构体切片的紧凑 range 循环改为两个明确的像素断言，消除控制流/复合字面量附近的语法歧义。
+- 本次只修测试源码，不涉及生产逻辑；由于当前环境不能运行仓库 Go 工具链，仍需实际执行 `go test ./... -count=1 -v -timeout 300s` 确认后续是否还有编译或测试失败。
