@@ -2160,3 +2160,20 @@
 - [ ] 执行循环 use、有效 sibling 外层引用、嵌套 clip/use 交叉引用及 DEV-533/534 变换回归。
 - 状态：生产修复已提交 main；Go 测试未在当前环境执行，验证待用户本地运行；不宣称通过。CI 结果忽略。
 - 提交：`6d6bd800dcc03d64f59382ae3f86ab3270c61d48`。
+
+
+### DEV-536：foreignObject nested SVG 中无效 use 引用后的合法引用（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGUseMissingAndWrongTypeReferences`。nested SVG 先引用不存在的 `#missing-use`，再引用非图形资源 `#not-graphics`（linearGradient），最后引用外层 `<defs><g id="valid-shape">…</g></defs>`；前两个引用应为空贡献，第三个应绘制绿色矩形，但实际像素透明。
+- 与 DEV-535 的区别：本用例的三个 `<use>` 位于同一个 nested SVG 中，失败发生在无效引用之后；不是两个 foreignObject sibling 之间的栈状态污染。
+- 已核对的实现：
+  - `svgUseReferenceTargetIsNonGraphics` 对缺失目标及 linearGradient 等非图形目标返回 true。
+  - `renderNodeContent` 的 `use` 分支仅在目标存在、属于可实例化图形且引用 ID 未处于 active 状态时进入实例渲染；无效目标不应进入 use-stack scope。
+  - nested SVG delegate 以外层 ID map 为基础复制 `nestedIDs`，随后叠加本地 ID；外层 `valid-shape` 按文档收集路径应可见。
+- 当前判断：失效点尚未定位到引用 URI 分类、目标 ID lookup、use instance traversal 或绘制坐标/裁剪中的具体阶段。不能把 DEV-535 的 stack clone 当作本问题的修复，也暂不修改生产逻辑，避免掩盖错误类型或破坏 URI/base-URI 语义。
+- [x] 对比无效目标早退逻辑与 DEV-535 的引用栈隔离逻辑。
+- [x] 确认测试位于现有 `engine_viewport_test.go`，不新增测试文件。
+- [ ] 精确确认 `#valid-shape` 在 nested SVG delegate 中解析出的 fragment 与 `nestedIDs` 命中目标。
+- [ ] 沿合法 use 的实例创建、目标根 transform、子节点绘制和 foreignObject clip 检查像素消失位置。
+- [ ] 修复无效引用与后续合法引用共存时的实际故障，并执行本测试、DEV-535 及普通 nested SVG use 回归。
+- 状态：实现前诊断；生产代码未修改；Go 测试未执行；不宣称通过。CI 结果忽略。
