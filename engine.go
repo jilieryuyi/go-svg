@@ -14437,10 +14437,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		h := svgViewportLength(svgGeometryProperty(n, "height", s.customPropertyFallback), 0, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, s.fontSize, rootFontSize)
 		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, s.fontSize, rootFontSize)
-		// Negative width/height compute to auto; for rect the used value
-		// of auto is zero, so this element paints nothing without aborting
-		// rendering of the rest of the SVG document.
-		if w < 0 || h < 0 { break }
+		// A negative rectangle extent is invalid geometry. Propagate the
+		// failure to the enclosing render transaction instead of silently
+		// treating it as an empty rectangle; Background capture relies on
+		// child errors to avoid publishing incomplete sibling contributions.
+		if w < 0 || h < 0 { return fmt.Errorf("negative rectangle dimensions") }
 		// SVG rectangles with a zero width or height are non-rendering
 		// geometry; they must not paint stroke or vertex markers.
 		if w == 0 || h == 0 { break }
