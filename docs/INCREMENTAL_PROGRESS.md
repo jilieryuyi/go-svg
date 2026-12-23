@@ -6831,3 +6831,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Status: awaiting user execution; no PASS claim. The assertions for exact parent-frame restoration, parent-owned surface preservation, no temporary-pixel leak, and unchanged parent pixels remain.
 - Next action: run only `go test . -run '^TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfaces$' -count=1 -timeout=60s -v`.
 - CI is ignored completely.
+
+## DEV-315 — 2026-12-23: Correct fractional ClipPath coverage expectations
+
+- User-reported failure: `TestFractionalClipBoundsAtPixelCenterEdges` received alpha 143 instead of the asserted >=200.
+- Root cause: viewBox translation places the clip rectangle at device-space bounds [2.25, 3.25) on both axes. The renderer intentionally estimates clip coverage with a 4×4 subpixel grid; pixel (2,2) therefore has 9/16 coverage (alpha 143), while adjacent edge pixels (3,2) and (2,3) have 3/16 coverage (alpha 48). A pixel center being inside/outside does not imply that the pixel's entire area is inside/outside.
+- Updated only the existing `clip_test.go` test comment and assertions to validate these expected coverage values. No production changes and no additional test file.
+- Commit: `2962ef691e4b4724f583e0b5ca6bbfd613efb482`.
+- Status: awaiting focused test run; no PASS claim.
+- Next command: `go test . -run '^TestFractionalClipBoundsAtPixelCenterEdges$' -count=1 -timeout=60s -v`.
+- CI is ignored completely.
