@@ -3109,3 +3109,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 仅修改既有 `image_element_test.go`，无生产代码改动、无新增测试文件。测试提交：`e55c24c9e57e9b51940c3410c586f15523f66241`；计划提交：`458c64d47d4b5639b9f6c8a568e9755251fa0e6f`。
 - 本地目标测试及相邻回归尚未执行；不宣称通过。CI 忽略。
 - 进度：几何语义核对 100%；测试修正 100%；本地测试 0%；相邻回归 0%；整体约 65%。
+
+
+## DEV-462 — Non-zero root viewBox sibling sampling
+
+- objectBoundingBox 与等价 userSpaceOnUse clip 的完整像素缓冲区比较已通过；失败发生在后续兄弟元素采样断言。
+- 根 viewBox `-5 1 24 18` 使设备映射平移 `(+5,-1)`。兄弟 rect 用户坐标 y=[3,5) 对应设备 y=[2,4)，原采样行 4 的像素中心 y=4.5 已在矩形外；改采样行 3。
+- 仅修改既有 `image_element_bezier_bounds_test.go`，无生产代码改动、无新增测试文件。测试提交：`203346e0a75270738519c8b68b5e18d9417151a0`；计划提交：`27a4fab00b5d3adbf3d7a73d45b157a7115d1af7`。
+- 本地目标测试及相邻回归尚未执行；不宣称通过。CI 忽略。
+- 进度：坐标分析 100%；测试修正 100%；本地测试 0%；相邻回归 0%；整体约 65%。
