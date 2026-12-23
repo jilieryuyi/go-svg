@@ -4766,3 +4766,8 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 ## L2606 — DEV-455 meet letterboxing test expectations (2026-12-23)
 - Adjusted the fractional clip-edge requirement to reflect meet letterboxing: xMid/xMax meet do not paint at the horizontal viewport edges, while xMin meet and slice cases do intersect fractional edges.
 - Preserved the other rendering and sibling-isolation assertions. No production code change or new test file. Focused/adjacent local Go tests pending; CI ignored.
+
+
+## L2607 — DEV-456 vertical meet sample-row correction (2026-12-23)
+- Corrected meet sampling to global rows y=3,4, both within the rendered content bounds [1,5). This restores meaningful YMin/YMid/YMax band classification; slice samples remain unchanged.
+- No production renderer change or new test file. Focused/adjacent local Go tests pending; CI ignored.
