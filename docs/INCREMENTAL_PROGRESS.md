@@ -6151,3 +6151,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `dfebc45d3794ab762e6de4b371a42c55e72b3091` (`engine.go`).
 - The custom-property boundary correction is also present on current `main`; no further speculative change made without reproducing on that revision.
 - No Go tests executed in this session. Request the failing runner's `git rev-parse HEAD` and rerun after syncing `main`; if current HEAD still fails, add targeted diagnostics to existing `use_test.go`. CI ignored.
+
+
+## L2556 — Mixed feImage/use cycle unwind (2026-12-23)
+
+- User reports 2,136 failing tests, including group-opacity symbol overlap, mixed feImage/use reference cycle, and context-fill Pattern viewport mapping.
+- Root cause for the mixed cycle: filter execution treated an already-active `feImage:<id>` edge as a fatal renderer error. The recursive reference edge has no finite painted result; emit a transparent feImage primitive surface at that edge, then unwind the active filter/use stack normally. Keep `ErrDocumentTooComplex` for acyclic chains that exceed the configured reference-depth budget.
+- Commit: `1009e150c5b555c976f86606c995d7c3dc111ba` (`filter.go`).
+- Group-opacity pixel [0,0,128,128] demonstrates alpha is applied once to a blue-only intermediate. The expected blended pixel requires investigating why the red child is absent from that intermediate; do not change the generic source-over compositor without a focused reproducer.
+- Context-fill Pattern still fails after prior commits. Re-inspection shows contextUserSpaceTransform is separately used by contextualSVGPaint; the remaining issue must be traced through the Pattern's tile transform and user-space sampling composition, not another speculative viewport transform.
+- No Go tests executed. Cycle fix pending focused test; group opacity and Pattern remain open. CI ignored.
