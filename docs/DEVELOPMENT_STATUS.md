@@ -2456,3 +2456,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 本轮仅修正 `mask_test.go` 断言，不改生产遮罩合成逻辑。
 - 定向验收：`go test -run '^TestAlphaMaskAppliesSourceAlpha$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，不声称通过。
 - 测试提交：`a8119aa9f23e11418b1cf48a3795267e49732adc`。CI 完全忽略。
+
+## DEV-350 — 极端 ColorMatrix 系数抵消精度修复
+
+- 定位 `TestApplyColorMatrixPreservesFiniteResultAfterExtremeCoefficientCancellation` 输出红色通道 127 的原因：缩放归一化时小残差系数在极端大项抵消前丢失。
+- `applyColorMatrixRow` 的极端有限数值分支改为对五项以内的乘积使用 `big.Rat` 精确累加；常规系数路径不变，非有限值继续沿用原 float64 计算。
+- 生产代码提交：`4f1c05075cdc193eea661f9d202b0b3953704872`（精确累加）；`16f8c46658395da93a75670b6ae9bc99306fe8c4`（保留非有限值语义）。
+- 定向验收：`go test -run '^TestApplyColorMatrixPreservesFiniteResultAfterExtremeCoefficientCancellation$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，不声称通过。
+- CI 完全忽略。
