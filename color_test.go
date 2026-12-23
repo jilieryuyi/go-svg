@@ -1031,7 +1031,21 @@ func TestCSSAttributeSelectorFlagParsing(t *testing.T) {
   {"[data-x=\"value\" i s]","","","","",false},
   {"[data-x]","data-x","","","",true},
  }
- for _,tc:=range cases{name,op,value,flag,ok:=parseCSSAttributeFlags(tc.selector);if ok!=tc.valid||ok&&(name!=tc.name||op!=tc.op||value!=tc.value||flag!=tc.flag){t.Errorf("parseCSSAttributeFlags(%q)=(%q,%q,%q,%q,%v)",tc.selector,name,op,value,flag,ok)}}
+ for _,tc:=range cases{
+  name,op,value,flag,ok:=parseCSSAttributeFlags(tc.selector)
+  if testing.Verbose() && !ok && tc.valid {
+   inner:=cssTrimWhitespace(tc.selector[1:len(tc.selector)-1])
+   rawName:=inner
+   rest:=""
+   if eq:=strings.IndexByte(inner,'=');eq>=0 { rawName=cssTrimWhitespace(inner[:eq]);rest=cssTrimWhitespace(inner[eq+1:]) }
+   budget:=len(tc.selector)*3
+   nsName,nsOK:=decodeCSSNamespaceNameWithinBudget(rawName,&budget)
+   tokenEnd,tokenOK:=cssIdentifierEnd(rawName,0)
+   fields:=cssWhitespaceFields(rest)
+   t.Logf("flag parse stages: selector=%q inner=%q rawName=%q nsName=%q nsOK=%v remainingBudget=%d tokenEnd=%d tokenOK=%v rest=%q fields=%q",tc.selector,inner,nsName,nsOK,budget,tokenEnd,tokenOK,rest,fields)
+  }
+  if ok!=tc.valid||ok&&(name!=tc.name||op!=tc.op||value!=tc.value||flag!=tc.flag){t.Errorf("parseCSSAttributeFlags(%q)=(%q,%q,%q,%q,%v)",tc.selector,name,op,value,flag,ok)}
+ }
 }
 func TestCSSSelectorRejectsMalformedCombinators(t *testing.T) {
  for _,selector:=range []string{"rect >","rect + + circle","rect ~ > path","> rect","rect >> path"}{if _,ok:=parseCSSSelector(selector);ok{t.Errorf("parseCSSSelector(%q) unexpectedly succeeded",selector)}}
