@@ -3891,3 +3891,15 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Committed on `main`; not yet verified by user execution. Do not mark PASS until the exact focused command succeeds.
 - **Acceptance:** `go test -run '^TestClipPathMatrixSkewAndCenteredRotationTransforms$' -count=1 -timeout=60s -v .`
 - **CI:** Ignore all CI results.
+
+
+## DEV-328 — Align retry ClipPath fixture with user-space target
+
+- **Trigger:** `TestClipPathTraversalFailureAfterPaintedSiblingCanRetry` failed after repairing the malformed ClipPath transform: the red target remained transparent.
+- **Root cause:** The fixture declares `clipPathUnits="userSpaceOnUse"`. Its ClipPath rectangle was at x=0..4, while the clipped target rectangle was at x=4..8. In user space these regions only share an excluded boundary; they do not overlap. Repairing the transform therefore correctly leaves the target fully clipped out. The retry assertion expected paint from geometrically disjoint regions.
+- **Change:** Move the ClipPath geometry rectangle to x=4..8 so it overlaps the target in the same user coordinate system. This preserves the intended malformed-transform failure, sibling-stop behavior, cleanup assertions, and retry scenario. Test-only change in existing `clip_test.go`; production code unchanged.
+- **Test commit:** `67dfd7195dbec9560bbda351c092e632b330c075`.
+- **Progress:** Fixture diagnosis and correction 100%; focused runtime validation pending; overall 80%.
+- **Status:** Committed on `main`; not yet verified by user execution.
+- **Acceptance:** `go test -run '^TestClipPathTraversalFailureAfterPaintedSiblingCanRetry$' -count=1 -timeout=60s -v .`
+- **CI:** Ignore all CI results.
