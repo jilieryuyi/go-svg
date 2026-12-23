@@ -2568,3 +2568,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 在既有 `color_test.go` 测试中加入 verbose 诊断：记录 inner/rawName、`cssIdentifierEnd`、`decodeCSSIdentifier` 与 namespace-name 解码结果；原断言不变，无新增文件。
 - 诊断提交：`0a1b6ec295526a8a87c857ac7078c86560b078e0`；计划提交：`451d60f45096a283d242d9d516c03d5e492cfcdd`。
 - 请运行：`go test -run '^TestCSSAttributeSelectorEscapes$' -count=1 -timeout=60s -v .`，提供完整 verbose 输出后按首个失败阶段修复。当前整体进度 25%；本环境未运行 Go 测试，不声称通过。CI 完全忽略。
+
+
+## DEV-361 — CSS 属性选择器 flag / 无值属性解析失败
+
+- 用户报告 `TestCSSAttributeSelectorFlagParsing` 中 `[data-x=Value S]` 和 `[data-x]` 两个合法选择器返回 `ok=false`；引号值 + `i` 及非法 flag 案例没有报告失败。
+- 两个失败分支分别是 unquoted value + flag 与 no-operator 属性名路径；共同经过属性名解码，但目前尚未证实根因一致。
+- 已在原有 `color_test.go` 测试增加 verbose 阶段诊断，输出 rawName、namespace-name decode、identifier 边界、剩余局部预算、rest 与 fields。原断言不变，无新增测试文件。
+- 诊断测试提交：`9d279009ea0d1d6a3d9b039d30fc0dd32e288f6f`；计划提交：`cf9378f95cf1e4a7b65f6da27bef520c71a31330`。
+- 请执行：`go test -run '^TestCSSAttributeSelectorFlagParsing$' -count=1 -timeout=60s -v .`，提供完整 verbose 日志后再按首个异常阶段修复生产代码。本环境未运行 Go 测试，不声称通过。当前整体进度 30%；CI 完全忽略。
