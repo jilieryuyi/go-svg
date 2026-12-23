@@ -4038,3 +4038,17 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport$' -count=1 -timeout=60s -v .`。
 - **完成度：** 失败场景定位 100%；生产修复 100%；聚焦测试执行待用户确认；本任务代码阶段 75%。
 - **CI：** 完全忽略，不查询、不等待、不使用其结果。
+
+### DEV-339：`<use>` 实例继承活动 nested viewport 的 Pattern 百分比上下文
+
+- **状态：** 第一轮生产修复已提交；聚焦测试待用户运行确认。
+- **触发用例：** `TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport`（复用 `pattern_test.go`）。
+- **期望：** nested SVG 的 viewBox 为 12×12、原点 (10,20)；在其中实例化的 group 使用同一活动 viewport。Pattern 的 x=25% 应解析为 user-space x=13，width=50% 应解析为 6；设备像素标记应出现在 x=23、29。
+- **已确认的调用链：** nested SVG 在 `renderNodeContent` 中 push viewport；其子节点 `use` 捕获 viewport 尺寸用于 placement / instance transform；shadow-tree 最终通过 `renderWithSVGReferenceStack` 调用 `renderNode`。Pattern 的百分比是在采样时从共享 surface budget 读取活动 viewport。
+- **本轮修改：** 在 `<use>` 分支入口同时捕获 viewport 尺寸和 origin；实际渲染 shadow-tree 时显式 push 该 host viewport frame，并在退出时 defer restore。这样引用实例中的 userSpaceOnUse Pattern 百分比解析不依赖实例预检期间 budget 的临时上下文状态。
+- **提交：** `4ef06b80cde7f145694fcd76becb553c6740d095`。
+- **限制：** 当前是针对 viewport frame 生命周期的修复假设，尚未在本环境运行 Go 测试；若聚焦测试仍失败，下一步应检查 use 实例内 shape 的实际采样 CTM 与 Pattern tile local raster，而不是继续叠加 viewport 补丁。
+- **测试组织：** 使用已有 `pattern_test.go`，不新增测试文件。
+- **验收命令：** `go test -run '^TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport$' -count=1 -timeout=60s -v .`。
+- **完成度：** 失败场景/期望像素复核 100%；viewport 生命周期分析 60%；生产修复第一轮 100%；聚焦测试验收待用户确认；任务整体 60%。
+- **CI：** 完全忽略，不查询、不等待、不使用其结果。
