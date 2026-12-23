@@ -3082,3 +3082,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 当前算法按当前扩展 viewBox 的宽高重新计算 use/symbol 百分比几何，迭代并单调合并边界，达到容差后停止；128 次未收敛则 fail-closed。
 - 仅修改现有 `image_element.go`，未新增测试文件。目标测试及此前 overflow-visible 回归用例待执行；CI 忽略。
 - 状态：实现完成；测试执行待完成；整体约 75%。
+
+
+## DEV-459 — Non-zero viewBox meet/slice ancestor clip test sampling
+
+- 修正既有 `image_element_test.go` 中两个错误采样假设：meet 的列 3 中心处于 xMid letterbox，内部样本改为列 4；slice 的内容覆盖整个 viewport，没有水平 letterbox，因此移除 slice 对 x=2 的透明断言。
+- 根据 viewBox 2×4 到 viewport 4×2 的映射，meet scale=0.5、slice scale=2；祖先 clip 的设备范围由 group transform 映射为 x=[2.375,6.125)、y=[2.125,4.375)。slice 原 x=2 样本处于有效图像与祖先 clip 的交集内，部分 Alpha 合法。
+- 仅修改测试夹具，无生产代码改动、无新增测试文件。提交：测试 `1c9e03095d0f0d7c23d26ac05471c7129801cd4d`；计划 `4c9892511c9cf9f150d045bcc97731c205970a87`。
+- 本地 Go 测试及相邻回归尚未执行；不宣称通过。CI 忽略。
+- 进度：坐标语义核对 100%；测试修正 100%；目标测试 0%；相邻回归 0%；整体约 65%。
