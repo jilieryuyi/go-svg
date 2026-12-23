@@ -4472,3 +4472,19 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^(TestCSSCustomPropertiesAcrossNestedUseInstances|TestCSSCustomPropertiesInheritedByUseHost)$' -count=1 -timeout=60s -v .`
 - **完成度：** 根因定位 100%；嵌套 scope 边界修复 100%；用户本地定向验证待执行；整体 85%。
 - **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
+
+
+### DEV-370：嵌套 use 中 CSS 几何属性的自定义属性替换
+
+- **状态：** 根因修复已提交；等待用户本地定向验证。
+- **关联失败：** `TestCSSCustomPropertiesAcrossNestedUseInstances/outer_use_property_reaches_nested_use` 在 DEV-369 边界调整后仍然失败，说明此前只修 scope 边界不足以修复完整计算链。
+- **最终根因：** `rx` / `ry` 等 CSS 几何属性由 `svgGeometryProperty` 计算；该函数原先调用 `resolveCSSVariables`，只沿源节点的 DOM 父链查找变量，没有接收 `svgStyle.customPropertyFallback`。因此嵌套 `<use>` 的变量 fallback scope 虽然已经传入样式计算，却在几何属性计算处被丢弃，圆角属性回退为空，导致矩形左上角错误地被绘制。
+- **修复：**
+  - 为 `svgGeometryProperty` 增加可选 custom-property scope 参数，并通过 `resolveCSSCustomPropertiesWithFallbacks` 执行变量替换。
+  - 几何边界计算与实际渲染均传递当前 computed style 的 `customPropertyFallback`，覆盖 rect、circle、ellipse 及 image/viewport 几何读取路径中已有的 style 上下文。
+  - CSS-wide `inherit` 递归时保留 fallback scopes。
+  - 恢复嵌套 use host 的 `hostBoundary` 指向外层 scope 的 source `targetRoot`：实例根为浅克隆，而子节点的 parent 指针仍属于原始定义树，不能用克隆根做 parent 链边界。
+- **测试组织：** 复用 `svg2image_test.go` 中既有嵌套实例测试及 `use_test.go` 中 use 相关测试，不新增测试文件、不调整断言。
+- **验收命令：** `go test -run '^(TestCSSCustomPropertiesAcrossNestedUseInstances|TestCSSCustomPropertiesInheritedByUseHost|TestUse|TestSVGGeometryProperties)$' -count=1 -timeout=60s -v .`
+- **完成度：** 根因定位 100%；geometry resolver fallback 支持 100%；render/bounds 主要调用链接线 100%；用户本地定向验证待执行；整体 85%。
+- **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
