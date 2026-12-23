@@ -2440,7 +2440,7 @@ func TestUseSymbolViewportClipMaskAndGroupOpacityComposition(t *testing.T) {
 		"</g></svg>")
 	img, err := Render(src, Options{Width: 30, Height: 15})
 	if err != nil { t.Fatalf("Render() error = %v", err) }
-	inside := img.RGBAAt(5, 5)
+	inside := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
 	if inside.A < 126 || inside.A > 129 {
 		t.Fatalf("overlapping symbol paints under group opacity alpha = %d, want about 128 (opacity applied once)", inside.A)
 	}
