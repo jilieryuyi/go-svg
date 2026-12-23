@@ -5568,6 +5568,7 @@ func skipCSSAtRule(raw string) (string, bool) {
 	quote := byte(0)
 	var delimiters []byte
 	overDepth := 0
+	malformedPrelude := false
 	for i := 1; i < len(raw); i++ {
 		ch := raw[i]
 		if quote != 0 {
@@ -5596,6 +5597,10 @@ func skipCSSAtRule(raw string) (string, bool) {
 			if overDepth > 0 {
 				overDepth--
 			} else if len(delimiters) == 0 || (delimiters[len(delimiters)-1] == '(') != (ch == ')') {
+				// Keep scanning from the stylesheet-level boundary after a
+				// mismatched closer. The at-rule is invalid, but its block can
+				// still be skipped so following rules remain available to recovery.
+				malformedPrelude = true
 				delimiters = nil
 				overDepth = 0
 			} else {
@@ -5607,7 +5612,7 @@ func skipCSSAtRule(raw string) (string, bool) {
 			if len(delimiters) == 0 && overDepth == 0 {
 				_, close, ok := cssRuleBlockBounds(raw)
 				if !ok && close < 0 { return raw, false }
-				return raw[close+1:], true
+				return raw[close+1:], !malformedPrelude
 			}
 		}
 	}
