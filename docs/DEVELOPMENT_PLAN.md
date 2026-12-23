@@ -3555,3 +3555,13 @@ CI is fully ignored and is not a validation gate.
 - **文件组织约束：** 继续复用现有模块测试文件；只有现有文件确实无法合理归类时才新增测试文件。不得为单个用例拆出新文件。
 - **本轮完成状态：** 完成仓库主分支与现有计划/状态/覆盖账本审计；未提交生产代码变更，未改变断言，未增加协议覆盖率。当前执行环境没有可运行的 Go checkout，因此无法声称完成源码修复或测试验证。
 - **下一项状态：** DEV-295 计划审计完成；DEV-289/294 待运行时复验；Context Pattern 与 Affine effect 链待诊断；SVG 协议 100% 覆盖仍为总目标，当前无新增完成比例。
+
+
+### DEV-296：Context Pattern 三项回归与描边采样点校正（2026-12-23）
+
+- **失败输入：** 用户报告全量 Go 测试命令有 2134 个失败用例，明确列出的首批为 TestUseContextStrokePatternContentResolvesHrefGradient、TestUseContextFillPatternObjectBBoxTileUserSpaceContent、TestNestedUseContextFillPatternComposesPatternAndUseTransforms。
+- **已确认的测试几何问题：** 第一项 Stroke + href Gradient 用例原本在整数坐标 x=0、y=1 放置宽度为 1 的描边边界，并在像素行 y=1 采样。该像素行只与描边覆盖区部分相交；报告中的 Alpha 0x80 / 0xbf 与 4×4 抗锯齿覆盖率一致，不能据此认定 Gradient stop alpha 被错误继承。已将该用例的矩形改为 x=0.5、y=1.5，使采样像素中心落在描边内部，保留原有 Pattern stripe / gap 断言，不降低颜色或 Alpha 阈值。
+- **仍需生产代码定位的回归：** ObjectBoundingBox tile + userSpaceOnUse content 的空白采样；Nested Use + PatternTransform 的 stripe 偏移、重复周期和 gap 泄漏。静态审查集中在 engine.go 的 contextFillBounds/contextFillTransform/contextFillUserTransform 捕获，以及 pattern.go 的 contentTransformForTile、contentUserTransformForTile、contextualTile、sampleWithBounds 矩阵链。不得在没有像素/矩阵运行时证据前改动生产矩阵顺序。
+- **下一步：** 1) 在当前 main 执行三个定向用例，先确认描边采样 fixture 修正；2) 对 ObjectBBox 用例记录 contextBounds、target CTM、tile raster transform、tile alpha bounds、采样 lx/ly/tx/ty/px/py；3) 对 Nested Use 用例记录每层 useMatrix、contextUserTransform、Pattern base/inverse、tile 像素坐标与实际红色区间；4) 修复首个可复现的矩阵偏差，并把同模块回归留在 use_test.go；5) 定向测试通过后再运行全量 go test ./... -count=1 -v -timeout 300s。
+- **执行约束：** 当前执行环境可访问 GitHub API，但无法解析 github.com 域名进行 clone，故没有本地 Go checkout。此次只修正了已证实的描边测试采样几何，没有执行 Go 测试；Pattern 两项未修复，不增加协议覆盖率。CI 结果忽略。
+- **状态：** 描边 fixture 采样点修正已提交、待本地运行确认；ObjectBBox Pattern 与 Nested Use Pattern 两项仍开放；2134 失败总数尚未逐项归因，不能宣称已清零。
