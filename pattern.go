@@ -1426,7 +1426,13 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 			strings.HasSuffix(trimPatternXMLWhitespace(node.attrs["y"]), "%") ||
 			strings.HasSuffix(trimPatternXMLWhitespace(node.attrs["width"]), "%") ||
 			strings.HasSuffix(trimPatternXMLWhitespace(node.attrs["height"]), "%"))
-	contextual := (!hasViewBox && contentUnits != units) || dynamicViewportCoordinates
+	// A Pattern whose content contains a Filter reading BackgroundImage or
+	// BackgroundAlpha is backdrop-dependent even when its coordinate units
+	// otherwise permit a shared pre-rasterized tile. Such content must be
+	// rasterized against the active Background frame/generation so a later
+	// sibling contribution cannot leave the Pattern's initial tile stale.
+	contextual := (!hasViewBox && contentUnits != units) || dynamicViewportCoordinates ||
+		containerHasDescendantBackgroundFilter(node, ids)
 	x, xOK := parsePatternCoordinateInViewport(node.attrs["x"], units, budget.viewportWidth)
 	y, yOK := parsePatternCoordinateInViewport(node.attrs["y"], units, budget.viewportHeight)
 	w, wOK := parsePatternCoordinateInViewport(node.attrs["width"], units, budget.viewportWidth)
