@@ -4293,3 +4293,11 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - contextualSVGPaint now accepts userSpaceOnUse paints when the captured transforms are valid even if the context bounds are absent; at sampling, it falls back to the actual painted geometry bounds as the contextual Pattern tile validation/cache frame. The captured user-space CTM remains authoritative.
 - Commit: 4c4c060.
 - Runtime validation is still pending. User-reported alpha=128 output is from a run that may predate the committed 2-unit stroke fixture update; current main test fixtures use width=2. Confirm the checked-out commit before interpreting that unchanged output as a new renderer failure.
+
+
+### L2551 follow-up — preserve existing contextualTile test call sites
+
+- The context-style propagation change initially made `contextualTile` require a third argument, breaking existing focused cache/background tests that call the helper with its original two-argument form.
+- Changed the helper to accept an optional variadic context style. Production context-paint sampling continues to pass the captured style; existing tests and non-context callers can omit it and retain the previous nil-context behavior.
+- Commit: `3f05bee`.
+- Build/test validation remains pending; this is a source-compatibility correction, not a test-pass claim.
