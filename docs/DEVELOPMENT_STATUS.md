@@ -2827,3 +2827,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 生产代码提交：`94e8944423f1ca6d50ca53516426e6126444d6fc`；计划提交：`1140a88ba4506817bb96d801df430201854e1583`。
 - 当前只有静态源码检查，Go 定向测试、回归和全量测试均未执行；不能声称通过。
 - 完成度：根因路径分析 100%；预检实现 100%；测试执行 0%；回归 0%；整体 60%。
+
+
+## 2026-12-23 — DEV-382 clip-rule 与 fill-rule 隔离
+
+- 失败表现：`TestClipRuleDoesNotOverrideOrdinaryFillRule` 中匿名 `svgNode` 的 `clip-rule="evenodd"` 被 `styleProperty` 过滤，导致 computed `clipRule` 为空；普通 `fillRule` 保持 nonzero 的断言尚未到达。
+- 根因：presentation attribute applicability 依赖元素名；该单测构造的 detached style node 没有 name，因此 clip-rule 被当作不适用属性丢弃。
+- 修复：仅对无元素名的 detached style node 放行 clip-rule XML presentation hint；具名节点仍走标准 SVG 适用性判定。clipRule 独立存储，非 clipGeometry 不会覆盖 fillRule。
+- 修改文件：`engine.go`；复用 `mask_test.go`，未新增测试文件。
+- 生产代码提交：`98760420749da58e01c43b6dc07d600991aa7d52`；计划提交：`03d0bc1306c448a59dc1080873e8f99ebcedc55e`。
+- 静态源码检查完成；定向测试、嵌套继承回归及全量测试未执行，不声称通过。
+- 完成度：根因定位 100%；代码修改 100%；测试执行 0%；回归 0%；整体 60%。
