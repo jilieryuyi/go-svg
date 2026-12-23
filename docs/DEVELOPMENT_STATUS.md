@@ -2177,3 +2177,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Source commit:** `512efbef01861e8df6ec144dce8f71c4059c19f7`.
 - **Status:** Focused test pending user confirmation.
 - **CI:** Ignored completely.
+
+## DEV-322 — Rotated nested SVG viewport test correction
+- **Failure:** The test classified pixel (3,0) as outside the transformed nested viewport.
+- **Cause:** Applying the declared 90-degree rotation around (2.5,1.5), followed by translate(1,0), maps the 3×1 viewport to device rectangle [3,4)×[0,3). Thus pixel centers in rows 0, 1, and 2 are inside; the test omitted row 0.
+- **Fix:** Updated the existing test's inside predicate and comment. Renderer unchanged.
+- **Source commits:** `579dc4d1a479772d491f816d26801a24cc9f5cec`, `860ff5428d1b52529d26d6b8694c5bcaebd9051a`.
+- **Status:** Focused test pending user confirmation.
+- **CI:** Ignored completely.
