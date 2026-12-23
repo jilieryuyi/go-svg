@@ -996,3 +996,17 @@
 
 
 - DEV-426 夹具审计补充：沿同一测试模块检查了其他直接调用 `contextualTile` 的混合单位手工 Pattern。为避免相同零值矩阵造成假阳性/假阴性，补齐 `TestContextualPatternTileIsMemoizedForActiveTarget`、`TestContextualPatternRenderFailureReleasesReservation`、`TestContextualPatternBudgetExhaustionDoesNotCachePartialTile`，以及嵌套失败重试用例中的 inner/outer Pattern 的默认 identity transform。已具备 identity 的 fast-cache/viewport/filter retry fixtures 保持不变；纯坐标变换测试或在进入变换前即验证溢出的 fixture 不做无关改动。补充提交：`535195300b9b1e445404ad50fe09c78f9bf7d332`。
+
+
+### DEV-427 修正 Offset destination Pattern 测试树的父节点关系（2026-12-23）
+
+- 失败：`TestContextualPatternRendersIntoOffsetDestinationSurface` 在进入真实绘制前，`buildPatterns` 返回的 Pattern 为空或未标记为 contextual。
+- 对照：同文件相邻的 `TestContextualPatternCacheSeparatesDifferentTargetBounds` 使用相同的手工 SVG 节点构造方式。当前失败夹具构造了 `svg -> defs -> pattern -> rect` 子节点关系，却没有同步设置 `svgNode.parent`。Pattern 的 CSS transform、祖先样式和根字体计算会沿 parent 链解析；手工节点树应与解析器生成的节点树保持一致。
+- 修正：将目标测试的 defs、Pattern、rect 父节点显式连接起来；不修改 Pattern contextual 判定或渲染生产逻辑，不放宽 offset destination 的像素断言，不新增测试文件。
+- 测试提交：`71e1b756cfc87ab31ae9c5716d9513502faffbec`。
+- [x] 核对 buildPatterns 的定义收集与 buildPatternTile contextual 判定。
+- [x] 核对 Pattern transform/style 解析依赖节点祖先链。
+- [x] 修正手工 SVG 树 parent 关系。
+- [ ] 本地执行原始目标测试，确认 parent 链是触发因素。
+- [ ] 回归同文件相邻的 target-bounds 缓存隔离、offset destination 绘制和旋转/倾斜 Pattern。
+- 状态：代码路径审查 100%；测试夹具修正 100%；根因验证待目标测试执行；本地执行 0%；相邻回归 0%；整体 50%。当前环境无法执行 Go 测试。CI 按用户要求忽略。
