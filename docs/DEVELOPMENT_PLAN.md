@@ -4666,3 +4666,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 本地执行原始测试及相邻 namespace / foreign element CSS 回归测试。
 - 验收：`go test -run '^TestCSSNamespaceSelectorSpecificityAndEmptyNamespace$' -count=1 -timeout=60s -v .`；`go test -run 'CSSNamespace|ForeignNamespace|Foreign.*Style' -count=1 -timeout=60s .`。
 - 当前代码已提交；Go 测试未在当前环境执行，状态待验证。CI 忽略。
+
+
+#### DEV-373 Nested CSS layer test reports legacy length-prefixed identities（2026-12-23）
+
+- [x] 对照用户失败输出与远程 `main`：两个子测试的获胜声明值均正确（normal=`red`、important=`blue`），失败仅在 `winner.layer` 仍显示旧格式 `9:framework` / `9:framework5:theme`，而当前测试要求规范化路径 `framework` / `framework.theme`。
+- [x] 核实远程 `engine.go` 已采用可读规范路径：`appendCSSLayerPath` 对 segment 内反斜杠和点做转义，再以点连接嵌套层；该修复已包含在提交 `16015cbcc6b6789ed8ae64694e230865602f085e`，当前远程 `main` 的 `engine.go` blob 为 `d2f28130c641415ee0cb98d7a075ba4fcc0efccb`。
+- [x] 核实远程 `gradient_test.go` 的对应测试仍要求 `framework` 与 `framework.theme`，与当前生产代码路径契约一致。
+- [ ] 用户本地同步 `main` 后重新运行原始测试；若仍失败，需提供 `git rev-parse HEAD` 与本地 `appendCSSLayerPath` 实现，避免在已修复的远程代码上重复修改。
+- 验收：`git pull --ff-only origin main`；`go test -run '^TestCSSNestedLayerParentAndChildCascadeOrder$' -count=1 -timeout=60s -v .`；随后执行 nested/repeated/dotted/escaped layer 测试组。
+- 当前判断：远程 `main` 不需要新的生产代码修改；用户输出与远程源码状态不一致，优先排查本地工作区未同步。Go 测试未在本环境运行。CI 忽略。
