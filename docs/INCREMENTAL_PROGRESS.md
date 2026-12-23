@@ -1,3 +1,12 @@
+## L2549 — Nested Use effect and contextual Pattern follow-up (2026-12-23)
+
+- Reviewed latest main source for `engine.go` context paint CTM setup, `paint.go` contextual paint sampling, and `pattern.go` href-template resolution / contextual tile selection.
+- Confirmed the intended pipeline is present: Use placement and referenced-instance transforms feed `contextUserTransform`; referenced SVG viewport mapping is appended for userSpaceOnUse sampling; contextual paint passes that matrix into Pattern sampling. This is not proof that its order/basis matches the descendant's actual CTM.
+- Confirmed `resolvePatternDefinition` copies missing template attributes and inherited drawable children, while mixed Pattern coordinate modes use contextual tiles. No source defect is proven yet; no production code was changed speculatively.
+- The new `TestNonCommutingAffineUseIsolatesNestedSVGEffects` (commit `109c054f2753a9dcd6ced88e48e9e7b1e1352565`) covers each effect individually and in pairs in the existing `use_test.go`; execution is pending.
+- **Next:** run the four focused tests from L2548; identify the first differing effect/pixel; add a direct nested-SVG oracle for href-derived nested context Pattern in `use_test.go`; compare resolved Pattern definition, context bounds, sampling CTM, contextual tile size, and stripe phase before changing production logic.
+- **Status:** diagnostic coverage committed; Pattern/affine root causes and all focused regressions remain **in progress / unverified**. No local Go test run is claimed. CI remains ignored.
+
 ## L2548 — Affine effect isolation and nested context Pattern triage (2026-12-23)
 
 - Latest user run: 2,144 failures; representative failures are now href-derived nested context Pattern, nested-use Pattern/use-transform composition, and non-commuting affine Filter/Mask/ClipPath parity.
