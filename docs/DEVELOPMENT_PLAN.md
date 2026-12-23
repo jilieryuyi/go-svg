@@ -3697,3 +3697,12 @@ CI is fully ignored and is not a validation gate.
 - **验证：** 用户确认该定向测试 PASS。此项为测试采样几何校正，不增加 SVG 协议覆盖率。
 - **清单进度：** 用户指定的 Background/Filter/Nested SVG 单测序列中，前 4 项已验证（含 DEV-307 两项 rotated 测试）；下一项为 `TestBackgroundImageReadsShearedPatternInNestedViewBox`。继续严格逐项执行。
 
+
+
+### DEV-308 follow-up — sheared Pattern BackgroundImage sample（2026-12-23）
+
+- **范围：** `background_test.go` 中 `TestBackgroundImageReadsShearedPatternInNestedViewBox` 的正向像素采样点。
+- **问题：** 用户报告的 `(0,0)` 实际值呈部分覆盖，属于剪切后 Pattern 标记的抗锯齿边缘，不能作为全覆盖像素断言。
+- **处理：** 已在 main 的 `a72df61` 将正向样本从 `(0,0)` 移至 `(1,0)`；透明间隙样本不变。仅修正测试采样，不修改生产渲染器，也不计入协议覆盖进度。
+- **状态：** 测试代码调整已提交；该精确测试的再次运行确认待用户执行。验收命令：`go test . -run '^TestBackgroundImageReadsShearedPatternInNestedViewBox$' -count=1 -v`。
+- **CI：** 完全忽略，不读取、不等待、不作为开发门槛。
