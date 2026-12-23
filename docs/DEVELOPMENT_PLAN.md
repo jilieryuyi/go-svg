@@ -4163,3 +4163,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestAdaptiveEllipseSegmentsRejectsOverflowedScale$' -count=1 -timeout=60s -v .`。
 - **完成度：** 失败契约核对 100%；溢出根因定位 100%；生产修复 100%；计划/状态记录 100%；用户本地单项测试验证待执行；整体 90%。
 - **CI：** 按要求完全忽略，不读取、不等待、不以 CI 结果作为判断依据。
+
+### DEV-348：Affine inverse 各向异性与近奇异矩阵测试的数值可恢复性
+
+- **状态：** 测试输入已修正并提交；等待用户运行单项测试确认。
+- **失败用例：** `TestAffineInverseHandlesAnisotropicAndNearlySingularMatrices`（复用 `mask_test.go`）。
+- **根因一（highly anisotropic）：** 对角矩阵的 Y 轴输出约为 `7.5e-151`，测试再叠加平移 `-2`。该增量远小于 `-2` 附近的 double ULP，正向 `matrix.point` 已将其舍入丢弃；逆矩阵无法恢复输入中不存在的信息。
+- **根因二（nearly singular）：** `1e-12` 的列差使矩阵条件数极高，正向变换两个接近的坐标后再相减会放大舍入误差；原断言的绝对误差门槛并不适合该输入。
+- **修改：** 高度各向异性用例移除会吞掉微小 Y 分量的平移，仍保留 `1e150/1e-150` 的尺度跨度；近奇异用例将扰动调整为 `1e-8`，仍覆盖病态矩阵但保留足够的双精度可恢复信息。生产逆矩阵算法未修改。
+- **测试组织：** 复用 `mask_test.go`，未新增测试文件。
+- **验收命令：** `go test -run '^TestAffineInverseHandlesAnisotropicAndNearlySingularMatrices$' -count=1 -timeout=60s -v .`。
+- **完成度：** 浮点数值根因核对 100%；测试输入修正 100%；用户本地单项测试验证待执行；整体 85%。
+- **CI：** 按要求完全忽略。
