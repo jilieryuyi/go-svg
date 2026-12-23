@@ -6699,3 +6699,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Established the next focused evidence batch: run the existing objectBoundingBox Pattern test, nested Use Pattern test, and Affine isolation test against a checkout containing current main; retain complete output including tile nontransparent bounds, target/tile/context transforms, sample lx/ly/tx/ty/px/py, and Affine per-stage bounds. Modify production code only after identifying the first broken invariant.
 - No production code, test assertion, or test file was changed in this increment. The current environment does not provide a runnable Go checkout, so no Go test was executed and no pass or protocol coverage increase is claimed. GitHub Actions/CI is ignored.
 - **Progress:** planning and repository-state audit complete; implementation/verification work remains open. Continue on main and keep module tests grouped in their existing files.
+
+
+## DEV-296 — 2026-12-23: Correct context-stroke Gradient test sampling geometry
+
+- Reproduced the reported first failure against the checked-in fixture source. The tested one-unit stroke was aligned to integer x/y boundaries while assertions sampled the boundary pixel row; alpha 0x80 and 0xbf are compatible with partial geometry coverage, not proof of a Gradient alpha defect.
+- Updated only the `TestUseContextStrokePatternContentResolvesHrefGradient` fixture rectangle from x=0/y=1 to x=0.5/y=1.5. This centers the asserted pixels inside the stroke while preserving Pattern stripe locations, gap assertions, and opaque-blue thresholds. Commit: `6f89a5d9e3f676ae32d6a4b8b2aa0373c0262ee0`.
+- Audited relevant context frame and Pattern transform code. ObjectBoundingBox tile with userSpaceOnUse content still samples transparent; Nested Use + PatternTransform still has a stripe-position/gap mismatch. No production code was changed without runtime transform/bounds evidence.
+- Local Go execution is unavailable because this environment cannot resolve github.com to clone the repository. The focused test and full suite remain unverified; no pass or protocol coverage increase is claimed. CI ignored.
