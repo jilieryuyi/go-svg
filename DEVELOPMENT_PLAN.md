@@ -597,3 +597,16 @@
 - [ ] 本地执行 `TestComputedPreserveAspectRatioExplicitInheritAndInitial`。
 - [ ] 回归 CSS 同名声明忽略、显式 XML 属性、无效属性值和嵌套 SVG viewport 映射。
 - 状态：根因定位 100%；测试 oracle 修正 100%；本地执行 0%；相关回归 0%；整体 50%。未运行测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-399 修正 preserveAspectRatio 无效 CSS 声明测试（2026-12-23）
+
+- 失败用例：`TestComputedPreserveAspectRatioInvalidValuesUseInitial` 的 inline declaration、stylesheet declaration、unresolved variable 三个子用例。
+- 根因：这些子用例给元素设置了合法 XML 属性 `preserveAspectRatio="xMaxYMax"`，同时添加无效同名 CSS 声明；但 `preserveAspectRatio` 不是 CSS 属性，CSS 声明整体应被忽略，不能覆盖合法 XML 属性。因此原测试错误地要求回退到初始值。
+- 修正：将第一项明确命名为无效 XML 属性；后三项明确标记 CSS 声明被忽略，并分别断言合法 XML 属性值 `xMaxYMax` 保留。无 XML 属性的无效变量替换子用例仍断言初始值。新增每个用例可独立指定预期值，保留所有场景和断言。
+- [x] 核对 `computedPreserveAspectRatio` 只读取 XML 属性的实现契约。
+- [x] 区分无效 XML 属性与无效同名 CSS 声明。
+- [x] 修正 inline、stylesheet、unresolved variable 场景预期。
+- [ ] 本地执行 `TestComputedPreserveAspectRatioInvalidValuesUseInitial`。
+- [ ] 回归 CSS 同名声明忽略、无效 XML 属性回退、变量替换及嵌套 SVG viewport。
+- 状态：根因定位 100%；测试 oracle 修正 100%；本地执行 0%；相关回归 0%；整体 50%。未运行测试，不标记通过。CI 按用户要求忽略。
