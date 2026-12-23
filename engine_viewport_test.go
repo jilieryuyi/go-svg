@@ -2262,16 +2262,16 @@ func TestGeometryCascadeLayerMalformedNamesAndRecovery(t *testing.T) {
 func TestGeometryCascadeLayerEscapedIdentityAndCaseSensitivity(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
-			@layer a\.b { rect#escapedIdentity { x: 10 } }
+			@layer a\.b { rect#escapedIdentity { x: 10px } }
 			@layer a {
-				rect#escapedIdentity { x: 15 }
+				rect#escapedIdentity { x: 15px }
 				@layer b { rect#escapedIdentity { x: revert-layer } }
 			}
-			@layer Case { rect#caseSensitive { x: 21 } }
-			@layer case { rect#caseSensitive { x: 31 } }
+			@layer Case { rect#caseSensitive { x: 21px } }
+			@layer case { rect#caseSensitive { x: 31px } }
 			@layer anonymousParent {
-				@layer { rect#anonymousNested { x: 41 } }
-				@layer { rect#anonymousNested { x: 51 } }
+				@layer { rect#anonymousNested { x: 41px } }
+				@layer { rect#anonymousNested { x: 51px } }
 			}
 		</style>
 		<rect id="escapedIdentity" x="1"/>
@@ -2292,9 +2292,9 @@ func TestGeometryCascadeLayerEscapedIdentityAndCaseSensitivity(t *testing.T) {
 		return found
 	}
 	for _, tc := range []struct{ id, want string }{
-		{"escapedIdentity", "15"},
-		{"caseSensitive", "31"},
-		{"anonymousNested", "51"},
+		{"escapedIdentity", "15px"},
+		{"caseSensitive", "31px"},
+		{"anonymousNested", "51px"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			node := findByID(tc.id)
@@ -2592,10 +2592,10 @@ func TestGeometryAnonymousLayerRollbackIdentityAndInvalidVar(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
 			@layer {
-				@layer child { rect#anonymousIdentity { x: 10 } }
+				@layer child { rect#anonymousIdentity { x: 10px } }
 			}
 			@layer {
-				@layer child { rect#anonymousIdentity { x: 20 } }
+				@layer child { rect#anonymousIdentity { x: 20px } }
 			}
 			@layer {
 				@layer child { rect#anonymousIdentity { x: revert-layer } }
@@ -2621,7 +2621,7 @@ func TestGeometryAnonymousLayerRollbackIdentityAndInvalidVar(t *testing.T) {
 		return found
 	}
 	for _, tc := range []struct{ id, want string }{
-		{"anonymousIdentity", "20"},
+		{"anonymousIdentity", "20px"},
 		{"invalidAfterRollback", "29"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
