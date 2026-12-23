@@ -518,6 +518,22 @@ if nonScalingMarker {
 						name: "g", namespaceURI: marker.namespaceURI,
 						attrs: effectAttrs, children: marker.children,
 					}
+					// Host graphics effects constrain the complete Marker paint, just
+					// as they constrain the host's own geometry. Keep Marker-local
+					// effects on the inner group and apply host effects outside it so
+					// ClipPath and Mask intersect on the composited marker result.
+					hostEffectAttrs := make(map[string]string, 3)
+					for _, property := range []string{"clip-path", "mask", "filter"} {
+						if value, ok := styleProperty(node, property); ok {
+							hostEffectAttrs[property] = value
+						}
+					}
+					if len(hostEffectAttrs) > 0 {
+						effectGroup = &svgNode{
+							name: "g", namespaceURI: node.namespaceURI,
+							attrs: hostEffectAttrs, children: []*svgNode{effectGroup},
+						}
+					}
 					// Filter userSpaceOnUse percentages are relative to the
 					// active Marker content viewport. The synthetic group is not
 					// an <svg> node, so temporarily expose the Marker viewBox
