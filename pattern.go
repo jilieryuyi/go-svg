@@ -547,7 +547,7 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 		if transformErr != nil {
 			return matrix{}, false
 		}
-		var minX, minY float64
+		var minX, minY, maxX, maxY float64
 		haveBounds := false
 		for _, corner := range [][2]float64{
 			{bounds.minX, bounds.minY}, {bounds.maxX, bounds.minY},
@@ -558,16 +558,30 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 				return matrix{}, false
 			}
 			if !haveBounds {
-				minX, minY, haveBounds = x, y, true
+				minX, minY, maxX, maxY, haveBounds = x, y, x, y, true
 			} else {
 				minX, minY = math.Min(minX, x), math.Min(minY, y)
+				maxX, maxY = math.Max(maxX, x), math.Max(maxY, y)
 			}
 		}
 		if !haveBounds {
 			return matrix{}, false
 		}
+		// When the target box spans a complete tile period, the normalized
+		// objectBoundingBox content must be rasterized relative to the target
+		// box origin. Otherwise content beginning in a later tile cell can
+		// land wholly outside the canonical tile (for example x=25% on a
+		// target starting at x=2 with an 8-unit box and 4-unit tiles).
+		// For a smaller box, retain the whole-period translation so targets
+		// outside the canonical tile are represented in the intersecting cell.
 		cellX := p.x + math.Floor((minX-p.x)/p.width)*p.width
 		cellY := p.y + math.Floor((minY-p.y)/p.height)*p.height
+		if p.width > 0 && maxX-minX >= p.width {
+			cellX = minX
+		}
+		if p.height > 0 && maxY-minY >= p.height {
+			cellY = minY
+		}
 		if !finiteMatrixValue(cellX) || !finiteMatrixValue(cellY) {
 			return matrix{}, false
 		}
