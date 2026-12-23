@@ -1963,7 +1963,7 @@
 - 修正：
   - `buildForeignLayoutTree` 先从展开名提取本地名，再判断 XHTML 命名空间中的 `svg` 集成点；原始节点的展开名和命名空间保持不变。
   - `promoteXHTMLNestedSVGNamespace` 在委托 SVG renderer 时同时临时恢复本地元素名并提升命名空间；回调结束后按原顺序恢复 name、namespaceURI 和 foreignNamespace，避免修改泄漏到外层文档或后续兄弟节点。
-- 回归：在现有 `engine_viewport_test.go` 增加 `TestForeignObjectPrefixedXHTMLSVGIntegrationPoint`，覆盖布局识别、源节点身份、临时提升/恢复，以及实际 Render 像素输出；未新增测试文件。
+- 回归：在现有 `engine_viewport_test.go` 增加 `TestForeignObjectPrefixedXHTMLSVGIntegrationPoint`，覆盖布局识别、源节点身份、临时提升/恢复，以及实际 Render 像素输出；同步将 `TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent` 的源节点断言校准为解析器保留的展开 XHTML 名称/命名空间。未新增测试文件。
 - [x] 定位 XHTML 元素展开名与本地名比较不一致。
 - [x] 修复布局识别与 SVG 委托期间的名称/命名空间临时转换。
 - [x] 增加同模块回归测试。
