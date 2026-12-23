@@ -7256,7 +7256,7 @@ func TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry(t *t
 			{name: "feComposite", attrs: map[string]string{
 				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
 			}},
-			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+			{name: "feGaussianBlur", attrs: map[string]string{"stdDeviation": "0.5"}},
 		},
 	}
 	outerFilter := &svgNode{
@@ -7282,8 +7282,10 @@ func TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry(t *t
 		"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget,
 	}
 	// Outer feImage output, nested SourceGraphic, BackgroundAlpha snapshot,
-	// and the first nested primitive output consume 16 pixels. The following
-	// nested primitive must fail at this exact budget boundary.
+	// and the first nested primitive output consume 16 pixels. The final
+	// Gaussian blur consumes another surface and must fail at this boundary.
+	// It depends on the composite result, keeping BackgroundAlpha reachable
+	// from the filter output rather than in a disconnected primitive branch.
 	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{
 		background:  background,
