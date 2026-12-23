@@ -3795,3 +3795,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Source commit: `b8cf4fe9c491253c4ffef19340420d4b4c71dd4b`.
 - Go tests not run in this editing environment; runtime verification 0%, acceptance pending. CI ignored.
 - Regression targets: `TestGradientStopColorInheritedAndUnsetPreservePrecision`, `TestGradientAncestorCustomPropertiesAndCurrentColor`, and `TestGradientHrefInheritedStopsUseConsumingNestedUseScope`.
+
+
+### DEV-556 — Recognize escaped CSS var() function identifiers (2026-12-24)
+
+- Failure: an escaped spelling of the CSS `var()` function in a Gradient stop color was not substituted and rendered as black.
+- Root cause: custom-property expansion searched only for the literal bytes `var(`, bypassing the existing CSS identifier escape/token decoder.
+- Fix: normalize genuine escaped `var` function identifiers before substitution using the shared `cssVarFunctionTokenAt` tokenizer. The scanner skips strings, comments, and unrelated escapes so it does not rewrite text that is not a function token.
+- Source commits: `0b07e5b4ea4f7b9c6dbb575fd99e9dcde81e7b7c` and `00d87a404096413951edc2d8de95c16d4e58fb45`.
+- Go tests not run in this editing environment; runtime verification 0%, acceptance pending. CI ignored.
+- Regression targets: `TestGradientStopRecognizesEscapedVarFunctionIdentifier`, `TestGradientVarCommentsDoNotCorruptArgumentsOrValues`, `TestCSSVarFunctionRequiresIdentifierBoundary`, and `TestGradientCustomPropertyExpansionDepthBoundary`.
