@@ -6778,7 +6778,22 @@ The compiler continued to report a missing comma at the closing line of the `var
 
 - User ran `go test . -run '^TestNonCommutingAffineUseMatchesDirectNestedSVGEffects$' -count=1 -v`; result: PASS.
 - The DEV-294 direct-vs-Use device-space alignment fixture now has focused runtime confirmation. This verifies the parity test's comparison setup, not every non-commuting Filter/Mask/ClipPath transform interaction.
-- Next: run only `TestNonCommutingAffineUseIsolatesNestedSVGEffects` to inspect isolated effect-stage behavior. No Go execution occurred here; no SVG protocol coverage credit; CI ignored.
+- User subsequently ran `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects
+
+
+### DEV-307：Rotated Pattern nested viewBox 背景测试 fixture 校正（2026-12-23）
+
+- **失败表现：** `TestBackgroundCapturePublishesRotatedPatternInNestedViewBox` 与 `TestBackgroundImageReadsRotatedPatternInNestedViewBox` 均在像素 `(0,3)`、`(7,3)` 观察到半透明蓝色，而测试错误地要求透明。
+- **根因：** 测试目标矩形在其用户坐标系中的范围为 2×4；嵌套 viewBox 为 4×2。Pattern 的 `height="100%"` 按嵌套 viewport 高度解析为 2 个用户单位，因此在目标矩形的 4-unit 高度上发生两次纵向平铺。Pattern 内容覆盖每个 tile 的完整高度，左右边缘像素实际应被绘制。原断言把 Pattern 当作只绘制一次，测试预期与 SVG 平铺语义不一致。
+- **修正：** 两个同源 fixture 的 Pattern 高度改为 `200%`，即 4 个用户单位，使 Pattern tile 高度与目标矩形的局部高度一致；保留原有旋转矩阵、目标几何和透明/着色像素断言，从而继续验证旋转 Pattern 在 BackgroundAlpha 与 BackgroundImage 中的设备空间结果。
+- **生产代码：** 未修改。当前证据不支持修改 Pattern 采样、嵌套 viewport 裁剪或背景发布实现。
+- **验证状态：** 用户已在当前修正后分别运行并确认两个定向测试通过：`go test . -run '^TestBackgroundCapturePublishesRotatedPatternInNestedViewBox
+ -count=1 -v` 与 `go test . -run '^TestBackgroundImageReadsRotatedPatternInNestedViewBox
+ -count=1 -v`。DEV-307 的两条 Background 回归验证完成；这是测试 fixture 语义校正，不增加 SVG 协议覆盖率。未运行全量测试；CI 结果忽略。
+ -count=1 -v`; the parent test and all effect subtests passed across baseline, use_without_inner_viewport, group_with_equivalent_child_viewport, and direct_with_matching_inner_viewport.
+- Direct/use nonzero bounds differ by the fixture's 14-pixel instance translation; no test assertion failed.
+- Both focused Affine Use tests now have user-confirmed runtime evidence. No broad SVG clause acceptance or coverage increase is claimed. CI ignored.
+- Next in the user's ordered regression list: `TestBackgroundCapturePublishesShearedPatternInNestedViewBox` (run alone).
 
 
 ### DEV-307：Rotated Pattern nested viewBox 背景测试 fixture 校正（2026-12-23）
