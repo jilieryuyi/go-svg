@@ -52,7 +52,11 @@ func computedSVGColorInterpolation(n *svgNode) string {
 		// here rather than silently inheriting the ancestor's interpolation
 		// space.
 		if hint, ok := n.attrs["color-interpolation"]; ok &&
-			svgPresentationAttributeApplies(n, "color-interpolation") {
+			(svgPresentationAttributeApplies(n, "color-interpolation") ||
+				n.name == "linearGradient" || n.name == "radialGradient") {
+			// color-interpolation applies directly to gradient elements. Keep
+			// the explicit resource attribute even when the generic graphics
+			// presentation-hint applicability table does not classify gradients.
 			value, specified = hint, true
 		} else {
 			return parent
@@ -123,7 +127,12 @@ func gradientInterpolatedColorFromRGBA(rgba [4]float64) color.NRGBA64 {
 	if result.A != 32768 { return result }
 	alpha := result.A
 	for channel := 0; channel < 3; channel++ {
-		want := uint8(math.Round(math.Max(0, math.Min(1, rgba[channel])) * 255))
+		// Derive the 8-bit target from the already-rounded 16-bit sample.
+		// Computing it from the source float can turn an exact mathematical
+		// midpoint (for example 0.5) into 127 when interpolation accumulated
+		// a tiny negative floating-point error.
+		sample := [3]uint16{result.R, result.G, result.B}[channel]
+		want := uint8(math.Round(float64(sample) * 255 / 65535))
 		converted := color.NRGBAModel.Convert(result).(color.NRGBA)
 		got := [3]uint8{converted.R, converted.G, converted.B}[channel]
 		if got == want { continue }
