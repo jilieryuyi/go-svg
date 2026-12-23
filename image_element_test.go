@@ -6564,14 +6564,14 @@ func TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes(t *testing.
 						<rect x="0" y="0" width="0.5" height="1"/>
 					</clipPath>
 					<clipPath id="image-user-clip" clipPathUnits="userSpaceOnUse">
-						<rect x="9" y="20" width="3" height="3"/>
+						<rect x="8" y="20" width="3" height="3"/>
 					</clipPath>
 				</defs>`
 				prefix := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8">` +
-					definitions + `<svg x="2" y="1" width="8" height="4"
+					definitions + `<svg x="3" y="1" width="9" height="4"
 					viewBox="10 20 4 3" preserveAspectRatio="` + mode.preserve +
 					`" overflow="` + overflow + `">`
-				imageStart := `<image x="9" y="20" width="6" height="3"
+				imageStart := `<image x="8" y="20" width="6" height="3"
 					preserveAspectRatio="none" href="` + href
 				suffix := `</svg><rect x="12" y="0" width="1" height="1" fill="#0000ff"/></svg>`
 				objectSVG := []byte(prefix + imageStart + `" clip-path="url(#image-object-clip)"/>` + suffix)
