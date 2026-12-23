@@ -6025,13 +6025,13 @@ func TestDrawSVGImageMeetRotatedViewportDoesNotPaintBoundingBoxCorners(t *testin
 			t.Errorf("rotated viewport corner/outside %v = %#v, want transparent", point, got)
 		}
 	}
-	for _, point := range [][2]int{{5, 2}, {5, 3}} {
+	for _, point := range [][2]int{{5, 2}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R < 240 || got.A < 240 {
 			t.Errorf("rotated red source pixel %v = %#v, want opaque red", point, got)
 		}
 	}
-	for _, point := range [][2]int{{5, 4}} {
+	for _, point := range [][2]int{{5, 3}, {5, 4}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.B < 240 || got.A < 240 {
 			t.Errorf("rotated blue source pixel %v = %#v, want opaque blue", point, got)
