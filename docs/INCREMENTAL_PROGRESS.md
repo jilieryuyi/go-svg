@@ -6070,3 +6070,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `TestUseInstanceGradientTemplateStopsResolveInHostStyle` in the existing `use_test.go`, covering currentColor and custom-property stop resolution.
 - The diagnostic checks host computed color, external template fallback discovery, shadow-map membership of `instance-gradient`, and the computed first stop before rasterization. This separates resolver failures from final fill/paint lookup failures.
 - No production change. Go tests not run because no local repository checkout is available; the new test is committed but not yet compiled or executed.
+
+
+## L2547 — Correct Use Gradient diagnostic test structure (2026-12-23)
+
+- Corrected the misplaced diagnostic insertion and parent test closure in `use_test.go`; the new test is now a separate top-level test.
+- Added an explicit assertion for the precise stop RGBA consumed by gradient sampling.
+- Production code unchanged. Focused Go tests remain unexecuted because this session cannot obtain a runnable repository checkout.
