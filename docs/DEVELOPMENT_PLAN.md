@@ -5190,3 +5190,14 @@ CI is fully ignored and is not a validation gate.
 - No new test file. Go tests were not run in this environment; no pass claimed. CI ignored.
 - **Progress:** spec semantics 100%; fixture correction 100%; production change not required; focused and adjacent test execution 0%; increment overall 75% pending local verification.
 - **Next:** run the two focused tests plus neighboring symbol viewport/clipping tests locally; inspect any further failures for whether the fixture explicitly expresses visible overflow or is testing default clipping.
+
+
+## DEV-483 — Correct default-clipped symbol use viewport expectation (2026-12-24)
+
+- Failure: `TestEmbeddedSVGOverflowViewBoxMapsSymbolUseViewport` observed maxX=16 while the fixture expected 14.
+- Fixture uses a 4×4 symbol viewBox and an 8×8 `<use>` viewport. Default `preserveAspectRatio=xMidYMid meet` scales the symbol by 2. The rectangle x=[3,5] maps to [14,18] in the outer coordinate system; the symbol instance viewport clips at x=8+8=16 because this symbol does not specify `overflow="visible"`. Thus the correct visible overflow bound is maxX=16, not 14. This is consistent with the explicit-visible cases in DEV-482 and with the renderer's default symbol viewport clipping.
+- Updated only the existing assertion in `engine_viewport_test.go` from 14 to 16. No production change and no new test file.
+- Commit: `6ce3edda6620e170ea8185a61a0224a0392bb1ad`.
+- Go tests not run in this environment; no pass claimed. CI ignored.
+- **Progress:** geometry and clipping derivation 100%; assertion correction 100%; local verification 0%; increment ~70% pending focused and neighboring tests.
+- **Next:** run this test together with the two explicit `overflow="visible"` preserveAspectRatio tests and default symbol clipping coverage.
