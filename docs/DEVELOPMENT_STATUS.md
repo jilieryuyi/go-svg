@@ -2849,3 +2849,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 测试提交：`6cc7026b5ceef23c1d4a6aa2ae0a8f55ae4f1c9d`；计划提交：`5108c12db45d3988ba99d293611fe28eef5941f5`。
 - 静态源码检查完成；定向测试、曲线回归及全量测试未执行。
 - 完成度：语义核对 100%；测试预期修正 100%；测试执行 0%；整体 60%。
+
+
+## 2026-12-23 — DEV-384 Closed-path Marker endpoint orientation
+
+- 当前 main HEAD：990be0b8096255b7f2e23989d2e61179d22b5eac；Marker 方向实现提交：857e92a221ab9046cd14c2b699259661d88ef674。
+- 规范语义：closed subpath 的 marker-start 取第一段出射切线，marker-end 取闭合段入射切线，marker-mid 取 join bisector；auto-start-reverse 仅对 start marker 加 180°。
+- 代码位置：marker.go:markerOrientation；路径切线元数据由 path.go:parsePathWithTolerance 生成。
+- 回归：复用 path_parser_test.go 的 TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments，并结合已有零长度段、闭合 seam、弧线切线测试；未新增测试文件。
+- 进度：规范语义审查 100%；源码实现 100%；测试源码检查 100%；本地 Go 测试执行 0%；独立渲染器对照 0%；整体 60%。当前不计为已验收协议覆盖。
+- 下一步：运行定向 marker/path 测试组；对闭合路径、零长度闭合段及弧线端点 marker 做独立渲染器对照。若无本地运行环境，保持待验证，不得标记通过。
+- CI 结果按用户要求忽略。
