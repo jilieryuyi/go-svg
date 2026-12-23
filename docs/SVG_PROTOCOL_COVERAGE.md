@@ -17607,3 +17607,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Updated existing test `TestUseContextStrokePatternInstancesKeepIndependentBounds` in commit `730da2a41f76a465804646f5f0713414097c4eaa`.
 - The previous 2-unit strokes physically occupied the asserted gap: the first rectangle's right edge at x=8 paints through x=9, and the second rectangle at x=10 paints back to x=9. The observed blue pixels at x=8,9 therefore did not demonstrate cross-instance Pattern leakage. The revised fixture narrows the first rectangle to width 6 and moves the second instance to x=12, leaving x=8,9 outside both stroke footprints while retaining distinct instance object bounds.
 - This is a test-fixture correction only; no production rendering/cache change. Focused runtime validation pending. Nested Use + PatternTransform and affine Use effects remain open. No protocol coverage credit; CI ignored.
+
+## DEV-217 — Reconcile repeated contextual stroke gap failures against main
+
+- Current main source (`use_test.go` SHA `9febe2b44df6bebdff6ba7d14609926c13094b34`) includes the corrected disjoint fixture from `730da2a41f76a465804646f5f0713414097c4eaa`: width 6 at x=0 and width 4 at x=12, both stroke-width 2; asserted gap x=8..9 lies outside the stroke extents.
+- The reported opaque pixels at x=8..9 are consistent with the old overlapping width-8/x=10 fixture, suggesting the test ran on a stale checkout. Verify checkout SHA before attributing this to a renderer defect. No protocol coverage credit until current-main focused test is executed and passes.
+- Nested Use + PatternTransform and NonCommutingAffine Filter/Mask/ClipPath remain unresolved. Need isolated affine stage logs. CI ignored; no Go test execution in this environment.
