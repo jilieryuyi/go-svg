@@ -6489,3 +6489,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Code status:** no production edit in this increment. The CTM coupling is now identified at a specific call boundary (`contextualTile` → `renderNode` → `fillShape`/paint `colorAt`), making it the next implementation target. Do not change expected pixels to hide the regression.
 - **Validation:** no local Go checkout or Go test execution is available in this session; no test pass is claimed. CI remains explicitly ignored. Work remains on `main`.
 - **Status:** Pattern mixed-coordinate CTM boundary identified; implementation pending. Nested Use and affine Effect regressions remain open. SVG 100% protocol coverage remains ongoing.
+
+
+## L2568 — Preserve user-space paint CTM inside contextual Pattern tiles (2026-12-23)
+
+- Implemented a separate inherited `svgStyle.paintUserTransform` plus validity flag. `contextualTile` seeds it from the referencing target CTM while retaining the existing tile/content matrix for geometry rasterization.
+- `renderNodeContent` advances the paint CTM through each node's local transform; nested SVG viewports additionally compose their viewport mapping. `fillShape` now selects this separate CTM only for nested `userSpaceOnUse` Gradient/Pattern paints. ObjectBoundingBox paint continues using the geometry object's bounds and transform; contextual paints retain their own captured context frame.
+- This directly addresses the identified mixed-coordinate boundary behind `TestUseContextFillPatternResolvesHrefDerivedNestedPattern` without changing Pattern href inheritance, tile coordinates, or expected pixels. The implementation is intentionally scoped to fill sampling; stroke paint sampling and more complex nested `<use>` propagation remain to be reviewed.
+- Three production commits on `main`: `1946aa3` (paint sampling classification), `f36809e` (style/renderer CTM propagation), `888e295` (Pattern tile CTM seed).
+- **Validation:** no local checkout/runtime is available, so no `go test`, `go vet`, or compile pass is claimed. CI output is explicitly ignored per project policy. The existing three regression tests remain the required acceptance gates; do not mark them passed until locally executed.
+- **Status:** first focused production fix committed; href-derived nested Pattern regression is targeted but unverified. Nested Use context Pattern phase and non-commuting affine Filter/Mask/ClipPath parity remain open. SVG 100% protocol coverage remains ongoing.
