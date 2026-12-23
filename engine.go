@@ -6537,7 +6537,7 @@ func validSVGGeometryComputedLengthValue(key, raw string) bool {
 		return true
 	}
 	value := strings.ToLower(strings.TrimSpace(raw))
-	if strings.HasPrefix(value, "var(") || strings.HasPrefix(value, "calc(") ||
+	if cssValueContainsVarFunction(value) || strings.HasPrefix(value, "calc(") ||
 		strings.HasPrefix(value, "min(") || strings.HasPrefix(value, "max(") ||
 		strings.HasPrefix(value, "clamp(") {
 		return true
@@ -7933,6 +7933,61 @@ func cssVarFunctionTokenAt(raw string, start int) (int, bool) {
 		return 0, false
 	}
 	return i, true
+}
+
+ 
+// cssValueContainsVarFunction detects a var() function token using CSS
+// identifier decoding, including escaped function names such as v\\61 r().
+// It deliberately ignores strings, comments, and identifier suffixes.
+func cssValueContainsVarFunction(raw string) bool {
+	var quote byte
+	for i := 0; i < len(raw); {
+		ch := raw[i]
+		if quote != 0 {
+			if ch == '\\\\' && i+1 < len(raw) {
+				i += 2
+				continue
+			}
+			if ch == quote { quote = 0 }
+			i++
+			continue
+		}
+		if ch == '"' || ch == '\\'' {
+			quote = ch
+			i++
+			continue
+		}
+		if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
+			end := strings.Index(raw[i+2:], "*/")
+			if end < 0 { return false }
+			i += end + 4
+			continue
+		}
+		if _, ok := cssVarFunctionTokenAt(raw, i); ok {
+			return true
+		}
+		if ch == '\\\\' {
+			// Skip a non-function escape as one CSS escape sequence so that
+			// escaped punctuation cannot be mistaken for a token boundary.
+			i++
+			if i >= len(raw) { break }
+			digits := 0
+			for i < len(raw) && digits < 6 {
+				c := raw[i]
+				if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) { break }
+				i++
+				digits++
+			}
+			if digits == 0 {
+				i++
+			} else if i < len(raw) && isCSSSpace(raw[i]) {
+				if raw[i] == '\\r' && i+1 < len(raw) && raw[i+1] == '\\n' { i += 2 } else { i++ }
+			}
+			continue
+		}
+		i++
+	}
+	return false
 }
 
 // cssCustomPropertyDependencyCycle checks the complete var() dependency graph.
