@@ -4663,3 +4663,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 测试提交：`a600d2bdceac0201d539073319d4e7527ea95324`，直接提交 main；复用原有 `engine_viewport_test.go`，未增加测试文件。
 - 状态：测试几何与断言的语义矛盾已修正；本环境未执行 Go 测试，运行验证仍待完成。忽略 CI 结果。
 - 下一步：运行 `TestClipPathChildCanReferenceAnotherClipPath`，再与 `TestClipPathCascadePrecedenceAndRollback` 一起回归；随后检查嵌套资源循环、后代 clip-path 与 `<use>` 路径。
+
+### 2026-12-23（续）：校正 clip-rule 继承单元测试的声明来源
+
+- 失败用例：`TestClipPathClipRuleInheritsIntoGeometry` 中 clipStyle 未取得预期的 `evenodd`。
+- 根因：测试用一个没有元素名称/图形元素上下文的孤立节点，把 `clip-rule` 放在 XML presentation attribute（`attrs["clip-rule"]`）中。该路径会经过元素专属的 presentation-attribute applicability 检查，孤立节点并不是有效的图形元素宿主；这与本测试要验证的“clipPath 计算样式向子几何继承”不是同一项行为。
+- 修正：将夹具明确建模为 SVG `clipPath` 资源，并使用内联 CSS 声明 `style="clip-rule: evenodd"`。这样验证的是 CSS 属性计算及继承，不会绕过或错误扩大 XML presentation-attribute 适用元素白名单。
+- 测试提交：`7dd268aaf8d0411b1069608b137b92309a3a987f`，直接提交 main；继续复用 `mask_test.go`，未新增测试文件。
+- 实现状态：本轮没有修改渲染器；现有 `styleFor` 对 clip-rule 的继承逻辑保持不变。Go 测试尚未在当前环境执行，验证状态待定；忽略 CI 结果。
+- 下一步：运行目标测试；再检查真实 SVG 中 clipPath 样式继承到 rect/path 的像素级行为、子几何自身 clip-rule 覆盖父值，以及普通 fill-rule 不被 clip-rule 污染。
