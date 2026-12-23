@@ -3710,6 +3710,6 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Root cause: the inline-style `revert-layer` path removed only the inline declaration, then reran the stylesheet cascade including unlayered stylesheet rules. Those rules belong to the same unlayered author bucket and must also be rolled back.
 - Fix: rerun stylesheet selection through `stylesheetPropertyExcludingLayerImportance`, excluding only unlayered stylesheet declarations in the same importance tier as the inline `revert-layer`. Opposite-importance declarations remain eligible; named layers remain eligible; the presentation attribute remains the fallback when no stylesheet layer remains.
 - Regression: reuse the existing cross-family test in `engine_viewport_test.go`; no new test file.
-- Source commit: `0caf4a7eae3aeaf4cfc84fb7a87dbbb674ea4561`; regression-test commit: `7fccf71b0078026d48017445163101ef574d2fab`.
+- Source commit: `87398fd13a83f7ffdb5eb264fc44297fe560f3a3`; regression-test commit: `7d48230cc5653db61f3ea0f7732c755302998202`.
 - Validation: focused Go test execution unavailable in this GitHub editing session; do not claim pass. CI ignored.
 - Status: diagnosis 100%; implementation committed with this entry; runtime verification pending.
