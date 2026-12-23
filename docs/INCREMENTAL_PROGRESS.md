@@ -7764,3 +7764,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [ ] Run focused test to capture exact mismatch distribution.
 - [ ] Fix the identified bbox, transform, or mask-compositing production path and run adjacent clip-unit-order regressions.
 - No production code changed. Go tests not run in this environment; no pass claimed. CI ignored.
+
+
+## L2599 — Diagnose nested objectBoundingBox ancestor rectangle clip (2026-12-23)
+- Reviewed `TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxOuterClipIntersectionMatchesSingleClip`: the transformed group's expected local geometry bbox is 6×6. The outer objectBoundingBox rectangle maps to local (2,2)-(5,5); the inner userSpaceOnUse rectangle is (1,1)-(5,5), so the intersection matches the single-clip reference rectangle (2,2)-(5,5). The group transform should map the completed clip geometry once.
+- Added a bounded first-16 differing-pixel report while retaining strict whole-image equality. No geometry expectations were weakened and no production code changed.
+- [x] Audit nested and reference clip geometry.
+- [x] Add pixel-coordinate / NRGBA diagnostics in the existing image-element test file.
+- [ ] Run focused test to capture actual mismatch distribution.
+- [ ] Fix the identified bbox, transform, or device-space mask alignment defect; run ellipse and nested viewport regressions.
+- Go test not run in this environment; no pass claimed. CI ignored.
