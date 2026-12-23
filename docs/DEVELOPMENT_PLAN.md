@@ -4725,3 +4725,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 运行 ClipPath 内容模型、use 引用及裁剪回归测试组；最终运行 `go test ./... -count=1 -timeout=300s`。
 - 验收命令：`go test -run '^TestClipPathTextChildReportsUnsupportedElement$' -count=1 -timeout=60s -v .`。
 - 生产代码提交：`2956e6a6d68624c067a1f98c43303a85ee708a84`。当前执行环境未运行 Go 测试；不得标记测试通过。CI 按要求忽略。
+
+
+#### DEV-379 ClipPath use direct-reference validation error path（2026-12-23）
+
+- [x] 核对失败用例：missing target、group target、nested use target 均要求 `ErrUnsupportedElement`；direct-reference recursion 用例已通过。
+- [x] 定位根因：`svgClipPathUseHasDirectGeometryReference` 已正确识别无效目标，但调用点错误地回退到 `renderNodeContent(dst, n, ...)`，将原始绘制目标直接渲染并返回 nil，吞掉验证失败。
+- [x] 修复调用点：无效/缺失/间接 `use` 引用现在明确返回包装 `ErrUnsupportedElement` 的错误；不再绕过 clipPath 直接绘制目标。
+- [ ] 执行原始定向测试，确认三个非法引用均报错且直接引用递归仍 fail-closed。
+- [ ] 运行 ClipPath use 直接几何类型、href/xlink:href、变换组合及循环回归；最后运行全量测试。
+- 生产代码提交：`8259777148a8a08dfb3ca354543446412473210b`。当前执行环境未运行 Go 测试，待本地验证；CI 忽略。
