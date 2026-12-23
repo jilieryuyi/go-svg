@@ -4753,10 +4753,12 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool) {
 }
 func parseCSSAttributeFlagsWithinBudget(s string,budget *int)(name,op,value,flag string,ok bool) {
 	if budget==nil||len(s)>*budget{if budget!=nil{*budget=0};return "","","","",false};*budget-=len(s)
-	// The complete attribute source span is charged above. Nested decoding uses
-	// a bounded local allowance so the same bytes are not charged twice to the
-	// caller budget while repeated internal passes remain bounded by source size.
-	decodeBudget:=len(s)
+	// The complete attribute source span is charged above. Nested decoding
+	// uses a separate bounded allowance: namespace-name decoding performs a
+	// validation/decode pass and then a decode pass, while quoted values add
+	// their own decode pass. Three source lengths cover those bounded passes
+	// without charging the caller's shared selector budget a second time.
+	decodeBudget:=len(s)*3
 	s=cssTrimWhitespace(s)
 	if !strings.HasPrefix(s,"[")||!strings.HasSuffix(s,"]"){return "","","","",false}
 	inner:=cssTrimWhitespace(s[1:len(s)-1])
