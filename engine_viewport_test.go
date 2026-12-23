@@ -2086,25 +2086,25 @@ func TestGeometryNestedAndAnonymousCascadeLayerRollback(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
 			@layer outer {
-				@layer first { rect#nested { x: 10 } }
-				@layer second { rect#nested { x: 20 } }
+				@layer first { rect#nested { x: 10px } }
+				@layer second { rect#nested { x: 20px } }
 			}
-			@layer { rect#anonymous { x: 11 } }
-			@layer { rect#anonymous { x: 22 } }
+			@layer { rect#anonymous { x: 11px } }
+			@layer { rect#anonymous { x: 22px } }
 			@layer outerRollback {
-				@layer first { rect#nestedRollback { x: 10 } }
-				@layer second { rect#nestedRollback { x: 20 } }
+				@layer first { rect#nestedRollback { x: 10px } }
+				@layer second { rect#nestedRollback { x: 20px } }
 			}
-			@layer firstRollback { rect#multiRollback { x: 10 } }
+			@layer firstRollback { rect#multiRollback { x: 10px } }
 			@layer secondRollback { rect#multiRollback { x: revert-layer } }
 			@layer thirdRollback { rect#multiRollback { x: revert-layer } }
 			@layer importantOuter {
-				@layer first { rect#importantNested { x: 10 !important } }
-				@layer second { rect#importantNested { x: 20 !important } }
+				@layer first { rect#importantNested { x: 10px !important } }
+				@layer second { rect#importantNested { x: 20px !important } }
 			}
-			@layer importantFirst { rect#importantInline { x: 10 !important } }
-			@layer importantSecond { rect#importantInline { x: 20 !important } }
-			rect#importantInline { x: 30 !important }
+			@layer importantFirst { rect#importantInline { x: 10px !important } }
+			@layer importantSecond { rect#importantInline { x: 20px !important } }
+			rect#importantInline { x: 30px !important }
 		</style>
 		<rect id="nested" x="1" style="x: revert-layer"/>
 		<rect id="anonymous" x="2" style="x: revert-layer"/>
@@ -2129,12 +2129,12 @@ func TestGeometryNestedAndAnonymousCascadeLayerRollback(t *testing.T) {
 		return found
 	}
 	for _, tc := range []struct{ id, want string }{
-		{"nested", "20"},
-		{"anonymous", "22"},
-		{"nestedRollback", "20"},
-		{"multiRollback", "10"},
-		{"importantNested", "10"},
-		{"importantInline", "10"},
+		{"nested", "20px"},
+		{"anonymous", "22px"},
+		{"nestedRollback", "20px"},
+		{"multiRollback", "10px"},
+		{"importantNested", "10px"},
+		{"importantInline", "10px"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			node := findByID(tc.id)
