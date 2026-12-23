@@ -1749,8 +1749,9 @@ func TestConvolveMatrixPreserveAlphaUnpremultipliesBeforeConvolution(t *testing.
 	}
 }
 
-// TestConvolveMatrixBiasScalesWithSourceAlpha verifies that color bias uses
-// the center source alpha, while alpha bias remains an independent term.
+// TestConvolveMatrixBiasScalesWithSourceAlpha verifies the SVG 1.1
+// bias*ALPHA term is added to each color component. preserveAlpha then
+// re-premultiplies those components using the original center alpha.
 func TestConvolveMatrixBiasScalesWithSourceAlpha(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
 	src.SetRGBA(0, 0, color.RGBA{R: 64, A: 128})
@@ -1759,8 +1760,8 @@ func TestConvolveMatrixBiasScalesWithSourceAlpha(t *testing.T) {
 		preserveAlpha bool
 		want color.RGBA
 	}{
-		{name: "preserved", preserveAlpha: true, want: color.RGBA{R: 16, A: 128}},
-		{name: "convolved", preserveAlpha: false, want: color.RGBA{R: 32, A: 64}},
+		{name: "preserved", preserveAlpha: true, want: color.RGBA{R: 16, G: 16, B: 16, A: 128}},
+		{name: "convolved", preserveAlpha: false, want: color.RGBA{R: 32, G: 32, B: 32, A: 64}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dst := image.NewRGBA(src.Bounds())
