@@ -4868,3 +4868,12 @@ CI is fully ignored and is not a validation gate.
 - 本轮不修改 paint/convolve 生产逻辑，也不批量替换测试调用。下一步先让测试工作树同步当前 main，再重跑单测；若仍失败，依据新的完整编译错误与实际文件版本定位。
 - 验收：确认实际 checkout commit；编译通过后运行 `TestConvolveMatrixAppliesBiasAfterDividingKernelResult`；再运行 ConvolveMatrix 相关测试组。
 - 当前状态：当前 main 静态核对 100%；用户工作树版本一致性确认 0%；目标测试运行 0%；生产修复 0%；整体 35%。Go 测试未执行，CI 忽略。
+
+### DEV-433：ConvolveMatrix Bias × Source Alpha 像素断言核对（2026-12-23）
+
+- 用户报告 `TestConvolveMatrixBiasScalesWithSourceAlpha` 两个子用例的绿色/蓝色通道非零：preserved 得到 (16,16,16,128)，convolved 得到 (32,32,32,64)，而测试错误地预期绿色/蓝色为 0。
+- 对照 SVG 1.1 §15.13：每个颜色通道的卷积结果为 `sum/divisor + bias * ALPHA(x,y)`；bias 是对每个颜色分量共同添加的 Alpha 加权项，不是仅作用于源图像中非零的红色通道。preserveAlpha 路径先对颜色去预乘、应用卷积和 Alpha 加权 bias，再按中心 Alpha 重新预乘。
+- 当前 `writeConvolvePixel` 输出与规范公式一致：alpha=128、bias=0.25 时颜色偏置为 32；preserveAlpha 重新预乘后为 16。非 preserveAlpha 时 RGB 偏置为 32，输出 Alpha 另按 alpha 通道卷积及 bias 计算为 64。
+- 修正既有 `filter_test.go` 的预期值与注释，保留生产实现；不添加新测试文件，不改变 ConvolveMatrix 公式。
+- 验收：Bias×Alpha 两子用例、Bias after divisor、preserveAlpha bias、相邻 ConvolveMatrix 测试。当前无法运行 Go 测试，需标明待验证。
+- 初始状态：规范核对 100%；根因确认 100%；测试断言修正 0%；本地测试 0%；整体 40%。
