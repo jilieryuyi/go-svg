@@ -2164,20 +2164,58 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 		{name: "mask-clip", attrs: `mask="url(#m)" clip-path="url(#c)"`},
 		{name: "all", attrs: allEffects},
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			src := strings.ReplaceAll(fixture, allEffects, tc.attrs)
-			opts := DefaultOptions()
-			opts.Width, opts.Height = 36, 24
-			img, err := Render([]byte(src), opts)
-			if err != nil { t.Fatalf("Render(%s parity fixture): %v", tc.name, err) }
-			for y := 0; y < 14; y++ {
-				for x := 0; x < 10; x++ {
-					direct, instanced := img.RGBAAt(x+1, y+3), img.RGBAAt(x+15, y+3)
-					if direct != instanced {
-						t.Errorf("direct pixel (%d,%d) = %#v, use pixel (%d,%d) = %#v; want parity", x+1, y+3, direct, x+15, y+3, instanced)
+	variants := []struct {
+		name string
+		prepare func(string) string
+	}{
+		{name: "baseline", prepare: func(src string) string { return src }},
+		// Remove the extra nested SVG under symbol: both direct and Use paths
+		// then enter the painted rect through exactly one viewport boundary.
+		{name: "use_without_inner_viewport", prepare: func(src string) string {
+			return strings.Replace(src,
+				`<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">`,
+				`<g>`, 1)
+		}},
+		// Add the same identity inner viewport to the direct branch: both paths
+		// then cross two viewport boundaries before reaching the effect target.
+		{name: "direct_with_matching_inner_viewport", prepare: func(src string) string {
+			old := `<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet" transform="rotate(17 4 2) skewX(12) translate(1 0)">
+			<rect`
+			new := `<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet" transform="rotate(17 4 2) skewX(12) translate(1 0)">
+			<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible"><rect`
+			src = strings.Replace(src, old, new, 1)
+			return strings.Replace(src, `clip-path="url(#c)"/></svg>`, `clip-path="url(#c)"/></svg></svg>`, 1)
+		}},
+	}
+	for _, variant := range variants {
+		t.Run(variant.name, func(t *testing.T) {
+			for _, tc := range cases {
+				t.Run(tc.name, func(t *testing.T) {
+					src := strings.ReplaceAll(fixture, allEffects, tc.attrs)
+					src = variant.prepare(src)
+					opts := DefaultOptions()
+					opts.Width, opts.Height = 36, 24
+					img, err := Render([]byte(src), opts)
+					if err != nil { t.Fatalf("Render(%s parity fixture): %v", tc.name, err) }
+					directBounds, useBounds := image.Rectangle{}, image.Rectangle{}
+					for y := 0; y < 24; y++ {
+						for x := 0; x < 36; x++ {
+							pixel := img.RGBAAt(x, y)
+							if pixel.A == 0 { continue }
+							if x < 14 { directBounds = directBounds.Union(image.Rect(x,y,x+1,y+1)) }
+							if x >= 15 { useBounds = useBounds.Union(image.Rect(x,y,x+1,y+1)) }
+						}
 					}
-				}
+					t.Logf("nonzero bounds: direct=%v use=%v", directBounds, useBounds)
+					for y := 0; y < 14; y++ {
+						for x := 0; x < 10; x++ {
+							direct, instanced := img.RGBAAt(x+1, y+3), img.RGBAAt(x+15, y+3)
+							if direct != instanced {
+								t.Errorf("direct pixel (%d,%d) = %#v, use pixel (%d,%d) = %#v; want parity", x+1, y+3, direct, x+15, y+3, instanced)
+							}
+						}
+					}
+				})
 			}
 		})
 	}
