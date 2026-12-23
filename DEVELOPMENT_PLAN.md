@@ -1118,3 +1118,18 @@
 - [ ] 执行同模块 objectBoundingBox、嵌套 transform、clip-rule 继承及兄弟元素状态隔离回归。
 - 状态：远端修复代码已提交并核对 100%；测试源码已核对 100%；本地 Go 测试执行 0%；运行时回归 0%；整体 70%。不宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：先同步到 main 最新提交 `435d2ce54f149666464f9431b5ea587317379dd7`，重跑目标测试。如果错误仍然出现，需核对实际执行的二进制/工作树及 `svgClipPathChildIsGeometry` 是否来自最新源码；如果白名单错误消失但像素等价断言失败，再继续排查 objectBoundingBox 的 clipBase、group transform 乘法顺序及 mask 合成。
+
+### DEV-444 修正 objectBoundingBox 对照测试的裁剪范围夹具（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImageAlignmentGridObjectBoundingBoxClipMatchesUserSpace` 的对象边界裁剪样本 `[5,5]` 得到透明像素，期望底部网格单元 7。
+- 对照同文件相邻测试 `TestDrawSVGImageAlignmentGridUnderTransformedAncestorClip`：其变换后裁剪区域使用父坐标矩形 `x=2,y=1,width=2,height=4`，因此底部采样点 y=5 位于可见区域内。
+- 目标对照测试却将 objectBoundingBox 的高度设为 `0.5`（目标 6 单位高度映射为 3 单位），并将 userSpaceOnUse 高度设为 `3`。在目标 group 的 `translate(1 1) scale(1.5 1)` 下，实际裁剪区域为 y=[2,5)，像素行 5 的采样区域 [5,6) 完全位于裁剪区外。因此原测试的像素期望与两份 SVG 夹具的裁剪范围相矛盾；对象边界版和 userSpace 版彼此等价，正是该用例先前的像素一致性断言未报错的原因。
+- 修正既有测试夹具：将 objectBoundingBox 高度改为 `4/6 = 0.6666666666666666`，并将 userSpaceOnUse 高度改为 `4`。这样与测试要求的 y=5 底部网格样本及同文件相邻变换裁剪测试的可见范围一致。未修改生产渲染代码，未新增测试文件。
+- [x] 对照 objectBoundingBox 与 userSpaceOnUse 两套裁剪参数。
+- [x] 根据 group transform 计算实际父坐标裁剪范围。
+- [x] 确认 y=5 样本在原高度 3 的裁剪区之外。
+- [x] 修正现有 `image_element_test.go` 夹具，保持两种单位定义等价。
+- [ ] 本地执行目标测试，确认对象边界与 userSpace 输出一致且样本 5,5 可见。
+- [ ] 执行同组 nested transforms、transformed ancestor clip 与 objectBoundingBox 回归。
+- 状态：测试几何关系静态核对 100%；夹具修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。未宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：同步最新 main 后执行目标测试。如果仍失败，先比较 objectBoundingBox 与 userSpace 两幅图的首个像素差异，再继续检查 target geometry bounds、targetTransform 与 bbox matrix 的组合。
