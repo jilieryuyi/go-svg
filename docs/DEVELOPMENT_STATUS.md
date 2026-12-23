@@ -3100,3 +3100,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 仅修改既有 `image_element_test.go`，无生产代码改动、无新增测试文件。测试提交：`8903bf4716e6b01cb4129817f24d18d6510878cc`；计划提交：`594eb3d09d91358f8a70a8c2c48b8c5d9f4366da`。
 - 本地目标测试与回归尚未执行；不宣称通过。CI 忽略。
 - 进度：根因分析 100%；测试修正 100%；本地测试 0%；相邻回归 0%；整体约 65%。
+
+
+## DEV-461 — Nested SVG objectBoundingBox clip interior sampling
+
+- 嵌套 SVG 的 viewport/viewBox 映射将 image 的 objectBoundingBox clip 映射到设备坐标 x=[5,11)、y=[3.25,7.75)。原样本 [5,3]、[10,7] 位于上下分数边缘，Alpha=191 是约 75% 覆盖的合理结果。
+- 将不透明内部样本改为 [6,4]、[7,5]、[10,6]；保留 clip 外部、外层百分比兄弟元素及 viewport 状态恢复断言。
+- 仅修改既有 `image_element_test.go`，无生产代码改动、无新增测试文件。测试提交：`e55c24c9e57e9b51940c3410c586f15523f66241`；计划提交：`458c64d47d4b5639b9f6c8a568e9755251fa0e6f`。
+- 本地目标测试及相邻回归尚未执行；不宣称通过。CI 忽略。
+- 进度：几何语义核对 100%；测试修正 100%；本地测试 0%；相邻回归 0%；整体约 65%。
