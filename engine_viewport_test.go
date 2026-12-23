@@ -4502,14 +4502,14 @@ func TestPreserveAspectRatioNoneIgnoresMeetOrSlice(t *testing.T) {
 	}
 }
 
-func TestComputedPreserveAspectRatioRevertLayerUsesInitial(t *testing.T) {
+func TestComputedPreserveAspectRatioIgnoresCSSRevertLayerDeclaration(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><svg id="target" preserveAspectRatio="xMaxYMax" style="preserveAspectRatio: revert-layer"/></svg>`))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	target := root.children[0]
 	got, err := computedPreserveAspectRatio(target)
 	if err != nil { t.Fatalf("computedPreserveAspectRatio() error = %v", err) }
-	if got != "xMidYMid meet" {
-		t.Fatalf("computedPreserveAspectRatio() = %q, want initial value", got)
+	if got != "xMaxYMax" {
+		t.Fatalf("computedPreserveAspectRatio() = %q, want XML attribute value %q", got, "xMaxYMax")
 	}
 }
 
