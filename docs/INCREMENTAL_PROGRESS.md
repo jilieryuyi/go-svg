@@ -7244,3 +7244,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Focused validation: go test -run '^(TestCSSAtRuleCommentPreludes|TestCSSAtRuleAndNamespacePreludeDelimiterValidation)$' -count=1 -timeout=60s -v . — not run. This environment cannot resolve github.com for a local checkout, so no Go test pass is claimed. CI ignored.
 - Protocol coverage percentage and accepted-clause count unchanged pending local execution and broader normative audit.
 - Status: implementation 100%; regression authored 100%; runtime verification pending; overall 85%.
+
+
+### DEV-335 follow-up — enforce ASCII-only folding and identifier boundaries
+
+- Tightened cssHasAtKeyword to lowercase only ASCII A–Z bytes rather than using Unicode case folding; the boundary check rejects both non-ASCII and hyphenated identifier continuations.
+- Extended the same TestCSSAtRuleCommentPreludes subtest with negative assertions for @namespaceé and @namespace-extra.
+- Follow-up commits: production 61f4b4f85bb601568cefbcb9e387ec58c6c0a8eb; test bcbe5540b757c9cc4cb686fa838d3e6da202e7f6.
+- Runtime verification remains pending; protocol coverage counts unchanged; CI ignored.
