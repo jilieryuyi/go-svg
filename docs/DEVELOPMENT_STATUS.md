@@ -1794,3 +1794,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: `b7f8954f1f2f3eca18087ed8f55393af50b3e295`.
 - Source update committed. Go compilation and tests were not run in this session; the import fix does not establish that Pattern pixel regressions or affine effects parity pass. CI ignored.
 - **Status:** missing-import build error fixed; runtime regression validation pending.
+
+
+## DEV-278 — Repeated undefined fmt report: source-version mismatch check (2026-12-23)
+- Rechecked GitHub main after the same `pattern.go:919:11: undefined: fmt` report repeated.
+- Current remote `pattern.go` import block contains `"fmt"`; the `fmt.Errorf` call is still present. File blob SHA: `520d4c13a8ace995f1ac240e758ce3ba800f54a2`.
+- Current main HEAD: `0200e713bcdd818347a655aecdbe409c7469cffc`, which includes production fix commit `b7f8954f1f2f3eca18087ed8f55393af50b3e295`.
+- The repeated diagnostic therefore does not match the current remote main source. Likely causes to check are a stale local checkout, a different module/test directory, or an unsaved local file. Avoided making a duplicate production edit without evidence.
+- Next: fetch/pull main with fast-forward only, then report local HEAD, working-tree status, import block, and working directory if the error persists. No Go tests run here; CI ignored.
+- **Status:** remote fix confirmed; local source mismatch remains unresolved.
