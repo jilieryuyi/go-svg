@@ -6133,3 +6133,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commits: `655fb734231911d564c8950ee87ca1b656f643aa` (`gradient.go`); `aaa6a5e48d7b1481ef26bec93bb675f3f892021d` (`engine.go`).
 - The context-paint Pattern failure is not yet changed. The Use render path computes context geometry in the symbol viewport and separately supplies a transform; inspect whether the bounds are expressed in the same coordinate space as the paint-server frame before changing it.
 - No Go tests were executed in this session. The two fixes are not marked passing; CI ignored.
+
+
+## L2554 — Map context paints through referenced SVG viewports (2026-12-23)
+
+- Follow-up trace of `TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport`: `contextualSVGPaint.colorAt` deliberately uses the separate `userSpaceTransform` for userSpaceOnUse paint servers. The Use branch populated this with only `useMatrix`, omitting the referenced symbol/svg viewBox-to-viewport mapping held in `contextFrameTransform`. Thus the Pattern's user-space tile remained in the outer unscaled coordinate frame instead of following the symbol viewport.
+- Fix: for referenced `symbol` and `svg` targets, context-fill and context-stroke userSpaceOnUse transforms now use `contextFrameTransform`; ordinary referenced graphics targets retain `useMatrix`. Existing nested context-paint inheritance continues to preserve the originating paint frame.
+- Commit: `52f857fb8295f668867f494dbfb944b99b9d5a89` (`engine.go`).
+- No runtime tests executed. All three DEV-278 reported cases remain pending test confirmation; CI ignored.
