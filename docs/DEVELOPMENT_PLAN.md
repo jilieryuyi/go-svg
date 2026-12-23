@@ -3575,3 +3575,13 @@ CI is fully ignored and is not a validation gate.
 - **下一步必要证据：** 必须在当前 main 运行三个定向用例并记录：(a) Gradient/Pattern sample 接收的 x/y、bounds、CTM、paint opacity 及返回 RGBA；(b) ObjectBBox tile 构建时 transform、tile bounds、非透明 alpha bounds；(c) Nested Use 每层 useMatrix/contextUserTransform、Pattern inverse、lx/ly/tx/ty/px/py。然后只修正第一个已证明的生产代码偏差。
 - **执行限制：** 当前会话没有本地 Go checkout 或 Go 命令执行环境；GitHub API 仅能读写仓库文件，不能代替 `go test`。因此本轮不提交猜测性生产代码修改，不宣称修复成功，不增加协议覆盖率。用户要求忽略 CI，继续遵守。
 - **状态：** DEV-296 的 fixture 调整已撤销；三项回归全部开放；2134 失败用例仍未归因/清零。
+
+
+### DEV-298：三项 Context Paint 回归复核（2026-12-23，第二次像素反馈）
+
+- **最新反馈：** 用户再次报告 2134 个失败用例。Context Stroke + href Gradient 当前明确报告像素 (0,1) Alpha=0xdf；ObjectBoundingBox Pattern 两个红色采样点仍透明；Nested Use + PatternTransform 的红色区间仍错位且 gap 泄漏。
+- **测试几何复核：** 当前 `use_test.go` 该用例在 x=0、y=1 采样，恰好覆盖矩形描边的左上角/上边界，不能单独用该像素判断 Gradient stop alpha。即使半像素平移矩形，左上角像素仍会与描边区域部分相交；因此 DEV-296 的修改方向并未充分解决采样几何问题，DEV-297 已恢复原始 fixture。本轮不再猜测性改动 fixture 或放宽 Alpha 断言。
+- **生产代码复核：** Context Stroke 经 `resolveStrokeSVGPaint` 转交 `resolveSVGPaint`；Context Pattern 构建在 `contextualTile` 中分离 tile raster transform、`contentUserTransformForTile` 和 `paintUserSampleTransform`；最终采样由 `sampleWithBounds` 逆变换到 Pattern 坐标并按 tile scale 取像素。ObjectBBox 空白和 Nested Use 偏移可能发生在 tile 构建前后任一环节，当前没有运行时矩阵/alpha-bound 证据可证明具体哪一处错误。
+- **本轮处理：** 仅完成源码复核和状态更新；不做没有运行证据的生产矩阵修改。当前会话无法运行 `go test`，不能用 GitHub 文件读取替代 Go 运行验证。
+- **下一步：** 在具备 Go 执行能力的环境运行三个定向测试；为 Context Stroke 增加/使用不落在描边拐角的内部采样点；为两个 Pattern 用例采集 contextualTile 的 tile alpha bounds、target bounds/CTM、tile raster transform、paintUserTransform、paintUserSampleTransform，以及 sampleWithBounds 的 lx/ly/tx/ty/px/py。根据首个偏差修复生产代码，之后再跑全量测试。协议覆盖率不增加，CI 结果忽略。
+- **状态：** 三项回归仍开放；2134 失败未清零；本轮未宣称修复。
