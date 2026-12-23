@@ -844,7 +844,9 @@ func nearestNeighborImageColor(src image.Image, x, y float64) color.Color {
 func bilinearImageColor(src image.Image, x, y float64) color.Color {
 	b := src.Bounds()
 	if b.Empty() || math.IsNaN(x) || math.IsNaN(y) {
-		return color.RGBA64{}
+		// Match nearestNeighborImageColor's transparent sentinel type so
+		// callers comparing the returned color value see a consistent result.
+		return color.RGBA{}
 	}
 	// Coordinates are relative to the source image's top-left pixel. Clamp
 	// before integer conversion, then add Bounds.Min only for image addressing.
