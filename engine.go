@@ -6418,6 +6418,10 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 	return false
 }
 const maxCSSLayerCount = 4096
+// Canonical layer identities retain every ancestor path. Their aggregate
+// storage can be quadratic in the number of dotted segments, so account for
+// it separately from the stylesheet token-scan budget.
+const maxCSSLayerPathBytes = 2 * 1024 * 1024
 const maxCSSNamespaceCount = 256
 
 func collectCSSRules(root *svgNode) []cssStyleRule {
@@ -6434,8 +6438,9 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 		layerParents[name] = parent
 		return index
 	}
-	var parseSheet func(raw string, namespaces map[string]string, currentLayer string, budget *int)
-	parseSheet = func(raw string, namespaces map[string]string, currentLayer string, budget *int) {
+	layerPathBudget := maxCSSLayerPathBytes
+	var parseSheet func(raw string, namespaces map[string]string, currentLayer string, budget, pathBudget *int)
+	parseSheet = func(raw string, namespaces map[string]string, currentLayer string, budget, pathBudget *int) {
 		// Charge every recursive stylesheet slice to one style-element budget.
 		// Nested blocks are intentionally charged again when visited: this bounds
 		// cumulative rescanning across @media/@layer recursion, not just depth.
@@ -6461,7 +6466,7 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 					if !blockOK || open < 0 || close < 0 { return }
 					mediaQuery := cssTrimWhitespace(stripCSSComments(rest[:open]))
 					if cssMediaQueryMatchesSVG(mediaQuery) {
-						parseSheet(rest[open+1:close], namespaces, currentLayer, budget)
+						parseSheet(rest[open+1:close], namespaces, currentLayer, budget, pathBudget)
 					}
 					raw = rest[close+1:]
 					continue
@@ -6485,7 +6490,7 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 					if layerName == "" {
 						segment := fmt.Sprintf("\x00anonymous_%d", len(layerOrder))
 						var pathOK bool
-						fullName, pathOK = appendCSSLayerPathWithinBudget(currentLayer, segment, budget)
+						fullName, pathOK = appendCSSLayerPathWithinBudget(currentLayer, segment, pathBudget)
 						if !pathOK || ensureLayer(fullName, currentLayer) < 0 { *budget = 0; return }
 					} else {
 						parts, valid := parseCSSLayerNameWithinBudget(layerName, budget)
@@ -6494,12 +6499,12 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 							continue
 						}
 						for _, segment := range parts {
-							next, pathOK := appendCSSLayerPathWithinBudget(fullName, segment, budget)
+							next, pathOK := appendCSSLayerPathWithinBudget(fullName, segment, pathBudget)
 							if !pathOK || ensureLayer(next, fullName) < 0 { *budget = 0; return }
 							fullName = next
 						}
 					}
-					parseSheet(rest[open+1:close], namespaces, fullName, budget)
+					parseSheet(rest[open+1:close], namespaces, fullName, budget, pathBudget)
 					raw = rest[close+1:]
 					continue
 				}
@@ -6517,7 +6522,7 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 					for _, parts := range parsedNames {
 						parent := currentLayer
 						for _, segment := range parts {
-							name, pathOK := appendCSSLayerPathWithinBudget(parent, segment, budget)
+							name, pathOK := appendCSSLayerPathWithinBudget(parent, segment, pathBudget)
 							if !pathOK || ensureLayer(name, parent) < 0 { *budget = 0; return }
 							parent = name
 						}
@@ -6628,13 +6633,15 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				for name, parent := range layerParents {
 					layerParentsBefore[name] = parent
 				}
-				parseSheet(remaining, parsedNamespaces, "", &stylesheetBudget)
+				pathBudgetBefore := *layerPathBudget
+				parseSheet(remaining, parsedNamespaces, "", &stylesheetBudget, &layerPathBudget)
 				if stylesheetBudget <= 0 {
 					// Do not publish a partially parsed stylesheet or its layer
 					// registrations when its shared scan budget is exhausted.
 					out = out[:styleRuleStart]
 					layerOrder = layerOrderBefore
 					layerParents = layerParentsBefore
+					layerPathBudget = pathBudgetBefore
 				}
 			}
 		}
