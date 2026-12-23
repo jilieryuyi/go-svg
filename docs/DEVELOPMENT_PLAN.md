@@ -3415,3 +3415,14 @@ CI is fully ignored and is not a validation gate.
 - **本轮变更：** 仅源码静态核对与开发记录；未改生产代码、测试预期或测试组织。未执行 Go 测试（运行环境没有仓库工作副本，且无法连接 github.com 克隆）；CI 忽略。
 - **下一步：** 获取现有隔离测试的完整输出，按变体与效果组合找出第一个出现 direct/use bounds 分歧的层；Pattern 两项需通过本地聚焦测试打印关键矩阵/采样坐标后再改动最小公共机制。
 - **状态：** 三项运行时回归仍未修复；Pattern 两种 contentUnits 路径已明确区分；Affine 已找到可直接复用的阶段诊断测试。SVG 协议 100% 覆盖目标持续推进。
+
+
+### DEV-283：复报 2,141 项回归的差异核验与执行阻塞记录（2026-12-23）
+
+- **输入核验：** 本次 2,141 项失败数及三项代表性用例、像素坐标与 DEV-280～DEV-282 相同；Affine 日志仍在截断处结束，没有现有隔离测试的 variant/effect 阶段 bounds。
+- **源码复核新增结论：** `contextualSVGPaint.colorAt` 对 `userSpaceOnUse` 的 Gradient/Pattern 选择 `userSpaceTransform`，而 objectBoundingBox paint 使用捕获的 `transform` 与 `bounds`。因此修复必须同时保持 paint server units 的 frame 语义，不能简单统一替换 context transform。
+- **Affine fixture 已具备足够定位粒度：** 现有隔离测试会对 baseline 及 viewport 变体逐个测试，并在 parity 失败时输出四种 effect-removal stage bounds。当前报告只提供 MatchesDirect 的像素差异，不能判定是 filter primitive region、mask region、clipPath intersection，还是 use viewport clipping 首先清空实例。
+- **环境验证：** 尝试在工作环境浅克隆 main，因 DNS 无法解析 github.com 而失败；没有本地仓库副本，无法执行 Go 聚焦测试或完整测试，也无法安全生成经过验证的生产代码补丁。
+- **本轮变更：** 不修改生产逻辑和测试断言；仅记录复报与新的执行阻塞。CI 忽略，未查询 CI。
+- **下一步：** 在可访问仓库且能执行 Go 的工作区运行 `TestNonCommutingAffineUseIsolatesNestedSVGEffects`，保留完整日志；Pattern 两项在聚焦测试中临时输出 `bounds`、`m`、Pattern `base`、tile raster transform、`paintUserTransform`、`pixelToTile` 与最终 `lx/ly/px/py`。定位首个不一致后再修复对应生产函数，测试继续归并在 `use_test.go`。
+- **状态：** 三项回归仍未修复；待运行时诊断。SVG 协议 100% 覆盖目标持续推进。
