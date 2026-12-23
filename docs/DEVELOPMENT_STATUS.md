@@ -3658,3 +3658,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **修复：** 仅将 `filter_test.go` 中错误期望 7 改为 5，并注明半开区间语义。生产代码不变。
 - 测试提交：`8bf72d884d18f64260286810a432e4dfcc2e74ea`。
 - [ ] 用户环境执行定向测试及 GaussianBlur edgeMode 回归；本轮未在本环境执行测试，不标记通过。CI 忽略。
+
+
+### DEV-542 GaussianBlur linearRGB 对比测试夹具（2026-12-24）
+
+- 用户报告：`TestGaussianBlurLinearRGBDiffersFromSRGB` 中 linearRGB 与 sRGB 中心红通道均为 102。
+- 根因：原输入是透明黑背景上的单个不透明白像素。滤镜 surface 使用 premultiplied RGBA；白色 straight RGB 始终为 1，卷积时 RGB 与 Alpha 同比衰减，故两种颜色空间的 premultiplied RGB 数值相同。这不是有效的颜色空间差异样本。
+- 修复：测试输入改为全域不透明黑色、中心不透明白色，确保 Alpha 全程为 255，使线性光平均与编码 sRGB 平均产生真实可观测差异；保留 Alpha 不变断言。
+- 测试提交：`128137f477095f2c0525d2c17c5425a25deb2433`。
+- **生产代码未修改；本环境未执行 Go 测试。** 等待用户运行定向测试及 color-interpolation-filters 回归，不宣称通过。CI 忽略。
