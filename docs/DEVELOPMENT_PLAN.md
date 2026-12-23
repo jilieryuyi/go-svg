@@ -3879,3 +3879,15 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Committed on `main`; not yet verified by user execution. Do not mark PASS until the exact focused command succeeds.
 - **Acceptance:** `go test -run '^TestFilterCombinedBackgroundInputsFilterResNamedResults$' -count=1 -timeout=60s -v .`
 - **CI:** Ignore all CI results.
+
+
+## DEV-327 — Fail closed for recursive ClipPath geometry edges
+
+- **Trigger:** `TestClipPathMatrixSkewAndCenteredRotationTransforms` found that the cyclic A→B→A ClipPath fixture painted red geometry at (0,0), although all transformed non-cyclic ClipPath subtests passed.
+- **Root cause:** The shared cycle guard treated every repeated `clip-path` edge as an ordinary host element and called `renderNodeContent`. That is correct for a repeated edge on ordinary painted content, but incorrect inside a ClipPath silhouette: rendering the geometry without its own clip turns a cyclic resource chain into a non-empty mask. Existing self-cycle and nested-cycle tests require cyclic clip geometry to contribute an empty silhouette.
+- **Change:** When a repeated ClipPath reference is encountered while `parent.clipGeometry` is true, return without painting that geometry. Preserve the existing edge-ignore behavior for ordinary host content outside clip geometry. No new test file; the regression remains grouped in `clip_test.go`.
+- **Source commit:** `b469985888fe4638ba13540d46945ee0d3252a6d`.
+- **Progress:** Root-cause analysis 100%; production fix 100%; focused runtime validation pending; overall 80%.
+- **Status:** Committed on `main`; not yet verified by user execution. Do not mark PASS until the exact focused command succeeds.
+- **Acceptance:** `go test -run '^TestClipPathMatrixSkewAndCenteredRotationTransforms$' -count=1 -timeout=60s -v .`
+- **CI:** Ignore all CI results.
