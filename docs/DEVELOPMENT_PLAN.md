@@ -4460,3 +4460,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^(TestCSSColor4GamutMappingPreservesAlphaAndLightnessEndpoints|TestCSSColor4GamutMappingLeavesInGamutEncodedSRGBUntouched|TestCSSColor4LocalMINDEUsesOKLabDeltaE|TestSVGWideGamutFillCompositesLikeMappedSRGBColor|TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation|TestSVGWideGamutPatternContentUsesSameOutputGamutMapping)$' -count=1 -timeout=60s -v .`
 - **完成度：** 规范语义核对 100%；根因定位 100%；端点实现修复 100%；测试与渲染参考同步 100%；用户本地定向验证待执行；整体 85%。
 - **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
+
+
+### DEV-369：嵌套 use 实例中的自定义属性继承边界
+
+- **状态：** 生产修复已提交；等待用户本地定向验证。
+- **失败用例：** `TestCSSCustomPropertiesAcrossNestedUseInstances/outer_use_property_reaches_nested_use`。外层 `<use style="--corner:8px">` 的变量未传递到引用树中的内层 `<use>`，导致最终 `var(--corner)` 无法解析，圆角矩形未绘制。
+- **根因：** 渲染嵌套 use 时，新的 custom-property scope 将 `hostBoundary` 错误设为外层 scope 的 `targetRoot`（原始定义树）。但内层 use host 实际位于外层 scope 的 `instanceRoot`（克隆后的活动实例树）中。边界检查因此拒绝了外层实例树上的继承变量。
+- **修复：** 在 `renderNode` 创建嵌套 use scope 时，将 `hostBoundary` 改为前一 scope 的 `instanceRoot`。这样内层 host 可沿当前克隆实例树回溯到外层实例根，并继续使用更外层 use scope；同时不会越界读取原始 `defs` 祖先。
+- **测试组织：** 复用 `svg2image_test.go` 中既有 `TestCSSCustomPropertiesAcrossNestedUseInstances`，覆盖外层变量传递及内层覆盖隔离；不新增测试文件、不修改断言。
+- **验收命令：** `go test -run '^(TestCSSCustomPropertiesAcrossNestedUseInstances|TestCSSCustomPropertiesInheritedByUseHost)$' -count=1 -timeout=60s -v .`
+- **完成度：** 根因定位 100%；嵌套 scope 边界修复 100%；用户本地定向验证待执行；整体 85%。
+- **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
