@@ -1,3 +1,13 @@
+## L2565 — Deep CSS layer path budget separation (2026-12-23)
+
+- Reproduced by inspection: each of 1,024 dotted segments registers an ancestor identity; charging every full accumulated path to the 10,000-byte stylesheet token budget rejects the stylesheet before its rule is emitted.
+- Added a separate 2 MiB document-wide canonical layer-path allocation budget in `engine.go`; retained the 4,096 layer-count cap and stylesheet token-scan budget.
+- Threaded the path budget through @media/@layer recursion. If it is exhausted, the existing stylesheet rollback removes partial rules and layer registrations and restores the path budget.
+- Main source commit: `728facea96bd385d864011fa070bc2c288f6ae85`.
+- Existing regression coverage stays in `gradient_test.go`; no new test file.
+- **Next command:** `go test -run '^(TestCSSLayerFlatteningDeepNesting|TestCSSLayerPathConstructionBudget|TestCSSLayerDottedPathMatchesNestedBlocks|TestCSSLayerEscapedDotIdentityAndParentIsolation)$' -count=1 -timeout=60s -v .`.
+- **Status:** source change committed; runtime verification pending. No pass claimed. CI ignored.
+
 ## L2564 — Canonical CSS layer path regression (2026-12-23)
 
 - Reported `TestCSSLayerDottedPathMatchesNestedBlocks` expected `framework.theme` but observed a length-prefixed internal identity.
