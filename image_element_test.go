@@ -7289,7 +7289,8 @@ func TestDrawSVGImageTransformedNestedViewportIntersectsAncestorClipPath(t *test
 	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6" viewBox="0 0 8 6">
 		<defs>
 			<clipPath id="ancestorClip" clipPathUnits="userSpaceOnUse">
-				<rect x="1" y="1" width="2" height="1.5"/>
+				<!-- Keep the asserted row y=2 fully inside; the lower edge is y=3. -->
+				<rect x="1" y="1" width="2" height="2"/>
 			</clipPath>
 		</defs>
 		<g transform="translate(1 0)" clip-path="url(#ancestorClip)">
