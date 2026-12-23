@@ -1,3 +1,13 @@
+## L2561 — Fix inline custom-property revert-layer rollback (2026-12-23)
+
+- **Failure:** `TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer` resolved `#345678` from an unlayered stylesheet rule instead of `#234567` from the last named layer.
+- **Root cause:** `cssCustomPropertyValueWithNode` treated an inline `revert-layer` declaration as a special case and retained every stylesheet candidate. Inline declarations and ordinary unlayered author stylesheet declarations belong to the same unlayered cascade layer for rollback; retaining the stylesheet's unlayered candidate incorrectly resurrected it.
+- **Fix:** `engine.go` now removes all candidates in the winning declaration's cascade layer at the same importance tier, regardless of whether the winner is inline. Candidates from other layers and the opposite importance tier remain eligible.
+- **Commit:** `e9dbd1b986dceee12c05f24732cff4565f9fb0f3`.
+- **Test:** Existing regression remains grouped in `gradient_test.go`; no new test file.
+- **Next:** run `go test -run '^TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer$' -count=1 -timeout=60s -v .`, then the complete custom-property/CSS cascade test group.
+- **Status:** production fix committed; runtime verification pending. This session has GitHub source-edit access but cannot execute Go locally. CI ignored.
+
 ## L2560 — Pattern contextualTile test-call compatibility (2026-12-23)
 
 - Updated `background_test.go`; commit `b83c9191e64b23bbd21ef7f727d45872f71f95b2`.
