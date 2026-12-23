@@ -1394,3 +1394,18 @@
 - [ ] 用户同步最新 main 后重新执行目标测试并提供完整输出（若仍失败，必须基于同步后的源码继续追踪渲染路径）。
 - 状态：远端源码核验 100%；本地复现 0%；根因归属待同步后确认。不得将该项标记为测试通过。
 - 验收命令：`git switch main && git pull --ff-only && go test -run '^TestDuplicateIDWonByNonPatternDoesNotRemainPaintServer$' -count=1 -timeout=60s -v .`
+
+
+### DEV-470 修正嵌入式 SVG 工作栅格尺寸断言（2026-12-24）
+
+- 失败用例：`TestEmbeddedImageDecodeAcceptsSecureEmbeddedSVG`，测试要求 1024×512，但实际为 40×20。
+- 根因：测试断言落后于当前实现的工作栅格策略。当前 `decodeEmbeddedSVGDocument` 对明确的目标尺寸按最大目标边长 2 倍超采样，并将最大边限制为 1024；本用例目标为 20×10，因此应得到 40×20，而不是固定 1024×512。无目标尺寸时则使用 256 的默认边长。
+- 依据：实现中的 `targetSide := ceil(max(targetWidth,targetHeight)*2)`、2px 最小值及 1024px 上限；注释明确说明按请求显示尺寸进行 2x 超采样，避免小型 feImage 资源无谓分配百万像素栅格。
+- 修正：仅更新 `image_element_test.go` 的期望尺寸与采样点：40×20、中心点 (20,10) 及左侧采样点 (5,10)。后者继续验证嵌入文档根节点的 `preserveAspectRatio` 被忽略。未改生产实现，避免破坏资源预算优化。
+- [x] 核对当前工作栅格尺寸计算与资源预算策略。
+- [x] 将测试边界断言改为与 20×10 目标尺寸对应的 2x 栅格。
+- [x] 将像素检查点改为有效栅格坐标并保留 PAR 语义检查。
+- [ ] 本地执行目标测试。
+- [ ] 回归无目标尺寸默认栅格、1024px 上限、嵌入式 SVG preserveAspectRatio、overflow-visible 栅格映射及资源预算释放测试。
+- 状态：根因静态分析 100%；测试修正已提交；本地测试执行 0%；相邻回归 0%。当前环境无法运行 Go 测试，不宣称通过。按用户要求不以 CI 结果作为开发阻塞条件。
+- 下一步：执行目标测试和嵌入 SVG 资源生命周期/栅格尺寸边界回归。
