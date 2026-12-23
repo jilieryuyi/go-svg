@@ -900,16 +900,28 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 			return ErrTemporaryPixelLimit
 		}
 		base := p.contentStyle
-		// This subtree is being rendered into dst, which is the Pattern tile
-		// raster. A nested userSpaceOnUse paint server is sampled at dst-space
-		// coordinates, so its CTM must map the Pattern content's current user
-		// coordinates into this tile raster. The content transform is exactly
-		// that mapping (including patternContentUnits and any Pattern viewBox).
-		// Do not substitute contentUserTransformForTile here: that helper maps
-		// back to the outer referencing element's device space, while colorAt
-		// receives tile-pixel coordinates during this off-screen render.
-		base.paintUserTransform = transform
+		// Pattern child geometry is rasterized in dst's tile-pixel space,
+		// but nested userSpaceOnUse and context paints remain anchored to the
+		// referencing element's document user space. Keep the two mappings
+		// separate: paintUserTransform maps child user coordinates to document
+		// device coordinates, while paintUserSampleTransform converts the
+		// rasterizer's tile-pixel sample back to that same device space.
+		paintUserTransform, paintTransformValid := p.contentUserTransformForTile(bounds, target, dst.Bounds(), transform)
+		if !paintTransformValid {
+			return ErrTemporaryPixelLimit
+		}
+		inverseRasterTransform, invertible := transform.inverse()
+		if !invertible {
+			return ErrTemporaryPixelLimit
+		}
+		paintUserSampleTransform, sampleTransformErr := multiplyFiniteMatrices(paintUserTransform, inverseRasterTransform)
+		if sampleTransformErr != nil {
+			return fmt.Errorf("%w: %v", ErrUnsupportedTransform, sampleTransformErr)
+		}
+		base.paintUserTransform = paintUserTransform
 		base.paintUserTransformSet = true
+		base.paintUserSampleTransform = paintUserSampleTransform
+		base.paintUserSampleTransformSet = true
 		// Pattern content has its own percentage-length viewport. A viewBox
 		// establishes that viewport directly; otherwise objectBoundingBox
 		// content is expressed in the normalized 1×1 target coordinate space.
