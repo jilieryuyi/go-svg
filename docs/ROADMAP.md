@@ -3991,3 +3991,11 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] Run the focused test and verify direct/Use bounds and pixels now agree for filter, mask, and combinations.
 - [ ] If any mismatch remains after fixture equivalence is restored, diagnose and fix the first renderer stage that diverges.
 - **Validation:** source-level verification only; Go tests were not executed in this environment.
+
+
+## L2560 — Fix malformed nested-viewport variant literal (2026-12-23)
+
+- [x] Remove the extra closing brace after the `direct_with_matching_inner_viewport` prepare callback in `use_test.go`.
+- [x] Keep the variant struct and callback boundaries consistent with adjacent entries.
+- [ ] Run `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m` and verify compilation plus parity.
+- **Validation:** source inspection and exact syntax-boundary correction only; Go compilation/tests were not executed in this environment.
