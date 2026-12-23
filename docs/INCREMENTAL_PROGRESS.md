@@ -7684,3 +7684,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Review confirmed `nodeGeometryBoundsWithViewport` already maps nested SVG/symbol viewports, so adding another mapping in `nodeGeometryBoundsForUseInstance` would double-transform the bounds.
 - Reverted the attempted production change in `engine.go`; no new test file. The reported symbol preserveAspectRatio failure remains unresolved and requires further tracing.
 - Go test execution pending; CI ignored; no pass claimed.
+
+
+## L2590 — Trace transformed <use> overflow bounds (2026-12-23)
+- Investigated `TestDrawEmbeddedSVGOverflowVisibleIncludesTransformedUse`.
+- Preflight: `nodeGeometryBoundsForUseInstance` calculates target geometry and x/y placement; `embeddedSVGOverflowViewBox` then applies the use element transform.
+- Rendering: `renderNode` composes parent/use transform, then the use placement, before rendering the referenced instance. For the test's pure translation these matrix chains should be equivalent; root cause is not yet established.
+- No speculative production change retained; no new test file. Go test execution pending; CI ignored; no pass claimed.
