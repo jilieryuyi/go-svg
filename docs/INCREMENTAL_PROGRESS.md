@@ -7118,3 +7118,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - No expected pixel values were relaxed and no new test file was added. Production implementation unchanged in this diagnostic commit.
 - Commit: `3d6d5a7c2fa0884a8756126e279d775cd0156cda`.
 - Next: run only `go test . -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -count=1 -timeout=60s -v`; use the new direct-probe and dependency output to isolate the failing stage before changing production code.
+
+
+## DEV-329 — 2026-12-23: Preserve unavailable Background scope during snapshot
+
+- User failure showed `pushBackgroundSnapshot` changed the active scope from the inner accumulate frame to a temporary snapshot despite the nearest new scope being unavailable.
+- Root cause: the method selected the nearest new owner and continued into `ensureBackgroundSurface`/snapshot publication without checking `owner.available`.
+- Added an early unavailable-owner return with a no-op restore before any allocation or scope mutation. This intentionally differs from child-paint canvas isolation: this API creates a Background snapshot and must obey the nearest-new availability boundary.
+- Commit: `c5a3bcb1e33cc1006e8081b091d9b9244c3c94b7`.
+- Next single test: `go test . -run '^TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope$' -count=1 -timeout=60s -v`.
+- Runtime validation pending; protocol coverage unchanged; CI ignored.
