@@ -63994,7 +63994,7 @@ func TestConvolveMatrixWithUnitLengthInterpolatesFractionalAxisSteps(t *testing.
 		}
 		convolveMatrixRGBAWithUnitLength(dst, src, []float64{1, 0, 0}, 1, 3,
 			1, 0, 0, 1, "duplicate", false,
-			matrix{a: 1, b: 0}, matrix{a: 0, b: 1.5})
+			matrix{a: 1, b: 0}, matrix{c: 0, d: 1.5})
 		if got := dst.RGBAAt(6, -2).R; got != 35 {
 			t.Fatalf("fractional vertical sample = %d, want 35", got)
 		}
