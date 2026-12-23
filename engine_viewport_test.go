@@ -4461,7 +4461,7 @@ func TestComputedPreserveAspectRatioInvalidValuesUseInitial(t *testing.T) {
 			want := tt.want
 			if want == "" { want = "xMidYMid meet" }
 			if got != want {
-				t.Fatalf("computedPreserveAspectRatio() = %q, want initial value", got)
+				t.Fatalf("computedPreserveAspectRatio() = %q, want %q", got, want)
 			}
 		})
 	}
