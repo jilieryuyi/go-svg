@@ -488,3 +488,5 @@
 - [ ] 运行目标用例及 feComposite 全部 operator 的 linearRGB/sRGB 回归。
 - [ ] 验证非零 alpha、不同 bounds、超范围 arithmetic 值及透明像素边界。
 - 状态：根因 100%；代码 100%；本地测试 0%；回归 0%；整体 50%。CI 忽略。
+
+- 补充边界保持：非 arithmetic operator 的线性 RGB 与 alpha 在最终编码前继续执行 [0,1] 限幅及 premultiplied RGB≤alpha 约束，避免取消中间量化时改变 lighter 等 operator 的饱和语义。追加代码提交：`59af407`。
