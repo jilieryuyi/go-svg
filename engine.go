@@ -14089,10 +14089,14 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			if s.fillPaintContext {
-				// The computed paint may itself be context-fill/context-stroke
-				// inherited from an enclosing use. Preserve that originating
-				// paint-server frame instead of rebasing it to this nested use.
-				useContext.contextFillBounds, useContext.contextFillTransform, useContext.contextFillUserTransform = s.fillPaintBounds, s.fillPaintTransform, s.fillPaintUserTransform
+				// Preserve the originating paint server and objectBoundingBox
+				// frame, but advance its user-space CTM to this nested use. The
+				// nested use's own transform is part of the context element's
+				// current user coordinate system; retaining the ancestor CTM
+				// drops that transform and misplaces userSpaceOnUse Pattern tiles.
+				useContext.contextFillBounds = s.fillPaintBounds
+				useContext.contextFillTransform = s.fillPaintTransform
+				useContext.contextFillUserTransform = useMatrix
 			} else {
 				// A context paint server is evaluated in the context element's
 				// user coordinate system. The referenced instance's own transform
@@ -14105,7 +14109,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				useContext.contextFillUserTransform = useMatrix
 			}
 			if s.strokePaintContext {
-				useContext.contextStrokeBounds, useContext.contextStrokeTransform, useContext.contextStrokeUserTransform = s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform
+				useContext.contextStrokeBounds = s.strokePaintBounds
+				useContext.contextStrokeTransform = s.strokePaintTransform
+				useContext.contextStrokeUserTransform = useMatrix
 			} else {
 				useContext.contextStrokeBounds = contextBounds
 				useContext.contextStrokeTransform = contextFrameTransform
