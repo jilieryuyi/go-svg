@@ -1,3 +1,10 @@
+## L2545 — Symbol viewport mapping in context paint (2026-12-23)
+
+- **Implemented:** commit `d2144b4628b4b1be3e13ee2ae6e3b109b62590ad`. Context Paint user-space sampling now includes the referenced symbol/SVG viewport transform, not just the `<use>` host transform. This is required when a symbol viewBox maps to a differently sized viewport (for example 10×10 → 20×10 with `preserveAspectRatio="none"`).
+- **Why:** the aggregate context geometry is computed in symbol user coordinates, but the Pattern sampler previously received a device transform without the viewBox scale. That made tile phase/size inconsistent with the rendered instance geometry.
+- **Validation:** not run locally; `TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport` is the direct regression test and remains unverified until rerun.
+- **Still in progress:** direct nested SVG vs transformed symbol `<use>` parity for Filter + Mask + ClipPath. Do not alter expected pixels. Next isolate Filter-only, Mask-only, ClipPath-only, then pairwise combinations within the existing `use_test.go` section. Inspect the parent viewport transform passed to descendant `renderNode` and ensure each resource applies it exactly once.
+
 ## L2544 — Nested inherited context paint transform composition (2026-12-23)
 
 - **Implemented:** commit `0e0341952de54c47590427b702b9c80cdfc9ffd4` updates inherited `context-fill` and `context-stroke` user-space CTMs to the current nested `useMatrix`, while retaining the original paint server, objectBoundingBox bounds, and objectBoundingBox transform. This fixes the missing inner `<use>` transform identified in the nested Pattern fixture.
