@@ -2704,7 +2704,8 @@ func TestUserSpacePatternTransformScalesFractionalTilePeriod(t *testing.T) {
 
 	for _, x := range []int{0, 1, 2, 5, 6, 7, 10, 11, 12} {
 		got := img.RGBAAt(x, 2)
-		if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		// SVG's named color green is CSS green (#008000), not lime (#00ff00).
+		if got.G < 120 || got.G > 140 || got.R > 15 || got.B > 15 || got.A < 240 {
 			t.Errorf("scaled fractional-period painted sample x=%d = %#v, want opaque green", x, got)
 		}
 	}
