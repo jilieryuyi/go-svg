@@ -6212,6 +6212,8 @@ func cssQualifiedNameEndWithinBudget(s string, start int, budget *int) (string, 
 	// emitted by this helper: {namespace}\x00local. Accept that internal
 	// separator as well as the source selector form {namespace}local.
 	if localStart < len(s) && s[localStart] == '\x00' {
+		if *budget <= 0 { return "", start, false }
+		*budget--
 		localStart++
 	}
 	if localStart < len(s) && s[localStart] == '*' {
