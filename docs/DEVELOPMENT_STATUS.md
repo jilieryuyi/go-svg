@@ -1923,3 +1923,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - No production patch, assertion change, or new test file. No local Go checkout/network access; no Go tests run. CI ignored.
 - **Next:** run `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v` and retain all `nonzero bounds` / `stage ... bounds`; for Pattern failures record tile nontransparent bounds and sample `lx/ly/tx/ty/px/py`. Then patch only the first proven divergence.
 - **Status:** DEV-289 runtime verification pending; Nested Use has a candidate transform-chain issue requiring proof; Affine first divergent stage unresolved.
+
+
+## DEV-293 — 2026-12-23: Recheck minimal Pattern fixture and isolation output
+
+- Baseline `main` HEAD at start: 97b2cf961a5416176585d29e3f0954e54452b839. User again supplied the same 2,135-failure summary without the targeted runtime logs requested in DEV-292.
+- The minimal ObjectBBox fixture references an 8×4 object; tile units are 0.5×1 and content units are userSpaceOnUse. The tile period is 4×4 device pixels; its 1×4 user-space rectangle should cover the first 1 device pixel in each period. Current static mapping makes 1 user unit span 4 tile raster pixels, consistent with sampling scale. This does not explain the reported alpha=0; inspect the built tile's actual nontransparent bounds before changing scale logic.
+- Existing affine isolation test already spans four viewport variants and seven effect combinations, logging nonzero bounds plus without-clip/filter/mask and clip-only stage bounds on parity mismatch. The aggregate failure summary strips these `t.Log` lines. Run that test alone and preserve raw output; do not add a duplicate test file.
+- No production code or assertion changes; no new tests. No local Go checkout, so tests were not run. CI ignored.
+- Next commands: `go test . -run '^TestUseContextFillPatternObjectBBoxTileUserSpaceContent$' -count=1 -v` and `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v`. For Pattern, capture contextual tile build's nontransparent bounds; for Nested Use, capture context-paint CTM and sample `lx/ly/tx/ty/px/py`. Patch only the first runtime-proven divergence.
+- Status: DEV-289 runtime verification pending; DEV-292/293 static tracing proves neither correctness nor defect. All three regressions remain open; SVG protocol coverage target unchanged.
