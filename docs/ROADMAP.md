@@ -1,3 +1,11 @@
+## L2554 — Fix endpoint tangent orientation in extreme-eccentricity diameter fallbacks (2026-12-23)
+
+- Investigated `TestArcMarkerTangentsSurviveExtremeEccentricScaling`. Both fixtures reduce to exact-diameter endpoint chords on the major axis after common-scale normalization; the minor normalized radius becomes zero, so `arcEndpointTangents` takes one of the dedicated diameter fallbacks.
+- The fallback's start-direction sign was reversed. In the minor-X case it used `sign(yp)` where the start derivative requires `-sign(yp)`; in the minor-Y case it used `-sign(xp)` where the start derivative requires `sign(xp)`. The sweep reversal was already applied separately and remains unchanged.
+- Corrected those two sign seeds in `path.go`. The returned end tangent remains the exact opposite of the start tangent for the diameter case. This is a production geometry fix, not a test-oracle change.
+- **Next:** run only `go test -run '^TestArcMarkerTangentsSurviveExtremeEccentricScaling$' -count=1 -timeout=60s -v .` on the latest main checkout.
+- **Status:** production fix committed; runtime verification pending. No test pass claimed. CI ignored.
+
 ## L2553 — Correct signed endpoint-chord oracle for subnormal arc tangents (2026-12-23)
 
 - Investigated `TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle`. The production routine reconstructs ellipse-space half-chord coordinates from the actual endpoint order. This fixture sets `start=(-0.5*rx,-0.8*ry)` and `end=(+0.5*rx,+0.8*ry)`, so its signed half-chord is `(-0.5,-0.8)`.
