@@ -4756,3 +4756,8 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 ## L2604 — DEV-453 fractional object clip assertions (2026-12-23)
 - Corrected the transformed clip pixel expectations to account for fractional antialiasing at all four boundaries, while retaining exact whole-image comparison with the equivalent parent-space clip.
 - No production renderer change and no new test file. Focused and adjacent local Go test execution pending; CI ignored.
+
+
+## L2605 — DEV-454 translated/scaled fractional clip edge assertion (2026-12-23)
+- Corrected the sample at [4,1] to expect partial top-edge coverage because the transformed clip begins at y=1.5. No production renderer change and no new test file.
+- Focused and adjacent local Go test execution pending; CI ignored.
