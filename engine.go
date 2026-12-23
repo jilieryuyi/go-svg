@@ -14962,6 +14962,16 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				if box.source == nil { return errors.New("nested SVG foreignObject source is missing") }
 				restoreNamespaces := promoteXHTMLNestedSVGNamespace(box.source)
 				defer restoreNamespaces()
+				// The XHTML parser retains the nested SVG root's XML attributes,
+				// but the integration-point handoff can reach this delegate before
+				// the root's presentation-attribute cascade has been normalized.
+				// Validate its authored SVG transform at the boundary as well, so
+				// malformed root transforms cannot be silently treated as identity.
+				if raw, present := box.source.attrs["transform"]; present && strings.TrimSpace(raw) != "" {
+					if _, parseErr := parseSVGTransformOrCSS(strings.TrimSpace(raw)); parseErr != nil {
+						return fmt.Errorf("%w: %v", ErrUnsupportedTransform, parseErr)
+					}
+				}
 				stage, release, allocErr := shared.allocate(target.Bounds())
 				if allocErr != nil { return allocErr }
 				defer release()
