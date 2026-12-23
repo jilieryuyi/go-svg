@@ -17830,3 +17830,12 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - **Production commit:** `b2c99ef3070146f22242f53a325e7f3d3e9ad079`.
 - **Validation:** Source syntax inspected after correction; Go test execution still pending. CI ignored.
 - **Status:** Compile-blocking source correction committed; full-suite verification pending.
+
+## Closed-path Marker endpoint orientation (2026-12-23)
+
+- SVG automatic marker orientation now distinguishes endpoint placement from join placement at a closed subpath seam: marker-start uses the first segment's outgoing tangent, marker-end uses the closing segment's incoming tangent, and marker-mid uses the normalized join bisector.
+- `auto-start-reverse` reverses the selected start tangent, not the closed-seam bisector.
+- Implementation commit: `857e92a221ab9046cd14c2b699259661d88ef674`.
+- Regression coverage remains grouped in `path_parser_test.go` under `TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments`; no additional test file.
+- **Status:** implementation committed, runtime validation pending. This clause is not yet counted as accepted/verified coverage; local execution 0%, independent-renderer comparison 0%. CI ignored.
+
