@@ -7184,16 +7184,24 @@ func stylesheetPropertyExcludingLayers(n *svgNode, key string, excludedLayers ma
 }
 
 func stylesheetPropertyExcludingLayerImportance(n *svgNode, key, excludedLayer string, important bool) (string, bool, bool, int, int, int, int, int) {
- candidates := cssCascadeCandidates(n,key)
- kept := candidates[:0]
- for _, candidate := range candidates {
-  if candidate.inline || candidate.layer == excludedLayer && candidate.important == important { continue }
-  if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key,candidate.value,false) { continue }
-  kept = append(kept,candidate)
- }
- winner,ok := resolveCSSCascadeCandidates(kept,func(value string)(string,bool){ return value,true })
- if !ok { return "",false,false,-1,-1,-1,-1,-1 }
- return winner.value,true,winner.important,winner.ids,winner.classes,winner.types,winner.ruleOrder,winner.layerRank
+	candidates := cssCascadeCandidates(n, key)
+	kept := candidates[:0]
+	for _, candidate := range candidates {
+		if candidate.inline || (candidate.layer == excludedLayer && candidate.important == important) {
+			continue
+		}
+		if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, candidate.value, false) {
+			continue
+		}
+		kept = append(kept, candidate)
+	}
+	winner, ok := resolveCSSCascadeCandidates(kept, func(value string) (string, bool) {
+		return value, true
+	})
+	if !ok {
+		return "", false, false, -1, -1, -1, -1, -1
+	}
+	return winner.value, true, winner.important, winner.ids, winner.classes, winner.types, winner.ruleOrder, winner.layerRank
 }
 
 // svgGeometryPresentationAttributeApplies enforces the SVG 2 §6.6
