@@ -2334,3 +2334,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **进度：** 场景复核 100%；根因定位 30%；修复 0%；聚焦测试待执行。
 - **命令：** `go test -run '^TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath$' -count=1 -timeout=60s -v .`
 - **CI：** 完全忽略。
+
+
+## DEV-337 — yMax slice visible overflow 与 use host ClipPath 交集
+- **失败：** `TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip` 的 (26,1)、(26,3) 均透明。
+- **静态几何：** slice 产生 y=-10 偏移，use y=10 将矩形放回 y=[0,4)；host ClipPath 覆盖 y=[0,4)，理论上应有交集。
+- **当前判断：** 仅核对映射与 placement 公式仍不能解释透明输出。需要分离检查无 ClipPath 的内容 layer、ClipPath mask 和最终 composite；暂不提交猜测性生产代码修改。
+- **下一步：** 在现有 `engine_viewport_test.go` 增加对照并定位中间 surface/mask，确认根因后修复。
+- **进度：** 几何期望 100%；矩阵静态核对 60%；根因定位 20%；修复 0%；运行验证待用户执行；整体 25%。
+- **验收：** `go test -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v .`
+- **CI：** 完全忽略。
