@@ -1,3 +1,10 @@
+## L2551 — Select one affine-effect discriminator (2026-12-23)
+
+- Reviewed the current main-branch roadmap and progress ledger. The diagnostic test TestNonCommutingAffineUseIsolatesNestedSVGEffects is already committed in use_test.go and is the next planned discriminator.
+- It isolates Filter, Mask, and ClipPath individually, pairwise, and together while comparing direct nested SVG with Symbol/Use output. No additional test file or speculative production change is warranted before its result is known.
+- **One test requested:** `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v`.
+- **Status:** pending user execution; no pass claimed. After the output arrives, investigate the first failing subtest and fix that earliest divergent resource path. CI ignored.
+
 ## L2550 — Nested Pattern coordinate-space trace (2026-12-23)
 
 - Inspected the live `main` implementations of `resolvePatternDefinition`, `buildPatternTile`, `svgPattern.contextualTile`, `sampleWithBounds`, `contextualSVGPaint.colorAt`, and the nested `<use>` context-paint setup.
