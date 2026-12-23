@@ -5228,3 +5228,14 @@ CI is fully ignored and is not a validation gate.
 - **Commit:** `2e069dc72a11a2c84a22b2081b867587ddbeaf86`.
 - **Acceptance:** focused test and related group opacity/filter/mask/clip tests remain pending local execution. CI is ignored.
 - **Progress:** diagnosis 100%; test correction 100%; production behavior change 0% (not needed); local verification 0%.
+
+
+
+## DEV-509 — feMerge subregion backdrop assertion and premultiplied alpha (2026-12-24)
+
+- **Failure:** `TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion` expected red >= 250 outside the primitive subregion, while the reported pixel was (128,0,0,128).
+- **Diagnosis:** the output is an `image.RGBA`; half-alpha red is stored premultiplied as (128,0,0,128). The observed backdrop is consistent with being unchanged. The test compared against unassociated red=255.
+- **Change:** adjusted only the existing outside-subregion assertion in `filter_test.go` to require premultiplied red 127–129, zero green/blue, and alpha 127–129. Kept the inside-subregion merge assertions unchanged. No production code change or new test file.
+- **Commit:** `2ca601c9a4c3a07283a8ac0cbcb4579503957f24`.
+- **Acceptance:** focused test and adjacent feMerge input-order/subregion regressions are pending local execution. CI is ignored.
+- **Progress:** diagnosis 100%; test correction 100%; local verification 0%.
