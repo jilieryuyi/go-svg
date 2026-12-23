@@ -713,9 +713,12 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if widthAuto { w = 0 }
 	if heightAuto { h = 0 }
 	if !widthAuto && w == 0 || !heightAuto && h == 0 { return nil }
-	if math.IsNaN(opacity) || math.IsInf(opacity, 0) {
-		return errors.New("non-finite opacity on SVG image")
+	if math.IsNaN(opacity) {
+		return errors.New("NaN opacity on SVG image")
 	}
+	// Opacity is clamped to the SVG range below. Infinite values therefore
+	// have well-defined boundary behavior: +Inf is opaque and -Inf is
+	// transparent, just like any other value outside [0, 1].
 	href, hasHref := n.attrs["href"]
 	if !hasHref { href = n.attrs["xlink:href"] }
 	href = strings.TrimSpace(href)
