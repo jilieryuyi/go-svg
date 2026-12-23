@@ -5584,8 +5584,8 @@ func newCSSSelectorEvaluationBudget(selector string) int {
 	// per level; otherwise a selector at maxCSSNestingDepth can be rejected
 	// before its innermost simple selector is evaluated.
 	const (
-		selectorBudgetPasses = 8
-		maxSelectorEvaluationBudget = 4_000_000
+		selectorBudgetPasses = 32
+		maxSelectorEvaluationBudget = 16_000_000
 	)
 	budget := maxCSSHasTraversalNodes
 	perDepth := len(selector)
