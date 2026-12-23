@@ -1777,3 +1777,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commits: `b4719e3513abdb410bc17028a04d5fe469e13663` (`engine.go`), `7db7cd94ff83e0b18481806aa01b932ecc78ab8c` (`paint.go`), `9d39b251945d472ba1ae5c421571141410bda56d` (`pattern.go`). Existing tests remain in `use_test.go`; no new test file.
 - GitHub source re-read confirms the new fields/helper/call site are present. No local Go compilation or test execution is available; both Pattern regressions remain pending runtime validation.
 - Non-commuting affine Filter/Mask/ClipPath parity remains open pending the existing isolation test's per-variant/per-effect bounds output. No speculative effect-matrix changes.
+
+
+## DEV-276 — Reassess Pattern sample mapping and affine Use isolation (2026-12-23)
+- Latest user full-suite report: 2,144 failures (previously 2,146), with both reported Pattern pixel regressions and non-commuting affine Use parity still failing. The lower aggregate count is not proof that the last patch fixed either test.
+- Re-read `paint.go`, `pattern.go`, `engine.go`, and the existing `use_test.go` regressions. The contextual paint contract is explicit: userSpaceOnUse samples use the captured `userSpaceTransform`; objectBoundingBox samples use the captured object bounds and transform; Pattern sampling then inverses the selected CTM and applies tile-period wrapping.
+- DEV-275's tile-pixel-to-device mapping is mathematically composed, but runtime results have not validated it. Keep its status unconfirmed rather than claiming success.
+- No new production matrix change was made: Pattern failures combine contextual paint capture, tile raster mapping, nested Use CTM, and href-derived Pattern templating. The affine isolation test already prints bounds for 4 viewport variants × 7 effect combinations and stage bounds after removing individual effects, but those diagnostic lines were absent from the truncated report.
+- Required focused commands are recorded in DEV-276 of the plan. No local Go test execution is available in this session; no test result is claimed. CI remains ignored.
+- **Status:** Pattern coordinate fix unverified and still failing according to latest report; affine first-divergence stage unknown; targeted diagnostic output required before a safe production correction.
