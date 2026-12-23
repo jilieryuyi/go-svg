@@ -732,3 +732,16 @@
 - [ ] 修复生产逻辑或修正测试 fixture（仅在根因证实后）。
 - [ ] 执行目标测试及预算失败、重试、缓存释放回归。
 - 状态：调用链静态检查 75%；诊断增强 100%；根因定位 50%；生产修复 0%；本地执行 0%；整体 35%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-409 修正 contextual Pattern 深度边界测试的无效 fixture（2026-12-23）
+
+- 失败：`TestContextualPatternBuildDepthIsBounded` 的 `last permitted level` 和 `caller resource scopes at last permitted level` 两个子测试拒绝了本应允许的 Pattern；超过限制及调用者已占满深度的子测试按预期拒绝。
+- 根因：测试局部构造函数 `newPattern` 创建了 `svgPattern`，但没有初始化 `transform`。Go 零值矩阵是全零奇异矩阵，不是 SVG Pattern 缺省的单位变换。合法深度下执行内容变换时 fixture 失败；超限子测试则在更早的深度检查处返回，因此掩盖了该 fixture 问题。
+- 修复：在既有 `newPattern` fixture 中补充 `transform: identity()`。没有调整 `activeSVGReferenceDepth`、`activeReferenceScopes` 或深度限制生产逻辑。
+- [x] 对比通过/失败子测试的深度检查时序，确认超限用例提前返回。
+- [x] 检查 `contentTransformForTile` 的矩阵有效性要求。
+- [x] 为深度边界测试的共享 Pattern fixture 补齐默认 identity transform。
+- [ ] 本地执行四个深度边界子测试及完整目标测试。
+- [ ] 回归深层无环 Pattern 链、跨资源类型共享引用深度、Pattern cache 发布与释放。
+- 状态：根因定位 100%；fixture 修复 100%；本地执行 0%；回归 0%；整体 50%。当前环境未运行 Go 测试，不标记通过。CI 按用户要求忽略。
