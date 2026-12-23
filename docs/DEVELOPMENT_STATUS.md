@@ -3571,3 +3571,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Source-path review complete; root-cause confirmation 0%; production code changes 0%; local Go execution 0%. No pass claim.
 - DEV-534 added to `DEVELOPMENT_PLAN.md`; next step is to isolate intermediate stage output and compare the transform/clip coordinate frames, then fix the common cause and run both focused regressions plus viewport/clip/resource tests.
 - CI results ignored.
+
+
+## DEV-535 update — 2026-12-24
+
+- User-reported failure: `TestForeignObjectNestedSVGUseCycleDoesNotPoisonSibling`; a cyclic use chain in the first nested SVG caused a later sibling nested SVG's valid reference to the outer `#outer-valid` target to produce a transparent pixel.
+- Root cause confirmed by source inspection: nested SVG delegate rendering passed the outer traversal's mutable `useStack` and `clipStack` maps directly into each independent nested SVG instance.
+- Production fix committed: each delegated nested SVG now receives independent copies of the active use/clip stacks. Active ancestor entries are preserved, while mutations made inside one nested SVG cannot contaminate sibling delegates.
+- Existing regression remains in `engine_viewport_test.go`; no new test file was added.
+- Commits: production `6d6bd800dcc03d64f59382ae3f86ab3270c61d48`; plan `c8b8f8a788e9a9a10a68c30944f210efadad452f`.
+- Source change review: complete. Go tests were not executable in this environment; runtime verification remains pending. Do not treat the reported test as passed until run locally.
+- Next: run the focused cycle/sibling regression, then cross-reference nesting and the DEV-533/534 transform cases. CI results ignored.
