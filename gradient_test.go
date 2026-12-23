@@ -5720,6 +5720,38 @@ func TestCSSRevertLayerInheritanceAndInvalidVarBoundary(t *testing.T) {
 }
 
 
+// External paint servers keep their source DOM custom-property inheritance,
+ // then consult the consuming Use host when the source tree has no definition.
+func TestGradientExternalResourceCustomPropertyLookupUsesDOMThenUseHost(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{"style": "--resource-tone: #123456"}}
+	defs := &svgNode{name: "defs", parent: root, attrs: map[string]string{}}
+	shape := &svgNode{name: "g", parent: defs, attrs: map[string]string{"id": "shape"}}
+	gradient := &svgNode{name: "linearGradient", parent: defs, attrs: map[string]string{"id": "external"}}
+	stop := &svgNode{name: "stop", parent: gradient, attrs: map[string]string{}}
+	use := &svgNode{name: "use", parent: root, attrs: map[string]string{"style": "--host-tone: #abcdef"}}
+	instance := &svgNode{name: "g", attrs: map[string]string{}}
+	root.children = []*svgNode{defs, use}
+	defs.children = []*svgNode{shape, gradient}
+	gradient.children = []*svgNode{stop}
+
+	scopes := []cssCustomPropertyScope{{host: use, targetRoot: shape, instanceRoot: instance}}
+	for _, tc := range []struct {
+		name string
+		expr string
+		want string
+	}{
+		{name: "resource DOM ancestry wins", expr: "var(--resource-tone)", want: "#123456"},
+		{name: "Use host supplies missing property", expr: "var(--host-tone)", want: "#abcdef"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := resolveCSSCustomPropertiesWithFallbacks(stop, scopes, tc.expr, 0)
+			if !ok || got != tc.want {
+				t.Fatalf("resolved %q = %q, %v; want %q", tc.expr, got, ok, tc.want)
+			}
+		})
+	}
+}
+
 // L1739: Gradient dependency discovery resolves paint URLs supplied through
 // CSS custom properties inherited from each Use host. The referenced subtree
 // must rebuild the external Gradient in the host's custom-property scope.
