@@ -4205,3 +4205,13 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds$' -count=1 -timeout=60s -v .`。
 - **完成度：** 根因处理与实现提交 100%；用户本地定向测试待确认；整体 85%。
 - **CI：** 按要求完全忽略。
+
+### DEV-352：Log-domain 半径修正后的主轴弧端点切线
+
+- **状态：** 生产修复已提交，等待用户本地定向测试确认。
+- **失败用例：** `TestArcMarkerTangentsAfterLogDomainRadiusCorrection`。
+- **根因：** 极端半径修正通过 log/exp 恢复修正半径时会引入数十个 ULP 的相对误差；同时极小的次轴弦分量在公共尺度归一化时下溢为零。原先仅在次轴半径也归一化为零且主轴半径严格相等时识别直径边界，漏掉了该情形。
+- **修改：** 当归一化次轴弦分量为零，且主轴半径与半弦长度差异不超过 128 ULP 时，按主轴直径边界计算垂直端点切线；方向仍由 sweep 标志决定。
+- **验收命令：** `go test -run '^TestArcMarkerTangentsAfterLogDomainRadiusCorrection$' -count=1 -timeout=60s -v .`。
+- **完成度：** 根因定位与实现提交 100%；用户本地定向测试待确认；整体 85%。
+- **CI：** 按要求完全忽略。
