@@ -1,3 +1,11 @@
+## L2554 — Extreme eccentric arc diameter tangent orientation (2026-12-23)
+
+- Fixed both normalized-minor-radius-underflow diameter branches in `path.go`. Commit `1f1e72fd1b9b7a3bfc41c7b8c7ef30cf71303ec6`.
+- The X-minor branch now seeds the start direction with `-sign(yp)`; the Y-minor branch now uses `sign(xp)`. Both continue to reverse direction for `sweep=false` and preserve opposite start/end tangents.
+- The failure showed both endpoint directions inverted for both eccentric orientations and both sweep values, identifying a shared sign error in the fallback rather than a test expectation issue.
+- **One test to run:** `go test -run '^TestArcMarkerTangentsSurviveExtremeEccentricScaling$' -count=1 -timeout=60s -v .`.
+- **Status:** committed, awaiting user execution; not marked passed. CI ignored.
+
 ## L2553 — Subnormal arc tangent oracle signed-chord correction (2026-12-23)
 
 - Updated the existing subnormal tangent test in `marker_test.go` (no new test file). Commit `746678b733e69b0d5a1032c12a1a3e818ba4bba0`.
