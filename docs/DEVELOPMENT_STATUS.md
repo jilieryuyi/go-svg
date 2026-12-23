@@ -2686,3 +2686,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Existing regression in `color_test.go` reused; no test file added.
 - Main commit: `5732b28a262d1d6fc969ddb6461559de1abef2fb`.
 - Go tests not executed locally; CI ignored. Code 100%, local validation 0%, overall 75%.
+
+
+## 2026-12-23 — DEV-344 important cascade layer buckets
+
+- Replaced implicit numeric-sentinel-only comparison with explicit named-layer versus unlayered handling for important declarations. Reversed rank comparison remains for named layers; inline and specificity tie-breaks happen only after layer bucket resolution.
+- Existing regression in `gradient_test.go` reused; no new test file.
+- Main commit: `0b22cbf36793ed102ecb37835648fe62c99a4b4d`.
+- Go tests not executed locally; CI ignored. Code 100%, local validation 0%, overall 75%.
