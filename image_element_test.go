@@ -1205,6 +1205,36 @@ func TestDrawSVGImageRejectsNegativeDimensionsBeforeImageDecoding(t *testing.T) 
 }
 
 
+// Negative CSS geometry dimensions, including computed length expressions,
+// must be rejected before an unsupported href can mask the geometry error.
+func TestDrawSVGImageRejectsNegativeCSSDimensionsBeforeImageDecoding(t *testing.T) {
+	for _, tc := range []struct {
+		name, style string
+	}{
+		{name: "negative width", style: "width:-1px"},
+		{name: "negative height", style: "height:calc(-1px)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			budget := &temporarySurfaceBudget{}
+			n := &svgNode{
+				name: "image", namespaceURI: svgNamespaceURI, svgVersion: SVGVersion2,
+				attrs: map[string]string{
+					"href": "not-a-valid-data-uri", "width": "10", "height": "10",
+					"style": tc.style,
+				},
+			}
+			err := drawSVGImage(dst, n, identity(), 1, budget)
+			if err == nil || !strings.Contains(err.Error(), "negative SVG image dimensions") {
+				t.Fatalf("error = %v, want negative dimensions error", err)
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixel budget = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
+
 func TestDrawSVGImageRejectsNaNOpacityBeforeImageDecoding(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 	budget := &temporarySurfaceBudget{}
