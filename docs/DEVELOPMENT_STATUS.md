@@ -3220,3 +3220,6 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 本轮未执行 Go 测试；静态复核尚待最终提交检查，不宣称通过。CI 结果忽略。
 - **状态：** 根因定位 100%；实现 100%；静态复核 80%；目标测试执行 0%；本增量约 65%。
 - **下一步：** 对照 visibility 全矩阵检查 revert/revert-layer、custom properties 与 important 优先级，确认无效计算值回退 auto 而非 UA hidden。
+
+
+- 追加静态复核：显式保留 `revert` / `revert-layer` 的回退语义，避免恢复已回滚的作者声明或 presentation hint；本渲染器模型下回退至 image UA hidden。补充提交：`06ce669`。
