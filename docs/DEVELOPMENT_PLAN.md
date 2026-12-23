@@ -5108,3 +5108,14 @@ CI is fully ignored and is not a validation gate.
 - Go test execution unavailable in this environment; no passing result is claimed. CI results remain ignored.
 - **Progress:** root-cause analysis 100%; fixture correction 100%; static review pending; focused test execution 0%; increment overall 70%.
 - **Next:** run the focused test locally and inspect nearby direct `drawSVGImage` tests for other incomplete node fixtures that omit the host element name.
+
+
+## DEV-476 — Duplicate ID non-filter shadows earlier filter (2026-12-24)
+
+- Failure: `TestDuplicateIDWonByNonFilterDisablesEarlierFilter` returned `unsupported SVG element: filter reference`.
+- Root cause: the document's final ID map correctly points `shared` to the later `rect`, but `renderNode` unconditionally delegated any syntactically valid filter URL to `applySVGFilter`; that helper treated a non-filter winning target as a fatal renderer error. A missing/non-filter filter resource should not be applied and must not revive an earlier duplicate ID.
+- Fix: in the normal render dispatch, invoke `applySVGFilter` only when the final ID-map target exists and is a `filter`; otherwise continue rendering the referencing graphics element without the unavailable filter. A malformed URL that yields no fragment remains rejected. Existing duplicate-ID regression test retained.
+- Implementation commit: `a7f792a127625aa446053446a529c9cb5942252d`. No new test file.
+- Go test execution unavailable; no pass claimed. CI results ignored.
+- **Progress:** ID-resolution trace 100%; implementation 100%; static review pending; focused test execution 0%; increment overall 70%.
+- **Next:** run `TestDuplicateIDWonByNonFilterDisablesEarlierFilter`, then inspect duplicate-ID consumers for consistent final-map semantics.
