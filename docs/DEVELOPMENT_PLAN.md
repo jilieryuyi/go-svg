@@ -4544,3 +4544,13 @@ CI is fully ignored and is not a validation gate.
 - **提交：** `a65d6c4279820669ec5055d373e44181a3bda136`（main）。
 - **完成度：** 根因定位 100%；作用域修复 100%；源码引用审查 100%（只剩 use 分支声明和对应闭包使用）；本地 Go 测试执行 0%；整体 80%。
 - **CI：** 按用户要求忽略。
+
+
+## DEV-337 — Fix bool formatting in CSS attribute-selector test diagnostics
+
+- **问题：** `go test ./...` 在 go vet 阶段因 `color_test.go:1051` 格式化错误失败：`nsOK` 为 bool，却被 `%q` 格式化。
+- **根因：** `TestCSSAttributeSelectorFlagParsing` 的 verbose diagnostic format string 使用了错误的 verb；这不是生产代码或 selector parser 行为问题。
+- **修复：** 将 `nsOK=%q` 改为 `nsOK=%t`，其余诊断字段与断言保持不变。
+- **验收：** 重新执行 `go test ./... -count=1 -timeout 300s`；本轮环境尚未运行 Go 工具链，待用户侧验证。CI 按要求忽略。
+- **提交：** `2d64ac6a44afa0616c320b7fb32e8657209bf106`（main）。
+- **完成度：** 根因定位 100%；格式修复 100%；本地 go test 0%；整体 75%。
