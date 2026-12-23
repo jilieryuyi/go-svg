@@ -69,8 +69,19 @@ type contextualSVGPaint struct {
 	contextStyle svgStyle
 }
 
-func (p contextualSVGPaint) colorAt(x, y float64, _ floatBounds, _ matrix) color.Color {
+func (p contextualSVGPaint) colorAt(x, y float64, sampleBounds floatBounds, sampleTransform matrix) color.Color {
 	transform := p.transform
+	bounds := p.bounds
+	// userSpaceOnUse paints do not need an objectBoundingBox. Use the
+	// actual painted geometry bounds as a validation/cache frame when the
+	// referencing context has no usable object box, while preserving the
+	// captured user-space coordinate transform.
+	if !bounds.usable() && sampleBounds.usable() {
+		bounds = sampleBounds
+	}
+	if !transform.finite() && sampleTransform.finite() {
+		transform = sampleTransform
+	}
 	switch paint := p.paint.(type) {
 	case gradientSVGPaint:
 		if paint.gradient != nil && paint.gradient.units == "userSpaceOnUse" {
