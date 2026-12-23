@@ -1828,3 +1828,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Rechecked Pattern mapping: the special userSpace tile/objectBoundingBox content/no-viewBox path overrides the general tile-pixel mapping with `paintUserTransform × pixelToTile`, while geometry coverage uses a distinct object-box mapping. The blue-gap failure shows the sampling contract is still wrong, but static source alone does not identify which matrix/frame is incorrect. The nested Fill test uses userSpace content units and is a separate path.
 - Affine Filter/Mask/ClipPath first-divergence stage remains unknown without the existing isolation test's bounds output.
 - No production code, pixel expectations, or test files changed. CI ignored. Status: all three regressions remain open pending focused runtime evidence.
+
+ 
+## DEV-282 — 2026-12-23: Pattern sampling and Use effect-chain diagnostics
+- Reviewed `sampleWithBounds`, `contentTransformForTile`, `contentUserTransformForTile`, `contextualSVGPaint.colorAt`, and `fillShape`.
+- Stroke special case intentionally separates objectBoundingBox geometry mapping from nested userSpace paint sampling (`paintUserTransform × pixelToTile)); do not conflate them.
+- Fill userSpace content uses `pixelInverse × rasterTransform` before composing Pattern transform and context CTM. Runtime evidence is still needed to distinguish a wrong captured context frame from incorrect tile sample restoration.
+- Found existing `TestNonCommutingAffineUseIsolatesNestedSVGEffects` already exercises baseline, no-inner-viewport, group-vs-symbol, and matching-direct-viewport variants, and logs nonzero bounds plus without-clip/filter/mask and clip-only stage bounds. Reuse it; do not add duplicate test files.
+- No production/test changes and no tests run: no local checkout and github.com is unreachable from this runtime. CI ignored. All three regressions remain open.
