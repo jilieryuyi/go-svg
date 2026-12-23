@@ -1,3 +1,14 @@
+## L2567 — Make cross-stylesheet layer-order regression identity-agnostic (2026-12-23)
+
+- **Failure reported:** `TestCSSLayerOrderContinuesAcrossStyleElements` observed layer keys such as `4:base`, `5:theme`, and `7:overlay`; their assigned order values were already `0`, `1`, and `2`.
+- **Root cause:** the regression test hard-coded human-readable layer names as internal `cssStyleRule.layer` map keys. Canonical layer identities are implementation details and may encode segment lengths/escaping; the contract under test is global order continuity and identity stability across style elements, not the internal key spelling.
+- **Correction on main:** commit `70cac2f8a724dcfb68d3c8d62107ebedc124deee` rewrites the existing test to assert the order by selector (`rect/path=0`, `circle=1`, `ellipse=2`), verify repeated `base` declarations across separate style elements share one canonical identity, and verify distinct named layers remain distinct.
+- **Production parser:** no parser change was made; the reported order indices already matched the expected order.
+- **Test organization:** retained the regression in `gradient_test.go`.
+- **Status:** assertion corrected; runtime verification pending. No test pass claimed.
+- **Next:** run `go test -run '^TestCSSLayerOrderContinuesAcrossStyleElements$' -count=1 -timeout=60s -v .`, then adjacent cross-stylesheet layer identity and rollback tests.
+- **Plan progress:** test assertion correction 100%; focused execution 0%; acceptance 0%. CI ignored.
+
 ## L2566 — Correct CSS length units in commented layer-prelude regression (2026-12-23)
 
 - **Failure reported:** `TestCSSLayerNameSegmentsAndCommentedPreludes` returned the element's presentation-attribute value `x="1"` instead of the expected stylesheet value.
