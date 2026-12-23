@@ -3233,3 +3233,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 本轮未执行 Go 测试，不宣称通过；CI 结果忽略。
 - **状态：** 坐标分析 100%；夹具修正 100%；静态复核待完成；目标测试执行 0%；本增量约 70%。
 - **下一步：** 本地运行目标测试，并复核相邻 L1113–L1116 测试中的完全覆盖采样点与抗锯齿边缘采样点是否区分明确。
+
+
+## DEV-474 — visible overflow 与祖先裁剪的分数像素断言
+
+- 分析 `TestDrawSVGImageVisibleNestedOverflowIntersectsAncestorClip`：祖先 clipPath 左边界为 x=0.2，设备像素 x=0 因而只有约 0.8 的水平覆盖率，不能要求 alpha=255；实际 alpha=191 属于部分覆盖。像素 [1,2] 则位于祖先裁剪区和 image objectBoundingBox 半宽裁剪区的交集内部，原先把它列为完全外部点不符合夹具坐标。
+- 修正测试：边界样本要求部分覆盖的红色；移除错误的 [1,2] 外部采样，保留 x=6、y=5 外部点、两种 clipPathUnits 等价检查及兄弟元素隔离检查。仅改测试，无生产代码变更。
+- 测试提交：`c495d61bab98ce5cfff0bb01e87bf8e226ee24df`；计划提交：`9c3318d77185206bbcfb1ca9cc0097a0b41fab24`。
+- 本轮未运行 Go 测试，不宣称通过；CI 结果忽略。
+- **状态：** 坐标分析 100%；断言修正 100%；静态复核待完成；目标测试执行 0%；本增量约 70%。
+- **下一步：** 运行目标测试；检查相邻 L1102/L1103 visible overflow 测试是否还有分数边界或交集内部点被误标为外部。
