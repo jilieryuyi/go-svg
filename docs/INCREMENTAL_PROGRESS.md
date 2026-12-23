@@ -1,3 +1,10 @@
+## L2544 — Nested inherited context paint transform composition (2026-12-23)
+
+- **Implemented:** commit `0e0341952de54c47590427b702b9c80cdfc9ffd4` updates inherited `context-fill` and `context-stroke` user-space CTMs to the current nested `useMatrix`, while retaining the original paint server, objectBoundingBox bounds, and objectBoundingBox transform. This fixes the missing inner `<use>` transform identified in the nested Pattern fixture.
+- **Regression:** existing `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` exercises outer translation + inner scale + Pattern transform and checks both red stripes and transparent gaps. The code fix is committed; test status remains **not run / not verified** here.
+- **Still in progress:** Filter/Mask/ClipPath parity for transformed Symbol viewports. Inspected `svgFilterUserSpaceTargetMatrix` and the Mask/ClipPath userSpaceOnUse matrix paths, but did not change them without an isolated first-divergence result.
+- **Next:** run `go test . -run '^(TestNestedUseContextFillPatternComposesPatternAndUseTransforms|TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects|TestNonCommutingAffineUseMatchesDirectNestedSVGEffects)$' -count=1 -v`; if either parity test still fails, add focused Filter-only, Mask-only, and ClipPath-only subcases to the existing `use_test.go` section and compare intermediate regions/matrices. Do not weaken pixel parity. Then run full `go test ./... -count=1 -v -timeout 300s`. CI ignored.
+
 ## L2543 — Fix context-paint user-space frame for nested Use (2026-12-23)
 
 - **Implemented:** `engine.go` commit `ff02e7901b83583456393fcb452d7645f787252d`. Context-fill/context-stroke userSpaceOnUse paints now sample in `useMatrix`, the referencing `<use>` element's user coordinate system. Referenced target transforms and symbol/svg viewBox transforms no longer incorrectly shift/scale the context paint server. The separate objectBoundingBox frame (`contextBounds` + `contextFrameTransform`) is preserved.
