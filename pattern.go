@@ -929,6 +929,23 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		if sampleTransformErr != nil {
 			return fmt.Errorf("%w: %v", ErrUnsupportedTransform, sampleTransformErr)
 		}
+		// For userSpaceOnUse tile placement with objectBoundingBox content
+		// units and no viewBox, the child geometry raster transform includes
+		// the target-bounds scale. That scale is correct for coverage, but it
+		// is not part of the coordinate system used by nested userSpaceOnUse
+		// paint servers. Their sample coordinates come from the Pattern tile
+		// pixel grid itself (tile origin + pixel/scale), not from inverting the
+		// object-box geometry transform. Undoing inverseRasterTransform here
+		// would compress device-space sample coordinates into [0,1] and make
+		// a nested Pattern repeat appear solid across each outer tile.
+		if trimPatternXMLWhitespace(p.rawViewBox) == "" &&
+			p.units == "userSpaceOnUse" && p.contentUnits == "objectBoundingBox" {
+			pixelToTile := matrix{a: 1 / p.scaleX, d: 1 / p.scaleY, e: p.x, f: p.y}
+			paintUserSampleTransform, sampleTransformErr = multiplyFiniteMatrices(paintUserTransform, pixelToTile)
+			if sampleTransformErr != nil {
+				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, sampleTransformErr)
+			}
+		}
 		base.paintUserTransform = paintUserTransform
 		base.paintUserTransformSet = true
 		base.paintUserSampleTransform = paintUserSampleTransform
