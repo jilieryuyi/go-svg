@@ -7313,3 +7313,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Reused `TestCSSImportantPriorityIsSharedAcrossProperties` in `mask_test.go`; no new test file.
 - Main commit: `e5989e4d826e22b3a96aa1cf2b719bf9d0dc3a08`.
 - Go tests not run locally; CI ignored. Progress: diagnosis 100%, implementation 100%, local validation 0%, overall 75%.
+
+
+## L2575 — `:lang()` and foreign-namespace CSS matching (2026-12-23)
+
+- Preserve XML `lang` under both its expanded namespace key and canonical `xml:lang` alias; `:lang()` resolves nearest explicit language across every ancestor, gives same-element `xml:lang` precedence over `lang`, and treats empty values as inheritance barriers.
+- `styleProperty` no longer rejects supported CSS property lookup on foreign-namespace elements merely because SVG presentation-attribute applicability does not cover those elements. SVG presentation attribute filtering remains intact.
+- Reused `TestCSSLangInheritanceAcrossForeignNamespaceBoundaries` in `color_test.go`; no new test file.
+- Main commit: `5732b28a262d1d6fc969ddb6461559de1abef2fb`.
+- Go tests not run locally; CI ignored. Diagnosis 100%, implementation 100%, local validation 0%, overall 75%.
