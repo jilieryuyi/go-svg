@@ -4883,3 +4883,12 @@ CI is fully ignored and is not a validation gate.
 - 修正既有 filter_test.go 的两组期望：preserved = (16,16,16,128)，convolved = (32,32,32,64)，并明确测试注释。生产代码不变。
 - 测试提交：a891185d93dafe374be20c7bdaf6f348f6d344d3；计划提交：5455d2d067badbf507098eaf3b1d20646d9055ab。
 - 静态核算完成；本地 Go 测试未执行，像素结果仍需测试运行确认。当前：规范核对 100%；根因 100%；断言修正 100%；本地测试 0%；相邻回归 0%；DEV-433 整体 70%。
+
+### DEV-434：ConvolveMatrix Duplicate 双轴边界用例与旧工作树编译阻塞（2026-12-23）
+
+- 用户报告 TestConvolveMatrixDuplicateClampsBothAxesWithNonZeroBounds 无法编译，报错为 background_test.go 多处 contextualTile 两参数调用缺少 *svgStyle。
+- 当前 main 的 pattern.go 已使用 variadic contextStyles ...*svgStyle，兼容二参数与三参数调用；background_test.go 对应调用点均已传入 nil 第三参数。该日志来自未同步的旧工作树，不能归因于当前 main。
+- 对目标测试做坐标级静态核算：bounds=(-3,7)-(0,9)，2×2 kernel [1,0,0,0] 经 SVG 卷积核方向反转后采样 (x+1,y+1)，duplicate 应分别把坐标钳制到 [Min,Max-1]。因此输出矩阵应为 [[50,60,60],[50,60,60]]；原测试第二行首像素写成 60，与源像素坐标不符，应改为 50。
+- 保留生产 convolveMatrixRGBA duplicate 实现；修正既有 filter_test.go 断言，不新建测试文件。
+- 验收：同步 main 后运行目标测试，并执行 ConvolveMatrix edgeMode duplicate/wrap/mirror 与非零 bounds 相邻测试。本环境未执行 Go 测试。
+- 初始进度：版本差异核对 100%；duplicate 坐标推导 100%；测试断言修正 0%；Go 测试 0%；整体 45%。
