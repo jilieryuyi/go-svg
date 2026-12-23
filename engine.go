@@ -5578,13 +5578,22 @@ func previousCSSSibling(n *svgNode) *svgNode {
 // selector exactly at maxCSSNestingDepth. The cap keeps adversarial input
 // bounded while allowing the full configured nesting boundary.
 func newCSSSelectorEvaluationBudget(selector string) int {
-	const maxSelectorEvaluationBudget = 1_000_000
+	// A nested functional selector is revisited by the selector-list splitter,
+	// compound parser, and pseudo-function parser at each recursive level.
+	// Account for those bounded passes instead of budgeting for a single scan
+	// per level; otherwise a selector at maxCSSNestingDepth can be rejected
+	// before its innermost simple selector is evaluated.
+	const (
+		selectorBudgetPasses = 8
+		maxSelectorEvaluationBudget = 4_000_000
+	)
 	budget := maxCSSHasTraversalNodes
 	perDepth := len(selector)
-	if perDepth > (maxSelectorEvaluationBudget-budget)/maxCSSNestingDepth {
+	maxVariableBudget := maxSelectorEvaluationBudget - budget
+	if perDepth > maxVariableBudget/maxCSSNestingDepth/selectorBudgetPasses {
 		return maxSelectorEvaluationBudget
 	}
-	return budget + perDepth*maxCSSNestingDepth
+	return budget + perDepth*maxCSSNestingDepth*selectorBudgetPasses
 }
 
 func matchCSSSelector(n *svgNode, selector string) bool {
