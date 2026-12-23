@@ -1791,7 +1791,7 @@ func TestUseContextStrokePatternTransformUsesPatternCoordinateFrame(t *testing.T
 				patternTransform="translate(2 0) scale(2)">
 				<rect width="1" height="4" fill="blue"/>
 			</pattern>
-			<g id="shape"><rect x="0" y="1" width="16" height="2" fill="none"
+			<g id="shape"><rect x="0" y="1.5" width="16" height="2" fill="none"
 				stroke="context-stroke" stroke-width="1"/></g>
 		</defs>
 		<use href="#shape" stroke="url(#paint)"/>
