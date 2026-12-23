@@ -7869,7 +7869,7 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Failure: `TestGeometryRevertLayerAcrossElementFamilies` fell through to XML presentation values rather than the previous named cascade layer.
 - Cause: inline `revert-layer` discarded the inline declaration but left unlayered stylesheet declarations eligible. Both are in the unlayered author bucket.
 - Fix: the inline rollback path now excludes only the unlayered stylesheet candidates in the same importance tier as the inline `revert-layer`. Opposite-importance declarations remain eligible, as required by cascade ordering. The preceding named layer is exposed for normal rollback; presentation attributes remain the fallback when no stylesheet layer remains.
-- Source commit: `0caf4a7eae3aeaf4cfc84fb7a87dbbb674ea4561`; regression-test commit: `7fccf71b0078026d48017445163101ef574d2fab`.
+- Source commit: `87398fd13a83f7ffdb5eb264fc44297fe560f3a3`; regression-test commit: `7d48230cc5653db61f3ea0f7732c755302998202`.
 - Reused the existing test in `engine_viewport_test.go`; no new test file.
 - Focused and adjacent local Go tests remain pending; no pass claimed. CI ignored.
 - Progress: diagnosis 100%; implementation 100%; local verification 0%; acceptance pending.
