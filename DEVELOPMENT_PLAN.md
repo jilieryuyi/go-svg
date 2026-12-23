@@ -2235,3 +2235,12 @@
 - [x] 核对 `appendInline`、`appendTextWithMetrics` 和 `foreignNodeMetrics` 的 white-space 继承/换行路径。
 - [ ] 明确并修复 inline 边界处 white-space 模式切换的行状态处理，同时保留 pre/pre-wrap 的换行语义。
 - [ ] 执行 `TestForeignObjectPreLineInheritanceAndOverride` 及 whitespace normalization、collapsed-space、inline wrapping 回归。
+
+
+#### DEV-540 fractional clip sibling fixture isolates clip-state leakage (2026-12-24)
+
+- [x] 分析根 viewBox 原点 (0.25, 0.25) 引入的设备空间平移 (-0.25, -0.25)。
+- [x] 确认原 sibling rect (7,7)-(8,8) 在像素 (7,7) 的几何覆盖率为 0.75 × 0.75 = 9/16，Alpha 143 属于正常抗锯齿，不能单独作为 clip 状态泄漏证据。
+- [x] 将 sibling rect 起点调整为 (7.25,7.25)，使其映射到完整设备像素 (7,7)-(8,8)，从而独立验证前一个 clip 不污染后续兄弟元素。
+- [ ] 执行 TestFractionalClipBoundsAtPixelCenterEdges；测试未在本环境运行，结果待用户定向验证。
+- [ ] 若调整后仍非不透明绿色，再沿 clip composite / root viewport rasterization 继续定位生产代码。
