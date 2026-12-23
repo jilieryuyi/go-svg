@@ -20,10 +20,10 @@
 | P0 | CSS 选择器解析、嵌套边界与 Specificity | 进行中 | 75% | 增加长纯 class 选择器的有界低分配 Specificity 快速路径；仍需验证预算边界与复杂选择器回归 |
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
 | P0 | CSS 声明解析与级联 | 进行中 | 69% | 明确父层隐式末级子层语义；修正测试中的无单位非零 CSS 长度，并验证 normal/important 的反向顺序 |
-| P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 60% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
+| P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 60% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 61% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -2422,4 +2422,16 @@
 - **代码提交：** `2d11447fc66571f19580cee012db68f11f13ffce`（host scope 解析）及 `af81a5ed69ee8d6a1542c852281a0922333bf143`（补齐本地声明节点解析），直接提交 `main`。
 - **进度：** 根因分析 100%；实现 100%；本地 Go 执行 0%；验收待定。当前编辑环境不能运行 Go 测试，不将该用例标记为通过。
 - **下一步：** 运行本失败用例，并回归 DEV-549 外部 Gradient 简单 host override、嵌套 Use scope 优先级/隔离、继承自定义属性计算值、fallback 循环及 DEV-548 深度边界。
+- CI 结果忽略。
+
+
+### DEV-551：嵌套 Use 自定义属性作用域边界绑定到活动克隆实例（2026-12-24）
+
+- **失败用例：** `TestGradientHrefInheritedStopsUseConsumingNestedUseScope`。同一外层 Use 的两个实例分别设置红色/蓝色变量，href 继承模板中的 stop 却退回绿色 fallback。
+- **根因：** 创建嵌套 Use 的 `cssCustomPropertyScope` 时，`hostBoundary` 被设为外层 scope 的 `targetRoot`（源模板节点）。嵌套 Use host 实际位于外层活动克隆树中，边界必须指向外层 scope 的 `instanceRoot`。错误边界无法在正确的克隆祖先链上终止查找，破坏嵌套 Use host 的变量可见性与外层实例作用域衔接。
+- **修复：** `engine.go` 将嵌套 scope 的 `hostBoundary` 改为 `s.customPropertyFallback[0].instanceRoot`，与注释所述“enclosing instanceRoot”一致。未改变 scope 的优先级顺序，也未放宽源 DOM 隔离。
+- **测试组织：** 复用 `gradient_test.go` 中的 `TestGradientHrefInheritedStopsUseConsumingNestedUseScope`，不新增测试文件。
+- **代码提交：** `60877461cf480ae626d4a48a5a314139fe4b9308`，直接提交 `main`。
+- **进度：** 根因分析 100%；实现 100%；本地 Go 执行 0%；验收待定。当前编辑环境不能运行 Go 测试，不将用例标记为通过。
+- **下一步：** 运行该测试，并回归 DEV-549 内层 host 覆盖、DEV-550 声明节点 var() fallback、嵌套实例变量隔离及 DEV-548 展开深度。
 - CI 结果忽略。
