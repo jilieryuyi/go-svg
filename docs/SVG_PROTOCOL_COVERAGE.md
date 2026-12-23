@@ -17765,3 +17765,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Mismatched closing delimiters in an at-rule prelude are no longer silently reset into a valid parser state. The malformed at-rule is rejected while its block is skipped for stylesheet recovery, preserving subsequent rules.
 - Implementation commit: `9ac60936198104fb015658b5eb7bc082b927b798`. Awaiting focused test confirmation; coverage percentage unchanged. CI ignored.
+
+
+## DEV-334 — CSS namespace prelude token boundaries
+
+- Comment stripping now retains separators when comments occur between the `@namespace` at-keyword, its optional prefix, and its URI token. Ordinary identifier comment removal remains concatenative, so this does not turn comments into universal whitespace.
+- Implementation commit: `baa0d95937fd8fdd7b5edea91bd991d0fd6343e9`. Focused validation pending; coverage percentage unchanged. CI ignored.
