@@ -7128,3 +7128,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `c5a3bcb1e33cc1006e8081b091d9b9244c3c94b7`.
 - Next single test: `go test . -run '^TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope$' -count=1 -timeout=60s -v`.
 - Runtime validation pending; protocol coverage unchanged; CI ignored.
+
+
+## DEV-330 — 2026-12-23: Normalize bilinear transparent sentinel
+
+- User reported `TestBilinearImageColorHandlesEmptyBoundsAndNaN` failed because an empty image sample returned `color.RGBA64{}` while the test and nearest-neighbor sampler use `color.RGBA{}`.
+- Updated the shared invalid-sample guard in `bilinearImageColor` to return the same concrete transparent color type as `nearestNeighborImageColor`. This preserves transparent pixel semantics and makes the `color.Color` interface value consistent for equality checks.
+- Commit: `c2bdd1bc5837d114e4262285af848a0f869f0bc9`.
+- Next single test: `go test . -run '^TestBilinearImageColorHandlesEmptyBoundsAndNaN$' -count=1 -timeout=60s -v`.
+- Validation pending; no coverage percentage change; CI ignored.
