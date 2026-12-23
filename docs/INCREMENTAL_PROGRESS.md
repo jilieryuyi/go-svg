@@ -6965,3 +6965,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - No code or fixture changes were justified by static inspection alone. The sibling capture PASS is not evidence for this distinct BackgroundImage read path.
 - Status: static audit complete; focused execution pending; no PASS claim, no protocol-coverage credit. CI ignored.
 - **Next single test:** `go test . -run '^TestBackgroundImageReadsShearedPatternInNestedViewBox$' -count=1 -v -timeout=2m`.
+
+
+## DEV-324 — 2026-12-23: Diagnose Use context paints inside Pattern content
+
+- Traced the reported Use/Pattern failures through `resolveSVGPaint`, `patternSVGPaint.colorAt`, `svgPattern.sampleWithBounds`, and `svgPattern.contextualTile`.
+- Found the likely missing data-flow: Pattern paint wrappers carry only the Pattern pointer; contextual tile child rendering starts from the Pattern definition's cached `contentStyle`, without the painted target's computed context-fill/context-stroke state. This explains why Pattern children using context paint can resolve to transparent.
+- A production fix must include cache identity for host context; otherwise a tile built for one Use host could be reused by a different host with different Paint Servers. Preserve the Paint Server object and its coordinate transforms; do not flatten it to a solid color.
+- The reported alpha-128 pixels in the two direct/nested stroke tests are consistent with sampling half-covered stroke boundaries (unit stroke centered on integer y, sampled at pixel-row center y+0.5). Keep this geometric issue separate from the Pattern context propagation fix.
+- No source/test code changed in this diagnostic increment. No Go tests executed here; no PASS claim and no SVG coverage credit. CI ignored.
+- **Next implementation slice:** add host context to contextual Pattern tile rendering and its cache key, then run `TestUseContextStrokePatternContentResolvesContextFill` first; continue with the two direct/nested Context Stroke Pattern tests individually.
