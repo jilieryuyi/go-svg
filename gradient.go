@@ -46,7 +46,17 @@ func computedSVGColorInterpolation(n *svgNode) string {
 	parent := computedSVGColorInterpolation(n.parent)
 	value, specified := styleProperty(n, "color-interpolation")
 	if !specified {
-		return parent
+		// Keep an eligible XML presentation hint available when the generic
+		// style resolver has no winning CSS declaration. In particular, CSS
+		// wide keywords on gradient presentation attributes must be computed
+		// here rather than silently inheriting the ancestor's interpolation
+		// space.
+		if hint, ok := n.attrs["color-interpolation"]; ok &&
+			svgPresentationAttributeApplies(n, "color-interpolation") {
+			value, specified = hint, true
+		} else {
+			return parent
+		}
 	}
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "inherit", "unset":
