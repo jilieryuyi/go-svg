@@ -12521,7 +12521,17 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		}
 		return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 	}
-	if ref!="" {
+	// Mask rendering stages the target by recursively invoking renderNode
+	// on a clone with only its mask removed. That clone deliberately retains
+	// clip-path, so the mask transaction can compose both effects. Defer this
+	// element's clip-path branch when a real mask is also present; otherwise
+	// the early clip compositor would return before the mask branch is reached.
+	maskRawForClip := strings.TrimSpace(nodeProperty(n, "mask"))
+	maskRefForClip := svgNodeCSSURLReference(n, maskRawForClip)
+	maskComposesClip := maskRawForClip != "" && !strings.EqualFold(maskRawForClip, "none") &&
+		!strings.EqualFold(maskRawForClip, "initial") && !strings.EqualFold(maskRawForClip, "unset") &&
+		maskRefForClip != "" && ids[maskRefForClip] != nil && ids[maskRefForClip].name == "mask"
+	if ref!="" && !maskComposesClip {
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		clip:=ids[ref]
 		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
