@@ -3449,3 +3449,14 @@ CI is fully ignored and is not a validation gate.
 - **本轮决策：** 不提交未经执行验证的生产矩阵修改，不改像素期望，不新增测试文件。当前会话无本地仓库 checkout，github.com DNS 不可达，不能运行定向 Go 测试。
 - **待办：** 分别执行 DEV-280 中三个窄范围命令；Pattern 两项需采集 `m/local/base/inverse/lx/ly/tx/ty/px/py`，Affine 需完整保留每个 variant/effect 的 bounds。以首个坐标偏差实施最小修复。
 - **状态：** 源码静态链路复核完成；三个回归未修复；Go 验证 0%；CI 忽略。
+
+
+### DEV-287：核验 2,141 项失败报告与 main 最新提交（2026-12-23）
+
+- **分支与版本：** 本轮确认直接操作 `main`；当前 HEAD 为 `193e2c1410240c74b863909bd5e4cc096571d1a5`（`docs: record DEV-286 Pattern fixture correction`）。
+- **关键版本差异：** 当前远端 `use_test.go` 中 `TestUseContextStrokePatternUserSpaceTileObjectBBoxContent` 的 Pattern 子矩形宽度已经是 `0.125`，不是此前错误夹具中的 `0.25`。对 8-unit objectBoundingBox，0.125 对应 1 user unit；因此本次报告中 (1,1) 仍为蓝色，必须先确认执行测试的本地 checkout 已同步到该 HEAD，不能把旧测试二进制/旧工作树结果误判为当前 main 的回归。
+- **Nested Fill：** 当前远端测试仍使用 `patternContentUnits=userSpaceOnUse`、`patternTransform=translate(1 0) scale(2 1)`，通过两层 Use（内层 scale、外层 translate）验证采样周期、Pattern frame 与 use context frame 的复合。报告中红条纹/间隙反转仍是独立未解决项；不能由 Stroke fixture 修正推断其已修复。
+- **Affine：** 当前远端仍保留 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 的 4 个 viewport variants × 7 个 effect combinations 诊断矩阵。用户本次仅提供 parity 像素，不含隔离测试 stage bounds，Filter/Mask/ClipPath 的首个偏离层仍未确定。
+- **本轮变更边界：** 没有可执行的本地 Go checkout；不能运行 Go 定向测试，也不能验证矩阵补丁。因此不提交猜测性的生产代码修改，不调整像素断言，不新增测试文件。CI 按用户要求完全忽略。
+- **下一步：** 先将本地 main fast-forward 到上述 HEAD，并核对 `use_test.go` 的 Pattern 宽度为 0.125；然后执行两个 Pattern 定向测试和 `TestNonCommutingAffineUseIsolatesNestedSVGEffects`，完整保留每个 variant/effect 的 bounds。若当前 HEAD 下 Stroke 用例仍失败，再按运行时矩阵/采样值定位 `contentUserTransformForTile` 或 `contextualTile`；Nested Fill 独立定位 `paintUserTransform`、`paintUserSampleTransform` 与 use context frame 的乘法顺序。
+- **状态：** 版本差异核验完成；Stroke 用户报告疑似来自未同步测试夹具，尚待当前 HEAD 复验；Nested Fill 与 Affine 仍开放；本轮生产代码修复 0 项；Go 验证未执行；SVG 协议 100% 覆盖目标持续推进。
