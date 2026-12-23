@@ -1,3 +1,10 @@
+## L2550 — Nested Pattern coordinate-space trace (2026-12-23)
+
+- Inspected the live `main` implementations of `resolvePatternDefinition`, `buildPatternTile`, `svgPattern.contextualTile`, `sampleWithBounds`, `contextualSVGPaint.colorAt`, and the nested `<use>` context-paint setup.
+- Href-derived Pattern attributes/children are resolved before tile construction. The failing outer mixed-unit Pattern uses a contextual tile; that tile stores separate mappings for Pattern-content user coordinates and tile-pixel sample coordinates. The remaining ambiguity is the coordinate basis of a nested `userSpaceOnUse` Pattern inside `objectBoundingBox` Pattern content, not simply whether href inheritance copied the child.
+- No speculative source edit made. Next: execute the four focused tests on one synchronized checkout, add a direct nested-SVG oracle and assertions for the nested Pattern's basis/tile/sample coordinates to the existing `use_test.go`, then fix the first proven divergence.
+- **Status:** investigation advanced; all three reported regressions remain **in progress / unverified**. No local Go test execution is available in this session. CI ignored.
+
 ## L2549 — Nested Use effect and contextual Pattern follow-up (2026-12-23)
 
 - Reviewed latest main source for `engine.go` context paint CTM setup, `paint.go` contextual paint sampling, and `pattern.go` href-template resolution / contextual tile selection.
