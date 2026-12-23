@@ -10189,3 +10189,43 @@ func TestSVGImageAutoSizingHonorsPresentEmptyHref(t *testing.T) {
 		}
 	}
 }
+
+
+// SVG 2 exposes image x/y/width/height as CSS geometry properties. Keep
+// these public-render checks beside the embedded-image sizing regressions;
+// SVG 1.1 must continue to source the same geometry from XML attributes only.
+func TestSVG2ImageGeometryCSSPropertiesOverrideXMLAttributes(t *testing.T) {
+	href := embeddedPNG(t)
+	render := func(version SVGVersion, imageElement string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10" viewBox="0 0 12 10">` + imageElement + `</svg>`)
+		img, err := Render(src, Options{Width: 12, Height: 10, SVGVersion: version})
+		if err != nil {
+			t.Fatalf("Render(image geometry, SVG version %v): %v", version, err)
+		}
+		return img
+	}
+	assertPixelsEqual := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		if got.Bounds() != want.Bounds() {
+			t.Fatalf("%s bounds = %v, want %v", name, got.Bounds(), want.Bounds())
+		}
+		if !bytes.Equal(got.Pix, want.Pix) {
+			t.Fatalf("%s raster differs from its equivalent XML geometry", name)
+		}
+	}
+
+	// All four CSS geometry properties must participate in the cascade and
+	// replace their corresponding XML positioning/sizing attributes.
+	assertPixelsEqual("SVG 2 inline geometry properties",
+		render(SVGVersion2, `<image x="0" y="0" width="2" height="2"
+			style="x:4px;y:3px;width:4px;height:4px" href="`+href+`"/>`),
+		render(SVGVersion2, `<image x="4" y="3" width="4" height="4" href="`+href+`"/>`))
+
+	// SVG 1.1 does not define CSS geometry properties on image. Invalid for
+	// that edition declarations must not displace the XML attributes.
+	assertPixelsEqual("SVG 1.1 image XML geometry survives CSS declarations",
+		render(SVGVersion11, `<image x="1" y="2" width="6" height="5"
+			style="x:4px;y:3px;width:4px;height:4px" href="`+href+`"/>`),
+		render(SVGVersion11, `<image x="1" y="2" width="6" height="5" href="`+href+`"/>`))
+}
