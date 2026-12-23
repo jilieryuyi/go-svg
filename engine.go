@@ -1071,6 +1071,18 @@ func foreignGlyphKerningAtSize(face foreignFontFace, left, right rune, fontSize 
 	if face == nil || !validForeignUnicodeScalar(left) || !validForeignUnicodeScalar(right) || !finiteMatrixValue(fontSize) || fontSize <= 0 {
 		return 0, errors.New("invalid sized foreignObject kerning request")
 	}
+	// The adapter itself implements foreignFontFaceAtSize so it can bridge
+	// the public sized-font API. Do not let that wrapper hide a legacy face
+	// which lacks FontFaceAtSize: its NaN sentinel is not a kerning value and
+	// must be reported as an unsupported capability, not malformed data.
+	if adapted, ok := face.(foreignFontFaceAdapter); ok {
+		if adapted.face == nil {
+			return 0, errors.New("nil public font face")
+		}
+		if _, sized := adapted.face.(FontFaceAtSize); !sized {
+			return 0, fmt.Errorf("%w: font face has no explicit-size kerning", ErrUnsupportedElement)
+		}
+	}
 	sized, ok := face.(foreignFontFaceAtSize)
 	if !ok { return 0, fmt.Errorf("%w: font face has no explicit-size kerning", ErrUnsupportedElement) }
 	value := sized.KernAtSize(left, right, fontSize)
