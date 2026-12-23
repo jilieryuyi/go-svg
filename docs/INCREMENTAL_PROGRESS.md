@@ -7832,3 +7832,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - No production renderer change; reused image_element_test.go.
 - [x] Geometry diagnosis and assertion correction committed.
 - [ ] Run focused and adjacent local Go tests; no pass claimed. CI ignored.
+
+
+## L2607 — DEV-456 vertical meet alignment sample correction (2026-12-23)
+- The nested viewport begins at global y=1 and is 4×6; viewBox 4×4 with meet paints global y=[1,5). Original sample rows {4,5} included an outside row for YMin and shifted YMax classification. Rows {3,4} yield the intended solid-band sequences: YMin blue/blue, YMid green/blue, YMax red/green.
+- Updated only the meet sample rows; slice sampling is unchanged. No production code change and no new test file.
+- [x] Geometric diagnosis and test correction committed.
+- [ ] Focused and adjacent local Go tests pending; no pass claimed. CI ignored.
