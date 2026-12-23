@@ -9491,10 +9491,18 @@ func TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses(t *testing.T) {
 		startAngle, endAngle float64
 		rotation float64
 	}{
-		{name: "wide major axis near x extrema", rx: 1e6, ry: 1e-6, startAngle: 0.0001, endAngle: 89.9999, rotation: 37},
-		{name: "wide major axis near opposite x extrema", rx: 1e6, ry: 1e-6, startAngle: 90.0001, endAngle: 179.9999, rotation: 37},
-		{name: "tall major axis near y extrema", rx: 1e-6, ry: 1e6, startAngle: 0.0001, endAngle: 89.9999, rotation: 123},
-		{name: "tall major axis near opposite y extrema", rx: 1e-6, ry: 1e6, startAngle: 90.0001, endAngle: 179.9999, rotation: 123},
+		// Keep the rotated fixtures within float64's coordinate resolution:
+		// with a 1e12 axis ratio, the minor-axis displacement after rotation
+		// is smaller than the ULP of the major-axis world coordinates, so the
+		// rounded endpoints no longer encode the analytic ellipse tangent.
+		{name: "wide major axis near x extrema", rx: 1e6, ry: 1e3, startAngle: 0.0001, endAngle: 89.9999, rotation: 37},
+		{name: "wide major axis near opposite x extrema", rx: 1e6, ry: 1e3, startAngle: 90.0001, endAngle: 179.9999, rotation: 37},
+		{name: "tall major axis near y extrema", rx: 1e3, ry: 1e6, startAngle: 0.0001, endAngle: 89.9999, rotation: 123},
+		{name: "tall major axis near opposite y extrema", rx: 1e3, ry: 1e6, startAngle: 90.0001, endAngle: 179.9999, rotation: 123},
+		// The full 1e12 ratio remains covered without rotation, where the
+		// tiny axis is not destroyed by cancellation of large world values.
+		{name: "extreme wide ratio without rotation", rx: 1e6, ry: 1e-6, startAngle: 0.0001, endAngle: 89.9999, rotation: 0},
+		{name: "extreme tall ratio without rotation", rx: 1e-6, ry: 1e6, startAngle: 0.0001, endAngle: 89.9999, rotation: 0},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
