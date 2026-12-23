@@ -36691,12 +36691,12 @@ func TestFilterNeedsSourceGraphic(t *testing.T) {
 	}{
 		{
 			name: "flood only",
-			filter: &svgNode{children: []*svgNode{{name: "feFlood"}}},
+			filter: &svgNode{name: "filter", children: []*svgNode{{name: "feFlood"}}},
 			want: false,
 		},
 		{
 			name: "image followed by source graphic",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "feImage"},
 				{name: "feOffset", attrs: map[string]string{"in": "SourceGraphic"}},
 			}},
@@ -36704,7 +36704,7 @@ func TestFilterNeedsSourceGraphic(t *testing.T) {
 		},
 		{
 			name: "secondary input references source graphic",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "feFlood"},
 				{name: "feBlend", attrs: map[string]string{"in": "result", "in2": "SourceGraphic"}},
 			}},
@@ -36712,7 +36712,7 @@ func TestFilterNeedsSourceGraphic(t *testing.T) {
 		},
 		{
 			name: "merge node references source alpha",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "feFlood"},
 				{name: "feMerge", children: []*svgNode{
 					{name: "feMergeNode", attrs: map[string]string{"in": "SourceAlpha"}},
@@ -36722,12 +36722,12 @@ func TestFilterNeedsSourceGraphic(t *testing.T) {
 		},
 		{
 			name: "first primitive consumes current input",
-			filter: &svgNode{children: []*svgNode{{name: "feGaussianBlur"}}},
+			filter: &svgNode{name: "filter", children: []*svgNode{{name: "feGaussianBlur"}}},
 			want: true,
 		},
 		{
 			name: "descriptive children only",
-			filter: &svgNode{children: []*svgNode{{name: "title"}, {name: "desc"}}},
+			filter: &svgNode{name: "filter", children: []*svgNode{{name: "title"}, {name: "desc"}}},
 			want: true,
 		},
 	}
