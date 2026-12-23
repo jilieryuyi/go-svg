@@ -706,8 +706,15 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, fontSize, rootFontSize)
 	y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, fontSize, rootFontSize)
 	rawWidth, rawHeight := svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height")
-	widthAuto := svgImageDimensionIsAuto(rawWidth) || svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize)
-	heightAuto := svgImageDimensionIsAuto(rawHeight) || svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize)
+	// SVG image width/height are non-negative geometry dimensions. Reject a
+	// negative used value before inspecting href: resource decoding must not
+	// mask a geometry error or perform unnecessary work for an invalid image.
+	if svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize) ||
+		svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize) {
+		return errors.New("negative SVG image dimensions")
+	}
+	widthAuto := svgImageDimensionIsAuto(rawWidth)
+	heightAuto := svgImageDimensionIsAuto(rawHeight)
 	w := svgViewportLength(rawWidth, 0, viewportWidth, fontSize, rootFontSize)
 	h := svgViewportLength(rawHeight, 0, viewportHeight, fontSize, rootFontSize)
 	if widthAuto { w = 0 }
