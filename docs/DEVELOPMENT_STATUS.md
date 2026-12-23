@@ -2936,3 +2936,5 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - `filter.go` 中 `compositeFilterSurfacesLinearRGB` 改为 float64 连续完成输入转换、operator/arithmetic 运算和输出转换，仅最终写入目标像素时量化。零 alpha RGB 不做 premultiply；非 arithmetic operator 仍限制 RGB≤alpha。
 - 代码提交：`54b3361`。
 - 本地测试未运行；待目标测试和所有 feComposite operator 的颜色空间回归。进度：根因 100%；代码 100%；测试 0%；整体 50%。CI 忽略。
+
+- 补充边界保持：非 arithmetic operator 的线性 RGB 与 alpha 在最终编码前继续执行 [0,1] 限幅及 premultiplied RGB≤alpha 约束，避免取消中间量化时改变 lighter 等 operator 的饱和语义。追加代码提交：`59af407`。
