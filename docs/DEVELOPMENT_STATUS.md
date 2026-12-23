@@ -3411,3 +3411,16 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **验证：** 未在 GitHub 操作环境执行 Go 测试；目标用例及 sized-font / legacy-font 相关回归待本地执行。CI 忽略。
 - **状态：** 根因分析 100%；生产修复 100%；本地验证 0%。
 - **下一步：** 运行目标测试，并回归 sized Glyph、kerning、metrics、x-height 的能力缺失错误一致性，以及实现 sized 接口但返回非法 kerning 值时仍能正确报数据错误。
+
+
+
+## DEV-511 — 修正 foreignObject 强制换行测试的断言层级（2026-12-24）
+
+- **失败用例：** `TestForeignObjectBreakElementCreatesForcedLineBreaks`。
+- **现象：** 测试从 foreign-root 容器的 `box.lines` 读取三条文本行，实际该容器只包含一个 XHTML `div` 子块，因此父容器自身保留一个空行；真正的行盒位于 `box.children[0].lines`。
+- **根因：** 测试忽略了当前布局树的块级盒模型：块级 XHTML 子元素独立布局并持有自己的行盒，父级只通过 child box 及 paint item 管理其位置和绘制顺序。原断言检查错了布局层级，并非 `<br>` 未产生换行。
+- **修正：** 两个子用例现在先确认唯一 XHTML div 子盒，再检查该子盒的行序列。嵌套/尾随 break 仍断言 `A`、`B`、空尾行及首行 32px 高度；display:none 子用例检查合并后的 `AB`。非空 br 拒绝用例保持不变。
+- **代码提交：** `41dbe7b57afaccafa173d783b2a92245efdd7c5d`。
+- **验证：** 尚未在本环境运行 Go 测试；目标用例及相邻 forced-break 测试待本地执行。CI 忽略。
+- **状态：** 根因分析 100%；测试断言修正 100%；本地验证 0%。
+- **下一步：** 运行目标测试和 leading/consecutive empty lines、br 自身 line-height、嵌套 inline break 回归。
