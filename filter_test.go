@@ -64088,7 +64088,7 @@ func TestConvolvePrimitiveUnitMatrixMapsObjectBoundingBox(t *testing.T) {
 	unitX, unitY := 0.25, 0.5
 	stepX := matrix{a: got.a * unitX, b: got.b * unitX}
 	stepY := matrix{a: got.c * unitY, b: got.d * unitY}
-	if stepX.a != 3 || stepX.b != 0 || stepY.a != 0 || stepY.d != 3.5 {
+	if stepX.a != 3 || stepX.b != 0 || stepY.a != 0 || stepY.b != 3.5 {
 		t.Fatalf("objectBoundingBox kernel steps = X:%+v Y:%+v, want X=(3,0), Y=(0,3.5)", stepX, stepY)
 	}
 }
