@@ -4024,3 +4024,17 @@ CI is fully ignored and is not a validation gate.
 - **完成度：** 失败场景/像素契约 100%；无 host ClipPath 对照 100%；生产根因定位 35%；生产修复 0%；测试执行待用户运行；本任务整体 25%。
 - **唯一聚焦命令：** `go test -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v .`
 - **CI：** 完全忽略，不查询、不等待、不使用其结果。
+
+### DEV-338：userSpaceOnUse Pattern 非零 tile 原点的内容坐标映射
+
+- **状态：** 生产修复已提交；用户提供的聚焦测试待运行确认。
+- **触发用例：** `TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport`（既有 `pattern_test.go`）。
+- **失败现象：** 根视口 Pattern 的百分比 x=25% 应将 tile 放在 user-space x=10；tile 在非零原点时内容像素未出现在预期位置。相同定义还需在 nested viewBox 中按活动 viewport 解析 x/y/width/height。
+- **根因：** `contentTransformForTile` 在 `patternUnits=userSpaceOnUse` 且 `patternContentUnits=userSpaceOnUse` 时，已将内容坐标映射到 tile 像素格，却又在 raster pixel mapping 中减去 Pattern 的 x/y。tile placement 已由采样阶段 `contentUserTransformForTile` 映射回引用用户坐标，重复减去 x/y 会将 tile-local 内容推到负像素区域，导致 tile 透明。
+- **修复：** 对 userSpaceOnUse/userSpaceOnUse 组合，tile 内容栅格原点保持为 (0,0)，不再在像素映射中重复减去 Pattern x/y；其他单位组合保留原有映射。Pattern tile 的 x/y placement 仍在采样/回映射阶段处理。
+- **范围约束：** 只改 Pattern 内容坐标到 tile 像素坐标的平移；不改变活动 viewport 百分比解析、Pattern 周期、patternTransform 或 objectBoundingBox 分支。
+- **提交：** `922b6d9495ef24a27c38f1acf99c1ad40c497b69`。
+- **测试组织：** 复用既有 `pattern_test.go`，不新增测试文件。
+- **验收命令：** `go test -run '^TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport$' -count=1 -timeout=60s -v .`。
+- **完成度：** 失败场景定位 100%；生产修复 100%；聚焦测试执行待用户确认；本任务代码阶段 75%。
+- **CI：** 完全忽略，不查询、不等待、不使用其结果。
