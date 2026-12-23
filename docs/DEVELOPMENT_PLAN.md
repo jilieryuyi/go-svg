@@ -3964,3 +3964,15 @@ CI is fully ignored and is not a validation gate.
 - **Acceptance:** `go test . -run '^TestUserSpacePatternPercentagesRenderAgainstRootViewBox$' -count=1 -timeout=60s -v`.
 - **Next:** After the focused test passes, continue with related Pattern percentage tests involving nested SVG viewports and non-zero viewBox origins; then return to the outstanding nested `<use>` viewport/transform failures.
 - **CI:** Ignore all CI results; do not use CI status as a development gate.
+
+
+## DEV-334 — Keep userSpaceOnUse clipPath in the <use> host coordinate system
+
+- **Trigger:** `TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip` expects a referenced SVG's visible yMax-slice overflow at device pixels (26,1) and (26,3) to remain visible inside the host <use> clipPath, but both pixels are clipped.
+- **Root cause:** In `renderNode`'s userSpaceOnUse clipPath setup, the renderer appended the host <use> element's supplemental x/y placement to `clipBase`. That placement belongs to the referenced instance; it must not translate the host's own clip geometry, which is already expressed in the host's current user coordinate system.
+- **Change:** Remove the extra use x/y composition from the userSpaceOnUse clipPath base. Preserve the host transform list and the normal <use> placement in the referenced-instance rendering path.
+- **Implementation:** Updated the userSpaceOnUse clipPath branch in `engine.go`; no new test file.
+- **Progress:** Root-cause diagnosis 100%; implementation committed when the code update succeeds; focused runtime validation pending; overall 75%.
+- **Acceptance:** `go test . -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v`.
+- **Regression follow-up:** If the focused case passes, run `go test . -run '^TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath$' -count=1 -timeout=60s -v` to verify the related centered-slice overflow case, then `TestUseReferencedSVGYMaxSliceOverflowUnderTransformedAncestor`.
+- **CI:** Ignore all CI results; do not use CI status as a development gate.
