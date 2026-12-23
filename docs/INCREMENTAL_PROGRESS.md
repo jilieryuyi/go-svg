@@ -7734,3 +7734,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [x] Correct the coverage assertion to use alpha only.
 - [ ] Run the focused test and adjacent fractional clip / nested viewport regressions.
 - Validation not run in this environment; no pass claimed. CI ignored.
+
+
+## L2596 — Correct nested clip intersection boundary sample (2026-12-23)
+- Investigated `TestDrawSVGImageAlignmentGridNestedClipIntersectionMatchesSingleClip`: the reported pixel (8,4) had alpha 128.
+- The group's `translate(1 1) scale(1.5 1)` transforms the objectBoundingBox inner clip's right edge to x=8.5. Pixel (8,4) spans x=[8,9), so it straddles that edge and should be partially covered, not transparent.
+- Moved the exterior transparency sample to (8,1) and added an explicit partial-alpha assertion for (8,4). Kept the nested-vs-single full pixel equality check and all other assertions. No production code changed; no new test file.
+- [x] Derive transformed clip intersection boundary.
+- [x] Separate partial-edge and fully exterior assertions.
+- [ ] Run the focused test and reversed clip-unit / ellipse intersection regressions.
+- Validation not run in this environment; no pass claimed. CI ignored.
