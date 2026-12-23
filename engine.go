@@ -14094,22 +14094,41 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				// paint-server frame instead of rebasing it to this nested use.
 				useContext.contextFillBounds, useContext.contextFillTransform, useContext.contextFillUserTransform = s.fillPaintBounds, s.fillPaintTransform, s.fillPaintUserTransform
 			} else {
-				contextUserSpaceTransform := useMatrix
+				contextUserSpaceTransform := contextFrameTransform
 				if target.name == "symbol" || target.name == "svg" {
-					// A referenced SVG viewport (including a symbol promoted to
-					// one) establishes the user coordinate system for its content.
-					// Context paints using userSpaceOnUse must follow that viewport
-					// mapping as well as the outer use placement.
-					contextUserSpaceTransform = contextFrameTransform
+					// nodeTransformWithContext resolves the element's transform
+					// property, but the nested viewport's x/y and viewBox mapping
+					// are applied separately by renderNode. Compose that mapping
+					// here too: userSpaceOnUse context paints sample in the active
+					// referenced viewport, not in the pre-viewBox frame.
+					physicalWidth, physicalHeight := nestedSVGViewportSizeInParent(instance,
+						parentViewportWidth, parentViewportHeight, s.fontSize,
+						rootComputedFontSizeWithBudget(n, budget), s.xHeight)
+					var mapErr error
+					contextUserSpaceTransform, _, mapErr = nestedSVGViewportMatrixWithParentOrigin(instance,
+						contextFrameTransform, physicalWidth, physicalHeight,
+						parentViewportWidth, parentViewportHeight, s.fontSize,
+						rootComputedFontSizeWithBudget(n, budget),
+						svgViewportOriginX(budget), svgViewportOriginY(budget), s.xHeight)
+					if mapErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, mapErr) }
 				}
 				useContext.contextFillBounds, useContext.contextFillTransform, useContext.contextFillUserTransform = contextBounds, contextFrameTransform, contextUserSpaceTransform
 			}
 			if s.strokePaintContext {
 				useContext.contextStrokeBounds, useContext.contextStrokeTransform, useContext.contextStrokeUserTransform = s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform
 			} else {
-				contextUserSpaceTransform := useMatrix
+				contextUserSpaceTransform := contextFrameTransform
 				if target.name == "symbol" || target.name == "svg" {
-					contextUserSpaceTransform = contextFrameTransform
+					physicalWidth, physicalHeight := nestedSVGViewportSizeInParent(instance,
+						parentViewportWidth, parentViewportHeight, s.fontSize,
+						rootComputedFontSizeWithBudget(n, budget), s.xHeight)
+					var mapErr error
+					contextUserSpaceTransform, _, mapErr = nestedSVGViewportMatrixWithParentOrigin(instance,
+						contextFrameTransform, physicalWidth, physicalHeight,
+						parentViewportWidth, parentViewportHeight, s.fontSize,
+						rootComputedFontSizeWithBudget(n, budget),
+						svgViewportOriginX(budget), svgViewportOriginY(budget), s.xHeight)
+					if mapErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, mapErr) }
 				}
 				useContext.contextStrokeBounds, useContext.contextStrokeTransform, useContext.contextStrokeUserTransform = contextBounds, contextFrameTransform, contextUserSpaceTransform
 			}
