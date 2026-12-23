@@ -1753,3 +1753,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Status: **source correction committed; Go compilation pending**.
 - Replaced the compact anonymous-struct slice range in the Use Gradient regression with two explicit pixel assertions, addressing the parser error reported at `use_test.go:3509`.
 - Test-only change; no production logic changed. Full `go test ./... -count=1 -v -timeout 300s` must still be run in a Go-capable checkout to verify compilation and reveal subsequent failures.
+
+
+## DEV-072 update — 2026-12-23
+- Fixed an inheritance gap in the contextual Pattern nested-Use path. The use instance's inherited paint-user CTM now starts from the incoming paint CTM composed with the use element's supplemental x/y placement. The referenced root transform and SVG viewport mapping remain advanced once by renderNodeContent.
+- Context-paint snapshots continue using the fully advanced context matrix; geometry CTM and ordinary non-contextual rendering are unchanged.
+- Commit: `3decc19e25adef1d6451b73d179c968e8b5f43d4` (`engine.go`). No new test file was added; existing regression remains grouped in `use_test.go`.
+- Validation: static source review only. Go compile, focused tests, full suite, and vet are unverified in this environment. CI is ignored completely.
+- Remaining: href-derived mixed-unit nested Pattern sample phase and non-commuting Filter/Mask/ClipPath parity remain open; do not mark any of the three reported test groups as passing.
