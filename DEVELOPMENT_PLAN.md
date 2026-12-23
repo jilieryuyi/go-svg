@@ -1193,3 +1193,19 @@
 - [ ] 在本地工作树执行目标测试。
 - [ ] 执行相邻 S/T 命令连续/切换曲线族及 Marker 自动方向回归。
 - 状态：规范规则核查 100%；测试夹具根因定位 100%；显式路径修正 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。本轮未执行 Go 测试；CI 按用户要求忽略。
+
+
+### DEV-449 修复转义 var() 函数名在 SVG 几何属性校验阶段被提前丢弃（2026-12-23）
+
+- 用户反馈：`TestCustomPropertyFallbackDependencyCyclesAndEscapedVarTokens/escaped_var_function_identifier_resolves` 在像素 (4,4) 与预期图像不一致；两个循环依赖子用例通过。
+- 根因：`cssVarFunctionTokenAt` 已通过 CSS 标识符解码支持 `v\\61 r(...)`，但 `validSVGGeometryLengthValue` 在级联前仅用 `strings.HasPrefix(value, "var(")` 判断是否延迟校验。转义函数名无法匹配该前缀，导致 `rx/ry` 声明在进入 computed-value-time 变量替换前就被当作非法长度丢弃。
+- 修改：新增 `cssValueContainsVarFunction`，复用 `cssVarFunctionTokenAt` 识别普通及转义 var() 函数 token；扫描时忽略字符串和注释，并按 CSS 转义序列推进，避免把字符串内容、注释内容或标识符后缀误识别为 var()。将几何长度声明的延迟校验入口改为调用该 token 检测器。既有负值/单位/范围校验保持不变。
+- 仅修改 `engine.go`，没有新增测试文件；原始失败测试已覆盖该 escaped function identifier 场景。
+- [x] 获取并核对完整失败测试及三个通过/失败子用例。
+- [x] 核对 `cssVarFunctionTokenAt` 对 `v\\61 r` 的转义解码能力。
+- [x] 定位 `validSVGGeometryLengthValue` 的字面前缀检查导致提前丢弃。
+- [x] 增加 token-aware var() 函数检测，并接入几何属性声明校验。
+- [x] 复查提交后的转义扫描器源码，确认 Go rune literal 与 CSS CR/LF 转义字面量正确。
+- [ ] 在本地工作树执行原始目标测试。
+- [ ] 执行 geometry var()、转义标识符、注释/字符串边界及负值级联回归。
+- 状态：根因定位 100%；代码修复 100%；远端源码复核 100%；本地 Go 测试 0%；相邻回归 0%；整体 65%。本轮未执行 Go 测试，不标记通过。CI 按用户要求忽略。
