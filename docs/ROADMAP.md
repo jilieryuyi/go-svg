@@ -3779,3 +3779,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] Revisit context-fill Pattern viewport mapping from its sampling matrix and paint-server coordinate frame; previous transform correction remains unverified and reported pixel pattern is still inverted/offset.
 - [ ] Run all three focused tests and the Use/Filter/Pattern suites on current main.
 - Status: feImage cycle correction committed; group compositing and context-paint remain open. No Go tests executed; CI ignored.
+
+
+## DEV-281 — Reconcile repeated Use/feImage failures against current main (2026-12-23)
+
+- [x] Re-open the three reported test cases and current rendering implementations on main.
+- [x] Confirm the percentage override path is present in both analytical Use bounds and raster Use instance construction: XML width/height are resolved against the parent viewport and applied to the promoted symbol/svg instance.
+- [x] Confirm current filter implementation no longer contains the reported fatal error text `cyclic SVG feImage reference`; a repeated `feImage:<id>` edge allocates a transparent primitive surface and unwinds via the reference-stack helper.
+- [ ] Obtain the failing runner's exact `git rev-parse HEAD` and compare it with current main commit `f9dd9b7ba6301febdc02056013eb079d065955ab`.
+- [ ] Re-run the three focused tests on that exact checkout before changing percentage sizing or cycle handling again.
+- [ ] Isolate why the first red symbol child is absent from the masked/opacity intermediate before modifying source-over compositing.
+- Status: source/log mismatch strongly suspected for the cycle and percentage reports; group-compositing remains a separate unresolved rendering issue. No Go tests executed in this session. CI ignored.
