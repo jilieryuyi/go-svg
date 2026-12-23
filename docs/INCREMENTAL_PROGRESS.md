@@ -6598,3 +6598,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - This report is inconsistent with the current remote source. No duplicate code change was made; local checkout/module path must be reconciled first.
 - Suggested local checks: `git fetch origin && git switch main && git pull --ff-only origin main`; then inspect `git rev-parse HEAD`, `git status --short`, the first 12 lines of `pattern.go`, and current working directory.
 - No local Go tests run; CI ignored.
+
+## L2581 — Reassess the latest 2,144 failing-test report (2026-12-23)
+
+- User reports 2,144 failures; the three named failures remain the href-derived nested context-fill Pattern, nested Use + PatternTransform composition, and non-commuting affine Use with Filter/Mask/ClipPath.
+- Re-read the current pattern.go path (contentTransformForTile, contentUserTransformForTile, contextualTile, sampleWithBounds), paint.go contextual paint dispatch, and engine.go fill sampling/nested Use context construction. The implementation carries two coordinate mappings, but the observed blue-gap and missing-red-stripe pixels disprove runtime acceptance of the current mapping.
+- The affine Use test's direct branch paints red while the corresponding Use region is transparent. The existing isolation test already prints 4 viewport variants × 7 effect combinations and per-stage bounds; the latest truncated full-suite excerpt omits those lines.
+- No speculative production edit was made. Do not alter test expectations, merge the two Pattern cases into a guessed offset fix, or reorder Filter/Mask/ClipPath transforms without the first-divergence evidence. Existing tests remain grouped in use_test.go.
+- Required commands:
+  - go test . -run '^(TestUseContextFillPatternResolvesHrefDerivedNestedPattern|TestNestedUseContextFillPatternComposesPatternAndUseTransforms)$' -count=1 -v -timeout 2m
+  - go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m
+- This environment cannot clone the repository (network DNS unavailable) and has no local checkout; focused/full Go tests were not run. CI is ignored.
+- **Status:** Pattern coordinate regression remains open; affine first divergent effect remains unknown; SVG 1.1 protocol coverage continues.
