@@ -1910,3 +1910,15 @@
 - [ ] 执行两个 source identity 测试及 foreignObject paint-order 回归。
 - 状态：根因分析 100%；测试修正 100%；当前环境未执行 Go 测试，验证 0%。CI 结果忽略；生产解析器和布局实现未修改。
 - 后续：继续验证 paint item 对 inline、block、nested SVG、背景绘制和 mixed content 的源顺序保持。
+
+
+### DEV-518：修正 foreignObject 初始行高的字体相对缩放（2026-12-24）
+
+- 失败用例：`TestForeignObjectLayoutResolvesFontRelativeBoxLengths`，字体从 20px 增至 30px 后，行高仍为 24px，盒高得到 84px 而不是 96px。
+- 根因：直接传入的继承指标未提供 `lineHeightScale`，零值被当作绝对行高，未能表达默认/隐式行高应随字体大小缩放。
+- 修正：布局入口在没有显式继承 CSS `line-height` 且比例未提供时，从初始 `lineHeight/fontSize` 推导比例；显式 CSS 长度仍由 `foreignNodeMetrics` 置零比例并保持绝对值。
+- [x] 明确区分隐式初始行高与显式绝对长度。
+- [x] 修正布局指标归一化，并在现有同模块测试中补充显式 24px 行高不缩放的回归断言。
+- [ ] 执行目标用例及 foreignObject 字体/行高回归。
+- 状态：根因分析 100%；实现与回归断言 100%；本环境未执行 Go 测试，验证 0%。CI 结果忽略。
+- 后续：继续检查字体相对单位、行高继承、字体 fallback x-height 与盒模型长度的交互。

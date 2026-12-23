@@ -3506,3 +3506,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Scope:** tests and progress documents only; production code unchanged; no new test file.
 - **Verification:** focused Go tests not run in this environment; local verification 0%. CI ignored.
 - **Progress:** diagnosis 100%; test correction 100%; execution pending.
+
+
+## DEV-518 — foreignObject font-relative line-height (2026-12-24)
+
+- **Failure:** font-size 1.5em increased from 20px to 30px, but an unset inherited line-height scale kept line-height at 24px and yielded height 84px rather than 96px.
+- **Fix:** infer the implicit initial line-height scale from the supplied line-height/font-size pair when no CSS line-height declaration is inherited. Explicit CSS length line-height remains absolute.
+- **Regression:** extended `TestForeignObjectLayoutResolvesFontRelativeBoxLengths` to check both implicit scaling and explicit 24px preservation. No new test file.
+- **Verification:** Go tests not run in this environment; local verification 0%. CI ignored.
+- **Progress:** diagnosis 100%; implementation 100%; execution pending.

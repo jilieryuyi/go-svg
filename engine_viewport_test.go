@@ -9657,6 +9657,21 @@ func TestForeignObjectLayoutResolvesFontRelativeBoxLengths(t *testing.T) {
 	if math.Abs(div.height-96)>1e-9 {
 		t.Fatalf("box height=%v, want 36px line plus 2em vertical padding (60px)",div.height)
 	}
+
+	// An explicit inherited CSS length remains absolute when descendants
+	// change font-size; only the implicit initial line-height scales.
+	absoluteRoot := &foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",style:map[string]string{"line-height":"24px"},children:[]*foreignLayoutNode{
+		{kind:foreignLayoutBlock,tag:"div",style:map[string]string{
+			"font-size":"1.5em","width":"2ex","padding":"1em",
+		}},
+	}}
+	absoluteBox,err:=layoutForeignObjectWithMetrics(absoluteRoot,200,100,foreignLayoutMetrics{
+		fontSize:20,lineHeight:24,whiteSpace:"normal",
+	})
+	if err!=nil {t.Fatalf("layout absolute inherited line-height: %v",err)}
+	if got:=absoluteBox.children[0].height;math.Abs(got-84)>1e-9 {
+		t.Fatalf("box height with inherited 24px line-height=%v, want 24px line plus 2em vertical padding (60px)",got)
+	}
 }
 
 type mappedForeignLayoutFontProvider map[string]FontFace

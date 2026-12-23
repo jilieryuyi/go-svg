@@ -2121,6 +2121,18 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 	}
 	if !finiteMatrixValue(inherited.rootFontSize) || inherited.rootFontSize <= 0 { inherited.rootFontSize = inherited.fontSize }
 	inherited.style=cloneForeignTextStyle(inherited.style)
+	// Callers may provide inherited font and line-height metrics directly,
+	// without a separately computed unitless line-height. In that case the
+	// initial line-height is normal/relative and must scale with font-size.
+	// An explicit CSS length is kept absolute by foreignNodeMetrics, which
+	// sets lineHeightScale to zero after resolving that declaration.
+	if inherited.lineHeightScale == 0 && strings.TrimSpace(inherited.style["line-height"]) == "" {
+		scale := inherited.lineHeight / inherited.fontSize
+		if !finiteMatrixValue(scale) || scale <= 0 || scale > maxForeignObjectLayoutExtent {
+			return nil, errors.New("invalid inherited foreignObject line-height scale")
+		}
+		inherited.lineHeightScale = scale
+	}
 	lineCount:=0
 	paintItemCount:=0
 	runCount:=0

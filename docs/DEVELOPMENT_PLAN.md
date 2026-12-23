@@ -5339,3 +5339,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run both source-identity tests and foreignObject paint-order regressions.
 - **Status:** diagnosis 100%; test correction 100%; Go execution unavailable here (verification 0%). CI ignored.
 - **Next:** verify source order across inline, block, nested SVG, background painting, and mixed content.
+
+
+## DEV-518 — Scale implicit foreignObject line-height with font-size (2026-12-24)
+
+- **Failure:** `TestForeignObjectLayoutResolvesFontRelativeBoxLengths` produced an 84px box instead of 96px because a 24px inherited line-height did not scale when font-size increased from 20px to 30px.
+- **Root cause:** directly supplied inherited metrics omitted `lineHeightScale`; its zero value was treated as an absolute line-height rather than an unspecified implicit initial ratio.
+- **Change:** when no inherited CSS `line-height` declaration is present and the scale is unset, derive the initial ratio from `lineHeight/fontSize`. Explicit CSS lengths continue to set a zero scale and remain absolute.
+- [x] Separate implicit initial line-height from explicit absolute lengths.
+- [x] Normalize inherited metrics and add an explicit 24px line-height regression assertion in the existing test file.
+- [ ] Run focused font-relative box and foreignObject line-height regressions.
+- **Status:** diagnosis 100%; implementation and regression assertion 100%; Go tests not run here (verification 0%). CI ignored.
+- **Next:** audit font-relative units, line-height inheritance, fallback x-height, and box-model interactions.
