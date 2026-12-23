@@ -1601,3 +1601,15 @@
 - [ ] 验证真正超出 float64 范围的反射控制点仍被拒绝。
 - 状态：测试预期修正已提交；本地 Go 测试执行 0%；相邻回归 0%。不宣称通过；CI 忽略。
 - 下一步：增加或检查反射控制点实际溢出场景，并审查相对坐标累加的有限性检查。
+
+### DEV-491 修复容器 opacity 计算值在显式继承时丢失（2026-12-24）
+
+- 失败用例：`TestExplicitOpacityInheritanceAcrossGroups` 中显式继承父组透明度的矩形和嵌套组均得到 alpha 128，预期 alpha 64。
+- 根因：`renderNodeContent` 将容器计算样式复制到 `childStyle` 后，对 g/svg/a/switch 无条件执行 `childStyle.opacity = 1`。这虽然没有影响未声明 opacity 的普通子节点（`styleForWithBudget` 会按非继承属性重置为初始值），却破坏了子节点显式 `opacity: inherit` 所需的父计算值。
+- 修复：移除该无条件重置，向子节点保留容器的计算 opacity。普通子节点仍由 `styleForWithBudget` 默认计算为 1；只有显式 inherit 才读取父值。组透明度仍在独立图层合成时应用。
+- [x] 修复容器子样式传递，保留显式继承所需的计算值。
+- [ ] 执行 `TestExplicitOpacityInheritanceAcrossGroups`。
+- [ ] 回归 `TestOpacityDoesNotBecomeInheritedForUnspecifiedChildren`，确认 opacity 仍非默认继承属性。
+- [ ] 回归 use/a/svg/switch 组透明度、重叠子元素合成和根元素 opacity。
+- 状态：生产修复已提交；本地 Go 测试执行 0%；回归 0%。不宣称通过；CI 忽略。
+- 下一步：验证显式 inherit 与普通未声明 opacity 的差异，并检查组/引用实例合成边界。
