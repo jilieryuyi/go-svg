@@ -7944,7 +7944,7 @@ func cssValueContainsVarFunction(raw string) bool {
 	for i := 0; i < len(raw); {
 		ch := raw[i]
 		if quote != 0 {
-			if ch == '\\\\' && i+1 < len(raw) {
+			if ch == '\\' && i+1 < len(raw) {
 				i += 2
 				continue
 			}
@@ -7966,7 +7966,7 @@ func cssValueContainsVarFunction(raw string) bool {
 		if _, ok := cssVarFunctionTokenAt(raw, i); ok {
 			return true
 		}
-		if ch == '\\\\' {
+		if ch == '\\' {
 			// Skip a non-function escape as one CSS escape sequence so that
 			// escaped punctuation cannot be mistaken for a token boundary.
 			i++
