@@ -64340,7 +64340,7 @@ func TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes(t *testing.T)
 		t.Run(tc.mode, func(t *testing.T) {
 			dst := image.NewRGBA(bounds)
 			convolveMatrixRGBAWithUnitLength(dst, src, []float64{1, 0, 0}, 3, 1,
-				1, 0, 0, 0, tc.mode, false,
+				1, 0, 1, 0, tc.mode, false,
 				matrix{a: 1.5}, matrix{a: 0, d: 1})
 			got := dst.RGBAAt(-1, 0)
 			if got.R != tc.want {
