@@ -49464,7 +49464,7 @@ func TestCompositeSVGFilterRasterSurfaceScaledAndTranslatedMapping(t *testing.T)
 	got := image.NewRGBA(deviceBounds)
 	scratch := image.NewRGBA(deviceBounds)
 	clip := func(x, y float64) bool { return x < 13.5 && y >= 20.5 }
-	if err := compositeSVGFilterRasterSurface(got, raster, scratch, context, filterRegion, floatBoundsFromRect(filterRegion), 1, clip, false); err != nil {
+	if err := compositeSVGFilterRasterSurface(got, raster, scratch, context, filterRegion, floatBoundsFromRect(context.rasterBounds()), 1, clip, false); err != nil {
 		t.Fatal(err)
 	}
 	if got.RGBAAt(10, 20).A == 0 {
