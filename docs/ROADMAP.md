@@ -4709,3 +4709,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 测试提交：`9a95b35f9f81e28914a657c8a079165f326db286`，直接提交 main；复用 `clip_test.go`，未新增测试文件，也未修改渲染器。
 - 验证状态：当前环境未执行 Go 测试；目标测试需重跑确认，不能标记通过。按项目约定忽略 CI 结果。
 - 后续验收：运行目标测试，确认红色循环目标不绘制，同时黄色 matrixClip 及其他独立变换 ClipPath 正常显示；再回归纯循环 ClipPath、双资源循环和非循环变换资源。
+
+### 2026-12-23（续）：混合 child/resource ClipPath 循环 fail-closed
+
+- 失败用例：`TestClipPathMixedChildAndResourceCyclesTerminate/child_clip_reaches_resource_cycle`。循环链为 A 的子几何引用 B，B 的资源级 `clip-path` 又引用正在处理的 A；原实现仍绘制绿色像素 `(0,0)`。
+- 根因：资源级 clip-path 处理发现引用已在 `clipStack` 中时，只跳过重复资源边，却保留当前 B 已栅格化的子几何轮廓。这种“仅忽略回边”的策略适用于独立资源绘制，但在 `clipGeometry` 遍历中会把混合依赖环的一部分当作有效剪切几何，导致循环链泄漏。
+- 修正：当资源级回边发生在活动的 `clipGeometry` 上下文时，直接让当前被引用几何贡献为空（`return nil`），使混合 child/resource 循环整体 fail-closed；非 clip-geometry 上下文仍沿用忽略重复资源边、保留既有轮廓的行为。
+- 代码提交：`08ba234e14087b3835d54279f5a60895523d7301`，直接提交 main；复用现有 `TestClipPathMixedChildAndResourceCyclesTerminate`，未新增测试文件。
+- 验证状态：未在当前环境实际执行 Go 测试，不能标记目标用例通过；CI 结果按项目约定忽略。
+- 后续验收：重跑两个子用例，并回归纯 child cycle、纯 resource cycle、混合多层循环及非循环嵌套 clipPath，确保 fail-closed 只作用于活动剪切几何中的循环依赖。
