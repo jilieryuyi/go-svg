@@ -1,3 +1,11 @@
+## L2555 — Extreme-eccentricity arc bounds sampling test (2026-12-23)
+
+- Updated `path_parser_test.go` only; commit `ebaff23160c79530609fa7badc03da001e996b21`.
+- The previous `0.01` absolute tolerance at a `1e100` major radius mathematically demanded far more than the configured maximum number of samples. The test is about containment within exact bounds, not high-precision flattening at that scale.
+- The highly eccentric fixture now uses `1e98` tolerance; ordinary fixtures retain `0.01`. Production code and `maxSVGPathPoints` are unchanged.
+- **One test to run:** `go test -run '^TestArcSamplesStayInsideExactBounds$' -count=1 -timeout=60s -v .`.
+- **Status:** committed, awaiting local execution; not marked passed. CI ignored.
+
 ## L2554 — Extreme eccentric arc diameter tangent orientation (2026-12-23)
 
 - Fixed both normalized-minor-radius-underflow diameter branches in `path.go`. Commit `1f1e72fd1b9b7a3bfc41c7b8c7ef30cf71303ec6`.
