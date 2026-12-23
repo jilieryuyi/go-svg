@@ -2136,6 +2136,53 @@ func TestNonCommutingAffineUseMatchesDirectNestedSVGEffects(t *testing.T) {
 
 // Verify that slice alignment and its cropped viewport region are equivalent
 // when the same nested SVG content is instantiated through symbol/use.
+
+func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
+	const allEffects = `filter="url(#f)" mask="url(#m)" clip-path="url(#c)"`
+	fixture := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24" viewBox="0 0 36 24">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="-1" y="-1" width="14" height="6"><feFlood flood-color="red"/></filter>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="12" height="4"><rect width="12" height="4" fill="white"/></mask>
+			<clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="2" width="8" height="4"/></clipPath>
+			<symbol id="fixture" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet">
+				<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">
+					<rect x="-1" y="-1" width="14" height="6" ` + allEffects + `/>
+				</svg>
+			</symbol>
+		</defs>
+		<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet" transform="rotate(17 4 2) skewX(12) translate(1 0)">
+			<rect x="-1" y="-1" width="14" height="6" ` + allEffects + `/>
+		</svg>
+		<use href="#fixture" x="15" y="3" width="8" height="6" transform="rotate(17 4 2) skewX(12) translate(1 0)"/>
+	</svg>`
+	cases := []struct { name, attrs string }{
+		{name: "filter", attrs: `filter="url(#f)"`},
+		{name: "mask", attrs: `mask="url(#m)"`},
+		{name: "clip-path", attrs: `clip-path="url(#c)"`},
+		{name: "filter-mask", attrs: `filter="url(#f)" mask="url(#m)"`},
+		{name: "filter-clip", attrs: `filter="url(#f)" clip-path="url(#c)"`},
+		{name: "mask-clip", attrs: `mask="url(#m)" clip-path="url(#c)"`},
+		{name: "all", attrs: allEffects},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := strings.ReplaceAll(fixture, allEffects, tc.attrs)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 36, 24
+			img, err := Render([]byte(src), opts)
+			if err != nil { t.Fatalf("Render(%s parity fixture): %v", tc.name, err) }
+			for y := 0; y < 14; y++ {
+				for x := 0; x < 10; x++ {
+					direct, instanced := img.RGBAAt(x+1, y+3), img.RGBAAt(x+15, y+3)
+					if direct != instanced {
+						t.Errorf("direct pixel (%d,%d) = %#v, use pixel (%d,%d) = %#v; want parity", x+1, y+3, direct, x+15, y+3, instanced)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestUseSymbolViewBoxSliceAlignmentMatchesDirectNestedSVGEffects(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 32 16">
 		<defs>
