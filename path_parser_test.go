@@ -1479,8 +1479,12 @@ func TestExactPathBoundsRejectsRelativeCoordinateOverflow(t *testing.T) {
 }
 
 func TestExactPathBoundsRejectsNonFiniteArcRotation(t *testing.T) {
- _,err:=exactPathBounds("M0 0 A10 10 1e308 0 1 20 0")
- if err==nil { t.Fatal("expected invalid arc rotation to be rejected") }
+	// 1e308 is finite and is a valid rotation after modulo-360 reduction.
+	// Use an exponent that overflows float64 to exercise non-finite input rejection.
+	_, err := exactPathBounds("M0 0 A10 10 1e309 0 1 20 0")
+	if err == nil {
+		t.Fatal("expected non-finite arc rotation to be rejected")
+	}
 }
 
 // Consolidated from path_bounds_extrema_safety_test.go
