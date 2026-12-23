@@ -879,7 +879,24 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		p.budget.notePatternContextDepthFailure()
 		return nil
 	}
-	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
+	// Raster scale is measured in pixels per Pattern coordinate unit.
+	// For objectBoundingBox tile units, one Pattern unit spans the target's
+	// user-space bounding-box dimension; retain the same pixel density as a
+	// userSpaceOnUse tile rather than rasterizing the normalized tile at only
+	// four pixels per normalized unit.
+	rasterScaleX, rasterScaleY := p.scaleX, p.scaleY
+	if p.units == "objectBoundingBox" {
+		rasterScaleX *= bounds.width()
+		rasterScaleY *= bounds.height()
+	}
+	if !finiteMatrixValue(rasterScaleX) || !finiteMatrixValue(rasterScaleY) ||
+		rasterScaleX <= 0 || rasterScaleY <= 0 {
+		p.budget.notePatternContextFailure()
+		return nil
+	}
+	rasterPattern := *p
+	rasterPattern.scaleX, rasterPattern.scaleY = rasterScaleX, rasterScaleY
+	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, rasterScaleX, rasterScaleY)
 	if !ok {
 		// Failed builds are not stable cache results: the same definition and
 		// target may be retried after a transient resource or child-render error.
@@ -894,7 +911,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		delete(cache.buildingDefinitions, p.definitionID)
 		p.budget.activeReferenceScopes--
 	}()
-	tileBounds, validTileBounds := patternContextTileBounds(p.width, p.height, p.scaleX, p.scaleY)
+	tileBounds, validTileBounds := patternContextTileBounds(p.width, p.height, rasterScaleX, rasterScaleY)
 	if !validTileBounds {
 		p.budget.notePatternContextFailure()
 		return nil
@@ -905,7 +922,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		if trimPatternXMLWhitespace(p.rawViewBox) != "" {
 			transform, valid = patternViewBoxTransform(p.rawViewBox, p.rawPreserveAspectRatio, dst.Bounds().Dx(), dst.Bounds().Dy())
 		} else {
-			transform, valid = p.contentTransformForTile(bounds, target)
+			transform, valid = rasterPattern.contentTransformForTile(bounds, target)
 		}
 		if !valid {
 			return ErrTemporaryPixelLimit
@@ -917,7 +934,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		// separate: paintUserTransform maps child user coordinates to document
 		// device coordinates, while paintUserSampleTransform converts the
 		// rasterizer's tile-pixel sample back to that same device space.
-		paintUserTransform, paintTransformValid := p.contentUserTransformForTile(bounds, target, dst.Bounds(), transform)
+		paintUserTransform, paintTransformValid := rasterPattern.contentUserTransformForTile(bounds, target, dst.Bounds(), transform)
 		if !paintTransformValid {
 			return ErrTemporaryPixelLimit
 		}
@@ -940,7 +957,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		// a nested Pattern repeat appear solid across each outer tile.
 		if trimPatternXMLWhitespace(p.rawViewBox) == "" &&
 			p.units == "userSpaceOnUse" && p.contentUnits == "objectBoundingBox" {
-			pixelToTile := matrix{a: 1 / p.scaleX, d: 1 / p.scaleY, e: p.x, f: p.y}
+			pixelToTile := matrix{a: 1 / rasterScaleX, d: 1 / rasterScaleY, e: p.x, f: p.y}
 			paintUserSampleTransform, sampleTransformErr = multiplyFiniteMatrices(paintUserTransform, pixelToTile)
 			if sampleTransformErr != nil {
 				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, sampleTransformErr)
@@ -1111,8 +1128,16 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 	if ty < 0 {
 		ty += p.height
 	}
-	px := int(math.Floor(tx * p.scaleX))
-	py := int(math.Floor(ty * p.scaleY))
+	sampleScaleX, sampleScaleY := p.scaleX, p.scaleY
+	if p.contextual && p.units == "objectBoundingBox" {
+		if !bounds.usable() {
+			return nil
+		}
+		sampleScaleX *= bounds.width()
+		sampleScaleY *= bounds.height()
+	}
+	px := int(math.Floor(tx * sampleScaleX))
+	py := int(math.Floor(ty * sampleScaleY))
 	if !image.Pt(px, py).In(tile.Bounds()) {
 		return nil
 	}
