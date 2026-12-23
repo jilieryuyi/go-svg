@@ -529,9 +529,34 @@ if nonScalingMarker {
 						}
 					}
 					if len(hostEffectAttrs) > 0 {
+						// Host effects use host user coordinates. Keep this group at
+						// the host transform and map Marker content into its child.
+						hostInverse, invertible := newAffineInverse(transform)
+						if !invertible {
+							release()
+							leaveMarkerReference()
+							return fmt.Errorf("%w: singular marker host transform", ErrUnsupportedTransform)
+						}
+						relativeMarkerMatrix, matrixErr := multiplyFiniteMatrices(hostInverse, viewWorld)
+						if matrixErr != nil {
+							release()
+							leaveMarkerReference()
+							return fmt.Errorf("%w: %v", ErrUnsupportedTransform, matrixErr)
+						}
+						markerContent := &svgNode{
+							name: "g", namespaceURI: marker.namespaceURI,
+							attrs: map[string]string{"transform": fmt.Sprintf("matrix(%s %s %s %s %s %s)",
+								strconv.FormatFloat(relativeMarkerMatrix.a, 'g', -1, 64),
+								strconv.FormatFloat(relativeMarkerMatrix.b, 'g', -1, 64),
+								strconv.FormatFloat(relativeMarkerMatrix.c, 'g', -1, 64),
+								strconv.FormatFloat(relativeMarkerMatrix.d, 'g', -1, 64),
+								strconv.FormatFloat(relativeMarkerMatrix.e, 'g', -1, 64),
+								strconv.FormatFloat(relativeMarkerMatrix.f, 'g', -1, 64))},
+							children: []*svgNode{effectGroup},
+						}
 						effectGroup = &svgNode{
 							name: "g", namespaceURI: node.namespaceURI,
-							attrs: hostEffectAttrs, children: []*svgNode{effectGroup},
+							attrs: hostEffectAttrs, children: []*svgNode{markerContent},
 						}
 					}
 					// Filter userSpaceOnUse percentages are relative to the
