@@ -5069,3 +5069,6 @@ CI is fully ignored and is not a validation gate.
 - Static diff review pending final commit verification. Local Go test execution is unavailable in this session; no test is marked passed. CI outcomes remain ignored.
 - **Progress:** failure analysis 100%; implementation 100%; static review 80%; local focused test execution 0%; increment overall 65%.
 - **Next:** verify this resolver against the full visibility matrix, especially `revert`/`revert-layer`, custom properties, and inline-important versus stylesheet-important precedence; ensure invalid computed values resolve to initial auto rather than the UA default.
+
+
+- Follow-up static review: preserved the existing `revert` and `revert-layer` behavior explicitly in the image fallback path. These rollback keywords must not be mistaken for a valid author value or cause a presentation hint to be resurrected; they expose the modeled image UA default. Follow-up commit: `06ce66984516f83e208491eaab75f55e8f9661bf`.
