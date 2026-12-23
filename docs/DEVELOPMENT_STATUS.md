@@ -2816,3 +2816,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 生产代码提交：`53b2594978627c79410c255e62659f598bc8fbc0`；计划提交：`140e27c89c91577a0a815c39f128a2922af6eafc`。
 - 静态源码检查完成；Go 定向测试、相关回归和全量测试未执行，不声称通过。
 - 完成度：根因定位 100%；代码修改 100%；测试执行 0%；回归 0%；整体 60%。
+
+
+## 2026-12-23 — DEV-381 ClipPath use 引用预检
+
+- 新失败用例表明，尽管 renderNode 的 bounds 预检和 mask 构建阶段都包含直接引用检查，特定渲染路径仍可能在进入该分支前走 fallback，导致间接引用未报错。
+- 增加 renderTreeWithBudget 文档树预检：收集 ID 后遍历元素的 computed `clip-path` 引用，只对实际被引用的 clipPath 检查直接 `use` 子节点；非法引用返回 `ErrUnsupportedElement`。
+- display:none 的 use 子节点继续豁免；未被引用的无效 clipPath 不会单独使文档失败。
+- 修改文件：`engine.go`；测试仍复用 `clip_test.go`。
+- 生产代码提交：`94e8944423f1ca6d50ca53516426e6126444d6fc`；计划提交：`1140a88ba4506817bb96d801df430201854e1583`。
+- 当前只有静态源码检查，Go 定向测试、回归和全量测试均未执行；不能声称通过。
+- 完成度：根因路径分析 100%；预检实现 100%；测试执行 0%；回归 0%；整体 60%。
