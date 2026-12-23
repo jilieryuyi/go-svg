@@ -3347,3 +3347,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 当前环境未运行 Go 测试，不宣称通过；CI 忽略。
 - **状态：** 几何及裁剪推导 100%；断言修正 100%；本地验证 0%；本增量约 70%，待目标及相邻测试验证。
 - **下一步：** 联合运行本测试、DEV-482 两条显式 `overflow="visible"` 测试，以及默认 symbol viewport 裁剪覆盖。
+
+
+## DEV-484 — 修复 overflow-visible embedded SVG 的扩展栅格采样
+
+- 失败：`TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix`；其中 root visible + image visible 及 stylesheet visible 分支在 image positioning rectangle 外未采到 overflow 像素。
+- 根因：解码后的 `embeddedSVGRaster` 区分 intrinsic `viewportBounds` 与完整分配的 `sourceBounds`，但 image 绘制循环仍以 intrinsic viewport 尺寸计算采样位置。超出 viewport 的目标像素被映射到源 viewport 之外，而不是映射到扩展栅格中的真实 overflow 像素。
+- 修复：使用完整 raster 的 `renderX/renderY/renderWidth/renderHeight` 计算采样坐标，并以 `sourceBounds` 作为采样坐标原点。普通栅格的 render rect 与 intrinsic viewport 一致，保持原行为。
+- 修改文件：`image_element.go`；未新增测试文件。
+- 提交：`ccc850695a2bd7181c96f16129ccbd9bfbc89930`。
+- 未运行 Go 测试，不宣称通过；CI 忽略。
+- **状态：** 根因定位 100%；采样映射修复 100%；目标测试执行 0%；root default/hidden 裁剪问题仍未解决；整体约 50%。
+- **下一步：** 先核对 root default/hidden 的 viewport clip 是否正确落在嵌入 SVG 栅格，再验证 image overflow visible/hidden 的独立裁剪矩阵。
