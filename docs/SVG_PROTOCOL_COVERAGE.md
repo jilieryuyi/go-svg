@@ -17689,3 +17689,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - This is regression evidence for the specific nested Use / PatternTransform interaction after DEV-304 and the corrected repeat-period sample positions. It is not sufficient to mark all SVG Pattern, Paint Servers, or Use clauses complete.
 - User had also previously confirmed focused PASS for `TestUseContextFillPatternObjectBBoxTileUserSpaceContent` and `TestNestedUseContextStrokePatternTracksRotatedInstance`.
 - No percentage or broad clause-completion claim is added. Continue with the remaining independent affine/effect regressions and clause-by-clause acceptance.
+
+
+## DEV-306 — Affine Use parity fixture focused test passed（2026-12-23）
+
+- User-confirmed PASS: `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`.
+- This supplies runtime evidence that the corrected direct-host / Use-host parity fixture aligns its compared output in device space. It is not sufficient to accept all SVG transform/filter/mask/clipPath clauses or mark affine effect isolation complete.
+- Next evidence gate: `TestNonCommutingAffineUseIsolatesNestedSVGEffects`, one focused test. No coverage percentage or broad conformance status is changed in this increment.
