@@ -4301,3 +4301,11 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Changed the helper to accept an optional variadic context style. Production context-paint sampling continues to pass the captured style; existing tests and non-context callers can omit it and retain the previous nil-context behavior.
 - Commit: `3f05bee`.
 - Build/test validation remains pending; this is a source-compatibility correction, not a test-pass claim.
+
+
+### L2551 follow-up — fix contextual paint sampler parameter regression
+
+- The latest build report found that `contextualSVGPaint.colorAt` referenced `bounds` after its parameters were still named `_ floatBounds` and `_ matrix`.
+- Renamed the parameters to `sampleBounds` and `sampleTransform`, then initialized the local `bounds` from the captured context frame with a fallback to the actual sampled geometry bounds when needed. This makes the user-space fallback compile and keeps the captured context frame authoritative.
+- Commit: `bcf928f`.
+- Build/test validation is pending; no pass is claimed.
