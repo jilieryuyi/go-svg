@@ -6707,3 +6707,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Updated only the `TestUseContextStrokePatternContentResolvesHrefGradient` fixture rectangle from x=0/y=1 to x=0.5/y=1.5. This centers the asserted pixels inside the stroke while preserving Pattern stripe locations, gap assertions, and opaque-blue thresholds. Commit: `6f89a5d9e3f676ae32d6a4b8b2aa0373c0262ee0`.
 - Audited relevant context frame and Pattern transform code. ObjectBoundingBox tile with userSpaceOnUse content still samples transparent; Nested Use + PatternTransform still has a stripe-position/gap mismatch. No production code was changed without runtime transform/bounds evidence.
 - Local Go execution is unavailable because this environment cannot resolve github.com to clone the repository. The focused test and full suite remain unverified; no pass or protocol coverage increase is claimed. CI ignored.
+
+
+## DEV-297 — 2026-12-23: Revert ineffective context-stroke fixture shift
+
+- The same failing pixel values were reported again after DEV-296. The half-pixel rectangle shift therefore did not establish a fix; the prior antialias explanation was not proven.
+- Restored the original `x=0`, `y=1` rectangle in `TestUseContextStrokePatternContentResolvesHrefGradient`. Commit: `94889e44604669829944866029c6dd1690d4e6d1`.
+- Static inspection confirms the relevant paths but does not prove a specific matrix/opacity defect. Avoided speculative production changes. Runtime trace needed for paint sample coordinates, paint opacity and RGBA; tile alpha bounds; nested Use CTM and sample index chain.
+- No Go execution available; no test pass or protocol coverage increase claimed. All three reported regressions remain open. CI ignored.
