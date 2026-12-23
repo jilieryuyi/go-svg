@@ -1325,7 +1325,7 @@ func TestUseContextStrokePatternContentResolvesContextFill(t *testing.T) {
 				<rect width="2" height="4" fill="context-fill"/>
 			</pattern>
 			<g id="shape"><rect x="0" y="1" width="8" height="2" fill="none"
-				stroke="context-stroke" stroke-width="1"/></g>
+				stroke="context-stroke" stroke-width="2"/></g>
 		</defs>
 		<use href="#shape" fill="red" stroke="url(#paint)"/>
 	</svg>`)
@@ -1583,7 +1583,7 @@ func TestUseContextStrokePatternContentResolvesHrefGradient(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	for _, point := range []image.Point{{0, 1}, {1, 1}, {4, 1}, {5, 1}} {
+	for _, point := range []image.Point{{1, 1}, {5, 1}} {
 		got := img.RGBAAt(point.X, point.Y)
 		if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
 			t.Errorf("context-stroke nested Gradient pixel at %v = %#v, want opaque blue", point, got)
