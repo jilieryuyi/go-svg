@@ -7013,3 +7013,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - This resolves the reported compile-time arity mismatch without weakening the context-style cache identity when a style is supplied.
 - Commit: `3f05bee`.
 - Go tests were not run here. Next, compile/run the first previously blocked focused context-paint test.
+
+
+## L2551 — 2026-12-23: Fix undefined bounds in contextualSVGPaint.colorAt
+
+- Build failure `paint.go:85,87: undefined: bounds` was caused by the sampler still discarding its bounds parameters while the previous change began using a local `bounds` variable.
+- Renamed the discarded parameters and initialized the local fallback frame explicitly. Commit: `bcf928f`.
+- No Go test was run here. Next run the first focused context-fill Pattern test to check compilation and behavior.
