@@ -6299,3 +6299,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - **Conclusion:** the failure is now localized to an interaction between the post-effect layer and ClipPath raster/compositing under the instantiated viewport, but the supplied pixels alone do not identify which intermediate first diverges. Do not alter the ClipPath matrix based only on this evidence.
 - **Required next probe:** temporarily expose/test the alpha bounds of (1) filtered/masked target layer before ClipPath, (2) ClipPath geometry mask, and (3) final composite for direct and Use renderings. Compare their nonzero pixel bounds and a few inverse-mapped samples. The first differing intermediate determines whether the defect is in Filter/Mask SourceGraphic placement, ClipPath CTM, or device-surface compositing.
 - **Status:** no production fix yet; no local Go execution available in this environment; user-reported 2,151 suite failures remain open. CI ignored.
+
+
+## L2552 — Fixture-level narrowing of transformed Use effect mismatch (2026-12-23)
+
+- Exact failing fixture reviewed. Direct nested SVG and symbol/use render the same inner SVG viewport and rect under non-commuting affine transforms. Filter, Mask region/content, and ClipPath all use userSpaceOnUse.
+- Confirmed isolation pattern: Filter, Mask, ClipPath, and Filter+Mask pass; Filter+ClipPath, Mask+ClipPath, and all fail. Therefore individual effect visibility is insufficient; their device-space coverage/compositing frames diverge when ClipPath is composed with another effect.
+- Source order is ClipPath wrapper → render target clone (Mask wrapper → render target clone (Filter SourceGraphic)) → rasterize ClipPath geometry → compositeMasked. This order is consistent with clipping the completed result, but source inspection alone cannot identify which transform is wrong.
+- Next: test-only compare alpha bounds for target layer, ClipPath mask, Mask layer, and Filter output in direct and Use halves. Keep diagnostics in existing `use_test.go`; do not add a public API or change parity expectations. Fix only the first confirmed divergence.
+- Status: no production fix claimed; local Go tests unavailable; 2,151 reported failures remain open; CI ignored.
