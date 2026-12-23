@@ -3302,3 +3302,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 复用 `engine_viewport_test.go`，未新增测试文件。未运行 Go 测试，不宣称通过；CI 结果忽略。
 - **状态：** 失败输出与调用链分析 100%；预期几何语义核对 30%；可接受修复 0%；目标测试执行 0%；本增量约 40%。
 - **下一步：** 检查该 fixture 的 computed stroke style 与实际 painted bounds，确认预期是否存在夹具问题，或缺少具体 stroke join/cap 的几何模型；再实施修复并运行目标及相邻描边边界测试。
+
+
+## DEV-480 — symbol/use 实例内部的嵌套 SVG overflow bounds
+
+- 失败：`TestEmbeddedSVGOverflowViewBoxMapsNestedSVGInsideSymbolUse`，无法将 symbol 实例内部的嵌套 SVG overflow 识别为 supported paint bounds。
+- 夹具引用链：根 `use(x=8,width=8,height=8)` → `symbol(viewBox=0 0 4 4)` → `svg(x=3,width=4,height=4,viewBox=0 0 4 4,overflow=visible)` → rect。按预期矩阵组合，矩形边界应依次变为 [6,8]、[12,16]、[20,24]，最终 maxX=24。
+- 静态检查确认支持分类器包含 symbol/svg/普通几何；use bounds 路径也将 symbol 提升为 SVG 实例并处理 width/height、viewBox 和嵌套 viewport。当前失败提示只给出汇总 `ok=false`，仅凭静态阅读尚不能区分是分类器拒绝、viewport 几何错误、变换错误还是 fixed-point 未收敛。
+- 本轮没有提交猜测性生产代码修改。复用 `engine_viewport_test.go`，未新增测试文件。
+- 未运行 Go 测试，不宣称通过；CI 结果忽略。
+- **状态：** 夹具/坐标分析 100%；调用链检查 100%；精确 false 分支隔离 0%；修复 0%；目标测试执行 0%；本增量约 35%。
+- **下一步：** 增加聚焦诊断分别确认 classifier、geometry error、transform error、convergence 状态，再修正 symbol 实例的 viewport 传递，并保护现有 chained-use 路径。
