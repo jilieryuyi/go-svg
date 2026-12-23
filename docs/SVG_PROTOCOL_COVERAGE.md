@@ -17752,3 +17752,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - `bilinearImageColor` now maps absolute source coordinates into the image's bounds-relative sampling space using `x-Bounds.Min.X` and `y-Bounds.Min.Y`, while adding the origin back for pixel access.
 - Covers zero, negative, and positive non-zero image origins as represented by the focused regression. Not counted as verified until the test passes.
 - Implementation commit: `71678e2214f6a1ecb71ea5013390747f0f76cae0`. Coverage percentage/accepted clauses unchanged. CI ignored.
+
+
+## DEV-332 — CSS cascade layer path representation
+
+- Layer paths now use canonical dotted names for nested CSS layer identifiers, with literal dots and backslashes escaped inside individual identifiers. This makes a normal nested path such as `framework.theme` inspectable while retaining a distinct representation for an escaped-dot identifier.
+- Anonymous layer identities remain reserved NUL-prefixed unique segments and continue to be registered globally across stylesheet elements.
+- Implementation commit: `16015cbcc6b6789ed8ae64694e230865602f085e`. Not counted as verified until the focused regression passes; coverage percentage unchanged. CI ignored.
