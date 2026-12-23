@@ -1,3 +1,11 @@
+## L2541 — Fragment color assertion correction; affine Use investigation (2026-12-23)
+
+- **Completed:** fixed the named-green test expectation: CSS/SVG `green` is `#008000`, not bright green. The test now accepts channel values ≥120 and still requires opaque alpha. Commit `ddb9399d4aad213b34a4f271896caabcc79d8dbe`.
+- **Confirmed:** current `main` already has the viewport test sampling `[14,5]`; reported `[15,5]` is stale relative to the live branch.
+- **In progress:** `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`. Inspected `svgUsePlacementWithViewportOrigin`, `nestedSVGViewportMatrixWithParentOrigin`, and the `<use>` instance construction. The expected composition is host transform → supplemental x/y translation → referenced viewport mapping. Direct nested SVG uses transform → x/y/viewBox mapping. Remaining discrepancy is likely in userSpaceOnUse filter/mask/clip resource frame propagation within the symbol shadow tree, not URI resolution.
+- **Not completed:** production fix for affine effects; local Go test execution. CI intentionally not consulted.
+- **Next:** isolate the three resource effects one at a time in the existing `use_test.go` fixture (filter-only, mask-only, clip-only), then pairwise and combined. Compare direct/use output after each stage and repair the earliest coordinate-frame mismatch. Do not weaken pixel parity.
+
 ## L2540 — Symbol viewport sample correction and blend investigation (2026-12-23)
 
 - **Completed:** reviewed the live `main` fixture and SVG meet alignment math; changed the absolute override test sample to an interior pixel (`[14,5]`) so the test checks viewport expansion without sampling the exact right edge. Commit: `9ff097c9c8dd993617d1195cf8048c2a1131639f`.
