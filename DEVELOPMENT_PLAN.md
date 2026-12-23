@@ -745,3 +745,17 @@
 - [ ] 本地执行四个深度边界子测试及完整目标测试。
 - [ ] 回归深层无环 Pattern 链、跨资源类型共享引用深度、Pattern cache 发布与释放。
 - 状态：根因定位 100%；fixture 修复 100%；本地执行 0%；回归 0%；整体 50%。当前环境未运行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-410 修正 contextual Pattern 内容渲染失败后的重试测试 fixture（2026-12-23）
+
+- 失败：`TestContextualPatternCacheCanRetryAfterContentRenderError` 首次以不支持的 `foreignObject` 子节点触发构建失败；替换为红色 rect 后，重试 tile 存在但像素透明。
+- 根因：测试直接构造 `svgPattern`，未初始化 `contentStyle`。生产路径的 `buildPatternTile` 总是通过 `patternContentBaseStyle` 计算 Pattern 内容的初始/继承样式，并将 Pattern 自身 opacity 从子内容样式中剥离。测试重试时使用零值 `svgStyle`，不是有效的 Pattern 内容基准样式，因此其像素结果不能验证 cache retry。
+- 修复：测试 fixture 使用现有 `patternContentBaseStyle` 构造与生产路径一致的内容样式，并传入 `svgPattern.contentStyle`。保留首次 unsupported child 失败、资源未发布、替换 rect 后同目标重试、红色像素与预算释放等原断言。
+- [x] 对照 `buildPatternTile` 的真实 Pattern 内容样式初始化路径。
+- [x] 确认失败测试遗漏 `contentStyle`，而不是 cache 保留了失败 tile。
+- [x] 为重试 fixture 补齐生产一致的 Pattern 内容基准样式。
+- [ ] 本地执行目标测试。
+- [ ] 回归构建失败不发布 tile、同目标重试、Pattern 内容 opacity、缓存预算释放。
+- [ ] 审查同模块手工构造 contextual Pattern 是否遗漏生产路径必需的 contentStyle。
+- 状态：根因定位 100%；fixture 修复 100%；本地执行 0%；同模块审查 0%；回归 0%；整体 40%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
