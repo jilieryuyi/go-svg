@@ -3126,3 +3126,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 当前静态实现中 `drawSVGImage` 对 xMid/xMax 有明确偏移分支，`svgImageRasterViewportRect` 也应保留该偏移；这与报告中两个模式均表现为 xMin 的现象不一致。
 - 暂未修改生产代码或测试断言。当前环境无法执行 Go 测试，下一步需要记录运行时 `align, ax, aw, sourceBounds, renderX`，再定位尺寸/解码/映射环节。
 - 状态：静态核查完成；运行时定位、修复及回归均待完成；整体约 30%。未宣称通过。CI 忽略。
+
+
+## DEV-464 — Correct image host names in preserveAspectRatio fixtures
+
+- 共同根因：直接构造的测试 `svgNode` 缺少 `name: "image"`，使 `svgGeometryProperty` 的 geometry-property host applicability 检查拒绝读取 width/height attributes。图像因此按 intrinsic 2×2 尺寸布局，而不是测试指定的 4×2 viewport；这同时解释 none 模式后两列透明及 DEV-463 的 xMid/xMax 偏移缺失。
+- 在现有 `image_element_test.go` 的水平对齐、none 拉伸、垂直对齐三个 fixture 上补齐 `name: "image"`。未改生产代码、未新增测试文件。
+- 测试夹具提交：`1bbf90a3f0b966902dade144975834ba3e3fcd4b`。
+- 目标测试及相邻回归尚未执行；当前环境没有 Go 测试执行能力，不宣称通过。CI 忽略。
+- 状态：根因定位及夹具修改完成；目标测试 0%；相邻回归 0%；整体约 65%。
