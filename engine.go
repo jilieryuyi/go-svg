@@ -3488,8 +3488,9 @@ func mapSRGBGamutOKLCH(encoded [3]float64) [3]float64 {
  linear:=[3]float64{decodeSRGB(encoded[0]),decodeSRGB(encoded[1]),decodeSRGB(encoded[2])}
  if inSRGBGamut(linear) { return encoded }
  origin:=linearSRGBToOKLab(linear)
- if origin[0]<=0 { return [3]float64{} }
- if origin[0]>=1 { return [3]float64{1,1,1} }
+ // Do not collapse chromatic colors at the OKLab lightness endpoints.
+ // Their non-zero a/b components still carry hue/chroma and must pass through
+ // the same chroma-reduction procedure as other out-of-gamut colors.
 
  const jnd=0.02
  const epsilon=0.0001
@@ -3556,19 +3557,9 @@ func parseCSSLabColorFloat(name string, fields []string, alpha float64) ([4]floa
 		radians := hue * 2 * math.Pi
 		a, b = chroma*math.Cos(radians), chroma*math.Sin(radians)
 	}
-	// CSS Color 4 gamut mapping preserves the neutral lightness endpoints.
-	// Check them only after parsing all components so malformed chroma/hue
-	// values are still rejected, but before conversion can introduce rounding
-	// noise or let out-of-gamut chroma tint nominal white or black.
-	if L <= 0 {
-		result = [4]float64{0, 0, 0, clampUnit(alpha)}
-		return result, true
-	}
-	if L >= lightnessScale {
-		result = [4]float64{1, 1, 1, clampUnit(alpha)}
-		return result, true
-	}
-
+	// Keep chromatic components at the lightness endpoints. Neutral endpoint
+	// colors naturally convert to black/white, while non-zero chroma must still
+	// participate in gamut mapping instead of being discarded by lightness.
 	var rgb [3]float64
 	if name == "lab" || name == "lch" {
 		rgb = cssLabToSRGB(L, a, b)
