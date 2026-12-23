@@ -6060,11 +6060,17 @@ func TestGradientHrefUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			derivedStops := ""
-			if !tc.wantBlue { derivedStops = "<stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"red\"/>" }
+			paintBase := ""
+			if !tc.wantBlue {
+				derivedStops = "<stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"red\"/>"
+				// Keep the paint-server lookup in this SVG document while the
+				// Gradient's own href inherits the external assets/ XML Base.
+				paintBase = " xml:base=\"../drawing.svg\""
+			}
 			src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\" xml:base=\"" + tc.xmlBase + "\">" +
 				"<defs><linearGradient id=\"base\"><stop offset=\"0\" stop-color=\"blue\"/><stop offset=\"1\" stop-color=\"blue\"/></linearGradient>" +
 				"<linearGradient id=\"derived\" href=\"#base\">" + derivedStops + "</linearGradient></defs>" +
-				"<rect width=\"4\" height=\"4\" fill=\"url(#derived)\"/></svg>")
+				"<rect" + paintBase + " width=\"4\" height=\"4\" fill=\"url(#derived)\"/></svg>")
 			img, err := Render(src, Options{Width: 4, Height: 4, BaseURI: "https://example.test/drawing.svg"})
 			if err != nil { t.Fatalf("Render() error = %v", err) }
 			got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
