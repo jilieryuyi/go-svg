@@ -6715,3 +6715,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Restored the original `x=0`, `y=1` rectangle in `TestUseContextStrokePatternContentResolvesHrefGradient`. Commit: `94889e44604669829944866029c6dd1690d4e6d1`.
 - Static inspection confirms the relevant paths but does not prove a specific matrix/opacity defect. Avoided speculative production changes. Runtime trace needed for paint sample coordinates, paint opacity and RGBA; tile alpha bounds; nested Use CTM and sample index chain.
 - No Go execution available; no test pass or protocol coverage increase claimed. All three reported regressions remain open. CI ignored.
+
+
+## DEV-298 — 2026-12-23: Latest Context Paint pixel report reviewed
+
+- New report narrows the visible Gradient symptom to `(0,1)` with alpha `0xdf`. The sample is at the stroke rectangle's upper-left corner, not fully inside the one-unit stroke. The previous half-pixel fixture shift did not eliminate corner coverage; it was reverted in DEV-297. Keep strict assertions and do not infer Gradient stop alpha from this boundary pixel.
+- ObjectBBox tile remains transparent at expected red samples; Nested Use PatternTransform still has stripe/gap mismatch. Re-read the contextual tile build and sampling path; no single production matrix defect can be proven from static source alone.
+- No Go runtime is available. No speculative production patch, no claimed test pass, no coverage increase. Next step requires actual focused test traces of tile alpha bounds, context CTMs, and sample indices. CI ignored.
