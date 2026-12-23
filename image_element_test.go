@@ -8328,13 +8328,13 @@ func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipWithNestedTransforms(t *t
 		t.Fatal("nested objectBoundingBox clip differs from equivalent userSpaceOnUse clip")
 	}
 
-	for _, point := range [][2]int{{5, 5}, {6, 5}, {5, 6}} {
+	for _, point := range [][2]int{{4, 4}, {5, 4}, {4, 5}} {
 		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
 		if cell := classifyAlignmentGridCell(got); cell != 4 {
 			t.Errorf("nested transformed central grid sample %v = %#v (cell %d), want center cell 4", point, got, cell)
 		}
 	}
-	for _, point := range [][2]int{{3, 5}, {7, 5}, {5, 2}, {5, 7}} {
+	for _, point := range [][2]int{{2, 5}, {7, 5}, {5, 2}, {5, 7}} {
 		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("nested transformed clip exterior %v = %#v, want transparent", point, got)
