@@ -2253,7 +2253,20 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						}
 						fragmentStyle.customPropertyFallback = append([]cssCustomPropertyScope{scope}, fragmentStyle.customPropertyFallback...)
 						fragmentStyle.opacity = 1
-						return renderNode(out, instance, fragmentStyle, rasterImageTransform, gradients, patterns, ids, useStack, clipStack, budget)
+						// A referenced <svg> or <symbol> is an image viewport, not
+						// the outermost document viewport. Keep it nested under a
+						// neutral container so its feImage x/y and percentage
+						// width/height resolve against the active document viewport.
+						// Rendering the detached instance as the root SVG instead
+						// makes root-viewport handling discard its placement and
+						// changes the percentage coordinate reference.
+						renderRoot := instance
+						if target.name == "svg" || target.name == "symbol" {
+							wrapper := &svgNode{name: "g", children: []*svgNode{instance}}
+							instance.parent = wrapper
+							renderRoot = wrapper
+						}
+						return renderNode(out, renderRoot, fragmentStyle, rasterImageTransform, gradients, patterns, ids, useStack, clipStack, budget)
 					}, budget)
 					if renderErr != nil {
 						return renderErr
