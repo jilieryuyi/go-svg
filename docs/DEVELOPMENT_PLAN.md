@@ -4757,3 +4757,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 回归 href/XLink fallback、百分号编码、缺失/外部/foreign namespace 引用、递归与 display:none。
 - [ ] 执行全量 `go test ./...`。
 - 生产代码提交：`94e8944423f1ca6d50ca53516426e6126444d6fc`。Go 测试尚未执行。
+
+
+#### DEV-382 clip-rule 与普通 fill-rule 隔离（2026-12-23）
+
+- [x] 核对单测：匿名/脱离文档树的 style node 显式设置 `clip-rule: evenodd`，要求 `clipRule=evenodd` 且普通 `fillRule` 仍为 `nonzero`。
+- [x] 定位根因：`styleProperty` 对所有 XML presentation attribute 执行元素适用性过滤；匿名测试/内部合成 style node 没有元素名，导致 clip-rule 属性被过滤，styleFor 无法得到其值。
+- [x] 修复：仅对 `name == ""` 的 detached style node 放行 clip-rule presentation hint；具名元素仍遵循 SVG graphics-element applicability 规则。clipRule 与 fillRule 继续分开保存，只有 clipGeometry 上下文才将 clipRule 用作填充规则。
+- [ ] 执行 `TestClipRuleDoesNotOverrideOrdinaryFillRule`。
+- [ ] 回归嵌套几何 clip-rule 继承、普通 fill-rule、具名非 graphics 元素适用性。
+- [ ] 执行全量 `go test ./...`。
+- 生产代码提交：`98760420749da58e01c43b6dc07d600991aa7d52`。当前未执行 Go 测试。
