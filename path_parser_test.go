@@ -1488,14 +1488,17 @@ func TestExactPathBoundsRejectsNonFiniteArcRotation(t *testing.T) {
 }
 
 // Consolidated from path_bounds_extrema_safety_test.go
-func TestExactPathBoundsRejectsOverflowingBezierExtremaArithmetic(t *testing.T) {
+func TestExactPathBoundsHandlesLargeFiniteBezierExtremaArithmetic(t *testing.T) {
+	// Bezier extrema are convex combinations of finite control points. Large
+	// finite controls therefore remain representable; the normalized
+	// derivative/root calculations must not reject them as overflowing.
 	for _, data := range []string{
 		"M0 0 C1.7e308 1.7e308 1.7e308 1.7e308 0 0",
 		"M0 0 Q1.7e308 1.7e308 0 0",
 	} {
 		t.Run(data, func(t *testing.T) {
-			if _, err := exactPathBounds(data); err == nil {
-				t.Fatal("exactPathBounds unexpectedly accepted unstable extrema arithmetic")
+			if _, err := exactPathBounds(data); err != nil {
+				t.Fatalf("exactPathBounds rejected finite Bezier geometry: %v", err)
 			}
 		})
 	}
