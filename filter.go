@@ -3893,7 +3893,11 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 	var scan func(*svgNode) error
 	visitID = func(id string) error {
 		if visiting[id] {
-			return fmt.Errorf("cyclic SVG feImage reference %q", "#"+id)
+			// The repeated feImage edge closes a reference cycle. SVG image
+			// content at that edge contributes no pixels; it must not make the
+			// containing document fail. Keep the active ancestor traversal
+			// intact so the non-cyclic remainder is still validated.
+			return nil
 		}
 		if visited[id] { return nil }
 		if len(visiting)+len(activeUse) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }
