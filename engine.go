@@ -1304,9 +1304,9 @@ type foreignLayoutPaintItem struct {
 
 const maxForeignObjectPaintItems = 2*maxForeignObjectLayoutNodes + maxForeignObjectLayoutLines
 
-// foreignNestedSVGFixedViewport resolves the deliberately narrow first
-// layout subset for SVG fragments embedded in XHTML. Percentage and intrinsic
-// sizing are deferred until their containing-block negotiation is modeled.
+// foreignNestedSVGFixedViewport resolves nested SVG dimensions against the
+// active XHTML containing block. Invalid negative lengths use auto sizing;
+// percentages resolve against the corresponding containing-block axis.
 func foreignNestedSVGFixedViewport(node *svgNode, containingWidth, containingHeight float64, metrics foreignLayoutMetrics) (float64, float64, error) {
 	if node == nil || node.name != "svg" || node.namespaceURI != svgNamespaceURI {
 		return 0, 0, fmt.Errorf("%w: nested foreignObject SVG viewport requires an SVG node", ErrUnsupportedElement)
@@ -1324,7 +1324,18 @@ func foreignNestedSVGFixedViewport(node *svgNode, containingWidth, containingHei
 	// at this XHTML replaced-element boundary. Auto fills the containing
 	// block on that axis; an explicit zero remains a zero-sized viewport.
 	resolve := func(raw string, fallback float64) float64 {
-		value, valid := parseForeignCSSLengthWithFont(raw, false, metrics.fontSize, metrics.xHeight, metrics.rootFontSize)
+		trimmed := strings.TrimSpace(raw)
+		if strings.HasSuffix(trimmed, "%") {
+			percentage, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(trimmed, "%")), 64)
+			if err == nil && finiteMatrixValue(percentage) && percentage >= 0 {
+				value := fallback * percentage / 100
+				if finiteMatrixValue(value) && value <= maxForeignObjectLayoutExtent {
+					return value
+				}
+			}
+			return fallback
+		}
+		value, valid := parseForeignCSSLengthWithFont(trimmed, false, metrics.fontSize, metrics.xHeight, metrics.rootFontSize)
 		if valid && value >= 0 {
 			return value
 		}
