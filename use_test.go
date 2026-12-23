@@ -2113,7 +2113,10 @@ func TestNonCommutingAffineUseMatchesDirectNestedSVGEffects(t *testing.T) {
 			preserveAspectRatio="xMidYMid meet" transform="rotate(17 4 2) skewX(12) translate(1 0)">
 			<rect x="-1" y="-1" width="14" height="6" filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
 		</svg>
-		<use href="#fixture" x="15" y="3" width="8" height="6"
+		<!-- Compensate the viewport-host translation for the shared affine
+		     linear transform: this makes the two rendered viewports differ by
+		     exactly +14 device pixels in X and zero in Y. -->
+		<use href="#fixture" x="15.25830392" y="-1.09320387" width="8" height="6"
 			transform="rotate(17 4 2) skewX(12) translate(1 0)"/>
 	</svg>`)
 	opts := DefaultOptions()
