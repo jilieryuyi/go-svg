@@ -7961,7 +7961,16 @@ func resolveCSSVariablesWithStack(n *svgNode, raw string, stack map[string]bool,
   if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
    end := strings.Index(raw[i+2:], "*/")
    if end < 0 { return "", fmt.Errorf("unterminated CSS comment") }
-   i += end + 4
+   commentEnd := i + end + 4
+   // A comment between identifier characters does not create a token
+   // boundary. Preserve it in the unresolved text so that removing it
+   // cannot turn an identifier suffix into a standalone var() function.
+   beforeIdent := i > 0 && (isCSSIdentByte(raw[i-1]) || raw[i-1] == '\\')
+   afterIdent := commentEnd < len(raw) && (isCSSIdentByte(raw[commentEnd]) || raw[commentEnd] == '\\')
+   if beforeIdent && afterIdent {
+    out.WriteString(raw[i:commentEnd])
+   }
+   i = commentEnd
    continue
   }
   if open, isVar := cssVarFunctionTokenAt(raw, i); isVar {
