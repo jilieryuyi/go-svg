@@ -359,8 +359,61 @@ func svgNodeWithinAncestorBoundary(node, boundary *svgNode) bool {
 
 // resolveCSSCustomPropertiesWithFallbacks resolves custom properties from the
 // current instance subtree first, then from use hosts ordered nearest to farthest.
+// normalizeCSSVarFunctionIdentifiers canonicalizes escaped CSS function
+// identifiers such as v\\61 r() to var() before the custom-property
+// substitution loop. It leaves strings, comments, and unrelated escapes
+// untouched; cssVarFunctionTokenAt supplies CSS identifier-token boundaries.
+func normalizeCSSVarFunctionIdentifiers(raw string) string {
+	var out strings.Builder
+	start := 0
+	var quote byte
+	for i := 0; i < len(raw); {
+		ch := raw[i]
+		if quote != 0 {
+			if ch == '\\\\' && i+1 < len(raw) { i += 2; continue }
+			if ch == quote { quote = 0 }
+			i++
+			continue
+		}
+		if ch == '"' || ch == '\\'' { quote = ch; i++; continue }
+		if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
+			end := strings.Index(raw[i+2:], "*/")
+			if end < 0 { return raw }
+			i += end + 4
+			continue
+		}
+		if open, ok := cssVarFunctionTokenAt(raw, i); ok {
+			out.WriteString(raw[start:i])
+			out.WriteString("var")
+			start = open
+			i = open
+			continue
+		}
+		if ch == '\\\\' {
+			i++
+			if i < len(raw) {
+				digits := 0
+				for i < len(raw) && digits < 6 {
+					c := raw[i]
+					if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) { break }
+					i++; digits++
+				}
+				if digits == 0 { i++ } else if i < len(raw) && isCSSSpace(raw[i]) {
+					if raw[i] == '\\\\r' && i+1 < len(raw) && raw[i+1] == '\\\\n' { i += 2 } else { i++ }
+				}
+			}
+			continue
+		}
+		i++
+	}
+	if start == 0 { return raw }
+	out.WriteString(raw[start:])
+	return out.String()
+}
+
 func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPropertyScope, value string, depth int) (string, bool) {
 	if depth > 32 { return "", false }
+	value = normalizeCSSVarFunctionIdentifiers(value)
 	for {
 		lower := strings.ToLower(value)
 		i := strings.Index(lower, "var(")
