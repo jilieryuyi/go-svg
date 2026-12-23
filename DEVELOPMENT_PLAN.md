@@ -773,3 +773,13 @@
 - [ ] 回归相邻 nested Filter/Mask/Clip 错误后的重试用例。
 - [ ] 审查同文件 contextual Pattern fixture 的初始化一致性。
 - 状态：根因定位 100%；fixture 修复 100%；本地执行 0%；相邻回归 0%；fixture 审查 0%；整体 40%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+#### DEV-411 补充审查：相邻 nested Mask/Clip 重试 fixture
+
+- 在同一测试文件紧邻的 `TestContextualPatternCacheRetriesAfterNestedMaskClipError` 中发现相同的手工构造缺陷：缺少 Pattern 默认单位变换及生产路径计算的 `contentStyle`。
+- 已一并补齐，避免修复 Filter 用例后，紧邻的 Mask/Clip 重试用例仍被 fixture 的零值状态误导。
+- [x] 审查相邻 Mask/Clip retry fixture。
+- [x] 补齐 `transform: identity()` 与 `patternContentBaseStyle`。
+- [ ] 执行 Filter 与 Mask/Clip 两个目标测试及相关回归。
+- 更新：fixture 审查完成；DEV-411 整体仍待本地测试验证，不能标记通过。
