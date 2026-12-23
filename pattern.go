@@ -1061,6 +1061,23 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 		}
 		base.paintUserTransform = paintUserTransform
 		base.paintUserTransformSet = true
+		// A nested userSpaceOnUse paint server consumes the actual user-space
+		// bounds of its referencing child. When this Pattern's content uses
+		// objectBoundingBox, the child geometry is normalized for rasterization;
+		// restore the referencing target's object-box mapping for paint bounds.
+		paintUserBoundsTransform := paintUserTransform
+		if trimPatternXMLWhitespace(p.rawViewBox) == "" && p.contentUnits == "objectBoundingBox" {
+			if !bounds.usable() {
+				return ErrTemporaryPixelLimit
+			}
+			objectBox := matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
+			paintUserBoundsTransform, sampleTransformErr = multiplyFiniteMatrices(target, objectBox)
+			if sampleTransformErr != nil {
+				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, sampleTransformErr)
+			}
+		}
+		base.paintUserBoundsTransform = paintUserBoundsTransform
+		base.paintUserBoundsTransformSet = true
 		base.paintUserSampleTransform = paintUserSampleTransform
 		base.paintUserSampleTransformSet = true
 		// Pattern content has its own percentage-length viewport. A viewBox
