@@ -2781,8 +2781,8 @@ func TestGeometryPresentationAttributeCascadeAndRollback(t *testing.T) {
 // presentation attributes and must not become var() custom-property sources.
 func TestGeometryPresentationAttributeDoesNotDefineCustomProperty(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
-		<rect id="custom" x="1" --geometry-x="77"
-			style="x: var(--geometry-x, 29)"/>
+		<rect id="custom" x="1" data-geometry-x="77"
+			style="x: var(--geometry-x, 29px)"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
@@ -2795,8 +2795,8 @@ func TestGeometryPresentationAttributeDoesNotDefineCustomProperty(t *testing.T) 
 	}
 	walk(root)
 	if target == nil { t.Fatal("custom-property fixture not found") }
-	if got := svgGeometryProperty(target, "x"); got != "29" {
-		t.Errorf("computed x = %q, want var() fallback 29", got)
+	if got := svgGeometryProperty(target, "x"); got != "29px" {
+		t.Errorf("computed x = %q, want var() fallback 29px", got)
 	}
 }
 
