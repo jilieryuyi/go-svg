@@ -3733,3 +3733,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] Run sibling currentColor/custom-property pixel tests and nested nearest-host pixel test.
 - [ ] Run all Use/Gradient tests and the serial full package suite.
 - Status: production fix committed to main; runtime validation pending. CI ignored.
+
+
+## DEV-277 — Trace the remaining black Use-instance Gradient paint lookup (2026-12-23)
+
+- [x] Record that the supplied full-suite report still reproduces the three DEV-275/276 pixel failures; neither previous code change is accepted as a fix yet.
+- [x] Re-read the Use instance Gradient construction, href-template stop inheritance, computed stop-color paths, and final rendering call path.
+- [ ] Obtain the focused helper test result for `TestUseInstanceGradientTemplateStopsResolveInHostStyle` separately from the two pixel-render tests.
+- [ ] Add temporary assertions or a focused regression test in `use_test.go` that compares the per-instance Gradient map's stop RGBA with the Gradient actually selected for the rectangle's paint reference.
+- [ ] Fix the exact divergence (style resolution versus ID/paint lookup) and run the focused tests before touching broader Use/Gradient behavior.
+- [ ] Run the Use/Gradient suite and serial full package tests after the focused regression passes.
+- Status: investigation in progress. DEV-275 and DEV-276 remain unverified and must not be counted as completed fixes. CI results ignored.
