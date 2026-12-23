@@ -2480,3 +2480,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 生产代码提交：`399fe332fb447c804f92e476236fd4b40f50b458`；ULP 容差修正：`cc782b40eb215d84cdd9ce6b61a990267fad1ab1`。
 - 定向验收：`go test -run '^TestArcMarkerTangentsAfterLogDomainRadiusCorrection$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，等待用户反馈。
 - CI 完全忽略。
+
+## DEV-353 — 次轴弦归一化下溢的主轴直径切线回退
+
+- 用户复测证明 DEV-352 的 128 ULP 主轴半径差门限仍未覆盖实际失败路径；次轴弦归一化后为零，后续常规椭圆参数计算产生错误的主轴切线分量。
+- 将回退条件改为：归一化次轴弦分量为零且主轴尺度有效时，直接使用主轴直径解析切线；不再要求主轴半径与半弦长度满足 ULP 差值条件。
+- 生产代码提交：`bcb7dcd700d5dd29971f9ddcff30755c60cde2ac`；移除无用差值变量及注释整理：`0a47c3072bfa70ffe640a43a07f5b4206a0f3cb7`。
+- 定向验收：`go test -run '^TestArcMarkerTangentsAfterLogDomainRadiusCorrection$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，等待用户反馈。
+- CI 完全忽略。
