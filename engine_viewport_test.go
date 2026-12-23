@@ -19372,9 +19372,13 @@ func TestForeignObjectBreakElementPreservesLeadingAndConsecutiveEmptyLines(t *te
 	if err != nil { t.Fatalf("buildForeignLayoutTree: %v", err) }
 	box, err := layoutForeignObject(layoutRoot, 100, 100)
 	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
-	if len(box.lines) != 3 { t.Fatalf("line count=%d, want 3: %#v", len(box.lines), box.lines) }
+	if len(box.children) != 1 {
+		t.Fatalf("foreign-root child count=%d, want one XHTML div: %#v", len(box.children), box.children)
+	}
+	lines := box.children[0].lines
+	if len(lines) != 3 { t.Fatalf("div line count=%d, want 3: %#v", len(lines), lines) }
 	for i, want := range []string{"", "", "A"} {
-		if got := box.lines[i].text; got != want { t.Errorf("line %d=%q, want %q", i, got, want) }
+		if got := lines[i].text; got != want { t.Errorf("line %d=%q, want %q", i, got, want) }
 	}
 }
 
