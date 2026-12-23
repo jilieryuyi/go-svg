@@ -7873,3 +7873,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Reused the existing test in `engine_viewport_test.go`; no new test file.
 - Focused and adjacent local Go tests remain pending; no pass claimed. CI ignored.
 - Progress: diagnosis 100%; implementation 100%; local verification 0%; acceptance pending.
+
+## L2573 — Half-alpha gradient interpolation rounding (2026-12-24)
+
+- Fixed the exact half-alpha conversion boundary: independently rounded unassociated 8-bit channels are now returned as `color.NRGBA`, avoiding a one-unit loss through premultiplied conversion.
+- Zero-alpha behavior is unchanged; non-half-alpha samples retain the 16-bit `color.NRGBA64` path.
+- Commit: `131ea1f8b783fe680765a85be906f7c442298e2e`. Existing `gradient_test.go` regression reused; no new test file.
+- **Status:** committed, focused runtime verification pending. CI ignored.
+- **Next command:** `go test -run '^(TestGradientTransparentKeywordIsTransparentBlack|TestGradientZeroAlphaStopsRetainInterpolatedRGB|TestGradientStopOpacityMultipliesAlphaBearingColorSyntax)$' -count=1 -timeout=60s -v .`.
