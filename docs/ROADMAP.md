@@ -1,3 +1,10 @@
+## L2559 — Marker `clip:auto` must not override `overflow:visible` (2026-12-23)
+
+- Investigated `TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips`. All four Pattern unit combinations failed for both context-fill and context-stroke because Marker compositing treated `clip:auto` as an unconditional viewport clip, bypassing the explicit `overflow="visible"` setting.
+- Corrected `marker.go`: `clip:auto` contributes no explicit CSS clip region; an explicit `clip:rect()` is still applied, while viewport clipping is controlled by Marker overflow. Visible overflow now composites the full marker layer; hidden overflow retains viewport clipping.
+- **Next:** run `go test -run '^TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips$' -count=1 -timeout=60s -v .`.
+- **Status:** production fix committed; local verification pending. CI ignored.
+
 ## L2558 — Correct relative XML Base expectation without document identity (2026-12-23)
 
 - Investigated `TestAssignEffectiveBaseURIsKeepsRelativeBaseWithoutDocumentIdentity`. With root `xml:base="assets/"` and child `xml:base="../shared/"`, resolving the relative reference must remain relative when no absolute document identity exists. The normalized result is `shared/`, not `/shared/`; adding a leading slash would incorrectly turn it into a root-relative URI.
