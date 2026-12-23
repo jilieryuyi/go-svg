@@ -6821,3 +6821,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Current HEAD observed: `4ebf0fb0189de641d762104db76beb8ea14826f2` (documentation commits after the source fix).
 - Status: implementation committed; focused runtime verification pending user confirmation. No test pass or protocol-coverage increase is claimed.
 - Next action: run only `go test . -run '^TestSVGFilterOffsetPreservesFractionalTranslation$' -count=1 -v`. CI is ignored completely.
+
+## DEV-314 — 2026-12-23: Refresh nested Background error-injection fixture
+
+- User-reported failure: `TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfaces` expected a negative rectangle width to raise an error, but rendering returned nil.
+- Root cause: current SVG rectangle behavior intentionally treats negative width/height as non-rendering geometry. A fatal error here would contradict the renderer's established SVG semantics.
+- Updated the existing fixture in `background_test.go`: retain a valid positive-size rectangle but give it a malformed `transform` attribute, producing a genuine render-stage error inside the nested `enable-background:new` traversal. Updated the assertion to identify the transform error. No production code changes and no new test file.
+- Commit: `fa17718c4e3acf1a124cdf901a3f20066292c368`.
+- Status: awaiting user execution; no PASS claim. The assertions for exact parent-frame restoration, parent-owned surface preservation, no temporary-pixel leak, and unchanged parent pixels remain.
+- Next action: run only `go test . -run '^TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfaces$' -count=1 -timeout=60s -v`.
+- CI is ignored completely.
