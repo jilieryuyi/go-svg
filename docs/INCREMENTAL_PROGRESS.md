@@ -1,3 +1,10 @@
+## L2570 — Namespace URL whitespace fixture (2026-12-23)
+
+- Corrected the negative fixture from quoted `url("urn:bad space")` to unquoted `url(urn:bad space)`. The former is valid CSS and cannot be expected to fail.
+- Added a positive assertion that quoted `url("urn:quoted space")` resolves to `urn:quoted space`; the invalid unquoted form remains absent from the namespace map.
+- Commit: `ab82ad3bb2f36939ed672c07344e7a4eaebf9ca8`. Existing `color_test.go` updated; no parser change.
+- **Status:** committed; runtime verification pending. No pass claimed. CI ignored.
+
 ## L2569 — CRLF boundary in escaped namespace prefixes (2026-12-23)
 
 - Static review found the reverse scan needed to treat CRLF as one CSS hexadecimal-escape terminator. It now moves from LF to CR before scanning the preceding hex digits.
