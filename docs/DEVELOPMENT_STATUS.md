@@ -3044,3 +3044,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 原测试实际写入 R=255/A=128，违反预乘 RGBA 数据约束，与注释所述 R=128 不符，导致反预乘红通道超过 255、X 位移大于预期；同时 Alpha 被用作 Y 通道，在单行图像边缘产生额外采样影响。
 - 已将 map 像素改为 R=128、G=64、A=128，采用 3×3 图像并在中间行断言；R 负责 X 位移，近似中性的 G 负责 Y 位移。生产实现未改，无新增测试文件。测试待执行，CI 忽略。
 - 状态：夹具修正完成，运行验证待完成；整体约 75%。
+
+
+## DEV-442 — Embedded SVG overflow-visible raster expansion
+- 失败表现：子 SVG 的 overflow-visible 图形在外层 image intrinsic viewport 之外没有绘制。
+- 修正临时 rasterization root：保存原始 intrinsic sizing 后，将 width/height 与 expanded viewBox 同步扩展，避免 renderer 仍按原 root viewport 裁剪；返回的 embeddedSVGRaster 继续使用原始 intrinsic metadata 和独立 viewportBounds。
+- 仅修改 image_element.go；未新增测试文件。目标测试待执行，CI 忽略。
+- 状态：实现修改完成；执行验证待完成；整体约 70%。
