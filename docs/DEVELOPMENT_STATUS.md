@@ -2231,3 +2231,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Progress:** Production fix committed; focused runtime validation pending.
 - **Status:** Not yet verified by focused test; do not report PASS until confirmed.
 - **CI:** Ignored completely.
+
+
+## DEV-328 — ClipPath retry fixture coordinate alignment
+- **Failure:** `TestClipPathTraversalFailureAfterPaintedSiblingCanRetry` repaired the malformed ClipPath transform but then observed the red target as transparent.
+- **Cause:** The fixture uses `clipPathUnits="userSpaceOnUse"`; the ClipPath rectangle covered x=0..4 while its target covered x=4..8. These regions are disjoint apart from their excluded shared boundary, so the empty clipped result was correct.
+- **Fix:** Moved the ClipPath rectangle to x=4..8, aligning it with the target while retaining the intended traversal failure and retry checks. Existing `clip_test.go` only; no production code change and no new test file.
+- **Test commit:** `67dfd7195dbec9560bbda351c092e632b330c075`.
+- **Plan commit:** `d4c635dda9ee609a90d4a81703451ef2e32561f7`.
+- **Progress:** Fixture correction committed; focused runtime validation pending.
+- **Status:** Not yet verified by the focused test; do not report PASS until confirmed.
+- **CI:** Ignored completely.
