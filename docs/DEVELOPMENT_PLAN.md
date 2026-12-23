@@ -5327,3 +5327,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run the focused test and nested SVG / foreignObject layout regressions.
 - **Status:** diagnosis 100%; production change 100%; Go execution unavailable in this environment (verification 0%). CI ignored.
 - **Next:** audit namespace, explicit viewport sizing, and unsupported-capability error classification for SVG elements inside foreignObject.
+
+
+## DEV-517 — Assert foreignObject source identity by pointer (2026-12-24)
+
+- **Failure:** `TestForeignObjectLayoutPaintItemsPreserveSourceOrder` expected the source node name to equal the unqualified local name `div`.
+- **Root cause:** the XML parser intentionally retains expanded names for foreign namespaces (for example, `{namespaceURI}div`) to prevent namespace aliasing. Rewriting the original node name would violate that identity contract.
+- **Change:** update both source-identity tests to compare the layout node's `source` pointer with the original parsed node and verify the XHTML namespace. Preserve paint-item count, kinds, and text-order assertions.
+- [x] Confirm parser namespace-name behavior.
+- [x] Correct the two test assertions; no production parser/layout changes and no new test file.
+- [ ] Run both source-identity tests and foreignObject paint-order regressions.
+- **Status:** diagnosis 100%; test correction 100%; Go execution unavailable here (verification 0%). CI ignored.
+- **Next:** verify source order across inline, block, nested SVG, background painting, and mixed content.

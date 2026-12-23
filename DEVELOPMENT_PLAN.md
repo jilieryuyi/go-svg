@@ -1898,3 +1898,15 @@
 - [ ] 执行目标测试及 nested SVG / foreignObject 布局回归。
 - 状态：根因分析 100%；生产修正 100%；本环境未执行 Go 测试，验证 0%。CI 结果忽略。
 - 后续：继续检查 foreignObject 中 SVG 元素的 namespace、显式 viewport 尺寸与不支持能力的错误分类一致性。
+
+
+### DEV-517：按原始节点指针验证 foreignObject 布局 source identity（2026-12-24）
+
+- 失败用例：`TestForeignObjectLayoutPaintItemsPreserveSourceOrder`。
+- 根因：测试将带前缀 XHTML 元素的 `svgNode.name` 错误地期望为本地名 `div`。解析器按命名空间安全规则保留展开名称 `{namespaceURI}div`；这是预期行为，不能为满足测试而改写原始 XML 节点名称。
+- 修正：source identity 断言改为比较布局节点的 `source` 与解析树中的原始节点指针，并同时验证 XHTML namespace。同步修正相邻的 `TestForeignObjectLayoutRetainsSourceNodeIdentity`，防止相同错误假设潜伏。
+- [x] 确认解析器对非 SVG namespace 元素保留展开名称。
+- [x] 将两处 source identity 测试改为指针身份 + namespace 验证；保留 paint item 数量、类型及文本顺序断言。
+- [ ] 执行两个 source identity 测试及 foreignObject paint-order 回归。
+- 状态：根因分析 100%；测试修正 100%；当前环境未执行 Go 测试，验证 0%。CI 结果忽略；生产解析器和布局实现未修改。
+- 后续：继续验证 paint item 对 inline、block、nested SVG、背景绘制和 mixed content 的源顺序保持。

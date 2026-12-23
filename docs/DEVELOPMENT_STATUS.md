@@ -3497,3 +3497,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Fix:** `foreignNestedSVGFixedViewport` now wraps invalid/missing SVG source-node identity with `ErrUnsupportedElement`; valid source nodes retain existing viewport dimension validation.
 - **Tests:** existing focused regression retained; no new test file. Focused and adjacent Go tests have not been executed in this environment.
 - **Progress:** diagnosis 100%; implementation 100%; local verification 0%. CI ignored.
+
+
+## DEV-517 — foreignObject source identity assertions (2026-12-24)
+
+- **Failure:** paint-order test compared an XHTML node's expanded XML name against the unqualified string `div`.
+- **Fix:** both source identity tests now compare source pointers against the original parsed nodes and assert XHTML namespace identity. This preserves the parser's namespace-safe expanded names.
+- **Scope:** tests and progress documents only; production code unchanged; no new test file.
+- **Verification:** focused Go tests not run in this environment; local verification 0%. CI ignored.
+- **Progress:** diagnosis 100%; test correction 100%; execution pending.

@@ -10304,8 +10304,9 @@ func TestForeignObjectLayoutRetainsSourceNodeIdentity(t *testing.T) {
 	layout, err := buildForeignLayoutTree(foreign)
 	if err != nil { t.Fatalf("buildForeignLayoutTree: %v", err) }
 	div := layout.children[0]
-	if div.source == nil || div.source.name != "div" || div.source.namespaceURI != xhtmlNamespaceURI {
-		t.Fatalf("XHTML source identity = %#v, want original XHTML div", div.source)
+	originalDiv := foreign.children[0]
+	if div.source != originalDiv || div.source.namespaceURI != xhtmlNamespaceURI {
+		t.Fatalf("XHTML source identity = %p, want original parsed XHTML div %p", div.source, originalDiv)
 	}
 	var nested *foreignLayoutNode
 	for _, child := range div.children { if child.kind == foreignLayoutNestedSVG { nested = child; break } }
@@ -10331,7 +10332,10 @@ func TestForeignObjectLayoutPaintItemsPreserveSourceOrder(t *testing.T) {
 	if len(box.children) != 1 { t.Fatalf("root child boxes = %d, want 1", len(box.children)) }
 	div := box.children[0]
 	if len(div.paintItems) != 4 { t.Fatalf("div paint item count = %d, want 4: %#v", len(div.paintItems), div.paintItems) }
-	if div.source == nil || div.source.name != "div" { t.Fatalf("layout box source = %#v, want original div", div.source) }
+	originalDiv := root.children[0].children[0]
+	if div.source != originalDiv || div.source.namespaceURI != xhtmlNamespaceURI {
+		t.Fatalf("layout box source = %p, want original parsed XHTML div %p", div.source, originalDiv)
+	}
 	if got := div.style["background-color"]; got != "#eeeeee" { t.Fatalf("layout box background style = %q, want #eeeeee", got) }
 	if div.paintItems[0].box != div { t.Fatal("first box paint item does not reference its owning layout box") }
 	wantKinds := []foreignLayoutPaintKind{foreignPaintBox, foreignPaintTextLine, foreignPaintChild, foreignPaintTextLine}
