@@ -1528,3 +1528,18 @@
 - [ ] 继续处理 root default/hidden 分支的根 viewport 裁剪语义，并回归 image 默认/hidden 裁剪。
 - 状态：代码已提交；本地 Go 测试执行 0%；各矩阵分支尚未验证。当前环境不能运行 Go 测试，不标记通过；CI 结果忽略。
 - 下一步：核对 root SVG overflow 默认/hidden 的裁剪边界与嵌入 raster viewport 的映射，避免把 image viewport clipping 与 embedded document viewport clipping 混为一层。
+
+
+### DEV-485 补齐椭圆弧精确边界的浮点中间值安全（2026-12-24）
+
+- 覆盖目标：SVG Paths 的椭圆弧端点参数化及精确几何边界计算；重点防止有限输入在半径平方、半径乘积及半径校正中间步骤产生 float64 溢出。
+- 实现：`exactArcBounds` 在半径校正后调用 `finiteArcRadiusProducts`，通过除法边界检查确认两个半径的平方及交叉乘积均可表示，避免先执行可能溢出的乘法；不满足时返回明确的几何错误。
+- 测试组织：复用 `path_parser_test.go` 中已有的 `TestExactArcBoundsRejectsOverflowingIntermediateProducts` 与 `TestExactPathBoundsRejectsArcOverflow`，未新增测试文件。
+- 相关提交：实现 `1b7aae8aa3f5f13f71631b1503deb3cbd831e9af`；后续精确弧边界数值安全记录 `0bc16da4d47383c138ba6f835814971ea74941f6`。
+- [x] 审查精确弧线边界计算中的半径校正和浮点乘法路径。
+- [x] 增加平方/交叉乘积的溢出前置检查。
+- [x] 将回归用例集中保留在现有路径解析测试文件。
+- [ ] 在本地执行 `TestExactArcBoundsRejectsOverflowingIntermediateProducts`、`TestExactPathBoundsRejectsArcOverflow` 及近共线弧线边界测试。
+- [ ] 回归正常半径、负半径取绝对值、零半径退化、半径校正、旋转弧线及大坐标近共线弧线，确认合法输入未被过度拒绝。
+- 状态：静态代码审查 100%；实现和回归源码已提交；本地测试执行 0%；相邻测试执行 0%。本轮没有可用的本地 Go 执行环境，不宣称测试通过；按要求忽略 CI 结果。
+- 下一步：先执行上述聚焦用例。如果失败，依据具体数值路径修正；若通过，再检查 `arcEndpointTangents` 是否需要共享相同的中间值安全约束，避免边界计算与 Marker 切线计算对同一输入产生不一致的接受结果。
