@@ -10868,31 +10868,11 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
 		return bounds, err
 	}
-	if target.name == "svg" && instance.name == "svg" && !svgSubtreeHasClippedNestedViewport(instance) {
-		// Preserve the referenced viewport extent for ordinary descendants,
-		// including preserveAspectRatio letterboxing. If a descendant SVG
-		// establishes its own overflow clip, however, its clipped geometry is
-		// the effective extent: unioning the outer use viewport would undo
-		// that nested clip in analytical bounds.
-		// The caller's fontSize is the active inherited font size used to
-		// resolve XML width/height on the <use> element. styleForWithBudget
-		// computes the referenced host's own style, whose default font size
-		// can differ from this geometry-query context (notably in analytical
-		// bounds callers). Use the same metrics that validated the use override
-		// above, otherwise an em-sized height is resolved twice against 16px.
-		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(instance,
-			viewportWidth, viewportHeight, fontSize, rootFontSize, useStyle.xHeight)
-		if viewportWidth > 0 && viewportHeight > 0 {
-			originX, originY := nestedSVGViewportOriginWithParentOrigin(instance,
-				viewportWidth, viewportHeight, fontSize, rootFontSize,
-				svgViewportOriginX(budget), svgViewportOriginY(budget), useStyle.xHeight)
-			viewportBounds := floatBounds{minX: originX, minY: originY,
-				maxX: originX + viewportWidth, maxY: originY + viewportHeight, valid: true}
-			if err := bounds.addBoundsChecked(viewportBounds, instanceMatrix); err != nil {
-				return bounds, err
-			}
-		}
-	}
+	// Geometry bounds describe painted descendant geometry, not the
+	// referenced SVG's rectangular viewport. In particular, preserveAspectRatio
+	// meet can leave letterboxed regions that must not expand the instance's
+	// geometric bounds. Viewport clipping is already applied while measuring
+	// targetBounds when overflow requires it.
 	return bounds, nil
 }
 // svgSubtreeHasGeometryOnlyPaintBounds reports whether a subtree's painted
