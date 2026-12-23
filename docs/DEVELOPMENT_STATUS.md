@@ -3179,3 +3179,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 静态夹具检查完成；当前环境未执行 Go 测试，不宣称通过。GitHub Actions / CI 结果完全忽略。
 - **状态：** 生产修复复核 100%；回归用例编写 100%；静态检查 100%；本地目标测试 0%；相邻回归 0%；本增量约 70%。协议总体覆盖率不因测试已编写而增加。
 - **下一步：** 本地运行 `TestSVG2ImageGeometryCSSPropertiesOverrideXMLAttributes`，再验证 image geometry CSS cascade（presentation/inline/stylesheet/custom properties/invalid computed value）及 SVG 1.1 隔离行为。
+
+
+## DEV-469 — Negative image dimensions rejected before decode
+
+- 已修复错误优先级：`drawSVGImage` 现在先解析计算后的 width/height，遇到负值立即返回 `negative SVG image dimensions`，不再让非法 href 的 external-reference 错误掩盖几何错误。
+- 负值检查位于 href 检查及资源解码之前；`auto` 与零尺寸仍分别保留原有处理路径。
+- 新增 CSS 回归 `TestDrawSVGImageRejectsNegativeCSSDimensionsBeforeImageDecoding`，覆盖负 CSS width 与 `calc(-1px)` height；原 XML 属性负宽高测试保留。均集中在现有 `image_element_test.go`。
+- 提交：实现 `08ce10c`；测试 `55aa549`；计划 `521eb45e658aa1f323f865737dafc91eba678838`。
+- 静态检查完成；当前未运行 Go 测试，不能标记测试通过。CI 结果忽略。
+- **状态：** 根因/实现/测试编写/静态检查均 100%；本地执行 0%；增量完成度约 80%。
+- **下一步：** 运行两组聚焦测试，并继续审查 SVG image 负绝对长度、百分比、calc、SVG 版本差异及零/auto/intrinsic sizing。
