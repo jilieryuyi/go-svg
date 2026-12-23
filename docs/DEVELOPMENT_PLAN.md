@@ -5072,3 +5072,14 @@ CI is fully ignored and is not a validation gate.
 
 
 - Follow-up static review: preserved the existing `revert` and `revert-layer` behavior explicitly in the image fallback path. These rollback keywords must not be mistaken for a valid author value or cause a presentation hint to be resurrected; they expose the modeled image UA default. Follow-up commit: `06ce66984516f83e208491eaab75f55e8f9661bf`.
+
+
+## DEV-473 — Correct transformed ancestor clip interior sample (2026-12-24)
+
+- Failure reported: `TestDrawSVGImageTransformedNestedViewportIntersectsAncestorClipPath` expected pixel [2,2] to be opaque but observed alpha 128.
+- Coordinate analysis: the ancestor clip rectangle was translated to device-space bounds x=[2,4), y=[1,2.5). Pixel [2,2] covers y=[2,3), so exactly half of that pixel lies outside the clip. Alpha 128 is the expected antialiased coverage at this fractional edge, not evidence of a nested viewport/ancestor clip intersection defect.
+- Corrected the test fixture's clip rectangle height from 1.5 to 2, moving its lower edge to y=3 so asserted pixel [2,2] is fully inside while existing outside samples remain outside. Added an inline fixture comment explaining the sample geometry.
+- Test-only commit: `f8541911c423fdd4c268cfc495bbeb24135c3cfc`. No production rendering behavior changed.
+- Local Go test execution unavailable in this session; no pass is claimed. CI outcomes remain ignored.
+- **Progress:** coordinate/root-cause analysis 100%; fixture correction 100%; static review pending; local focused test execution 0%; increment overall 70%.
+- **Next:** run the focused regression locally; review adjacent L1113–L1116 clip-edge tests to ensure fully covered samples and antialiased edge samples are geometrically separated.
