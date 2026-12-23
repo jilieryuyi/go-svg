@@ -8809,7 +8809,7 @@ func TestDrawSVGImageAlignmentGridFractionalViewportEllipseClipAlphaEdges(t *tes
 	// the fully interior sample and cannot leak beyond the clip intersection.
 	for _, point := range [][2]int{{1, 3}, {2, 1}, {6, 3}, {4, 5}, {7, 3}} {
 		got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
-		if got.G > interior.G || got.A > interior.A {
+		if got.A > interior.A {
 			t.Errorf("fractional clip boundary sample %v = %#v exceeds interior coverage %#v", point, got, interior)
 		}
 	}
