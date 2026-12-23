@@ -2464,3 +2464,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 生产代码提交：`4f1c05075cdc193eea661f9d202b0b3953704872`（精确累加）；`16f8c46658395da93a75670b6ae9bc99306fe8c4`（保留非有限值语义）。
 - 定向验收：`go test -run '^TestApplyColorMatrixPreservesFiniteResultAfterExtremeCoefficientCancellation$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，不声称通过。
 - CI 完全忽略。
+
+## DEV-351 — 极端椭圆半径比的弧端点切线方向
+
+- 修复 `TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds` 涉及的切线方向边界。
+- 最小正规数边界比较由 `<` 改为 `<=`，避免恰好位于边界的半径进入常规分支；常规分支方向直接依据 SVG sweep 标志确定，不再依赖有符号夹角的舍入结果。
+- 生产代码提交：`eac6b6c6162d457ef38befffbc0aa4b94df03287`。
+- 定向验收：`go test -run '^TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds$' -count=1 -timeout=60s -v .`。未在此环境执行 Go 测试，等待用户反馈。
+- CI 完全忽略。
