@@ -12340,16 +12340,16 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// display does not apply to the clipPath resource itself: a referenced
 		// clipPath remains available even when its own computed display is none.
 		// Child geometry still evaluates display normally in clipStyle below.
-		// SVG 1.1 §14.3.5 leaves a clipPath undefined when a direct <use>
-		// child references a non-geometry element. Treat that resource as
-		// unusable and ignore the clipping effect, rather than aborting the
-		// entire target render. A display:none child contributes no geometry
-		// and therefore does not invalidate otherwise usable clip content.
+		// Validate direct <use> references before geometry bounds are
+		// computed. Invalid href forms (including empty href, missing or
+		// external targets, foreign-namespace nodes, and indirect targets)
+		// are unsupported rather than an instruction to render unclipped.
+		// A display:none child contributes no geometry and is exempt.
 		clipStyleForValidation := styleForWithBudget(clip, parent, budget)
 		for _, child := range clip.children {
 			if child.name == "use" && !svgNodeDisplayNone(child, clipStyleForValidation) &&
 				!svgClipPathUseHasDirectGeometryReference(child, ids) {
-				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+				return fmt.Errorf("%w: <use> in clipPath must reference a direct local geometry element", ErrUnsupportedElement)
 			}
 		}
 		// The resource passed the display check above. Its display value
