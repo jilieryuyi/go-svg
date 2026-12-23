@@ -1858,3 +1858,17 @@
 - 状态：测试夹具修正已提交 main；当前环境无法运行 Go 测试，目标用例及回归待本地验证。CI 结果忽略。
 - 测试提交：`0928011a8f04e04c3008eb99ac38d0a5524e9fd2`。
 - 后续：若有效 fixture 下仍失败，再沿 CURRENT 输入的 producer 解析和 primary graph 可达性定位；不要改变无效 Filter 图的保守分配策略。
+
+
+### DEV-506：统一双输入滤镜缺省输入的区域回退（2026-12-24）
+
+- 失败用例：`TestFilterPrimitiveInputRegionBothBlendInputsDefaultToCurrent`；feBlend 的 `in` 与 `in2` 均省略时，输入区域应保持当前中间结果区域。
+- 根因：矩形与浮点两套输入区域计算函数对缺省 `in2` 特殊扩展为整个 Filter region，而缺省 `in` 使用 CURRENT，导致区域 union 被不必要地扩大。
+- 修正：`filterPrimitiveInputRegion` 与 `filterPrimitiveInputFloatRegion` 对缺省 `in2` 统一使用 CURRENT；显式 `in2` 仍按内置输入或命名结果解析。缺失必需属性的结构校验仍由 primitive validation 负责，不改变错误报告职责。
+- [x] 核对整数矩形与浮点区域两套实现，确认缺省槽位行为不一致。
+- [x] 同步修正两套区域计算逻辑及注释。
+- [ ] 执行 `go test -run ^TestFilterPrimitiveInputRegionBothBlendInputsDefaultToCurrent$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestFilterPrimitiveInputRegionMultipleMergeNodesDefaultToCurrent`、`TestFilterPrimitiveInputRegionCurrentAndNamedMergeInputsUnion` 及对应浮点区域测试、缺失 `in2` 的结构校验测试。
+- 状态：生产修正已提交 main；当前环境无法执行 Go 测试。用户报告中的 paint.go/background_test.go 编译错误与远端 main 当前内容不一致，需先同步本地工作树后再验证；CI 结果忽略。
+- 代码提交：`a4a7810a555acf1772101d71af75bf3491070760`。
+- 后续：验证区域规划缺省输入与实际 primitive 执行/验证的职责边界，避免对显式 SourceGraphic、CURRENT 及命名结果区域产生回归。
