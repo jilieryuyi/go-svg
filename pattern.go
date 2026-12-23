@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"fmt"
 	"errors"
 	"image"
 	"image/color"
