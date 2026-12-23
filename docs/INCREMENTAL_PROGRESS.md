@@ -7691,3 +7691,9 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Preflight: `nodeGeometryBoundsForUseInstance` calculates target geometry and x/y placement; `embeddedSVGOverflowViewBox` then applies the use element transform.
 - Rendering: `renderNode` composes parent/use transform, then the use placement, before rendering the referenced instance. For the test's pure translation these matrix chains should be equivalent; root cause is not yet established.
 - No speculative production change retained; no new test file. Go test execution pending; CI ignored; no pass claimed.
+
+
+## L2591 — Iterate percentage-dependent embedded SVG overflow bounds (2026-12-23)
+- `TestDrawEmbeddedSVGOverflowVisibleMapsPercentageSymbolUseViewport` exposed a one-pass preflight mismatch: expanding the root viewBox changes the user-space viewport, which changes percentage-based `<use width/height>` and therefore the referenced symbol's geometry.
+- Updated `embeddedSVGOverflowViewBox` to remeasure child geometry against the current expanded viewport, monotonically merge the resulting bounds, and stop at a scale-relative tolerance. The loop is bounded at 128 iterations and fails closed if it does not converge.
+- Updated existing `image_element.go`; no new test file. Go tests not run; CI ignored; no pass claimed.
