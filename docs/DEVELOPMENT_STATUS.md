@@ -2630,3 +2630,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Main commit: `a65d6c4279820669ec5055d373e44181a3bda136`.
 - Source review confirms one declaration and its corresponding closure use. Local `go test ./...` not executed; validation pending. CI ignored.
 - Item progress: root cause 100%; code fix 100%; static reference review 100%; local tests 0%; overall 80%.
+
+
+## 2026-12-23 — DEV-337 CSS selector test diagnostic format fix
+
+- Corrected `color_test.go` verbose diagnostic format: `nsOK` is bool and now uses `%t` rather than `%q`.
+- Main commit: `2d64ac6a44afa0616c320b7fb32e8657209bf106`.
+- Production selector code and test expectations were not changed. Local `go test ./...` remains unexecuted; CI ignored.
+- Progress: root cause 100%; code fix 100%; local tests 0%; overall 75%.
