@@ -2333,3 +2333,12 @@
 - 修复：将 `revert` 与 `inherit`、`unset` 统一走父级自定义属性解析路径；保留 `styleInheritanceBoundary` 的边界处理。显式 `initial` 仍保持 guaranteed-invalid。
 - 提交：`engine.go`，`dd7a00409c0535fd0996d49179970642cac5ce0e`，直接提交 `main`。
 - 验证：当前环境未运行 Go 测试；请执行目标测试以及自定义属性 CSS-wide keyword、继承边界和 var() fallback 相关测试。CI 结果忽略。
+
+
+### 2026-12-24：校正 inline revert-layer 边界测试的 CSS 长度语法
+
+- 失败用例：`TestGeometryInlineRevertLayerBoundaries` 的 `normal`、`important`、`importantUnlayered` 子测试。
+- 根因：测试在样式表中将 SVG 几何长度写成非零无单位 CSS 值（`x: 10`、`x: 20`）。CSS 几何长度属性只允许无单位零；非零值必须带长度单位。声明在进入 cascade 前即无效，因此 inline `revert-layer` 回退后只剩 XML presentation attribute（分别为 1、2）。
+- 修复：将这几项 CSS 几何长度声明改为 `10px`、`20px`，并同步调整预期值。自定义属性用例保持原样，因为其验证的是自定义属性 token 的层回退行为。
+- 提交：`engine_viewport_test.go`，`a79c4ba293071ff79af508ee2f9327c5f58bfd26`，直接提交 `main`。本轮未修改 cascade 实现。
+- 验证：当前环境未运行 Go 测试；需本地执行目标测试及 inline/style-layer revert-layer 回归。CI 结果忽略。
