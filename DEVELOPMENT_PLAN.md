@@ -1160,3 +1160,18 @@
 - [ ] 获取用户本地 `filter.go` 对应片段或同步最新 main 后重跑目标测试。
 - [ ] 在同步后的工作树验证默认 divisor 与显式零 divisor 两个分支。
 - 状态：远端实现路径审查 100%；规范分支审查 100%；本地版本差异确认 50%（尚未取得本地文件）；本地 Go 测试 0%；整体 50%。CI 按用户要求忽略。
+
+
+### DEV-447 修正 ObjectBoundingBox 卷积 Y 轴步长测试分量（2026-12-23）
+
+- 用户反馈 `TestConvolvePrimitiveUnitMatrixMapsObjectBoundingBox` 失败，报告 X 步长为 (3,0)，Y 步长矩阵显示 b=3.5，而断言要求 d=3.5。
+- 核对当前 main 的测试代码：`stepX` 使用 `matrix{a: got.a * unitX, b: got.b * unitX}`，将 X 轴变换向量放在 a/b；但 `stepY` 错误地使用 `matrix{a: got.c * unitY, b: got.d * unitY}`，同时断言却检查 `stepY.d`。这造成测试夹具把 Y 轴向量的 d 分量写入 b，属于测试自身构造错误。
+- 根据项目卷积采样约定，X 轴步长向量使用 a/b，Y 轴步长向量使用 c/d；但本测试把两个变换后的向量都压入便于打印的 a/b 位置时，断言必须检查 b。修正为检查 `stepY.b == 3.5`，不改生产代码、不改矩阵变换语义。
+- 仅修改既有 `filter_test.go`，没有新增测试文件。
+- [x] 获取并核对失败测试完整上下文。
+- [x] 确认 `convolvePrimitiveUnitMatrix` 的对象包围盒变换断言已先验证 scale(12,7)+translate(3,5)。
+- [x] 定位 Y 向量构造与断言字段不一致。
+- [x] 修正 Y 步长断言为检查实际存储分量 b。
+- [ ] 在本地工作树执行目标测试。
+- [ ] 执行 Convolve primitiveUnits 与 kernelUnitLength 相关回归。
+- 状态：远端源码核查 100%；根因定位 100%；测试修正 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。本轮未执行 Go 测试；CI 按用户要求忽略。
