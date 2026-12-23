@@ -100,3 +100,13 @@
 - 状态：未运行 Go 测试；需验证列表中不同成员分别匹配、多个成员同时匹配时 specificity 取最高值，以及 @layer、!important、revert 等级联路径回归。
 
 - 后续一致性检查：将 `stylesheetWinningLayer` 的 best-specificity 缓存值同步改为当前元素实际匹配的 selector-list specificity，避免 `revert-layer` 路径仍使用列表首个成员的旧值。补充提交：`154f73e0e14d2aad9fee48b04343429232ca803a`。
+
+
+### 2026-12-23（续）：通配命名空间属性选择器的等值操作符边界
+
+- 失败用例：TestCSSUniversalNamespaceSelectorsRespectRemainingCompoundAndValue，断言 `[{*}*="target"]` 应在任意命名空间属性中找到值为 `target` 的属性。
+- 定位：属性选择器操作符扫描器需要区分命名空间限定名中的本地名通配符 `*` 与属性子串匹配操作符 `*=`。原特殊分支仅跳过 `*=` 候选，依赖后续扫描再识别 `=`，边界处理不够明确。
+- 修改：当 `*=` 紧跟命名空间闭合符 `}` 时，直接将操作符位置设为通配本地名之后的 `=`，并保留完整的 `{*}*` 属性名；普通 `[name*="value"]` 仍走原有子串匹配分支。
+- 代码提交：`bb5c092edf54b4f34b1f281e8a5a96a25d8716d1`。
+- 测试组织：复用 `color_test.go` 现有测试，无新增测试文件。
+- 状态：未运行 Go 测试；待验证通配命名空间属性值匹配、存在性匹配、普通 `*=` 子串匹配及属性选择器操作符边界回归。
