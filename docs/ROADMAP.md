@@ -3769,3 +3769,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] Re-run the three focused tests on the updated checkout and report exact outputs.
 - [ ] If failures persist on current main, instrument geometry bounds, custom-property scope candidates, and context paint matrices in the existing `use_test.go` module before any further production change.
 - Status: viewport mapping correction committed; remaining reported failures require current-HEAD reproduction. CI ignored.
+
+
+## DEV-280 — Unwind mixed feImage/use cycles and isolate symbol group compositing (2026-12-23)
+
+- [x] Trace the mixed feImage/use cycle to the feImage active-reference guard in filter execution.
+- [x] Change a repeated feImage reference edge to yield a transparent primitive surface and unwind normally; preserve the depth-limit error for excessively deep acyclic references.
+- [ ] Reproduce and fix symbol child source-over composition under ancestor group opacity; current pixel indicates the final intermediate contains blue only before opacity, so inspect child accumulation and viewport compositor interaction.
+- [ ] Revisit context-fill Pattern viewport mapping from its sampling matrix and paint-server coordinate frame; previous transform correction remains unverified and reported pixel pattern is still inverted/offset.
+- [ ] Run all three focused tests and the Use/Filter/Pattern suites on current main.
+- Status: feImage cycle correction committed; group compositing and context-paint remain open. No Go tests executed; CI ignored.
