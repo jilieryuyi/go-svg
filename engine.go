@@ -4835,7 +4835,15 @@ func parseCSSAttributeFlagsWithinBudget(s string,budget *int)(name,op,value,flag
 			// In a namespace-qualified attribute selector, the '*' after
 			// '}' is the local-name wildcard; the following '=' is the
 			// attribute matcher. Keep '*=' as an operator everywhere else.
-			if candidate=="*=" && i>0 && inner[i-1]=='}' { continue }
+			if candidate=="*=" && i>0 && inner[i-1]=='}' {
+				// In [{*}*="value"], the first '*' is the local-name
+				// wildcard and the '=' is the attribute matcher. Treat the
+				// equals sign as the operator explicitly; otherwise the
+				// generic '*=' token path can consume the namespace wildcard.
+				operator=i+1
+				operatorText="="
+				break
+			}
 			operator=i;operatorText=candidate;break
 		}
 		if operator>=0{break}
