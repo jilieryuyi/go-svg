@@ -5605,6 +5605,36 @@ func matchCSSSelectorWithin(n *svgNode, selector string, boundary *svgNode) bool
 	return matchCSSSelectorWithinBudget(n,selector,boundary,&budget)
 }
 
+// cssCompoundHasScopePseudo reports a top-level :scope pseudo-class. It
+// skips attribute selectors and escaped identifier bytes so attribute values
+// and escaped colons cannot be mistaken for the pseudo-class.
+func cssCompoundHasScopePseudo(compound string) bool {
+	bracket, quote := 0, byte(0)
+	for i := 0; i < len(compound); {
+		ch := compound[i]
+		if quote != 0 {
+			if ch == '\\\\' { next, ok := consumeCSSStringEscape(compound, i); if !ok { return false }; i = next; continue }
+			if ch == quote { quote = 0 }
+			i++
+			continue
+		}
+		if ch == '\\\\' { next, ok := consumeCSSIdentifierEscape(compound, i); if !ok { return false }; i = next; continue }
+		if bracket > 0 {
+			if ch == '"' || ch == '\\'' { quote = ch } else if ch == ']' { bracket-- }
+			i++
+			continue
+		}
+		if ch == '[' { bracket++; i++; continue }
+		if ch == ':' {
+			name, _, next, ok := parseCSSPseudoAt(compound, i)
+			if ok && name == "scope" { return true }
+			if ok { i = next; continue }
+		}
+		i++
+	}
+	return false
+}
+
 func matchCSSSelectorWithinBudget(n *svgNode, selector string, boundary *svgNode, budget *int) bool {
 	parts, ok := parseCSSSelectorWithinBudget(selector,budget)
 	if !ok { return false }
@@ -5621,6 +5651,12 @@ func matchCSSSelectorWithinBudget(n *svgNode, selector string, boundary *svgNode
 	match = func(node *svgNode, index int) bool {
 		if budget==nil||*budget<=0{return false}
 		*budget = *budget - 1
+		// In this selector engine, :scope is anchored to the element being
+		// tested, not treated as a freely searchable ancestor in a descendant
+		// chain. Keep it usable in standalone and same-compound selectors
+		// (":scope", "svg:scope") while preventing ":scope rect" from
+		// succeeding merely because the document root is an ancestor.
+		if index < len(parts)-1 && cssCompoundHasScopePseudo(parts[index].compound) { return false }
 		if node == nil || !within(node) || !matchCSSCompoundWithinBudget(node, parts[index].compound, boundary,budget) { return false }
 		if index == 0 { return true }
 		switch parts[index-1].combinator {
