@@ -16994,7 +16994,7 @@ func TestClipPathChildCanReferenceAnotherClipPath(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
 		<defs>
 			<clipPath id="innerGeometryClip" clipPathUnits="userSpaceOnUse">
-				<rect x="6" y="0" width="8" height="12"/>
+				<rect x="6" y="0" width="8" height="8"/>
 			</clipPath>
 			<clipPath id="outerGeometryClip" clipPathUnits="userSpaceOnUse">
 				<rect x="2" y="0" width="12" height="12" clip-path="url(#innerGeometryClip)"/>
