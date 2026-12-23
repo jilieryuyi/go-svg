@@ -2244,3 +2244,12 @@
 - [x] 将 sibling rect 起点调整为 (7.25,7.25)，使其映射到完整设备像素 (7,7)-(8,8)，从而独立验证前一个 clip 不污染后续兄弟元素。
 - [ ] 执行 TestFractionalClipBoundsAtPixelCenterEdges；测试未在本环境运行，结果待用户定向验证。
 - [ ] 若调整后仍非不透明绿色，再沿 clip composite / root viewport rasterization 继续定位生产代码。
+
+
+#### DEV-541 GaussianBlur wrap edge index uses half-open source interval (2026-12-24)
+
+- [x] 核对 `blurEdgeIndex` 的调用契约：传入 `image.Rectangle.Min` 与 `Max`，源像素索引区间为半开区间 [minValue,maxValue)。
+- [x] 核对 wrap 周期为 `extent = maxValue - minValue`；对于 [5,8)，有效索引为 5、6、7，索引 -1 向前回绕一个完整周期后应映射到 5，而不是 7。
+- [x] 修正 `TestGaussianBlurEdgeModeIndexMapping` 中错误的期望值；生产实现保持不变，避免将 wrap 错误扩展为包含 maxValue 的闭区间。
+- [ ] 执行 GaussianBlur edge index、各 edgeMode 一维/二维采样与单像素域回归。
+- **验证：** 本轮仅核对实现及测试契约并提交测试期望修正，未在本环境运行 Go 测试。
