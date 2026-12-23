@@ -1769,3 +1769,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: `ac5db26d484457b86de5c7d2f00caa1f0fd0eda` (`pattern.go`). No test file added; existing tests remain grouped in `use_test.go`.
 - Validation: static reasoning only; focused and full Go tests not run. Do not mark Pattern regressions as passing. CI ignored.
 - The non-commuting affine Filter/Mask/ClipPath failure remains unmodified because the per-effect isolation output was not supplied; first divergent effect is still unknown.
+
+
+## DEV-275 — Split Pattern tile raster samples from paint-server device coordinates (2026-12-23)
+- Production code now carries two independent mappings while rendering Pattern content off-screen: the paint server's content-user-to-outer-device CTM, and the tile-pixel-to-outer-device sample mapping. The latter is composed as `paintUserTransform × inverse(rasterTransform)`.
+- Fill, stroke, and contextual paint sampling convert tile-pixel x/y to outer device coordinates only when their paint contract requires device-space samples. Ordinary objectBoundingBox paint keeps the existing tile-pixel/bounds pairing.
+- Commits: `b4719e3513abdb410bc17028a04d5fe469e13663` (`engine.go`), `7db7cd94ff83e0b18481806aa01b932ecc78ab8c` (`paint.go`), `9d39b251945d472ba1ae5c421571141410bda56d` (`pattern.go`). Existing tests remain in `use_test.go`; no new test file.
+- GitHub source re-read confirms the new fields/helper/call site are present. No local Go compilation or test execution is available; both Pattern regressions remain pending runtime validation.
+- Non-commuting affine Filter/Mask/ClipPath parity remains open pending the existing isolation test's per-variant/per-effect bounds output. No speculative effect-matrix changes.
