@@ -1221,19 +1221,31 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if hasViewBox {
 			viewportWidth, viewportHeight = viewBoxWidth, viewBoxHeight
 		}
-		if raw := strings.TrimSpace(n.attrs["transform"]); raw != "" {
-			local, transformErr := parseTransformList(raw)
-			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			filterMatrix, transformErr = multiplyFiniteMatrices(filterMatrix, local)
-			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		// The filter-specialized nested-SVG path must use the same CSS
+		// transform cascade and transform-box/origin resolution as ordinary
+		// renderNode traversal. Reading only the XML transform attribute here
+		// silently drops stylesheet transforms and applies the wrong viewport
+		// origin before the post-filter overflow clip.
+		groupStyle := styleForWithBudget(n, parent, budget)
+		groupXHeight, styleErr := svgComputedFontXHeight(groupStyle, budget)
+		if styleErr != nil { return styleErr }
+		groupStyle.xHeight = groupXHeight
+		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
+		if viewBoxErr != nil { return viewBoxErr }
+		var transformViewBox floatBounds
+		if hasViewBox {
+			transformViewBox = floatBounds{minX: viewBoxX, minY: viewBoxY,
+				maxX: viewBoxX + viewBoxWidth, maxY: viewBoxY + viewBoxHeight, valid: true}
 		}
+		localTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+			parentWidth, parentHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
+			budget, groupStyle, transformViewBox, hasViewBox)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		filterMatrix, transformErr = multiplyFiniteMatrices(filterMatrix, localTransform)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		clipTransform = m
-		if raw := strings.TrimSpace(n.attrs["transform"]); raw != "" {
-			local, transformErr := parseTransformList(raw)
-			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			clipTransform, transformErr = multiplyFiniteMatrices(clipTransform, local)
-			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-		}
+		clipTransform, transformErr = multiplyFiniteMatrices(clipTransform, localTransform)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		if legacyClipPresent && legacyClipBounds.valid {
 			userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, physicalWidth, physicalHeight,
 				parentWidth, parentHeight, legacyClipFontSize, rootComputedFontSize(n))
