@@ -455,6 +455,16 @@ func (p *svgPattern) contentUserTransformForTile(bounds floatBounds, target matr
 		contentToTile, err = multiplyFiniteMatrices(tileUnits, contentToTile)
 		if err != nil { return matrix{}, false }
 	}
+	// With userSpaceOnUse tile placement, nested userSpaceOnUse paint servers
+	// stay in the referencing element's user coordinate system. The
+	// patternContentUnits=objectBoundingBox mapping is used to rasterize child
+	// geometry, but it must not redefine the user-space coordinate frame of a
+	// nested paint server. A viewBox is different: it explicitly establishes
+	// the Pattern content user coordinate system, so its mapping is retained.
+	if trimPatternXMLWhitespace(p.rawViewBox) == "" &&
+		p.units == "userSpaceOnUse" && p.contentUnits == "objectBoundingBox" {
+		contentToTile = identity()
+	}
 	contentToUser, err := multiplyFiniteMatrices(local, contentToTile)
 	if err != nil { return matrix{}, false }
 	result, err := multiplyFiniteMatrices(target, contentToUser)
