@@ -3051,3 +3051,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 修正临时 rasterization root：保存原始 intrinsic sizing 后，将 width/height 与 expanded viewBox 同步扩展，避免 renderer 仍按原 root viewport 裁剪；返回的 embeddedSVGRaster 继续使用原始 intrinsic metadata 和独立 viewportBounds。
 - 仅修改 image_element.go；未新增测试文件。目标测试待执行，CI 忽略。
 - 状态：实现修改完成；执行验证待完成；整体约 70%。
+
+
+## DEV-443 — Intrinsic CSS viewport scale for expanded embedded SVG
+- 修正 DEV-442 中 CSS viewport 尺寸与 viewBox user units 混用的问题。扩展 root width/height 现在由原始 intrinsic 尺寸乘以各轴 viewBox 扩展比例计算，而非直接使用 expanded viewBox 宽高。
+- 保留原 intrinsic metadata、raster aspect ratio 及 viewportBounds 的职责分离；仅修改 image_element.go，无新增测试文件。
+- 目标测试待执行；CI 忽略。状态：实现修改完成，执行验证待完成，整体约 70%。
