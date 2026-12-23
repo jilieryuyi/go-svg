@@ -7146,3 +7146,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `71678e2214f6a1ecb71ea5013390747f0f76cae0`.
 - Next single test: `go test . -run '^TestBilinearImageColorUsesAbsoluteBoundsCoordinates$' -count=1 -timeout=60s -v`.
 - Validation pending; no protocol coverage percentage change; CI ignored.
+
+
+## DEV-332 — 2026-12-23: Canonical CSS layer path identity
+
+- User reported `TestCSSAnonymousNestedLayersRemainDistinctAcrossStylesheets` could not find the named `framework.theme` rule because the internal length-prefixed path was exposed as `cssStyleRule.layer`.
+- Reworked the path builder to use canonical dotted paths for ordinary identifiers and backslash-escape literal dots/backslashes inside a decoded identifier. Anonymous segments keep their reserved NUL-prefixed unique names, so they cannot alias named siblings or layers from other stylesheets.
+- Commit: `16015cbcc6b6789ed8ae64694e230865602f085e`.
+- Next single test: `go test . -run '^TestCSSAnonymousNestedLayersRemainDistinctAcrossStylesheets$' -count=1 -timeout=60s -v`.
+- Validation pending; no protocol coverage percentage change; CI ignored.
