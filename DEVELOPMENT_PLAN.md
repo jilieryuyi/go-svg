@@ -2148,3 +2148,15 @@
 - [ ] 修复 nested SVG 根 transform、viewport x/y、flow offset 的组合或 clip 坐标系缺陷。
 - [ ] 执行本用例以及 DEV-533 ancestor transform/group opacity 回归。
 - 状态：诊断路径已梳理；精确根因 0%；生产实现 0%；本地验证 0%。不宣称通过。CI 结果忽略。
+
+
+### DEV-535：foreignObject sibling nested SVG 的 use/clip 引用栈隔离（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGUseCycleDoesNotPoisonSibling`。第一个 foreignObject 内的 nested SVG 含 `cycle-a -> cycle-b -> cycle-a` 的循环 use 图；循环应只产生空贡献，第二个 foreignObject 内的 nested SVG 仍须解析外层 `#outer-valid` 并绘制绿色矩形。当前第二个 sibling 完全透明。
+- 根因：foreignObject nested SVG delegate 将外层 traversal 的可变 `useStack` / `clipStack` map 原样传入独立 nested SVG。多个 sibling delegate 因而共享同一组可变引用状态；局部引用遍历的状态边界不清晰。
+- 修正：每次 nested SVG delegate 创建独立的 use/clip stack 副本；复制当前仍 active 的祖先引用作为初始状态，保留跨层递归检测；nested SVG 内新增/删除的引用状态不再污染后续 sibling。
+- [x] 隔离 nested SVG 的 mutable use/clip reference stacks。
+- [x] 保留 active ancestor reference entries，避免跨层循环检测失效。
+- [ ] 执行循环 use、有效 sibling 外层引用、嵌套 clip/use 交叉引用及 DEV-533/534 变换回归。
+- 状态：生产修复已提交 main；Go 测试未在当前环境执行，验证待用户本地运行；不宣称通过。CI 结果忽略。
+- 提交：`6d6bd800dcc03d64f59382ae3f86ab3270c61d48`。
