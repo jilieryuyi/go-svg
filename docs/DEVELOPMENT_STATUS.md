@@ -2960,3 +2960,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已在既有 `pattern_test.go` 将首次构建失败诊断扩展为输出预算记录的原始 error、error/failure generation、viewport frame 与已预留像素；memoization/cache entry/释放断言均未改变。
 - 测试诊断提交：`54a7fc39987d091755bee4da935501771aaae3db`；计划提交：`4baa7468cfa297f640a8023b2811131b1154d905`。
 - 当前尚未确认根因，未修改生产代码。状态：调用链静态审查 60%；错误来源 0%；生产修复 0%；本地 Go 测试 0%；整体 20%。当前环境不能 checkout/运行仓库，新增诊断待实际执行时暴露 builder 原始失败原因。CI 忽略。
+
+## DEV-431 — 混合 outer-use / contextual Pattern / inner-use 深度边界（2026-12-23）
+- 根因：原用例创建 253–255 个 Pattern 定义，超过 `buildPatterns` 的独立 `maxPatterns=64` 限制；构建器在到达 SVG 引用深度 255/256 前已拒绝，故 one-below/exact-limit 的透明结果不能证明深度实现错误，one-over 通过也是假阳性。
+- 修正既有 `pattern_test.go` fixture：使用 63 个 Pattern 定义，增加嵌套 use bridge 链补足总引用深度；总深度由外层 use + Pattern scopes + bridge use scopes + terminal inner-use 组成，分别构造 255、256、257。
+- 同预算失败重试用例改用 257 层 fixture；将最后 Pattern 的 inner-use 改成 rect 后，预期在 256 层成功重试。保留生产 Pattern 数量保护，不改生产代码，不新增测试文件，不放宽像素断言。
+- 仅在预期应绘制却透明时输出详细内部诊断，辅助定位真正的共享深度/嵌套失败。
+- 提交：计划 `63307b9d`；fixture 重构 `be2cda9c`、`3379e50a`、`f35ccb25`、`ef97549c`。
+- 状态：根因与 fixture 修正、深度算术静态核对完成；Go 测试和相邻回归未执行，不能宣称通过。CI 忽略。
+- 待执行：`TestContextualPatternUseReferenceDepthBoundary`、`TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry`，以及 Pattern/use 共享深度、嵌套 use 失败清理相关测试。
