@@ -5402,3 +5402,12 @@ CI is fully ignored and is not a validation gate.
 - [x] 修正 `TestGaussianBlurEdgeModeIndexMapping` 中错误的期望值；生产实现保持不变，避免将 wrap 错误扩展为包含 maxValue 的闭区间。
 - [ ] 执行 GaussianBlur edge index、各 edgeMode 一维/二维采样与单像素域回归。
 - **验证：** 本轮仅核对实现及测试契约并提交测试期望修正，未在本环境运行 Go 测试。
+
+
+#### DEV-542 GaussianBlur linearRGB 对比测试必须使用不透明混合色样本 (2026-12-24)
+
+- [x] 检查 `convertFilterSurfaceColorSpace` 的 premultiplied RGBA 处理：颜色空间转换保持 Alpha，并对非零 Alpha 的 RGB 先反预乘、转换、再预乘。
+- [x] 定位原测试夹具缺陷：单个不透明白像素置于透明黑背景，Gaussian blur 后白色的 straight RGB 仍为 1，RGB 与 Alpha 按同一核衰减；在 premultiplied 表面上 sRGB 与 linearRGB 的红通道相同是正确结果。
+- [x] 将输入改为全域不透明黑色、中心不透明白色，确保卷积期间 Alpha 恒为 1；此时 sRGB 编码值直接平均，而 linearRGB 先在线性光空间平均再编码，中心像素应有可观测差异。
+- [ ] 执行 TestGaussianBlurLinearRGBDiffersFromSRGB 及 filter color-interpolation-filters 回归。
+- **验证：** 已提交测试夹具修正；未在本环境运行 Go 测试，未修改生产代码。
