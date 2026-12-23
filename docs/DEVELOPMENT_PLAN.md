@@ -3939,3 +3939,16 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Committed on `main`; not yet verified by user execution.
 - **Acceptance:** `go test -run '^TestFractionalClipBoundsAtPixelCenterEdges$' -count=1 -timeout=60s -v .`
 - **CI:** Ignore all CI results.
+
+
+## DEV-332 — Preserve userSpaceOnUse contextual Pattern tiles for degenerate geometry
+
+- **Trigger:** Nested `<use>` context-stroke Pattern tests produced transparent pixels even though the Pattern uses `patternUnits="userSpaceOnUse"` and `patternContentUnits="userSpaceOnUse"`.
+- **Root cause:** `svgPattern.contextualTile` rejected every unusable object bounding box, and `newPatternContextKey` also rejected degenerate bounds. A horizontal stroked path can have a zero-height geometry box, but this Pattern configuration does not consume that box for tile placement or content mapping.
+- **Change:** Require usable bounds only when tile units or non-viewBox content units actually depend on objectBoundingBox. For user-space-only Pattern content, normalize absent/non-finite irrelevant bounds to a finite empty cache frame and permit finite degenerate frames in the context key. Keep strict object-box validation for configurations that need it.
+- **Implementation commit:** `e22e10235c4e8c125583531f8f85ef4465cb7171`.
+- **Progress:** Root-cause diagnosis 100%; implementation committed; focused runtime validation pending; overall 75%.
+- **Status:** Committed on `main`; not verified by Go execution in this environment.
+- **Acceptance:** `go test . -run '^TestNestedUseContextStrokePreservesPatternPaintServer$' -count=1 -timeout=60s -v`.
+- **Next:** After this focused check, continue with `TestNestedUseContextStrokePatternTracksRotatedInstance` and independently investigate `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`.
+- **CI:** Ignore all CI results.
