@@ -3706,3 +3706,14 @@ CI is fully ignored and is not a validation gate.
 - **处理：** 已在 main 的 `a72df61` 将正向样本从 `(0,0)` 移至 `(1,0)`；透明间隙样本不变。仅修正测试采样，不修改生产渲染器，也不计入协议覆盖进度。
 - **状态：** 测试代码调整已提交；该精确测试的再次运行确认待用户执行。验收命令：`go test . -run '^TestBackgroundImageReadsShearedPatternInNestedViewBox$' -count=1 -v`。
 - **CI：** 完全忽略，不读取、不等待、不作为开发门槛。
+
+
+## DEV-309 — Embedded SVG overflow bounds for percentage-sized use instances（2026-12-23）
+
+- **触发问题：** `TestEmbeddedSVGOverflowViewBoxResolvesUseViewportGeometryFromXMLAttributes` 在 `embeddedSVGOverflowViewBox` 返回 unsupported bounds 时失败。
+- **输入场景：** 父 SVG 视口为 10×10；`<use>` 使用 XML 几何属性 `x="20%"`、`width="80%"`、`height="40%"` 引用具有自身 `viewBox` 和 `overflow="visible"` 的嵌套 SVG。
+- **审查范围：** `image_element.go: embeddedSVGOverflowViewBox`；`engine.go: nodeGeometryBoundsForUseInstance`、`svgUseGeometryAttribute`、`svgUseViewportDimensionAttribute`、`validUseViewportDimensionOverride`、`nestedSVGViewportSizeInParent`、`nodeTransformWithContext`。
+- **初步判断：** 失败发生在扩展边界计算的 fail-closed 路径；需要区分子树 paint-bounds 能力预检失败、实例几何计算错误、视口变换错误以及最终 bounds 未扩展。当前证据不足以安全确定唯一根因，禁止仅按期望值放宽断言或绕过 fail-closed 检查。
+- **状态：** 根因定位进行中；尚无生产代码修改；测试运行结果由用户提供，已确认失败。协议覆盖率不因本项调查增加。
+- **下一步：** 对该场景分阶段核对 use 子树能力预检、use override 的 used value、引用 SVG 的 viewport matrix 和最终 bounds；修复后仍只要求运行该单个回归测试。
+- **CI：** 完全忽略。
