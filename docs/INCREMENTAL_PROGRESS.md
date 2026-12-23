@@ -6537,3 +6537,8 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Affine effects:** the failing parity fixture combines a nested SVG viewport, Symbol promotion through `<use>`, and Filter/Mask/ClipPath on a descendant. The effect matrix still needs isolation; no speculative Filter/Mask/ClipPath production change was made in this increment.
 - **Validation:** local Go test execution remains unavailable in this session. The user's latest full-suite report still contains 2145 failures and predates this commit; run the focused two Pattern tests and the affine-effects isolation matrix against current `main` before marking any item complete. CI remains non-blocking.
 - **Plan status:** Pattern content/user-space CTM separation — implementation revised with explicit inverse mapping, validation pending; nested Use transform composition — consumes revised CTM, validation pending; non-commuting affine SVG effects — isolation pending; SVG protocol coverage — ongoing.
+
+
+### L2572 补充修正 — viewBox 与非 viewBox 的逆映射差异
+
+在 `4b437c7` 中修正 `contentUserTransformForTile`：无 viewBox 时，`contentTransformForTile` 的 raster matrix 已包含 `inverseTileUnits`，需要先乘回 `tileUnits`；有 viewBox 时，`patternViewBoxTransform` 直接映射到 tile 像素，逆像素映射后已经处于 tile 用户坐标，不得再次乘 `tileUnits`。因此 helper 现在按两种路径分别恢复内容坐标。该补充仍未经过 Go 编译或测试，需与 `3e2ef4d` 一起验证。
