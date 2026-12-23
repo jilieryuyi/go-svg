@@ -6985,3 +6985,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - The direct/nested stroke alpha≈128 reports are geometrically consistent with sampling the half-covered edge of a one-unit stroke centered at integer y. Adjust those fixtures to sample fully covered stroke interior rather than weakening renderer antialiasing.
 - No source/test code changed in this diagnostic increment. No Go tests executed here; no PASS claim and no SVG coverage credit. CI ignored.
 - **Next implementation slice:** context-paint Pattern classification + host context propagation/cache identity; validate \`TestUseContextStrokePatternContentResolvesContextFill\` individually first.
+
+
+## L2551 — 2026-12-23: Implement Pattern context paint propagation
+
+- pattern.go: Patterns containing context-fill/context-stroke descendants are now deferred to target-time contextual tile rendering.
+- paint.go: contextualSVGPaint retains the originating context style and forwards it to Pattern sampling.
+- pattern.go: contextual tile child rendering receives both context-fill and context-stroke paint servers, fallback colors, frames and transforms. Context-style fingerprints are included in per-pattern fast-path and render-cache identity to prevent cross-host tile reuse.
+- use_test.go: widened the three reported context-stroke test fixtures from 1 to 2 units, keeping their sampled pixels inside the fully covered stroke rather than on a fractional edge.
+- Commits: 302702b (Pattern detection/context propagation path), 6a7dc6b (contextual paint style forwarding), 68d4e79 (cache frame-validity identity), be96957 (focused fixture sample geometry).
+- No Go tests or compilation were run from this environment. These changes are not yet runtime-verified; no coverage credit. CI ignored.
+- **Next validation:** run go test . -run '^TestUseContextStrokePatternContentResolvesContextFill$' -count=1 -timeout=60s -v.
