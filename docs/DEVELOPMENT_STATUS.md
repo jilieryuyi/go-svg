@@ -3639,3 +3639,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已审查 `appendInline`、`appendTextWithMetrics` 和 `foreignNodeMetrics`。第二段 `pre` 文本本身也含换行，修复必须避免破坏其保留换行行为。
 - **本轮未修改生产代码，未运行测试。** 目前没有足够依据确定正确的行边界规则，不将猜测性改动提交。
 - [ ] 继续核对该用例的预期语义与相邻 inline white-space 测试，再实现修复。
+
+
+### DEV-540 fractional clip sibling fixture isolates clip-state leakage（2026-12-24）
+
+- 用户报告：`TestFractionalClipBoundsAtPixelCenterEdges` 中未裁剪绿色兄弟元素得到 Alpha 143。
+- 根因分析：根 viewBox 原点 (0.25,0.25) 产生 (-0.25,-0.25) 的设备空间偏移；原兄弟矩形 (7,7)-(8,8) 在目标像素的理论覆盖率正好是 9/16，Alpha 143 是正常几何抗锯齿，不足以证明 clip 状态泄漏。
+- **测试夹具调整：** 将兄弟矩形起点改为 (7.25,7.25)，映射后与像素 (7,7) 完整对齐，避免正常边缘覆盖率干扰 sibling isolation 断言。
+- 测试文件提交：`0bf2d39e421dafdc79958a2dc770442aaf3a8e7b`。
+- **生产代码未修改；测试未在本环境执行。** 不宣称测试通过，忽略 CI 结果。
+- [ ] 用户环境运行定向测试；若仍失败，再修复生产渲染路径。
