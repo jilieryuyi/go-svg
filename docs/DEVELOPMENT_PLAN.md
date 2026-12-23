@@ -4779,3 +4779,16 @@ CI is fully ignored and is not a validation gate.
 - [ ] 执行 `TestParsePathCloseCommandBreaksSmoothCurveHistory` 及曲线反射相关回归。
 - [ ] 执行全量 `go test ./...`。
 - 测试文件提交：`6cc7026b5ceef23c1d4a6aa2ae0a8f55ae4f1c9d`。当前未执行 Go 测试。
+
+
+## DEV-384 — Closed-path Marker endpoint orientation acceptance (2026-12-23)
+
+- [x] 核对当前 main：闭合子路径 marker-start 使用首段出射切线，marker-end 使用闭合段入射切线，marker-mid 使用连接处切线角平分方向；auto-start-reverse 仅反转 start marker 的方向。
+- [x] 核实生产实现位于 marker.go 的 markerOrientation，路径切线数据由 path.go 生成；实现提交 857e92a221ab9046cd14c2b699259661d88ef674 已包含在当前 main。
+- [x] 核实回归集中在既有 path_parser_test.go：TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments，并已有零长度段、闭合 seam、弧线端点切线及 auto-start-reverse 邻接测试；不新增测试文件。
+- [ ] 执行上述定向测试及 marker/path 相关测试组，确认当前 main 的运行结果。
+- [ ] 使用独立 SVG 实现对闭合三角路径、零长度闭合段和弧线端点 marker 进行像素/角度对照；记录渲染器版本与容差。
+- [ ] 若验证发现差异，先缩小到 marker tangent 元数据或方向选择的最小语义点，再修改生产代码；不要通过放宽断言解决规范差异。
+- 当前状态：规范语义审查 100%；源码实现 100%；现有回归用例 100%；本地 Go 执行 0%；独立渲染器对照 0%；整体 60%。协议覆盖率不因源码/测试存在而增加。
+- 测试组织：继续复用 path_parser_test.go 与 marker_test.go，同模块测试集中维护。
+- CI：按用户要求忽略，不查询、不等待、不引用 CI 结果。
