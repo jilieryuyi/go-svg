@@ -3762,3 +3762,12 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Fixture and assertion updated on `main` in commit `fa17718c4e3acf1a124cdf901a3f20066292c368`. Focused test execution is pending; do not mark PASS until the user confirms it.
 - **Acceptance:** `go test . -run '^TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfaces$' -count=1 -timeout=60s -v`.
 - **CI:** Ignore all CI results; use only the focused local test result supplied by the user.
+
+## DEV-315 — Fractional ClipPath edge antialiasing expectation
+
+- **Trigger:** `TestFractionalClipBoundsAtPixelCenterEdges` expected full opacity for a pixel whose center lies inside a fractional clip rectangle, and zero opacity for adjacent pixels whose centers lie outside.
+- **Analysis:** The root SVG viewBox maps the clip rectangle to device bounds `[2.25, 3.25) × [2.25, 3.25)`. Clip geometry is rasterized with the renderer's 4×4 subpixel coverage sampling. The expected coverage is therefore 9/16 (alpha 143) at pixel (2,2), and 3/16 (alpha 48) at pixels (3,2) and (2,3). Pixel-center inclusion does not imply full-pixel coverage when the pixel is intersected by a fractional edge.
+- **Plan:** Preserve the existing antialiased clip rasterization and update the regression to assert the calculated fractional coverage, not binary point-sampling behavior. No production renderer changes; keep the test in existing `clip_test.go`.
+- **Status:** Updated test comment and coverage assertions in commit `2962ef691e4b4724f583e0b5ca6bbfd613efb482`. Awaiting focused test confirmation.
+- **Acceptance:** `go test . -run '^TestFractionalClipBoundsAtPixelCenterEdges$' -count=1 -timeout=60s -v`.
+- **CI:** Ignore all CI results.
