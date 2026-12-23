@@ -3684,3 +3684,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 修正两个相邻回归测试中的 CSS 几何长度为 px：`TestGeometryCascadeLayerEscapedIdentityAndCaseSensitivity`（10/15/21/31/41/51）和 `TestGeometryAnonymousLayerRollbackIdentityAndInvalidVar`（10/20）；同步更新对应 computed-value 期望。
 - 测试提交：d32d6dc4ca4e3e005b0e17519b15427f360e2448
 - **生产代码未修改；未在本环境运行 Go 测试。** 等待用户运行定向回归确认实际 layer identity/revert-layer 语义。CI 忽略。
+
+
+### DEV-545 CSS Cascade Layer malformed-name/recovery 测试夹具修正（2026-12-24）
+
+- 用户报告 `TestGeometryCascadeLayerMalformedNamesAndRecovery` 四个分支均返回 XML 属性值。
+- 根因核对：测试中的 CSS `x` 非零长度写成无单位数字（20、10、99、44、55），违反 CSS 长度语法，被声明解析阶段丢弃。不能据此判定 malformed layer list、nested order 或恢复逻辑错误。
+- 已将该测试内所有相关 CSS 长度改为 `px`，并同步 `10px/10px/44px/55px` 期望。
+- 测试提交：751824cae24cfa8bea4a4a98a45a03c60acc08e9
+- **生产代码未修改；本环境未运行 Go 测试。** 等待用户本地定向验证后，再判断是否存在真实层解析/恢复缺陷。
