@@ -3463,3 +3463,16 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **验证：** 尚未执行本地 Go 测试；目标用例及 clip polygon 回归待运行。CI 忽略。
 - **状态：** 几何根因分析 100%；测试夹具修正 100%；本地验证 0%。
 - **下一步：** 运行八边形交集测试，并检查连续裁剪时的顶点预算、重复顶点清理及规范起点稳定性。
+
+
+
+## DEV-514 — 修正 selected-font x-height clip 测试节点命名空间（2026-12-24）
+
+- **失败用例：** `TestForeignObjectClipUsesSelectedFontXHeight`。
+- **现象：** `foreignObjectViewportDeviceClip` 返回 `foreignObject geometry requires an SVG foreignObject node`。
+- **根因：** 测试直接构造 `svgNode{name: "foreignObject"}`，但遗漏 `namespaceURI: svgNamespaceURI`。生产入口按 SVG 命名空间验证节点，测试夹具不满足其输入契约。
+- **修正：** 为该测试节点补齐 SVG namespace。保留 4 个裁剪顶点及 49.6 x-height 计算断言；生产实现未修改。
+- **代码提交：** `b5b95e36d323c3fe766507e710bcb4ae1e32c70c`。
+- **验证：** 尚未执行本地 Go 测试；focused test 和相邻 x-height 回归待运行。CI 忽略。
+- **状态：** 根因分析 100%；测试夹具修正 100%；本地验证 0%。
+- **下一步：** 运行目标测试及 selected-font x-height 相关回归，确认 4ex 按 12.4 解析。
