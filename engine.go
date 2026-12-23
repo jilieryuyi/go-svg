@@ -2529,6 +2529,10 @@ type svgStyle struct {
 	fillPaintBounds floatBounds
 	fillPaintTransform matrix
 	fillPaintUserTransform matrix
+	// paintUserTransform preserves the referencing user-space CTM while Pattern
+	// content is rasterized in a separate tile coordinate system.
+	paintUserTransform matrix
+	paintUserTransformSet bool
 	strokePaintContext bool
 	strokePaintBounds floatBounds
 	strokePaintTransform matrix
@@ -9741,11 +9745,15 @@ func fillShape(dst *image.RGBA, paths [][]pathPoint, s svgStyle, m matrix, gradi
 	for i, path := range paths { mapped[i] = transformFloatPoints(path, m) }
 	paint := resolveSVGPaint(s, gradients, patterns)
 	if paint == nil { return nil }
+	sampleTransform := m
+	if s.paintUserTransformSet && svgPaintUsesUserSpace(paint) {
+		sampleTransform = s.paintUserTransform
+	}
 	opacity := s.opacity * s.fillOpacity
 	var failureGeneration uint64
 	if budget != nil { failureGeneration = budget.patternContextFailureGeneration }
 	return rasterizeFloatPaintWithError(dst, mapped, s.fillRule, func(x, y float64) (color.Color, error) {
-		c := paint.colorAt(x, y, bounds, m)
+		c := paint.colorAt(x, y, bounds, sampleTransform)
 		if budget != nil && budget.patternContextFailureGeneration != failureGeneration &&
 			budget.patternContextFailureErr != nil && budget.patternContextFailureErrGeneration > failureGeneration {
 			return nil, budget.patternContextFailureErr
@@ -13842,12 +13850,23 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 	m, transformErr = multiplyFiniteMatrices(m, localTransform)
 	if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+	if parent.paintUserTransformSet {
+		containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(parent.paintUserTransform, localTransform)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		containerStyle.paintUserTransformSet = true
+	}
 	if n.name == "svg" {
 		var visible bool
 		var err error
 		m, visible, err = nestedSVGViewportMatrixWithParentOrigin(n, m, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize, svgViewportOriginX(budget), svgViewportOriginY(budget), containerStyle.xHeight)
 		if err != nil { return err }
 		if !visible { return nil }
+		if containerStyle.paintUserTransformSet {
+			viewportTransform, _, viewportErr := nestedSVGViewportMatrixWithParentOrigin(n, identity(), viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize, svgViewportOriginX(budget), svgViewportOriginY(budget), containerStyle.xHeight)
+			if viewportErr != nil { return viewportErr }
+			containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(containerStyle.paintUserTransform, viewportTransform)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		}
 		contextWidth, contextHeight := viewportWidth, viewportHeight
 		contextOriginX, contextOriginY := 0.0, 0.0
 		if hasViewBox {
