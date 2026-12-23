@@ -6646,3 +6646,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - No change was made for affine Filter/Mask/ClipPath parity. Existing `TestNonCommutingAffineUseIsolatesNestedSVGEffects` already reports per-effect variants and stage bounds; complete output is needed to identify the first divergent stage.
 - **Next:** run the mixed-unit Pattern test first; then run the nested Use PatternTransform test and affine isolation test separately. If first passes, run adjacent Pattern/context-paint tests and full `go test ./... -count=1 -v -timeout 300s`, followed by `go vet ./...`. CI remains ignored.
 - **Status:** mixed-unit Pattern paint-frame fix — committed, unverified; nested Use PatternTransform — unresolved; affine effects parity — unresolved; coverage percentage unchanged.
+
+## L2585 — Fix mixed-unit Pattern tile sample mapping (2026-12-23)
+
+- **Commit:** `81cb55afe180cff10aac9edd32b4c7f33e7c8a63` (`pattern.go`).
+- Root cause refined from the previous increment: resetting `contentToTile` to identity corrected the nested user-space paint CTM, but `paintUserSampleTransform` still inverted the geometry `rasterTransform`. For `patternUnits=userSpaceOnUse` + `patternContentUnits=objectBoundingBox` without viewBox, that inverse also reverses the target object-box scale, so sample points collapse into normalized object coordinates. This explains why nested Pattern sampling can remain inside its opaque first stripe rather than reaching the transparent gap.
+- For exactly that combination, the sample transform now uses the tile-pixel-to-user mapping `translate(p.x,p.y) × scale(1/scaleX,1/scaleY)` after the captured paint-user transform. Child geometry rasterization is unchanged. All other combinations retain the inverse-raster path.
+- **Validation:** not executed in this environment. This is a source-level correction based on the two distinct coordinate mappings; test status remains pending, not passed.
+- Nested Use + PatternTransform composition and non-commuting affine Use effects have not been changed. Need focused runtime output to diagnose those independent failures; do not combine speculative edits.
+- **Next:** run `TestUseContextFillPatternResolvesHrefDerivedNestedPattern`; if it passes, run adjacent contextual Pattern tests. Then obtain full diagnostics for `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` and `TestNonCommutingAffineUseIsolatesNestedSVGEffects`. CI ignored; no coverage percentage increase yet.
