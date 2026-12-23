@@ -2260,6 +2260,21 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 							instance.parent = wrapper
 							renderRoot = wrapper
 						}
+						// A referenced subtree is rasterized into an isolated feImage
+						// surface. If it contains filters that consume BackgroundImage
+						// or BackgroundAlpha, give that subtree a private snapshot of
+						// the caller's current backdrop. Its nested rendering may
+						// advance the snapshot for its own siblings, but must never
+						// publish those intermediate pixels back into the caller's
+						// Background scope.
+						if containerHasDescendantBackgroundFilter(renderRoot, ids) &&
+							nearestBackgroundNewFrame(budget) != nil {
+							restoreBackground, snapshotErr := budget.pushBackgroundSnapshot(out.Bounds())
+							if snapshotErr != nil {
+								return snapshotErr
+							}
+							defer restoreBackground()
+						}
 						return renderNode(out, renderRoot, fragmentStyle, rasterImageTransform, gradients, patterns, ids, useStack, clipStack, budget)
 					}, budget)
 					if renderErr != nil {
