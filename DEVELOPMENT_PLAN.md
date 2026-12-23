@@ -1514,3 +1514,17 @@
 - [ ] 回归 inline revert/revert-layer、stylesheet revert/revert-layer、normal layer 顺序、important layer 反向顺序及自定义属性 cascade。
 - 状态：代码修改已提交；本地测试执行 0%；相关回归 0%。当前环境不能运行 Go 测试，未标记通过。CI 失败不阻断继续开发。
 - 下一步：检查 CSS-wide keyword 在几何尺寸属性的 computed-value 阶段与 intrinsic ratio/尺寸提取之间的一致性。
+
+
+### DEV-484 修复 overflow-visible embedded SVG 的扩展栅格采样（2026-12-24）
+
+- 失败用例：`TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix`。
+- 根因：embedded SVG 的扩展栅格将 intrinsic viewport 与完整 raster bounds 分开保存；image 绘制循环却仍以 intrinsic viewport 的 `ax/aw`、`sw/sh` 计算采样坐标。绘制到 positioning rectangle 外的 overflow 像素因此被映射到 intrinsic viewport 之外，采样失败后变为透明。
+- 修复：采样坐标统一通过完整的 `renderX/renderY/renderWidth/renderHeight` 映射到 `sourceBounds`，再加上 source bounds 的原点。普通未扩展图像中两组矩形相同，原有采样映射保持等价；扩展 raster 则能正确读取 intrinsic viewport 外的像素。
+- 提交：`ccc850695a2bd7181c96f16129ccbd9bfbc89930`。
+- [x] 定位 intrinsic viewport 与 expanded raster 的坐标映射不一致。
+- [x] 修正 image raster 全范围采样坐标。
+- [ ] 执行目标矩阵测试，确认 root visible + image visible 及 stylesheet visible 两个分支。
+- [ ] 继续处理 root default/hidden 分支的根 viewport 裁剪语义，并回归 image 默认/hidden 裁剪。
+- 状态：代码已提交；本地 Go 测试执行 0%；各矩阵分支尚未验证。当前环境不能运行 Go 测试，不标记通过；CI 结果忽略。
+- 下一步：核对 root SVG overflow 默认/hidden 的裁剪边界与嵌入 raster viewport 的映射，避免把 image viewport clipping 与 embedded document viewport clipping 混为一层。
