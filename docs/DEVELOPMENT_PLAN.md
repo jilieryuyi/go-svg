@@ -4500,3 +4500,14 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^(TestCSSCustomPropertiesInUseShadowTree|TestCSSCustomPropertiesAcrossNestedUseInstances|TestCSSCustomPropertiesInheritedByUseHost)$' -count=1 -timeout=60s -v .`
 - **完成度：** 根因定位 100%；实际绘制路径修复 100%；用户本地定向验证待执行；整体 85%。
 - **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
+
+### DEV-372：阻止无效自定义属性赢家触发消费端回退值
+
+- **状态：** 生产修复已提交；等待用户本地定向验证。
+- **失败用例：** `TestCSSCustomPropertyImportanceInlineAndInvalidWinner/invalid_winning_custom_property_does_not_expose_lower_declaration`。样式表中较低优先级的 `--corner:4px` 被重要声明 `--corner:var(--missing)` 覆盖；矩形消费端使用 `var(--corner, 8px)`，实际结果与测试要求的无效赢家语义不一致。
+- **根因：** `resolveCSSCustomPropertiesWithFallbacks` 在找到自定义属性赢家后，递归替换赢家值；若赢家内部的 `var(--missing)` 解析失败，旧逻辑仍会回退到外层消费端 `var(--corner, 8px)` 的 fallback。这样把“赢家声明存在但计算失败”混同于“没有找到该自定义属性”，使无效赢家仍能改变消费属性。
+- **修复：** 区分“未找到自定义属性”和“找到赢家但赢家计算无效”。只有未找到属性时才允许使用当前 `var()` 的 fallback；若已找到赢家但其计算值无效，则将无效状态向上传递，不再使用消费端 fallback，也不重新暴露较低优先级声明。保留循环引用和缺失属性的失败处理。
+- **测试组织：** 沿用 `svg2image_test.go` 中既有 `TestCSSCustomPropertyImportanceInlineAndInvalidWinner`，不新增测试文件、不改动测试期望。
+- **验收命令：** `go test -run '^(TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestCSSCustomPropertyInheritanceComputedContext|TestCSSCustomPropertyInheritedByUseHost|TestCSSCustomPropertiesAcrossNestedUseInstances)$' -count=1 -timeout=60s -v .`
+- **完成度：** 失败路径定位 100%；赢家存在性与替换失败分流 100%；代码提交 100%；用户本地定向验证待执行；整体 85%。
+- **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
