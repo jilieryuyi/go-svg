@@ -2395,3 +2395,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] 根据观测值修复真实的 XML token/reader 分块问题；保留 XML 规范语义，不凭猜测修改期望值。
 - [ ] 运行 XML parser 测试组及串行全量测试；CI 完全忽略。
 - Commit: ca6bc607100a51ce59f01a92df65a03bfaee0594。
+
+
+### DEV-286 — Context Stroke Pattern objectBoundingBox fixture correction (2026-12-23)
+
+- [x] 核对失败点 (1,1)、(5,1) 对应 Pattern 子内容宽度：目标 context geometry 的 objectBoundingBox 宽度为 8 user units；fixture 的 width=0.25 会映射为 2 user units，按 4× Pattern raster scale 覆盖两个输出像素，因此旧断言把第二个蓝色像素误标成 gap。
+- [x] 将该用例 Pattern 子矩形宽度从 0.25 调整为 0.125，使映射宽度为 1 user unit，保留测试原本“每个 4-unit tile 只有首像素蓝色”的预期；只改现有 use_test.go，不新增测试文件。
+- [ ] 在可运行 Go 工作区执行 go test . -run '^TestUseContextStrokePatternUserSpaceTileObjectBBoxContent$' -count=1 -v -timeout 2m。
+- [ ] 继续独立定位 Nested Fill Pattern 与 Affine Use；本次修复不代表这两项已解决。
+- Validation: 静态检查 fixture 几何与 objectBoundingBox 映射；本会话没有本地 Go checkout，测试未执行。CI 忽略。
