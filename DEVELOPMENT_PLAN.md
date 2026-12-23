@@ -21,7 +21,7 @@
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
 | P0 | CSS 声明解析与级联 | 进行中 | 69% | 明确父层隐式末级子层语义；修正测试中的无单位非零 CSS 长度，并验证 normal/important 的反向顺序 |
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
-| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 58% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
+| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 59% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
 | P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 66% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
@@ -2575,4 +2575,17 @@
 - **实现状态：** 根因分析 100%；代码修改 100%；测试执行 0%；待本地验收。
 - **验收：** `go test -run 'TestHostClipPathAndMaskIntersectOnMarkerPaint|TestHostMaskRestrictsMarkerPaint|TestHostClipPathRestrictsMarkerPaint|TestMarker.*(Clip|Mask|Filter)' -count=1 -timeout=60s -v .`
 - **相邻回归：** Marker 自身 clip-path/mask/filter、宿主单独 ClipPath、宿主单独 Mask、host + marker effects 组合、marker viewport overflow 与 opacity。
+- **CI：** 按项目约定忽略 CI 结果。
+
+
+### DEV-564：宿主 Mask 的 Marker 坐标空间隔离（2026-12-24）
+
+- **失败用例：** `TestHostMaskRestrictsMarkerPaint`。宿主 path 的 userSpaceOnUse Mask 应允许 Marker 位于 mask 区域内的红色像素，但输出完全透明。
+- **根因：** DEV-563 已将宿主效果包裹在 Marker 合成层外，但外层组仍在 Marker 的 `viewWorld` 矩阵下执行。宿主 Mask 的 userSpaceOnUse 区域和内容因此错误地按 Marker 内容坐标解释，而非宿主图形的用户坐标。
+- **修复：** 宿主效果存在时，外层合成组改在宿主 `transform` 下渲染；在其内部增加只负责 Marker 内容定位的变换组，变换矩阵为 `inverse(hostTransform) × viewWorld`。由此外层 ClipPath/Mask/Filter 采用宿主坐标，Marker 内容仍保持原 viewport 映射。宿主变换不可逆时按不支持变换错误退出，不以错误坐标继续绘制。
+- **测试：** 复用 `marker_test.go` 的 `TestHostMaskRestrictsMarkerPaint`、`TestHostClipPathAndMaskIntersectOnMarkerPaint` 及既有宿主 ClipPath 用例，不新增测试文件。
+- **提交：** `a94205bc0bde92628b734065de9fe7ce09efbf21`（宿主效果与 Marker 内容拆分坐标组）；`be5bc762c2becb594a1794f0366d55e57a8b2f1b`（外层按宿主变换渲染），直接提交 `main`。
+- **实现状态：** 根因分析 100%；代码修改 100%；测试执行 0%；待本地验收。
+- **验收：** `go test -run 'TestHostMaskRestrictsMarkerPaint|TestHostClipPathRestrictsMarkerPaint|TestHostClipPathAndMaskIntersectOnMarkerPaint|TestMarker.*(Clip|Mask|Filter)' -count=1 -timeout=60s -v .`
+- **相邻回归：** 非单位宿主变换、旋转/倾斜宿主、Marker viewBox、markerUnits=strokeWidth/userSpaceOnUse、Marker 自身效果与宿主效果叠加。
 - **CI：** 按项目约定忽略 CI 结果。
