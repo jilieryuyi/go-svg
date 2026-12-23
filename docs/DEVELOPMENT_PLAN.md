@@ -4965,3 +4965,11 @@ CI is fully ignored and is not a validation gate.
 - 修正既有测试夹具：使用合法预乘值 R=128/A=128（反预乘 R=255）；G=64/A=128 作为近似中性 Y 通道；图像扩为 3×3，并在中间行断言，避免 Y 边缘量化误差。调用改为 x=R、y=G。生产算法不变，不新增测试文件。
 - Go 目标测试未在本环境执行；CI 忽略，不宣称通过。
 - **状态：** 根因定位 100%；夹具修正已提交 100%；Go 测试执行 0%；整体 75%。
+
+
+## DEV-442 — Embedded SVG overflow-visible raster viewport (2026-12-23)
+- 用户报告 `TestDrawEmbeddedSVGImageOverflowVisibleRasterExpansion` 在 intrinsic viewport 外的像素透明。
+- 根因定位：overflow expansion 只扩展临时 root 的 viewBox 与 raster allocation，但 root 的 width/height 仍保持 intrinsic viewport 尺寸；嵌入 SVG 渲染路径仍可能按原 root viewport 裁剪，导致扩展区域未真正绘制。
+- 修正：在计算并保存原始 intrinsic sizing 元数据后，临时把 rasterization root 的 width/height 同步扩展到 expanded viewBox 尺寸；原始 intrinsic width/height/ratio 保留在 `embeddedSVGRaster`，不改变外层 image sizing。仅在支持的 overflow-visible 扩展分支执行。
+- Go 测试未在本环境执行；CI 忽略，不宣称通过。需要重点回归正向/负向 overflow、viewBox 与 intrinsic ratio 不同、transformed use。
+- **状态：** 失败用例与代码路径核对 100%；修正提交 100%；Go 测试执行 0%；整体 70%。
