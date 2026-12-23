@@ -2646,3 +2646,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Existing `paint_test.go` regression covers exact maximum-depth acceptance, over-limit rejection, specificity, and stylesheet recovery.
 - Main commit: `349b953a7410f5a592ac645ea4cee78a538a548a`.
 - Local Go test execution remains pending; CI ignored. Item progress: root cause 100%; implementation 100%; local tests 0%; overall 80%.
+
+
+## 2026-12-23 — DEV-339 CSS attribute-selector diagnostic argument alignment
+
+- Corrected `color_test.go` diagnostic `t.Logf`: inserted the missing `rawName` argument so `%q`/`%t` and following fields align correctly.
+- Main commit: `5528ec7223570e8dbfd9842495d56cf06cf4b934`.
+- Remote source read confirms the change. Go tests not executed locally; CI ignored. Item progress: fix 100%; local validation 0%; overall 80%.
