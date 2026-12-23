@@ -6946,3 +6946,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Status: committed; focused runtime verification pending; not marked PASS.
 - **Next single test:** `go test . -run '^TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry$' -count=1 -timeout=60s -v`.
 - CI is ignored completely.
+
+
+## DEV-325 — P3 feTile validation checkpoint — feTile tile-region and phase validation (2026-12-23)
+
+- Selected the next bounded P3 Filter Effects slice: `feTile` source-region selection, declared named-result subregion, transparent-gap preservation, and phase when output is clipped to a partial primitive region.
+- Static source audit: `filterTileInputRegion` distinguishes built-in inputs (full filter region) from named results (their committed result region); `tileFilterSurface` uses the supplied source-region origin as the repeat phase and clears destination pixels whose mapped source coordinates are unavailable. The invocation separately retains declared float/tile regions for named results.
+- Existing grouped regressions are already present in `filter_test.go`; no new test file and no source edit in this checkpoint. Static inspection is not runtime conformance evidence.
+- First focused validation: `go test . -run '^TestSVGTilePartialOutputRegionKeepsInputTilePhase$' -count=1 -v -timeout 2m`.
+- If it passes, proceed to `TestTileFilterSurfacePreservesTransparentGapsAndPhase`, then `TestSVGFilterTileUsesTransparentNamedResultDeclaredSubregion`; afterward cover BackgroundImage/BackgroundAlpha built-in tile inputs and named-result region edge cases.
+- Status: source-path audit complete; focused runtime execution pending; P3 remains in progress; no coverage percentage increase. CI ignored.
