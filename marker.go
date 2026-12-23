@@ -399,6 +399,12 @@ func markerResourcePaintBoundsWithClipInHostSpace(contentBounds floatBounds, vie
 }
 
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
+	// Multiple marker roles can occupy the same path vertex. Preserve the
+	// pre-marker destination at covered pixels so a later marker replaces the
+	// earlier marker there instead of blending independent antialias coverage
+	// masks as though they were separate translucent shapes.
+	coincidentBases := make(map[pathPoint]map[int][4]uint8)
+	coincidentSeen := make(map[pathPoint]bool)
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace([]string{style.markerStart,style.markerMid,style.markerEnd}[spec.position])
 		if raw=="" || strings.EqualFold(raw,"none") { continue }
@@ -526,6 +532,9 @@ if nonScalingMarker {
 						leaveMarkerReference()
 						return renderErr
 					}
+					if !hasClipRect && !markerOverflowAllowsVisible(marker) {
+						prepareCoincidentMarkerPaint(dst, layer, points[index], coincidentBases, coincidentSeen)
+					}
 					clipBounds, hasClipRect := svg11ClipBounds(markerStyle.clip, &markerSVG, width, height, markerStyle.fontSize, markerStyle.xHeight)
 					if hasClipRect {
 						// clip:rect() is an explicit clipping region in mapped
@@ -551,6 +560,40 @@ if nonScalingMarker {
 	return nil
 }
 
+
+
+// prepareCoincidentMarkerPaint makes later marker roles at the same path
+// vertex replace earlier marker pixels while preserving the destination that
+// existed before the first marker at that vertex. Pixels untouched by the
+// current marker remain unchanged, so transparent parts of a later marker do
+// not erase earlier paint.
+func prepareCoincidentMarkerPaint(dst, layer *image.RGBA, anchor pathPoint, bases map[pathPoint]map[int][4]uint8, seen map[pathPoint]bool) {
+	base := bases[anchor]
+	if base == nil {
+		base = make(map[int][4]uint8)
+		bases[anchor] = base
+	}
+	bounds := dst.Bounds().Intersect(layer.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			i := layer.PixOffset(x, y)
+			if layer.Pix[i+3] == 0 {
+				continue
+			}
+			di := dst.PixOffset(x, y)
+			if seen[anchor] {
+				if original, ok := base[di]; ok {
+					dst.Pix[di], dst.Pix[di+1], dst.Pix[di+2], dst.Pix[di+3] = original[0], original[1], original[2], original[3]
+				} else {
+					base[di] = [4]uint8{dst.Pix[di], dst.Pix[di+1], dst.Pix[di+2], dst.Pix[di+3]}
+				}
+			} else {
+				base[di] = [4]uint8{dst.Pix[di], dst.Pix[di+1], dst.Pix[di+2], dst.Pix[di+3]}
+			}
+		}
+	}
+	seen[anchor] = true
+}
 
 // ellipseMarkerGeometry returns the four quarter-arc vertices of the SVG 2
 // equivalent path for circle and ellipse, plus their analytic arc tangents.
