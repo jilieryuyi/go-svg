@@ -4835,3 +4835,11 @@ CI is fully ignored and is not a validation gate.
 - 计划：先将既有测试失败诊断扩展为输出 `patternContextFailureErr`、failure generation、viewport 和预算像素数；逐项静态核对该 fixture 的 transform 与 detached node 输入。根据错误来源修复真正的生产边界或补齐不完整 fixture；不改变 memoization 断言，不新增测试文件。
 - 验收：定向 memoization 测试、Pattern cache 生命周期/失败回滚/嵌套 contextual 测试组。Go 测试无法执行时不得声称通过。
 - 初始状态：调用链审查 60%；错误来源确认 0%；修复 0%；本地测试 0%；整体 20%。
+
+### DEV-431：混合 outer-use / contextual Pattern / inner-use 深度边界（2026-12-23）
+
+- 失败：`TestContextualPatternUseReferenceDepthBoundary` 的 one-below（预期深度 255）与 exact-limit（256）均透明；one-over（257）透明符合预期。
+- fixture 链由一个外层 `<use>`、N 个递归 contextual Pattern 构建、一个 Pattern 内容内层 `<use>` 构成，预期引用深度 N+2。当前实现的共享深度由 use/clip/mask/filter 栈及 Pattern building definitions、`activeReferenceScopes` 汇总；Pattern tile 内重建局部 use/clip map，依赖共享 scope counter 保留外层引用。
+- 计划：在既有深度边界测试失败路径上增加可复现的内部诊断（原始 Pattern depth error、failure generation、当前 scope/cache 数量），核实是实际深度多计、contextual tile 嵌套错误被吞掉，还是引用作用域重复进入。只在证据确认后修复计数/作用域；保留 255/256 接受、257 拒绝的边界断言，不新增测试文件。
+- 验收：one-below、exact-limit、one-over；同预算失败清理与重试；跨 use/Pattern/clip/mask/filter 深度回归。
+- 初始状态：失败边界复现 100%（用户日志）；静态调用链审查 50%；根因确认 0%；修复 0%；本地 Go 测试 0%；整体 20%。
