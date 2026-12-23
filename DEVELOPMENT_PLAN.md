@@ -1677,3 +1677,21 @@
 - 状态：生产代码已提交；尚未在本轮环境执行 Go 测试，未宣称通过；CI 忽略。
 - 代码提交：`23b4a1920750347584f01c3d6091f36275f2ac32`、`83ce0ad1cea6be1543319a59cf28fb31e6181839`、`03497b12630a154a930a59bce9782ef5eca43d05`。
 - 下一步：验证该子区域像素从重复合成后的 alpha 224 回到预期范围，并确认包含 BackgroundImage/BackgroundAlpha 的其他滤镜链没有重复或丢失 backdrop。
+
+
+### DEV-495 follow-up：将 backdrop 替换移动到正确的图层发布边界（2026-12-24）
+
+- 新失败用例：`TestFeMergePreservesBackgroundImageAndAlphaInputOrder`，`BackgroundImage over BackgroundAlpha` 的最终红通道为 191，期望接近 255。
+- 根因修正：上一版在 `applySVGFilter` 的临时 child layer 内清除 backdrop。实际 `renderNodeWithBackgroundCapture` 会把 child layer 再 source-over 发布到可见目标及 Background owner，因此临时层清空并不能替代真正的 backdrop；发布阶段仍会将原 backdrop 叠加一次。
+- 本轮调整：
+  - 移除 filter raster/device compositor 内的 backdrop 清理逻辑，避免在错误的临时 surface 上尝试替换。
+  - 新增 `svgNodeFilterUsesBackgroundInput`，仅识别当前节点自身 primary filter graph 对 BackgroundImage/BackgroundAlpha 的依赖。
+  - 对直接消费 backdrop 的节点，在 `renderNodeWithBackgroundCapture` 发布时，将有定义（alpha 非零）的 filter 输出像素复制到可见目标和 Background owner surface；不再 source-over 两次。
+  - 不消费 backdrop 的普通节点继续使用原有 source-over 和 background accumulation 路径。
+- [x] 追踪 Background owner、child private layer、filter output 与最终可见 surface 的发布顺序。
+- [x] 将 backdrop replacement 从 filter 临时层移到 background-capture 发布边界。
+- [x] 删除旧的 filter-local clear helper 和过期参数。
+- [ ] 执行 `TestFeMergePreservesBackgroundImageAndAlphaInputOrder`。
+- [ ] 回归 `TestFeMergeOmittedNodeInputUsesPreviousResultInsideSubregion`、`TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion`、`TestFeMergeDualBackgroundReadsKeepDefaultNodeInputAsPreviousResult` 和 filterRes 背景输入测试。
+- 状态：修正已提交；本轮未执行 Go 测试，尚未确认红通道断言通过。透明输出像素在 filter region 内的替换边界仍需后续专项覆盖；CI 忽略。
+- 代码提交：`0d8f79aff6d192671cbf1345b0c5cf968b5fbead`、`ae15812f713397514775d462b21196591698185c`、`ae0febd944a274978653ee985eb210fb5a3a42a7`。
