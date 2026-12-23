@@ -2669,3 +2669,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Existing nested-layer cascade regression in `gradient_test.go` reused; no extra test file.
 - Main commit: `dbd76d5833b7c0e2572f18035667342572f58f8e`.
 - Go tests not executed locally; CI ignored. Code 100%, local test validation 0%, overall 75%.
+
+
+## 2026-12-23 — DEV-342 mask none resource lookup normalization
+
+- `nodeProperty(mask)` normalizes computed `none` to empty; `styleProperty` retains the CSS keyword for callers that need it.
+- Existing regression in `mask_test.go` reused. No test file added.
+- Main commit: `e5989e4d826e22b3a96aa1cf2b719bf9d0dc3a08`.
+- Go tests not executed locally; CI ignored. Code 100%, local test validation 0%, overall 75%.
