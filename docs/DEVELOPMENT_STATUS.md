@@ -3144,3 +3144,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 测试修正提交：`11fa3cc35e5ce3cb77d6b744e04b47b5e823e667`。
 - 目标测试及相邻回归尚未执行；当前环境无 Go 测试执行能力，不宣称通过。CI 忽略。
 - 状态：根因及修正完成；测试执行与回归待完成；整体约 65%。
+
+
+## DEV-466 — Add SVG namespace to image geometry fixtures
+
+- DEV-465 的修复不完整：直接节点虽有 `name: "image"`，但没有 `namespaceURI: svgNamespaceURI`。`isSVGElementNode` 因 namespace 为空拒绝 geometry attributes，width/height 仍回退到 intrinsic 尺寸。此前将仅补 name 视为完整修复的判断已更正。
+- 在现有 `image_element_test.go` 的七组 preserveAspectRatio fixture 中补齐 SVG namespace，覆盖 slice crop/cover、none equivalence、九种对齐矩阵、horizontal/vertical alignment、none stretch。
+- 测试夹具提交：`a2140524f71af333c18d5b3dcf242cd244260f5a`。
+- preserveAspectRatio 测试组尚未执行；当前环境不能运行 Go 测试，不宣称通过。
+- 状态：根因及修正完成；测试与回归待执行。下一步审查同文件其余直接 image fixture 的 namespace。
