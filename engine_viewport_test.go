@@ -2154,19 +2154,19 @@ func TestGeometryCascadeLayerOrderingAcrossStyleElements(t *testing.T) {
 		<style>
 			@layer early, late;
 			@layer early {
-				rect#normal { x: 10 }
+				rect#normal { x: 10px }
 				rect#important { x: 10 !important }
-				rect#merged { x: 10 }
+				rect#merged { x: 10px }
 			}
 		</style>
 		<style>
 			@layer late {
-				rect#normal { x: 20 }
+				rect#normal { x: 20px }
 				rect#important { x: 20 !important }
 			}
 		</style>
-		<style>@layer early { rect#merged { x: 30 } }</style>
-		<style>@layer { rect#anonymousRollback { x: 11 } }</style>
+		<style>@layer early { rect#merged { x: 30px } }</style>
+		<style>@layer { rect#anonymousRollback { x: 11px } }</style>
 		<style>@layer { rect#anonymousRollback { x: revert-layer } }</style>
 		<rect id="normal" x="1"/>
 		<rect id="important" x="2"/>
@@ -2187,10 +2187,10 @@ func TestGeometryCascadeLayerOrderingAcrossStyleElements(t *testing.T) {
 		return found
 	}
 	for _, tc := range []struct{ id, want string }{
-		{"normal", "20"},
-		{"important", "10"},
-		{"merged", "30"},
-		{"anonymousRollback", "11"},
+		{"normal", "20px"},
+		{"important", "10px"},
+		{"merged", "30px"},
+		{"anonymousRollback", "11px"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			node := findByID(tc.id)
