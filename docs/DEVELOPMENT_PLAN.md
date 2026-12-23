@@ -3263,3 +3263,12 @@ CI is fully ignored and is not a validation gate.
 - 因为 currentColor 与 var() 两条路径同时呈黑色，不能只归咎于 custom-property fallback。共同边界已收敛到：Use host 的 computed `currentColor` 是否在进入 `svgStyleForUseInstanceNode` 时仍为预期颜色，以及实例 Gradient 是否实际命中 shadow map。必须通过运行时诊断区分，不能继续凭猜测修改。
 - 本轮尝试重新克隆仓库，仍因 DNS 无法解析 github.com 失败；没有本地工作树，无法执行窄范围 Go 测试。未修改生产代码，未宣称通过。CI 结果忽略。
 - 下一步：获得可运行 checkout 后，在现有 `use_test.go` 集中增加窄诊断，分别断言 Use host 的 computed color、派生 Gradient 的 stop rgba、shadow map 的 ID/指针替换及最终 fill lookup；只修复第一个偏离预期的环节。
+
+
+### DEV-273：为 Use 实例 Gradient 增加分层回归诊断
+
+- 状态：**诊断测试已提交；待本地执行**
+- 新增 `TestUseInstanceGradientTemplateStopsResolveInHostStyle`，仍集中在既有 `use_test.go`，不新增测试文件。
+- 测试绕过像素栅格阶段，直接检查 Use 宿主的 computed `currentColor`、外部模板 fallback 收集结果、实例 shadow Gradient ID 是否存在，以及派生 Gradient 首个 stop 的最终颜色。
+- 覆盖 `currentColor` 与 `var(--instance-paint, currentColor)` 两条路径。若此测试失败，可将故障定位到样式计算/模板继承/shadow map；若通过而原像素用例仍失败，则问题更可能在 renderNode 最终 paint 引用或 map 传递。
+- 本环境没有可用的仓库 checkout，无法执行 Go 测试；该测试提交尚未验证编译或运行。未修改生产代码，避免在没有运行时证据时再次猜测性修改。
