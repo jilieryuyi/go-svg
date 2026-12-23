@@ -5002,3 +5002,11 @@ CI is fully ignored and is not a validation gate.
 - 已核对渲染路径：`renderNode` 将父级矩阵与 use 本地 transform 合成，再叠加 `svgUsePlacementWithViewportOrigin`，最终渲染引用实例。对本用例的纯平移，预期两个矩阵链在数学上等价；目前不能据此断言根因已找到。
 - 下一步：核对 use 几何边界与 renderNode 对目标实例的样式/引用树、viewport 原点及矩阵顺序是否存在差异；必要时添加同模块的 helper 级回归断言。避免未经验证的生产代码改动。
 - **状态：** 路径梳理 70%；根因定位 30%；修复 0%；测试执行 0%；整体 30%。
+
+
+## DEV-446 — Percentage-dependent embedded SVG overflow bounds (2026-12-23)
+- 用户报告 `TestDrawEmbeddedSVGOverflowVisibleMapsPercentageSymbolUseViewport`：symbol 通过 `<use width="80%" height="40%">` 实例化时，预期越过根 viewport 的红色像素未被 rasterize。
+- 根因：overflow 预检只按原始 viewBox 尺寸测量一次；但扩展根 viewBox 同时扩展了根 user-space viewport，实际渲染时 use 的百分比 width/height 会按扩展后的 viewport 重新计算。预检因此低估 symbol 实例 viewport 和最终绘制边界。
+- 修复：`embeddedSVGOverflowViewBox` 现在以当前扩展边界的宽高反复测量百分比几何，并单调合并边界，直到达到容差内固定点；最多 128 轮，无法收敛则 fail-closed，不使用不完整边界。
+- 修改仅涉及现有 `image_element.go`，没有新增测试文件；Go 测试未在当前环境执行，CI 结果按要求忽略。
+- **状态：** 根因定位 100%；实现修改 100%；代码复核待完成；Go 测试执行 0%；整体 75%。
