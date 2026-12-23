@@ -45,22 +45,21 @@ func computedSVGColorInterpolation(n *svgNode) string {
 	}
 	parent := computedSVGColorInterpolation(n.parent)
 	value, specified := styleProperty(n, "color-interpolation")
-	if !specified {
-		// Keep an eligible XML presentation hint available when the generic
-		// style resolver has no winning CSS declaration. In particular, CSS
-		// wide keywords on gradient presentation attributes must be computed
-		// here rather than silently inheriting the ancestor's interpolation
-		// space.
-		if hint, ok := n.attrs["color-interpolation"]; ok &&
-			(svgPresentationAttributeApplies(n, "color-interpolation") ||
-				n.name == "linearGradient" || n.name == "radialGradient") {
-			// color-interpolation applies directly to gradient elements. Keep
-			// the explicit resource attribute even when the generic graphics
-			// presentation-hint applicability table does not classify gradients.
+	// Gradient elements carry color-interpolation as a presentation hint.
+	// The generic style resolver may reject that hint at its element-
+	// applicability gate, while still resolving inherited values. Reapply the
+	// local XML hint unless an author CSS declaration on this same node wins
+	// the cascade; presentation hints outrank inherited values but remain
+	// below stylesheet and inline declarations.
+	if hint, hasHint := n.attrs["color-interpolation"]; hasHint {
+		_, inlineSpecified, _ := cssDeclarationValue(n.attrs["style"], "color-interpolation")
+		_, sheetSpecified, _, _, _, _, _, _ := stylesheetProperty(n, "color-interpolation")
+		if !inlineSpecified && !sheetSpecified {
 			value, specified = hint, true
-		} else {
-			return parent
 		}
+	}
+	if !specified {
+		return parent
 	}
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "inherit", "unset":
@@ -154,7 +153,7 @@ func interpolateGradientStops(a, b gradientStop, t float64, colorSpace string) c
 	var result [4]float64
 	for i := 0; i < 3; i++ {
 		start, end := left[i], right[i]
-		if colorSpace == "linearRGB" {
+		if strings.EqualFold(colorSpace, "linearRGB") {
 			start = srgbToLinear(start)
 			end = srgbToLinear(end)
 			result[i] = linearToSRGB(start + (end-start)*t)
