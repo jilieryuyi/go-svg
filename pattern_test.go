@@ -8044,6 +8044,9 @@ func TestPatternContextRasterBoundsRejectsInvalidOrInvisibleTargets(t *testing.T
 // Source: pattern_context_retry_test.go
 func TestContextualPatternCacheCanRetryAfterContentRenderError(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
+	contentStyle, _ := patternContentBaseStyle(&svgNode{
+		name: "pattern", attrs: map[string]string{},
+	}, svgStyle{})
 	pattern := &svgPattern{
 		x:             0,
 		y:             0,
@@ -8058,6 +8061,7 @@ func TestContextualPatternCacheCanRetryAfterContentRenderError(t *testing.T) {
 		contextual:    true,
 		definitionID:  "retry-pattern",
 		content:       []*svgNode{{name: "foreignObject"}},
+		contentStyle:  contentStyle,
 		budget:        budget,
 	}
 	bounds := floatBounds{minX: 0, minY: 0, maxX: 2, maxY: 2, valid: true}
