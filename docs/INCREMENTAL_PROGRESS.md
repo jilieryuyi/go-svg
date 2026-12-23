@@ -1,3 +1,11 @@
+## L2558 — Relative XML Base expectation (2026-12-23)
+
+- Updated `reference_test.go`; commit `b78b9f7d0f40c70a1a91dae10ff9e3ba4dbea80b`.
+- The relative chain `assets/` + `../shared/` normalizes to `shared/`. It must not become `/shared/`, which changes the reference into an absolute-path reference despite the absence of an absolute document BaseURI.
+- Production `uri.go` unchanged; no new test file.
+- **One test to run:** `go test -run '^TestAssignEffectiveBaseURIsKeepsRelativeBaseWithoutDocumentIdentity$' -count=1 -timeout=60s -v .`.
+- **Status:** committed, awaiting local execution; not marked passed. CI ignored.
+
 ## L2557 — Stable extreme-radius arc handling test (2026-12-23)
 
 - Updated `path_parser_test.go`; commit `efd1a9cddca7a290fbe5bd832febcf194b2d0d96`.
