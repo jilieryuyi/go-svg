@@ -2647,3 +2647,11 @@ Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typ
 - 将 `engine.go` 中负宽/负高 Rect 的静默跳过改为返回 `negative rectangle dimensions`，使 Background capture 能识别后续 sibling 失败并执行事务回滚；零宽/零高仍不绘制。
 - 提交：`3632d84068ce405ad18c512cd9861d5b16619838`。测试沿用 `background_test.go`，没有新增测试文件。
 - 尚未执行 Go 测试，待验证已完成 sibling 的可见绘制、Background surface 和 generation 在后续失败时均保留。CI 忽略。
+
+
+## DEV-389 — Gamma 参数校验
+
+- `filter.go`：ComponentTransfer 的 gamma exponent 现在限定为 `[0,16]`；保留 `0` 的合法行为，NaN/Inf 由现有数值解析拒绝。
+- 提交：`811373f3c5bb26001bde1d939d3856481a30a7c4`。沿用 `filter_test.go`，未新增测试文件。
+- 用户报告的 `contextualTile` 编译错误对应旧签名组合；当前 main 的 variadic 签名同时兼容两参数与三参数调用，远端测试文件也已更新。同步 main 后复试。
+- 本地测试未执行；CI 忽略。
