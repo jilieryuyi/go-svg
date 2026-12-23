@@ -15,7 +15,7 @@ type pathToken struct {
 	isCommand bool
 }
 type pathPoint struct { x,y float64 }
-type pathSubpath struct { points []pathPoint; vertices []pathPoint; incoming []pathPoint; outgoing []pathPoint; closed bool; beginsWithMoveTo bool }
+type pathSubpath struct { points []pathPoint; vertices []pathPoint; incoming []pathPoint; outgoing []pathPoint; closed bool; beginsWithMoveTo bool; beginsWithArc bool }
 
 const (
 	maxSVGPathTokens = 4 << 20
@@ -302,7 +302,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			// A coincident-endpoint arc is omitted by SVG. In particular,
 			// after closepath it must not create an implicit empty subpath.
 			if current == nil && !omitArcSegment {
-				paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}})
+				paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}},beginsWithArc:true})
 				current=&paths[len(paths)-1]
 			}
 			if current != nil {
@@ -348,6 +348,28 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 				return nil, ErrDocumentTooComplex
 			}
 		}
+	}
+	// Implicit line and Bézier continuations after closepath share their
+	// outgoing marker tangent with the closed seam. An arc continuation keeps
+	// its analytic tangent on its own subpath: do not replace the closed
+	// subpath's initial segment tangent with a chord/ellipse derivative.
+	for i := 0; i+1 < len(paths); i++ {
+		current, next := &paths[i], &paths[i+1]
+		if !current.closed || next.beginsWithMoveTo || next.beginsWithArc || len(current.outgoing) == 0 {
+			continue
+		}
+		var continuation pathPoint
+		for _, direction := range next.outgoing {
+			if direction != (pathPoint{}) {
+				continuation = direction
+				break
+			}
+		}
+		if continuation == (pathPoint{}) {
+			continue
+		}
+		current.outgoing[0] = continuation
+		current.outgoing[len(current.outgoing)-1] = continuation
 	}
 	return paths,nil
 }
