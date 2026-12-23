@@ -4352,3 +4352,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestCSSAttributeSelectorsEmptyValuesAndCaseFlags$' -count=1 -timeout=60s -v .`。
 - **完成度：** 失败记录 100%；静态匹配逻辑审查 80%；诊断日志 100%；根因定位 25%；生产修复 0%；整体 35%。
 - **CI：** 完全忽略。
+
+
+### DEV-364：CSS 属性选择器转义预算边界
+
+- **状态：** 诊断阶段；生产解析逻辑尚未修改。
+- **失败用例：** `TestCSSBudgetedAttributeEscapeBoundaries` 的三种合法转义属性选择器解析均返回失败；另有负向断言认为 `\\00000` 必须被拒绝。
+- **静态审查：** 解析器先按完整 selector 长度扣减调用方预算，再使用 `len(s)*3` 的局部 decode budget；命名空间属性名解码及字符串解码会重复经过有界解码。当前仅凭结果不能断言局部预算不足，已加大预算对照诊断。
+- **标准核对：** CSS Syntax 的 valid escape 允许反斜杠后跟 1–6 个十六进制数字，随后可选一个空白终止符；因此 `\\00000` 是合法的五位十六进制转义，`\\0000000` 也可解析为六位转义后接普通字符 `0`。现有测试把两者列为必拒绝项，与 CSS 转义语法不一致，需修正测试预期而非让生产解析器错误拒绝合法 CSS。
+- **诊断修改：** 在既有 `gradient_test.go` 失败分支输出原始选择器、长度、原预算剩余量、超大预算解析对照及属性边界扫描结果；不新增测试文件。
+- **验收命令：** `go test -run '^TestCSSBudgetedAttributeEscapeBoundaries$' -count=1 -timeout=60s -v .`。
+- **完成度：** 失败记录 100%；标准语义核对 100%；预算诊断 100%；具体解析根因定位 30%；生产修复 0%；整体 40%。
+- **CI：** 完全忽略。
