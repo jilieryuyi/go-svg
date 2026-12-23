@@ -165,7 +165,7 @@ func TestClosePathResetsSmoothCurveReflectionState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parsePath with smooth cubic after close: %v", err)
 	}
-	want, err := parsePath("M0 0 C0 10 10 10 10 0 Z C10 0 20 10 30 0")
+	want, err := parsePath("M0 0 C0 10 10 10 10 0 Z C0 0 20 10 30 0")
 	if err != nil {
 		t.Fatalf("parsePath with explicit cubic after close: %v", err)
 	}
@@ -286,7 +286,7 @@ func TestParsePathRelativeRepeatedCurveParameterGroups(t *testing.T) {
 func TestParsePathCloseCommandBreaksSmoothCurveHistory(t *testing.T) {
 	assertPathGeometryEqual(t,
 		"M0 0 C10 0 10 10 20 10 Z S30 20 40 10",
-		"M0 0 C10 0 10 10 20 10 Z C20 0 30 20 40 10",
+		"M0 0 C10 0 10 10 20 10 Z C0 0 30 20 40 10",
 	)
 	assertPathGeometryEqual(t,
 		"M0 0 Q10 20 20 0 Z T40 0",
