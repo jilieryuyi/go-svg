@@ -5167,3 +5167,15 @@ CI is fully ignored and is not a validation gate.
 - No Go test execution in this environment; no pass claimed. CI outcomes ignored.
 - **Progress:** fixture/expected-coordinate analysis 100%; call-chain inspection 100%; exact false-return branch isolation 0%; accepted fix 0%; focused test 0%; increment overall 35%.
 - **Next:** isolate the false-return branch with a focused diagnostic (classifier result, geometry error, transform error, convergence state), then fix the specific symbol-instance viewport propagation without altering the already-supported chained-use path.
+
+
+## DEV-481 — Symbol preserveAspectRatio=none overflow extent (2026-12-24)
+
+- Failure: `TestEmbeddedSVGOverflowViewBoxMapsSymbolPreserveAspectRatioNone`: measured maxX=16, expected maxX=18.
+- Fixture: symbol viewBox 4×4, preserveAspectRatio=none; rect x=3,width=2; use at x=8 with viewport 8×4. Under non-uniform mapping (sx=2, sy=1), the unclipped rect maps to x=[14,18]. The observed maxX=16 is consistent with clipping the symbol instance at its mapped viewport right edge x=16.
+- Call-chain cause candidate confirmed: symbol is cloned/promoted to `svg` in `nodeGeometryBoundsForUseInstance`; when no overflow property is present, `nestedSVGViewportClipsOverflow` treats an SVG viewport as clipped by default. Thus the bounds walker clips the symbol's content at the use viewport. However, whether this test's expected overflow should bypass that clip must be reconciled with SVG symbol viewport overflow semantics and the renderer's actual paint behavior before changing production logic.
+- Important neighboring expectations are not yet reconciled: `TestEmbeddedSVGOverflowViewBoxMapsSymbolUseViewport` expects maxX=14 for a similarly overflowing symbol, while the direct preserveAspectRatio cases expect different extents. Do not globally force symbol overflow visible until these cases are understood.
+- No production edit or new test file. Existing `engine_viewport_test.go` remains the test location.
+- No Go test execution in this environment; no pass claimed. CI ignored.
+- **Progress:** failure reproduction from supplied output 100%; coordinate/clip explanation 100%; spec/test consistency analysis 35%; accepted fix 0%; focused/adjacent tests 0%; increment overall 35%.
+- **Next:** inspect actual rendered symbol overflow behavior and the neighboring symbol viewport test matrix; align bounds measurement with rendering semantics, correcting either the fixture expectation or the shared symbol viewport clipping path as evidence dictates.
