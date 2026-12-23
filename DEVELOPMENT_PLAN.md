@@ -1292,3 +1292,15 @@
 - [ ] 本地同步最新 main 后运行目标测试。
 - [ ] 运行 feDisplacementMap linearRGB/sRGB 通道选择、Alpha 不变及滤镜级集成回归。
 - 状态：夹具根因定位 100%；夹具修正 100%；生产实现静态核查 100%；本地 Go 测试 0%；编译阻断消除 0%；相邻回归 0%；整体 60%。本轮未执行 Go 测试；CI 按用户要求忽略。
+
+
+### DEV-455：嵌入式 SVG overflow-visible 中 symbol/use 视口映射（2026-12-23）
+
+- **失败用例：** `TestDrawEmbeddedSVGOverflowVisibleMapsSymbolUseViewport`；在输出像素 (15,4) 得到透明色，期望不透明红色。
+- **协议场景：** 嵌入式 SVG 根视口为 10×10 且 `overflow="visible"`；`<use x="8" y="0" width="8" height="8">` 实例化 `viewBox="0 0 4 4"` 的 symbol；symbol 内 rect 从 x=3 延伸至 x=5。use 的 symbol viewport 映射、symbol 自身 overflow 裁剪、外层 embedded SVG 扩展视口，以及 image 最终采样必须保持同一坐标链。
+- **源码审计：** `renderNode` 的 use 分支将 symbol clone 提升为 svg，并应用 use width/height；`renderNodeContent` 对提升后的 svg 建立 viewBox 映射及 viewport clip。bounds 路径由 `nodeGeometryBoundsForUseInstance` 克隆 symbol 并调用 `nodeGeometryBoundsWithViewport`，后者已负责 nested SVG viewport mapping；不能在 use bounds 外层重复叠加 viewport matrix，否则会 double-transform。
+- **当前判断：** 先前 DEV-444 的额外 viewport mapping 已撤回，理由是 bounds helper 已执行映射。现有实现静态上仍有 preflight 与 raster traversal 两条路径的细微差异风险，特别是 promoted symbol clone 的 parent/style/viewport scope 以及 overflow clip 的局部坐标。仅凭像素失败不能安全指定生产代码改动；本执行环境无法访问 GitHub clone，也无法运行 Go 测试，因此本轮不做猜测性算法修改。
+- **已完成：** 获取并核对失败测试；审计 symbol promotion、use width/height override、bounds helper、nested SVG viewport mapping 和 overflow clip 默认行为；确认不可重复应用 viewport matrix。
+- **待完成：** 对同一 fixture 分别记录 use instance bounds、expanded viewBox、symbol viewport matrix、device clip 和实际 raster pixel；比较 bounds 与 render 的矩阵组合顺序；定位后只修改 `engine.go` 或 `image_element.go` 中对应生产路径，并复用 `image_element_test.go`。
+- **验收：** 原始失败用例；`TestDrawEmbeddedSVGOverflowVisibleHonorsSymbolPreserveAspectRatio`；普通 transformed use overflow；percentage symbol use viewport；symbol viewport clipping 与 preserveAspectRatio 回归。
+- **状态：** 失败复现信息 100%；相关源码路径审计 75%；根因确认 35%；生产修复 0%；本地 Go 测试 0%；整体 35%。不得标记为完成。CI 忽略。
