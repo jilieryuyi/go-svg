@@ -2448,3 +2448,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 本轮只调整测试输入，没有修改 `newAffineInverse` 的生产实现；没有在此环境执行 Go 测试，不声称通过。
 - 定向验收：`go test -run '^TestAffineInverseHandlesAnisotropicAndNearlySingularMatrices$' -count=1 -timeout=60s -v .`。
 - 测试修改提交：`a4a17534eb256a3a49918923b28f8718c12d7e88`。CI 完全忽略。
+
+## DEV-349 — Alpha mask 预乘 Alpha 测试断言修正
+
+- `TestAlphaMaskAppliesSourceAlpha` 的渲染像素为 `color.RGBA{R:128, G:0, B:0, A:128}`，符合 50% alpha 红色在 `image.RGBA` 中的预乘存储形式。
+- 原断言错误地要求红色通道接近 255；已改为要求 R 与 A 均约为 128，同时 G/B 为 0。
+- 本轮仅修正 `mask_test.go` 断言，不改生产遮罩合成逻辑。
+- 定向验收：`go test -run '^TestAlphaMaskAppliesSourceAlpha$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，不声称通过。
+- 测试提交：`a8119aa9f23e11418b1cf48a3795267e49732adc`。CI 完全忽略。
