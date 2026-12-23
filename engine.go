@@ -6013,9 +6013,17 @@ func applyCSSDefaultNamespace(selector, namespaceURI string) (string, bool) {
 		if !valid { return "", false }
 		out.WriteString(compound)
 		if i < len(parts)-1 {
+			// Emit an explicit combinator with surrounding whitespace. The
+			// selector tokenizer intentionally normalizes whitespace, so this
+			// keeps rewritten functional selector lists syntactically clear
+			// without changing their matching semantics.
 			switch part.combinator {
-			case '>', '+', '~': out.WriteByte(part.combinator)
-			default: out.WriteByte(' ')
+			case '>', '+', '~':
+				out.WriteByte(' ')
+				out.WriteByte(part.combinator)
+				out.WriteByte(' ')
+			default:
+				out.WriteByte(' ')
 			}
 		}
 	}
