@@ -1894,3 +1894,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - No assertions were weakened and no new test file was added; the existing `use_test.go` end-to-end regression remains the focused test.
 - **Validation:** reviewed the committed diff and current main source. No local Go checkout is available in this environment, so neither focused nor full Go tests were executed. Runtime outcome remains unverified; CI ignored as requested.
 - **Status:** source fix committed; focused runtime validation pending. Nested Use Pattern phase and Affine Filter/Mask/ClipPath parity remain open and must be investigated independently.
+
+
+## DEV-290 — 2026-12-23: Recheck DEV-289 and isolate remaining failures
+- Audited current `main` at `13e6c10c7700faa73beb259070405410602c9cd3`.
+- The new report still contains the exact objectBoundingBox contextual Pattern transparency case targeted by DEV-289. Therefore DEV-289 remains committed but runtime-unverified; confirm the test process includes `840d74c` before treating the unchanged pixel report as evidence against the patch.
+- Rechecked that current source applies bbox-adjusted raster scale to contextual tile allocation, geometry transform, user transform, and sampling index. Static review cannot establish that the tile actually contains painted pixels.
+- Nested Use has separate context user-space and Pattern tile sample-coordinate chains. The current failure still lacks runtime values for the tile pixels, `contextFillUserTransform`, `paintUserSampleTransform`, and pattern-local sample coordinates; no transform-order guess was committed.
+- Affine parity output lacks the isolation test's per-stage bounds, so the first divergence among symbol viewport, Filter region, Mask region, and ClipPath CTM remains unknown.
+- No production changes, assertion changes, or new test files. No runnable Go checkout is available, so no tests were executed. CI ignored as requested.
+- **Status:** DEV-289 runtime verification pending; Nested Fill and Affine remain open; SVG protocol coverage work continues.
