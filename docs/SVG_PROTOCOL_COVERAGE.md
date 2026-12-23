@@ -17839,3 +17839,11 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Regression coverage remains grouped in `path_parser_test.go` under `TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments`; no additional test file.
 - **Status:** implementation committed, runtime validation pending. This clause is not yet counted as accepted/verified coverage; local execution 0%, independent-renderer comparison 0%. CI ignored.
 
+
+
+## Exact elliptical arc bounds numeric safety (2026-12-24)
+
+- `exactArcBounds` now rejects input or corrected radii whose square or pairwise product exceeds the finite float64 range, using division-based checks before any such multiplication is evaluated.
+- Regression: `TestExactArcBoundsRejectsOverflowingIntermediateProducts` remains grouped in `path_parser_test.go`.
+- Implementation commit: `1b7aae8aa3f5f13f71631b1503deb3cbd831e9af`.
+- Runtime validation pending; do not count this item as verified protocol coverage until the focused and adjacent Go tests pass. CI ignored.
