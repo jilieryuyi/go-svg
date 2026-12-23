@@ -16564,13 +16564,28 @@ func TestContextualPatternUseReferenceDepthBoundary(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 1, 1
-			img, err := Render(buildNestedContextualPatternUseDepthSVG(tc.patternCount), opts)
+			source := buildNestedContextualPatternUseDepthSVG(tc.patternCount)
+			img, err := Render(source, opts)
 			if err != nil {
 				t.Fatalf("Render() with %d contextual Pattern scopes: %v", tc.patternCount, err)
 			}
 			got := img.RGBAAt(0, 0)
 			if tc.wantOpaque && got.A < 240 {
-				t.Fatalf("mixed outer-use/Pattern/inner-use depth %d pixel = %#v, want opaque", tc.wantDepth, got)
+				root, parseErr := parseSVG(bytes.NewReader(source))
+				debugBudget := &temporarySurfaceBudget{}
+				debugDst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+				var renderErr error
+				if parseErr == nil {
+					_, _, renderErr = renderTreeWithBudget(root, debugDst, debugBudget)
+				}
+				buildingPatterns := 0
+				if debugBudget.patternContexts != nil {
+					buildingPatterns = len(debugBudget.patternContexts.buildingDefinitions)
+				}
+				t.Fatalf("mixed outer-use/Pattern/inner-use depth %d pixel = %#v, want opaque; diagnostic parseErr=%v renderErr=%v patternFailure=%v failureGeneration=%d errorGeneration=%d activeScopes=%d buildingPatterns=%d retryPixel=%#v",
+					tc.wantDepth, got, parseErr, renderErr, debugBudget.patternContextFailureErr,
+					debugBudget.patternContextFailureGeneration, debugBudget.patternContextFailureErrGeneration,
+					debugBudget.activeReferenceScopes, buildingPatterns, debugDst.RGBAAt(0, 0))
 			}
 			if !tc.wantOpaque && got.A != 0 {
 				t.Fatalf("mixed outer-use/Pattern/inner-use depth %d pixel = %#v, want fail-closed transparency", tc.wantDepth, got)
