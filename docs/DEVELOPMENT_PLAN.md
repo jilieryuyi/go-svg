@@ -3735,3 +3735,11 @@ CI is fully ignored and is not a validation gate.
 - **修复：** 在 use 实例化前识别非图形资源/元数据目标（defs、title/desc/metadata/style、gradient、pattern、clipPath、mask、filter、marker、stop），将其作为不可实例化目标跳过；缺失引用仍自然跳过。普通图形目标（如 g/svg/symbol/rect 等）仍走原有实例化流程。
 - **状态：** 代码已提交 `1c47db5c81c0fee1bacc4ea6aad3adba923dc58a`；待用户运行单个定向回归测试。根因属于 use 目标类型边界的修正，尚未验证该像素断言。
 - **验证：** 只运行本条回归测试；CI 完全忽略。
+
+
+## DEV-312 — 修复嵌套 SVG filter transform 补丁引入的编译错误（2026-12-23）
+
+- **触发问题：** 用户运行 `TestSVGFilterOffsetMovesSourceGraphic` 时，编译阶段报告 `filter.go` 中 `groupStyle :=` 无新变量可声明，以及 `transformErr` 重复声明。
+- **根因：** DEV-310 添加嵌套 SVG 滤镜 CSS transform 解析时，复用了当前代码块中已声明的 `groupStyle` 与 `transformErr`，但仍使用短变量声明/重复 `var`。
+- **修复：** 将 `groupStyle :=` 改为赋值，并删除第二处 `transformErr` 声明，复用前面 `nodeTransformWithContext` 返回的变量。保留后续 viewport matrix 的错误检查。
+- **状态：** 已提交 `76fd3a35c0fe2632903cd6ed84b3e9281d806909`；待用户运行定向测试确认编译及渲染结果。CI 完全忽略。
