@@ -3713,3 +3713,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Source commit: `87398fd13a83f7ffdb5eb264fc44297fe560f3a3`; regression-test commit: `7d48230cc5653db61f3ea0f7732c755302998202`.
 - Validation: focused Go test execution unavailable in this GitHub editing session; do not claim pass. CI ignored.
 - Status: diagnosis 100%; implementation committed with this entry; runtime verification pending.
+
+
+### DEV-548 — CSS custom-property expansion depth boundary (2026-12-24)
+
+- User-reported failure: `TestGradientCustomPropertyExpansionDepthBoundary`; a 33-entry chain ending in a literal color incorrectly selected the consuming stop's fallback (R=0.76543) instead of the terminal custom-property value (R=0.12345). The one-beyond-limit fallback case was already behaving as expected.
+- Root cause: the resolver recursively re-entered after every substitution, so the terminal literal consumed an extra recursion level even though it contained no further `var()` reference.
+- Fix already present on current `main`: recurse only when the substituted custom-property value still contains a `var(` reference; literal terminal values are returned without spending another expansion level. The depth limit itself remains unchanged.
+- Source commit: `a5938534ae16da7aaffb651812a8e83c91cda9a1`. Regression is grouped in existing `gradient_test.go`; no new test file.
+- Current-source review: `gradient.go` contains the committed guard and `gradient_test.go` contains the reported 33/34-chain boundary regression.
+- Verification: no local Go execution is available in this editing session. Diagnosis 100%; implementation 100%; runtime verification 0%; acceptance pending. Do not report the focused test as passing until executed locally.
+- Next: run `go test -run ^TestGradientCustomPropertyExpansionDepthBoundary$ -count=1 -timeout=60s -v .`, then custom-property cycle/fallback, gradient-stop color, and nested-use scope regressions. CI results ignored.
