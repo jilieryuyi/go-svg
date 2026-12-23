@@ -7742,7 +7742,13 @@ func TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip(t *testing.T) {
 					}
 				}
 			}
-			if !partial {
+			// In meet mode, xMid/xMax alignment letterboxes the image
+			// horizontally. The transformed image content is inset from the
+			// viewport's fractional left/right edges, so those viewport clip
+			// edges do not intersect painted pixels. xMin meet and all slice
+			// alignments do intersect a fractional viewport edge.
+			requiresPartialEdge := tc.mode == "slice" || tc.align == "xMinYMin"
+			if requiresPartialEdge && !partial {
 				t.Errorf("%s %s produced no fractional effective clip edge", tc.align, tc.mode)
 			}
 			if !opaqueRed {
