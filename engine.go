@@ -11375,6 +11375,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		return bounds, xHeightErr
 	}
 	useStyle.xHeight = selectedXHeight
+	var instanceMatrix matrix
 	// A referenced <svg> or promoted <symbol> establishes its own viewport.
 	// targetBounds are expressed in that instance's viewBox user coordinates;
 	// map them through the viewport (including preserveAspectRatio) before
