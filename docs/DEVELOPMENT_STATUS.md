@@ -1723,3 +1723,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Shift the next investigation to whether the shadow Gradient map is actually produced and whether its same-ID entry replaces the document-level cached Gradient used by rendering. If the shadow map is absent or its ID is not used by paint lookup, all three cases can continue sampling the initially parsed black stops.
 - Add focused checks around `svgDocumentNeedsGradientResolution`, keys returned by `parseGradientsWithViewportAndFallbackAndIDsAndStyle`, same-ID overwrite in `instanceGradients`, and final paint lookup. Keep tests in `use_test.go`.
 - Go 1.23.2 exists in this environment, but github.com DNS resolution fails and no repository checkout is present, so repository tests cannot be run. No speculative production edit or pass claim. CI ignored.
+
+
+## DEV-272 — Narrow the shared failure boundary for black Use Gradient pixels (2026-12-23)
+- Status: **static review complete; executable diagnosis required**.
+- User again reports 2,151 failures with the same representative cases: both single-level Use instances and the nested Use render black.
+- Re-read the fixtures: both single-level cases instantiate a `linearGradient id="instance-gradient" href="#template"` inside a symbol, with external template stops using `currentColor` or `var(--instance-paint, currentColor)`. The nested case follows the same external-template/derived-gradient structure.
+- Static review of the resolver: external templates are added as fallbacks; local symbol gradients are collected; derived gradients inherit template stop nodes and recompute them through `svgStyleForUseInstanceNode`; the returned shadow map includes local IDs only. Structurally, this should return the derived Gradient and override the document-level entry with the same ID.
+- Since both currentColor and var() cases are black, custom-property fallback alone cannot explain the shared failure. The common boundary is narrowed to whether the Use host's computed `currentColor` survives entry into `svgStyleForUseInstanceNode`, and whether paint actually hits the shadow-map entry. Runtime evidence is required before changing production logic.
+- Retried cloning the repository; github.com DNS resolution still fails. No local checkout, so no focused Go tests could run. No production change and no pass claim. CI ignored.
+- Next: once a runnable checkout is available, add focused diagnostics in the existing `use_test.go` for Use-host computed color, derived stop RGBA, shadow-map ID/pointer replacement, and final fill lookup; fix the first divergence only.
