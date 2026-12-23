@@ -1314,3 +1314,17 @@
 - [ ] 回归 `TestDrawSVGImagePreserveAspectRatioHorizontalAlignment`、`TestDrawSVGImagePreserveAspectRatioVerticalAlignment` 及 image intrinsic sizing / CSS geometry 相关测试。
 - 状态：根因分析 100%；测试夹具修正已提交；Go 测试执行 0%；相邻回归 0%；整体约 65%。当前环境无法执行 Go 测试，未宣称通过。按用户要求忽略 CI 结果。
 - 下一步：先运行三个 preserveAspectRatio 测试；若仍失败，再记录最终 used width/height 与 raster viewport，不改动正确的生产尺寸算法。
+
+
+### DEV-465 修正 slice 覆盖测试的 image 宿主节点（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImagePreserveAspectRatioSliceCoversViewport` 中 x=2、3 透明。
+- 根因沿用 DEV-464：该用例直接构造 `svgNode` 但未设置 `name: "image"`，导致 `svgGeometryProperty` 不读取 width/height 属性，目标 viewport 退化为源 PNG 的 intrinsic 2×2。slice 无法覆盖 4×2 目标区。
+- 修正现有 `image_element_test.go`，为四组 preserveAspectRatio 相关 fixture 补齐 image 宿主名：slice 覆盖 viewport、slice 居中裁剪、none 忽略 meet/slice、九种对齐方式 meet/slice 像素矩阵。未改生产代码，未新增文件。
+- [x] 复核失败用例的直接节点构造及 geometry host 检查路径。
+- [x] 修正 slice 覆盖 fixture。
+- [x] 顺带修正同文件内同类 viewport 依赖 fixture，避免同一缺陷潜伏在相邻覆盖测试。
+- [ ] 执行 `TestDrawSVGImagePreserveAspectRatioSliceCoversViewport`。
+- [ ] 回归 slice source crop、none meet/slice equivalence、nine alignments matrix，以及 DEV-464 三项 preserveAspectRatio 测试。
+- 状态：根因确认 100%；相关 fixture 修正已提交；Go 测试执行 0%；回归 0%；整体约 65%。当前环境无法执行 Go 测试，未宣称通过。CI 结果按用户要求忽略。
+- 下一步：运行本轮涉及的 preserveAspectRatio 测试组；随后系统性检查 image_element_test.go 中直接构造且依赖 geometry 属性的 image 节点，统一保证测试夹具符合真实 DOM 元素语义。
