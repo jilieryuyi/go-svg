@@ -4364,3 +4364,16 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestCSSBudgetedAttributeEscapeBoundaries$' -count=1 -timeout=60s -v .`。
 - **完成度：** 失败记录 100%；标准语义核对 100%；预算诊断 100%；具体解析根因定位 30%；生产修复 0%；整体 40%。
 - **CI：** 完全忽略。
+
+
+### DEV-365：CSS Color 4 Rec.2020 改用 BT.1886 gamma 2.4
+
+- **状态：** 生产修复与参考测试更新已提交；用户本地定向测试待执行。
+- **失败用例：** `TestCSSColor4A98Rec2020ProPhotoNeutralReferenceValues/rec2020_gamma`，`Render("color(rec2020 0.5 0.5 0.5)")` 得到 `[139 139 139 255]`，期望 `[120 120 120 255]`。
+- **根因：** `decodeRec2020` 仍使用早期 BT.2020 摄像机 OETF 逆函数（0.45 指数及线性 toe）。CSS Color 4 当前版本（2026-12-01 CRD）已将预定义 `rec2020` 空间的显示传递函数更新为 BT.1886 gamma 2.40，因此 0.5 应解码为 (0.5^{2.4})，经 sRGB 输出编码后得到 120。
+- **规范依据：** W3C CSS Color 4 §10.8 当前 `rec2020` 定义注明 transfer function 为 gamma 2.40，来源 [REC_BT.1886]；旧版草案中的 BT.2020 0.45 曲线不能继续用于当前 CSS `color(rec2020 ...)`。参考：https://www.w3.org/TR/2026/CRD-css-color-4-20261201/
+- **修复：** `decodeRec2020` 改为对称的 signed gamma 解码 `sign(c) * abs(c)^2.4`；保留线性 Rec.2020→XYZ D65→sRGB 矩阵与输出编码不变。
+- **测试更新：** 复用既有 `color_test.go`：中性灰期望更新为 120；混合色和宽色域矩阵参考像素按 gamma 2.4 更新；原 Rec.2020 线性 toe 用例改为 gamma 2.4 暗部参考值 1。ProPhoto 的 1/16 线性 toe 测试保留。未新增测试文件。
+- **验收命令：** `go test -run '^(TestCSSColor4A98Rec2020ProPhotoNeutralReferenceValues|TestCSSColor4WideGamutChromaticMatrixReferenceVectors|TestCSSColor4WideGamutTransferFunctionLinearToes)$' -count=1 -timeout=60s -v .`
+- **完成度：** 规范版本核对 100%；根因定位 100%；实现修改 100%；既有参考用例更新 100%；用户本地聚焦测试待执行；整体 85%。
+- **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
