@@ -3588,6 +3588,28 @@ func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion flo
 		return floatBounds{}, nil
 	}
 	if trimSVGWhitespace(primitive.attrs["x"]) == "" && trimSVGWhitespace(primitive.attrs["y"]) == "" && trimSVGWhitespace(primitive.attrs["width"]) == "" && trimSVGWhitespace(primitive.attrs["height"]) == "" {
+		// An feOffset moves its input subregion along with its pixels. Keeping
+		// the unshifted input bounds here clips the fractional destination edge
+		// before offsetRGBAFloat can interpolate it (for example dx=0.5).
+		if primitive.name == "feOffset" {
+			dx, offsetErr := parseFilterNumberAttribute(primitive, "dx", 0)
+			if offsetErr != nil { return floatBounds{}, offsetErr }
+			dy, offsetErr := parseFilterNumberAttribute(primitive, "dy", 0)
+			if offsetErr != nil { return floatBounds{}, offsetErr }
+			dx, dy = m.a*dx+m.c*dy, m.b*dx+m.d*dy
+			if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) {
+				return floatBounds{}, fmt.Errorf("non-finite SVG feOffset primitive region")
+			}
+			shifted := defaultRegion
+			if shifted.valid {
+				shifted.minX += dx; shifted.maxX += dx
+				shifted.minY += dy; shifted.maxY += dy
+			}
+			if clipToFilter {
+				return intersectFloatBounds(shifted, clippedFilterRegion), nil
+			}
+			return shifted, nil
+		}
 		if clipToFilter {
 			return intersectFloatBounds(defaultRegion, clippedFilterRegion), nil
 		}
