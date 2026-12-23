@@ -3507,6 +3507,10 @@ func TestUseInstancesRecomputeGradientTemplateStopsPerHost(t *testing.T) {
 				if got != sample.want { t.Errorf("%s pixel = %#v, want %#v", sample.name, got, sample.want) }
 			}
 		}
+		})
+	}
+}
+
  // DEV-273: isolate per-Use template stop resolution from the raster paint lookup.
  // This verifies the computed host style and the exact Gradient object that the
  // Use shadow map is expected to supply to renderNode.
@@ -3574,10 +3578,6 @@ func mapKeysForTest[V any](values map[string]V) []string {
  		})
  	}
  }
-
-)
-	}
-}
 
 // L754: nested Use hosts establish a nearer paint-server style scope. A
 // Gradient inside the inner referenced subtree must see the inner host's
