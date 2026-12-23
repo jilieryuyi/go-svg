@@ -6913,3 +6913,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Status: awaiting focused test confirmation; not marked PASS.
 - Next command: `go test -run '^TestTranslatedRotatedNestedSVGFilterPublishesWithinTransformedViewport$' -count=1 -timeout=60s -v .`.
 - CI is ignored completely.
+
+## L2551 — Nested feImage outer-stage budget calibration (2026-12-23)
+
+- Updated the existing mixed New/Accumulate nested-feImage regression fixture's reserved pixel headroom from 24 to 20. The prior run returned nil, indicating that the old threshold did not exhaust the current peak live allocation.
+- Production allocation and snapshot paths were traced in `engine.go`: allocations are charged by `reservePixels`; snapshots allocate both a lazily-created owner surface (when needed) and an isolated copy, and the fragment wrapper restores its prior frame on both success and failure.
+- Kept all assertions for caller frame identity, root backdrop and destination immutability, budget rollback, reference-stack cleanup, and retry behavior.
+- **Next single test:** `go test . -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -v`. Confirm the error is raised at the outer stage. If it triggers earlier in the nested fragment, use that observed boundary to recalibrate without relaxing assertions.
+- **Status:** test fixture adjustment committed; focused execution pending. No production fix is claimed and CI is ignored.
