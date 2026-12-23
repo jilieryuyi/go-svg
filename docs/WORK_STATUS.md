@@ -2664,3 +2664,10 @@ Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typ
 - BackgroundImage 的 eager/lazy filterRes 路径和 BackgroundAlpha 的 filterRes 路径均已切换；普通 SourceGraphic/FillPaint 等通用采样不变。
 - 代码提交：`91cc880`、`b720b24`、`84ba202`、`cc34ca4`、`66fef23`。复用 `background_test.go` 已有两个集成测试，没有新建测试文件。
 - 尚未运行 Go 测试；待验证 `TestComposedAffineNestedSVGRegionScopesBackgroundImage`、`TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 及半开边界、半透明 backdrop 回归。CI 忽略。
+
+
+## DEV-391 — linearRGB feComposite zero-alpha RGB precision
+
+- 修复 `compositeFilterSurfacesLinearRGB` 内部 uint8 中间量化导致零 alpha arithmetic RGB 漂移的问题。
+- 输入转换、合成计算、输出编码现在全程 float64，仅最终写入目标表面时量化；零 alpha RGB 保持未关联通道。
+- 代码提交：`54b3361`。目标测试和 feComposite 回归尚未运行；CI 忽略。
