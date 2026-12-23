@@ -6904,3 +6904,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Status: awaiting focused test confirmation; not marked PASS.
 - Next command: `go test -run '^TestThreeLevelFeImageOuterStageFailureRestoresCompletedNestedScopesForRetry$' -count=1 -timeout=60s -v .`.
 - CI is ignored completely.
+
+## DEV-322 — 2026-12-23: Correct transformed nested SVG viewport expectation
+
+- User-reported failure: `TestTranslatedRotatedNestedSVGFilterPublishesWithinTransformedViewport` changed pixel (3,0), while the test called it outside.
+- Geometry check: the nested 3×1 viewport rotated 90° around (2.5,1.5), then translated by (1,0), occupies device bounds x=[3,4), y=[0,3). Therefore rows 0–2 are inside, including pixel (3,0). Updated the test's interior predicate and comment accordingly; this is a test expectation correction, not a renderer fix.
+- Commits: `579dc4d1a479772d491f816d26801a24cc9f5cec`, `860ff5428d1b52529d26d6b8694c5bcaebd9051a`.
+- Status: awaiting focused test confirmation; not marked PASS.
+- Next command: `go test -run '^TestTranslatedRotatedNestedSVGFilterPublishesWithinTransformedViewport$' -count=1 -timeout=60s -v .`.
+- CI is ignored completely.
