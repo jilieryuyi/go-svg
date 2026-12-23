@@ -4449,3 +4449,11 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Production commit: `9ac60936198104fb015658b5eb7bc082b927b798`.
 - Focused validation pending: `go test . -run '^TestCSSAtRuleAndNamespacePreludeDelimiterValidation$' -count=1 -timeout=60s -v`.
 - Status: implementation committed; runtime validation pending; protocol coverage unchanged. CI ignored.
+
+
+## DEV-334 — Preserve CSS namespace token boundaries across comments (2026-12-23)
+
+- Updated comment stripping to preserve token separators for comments between the `@namespace` at-keyword, optional prefix, and URI token. Ordinary identifier comments continue to concatenate, preserving the existing layer-name behavior.
+- Production commit: `baa0d95937fd8fdd7b5edea91bd991d0fd6343e9`.
+- Focused validation pending: `go test . -run '^TestCSSAtRuleCommentPreludes$' -count=1 -timeout=60s -v`.
+- Status: implementation committed; runtime validation pending; coverage percentage unchanged. CI ignored.
