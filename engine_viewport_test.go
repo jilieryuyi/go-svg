@@ -2044,7 +2044,7 @@ func TestGeometryRevertLayerAcrossElementFamilies(t *testing.T) {
 		{"image", "x", "12px"},
 		{"use", "x", "3"},
 		{"line", "x1", "14px"},
-        {"importantRollback", "x", "32px"},
+		{"importantRollback", "x", "32px"},
 	} {
 		t.Run(tt.id, func(t *testing.T) {
 			node := findByID(tt.id)
