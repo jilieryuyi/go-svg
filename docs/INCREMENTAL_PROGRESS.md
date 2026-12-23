@@ -6161,3 +6161,16 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Group-opacity pixel [0,0,128,128] demonstrates alpha is applied once to a blue-only intermediate. The expected blended pixel requires investigating why the red child is absent from that intermediate; do not change the generic source-over compositor without a focused reproducer.
 - Context-fill Pattern still fails after prior commits. Re-inspection shows contextUserSpaceTransform is separately used by contextualSVGPaint; the remaining issue must be traced through the Pattern's tile transform and user-space sampling composition, not another speculative viewport transform.
 - No Go tests executed. Cycle fix pending focused test; group opacity and Pattern remain open. CI ignored.
+
+
+## L2557 — Reconcile repeated Use viewport, group-opacity, and feImage cycle failures (2026-12-23)
+
+- User reports 2,137 failures, with:
+  - `TestUseSymbolViewportDimensionOverrideMatrix/percentage_override_resolves_against_parent`: pixel (30,15) transparent.
+  - `TestUseSymbolViewportClipMaskAndGroupOpacityComposition`: overlap pixel `RGBA{0,0,128,128}`, expected red/blue blend at one group opacity.
+  - `TestMixedFeImageUseReferenceCycleUnwindsWithoutRecursingForever`: still returns `cyclic SVG feImage reference "#image-target"`.
+- Re-opened current `main` source. Both geometry preflight and raster Use instance creation call `svgUseViewportDimensionAttribute` + `validUseViewportDimensionOverride`, resolving percentage width/height against the parent viewport before applying them to the symbol/svg instance.
+- Re-opened `filter.go`: the fatal cycle error string is absent. The repeated `feImage:<id>` edge now allocates a transparent primitive surface; `renderFeImageFragment` enters/leaves the shared reference stack around the recursive render. Thus a binary emitting the old exact error is not built from this current source revision (or the local build is not refreshed).
+- Current remote main commit at inspection: `f9dd9b7ba6301febdc02056013eb079d065955ab`.
+- Group-opacity remains a genuine unresolved symptom: the pixel proves the completed layer contains only premultiplied blue at alpha 255 before the 0.5 group opacity. The expected purple blend requires identifying why the red sibling is missing in the intermediate; no generic compositor change made without that trace.
+- No Go tests executed. Request local `git rev-parse HEAD`, then sync to the above commit and rerun only the three named tests. CI ignored.
