@@ -4989,3 +4989,8 @@ CI is fully ignored and is not a validation gate.
 - 修正：对提升为 svg 的 symbol 和被引用 svg，使用同一 viewport size 与 `nestedSVGViewportMatrixWithParentOrigin` 把目标 bounds 映射到父坐标，再应用 use x/y。非 viewport 图形引用维持原 transform 路径。
 - 未新增测试文件；Go 测试未在本环境执行，CI 忽略，不宣称通过。
 - **状态：** 根因定位 100%；实现修改 100%；Go 测试执行 0%；整体 70%。
+
+
+### DEV-444 investigation correction
+- Follow-up code review found that `nodeGeometryBoundsWithViewport` already applies nested SVG/symbol viewport mapping while measuring the cloned instance. An additional viewport transform in `nodeGeometryBoundsForUseInstance` would double-apply preserveAspectRatio, so that attempted change was reverted in commit `fd74dce0690e17de4c99c28fcb748648bf96048b`.
+- DEV-444 is **not completed**. Continue tracing the discrepancy between overflow preflight and actual symbol instance rendering; do not count the attempted transform change as a fix.
