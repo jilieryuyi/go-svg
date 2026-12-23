@@ -3266,3 +3266,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 未运行 Go 测试，不宣称通过；CI 结果忽略。
 - **状态：** ID 解析链路分析 100%；实现 100%；静态复核待完成；目标测试执行 0%；本增量约 70%。
 - **下一步：** 运行目标测试，继续审查重复 ID 在其他资源引用入口的最终映射一致性。
+
+
+## DEV-477 — 非 mask 元素覆盖 mask ID
+
+- 修正 `renderNode` 的 Mask 分发：仅当最终 ID 映射目标存在且元素类型为 `mask` 时执行 Mask 资源处理。若最终目标是非 mask 元素（包括后出现的重复 ID 节点），忽略不可用 Mask 并继续正常绘制引用元素；不恢复早先同 ID Mask。
+- 保留空 URL fragment 的错误处理。复用现有 `TestDuplicateIDWonByNonMaskDisablesEarlierMask`，未新增测试文件。
+- 实现提交：`972bfe04b73131dd66138aa2f41e93409ee965f3`；计划提交：`eeb02d5fdd778953c993b81a7c0255f1dfcbf571`。
+- 未运行 Go 测试，不宣称通过；CI 结果忽略。
+- **状态：** ID 解析链路分析 100%；实现 100%；静态复核待完成；目标测试执行 0%；本增量约 70%。
+- **下一步：** 运行目标测试；审查其他 URL 资源分发入口的一致性。
