@@ -2671,3 +2671,5 @@ Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typ
 - 修复 `compositeFilterSurfacesLinearRGB` 内部 uint8 中间量化导致零 alpha arithmetic RGB 漂移的问题。
 - 输入转换、合成计算、输出编码现在全程 float64，仅最终写入目标表面时量化；零 alpha RGB 保持未关联通道。
 - 代码提交：`54b3361`。目标测试和 feComposite 回归尚未运行；CI 忽略。
+
+- 补充边界保持：非 arithmetic operator 的线性 RGB 与 alpha 在最终编码前继续执行 [0,1] 限幅及 premultiplied RGB≤alpha 约束，避免取消中间量化时改变 lighter 等 operator 的饱和语义。追加代码提交：`59af407`。
