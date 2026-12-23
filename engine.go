@@ -4542,7 +4542,44 @@ func hasStyleProperty(style,key string) bool {
 	return ok
 }
 
-type cssStyleRule struct { selector string; declarations map[string]string; important map[string]bool; declarationOrder map[string]int; namespaces map[string]string; ids, classes, types, order int; layer string; layerOrder int }
+type cssSelectorMatch struct {
+	selector string
+	ids, classes, types int
+}
+
+type cssStyleRule struct {
+	selector string
+	selectors []cssSelectorMatch
+	declarations map[string]string
+	important map[string]bool
+	declarationOrder map[string]int
+	namespaces map[string]string
+	ids, classes, types, order int
+	layer string
+	layerOrder int
+}
+
+// matchCSSStyleRule returns the specificity of the most specific selector in
+// a rule's selector list that matches the element. CSS assigns specificity per
+// matching selector-list member, not independently to each emitted member.
+func matchCSSStyleRule(n *svgNode, rule cssStyleRule) (ids, classes, types int, matched bool) {
+	if len(rule.selectors) == 0 {
+		if matchCSSSelector(n, rule.selector) {
+			return rule.ids, rule.classes, rule.types, true
+		}
+		return 0, 0, 0, false
+	}
+	for _, candidate := range rule.selectors {
+		if !matchCSSSelector(n, candidate.selector) { continue }
+		if !matched || candidate.ids > ids ||
+			candidate.ids == ids && (candidate.classes > classes ||
+			candidate.classes == classes && candidate.types > types) {
+			ids, classes, types = candidate.ids, candidate.classes, candidate.types
+		}
+		matched = true
+	}
+	return
+}
 func consumeCSSIdentifierEscape(s string, i int) (int, bool) {
 	if i>=len(s)||s[i]!='\\'||i+1>=len(s){return i,false}
 	j:=i+1
@@ -6734,18 +6771,24 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 			if !validRule {
 				continue
 			}
-			for _, parsed := range parsedSelectors {
-				layerIndex := -1
-				if currentLayer != "" {
-					// The layer was registered when its @layer block was entered.
-					layerIndex = layerOrder[currentLayer]
-				}
-				out = append(out, cssStyleRule{
-					parsed.value, decls, imps, declOrder, namespaces,
-					parsed.ids, parsed.classes, parsed.types, order, currentLayer, layerIndex,
-				})
-				order++
+			layerIndex := -1
+			if currentLayer != "" {
+				// The layer was registered when its @layer block was entered.
+				layerIndex = layerOrder[currentLayer]
 			}
+			selectorMatches := make([]cssSelectorMatch, 0, len(parsedSelectors))
+			for _, parsed := range parsedSelectors {
+				selectorMatches = append(selectorMatches, cssSelectorMatch{
+					selector: parsed.value, ids: parsed.ids, classes: parsed.classes, types: parsed.types,
+				})
+			}
+			out = append(out, cssStyleRule{
+				selector: parsedSelectors[0].value,
+				selectors: selectorMatches,
+				declarations: decls, important: imps, declarationOrder: declOrder,
+				namespaces: namespaces, order: order, layer: currentLayer, layerOrder: layerIndex,
+			})
+			order++
 		}
 	}
 	var walk func(*svgNode)
@@ -6938,7 +6981,8 @@ func stylesheetWinningLayer(n *svgNode, key string, excludedLayers map[string]bo
 		rules = collectCSSRules(root)
 	}
 	for _, rule := range rules {
-		if excludedLayers[rule.layer] || !matchCSSSelector(n, rule.selector) { continue }
+		ids, classes, types, matched := matchCSSStyleRule(n, rule)
+		if excludedLayers[rule.layer] || !matched { continue }
 		value, ok := rule.declarations[key]
 		if !ok { continue }
 		if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, value, false) { continue }
@@ -6950,9 +6994,9 @@ func stylesheetWinningLayer(n *svgNode, key string, excludedLayers map[string]bo
 		} else if ri { rank = -1 }
 		better := !found || ri && !important || ri == important &&
 			(rank > bestRank || rank == bestRank &&
-			(rule.ids > bestID || rule.ids == bestID &&
-			(rule.classes > bestClass || rule.classes == bestClass &&
-			(rule.types > bestType || rule.types == bestType && rule.order >= bestOrder))))
+			(ids > bestID || ids == bestID &&
+			(classes > bestClass || classes == bestClass &&
+			(types > bestType || types == bestType && rule.order >= bestOrder))))
 		if better {
 			found, important, bestLayer = true, ri, rule.layer
 			bestRank, bestID, bestClass, bestType, bestOrder = rank, rule.ids, rule.classes, rule.types, rule.order
@@ -7487,7 +7531,8 @@ func cssCascadeCandidates(n *svgNode, name string) []cssCascadeCandidate {
  root := n
  for root != nil && root.parent != nil { root = root.parent }
  for _, rule := range collectCSSRules(root) {
-  if !matchCSSSelector(n, rule.selector) { continue }
+  ids, classes, types, matched := matchCSSStyleRule(n, rule)
+  if !matched { continue }
   value, ok := rule.declarations[name]
   if !ok { continue }
   important := rule.important[name]
@@ -7500,7 +7545,7 @@ func cssCascadeCandidates(n *svgNode, name string) []cssCascadeCandidate {
   }
   candidates = append(candidates, cssCascadeCandidate{
    value:value, important:important, layerRank:layerRank, layer:rule.layer,
-   ids:rule.ids, classes:rule.classes, types:rule.types,
+   ids:ids, classes:classes, types:types,
    ruleOrder:rule.order, declarationOrder:rule.declarationOrder[name],
   })
  }
