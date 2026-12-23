@@ -435,17 +435,6 @@ func (p *svgPattern) contentUserTransformForTile(bounds floatBounds, target matr
 	} else if p.units != "userSpaceOnUse" {
 		return matrix{}, false
 	}
-	local, err := multiplyFiniteMatrices(tileUnits, p.transform)
-	if err != nil { return matrix{}, false }
-	originReference := bounds
-	if p.units == "userSpaceOnUse" && p.budget != nil && p.budget.viewportWidth > 0 && p.budget.viewportHeight > 0 {
-		originReference = floatBounds{minX:p.budget.viewportOriginX, minY:p.budget.viewportOriginY,
-			maxX:p.budget.viewportOriginX+p.budget.viewportWidth, maxY:p.budget.viewportOriginY+p.budget.viewportHeight, valid:true}
-	}
-	originX, originY, originErr := parseTransformOrigin(p.transformOrigin, originReference, p.contentStyle.fontSize, p.contentStyle.rootFontSize)
-	if originErr != nil { originX, originY = bounds.minX, bounds.minY }
-	local, err = composeTransformOrigin(local, originX, originY)
-	if err != nil { return matrix{}, false }
 	pixelInverse := matrix{a:1/p.scaleX, d:1/p.scaleY, e:p.x, f:p.y}
 	contentToTile, err := multiplyFiniteMatrices(pixelInverse, rasterTransform)
 	if err != nil { return matrix{}, false }
@@ -465,7 +454,12 @@ func (p *svgPattern) contentUserTransformForTile(bounds floatBounds, target matr
 		p.units == "userSpaceOnUse" && p.contentUnits == "objectBoundingBox" {
 		contentToTile = identity()
 	}
-	contentToUser, err := multiplyFiniteMatrices(local, contentToTile)
+	// Keep Pattern placement transforms out of the content user-space CTM.
+	// They are applied when the paint server is sampled. A descendant <use>
+	// must first advance the referencing element CTM, then the nested paint
+	// server applies its own patternTransform; folding this Pattern's transform
+	// in here would reverse that order (target * patternTransform * useTransform).
+	contentToUser, err := multiplyFiniteMatrices(tileUnits, contentToTile)
 	if err != nil { return matrix{}, false }
 	result, err := multiplyFiniteMatrices(target, contentToUser)
 	if err != nil || !result.finite() { return matrix{}, false }
