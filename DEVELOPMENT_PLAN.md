@@ -342,3 +342,12 @@
 - 已确认 `nestedSVGViewportMatrixWithParentOrigin` 在 viewBox 映射中以 `math.FMA(-viewX, scale, offset)` 计算平移；普通矩阵乘法虽使用 FMA，但无法恢复先前已舍入的 viewBox 平移精度。根 SVG 的具体矩阵构造和可安全重组的坐标锚点仍需继续追踪。
 - 本轮未修改渲染实现：不能用任意 epsilon、坐标量级阈值或直接放宽矩阵校验来掩盖误差；也不能退回到上一项的空贡献处理。需要在保留 viewBox 原点/局部坐标锚点的前提下，稳定组合 objectBoundingBox 映射，并补充大正数、大负数、偏移原点及嵌套 transform 覆盖。
 - 代码状态：本轮仅完成源码路径调查，尚无修复提交。目标测试未在当前环境实际运行，仍为失败待修；CI 忽略。
+
+
+### 2026-12-23（续）：修正 CSS URL 测试中的 XML 属性引号
+
+- 失败用例：`TestClipPathReferenceUsesSharedCSSURLTokenizer/quoted_case-insensitive_URL`。
+- 根因：测试将 CSS 内容 `URL( "#clip" )` 插入双引号包围的 XML 属性，生成非法 XML：内层双引号提前终止了 `clip-path` 属性。解析器因此在 XML tokenization 阶段报 `expected attribute name`，尚未执行 CSS URL tokenizer。
+- 修复：将该测试的 XML 属性分隔符改为单引号，保留 CSS URL 函数内部的双引号；CSS 引用值本身未改变，仍验证大小写不敏感的 `URL` 和带引号 fragment。
+- 修改文件：`reference_test.go`；沿用现有测试文件，不新增测试文件。渲染实现无需修改。
+- 验证：根据 XML 属性引号规则修正了测试输入；当前环境未执行 Go 测试，故两个子用例的实际运行结果仍待本地验证。
