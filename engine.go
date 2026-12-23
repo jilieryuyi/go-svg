@@ -7506,16 +7506,22 @@ case "path-length":
   value = ""
   found = false
  }
- // Inline declarations win over stylesheet declarations at equal
- // importance only within the same cascade-layer bucket. For important
- // declarations, named layers reverse order and outrank the unlayered bucket,
- // which includes the style attribute itself.
- sheetLayer := ""
- if sheetOK && sheetImportant {
-  sheetLayer = stylesheetWinningLayer(n, key, nil)
+ // Compare the inline declaration against the actual winning
+ // stylesheet candidate. Important declarations reverse layer order, so a
+ // named-layer !important declaration outranks an inline !important value.
+ // Use the same candidate comparator as the stylesheet cascade rather than
+ // reconstructing the winning layer from a second, potentially divergent pass.
+ var sheetCandidate cssCascadeCandidate
+ hasSheetCandidate := false
+ for _, candidate := range cssCascadeCandidates(n, key) {
+  if candidate.inline { continue }
+  if !hasSheetCandidate || cssCascadeCandidateWins(candidate, sheetCandidate) {
+   sheetCandidate, hasSheetCandidate = candidate, true
+  }
  }
+ inlineCandidate := cssCascadeCandidate{value:inlineValue, important:inlineImportant, layer:"", inline:true}
  inlineWins := inlineOK && (!sheetOK ||
-  inlineImportant == sheetImportant && (!inlineImportant || sheetLayer == ""))
+  !hasSheetCandidate || cssCascadeCandidateWins(inlineCandidate, sheetCandidate))
  if inlineWins {
   switch strings.ToLower(strings.TrimSpace(inlineValue)) {
   case "revert":
