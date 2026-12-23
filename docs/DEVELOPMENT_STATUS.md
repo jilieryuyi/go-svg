@@ -2185,3 +2185,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Source commits:** `579dc4d1a479772d491f816d26801a24cc9f5cec`, `860ff5428d1b52529d26d6b8694c5bcaebd9051a`.
 - **Status:** Focused test pending user confirmation.
 - **CI:** Ignored completely.
+
+
+## DEV-323 — Pattern content Filter backdrop refresh
+
+- **Failure:** `TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges` returned the same opaque blue pixel before and after the backdrop mutation.
+- **Cause:** Static, same-unit Pattern definitions were eagerly rasterized once even when their descendants contained Filters that read BackgroundImage/BackgroundAlpha. The existing contextual Pattern cache and its Background-generation key were therefore bypassed.
+- **Fix:** `buildPatternTile` now classifies Pattern content with descendant backdrop-reading Filters as contextual, using the existing shared descendant Filter dependency detector. This routes tile construction through the generation-aware Pattern cache and preserves cache reuse within an unchanged snapshot.
+- **Files:** `pattern.go`; no new test file. Existing regression stays in `background_test.go`.
+- **Source commit:** `0428fcfdea10a4c0741a8824749f6980441e0a09`.
+- **Progress:** Source change 100%; focused runtime validation pending; overall 75%.
+- **Status:** Not yet verified by the focused test; do not report PASS until confirmed.
+- **CI:** Ignored completely.
