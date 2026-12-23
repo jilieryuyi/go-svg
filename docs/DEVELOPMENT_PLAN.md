@@ -4973,3 +4973,11 @@ CI is fully ignored and is not a validation gate.
 - 修正：在计算并保存原始 intrinsic sizing 元数据后，临时把 rasterization root 的 width/height 同步扩展到 expanded viewBox 尺寸；原始 intrinsic width/height/ratio 保留在 `embeddedSVGRaster`，不改变外层 image sizing。仅在支持的 overflow-visible 扩展分支执行。
 - Go 测试未在本环境执行；CI 忽略，不宣称通过。需要重点回归正向/负向 overflow、viewBox 与 intrinsic ratio 不同、transformed use。
 - **状态：** 失败用例与代码路径核对 100%；修正提交 100%；Go 测试执行 0%；整体 70%。
+
+
+## DEV-443 — Preserve intrinsic CSS viewport scale during overflow expansion (2026-12-23)
+- 用户报告 `TestDrawEmbeddedSVGOverflowPreservesIntrinsicRatioWhenViewBoxDiffers` 在 viewBox 比例与 intrinsic width/height 比例不一致时，溢出像素仍透明。
+- 根因：DEV-442 将临时 root 的 CSS width/height 直接设为 expanded viewBox 的 user-unit 宽高，混淆了 CSS viewport 尺寸与 viewBox user units。例：原始 20×10 CSS viewport 对应 10×10 viewBox，扩展到 12×10 时应为 24×10，而不是 12×10。
+- 修正：保存原始 intrinsic sizing 后，按 expanded/original viewBox 各轴比例缩放 intrinsic CSS width/height；rasterRatio 和 viewportBounds 继续使用原 intrinsic ratio 映射。外层 intrinsic sizing 不变。
+- Go 测试未在本环境执行；CI 忽略，不宣称通过。
+- **状态：** 根因与坐标关系核对 100%；代码修正 100%；Go 测试执行 0%；整体 70%。
