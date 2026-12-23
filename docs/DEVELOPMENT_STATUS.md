@@ -2220,3 +2220,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Progress:** Test correction committed; focused runtime validation pending.
 - **Status:** Not yet verified by focused test; do not report PASS until confirmed.
 - **CI:** Ignored completely.
+
+
+## DEV-327 — Cyclic ClipPath geometry fail-closed behavior
+- **Failure:** `TestClipPathMatrixSkewAndCenteredRotationTransforms` observed red pixels from mutually recursive ClipPath A→B→A. Matrix, skewX, skewY, and centered-rotation subtests passed.
+- **Cause:** The cycle guard rendered the referenced node's content when it encountered a repeated edge. Inside ClipPath geometry this painted an unclipped shape into the clipping mask, making a cyclic resource non-empty.
+- **Fix:** Repeated ClipPath edges in a `clipGeometry` context now contribute no silhouette; repeated edges on ordinary host content retain existing behavior. Existing self-reference and nested-cycle regressions cover this fail-closed contract.
+- **Source commit:** `b469985888fe4638ba13540d46945ee0d3252a6d`.
+- **Plan commit:** `02c0e66c851037918e5414863136e548e3558e6c`.
+- **Progress:** Production fix committed; focused runtime validation pending.
+- **Status:** Not yet verified by focused test; do not report PASS until confirmed.
+- **CI:** Ignored completely.
