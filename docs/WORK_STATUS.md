@@ -2655,3 +2655,12 @@ Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typ
 - 提交：`811373f3c5bb26001bde1d939d3856481a30a7c4`。沿用 `filter_test.go`，未新增测试文件。
 - 用户报告的 `contextualTile` 编译错误对应旧签名组合；当前 main 的 variadic 签名同时兼容两参数与三参数调用，远端测试文件也已更新。同步 main 后复试。
 - 本地测试未执行；CI 忽略。
+
+
+## DEV-390 — Background filterRes affine scope sampling
+
+- `BackgroundImage` 与 `BackgroundAlpha` 过去复用通用 filterRes 双线性采样，导致旋转/剪切后的 enable-background 区域外透明像素混入区域内采样。
+- 新增 `backgroundPointInRegion` 和 scope-aware `resampleBackgroundFilterSurfaceToRaster`；有效插值 taps 限定于同一 Background scope 并归一化，目标采样点在区域外时保持透明。
+- BackgroundImage 的 eager/lazy filterRes 路径和 BackgroundAlpha 的 filterRes 路径均已切换；普通 SourceGraphic/FillPaint 等通用采样不变。
+- 代码提交：`91cc880`、`b720b24`、`84ba202`、`cc34ca4`、`66fef23`。复用 `background_test.go` 已有两个集成测试，没有新建测试文件。
+- 尚未运行 Go 测试；待验证 `TestComposedAffineNestedSVGRegionScopesBackgroundImage`、`TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 及半开边界、半透明 backdrop 回归。CI 忽略。
