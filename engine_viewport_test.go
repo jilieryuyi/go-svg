@@ -2328,8 +2328,8 @@ func TestCSSLayerNameSegmentsAndCommentedPreludes(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
 			@layer /* before */ commented /* after */, second;
-			@layer /* block */ commented { rect#commented { x: 17 } }
-			@layer second { rect#commented { x: 27 } }
+			@layer /* block */ commented { rect#commented { x: 17px } }
+			@layer second { rect#commented { x: 27px } }
 		</style>
 		<rect id="commented" x="1"/>
 	</svg>`
@@ -2344,8 +2344,8 @@ func TestCSSLayerNameSegmentsAndCommentedPreludes(t *testing.T) {
 	}
 	walk(root)
 	if target == nil { t.Fatal("target rect not found") }
-	if got := svgGeometryProperty(target, "x"); got != "27" {
-		t.Errorf("computed x = %q, want 27", got)
+	if got := svgGeometryProperty(target, "x"); got != "27px" {
+		t.Errorf("computed x = %q, want 27px", got)
 	}
 }
 
