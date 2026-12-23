@@ -7501,43 +7501,34 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 // peak temporary-surface budget.
 func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]float64) {
 	bounds := dst.Bounds()
-	toLinear := func(pixel [4]uint8) [4]uint8 {
-		var converted [4]uint8
+	// Keep the entire conversion and composite operation in float64. In
+	// particular, zero-alpha arithmetic intermediates carry unassociated RGB;
+	// quantizing their linearized values to bytes before encoding back to sRGB
+	// can shift otherwise unchanged channels by several code values.
+	toLinear := func(pixel [4]uint8) [4]float64 {
+		var converted [4]float64
 		alpha := float64(pixel[3]) / 255
 		for channel := 0; channel < 3; channel++ {
 			value := float64(pixel[channel]) / 255
-			if alpha > 0 {
-				value /= alpha
-			}
+			if alpha > 0 { value /= alpha }
 			linear := srgbToLinear(value)
-			if alpha > 0 {
-				linear *= alpha
-			}
-			// Arithmetic feComposite can retain unassociated RGB when alpha
-			// is zero. Match convertFilterSurfaceColorSpace instead of
-			// discarding those components at this color-space boundary.
-			converted[channel] = filterByte(linear * 255)
+			if alpha > 0 { linear *= alpha }
+			converted[channel] = linear
 		}
-		converted[3] = pixel[3]
+		converted[3] = alpha
 		return converted
 	}
-	fromLinear := func(pixel [4]uint8) [4]uint8 {
+	fromLinear := func(pixel [4]float64) [4]uint8 {
 		var converted [4]uint8
-		alpha := float64(pixel[3]) / 255
+		alpha := math.Max(0, math.Min(1, pixel[3]))
 		for channel := 0; channel < 3; channel++ {
-			value := float64(pixel[channel]) / 255
-			if alpha > 0 {
-				value /= alpha
-			}
+			value := pixel[channel]
+			if alpha > 0 { value /= alpha }
 			encoded := linearToSRGB(value)
-			if alpha > 0 {
-				encoded *= alpha
-			}
-			// Preserve transformed unassociated RGB for zero-alpha
-			// arithmetic intermediates, matching the shared converter.
+			if alpha > 0 { encoded *= alpha }
 			converted[channel] = filterByte(encoded * 255)
 		}
-		converted[3] = pixel[3]
+		converted[3] = filterByte(alpha * 255)
 		return converted
 	}
 	aBounds, bBounds := a.Bounds(), b.Bounds()
@@ -7552,37 +7543,28 @@ func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]flo
 				i := b.PixOffset(x, y)
 				copy(bp[:], b.Pix[i:i+4])
 			}
-			ap, bp = toLinear(ap), toLinear(bp)
-			sa, da := float64(ap[3])/255, float64(bp[3])/255
+			al, bl := toLinear(ap), toLinear(bp)
+			sa, da := al[3], bl[3]
 			fa, fb := 1.0, 1.0-sa
 			switch op {
-			case "in":
-				fa, fb = da, 0
-			case "out":
-				fa, fb = 1-da, 0
-			case "atop":
-				fa, fb = da, 1-sa
-			case "xor":
-				fa, fb = 1-da, 1-sa
-			case "lighter":
-				fa, fb = 1, 1
+			case "in": fa, fb = da, 0
+			case "out": fa, fb = 1-da, 0
+			case "atop": fa, fb = da, 1-sa
+			case "xor": fa, fb = 1-da, 1-sa
+			case "lighter": fa, fb = 1, 1
 			}
-			var linear [4]uint8
+			var linear [4]float64
 			for channel := 0; channel < 4; channel++ {
-				s, d := float64(ap[channel])/255, float64(bp[channel])/255
-				var value float64
+				s, d := al[channel], bl[channel]
 				if op == "arithmetic" {
-					value = compositeArithmeticChannel(s, d, k)
+					linear[channel] = compositeArithmeticChannel(s, d, k)
 				} else {
-					value = fa*s + fb*d
+					linear[channel] = fa*s + fb*d
 				}
-				linear[channel] = filterByte(value * 255)
 			}
 			if op != "arithmetic" {
 				for channel := 0; channel < 3; channel++ {
-					if linear[channel] > linear[3] {
-						linear[channel] = linear[3]
-					}
+					linear[channel] = math.Max(0, math.Min(linear[channel], linear[3]))
 				}
 			}
 			encoded := fromLinear(linear)
@@ -7591,7 +7573,6 @@ func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]flo
 		}
 	}
 }
-
 // compositeArithmeticChannel evaluates k1*s*d + k2*s + k3*d + k4
 // without allowing large finite coefficients to overflow intermediate sums.
 // Since the SVG result is clamped to [0,1], the scaled sum can be compared
