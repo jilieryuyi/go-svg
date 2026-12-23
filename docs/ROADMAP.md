@@ -4384,3 +4384,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Renamed the parameters to `sampleBounds` and `sampleTransform`, then initialized the local `bounds` from the captured context frame with a fallback to the actual sampled geometry bounds when needed. This makes the user-space fallback compile and keeps the captured context frame authoritative.
 - Commit: `bcf928f`.
 - Build/test validation is pending; no pass is claimed.
+
+
+## DEV-327 — BackgroundAlpha device-space snapshot bounds (2026-12-23)
+
+- **Failure:** `TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds` returned transparent pixels for the non-zero-origin backdrop rectangle; expected white mask pixels with alpha 64/128/255.
+- **Source diagnosis:** the no-`filterRes` invocation already uses device-space raster coordinates, but the eager BackgroundAlpha path still routed the snapshot through `makeBackgroundAlphaRasterSurface` (the filterRes resampler). This mixed coordinate path discarded the expected samples for non-zero device bounds.
+- **Change:** when `filterRes` is absent, materialize BackgroundAlpha directly with `makeBackgroundAlphaSurface` over `invocation.context.rasterBounds()`; retain the resampling path only when `filterRes` is active. Snapshot remains alpha-only, budget-owned, and independent from BackgroundImage.
+- **Files:** production change in existing `filter.go`; regression already grouped in `filter_test.go`. No new test file.
+- **Commit:** `f4008436bd887cf3e55504b72c5b4734912df94e`.
+- **Status:** source change committed; focused runtime verification pending; no SVG clause acceptance or coverage percentage increase yet. CI ignored.
+- **Next single test:** `go test . -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -count=1 -timeout=60s -v`.
