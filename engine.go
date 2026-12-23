@@ -15031,12 +15031,33 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 					for _, child := range node.children { collectNestedIDs(child) }
 				}
 				collectNestedIDs(box.source)
+
+				// Resource collection for the outer document intentionally stops
+				// at foreignObject. Rebuild paint servers for this nested SVG's
+				// local ID scope, then overlay them on the outer resources so
+				// local definitions shadow outer IDs without leaking to siblings.
+				localGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
+					box.source, box.width, box.height,
+					gradientTemplateFallbackNodes(box.source, nestedIDs, nil),
+					nestedIDs, nil, svgStyle{},
+				)
+				applyGradientSVGVersion(localGradients, shared.svgVersion)
+				nestedGradients := make(map[string]*svgGradient, len(gradients)+len(localGradients))
+				for id, gradient := range gradients { nestedGradients[id] = gradient }
+				for id, gradient := range localGradients { nestedGradients[id] = gradient }
+
+				localPatterns, releaseLocalPatterns := buildPatterns(box.source, nestedGradients, nestedIDs, shared)
+				defer releaseLocalPatterns()
+				nestedPatterns := make(map[string]*svgPattern, len(patterns)+len(localPatterns))
+				for id, pattern := range patterns { nestedPatterns[id] = pattern }
+				for id, pattern := range localPatterns { nestedPatterns[id] = pattern }
+
 				stage, release, allocErr := shared.allocate(target.Bounds())
 				if allocErr != nil { return allocErr }
 				defer release()
 				nestedTransform, transformErr := multiplyFiniteMatrices(foreignTransform, matrix{a:1,d:1,e:box.x,f:box.y})
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-				if err := renderNode(stage, box.source, s, nestedTransform, gradients, patterns, nestedIDs, useStack, clipStack, shared); err != nil { return err }
+				if err := renderNode(stage, box.source, s, nestedTransform, nestedGradients, nestedPatterns, nestedIDs, useStack, clipStack, shared); err != nil { return err }
 				mask, releaseMask, maskErr := rasterizeForeignLayoutClipMask(target.Bounds(), inheritedClip, shared)
 				if maskErr != nil { return maskErr }
 				defer releaseMask()
