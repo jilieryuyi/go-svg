@@ -532,10 +532,10 @@ if nonScalingMarker {
 						leaveMarkerReference()
 						return renderErr
 					}
+					clipBounds, hasClipRect := svg11ClipBounds(markerStyle.clip, &markerSVG, width, height, markerStyle.fontSize, markerStyle.xHeight)
 					if !hasClipRect && !markerOverflowAllowsVisible(marker) {
 						prepareCoincidentMarkerPaint(dst, layer, points[index], coincidentBases, coincidentSeen)
 					}
-					clipBounds, hasClipRect := svg11ClipBounds(markerStyle.clip, &markerSVG, width, height, markerStyle.fontSize, markerStyle.xHeight)
 					if hasClipRect {
 						// clip:rect() is an explicit clipping region in mapped
 						// Marker content user space. Intersect it with the viewport
