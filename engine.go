@@ -2484,6 +2484,11 @@ func promoteXHTMLNestedSVGNamespace(root *svgNode) func() {
 		node.name = strings.TrimPrefix(node.name, "{"+node.namespaceURI+"}")
 		node.namespaceURI = svgNamespaceURI
 		node.foreignNamespace = false
+		// foreignObject is an SVG/HTML integration point: its own element
+		// belongs to SVG, but its descendants remain XHTML content.
+		if strings.EqualFold(node.name, "foreignObject") {
+			return
+		}
 		for _, child := range node.children {
 			visit(child)
 		}
