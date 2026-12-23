@@ -6537,7 +6537,7 @@ func validSVGGeometryComputedLengthValue(key, raw string) bool {
 		return true
 	}
 	value := strings.ToLower(strings.TrimSpace(raw))
-	if cssValueContainsVarFunction(value) || strings.HasPrefix(value, "calc(") ||
+	if strings.HasPrefix(value, "var(") || strings.HasPrefix(value, "calc(") ||
 		strings.HasPrefix(value, "min(") || strings.HasPrefix(value, "max(") ||
 		strings.HasPrefix(value, "clamp(") {
 		return true
@@ -6570,7 +6570,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 	case "inherit", "initial", "unset", "revert", "revert-layer":
 		return true
 	}
-	if strings.HasPrefix(value, "var(") || strings.HasPrefix(value, "calc(") ||
+	if cssValueContainsVarFunction(value) || strings.HasPrefix(value, "calc(") ||
 		strings.HasPrefix(value, "min(") || strings.HasPrefix(value, "max(") ||
 		strings.HasPrefix(value, "clamp(") {
 		return true
