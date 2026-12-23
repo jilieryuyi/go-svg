@@ -4215,3 +4215,13 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestArcMarkerTangentsAfterLogDomainRadiusCorrection$' -count=1 -timeout=60s -v .`。
 - **完成度：** 根因定位与实现提交 100%；用户本地定向测试待确认；整体 85%。
 - **CI：** 按要求完全忽略。
+
+### DEV-353：次轴弦归一化下溢时的主轴直径切线回退
+
+- **状态：** 修复已提交，等待用户本地定向测试确认。
+- **失败用例：** `TestArcMarkerTangentsAfterLogDomainRadiusCorrection`。
+- **复查结论：** DEV-352 的 128 ULP 门限仍未命中。问题不是主轴半径与半弦长度的微小误差，而是次轴弦分量在公共尺度归一化时直接下溢为零；此时继续走椭圆中心和参数角计算，会残留约 (10^{-7}) 的错误主轴切线分量。
+- **修改：** 当归一化次轴弦分量为零且主轴尺度有效时，直接采用主轴直径解析切线，不再对主轴半径差做 ULP 门限判断；移除失效的差值计算。
+- **验收命令：** `go test -run '^TestArcMarkerTangentsAfterLogDomainRadiusCorrection$' -count=1 -timeout=60s -v .`。
+- **完成度：** 根因复核与实现提交 100%；用户本地定向测试待确认；整体 85%。
+- **CI：** 按要求完全忽略。
