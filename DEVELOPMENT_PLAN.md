@@ -164,3 +164,16 @@
 - 测试组织：复用 `reference_test.go` 中既有 `TestClassifyURIReferenceUsesCurrentDocumentIdentity` 与 XML Base 回归测试，没有新增测试文件。
 - 状态：代码已提交 main；当前执行环境未运行 Go 测试，目标测试仍待实际执行验证。忽略 CI 结果。
 - 后续验收：验证同文档纯片段、外部 XML Base 下纯片段、空 document identity 的 standalone 兼容行为，以及带路径/查询的外部 URI 不被误分类为本地引用。
+
+
+### 2026-12-23（续）：裁剪几何改为按设备像素中心判定
+
+- 失败用例：`TestClipEdgesStraddlingPixelCentersBySubpixelOffsets`。矩形边界位于像素中心两侧的微小偏移位置时，四个子用例均得到 alpha=128，未按像素中心内外关系得到完整覆盖或完全排除。
+- 根因：普通填充与裁剪几何共用 `rasterizeFloatPaintWithError` 的 4×4 面积覆盖采样。裁剪路径需要按设备像素中心判定几何成员关系；4×4 面积采样会将“中心已在内部但仅一半子采样点覆盖”的情况错误表现为半透明裁剪。
+- 修改：
+  - `paint.go`：将通用浮点填充栅格器抽取为可配置采样数的内部实现；保留普通绘制的 4×4 抗锯齿，新增按单个像素中心采样的裁剪专用入口。
+  - `engine.go`：`fillShape` 在 `svgStyle.clipGeometry` 上下文中选择像素中心栅格化；普通 SVG 绘制仍使用 4×4 覆盖率抗锯齿。
+- 代码提交：`paint.go`：`825aaeb0e08c89404947d5f3e9dfef9aebc2f7bb`；`engine.go`：`e357601f2fead95731f729efbfb049e5b501aea5`。
+- 测试组织：复用 `clip_test.go` 中既有 `TestClipEdgesStraddlingPixelCentersBySubpixelOffsets`，未新增测试文件。
+- 状态：实现已提交 main；当前环境未运行 Go 测试，目标测试及普通绘制抗锯齿回归尚未验证。忽略 CI 结果。
+- 后续验收：验证四种像素中心偏移场景、非整数变换后的裁剪边缘、evenodd/nonzero 多轮廓裁剪，以及普通非裁剪形状仍保留 4×4 抗锯齿。
