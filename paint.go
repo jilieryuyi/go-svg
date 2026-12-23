@@ -210,9 +210,9 @@ func rasterizeFloatPaintWithSamples(dst *image.RGBA, paths [][]pathPoint, rule s
 		for x := x0; x <= x1; x++ {
 			hits := 0
 			for sy := 0; sy < samples; sy++ {
-				py := float64(y) + (float64(sy)+0.5)/samples
+				py := float64(y) + (float64(sy)+0.5)/float64(samples)
 				for sx := 0; sx < samples; sx++ {
-					px := float64(x) + (float64(sx)+0.5)/samples
+					px := float64(x) + (float64(sx)+0.5)/float64(samples)
 					winding, crossings := 0, 0
 					for _, points := range paths {
 						if len(points) < 2 {
@@ -247,7 +247,7 @@ func rasterizeFloatPaintWithSamples(dst *image.RGBA, paths [][]pathPoint, rule s
 			}
 			c, err := sample(float64(x)+0.5, float64(y)+0.5)
 			if err != nil { return err }
-			if c != nil { blendCoverage(dst, x, y, c, float64(hits)/total) }
+			if c != nil { blendCoverage(dst, x, y, c, float64(hits)/float64(total)) }
 		}
 	}
 	return nil
