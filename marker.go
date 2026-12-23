@@ -533,7 +533,7 @@ if nonScalingMarker {
 						return renderErr
 					}
 					clipBounds, hasClipRect := svg11ClipBounds(markerStyle.clip, &markerSVG, width, height, markerStyle.fontSize, markerStyle.xHeight)
-					if !hasClipRect && !markerOverflowAllowsVisible(marker) {
+					if !hasClipRect {
 						prepareCoincidentMarkerPaint(dst, layer, points[index], coincidentBases, coincidentSeen)
 					}
 					if hasClipRect {
