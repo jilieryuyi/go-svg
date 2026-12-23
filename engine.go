@@ -15123,6 +15123,47 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
+	// Validate directly referenced ClipPath resources before painting starts.
+	// Some render subpaths (notably geometry/bounds fallbacks) can decline to
+	// apply a clip without entering renderNode's mask-construction branch;
+	// malformed direct <use> children must not be silently converted into
+	// an unclipped render by those fallbacks.
+	var validateReferencedClipPathUses func(*svgNode, svgStyle) error
+	validateReferencedClipPathUses = func(n *svgNode, inherited svgStyle) error {
+		if n == nil {
+			return nil
+		}
+		raw, found := styleProperty(n, "clip-path")
+		if !found {
+			raw = n.attrs["clip-path"]
+		}
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, inherited.customPropertyFallback, raw, 0); valid {
+			raw = resolved
+		} else {
+			raw = "none"
+		}
+		if ref := svgNodeCSSURLReference(n, strings.TrimSpace(raw)); ref != "" {
+			if clip := ids[ref]; isSVGElementNode(clip) && clip.name == "clipPath" {
+				clipStyle := styleForWithBudget(clip, inherited, sharedBudget)
+				for _, child := range clip.children {
+					if child.name == "use" && !svgNodeDisplayNone(child, clipStyle) &&
+						!svgClipPathUseHasDirectGeometryReference(child, ids) {
+						return fmt.Errorf("%w: <use> in clipPath must reference a direct local geometry element", ErrUnsupportedElement)
+					}
+				}
+			}
+		}
+		computed := styleForWithBudget(n, inherited, sharedBudget)
+		for _, child := range n.children {
+			if err := validateReferencedClipPathUses(child, computed); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := validateReferencedClipPathUses(root, svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1}); err != nil {
+		return 0, 0, err
+	}
 	budget := sharedBudget
 	ownsBudget := budget == nil
 	if ownsBudget {
