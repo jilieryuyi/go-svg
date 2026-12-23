@@ -476,3 +476,15 @@
 - [ ] 运行两个失败用例的全部子测试（device-raster、filterRes-raster、anisotropic-fractional-filterRes）。
 - [ ] 回归半开区域边界、非轴对齐变换、半透明 backdrop、非零设备 bounds、无显式 region 的 BackgroundImage/Alpha。
 - 状态：根因 100%；代码修复 100%；本地测试 0%；回归 0%；整体 50%。尚未验收。CI 忽略。
+
+
+### 2026-12-23：linearRGB arithmetic 保留零 alpha 的未关联 RGB（DEV-391）
+
+- 失败用例：`TestCompositeFilterSurfacesLinearRGBPreservesZeroAlphaArithmeticRGB`。输入 RGB=[128,64,32], A=0，执行 arithmetic `k=[0,1,-1,0]` 后应保留 RGB；原实现蓝色通道变为 34（期望 32±1）。
+- 根因：`compositeFilterSurfacesLinearRGB` 在 sRGB→linearRGB 和 linearRGB→sRGB 两个阶段均将中间结果量化为 uint8。零 alpha 时 RGB 是未关联颜色，量化线性值后再编码会造成可见通道漂移。
+- 修复：转换、合成、反向转换全程使用 float64；仅最终写入 dst 时量化。零 alpha RGB 不乘 alpha，继续作为未关联通道传递；非 arithmetic 运算仍执行 premultiplied RGB 不超过 alpha 的约束。
+- [x] 移除 linearRGB composite 内部中间 uint8 量化。
+- [x] 保留 zero-alpha arithmetic RGB。
+- [ ] 运行目标用例及 feComposite 全部 operator 的 linearRGB/sRGB 回归。
+- [ ] 验证非零 alpha、不同 bounds、超范围 arithmetic 值及透明像素边界。
+- 状态：根因 100%；代码 100%；本地测试 0%；回归 0%；整体 50%。CI 忽略。
