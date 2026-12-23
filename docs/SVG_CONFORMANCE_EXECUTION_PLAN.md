@@ -2539,3 +2539,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Execute TestDrawSVGImageNestedViewportDecodeExactTemporaryPixelBoundary and adjacent non-origin viewport/image sampling regressions.
 - [ ] If pixels still remain unchanged, inspect the nested viewport CTM and image source sample mapping before modifying renderer behavior.
 - Status: coordinate-space root cause 100%; fixture correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. CI is ignored and is not an acceptance gate.
+
+
+## DEV-453 — Fractional objectBoundingBox clip edge assertions under nested transforms (2026-12-23)
+
+- [x] Derive the transformed parent-space clip bounds: x=[5.5625,8.9375), y=[3.5,5.375).
+- [x] Reclassify samples: (6,4),(7,4),(8,4) are fully covered; (4,4),(9,4),(6,2),(6,6),(10,5) are outside; (5,4),(6,3),(6,5),(8,5) are fractional edge coverage.
+- [x] Update assertions in the existing image_element_test.go; retain whole-image byte equality against the equivalent parent-space userSpaceOnUse clip.
+- [ ] Run TestDrawSVGImageFractionalObjectBoundsClipPathWithNestedTransforms locally.
+- [ ] Run adjacent objectBoundingBox image clip and nested-transform clip regressions.
+- Status: geometric sample classification 100%; assertion correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. No production code change. CI ignored.
