@@ -14174,7 +14174,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// context from their own computed paint).
 			useContext := s
 			scope := cssCustomPropertyScope{host: n, targetRoot: target, instanceRoot: instance}
-			if len(s.customPropertyFallback) > 0 { scope.hostBoundary = s.customPropertyFallback[0].targetRoot }
+			if len(s.customPropertyFallback) > 0 {
+				// The nested host lives in the active cloned instance tree, not
+				// under the source targetRoot. Bound its ancestor lookup by the
+				// enclosing instanceRoot so outer <use> variables remain visible
+				// without leaking through the source <defs> ancestry.
+				scope.hostBoundary = s.customPropertyFallback[0].instanceRoot
+			}
 			useContext.customPropertyFallback = append([]cssCustomPropertyScope{scope}, s.customPropertyFallback...)
 			useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
 			useContext.contextStroke, useContext.contextStrokeRef = s.stroke, s.strokeRef
