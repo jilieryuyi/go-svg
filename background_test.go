@@ -14893,7 +14893,7 @@ func TestBackgroundCapturePublishesShearedPatternInNestedViewBox(t *testing.T) {
 	// are away from transformed mark and viewport boundaries: they prove
 	// the Pattern's sheared contribution reaches BackgroundAlpha while
 	// the adjacent tile gaps remain transparent.
-	for _, point := range [][2]int{{0, 0}, {2, 3}, {6, 3}} {
+	for _, point := range [][2]int{{1, 0}, {2, 3}, {6, 3}} {
 		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, G: 0, B: 64, A: 192}); got != want {
 			t.Errorf("pixel in sheared Pattern mark (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
 		}
