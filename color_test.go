@@ -1393,6 +1393,11 @@ func TestCSSAttributeSelectorsEmptyValuesAndCaseFlags(t *testing.T) {
 	}
 	for _, tc := range cases {
 		if got := matchCSSAttribute(n, tc.selector); got != tc.want {
+			if testing.Verbose() && tc.selector == `[language|="en"]` {
+				name, op, value, flag, parsed := parseCSSAttributeFlags(tc.selector)
+				actual, present := n.attrs[name]
+				t.Logf("dash-match stages: name=%q op=%q value=%q flag=%q parsed=%v actual=%q present=%v prefix=%v", name, op, value, flag, parsed, actual, present, strings.HasPrefix(actual, value+"-"))
+			}
 			t.Errorf("matchCSSAttribute(%q) = %v; want %v", tc.selector, got, tc.want)
 		}
 	}
