@@ -2391,3 +2391,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Confirmed the test uses SVG/CSS named color `green`, whose specified value is `#008000`; the assertion incorrectly required G >= 240 (the value associated with `lime`).
 - Corrected only the green-channel assertion to the CSS named-color range while preserving alpha, red/blue, and transparent-gap checks.
 - No production code changed. No test execution is claimed; focused verification remains pending. CI is ignored.
+
+## DEV-342 update — 2026-12-23
+
+- Recorded the exact root and nested viewport pixel contracts for `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`.
+- Confirmed percentage coordinates are resolved from the active viewport during sampling, and the contextual tile key includes viewport origin/extent, target CTM, and raster scale.
+- Confirmed the nested SVG path scopes viewBox width/height/origin and restores the previous frame. The DEV-338 tile-origin adjustment is present on main.
+- Both root and nested expected marks are missing, so this is not yet evidence for a nested-only viewport inheritance defect. The remaining uncertainty is contextual tile build/publication versus sample coordinate mapping.
+- No production code change was made because the static evidence does not yet identify a safe correction. No local test pass is claimed; CI remains ignored.
