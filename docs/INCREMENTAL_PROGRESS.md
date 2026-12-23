@@ -7638,3 +7638,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Conclusion: the supplied run was performed against a local checkout that does not include the latest test correction (or against an unrefreshed test binary/worktree). Do not change production behavior to force this valid fractional edge sample to transparency; that would contradict the current userSpaceOnUse displacement and bilinear sampling semantics.
 - Action: no source change required in this recheck. User workspace must sync latest `main` before rerunning. CI ignored; no claim that the target test has executed successfully in this environment.
 - **Status:** remote source verification complete; local workspace synchronization and actual Go test execution pending.
+
+
+## L2583 — Fix negative-scale displacement test fixture (2026-12-23)
+- Rechecked current main against the user's build log. Current paint.go defines the local `bounds` used by contextualSVGPaint.colorAt; pattern.go declares `contextualTile(bounds, target, contextStyles ...*svgStyle)`, preserving two-argument compatibility. The reported compile diagnostics therefore came from an older local checkout, not current main.
+- Static review of TestDisplacementMapNegativeScaleReversesDisplacement found the fixture selected alpha (255) as the y displacement channel. With scale=-2 this adds a -1px y offset, pushing the sample outside its 1px-high source and invalidating the test's intended x-only assertion.
+- Updated the existing test fixture to 3x3, use G=128 as a near-neutral y channel, and sample at the center; the negative x displacement remains -1px and selects source column 0. No production code change and no new test file.
+- Local Go execution remains pending; do not claim pass. CI ignored.
