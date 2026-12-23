@@ -5260,3 +5260,14 @@ CI is fully ignored and is not a validation gate.
 - **Commit:** `41dbe7b57afaccafa173d783b2a92245efdd7c5d`.
 - **Acceptance:** targeted test and adjacent forced-break regressions await local Go execution. CI ignored.
 - **Progress:** diagnosis 100%; test correction 100%; local verification 0%.
+
+
+
+## DEV-511 — Correct XHTML child-box inspection in forced-break regression (2026-12-24)
+
+- **Failure:** `TestForeignObjectBreakElementPreservesLeadingAndConsecutiveEmptyLines` inspected the synthetic root's `lines` instead of the XHTML div's lines.
+- **Root cause:** `buildForeignLayoutTree` wraps foreignObject content in a synthetic `foreign-root` block; the actual div is `box.children[0]`. Adjacent forced-break tests already inspect that child box.
+- **Change:** Assert the single XHTML child and verify its three lines are `["", "", "A"]`. No production layout behavior changed.
+- **Commit:** `ffb7d8ad5687571ef6ad8239cac4ba02dbad25a6`.
+- **Acceptance:** Local focused and adjacent br tests pending. CI ignored.
+- **Progress:** diagnosis 100%; test correction 100%; local verification 0%.
