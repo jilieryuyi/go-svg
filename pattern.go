@@ -875,7 +875,13 @@ func (s *svgStyle) contextStrokeBoundsMatrix() matrix {
 	return matrix{a:b.minX,b:b.minY,c:b.maxX,d:b.maxY}
 }
 
-func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextStyle *svgStyle) *image.RGBA {
+func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextStyles ...*svgStyle) *image.RGBA {
+	// Keep the two-argument internal/test call form compatible. Rendering
+	// paths that carry context paint pass the captured style explicitly.
+	var contextStyle *svgStyle
+	if len(contextStyles) > 0 {
+		contextStyle = contextStyles[0]
+	}
 	contextStyleKey := patternContextStyleKey(contextStyle)
 	if p == nil || !p.contextual || p.definitionID == "" || p.budget == nil ||
 		!bounds.usable() || !target.finite() {
