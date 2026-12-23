@@ -1073,3 +1073,18 @@
 - [ ] 本地执行该目标测试及 preserveAlpha/bias 邻近测试。
 - [ ] 用户同步最新 main 后确认之前报告的 paint.go/contextualTile 编译错误是否消失。
 - 状态：语义审查 100%；测试预期修正 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。当前未执行 Go 测试，不宣称通过。CI 按用户要求忽略。
+
+
+### DEV-441 修正 preserveAlpha 颜色卷积测试期望（2026-12-23）
+
+- 用户反馈目标测试 `TestConvolveMatrixPreserveAlphaStillConvolvesColorChannels` 未能执行，编译阶段报 `background_test.go` 多处 `contextualTile` 缺少第三参数。
+- 远端 main 的 `pattern.go` 签名为 `contextualTile(bounds floatBounds, target matrix, contextStyles ...*svgStyle)`，因此两参数调用合法；远端 `background_test.go` 对应调用点均未发现缺少参数的调用。该错误再次表明用户构建所用工作树与当前远端 main 不一致，编译错误发生在目标测试运行之前。
+- 继续审查目标测试，发现 preserveAlpha 分支原期望 RGBA=(48,24,12,128) 错误：输入三像素的预乘 RGB 分别为 (32,16,8)、(64,32,16)、(96,48,24)，Alpha 分别为 64、128、192，三者反预乘后的 straight RGB 均为 (128,64,32)。kernel 与 targetX 使中心输出的两个非零采样权重均落在同一 straight RGB 上，卷积颜色仍为 (128,64,32)，再按中心 Alpha=128 预乘，正确输出为 RGBA=(64,32,16,128)。
+- 普通卷积分支仍然按预乘通道卷积，输出 RGBA=(48,24,12,96)，该断言保持不变。
+- [x] 核对 convolveMatrixRGBA 对 preserveAlpha 的反预乘路径。
+- [x] 核对 writeConvolvePixel 按中心 alpha 重新预乘的路径。
+- [x] 通过三组输入像素的 straight RGB 与 kernel 权重独立推导输出。
+- [x] 修正既有 filter_test.go 期望为 RGBA=(64,32,16,128)，并强化断言说明；未新增测试文件。
+- [ ] 本地执行目标测试及 preserveAlpha 相关回归。
+- [ ] 同步最新 main 后验证 contextualTile 编译错误消失。
+- 状态：算法路径审查 100%；数值推导 100%；测试期望修正 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。本轮未运行 Go 测试，不标记通过。CI 按用户要求忽略。
