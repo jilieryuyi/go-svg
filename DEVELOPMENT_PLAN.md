@@ -2126,12 +2126,25 @@
 
 ### DEV-533：foreignObject nested SVG 祖先变换与组透明度合成（2026-12-24）
 
-- 失败用例：`TestForeignObjectNestedSVGRespectsAncestorTransformAndGroupOpacity`。外层 `<g transform="translate(1 0)" opacity="0.5">` 包裹 foreignObject，内部 XHTML block 再包含 nested SVG；目标像素当前完全透明。
+- 失败用例：`TestForeignObjectNestedSVGRespectsAncestorTransformAndGroupOpacity` 与 `TestForeignObjectNestedSVGTransformComposesWithFlowOffset`。前者外层 `<g transform="translate(1 0)" opacity="0.5">` 包裹 foreignObject，nested SVG 像素完全透明；后者 nested SVG 同时声明 `x/y` 与 `transform="translate(2 0)"`，预期在 foreignObject origin + XHTML flow offset + SVG viewport origin + SVG transform 的合成位置绘制，但像素完全透明。
 - 已确认的实现路径：foreignObject 的 device transform 由祖先累计矩阵与 viewport origin 合成；XHTML layout 通过独立 staging layer 绘制；nested SVG delegate 再分配目标同 bounds 的 staging surface；最终由外层 SVG group 的 opacity compositor 负责组透明度。不能通过直接将 opacity 传入 nested SVG 子节点来修复，否则可能重复应用组透明度。
-- 初步风险点：nested SVG delegate 目前把 foreignObject host 的 computed style 作为 nested SVG 根节点的 parent style，同时沿用共享 render budget 的外层 viewport scope；需要进一步核对 nested SVG root 的 viewport scope、非零 device-space staging bounds、祖先矩阵传递与 group compositing 的边界。
+- 已审查的矩阵链：foreignObject 入口先构造 `offset = m * translate(geometry.x, geometry.y)`；nested SVG delegate 再构造 `nestedTransform = foreignTransform * translate(box.x, box.y)`；随后 `renderNodeContent` 处理 nested SVG 根 transform 与 `nestedSVGViewportMatrixWithParentOrigin` 的 x/y + viewBox 映射。理论目标位置为 `FO origin (2,2) + flow (0,0) + viewport (1,1) + transform (2,0) = (5,3)`。下一步需用阶段性像素/矩阵断言确认这一链实际传递到哪个阶段丢失；同时检查 nested viewport clip 是否仍在错误坐标系裁剪。
 - 测试组织：失败用例已存在于 `engine_viewport_test.go`，沿用该文件；补充 sibling / no-group-opacity / nested SVG own opacity 对照时仍放在同一测试区域。
-- [x] 确认目标用例及当前 main 对应实现路径。
+- [x] 确认 ancestor transform/group opacity 与 flow offset 两个目标用例及当前 main 对应实现路径。
+- [x] 审查 foreignObject origin、flow offset、nested SVG root transform 与 viewport x/y 的矩阵组合调用点。
 - [ ] 通过 focused regression 精确定位透明像素发生在 nested SVG render、foreignObject clip mask 还是 ancestor group staging/composite 阶段。
 - [ ] 修复祖先 transform 传递与 opacity 单次合成边界，不改变普通 foreignObject / nested SVG 行为。
 - [ ] 执行目标用例及 DEV-531 局部资源、foreignObject clip/rollback、nested viewport 变换回归。
 - 状态：根因范围已缩小，具体故障点未确认；生产代码尚未修改；实现 0%；本地验证 0%。不宣称通过。CI 结果忽略。
+
+
+### DEV-534：nested SVG 根 transform 与 XHTML flow offset 组合（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGTransformComposesWithFlowOffset`。foreignObject 位于 (2,2)，XHTML block 内 nested SVG 的 viewport x/y 为 (1,1)，根 transform 为 translate(2,0)，矩形应从 (5,3) 开始绘制；当前目标像素完全透明。
+- 已审查代码：`layoutForeignObjectWithMetricsAndBudget` 保留 nested SVG flow box 的 x/y；foreignObject delegate 以 `foreignTransform * translate(box.x,box.y)` 组合 flow offset；nested SVG renderer 再解析根 transform 与 viewport origin。测试注释明确要求 nested root x/y 只由 SVG viewport renderer 解析，避免 layout 双重应用。
+- 需要重点验证：矩阵相乘顺序与 viewport clip 所使用的 inverse transform 是否一致；flow box 的 x/y 是否为相对 foreignObject 的局部坐标；nested root 的 transform 是否同时影响 viewport clip 和子树绘制。
+- [x] 审查目标测试的预期坐标与实现调用路径。
+- [ ] 增加/运行阶段性矩阵与像素隔离断言（沿用 `engine_viewport_test.go`）。
+- [ ] 修复 nested SVG 根 transform、viewport x/y、flow offset 的组合或 clip 坐标系缺陷。
+- [ ] 执行本用例以及 DEV-533 ancestor transform/group opacity 回归。
+- 状态：诊断路径已梳理；精确根因 0%；生产实现 0%；本地验证 0%。不宣称通过。CI 结果忽略。
