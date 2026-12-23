@@ -2595,3 +2595,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已在既有 `color_test.go` 测试失败分支增加 verbose 诊断，打印解析字段、属性 map 查找及前缀判断；原断言不变，无新增测试文件。
 - 诊断测试提交：`eecac903f9d23d3f7b0e22258e7763aac9a06aa1`；计划提交：`5c949275b9d14884fa55f93c39e0ad39c2930a17`。
 - 请运行：`go test -run '^TestCSSAttributeSelectorsEmptyValuesAndCaseFlags$' -count=1 -timeout=60s -v .`，提供完整日志后按首个异常阶段修复。当前整体进度 35%；本环境未运行 Go 测试，不声称通过。CI 完全忽略。
+
+
+## DEV-364 — CSS 属性选择器转义预算边界
+
+- 用户报告 `TestCSSBudgetedAttributeEscapeBoundaries`：hex escape、escaped quote、escaped identifier 三个合法选择器解析失败；测试还报告 `\\00000` 被接受但预期拒绝。
+- 已审查 CSS 转义语义：1–6 位十六进制转义是合法的，终止空白可选；五位 `\\00000` 合法，六位转义后紧跟普通 `0` 的 `\\0000000` 也不应仅因七个连续数字而判非法。现有负向断言与 CSS Syntax 规则冲突，需按标准修正测试。
+- 三个合法用例的共同失败原因尚未定位；在既有 `gradient_test.go` 中加入超大预算对照、原预算剩余量及边界扫描诊断，没有修改生产逻辑、没有新增测试文件。
+- 诊断测试提交：`21b76ceee17b1c2a90882f053eb23842f7dc75cf`；计划提交：`8727778ea1c5db7fbb34c7e5f3fff24b9c83ba69`。
+- 请运行：`go test -run '^TestCSSBudgetedAttributeEscapeBoundaries$' -count=1 -timeout=60s -v .` 并提供完整日志。当前整体进度 40%；本环境未运行 Go 测试，不声称通过。CI 完全忽略。
