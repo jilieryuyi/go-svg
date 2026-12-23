@@ -1209,3 +1209,6 @@
 - [ ] 在本地工作树执行原始目标测试。
 - [ ] 执行 geometry var()、转义标识符、注释/字符串边界及负值级联回归。
 - 状态：根因定位 100%；代码修复 100%；远端源码复核 100%；本地 Go 测试 0%；相邻回归 0%；整体 65%。本轮未执行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+- DEV-449 实施复核补充：首次提交时 helper 调用误落在 computed-value validator；静态复核发现后已调整，最终由 `validSVGGeometryLengthValue`（指定值/级联前校验）调用 `cssValueContainsVarFunction`，`validSVGGeometryComputedLengthValue` 保持原有行为。最终源码已重新读取确认。修正提交：`86f15b5221649c369dc0190fbf78a9e575b0bdac`。
