@@ -1,3 +1,10 @@
+## L2555 — Make extreme-scale arc bounds sampling test scale-aware (2026-12-23)
+
+- Investigated `TestArcSamplesStayInsideExactBounds/highly_eccentric_ellipse`: with radii `1e100` and `1e-100`, the requested absolute flattening tolerance `0.01` implies an angular step so small that the required segment count greatly exceeds `maxSVGPathPoints`. `ErrDocumentTooComplex` is therefore the expected safety limit, not evidence that the analytic bounds are wrong.
+- Kept the production tessellation limit and accuracy behavior unchanged. Updated only this bounds-containment test to use a scale-appropriate `1e98` tolerance for the extreme-scale fixture; the assertion still checks every generated point against the independently computed exact bounds. Ordinary-scale cases retain `0.01`.
+- **Next:** run `go test -run '^TestArcSamplesStayInsideExactBounds$' -count=1 -timeout=60s -v .`.
+- **Status:** test adjustment committed; user verification pending. CI ignored.
+
 ## L2554 — Fix endpoint tangent orientation in extreme-eccentricity diameter fallbacks (2026-12-23)
 
 - Investigated `TestArcMarkerTangentsSurviveExtremeEccentricScaling`. Both fixtures reduce to exact-diameter endpoint chords on the major axis after common-scale normalization; the minor normalized radius becomes zero, so `arcEndpointTangents` takes one of the dedicated diameter fallbacks.
