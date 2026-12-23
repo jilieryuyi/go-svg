@@ -982,7 +982,13 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 		// back its unpublished tile. Once the outermost build unwinds, a
 		// later independent Pattern starts from the new generation and is
 		// not contaminated by this cycle.
-		p.budget.notePatternContextFailure()
+		// A guard lookup made outside an active tile build is only a
+		// rejected sample; it must not poison a later independent retry.
+		// During a real nested build, however, every enclosing tile must
+		// observe the cycle and roll back its unpublished result.
+		if p.budget.activeReferenceScopes > 0 {
+			p.budget.notePatternContextFailure()
+		}
 		return nil
 	}
 	if activeSVGReferenceDepth(nil, nil, p.budget) >= maxSVGReferenceDepth {
