@@ -2088,3 +2088,20 @@
 - 提交：`f4fc60dbf42c50a4fbe96c86306e470584b62759`。
 - 后续：核对 SVG renderer 的 nested viewport CSS geometry cascade 与 XHTML containing-block 尺寸协商是否完全一致，避免双路径解析漂移。
 
+### DEV-531：foreignObject nested SVG 局部渐变与图案资源解析（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGResolvesLocalGradient`。nested SVG 内部 `defs/linearGradient` 已进入局部 ID 表，但矩形填充仍透明。
+- 根因：为避免 XHTML / nested SVG 资源污染外层文档，外层资源收集在 `foreignObject` 边界停止；delegate 渲染虽构建了 nested ID scope，却仍直接复用外层 `gradients` / `patterns` 缓存，局部渐变定义没有进入 paint-server map。
+- 修正：
+  - 基于 nested SVG 子树及其局部 ID scope 重新解析 gradient definitions。
+  - 用局部 gradients 覆盖外层同 ID 资源，未覆盖的外层资源继续作为引用回退。
+  - 基于 nested 子树构建局部 patterns，并以同样的局部优先规则合并外层 patterns。
+  - 局部 Pattern 临时 surface 通过 render budget 生命周期释放；资源作用域仅限当前 nested SVG delegate。
+- [x] 修复局部 linear/radial gradient 资源 map 缺失。
+- [x] 同步覆盖局部 pattern 定义，避免同类 ID scope 缺口。
+- [x] 复用现有 `engine_viewport_test.go`，不新增测试文件。
+- [ ] 执行局部 gradient、局部 pattern、外层资源回退及 sibling scope 隔离回归。
+- 状态：生产修复已提交 main；当前环境无法执行 Go 测试，验证待本地执行，不宣称通过。CI 结果忽略。
+- 提交：`e3fb483f543aa91e641a2fdcd797a683ae627849`。
+- 后续：验证 nested SVG 内部 paint-server href 链、CSS custom properties / currentColor 继承，以及局部资源与外层同名 ID 的优先级。
+
