@@ -2302,3 +2302,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation command:** `go test . -run '^TestUserSpacePatternPercentagesRenderAgainstRootViewBox$' -count=1 -timeout=60s -v`.
 - **Runtime status:** Pending user execution; no Go test was run in this environment. Do not mark PASS until the user supplies successful output.
 - **CI:** Ignored completely.
+
+
+## DEV-334 — <use> host clipPath coordinate correction
+
+- **Failure:** `TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip` reports that pixels (26,1) and (26,3), which are within the host clipPath but outside the referenced SVG viewport, are invisible.
+- **Diagnosis:** The userSpaceOnUse clipPath base incorrectly included the host <use> x/y supplemental translation, shifting the clip rectangle away from its authored host-user-space coordinates.
+- **Change:** Removed that extra translation from clipPath matrix construction. The referenced instance still receives x/y in the normal use-rendering path.
+- **Files:** `engine.go`, `docs/DEVELOPMENT_PLAN.md`, `docs/DEVELOPMENT_STATUS.md`.
+- **Validation command:** `go test . -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v`.
+- **Runtime status:** Pending user execution; no Go test was run in this environment. Do not mark PASS until confirmed.
+- **CI:** Ignored completely.
