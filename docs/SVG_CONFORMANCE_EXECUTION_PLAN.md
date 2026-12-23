@@ -2422,3 +2422,15 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run `go test . -run '^TestBackgroundImageReadsShearedPatternInNestedViewBox$' -count=1 -v -timeout=2m` and capture the complete result.
 - [ ] If it fails, use the exact mismatching pixel and trace Pattern tile geometry, content transform, nested viewport mapping, and backdrop publication independently; do not adjust expected pixels without geometric proof.
 - [ ] After this passes, continue the P4 host/unit/transform matrix and independent renderer comparison. No clause acceptance from static inspection alone.
+
+
+## DEV-327 — BackgroundAlpha snapshot with non-zero device bounds (2026-12-23)
+
+- [x] Inspect the existing regression in `filter_test.go`: backdrop bounds start at (11,17), alpha samples are 64/128/255, and the test also checks transparent alpha, caller snapshot immutability, budget release, and scope identity.
+- [x] Trace eager BackgroundAlpha materialization in `filter.go`; the no-`filterRes` path incorrectly used the filterRes raster resampler despite already being in device coordinates.
+- [x] Change no-`filterRes` materialization to `makeBackgroundAlphaSurface` using `invocation.context.rasterBounds()`; retain `makeBackgroundAlphaRasterSurface` for explicit `filterRes` only.
+- [x] Keep the regression in existing `filter_test.go`; no new test file.
+- [ ] User runs: `go test . -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -count=1 -timeout=60s -v`.
+- [ ] If focused test passes, run adjacent BackgroundAlpha/BackgroundImage snapshot tests; only then update clause-level acceptance.
+- Commit: `f4008436bd887cf3e55504b72c5b4734912df94e`.
+- Status: diagnosis 100%; source change 100%; focused runtime verification 0%; SVG protocol coverage unchanged. CI ignored.
