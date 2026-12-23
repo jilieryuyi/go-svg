@@ -3246,3 +3246,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 
 
 - 补充检查通过的 `meet` 子测试：其 x=2 采样点完整位于祖先裁剪区，应保持不透明；仅 `slice`/`none` 的 x=0 样本跨越 x=0.2 分数边界，要求部分覆盖。后续测试提交：`93c0001851a532780e5619ffcf3d508e3b2e8cd8`。
+
+
+## DEV-475 — 零尺寸 image 跳过资源解码
+
+- 根因是测试手工构造的 `svgNode` 缺少 `name: "image"`。几何属性解析按 SVG 宿主元素校验适用性；空名称导致 width/height 属性被忽略并按 auto 处理，随后才访问 href。真实 XML 解析出的 image 节点具有正确名称。
+- 已在现有测试夹具补充 `name: "image"`，保留 zero_width、zero_height、both_zero 三种情况及临时像素预算断言。生产代码不变。
+- 测试提交：`0ee7a66378ac1d13fdb8f1ee44d520e964930138`；计划提交：`55d917ae5d9b2f1b11d393f96c271d61b6cfb6f4`。
+- 未运行 Go 测试，不宣称通过；CI 结果忽略。
+- **状态：** 根因分析 100%；夹具修正 100%；静态复核待完成；目标测试执行 0%；本增量约 70%。
+- **下一步：** 本地运行目标测试；检查相邻直接调用 `drawSVGImage` 的测试是否也遗漏宿主元素名称。
