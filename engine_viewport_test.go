@@ -2406,10 +2406,10 @@ func TestGeometryCascadeLayerParentOwnDeclarations(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
 			@layer outer {
-				rect#normalParent { x: 10 }
-				@layer child { rect#normalParent { x: 20 } }
-				rect#importantParent { x: 10 !important }
-				@layer child { rect#importantParent { x: 20 !important } }
+				rect#normalParent { x: 10px }
+				@layer child { rect#normalParent { x: 20px } }
+				rect#importantParent { x: 10px !important }
+				@layer child { rect#importantParent { x: 20px !important } }
 			}
 		</style>
 		<rect id="normalParent" x="1"/>
@@ -2429,8 +2429,8 @@ func TestGeometryCascadeLayerParentOwnDeclarations(t *testing.T) {
 		return found
 	}
 	for _, tc := range []struct{ id, want string }{
-		{"normalParent", "20"},
-		{"importantParent", "20"},
+		{"normalParent", "10px"},
+		{"importantParent", "20px"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			node := findByID(tc.id)
