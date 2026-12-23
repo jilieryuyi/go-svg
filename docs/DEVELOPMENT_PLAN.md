@@ -4151,3 +4151,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令（当前）：** `go test -run '^TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection$' -count=1 -timeout=60s -v .`。
 - **完成度：** 失败族归类 100%；测试结构与参考渲染语义审计 75%；根因确认 0%；生产修复 0%；整体 30%。
 - **CI：** 忽略。
+
+
+### DEV-347：adaptive ellipse 半径溢出时安全退化
+
+- **状态：** 生产修复与计划记录已提交；等待用户执行单项测试确认。
+- **失败用例：** `TestAdaptiveEllipseSegmentsRejectsOverflowedScale`（沿用 `matrix_safety_test.go`）。输入半径 2 与对角矩阵系数 `math.MaxFloat64` 相乘后，变换半径溢出为 +Inf；旧逻辑错误地将其视为需要最高细分数并返回 4096。
+- **根因：** 非有限变换半径不代表一个可细分的有效椭圆。将 +Inf 送入细分上限会造成无意义的最大顶点分配；该安全边界应退化到最小 12 段。
+- **修改：** `adaptiveEllipseSegmentsWithTolerance` 对 NaN 与正负 Inf 半径统一返回 12；有限但极大的半径仍按弦高误差计算并受 4096 上限保护。未改变正常有限输入的细分策略。
+- **测试组织：** 复用现有 `matrix_safety_test.go`，不新增测试文件。
+- **验收命令：** `go test -run '^TestAdaptiveEllipseSegmentsRejectsOverflowedScale$' -count=1 -timeout=60s -v .`。
+- **完成度：** 失败契约核对 100%；溢出根因定位 100%；生产修复 100%；计划/状态记录 100%；用户本地单项测试验证待执行；整体 90%。
+- **CI：** 按要求完全忽略，不读取、不等待、不以 CI 结果作为判断依据。
