@@ -4275,3 +4275,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **Independent alpha finding:** \`TestUseContextStrokeResolvesPatternPaintServer\` samples a 1-unit stroke centered on integer y=1 at pixel-row center y=1.5; half coverage (alpha≈128) is consistent with the current 4x4 antialiasing geometry. The nested path has the same centerline/sample alignment. Treat this as a fixture/sample-oracle issue unless a sample inside the stroke interior demonstrates incorrect alpha; do not distort stroke rasterization to force opacity.
 - **Status:** root cause now confirmed at both Pattern contextualization selection and context-style propagation. Production implementation and focused runtime validation remain pending. No coverage credit. CI ignored.
 - **Next:** implement Pattern descendant context-paint detection and context propagation/cache isolation, then run \`TestUseContextStrokePatternContentResolvesContextFill\` first. Separately correct the alpha fixtures to sample a fully covered stroke interior (e.g. widen the stroke while keeping the intended paint-server assertion), then run the direct and nested Pattern paint-server cases.
+
+
+### L2551 implementation increment — code committed, runtime validation pending
+
+- Added patternContainsContextPaint so Pattern definitions containing context-fill or context-stroke descendants are treated as contextual and are not prematurely rasterized at definition time.
+- Extended contextualSVGPaint to retain the referencing svgStyle; when its wrapped paint is a Pattern, sampling now passes the captured context into Pattern tile construction.
+- Contextual Pattern tile construction now copies both context-fill and context-stroke paint references, fallback colors, object-box bounds, and transforms into the tile's base style before rendering children.
+- Added a context-style fingerprint to the contextual Pattern fast path and cache definition key. The fingerprint covers both context paint refs/colors and their bounds/transforms, including bounds validity, preventing two use hosts with different context paints from sharing a tile.
+- Updated the three reported stroke Pattern fixtures to use a 2-unit stroke so the asserted pixel centers lie inside fully covered stroke interiors rather than on the half-covered antialias boundary.
+- **Status:** implementation and fixture changes committed; Go compilation and focused tests have not been executed in this environment. Do not mark the tests passing until the user runs them. CI ignored.
