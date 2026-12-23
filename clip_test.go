@@ -2398,7 +2398,7 @@ func TestNestedClipSubtreeAllocationFailureUnwindsAllReferences(t *testing.T) {
 	}
 	for _, stage := range stages {
 		t.Run(stage.name, func(t *testing.T) {
-			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			dst := image.NewRGBA(image.Rect(11, 13, 12, 14))
 			target := &svgNode{
 				name: "rect",
 				attrs: map[string]string{
@@ -2434,7 +2434,7 @@ func TestNestedClipSubtreeAllocationFailureUnwindsAllReferences(t *testing.T) {
 				viewportOriginX: 11, viewportOriginY: 13,
 			}
 
-			err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+			err := renderNode(dst, target, svgStyle{}, matrix{a: 1, d: 1, e: 11, f: 13}, nil, nil, ids, nil, clipStack, budget)
 			if !errors.Is(err, ErrTemporaryPixelLimit) {
 				t.Fatalf("allocation error = %v, want ErrTemporaryPixelLimit", err)
 			}
@@ -2444,7 +2444,7 @@ func TestNestedClipSubtreeAllocationFailureUnwindsAllReferences(t *testing.T) {
 			if clipStack["outer"] || clipStack["inner"] {
 				t.Fatalf("active clip references leaked after allocation failure: %#v", clipStack)
 			}
-			if got := dst.RGBAAt(0, 0).A; got != 0 {
+			if got := dst.RGBAAt(11, 13).A; got != 0 {
 				t.Fatalf("failed nested clip render modified destination, alpha=%d", got)
 			}
 			if budget.viewportWidth != 7 || budget.viewportHeight != 9 ||
@@ -2454,10 +2454,10 @@ func TestNestedClipSubtreeAllocationFailureUnwindsAllReferences(t *testing.T) {
 
 			// Retry the exact same tree after removing only synthetic pressure.
 			budget.usedPixels = 0
-			if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+			if err := renderNode(dst, target, svgStyle{}, matrix{a: 1, d: 1, e: 11, f: 13}, nil, nil, ids, nil, clipStack, budget); err != nil {
 				t.Fatalf("retry after %s allocation failure: %v", stage.name, err)
 			}
-			if got := dst.RGBAAt(0, 0); got.R < 200 || got.A < 200 {
+			if got := dst.RGBAAt(11, 13); got.R < 200 || got.A < 200 {
 				t.Fatalf("successful retry did not composite clipped red target: %#v", got)
 			}
 			if budget.usedPixels != 0 {
