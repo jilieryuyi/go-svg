@@ -2179,6 +2179,20 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 			</symbol>`, `</g>
 			</symbol>`, 1)
 		}},
+		// Replace the symbol viewport itself with a normal group and move its
+		// equivalent 8×6 viewBox viewport onto the referenced child. This
+		// isolates symbol promotion from ordinary nested-SVG rendering.
+		{name: "group_with_equivalent_child_viewport", prepare: func(src, _ string) string {
+			src = strings.Replace(src,
+				`<symbol id="fixture" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet">`,
+				`<g id="fixture">`, 1)
+			src = strings.Replace(src,
+				`<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">`,
+				`<svg width="8" height="6" viewBox="0 0 12 4" overflow="visible">`, 1)
+			return strings.Replace(src, `</svg>
+			</symbol>`, `</svg>
+			</g>`, 1)
+		}},
 		// Add the same identity inner viewport to the direct branch: both paths
 		// then cross two viewport boundaries before reaching the effect target.
 		{name: "direct_with_matching_inner_viewport", prepare: func(src, attrs string) string {
