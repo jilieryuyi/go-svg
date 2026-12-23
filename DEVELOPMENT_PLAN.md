@@ -2342,3 +2342,12 @@
 - 修复：将这几项 CSS 几何长度声明改为 `10px`、`20px`，并同步调整预期值。自定义属性用例保持原样，因为其验证的是自定义属性 token 的层回退行为。
 - 提交：`engine_viewport_test.go`，`a79c4ba293071ff79af508ee2f9327c5f58bfd26`，直接提交 `main`。本轮未修改 cascade 实现。
 - 验证：当前环境未运行 Go 测试；需本地执行目标测试及 inline/style-layer revert-layer 回归。CI 结果忽略。
+
+
+### 2026-12-24：校正嵌套及匿名级联层回退测试中的几何长度
+
+- 失败用例：`TestGeometryNestedAndAnonymousCascadeLayerRollback` 六个子测试均观察到 XML presentation attribute 值。
+- 根因：该测试的样式表使用了多处非零无单位 CSS 几何长度（例如 `x: 10`、`x: 20`、`x: 11`、`x: 22`）。这些声明不符合 CSS 长度语法，在层叠前即被丢弃；因此结果回退到 XML 属性的 1–6。
+- 修复：将本测试中所有非零 CSS `x` 长度声明（包括 `!important` 声明）改为显式 `px`，并同步更新六项预期结果。未修改 cascade 实现。
+- 提交：`engine_viewport_test.go`，`e8eb436f7906bf3104c820985d8845327518d92b`，直接提交 `main`。
+- 验证：当前环境未执行 Go 测试；请运行目标测试及级联层排序、嵌套层回退相关回归。CI 结果忽略。
