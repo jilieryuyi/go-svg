@@ -4768,3 +4768,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 回归嵌套几何 clip-rule 继承、普通 fill-rule、具名非 graphics 元素适用性。
 - [ ] 执行全量 `go test ./...`。
 - 生产代码提交：`98760420749da58e01c43b6dc07d600991aa7d52`。当前未执行 Go 测试。
+
+
+#### DEV-383 closepath 后平滑曲线测试预期校正（2026-12-23）
+
+- [x] 检查 `parsePathWithTolerance` 的 closepath 状态转换：`Z` 将当前点恢复到子路径起点，并将 `lastWasC/lastWasQ` 清零。
+- [x] 按 SVG 路径语义核对：`Z` 后的 `S` 没有紧邻的兼容 `C/S` 命令，其第一个控制点必须与当前点重合；因此等价显式命令应为 `C0 0 ...`，而不是 `C10 0 ...` 或 `C20 0 ...`。
+- [x] 修正 `path_parser_test.go` 中两个错误的显式 cubic 对照字符串；生产解析逻辑无需改动。
+- [ ] 执行 `TestClosePathResetsSmoothCurveReflectionState`。
+- [ ] 执行 `TestParsePathCloseCommandBreaksSmoothCurveHistory` 及曲线反射相关回归。
+- [ ] 执行全量 `go test ./...`。
+- 测试文件提交：`6cc7026b5ceef23c1d4a6aa2ae0a8f55ae4f1c9d`。当前未执行 Go 测试。
