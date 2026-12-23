@@ -4681,3 +4681,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 代码提交：`e14428ca9bcd7738e8bae9319a30cc84c9d26b05`，直接提交 main。
 - 验证状态：尚未在当前环境执行 Go 测试；不得标记通过，忽略 CI 结果。待运行目标测试及相邻默认 viewBox / 显式 viewBox / nested viewport 回归测试。
 - 后续：继续覆盖 clipPath 在嵌套 SVG、symbol/use 实例、无 viewBox 视口中的 transform-box 参考框一致性。
+
+### 2026-12-23（续）：clipPath 资源自身 display:none 不应禁用引用
+
+- 失败用例：`TestClipPathDisplayNoneDoesNotDisableReferencedClip/clipPath_display_none`，原先把 clipPath 资源自身的 `display:none` 当作资源不可用，导致目标图形完全未应用裁剪，外部像素仍为不透明蓝色。
+- 根因：渲染 clip-path 引用时，在进入资源子几何遍历前调用 `svgNodeDisplayNone(clip, parent)` 并直接跳过整个裁剪。这里混淆了资源元素的 display 与资源引用语义；clipPath 作为引用资源，不应因自身或其 defs 容器的 display 状态而停止提供裁剪几何。
+- 修正：移除对 clipPath 资源根节点的 display:none 拒绝分支。子几何仍通过正常 `renderNode` 路径计算各自 display，因此子节点 display:none 仍不会贡献剪切轮廓；祖先 display:none 也不会作为非继承属性传递给引用上下文。
+- 代码提交：`628d1480de963b8634f5bdda9d9cb88f9bded2f8`，直接提交 main；未新增测试文件。
+- 验证状态：尚未实际执行 Go 测试，目标用例不能标记通过；CI 结果忽略。
+- 后续：运行该测试及 clipPath 子元素 display:none、引用资源祖先 display:none、普通图形 display:none 的相邻回归，确认资源根 display 与子几何 display 的边界。
