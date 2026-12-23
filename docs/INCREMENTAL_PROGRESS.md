@@ -6655,3 +6655,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Validation:** not executed in this environment. This is a source-level correction based on the two distinct coordinate mappings; test status remains pending, not passed.
 - Nested Use + PatternTransform composition and non-commuting affine Use effects have not been changed. Need focused runtime output to diagnose those independent failures; do not combine speculative edits.
 - **Next:** run `TestUseContextFillPatternResolvesHrefDerivedNestedPattern`; if it passes, run adjacent contextual Pattern tests. Then obtain full diagnostics for `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` and `TestNonCommutingAffineUseIsolatesNestedSVGEffects`. CI ignored; no coverage percentage increase yet.
+
+## L2586 — Reclassify unchanged Pattern/Use failures (2026-12-23)
+
+- Latest user report still contains the same three failures after commits `581ba93` and `81cb55a`. The two Pattern changes are therefore **not verified fixes** and remain pending; do not claim the first regression is resolved.
+- Re-read `pattern.go`, `paint.go`, and the relevant `engine.go` paths. Pattern child geometry raster CTM, user-space paint CTM, and tile-pixel sample CTM are distinct. The remaining solid-blue gap symptom cannot safely be attributed to another simple matrix-order issue from the aggregate output alone.
+- Nested Use composition still needs its focused pixel/coordinate evidence. The affine test has an existing isolation test with subtests for individual effect combinations and logs bounds with each effect removed; use those logs rather than changing Filter/Mask/ClipPath code speculatively.
+- **Validation:** no Go test execution available here. No new source change and no coverage credit in this increment. CI ignored.
+- **Next action:** obtain output from `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v` plus the three focused failing tests; use the first divergent stage to make a narrowly scoped source fix.
