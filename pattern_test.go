@@ -8563,8 +8563,28 @@ func TestContextualPatternFastCacheSeparatesBackgroundSnapshots(t *testing.T) {
 	}
 
 	cache := budget.patternContextCacheForRender()
-	if len(cache.entries) != 3 {
-		t.Fatalf("contextual cache entries=%d, want 3 distinct Background snapshots", len(cache.entries))
+	// The first and second tiles belong to different generations of the
+	// same frame. Advancing that frame retires the first generation, while
+	// the tile for the distinct nextFrame remains independently cached.
+	if len(cache.entries) != 2 {
+		t.Fatalf("contextual cache entries=%d, want 2 live Background snapshots", len(cache.entries))
+	}
+	frameEntries, nextFrameEntries, staleFrameEntries := 0, 0, 0
+	for key := range cache.entries {
+		switch key.background {
+		case frame:
+			if key.backgroundGeneration == frame.generation {
+				frameEntries++
+			} else {
+				staleFrameEntries++
+			}
+		case nextFrame:
+			nextFrameEntries++
+		}
+	}
+	if frameEntries != 1 || nextFrameEntries != 1 || staleFrameEntries != 0 {
+		t.Fatalf("cache Background ownership: current frame=%d next frame=%d stale frame=%d; want 1, 1, 0",
+			frameEntries, nextFrameEntries, staleFrameEntries)
 	}
 	budget.closePatternContextCache()
 	if budget.usedPixels != 0 {
