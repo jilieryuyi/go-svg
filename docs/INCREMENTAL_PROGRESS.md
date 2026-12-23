@@ -7714,3 +7714,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Next diagnostic split: establish whether `embeddedSVGOverflowViewBox` returns an expanded viewBox reaching at least x=16. If not, investigate geometry preflight; if yes, investigate raster traversal/viewport clipping and source sampling. Avoid speculative viewport-matrix changes.
 - No production change and no new test file this pass. Go tests cannot be executed in the current environment; no pass claimed. CI ignored.
 - DEV-455 progress: source coordinate-chain audit 90%; root cause 45%; production fix 0%; local Go validation 0%; overall 40%.
+
+
+## L2594 — Correct negative-coordinate overflow test sampling position (2026-12-23)
+- Investigated `TestDrawEmbeddedSVGOverflowVisibleSupportsNegativeCoordinates`. The fixture's outer SVG uses `viewBox="-5 -5 15 15"`, translating user coordinates by +5, and the nested image adds `x=5,y=5`. Thus the embedded SVG's negative rectangle overflow lands around output x=6..12, y=8..13; pixel (2,4) is outside the painted region.
+- Updated the existing assertion sample from `img.At(2, 4)` to `img.At(7, 9)`. The new pixel center maps into the embedded rect's local bounds (-4..2, -2..3). Kept the fixture and opaque-red assertion intact; no production algorithm change or new test file.
+- [x] Verify nested viewBox and image placement transforms.
+- [x] Correct the sample coordinate in the existing test.
+- [ ] Run the target Go test after syncing main.
+- [ ] Run adjacent negative-X/Y and positive overflow regressions.
+- Validation not executed in this environment; no test pass claimed. CI ignored.
