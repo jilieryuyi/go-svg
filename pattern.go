@@ -962,7 +962,11 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 	// Pattern references a different nested Pattern. Apply the same document
 	// reference-depth limit to the active paint-server build stack.
 	if cache.buildingDefinitions[p.definitionID] {
-		p.budget.notePatternContextFailure()
+		// A recursive paint-server reference is an invalid paint value for
+		// this sample, not a failure of the enclosing Pattern tile build.
+		// Treat it as transparent without advancing the render-wide failure
+		// generation; otherwise an unrelated sibling Pattern sampled later
+		// in the same document can be mistaken for part of the failed cycle.
 		return nil
 	}
 	if activeSVGReferenceDepth(nil, nil, p.budget) >= maxSVGReferenceDepth {
