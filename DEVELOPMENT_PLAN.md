@@ -2262,3 +2262,11 @@
 - [x] 将输入改为全域不透明黑色、中心不透明白色，确保卷积期间 Alpha 恒为 1；此时 sRGB 编码值直接平均，而 linearRGB 先在线性光空间平均再编码，中心像素应有可观测差异。
 - [ ] 执行 TestGaussianBlurLinearRGBDiffersFromSRGB 及 filter color-interpolation-filters 回归。
 - **验证：** 已提交测试夹具修正；未在本环境运行 Go 测试，未修改生产代码。
+
+
+#### DEV-543 contextualSVGPaint 编译诊断与采样边界变量显式化 (2026-12-24)
+
+- [x] 复核 contextualSVGPaint.colorAt 的采样边界作用域；当前 main 原本已有局部 bounds := p.bounds，但用户本地仍报告同一位置 undefined: bounds，与已读取的远端内容不一致。
+- [x] 将该局部变量明确命名为 sampleFrame，并统一用于 fallback、pattern 采样和 paint server 采样，避免旧版本/局部改动中边界变量引用不一致。
+- [ ] 用户同步此提交后重新执行 GaussianBlur 定向测试，确认编译错误是否消失；若仍报错，需对照本地实际 paint.go 第 72–100 行。
+- **验证：** 已提交源文件；本环境无 Go 编译执行能力，未宣称编译或测试通过。
