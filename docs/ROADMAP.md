@@ -4405,3 +4405,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Commit: `3d6d5a7c2fa0884a8756126e279d775cd0156cda`.
 - **Next single test:** `go test . -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -count=1 -timeout=60s -v`.
 - Status: diagnostic instrumentation committed; runtime diagnosis pending. SVG protocol coverage unchanged. CI ignored.
+
+
+## DEV-329 — Unavailable nearest Background scope snapshot boundary (2026-12-23)
+
+- Fixed `temporarySurfaceBudget.pushBackgroundSnapshot` to return a no-op restore immediately when the nearest `enable-background: new` owner is unavailable.
+- This prevents allocating/mutating that unavailable owner's canvas and prevents replacing an active `accumulate` frame with a temporary snapshot; it also preserves the rule that an unavailable nearest `new` scope blocks fallback to available ancestors.
+- Production commit: `c5a3bcb1e33cc1006e8081b091d9b9244c3c94b7`.
+- Pending user validation: `go test . -run '^TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope$' -count=1 -timeout=60s -v`.
+- Status: implementation committed, focused runtime validation pending. No protocol coverage increase until test passes. CI ignored.
