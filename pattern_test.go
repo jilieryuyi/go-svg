@@ -8628,8 +8628,25 @@ func TestContextualPatternFastCacheRestoresOuterBackgroundAfterNestedScope(t *te
 	}
 
 	cache := budget.patternContextCacheForRender()
-	if len(cache.entries) != 3 {
-		t.Fatalf("contextual cache entries=%d, want 3 across nested scope and restored generation", len(cache.entries))
+	if len(cache.entries) != 2 {
+		t.Fatalf("contextual cache entries=%d, want 2 after retiring the stale outer generation", len(cache.entries))
+	}
+	outerEntries, nestedEntries, staleOuterEntries := 0, 0, 0
+	for key := range cache.entries {
+		switch key.background {
+		case outer:
+			if key.backgroundGeneration == outer.generation {
+				outerEntries++
+			} else {
+				staleOuterEntries++
+			}
+		case nested:
+			nestedEntries++
+		}
+	}
+	if outerEntries != 1 || nestedEntries != 1 || staleOuterEntries != 0 {
+		t.Fatalf("cache generation ownership: current outer=%d nested=%d stale outer=%d; want 1, 1, 0",
+			outerEntries, nestedEntries, staleOuterEntries)
 	}
 	budget.closePatternContextCache()
 	if budget.usedPixels != 0 {
