@@ -1242,3 +1242,17 @@
 - [ ] 回归 `TestDrawSVGImageFractionalNonZeroViewBoxMeetSliceClipEdges`、`TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip`、`TestDrawSVGImageNestedViewBoxMeetSliceRespectAncestorClip`。
 - 状态：坐标与协议语义静态核对 100%；测试夹具修正已提交；本地 Go 测试 0%；相邻回归 0%；整体约 65%。未宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：执行目标及相邻回归；若 meet 内部采样或 slice 输出仍异常，再检查 nested SVG viewBox matrix 与祖先 clip matrix 的实际合成，不再使用错误的 letterbox 采样推断生产逻辑缺陷。
+
+
+### DEV-460 修正 non-zero viewBox none 模式的分数祖先裁剪边缘断言（2026-12-23）
+
+- 失败用例：`TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip`，像素 `[2,3]` 实际 Alpha=191，测试却要求透明。
+- 根因：祖先 clip rect 经 `translate(0.5 0.25) scale(1.25 1.5)` 变换后，设备坐标范围为 x=[2.375,6.125)、y=[2.125,4.375)。像素 [2,3] 的设备像素面积与 clip 有非零交集，左侧边缘为部分覆盖；Alpha=191 是抗锯齿覆盖结果，不是越界泄漏。真正完全位于 clip 外的 [1,3]、[7,3]、[4,1]、[4,5] 仍应透明。
+- 修正：在既有 `image_element_test.go` 中将 [2,3] 从“必须透明”列表移出，单独断言其为部分覆盖的红色像素（Alpha 严格介于 0 与 255）；保留完全外部采样点透明断言。未改生产代码、未新增测试文件。
+- [x] 核算祖先 clip 变换后的设备坐标边界。
+- [x] 区分分数边缘相交像素与完全位于裁剪区域外的像素。
+- [x] 修正测试断言，保留抗锯齿覆盖验证。
+- [ ] 本地执行 `TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip`。
+- [ ] 回归 `TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip`、`TestDrawSVGImageFractionalNonZeroViewBoxMeetSliceClipEdges`、`TestDrawSVGImageFractionalClipIntersectionWithNestedViewport`。
+- 状态：根因及坐标核对 100%；测试修正已提交；本地 Go 测试 0%；相邻回归 0%；整体约 65%。未宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：运行目标测试及相邻回归；如分数边缘不满足部分覆盖条件，再检查 clip rasterizer 的采样规则及矩阵合成。
