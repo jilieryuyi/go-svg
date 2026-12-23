@@ -6996,3 +6996,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commits: 302702b (Pattern detection/context propagation path), 6a7dc6b (contextual paint style forwarding), 68d4e79 (cache frame-validity identity), be96957 (focused fixture sample geometry).
 - No Go tests or compilation were run from this environment. These changes are not yet runtime-verified; no coverage credit. CI ignored.
 - **Next validation:** run go test . -run '^TestUseContextStrokePatternContentResolvesContextFill$' -count=1 -timeout=60s -v.
+
+
+## L2551 — 2026-12-23: Relax object-bounds requirement for user-space context paint
+
+- `resolveSVGPaint` now wraps userSpaceOnUse context paints even if the captured context object bounds are unusable, provided the transforms are finite. `contextualSVGPaint.colorAt` falls back to the actual painted geometry bounds for Pattern contextual tile validation/cache identity while retaining the captured user-space transform.
+- This addresses a second route to transparent contextual Pattern tiles for stroke-only `<use>` instances: the old wrapper guard could skip context propagation before the Pattern sampler was reached.
+- Commit: `4c4c060`.
+- No Go test was run here. The previously reported alpha=128 result is inconsistent with the current `main` fixture (which was widened to 2 units); check that the local checkout includes `be96957` before treating it as a current result.
+- **Next:** run the single context-fill-in-Pattern test on the latest `main` checkout.
