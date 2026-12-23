@@ -7314,16 +7314,22 @@ func TestDrawSVGImageNonUniformTransformFractionalAncestorClipEdges(t *testing.T
 	if err != nil {
 		t.Fatalf("Render(non-uniform transform with fractional clip): %v", err)
 	}
-	for _, point := range [][2]int{{3, 1}, {4, 1}, {5, 1}, {6, 2}} {
+	for _, point := range [][2]int{{3, 2}, {4, 2}, {5, 2}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
-			t.Errorf("inside fractional clip pixel %v = %#v, want opaque red", point, got)
+			t.Errorf("fully included fractional clip pixel %v = %#v, want opaque red", point, got)
 		}
 	}
-	for _, point := range [][2]int{{2, 1}, {7, 1}, {4, 0}, {4, 3}} {
+	for _, point := range [][2]int{{7, 2}, {4, 0}, {4, 3}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("outside fractional clip pixel %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{2, 1}, {3, 1}, {4, 1}, {5, 1}, {6, 2}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A == 0 || got.A >= 240 || got.R < 150 || got.G > 80 || got.B > 90 {
+			t.Errorf("fractional clip edge pixel %v = %#v, want partially covered red", point, got)
 		}
 	}
 	sibling := color.NRGBAModel.Convert(img.At(8, 1)).(color.NRGBA)
