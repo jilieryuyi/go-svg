@@ -5431,8 +5431,8 @@ func TestConvolveMatrixPreserveAlphaStillConvolvesColorChannels(t *testing.T) {
 	convolveMatrixRGBA(preserved, src, kernel, 3, 1, 1, 0, 1, 0, "duplicate", true)
 
 	got := preserved.RGBAAt(1, 0)
-	if got != (color.RGBA{R: 48, G: 24, B: 12, A: 128}) {
-		t.Fatalf("preserveAlpha center pixel = %#v, want RGB convolution with original alpha", got)
+	if got != (color.RGBA{R: 64, G: 32, B: 16, A: 128}) {
+		t.Fatalf("preserveAlpha center pixel = %#v, want straight-color convolution re-premultiplied by original alpha", got)
 	}
 
 	convolved := image.NewRGBA(bounds)
