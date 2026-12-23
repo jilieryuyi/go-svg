@@ -1830,3 +1830,17 @@
 - 状态：测试夹具修正已提交 main；当前环境无法执行 Go 测试，尚待本地验证。CI 结果忽略。
 - 提交：`0eaedea5f1212dd7ee46d75c9cc0a545ced2a748`。
 - 后续：若有效夹具仍失败，再检查 primary primitive 可达性与输入槽依赖；不要削弱无效节点的保守保护。
+
+
+### DEV-504：修正内置输入关键字矩阵的无效 Filter 夹具（2026-12-24）
+
+- 失败用例：`TestFilterNeedsSourceGraphicForBuiltinInputKeywordMatrix`；首个 primitive 使用 BackgroundImage、BackgroundAlpha、FillPaint 或 StrokePaint 时，SourceGraphic 需求分析仍返回 `true`。
+- 根因：该矩阵的四个 Filter fixture 均未设置 `name: "filter"`。依赖分析入口 `svgFilterDependencyPlan` 会校验节点类型；无效节点触发保守错误回退，`filterNeedsSourceGraphic` 因而返回 `true`，并未真正测试这些内置输入关键字。
+- 修正：为矩阵中的单输入、双输入主输入、双输入次输入和 feMerge 四个 Filter fixture 补齐 `name: "filter"`。矩阵覆盖的六种内置输入及预期断言保持不变；不修改生产代码、不削弱错误回退、不新增测试文件。
+- [x] 确认依赖分析器对 Filter 根节点的类型约束。
+- [x] 修正四个矩阵 fixture，使测试进入有效依赖图分析路径。
+- [ ] 执行 `go test -run ^TestFilterNeedsSourceGraphicForBuiltinInputKeywordMatrix$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestFilterNeedsSourceGraphic`、`TestFilterNeedsSourceGraphicBuiltinInputsDoNotHideLaterSourceInputs`、`TestFilterNeedsSourceGraphicTracksActualBuiltInInputs` 与 Filter dependency/lazy SourceGraphic 相关测试。
+- 状态：测试夹具修正已提交 main；当前执行环境不能运行 Go 测试，目标用例和回归待本地验证。CI 结果忽略。
+- 测试提交：`58775153f5fbd98eac8ea5e045ab3de700206786`。
+- 后续：若有效 Filter fixture 下仍失败，再检查 built-in input 的输入槽映射及 primary primitive 选择；不要改变无效依赖图的保守分配策略。
