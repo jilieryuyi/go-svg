@@ -13716,8 +13716,8 @@ func conditionalProcessingAppliesToDirectRendering(n *svgNode) bool {
    if !finiteMatrixValue(value) || value < 0 { return foreignLayoutClip{}, fmt.Errorf("%w: invalid foreignObject viewport or font context", ErrUnsupportedTransform) }
   }
   if viewportWidth == 0 || viewportHeight == 0 { return foreignLayoutClip{}, nil }
-  x := svgViewportCoordinate(svgGeometryProperty(n, "x", computedStyle.customPropertyFallback), 0, viewportWidth, originX, fontSize, rootFontSize, xHeight...)
-  y := svgViewportCoordinate(svgGeometryProperty(n, "y", computedStyle.customPropertyFallback), 0, viewportHeight, originY, fontSize, rootFontSize, xHeight...)
+  x := svgViewportCoordinate(svgGeometryProperty(n, "x"), 0, viewportWidth, originX, fontSize, rootFontSize, xHeight...)
+  y := svgViewportCoordinate(svgGeometryProperty(n, "y"), 0, viewportHeight, originY, fontSize, rootFontSize, xHeight...)
   width := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, fontSize, rootFontSize, xHeight...)
   height := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize, xHeight...)
   width = svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize, xHeight...)
