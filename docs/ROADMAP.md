@@ -3971,3 +3971,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [x] Ensure future fixture drift fails at the rewrite site with a targeted diagnostic instead of emitting malformed XML and a downstream “multiple root elements” parser error.
 - [ ] Run the focused Go test and inspect stage diagnostics; rendering parity is still unresolved.
 - **Validation:** fetched committed source and verified both guards are present. Go tests were not executed in this environment.
+
+
+## L2558 — Replace nested viewport string surgery with explicit fixture markers (2026-12-23)
+
+- [x] Stop synthesizing the nested SVG by matching a long opening-tag/attribute/closing-boundary sequence.
+- [x] Put inert XML comment markers around the direct branch's rect in the base fixture; only the targeted variant replaces those markers with a nested SVG opening and closing tag.
+- [x] Check exactly one opening and closing marker before rewriting, independent of the selected Filter/Mask/ClipPath attribute combination.
+- [ ] Run the focused test and confirm the parser error is gone; inspect the stage diagnostics and fix the actual renderer divergence.
+- **Validation:** fetched committed source and confirmed both markers and the marker-only rewrite are present; no Go test execution available in this environment.
