@@ -3637,3 +3637,5 @@ CI is fully ignored and is not a validation gate.
 - **问题：** `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 显示 Pattern 内容中的嵌套 `<use transform="scale(1.5 1)">` 将 Context Pattern 的采样坐标错误地按 `target * patternTransform * useTransform` 组合，导致红色条纹偏移，预期空隙被着色。
 - **修复：** `contentUserTransformForTile` 只负责从 Pattern tile/content 坐标恢复引用元素的 user-space CTM，不再把当前 Pattern 的 `patternTransform` 提前折入该 CTM。PatternTransform 保留在 paint-server 采样阶段；嵌套 Use 先推进引用元素 CTM，再由被引用的 paint server 应用自身变换。
 - **验证状态：** 已提交生产代码修改；本会话不能执行 Go。等待用户运行单个定向测试确认。未确认前不标记该用例完成，不增加协议覆盖率；CI 结果忽略。
+
+- **实现细节校正：** 对无 viewBox 的 Pattern，`contentToTile` 已含 tileUnits 转换；只有有 viewBox 时才补入 tileUnits，避免 ObjectBoundingBox 内容映射重复缩放。
