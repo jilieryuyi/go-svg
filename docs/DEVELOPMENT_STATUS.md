@@ -2253,3 +2253,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Progress:** Test expectation correction committed; focused runtime validation pending.
 - **Status:** Not yet verified by focused test; do not report PASS until confirmed.
 - **CI:** Ignored completely.
+
+
+## DEV-330 — Constant filterRes output restoration coordinate-space fixture
+- **Failure:** Both square and anisotropic subtests of `TestFilterResConstantOutputRestoresWithoutAlphaLoss` observed only the original green destination pixel; the constant red filterRes surface did not reach the sampled device pixel.
+- **Cause:** `compositeSVGFilterRasterSurface` receives `primitiveRegion` in filterRes raster coordinates. The test incorrectly supplied device-space `filterRegion` coordinates. The device sample mapped to raster x≈6, outside the test's supplied x=3..5 range, so the restoration helper correctly skipped it.
+- **Fix:** The test now supplies `floatBoundsFromRect(context.rasterBounds())`, the correct full filterRes-space primitive region. Production code unchanged; existing `background_test.go` only.
+- **Test commit:** `cc61ae5f4e8137176e8b76f49304595e36122f1c`.
+- **Plan commit:** `ac0f41dde9732acc39cf84436ce6fee0ebeb909c`.
+- **Progress:** Test coordinate-space correction committed; focused runtime validation pending.
+- **Status:** Not yet verified by focused test; do not report PASS until confirmed.
+- **CI:** Ignored completely.
