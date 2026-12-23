@@ -7652,10 +7652,10 @@ case "path-length":
   found = false
  }
  // Compare the inline declaration against the actual winning
- // stylesheet candidate. Important declarations reverse layer order, so a
- // named-layer !important declaration outranks an inline !important value.
- // Use the same candidate comparator as the stylesheet cascade rather than
- // reconstructing the winning layer from a second, potentially divergent pass.
+ // stylesheet candidate. The shared comparator applies the element-attached
+ // cascade step before stylesheet layer ordering, including for !important.
+ // Use the same candidate comparator rather than reconstructing the winning
+ // layer from a second, potentially divergent pass.
  var sheetCandidate cssCascadeCandidate
  hasSheetCandidate := false
  for _, candidate := range cssCascadeCandidates(n, key) {
@@ -7790,9 +7790,16 @@ func cssCascadeCandidateWins(a, b cssCascadeCandidate) bool {
 	if a.important != b.important {
 		return a.important
 	}
+	if a.important && a.inline != b.inline {
+		// Element-attached !important declarations outrank every author
+		// stylesheet layer. Layer-order reversal applies only after the
+		// element-attached cascade step has been compared.
+		return a.inline
+	}
 	if a.important && a.layer != b.layer {
-		// Important declarations reverse layer order. Any named layer outranks
-		// the unlayered bucket, including an inline style declaration.
+		// Among stylesheet declarations, important declarations reverse
+		// layer order: earlier named layers outrank later layers and the
+		// unlayered stylesheet bucket.
 		if a.layer == "" {
 			return false
 		}
