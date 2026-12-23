@@ -1648,16 +1648,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if dependencyErr != nil {
 		return dependencyErr
 	}
-	usesBackgroundInput := false
-	for _, dependency := range dependencyPlan {
-		if !primaryPrimitives[dependency.PrimitiveIndex] {
-			continue
-		}
-		if dependency.InputName == "BackgroundImage" || dependency.InputName == "BackgroundAlpha" {
-			usesBackgroundInput = true
-			break
-		}
-	}
 	var backgroundSurface *image.RGBA
 	var backgroundFrame *backgroundContext
 	var backgroundRasterInput *image.RGBA
@@ -2873,7 +2863,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		deviceScratch, releaseScratch, scratchErr := budget.allocate(dst.Bounds())
 		if scratchErr != nil { return scratchErr }
 		defer releaseScratch()
-		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, usesBackgroundInput); compositeErr != nil {
+		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque); compositeErr != nil {
 			return compositeErr
 		}
 	} else {
