@@ -4758,6 +4758,12 @@ func TestCSSBudgetedAttributeEscapeBoundaries(t *testing.T) {
 			budget := 512
 			_, _, value, _, ok := parseCSSAttributeFlagsWithinBudget(tc.raw, &budget)
 			if !ok || value != tc.want {
+				if testing.Verbose() {
+					largeBudget := 1 << 20
+					largeName, largeOp, largeValue, largeFlag, largeOK := parseCSSAttributeFlagsWithinBudget(tc.raw, &largeBudget)
+					end, boundaryOK := cssAttributeSelectorEnd(tc.raw, 0)
+					t.Logf("attribute escape stages: raw=%q len=%d smallRemaining=%d large=(%q,%q,%q,%q,%v) largeRemaining=%d boundary=(%d,%v)", tc.raw, len(tc.raw), budget, largeName, largeOp, largeValue, largeFlag, largeOK, largeBudget, end, boundaryOK)
+				}
 				t.Fatalf("parse value=%q ok=%v, want %q", value, ok, tc.want)
 			}
 			if budget <= 0 || budget >= 512 {
