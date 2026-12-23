@@ -3854,3 +3854,16 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Implementation committed on `main`; focused test pending user execution. Do not mark PASS until its exact command succeeds.
 - **Acceptance:** `go test -run '^TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges$' -count=1 -timeout=60s -v .`
 - **CI:** Ignore all CI results.
+
+
+## DEV-324 — Correct nested New/Accumulate/New generation expectation
+
+- **Trigger:** `TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind` expected inner generation 1 after both lazy surface allocation and an accumulate contribution, but observed 2.
+- **Root cause:** The fixture's expectation omitted the two distinct generation transitions already defined by the Background lifecycle: `ensureBackgroundSurface` increments once when the lazy surface is created, and `accumulateBackgroundSurface` increments once after publishing changed pixels. Existing generation/cache tests explicitly require the latter increment so Pattern cache keys cannot reuse a tile rendered against the previous backdrop.
+- **Change:** Correct the existing test to expect generation 2 after the contribution and after Accumulate-scope unwind. Keep production generation semantics unchanged. No new test file.
+- **Files:** Existing `background_test.go` only.
+- **Source commit:** Recorded in the test commit.
+- **Progress:** Root-cause analysis 100%; fixture correction 100%; focused runtime validation pending; overall 80%.
+- **Status:** Test expectation corrected; not yet verified by user execution.
+- **Acceptance:** `go test -run '^TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind$' -count=1 -timeout=60s -v .`
+- **CI:** Ignore all CI results.
