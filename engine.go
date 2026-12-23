@@ -1307,20 +1307,31 @@ const maxForeignObjectPaintItems = 2*maxForeignObjectLayoutNodes + maxForeignObj
 // foreignNestedSVGFixedViewport resolves the deliberately narrow first
 // layout subset for SVG fragments embedded in XHTML. Percentage and intrinsic
 // sizing are deferred until their containing-block negotiation is modeled.
-func foreignNestedSVGFixedViewport(node *svgNode) (float64, float64, error) {
+func foreignNestedSVGFixedViewport(node *svgNode, containingWidth, containingHeight float64, metrics foreignLayoutMetrics) (float64, float64, error) {
 	if node == nil || node.name != "svg" || node.namespaceURI != svgNamespaceURI {
 		return 0, 0, fmt.Errorf("%w: nested foreignObject SVG viewport requires an SVG node", ErrUnsupportedElement)
 	}
 	widthRaw, widthOK := node.attrs["width"]
 	heightRaw, heightOK := node.attrs["height"]
 	if !widthOK || !heightOK {
-		return 0, 0, fmt.Errorf("%w: nested SVG in foreignObject requires explicit fixed width and height", ErrUnsupportedElement)
+		return 0, 0, fmt.Errorf("%w: nested SVG in foreignObject requires explicit width and height", ErrUnsupportedElement)
 	}
-	width, validWidth := parseForeignCSSLength(widthRaw, false)
-	height, validHeight := parseForeignCSSLength(heightRaw, false)
-	if !validWidth || !validHeight || width <= 0 || height <= 0 {
-		return 0, 0, fmt.Errorf("%w: nested SVG in foreignObject requires positive fixed viewport dimensions", ErrUnsupportedElement)
+	if !finiteMatrixValue(containingWidth) || containingWidth < 0 ||
+		!finiteMatrixValue(containingHeight) || containingHeight < 0 {
+		return 0, 0, ErrDocumentTooComplex
 	}
+	// A negative or unsupported SVG viewport dimension is treated as auto
+	// at this XHTML replaced-element boundary. Auto fills the containing
+	// block on that axis; an explicit zero remains a zero-sized viewport.
+	resolve := func(raw string, fallback float64) float64 {
+		value, valid := parseForeignCSSLengthWithFont(raw, false, metrics.fontSize, metrics.xHeight, metrics.rootFontSize)
+		if valid && value >= 0 {
+			return value
+		}
+		return fallback
+	}
+	width := resolve(widthRaw, containingWidth)
+	height := resolve(heightRaw, containingHeight)
 	return width, height, nil
 }
 
@@ -2139,7 +2150,13 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 	var layout func(*foreignLayoutNode,float64,float64,float64,foreignLayoutMetrics,foreignLayoutClip)(*foreignLayoutBox,error)
 	layout=func(node *foreignLayoutNode,x,y,available float64,parent foreignLayoutMetrics,inheritedClip foreignLayoutClip)(*foreignLayoutBox,error){
 		if node.kind == foreignLayoutNestedSVG {
-			width, height, err := foreignNestedSVGFixedViewport(node.source)
+			containingHeight := height
+			if raw, ok := parent.style["height"]; ok {
+				if resolved, valid := parseForeignCSSLengthWithFont(raw, true, parent.fontSize, parent.xHeight, parent.rootFontSize); valid && raw != "auto" {
+					containingHeight = resolved
+				}
+			}
+			width, height, err := foreignNestedSVGFixedViewport(node.source, available, containingHeight, parent)
 			if err != nil { return nil, err }
 			// A replaced SVG viewport participates in the same bounded flow
 			// coordinate space as XHTML boxes. Reject an extent that would push
