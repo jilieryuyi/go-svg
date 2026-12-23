@@ -1,3 +1,10 @@
+## L2558 — Correct relative XML Base expectation without document identity (2026-12-23)
+
+- Investigated `TestAssignEffectiveBaseURIsKeepsRelativeBaseWithoutDocumentIdentity`. With root `xml:base="assets/"` and child `xml:base="../shared/"`, resolving the relative reference must remain relative when no absolute document identity exists. The normalized result is `shared/`, not `/shared/`; adding a leading slash would incorrectly turn it into a root-relative URI.
+- Updated the existing assertion in `reference_test.go` only. The URI resolver implementation is consistent with the intended relative-base behavior; no production change or new test file.
+- **Next:** run `go test -run '^TestAssignEffectiveBaseURIsKeepsRelativeBaseWithoutDocumentIdentity$' -count=1 -timeout=60s -v .`.
+- **Status:** expectation corrected; local verification pending. CI ignored.
+
 ## L2557 — Update obsolete extreme-radius arc rejection expectation (2026-12-23)
 
 - Investigated `TestArcToPointsRejectsUnstableExtremeRadii`: the fixture uses finite radii `1.7e308` with endpoints only two units apart and tolerance `0.25`. The center remains representable after normalized center calculation, and the arc's sagitta is vastly below the requested tolerance, so accepting a finite straight-chord approximation is valid. The old test encoded an obsolete assumption that large finite radii necessarily overflow center arithmetic.
