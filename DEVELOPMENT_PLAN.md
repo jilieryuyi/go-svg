@@ -1373,3 +1373,16 @@
 - [ ] 运行用例取得差异分布。
 - [ ] 根据差异集中位置定位 bbox、clipBase 或 AA mask 合成路径并修复。
 - 状态：几何预期审核 100%；诊断代码 100%；根因确认待实际运行；生产修复 0%；测试验证 0%。CI 忽略。
+
+
+#### DEV-460：诊断嵌套 objectBoundingBox 祖先矩形裁剪交集（2026-12-23）
+
+- **失败用例：** `TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxOuterClipIntersectionMatchesSingleClip`。
+- **几何预期：** 外层 clip 作用于被变换 group，group 的局部几何 bbox 预期为 6×6；objectBoundingBox rect 映射为局部 (2,2)-(5,5)。内层 userSpaceOnUse rect 为 (1,1)-(5,5)，交集即 (2,2)-(5,5)，与单 clip 参考一致。group transform `translate(1 1) scale(1.5 1)` 应在裁剪几何确定后统一映射。
+- **排查重点：** objectBoundingBox 的 bbox 是否错误包含 transform、子 clip 或 viewport clip；外层 clip 的矩阵是否重复应用 group transform；内外 mask 是否使用不同的 device-space 对齐。
+- **诊断动作：** 保留整图严格相等断言，失败时打印前 16 个差异像素的坐标与 NRGBA，暂不调整测试几何或生产代码。
+- [x] 审核两组矩形几何及预期交集。
+- [x] 增加像素差异输出。
+- [ ] 运行目标用例收集差异像素。
+- [ ] 根据差异位置定位 bbox、矩阵或 mask 合成路径并修复。
+- 状态：几何预期审核 100%；诊断提交 100%；根因确认待执行；生产修复 0%；Go 测试验证 0%。CI 忽略。
