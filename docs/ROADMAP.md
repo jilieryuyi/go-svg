@@ -4739,3 +4739,9 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **Status:** implementation committed; do not mark the protocol clause accepted until the target test and adjacent open/closed/degenerate marker cases are executed. GitHub Actions/CI results are ignored by project instruction.
 - **Next:** validate the target test plus open endpoint tangents, closed seam marker-mid bisectors, auto-start-reverse on closed and open paths, and zero-length adjacent segment fallback. Continue the SVG marker clause audit after this slice is verified.
 
+
+
+## L2602 — DEV-451 fractional clip intersection fixture follow-up (2026-12-23)
+
+- Updated the existing image-element regression so the embedded image extends beyond the nested viewport. This isolates fractional coverage at the intersection of the nested viewport and ancestor clip instead of allowing the image's own geometry to terminate at the same boundary.
+- No production code changed; no new test file added. Focused and adjacent local Go test execution remain pending. CI ignored.
