@@ -17627,3 +17627,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - A test-fixture antialiasing issue was corrected in the href-derived context-stroke Gradient case by moving the rectangle half a pixel in x/y so asserted pixel centers are inside the 1-unit stroke. This does not establish a protocol implementation fix and receives no clause coverage credit until executed.
 - ObjectBoundingBox Pattern tile with userSpaceOnUse content and Nested Use + PatternTransform remain unresolved. Required evidence: target bounds and CTM; tile transform and nontransparent tile bounds; sample inverse coordinates and tile pixel indices; nested use transform chain. Update the relevant SVG Paint Servers / Use clause entries only after implementation and focused positive/negative tests pass.
 - Aggregate report of 2,134 failing tests remains untriaged; no claim of conformance increase. CI ignored.
+
+
+## DEV-297 — 2026-12-23: Context paint regression remains unverified
+
+- Reverted the DEV-296 test geometry shift after the same Gradient alpha failures were reported again. No conformance claim or clause coverage credit is awarded.
+- Context Stroke + href Gradient, ObjectBoundingBox tile with userSpace content, and Nested Use + PatternTransform remain open. Static code inspection is insufficient to certify the relevant SVG Paint Servers / Use clauses.
+- Required evidence remains actual focused test execution and trace data for paint samples, contextual tile alpha bounds, and nested transform/sample mappings. Current session cannot execute Go tests. CI ignored.
