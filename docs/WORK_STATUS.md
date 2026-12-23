@@ -2607,3 +2607,11 @@ Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typ
 - 测试继续集中在 path_parser_test.go / marker_test.go，已有闭合 seam、零长度段、弧线端点切线相关覆盖，无新增测试文件。
 - 当前只完成远程源码与测试源码复核；没有执行 Go 测试，也没有独立渲染器比对。整体进度 60%，协议覆盖率不增加。
 - 下一步执行定向 Marker/path 测试组，并做独立渲染器角度/像素对照。CI 完全忽略。
+
+
+## 2026-12-23 — DEV-385 ClosePath trailing zero-length marker tangent
+
+- 按失败输出核对 path.go：Z 分支追加 closePoint 后，闭合段向量没有写入最后一个显式顶点的 outgoing 槽位，导致 trailing zero-length run 的 marker-mid 方向错误。
+- 已在 path.go 修复：closingDirection 写入 incoming[0] 与 outgoing[len(outgoing)-2]；重复起点顶点的 outgoing[len-1] 仍指向首段。
+- 提交：03c1762068b74e1ec6e363d37d28d9f90fa5b0ed。沿用 marker_test.go 现有用例，没有新建测试文件、没有改测试期望。
+- 未执行 Go 测试；不能声称失败用例已通过。待本地验证尾随/内部零长度段、零长度 Z、单点子路径与多子路径隔离。CI 忽略。
