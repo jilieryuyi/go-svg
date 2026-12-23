@@ -3700,3 +3700,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 根因 2：clipPath 的直接 `<use>` 子项若引用 group/container，资源应视为不可用并忽略整个 clipping effect；旧代码在 preflight 和 raster loop 两处均返回 `ErrUnsupportedElement`。现两处均回退为正常绘制目标，不再把无效 clipPath 传播成整个 Render 错误。
 - 生产修复提交：`128dbf569ae45eb4b276cc5f8312ea80c1e0b5bf`（仅修改 engine.go；没有新增测试文件，复用 use_test.go 既有用例）。
 - 状态：代码已提交；Go 测试尚未执行，不能标记验证通过。定向测试命令：`go test . -run '^(TestUseCircularClipPathReferencesAreIgnored|TestUseClipPathRejectsIndirectUseReferences)$' -count=1 -v -timeout 120s`。之后运行 `go test ./... -count=1 -timeout 300s`。CI 结果忽略。
+
+
+## DEV-274 — Use-instance Gradient template stop resolution and paint-map isolation (2026-12-23)
+
+- [x] Reconcile the latest `main` head and inspect the repaired diagnostic/render-level regressions.
+- [x] Record the layered diagnostic checkpoints: Use-host computed style; external template discovery; per-instance shadow Gradient map; inherited stop color and precise RGBA; final pixel sampling.
+- [ ] Compile and run `TestUseInstanceGradientTemplateStopsResolveInHostStyle` on exact `main` HEAD.
+- [ ] Run nearest-host nested Use, external-definition isolation, nested viewport preserveAspectRatio (meet/slice/none), external href-chain, and sibling-instance render regressions.
+- [ ] If helper-level resolution passes while render-level pixels fail, trace the selected shadow Gradient map and paint lookup per instance; do not apply another speculative stop-color patch.
+- [ ] After focused tests pass, run the related Use/Gradient package tests and serial full suite; record actual local output and update clause ledger only for accepted behavior.
+- Status: source audit and plan recorded; latest test parser correction committed; runtime validation 0%; production behavior unverified; SVG protocol coverage unchanged. Tests remain grouped in `use_test.go` / `gradient_test.go`; no new test file. CI ignored.
