@@ -236,3 +236,12 @@
 - 测试提交：`7dd268aaf8d0411b1069608b137b92309a3a987f`，直接提交 main；继续复用 `mask_test.go`，未新增测试文件。
 - 实现状态：本轮没有修改渲染器；现有 `styleFor` 对 clip-rule 的继承逻辑保持不变。Go 测试尚未在当前环境执行，验证状态待定；忽略 CI 结果。
 - 下一步：运行目标测试；再检查真实 SVG 中 clipPath 样式继承到 rect/path 的像素级行为、子几何自身 clip-rule 覆盖父值，以及普通 fill-rule 不被 clip-rule 污染。
+
+### 2026-12-23（续）：修正非零 viewBox 原点下 clipPath 默认 transform-box
+
+- 失败用例：`TestClipPathDefaultTransformBoxUsesNonzeroViewBoxOrigin`，默认 `transform-box:view-box` 的 `transform-origin:50% 50%` 与显式等价矩阵不一致。
+- 根因定位：clipPath 是通过资源引用独立解析变换的，不处于正常 SVG 子节点变换遍历中。此前其变换上下文仅依赖可变的 viewport budget 状态，未显式绑定资源节点所属 SVG 视口的 viewBox；因此非零 viewBox 原点可能未被正确纳入参考框。
+- 实现：新增 `svgActiveAncestorViewBox`，沿 clipPath 的 XML 祖先链定位最近的 SVG 视口并解析其 viewBox；clipPath 几何 bounds 预计算和实际 mask 栅格化两处均使用该显式参考框，确保两条路径矩阵一致。若祖先 SVG 没有有效 viewBox，则保留既有 viewport budget 回退行为。
+- 代码提交：`e14428ca9bcd7738e8bae9319a30cc84c9d26b05`，直接提交 main。
+- 验证状态：尚未在当前环境执行 Go 测试；不得标记通过，忽略 CI 结果。待运行目标测试及相邻默认 viewBox / 显式 viewBox / nested viewport 回归测试。
+- 后续：继续覆盖 clipPath 在嵌套 SVG、symbol/use 实例、无 viewBox 视口中的 transform-box 参考框一致性。
