@@ -6420,3 +6420,8 @@ The reported bounds and stage probes showed the Use side extending beyond the di
 Changed the Use-side equivalent child viewport to omit the explicit visible overflow, matching the direct nested SVG's default viewport clipping. Added an exact-one-match guard before rewriting the child viewport. No production renderer code or pixel expectations changed; no new test file was added.
 
 The correction is based on the supplied bounds/stage evidence and source inspection. Go tests have not been run here, so parity is not yet verified. Next: run the focused test; only investigate renderer matrices if a mismatch remains with equivalent overflow semantics.
+
+
+## L2560 — Repair Go composite literal syntax (2026-12-23)
+
+The reported compiler error at `use_test.go:2214` was caused by an extra `}` after the `direct_with_matching_inner_viewport` callback. The callback's closing brace was already present; the following line needed to close only the variant struct. Removed the redundant brace and checked the surrounding entries against the preceding variant's structure. No renderer code or fixture semantics changed. Go tests were not run here; the focused test remains pending.
