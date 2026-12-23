@@ -4104,3 +4104,18 @@ CI is fully ignored and is not a validation gate.
 - **测试：** 原定向测试尚未真正进入执行阶段；本轮未声称测试通过。
 - **CI：** 忽略。
 - **完成度：** 远端源码核验 100%；本地版本差异确认 70%；同步及复测 0%；整体 55%。
+
+### DEV-344：circle 百分比半径的几何边界 Y 轴丢失
+
+- **状态：** 失败断言已复现于用户日志；源码路径审计中；根因待确认，暂不改生产代码。
+- **用例：** `TestViewportPercentageLengthsForCircleEllipseAndLine`（`engine_viewport_test.go`）。
+- **输入：** 根视口 100×60；circle 的 `cx=25%`、`cy=25%`、`r=25%`；ellipse 和 line 另提供右侧/底部边界。
+- **预期圆边界：** normalized diagonal 半径 (r=\sqrt{100^2+60^2}/\sqrt2×0.25≈20.6155)，圆心 (25,15)，因此 minY≈-5.6155。
+- **实际：** minX=4.3844718719117（与预期圆半径一致），但整体 minY=0；maxX=90、maxY=54 正确。
+- **已审计：** `nodeGeometryBoundsWithViewport` 在无 budget 时创建带 viewport 宽高的轻量 budget；circle/ellipse bounds 分支从 budget 读取 viewport 宽高并通过 `svgCircleRadius` 解析半径；group/svg 汇总子节点时调用 `addBoundsChecked`。
+- **待确认：** Y 边界是在 circle 自身解析、子节点变换/汇总，还是 root SVG viewport 约束阶段被截断。当前 minX 与 minY 的不对称说明不能简单归因于半径计算整体错误。
+- **下一步：** 以同一输入分别测量 circle 子节点本身与 root SVG 聚合 bounds，确认负 Y 首次消失的层级；同时检查 root viewBox/viewport 的几何 bounds 是否错误地裁剪子元素。修复应保留 root viewport 之外的几何分析边界（若此 API 的既有契约如此），渲染裁剪仍由绘制阶段负责。
+- **测试组织：** 继续在 `engine_viewport_test.go`，不新建测试文件。
+- **验收命令：** `go test -run '^TestViewportPercentageLengthsForCircleEllipseAndLine$' -count=1 -timeout=60s -v .`。
+- **完成度：** 断言契约 100%；百分比半径解析路径 100%；负 Y 丢失层级定位 35%；生产修复 0%；整体 35%。
+- **CI：** 忽略。
