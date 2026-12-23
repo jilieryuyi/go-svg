@@ -6092,3 +6092,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Current unresolved acceptance: run the diagnostic, `TestNestedUseInstancesRecomputeGradientStopsAtNearestHost`, external-gradient definition isolation, nested preserveAspectRatio (meet/slice/none), and href-chain/sibling-instance regressions on this exact HEAD. If the diagnostic passes but render tests fail, inspect per-instance shadow-map selection and final paint lookup rather than changing stop-color resolution again.
 - Status: remote source inspection complete; test syntax correction committed; compile/runtime execution 0% in this session; production behavior and SVG clause acceptance unchanged. No conformance percentage increase. CI ignored.
 - Next action: obtain focused local Go output from synchronized `main`; repair only the first proven failing stage, keep tests in `use_test.go` / `gradient_test.go`, then run the affected package group and the serial full suite.
+
+
+## L2550 — Fix reported black Gradient stops in sibling and nested Use instances (2026-12-23)
+
+- User-reported failures: `TestUseInstancesRecomputeGradientTemplateStopsPerHost/currentColor_is_isolated_per_Use_host`, `.../custom_properties_are_isolated_per_Use_host`, and `TestNestedUseInstancesRecomputeGradientStopsAtNearestHost`; all sampled pixels were opaque black instead of the host-specific red/green/blue.
+- Trace found that the Use branch only constructed its instance-specific shadow Gradient map behind `svgDocumentNeedsGradientResolution(n, budget)`. When that document-wide cached predicate was false, rendering retained the document-level Gradient objects, whose template stops had already been computed outside the Use host style.
+- Production fix: remove the document-wide usage-cache gate in the Use branch and always resolve the referenced subtree through `parseGradientsWithViewportAndFallbackAndIDsAndStyle` using this instance's `useContext`. Merge non-empty shadow results over the document map so local IDs and referenced templates select the per-instance values.
+- Commit: `b49bad92cc783128bea781b51cba4519896fcf64` (engine.go).
+- Tests remain grouped in `use_test.go`; no new test file added. Runtime validation 0% in this session; do not mark the reported regressions fixed until the focused Go tests pass. CI ignored.
+- Next: run sibling currentColor/custom-property cases and nested nearest-host case first; if any still fail, inspect the computed `useContext.currentColor`, generated shadow map IDs/stops, and actual `resolveSVGPaint` lookup before making another production change.
