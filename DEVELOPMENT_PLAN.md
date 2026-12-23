@@ -423,3 +423,15 @@
 - [ ] 执行 following-arc 失败用例及 line/curve continuation 既有回归。
 - [ ] 覆盖 arc 后接 line/curve、多段 arc、零长度 arc 与显式 M 的边界组合。
 - 当前修复已提交；本地测试未执行，验收待定。CI 忽略。
+
+
+### 2026-12-23：修复重合 Marker 的角色绘制覆盖（DEV-387）
+
+- 失败用例：`TestCoincidentStartMidEndMarkersUseSVGPaintOrder`。三个 Marker 位于同一顶点，marker-end 最后绘制，但目标像素仍混合 start/mid/end 颜色。
+- 根因：每个 Marker 独立在全分辨率临时图层中栅格化，边缘覆盖率先被折算成像素 alpha；随后 source-over 连续合成会把前序 Marker 的边缘颜色残留到后绘 Marker 上，丢失了相同子像素覆盖位置的信息。
+- 修复：针对同一 path vertex 的多个 Marker 角色，记录首个 Marker 绘制前的目标像素；后续 Marker 在自身非透明覆盖像素上先恢复该基线，再执行既有 viewport compositor。这样后绘 Marker 覆盖同位置的前序 marker，同时其透明区域不抹除前序内容。
+- [x] 保持 marker-start → marker-mid → marker-end 的规范绘制顺序。
+- [x] 对相同顶点的 Marker 实例保留绘制前基线并执行后绘覆盖。
+- [ ] 执行本失败用例与 marker 角色顺序、透明内容、opacity、clip/overflow 回归。
+- [ ] 检查不同顶点但设备像素重叠、不同 transform、非整数坐标下的覆盖行为。
+- 状态：根因定位 100%；实现 100%；本地 Go 测试 0%；扩展边界验证 0%；整体 50%。测试未运行，不标记验收通过。CI 忽略。
