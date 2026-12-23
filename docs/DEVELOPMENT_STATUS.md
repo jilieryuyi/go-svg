@@ -3169,3 +3169,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 根因已定位：SVG 2 image width/height 走 geometry CSS property 路径，但 `styleProperty` 仍被 SVG 1.1 presentation-attribute whitelist 门禁提前拒绝，导致属性尺寸退化为 intrinsic size。
 - 修复提交：`a98857bd3fe222d294c48a922e22ffb291ba2965`。在门禁中只为适用的 SVG geometry CSS properties 增加例外，保留其他 presentation attributes 的限制。
 - 代码已提交；Go 测试未运行，等待验证垂直/水平对齐、none、slice/meet 及全量回归。
+
+
+## DEV-468 — SVG 2 image geometry CSS properties regression coverage
+
+- 已在既有 `image_element_test.go` 增加公共 Render 回归：SVG 2 的 image `x/y/width/height` inline CSS geometry declarations 必须覆盖 XML 属性；SVG 1.1 中同一组 CSS 声明不得覆盖 XML 几何属性。
+- 测试以像素缓冲区与等价 XML 几何逐像素比较，使用 SVG namespace、嵌入 PNG、明确的 SVG 版本；未新增测试文件。
+- 测试提交：`9adf968f7b3c69f28ad4af4d7aaabe41c03a8acb`；计划提交：`0a17a7517002ca73e758c57353f7fc1727e7a153`。
+- 静态夹具检查完成；当前环境未执行 Go 测试，不宣称通过。GitHub Actions / CI 结果完全忽略。
+- **状态：** 生产修复复核 100%；回归用例编写 100%；静态检查 100%；本地目标测试 0%；相邻回归 0%；本增量约 70%。协议总体覆盖率不因测试已编写而增加。
+- **下一步：** 本地运行 `TestSVG2ImageGeometryCSSPropertiesOverrideXMLAttributes`，再验证 image geometry CSS cascade（presentation/inline/stylesheet/custom properties/invalid computed value）及 SVG 1.1 隔离行为。
