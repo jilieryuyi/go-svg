@@ -112,6 +112,36 @@ func gradientColorFromRGBA(rgba [4]float64) color.NRGBA64 {
 	return color.NRGBA64{R: channel(rgba[0]), G: channel(rgba[1]), B: channel(rgba[2]), A: channel(rgba[3])}
 }
 
+// gradientInterpolatedColorFromRGBA preserves the independently rounded
+// 8-bit channel value when callers convert the 16-bit unassociated sample
+// through color.NRGBAModel. That conversion passes through premultiplied
+// 16-bit RGBA and can otherwise truncate an exact half-channel by one.
+func gradientInterpolatedColorFromRGBA(rgba [4]float64) color.NRGBA64 {
+	result := gradientColorFromRGBA(rgba)
+	alpha := result.A
+	for channel := 0; channel < 3; channel++ {
+		value := [3]uint16{result.R, result.G, result.B}[channel]
+		want := uint8(math.Round(math.Max(0, math.Min(1, rgba[channel])) * 255))
+		converted := color.NRGBAModel.Convert(result).(color.NRGBA)
+		got := [3]uint8{converted.R, converted.G, converted.B}[channel]
+		if got == want { continue }
+		candidate := uint16(want) * 257
+		probe := result
+		switch channel { case 0: probe.R = candidate; case 1: probe.G = candidate; case 2: probe.B = candidate }
+		probe.A = alpha
+		converted = color.NRGBAModel.Convert(probe).(color.NRGBA)
+		probeValue := [3]uint8{converted.R, converted.G, converted.B}[channel]
+		if probeValue == want {
+			switch channel { case 0: result.R = candidate; case 1: result.G = candidate; case 2: result.B = candidate }
+		} else {
+			// Keep the closest representable 16-bit sample rather than
+			// sacrificing precision when the 8-bit target is unreachable.
+			_ = value
+		}
+	}
+	return result
+}
+
 func interpolateGradientStops(a, b gradientStop, t float64, colorSpace string) color.NRGBA64 {
 	left, right := gradientStopRGBA(a), gradientStopRGBA(b)
 	var result [4]float64
@@ -126,7 +156,7 @@ func interpolateGradientStops(a, b gradientStop, t float64, colorSpace string) c
 		}
 	}
 	result[3] = left[3] + (right[3]-left[3])*t
-	return gradientColorFromRGBA(result)
+	return gradientInterpolatedColorFromRGBA(result)
 }
 
 
