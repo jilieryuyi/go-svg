@@ -1025,3 +1025,17 @@
 - [ ] 回归 fractional KUL 的负/正偏移、X/Y 独立步长、非零 bounds 原点、三种 edgeMode 及 preserveAlpha。
 - 状态：根因定位 100%；测试夹具修正 100%；生产代码审查 100%（确认无需改动）；本地执行 0%；相邻回归 0%；整体 60%。当前执行环境无法运行 Go 测试，不标记通过。按用户要求忽略 CI 结果。
 
+
+
+### DEV-438 Fractional kernelUnitLength 与 preserveAlpha 的 edgeMode 组合覆盖（2026-12-23）
+
+- 目标：补齐 feConvolveMatrix 在非整数 kernelUnitLength 采样位置同时启用 preserveAlpha 时，none、duplicate、wrap 三种边界模式的交互验证。
+- 既有覆盖：DEV-429 已修正 fractional KUL 测试锚点，覆盖三种 edgeMode 的普通 alpha 卷积；DEV-437 已覆盖整数采样路径下 preserveAlpha 与 edgeMode 的组合，但两者此前未在同一 fractional 采样场景交叉验证。
+- 修改：扩展 filter_test.go 中既有 TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes，不新增测试文件。新增不同 alpha、相同 straight RGB 的预乘输入，断言 preserveAlpha 卷积结果保持目标像素原始 alpha，并按 edgeMode 正确处理 fractional 边界采样。
+- 预期：none 对越界透明样本进行双线性混合；duplicate 复制边缘样本；wrap 从另一侧取样。三者都应保留目标像素 alpha=128，预期预乘红色分别为 25、50、50。
+- [x] 审查 convolveSampleRGBA 的双线性采样及 preserveAlpha 反预乘路径。
+- [x] 审查 writeConvolvePixel 的目标 alpha 保留与重新预乘行为。
+- [x] 在既有 filter_test.go 测试中补充 fractional KUL + preserveAlpha 断言。
+- [ ] 在本地执行原始目标测试及相邻 ConvolveMatrix 回归。
+- [ ] 扩展检查 X/Y 独立 kernelUnitLength、非零 bounds 原点与 preserveAlpha 的组合边界。
+- 状态：实现/测试代码已提交；静态推导与代码路径审查 100%；本地执行 0%；相邻回归 0%；整体 65%。当前环境未执行 Go 测试，不标记通过。CI 按用户要求忽略。
