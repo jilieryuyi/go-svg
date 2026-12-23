@@ -17710,3 +17710,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - **验证状态：** 用户已在当前修正后分别运行并确认两个定向测试通过：`go test . -run '^TestBackgroundCapturePublishesRotatedPatternInNestedViewBox
  -count=1 -v` 与 `go test . -run '^TestBackgroundImageReadsRotatedPatternInNestedViewBox
  -count=1 -v`。DEV-307 的两条 Background 回归验证完成；这是测试 fixture 语义校正，不增加 SVG 协议覆盖率。未运行全量测试；CI 结果忽略。
+
+## DEV-308 — Sheared Pattern backdrop test sample correction（2026-12-23）
+
+- Corrected the positive pixel sample in `TestBackgroundCapturePublishesShearedPatternInNestedViewBox` from `(0,0)` to `(1,0)`. The former lies on the transformed Pattern mark's antialiased edge and therefore has partial coverage; the latter is an interior sample.
+- User-confirmed focused test result: PASS. No production renderer change and no SVG protocol clause/coverage percentage is accepted on this basis; this is test sampling geometry only.
+
