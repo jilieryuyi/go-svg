@@ -17716,3 +17716,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Corrected the positive pixel sample in `TestBackgroundCapturePublishesShearedPatternInNestedViewBox` from `(0,0)` to `(1,0)`. The former lies on the transformed Pattern mark's antialiased edge and therefore has partial coverage; the latter is an interior sample.
 - User-confirmed focused test result: PASS. No production renderer change and no SVG protocol clause/coverage percentage is accepted on this basis; this is test sampling geometry only.
 
+
+
+## DEV-327 — BackgroundAlpha non-zero device-space snapshot (2026-12-23)
+
+- Corrected the eager no-`filterRes` BackgroundAlpha materialization to use a direct alpha-channel snapshot over the invocation's device-space bounds. Explicit filterRes continues to use the shared raster resampler.
+- Existing grouped regression: `TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds`. It verifies alpha-only semantics at a non-zero origin, three nonzero alpha levels, transparent pixels, backdrop immutability, and allocation/scope cleanup.
+- Commit: `f4008436bd887cf3e55504b72c5b4734912df94e`.
+- Runtime test confirmation is pending. This is not yet counted as an accepted SVG clause or a protocol coverage percentage increase; CI ignored.
