@@ -5428,3 +5428,11 @@ CI is fully ignored and is not a validation gate.
 - [x] 同时修正 `TestGeometryAnonymousLayerRollbackIdentityAndInvalidVar` 的匿名层 `x: 10/20` CSS 声明为 `10px/20px`，期望改为 `20px`，避免相邻回归用例继续使用无效夹具。
 - [ ] 运行 escaped identity、大小写敏感、匿名嵌套层和 revert-layer 回归测试。
 - **验证：** 已提交测试夹具；生产级联实现未修改；本环境未执行 Go 测试。
+
+
+#### DEV-545 CSS Cascade Layer malformed-name/recovery 用例修正 (2026-12-24)
+
+- [x] 核对 `TestGeometryCascadeLayerMalformedNamesAndRecovery`：四个分支中的 CSS 几何长度（20、10、99、44、55）均为非零无单位 CSS 数值，违反 CSS length 语法，因此声明被正确丢弃并暴露 XML presentation attribute 值。
+- [x] 将该测试中的 CSS `x` 值全部改为带 `px` 的合法长度，并同步四个 computed-value 期望值。
+- [ ] 运行 malformed layer list、预声明嵌套顺序、畸形 block 恢复、无效层名恢复回归。
+- **验证：** 仅修正测试输入；未改生产解析器；本环境未执行 Go 测试。
