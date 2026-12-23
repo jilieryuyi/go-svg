@@ -7627,16 +7627,16 @@ case "path-length":
    // Revert at the inline author origin exposes no modeled lower origin.
    return "",false
   case "revert-layer":
-   // revert-layer on an element-attached declaration removes the
-    // element-attached declaration stream, not stylesheet declarations.
-    // Re-run the stylesheet cascade unchanged, including its unlayered layer.
-    layered,ok,_,_,_,_,_,_:=stylesheetProperty(n,key)
+   // Inline declarations belong to the unlayered author cascade bucket.
+   // Rolling back that layer must also discard unlayered stylesheet rules;
+   // otherwise a normal unlayered rule incorrectly masks the preceding
+   // named layer. Keep named layers eligible and preserve presentation
+   // attributes as the lower-priority fallback when no layer remains.
+   layered,ok,_,_,_,_,_,_:=stylesheetPropertyExcludingLayers(n,key,map[string]bool{"":true})
    if ok {
     if strings.EqualFold(strings.TrimSpace(layered),"revert") { return "",false }
     return resolveCSSWideInheritance(layered,true)
    }
-   // With no remaining author stylesheet declaration, presentation hints
-   // remain the lower-priority fallback.
    return value,found
   default:
    return resolveCSSWideInheritance(inlineValue,true)
