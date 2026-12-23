@@ -1,3 +1,10 @@
+## L2569 — CRLF boundary in escaped namespace prefixes (2026-12-23)
+
+- Static review found the reverse scan needed to treat CRLF as one CSS hexadecimal-escape terminator. It now moves from LF to CR before scanning the preceding hex digits.
+- Commit: `c57561ddef5fa7797b2d8d7115c71e36ef24a7b8`.
+- The original failing case uses a single space terminator; CRLF handling is a defensive boundary correction.
+- **Status:** committed; runtime verification pending. No test pass claimed. CI ignored.
+
 ## L2568 — CSS namespace prefix hexadecimal escapes (2026-12-23)
 
 - Fixed the backward namespace-prefix scan: whitespace consumed as the terminator of a hexadecimal CSS identifier escape is part of that identifier token.
