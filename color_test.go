@@ -110,8 +110,8 @@ func TestParseCSSColorFunctionSRGB(t *testing.T) {
   {"Adobe RGB mixed color","color(a98-rgb 0.5 0.25 0.75)",color.NRGBA{R:146,G:62,B:196,A:255}},
   {"Adobe RGB neutral gray","color(a98-rgb 0.5 0.5 0.5)",color.NRGBA{R:129,G:129,B:129,A:255}},
   {"Rec.2020 red primary","color(rec2020 1 0 0)",color.NRGBA{R:255,A:255}},
-  {"Rec.2020 mixed color","color(rec2020 0.5 0.25 0.75)",color.NRGBA{R:158,G:64,B:206,A:255}},
-  {"Rec.2020 neutral gray","color(rec2020 0.5 0.5 0.5)",color.NRGBA{R:139,G:139,B:139,A:255}},
+  {"Rec.2020 mixed color","color(rec2020 0.5 0.25 0.75)",color.NRGBA{R:139,G:30,B:196,A:255}},
+  {"Rec.2020 neutral gray","color(rec2020 0.5 0.5 0.5)",color.NRGBA{R:120,G:120,B:120,A:255}},
  }
  for _,tt:=range tests { t.Run(tt.name,func(t *testing.T){
   got:=parseColor(tt.input);if got==nil {t.Fatalf("parseColor(%q) returned nil",tt.input)}
@@ -142,7 +142,7 @@ func TestCSSColor4WideGamutChromaticMatrixReferenceVectors(t *testing.T) {
 		want        []byte
 	}{
 		{"a98-rgb", "color(a98-rgb 0.5 0.4 0.3)", []byte{137, 102, 74, 255}},
-		{"rec2020", "color(rec2020 0.5 0.4 0.3)", []byte{154, 112, 87, 255}},
+		{"rec2020", "color(rec2020 0.5 0.4 0.3)", []byte{136, 90, 62, 255}},
 		{"prophoto-rgb", "color(prophoto-rgb 0.5 0.4 0.3)", []byte{171, 115, 90, 255}},
 	}
 	for _, tc := range cases {
@@ -202,12 +202,14 @@ func TestCSSColor4A98Rec2020ProPhotoNeutralReferenceValues(t *testing.T) {
 }
 
 func TestCSSColor4WideGamutTransferFunctionLinearToes(t *testing.T) {
+	// ProPhoto RGB retains its linear toe; CSS Color 4's current Rec.2020
+	// definition uses the BT.1886 gamma-2.4 display transfer function.
 	cases := []struct {
 		name, value string
 		want        []byte
 	}{
 		{"prophoto linear toe", "color(prophoto-rgb 0.01 0.01 0.01)", []byte{2, 2, 2, 255}},
-		{"rec2020 linear toe", "color(rec2020 0.04 0.04 0.04)", []byte{24, 24, 24, 255}},
+		{"rec2020 gamma 2.4", "color(rec2020 0.04 0.04 0.04)", []byte{1, 1, 1, 255}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
