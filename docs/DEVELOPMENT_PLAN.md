@@ -3475,3 +3475,15 @@ CI is fully ignored and is not a validation gate.
 - **代码决策：** 本轮不修改生产矩阵、不改变像素断言、不增加新测试文件。静态审计只能确定坐标职责和诊断边界，无法确定哪一个实际矩阵值偏离；当前环境没有本地 Go checkout，不能运行定向测试或编译，因此不提交未经验证的代码猜测。
 - **下一步执行顺序：** 先运行 Stroke 与 Nested Fill 两个独立定向测试；若失败，在 `contextualTile` 的 tile build 回调中记录（仅用于诊断）`transform`、`paintUserTransform`、`paintUserSampleTransform`，并在 `fillShape` / `affineStrokePaintPolygon` 采样入口抽取首个样本的 tile 坐标与映射后设备坐标；再运行 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 并保留全部 stage bounds。定位首个偏离后只修公共根因，并在现有 `use_test.go` 模块内追加回归子用例。
 - **状态：** 双坐标职责静态审计完成；三个像素回归仍未解决；生产代码修改 0；Go 编译/定向测试未执行；SVG 协议 100% 覆盖目标持续推进。CI 按用户要求忽略。
+
+
+### DEV-289：contextual objectBoundingBox Pattern tile 栅格密度修正（2026-12-23）
+
+- **分支：** `main`；代码提交 `840d74c`。
+- **触发用例：** `TestUseContextFillPatternObjectBBoxTileUserSpaceContent`。其 Pattern tile 单位为 objectBoundingBox，content 单位为 userSpaceOnUse，目标几何为 8×4，tile 为 50%×100%。
+- **根因（源码级）：** contextual Pattern 建图沿用固定的 `scaleX/scaleY=4 px/Pattern-unit`。但 objectBoundingBox 的一个 Pattern 单位分别对应目标 bbox 的 user-space 宽/高；直接用固定 scale 会把 0.5×1 的归一化 tile 仅栅格化成 2×4 像素，user-space 内容中的 1×4 矩形被压缩到不足一个输出像素，导致整块透明。
+- **修正：** contextual tile 对 objectBoundingBox 单位按目标 bbox 宽高换算栅格密度；同一有效 scale 同步用于 cache key、tile allocation、content geometry transform、content user transform、tile-pixel 反变换以及最终 sample pixel lookup。通过局部 Pattern 副本应用有效 scale，不修改共享定义对象的基础 scale。
+- **边界：** 该修正针对 objectBoundingBox tile 的 contextual raster density，不声称解决 userSpaceOnUse nested Use 的周期相位或 Affine Filter/Mask/ClipPath parity。没有更改测试断言，也没有新增测试文件；既有 `use_test.go` 用例保留端到端覆盖。
+- **验证：** GitHub 提交 diff 和 main 源码已复核；当前执行环境无本地 Go 工作副本，未能运行定向 Go 测试或全量测试，因此此修正的运行时效果仍待用户环境验证。CI 按要求忽略。
+- **后续：** 先定向运行该 objectBoundingBox 用例；若通过，再单独追踪 `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 的 context user-space CTM 与 sample phase；Affine 用例按现有 isolation 测试的 effect 组合及 bounds 逐层定位。
+- **状态：** 源码修正已提交；运行时验证待完成；另外两个回归仍开放。
