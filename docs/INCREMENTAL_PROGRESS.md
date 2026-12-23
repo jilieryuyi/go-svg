@@ -7744,3 +7744,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [x] Separate partial-edge and fully exterior assertions.
 - [ ] Run the focused test and reversed clip-unit / ellipse intersection regressions.
 - Validation not run in this environment; no pass claimed. CI ignored.
+
+
+## L2597 — Add pixel diagnostics for nested ellipse clip mismatch (2026-12-23)
+- The failing fixture intersects an outer userSpaceOnUse ellipse (center 3,3; radii 2.5,2.5) with an inner objectBoundingBox ellipse. Assuming the 6×6 target bbox, the inner ellipse maps to center 3,3 and radii 2,2, fully contained by the outer ellipse; the intersection should equal the single radius-2 ellipse reference.
+- Kept the full-image equality assertion strict. On mismatch, the existing test now reports up to the first 12 differing pixel coordinates and both NRGBA values, enabling diagnosis of bbox/clip matrix mapping versus mask compositing without weakening the test.
+- [x] Review both fixture geometries and expected bbox mapping.
+- [x] Add bounded pixel-level mismatch diagnostics in the existing test file.
+- [ ] Run focused test to capture mismatch coordinates and values.
+- [ ] Locate and fix production bbox/clip transform or mask composition path; run reversed-unit and offset-ellipse regressions.
+- No production code changed. Test execution unavailable in this environment; no pass claimed. CI ignored.
