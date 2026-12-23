@@ -1163,7 +1163,7 @@ func TestDrawSVGImageZeroDimensionsSkipImageDecoding(t *testing.T) {
 		t.Run(dimensions.name, func(t *testing.T) {
 			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 			budget := &temporarySurfaceBudget{}
-			n := &svgNode{attrs: map[string]string{
+			n := &svgNode{name: "image", attrs: map[string]string{
 				"href": "not-a-valid-data-uri",
 				"width": dimensions.width,
 				"height": dimensions.height,
