@@ -829,3 +829,22 @@
 - [ ] 本地执行目标 Bounds/CTM 测试。
 - [ ] 回归同文件内其他手工构造 contextual Pattern 的默认变换初始化。
 - 状态：根因定位 100%；fixture 修复 100%；本地执行 0%；回归 0%；整体 55%。未声称测试通过。CI 结果忽略。
+
+
+### DEV-415 修复嵌套 contextual Pattern 的用户空间目标边界（2026-12-23）
+
+- 失败：`TestContextualPatternContentCanUseNestedContextualPattern` 的内层 Pattern 在预期位置采样为全透明。
+- 根因：外层 Pattern 使用 `patternContentUnits="objectBoundingBox"` 时，子几何在归一化坐标中栅格化；嵌套 `userSpaceOnUse` paint server 却需要引用该子几何映射回实际用户空间后的 object bounds。原实现分离了采样点和 user-space CTM，却仍把归一化的局部 bounds 传给内层 Pattern，导致内层 objectBoundingBox 内容被额外缩小。
+- 修复：
+  - 在 `svgStyle` 增加独立的 `paintUserBoundsTransform`，不混淆几何栅格 CTM、paint-server CTM 和采样点变换。
+  - 外层 Pattern 内容使用 objectBoundingBox 且没有 viewBox 时，将目标 bounds 映射为 `target * objectBox`；有 viewBox 时沿用已建立的内容用户空间映射。
+  - 在 fill 和 stroke 的 userSpaceOnUse paint 采样中，使用映射后的 bounds；objectBoundingBox paint 仍使用原始几何 bounds。
+  - 增加有限性检查，避免非有限变换污染缓存上下文。
+- 代码提交：`cf722b9`（style/bounds transform）、`d5692a6`（Pattern 上下文赋值）、`7a80efe`（fill/stroke 采样应用）。
+- 测试仍复用 `pattern_test.go` 中的既有嵌套 Pattern 用例，没有新增测试文件。
+- [x] 确认嵌套 paint server 的目标 bounds 与采样坐标属于不同坐标上下文。
+- [x] 分离 bounds transform，保留既有几何栅格和 paint sample 变换。
+- [x] 将映射 bounds 应用于 fill/stroke 的 userSpaceOnUse paint。
+- [ ] 本地执行嵌套 Pattern 目标测试。
+- [ ] 回归 objectBoundingBox paint、viewBox Pattern、嵌套 stroke paint。
+- 状态：根因定位 100%；实现 100%；本地执行 0%；回归 0%；整体 65%。未声称测试通过。CI 结果忽略。
