@@ -5419,3 +5419,12 @@ CI is fully ignored and is not a validation gate.
 - [x] 将该局部变量明确命名为 sampleFrame，并统一用于 fallback、pattern 采样和 paint server 采样，避免旧版本/局部改动中边界变量引用不一致。
 - [ ] 用户同步此提交后重新执行 GaussianBlur 定向测试，确认编译错误是否消失；若仍报错，需对照本地实际 paint.go 第 72–100 行。
 - **验证：** 已提交源文件；本环境无 Go 编译执行能力，未宣称编译或测试通过。
+
+
+#### DEV-544 CSS Geometry Cascade Layer 用例使用有效长度单位 (2026-12-24)
+
+- [x] 分析 Geometry Cascade Layer 失败：样式表中的 `x: 15`、`x: 31`、`x: 51` 等非零无单位 CSS 长度违反 CSS length 语法，被声明解析阶段正确丢弃，因此最终回退到 XML presentation attribute（`x=1/2/3`）。
+- [x] 修正 `TestGeometryCascadeLayerEscapedIdentityAndCaseSensitivity` 中所有数值 CSS 几何长度，统一添加 `px`，并同步期望值。
+- [x] 同时修正 `TestGeometryAnonymousLayerRollbackIdentityAndInvalidVar` 的匿名层 `x: 10/20` CSS 声明为 `10px/20px`，期望改为 `20px`，避免相邻回归用例继续使用无效夹具。
+- [ ] 运行 escaped identity、大小写敏感、匿名嵌套层和 revert-layer 回归测试。
+- **验证：** 已提交测试夹具；生产级联实现未修改；本环境未执行 Go 测试。
