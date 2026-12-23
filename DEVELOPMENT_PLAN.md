@@ -87,3 +87,14 @@
 - 代码提交：`523de43260a2fa544bc145f3808b0dcb7acdd5b0`。
 - 测试组织：复用 `color_test.go` 中已有平衡规则块测试，没有新增测试文件。
 - 状态：未运行 Go 测试；需验证 @media 内部声明不应用、块后顶层规则仍生效，并检查 @layer/@namespace 等已支持 at-rule 不受影响。
+
+
+### 2026-12-23（续）：选择器列表按实际匹配成员计算 Specificity
+
+- 失败用例：TestCSSStylesheetSelectorTokenizationAndMalformedStringRecovery 的 escaped comma / quoted comma 子用例。
+- 根因：规则解析时将一个逗号分隔的 selector list 拆成多个独立规则。CSS 的 selector list 应共享同一组声明；对某个元素，规则 specificity 应取该列表中实际匹配该元素的最高 specificity。独立规则会让同一元素同时匹配 ID 选择器和属性选择器时丢失 ID specificity，进而错误地被后续 class 规则覆盖。
+- 修改：引入 `cssSelectorMatch` 保存一个规则的 selector list；新增 `matchCSSStyleRule`，运行时检查所有列表成员，只返回当前元素实际匹配成员中的最高 specificity。级联候选和 stylesheet winning-layer 计算统一使用该结果；每个 selector list 现在只生成一个共享声明规则。
+- 保持逗号切分、CSS 转义及属性值引号处理逻辑不变；没有修改 malformed-string recovery 分支。
+- 代码提交：`ce2528bf2fb34443a3c8f458d10d6c3830fcd621`。
+- 测试组织：复用 `engine_viewport_test.go` 现有测试，没有新增测试文件。
+- 状态：未运行 Go 测试；需验证列表中不同成员分别匹配、多个成员同时匹配时 specificity 取最高值，以及 @layer、!important、revert 等级联路径回归。
