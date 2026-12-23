@@ -2291,3 +2291,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
  -count=1 -timeout=60s -v`.
 - **Next:** After this focused check, continue with `TestNestedUseContextStrokePatternTracksRotatedInstance` and independently investigate `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`.
 - **CI:** Ignore all CI results.
+
+
+## DEV-333 — User-space Pattern percentage positions with non-zero viewBox origin
+
+- **Failure:** `TestUserSpacePatternPercentagesRenderAgainstRootViewBox` expected the tile content at viewport-relative user coordinate (12,22), but received transparent output.
+- **Diagnosis:** Dynamic Pattern sampling resolved percentage `x/y` against viewport extents but did not add `viewportOriginX/Y`. This differed from ordinary SVG geometry's `svgViewportCoordinate` behavior.
+- **Change:** Add the active viewport origin only for percentage `x/y` when `patternUnits="userSpaceOnUse"`; leave absolute coordinates and percentage tile dimensions unchanged.
+- **Files:** `pattern.go`, `docs/DEVELOPMENT_PLAN.md`, `docs/DEVELOPMENT_STATUS.md`.
+- **Validation command:** `go test . -run '^TestUserSpacePatternPercentagesRenderAgainstRootViewBox$' -count=1 -timeout=60s -v`.
+- **Runtime status:** Pending user execution; no Go test was run in this environment. Do not mark PASS until the user supplies successful output.
+- **CI:** Ignored completely.
