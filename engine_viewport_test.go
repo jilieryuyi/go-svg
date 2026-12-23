@@ -2017,11 +2017,13 @@ func TestGeometryRevertLayerAcrossElementFamilies(t *testing.T) {
 				line { x1: 14px }
 			}
 			rect, image, line { x: 31px; x1: 34px }
+            rect#importantRollback { x: 32px }
 		</style>
 		<rect id="shape" x="1" style="x: revert-layer"/>
 		<image id="image" x="2" width="5" height="5" href="data:image/png;base64," style="x: revert-layer"/>
 		<use id="use" x="3" href="#target" style="x: revert-layer"/>
 		<line id="line" x1="4" y1="0" x2="5" y2="0" style="x1: revert-layer"/>
+        <rect id="importantRollback" x="1" style="x: revert-layer !important" width="1" height="1"/>
 		<rect id="target" width="1" height="1"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
@@ -2042,6 +2044,7 @@ func TestGeometryRevertLayerAcrossElementFamilies(t *testing.T) {
 		{"image", "x", "12px"},
 		{"use", "x", "3"},
 		{"line", "x1", "14px"},
+        {"importantRollback", "x", "32px"},
 	} {
 		t.Run(tt.id, func(t *testing.T) {
 			node := findByID(tt.id)
