@@ -1705,11 +1705,11 @@ func TestUseContextStrokePatternInstancesKeepIndependentBounds(t *testing.T) {
 				x="0" y="0" width="2" height="4">
 				<rect width="0.5" height="1" fill="blue"/>
 			</pattern>
-			<g id="shape"><rect x="0" y="1" width="8" height="2" fill="none" stroke="context-stroke" stroke-width="2"/></g>
+			<g id="shape"><rect x="0" y="1" width="6" height="2" fill="none" stroke="context-stroke" stroke-width="2"/></g>
 			<g id="small-shape"><rect x="0" y="1" width="4" height="2" fill="none" stroke="context-stroke" stroke-width="2"/></g>
 		</defs>
 		<use href="#shape" x="0" stroke="url(#paint)"/>
-		<use href="#small-shape" x="10" stroke="url(#paint)"/>
+		<use href="#small-shape" x="12" stroke="url(#paint)"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 20, Height: 7})
 	if err != nil {
@@ -1719,7 +1719,7 @@ func TestUseContextStrokePatternInstancesKeepIndependentBounds(t *testing.T) {
 		name string
 		minX int
 		maxX int
-	}{{"first instance", 0, 8}, {"second instance", 10, 14}} {
+	}{{"first instance", 0, 6}, {"second instance", 12, 16}} {
 		blue := 0
 		for y := 0; y < img.Bounds().Dy(); y++ {
 			for x := region.minX; x < region.maxX; x++ {
