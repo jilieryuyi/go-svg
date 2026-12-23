@@ -82,9 +82,9 @@ func (p contextualSVGPaint) colorAt(x, y float64, _ floatBounds, _ matrix) color
 		}
 	}
 	if pattern, ok := p.paint.(patternSVGPaint); ok && pattern.pattern != nil {
-		return pattern.pattern.sampleWithContext(x, y, p.bounds, transform, &p.contextStyle)
+		return pattern.pattern.sampleWithContext(x, y, bounds, transform, &p.contextStyle)
 	}
-	return p.paint.colorAt(x, y, p.bounds, transform)
+	return p.paint.colorAt(x, y, bounds, transform)
 }
 
 // svgPaintUsesUserSpace reports whether a paint server consumes the current
@@ -130,7 +130,8 @@ func resolveSVGPaint(style svgStyle, gradients map[string]*svgGradient, patterns
 	if paint == nil && style.fill != nil {
 		paint = solidSVGPaint{color: style.fill}
 	}
-	if paint != nil && style.fillPaintContext && style.fillPaintBounds.usable() && style.fillPaintTransform.finite() && style.fillPaintUserTransform.finite() {
+	if paint != nil && style.fillPaintContext && style.fillPaintTransform.finite() && style.fillPaintUserTransform.finite() &&
+		(style.fillPaintBounds.usable() || svgPaintUsesUserSpace(paint)) {
 		return contextualSVGPaint{paint: paint, bounds: style.fillPaintBounds, transform: style.fillPaintTransform, userSpaceTransform: style.fillPaintUserTransform, contextStyle: style}
 	}
 	return paint
