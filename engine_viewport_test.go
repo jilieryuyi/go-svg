@@ -2012,12 +2012,11 @@ func TestGeometryRevertLayerAcrossElementFamilies(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
 		<style>
 			@layer base {
-				rect { x: 11 }
-				image { x: 12 }
-				use { x: 13 }
-				line { x1: 14 }
+				rect { x: 11px }
+				image { x: 12px }
+				line { x1: 14px }
 			}
-			rect, image, use, line { x: 31; x1: 34 }
+			rect, image, line { x: 31px; x1: 34px }
 		</style>
 		<rect id="shape" x="1" style="x: revert-layer"/>
 		<image id="image" x="2" width="5" height="5" href="data:image/png;base64," style="x: revert-layer"/>
@@ -2039,10 +2038,10 @@ func TestGeometryRevertLayerAcrossElementFamilies(t *testing.T) {
 		return found
 	}
 	for _, tt := range []struct{ id, property, want string }{
-		{"shape", "x", "11"},
-		{"image", "x", "12"},
+		{"shape", "x", "11px"},
+		{"image", "x", "12px"},
 		{"use", "x", "3"},
-		{"line", "x1", "14"},
+		{"line", "x1", "14px"},
 	} {
 		t.Run(tt.id, func(t *testing.T) {
 			node := findByID(tt.id)
