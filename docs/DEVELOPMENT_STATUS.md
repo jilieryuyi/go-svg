@@ -2000,3 +2000,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The DEV-300 objectBoundingBox percentage parser fix is present, but the mixed-unit contextual Pattern test remains transparent. Root cause must now be traced downstream in contextual tile geometry, tile rasterization, or sample coordinates; do not repeat the parser-only diagnosis.
 - Nested Use + PatternTransform still has a displaced repeat period (missing red stripe at x=10/11 and red where a gap is expected at x=3). Matrix-order changes remain unproven; no blind patch.
 - No production change in this update. A runnable Go workspace and focused diagnostics are required. Tests not run; no pass or coverage increase claimed. CI ignored.
+
+
+## DEV-302 — Rotated Context Stroke coverage fixture
+
+- Confirmed the rotated fixture's `<use transform="translate(8 1) rotate(90)">` places the vertical stroke centerline at x=8. With stroke-width 1, sampled column x=7 is only half covered, explaining alpha `0x80` as geometric antialias coverage rather than a Pattern alpha defect.
+- Adjusted only `TestNestedUseContextStrokePatternTracksRotatedInstance` to stroke-width 2 so x=7 is fully covered; retained stripe/gap assertions and strict alpha threshold. No production rasterizer change.
+- ObjectBoundingBox tile/userSpace content remains transparent after DEV-300; Nested Use + PatternTransform repeat alignment remains unresolved. `renderNodeContent` already accumulates the current node's local transform into `paintUserTransform`, so a missing-use-transform theory is not established.
+- Next diagnostics: capture context bounds/frame, paint user transform, Pattern local/base/inverse transforms, tile raster transform, and final sampled pixel coordinates. No Go tests run in this session; no pass or coverage increase claimed. CI ignored.
