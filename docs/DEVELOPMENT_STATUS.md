@@ -3476,3 +3476,16 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **验证：** 尚未执行本地 Go 测试；focused test 和相邻 x-height 回归待运行。CI 忽略。
 - **状态：** 根因分析 100%；测试夹具修正 100%；本地验证 0%。
 - **下一步：** 运行目标测试及 selected-font x-height 相关回归，确认 4ex 按 12.4 解析。
+
+
+
+## DEV-515 — 隔离 foreign namespace style 测试中的空白文本节点（2026-12-24）
+
+- **失败用例：** `TestForeignObjectIgnoresForeignNamespaceStyleAttributes`。
+- **现象：** XHTML div 的布局 children 有 3 项，而测试要求只有一个 span。
+- **根因：** 多行 XML 测试字符串在 span 前后包含缩进换行；解析器按 XML 内容模型保留这些空白文本节点，`buildForeignLayoutTree` 也正确保留了文本顺序。该测试的目标是验证带外部命名空间的 `style/class/id` 不污染 XHTML 样式，而不是验证空白折叠。
+- **修正：** 将该用例的 XHTML 子树改为紧凑 XML，移除 span 两侧无关的缩进文本节点；保留外部命名空间属性和所有样式隔离断言。生产布局逻辑未修改。
+- **代码提交：** `51fed73e2081773890873a0b3a1ab1fc8ddf2dda`。
+- **验证：** 尚未执行本地 Go 测试；目标用例及 foreignObject 样式回归待运行。CI 忽略。
+- **状态：** 根因分析 100%；测试夹具修正 100%；本地验证 0%。
+- **下一步：** 运行目标测试，并回归 XHTML 空白文本、inline formatting 与 foreign namespace 属性隔离用例。
