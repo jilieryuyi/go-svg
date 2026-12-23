@@ -3752,3 +3752,13 @@ CI is fully ignored and is not a validation gate.
 - **修复：** 对未显式声明 primitive subregion 的 feOffset，将输入 float bounds 按 primitiveUnits 变换后的 dx/dy 平移，再按既有 filter region / viewport 规则裁剪；显式 x/y/width/height 的 subregion 行为不变。只修改现有 `filter.go`，不新增测试文件。
 - **状态：** 生产代码已提交 `575303e5ef8106e350111cee8ab6a2332778293a`；尚未由用户运行验证。不得标记为测试通过。
 - **下一步：** 用户只需运行 `TestSVGFilterOffsetPreservesFractionalTranslation` 定向测试；通过后再处理下一个失败用例。CI 完全忽略。
+
+## DEV-314 — Nested Background cleanup regression fixture uses a real render failure
+
+- **触发问题：** `TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfaces` no longer receives an error from a child rectangle with `width="-1"`.
+- **Protocol reason:** SVG rectangle negative width/height are non-rendering geometry (the used value behaves as zero); treating this as a fatal document render error would regress the renderer's current geometry behavior.
+- **Plan:** Keep production geometry semantics unchanged. Replace the obsolete negative-rectangle fault injection with a malformed child transform. The child is traversed under a nested `enable-background:new` frame, so the test continues to exercise temporary child-surface allocation, error unwinding, parent-frame restoration, and budget release.
+- **Test organization:** Update the existing Background test in `background_test.go`; do not create another test file.
+- **Status:** Fixture and assertion updated on `main` in commit `fa17718c4e3acf1a124cdf901a3f20066292c368`. Focused test execution is pending; do not mark PASS until the user confirms it.
+- **Acceptance:** `go test . -run '^TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfaces$' -count=1 -timeout=60s -v`.
+- **CI:** Ignore all CI results; use only the focused local test result supplied by the user.
