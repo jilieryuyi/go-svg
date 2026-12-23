@@ -1359,8 +1359,12 @@ func appendCSSURLEscape(raw string, index *int, dst *strings.Builder) bool {
 			}
 		}
 		r := rune(code)
+		// Invalid Unicode scalar values are not usable fragment characters.
+		// Replacing them with U+FFFD would alias an authored ID that literally
+		// contains the replacement character, turning malformed CSS into a
+		// successful local resource reference.
 		if r == 0 || r > utf8.MaxRune || r >= 0xD800 && r <= 0xDFFF {
-			r = utf8.RuneError
+			return false
 		}
 		dst.WriteRune(r)
 		*index = i
