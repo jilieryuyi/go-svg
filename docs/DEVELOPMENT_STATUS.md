@@ -1904,3 +1904,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Affine parity output lacks the isolation test's per-stage bounds, so the first divergence among symbol viewport, Filter region, Mask region, and ClipPath CTM remains unknown.
 - No production changes, assertion changes, or new test files. No runnable Go checkout is available, so no tests were executed. CI ignored as requested.
 - **Status:** DEV-289 runtime verification pending; Nested Fill and Affine remain open; SVG protocol coverage work continues.
+
+
+## DEV-291 — 2026-12-23: Recheck the 2,135-failure report
+- Current GitHub `main` HEAD is `d4e03101c05911235b7b7cfaf42152a6eaa2a188`; its history includes production commit `840d74ce63912e78318dafa190a061f97b75c4d5`. The user still reports 2,135 failures and the same three representative tests.
+- Rechecked the mixed-unit objectBoundingBox tile math for an 8×4 target and 50%×100% tile: contextual raster scale becomes 32×16, tile allocation 16×16, and child geometry maps at 4 px/user-unit. Static formulas appear internally consistent, but the reported transparent output means runtime tile pixels and sample indices must be observed before another production edit. Do not treat the scale adjustment as proven.
+- Nested Use Pattern failure has both missing stripe pixels and unexpected gap pixels. The path includes contextual device-coordinate sampling, captured Use context transforms, Pattern inverse mapping, and periodic modulo. Required runtime values: each Use CTM, `contextFillUserTransform`, tile bounds, and `lx/ly/tx/ty/px/py`.
+- Existing `TestNonCommutingAffineUseIsolatesNestedSVGEffects` already contains viewport variants, effect combinations, and stage-bound diagnostics. The submitted failure excerpt omits those logs; no additional test file is needed.
+- No speculative production patch, assertion change, or new test file was committed. This environment has no Go checkout and no network access, so tests could not be run. CI remains ignored.
+- **Status:** DEV-289 is present on main but runtime outcome remains unproven; Nested Use Pattern phase and Affine parity remain open. Next diagnostic input needed: executing checkout HEAD and full targeted-test output, including isolation-stage bounds and Pattern tile/sample coordinates.
