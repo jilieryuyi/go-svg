@@ -8682,14 +8682,14 @@ func TestDrawSVGImageAlignmentGridNestedOffsetEllipseClipIntersection(t *testing
 	}{
 		{[2]int{5, 4}, 4}, // common interior
 		{[2]int{3, 4}, 3}, // left overlap
-		{[2]int{8, 4}, 5}, // right overlap
+		{[2]int{7, 4}, 5}, // right overlap, away from the antialiased outer edge
 	} {
 		got := color.NRGBAModel.Convert(rendered.At(sample.point[0], sample.point[1])).(color.NRGBA)
 		if cell := classifyAlignmentGridCell(got); cell != sample.cell {
 			t.Errorf("nested offset ellipse overlap at %v = %#v (cell %d), want cell %d", sample.point, got, cell, sample.cell)
 		}
 	}
-	for _, point := range [][2]int{{2, 4}, {9, 4}, {5, 1}, {5, 6}} {
+	for _, point := range [][2]int{{1, 4}, {10, 4}, {5, 1}, {5, 6}} {
 		got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("nested offset ellipse excluded point %v = %#v, want transparent", point, got)
