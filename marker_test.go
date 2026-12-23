@@ -3105,9 +3105,9 @@ func TestCurveFamilyTransitionsMatchExplicitSmoothMarkerTangents(t *testing.T) {
 		return append([]byte(nil), img.Pix...)
 	}
 	tests := []struct { name, shorthand, explicit string }{
-		{name:"cubic to quadratic to T", shorthand:"M4 8 C12 32 20 32 28 16 Q36 0 44 16 T60 16", explicit:"M4 8 C12 32 20 32 28 16 Q36 0 44 16 Q44 32 60 16"},
-		{name:"quadratic to cubic to S", shorthand:"M4 40 Q12 8 20 24 C28 40 36 40 44 24 S60 8 68 24", explicit:"M4 40 Q12 8 20 24 C28 40 36 40 44 24 C44 24 60 8 68 24"},
-		{name:"arc to quadratic to T", shorthand:"M4 8 A12 8 0 0 1 28 16 Q36 32 44 16 T60 16", explicit:"M4 8 A12 8 0 0 1 28 16 Q36 32 44 16 Q44 0 60 16"},
+		{name:"cubic to quadratic to T", shorthand:"M4 8 C12 32 20 32 28 16 Q36 0 44 16 T60 16", explicit:"M4 8 C12 32 20 32 28 16 Q36 0 44 16 Q52 32 60 16"},
+		{name:"quadratic to cubic to S", shorthand:"M4 40 Q12 8 20 24 C28 40 36 40 44 24 S60 8 68 24", explicit:"M4 40 Q12 8 20 24 C28 40 36 40 44 24 C52 8 60 8 68 24"},
+		{name:"arc to quadratic to T", shorthand:"M4 8 A12 8 0 0 1 28 16 Q36 32 44 16 T60 16", explicit:"M4 8 A12 8 0 0 1 28 16 Q36 32 44 16 Q52 0 60 16"},
 		{name:"line to cubic to S", shorthand:"M4 8 L20 16 C28 32 36 32 44 16 S60 0 68 16", explicit:"M4 8 L20 16 C28 32 36 32 44 16 C52 0 60 0 68 16"},
 	}
 	for _, tc := range tests {
