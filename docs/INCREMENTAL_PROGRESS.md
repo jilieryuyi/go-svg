@@ -7724,3 +7724,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [ ] Run the target Go test after syncing main.
 - [ ] Run adjacent negative-X/Y and positive overflow regressions.
 - Validation not executed in this environment; no test pass claimed. CI ignored.
+
+
+## L2595 — Fix fractional ellipse clip coverage assertion (2026-12-23)
+- Investigated `TestDrawSVGImageAlignmentGridFractionalViewportEllipseClipAlphaEdges`: edge NRGBA was (32,161,64,143), while the interior reference was (32,160,64,255).
+- The test incorrectly treated the non-premultiplied green channel as a coverage metric. Integer rounding during antialiased blending / premultiplied conversion can make an edge color channel differ by one even though its alpha coverage (143) is below the interior (255).
+- Changed the existing assertion to compare alpha coverage only: `got.A > interior.A`. Kept all sample points, exterior transparency checks, sibling checks, and production rendering code unchanged.
+- [x] Inspect fixture and reported pixel values.
+- [x] Correct the coverage assertion to use alpha only.
+- [ ] Run the focused test and adjacent fractional clip / nested viewport regressions.
+- Validation not run in this environment; no pass claimed. CI ignored.
