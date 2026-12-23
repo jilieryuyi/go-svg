@@ -3639,3 +3639,11 @@ CI is fully ignored and is not a validation gate.
 - **验证状态：** 已提交生产代码修改；本会话不能执行 Go。等待用户运行单个定向测试确认。未确认前不标记该用例完成，不增加协议覆盖率；CI 结果忽略。
 
 - **实现细节校正：** 对无 viewBox 的 Pattern，`contentToTile` 已含 tileUnits 转换；只有有 viewBox 时才补入 tileUnits，避免 ObjectBoundingBox 内容映射重复缩放。
+
+
+### DEV-304 补充：Nested Use / PatternTransform 测试预期校正（2026-12-23）
+
+- 用户最新运行结果显示：x=3 位于首条纹左边界（像素中心 x=3.5），x=10/11 落在按 SVG 变换规则计算的 Pattern 间隙中。原测试把第二条纹错误地放在 x=10/11，并把边界像素 x=3 当作严格透明样本。
+- SVG 的 patternTransform 同时变换 Pattern 内容坐标系与重复平铺周期。`translate(1 0) scale(2 1)` 再与嵌套 Use 的 scale(1.5) 组合后，平铺周期为 4×2×1.5=12；第二条纹应落在 x=16/17，而不是 x=10/11。
+- 已把测试目标矩形宽度从 8 扩到 12，确保第二个周期仍在几何范围内；将红色样本改为 x=4/5 与 x=16/17，并移除边界 x=3 的透明断言，补充周期内间隙断言。
+- **状态：** 测试预期修正已提交；仍需用户运行该单测确认。生产代码 DEV-304 的正确性尚未因此获得验证；不增加 SVG 协议覆盖率。CI 忽略。
