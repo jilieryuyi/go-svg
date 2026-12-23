@@ -2369,3 +2369,12 @@
 - 修复：将伪装成 CSS 自定义属性的 XML 属性改为合法的普通属性名 `data-geometry-x`，仍验证普通 XML 属性不会成为 CSS custom property 来源；同时将 `var()` fallback 改为合法的 CSS 长度 `29px`，预期值同步更新。
 - 提交：`engine_viewport_test.go`，`2ed131d2baabda50da9df74726a36ffa85dfd809`，直接提交 `main`。
 - 验证：当前环境未实际执行 Go 测试；需运行目标测试及 custom property / geometry var 回归。CI 结果忽略。
+
+
+### 2026-12-24：修正几何 presentation attribute 元素/命名空间矩阵测试
+
+- 失败用例：`TestGeometryPresentationAttributeElementAndNamespaceMatrix` 仅 `styled/x` 与 `foreignRect/x` 失败，其余矩阵项通过。
+- 根因：两项 CSS 几何长度分别写为 `x: 10` 与内联 `x: 16`，均为无单位非零长度，按 CSS 语法无效。前者被丢弃后没有 CSS 值；后者被丢弃后外来命名空间元素也没有可用的 presentation-attribute fallback。
+- 修复：将两项声明改为 `10px`、`16px`，并同步更新预期值。保留测试对 SVG 元素 XML presentation-attribute 白名单及 foreign namespace CSS 独立适用性的验证；未修改引擎实现。
+- 提交：`engine_viewport_test.go`，`7d6b207e17ee86c02c9b8113b8b68b1100ff4f36`，直接提交 `main`。
+- 验证：当前环境未实际执行 Go 测试；需运行目标测试与 presentation-attribute / namespace matrix 回归。CI 结果忽略。
