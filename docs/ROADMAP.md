@@ -4745,3 +4745,9 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 
 - Updated the existing image-element regression so the embedded image extends beyond the nested viewport. This isolates fractional coverage at the intersection of the nested viewport and ancestor clip instead of allowing the image's own geometry to terminate at the same boundary.
 - No production code changed; no new test file added. Focused and adjacent local Go test execution remain pending. CI ignored.
+
+
+## L2603 — DEV-452 non-origin nested viewport coordinate fixture (2026-12-23)
+
+- Corrected the fractional nested viewport fixture so its absolute x/y coordinates intersect the non-origin destination bounds while preserving the intended fractional inset from the parent user-space origin. No production renderer change and no new test file.
+- Focused and adjacent local Go test execution remain pending; CI ignored.
