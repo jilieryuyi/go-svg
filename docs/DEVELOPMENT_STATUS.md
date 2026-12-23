@@ -2860,3 +2860,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 进度：规范语义审查 100%；源码实现 100%；测试源码检查 100%；本地 Go 测试执行 0%；独立渲染器对照 0%；整体 60%。当前不计为已验收协议覆盖。
 - 下一步：运行定向 marker/path 测试组；对闭合路径、零长度闭合段及弧线端点 marker 做独立渲染器对照。若无本地运行环境，保持待验证，不得标记通过。
 - CI 结果按用户要求忽略。
+
+
+## 2026-12-23 — DEV-385 ClosePath trailing zero-length marker tangent
+
+- 失败：TestClosedPathMarkerOrientationAcrossTrailingAndInteriorZeroLengthRuns/trailing_zero_vertex_wraps_to_closing_segment，45° != 157.5°。
+- 根因：Z 追加重复起点顶点后，闭合方向只进入 incoming[0]，未写入最后显式顶点的 outgoing[len-2]；尾随零长度段处 marker-mid 错用首段方向作为闭合出射方向。
+- 修复提交：`03c1762068b74e1ec6e363d37d28d9f90fa5b0ed`（path.go）。closingDirection 同时写入 incoming[0] 和 outgoing[len-2]；重复起点 outgoing[len-1] 保留首段方向。
+- 测试：复用 marker_test.go 现有 DEV-428 测试矩阵，无新增测试文件，无断言放宽。
+- 进度：实现 100%；已有测试覆盖 100%；本地执行 0%；额外边界复核 50%；整体 65%。Go 测试未在本环境运行，保持待验证。
+- 下一步：执行失败用例、marker/path 闭合零长度相关测试；审查零长度 Z、单点路径、多个连续尾随零长度段和多子路径隔离。CI 忽略。
