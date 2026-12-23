@@ -127,7 +127,7 @@ func resolveSVGPaint(style svgStyle, gradients map[string]*svgGradient, patterns
 		paint = solidSVGPaint{color: style.fill}
 	}
 	if paint != nil && style.fillPaintContext && style.fillPaintBounds.usable() && style.fillPaintTransform.finite() && style.fillPaintUserTransform.finite() {
-		return contextualSVGPaint{paint: paint, bounds: style.fillPaintBounds, transform: style.fillPaintTransform, userSpaceTransform: style.fillPaintUserTransform}
+		return contextualSVGPaint{paint: paint, bounds: style.fillPaintBounds, transform: style.fillPaintTransform, userSpaceTransform: style.fillPaintUserTransform, contextStyle: style}
 	}
 	return paint
 }
