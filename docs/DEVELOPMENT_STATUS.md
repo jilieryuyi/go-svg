@@ -1844,3 +1844,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The existing affine isolation test already prints variant/effect-stage bounds, but those logs are not present in the report, so the first failing effect layer cannot be identified.
 - Attempted shallow clone of main; runtime DNS cannot resolve github.com. No local checkout and no Go tests executed. No production/test expectation changes; CI ignored.
 - Next: run the focused isolation test with full output in a Go-capable workspace; instrument the existing Pattern sampling path to capture bounds, transforms, tile raster mapping, and final sample coordinates. All three regressions remain open.
+
+
+## DEV-284 — 2026-12-23: Context Pattern coordinate-chain review
+- Reviewed Pattern tile geometry mapping, contextual user-space sample restoration, fill/stroke raster sampling, and nested-use context-frame propagation.
+- Confirmed geometry raster mapping (`pixelMapping × inverseTileUnits × contentUnits`) is distinct from contextual user-space paint sampling (`paintUserSampleTransform`). The special userSpaceOnUse/objectBoundingBox/no-viewBox path intentionally restores samples via `paintUserTransform × pixelToTile`.
+- Fill sampling advances device sample coordinates before calling the paint server; nested use advances the captured context user transform separately. Runtime matrix values are still needed to verify multiplication order.
+- No production patch or test expectation change. github.com DNS failure still prevents local checkout and Go execution.
+- Three representative regressions remain open; next action is targeted runtime instrumentation and full output from the existing affine isolation test.
