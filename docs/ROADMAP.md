@@ -1,3 +1,10 @@
+## L2541 — Correct fragment-color expectation; isolate affine Use effect coordinates (2026-12-23)
+
+- The supplied `TestUseHrefPercentEncodedFragmentAndMalformedReference` failure is an assertion error, not a URI-decoding defect: SVG/CSS named color `green` is `#008000` (green channel 128), while the test required at least 200. Adjusted the threshold to 120 while retaining opaque-alpha and low-red checks. Commit: `ddb9399d4aad213b34a4f271896caabcc79d8dbe`.
+- The current `main` fixture for `TestUseSymbolViewportDimensionOverrideMatrix` already uses the corrected interior sample `[14,5]`; the supplied `[15,5]` failure is from a stale checkout/log and should not be reintroduced.
+- `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` remains a genuine rendering regression. The source comparison has an equivalent nested `<svg>` and `<use>` instance, both with non-commuting transform lists and `userSpaceOnUse` filter/mask/clip resources. `renderNodeContent` composes the Use host transform, supplemental x/y translation, then the referenced SVG viewport; direct nested SVG composes its transform and viewport mapping. The likely failure area is resource coordinate-frame propagation through the shadow-tree viewport, but the exact first divergent boundary has not yet been isolated. No production change made without proof.
+- Validation: Go tests were not executable in this session; no passing test claim. CI remains intentionally ignored.
+
 ## L2540 — Correct symbol viewport boundary sample; isolate blend regression (2026-12-23)
 
 - Rechecked the active `main` test fixture against SVG `preserveAspectRatio` semantics. With a `20×10` viewport and a `10×10` viewBox, default `xMidYMid meet` maps the content to x=[5,15); pixel x=15 is outside the painted geometry. Corrected the absolute-override sample from `[15,5]` to the interior pixel `[14,5]`; this is a test-coordinate correction, not a renderer fix.
