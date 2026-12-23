@@ -11500,14 +11500,7 @@ func svgStrokeBoundsExpansion(n *svgNode, parent svgStyle) (float64, bool) {
 		if !finiteMatrixValue(style.miterLimit) || style.miterLimit < 1 {
 			return 0, false
 		}
-		// Rectangles, circles, and ellipses have no author-defined path
-		// vertices whose miter joins can extend the stroke AABB. Applying
-		// the miter limit to these primitives grossly overestimates their
-		// painted bounds (the default limit of four turns a 2px stroke into
-		// 4px of padding). Keep the half-width bound for these primitives;
-		// retain the conservative miter-limit bound for path-like geometry.
-		if n.name != "rect" && n.name != "circle" && n.name != "ellipse" &&
-			!strings.EqualFold(strings.TrimSpace(style.lineCap), "square") {
+		if !strings.EqualFold(strings.TrimSpace(style.lineCap), "square") {
 			expansion *= style.miterLimit
 		}
 	} else if style.lineJoin != "" && !strings.EqualFold(strings.TrimSpace(style.lineJoin), "round") &&
