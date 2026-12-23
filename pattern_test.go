@@ -9087,7 +9087,8 @@ func TestContextualPatternRendersIntoOffsetDestinationSurface(t *testing.T) {
 	root := &svgNode{name: "svg", children: []*svgNode{
 		{name: "defs", children: []*svgNode{patternNode}},
 	}}
-	patterns, releasePatterns := buildPatterns(root, nil, nil, budget)
+	ids := map[string]*svgNode{"offset-context": patternNode}
+	patterns, releasePatterns := buildPatterns(root, nil, ids, budget)
 	if releasePatterns != nil {
 		defer releasePatterns()
 	}
@@ -9150,7 +9151,8 @@ func TestContextualPatternCacheSeparatesDifferentTargetBounds(t *testing.T) {
 	root := &svgNode{name: "svg", children: []*svgNode{
 		{name: "defs", children: []*svgNode{patternNode}},
 	}}
-	patterns, releasePatterns := buildPatterns(root, nil, nil, budget)
+	ids := map[string]*svgNode{"shared-context": patternNode}
+	patterns, releasePatterns := buildPatterns(root, nil, ids, budget)
 	if releasePatterns != nil {
 		defer releasePatterns()
 	}
@@ -9242,7 +9244,8 @@ func TestContextualPatternCacheSeparatesAffineTargetTransforms(t *testing.T) {
 	root := &svgNode{name: "svg", children: []*svgNode{
 		{name: "defs", children: []*svgNode{patternNode}},
 	}}
-	patterns, releasePatterns := buildPatterns(root, nil, nil, budget)
+	ids := map[string]*svgNode{"affine-context": patternNode}
+	patterns, releasePatterns := buildPatterns(root, nil, ids, budget)
 	if releasePatterns != nil {
 		defer releasePatterns()
 	}
