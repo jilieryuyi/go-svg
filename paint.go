@@ -101,6 +101,19 @@ func svgPaintUsesUserSpace(paint svgPaint) bool {
 	}
 }
 
+// svgPaintNeedsDeviceSampleCoordinates identifies paints whose sampling
+// contract expects x/y in the final device coordinate space. Context paints
+// always carry a captured reference frame; ordinary spatial paints need it
+// only when their units are userSpaceOnUse.
+func svgPaintNeedsDeviceSampleCoordinates(paint svgPaint) bool {
+	switch paint.(type) {
+	case contextualSVGPaint, *contextualSVGPaint:
+		return true
+	default:
+		return svgPaintUsesUserSpace(paint)
+	}
+}
+
 func resolveSVGPaint(style svgStyle, gradients map[string]*svgGradient, patterns map[string]*svgPattern) svgPaint {
 	var paint svgPaint
 	if style.fillRef != "" {
