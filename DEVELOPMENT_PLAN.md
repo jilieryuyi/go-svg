@@ -449,3 +449,16 @@
 - [ ] 运行本失败用例，验证首个 sibling 可见输出及 Background 快照保持不变。
 - [ ] 回归 rect 的负宽、负高、零尺寸、CSS 几何属性和嵌套 Background capture。
 - 状态：根因定位 100%；代码修复 100%；本地 Go 测试 0%；回归验证 0%；整体 50%。尚未验收。CI 忽略。
+
+
+### 2026-12-23：限制 ComponentTransfer Gamma 参数（DEV-389）
+
+- 目标用例：`TestComponentTransferGammaRejectsInvalidParameters`。
+- Gamma `amplitude`、`exponent`、`offset` 均通过有限数值解析；原实现未约束 exponent 的取值，导致 `-0.1` 和 `17` 被接受。
+- 修复：Gamma exponent 限定在 `[0,16]`，允许 0（已有零指数用例）；NaN/Inf 继续由通用 filter number parser 拒绝。
+- [x] 拒绝负 exponent。
+- [x] 拒绝大于 16 的 exponent。
+- [x] 保留 exponent=0 的有效语义。
+- [ ] 运行目标测试及 Gamma 正常值、默认值、零指数和 Filter 集成回归。
+- 额外构建信息：用户提供的 `contextualTile` 编译错误来自旧签名/旧测试组合；当前 main 的 `contextualTile(bounds, target, contextStyles ...*svgStyle)` 为 variadic，既接受两参数旧调用，也接受三参数显式上下文调用。当前远端 `background_test.go` 调用已传第三参数 `nil`。建议本地同步 main 后重试，不应为旧调用另造兼容补丁。
+- 状态：根因 100%；代码修复 100%；测试执行 0%；回归 0%；整体 50%。CI 忽略。
