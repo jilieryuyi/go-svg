@@ -360,6 +360,7 @@ type svgPattern struct {
 	lastContextBackground *backgroundContext
 	lastContextBackgroundGeneration uint64
 	lastContextBackgroundScope *backgroundContext
+	lastContextStyleKey string
 
 	// Percentage coordinates are resolved against the active viewport at
 	// sampling time, not the root viewport used while indexing definitions.
@@ -839,7 +840,43 @@ func patternContextTileBounds(width, height, scaleX, scaleY float64) (image.Rect
 	return image.Rect(0, 0, int(rasterWidth), int(rasterHeight)), true
 }
 
-func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RGBA {
+func patternContextStyleKey(style *svgStyle) string {
+	if style == nil { return "" }
+	colorKey := func(value color.Color) string {
+		if value == nil { return "nil" }
+		c := color.NRGBAModel.Convert(value).(color.NRGBA)
+		return fmt.Sprintf("%02x%02x%02x%02x", c.R, c.G, c.B, c.A)
+	}
+	matrixKey := func(m matrix) string {
+		return fmt.Sprintf("%016x:%016x:%016x:%016x:%016x:%016x",
+			math.Float64bits(m.a), math.Float64bits(m.b), math.Float64bits(m.c),
+			math.Float64bits(m.d), math.Float64bits(m.e), math.Float64bits(m.f))
+	}
+	return strings.Join([]string{
+		style.contextFillRef, colorKey(style.contextFill),
+		matrixKey(style.contextFillBoundsMatrix()), matrixKey(style.contextFillTransform),
+		matrixKey(style.contextFillUserTransform),
+		style.contextStrokeRef, colorKey(style.contextStroke),
+		matrixKey(style.contextStrokeBoundsMatrix()), matrixKey(style.contextStrokeTransform),
+		matrixKey(style.contextStrokeUserTransform),
+	}, "|")
+}
+
+// context bounds are encoded separately from matrices so distinct object-box
+// frames cannot alias even when their paint-server transforms are identical.
+func (s *svgStyle) contextFillBoundsMatrix() matrix {
+	if s == nil { return matrix{} }
+	b := s.contextFillBounds
+	return matrix{a:b.minX,b:b.minY,c:b.maxX,d:b.maxY}
+}
+func (s *svgStyle) contextStrokeBoundsMatrix() matrix {
+	if s == nil { return matrix{} }
+	b := s.contextStrokeBounds
+	return matrix{a:b.minX,b:b.minY,c:b.maxX,d:b.maxY}
+}
+
+func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextStyle *svgStyle) *image.RGBA {
+	contextStyleKey := patternContextStyleKey(contextStyle)
 	if p == nil || !p.contextual || p.definitionID == "" || p.budget == nil ||
 		!bounds.usable() || !target.finite() {
 		if p != nil && p.budget != nil {
@@ -867,7 +904,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	backgroundScope := nearestBackgroundNewFrame(p.budget)
 	var backgroundGeneration uint64
 	if backgroundFrame != nil { backgroundGeneration = backgroundFrame.generation }
-	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextCache == cache && p.lastContextBounds == bounds && p.lastContextTransform == target && p.lastContextViewport == viewportContext && p.lastContextBackground == backgroundFrame && p.lastContextBackgroundGeneration == backgroundGeneration && p.lastContextBackgroundScope == backgroundScope {
+	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextCache == cache && p.lastContextBounds == bounds && p.lastContextTransform == target && p.lastContextViewport == viewportContext && p.lastContextBackground == backgroundFrame && p.lastContextBackgroundGeneration == backgroundGeneration && p.lastContextBackgroundScope == backgroundScope && p.lastContextStyleKey == contextStyleKey {
 		return p.lastContextTile
 	}
 	// A definition-level guard is required in addition to cache-key lookup:
@@ -904,7 +941,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	}
 	rasterPattern := *p
 	rasterPattern.scaleX, rasterPattern.scaleY = rasterScaleX, rasterScaleY
-	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, rasterScaleX, rasterScaleY)
+	key, ok := newPatternContextKey(p.definitionID+"|context|"+contextStyleKey, bounds, target, p.budget, rasterScaleX, rasterScaleY)
 	if !ok {
 		// Failed builds are not stable cache results: the same definition and
 		// target may be retried after a transient resource or child-render error.
@@ -936,6 +973,12 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 			return ErrTemporaryPixelLimit
 		}
 		base := p.contentStyle
+		if contextStyle != nil {
+			base.contextFill, base.contextFillRef = contextStyle.contextFill, contextStyle.contextFillRef
+			base.contextFillBounds, base.contextFillTransform, base.contextFillUserTransform = contextStyle.contextFillBounds, contextStyle.contextFillTransform, contextStyle.contextFillUserTransform
+			base.contextStroke, base.contextStrokeRef = contextStyle.contextStroke, contextStyle.contextStrokeRef
+			base.contextStrokeBounds, base.contextStrokeTransform, base.contextStrokeUserTransform = contextStyle.contextStrokeBounds, contextStyle.contextStrokeTransform, contextStyle.contextStrokeUserTransform
+		}
 		// Pattern child geometry is rasterized in dst's tile-pixel space,
 		// but nested userSpaceOnUse and context paints remain anchored to the
 		// referencing element's document user space. Keep the two mappings
@@ -1032,10 +1075,15 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	p.lastContextBackground = backgroundFrame
 	p.lastContextBackgroundGeneration = backgroundGeneration
 	p.lastContextBackgroundScope = backgroundScope
+	p.lastContextStyleKey = contextStyleKey
 	return tile
 }
 
 func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix) color.Color {
+	return p.sampleWithContext(x, y, bounds, m, nil)
+}
+
+func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matrix, contextStyle *svgStyle) color.Color {
 	if p == nil {
 		return nil
 	}
@@ -1121,7 +1169,7 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 	}
 	tile := p.tile
 	if p.contextual {
-		tile = p.contextualTile(bounds, m)
+		tile = p.contextualTile(bounds, m, contextStyle)
 	}
 	if tile == nil {
 		return nil
@@ -1399,6 +1447,22 @@ func patternComputedTransformValue(node *svgNode, depth int, fallbacks []cssCust
 	}
 }
 
+func patternContainsContextPaint(root *svgNode) bool {
+	var visit func(*svgNode) bool
+	visit = func(node *svgNode) bool {
+		if node == nil { return false }
+		for _, value := range node.attrs {
+			lower := strings.ToLower(value)
+			if strings.Contains(lower, "context-fill") || strings.Contains(lower, "context-stroke") { return true }
+		}
+		for _, child := range node.children {
+			if visit(child) { return true }
+		}
+		return false
+	}
+	return visit(root)
+}
+
 func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, budget *temporarySurfaceBudget, inheritedStyle svgStyle) (*svgPattern, func()) {
 	if node == nil {
 		return nil, nil
@@ -1432,7 +1496,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// rasterized against the active Background frame/generation so a later
 	// sibling contribution cannot leave the Pattern's initial tile stale.
 	contextual := (!hasViewBox && contentUnits != units) || dynamicViewportCoordinates ||
-		containerHasDescendantBackgroundFilter(node, ids)
+		containerHasDescendantBackgroundFilter(node, ids) || patternContainsContextPaint(node)
 	x, xOK := parsePatternCoordinateInViewport(node.attrs["x"], units, budget.viewportWidth)
 	y, yOK := parsePatternCoordinateInViewport(node.attrs["y"], units, budget.viewportHeight)
 	w, wOK := parsePatternCoordinateInViewport(node.attrs["width"], units, budget.viewportWidth)
