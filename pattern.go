@@ -417,6 +417,46 @@ func (p *svgPattern) contentTransformForTarget(bounds floatBounds, target matrix
 // raster coordinate system. It deliberately cancels the target CTM in local
 // coordinates, avoiding an inverse of a potentially ill-conditioned device
 // transform. Tile placement and patternTransform remain sampling concerns.
+// contentUserTransformForTile maps Pattern content user coordinates into the
+// referencing element's device coordinate system. The raster transform used
+// to draw the tile is not itself a user-space CTM: it terminates in the tile's
+// pixel grid. Undo that pixel mapping, restore the Pattern tile coordinate
+// frame, and then compose the referencing element CTM and patternTransform.
+func (p *svgPattern) contentUserTransformForTile(bounds floatBounds, target matrix, tile image.Rectangle, rasterTransform matrix) (matrix, bool) {
+	if p == nil || !target.finite() || tile.Dx() <= 0 || tile.Dy() <= 0 ||
+		!rasterTransform.finite() || p.scaleX <= 0 || p.scaleY <= 0 {
+		return matrix{}, false
+	}
+	tileUnits := identity()
+	if p.units == "objectBoundingBox" {
+		if !bounds.usable() { return matrix{}, false }
+		tileUnits = matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
+	} else if p.units != "userSpaceOnUse" {
+		return matrix{}, false
+	}
+	local, err := multiplyFiniteMatrices(tileUnits, p.transform)
+	if err != nil { return matrix{}, false }
+	originReference := bounds
+	if p.units == "userSpaceOnUse" && p.budget != nil && p.budget.viewportWidth > 0 && p.budget.viewportHeight > 0 {
+		originReference = floatBounds{minX:p.budget.viewportOriginX, minY:p.budget.viewportOriginY,
+			maxX:p.budget.viewportOriginX+p.budget.viewportWidth, maxY:p.budget.viewportOriginY+p.budget.viewportHeight, valid:true}
+	}
+	originX, originY, originErr := parseTransformOrigin(p.transformOrigin, originReference, p.contentStyle.fontSize, p.contentStyle.rootFontSize)
+	if originErr != nil { originX, originY = bounds.minX, bounds.minY }
+	local, err = composeTransformOrigin(local, originX, originY)
+	if err != nil { return matrix{}, false }
+	pixelInverse := matrix{a:1/p.scaleX, d:1/p.scaleY, e:p.x, f:p.y}
+	contentToTile, err := multiplyFiniteMatrices(tileUnits, pixelInverse)
+	if err != nil { return matrix{}, false }
+	contentToTile, err = multiplyFiniteMatrices(contentToTile, rasterTransform)
+	if err != nil { return matrix{}, false }
+	contentToUser, err := multiplyFiniteMatrices(local, contentToTile)
+	if err != nil { return matrix{}, false }
+	result, err := multiplyFiniteMatrices(target, contentToUser)
+	if err != nil || !result.finite() { return matrix{}, false }
+	return result, true
+}
+
 func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) (matrix, bool) {
 	if p == nil || !target.finite() ||
 		!finiteMatrixValue(p.scaleX) || !finiteMatrixValue(p.scaleY) ||
@@ -859,7 +899,9 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 		// Child geometry is rasterized through the Pattern tile mapping, but
 		// nested userSpaceOnUse paint servers remain in the referencing element's
 		// user coordinate system. Carry that CTM separately through descendants.
-		base.paintUserTransform = transform
+		paintUserTransform, paintTransformValid := p.contentUserTransformForTile(bounds, target, dst.Bounds(), transform)
+		if !paintTransformValid { return ErrTemporaryPixelLimit }
+		base.paintUserTransform = paintUserTransform
 		base.paintUserTransformSet = true
 		// Pattern content has its own percentage-length viewport. A viewBox
 		// establishes that viewport directly; otherwise objectBoundingBox
