@@ -4981,3 +4981,11 @@ CI is fully ignored and is not a validation gate.
 - 修正：保存原始 intrinsic sizing 后，按 expanded/original viewBox 各轴比例缩放 intrinsic CSS width/height；rasterRatio 和 viewportBounds 继续使用原 intrinsic ratio 映射。外层 intrinsic sizing 不变。
 - Go 测试未在本环境执行；CI 忽略，不宣称通过。
 - **状态：** 根因与坐标关系核对 100%；代码修正 100%；Go 测试执行 0%；整体 70%。
+
+
+## DEV-444 — Apply referenced symbol/SVG viewport mapping in use geometry bounds (2026-12-23)
+- 用户报告 `TestDrawEmbeddedSVGOverflowVisibleHonorsSymbolPreserveAspectRatio` 中，symbol 实例的溢出绘制像素缺失。
+- 根因：`nodeGeometryBoundsForUseInstance` 测量了 symbol/SVG 子树的 viewBox 用户坐标 bounds，但只应用目标元素 CSS transform 与 use x/y，没有应用实例 viewport mapping。渲染路径会通过 `nestedSVGViewportMatrixWithParentOrigin` 应用 viewport 尺寸、viewBox 和 preserveAspectRatio；几何预检与实际绘制因此不一致。
+- 修正：对提升为 svg 的 symbol 和被引用 svg，使用同一 viewport size 与 `nestedSVGViewportMatrixWithParentOrigin` 把目标 bounds 映射到父坐标，再应用 use x/y。非 viewport 图形引用维持原 transform 路径。
+- 未新增测试文件；Go 测试未在本环境执行，CI 忽略，不宣称通过。
+- **状态：** 根因定位 100%；实现修改 100%；Go 测试执行 0%；整体 70%。
