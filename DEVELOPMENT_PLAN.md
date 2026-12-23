@@ -1245,3 +1245,18 @@
 - [ ] 在本地工作树执行原始目标测试。
 - [ ] 执行兄弟资源并发记账/释放、聚合像素溢出及源字节溢出回归。
 - 状态：根因定位 100%；测试夹具修正 100%；远端源码复核 100%；本地 Go 测试 0%；相邻回归 0%；整体 65%。本轮未执行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-452 对齐非 Base64 SVG 数据 URI 测试与当前 RFC 2397 解码行为（2026-12-23）
+
+- 用户反馈 `TestDecodeEmbeddedSVGImageRejectsNonBase64SVGDataURI` 失败：百分号编码 SVG data URI 解码返回 nil error，而测试要求错误包含 `must use base64 encoding`。
+- 根因：测试保留了旧的“SVG data URI 必须 Base64”限制，但当前实现已明确支持非 Base64 的 RFC 2397 百分号编码路径：`decodeEmbeddedSVGImage` 将 SVG MIME 类型交给 `decodeEmbeddedSVGDocument`，后者通过 `url.PathUnescape` 解码并执行字节上限、资源预算、引用栈、解析和栅格化检查。失败是过期测试期望，不是生产解码缺陷。
+- 修改：将旧的拒绝测试改为 `TestDecodeEmbeddedSVGImageAcceptsPercentEncodedSVGDataURI`。使用完整、带 SVG namespace 和 1×1 intrinsic viewport 的百分号编码文档；断言解码成功、返回图像与 release callback、源字节/引用深度/引用栈在解码返回后均已释放、像素预算在 release 前确实占用且 release 后归零。
+- 仅修改既有 `embedded_svg_resource_cleanup_test.go`，不改生产实现，不新增测试文件。Base64 malformed 拒绝测试及两种编码形式的超限预算测试保持不变。
+- [x] 核对失败测试与当前 SVG data URI 解码分支。
+- [x] 确认百分号编码由 `url.PathUnescape` 处理，并受输入/解码大小上限约束。
+- [x] 将过期的拒绝测试改为成功解码与资源释放测试。
+- [x] 远端复核测试函数、输入 URI 和预算断言。
+- [ ] 在本地工作树执行原始目标测试（测试名称已更新）。
+- [ ] 执行 Base64 成功/失败、百分号编码成功/畸形/超限及资源释放回归。
+- 状态：根因定位 100%；测试期望修正 100%；远端源码复核 100%；本地 Go 测试 0%；相邻回归 0%；整体 65%。本轮未执行 Go 测试，不标记通过。CI 按用户要求忽略。
