@@ -4282,3 +4282,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules$' -count=1 -timeout=60s -v .`。
 - **完成度：** 失败记录 100%；执行路径静态审查 100%；诊断日志 100%；根因定位 25%；生产修复 0%；整体 35%。
 - **CI：** 完全忽略。
+
+
+### DEV-358：CSS 属性选择器解码共享预算误拒绝有效属性
+
+- **状态：** 生产修复已提交，等待用户定向测试验证。
+- **失败用例：** `TestCSSAttributeDecodeSharedBudget`，正常预算下解析 `[data-label="some value" i]` 返回空 name/value 且 `ok=false`。
+- **根因：** `parseCSSAttributeFlagsWithinBudget` 已将完整属性源文本长度从调用者共享预算扣除；但内部局部 `decodeBudget` 只分配一个源文本长度。属性名的 namespace-name 解码路径会先由 `decodeCSSNamespaceNameWithinBudget` 扣除一次，再由 `decodeCSSIdentifierTokenWithinBudget` 扣除一次；引号属性值还需独立解码，因此合法属性在局部预算内被错误拒绝。
+- **修复：** 将内部解码 allowance 提升为源文本长度的三倍，覆盖属性名双阶段解码和属性值解码；调用者共享预算仍只按完整源跨度扣除一次，低预算输入仍在入口处耗尽共享预算。未放宽语法校验。
+- **测试组织：** 沿用 `gradient_test.go` 的 `TestCSSAttributeDecodeSharedBudget` 和既有属性 selector 测试，不新增文件。
+- **验收命令：** `go test -run '^TestCSSAttributeDecodeSharedBudget$' -count=1 -timeout=60s -v .`；随后运行 `go test -run 'CSS(Attribute|QualifiedName|Selector)' -count=1 -timeout=60s .`。
+- **完成度：** 根因定位 100%；生产修复 100%；测试覆盖已有 100%；用户本地定向验证待执行；整体 85%。
+- **CI：** 按要求完全忽略。
