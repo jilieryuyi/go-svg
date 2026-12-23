@@ -2694,3 +2694,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Existing regression in `gradient_test.go` reused; no new test file.
 - Main commit: `0b22cbf36793ed102ecb37835648fe62c99a4b4d`.
 - Go tests not executed locally; CI ignored. Code 100%, local validation 0%, overall 75%.
+
+
+## 2026-12-23 — DEV-369 CSS namespace selector escaped pipe 与 local-name 解码
+
+- 用户反馈 `TestCSSNamespaceResolverPreservesEscapedPipeAndLocalNames` 失败。
+- 已修复 namespace selector rewrite：扫描 prefix 时 prefix 已先写入 builder，遇到 namespace separator 后现在会从 builder 尾部移除 prefix，再写入 expanded namespace URI 与解码后的 local name。
+- 复核回归输入：该测试使用 raw string，双反斜杠表示 CSS escaped backslash，并不表示 escaped pipe / hex escape；已修正为单反斜杠，使测试准确覆盖 `.foo\\|bar`、`s|r\\65 ct`。
+- 修改文件：`engine.go`、既有 `color_test.go`；没有新增测试文件。
+- 提交：engine `00aa9c8b666c60542eda7b83b839f982217d044c`；测试 `27e03a3efab808ce4e9cb5c386e153644d866706`。
+- 定向验证：`go test -run '^TestCSSNamespaceResolverPreservesEscapedPipeAndLocalNames$' -count=1 -timeout=60s -v .`。当前工具环境未执行 Go 测试，等待用户本地运行结果；不声称通过。
+- 完成度：根因定位 100%；生产修复 100%；回归修正 100%；本地执行验证 0%；整体 80%。SVG 协议覆盖率不变。
+- CI 按要求完全忽略。
