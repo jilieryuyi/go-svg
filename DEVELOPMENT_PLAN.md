@@ -2227,3 +2227,11 @@
 - [x] 绘制入口跳过零面积 nested SVG 的 delegate，避免无可见面积的子树进入独立 SVG 渲染、资源构建与引用遍历。
 - [ ] 执行 `TestForeignObjectNestedSVGZeroViewportDoesNotPoisonSibling`。
 - [ ] 回归 `TestForeignObjectNestedSVGViewBoxPreserveAspectRatioAndViewportClip`、`TestForeignObjectNestedSVGUseCycleDoesNotPoisonSibling` 及相邻零/负尺寸视口用例。
+
+
+#### DEV-539 foreignObject inline white-space 模式切换（2026-12-24）
+
+- [x] 定位失败发生在多个 inline 子元素共用父级 line 缓冲区：前一子元素的 pre-line 换行后，后一子元素的 pre 文本被追加到同一行。
+- [x] 核对 `appendInline`、`appendTextWithMetrics` 和 `foreignNodeMetrics` 的 white-space 继承/换行路径。
+- [ ] 明确并修复 inline 边界处 white-space 模式切换的行状态处理，同时保留 pre/pre-wrap 的换行语义。
+- [ ] 执行 `TestForeignObjectPreLineInheritanceAndOverride` 及 whitespace normalization、collapsed-space、inline wrapping 回归。
