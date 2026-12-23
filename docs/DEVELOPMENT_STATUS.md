@@ -2024,3 +2024,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - ObjectBoundingBox 混合单位用例仍待单独验证；协议覆盖率不增加。CI 结果忽略。
 
 - 实现细节复核：无 viewBox 路径沿用已包含 tileUnits 的 `contentToTile`；有 viewBox 时才补入 tileUnits，避免重复映射。定向测试仍待用户确认。
+
+
+### DEV-304 补充 — Pattern repeat period test oracle correction（2026-12-23）
+
+- 最新失败像素与 SVG PatternTransform 对平铺周期的变换语义一致：Pattern 的 4-unit 周期经 scale(2) 和嵌套 Use scale(1.5) 后为 12 units。原断言 x=10/11 不在第二条纹内；x=3 则正好位于首条纹边界。
+- 已修正 `use_test.go`：将被引用矩形宽度扩至 12；红色样本调整为 (4,2)、(5,2)、(16,2)、(17,2)，删除边界透明点 (3,2)，并在实际间隙采样。
+- 这次是测试预期与采样位置修正，不是新的生产渲染修复。待用户执行当前 main 的单个定向用例；通过前 DEV-304 保持待验证，不增加协议覆盖率。CI 忽略。
