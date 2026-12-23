@@ -6300,16 +6300,26 @@ func TestDrawSVGImageFractionalObjectBoundsClipPathWithNestedTransforms(t *testi
 		t.Fatal("fractional objectBoundingBox clip differs from equivalent nested parent-space clip")
 	}
 
-	for _, point := range [][2]int{{6, 4}, {7, 4}, {8, 4}, {6, 5}, {7, 5}, {8, 5}} {
+	// Pixels fully inside the transformed clip must retain the opaque source.
+	for _, point := range [][2]int{{6, 4}, {7, 4}, {8, 4}} {
 		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
 		if got.A < 240 || got.G < 200 || got.B < 60 {
 			t.Errorf("fractional object clip interior %v = %#v, want opaque source color", point, got)
 		}
 	}
-	for _, point := range [][2]int{{5, 4}, {9, 4}, {6, 3}, {6, 6}, {10, 5}} {
+	// These samples are wholly outside the fractional clip bounds.
+	for _, point := range [][2]int{{4, 4}, {9, 4}, {6, 2}, {6, 6}, {10, 5}} {
 		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("fractional object clip exterior %v = %#v, want transparent", point, got)
+		}
+	}
+	// The transformed clip has fractional edges at x=5.5625, x=8.9375,
+	// y=3.5 and y=5.375. Edge pixels must therefore retain partial coverage.
+	for _, point := range [][2]int{{5, 4}, {6, 3}, {6, 5}, {8, 5}} {
+		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A == 0 || got.A >= 240 {
+			t.Errorf("fractional object clip edge %v = %#v, want partial coverage", point, got)
 		}
 	}
 }
