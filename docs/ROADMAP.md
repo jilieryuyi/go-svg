@@ -4810,3 +4810,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Commits: `bd82ea5461220a5f1cc2d53e7e47735eb1ce0315` (implementation), `5ccff8ed077ef132c3fe49e71c847f2f771060fd` (test expectation).
 - **Status:** implementation committed; focused runtime verification pending. CI ignored.
 - **Next command:** `go test -run '^(TestImagePartialIntrinsicMetadataPercentageMinMaxUseAxisViewport|TestImagePartialIntrinsicMetadataMinMaxConstraintMatrix|TestImageMinMaxWithoutIntrinsicRatioConstrainAxesIndependently|TestImageNestedViewportMinMaxGeometryAndRasterParity)$' -count=1 -timeout=60s -v .`.
+
+## DEV-568 — SVG image clip:inherit computed-parent handling (2026-12-24)
+
+- Fixed the image rasterizer's second, incomplete clip resolution. It previously queried `styleProperty` again and reconstructed the parent with `styleFor(parent, svgStyle{})`, losing the actual traversal's computed parent context.
+- `drawSVGImage` now receives the current image's computed `s.clip` from `renderNodeContent`. The normal style computation owns cascade, presentation-hint fallback, custom-property resolution, and explicit inheritance.
+- Reused the existing regression in `image_element_test.go`; no new test file.
+- Commits: `06bfdc0cc3c54260969c6de58e7b0c68c744940d` and `b196d94e150c6973a1aa47016261bd4c8a204335`.
+- **Status:** implementation committed; focused runtime verification pending. CI ignored.
+- **Next command:** `go test -run '^(TestImageSVG11ClipExplicitInheritUsesParentComputedValue|TestImageSVG11ClipRectMasksImageViewport|TestImageSVG11ClipAutoUsesPositioningViewport)$' -count=1 -timeout=60s -v .`.
