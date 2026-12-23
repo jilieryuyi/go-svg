@@ -6077,3 +6077,8 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Corrected the misplaced diagnostic insertion and parent test closure in `use_test.go`; the new test is now a separate top-level test.
 - Added an explicit assertion for the precise stop RGBA consumed by gradient sampling.
 - Production code unchanged. Focused Go tests remain unexecuted because this session cannot obtain a runnable repository checkout.
+
+
+## L2548 — Fix Use Gradient test parser error
+- Replaced the compact anonymous-struct range loop in `use_test.go` with explicit first/second instance pixel assertions.
+- This addresses the reported syntax location at line 3509; compilation has not been run in this environment. Production code unchanged.
