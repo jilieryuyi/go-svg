@@ -219,27 +219,32 @@ func parseGradientLength(raw string, fallback float64, units string, fontSize, x
 		// In user space, coordinates are SVG lengths and accept CSS absolute
 		// units. Parse the SVG number token separately so Unicode whitespace
 		// and trailing junk cannot be silently accepted by number's CSS helper.
-		n, end, err := parseSVGNumberAt(trimmed, 0)
-		if err != nil || !finiteMatrixValue(n) {
-			return fallback
-		}
-		unitName := strings.ToLower(trimmed[end:])
+		// Strip a recognized absolute-unit suffix before parsing the numeric
+		// token. This keeps unit recognition independent from the number
+		// scanner's token boundary and avoids treating a valid suffix as part
+			// of the numeric grammar.
 		unitScale := 1.0
-		switch unitName {
-		case "", "px":
-		case "in":
-			unitScale = 96
-		case "cm":
-			unitScale = 96 / 2.54
-		case "mm":
-			unitScale = 96 / 25.4
-		case "q":
-			unitScale = 96 / 101.6
-		case "pt":
-			unitScale = 96 / 72
-		case "pc":
-			unitScale = 16
-		default:
+		numeric := trimmed
+		for _, candidate := range []struct {
+			name string
+			scale float64
+		}{
+			{name: "px", scale: 1},
+			{name: "in", scale: 96},
+			{name: "cm", scale: 96 / 2.54},
+			{name: "mm", scale: 96 / 25.4},
+			{name: "q", scale: 96 / 101.6},
+			{name: "pt", scale: 96.0 / 72.0},
+			{name: "pc", scale: 16},
+		} {
+			if strings.HasSuffix(strings.ToLower(trimmed), candidate.name) {
+				numeric = trimmed[:len(trimmed)-len(candidate.name)]
+				unitScale = candidate.scale
+				break
+			}
+		}
+		n, end, err := parseSVGNumberAt(numeric, 0)
+		if err != nil || end != len(numeric) || !finiteMatrixValue(n) {
 			return fallback
 		}
 		resolved := n * unitScale
