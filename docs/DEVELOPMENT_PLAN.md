@@ -3285,3 +3285,15 @@ CI is fully ignored and is not a validation gate.
 - 状态：**源码层修正已提交，待 Go 编译验证**。
 - 根据 `use_test.go:3509` 的 parser 报错，将 Use Gradient 测试中匿名结构体切片的紧凑 range 循环改为两个明确的像素断言，消除控制流/复合字面量附近的语法歧义。
 - 本次只修测试源码，不涉及生产逻辑；由于当前环境不能运行仓库 Go 工具链，仍需实际执行 `go test ./... -count=1 -v -timeout 300s` 确认后续是否还有编译或测试失败。
+
+
+### DEV-072：修正 contextual Pattern 中嵌套 <use> 的 paint CTM 继承边界（2026-12-23）
+
+- **问题范围：** `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 所在的嵌套 Use / contextual Pattern 路径。几何 CTM 与 paint-user CTM 分离后，嵌套 Use 分支已为 context-paint 快照计算完整的 `usePlacement × referenced-root transform`，但没有把“进入被引用实例之前”的 paint CTM 基值写回实例继承样式。
+- **根因判断：** `renderNodeContent` 在进入被引用根节点时负责推进其本地 transform 和 SVG viewport mapping。若实例继承样式仍保留 Use 之前的 paint CTM，后代直接使用的 userSpaceOnUse Pattern/Gradient 会漏掉 Use 的 x/y supplemental placement；若直接写入完整的 contextUserTransform，又会在 `renderNodeContent` 再次应用被引用根 transform/viewport，造成重复变换。
+- **生产修复：** 在 `s.paintUserTransformSet` 分支中先计算 `s.paintUserTransform × usePlacement`，将其写入 `useContext.paintUserTransform` 并置位 `paintUserTransformSet`；context-paint 快照仍继续使用完整的 `usePaintBaseTransform × contextTransform`，Symbol/SVG viewport mapping 仍只在原有后续路径中追加一次。未改变普通非 contextual Pattern 的几何矩阵路径。
+- **提交：** `3decc19e25adef1d6451b73d179c968e8b5f43d4`（`engine.go`）。
+- **测试组织：** 本次未新增测试文件；继续以 `use_test.go` 中现有的嵌套 context-fill Pattern 测试作为回归门槛。下一次可运行环境应额外检查嵌套 Use 的 x/y 非零值与被引用根 transform 同时存在的用例。
+- **验证状态：** 仅完成静态代码审查和 GitHub 源码提交；当前会话无法运行 Go 编译/测试，故聚焦测试、全量测试、vet 均为**未验证**。CI 按用户要求完全忽略，不查询、不引用。
+- **未解决项：** `TestUseContextFillPatternResolvesHrefDerivedNestedPattern` 的混合 objectBoundingBox/userSpaceOnUse 子 Pattern 采样相位仍需运行结果确认；`TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` 的 Filter/Mask/ClipPath viewport 组合仍未定位首个矩阵分歧，禁止据此修改 Filter 矩阵或弱化像素断言。
+- **状态：** paint CTM 继承边界修复已提交，运行验收待执行；三组用户报告回归均不得标记通过。SVG 协议 100% 覆盖目标持续进行。
