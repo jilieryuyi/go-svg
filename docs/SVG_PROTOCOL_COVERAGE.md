@@ -17724,3 +17724,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Existing grouped regression: `TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds`. It verifies alpha-only semantics at a non-zero origin, three nonzero alpha levels, transparent pixels, backdrop immutability, and allocation/scope cleanup.
 - Commit: `f4008436bd887cf3e55504b72c5b4734912df94e`.
 - Runtime test confirmation is pending. This is not yet counted as an accepted SVG clause or a protocol coverage percentage increase; CI ignored.
+
+
+## DEV-328 — BackgroundAlpha non-zero-bounds regression remains open (2026-12-23)
+
+- The initial DEV-327 change from filterRes resampling to direct device-space alpha copying did not resolve the user's rerun: the same non-zero-origin output pixels remain transparent.
+- Added direct helper/frame/dependency diagnostics to the existing Filter regression. The issue remains open until the test output identifies the failing pipeline stage and the corrected implementation passes focused execution.
+- Commit: `3d6d5a7c2fa0884a8756126e279d775cd0156cda`. No SVG clause acceptance or coverage percentage increase. CI ignored.
