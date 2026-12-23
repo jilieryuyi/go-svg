@@ -3549,3 +3549,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - No duplicate implementation or redundant test file was added because the reported defect is already addressed on current `main`.
 - Next implementation focus: nested paint-server `href` chains and inherited CSS custom properties / `currentColor` in nested SVG definitions, followed by local-vs-outer duplicate-ID and sibling isolation regressions in the existing `engine_viewport_test.go`.
 - CI results remain completely ignored.
+
+
+## DEV-533 update — 2026-12-24
+
+- User-reported focused failure: `TestForeignObjectNestedSVGRespectsAncestorTransformAndGroupOpacity`; nested SVG output pixel is fully transparent instead of red with a single 0.5 opacity application.
+- Reviewed the current `renderNodeContent` foreignObject branch, XHTML staging/compositing path, nested SVG delegate, nested viewport setup, and group opacity handling. The current intended ownership is: ancestor transform is carried by the foreignObject device matrix; nested SVG paints into a private stage; foreignObject XHTML content is composited as a unit; ancestor SVG group opacity is applied by the enclosing group compositor.
+- The inspected path does not yet isolate the exact point where the pixel becomes transparent. In particular, no code change has been made because changing opacity propagation without locating the failure could introduce double application; changing viewport scope blindly could regress percentage sizing and nested viewBox behavior.
+- Existing failing test is already in `engine_viewport_test.go`; no new test file was created.
+- Diagnosis scope review: complete for the current delegate call path; exact root cause 0%; production implementation 0%; local Go execution 0%. No pass claim.
+- Plan DEV-533 added to `DEVELOPMENT_PLAN.md`. Next step is a focused instrumentation/isolating regression across nested SVG stage output, foreignObject clip mask, and enclosing group layer, then implement the smallest correct fix.
+- CI results ignored.
