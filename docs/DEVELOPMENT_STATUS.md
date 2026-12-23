@@ -3530,3 +3530,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Fix:** the manually constructed root box now runs `resolveForeignLayoutBoxEffectiveClips`, matching the final layout pass used by production-created boxes.
 - **Coverage:** delegate failure propagation, destination transactionality, temporary-pixel budget release, and successful retry remain asserted.
 - **Verification:** Go tests not run in this environment; local verification 0%. CI ignored.
+
+
+## DEV-521 — nested SVG rollback fixture (2026-12-24)
+
+- **Fix:** the manually constructed root now executes `resolveForeignLayoutBoxEffectiveClips`, matching production's final layout pass.
+- **Coverage retained:** earlier XHTML paint rollback, injected delegate error propagation, temporary-pixel budget release, and successful retry.
+- **Verification:** Go tests not run in this environment; local verification 0%. CI ignored.

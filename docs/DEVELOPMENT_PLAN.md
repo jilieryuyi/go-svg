@@ -5374,3 +5374,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run focused and nested-SVG foreignObject regressions.
 - **Status:** diagnosis 100%; fixture correction 100%; Go tests not run here (verification 0%). CI ignored.
 - **Next:** continue auditing nested SVG resource references, clipping, and surface lifetimes.
+
+
+## DEV-521 — Complete clip state in nested SVG rollback fixture (2026-12-24)
+
+- **Failure:** `TestForeignObjectNestedSVGFailureRollsBackEarlierXHTMLPaint` returned `foreignObject layout box has no resolved clip` before reaching the injected delegate error.
+- **Root cause:** the test manually constructs the foreign layout root and bypasses the final `resolveForeignLayoutBoxEffectiveClips` pass performed by production layout, matching the fixture omission fixed in DEV-520.
+- **Change:** run the same final clip-resolution pass on the test root before building paint items. Existing assertions still cover transactional rollback of earlier XHTML paint, budget release, and successful retry.
+- [x] Complete the fixture's final clip state.
+- [ ] Run focused and nested-SVG regressions.
+- **Status:** diagnosis 100%; fixture correction 100%; Go tests not run here (verification 0%). CI ignored.

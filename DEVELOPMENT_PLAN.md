@@ -1945,3 +1945,13 @@
 - [ ] 执行目标用例与 foreignObject 嵌套 SVG 回归。
 - 状态：根因分析 100%；夹具修正 100%；本环境未执行 Go 测试，验证 0%。CI 结果忽略。
 - 后续：继续检查嵌套 SVG 的资源引用、裁剪与 surface 生命周期。
+
+
+### DEV-521：补齐 nested SVG 回滚测试的布局裁剪状态（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGFailureRollsBackEarlierXHTMLPaint` 在触发注入的 delegate 错误前，先返回 `foreignObject layout box has no resolved clip`。
+- 根因：测试直接构造 foreign layout root，未经过生产布局的最终 `resolveForeignLayoutBoxEffectiveClips` 阶段；与 DEV-520 的手工夹具遗漏相同。
+- 修正：在构造 paint items 前，对测试 root 执行与生产布局一致的最终 clip 解析。原有断言继续验证早期 XHTML 绘制不会部分提交、错误后预算释放及重试成功。
+- [x] 测试夹具补齐最终 clip 状态。
+- [ ] 执行目标测试与 nested SVG 回归。
+- 状态：根因分析 100%；夹具修正 100%；本环境未执行 Go 测试，验证 0%。CI 结果忽略。
