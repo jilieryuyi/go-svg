@@ -2049,11 +2049,12 @@
 - 修正：
   - 将当前 XHTML 可用宽度、父级 computed height（无明确高度时回退 foreignObject 布局高度）及父级字体度量传入 viewport 解析。
   - 有效的非负长度继续采用显式尺寸；负值或无法解析的尺寸按 auto 回退到 containing block 对应轴尺寸。
+  - 百分比尺寸按对应轴 containing-block 尺寸解析，避免 auto fallback 改动破坏既有百分比 viewport 行为。
   - 显式零尺寸保留为零，不与负值 / 无效值的 auto fallback 混淆。
 - [x] viewport 解析使用 containing-block 尺寸与字体度量。
 - [x] 沿用现有 `engine_viewport_test.go` 的 negative / zero / invalid viewport 测试，不新增测试文件。
 - [ ] 执行目标测试及 nested SVG zero viewport、invalid viewport、percentage / physical-unit viewport 回归。
 - 状态：生产修复已提交 main；当前环境无法执行 Go 测试，验证待本地执行，不宣称通过。CI 结果忽略。
-- 提交：`95a5c8b39869d05d31a2156c59eddd3ee309328a`。
+- 提交：`95a5c8b39869d05d31a2156c59eddd3ee309328a`；百分比尺寸补充：`300fc84253044494fbc1a6758b110695d5e7565b`。
 - 后续：核对 CSS width/height 声明与 SVG presentation attributes 的优先级，以及 auto 尺寸在 inline / block containing block 中的差异。
 
