@@ -2042,3 +2042,18 @@
 - 提交：`a32ec9b6af4f64c9386d8c227c37b660f5cf5b61`。
 - 后续：检查 nested SVG 子树内部的 `<use>` 与资源引用是否需要跨 nested SVG 根节点继承外层定义；并补齐局部定义的引用链与同名非资源节点遮蔽行为。
 
+### DEV-528：foreignObject 内嵌 SVG 负 viewport 尺寸按 auto 处理（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGNegativeViewportDimensionsUseAutoSize`。XHTML containing block 为 8×6，内嵌 SVG 的 `width="-1"`、`height="-2"` 应按 auto 解析并填满 containing block；当前边缘像素透明。
+- 根因：`foreignNestedSVGFixedViewport` 将内嵌 SVG 的 width/height 一律当作必须为正的固定长度，负值被判定为不支持并阻止正确的 auto sizing；该函数也没有接收布局阶段已知的 containing-block 尺寸。
+- 修正：
+  - 将当前 XHTML 可用宽度、父级 computed height（无明确高度时回退 foreignObject 布局高度）及父级字体度量传入 viewport 解析。
+  - 有效的非负长度继续采用显式尺寸；负值或无法解析的尺寸按 auto 回退到 containing block 对应轴尺寸。
+  - 显式零尺寸保留为零，不与负值 / 无效值的 auto fallback 混淆。
+- [x] viewport 解析使用 containing-block 尺寸与字体度量。
+- [x] 沿用现有 `engine_viewport_test.go` 的 negative / zero / invalid viewport 测试，不新增测试文件。
+- [ ] 执行目标测试及 nested SVG zero viewport、invalid viewport、percentage / physical-unit viewport 回归。
+- 状态：生产修复已提交 main；当前环境无法执行 Go 测试，验证待本地执行，不宣称通过。CI 结果忽略。
+- 提交：`95a5c8b39869d05d31a2156c59eddd3ee309328a`。
+- 后续：核对 CSS width/height 声明与 SVG presentation attributes 的优先级，以及 auto 尺寸在 inline / block containing block 中的差异。
+
