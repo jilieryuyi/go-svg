@@ -1,3 +1,11 @@
+## L2548 — Affine effect isolation and nested context Pattern triage (2026-12-23)
+
+- Latest user run: 2,144 failures; representative failures are now href-derived nested context Pattern, nested-use Pattern/use-transform composition, and non-commuting affine Filter/Mask/ClipPath parity.
+- **Test added:** `use_test.go` commit `109c054f2753a9dcd6ced88e48e9e7b1e1352565` adds a table-driven isolation test for Filter-only, Mask-only, ClipPath-only, Filter+Mask, Filter+ClipPath, Mask+ClipPath, and all effects. Each case compares the same direct nested SVG and Symbol/use regions pixel-for-pixel. Existing assertions are not weakened.
+- **Pattern implementation reviewed:** href template inheritance in `resolvePatternDefinition`, unit-mode selection in `buildPatternTile`, and target-specific rasterization in `contextualTile`. No proven source defect yet; avoid changing href resolution or tile transforms until actual test outputs distinguish resolved tile geometry from sample-coordinate errors.
+- **Nested-use transform reviewed:** the host CTM is formed from the parent CTM and use placement; `contextualSVGPaint` later supplies its stored user-space transform to `sampleWithBounds`. Need capture/compare the resulting matrix and tile sampling positions against the direct-paint counterpart. Do not assume the previous `contextUserTransform` edits solved the issue.
+- **Status:** all three reported failures remain **in progress / unverified**. Run `go test . -run '^(TestUseContextFillPatternResolvesHrefDerivedNestedPattern|TestNestedUseContextFillPatternComposesPatternAndUseTransforms|TestNonCommutingAffineUseMatchesDirectNestedSVGEffects|TestNonCommutingAffineUseIsolatesNestedSVGEffects)$' -count=1 -v`, then full `go test ./... -count=1 -v -timeout 300s`. Go tests not executable in this session; CI ignored per project rule.
+
 ## L2547 — Reopen unresolved Symbol effects and context Pattern regressions (2026-12-23)
 
 - Latest user run still reports 2,144 full-suite failures with the same three representative tests. The prior changes (4b6a9c3 context user transform and c51b907 fixture overflow adjustment) therefore cannot be marked as verified fixes. The exact reported pixels are unchanged in the supplied log.
