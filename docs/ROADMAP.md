@@ -3711,3 +3711,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] If helper-level resolution passes while render-level pixels fail, trace the selected shadow Gradient map and paint lookup per instance; do not apply another speculative stop-color patch.
 - [ ] After focused tests pass, run the related Use/Gradient package tests and serial full suite; record actual local output and update clause ledger only for accepted behavior.
 - Status: source audit and plan recorded; latest test parser correction committed; runtime validation 0%; production behavior unverified; SVG protocol coverage unchanged. Tests remain grouped in `use_test.go` / `gradient_test.go`; no new test file. CI ignored.
+
+
+## DEV-275 — Per-Use shadow Gradient resolution must not depend on document usage-cache gating (2026-12-23)
+
+- [x] Reproduce the reported failure pattern from the supplied output: host-dependent template stops render as opaque black for sibling and nested Use instances.
+- [x] Trace the Use branch: the instance-specific Gradient map was conditionally rebuilt only when `svgDocumentNeedsGradientResolution` returned true; otherwise the document-level cached Gradient map remained active.
+- [x] Remove that document-wide usage-cache gate for Use shadow-tree resolution. Every Use now resolves its referenced subtree against its own inherited style and custom-property scopes; the resolver naturally returns an empty map when there are no Gradient definitions to override.
+- [ ] Run focused sibling-instance currentColor/custom-property tests.
+- [ ] Run nested nearest-host regression and external-template isolation tests.
+- [ ] Run related Use/Gradient tests, then serial `go test ./... -count=1 -timeout 300s`.
+- Status: production change committed to main; test execution unavailable in this session; no test is claimed passing. CI results ignored. Reassess the per-Use resolution cost after correctness is confirmed; if needed, add a subtree-local cheap preflight without reintroducing document-cache dependence.
