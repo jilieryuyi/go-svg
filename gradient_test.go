@@ -3792,6 +3792,13 @@ func TestCSSAtRulePreludesUseOnlyCSSWhitespace(t *testing.T) {
 	if !decodedOK || decodedPrefix != nbsp+"svg" {
 		t.Fatalf("decoded namespace prefix = %q, ok=%v; want NBSP+svg", decodedPrefix, decodedOK)
 	}
+	const namespacePrelude = nbsp + "svg \"urn:example:svg\""
+	uriStart := cssSkipWhitespace(namespacePrelude, prefixEnd)
+	uriToken, uriEnd, uriOK := cssReadNamespaceToken(namespacePrelude, uriStart)
+	uri, uriValid := parseCSSNamespaceURI(uriToken)
+	if !uriOK || !uriValid || uri != "urn:example:svg" || cssSkipWhitespace(namespacePrelude, uriEnd) != len(namespacePrelude) {
+		t.Fatalf("namespace URI tokenization = token %q, end=%d, tokenOK=%v, uri=%q, uriOK=%v; want urn:example:svg", uriToken, uriEnd, uriOK, uri, uriValid)
+	}
 
 	namespaces, remaining, ok := parseCSSNamespacePrelude("@namespace" + nbsp + "svg \"urn:example:svg\"; rect{}")
 	if !ok {
