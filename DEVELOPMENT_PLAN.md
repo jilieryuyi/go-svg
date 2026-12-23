@@ -177,3 +177,13 @@
 - 测试组织：复用 `clip_test.go` 中既有 `TestClipEdgesStraddlingPixelCentersBySubpixelOffsets`，未新增测试文件。
 - 状态：实现已提交 main；当前环境未运行 Go 测试，目标测试及普通绘制抗锯齿回归尚未验证。忽略 CI 结果。
 - 后续验收：验证四种像素中心偏移场景、非整数变换后的裁剪边缘、evenodd/nonzero 多轮廓裁剪，以及普通非裁剪形状仍保留 4×4 抗锯齿。
+
+
+### 2026-12-23（续）：极大 viewBox 坐标的平移精度
+
+- 失败用例：`TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface`。裁剪目标的红色区域可见，但后续未裁剪的绿色兄弟图形在普通视口内未能绘制。
+- 定位方向：根 SVG 与嵌套 SVG 的 viewBox 映射矩阵通过 `offset - origin*scale` 计算平移项。对于约 `1e150` 的 viewBox 原点，该乘法再相减会先舍入大数乘积，丢失本应保留的低位视口偏移；后续将几何坐标映射到设备空间时，误差可能影响边界定位。
+- 修改：`engine.go` 中根 SVG 和嵌套 SVG 的 viewBox 映射，在所有 preserveAspectRatio 对齐模式（含 `none`）下统一使用 `math.FMA(-origin, scale, offset)` 计算平移项，避免中间乘积舍入；普通坐标映射公式与语义不变。
+- 代码提交：`d92e5e5de826e554c31a2ebc7b5db2b5c8b9ac77`、`c6f7ffeca5c5c2894bd883463d0cdb148280e9e6`。
+- 状态：代码已提交 main；尚未在当前环境运行 Go 测试。目标测试、极大正负 viewBox、preserveAspectRatio=`none` 与普通视口回归待验证。
+- 后续验收：确认未裁剪兄弟图形仍可绘制、裁剪目标仍被限制在正确半区，并检查根/嵌套 SVG 在 xMidYMid、xMaxYMax、none 下的映射一致性。
