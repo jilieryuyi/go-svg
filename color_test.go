@@ -1048,7 +1048,7 @@ func TestCSSAttributeSelectorFlagParsing(t *testing.T) {
    nsName,nsOK:=decodeCSSNamespaceNameWithinBudget(rawName,&budget)
    tokenEnd,tokenOK:=cssIdentifierEnd(rawName,0)
    fields:=cssWhitespaceFields(rest)
-   t.Logf("flag parse stages: selector=%q inner=%q rawName=%q nsName=%q nsOK=%v remainingBudget=%d tokenEnd=%d tokenOK=%v rest=%q fields=%q",tc.selector,inner,nsName,nsOK,budget,tokenEnd,tokenOK,rest,fields)
+   t.Logf("flag parse stages: selector=%q inner=%q rawName=%q nsName=%q nsOK=%t remainingBudget=%d tokenEnd=%d tokenOK=%v rest=%q fields=%q",tc.selector,inner,nsName,nsOK,budget,tokenEnd,tokenOK,rest,fields)
   }
   if ok!=tc.valid||ok&&(name!=tc.name||op!=tc.op||value!=tc.value||flag!=tc.flag){t.Errorf("parseCSSAttributeFlags(%q)=(%q,%q,%q,%q,%v)",tc.selector,name,op,value,flag,ok)}
  }
