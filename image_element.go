@@ -848,8 +848,11 @@ func bilinearImageColor(src image.Image, x, y float64) color.Color {
 		// callers comparing the returned color value see a consistent result.
 		return color.RGBA{}
 	}
-	// Coordinates are relative to the source image's top-left pixel. Clamp
-	// before integer conversion, then add Bounds.Min only for image addressing.
+	// Sampling coordinates are in the image's absolute coordinate space.
+	// Convert to bounds-relative coordinates before clamping/interpolation;
+	// Bounds.Min is then added only when addressing the underlying image.
+	x -= float64(b.Min.X)
+	y -= float64(b.Min.Y)
 	maxX, maxY := float64(b.Dx()-1), float64(b.Dy()-1)
 	if x < 0 { x = 0 } else if x > maxX { x = maxX }
 	if y < 0 { y = 0 } else if y > maxY { y = maxY }
