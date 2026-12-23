@@ -2016,3 +2016,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Reviewed the mixed-unit ObjectBoundingBox path: contextual tile raster scale is `p.scale × bounds extent`; content geometry maps through `inverse(tileUnits) × contentUnits`. Static inspection does not isolate the all-transparent cause. Avoid repeating percentage parser changes or blind scale changes; next trace context paint bounds, rendered tile pixels, and `fillShape` sample coordinates.
 - Reviewed Nested Use + PatternTransform: sampling inverts `m × (tileUnits × patternTransform)` and repeats with modulo. Need pixel-center matrix trace across transform-list parsing, context paint `m`, and final tile sample before changing matrix order.
 - No speculative production change. Two Pattern rendering failures remain open. No Go tests run; no pass or coverage increase claimed. CI ignored.
+
+
+### DEV-304（2026-12-23）
+- 已提交 Nested Use + Context PatternTransform 的生产代码修复：从 Pattern 内容 user-space CTM 中移除提前合入的 PatternTransform，避免与嵌套 Use 变换次序颠倒。
+- **待验证：** `TestNestedUseContextFillPatternComposesPatternAndUseTransforms`；用户需运行单个定向测试。本会话未运行 Go，不宣称通过。
+- ObjectBoundingBox 混合单位用例仍待单独验证；协议覆盖率不增加。CI 结果忽略。
