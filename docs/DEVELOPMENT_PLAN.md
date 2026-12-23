@@ -3915,3 +3915,15 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Committed on `main`; not yet verified by user execution.
 - **Acceptance:** `go test -run '^TestNestedSVGMaskDoesNotLeakIntoAncestorBackgroundSnapshot$' -count=1 -timeout=60s -v .`
 - **CI:** Ignore all CI results.
+
+
+## DEV-330 — Use filterRes-space coordinates in constant-output restoration test
+
+- **Trigger:** `TestFilterResConstantOutputRestoresWithoutAlphaLoss` left the destination green at the sampled pixel in both square and anisotropic subtests, instead of compositing the constant red filterRes surface.
+- **Root cause:** The test called `compositeSVGFilterRasterSurface` with `primitiveRegion=floatBoundsFromRect(filterRegion)`, but that helper's `primitiveRegion` argument is expressed in intermediate filterRes raster coordinates. The test passed device-space coordinates (x=3..5, y=0..4). In the 8×8 and 13×11 raster spaces, the filter region maps to the full origin-zero raster bounds; the device sample maps to raster x≈6, outside the incorrectly supplied x=3..5 primitive region, so restoration correctly left it transparent.
+- **Change:** Pass `floatBoundsFromRect(context.rasterBounds())` as the primitive region. This keeps the test focused on uniform filterRes-to-device restoration and source-over alpha composition, including both square and anisotropic sampling. Test-only change in existing `background_test.go`; production code unchanged.
+- **Test commit:** `cc61ae5f4e8137176e8b76f49304595e36122f1c`.
+- **Progress:** Coordinate-space diagnosis 100%; test correction 100%; focused runtime validation pending; overall 80%.
+- **Status:** Committed on `main`; not yet verified by user execution.
+- **Acceptance:** `go test -run '^TestFilterResConstantOutputRestoresWithoutAlphaLoss$' -count=1 -timeout=60s -v .`
+- **CI:** Ignore all CI results.
