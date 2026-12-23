@@ -4524,3 +4524,11 @@ CI is fully ignored and is not a validation gate.
 - **完成度：** 根因定位 100%；生产修复 100%；回归测试编写 100%；本地 Go 执行验证 0%；整体 85%。
 - **协议覆盖计数：** 暂不增加已接受条款数量；测试尚未执行，且本项属于 CSS namespace integration 的窄范围，不代表 Chapter 6 完整覆盖。
 - **CI：** 按用户要求忽略，不查询、不等待、不引用 CI 结果。
+
+
+### DEV-335 follow-up — enforce ASCII-only folding and identifier boundaries
+
+- Tightened cssHasAtKeyword to lowercase only ASCII A–Z bytes rather than using Unicode case folding; the boundary check rejects both non-ASCII and hyphenated identifier continuations.
+- Extended the same TestCSSAtRuleCommentPreludes subtest with negative assertions for @namespaceé and @namespace-extra.
+- Follow-up commits: production 61f4b4f85bb601568cefbcb9e387ec58c6c0a8eb; test bcbe5540b757c9cc4cb686fa838d3e6da202e7f6.
+- Runtime verification remains pending; protocol coverage counts unchanged; CI ignored.
