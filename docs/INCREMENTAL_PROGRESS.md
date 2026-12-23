@@ -6397,3 +6397,10 @@ The latest errors occurred before rendering assertions: the `direct_with_matchin
 Removed the stray space in the base fixture's direct viewport opening tag in the existing `use_test.go`. Verified the fixture now contains exactly one matching direct-host opening tag and no mismatching trailing-space form. No production code or expected pixel values changed; no new test file was added.
 
 Validation is source-level only. The focused Go test has not been run here, so parsing success and the original rendering parity remain unverified. Next: execute the focused test, inspect the stage logs, then fix the first true rendering divergence.
+
+
+## L2557 — Guard nested viewport fixture transformations (2026-12-23)
+
+Added fail-fast checks in the existing `use_test.go` variant builder. It now requires exactly one match for the direct viewport opening fragment and exactly one match for the closing boundary before rewriting. This prevents a future whitespace/fixture change from silently applying only half of the structural rewrite. The diagnostic will identify which fragment drifted.
+
+No production renderer change and no new test file. Verified the committed source contains both cardinality guards. Go tests were not run; the parity bug and stage diagnosis remain pending.
