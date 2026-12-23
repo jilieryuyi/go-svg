@@ -1815,3 +1815,18 @@
 - 状态：生产代码修复已提交 main；当前无法在 GitHub 文件编辑环境执行 Go 测试，目标用例和回归尚未验证。CI 结果忽略。
 - 代码提交：`4ce9f183d6a410f592ad2a1858d29b35775c75d5`。
 - 后续：若目标用例仍失败，继续检查 Filter 继承解析及引用节点渲染入口；不要放宽像素断言。
+
+
+### DEV-503：修正 SourceGraphic 需求分析测试的无效 Filter 夹具（2026-12-24）
+
+- 失败用例：`TestFilterNeedsSourceGraphic/flood_only`；仅有 `feFlood` 的滤镜被断言为需要 SourceGraphic。
+- 根因：该测试组的六个 Filter 测试节点均未设置 `name: "filter"`。`filterNeedsSourceGraphic` 通过 `svgFilterPrimaryPrimitiveIndices` 分析输入，而后者会校验节点类型；收到无效节点时按设计保守返回错误，调用方再保守返回 `true`。因此原测试并未覆盖有效 Filter 的依赖图。
+- 修正：为该测试组全部六个 Filter fixture 补齐 `name: "filter"`，确保测试经过真实依赖分析路径；不修改生产代码，不放宽断言。
+- [x] 定位 `filterNeedsSourceGraphic` 的保守回退路径。
+- [x] 确认依赖分析器要求节点类型为 `filter`。
+- [x] 修正同一测试组全部六个夹具，避免其他预期为 true 的用例被保守回退掩盖。
+- [ ] 执行 `go test -run ^TestFilterNeedsSourceGraphic$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestFilterNeedsSourceGraphicUsesOnlyConsumedInputSlots`、`TestSVGFilterInputIndependentPrimitiveDoesNotMaterializeBackgroundAlpha`、`TestSVGFilterBlendUsesNamedIntermediateResult` 与滤镜依赖图相关用例。
+- 状态：测试夹具修正已提交 main；当前环境无法执行 Go 测试，尚待本地验证。CI 结果忽略。
+- 提交：`0eaedea5f1212dd7ee46d75c9cc0a545ced2a748`。
+- 后续：若有效夹具仍失败，再检查 primary primitive 可达性与输入槽依赖；不要削弱无效节点的保守保护。
