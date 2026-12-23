@@ -2022,3 +2022,5 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已提交 Nested Use + Context PatternTransform 的生产代码修复：从 Pattern 内容 user-space CTM 中移除提前合入的 PatternTransform，避免与嵌套 Use 变换次序颠倒。
 - **待验证：** `TestNestedUseContextFillPatternComposesPatternAndUseTransforms`；用户需运行单个定向测试。本会话未运行 Go，不宣称通过。
 - ObjectBoundingBox 混合单位用例仍待单独验证；协议覆盖率不增加。CI 结果忽略。
+
+- 实现细节复核：无 viewBox 路径沿用已包含 tileUnits 的 `contentToTile`；有 viewBox 时才补入 tileUnits，避免重复映射。定向测试仍待用户确认。
