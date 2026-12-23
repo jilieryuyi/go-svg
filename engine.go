@@ -5963,11 +5963,17 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 			continue
 		}
 		if ch == ':' {
-			name, argument, next, ok := parseCSSPseudoAtWithinBudget(selector, i, budget)
+			// The complete selector span was charged once on entry. Pseudo
+			// parsing and recursive rewriting inspect subranges of that same
+			// span, so give those bounded rescans independent local budgets
+			// rather than charging the shared caller budget a second time.
+			parseBudget := maxCSSHasTraversalNodes
+			name, argument, next, ok := parseCSSPseudoAtWithinBudget(selector, i, &parseBudget)
 			if !ok { return "", false }
 			switch name {
 			case "is", "where", "not":
-				list, valid := resolveCSSNamespaceSelectorListWithinBudget(argument, namespaces, name != "not", budget)
+				childBudget := maxCSSHasTraversalNodes
+				list, valid := resolveCSSNamespaceSelectorListWithinBudget(argument, namespaces, name != "not", &childBudget)
 				if !valid { return "", false }
 				out.WriteByte(':')
 				if strings.HasPrefix(selector[i+1:next], ":") { out.WriteByte(':') }
@@ -5981,7 +5987,8 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 				formula, filter, hasOf, valid := splitCSSNthOfClause(argument)
 				if !valid { return "", false }
 				if hasOf {
-					list, valid := resolveCSSNamespaceSelectorListWithinBudget(filter, namespaces, false, budget)
+					childBudget := maxCSSHasTraversalNodes
+					list, valid := resolveCSSNamespaceSelectorListWithinBudget(filter, namespaces, false, &childBudget)
 					if !valid { return "", false }
 					out.WriteByte(':')
 					out.WriteString(name)
