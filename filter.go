@@ -1744,9 +1744,18 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 				if usesBackgroundAlpha {
 					var releaseAlpha func()
-					backgroundAlphaInput, releaseAlpha, err = makeBackgroundAlphaRasterSurface(
-						invocation.context, invocation.budget, backgroundSurface,
-					)
+					if hasFilterRes {
+						backgroundAlphaInput, releaseAlpha, err = makeBackgroundAlphaRasterSurface(
+							invocation.context, invocation.budget, backgroundSurface,
+						)
+					} else {
+						// The default filter raster is already in device coordinates.
+						// Copy the alpha channel directly so non-zero device bounds are
+						// preserved without passing through the filterRes resampler.
+						backgroundAlphaInput, releaseAlpha, err = makeBackgroundAlphaSurface(
+							invocation.budget, invocation.context.rasterBounds(), backgroundSurface,
+						)
+					}
 					if err != nil {
 						return err
 					}
