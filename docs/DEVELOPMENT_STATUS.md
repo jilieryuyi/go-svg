@@ -1812,3 +1812,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - No production matrix change was committed: changing Pattern coordinate composition or Filter/Mask/ClipPath order without the focused runtime evidence would be speculative. No assertions were weakened and no new test file was added.
 - Required focused commands are recorded in DEV-279 of DEVELOPMENT_PLAN.md. This environment cannot clone GitHub or run Go tests; no compile/test result is claimed. CI remains ignored.
 - **Status:** all three reported regressions remain open; DEV-275 is not accepted; affine first-divergence stage is unknown; SVG protocol coverage work remains active.
+
+
+## DEV-280 — 2026-12-23: Pattern tile/context sampling and affine Use regressions
+- Latest user report: 2,141 failures; representative cases are `TestUseContextStrokePatternUserSpaceTileObjectBBoxContent`, `TestNestedUseContextFillPatternComposesPatternAndUseTransforms`, and `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`.
+- Re-read current `use_test.go`, `pattern.go`, `paint.go`, and `engine.go`. The Stroke case exercises the special `patternUnits=userSpaceOnUse + patternContentUnits=objectBoundingBox + no viewBox` branch in `contentUserTransformForTile` and `contextualTile`. The Nested Fill case uses `patternContentUnits=userSpaceOnUse` and does not enter that special branch, so the two Pattern failures must be diagnosed independently before changing shared matrix code.
+- The affine parity failure still lacks the existing isolation test's per-effect stage bounds; first divergent Filter/Mask/ClipPath stage is unknown.
+- No production matrix or pixel expectation was changed. No new test file was created. The current session can read/write GitHub files but has no runnable local Go checkout, so the three focused test commands are recorded in `docs/DEVELOPMENT_PLAN.md` and remain unexecuted. No test pass is claimed. CI is ignored as requested.
+- **Status:** diagnostic scope and next steps recorded; all three reported regressions remain open; SVG 1.1 conformance work continues.
