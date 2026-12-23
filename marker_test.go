@@ -11028,10 +11028,11 @@ func TestComputedMarkerShorthandCSSWideKeywordsApplyToAllLonghands(t *testing.T)
 			if keyword == "inherit" || keyword == "unset" || keyword == "revert-layer" {
 				want = []string{"url(#start)", "url(#mid)", "url(#end)"}
 			}
+			parentComputed := inheritedSVGStyleForNode(parent)
 			inherited := []string{
-				computedMarkerProperty(parent, "marker-start", "none", nil),
-				computedMarkerProperty(parent, "marker-mid", "none", nil),
-				computedMarkerProperty(parent, "marker-end", "none", nil),
+				parentComputed.markerStart,
+				parentComputed.markerMid,
+				parentComputed.markerEnd,
 			}
 			got := []string{
 				computedMarkerProperty(node, "marker-start", inherited[0], nil),
