@@ -8158,6 +8158,11 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 			if !finiteMatrixValue(ux) || !finiteMatrixValue(uy) {
 				return fmt.Errorf("non-finite SVG background filter raster sample")
 			}
+			// Do not let valid edge taps bleed the captured backdrop into
+			// filterRes sample centers that are themselves outside the scope.
+			if !backgroundPointInRegion(frame, ux, uy) {
+				continue
+			}
 			sx := math.Max(float64(src.Bounds().Min.X), math.Min(float64(src.Bounds().Max.X-1), ux-0.5))
 			sy := math.Max(float64(src.Bounds().Min.Y), math.Min(float64(src.Bounds().Max.Y-1), uy-0.5))
 			x0, y0 := int(math.Floor(sx)), int(math.Floor(sy))
