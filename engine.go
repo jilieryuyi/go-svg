@@ -6999,7 +6999,7 @@ func stylesheetWinningLayer(n *svgNode, key string, excludedLayers map[string]bo
 			(types > bestType || types == bestType && rule.order >= bestOrder))))
 		if better {
 			found, important, bestLayer = true, ri, rule.layer
-			bestRank, bestID, bestClass, bestType, bestOrder = rank, rule.ids, rule.classes, rule.types, rule.order
+			bestRank, bestID, bestClass, bestType, bestOrder = rank, ids, classes, types, rule.order
 		}
 	}
 	if !found { return "" }
