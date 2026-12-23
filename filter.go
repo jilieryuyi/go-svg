@@ -2164,7 +2164,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 				if useStack == nil { useStack = make(map[string]bool) }
 				stackKey := "feImage:" + id
-				if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
+				if useStack[stackKey] {
+					// SVG reference cycles are non-rendering at the recursive
+					// edge. Publish a transparent feImage result and unwind the
+					// current filter normally instead of aborting the whole render.
+					out, release, err = allocatePrimitiveSurface()
+					if err != nil { return err }
+					break
+				}
 				if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth {
 					return ErrDocumentTooComplex
 				}
