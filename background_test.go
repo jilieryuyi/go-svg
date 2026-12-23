@@ -17345,7 +17345,7 @@ func TestTranslatedRotatedNestedSVGFilterPublishesWithinTransformedViewport(t *t
 			plain := withoutNestedReads.RGBAAt(x, y)
 			// The 90-degree rotation creates a 1x3 viewport; the additional
 			// translation moves its interior column from x=2 to x=3.
-			inside := x == 3 && (y == 1 || y == 2)
+			inside := x == 3 && (y == 0 || y == 1 || y == 2)
 			if inside {
 				if got == plain {
 					t.Errorf("nested dual-background Filter did not affect transformed viewport at (%d,%d): %#v", x, y, got)
