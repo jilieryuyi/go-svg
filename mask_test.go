@@ -829,7 +829,14 @@ func TestClipGeometryRemovesStrokeRegardlessOfCSSPropertyCase(t *testing.T) {
 }
 
 func TestClipPathClipRuleInheritsIntoGeometry(t *testing.T) {
-	clip := &svgNode{attrs: map[string]string{"clip-rule": "evenodd"}}
+	// clip-rule is inherited from the clipPath resource into its geometry.
+	// Use a CSS declaration here: the presentation-attribute applicability
+	// whitelist is element-specific and this isolated node has no graphics
+	// element ancestry to establish a valid XML presentation-attribute host.
+	clip := &svgNode{
+		name: "clipPath", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"style": "clip-rule: evenodd"},
+	}
 	base := svgStyle{
 		fill: color.White, visibility: "visible", strokeWidth: 1,
 		opacity: 1, fillOpacity: 1, strokeOpacity: 1,
