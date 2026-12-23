@@ -1786,3 +1786,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - No new production matrix change was made: Pattern failures combine contextual paint capture, tile raster mapping, nested Use CTM, and href-derived Pattern templating. The affine isolation test already prints bounds for 4 viewport variants × 7 effect combinations and stage bounds after removing individual effects, but those diagnostic lines were absent from the truncated report.
 - Required focused commands are recorded in DEV-276 of the plan. No local Go test execution is available in this session; no test result is claimed. CI remains ignored.
 - **Status:** Pattern coordinate fix unverified and still failing according to latest report; affine first-divergence stage unknown; targeted diagnostic output required before a safe production correction.
+
+
+## DEV-277 — Fix missing fmt import in Pattern error path (2026-12-23)
+- User reported build failure at `pattern.go:919:11: undefined: fmt`.
+- Added the standard-library `fmt` import required by the existing `fmt.Errorf` error-wrapping path. No rendering behavior or error semantics changed.
+- Commit: `b7f8954f1f2f3eca18087ed8f55393af50b3e295`.
+- Source update committed. Go compilation and tests were not run in this session; the import fix does not establish that Pattern pixel regressions or affine effects parity pass. CI ignored.
+- **Status:** missing-import build error fixed; runtime regression validation pending.
