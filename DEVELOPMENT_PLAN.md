@@ -24,7 +24,7 @@
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
 | P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 57% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
-| P2 | SVG 文本、字体与 foreignObject | 进行中 | 45% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界 |
+| P2 | SVG 文本、字体与 foreignObject | 进行中 | 46% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别与委托恢复 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
 
@@ -1955,3 +1955,20 @@
 - [x] 测试夹具补齐最终 clip 状态。
 - [ ] 执行目标测试与 nested SVG 回归。
 - 状态：根因分析 100%；夹具修正 100%；本环境未执行 Go 测试，验证 0%。CI 结果忽略。
+
+
+### DEV-522：识别带前缀 XHTML 命名空间的 SVG 集成点（2026-12-24）
+
+- 问题：foreignObject 内的 XHTML `svg` 元素若通过命名空间前缀声明（例如 `h:svg`），解析器会按命名空间安全规则将节点名保存为 `{namespaceURI}svg`。布局树原先直接比较 `node.name == "svg"`，因此不能识别该节点为嵌套 SVG，而会错误地按普通 XHTML 元素进入 HTML 布局。
+- 修正：
+  - `buildForeignLayoutTree` 先从展开名提取本地名，再判断 XHTML 命名空间中的 `svg` 集成点；原始节点的展开名和命名空间保持不变。
+  - `promoteXHTMLNestedSVGNamespace` 在委托 SVG renderer 时同时临时恢复本地元素名并提升命名空间；回调结束后按原顺序恢复 name、namespaceURI 和 foreignNamespace，避免修改泄漏到外层文档或后续兄弟节点。
+- 回归：在现有 `engine_viewport_test.go` 增加 `TestForeignObjectPrefixedXHTMLSVGIntegrationPoint`，覆盖布局识别、源节点身份、临时提升/恢复，以及实际 Render 像素输出；未新增测试文件。
+- [x] 定位 XHTML 元素展开名与本地名比较不一致。
+- [x] 修复布局识别与 SVG 委托期间的名称/命名空间临时转换。
+- [x] 增加同模块回归测试。
+- [ ] 执行 `go test -run ^TestForeignObjectPrefixedXHTMLSVGIntegrationPoint$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent`、`TestForeignObjectNestedSVGDelegatesSVGRendering`、`TestForeignObjectNestedSVGIgnoresForeignNamespaceSubtree`、`TestForeignObjectNestedSVGUseCycleTerminates` 与 foreignObject namespace/style 测试。
+- 状态：生产代码和回归测试已提交 main；当前 GitHub 编辑环境不能执行 Go 测试，运行验证 0%，不宣称通过。CI 结果忽略。
+- 提交：生产修复 `3f6b777970c3805cc4db2e03e7fbcec89592581b`；测试 `78632a0b46910fba2704b069b022bd302468d35f`。
+- 后续：继续核查 XHTML/SVG 集成点的元素名、属性命名空间及显式 foreign namespace 子树边界；完成本地目标测试和相邻回归后再更新验收状态。
