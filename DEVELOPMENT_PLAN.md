@@ -2219,3 +2219,11 @@
 - [x] 排除 inherited polygon mask 的采样点覆盖不足。
 - [x] 排除 viewport compositor 对三个 inside 样本的几何判定。
 - [ ] 确认 `renderNode(stage, box.source, ...)` 返回时 stage 中目标像素是否已存在；若透明，继续检查 namespace promotion、nested root 的 computed style/viewport 和子节点遍历；若不透明，再检查 compositor 的真实矩阵参数与采样。
+
+
+#### DEV-538 零面积 nested SVG 不应影响后续兄弟元素（2026-12-24）
+
+- [x] 修复零面积 nested SVG 的纵向流占位：width 或 height 为 0 时，flowEndY 保持当前 y，不再用另一轴的非零尺寸推进后续流位置。
+- [x] 绘制入口跳过零面积 nested SVG 的 delegate，避免无可见面积的子树进入独立 SVG 渲染、资源构建与引用遍历。
+- [ ] 执行 `TestForeignObjectNestedSVGZeroViewportDoesNotPoisonSibling`。
+- [ ] 回归 `TestForeignObjectNestedSVGViewBoxPreserveAspectRatioAndViewportClip`、`TestForeignObjectNestedSVGUseCycleDoesNotPoisonSibling` 及相邻零/负尺寸视口用例。
