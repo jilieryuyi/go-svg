@@ -529,7 +529,7 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 	majorRadiusDelta := math.Abs(math.Abs(xpn) - rxn)
 	majorRadiusScale := math.Max(math.Abs(xpn), rxn)
 	if ypn == 0 && majorRadiusScale > 0 &&
-		majorRadiusDelta <= 8*(math.Nextafter(1, 2)-1)*majorRadiusScale {
+		majorRadiusDelta <= 128*(math.Nextafter(1, 2)-1)*majorRadiusScale {
 		startSign := -math.Copysign(1, xp)
 		if !sweep {
 			startSign = -startSign
