@@ -7824,3 +7824,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - No production code change; reused image_element_test.go.
 - [x] Geometric classification and assertion correction committed.
 - [ ] Run focused and adjacent local Go tests. No test pass claimed; CI ignored.
+
+
+## L2606 — DEV-455 meet letterbox clip-edge classification (2026-12-23)
+- Meet scale is 0.55, producing painted content width 1.375 inside a 5-unit viewport. xMid/xMax meet leave horizontal letterboxes; the fractional left/right viewport edges are outside the painted content and cannot produce edge alpha there. xMin meet touches the left edge; slice fills/exceeds the viewport and intersects fractional edges.
+- Restricted the mandatory partial-edge assertion to xMin meet and all slice alignments. All six cases still require opaque image content, transparent outside area, and an unaffected green sibling.
+- No production renderer change; reused image_element_test.go.
+- [x] Geometry diagnosis and assertion correction committed.
+- [ ] Run focused and adjacent local Go tests; no pass claimed. CI ignored.
