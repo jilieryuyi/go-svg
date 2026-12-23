@@ -4467,3 +4467,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Production commit: `baa0d95937fd8fdd7b5edea91bd991d0fd6343e9`.
 - Focused validation pending: `go test . -run '^TestCSSAtRuleCommentPreludes$' -count=1 -timeout=60s -v`.
 - Status: implementation committed; runtime validation pending; coverage percentage unchanged. CI ignored.
+
+
+## L2562 — Fix shared CSS cascade resolver revert-layer rollback (2026-12-23)
+
+- **Follow-up failure:** The L2561 change updated `cssCustomPropertyValueWithNode`, but the reported regression resolves custom properties through the shared `resolveCSSCascadeCandidates` path. That resolver still had the old inline special case, retaining unlayered stylesheet declarations and therefore returning `#345678`.
+- **Fix:** Updated the shared resolver's `revert-layer` branch. Inline declarations are treated as unlayered author declarations; rollback now excludes every candidate in the same layer at the same importance tier, including unlayered stylesheet declarations. Candidates in other layers and the opposite importance tier remain eligible.
+- **Commit:** `f37f51eb4244d32fea5d86f041955e99c2bd9154`.
+- **Regression:** Existing `TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer` in `gradient_test.go` exercises this shared resolver; no additional test file or duplicate test was created.
+- **Validation:** Not executable in this GitHub-editing session. Re-run the exact focused test, then all custom-property cascade tests. CI ignored.
+- **Status:** Shared production path corrected; runtime verification pending.
