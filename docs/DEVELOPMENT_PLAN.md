@@ -4000,3 +4000,15 @@ CI is fully ignored and is not a validation gate.
 - **进度：** 失败场景与期望行为复核 100%；生产根因定位 30%；修复 0%；聚焦运行验证待用户执行；整体 20%。
 - **验收命令：** `go test -run '^TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath$' -count=1 -timeout=60s -v .`
 - **CI：** 按用户要求忽略所有 CI 运行结果，不查询、不等待、不据此调整开发门槛。
+
+
+## DEV-337 — yMax slice visible overflow 与 use host ClipPath 交集回归
+
+- **触发用例：** `TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip`。
+- **失败表现：** `overflow="visible"` 的 referenced SVG 使用 `preserveAspectRatio="xMidYMax slice"`，矩形经 viewBox 映射和 `<use y="10">` 放置后应覆盖设备坐标 y=[0,4)；host `userSpaceOnUse` ClipPath 也覆盖 x=[24,44)、y=[0,4)。但采样点 (26,1)、(26,3) 均透明。
+- **已核对：** yMax slice 的映射公式产生负向垂直 offset（此例 -10）；use supplemental placement 另行平移 +10；host ClipPath 分支不应把 use x/y 再并入 clipBase。当前渲染路径先将未裁剪 use 内容绘制到中间 layer，再用独立 mask 合成。单从矩阵公式看，期望区域应重叠，尚未证明内容 layer 或 mask 哪一侧丢失像素。
+- **重要约束：** 不得为了通过此用例而关闭 referenced viewport overflow、放宽 host ClipPath，或把 clipPath 坐标系改成 use 实例坐标系。需分别建立无 ClipPath 的可见溢出对照，以及相同 ClipPath 下的无 yMax 偏移/普通矩形对照；必要时增加仅限测试的中间 mask/像素断言，定位丢失阶段。
+- **下一步：** 在既有 `engine_viewport_test.go` 测试组添加最小对照，核验 use 中间 layer 的 (26,1)/(26,3) alpha、clip mask 对应 alpha 和最终 composite；再检查 renderNode clip-path wrapper 与 nested SVG overflow surface 的边界/坐标。确认唯一根因后再改生产代码。
+- **进度：** 失败场景和几何期望复核 100%；矩阵路径静态核对 60%；中间 surface/mask 根因定位 20%；修复 0%；聚焦运行待用户执行；整体 25%。
+- **验收命令：** `go test -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v .`
+- **CI：** 按用户要求忽略所有 CI 运行结果，不查询、不等待、不据此调整开发门槛。
