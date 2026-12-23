@@ -213,7 +213,6 @@ func embeddedSVGOverflowViewBox(root *svgNode) (floatBounds, floatBounds, bool) 
 	// (the embedded document is rendered with preserveAspectRatio=none), while
 	// the original intrinsic ratio remains authoritative for image sizing.
 	viewport := floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}
-	expanded := viewport
 	ids := make(map[string]*svgNode)
 	var collect func(*svgNode)
 	collect = func(n *svgNode) {
@@ -226,31 +225,56 @@ func embeddedSVGOverflowViewBox(root *svgNode) (floatBounds, floatBounds, bool) 
 		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
 		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
 	parent = styleFor(root, parent)
-	rootFontSize := rootComputedFontSize(root)
-	for _, child := range root.children {
-		switch child.name {
-		case "defs", "symbol", "clipPath", "filter", "linearGradient", "radialGradient", "pattern", "mask", "marker", "title", "desc", "metadata":
-			continue
+
+	// Expanding the root viewBox also expands its user-space viewport. That
+	// changes percentage geometry inside the document (notably width/height on
+	// a <use> that instantiates a symbol). Measure repeatedly against the
+	// current expanded viewport until the paint bounds reach a fixed point;
+	// a single pass against the original viewBox underestimates such content.
+	expanded := viewport
+	converged := false
+	for iteration := 0; iteration < 128; iteration++ {
+		viewportWidth := expanded.maxX - expanded.minX
+		viewportHeight := expanded.maxY - expanded.minY
+		next := expanded
+		for _, child := range root.children {
+			switch child.name {
+			case "defs", "symbol", "clipPath", "filter", "linearGradient", "radialGradient", "pattern", "mask", "marker", "title", "desc", "metadata":
+				continue
+			}
+			if !svgSubtreeHasSupportedPaintBounds(child, parent, ids, make(map[string]bool)) {
+				return floatBounds{}, floatBounds{}, false
+			}
+			bounds, boundsErr := nodeGeometryBoundsWithViewport(child, ids, make(map[string]bool),
+				viewportWidth, viewportHeight, parent.fontSize, rootComputedFontSize(root), nil,
+				svgBoundsOptions{parentStyle: parent, includeStroke: true})
+			if boundsErr != nil { return floatBounds{}, floatBounds{}, false }
+			transform, transformErr := nodeTransform(child)
+			if transformErr != nil { return floatBounds{}, floatBounds{}, false }
+			var transformed floatBounds
+			if boundsErr = transformed.addBoundsChecked(bounds, transform); boundsErr != nil {
+				return floatBounds{}, floatBounds{}, false
+			}
+			if transformed.valid {
+				next.addPoint(transformed.minX, transformed.minY)
+				next.addPoint(transformed.maxX, transformed.maxY)
+			}
 		}
-		if !svgSubtreeHasSupportedPaintBounds(child, parent, ids, make(map[string]bool)) {
-			return floatBounds{}, floatBounds{}, false
+		if !next.finite() { return floatBounds{}, floatBounds{}, false }
+		close := func(a, b float64) bool {
+			return math.Abs(a-b) <= 1e-10*math.Max(1, math.Max(math.Abs(a), math.Abs(b)))
 		}
-		bounds, boundsErr := nodeGeometryBoundsWithViewport(child, ids, make(map[string]bool),
-			vw, vh, parent.fontSize, rootFontSize, nil,
-			svgBoundsOptions{parentStyle: parent, includeStroke: true})
-		if boundsErr != nil { return floatBounds{}, floatBounds{}, false }
-		transform, transformErr := nodeTransform(child)
-		if transformErr != nil { return floatBounds{}, floatBounds{}, false }
-		var transformed floatBounds
-		if boundsErr = transformed.addBoundsChecked(bounds, transform); boundsErr != nil {
-			return floatBounds{}, floatBounds{}, false
+		if close(next.minX, expanded.minX) && close(next.minY, expanded.minY) &&
+			close(next.maxX, expanded.maxX) && close(next.maxY, expanded.maxY) {
+			expanded = next
+			converged = true
+			break
 		}
-		if transformed.valid {
-			expanded.addPoint(transformed.minX, transformed.minY)
-			expanded.addPoint(transformed.maxX, transformed.maxY)
-		}
+		expanded = next
 	}
-	if !expanded.finite() || expanded == viewport {
+	// A percentage-dependent expansion that does not settle within the bounded
+	// iteration budget is not safe to rasterize using an incomplete viewport.
+	if !converged || expanded == viewport {
 		return floatBounds{}, floatBounds{}, false
 	}
 	return viewport, expanded, true
