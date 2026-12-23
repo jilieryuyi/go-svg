@@ -49392,7 +49392,7 @@ func TestCompositeSVGFilterDeviceSurface(t *testing.T) {
 	}
 	region := image.Rect(6, 7, 9, 10)
 	clip := func(x, y float64) bool {
-		return x < 8.5 && y >= 7.5
+		return x < 8.5 && y >= 8.5 && y < 9.5
 	}
 	compositeSVGFilterDeviceSurface(dst, current, region, 0.5, clip)
 	if got := dst.RGBAAt(6, 8); got != (color.RGBA{R: 100, G: 20, B: 10, A: 128}) {
