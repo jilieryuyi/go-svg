@@ -1876,3 +1876,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The affine isolation test still contains 4 viewport variants × 7 effect combinations and logs per-stage bounds. The supplied parity excerpt omits those logs, so the first divergent Filter/Mask/ClipPath stage remains unknown.
 - No production code or assertions changed. No duplicate test file added. This session has no runnable Go checkout, so no Go test result is claimed. CI ignored as requested.
 - **Status:** main-version discrepancy documented; Stroke requires rerun on current HEAD; Nested Fill and affine parity remain open; protocol-coverage work continues.
+
+
+## DEV-288 — 2026-12-23: Static audit of contextual Pattern coordinate paths
+- Audited `pattern.go`, `paint.go`, `engine.go`, and existing Use regression tests on `main`.
+- Confirmed separate responsibilities: `contentTransformForTile` maps geometry into the offscreen tile; `contentUserTransformForTile` builds the Pattern content user-to-device CTM; `contextualTile` stores these as `paintUserTransform` and `paintUserSampleTransform`; fill/stroke samplers map tile pixel coordinates to document device coordinates before querying the paint server.
+- Nested Use advances contextual user CTM through use placement, referenced-root transforms, and SVG viewport transforms. This is distinct from tile-pixel-to-device sample mapping. Do not merge or reorder these transforms without runtime evidence.
+- Kept the failure classes separate: Stroke uses userSpaceOnUse tile units + objectBoundingBox content; Nested Fill uses userSpaceOnUse content with nested Use scaling and PatternTransform; affine Filter/Mask/ClipPath needs the existing isolation test's complete stage-bounds output.
+- No production changes, assertion changes, or new test files. No local Go checkout/runtime is available, so no build or test result is claimed. CI ignored as requested.
+- **Status:** static coordinate-path audit complete; the three pixel regressions remain open; runtime evidence and a root-cause patch are still required.
