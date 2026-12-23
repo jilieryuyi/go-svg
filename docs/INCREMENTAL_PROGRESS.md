@@ -7816,3 +7816,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - No production renderer change; reused image_element_test.go, no new test file.
 - [x] Geometric classification and assertion correction committed.
 - [ ] Run focused and adjacent local Go tests; validation pending, no pass claimed. CI ignored.
+
+
+## L2605 — DEV-454 fractional translated clip top-edge classification (2026-12-23)
+- The group transform maps the userSpaceOnUse clip rectangle to x=[2.25,6), y=[1.5,3). Pixel [4,1] overlaps the clip by half its height and correctly receives partial alpha; it is not fully excluded.
+- Moved [4,1] out of the transparent sample set and added an explicit partial-coverage assertion. Existing opaque interior and transparent exterior samples remain.
+- No production code change; reused image_element_test.go.
+- [x] Geometric classification and assertion correction committed.
+- [ ] Run focused and adjacent local Go tests. No test pass claimed; CI ignored.
