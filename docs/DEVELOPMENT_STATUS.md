@@ -3223,3 +3223,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 
 
 - 追加静态复核：显式保留 `revert` / `revert-layer` 的回退语义，避免恢复已回滚的作者声明或 presentation hint；本渲染器模型下回退至 image UA hidden。补充提交：`06ce669`。
+
+
+## DEV-473 — 变换祖先裁剪测试采样点修正
+
+- 分析 `TestDrawSVGImageTransformedNestedViewportIntersectsAncestorClipPath`：祖先 clipPath 经平移后的矩形范围为 x=[2,4)、y=[1,2.5)，而像素 [2,2] 覆盖 y=[2,3)，一半在裁剪区外，因此 alpha=128 是正确的抗锯齿覆盖率。
+- 修正测试夹具矩形高度为 2，使下边界落在 y=3；原本要求完全不透明的像素现在确实位于裁剪区域内部，既有外部采样点仍位于裁剪区域外。仅修改测试夹具，没有改动生产渲染逻辑。
+- 测试提交：`f8541911c423fdd4c268cfc495bbeb24135c3cfc`；计划提交：`65072cebd6df2554e5314e6a96a96d0cfac5d39d`。
+- 本轮未执行 Go 测试，不宣称通过；CI 结果忽略。
+- **状态：** 坐标分析 100%；夹具修正 100%；静态复核待完成；目标测试执行 0%；本增量约 70%。
+- **下一步：** 本地运行目标测试，并复核相邻 L1113–L1116 测试中的完全覆盖采样点与抗锯齿边缘采样点是否区分明确。
