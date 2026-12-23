@@ -6840,7 +6840,7 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				for name, parent := range layerParents {
 					layerParentsBefore[name] = parent
 				}
-				pathBudgetBefore := *layerPathBudget
+				pathBudgetBefore := layerPathBudget
 				parseSheet(remaining, parsedNamespaces, "", &stylesheetBudget, &layerPathBudget)
 				if stylesheetBudget <= 0 {
 					// Do not publish a partially parsed stylesheet or its layer
