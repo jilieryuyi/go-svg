@@ -2103,3 +2103,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - User reported build failure while targeting `TestSVGFilterOffsetMovesSourceGraphic`: duplicate `groupStyle` short declaration and redeclared `transformErr` in `filter.go`.
 - Fixed by reusing the existing `groupStyle` and `transformErr` variables; the viewport transform error path remains checked.
 - Commit: `76fd3a35c0fe2632903cd6ed84b3e9281d806909`. Awaiting the user's focused test result. CI ignored completely.
+
+
+## DEV-313 implementation update — fractional feOffset output bounds (2026-12-23)
+- User-reported FAIL: `TestSVGFilterOffsetPreservesFractionalTranslation` executed and failed because translated edge alpha was 0 instead of fractional.
+- Root cause: the default primitive float region reused the unshifted input region for `feOffset`. The bilinear sampler could compute the fractional destination edge, but the output surface had already been clipped to the old bounds.
+- Changed the default `feOffset` primitive region to translate the input float bounds by the transformed dx/dy before applying the existing filter-region clip. Explicit primitive subregions remain unchanged. Only `filter.go` was modified; no new test file.
+- Commit: `575303e5ef8106e350111cee8ab6a2332778293a`. Awaiting the user's focused test result; not marked PASS. CI ignored completely.
