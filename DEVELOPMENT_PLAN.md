@@ -1613,3 +1613,19 @@
 - [ ] 回归 use/a/svg/switch 组透明度、重叠子元素合成和根元素 opacity。
 - 状态：生产修复已提交；本地 Go 测试执行 0%；回归 0%。不宣称通过；CI 忽略。
 - 下一步：验证显式 inherit 与普通未声明 opacity 的差异，并检查组/引用实例合成边界。
+
+
+### DEV-492 修复 feImage 百分比子区域中的被引用 SVG 视口定位（2026-12-24）
+
+- 失败用例：`TestFeImagePercentagePrimitiveSubregionClipsReferencedSVGOverflow`。百分比 feImage 子区域的右侧、底部内部采样点未绘制，实际得到透明像素。
+- 根因：同文档 feImage 引用 `<svg>`/`<symbol>` 时，引用节点会克隆并脱离原 DOM，再直接作为渲染根节点。渲染根 SVG 与嵌套 SVG 的视口语义不同：根视口处理无法完整保留 feImage 注入的 x/y 定位及其相对于活动 viewport 的百分比尺寸语义。
+- 修复：对被引用的 SVG/symbol 实例增加中性 `<g>` 容器，将其作为嵌套 SVG 渲染；保留 feImage 写入实例的 x/y/width/height、引用节点自身的 viewBox/preserveAspectRatio/overflow，以及既有 primitive region 最终硬裁剪。
+- 影响边界：仅调整 feImage 引用目标为 svg/symbol 的渲染入口；普通图形元素引用路径不变。实例仍通过原有 fragmentStyle 和 customPropertyFallback 继承 feImage 主机上下文。
+- [x] 确认失败集中在百分比 primitive subregion 与 detached SVG 根视口边界。
+- [x] 为被引用 svg/symbol 建立嵌套视口渲染上下文。
+- [ ] 执行 `TestFeImagePercentagePrimitiveSubregionClipsReferencedSVGOverflow`。
+- [ ] 回归 `TestFeImageReferencedNestedSVGOverflowVisible`、`TestFeImageReferencedNestedSVGClipsOverflowByDefault`、`TestFeImageReferencedNestedSVGPercentageViewport`。
+- [ ] 回归 SVG/symbol fragment 的 viewBox meet/slice/none、x/y transform、context-fill/context-stroke 及 CSS 自定义属性继承。
+- 状态：生产代码已提交；本地 Go 测试执行 0%；本轮无法运行目标测试，不宣称通过。CI 运行结果忽略。
+- 提交：`da855e869b8fb4787cb0e452616ef24323208f1e`。
+- 下一步：先执行目标测试和相邻 feImage viewport 回归；若通过，再检查嵌套 SVG 引用时 viewport origin 与 filterRes raster 坐标的组合。
