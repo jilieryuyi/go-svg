@@ -17695,7 +17695,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - User-confirmed PASS: `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`.
 - This supplies runtime evidence that the corrected direct-host / Use-host parity fixture aligns its compared output in device space. It is not sufficient to accept all SVG transform/filter/mask/clipPath clauses or mark affine effect isolation complete.
-- Next evidence gate: `TestNonCommutingAffineUseIsolatesNestedSVGEffects`, one focused test. No coverage percentage or broad conformance status is changed in this increment.
+- User subsequently confirmed PASS for `TestNonCommutingAffineUseIsolatesNestedSVGEffects`, including all baseline/viewport variants and Filter, Mask, ClipPath, and combined effect subtests.
+- Direct/use nonzero-bound differences reflect the fixture's 14-pixel instance translation; the test completed successfully.
+- This closes the focused Affine Use diagnostic test sequence only; it does not certify all SVG transform/effect clauses or change protocol coverage percentages. CI ignored.
+- The next focused regression, following the user's ordered list, is `TestBackgroundCapturePublishesShearedPatternInNestedViewBox`.
 
 
 ### DEV-307：Rotated Pattern nested viewBox 背景测试 fixture 校正（2026-12-23）
