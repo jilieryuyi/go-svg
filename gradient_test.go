@@ -5342,14 +5342,27 @@ func TestCSSLayerOrderContinuesAcrossStyleElements(t *testing.T) {
 
 	rules := collectCSSRules(root)
 	orders := make(map[string]int)
+	layersBySelector := make(map[string]string)
 	for _, rule := range rules {
-		orders[rule.layer] = rule.layerOrder
+		orders[rule.selector] = rule.layerOrder
+		layersBySelector[rule.selector] = rule.layer
 	}
-	if orders["base"] != 0 || orders["theme"] != 1 || orders["overlay"] != 2 {
+	if len(rules) != 4 {
+		t.Fatalf("collectCSSRules() returned %d rules, want 4: %#v", len(rules), rules)
+	}
+	if orders["rect"] != 0 || orders["path"] != 0 ||
+		orders["circle"] != 1 || orders["ellipse"] != 2 {
 		t.Fatalf("cross-stylesheet layer order = %#v, want base=0 theme=1 overlay=2", orders)
 	}
+	if layersBySelector["rect"] == "" || layersBySelector["rect"] != layersBySelector["path"] {
+		t.Fatalf("same named layer across style elements has inconsistent identity: rect=%q path=%q", layersBySelector["rect"], layersBySelector["path"])
+	}
+	if layersBySelector["circle"] == layersBySelector["rect"] ||
+		layersBySelector["ellipse"] == layersBySelector["rect"] ||
+		layersBySelector["circle"] == layersBySelector["ellipse"] {
+		t.Fatalf("distinct named layers share an identity: %#v", layersBySelector)
+	}
 }
-
 
 // L1805: important revert-layer rolls back only the winning nested layer;
 // anonymous layers participate in the same reversed important ordering.
