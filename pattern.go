@@ -976,16 +976,11 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 	// Pattern references a different nested Pattern. Apply the same document
 	// reference-depth limit to the active paint-server build stack.
 	if cache.buildingDefinitions[p.definitionID] {
-		// A recursive paint-server reference invalidates every contextual
-		// tile currently being built on this dependency path. Advance the
-		// failure generation so each enclosing builder can reject and roll
-		// back its unpublished tile. Once the outermost build unwinds, a
-		// later independent Pattern starts from the new generation and is
-		// not contaminated by this cycle.
-		// A guard lookup made outside an active tile build is only a
-		// rejected sample; it must not poison a later independent retry.
-		// During a real nested build, however, every enclosing tile must
-		// observe the cycle and roll back its unpublished result.
+		// During a real nested tile build, a recursive reference invalidates
+		// every enclosing tile on this dependency path. Advance the failure
+		// generation so those builders roll back their unpublished results.
+		// A standalone guard lookup has no enclosing tile to invalidate and
+		// remains a transparent sample without poisoning a later retry.
 		if p.budget.activeReferenceScopes > 0 {
 			p.budget.notePatternContextFailure()
 		}
