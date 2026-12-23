@@ -3252,3 +3252,14 @@ CI is fully ignored and is not a validation gate.
 - 因而下一步重点应从“Use 样式是否传参”转向验证 shadow gradient 是否真正替换了渲染时的同 ID 文档级缓存，以及实例渲染中的 URL 引用最终命中了哪个 Gradient 对象。若 shadow map 未生成/未命中，三个颜色测试都会继续读到首次文档级解析的黑色 stop。
 - 下一轮应围绕 `svgDocumentNeedsGradientResolution`、`parseGradientsWithViewportAndFallbackAndIDsAndStyle` 返回 map 的 key 集合、`instanceGradients` 同 ID 覆盖和最终 paint lookup 增加窄范围测试/断言。测试仍集中在 `use_test.go`。
 - 本环境 Go 1.23.2 可用，但无法解析 github.com，无法拉取仓库完整源码，当前 checkout 不存在；因此不能运行仓库测试。本轮没有提交生产代码猜测性修改，也没有声称测试通过。CI 结果忽略。
+
+
+### DEV-272：收敛 Use Gradient 黑色像素的共同故障边界
+
+- 状态：**静态复核完成；等待可执行诊断**
+- 用户再次报告 2,151 个失败；代表性三个用例与上一轮相同，两个 Use 实例均黑色，嵌套 Use 也黑色。
+- 复核测试夹具：两个单层用例都通过 `symbol` 内的 `linearGradient id="instance-gradient" href="#template"` 使用外部模板 stop；嵌套用例同样由 symbol 内派生 Gradient 引用外部模板。两类 stop 分别使用 `currentColor` 与 `var(--instance-paint, currentColor)`。
+- 复核 Gradient 解析器：fallback 会加入外部模板，局部扫描会收集 symbol 内派生 Gradient；派生 Gradient 从模板继承 stopNodes 后，按 `svgStyleForUseInstanceNode` 重新计算 stop；shadow map 只返回标记为 local 的 ID。按静态结构，预期应返回派生 Gradient 并覆盖文档级同 ID 缓存。
+- 因为 currentColor 与 var() 两条路径同时呈黑色，不能只归咎于 custom-property fallback。共同边界已收敛到：Use host 的 computed `currentColor` 是否在进入 `svgStyleForUseInstanceNode` 时仍为预期颜色，以及实例 Gradient 是否实际命中 shadow map。必须通过运行时诊断区分，不能继续凭猜测修改。
+- 本轮尝试重新克隆仓库，仍因 DNS 无法解析 github.com 失败；没有本地工作树，无法执行窄范围 Go 测试。未修改生产代码，未宣称通过。CI 结果忽略。
+- 下一步：获得可运行 checkout 后，在现有 `use_test.go` 集中增加窄诊断，分别断言 Use host 的 computed color、派生 Gradient 的 stop rgba、shadow map 的 ID/指针替换及最终 fill lookup；只修复第一个偏离预期的环节。
