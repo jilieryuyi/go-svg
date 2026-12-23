@@ -653,7 +653,7 @@ func TestClipPathReferenceUsesSharedCSSURLTokenizer(t *testing.T) {
 				<defs>
 					<clipPath id="clip"><rect x="0" y="0" width="4" height="4"/></clipPath>
 				</defs>
-				<rect x="0" y="0" width="8" height="4" fill="red" clip-path="` + tt.ref + `"/>
+				<rect x="0" y="0" width="8" height="4" fill="red" clip-path='` + tt.ref + `' />
 			</svg>`)
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 8, 4
