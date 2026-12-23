@@ -383,7 +383,7 @@
 ### 2026-12-23（续）：闭合路径 Marker 方向规范验收
 
 - 已核对当前 main 的 Marker 方向实现：闭合子路径 marker-start 使用首段出射切线，marker-end 使用闭合段入射切线，marker-mid 使用连接处角平分方向；auto-start-reverse 仅反转 start marker。
-- 生产实现提交：857e92a221ab9046cd14c2b699259661d88ef674；当前 HEAD：990be0b8096255b7f2e23989d2e61179d22b5eac。
+- 生产实现提交：857e92a221ab9046cd14c2b699259661d88ef674；代码核对基线：990be0b8096255b7f2e23989d2e61179d22b5eac；本轮文档更新后 main HEAD：696e91bb2dbea845c446bbff1064ab2064fec3c5。
 - 回归继续集中在 path_parser_test.go / marker_test.go，无新增测试文件。
 - 源码与测试源码复核完成；本地 Go 测试执行 0%，独立渲染器对照 0%，因此不计为协议已验收覆盖。下一步执行定向 marker/path 测试与独立渲染器对照。
 - CI 按要求忽略。
