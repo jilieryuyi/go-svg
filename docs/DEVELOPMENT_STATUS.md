@@ -2529,3 +2529,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 当前未修改生产解析逻辑，因为静态审计显示 token/identifier/URI 的独立路径理论上可接受 NBSP，尚未证明首次错误发生在哪个阶段；避免再做无依据的生产代码改动。
 - 请运行：`go test -run '^TestCSSAtRulePreludesUseOnlyCSSWhitespace$' -count=1 -timeout=60s -v .`。本环境未执行 Go 测试，不声称通过。
 - 当前完成度：失败复现 100%；分层诊断断言 100%；根因定位 30%；生产修复 0%；整体 45%。CI 完全忽略。
+
+
+## DEV-357 — CSS at-rule 跳过后续规则丢失（诊断阶段）
+
+- 用户报告 `TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules` 中 `stroke: blue` 与 `opacity: 0.5` 均未生效。
+- 审查 `collectCSSRules` 路径：style text 先经 namespace prelude 扫描，再交给 `parseSheet`；`@media` 单独处理，其他未知 at-rule 由 `skipCSSAtRule` 跳过。当前报告不足以确定规则在哪个阶段丢失，不能贸然修改生产代码。
+- 在原有 `color_test.go` 测试中增加 verbose 诊断日志，输出 namespace parser 的 map/remaining、实际收集的 selector/declarations/namespaces；保留原有断言，未新增测试文件。
+- 测试诊断提交：`cf17e7ca136ea8e2d0ac3031ded4c750f654f1f3`；计划提交：`282159deb65edf7bd8557a1477e57d6f502d5554`。
+- 定向命令：`go test -run '^TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules$' -count=1 -timeout=60s -v .`。本环境未执行 Go 测试，不声称通过；需要 verbose 输出定位剩余 CSS、namespace map 或 collected rules 首个异常点。
+- 当前进度：静态路径审查 100%；诊断日志 100%；根因定位 25%；生产修复 0%；整体 35%。CI 忽略。
