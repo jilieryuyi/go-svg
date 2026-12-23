@@ -1001,6 +1001,16 @@ func svgImageSVG11ClipBounds(raw string, x, y, width, height, fontSize float64) 
 }
 
 func svgImageOverflowClips(n *svgNode) bool {
+	// Resolve an explicit presentation-attribute inherit against the parent
+	// before applying the image element's SVG 2 UA default. The generic
+	// styleProperty lookup can report "unspecified" when the inherited parent
+	// computes to its initial auto value; treating that as absent here would
+	// incorrectly re-apply image { overflow: hidden }.
+	if n != nil {
+		if raw, ok := n.attrs["overflow"]; ok && strings.EqualFold(strings.TrimSpace(raw), "inherit") {
+			return svgOverflowValueClips(n.parent)
+		}
+	}
 	value, specified := styleProperty(n, "overflow")
 	if !specified {
 		// SVG 2 user-agent stylesheet: image { overflow: hidden }.
