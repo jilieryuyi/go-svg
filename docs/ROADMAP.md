@@ -4801,3 +4801,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **Test organization:** reuse the existing `TestGradientTransparentKeywordIsTransparentBlack` in `gradient_test.go`; no new test file.
 - **Status:** source committed; local Go execution is not available in this session. The target test and adjacent gradient interpolation / alpha-precision tests remain pending. Do not claim a pass. CI ignored.
 - **Next:** run `go test -run '^(TestGradientTransparentKeywordIsTransparentBlack|TestGradientZeroAlphaStopsRetainInterpolatedRGB|TestGradientStopOpacityMultipliesAlphaBearingColorSyntax)$' -count=1 -timeout=60s -v .`, then the broader gradient test group. Confirm quarter-alpha and other 16-bit interpolation cases remain unchanged.
+
+## DEV-567 — Image percentage min/max sizing constraints (2026-12-24)
+
+- Fixed the style-property applicability gate that discarded CSS `min-width`, `max-width`, `min-height`, and `max-height` declarations before image sizing could resolve them.
+- Added an explicit CSS sizing-property applicability check. SVG `image` supports these constraints, including SVG 1.1 replaced-image sizing; other SVG elements remain gated by their width/height geometry-property applicability.
+- Reused the existing percentage-axis regression in `image_element_test.go`; no new test file. Corrected the second expected width to 100px because `max-width:50%` against a 200px viewport is 100px.
+- Commits: `bd82ea5461220a5f1cc2d53e7e47735eb1ce0315` (implementation), `5ccff8ed077ef132c3fe49e71c847f2f771060fd` (test expectation).
+- **Status:** implementation committed; focused runtime verification pending. CI ignored.
+- **Next command:** `go test -run '^(TestImagePartialIntrinsicMetadataPercentageMinMaxUseAxisViewport|TestImagePartialIntrinsicMetadataMinMaxConstraintMatrix|TestImageMinMaxWithoutIntrinsicRatioConstrainAxesIndependently|TestImageNestedViewportMinMaxGeometryAndRasterParity)$' -count=1 -timeout=60s -v .`.
