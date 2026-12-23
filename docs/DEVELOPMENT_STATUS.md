@@ -2497,3 +2497,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 代码提交：条件收窄 `7b387ab6c5961bc4bfebfd255fc1c49c7aa27205`；圆心偏移公式复核 `276bb70a1bf3cf171bfeee9119711983e936fc52`。
 - 定向验收：`go test -run '^TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，等待用户反馈。
 - CI 完全忽略。
+
+## DEV-355 — 旋转椭圆半径修正溢出时保留 Marker 切线
+
+- 用户报告旋转后极端长宽比的 x/y 分量主导子用例均返回零切线；平衡分量子用例正常。
+- 根因定位为半径修正后的半径可能超出 float64 可表示范围，原错误分支直接返回零向量。
+- 在半径修正失败分支新增对数域计算：计算归一化椭圆弦分量，再以对数尺度组合原始半径和单位圆参数导数，避免中间乘积溢出或下溢；正常路径不变。
+- 代码提交：`f402dd1ff91fc00f2a1f072fe1e577789ad99b91`。
+- 定向验收：`go test -run '^TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，等待用户反馈。
+- CI 完全忽略。
