@@ -12485,11 +12485,18 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
 			resourceClipRef := svgNodeCSSURLReference(clip, resourceClip)
+			if resourceClipRef != "" && clipStack[resourceClipRef] && clipStyle.clipGeometry {
+				// A resource-level back-edge reached while evaluating clip
+				// geometry closes a mixed child/resource cycle (A child -> B
+				// resource -> A). Keeping B's otherwise valid child silhouette
+				// would leak geometry through the cyclic dependency. Fail this
+				// referenced geometry closed; the outer clip then receives an
+				// empty contribution.
+				return nil
+			}
 			if resourceClipRef == "" || !clipStack[resourceClipRef] {
-				// Ignore only the cyclic resource edge. The current clipPath's
-				// already-rendered child silhouette remains valid and must not be
-				// discarded. For A→B→A, B's back-edge to active A is skipped,
-				// while A∩B is still composed by the outer resource pass.
+				// Outside an active clip-geometry traversal, ignore only the
+				// repeated resource edge and retain the already-rendered silhouette.
 				intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
 				if intersectionErr != nil {
 					return intersectionErr
