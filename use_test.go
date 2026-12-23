@@ -2192,9 +2192,14 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 			src = strings.Replace(src,
 				`<symbol id="fixture" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet">`,
 				`<g id="fixture">`, 1)
+			// Match the direct host SVG's default overflow:hidden viewport.
+			// Keeping overflow="visible" here would let the Use-side nested
+			// viewport paint filtered/masked pixels outside the equivalent
+			// direct viewport and make this parity fixture compare different
+			// clipping semantics.
 			src = strings.Replace(src,
 				`<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">`,
-				`<svg width="8" height="6" viewBox="0 0 12 4" overflow="visible">`, 1)
+				`<svg width="8" height="6" viewBox="0 0 12 4">`, 1)
 			return strings.Replace(src, `</svg>
 			</symbol>`, `</svg>
 			</g>`, 1)
