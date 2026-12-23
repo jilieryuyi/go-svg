@@ -1933,3 +1933,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - No production code or assertion changes; no new tests. No local Go checkout, so tests were not run. CI ignored.
 - Next commands: `go test . -run '^TestUseContextFillPatternObjectBBoxTileUserSpaceContent$' -count=1 -v` and `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v`. For Pattern, capture contextual tile build's nontransparent bounds; for Nested Use, capture context-paint CTM and sample `lx/ly/tx/ty/px/py`. Patch only the first runtime-proven divergence.
 - Status: DEV-289 runtime verification pending; DEV-292/293 static tracing proves neither correctness nor defect. All three regressions remain open; SVG protocol coverage target unchanged.
+
+## DEV-294 — 2026-12-23: Correct affine parity fixture device-space alignment
+
+- Root cause in `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`: direct host at (1,3) and Use host at (15,3) both apply the same non-commuting rotate/skew/translate transform. The host transform also transforms each viewport x/y translation, so these hosts are not separated by a pure +14px device-space X translation. The test compared fixed +14 X / 0 Y pixel pairs, which was an invalid parity comparison.
+- Corrected the Use host x/y delta by applying the inverse of the shared transform's linear component, yielding x=15.25830392 and y=-1.09320387. The transformed viewport origins now differ by (+14,0); all original filter/mask/clip assertions and pixel parity checks remain intact.
+- Two Context Pattern regressions remain unresolved. No Pattern production code was changed because tile alpha bounds and sample-coordinate evidence are still absent.
+- Could not clone the repository or run Go locally in this environment; targeted and full tests were not executed. No pass claim. CI ignored as requested.
+- Status: affine fixture correction committed, awaiting execution validation; both Context Pattern failures remain open; SVG protocol coverage goal unchanged.
