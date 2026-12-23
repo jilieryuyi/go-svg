@@ -1532,27 +1532,36 @@
 
 ### DEV-485 补齐椭圆弧精确边界的浮点中间值安全（2026-12-24）
 
-- 覆盖目标：SVG Paths 的椭圆弧端点参数化及精确几何边界计算；重点防止有限输入在半径平方、半径乘积及半径校正中间步骤产生 float64 溢出。
-- 实现：`exactArcBounds` 在半径校正后调用 `finiteArcRadiusProducts`，通过除法边界检查确认两个半径的平方及交叉乘积均可表示，避免先执行可能溢出的乘法；不满足时返回明确的几何错误。
-- 测试组织：复用 `path_parser_test.go` 中已有的 `TestExactArcBoundsRejectsOverflowingIntermediateProducts` 与 `TestExactPathBoundsRejectsArcOverflow`，未新增测试文件。
-- 相关提交：实现 `1b7aae8aa3f5f13f71631b1503deb3cbd831e9af`；后续精确弧边界数值安全记录 `0bc16da4d47383c138ba6f835814971ea74941f6`。
-- [x] 审查精确弧线边界计算中的半径校正和浮点乘法路径。
-- [x] 增加平方/交叉乘积的溢出前置检查。
-- [x] 将回归用例集中保留在现有路径解析测试文件。
-- [ ] 在本地执行 `TestExactArcBoundsRejectsOverflowingIntermediateProducts`、`TestExactPathBoundsRejectsArcOverflow` 及近共线弧线边界测试。
-- [ ] 回归正常半径、负半径取绝对值、零半径退化、半径校正、旋转弧线及大坐标近共线弧线，确认合法输入未被过度拒绝。
-- 状态：静态代码审查 100%；实现和回归源码已提交；本地测试执行 0%；相邻测试执行 0%。本轮没有可用的本地 Go 执行环境，不宣称测试通过；按要求忽略 CI 结果。
-- 下一步：先执行上述聚焦用例。如果失败，依据具体数值路径修正；若通过，再检查 `arcEndpointTangents` 是否需要共享相同的中间值安全约束，避免边界计算与 Marker 切线计算对同一输入产生不一致的接受结果。
+- 覆盖目标：SVG Paths 椭圆弧端点参数化及精确几何边界计算；重点保证有限大半径和大坐标经过归一化后仍可安全计算，同时拒绝半径校正结果超出 float64 范围的几何。
+- 复核结论：对原始半径平方/交叉乘积做上限检查是错误的过度约束。当前边界和弧线离散算法先做尺度归一化，并不需要原始半径平方可表示；例如半径为 1e200 的有限弧线不应仅因平方会溢出而被拒绝。
+- 修正：移除 `finiteArcRadiusProducts` 及其在 `arcToPoints`、`exactArcBounds` 中的拒绝逻辑。继续由 `correctArcRadii` 检查校正半径是否有限，并由归一化几何计算及最终点坐标检查拦截真实不可表示结果。
+- 测试组织：继续复用 `path_parser_test.go`，不新增测试文件。
+- [x] 检查半径校正及归一化后的计算路径。
+- [x] 移除对原始半径平方/乘积的错误拒绝。
+- [x] 将“溢出”测试数据改为真正导致校正半径不可表示的端点/半径组合。
+- [ ] 运行大半径合法弧线、超大坐标弧线、不可表示校正半径及近共线弧线聚焦测试。
+- 状态：代码和测试修改已提交；本地 Go 测试执行 0%；相邻回归 0%。未宣称测试通过；CI 忽略。
+- 相关提交：先前安全检查实现 `1b7aae8aa3f5f13f71631b1503deb3cbd831e9af`；本轮移除过度约束见后续 DEV-487 提交。
+- 下一步：验证大半径弧线可接受、校正后溢出的弧线仍被拒绝，并检查 Marker 切线与路径离散行为一致。
 
 ### DEV-486 修正椭圆弧不可表示校正半径测试数据（2026-12-24）
 
-- 失败用例：TestExactArcBoundsRejectsUnrepresentableNormalizedRadii 未得到预期错误。
-- 根因：原测试从 (0,0) 到 (1e308,1e308)，初始半径为 1e-308。端点半弦坐标约为 5e307，SVG 半径校正后的两个半径约为 7.07e307，仍小于 MaxFloat64；归一化后约为 1.414，完全可表示。原测试将“初始半径极小”误当成“校正半径不可表示”。
-- 修正：将端点改为 (-1.7e308,-1.7e308) 到 (1.7e308,1.7e308)，利用异号坐标的安全 halfDifference 得到约 1.7e308 的半弦分量。半径校正结果将超过 MaxFloat64，correctArcRadii 应拒绝该几何输入。
-- 生产代码：不修改。保留 correctArcRadii 的对数域校正逻辑及 exactArcBounds 的有限值检查，避免拒绝仍可归一化处理的合法大坐标弧线。
-- [x] 用数值推导确认旧夹具校正半径仍可表示。
-- [x] 将测试端点改为真正导致校正半径溢出的异号极值坐标。
-- [ ] 本地执行 TestExactArcBoundsRejectsUnrepresentableNormalizedRadii。
-- [ ] 回归 TestExactArcBoundsHandlesLargeFiniteCoordinates、TestExactArcBoundsRejectsOverflowingIntermediateProducts、TestExactPathBoundsRejectsArcOverflow 及近共线弧线测试。
-- 状态：根因分析 100%；测试夹具修正已提交；本地测试执行 0%；相邻回归 0%。未宣称测试通过；CI 结果按用户要求忽略。
-- 下一步：确认不可表示校正半径被拒绝，同时大坐标但可归一化的弧线继续被接受。
+- 失败用例：`TestExactArcBoundsRejectsUnrepresentableNormalizedRadii` 原测试数据并未产生不可表示的校正半径。
+- 根因：原输入从 (0,0) 到 (1e308,1e308)，初始半径 1e-308；校正后半径约为 7.07e307，仍可由 float64 表示。
+- 修正：端点改为 (-1.7e308,-1.7e308) 到 (1.7e308,1.7e308)，小半径校正将超出 float64 范围。
+- [x] 确认原测试输入实际校正半径可表示。
+- [x] 将测试输入改为真实校正溢出情形。
+- [ ] 本地执行该测试及大坐标合法弧线回归。
+- 状态：夹具修正已提交；本地测试执行 0%；相邻回归 0%。不宣称通过；CI 忽略。
+
+### DEV-487 允许归一化可处理的大半径椭圆弧（2026-12-24）
+
+- 失败用例：`TestExactPathBoundsRejectsArcOverflow` 使用半径 1e308、端点间距约 14 的弧线，并不能证明几何计算必然溢出；归一化后可安全处理。
+- 根因：此前 `finiteArcRadiusProducts` 把原始半径平方/交叉乘积必须可表示作为前置条件，与归一化计算设计冲突，也会误拒绝 1e200 等合法大半径弧线。
+- 修正：删除该 helper 及 `arcToPoints`、`exactArcBounds` 中的原始半径乘积限制；保留 `correctArcRadii` 的有限校正结果检查及归一化后的有限值检查。两项“溢出”测试改为使用异号极值端点和极小半径，确保校正半径本身确实超出 float64。
+- [x] 删除原始半径平方/交叉乘积限制。
+- [x] 修正 `TestExactArcBoundsRejectsOverflowingIntermediateProducts` 与 `TestExactPathBoundsRejectsArcOverflow` 的输入。
+- [ ] 运行两项拒绝用例。
+- [ ] 运行 `TestExactArcBoundsHandlesLargeFiniteCoordinates`、`TestArcToPointsHandlesLargeFiniteCoordinates`、`TestExactArcBoundsRejectsUnrepresentableNormalizedRadii` 及近共线弧线回归。
+- 状态：代码和测试已提交；本地 Go 测试执行 0%；相邻回归 0%。未宣称测试通过；CI 忽略。
+- 下一步：确认合法大半径和大坐标弧线不再被误拒绝，同时校正半径真正溢出时仍然返回错误。
