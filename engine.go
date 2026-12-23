@@ -14920,8 +14920,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	default:
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	}
+	// Preserve the container's computed opacity in the inheritance context.
+	// opacity is non-inherited by default, so styleForWithBudget resets it to
+	// the initial value for children without a declaration; an explicit
+	// opacity:inherit must still be able to read the parent's computed value.
 	childStyle:=s
-	if n.name=="g" || n.name=="svg" || n.name=="a" || n.name=="switch" { childStyle.opacity=1 }
 	previousViewportWidth, previousViewportHeight := budget.viewportWidth, budget.viewportHeight
 	previousViewportOriginX, previousViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
 	if n.name == "svg" {
