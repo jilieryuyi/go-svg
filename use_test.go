@@ -2197,8 +2197,11 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 			// viewport paint filtered/masked pixels outside the equivalent
 			// direct viewport and make this parity fixture compare different
 			// clipping semantics.
-			src = strings.Replace(src,
-				`<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">`,
+			oldViewport := `<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">`
+			if strings.Count(src, oldViewport) != 1 {
+				t.Fatalf("group_with_equivalent_child_viewport: expected one referenced child viewport, found %d", strings.Count(src, oldViewport))
+			}
+			src = strings.Replace(src, oldViewport,
 				`<svg width="8" height="6" viewBox="0 0 12 4">`, 1)
 			return strings.Replace(src, `</svg>
 			</symbol>`, `</svg>
