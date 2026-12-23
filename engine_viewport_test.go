@@ -12611,13 +12611,7 @@ func TestForeignObjectLegacyClipRectRenderCascade(t *testing.T) {
 // style map. Only the unqualified style attribute participates in this bounded
 // foreignObject integration path.
 func TestForeignObjectIgnoresForeignNamespaceStyleAttributes(t *testing.T) {
-	src := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:ext="urn:extension">
-		<foreignObject width="40" height="20">
-			<h:div style="color: navy" ext:style="color: red" ext:class="hostile" ext:id="not-an-id">
-				<h:span ext:style="font-weight: bold">content</h:span>
-			</h:div>
-		</foreignObject>
-	</svg>`
+	src := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:ext="urn:extension"><foreignObject width="40" height="20"><h:div style="color: navy" ext:style="color: red" ext:class="hostile" ext:id="not-an-id"><h:span ext:style="font-weight: bold">content</h:span></h:div></foreignObject></svg>`
 	root, err := parseSVG(strings.NewReader(src))
 	if err != nil {
 		t.Fatalf("parseSVG: %v", err)
