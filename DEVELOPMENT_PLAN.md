@@ -351,3 +351,12 @@
 - 修复：将该测试的 XML 属性分隔符改为单引号，保留 CSS URL 函数内部的双引号；CSS 引用值本身未改变，仍验证大小写不敏感的 `URL` 和带引号 fragment。
 - 修改文件：`reference_test.go`；沿用现有测试文件，不新增测试文件。渲染实现无需修改。
 - 验证：根据 XML 属性引号规则修正了测试输入；当前环境未执行 Go 测试，故两个子用例的实际运行结果仍待本地验证。
+
+
+### 2026-12-23（续）：拒绝 CSS URL 中无效 Unicode 转义标量
+
+- 失败用例：`TestClipPathRejectsMalformedCSSAndPercentEncodedReferences` 的 surrogate 与 out-of-range 两个子用例。
+- 根因：`parseCSSURLFunction` 调用 `appendCSSURLEscape` 解码十六进制 CSS 转义时，将 NUL、代理项和超出 Unicode 最大码点的值统一替换成 U+FFFD。测试文档恰好包含字面 ID `bad�`，导致非法转义错误地解析成该 ID 并成功应用 ClipPath，右侧本应未裁剪的红色区域因此透明。
+- 修复：`appendCSSURLEscape` 遇到 NUL、代理项或超出 `utf8.MaxRune` 的码点时返回失败，不再生成替换字符。合法 Unicode 转义（包括前导零/合法码点）和普通字符路径保持不变；URI 百分号解码逻辑未改。
+- 修改文件：`gradient.go`；复用现有 `reference_test.go` 测试，不新增测试文件。
+- 验证状态：尚未在本环境执行 Go 测试；需重新运行目标测试及 CSS URL 合法转义相关回归测试，确认非法转义不再命中字面 U+FFFD ID。
