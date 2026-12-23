@@ -4877,3 +4877,9 @@ CI is fully ignored and is not a validation gate.
 - 修正既有 `filter_test.go` 的预期值与注释，保留生产实现；不添加新测试文件，不改变 ConvolveMatrix 公式。
 - 验收：Bias×Alpha 两子用例、Bias after divisor、preserveAlpha bias、相邻 ConvolveMatrix 测试。当前无法运行 Go 测试，需标明待验证。
 - 初始状态：规范核对 100%；根因确认 100%；测试断言修正 0%；本地测试 0%；整体 40%。
+#### DEV-433 实施记录
+
+- 根据 SVG 1.1 §15.13 的逐颜色通道公式 sum/divisor + bias * ALPHA(x,y)，确认 Alpha=128、bias=0.25 时每个颜色通道均增加 32；preserveAlpha 再以 128/255 重新预乘，故每个颜色通道为 16。
+- 修正既有 filter_test.go 的两组期望：preserved = (16,16,16,128)，convolved = (32,32,32,64)，并明确测试注释。生产代码不变。
+- 测试提交：a891185d93dafe374be20c7bdaf6f348f6d344d3；计划提交：5455d2d067badbf507098eaf3b1d20646d9055ab。
+- 静态核算完成；本地 Go 测试未执行，像素结果仍需测试运行确认。当前：规范核对 100%；根因 100%；断言修正 100%；本地测试 0%；相邻回归 0%；DEV-433 整体 70%。
