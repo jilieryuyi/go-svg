@@ -3777,3 +3777,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Fixture correction: in the external-href subtest only, set `xml:base="../drawing.svg"` on the rectangle. The Gradient remains under the external `assets/` base, while the paint-server lookup is explicitly returned to the current document. Runtime source unchanged.
 - Test commit: `7540988b2d7215ea46768285588277710c3226ab`.
 - Validation: Go test not run; runtime verification 0%, acceptance pending. CI ignored.
+
+
+### DEV-554 — Fix XML attribute quoting in Gradient CSS URL tokenizer fixture (2026-12-24)
+
+- Failure occurred before CSS tokenization: `URL( "#g" )` was embedded inside a double-quoted XML `fill` attribute, making the XML malformed.
+- Changed only the fixture's `fill` attribute delimiters to single quotes so the CSS URL may legally retain its double-quoted argument. Runtime source unchanged.
+- Test commit: `9a5da8fecaf1418e997b51cebf268ff7d1cc22d2`.
+- Go tests not run; runtime verification 0%, acceptance pending. CI ignored.
