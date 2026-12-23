@@ -3297,3 +3297,15 @@ CI is fully ignored and is not a validation gate.
 - **验证状态：** 仅完成静态代码审查和 GitHub 源码提交；当前会话无法运行 Go 编译/测试，故聚焦测试、全量测试、vet 均为**未验证**。CI 按用户要求完全忽略，不查询、不引用。
 - **未解决项：** `TestUseContextFillPatternResolvesHrefDerivedNestedPattern` 的混合 objectBoundingBox/userSpaceOnUse 子 Pattern 采样相位仍需运行结果确认；`TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` 的 Filter/Mask/ClipPath viewport 组合仍未定位首个矩阵分歧，禁止据此修改 Filter 矩阵或弱化像素断言。
 - **状态：** paint CTM 继承边界修复已提交，运行验收待执行；三组用户报告回归均不得标记通过。SVG 协议 100% 覆盖目标持续进行。
+
+
+### DEV-274：修正 Pattern 离屏内容中的嵌套 userSpaceOnUse paint CTM 坐标域（2026-12-23）
+
+- **用户回归：** `TestUseContextFillPatternResolvesHrefDerivedNestedPattern` 出现蓝色像素落入 Pattern gap；`TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 出现预期红色采样点透明、gap 被红色覆盖。
+- **静态定位：** `contextualTile` 将 Pattern 子树绘制到离屏 tile 的 `dst`。其 `renderNode` 几何矩阵 `transform` 是 Pattern 内容当前用户坐标到 tile 像素坐标的映射。子树中的 `fillShape` 在 tile 像素坐标采样 paint server，因此嵌套 `userSpaceOnUse` paint server 的采样 CTM 必须处于同一个 tile 像素坐标域。
+- **根因判断：** 之前调用 `contentUserTransformForTile(bounds, target, dst.Bounds(), transform)` 得到的是回到外层 referencing element device space 的映射，却把它传给接收 tile-pixel `x/y` 的 `colorAt`。坐标域不一致会改变嵌套 Pattern 的相位/周期，造成 gap 着色及预期条纹位置透明。
+- **修复：** 在 `contextualTile` 中将子树继承的 `base.paintUserTransform` 设置为当前 tile 渲染使用的 `transform`。保留 `contentUserTransformForTile` helper，不在本路径使用它；它仍可供其他明确以外层设备坐标为采样域的路径复用。嵌套 Use 继续沿该 tile-space CTM 叠加本地 transform 与 Use placement。
+- **提交：** `ac5db26d484457b86de5c7d2f00caa1f0fd0eda`（`pattern.go`）。未新增测试文件，继续使用 `use_test.go` 中两组既有回归。
+- **验证：** 仅静态推导和源码检查；无本地 Go checkout/执行环境，编译、两组聚焦测试及全量测试均未运行。不得将这两组标记为通过。CI 完全忽略。
+- **Affine effects：** `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 已具备 filter、mask、clip-path 组合矩阵和逐效果剥离日志。用户未提供该隔离测试的子用例日志，当前不能确认首个分歧发生在 Filter、Mask 还是 ClipPath；本轮不修改这些生产路径，避免无证据改变矩阵顺序。
+- **状态：** Pattern tile-space CTM 坐标域已修正，运行验收待执行；Affine effect 分歧待取得隔离结果；SVG 协议 100% 覆盖目标持续进行。
