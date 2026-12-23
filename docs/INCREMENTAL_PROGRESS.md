@@ -7808,3 +7808,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [x] Coordinate-space diagnosis and fixture correction committed.
 - [ ] Run the focused test and adjacent nested viewport budget regressions locally.
 - Go execution remains pending; no pass claimed. CI ignored.
+
+
+## L2604 — DEV-453 fractional object clip edge sample classification (2026-12-23)
+- The transformed clip bounds are x=[5.5625,8.9375), y=[3.5,5.375). The previous “interior” row y=5 intersects the lower fractional edge; previous “exterior” samples (5,4) and (6,3) intersect the left and top fractional edges respectively.
+- Updated the existing test to distinguish fully covered, fully outside, and partially covered edge pixels. Preserved the objectBoundingBox versus equivalent parent-space full-image equality assertion.
+- No production renderer change; reused image_element_test.go, no new test file.
+- [x] Geometric classification and assertion correction committed.
+- [ ] Run focused and adjacent local Go tests; validation pending, no pass claimed. CI ignored.
