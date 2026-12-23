@@ -17560,3 +17560,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Existing regression coverage remains grouped in use_test.go: href-derived nested context-fill Pattern, nested Use + PatternTransform composition, and the Filter/Mask/ClipPath isolation matrix. No additional test file was created.
 - No production change is claimed in this audit. Static source inspection cannot determine which of the recently revised mappings is wrong without focused test output. Preserve current assertions and isolate the first differing pixel/matrix before changing the transform chain.
 - **Status:** specification/implementation audit — in progress; runtime verification — pending; no protocol coverage percentage increase. GitHub Actions/CI results are ignored and are not an acceptance gate.
+
+## DEV-209 — Contextual Pattern and nested Use pixel regression triage
+
+- Captured the latest reported failures for href-derived nested Pattern gaps, nested Use + PatternTransform composition, and direct-versus-Use affine Filter/Mask/ClipPath parity.
+- Static call-chain review confirms the contextual Pattern renderer carries separate content-user and tile-sample transforms. A possible mixed-unit leak remains under investigation: contentUnits=objectBoundingBox may be incorrectly influencing the userSpaceOnUse coordinate frame of a nested paint server. This is a hypothesis only and receives no conformance credit until verified against SVG coordinate semantics and pixel diagnostics.
+- The affine test already groups all effect combinations in `use_test.go`; use its stage-bound logs to isolate the first failing stage. Do not change Filter/Mask/ClipPath composition based only on final transparent output.
+- No implementation fix or test pass is claimed in this entry. No new test file, no weakened assertions, no coverage percentage change. Local runtime validation pending; GitHub Actions/CI ignored.
