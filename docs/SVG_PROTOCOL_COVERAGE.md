@@ -17672,3 +17672,5 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Adjusted Pattern content user-space CTM reconstruction to keep Pattern placement transforms out of the descendant CTM. This preserves the required ordering when nested `<use>` transforms and a Context Pattern's own `patternTransform` compose.
 - Regression test: `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` — pending focused execution. This is a candidate renderer fix, not yet counted as verified SVG protocol coverage.
+
+- Follow-up review ensures tileUnits is applied exactly once (already present for no-viewBox mappings; explicitly restored for viewBox mappings). Verification remains pending.
