@@ -2728,21 +2728,21 @@ func TestGeometryStylesheetRevertAndCustomPropertyInheritance(t *testing.T) {
 func TestGeometryPresentationAttributeCascadeAndRollback(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
-			rect#normal { x: 12 }
-			rect#important { x: 13 !important }
-			rect#inlineNormal { x: 14 }
-			rect#inlineImportant { x: 15 !important }
+			rect#normal { x: 12px }
+			rect#important { x: 13px !important }
+			rect#inlineNormal { x: 14px }
+			rect#inlineImportant { x: 15px !important }
 			rect#rollbackLayer { x: revert-layer }
 			rect#rollbackRevert { x: revert }
 			@layer only { rect#layerRollback { x: revert-layer } }		</style>
 		<rect id="normal" x="1"/>
 		<rect id="important" x="2"/>
-		<rect id="inlineNormal" x="3" style="x: 16"/>
-		<rect id="inlineImportant" x="4" style="x: 17 !important"/>
+		<rect id="inlineNormal" x="3" style="x: 16px"/>
+		<rect id="inlineImportant" x="4" style="x: 17px !important"/>
 		<rect id="rollbackLayer" x="41"/>
 		<rect id="rollbackRevert" x="42"/>
 		<rect id="layerRollback" x="43"/>
-		<rect id="caseInsensitive" x="5" style="X: 53"/>
+		<rect id="caseInsensitive" x="5" style="X: 53px"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
@@ -2758,14 +2758,14 @@ func TestGeometryPresentationAttributeCascadeAndRollback(t *testing.T) {
 		return found
 	}
 	for _, tc := range []struct{ id, want string }{
-		{"normal", "12"},
-		{"important", "13"},
-		{"inlineNormal", "16"},
-		{"inlineImportant", "17"},
+		{"normal", "12px"},
+		{"important", "13px"},
+		{"inlineNormal", "16px"},
+		{"inlineImportant", "17px"},
 		{"rollbackLayer", "41"},
 		{"rollbackRevert", ""},
 		{"layerRollback", "43"},
-		{"caseInsensitive", "53"},
+		{"caseInsensitive", "53px"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			node := findByID(tc.id)
