@@ -1695,3 +1695,17 @@
 - [ ] 回归 `TestFeMergeOmittedNodeInputUsesPreviousResultInsideSubregion`、`TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion`、`TestFeMergeDualBackgroundReadsKeepDefaultNodeInputAsPreviousResult` 和 filterRes 背景输入测试。
 - 状态：修正已提交；本轮未执行 Go 测试，尚未确认红通道断言通过。透明输出像素在 filter region 内的替换边界仍需后续专项覆盖；CI 忽略。
 - 代码提交：`0d8f79aff6d192671cbf1345b0c5cf968b5fbead`、`ae15812f713397514775d462b21196591698185c`、`ae0febd944a274978653ee985eb210fb5a3a42a7`。
+
+
+### DEV-495 follow-up 2：在滤镜最终输出合成处替换 backdrop（2026-12-24）
+
+- 新失败用例：`TestFeMergePreservesNamedBackgroundAlphaResultOrder`，最终 alpha 为 224，预期约 192。
+- 根因：含 Background 输入的滤镜被嵌套在 `enable-background:new` 容器中时，滤镜输出直接合成到该容器已经绘制过前序兄弟的私有目标 surface。即使后续 snapshot 发布边界替换背景，滤镜输出在私有目标内已经先与旧背景 source-over，造成 alpha 从期望的约 192 累加到 224。
+- 本轮修正：把 backdrop replacement 放到 `compositeSVGFilterDeviceSurface` 的最终输出循环；在滤镜区域及 device clip 内，先清除目标像素，再合成滤镜结果。透明输出也会清除滤镜区域内的旧 backdrop，区域/clip 外不变。filterRes 恢复到 device surface 后复用相同逻辑。
+- [x] 定位嵌套容器私有 layer 中的二次 source-over。
+- [x] 在最终 filter output compositor 增加 replaceBackdrop 分支。
+- [x] 将 replaceBackdrop 贯穿普通 raster 与 filterRes compositor。
+- [ ] 验证 `TestFeMergePreservesNamedBackgroundAlphaResultOrder`。
+- [ ] 回归 `TestFeMergePreservesBackgroundImageAndAlphaInputOrder`、`TestFeMergeOmittedNodeInputUsesPreviousResultInsideSubregion`、`TestFeMergeNamedBackgroundAlphaResultRespectsPrimitiveSubregion`。
+- 状态：代码已提交，未运行 Go 测试；alpha 顺序和透明输出语义仍待用例确认。
+- 代码提交：`fb07d576d57578754d5813bb6af593fb88ed8257`。
