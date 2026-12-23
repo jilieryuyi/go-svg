@@ -2468,3 +2468,13 @@
 - **测试提交：** `9a5da8fecaf1418e997b51cebf268ff7d1cc22d2`，直接提交 `main`。
 - **验证状态：** 未运行 Go 测试；runtime verification 0%，验收待定。CI 忽略。
 - **回归：** `TestGradientPaintUsesSharedCSSURLTokenizer`、`TestMarkerReferenceUsesSharedCSSURLTokenizer`、`TestClipPathReferenceUsesSharedCSSURLTokenizer`。
+
+
+### DEV-555：修复 Gradient stop-color 的继承与 unset 计算（2026-12-24）
+
+- **失败用例：** `TestGradientStopColorInheritedAndUnsetPreservePrecision` 的未指定与 `unset` 子 stop 均错误得到黑色，期望继承 Gradient 上的高精度 `color(srgb ...)` 值。
+- **根因：** stop-color 的计算路径把未指定值和 CSS-wide `unset` 当成初始黑色。stop-color 是继承属性，二者均应从父级 Gradient/祖先继承；模板 stop 的继承还必须沿 href shadow-tree host 边界重定向。
+- **修复：** `computedGradientStopRGBA` 与兼容颜色路径 `computedGradientStopColor` 对未指定、`unset`、`inherit` 统一走父级继承；保留 `initial`/`revert` 的初始值路径。高精度 RGBA 路径从父节点重新解析 currentColor，避免在继承时把功能色通道提前量化为 8-bit。
+- **源码提交：** `b8cf4fe9c491253c4ffef19340420d4b4c71dd4b`，直接提交 `main`。
+- **验证状态：** 当前编辑环境未运行 Go 测试；runtime verification 0%，验收待定。CI 忽略。
+- **回归：** `TestGradientStopColorInheritedAndUnsetPreservePrecision`、`TestGradientAncestorCustomPropertiesAndCurrentColor`、`TestGradientHrefInheritedStopsUseConsumingNestedUseScope`。
