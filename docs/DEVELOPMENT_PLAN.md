@@ -4175,3 +4175,13 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestAffineInverseHandlesAnisotropicAndNearlySingularMatrices$' -count=1 -timeout=60s -v .`。
 - **完成度：** 浮点数值根因核对 100%；测试输入修正 100%；用户本地单项测试验证待执行；整体 85%。
 - **CI：** 按要求完全忽略。
+
+### DEV-349：Alpha mask 像素断言遵循预乘 Alpha 存储约定
+
+- **状态：** 测试断言已修正并提交；等待用户本地定向测试确认。
+- **失败用例：** `TestAlphaMaskAppliesSourceAlpha`（复用 `mask_test.go`）。
+- **根因：** 渲染结果是 `image.RGBA`，其 RGB 通道采用预乘 Alpha 表示。半透明红色像素的正确表示为 `R≈A≈128, G=0, B=0`，原断言要求 `R>=240`，混淆了预乘颜色与非预乘颜色。
+- **修改：** 生产遮罩逻辑不变；测试现在检查红色通道约为 128、绿色和蓝色为 0、Alpha 约为 128。
+- **验收命令：** `go test -run '^TestAlphaMaskAppliesSourceAlpha$' -count=1 -timeout=60s -v .`。
+- **完成度：** 像素格式根因核对 100%；断言修正 100%；用户本地测试待确认；整体 85%。
+- **CI：** 按要求完全忽略。
