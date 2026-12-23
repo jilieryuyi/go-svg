@@ -6141,3 +6141,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Fix: for referenced `symbol` and `svg` targets, context-fill and context-stroke userSpaceOnUse transforms now use `contextFrameTransform`; ordinary referenced graphics targets retain `useMatrix`. Existing nested context-paint inheritance continues to preserve the originating paint frame.
 - Commit: `52f857fb8295f668867f494dbfb944b99b9d5a89` (`engine.go`).
 - No runtime tests executed. All three DEV-278 reported cases remain pending test confirmation; CI ignored.
+
+
+## L2555 — Complete viewport transform for context paints; verify test checkout revision (2026-12-23)
+
+- The user repeated the same three failures and exact values after commits `655fb73`, `aaa6a5e`, and `52f857f`.
+- Re-examining `nodeGeometryBoundsForUseInstance` confirms the symbol viewport-union correction is present on current `main`: the union condition checks `target.name == "svg" && instance.name == "svg"`, so a referenced `symbol` promoted to an internal `svg` does not add its full viewport to geometry-only bounds. The reported [5,6]-[25,16] result exactly matches the old unconditional promoted-instance viewport union. This makes checkout revision verification essential before treating the current source as still failing.
+- The earlier context-paint adjustment was incomplete: `contextFrameTransform` contains use placement and the referenced element transform, but not the separate nested SVG viewport x/y + viewBox map applied in `renderNode`. The context paint's userSpaceOnUse sampling transform must include that map. Updated both context-fill and context-stroke paths to compose `nestedSVGViewportMatrixWithParentOrigin` for referenced svg/symbol instances.
+- Commit: `dfebc45d3794ab762e6de4b371a42c55e72b3091` (`engine.go`).
+- The custom-property boundary correction is also present on current `main`; no further speculative change made without reproducing on that revision.
+- No Go tests executed in this session. Request the failing runner's `git rev-parse HEAD` and rerun after syncing `main`; if current HEAD still fails, add targeted diagnostics to existing `use_test.go`. CI ignored.
