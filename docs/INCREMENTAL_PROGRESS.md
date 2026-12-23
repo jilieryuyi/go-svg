@@ -6690,3 +6690,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Current `main` test source SHA: `9febe2b44df6bebdff6ba7d14609926c13094b34`; it has first rectangle width 6 and second `<use x="12">`, preserving x=8..9 as a genuine gap. The previous fixture correction is commit `730da2a41f76a465804646f5f0713414097c4eaa`.
 - Opaque blue at x=8,9 matches the old width-8 / x=10 geometry, where the centered 2-unit strokes touched/occupied those pixels. The repeated report is therefore strongly indicative of a checkout before the fixture correction, but this cannot be conclusively established without the runner's HEAD SHA.
 - No production code changed. Need `git rev-parse HEAD`, the fixture from `git show HEAD:use_test.go`, and a focused rerun on current main. Nested Pattern and affine effect failures remain open. No local Go tests executed; CI ignored; no coverage credit.
+
+
+## DEV-295 — 2026-12-23: Main-branch protocol coverage audit and next evidence gate
+
+- Audited main at fb40d4555c52aa0bcfea820e80e8c54df7eea72f and reconciled the existing plan, status, progress, and SVG protocol coverage ledgers. Existing documentation is retained; no duplicate plan or test file was created.
+- Confirmed the current documented state: DEV-294's Affine parity fixture adjustment is awaiting runtime execution; the objectBoundingBox contextual Pattern change from DEV-289 remains unverified; nested Use Pattern phase and Affine Filter/Mask/ClipPath parity remain open.
+- Established the next focused evidence batch: run the existing objectBoundingBox Pattern test, nested Use Pattern test, and Affine isolation test against a checkout containing current main; retain complete output including tile nontransparent bounds, target/tile/context transforms, sample lx/ly/tx/ty/px/py, and Affine per-stage bounds. Modify production code only after identifying the first broken invariant.
+- No production code, test assertion, or test file was changed in this increment. The current environment does not provide a runnable Go checkout, so no Go test was executed and no pass or protocol coverage increase is claimed. GitHub Actions/CI is ignored.
+- **Progress:** planning and repository-state audit complete; implementation/verification work remains open. Continue on main and keep module tests grouped in their existing files.
