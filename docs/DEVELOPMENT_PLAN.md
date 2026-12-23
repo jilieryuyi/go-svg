@@ -4849,3 +4849,13 @@ CI is fully ignored and is not a validation gate.
 - 根因已确认：`buildPatterns` 有独立的 `maxPatterns = 64` 资源上限；原测试直接创建 253–255 个不同 Pattern，早在触达 256 层 SVG 引用深度前就被 Pattern 数量上限拒绝。故 one-below/exact-limit 的透明输出不能归因于共享引用深度逻辑，one-over 通过也是假阳性。
 - 不提高生产资源上限（64 是独立的 Pattern 数量保护）。改为保留 63 个 Pattern 定义，并在首个 Pattern 内容中插入足量嵌套 `<use>` 桥接链，使总活动引用数精确覆盖 255/256/257；桥接链最终仍连接后续 Pattern，末尾 Pattern 仍通过 inner-use 绘制白色像素。
 - 同步调整同预算失败重试用例，明确使用 257 层 fixture。所有测试继续集中在既有 `pattern_test.go`。
+
+#### DEV-431 实施记录
+
+- 将深度 fixture 改为固定 63 个不同 Pattern（低于独立 `maxPatterns=64` 上限），其余引用深度由 Pattern0 内容中的嵌套 `<use>` bridge 链提供；链尾连接 Pattern1，后续 Pattern 依次嵌套，最后一个 Pattern 仍通过 inner-use 引用白色叶节点。
+- 测试输入参数改为明确的总活动引用深度 255/256/257；同预算失败重试用例使用 257 层初始 fixture，修改最后 Pattern 的 inner-use 为 rect 后重试 256 层。
+- 保留生产 `maxPatterns=64` 资源保护，不改共享引用深度实现，不放宽像素断言；所有测试仍在既有 `pattern_test.go`。
+- 增加仅在 one-below/exact-limit 意外透明时触发的诊断，输出原始 render error、Pattern failure generation、活动 scope 与构建中 Pattern 数量。
+- 测试提交：`be2cda9c`（fixture 重构）、`3379e50a`（移除多余 import）、`f35ccb25`（总深度参数/重试路径）、`ef97549c`（常量与注释整理）。
+- 静态验收：63 个 Pattern 定义小于 64 上限；桥接 use 数按 `D - 63 - 2` 计算，连同外层 use、63 个 Pattern 和末尾 inner-use，总深度分别为 255/256/257。未运行 Go 测试，像素与运行时边界仍待执行确认。
+- 当前状态：根因确认 100%；fixture 修正 100%；静态深度核算 100%；本地测试 0%；相邻回归 0%；DEV-431 整体 70%。
