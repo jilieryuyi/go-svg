@@ -48066,8 +48066,9 @@ func TestDisplacementMapLocalPrimitiveUnitsOverrideBase(t *testing.T) {
 	img, err := Render(src, opts)
 	if err != nil { t.Fatalf("Render local primitiveUnits override: %v", err) }
 	// userSpaceOnUse keeps the quarter-unit displacement in device space.
-	// Output (2,3) still samples outside the source rectangle; it would be
-	// opaque only if the base Filter's 8x4 objectBoundingBox scale leaked in.
+	// The sample at output (2,3) overlaps the source edge by one quarter
+	// pixel, so bilinear interpolation yields fractional alpha. The inherited
+	// 8x4 objectBoundingBox scale would instead move the sample fully inside.
 	if got := img.RGBAAt(2, 3).A; got < 50 || got > 80 {
 		t.Fatalf("pixel after local primitiveUnits override alpha=%d, want fractional edge coverage from userSpaceOnUse displacement", got)
 	}
