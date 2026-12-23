@@ -1,3 +1,11 @@
+## L2551 — Establish first runtime discriminator for affine Use effects (2026-12-23)
+
+- Revalidated the current main-branch plan against L2550: the highest-value next step remains the diagnostic matrix TestNonCommutingAffineUseIsolatesNestedSVGEffects, not another speculative production transform change.
+- This test compares direct nested-SVG rendering with the equivalent Symbol/Use instance for Filter-only, Mask-only, ClipPath-only, each pair, and the combined effects. Its first failing subtest will identify which resource path diverges before any production edit.
+- **Next single command for the user to run:** `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v`. Use the latest synchronized main checkout. Report the complete output, including the first failing subtest and pixel coordinate.
+- Based on that one result, inspect only the first failing effect's coordinate-frame path; retain the existing exact pixel assertions and keep any follow-up regression in `use_test.go`. Do not change Filter/Mask/ClipPath composition until the isolated failure is known.
+- **Status:** investigation/diagnostic coverage in progress; no production defect is yet proven and no test is marked passed. This session can inspect and edit GitHub source but cannot execute Go locally. GitHub Actions/CI results are ignored as requested.
+
 ## L2550 — Trace nested Pattern coordinate spaces and affine Use effects (2026-12-23)
 
 - Rechecked the three currently reported failures against the live `main` source and retained the user's 2,144 count only as a report, not a reproduced baseline.
