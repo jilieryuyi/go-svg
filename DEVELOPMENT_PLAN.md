@@ -1500,3 +1500,17 @@
 - [ ] 回归 CSS cascade、百分比/auto 尺寸、viewBox ratio fallback、intrinsic sizing 与嵌入 SVG 绘制。
 - 状态：根因分析与代码/测试提交完成；本地测试执行 0%；回归 0%。当前环境不能执行 Go 测试，不标记通过。CI 失败不阻断后续开发。
 - 下一步：继续审查 root SVG intrinsic sizing 中绝对长度解析与计算尺寸解析是否一致，避免 ratio 与 natural dimensions 使用不同单位语义。
+
+
+### DEV-477 修复 embedded SVG 尺寸计算中的 inline/important layer 优先级（2026-12-24）
+
+- 失败用例：`TestEmbeddedSVGIntrinsicSizingCSSCascadeKeywords/important_named_layer_outranks_inline_important_declaration`。
+- 现象：inline `width:90px !important;height:45px !important` 错误压过 named layer 中的 `60px/30px !important`，得到 90×45；按重要声明的反向 layer 顺序，named layer 应优先，正确结果为 60×30。
+- 根因方向：`styleProperty` 通过独立的 `stylesheetWinningLayer` 重建 stylesheet 获胜层，再与 inline 重要性比较；这条旁路与实际 stylesheet candidate cascade 存在分歧。
+- 修复：inline 声明直接与 `cssCascadeCandidates` 提供的 stylesheet candidate 使用同一个 `cssCascadeCandidateWins` 比较器；保留 `stylesheetProperty` 对 stylesheet 内部 revert/revert-layer 的解析。
+- [x] 定位失败分支及 inline 重要声明比较路径。
+- [x] 统一 inline 与 stylesheet candidate 的优先级比较器。
+- [ ] 执行 `TestEmbeddedSVGIntrinsicSizingCSSCascadeKeywords`。
+- [ ] 回归 inline revert/revert-layer、stylesheet revert/revert-layer、normal layer 顺序、important layer 反向顺序及自定义属性 cascade。
+- 状态：代码修改已提交；本地测试执行 0%；相关回归 0%。当前环境不能运行 Go 测试，未标记通过。CI 失败不阻断继续开发。
+- 下一步：检查 CSS-wide keyword 在几何尺寸属性的 computed-value 阶段与 intrinsic ratio/尺寸提取之间的一致性。
