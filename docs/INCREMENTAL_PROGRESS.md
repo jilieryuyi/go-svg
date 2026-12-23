@@ -7305,3 +7305,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Same-layer source-order handling is unchanged. Existing regression remains in `gradient_test.go`; no new test file.
 - Main commit: `dbd76d5833b7c0e2572f18035667342572f58f8e`.
 - Go test execution: not run locally; CI ignored. Progress: diagnosis 100%, implementation 100%, local validation 0%, overall 75%.
+
+
+## L2574 — Normalize computed `mask: none` in resource lookup (2026-12-23)
+
+- `nodeProperty` now returns an empty resource reference for computed `mask: none`, while `styleProperty` continues exposing the computed CSS keyword. Actual URL references are unchanged.
+- Reused `TestCSSImportantPriorityIsSharedAcrossProperties` in `mask_test.go`; no new test file.
+- Main commit: `e5989e4d826e22b3a96aa1cf2b719bf9d0dc3a08`.
+- Go tests not run locally; CI ignored. Progress: diagnosis 100%, implementation 100%, local validation 0%, overall 75%.
