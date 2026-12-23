@@ -387,6 +387,7 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 			if v,ok,definition:=cssCustomPropertyValueWithNode(current,name); ok &&
 				(localBoundary == nil || svgNodeWithinAncestorBoundary(definition, localBoundary)) {
 				custom,found=v,true
+				if definition != nil { resolutionNode = definition }
 				break
 			}
 			if (localBoundary != nil && current == localBoundary) || (len(inherited) > 0 && inherited[0].instanceRoot != nil && current == inherited[0].instanceRoot) { break }
