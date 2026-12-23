@@ -7223,3 +7223,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Regression coverage:** Reuses `TestCSSDefaultNamespaceAppliesInsideFunctionalSelectorLists` in `color_test.go`; no new test file was added.
 - **Validation:** Focused Go execution pending; this session has no repository Go test runtime. CI ignored.
 - **Status:** Production fix committed; focused runtime verification pending.
+
+
+## L2566 — Repair malformed CSS namespace-prelude rune literals (2026-12-23)
+
+- **Failure:** `go test ./...` could not compile `engine.go` around lines 4149–4154; whitespace and quote rune literals contained doubled backslashes, causing multi-character rune literals and parser errors.
+- **Root cause:** A previous source edit emitted escaped rune syntax incorrectly in the CSS namespace-prelude comment-boundary handling.
+- **Fix:** Corrected tab, carriage-return, newline, form-feed, and single-quote rune literals to valid Go syntax. The namespace-prelude behavior is otherwise unchanged.
+- **Production commit:** `b2c99ef3070146f22242f53a325e7f3d3e9ad079`.
+- **Validation:** Source syntax inspected after correction; Go test execution still pending. CI ignored.
+- **Status:** Compile-blocking source correction committed; full-suite verification pending.
