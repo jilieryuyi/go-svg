@@ -1284,3 +1284,19 @@
 - [ ] 回归 `TestDrawSVGImageObjectClipHandlesNegativeAndNearDegenerateBezierBounds`、`TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport`、`TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes`。
 - 状态：坐标与失败路径分析 100%；测试采样修正已提交；本地 Go 测试 0%；相邻回归 0%；整体约 65%。未宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：运行目标与相邻测试；若正确内部采样仍透明，检查兄弟元素是否继承了错误的 clip scope 或 viewport 状态。
+
+
+### DEV-463 调查 image preserveAspectRatio 水平对齐回归（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImagePreserveAspectRatioHorizontalAlignment` 中 xMin 通过，xMid/xMax 失败；xMid 在预期左 letterbox 采样点仍绘制，且预期内容采样点透明；xMax 在预期左侧 letterbox 区域仍绘制，内容采样点透明。
+- 已核对测试夹具：源 PNG 由 `embeddedPNG` 生成，尺寸 2×2；目标 image viewport 为 4×2。源图 intrinsic ratio=1，meet scale=min(4/2,2/2)=1，绘制尺寸 2×2；正确水平偏移应分别为 xMin=0、xMid=1、xMax=2。
+- 已核对 `drawSVGImage` 的静态实现：`parsePreserveAspectRatio` 返回 alignment token；绘制尺寸按 intrinsic ratio 计算；xMid 分支执行 `ax += (w-aw)/2`，xMax 分支执行 `ax += w-aw`；后续 `svgImageRasterViewportRect` 应保留 ax 偏移。静态代码路径与用户报告的“xMid/xMax 均退化为 xMin”现象不一致。
+- 当前环境没有可用 Go 命令执行工具，不能运行目标测试或插入运行时观测确认 ax/aw/source bounds。为避免无证据修改生产渲染逻辑，本轮暂不更改实现或测试断言。
+- [x] 核对源图尺寸及 intrinsic ratio。
+- [x] 手算 meet 尺寸与三个水平对齐的预期偏移。
+- [x] 静态核对 parsePreserveAspectRatio 与 drawSVGImage 对齐分支。
+- [ ] 在 Go 执行环境中复现并记录 xMin/xMid/xMax 的实际 `align, ax, aw, sourceBounds, renderX`。
+- [ ] 根据运行时数据定位是否为属性解析、具体尺寸计算、源 raster viewport 或绘制坐标路径导致偏移丢失。
+- [ ] 修复实现并增加/完善同模块回归断言。
+- 状态：静态核查 100%；运行时定位 0%；实现修复 0%；回归执行 0%；整体约 30%。未声称通过。按用户要求忽略 CI 结果。
+- 下一步：优先取得目标测试运行时变量；不要把现有 xMid/xMax 失败简单归类为测试采样错误。
