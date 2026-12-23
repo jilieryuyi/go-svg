@@ -8243,11 +8243,11 @@ func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipMatchesUserSpace(t *testi
 	objectBoundingBoxSVG := []byte(prefix + `
 			<clipPath id="grid-clip" clipPathUnits="objectBoundingBox">
 				<rect x="0.3333333333333333" y="0.1666666666666667"
-					width="0.3333333333333333" height="0.5"/>
+					width="0.3333333333333333" height="0.6666666666666666"/>
 			</clipPath>` + suffix)
 	userSpaceSVG := []byte(prefix + `
 			<clipPath id="grid-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="2" y="1" width="2" height="3"/>
+				<rect x="2" y="1" width="2" height="4"/>
 			</clipPath>` + suffix)
 
 	objectRendered, err := Render(objectBoundingBoxSVG, Options{Width: 12, Height: 10})
