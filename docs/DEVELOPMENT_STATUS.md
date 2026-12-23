@@ -2927,3 +2927,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - `background_filter_inputs.go` 的 `makeBackgroundAlphaRasterSurface` 改用同一采样器。采样只使用 scope 内 taps 并归一化有效权重；目标 sample center 位于 scope 外时输出透明。通用输入采样不变。
 - 代码提交：`91cc880`、`b720b24`、`84ba202`、`cc34ca4`、`66fef23`。
 - 本地 Go 测试未执行；待运行 BackgroundAlpha/Image 两个目标测试和边界回归。进度：根因 100%；代码 100%；测试 0%；整体 50%。CI 忽略。
+
+
+## DEV-391 — Preserve zero-alpha RGB in linearRGB feComposite
+
+- 目标失败：`TestCompositeFilterSurfacesLinearRGBPreservesZeroAlphaArithmeticRGB`，蓝色通道得到 34，期望 32±1。
+- 根因：linearRGB feComposite 将转换中间值先量化到 uint8，零 alpha 未关联 RGB 经 sRGB→linearRGB→sRGB 后产生额外误差。
+- `filter.go` 中 `compositeFilterSurfacesLinearRGB` 改为 float64 连续完成输入转换、operator/arithmetic 运算和输出转换，仅最终写入目标像素时量化。零 alpha RGB 不做 premultiply；非 arithmetic operator 仍限制 RGB≤alpha。
+- 代码提交：`54b3361`。
+- 本地测试未运行；待目标测试和所有 feComposite operator 的颜色空间回归。进度：根因 100%；代码 100%；测试 0%；整体 50%。CI 忽略。
