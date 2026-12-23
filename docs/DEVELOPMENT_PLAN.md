@@ -4585,3 +4585,13 @@ CI is fully ignored and is not a validation gate.
 - **验证：** 已提交 main；本轮未执行 Go 测试，等待用户复测。CI 忽略。
 - **提交：** `b0ff5a758e88335b65103e3d62d84d8df0120ae1`。
 - **完成度：** 失败定位 100%；代码修改 100%；本地 Go 测试 0%；整体 75%。
+
+
+## DEV-341 — Important cascade layer order versus inline declarations
+
+- **问题：** `TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedLayers/earliest_nested_important_layer_wins_across_all_later_buckets` 选中了 inline `white !important`，而规范及测试要求最早声明的嵌套层 `blue !important` 获胜。
+- **原因：** `cssCascadeCandidateWins` 对所有重要性级别都先比较 `inline`，使 inline important 无条件压过具名层的 important 声明，破坏了重要声明的层顺序反转。
+- **修复：** 当双方都是 important 时，先比较反转后的 `layerRank`，再比较 inline 与 stylesheet；普通声明仍保持 inline 优先于层级排序。未改动相同层内的源顺序处理。
+- **回归：** 复用 `gradient_test.go` 中的 `TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedLayers`，不新增测试文件。
+- **提交：** `dbd76d5833b7c0e2572f18035667342572f58f8e`。
+- **验证：** 已完成代码审查；本轮未执行 Go 测试，CI 忽略。失败定位 100%，代码修改 100%，本地测试 0%，整体 75%。
