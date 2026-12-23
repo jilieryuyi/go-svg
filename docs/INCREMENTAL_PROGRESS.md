@@ -6956,3 +6956,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - First focused validation: `go test . -run '^TestSVGTilePartialOutputRegionKeepsInputTilePhase$' -count=1 -v -timeout 2m`.
 - If it passes, proceed to `TestTileFilterSurfacePreservesTransparentGapsAndPhase`, then `TestSVGFilterTileUsesTransparentNamedResultDeclaredSubregion`; afterward cover BackgroundImage/BackgroundAlpha built-in tile inputs and named-result region edge cases.
 - Status: source-path audit complete; focused runtime execution pending; P3 remains in progress; no coverage percentage increase. CI ignored.
+
+
+## DEV-326 — 2026-12-23: Continue P4 Pattern paint-server acceptance
+
+- Selected the next queued Pattern regression: `TestBackgroundImageReadsShearedPatternInNestedViewBox`, following DEV-308's user-confirmed PASS for the sibling Background-capture test.
+- Inspected the existing fixture in `background_test.go`: nested viewBox coordinates, userSpaceOnUse Pattern, percentage tile dimensions, host shear, half-alpha Pattern content, and a subsequent `feComposite` read of `BackgroundImage`. Assertions cover final device-space mark pixels and transparent gaps.
+- No code or fixture changes were justified by static inspection alone. The sibling capture PASS is not evidence for this distinct BackgroundImage read path.
+- Status: static audit complete; focused execution pending; no PASS claim, no protocol-coverage credit. CI ignored.
+- **Next single test:** `go test . -run '^TestBackgroundImageReadsShearedPatternInNestedViewBox$' -count=1 -v -timeout=2m`.
