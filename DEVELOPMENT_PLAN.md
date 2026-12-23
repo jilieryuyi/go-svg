@@ -332,3 +332,13 @@
 - 测试组织：复用 `clip_test.go` 中现有 `TestClipPathObjectBoundingBoxDegenerateTargetBoundsFailClosed`，未新增测试文件。
 - 验证状态：当前环境未执行 Go 测试；两个失败子用例尚待本地运行确认，另外两个原已通过的零尺寸矩形子用例需保持通过。不能标记目标测试已通过；按项目约定忽略 CI 结果。
 - 后续验收：运行该目标测试及 objectBoundingBox 的正常二维目标、仅 stroke 目标、嵌套变换目标、零宽/零高 line/rect 回归，确认只有退化几何参考盒 fail-closed，非退化目标不受影响。
+
+
+### 2026-12-23（续）：大跨度 objectBoundingBox 裁剪精度问题调查
+
+- 失败用例：`TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan`。目标路径的几何范围约为 (10^{140})，根 `viewBox` 将其映射到 20×12 设备视口；Render 无错误，但预期内部像素透明。
+- 与上一项退化边界修复区分：本例宽高均为正且跨度有限、可表示，不能走零面积 fail-closed 分支，也不能仅因坐标量级大而拒绝。
+- 已检查当前 main 的 objectBoundingBox 路径：先计算目标几何边界，再构造 `bbox` 仿射矩阵，随后通过 `clipBase * bbox` 映射裁剪几何。矩阵乘法的平移项使用 FMA，但根 viewBox 映射自身的平移量已由 `-viewBoxOrigin * scale` 舍入；之后再与约 (10^{150}) 的 bbox 原点相消，仍可能留下远大于设备视口的残差，导致裁剪遮罩整体偏移。
+- 已确认 `nestedSVGViewportMatrixWithParentOrigin` 在 viewBox 映射中以 `math.FMA(-viewX, scale, offset)` 计算平移；普通矩阵乘法虽使用 FMA，但无法恢复先前已舍入的 viewBox 平移精度。根 SVG 的具体矩阵构造和可安全重组的坐标锚点仍需继续追踪。
+- 本轮未修改渲染实现：不能用任意 epsilon、坐标量级阈值或直接放宽矩阵校验来掩盖误差；也不能退回到上一项的空贡献处理。需要在保留 viewBox 原点/局部坐标锚点的前提下，稳定组合 objectBoundingBox 映射，并补充大正数、大负数、偏移原点及嵌套 transform 覆盖。
+- 代码状态：本轮仅完成源码路径调查，尚无修复提交。目标测试未在当前环境实际运行，仍为失败待修；CI 忽略。
