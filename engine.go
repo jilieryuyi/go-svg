@@ -10135,7 +10135,7 @@ func fillShape(dst *image.RGBA, paths [][]pathPoint, s svgStyle, m matrix, gradi
 	opacity := s.opacity * s.fillOpacity
 	var failureGeneration uint64
 	if budget != nil { failureGeneration = budget.patternContextFailureGeneration }
-	return rasterizeFloatPaintWithError(dst, mapped, s.fillRule, func(x, y float64) (color.Color, error) {
+	samplePaint := func(x, y float64) (color.Color, error) {
 		if sampleInDeviceSpace {
 			x, y = s.paintUserSampleTransform.point(x, y)
 		}
@@ -10145,7 +10145,11 @@ func fillShape(dst *image.RGBA, paths [][]pathPoint, s svgStyle, m matrix, gradi
 			return nil, budget.patternContextFailureErr
 		}
 		return withOpacity(c, opacity), nil
-	})
+	}
+	if s.clipGeometry {
+		return rasterizeFloatPaintAtPixelCentersWithError(dst, mapped, s.fillRule, samplePaint)
+	}
+	return rasterizeFloatPaintWithError(dst, mapped, s.fillRule, samplePaint)
 }
 
 type floatBounds struct { minX,minY,maxX,maxY float64; valid bool }
