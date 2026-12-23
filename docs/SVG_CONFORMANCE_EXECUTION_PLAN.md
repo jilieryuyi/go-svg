@@ -2517,3 +2517,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Execute the focused endpoint-orientation regression and adjacent zero-length/closed-seam/arc-tangent tests locally.
 - [ ] Compare representative closed-path and arc-marker fixtures with a named independent renderer and record tolerances.
 - Status: normative/source review 100%; regression authored 100%; local execution 0%; reference comparison 0%; acceptance pending. No protocol coverage increase is claimed. CI ignored.
+
+
+## DEV-451 — Fractional clip intersection across nested SVG viewport (2026-12-23)
+
+- [x] Trace the reported edge pixels to the image source geometry ending exactly at the nested viewport boundary; the fixture had no source coverage outside the viewport from which fractional edge coverage could be computed.
+- [x] Extend the existing image element fixture beyond the nested viewport (x=-1,y=-1,width=6,height=5) while preserving the nested viewport, ancestor clip, transforms, and sample points.
+- [x] Keep the regression in the existing image_element_test.go; no new test file and no production-code change.
+- [ ] Execute TestDrawSVGImageFractionalClipIntersectionWithNestedViewport locally.
+- [ ] Execute adjacent nested viewport / ancestor clip regressions, including meet/slice/none and non-zero viewBox origin cases.
+- [ ] If edge coverage remains incorrect after the fixture correction, trace source-layer geometry and clip-mask sampling before changing production rendering.
+- Status: fixture root-cause analysis 100%; test correction authored 100%; local execution 0%; adjacent regression 0%; acceptance pending. CI is intentionally ignored and is not an acceptance gate.
