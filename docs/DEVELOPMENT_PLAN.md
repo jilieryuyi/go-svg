@@ -4892,3 +4892,10 @@ CI is fully ignored and is not a validation gate.
 - 保留生产 convolveMatrixRGBA duplicate 实现；修正既有 filter_test.go 断言，不新建测试文件。
 - 验收：同步 main 后运行目标测试，并执行 ConvolveMatrix edgeMode duplicate/wrap/mirror 与非零 bounds 相邻测试。本环境未执行 Go 测试。
 - 初始进度：版本差异核对 100%；duplicate 坐标推导 100%；测试断言修正 0%；Go 测试 0%；整体 45%。
+#### DEV-434 实施记录
+
+- 已核对当前 main：pattern.go contextualTile 接受 contextStyles ...*svgStyle；background_test.go 对应十处调用均带 nil 第三参数。用户日志中的 have (floatBounds, matrix) 与当前源码不符，属于旧工作树版本差异。
+- 静态按 kernel 反转顺序推导，目标系数采样 x+1,y+1；非零 bounds 下 duplicate 对每轴独立 clamp。输出矩阵正确值为 [[50,60,60],[50,60,60]]。
+- 已修正既有 filter_test.go 第二行首像素期望 60→50，生产实现未改。
+- 提交：计划 44974bcb41b9d09327f55f3d5b783f08109bf3c6；测试 1b4bbfda472fd50c5250319b13a7969d15499a9c。
+- 当前：版本差异核对 100%；坐标推导 100%；测试断言修正 100%；Go 测试 0%；相邻回归 0%；整体 65%。
