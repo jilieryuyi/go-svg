@@ -3744,3 +3744,15 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] Fix the exact divergence (style resolution versus ID/paint lookup) and run the focused tests before touching broader Use/Gradient behavior.
 - [ ] Run the Use/Gradient suite and serial full package tests after the focused regression passes.
 - Status: investigation in progress. DEV-275 and DEV-276 remain unverified and must not be counted as completed fixes. CI results ignored.
+
+
+## DEV-278 — Correct symbol bounds and nested Use custom-property scope (2026-12-23)
+
+- [x] Trace the reported non-uniform symbol bounds to the viewport-union branch in `nodeGeometryBoundsForUseInstance`.
+- [x] Preserve referenced SVG viewport extent behavior while excluding the synthetic viewport rectangle from symbol geometry-only bounds.
+- [x] Trace nested Use custom-property leakage to recursive `cssCustomPropertyValue` lookup crossing a shadow-tree boundary before the resolver can stop ancestor traversal.
+- [x] Restrict local and inherited host custom-property candidates by the actual winning declaration node's ancestry relative to the relevant Use boundary.
+- [ ] Run the symbol geometry and nested custom-property focused tests.
+- [ ] Trace and fix the remaining context-paint Pattern viewport mapping failure.
+- [ ] Run Use/Pattern focused suites and serial full package tests.
+- Status: two production corrections committed; runtime validation pending. CI ignored.
