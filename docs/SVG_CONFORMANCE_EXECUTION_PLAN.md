@@ -2508,3 +2508,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] User runs `go test . -run '^TestCSSAtRuleCommentPreludes$' -count=1 -timeout=60s -v` and returns complete output.
 - [ ] If it passes, continue with the next single CSS parser regression; otherwise refine namespace comment-boundary detection.
 - Status: implementation committed; runtime validation pending; coverage percentage unchanged. CI ignored.
+
+
+## DEV-384 — Closed-path Marker endpoint orientation (2026-12-23)
+
+- [x] Normative behavior reviewed: closed-subpath marker-start uses the first segment's outgoing tangent; marker-end uses the closing segment's incoming tangent; marker-mid uses the join bisector. SVG 2 auto-start-reverse reverses only the start marker.
+- [x] Implementation and grouped regression source confirmed on main (marker.go, path.go, path_parser_test.go); no new test file.
+- [ ] Execute the focused endpoint-orientation regression and adjacent zero-length/closed-seam/arc-tangent tests locally.
+- [ ] Compare representative closed-path and arc-marker fixtures with a named independent renderer and record tolerances.
+- Status: normative/source review 100%; regression authored 100%; local execution 0%; reference comparison 0%; acceptance pending. No protocol coverage increase is claimed. CI ignored.
