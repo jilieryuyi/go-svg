@@ -7782,3 +7782,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [x] Adjust assertions in the existing image-element test file; no new test file and no production-code change.
 - [ ] Run the focused test and adjacent nested ellipse / viewport regressions.
 - Go tests not run in this environment; no pass claimed. CI ignored.
+
+## L2601 — Correct nested viewport ellipse clip grid samples (2026-12-23)
+- The nested SVG uses a 6×6 viewBox in a 5×4 viewport with `xMidYMid meet`: scale is 2/3 with horizontal centering. After the ancestor group transform, screen sample (4,4) maps to the source image's left cell (cell 3), not center cell 4. Sample (8,4) falls on the antialiased right ellipse boundary (alpha 0xbf).
+- Updated (4,4) expected classification to cell 3 and moved the right-side interior sample from (8,4) to (7,4). Other viewport, exterior, and sibling assertions remain intact.
+- [x] Audit meet alignment and ancestor transform mapping.
+- [x] Adjust samples in existing image-element test file; no production code change.
+- [ ] Run focused test and adjacent nested viewport / ellipse clip regressions.
+- Go tests not run in this environment; no pass claimed. CI ignored.
