@@ -11,7 +11,7 @@ Last updated: 2026-12-24
 - Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
 
 ## Latest repository baseline
-- Latest observed main HEAD before this status update: `a8527f43f89b679dd8a60b3855fad1b1a542e147`.
+- Latest observed main HEAD before this status update: `435121057b5e1192f6264516c82ce4386ba5c103`.
 - Latest implementation increment: DEV-531.
 - Latest implementation commit: `e3fb483f543aa91e641a2fdcd797a683ae627849` (nested foreignObject SVG local Gradient/Pattern resolution); `a8527f43f89b679dd8a60b3855fad1b1a542e147` is a documentation-only follow-up.
 - DEV-066 source-level changes: foreignObject geometry preflight/rendering now share the typed unsupported-element error; Pattern exact-boundary shared-depth failures are recorded before cache-key validation; rejected Pattern dependency suffixes are memoized to avoid repeated traversal.
@@ -3559,4 +3559,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Existing failing test is already in `engine_viewport_test.go`; no new test file was created.
 - Diagnosis scope review: complete for the current delegate call path; exact root cause 0%; production implementation 0%; local Go execution 0%. No pass claim.
 - Plan DEV-533 added to `DEVELOPMENT_PLAN.md`. Next step is a focused instrumentation/isolating regression across nested SVG stage output, foreignObject clip mask, and enclosing group layer, then implement the smallest correct fix.
+- CI results ignored.
+
+
+## DEV-534 update — 2026-12-24
+
+- User-reported focused failure: `TestForeignObjectNestedSVGTransformComposesWithFlowOffset`; expected opaque red at composed flow position (5,3), actual pixel fully transparent.
+- Reviewed the test source and production path. The expected position composes foreignObject origin (2,2), XHTML flow offset (0,0), nested SVG viewport origin (1,1), and root transform translate(2,0).
+- Reviewed layout's nested SVG flow-box positioning, foreignObject delegate matrix composition (`foreignTransform * translate(box.x, box.y)`), nested SVG root transform parsing, and nested viewport mapping. No safe production correction can yet be selected: the exact stage where the pixel disappears (nested SVG stage, viewport clip, or foreignObject inherited clip/compositor) has not been observed.
+- This failure is now tracked together with DEV-533 because both exercise the same delegated nested SVG path. Existing tests are in `engine_viewport_test.go`; no test file was added.
+- Source-path review complete; root-cause confirmation 0%; production code changes 0%; local Go execution 0%. No pass claim.
+- DEV-534 added to `DEVELOPMENT_PLAN.md`; next step is to isolate intermediate stage output and compare the transform/clip coordinate frames, then fix the common cause and run both focused regressions plus viewport/clip/resource tests.
 - CI results ignored.
