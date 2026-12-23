@@ -1451,3 +1451,20 @@
 - [ ] 回归 `TestEmbeddedImageDecodeAcceptsSecureEmbeddedSVG`、`TestEmbeddedSVGImageUsesTargetRatioWhenIntrinsicRatioIsMissing`、无目标尺寸默认 256 边长、1024 边长上限及 embedded SVG 像素预算测试。
 - 状态：根因静态分析 100%；测试期望修正已提交；本地测试执行 0%；相邻回归 0%。当前环境无法运行 Go 测试，不标记通过。CI 结果不作为开发阻断条件。
 - 下一步：继续审查嵌入 SVG 工作栅格尺寸、intrinsic ratio 与 viewport 映射的边界用例，区分测试期望过期和真实绘制回归。
+
+
+### DEV-474 支持 image 专用 preserveAspectRatio defer 前缀（2026-12-24）
+
+- 失败用例：`TestEmbeddedSVGImagePreserveAspectRatioNineWayAlignment/defer_matches_meet_alignment`。其余 18 个对齐/meet/slice 子用例均通过，失败发生在 image 属性预检阶段。
+- 根因：通用 `parsePreserveAspectRatio` 只接受 `align [meetOrSlice]`，但 SVG image 的 preserveAspectRatio 语法还允许可选的前缀 `defer`。当前通用解析器也用于根 SVG / nested SVG viewport，这些非 image 场景不应因此改变语法接受范围。
+- 修正：新增 image 专用 `parseImagePreserveAspectRatio`，只在 image 属性解析中剥离可选 `defer`，再委托通用解析器验证对齐和 meet/slice；`validatePreserveAspectRatio` 与实际 image 绘制路径统一使用该 helper。保留通用 parser 对 root/nested SVG 的严格语法行为。对于单独的 `defer`，明确报错，要求后续存在 alignment。
+- 语义：当前嵌入 SVG 渲染路径会将子文档根 preserveAspectRatio 设为 `none`；因此本实现中 `defer` 不覆盖 image 元素给出的 alignment，按 image 自身的 alignment 执行。测试的 defer 子用例据此应与 `xMinYMin meet` 相同。
+- 测试：在现有 `image_element_test.go` 中增加 image 专用解析器测试，覆盖 defer+meet、defer+slice、defer+none、缺少 alignment 及多余 token；未新增测试文件。
+- [x] 定位失败发生于 image PAR 预检，不是九宫格偏移算法。
+- [x] 增加 image 专用 defer 语法解析。
+- [x] 统一 image 预检和绘制阶段的解析入口。
+- [x] 增加 defer 合法/非法值单元测试。
+- [ ] 本地执行 `TestEmbeddedSVGImagePreserveAspectRatioNineWayAlignment`。
+- [ ] 回归普通 image PAR、root/nested SVG PAR、image none/meet/slice 和非法属性错误路径。
+- 状态：根因分析 100%；生产修正和测试代码已提交；本地测试执行 0%；相邻回归 0%。当前环境无法运行 Go 测试，不宣称通过。CI 结果不作为开发阻断条件。
+- 下一步：继续审查 image 专用属性语法与通用 viewport 属性语法的差异，检查 `defer` 是否需要对引用 SVG 的自身 PAR 进行后续支持，以及所有错误路径是否一致。
