@@ -1581,7 +1581,8 @@ func TestCSSNamespacePreludeTokenizesQuotedAndURLValues(t *testing.T) {
 	raw := `@charset "utf-8";
 @import url("theme.css");
 @namespace legacy "urn:svg space";
-@namespace bad url("urn:bad space");
+@namespace bad url(urn:bad space);
+@namespace quoted-url url("urn:quoted space");
 @namespace s\76 g url(urn:svg-final);
 @namespace "urn:default space";
 @namespace xmlns "urn:forbidden";
@@ -1590,6 +1591,7 @@ rect { fill: red; }`
 	namespaces, remaining, ok := parseCSSNamespacePrelude(raw)
 	if !ok { t.Fatal("valid stylesheet prelude was rejected") }
 	if namespaces["legacy"] != "urn:svg space" { t.Errorf("quoted URI = %q", namespaces["legacy"]) }
+	if namespaces["quoted-url"] != "urn:quoted space" { t.Errorf("quoted url() URI = %q", namespaces["quoted-url"]) }
 	if namespaces["svg"] != "urn:svg-final" { t.Errorf("redeclared prefix should use last declaration, got %q", namespaces["svg"]) }
 	if namespaces[""] != "urn:default space" { t.Errorf("default namespace = %q", namespaces[""]) }
 	if _, exists := namespaces["bad"]; exists { t.Error("invalid unquoted URL containing whitespace was accepted") }
