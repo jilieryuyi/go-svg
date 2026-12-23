@@ -2559,3 +2559,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 生产代码提交：`b17a1be1b4e6fd022f36d2b4b51357df368891ce`；计划提交：`7865f2ef5b66b26bd2c1c385ddfd05f38e8cc9e6`。
 - 复用 `color_test.go` 原测试，无新增文件。定向验收：`go test -run '^TestCSSAttributeNamespaceWildcardsMatchAllCandidates$' -count=1 -timeout=60s -v .`；回归：`go test -run 'CSS(Attribute|Namespace|Selector)' -count=1 -timeout=60s .`。
 - 本环境未运行 Go 测试，不声称通过；等待用户反馈。当前进度：根因/修复/测试映射 100%；外部执行验证待完成；整体 85%。CI 完全忽略。
+
+
+## DEV-360 — CSS 属性选择器转义解析失败
+
+- 用户报告 `TestCSSAttributeSelectorEscapes`：合法转义属性选择器 `[data\\2d name="A\\20 B" i]` 解析失败。
+- 已审查属性转义扫描、CSS identifier 结束位置、identifier 解码、namespace-name 解码和 quoted-string 解码路径；尚未确认首个失败阶段，未改动生产逻辑。
+- 在既有 `color_test.go` 测试中加入 verbose 诊断：记录 inner/rawName、`cssIdentifierEnd`、`decodeCSSIdentifier` 与 namespace-name 解码结果；原断言不变，无新增文件。
+- 诊断提交：`0a1b6ec295526a8a87c857ac7078c86560b078e0`；计划提交：`451d60f45096a283d242d9d516c03d5e492cfcdd`。
+- 请运行：`go test -run '^TestCSSAttributeSelectorEscapes$' -count=1 -timeout=60s -v .`，提供完整 verbose 输出后按首个失败阶段修复。当前整体进度 25%；本环境未运行 Go 测试，不声称通过。CI 完全忽略。
