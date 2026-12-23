@@ -34571,8 +34571,13 @@ func TestFilteredGroupOpacityIsAppliedAfterFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := img.RGBAAt(4, 4)
-	if got.G < 240 || got.R > 10 || got.A < 126 || got.A > 129 {
-		t.Fatalf("filtered group opacity pixel = %#v, want half-alpha lime", got)
+	// image.RGBA stores premultiplied channels, so half-alpha lime is
+	// (0, 128, 0, 128) in RGBA storage and (0, 255, 0, 128) when unassociated.
+	unassociated := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	if got.R > 2 || got.G < 126 || got.G > 130 || got.B > 2 ||
+		unassociated.G < 250 || unassociated.A < 126 || unassociated.A > 129 {
+		t.Fatalf("filtered group opacity pixel = premultiplied %#v, unassociated %#v; want half-alpha lime",
+			got, unassociated)
 	}
 }
 
