@@ -2718,3 +2718,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 请先同步：git pull origin main，检查 color_test.go 对应测试确认为 .foo\\|bar、s|r\\65 ct，再运行定向用例。
 - 本地 Go 测试未由当前环境执行；验证状态仍为待用户运行。DEV-369 整体 80%。
 - CI 结果继续按用户要求忽略。
+
+
+## 2026-12-23 — DEV-370 CSS namespace rewrite exact-budget accounting
+
+- 修复 namespace selector rewrite 的精确预算失败：外层完整 selector 已整体扣费，pseudo parser 与递归参数解析又重复扣减相同字符，导致合法的 exact-budget 输入被拒绝。
+- `engine.go` 中将 pseudo 扫描及 `:is()` / `:where()` / `:not()`、`:nth-child(... of ...)` 的递归 selector-list 扫描改为独立局部预算；调用方共享预算仍按当前 selector 完整长度扣减，子扫描仍受 `maxCSSHasTraversalNodes` 限制。
+- 本轮仅修改生产文件，没有新增测试文件；复用 `gradient_test.go` 既有 `TestCSSNamespaceSelectorRewriteBudget`。
+- 提交：`9a66d2ef66d6a6ac0dd202d1a5f66b0b05619fb1`。
+- 本地未执行 Go 测试，不能标记通过；建议先运行精确预算测试，再运行相邻 namespace / selector budget 回归测试。
+- CI 结果按用户要求忽略。
