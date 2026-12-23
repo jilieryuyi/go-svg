@@ -17745,3 +17745,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Empty source bounds and NaN sample coordinates now return the same concrete transparent sentinel (`color.RGBA{}`) as nearest-neighbor sampling.
 - The prior `color.RGBA64{}` had identical zero channels but a different dynamic interface type, so direct `color.Color` equality failed. This focused correction is not counted as verified until the regression passes.
 - Implementation commit: `c2bdd1bc5837d114e4262285af848a0f869f0bc9`. Coverage percentage/accepted clauses unchanged. CI ignored.
+
+
+## DEV-331 — Bilinear sampler coordinate-space correction
+
+- `bilinearImageColor` now maps absolute source coordinates into the image's bounds-relative sampling space using `x-Bounds.Min.X` and `y-Bounds.Min.Y`, while adding the origin back for pixel access.
+- Covers zero, negative, and positive non-zero image origins as represented by the focused regression. Not counted as verified until the test passes.
+- Implementation commit: `71678e2214f6a1ecb71ea5013390747f0f76cae0`. Coverage percentage/accepted clauses unchanged. CI ignored.
