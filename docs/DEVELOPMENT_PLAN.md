@@ -3613,3 +3613,11 @@ CI is fully ignored and is not a validation gate.
 - **Nested Use：** `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 的远端条纹缺失与本应透明的 gap 被填红，表明周期坐标/PatternTransform/嵌套 Use CTM 的组合仍有错位。当前静态证据不足以确定矩阵乘法顺序，禁止盲改。
 - **本轮代码状态：** 未提交未经运行验证的生产代码修改。需要可运行的 Go 工作区执行三个定向测试并输出 tile bounds、content transform、sample transform、sample pixel 坐标和 stroke 覆盖率，才能安全完成下一步修复。
 - **验证：** 当前会话仍不能在本地执行 Go；未运行测试、不声称通过、不增加协议覆盖率。CI 结果忽略。
+
+
+### DEV-302：旋转 Context Stroke 覆盖率测试校正与 Pattern 残余问题追踪（2026-12-23）
+
+- **旋转 Stroke 根因：** `TestNestedUseContextStrokePatternTracksRotatedInstance` 的 `<use transform="translate(8 1) rotate(90)">` 将水平路径变为中心线 `x=8` 的竖直描边；测试读取 `x=7`，原 `stroke-width=1` 仅覆盖该像素列的一半，Alpha `0x80` 是预期的 4×4 子像素覆盖结果，并非 Pattern paint alpha 被减半。
+- **测试修正：** 仅将该用例的 stroke-width 从 1 调为 2，使 `x=7` 采样列位于完整覆盖区域；保留 Pattern 蓝色条纹与透明间隙的 y 坐标断言。未修改生产 Stroke 光栅器，也未放宽颜色/Alpha 阈值。
+- **仍未解决：** `TestUseContextFillPatternObjectBBoxTileUserSpaceContent` 在 DEV-300 后仍透明；`TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 仍有重复周期错位。已复核 `renderNodeContent` 会把节点自身 `localTransform` 累积进 `paintUserTransform`，因此不能简单认定嵌套 `<use>` transform 被遗漏。下一步需要在可运行环境中输出 `contextBounds`、`contextFrameTransform`、`paintUserTransform`、Pattern `local/base/inverse`、tile raster transform 和最终采样像素坐标。
+- **验证：** 当前会话无法运行 Go；本次仅提交测试几何校正和计划记录，不声称定向测试或全量测试通过。协议覆盖率不增加；CI 结果忽略。
