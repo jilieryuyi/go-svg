@@ -7262,3 +7262,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit on `main`: `a65d6c4279820669ec5055d373e44181a3bda136`.
 - Static source check: exactly one declaration at the `<use>` branch and one use in its render closure. Go test execution not performed in this environment; no pass claimed. CI ignored.
 - Status: root cause 100%; code fix 100%; reference-scope review 100%; local Go verification 0%; overall 80%.
+
+
+## L2569 — Fix bool format verb in CSS selector test diagnostics (2026-12-23)
+
+- User-provided `go test ./...` output reported go vet format failure at `color_test.go:1051`: bool `nsOK` was passed to `%q`.
+- Changed only the diagnostic verb from `%q` to `%t`; parser behavior and assertions are unchanged.
+- Commit on `main`: `2d64ac6a44afa0616c320b7fb32e8657209bf106`.
+- Go tests not executed in this environment; no pass claimed. CI ignored. Progress: diagnosis 100%, fix 100%, local test execution 0%, overall 75%.
