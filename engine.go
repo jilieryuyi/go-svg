@@ -6015,7 +6015,11 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 			// the identifier token, even though it is not a name byte.
 			if selector[left] == ' ' || selector[left] == '\t' ||
 				selector[left] == '\n' || selector[left] == '\r' || selector[left] == '\f' {
-				escapeStart := left - 1
+				terminatorStart := left
+				if selector[left] == '\n' && left > 0 && selector[left-1] == '\r' {
+					terminatorStart--
+				}
+				escapeStart := terminatorStart - 1
 				hexDigits := 0
 				for escapeStart >= 0 && hexDigits < 6 {
 					ch := selector[escapeStart]
