@@ -187,3 +187,14 @@
 - 代码提交：`d92e5e5de826e554c31a2ebc7b5db2b5c8b9ac77`、`c6f7ffeca5c5c2894bd883463d0cdb148280e9e6`。
 - 状态：代码已提交 main；尚未在当前环境运行 Go 测试。目标测试、极大正负 viewBox、preserveAspectRatio=`none` 与普通视口回归待验证。
 - 后续验收：确认未裁剪兄弟图形仍可绘制、裁剪目标仍被限制在正确半区，并检查根/嵌套 SVG 在 xMidYMid、xMaxYMax、none 下的映射一致性。
+
+### 2026-12-23（续）：修复剪切变换下裁剪像素覆盖率错误
+
+- 失败用例：`TestClipMixedSignShearTransformPixelIntersection`。shear + translation 的仿射变换下，预期位于裁剪区域内部的像素得到红色但 alpha 仅为 0xbf（191），没有按裁剪像素中心规则得到完整覆盖。
+- 根因：上一轮已将裁剪栅格化改为调用 `rasterizeFloatPaintAtPixelCentersWithError`，并将采样数作为参数传入 `rasterizeFloatPaintWithSamples`；但通用栅格器内部仍声明常量 `samples = 4`，遮蔽了参数。结果所有调用实际仍执行 4×4 面积采样，像素中心模式并未生效。剪切后边界穿过该像素的部分子采样点，产生 12/16 覆盖率（alpha 0xbf）。
+- 修改：`paint.go` 删除遮蔽参数的固定 4×4 常量，直接使用调用方传入的采样数计算总样本数；对非正采样数安全返回。普通绘制继续传入 4，裁剪几何传入 1，因此普通抗锯齿行为不变，裁剪几何真正按设备像素中心判定。
+- 测试组织：复用 `clip_test.go` 中既有 `TestClipMixedSignShearTransformPixelIntersection`，未新增测试文件。
+- 代码提交：`5711b1c987c0c8978370c10f98178325c5e30f54`。
+- 状态：修复已提交 main；当前环境未运行 Go 测试，目标测试及既有裁剪边缘/普通填充抗锯齿回归仍待实际执行验证。按项目约定不以 CI 结果替代本地验证。
+- 后续验收：运行本测试；复测 `TestClipEdgesStraddlingPixelCentersBySubpixelOffsets`；确认普通 4×4 填充覆盖率、剪切/旋转/非整数变换下裁剪像素中心判定，以及裁剪后未裁剪兄弟元素的独立渲染。
+
