@@ -1360,3 +1360,16 @@
 - [ ] 获取差异像素后定位 bbox、clipBase 或 mask 合成环节。
 - [ ] 修复并回归反向 clip-unit 顺序、offset ellipse 和矩形交集。
 - 状态：fixture 数学预期审计 80%；差异数据采集待执行；根因确认 20%；生产修复 0%；Go 测试验证 0%。不标记完成。CI 忽略。
+
+
+#### DEV-459：诊断反向 clip-unit 的椭圆交集差异（2026-12-23）
+
+- **失败用例：** `TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxEllipseClipIntersectionMatchesSingleClip`。
+- **几何预期：** 外层 objectBoundingBox 椭圆作用于 6×6 目标边界框，中心 (3,3)，半径约 (2,2)；内层 userSpaceOnUse 椭圆中心 (3,3)、半径 (2.5,2.5)，完全包含外层椭圆。交集应等于单个 userSpaceOnUse 半径 (2,2) 椭圆。
+- **风险点：** 反向顺序与前一用例不同，外层 objectBoundingBox 的 bbox 由被裁剪 group 的几何预检计算；需区分 bbox 是否错误（尤其是否错误纳入子节点 clip）、clipBase 矩阵错误，以及两层 AA mask 组合的边缘差异。
+- **诊断动作：** 保留整图严格像素比较，失败时输出前 16 个不同像素坐标及 nested/single NRGBA，避免在没有实际差异数据前调整几何或放宽断言。
+- [x] 审核 fixture：目标 6×6，外层 bbox ellipse 半径约 2，内层 user-space ellipse 半径 2.5。
+- [x] 增加有界像素差异诊断。
+- [ ] 运行用例取得差异分布。
+- [ ] 根据差异集中位置定位 bbox、clipBase 或 AA mask 合成路径并修复。
+- 状态：几何预期审核 100%；诊断代码 100%；根因确认待实际运行；生产修复 0%；测试验证 0%。CI 忽略。
