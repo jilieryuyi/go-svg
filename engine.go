@@ -14111,10 +14111,17 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if s.paintUserTransformSet {
 				// A contextual Pattern tile has a geometry CTM of its own. A
 				// nested <use> must advance the separately captured paint CTM by
-				// the use element's transform/placement and the referenced root
-				// transform, rather than restarting from the tile raster matrix.
-				contextUserTransform, transformErr = multiplyFiniteMatrices(s.paintUserTransform, usePlacement)
-				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				// the use element's supplemental x/y placement and the referenced
+				// root transform, rather than restarting from the tile raster matrix.
+				// Keep the pre-target base on the inherited style: renderNodeContent
+				// will apply the referenced root transform and SVG viewport mapping
+				// exactly once as it enters the instance. The context-paint snapshot
+				// below uses the fully advanced matrix directly.
+				usePaintBaseTransform, paintBaseErr := multiplyFiniteMatrices(s.paintUserTransform, usePlacement)
+				if paintBaseErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, paintBaseErr) }
+				useContext.paintUserTransform = usePaintBaseTransform
+				useContext.paintUserTransformSet = true
+				contextUserTransform = usePaintBaseTransform
 				contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, contextTransform)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			}
