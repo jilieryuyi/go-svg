@@ -3693,3 +3693,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已将该测试内所有相关 CSS 长度改为 `px`，并同步 `10px/10px/44px/55px` 期望。
 - 测试提交：751824cae24cfa8bea4a4a98a45a03c60acc08e9
 - **生产代码未修改；本环境未运行 Go 测试。** 等待用户本地定向验证后，再判断是否存在真实层解析/恢复缺陷。
+
+
+### DEV-546 跨 style 元素 CSS Cascade Layer 测试夹具修正（2026-12-24）
+
+- 用户报告 `TestGeometryCascadeLayerOrderingAcrossStyleElements` 四个分支均返回 XML 属性值。
+- 根因：测试的 stylesheet CSS geometry declarations 使用 `x: 10/20/30/11` 这类非零无单位长度，属于无效 CSS 声明，故被正确丢弃；目前错误输出不能证明 style 元素间 layer registry 有缺陷。
+- 已将测试声明改为 px 并同步期望：normal=20px、important=10px、merged=30px、anonymousRollback=11px。
+- 测试提交：aa1c1cbd7cae4d75d0c2bce800150c2e7b7a22a4
+- **生产代码未修改；本环境未执行 Go 测试。** 等待用户定向运行验证跨 style 元素层级行为。
