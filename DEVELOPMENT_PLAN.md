@@ -979,3 +979,17 @@
 
 
 - DEV-424 补充边界（同日）：回读既有 `TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry` 后，确认独立 cycle-guard 查询必须保持 failure generation 不变。最终实现将传播条件限定为 `budget.activeReferenceScopes > 0`：只有真实嵌套 tile build 中的循环才递增失败代数；没有活动构建栈的 guard 查询仍仅返回透明 paint。修正提交：`05f7e82d98e26dcd999f490eaeea7bf67b64b11c`。因此同时保留直接 guard 重试契约与父级嵌套失败回滚语义。
+
+
+### DEV-426 修正 Background generation 测试夹具的默认 PatternTransform（2026-12-23）
+
+- 失败：`TestContextualPatternReleasesStaleBackgroundGeneration` 在第一次 `contextualTile` 构建时就返回 nil。
+- 根因：该测试直接构造 `svgPattern`，设置了 `units=userSpaceOnUse`、`contentUnits=objectBoundingBox`，却遗漏 `transform`。生产构造函数 `buildPatternTile` 明确将 SVG 默认 `patternTransform` 初始化为 `identity()`；而本测试的零值矩阵在跨单位内容映射中被当作真实变换，求逆失败，导致 tile 无法建立。此处是测试夹具与生产对象不变量不一致，不是 Background generation 淘汰逻辑故障。
+- 修正：在该测试的手工 Pattern fixture 中显式设置 `transform: identity()`，并注明它对应生产构造默认值。没有放宽断言，没有修改缓存或生产渲染逻辑，也没有新增测试文件。
+- 测试夹具提交：`144569203b2ec8bbaed58bad9ac6a0f1975f5a88`。
+- [x] 对照 `buildPatternTile` 确认生产对象默认 transform。
+- [x] 确认失败路径是零值矩阵求逆失败，而不是 generation eviction。
+- [x] 修正手工构造 Pattern 的默认 transform。
+- [ ] 本地执行原始目标测试。
+- [ ] 回归 stale generation 淘汰、失败构建资源释放、跨 frame generation 隔离与 Pattern fast-path 清理。
+- 状态：根因定位 100%；测试夹具修正 100%；生产逻辑审查 100%；本地执行 0%；相邻回归 0%；整体 60%。当前环境无法执行 Go 测试，不标记通过。CI 按用户要求忽略。
