@@ -2464,6 +2464,7 @@ func parseForeignInlineStyle(raw string) (map[string]string, error) {
 func promoteXHTMLNestedSVGNamespace(root *svgNode) func() {
 	type namespaceState struct {
 		node *svgNode
+		name string
 		namespaceURI string
 		foreignNamespace bool
 	}
@@ -2473,7 +2474,14 @@ func promoteXHTMLNestedSVGNamespace(root *svgNode) func() {
 		if node == nil || node.namespaceURI != xhtmlNamespaceURI {
 			return
 		}
-		changed = append(changed, namespaceState{node: node, namespaceURI: node.namespaceURI, foreignNamespace: node.foreignNamespace})
+		changed = append(changed, namespaceState{
+			node: node, name: node.name, namespaceURI: node.namespaceURI,
+			foreignNamespace: node.foreignNamespace,
+		})
+		// parseSVG retains expanded names for foreign-namespace elements.
+		// Once the XHTML <svg> integration point is delegated to the SVG
+		// renderer, restore the local XML name together with its SVG namespace.
+		node.name = strings.TrimPrefix(node.name, "{"+node.namespaceURI+"}")
 		node.namespaceURI = svgNamespaceURI
 		node.foreignNamespace = false
 		for _, child := range node.children {
@@ -2484,6 +2492,7 @@ func promoteXHTMLNestedSVGNamespace(root *svgNode) func() {
 	return func() {
 		for i := len(changed)-1; i >= 0; i-- {
 			state := changed[i]
+			state.node.name = state.name
 			state.node.namespaceURI = state.namespaceURI
 			state.node.foreignNamespace = state.foreignNamespace
 		}
@@ -2501,15 +2510,16 @@ func buildForeignLayoutTree(root *svgNode) (*foreignLayoutNode, error) {
 		if count > maxForeignObjectLayoutNodes || depth > maxForeignObjectLayoutDepth {
 			return nil, ErrDocumentTooComplex
 		}
-		if node.namespaceURI == svgNamespaceURI || node.namespaceURI == xhtmlNamespaceURI && strings.EqualFold(node.name, "svg") {
-			if !strings.EqualFold(node.name, "svg") { return nil, fmt.Errorf("%w: SVG %s inside foreignObject", ErrUnsupportedElement, node.name) }
+		localName := strings.TrimPrefix(node.name, "{"+node.namespaceURI+"}")
+		if node.namespaceURI == svgNamespaceURI || node.namespaceURI == xhtmlNamespaceURI && strings.EqualFold(localName, "svg") {
+			if !strings.EqualFold(localName, "svg") { return nil, fmt.Errorf("%w: SVG %s inside foreignObject", ErrUnsupportedElement, localName) }
 			return &foreignLayoutNode{kind:foreignLayoutNestedSVG, source:node, tag:"svg"}, nil
 		}
 		if node.namespaceURI != xhtmlNamespaceURI {
 			return nil, fmt.Errorf("%w: foreignObject namespace %q", ErrUnsupportedElement, node.namespaceURI)
 		}
 		if node.name == "" { return nil, errors.New("empty XHTML element name") }
-		tag := strings.ToLower(strings.TrimPrefix(node.name, "{"+node.namespaceURI+"}"))
+		tag := strings.ToLower(localName)
 		if foreignUnsupportedElements[tag] {
 			return nil, fmt.Errorf("%w: XHTML element %s inside foreignObject", ErrUnsupportedElement, tag)
 		}
