@@ -7388,13 +7388,17 @@ func cssCascadeCandidateWins(a, b cssCascadeCandidate) bool {
  switch {
  case a.important != b.important:
   return a.important
- case a.important && a.layerRank != b.layerRank:
-  // Important declarations reverse layer order: an earlier named layer
-  // outranks later layers and unlayered declarations, including inline style.
+ case a.important && a.layer != b.layer:
+  // Important declarations reverse layer order. Any named layer outranks
+  // the unlayered bucket, including an inline style declaration.
+  if a.layer == "" { return false }
+  if b.layer == "" { return true }
+  if a.layerRank != b.layerRank { return a.layerRank > b.layerRank }
+ case a.important && a.layer != "" && b.layer != "" && a.layerRank != b.layerRank:
   return a.layerRank > b.layerRank
  case a.inline != b.inline:
-  // For normal declarations inline style wins before layer ordering. For
-  // important declarations the layer comparison above must happen first.
+  // Inline style wins within the same layer bucket. Important layer
+  // precedence has already been resolved above.
   return a.inline
  case a.layerRank != b.layerRank:
   return a.layerRank > b.layerRank
