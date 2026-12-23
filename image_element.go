@@ -135,6 +135,9 @@ func validateEmbeddedSVGDocumentDataURI(uri string) error {
 	}
 	var raw []byte
 	if base64Encoded {
+		if embeddedSVGBase64InputExceedsLimit(payload) {
+			return ErrInputTooLarge
+		}
 		decodedSize, sizeErr := embeddedSVGBase64DecodedSize(payload)
 		if sizeErr != nil {
 			return fmt.Errorf("invalid embedded SVG data URI: %w", sizeErr)
@@ -283,6 +286,14 @@ func embeddedSVGViewBoxPixelCoordinate(coordinate, minimum, extent float64, pixe
 
 // embeddedSVGBase64DecodedSize validates the canonical encoded shape and
 // reports its exact decoded byte count without allocating the decoded payload.
+// embeddedSVGBase64InputExceedsLimit checks the encoded-input ceiling before
+// validating Base64 structure. Oversized attacker-controlled input must be
+// rejected consistently even when its final quantum is malformed.
+func embeddedSVGBase64InputExceedsLimit(payload string) bool {
+	maxEncoded := base64.StdEncoding.EncodedLen(int(maxEmbeddedSVGResourceBytes))
+	return len(payload) > maxEncoded
+}
+
 func embeddedSVGBase64DecodedSize(payload string) (int64, error) {
 	if len(payload)%4 != 0 {
 		return 0, errors.New("invalid Base64 length")
@@ -319,6 +330,9 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 	if budget == nil { return nil, nil, errors.New("nil resource budget for embedded SVG document") }
 	var raw []byte
 	if base64Encoded {
+		if embeddedSVGBase64InputExceedsLimit(payload) {
+			return nil, nil, ErrInputTooLarge
+		}
 		decodedSize, sizeErr := embeddedSVGBase64DecodedSize(payload)
 		if sizeErr != nil {
 			return nil, nil, fmt.Errorf("invalid embedded SVG data URI: %w", sizeErr)
