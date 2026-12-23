@@ -6933,3 +6933,16 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Status: committed; focused test execution pending. Not marked PASS.
 - **Next single test:** `go test . -run '^TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry$' -count=1 -timeout=60s -v`.
 - CI is ignored completely.
+
+
+## DEV-324 — 2026-12-23: Preserve combined nested background reads in failure fixture
+
+- User-reported failure: `TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry` (exit code 1; no assertion text supplied).
+- Root-cause finding: final independent `feFlood` severed the dependency chain, allowing filter output pruning to skip both earlier reads: `BackgroundAlpha` in `feComposite` and `BackgroundImage` in `feBlend`.
+- Updated the existing fixture so the BackgroundImage-reading blend publishes `combined-background-inputs`, and a final dependent blend consumes it together with `SourceGraphic`.
+- Recalibrated reserved headroom from 16 to 20 pixels: outer feImage output + nested SourceGraphic + BackgroundAlpha snapshot + two successful primitive outputs are expected to precede the final allocation failure.
+- File: `background_test.go`; no production changes or new test files. All caller backdrop immutability, destination, budget rollback, scope restoration, stack cleanup, and retry assertions remain intact.
+- Commit: `c1166f2b679bf04c7f9a6badc430bb93fa029fac`.
+- Status: committed; focused runtime verification pending; not marked PASS.
+- **Next single test:** `go test . -run '^TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry$' -count=1 -timeout=60s -v`.
+- CI is ignored completely.
