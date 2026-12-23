@@ -1226,7 +1226,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// renderNode traversal. Reading only the XML transform attribute here
 		// silently drops stylesheet transforms and applies the wrong viewport
 		// origin before the post-filter overflow clip.
-		groupStyle := styleForWithBudget(n, parent, budget)
+		groupStyle = styleForWithBudget(n, parent, budget)
 		groupXHeight, styleErr := svgComputedFontXHeight(groupStyle, budget)
 		if styleErr != nil { return styleErr }
 		groupStyle.xHeight = groupXHeight
@@ -1254,7 +1254,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			legacyClipInverse, legacyClipInverseOK = newAffineInverse(userTransform)
 		}
 		var visible bool
-		var transformErr error
 		filterMatrix, visible, transformErr = nestedSVGViewportMatrix(n, filterMatrix, physicalWidth, physicalHeight, parentWidth, parentHeight, parent.fontSize, rootComputedFontSize(n))
 		if transformErr != nil { return transformErr }
 		if !visible { return nil }
