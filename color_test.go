@@ -1241,6 +1241,14 @@ func TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules(t *testing.T) {
 	</style><rect id="target"/></svg>`))
 	if err != nil { t.Fatal(err) }
 	rect := root.children[1]
+	if testing.Verbose() {
+		rawStyle := root.children[0].text
+		ns, remaining, namespaceOK := parseCSSNamespacePrelude(rawStyle)
+		t.Logf("namespace prelude: ok=%v namespaces=%#v remaining=%q", namespaceOK, ns, remaining)
+		for _, rule := range collectCSSRules(root) {
+			t.Logf("collected rule: selector=%q declarations=%#v namespaces=%#v", rule.selector, rule.declarations, rule.namespaces)
+		}
+	}
 	for property, want := range map[string]string{"stroke":"blue", "opacity":"0.5"} {
 		if got, ok := styleProperty(rect, property); !ok || got != want {
 			t.Errorf("rule following skipped at-rule %s = %q, %v; want %q", property, got, ok, want)
