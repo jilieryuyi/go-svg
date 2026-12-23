@@ -1,3 +1,10 @@
+## L2563 — CSS cascade candidate comparison control flow (2026-12-23)
+
+- Recorded main commit `d8729ad47962e021b30fe8f38a2bb4f5e3af1c18`, which rewrites `cssCascadeCandidateWins` as ordered precedence checks.
+- Keep normal/important, layered/unlayered, inline, specificity, and source-order regressions together in `gradient_test.go`.
+- **Next command:** `go test -run '^TestCSSLayerCascadeImportantAndUnlayeredPrecedence$' -count=1 -timeout=60s -v .`.
+- **Status:** source correction committed; local test execution pending. No pass claimed. CI ignored.
+
 ## L2562 — CSS namespace at-rule comment-boundary audit (2026-12-23)
 
 - Reviewed `stripCSSComments` and `parseCSSNamespacePreludeWithinBudget` on `main`.
