@@ -2907,3 +2907,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 提交：`3632d84068ce405ad18c512cd9861d5b16619838`。
 - 本地 Go 测试未执行；待验证父 Background surface、generation、可见 dst、临时像素预算及 release 回调均在后续 sibling 失败时保持正确。
 - 进度：根因 100%；修复 100%；本地测试 0%；回归 0%；整体 50%。CI 忽略。
+
+
+## DEV-389 — ComponentTransfer Gamma parameter validation
+
+- `parseComponentTransferFunction` 原本只检查 gamma 参数是否为有限数字，没有限制 exponent 范围，负值及 17 会被接受。
+- 现限定 `exponent` 为 `[0,16]`，零指数仍合法；NaN/Inf 继续由 `parseFilterNumber` 拒绝。
+- 代码提交：`811373f3c5bb26001bde1d939d3856481a30a7c4`。
+- 用户报告的 `contextualTile` 参数数量编译错误与当前远端 main 不一致：当前签名为 variadic `contextStyles ...*svgStyle`，2 参数和 3 参数调用都兼容；远端测试文件对应调用已包含第三参数。请同步 main 后再构建。
+- 尚未运行 Go 测试；待执行 Gamma 参数测试和 filter 回归。进度：根因 100%；代码 100%；测试 0%；整体 50%。CI 忽略。
