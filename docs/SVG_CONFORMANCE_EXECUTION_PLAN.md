@@ -2487,3 +2487,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] User runs: `go test . -run '^TestCSSAnonymousNestedLayersRemainDistinctAcrossStylesheets$' -count=1 -timeout=60s -v` and returns complete output.
 - [ ] On pass, run the next single CSS layer path/revert-layer regression; on failure, inspect the exact path identity collision or parser output.
 - Status: implementation 100%; focused runtime validation pending; protocol coverage unchanged. CI ignored.
+
+
+## DEV-333 — CSS at-rule and namespace prelude delimiter validation (2026-12-23)
+
+- [x] Trace the accepted malformed prelude to delimiter mismatch recovery in `skipCSSAtRule`.
+- [x] Preserve an invalid-prelude flag after mismatched closing delimiters.
+- [x] Skip the malformed at-rule block while retaining subsequent stylesheet input; report the at-rule as invalid.
+- [x] Commit on `main`: `9ac60936198104fb015658b5eb7bc082b927b798`.
+- [ ] User runs `go test . -run '^TestCSSAtRuleAndNamespacePreludeDelimiterValidation$' -count=1 -timeout=60s -v` and returns complete output.
+- [ ] If it passes, continue with the next single CSS parser regression; otherwise inspect the exact delimiter recovery case.
+- Status: implementation committed; runtime validation pending; protocol coverage unchanged. CI ignored.
