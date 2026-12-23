@@ -1722,3 +1722,18 @@
 - [ ] 回归 `TestFeMergePreservesNamedBackgroundAlphaResultOrder`、`TestFeMergePreservesBackgroundImageAndAlphaInputOrder`、`TestNestedFeImageFeMergeRespectsPrimitiveSubregion`。
 - 状态：代码已提交；尚未运行 Go 测试。snapshot 的分配预算、嵌套兄弟顺序及 filterRes 路径仍需回归验证。
 - 代码提交：`ae727a9a8db529472ab7720793ab67c3a2c8faa4`。
+
+
+### DEV-496：修正滤镜元素 opacity 测试的颜色通道观测方式（2026-12-24）
+
+- 失败用例：`TestFilterAppliesElementOpacityAfterPrimitives`，presentation attribute 与 inline style 两个子用例均报告 `color.RGBA{R:0x80, A:0x80}`，测试却要求 `R >= 240`。
+- 根因：不是滤镜 opacity 合成错误。Go 的 `image.RGBA` 按约定存储预乘 Alpha；`RGBAAt` 返回的 `color.RGBA` 通道也是预乘值。对不透明红色应用 0.5 opacity 后，正确的 RGBA 存储值就是红通道 128、alpha 128。原测试将预乘通道误当成非预乘颜色，导致正确结果被判失败。
+- 修正：测试改用 `NRGBAAt` 读取非预乘颜色，并添加注释说明 `RGBAAt` 的预乘语义。仍断言直通红色通道接近 255、蓝色接近 0、alpha 为 126–129；生产渲染路径不做无意义的通道改写。
+- [x] 核对 `applySVGFilter` 在 filter primitives 完成后读取目标元素 opacity。
+- [x] 核对最终 compositor 将 straight color 与 opacity 合成到预乘 RGBA 目标。
+- [x] 修正既有 `filter_test.go` 断言；没有新增测试文件。
+- [ ] 执行 `go test -run ^TestFilterAppliesElementOpacityAfterPrimitives$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestFilteredGroupOpacityIsAppliedAfterFilter`、`TestSVGFilterFloodOpacityIsAppliedAfterPrimitive` 及 filterRes opacity 相关用例。
+- 状态：测试修正已提交 main；当前执行环境无法运行仓库 Go 测试，故目标测试和回归仍待实际执行。CI 结果忽略。
+- 代码提交：`3f66e00aafc50fc94b71604a8ecd4a3585d6820d`。
+- 后续：若修正后的目标测试仍失败，再继续追踪 opacity 的计算级联或最终 compositor；不再把预乘 RGBA 通道值误判为直通颜色。
