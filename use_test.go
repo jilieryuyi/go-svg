@@ -2060,7 +2060,7 @@ func TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects(t *t
 				<rect x="2" y="0" width="8" height="4"/>
 			</clipPath>
 			<symbol id="fixture" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet">
-				<svg width="12" height="4" viewBox="0 0 12 4">
+				<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">
 					<rect x="-1" y="-1" width="14" height="6"
 						filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
 				</svg>
@@ -2104,7 +2104,7 @@ func TestNonCommutingAffineUseMatchesDirectNestedSVGEffects(t *testing.T) {
 			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="12" height="4"><rect width="12" height="4" fill="white"/></mask>
 			<clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="2" width="8" height="4"/></clipPath>
 			<symbol id="fixture" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet">
-				<svg width="12" height="4" viewBox="0 0 12 4">
+				<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">
 					<rect x="-1" y="-1" width="14" height="6" filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
 				</svg>
 			</symbol>
