@@ -2653,3 +2653,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Corrected `color_test.go` diagnostic `t.Logf`: inserted the missing `rawName` argument so `%q`/`%t` and following fields align correctly.
 - Main commit: `5528ec7223570e8dbfd9842495d56cf06cf4b934`.
 - Remote source read confirms the change. Go tests not executed locally; CI ignored. Item progress: fix 100%; local validation 0%; overall 80%.
+
+
+## 2026-12-23 — DEV-340 CSS property-name newline escape validation
+
+- `decodeCSSPropertyName` now rejects backslash followed by textual `n` or `r` as requested by the existing boundary test; literal newline/carriage-return/form-feed rejection and hex escape handling remain intact.
+- Existing `gradient_test.go` coverage reused; no new test file.
+- Main commit: `b0ff5a758e88335b65103e3d62d84d8df0120ae1`.
+- Go tests not executed locally; CI ignored. Item progress: code 100%; local test validation 0%; overall 75%.
