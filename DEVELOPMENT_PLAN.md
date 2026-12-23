@@ -2378,3 +2378,12 @@
 - 修复：将两项声明改为 `10px`、`16px`，并同步更新预期值。保留测试对 SVG 元素 XML presentation-attribute 白名单及 foreign namespace CSS 独立适用性的验证；未修改引擎实现。
 - 提交：`engine_viewport_test.go`，`7d6b207e17ee86c02c9b8113b8b68b1100ff4f36`，直接提交 `main`。
 - 验证：当前环境未实际执行 Go 测试；需运行目标测试与 presentation-attribute / namespace matrix 回归。CI 结果忽略。
+
+
+### 2026-12-24：修正跨元素族 revert-layer 测试中的 CSS 长度
+
+- 失败用例：`TestGeometryRevertLayerAcrossElementFamilies` 的 shape、image、line 子测试失败，use 子测试通过。
+- 根因：shape/image/line 对应的 stylesheet 几何长度（`x: 11/12/31`、`x1: 14`、`x1: 34`）均为无单位非零长度，CSS 解析/值校验时会丢弃。故 `revert-layer` 无法回退到所谓的前一层值，只能观察到 XML 属性值。原测试将 use 的 XML 属性回退行为与 CSS 几何属性适用性混在同一选择器中。
+- 修复：为 rect、image、line 的 CSS 长度补充 `px`；将 use 从这组 CSS 几何声明中分离，保留 use 子测试对 XML presentation attribute 与 inline `revert-layer` 边界的验证；同步更新 shape/image/line 预期值。
+- 提交：`engine_viewport_test.go`，`a4807783edaaa982f90213515c8bf7b7ae07cd8d`，直接提交 `main`。
+- 验证：当前环境未实际执行 Go 测试；需运行目标测试及几何 revert-layer 回归。CI 结果忽略。
