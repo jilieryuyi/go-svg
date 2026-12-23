@@ -2169,16 +2169,49 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			}
 			width, height, err := foreignNestedSVGFixedViewport(node.source, available, containingHeight, parent)
 			if err != nil { return nil, err }
+			// SVG nested viewport positions are resolved against the same
+			// containing block as percentage width/height, then composed with
+			// the current inline-flow cursor.
+			resolvePosition := func(raw string, reference float64) (float64, error) {
+				raw = strings.TrimSpace(raw)
+				if raw == "" { return 0, nil }
+				if strings.HasSuffix(raw, "%") {
+					percentage, parseErr := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 64)
+					if parseErr != nil || !finiteMatrixValue(percentage) {
+						return 0, fmt.Errorf("%w: invalid nested SVG percentage position %q", ErrUnsupportedElement, raw)
+					}
+					value := reference * percentage / 100
+					if !finiteMatrixValue(value) || math.Abs(value) > maxForeignObjectLayoutExtent {
+						return 0, ErrDocumentTooComplex
+					}
+					return value, nil
+				}
+				sign := 1.0
+				unsigned := raw
+				if strings.HasPrefix(unsigned, "-") {
+					sign, unsigned = -1, strings.TrimSpace(strings.TrimPrefix(unsigned, "-"))
+				} else if strings.HasPrefix(unsigned, "+") {
+					unsigned = strings.TrimSpace(strings.TrimPrefix(unsigned, "+"))
+				}
+				value, valid := parseForeignCSSLengthWithFont(unsigned, false, parent.fontSize, parent.xHeight, parent.rootFontSize)
+				if !valid { return 0, fmt.Errorf("%w: invalid nested SVG position %q", ErrUnsupportedElement, raw) }
+				return sign * value, nil
+			}
+			offsetX, err := resolvePosition(node.source.attrs["x"], available)
+			if err != nil { return nil, err }
+			offsetY, err := resolvePosition(node.source.attrs["y"], containingHeight)
+			if err != nil { return nil, err }
+			boxX, boxY := x+offsetX, y+offsetY
 			// A replaced SVG viewport participates in the same bounded flow
 			// coordinate space as XHTML boxes. Reject an extent that would push
 			// subsequent content beyond the renderer's documented layout bound.
-			flowEndY := y + height
-			if !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
-				x < 0 || y < 0 || !finiteMatrixValue(flowEndY) ||
+			flowEndY := boxY + height
+			if !finiteMatrixValue(boxX) || !finiteMatrixValue(boxY) ||
+				boxX < 0 || boxY < 0 || !finiteMatrixValue(flowEndY) ||
 				flowEndY > maxForeignObjectLayoutExtent {
 				return nil, ErrDocumentTooComplex
 			}
-			box := &foreignLayoutBox{tag:"svg", source:node.source, x:x, y:y, width:width, height:height, flowEndY:flowEndY}
+			box := &foreignLayoutBox{tag:"svg", source:node.source, x:boxX, y:boxY, width:width, height:height, flowEndY:flowEndY}
 			return box, nil
 		}
 		metrics,err:=foreignNodeMetrics(node,parent,budget);if err!=nil{return nil,err}
