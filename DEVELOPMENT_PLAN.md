@@ -1133,3 +1133,18 @@
 - [ ] 执行同组 nested transforms、transformed ancestor clip 与 objectBoundingBox 回归。
 - 状态：测试几何关系静态核对 100%；夹具修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。未宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：同步最新 main 后执行目标测试。如果仍失败，先比较 objectBoundingBox 与 userSpace 两幅图的首个像素差异，再继续检查 target geometry bounds、targetTransform 与 bbox matrix 的组合。
+
+### DEV-445 修正嵌套变换 objectBoundingBox 裁剪的像素采样点（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImageAlignmentGridObjectBoundingBoxClipWithNestedTransforms` 的 objectBoundingBox 与等价 userSpaceOnUse 全图像素比较未失败，但三个“中心色块”采样断言失败，且左侧裁剪外采样点出现半透明像素。
+- 按测试变换顺序计算：内层 `translate(0.5 0.25) scale(0.75 1.25)`，外层 `translate(1 1) scale(1.5 1)`。objectBoundingBox 矩形映射到内层局部坐标 x/y=[1.5,4.5)，再映射到屏幕约 x=[3.4375,6.8125)、y=[3.125,6.875)。
+- 原中心采样 `[6,5]` 横跨源网格 x=4 色块边界，`[5,6]` 横跨 y=4 边界；原外部采样 `[3,5]` 与裁剪区域有部分交叠，出现 alpha=0x80 符合抗锯齿覆盖，不应断言完全透明。
+- 修正既有 `image_element_test.go` 采样位置：中心色块采样改为 `[4,4]`、`[5,4]`、`[4,5]`；左侧完全位于裁剪区外的采样改为 `[2,5]`。保持 objectBoundingBox 与 userSpaceOnUse 全图逐像素相等断言不变。未修改生产渲染代码，未新增测试文件。
+- [x] 核对两种 clipPathUnits 的全图逐像素等价断言。
+- [x] 根据两层 transform 计算最终屏幕裁剪范围。
+- [x] 识别跨色块边界采样和 partial-alpha 边缘采样。
+- [x] 修正既有测试的中心色块与完全外部采样位置。
+- [ ] 本地执行目标测试，验证新采样断言。
+- [ ] 执行 objectBoundingBox 对照、嵌套 clip 交集及兄弟元素裁剪状态隔离回归。
+- 状态：几何静态推导 100%；测试采样修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。不宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：同步最新 main 后执行目标测试。如果 objectBoundingBox 与 userSpaceOnUse 的整图像素比较失败，再回到生产代码检查 target bounds 和 transform matrix 组合；若只剩采样失败，检查源 PNG 的色块分区和抗锯齿采样覆盖。
