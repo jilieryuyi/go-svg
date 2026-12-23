@@ -3988,3 +3988,15 @@ CI is fully ignored and is not a validation gate.
 - **Acceptance:** `go test . -run '^TestUseReferencedSVGPreserveAspectRatioViewportMapping$' -count=1 -timeout=60s -v`.
 - **Next:** If the full table passes, run the adjacent `TestUseReferencedSVGPreserveAspectRatioCascade` and continue the remaining viewport/use edge cases.
 - **CI:** Ignore all CI results; do not use CI status as a development gate.
+
+
+## DEV-336 — Referenced SVG slice overflow与 use-instance ClipPath 组合回归
+
+- **触发用例：** `TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath`。
+- **失败表现：** hidden-overflow 与 visible-overflow 两组的视口内像素 (15,8) 均为 alpha=0；visible-overflow 额外要求显示的视口外像素 (15,18) 也不可见；视口外且超出实例 ClipPath 的 (15,22) 必须保持透明。
+- **已核对：** 测试在既有 `engine_viewport_test.go`；当前 `engine.go` 已有 referenced SVG 的 preserveAspectRatio slice 映射、overflow 视口合成，以及 use host 的 userSpaceOnUse ClipPath 分支。不得通过关闭 overflow clip 或绕过实例 ClipPath 来让单个像素通过。
+- **当前判断：** 这是 referenced SVG 经 `<use>` 实例化后，视口绘制/合成与 host ClipPath 组合链路的回归；目前尚未把透明输出定位到唯一矩阵或中间 surface，不能将某个既有分支直接认定为根因。
+- **下一步：** 先在同一测试组构造最小对照（去掉 host ClipPath、分别保留 hidden/visible），沿 use 实例入口检查 referenced root 的实际绘制矩阵、viewport 尺寸、surface alpha 与最终 clip mask；确认根因后只修对应坐标/合成路径。测试继续放在 `engine_viewport_test.go`，不新增测试文件。
+- **进度：** 失败场景与期望行为复核 100%；生产根因定位 30%；修复 0%；聚焦运行验证待用户执行；整体 20%。
+- **验收命令：** `go test -run '^TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath$' -count=1 -timeout=60s -v .`
+- **CI：** 按用户要求忽略所有 CI 运行结果，不查询、不等待、不据此调整开发门槛。
