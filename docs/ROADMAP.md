@@ -3963,3 +3963,11 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] Run the focused test to confirm the fixture parses and collect stage-bound diagnostics.
 - [ ] Fix the underlying Direct/Use effect mismatch based on those diagnostics.
 - **Validation:** source-level pattern checks only; Go tests were not executed. The rendering parity issue remains open.
+
+
+## L2557 — Make nested viewport fixture rewrites fail-fast (2026-12-23)
+
+- [x] Add exact-match cardinality checks before both opening- and closing-boundary rewrites in `direct_with_matching_inner_viewport`.
+- [x] Ensure future fixture drift fails at the rewrite site with a targeted diagnostic instead of emitting malformed XML and a downstream “multiple root elements” parser error.
+- [ ] Run the focused Go test and inspect stage diagnostics; rendering parity is still unresolved.
+- **Validation:** fetched committed source and verified both guards are present. Go tests were not executed in this environment.
