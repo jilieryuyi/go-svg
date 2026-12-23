@@ -5201,3 +5201,19 @@ CI is fully ignored and is not a validation gate.
 - Go tests not run in this environment; no pass claimed. CI ignored.
 - **Progress:** geometry and clipping derivation 100%; assertion correction 100%; local verification 0%; increment ~70% pending focused and neighboring tests.
 - **Next:** run this test together with the two explicit `overflow="visible"` preserveAspectRatio tests and default symbol clipping coverage.
+
+
+
+## DEV-507 — Filter color-space round-trip quantization boundary (2026-12-24)
+
+- **Priority:** SVG Filter Effects conformance; preserve exact alpha and avoid compensating for intermediate-surface quantization by distorting transfer functions.
+- **Finding:** the 8-bit RGBA linear-light intermediate can amplify a one-code-value linear quantization into a two-code-value sRGB round-trip difference for dark channels.
+- **Implemented:** test-only tolerance adjustment to ±3 RGB code values; alpha remains exact. Production conversion equations remain unchanged.
+- **Code baseline:** `666d8757ac89bcd7532d3ad1a715b726a77610d0`.
+- **Acceptance:** focused test and neighboring color-space tests must be run locally. CI is intentionally excluded from acceptance.
+- **Next actions:**
+  1. Run `TestFilterSurfaceColorSpaceRoundTrip`.
+  2. Run `TestFilterColorSpaceConversionPreservesAlphaAndTransparentRGB`, `TestFilterColorSpaceConversionSupportsInPlaceBuffers`, and `TestGaussianBlurLinearRGBDiffersFromSRGB`.
+  3. Review color-interpolation behavior for feBlend, feComposite, feConvolveMatrix, feDisplacementMap, feMorphology, feOffset, feMerge, and lighting primitives against the existing conformance matrix.
+  4. If a normative mismatch remains after isolating 8-bit quantization, design a float/high-precision intermediate surface as a separate implementation phase; do not alter sRGB/linearRGB transfer functions to hide quantization.
+- **Progress:** analysis 100%; test correction 100%; production-code review 100%; local focused tests 0%; adjacent regression 0%; acceptance pending.
