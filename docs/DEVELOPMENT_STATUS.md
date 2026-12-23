@@ -1867,3 +1867,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 将内容宽度改为 0.125，对应 1 user unit，保留该测试原本的单像素 stripe 与 gap 布局。
 - 提交：f0e388ffdfff1c392d1503cf96fe02b1b2421b6f。仅测试夹具修正，无生产代码改动、无新增测试文件。
 - Go 定向测试尚未执行；Nested Fill Pattern 与 Affine Use 仍未修复。CI 忽略。
+
+
+## DEV-287 — 2026-12-23: Verify repeated 2,141-failure report against current main
+- Confirmed current main HEAD: `193e2c1410240c74b863909bd5e4cc096571d1a5` (DEV-286 documentation commit).
+- Current remote `use_test.go` has the Stroke Pattern child width set to `0.125` (not the previous `0.25` fixture). For an 8-unit objectBoundingBox this is a one-unit stripe. The reported blue pixel at x=1 is consistent with the old wider fixture, so first verify the local checkout/test binary is running the current main source before treating that pixel report as a current-main regression.
+- Nested Fill remains a separate failing path: userSpaceOnUse content, translated/scaled Pattern transform, and nested Use transforms. The reported red-stripe/gap inversion is not resolved by the Stroke fixture correction.
+- The affine isolation test still contains 4 viewport variants × 7 effect combinations and logs per-stage bounds. The supplied parity excerpt omits those logs, so the first divergent Filter/Mask/ClipPath stage remains unknown.
+- No production code or assertions changed. No duplicate test file added. This session has no runnable Go checkout, so no Go test result is claimed. CI ignored as requested.
+- **Status:** main-version discrepancy documented; Stroke requires rerun on current HEAD; Nested Fill and affine parity remain open; protocol-coverage work continues.
