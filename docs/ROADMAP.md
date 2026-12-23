@@ -3759,3 +3759,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Status: two production corrections committed; runtime validation pending. CI ignored.
 
 - [ ] Run the symbol geometry, nested custom-property, and context-paint Pattern focused tests.
+
+
+## DEV-279 — Validate current-main Use fixes and complete viewport paint mapping (2026-12-23)
+
+- [x] Re-open the current `main` implementations for symbol geometry bounds, custom-property fallback scopes, and context-paint transforms.
+- [x] Correct context-paint userSpaceOnUse frame composition: `nodeTransformWithContext` does not include the referenced SVG/symbol viewport's x/y and viewBox mapping; explicitly compose `nestedSVGViewportMatrixWithParentOrigin` for both context-fill and context-stroke.
+- [ ] Confirm the failing test runner has fetched the latest `main` commits (the repeated symbol bounds value equals the pre-fix viewport-union behavior; compare local HEAD with commit `aaa6a5e` and later).
+- [ ] Re-run the three focused tests on the updated checkout and report exact outputs.
+- [ ] If failures persist on current main, instrument geometry bounds, custom-property scope candidates, and context paint matrices in the existing `use_test.go` module before any further production change.
+- Status: viewport mapping correction committed; remaining reported failures require current-HEAD reproduction. CI ignored.
