@@ -2604,3 +2604,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 三个合法用例的共同失败原因尚未定位；在既有 `gradient_test.go` 中加入超大预算对照、原预算剩余量及边界扫描诊断，没有修改生产逻辑、没有新增测试文件。
 - 诊断测试提交：`21b76ceee17b1c2a90882f053eb23842f7dc75cf`；计划提交：`8727778ea1c5db7fbb34c7e5f3fff24b9c83ba69`。
 - 请运行：`go test -run '^TestCSSBudgetedAttributeEscapeBoundaries$' -count=1 -timeout=60s -v .` 并提供完整日志。当前整体进度 40%；本环境未运行 Go 测试，不声称通过。CI 完全忽略。
+
+
+## 2026-12-23 — DEV-335 CSS namespace at-keyword case folding
+
+- Main commits: e2012594134d4b3ad77a5b4d25e5533d84a60ec5 (production), 52fa321a74ffee991710ef2bc60b7544cd38a7fc (test).
+- @namespace, @import, and @charset recognition now follows ASCII case-insensitive at-keyword matching with an identifier boundary. CSS comment removal preserves namespace token boundaries for mixed-case @namespace rules.
+- Regression is grouped in engine_viewport_test.go under TestCSSAtRuleCommentPreludes; no new test file.
+- Validation pending: focused Go tests were not executable in this environment. Do not mark as passed and do not increase protocol coverage counts. CI ignored.
+- Item progress: implementation 100%; regression authored 100%; local execution 0%; overall 85%.
