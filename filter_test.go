@@ -3231,11 +3231,17 @@ func TestFilterSurfaceColorSpaceRoundTrip(t *testing.T) {
 	// a one-level intermediate error, especially in darker blue components.
 	// Keep alpha exact while allowing the bounded RGB quantization error.
 	const roundTripRGBTolerance = 3
+	withinTolerance := func(got, want uint8) bool {
+		delta := int(got) - int(want)
+		if delta < 0 {
+			delta = -delta
+		}
+		return delta <= roundTripRGBTolerance
+	}
 	for x := bounds.Min.X; x < bounds.Max.X; x++ {
 		got, want := roundTrip.RGBAAt(x, 2), src.RGBAAt(x, 2)
-		if absInt(int(got.R)-int(want.R)) > roundTripRGBTolerance ||
-			absInt(int(got.G)-int(want.G)) > roundTripRGBTolerance ||
-			absInt(int(got.B)-int(want.B)) > roundTripRGBTolerance || got.A != want.A {
+		if !withinTolerance(got.R, want.R) || !withinTolerance(got.G, want.G) ||
+			!withinTolerance(got.B, want.B) || got.A != want.A {
 			t.Fatalf("sRGB round trip at x=%d = %#v, want approximately %#v (RGB tolerance ±%d)", x, got, want, roundTripRGBTolerance)
 		}
 	}
