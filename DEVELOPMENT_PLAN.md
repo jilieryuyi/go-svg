@@ -1213,3 +1213,16 @@
 - [ ] 回归 `TestDrawSVGImageNestedObjectClipIntersectsAncestorClipAcrossViewportModes` 与 `TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes`。
 - 状态：失败像素语义分析 100%；测试断言修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。不宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：运行上述三组嵌套 SVG clip 用例；如果 clip units 输出仍不相等，再定位实际坐标映射或边缘采样差异，不再通过调整 alpha 断言掩盖实现问题。
+
+### DEV-451 修正分数裁剪交集测试的图像边缘夹具（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImageFractionalClipIntersectionWithNestedViewport` 的预期部分覆盖像素 `[2,2]`、`[6,2]` 实际完全透明。
+- 根因：测试中的 image 矩形原本恰好等于嵌套 SVG 的 viewBox（`x=0,y=0,width=4,height=3`）。图像自身的绘制范围在进入嵌套 viewport 的分数边界合成前就已经终止，视口外侧没有源像素可供 supersampling 计算部分覆盖；因此测试要求的 viewport 边缘 alpha 无法产生。该用例测试的是祖先 clip 与 nested viewport 的有效交集，不应让 image 自身边界与 viewport 边界重合。
+- 修正：仅将既有测试中的 image 绘制矩形扩展为 `x=-1,y=-1,width=6,height=5`，使图像源内容跨越 nested viewport 边缘；嵌套 viewport、祖先 clip、变换及采样点均保持不变。这样边缘部分覆盖由 viewport 与祖先 clip 的交集决定，而不是由 image 几何先行裁掉。未改生产渲染代码，未新增测试文件。
+- [x] 核对变换后的 viewport 与祖先 clip 的分数边界。
+- [x] 确认 image 原几何边界与 viewport 边界重合，缺少边缘外侧源像素。
+- [x] 扩展测试 image 几何，提供跨 viewport 边缘的绘制内容。
+- [ ] 本地执行 `TestDrawSVGImageFractionalClipIntersectionWithNestedViewport`。
+- [ ] 回归 `TestDrawSVGImageNestedViewBoxMeetSliceRespectAncestorClip`、`TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip`。
+- 状态：夹具根因分析 100%；测试修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。不宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：运行目标测试，确认两个水平边缘像素及顶部边缘像素获得部分 alpha，内部仍不透明、交集外仍透明；若仍为透明，继续检查图像源层生成阶段的几何边缘覆盖策略。
