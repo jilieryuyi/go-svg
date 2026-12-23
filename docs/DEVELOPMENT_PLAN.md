@@ -3801,3 +3801,13 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Updated in commit `ea4a2fc8ba44c7d191f0a3f0e3ad45c2670186e9`. Awaiting focused test confirmation.
 - **Acceptance:** `go test -run '^TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry$' -count=1 -timeout=60s -v .`.
 - **CI:** Ignore all CI results.
+
+## DEV-319 — Diagnose nested Pattern failure cache-key mismatch
+
+- **Trigger:** `TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries` reports one cache entry remains, but the ancestor entry lookup does not match.
+- **Current evidence:** The entry count remains one, so the failure is specifically a key/tile identity mismatch, not wholesale cache eviction. The ancestor key includes the active Background frame pointer, its generation, and nearest new-scope pointer.
+- **Action:** Expanded the existing test failure diagnostic to print every remaining entry's definition ID, Background pointer/generation, scope pointer, tile pointer, and the ancestor frame's current generation. This is diagnostic instrumentation only; no production behavior has been changed until the mismatched key is identified.
+- **Source commit:** `e064e220211628197694bcd7c4ecd371f6411f5e`.
+- **Status:** Awaiting focused diagnostic output; root cause and fix remain open.
+- **Acceptance:** Run the focused test below and use the emitted key fields to select the minimal cache-lifecycle fix.
+- **CI:** Ignore all CI results.
