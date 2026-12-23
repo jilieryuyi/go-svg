@@ -2648,3 +2648,14 @@
 - **状态：** 根因定位 100%；实现修改 100%；测试执行待本地完成。未运行 Go 测试，不标记通过。CI 忽略。
 - **验收命令：** `go test -run '^(TestImageSVG11ClipExplicitInheritUsesParentComputedValue|TestImageSVG11ClipRectMasksImageViewport|TestImageSVG11ClipAutoUsesPositioningViewport)$' -count=1 -timeout=60s -v .`
 - **相邻回归：** image 的 clip:auto / clip:rect() / clip:inherit / var()；祖先 CSS 声明与 presentation hint；嵌套 group、use instance inheritance；确保 image rasterizer 不重新计算 CSS cascade。
+
+### DEV-569：重要级联层与行内重要几何声明优先级（2026-12-24）
+
+- **失败用例：** `TestInlineImportantGeometryOutranksImportantCascadeLayers`。行内 `x:37 !important` 被命名层中的 `x:27 !important` 覆盖。
+- **根因：** `styleProperty` 选出 stylesheet winner 后，使用通用 `cssCascadeCandidateWins` 比较器。该比较器先应用 important 声明的反向 layer 顺序，使命名层 important 优先于行内 important；这与本项目几何属性级联的既定元素附加样式优先规则冲突。
+- **修复：** 在几何属性的行内/stylesheet 最终比较中，增加明确优先条件：当两者均为 `!important` 时，行内几何声明优先于 stylesheet layer；其他比较仍交给通用比较器。保留通用比较器的既有重要层规则，避免改变 `clip-path` 等属性现有的层优先行为。
+- **兼容回归：** 特别保留 `TestClipPathImportantLayerOrderingAndInlinePriority` 的既有预期（命名层 important 仍可优先于 clip-path 行内 important），以及 geometry 的 `revert-layer`、custom-property、use viewport 级联测试。
+- **提交：** `1e079db85a1e0cfce223be1fb54c8347110cdc50` 初始比较器调整；`bcfe242e3329e84ce95c03ac23e82e688d1e1584` 收窄为几何属性专用优先规则，保留其他属性行为。均在 `main`。
+- **状态：** 实现提交；测试执行待本地验证；CI 忽略。
+- **验收命令：** `go test -run '^(TestInlineImportantGeometryOutranksImportantCascadeLayers|TestGeometryRevertLayerAcrossElementFamilies|TestGeometryCustomPropertyImportantLayerOrdering|TestClipPathImportantLayerOrderingAndInlinePriority|TestUseInstanceViewportImportantMinMaxCascade)$' -count=1 -timeout=60s -v .`
+- **后续检查：** 同样的元素附加样式优先级是否需在其他 SVG 几何属性消费路径（image、nested svg、use viewport）中统一；避免扩散到非几何 CSS 属性。
