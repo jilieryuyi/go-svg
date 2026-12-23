@@ -523,10 +523,9 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
 	}
 	// A minor chord component can underflow during common-scale
-	// normalization even when its original value is representable. In that
-	// case the corrected major radius and half-chord may differ by a few
-	// rounding units; recognize the diameter limit with a tight ULP bound.
-	majorRadiusDelta := math.Abs(math.Abs(xpn) - rxn)
+	// normalization even when its original value is representable. Once it
+	// is lost, the remaining major-axis geometry is a diameter and its
+	// endpoint tangents are vertical in ellipse space.
 	majorRadiusScale := math.Max(math.Abs(xpn), rxn)
 	if ypn == 0 && majorRadiusScale > 0 {
 		startSign := -math.Copysign(1, xp)
