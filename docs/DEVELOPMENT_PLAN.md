@@ -4746,3 +4746,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 回归直接几何 href/XLink、百分号编码、无效引用、递归与 display:none 行为。
 - [ ] 执行全量 `go test ./...`。
 - 生产代码提交：`53b2594978627c79410c255e62659f598bc8fbc0`。当前未执行 Go 测试，需本地验证。
+
+
+#### DEV-381 ClipPath direct-use 验证前移到文档预检（2026-12-23）
+
+- [x] 核对失败 fixture：clipPath 内 use 指向 group 或另一个 use，要求 `ErrUnsupportedElement`；直接 basic shape 引用允许。
+- [x] 对比现有两个渲染阶段的校验后，增加文档树预检：遍历文档中元素的 computed `clip-path` 引用，定位实际被引用的 clipPath，并在绘制开始前验证其直接 use 子节点。
+- [x] 保留 display:none 子节点豁免；不对未被引用的无效 clipPath 资源主动报错。
+- [ ] 执行 `TestClipPathUseRequiresDirectGeometryReference`。
+- [ ] 回归 href/XLink fallback、百分号编码、缺失/外部/foreign namespace 引用、递归与 display:none。
+- [ ] 执行全量 `go test ./...`。
+- 生产代码提交：`94e8944423f1ca6d50ca53516426e6126444d6fc`。Go 测试尚未执行。
