@@ -4146,12 +4146,12 @@ func stripCSSComments(raw string) string {
 			segment := strings.TrimSpace(prefix[boundary+1:])
 			if strings.HasPrefix(segment, "@namespace") {
 				next := i + 1
-				for next < len(raw) && (raw[next] == ' ' || raw[next] == '\\t' || raw[next] == '\\r' || raw[next] == '\\n' || raw[next] == '\\f') { next++ }
+				for next < len(raw) && (raw[next] == ' ' || raw[next] == '\t' || raw[next] == '\r' || raw[next] == '\n' || raw[next] == '\f') { next++ }
 				lastToken := segment[len("@namespace"):]
-				if strings.TrimSpace(lastToken) == "" || next < len(raw) && (raw[next] == '\\'' || raw[next] == '"' || strings.HasPrefix(strings.ToLower(raw[next:]), "url(")) {
+				if strings.TrimSpace(lastToken) == "" || next < len(raw) && (raw[next] == '\'' || raw[next] == '"' || strings.HasPrefix(strings.ToLower(raw[next:]), "url(")) {
 					if out.Len() > 0 {
 						current := out.String()
-						if current[len(current)-1] != ' ' && current[len(current)-1] != '\\t' && current[len(current)-1] != '\\r' && current[len(current)-1] != '\\n' && current[len(current)-1] != '\\f' { out.WriteByte(' ') }
+						if current[len(current)-1] != ' ' && current[len(current)-1] != '\t' && current[len(current)-1] != '\r' && current[len(current)-1] != '\n' && current[len(current)-1] != '\f' { out.WriteByte(' ') }
 					}
 				}
 			}
