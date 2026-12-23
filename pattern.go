@@ -853,10 +853,10 @@ func patternContextStyleKey(style *svgStyle) string {
 			math.Float64bits(m.d), math.Float64bits(m.e), math.Float64bits(m.f))
 	}
 	return strings.Join([]string{
-		style.contextFillRef, colorKey(style.contextFill),
+		style.contextFillRef, colorKey(style.contextFill), fmt.Sprint(style.contextFillBounds.valid),
 		matrixKey(style.contextFillBoundsMatrix()), matrixKey(style.contextFillTransform),
 		matrixKey(style.contextFillUserTransform),
-		style.contextStrokeRef, colorKey(style.contextStroke),
+		style.contextStrokeRef, colorKey(style.contextStroke), fmt.Sprint(style.contextStrokeBounds.valid),
 		matrixKey(style.contextStrokeBoundsMatrix()), matrixKey(style.contextStrokeTransform),
 		matrixKey(style.contextStrokeUserTransform),
 	}, "|")
