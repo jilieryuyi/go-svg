@@ -5045,3 +5045,15 @@ CI is fully ignored and is not a validation gate.
 - Static diff review completed. Local Go test execution is not available in this session; the reported focused test is not marked passed. CI results remain ignored.
 - **Progress:** failure analysis 100%; fix authored 100%; static review 100%; local focused test execution 0%; adjacent finite-large/offscreen regression execution 0%; increment overall 65%.
 - **Next:** run `TestDrawSVGImageRejectsNonFiniteTransformedBounds` and `TestDrawSVGImageClampsHugeFiniteBoundsBeforeIntegerConversion`; then add/verify coverage distinguishing finite offscreen rectangles from overflowing endpoints and transformed corners.
+
+
+## DEV-471 — Preserve inherited overflow before image UA defaults (2026-12-24)
+
+- Failure reported: `TestDrawSVGImageSliceOverflowInheritance` lost slice overflow pixels when the image used `overflow="inherit"` and the root SVG had either no overflow declaration (initial `auto`) or `overflow="visible"`. The inherited `hidden` cases continued to clip as expected.
+- Root cause: generic `styleProperty` inheritance can return the inherited initial value as `specified=false`. `svgImageOverflowClips` then interpreted that as a missing image declaration and reapplied the SVG 2 UA default `image { overflow: hidden }`, overriding the explicit inheritance request.
+- Fix: recognize an explicit `overflow="inherit"` presentation attribute on the image and resolve the parent's computed clipping behavior directly before considering the image UA default. Parent `hidden` continues to clip; parent initial `auto` and `visible` permit overflow.
+- Existing regression `TestDrawSVGImageSliceOverflowInheritance` already covers initial auto, parent hidden/visible attributes, and hidden inline/stylesheet declarations. No new test file or additional fixture was added.
+- Implementation commit on `main`: `1460d6d44882e2c08201426baa738118c2cd8e9d`.
+- Static review completed. Local Go test execution is unavailable in this session; the supplied failing test is not marked passed. CI outcomes remain ignored.
+- **Progress:** failure analysis 100%; fix authored 100%; static review 100%; local focused test execution 0%; inline/style-sheet inherit cross-check 0%; increment overall 70%.
+- **Next:** execute `TestDrawSVGImageSliceOverflowInheritance`; extend focused coverage for inherited `overflow:inherit` supplied by CSS declarations (not only the presentation attribute), and verify nested SVG viewport clipping remains independent from image overflow.
