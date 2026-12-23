@@ -1010,3 +1010,18 @@
 - [ ] 本地执行原始目标测试，确认 parent 链是触发因素。
 - [ ] 回归同文件相邻的 target-bounds 缓存隔离、offset destination 绘制和旋转/倾斜 Pattern。
 - 状态：代码路径审查 100%；测试夹具修正 100%；根因验证待目标测试执行；本地执行 0%；相邻回归 0%；整体 50%。当前环境无法执行 Go 测试。CI 按用户要求忽略。
+
+### DEV-429 修正 Fractional kernelUnitLength edgeMode 测试锚点（2026-12-23）
+
+- 失败：`TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes/none` 得到透明黑色，测试期望红色 40；duplicate 与 wrap 子用例通过。
+- 根因：测试使用 3 列 kernel `[1,0,0]`，卷积执行按 SVG 规则反转 kernel 索引。传入 `targetX=0` 时唯一非零系数对应的采样点位于输入右边界外两个像素，`edgeMode=none` 返回透明样本是正确行为；而测试所断言的 none=40/alpha 部分透明、duplicate=80/opaque、wrap=40/opaque 对应采样坐标 x=0.5，即 `targetX=1`。
+- 修正：仅将该测试调用的 `targetX` 从 0 改为 1，使非零 kernel 系数落在右边界外半个像素的位置。这样 none 对边界内像素与透明区进行双线性插值，duplicate 复制边缘，wrap 从另一侧取样；三种预期分别成立。生产卷积算法及边界模式实现不变。
+- 测试组织：复用 `filter_test.go` 中既有测试，不新增测试文件。
+- 测试提交：`adf64d3f07f7bae867bb90953ed2e995d5f5705e`。
+- [x] 核对 fractional KUL 的采样坐标计算与 kernel 180° 索引反转。
+- [x] 对照 none/duplicate/wrap 三种模式推导目标采样坐标。
+- [x] 修正测试 targetX 锚点，不改变生产语义。
+- [ ] 本地执行原始目标测试。
+- [ ] 回归 fractional KUL 的负/正偏移、X/Y 独立步长、非零 bounds 原点、三种 edgeMode 及 preserveAlpha。
+- 状态：根因定位 100%；测试夹具修正 100%；生产代码审查 100%（确认无需改动）；本地执行 0%；相邻回归 0%；整体 60%。当前执行环境无法运行 Go 测试，不标记通过。按用户要求忽略 CI 结果。
+
