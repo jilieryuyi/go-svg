@@ -6505,8 +6505,17 @@ func applyColorMatrixRow(matrix [20]float64, row int, input [5]float64) float64 
 	var exactSum big.Rat
 	var coefficient, sample, term big.Rat
 	for column := 0; column < 5; column++ {
-		coefficient.SetFloat64(matrix[start+column])
-		sample.SetFloat64(input[column])
+		coefficientValue, sampleValue := matrix[start+column], input[column]
+		if math.IsNaN(coefficientValue) || math.IsInf(coefficientValue, 0) ||
+			math.IsNaN(sampleValue) || math.IsInf(sampleValue, 0) {
+			var sum float64
+			for index := 0; index < 5; index++ {
+				sum += matrix[start+index] * input[index]
+			}
+			return sum
+		}
+		coefficient.SetFloat64(coefficientValue)
+		sample.SetFloat64(sampleValue)
 		term.Mul(&coefficient, &sample)
 		exactSum.Add(&exactSum, &term)
 	}
