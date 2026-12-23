@@ -7678,3 +7678,9 @@ The compiler continued to report a missing comma at the closing line of the `var
 - `TestDrawEmbeddedSVGOverflowVisibleHonorsSymbolPreserveAspectRatio` exposed a mismatch between geometry preflight and rendering: use-instance bounds omitted the referenced symbol/SVG viewport transform.
 - Apply `nestedSVGViewportMatrixWithParentOrigin` to target bounds for promoted symbol/referenced SVG instances, including viewport dimensions and preserveAspectRatio, then apply use x/y. Keep non-viewport referenced graphics on the prior path.
 - Updated engine.go only; no new test file. Go test execution pending; CI ignored; no pass claimed.
+
+
+## L2589 — Revert duplicate symbol viewport mapping attempt (2026-12-23)
+- Review confirmed `nodeGeometryBoundsWithViewport` already maps nested SVG/symbol viewports, so adding another mapping in `nodeGeometryBoundsForUseInstance` would double-transform the bounds.
+- Reverted the attempted production change in `engine.go`; no new test file. The reported symbol preserveAspectRatio failure remains unresolved and requires further tracing.
+- Go test execution pending; CI ignored; no pass claimed.
