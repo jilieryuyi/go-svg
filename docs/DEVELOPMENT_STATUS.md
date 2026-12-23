@@ -2539,3 +2539,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 测试诊断提交：`cf17e7ca136ea8e2d0ac3031ded4c750f654f1f3`；计划提交：`282159deb65edf7bd8557a1477e57d6f502d5554`。
 - 定向命令：`go test -run '^TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules$' -count=1 -timeout=60s -v .`。本环境未执行 Go 测试，不声称通过；需要 verbose 输出定位剩余 CSS、namespace map 或 collected rules 首个异常点。
 - 当前进度：静态路径审查 100%；诊断日志 100%；根因定位 25%；生产修复 0%；整体 35%。CI 忽略。
+
+
+## DEV-358 — CSS 属性选择器内部解码预算误拒绝
+
+- 用户报告 `TestCSSAttributeDecodeSharedBudget` 首个合法属性 `[data-label="some value" i]` 被解析为 `ok=false`。
+- 根因定位：外层已按属性源跨度扣减调用者共享预算；内部局部 `decodeBudget := len(s)` 又被重复使用。属性名经 namespace-name 与 identifier 两层解码重复扣费，随后属性值解码导致局部预算不足，合法属性被误拒绝。
+- 修复：局部解码 allowance 调整为 `3*len(s)`，覆盖属性名双阶段和属性值解码；外层共享预算扣费规则不变，超预算输入仍会被入口检查拒绝。
+- 生产代码提交：`ce43a978693d88476201fb3f5469851ce9bd0deb`；计划记录提交：`8db935488b90887a86f506de42c53dbf906a6f8e`。
+- 复用 `gradient_test.go` 既有测试，不新增测试文件。定向验收：`go test -run '^TestCSSAttributeDecodeSharedBudget$' -count=1 -timeout=60s -v .`；CSS 属性选择器回归：`go test -run 'CSS(Attribute|QualifiedName|Selector)' -count=1 -timeout=60s .`。
+- 本环境未运行 Go 测试，不声称通过；等待用户定向测试反馈。当前进度：根因/修复/测试映射 100%；外部执行验证待完成；整体 85%。CI 完全忽略。
