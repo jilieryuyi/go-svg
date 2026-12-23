@@ -9703,12 +9703,21 @@ func TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries(t 
 	if budget.background != inner {
 		t.Fatal("failed nested Pattern Filter changed the active inner Background frame")
 	}
-	if len(cache.entries) != 1 || cache.entries[patternContextKey{
+	ancestorKey := patternContextKey{
 		definitionID: "nested-filter-failure-ancestor",
 		background: outer, backgroundGeneration: outer.generation,
 		backgroundScope: outer,
-	}] .tile != outerTile {
-		t.Fatalf("failed nested Pattern build damaged ancestor cache: entries=%d", len(cache.entries))
+	}
+	if len(cache.entries) != 1 || cache.entries[ancestorKey].tile != outerTile {
+		var actual []string
+		for key, entry := range cache.entries {
+			actual = append(actual, fmt.Sprintf(
+				"definition=%q background=%p generation=%d scope=%p tile=%p",
+				key.definitionID, key.background, key.backgroundGeneration,
+				key.backgroundScope, entry.tile))
+		}
+		t.Fatalf("failed nested Pattern build damaged ancestor cache: entries=%d outer=%p generation=%d expectedTile=%p actual=%v",
+			len(cache.entries), outer, outer.generation, outerTile, actual)
 	}
 	if cache.pixels != 16 || budget.usedPixels != 48 {
 		t.Fatalf("failed nested Pattern resource accounting: cache=%d reserved=%d, want 16/48",
