@@ -3153,3 +3153,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 测试夹具提交：`a2140524f71af333c18d5b3dcf242cd244260f5a`。
 - preserveAspectRatio 测试组尚未执行；当前环境不能运行 Go 测试，不宣称通过。
 - 状态：根因及修正完成；测试与回归待执行。下一步审查同文件其余直接 image fixture 的 namespace。
+
+
+## DEV-467 — Investigate vertical preserveAspectRatio alignment
+
+- 用户报告 YMid/YMax 的像素仍落在 YMin 顶部位置，而 YMin 通过。
+- 已核对当前 main：测试节点包含 image 名称与 SVG namespace；PAR parser 保留 xMidYMid/xMidYMax；drawSVGImage 中分别存在 YMid 与 YMax 偏移计算。源码静态推演与报告的运行时像素不一致。
+- 当前没有提交猜测性代码修改；继续追踪 concrete sizing、intrinsic source bounds、raster viewport 映射和逆变换。
+- 测试尚未执行；当前环境无法运行 Go 测试，不宣称通过。
+- 状态：调查进行中，根因待确认。
