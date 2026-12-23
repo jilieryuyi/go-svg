@@ -1275,3 +1275,20 @@
 - [ ] 同步本地工作树至远端最新 `main` 后执行原始目标测试。
 - [ ] 执行 intrinsic viewBox ratio、显式 width/height ratio、无 intrinsic ratio 使用 primitive region 等相邻 feImage 回归。
 - 状态：远端源码核对 100%；编译错误版本差异定位 100%；目标测试静态逻辑核对 100%；本地同步与 Go 测试 0%；相邻回归 0%；整体 55%。本轮没有本地 Go 执行环境，未声称编译或测试通过。CI 按用户要求忽略。
+
+
+### DEV-454 修正 DisplacementMap linearRGB 测试的预乘 Alpha 夹具（2026-12-23）
+
+- 用户反馈 `TestDisplacementMapLinearRGBConversionChangesColorSelectorsButPreservesAlpha`，但本次 Go 编译仍被同一组历史源码错误阻断：`paint.go:85/87 undefined: bounds`，以及 `background_test.go` 中 `contextualTile` 两参数调用与固定三参数签名不匹配。
+- 远端 `main` 复核：`paint.go` 在 `contextualSVGPaint.colorAt` 内部已声明 `bounds := p.bounds`；`pattern.go` 当前签名为 `contextualTile(bounds, target, contextStyles ...*svgStyle)`；用户日志列出的 `background_test.go` 行号均已传入第三参数 `nil`。因此编译日志仍来自与当前远端 main 不一致的本地源码快照。本轮不通过无关代码修改掩盖版本差异。
+- 同时静态审查目标测试，发现其映射像素夹具有真实错误：`image.RGBA` 使用预乘 Alpha 存储，`color.RGBA{R:128,A:128}` 的非预乘红色是 255，并非测试注释声称的 sRGB 128。生产转换函数先反预乘、转换、再预乘；DisplacementMap 采样也反预乘，因此旧夹具在线性转换前后红色选择值相同，不能触发预期差异。
+- 修正既有 `filter_test.go` 测试夹具：将映射像素由 `color.RGBA{R:128,A:128}` 改为 `color.RGBA{R:64,A:128}`。该像素对应非预乘红色 128，转换至 linearRGB 后红色选择值变化，而 Alpha 保持 128；因此红色选择器应产生不同采样，Alpha 选择器仍应保持一致。
+- 未修改 DisplacementMap 生产算法，未新增测试文件。
+- [x] 核对目标测试的映射像素构造和注释。
+- [x] 核对 `convertFilterSurfaceColorSpace` 的反预乘/转换/预乘流程及 Alpha 保留逻辑。
+- [x] 核对 `displacementMapRGBAWithTransform` 按非预乘颜色通道计算偏移的行为。
+- [x] 修正既有测试夹具的预乘红色分量。
+- [x] 远端确认本轮编译错误仍与当前 main 源码不一致。
+- [ ] 本地同步最新 main 后运行目标测试。
+- [ ] 运行 feDisplacementMap linearRGB/sRGB 通道选择、Alpha 不变及滤镜级集成回归。
+- 状态：夹具根因定位 100%；夹具修正 100%；生产实现静态核查 100%；本地 Go 测试 0%；编译阻断消除 0%；相邻回归 0%；整体 60%。本轮未执行 Go 测试；CI 按用户要求忽略。
