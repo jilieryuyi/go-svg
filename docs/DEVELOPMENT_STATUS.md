@@ -2661,3 +2661,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Existing `gradient_test.go` coverage reused; no new test file.
 - Main commit: `b0ff5a758e88335b65103e3d62d84d8df0120ae1`.
 - Go tests not executed locally; CI ignored. Item progress: code 100%; local test validation 0%; overall 75%.
+
+
+## 2026-12-23 — DEV-341 important cascade layer precedence
+
+- Important declarations now compare reversed layer rank before inline status; ordinary inline declarations preserve their previous precedence.
+- Existing nested-layer cascade regression in `gradient_test.go` reused; no extra test file.
+- Main commit: `dbd76d5833b7c0e2572f18035667342572f58f8e`.
+- Go tests not executed locally; CI ignored. Code 100%, local test validation 0%, overall 75%.
