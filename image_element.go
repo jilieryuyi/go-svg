@@ -118,8 +118,16 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 	}
 	release, err := budget.reservePixels(int64(cfg.Width)*int64(cfg.Height))
 	if err != nil { return nil, nil, fmt.Errorf("embedded SVG image exceeds temporary pixel budget: %w", err) }
-	img, _, err := image.Decode(newReader())
+	decodeReader := newReader()
+	img, _, err := image.Decode(decodeReader)
 	if err != nil { release(); return nil, nil, fmt.Errorf("decode embedded SVG image: %w", err) }
+	// strings.Reader implements io.ByteReader, so the standard image decoders
+	// leave any bytes after the image payload unread. Reject suffix data rather
+	// than silently accepting a different resource than the data URI contains.
+	if reader, ok := decodeReader.(*strings.Reader); ok && reader.Len() != 0 {
+		release()
+		return nil, nil, errors.New("embedded raster image contains trailing data")
+	}
 	return img, release, nil
 }
 
