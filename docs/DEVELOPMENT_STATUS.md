@@ -1741,3 +1741,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The test bypasses pixel rasterization and directly checks the Use host's computed `currentColor`, external template fallback collection, presence of the derived Gradient ID in the shadow map, and the first inherited stop's resolved color.
 - Covers both `currentColor` and `var(--instance-paint, currentColor)`. A failure localizes the defect to style computation/template inheritance/shadow-map construction; a pass while the original pixel test fails points downstream to final paint lookup or map propagation in `renderNode`.
 - No runnable repository checkout is available in this environment, so compilation and Go test execution remain unverified. No production code changed; avoided another speculative fix without runtime evidence.
+
+
+## DEV-273 follow-up — repair diagnostic test structure (2026-12-23)
+- Status: **test source corrected; execution pending**.
+- Corrected the misplaced insertion/parent-test closure, keeping the diagnostic as a top-level test. Added the missing key-sorting helper and an assertion for the precise Gradient stop RGBA used by sampling, not only its legacy color field.
+- No production code changed. Next required check is the focused Go test set for the diagnostic and three original regressions. This session still has no executable checkout; do not treat the source edit as verified.
