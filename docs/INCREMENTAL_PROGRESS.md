@@ -6589,3 +6589,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Fixed the reported compile error `pattern.go:919:11: undefined: fmt` by adding `"fmt"` to the existing import block. The error path already used `fmt.Errorf`; the import was missing.
 - Commit: `b7f8954f1f2f3eca18087ed8f55393af50b3e295`.
 - Re-read the committed source to confirm the import and use are both present. No local Go toolchain execution was available, so compilation and tests remain unverified. This is only a build fix; it does not claim Pattern or affine rendering tests pass. CI ignored.
+
+
+## L2580 — Verify repeated undefined fmt report against remote main (2026-12-23)
+
+- User reported the same compile error again: `pattern.go:919:11: undefined: fmt`.
+- Remote main was re-read: `pattern.go` imports `fmt` and retains the matching `fmt.Errorf` call. Blob SHA `520d4c13a8ace995f1ac240e758ce3ba800f54a2`; main HEAD `0200e713bcdd818347a655aecdbe409c7469cffc`.
+- This report is inconsistent with the current remote source. No duplicate code change was made; local checkout/module path must be reconciled first.
+- Suggested local checks: `git fetch origin && git switch main && git pull --ff-only origin main`; then inspect `git rev-parse HEAD`, `git status --short`, the first 12 lines of `pattern.go`, and current working directory.
+- No local Go tests run; CI ignored.
