@@ -3785,3 +3785,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Changed only the fixture's `fill` attribute delimiters to single quotes so the CSS URL may legally retain its double-quoted argument. Runtime source unchanged.
 - Test commit: `9a5da8fecaf1418e997b51cebf268ff7d1cc22d2`.
 - Go tests not run; runtime verification 0%, acceptance pending. CI ignored.
+
+
+### DEV-555 — Restore inherited stop-color computation (2026-12-24)
+
+- Failure: unspecified and `unset` child stops computed to opaque black instead of inheriting the Gradient's high-precision `color(srgb ...)` value.
+- Root cause: stop-color was treated as non-inherited for missing and `unset` values. SVG/CSS stop-color is inherited; href-template stop inheritance must also redirect through the derived Gradient host.
+- Fix: both precise RGBA and compatibility color paths now inherit for absent, `unset`, and explicit `inherit` values. `initial` and `revert` retain their initial-value path. The precise path resolves inherited currentColor at the parent node without reducing functional color channels to 8-bit first.
+- Source commit: `b8cf4fe9c491253c4ffef19340420d4b4c71dd4b`.
+- Go tests not run in this editing environment; runtime verification 0%, acceptance pending. CI ignored.
+- Regression targets: `TestGradientStopColorInheritedAndUnsetPreservePrecision`, `TestGradientAncestorCustomPropertiesAndCurrentColor`, and `TestGradientHrefInheritedStopsUseConsumingNestedUseScope`.
