@@ -411,3 +411,15 @@
 - [ ] 执行本失败用例与闭合路径 Marker 全组回归。
 - [ ] 检查 Z 后 L/C/Q/A 等绘制命令、Z 后 M 显式新子路径、连续 Z 与零长度 Z 的 marker 隔离。
 - 状态：根因定位 100%；修复提交 100%；本地测试 0%；交叉命令边界验证 0%；整体 50%。测试未运行，协议验收不标记通过。CI 忽略。
+
+
+### DEV-386 修正补充：区分 ClosePath 后的 Arc continuation（2026-12-23）
+
+- 回归审查发现，不能整体删除隐式 continuation 切线继承：既有 L/C/Q continuation 用例明确要求共享闭合 seam 的 outgoing marker tangent。
+- 本次采用窄化规则：`pathSubpath.beginsWithArc` 标记 ClosePath 后独立建立的 Arc continuation；闭合子路径切线继承逻辑继续适用于隐式 L/C/Q continuation，但跳过 Arc continuation，避免将椭圆弧的解析端点导数覆盖到闭合路径首段 marker tangent。
+- Arc continuation 自身仍保留 `arcEndpointTangents` 的解析切线，不使用扁平化弦线近似。
+- [x] 保留既有 line/curve continuation 继承行为。
+- [x] 对 Arc continuation 增加类型标记并隔离闭合路径 outgoing tangent。
+- [ ] 执行 following-arc 失败用例及 line/curve continuation 既有回归。
+- [ ] 覆盖 arc 后接 line/curve、多段 arc、零长度 arc 与显式 M 的边界组合。
+- 当前修复已提交；本地测试未执行，验收待定。CI 忽略。
