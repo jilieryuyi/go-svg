@@ -7174,29 +7174,13 @@ func stylesheetPropertyExcludingLayers(n *svgNode, key string, excludedLayers ma
   kept = append(kept, candidate)
  }
  candidates = kept
- for len(candidates) > 0 {
-  best := 0
-  for i := 1; i < len(candidates); i++ {
-   if cssCascadeCandidateWins(candidates[i], candidates[best]) { best = i }
-  }
-  winner := candidates[best]
-  keyword := strings.ToLower(strings.TrimSpace(winner.value))
-  switch keyword {
-  case "revert":
-   return "revert", true, winner.important, winner.ids, winner.classes, winner.types, winner.ruleOrder, winner.layerRank
-  case "revert-layer":
-   layer := winner.layer
-   remaining := candidates[:0]
-   for _, candidate := range candidates {
-    if candidate.layer != layer { remaining = append(remaining, candidate) }
-   }
-   candidates = remaining
-   continue
-  default:
-   return winner.value, true, winner.important, winner.ids, winner.classes, winner.types, winner.ruleOrder, winner.layerRank
-  }
+ winner, ok := resolveCSSCascadeCandidates(candidates, func(value string) (string, bool) {
+  return value, true
+ })
+ if !ok {
+  return "", false, false, -1, -1, -1, -1, -1
  }
- return "", false, false, -1, -1, -1, -1, -1
+ return winner.value, true, winner.important, winner.ids, winner.classes, winner.types, winner.ruleOrder, winner.layerRank
 }
 
 // svgGeometryPresentationAttributeApplies enforces the SVG 2 §6.6
