@@ -8527,7 +8527,17 @@ func TestDrawSVGImageAlignmentGridNestedEllipseClipIntersectionMatchesSingleClip
 		t.Fatalf("Render(single equivalent ellipse clip): %v", err)
 	}
 	if !bytes.Equal(nestedRendered.Pix, singleRendered.Pix) {
-		t.Fatal("nested ellipse clip intersection differs from equivalent single ellipse clip")
+		var differences []string
+		for y := 0; y < 10 && len(differences) < 12; y++ {
+			for x := 0; x < 12 && len(differences) < 12; x++ {
+				nested := color.NRGBAModel.Convert(nestedRendered.At(x, y)).(color.NRGBA)
+				single := color.NRGBAModel.Convert(singleRendered.At(x, y)).(color.NRGBA)
+				if nested != single {
+					differences = append(differences, fmt.Sprintf("(%d,%d): nested=%#v single=%#v", x, y, nested, single))
+				}
+			}
+		}
+		t.Fatalf("nested ellipse clip intersection differs from equivalent single ellipse clip; first differing pixels: %s", strings.Join(differences, "; "))
 	}
 
 	for _, point := range [][2]int{{5, 4}, {6, 4}, {5, 5}} {
