@@ -2087,7 +2087,7 @@ func TestRotatedClipWithFractionalTranslationPixelEdges(t *testing.T) {
 			</clipPath>
 		</defs>
 		<rect x="-2" y="-2" width="12" height="12" fill="red" clip-path="url(#rotated)"/>
-		<rect x="7" y="7" width="1" height="1" fill="green"/>
+		<rect x="7.25" y="7.25" width="1" height="1" fill="green"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(src))
 	if err != nil {
