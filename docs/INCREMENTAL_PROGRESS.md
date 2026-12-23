@@ -6363,3 +6363,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `a1344ee` (`test: isolate symbol viewport promotion in use effects`).
 - No production code changed and no test is marked fixed. The user's latest full-suite report still shows 2,151 failing cases. Local Go tests remain unexecuted in this environment; CI ignored.
 - **Next:** run the focused test and compare the three diagnostic variants. If the group-reference variant passes while the symbol baseline fails, inspect symbol promotion's computed viewport and clipping transaction; if it fails identically, instrument target-layer alpha bounds immediately before ClipPath composition and mask alpha bounds immediately after clip geometry rasterization.
+
+
+## L2553 — Nested Use + Filter/Mask + ClipPath stage diagnosis (2026-12-23)
+
+The current `main` test matrix already isolates each effect and the pairwise combinations, and its failing pattern is specific to combinations that include ClipPath. Inspection of `renderNode` confirms the ClipPath path renders the target clone (therefore potentially running Mask/Filter), rasterizes the ClipPath into a separate mask using `clipMatrix`, then intersects the two surfaces with `compositeMasked`. The existing test logs final alpha bounds only, so it cannot tell whether the first divergence is in the filtered/masked target, clip mask, or final composition.
+
+Next implementation increment is a test-only stage probe added to the existing `use_test.go`: compare direct and Use target-layer coverage with own ClipPath removed, clip-mask coverage alone, and final intersection under identical device-space coordinates. Do not change transforms or renderer behavior until the first divergent stage is demonstrated. Keep tests grouped in `use_test.go`; no new test file. No local Go execution was performed in this session, and CI results are ignored. No production fix or coverage increase is claimed.
