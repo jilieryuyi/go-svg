@@ -1148,3 +1148,17 @@
 - [ ] 执行 objectBoundingBox 对照、嵌套 clip 交集及兄弟元素裁剪状态隔离回归。
 - 状态：几何静态推导 100%；测试采样修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。不宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：同步最新 main 后执行目标测试。如果 objectBoundingBox 与 userSpaceOnUse 的整图像素比较失败，再回到生产代码检查 target bounds 和 transform matrix 组合；若只剩采样失败，检查源 PNG 的色块分区和抗锯齿采样覆盖。
+
+### DEV-446 修正 preserveAspectRatio 独立纵轴测试采样（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImageAlignmentGridPreservesIndependentAxes` 仅在纵向 `meet` 的 YMin/YMax 子用例出现采样断言失败；横向组合及其余未报告组合没有失败信息。
+- 对照 nested SVG 的 viewBox 4×4、viewport 4×6：`meet` 的统一缩放为 1，纵向剩余空间为 2。YMin 内容映射区间为设备坐标 [1,5)，因此像素行 5 的中心已在视口外；YMax 内容映射区间为 [3,7)，原采样行 [4,5] 对应的两个像素中心都落入同一源网格行，不能验证预期的 [0,1]。
+- 仅调整既有测试采样：YMin 使用唯一完全可见的行 4，预期源网格行改为 [2]；YMax 使用行 [3,4]，对应两个不同的可见源网格行 [0,1]。YMid 及横向样本保持不变。未改生产代码，未新增测试文件。
+- [x] 核对 nested SVG 的 meet 缩放与纵向剩余空间。
+- [x] 确认 YMin 原第二采样点落在视口外。
+- [x] 确认 YMax 原采样点未跨越预期源网格分区。
+- [x] 修正纵向测试按 YMin/YMax 分别选择采样行。
+- [ ] 本地执行目标测试完整 36 个子用例，确认独立 X/Y 轴对齐结果。
+- [ ] 执行 nested SVG preserveAspectRatio、meet/slice、overflow clip 回归。
+- 状态：几何静态核对 100%；测试采样修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。不宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：执行目标测试。如果修正采样后仍有网格行序列不符，优先核查 nestedSVGViewportMatrixWithParentOrigin 的 Y 对齐 offset 和 viewport clip 映射，不再继续调整期望值。
