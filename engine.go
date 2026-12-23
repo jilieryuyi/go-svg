@@ -484,6 +484,11 @@ type svgNode struct {
 	foreignNamespace bool
 	attrs map[string]string
 	deferNestedSVGViewportClip bool
+	// useInstanceStyleRoot identifies the original referenced subtree for a
+	// shallow-cloned <use> instance. Its descendants retain their original
+	// parent pointers, so instance-root resource resolution must not treat the
+	// clone as their DOM ancestor.
+	useInstanceStyleRoot *svgNode
 	text string
 	hasText bool
 	preserveMixedContent bool
@@ -14028,6 +14033,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			delete(clone.attrs, "requiredExtensions")
 			delete(clone.attrs, "systemLanguage")
 			instance := &clone
+			clone.useInstanceStyleRoot = target
 			if target.name == "symbol" {
 				// A symbol is a reusable template, not a directly painted
 				// graphics element. When instantiated by use, it establishes
@@ -14211,17 +14217,23 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			budget.viewportWidth, budget.viewportHeight = viewBoxWidth, viewBoxHeight
 			budget.viewportOriginX, budget.viewportOriginY = viewBoxX, viewBoxY
 		}
-		// A nested SVG establishes a new percentage reference viewport. Parse
-		// gradient definitions in this subtree against that viewport and shadow
-		// same-ID outer definitions only for descendants of this nested SVG.
-		if nested := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
-			n, budget.viewportWidth, budget.viewportHeight, gradientTemplateFallbackNodes(n, ids, s.customPropertyFallback), ids, n, s,
-		); len(nested) > 0 {
-			applyGradientSVGVersion(nested, budget.svgVersion)
-			scoped := make(map[string]*svgGradient, len(gradients)+len(nested))
-			for id, gradient := range gradients { scoped[id] = gradient }
-			for id, gradient := range nested { scoped[id] = gradient }
-			gradients = scoped
+		// A <use>-instantiated svg root has already had its paint servers
+		// resolved against the original referenced root and this instance's
+		// host style above. Its children still point at that original root, not
+		// at the shallow clone, so parsing again with n as styleRoot would lose
+		// the instance inheritance chain and overwrite host-specific stops.
+		// Real nested SVG descendants have no useInstanceStyleRoot marker and
+		// continue to establish their own viewport-scoped Gradient map.
+		if n.useInstanceStyleRoot == nil {
+			if nested := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
+				n, budget.viewportWidth, budget.viewportHeight, gradientTemplateFallbackNodes(n, ids, s.customPropertyFallback), ids, n, s,
+			); len(nested) > 0 {
+				applyGradientSVGVersion(nested, budget.svgVersion)
+				scoped := make(map[string]*svgGradient, len(gradients)+len(nested))
+				for id, gradient := range gradients { scoped[id] = gradient }
+				for id, gradient := range nested { scoped[id] = gradient }
+				gradients = scoped
+			}
 		}
 	}
 	defer func() {
