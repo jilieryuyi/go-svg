@@ -634,3 +634,16 @@
 - [ ] 本地执行 `TestCompositeForeignGlyphMaskAppliesTransformClipAndOpacity`。
 - [ ] 回归相邻的 scale、无效 opacity、无效 clip、极端离屏 transform 测试。
 - 状态：主分支代码/断言核对 100%；本地执行 0%；相邻回归 0%；整体 50%。当前工具环境未执行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-402 修正容器外条件处理测试的语言标签（2026-12-23）
+
+- 失败用例：`TestConditionalProcessingAppliesOutsideSwitch` 中，`<g systemLanguage="zh-Hans">` 在 `Options.Languages={"zh-Hans-CN"}` 下被跳过，后代蓝色矩形未绘制。
+- 根因：测试输入与仓库既有 BCP 47 匹配契约矛盾。当前 `systemLanguageMatches` 规定用户偏好语言必须与候选标签相同，或为候选标签的连字符前缀；`zh-Hans` 匹配 `zh-Hans-CN`，但反向的 `zh-Hans-CN` 不匹配 `zh-Hans`。同文件的 `TestSystemLanguageMatchesPreferredLanguagePrefix` 已明确覆盖该反向不匹配边界。
+- 修改：将条件容器的 `systemLanguage` 从 `zh-Hans` 改为 `zh-Hans-CN`，使测试确实覆盖“匹配的条件容器在 switch 外仍渲染后代”；保留左侧不匹配直接子节点、右侧后代绘制及颜色断言。生产匹配算法不变。
+- 测试组织：复用 `group_opacity_test.go`，未新增测试文件。
+- [x] 对照语言匹配实现及同文件前缀边界测试。
+- [x] 修正测试输入，使其与用户偏好语言精确匹配。
+- [ ] 本地执行 `TestConditionalProcessingAppliesOutsideSwitch`。
+- [ ] 回归 `TestSystemLanguageMatchesPreferredLanguagePrefix`、`TestSystemLanguageRejectsMalformedAndReversePrefixTags`、root SVG 条件处理及 switch 子项选择。
+- 状态：根因定位 100%；测试输入修正 100%；本地执行 0%；相关回归 0%；整体 50%。当前工具环境未运行 Go 测试，不标记通过。CI 按用户要求忽略。
