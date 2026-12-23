@@ -3162,3 +3162,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 当前没有提交猜测性代码修改；继续追踪 concrete sizing、intrinsic source bounds、raster viewport 映射和逆变换。
 - 测试尚未执行；当前环境无法运行 Go 测试，不宣称通过。
 - 状态：调查进行中，根因待确认。
+
+
+## DEV-467 — SVG 2 image geometry property resolution fix
+
+- 根因已定位：SVG 2 image width/height 走 geometry CSS property 路径，但 `styleProperty` 仍被 SVG 1.1 presentation-attribute whitelist 门禁提前拒绝，导致属性尺寸退化为 intrinsic size。
+- 修复提交：`a98857bd3fe222d294c48a922e22ffb291ba2965`。在门禁中只为适用的 SVG geometry CSS properties 增加例外，保留其他 presentation attributes 的限制。
+- 代码已提交；Go 测试未运行，等待验证垂直/水平对齐、none、slice/meet 及全量回归。
