@@ -437,3 +437,15 @@
 - 状态：根因定位 100%；实现 100%；本地 Go 测试 0%；扩展边界验证 0%；整体 50%。测试未运行，不标记验收通过。CI 忽略。
 
 - 实现边界补充：基线恢复目前覆盖无显式 clip-path/clip:rect 的 Marker 合成分支（包括 overflow visible/auto 与 viewport-clipped 分支）；带显式 Marker clip 的分支仍走原 compositor，列为待扩展验证，不将其标记为已覆盖。
+
+
+### 2026-12-23：传播负尺寸 Rect 错误并保持 Background sibling 原子性（DEV-388）
+
+- 失败用例：`TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails`。第一个 sibling 已成功发布到可见目标和父 Background surface；第二个 `<rect width="-1">` 未返回错误，导致测试无法进入失败回滚断言。
+- 根因：`renderNodeContent` 的 `rect` 分支对 `w < 0 || h < 0` 直接 `break`，将负尺寸静默当作空几何处理，吞掉了该用例需要验证的渲染错误。
+- 修复：负矩形尺寸返回 `negative rectangle dimensions` 错误；零宽/零高仍保持不绘制。Background capture 接收错误后应释放临时层并保留此前成功发布的 sibling 状态。
+- [x] 负矩形尺寸不再静默成功。
+- [x] 保持零尺寸矩形非绘制行为。
+- [ ] 运行本失败用例，验证首个 sibling 可见输出及 Background 快照保持不变。
+- [ ] 回归 rect 的负宽、负高、零尺寸、CSS 几何属性和嵌套 Background capture。
+- 状态：根因定位 100%；代码修复 100%；本地 Go 测试 0%；回归验证 0%；整体 50%。尚未验收。CI 忽略。
