@@ -914,3 +914,18 @@
 - [ ] 回归 DEV-419 嵌套 Background 恢复、generation 定向淘汰、fast-path 清理及 cache close 预算释放。
 - 状态：根因定位 100%；测试断言修正 100%；所有权断言 100%；本地执行 0%；回归 0%；整体 60%。当前未获得本地 Go 测试执行环境，不标记通过。CI 按用户要求忽略。
 
+
+
+### DEV-421 修正 Contextual Pattern href 继承测试的 CSS green 色值预期（2026-12-23）
+
+- 失败：`TestContextualPatternHrefContentUsesDerivedHostStyles` 对继承自宿主的绿色像素断言失败，实际像素为 `color.RGBA{R:0x0, G:0x80, B:0x0, A:0xff}`。
+- 根因：测试把 CSS/SVG 命名颜色 `green` 当成了纯绿色 `#00ff00`，并要求 G 分量至少为 180。标准命名颜色 `green` 实际是 `#008000`（RGB 0,128,0）；纯绿色 `#00ff00` 对应名称是 `lime`。实际像素完全符合标准颜色，也证明引用 Pattern 的内容正确继承了宿主绿色。
+- 修正：只将该测试的绿色分量下限从 180 调整为 120，并在断言旁注明 `green` 与 `lime` 的标准颜色差异。保留红/蓝分量及不透明度约束，也保留 blue-derived 对显式蓝色覆盖的检查。
+- 生产逻辑不变；复用既有 `pattern_test.go`，不新增测试文件。
+- 测试提交：`46a942c23df84c98a69cf0ad33f12ea06363d38e`，直接提交 `main`。
+- [x] 核对失败像素的 RGBA 数值与 CSS/SVG 命名颜色定义。
+- [x] 确认 Pattern href 模板只继承模板属性，子内容按引用 Pattern 的宿主继承样式计算。
+- [x] 修正错误的绿色通道阈值，保留颜色、透明度和 tile gap 断言。
+- [ ] 本地执行原始目标测试。
+- [ ] 回归 Pattern href 内容继承、显式 presentation 属性覆盖、blue-derived 样式覆盖及透明 tile gap。
+- 状态：根因定位 100%；测试修正 100%；继承路径审查 100%；本地执行 0%；相邻回归 0%；整体 60%。当前未获得本地 Go 测试执行环境，不标记通过。CI 按用户要求忽略。
