@@ -5239,3 +5239,14 @@ CI is fully ignored and is not a validation gate.
 - **Commit:** `2ca601c9a4c3a07283a8ac0cbcb4579503957f24`.
 - **Acceptance:** focused test and adjacent feMerge input-order/subregion regressions are pending local execution. CI is ignored.
 - **Progress:** diagnosis 100%; test correction 100%; local verification 0%.
+
+
+
+## DEV-510 — Preserve unsupported capability errors for legacy foreign-font kerning (2026-12-24)
+
+- **Failure:** `TestForeignFontFaceAdapterRejectsLegacyFaceForSizedText` returned an invalid-kerning-value error instead of `ErrUnsupportedElement`.
+- **Root cause:** `foreignFontFaceAdapter` always satisfies the internal sized-face interface. A wrapped legacy public `FontFace` without `FontFaceAtSize` therefore passed the outer type assertion; the adapter's NaN sentinel was misclassified as invalid user data.
+- **Implementation:** `foreignGlyphKerningAtSize` now inspects the wrapped public face before dispatch. A legacy face returns wrapped `ErrUnsupportedElement`; a nil wrapped face returns an explicit nil-face error. Sized implementations still pass through the finite/range validation.
+- **Commit:** `accff132064ca35876a014418f82942c1cec34a8`.
+- **Acceptance:** focused legacy rejection test and sized-font capability/value-validation regressions are pending local execution. CI is ignored.
+- **Progress:** diagnosis 100%; implementation 100%; local verification 0%.
