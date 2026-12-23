@@ -7005,3 +7005,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `4c4c060`.
 - No Go test was run here. The previously reported alpha=128 result is inconsistent with the current `main` fixture (which was widened to 2 units); check that the local checkout includes `be96957` before treating it as a current result.
 - **Next:** run the single context-fill-in-Pattern test on the latest `main` checkout.
+
+
+## L2551 — 2026-12-23: Restore contextualTile call compatibility
+
+- `svgPattern.contextualTile` now accepts an optional variadic `*svgStyle`, preserving all existing two-argument call sites in `background_test.go` while allowing context-aware production paths to pass the style.
+- This resolves the reported compile-time arity mismatch without weakening the context-style cache identity when a style is supplied.
+- Commit: `3f05bee`.
+- Go tests were not run here. Next, compile/run the first previously blocked focused context-paint test.
