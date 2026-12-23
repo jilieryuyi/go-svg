@@ -4052,3 +4052,17 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport$' -count=1 -timeout=60s -v .`。
 - **完成度：** 失败场景/期望像素复核 100%；viewport 生命周期分析 60%；生产修复第一轮 100%；聚焦测试验收待用户确认；任务整体 60%。
 - **CI：** 完全忽略，不查询、不等待、不使用其结果。
+
+### DEV-340：父级变换下 nested viewBox 的 userSpaceOnUse Pattern 百分比与采样坐标
+
+- **状态：** 失败场景已复核；静态调用链审计进行中；尚未修改生产代码。
+- **触发用例：** `TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform`（复用 `pattern_test.go`）。
+- **像素契约：** nested viewBox 为 `10 20 12 12`，父级为 `translate(2 1) scale(1.5 1)`。Pattern x=25%、width=50%、height=100% 应按 nested viewBox 的 12×12 用户坐标视口计算；本地标记映射到设备坐标 x≈36.5 与 x≈45.5（检查像素 37、46）。根视口的同一 Pattern 在离开 nested SVG 后仍须按根视口恢复。
+- **已审计路径：** `renderNodeContent` 对 nested `svg` 先按 parent viewport 计算 viewport 尺寸与矩阵，再以 viewBox width/height/origin 调用 `budget.pushViewport`；该 scope 覆盖子节点渲染。动态 Pattern 在 `sampleWithContext` 中读取共享 budget 的活动 viewport，解析百分比后构建上下文 tile；`fillShape` 在设备像素采样时使用 user-space CTM。
+- **当前结论：** 单从 viewport push 的静态代码看，nested viewport 的 12×12 frame 已有正确的建立与 defer 恢复路径；因此不能仅凭失败现象再叠加一层 viewport push。需要进一步确认动态 Pattern 的 target CTM、tile content transform、sample device-to-user 逆变换是否使用了同一坐标系。
+- **明确不做：** 不把 parent transform 后的 18×12 设备尺寸当成 Pattern 百分比基准；不强制关闭 dynamic tile；不扩大 Pattern tile 或跳过 nested viewport clip。
+- **下一步：** 继续追踪 `paintUserTransform` / `paintUserSampleTransform` 的设置来源及 `fillShape` 对 userSpaceOnUse paint 的坐标传递；用 x=37 的首个失败像素核对设备点、逆变换后的用户点、Pattern 周期内坐标及 tile 像素索引。
+- **测试组织：** 复用 `pattern_test.go`，不新增测试文件。
+- **验收命令：** `go test -run '^TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform$' -count=1 -timeout=60s -v .`。
+- **完成度：** 场景/像素契约 100%；viewport scope 静态审计 100%；采样 CTM 根因定位 30%；生产修复 0%；整体 30%。
+- **CI：** 完全忽略，不查询、不等待、不使用其结果。
