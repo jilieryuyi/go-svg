@@ -4015,3 +4015,17 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [x] Keep the variant entry as a simple function reference, removing ambiguous nested closure/composite-literal punctuation.
 - [ ] Run gofmt and the focused nested-effects parity test.
 - **Validation:** source-level structural refactor only; Go compilation/tests were not executed in this environment.
+
+
+## L2563 — Resume nested Use viewport/effect parity after test-fixture syntax repair (2026-12-23)
+
+- **Branch rule:** all work remains directly on `main`; do not create feature branches.
+- **Latest main baseline:** `53e6350f759fba7c85f4d56b495f4443eefb4e5c`. The latest source change in this sequence extracts `prepareDirectInnerViewport` from the `variants` composite literal in `use_test.go`, avoiding the repeatedly malformed nested callback/struct boundary. The immediately preceding syntax-only corrections are superseded by this extraction.
+- **Current focus:** restore a compilable, maintainable diagnostic harness for `TestNonCommutingAffineUseIsolatesNestedSVGEffects`, then use it to isolate the first real divergence among Filter, Mask, ClipPath, their pairwise combinations, and the combined case. Keep all related tests in `use_test.go`.
+- **Next steps:**
+  1. Inspect the latest `use_test.go` around `TestNonCommutingAffineUseIsolatesNestedSVGEffects` and confirm the extracted callback, variant slice, and marker replacement are structurally consistent.
+  2. When local Go execution is available, run the isolated test first. Do not treat a source-level syntax repair as proof of compilation or rendering correctness.
+  3. For any remaining failing effect, compare direct nested SVG and Symbol/Use intermediate coordinate transforms, effect region, source surface, and final pixel coverage; change production code only after identifying the first divergent stage.
+  4. Add the href-derived nested Pattern oracle to the same `use_test.go` module group, comparing resolved definition, contextual tile bounds, sampling transform, and stripe phase.
+  5. Run focused tests and then the full local Go suite and vet. **Ignore all GitHub Actions/CI results**; they are neither a gate nor evidence for this workflow.
+- **Plan status:** diagnostic callback extraction **implemented, execution unverified**; nested Filter/Mask/ClipPath parity **in progress**; href-derived/contextual Pattern parity **in progress**; SVG 1.1/SVG 2 clause inventory and 100% static-profile coverage **ongoing, not yet measurable as a complete percentage**.
