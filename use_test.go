@@ -2154,7 +2154,7 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 				</svg>
 			</symbol>
 		</defs>
-		<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet" >
+		<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet">
 			<rect x="-1" y="-1" width="14" height="6" transform="rotate(17 4 2) skewX(12) translate(1 0)" ` + allEffects + `/>
 		</svg>
 		<use href="#fixture" x="15" y="3" width="8" height="6" />
