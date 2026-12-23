@@ -2677,3 +2677,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Existing regression in `mask_test.go` reused. No test file added.
 - Main commit: `e5989e4d826e22b3a96aa1cf2b719bf9d0dc3a08`.
 - Go tests not executed locally; CI ignored. Code 100%, local test validation 0%, overall 75%.
+
+
+## 2026-12-23 — DEV-343 language inheritance across foreign namespace boundaries
+
+- Parser retains XML language attribute in expanded and canonical alias forms; `:lang()` walks ancestor chain, respects `xml:lang` precedence and empty-value inheritance stop.
+- CSS property lookup is permitted on foreign-namespace elements instead of applying SVG presentation-attribute eligibility as a CSS selector gate.
+- Existing regression in `color_test.go` reused; no test file added.
+- Main commit: `5732b28a262d1d6fc969ddb6461559de1abef2fb`.
+- Go tests not executed locally; CI ignored. Code 100%, local validation 0%, overall 75%.
