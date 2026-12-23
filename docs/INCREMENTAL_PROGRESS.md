@@ -6425,3 +6425,8 @@ The correction is based on the supplied bounds/stage evidence and source inspect
 ## L2560 — Repair Go composite literal syntax (2026-12-23)
 
 The reported compiler error at `use_test.go:2214` was caused by an extra `}` after the `direct_with_matching_inner_viewport` callback. The callback's closing brace was already present; the following line needed to close only the variant struct. Removed the redundant brace and checked the surrounding entries against the preceding variant's structure. No renderer code or fixture semantics changed. Go tests were not run here; the focused test remains pending.
+
+
+## L2561 — Fix remaining missing composite-literal brace (2026-12-23)
+
+The previous syntax correction removed one brace too many. Each `variants` entry opens both an element literal (`{`) and a function literal (`func(...) {`); after the callback body, the source must close both scopes as `}},`. Restored the second closing brace, leaving the following `}` to close the slice literal. No test behavior or production code changed. Compilation remains unverified because Go tests were not run here.
