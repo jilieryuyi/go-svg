@@ -40588,7 +40588,7 @@ func TestGaussianBlurEdgeModeIndexMapping(t *testing.T) {
 		{"mirror", 4, 0, 3, 1, true},
 		{"duplicate", -9, 5, 8, 5, true},
 		{"duplicate", 99, 5, 8, 7, true},
-		{"wrap", -1, 5, 8, 7, true},
+		{"wrap", -1, 5, 8, 5, true} // wrap over [5,8): -1 is one full period before 5,
 		{"wrap", 8, 5, 8, 5, true},
 		{"none", -1, 0, 3, 0, false},
 	}
