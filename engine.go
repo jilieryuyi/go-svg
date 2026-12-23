@@ -15001,6 +15001,53 @@ func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
 // filter reads the active backdrop. Such a container needs a private snapshot
 // so its child filters can observe preceding siblings without publishing
 // partial content to the enclosing backdrop if the container later fails.
+// svgNodeFilterUsesBackgroundInput reports whether this element's own
+// filter graph consumes the captured backdrop. It is intentionally distinct
+// from containerHasDescendantBackgroundFilter, which scans descendants.
+func svgNodeFilterUsesBackgroundInput(n *svgNode, ids map[string]*svgNode) bool {
+	if n == nil || ids == nil {
+		return false
+	}
+	ref := svgNodeCSSURLReference(n, strings.TrimSpace(nodeProperty(n, "filter")))
+	filter := ids[ref]
+	if ref == "" || filter == nil || filter.name != "filter" {
+		return false
+	}
+	plan, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		return false
+	}
+	primary, err := svgFilterPrimaryPrimitiveIndices(filter)
+	if err != nil {
+		return false
+	}
+	for _, dependency := range plan {
+		if primary[dependency.PrimitiveIndex] &&
+			(dependency.InputName == "BackgroundImage" || dependency.InputName == "BackgroundAlpha") {
+			return true
+		}
+	}
+	return false
+}
+
+// replaceSurfacePixels publishes defined premultiplied filter pixels without
+// source-over blending them against the same backdrop a second time.
+func replaceSurfacePixels(dst, src *image.RGBA) {
+	if dst == nil || src == nil {
+		return
+	}
+	bounds := dst.Bounds().Intersect(src.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
+			if src.Pix[si+3] == 0 {
+				continue
+			}
+			copy(dst.Pix[di:di+4], src.Pix[si:si+4])
+		}
+	}
+}
+
 func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode) bool {
 	isBackgroundInput := func(value string) bool {
 		switch strings.TrimSpace(value) {
@@ -15122,8 +15169,21 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 	if err := renderNode(layer, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
 		return err
 	}
-	compositeSurfaceOver(dst, layer, 1)
-	budget.accumulateBackgroundSurface(layer, 1)
+	if svgNodeFilterUsesBackgroundInput(n, ids) {
+		// This child's filter result already contains the invocation-entry
+		// backdrop. Publish it as a replacement, not as another foreground
+		// source-over contribution; otherwise the same backdrop is counted
+		// twice. The private layer is transparent outside painted output, so
+		// only pixels with a defined result are replaced.
+		replaceSurfacePixels(dst, layer)
+		if owner.surface != nil {
+			replaceSurfacePixels(owner.surface, layer)
+			owner.generation++
+		}
+	} else {
+		compositeSurfaceOver(dst, layer, 1)
+		budget.accumulateBackgroundSurface(layer, 1)
+	}
 	committed = true
 	return nil
 }
