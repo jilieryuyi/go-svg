@@ -1644,3 +1644,19 @@
 - [ ] 回归 feImage nested SVG overflow 默认裁剪、overflow visible、百分比 viewport、viewBox meet/slice/none。
 - 状态：远程源码检查完成；目标测试尚未执行；本轮没有对 transform 行为作未经测试的生产修改。CI 忽略。
 - 下一步：同步本地 main 后重跑目标测试。若仍失败，记录实际像素与预期的差异，再追踪 transform 矩阵和 nested viewport 的组合，不以改测试预期代替修复。
+
+
+### DEV-494 修正 feMerge named-result 晚期分配失败测试预算（2026-12-24）
+
+- 失败用例：`TestFeMergeNamedResultsAndBackdropSnapshotRollbackAfterLaterAllocationFailure` 原本期待最终 feComposite 输出分配触发 `ErrTemporaryPixelLimit`，实际返回 nil。
+- 根因：测试仍按旧版 linearRGB feComposite 的两张全尺寸颜色转换临时表计算预算；当前 `compositeFilterSurfacesLinearRGB` 已逐像素在 float64 中转换，不再分配这两张 scratch。原测试把失败阈值放宽了 20 个像素，最终输出自然仍能分配。
+- 当前真实峰值核算（2×2）：SourceGraphic 4 像素在首个 composite 后释放；BackgroundAlpha 4、首个 named composite result 4、feMerge 输出 4、feMerge linearRGB 转换 scratch 4，共 16 像素；BackgroundImage 直接引用调用方 backdrop，不额外复制。最终 composite 输出还需 4 像素。
+- 修正：将预算基线从 `maxTemporarySurfacePixels - 36` 调整为 `maxTemporarySurfacePixels - 16`，使前序 live allocations 恰好占满剩余预算，最终输出分配应触发 `ErrTemporaryPixelLimit`。保留对目标表面、调用方 backdrop、background frame、filter stack 的失败回滚及重试断言。
+- [x] 核对目标测试的预算注释与当前 linearRGB composite 实现。
+- [x] 按实际存活 surface 生命周期重新计算峰值预算。
+- [x] 更新测试预算夹具，不改生产算法或放宽错误断言。
+- [ ] 执行目标测试，确认最终输出分配失败且状态回滚。
+- [ ] 执行 feMerge linearRGB named-result follow-up 与 nested feImage/feMerge failure-retry 回归。
+- 状态：测试预算修正已提交；本轮无法在 GitHub connector 环境执行 Go 测试，不宣称通过；CI 忽略。
+- 测试提交：`fdadcf381226442c37a5ea748ce3be39d168c4d0`。
+- 下一步：运行目标测试；若失败，按新的实际预算峰值继续核对 surface 生命周期，不恢复已经移除的 composite 转换 scratch。
