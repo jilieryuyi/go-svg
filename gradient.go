@@ -507,19 +507,21 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []c
 	initial := [4]float64{0, 0, 0, 1}
 	if n == nil { return initial, true }
 	value, specified := gradientStopCascadeValue(n, "stop-color", fallbacks)
-	if !specified { return initial, true }
+	// stop-color is inherited. An absent declaration and the CSS-wide
+	// unset keyword therefore inherit from the Gradient/ancestor rather
+	// than computing to the initial opaque black.
+	if !specified || strings.EqualFold(strings.TrimSpace(value), "unset") || strings.EqualFold(strings.TrimSpace(value), "inherit") {
+		parent, redirected := gradientStopInheritanceParent(n, fallbacks)
+		if parent == nil { return initial, true }
+		parentFallbacks := fallbacks
+		if redirected && len(parentFallbacks) > 0 { parentFallbacks = parentFallbacks[1:] }
+		parentColor, ok := gradientNodeColorRGBA(parent, 0, parentFallbacks)
+		if !ok { parentColor = currentColor }
+		return computedGradientStopRGBA(parent, parentColor, fallbacks)
+	}
 	value = strings.TrimSpace(value)
 	switch strings.ToLower(value) {
-	case "inherit":
-		parent, _ := gradientStopInheritanceParent(n, fallbacks)
-		if parent == nil { return initial, true }
-		parentColor := currentColor
-		if len(fallbacks) > 0 && n.parent == fallbacks[0].targetRoot {
-			parentColorRGBA, ok := gradientNodeColorRGBA(parent, 0, fallbacks[1:])
-			if ok { parentColor = parentColorRGBA }
-		}
-		return computedGradientStopRGBA(parent, parentColor, fallbacks)
-	case "unset", "initial", "revert":
+	case "initial", "revert":
 		return initial, true
 	case "currentcolor":
 		return currentColor, true
@@ -536,15 +538,15 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []c
 func computedGradientStopColor(n *svgNode, currentColor color.Color, fallbacks []cssCustomPropertyScope) color.Color {
 	if n == nil { return color.Black }
 	value, specified := gradientStopCascadeValue(n, "stop-color", fallbacks)
-	if !specified { return color.Black }
-	value = strings.TrimSpace(value)
-	switch strings.ToLower(value) {
-	case "inherit":
+	if !specified || strings.EqualFold(strings.TrimSpace(value), "unset") || strings.EqualFold(strings.TrimSpace(value), "inherit") {
 		parent, redirected := gradientStopInheritanceParent(n, fallbacks)
 		if parent == nil { return color.Black }
 		parentColor := gradientStopParentCurrentColor(parent, fallbacks, redirected, currentColor)
 		return computedGradientStopColor(parent, parentColor, fallbacks)
-	case "unset", "initial", "revert":
+	}
+	value = strings.TrimSpace(value)
+	switch strings.ToLower(value) {
+	case "initial", "revert":
 		return color.Black
 	case "currentcolor":
 		return currentColor
