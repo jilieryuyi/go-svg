@@ -1,3 +1,11 @@
+## L2559 — Marker clip:auto / visible overflow interaction (2026-12-23)
+
+- Updated `marker.go`; commit `6d50147dc1e6598cfa74a892a879a812faeeb68d`.
+- Root cause: the `clip:auto` branch always composited through the Marker viewport, preventing `overflow="visible"` from exposing child paint outside the viewport. `clip:auto` is not an explicit clipping region; overflow determines viewport clipping unless an explicit `clip:rect()` applies.
+- Explicit clip rectangles remain honored; `overflow:hidden` continues to clip to the viewport. No test file changes or new test files.
+- **One test to run:** `go test -run '^TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips$' -count=1 -timeout=60s -v .`.
+- **Status:** committed, awaiting local execution; not marked passed. CI ignored.
+
 ## L2558 — Relative XML Base expectation (2026-12-23)
 
 - Updated `reference_test.go`; commit `b78b9f7d0f40c70a1a91dae10ff9e3ba4dbea80b`.
