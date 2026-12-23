@@ -16569,10 +16569,10 @@ func buildNestedContextualPatternUseDepthSVG(referenceDepth int) []byte {
 // <use> scopes and the terminal inner <use> contribute alongside Pattern builds.
 func TestContextualPatternUseReferenceDepthBoundary(t *testing.T) {
 	tests := []struct {
-		name         string
+		name          string
 		referenceDepth int
-		wantDepth    int
-		wantOpaque   bool
+		wantDepth     int
+		wantOpaque    bool
 	}{
 		{name: "one below", referenceDepth: maxSVGReferenceDepth - 1, wantDepth: maxSVGReferenceDepth - 1, wantOpaque: true},
 		{name: "exact limit", referenceDepth: maxSVGReferenceDepth, wantDepth: maxSVGReferenceDepth, wantOpaque: true},
@@ -16585,7 +16585,7 @@ func TestContextualPatternUseReferenceDepthBoundary(t *testing.T) {
 			source := buildNestedContextualPatternUseDepthSVG(tc.referenceDepth)
 			img, err := Render(source, opts)
 			if err != nil {
-				t.Fatalf("Render() with %d contextual Pattern scopes: %v", tc.referenceDepth, err)
+				t.Fatalf("Render() with total reference depth %d: %v", tc.referenceDepth, err)
 			}
 			got := img.RGBAAt(0, 0)
 			if tc.wantOpaque && got.A < 240 {
