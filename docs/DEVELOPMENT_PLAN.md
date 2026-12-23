@@ -3832,3 +3832,12 @@ CI is fully ignored and is not a validation gate.
 - **Source commit:** `512efbef01861e8df6ec144dce8f71c4059c19f7`.
 - **Status:** Awaiting focused test confirmation.
 - **CI:** Ignore all CI results.
+
+## DEV-322 — Rotated nested SVG viewport test coverage correction
+
+- **Trigger:** `TestTranslatedRotatedNestedSVGFilterPublishesWithinTransformedViewport` reported a changed pixel at (3,0) as an out-of-viewport leak.
+- **Root cause:** The test's expected interior omitted the top pixel row. The nested viewport `x=1,y=1,width=3,height=1` is rotated 90 degrees about (2.5,1.5), then translated by (1,0), mapping its device-space rectangle to x=[3,4), y=[0,3). Pixel centers at (3,0), (3,1), and (3,2) are inside; y=3 is outside.
+- **Change:** Corrected the existing test's inside-pixel predicate and explanatory comment. No production code change.
+- **Source commits:** `579dc4d1a479772d491f816d26801a24cc9f5cec`, `860ff5428d1b52529d26d6b8694c5bcaebd9051a`.
+- **Status:** Awaiting focused test confirmation.
+- **CI:** Ignore all CI results.
