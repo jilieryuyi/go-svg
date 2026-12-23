@@ -1960,3 +1960,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Static audit identified the production paths requiring runtime tracing: `engine.go` context paint frame capture (`contextFillBounds`, `contextFillTransform`, `contextFillUserTransform`) and `pattern.go` content/tile/sample transform composition (`contentTransformForTile`, `contentUserTransformForTile`, `contextualTile`, `sampleWithBounds`). The ObjectBoundingBox tile/userSpace content and Nested Use + PatternTransform failures remain unresolved; no speculative production matrix changes were made.
 - No local Go checkout is available in the current execution environment (GitHub clone failed because github.com DNS/network access is unavailable), so the changed test and production regressions have not been executed. Do not claim this fixture correction passes until the focused test runs. No coverage credit is added. CI ignored.
 - **Status:** stroke fixture sampling correction committed, runtime verification pending; ObjectBBox and Nested Use Pattern regressions open; 2,134 aggregate failures not yet triaged or cleared.
+
+
+## DEV-297 — 2026-12-23: Revert unverified context-stroke fixture adjustment
+
+- The user re-reported the same 2,134 failures, including unchanged alpha values (0x80/0xbf) in `TestUseContextStrokePatternContentResolvesHrefGradient`. This demonstrates that the DEV-296 half-pixel fixture shift did not resolve the regression; the earlier antialias-only diagnosis was not sufficiently evidenced.
+- Restored the original rectangle geometry (`x=0`, `y=1`) in that test rather than retaining a fixture change that does not fix the reported behavior. Commit: `94889e44604669829944866029c6dd1690d4e6d1`.
+- Re-audited the static path: `resolveStrokeSVGPaint` -> `resolveSVGPaint`; contextual Pattern content via `contentUserTransformForTile`, `paintUserSampleTransform`, and `sampleWithBounds`. Static inspection alone cannot isolate the first runtime divergence for the Gradient alpha, ObjectBBox empty tile, or Nested Use Pattern transform/gap failures.
+- No local Go checkout/command execution is available in this session. No focused tests were run; no production-code fix or coverage increase is claimed. Next step requires focused runtime traces of paint sample coordinates/CTMs/opacity/RGBA, contextual tile alpha bounds, and nested-use transform/sample coordinates. CI ignored.
+- **Status:** DEV-296 fixture adjustment reverted; all three regressions remain open; aggregate 2,134 failures not cleared.
