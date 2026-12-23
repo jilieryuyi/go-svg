@@ -7645,9 +7645,12 @@ func TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry(t *t
 				"operator": "in", "result": "alpha-masked",
 			}},
 			{name: "feBlend", attrs: map[string]string{
-				"in": "alpha-masked", "in2": "BackgroundImage", "mode": "multiply",
+				"in": "alpha-masked", "in2": "BackgroundImage",
+				"mode": "multiply", "result": "combined-background-inputs",
 			}},
-			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+			{name: "feBlend", attrs: map[string]string{
+				"in": "combined-background-inputs", "in2": "SourceGraphic", "mode": "screen",
+			}},
 		},
 	}
 	outerFilter := &svgNode{
@@ -7674,9 +7677,9 @@ func TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry(t *t
 	}
 
 	// Outer feImage output, nested SourceGraphic, BackgroundAlpha snapshot,
-	// and first primitive output consume 16 pixels. BackgroundImage itself
-	// reuses the active snapshot; the subsequent flood output must fail.
-	baseline := int64(maxTemporarySurfacePixels) - 16
+	// and the two successful primitive outputs consume 20 pixels. BackgroundImage
+	// reuses the active snapshot; the dependent final primitive must fail.
+	baseline := int64(maxTemporarySurfacePixels) - 20
 	budget := &temporarySurfaceBudget{
 		background:  background,
 		usedPixels:  baseline,
