@@ -1342,3 +1342,16 @@
 - [ ] 审查 image_element_test.go 中其余直接 image fixture 的 namespace，区分只测输入校验/错误路径与真正依赖几何属性的测试。
 - 状态：根因确认 100%；fixture 修正已提交；测试执行 0%；回归 0%。当前环境无法执行 Go 测试，不宣称通过。CI 状态不作为开发阻塞条件。
 - 下一步：优先运行本轮 preserveAspectRatio 回归，再系统审查 image fixture 的 namespace 一致性。
+
+
+### DEV-467 调查 image preserveAspectRatio 垂直对齐异常（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImagePreserveAspectRatioVerticalAlignment` 的 YMid/YMax 子测试仍绘制在顶部，且目标下方像素透明；YMin 通过。
+- 已确认测试夹具现包含 `name: "image"` 与 `namespaceURI: svgNamespaceURI`，宽高属性应可进入 SVG geometry 属性解析。
+- 静态检查 `parsePreserveAspectRatio` 返回原始对齐枚举；`drawSVGImage` 对 `xMidYMid` / `xMidYMax` 分别计算垂直偏移 `(h-ah)/2` / `h-ah`，按源码路径推演应分别偏移 1 / 2。当前可见实现与失败现象不一致。
+- [x] 读取当前 main 的测试夹具、`drawSVGImage`、PAR parser 和 geometry property 适用性代码。
+- [ ] 继续追踪 `svgImageConcreteSize`、intrinsic bounds、逆变换和采样区域，确认运行时 `h/ah/ay` 的实际值。
+- [ ] 定位后修复生产实现或测试夹具；不以猜测性修改掩盖问题。
+- [ ] 回归 YMin/YMid/YMax 和横向对齐、slice/meet 组合。
+- 状态：初步静态路径检查完成；根因未确认；无代码修正；测试执行 0%。当前环境无法运行 Go 测试，CI 状态不作为开发阻塞条件。
+- 下一步：进一步核对图片尺寸解析与 raster viewport 的映射，必要时增加针对偏移计算的局部单元测试，再决定生产修复。
