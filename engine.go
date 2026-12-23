@@ -7484,10 +7484,16 @@ case "path-length":
   value = ""
   found = false
  }
- // Element-attached declarations are compared before cascade layers,
-  // separately for normal and important declarations. Inline therefore wins
-  // when both candidates have equal importance, regardless of stylesheet layer.
-  inlineWins:=inlineOK&&(!sheetOK||inlineImportant==sheetImportant)
+ // Inline declarations win over stylesheet declarations at equal
+ // importance only within the same cascade-layer bucket. For important
+ // declarations, named layers reverse order and outrank the unlayered bucket,
+ // which includes the style attribute itself.
+ sheetLayer := ""
+ if sheetOK && sheetImportant {
+  sheetLayer = stylesheetWinningLayer(n, key, nil)
+ }
+ inlineWins := inlineOK && (!sheetOK || inlineImportant != sheetImportant ||
+  !inlineImportant || sheetLayer == "")
  if inlineWins {
   switch strings.ToLower(strings.TrimSpace(inlineValue)) {
   case "revert":
