@@ -1,3 +1,12 @@
+## L2571 — Canonical namespace-qualified selector matching (2026-12-23)
+
+- Updated `cssQualifiedNameEndWithinBudget` to recognize the canonical internal `{namespace}\x00local` representation as well as source selector syntax `{namespace}local`.
+- The additional NUL separator consumes one unit from the existing selector traversal budget; wildcard namespace matching continues to use the matcher’s existing namespace-independent local-name comparison.
+- Commits: `9ee0d4d1939fbcc66ef8f3959e698dfc37821177`, `451013bdca2481fa118b2d765e36a1951d093c10`.
+- Existing regression retained in `color_test.go`; no new test file.
+- **Status:** source committed; runtime verification pending. No pass claimed. CI ignored.
+- **Next command:** `go test -run '^TestCSSNamespaceQualifiedUniversalTypeSelectors$' -count=1 -timeout=60s -v .`.
+
 ## L2570 — Namespace URL whitespace fixture (2026-12-23)
 
 - Corrected the negative fixture from quoted `url("urn:bad space")` to unquoted `url(urn:bad space)`. The former is valid CSS and cannot be expected to fail.
