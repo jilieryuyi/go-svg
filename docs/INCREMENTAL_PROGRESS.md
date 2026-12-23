@@ -6388,3 +6388,12 @@ The prior L2554 test-fixture coordinate change did not resolve the user's latest
 Added failure-only diagnostics inside the existing `TestNonCommutingAffineUseIsolatesNestedSVGEffects` in `use_test.go`. When parity fails, it re-renders variants with ClipPath removed, Filter removed, Mask removed, and both Filter/Mask removed (ClipPath-only), then logs the Direct and Use alpha bounds. This is intended to identify whether the first divergence occurs in the Filter/Mask target layer, ClipPath geometry, or their final composition. No new test file and no production renderer change in this increment.
 
 Validation: inspected the committed source and confirmed all four diagnostic render variants are present. Go tests have not been executed here, so the failure remains open. Next action is to run the focused test, identify the first divergent stage, and fix that renderer path rather than changing expected pixels.
+
+
+## L2556 — Fix multiple-root parse error in nested viewport diagnostic fixture (2026-12-23)
+
+The latest errors occurred before rendering assertions: the `direct_with_matching_inner_viewport` fixture failed parsing with “multiple root elements”. The variant's opening-tag replacement expected `preserveAspectRatio=\"xMidYMid meet\">`, while the base fixture had an extra space before `>`. Thus the opening tag was not replaced, but the closing-tag rewrite still inserted an extra `</svg>`, corrupting the document structure.
+
+Removed the stray space in the base fixture's direct viewport opening tag in the existing `use_test.go`. Verified the fixture now contains exactly one matching direct-host opening tag and no mismatching trailing-space form. No production code or expected pixel values changed; no new test file was added.
+
+Validation is source-level only. The focused Go test has not been run here, so parsing success and the original rendering parity remain unverified. Next: execute the focused test, inspect the stage logs, then fix the first true rendering divergence.
