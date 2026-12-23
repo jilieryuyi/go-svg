@@ -3722,3 +3722,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] Run nested nearest-host regression and external-template isolation tests.
 - [ ] Run related Use/Gradient tests, then serial `go test ./... -count=1 -timeout 300s`.
 - Status: production change committed to main; test execution unavailable in this session; no test is claimed passing. CI results ignored. Reassess the per-Use resolution cost after correctness is confirmed; if needed, add a subtree-local cheap preflight without reintroducing document-cache dependence.
+
+
+## DEV-276 — Prevent shallow-cloned Use SVG roots from overwriting instance Gradient styles (2026-12-23)
+
+- [x] Revisit the unchanged opaque-black sibling and nested Use failures after DEV-275.
+- [x] Trace the second Gradient parse performed by the generic `svg` viewport path after the Use branch has already built its per-instance Gradient map.
+- [x] Preserve the original referenced root on each shallow Use clone and skip only the redundant root-level Gradient reparse. Nested SVG descendants still parse their own viewport-scoped Gradient definitions.
+- [ ] Run the direct helper diagnostic `TestUseInstanceGradientTemplateStopsResolveInHostStyle`.
+- [ ] Run sibling currentColor/custom-property pixel tests and nested nearest-host pixel test.
+- [ ] Run all Use/Gradient tests and the serial full package suite.
+- Status: production fix committed to main; runtime validation pending. CI ignored.
