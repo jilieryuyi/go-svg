@@ -14233,7 +14233,7 @@ func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
 func conditionalProcessingAppliesToDirectRendering(n *svgNode) bool {
 	if n == nil { return false }
 	switch n.name {
-	case "defs", "cursor", "mask", "clipPath", "pattern", "linearGradient", "radialGradient":
+	case "defs", "cursor", "mask", "clipPath", "filter", "pattern", "linearGradient", "radialGradient":
 		return false
 	default:
 		return true
