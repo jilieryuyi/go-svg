@@ -3952,3 +3952,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] Add a minimal regression case for that first divergent stage and implement the production fix in the corresponding render path.
 - [ ] Run the full Go test suite; ignore CI results per project instruction.
 - **Validation:** source inspection only. No Go test execution result is available in this environment; do not mark the issue fixed until the focused test demonstrates parity.
+
+
+## L2556 — Repair malformed matching-inner-viewport test fixture (2026-12-23)
+
+- **Reported failure:** the three failing subtests stop before pixel assertions with `Render(...): parse SVG: multiple root elements`.
+- **Root cause:** the `direct_with_matching_inner_viewport` fixture rewrite searched for a direct viewport opening tag without whitespace before `>`, but the base fixture contained a trailing space (`meet\" >`). The opening-tag replacement therefore did nothing, while the closing-tag replacement still inserted an additional `</svg>`, corrupting the document structure.
+- [x] Canonicalize the direct viewport opening tag so the existing variant rewrite matches exactly.
+- [x] Verify the base fixture contains exactly one matching direct-host opening tag and no trailing-space form.
+- [ ] Run the focused test to confirm the fixture parses and collect stage-bound diagnostics.
+- [ ] Fix the underlying Direct/Use effect mismatch based on those diagnostics.
+- **Validation:** source-level pattern checks only; Go tests were not executed. The rendering parity issue remains open.
