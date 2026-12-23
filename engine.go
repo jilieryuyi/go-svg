@@ -14046,7 +14046,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// SVG rectangles with a zero width or height are non-rendering
 		// geometry; they must not paint stroke or vertex markers.
 		if w == 0 || h == 0 { break }
-		radiusX, radiusY := svgRectCornerRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"),
+		radiusX, radiusY := svgRectCornerRadii(svgGeometryProperty(n, "rx", s.customPropertyFallback), svgGeometryProperty(n, "ry", s.customPropertyFallback),
 			viewportWidth, viewportHeight, w, h, s.fontSize, rootFontSize,s.xHeight)
 		pathTolerance := svgGeometrySamplingTolerance(n, s) / matrixMaxScale(m)
 		local, pathErr := roundedRectPath(x,y,w,h,radiusX,radiusY,pathTolerance)
