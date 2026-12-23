@@ -3656,3 +3656,11 @@ CI is fully ignored and is not a validation gate.
 - **既有验证一并记录：** `TestUseContextFillPatternObjectBBoxTileUserSpaceContent` 与 `TestNestedUseContextStrokePatternTracksRotatedInstance` 已由用户在此前回报 PASS；`TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 现确认 PASS。
 - **下一项：** 按既有 DEV-294 计划，单独验证 `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`，确认 affine fixture 的设备空间对齐修正。只要求运行该单测，不运行全量测试。
 - **验证边界：** 本会话未运行 Go；上述 PASS 来自用户提供的本地执行输出。CI 忽略。
+
+
+### DEV-306：Affine Use parity fixture 定向验证完成（2026-12-23）
+
+- **用户验证：** 用户执行 `go test . -run '^TestNonCommutingAffineUseMatchesDirectNestedSVGEffects$' -count=1 -v`，结果 PASS。
+- **状态更新：** DEV-294 中 direct host 与 Use host 的设备空间对齐修正已通过对应 parity 单测。该结果验证的是比较 fixture 与 parity 断言，不代表 Filter、Mask、ClipPath 的所有非交换变换组合均已符合 SVG 规范。
+- **下一项：** 执行既有隔离诊断用例 `TestNonCommutingAffineUseIsolatesNestedSVGEffects`，只运行该单测，收集各 effect stage 的结果；如通过，再从尚未验收的 SVG 条款清单选取下一模块。
+- **验证边界：** PASS 来自用户本地输出；本会话未运行 Go。暂不据此增加协议覆盖率，CI 忽略。
