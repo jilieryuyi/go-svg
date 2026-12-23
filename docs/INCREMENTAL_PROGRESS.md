@@ -7280,3 +7280,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Reused the existing regression test in `paint_test.go`; no test file added.
 - Main commit: `349b953a7410f5a592ac645ea4cee78a538a548a`.
 - Local Go tests not run; no pass claimed. CI ignored. Progress: diagnosis 100%, implementation 100%, regression coverage reuse 100%, local verification 0%, overall 80%.
+
+
+## L2571 — Align CSS attribute selector diagnostic arguments (2026-12-23)
+
+- User reported the `color_test.go:1051` vet error persisted. The format string had four `%q` arguments before `%t`, including `rawName`, but the call omitted the `rawName` value; subsequent arguments shifted, so bool `nsOK` was consumed by `%q`.
+- Added `rawName` to the `t.Logf` argument list, aligning all format verbs and values.
+- Main commit: `5528ec7223570e8dbfd9842495d56cf06cf4b934`.
+- Source verified via GitHub read. Local Go tests not run; CI ignored. Progress: diagnosis 100%, fix 100%, local verification 0%, overall 80%.
