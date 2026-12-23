@@ -9789,6 +9789,9 @@ func TestContextualPatternCacheRetriesAfterNestedFilterValidationError(t *testin
 
 func TestContextualPatternCacheRetriesAfterNestedMaskClipError(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
+	contentStyle, _ := patternContentBaseStyle(&svgNode{
+		name: "pattern", attrs: map[string]string{},
+	}, svgStyle{})
 	mask := &svgNode{
 		name: "mask",
 		children: []*svgNode{{
@@ -9816,6 +9819,8 @@ func TestContextualPatternCacheRetriesAfterNestedMaskClipError(t *testing.T) {
 		scaleX: 1, scaleY: 1,
 		units: "userSpaceOnUse",
 		contentUnits: "objectBoundingBox",
+		transform: identity(),
+		contentStyle: contentStyle,
 		contextual: true,
 		definitionID: "pattern-with-mask-clip",
 		content: []*svgNode{child},
