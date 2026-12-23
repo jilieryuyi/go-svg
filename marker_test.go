@@ -9749,12 +9749,17 @@ func TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle(t *te
 	centerMagnitude := math.Sqrt(1 - xRatio*xRatio - yRatio*yRatio)
 	for _, largeArc := range []bool{false, true} {
 		for _, sweep := range []bool{false, true} {
+			// The actual start-to-end half-chord is negative in both
+			// ellipse-space axes for this fixture. The endpoint-to-center
+			// oracle must retain those signs when constructing the center
+			// and endpoint parameter vectors.
+			chordX, chordY := -xRatio, -yRatio
 			centerSign := 1.0
 			if largeArc == sweep { centerSign = -1 }
-			cx := centerSign * yRatio * centerMagnitude
-			cy := -centerSign * xRatio * centerMagnitude
-			startCos, startSin := xRatio-cx, yRatio-cy
-			endCos, endSin := -xRatio-cx, -yRatio-cy
+			cx := centerSign * chordY * centerMagnitude
+			cy := -centerSign * chordX * centerMagnitude
+			startCos, startSin := chordX-cx, chordY-cy
+			endCos, endSin := -chordX-cx, -chordY-cy
 			want := func(cosTheta, sinTheta float64) pathPoint {
 				x, y := -rx*sinTheta, ry*cosTheta
 				m := math.Max(math.Abs(x), math.Abs(y))
