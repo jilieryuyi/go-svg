@@ -2518,3 +2518,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 定向验收：`go test -run '^TestCSSAtRulePreludesUseOnlyCSSWhitespace$' -count=1 -timeout=60s -v .`。当前执行环境未运行 Go 测试，不声称通过；等待用户本地执行结果。
 - 完成度：根因定位/生产修复/计划记录 100%；本地定向测试验证待执行；整体 85%。
 - CI 完全忽略，不查询、不等待。
+
+
+## DEV-356 复查 — NBSP namespace 前缀回归仍失败
+
+- 用户复测确认上一轮提交后 `TestCSSAtRulePreludesUseOnlyCSSWhitespace` 仍失败，故 DEV-356 重新打开，不能宣称修复完成。
+- 当前 main 的 at-keyword 判断已允许非 ASCII 后缀继续进入 namespace 解析，但 namespace map 仍未包含 NBSP+svg；说明只修正关键字边界并未解决完整解析链路。
+- 在原有 `gradient_test.go` 测试中增加分层断言：namespace token 读取、identifier 解码、URI token 读取及 URI 解码；解析器断言失败时同时输出 namespace map 和剩余 CSS。未新增测试文件，也未放宽原始协议断言。
+- 修改提交：`e44524d02e1f865ca17482485a61760592f4a11a`（分层诊断）；`21c77dfee5ed9a87df07fa7f6b0d8c2f19a0e7e6`（URI 解析诊断）；开发计划提交：`0a826fa0a3d4c11551f1c11e77cdb1c5d1c4d799`。
+- 当前未修改生产解析逻辑，因为静态审计显示 token/identifier/URI 的独立路径理论上可接受 NBSP，尚未证明首次错误发生在哪个阶段；避免再做无依据的生产代码改动。
+- 请运行：`go test -run '^TestCSSAtRulePreludesUseOnlyCSSWhitespace$' -count=1 -timeout=60s -v .`。本环境未执行 Go 测试，不声称通过。
+- 当前完成度：失败复现 100%；分层诊断断言 100%；根因定位 30%；生产修复 0%；整体 45%。CI 完全忽略。
