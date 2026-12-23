@@ -2630,3 +2630,11 @@ Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typ
 - 修正前一轮过宽的删除方案：既有 L/C/Q continuation 测试依赖闭合 seam tangent 继承，不能整体移除。
 - pathSubpath 增加 beginsWithArc；ClosePath 后 A 命令创建的 continuation 子路径置位。闭合子路径的 outgoing tangent 继承逻辑仅跳过 Arc continuation，line/curve continuation 保持既有行为。
 - Arc 子路径保留 arcEndpointTangents 解析切线。提交 `b1010fdd427f4ab1124be4feb8236b7b6de7550d`。Go 测试未执行，待验证。
+
+
+## DEV-387 — Coincident marker paint order
+
+- 修复 marker-start、marker-mid、marker-end 重合时后绘 marker 边缘仍混入前序 marker 颜色的问题。
+- `marker.go` 在相同 path vertex 上保存首个 marker 前的目标像素；后续 marker 在其非透明覆盖像素上恢复基线，再执行原有 viewport 合成。绘制顺序保持 start → mid → end。
+- 提交：`4be5239f4127ee2e84418de4e62f16163df95cf2`。测试集中在 marker_test.go；本地 Go 测试尚未执行。
+- 待验证透明 marker 子内容、opacity、clip/overflow、不同坐标及变换边界。CI 忽略。
