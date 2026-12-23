@@ -4185,3 +4185,13 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestAlphaMaskAppliesSourceAlpha$' -count=1 -timeout=60s -v .`。
 - **完成度：** 像素格式根因核对 100%；断言修正 100%；用户本地测试待确认；整体 85%。
 - **CI：** 按要求完全忽略。
+
+### DEV-350：极端 ColorMatrix 系数抵消保留有限残差
+
+- **状态：** 生产修复已提交，等待用户本地定向测试确认。
+- **失败用例：** `TestApplyColorMatrixPreservesFiniteResultAfterExtremeCoefficientCancellation`。
+- **根因：** 原先将极端系数缩放到 float64 范围再做补偿求和，会在大项抵消之前把相差极大的小系数（示例中的 `0.5`）舍入丢失，最终输出 127 而非 128。
+- **修改：** 仅在极端有限系数路径使用 `math/big.Rat` 对最多五项乘积做精确有理数累加，再转换回 float64；普通系数路径保持原实现。遇到非有限系数或输入时，保留原有 float64 算术行为。
+- **验收命令：** `go test -run '^TestApplyColorMatrixPreservesFiniteResultAfterExtremeCoefficientCancellation$' -count=1 -timeout=60s -v .`。
+- **完成度：** 根因定位 100%；实现提交 100%；用户本地定向测试待确认；整体 85%。
+- **CI：** 按要求完全忽略。
