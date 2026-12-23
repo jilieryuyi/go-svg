@@ -1648,7 +1648,7 @@ func TestUseContextStrokePatternUserSpaceTileObjectBBoxContent(t *testing.T) {
 			<pattern id="paint" patternUnits="userSpaceOnUse"
 				patternContentUnits="objectBoundingBox"
 				x="0" y="0" width="4" height="4">
-				<rect x="0" y="0" width="0.25" height="1" fill="blue"/>
+				<rect x="0" y="0" width="0.125" height="1" fill="blue"/>
 			</pattern>
 			<g id="shape">
 				<rect x="0" y="1" width="8" height="2" fill="none"
