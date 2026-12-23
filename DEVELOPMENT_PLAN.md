@@ -1751,3 +1751,16 @@
 - 状态：测试夹具修正已提交 main；当前执行环境不能运行 Go 测试，目标测试与回归仍待本地执行确认。CI 结果忽略。
 - 测试提交：`8e732ec72ef2f5b4b3f0eed4cdd1d48046b52a01`。
 - 后续：若显式 sRGB 后仍出现预算错误，再根据实际 invocation bounds 与 allocation peak 继续追踪；不要通过提高全局预算或削弱断言掩盖问题。
+
+### DEV-498：隔离 BackgroundAlpha filterRes 快照测试中的边缘重采样影响（2026-12-24）
+
+- 失败用例：`TestFilterBackgroundAlphaFilterResUsesBackdropSnapshot`；device-raster 通过，filterRes-raster 在目标左上边缘像素读到 alpha 187，而测试期望 192。
+- 根因：原测试使用 4×4 视口、2×2 目标矩形，并将滤镜分辨率设为 8×8，却在目标边缘像素断言。filterRes 路径先将 SourceGraphic 从 device raster 双线性采样到中间栅格，再将结果采样回 device raster；在紧邻矩形边界的像素处，SourceGraphic 覆盖率会受这两次采样影响。最终 alpha 不再是单纯的 BackgroundAlpha（128）与目标原始像素合成结果，测试同时测到了边缘重采样误差。
+- 修正：将既有测试场景扩为 8×8 视口、4×4 目标，并将 filterRes 对应扩为 16×16；将合成断言移至目标内部像素 (4,4)，继续检查外部 backdrop alpha=128、内部 BackgroundAlpha 合成 alpha=192。增加注释明确该用例验证快照 alpha，不验证低分辨率 SourceGraphic 边缘采样。没有修改生产代码、没有增加测试文件、没有放宽断言。
+- [x] 对照 device-raster 与 filterRes-raster 的 BackgroundAlpha 输入生成路径。
+- [x] 确认 filterRes 通过 SourceGraphic 的 device→raster→device 两次采样，边缘采样不适合作为 backdrop 快照断言点。
+- [x] 调整既有测试几何与采样位置，使断言落在目标内部。
+- [ ] 执行 `go test -run ^TestFilterBackgroundAlphaFilterResUsesBackdropSnapshot$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestFilterBackgroundImageFilterResUsesBackdropSnapshot`、`TestFilterCombinedBackgroundInputsFilterResNamedResults` 及 BackgroundAlpha filterRes 子区域用例。
+- 状态：测试夹具调整已提交 main；当前环境未执行 Go 测试，需用户本地运行确认。CI 结果忽略。
+- 后续：若内部采样点仍与 device-raster 不一致，再追踪 BackgroundAlpha 的 raster materialization 与 filterRes output resampling；不以边缘误差为由放宽 alpha 断言。
