@@ -3385,3 +3385,16 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **验证：** 当前远端操作环境未执行 Go 测试；目标用例待本地执行。不使用 CI 结果作为验收依据。
 - **状态：** 失败值分析 100%；预乘 Alpha 语义核对 100%；测试断言修正 100%；本地目标测试 0%；验收待本地执行。
 - **下一步：** 执行目标用例，并回归 Filter 输出与 group opacity、mask、clipPath 组合的现有测试；若发现其他同类断言，按实际图像模型修正测试，不改动正确的合成算法。
+
+
+
+## DEV-509 — 修正 feMerge 子区域外背景像素的预乘 Alpha 断言（2026-12-24）
+
+- **失败用例：** `TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion`。
+- **现象：** 用户报告子区域外像素为 `color.RGBA{R:128, G:0, B:0, A:128}`，测试要求红色通道至少 250。
+- **根因：** 输出目标为 `image.RGBA`，半透明红色以预乘通道存储为 (128,0,0,128)，而测试使用了非预乘红色 255 的阈值。观察值与“子区域外保持半透明红色背景”的预期一致。
+- **修正：** 只修正现有 `filter_test.go` 断言，将红色通道限定为 127–129，同时保留 G/B 为 0、Alpha 为 127–129 的检查。子区域内 feMerge 结果断言不变；无生产代码改动，无新增测试文件。
+- **代码提交：** `2ca601c9a4c3a07283a8ac0cbcb4579503957f24`。
+- **验证：** 未在远端 GitHub 操作环境执行 Go 测试；目标测试及相邻 feMerge 回归待本地执行。CI 结果按用户要求忽略。
+- **状态：** 根因分析 100%；测试断言修正 100%；生产逻辑变更无需进行；本地验证 0%。
+- **下一步：** 运行目标测试；回归 `feMerge` 的 SourceGraphic、BackgroundImage、BackgroundAlpha 输入顺序与子区域裁剪，并检查其他测试是否混淆预乘与非预乘颜色。
