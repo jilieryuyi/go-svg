@@ -5304,3 +5304,14 @@ CI is fully ignored and is not a validation gate.
 - **Commit:** `b5b95e36d323c3fe766507e710bcb4ae1e32c70c`.
 - **Acceptance:** focused test and adjacent selected-font x-height regressions pending local execution. CI ignored.
 - **Progress:** diagnosis 100%; fixture correction 100%; local verification 0%.
+
+
+
+## DEV-515 — Foreign namespace style isolation fixture (2026-12-24)
+
+- **Failure:** the style-isolation test saw three XHTML children rather than one span.
+- **Root cause:** indentation/newline text nodes around the span were preserved by XML parsing and the foreign layout tree. Whitespace preservation is valid and outside this test's target.
+- **Change:** compact the XHTML subtree in this test fixture, removing only incidental whitespace nodes while retaining foreign-namespaced style/class/id attributes and all isolation assertions. No production code change.
+- **Commit:** `51fed73e2081773890873a0b3a1ab1fc8ddf2dda`.
+- **Acceptance:** focused style-isolation and related foreignObject whitespace/inline-formatting regressions pending local execution. CI ignored.
+- **Progress:** diagnosis 100%; fixture correction 100%; local verification 0%.
