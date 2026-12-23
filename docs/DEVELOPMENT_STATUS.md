@@ -2621,3 +2621,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Extended the same TestCSSAtRuleCommentPreludes subtest with negative assertions for @namespaceé and @namespace-extra.
 - Follow-up commits: production 61f4b4f85bb601568cefbcb9e387ec58c6c0a8eb; test bcbe5540b757c9cc4cb686fa838d3e6da202e7f6.
 - Runtime verification remains pending; protocol coverage counts unchanged; CI ignored.
+
+
+## 2026-12-23 — DEV-336 `<use>` viewport-origin scope compile fix
+
+- Fixed the compile error reported by the user by moving `parentViewportOriginX/Y` into the `<use>` rendering scope, next to the parent viewport dimension capture. Removed the stray declaration from the unrelated clipPath objectBoundingBox branch.
+- The saved origin is still restored with `budget.pushViewport(...)` for the `<use>` instance, preserving nested viewport percentage resolution and coordinate-origin semantics.
+- Main commit: `a65d6c4279820669ec5055d373e44181a3bda136`.
+- Source review confirms one declaration and its corresponding closure use. Local `go test ./...` not executed; validation pending. CI ignored.
+- Item progress: root cause 100%; code fix 100%; static reference review 100%; local tests 0%; overall 80%.
