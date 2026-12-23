@@ -6728,3 +6728,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 
 - Increased the test stroke width from 1 to 2 and moved opaque-blue assertions from the partially covered boundary row/corners to interior stripe pixels `(1,1)` and `(5,1)`. Kept strict alpha/color expectations; no production code or assertion relaxation.
 - The ObjectBBox contextual tile and Nested Use PatternTransform failures remain unresolved pending executable Go traces. Static inspection alone is insufficient to select a safe production patch. No test pass or coverage increase claimed.
+
+
+## DEV-300 — 2026-12-23: ObjectBoundingBox Pattern percentage parser fix
+
+- Corrected `parsePatternCoordinateInViewport`: percentages in `objectBoundingBox` are normalized fractions, while `userSpaceOnUse` percentages are scaled by the active viewport extent. Previously the helper rejected objectBoundingBox percentages and caused Pattern tile construction to fail, explaining the transparent pixels in the reported mixed-unit Context Fill case.
+- Updated parser tests to expect `50% == 0.5` in objectBoundingBox mode. Existing percent-vs-fraction render equivalence test remains in `pattern_test.go`.
+- Nested Use + PatternTransform mismatch remains open. No Go tests were executable in this session; no test pass or protocol coverage increase claimed.
