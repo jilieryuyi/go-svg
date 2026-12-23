@@ -672,6 +672,9 @@ func parseImagePreserveAspectRatio(raw string) (align, mode string, err error) {
 	fields := strings.Fields(raw)
 	if len(fields) > 0 && fields[0] == "defer" {
 		fields = fields[1:]
+		if len(fields) == 0 {
+			return "", "", fmt.Errorf("invalid image preserveAspectRatio value %q: defer requires an alignment", raw)
+		}
 	}
 	return parsePreserveAspectRatio(strings.Join(fields, " "))
 }
