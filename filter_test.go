@@ -64331,10 +64331,11 @@ func TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes(t *testing.T)
 		mode string
 		want uint8
 		wantOpaque bool
+		wantPreservedRed uint8
 	}{
-		{mode: "none", want: 40},
-		{mode: "duplicate", want: 80, wantOpaque: true},
-		{mode: "wrap", want: 40, wantOpaque: true},
+		{mode: "none", want: 40, wantPreservedRed: 25},
+		{mode: "duplicate", want: 80, wantOpaque: true, wantPreservedRed: 50},
+		{mode: "wrap", want: 40, wantOpaque: true, wantPreservedRed: 50},
 	}
 	for _, tc := range tests {
 		t.Run(tc.mode, func(t *testing.T) {
@@ -64352,6 +64353,23 @@ func TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes(t *testing.T)
 			}
 			if !tc.wantOpaque && (got.A == 0 || got.A == 255) {
 				t.Fatalf("edgeMode=none alpha = %d, want partially transparent fractional boundary sample", got.A)
+			}
+
+			// Use the same straight red component with different premultiplied
+			// alpha values. preserveAlpha must convolve straight color while
+			// retaining the destination pixel's original alpha.
+			alphaSource := image.NewRGBA(bounds)
+			alphaSource.SetRGBA(-2, 0, color.RGBA{R: 25, A: 64})
+			alphaSource.SetRGBA(-1, 0, color.RGBA{R: 50, A: 128})
+			alphaSource.SetRGBA(0, 0, color.RGBA{R: 75, A: 192})
+			preserved := image.NewRGBA(bounds)
+			convolveMatrixRGBAWithUnitLength(preserved, alphaSource, []float64{1, 0, 0}, 3, 1,
+				1, 0, 1, 0, tc.mode, true,
+				matrix{a: 1.5}, matrix{a: 0, d: 1})
+			gotPreserved := preserved.RGBAAt(-1, 0)
+			if gotPreserved.R != tc.wantPreservedRed || gotPreserved.A != 128 {
+				t.Fatalf("fractional KUL preserveAlpha edgeMode=%q = %#v, want red=%d alpha=128",
+					tc.mode, gotPreserved, tc.wantPreservedRed)
 			}
 		})
 	}
