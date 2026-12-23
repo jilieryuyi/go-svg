@@ -2197,3 +2197,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Progress:** Source change 100%; focused runtime validation pending; overall 75%.
 - **Status:** Not yet verified by the focused test; do not report PASS until confirmed.
 - **CI:** Ignored completely.
+
+
+## DEV-324 — Nested New/Accumulate/New generation expectation
+
+- **Failure:** `TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind` observed generation 2 while expecting 1.
+- **Cause:** The test allocated the inner lazy Background surface first (generation 0 → 1), then published a changed contribution (generation 1 → 2). The implementation's two increments are intentional and consistent with cache invalidation requirements.
+- **Fix:** Updated the existing test to expect generation 2 both immediately after publication and after Accumulate-scope unwind. Production code unchanged.
+- **Files:** Existing `background_test.go`; no new test file.
+- **Commit:** Recorded in the test commit.
+- **Progress:** Fixture correction complete; focused runtime validation pending.
+- **Status:** Not yet verified by focused test.
+- **CI:** Ignored completely.
