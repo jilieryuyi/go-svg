@@ -3190,3 +3190,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 静态检查完成；当前未运行 Go 测试，不能标记测试通过。CI 结果忽略。
 - **状态：** 根因/实现/测试编写/静态检查均 100%；本地执行 0%；增量完成度约 80%。
 - **下一步：** 运行两组聚焦测试，并继续审查 SVG image 负绝对长度、百分比、calc、SVG 版本差异及零/auto/intrinsic sizing。
+
+
+## DEV-470 — Image rectangle endpoint overflow validation
+
+- 已处理 `TestDrawSVGImageRejectsNonFiniteTransformedBounds` 暴露的问题：有限的 x 与 width 相加仍可能溢出为无穷大，旧逻辑可能在裁剪阶段把它误判为普通画布外内容。
+- `drawSVGImage` 现在在构造角点和 destination clipping 前检查 raster rectangle 的原点、宽高及右/下边界；发现非有限值即返回 `SVG image transform produced non-finite bounds`。
+- 保留既有失败测试，不新增测试文件。实现提交：`22d7265`；计划提交：`95973996f54795295065926b8dc9e4fbfb282717`。
+- 已静态检查修改位置及控制流；未运行本地 Go 测试，不标记通过。CI 结果忽略。
+- **状态：** 根因分析 100%；实现 100%；静态复核 100%；聚焦测试执行 0%；大有限值相邻回归执行 0%；本增量约 65%。
+- **下一步：** 验证非有限边界错误与超大但有限且完全位于画布外的矩形两类行为，继续 image 几何与变换边界协议覆盖。
