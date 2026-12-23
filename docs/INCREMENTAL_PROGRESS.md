@@ -6404,3 +6404,10 @@ Validation is source-level only. The focused Go test has not been run here, so p
 Added fail-fast checks in the existing `use_test.go` variant builder. It now requires exactly one match for the direct viewport opening fragment and exactly one match for the closing boundary before rewriting. This prevents a future whitespace/fixture change from silently applying only half of the structural rewrite. The diagnostic will identify which fragment drifted.
 
 No production renderer change and no new test file. Verified the committed source contains both cardinality guards. Go tests were not run; the parity bug and stage diagnosis remain pending.
+
+
+## L2558 — Make matching-inner-viewport fixture construction structural and deterministic (2026-12-23)
+
+Replaced the fragile two-step string surgery in `direct_with_matching_inner_viewport`. The shared base fixture now carries two inert XML comments around the direct rect. The targeted variant verifies one opening and one closing marker, then replaces them with the nested SVG tags. This removes dependence on the dynamic effect-attribute text and on matching a closing-tag boundary adjacent to the following `<use>` element.
+
+The existing `use_test.go` remains the sole test file for this module; no production renderer or expected-pixel changes. Source inspection confirms the marker-only rewrite is present and the old `oldClose` strategy is gone. Go tests have not been run; parser success and rendering parity remain unverified.
