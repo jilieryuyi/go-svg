@@ -993,3 +993,6 @@
 - [ ] 本地执行原始目标测试。
 - [ ] 回归 stale generation 淘汰、失败构建资源释放、跨 frame generation 隔离与 Pattern fast-path 清理。
 - 状态：根因定位 100%；测试夹具修正 100%；生产逻辑审查 100%；本地执行 0%；相邻回归 0%；整体 60%。当前环境无法执行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+- DEV-426 夹具审计补充：沿同一测试模块检查了其他直接调用 `contextualTile` 的混合单位手工 Pattern。为避免相同零值矩阵造成假阳性/假阴性，补齐 `TestContextualPatternTileIsMemoizedForActiveTarget`、`TestContextualPatternRenderFailureReleasesReservation`、`TestContextualPatternBudgetExhaustionDoesNotCachePartialTile`，以及嵌套失败重试用例中的 inner/outer Pattern 的默认 identity transform。已具备 identity 的 fast-cache/viewport/filter retry fixtures 保持不变；纯坐标变换测试或在进入变换前即验证溢出的 fixture 不做无关改动。补充提交：`535195300b9b1e445404ad50fe09c78f9bf7d332`。
