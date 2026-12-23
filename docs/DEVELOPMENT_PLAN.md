@@ -5033,3 +5033,15 @@ CI is fully ignored and is not a validation gate.
 - Static review confirms the dimension check precedes href inspection and decode, and the test budget remains zero on failure. Tests have not been executed in a local Go environment in this session; no claim of passing tests. GitHub Actions / CI outcomes are ignored.
 - **Progress:** failure reproduction from supplied output 100%; root-cause analysis 100%; implementation 100%; regression authoring 100%; static review 100%; local execution 0%; increment overall 80%.
 - **Next:** execute the two focused negative-dimension tests locally; then inspect adjacent image sizing semantics for negative absolute/percentage/calc values, SVG 1.1 versus SVG 2 CSS applicability, and zero/auto/intrinsic sizing boundaries.
+
+
+## DEV-470 — Detect overflowing image rectangle endpoints before clipping (2026-12-24)
+
+- Failure reported: `TestDrawSVGImageRejectsNonFiniteTransformedBounds` returned nil for an image with finite `x=1e308` and `width=1e308`.
+- Root cause: the image rectangle origin and extent were individually finite, but adding them overflowed to +Inf. The previous flow proceeded into clipping using corner expressions and could classify the rectangle as entirely outside the destination, returning nil instead of reporting invalid non-finite bounds.
+- Fix: immediately after `svgImageRasterViewportRect`, validate the origin, extent, and computed far edges (`renderX+renderWidth`, `renderY+renderHeight`) before constructing corners or performing destination clipping. Preserve support for very large finite coordinates whose complete rectangle remains finite and is simply outside the destination.
+- Existing regression `TestDrawSVGImageRejectsNonFiniteTransformedBounds` is retained in `image_element_test.go`; no new test file or unrelated fixture changes.
+- Implementation commit on `main`: `22d7265426a95229380cd7e8948cb14b48bce6de`.
+- Static diff review completed. Local Go test execution is not available in this session; the reported focused test is not marked passed. CI results remain ignored.
+- **Progress:** failure analysis 100%; fix authored 100%; static review 100%; local focused test execution 0%; adjacent finite-large/offscreen regression execution 0%; increment overall 65%.
+- **Next:** run `TestDrawSVGImageRejectsNonFiniteTransformedBounds` and `TestDrawSVGImageClampsHugeFiniteBoundsBeforeIntegerConversion`; then add/verify coverage distinguishing finite offscreen rectangles from overflowing endpoints and transformed corners.
