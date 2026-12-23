@@ -3604,3 +3604,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Tests:** existing regression remains in `engine_viewport_test.go`; no new test file. Go tests not run in this environment; runtime verification 0%. No pass claim. CI ignored.
 - **Progress:** common-path review complete; exact root cause 0%; production implementation 0%; runtime verification 0%.
 - **Next:** isolate the nested delegate transform, mapped content-layer pixel, viewport inverse-clip decision, and final foreignObject polygon mask; fix the first stage that diverges, then run this test and DEV-533/534 transform regressions.
+
+
+### DEV-537 补充验证（2026-12-24）
+
+- 已逐项计算测试 fixture 的映射结果：meet 的红色内容范围为 device [5,9]×[2,6]；slice 为 [3,11]×[0,8]（随后裁至 viewport [3,11]×[2,6]）；none 为 [3,11]×[2,6]。三组断言的 inside 像素均在应绘制区域，outside 像素均在 viewport 外。
+- 复核 delegate 坐标责任：flow box 不消费 nested SVG x/y；foreignObject transform 消费 (1,1)；nested SVG viewport matrix 消费 (2,1) 与 viewBox mapping；viewport compositor 在 parent-user-space 对物理 8×4 视口裁剪。没有发现重复平移。
+- **状态更新：** 测试坐标/映射公式已排除；生产代码仍未改；根因仍未精确定位。Go 测试及 stage 前后像素观测均未执行，运行时验证仍为 0%。不要报告通过。
+- **下一步：** 需要 Go 运行环境对 delegate 的 stage 做断点/临时测试观测，至少记录：renderNodeContent 完成后目标像素、viewport compositor 后目标像素、foreignObject inherited mask 后目标像素。以第一个变透明的阶段为修复边界。
