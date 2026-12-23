@@ -6921,3 +6921,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Kept all assertions for caller frame identity, root backdrop and destination immutability, budget rollback, reference-stack cleanup, and retry behavior.
 - **Next single test:** `go test . -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -v`. Confirm the error is raised at the outer stage. If it triggers earlier in the nested fragment, use that observed boundary to recalibrate without relaxing assertions.
 - **Status:** test fixture adjustment committed; focused execution pending. No production fix is claimed and CI is ignored.
+
+
+## DEV-323 — 2026-12-23: Keep nested feImage BackgroundImage failure path reachable
+
+- User-reported test: `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry` failed (only the test name and exit code were supplied).
+- Root-cause finding from fixture inspection: the first nested `feComposite` read `BackgroundImage`, but the final independent `feFlood` did not consume the preceding result. Filter dependency pruning could legally skip the first primitive and its BackgroundImage snapshot path.
+- Updated the existing test fixture: first composite now publishes `background-image-masked`; the final `feBlend` explicitly consumes that result and `SourceGraphic`. The intended nested background read and subsequent allocation are now part of the output dependency graph.
+- Existing file only: `background_test.go`; no production code changed and no test file added.
+- Commit: `437ce965957bdf8801adf76dc389c8672f77369c`.
+- Status: committed; focused test execution pending. Not marked PASS.
+- **Next single test:** `go test . -run '^TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry$' -count=1 -timeout=60s -v`.
+- CI is ignored completely.
