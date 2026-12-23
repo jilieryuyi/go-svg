@@ -2916,3 +2916,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 代码提交：`811373f3c5bb26001bde1d939d3856481a30a7c4`。
 - 用户报告的 `contextualTile` 参数数量编译错误与当前远端 main 不一致：当前签名为 variadic `contextStyles ...*svgStyle`，2 参数和 3 参数调用都兼容；远端测试文件对应调用已包含第三参数。请同步 main 后再构建。
 - 尚未运行 Go 测试；待执行 Gamma 参数测试和 filter 回归。进度：根因 100%；代码 100%；测试 0%；整体 50%。CI 忽略。
+
+
+## DEV-390 — Affine enable-background scope sampling with filterRes
+
+- 两个相关失败：`TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`（内部 alpha 被稀释）与 `TestComposedAffineNestedSVGRegionScopesBackgroundImage`（内部颜色混入区域外透明/错误采样）；两者 device-raster 通过，filterRes 两个模式失败。
+- 根因：通用双线性采样把旋转/剪切后的 enable-background 区域外透明像素作为有效插值 taps，造成 scope 内部值被稀释。
+- `engine.go` 新增 `backgroundPointInRegion`，并让 `backgroundPixelInRegion` 复用连续点判断。
+- `filter.go` 新增 scope-aware `resampleBackgroundFilterSurfaceToRaster` 与 `materializeBackgroundDeviceInput`，覆盖 BackgroundImage 预物化及 lazy lookup。
+- `background_filter_inputs.go` 的 `makeBackgroundAlphaRasterSurface` 改用同一采样器。采样只使用 scope 内 taps 并归一化有效权重；目标 sample center 位于 scope 外时输出透明。通用输入采样不变。
+- 代码提交：`91cc880`、`b720b24`、`84ba202`、`cc34ca4`、`66fef23`。
+- 本地 Go 测试未执行；待运行 BackgroundAlpha/Image 两个目标测试和边界回归。进度：根因 100%；代码 100%；测试 0%；整体 50%。CI 忽略。
