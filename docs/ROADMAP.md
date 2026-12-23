@@ -4007,3 +4007,11 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [x] Preserve the enclosing slice literal closure on the following line.
 - [ ] Compile and run the focused nested-effects parity test.
 - **Validation:** inspected the exact Go composite-literal nesting and corrected the missing enclosing brace. Go tests were not run in this environment.
+
+
+## L2562 — Simplify nested-viewport variant declaration (2026-12-23)
+
+- [x] Move the direct-inner-viewport preparation callback out of the anonymous-struct slice literal.
+- [x] Keep the variant entry as a simple function reference, removing ambiguous nested closure/composite-literal punctuation.
+- [ ] Run gofmt and the focused nested-effects parity test.
+- **Validation:** source-level structural refactor only; Go compilation/tests were not executed in this environment.
