@@ -119,8 +119,16 @@ func gradientColorFromRGBA(rgba [4]float64) color.NRGBA64 {
 // 8-bit channel value when callers convert the 16-bit unassociated sample
 // through color.NRGBAModel. That conversion passes through premultiplied
 // 16-bit RGBA and can otherwise truncate an exact half-channel by one.
-func gradientInterpolatedColorFromRGBA(rgba [4]float64) color.NRGBA64 {
+func gradientInterpolatedColorFromRGBA(rgba [4]float64) color.Color {
 	result := gradientColorFromRGBA(rgba)
+	// color.NRGBAModel converts NRGBA64 through Color.RGBA, which necessarily
+	// discards unassociated RGB when alpha is zero. Return the 8-bit NRGBA
+	// concrete type in that case: its model conversion is an identity and
+	// preserves the SVG gradient's independently interpolated hidden RGB.
+	if result.A == 0 {
+		channel := func(value uint16) uint8 { return uint8(math.Round(float64(value) / 257)) }
+		return color.NRGBA{R: channel(result.R), G: channel(result.G), B: channel(result.B)}
+	}
 	// Keep all other alpha values fully unadjusted: callers may inspect
 	// their exact 16-bit samples, including quarter-alpha interpolation.
 	if result.A != 32768 { return result }
