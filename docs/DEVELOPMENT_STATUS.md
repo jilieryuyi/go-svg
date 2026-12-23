@@ -2887,3 +2887,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 修正为窄化规则：新增 `pathSubpath.beginsWithArc`，仅当 ClosePath 后由 A 命令隐式建立 continuation 子路径时置位；收尾切线继承逻辑跳过此类子路径。line/curve continuation 继承保持不变。
 - Arc 子路径自身仍使用解析椭圆端点导数。提交：`b1010fdd427f4ab1124be4feb8236b7b6de7550d`。
 - 进度：根因与既有行为冲突审查 100%；修复 100%；本地测试 0%；新增边界验证 0%。未声称测试通过，CI 忽略。
+
+
+## DEV-387 — Coincident marker paint order
+
+- 失败：`TestCoincidentStartMidEndMarkersUseSVGPaintOrder`。目标像素混合红/绿/蓝，未体现最后绘制的 marker-end 覆盖效果。
+- `renderMarkers` 本身已按 start → mid → end 排序；问题来自独立临时图层的像素级抗锯齿覆盖率经多次 source-over 后保留前序 marker 边缘颜色。
+- `marker.go` 新增同顶点 marker 基线保存：后续 marker 对自身非透明像素先恢复第一次 marker 前的 dst 像素，再走原 viewport compositor。透明区域保持原有前序内容。
+- 提交：`4be5239f4127ee2e84418de4e62f16163df95cf2`。未新增测试文件，复用 `marker_test.go`。
+- 进度：根因定位 100%；实现 100%；本地测试 0%；透明/opacity/clip/坐标边界验证 0%；整体 50%。未声称通过，CI 忽略。
