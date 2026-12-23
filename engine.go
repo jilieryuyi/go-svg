@@ -7379,12 +7379,11 @@ func resolveCSSCascadeCandidates(candidates []cssCascadeCandidate, substitute fu
 					kept = append(kept, candidate)
 					continue
 				}
-				// The style attribute is an element-attached cascade step,
-				// separate from stylesheet layers. Reverting it exposes
-				// stylesheet declarations of the same importance.
-				if winner.inline {
-					if !candidate.inline { kept = append(kept, candidate) }
-				} else if candidate.inline || candidate.layer != winner.layer {
+				// Inline style declarations are unlayered author
+				// declarations. revert-layer therefore rolls back the
+				// entire unlayered layer, including matching stylesheet
+				// rules, rather than merely discarding the style attribute.
+				if candidate.layer != winner.layer {
 					kept = append(kept, candidate)
 				}
 			}
