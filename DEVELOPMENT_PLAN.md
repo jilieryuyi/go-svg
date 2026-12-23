@@ -1660,3 +1660,20 @@
 - 状态：测试预算修正已提交；本轮无法在 GitHub connector 环境执行 Go 测试，不宣称通过；CI 忽略。
 - 测试提交：`fdadcf381226442c37a5ea748ce3be39d168c4d0`。
 - 下一步：运行目标测试；若失败，按新的实际预算峰值继续核对 surface 生命周期，不恢复已经移除的 composite 转换 scratch。
+
+
+### DEV-495 修正 feMerge backdrop 输入导致的重复背景合成（2026-12-24）
+
+- 失败用例：`TestFeMergeOmittedNodeInputUsesPreviousResultInsideSubregion`。
+- 观测像素：子区域内得到 premultiplied RGBA `(32,0,64,224)`，预期 alpha 约 191；子区域外的半透明红色背景保持正确。
+- 根因：feMerge 的省略输入正确读取前一 primitive 的蓝色结果，第二个节点也正确读取 `BackgroundAlpha`。错误发生在滤镜最终输出阶段：结果已经包含基于 backdrop snapshot 的合成，却又通过普通 source-over 叠加到仍保留原 backdrop 的目标 surface，导致背景 alpha 被重复累计。
+- 修正：增加 `clearSVGFilterDeviceTile`，在最终输出包含 BackgroundImage/BackgroundAlpha 且元素 opacity 为 1 时，先仅清除最终 primitive tile 覆盖的目标像素，再将完整滤镜结果写回。子区域外不清除；filterRes 路径先完成 raster resampling，再执行同样的 tile 清理；部分 opacity 不走清理分支，避免改变既有组透明度合成行为。
+- [x] 核对 feMerge 当前输入、BackgroundAlpha snapshot 和最终 compositor 的像素路径。
+- [x] 修复非 filterRes 与 filterRes 两条最终输出路径。
+- [x] 限定清理范围为最终 primitive tile，并保留 filter clip。
+- [x] 限定替换条件为完全不透明的元素，避免部分 opacity 的行为回归。
+- [ ] 执行 `TestFeMergeOmittedNodeInputUsesPreviousResultInsideSubregion`。
+- [ ] 回归 `TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion`、`TestFeMergePreservesBackgroundImageAndAlphaInputOrder`、`TestFeMergeDualBackgroundReadsKeepDefaultNodeInputAsPreviousResult` 及 filterRes backdrop 输入测试。
+- 状态：生产代码已提交；尚未在本轮环境执行 Go 测试，未宣称通过；CI 忽略。
+- 代码提交：`23b4a1920750347584f01c3d6091f36275f2ac32`、`83ce0ad1cea6be1543319a59cf28fb31e6181839`、`03497b12630a154a930a59bce9782ef5eca43d05`。
+- 下一步：验证该子区域像素从重复合成后的 alpha 224 回到预期范围，并确认包含 BackgroundImage/BackgroundAlpha 的其他滤镜链没有重复或丢失 backdrop。
