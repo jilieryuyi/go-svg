@@ -743,7 +743,7 @@ func svgImageRenderingOptimizeSpeed(n *svgNode) bool {
 // drawSVGImage paints an SVG image element in local user coordinates. Sampling
 // follows the inherited image-rendering hint; the element transform is handled
 // by inverse mapping.
-func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget *temporarySurfaceBudget, fontSizes ...float64) error {
+func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget *temporarySurfaceBudget, fontSize, rootFontSize float64, customPropertyFallback []cssCustomPropertyScope) error {
 	viewportWidth, viewportHeight := 0.0, 0.0
 	if budget != nil {
 		viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
@@ -751,16 +751,11 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if viewportWidth <= 0 || viewportHeight <= 0 {
 		viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 	}
-	fontSize, rootFontSize := 16.0, 16.0
-	if len(fontSizes) > 0 && finiteMatrixValue(fontSizes[0]) && fontSizes[0] > 0 {
-		fontSize = fontSizes[0]
-	}
-	if len(fontSizes) > 1 && finiteMatrixValue(fontSizes[1]) && fontSizes[1] > 0 {
-		rootFontSize = fontSizes[1]
-	}
-	x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, fontSize, rootFontSize)
-	y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, fontSize, rootFontSize)
-	rawWidth, rawHeight := svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height")
+	if !finiteMatrixValue(fontSize) || fontSize <= 0 { fontSize = 16 }
+	if !finiteMatrixValue(rootFontSize) || rootFontSize <= 0 { rootFontSize = 16 }
+	x := svgViewportLength(svgGeometryProperty(n, "x", customPropertyFallback), 0, viewportWidth, fontSize, rootFontSize)
+	y := svgViewportLength(svgGeometryProperty(n, "y", customPropertyFallback), 0, viewportHeight, fontSize, rootFontSize)
+	rawWidth, rawHeight := svgGeometryProperty(n, "width", customPropertyFallback), svgGeometryProperty(n, "height", customPropertyFallback)
 	// SVG image width/height are non-negative geometry dimensions. Reject a
 	// negative used value before inspecting href: resource decoding must not
 	// mask a geometry error or perform unnecessary work for an invalid image.
@@ -795,10 +790,10 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	sourceViewport := svgImageIntrinsicBounds(src)
 	sw, sh := sourceViewport.Dx(), sourceViewport.Dy()
 	intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio := svgImageIntrinsicSizing(src)
-	w, h, err = svgImageConcreteSize(svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"), viewportWidth, viewportHeight,
+	w, h, err = svgImageConcreteSize(svgGeometryProperty(n, "width", customPropertyFallback), svgGeometryProperty(n, "height", customPropertyFallback), viewportWidth, viewportHeight,
 		fontSize, rootFontSize, intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio)
 	if err != nil { return err }
-	w, h = svgImageConstrainConcreteSize(n, svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"),
+	w, h = svgImageConstrainConcreteSize(n, svgGeometryProperty(n, "width", customPropertyFallback), svgGeometryProperty(n, "height", customPropertyFallback),
 		w, h, viewportWidth, viewportHeight, fontSize, rootFontSize, hasIntrinsicRatio)
 	if w <= 0 || h <= 0 { return nil }
 	if sw == 0 || sh == 0 { return nil }
