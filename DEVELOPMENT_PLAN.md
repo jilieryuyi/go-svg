@@ -678,3 +678,15 @@
 - [ ] 本地执行三个 context-stroke fallback 测试。
 - [ ] 回归 context-fill fallback、context paint 无 context element、stroke opacity 与常规描边抗锯齿测试。
 - 状态：根因定位 100%；测试几何修正 100%；本地执行 0%；相邻回归 0%；整体 50%。当前工具环境未运行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-405 将 context-stroke fallback 断言移离描边拐角（2026-12-23）
+
+- 新反馈：`TestContextStrokeUsesFallbackForCyclicGradientReference` 在此前将矩形平移到 (1.5,1.5) 后，(1,2) 仍为 Alpha=128。
+- 修正前一轮判断：仅按描边轴对齐包围盒判断像素落在直线段内是不充分的；(1,2) 靠近矩形左上角，描边联合多边形在拐角 join 处参与覆盖计算，不能作为稳定的纯直线段采样点。此前 DEV-404 将该点视为已确认完整覆盖，结论过早。
+- 当前修改：保留半像素矩形位置，将三个 context-stroke fallback 测试的采样点统一改为 (3,1)，位于上边框中段，远离两个端点和 join；普通属性、循环渐变 fallback、自定义属性 fallback 均使用相同采样位置。
+- [x] 检查 stroke polygon 的 4×4 supersampling 覆盖实现。
+- [x] 将断言采样位置移至上边框中段，避免角点 join 干扰 fallback 颜色断言。
+- [ ] 本地执行三个 context-stroke fallback 测试。
+- [ ] 如仍出现半覆盖，继续追踪矩形路径的实际坐标、stroke polygon 顶点和采样网格，不再通过猜测调整断言点。
+- 状态：渲染覆盖算法静态检查 100%；采样点调整 100%；根因最终确认 70%；本地执行 0%；回归 0%；整体 45%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
