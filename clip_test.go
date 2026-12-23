@@ -3195,7 +3195,7 @@ func TestClipPathTraversalFailureAfterPaintedSiblingCanRetry(t *testing.T) {
 		<defs>
 			<clipPath id="broken" clipPathUnits="userSpaceOnUse"
 				transform="translate(NaN 0)">
-				<rect width="4" height="4"/>
+				<rect x="4" width="4" height="4"/>
 			</clipPath>
 		</defs>
 		<rect width="4" height="4" fill="blue"/>
