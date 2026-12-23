@@ -4377,3 +4377,18 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^(TestCSSColor4A98Rec2020ProPhotoNeutralReferenceValues|TestCSSColor4WideGamutChromaticMatrixReferenceVectors|TestCSSColor4WideGamutTransferFunctionLinearToes)$' -count=1 -timeout=60s -v .`
 - **完成度：** 规范版本核对 100%；根因定位 100%；实现修改 100%；既有参考用例更新 100%；用户本地聚焦测试待执行；整体 85%。
 - **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
+
+
+### DEV-366：CSS Color 4 色域映射明度端点与 Local-MINDE 参考值
+
+- **状态：** 生产修复、参考测试及渲染一致性用例已提交；等待用户本地定向验证。
+- **失败用例：** `TestCSSColor4GamutMappingPreservesAlphaAndLightnessEndpoints`。
+  - `oklch(100% 0.3 40)` 得到略带色相的 `[255,250,244,255]`，而规范要求明度达到 1 时输出白色。
+  - `color(display-p3 1 1 0 / 50%)` 得到 `[254,255,0,128]`，原测试期望 `[253,254,0,128]`。
+- **规范依据：** CSS Color 4 §14.2 明确规定 OkLCh 明度大于或等于 1 时映射为白色，小于或等于 0 时映射为黑色，并保留原 alpha。§14.2.1 的 Local-MINDE 算法允许在与裁剪颜色的 `deltaEOK` 小于 JND 0.02 时直接返回裁剪颜色；本实现选择该算法，因此 Display-P3 黄色输出 `[254,255,0]`。旧测试的 `[253,254,0]` 是不采用 Local-MINDE 早停的色度边界搜索参考，不应继续作为当前算法的精确期望值。参考：https://www.w3.org/TR/2026/CRD-css-color-4-20261112/#css-gamut-mapping
+- **根因：** `parseCSSLabColorFloat` 在解析并转换 Lab/OKLab 及 LCH/OKLCH 颜色时，没有在转换前按源颜色空间的 Lightness 端点短路。非零色度参与矩阵转换后，浮点误差及色域映射会使名义白/黑带上轻微色偏。
+- **修复：** 在完整解析并验证 a/b 或 chroma/hue 后，若 L 小于等于 0，直接返回黑色；若 L 大于等于对应空间的最大 Lightness（Lab/LCH 为 100，OKLab/OKLCH 为 1），直接返回白色；两条路径均保留并裁剪 alpha。这样不会放过格式非法的色度或色相输入。
+- **测试更新：** 复用 `color_test.go` 的既有端点测试，补充白色 50% alpha、黑色 25% alpha，覆盖端点 alpha 保留；将 Display-P3 黄色期望值更新为所选 Local-MINDE 算法实际定义的 `[254,255,0,128]`。同步更新 `svg_wide_gamut_color_mapping_render_test.go` 中等价 sRGB 颜色，确保 SVG 填充、透明合成、渐变和图案使用相同的映射结果。未新增测试文件。
+- **验收命令：** `go test -run '^(TestCSSColor4GamutMappingPreservesAlphaAndLightnessEndpoints|TestCSSColor4GamutMappingLeavesInGamutEncodedSRGBUntouched|TestCSSColor4LocalMINDEUsesOKLabDeltaE|TestSVGWideGamutFillCompositesLikeMappedSRGBColor|TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation|TestSVGWideGamutPatternContentUsesSameOutputGamutMapping)$' -count=1 -timeout=60s -v .`
+- **完成度：** 规范语义核对 100%；根因定位 100%；端点实现修复 100%；测试与渲染参考同步 100%；用户本地定向验证待执行；整体 85%。
+- **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
