@@ -1,3 +1,12 @@
+## L2564 — Canonical CSS layer path regression (2026-12-23)
+
+- Reported `TestCSSLayerDottedPathMatchesNestedBlocks` expected `framework.theme` but observed a length-prefixed internal identity.
+- Confirmed main contains fix commit `16015cbcc6b6789ed8ae64694e230865602f085e`: canonical paths escape literal dots/backslashes inside segments and use dots only between nested segments.
+- Corrected the now-stale source comment in `engine.go`; commit `2900bbda852ac3a9d8be27dcbaa832970c0fb150`.
+- Existing tests in `gradient_test.go` already cover dotted-vs-nested equivalence and escaped-dot identity. No new test file.
+- **Next command:** `go test -run '^(TestCSSLayerDottedPathMatchesNestedBlocks|TestCSSLayerEscapedDotIdentityAndParentIsolation)$' -count=1 -timeout=60s -v .`.
+- **Status:** source fix committed; runtime verification pending. No test pass claimed. CI ignored.
+
 ## L2563 — CSS cascade candidate comparison control flow (2026-12-23)
 
 - Recorded main commit `d8729ad47962e021b30fe8f38a2bb4f5e3af1c18`, which rewrites `cssCascadeCandidateWins` as ordered precedence checks.
