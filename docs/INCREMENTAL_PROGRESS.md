@@ -6573,3 +6573,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commits: `b4719e3513abdb410bc17028a04d5fe469e13663`, `7db7cd94ff83e0b18481806aa01b932ecc78ab8c`, `9d39b251945d472ba1ae5c421571141410bda56d`.
 - Existing regression tests remain grouped in `use_test.go`; no test file added. Source was re-read from main to confirm the fields, helper, and tile setup. No local Go compile/test run; do not mark the reported Pattern tests as passing.
 - The affine Filter/Mask/ClipPath parity issue remains unmodified pending the existing isolation test's per-effect logs. **Status:** implementation committed; runtime verification pending; SVG protocol coverage continues.
+
+
+## L2576 — Reassess Pattern sampling and request affine effect isolation evidence (2026-12-23)
+
+- Latest full-suite failure count reported by user is 2,144 (prior report: 2,146). Both Pattern pixel regressions and the affine Use parity regression remain present. Do not infer that the previous commits fixed them from the aggregate count change.
+- Re-read contextual paint dispatch, Pattern sampling, tile construction, nested Use paint-CTM propagation, and the existing regression/diagnostic test bodies. Confirmed that `contextualSVGPaint.colorAt` selects captured user-space or objectBoundingBox coordinates based on the wrapped paint server, and `sampleWithBounds` applies the inverse paint CTM followed by tile-period wrapping.
+- DEV-275's tile sample transform is present in main but not runtime-validated. No additional speculative matrix edit was made in this increment; the failure still crosses several independently composed coordinate frames.
+- Existing affine isolation test already emits per-variant/per-effect direct/use bounds and per-stage bounds when parity fails. The full-suite excerpt supplied so far omits these diagnostic lines. Focused commands: `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m` and `go test . -run '^(TestUseContextFillPatternResolvesHrefDerivedNestedPattern|TestNestedUseContextFillPatternComposesPatternAndUseTransforms)$' -count=1 -v -timeout 2m`.
+- No test assertions weakened, no test file added, and no new production code committed. No local Go execution available; CI ignored. **Status:** diagnosis remains open; next production change must be based on focused output.
