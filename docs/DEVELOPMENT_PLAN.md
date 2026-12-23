@@ -3976,3 +3976,15 @@ CI is fully ignored and is not a validation gate.
 - **Acceptance:** `go test . -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v`.
 - **Regression follow-up:** If the focused case passes, run `go test . -run '^TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath$' -count=1 -timeout=60s -v` to verify the related centered-slice overflow case, then `TestUseReferencedSVGYMaxSliceOverflowUnderTransformedAncestor`.
 - **CI:** Ignore all CI results; do not use CI status as a development gate.
+
+
+## DEV-335 — Exclude empty referenced-SVG viewport letterboxing from geometry bounds
+
+- **Trigger:** `TestUseReferencedSVGPreserveAspectRatioViewportMapping/meet_centers_content_in_viewport` returns bounds (5,7)-(9,9), but the mapped rectangle occupies only (6,7)-(8,9). The sibling slice-visible, slice-clipped, and none cases pass.
+- **Root cause:** `nodeGeometryBoundsForUseInstance` unconditionally unioned the referenced SVG's full viewport rectangle into descendant geometry bounds. For `xMidYMid meet`, the unused horizontal letterbox strips are not painted geometry and must not enlarge the reported bounds.
+- **Change:** Remove the unconditional referenced-viewport union. Keep bounds derived from the mapped descendants; existing nested viewport overflow clipping remains responsible for clipping when required.
+- **Implementation:** Updated `engine.go`; no new test file.
+- **Progress:** Diagnosis 100%; implementation committed when update succeeds; focused validation pending; overall 75%.
+- **Acceptance:** `go test . -run '^TestUseReferencedSVGPreserveAspectRatioViewportMapping$' -count=1 -timeout=60s -v`.
+- **Next:** If the full table passes, run the adjacent `TestUseReferencedSVGPreserveAspectRatioCascade` and continue the remaining viewport/use edge cases.
+- **CI:** Ignore all CI results; do not use CI status as a development gate.
