@@ -17674,3 +17674,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Regression test: `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` — pending focused execution. This is a candidate renderer fix, not yet counted as verified SVG protocol coverage.
 
 - Follow-up review ensures tileUnits is applied exactly once (already present for no-viewBox mappings; explicitly restored for viewBox mappings). Verification remains pending.
+
+
+## DEV-304 follow-up — PatternTransform repeat-period assertion（2026-12-23）
+
+- Corrected the Nested Use + Context PatternTransform regression's expected second stripe: `patternTransform="translate(1 0) scale(2 1)"` transforms the Pattern tile period as well as its content; after nested Use scale(1.5), the 4-unit period is 12 units. The second stripe is therefore sampled at x=16/17, not x=10/11.
+- Expanded the target rectangle to keep the second period within its geometry and removed x=3, a pixel whose center lies exactly on the first stripe boundary, from the strict transparent set.
+- Test-oracle correction only. Focused execution is pending; no Paint Servers or Use protocol clause is marked accepted and no coverage percentage changes.
