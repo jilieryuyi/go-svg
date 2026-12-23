@@ -743,7 +743,7 @@ func svgImageRenderingOptimizeSpeed(n *svgNode) bool {
 // drawSVGImage paints an SVG image element in local user coordinates. Sampling
 // follows the inherited image-rendering hint; the element transform is handled
 // by inverse mapping.
-func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget *temporarySurfaceBudget, fontSize, rootFontSize float64, customPropertyFallback []cssCustomPropertyScope) error {
+func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, clipValue string, budget *temporarySurfaceBudget, fontSize, rootFontSize float64, customPropertyFallback []cssCustomPropertyScope) error {
 	viewportWidth, viewportHeight := 0.0, 0.0
 	if budget != nil {
 		viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
@@ -872,23 +872,10 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	// transformed image-rendering rectangle.
 	clipToPositioningRect := svgImageOverflowClips(n)
 	useNearestNeighbor := svgImageRenderingOptimizeSpeed(n)
-	clipValue, clipSpecified := styleProperty(n, "clip")
-	if !clipSpecified {
-		clipValue = "auto"
-	}
-	if strings.EqualFold(strings.TrimSpace(clipValue), "inherit") {
-		if n.parent != nil {
-			clipValue = styleFor(n.parent, svgStyle{}).clip
-		} else {
-			clipValue = "auto"
-		}
-	}
-	if resolved, resolveErr := resolveCSSVariables(n, clipValue); resolveErr == nil {
-		clipValue = resolved
-	} else {
-		// Invalid-at-computed-value clip declarations use the initial value.
-		clipValue = "auto"
-	}
+	// clipValue is the element's already-computed CSS clip value. It is
+	// supplied by renderNodeContent so explicit inherit uses the actual
+	// computed parent style rather than reconstructing a parent from an empty
+	// style context (which loses presentation attributes and ancestor context).
 	imageClip, hasImageClip := svgImageSVG11ClipBounds(clipValue, x, y, w, h, fontSize)
 	for py:=y0; py<y1; py++ { for px:=x0; px<x1; px++ {
 		lx, ly, finite := inv.point(m, float64(px)+0.5, float64(py)+0.5)
