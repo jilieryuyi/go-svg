@@ -691,25 +691,33 @@ func parsePatternCoordinateStrict(raw, units string) (float64, bool) {
 }
 
 
-// parsePatternCoordinateInViewport resolves user-space percentages against
-// the active viewport's viewBox extent. The resulting percentage is a user
-// coordinate value; the viewBox minimum is applied by the viewport transform,
-// not added to the coordinate a second time.
+// parsePatternCoordinateInViewport resolves percentages in the coordinate
+// system selected by patternUnits. objectBoundingBox percentages are normalized
+// fractions of the referencing object's box; userSpaceOnUse percentages are
+// resolved against the active viewport's viewBox extent. The viewBox minimum
+// is applied by the viewport transform, not added to the coordinate again.
 func parsePatternCoordinateInViewport(raw, units string, extent float64) (float64, bool) {
 	raw = trimPatternXMLWhitespace(raw)
 	if strings.HasSuffix(raw, "%") {
-		if units != "userSpaceOnUse" || extent <= 0 || math.IsNaN(extent) || math.IsInf(extent, 0) {
-			return 0, false
-		}
 		fraction, ok := parsePatternCoordinateStrict(raw, "objectBoundingBox")
 		if !ok {
 			return 0, false
 		}
-		value := fraction * extent
-		if math.IsNaN(value) || math.IsInf(value, 0) {
+		switch units {
+		case "objectBoundingBox":
+			return fraction, true
+		case "userSpaceOnUse":
+			if extent <= 0 || math.IsNaN(extent) || math.IsInf(extent, 0) {
+				return 0, false
+			}
+			value := fraction * extent
+			if math.IsNaN(value) || math.IsInf(value, 0) {
+				return 0, false
+			}
+			return value, true
+		default:
 			return 0, false
 		}
-		return value, true
 	}
 	return parsePatternCoordinateStrict(raw, units)
 }
