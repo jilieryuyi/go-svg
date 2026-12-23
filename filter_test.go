@@ -13701,7 +13701,10 @@ func TestConvolveMatrixPreserveAlphaKeepsCenterAlphaWithBias(t *testing.T) {
 	convolveMatrixRGBA(dst, src, []float64{1}, 1, 1, 4, 0.25, 0, 0, "none", true)
 
 	got := dst.Pix[:4]
-	want := []uint8{74, 69, 66, 128}
+	// preserveAlpha convolves unassociated color values. The divisor applies
+	// to the kernel sum, bias contributes bias*centerAlpha, and the result is
+	// premultiplied again using the unchanged center alpha.
+	want := []uint8{26, 21, 19, 128}
 	for channel := range want {
 		if got[channel] != want[channel] {
 			t.Fatalf("preserveAlpha convolution channel %d = %d, want %d (all channels: %v)", channel, got[channel], want[channel], got)
