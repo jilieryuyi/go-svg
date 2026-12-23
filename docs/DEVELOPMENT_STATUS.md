@@ -2044,7 +2044,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 
 - User-confirmed PASS: `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`.
 - This validates the DEV-294 device-space parity fixture correction for the direct-host vs Use-host comparison. It does not establish complete Filter/Mask/ClipPath affine conformance or close the isolated effect-stage diagnostic.
-- Next focused test: `TestNonCommutingAffineUseIsolatesNestedSVGEffects`. No Go execution in this session; no protocol coverage percentage change; CI ignored.
+- User-confirmed PASS: `TestNonCommutingAffineUseIsolatesNestedSVGEffects`; all baseline, use_without_inner_viewport, group_with_equivalent_child_viewport, direct_with_matching_inner_viewport effect subtests passed (Filter, Mask, ClipPath and combinations).
+- The logged direct/use bounds differ by the fixture's 14-pixel instance translation; the test's comparison assertions passed.
+- Both focused Affine Use diagnostics are now complete. This does not accept all transform/effect clauses or increase protocol coverage. CI ignored.
+- Continue through the user's supplied Background/Filter/Nested SVG regression list in order, one test per run. Next: `TestBackgroundCapturePublishesShearedPatternInNestedViewBox`.
 
 
 ### DEV-307：Rotated Pattern nested viewBox 背景测试 fixture 校正（2026-12-23）
