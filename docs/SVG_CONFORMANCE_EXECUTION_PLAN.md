@@ -2549,3 +2549,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run TestDrawSVGImageFractionalObjectBoundsClipPathWithNestedTransforms locally.
 - [ ] Run adjacent objectBoundingBox image clip and nested-transform clip regressions.
 - Status: geometric sample classification 100%; assertion correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. No production code change. CI ignored.
+
+
+## DEV-454 — Fractional translated/scaled clip top-edge sample (2026-12-23)
+
+- [x] Derive the userSpaceOnUse clip after group transform translate(0.375,0.25) scale(1.5,1): x=[2.25,6), y=[1.5,3).
+- [x] Identify pixel [4,1] as a half-covered top-edge pixel (row [1,2) intersects clip y from 1.5 to 2), not a fully excluded pixel.
+- [x] Move [4,1] from the transparent sample set to a partial-coverage assertion; preserve the full interior and fully excluded checks.
+- [ ] Run TestDrawSVGImageFractionalTranslationAndScalePreserveClipCoverage locally.
+- [ ] Run adjacent fractional transformed clip edge and nested viewport intersection regressions.
+- Status: coordinate/coverage diagnosis 100%; assertion correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. No production renderer change. CI ignored.
