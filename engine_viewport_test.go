@@ -2208,18 +2208,18 @@ func TestGeometryCascadeLayerOrderingAcrossStyleElements(t *testing.T) {
 func TestGeometryCascadeLayerMalformedNamesAndRecovery(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
-			@layer later { rect#invalidList { x: 20 } }
+			@layer later { rect#invalidList { x: 20px } }
 			@layer first,,later;
-			@layer first { rect#invalidList { x: 10 } }
+			@layer first { rect#invalidList { x: 10px } }
 			@layer parent {
 				@layer second, first;
-				@layer first { rect#nestedOrder { x: 10 } }
-				@layer second { rect#nestedOrder { x: 20 } }
+				@layer first { rect#nestedOrder { x: 10px } }
+				@layer second { rect#nestedOrder { x: 20px } }
 			}
-			@layer malformed name { rect#malformedBlock { x: 99 } }
-			@layer recovered { rect#malformedBlock { x: 44 } }
-			@layer valid..empty { rect#invalidName { x: 99 } }
-			@layer afterInvalidName { rect#invalidName { x: 55 } }
+			@layer malformed name { rect#malformedBlock { x: 99px } }
+			@layer recovered { rect#malformedBlock { x: 44px } }
+			@layer valid..empty { rect#invalidName { x: 99px } }
+			@layer afterInvalidName { rect#invalidName { x: 55px } }
 		</style>
 		<rect id="invalidList" x="1"/>
 		<rect id="nestedOrder" x="2"/>
@@ -2240,10 +2240,10 @@ func TestGeometryCascadeLayerMalformedNamesAndRecovery(t *testing.T) {
 		return found
 	}
 	for _, tc := range []struct{ id, want string }{
-		{"invalidList", "10"},
-		{"nestedOrder", "10"},
-		{"malformedBlock", "44"},
-		{"invalidName", "55"},
+		{"invalidList", "10px"},
+		{"nestedOrder", "10px"},
+		{"malformedBlock", "44px"},
+		{"invalidName", "55px"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			node := findByID(tc.id)
