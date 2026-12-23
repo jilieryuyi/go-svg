@@ -2097,3 +2097,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Updated the ordinary `<use>` instance path to reject known non-graphics resource/metadata roots before constructing a shadow instance: defs, title/desc/metadata/style, gradients, Pattern, clipPath, mask, filter, marker, and stop. Missing references remain no-ops; graphics targets retain the existing path.
 - Commit: `1c47db5c81c0fee1bacc4ea6aad3adba923dc58a`. This is a targeted guard based on the failing wrong-type reference sequence; the pixel regression is not yet verified by a test run.
 - Next: request the single focused test. CI ignored completely.
+
+
+## DEV-312 implementation update — nested SVG filter compile regression (2026-12-23)
+- User reported build failure while targeting `TestSVGFilterOffsetMovesSourceGraphic`: duplicate `groupStyle` short declaration and redeclared `transformErr` in `filter.go`.
+- Fixed by reusing the existing `groupStyle` and `transformErr` variables; the viewport transform error path remains checked.
+- Commit: `76fd3a35c0fe2632903cd6ed84b3e9281d806909`. Awaiting the user's focused test result. CI ignored completely.
