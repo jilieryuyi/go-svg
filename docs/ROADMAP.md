@@ -4700,3 +4700,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 测试组织：复用 `engine_viewport_test.go` 中既有 `TestClipPathImportantLayerOrderingAndInlinePriority`，未新增测试文件。
 - 验证状态：当前执行环境未运行 Go 测试；目标用例及普通/重要声明相邻回归均待执行，不能标记通过。按项目约定忽略 CI 结果。
 - 后续验收：运行该目标测试的三个子用例；补充或复测 normal inline 对 stylesheet normal、inline important 对 stylesheet normal、stylesheet important 对 inline normal、命名层 important 对 inline important、unlayered important 对 inline important 的优先级矩阵，确认 `revert` / `revert-layer` 回退路径没有被绕过。
+
+### 2026-12-23（续）：修正变换裁剪回归中循环检测断言的颜色范围
+
+- 失败用例：`TestClipPathMatrixSkewAndCenteredRotationTransforms` 在循环裁剪检查阶段报告 `(2,1)` 出现黄色像素，误判为循环 ClipPath 泄漏。
+- 根因：该测试在 `x=[0,8)` 区域扫描时，仅用 `got.R > 40` 判断循环目标红色是否绘制。但同一测试随后独立绘制的 `matrixClip` 黄色目标也覆盖该区域；黄色像素 `(255,255,0,255)` 满足宽泛的红通道条件，实际并非循环目标绘制。前面的 matrix、skewX、skewY、centered rotation 四个子用例均已通过。
+- 修正：将断言收窄为检测具有红色特征且非透明的像素（R>40、G<40、B<40、A>0），排除黄色及其他独立变换目标的合法绘制；循环目标本身仍为红色，因此检测目标不变。
+- 测试提交：`9a95b35f9f81e28914a657c8a079165f326db286`，直接提交 main；复用 `clip_test.go`，未新增测试文件，也未修改渲染器。
+- 验证状态：当前环境未执行 Go 测试；目标测试需重跑确认，不能标记通过。按项目约定忽略 CI 结果。
+- 后续验收：运行目标测试，确认红色循环目标不绘制，同时黄色 matrixClip 及其他独立变换 ClipPath 正常显示；再回归纯循环 ClipPath、双资源循环和非循环变换资源。
