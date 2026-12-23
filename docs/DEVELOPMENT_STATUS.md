@@ -2472,3 +2472,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 生产代码提交：`eac6b6c6162d457ef38befffbc0aa4b94df03287`。
 - 定向验收：`go test -run '^TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds$' -count=1 -timeout=60s -v .`。未在此环境执行 Go 测试，等待用户反馈。
 - CI 完全忽略。
+
+## DEV-352 — Log-domain 半径修正后的主轴弧端点切线
+
+- 修复 `TestArcMarkerTangentsAfterLogDomainRadiusCorrection`：log/exp 半径修正的舍入误差叠加次轴弦分量归一化下溢，使精确主轴直径弧未命中原严格相等分支。
+- 在次轴归一化弦分量为零且主轴半径差异处于 128 ULP 内时，使用主轴直径的解析切线；保留 sweep 方向规则。
+- 生产代码提交：`399fe332fb447c804f92e476236fd4b40f50b458`；ULP 容差修正：`cc782b40eb215d84cdd9ce6b61a990267fad1ab1`。
+- 定向验收：`go test -run '^TestArcMarkerTangentsAfterLogDomainRadiusCorrection$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，等待用户反馈。
+- CI 完全忽略。
