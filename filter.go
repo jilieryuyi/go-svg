@@ -1050,7 +1050,7 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 			if clip != nil && !clip(float64(x)+0.5, float64(y)+0.5) {
 				continue
 			}
-			if replaceBackdrop {
+			if replaceBackdrop && opacity >= 1 {
 				di := dst.PixOffset(x, y)
 				dst.Pix[di], dst.Pix[di+1], dst.Pix[di+2], dst.Pix[di+3] = 0, 0, 0, 0
 			}
