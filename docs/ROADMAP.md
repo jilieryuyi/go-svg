@@ -1,3 +1,11 @@
+## L2548 — Isolate affine nested-SVG effect parity (2026-12-23)
+
+- Latest full-suite report now names `TestUseContextFillPatternResolvesHrefDerivedNestedPattern`, `TestNestedUseContextFillPatternComposesPatternAndUseTransforms`, and `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` (2,144 failures overall). This changes the leading failure set: href-derived nested Pattern and nested-use transform composition now require priority, not only the earlier viewport fixture.
+- Added `TestNonCommutingAffineUseIsolatesNestedSVGEffects` in `use_test.go` (commit `109c054f2753a9dcd6ced88e48e9e7b1e1352565`). It retains the same direct SVG/Symbol-use affine fixture and pixel parity assertions while testing Filter, Mask, ClipPath, all pairwise combinations, and the combined case independently. This is diagnostic coverage; its result is pending execution.
+- Source review confirms `resolvePatternDefinition` correctly copies missing template attributes and inherited children, while `buildPatternTile` pre-rasterizes matching coordinate-unit modes and defers mixed modes to `contextualTile`. The href-derived failure therefore needs a runtime comparison of the resolved tile and sampled coordinates; no speculative production change is made.
+- `contextualSVGPaint` passes the stored `userSpaceTransform` into Pattern sampling. The nested-use failure must be narrowed by checking the actual CTM at the nested use host and the matrix passed to `sampleWithBounds`; current source inspection does not prove whether the transform is omitted, duplicated, or ordered incorrectly.
+- **Status:** three reported failures remain in progress/unverified. Focused tests and the new effect-isolation matrix must run before changing Filter/Mask/ClipPath production paths. Local Go execution unavailable; CI ignored.
+
 ## L2547 — Reopen unresolved Symbol effects and context Pattern failures (2026-12-23)
 
 - **New report:** the user's full-suite run still reports the same three representative failures (2,144 total): TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects, TestNonCommutingAffineUseMatchesDirectNestedSVGEffects, and TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport. Treat the earlier overflow="visible" fixture adjustment and context-user-transform assignment as unverified hypotheses, not completed fixes.
