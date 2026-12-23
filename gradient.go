@@ -119,60 +119,22 @@ func gradientColorFromRGBA(rgba [4]float64) color.NRGBA64 {
 // 8-bit channel value when callers convert the 16-bit unassociated sample
 // through color.NRGBAModel. That conversion passes through premultiplied
 // 16-bit RGBA and can otherwise truncate an exact half-channel by one.
+// gradientInterpolatedColorFromRGBA preserves independently rounded 8-bit
+// channels at the half-alpha boundary. Converting an NRGBA64 sample through
+// the generic premultiplied RGBA path can round a mathematically exact 0.5
+// channel down to 127 even though its unassociated 8-bit value is 128. Return
+// NRGBA directly for this boundary so color.NRGBAModel conversion is exact;
+// retain 16-bit precision for all other alpha values.
 func gradientInterpolatedColorFromRGBA(rgba [4]float64) color.Color {
 	result := gradientColorFromRGBA(rgba)
-	// color.NRGBAModel converts NRGBA64 through Color.RGBA, which necessarily
-	// discards unassociated RGB when alpha is zero. Return the 8-bit NRGBA
-	// concrete type in that case: its model conversion is an identity and
-	// preserves the SVG gradient's independently interpolated hidden RGB.
 	if result.A == 0 {
 		channel := func(value uint16) uint8 { return uint8(math.Round(float64(value) / 257)) }
 		return color.NRGBA{R: channel(result.R), G: channel(result.G), B: channel(result.B)}
 	}
-	// Keep all other alpha values fully unadjusted: callers may inspect
-	// their exact 16-bit samples, including quarter-alpha interpolation.
-	if result.A != 32768 { return result }
-	alpha := result.A
-	for channel := 0; channel < 3; channel++ {
-		// Derive the 8-bit target from the already-rounded 16-bit sample.
-		// Computing it from the source float can turn an exact mathematical
-		// midpoint (for example 0.5) into 127 when interpolation accumulated
-		// a tiny negative floating-point error.
-		sample := [3]uint16{result.R, result.G, result.B}[channel]
-		want := uint8(math.Round(float64(sample) * 255 / 65535))
-		converted := color.NRGBAModel.Convert(result).(color.NRGBA)
-		got := [3]uint8{converted.R, converted.G, converted.B}[channel]
-		if got == want { continue }
-		// Search the 16-bit bucket that maps to the independently rounded
-		// 8-bit channel. The first expanded value (want*257) can still land
-		// one unit below the bucket after premultiply/unpremultiply truncation.
-		lower := uint32(want) * 257
-		upper := min(lower+256, 65535)
-		for candidate := lower; candidate <= upper; candidate++ {
-			probe := result
-			switch channel {
-			case 0:
-				probe.R = uint16(candidate)
-			case 1:
-				probe.G = uint16(candidate)
-			case 2:
-				probe.B = uint16(candidate)
-			}
-			probe.A = alpha
-			converted = color.NRGBAModel.Convert(probe).(color.NRGBA)
-			probeValue := [3]uint8{converted.R, converted.G, converted.B}[channel]
-			if probeValue != want {
-				continue
-			}
-			switch channel {
-			case 0:
-				result.R = uint16(candidate)
-			case 1:
-				result.G = uint16(candidate)
-			case 2:
-				result.B = uint16(candidate)
-			}
-			break
+	if result.A == 32768 {
+		channel := func(value uint16) uint8 { return uint8(math.Round(float64(value) / 257)) }
+		return color.NRGBA{
+			R: channel(result.R), G: channel(result.G), B: channel(result.B), A: 128,
 		}
 	}
 	return result
