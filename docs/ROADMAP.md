@@ -1,3 +1,13 @@
+## L2562 — Audit CSS namespace at-rule comment boundaries (2026-12-23)
+
+- **Scope:** close the reported `TestCSSAtRuleCommentPreludes` namespace regression without broadening the parser or adding another test file.
+- **Source audit:** `stripCSSComments` preserves token-separating whitespace when comments occur between the `@namespace` at-keyword, optional prefix, and URI token, while still concatenating comments inside ordinary identifiers. `parseCSSNamespacePreludeWithinBudget` then reads the prefix and URI as separate tokens and recovers past malformed namespace declarations.
+- **Regression inventory:** the existing `TestCSSAtRuleCommentPreludes` group in `engine_viewport_test.go` covers prefixed/default namespace declarations, mixed-case at-keywords, invalid identifier continuations, malformed declaration recovery, layer-name comma boundaries, and comments inside identifiers. Keep these cases together in that file.
+- **Implementation status:** source path and grouped regressions are present on `main`; no new production change is justified by this source review. The previously reported namespace failure is **not marked fixed/verified** until the focused test is executed locally.
+- **Next:** run `go test -run '^TestCSSAtRuleCommentPreludes$' -count=1 -timeout=60s -v .`; if it fails, capture the first failing subtest and fix only that token-boundary path. Then run the adjacent CSS at-rule / namespace tests.
+- **Validation:** not executed in this session; GitHub Actions/CI results are ignored as requested. Do not count source inspection as a test pass.
+- **Plan progress:** source audit 100%; runtime verification 0%; acceptance 0%.
+
 ## L2561 — Fix inline custom-property revert-layer rollback (2026-12-23)
 
 - **Failure:** `TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer` resolved `#345678` from an unlayered stylesheet rule instead of `#234567` from the last named layer.
