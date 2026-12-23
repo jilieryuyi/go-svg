@@ -1355,3 +1355,13 @@
 - [ ] 回归 YMin/YMid/YMax 和横向对齐、slice/meet 组合。
 - 状态：初步静态路径检查完成；根因未确认；无代码修正；测试执行 0%。当前环境无法运行 Go 测试，CI 状态不作为开发阻塞条件。
 - 下一步：进一步核对图片尺寸解析与 raster viewport 的映射，必要时增加针对偏移计算的局部单元测试，再决定生产修复。
+
+
+### DEV-467 根因定位与修复（2026-12-23）
+
+- 根因：SVG 2 的 `image` 元素 width/height 属于 CSS geometry properties，`svgGeometryProperty` 因此进入 `styleProperty` 级联路径；但 `styleProperty` 顶层 SVG 1.1 presentation-attribute 白名单门禁没有为 SVG 2 geometry CSS properties 开放例外，导致直接测试节点上的 width/height 属性值无法进入计算。图片遂回退到 2×2 intrinsic size，YMid/YMax 偏移自然退化为 0。
+- 修复：在 `styleProperty` 的 SVG 1.1 属性适用性门禁中，增加 `isSVGGeometryLengthProperty(key) && svgGeometryCSSPropertyApplies(n, key)` 例外；只放行适用于当前 SVG 节点的 geometry CSS properties，不扩大普通 presentation attributes 的白名单。
+- [x] 修复 SVG 2 geometry CSS properties 的 computed style 解析入口。
+- [x] 保持改动位于现有 `engine.go`，不增加测试文件。
+- [ ] 运行垂直对齐、水平对齐、none/stretch、slice/meet 与完整测试套件回归。
+- 状态：生产代码修复已提交；测试尚未执行，当前环境无法运行 Go 测试，不能标记测试通过。
