@@ -23,7 +23,7 @@
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 61% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 62% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -2498,3 +2498,16 @@
 - **源码提交：** `fd54dbf9dae1e354ff860356f745f7762f5d8b01`（恢复独立通道插值）及 `1f59fbe18f5b5ff9d531452c98d8dfc7e775d4da`、`9880d46004bca254959847b517e921ecd3dbd0c2`、`713bc5ab689ca957396702ce6ab7c4083c002b58`（舍入修正与边界收敛）。
 - **验证状态：** 当前编辑环境未运行 Go 测试；runtime verification 0%，验收待定。CI 忽略。
 - **回归：** `TestGradientTransparentKeywordIsTransparentBlack`、`TestGradientTransparentStopInterpolatesColorAndOpacitySeparately`、`TestGradientStopOpacityPrecisionSurvivesUntilSampling`、`TestGradientLinearRGBInterpolationReturnsHighPrecisionColor`。
+
+
+### DEV-558：透明 Gradient Stop 的独立颜色插值与颜色空间（2026-12-24）
+
+- **失败用例：** `TestGradientTransparentStopInterpolatesColorAndOpacitySeparately`。sRGB 中点为 `(127,127,0,128)`，预期 `(128,128,0,128)`；linearRGB 也错误得到相同 sRGB 结果，预期 `(188,188,0,128)`。
+- **根因一（颜色空间）：** `computedSVGColorInterpolation` 只在通用 presentation-attribute applicability 检查通过时读取 XML 属性。Gradient 元素的 `color-interpolation` 属性未通过该通用判断，导致显式 `linearRGB` 被忽略，最终按 sRGB 插值。
+- **根因二（舍入）：** 插值浮点值理论上为 0.5，但浮点运算可能略低于 0.5；旧逻辑直接对源浮点值进行 8-bit round，可能得到 127。16-bit 样本已经正确舍入为 32768，应以该量化样本推导 8-bit 目标。
+- **修复：** 对 `linearGradient` / `radialGradient` 显式读取 `color-interpolation` presentation attribute；保留既有 sRGB 与 linearRGB 插值路径。半透明样本的 8-bit 目标改为从 16-bit RGB 样本计算，避免精确中点因浮点误差向下舍入。
+- **测试组织：** 复用现有 `gradient_test.go` 的透明 Stop 独立插值用例，不新增测试文件。
+- **代码提交：** `cc361b018bb5aa8f7a4d0fb9e1b646cf56b328d9`，直接提交 `main`。
+- **实现状态：** 根因分析 100%；代码修改 100%；Go 目标测试执行 0%；验收待定。当前 GitHub 编辑环境未运行 Go 测试，不将用例标记为通过。
+- **回归：** `TestGradientTransparentStopInterpolatesColorAndOpacitySeparately`、`TestGradientTransparentKeywordIsTransparentBlack`、`TestGradientZeroAlphaStopsRetainInterpolatedRGB`、`TestGradientLinearRGBInterpolationReturnsHighPrecisionColor`。
+- **CI：** 按项目约定忽略 CI 结果。
