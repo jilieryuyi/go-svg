@@ -17613,3 +17613,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Current main source (`use_test.go` SHA `9febe2b44df6bebdff6ba7d14609926c13094b34`) includes the corrected disjoint fixture from `730da2a41f76a465804646f5f0713414097c4eaa`: width 6 at x=0 and width 4 at x=12, both stroke-width 2; asserted gap x=8..9 lies outside the stroke extents.
 - The reported opaque pixels at x=8..9 are consistent with the old overlapping width-8/x=10 fixture, suggesting the test ran on a stale checkout. Verify checkout SHA before attributing this to a renderer defect. No protocol coverage credit until current-main focused test is executed and passes.
 - Nested Use + PatternTransform and NonCommutingAffine Filter/Mask/ClipPath remain unresolved. Need isolated affine stage logs. CI ignored; no Go test execution in this environment.
+
+
+## DEV-295 — 2026-12-23: Coverage accounting checkpoint
+
+- Reconciled the current main development records. DEV-289 objectBoundingBox contextual Pattern and DEV-294 Affine parity fixture changes still lack executed local Go regression evidence; nested Use Pattern phase and Affine effect parity remain open.
+- No SVG protocol clause is newly accepted in this increment. Static repository review and planning updates do not constitute conformance evidence; coverage totals/statuses are intentionally unchanged.
+- GitHub Actions/CI results are ignored. The next coverage update requires current-main local execution of the focused regressions and then clause-specific implementation/positive-negative tests.
