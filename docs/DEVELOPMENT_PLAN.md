@@ -5057,3 +5057,15 @@ CI is fully ignored and is not a validation gate.
 - Static review completed. Local Go test execution is unavailable in this session; the supplied failing test is not marked passed. CI outcomes remain ignored.
 - **Progress:** failure analysis 100%; fix authored 100%; static review 100%; local focused test execution 0%; inline/style-sheet inherit cross-check 0%; increment overall 70%.
 - **Next:** execute `TestDrawSVGImageSliceOverflowInheritance`; extend focused coverage for inherited `overflow:inherit` supplied by CSS declarations (not only the presentation attribute), and verify nested SVG viewport clipping remains independent from image overflow.
+
+
+## DEV-472 — Resolve image overflow declarations before UA fallback (2026-12-24)
+
+- Failure reported: `TestDrawSVGImageSliceOverflowVisibility` showed transparent overflow pixels for explicit `visible`, `auto`, inline visible, stylesheet visible, important cascade override, `initial`, `unset`, custom-property visible, and invalid/unresolved values whose computed fallback is initial auto. Explicit hidden/scroll/clip and default clipping cases passed.
+- Root cause addressed: the image overflow clipping helper treated an unspecified result from the generic computed-property lookup as an unconditional UA `hidden` default. That fallback path did not recover the image's own author declarations/presentation hint in cases where the generic lookup did not surface a usable computed value.
+- Fix: before applying the image UA default, explicitly recover the winning stylesheet and inline overflow declarations, compare normal/important priority, and then fall back to the XML presentation hint. The existing computed-property result remains authoritative when specified. The existing explicit `overflow="inherit"` parent-resolution path remains first.
+- Existing `TestDrawSVGImageSliceOverflowVisibility` already covers all reported cases; no additional test file or duplicate cases were added.
+- Implementation commit on `main`: `05428acf5ef476baa01a99d35156a061d40987b6`.
+- Static diff review pending final commit verification. Local Go test execution is unavailable in this session; no test is marked passed. CI outcomes remain ignored.
+- **Progress:** failure analysis 100%; implementation 100%; static review 80%; local focused test execution 0%; increment overall 65%.
+- **Next:** verify this resolver against the full visibility matrix, especially `revert`/`revert-layer`, custom properties, and inline-important versus stylesheet-important precedence; ensure invalid computed values resolve to initial auto rather than the UA default.
