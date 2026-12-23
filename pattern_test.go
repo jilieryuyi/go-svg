@@ -9710,6 +9710,9 @@ func TestContextualPatternMaskAndObjectBoundingBoxClipCompose(t *testing.T) {
 // Consolidated from pattern_effect_retry_test.go
 func TestContextualPatternCacheRetriesAfterNestedFilterValidationError(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
+	contentStyle, _ := patternContentBaseStyle(&svgNode{
+		name: "pattern", attrs: map[string]string{},
+	}, svgStyle{})
 	filter := &svgNode{
 		name: "filter",
 		children: []*svgNode{{
@@ -9732,6 +9735,8 @@ func TestContextualPatternCacheRetriesAfterNestedFilterValidationError(t *testin
 		scaleY:       1,
 		units:        "userSpaceOnUse",
 		contentUnits: "objectBoundingBox",
+		transform:    identity(),
+		contentStyle: contentStyle,
 		contextual:   true,
 		definitionID: "pattern-with-filter",
 		content:      []*svgNode{child},
