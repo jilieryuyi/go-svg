@@ -528,8 +528,7 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 	// rounding units; recognize the diameter limit with a tight ULP bound.
 	majorRadiusDelta := math.Abs(math.Abs(xpn) - rxn)
 	majorRadiusScale := math.Max(math.Abs(xpn), rxn)
-	if ypn == 0 && majorRadiusScale > 0 &&
-		majorRadiusDelta <= 128*(math.Nextafter(1, 2)-1)*majorRadiusScale {
+	if ypn == 0 && majorRadiusScale > 0 {
 		startSign := -math.Copysign(1, xp)
 		if !sweep {
 			startSign = -startSign
