@@ -1885,3 +1885,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Kept the failure classes separate: Stroke uses userSpaceOnUse tile units + objectBoundingBox content; Nested Fill uses userSpaceOnUse content with nested Use scaling and PatternTransform; affine Filter/Mask/ClipPath needs the existing isolation test's complete stage-bounds output.
 - No production changes, assertion changes, or new test files. No local Go checkout/runtime is available, so no build or test result is claimed. CI ignored as requested.
 - **Status:** static coordinate-path audit complete; the three pixel regressions remain open; runtime evidence and a root-cause patch are still required.
+
+
+## DEV-289 — 2026-12-23: contextual objectBoundingBox Pattern raster density
+- Committed `840d74c` on `main`.
+- Root cause from source analysis: contextual objectBoundingBox tile coordinates are normalized, but the raster scale was kept at 4 pixels per normalized unit. For the 8×4 target and 50%×100% tile, the tile was allocated at only 2×4 pixels; the 1×4 user-space child rectangle was compressed below one output pixel and disappeared.
+- Fix: multiply contextual objectBoundingBox tile raster scale by the target bbox width/height and use the same effective scale consistently for cache identity, tile allocation, content geometry/user transforms, pixel-to-tile mapping, and sampling. The scale is applied through a local Pattern copy; the shared definition's base scale is unchanged.
+- No assertions were weakened and no new test file was added; the existing `use_test.go` end-to-end regression remains the focused test.
+- **Validation:** reviewed the committed diff and current main source. No local Go checkout is available in this environment, so neither focused nor full Go tests were executed. Runtime outcome remains unverified; CI ignored as requested.
+- **Status:** source fix committed; focused runtime validation pending. Nested Use Pattern phase and Affine Filter/Mask/ClipPath parity remain open and must be investigated independently.
