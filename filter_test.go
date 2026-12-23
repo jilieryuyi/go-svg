@@ -63964,7 +63964,7 @@ func TestConvolveMatrixWithUnitLengthUsesAnisotropicAxisSteps(t *testing.T) {
 		}
 		convolveMatrixRGBAWithUnitLength(dst, src, []float64{1, 0, 0}, 1, 3,
 			1, 0, 0, 1, "duplicate", false,
-			matrix{a: 1, b: 0}, matrix{a: 0, b: 2})
+			matrix{a: 1, b: 0}, matrix{c: 0, d: 2})
 		if got := dst.RGBAAt(4, -2).R; got != 40 {
 			t.Fatalf("vertical anisotropic sample = %d, want 40 (two raster pixels down)", got)
 		}
