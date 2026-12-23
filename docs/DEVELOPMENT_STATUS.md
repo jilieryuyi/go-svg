@@ -2169,3 +2169,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Source commit:** `d9c7c1096333262f0d4292711b29ee2d7f640749`.
 - **Status:** Focused test pending user confirmation.
 - **CI:** Ignored completely.
+
+## DEV-321 — Three-level feImage failure fixture correction
+- **Failure:** `TestThreeLevelFeImageOuterStageFailureRestoresCompletedNestedScopesForRetry` did not reach the expected temporary-pixel allocation failure.
+- **Cause:** The outer Filter's final `feFlood` was independent of prior results, so dependency analysis pruned the preceding `feImage` and its nested scopes.
+- **Fix:** Use a final `feBlend` with default inputs so it consumes the previous `feImage` result. This makes the three-level chain reachable and restores the intended allocation-failure scenario without changing renderer behavior.
+- **Source commit:** `512efbef01861e8df6ec144dce8f71c4059c19f7`.
+- **Status:** Focused test pending user confirmation.
+- **CI:** Ignored completely.
