@@ -4676,3 +4676,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 用户本地同步 `main` 后重新运行原始测试；若仍失败，需提供 `git rev-parse HEAD` 与本地 `appendCSSLayerPath` 实现，避免在已修复的远程代码上重复修改。
 - 验收：`git pull --ff-only origin main`；`go test -run '^TestCSSNestedLayerParentAndChildCascadeOrder$' -count=1 -timeout=60s -v .`；随后执行 nested/repeated/dotted/escaped layer 测试组。
 - 当前判断：远程 `main` 不需要新的生产代码修改；用户输出与远程源码状态不一致，优先排查本地工作区未同步。Go 测试未在本环境运行。CI 忽略。
+
+
+#### DEV-374 Nested :is() quoted attribute selector with comma（2026-12-23）
+
+- [x] 核对 `TestCSSNestedSelectorListsPreserveEscapedAndQuotedDelimiters`：同一测试中 `rect:is(.escaped\\,name, #never)` 的 fill 与 `rect:not(:is(...))` 的 opacity 未报告失败；唯一失败是 `rect:is([data-label="comma,value"], .fallback)` 的 stroke。
+- [x] 静态审查 `splitCSSSelectorListWithinBudget`、`parseCSSPseudoAtWithinBudget`、`cssAttributeSelectorEndWithinBudget`、`parseCSSAttributeFlagsWithinBudget` 与 `matchCSSAttributeWithinBudget`。各扫描器均有引号/转义处理；尚未从远程源码静态检查中证明某一处是根因，禁止凭猜测改动 matcher 或放宽选择器校验。
+- [ ] 对目标节点分别验证原子选择器 `rect[data-label="comma,value"]`、嵌套单成员 `rect:is([data-label="comma,value"])`、双成员 `rect:is([data-label="comma,value"], .fallback)` 的 specificity 与 match 结果，确定失败发生于属性匹配还是伪类/列表组合。
+- [ ] 检查本地工作区是否与远程 `main` 同步；本环境无法执行 Go 测试，尚无可复现的运行时 trace。
+- 验收：`go test -run '^TestCSSNestedSelectorListsPreserveEscapedAndQuotedDelimiters$' -count=1 -timeout=60s -v .`；补充同模块属性选择器与逻辑伪类回归测试，仍集中在 `color_test.go`。
+- 当前状态：根因待运行时隔离；未修改生产代码、未修改测试期望。Go 测试未运行；CI 忽略。
