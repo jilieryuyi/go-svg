@@ -8401,11 +8401,17 @@ func TestDrawSVGImageAlignmentGridNestedClipIntersectionMatchesSingleClip(t *tes
 			t.Errorf("nested clip intersection sample %v = %#v (cell %d), want center cell 4", point, got, cell)
 		}
 	}
-	for _, point := range [][2]int{{3, 3}, {8, 4}, {5, 1}, {5, 6}, {5, 7}} {
+	for _, point := range [][2]int{{3, 3}, {8, 1}, {5, 1}, {5, 6}, {5, 7}} {
 		got := color.NRGBAModel.Convert(nestedRendered.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("nested clip intersection exterior %v = %#v, want transparent", point, got)
 		}
+	}
+	// The transformed objectBoundingBox clip ends at x=8.5, so pixel
+	// (8,4) straddles the clip edge and must retain partial antialias coverage.
+	boundary := color.NRGBAModel.Convert(nestedRendered.At(8, 4)).(color.NRGBA)
+	if boundary.A == 0 || boundary.A == 255 {
+		t.Errorf("nested clip intersection boundary = %#v, want partial alpha coverage", boundary)
 	}
 	for _, point := range [][2]int{{9, 2}, {10, 3}} {
 		got := color.NRGBAModel.Convert(nestedRendered.At(point[0], point[1])).(color.NRGBA)
