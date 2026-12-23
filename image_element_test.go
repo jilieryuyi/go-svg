@@ -8104,7 +8104,7 @@ func TestDrawSVGImageAlignmentGridPreservesIndependentAxes(t *testing.T) {
 						sampleX = []int{3}
 						sampleY = []int{4, 5}
 						expected = map[string][]int{
-							"YMin": {2, 2},
+							"YMin": {2},
 							"YMid": {1, 2},
 							"YMax": {0, 1},
 						}
@@ -8131,6 +8131,18 @@ func TestDrawSVGImageAlignmentGridPreservesIndependentAxes(t *testing.T) {
 								t.Fatalf("Render(alignment grid %s %s %s): %v", axis, align, mode, err)
 							}
 							active, invariant := make([]int, 0), make([]int, 0)
+							currentSampleY := sampleY
+							if axis == "y" {
+								switch align[4:] {
+								case "YMin":
+									// Only row 4 is fully inside the YMin-aligned
+									// content viewport, which ends at device y=5.
+									currentSampleY = []int{4}
+								case "YMax":
+									// Sample the two distinct visible source rows.
+									currentSampleY = []int{3, 4}
+								}
+							}
 							if axis == "x" {
 								for _, x := range sampleX {
 									cell := classifyAlignmentGridCell(color.NRGBAModel.Convert(img.At(x, sampleY[0])).(color.NRGBA))
@@ -8144,7 +8156,7 @@ func TestDrawSVGImageAlignmentGridPreservesIndependentAxes(t *testing.T) {
 									t.Errorf("%s %s horizontal grid columns = %v, want %v", mode, align, active, want)
 								}
 							} else {
-								for _, y := range sampleY {
+								for _, y := range currentSampleY {
 									cell := classifyAlignmentGridCell(color.NRGBAModel.Convert(img.At(sampleX[0], y)).(color.NRGBA))
 									if cell < 0 {
 										t.Fatalf("sample at (%d,%d) classified as %d; want a solid grid cell", sampleX[0], y, cell)
