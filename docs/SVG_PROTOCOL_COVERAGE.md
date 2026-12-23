@@ -17588,3 +17588,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - DEV-210/212 implementation attempts are not verified fixes for the nested Pattern regression. Keep this area open; do not count these commits as completed SVG protocol coverage.
 - No additional transform arithmetic was changed in this increment because the supplied output does not isolate the failing mapping/stage. Existing tests already include the necessary regression and effect-isolation coverage; keep tests in `use_test.go` rather than creating more files.
 - Validation pending. The editing environment did not execute Go tests. CI ignored; coverage credit withheld.
+
+## DEV-214 — Contextual stroke Pattern fixture pixel-center alignment
+
+- Adjusted the existing `use_test.go` fixture for `TestUseContextStrokePatternTransformUsesPatternCoordinateFrame`: the horizontal 1-unit stroke center moves from y=1 to y=1.5, aligning the expected opaque sample row y=1 with the pixel center. The prior y=1 center produced 50% coverage at that row, matching the reported alpha 128; assertions are unchanged.
+- Commit: `0b57ea68d48481bf61f6a38705e1ef6a3cafb1e6`. No new test file and no production code change.
+- Runtime validation pending. Nested Use + PatternTransform and affine Filter/Mask/ClipPath parity remain open. This test fixture adjustment does not earn SVG protocol coverage credit until verified.
