@@ -6612,7 +6612,15 @@ func TestContextualPatternBudgetExhaustionCanRetrySameTarget(t *testing.T) {
 	budget.usedPixels = 0
 	tile := pattern.contextualTile(bounds, identity())
 	if tile == nil {
-		t.Fatal("same target could not be retried after temporary capacity became available")
+		cache := budget.patternContexts
+		cacheEntries, cachePixels := 0, 0
+		if cache != nil {
+			cacheEntries, cachePixels = len(cache.entries), cache.pixels
+		}
+		t.Fatalf("same target could not be retried after temporary capacity became available: transform=%#v, failure=%v, failureGeneration=%d, errorGeneration=%d, usedPixels=%d, cacheEntries=%d, cachePixels=%d",
+			pattern.transform, budget.patternContextFailureErr,
+			budget.patternContextFailureGeneration, budget.patternContextFailureErrGeneration,
+			budget.usedPixels, cacheEntries, cachePixels)
 	}
 	if got := tile.RGBAAt(0, 0); got.R != 255 || got.A != 255 {
 		t.Fatalf("retried contextual tile has unexpected content: %#v", got)
