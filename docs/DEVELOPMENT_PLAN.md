@@ -4638,3 +4638,13 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestCSSNamespaceResolverPreservesEscapedPipeAndLocalNames$' -count=1 -timeout=60s -v .`；随后 `go test -run 'CSS(Namespace|Selector|Specificity)' -count=1 -timeout=60s .`。
 - **完成度：** 失败定位 100%；修复实现 100%；回归用例 100%；本地运行验证 0%；整体 80%。未运行测试，不声称通过；不更新 SVG 协议覆盖率。
 - **CI：** 按用户要求完全忽略，不查询、不等待、不引用 CI 结果。
+
+
+#### DEV-369 复核补充（2026-12-23）
+
+- 用户再次提交的失败输出仍显示 s{urn:svg}r\\65 ct，这与修复前实现及修复前测试字面量的行为一致。
+- 已直接读取远程 main 核实：engine.go 已包含 prefix 回退修复；color_test.go 已将 raw string 中的双反斜杠改为单反斜杠，即 CSS \\| 与 \\65 转义。
+- 当前远程测试源码实际为 .foo\\|bar、s|r\\65 ct，不再是旧的双反斜杠输入。因此用户贴出的运行结果不是当前远程 main 对应测试源码产生的结果，优先判断为本地工作区未同步到上述提交。
+- 不应为了让双反斜杠输入得到错误的单反斜杠语义而修改 CSS tokenizer；CSS 中双反斜杠表示转义反斜杠，不能等同于 escaped pipe 或 hex escape。
+- 验证前置条件：本地执行 git pull origin main，确认 color_test.go 用例字面量为单反斜杠，再运行定向测试。
+- 进度调整：代码修复及回归源码 100%；实际 Go 测试执行仍为 0%；DEV-369 总体仍为 80%，不因远程文件存在而宣称测试通过。
