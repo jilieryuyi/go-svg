@@ -3929,3 +3929,15 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] Apply the smallest production fix only after the first divergent stage is identified; retain the pairwise regression matrix.
 - [ ] Run focused tests and the serial full Go suite when a local checkout/runner is available; record actual command output. GitHub Actions/CI results are ignored per instruction and are not acceptance evidence.
 - **Status:** investigation narrowed to the ClipPath wrapper around nested Filter/Mask rendering; root cause unresolved, no production fix claimed, runtime validation not performed in this session, SVG protocol coverage unchanged.
+
+
+## L2554 — Correct affine Use parity fixture coordinate frame (2026-12-23)
+
+- **Failure evidence:** the failing subtests compare direct pixels at `(x+1,y+3)` with Use pixels at `(x+15,y+3)`, assuming a pure horizontal 14-pixel displacement. The fixture placed the same rotate/skew/translate transform on the *viewport hosts* (direct nested `svg` and `use`), whose x/y placement is part of the transformed element coordinate system. A non-commuting affine transform therefore also changes the relative device-space y coordinate; the observed Use bounds `(16,8)-(22,13)` versus direct `(3,4)-(9,9)` demonstrate that the fixture's asserted translation is not the transform actually produced.
+- **Change:** moved the identical affine transform from the differently positioned viewport hosts onto the corresponding target `rect` in both direct and referenced branches. The hosts now differ only by the intended `x=14` translation; the transformed geometry and all Filter/Mask/ClipPath combinations remain under test. Added an explanatory comment in the existing `use_test.go` test. No new test file and no production renderer change.
+- [x] Identify why the test's coordinate correspondence was invalid.
+- [x] Correct the fixture while retaining the non-commuting affine target transform and the seven effect combinations / four viewport variants.
+- [ ] Run `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 120s` in a Go-enabled checkout.
+- [ ] If focused tests pass, run the requested full suite and inspect remaining failures before changing renderer behavior.
+- **Validation limitation:** local checkout/test execution was attempted, but the environment could not resolve `github.com`; no Go test result is available. CI results remain ignored as requested.
+- **Status:** test-fixture coordinate mismatch corrected in source; runtime outcome unverified. SVG protocol coverage progress is not increased until tests execute successfully.
