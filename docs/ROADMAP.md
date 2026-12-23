@@ -1,3 +1,11 @@
+## L2569 — Handle CRLF terminators in escaped namespace prefixes (2026-12-23)
+
+- Follow-up audit of L2568 found that reverse scanning first encounters LF in a CRLF escape terminator. The initial whitespace handling recognized CRLF conceptually but did not step over the pair in reverse.
+- **Correction on main:** commit `c57561ddef5fa7797b2d8d7115c71e36ef24a7b8` treats CRLF as one terminator by moving the reverse-scan boundary to CR before locating the preceding hexadecimal escape. The forward `consumeCSSIdentifierEscape` boundary check still must end exactly after the complete terminator.
+- Single-character whitespace terminators remain supported; malformed escapes remain rejected.
+- **Status:** follow-up source correction committed; runtime verification pending.
+- **Next:** run the L2568 focused namespace-prefix test and adjacent malformed/escaped identifier tests. CI ignored.
+
 ## L2568 — Decode hexadecimal escape terminators in CSS namespace prefixes (2026-12-23)
 
 - **Failure reported:** `TestCSSNamespacePrefixHexEscapesAndMalformedEscapes` could not resolve `s\\76 g|r\\65 ct`.
