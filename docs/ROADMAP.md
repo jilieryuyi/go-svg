@@ -1,3 +1,16 @@
+## L2572 — Resolve namespace selectors recursively inside functional selector lists (2026-12-23)
+
+- **Failure reported:** `TestCSSNamespaceResolutionInsideFunctionalSelectorLists` failed across forgiving `:is()`, wildcard `:where()`, explicit empty namespace members, and nested `:nth-child(... of ...)` matching.
+- **Root cause:** the namespace-list resolver treated a leading single pipe as ordinary text, so valid empty-prefix selectors such as `|rect` were not rewritten to the empty namespace. In addition, recursive list members restarted namespace resolution with a fresh budget, and pseudo prelude scanning did not consume the caller's shared budget.
+- **Correction on main:** commit `dccb00459adeb7b8744657350a4fc46101d2dd9e`:
+  - Resolve each nested selector-list member through `resolveCSSNamespaceSelectorsWithinBudget` with the same budget pointer.
+  - Parse logical pseudo preludes through `parseCSSPseudoAtWithinBudget`.
+  - Treat a single leading `|` as the explicit empty namespace separator; preserve `||` as the column-combinator token (unsupported by this selector matcher).
+- **Expected behavior:** forgiving `:is()`/`:where()` drop unresolved members while retaining valid namespace members; `:not()` and nth-child `of` lists remain strict; `*|E` and `|E` resolve to wildcard and empty namespace forms respectively.
+- **Test organization:** existing integration regression remains in `color_test.go`; no new test file.
+- **Status:** source correction committed; runtime verification pending. No test pass claimed.
+- **Next:** run `go test -run '^TestCSSNamespaceResolutionInsideFunctionalSelectorLists$' -count=1 -timeout=60s -v .`, then namespace resolution tests covering functional selectors, empty prefixes, wildcard prefixes, and nested nth-child filters. CI ignored.
+
 ## L2571 — Match canonical namespace-qualified universal type selectors (2026-12-23)
 
 - **Failure reported:** `TestCSSNamespaceQualifiedUniversalTypeSelectors` failed for canonical matcher input `{*}\x00rect` against both an unnamespaced `rect` and `{urn:custom}rect`.
