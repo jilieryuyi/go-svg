@@ -1308,7 +1308,7 @@ func TestCSSNthChildFilteredPositionsAndArithmetic(t *testing.T) {
 		{name: "second matching child", index: 2, pseudo: "nth-child", argument: "2 of .pick", want: true},
 		{name: "first matching child is not second", index: 0, pseudo: "nth-child", argument: "2 of .pick", want: false},
 		{name: "second matching child from end", index: 2, pseudo: "nth-last-child", argument: "2 of .pick", want: true},
-		{name: "third matching child from end is absent", index: 0, pseudo: "nth-last-child", argument: "3 of .pick", want: false},
+		{name: "fourth matching child from end is absent", index: 0, pseudo: "nth-last-child", argument: "4 of .pick", want: false},
 		{name: "selector list includes other", index: 3, pseudo: "nth-child", argument: "3 of .pick, .other", want: true},
 		{name: "odd filtered position", index: 4, pseudo: "nth-child", argument: "odd of .pick", want: true},
 		{name: "even filtered position", index: 2, pseudo: "nth-child", argument: "even of .pick", want: true},
