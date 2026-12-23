@@ -118,9 +118,11 @@ func gradientColorFromRGBA(rgba [4]float64) color.NRGBA64 {
 // 16-bit RGBA and can otherwise truncate an exact half-channel by one.
 func gradientInterpolatedColorFromRGBA(rgba [4]float64) color.NRGBA64 {
 	result := gradientColorFromRGBA(rgba)
+	// Keep all other alpha values fully unadjusted: callers may inspect
+	// their exact 16-bit samples, including quarter-alpha interpolation.
+	if result.A != 32768 { return result }
 	alpha := result.A
 	for channel := 0; channel < 3; channel++ {
-		value := [3]uint16{result.R, result.G, result.B}[channel]
 		want := uint8(math.Round(math.Max(0, math.Min(1, rgba[channel])) * 255))
 		converted := color.NRGBAModel.Convert(result).(color.NRGBA)
 		got := [3]uint8{converted.R, converted.G, converted.B}[channel]
@@ -134,9 +136,6 @@ func gradientInterpolatedColorFromRGBA(rgba [4]float64) color.NRGBA64 {
 		if probeValue == want {
 			switch channel { case 0: result.R = candidate; case 1: result.G = candidate; case 2: result.B = candidate }
 		} else {
-			// Keep the closest representable 16-bit sample rather than
-			// sacrificing precision when the 8-bit target is unreachable.
-			_ = value
 		}
 	}
 	return result
