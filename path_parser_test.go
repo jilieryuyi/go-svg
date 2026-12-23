@@ -1456,15 +1456,21 @@ func TestExactPathBoundsRejectsUnstableSmoothCubicExtrema(t *testing.T) {
 
 func TestExactArcBoundsRejectsOverflowingIntermediateProducts(t *testing.T) {
 	var bounds floatBounds
-	if err := exactArcBounds(&bounds, pathPoint{0, 0}, pathPoint{10, 10}, 1e308, 1e308, 0, false, true); err == nil {
-		t.Fatal("expected overflowing arc intermediate products to be rejected")
+	// The corrected radii would exceed MaxFloat64 for this half-chord.
+	if err := exactArcBounds(&bounds,
+		pathPoint{x: -1.7e308, y: -1.7e308},
+		pathPoint{x: 1.7e308, y: 1.7e308},
+		1e-308, 1e-308, 0, false, true); err == nil {
+		t.Fatal("expected unrepresentable corrected arc radii to be rejected")
 	}
 }
 
 // Consolidated from path_bounds_numeric_test.go
 func TestExactPathBoundsRejectsArcOverflow(t *testing.T) {
- _,err:=exactPathBounds("M0 0 A1e308 1e308 0 0 1 10 10")
- if err==nil { t.Fatal("expected overflowing arc bounds to be rejected") }
+	_, err := exactPathBounds("M-1.7e308 -1.7e308 A1e-308 1e-308 0 0 1 1.7e308 1.7e308")
+	if err == nil {
+		t.Fatal("expected unrepresentable corrected arc bounds to be rejected")
+	}
 }
 
 func TestExactPathBoundsRejectsRelativeCoordinateOverflow(t *testing.T) {
