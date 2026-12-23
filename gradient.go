@@ -370,7 +370,7 @@ func normalizeCSSVarFunctionIdentifiers(raw string) string {
 	for i := 0; i < len(raw); {
 		ch := raw[i]
 		if quote != 0 {
-			if ch == '\\\\' && i+1 < len(raw) { i += 2; continue }
+			if ch == '\\' && i+1 < len(raw) { i += 2; continue }
 			if ch == quote { quote = 0 }
 			i++
 			continue
@@ -389,7 +389,7 @@ func normalizeCSSVarFunctionIdentifiers(raw string) string {
 			i = open
 			continue
 		}
-		if ch == '\\\\' {
+		if ch == '\\' {
 			i++
 			if i < len(raw) {
 				digits := 0
@@ -399,7 +399,7 @@ func normalizeCSSVarFunctionIdentifiers(raw string) string {
 					i++; digits++
 				}
 				if digits == 0 { i++ } else if i < len(raw) && isCSSSpace(raw[i]) {
-					if raw[i] == '\\\\r' && i+1 < len(raw) && raw[i+1] == '\\\\n' { i += 2 } else { i++ }
+					if raw[i] == '\r' && i+1 < len(raw) && raw[i+1] == '\n' { i += 2 } else { i++ }
 				}
 			}
 			continue
