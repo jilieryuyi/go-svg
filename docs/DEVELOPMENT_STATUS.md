@@ -1733,3 +1733,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Since both currentColor and var() cases are black, custom-property fallback alone cannot explain the shared failure. The common boundary is narrowed to whether the Use host's computed `currentColor` survives entry into `svgStyleForUseInstanceNode`, and whether paint actually hits the shadow-map entry. Runtime evidence is required before changing production logic.
 - Retried cloning the repository; github.com DNS resolution still fails. No local checkout, so no focused Go tests could run. No production change and no pass claim. CI ignored.
 - Next: once a runnable checkout is available, add focused diagnostics in the existing `use_test.go` for Use-host computed color, derived stop RGBA, shadow-map ID/pointer replacement, and final fill lookup; fix the first divergence only.
+
+
+## DEV-273 — Layered regression diagnostic for Use-instance Gradient resolution (2026-12-23)
+- Status: **diagnostic test committed; local execution pending**.
+- Added `TestUseInstanceGradientTemplateStopsResolveInHostStyle` to the existing `use_test.go`; no new test file.
+- The test bypasses pixel rasterization and directly checks the Use host's computed `currentColor`, external template fallback collection, presence of the derived Gradient ID in the shadow map, and the first inherited stop's resolved color.
+- Covers both `currentColor` and `var(--instance-paint, currentColor)`. A failure localizes the defect to style computation/template inheritance/shadow-map construction; a pass while the original pixel test fails points downstream to final paint lookup or map propagation in `renderNode`.
+- No runnable repository checkout is available in this environment, so compilation and Go test execution remain unverified. No production code changed; avoided another speculative fix without runtime evidence.
