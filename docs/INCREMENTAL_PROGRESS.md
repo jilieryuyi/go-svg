@@ -7586,3 +7586,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Tests remain grouped in existing `pattern_test.go`; no new file.
 - **Status:** implementation and focused regression assertion committed; local execution and adjacent regression tests pending. No pass claimed. CI ignored.
 - **Next:** run `go test -run '^(TestContextualPatternCycleDoesNotBlockIndependentPattern|TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry|TestContextualPatternDeepAcyclicChainDoesNotBlockIndependentPattern)$' -count=1 -timeout=60s -v .`.
+
+
+## L2578 — Correct the Pattern cycle retry fixture transform (2026-12-23)
+
+- Follow-up failure: after removing the simulated recursive-definition marker, `TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry` still could not build its valid Pattern tile.
+- Root cause: the test manually constructed an `svgPattern` without setting its `transform`. The Go zero value is a singular all-zero matrix, not SVG's initial identity `patternTransform`; thus the retry failed for an invalid fixture even though the cycle marker had been removed.
+- Fix: explicitly set `transform: identity()` in the existing test fixture. No production change and no new test file.
+- Commit: `0211d80` on `main`.
+- **Status:** fixture correction committed; local target test and adjacent regressions pending. No test pass claimed. CI ignored.
+- **Next:** run `go test -run '^TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry$' -count=1 -timeout=60s -v .`, then the independent-cycle and deep-chain tests.
