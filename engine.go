@@ -10201,6 +10201,15 @@ func fillShape(dst *image.RGBA, paths [][]pathPoint, s svgStyle, m matrix, gradi
 		c := paint.colorAt(x, y, paintBounds, sampleTransform)
 		if budget != nil && budget.patternContextFailureGeneration != failureGeneration &&
 			budget.patternContextFailureErr != nil && budget.patternContextFailureErrGeneration > failureGeneration {
+			// A depth overflow discovered while building a nested Pattern must
+				// fail that enclosing tile so it cannot publish partial pixels.
+				// Once the outermost Pattern lookup has unwound, however, the
+				// invalid paint server contributes transparent paint only; do not
+				// abort the document traversal and suppress independent siblings.
+				if budget.patternContextFailureErr == ErrDocumentTooComplex &&
+					(budget.patternContexts == nil || len(budget.patternContexts.buildingDefinitions) == 0) {
+					return withOpacity(c, opacity), nil
+				}
 			return nil, budget.patternContextFailureErr
 		}
 		return withOpacity(c, opacity), nil
