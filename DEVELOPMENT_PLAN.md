@@ -2208,3 +2208,14 @@
 - 重新核对 delegate：flow box 的 x/y=0；delegate 的外层 transform 含 foreignObject (1,1)；nested SVG 自身的 x/y=2,1 仅由 `nestedSVGViewportMatrixWithParentOrigin` 应用一次；nested viewport compositor 使用未乘 viewBox mapping 的物理 viewport transform 做裁剪。
 - [x] 计算三种模式的独立映射与测试像素位置，排除点位错误。
 - [ ] 在可执行 Go 环境下分别检查 renderNodeContent 输出 stage 的像素，以及 compositeNestedSVGViewport 前后像素；当前 GitHub 文件接口不能执行 Go 测试或注入运行时观测。
+
+
+#### DEV-537 追加排除项（2026-12-24）
+
+- 追踪到 nested SVG delegate 的 foreignObject mask 输入来自 `foreignLayoutBoxDeviceClip`，它使用布局树最终传播的 `effectiveClip`，不是将 nested SVG 的 `box.width/height` 作为额外裁剪矩形。
+- 本 fixture 中 div 的有效裁剪范围为其 foreignObject 内容框，经外层 transform 后覆盖约 [1,15]×[1,10]；三个 inside 样本 (6,3)、(4,3) 均在其中。因此 delegate 后半段的 inherited polygon mask 不可能单独解释这些点全部透明。
+- 继续核对 viewport compositor：使用外层 transform 反变换样本点，并与 nested SVG 的 x/y/width/height 比较，三个 inside 样本均通过 viewport 内部判定。若 stage 中存在有效像素，compositor 的几何门控应允许这些样本参与合成。
+- 因此故障边界进一步收窄到 **delegate 调用 renderNode 后的 stage 内容生成**，或 stage 内部的 SVG 根节点/子节点遍历；最终 foreignObject polygon mask 和 viewport compositor 的几何判定暂时不是首要嫌疑。
+- [x] 排除 inherited polygon mask 的采样点覆盖不足。
+- [x] 排除 viewport compositor 对三个 inside 样本的几何判定。
+- [ ] 确认 `renderNode(stage, box.source, ...)` 返回时 stage 中目标像素是否已存在；若透明，继续检查 namespace promotion、nested root 的 computed style/viewport 和子节点遍历；若不透明，再检查 compositor 的真实矩阵参数与采样。
