@@ -3585,3 +3585,11 @@ CI is fully ignored and is not a validation gate.
 - **本轮处理：** 仅完成源码复核和状态更新；不做没有运行证据的生产矩阵修改。当前会话无法运行 `go test`，不能用 GitHub 文件读取替代 Go 运行验证。
 - **下一步：** 在具备 Go 执行能力的环境运行三个定向测试；为 Context Stroke 增加/使用不落在描边拐角的内部采样点；为两个 Pattern 用例采集 contextualTile 的 tile alpha bounds、target bounds/CTM、tile raster transform、paintUserTransform、paintUserSampleTransform，以及 sampleWithBounds 的 lx/ly/tx/ty/px/py。根据首个偏差修复生产代码，之后再跑全量测试。协议覆盖率不增加，CI 结果忽略。
 - **状态：** 三项回归仍开放；2134 失败未清零；本轮未宣称修复。
+
+
+### DEV-299：Context Stroke 有效采样点校正与 Pattern 回归隔离（2026-12-23）
+
+- **Context Stroke 结论：** 原用例 `stroke-width=1`，采样行 `y=1` 正落在像素覆盖边界；反馈中的 Alpha `0x80`/`0xbf` 是几何覆盖率，不能代表 Gradient stop alpha。将该测试描边宽度增至 2，并仅采样条带内部 `(1,1)`、`(5,1)`，保持不透明蓝色断言；这是测试采样几何修正，不是降低断言。
+- **Pattern 回归：** ObjectBoundingBox contextual tile 的最新实现会按目标 bounds 缩放 raster scale，采样也使用相同缩放；但用户仍报告透明像素，当前没有运行结果确认 tile 实际内容。Nested Use 用例的 Context PatternTransform 组合仍存在条纹位置与 gap 不符；静态审查发现 `paintUserTransform` 与 context paint 自身 PatternTransform 的职责需要分离验证，暂不提交猜测性矩阵补丁。
+- **下一步：** 在可执行环境先运行三个定向测试；若 ObjectBBox 仍失败，输出 contextual tile 的 alpha bounds 和 sample px/py；若 Nested Use 仍失败，分别记录 contextFillUserTransform、paintUserSampleTransform、Pattern inverse base 与最终 lx/ly/tx/ty。依据第一个错误变换点修复生产代码。
+- **状态：** Context Stroke 测试采样点已校正，尚未运行验证；两个 Pattern 回归仍开放；协议覆盖率不增加。CI 忽略。
