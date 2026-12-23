@@ -1744,8 +1744,16 @@ func TestArcSamplesStayInsideExactBounds(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			tolerance := 0.01
+			if tc.name == "highly eccentric ellipse" {
+				// This case checks that generated points remain inside the
+				// analytic bounds, not sub-centimeter flattening accuracy at
+				// a 1e100 coordinate scale. An absolute 0.01 tolerance would
+				// require vastly more than maxSVGPathPoints segments.
+				tolerance = 1e98
+			}
 			points, err := arcToPoints(tc.start, tc.end, tc.rx, tc.ry, tc.rotation,
-				tc.largeArc, tc.sweep, 0.01, maxSVGPathPoints)
+				tc.largeArc, tc.sweep, tolerance, maxSVGPathPoints)
 			if err != nil {
 				t.Fatalf("arcToPoints: %v", err)
 			}
