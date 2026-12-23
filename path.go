@@ -527,7 +527,9 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 	// is lost, the remaining major-axis geometry is a diameter and its
 	// endpoint tangents are vertical in ellipse space.
 	majorRadiusScale := math.Max(math.Abs(xpn), rxn)
-	if ypn == 0 && majorRadiusScale > 0 {
+	minorChordRatio := yp / ryCorrected
+	if ypn == 0 && majorRadiusScale > 0 &&
+		(minorChordRatio == 0 || math.Abs(minorChordRatio) <= 128*(math.Nextafter(1, 2)-1)) {
 		startSign := -math.Copysign(1, xp)
 		if !sweep {
 			startSign = -startSign
@@ -546,7 +548,7 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		}
 		lambda = math.Min(1, lambda)
 		factor := math.Sqrt(math.Max(0, (1-lambda)*(1+lambda)))
-		centerX, centerY := (uy/lambda)*factor, -(ux/lambda)*factor
+		centerX, centerY := uy*factor, -ux*factor
 		if largeArc == sweep {
 			centerX, centerY = -centerX, -centerY
 		}
