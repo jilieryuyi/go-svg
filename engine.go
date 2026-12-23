@@ -13815,6 +13815,24 @@ func svgPlainUseChainExceedsReferenceLimit(firstID string, ids map[string]*svgNo
 	return false
 }
 
+// svgUseReferenceTargetIsNonGraphics identifies SVG resources and metadata
+// nodes that cannot be instantiated as graphics by <use>. Reject these before
+// building a shadow instance: resource roots have their own reference and
+// evaluation scopes and must not enter the ordinary graphics-instance path.
+func svgUseReferenceTargetIsNonGraphics(target *svgNode) bool {
+	if target == nil || !isSVGElementNode(target) {
+		return true
+	}
+	switch target.name {
+	case "defs", "desc", "title", "metadata", "style",
+		"linearGradient", "radialGradient", "pattern", "clipPath",
+		"mask", "filter", "marker", "stop":
+		return true
+	default:
+		return false
+	}
+}
+
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	// Enter scopes at the content boundary rather than the outer renderNode
 	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
@@ -14045,7 +14063,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 		id:=svgNodeLocalFragmentReference(n, href)
 		target:=ids[id]
-		if id!="" && target!=nil && !useStack[id] {
+		if id != "" && !svgUseReferenceTargetIsNonGraphics(target) && !useStack[id] {
 			if svgPlainUseChainExceedsReferenceLimit(id, ids, useStack, clipStack, budget) {
 				return ErrDocumentTooComplex
 			}
