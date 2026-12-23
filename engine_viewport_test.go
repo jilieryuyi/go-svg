@@ -4468,7 +4468,7 @@ func TestComputedPreserveAspectRatioExplicitInheritAndInitial(t *testing.T) {
 		child string
 		want string
 	}{
-		{name: "explicit inherit uses parent value", parent: `preserveAspectRatio="xMaxYMin slice"`, child: `style="preserveAspectRatio: inherit"`, want: "xMaxYMin slice"},
+		{name: "CSS-wide inherit declaration is ignored because attribute is not inherited", parent: `preserveAspectRatio="xMaxYMin slice"`, child: `style="preserveAspectRatio: inherit"`, want: "xMidYMid meet"},
 		{name: "initial ignores parent value", parent: `preserveAspectRatio="xMaxYMin slice"`, child: `style="preserveAspectRatio: initial"`, want: "xMidYMid meet"},
 		{name: "unset uses non-inherited initial value", parent: `preserveAspectRatio="xMaxYMin slice"`, child: `style="preserveAspectRatio: unset"`, want: "xMidYMid meet"},
 		{name: "inherit resolves invalid parent to initial", parent: `preserveAspectRatio="xCenterYMid"`, child: `style="preserveAspectRatio: inherit"`, want: "xMidYMid meet"},
