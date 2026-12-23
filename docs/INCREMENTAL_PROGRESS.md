@@ -1,3 +1,13 @@
+## L2572 — Functional selector-list namespace resolution (2026-12-23)
+
+- Recursive namespace selector-list members now use the caller's shared traversal budget instead of creating a fresh budget for each member.
+- Logical pseudo prelude parsing now uses `parseCSSPseudoAtWithinBudget`, keeping nested parsing inside the same budget.
+- Fixed the leading empty namespace form `|rect`: a single pipe is resolved as an empty-prefix namespace selector even at the start of a compound / functional-list member. The `||` token is preserved separately.
+- Commit: `dccb00459adeb7b8744657350a4fc46101d2dd9e`.
+- Existing integration coverage retained in `color_test.go`; no new test file.
+- **Status:** committed; runtime verification pending. No pass claimed. CI ignored.
+- **Next command:** `go test -run '^TestCSSNamespaceResolutionInsideFunctionalSelectorLists$' -count=1 -timeout=60s -v .`.
+
 ## L2571 — Canonical namespace-qualified selector matching (2026-12-23)
 
 - Updated `cssQualifiedNameEndWithinBudget` to recognize the canonical internal `{namespace}\x00local` representation as well as source selector syntax `{namespace}local`.
