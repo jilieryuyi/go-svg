@@ -17574,3 +17574,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Existing test coverage: `TestUseContextFillPatternResolvesHrefDerivedNestedPattern` in `use_test.go`; tests remain grouped in the existing module test file.
 - Validation pending. This is an implementation attempt only; no pass or SVG protocol conformance credit is claimed until focused and full local Go tests pass.
 - Remaining independent failures: nested Use + PatternTransform composition; non-commuting affine Use Filter/Mask/ClipPath parity.
+
+## DEV-212 — Mixed-unit Pattern tile sample coordinates
+
+- Follow-up to DEV-210: fixed the remaining sample-coordinate conversion for `patternUnits=userSpaceOnUse` + `patternContentUnits=objectBoundingBox` without viewBox. The child geometry transform contains target object-box scaling, but nested userSpaceOnUse paint sampling must recover the Pattern tile user coordinate from the tile pixel grid instead of applying the inverse geometry raster transform.
+- `pattern.go` now uses the tile pixel-to-user mapping for this exact branch; geometry coverage and all other Pattern unit/viewBox paths remain unchanged.
+- Existing regression is `TestUseContextFillPatternResolvesHrefDerivedNestedPattern` in `use_test.go`; no new test file and no weakened assertions.
+- Runtime validation pending. This implementation change receives no protocol coverage credit until focused and full local tests pass. Nested Use PatternTransform and affine Use effect parity remain open.
