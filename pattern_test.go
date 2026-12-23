@@ -16555,7 +16555,7 @@ func buildNestedContextualPatternUseDepthSVG(referenceDepth int) []byte {
 		if i+1 < bridgeUseCount {
 			fmt.Fprintf(&source, `<g id="context-depth-bridge-%d"><use href="#context-depth-bridge-%d"/></g>`, i, i+1)
 		} else {
-			source.WriteString(`<g id="context-depth-bridge-` + strconv.Itoa(i) + `"><rect width="1" height="1" fill="url(#context-depth-1)"/></g>`)
+			fmt.Fprintf(&source, `<g id="context-depth-bridge-%d"><rect width="1" height="1" fill="url(#context-depth-1)"/></g>`, i)
 		}
 	}
 	source.WriteString(`<g id="context-depth-leaf"><rect width="1" height="1" fill="white"/></g><g id="context-depth-host"><rect width="1" height="1" fill="url(#context-depth-0)"/></g></defs><use href="#context-depth-host"/></svg>`)
