@@ -3593,3 +3593,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Tests:** existing regression remains in `engine_viewport_test.go`; no new test file. Go tests were not run in this environment; runtime verification 0%. No pass claim. CI ignored.
 - **Progress:** source-path triage complete; exact root cause 0%; production implementation 0%; execution 0%.
 - **Next:** instrument/isolating assertions for resolved fragment, `nestedIDs[valid-shape]`, and the valid use instance's rendered stage; then fix the first stage that diverges and run this test plus DEV-535.
+
+
+## DEV-537 — foreignObject nested SVG preserveAspectRatio and viewport clipping (2026-12-24)
+
+- **Failure:** `TestForeignObjectNestedSVGViewBoxPreserveAspectRatioAndViewportClip`; `meet`, `slice`, and `none` all produce transparent pixels at their expected mapped interior coordinates. The test also requires pixels outside the nested SVG viewport to remain transparent.
+- **Common path reviewed:** XHTML replaced-viewport layout → nested SVG delegate transform plus flow offset → nested SVG x/y and viewBox/preserveAspectRatio mapping → nested SVG viewport compositor → inherited foreignObject clip/staging composite.
+- **Verified from source:** the foreign layout box keeps the flow origin (0,0), and nested SVG x/y is intentionally resolved once by the SVG renderer. The viewport matrix maps viewBox content; the viewport compositor clips in the containing user coordinate system. No evidence yet identifies whether the pixels disappear during content rendering, viewport compositing, or inherited foreignObject polygon clipping.
+- **Changes:** no production code changed. Do not disable viewport clipping or move x/y into the flow box as a speculative workaround; either would risk violating the outside-transparent assertion or double-applying viewport placement.
+- **Tests:** existing regression remains in `engine_viewport_test.go`; no new test file. Go tests not run in this environment; runtime verification 0%. No pass claim. CI ignored.
+- **Progress:** common-path review complete; exact root cause 0%; production implementation 0%; runtime verification 0%.
+- **Next:** isolate the nested delegate transform, mapped content-layer pixel, viewport inverse-clip decision, and final foreignObject polygon mask; fix the first stage that diverges, then run this test and DEV-533/534 transform regressions.
