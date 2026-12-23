@@ -493,7 +493,14 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 		resolutionNode := n
 		resolutionScopes := inherited
 		localBoundary := (*svgNode)(nil)
-		if len(inherited) > 0 { localBoundary = inherited[0].targetRoot }
+		// The active instance boundary constrains lookup only for nodes in
+		// that referenced subtree. Paint servers may be discovered outside
+		// the subtree (for example, a document-level Gradient referenced by
+		// a custom-property URL). Such a resource keeps its own DOM-inherited
+		// custom properties first, then falls back to the consuming Use hosts.
+		if len(inherited) > 0 && svgNodeWithinAncestorBoundary(n, inherited[0].targetRoot) {
+			localBoundary = inherited[0].targetRoot
+		}
 		for current:=n; current!=nil; current=current.parent {
 			if v,ok,definition:=cssCustomPropertyValueWithNode(current,name); ok &&
 				(localBoundary == nil || svgNodeWithinAncestorBoundary(definition, localBoundary)) {
