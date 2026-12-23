@@ -2177,3 +2177,21 @@
 - [ ] 沿合法 use 的实例创建、目标根 transform、子节点绘制和 foreignObject clip 检查像素消失位置。
 - [ ] 修复无效引用与后续合法引用共存时的实际故障，并执行本测试、DEV-535 及普通 nested SVG use 回归。
 - 状态：实现前诊断；生产代码未修改；Go 测试未执行；不宣称通过。CI 结果忽略。
+
+
+### DEV-537：foreignObject nested SVG 的 preserveAspectRatio 映射与视口裁剪（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGViewBoxPreserveAspectRatioAndViewportClip`。三个子用例 `meet`、`slice`、`none` 的映射视口内部像素全部透明；用例同时要求视口外像素透明。
+- 共用链路：XHTML layout 计算 nested SVG replaced viewport → delegate 以 foreignObject transform + flow offset 建立 nested transform → `renderNode` 解析 nested SVG x/y、width/height、viewBox 与 preserveAspectRatio → `renderNode` viewport compositor 对内容层应用 nested viewport clip → foreignObject inherited clip 与 staging layer 最终合成。
+- 当前源代码审查确认：
+  - `foreignNestedSVGFixedViewport` 使用 nested SVG 的显式 width/height（本用例 8×4），flow box 保留 x/y=0，由 SVG viewport renderer 负责 x/y。
+  - `nestedSVGViewportMatrixWithParentOrigin` 负责 x/y 与 viewBox/preserveAspectRatio 映射；`renderNodeContent` 在 viewBox 生效后更新 viewport origin/size。
+  - `renderNode` 在 nested SVG 的 viewport clip transaction 中先绘制内容层，再以未包含 viewBox 映射的 parent-user-space transform 和 x/y/width/height 做物理视口裁剪。
+  - 三种模式都失败，说明需优先检查共用的 nested SVG 内容层绘制/提交，而非分别修改 meet/slice/none 算法。
+- 暂未确认根因：矩阵组合、内容层像素生成、viewport compositor、foreignObject layout polygon 的交集都尚未通过运行时观测隔离。不能取消 nested SVG viewport clip，也不能把 x/y 重复加进 flow box。
+- [x] 定位三种模式共享的实现路径与测试坐标约束。
+- [x] 确认 nested SVG layout box 保留 flow origin，viewport x/y 由 SVG renderer 处理。
+- [ ] 隔离 delegate 收到的 flow transform、nested viewport matrix、内容层目标像素及 viewport compositor 的裁剪判定。
+- [ ] 修复共同绘制/提交故障，保持视口内绘制与视口外透明两项语义。
+- [ ] 执行本测试及 DEV-533/534 的 nested SVG transform/clip 回归。
+- 状态：源代码路径审查完成；精确根因未确认；生产代码未修改；Go 测试未执行。CI 结果忽略。
