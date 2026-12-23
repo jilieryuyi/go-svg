@@ -2090,3 +2090,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Root cause confirmed in `filter.go: applySVGFilter`: the nested-SVG filter-specialized path read only `n.attrs["transform"]` and parsed the XML attribute directly. It bypassed stylesheet/inline CSS transform cascade and `transform-box` / `transform-origin` resolution, while ordinary rendering uses `nodeTransformWithContext`.
 - Fixed by resolving one local transform through `nodeTransformWithContext` using computed style, parent viewport dimensions, font metrics, and the nested SVG viewBox; reused that matrix for both filter sampling and post-filter viewport clipping.
 - Commit: `b529e46673c4aaf8f39b89b1aea64918c5f5578e`. User has not yet run the focused regression test; status is awaiting verification, not PASS. CI ignored completely.
+
+
+## DEV-311 implementation update — non-graphics use targets in nested foreignObject SVG (2026-12-23)
+- User-reported FAIL: `TestForeignObjectNestedSVGUseMissingAndWrongTypeReferences`; the valid green sibling use produced transparent output after a missing target and a `linearGradient` target.
+- Updated the ordinary `<use>` instance path to reject known non-graphics resource/metadata roots before constructing a shadow instance: defs, title/desc/metadata/style, gradients, Pattern, clipPath, mask, filter, marker, and stop. Missing references remain no-ops; graphics targets retain the existing path.
+- Commit: `1c47db5c81c0fee1bacc4ea6aad3adba923dc58a`. This is a targeted guard based on the failing wrong-type reference sequence; the pixel regression is not yet verified by a test run.
+- Next: request the single focused test. CI ignored completely.
