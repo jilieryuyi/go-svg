@@ -77,3 +77,13 @@
 - 实现提交：`ce05f47e98da34a7c7b1b609454ab1de1fb63b19`；随后修正标识符字节重复扣费，最终代码提交 `260bf7dda9ef7a4ff4f53727b1b93f1764d1b14a`。
 - 测试组织：复用 `paint_test.go` 现有边界测试，没有新增测试文件。
 - 状态：尚未运行 Go 测试；原始失败用例及 ID/class/type 元组溢出边界仍待验证。
+
+
+### 2026-12-23（续）：未支持的 @media 规则保持未求值
+
+- 失败用例：TestCSSStylesheetBalancedRuleBlocks。样式表中的 `@media screen { rect { fill: red } }` 意外将内部 fill 声明应用到 SVG rect。
+- 根因：`collectCSSRules` 曾将 `screen` 视为必然匹配，并递归处理 @media 块；当前渲染器没有真实媒体环境与完整 media condition 评估能力，这会把未实现的媒体语义误当作已支持。
+- 修改：移除 @media 的特殊递归执行分支，使其与其他未支持的块级 at-rule 一样，经过平衡块扫描后整体跳过；后续顶层规则仍可继续解析。
+- 代码提交：`523de43260a2fa544bc145f3808b0dcb7acdd5b0`。
+- 测试组织：复用 `color_test.go` 中已有平衡规则块测试，没有新增测试文件。
+- 状态：未运行 Go 测试；需验证 @media 内部声明不应用、块后顶层规则仍生效，并检查 @layer/@namespace 等已支持 at-rule 不受影响。
