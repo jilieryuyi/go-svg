@@ -1737,3 +1737,17 @@
 - 状态：测试修正已提交 main；当前执行环境无法运行仓库 Go 测试，故目标测试和回归仍待实际执行。CI 结果忽略。
 - 代码提交：`3f66e00aafc50fc94b71604a8ecd4a3585d6820d`。
 - 后续：若修正后的目标测试仍失败，再继续追踪 opacity 的计算级联或最终 compositor；不再把预乘 RGBA 通道值误判为直通颜色。
+
+
+### DEV-497：修正重复 Background 输入预算测试的颜色空间夹具（2026-12-24）
+
+- 失败用例：`TestFeMergeRepeatedDualBackgroundInputsReuseSingleAlphaSnapshot`，在分配滤镜中间表面时触发临时像素预算错误。
+- 根因：测试注释明确按 sRGB feMerge 的预算计算，只预留了 feMerge 输出 surface 与一份 BackgroundAlpha snapshot（各 4 像素）；但 filter fixture 没有声明 `color-interpolation-filters="sRGB"`。该属性的初始值为 linearRGB，feMerge 因而还会分配 linearRGB 输入转换 scratch，实际峰值是 12 像素而非测试假设的 8 像素。失败来自测试夹具与预算前提不一致，不是重复 BackgroundAlpha 被重复物化。
+- 修正：在既有 `filter_test.go` 用例的 filter 属性中显式设置 `color-interpolation-filters="sRGB"`，使测试只验证其声明的目标：BackgroundImage 直接借用快照、重复 BackgroundAlpha 输入共享单一 alpha snapshot。没有放宽预算、没有修改生产代码、没有新增测试文件。
+- [x] 核对 Filter Effects 的滤镜颜色插值默认值及 feMerge 的 linearRGB 转换 scratch 分配路径。
+- [x] 将既有测试夹具显式设为 sRGB。
+- [ ] 执行 `go test -run ^TestFeMergeRepeatedDualBackgroundInputsReuseSingleAlphaSnapshot$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestFeMergeRepeatedDualBackgroundSnapshotReleasedAfterLaterFailure`、`TestFeMergeDualBackgroundSnapshotIsSharedWithFollowingFeComposite` 及 BackgroundAlpha 顺序/子区域测试。
+- 状态：测试夹具修正已提交 main；当前执行环境不能运行 Go 测试，目标测试与回归仍待本地执行确认。CI 结果忽略。
+- 测试提交：`8e732ec72ef2f5b4b3f0eed4cdd1d48046b52a01`。
+- 后续：若显式 sRGB 后仍出现预算错误，再根据实际 invocation bounds 与 allocation peak 继续追踪；不要通过提高全局预算或削弱断言掩盖问题。
