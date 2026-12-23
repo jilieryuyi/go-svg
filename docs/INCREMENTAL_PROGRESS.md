@@ -6617,3 +6617,12 @@ The compiler continued to report a missing comma at the closing line of the `var
   - go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m
 - This environment cannot clone the repository (network DNS unavailable) and has no local checkout; focused/full Go tests were not run. CI is ignored.
 - **Status:** Pattern coordinate regression remains open; affine first divergent effect remains unknown; SVG 1.1 protocol coverage continues.
+
+## L2582 — Establish evidence gate for nested Pattern coordinate fixes (2026-12-23)
+
+- Reconciled the latest progress entries L2572–L2581 with the current reported failure cluster. The recent implementation history has alternated between treating nested paint samples as tile pixels and mapping them through the outer document device frame. Those are distinct coordinate domains and must not be conflated.
+- Current reported regressions remain: TestUseContextFillPatternResolvesHrefDerivedNestedPattern, TestNestedUseContextFillPatternComposesPatternAndUseTransforms, and TestNonCommutingAffineUseMatchesDirectNestedSVGEffects. The reported 2,144 count is not treated as a reproduced current baseline.
+- Re-read the existing use_test.go diagnostic coverage. TestNonCommutingAffineUseIsolatesNestedSVGEffects already separates Filter, Mask, ClipPath, pairwise combinations, and all-effects composition, and logs direct/Use nonzero bounds plus stage bounds on mismatch. No extra test file is needed.
+- No production transform change was made: the environment has no local checkout/Go execution, and the full-suite excerpt does not contain the focused pixel/matrix diagnostics needed to identify the first divergence. A speculative edit would risk repeating the recent CTM oscillation.
+- **Next:** run the two Pattern tests independently and capture first-difference diagnostics; then run the affine isolation test independently. Extend only the existing use_test.go if a missing coordinate assertion is demonstrated. Fix the earliest proven stage and rerun focused tests, full go test ./... -count=1 -v -timeout 300s, and go vet ./... locally. Ignore GitHub Actions/CI results as requested.
+- **Status:** evidence-gate plan recorded; Pattern coordinate frame — in progress/unverified; nested Use Pattern transform — in progress/unverified; affine Filter/Mask/ClipPath parity — in progress/unverified; overall SVG protocol coverage — ongoing, percentage unchanged.
