@@ -10349,7 +10349,7 @@ func TestPatternContextKeyFollowsPushedNestedBackgroundScopes(t *testing.T) {
 func TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfaces(t *testing.T) {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg">
 		<g id="nested" enable-background="new">
-			<rect x="0" y="0" width="-1" height="2" fill="red"/>
+			<rect x="0" y="0" width="2" height="2" fill="red" transform="translate("/>
 		</g>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(svg))
@@ -10379,8 +10379,8 @@ func TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfac
 		map[string]*svgPattern{}, ids, make(map[string]bool),
 		make(map[string]bool), budget,
 	)
-	if err == nil || !strings.Contains(err.Error(), "negative rectangle dimensions") {
-		t.Fatalf("nested render error = %v, want negative rectangle dimensions", err)
+	if err == nil || !strings.Contains(strings.ToLower(err.Error()), "transform") {
+		t.Fatalf("nested render error = %v, want malformed child transform error", err)
 	}
 	if budget.background != parent {
 		t.Fatal("nested render error did not restore the exact parent Background frame")
