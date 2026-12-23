@@ -5282,3 +5282,14 @@ CI is fully ignored and is not a validation gate.
 - **Commit:** `8c1ba2517030b190e0707eae47b22270d7fcae77`.
 - **Acceptance:** focused intersection and rotated/nested clipping tests pending local execution. CI ignored.
 - **Progress:** diagnosis 100%; implementation 100%; local verification 0%.
+
+
+
+## DEV-513 — Correct rotated clip-intersection octagon fixture (2026-12-24)
+
+- **Failure:** the rotated-edge test observed 4 vertices instead of 8.
+- **Root cause:** its diamond `(2,0),(4,2),(2,4),(0,2)` was fully contained by the axis-aligned square `(0,0)-(4,4)`; the correct intersection is the 4-vertex diamond.
+- **Change:** enlarge the rotated square to `(2,-1),(5,2),(2,5),(-1,2)`, crossing all four subject edges and producing an octagonal intersection. Keep the 8-vertex and coordinate-bound assertions. No production code change.
+- **Commit:** `9371d313f3536aa50aae0268e731376cbf42bd96`.
+- **Acceptance:** focused octagon intersection and polygon clipping regressions pending local execution. CI ignored.
+- **Progress:** geometry diagnosis 100%; fixture correction 100%; local verification 0%.
