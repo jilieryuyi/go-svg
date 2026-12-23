@@ -131,3 +131,15 @@
 - 测试组织：继续复用 `gradient_test.go` 的 `TestCSSVarFunctionRequiresIdentifierBoundary`，未新增测试文件。
 - 状态：代码已提交 main；尚未在本执行环境运行 Go 测试，不能标记为通过。按约定忽略 CI 结果。
 - 验收要求：必须重新运行原始失败测试；同时检查 `prefix/**/var()`、`prefix/**/ var()`、独立注释后 `var()`、注释位于 `var/**/(...)` 的语义差异。若仍失败，下一步应在 resolver 中加入针对 CSS component-value token 的显式扫描状态，而不是继续调整字符级条件。
+
+
+### 2026-12-23（续）：修正 CSS var 引号测试的 SVG XML 属性转义
+
+- 失败用例：`TestCSSVarTokenBoundariesAndNestedCommaFallback/quoted_var_text_is_not_substituted`。
+- 现象：前三个子用例通过；引号子用例在进入 CSS 解析前即因 XML 语法错误失败，错误为 `attribute name without = in element`。
+- 根因：测试辅助函数将 CSS 样式原文直接拼入双引号包围的 XML `style` 属性。CSS 测试值 `fill: "var(--tone)"` 中的双引号提前终止 XML 属性，产生无效 SVG 文档。该失败不是 resolver 的变量替换行为。
+- 修改：在测试辅助函数中使用标准库 `encoding/xml.EscapeText` 转义样式属性内容，再构造 SVG。XML 解码后 CSS 声明仍保留原本的双引号，因此可以真实测试引号中的 `var()` 不应被替换。
+- 测试组织：修复 `svg2image_test.go` 既有 `TestCSSVarTokenBoundariesAndNestedCommaFallback`，没有新增测试文件。
+- 代码提交：`ad4e4ecd975291e5d25bc9a21558ac6e8f521a2c`。
+- 状态：仅修复测试输入的 XML 转义；尚未运行 Go 测试。目标测试剩余的 CSS 引号语义断言仍待实际执行验证，不得将其标记为通过。
+- 后续：重新运行该完整目标测试；若引号子用例转为图像断言失败，再检查 CSS 字符串 token 在 fill 声明中的无效值处理与级联回退，不应将 XML fixture 问题归因于 var() resolver。
