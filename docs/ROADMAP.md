@@ -4285,3 +4285,11 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Added a context-style fingerprint to the contextual Pattern fast path and cache definition key. The fingerprint covers both context paint refs/colors and their bounds/transforms, including bounds validity, preventing two use hosts with different context paints from sharing a tile.
 - Updated the three reported stroke Pattern fixtures to use a 2-unit stroke so the asserted pixel centers lie inside fully covered stroke interiors rather than on the half-covered antialias boundary.
 - **Status:** implementation and fixture changes committed; Go compilation and focused tests have not been executed in this environment. Do not mark the tests passing until the user runs them. CI ignored.
+
+
+### L2551 follow-up — userSpaceOnUse context paint with missing object bounds
+
+- Follow-up analysis of the still-reported transparent Pattern content identified an additional guard: resolveSVGPaint previously created contextualSVGPaint only when the captured context object bounds were usable. That is unnecessarily strict for userSpaceOnUse paint servers, which do not use the objectBoundingBox for coordinate resolution.
+- contextualSVGPaint now accepts userSpaceOnUse paints when the captured transforms are valid even if the context bounds are absent; at sampling, it falls back to the actual painted geometry bounds as the contextual Pattern tile validation/cache frame. The captured user-space CTM remains authoritative.
+- Commit: 4c4c060.
+- Runtime validation is still pending. User-reported alpha=128 output is from a run that may predate the committed 2-unit stroke fixture update; current main test fixtures use width=2. Confirm the checked-out commit before interpreting that unchanged output as a new renderer failure.
