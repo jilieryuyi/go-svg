@@ -4224,3 +4224,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **Scope:** existing `background_test.go` only; no production renderer change and no new test file. Preserve all destination, backdrop, budget, stack, and retry assertions.
 - **Next:** run only `go test . -run '^TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry$' -count=1 -timeout=60s -v` and report the complete output. If the failure stage differs, adjust only after observing its actual error.
 - **Status:** fixture correction committed; focused runtime verification pending. CI ignored.
+
+
+## L2561 — Nested feImage combined BackgroundAlpha/BackgroundImage failure fixture (2026-12-23)
+
+- **Reported test:** `TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry` failed (only test name and exit code supplied).
+- **Source inspection:** the final `feFlood` was independent of the preceding `feComposite` and `feBlend`; dependency pruning could remove both BackgroundAlpha and BackgroundImage reads from the active output graph.
+- **Fixture correction:** the BackgroundImage-reading `feBlend` now publishes `combined-background-inputs`; a dependent final `feBlend` consumes that result and `SourceGraphic`. Adjusted the reserved headroom from 16 to 20 pixels so the intended sequence (outer feImage, nested SourceGraphic, BackgroundAlpha snapshot, two successful primitive outputs) completes before the final primitive hits the budget limit.
+- **Scope:** existing `background_test.go` only. No production code change, no new test file, and no cleanup assertions weakened.
+- **Next:** run only `go test . -run '^TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry$' -count=1 -timeout=60s -v`; use the exact assertion/error to determine any further adjustment.
+- **Status:** fixture correction committed; focused runtime verification pending. CI ignored.
