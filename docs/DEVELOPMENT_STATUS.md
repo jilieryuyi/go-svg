@@ -2242,3 +2242,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Progress:** Fixture correction committed; focused runtime validation pending.
 - **Status:** Not yet verified by the focused test; do not report PASS until confirmed.
 - **CI:** Ignored completely.
+
+
+## DEV-329 — Ancestor BackgroundAlpha premultiplied pixel expectation
+- **Failure:** `TestNestedSVGMaskDoesNotLeakIntoAncestorBackgroundSnapshot` observed `{R:64, B:128, A:192}` outside the nested Mask, versus expected `{R:85, B:170, A:192}`.
+- **Cause:** The expected RGB channels exceeded alpha (255 > 192), which is invalid for the premultiplied `color.RGBA` values returned by `image.RGBA.RGBAAt`. The actual values follow the source-over math: semi-transparent red backdrop (128,0,0,128), filtered blue contribution (0,0,128,128), yielding (64,0,128,192).
+- **Fix:** Corrected the existing pixel assertion to `color.RGBA{R:64, B:128, A:192}`; production code unchanged. The left-side assertion still checks nested Mask isolation.
+- **Test commit:** `afb537517443add62630f13cd87709e7bfa70372`.
+- **Plan commit:** `b708d99b2cb09b6a6486a78f5be0b4ee2b8f8561`.
+- **Progress:** Test expectation correction committed; focused runtime validation pending.
+- **Status:** Not yet verified by focused test; do not report PASS until confirmed.
+- **CI:** Ignored completely.
