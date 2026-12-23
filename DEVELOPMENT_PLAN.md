@@ -121,3 +121,13 @@
 - 代码提交：`9b94fbf69380f8e613f4d803b8e0a8bf55e3d6ef`。
 - 状态：代码已提交；本执行环境未运行 Go 测试，目标测试及 var() 注释/转义相邻回归尚未验证。按要求不参考 CI 结果。
 - 后续：验证标识符内部注释、独立注释、注释位于函数名与左括号之间、注释位于参数/回退值中的行为；检查自定义属性替换输出及 CSS 注释剥离路径的一致性。
+
+
+### 2026-12-23（续）：复用 CSS Token 边界扫描器判定注释连接
+
+- 回归反馈：用户在上一轮提交后再次报告 `TestCSSVarFunctionRequiresIdentifierBoundary` 仍出现 `prefix/**/var(--paint)` 被输出为 `prefixvar(--paint)`。
+- 调整：不再在变量替换循环中独立判断注释左侧字符；改为调用 `cssVarFunctionHasIdentifierPrefix(raw, commentEnd)`，复用 var() Token 识别使用的反向注释跳过与标识符前缀判断逻辑。只有注释后紧接标识符且注释前存在标识符前缀时，才将注释保留在未解析输出中。
+- 代码提交：`756e20ebf43fac9ca97f4292f5ff5318d199bb9e`。
+- 测试组织：继续复用 `gradient_test.go` 的 `TestCSSVarFunctionRequiresIdentifierBoundary`，未新增测试文件。
+- 状态：代码已提交 main；尚未在本执行环境运行 Go 测试，不能标记为通过。按约定忽略 CI 结果。
+- 验收要求：必须重新运行原始失败测试；同时检查 `prefix/**/var()`、`prefix/**/ var()`、独立注释后 `var()`、注释位于 `var/**/(...)` 的语义差异。若仍失败，下一步应在 resolver 中加入针对 CSS component-value token 的显式扫描状态，而不是继续调整字符级条件。
