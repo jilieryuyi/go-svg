@@ -1397,3 +1397,13 @@
 - [x] 将左侧透明采样从边缘附近 `(2,4)` 移至外部 `(1,4)`；右侧透明采样移至 `(10,4)`。
 - [ ] 运行目标用例及相邻嵌套椭圆/viewport 用例。
 - 状态：采样几何复核 100%；测试调整 100%；Go 测试验证待执行。未修改生产渲染逻辑；CI 忽略。
+
+#### DEV-462：修正嵌套 viewport 椭圆裁剪的网格采样（2026-12-23）
+
+- **失败用例：** `TestDrawSVGImageAlignmentGridNestedOffsetEllipseClipsRespectNestedViewport`。
+- **诊断结论：** 内嵌 SVG 的 viewBox 为 6×6，viewport 为 5×4，`xMidYMid meet` 的实际缩放为 2/3，水平方向另有居中留白。经父 group 的 `translate(1 1) scale(1.5 1)` 后，屏幕点 `(4,4)` 映射到源图左侧单元（cell 3），不是中心单元；原 `(8,4)` 落在右侧椭圆裁剪的抗锯齿边缘（alpha 0xbf）。
+- [x] 按 preserveAspectRatio meet 计算源图到 viewport 的映射。
+- [x] 将 `(4,4)` 的期望 cell 改为 3。
+- [x] 将右侧内部样本由边缘点 `(8,4)` 移至 `(7,4)`。
+- [ ] 运行目标用例及相邻 nested viewport / ellipse clip 回归。
+- 状态：坐标映射审核 100%；采样修正 100%；Go 测试验证待执行；未修改生产代码。CI 忽略。
