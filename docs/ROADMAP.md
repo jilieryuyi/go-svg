@@ -4414,3 +4414,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Production commit: `c5a3bcb1e33cc1006e8081b091d9b9244c3c94b7`.
 - Pending user validation: `go test . -run '^TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope$' -count=1 -timeout=60s -v`.
 - Status: implementation committed, focused runtime validation pending. No protocol coverage increase until test passes. CI ignored.
+
+
+## DEV-330 — Bilinear image sampler transparent sentinel (2026-12-23)
+
+- Fixed `bilinearImageColor` to return `color.RGBA{}` for empty source bounds and NaN coordinates, matching `nearestNeighborImageColor` and the existing transparent sentinel contract.
+- The failure was a concrete Go interface-value mismatch: `color.RGBA64{}` and `color.RGBA{}` are both visually transparent but are not equal when held as `color.Color` interfaces.
+- Production commit: `c2bdd1bc5837d114e4262285af848a0f869f0bc9`.
+- Pending focused validation: `go test . -run '^TestBilinearImageColorHandlesEmptyBoundsAndNaN$' -count=1 -timeout=60s -v`.
+- Status: implementation committed; runtime validation pending. Protocol coverage unchanged until pass. CI ignored.
