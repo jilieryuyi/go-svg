@@ -7665,3 +7665,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - The overflow path expanded the temporary viewBox/raster but retained the original root width/height, allowing root viewport clipping to discard overflow paint before the outer image sampled it.
 - Preserve intrinsic sizing metadata before expansion; for the temporary rasterization root only, update width/height to the expanded viewBox extents along with viewBox. The returned raster retains the original intrinsic dimensions/ratio and separately mapped intrinsic viewportBounds.
 - Updated image_element.go only; no new test file. Target Go test execution pending; CI ignored; no pass claimed.
+
+
+## L2587 — Preserve intrinsic CSS viewport scale for expanded embedded SVG (2026-12-23)
+- `TestDrawEmbeddedSVGOverflowPreservesIntrinsicRatioWhenViewBoxDiffers` exposed a unit mismatch: CSS root width/height were set directly to expanded viewBox user-unit extents.
+- Example: intrinsic CSS viewport 20×10 over viewBox 10×10 expands to CSS viewport 24×10 when the viewBox becomes 12×10. Setting 12×10 incorrectly changes the root viewport scale.
+- Scale original intrinsic width and height independently by expanded/original viewBox extents. Keep intrinsic metadata and raster/viewport mapping separate. Updated image_element.go only; no new test file.
+- Go test execution pending; CI ignored; no pass claimed.
