@@ -6884,3 +6884,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Status: awaiting focused diagnostic output.
 - Next command: `go test -run '^TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries$' -count=1 -timeout=60s -v .`.
 - CI is ignored completely.
+
+## DEV-320 — 2026-12-23: Isolate nested Mask-content backdrop filters
+
+- User-reported failure: `TestNestedFeImageMaskFilterPreservesCallerBackgroundPair`; caller alpha changed from 255 to 253 when nested Mask content had a Background-reading Filter.
+- Mask children were rendered directly against the active Background frame. Added a private snapshot around mask child rendering only when descendant filters consume BackgroundImage/BackgroundAlpha. The nested Filter sees the caller backdrop but cannot publish its own accumulation into the caller frame; the snapshot is discarded after mask rasterization.
+- Source file: existing `engine.go`; no new test file.
+- Commit: `d9c7c1096333262f0d4292711b29ee2d7f640749`.
+- Status: awaiting focused test confirmation; not marked PASS.
+- Next command: `go test -run '^TestNestedFeImageMaskFilterPreservesCallerBackgroundPair$' -count=1 -timeout=60s -v .`.
+- CI is ignored completely.
