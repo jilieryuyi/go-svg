@@ -2435,3 +2435,15 @@
 - **进度：** 根因分析 100%；实现 100%；本地 Go 执行 0%；验收待定。当前编辑环境不能运行 Go 测试，不将用例标记为通过。
 - **下一步：** 运行该测试，并回归 DEV-549 内层 host 覆盖、DEV-550 声明节点 var() fallback、嵌套实例变量隔离及 DEV-548 展开深度。
 - CI 结果忽略。
+
+
+### DEV-552：Gradient href 遵循最终 ID 映射中的非 Gradient 遮蔽目标（2026-12-24）
+
+- **失败用例：** `TestGradientHrefTemplateRespectsFinalShadowingID`。先声明 Gradient 模板，后声明同 ID 的普通元素；派生 Gradient 错误地保留为空 Gradient，导致 `url(#derived-gradient) red` 没有触发红色 paint fallback。
+- **根因：** Gradient 收集阶段正确地不把被最终 ID 映射遮蔽的旧模板放入 `nodes`，但 href 解析只在 `nodes[parentID] != nil` 时检查模板解析失败。最终 ID 对应非 Gradient 元素时，`nodes[parentID]` 为 nil，代码将其误判为“没有可继承模板”，继续生成空 Gradient。
+- **修复：** 在 href 递归前检查最终文档 ID map：若目标存在且其元素类型不是 `linearGradient` 或 `radialGradient`，直接判定当前 Gradient 引用无效（返回 nil）。跨类型 Gradient 继承仍允许，缺失 ID 与外部引用处理不变。
+- **测试组织：** 复用 `gradient_test.go` 现有 shadowing 与 cross-type href 测试，不新增文件。
+- **代码提交：** `ab0ceb298f0074a81cf8b78c73b2b19043efb169`，直接提交 `main`。
+- **验证状态：** 实现完成；当前环境未运行 Go 测试，runtime verification 0%，验收待定。
+- **回归：** `TestGradientHrefTemplateRespectsFinalShadowingID`、`TestGradientHrefUsesFinalCrossTypeDuplicateIDTarget`、`TestNestedSVGGradientScopeHonorsFinalShadowingID`。
+- CI 结果忽略。
