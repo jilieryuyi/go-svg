@@ -6248,6 +6248,13 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 		fn.amplitude, err = parseFilterNumberAttribute(node,"amplitude",1); if err != nil { return fn, err }
 		fn.exponent, err = parseFilterNumberAttribute(node,"exponent",1); if err != nil { return fn, err }
 		fn.offset, err = parseFilterNumberAttribute(node,"offset",0); if err != nil { return fn, err }
+		// Bound the exponent before evaluation. Besides rejecting negative
+		// powers (which are undefined at zero), the upper limit prevents
+		// pathological transfer curves from amplifying floating-point work
+		// and matches the renderer's bounded filter-parameter policy.
+		if fn.exponent < 0 || fn.exponent > 16 {
+			return fn, fmt.Errorf("gamma exponent must be within [0, 16]")
+		}
 	default:
 		return fn, fmt.Errorf("unsupported component transfer type %q", fn.kind)
 	}
