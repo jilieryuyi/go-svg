@@ -4244,3 +4244,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - First focused validation: `go test . -run '^TestSVGTilePartialOutputRegionKeepsInputTilePhase$' -count=1 -v -timeout 2m`.
 - If it passes, proceed to `TestTileFilterSurfacePreservesTransparentGapsAndPhase`, then `TestSVGFilterTileUsesTransparentNamedResultDeclaredSubregion`; afterward cover BackgroundImage/BackgroundAlpha built-in tile inputs and named-result region edge cases.
 - Status: source-path audit complete; focused runtime execution pending; P3 remains in progress; no coverage percentage increase. CI ignored.
+
+
+## P4 continuation — Sheared Pattern in nested viewBox / BackgroundImage (2026-12-23)
+
+- Selected the next existing Pattern paint-server acceptance case from the ordered regression queue: `TestBackgroundImageReadsShearedPatternInNestedViewBox`.
+- Static inspection confirms the fixture uses a userSpaceOnUse Pattern with percentage tile width/height, nested `viewBox="10 20 4 2"`, and a sheared host transform. It checks transformed half-alpha Pattern marks at final device pixels and transparent tile gaps through a subsequent `BackgroundImage` filter read.
+- The adjacent `TestBackgroundCapturePublishesShearedPatternInNestedViewBox` was already user-confirmed PASS (DEV-308); this separate BackgroundImage consumer has not yet been confirmed. Do not infer it passes from the capture test.
+- No source or test change in this checkpoint; no production behavior is being claimed. Keep Pattern/backdrop tests grouped in existing `background_test.go`.
+- **Next single test:** `go test . -run '^TestBackgroundImageReadsShearedPatternInNestedViewBox$' -count=1 -v -timeout=2m`.
+- Status: source/fixture audit complete; focused runtime verification pending; P4 remains in progress; no clause acceptance or coverage percentage increase. CI ignored.
