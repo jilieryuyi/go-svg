@@ -5083,3 +5083,14 @@ CI is fully ignored and is not a validation gate.
 - Local Go test execution unavailable in this session; no pass is claimed. CI outcomes remain ignored.
 - **Progress:** coordinate/root-cause analysis 100%; fixture correction 100%; static review pending; local focused test execution 0%; increment overall 70%.
 - **Next:** run the focused regression locally; review adjacent L1113–L1116 clip-edge tests to ensure fully covered samples and antialiased edge samples are geometrically separated.
+
+
+## DEV-474 — Align visible-overflow clip assertions with fractional geometry (2026-12-24)
+
+- Failure reported: `TestDrawSVGImageVisibleNestedOverflowIntersectsAncestorClip` failed in slice/none modes with alpha 191 at x=0 and unexpected red at [1,2].
+- Fixture geometry: the ancestor clip begins at x=0.2, so device pixel x=0 has 0.8 horizontal coverage (expected alpha about 204; rasterizer's observed alpha 191 is partial coverage). It cannot be asserted fully opaque. Pixel [1,2] lies inside the ancestor clip and the image-local half-object clip after the nested viewBox mapping, so it is not a valid outside-clip sample.
+- Corrected assertions to require partial red coverage at the fractional ancestor edge and removed the geometrically included [1,2] point from the outside set. Retained x=6 and y=5 outside samples, objectBoundingBox/userSpaceOnUse equivalence, and sibling isolation checks.
+- Test-only commit: `c495d61bab98ce5cfff0bb01e87bf8e226ee24df`. No production rendering behavior changed.
+- Local Go test execution unavailable; no test pass is claimed. CI outcomes remain ignored.
+- **Progress:** coordinate analysis 100%; fixture assertion correction 100%; static review pending; local focused test execution 0%; increment overall 70%.
+- **Next:** run this focused test locally; inspect adjacent L1102/L1103 visible-overflow tests for any other sample points lying on fractional clip boundaries or inside the combined clip.
