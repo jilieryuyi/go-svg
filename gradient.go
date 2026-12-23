@@ -481,12 +481,12 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 		for j := 0; j < len(value); {
 			ch := value[j]
 			if quote != 0 {
-				if ch == '\\\\' && j+1 < len(value) { j += 2; continue }
+				if ch == '\\' && j+1 < len(value) { j += 2; continue }
 				if ch == quote { quote = 0 }
 				j++
 				continue
 			}
-			if ch == '\\\\' { j += 2; continue }
+			if ch == '\\' { j += 2; continue }
 			if ch == '\\'' || ch == '"' { quote = ch; j++; continue }
 			if candidate, ok := cssVarFunctionTokenAt(value, j); ok {
 				start, open = j, candidate
