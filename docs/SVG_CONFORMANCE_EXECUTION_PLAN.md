@@ -2476,3 +2476,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] User runs: `go test . -run '^TestBilinearImageColorUsesAbsoluteBoundsCoordinates$' -count=1 -timeout=60s -v` and returns complete output.
 - [ ] On pass, run the next single adjacent bilinear interpolation regression; on failure, inspect exact coordinate expectations.
 - Status: implementation 100%; focused runtime validation pending; protocol coverage unchanged. CI ignored.
+
+
+## DEV-332 — CSS nested layer canonical naming and anonymous identity (2026-12-23)
+
+- [x] Identify mismatch between internal length-prefixed layer keys and the canonical dotted names expected by the CSS layer representation.
+- [x] Switch path construction to dotted canonical names while escaping literal dots/backslashes in identifier segments.
+- [x] Preserve unique NUL-prefixed anonymous segment identities across stylesheet elements.
+- [x] Commit on `main`: `16015cbcc6b6789ed8ae64694e230865602f085e`.
+- [ ] User runs: `go test . -run '^TestCSSAnonymousNestedLayersRemainDistinctAcrossStylesheets$' -count=1 -timeout=60s -v` and returns complete output.
+- [ ] On pass, run the next single CSS layer path/revert-layer regression; on failure, inspect the exact path identity collision or parser output.
+- Status: implementation 100%; focused runtime validation pending; protocol coverage unchanged. CI ignored.
