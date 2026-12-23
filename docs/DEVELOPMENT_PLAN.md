@@ -4714,3 +4714,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 需要运行时分解 `parseCSSAttributeFlags`：依次打印 attribute source、inner、rest、`cssWhitespaceFields(rest)`、`cssIdentifierEnd(fields[0],0)`、`decodeCSSIdentifierTokenWithinBudget(fields[0], budget)`。静态检查尚未发现确定拒绝点，避免盲改。
 - [ ] 根据最小探针定位预算耗尽或 token 扫描边界错误，修复并在 `gradient_test.go` 保留 NBSP 回归；运行原测试及全量测试。
 - 当前无生产代码修改；Go 测试未运行，CI 忽略。
+
+
+#### DEV-378 ClipPath text child unsupported-rendering error（2026-12-23）
+
+- [x] 核对 `TestClipPathTextChildReportsUnsupportedElement`：fixture 在 `clipPath` 中包含 `text`，期望 `Render` 返回 `ErrUnsupportedElement`。
+- [x] 定位根因：`renderNodeContent` 的 `text` 分支在 `clipGeometry` 上下文中直接 `break`，把未实现的文本整形/字形轮廓静默当作空裁剪几何，导致 Render 返回 nil。
+- [x] 修改 `engine.go`：clip geometry 中的 text 现在明确返回 `ErrUnsupportedElement`，不再伪装成成功的空几何；不改测试期望。
+- [ ] 运行原始定向测试，并检查文本经直接 `use` 引用进入 clipPath 时同样报告受支持能力边界。
+- [ ] 运行 ClipPath 内容模型、use 引用及裁剪回归测试组；最终运行 `go test ./... -count=1 -timeout=300s`。
+- 验收命令：`go test -run '^TestClipPathTextChildReportsUnsupportedElement$' -count=1 -timeout=60s -v .`。
+- 生产代码提交：`2956e6a6d68624c067a1f98c43303a85ee708a84`。当前执行环境未运行 Go 测试；不得标记测试通过。CI 按要求忽略。
