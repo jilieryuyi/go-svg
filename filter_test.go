@@ -3280,6 +3280,12 @@ func TestSVGFilterGaussianBlurRejectsUnsupportedColorInterpolation(t *testing.T)
 func TestGaussianBlurLinearRGBDiffersFromSRGB(t *testing.T) {
 	bounds := image.Rect(0, 0, 5, 1)
 	src := image.NewRGBA(bounds)
+	// Keep alpha opaque across the entire sample domain. Blurring an isolated
+	// opaque white pixel over transparent black cannot distinguish the color
+	// spaces in premultiplied RGBA: RGB and alpha are attenuated identically.
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		src.SetRGBA(x, 0, color.RGBA{A: 255})
+	}
 	src.SetRGBA(2, 0, color.RGBA{R: 255, G: 255, B: 255, A: 255})
 
 	srgb := image.NewRGBA(bounds)
