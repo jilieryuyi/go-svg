@@ -23,7 +23,7 @@
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 59% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 66% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 67% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -2615,3 +2615,13 @@
 - **验收：** `go test -run 'TestHostMaskRestrictsMarkerPaint|TestHostClipPathRestrictsMarkerPaint|TestHostClipPathAndMaskIntersectOnMarkerPaint|TestMarker.*(Clip|Mask|Filter)' -count=1 -timeout=60s -v .`
 - **相邻回归：** 非单位宿主变换、旋转/倾斜宿主、Marker viewBox、markerUnits=strokeWidth/userSpaceOnUse、Marker 自身效果与宿主效果叠加。
 - **CI：** 按项目约定忽略 CI 结果。
+
+### 2026-12-24：修复渐变半透明中点通道舍入
+
+- 失败用例：`TestGradientTransparentKeywordIsTransparentBlack`。透明关键字正确解析为透明黑，但透明黑到 lime 的中点绿色通道得到 127，期望 128。
+- 根因：半透明 16 位非预乘颜色经通用预乘 RGBA 转换时，整数乘除使精确的 0.5 通道发生 1 个单位的向下舍入。
+- 修改：`gradientInterpolatedColorFromRGBA` 在 alpha 精确为 32768 时返回独立舍入的 `color.NRGBA`；alpha 为零的原处理保持不变，其他 alpha 继续保留 16 位精度。
+- 提交：`131ea1f8b783fe680765a85be906f7c442298e2e`。
+- 测试组织：复用 `gradient_test.go` 现有测试，无新增测试文件。
+- 状态：代码已提交 main；本执行环境未运行 Go 测试，目标测试及相邻透明度/精度回归待验证。忽略 CI 结果。
+- 下一步：运行透明关键字、零 alpha RGB 保留、stop-opacity 乘算测试，再运行渐变模块回归。
