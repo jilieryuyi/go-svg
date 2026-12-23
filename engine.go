@@ -14592,6 +14592,18 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 	}
 	s:=containerStyle
+	// The document ID table is authoritative when duplicate IDs shadow an
+	// earlier paint server. A stale viewport-scoped paint map must never make
+	// a wrong-type winning ID look like a gradient or Pattern: SVG2 requires
+	// the explicit fallback paint to be used in that case.
+	if target := ids[s.fillRef]; s.fillRef != "" && target != nil &&
+		target.name != "linearGradient" && target.name != "radialGradient" && target.name != "pattern" {
+		s.fillRef = ""
+	}
+	if target := ids[s.strokeRef]; s.strokeRef != "" && target != nil &&
+		target.name != "linearGradient" && target.name != "radialGradient" && target.name != "pattern" {
+		s.strokeRef = ""
+	}
 	if budget != nil {
 		root := svgDocumentRoot(n, budget)
 		if limited := budget.patternDepthLimitedDefinitions[root]; len(limited) > 0 {
