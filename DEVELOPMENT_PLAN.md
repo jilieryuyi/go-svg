@@ -1409,3 +1409,16 @@
 - [ ] 回归无目标尺寸默认栅格、1024px 上限、嵌入式 SVG preserveAspectRatio、overflow-visible 栅格映射及资源预算释放测试。
 - 状态：根因静态分析 100%；测试修正已提交；本地测试执行 0%；相邻回归 0%。当前环境无法运行 Go 测试，不宣称通过。按用户要求不以 CI 结果作为开发阻塞条件。
 - 下一步：执行目标测试和嵌入 SVG 资源生命周期/栅格尺寸边界回归。
+
+
+### DEV-471 补齐嵌入栅格图片 Base64 超限预检（2026-12-24）
+
+- 失败用例：`TestEmbeddedRasterDataURIPayloadSizeAndBase64PaddingBoundaries`。
+- 根因：`decodeEmbeddedSVGImage` 对 `image/png`、`image/jpeg`、`image/gif` 的 Base64 分支直接调用 `embeddedSVGBase64DecodedSize`。当攻击输入既超过资源上限、又具有非法 Base64 长度时，先返回结构错误；而 SVG 文档分支已先调用 `embeddedSVGBase64InputExceedsLimit`，两条资源路径行为不一致。
+- 修正：在栅格 Base64 分支验证编码结构前增加相同的编码长度上限预检。超限输入优先返回 `ErrInputTooLarge`；未超限输入仍由严格长度、字符、padding 和解码校验拒绝畸形编码。未放宽 Base64 语法，也未改变合法边界。
+- [x] 对比 SVG 与栅格 data URI 两条 Base64 处理路径。
+- [x] 在栅格路径补齐长度预检，保持超限错误优先级一致。
+- [ ] 本地执行目标边界测试。
+- [ ] 回归 PNG/JPEG/GIF 合法数据 URI、精确解码尺寸边界、padding 畸形输入、SVG Base64 路径及资源预算计数不变性。
+- 状态：根因分析 100%；生产修正已提交；本地测试执行 0%；相邻回归 0%。当前环境无法运行 Go 测试，不能标记为通过。CI 结果按用户要求不作为开发阻断条件。
+- 下一步：继续检查 SVG 与栅格 data URI 在编码大小预检、解码大小、资源预算和错误分类上的一致性。
