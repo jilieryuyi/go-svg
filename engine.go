@@ -7385,34 +7385,43 @@ func cssCascadeCandidates(n *svgNode, name string) []cssCascadeCandidate {
 }
 
 func cssCascadeCandidateWins(a, b cssCascadeCandidate) bool {
- switch {
- case a.important != b.important:
-  return a.important
- case a.important && a.layer != b.layer:
-  // Important declarations reverse layer order. Any named layer outranks
-  // the unlayered bucket, including an inline style declaration.
-  if a.layer == "" { return false }
-  if b.layer == "" { return true }
-  if a.layerRank != b.layerRank { return a.layerRank > b.layerRank }
- case a.important && a.layer != "" && b.layer != "" && a.layerRank != b.layerRank:
-  return a.layerRank > b.layerRank
- case a.inline != b.inline:
-  // Inline style wins within the same layer bucket. Important layer
-  // precedence has already been resolved above.
-  return a.inline
- case a.layerRank != b.layerRank:
-  return a.layerRank > b.layerRank
- case a.ids != b.ids:
-  return a.ids > b.ids
- case a.classes != b.classes:
-  return a.classes > b.classes
- case a.types != b.types:
-  return a.types > b.types
- case a.ruleOrder != b.ruleOrder:
-  return a.ruleOrder > b.ruleOrder
- default:
-  return a.declarationOrder >= b.declarationOrder
- }
+	if a.important != b.important {
+		return a.important
+	}
+	if a.important && a.layer != b.layer {
+		// Important declarations reverse layer order. Any named layer outranks
+		// the unlayered bucket, including an inline style declaration.
+		if a.layer == "" {
+			return false
+		}
+		if b.layer == "" {
+			return true
+		}
+		if a.layerRank != b.layerRank {
+			return a.layerRank > b.layerRank
+		}
+	}
+	if a.inline != b.inline {
+		// Inline style wins within the same layer bucket. Important layer
+		// precedence has already been resolved above.
+		return a.inline
+	}
+	if a.layerRank != b.layerRank {
+		return a.layerRank > b.layerRank
+	}
+	if a.ids != b.ids {
+		return a.ids > b.ids
+	}
+	if a.classes != b.classes {
+		return a.classes > b.classes
+	}
+	if a.types != b.types {
+		return a.types > b.types
+	}
+	if a.ruleOrder != b.ruleOrder {
+		return a.ruleOrder > b.ruleOrder
+	}
+	return a.declarationOrder >= b.declarationOrder
 }
 
 // cssCustomPropertyValue resolves a custom property's winning author declaration.
