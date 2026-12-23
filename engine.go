@@ -15023,7 +15023,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 	case "image":
 		if !drawVisible { break }
-		if err := drawSVGImage(dst, n, m, s.opacity, budget, s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.customPropertyFallback); err != nil { return err }
+		if err := drawSVGImage(dst, n, m, s.opacity, s.clip, budget, s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.customPropertyFallback); err != nil { return err }
 	case "foreignObject":
 		if !isSVGElementNode(n) || n.namespaceURI != svgNamespaceURI {
 			return fmt.Errorf("%w: foreignObject outside the SVG namespace", ErrUnsupportedElement)
