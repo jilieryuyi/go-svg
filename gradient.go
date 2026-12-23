@@ -808,7 +808,20 @@ func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewport
 			href = n.attrs["xlink:href"]
 		}
 		parentID:=svgNodeLocalFragmentReference(n, href)
-		if parentID!="" && parentID!=href { parent=resolve(parentID,depth+1); if nodes[parentID]!=nil && parent==nil { return nil } }
+		if parentID!="" && parentID!=href {
+			// href resolution follows the document's final ID map, not merely
+			// the subset of Gradient nodes collected for this paint-server pass.
+			// A later non-Gradient element can shadow an earlier Gradient ID;
+			// treating that missing template as "no inherited attributes" would
+			// leave an empty Gradient that suppresses the paint fallback.
+			if ids != nil {
+				if target := ids[parentID]; target != nil && target.name != "linearGradient" && target.name != "radialGradient" {
+					return nil
+				}
+			}
+			parent=resolve(parentID,depth+1)
+			if nodes[parentID]!=nil && parent==nil { return nil }
+		}
 
 		kind:=n.name
 		if kind=="" && parent!=nil { kind=parent.kind }
