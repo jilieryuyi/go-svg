@@ -2105,3 +2105,20 @@
 - 提交：`e3fb483f543aa91e641a2fdcd797a683ae627849`。
 - 后续：验证 nested SVG 内部 paint-server href 链、CSS custom properties / currentColor 继承，以及局部资源与外层同名 ID 的优先级。
 
+
+
+### DEV-532：nested SVG paint-server 引用链与继承样式上下文（计划，2026-12-24）
+
+- 背景：DEV-531 已为 foreignObject delegated nested SVG 建立局部 Gradient / Pattern 资源表；下一步需验证资源解析不仅能发现本地定义，还能正确解析 paint-server `href` 继承链及 stop / pattern 内容对嵌套 SVG 计算样式的依赖。
+- 范围：
+  - Gradient `href` 链跨越 nested SVG 本地资源与外层可见资源时，按最终 ID scope 解析，并检测循环引用。
+  - 本地同名 ID 覆盖外层 ID 后，引用链不得意外回退到被遮蔽的外层节点。
+  - Gradient stop 的 `currentColor`、CSS custom properties 与继承属性应使用 nested SVG 的实际 computed-style 上下文。
+  - Pattern 子树中的继承样式与引用资源遵循同一局部优先级及 sibling isolation 规则。
+- 测试组织：优先扩展现有 `engine_viewport_test.go` 的 foreignObject nested SVG 资源集成测试；不为单个场景新建测试文件。
+- 验收：局部 href 链、外层 href 回退、重复 ID 遮蔽、循环链 fail-closed、currentColor、custom property、Pattern 继承及兄弟 nested SVG 隔离均有定向断言；必须实际运行目标 Go 测试后才能标记通过。
+- [ ] 检查 Gradient / Pattern href 解析及 style-root / inherited-style 参数流。
+- [ ] 增加覆盖局部/外层混合 href 链和循环引用的回归。
+- [ ] 修复 nested SVG stop / pattern 子树继承的 currentColor 与 custom-property 上下文。
+- [ ] 执行 DEV-532 目标测试及 DEV-531 局部资源回归。
+- 状态：计划已建立；实现 0%；本地验证 0%。CI 结果忽略。
