@@ -2399,3 +2399,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Confirmed the nested SVG path scopes viewBox width/height/origin and restores the previous frame. The DEV-338 tile-origin adjustment is present on main.
 - Both root and nested expected marks are missing, so this is not yet evidence for a nested-only viewport inheritance defect. The remaining uncertainty is contextual tile build/publication versus sample coordinate mapping.
 - No production code change was made because the static evidence does not yet identify a safe correction. No local test pass is claimed; CI remains ignored.
+
+## DEV-343 update — 2026-12-23
+
+- Checked current remote `main` at `fe8744a0315a0793f07320faebb9815b3bc7d3ca`.
+- Remote `paint.go` declares the local `bounds` variable in `contextualSVGPaint.colorAt`; remote `pattern.go` exposes variadic `contextualTile(...contextStyles ...*svgStyle)`, so the reported two-argument calls compile against current remote source.
+- The reported build diagnostics therefore do not match the current remote source snapshot. No speculative source edit was made. The local checkout must be fast-forwarded / checked for uncommitted divergence before interpreting another test failure.
+- Focused test remains blocked and unverified; CI ignored.
