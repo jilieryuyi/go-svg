@@ -35,7 +35,8 @@ type patternContextKey struct {
 }
 
 func newPatternContextKey(definitionID string, bounds floatBounds, target matrix, budget *temporarySurfaceBudget, scaleX, scaleY float64) (patternContextKey, bool) {
-	if definitionID == "" || !bounds.usable() ||
+	if definitionID == "" || !bounds.valid || !bounds.finite() ||
+		bounds.maxX < bounds.minX || bounds.maxY < bounds.minY ||
 		!finiteMatrixValue(bounds.width()) || !finiteMatrixValue(bounds.height()) ||
 		!target.finite() || budget == nil ||
 		!finiteMatrixValue(scaleX) || !finiteMatrixValue(scaleY) || scaleX <= 0 || scaleY <= 0 {
@@ -883,8 +884,21 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 		contextStyle = contextStyles[0]
 	}
 	contextStyleKey := patternContextStyleKey(contextStyle)
+	// A userSpaceOnUse Pattern with user-space content does not consume the
+	// referencing geometry's object box. Degenerate geometry (for example a
+	// horizontal stroked path) must not suppress an otherwise valid tile.
+	// Keep a finite, valid cache frame even when that irrelevant box is empty.
+	requiresObjectBounds := p != nil && (p.units == "objectBoundingBox" ||
+		(p.contentUnits == "objectBoundingBox" && trimPatternXMLWhitespace(p.rawViewBox) == ""))
+	if p != nil && !requiresObjectBounds && !bounds.usable() {
+		if !bounds.valid || !bounds.finite() || bounds.maxX < bounds.minX || bounds.maxY < bounds.minY {
+			bounds = floatBounds{valid: true}
+		} else {
+			bounds.valid = true
+		}
+	}
 	if p == nil || !p.contextual || p.definitionID == "" || p.budget == nil ||
-		!bounds.usable() || !target.finite() {
+		(requiresObjectBounds && !bounds.usable()) || !bounds.valid || !bounds.finite() || !target.finite() {
 		if p != nil && p.budget != nil {
 			// Invalid tile context must not hide a simultaneous shared-depth
 			// overflow. Preserve the structural cause before recording the
