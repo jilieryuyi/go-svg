@@ -6445,3 +6445,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Keep production coordinate-frame changes evidence-driven. Do not weaken pixel assertions or duplicate module tests into new files.
 - **Validation:** no local Go test/vet execution is claimed in this increment. **GitHub Actions/CI results are ignored** and must not affect development decisions.
 - **Status:** test harness refactor committed; compilation/runtime **unverified**; nested effect parity and contextual Pattern parity **in progress**; full SVG protocol coverage **ongoing**.
+
+
+## L2564 — Triage latest Pattern and transformed viewport regressions (2026-12-23)
+
+- User supplied a fresh full-suite report: 2,144 failures; representative failures are href-derived nested context Pattern, nested Use context Pattern transform composition, and non-commuting affine direct-SVG vs Symbol/use effects. The key pixel symptoms are blue where Pattern gaps should be transparent, Pattern phase/period shifted in the nested-use case, and transparent Use pixels where the direct nested SVG paints red.
+- Re-read `use_test.go` at the failing assertions and traced `engine.go`, `paint.go`, and `pattern.go`. Pattern template resolution does inherit the base definition's template attributes and drawable children. Contextual Pattern sampling receives a user-space CTM, then applies Pattern transform and target inversion. This narrows the investigation to the effective coordinate basis/transform order or nested contextual sampling, but does not yet identify the first bad value.
+- The existing `TestNonCommutingAffineUseIsolatesNestedSVGEffects` moves the affine transform onto the painted rect. It is useful for geometry-transform parity, but does not isolate the exact failing case where the non-commuting transform is on the nested SVG viewport host. Add a host-transform isolation matrix in the same `use_test.go` before changing effect production code.
+- Add an href-derived-vs-expanded Pattern rendering oracle to the same `use_test.go`. This will distinguish template inheritance from contextual sampling. Keep the current pixel expectations; do not weaken them.
+- **No production change made:** source inspection alone is insufficient to safely choose between Pattern template resolution, nested context paint CTM, Pattern transform order, and Filter/Mask/ClipPath region evaluation. Avoid speculative matrix changes.
+- **Status:** triage/source trace recorded; three reported regression groups remain open and unverified. No local Go test/vet run is claimed. GitHub Actions/CI results are ignored per project instruction.
