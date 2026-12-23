@@ -7528,3 +7528,17 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Status/progress:** diagnosis 100%; implementation 100%; existing focused regression coverage 100%; source review 100%; local Go test execution 0%; reference-renderer comparison 0%; overall slice 80%. Runtime acceptance remains pending; no pass is claimed.
 - **Next:** execute the target test and adjacent open/closed endpoint, marker-mid bisector, auto-start-reverse, and zero-length-segment cases. CI results are ignored.
 
+
+
+## L2573 — Nested Mask/ClipPath failure recovery for contextual Pattern cache (2026-12-23)
+
+- Failure: `TestContextualPatternCacheRetriesAfterNestedMaskClipError` failed to rebuild the same contextual Pattern tile after repairing the nested Mask resource.
+- Root cause: a failed build records its concrete error and generation on the shared temporary-surface budget. After the failure generation is observed, that error is historical, but the budget survives into the next top-level build. The stale error state could be mistaken for a failure from the retry.
+- Fix in `pattern.go`: at the start of a top-level `contextualTile` build only, clear an error whose error-generation is already observed. Do not clear while another Pattern definition is building, so nested failures remain visible to their parent tile.
+- Commit: `bdb52cc5ba6d07cf4042d0f8e895b1d5d53ba735` on `main`.
+- Existing regression retained in `pattern_test.go`; no new test file.
+- Resource invariants retained: failed tiles are not published, temporary surface reservations are released, and successful retry must publish exactly one tile.
+- **Status:** source committed; local Go execution and adjacent retry regressions pending. No pass claimed. CI ignored.
+- **Next commands:**
+  `go test -run '^TestContextualPatternCacheRetriesAfterNestedMaskClipError$' -count=1 -timeout=60s -v .`
+  `go test -run '^(TestContextualPatternCacheRetriesAfterNestedFilterValidationError|TestContextualPatternCacheRetriesAfterNestedMaskClipError|TestContextualPatternCacheCanRetryAfterContentRenderError)$' -count=1 -timeout=60s -v .`
