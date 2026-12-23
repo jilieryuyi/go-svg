@@ -2637,3 +2637,14 @@
 - **验收：** `go test -run '^(TestImagePartialIntrinsicMetadataPercentageMinMaxUseAxisViewport|TestImagePartialIntrinsicMetadataMinMaxConstraintMatrix|TestImageMinMaxWithoutIntrinsicRatioConstrainAxesIndependently|TestImageNestedViewportMinMaxGeometryAndRasterParity)$' -count=1 -timeout=60s -v .`
 - **相邻回归：** image 上 px/百分比/calc()/var() min/max；SVG 1.1 image replaced sizing；SVG 2 rect/foreignObject geometry constraints；有/无 intrinsic ratio 的轴间独立性及 ratio transfer。
 - **CI：** 按项目约定忽略 CI 结果。
+
+### DEV-568：SVG image 的 clip:inherit 使用真实父级计算样式（2026-12-24）
+
+- **失败用例：** `TestImageSVG11ClipExplicitInheritUsesParentComputedValue`。父级 `<g clip="rect(0, 4, 8, 0)">`，子级 image 显式 `clip:inherit`，但图片超出裁剪矩形的绿色像素仍然绘制。
+- **根因：** `drawSVGImage` 在栅格化阶段重新调用 `styleProperty(n, "clip")`，并在遇到 inherit 时使用 `styleFor(n.parent, svgStyle{})` 重建父级样式。空父样式上下文丢失了真实渲染遍历中的父级计算样式/祖先上下文；同时 `styleProperty` 的通用 inherit 解析可能因 SVG 1.1 clip 的 applies-to 限制而丢弃父级 presentation hint。当前节点的 `styleForWithBudget` 已经通过 `resolveSVGClipCascade(n, parent)` 得到正确计算值，不应在 image rasterizer 内再次解析。
+- **修复：** `drawSVGImage` 新增 `clipValue` 参数；调用端直接传入当前节点已计算的 `s.clip`。删除栅格化阶段的二次 `styleProperty` 查询、空上下文父级样式重建和重复 var() 解析。CSS cascade、显式 inherit、presentation hint 和 custom property 统一由 styleFor/resolveSVGClipCascade 负责。
+- **测试：** 复用 `image_element_test.go` 的现有失败用例及相邻 SVG 1.1 image clip 测试，不新增测试文件。
+- **提交：** `06bfdc0cc3c54260969c6de58e7b0c68c744940d`（image rasterizer 接收 computed clip）；`b196d94e150c6973a1aa47016261bd4c8a204335`（render traversal 传入当前 computed clip），均直接提交 `main`。
+- **状态：** 根因定位 100%；实现修改 100%；测试执行待本地完成。未运行 Go 测试，不标记通过。CI 忽略。
+- **验收命令：** `go test -run '^(TestImageSVG11ClipExplicitInheritUsesParentComputedValue|TestImageSVG11ClipRectMasksImageViewport|TestImageSVG11ClipAutoUsesPositioningViewport)$' -count=1 -timeout=60s -v .`
+- **相邻回归：** image 的 clip:auto / clip:rect() / clip:inherit / var()；祖先 CSS 声明与 presentation hint；嵌套 group、use instance inheritance；确保 image rasterizer 不重新计算 CSS cascade。
