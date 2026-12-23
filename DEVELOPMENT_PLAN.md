@@ -886,3 +886,17 @@
 - [ ] 执行深层无环链独立 Pattern 测试。
 - [ ] 回归深度上限、递归循环隔离、失败后重试及普通 Pattern 渲染。
 - 状态：根因定位 100%；实现 100%；本地执行 0%；相邻回归 0%；整体 65%。CI 忽略。
+
+
+### DEV-419 修正嵌套 Background 恢复测试中的缓存数量预期（2026-12-23）
+
+- 失败：`TestContextualPatternFastCacheRestoresOuterBackgroundAfterNestedScope` 得到 2 个缓存条目，而测试错误地要求 3 个。
+- 根因：当前缓存策略会在同一 Background frame 的 generation 变化时，释放并删除该 frame 的旧 generation 条目，同时清除其 Pattern 快速引用；其他 Background frame（包括仍然有效的嵌套 scope）条目保留。测试先建立 outer generation 0 和 nested generation 0 两个条目，恢复 outer 后 outer generation 推进，再次构建时旧 outer 条目被正确淘汰，新 outer 条目写入，因此最终应为 2 个条目，而不是把已失效的旧 outer generation 也计入缓存。
+- 修正：仅调整既有 `pattern_test.go` 测试断言为 2，并进一步检查缓存所有权：当前 outer generation 恰有 1 项、nested frame 恰有 1 项、stale outer generation 为 0 项。生产缓存淘汰行为不变。
+- 代码提交：`3c34013572b41193c98c50f377b9cbaabe150e63`，直接提交 `main`。
+- [x] 对照 `invalidateBackgroundGeneration` 确认旧 generation 条目释放并删除。
+- [x] 确认嵌套 frame 的条目不受 outer frame generation 变化影响。
+- [x] 修正条目数量与 frame/generation 所有权断言。
+- [ ] 本地执行目标测试。
+- [ ] 回归 Background generation 定向淘汰、嵌套 scope 恢复、缓存关闭释放与 fast-path 清理。
+- 状态：根因定位 100%；测试断言修正 100%；本地执行 0%；相邻回归 0%；整体 60%。不修改生产缓存策略；CI 忽略。
