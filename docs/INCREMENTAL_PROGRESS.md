@@ -7099,3 +7099,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Build failure `paint.go:85,87: undefined: bounds` was caused by the sampler still discarding its bounds parameters while the previous change began using a local `bounds` variable.
 - Renamed the discarded parameters and initialized the local fallback frame explicitly. Commit: `bcf928f`.
 - No Go test was run here. Next run the first focused context-fill Pattern test to check compilation and behavior.
+
+
+## DEV-327 — 2026-12-23: Keep BackgroundAlpha snapshot in device space
+
+- Fixed the no-`filterRes` eager BackgroundAlpha path: it now copies the alpha-only snapshot directly into the invocation's device-space raster bounds instead of invoking the filterRes resampler.
+- The filterRes path remains unchanged and continues to use `makeBackgroundAlphaRasterSurface`; the direct fallback in lazy lookup remains consistent with this behavior.
+- Existing regression remains in `filter_test.go`; no new test file and no weakened assertions. Caller backdrop immutability, alpha values, temporary-pixel release, and background/stack identity checks remain required.
+- Commit: `f4008436bd887cf3e55504b72c5b4734912df94e`.
+- **Next single test:** `go test . -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -count=1 -timeout=60s -v`.
+- **Status:** implementation committed; focused execution pending; no protocol coverage credit until user confirms. CI ignored.
