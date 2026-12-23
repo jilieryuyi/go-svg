@@ -17731,3 +17731,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - The initial DEV-327 change from filterRes resampling to direct device-space alpha copying did not resolve the user's rerun: the same non-zero-origin output pixels remain transparent.
 - Added direct helper/frame/dependency diagnostics to the existing Filter regression. The issue remains open until the test output identifies the failing pipeline stage and the corrected implementation passes focused execution.
 - Commit: `3d6d5a7c2fa0884a8756126e279d775cd0156cda`. No SVG clause acceptance or coverage percentage increase. CI ignored.
+
+
+## DEV-329 — Background snapshot unavailable-scope guard (2026-12-23)
+
+- `pushBackgroundSnapshot` now treats an unavailable nearest `enable-background: new` owner as a hard boundary and returns without allocation or changing the active frame.
+- The behavior is intended to preserve Background input isolation and prevent ancestor fallback. It is not counted as verified conformance until the focused regression passes in the user's environment.
+- Implementation commit: `c5a3bcb1e33cc1006e8081b091d9b9244c3c94b7`. Coverage percentage/accepted clauses unchanged. CI ignored.
