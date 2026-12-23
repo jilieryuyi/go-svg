@@ -7575,3 +7575,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Existing `pattern_test.go` test retained; no new test file created.
 - **Status:** implementation committed; local execution and regression checks pending. No pass claimed. CI ignored.
 - **Next:** run `go test -run '^TestContextualPatternContentCanUseNestedContextualPattern$' -count=1 -timeout=60s -v .`, then run adjacent objectBoundingBox/viewBox/nested-stroke Pattern tests.
+
+
+## L2577 — Keep recursive Pattern cycles from blocking independent siblings (2026-12-23)
+
+- Failure: `TestContextualPatternCycleDoesNotBlockIndependentPattern` found that a valid independent Pattern painted transparent after a mutually recursive pair.
+- Cause: the definition-level cycle guard called the render-wide `notePatternContextFailure()`. A recursive paint-server sample should resolve to no paint (transparent), but incrementing the shared failure generation caused enclosing tile construction to treat the cycle rejection as a failed build and propagate that state beyond the cyclic reference.
+- Fix: keep the definition-level guard and reject recursive tile allocation/publication, but do not advance the render-wide failure generation for this expected cycle case. The recursive sample remains transparent; the enclosing Pattern and unrelated sibling builds can proceed. Actual nested build/resource failures and the shared reference-depth limit retain their existing failure propagation.
+- Commits: `1a3f91d` (implementation), `b3c9c75` (cycle-generation regression assertion), both on `main`.
+- Tests remain grouped in existing `pattern_test.go`; no new file.
+- **Status:** implementation and focused regression assertion committed; local execution and adjacent regression tests pending. No pass claimed. CI ignored.
+- **Next:** run `go test -run '^(TestContextualPatternCycleDoesNotBlockIndependentPattern|TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry|TestContextualPatternDeepAcyclicChainDoesNotBlockIndependentPattern)$' -count=1 -timeout=60s -v .`.
