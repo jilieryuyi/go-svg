@@ -3620,3 +3620,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - viewport compositor 的逆变换检查也接受三个 inside 样本：外层平移反变换后分别位于 nested viewport 的 (2,10)×(1,5) 范围内。
 - 由此进一步排除最终 polygon mask 与 viewport 几何判定作为首要根因；优先怀疑 delegate 执行 `renderNode(stage, box.source, ...)` 后 stage 本身未生成像素。
 - 当前没有 Go 执行环境，无法读取 stage 的运行时 alpha，也没有修改生产代码。测试仍未执行，不能标记通过。
+
+
+### DEV-538 零面积 nested SVG 兄弟布局隔离（2026-12-24）
+
+- **生产代码已提交：** `bb36c664a662aeeb78001d743f2193d2acc54c4c`。
+- 修复点一：nested SVG 的 width 或 height 为 0 时，flowEndY 不再沿另一非零轴推进；零面积视口不占据 XHTML 垂直流空间。
+- 修复点二：foreignObject paint tree 遇到零面积 nested SVG 时直接跳过 delegate，不再构建资源或执行 SVG 子树引用遍历。
+- 本次对应用户报告 `TestForeignObjectNestedSVGZeroViewportDoesNotPoisonSibling`。**测试尚未在本环境执行**，不能标记通过。
+- [ ] 用户环境执行定向测试并回报结果。
+- [ ] 回归 preserveAspectRatio viewport、nested SVG use cycle、零高度与负尺寸 fallback 测试。
