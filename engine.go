@@ -5399,8 +5399,48 @@ func cssSpecificity(selector string)(ids,classes,types int,ok bool) {
 	budget:=newCSSSelectorEvaluationBudget(selector)
 	return cssSpecificityWithinBudget(selector,&budget)
 }
+// cssFlatClassSpecificityWithinBudget recognizes a selector consisting
+// solely of adjacent class selectors (for example ".a.b.c"). It is an
+// allocation-light fast path for long, representable specificity tuples.
+// A non-matching syntax leaves the caller's budget untouched for the general
+// parser; a recognized selector still obeys the shared evaluation budget.
+func cssFlatClassSpecificityWithinBudget(selector string, budget *int) (classes int, handled, ok bool) {
+	if selector == "" || budget == nil || selector[0] != '.' { return 0, false, false }
+	remaining := *budget
+	for i := 0; i < len(selector); {
+		if selector[i] != '.' { return 0, false, false }
+		if remaining <= 0 { *budget = 0; return 0, true, false }
+		remaining--
+		i++
+		start := i
+		end, valid := cssIdentifierEnd(selector, i)
+		if !valid || !cssIdentifierStartsValid(selector[start:end]) { return 0, false, false }
+		cost := end - start
+		if cost > remaining { *budget = 0; return 0, true, false }
+		remaining -= cost
+		if _, valid := decodeCSSIdentifierWithinBudget(selector[start:end], &remaining); !valid {
+			*budget = remaining
+			return 0, true, false
+		}
+		var addOK bool
+		classes, addOK = addCSSSpecificity(classes, 1)
+		if !addOK { *budget = remaining; return 0, true, false }
+		i = end
+		if i == len(selector) { break }
+		if selector[i] != '.' { return 0, false, false }
+	}
+	*budget = remaining
+	return classes, true, true
+}
+
 func cssSpecificityWithinBudget(selector string,budget *int)(ids,classes,types int,ok bool) {
 	if budget==nil{return 0,0,0,false}
+	// Flat class-only compounds are common in generated SVG stylesheets.
+	// Count them in one bounded pass instead of allocating a selector-part
+	// slice and then rescanning every token in the compound parser.
+	if classes, handled, valid := cssFlatClassSpecificityWithinBudget(selector, budget); handled {
+		return 0, classes, 0, valid
+	}
 	parts,valid:=parseCSSSelectorWithinBudget(cssTrimWhitespace(selector),budget);if !valid{return 0,0,0,false}
 	for _,part:=range parts {
 		a,b,c,valid:=cssCompoundSpecificityWithinBudget(part.compound,budget);if !valid{return 0,0,0,false}
