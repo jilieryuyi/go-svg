@@ -4792,3 +4792,11 @@ CI is fully ignored and is not a validation gate.
 - 当前状态：规范语义审查 100%；源码实现 100%；现有回归用例 100%；本地 Go 执行 0%；独立渲染器对照 0%；整体 60%。协议覆盖率不因源码/测试存在而增加。
 - 测试组织：继续复用 path_parser_test.go 与 marker_test.go，同模块测试集中维护。
 - CI：按用户要求忽略，不查询、不等待、不引用 CI 结果。
+
+### DEV-428：Contextual Pattern 手工测试树 parent 链一致性审计（2026-12-23）
+
+- 触发：DEV-427 修复 `TestContextualPatternRendersIntoOffsetDestinationSurface` 后，静态审查发现同一 Pattern 测试组还有两个直接调用 `buildPatterns` 的手工树（`shared-context`、`affine-context`）仍只设置 children、未设置 parent。
+- 风险：`buildPatternTile` 通过祖先链解析 Pattern CSS transform、继承样式和根字体；手工树若缺少 parent 链，可能产生与 XML 解析树不同的 contextual 判定或坐标结果。
+- 计划：仅修正 `pattern_test.go` 中这两个夹具的 root→defs→pattern→rect parent 关系；不改生产代码、不放宽断言、不新增测试文件。继续扫描同文件其余 `buildPatterns` 手工夹具，确认 helper 构造的父链。
+- 验收：原始 offset destination、different target bounds、affine transform 三组测试及相邻 Pattern 缓存测试可执行；本环境无法运行 Go 时保持运行验证待完成。
+- 状态：进行中；源码定位 100%；夹具修复 0%；本地执行 0%；相邻回归 0%；整体 30%。
