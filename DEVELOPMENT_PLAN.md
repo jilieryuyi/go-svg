@@ -2073,3 +2073,18 @@
 - 提交：`79151f71f12a8071ba4729faa37204f8126e89d7`。
 - 后续：补齐 CSS geometry properties 对 nested SVG x/y 的级联支持，并核对负坐标与 overflow / viewport clip 的交互。
 
+### DEV-530：避免 nested SVG viewport x/y 被重复应用（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGPhysicalUnitViewportLengths`。物理单位 viewport 的预期绘制区域完全透明；此前百分比定位用例也暴露了同一类定位边界。
+- 根因：DEV-529 在 foreign layout box 中提前应用 nested SVG 根节点的 x/y；随后 SVG renderer 的 `nestedSVGViewportOriginWithParentOrigin` 又按父 viewport 解析并应用一次根节点 x/y，导致 viewport 被双重平移。
+- 修正：
+  - foreign layout box 只保留 inline-flow 光标位置。
+  - nested SVG 根节点 x/y 继续由 SVG viewport renderer 统一解析，覆盖百分比、物理单位及 CSS geometry property 的既有路径。
+  - viewport 宽高仍在 foreign layout 阶段解析；不改变 flow box 的尺寸和裁剪边界。
+- [x] 删除 foreign layout 阶段重复的 x/y 解析与平移。
+- [x] 保留现有 `engine_viewport_test.go` 的百分比与物理单位测试，不新增测试文件。
+- [ ] 执行物理单位、百分比、负尺寸、零尺寸及 invalid viewport 回归。
+- 状态：生产修复已提交 main；当前环境无法执行 Go 测试，验证待本地执行，不宣称通过。CI 结果忽略。
+- 提交：`f4fc60dbf42c50a4fbe96c86306e470584b62759`。
+- 后续：核对 SVG renderer 的 nested viewport CSS geometry cascade 与 XHTML containing-block 尺寸协商是否完全一致，避免双路径解析漂移。
+
