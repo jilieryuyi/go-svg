@@ -2135,3 +2135,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commit:** `9598dc88381fdaed89bea61cdad05a8a3e389a05`.
 - **Status:** Focused test pending user confirmation; not marked PASS.
 - **CI:** Ignored completely.
+
+## DEV-317 — Nested-use ClipPath affine composition sibling fixture
+- **Issue:** The independent green sibling assertion failed in `TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances`.
+- **Root cause:** The test's shared userSpaceOnUse clip rectangle covered x=0..24, but the green sibling was placed at x=30..34, outside the clip. The expected green output was impossible under the fixture's own geometry.
+- **Change:** Moved the green sibling to x=20 and its sample point to (21,3), preserving separation from the red nested-use instance and retaining affine equivalence/control comparisons.
+- **Files:** Existing `clip_test.go` only. No production changes; no new test file.
+- **Commit:** `99b535831f7d72da47ebd6df012227a4f9aeb5b2`.
+- **Status:** Focused test pending user confirmation; not marked PASS.
+- **CI:** Ignored completely.
