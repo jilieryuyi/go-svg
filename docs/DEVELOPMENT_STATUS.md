@@ -2365,3 +2365,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The supplied failing test has not been executed in this environment. Source-level fix is committed; runtime acceptance is pending the user's focused test result. No pass claim is made.
 - Focused command: `go test -run '^TestUserSpacePatternPercentagesResolveAgainstActiveNestedViewport$' -count=1 -timeout=60s -v .`.
 - CI is fully ignored as requested.
+
+## DEV-339 update — 2026-12-23
+
+- Added an explicit host-viewport scope around actual `<use>` shadow-tree rendering. The use branch captures viewport width/height and origin before instance preflight, then pushes that exact frame around the referenced instance render and restores it on exit.
+- This targets dynamic `userSpaceOnUse` Pattern percentage resolution inside a referenced group in a nested viewBox.
+- Production commit: `4ef06b80cde7f145694fcd76becb553c6740d095`.
+- Reused `pattern_test.go`; no new test file. No test execution or pass is claimed in this environment.
+- Focused acceptance command: `go test -run '^TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport$' -count=1 -timeout=60s -v .`.
+- If it remains failing, inspect the use-instance paint sampling CTM and Pattern tile-local raster mapping; do not stack further viewport changes without pixel-level evidence.
+- CI remains fully ignored as requested.
