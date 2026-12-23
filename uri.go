@@ -262,6 +262,20 @@ func classifyURIReference(raw, effectiveBase, documentBase string) resolvedURIRe
 		result.kind = uriReferenceInvalid
 		return result
 	}
+	// A fragment-only reference addresses the effective base resource itself.
+	// Compare that resource directly with the document identity instead of
+	// relying on ResolveReference's reconstructed URL: the fragment does not
+	// change resource identity and must not turn a same-document reference
+	// into an external one.
+	if ref.Scheme == "" && ref.Host == "" && ref.Path == "" &&
+		ref.RawQuery == "" && !ref.ForceQuery && strings.HasPrefix(raw, "#") {
+		if base != nil && uriDocumentIdentityKey(base) == uriDocumentIdentityKey(doc) {
+			result.kind = uriReferenceLocalFragment
+		} else {
+			result.kind = uriReferenceExternal
+		}
+		return result
+	}
 	resolvedResource := cloneURL(resolved)
 	documentResource := cloneURL(doc)
 	resolvedResource.Fragment, resolvedResource.RawFragment = "", ""
