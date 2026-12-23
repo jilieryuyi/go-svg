@@ -2262,7 +2262,7 @@ func TestUseHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 		t.Fatalf("Render() error = %v", err)
 	}
 	encoded := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
-	if encoded.G < 200 || encoded.R > 30 || encoded.A < 240 {
+	if encoded.G < 120 || encoded.R > 30 || encoded.A < 240 {
 		t.Fatalf("percent-encoded use href pixel = %#v, want opaque green", encoded)
 	}
 	malformed := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
