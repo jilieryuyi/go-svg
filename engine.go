@@ -11752,6 +11752,20 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	if len(budgets) > 0 {
 		budget = budgets[0]
 	}
+	// The legacy analytical-bounds helper is also used with synthetic nodes
+	// that have not been attached to a parsed SVG document. Preserve that
+	// compatibility for a standalone foreignObject query: its SVG geometry
+	// is independent of XHTML namespace validation, which remains enforced by
+	// renderNode and by referenced-instance preflight.
+	if n != nil && n.name == "foreignObject" && n.namespaceURI == "" && !n.foreignNamespace {
+		viewportWidth, viewportHeight := 0.0, 0.0
+		if budget != nil {
+			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
+		}
+		return nodeGeometryBoundsWithViewport(n, ids, useStack, viewportWidth, viewportHeight,
+			16, rootComputedFontSizeWithBudget(n, budget), budget,
+			svgBoundsOptions{parentStyle: svgStyle{fontSize: 16}})
+	}
 	return nodeGeometryBoundsWithStyle(n, ids, useStack, budget, svgStyle{fontSize: 16})
 }
 
