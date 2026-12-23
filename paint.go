@@ -71,7 +71,10 @@ type contextualSVGPaint struct {
 
 func (p contextualSVGPaint) colorAt(x, y float64, sampleBounds floatBounds, sampleTransform matrix) color.Color {
 	transform := p.transform
-	bounds := p.bounds
+	// Keep the resolved geometry frame local to this paint sample. It may
+	// fall back to the painted descendant's bounds when the captured context
+	// has no usable objectBoundingBox.
+	sampleFrame := p.bounds
 	// userSpaceOnUse paints do not need an objectBoundingBox. Use the
 	// actual painted geometry bounds as a validation/cache frame when the
 	// referencing context has no usable object box, while preserving the
@@ -93,9 +96,9 @@ func (p contextualSVGPaint) colorAt(x, y float64, sampleBounds floatBounds, samp
 		}
 	}
 	if pattern, ok := p.paint.(patternSVGPaint); ok && pattern.pattern != nil {
-		return pattern.pattern.sampleWithContext(x, y, bounds, transform, &p.contextStyle)
+		return pattern.pattern.sampleWithContext(x, y, sampleFrame, transform, &p.contextStyle)
 	}
-	return p.paint.colorAt(x, y, bounds, transform)
+	return p.paint.colorAt(x, y, sampleFrame, transform)
 }
 
 // svgPaintUsesUserSpace reports whether a paint server consumes the current
