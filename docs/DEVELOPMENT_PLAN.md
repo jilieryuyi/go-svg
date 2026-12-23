@@ -3689,3 +3689,11 @@ CI is fully ignored and is not a validation gate.
 - **验证状态：** 用户已在当前修正后分别运行并确认两个定向测试通过：`go test . -run '^TestBackgroundCapturePublishesRotatedPatternInNestedViewBox
  -count=1 -v` 与 `go test . -run '^TestBackgroundImageReadsRotatedPatternInNestedViewBox
  -count=1 -v`。DEV-307 的两条 Background 回归验证完成；这是测试 fixture 语义校正，不增加 SVG 协议覆盖率。未运行全量测试；CI 结果忽略。
+
+### DEV-308：Sheared Pattern 背景快照采样点校正（2026-12-23）
+
+- **问题：** `TestBackgroundCapturePublishesShearedPatternInNestedViewBox` 在 `(0,0)` 得到部分覆盖色 `RGBA(95,0,60,156)`，但断言要求完整覆盖色 `RGBA(128,0,64,192)`。
+- **分析与修正：** `(0,0)` 位于 Shear 后 Pattern 标记的抗锯齿边缘，不能作为完整覆盖样本。将正向采样点改为标记内部 `(1,0)`；其余着色/透明样本保留。未修改生产渲染代码。
+- **验证：** 用户确认该定向测试 PASS。此项为测试采样几何校正，不增加 SVG 协议覆盖率。
+- **清单进度：** 用户指定的 Background/Filter/Nested SVG 单测序列中，前 4 项已验证（含 DEV-307 两项 rotated 测试）；下一项为 `TestBackgroundImageReadsShearedPatternInNestedViewBox`。继续严格逐项执行。
+
