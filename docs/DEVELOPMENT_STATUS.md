@@ -2749,3 +2749,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 当前失败输出说明执行测试的本地源码很可能仍是长度前缀实现；建议先 `git pull --ff-only origin main`，再执行原始测试。如果仍失败，请提供本地 `git rev-parse HEAD` 和 `appendCSSLayerPath` 函数内容。
 - 本轮没有 Go 工具链执行能力，未运行测试、不声称通过。CI 忽略。
 - 开发计划记录提交：`0d9a3069ba79bcfbdd9acd69a56d921d468badcb`。
+
+
+## 2026-12-23 — DEV-374 Nested :is() quoted attribute selector
+
+- 失败点唯一落在 `rect:is([data-label="comma,value"], .fallback)` 的 stroke；同一测试中 escaped identifier 的 fill 与 nested `:not(:is())` 的 opacity 未报错。
+- 已静态检查 selector-list splitter、pseudo argument scanner、attribute-selector boundary scanner、attribute parser 与 matcher；这些路径都包含 quote/escape 分支。仅凭源码阅读无法确定实际失败阶段，因此不做猜测性生产代码修改。
+- 下一步隔离比较原子属性选择器、单成员 `:is()`、双成员 `:is()` 的 selector match/specificity，定位是否为嵌套 selector 组合路径。测试需继续集中在 `color_test.go`。
+- 本轮仅更新开发计划，提交 `9aaaf0449be5db1efd510407fadb9a28759e9619`；未修改生产代码和测试期望。当前环境无法运行 Go 测试，不声称通过。CI 忽略。
