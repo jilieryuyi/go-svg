@@ -23,7 +23,7 @@
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 60% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 55% | 覆盖坐标系、颜色空间、渐变插值、pattern 与引用链 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 56% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链及嵌套资源失败后的缓存恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 45% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -783,3 +783,19 @@
 - [x] 补齐 `transform: identity()` 与 `patternContentBaseStyle`。
 - [ ] 执行 Filter 与 Mask/Clip 两个目标测试及相关回归。
 - 更新：fixture 审查完成；DEV-411 整体仍待本地测试验证，不能标记通过。
+
+
+### DEV-412 修复 nested Mask/ClipPath 错误后的 contextual Pattern 重试（2026-12-23）
+
+- 失败：`TestContextualPatternCacheRetriesAfterNestedMaskClipError` 首次因 Mask 子树中的不支持节点而构建失败；修复 Mask 定义后，同一 Pattern、资源表与临时预算重试仍未得到可用 tile。
+- 根因：失败构建会把原始错误写入 `patternContextFailureErr`，并以 `patternContextFailureErrGeneration` 标记该错误。外层失败代次推进后，这条错误已被观察并属于历史状态；但预算对象会跨重试保留该字段。下一次顶层 contextual Pattern 构建没有清除已观察的错误状态，导致后续绘制边界可能把旧错误误认为本轮嵌套渲染失败。
+- 修复：在 `svgPattern.contextualTile` 开始时，仅当当前没有其他 Pattern 定义处于构建中，且错误代次不大于已观察的失败代次时，清除历史错误及其代次。嵌套 Pattern 构建期间不清除错误，确保父级 tile 仍能检测并传播本轮子级失败。
+- 代码提交：`bdb52cc5ba6d07cf4042d0f8e895b1d5d53ba735`，直接提交 `main`。
+- 测试组织：保留并复用 `pattern_test.go` 中的 `TestContextualPatternCacheRetriesAfterNestedMaskClipError`，没有新增测试文件。
+- [x] 对照失败测试确认 Mask/ClipPath 引用与 Pattern 缓存共用同一临时预算。
+- [x] 确认失败构建不发布 tile，并通过释放回调回滚临时像素。
+- [x] 修复已观察错误状态跨顶层重试残留的问题，同时保护活动嵌套构建的错误传播。
+- [ ] 本地执行原始目标测试。
+- [ ] 回归 nested Filter、nested Mask、nested ClipPath 失败后修复资源并重试的用例。
+- [ ] 回归嵌套 Pattern 子级失败传播、预算释放、缓存关闭与同代错误检测。
+- 状态：根因定位 100%；生产修复 100%；本地执行 0%；相邻回归 0%；整体 55%。当前连接可提交 GitHub 源码，但本轮未获得本地 Go 测试执行环境，不标记通过。CI 按用户要求忽略。
