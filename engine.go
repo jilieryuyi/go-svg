@@ -7444,6 +7444,13 @@ case "path-length":
 	// presentation attributes on a marker element even though they are not
 	// CSS properties.
 	presentationAttributeApplies = true
+ } else if key == "clip-rule" && n.name == "" {
+	// Detached style nodes are used by the style engine's focused tests and
+	// internal synthetic geometry contexts. They have no element name against
+	// which SVG's graphics-element applicability can be checked; preserve the
+	// explicit presentation hint while keeping named non-graphics elements
+	// subject to the normal SVG applicability rules.
+	presentationAttributeApplies = true
  }
  if found && key != "enable-background" && key != "preserveaspectratio" &&
 	!presentationAttributeApplies {
