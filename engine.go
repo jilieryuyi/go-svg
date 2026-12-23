@@ -6005,7 +6005,36 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 		// A namespace separator is a single | between a prefix (or an empty
 		// prefix) and a local name. Attribute operators |= are handled above.
 		left := i-1
-		for left >= 0 && (cssNameByte(selector[left]) || selector[left] == '\\' || selector[left] == '*') { left-- }
+		for left >= 0 {
+			if cssNameByte(selector[left]) || selector[left] == '\\' || selector[left] == '*' {
+				left--
+				continue
+			}
+			// A hexadecimal CSS escape may consume one whitespace character
+			// (or a CRLF pair) as its terminator. That whitespace is part of
+			// the identifier token, even though it is not a name byte.
+			if selector[left] == ' ' || selector[left] == '\\t' ||
+				selector[left] == '\\n' || selector[left] == '\\r' || selector[left] == '\\f' {
+				escapeStart := left - 1
+				hexDigits := 0
+				for escapeStart >= 0 && hexDigits < 6 {
+					ch := selector[escapeStart]
+					if ch >= '0' && ch <= '9' || ch >= 'a' && ch <= 'f' || ch >= 'A' && ch <= 'F' {
+						escapeStart--
+						hexDigits++
+						continue
+					}
+					break
+				}
+				if hexDigits > 0 && escapeStart >= 0 && selector[escapeStart] == '\\\\' {
+					if next, valid := consumeCSSIdentifierEscape(selector, escapeStart); valid && next == left+1 {
+						left = escapeStart - 1
+						continue
+					}
+				}
+			}
+			break
+		}
 		prefixRaw := selector[left+1:i]
 		if prefixRaw == "" && (i == 0 || selector[i-1] != '[' && selector[i-1] != ' ' && selector[i-1] != '\t' && selector[i-1] != '\n') {
 			out.WriteByte(ch)
