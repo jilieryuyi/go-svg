@@ -2757,3 +2757,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已静态检查 selector-list splitter、pseudo argument scanner、attribute-selector boundary scanner、attribute parser 与 matcher；这些路径都包含 quote/escape 分支。仅凭源码阅读无法确定实际失败阶段，因此不做猜测性生产代码修改。
 - 下一步隔离比较原子属性选择器、单成员 `:is()`、双成员 `:is()` 的 selector match/specificity，定位是否为嵌套 selector 组合路径。测试需继续集中在 `color_test.go`。
 - 本轮仅更新开发计划，提交 `9aaaf0449be5db1efd510407fadb9a28759e9619`；未修改生产代码和测试期望。当前环境无法运行 Go 测试，不声称通过。CI 忽略。
+
+
+## 2026-12-23 — DEV-375 nth-last-child filtered-position test correction
+
+- 失败用例 fixture 包含三个 `.pick` 元素，目标 `pick-1` 是从末尾数第三个匹配元素。`nth-last-child(3 of .pick)` 按规范必须匹配，原测试却期望 false。
+- 已将用例改为 `nth-last-child(4 of .pick)`，并更名为“fourth matching child from end is absent”，正确覆盖不存在的第四个匹配位置。
+- 仅修改 `paint_test.go` 测试参数与名称；生产代码保持不变。测试文件提交见本轮提交结果，开发计划提交 `c0425e7a7044c5d1fc32a80150229bd65ac9168b`。
+- 未在本环境运行 Go 测试，不声称通过；待本地运行原测试命令及全量测试。CI 忽略。
