@@ -4395,3 +4395,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **Commit:** `f4008436bd887cf3e55504b72c5b4734912df94e`.
 - **Status:** source change committed; focused runtime verification pending; no SVG clause acceptance or coverage percentage increase yet. CI ignored.
 - **Next single test:** `go test . -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -count=1 -timeout=60s -v`.
+
+
+## DEV-328 — BackgroundAlpha non-zero-bounds pipeline diagnosis (2026-12-23)
+
+- The DEV-327 coordinate-path change did not resolve the user-reported regression: the same three pixels remain fully transparent. Do not treat DEV-327 as a verified fix.
+- Added diagnostics to the existing grouped regression in `filter_test.go`: assert the active background frame identity, directly probe the alpha-only surface helper at the three non-zero-origin pixels, and log the dependency plan plus primary primitive set.
+- These checks distinguish source snapshot/materialization from filter graph reachability and later primitive/compositor stages. No production behavior or expected output was changed; no new test file.
+- Commit: `3d6d5a7c2fa0884a8756126e279d775cd0156cda`.
+- **Next single test:** `go test . -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -count=1 -timeout=60s -v`.
+- Status: diagnostic instrumentation committed; runtime diagnosis pending. SVG protocol coverage unchanged. CI ignored.
