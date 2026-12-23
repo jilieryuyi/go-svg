@@ -874,3 +874,15 @@
 - [ ] 执行 cycle guard retry 目标测试。
 - [ ] 回归独立 Pattern、深层无环引用及递归失败恢复。
 - 状态：根因定位 100%；夹具修复 100%；本地执行 0%；相邻回归 0%；整体 60%。CI 忽略。
+
+
+### DEV-418 将深层 Pattern 引用超限限制在对应 paint server（2026-12-23）
+
+- 失败：`TestContextualPatternDeepAcyclicChainDoesNotBlockIndependentPattern` 中，超过引用深度的无环 Pattern 链导致后续独立 Pattern 透明。
+- 根因：深层嵌套 Pattern 的构建确实需要失败，避免发布部分 tile；但深度错误经 paint 采样边界传播时，没有区分“仍处于外层 Pattern tile 构建内部”和“最外层 Pattern 采样已经完全退栈”。前者必须向上传播以废弃外层 tile，后者应只让该 paint server 透明，不应终止根文档后续兄弟节点。
+- 修复：在 `fillShape` 的 paint 采样错误边界增加 Pattern 构建栈判断。若错误为 `ErrDocumentTooComplex` 且 `buildingDefinitions` 已空，则将该样本作为透明 paint 返回；若仍有外层 Pattern 正在构建，则继续传播错误，确保不缓存不完整 tile。
+- 提交：`c7e7769`（实现），`bb15f5d`（缩进整理），均在 `main`。
+- [x] 区分嵌套 tile 内部错误与最外层 paint server 的深度超限。
+- [ ] 执行深层无环链独立 Pattern 测试。
+- [ ] 回归深度上限、递归循环隔离、失败后重试及普通 Pattern 渲染。
+- 状态：根因定位 100%；实现 100%；本地执行 0%；相邻回归 0%；整体 65%。CI 忽略。
