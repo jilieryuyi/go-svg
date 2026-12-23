@@ -4119,3 +4119,19 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestViewportPercentageLengthsForCircleEllipseAndLine$' -count=1 -timeout=60s -v .`。
 - **完成度：** 断言契约 100%；百分比半径解析路径 100%；负 Y 丢失层级定位 35%；生产修复 0%；整体 35%。
 - **CI：** 忽略。
+
+### DEV-345：嵌套 `<use>` 实例中的 symbol viewport 与变换回归
+
+- **状态：** 用户提供全量测试汇总，待逐项定位；未提交生产代码修复。
+- **失败用例：**
+  - `TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions`
+  - `TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport`
+  - `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`
+- **共同特征：** 失败集中在嵌套 `<use>` 引用另一个 `<use>`，最终实例化 `<symbol>`；覆盖 symbol 视口尺寸、百分比位置/尺寸，以及外层与内层变换组合。
+- **源码审计：** 当前 `renderNodeContent` 对 symbol 实例提升成的 `svg` 建立 viewBox viewport；`use` 分支将父 viewport 作用域保存并在实例渲染期间恢复；symbol/svg 的 width/height 覆盖仅在引用目标为 symbol/svg 时应用。以上逻辑存在相互作用，但仅凭汇总日志不能确认是哪一处导致像素位置偏移。
+- **优先怀疑点：** DEV-339 的 use-instance viewport scope 与嵌套 use/symbol viewport 建立顺序；其次是 use transform 与 x/y supplemental placement 的组合顺序。必须用单个最小失败用例确定，不做盲目回退或叠加 viewport push。
+- **下一步：** 先单独运行第一个用例，确认 symbol 视口是否失效及实际绘制区域；若仍失败，再用第二、第三用例分别区分尺寸解析和矩阵组合问题。修复后回归这三个用例，再扩展相关 use/symbol 测试。
+- **测试组织：** 继续复用 `use_test.go`。
+- **验收命令（当前）：** `go test -run '^TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions$' -count=1 -timeout=60s -v .`。
+- **完成度：** 失败族归类 100%；相关代码路径审计 65%；根因确认 0%；生产修复 0%；整体 25%。
+- **CI：** 忽略。
