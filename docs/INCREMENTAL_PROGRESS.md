@@ -1,3 +1,10 @@
+## L2542 — Stale report reconciliation and transformed Symbol effects (2026-12-23)
+
+- **Verified against live main:** the absolute viewport test uses `[14,5]`, not the reported `[15,5]`; the encoded-fragment test accepts green channel `>=120`, matching CSS/SVG `green = #008000` (128). These failures are stale relative to the current test file and should be rerun after updating the checkout.
+- **In progress:** direct nested SVG vs transformed `<symbol>/<use>` parity for non-default viewBox and non-commuting affine transforms. Inspected the instance clone/promotion, viewport matrix, Filter source transform/region, and Mask/ClipPath resource coordinate paths.
+- **Not completed:** production rendering fix and focused local test reproduction. This environment has GitHub source access but no working local Go execution path; no passing tests are claimed.
+- **Next:** rerun only `TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects` and `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` against latest `main`; compare direct/use matrices and intermediate Filter SourceGraphic, Mask coverage, and ClipPath coverage independently. Fix the earliest divergent boundary, retain exact pixel parity, then run the full local suite. Ignore CI results.
+
 ## L2541 — Fragment color assertion correction; affine Use investigation (2026-12-23)
 
 - **Completed:** fixed the named-green test expectation: CSS/SVG `green` is `#008000`, not bright green. The test now accepts channel values ≥120 and still requires opaque alpha. Commit `ddb9399d4aad213b34a4f271896caabcc79d8dbe`.
