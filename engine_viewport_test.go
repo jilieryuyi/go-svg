@@ -11663,7 +11663,10 @@ func TestForeignObjectPrefixedXHTMLSVGIntegrationPoint(t *testing.T) {
 	src := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" width="12" height="8">
 		<foreignObject x="1" y="1" width="8" height="6">
 			<h:div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:8px;height:6px">
-				<h:svg width="4" height="3" viewBox="0 0 4 3"><rect width="4" height="3" fill="#ff0000"/></h:svg>
+				<h:svg width="4" height="3" viewBox="0 0 4 3">
+					<rect width="4" height="3" fill="#ff0000"/>
+					<foreignObject width="0" height="0"><h:div style="display:block;width:1px;height:1px"/></foreignObject>
+				</h:svg>
 			</h:div>
 		</foreignObject>
 	</svg>`
@@ -11684,14 +11687,33 @@ func TestForeignObjectPrefixedXHTMLSVGIntegrationPoint(t *testing.T) {
 		nested.name != "{"+xhtmlNamespaceURI+"}svg" {
 		t.Fatalf("nested SVG source identity = %#v, want original expanded XHTML name and namespace", nested)
 	}
+	if len(nested.children) != 2 {
+		t.Fatalf("nested SVG children = %d, want rect and foreignObject", len(nested.children))
+	}
+	foreignObject := nested.children[1]
+	if foreignObject.name != "{"+xhtmlNamespaceURI+"}foreignObject" ||
+		len(foreignObject.children) != 1 ||
+		foreignObject.children[0].namespaceURI != xhtmlNamespaceURI {
+		t.Fatalf("nested foreignObject source subtree = %#v, want XHTML descendants", foreignObject)
+	}
 	restore := promoteXHTMLNestedSVGNamespace(nested)
 	if nested.name != "svg" || nested.namespaceURI != svgNamespaceURI {
 		restore()
 		t.Fatalf("promoted nested SVG identity = (%q, %q), want SVG local name and namespace", nested.name, nested.namespaceURI)
 	}
+	if foreignObject.name != "foreignObject" || foreignObject.namespaceURI != svgNamespaceURI ||
+		foreignObject.children[0].name != "{"+xhtmlNamespaceURI+"}div" ||
+		foreignObject.children[0].namespaceURI != xhtmlNamespaceURI {
+		restore()
+		t.Fatalf("nested foreignObject integration boundary = %#v, want SVG host with unchanged XHTML descendants", foreignObject)
+	}
 	restore()
-	if nested.name != "{"+xhtmlNamespaceURI+"}svg" || nested.namespaceURI != xhtmlNamespaceURI {
-		t.Fatalf("restored nested SVG identity = (%q, %q), want original expanded XHTML identity", nested.name, nested.namespaceURI)
+	if nested.name != "{"+xhtmlNamespaceURI+"}svg" || nested.namespaceURI != xhtmlNamespaceURI ||
+		foreignObject.name != "{"+xhtmlNamespaceURI+"}foreignObject" ||
+		foreignObject.namespaceURI != xhtmlNamespaceURI ||
+		foreignObject.children[0].name != "{"+xhtmlNamespaceURI+"}div" ||
+		foreignObject.children[0].namespaceURI != xhtmlNamespaceURI {
+		t.Fatalf("restored nested SVG source tree = %#v, want original expanded XHTML identities", nested)
 	}
 
 	img, err := Render([]byte(src), Options{Width:12, Height:8})
