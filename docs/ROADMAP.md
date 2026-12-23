@@ -4477,3 +4477,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **Regression:** Existing `TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer` in `gradient_test.go` exercises this shared resolver; no additional test file or duplicate test was created.
 - **Validation:** Not executable in this GitHub-editing session. Re-run the exact focused test, then all custom-property cascade tests. CI ignored.
 - **Status:** Shared production path corrected; runtime verification pending.
+
+
+## L2563 — Correct nested-layer revert-layer regression expectation (2026-12-23)
+
+- **Reported failure:** `TestCSSCustomPropertyRevertLayerOnlyRollsBackInnermostNestedLayer` expected the parent `framework.theme` declaration (`#222222`) even though the fixture declares sibling layer `framework.base` later.
+- **Cascade analysis:** For normal declarations, later sibling layers have higher precedence. In this fixture, `framework.base` therefore wins with `#111111`; the `revert-layer` declaration in the earlier nested `framework.theme.dark` layer is not the cascade winner and cannot trigger rollback. Returning the parent theme value would violate the existing layer-order model and CSS cascade ordering.
+- **Change:** Renamed the test to `TestCSSCustomPropertyLaterSiblingLayerWinsBeforeNestedRevertLayer`, clarified the fixture's intent, and corrected the expected value/message to `#111111`. No production cascade behavior was changed for this invalid expectation.
+- **Commit:** `65ef266fb35182ea331317896986d899dd5a4492`.
+- **Validation:** Focused Go test execution pending; this session cannot run the repository's Go test binary. CI ignored.
+- **Status:** Test expectation corrected; runtime verification pending. Existing nested-layer and important-order tests remain in place.
