@@ -900,12 +900,15 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 			return ErrTemporaryPixelLimit
 		}
 		base := p.contentStyle
-		// Child geometry is rasterized through the Pattern tile mapping, but
-		// nested userSpaceOnUse paint servers remain in the referencing element's
-		// user coordinate system. Carry that CTM separately through descendants.
-		paintUserTransform, paintTransformValid := p.contentUserTransformForTile(bounds, target, dst.Bounds(), transform)
-		if !paintTransformValid { return ErrTemporaryPixelLimit }
-		base.paintUserTransform = paintUserTransform
+		// This subtree is being rendered into dst, which is the Pattern tile
+		// raster. A nested userSpaceOnUse paint server is sampled at dst-space
+		// coordinates, so its CTM must map the Pattern content's current user
+		// coordinates into this tile raster. The content transform is exactly
+		// that mapping (including patternContentUnits and any Pattern viewBox).
+		// Do not substitute contentUserTransformForTile here: that helper maps
+		// back to the outer referencing element's device space, while colorAt
+		// receives tile-pixel coordinates during this off-screen render.
+		base.paintUserTransform = transform
 		base.paintUserTransformSet = true
 		// Pattern content has its own percentage-length viewport. A viewBox
 		// establishes that viewport directly; otherwise objectBoundingBox
