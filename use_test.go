@@ -3572,7 +3572,12 @@ func mapKeysForTest[V any](values map[string]V) []string {
  			if len(gradient.stops) != 2 { t.Fatalf("shadow Gradient has %d stops, want 2", len(gradient.stops)) }
  			got := color.NRGBAModel.Convert(gradient.stops[0].col).(color.NRGBA)
  			if got != tc.want {
- 				t.Fatalf("shadow Gradient first stop = %#v, want %#v (host currentColor=%#v, fallback templates=%v)", got, tc.want, hostColor, mapKeysForTest(fallback))
+ 				t.Fatalf("shadow Gradient first stop color = %#v, want %#v (host currentColor=%#v, fallback templates=%v)", got, tc.want, hostColor, mapKeysForTest(fallback))
+ 			}
+ 			gotRGBA := gradientStopRGBA(gradient.stops[0])
+ 			wantRGBA := [4]float64{float64(tc.want.R)/255, float64(tc.want.G)/255, float64(tc.want.B)/255, float64(tc.want.A)/255}
+ 			if gotRGBA != wantRGBA {
+ 				t.Fatalf("shadow Gradient first stop precise RGBA = %#v, want %#v", gotRGBA, wantRGBA)
  			}
  		})
  	}
