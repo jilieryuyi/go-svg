@@ -2853,7 +2853,7 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 
 ## 2026-12-23 — DEV-384 Closed-path Marker endpoint orientation
 
-- 当前 main HEAD：990be0b8096255b7f2e23989d2e61179d22b5eac；Marker 方向实现提交：857e92a221ab9046cd14c2b699259661d88ef674。
+- 代码核对基线：990be0b8096255b7f2e23989d2e61179d22b5eac；Marker 方向实现提交：857e92a221ab9046cd14c2b699259661d88ef674。本轮文档更新后 main HEAD：696e91bb2dbea845c446bbff1064ab2064fec3c5。
 - 规范语义：closed subpath 的 marker-start 取第一段出射切线，marker-end 取闭合段入射切线，marker-mid 取 join bisector；auto-start-reverse 仅对 start marker 加 180°。
 - 代码位置：marker.go:markerOrientation；路径切线元数据由 path.go:parsePathWithTolerance 生成。
 - 回归：复用 path_parser_test.go 的 TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments，并结合已有零长度段、闭合 seam、弧线切线测试；未新增测试文件。
