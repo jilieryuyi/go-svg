@@ -3521,3 +3521,13 @@ CI is fully ignored and is not a validation gate.
 - **本轮改动：** 仅源码静态追踪 `pattern.go`、`paint.go`、`engine.go` 与已有 `use_test.go`；无运行时数据，不提交生产代码猜测补丁，不修改断言，不新增测试文件。Go checkout 不在当前环境且无法访问 GitHub 网络，未执行任何 Go 测试；CI 忽略。
 - **下一步：** 优先获取三条定向测试日志。特别是执行 `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v`，保留每个 variant/case 的 `nonzero bounds` 和 `stage ... bounds`；Pattern 两例需分别记录 contextual tile 的非透明 bounds 与 sample 的 local/modulo/pixel 坐标。收到第一处分歧数据后再做生产修复。
 - **状态：** DEV-289 修复在 main 但未获运行时验证；DEV-292 确认 Nested Use 有一条待验证的 PatternTransform/context-paint 变换链；Affine 首个失配阶段未确定。协议 100% 覆盖继续推进。
+
+
+### DEV-293：复核最小 Pattern fixture 与隔离测试输出路径（2026-12-23）
+
+- **基线：** 本轮开始时 `main` HEAD 为 97b2cf961a5416176585d29e3f0954e54452b839。用户再次提供的仍是同一份 2135 failures 摘要，未包含 DEV-292 所需的定向测试日志，因此没有新的运行时证据。
+- **最小 ObjectBBox fixture：** `TestUseContextFillPatternObjectBBoxTileUserSpaceContent` 的引用对象是 8×4；Pattern 的 `patternUnits=objectBoundingBox`，tile 为 0.5×1，内容为 `userSpaceOnUse` 的 1×4 矩形。按目标坐标推导，tile 的设备周期为 4×4，内容矩形只应覆盖每个周期首个 1 设备像素；失败像素 x=0、4 应为红色。当前 `contentTransformForTile` 的“inverse tileUnits → pixel scale”映射在此 fixture 应把 1 user unit 映射到 4 个 tile raster pixels；最终 sample 的 `sampleScaleX=p.scaleX*bounds.width` 与之匹配。静态计算仍无法解释 alpha=0，必须观察 tile build 后的实际 alpha bounds，不能凭像素期望反推缩放补丁。
+- **Affine 隔离测试的输出机制：** `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 已对 baseline、移除内层 viewport、替换 symbol viewport、direct 增加匹配 viewport 四种 variant，分别执行 filter/mask/clip-path 的七种组合；一旦 parity mismatch，会记录 `nonzero bounds` 和 `without-clip / without-filter / without-mask / clip-only` 的阶段 bounds。用户当前贴出的总测试摘要会丢弃这些 `t.Log` 行。必须单独运行该测试并取得原始 `go test` 输出；无需再添加同功能测试文件。
+- **本轮改动：** 只做了最小 Pattern fixture 与现有隔离测试的源码核对；未改生产代码、未改断言、未新增测试文件。无本地 Go checkout，无法运行测试；CI 忽略。
+- **下一步：** 先执行 `go test . -run '^TestUseContextFillPatternObjectBBoxTileUserSpaceContent$' -count=1 -v` 与 `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v`，分别保留 Pattern 构建诊断（若无诊断则需在 `contextualTile` 的 build callback 记录 `dst` 非透明 bounds）和 Affine 阶段 bounds。Nested Use Pattern 需记录 `contextualSVGPaint.colorAt` 收到的 user-space CTM 与 sample 的 `lx/ly/tx/ty/px/py`。以第一处可复现的分歧为唯一修复点。
+- **状态：** DEV-289 仍未完成运行时验证；DEV-292/293 的坐标静态审计没有证明生产代码正确或错误。三个回归仍开放，协议覆盖目标不变。
