@@ -5250,3 +5250,13 @@ CI is fully ignored and is not a validation gate.
 - **Commit:** `accff132064ca35876a014418f82942c1cec34a8`.
 - **Acceptance:** focused legacy rejection test and sized-font capability/value-validation regressions are pending local execution. CI is ignored.
 - **Progress:** diagnosis 100%; implementation 100%; local verification 0%.
+
+
+
+## DEV-511 — Validate XHTML forced line breaks at the block-box level (2026-12-24)
+
+- The XHTML `div` is a block child of the synthetic foreign-root container. Its line boxes are stored in `box.children[0].lines`, not in the parent container's `box.lines`.
+- Corrected the focused test to assert nested/trailing breaks, the nested break's 32px line-height, and `display:none` suppression on the div's own line boxes. The non-empty `br` rejection assertion is unchanged.
+- **Commit:** `41dbe7b57afaccafa173d783b2a92245efdd7c5d`.
+- **Acceptance:** targeted test and adjacent forced-break regressions await local Go execution. CI ignored.
+- **Progress:** diagnosis 100%; test correction 100%; local verification 0%.
