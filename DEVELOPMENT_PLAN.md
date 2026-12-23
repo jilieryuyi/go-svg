@@ -1132,3 +1132,16 @@
 - [x] 将垂直各向异性测试改为 `stepY.d=2`。
 - [ ] 本地重跑目标测试及 fractional/anisotropic 两轴步长测试。
 - 状态：根因定位 100%；测试夹具修正 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。本轮未执行 Go 测试。CI 按用户要求忽略。
+
+
+### DEV-445 核查 contextualTile 参数数量编译失败（2026-12-23）
+
+- 用户本地 `TestConvolveMatrixWrapsBothAxesWithNonZeroBounds` 构建失败，报 `background_test.go` 多处两参数调用 `contextualTile(floatBounds, matrix)` 与三参数固定签名不匹配。
+- 核对当前 GitHub `main`：`pattern.go` 的实际声明为 `func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextStyles ...*svgStyle) *image.RGBA {`，第三个样式参数是可变参数 `contextStyles ...*svgStyle`，因此两参数调用合法。
+- 当前远端 `background_test.go` 中两参数调用仍然存在且与可变参数签名兼容；远端文件未出现用户日志所示的固定三参数签名冲突。该报错反映用户本地工作树中的 `pattern.go` 与当前远端 main 不同步（或本地存在未提交的签名修改），不是本次卷积测试本身导致的错误。
+- 本轮不向测试调用处机械补充 nil，也不回退远端可变参数 API，以免掩盖本地代码版本偏差或改变上下文样式语义。
+- [x] 检查当前 main 的 `contextualTile` 声明。
+- [x] 检查当前 main 的 `background_test.go` 两参数调用仍然兼容。
+- [x] 将问题归类为本地源码与远端 main 不一致。
+- [ ] 将本地工作树同步到最新 main 后重跑 `TestConvolveMatrixWrapsBothAxesWithNonZeroBounds`。
+- 状态：远端签名核查 100%；调用兼容性核查 100%；本地差异确认 50%（尚未取得本地文件）；本地测试 0%；整体 50%。CI 按用户要求忽略。
