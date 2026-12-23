@@ -864,12 +864,15 @@ func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewport
 				// the Use host's inherited color (notably currentColor). Use the
 				// computed currentColor from that same instance style for the precise
 				// stop-color path as well.
-				currentColor := color.NRGBAModel.Convert(stopStyle.currentColor).(color.NRGBA)
-				currentRGBA := [4]float64{
-					float64(currentColor.R) / 255,
-					float64(currentColor.G) / 255,
-					float64(currentColor.B) / 255,
-					float64(currentColor.A) / 255,
+				currentRGBA, ok := gradientNodeColorRGBA(child, 0, fallbacks)
+				if !ok {
+					currentColor := color.NRGBAModel.Convert(stopStyle.currentColor).(color.NRGBA)
+					currentRGBA = [4]float64{
+						float64(currentColor.R) / 255,
+						float64(currentColor.G) / 255,
+						float64(currentColor.B) / 255,
+						float64(currentColor.A) / 255,
+					}
 				}
 				if precise, ok := computedGradientStopRGBA(child, currentRGBA, fallbacks); ok { rgba = precise }
 				rgba[3] *= opacity
