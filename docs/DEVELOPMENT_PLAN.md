@@ -4270,3 +4270,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestCSSAtRulePreludesUseOnlyCSSWhitespace$' -count=1 -timeout=60s -v .`。
 - **完成度：** 失败复现 100%；关键字边界修正 100%（但不足以修复）；分层诊断测试 100%；真实根因定位 30%；生产修复 0%；整体 45%。
 - **CI：** 按要求忽略。
+
+
+### DEV-357：跳过 CSS at-rule 后保留后续规则
+
+- **状态：** 失败已登记；本轮增加定向诊断，生产根因待从用户下一次运行的 verbose 输出确认。
+- **失败用例：** `TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules`；`@import`、`@namespace` 与 `@media` 组合后，前后普通规则的 `stroke: blue` 和 `opacity: 0.5` 均未进入最终样式。
+- **静态审计：** `collectCSSRules` 先调用 `parseCSSNamespacePreludeWithinBudget`，再由 `parseSheet` 处理剩余规则；`parseSheet` 对 `@media` 有单独分支，其他未知 at-rule 使用 `skipCSSAtRule`。当前仅凭最终计算样式无法判定是 namespace 前置扫描、at-rule 边界扫描、selector namespace rewrite，还是样式级预算耗尽。
+- **诊断修改：** 在原有 `color_test.go` 测试中加入 verbose 日志，打印 namespace parser 的返回值、namespace map、remaining stylesheet，以及 `collectCSSRules` 实际收集到的 selector/declarations/namespaces；不新增测试文件、不改变原有断言。
+- **下一步判定：** 若 remaining 丢失前后规则，修复 at-rule 跳过/边界；若 remaining 完整但收集规则为空，检查 namespace selector 解析与 stylesheet budget；若 collected rules 正常但 computed style 缺失，检查 cascade 应用阶段。不能仅删除 @media 支持或放宽断言来规避问题。
+- **验收命令：** `go test -run '^TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules$' -count=1 -timeout=60s -v .`。
+- **完成度：** 失败记录 100%；执行路径静态审查 100%；诊断日志 100%；根因定位 25%；生产修复 0%；整体 35%。
+- **CI：** 完全忽略。
