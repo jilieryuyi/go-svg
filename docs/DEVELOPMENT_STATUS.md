@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-22
+Last updated: 2026-12-24
 
 ## Working rules
 - Develop directly on `main`.
@@ -11,8 +11,9 @@ Last updated: 2026-12-22
 - Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
 
 ## Latest repository baseline
-- Latest observed main HEAD before this status update: `8635e666b0a5cada02b7f4df9a43f1de12f63ae4`.
-- Latest implementation increment: DEV-066.
+- Latest observed main HEAD before this status update: `a8527f43f89b679dd8a60b3855fad1b1a542e147`.
+- Latest implementation increment: DEV-531.
+- Latest implementation commit: `e3fb483f543aa91e641a2fdcd797a683ae627849` (nested foreignObject SVG local Gradient/Pattern resolution); `a8527f43f89b679dd8a60b3855fad1b1a542e147` is a documentation-only follow-up.
 - DEV-066 source-level changes: foreignObject geometry preflight/rendering now share the typed unsupported-element error; Pattern exact-boundary shared-depth failures are recorded before cache-key validation; rejected Pattern dependency suffixes are memoized to avoid repeated traversal.
 - DEV-066 implementation is committed; local runtime verification is not established here.
 - The current turn made documentation-only commits; no production source or test code was changed.
@@ -3537,3 +3538,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Fix:** the manually constructed root now executes `resolveForeignLayoutBoxEffectiveClips`, matching production's final layout pass.
 - **Coverage retained:** earlier XHTML paint rollback, injected delegate error propagation, temporary-pixel budget release, and successful retry.
 - **Verification:** Go tests not run in this environment; local verification 0%. CI ignored.
+
+
+## DEV-531 update — 2026-12-24
+
+- Reconciled the latest user-reported failure `TestForeignObjectNestedSVGResolvesLocalGradient` against current `main`.
+- The production fix is already present in commit `e3fb483f543aa91e641a2fdcd797a683ae627849`: delegated nested SVG rendering builds a local ID scope, reparses local gradients and patterns from the nested subtree, overlays local resources over outer resources, and releases local Pattern surfaces through the shared render budget.
+- Current `main` HEAD is `a8527f43f89b679dd8a60b3855fad1b1a542e147`; its latest commit only records the progress documentation.
+- Source review: 100% for the DEV-531 change and its resource-scope/lifecycle path. The focused test, local Pattern fallback, sibling-scope isolation, and full foreignObject resource regression have not been executed in this environment; runtime verification remains 0%. No test-pass claim is made.
+- No duplicate implementation or redundant test file was added because the reported defect is already addressed on current `main`.
+- Next implementation focus: nested paint-server `href` chains and inherited CSS custom properties / `currentColor` in nested SVG definitions, followed by local-vs-outer duplicate-ID and sibling isolation regressions in the existing `engine_viewport_test.go`.
+- CI results remain completely ignored.
