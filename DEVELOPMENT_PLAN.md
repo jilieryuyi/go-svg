@@ -1934,3 +1934,14 @@
 - [ ] 执行目标用例及 foreignObject 长度/字体回归。
 - 状态：根因分析 100%；测试修正 100%；本环境未执行 Go 测试，验证 0%。CI 结果忽略。
 - 后续：继续审查 CSS font-relative units 与实际选中字体度量的一致性。
+
+
+### DEV-520：修正嵌套 SVG 委托失败测试夹具（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGDelegateReleasesNestedSurfaceOnFailure` 收到 `foreignObject layout box has no resolved clip`，没有触发注入的 delegate 错误。
+- 根因：该测试手工构造 `foreignLayoutBox`，绕过 `layoutForeignObject` 在布局完成后执行的 `resolveForeignLayoutBoxEffectiveClips` 第二阶段；生产布局树会在绘制前完成该阶段。
+- 修正：测试构造根 box 后显式执行同一 clip 解析流程，再验证 delegate 失败时 destination 不提交、临时像素预算归零，并可成功重试。
+- [x] 测试夹具补齐最终 clip 状态。
+- [ ] 执行目标用例与 foreignObject 嵌套 SVG 回归。
+- 状态：根因分析 100%；夹具修正 100%；本环境未执行 Go 测试，验证 0%。CI 结果忽略。
+- 后续：继续检查嵌套 SVG 的资源引用、裁剪与 surface 生命周期。

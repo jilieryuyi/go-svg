@@ -3523,3 +3523,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Fix:** corrected expected value to 16px; added a selected x-height 10px case yielding 20px; retained the invalid/missing x-height fallback check.
 - **Verification:** Go tests not run in this environment; local verification 0%. CI ignored.
 - **Progress:** diagnosis 100%; regression-test correction 100%; execution pending.
+
+
+## DEV-520 — nested SVG delegate fixture (2026-12-24)
+
+- **Fix:** the manually constructed root box now runs `resolveForeignLayoutBoxEffectiveClips`, matching the final layout pass used by production-created boxes.
+- **Coverage:** delegate failure propagation, destination transactionality, temporary-pixel budget release, and successful retry remain asserted.
+- **Verification:** Go tests not run in this environment; local verification 0%. CI ignored.

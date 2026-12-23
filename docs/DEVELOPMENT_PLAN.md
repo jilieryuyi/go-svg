@@ -5363,3 +5363,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run focused and broader foreignObject length/font regressions.
 - **Status:** diagnosis 100%; test correction 100%; Go tests not run here (verification 0%). CI ignored.
 - **Next:** continue auditing CSS font-relative units against selected-font metrics.
+
+
+## DEV-520 — Fix nested SVG delegate failure test fixture (2026-12-24)
+
+- **Failure:** `TestForeignObjectNestedSVGDelegateReleasesNestedSurfaceOnFailure` returned `foreignObject layout box has no resolved clip` before reaching the injected delegate failure.
+- **Root cause:** the test manually constructs a `foreignLayoutBox`, bypassing the final `resolveForeignLayoutBoxEffectiveClips` pass performed by `layoutForeignObject` before painting.
+- **Change:** invoke the same final clip-resolution pass on the manually built root box, then retain assertions for transactional destination behavior, zero leaked temporary-pixel budget, and successful retry.
+- [x] Complete the test fixture's finalized clip state.
+- [ ] Run focused and nested-SVG foreignObject regressions.
+- **Status:** diagnosis 100%; fixture correction 100%; Go tests not run here (verification 0%). CI ignored.
+- **Next:** continue auditing nested SVG resource references, clipping, and surface lifetimes.

@@ -12781,6 +12781,9 @@ func TestForeignObjectNestedSVGDelegateReleasesNestedSurfaceOnFailure(t *testing
 		x: 2, y: 1, width: 2, height: 2,
 	}
 	root := &foreignLayoutBox{tag: "div", style: map[string]string{"background-color": "#00ff00"}, x: 0, y: 0, width: 8, height: 6}
+	// This unit test constructs layout boxes directly instead of going through
+	// layoutForeignObject, so reproduce its final top-down clip-resolution pass.
+	resolveForeignLayoutBoxEffectiveClips(root, foreignLayoutClip{x: 0, y: 0, width: 8, height: 6})
 	root.paintItems = []foreignLayoutPaintItem{{kind: foreignPaintBox, box: root}, {kind: foreignPaintNestedSVG, box: nested}}
 	budget := &temporarySurfaceBudget{}
 	delegateErr := errors.New("injected failure after nested surface allocation")
