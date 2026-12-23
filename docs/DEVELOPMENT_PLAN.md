@@ -4195,3 +4195,13 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestApplyColorMatrixPreservesFiniteResultAfterExtremeCoefficientCancellation$' -count=1 -timeout=60s -v .`。
 - **完成度：** 根因定位 100%；实现提交 100%；用户本地定向测试待确认；整体 85%。
 - **CI：** 按要求完全忽略。
+
+### DEV-351：极端椭圆半径比下的弧端点 Marker 切线方向
+
+- **状态：** 生产修复已提交，等待用户本地定向测试确认。
+- **失败用例：** `TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds`。
+- **根因处理：** 最小正规数边界原先使用严格小于判断，恰好等于 `math.SmallestNormalFloat64` 的归一化半径会落入常规分支；此外常规分支从可能受极端比例舍入影响的有符号夹角推断方向。
+- **修改：** 极小半径判断调整为小于等于最小正规数；常规分支直接由 SVG sweep 标志确定参数方向，避免从数值不稳定的夹角符号推断。
+- **验收命令：** `go test -run '^TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds$' -count=1 -timeout=60s -v .`。
+- **完成度：** 根因处理与实现提交 100%；用户本地定向测试待确认；整体 85%。
+- **CI：** 按要求完全忽略。
