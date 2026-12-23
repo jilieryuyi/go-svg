@@ -47,7 +47,7 @@ func TestContextStrokeUsesFallbackForCyclicGradientReference(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	assertContextFallbackColor(t, img, 1, 2, color.NRGBA{R: 0x65, G: 0x43, B: 0x21, A: 255})
+	assertContextFallbackColor(t, img, 3, 1, color.NRGBA{R: 0x65, G: 0x43, B: 0x21, A: 255})
 }
 
 // --- Consolidated from context_paint_reference_fallback_render_test.go ---
@@ -94,7 +94,7 @@ func TestContextStrokePreservesWrongTypePaintServerFallback(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	assertContextPaintPixel(t, img, 1, 2, "green")
+	assertContextPaintPixel(t, img, 3, 1, "green")
 }
 
 // --- Consolidated from context_paint_without_context_element_render_test.go ---
