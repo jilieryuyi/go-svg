@@ -1300,3 +1300,17 @@
 - [ ] 修复实现并增加/完善同模块回归断言。
 - 状态：静态核查 100%；运行时定位 0%；实现修复 0%；回归执行 0%；整体约 30%。未声称通过。按用户要求忽略 CI 结果。
 - 下一步：优先取得目标测试运行时变量；不要把现有 xMid/xMax 失败简单归类为测试采样错误。
+
+
+### DEV-464 修正 image preserveAspectRatio 测试节点缺失宿主元素名（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImagePreserveAspectRatioNoneStretchesToViewport` 的 x=2、3 透明；结合 DEV-463 的水平对齐失败，定位到共同测试夹具问题。
+- 根因：这些测试通过直接构造 `&svgNode{attrs: ...}` 调用 `drawSVGImage`，但未设置 `name`。`drawSVGImage` 使用 `svgGeometryProperty` 解析 width/height；该函数会先检查 CSS geometry property 对当前 SVG 宿主元素是否适用。空 name 不属于 image 宿主，导致 width/height attribute 不被识别，尺寸退化为 auto，PNG intrinsic 2×2 被用作最终 image viewport。于是 x=2、3 自然不绘制，xMid/xMax 也没有预期的对齐偏移。
+- 修正：在既有 `image_element_test.go` 中，为水平对齐、none 拉伸、垂直对齐三个直接调用测试 fixture 显式设置 `name: "image"`，让宿主元素语义与实际 SVG 节点一致。未改生产代码，未新增测试文件。
+- [x] 对照失败的 x=2/3 与 intrinsic 2×2 尺寸，确认绘制宽度退化。
+- [x] 追踪 width/height 经 `svgGeometryProperty` 的宿主适用性判断。
+- [x] 修正三个 preserveAspectRatio 测试 fixture 的元素名称。
+- [ ] 运行 `TestDrawSVGImagePreserveAspectRatioNoneStretchesToViewport`。
+- [ ] 回归 `TestDrawSVGImagePreserveAspectRatioHorizontalAlignment`、`TestDrawSVGImagePreserveAspectRatioVerticalAlignment` 及 image intrinsic sizing / CSS geometry 相关测试。
+- 状态：根因分析 100%；测试夹具修正已提交；Go 测试执行 0%；相邻回归 0%；整体约 65%。当前环境无法执行 Go 测试，未宣称通过。按用户要求忽略 CI 结果。
+- 下一步：先运行三个 preserveAspectRatio 测试；若仍失败，再记录最终 used width/height 与 raster viewport，不改动正确的生产尺寸算法。
