@@ -402,8 +402,18 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 		expandedHeight := expandedViewBox.maxY - expandedViewBox.minY
 		root.attrs["viewBox"] = fmt.Sprintf("%.17g %.17g %.17g %.17g",
 			expandedViewBox.minX, expandedViewBox.minY, expandedWidth, expandedHeight)
-		root.attrs["width"] = strconv.FormatFloat(expandedWidth, 'g', -1, 64)
-		root.attrs["height"] = strconv.FormatFloat(expandedHeight, 'g', -1, 64)
+		// Width/height are CSS viewport dimensions, not viewBox user units.
+		// Scale each original intrinsic dimension by the corresponding viewBox
+		// expansion so a non-square intrinsic ratio remains aligned with the
+		// expanded user-space rectangle (for example, 20x10 over a 10x10
+		// viewBox becomes 24x10 when the expanded viewBox is 12x10).
+		expandedRootWidth, widthOK := rootSVGScaledDimension(intrinsicWidth, expandedWidth, viewportViewBox.maxX-viewportViewBox.minX)
+		expandedRootHeight, heightOK := rootSVGScaledDimension(intrinsicHeight, expandedHeight, viewportViewBox.maxY-viewportViewBox.minY)
+		if !widthOK || !heightOK {
+			return nil, nil, errors.New("embedded SVG overflow produced invalid root viewport dimensions")
+		}
+		root.attrs["width"] = strconv.FormatFloat(expandedRootWidth, 'g', -1, 64)
+		root.attrs["height"] = strconv.FormatFloat(expandedRootHeight, 'g', -1, 64)
 	}
 	rasterRatio := ratio
 	if expanded {
