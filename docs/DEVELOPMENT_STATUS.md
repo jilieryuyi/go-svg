@@ -2953,3 +2953,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 提交：`8238292cada23ec34a9f2453f14f6285a2b7d308`。
 - 状态：语义核算/fixture 修正完成；本地 Go 测试与相邻回归未执行；CI 忽略。
 - 下一步：运行目标用例及 Pattern/Gradient href 相关测试组；若实际输出仍不符，再基于运行时坐标与 paint bounds 定位生产逻辑，不做猜测性修复。
+
+## DEV-430 — Active-target contextual Pattern memoization build failure（2026-12-23）
+- 失败：`TestContextualPatternTileIsMemoizedForActiveTarget` 首次 `contextualTile` 返回 nil。
+- 已静态审查调用链：参数校验 → render-scoped cache/key → tile bounds → content transform → user-space paint transforms → content viewport → render child → cache publish。当前测试只输出笼统失败文本，无法区分 transform 拒绝、子节点 render error、预算错误或 cache scope/generation 不匹配。
+- 已在既有 `pattern_test.go` 将首次构建失败诊断扩展为输出预算记录的原始 error、error/failure generation、viewport frame 与已预留像素；memoization/cache entry/释放断言均未改变。
+- 测试诊断提交：`54a7fc39987d091755bee4da935501771aaae3db`；计划提交：`4baa7468cfa297f640a8023b2811131b1154d905`。
+- 当前尚未确认根因，未修改生产代码。状态：调用链静态审查 60%；错误来源 0%；生产修复 0%；本地 Go 测试 0%；整体 20%。当前环境不能 checkout/运行仓库，新增诊断待实际执行时暴露 builder 原始失败原因。CI 忽略。
