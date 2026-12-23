@@ -7922,6 +7922,23 @@ func TestCSSAtRuleCommentPreludes(t *testing.T) {
 		}
 	})
 
+	t.Run("at-keyword is ASCII case-insensitive across comment boundaries", func(t *testing.T) {
+		raw := stripCSSComments(`@NaMeSpAcE/**/svg/**/"urn:example:svg"; @NAMESPACE/**/"urn:example:default"; .shape { fill: red }`)
+		namespaces, remaining, ok := parseCSSNamespacePrelude(raw)
+		if !ok {
+			t.Fatal("parseCSSNamespacePrelude rejected mixed-case namespace at-keywords")
+		}
+		if got := namespaces["svg"]; got != "urn:example:svg" {
+			t.Errorf("svg namespace = %q, want %q", got, "urn:example:svg")
+		}
+		if got := namespaces[""]; got != "urn:example:default" {
+			t.Errorf("default namespace = %q, want %q", got, "urn:example:default")
+		}
+		if !strings.Contains(remaining, ".shape") {
+			t.Errorf("remaining stylesheet = %q, want qualified rule", remaining)
+		}
+	})
+
 	t.Run("malformed namespace does not hide later declaration", func(t *testing.T) {
 		raw := stripCSSComments(`@namespace bad/**/extra "urn:invalid"; @namespace good "urn:good"; .shape { fill: red }`)
 		namespaces, remaining, ok := parseCSSNamespacePrelude(raw)
