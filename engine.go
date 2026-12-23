@@ -6013,8 +6013,8 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 			// A hexadecimal CSS escape may consume one whitespace character
 			// (or a CRLF pair) as its terminator. That whitespace is part of
 			// the identifier token, even though it is not a name byte.
-			if selector[left] == ' ' || selector[left] == '\\t' ||
-				selector[left] == '\\n' || selector[left] == '\\r' || selector[left] == '\\f' {
+			if selector[left] == ' ' || selector[left] == '\t' ||
+				selector[left] == '\n' || selector[left] == '\r' || selector[left] == '\f' {
 				escapeStart := left - 1
 				hexDigits := 0
 				for escapeStart >= 0 && hexDigits < 6 {
@@ -6026,7 +6026,7 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 					}
 					break
 				}
-				if hexDigits > 0 && escapeStart >= 0 && selector[escapeStart] == '\\\\' {
+				if hexDigits > 0 && escapeStart >= 0 && selector[escapeStart] == '\\' {
 					if next, valid := consumeCSSIdentifierEscape(selector, escapeStart); valid && next == left+1 {
 						left = escapeStart - 1
 						continue
