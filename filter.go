@@ -1944,7 +1944,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if name == "BackgroundImage" {
 				if backgroundRasterInput == nil {
 					if hasFilterRes {
-						backgroundRasterInput, err = invocation.materializeDeviceInput(backgroundSurface)
+						backgroundRasterInput, err = invocation.materializeBackgroundDeviceInput(backgroundSurface, backgroundFrame)
 						if err != nil {
 							return nil, err
 						}
@@ -1976,7 +1976,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					// allocate BackgroundImage unless a later primitive requests it.
 					var release func()
 					backgroundAlphaInput, release, err = makeBackgroundAlphaRasterSurface(
-						invocation.context, invocation.budget, backgroundSurface,
+						invocation.context, invocation.budget, backgroundSurface, backgroundFrame,
 					)
 					if err != nil {
 						return nil, err
