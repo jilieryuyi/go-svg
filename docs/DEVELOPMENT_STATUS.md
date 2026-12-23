@@ -2144,3 +2144,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commit:** `99b535831f7d72da47ebd6df012227a4f9aeb5b2`.
 - **Status:** Focused test pending user confirmation; not marked PASS.
 - **CI:** Ignored completely.
+
+## DEV-318 — Nested feImage BackgroundAlpha failure path reachability
+- **Issue:** The test expected a temporary pixel-limit error, but the nested filter returned nil.
+- **Root cause:** A trailing input-independent `feFlood` became the primary filter output. The preceding `feComposite` that consumed BackgroundAlpha was disconnected and correctly omitted from evaluation.
+- **Change:** Replaced the trailing flood with a `feGaussianBlur` that consumes the composite result, keeping the BackgroundAlpha path reachable while retaining the intended allocation-pressure boundary and retry cleanup assertions.
+- **Files:** Existing `background_test.go` only. No production changes; no new test file.
+- **Commit:** `ea4a2fc8ba44c7d191f0a3f0e3ad45c2670186e9`.
+- **Status:** Focused test pending user confirmation; not marked PASS.
+- **CI:** Ignored completely.
