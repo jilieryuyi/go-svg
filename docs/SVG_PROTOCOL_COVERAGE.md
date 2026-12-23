@@ -17809,3 +17809,14 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - **Regression coverage:** Reuses `TestCSSDDeclarationGrammarAndInvalidComputedValue` in `path_parser_test.go`; no new test file was added.
 - **Validation:** Focused Go execution pending; this session has no repository Go test runtime. CI ignored.
 - **Status:** Production fix committed; focused runtime verification pending.
+
+
+## L2565 — Normalize explicit combinator spacing in default-namespace rewrites (2026-12-23)
+
+- **Failure:** `TestCSSDefaultNamespaceAppliesInsideFunctionalSelectorLists` reported that `:not(g > rect)` was rewritten as `:not({SVG}g>{SVG}rect)`, losing the whitespace around the child combinator.
+- **Root cause:** The selector tokenizer intentionally collapses whitespace while recording only the combinator byte. The namespace rewriter then emitted explicit combinators without surrounding whitespace, producing a compact but unexpected rewritten selector string.
+- **Fix:** Emit a single space on both sides of explicit child/adjacent/general-sibling combinators (`>`, `+`, `~`) during default-namespace rewriting. Descendant combinators continue to emit one space. This is serialization normalization only; selector matching semantics are unchanged.
+- **Production commit:** `1b38ce3e29516cb8f73ee9a91dd6a01ea1af2141`.
+- **Regression coverage:** Reuses `TestCSSDefaultNamespaceAppliesInsideFunctionalSelectorLists` in `color_test.go`; no new test file was added.
+- **Validation:** Focused Go execution pending; this session has no repository Go test runtime. CI ignored.
+- **Status:** Production fix committed; focused runtime verification pending.
