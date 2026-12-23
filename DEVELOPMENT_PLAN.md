@@ -369,3 +369,12 @@
 - 修复：验证函数现在分别返回“检测到循环”与“深度错误”。调用方遇到循环时直接返回空裁剪贡献；深度超限仍返回 `ErrDocumentTooComplex`。这样既不会把目标绘制恢复为未裁剪状态，也不会把正常的递归资源判定成整个文档渲染错误。
 - 修改文件：`engine.go`；复用 `engine_viewport_test.go` 中已有的递归资源回归用例，没有新增测试文件。
 - 验证状态：已提交代码并核对调用点；本环境未执行 Go 测试，需运行目标用例及 clipPath 资源链深度边界测试。
+
+
+### 2026-12-23（续）：识别 clipPath 资源自身的循环引用属性
+
+- 失败用例：`TestClipPathResourceClipPathCyclesTerminate`（self reference、mutual reference）。
+- 现象：自引用和互引用资源仍将绿色目标图形完整绘制，说明资源自身的 `clip-path` 没有稳定进入资源依赖预检/交集处理路径。
+- 修复：资源依赖遍历和资源级交集阶段在读取计算属性时，若普通属性解析未返回值，则回退读取 `clipPath` 节点显式声明的 `clip-path` presentation attribute。这样资源级引用不会因常规元素属性适用性筛选而丢失；循环仍由前一项新增的 cycle 状态识别，并以空裁剪贡献结束。
+- 修改文件：`engine.go`；复用 `clip_test.go` 中 self/mutual reference 测试，没有新增测试文件。
+- 验证状态：源码已提交并复核；当前环境未执行 Go 测试。需运行本测试，并回归 `TestClipPathResourceAndChildClipPathsIntersect` 与资源引用深度边界。
