@@ -11549,9 +11549,12 @@ func TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent(t *testing
 		t.Fatalf("mixed XHTML/SVG children = %#v, want text/nested-SVG/text",div.children)
 	}
 	nested := div.children[1]
-	if nested.source == nil || nested.source.name != "svg" ||
-		len(nested.source.children) != 1 || nested.source.children[0].name != "rect" {
-		t.Fatalf("nested SVG source subtree = %#v, want original svg/rect nodes",nested.source)
+	if nested.source == nil || nested.source.name != "{"+xhtmlNamespaceURI+"}svg" ||
+		nested.source.namespaceURI != xhtmlNamespaceURI ||
+		len(nested.source.children) != 1 ||
+		nested.source.children[0].name != "{"+xhtmlNamespaceURI+"}rect" ||
+		nested.source.children[0].namespaceURI != xhtmlNamespaceURI {
+		t.Fatalf("nested SVG source subtree = %#v, want original expanded XHTML svg/rect nodes",nested.source)
 	}
 	layout, err := layoutForeignObject(tree,40,30)
 	if err != nil { t.Fatalf("layoutForeignObject fixed nested viewport: %v",err) }
