@@ -2067,3 +2067,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 用户本地运行 `go test . -run '^TestBackgroundCapturePublishesShearedPatternInNestedViewBox$' -count=1 -v`，结果 PASS。
 - 这是测试采样点校正，不增加 SVG 协议覆盖率。用户清单按序前 4 项已验证；下一项：`TestBackgroundImageReadsShearedPatternInNestedViewBox`。本会话未运行 Go；CI 忽略。
 
+
+
+## DEV-308 follow-up — sheared Pattern BackgroundImage sample (2026-12-23)
+- Current main HEAD at review: a72df61d7d6ea0b3e88724ef4a233af7379bfe5e.
+- The latest focused failure report identified the positive sample `(0,0)` in `TestBackgroundImageReadsShearedPatternInNestedViewBox` as an antialiased edge sample (observed partial channel values), not a stable interior pixel.
+- The test fixture was adjusted from `(0,0)` to `(1,0)` in commit `a72df61`; the negative transparent-gap samples are unchanged. This is test-fixture geometry only; no production renderer change and no protocol coverage increase are claimed.
+- **Next acceptance step:** run only `go test . -run '^TestBackgroundImageReadsShearedPatternInNestedViewBox$' -count=1 -v` and report the result. Do not proceed to a full-suite gate for this isolated correction.
+- CI is ignored completely. Local execution status remains pending until the focused command is confirmed.
