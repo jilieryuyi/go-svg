@@ -254,3 +254,13 @@
 - 代码提交：`628d1480de963b8634f5bdda9d9cb88f9bded2f8`，直接提交 main；未新增测试文件。
 - 验证状态：尚未实际执行 Go 测试，目标用例不能标记通过；CI 结果忽略。
 - 后续：运行该测试及 clipPath 子元素 display:none、引用资源祖先 display:none、普通图形 display:none 的相邻回归，确认资源根 display 与子几何 display 的边界。
+
+### 2026-12-23（续）：修复命名重要层与 inline !important 的优先级
+
+- 失败用例：`TestClipPathImportantLayerOrderingAndInlinePriority/named_important_layer_beats_inline_important`。期望命名层中的右半 `clip-path` 胜出，实际左右均不可见。
+- 根因：`stylesheetProperty` / `cssCascadeCandidateWins` 已按重要声明反转 cascade layer 顺序，将命名重要层置于未分层 bucket 之前；但 `styleProperty` 在合并 stylesheet 与 inline 声明时仅比较 important 标志，相同重要性就无条件选择 inline，覆盖了前面正确的层优先级。
+- 修正：在 stylesheet 获胜声明为 `!important` 时读取其获胜 layer；仅当 inline 与 stylesheet 重要性相同，且 stylesheet 获胜层属于未分层 bucket 时，才允许 inline 依靠元素附加声明优先级胜出。重要性不同仍由 `!important` 决定；普通声明中 inline 继续优先；命名重要层仍高于 inline/unlayered important。
+- 代码提交：`c83b38ae425ae1d06a20becbfb5ea966728fc8ef`（首轮比较逻辑）；`0733b6fb07e3d42fa9a764ad34830ef0f623a3f9`（修正重要性不同时的比较条件），均直接提交 main。
+- 测试组织：复用 `engine_viewport_test.go` 中既有 `TestClipPathImportantLayerOrderingAndInlinePriority`，未新增测试文件。
+- 验证状态：当前执行环境未运行 Go 测试；目标用例及普通/重要声明相邻回归均待执行，不能标记通过。按项目约定忽略 CI 结果。
+- 后续验收：运行该目标测试的三个子用例；补充或复测 normal inline 对 stylesheet normal、inline important 对 stylesheet normal、stylesheet important 对 inline normal、命名层 important 对 inline important、unlayered important 对 inline important 的优先级矩阵，确认 `revert` / `revert-layer` 回退路径没有被绕过。
