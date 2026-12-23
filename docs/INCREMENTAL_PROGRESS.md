@@ -7754,3 +7754,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [ ] Run focused test to capture mismatch coordinates and values.
 - [ ] Locate and fix production bbox/clip transform or mask composition path; run reversed-unit and offset-ellipse regressions.
 - No production code changed. Test execution unavailable in this environment; no pass claimed. CI ignored.
+
+
+## L2598 — Diagnose reversed objectBoundingBox ellipse clip intersection (2026-12-23)
+- Reviewed `TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxEllipseClipIntersectionMatchesSingleClip`: outer objectBoundingBox ellipse maps to center (3,3), radii approximately (2,2) in the 6×6 target bbox; inner userSpaceOnUse ellipse has center (3,3), radii (2.5,2.5), so the intersection should equal the radius-2 reference ellipse.
+- Added a bounded first-16 differing-pixel report to the strict whole-image comparison. This will distinguish bbox / clipBase transform errors from antialiased mask-composition differences without weakening assertions.
+- [x] Review fixture geometry and clip-unit order.
+- [x] Add pixel coordinate and NRGBA diagnostics in the existing test file.
+- [ ] Run focused test to capture exact mismatch distribution.
+- [ ] Fix the identified bbox, transform, or mask-compositing production path and run adjacent clip-unit-order regressions.
+- No production code changed. Go tests not run in this environment; no pass claimed. CI ignored.
