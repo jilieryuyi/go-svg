@@ -4860,3 +4860,11 @@ CI is fully ignored and is not a validation gate.
 - 静态验收：63 个 Pattern 定义小于 64 上限；桥接 use 数按 `D - 63 - 2` 计算，连同外层 use、63 个 Pattern 和末尾 inner-use，总深度分别为 255/256/257。未运行 Go 测试，像素与运行时边界仍待执行确认。
 - 当前状态：根因确认 100%；fixture 修正 100%；静态深度核算 100%；本地测试 0%；相邻回归 0%；DEV-431 整体 70%。
 - 后续整理提交：`578efdf1`，将测试表字段明确命名为 `referenceDepth`，并修正文案；当前最新测试提交为 `578efdf17a1210ef044e1122805c5f186134933b`。
+
+### DEV-432：ConvolveMatrix 定向测试的编译阻塞核对（2026-12-23）
+
+- 用户报告 `TestConvolveMatrixAppliesBiasAfterDividingKernelResult` 在编译阶段失败，包含 `paint.go` 的 `undefined: bounds`，以及 `background_test.go` 多处 `contextualTile` 缺少第三参数。
+- 对照当前 GitHub `main`：`contextualSVGPaint.colorAt` 已在函数内声明 `bounds := p.bounds`；`svgPattern.contextualTile` 当前签名为 `contextualTile(bounds, target, contextStyles ...*svgStyle)`，兼容二参数与三参数；报告所列 background_test.go 调用点当前均传入第三参数 `nil`。当前源码行号/签名与报错不一致，判定该日志来自旧版或未同步的工作树，不能据此改写当前源码。
+- 本轮不修改 paint/convolve 生产逻辑，也不批量替换测试调用。下一步先让测试工作树同步当前 main，再重跑单测；若仍失败，依据新的完整编译错误与实际文件版本定位。
+- 验收：确认实际 checkout commit；编译通过后运行 `TestConvolveMatrixAppliesBiasAfterDividingKernelResult`；再运行 ConvolveMatrix 相关测试组。
+- 当前状态：当前 main 静态核对 100%；用户工作树版本一致性确认 0%；目标测试运行 0%；生产修复 0%；整体 35%。Go 测试未执行，CI 忽略。
