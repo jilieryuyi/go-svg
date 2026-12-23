@@ -4341,3 +4341,14 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestCSSAttributeSelectorScanBudget$' -count=1 -timeout=60s -v .`；随后运行 `go test -run 'CSS(Attribute|Namespace|Selector)' -count=1 -timeout=60s .`。
 - **完成度：** 根因定位 100%；生产修复 100%；既有边界断言覆盖 100%；用户定向验证待执行；整体 85%。
 - **CI：** 完全忽略。
+
+
+### DEV-363：CSS 属性选择器 dash-match（|=）匹配
+
+- **状态：** 诊断阶段；尚未修改生产匹配逻辑。
+- **失败用例：** `TestCSSAttributeSelectorsEmptyValuesAndCaseFlags` 中 `[language|="en"]` 对属性值 `en-US` 返回 false，预期 true。
+- **静态审查：** `matchCSSAttributeWithinBudget` 已包含标准 dash-match 判断（值完全相等，或以 `want + "-"` 开头）；解析器候选操作符列表也包含 `|=`。因此仅凭当前失败不能确认是操作符识别、属性名解码、值解码还是最终匹配路径的问题。
+- **诊断修改：** 在原有 `color_test.go` 用例失败时输出 parse name/op/value/flag、属性查找结果和前缀判断；原断言保持不变，不新增测试文件。
+- **验收命令：** `go test -run '^TestCSSAttributeSelectorsEmptyValuesAndCaseFlags$' -count=1 -timeout=60s -v .`。
+- **完成度：** 失败记录 100%；静态匹配逻辑审查 80%；诊断日志 100%；根因定位 25%；生产修复 0%；整体 35%。
+- **CI：** 完全忽略。
