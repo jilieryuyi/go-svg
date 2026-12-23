@@ -7361,11 +7361,17 @@ func TestDrawSVGImageFractionalTranslationAndScalePreserveClipCoverage(t *testin
 			t.Errorf("fully included clip pixel %v = %#v, want opaque red", point, got)
 		}
 	}
-	for _, point := range [][2]int{{1, 2}, {6, 2}, {4, 1}, {4, 3}, {4, 4}} {
+	for _, point := range [][2]int{{1, 2}, {6, 2}, {4, 3}, {4, 4}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("fully excluded clip pixel %v = %#v, want transparent", point, got)
 		}
+	}
+	// The transformed clip starts at y=1.5, so row y=1 has half-pixel
+	// coverage rather than being fully excluded.
+	edge := color.NRGBAModel.Convert(img.At(4, 1)).(color.NRGBA)
+	if edge.A == 0 || edge.A >= 240 {
+		t.Errorf("fractional top-edge clip pixel [4 1] = %#v, want partial coverage", edge)
 	}
 	sibling := color.NRGBAModel.Convert(img.At(8, 1)).(color.NRGBA)
 	if sibling.G < 180 || sibling.R > 80 || sibling.B > 80 || sibling.A < 240 {
