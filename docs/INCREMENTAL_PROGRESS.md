@@ -7799,3 +7799,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [x] Root-cause geometry review and fixture correction.
 - [ ] Run the focused test and adjacent nested viewport / clip intersection cases locally.
 - Validation remains unexecuted in this environment; no pass or protocol coverage increase is claimed. CI ignored.
+
+
+## L2603 — DEV-452 correct non-origin nested viewport fixture coordinates (2026-12-23)
+- The failing green pixel was the pre-filled destination background, not a sampled source color. The synthetic nested SVG at x=0.25,y=0.5 did not intersect the destination's non-origin y range [5,11) under the identity CTM.
+- Corrected the fixture position to x=-2.75,y=5.5, preserving the original 0.25/0.5 fractional inset relative to the parent user-space origin (-3,5). Absolute SVG coordinates are not implicitly translated merely because the temporary destination bounds have a non-zero Min.
+- Reused image_element_test.go; no production code or new test file.
+- [x] Coordinate-space diagnosis and fixture correction committed.
+- [ ] Run the focused test and adjacent nested viewport budget regressions locally.
+- Go execution remains pending; no pass claimed. CI ignored.
