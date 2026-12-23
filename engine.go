@@ -14094,12 +14094,24 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				// paint-server frame instead of rebasing it to this nested use.
 				useContext.contextFillBounds, useContext.contextFillTransform, useContext.contextFillUserTransform = s.fillPaintBounds, s.fillPaintTransform, s.fillPaintUserTransform
 			} else {
-				useContext.contextFillBounds, useContext.contextFillTransform, useContext.contextFillUserTransform = contextBounds, contextFrameTransform, useMatrix
+				contextUserSpaceTransform := useMatrix
+				if target.name == "symbol" || target.name == "svg" {
+					// A referenced SVG viewport (including a symbol promoted to
+					// one) establishes the user coordinate system for its content.
+					// Context paints using userSpaceOnUse must follow that viewport
+					// mapping as well as the outer use placement.
+					contextUserSpaceTransform = contextFrameTransform
+				}
+				useContext.contextFillBounds, useContext.contextFillTransform, useContext.contextFillUserTransform = contextBounds, contextFrameTransform, contextUserSpaceTransform
 			}
 			if s.strokePaintContext {
 				useContext.contextStrokeBounds, useContext.contextStrokeTransform, useContext.contextStrokeUserTransform = s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform
 			} else {
-				useContext.contextStrokeBounds, useContext.contextStrokeTransform, useContext.contextStrokeUserTransform = contextBounds, contextFrameTransform, useMatrix
+				contextUserSpaceTransform := useMatrix
+				if target.name == "symbol" || target.name == "svg" {
+					contextUserSpaceTransform = contextFrameTransform
+				}
+				useContext.contextStrokeBounds, useContext.contextStrokeTransform, useContext.contextStrokeUserTransform = contextBounds, contextFrameTransform, contextUserSpaceTransform
 			}
 			// Gradient definitions inside a referenced subtree are part of this
 			// Use instance's shadow tree. Recompute them against this host's
