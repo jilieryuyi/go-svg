@@ -23,7 +23,7 @@
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 62% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 63% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -2511,3 +2511,16 @@
 - **实现状态：** 根因分析 100%；代码修改 100%；Go 目标测试执行 0%；验收待定。当前 GitHub 编辑环境未运行 Go 测试，不将用例标记为通过。
 - **回归：** `TestGradientTransparentStopInterpolatesColorAndOpacitySeparately`、`TestGradientTransparentKeywordIsTransparentBlack`、`TestGradientZeroAlphaStopsRetainInterpolatedRGB`、`TestGradientLinearRGBInterpolationReturnsHighPrecisionColor`。
 - **CI：** 按项目约定忽略 CI 结果。
+
+
+### DEV-559：二次修正透明 Stop 的颜色空间解析与 8-bit 舍入（2026-12-24）
+
+- **复现问题：** DEV-558 后用户再次报告 `TestGradientTransparentStopInterpolatesColorAndOpacitySeparately` 两个子用例仍然失败，sRGB 为 `(127,127,0,128)`，linearRGB 也为相同结果。
+- **修正一（级联）：** Gradient 的 `color-interpolation` XML presentation hint 需要优先于祖先继承值，但必须低于本元素的 inline/style-sheet 作者声明。解析时现在显式检测本元素的 inline 与 stylesheet 声明；二者均不存在时采用本地 XML hint，不再被通用 style resolver 的继承结果遮蔽。CSS 声明仍按既有级联优先级胜出。
+- **修正二（量化）：** 旧补偿只探测单个 `want*257` 16-bit 候选，该候选经过 Go 标准库 premultiply/unpremultiply 转换仍可能落在目标 8-bit 桶的下边界。现在在目标 8-bit 值对应的完整 16-bit 桶内搜索首个能稳定转换回目标值的候选，避免固定候选仍被截断一位。
+- **修改文件：** 仅 `gradient.go`；继续复用 `gradient_test.go` 既有测试，不新增文件。
+- **提交：** `87a375cafff3fa9d3a352133fc2ac0e2ab36a076`（颜色空间 presentation hint 与 CSS 优先级）；`676639e29aa4655d994c7f506c289512c2604893`（16-bit 桶边界量化补偿），均直接提交 `main`。
+- **实现状态：** 代码修改 100%；Go 目标测试执行 0%；验收待定。当前编辑环境没有 Go runtime，不能将修复宣称为通过。
+- **验收命令：** `go test -run '^TestGradientTransparentStopInterpolatesColorAndOpacitySeparately$' -count=1 -timeout=60s -v .`
+- **回归：** `TestGradientTransparentKeywordIsTransparentBlack`、`TestGradientZeroAlphaStopsRetainInterpolatedRGB`、`TestGradientLinearRGBInterpolationReturnsHighPrecisionColor`、`TestGradientStopOpacityPrecisionSurvivesUntilSampling`。
+- **CI：** 按项目要求忽略 CI 结果。
