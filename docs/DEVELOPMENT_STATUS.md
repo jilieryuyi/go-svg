@@ -1980,6 +1980,6 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 
 ## DEV-299 — Context Stroke sample geometry corrected; Pattern failures remain open
 
-- Changed the nested Context Stroke fixture to `stroke-width=2` and moved opaque-blue assertions to interior stripe pixels `(1,1)` and `(5,1)`. The previous `stroke-width=1`, `y=1` samples sat on pixel coverage boundaries and produced partial alpha; the strict opaque-color assertion is retained. This is a test geometry correction, not a production rendering fix. Commit: `321105d299f958d556e436ed1d27c294582c5331`.
+- Changed the nested Context Stroke fixture to `stroke-width=2` and moved opaque-blue assertions to interior stripe pixels `(1,1)` and `(5,1)`. The previous `stroke-width=1`, `y=1` samples sat on pixel coverage boundaries and produced partial alpha; the strict opaque-color assertion is retained. This is a test geometry correction, not a production rendering fix. Commit: `053131e4358d993abcff235236b1597c6cc7c62a`.
 - ObjectBoundingBox contextual Pattern still needs a real runtime check despite the recent target-scaled tile raster/sample scale change. Nested Use + PatternTransform still needs runtime transform tracing; no speculative matrix patch made.
 - No Go test execution or pass is claimed in this environment. Next acceptance requires the three focused tests, tile alpha bounds, sample indices, and context/user-space CTMs. No protocol coverage credit. CI ignored.
