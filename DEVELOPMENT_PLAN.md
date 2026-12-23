@@ -462,3 +462,17 @@
 - [ ] 运行目标测试及 Gamma 正常值、默认值、零指数和 Filter 集成回归。
 - 额外构建信息：用户提供的 `contextualTile` 编译错误来自旧签名/旧测试组合；当前 main 的 `contextualTile(bounds, target, contextStyles ...*svgStyle)` 为 variadic，既接受两参数旧调用，也接受三参数显式上下文调用。当前远端 `background_test.go` 调用已传第三参数 `nil`。建议本地同步 main 后重试，不应为旧调用另造兼容补丁。
 - 状态：根因 100%；代码修复 100%；测试执行 0%；回归 0%；整体 50%。CI 忽略。
+
+
+### 2026-12-23：修复 affine scope 下 BackgroundImage/Alpha 的 filterRes 边缘采样（DEV-390）
+
+- 失败用例：`TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`、`TestComposedAffineNestedSVGRegionScopesBackgroundImage`。两者 device-raster 均通过，filterRes 和 anisotropic fractional filterRes 失败；BackgroundAlpha 内部像素 alpha 衰减，BackgroundImage 内部像素混入 scope 外颜色。
+- 根因：Background 输入沿用通用 `resampleFilterSurfaceToRaster`。嵌套 SVG 的 `enable-background="new ..."` 区域经旋转/剪切映射成设备空间平行四边形，但该区域外的像素在 backdrop surface 中透明。双线性采样把区域内有效 taps 与区域外透明 taps 混合，导致区域边缘附近的内部采样被稀释；对 BackgroundImage 表现为错误颜色混合，对 BackgroundAlpha 表现为 alpha 下降。
+- 修复：新增 `backgroundPointInRegion`，让连续设备空间采样点和像素中心共用同一半开区域判断；新增 `resampleBackgroundFilterSurfaceToRaster`，仅采样 scope 内像素 taps 并对有效权重归一化，同时拒绝 scope 外的目标采样点；BackgroundImage 和 BackgroundAlpha 的 filterRes 输入统一走此专用采样器。通用 SourceGraphic、FillPaint、StrokePaint 等仍使用原通用采样器，避免改变其他输入语义。
+- [x] BackgroundImage filterRes 走 scope-aware resampler（含预构建与惰性 lookup 路径）。
+- [x] BackgroundAlpha filterRes 走同一 scope-aware resampler。
+- [x] 目标采样点在 scope 外时保持透明，防止内部 taps 向外泄漏。
+- [x] taps 限定于同一 enable-background scope，按有效权重归一化，避免透明外部像素稀释内部 backdrop。
+- [ ] 运行两个失败用例的全部子测试（device-raster、filterRes-raster、anisotropic-fractional-filterRes）。
+- [ ] 回归半开区域边界、非轴对齐变换、半透明 backdrop、非零设备 bounds、无显式 region 的 BackgroundImage/Alpha。
+- 状态：根因 100%；代码修复 100%；本地测试 0%；回归 0%；整体 50%。尚未验收。CI 忽略。
