@@ -622,3 +622,15 @@
 - [ ] 本地执行该目标测试。
 - [ ] 回归 preserveAspectRatio 的 CSS wide keywords、无效 CSS 声明、XML 属性有效/无效值及嵌套 SVG 映射。
 - 状态：根因定位 100%；测试 oracle 修正 100%；本地执行 0%；相关回归 0%；整体 50%。未运行测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-401 核对 foreign glyph mask 合成的 Alpha 断言（2026-12-23）
+
+- 反馈用例：`TestCompositeForeignGlyphMaskAppliesTransformClipAndOpacity`，用户报告像素值为 `color.RGBA{R:0x80,G:0x0,B:0x0,A:0x80}`，涉及 50% opacity 下的 Alpha 合成断言。
+- 主分支核对：当前 `engine_viewport_test.go` 已在现有测试中断言裁剪区域内像素的 `R=128,A=128`，并同时检查裁剪外、glyph 外像素保持透明；没有新增测试文件。
+- 协议语义：目标表面为 `image.RGBA`，该路径写入的是预乘 Alpha 通道；不透明红色乘以 0.5 opacity 后，预期存储通道为 `R=128,A=128`，不是 straight-alpha 的 `R=255,A=128`。
+- [x] 核对 main 分支中的目标测试与像素预期。
+- [x] 确认 transform、local clip、opacity 三项行为均有断言。
+- [ ] 本地执行 `TestCompositeForeignGlyphMaskAppliesTransformClipAndOpacity`。
+- [ ] 回归相邻的 scale、无效 opacity、无效 clip、极端离屏 transform 测试。
+- 状态：主分支代码/断言核对 100%；本地执行 0%；相邻回归 0%；整体 50%。当前工具环境未执行 Go 测试，不标记通过。CI 按用户要求忽略。
