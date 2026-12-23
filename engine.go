@@ -11645,7 +11645,14 @@ func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*sv
 			return true, nil
 		}
 		seen[current] = true
-		raw, _ := styleProperty(current, "clip-path")
+		raw, found := styleProperty(current, "clip-path")
+		if !found {
+			// clipPath resource-level clipping is evaluated as a resource
+			// dependency, not as paint on the resource element. Preserve its
+			// authored presentation attribute even when ordinary style
+			// applicability filtering omits it from the computed property set.
+			raw = current.attrs["clip-path"]
+		}
 		raw = strings.TrimSpace(raw)
 		if raw == "" || strings.EqualFold(raw, "none") ||
 			strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
@@ -12490,7 +12497,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// computes the referenced clip in the resource's active coordinate
 		// system (including objectBoundingBox against the aggregate bounds).
 		finalMask := mask
-		resourceClip, _ := styleProperty(clip, "clip-path")
+		resourceClip, resourceClipFound := styleProperty(clip, "clip-path")
+		if !resourceClipFound {
+			resourceClip = clip.attrs["clip-path"]
+		}
 		resourceClip = strings.TrimSpace(resourceClip)
 		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
