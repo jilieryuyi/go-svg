@@ -903,9 +903,13 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		if (clipToPositioningRect && (lx<x || ly<y || lx>=x+w || ly>=y+h)) ||
 			(hasImageClip && (!imageClip.valid || lx < imageClip.minX || ly < imageClip.minY || lx >= imageClip.maxX || ly >= imageClip.maxY)) ||
 			lx<renderX || ly<renderY || lx>=renderX+renderWidth || ly>=renderY+renderHeight { continue }
-		u:=(lx-ax)/aw*float64(sw)-0.5
-		v:=(ly-ay)/ah*float64(sh)-0.5
-		u,v=svgImageSampleCoordinates(sourceViewport,u,v)
+		// Sample the complete allocated raster, not only its intrinsic
+		// viewport. Overflow-visible pixels extend renderX/renderWidth beyond
+		// the image positioning rectangle; mapping through ax/aw would address
+		// those pixels past the source viewport and silently discard them.
+		u:=(lx-renderX)/renderWidth*float64(sourceBounds.Dx())-0.5
+		v:=(ly-renderY)/renderHeight*float64(sourceBounds.Dy())-0.5
+		u,v=svgImageSampleCoordinates(sourceBounds,u,v)
 		var c color.Color
 		if useNearestNeighbor {
 			c = nearestNeighborImageColor(src, u, v)
