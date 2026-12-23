@@ -1012,6 +1012,26 @@ func svgImageOverflowClips(n *svgNode) bool {
 		}
 	}
 	value, specified := styleProperty(n, "overflow")
+	if !specified && n != nil {
+		// Keep overflow declarations available to the image viewport resolver
+		// even when the generic presentation-property applicability gate has
+		// discarded the value. CSS declarations still outrank the XML
+		// presentation hint; inline declarations win over normal stylesheet
+		// declarations, while an important stylesheet declaration wins over a
+		// normal inline declaration.
+		sheet, sheetOK, sheetImportant, _, _, _, _, _ := stylesheetProperty(n, "overflow")
+		inline, inlineOK, inlineImportant := cssDeclarationValue(n.attrs["style"], "overflow")
+		switch {
+		case inlineOK && (!sheetOK || inlineImportant || !sheetImportant):
+			value, specified = inline, true
+		case sheetOK:
+			value, specified = sheet, true
+		case inlineOK:
+			value, specified = inline, true
+		case n.attrs["overflow"] != "":
+			value, specified = n.attrs["overflow"], true
+		}
+	}
 	if !specified {
 		// SVG 2 user-agent stylesheet: image { overflow: hidden }.
 		return true
