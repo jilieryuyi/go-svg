@@ -3805,3 +3805,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Source commits: `0b07e5b4ea4f7b9c6dbb575fd99e9dcde81e7b7c` and `00d87a404096413951edc2d8de95c16d4e58fb45`.
 - Go tests not run in this editing environment; runtime verification 0%, acceptance pending. CI ignored.
 - Regression targets: `TestGradientStopRecognizesEscapedVarFunctionIdentifier`, `TestGradientVarCommentsDoNotCorruptArgumentsOrValues`, `TestCSSVarFunctionRequiresIdentifierBoundary`, and `TestGradientCustomPropertyExpansionDepthBoundary`.
+
+
+### DEV-557 — Correct transparent-gradient midpoint channel rounding (2026-12-24)
+
+- Failure: transparent-black to lime midpoint converted to `(0,127,0,128)` instead of `(0,128,0,128)`.
+- Root cause: the existing independent color/opacity interpolation yields a 16-bit unassociated midpoint channel of 32768. Go's `NRGBA64` to 8-bit `NRGBA` model conversion passes through premultiplied RGBA and truncates this half-channel to 127 while alpha rounds to 128. Premultiplied interpolation was deliberately not retained because this renderer's established Gradient semantics and regression tests require color and opacity to interpolate separately.
+- Fix: retain independent interpolation and apply a narrow conversion compensation only at half alpha when the standard 8-bit conversion falls below the independently rounded channel. Other alpha values retain exact 16-bit samples.
+- Source commits: `fd54dbf9dae1e354ff860356f745f7762f5d8b01`, `1f59fbe18f5b5ff9d531452c98d8dfc7e775d4da`, `9880d46004bca254959847b517e921ecd3dbd0c2`, `713bc5ab689ca957396702ce6ab7c4083c002b58`.
+- Go tests not run in this editing environment; runtime verification 0%, acceptance pending. CI ignored.
+- Regression targets: `TestGradientTransparentKeywordIsTransparentBlack`, `TestGradientTransparentStopInterpolatesColorAndOpacitySeparately`, `TestGradientStopOpacityPrecisionSurvivesUntilSampling`, and `TestGradientLinearRGBInterpolationReturnsHighPrecisionColor`.
