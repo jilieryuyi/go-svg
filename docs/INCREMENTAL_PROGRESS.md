@@ -6841,3 +6841,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Status: awaiting focused test run; no PASS claim.
 - Next command: `go test . -run '^TestFractionalClipBoundsAtPixelCenterEdges$' -count=1 -timeout=60s -v`.
 - CI is ignored completely.
+
+## DEV-316 — 2026-12-23: Align nested ClipPath allocation retry coordinates
+
+- User-reported failure: all four stages of `TestNestedClipSubtreeAllocationFailureUnwindsAllReferences` failed only at the successful retry pixel assertion; the sampled destination pixel remained transparent.
+- Analysis: the test intentionally initialized caller viewport origin to (11,13), but the destination image remained at (0,0)-(1,1), with an identity target transform. Thus the target/clip geometry was not aligned with the destination device coordinates. The failure was in test setup, not evidence of a leaked clip reference or a failed allocation cleanup.
+- Updated the existing test fixture: destination bounds are now (11,13)-(12,14), target transform translates by (11,13), and both failure-isolation and successful-composite assertions inspect pixel (11,13). All four injected allocation failure stages and the original viewport/reference/budget restoration checks remain.
+- No production renderer changes; no new test file.
+- Commit: `9598dc88381fdaed89bea61cdad05a8a3e389a05`.
+- Status: awaiting user-run focused test; no PASS claim.
+- Next command: `go test . -run '^TestNestedClipSubtreeAllocationFailureUnwindsAllReferences$' -count=1 -timeout=60s -v`.
+- CI is ignored completely.
