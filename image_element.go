@@ -284,8 +284,6 @@ func embeddedSVGViewBoxPixelCoordinate(coordinate, minimum, extent float64, pixe
 	return int(math.Round(position)), true
 }
 
-// embeddedSVGBase64DecodedSize validates the canonical encoded shape and
-// reports its exact decoded byte count without allocating the decoded payload.
 // embeddedSVGBase64InputExceedsLimit checks the encoded-input ceiling before
 // validating Base64 structure. Oversized attacker-controlled input must be
 // rejected consistently even when its final quantum is malformed.
@@ -294,6 +292,8 @@ func embeddedSVGBase64InputExceedsLimit(payload string) bool {
 	return len(payload) > maxEncoded
 }
 
+// embeddedSVGBase64DecodedSize validates the canonical encoded shape and
+// reports its exact decoded byte count without allocating the decoded payload.
 func embeddedSVGBase64DecodedSize(payload string) (int64, error) {
 	if len(payload)%4 != 0 {
 		return 0, errors.New("invalid Base64 length")
