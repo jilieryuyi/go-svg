@@ -459,8 +459,14 @@ func (p *svgPattern) contentUserTransformForTile(bounds floatBounds, target matr
 	// must first advance the referencing element CTM, then the nested paint
 	// server applies its own patternTransform; folding this Pattern's transform
 	// in here would reverse that order (target * patternTransform * useTransform).
-	contentToUser, err := multiplyFiniteMatrices(tileUnits, contentToTile)
-	if err != nil { return matrix{}, false }
+	contentToUser := contentToTile
+	if trimPatternXMLWhitespace(p.rawViewBox) != "" {
+		// A viewBox transform maps directly into tile units; restore the
+		// tile-unit frame once. Without a viewBox, contentToTile already
+		// contains that conversion.
+		contentToUser, err = multiplyFiniteMatrices(tileUnits, contentToTile)
+		if err != nil { return matrix{}, false }
+	}
 	result, err := multiplyFiniteMatrices(target, contentToUser)
 	if err != nil || !result.finite() { return matrix{}, false }
 	return result, true
