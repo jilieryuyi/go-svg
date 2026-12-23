@@ -840,8 +840,17 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		}
 		if c == nil { continue }
 		nrgba:=color.NRGBAModel.Convert(c).(color.NRGBA)
-		nrgba.A=uint8(float64(nrgba.A)*opacity+0.5)
-		blend(dst,px,py,nrgba)
+		// Keep element opacity in 16-bit alpha precision until source-over
+		// compositing. Quantizing opacity to NRGBA's 8-bit alpha first makes
+		// 0.5 become 128/255 and can shift otherwise exact channel results
+		// (for example, blue 40 over blue 255) by one.
+		source := color.NRGBA64{
+			R: uint16(nrgba.R) * 257,
+			G: uint16(nrgba.G) * 257,
+			B: uint16(nrgba.B) * 257,
+			A: uint16(float64(nrgba.A) * opacity * 257 + 0.5),
+		}
+		blend(dst,px,py,source)
 	} }
 	return nil
 }
