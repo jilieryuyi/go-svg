@@ -4136,3 +4136,16 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 ### L2572 补充修正 — viewBox 与非 viewBox 的逆映射差异
 
 在 `4b437c7` 中修正 `contentUserTransformForTile`：无 viewBox 时，`contentTransformForTile` 的 raster matrix 已包含 `inverseTileUnits`，需要先乘回 `tileUnits`；有 viewBox 时，`patternViewBoxTransform` 直接映射到 tile 像素，逆像素映射后已经处于 tile 用户坐标，不得再次乘 `tileUnits`。因此 helper 现在按两种路径分别恢复内容坐标。该补充仍未经过 Go 编译或测试，需与 `3e2ef4d` 一起验证。
+
+## L2551 — Nested Pattern coordinate-frame regression triage (2026-12-23)
+
+- **Priority:** SVG paint-server coordinate semantics, followed by nested SVG/Use effect composition. The latest reported 2,144 failures are an aggregate supplied by the user; the three named regressions remain the href-derived nested context-fill Pattern, nested Use + PatternTransform composition, and non-commuting affine Use with Filter/Mask/ClipPath.
+- **Current source evidence:** the latest progress entries L2572–L2581 document several successive changes to Pattern content CTM, tile raster CTM, tile sample-to-device mapping, and nested Use paint-user CTM propagation. These changes are mutually sensitive: geometry is rasterized in tile pixels, while userSpaceOnUse paint sampling must be mapped through the correct content-user/device frame. Static inspection alone cannot select among the competing mappings.
+- **Do not add another speculative transform patch.** Preserve the current pixel expectations and isolate the first incorrect mapping with focused output. In particular, distinguish (a) href-derived template inheritance, (b) Pattern tile geometry and dimensions, (c) content-user-to-device transform, (d) tile-pixel-to-device sample transform, and (e) nested Use transform propagation. Record the first differing pixel and the effective matrices at each boundary.
+- **Next implementation batch:**
+  1. Run the two Pattern regressions independently against the exact current main checkout; capture complete verbose output and first differing pixel for each.
+  2. In the existing use_test.go, add/extend only the smallest diagnostic assertions needed to expose the resolved href-derived Pattern attributes/children, tile bounds, content CTM, sample CTM, and sample point. Keep all same-module cases in this file.
+  3. Fix only the earliest proven coordinate-domain mismatch; do not change both content and sample transforms in one patch.
+  4. Run the two Pattern tests, the existing Pattern/Use groups, then go test ./... -count=1 -v -timeout 300s and go vet ./... locally. Record actual local output separately; GitHub Actions/CI remains ignored.
+  5. Run TestNonCommutingAffineUseIsolatesNestedSVGEffects separately and use its per-effect/per-stage bounds to identify the first divergent effect before modifying Filter, Mask, or ClipPath.
+- **Status:** diagnosis and next-step plan updated; no production fix is claimed in this entry. Pattern regressions and affine effects parity remain **in progress / unverified**. No SVG protocol coverage percentage is advanced.
