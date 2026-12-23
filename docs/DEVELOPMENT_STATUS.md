@@ -1761,3 +1761,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: `3decc19e25adef1d6451b73d179c968e8b5f43d4` (`engine.go`). No new test file was added; existing regression remains grouped in `use_test.go`.
 - Validation: static source review only. Go compile, focused tests, full suite, and vet are unverified in this environment. CI is ignored completely.
 - Remaining: href-derived mixed-unit nested Pattern sample phase and non-commuting Filter/Mask/ClipPath parity remain open; do not mark any of the three reported test groups as passing.
+
+
+## DEV-274 — Pattern tile-space paint CTM correction (2026-12-23)
+- Changed `contextualTile` to seed nested userSpaceOnUse paint sampling with the same `transform` used to rasterize Pattern content into the off-screen tile. This keeps the paint CTM and sample x/y in the tile-pixel coordinate domain.
+- The prior helper mapped Pattern content coordinates back to the outer referencing element's device space, but nested paint `colorAt` receives tile-pixel coordinates during off-screen rendering. Mixing these domains shifts nested Pattern phase and produces painted gaps / missing expected stripes.
+- Commit: `ac5db26d484457b86de5c7d2f00caa1f0fd0eda` (`pattern.go`). No test file added; existing tests remain grouped in `use_test.go`.
+- Validation: static reasoning only; focused and full Go tests not run. Do not mark Pattern regressions as passing. CI ignored.
+- The non-commuting affine Filter/Mask/ClipPath failure remains unmodified because the per-effect isolation output was not supplied; first divergent effect is still unknown.
