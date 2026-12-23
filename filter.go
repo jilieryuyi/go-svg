@@ -3165,10 +3165,10 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 		}
 		inputs = append(inputs, name)
 	}
-	// Only these primitives consume in2. Valid SVG 1.1 documents provide this
-	// required attribute. If it is absent, retain a conservative SourceGraphic
-	// extent for planning while primitive validation rejects the malformed node;
-	// the primary in attribute continues to default to CURRENT.
+	// Only these primitives consume in2. Input-region planning resolves an
+	// omitted input slot against CURRENT, matching the region fallback used for
+	// omitted primary inputs. Primitive validation remains responsible for
+	// reporting a missing required in2 attribute on malformed primitives.
 	twoInput := primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap"
 	if twoInput {
 		if trimSVGWhitespace(primitive.attrs["in"]) == "" {
@@ -3177,7 +3177,7 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 			addInput(primitive.attrs["in"])
 		}
 		if trimSVGWhitespace(primitive.attrs["in2"]) == "" {
-			inputs = append(inputs, "SourceGraphic")
+			inputs = append(inputs, "CURRENT")
 		} else {
 			addInput(primitive.attrs["in2"])
 		}
@@ -3314,7 +3314,7 @@ func filterPrimitiveInputFloatRegion(primitive *svgNode, current, filterRegion f
 			addInput(primitive.attrs["in"])
 		}
 		if trimSVGWhitespace(primitive.attrs["in2"]) == "" {
-			inputs = append(inputs, "SourceGraphic")
+			inputs = append(inputs, "CURRENT")
 		} else {
 			addInput(primitive.attrs["in2"])
 		}
