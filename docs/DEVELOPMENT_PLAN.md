@@ -4604,3 +4604,13 @@ CI is fully ignored and is not a validation gate.
 - **测试：** 复用 `mask_test.go` 现有跨属性重要性用例，无新增测试文件。
 - **提交：** `e5989e4d826e22b3a96aa1cf2b719bf9d0dc3a08`。
 - **验证：** 本轮未执行 Go 测试；CI 忽略。定位 100%，实现 100%，本地测试 0%，整体 75%。
+
+
+## DEV-343 — `:lang()` inheritance and CSS matching across foreign namespaces
+
+- **问题：** `TestCSSLangInheritanceAcrossForeignNamespaceBoundaries` 中 SVG 元素未能按祖先语言匹配，且外部命名空间元素自身的 `*|widget:lang(ja)` 样式未被返回。
+- **修复：** XML 解析保留 `{XML namespace}lang` 展开名，并额外保留 `xml:lang` 规范别名；`:lang()` 按当前元素到祖先逐级查找，优先同元素 `xml:lang`，再查 `lang`，空值终止继承。`styleProperty` 不再将 SVG 演示属性适用性错误地用于排除外部命名空间元素的 CSS 样式匹配。
+- **兼容性：** 命名空间感知属性选择器仍使用展开名；普通 SVG 元素的演示属性适用性检查不变。
+- **测试：** 复用 `color_test.go` 的现有回归测试，无新增测试文件。
+- **提交：** `5732b28a262d1d6fc969ddb6461559de1abef2fb`。
+- **验证：** 本轮未执行 Go 测试；CI 忽略。定位 100%，实现 100%，本地测试 0%，整体 75%。
