@@ -17647,3 +17647,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Context Stroke nested Gradient test now samples fully covered interior pixels using a two-unit stroke; the previous one-unit stroke samples were on pixel coverage boundaries. This improves test validity but does not establish runtime success until the focused test is executed.
 - ObjectBoundingBox contextual Pattern content and Nested Use + PatternTransform remain unresolved. No SVG Paint Servers / Use conformance coverage credit is added.
+
+
+## DEV-300 — Pattern coordinate percentage correction
+
+- Fixed parsing of percentage coordinates when `patternUnits="objectBoundingBox"`: percentages now resolve to normalized fractions instead of being rejected. This restores valid Pattern definitions such as `width="50%" height="100%"` and addresses a concrete source of empty contextual tiles.
+- The related parser and integration tests are present, but runtime validation remains pending. Do not mark the Paint Servers coverage item complete until the targeted and full test suites pass.
+- Nested Use + PatternTransform transform composition remains an open conformance issue; no coverage credit added.
