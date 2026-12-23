@@ -7517,3 +7517,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 修正：将构造字符串改为 `<clipPath id="cN"><use ...>`，只修复测试 fixture 的 XML 语法，不改引用深度实现。这样 exact combined limit 与 one-pair-beyond 两个断言才会真正覆盖交替 use/ClipPath 深度预算。
 - 代码提交：`59ce44115f0a0f0eda8b6fb772242b4d68eda87c`，直接提交 main；复用原测试，无新增测试文件。
 - 验证状态：未在当前环境实际执行 Go 测试；修复后仍需运行目标用例，确认精确边界接受、超限一对被拒绝为 `ErrDocumentTooComplex`。CI 结果按项目约定忽略。
+
+## Closed-path Marker endpoint orientation (2026-12-23)
+
+- **Failure:** `TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments`: closed-path start was -67.5° (expected 0°), end was -67.5° (expected -135°), and auto-start-reverse start was 112.5° (expected 180°).
+- **Cause:** the closed seam contains both incoming closing-segment and outgoing first-segment tangents. The implementation applied the join bisector to start/end markers instead of choosing their respective adjacent segment.
+- **Fix:** `markerOrientation` now selects outgoing tangent for marker-start and incoming tangent for marker-end; only marker-mid uses the normalized incoming/outgoing bisector. Existing zero-length tangent fallback is retained; auto-start-reverse is applied to the selected start tangent.
+- **Commit:** `857e92a221ab9046cd14c2b699259661d88ef674` on `main`.
+- **Tests:** reuse `TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments` in `path_parser_test.go`; no new test file.
+- **Status/progress:** diagnosis 100%; implementation 100%; existing focused regression coverage 100%; source review 100%; local Go test execution 0%; reference-renderer comparison 0%; overall slice 80%. Runtime acceptance remains pending; no pass is claimed.
+- **Next:** execute the target test and adjacent open/closed endpoint, marker-mid bisector, auto-start-reverse, and zero-length-segment cases. CI results are ignored.
+
