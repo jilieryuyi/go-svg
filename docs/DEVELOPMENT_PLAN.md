@@ -5155,3 +5155,15 @@ CI is fully ignored and is not a validation gate.
 - Local Go tests were not run; no pass is claimed. CI outcomes remain ignored.
 - **Progress:** failure reproduction from supplied output 100%; call-chain trace 100%; geometric expectation reconciliation 30%; accepted fix 0%; focused test 0%; increment overall 40%.
 - **Next:** inspect exact stroke style computation and paint bounds for this fixture, determine whether the expected bounds encode a fixture error or a missing SVG stroke-join/cap geometry rule, then make one coherent change and run this test plus adjacent stroke bounds tests locally.
+
+
+## DEV-480 — Nested SVG overflow bounds inside symbol/use instances (2026-12-24)
+
+- Failure: `TestEmbeddedSVGOverflowViewBoxMapsNestedSVGInsideSymbolUse` reports that nested SVG overflow inside a symbol instance is not classified as supported paint bounds.
+- Fixture path: root `<use href="#icon" x="8" width="8" height="8" />` → `<symbol viewBox="0 0 4 4">` → nested `<svg x="3" y="0" width="4" height="4" viewBox="0 0 4 4" overflow="visible">` → painted rect. Expected final maxX=24.
+- Static trace confirms the support classifier explicitly accepts `symbol`, nested `svg`, and ordinary geometry; the use-bounds path promotes a symbol to an SVG instance, applies use width/height, maps the symbol viewBox, then recursively measures the nested SVG viewport. The expected transform composition is: nested rect [3,5] → nested SVG x offset [6,8] → symbol 2x mapping [12,16] → use x offset [20,24].
+- The current failure text only reports the aggregate `ok=false`; source inspection alone does not identify whether rejection comes from the classifier, a nested viewport error, a transform error, or fixed-point convergence. No speculative production edit was made.
+- Reuse existing `engine_viewport_test.go`; no new test file.
+- No Go test execution in this environment; no pass claimed. CI outcomes ignored.
+- **Progress:** fixture/expected-coordinate analysis 100%; call-chain inspection 100%; exact false-return branch isolation 0%; accepted fix 0%; focused test 0%; increment overall 35%.
+- **Next:** isolate the false-return branch with a focused diagnostic (classifier result, geometry error, transform error, convergence state), then fix the specific symbol-instance viewport propagation without altering the already-supported chained-use path.
