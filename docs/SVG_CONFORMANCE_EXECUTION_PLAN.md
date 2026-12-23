@@ -2434,3 +2434,15 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] If focused test passes, run adjacent BackgroundAlpha/BackgroundImage snapshot tests; only then update clause-level acceptance.
 - Commit: `f4008436bd887cf3e55504b72c5b4734912df94e`.
 - Status: diagnosis 100%; source change 100%; focused runtime verification 0%; SVG protocol coverage unchanged. CI ignored.
+
+
+## DEV-328 — BackgroundAlpha pipeline stage isolation (2026-12-23)
+
+- [x] Record that DEV-327 did not fix the reported pixels; keep DEV-327 unverified and do not claim a protocol conformance improvement.
+- [x] Extend the existing `filter_test.go` case to verify the active BackgroundAlpha frame pointer and direct alpha-only materialization for non-zero bounds.
+- [x] Log the dependency plan and primary primitive set to determine whether the filter's BackgroundAlpha edge is reachable.
+- [ ] User runs: `go test . -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -count=1 -timeout=60s -v` and returns complete output.
+- [ ] Based on output, fix the first failing stage (frame resolution, direct snapshot, dependency reachability, primitive lookup/composite, or final device compositor) in production code; retain all original pixel and cleanup assertions.
+- [ ] Re-run this one test, then adjacent BackgroundAlpha / BackgroundImage tests.
+- Commit: `3d6d5a7c2fa0884a8756126e279d775cd0156cda`.
+- Status: diagnostics authored 100%; runtime diagnosis 0%; production fix pending; protocol coverage unchanged. CI ignored.
