@@ -17854,5 +17854,5 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Inline geometry declarations are unlayered author declarations. When an inline geometry declaration computes to `revert-layer`, the unlayered stylesheet bucket must be excluded as well; retaining unlayered stylesheet rules would prevent rollback to the preceding named layer.
 - The geometry style resolver now excludes only the unlayered candidates in the same importance tier when rerunning the stylesheet cascade after inline `revert-layer`. Opposite-importance declarations remain eligible. Named layers remain eligible and XML presentation attributes remain the fallback when no author stylesheet layer remains.
 - Regression coverage: existing `TestGeometryRevertLayerAcrossElementFamilies` in `engine_viewport_test.go`, extended with an important-inline rollback case; no additional test file.
-- Implementation commit: `0caf4a7eae3aeaf4cfc84fb7a87dbbb674ea4561`; regression-test commit: `7fccf71b0078026d48017445163101ef574d2fab`.
+- Implementation commit: `87398fd13a83f7ffdb5eb264fc44297fe560f3a3`; regression-test commit: `7d48230cc5653db61f3ea0f7732c755302998202`.
 - Runtime validation pending; do not count this item as verified conformance until focused and adjacent Go tests pass. CI ignored.
