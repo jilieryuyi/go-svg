@@ -1162,3 +1162,16 @@
 - [ ] 执行 nested SVG preserveAspectRatio、meet/slice、overflow clip 回归。
 - 状态：几何静态核对 100%；测试采样修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。不宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：执行目标测试。如果修正采样后仍有网格行序列不符，优先核查 nestedSVGViewportMatrixWithParentOrigin 的 Y 对齐 offset 和 viewport clip 映射，不再继续调整期望值。
+
+### DEV-447 修复嵌入式 SVG image 元素透明度合成的 8 位量化误差（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImageAppliesElementOpacityDuringCompositing/half_opacity` 的结果蓝色通道为 147，预期 148；负值、0、1 和大于 1 的透明度子用例通过。
+- 根因：`drawSVGImage` 先将 opacity 乘入 `color.NRGBA.A`，把 0.5 量化为 8 位 alpha 128（128/255），再执行 source-over；该中间量化改变了通道舍入结果。
+- 修复：保留采样颜色的 8 位通道值并扩展到 16 位，透明度直接应用到 16 位 alpha，使用 `color.NRGBA64` 交给既有 `blend` 完成合成，避免在 source-over 前将元素 opacity 压缩到 8 位 alpha。修改文件：`image_element.go`；未新增测试文件，原有透明度边界测试保持不变。
+- [x] 对比失败通道和预期结果，定位 8 位 alpha 中间量化。
+- [x] 核对 `blend` 接受 `color.Color` 并通过 `RGBA()` 取得 16 位通道，支持 NRGBA64。
+- [x] 将 image 元素透明度合成改为 16 位 alpha 精度。
+- [ ] 本地执行 `TestDrawSVGImageAppliesElementOpacityDuringCompositing`。
+- [ ] 执行嵌入式 PNG alpha、image opacity 与 SVG group opacity 的相邻回归，确认透明源图像、部分透明源像素及多层合成无回归。
+- 状态：根因分析 100%；生产修复已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 70%。不宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：运行目标用例；若仍有单通道误差，检查 `color.NRGBA64.RGBA()` 的预乘舍入与 `blend` 的 16 位到 8 位输出舍入是否需要统一精度策略。
