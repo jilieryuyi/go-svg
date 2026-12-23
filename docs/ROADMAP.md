@@ -1,3 +1,10 @@
+## L2557 — Update obsolete extreme-radius arc rejection expectation (2026-12-23)
+
+- Investigated `TestArcToPointsRejectsUnstableExtremeRadii`: the fixture uses finite radii `1.7e308` with endpoints only two units apart and tolerance `0.25`. The center remains representable after normalized center calculation, and the arc's sagitta is vastly below the requested tolerance, so accepting a finite straight-chord approximation is valid. The old test encoded an obsolete assumption that large finite radii necessarily overflow center arithmetic.
+- Replaced the stale rejection test with `TestArcToPointsHandlesStableExtremeRadii`, asserting successful sampling, finite coordinates, and exact preservation of the final endpoint. No production behavior changed.
+- **Next:** run `go test -run '^TestArcToPointsHandlesStableExtremeRadii$' -count=1 -timeout=60s -v .`.
+- **Status:** test expectation updated; local verification pending. CI ignored.
+
 ## L2556 — Align non-finite arc geometry test input with its contract (2026-12-23)
 
 - Investigated `TestArcToPointsRejectsNonFiniteGeometry`: its previous inputs (`1e308` finite radii and finite coordinates) describe finite geometry. The arc is valid but its requested `0.25` flattening tolerance requires more than the configured 4096 samples, so `arcToPoints` correctly returns the complexity-limit error rather than an invalid-geometry error.
