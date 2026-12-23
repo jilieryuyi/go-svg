@@ -2478,3 +2478,13 @@
 - **源码提交：** `b8cf4fe9c491253c4ffef19340420d4b4c71dd4b`，直接提交 `main`。
 - **验证状态：** 当前编辑环境未运行 Go 测试；runtime verification 0%，验收待定。CI 忽略。
 - **回归：** `TestGradientStopColorInheritedAndUnsetPreservePrecision`、`TestGradientAncestorCustomPropertiesAndCurrentColor`、`TestGradientHrefInheritedStopsUseConsumingNestedUseScope`。
+
+
+### DEV-556：识别 CSS 转义函数标识符形式的 var()（2026-12-24）
+
+- **失败用例：** `TestGradientStopRecognizesEscapedVarFunctionIdentifier`。渐变 stop 的颜色值使用 CSS 转义标识符拼写 `var()`，但最终被当成普通颜色解析为黑色。
+- **根因：** 自定义属性展开器只用字面子串 `var(` 查找函数，未识别经过 CSS escape 解码后等于 `var` 的函数标识符；代码库已有 CSS 标识符 token 解码能力，但该解析入口未复用它。
+- **修复：** 在自定义属性展开前增加有界线性扫描，复用 `cssVarFunctionTokenAt` 判断真实函数 token，并将转义函数名规范化为 `var`。扫描跳过字符串、注释和非函数转义，避免误把字符串内容、注释或标识符后缀当成 var()。
+- **源码提交：** `0b07e5b4ea4f7b9c6dbb575fd99e9dcde81e7b7c`（实现）及 `00d87a404096413951edc2d8de95c16d4e58fb45`（修正扫描器转义字符字面量），直接提交 `main`。
+- **验证状态：** 当前编辑环境未运行 Go 测试；runtime verification 0%，验收待定。CI 忽略。
+- **回归：** `TestGradientStopRecognizesEscapedVarFunctionIdentifier`、`TestGradientVarCommentsDoNotCorruptArgumentsOrValues`、`TestCSSVarFunctionRequiresIdentifierBoundary`、`TestGradientCustomPropertyExpansionDepthBoundary`。
