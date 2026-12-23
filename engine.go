@@ -7492,8 +7492,8 @@ case "path-length":
  if sheetOK && sheetImportant {
   sheetLayer = stylesheetWinningLayer(n, key, nil)
  }
- inlineWins := inlineOK && (!sheetOK || inlineImportant != sheetImportant ||
-  !inlineImportant || sheetLayer == "")
+ inlineWins := inlineOK && (!sheetOK ||
+  inlineImportant == sheetImportant && (!inlineImportant || sheetLayer == ""))
  if inlineWins {
   switch strings.ToLower(strings.TrimSpace(inlineValue)) {
   case "revert":
