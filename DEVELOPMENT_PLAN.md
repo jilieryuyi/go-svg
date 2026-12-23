@@ -1088,3 +1088,21 @@
 - [ ] 本地执行目标测试及 preserveAlpha 相关回归。
 - [ ] 同步最新 main 后验证 contextualTile 编译错误消失。
 - 状态：算法路径审查 100%；数值推导 100%；测试期望修正 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。本轮未运行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-442 核查 preserveAlpha 非方形 kernel、target 与 divisor 组合（2026-12-23）
+
+- 用户反馈目标测试 `TestConvolveMatrixPreserveAlphaWithNonSquareKernelTargetAndDivisor` 在编译阶段失败；日志包含 `paint.go:85/87 undefined: bounds` 和多处 `contextualTile` 缺少第三参数。
+- 再次核对当前远端 main：
+  - `paint.go` 的 `contextualSVGPaint.colorAt` 在 switch 之前明确声明 `bounds := p.bounds`，并在后续按需替换为 sampleBounds；日志中的 undefined bounds 与当前文件不符。
+  - `pattern.go` 当前 `contextualTile(bounds, target, contextStyles ...*svgStyle)` 使用可变参数；两参数调用合法。
+  - 当前 `background_test.go` 未发现缺少第三参数的 `contextualTile` 调用。
+  - 因此日志中的源码形态并非当前远端 main，目标测试尚未真正执行。
+- 独立复核目标测试：源 bounds 为 (-2,3)-(1,5)，目标像素 (-2,3)，3×2 kernel 仅 kernelMatrix[1]=1，target=(2,0)，edgeMode=duplicate，preserveAlpha=true。SVG kernel 旋转 180° 后唯一非零权重采样坐标为 (-3,4)，duplicate 将其夹到边界像素 (-2,4)，其预乘 RGBA=(80,40,20,128)。preserveAlpha 采样先反预乘得到约 (159.375,79.6875,39.84375)，再按中心像素 Alpha=64 重新预乘，四舍五入结果为 (40,20,10,64)。因此当前测试期望与实现路径一致，无理由改动断言。
+- [x] 核对 paint.go 当前 bounds 变量作用域。
+- [x] 核对 contextualTile 当前可变参数签名及 background_test.go 调用点。
+- [x] 推导非方形 kernel 的 180° 系数旋转、target 偏移、duplicate 边缘采样及 preserveAlpha 反预乘/重新预乘结果。
+- [x] 保留目标测试现有期望 RGBA=(40,20,10,64)，不为迎合未同步工作树的编译日志修改正确测试。
+- [ ] 在用户同步当前 main 的工作树中执行目标测试。
+- [ ] 执行 preserveAlpha + 非方形 kernel + target/divisor 邻近回归。
+- 状态：远端源码核查 100%；数学推导 100%；测试断言审查 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。本轮未运行 Go 测试。CI 按用户要求忽略。
