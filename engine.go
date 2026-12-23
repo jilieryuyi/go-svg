@@ -7241,7 +7241,7 @@ func styleProperty(n *svgNode,key string)(string,bool){
  if !svg11PropertyAppliesTo(n, key) &&
 	!(key == "clip-rule" && isSVGElementNode(n)) &&
 	!(key == "transform" && isSVGElementNode(n)) &&
-	!(n != nil && n.namespaceURI != "" && n.namespaceURI != svgNamespaceURI) {
+	!(n != nil && (n.foreignNamespace || n.namespaceURI != "" && n.namespaceURI != svgNamespaceURI)) {
 	// SVG presentation-attribute applicability constrains SVG elements, not
 	// CSS selector matching on foreign-namespace elements. Such elements can
 	// still receive supported CSS properties (including inherited language
