@@ -1,3 +1,13 @@
+## L2570 — Correct namespace URL whitespace regression fixture (2026-12-23)
+
+- **Failure reported:** `TestCSSNamespacePreludeTokenizesQuotedAndURLValues` reported that an invalid unquoted URL containing whitespace had been accepted.
+- **Root cause:** the fixture used `url("urn:bad space")`, which is a quoted URL value and is valid CSS syntax. The assertion described it as an unquoted URL, so the test expectation contradicted its input.
+- **Correction on main:** commit `ab82ad3bb2f36939ed672c07344e7a4eaebf9ca8` changes the malformed case to `url(urn:bad space)` and adds an explicit positive assertion for `url("urn:quoted space")`.
+- **Implementation:** no production parser change; `decodeCSSURLUnquoted` already rejects unescaped whitespace while quoted URL content is decoded as a CSS string.
+- **Test organization:** updated the existing test in `color_test.go`.
+- **Status:** fixture correction committed; runtime verification pending. No test pass claimed.
+- **Next:** run `go test -run '^TestCSSNamespacePreludeTokenizesQuotedAndURLValues$' -count=1 -timeout=60s -v .`, then the namespace prelude malformed/escaped URL tests. CI ignored.
+
 ## L2569 — Handle CRLF terminators in escaped namespace prefixes (2026-12-23)
 
 - Follow-up audit of L2568 found that reverse scanning first encounters LF in a CRLF escape terminator. The initial whitespace handling recognized CRLF conceptually but did not step over the pair in reverse.
