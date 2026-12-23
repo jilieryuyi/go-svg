@@ -4686,3 +4686,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 检查本地工作区是否与远程 `main` 同步；本环境无法执行 Go 测试，尚无可复现的运行时 trace。
 - 验收：`go test -run '^TestCSSNestedSelectorListsPreserveEscapedAndQuotedDelimiters$' -count=1 -timeout=60s -v .`；补充同模块属性选择器与逻辑伪类回归测试，仍集中在 `color_test.go`。
 - 当前状态：根因待运行时隔离；未修改生产代码、未修改测试期望。Go 测试未运行；CI 忽略。
+
+
+#### DEV-375 Correct nth-last-child filtered-position test boundary（2026-12-23）
+
+- [x] 核对 `TestCSSNthChildFilteredPositionsAndArithmetic` 的 fixture：`.pick` 实际有三个元素（pick-1、pick-2、pick-3）。
+- [x] 按 Selectors Level 4 的 `:nth-last-child(An+B of S)` 语义，从末尾筛选 `.pick` 后，pick-1 的位置为 3；因此原测试 `3 of .pick` 对 index 0 期望 false 是错误的。
+- [x] 将“third matching child from end is absent”修正为“fourth matching child from end is absent”，参数改为 `4 of .pick`，保留 want=false；不修改生产代码、不放宽 matcher。
+- [ ] 运行 `go test -run '^TestCSSNthChildFilteredPositionsAndArithmetic$' -count=1 -timeout=60s -v .` 与 `go test ./... -count=1 -timeout=300s`。
+- 当前环境未运行 Go 测试；测试修正已提交远程 main，仍待用户本地执行验证。CI 忽略。
