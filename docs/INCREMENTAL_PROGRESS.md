@@ -6764,3 +6764,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - User-run output showed the first red stripe begins at the x=3 pixel boundary (sample center 3.5), while x=10/11 are gaps rather than the next stripe. Under SVG PatternTransform semantics, `scale(2)` transforms the tile repeat period as well as its content; combined with nested Use `scale(1.5)`, the 4-unit period becomes 12 units.
 - Updated the existing `use_test.go` regression: extended the referenced rectangle to width 12, moved second-stripe opaque samples to x=16/17, removed the ambiguous x=3 boundary transparency sample, and retained interior gap assertions.
 - This corrects the test oracle and sample geometry; it does not independently validate the DEV-304 production change. Focused user execution remains pending; no protocol coverage credit. CI ignored.
+
+
+## DEV-305 — 2026-12-23: Nested Use Context Pattern regression verified
+
+- User ran `go test . -run '^TestNestedUseContextFillPatternComposesPatternAndUseTransforms$' -count=1 -v` on the current working copy; result: PASS.
+- This verifies the focused Nested Use + Context PatternTransform regression after the DEV-304 renderer change and repeat-period test-oracle correction. It does not certify all Pattern/Use behavior or award blanket protocol coverage.
+- Previously user-confirmed focused passes also include `TestUseContextFillPatternObjectBBoxTileUserSpaceContent` and `TestNestedUseContextStrokePatternTracksRotatedInstance`.
+- Next: request one focused run of `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`, following DEV-294. No Go execution occurred in this session; CI ignored.
