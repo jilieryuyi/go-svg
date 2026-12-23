@@ -3389,3 +3389,18 @@ CI is fully ignored and is not a validation gate.
   3. `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m`
 - **执行限制与验收：** 当前会话可读取和提交 GitHub 源码，但没有可用的本地 Go checkout/运行时，不能执行上述测试。因此本轮没有声称修复完成，也没有提交未经运行验证的生产代码。CI 按用户要求忽略，不查询、不作为阻断条件。
 - **状态：** DEV-280 诊断范围与执行顺序已记录；三个代表性回归仍为未解决；SVG 协议 100% 覆盖目标持续推进。
+
+
+### DEV-281：复核重复 2,141 项失败与 Pattern tile 坐标映射（2026-12-23）
+
+- **用户复报：** 全量测试仍为 2,141 个失败，代表性失败与 DEV-280 相同：`TestUseContextStrokePatternUserSpaceTileObjectBBoxContent`、`TestNestedUseContextFillPatternComposesPatternAndUseTransforms`、`TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`。本次没有新增聚焦测试输出或 stage bounds。
+- **Affine 路径复核修正：** 初步怀疑的“symbol 分支缺少 viewport mapping”并不成立：`use` 分支会把 `symbol` 实例提升为 `svg`（`clone.name = "svg"`），之后进入统一的 `instance.name == "svg"` viewport transform 分支。因此不能把缺失 symbol 分支作为修复点；不据此修改生产代码。
+- **Pattern 路径再次核对：**
+  - `contextualTile` 的通用采样映射为 `paintUserSampleTransform = paintUserTransform × inverse(rasterTransform)`。
+  - 对 `patternUnits=userSpaceOnUse + patternContentUnits=objectBoundingBox + 无 viewBox`，代码又覆盖为 `paintUserTransform × pixelToTile`，其中 `pixelToTile=(1/scaleX,1/scaleY,p.x,p.y)`。
+  - 同一组合在 `contentTransformForTile` 中将 `contentToTile` 设为 identity，而几何实际仍经 `contentTransformForTarget` 的 objectBoundingBox 映射。这里存在两条有意分离的映射：几何 coverage mapping 与 nested userSpace paint sampling mapping。用户报告的蓝色 Pattern gap 说明该特例的采样映射仍未满足最终像素合同，但缺少运行时 `target`、`rasterTransform`、tile sample 和 inverse paint CTM 数值，无法严谨判定应改变哪一项。
+  - Nested Fill 用例使用 `patternContentUnits=userSpaceOnUse`，不走上述特例；它的红色条纹相位错误需要独立诊断，不应通过修改 Stroke 特例一并处理。
+- **Affine 路径：** 当前测试摘要只证明 direct/use 像素不一致；既有隔离测试的逐阶段 bounds 未提供，Filter、Mask、ClipPath 的首个偏离环节仍未知。保持不改其矩阵乘法顺序。
+- **本轮变更：** 不修改生产代码、像素预期或测试文件；修正 DEV-280 后续分析中的 symbol 初步假设，并记录可证实的 Pattern 映射边界。CI 不查询、不作为判断依据。
+- **下一步执行要求：** 先运行 DEV-280 中列出的三个聚焦测试并提供完整输出；尤其需要 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 的每组 `nonzero bounds` 与 `stage ... bounds`。Pattern 两项需保留失败像素坐标及相关子测试完整输出。取得这些数据后按首个失效映射层实施最小修复。
+- **状态：** 三项回归仍未修复；Affine symbol-viewBox 分支缺失假设已排除；Pattern 两种 contentUnits 路径分别待诊断；SVG 协议 100% 覆盖目标继续推进。
