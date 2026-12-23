@@ -1502,7 +1502,7 @@ func TestNestedUseContextStrokePatternTracksRotatedInstance(t *testing.T) {
 				<rect x="0" y="0" width="2" height="4" fill="blue"/>
 			</pattern>
 			<g id="rotated-pattern-stroke-leaf">
-				<path d="M0 0 H8" fill="none" stroke="context-stroke" stroke-width="2"/>
+				<path d="M0 0 H8" fill="none" stroke="context-stroke" stroke-width="3"/>
 			</g>
 			<g id="rotated-pattern-stroke-wrapper">
 				<use href="#rotated-pattern-stroke-leaf"/>
