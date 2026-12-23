@@ -3582,3 +3582,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commits: production `6d6bd800dcc03d64f59382ae3f86ab3270c61d48`; plan `c8b8f8a788e9a9a10a68c30944f210efadad452f`.
 - Source change review: complete. Go tests were not executable in this environment; runtime verification remains pending. Do not treat the reported test as passed until run locally.
 - Next: run the focused cycle/sibling regression, then cross-reference nesting and the DEV-533/534 transform cases. CI results ignored.
+
+
+## DEV-536 — nested SVG invalid use references followed by a valid outer reference (2026-12-24)
+
+- **Failure:** `TestForeignObjectNestedSVGUseMissingAndWrongTypeReferences`; after a missing target and a `linearGradient` (non-graphics) target, a valid `#valid-shape` use from the outer document paints no pixel.
+- **Compared with DEV-535:** all three references are sequential children of one nested SVG; this is not the sibling-delegate stack contamination case.
+- **Source review:** missing and non-graphics targets are rejected before the use-instance branch enters its reference stack. The nested delegate copies the outer ID map and overlays IDs from the nested subtree, so the outer `valid-shape` target should remain addressable. The exact failure point is not yet established: URI fragment classification, ID lookup, instance traversal, or final placement/clipping still need direct isolation.
+- **Production changes:** none. The DEV-535 stack-copy fix is not assumed to solve this distinct failure; no speculative fallback was added because it could violate base-URI and target-type semantics.
+- **Tests:** existing regression remains in `engine_viewport_test.go`; no new test file. Go tests were not run in this environment; runtime verification 0%. No pass claim. CI ignored.
+- **Progress:** source-path triage complete; exact root cause 0%; production implementation 0%; execution 0%.
+- **Next:** instrument/isolating assertions for resolved fragment, `nestedIDs[valid-shape]`, and the valid use instance's rendered stage; then fix the first stage that diverges and run this test plus DEV-535.
