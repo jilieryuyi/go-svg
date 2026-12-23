@@ -3510,6 +3510,13 @@ func TestUseInstancesRecomputeGradientTemplateStopsPerHost(t *testing.T) {
  // DEV-273: isolate per-Use template stop resolution from the raster paint lookup.
  // This verifies the computed host style and the exact Gradient object that the
  // Use shadow map is expected to supply to renderNode.
+func mapKeysForTest[V any](values map[string]V) []string {
+	keys := make([]string, 0, len(values))
+	for key := range values { keys = append(keys, key) }
+	sort.Strings(keys)
+	return keys
+}
+
  func TestUseInstanceGradientTemplateStopsResolveInHostStyle(t *testing.T) {
  	tests := []struct {
  		name string
