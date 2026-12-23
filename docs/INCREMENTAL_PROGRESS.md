@@ -6852,3 +6852,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Status: awaiting user-run focused test; no PASS claim.
 - Next command: `go test . -run '^TestNestedClipSubtreeAllocationFailureUnwindsAllReferences$' -count=1 -timeout=60s -v`.
 - CI is ignored completely.
+
+## DEV-317 — 2026-12-23: Correct nested-use ClipPath sibling fixture
+
+- User-reported failure: `TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances` reported no green pixels from the later sibling.
+- Inspection found a fixture contradiction: the shared userSpaceOnUse clip rectangle is x=0..24, while the green sibling was x=30..34 and therefore fully outside its clip.
+- Moved the green sibling to x=20 and the opaque sample point to (21,3). The sibling remains independent of the nested red instance; affine-equivalence and non-equivalent transform-order checks are unchanged.
+- No production renderer changes; no new test file.
+- Commit: `99b535831f7d72da47ebd6df012227a4f9aeb5b2`.
+- Status: awaiting focused test confirmation; no PASS claim.
+- Next command: `go test . -run '^TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances$' -count=1 -timeout=60s -v`.
+- CI is ignored completely.
