@@ -178,7 +178,7 @@ func gradientInterpolatedColorFromRGBA(rgba [4]float64) color.Color {
 	return result
 }
 
-func interpolateGradientStops(a, b gradientStop, t float64, colorSpace string) color.NRGBA64 {
+func interpolateGradientStops(a, b gradientStop, t float64, colorSpace string) color.Color {
 	left, right := gradientStopRGBA(a), gradientStopRGBA(b)
 	var result [4]float64
 	for i := 0; i < 3; i++ {
