@@ -5119,3 +5119,14 @@ CI is fully ignored and is not a validation gate.
 - Go test execution unavailable; no pass claimed. CI results ignored.
 - **Progress:** ID-resolution trace 100%; implementation 100%; static review pending; focused test execution 0%; increment overall 70%.
 - **Next:** run `TestDuplicateIDWonByNonFilterDisablesEarlierFilter`, then inspect duplicate-ID consumers for consistent final-map semantics.
+
+
+## DEV-477 — Duplicate ID non-mask shadows earlier mask (2026-12-24)
+
+- Failure: `TestDuplicateIDWonByNonMaskDisablesEarlierMask` returned `unsupported SVG element: mask reference`.
+- Root cause: the final ID map correctly resolves the duplicate to the later non-mask node, but mask dispatch treated any missing/non-mask target as a fatal renderer error.
+- Fix: retain rejection of a malformed mask URL (empty fragment); execute mask processing only when the final mapped target exists and is a `mask`. If a later non-mask node owns the ID, skip the unavailable mask and continue ordinary rendering. The earlier duplicate is never resurrected.
+- Implementation commit: `972bfe04b73131dd66138aa2f41e93409ee965f3`. Reuse existing `mask_test.go` regression; no new test file.
+- Go test execution unavailable; no pass claimed. CI results ignored.
+- **Progress:** ID-resolution trace 100%; implementation 100%; static review pending; focused test execution 0%; increment overall 70%.
+- **Next:** run `TestDuplicateIDWonByNonMaskDisablesEarlierMask`; audit remaining URL-resource dispatchers for consistent final-ID behavior.
