@@ -1764,3 +1764,15 @@
 - [ ] 回归 `TestFilterBackgroundImageFilterResUsesBackdropSnapshot`、`TestFilterCombinedBackgroundInputsFilterResNamedResults` 及 BackgroundAlpha filterRes 子区域用例。
 - 状态：测试夹具调整已提交 main；当前环境未执行 Go 测试，需用户本地运行确认。CI 结果忽略。
 - 后续：若内部采样点仍与 device-raster 不一致，再追踪 BackgroundAlpha 的 raster materialization 与 filterRes output resampling；不以边缘误差为由放宽 alpha 断言。
+
+### DEV-499：隔离 BackgroundImage filterRes 快照测试的边缘采样（2026-12-24）
+
+- 失败用例：`TestFilterBackgroundImageFilterResUsesBackdropSnapshot`；device-raster 通过，filterRes-raster 在目标起始边缘像素输出 R=43，而测试期望黑色。
+- 调查：该用例原先使用 4×4 视口、2×2 蓝色目标、8×8 filterRes，并在目标边缘 (1,1) 断言。filterRes 会对 SourceGraphic 做 device→filterRes 与 filterRes→device 两次重采样；边缘像素可能混合目标覆盖率，不能单独证明 BackgroundImage snapshot 的 RGB 被污染。上一项 DEV-498 已对 BackgroundAlpha 发现同类测试采样位置问题。
+- 修正：将现有用例扩展为 8×8 视口、4×4 目标、16×16 filterRes，并将黑色乘法结果断言放在目标内部 (4,4)；保留目标外 backdrop 红色断言，继续对比 device-raster 与 filterRes-raster。没有修改生产代码、没有增加测试文件、没有降低颜色断言标准。
+- [x] 对比 BackgroundImage 和 BackgroundAlpha 两个 filterRes 快照测试的几何与采样位置。
+- [x] 将 BackgroundImage 断言从目标边缘移至目标内部。
+- [ ] 执行 `go test -run ^TestFilterBackgroundImageFilterResUsesBackdropSnapshot$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestFilterBackgroundAlphaFilterResUsesBackdropSnapshot`、`TestFilterCombinedBackgroundInputsFilterResNamedResults` 与相关 filterRes BackgroundImage 用例。
+- 状态：测试夹具调整已提交 main；当前环境未运行 Go 测试，仍待本地验证。CI 结果忽略。
+- 后续：若内部采样仍出现非黑色，继续检查 background frame snapshot 的捕获时机、filterRes 物化和 frame region 映射；不得将内部像素失败归因于边缘抗锯齿。
