@@ -5742,7 +5742,7 @@ func parseCSSNamespacePreludeWithinBudget(raw string, budget *int) (map[string]s
 	namespaces := map[string]string{"xml": "http://www.w3.org/XML/1998/namespace"}
 	for {
 		trimmed := strings.TrimLeft(raw, " \t\r\n\f")
-		if !strings.HasPrefix(trimmed, "@namespace") {
+		if !strings.HasPrefix(trimmed, "@namespace") || len(trimmed) > len("@namespace") && trimmed[len("@namespace")] < 0x80 && cssNameByte(trimmed[len("@namespace")]) {
 			if strings.HasPrefix(trimmed, "@import") || strings.HasPrefix(trimmed, "@charset") {
 				remaining, ok := skipCSSAtRule(trimmed)
 				if !ok { return namespaces, "", false }
