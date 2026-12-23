@@ -1437,3 +1437,17 @@
 - [ ] 回归 PNG/JPEG/GIF 的合法 payload、百分号编码尾随字节、Base64 尾随字节、格式识别和资源预算释放。
 - 状态：根因分析 100%；修正已提交；本地测试执行 0%；相邻回归 0%。无法在当前环境执行 Go 测试，不标记通过。CI 结果不作为开发阻断条件。
 - 下一步：补齐 Base64 reader 的尾随字节检测，验证三种栅格格式对尾随数据的统一拒绝策略。
+
+
+### DEV-473 修正嵌入 SVG preserveAspectRatio 测试的过期栅格尺寸（2026-12-24）
+
+- 失败用例：`TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio` 的三个子测试均报告实际栅格 40×20、测试期望 1024×512。
+- 根因：测试仍按旧的固定最大边长策略断言。当前 `decodeEmbeddedSVGDocument` 在调用方提供有效目标尺寸时，按目标最大边长的 2 倍进行工作栅格超采样，并将最大边长限制为 1024；本用例传入目标 20×10，因此实际 40×20 正确。1024×512 只适用于目标尺寸足够大、触及 1024 上限的情况，不适用于本用例。
+- 修正：只更新既有 `image_element_test.go`：期望尺寸改为 40×20，右侧绿色像素采样由超出图像范围的 y=256 改为有效的 y=10。保留三种 document-level `preserveAspectRatio` 值之间逐像素比较，继续验证嵌入 SVG 文档的该属性被忽略。未改生产渲染逻辑，未新增测试文件。
+- [x] 核对调用参数 20×10 与当前 2x 工作栅格计算。
+- [x] 将尺寸断言更新为 40×20。
+- [x] 将颜色采样点调整到有效栅格范围，保留 PAR 等价性检查。
+- [ ] 本地执行 `TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio`。
+- [ ] 回归 `TestEmbeddedImageDecodeAcceptsSecureEmbeddedSVG`、`TestEmbeddedSVGImageUsesTargetRatioWhenIntrinsicRatioIsMissing`、无目标尺寸默认 256 边长、1024 边长上限及 embedded SVG 像素预算测试。
+- 状态：根因静态分析 100%；测试期望修正已提交；本地测试执行 0%；相邻回归 0%。当前环境无法运行 Go 测试，不标记通过。CI 结果不作为开发阻断条件。
+- 下一步：继续审查嵌入 SVG 工作栅格尺寸、intrinsic ratio 与 viewport 映射的边界用例，区分测试期望过期和真实绘制回归。
