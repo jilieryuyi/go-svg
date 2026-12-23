@@ -2351,3 +2351,12 @@
 - 修复：将本测试中所有非零 CSS `x` 长度声明（包括 `!important` 声明）改为显式 `px`，并同步更新六项预期结果。未修改 cascade 实现。
 - 提交：`engine_viewport_test.go`，`e8eb436f7906bf3104c820985d8845327518d92b`，直接提交 `main`。
 - 验证：当前环境未执行 Go 测试；请运行目标测试及级联层排序、嵌套层回退相关回归。CI 结果忽略。
+
+
+### 2026-12-24：校正几何 presentation attribute 层叠测试中的长度值
+
+- 失败用例：`TestGeometryPresentationAttributeCascadeAndRollback` 中 normal、important、inlineNormal、inlineImportant、caseInsensitive 五个子测试失败；三个 rollback 子测试通过。
+- 根因：失败场景使用了非零无单位 CSS 几何长度（`x: 12`、`x: 13 !important`、内联 `x: 16/17`、大写属性名 `X: 53`）。这些声明作为 CSS 长度值无效，会被丢弃；SVG XML presentation attribute 因此成为最终值。
+- 修复：将上述声明改为带 `px` 的合法长度，并同步更新对应预期值。保留 rollback 场景不变；未修改引擎实现。
+- 提交：`engine_viewport_test.go`，`6248d6dfe8f3ea5ff2887bc9d864248327681e60`，直接提交 `main`。
+- 验证：当前环境未实际执行 Go 测试；需在本地运行目标测试及 presentation attribute / geometry cascade 回归。CI 结果忽略。
