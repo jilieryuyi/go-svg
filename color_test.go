@@ -227,9 +227,13 @@ func TestCSSColor4GamutMappingPreservesAlphaAndLightnessEndpoints(t *testing.T) 
 		value string
 		want  color.NRGBA
 	}{
-		{"color(display-p3 1 1 0 / 50%)", color.NRGBA{R:253, G:254, B:0, A:128}},
+		// Local-MINDE retains slightly more chroma than a hard chroma-boundary
+		// search for Display-P3 yellow; this is the selected CSS Color 4 mapper.
+		{"color(display-p3 1 1 0 / 50%)", color.NRGBA{R:254, G:255, B:0, A:128}},
 		{"oklch(100% 0.3 40)", color.NRGBA{R:255, G:255, B:255, A:255}},
+		{"oklch(100% 0.3 40 / 50%)", color.NRGBA{R:255, G:255, B:255, A:128}},
 		{"oklch(0% 0.3 240)", color.NRGBA{A:255}},
+		{"oklch(0% 0.3 240 / 25%)", color.NRGBA{A:64}},
 	} {
 		t.Run(tc.value, func(t *testing.T) {
 			got := parseColor(tc.value)
