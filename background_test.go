@@ -14066,7 +14066,7 @@ func TestBackgroundCapturePublishesRotatedPatternInNestedViewBox(t *testing.T) {
 	<defs>
 		<pattern id="rotated-pattern" patternUnits="userSpaceOnUse"
 			patternContentUnits="userSpaceOnUse"
-			x="10" y="20" width="50%" height="100%">
+			x="10" y="20" width="50%" height="200%">
 			<rect x="10" y="20" width="1" height="2" fill="blue" opacity="0.5"/>
 		</pattern>
 		<filter id="observe-background-alpha">
@@ -14109,7 +14109,7 @@ func TestBackgroundImageReadsRotatedPatternInNestedViewBox(t *testing.T) {
 	<defs>
 		<pattern id="rotated-pattern" patternUnits="userSpaceOnUse"
 			patternContentUnits="userSpaceOnUse"
-			x="10" y="20" width="50%" height="100%">
+			x="10" y="20" width="50%" height="200%">
 			<rect x="10" y="20" width="1" height="2" fill="blue" opacity="0.5"/>
 		</pattern>
 		<filter id="observe-background-image">
