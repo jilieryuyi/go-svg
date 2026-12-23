@@ -36866,7 +36866,7 @@ func TestFilterNeedsSourceGraphicTracksActualBuiltInInputs(t *testing.T) {
 	}{
 		{
 			name: "flood followed by implicit current input",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "feFlood"},
 				{name: "feGaussianBlur"},
 			}},
@@ -36874,7 +36874,7 @@ func TestFilterNeedsSourceGraphicTracksActualBuiltInInputs(t *testing.T) {
 		},
 		{
 			name: "image followed by implicit current input",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "feImage", attrs: map[string]string{"href": "data:image/png;base64,"}},
 				{name: "feColorMatrix"},
 			}},
@@ -36882,14 +36882,14 @@ func TestFilterNeedsSourceGraphicTracksActualBuiltInInputs(t *testing.T) {
 		},
 		{
 			name: "first tile defaults to source graphic",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "feTile"},
 			}},
 			want: true,
 		},
 		{
 			name: "explicit source graphic on later primitive",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "feFlood"},
 				{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "previous"}},
 			}},
@@ -36897,7 +36897,7 @@ func TestFilterNeedsSourceGraphicTracksActualBuiltInInputs(t *testing.T) {
 		},
 		{
 			name: "explicit source alpha on later primitive",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "feFlood"},
 				{name: "feTile", attrs: map[string]string{"in": "SourceAlpha"}},
 			}},
@@ -36905,7 +36905,7 @@ func TestFilterNeedsSourceGraphicTracksActualBuiltInInputs(t *testing.T) {
 		},
 		{
 			name: "merge node source alpha",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "feFlood"},
 				{name: "feMerge", children: []*svgNode{
 					{name: "feMergeNode", attrs: map[string]string{"in": "SourceAlpha"}},
@@ -36915,7 +36915,7 @@ func TestFilterNeedsSourceGraphicTracksActualBuiltInInputs(t *testing.T) {
 		},
 		{
 			name: "first merge node explicitly reads source graphic",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "feMerge", children: []*svgNode{
 					{name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}},
 				}},
@@ -36924,7 +36924,7 @@ func TestFilterNeedsSourceGraphicTracksActualBuiltInInputs(t *testing.T) {
 		},
 		{
 			name: "later merge node omitted input reads current result",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "feFlood"},
 				{name: "feMerge", children: []*svgNode{
 					{name: "feMergeNode"},
@@ -36934,7 +36934,7 @@ func TestFilterNeedsSourceGraphicTracksActualBuiltInInputs(t *testing.T) {
 		},
 		{
 			name: "empty filter preserves source graphic",
-			filter: &svgNode{children: []*svgNode{
+			filter: &svgNode{name: "filter", children: []*svgNode{
 				{name: "title"},
 				{name: "desc"},
 			}},
