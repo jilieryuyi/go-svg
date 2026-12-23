@@ -1,3 +1,14 @@
+## L2564 — Canonical CSS layer path readability and identity (2026-12-23)
+
+- **Failure reported:** `TestCSSLayerDottedPathMatchesNestedBlocks` observed `"9:framework5:theme"` instead of `"framework.theme"`.
+- **Root cause:** the internal length-prefixed representation leaked into the externally inspected canonical `cssStyleRule.layer` path. The path contract requires readable dotted names for ordinary identifiers while preserving escaped dots as part of a single identifier segment.
+- **Fix present on main:** commit `16015cbcc6b6789ed8ae64694e230865602f085e` changes canonical path construction to escape backslashes and literal dots within each segment, then join nested segments with a plain dot. This makes dotted `framework.theme` and nested `framework { @layer theme }` share the same identity, while `outer\\.escaped.inner` remains distinct from `outer.escaped.inner`.
+- **Documentation correction:** commit `2900bbda852ac3a9d8be27dcbaa832970c0fb150` updates the stale parser comment that incorrectly described the implementation as length-prefixed.
+- **Regression coverage:** existing cases are already grouped in `gradient_test.go`: `TestCSSLayerDottedPathMatchesNestedBlocks` and `TestCSSLayerEscapedDotIdentityAndParentIsolation`. No new test file added.
+- **Status:** source fix and comment correction committed; runtime verification pending. Source inspection is not counted as a passing test.
+- **Next:** run `go test -run '^(TestCSSLayerDottedPathMatchesNestedBlocks|TestCSSLayerEscapedDotIdentityAndParentIsolation)$' -count=1 -timeout=60s -v .`, then the broader CSS layer ordering / revert-layer test group.
+- **Plan progress:** implementation 100%; focused execution 0%; acceptance 0%. CI results ignored.
+
 ## L2563 — Correct CSS cascade candidate comparison control flow (2026-12-23)
 
 - **Trigger:** follow-up source review after the CSS important-layer/unlayered precedence regression.
