@@ -2506,3 +2506,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 代码提交：`f402dd1ff91fc00f2a1f072fe1e577789ad99b91`。
 - 定向验收：`go test -run '^TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents$' -count=1 -timeout=60s -v .`。未在此环境运行 Go 测试，等待用户反馈。
 - CI 完全忽略。
+
+
+## DEV-356 — CSS @namespace 非 CSS 空白 Unicode 前缀
+
+- 用户提供失败：`TestCSSAtRulePreludesUseOnlyCSSWhitespace`，实际表现为 NBSP 开头的 namespace prefix 没有被解析。
+- 已定位：namespace at-rule 识别将 `cssNameByte`（包含所有非 ASCII 字节）用于判断关键字是否继续，导致 NBSP 被误判为 at-keyword 的名称后缀。
+- 已修复：只把 ASCII CSS name 字节视为 `@namespace` 关键字的连续后缀；NBSP 等非 ASCII 字符保留给 namespace prefix token。ASCII `@namespacefoo` 仍会被拒绝为独立 namespace at-rule。
+- 修改文件：`engine.go`；测试沿用 `gradient_test.go` 中既有 `TestCSSAtRulePreludesUseOnlyCSSWhitespace`，没有新增测试文件。
+- 最终代码提交：`7394249a4935a7b64fa86263cafbd4c7a5b9e672`；计划更新提交：`d5741c1da17613a06cd396646daf94e2c18e7c5d`。
+- 定向验收：`go test -run '^TestCSSAtRulePreludesUseOnlyCSSWhitespace$' -count=1 -timeout=60s -v .`。当前执行环境未运行 Go 测试，不声称通过；等待用户本地执行结果。
+- 完成度：根因定位/生产修复/计划记录 100%；本地定向测试验证待执行；整体 85%。
+- CI 完全忽略，不查询、不等待。
