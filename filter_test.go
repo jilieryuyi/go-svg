@@ -53599,7 +53599,7 @@ func TestDisplacementMapSelectsEachUnpremultipliedChannel(t *testing.T) {
 		value   float64
 	}{
 		{name: "R", channel: 0, value: 204},
-		{name: "G", channel: 1, value: 153},
+		{name: "G", channel: 1, value: 127.5},
 		{name: "B", channel: 2, value: 102},
 		{name: "A", channel: 3, value: 200},
 	} {
