@@ -3404,3 +3404,14 @@ CI is fully ignored and is not a validation gate.
 - **本轮变更：** 不修改生产代码、像素预期或测试文件；修正 DEV-280 后续分析中的 symbol 初步假设，并记录可证实的 Pattern 映射边界。CI 不查询、不作为判断依据。
 - **下一步执行要求：** 先运行 DEV-280 中列出的三个聚焦测试并提供完整输出；尤其需要 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 的每组 `nonzero bounds` 与 `stage ... bounds`。Pattern 两项需保留失败像素坐标及相关子测试完整输出。取得这些数据后按首个失效映射层实施最小修复。
 - **状态：** 三项回归仍未修复；Affine symbol-viewBox 分支缺失假设已排除；Pattern 两种 contentUnits 路径分别待诊断；SVG 协议 100% 覆盖目标继续推进。
+
+
+### DEV-282：细化 Pattern 采样与 Use 效果链诊断（2026-12-23）
+
+- **新增源码核对：** 检查 `svgPattern.sampleWithBounds`、`contentTransformForTile`、`contentUserTransformForTile`、`contextualSVGPaint.colorAt` 与 `fillShape` 的采样链。
+- **Pattern Stroke：** 在 `userSpaceOnUse + objectBoundingBox + 无 viewBox` 分支，几何子内容经 objectBoundingBox 映射；嵌套 userSpace paint 则经 `paintUserTransform × pixelToTile` 还原设备采样坐标。两条路径必须分别保持，不得把几何映射直接复用为嵌套 paint 的采样映射。
+- **Pattern Fill：** `userSpaceOnUse` 内容路径通过 `pixelInverse × rasterTransform` 还原 tile 内容坐标，再与 Pattern transform 和引用上下文 CTM 组合。失败像素表明该组合或其上下文 frame 不正确，但当前没有实际执行数据，不能确认错误发生在 context frame 捕获还是 tile sample 还原。
+- **Affine：** 发现现有 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 已提供 baseline、去掉内层 viewport、group 替代 symbol、direct 增加匹配 viewport 等变体，并在失败时打印 `nonzero bounds` 及 `without-clip / without-filter / without-mask / clip-only` 阶段 bounds。优先使用这些现成诊断，不新增重复测试文件；本次用户给出的 `MatchesDirectNestedSVGEffects` 像素日志不足以确定首个失效阶段。
+- **本轮变更：** 仅源码静态核对与开发记录；未改生产代码、测试预期或测试组织。未执行 Go 测试（运行环境没有仓库工作副本，且无法连接 github.com 克隆）；CI 忽略。
+- **下一步：** 获取现有隔离测试的完整输出，按变体与效果组合找出第一个出现 direct/use bounds 分歧的层；Pattern 两项需通过本地聚焦测试打印关键矩阵/采样坐标后再改动最小公共机制。
+- **状态：** 三项运行时回归仍未修复；Pattern 两种 contentUnits 路径已明确区分；Affine 已找到可直接复用的阶段诊断测试。SVG 协议 100% 覆盖目标持续推进。
