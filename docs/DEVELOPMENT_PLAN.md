@@ -3309,3 +3309,20 @@ CI is fully ignored and is not a validation gate.
 - **验证：** 仅静态推导和源码检查；无本地 Go checkout/执行环境，编译、两组聚焦测试及全量测试均未运行。不得将这两组标记为通过。CI 完全忽略。
 - **Affine effects：** `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 已具备 filter、mask、clip-path 组合矩阵和逐效果剥离日志。用户未提供该隔离测试的子用例日志，当前不能确认首个分歧发生在 Filter、Mask 还是 ClipPath；本轮不修改这些生产路径，避免无证据改变矩阵顺序。
 - **状态：** Pattern tile-space CTM 坐标域已修正，运行验收待执行；Affine effect 分歧待取得隔离结果；SVG 协议 100% 覆盖目标持续进行。
+
+
+### DEV-275：分离 Pattern tile 几何栅格坐标与 paint server 采样坐标（2026-12-23）
+
+- **问题范围：** `TestUseContextFillPatternResolvesHrefDerivedNestedPattern` 的 Pattern gap 被蓝色覆盖；`TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 的预期红色采样点透明、gap 被红色覆盖。DEV-274 只将 `paintUserTransform` 改为 tile raster transform，但这把“几何内容到 tile 像素”的映射同时当成了“paint server 用户坐标到最终设备空间”的映射，仍混淆两种坐标域。
+- **根因收敛：** Pattern 子树在离屏 tile 中 rasterize，`rasterizeFloatPaintWithError` / stroke sampler 回调给出的 `x/y` 是 tile pixel；嵌套 `userSpaceOnUse` paint server 的 CTM 应描述 Pattern 子树 user coordinates 到外层设备空间的映射。仅替换 CTM 不够，采样点也必须从 tile pixel 转换到同一设备空间。context-fill/context-stroke wrapper 同样接收输出像素坐标并使用捕获的引用 frame，不能只转换普通 userSpace paint。
+- **生产修复：** `contextualTile` 同时计算：
+  1. `paintUserTransform = contentUserTransformForTile(...)`，即 Pattern 内容 user space → 外层 device；
+  2. `paintUserSampleTransform = paintUserTransform × inverse(rasterTransform)`，即 tile pixel → 外层 device。
+  两者写入 `svgStyle` 的独立字段。子树局部 transform / nested Use 继续推进 paintUserTransform，但不推进 tile-pixel→device 的 sample transform（该映射属于整个 tile）。
+- **采样路径：** `fillShape` 与 `affineStrokePaintPolygon` 在离屏 Pattern 上，对普通 userSpace paint 以及 contextual paint 先将 tile sample point 映射到外层 device，再以各自正确的 user→device CTM 采样。普通 objectBoundingBox paint 保持 tile pixel 与几何 bounds 的原有配对，不做转换。
+- **辅助实现：** `paint.go` 增加 `svgPaintNeedsDeviceSampleCoordinates`，contextual wrapper 总是需要 device-space sample；普通 gradient/pattern 仅在 userSpaceOnUse 时需要。
+- **提交：** `b4719e3513abdb410bc17028a04d5fe469e13663`（`engine.go`）、`7db7cd94ff83e0b18481806aa01b932ecc78ab8c`（`paint.go`）、`9d39b251945d472ba1ae5c421571141410bda56d`（`pattern.go`）。
+- **测试组织：** 沿用 `use_test.go` 既有两组 Pattern 回归；未增加测试文件或放宽像素断言。
+- **验证：** 已通过 GitHub 源码回读检查字段、helper 和 Pattern tile 调用关系；没有可用本地 checkout，Go 编译、聚焦测试和全量测试未执行。当前不能标记两组 Pattern 回归通过。CI 完全忽略。
+- **Affine effects：** `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` 仍未修复。本轮复核了 Filter/Mask/ClipPath 的 userSpace 矩阵入口，但汇总像素错误不足以判定首个失效层；继续要求用现有 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 输出 baseline / use_without_inner_viewport / group_with_equivalent_child_viewport / direct_with_matching_inner_viewport 下七个 effect 组合的 bounds 日志，再对首个失效阶段改动。禁止盲改三种 effect 的矩阵顺序。
+- **状态：** Pattern 采样坐标域拆分已提交，运行验收待执行；Affine effects 诊断待补；SVG 协议 100% 覆盖持续推进。
