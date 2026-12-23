@@ -2896,3 +2896,5 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - `marker.go` 新增同顶点 marker 基线保存：后续 marker 对自身非透明像素先恢复第一次 marker 前的 dst 像素，再走原 viewport compositor。透明区域保持原有前序内容。
 - 提交：`4be5239f4127ee2e84418de4e62f16163df95cf2`。未新增测试文件，复用 `marker_test.go`。
 - 进度：根因定位 100%；实现 100%；本地测试 0%；透明/opacity/clip/坐标边界验证 0%；整体 50%。未声称通过，CI 忽略。
+
+- 实现边界补充：基线恢复已放在 clip 分支判定之后，对所有无显式 clip 的 Marker 合成分支生效（含默认 overflow:auto/visible）；显式 clip 分支暂未纳入该处理，继续列为边界待验证。
