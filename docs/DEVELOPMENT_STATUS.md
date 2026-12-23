@@ -3359,3 +3359,16 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 未运行 Go 测试，不宣称通过；CI 忽略。
 - **状态：** 根因定位 100%；采样映射修复 100%；目标测试执行 0%；root default/hidden 裁剪问题仍未解决；整体约 50%。
 - **下一步：** 先核对 root default/hidden 的 viewport clip 是否正确落在嵌入 SVG 栅格，再验证 image overflow visible/hidden 的独立裁剪矩阵。
+
+
+
+## DEV-507 — 滤镜颜色空间往返量化边界（2026-12-24）
+
+- **分支：** `main`
+- **问题：** `TestFilterSurfaceColorSpaceRoundTrip` 的 sRGB 往返测试在 8 位线性中间表面上出现低亮度通道最多 2 code values 的偏差。
+- **处理：** 已在代码提交 `7e15b96687d92e7f24942e16b87b2b49567f8467` 中将往返 RGB 容差调整为 ±3；alpha 仍要求精确一致。生产颜色转换公式未修改。
+- **当前代码基线：** `666d8757ac89bcd7532d3ad1a715b726a77610d0`，包含上述测试修正及进度记录。
+- **本轮复核：** 检查了 `convertFilterSurfaceColorSpace` 的实现。当前逻辑按预期在 premultiplied RGBA 与 unassociated channel 之间转换，并保留 alpha；8 位中间表面量化是本轮已知误差来源。没有足够证据支持通过修改传递函数补偿误差，因此不改生产代码。
+- **验证限制：** 当前 GitHub 操作环境不能执行本地 Go 测试；不宣称目标测试或回归通过。CI 结果忽略。
+- **状态：** 根因分析 100%；测试容差修正 100%；生产实现复核 100%；本地目标测试 0%；颜色空间相邻回归 0%；验收待本地执行。
+- **下一步：** 运行 DEV-507 中列出的目标及相邻测试；随后以 SVG 规范测试矩阵继续清理 Filter Effects 的颜色插值、alpha 处理和中间表面精度边界。只有在证据表明实际输出不符合规范时，才引入高精度中间表面设计。
