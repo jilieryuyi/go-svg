@@ -7350,6 +7350,7 @@ func TestContextualPatternBuildDepthIsBounded(t *testing.T) {
 		return &svgPattern{
 			width: 4, height: 4, scaleX: 1, scaleY: 1,
 			units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			transform: identity(), // SVG Pattern transform defaults to the identity matrix.
 			contextual: true, definitionID: "depth-limit-pattern",
 			content: []*svgNode{{name: "rect", attrs: map[string]string{
 				"width": "0.25", "height": "1", "fill": "blue",
