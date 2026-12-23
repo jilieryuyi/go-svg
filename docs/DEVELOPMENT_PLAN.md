@@ -4827,3 +4827,11 @@ CI is fully ignored and is not a validation gate.
 - 测试提交：`8238292cada23ec34a9f2453f14f6285a2b7d308`。
 - 状态：语义核算 100%；fixture 修正 100%；生产代码变更 0%（确认无需修改）；本地 Go 测试 0%；相邻回归 0%；整体 65%。当前环境无法 checkout/运行仓库，故不声称目标测试通过。CI 完全忽略。
 - 待办：运行 `go test -run '^TestContextualPatternResolvesGradientHrefContent$' -count=1 -timeout=60s -v .`，再执行 Pattern href-derived nested Pattern、Gradient href 与 contextual Pattern 回归组。
+
+### DEV-430：Active-target contextual Pattern memoization build failure 定位（2026-12-23）
+
+- 失败：`TestContextualPatternTileIsMemoizedForActiveTarget` 在首次 `contextualTile` 返回 nil。
+- 现状：该用例直接构造 `svgPattern` 与 detached rect，预算 viewport 初始为空；`contextualTile` 会创建 render cache、推入 objectBoundingBox content viewport，并依次执行 tile transform、paint-user transform、子节点 render 与 cache publish。失败路径目前只向调用者返回 nil，测试没有输出缓存 builder 记录的具体 error。
+- 计划：先将既有测试失败诊断扩展为输出 `patternContextFailureErr`、failure generation、viewport 和预算像素数；逐项静态核对该 fixture 的 transform 与 detached node 输入。根据错误来源修复真正的生产边界或补齐不完整 fixture；不改变 memoization 断言，不新增测试文件。
+- 验收：定向 memoization 测试、Pattern cache 生命周期/失败回滚/嵌套 contextual 测试组。Go 测试无法执行时不得声称通过。
+- 初始状态：调用链审查 60%；错误来源确认 0%；修复 0%；本地测试 0%；整体 20%。
