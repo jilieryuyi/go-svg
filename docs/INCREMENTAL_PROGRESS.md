@@ -6054,3 +6054,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Static review confirms Use rendering computes `s` with `styleForWithBudget`, captures `useContext := s`, and passes it to per-instance Gradient parsing. This rules out a missing style argument at the visible call site, not a runtime loss further down the chain.
 - Derived local Gradients are recomputed against `styleRoot=target` and inherit external template stop nodes. Next inspect whether the shadow Gradient map contains the derived ID, whether it overwrites the document-level map entry, and whether final paint lookup reads that entry.
 - No production code changed without executable evidence. Go 1.23.2 is present but GitHub DNS prevents obtaining a checkout; no Go tests run. CI ignored.
+
+
+## L2545 — Shared boundary for persistent black Use Gradient pixels (2026-12-23)
+
+- Latest report remains at 2,151 failures, with the same three representative black-pixel assertions.
+- Fixtures confirm the common structure: a symbol-local derived Gradient references an external template; template stops use either `currentColor` or `var(--instance-paint, currentColor)`.
+- Static resolver flow collects the local derived Gradient, inherits template stop nodes, recomputes stops in the Use style context, and returns local IDs for shadow-map replacement. No missing host-style argument or obvious absent local-ID collection was found in the visible call path.
+- Because both color mechanisms fail, do not make another speculative stop-color patch. Instrument the host computed color, derived stop RGBA, shadow-map replacement, and final paint lookup in the same existing test module.
+- A fresh `git clone` attempt failed because github.com DNS cannot be resolved. No Go tests ran; no production code changed. CI ignored.
