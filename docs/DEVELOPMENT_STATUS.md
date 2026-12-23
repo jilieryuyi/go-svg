@@ -2413,3 +2413,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Audited percentage geometry resolution in `nodeGeometryBoundsWithViewport` and the circle/ellipse bounds branch; both read viewport dimensions and use the shared circle-radius resolver.
 - The current evidence does not isolate whether the negative Y is lost in circle bounds, child transform/union, or root viewport bounds handling. No production change was made without identifying the first incorrect stage.
 - Focused test remains failing per user-provided output; no local run claimed; CI ignored.
+
+## DEV-345 update — 2026-12-23
+
+- Recorded the three reported nested-use failures as one regression family: symbol viewport sizing, percentage geometry, and transform composition.
+- Audited the current main-branch use-instance and nested-svg viewport scopes. The existing code has several interacting viewport/transform stages; the aggregate 2,114-failure summary does not identify the first incorrect stage.
+- No speculative production edit was made. Next diagnostic is the single symbol-viewport test in `use_test.go`; CI remains ignored.
