@@ -6656,6 +6656,30 @@ func validSVGGeometryComputedLengthValue(key, raw string) bool {
 	return err == nil && finiteMatrixValue(numberValue) && numberValue >= 0
 }
 
+// svgGeometryCSSSizeConstraintPropertyApplies identifies SVG elements whose
+// used geometry size is constrained by the CSS min/max width and height
+// properties. These are CSS sizing properties, not SVG presentation
+// attributes; image remains eligible in SVG 1.1 because it is a replaced
+// element even though CSS geometry properties were introduced in SVG 2.
+func svgGeometryCSSSizeConstraintPropertyApplies(n *svgNode, key string) bool {
+	if n == nil || !isSVGElementNode(n) {
+		return false
+	}
+	axis := ""
+	switch key {
+	case "min-width", "max-width":
+		axis = "width"
+	case "min-height", "max-height":
+		axis = "height"
+	default:
+		return false
+	}
+	if n.name == "image" {
+		return true
+	}
+	return svgGeometryCSSPropertyApplies(n, axis)
+}
+
 func isSVGGeometryLengthProperty(key string) bool {
 	switch key {
 	case "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height":
@@ -7527,6 +7551,7 @@ func styleProperty(n *svgNode,key string)(string,bool){
  // spellings, but stylesheet declarations still participate in the cascade.
  if !svg11PropertyAppliesTo(n, key) &&
 	!(isSVGGeometryLengthProperty(key) && svgGeometryCSSPropertyApplies(n, key)) &&
+	!svgGeometryCSSSizeConstraintPropertyApplies(n, key) &&
 	!(key == "clip-rule" && isSVGElementNode(n)) &&
 	!(key == "transform" && isSVGElementNode(n)) &&
 	!(n != nil && (n.foreignNamespace || n.namespaceURI != "" && n.namespaceURI != svgNamespaceURI)) {
