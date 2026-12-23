@@ -5021,3 +5021,15 @@ CI is fully ignored and is not a validation gate.
 - Acceptance still requires execution of the focused test and adjacent image geometry / preserveAspectRatio cases in a local Go environment. No global SVG protocol coverage percentage is increased on authored tests alone.
 - **Progress:** production applicability fix already committed in DEV-467; focused regression authoring 100%; static fixture review 100%; local Go execution 0%; adjacent regression execution 0%; increment overall 70%.
 - **Next:** execute `TestSVG2ImageGeometryCSSPropertiesOverrideXMLAttributes`, then audit image geometry property applicability and cascade behavior for presentation attributes, inline declarations, stylesheet declarations, custom properties, invalid-at-computed-value values, and SVG 1.1 edition isolation. Continue protocol clauses only after preserving this edition boundary.
+
+
+## DEV-469 — Reject negative image dimensions before resource decoding (2026-12-24)
+
+- Failure reported: `TestDrawSVGImageRejectsNegativeDimensionsBeforeImageDecoding` expected a negative-dimensions error, but received the external-reference error from the deliberately invalid `href`.
+- Root cause: `drawSVGImage` previously treated negative width/height as `auto`, then continued to href validation and image decoding whenever the other dimension was positive. The resource error therefore masked the earlier geometry violation.
+- Fix: resolve the computed image width/height and reject a negative used value immediately, before href inspection, preserveAspectRatio/resource decoding, or temporary pixel reservation. Keep `auto` handling separate; zero dimensions still short-circuit without decoding.
+- Regression coverage: existing `TestDrawSVGImageRejectsNegativeDimensionsBeforeImageDecoding` exercises negative XML width and height; added `TestDrawSVGImageRejectsNegativeCSSDimensionsBeforeImageDecoding` beside it in the same `image_element_test.go`, covering negative CSS width and a negative `calc()` height. No new test file.
+- Commits on `main`: implementation `08ce10cda4ebc69a014fd8f08f3df1ee27435102`; tests `55aa5496b8a6b706deebf122c59e0a92e05fd0ac`.
+- Static review confirms the dimension check precedes href inspection and decode, and the test budget remains zero on failure. Tests have not been executed in a local Go environment in this session; no claim of passing tests. GitHub Actions / CI outcomes are ignored.
+- **Progress:** failure reproduction from supplied output 100%; root-cause analysis 100%; implementation 100%; regression authoring 100%; static review 100%; local execution 0%; increment overall 80%.
+- **Next:** execute the two focused negative-dimension tests locally; then inspect adjacent image sizing semantics for negative absolute/percentage/calc values, SVG 1.1 versus SVG 2 CSS applicability, and zero/auto/intrinsic sizing boundaries.
