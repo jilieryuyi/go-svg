@@ -3593,3 +3593,14 @@ CI is fully ignored and is not a validation gate.
 - **Pattern 回归：** ObjectBoundingBox contextual tile 的最新实现会按目标 bounds 缩放 raster scale，采样也使用相同缩放；但用户仍报告透明像素，当前没有运行结果确认 tile 实际内容。Nested Use 用例的 Context PatternTransform 组合仍存在条纹位置与 gap 不符；静态审查发现 `paintUserTransform` 与 context paint 自身 PatternTransform 的职责需要分离验证，暂不提交猜测性矩阵补丁。
 - **下一步：** 在可执行环境先运行三个定向测试；若 ObjectBBox 仍失败，输出 contextual tile 的 alpha bounds 和 sample px/py；若 Nested Use 仍失败，分别记录 contextFillUserTransform、paintUserSampleTransform、Pattern inverse base 与最终 lx/ly/tx/ty。依据第一个错误变换点修复生产代码。
 - **状态：** Context Stroke 测试采样点已校正，尚未运行验证；两个 Pattern 回归仍开放；协议覆盖率不增加。CI 忽略。
+
+
+### DEV-300：修复 objectBoundingBox Pattern 百分比坐标解析（2026-12-23）
+
+- **根因确认：** `parsePatternCoordinateInViewport` 将所有 `%` 一律限制为 `userSpaceOnUse`，导致 `patternUnits="objectBoundingBox"` 的 `x/y/width/height` 百分比被拒绝，`buildPatternTile` 因坐标无效丢弃 Pattern。典型失败用例的 `width="50%" height="100%"` 因此未能构建 tile，最终采样全透明。
+- **生产修复：** 百分比先按 `objectBoundingBox` 解析为归一化比例；若 Pattern units 是 `objectBoundingBox`，直接返回比例；若为 `userSpaceOnUse`，再乘当前 viewport extent；其他 units 拒绝。非百分比坐标继续走原有严格解析。
+- **测试同步：** 更新 `pattern_test.go` 中将 objectBoundingBox 百分比判为非法的旧断言，改为验证 `50% -> 0.5`；保留现有 `TestPatternObjectBoundingBoxPercentagesMatchFractions` 集成等价性覆盖，以及 `use_test.go` 中的 Context Fill 用例。
+- **提交：** `pattern.go` `05b778c4d5f159dc1ea4866ce38eda6f35ad4605`；`pattern_test.go` `41f6e6f16e06363e0620b55005349846f78ddafb`。
+- **未完成：** Nested Use + PatternTransform 的条纹周期/间隙错位仍开放，当前证据不足以安全修改变换组合。Context Stroke 测试在 main 已调整为 width=2、内部采样 `(1,1)/(5,1)`；用户本轮报告仍列 `(0,1)/(1,1)/(4,1)/(5,1)`，与当前 main 测试体不一致，需确认其执行的提交版本。
+- **验证限制：** 当前会话无法从 GitHub 下载完整仓库到可运行 Go 的工作区；未运行定向测试或全量测试，不宣称通过。CI 结果忽略。
+- **状态：** ObjectBoundingBox 百分比解析代码已修复并补齐单元断言，待 Go 运行验证；Nested Use PatternTransform 仍未修复；协议覆盖率不增加，待验证后再更新。
