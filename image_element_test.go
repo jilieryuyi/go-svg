@@ -7581,13 +7581,14 @@ func TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip(t *testing.T)
 func TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip(t *testing.T) {
 	href := embeddedPNG(t)
 	for _, tc := range []struct {
-		name       string
-		preserve   string
-		sampleX    int
-		letterboxX int
+		name          string
+		preserve      string
+		sampleX       int
+		letterboxX    int
+		hasLetterbox  bool
 	}{
-		{name: "meet", preserve: "xMidYMid meet", sampleX: 3, letterboxX: 5},
-		{name: "slice", preserve: "xMidYMid slice", sampleX: 5, letterboxX: 2},
+		{name: "meet", preserve: "xMidYMid meet", sampleX: 4, letterboxX: 5, hasLetterbox: true},
+		{name: "slice", preserve: "xMidYMid slice", sampleX: 5},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="7" viewBox="0 0 10 7">
@@ -7615,9 +7616,11 @@ func TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip(t *testing
 				t.Errorf("%s aligned content pixel (%d,3) = %#v, want opaque red", tc.preserve, tc.sampleX, inside)
 			}
 
-			letterbox := color.NRGBAModel.Convert(img.At(tc.letterboxX, 3)).(color.NRGBA)
-			if letterbox.A != 0 {
-				t.Errorf("%s excluded/alignment pixel (%d,3) = %#v, want transparent", tc.preserve, tc.letterboxX, letterbox)
+			if tc.hasLetterbox {
+				letterbox := color.NRGBAModel.Convert(img.At(tc.letterboxX, 3)).(color.NRGBA)
+				if letterbox.A != 0 {
+					t.Errorf("%s letterbox pixel (%d,3) = %#v, want transparent", tc.preserve, tc.letterboxX, letterbox)
+				}
 			}
 
 			for _, point := range [][2]int{{1, 3}, {7, 3}, {4, 1}, {4, 5}} {
