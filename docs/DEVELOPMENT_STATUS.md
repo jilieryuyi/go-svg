@@ -2970,3 +2970,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 状态：根因与 fixture 修正、深度算术静态核对完成；Go 测试和相邻回归未执行，不能宣称通过。CI 忽略。
 - 待执行：`TestContextualPatternUseReferenceDepthBoundary`、`TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry`，以及 Pattern/use 共享深度、嵌套 use 失败清理相关测试。
 - 后续整理提交：`578efdf17a1210ef044e1122805c5f186134933b`（深度字段命名与诊断文案）。当前 main 最新测试改动已包含上述整理；测试尚未执行。
+
+## DEV-432 — ConvolveMatrix 定向测试编译阻塞（2026-12-23）
+- 用户提供的构建错误涉及 `paint.go:85/87 undefined: bounds` 及多个 `contextualTile` 缺少参数。
+- 当前 main 核对结果：`paint.go` 对应方法已有 `bounds := p.bounds`；`pattern.go` 当前采用 variadic `contextStyles ...*svgStyle`，允许旧式二参数调用；用户列出的 `background_test.go` 调用点当前均显式传入 `nil`。当前源码与报错源码不一致，优先判断为本地工作树未同步/旧版本编译日志。
+- 本轮未修改生产逻辑，避免在当前 main 已有兼容实现的情况下制造重复改动。需要同步当前 main 后重新执行目标测试；如有新错误，再按新日志修复。
+- 当前 main 静态核对 100%；用户工作树同步确认 0%；目标测试和 ConvolveMatrix 回归未运行；CI 忽略。
