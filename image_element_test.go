@@ -2474,13 +2474,22 @@ func TestEmbeddedSVGIntrinsicAspectRatioDimensionPrecedence(t *testing.T) {
 // L801: absolute physical root dimensions are converted to CSS pixels before
 // computing the intrinsic ratio, while percentage dimensions are not intrinsic.
 func TestEmbeddedSVGIntrinsicAspectRatioConvertsAbsoluteUnits(t *testing.T) {
-	root := &svgNode{name:"svg", attrs:map[string]string{
-		"width":"2.54cm", "height":"72pt", "viewBox":"0 0 1 1",
-	}}
-	got, ok := svgIntrinsicAspectRatio(root)
-	if !ok { t.Fatal("svgIntrinsicAspectRatio() reported no intrinsic ratio") }
-	if math.Abs(got-(96.0/96.0)) > 1e-9 {
-		t.Fatalf("physical-unit intrinsic ratio = %g, want 1", got)
+	for _, tc := range []struct{ name, width, height string }{
+		{name:"centimeters and points", width:"2.54cm", height:"72pt"},
+		{name:"inches and pixels", width:"1in", height:"96px"},
+		{name:"millimeters and picas", width:"25.4mm", height:"6pc"},
+		{name:"quarter millimeters", width:"101.6Q", height:"96px"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name:"svg", attrs:map[string]string{
+				"width":tc.width, "height":tc.height, "viewBox":"0 0 4 3",
+			}}
+			got, ok := svgIntrinsicAspectRatio(root)
+			if !ok { t.Fatal("svgIntrinsicAspectRatio() reported no intrinsic ratio") }
+			if math.Abs(got-1) > 1e-9 {
+				t.Fatalf("physical-unit intrinsic ratio = %g, want 1", got)
+			}
+		})
 	}
 }
 
