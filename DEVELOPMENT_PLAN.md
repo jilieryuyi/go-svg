@@ -1039,3 +1039,6 @@
 - [ ] 在本地执行原始目标测试及相邻 ConvolveMatrix 回归。
 - [ ] 扩展检查 X/Y 独立 kernelUnitLength、非零 bounds 原点与 preserveAlpha 的组合边界。
 - 状态：实现/测试代码已提交；静态推导与代码路径审查 100%；本地执行 0%；相邻回归 0%；整体 65%。当前环境未执行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+- DEV-438 失败反馈核对补充：用户提供的 `filter_test.go:64324` 失败日志对应 DEV-429 修正前的旧行号/旧测试锚点。当前 `main` 的 `TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes` 已将普通卷积与 preserveAlpha 两处调用的 `targetX` 均设为 1；普通卷积调用的修正由提交 `adf64d3f07f7bae867bb90953ed2e995d5f5705e` 完成。该值使反转后的非零 kernel 系数采样到 x=0.5：none 对 x=0 的有效样本与越界透明样本做 1/2 插值，结果 red=40；若 targetX=0 则采样点落在有效边界之外，none 返回透明黑色。当前远端源码已包含修正；由于未在本地执行 Go 测试，不把该反馈视为已实测通过。
