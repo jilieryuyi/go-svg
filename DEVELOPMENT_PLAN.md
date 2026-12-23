@@ -1188,3 +1188,16 @@
 - [ ] 回归 `TestDrawSVGImageRejectsNaNOpacity`、`TestDrawSVGImageAppliesElementOpacityDuringCompositing` 和 image alpha 合成测试。
 - 状态：逻辑核对 100%；生产修复已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 70%。不宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：先执行正负 Inf 用例与 NaN 拒绝用例，再执行 DEV-447 的半透明合成用例，确保边界钳制和高精度合成兼容。
+
+### DEV-449 修正嵌套 SVG overflow 对照测试的视口外采样位置（2026-12-23）
+
+- 用户反馈：`TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes/meet/hidden` 在 x=2 采样到红色像素，断言预期透明；其余 meet/visible、slice 与 none 组合通过。
+- 根因：原测试嵌套 SVG 视口左边界为 x=2，却直接检查像素列 x=2。像素采样点位于列中心 x=2.5，实际在视口内部，因此不能用于验证视口外部裁剪；这是测试夹具的坐标问题，不应修改生产渲染逻辑来裁掉合法的视口内像素。
+- 修正：调整既有测试夹具，将嵌套视口改为 x=3、width=9，并将 image 及 userSpaceOnUse 对照 clip 的起点从 x=9 改为 x=8。这样 x=2 的像素中心位于视口外，同时 image 内容仍延伸到该位置，visible/hidden 两种行为可形成有效对照；保持现有同一测试函数及文件，不新增测试文件。
+- [x] 核对嵌套视口边界与像素中心采样位置。
+- [x] 调整夹具，使 outsideX=2 真正位于视口外。
+- [x] 同步 objectBoundingBox 与 userSpaceOnUse 对照图形的位置，保留逐像素相等断言。
+- [ ] 本地执行 `TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes`。
+- [ ] 回归 `TestDrawSVGImageVisibleNestedOverflowIntersectsAncestorClip` 及 nested SVG overflow hidden/visible 相关用例。
+- 状态：坐标根因分析 100%；测试夹具修正已提交；本地 Go 测试执行 0%；运行时回归 0%；整体 65%。不宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：执行目标测试，重点确认 meet/visible 在 x=2 仍能观察到溢出，而 meet/hidden 在同一视口外采样点保持透明；若 visible 不再绘制，则重新核对夹具中 image 的 viewBox 映射范围。
