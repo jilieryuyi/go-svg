@@ -17689,6 +17689,18 @@ func TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip(t *testi
   got:=img.RGBAAt(tc.x,tc.y).A!=0
   if got!=tc.want { t.Errorf("visible overflow/instance clip pixel (%d,%d) visible=%v, want %v",tc.x,tc.y,got,tc.want) }
  }
+
+ // Diagnostic control: if the referenced SVG paints without the host
+ // ClipPath, the missing pixels are in the clip/mask intersection path rather
+ // than in yMax slice mapping or visible-overflow rendering.
+ unclippedSource:=strings.Replace(src, ` clip-path="url(#overflowWindow)"`, "", 1)
+ unclipped,unclippedErr:=Render([]byte(unclippedSource),Options{Width:48,Height:24})
+ if unclippedErr!=nil { t.Fatalf("Render(yMax slice visible overflow without host clip) error = %v",unclippedErr) }
+ for _,point:=range [][2]int{{26,1},{26,3}} {
+  if got:=unclipped.RGBAAt(point[0],point[1]).A;got!=255 {
+   t.Errorf("unclipped yMax slice control pixel (%d,%d) alpha=%d, want 255",point[0],point[1],got)
+  }
+ }
 }
 
 
