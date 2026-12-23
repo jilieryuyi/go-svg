@@ -1256,3 +1256,17 @@
 - [ ] 回归 `TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip`、`TestDrawSVGImageFractionalNonZeroViewBoxMeetSliceClipEdges`、`TestDrawSVGImageFractionalClipIntersectionWithNestedViewport`。
 - 状态：根因及坐标核对 100%；测试修正已提交；本地 Go 测试 0%；相邻回归 0%；整体约 65%。未宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：运行目标测试及相邻回归；如分数边缘不满足部分覆盖条件，再检查 clip rasterizer 的采样规则及矩阵合成。
+
+
+### DEV-461 修正嵌套 SVG objectBoundingBox clip 的内部采样点（2026-12-23）
+
+- 失败用例：`TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport`。原内部样本 `[5,3]`、`[10,7]` Alpha 均为 191（0xbf），测试却要求完全不透明。
+- 根因：嵌套 SVG viewport 为 x=[2,14)、y=[1,10)，viewBox 为 4×3 且 preserveAspectRatio=none；image 的 objectBoundingBox clip（x/y 从 0.25 开始、宽高各 0.5）映射到设备坐标约 x=[5,11)、y=[3.25,7.75)。原样本 [5,3] 与 [10,7] 正好处于 clip 的分数上下边缘像素行，75% 覆盖产生 Alpha 191 是正确的抗锯齿结果。
+- 修正：仅在既有 `image_element_test.go` 中将要求不透明的内部样本改为 `[6,4]`、`[7,5]`、`[10,6]`，均位于 objectBoundingBox clip 内部；原有四个完全外部样本、外层百分比兄弟元素和 viewport 状态恢复断言保持不变。未改生产代码、未新增测试文件。
+- [x] 核对嵌套 SVG viewport 与 viewBox 的映射比例。
+- [x] 将 objectBoundingBox clip 映射到设备坐标并定位分数边缘。
+- [x] 将不透明断言采样点移至裁剪区域内部。
+- [ ] 本地执行 `TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport`。
+- [ ] 回归 `TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes`、`TestDrawSVGImageNestedObjectClipIntersectsAncestorClipAcrossViewportModes`、`TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes`。
+- 状态：几何及 Alpha 语义分析 100%；测试采样修正已提交；本地 Go 测试 0%；相邻回归 0%；整体约 65%。未宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：运行目标与相邻回归；如果真正位于 clip 内部的样本仍出现部分 Alpha，再检查 objectBoundingBox bbox 获取、嵌套 viewport matrix 和 clip mask 合成。
