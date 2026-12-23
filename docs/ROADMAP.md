@@ -1,3 +1,11 @@
+## L2560 — Keep Pattern tile tests compatible with explicit context-style parameter (2026-12-23)
+
+- Investigated the build failure reported while running `TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot`: existing direct test calls to `contextualTile` supplied only bounds and transform, while the updated helper contract includes an explicit context-style argument.
+- Updated all 42 direct `contextualTile(..., identity())` calls in `background_test.go` to pass `nil` for the intentionally absent context style. This preserves the tests' original non-contextual setup and is compatible with the current variadic helper signature as well.
+- No production code or new test files changed.
+- **Next:** run `go test -run '^TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot$' -count=1 -timeout=60s -v .`.
+- **Status:** compile-call-site alignment committed; local verification pending. CI ignored.
+
 ## L2559 — Marker `clip:auto` must not override `overflow:visible` (2026-12-23)
 
 - Investigated `TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips`. All four Pattern unit combinations failed for both context-fill and context-stroke because Marker compositing treated `clip:auto` as an unconditional viewport clip, bypassing the explicit `overflow="visible"` setting.
