@@ -10631,8 +10631,8 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return expanded, nil
 	}
 	if n.name == "image" {
-		x := svgViewportCoordinate(svgGeometryProperty(n, "x"), 0, viewportWidth, svgViewportOriginX(budget), shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
-		y := svgViewportCoordinate(svgGeometryProperty(n, "y"), 0, viewportHeight, svgViewportOriginY(budget), shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
+		x := svgViewportCoordinate(svgGeometryProperty(n, "x", shapeStyle.customPropertyFallback), 0, viewportWidth, svgViewportOriginX(budget), shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
+		y := svgViewportCoordinate(svgGeometryProperty(n, "y", shapeStyle.customPropertyFallback), 0, viewportHeight, svgViewportOriginY(budget), shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
 		intrinsicWidth, intrinsicHeight := 0.0, 0.0
 		hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio := false, false, false
 		href, hasHref := n.attrs["href"]
@@ -10640,33 +10640,33 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			href = n.attrs["xlink:href"]
 		}
 		href = strings.TrimSpace(href)
-		if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) ||
-			svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) ||
-			svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) {
+		if svgImageDimensionIsAuto(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback)) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback)) ||
+			svgDimensionIsNegative(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) ||
+			svgDimensionIsNegative(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) {
 			if href != "" {
 				imageBudget := budget
 				if imageBudget == nil { imageBudget = &temporarySurfaceBudget{} }
-				explicitWidth := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
-				explicitHeight := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
-				if svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) { explicitWidth = 0 }
-				if svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) { explicitHeight = 0 }
+				explicitWidth := svgViewportLength(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), 0, viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
+				explicitHeight := svgViewportLength(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), 0, viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
+				if svgDimensionIsNegative(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) { explicitWidth = 0 }
+				if svgDimensionIsNegative(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) { explicitHeight = 0 }
 				source, release, decodeErr := decodeEmbeddedSVGImage(href, imageBudget, explicitWidth, explicitHeight)
 				if decodeErr != nil { return floatBounds{}, decodeErr }
 				intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio = svgImageIntrinsicSizing(source)
 				release()
 			}
 		}
-		w, h, sizeErr := svgImageConcreteSize(svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"), viewportWidth, viewportHeight,
+		w, h, sizeErr := svgImageConcreteSize(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), viewportWidth, viewportHeight,
 			shapeStyle.fontSize, rootFontSize, intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio,shapeStyle.xHeight)
 		if sizeErr != nil {
-			if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) ||
-				svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) ||
-				svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) {
+			if svgImageDimensionIsAuto(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback)) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback)) ||
+				svgDimensionIsNegative(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) ||
+				svgDimensionIsNegative(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) {
 				if href == "" { return floatBounds{}, nil }
 			}
 			return floatBounds{}, sizeErr
 		}
-		w, h = svgImageConstrainConcreteSize(n, svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"),
+		w, h = svgImageConstrainConcreteSize(n, svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback),
 			w, h, viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, hasIntrinsicRatio,shapeStyle.xHeight)
 		var bounds floatBounds
 		if w > 0 && h > 0 {
@@ -10676,10 +10676,10 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return paintBounds(bounds)
 	}
 	if n.name == "rect" || n.name == "foreignObject" {
-		x := svgViewportCoordinate(svgGeometryProperty(n, "x"), 0, viewportWidth, svgViewportOriginX(budget), shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
-		y := svgViewportCoordinate(svgGeometryProperty(n, "y"), 0, viewportHeight, svgViewportOriginY(budget), shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
-		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
-		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		x := svgViewportCoordinate(svgGeometryProperty(n, "x", shapeStyle.customPropertyFallback), 0, viewportWidth, svgViewportOriginX(budget), shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		y := svgViewportCoordinate(svgGeometryProperty(n, "y", shapeStyle.customPropertyFallback), 0, viewportHeight, svgViewportOriginY(budget), shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		w := svgViewportLength(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), 0, viewportWidth, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		h := svgViewportLength(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), 0, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
 		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
 		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
 		// Negative width/height compute to auto; on rect auto has a used
@@ -10694,14 +10694,14 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return paintBounds(bounds)
 	}
 	if n.name == "circle" || n.name == "ellipse" {
-		cx := svgViewportCoordinate(svgGeometryProperty(n, "cx"), 0, viewportWidth, svgViewportOriginX(budget), shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
-		cy := svgViewportCoordinate(svgGeometryProperty(n, "cy"), 0, viewportHeight, svgViewportOriginY(budget), shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		cx := svgViewportCoordinate(svgGeometryProperty(n, "cx", shapeStyle.customPropertyFallback), 0, viewportWidth, svgViewportOriginX(budget), shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		cy := svgViewportCoordinate(svgGeometryProperty(n, "cy", shapeStyle.customPropertyFallback), 0, viewportHeight, svgViewportOriginY(budget), shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
 		rx, ry := 0.0, 0.0
 		if n.name == "circle" {
-			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+			r := svgCircleRadius(svgGeometryProperty(n, "r", shapeStyle.customPropertyFallback), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
 			rx, ry = r, r
 		} else {
-			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, n.svgVersion, shapeStyle.xHeight)
+			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx", shapeStyle.customPropertyFallback), svgGeometryProperty(n, "ry", shapeStyle.customPropertyFallback), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, n.svgVersion, shapeStyle.xHeight)
 		}
 		var bounds floatBounds
 		if rx > 0 && ry > 0 {
@@ -11193,8 +11193,8 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 		}
 		x := svgViewportCoordinate(svgGeometryProperty(n, "x"), 0, viewportWidth, svgViewportOriginX(budget), computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		y := svgViewportCoordinate(svgGeometryProperty(n, "y"), 0, viewportHeight, svgViewportOriginY(budget), computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
-		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
-		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		w := svgViewportLength(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), 0, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		h := svgViewportLength(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), 0, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		// For rect, negative width/height compute to auto and use zero.
@@ -11216,7 +11216,7 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 			rx, ry = r, r
 		} else {
-			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, n.svgVersion, computedStyle.xHeight)
+			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx", shapeStyle.customPropertyFallback), svgGeometryProperty(n, "ry", shapeStyle.customPropertyFallback), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, n.svgVersion, computedStyle.xHeight)
 		}
 		if rx > 0 && ry > 0 {
 			b.addPoint(cx-rx, cy-ry)
@@ -13063,7 +13063,11 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 // svgGeometryProperty resolves SVG geometry properties through the CSS
 // cascade and substitutes custom properties at computed-value time, so
 // measurement and painting use the same winning, computed declaration.
-func svgGeometryProperty(n *svgNode, key string) string {
+func svgGeometryProperty(n *svgNode, key string, inherited ...[]cssCustomPropertyScope) string {
+	var fallbacks []cssCustomPropertyScope
+	if len(inherited) > 0 {
+		fallbacks = inherited[0]
+	}
 	if n == nil { return "" }
 	geometryProperty := false
 	switch key {
@@ -13096,15 +13100,15 @@ func svgGeometryProperty(n *svgNode, key string) string {
 	// keywords still have their ordinary computed-value meanings.
 	switch strings.ToLower(value) {
 	case "inherit":
-		return svgGeometryProperty(n.parent, key)
+		return svgGeometryProperty(n.parent, key, fallbacks)
 	case "initial", "unset", "revert", "revert-layer":
 		// The SVG geometry property's initial value is represented by an
 		// absent geometry value in this renderer (zero/auto is selected by
 		// the property-specific length consumer).
 		return ""
 	}
-	resolved, err := resolveCSSVariables(n, value)
-	if err != nil {
+	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
+	if !valid {
 		// Invalid-at-computed-value geometry declarations use the property's
 		// initial value rather than falling back to a lower-priority attribute.
 		return ""
@@ -13714,8 +13718,8 @@ func conditionalProcessingAppliesToDirectRendering(n *svgNode) bool {
   if viewportWidth == 0 || viewportHeight == 0 { return foreignLayoutClip{}, nil }
   x := svgViewportCoordinate(svgGeometryProperty(n, "x"), 0, viewportWidth, originX, fontSize, rootFontSize, xHeight...)
   y := svgViewportCoordinate(svgGeometryProperty(n, "y"), 0, viewportHeight, originY, fontSize, rootFontSize, xHeight...)
-  width := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, fontSize, rootFontSize, xHeight...)
-  height := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize, xHeight...)
+  width := svgViewportLength(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), 0, viewportWidth, fontSize, rootFontSize, xHeight...)
+  height := svgViewportLength(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), 0, viewportHeight, fontSize, rootFontSize, xHeight...)
   width = svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize, xHeight...)
   height = svgConstrainGeometrySize(n, "height", height, viewportHeight, fontSize, rootFontSize, xHeight...)
   // Negative SVG geometry dimensions compute to auto. For foreignObject,
@@ -14029,10 +14033,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		rootFontSize := rootComputedFontSizeWithBudget(n, budget)
-		x := svgViewportCoordinate(svgGeometryProperty(n, "x"), 0, viewportWidth, budget.viewportOriginX, s.fontSize, rootFontSize,s.xHeight)
-		y := svgViewportCoordinate(svgGeometryProperty(n, "y"), 0, viewportHeight, budget.viewportOriginY, s.fontSize, rootFontSize,s.xHeight)
-		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, s.fontSize, rootFontSize,s.xHeight)
-		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
+		x := svgViewportCoordinate(svgGeometryProperty(n, "x", s.customPropertyFallback), 0, viewportWidth, budget.viewportOriginX, s.fontSize, rootFontSize,s.xHeight)
+		y := svgViewportCoordinate(svgGeometryProperty(n, "y", s.customPropertyFallback), 0, viewportHeight, budget.viewportOriginY, s.fontSize, rootFontSize,s.xHeight)
+		w := svgViewportLength(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), 0, viewportWidth, s.fontSize, rootFontSize,s.xHeight)
+		h := svgViewportLength(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), 0, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, s.fontSize, rootFontSize)
 		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, s.fontSize, rootFontSize)
 		// Negative width/height compute to auto; for rect the used value
@@ -14061,14 +14065,14 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		rootFontSize := rootComputedFontSizeWithBudget(n, budget)
-		cx := svgViewportCoordinate(svgGeometryProperty(n, "cx"), 0, viewportWidth, budget.viewportOriginX, s.fontSize, rootFontSize,s.xHeight)
-		cy := svgViewportCoordinate(svgGeometryProperty(n, "cy"), 0, viewportHeight, budget.viewportOriginY, s.fontSize, rootFontSize,s.xHeight)
+		cx := svgViewportCoordinate(svgGeometryProperty(n, "cx", s.customPropertyFallback), 0, viewportWidth, budget.viewportOriginX, s.fontSize, rootFontSize,s.xHeight)
+		cy := svgViewportCoordinate(svgGeometryProperty(n, "cy", s.customPropertyFallback), 0, viewportHeight, budget.viewportOriginY, s.fontSize, rootFontSize,s.xHeight)
 		rx, ry := 0.0, 0.0
 		if n.name == "circle" {
-			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
+			r := svgCircleRadius(svgGeometryProperty(n, "r", s.customPropertyFallback), viewportWidth, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 			rx, ry = r, r
 		} else {
-			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, s.fontSize, rootFontSize, n.svgVersion, s.xHeight)
+			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx", shapeStyle.customPropertyFallback), svgGeometryProperty(n, "ry", shapeStyle.customPropertyFallback), viewportWidth, viewportHeight, s.fontSize, rootFontSize, n.svgVersion, s.xHeight)
 		}
 		// A circle/ellipse with a zero used radius is disabled by SVG and
 		// must not emit marker artwork at its degenerate centerline.
