@@ -1,3 +1,14 @@
+## L2568 — Decode hexadecimal escape terminators in CSS namespace prefixes (2026-12-23)
+
+- **Failure reported:** `TestCSSNamespacePrefixHexEscapesAndMalformedEscapes` could not resolve `s\\76 g|r\\65 ct`.
+- **Root cause:** namespace-selector scanning found the prefix by walking backward over CSS name bytes, but did not include the optional whitespace consumed by a hexadecimal CSS escape. It therefore treated only the trailing `g` as the prefix rather than the complete escaped identifier `s\\76 g`.
+- **Correction on main:** commits `daeffd130fcc9653c97fa7c1de7fc57c8727a6bc` and `643ec6cc6704b67f424bee7f95dea6d2ca052da6` update the backward prefix scan to recognize a whitespace terminator (including CRLF) when it is exactly consumed by a preceding 1–6 digit hex escape. The scan then decodes the complete prefix using the existing identifier decoder.
+- **Malformed-input behavior:** invalid escapes and unresolved prefixes continue to fail selector resolution; no fallback namespace is introduced.
+- **Test organization:** retained the regression in `color_test.go`; no new test file.
+- **Status:** source correction committed; runtime verification pending. No test pass claimed.
+- **Next:** run `go test -run '^TestCSSNamespacePrefixHexEscapesAndMalformedEscapes$' -count=1 -timeout=60s -v .`, then adjacent namespace escape, prefix scoping, and malformed-prelude tests.
+- **Plan progress:** implementation 100%; focused execution 0%; acceptance 0%. CI ignored.
+
 ## L2567 — Make cross-stylesheet layer-order regression identity-agnostic (2026-12-23)
 
 - **Failure reported:** `TestCSSLayerOrderContinuesAcrossStyleElements` observed layer keys such as `4:base`, `5:theme`, and `7:overlay`; their assigned order values were already `0`, `1`, and `2`.
