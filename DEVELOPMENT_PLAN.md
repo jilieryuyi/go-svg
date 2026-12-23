@@ -1990,3 +1990,16 @@
 - 状态：生产修复已提交 main；本环境不能执行 Go 测试，运行验证 0%，不宣称通过。CI 结果忽略。
 - 提交：`69ec145087279563a366edd9b656bcf6fe9a188b`。
 - 后续：验证同一元素同时具有 filter、clipPath、mask 时的事务顺序；继续排查 SVG 资源效果之间的组合与短路路径。
+
+### DEV-524：nested SVG wrong-type paint reference fallback（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGInvalidPaintReferencesDoNotPoisonSibling`。外层文档中存在 ID 指向普通 `rect` 的资源引用；嵌套 SVG 使用 `url(#not-a-gradient) #0000ff` 时，预期回退为不透明蓝色，实际像素透明。
+- 修正：在每个 SVG 节点建立计算样式后，以最终文档 ID 表为准校验 fill/stroke 引用目标类型。只有 `linearGradient`、`radialGradient`、`pattern` 是有效绘画服务器；若最终胜出的 ID 指向其他元素，则清除服务器引用、保留已计算的 SVG2 fallback paint，避免错误的 viewport-scoped paint map 命中被重复 ID 遮蔽的旧服务器。
+- 回归：复用现有 `engine_viewport_test.go` 中的嵌套 foreignObject 集成测试，覆盖 missing reference 无 fallback、wrong-type reference 有蓝色 fallback、后续有效外层 gradient 仍为绿色，以及 foreignObject 外部不泄漏。
+- [x] 以最终 ID map 作为资源类型判定来源。
+- [x] 对 fill 与 stroke 统一应用 wrong-type 引用降级。
+- [ ] 执行目标测试及 paint fallback / duplicate ID / nested SVG 相邻回归。
+- 状态：生产修复已提交 main；本环境无法运行 Go 测试，运行验证待本地执行，不宣称通过。CI 结果忽略。
+- 提交：`688dc7c27f0e730528cf0fbb95a484b12f96c971`。
+- 后续：核查嵌套 SVG 的渐变/Pattern viewport map 与最终 ID shadowing 的一致性，并继续覆盖错误资源引用的 fallback、无 fallback 和后续兄弟资源隔离。
+
