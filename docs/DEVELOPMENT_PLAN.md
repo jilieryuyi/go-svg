@@ -4318,3 +4318,14 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestCSSAttributeSelectorEscapes$' -count=1 -timeout=60s -v .`。
 - **完成度：** 失败记录 100%；静态路径检查 50%；诊断日志 100%；根因定位 15%；生产修复 0%；整体 25%。
 - **CI：** 完全忽略。
+
+
+### DEV-361：CSS 属性选择器 flag 与无值属性解析回归
+
+- **状态：** 诊断阶段；未修改生产代码。
+- **失败用例：** `TestCSSAttributeSelectorFlagParsing` 中 `[data-x=Value S]`（合法的 ASCII 不区分大小写 flag）与 `[data-x]`（无值属性选择器）返回 `ok=false`；同一测试中的引号值 + `i` 用例及非法 flag 用例未报告失败。
+- **初步判断：** 两个失败路径都依赖属性名解码，但前者还经过 unquoted value/flag 分支，后者走 no-operator 分支。不能仅凭当前输出确定共同根因，需比较 namespace-name decode、identifier token 边界、unquoted fields 和预算变化。
+- **诊断修改：** 在现有 `color_test.go` 的 flag 测试中增加仅在 verbose 且合法用例失败时输出的阶段日志；不改变断言、不新增文件。
+- **验收命令：** `go test -run '^TestCSSAttributeSelectorFlagParsing$' -count=1 -timeout=60s -v .`。
+- **完成度：** 失败归类 100%；路径审查 60%；诊断日志 100%；根因定位 20%；生产修复 0%；整体 30%。
+- **CI：** 完全忽略。
