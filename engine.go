@@ -6509,6 +6509,26 @@ func splitCSSLayerNameListWithinBudget(raw string, budget *int) ([]string, bool)
 
 var cssGeometryLengthToken = regexp.MustCompile("^([+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:e[+-]?[0-9]+)?)([a-z%]*)$")
 
+// validSVGGeometryComputedLengthValue applies non-negative range
+// constraints after cascade selection and custom-property substitution.
+// Declaration parsing must not discard a negative CSS candidate, because
+// doing so would incorrectly expose a lower-priority XML presentation hint.
+func validSVGGeometryComputedLengthValue(key, raw string) bool {
+	if key != "r" && key != "rx" && key != "ry" && key != "width" && key != "height" {
+		return true
+	}
+	value := strings.ToLower(strings.TrimSpace(raw))
+	if strings.HasPrefix(value, "var(") || strings.HasPrefix(value, "calc(") ||
+		strings.HasPrefix(value, "min(") || strings.HasPrefix(value, "max(") ||
+		strings.HasPrefix(value, "clamp(") {
+		return true
+	}
+	match := cssGeometryLengthToken.FindStringSubmatch(value)
+	if len(match) != 3 { return false }
+	numberValue, err := strconv.ParseFloat(match[1], 64)
+	return err == nil && finiteMatrixValue(numberValue) && numberValue >= 0
+}
+
 func isSVGGeometryLengthProperty(key string) bool {
 	switch key {
 	case "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height":
@@ -6562,17 +6582,12 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 			return false
 		}
 	}
-	// A literal negative radius is invalid before cascade resolution for
-	// both CSS declarations and XML presentation attributes. Discarding it
-	// here lets a lower-priority valid declaration participate normally.
-	// Values expressed through var()/calc()/min()/max()/clamp() are deferred
-	// above: if substitution or math computes negative, that is an
-	// invalid-at-computed-value result and the property uses its initial value
-	// without falling back to a presentation attribute.
-	if key == "r" || key == "rx" || key == "ry" {
-		return numberValue >= 0
-	}
-	if presentationAttribute && (key == "width" || key == "height") {
+	// Negative XML presentation attributes are invalid presentation hints.
+	// CSS declarations must remain in the cascade even when their eventual
+	// computed geometry value is negative: the winning declaration computes
+	// to the property's initial value rather than exposing a lower-priority
+	// presentation attribute.
+	if presentationAttribute && (key == "r" || key == "rx" || key == "ry" || key == "width" || key == "height") {
 		return numberValue >= 0
 	}
 	return true
@@ -13406,7 +13421,11 @@ func svgGeometryProperty(n *svgNode, key string, inherited ...[]cssCustomPropert
 		// initial value rather than falling back to a lower-priority attribute.
 		return ""
 	}
-	return strings.TrimSpace(resolved)
+	resolved = strings.TrimSpace(resolved)
+	if !validSVGGeometryComputedLengthValue(key, resolved) {
+		return ""
+	}
+	return resolved
 }
 
 
