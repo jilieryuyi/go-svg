@@ -7406,6 +7406,7 @@ func styleProperty(n *svgNode,key string)(string,bool){
  // Pattern and gradient CSS transforms use host-specific XML attribute
  // spellings, but stylesheet declarations still participate in the cascade.
  if !svg11PropertyAppliesTo(n, key) &&
+	!(isSVGGeometryLengthProperty(key) && svgGeometryCSSPropertyApplies(n, key)) &&
 	!(key == "clip-rule" && isSVGElementNode(n)) &&
 	!(key == "transform" && isSVGElementNode(n)) &&
 	!(n != nil && (n.foreignNamespace || n.namespaceURI != "" && n.namespaceURI != svgNamespaceURI)) {
