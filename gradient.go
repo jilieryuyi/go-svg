@@ -471,22 +471,36 @@ func normalizeCSSVarFunctionIdentifiers(raw string) string {
 
 func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPropertyScope, value string, depth int) (string, bool) {
 	if depth > 32 { return "", false }
-	value = normalizeCSSVarFunctionIdentifiers(value)
+	// CSS comments are removed before component-value tokenization. This
+	// prevents comment contents (including parentheses, commas, and var()
+	// spellings) from changing the function boundary or fallback separator.
+	value = normalizeCSSVarFunctionIdentifiers(stripCSSComments(value))
 	for {
-		lower := strings.ToLower(value)
-		i := strings.Index(lower, "var(")
-		if i < 0 { return value, true }
-		open := i+3
-		level, close := 1, -1
-		for j:=open+1; j<len(value); j++ {
-			if value[j]=='(' { level++ } else if value[j]==')' { level--; if level==0 { close=j; break } }
+		start, open := -1, -1
+		var quote byte
+		for j := 0; j < len(value); {
+			ch := value[j]
+			if quote != 0 {
+				if ch == '\\\\' && j+1 < len(value) { j += 2; continue }
+				if ch == quote { quote = 0 }
+				j++
+				continue
+			}
+			if ch == '\\\\' { j += 2; continue }
+			if ch == '\\'' || ch == '"' { quote = ch; j++; continue }
+			if candidate, ok := cssVarFunctionTokenAt(value, j); ok {
+				start, open = j, candidate
+				break
+			}
+			j++
 		}
-		if close < 0 { return "", false }
-		inside := strings.TrimSpace(value[open+1:close])
-		comma, nested := -1, 0
-		for j,ch := range inside { if ch=='(' { nested++ } else if ch==')' { nested-- } else if ch==',' && nested==0 { comma=j; break } }
-		name, fallback := strings.TrimSpace(inside), ""
-		if comma >= 0 { name, fallback = strings.TrimSpace(inside[:comma]), strings.TrimSpace(inside[comma+1:]) }
+		if start < 0 { return value, true }
+		close, ok := cssVarFunctionEnd(value, open)
+		if !ok { return "", false }
+		name, fallback, hasFallback, valid := cssVarArguments(value[open+1:close])
+		if !valid { return "", false }
+		if !hasFallback { fallback = "" }
+		i := start
 		if !strings.HasPrefix(name, "--") || len(name)<3 { return "", false }
 		var custom string
 		found := false
