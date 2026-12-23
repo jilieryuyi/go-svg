@@ -3272,3 +3272,10 @@ CI is fully ignored and is not a validation gate.
 - 测试绕过像素栅格阶段，直接检查 Use 宿主的 computed `currentColor`、外部模板 fallback 收集结果、实例 shadow Gradient ID 是否存在，以及派生 Gradient 首个 stop 的最终颜色。
 - 覆盖 `currentColor` 与 `var(--instance-paint, currentColor)` 两条路径。若此测试失败，可将故障定位到样式计算/模板继承/shadow map；若通过而原像素用例仍失败，则问题更可能在 renderNode 最终 paint 引用或 map 传递。
 - 本环境没有可用的仓库 checkout，无法执行 Go 测试；该测试提交尚未验证编译或运行。未修改生产代码，避免在没有运行时证据时再次猜测性修改。
+
+
+### DEV-273 补充：诊断测试结构修正与断言加强
+
+- 状态：**测试源已修正；运行验证待执行**。
+- 修正上轮诊断测试插入位置导致的父测试闭合符错位，确保诊断函数位于独立顶层作用域；补齐排序辅助函数，并增加对 Gradient stop 精确 RGBA（渲染采样使用的数据）的断言。
+- 当前仍未修改生产代码。下一步必须执行 `go test ./... -run '^(TestUseInstanceGradientTemplateStopsResolveInHostStyle|TestUseInstancesRecomputeGradientTemplateStopsPerHost|TestNestedUseInstancesRecomputeGradientStopsAtNearestHost)$' -count=1 -v`，依据诊断结果定位实际失败层。当前会话无法取得可执行 checkout，故不得宣称测试通过。
