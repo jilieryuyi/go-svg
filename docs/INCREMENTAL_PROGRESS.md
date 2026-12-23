@@ -1,3 +1,12 @@
+## L2566 — CSS layer comment-prelude fixture correction (2026-12-23)
+
+- Failure was caused by invalid test declarations `x: 17` and `x: 27`: nonzero unitless CSS geometry lengths are rejected before cascade. This was not evidence of a parser defect.
+- Corrected the existing `TestCSSLayerNameSegmentsAndCommentedPreludes` fixture in `engine_viewport_test.go` to use `17px` / `27px` and expect `27px`.
+- Source/test commit: `394f337563f764bbcc2747e613b6c87fbb26ff20`.
+- Kept the test in its existing module file; no new test file and no weakening of CSS validation.
+- **Next command:** `go test -run '^TestCSSLayerNameSegmentsAndCommentedPreludes$' -count=1 -timeout=60s -v .`.
+- **Status:** fixture corrected; runtime verification pending. No pass claimed. CI ignored.
+
 ## L2565 — Deep CSS layer path budget separation (2026-12-23)
 
 - Reproduced by inspection: each of 1,024 dotted segments registers an ancestor identity; charging every full accumulated path to the 10,000-byte stylesheet token budget rejects the stylesheet before its rule is emitted.
