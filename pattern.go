@@ -887,6 +887,21 @@ func (s *svgStyle) contextStrokeBoundsMatrix() matrix {
 }
 
 func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextStyles ...*svgStyle) *image.RGBA {
+	// A completed failed build leaves its error tagged with the generation
+	// produced by that failure so the paint-sampling boundary can propagate
+	// it. Once the failure generation has been observed by the caller, that
+	// error is historical: a later top-level build must not mistake it for a
+	// new nested failure. Do not clear it while another Pattern is building,
+	// because an enclosing tile still needs to observe nested failures.
+	if p != nil && p.budget != nil {
+		cache := p.budget.patternContexts
+		if (cache == nil || len(cache.buildingDefinitions) == 0) &&
+			p.budget.patternContextFailureErr != nil &&
+			p.budget.patternContextFailureErrGeneration <= p.budget.patternContextFailureGeneration {
+			p.budget.patternContextFailureErr = nil
+			p.budget.patternContextFailureErrGeneration = 0
+		}
+	}
 	// Keep the two-argument internal/test call form compatible. Rendering
 	// paths that carry context paint pass the captured style explicitly.
 	var contextStyle *svgStyle
