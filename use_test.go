@@ -3499,12 +3499,13 @@ func TestUseInstancesRecomputeGradientTemplateStopsPerHost(t *testing.T) {
 			</svg>`)
 			img, err := Render(src, Options{Width:16, Height:8})
 			if err != nil { t.Fatalf("Render(Use-scoped Gradient): %v", err) }
-			for _, sample := range []struct{name string; x int; want color.NRGBA}{
-				{name:"first instance", x:4, want:tc.firstWant},
-				{name:"second instance", x:12, want:tc.secondWant},
-			} {
-				got := color.NRGBAModel.Convert(img.At(sample.x,4)).(color.NRGBA)
-				if got != sample.want { t.Errorf("%s pixel = %#v, want %#v", sample.name, got, sample.want) }
+			firstPixel := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+			if firstPixel != tc.firstWant {
+				t.Errorf("first instance pixel = %#v, want %#v", firstPixel, tc.firstWant)
+			}
+			secondPixel := color.NRGBAModel.Convert(img.At(12, 4)).(color.NRGBA)
+			if secondPixel != tc.secondWant {
+				t.Errorf("second instance pixel = %#v, want %#v", secondPixel, tc.secondWant)
 			}
 		})
 	}
