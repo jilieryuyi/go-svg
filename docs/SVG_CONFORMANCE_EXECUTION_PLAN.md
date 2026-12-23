@@ -2446,3 +2446,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Re-run this one test, then adjacent BackgroundAlpha / BackgroundImage tests.
 - Commit: `3d6d5a7c2fa0884a8756126e279d775cd0156cda`.
 - Status: diagnostics authored 100%; runtime diagnosis 0%; production fix pending; protocol coverage unchanged. CI ignored.
+
+
+## DEV-329 — Unavailable nearest scope blocks snapshot mutation (2026-12-23)
+
+- [x] Trace the failing assertion to `pushBackgroundSnapshot` continuing after resolving an unavailable nearest `enable-background: new` owner.
+- [x] Return a no-op restore before lazy canvas allocation when that nearest owner is unavailable; preserve the active accumulate frame and ancestor boundary.
+- [x] Commit implementation on `main`: `c5a3bcb1e33cc1006e8081b091d9b9244c3c94b7`.
+- [ ] User runs: `go test . -run '^TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope$' -count=1 -timeout=60s -v` and returns complete output.
+- [ ] If it passes, run one adjacent unavailable-scope snapshot regression; if it fails, diagnose the new exact assertion before further edits.
+- Status: implementation 100%; focused validation pending; conformance acceptance pending; protocol coverage unchanged. CI ignored.
