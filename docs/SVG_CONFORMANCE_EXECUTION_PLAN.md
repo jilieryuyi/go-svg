@@ -2456,3 +2456,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] User runs: `go test . -run '^TestBackgroundSnapshotDoesNotFallBackPastUnavailableMiddleScope$' -count=1 -timeout=60s -v` and returns complete output.
 - [ ] If it passes, run one adjacent unavailable-scope snapshot regression; if it fails, diagnose the new exact assertion before further edits.
 - Status: implementation 100%; focused validation pending; conformance acceptance pending; protocol coverage unchanged. CI ignored.
+
+
+## DEV-330 — Bilinear image transparent invalid-sample contract (2026-12-23)
+
+- [x] Identify mismatch: empty/NaN paths returned concrete `color.RGBA64` while transparent sentinel contract expects `color.RGBA`.
+- [x] Normalize `bilinearImageColor` invalid-sample return to `color.RGBA{}` without changing interpolation behavior.
+- [x] Commit on `main`: `c2bdd1bc5837d114e4262285af848a0f869f0bc9`.
+- [ ] User runs: `go test . -run '^TestBilinearImageColorHandlesEmptyBoundsAndNaN$' -count=1 -timeout=60s -v` and returns complete output.
+- [ ] On pass, validate adjacent bilinear interpolation regression; on failure, investigate the new assertion before changing expected values.
+- Status: implementation 100%; focused runtime validation pending; protocol coverage unchanged. CI ignored.
