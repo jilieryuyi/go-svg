@@ -6455,3 +6455,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Add an href-derived-vs-expanded Pattern rendering oracle to the same `use_test.go`. This will distinguish template inheritance from contextual sampling. Keep the current pixel expectations; do not weaken them.
 - **No production change made:** source inspection alone is insufficient to safely choose between Pattern template resolution, nested context paint CTM, Pattern transform order, and Filter/Mask/ClipPath region evaluation. Avoid speculative matrix changes.
 - **Status:** triage/source trace recorded; three reported regression groups remain open and unverified. No local Go test/vet run is claimed. GitHub Actions/CI results are ignored per project instruction.
+
+
+## L2565 — Trace context-paint sampling and nested SVG effect coordinate frames (2026-12-23)
+
+- Followed `contextualSVGPaint.colorAt` in `paint.go`: userSpaceOnUse Pattern/Gradient sampling selects `userSpaceTransform`; objectBoundingBox sampling selects the saved frame transform and bounds. `svgPattern.sampleWithBounds` then applies the target matrix, object-box conversion (when applicable), and `patternTransform` before inverse sampling.
+- Followed nested `<use>` in `engine.go`: `contextUserTransform` composes Use placement, referenced-root transform, and promoted SVG/Symbol viewport mapping; nested context paint advances that user-space CTM while preserving the originating paint-server bounds/transform. This narrows the Pattern phase regression to the effective context coordinate basis or composition order, but static inspection cannot determine which matrix factor is wrong.
+- Followed the userSpaceOnUse Mask path: target transform and nested SVG viewport mapping are composed into `targetUserMatrix`; supplemental Use placement is then applied to Mask region/content. Filter and ClipPath need a corresponding direct-vs-use comparison before deciding whether the effect mismatch shares the same defect.
+- `resolvePatternDefinition` copies the allowed template attributes and base drawable children. Therefore the href-derived blue-gap symptom is not explained by simply failing to inherit child content; inspect resolved units and actual contextual tile sampling at runtime.
+- Tried to obtain a local checkout for focused tests, but DNS/network access to github.com is unavailable. No local Go tests or vet were run; CI is ignored.
+- No production change made because no first-divergent intermediate value has been observed. Do not weaken assertions or alter common matrix composition speculatively. Continue with targeted diagnostics in `use_test.go` and fix the first proven divergence.
+- **Status:** additional source trace complete; Pattern phase, href-derived gap, and transformed nested-effect parity remain open; no fix/pass claimed.
