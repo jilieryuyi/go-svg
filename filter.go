@@ -7563,8 +7563,9 @@ func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]flo
 				}
 			}
 			if op != "arithmetic" {
+				linear[3] = math.Max(0, math.Min(1, linear[3]))
 				for channel := 0; channel < 3; channel++ {
-					linear[channel] = math.Max(0, math.Min(linear[channel], linear[3]))
+					linear[channel] = math.Max(0, math.Min(1, math.Min(linear[channel], linear[3])))
 				}
 			}
 			encoded := fromLinear(linear)
