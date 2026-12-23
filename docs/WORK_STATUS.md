@@ -2640,3 +2640,10 @@ Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typ
 - 待验证透明 marker 子内容、opacity、clip/overflow、不同坐标及变换边界。CI 忽略。
 
 - 实现边界补充：基线恢复已放在 clip 分支判定之后，对所有无显式 clip 的 Marker 合成分支生效（含默认 overflow:auto/visible）；显式 clip 分支暂未纳入该处理，继续列为边界待验证。
+
+
+## DEV-388 — Background sibling negative Rect failure
+
+- 将 `engine.go` 中负宽/负高 Rect 的静默跳过改为返回 `negative rectangle dimensions`，使 Background capture 能识别后续 sibling 失败并执行事务回滚；零宽/零高仍不绘制。
+- 提交：`3632d84068ce405ad18c512cd9861d5b16619838`。测试沿用 `background_test.go`，没有新增测试文件。
+- 尚未执行 Go 测试，待验证已完成 sibling 的可见绘制、Background surface 和 generation 在后续失败时均保留。CI 忽略。
