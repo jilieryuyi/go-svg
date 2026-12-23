@@ -1,3 +1,10 @@
+## L2556 — Align non-finite arc geometry test input with its contract (2026-12-23)
+
+- Investigated `TestArcToPointsRejectsNonFiniteGeometry`: its previous inputs (`1e308` finite radii and finite coordinates) describe finite geometry. The arc is valid but its requested `0.25` flattening tolerance requires more than the configured 4096 samples, so `arcToPoints` correctly returns the complexity-limit error rather than an invalid-geometry error.
+- Corrected the test fixture to pass `math.Inf(1)` as the X radius. This now exercises the function's explicit non-finite-input rejection without changing production behavior or weakening validation.
+- **Next:** run `go test -run '^TestArcToPointsRejectsNonFiniteGeometry$' -count=1 -timeout=60s -v .`.
+- **Status:** test fixture committed; local verification pending. CI ignored.
+
 ## L2555 — Make extreme-scale arc bounds sampling test scale-aware (2026-12-23)
 
 - Investigated `TestArcSamplesStayInsideExactBounds/highly_eccentric_ellipse`: with radii `1e100` and `1e-100`, the requested absolute flattening tolerance `0.01` implies an angular step so small that the required segment count greatly exceeds `maxSVGPathPoints`. `ErrDocumentTooComplex` is therefore the expected safety limit, not evidence that the analytic bounds are wrong.
