@@ -1801,3 +1801,17 @@
 - [ ] 回归 `TestFilterColorSpaceConversionSupportsInPlaceBuffers`、`TestGaussianBlurLinearRGBDiffersFromSRGB` 及颜色插值滤镜用例。
 - 状态：测试精度修正提交 main；本环境未运行 Go 测试，需本地验证。CI 结果忽略。
 - 后续：若 SVG 滤镜实际效果暴露 8 位线性中间量化伪影，再评估引入高精度中间表面；不通过改变正确的传递函数来补偿存储精度不足。
+
+
+### DEV-502：修复 Filter 资源根节点被条件处理错误禁用（2026-12-24）
+
+- 失败用例：`TestFilterConditionalAttributesDoNotDisableReference`；引用的 Filter 根节点带有不支持的 `requiredFeatures`、`requiredExtensions` 和不匹配的 `systemLanguage`，导致引用图形元素没有产生预期的 feOffset 输出。
+- 根因：`engine.go` 的 `conditionalProcessingAppliesToDirectRendering` 将 `filter` 遗漏在非直接渲染资源根节点列表中。渲染器因此把 Filter 自身的条件属性错误地应用到引用它的图形元素，导致整项滤镜引用被跳过。
+- 修正：将 `filter` 加入非直接渲染资源根节点例外列表。Filter 根节点自身的条件属性不再禁用引用者；Filter 内部 primitive 仍由 `applySVGFilter` 独立执行条件筛选，保持既有行为。
+- [x] 确认失败发生在 Filter 执行前的通用条件处理门控。
+- [x] 修复资源根节点分类，不改变滤镜执行、区域计算及合成逻辑。
+- [ ] 执行 `go test -run ^TestFilterConditionalAttributesDoNotDisableReference$ -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestSVGFilterConditionalPrimitiveIsSkipped`、`TestSVGFilterStructuredChildrenConditionalProcessing`、`TestSVGFilterMergeAllowsNoMergeNodes` 及 Filter 引用/条件处理相关用例。
+- 状态：生产代码修复已提交 main；当前无法在 GitHub 文件编辑环境执行 Go 测试，目标用例和回归尚未验证。CI 结果忽略。
+- 代码提交：`4ce9f183d6a410f592ad2a1858d29b35775c75d5`。
+- 后续：若目标用例仍失败，继续检查 Filter 继承解析及引用节点渲染入口；不要放宽像素断言。
