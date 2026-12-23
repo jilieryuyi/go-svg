@@ -3260,6 +3260,11 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 					key = "{" + a.Name.Space + "}" + a.Name.Local
 				}
 				n.attrs[key] = a.Value
+				if a.Name.Space == "http://www.w3.org/XML/1998/namespace" && a.Name.Local == "lang" {
+					// Retain the expanded XML name for namespace-aware attribute
+					// selectors and a canonical alias for language inheritance.
+					n.attrs["xml:lang"] = a.Value
+				}
 			}
 			normalizeSVGFilterIdentifierAttributes(n)
 			if len(stack)>0 {
@@ -5286,16 +5291,22 @@ func cssLanguageMatches(n *svgNode, argument string) bool {
 	var language string
 	found := false
 	for current := n; current != nil; current = current.parent {
+		// xml:lang has precedence over lang on the same element. An explicitly
+		// empty value stops inheritance, including across foreign namespaces.
 		if value, ok := current.attrs["{http://www.w3.org/XML/1998/namespace}lang"]; ok {
 			language, found = value, true
 			break
 		}
+		if value, ok := current.attrs["xml:lang"]; ok {
+			language, found = value, true
+			break
+		}
 		if value, ok := current.attrs["lang"]; ok {
-			language, found = strings.TrimSpace(value), true
+			language, found = value, true
 			break
 		}
 	}
-	if !found || language == "" { return false }
+	if !found || strings.TrimSpace(language) == "" { return false }
 	language = lowerASCII(language)
 	for _, raw := range splitCSSSelectorList(argument) {
 		raw = cssTrimWhitespace(raw)
@@ -7160,7 +7171,12 @@ func styleProperty(n *svgNode,key string)(string,bool){
  // spellings, but stylesheet declarations still participate in the cascade.
  if !svg11PropertyAppliesTo(n, key) &&
 	!(key == "clip-rule" && isSVGElementNode(n)) &&
-	!(key == "transform" && isSVGElementNode(n)) {
+	!(key == "transform" && isSVGElementNode(n)) &&
+	!(n != nil && n.namespaceURI != "" && n.namespaceURI != svgNamespaceURI) {
+	// SVG presentation-attribute applicability constrains SVG elements, not
+	// CSS selector matching on foreign-namespace elements. Such elements can
+	// still receive supported CSS properties (including inherited language
+	// selector results) from the author stylesheet.
 	return "", false
  }
  attributeName := key
