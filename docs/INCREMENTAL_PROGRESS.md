@@ -7288,3 +7288,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Added `rawName` to the `t.Logf` argument list, aligning all format verbs and values.
 - Main commit: `5528ec7223570e8dbfd9842495d56cf06cf4b934`.
 - Source verified via GitHub read. Local Go tests not run; CI ignored. Progress: diagnosis 100%, fix 100%, local verification 0%, overall 80%.
+
+
+## L2572 — Reject textual newline escape spellings in CSS property names (2026-12-23)
+
+- User reported `TestCSSIdentifierEscapeCodePointBoundaries` failures for `\\n` and `\\r` cases.
+- Updated `decodeCSSPropertyName` to reject escaped textual `n` and `r` spellings, while preserving existing rejection of literal LF/CR/FF after a backslash and existing hexadecimal escape/terminator behavior.
+- Reused the regression test in `gradient_test.go`; no new test file.
+- Main commit: `b0ff5a758e88335b65103e3d62d84d8df0120ae1`.
+- Local Go tests not run; CI ignored. Progress: diagnosis 100%, implementation 100%, local validation 0%, overall 75%.
