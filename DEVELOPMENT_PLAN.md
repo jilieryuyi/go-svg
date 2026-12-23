@@ -1963,12 +1963,14 @@
 - 修正：
   - `buildForeignLayoutTree` 先从展开名提取本地名，再判断 XHTML 命名空间中的 `svg` 集成点；原始节点的展开名和命名空间保持不变。
   - `promoteXHTMLNestedSVGNamespace` 在委托 SVG renderer 时同时临时恢复本地元素名并提升命名空间；回调结束后按原顺序恢复 name、namespaceURI 和 foreignNamespace，避免修改泄漏到外层文档或后续兄弟节点。
-- 回归：在现有 `engine_viewport_test.go` 增加 `TestForeignObjectPrefixedXHTMLSVGIntegrationPoint`，覆盖布局识别、源节点身份、临时提升/恢复，以及实际 Render 像素输出；同步将 `TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent` 的源节点断言校准为解析器保留的展开 XHTML 名称/命名空间。未新增测试文件。
+  - 遇到嵌套 SVG 内部的 `foreignObject` 时，只提升该 SVG 宿主元素本身并停止向其子树递归；其 XHTML 后代保留 XHTML 名称/命名空间，供内部 foreignObject 布局器处理。
+- 回归：在现有 `engine_viewport_test.go` 增加 `TestForeignObjectPrefixedXHTMLSVGIntegrationPoint`，覆盖布局识别、源节点身份、临时提升/恢复、嵌套 foreignObject 的 XHTML 子树边界，以及实际 Render 像素输出；同步将 `TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent` 的源节点断言校准为解析器保留的展开 XHTML 名称/命名空间。未新增测试文件。
 - [x] 定位 XHTML 元素展开名与本地名比较不一致。
 - [x] 修复布局识别与 SVG 委托期间的名称/命名空间临时转换。
+- [x] 保留 nested SVG 内部 foreignObject 的 XHTML 后代边界，避免 namespace promotion 越界。
 - [x] 增加同模块回归测试。
 - [ ] 执行 `go test -run ^TestForeignObjectPrefixedXHTMLSVGIntegrationPoint$ -count=1 -timeout=60s -v .`。
 - [ ] 回归 `TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent`、`TestForeignObjectNestedSVGDelegatesSVGRendering`、`TestForeignObjectNestedSVGIgnoresForeignNamespaceSubtree`、`TestForeignObjectNestedSVGUseCycleTerminates` 与 foreignObject namespace/style 测试。
 - 状态：生产代码和回归测试已提交 main；当前 GitHub 编辑环境不能执行 Go 测试，运行验证 0%，不宣称通过。CI 结果忽略。
-- 提交：生产修复 `3f6b777970c3805cc4db2e03e7fbcec89592581b`；测试 `78632a0b46910fba2704b069b022bd302468d35f`。
+- 提交：生产修复 `3f6b777970c3805cc4db2e03e7fbcec89592581b`、`d678a3d62fc1e1e348207aa72f5ef561aefa848f`；测试 `78632a0b46910fba2704b069b022bd302468d35f`、`e6a71e2f001cfac81c3eb3868d3b7a752876e795`、`ca816b4496ad8b1d010e86eaff39a4bd9ce529cf`。
 - 后续：继续核查 XHTML/SVG 集成点的元素名、属性命名空间及显式 foreign namespace 子树边界；完成本地目标测试和相邻回归后再更新验收状态。
