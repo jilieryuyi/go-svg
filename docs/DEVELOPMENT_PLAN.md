@@ -4511,3 +4511,16 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^(TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestCSSCustomPropertyInheritanceComputedContext|TestCSSCustomPropertyInheritedByUseHost|TestCSSCustomPropertiesAcrossNestedUseInstances)$' -count=1 -timeout=60s -v .`
 - **完成度：** 失败路径定位 100%；赢家存在性与替换失败分流 100%；代码提交 100%；用户本地定向验证待执行；整体 85%。
 - **CI：** 按要求忽略，不查询、不等待、不引用 CI 结果。
+
+
+## DEV-335 — CSS namespace at-keyword 大小写与注释边界
+
+- **目标：** 补齐嵌入式 CSS @namespace 前导规则的 ASCII 大小写不敏感识别，并确保注释移除不会合并 at-keyword、可选前缀和 URI token。
+- **根因：** stripCSSComments 与 parseCSSNamespacePreludeWithinBudget 均使用大小写敏感的 strings.HasPrefix(..., "@namespace")。CSS 已定义的 at-keyword 名称按 ASCII 大小写不敏感处理，因此混合大小写的合法 namespace 规则在注释分隔后会被错误合并或拒绝。
+- **实现：** 新增 cssHasAtKeyword，以 ASCII 大小写不敏感比较关键字，并要求关键字后是 CSS name-token 边界；注释处理、namespace prelude 识别及 @import / @charset 跳过入口统一使用该判断。保留非 ASCII name 字符作为关键字后缀，避免把 @namespaceé 误识别为 @namespace。
+- **测试组织：** 在现有 engine_viewport_test.go 的 TestCSSAtRuleCommentPreludes 中增加混合大小写 namespace 规则与注释边界子测试；不新增测试文件。
+- **提交：** 生产代码 e2012594134d4b3ad77a5b4d25e5533d84a60ec5；回归测试 52fa321a74ffee991710ef2bc60b7544cd38a7fc。
+- **验收命令：** go test -run '^(TestCSSAtRuleCommentPreludes|TestCSSAtRuleAndNamespacePreludeDelimiterValidation)$' -count=1 -timeout=60s -v .；随后执行 CSS at-rule / namespace 相关测试组。
+- **完成度：** 根因定位 100%；生产修复 100%；回归测试编写 100%；本地 Go 执行验证 0%；整体 85%。
+- **协议覆盖计数：** 暂不增加已接受条款数量；测试尚未执行，且本项属于 CSS namespace integration 的窄范围，不代表 Chapter 6 完整覆盖。
+- **CI：** 按用户要求忽略，不查询、不等待、不引用 CI 结果。
