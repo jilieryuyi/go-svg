@@ -3200,3 +3200,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已静态检查修改位置及控制流；未运行本地 Go 测试，不标记通过。CI 结果忽略。
 - **状态：** 根因分析 100%；实现 100%；静态复核 100%；聚焦测试执行 0%；大有限值相邻回归执行 0%；本增量约 65%。
 - **下一步：** 验证非有限边界错误与超大但有限且完全位于画布外的矩形两类行为，继续 image 几何与变换边界协议覆盖。
+
+
+## DEV-471 — Inherited image overflow precedence
+
+- 已修复 `overflow="inherit"` 在父级为初始 `auto` 或 `visible` 时被 image 的 UA 默认 `hidden` 覆盖的问题。
+- `svgImageOverflowClips` 现在先识别 image 上明确声明的 presentation attribute `overflow="inherit"`，直接按父级的计算裁剪行为处理；父级 hidden 仍裁剪，auto/visible 允许 slice 溢出绘制。
+- 使用既有 `TestDrawSVGImageSliceOverflowInheritance` 回归覆盖，不新增测试文件。实现提交：`1460d6d`；计划提交：`b3994a3cc1958e6adca4332f594dd7c68edfb509`。
+- 已静态检查代码路径；本轮未执行本地 Go 测试，不宣称通过。CI 结果忽略。
+- **状态：** 根因分析 100%；实现 100%；静态复核 100%；目标测试执行 0%；CSS 声明 inherit 扩展验证 0%；本增量约 70%。
+- **下一步：** 执行 slice overflow 继承测试，补充 CSS 声明 inherit 的覆盖，并确认嵌套 SVG viewport 裁剪仍独立生效。
