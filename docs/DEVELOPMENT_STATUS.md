@@ -1747,3 +1747,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Status: **test source corrected; execution pending**.
 - Corrected the misplaced insertion/parent-test closure, keeping the diagnostic as a top-level test. Added the missing key-sorting helper and an assertion for the precise Gradient stop RGBA used by sampling, not only its legacy color field.
 - No production code changed. Next required check is the focused Go test set for the diagnostic and three original regressions. This session still has no executable checkout; do not treat the source edit as verified.
+
+
+## DEV-273 compile-blocker correction
+- Status: **source correction committed; Go compilation pending**.
+- Replaced the compact anonymous-struct slice range in the Use Gradient regression with two explicit pixel assertions, addressing the parser error reported at `use_test.go:3509`.
+- Test-only change; no production logic changed. Full `go test ./... -count=1 -v -timeout 300s` must still be run in a Go-capable checkout to verify compilation and reveal subsequent failures.
