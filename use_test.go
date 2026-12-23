@@ -2170,6 +2170,17 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 		{name: "mask-clip", attrs: `mask="url(#m)" clip-path="url(#c)"`},
 		{name: "all", attrs: allEffects},
 	}
+	prepareDirectInnerViewport := func(src, _ string) string {
+		openMarker := `<!-- DIRECT_INNER_VIEWPORT_OPEN -->`
+		closeMarker := `<!-- DIRECT_INNER_VIEWPORT_CLOSE -->`
+		if strings.Count(src, openMarker) != 1 || strings.Count(src, closeMarker) != 1 {
+			t.Fatalf("direct_with_matching_inner_viewport: expected one pair of direct viewport markers, got open=%d close=%d",
+				strings.Count(src, openMarker), strings.Count(src, closeMarker))
+		}
+		src = strings.Replace(src, openMarker,
+			`<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">`, 1)
+		return strings.Replace(src, closeMarker, `</svg>`, 1)
+	}
 	variants := []struct {
 		name string
 		prepare func(string, string) string
@@ -2209,17 +2220,7 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 		}},
 		// Add the same identity inner viewport to the direct branch: both paths
 		// then cross two viewport boundaries before reaching the effect target.
-		{name: "direct_with_matching_inner_viewport", prepare: func(src, _ string) string {
-			openMarker := `<!-- DIRECT_INNER_VIEWPORT_OPEN -->`
-			closeMarker := `<!-- DIRECT_INNER_VIEWPORT_CLOSE -->`
-			if strings.Count(src, openMarker) != 1 || strings.Count(src, closeMarker) != 1 {
-				t.Fatalf("direct_with_matching_inner_viewport: expected one pair of direct viewport markers, got open=%d close=%d",
-					strings.Count(src, openMarker), strings.Count(src, closeMarker))
-			}
-			src = strings.Replace(src, openMarker,
-				`<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">`, 1)
-			return strings.Replace(src, closeMarker, `</svg>`, 1)
-		}},
+		{name: "direct_with_matching_inner_viewport", prepare: prepareDirectInnerViewport},
 	}
 	for _, variant := range variants {
 		t.Run(variant.name, func(t *testing.T) {
