@@ -1042,3 +1042,20 @@
 
 
 - DEV-438 失败反馈核对补充：用户提供的 `filter_test.go:64324` 失败日志对应 DEV-429 修正前的旧行号/旧测试锚点。当前 `main` 的 `TestConvolveMatrixFractionalKernelUnitLengthRespectsEdgeModes` 已将普通卷积与 preserveAlpha 两处调用的 `targetX` 均设为 1；普通卷积调用的修正由提交 `adf64d3f07f7bae867bb90953ed2e995d5f5705e` 完成。该值使反转后的非零 kernel 系数采样到 x=0.5：none 对 x=0 的有效样本与越界透明样本做 1/2 插值，结果 red=40；若 targetX=0 则采样点落在有效边界之外，none 返回透明黑色。当前远端源码已包含修正；由于未在本地执行 Go 测试，不把该反馈视为已实测通过。
+
+### DEV-439 排查 ShearedSample 测试触发的编译失败（2026-12-23）
+
+- 用户反馈：执行 `TestConvolveMatrixKernelUnitLengthInterpolatesShearedSample` 时在编译阶段失败，报错集中于 `paint.go` 的 `bounds` 未定义，以及 `background_test.go` 多处 `contextualTile` 调用参数数量不匹配。
+- 对远端 `main` 的逐文件核对结果：
+  - `paint.go` 当前 `contextualSVGPaint.colorAt` 函数在使用 `bounds` 前明确声明 `bounds := p.bounds`，并在必要时用 `sampleBounds` 回退；报错所指的两处代码在当前远端文件中均处于该局部变量作用域内。
+  - `pattern.go` 当前方法签名为 `contextualTile(bounds floatBounds, target matrix, contextStyles ...*svgStyle)`，允许旧式两参数调用，也允许测试显式传入 nil；用户报错中的 “want (..., *svgStyle)” 与当前远端签名不一致。
+  - `background_test.go` 当前报错所列区域的调用均为 `contextualTile(bounds, identity(), nil)`，与当前签名兼容。
+  - `filter_test.go` 中目标 sheared sample 测试存在，按当前 kernel 180° 索引反转及两条独立仿射基向量计算，目标采样点为 (1.5,1.5)，四个像素值 40、60、60、80 的双线性平均为 60；测试断言与采样几何一致。
+- 结论：本次错误组合无法由当前 GitHub `main` 的文件内容产生，表现为本地工作树文件版本不一致或未同步到远端 main，而不是 sheared sample 测试本身已证明存在的算法错误。未为规避编译错误而修改生产逻辑，也未更改正确的测试期望。
+- [x] 核对远端 main 最新提交与目标测试。
+- [x] 核对 paint.go 中 bounds 的局部声明及使用作用域。
+- [x] 核对 contextualTile 的实际方法签名及报错调用点。
+- [x] 静态复核 sheared kernel 的采样坐标与期望值。
+- [ ] 在用户本地同步 main 后重新执行原始目标测试。
+- [ ] 若同步后仍失败，按新的首个编译/运行错误继续定位并修复。
+- 状态：远端代码核对 100%；采样数学推导 100%；本地复现 0%；Go 测试执行 0%；整体 55%。当前环境未运行 Go 测试。按用户要求忽略 CI 结果。
