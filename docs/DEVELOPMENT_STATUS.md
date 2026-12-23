@@ -2781,3 +2781,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已静态确认 CSS trim/field split 仅识别 ASCII CSS whitespace，identifier byte scanner 接受非 ASCII；尚未证明拒绝发生在哪个内部步骤。
 - 暂无生产代码修改。待运行时探针定位 `cssIdentifierEnd`、token decode 或局部 decode budget 的具体失败点后修复。
 - 开发计划提交：`775466e2d7a9e3d763cb632fd3c27902e16ed98c`。未运行 Go 测试；CI 忽略。
+
+
+## 2026-12-23 — DEV-378 ClipPath text child reports unsupported rendering capability
+
+- 用户报告 `TestClipPathTextChildReportsUnsupportedElement` 失败：`clipPath` 内含 `text` 时，Render 返回 nil 而非 `ErrUnsupportedElement`。
+- 根因已定位：`renderNodeContent` 的 `text` 分支在 `clipGeometry` 上下文中直接跳过绘制，静默产生空裁剪贡献；这掩盖了当前尚未实现文本 shaping / glyph-outline 的能力缺口。
+- 已修改 `engine.go`：文本进入 clip geometry 时明确返回 `ErrUnsupportedElement`。SVG 允许文本参与裁剪不等于本渲染器已经实现文本裁剪；不再将未实现能力伪装为空成功。
+- 修改文件：仅 `engine.go`；复用 `clip_test.go` 既有回归，没有新增测试文件。
+- 生产代码提交：`2956e6a6d68624c067a1f98c43303a85ee708a84`；开发计划提交：`b78a9432ead9bbecc5cc9d02f2151a5f90165d6f`。
+- 静态复核：`clip_test.go` 中未发现其他 text-child-in-clipPath fixture；但仍需运行时检查经 `use` 间接引用进入 clipPath 的文本路径。
+- 本环境未执行 Go 测试；原始测试与相邻回归均为待验证，不能宣称通过。CI 继续忽略。
+- 完成度：根因定位 100%；代码修改 100%；定向测试执行 0%；相邻回归 0%；整体 60%。
