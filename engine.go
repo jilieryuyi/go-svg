@@ -11193,8 +11193,8 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 		}
 		x := svgViewportCoordinate(svgGeometryProperty(n, "x"), 0, viewportWidth, svgViewportOriginX(budget), computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		y := svgViewportCoordinate(svgGeometryProperty(n, "y"), 0, viewportHeight, svgViewportOriginY(budget), computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
-		w := svgViewportLength(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), 0, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
-		h := svgViewportLength(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), 0, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		w := svgViewportLength(svgGeometryProperty(n, "width", computedStyle.customPropertyFallback), 0, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		h := svgViewportLength(svgGeometryProperty(n, "height", computedStyle.customPropertyFallback), 0, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		// For rect, negative width/height compute to auto and use zero.
@@ -11216,7 +11216,7 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 			rx, ry = r, r
 		} else {
-			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx", shapeStyle.customPropertyFallback), svgGeometryProperty(n, "ry", shapeStyle.customPropertyFallback), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, n.svgVersion, computedStyle.xHeight)
+			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx", computedStyle.customPropertyFallback), svgGeometryProperty(n, "ry", computedStyle.customPropertyFallback), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, n.svgVersion, computedStyle.xHeight)
 		}
 		if rx > 0 && ry > 0 {
 			b.addPoint(cx-rx, cy-ry)
@@ -13718,8 +13718,8 @@ func conditionalProcessingAppliesToDirectRendering(n *svgNode) bool {
   if viewportWidth == 0 || viewportHeight == 0 { return foreignLayoutClip{}, nil }
   x := svgViewportCoordinate(svgGeometryProperty(n, "x"), 0, viewportWidth, originX, fontSize, rootFontSize, xHeight...)
   y := svgViewportCoordinate(svgGeometryProperty(n, "y"), 0, viewportHeight, originY, fontSize, rootFontSize, xHeight...)
-  width := svgViewportLength(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), 0, viewportWidth, fontSize, rootFontSize, xHeight...)
-  height := svgViewportLength(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), 0, viewportHeight, fontSize, rootFontSize, xHeight...)
+  width := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, fontSize, rootFontSize, xHeight...)
+  height := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize, xHeight...)
   width = svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize, xHeight...)
   height = svgConstrainGeometrySize(n, "height", height, viewportHeight, fontSize, rootFontSize, xHeight...)
   // Negative SVG geometry dimensions compute to auto. For foreignObject,
@@ -14035,8 +14035,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		rootFontSize := rootComputedFontSizeWithBudget(n, budget)
 		x := svgViewportCoordinate(svgGeometryProperty(n, "x", s.customPropertyFallback), 0, viewportWidth, budget.viewportOriginX, s.fontSize, rootFontSize,s.xHeight)
 		y := svgViewportCoordinate(svgGeometryProperty(n, "y", s.customPropertyFallback), 0, viewportHeight, budget.viewportOriginY, s.fontSize, rootFontSize,s.xHeight)
-		w := svgViewportLength(svgGeometryProperty(n, "width", shapeStyle.customPropertyFallback), 0, viewportWidth, s.fontSize, rootFontSize,s.xHeight)
-		h := svgViewportLength(svgGeometryProperty(n, "height", shapeStyle.customPropertyFallback), 0, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
+		w := svgViewportLength(svgGeometryProperty(n, "width", s.customPropertyFallback), 0, viewportWidth, s.fontSize, rootFontSize,s.xHeight)
+		h := svgViewportLength(svgGeometryProperty(n, "height", s.customPropertyFallback), 0, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, s.fontSize, rootFontSize)
 		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, s.fontSize, rootFontSize)
 		// Negative width/height compute to auto; for rect the used value
@@ -14072,7 +14072,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			r := svgCircleRadius(svgGeometryProperty(n, "r", s.customPropertyFallback), viewportWidth, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 			rx, ry = r, r
 		} else {
-			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx", shapeStyle.customPropertyFallback), svgGeometryProperty(n, "ry", shapeStyle.customPropertyFallback), viewportWidth, viewportHeight, s.fontSize, rootFontSize, n.svgVersion, s.xHeight)
+			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx", s.customPropertyFallback), svgGeometryProperty(n, "ry", s.customPropertyFallback), viewportWidth, viewportHeight, s.fontSize, rootFontSize, n.svgVersion, s.xHeight)
 		}
 		// A circle/ellipse with a zero used radius is disabled by SVG and
 		// must not emit marker artwork at its degenerate centerline.
