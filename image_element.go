@@ -67,6 +67,12 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 		if strings.ContainsAny(payload, "\r\n") {
 			return nil, nil, errors.New("invalid SVG image data URI: line breaks are not permitted")
 		}
+		// Enforce the encoded-input ceiling before validating Base64 structure.
+		// Oversized attacker-controlled payloads must consistently report the
+		// resource limit even when their final quantum is malformed.
+		if embeddedSVGBase64InputExceedsLimit(payload) {
+			return nil, nil, ErrInputTooLarge
+		}
 		decodedSize, sizeErr := embeddedSVGBase64DecodedSize(payload)
 		if sizeErr != nil {
 			return nil, nil, fmt.Errorf("invalid SVG image data URI: %w", sizeErr)
