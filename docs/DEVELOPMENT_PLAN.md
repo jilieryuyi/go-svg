@@ -3499,3 +3499,14 @@ CI is fully ignored and is not a validation gate.
 - **操作边界：** 本轮只读取并审计 GitHub main 源码与现有测试；当前会话仍无可运行 Go checkout，未执行 `go test`、未修改生产代码或断言、未新增测试文件。CI 完全忽略。
 - **下一步：** (1) 核对执行端 `git rev-parse HEAD` 至少包含 `840d74c`；(2) 分别运行三个定向用例，并在 objectBBox 用例确认 contextual tile 非透明像素范围；(3) Nested Fill 输出 Pattern tile 尺寸、tile 像素、`contextFillUserTransform`、`paintUserSampleTransform` 与 sample 的 pattern-local 坐标；(4) Affine 运行 isolation 测试并保留全部 stage bounds；只对第一处错误边界提交修复。
 - **状态：** DEV-289 仍待运行时验证；Nested Fill 和 Affine 未修复；无新增生产代码提交；SVG 协议 100% 覆盖持续推进。
+
+
+### DEV-291：2135 失败报告复核与诊断边界（2026-12-23）
+
+- **基线：** 当前 GitHub `main` HEAD 为 `d4e03101c05911235b7b7cfaf42152a6eaa2a188`；其历史明确包含生产修复 `840d74ce63912e78318dafa190a061f97b75c4d5`。本次用户报告仍有 2135 个失败用例，最近三项与 DEV-289/290 相同。
+- **objectBoundingBox 计算复核：** 对目标 8×4、Pattern tile 50%×100%、混合坐标单位，构建阶段基础 scale 为 4 px/Pattern-unit；DEV-289 将 contextual tile scale 扩展为 32×16，tile raster 为 16×16。tile 内容变换应把 userSpaceOnUse 子内容按 4 px/user-unit 栅格化，sample lookup 则通过 bbox frame 反算到同一 tile 像素坐标。静态公式看起来自洽，但报告仍为透明，说明必须取得运行时 tile Pix/变换值才能确定是 tile 未绘制、bounds/target 不匹配，还是采样阶段错位；不能再把“scale 已应用”当作修复成功。
+- **Nested Use Pattern：** `paint.go` 中 contextual paint 将设备采样点交给 `contextualSVGPaint.colorAt`，再用捕获的 bounds、transform 或 userSpaceTransform 采样。`pattern.go` 又在 `sampleWithBounds` 中执行 Pattern local inverse 与周期取模。失败同时表现为应红区域透明、应 gap 区域红色，指向相位/坐标映射错位，而不是单纯 tile density。需要采集 outer/inner Use 每层的 CTM、`contextFillUserTransform`、tile bounds 与 sample 的 `lx/ly/tx/ty/px/py`。
+- **Affine parity：** 现有 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 已包含 baseline、去掉 inner viewport、group 替代 symbol、direct 增加匹配 viewport 四类变体，以及 filter/mask/clip-path 组合和 stage bounds 日志。当前用户片段未包含这些日志，故暂不能确定首个失配 effect 或 viewport 边界。优先使用该已有诊断测试，不新建测试文件。
+- **本轮操作：** 复核 `pattern.go`、`paint.go`、`engine.go` 和现有 `use_test.go`；没有足够运行时证据支持新的生产代码改动，因此没有提交猜测性补丁、没有改断言、没有新增测试文件。当前容器无 Go checkout，网络不可用，无法执行 `go test`。
+- **下一步（阻塞解除条件）：** 从测试执行环境提供 `git rev-parse HEAD`；对三个失败用例运行定向测试，并附上完整输出，尤其是 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 中各 variant 的 `nonzero bounds` 和 `stage ... bounds`。objectBBox 用例需打印 contextual tile `Bounds()`、非透明像素 bounds、`contextFillBounds`、`contextFillTransform`、`rasterTransform` 和 sample 的 `tx/ty/px/py`。拿到首个不变量破坏点后再提交修复。
+- **状态：** DEV-289 已在当前 main；效果仍未被用户报告验证，暂列“待复验/待诊断”。Nested Use Pattern phase 与 Affine parity 均开放。SVG 协议 100% 覆盖目标不变。
