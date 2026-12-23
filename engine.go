@@ -5913,7 +5913,7 @@ func resolveCSSNamespaceSelectorListWithinBudget(raw string, namespaces map[stri
 			}
 			return "", false
 		}
-		updated, ok := resolveCSSNamespaceSelectors(item, namespaces)
+		updated, ok := resolveCSSNamespaceSelectorsWithinBudget(item, namespaces, budget)
 		if !ok {
 			if forgiving {
 				continue
@@ -5963,7 +5963,7 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 			continue
 		}
 		if ch == ':' {
-			name, argument, next, ok := parseCSSPseudoAt(selector, i)
+			name, argument, next, ok := parseCSSPseudoAtWithinBudget(selector, i, budget)
 			if !ok { return "", false }
 			switch name {
 			case "is", "where", "not":
@@ -6040,7 +6040,12 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 			break
 		}
 		prefixRaw := selector[left+1:i]
-		if prefixRaw == "" && (i == 0 || selector[i-1] != '[' && selector[i-1] != ' ' && selector[i-1] != '\t' && selector[i-1] != '\n') {
+		// A leading empty prefix is a valid namespace-qualified type
+		// selector (|E or |*). Preserve only the unsupported column
+		// combinator token (||); all other single pipes must be parsed as
+		// namespace separators, including at the start of a compound or
+		// inside :is(), :where(), and nth-child() selector lists.
+		if prefixRaw == "" && i+1 < len(selector) && selector[i+1] == '|' {
 			out.WriteByte(ch)
 			continue
 		}
