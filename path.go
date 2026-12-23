@@ -530,7 +530,7 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		startTangent := pathPoint{x: -startSign * sinPhi, y: startSign * cosPhi}
 		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
 	}
-	if rxn < math.Ldexp(1, -1022) || ryn < math.Ldexp(1, -1022) {
+	if rxn <= math.Ldexp(1, -1022) || ryn <= math.Ldexp(1, -1022) {
 		// Keep the ellipse-space endpoint coordinates in their own scale.
 		// Dividing the already-normalized radii can erase a representable
 		// minor-axis ratio and incorrectly collapse both marker tangents.
@@ -574,8 +574,11 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 	if sweep && delta < 0 {
 		delta += 2 * math.Pi
 	}
+	// The sweep flag determines parameter direction. Do not infer it
+	// from a signed angle whose cross product may lose sign information
+	// at extreme minor-radius ratios.
 	direction := 1.0
-	if delta < 0 {
+	if !sweep {
 		direction = -1
 	}
 	tangent := func(cosTheta, sinTheta float64) pathPoint {
