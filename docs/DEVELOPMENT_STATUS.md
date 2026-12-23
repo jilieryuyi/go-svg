@@ -2126,3 +2126,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commit:** `2962ef691e4b4724f583e0b5ca6bbfd613efb482`.
 - **Status:** Pending user-run focused test; not marked PASS.
 - **CI:** Ignored completely.
+
+## DEV-316 — Nested ClipPath allocation retry coordinate frame
+- **Issue:** Four allocation-failure subtests passed their expected error/unwind checks but successful retries produced a transparent destination pixel.
+- **Root cause:** Test fixture stored viewport origin (11,13) while destination bounds were (0,0)-(1,1) and target transform was identity. The painted geometry was outside the one-pixel destination.
+- **Change:** Retained the non-zero viewport-origin sentinel, aligned destination bounds to (11,13)-(12,14), applied the matching target translation, and moved pixel assertions to (11,13). This keeps the retry's target and clip geometry in the destination coordinate frame.
+- **Files:** Existing `clip_test.go` only. No production code changes; no new test file.
+- **Commit:** `9598dc88381fdaed89bea61cdad05a8a3e389a05`.
+- **Status:** Focused test pending user confirmation; not marked PASS.
+- **CI:** Ignored completely.
