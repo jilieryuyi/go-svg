@@ -2615,3 +2615,11 @@ Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typ
 - 已在 path.go 修复：closingDirection 写入 incoming[0] 与 outgoing[len(outgoing)-2]；重复起点顶点的 outgoing[len-1] 仍指向首段。
 - 提交：03c1762068b74e1ec6e363d37d28d9f90fa5b0ed。沿用 marker_test.go 现有用例，没有新建测试文件、没有改测试期望。
 - 未执行 Go 测试；不能声称失败用例已通过。待本地验证尾随/内部零长度段、零长度 Z、单点子路径与多子路径隔离。CI 忽略。
+
+
+## 2026-12-23 — DEV-386 ClosePath following-arc tangent isolation
+
+- 修复用户报告的 TestClosedPathMarkerOrientationUsesFollowingArcTangent：删除 parsePathWithTolerance 收尾时将后续 continuation path 切线写回前一 closed path outgoing[0]/outgoing[last] 的逻辑。
+- 该逻辑会使闭合子路径的 marker-start 切线被后续 Arc 的 analytic tangent 覆盖；闭合子路径首段 `L10 0` 应保留 `{10,0}`。
+- 提交：32c971c096c124dac38f4bb70e60edcf2380fbf9。测试仍集中在 marker_test.go，无新增文件。
+- 未执行 Go 测试；待验证 Z 后 L/C/Q/A、显式 M、连续 Z 与零长度闭合段的 Marker 隔离。CI 忽略。
