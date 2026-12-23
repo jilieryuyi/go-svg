@@ -769,7 +769,16 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 // extend the rendering rectangle by the same pixel-to-user-unit scale.
 	sourceBounds := src.Bounds()
 	renderX, renderY, renderWidth, renderHeight := svgImageRasterViewportRect(sourceBounds, sourceViewport, ax, ay, aw, ah)
-	corners := [][2]float64{{renderX,renderY},{renderX+renderWidth,renderY},{renderX+renderWidth,renderY+renderHeight},{renderX,renderY+renderHeight}}
+	// Validate the far edges before clipping. Finite origins and extents can
+	// still overflow when added; treating that rectangle as merely offscreen
+	// would silently skip an invalid transformed image.
+	renderMaxX, renderMaxY := renderX+renderWidth, renderY+renderHeight
+	if !finiteMatrixValue(renderX) || !finiteMatrixValue(renderY) ||
+		!finiteMatrixValue(renderWidth) || !finiteMatrixValue(renderHeight) ||
+		!finiteMatrixValue(renderMaxX) || !finiteMatrixValue(renderMaxY) {
+		return errors.New("SVG image transform produced non-finite bounds")
+	}
+	corners := [][2]float64{{renderX,renderY},{renderMaxX,renderY},{renderMaxX,renderMaxY},{renderX,renderMaxY}}
 	minX, minY := math.Inf(1), math.Inf(1)
 	maxX, maxY := math.Inf(-1), math.Inf(-1)
 	for _, p := range corners {
