@@ -4907,3 +4907,10 @@ CI is fully ignored and is not a validation gate.
 - 修正既有 filter_test.go 断言：检查 R/G/B 均等于 tc.want，Alpha 单独要求 255。生产代码不改，不增加测试文件。
 - 验收：目标测试，以及 ConvolveMatrix duplicate/wrap/none/mirror 非零 bounds 相关测试。当前环境不能运行 Go 测试。
 - 初始进度：像素采样坐标核对 100%；根因确认 100%；断言修正 0%；本地测试 0%；整体 45%。
+#### DEV-435 实施记录
+
+- 对目标坐标 (-1,4) 的三种 edgeMode 静态推导：duplicate 将 x=1 clamp 到 -1，采样红色 30；wrap 将 x=1 按宽度 3 映射到 -2，采样红色 20；none 丢弃越界样本。源像素 Alpha 均为 255。
+- 失败日志的实际 RGBA 与期望红色值一致；失败来自测试错误地将 tc.want（颜色值 30/20）同时用于 got.R 和 got.A 比较。
+- 已修正既有 filter_test.go 断言，分别检查 RGB 三通道等于 tc.want、Alpha 等于 255。生产算法未修改。
+- 提交：计划 ce1c88bd72099f5c11d519d59f5c7331283e9d75；测试 ec6602f1aa7011a3196e16dae675dbf4e2fdcf37。
+- 当前：坐标核对 100%；根因 100%；断言修正 100%；本地测试 0%；相邻回归 0%；整体 65%。
