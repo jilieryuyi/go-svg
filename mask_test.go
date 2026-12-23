@@ -958,8 +958,11 @@ func TestAlphaMaskAppliesSourceAlpha(t *testing.T) {
 	img, err := Render(src, opts)
 	if err != nil { t.Fatal(err) }
 	got := img.RGBAAt(4, 4)
-	if got.R < 240 || got.A < 120 || got.A > 136 {
-		t.Fatalf("alpha mask pixel = %#v, want red with about 50%% alpha", got)
+	// image.RGBA stores premultiplied color channels, so half-alpha red
+	// has R approximately equal to A rather than an opaque red channel.
+	if got.R < 120 || got.R > 136 || got.G != 0 || got.B != 0 ||
+		got.A < 120 || got.A > 136 {
+		t.Fatalf("alpha mask pixel = %#v, want premultiplied red with about 50%% alpha", got)
 	}
 }
 
