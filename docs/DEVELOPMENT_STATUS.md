@@ -2083,3 +2083,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Relevant stages identified: supported-paint-bounds preflight; cloning the referenced SVG and applying use width/height overrides; computing referenced geometry; resolving the referenced viewport transform; applying use x/y placement; unioning the referenced viewport extent.
 - The current failure output does not identify which fail-closed stage returned unsupported. No production code or test expectation was changed on insufficient evidence. DEV-309 remains investigation-in-progress; runtime result is user-reported FAIL.
 - Next action: isolate the failing stage in the existing viewport test module, then implement the smallest correct fix and request only the focused test command. CI is ignored completely.
+
+
+## DEV-310 implementation update — filtered nested SVG CSS transform (2026-12-23)
+- User-reported FAIL: `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter`; adding only out-of-viewport paint changed the ancestor-filter output.
+- Root cause confirmed in `filter.go: applySVGFilter`: the nested-SVG filter-specialized path read only `n.attrs["transform"]` and parsed the XML attribute directly. It bypassed stylesheet/inline CSS transform cascade and `transform-box` / `transform-origin` resolution, while ordinary rendering uses `nodeTransformWithContext`.
+- Fixed by resolving one local transform through `nodeTransformWithContext` using computed style, parent viewport dimensions, font metrics, and the nested SVG viewBox; reused that matrix for both filter sampling and post-filter viewport clipping.
+- Commit: `b529e46673c4aaf8f39b89b1aea64918c5f5578e`. User has not yet run the focused regression test; status is awaiting verification, not PASS. CI ignored completely.
