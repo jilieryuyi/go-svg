@@ -66,6 +66,7 @@ type contextualSVGPaint struct {
 	bounds floatBounds
 	transform matrix
 	userSpaceTransform matrix
+	contextStyle svgStyle
 }
 
 func (p contextualSVGPaint) colorAt(x, y float64, _ floatBounds, _ matrix) color.Color {
@@ -79,6 +80,9 @@ func (p contextualSVGPaint) colorAt(x, y float64, _ floatBounds, _ matrix) color
 		if paint.pattern != nil && paint.pattern.units == "userSpaceOnUse" {
 			transform = p.userSpaceTransform
 		}
+	}
+	if pattern, ok := p.paint.(patternSVGPaint); ok && pattern.pattern != nil {
+		return pattern.pattern.sampleWithContext(x, y, p.bounds, transform, &p.contextStyle)
 	}
 	return p.paint.colorAt(x, y, p.bounds, transform)
 }
