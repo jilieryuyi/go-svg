@@ -5613,12 +5613,12 @@ func cssCompoundHasScopePseudo(compound string) bool {
 	for i := 0; i < len(compound); {
 		ch := compound[i]
 		if quote != 0 {
-			if ch == '\\\\' { next, ok := consumeCSSStringEscape(compound, i); if !ok { return false }; i = next; continue }
+			if ch == '\\' { next, ok := consumeCSSStringEscape(compound, i); if !ok { return false }; i = next; continue }
 			if ch == quote { quote = 0 }
 			i++
 			continue
 		}
-		if ch == '\\\\' { next, ok := consumeCSSIdentifierEscape(compound, i); if !ok { return false }; i = next; continue }
+		if ch == '\\' { next, ok := consumeCSSIdentifierEscape(compound, i); if !ok { return false }; i = next; continue }
 		if bracket > 0 {
 			if ch == '"' || ch == '\\'' { quote = ch } else if ch == ']' { bracket-- }
 			i++
