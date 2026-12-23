@@ -3702,3 +3702,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已将测试声明改为 px 并同步期望：normal=20px、important=10px、merged=30px、anonymousRollback=11px。
 - 测试提交：aa1c1cbd7cae4d75d0c2bce800150c2e7b7a22a4
 - **生产代码未修改；本环境未执行 Go 测试。** 等待用户定向运行验证跨 style 元素层级行为。
+
+
+### DEV-547 Inline geometry revert-layer rolls back the unlayered author bucket (2026-12-24)
+
+- Failure: `TestGeometryRevertLayerAcrossElementFamilies` returned the XML presentation value (for example `x="1"`) instead of the previous named-layer value (`11px`).
+- Root cause: the inline-style `revert-layer` path removed only the inline declaration, then reran the stylesheet cascade including unlayered stylesheet rules. Those rules belong to the same unlayered author bucket and must also be rolled back.
+- Fix: rerun stylesheet selection through `stylesheetPropertyExcludingLayers`, excluding the unlayered bucket (`""`). Named layers remain eligible; the presentation attribute remains the fallback when no stylesheet layer remains.
+- Regression: reuse the existing cross-family test in `engine_viewport_test.go`; no new test file.
+- Source commit: pending.
+- Validation: focused Go test execution unavailable in this GitHub editing session; do not claim pass. CI ignored.
+- Status: diagnosis 100%; implementation committed with this entry; runtime verification pending.
