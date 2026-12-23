@@ -4417,22 +4417,26 @@ func TestComputedPreserveAspectRatioInvalidValuesUseInitial(t *testing.T) {
 	tests := []struct {
 		name string
 		markup string
+		want string
 	}{
 		{
-			name: "invalid presentation attribute",
+			name: "invalid XML attribute",
 			markup: `<svg xmlns="http://www.w3.org/2000/svg"><svg id="target" preserveAspectRatio="xCenterYMid"/></svg>`,
 		},
 		{
-			name: "invalid inline declaration",
+			name: "invalid inline CSS declaration is ignored",
 			markup: `<svg xmlns="http://www.w3.org/2000/svg"><svg id="target" preserveAspectRatio="xMaxYMax" style="preserveAspectRatio: xCenterYMid"/></svg>`,
+			want: "xMaxYMax",
 		},
 		{
-			name: "invalid winning stylesheet declaration",
+			name: "invalid stylesheet CSS declaration is ignored",
 			markup: `<svg xmlns="http://www.w3.org/2000/svg"><style>svg#target { preserveAspectRatio: xCenterYMid; }</style><svg id="target" preserveAspectRatio="xMaxYMax"/></svg>`,
+			want: "xMaxYMax",
 		},
 		{
-			name: "unresolved variable",
+			name: "unresolved CSS variable declaration is ignored",
 			markup: `<svg xmlns="http://www.w3.org/2000/svg"><svg id="target" preserveAspectRatio="xMaxYMax" style="preserveAspectRatio: var(--missing)"/></svg>`,
+			want: "xMaxYMax",
 		},
 		{
 			name: "invalid variable substitution",
@@ -4454,7 +4458,9 @@ func TestComputedPreserveAspectRatioInvalidValuesUseInitial(t *testing.T) {
 			if target == nil { t.Fatal("target SVG element not found") }
 			got, err := computedPreserveAspectRatio(target)
 			if err != nil { t.Fatalf("computedPreserveAspectRatio() error = %v", err) }
-			if got != "xMidYMid meet" {
+			want := tt.want
+			if want == "" { want = "xMidYMid meet" }
+			if got != want {
 				t.Fatalf("computedPreserveAspectRatio() = %q, want initial value", got)
 			}
 		})
