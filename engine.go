@@ -4737,6 +4737,7 @@ func decodeCSSNamespaceName(raw string) (string, bool) {
 }
 func decodeCSSNamespaceNameWithinBudget(raw string,budget *int) (string,bool) {
 	if budget==nil||len(raw)>*budget{if budget!=nil{*budget=0};return "",false};*budget-=len(raw)
+	if raw == "*" { return "*", true }
 	if !strings.HasPrefix(raw, "{") { return decodeCSSIdentifierTokenWithinBudget(raw,budget) }
 	end := strings.IndexByte(raw, '}')
 	if end < 0 || end == len(raw)-1 { return "", false }
@@ -4768,7 +4769,14 @@ func parseCSSAttributeFlagsWithinBudget(s string,budget *int)(name,op,value,flag
 		if quote!=0{if ch=='\\'{next,valid:=consumeCSSStringEscape(inner,i);if !valid{return "","","","",false};i=next-1;continue};if ch==quote{quote=0};continue}
 		if ch=='\\'{next,valid:=consumeCSSIdentifierEscape(inner,i);if !valid{return "","","","",false};i=next-1;continue}
 		if ch=='"'||ch=='\''{quote=ch;continue}
-		for _,candidate:=range []string{"~=","|=","^=","$=","*=","="}{if strings.HasPrefix(inner[i:],candidate){operator=i;operatorText=candidate;break}}
+		for _,candidate:=range []string{"~=","|=","^=","$=","*=","="}{
+			if !strings.HasPrefix(inner[i:],candidate) { continue }
+			// In a namespace-qualified attribute selector, the '*' after
+			// '}' is the local-name wildcard; the following '=' is the
+			// attribute matcher. Keep '*=' as an operator everywhere else.
+			if candidate=="*=" && i>0 && inner[i-1]=='}' { continue }
+			operator=i;operatorText=candidate;break
+		}
 		if operator>=0{break}
 	}
 	if quote!=0{return "","","","",false}
