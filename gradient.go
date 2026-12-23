@@ -651,7 +651,13 @@ func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) 
 		if current == styleRoot { break }
 	}
 	if len(chain) == 0 || chain[len(chain)-1] != styleRoot {
-		return inheritedSVGStyleForNode(n)
+		// A paint server referenced from a Use instance may live outside the
+		// referenced graphics subtree (for example, in document-level defs).
+		// Keep the resource's original DOM-inherited properties, but carry the
+		// consuming instance's custom-property scopes into its inherited stops.
+		style := inheritedSVGStyleForNode(n)
+		style.customPropertyFallback = append([]cssCustomPropertyScope(nil), inheritedStyle.customPropertyFallback...)
+		return style
 	}
 	style := inheritedStyle
 	for i := len(chain)-1; i >= 0; i-- {
