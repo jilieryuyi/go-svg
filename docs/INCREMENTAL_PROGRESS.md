@@ -1,3 +1,11 @@
+## L2540 — Symbol viewport sample correction and blend investigation (2026-12-23)
+
+- **Completed:** reviewed the live `main` fixture and SVG meet alignment math; changed the absolute override test sample to an interior pixel (`[14,5]`) so the test checks viewport expansion without sampling the exact right edge. Commit: `9ff097c9c8dd993617d1195cf8048c2a1131639f`.
+- **Confirmed:** current `main` uses `[29,15]` for the percentage case, not `[30,15]` from the supplied failure excerpt; verify against the current checkout before treating it as a live failure.
+- **In progress:** trace why the group-opacity composition fixture loses the red contribution beneath the semi-transparent blue rectangle. Reviewed `fillShape`, `blend`, `renderNode` isolation, `compositeNestedSVGViewport`, `compositeMasked`, and `compositeSurfaceOver`; source inspection alone is insufficient to identify the defective operation safely.
+- **Not completed:** production compositing fix; local test execution. CI intentionally not consulted.
+- **Next:** reproduce the single composition fixture against current `main`; instrument pixel state after red paint, after blue paint, after symbol viewport composition, after ancestor mask, and after group opacity; fix the first boundary where premultiplied RGBA diverges. Keep regression coverage in `use_test.go`.
+
 ## L2539 — Symbol viewport override and group compositing investigation (2026-12-23)
 
 - New reported run: `go test ./... -count=1 -v -timeout 300s` reports 2,145 failures. The representative failures are `TestUseSymbolViewportDimensionOverrideMatrix/absolute_override_expands_viewport`, `.../percentage_override_resolves_against_parent`, and `TestUseSymbolViewportClipMaskAndGroupOpacityComposition`.
