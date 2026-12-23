@@ -321,3 +321,14 @@
 - 处理：不重复修改已经存在的 `g` 白名单，也不把尚未执行的继承行为标记为通过。需先确认执行工作树已同步包含实现提交 `b9c37131d17740dba10d9c17aba469606a63f914`（及 main 上的后续计划提交）。
 - 建议诊断：执行 `git rev-parse HEAD`、`git show HEAD:engine.go | grep -A12 'func svgClipPathChildIsGeometry'`，确认当前文件函数体包含 `"g"`；再执行原始测试。若仍复现，请提供该工作树中函数体和报错行附近代码，以排除分支、未提交本地修改或测试使用了另一份源码目录。
 - 状态：main 源码核对完成；本轮未改渲染实现；继承 display/visibility 的运行验证仍未完成。CI 结果忽略。
+
+
+### 2026-12-23（续）：退化 objectBoundingBox 裁剪目标 fail-closed
+
+- 失败用例：`TestClipPathObjectBoundingBoxDegenerateTargetBoundsFailClosed`。零宽垂直线与零高水平线分别泄漏红色/蓝色不透明描边；零宽和零高矩形子用例通过。
+- 根因：ClipPath 的 `clipPathUnits="objectBoundingBox"` 分支在几何边界有效但宽或高为零时，错误地回退到 `renderNodeContent`，绕过裁剪直接绘制目标。线条的描边虽有可见面积，但描边扩展不应反过来构造 objectBoundingBox 的几何参考盒。
+- 修正：当目标几何参考盒任一维度为零时，直接返回空贡献（`return nil`），不再渲染未裁剪目标。该处理与无效/空几何边界分支保持一致，避免描边或填充绕过 objectBoundingBox ClipPath；后续兄弟节点仍由外层正常遍历。
+- 代码提交：`9784173cf13fd75ae3cfd1a4ca4ba38ab454259d`，直接提交 main。
+- 测试组织：复用 `clip_test.go` 中现有 `TestClipPathObjectBoundingBoxDegenerateTargetBoundsFailClosed`，未新增测试文件。
+- 验证状态：当前环境未执行 Go 测试；两个失败子用例尚待本地运行确认，另外两个原已通过的零尺寸矩形子用例需保持通过。不能标记目标测试已通过；按项目约定忽略 CI 结果。
+- 后续验收：运行该目标测试及 objectBoundingBox 的正常二维目标、仅 stroke 目标、嵌套变换目标、零宽/零高 line/rect 回归，确认只有退化几何参考盒 fail-closed，非退化目标不受影响。
