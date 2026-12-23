@@ -610,3 +610,15 @@
 - [ ] 本地执行 `TestComputedPreserveAspectRatioInvalidValuesUseInitial`。
 - [ ] 回归 CSS 同名声明忽略、无效 XML 属性回退、变量替换及嵌套 SVG viewport。
 - 状态：根因定位 100%；测试 oracle 修正 100%；本地执行 0%；相关回归 0%；整体 50%。未运行测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-400 修正 preserveAspectRatio revert-layer 测试预期（2026-12-23）
+
+- 失败用例：`TestComputedPreserveAspectRatioRevertLayerUsesInitial`，元素同时有 XML 属性 `preserveAspectRatio="xMaxYMax"` 和 inline CSS 声明 `preserveAspectRatio: revert-layer`，原测试错误期望初始值。
+- 根因：`preserveAspectRatio` 是 SVG XML 属性，不是 CSS 属性。CSS `revert-layer` 只对参与 CSS cascade 的属性生效；此处同名 CSS 声明应被忽略，不能撤销 XML 属性。
+- 修正：将测试改名为 `TestComputedPreserveAspectRatioIgnoresCSSRevertLayerDeclaration`，预期改为保留 XML 属性值 `xMaxYMax`，并让失败信息显示具体预期。生产实现保持不变。
+- [x] 核对属性读取实现与 CSS cascade 边界。
+- [x] 修正测试名称和预期值。
+- [ ] 本地执行该目标测试。
+- [ ] 回归 preserveAspectRatio 的 CSS wide keywords、无效 CSS 声明、XML 属性有效/无效值及嵌套 SVG 映射。
+- 状态：根因定位 100%；测试 oracle 修正 100%；本地执行 0%；相关回归 0%；整体 50%。未运行测试，不标记通过。CI 按用户要求忽略。
