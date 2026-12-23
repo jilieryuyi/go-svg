@@ -7980,7 +7980,10 @@ func TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment(t *testing.T) {
 	for _, mode := range []string{"meet", "slice"} {
 		t.Run(mode, func(t *testing.T) {
 			viewportWidth, viewportHeight := 4, 6
-			sampleY := []int{4, 5}
+			// The meet content occupies global y=[1,5). Sample rows 3
+			// and 4 to stay inside the image while distinguishing the
+			// top, middle, and bottom vertical alignments.
+			sampleY := []int{3, 4}
 			expected := map[string][]int{
 				"YMin": {2, 2}, // blue, blue
 				"YMid": {1, 2}, // green, blue
