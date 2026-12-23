@@ -2219,8 +2219,7 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 			src = strings.Replace(src, openMarker,
 				`<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">`, 1)
 			return strings.Replace(src, closeMarker, `</svg>`, 1)
-		}
-		}},
+		},
 	}
 	for _, variant := range variants {
 		t.Run(variant.name, func(t *testing.T) {
