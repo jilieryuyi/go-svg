@@ -2075,3 +2075,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The test fixture was adjusted from `(0,0)` to `(1,0)` in commit `a72df61`; the negative transparent-gap samples are unchanged. This is test-fixture geometry only; no production renderer change and no protocol coverage increase are claimed.
 - **Next acceptance step:** run only `go test . -run '^TestBackgroundImageReadsShearedPatternInNestedViewBox$' -count=1 -v` and report the result. Do not proceed to a full-suite gate for this isolated correction.
 - CI is ignored completely. Local execution status remains pending until the focused command is confirmed.
+
+
+## DEV-309 investigation update — embedded SVG use viewport bounds (2026-12-23)
+- User-reported focused test failure: `TestEmbeddedSVGOverflowViewBoxResolvesUseViewportGeometryFromXMLAttributes`; assertion reports that CSS-resolved use viewport geometry does not produce supported bounds.
+- Re-read the relevant test fixture and current-main implementations in `image_element.go` and `engine.go`. The fixture uses a 10×10 parent viewport, a use host with XML `x=20%`, `width=80%`, `height=40%`, and a referenced nested SVG with its own viewBox and visible overflow.
+- Relevant stages identified: supported-paint-bounds preflight; cloning the referenced SVG and applying use width/height overrides; computing referenced geometry; resolving the referenced viewport transform; applying use x/y placement; unioning the referenced viewport extent.
+- The current failure output does not identify which fail-closed stage returned unsupported. No production code or test expectation was changed on insufficient evidence. DEV-309 remains investigation-in-progress; runtime result is user-reported FAIL.
+- Next action: isolate the failing stage in the existing viewport test module, then implement the smallest correct fix and request only the focused test command. CI is ignored completely.
