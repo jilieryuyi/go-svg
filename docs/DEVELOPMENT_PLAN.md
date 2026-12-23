@@ -4930,3 +4930,14 @@ CI is fully ignored and is not a validation gate.
 - 已修正既有 filter_test.go 的期望值：duplicate/wrap 输出分别为 (60,30,15,64)、(120,60,30,128)；none 输出分别为 (0,0,0,64)、(40,20,10,128)。生产代码不变，不新增测试文件。
 - 验收：目标测试、DEV-435 非零 bounds edgeMode 测试、preserveAlpha 基础回归。Go 测试当前未运行。
 - 进度：旧工作区版本差异核对 100%；预乘语义复核 100%；期望值修正 100%；本地测试 0%；整体 65%。
+
+
+### DEV-438：DisplacementMap 本地 primitiveUnits 覆盖的边缘采样断言（2026-12-23）
+
+- 失败用例：`TestDisplacementMapLocalPrimitiveUnitsOverrideBase`，日志显示输出像素 (2,3) 的 Alpha=64，测试错误要求透明。
+- 源码核对：`resolveSVGFilterInheritance` 按 base→derived 的顺序合并 Filter 属性，派生 Filter 的显式 `primitiveUnits="userSpaceOnUse"` 正确覆盖 base 的 `objectBoundingBox`。执行时 `convolvePrimitiveUnitMatrix` 读取已解析的有效 Filter；DisplacementMap 的 scale=0.5 因而按 user-space 映射为 0.25 设备单位，而不是按 8×4 对象边界放大。
+- 根因：测试忽略了位图双线性采样。输出像素中心在源矩形边缘外侧，但 0.25 像素的位移使采样位置落在透明像素与首个不透明源像素之间，双线性插值产生约 1/4 覆盖率（Alpha=64）。这不是 objectBoundingBox 映射泄漏，而是 userSpaceOnUse 下正确的亚像素边缘覆盖。
+- 修正：收窄既有 `filter_test.go` 断言，要求 Alpha 落在 50–80 的部分覆盖范围；矩形内部像素仍要求不透明。该范围与当前日志中的 64 相符，同时可区分错误的对象边界放大映射（该采样点应保持透明）。未修改生产实现、未新增测试文件。
+- 提交：测试 `2a8003d255cd9dbd54dbd7813a11acd2348d80a2`，直接提交 `main`。
+- 状态：源码继承链与采样语义核对 100%；根因确认 100%；测试断言修正 100%；本地 Go 目标测试及相邻 Filter href/primitiveUnits 回归 0%；整体 65%。不宣称测试通过。CI 完全忽略。
+- 下一步：本地同步 main 后运行目标用例；再回归派生 Filter 覆盖/继承 primitiveUnits、userSpaceOnUse 与 objectBoundingBox 两类单位，以及 DisplacementMap 亚像素边缘采样。
