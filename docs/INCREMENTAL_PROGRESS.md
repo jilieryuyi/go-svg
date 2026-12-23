@@ -6280,3 +6280,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commits: `c7edc30d` (fixture and sample point), `d32410ce` (straight-alpha assertion).
 - The feImage validator correction remains at `35e0a218`.
 - No Go tests executed in this environment. CI ignored as requested.
+
+
+## L2550 — Pairwise nested Use effect failures (2026-12-23)
+
+- User supplied latest full-suite result: 2,151 failing test cases. The diagnostic matrix now reports failures for `filter-clip`, `mask-clip`, and `all`; the reported Use-side pixels are transparent where the direct side has partially or fully covered pixels.
+- This narrows the common factor to ClipPath interaction with Filter/Mask. It does not yet prove the ClipPath mask itself is empty: the pre-clip intermediate could also be empty, or the clip could be composed in a mismatched coordinate frame.
+- Reviewed `renderNode` ClipPath wrapper, `clipBase` / `clipMatrix` construction, and Mask target/content matrix construction. Source inspection alone is insufficient to justify a production matrix edit.
+- **Next diagnostic:** add temporary/test-only coverage probes to the existing `use_test.go` matrix: compare pre-clip layer alpha, ClipPath mask alpha, transformed ClipPath bounds, and final alpha for direct vs Use. Identify the first stage that diverges, then make the smallest production correction and retain pixel parity assertions.
+- **Status:** root cause unresolved; no production fix claimed; no Go tests executed in this environment. CI ignored.
