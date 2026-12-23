@@ -4800,3 +4800,12 @@ CI is fully ignored and is not a validation gate.
 - 计划：仅修正 `pattern_test.go` 中这两个夹具的 root→defs→pattern→rect parent 关系；不改生产代码、不放宽断言、不新增测试文件。继续扫描同文件其余 `buildPatterns` 手工夹具，确认 helper 构造的父链。
 - 验收：原始 offset destination、different target bounds、affine transform 三组测试及相邻 Pattern 缓存测试可执行；本环境无法运行 Go 时保持运行验证待完成。
 - 状态：进行中；源码定位 100%；夹具修复 0%；本地执行 0%；相邻回归 0%；整体 30%。
+
+#### DEV-428 实施结果
+
+- 已修正 `TestContextualPatternCacheSeparatesDifferentTargetBounds` 与 `TestContextualPatternCacheSeparatesAffineTargetTransforms`：显式建立 defs、Pattern、rect 的 parent 链，与 XML 解析生成的树结构一致。
+- 两项修改仅涉及既有 `pattern_test.go`；无生产代码改动、无断言放宽、无新增测试文件。DEV-427 的 offset destination 夹具保留其既有 parent 修复。
+- 静态审查 `pattern_test.go` 中 12 个 `buildPatterns` 调用点；其余调用属于资源计数、引用深度/循环或缓存生命周期测试，不依赖 Pattern 祖先 CSS transform/继承语义。
+- 测试提交：`c0a83ba2b223f085e69fd9b30cc58fb672a5c3e7`；计划提交：本条记录所在提交。
+- 状态：源码定位 100%；两个 contextual fixture 修复 100%；同文件调用点审查 100%；本地 Go 测试 0%；相邻回归 0%；整体 60%。当前环境无法访问 GitHub 进行本地 checkout，故未执行 Go 测试，不声称通过。CI 按用户要求忽略。
+- 后续：在可运行 Go 的环境执行 `TestContextualPatternRendersIntoOffsetDestinationSurface`、`TestContextualPatternCacheSeparatesDifferentTargetBounds`、`TestContextualPatternCacheSeparatesAffineTargetTransforms` 及 Pattern cache/contextual 相关测试组；继续处理新的协议失败，不等待 CI。
