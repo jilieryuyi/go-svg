@@ -3768,3 +3768,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Source commit: `ab0ceb298f0074a81cf8b78c73b2b19043efb169`.
 - Validation: Go tests not run in this editing session; runtime verification 0%, acceptance pending. CI ignored.
 - Regression commands should include the reported shadowing test, cross-type duplicate-ID inheritance, and nested-SVG final-ID shadowing.
+
+
+### DEV-553 — Isolate XML Base on Gradient href from paint-server URL in regression fixture (2026-12-24)
+
+- Failure: `TestGradientHrefUsesEffectiveXMLBaseDocumentIdentity/relative_base_points_to_another_resource` rendered transparent instead of red.
+- Diagnosis: the fixture put `xml:base="assets/"` on the root SVG. That base applies to both the Gradient's `href="#base"` and the rectangle's `fill="url(#derived)"`. The paint URL therefore also addressed an external resource, so it could not exercise the local derived Gradient's own red stops.
+- Fixture correction: in the external-href subtest only, set `xml:base="../drawing.svg"` on the rectangle. The Gradient remains under the external `assets/` base, while the paint-server lookup is explicitly returned to the current document. Runtime source unchanged.
+- Test commit: `7540988b2d7215ea46768285588277710c3226ab`.
+- Validation: Go test not run; runtime verification 0%, acceptance pending. CI ignored.
