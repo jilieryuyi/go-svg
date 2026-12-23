@@ -848,3 +848,17 @@
 - [ ] 本地执行嵌套 Pattern 目标测试。
 - [ ] 回归 objectBoundingBox paint、viewBox Pattern、嵌套 stroke paint。
 - 状态：根因定位 100%；实现 100%；本地执行 0%；回归 0%；整体 65%。未声称测试通过。CI 结果忽略。
+
+
+### DEV-416 将递归 Pattern 循环作为透明 paint 样本隔离（2026-12-23）
+
+- 失败：`TestContextualPatternCycleDoesNotBlockIndependentPattern` 中，互相递归的 Pattern 之后，独立 Pattern 也变成透明。
+- 根因：definition-level cycle guard 在发现当前定义已处于构建栈时调用了 render-wide `notePatternContextFailure()`。递归引用本身应作为无效 paint server 样本透明处理；推进全局失败 generation 会让外层 Pattern 构建边界把正常的循环拒绝误判为整个 tile 构建失败，并将失败状态传播到同一渲染中的其他 Pattern。
+- 修复：cycle guard 仍拒绝递归 tile 分配/发布，但不再推进全局失败 generation；递归 paint 样本透明，外层 tile 可继续完成，独立 Pattern 保持可构建。深度上限和实际资源/子渲染失败仍保留现有错误传播。
+- 代码提交：`1a3f91d`；回归断言提交：`b3c9c75`。
+- [x] 保留 definition-level cycle guard，避免不同 bounds 绕过循环检测。
+- [x] 递归拒绝不再污染 render-wide failure generation。
+- [x] 在现有 cycle guard 测试中增加 generation 不变断言。
+- [ ] 本地执行 cycle + independent Pattern 目标测试。
+- [ ] 回归不同 bounds cycle retry、深层无环引用深度限制及失败恢复。
+- 状态：根因定位 100%；实现和回归断言 100%；本地执行 0%；相邻回归 0%；整体 70%。未声称测试通过。CI 结果忽略。
