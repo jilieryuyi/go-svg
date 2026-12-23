@@ -7607,3 +7607,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - No new test file; the existing deep-chain regression already asserts that the over-depth region stays transparent while the independent Pattern paints.
 - **Status:** implementation committed; target test and adjacent regressions pending. No pass claimed. CI ignored.
 - **Next:** run `go test -run '^(TestContextualPatternDeepAcyclicChainDoesNotBlockIndependentPattern|TestContextualPatternBuildDepthIsBounded|TestContextualPatternCycleDoesNotBlockIndependentPattern|TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry)$' -count=1 -timeout=60s -v .`.
+
+
+## L2580 — Correct nested Background cache-generation entry expectation (2026-12-23)
+
+- Failure: `TestContextualPatternFastCacheRestoresOuterBackgroundAfterNestedScope` observed 2 cache entries while expecting 3.
+- Root cause: `invalidateBackgroundGeneration` intentionally releases and deletes entries belonging to an older generation of the same Background frame and clears their Pattern fast paths. Entries owned by a different frame remain. The test creates outer generation 0 and nested generation 0; after restoring outer and advancing its generation, the old outer entry is evicted and replaced. The final valid cache therefore contains exactly the nested entry and the new outer-generation entry (2), not the stale outer entry as a third item.
+- Fix: corrected the existing `pattern_test.go` assertion to expect 2 and added ownership checks: one current outer-generation entry, one nested-frame entry, and zero stale outer-generation entries.
+- Commit: `3c34013572b41193c98c50f377b9cbaabe150e63` on `main`.
+- No production cache change and no new test file.
+- **Status:** regression expectation corrected; local target test and adjacent tests pending. No pass claimed. CI ignored.
+- **Next:** run `go test -run '^TestContextualPatternFastCacheRestoresOuterBackgroundAfterNestedScope$' -count=1 -timeout=60s -v .`, then `go test -run '^(TestPatternContextGenerationEvictionIsScopedToFrameAndPreservesCurrentGeneration|TestPatternContextFailedBuildStillRetiresStaleBackgroundGeneration|TestContextualPatternFastCacheRestoresOuterBackgroundAfterNestedScope)$' -count=1 -timeout=60s -v .`.
