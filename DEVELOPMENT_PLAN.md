@@ -531,3 +531,16 @@
 - [ ] 本地执行 `TestCompositeSVGFilterDeviceSurface`。
 - [ ] 回归非零图像原点、region 边界、clip 半开边界、opacity=0/1 与 raster 恢复后的设备裁剪。
 - 状态：根因定位 100%；测试 oracle 修正 100%；本地执行 0%；边界回归 0%；整体 50%。未运行本地测试，不标记通过。CI 按要求忽略。
+
+
+### DEV-394 修正 filterRes identity compositor 测试的 primitiveRegion 坐标空间（2026-12-23）
+
+- 失败用例：`TestCompositeSVGFilterRasterSurfaceIdentityMatchesDeviceCompositor`。raster compositor 输出全透明，而直接 device compositor 产生 12 个非透明像素。
+- 根因：`compositeSVGFilterRasterSurface` 的 `primitiveRegion` 参数由 `resampleFilterSurfaceToDeviceWithinFloatRegion` 消费；该函数将 region 与 `raster.Bounds()` 中的采样像素中心比较，因此 primitiveRegion 必须处于 filterRes raster 坐标空间。测试构造的 `context.rasterBounds()` 是 `(0,0)-(4,3)`，但错误地传入 device bounds `(3,5)-(7,8)`。两者不相交，采样范围为空，scratch 被清零，最终结果全透明。生产调用中的 `currentTileFloatRegion` 本身是 raster-space 区域，生产坐标契约未见问题。
+- 修正：仅将测试传入的 `floatBoundsFromRect(deviceBounds)` 改为 `floatBoundsFromRect(context.rasterBounds())`。最终 compositor 的 `region` 参数仍保留 device bounds；只修正 primitive 子区域参数的坐标空间。未修改生产代码、像素预期或测试覆盖强度。
+- [x] 核对 raster context 的原点与范围（4x3 raster，bounds 从零开始）。
+- [x] 核对 primitive-region resampler 在 raster 坐标系内判断采样中心。
+- [x] 修正 identity 测试传入的 primitiveRegion 坐标空间。
+- [ ] 本地执行 `TestCompositeSVGFilterRasterSurfaceIdentityMatchesDeviceCompositor`。
+- [ ] 回归 identity / scaled-translated mapping / fractional filterRes / primitive 子区域半开边界 / clip 与 opacity。
+- 状态：根因定位 100%；测试调用参数修正 100%；本地测试 0%；相关回归 0%；整体 50%。未运行测试，不标记通过。按用户要求忽略 CI 结果。
