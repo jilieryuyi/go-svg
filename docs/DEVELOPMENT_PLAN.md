@@ -3347,3 +3347,12 @@ CI is fully ignored and is not a validation gate.
 - **提交：** `b7f8954f1f2f3eca18087ed8f55393af50b3e295`。
 - **验证：** GitHub 回读确认 import 与 `fmt.Errorf` 调用存在；本会话无本地 Go 执行环境，未运行编译、聚焦测试或全量测试。此提交只修复明确的构建错误，不代表 Pattern 或 Affine 像素回归通过。CI 完全忽略。
 - **状态：** undefined fmt 构建错误已修复并提交，等待用户重新运行 Go 测试；DEV-275 Pattern 坐标回归和 Affine effects 根因仍未验收。
+
+
+### DEV-278：重复 undefined: fmt 报错的版本一致性核查（2026-12-23）
+
+- **用户复报：** `pattern.go:919:11: undefined: fmt`，与 DEV-277 修复前完全相同。
+- **核查结论：** 当前 GitHub `main` 的 `pattern.go` 已在 import block 中包含 `"fmt"`，且第 919 行附近的 `fmt.Errorf` 调用仍在；该文件 blob SHA 为 `520d4c13a8ace995f1ac240e758ce3ba800f54a2`。当前 main HEAD 为 `0200e713bcdd818347a655aecdbe409c7469cffc`，包含 DEV-277 生产代码提交 `b7f8954f1f2f3eca18087ed8f55393af50b3e295`。
+- **判断：** 同一编译诊断再次出现，与已核验的远端 main 源码不一致。优先排查本地工作区未拉取最新 main、实际测试目录/模块不是该仓库当前 main，或本地文件未保存；不应重复改动同一处生产代码来掩盖版本不同步。
+- **下一步：** 在报错目录执行 `git fetch origin && git switch main && git pull --ff-only origin main`，再检查 `git rev-parse HEAD` 与 `pattern.go` import。若仍失败，提供 `git rev-parse HEAD`、`git status --short`、`Get-Content .\\pattern.go -TotalCount 12` 以及 `$PWD` 输出。
+- **状态：** 远端 main 的 fmt 修复已核实；本次重复报错尚未在远端复现，等待本地版本信息。未运行 Go 测试；不查询 CI。
