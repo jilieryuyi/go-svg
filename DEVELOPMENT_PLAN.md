@@ -23,7 +23,7 @@
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 64% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 65% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -2536,4 +2536,17 @@
 - **实现状态：** 根因分析 100%；代码修改 100%；测试执行 0%；验收待定。当前环境不能执行 Go 测试，不将目标用例标记为通过。
 - **验收：** `go test -run 'TestGradient(UseHostCustomPropertyDiscoversExternalPaintServer|ExternalResourceCustomPropertyLookupUsesDOMThenUseHost|HrefInheritedStopNestedVarFallbackUsesInstanceScope)' -count=1 -timeout=60s -v .`
 - **相邻回归：** `TestGradientCurrentColorUsesNestedUseInstanceStyle`、外部 Gradient href 链、嵌套 Use host 优先级及 sibling instance isolation。
+- **CI：** 按项目约定忽略 CI 结果。
+
+
+### DEV-561：Gradient var() 注释与参数边界的 CSS token 化（2026-12-24）
+
+- **失败用例：** `TestGradientVarCommentsDoNotCorruptArgumentsOrValues`。自定义属性值尾部注释导致颜色值无法解析；fallback 注释中的右括号、逗号和伪造的 `var()` 被错误识别为参数结构。
+- **根因：** Gradient 专用的 `resolveCSSCustomPropertiesWithFallbacks` 使用简单字符串查找 `var(`、括号计数和逗号计数，没有复用 CSS component-value tokenizer，因而把注释内容当作有效语法；返回无 var() 的值时也未移除 CSS 注释。
+- **修复：** 在 token 化前使用 `stripCSSComments`；扫描时尊重字符串与转义，并通过 `cssVarFunctionTokenAt` 识别函数 token、`cssVarFunctionEnd` 匹配函数边界、`cssVarArguments` 解析顶层逗号和 fallback。保留现有 Gradient 自定义属性作用域、递归深度与无效 winner 语义。
+- **测试：** 复用 `gradient_test.go` 中现有失败用例；不新增测试文件。
+- **提交：** `58de87e1bd05d8bc8822bff46dfb56bced7cfc18`（初始 token 化）；`aa6b63bd04a6d72e07bc45898303ae161abf9c03`（修正 Go 转义字符扫描字面量），直接提交 `main`。
+- **实现状态：** 根因分析 100%；代码修改 100%；测试执行 0%；验收待定。尚未在 Go 环境编译或执行，不宣称通过。
+- **验收：** `go test -run 'TestGradientVarCommentsDoNotCorruptArgumentsOrValues|TestCSSVarFunctionRequiresIdentifierBoundary|TestCSSVarBalancedComponentValueBlocks|TestCSSVarClosingParenInsideComponentBlockDoesNotEndFunction' -count=1 -timeout=60s -v .`
+- **相邻回归：** Gradient 自定义属性递归边界、注释嵌入函数名、字符串中的 var 文本、嵌套 fallback 及 Use-host scope。
 - **CI：** 按项目约定忽略 CI 结果。
