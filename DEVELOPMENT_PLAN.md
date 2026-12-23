@@ -218,3 +218,12 @@
 - 测试组织：复用 `engine_viewport_test.go` 中既有 `TestClipPathCascadePrecedenceAndRollback`，未新增测试文件。
 - 状态：统一读取入口修正已提交 main；当前环境未执行 Go 测试，目标用例运行验证仍为 0%，不得标记通过。忽略 CI 结果。
 - 下一步：重跑原始用例；若通过，再验证 clone 内部的间接 clip-path 查询、嵌套 clipPath、后代裁剪及 `<use>` 引用回归，并据实际结果更新验收状态。
+
+### 2026-12-23（续）：修正嵌套 clipPath 回归样例的错误边界
+
+- 失败用例：`TestClipPathChildCanReferenceAnotherClipPath` 报告点 `(7,11)` 仍为 teal，但测试期望透明。
+- 根因核对：内层 `clipPath` 的 userSpaceOnUse 矩形原定义为 `x=6,y=0,width=8,height=12`。SVG 矩形覆盖范围包含像素中心 `(7.5,11.5)`，因此 `(7,11)` 实际位于裁剪区域内部；当前输出符合输入 SVG 语义，原测试的外部点断言不成立。
+- 修正：将该测试专用内层矩形高度从 12 改为 8，保留 `(7,11)` 作为真正位于裁剪区域之外的采样点。这样测试仍验证“clipPath 子几何引用另一个 clipPath”的交集效果，且不改变渲染实现。
+- 测试提交：`a600d2bdceac0201d539073319d4e7527ea95324`，直接提交 main；复用原有 `engine_viewport_test.go`，未增加测试文件。
+- 状态：测试几何与断言的语义矛盾已修正；本环境未执行 Go 测试，运行验证仍待完成。忽略 CI 结果。
+- 下一步：运行 `TestClipPathChildCanReferenceAnotherClipPath`，再与 `TestClipPathCascadePrecedenceAndRollback` 一起回归；随后检查嵌套资源循环、后代 clip-path 与 `<use>` 路径。
