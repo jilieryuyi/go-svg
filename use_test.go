@@ -2204,6 +2204,9 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 			<rect`
 			new := `<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet">
 			<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible"><rect`
+			if strings.Count(src, old) != 1 {
+				t.Fatalf("direct_with_matching_inner_viewport: expected exactly one direct viewport opening tag, found %d", strings.Count(src, old))
+			}
 			src = strings.Replace(src, old, new, 1)
 			oldClose := attrs + `/>
 		</svg>
@@ -2212,6 +2215,9 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 			</svg>
 		</svg>
 		<use`
+			if strings.Count(src, oldClose) != 1 {
+				t.Fatalf("direct_with_matching_inner_viewport: expected exactly one direct viewport closing boundary, found %d", strings.Count(src, oldClose))
+			}
 			return strings.Replace(src, oldClose, newClose, 1)
 		}},
 	}
