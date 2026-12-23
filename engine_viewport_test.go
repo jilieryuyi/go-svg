@@ -2545,13 +2545,13 @@ func TestGeometryCustomPropertyCSSWideKeywordResolution(t *testing.T) {
 func TestGeometryCascadeLayerRollbackBeforeSpecificity(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
-			@layer first { #normalRollback { x: 10 } }
-			@layer second { rect { x: 20 } }
+			@layer first { #normalRollback { x: 10px } }
+			@layer second { rect { x: 20px } }
 			#normalRollback { x: revert-layer }
 			@layer first { #importantRollback { x: revert-layer !important } }
-			@layer second { rect { x: 21 !important } }
-			@layer first { #customRollback { --geometry-x: 31 } }
-			@layer second { rect { --geometry-x: 32 } }
+			@layer second { rect { x: 21px !important } }
+			@layer first { #customRollback { --geometry-x: 31px } }
+			@layer second { rect { --geometry-x: 32px } }
 			#customRollback { --geometry-x: revert-layer }
 		</style>
 		<rect id="normalRollback" x="1"/>
@@ -2572,9 +2572,9 @@ func TestGeometryCascadeLayerRollbackBeforeSpecificity(t *testing.T) {
 		return found
 	}
 	for _, tc := range []struct{ id, want string }{
-		{"normalRollback", "20"},
-		{"importantRollback", "21"},
-		{"customRollback", "32"},
+		{"normalRollback", "20px"},
+		{"importantRollback", "21px"},
+		{"customRollback", "32px"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			node := findByID(tc.id)
