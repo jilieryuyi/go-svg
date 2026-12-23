@@ -7596,3 +7596,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `0211d80` on `main`.
 - **Status:** fixture correction committed; local target test and adjacent regressions pending. No test pass claimed. CI ignored.
 - **Next:** run `go test -run '^TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry$' -count=1 -timeout=60s -v .`, then the independent-cycle and deep-chain tests.
+
+
+## L2579 — Contain deep Pattern reference overflow to the affected paint server (2026-12-23)
+
+- Failure: `TestContextualPatternDeepAcyclicChainDoesNotBlockIndependentPattern` showed a valid sibling Pattern rendered transparent after an over-depth acyclic chain.
+- Root cause: the nested Pattern tile must fail on reference-depth overflow to avoid publishing partial pixels, but the paint-sampling boundary propagated that error without distinguishing an enclosing Pattern build from the outermost paint-server lookup. The nested case must propagate to invalidate its parent tile; after the outermost Pattern build stack unwinds, the offending paint server should contribute transparent paint and allow document siblings to continue.
+- Fix: at the `fillShape` paint-sampling boundary, when the recorded failure is `ErrDocumentTooComplex` and `patternContexts.buildingDefinitions` is empty, return the sampled (transparent) color without propagating the error. Keep propagation while any enclosing Pattern definition remains active.
+- Commits: `c7e7769` and `bb15f5d` on `main`.
+- No new test file; the existing deep-chain regression already asserts that the over-depth region stays transparent while the independent Pattern paints.
+- **Status:** implementation committed; target test and adjacent regressions pending. No pass claimed. CI ignored.
+- **Next:** run `go test -run '^(TestContextualPatternDeepAcyclicChainDoesNotBlockIndependentPattern|TestContextualPatternBuildDepthIsBounded|TestContextualPatternCycleDoesNotBlockIndependentPattern|TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry)$' -count=1 -timeout=60s -v .`.
