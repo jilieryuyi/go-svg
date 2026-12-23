@@ -4214,3 +4214,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **Focused fixture adjustment:** the test's reserved headroom was reduced from 24 to 20 pixels so the outer-stage allocation limit is exercised more tightly after the nested fragment completes. This is a test-fixture calibration, not a production-code fix; the exact stage still requires the user's focused run to confirm.
 - **Next:** run only `go test . -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -v`. If the nested feImage now fails before the outer stage, report the actual error and we will tune the fixture based on that observed allocation boundary; do not weaken the cleanup assertions.
 - **Status:** fixture adjustment committed; runtime verification pending. No full-suite or CI result is used as an acceptance gate.
+
+
+## L2560 — Nested feImage BackgroundImage failure cleanup fixture (2026-12-23)
+
+- **Reported test:** `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry` failed (exit code 1; no assertion text supplied).
+- **Source inspection:** the nested Filter's first `feComposite` consumed `BackgroundImage`, but the final `feFlood` was independent of that result. Filter dependency pruning could therefore omit the BackgroundImage read and the nested feImage chain, invalidating the test's intended allocation sequence.
+- **Fixture correction:** name the first composite result `background-image-masked` and make the final `feBlend` consume that result plus `SourceGraphic`. This keeps the BackgroundImage path live and makes the following primitive's allocation the intended failure point.
+- **Scope:** existing `background_test.go` only; no production renderer change and no new test file. Preserve all destination, backdrop, budget, stack, and retry assertions.
+- **Next:** run only `go test . -run '^TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry$' -count=1 -timeout=60s -v` and report the complete output. If the failure stage differs, adjust only after observing its actual error.
+- **Status:** fixture correction committed; focused runtime verification pending. CI ignored.
