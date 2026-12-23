@@ -292,6 +292,16 @@ func gradientNodeColorRGBA(n *svgNode, depth int, fallbacks []cssCustomPropertyS
 		return gradientNodeColorRGBA(fallbacks[0].host, depth+1, fallbacks[1:])
 	}
 	value, specified := styleProperty(n, "color")
+	// The color property is inherited and may be declared on gradient
+	// definition elements even when the generic SVG presentation-attribute
+	// applicability table does not expose that XML hint. Preserve its original
+	// functional-color channels rather than falling through to styleFor's
+	// 8-bit currentColor representation.
+	if !specified {
+		if raw, exists := n.attrs["color"]; exists {
+			value, specified = raw, true
+		}
+	}
 	if !specified || strings.EqualFold(strings.TrimSpace(value), "inherit") || strings.EqualFold(strings.TrimSpace(value), "unset") {
 		if n.parent != nil { return gradientNodeColorRGBA(n.parent, depth+1, fallbacks) }
 		return [4]float64{0,0,0,1}, true
