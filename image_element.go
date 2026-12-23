@@ -1021,18 +1021,16 @@ func svgImageOverflowClips(n *svgNode) bool {
 		// normal inline declaration.
 		sheet, sheetOK, sheetImportant, _, _, _, _, _ := stylesheetProperty(n, "overflow")
 		inline, inlineOK, inlineImportant := cssDeclarationValue(n.attrs["style"], "overflow")
-		// Cascade rollback keywords intentionally expose the lower origin;
-		// do not resurrect the rolled-back author declaration here.
-		rollback := func(raw string) bool {
-			switch strings.ToLower(strings.TrimSpace(raw)) {
-			case "revert", "revert-layer":
-				return true
-			default:
-				return false
-			}
+		// Cascade rollback keywords expose the lower origin. In this
+		// renderer's image UA model that lower-origin overflow is hidden;
+		// do not resurrect the rolled-back author value or presentation hint.
+		if inlineOK && (strings.EqualFold(strings.TrimSpace(inline), "revert") ||
+			strings.EqualFold(strings.TrimSpace(inline), "revert-layer")) {
+			return true
 		}
-		if (inlineOK && rollback(inline)) || (sheetOK && rollback(sheet)) {
-			sheetOK, inlineOK = false, false
+		if sheetOK && (strings.EqualFold(strings.TrimSpace(sheet), "revert") ||
+			strings.EqualFold(strings.TrimSpace(sheet), "revert-layer")) {
+			return true
 		}
 		switch {
 		case inlineOK && (!sheetOK || inlineImportant || !sheetImportant):
