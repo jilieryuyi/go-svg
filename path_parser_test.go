@@ -1447,10 +1447,12 @@ func TestExactPathBoundsRejectsNonFiniteRelativeBezierControls(t *testing.T) {
 }
 
 // Consolidated from path_bounds_smooth_arc_safety_test.go
-func TestExactPathBoundsRejectsUnstableSmoothCubicExtrema(t *testing.T) {
+func TestExactPathBoundsHandlesLargeFiniteSmoothCubicExtrema(t *testing.T) {
+	// Reflecting the previous control point produces 1.5e308, which is still
+	// finite. The resulting smooth cubic and its extrema remain representable.
 	const data = "M0 0 C0 0 1e307 0 8e307 0 S-1.5e308 0 0 0"
-	if _, err := exactPathBounds(data); err == nil {
-		t.Fatal("expected smooth cubic extrema overflow to be rejected")
+	if _, err := exactPathBounds(data); err != nil {
+		t.Fatalf("exactPathBounds rejected finite smooth cubic geometry: %v", err)
 	}
 }
 
