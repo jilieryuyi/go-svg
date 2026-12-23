@@ -5094,3 +5094,6 @@ CI is fully ignored and is not a validation gate.
 - Local Go test execution unavailable; no test pass is claimed. CI outcomes remain ignored.
 - **Progress:** coordinate analysis 100%; fixture assertion correction 100%; static review pending; local focused test execution 0%; increment overall 70%.
 - **Next:** run this focused test locally; inspect adjacent L1102/L1103 visible-overflow tests for any other sample points lying on fractional clip boundaries or inside the combined clip.
+
+
+- Assertion refinement after reviewing the passing `meet` subtest: its selected x=2 sample is fully inside the ancestor clip and must remain opaque. The test now expects opaque red for `meet`, and partial red only for `slice`/`none`, whose selected x=0 sample straddles x=0.2. Follow-up test commit: `93c0001851a532780e5619ffcf3d508e3b2e8cd8`.
