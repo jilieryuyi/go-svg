@@ -2363,7 +2363,7 @@ func TestUseSymbolViewportDimensionOverrideMatrix(t *testing.T) {
 	for _, tt := range []struct{ name, width, height string; point [2]int; wantPaint bool }{
 		{"zero width disables viewport", "0", "", [2]int{1, 1}, false},
 		{"zero height disables viewport", "", "0", [2]int{1, 1}, false},
-		{"absolute override expands viewport", "20", "10", [2]int{15, 5}, true},
+		{"absolute override expands viewport with meet letterboxing", "20", "10", [2]int{14, 5}, true},
 		{"percentage override resolves against parent", "50%", "50%", [2]int{29, 15}, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
