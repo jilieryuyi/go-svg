@@ -2578,6 +2578,19 @@
 - **CI：** 按项目约定忽略 CI 结果。
 
 
+
+
+### DEV-565：href 继承 Pattern 保留 SVG 节点元数据（2026-12-24）
+
+- **失败用例：** `TestHrefDerivedPatternStrokeFlowsIntoMarkerContextStroke`；同一场景的 `TestHrefDerivedPatternFillFlowsIntoMarkerContextFill` 也已报告失败。宿主的 Pattern paint server 通过 Marker 的 context-stroke/context-fill 使用时得到全透明像素。
+- **排查结果：** `resolvePatternDefinition` 为 href 模板继承构造合成 Pattern 节点时，只复制了名称、属性和父节点，遗漏原始 Pattern 的 `namespaceURI` 与 `svgVersion`。这使 href 派生定义与原始 SVG Pattern 节点在后续 SVG 属性适用性、版本相关处理上不一致。
+- **修复：** 合成节点保留 `node.namespaceURI` 和 `node.svgVersion`；不改变模板属性继承范围、子节点继承规则或 Marker context paint 的坐标语义。
+- **提交：** `1f9f70432278cfc53822cd25f8468ebfc325d9ce`，直接提交 `main`。
+- **实现状态：** 元数据修正 100%；测试执行 0%；待本地验收。此修改是针对已确认的不一致点，尚不能据此宣称两个绘制用例已通过。
+- **验收：** `go test -run 'TestHrefDerivedPattern(FillFlowsIntoMarkerContextFill|StrokeFlowsIntoMarkerContextStroke)|TestMarkerContext(Fill|Stroke)Pattern' -count=1 -timeout=60s -v .`
+- **相邻回归：** Pattern href 属性独立继承、href 子内容继承、SVG 1.1/2 节点属性适用性、context-fill/context-stroke 的普通及派生 Pattern、Pattern 循环引用。
+- **CI：** 按项目约定忽略 CI 结果。
+
 ### DEV-564：宿主 Mask 的 Marker 坐标空间隔离（2026-12-24）
 
 - **失败用例：** `TestHostMaskRestrictsMarkerPaint`。宿主 path 的 userSpaceOnUse Mask 应允许 Marker 位于 mask 区域内的红色像素，但输出完全透明。
