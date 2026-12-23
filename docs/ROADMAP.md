@@ -1,3 +1,14 @@
+## L2566 — Correct CSS length units in commented layer-prelude regression (2026-12-23)
+
+- **Failure reported:** `TestCSSLayerNameSegmentsAndCommentedPreludes` returned the element's presentation-attribute value `x="1"` instead of the expected stylesheet value.
+- **Root cause:** the regression fixture used nonzero unitless values `x: 17` and `x: 27` in CSS declarations. Under the existing SVG geometry CSS validation, nonzero unitless lengths are invalid; only unitless zero is accepted in CSS. SVG presentation attributes have a separate numeric-value rule. The invalid declarations are discarded before cascade, so this failure did not demonstrate a layer-name/comment parsing defect.
+- **Correction on main:** commit `394f337563f764bbcc2747e613b6c87fbb26ff20` changes the fixture to `17px` and `27px`, and expects the computed CSS value `27px`. The test continues to exercise comments before/after layer names, comma-separated layer order statements, and the winning later layer.
+- **Implementation policy:** do not weaken valid CSS geometry length checking to accommodate an invalid test fixture.
+- **Test organization:** retained the case in `engine_viewport_test.go`; no new test file.
+- **Status:** fixture corrected; runtime verification pending. No test pass claimed.
+- **Next:** run `go test -run '^TestCSSLayerNameSegmentsAndCommentedPreludes$' -count=1 -timeout=60s -v .`, then the adjacent CSS layer identity, ordering, and comment-prelude tests.
+- **Plan progress:** fixture correction 100%; focused execution 0%; acceptance 0%. CI ignored.
+
 ## L2565 — Separate CSS layer path allocation from token-scan budget (2026-12-23)
 
 - **Failure reported:** `TestCSSLayerFlatteningDeepNesting` used 1,024 dotted layer segments and received zero rules.
