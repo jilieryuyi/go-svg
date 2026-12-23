@@ -2549,3 +2549,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 生产代码提交：`ce43a978693d88476201fb3f5469851ce9bd0deb`；计划记录提交：`8db935488b90887a86f506de42c53dbf906a6f8e`。
 - 复用 `gradient_test.go` 既有测试，不新增测试文件。定向验收：`go test -run '^TestCSSAttributeDecodeSharedBudget$' -count=1 -timeout=60s -v .`；CSS 属性选择器回归：`go test -run 'CSS(Attribute|QualifiedName|Selector)' -count=1 -timeout=60s .`。
 - 本环境未运行 Go 测试，不声称通过；等待用户定向测试反馈。当前进度：根因/修复/测试映射 100%；外部执行验证待完成；整体 85%。CI 完全忽略。
+
+
+## DEV-359 — CSS 属性选择器 namespace 通配符
+
+- 用户报告 `TestCSSAttributeNamespaceWildcardsMatchAllCandidates` 中 namespace-qualified 通配符属性和值匹配失败，裸 `[*]` 也未匹配。
+- 根因：操作符扫描把 `{urn:first}*=` 中 local-name 通配符星号与等号误认为 `*=` 子串操作符；裸 `*` 又被错误送入 identifier 解码路径。
+- 修复：只在 `}` 后将 `*=` 的星号按 namespace local-name wildcard 处理，后续 `=` 仍解析为相等操作符；其他位置的 `*=` 语义不变。namespace-name 解码器现在接受裸 `*`。保留测试中 `[*="plain"]` 必须失败的负向用例。
+- 生产代码提交：`b17a1be1b4e6fd022f36d2b4b51357df368891ce`；计划提交：`7865f2ef5b66b26bd2c1c385ddfd05f38e8cc9e6`。
+- 复用 `color_test.go` 原测试，无新增文件。定向验收：`go test -run '^TestCSSAttributeNamespaceWildcardsMatchAllCandidates$' -count=1 -timeout=60s -v .`；回归：`go test -run 'CSS(Attribute|Namespace|Selector)' -count=1 -timeout=60s .`。
+- 本环境未运行 Go 测试，不声称通过；等待用户反馈。当前进度：根因/修复/测试映射 100%；外部执行验证待完成；整体 85%。CI 完全忽略。
