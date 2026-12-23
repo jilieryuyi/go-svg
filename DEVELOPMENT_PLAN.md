@@ -19,11 +19,11 @@
 |---|---|---|---:|---|
 | P0 | CSS 选择器解析、嵌套边界与 Specificity | 进行中 | 75% | 增加长纯 class 选择器的有界低分配 Specificity 快速路径；仍需验证预算边界与复杂选择器回归 |
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
-| P0 | CSS 声明解析与级联 | 进行中 | 68% | 明确父层隐式末级子层语义；修正测试中的无单位非零 CSS 长度，并验证 normal/important 的反向顺序 |
+| P0 | CSS 声明解析与级联 | 进行中 | 69% | 明确父层隐式末级子层语义；修正测试中的无单位非零 CSS 长度，并验证 normal/important 的反向顺序 |
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 60% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 57% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 58% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -2387,3 +2387,15 @@
 - 修复：为 rect、image、line 的 CSS 长度补充 `px`；将 use 从这组 CSS 几何声明中分离，保留 use 子测试对 XML presentation attribute 与 inline `revert-layer` 边界的验证；同步更新 shape/image/line 预期值。
 - 提交：`engine_viewport_test.go`，`a4807783edaaa982f90213515c8bf7b7ae07cd8d`，直接提交 `main`。
 - 验证：当前环境未实际执行 Go 测试；需运行目标测试及几何 revert-layer 回归。CI 结果忽略。
+
+
+### DEV-548：CSS 自定义属性展开深度边界（2026-12-24）
+
+- **失败用例：** `TestGradientCustomPropertyExpansionDepthBoundary`。恰好到达递归上限的 33 项自定义属性链，终端字面颜色错误地回退到 stop-color 的 fallback（红通道 0.76543），预期使用链末端颜色（0.12345）；超过上限一层的 fallback 分支符合预期。
+- **根因：** 展开器在替换每个 `var()` 后无条件递归，即使替换结果已经是普通字面值。终端字面值因此额外消耗一次展开深度，被错误判为超限。
+- **修复：** `resolveCSSCustomPropertiesWithFallbacks` 仅在替换结果仍包含后续 `var(` 引用时递归；普通字面值直接返回，不额外消耗展开层级。超过上限的真实嵌套引用仍失败并按声明自身的 fallback 规则处理。
+- **测试组织：** 边界回归位于现有 `gradient_test.go` 的 `TestGradientCustomPropertyExpansionDepthBoundary`，未新增测试文件。
+- **代码提交：** `a5938534ae16da7aaffb651812a8e83c91cda9a1`，直接提交 `main`。当前 main 的 `gradient.go` 已包含该修复。
+- **进度：** 根因分析 100%；实现 100%；本地 Go 执行 0%；验收待定。当前 GitHub 编辑环境不能运行 Go 测试，不将该用例标记为通过。
+- **下一步：** 运行该边界用例，并回归自定义属性循环、fallback、嵌套 use 作用域及 Gradient stop 颜色解析；若边界仍失败，按实际展开层数继续校正，而不是放宽 32 层硬限制。
+- CI 结果忽略。
