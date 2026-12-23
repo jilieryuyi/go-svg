@@ -7270,3 +7270,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Changed only the diagnostic verb from `%q` to `%t`; parser behavior and assertions are unchanged.
 - Commit on `main`: `2d64ac6a44afa0616c320b7fb32e8657209bf106`.
 - Go tests not executed in this environment; no pass claimed. CI ignored. Progress: diagnosis 100%, fix 100%, local test execution 0%, overall 75%.
+
+
+## L2570 — Fix CSS functional-selector maximum-depth evaluation budget (2026-12-23)
+
+- User reported `TestCSSFunctionalSelectorNestingDepthBoundaryAndRecovery` failed because a functional selector exactly at `maxCSSNestingDepth` did not match.
+- Root cause: recursively evaluating nested `:is()` arguments repeatedly scans remaining suffixes, exhausting the fixed 10,000-unit top-level selector budget before reaching the configured depth boundary.
+- Added `newCSSSelectorEvaluationBudget`, scaling the bounded work allowance by selector length and configured nesting depth, with a hard cap of 1,000,000. Applied to the public match and specificity wrappers; the parser's strict `maxCSSNestingDepth` checks remain unchanged.
+- Reused the existing regression test in `paint_test.go`; no test file added.
+- Main commit: `349b953a7410f5a592ac645ea4cee78a538a548a`.
+- Local Go tests not run; no pass claimed. CI ignored. Progress: diagnosis 100%, implementation 100%, regression coverage reuse 100%, local verification 0%, overall 80%.
