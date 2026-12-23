@@ -3841,3 +3841,16 @@ CI is fully ignored and is not a validation gate.
 - **Source commits:** `579dc4d1a479772d491f816d26801a24cc9f5cec`, `860ff5428d1b52529d26d6b8694c5bcaebd9051a`.
 - **Status:** Awaiting focused test confirmation.
 - **CI:** Ignore all CI results.
+
+
+## DEV-323 — Rebuild Pattern content when descendant Filters read the backdrop
+
+- **Trigger:** `TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges` observes an identical Pattern result after a later sibling changes the active Background snapshot.
+- **Root cause:** `buildPatternTile` classified a Pattern as contextual only for mixed coordinate units or dynamic viewport percentages. A Pattern with matching units and static dimensions therefore received one eagerly rasterized shared tile, even when a descendant Filter consumed `BackgroundImage` or `BackgroundAlpha`. That tile was built against the earlier backdrop and bypassed the generation-aware contextual cache.
+- **Change:** Treat Pattern content containing a descendant backdrop-reading Filter as contextual by reusing `containerHasDescendantBackgroundFilter(node, ids)`. The tile is now built through the existing render-scoped cache, whose key includes the active Background frame, generation, and scope. No unconditional cache disablement and no new test file.
+- **Files:** `pattern.go`; regression remains grouped in existing `background_test.go`.
+- **Source commit:** `0428fcfdea10a4c0741a8824749f6980441e0a09`.
+- **Progress:** Production change 100%; focused runtime validation 0%; overall 75%.
+- **Status:** Implementation committed on `main`; focused test pending user execution. Do not mark PASS until its exact command succeeds.
+- **Acceptance:** `go test -run '^TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges$' -count=1 -timeout=60s -v .`
+- **CI:** Ignore all CI results.
