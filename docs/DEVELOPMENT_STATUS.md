@@ -2613,3 +2613,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Regression is grouped in engine_viewport_test.go under TestCSSAtRuleCommentPreludes; no new test file.
 - Validation pending: focused Go tests were not executable in this environment. Do not mark as passed and do not increase protocol coverage counts. CI ignored.
 - Item progress: implementation 100%; regression authored 100%; local execution 0%; overall 85%.
+
+
+### DEV-335 follow-up — enforce ASCII-only folding and identifier boundaries
+
+- Tightened cssHasAtKeyword to lowercase only ASCII A–Z bytes rather than using Unicode case folding; the boundary check rejects both non-ASCII and hyphenated identifier continuations.
+- Extended the same TestCSSAtRuleCommentPreludes subtest with negative assertions for @namespaceé and @namespace-extra.
+- Follow-up commits: production 61f4b4f85bb601568cefbcb9e387ec58c6c0a8eb; test bcbe5540b757c9cc4cb686fa838d3e6da202e7f6.
+- Runtime verification remains pending; protocol coverage counts unchanged; CI ignored.
