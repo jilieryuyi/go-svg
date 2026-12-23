@@ -14935,7 +14935,7 @@ func TestBackgroundImageReadsShearedPatternInNestedViewBox(t *testing.T) {
 	// The x'=x+0.5*(y-20) shear shifts the Pattern marks rightward as
 	// y increases. BackgroundImage must expose the transformed half-alpha
 	// pixels at their final device locations, preserving transparent gaps.
-	for _, point := range [][2]int{{0, 0}, {2, 3}, {6, 3}} {
+	for _, point := range [][2]int{{1, 0}, {2, 3}, {6, 3}} {
 		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, G: 0, B: 64, A: 192}); got != want {
 			t.Errorf("pixel in sheared Pattern mark (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
 		}
