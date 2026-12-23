@@ -5436,3 +5436,11 @@ CI is fully ignored and is not a validation gate.
 - [x] 将该测试中的 CSS `x` 值全部改为带 `px` 的合法长度，并同步四个 computed-value 期望值。
 - [ ] 运行 malformed layer list、预声明嵌套顺序、畸形 block 恢复、无效层名恢复回归。
 - **验证：** 仅修正测试输入；未改生产解析器；本环境未执行 Go 测试。
+
+
+#### DEV-546 跨 style 元素 CSS Cascade Layer 用例修正 (2026-12-24)
+
+- [x] 检查 `TestGeometryCascadeLayerOrderingAcrossStyleElements`：normal、important、merged 和 anonymousRollback 四个分支的 CSS 几何长度均使用非零无单位数值，声明在 CSS 语法校验阶段被丢弃，导致结果回退到 XML 属性。
+- [x] 将 `x: 10/20/30/11` 改为 `10px/20px/30px/11px`，同步四个 computed-value 期望值。
+- [ ] 运行跨 style 元素层顺序、important 反转、重复层合并及匿名层 revert-layer 回归。
+- **验证：** 仅修正测试夹具；未修改生产代码；本环境未执行 Go 测试。
