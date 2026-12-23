@@ -7658,3 +7658,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - The failing fixture claimed half-transparent red was stored as R=128/A=128 but actually wrote R=255/A=128, violating premultiplied RGBA constraints. Unpremultiplication therefore produced an out-of-range channel and an X offset near +3px rather than +1px. It also selected Alpha=128 for Y on a one-row image, introducing edge clipping.
 - Updated the existing test fixture to R=128/G=64/A=128, a valid premultiplied pixel with unassociated red=255 and near-neutral green=127.5. Expanded to 3×3 and asserted the middle row; R drives X and G drives Y. No production code change and no new test file.
 - Target Go test execution remains pending; CI ignored; no pass claimed.
+
+
+## L2586 — Expand embedded SVG rasterization viewport (2026-12-23)
+- `TestDrawEmbeddedSVGImageOverflowVisibleRasterExpansion` found transparent output beyond the embedded document's intrinsic viewport.
+- The overflow path expanded the temporary viewBox/raster but retained the original root width/height, allowing root viewport clipping to discard overflow paint before the outer image sampled it.
+- Preserve intrinsic sizing metadata before expansion; for the temporary rasterization root only, update width/height to the expanded viewBox extents along with viewBox. The returned raster retains the original intrinsic dimensions/ratio and separately mapped intrinsic viewportBounds.
+- Updated image_element.go only; no new test file. Target Go test execution pending; CI ignored; no pass claimed.
