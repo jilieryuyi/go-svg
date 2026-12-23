@@ -557,3 +557,17 @@
 - [ ] 本地执行 `TestCompositeSVGFilterRasterSurfaceScaledAndTranslatedMapping`。
 - [ ] 回归 identity、缩放平移、fractional filterRes、设备 clip 与 primitive 半开边界。
 - 状态：根因定位 100%；测试参数修正 100%；本地测试 0%；回归 0%；整体 50%。未运行测试，不标记通过。CI 按要求忽略。
+
+
+### DEV-396 修正 Marker CSS-wide keyword 测试的父级 computed value 输入（2026-12-23）
+
+- 失败用例：`TestComputedMarkerPropertyCSSWideKeywords`。longhand 的 `inherit`、`unset`、`revert-layer`，以及 shorthand 对应场景均错误得到 `none`，期望继承父级 Marker URL。
+- 根因：`computedMarkerProperty(node, key, inherited, fallbacks)` 的 `inherited` 参数契约是父节点已经计算完成的属性值。原测试虽然创建了带有 `marker-end: url(#parent)` 的父节点，却对子节点始终传入字面值 `none`；shorthand 测试也对三个 longhand 都传入 `none`。因此测试绕过了父级 computed-style 阶段，错误模拟了继承输入。生产实现按传入的父级 computed value 处理 CSS-wide keyword，逻辑与该契约一致。
+- 修正：在 longhand 测试中先对 parent 调用 `computedMarkerProperty` 得到实际 computed inherited value，再传给 child；shorthand 测试分别计算父级 marker-start/mid/end 后传入对应 longhand。保留各关键字期望值及原有父子节点结构，不改生产代码、不删断言。
+- [x] 核对 `computedMarkerProperty` 的 inherited 参数契约及现有调用方式。
+- [x] 确认 parent style 声明包含待继承的 Marker 值。
+- [x] 修正 longhand 测试，传入父级 computed marker-end。
+- [x] 修正 shorthand 测试，分别传入三个父级 computed longhand 值。
+- [ ] 本地执行 `TestComputedMarkerPropertyCSSWideKeywords`。
+- [ ] 本地执行 `TestComputedMarkerShorthandCSSWideKeywordsApplyToAllLonghands` 及 Marker cascade/revert-layer 回归。
+- 状态：根因定位 100%；测试输入修正 100%；本地执行 0%；相关回归 0%；整体 50%。未运行测试，不标记通过。CI 按用户要求忽略。
