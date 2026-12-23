@@ -406,7 +406,15 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 			if comma < 0 { return "", false }
 			custom = fallback
 		}
-		resolved, ok := resolveCSSCustomPropertiesWithFallbacks(n, inherited, custom, depth+1)
+		resolved := custom
+		ok := true
+		// A literal custom-property value does not consume another expansion
+		// level. Count recursion only when the substituted value itself
+		// contains another var() reference; otherwise a chain with exactly 33
+		// references incorrectly rejects its terminal literal at depth 33.
+		if strings.Contains(strings.ToLower(custom), "var(") {
+			resolved, ok = resolveCSSCustomPropertiesWithFallbacks(n, inherited, custom, depth+1)
+		}
 		if !ok {
 			// A winning custom-property declaration is computed in its own
 			// declaration environment. If that value becomes invalid during
