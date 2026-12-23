@@ -9378,7 +9378,7 @@ func TestPatternViewportPercentageBoundaryValues(t *testing.T) {
 		{"percentage multiplication overflow", "1e308%", "userSpaceOnUse", 20, 0, false},
 		{"zero viewport extent", "50%", "userSpaceOnUse", 0, 0, false},
 		{"negative viewport extent", "50%", "userSpaceOnUse", -1, 0, false},
-		{"percentage invalid for object bounding box viewport resolver", "50%", "objectBoundingBox", 20, 0, false},
+		{"object bounding box percentage remains normalized", "50%", "objectBoundingBox", 20, 0.5, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -16326,7 +16326,7 @@ func TestPatternViewportPercentageRejectsInvalidContextAndSyntax(t *testing.T) {
 		raw, units string
 		extent float64
 	}{
-		{name: "object bounding box percentage", raw: "25%", units: "objectBoundingBox", extent: 100},
+		{name: "missing percentage number", raw: "%", units: "objectBoundingBox", extent: 100},
 		{name: "zero viewport extent", raw: "25%", units: "userSpaceOnUse", extent: 0},
 		{name: "negative viewport extent", raw: "25%", units: "userSpaceOnUse", extent: -1},
 		{name: "non finite extent", raw: "25%", units: "userSpaceOnUse", extent: math.Inf(1)},
