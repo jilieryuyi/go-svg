@@ -17,7 +17,7 @@
 
 | 优先级 | 计划项 | 状态 | 进度 | 说明 |
 |---|---|---|---:|---|
-| P0 | CSS 选择器解析、嵌套边界与 Specificity | 进行中 | 73% | 修正转义标识符额外字节耗尽预算时未将共享预算归零的问题；边界与预算测试仍待实测 |
+| P0 | CSS 选择器解析、嵌套边界与 Specificity | 进行中 | 74% | 调整 :scope 在祖先链中的匹配范围；继续验证作用域语义及选择器回归 |
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
 | P0 | CSS 声明解析与级联 | 进行中 | 65% | 覆盖转义、注释、重要性、层叠层、继承与无效值回退 |
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 60% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
@@ -57,3 +57,13 @@
 - 测试组织：复用 gradient_test.go 现有 TestCSSSelectorParserAndBoundaryTraversalBudget，不新增测试文件。
 - 状态：代码已提交 main，提交 d30d56c708ec07602baa98d4fc9bfb5ab6abfc8a；尚未运行 Go 测试。
 - 后续：运行该目标测试及 CSS 选择器预算相关测试，审查同类“耗尽即失败但未归零”的分支，保证共享预算语义一致。
+
+
+### 2026-12-23（续）：修正 :scope 后代选择器误匹配
+
+- 失败用例：TestCSSSelectorScopePseudoClass/scope_descendant_selector，matchCSSSelector(child, `:scope rect`) 返回 true，测试期望 false。
+- 定位：:scope 与 :root 共用“无 parent 即匹配”的伪类判断；选择器从右向左回溯祖先时，文档根节点因此被当作可匹配的 :scope 祖先，导致该用例误匹配。
+- 修改：新增 cssCompoundHasScopePseudo，对复合选择器中的顶层伪类进行识别，并在向左回溯祖先复合选择器时阻止 :scope 作为祖先条件；保留目标元素自身的 :scope 与 svg:scope 匹配。扫描器跳过属性选择器内容及 CSS 转义。
+- 代码提交：首次提交后发现转义字符字面量生成不正确，已立即修正；最终代码提交 974987d639cbd3d1007195d0ffc2d5ce7594cca5。
+- 测试组织：复用 gradient_test.go 中现有作用域测试，没有新增测试文件。
+- 状态：未运行 Go 测试，待验证原始失败用例及 :scope、:root、组合选择器回归。
