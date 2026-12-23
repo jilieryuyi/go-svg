@@ -7449,8 +7449,11 @@ func TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry(t 
 		children: []*svgNode{
 			{name: "feComposite", attrs: map[string]string{
 				"in": "SourceGraphic", "in2": "BackgroundImage", "operator": "in",
+				"result": "background-image-masked",
 			}},
-			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+			{name: "feBlend", attrs: map[string]string{
+				"in": "background-image-masked", "in2": "SourceGraphic", "mode": "multiply",
+			}},
 		},
 	}
 	outerFilter := &svgNode{
