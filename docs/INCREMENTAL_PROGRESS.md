@@ -6411,3 +6411,12 @@ No production renderer change and no new test file. Verified the committed sourc
 Replaced the fragile two-step string surgery in `direct_with_matching_inner_viewport`. The shared base fixture now carries two inert XML comments around the direct rect. The targeted variant verifies one opening and one closing marker, then replaces them with the nested SVG tags. This removes dependence on the dynamic effect-attribute text and on matching a closing-tag boundary adjacent to the following `<use>` element.
 
 The existing `use_test.go` remains the sole test file for this module; no production renderer or expected-pixel changes. Source inspection confirms the marker-only rewrite is present and the old `oldClose` strategy is gone. Go tests have not been run; parser success and rendering parity remain unverified.
+
+
+## L2559 — Correct overflow mismatch in equivalent child viewport test (2026-12-23)
+
+The reported bounds and stage probes showed the Use side extending beyond the direct side even with ClipPath removed; the clip-only probe also showed the same expansion. Inspection found that the two supposedly equivalent viewports did not share overflow semantics: the direct nested SVG omitted `overflow` (default behavior), while the child SVG in the `group_with_equivalent_child_viewport` Use branch explicitly set `overflow=\"visible`.
+
+Changed the Use-side equivalent child viewport to omit the explicit visible overflow, matching the direct nested SVG's default viewport clipping. Added an exact-one-match guard before rewriting the child viewport. No production renderer code or pixel expectations changed; no new test file was added.
+
+The correction is based on the supplied bounds/stage evidence and source inspection. Go tests have not been run here, so parity is not yet verified. Next: run the focused test; only investigate renderer matrices if a mismatch remains with equivalent overflow semantics.
