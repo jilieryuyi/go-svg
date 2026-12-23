@@ -83,6 +83,24 @@ func (p contextualSVGPaint) colorAt(x, y float64, _ floatBounds, _ matrix) color
 	return p.paint.colorAt(x, y, p.bounds, transform)
 }
 
+// svgPaintUsesUserSpace reports whether a paint server consumes the current
+// user-space CTM rather than the geometry object's objectBoundingBox frame.
+// Contextual paints carry their own captured coordinate frame in colorAt.
+func svgPaintUsesUserSpace(paint svgPaint) bool {
+	switch p := paint.(type) {
+	case gradientSVGPaint:
+		return p.gradient != nil && p.gradient.units == "userSpaceOnUse"
+	case patternSVGPaint:
+		return p.pattern != nil && p.pattern.units == "userSpaceOnUse"
+	case contextualSVGPaint:
+		return false
+	case *contextualSVGPaint:
+		return false
+	default:
+		return false
+	}
+}
+
 func resolveSVGPaint(style svgStyle, gradients map[string]*svgGradient, patterns map[string]*svgPattern) svgPaint {
 	var paint svgPaint
 	if style.fillRef != "" {
