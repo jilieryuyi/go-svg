@@ -5217,3 +5217,14 @@ CI is fully ignored and is not a validation gate.
   3. Review color-interpolation behavior for feBlend, feComposite, feConvolveMatrix, feDisplacementMap, feMorphology, feOffset, feMerge, and lighting primitives against the existing conformance matrix.
   4. If a normative mismatch remains after isolating 8-bit quantization, design a float/high-precision intermediate surface as a separate implementation phase; do not alter sRGB/linearRGB transfer functions to hide quantization.
 - **Progress:** analysis 100%; test correction 100%; production-code review 100%; local focused tests 0%; adjacent regression 0%; acceptance pending.
+
+
+
+## DEV-508 — Correct filtered-group opacity assertion for premultiplied alpha (2026-12-24)
+
+- **Failure:** `TestFilteredGroupOpacityIsAppliedAfterFilter` expected green >= 240 from `image.RGBA.RGBAAt`, but observed premultiplied RGBA (0,128,0,128).
+- **Diagnosis:** the observed value is exactly half-alpha lime in Go's premultiplied RGBA representation. Its unassociated NRGBA value is (0,255,0,128). This does not indicate opacity being applied twice.
+- **Change:** corrected the existing test in `filter_test.go` to assert both the premultiplied storage channels and the unassociated color via `color.NRGBAModel.Convert`. No production code changes and no new test file.
+- **Commit:** `2e069dc72a11a2c84a22b2081b867587ddbeaf86`.
+- **Acceptance:** focused test and related group opacity/filter/mask/clip tests remain pending local execution. CI is ignored.
+- **Progress:** diagnosis 100%; test correction 100%; production behavior change 0% (not needed); local verification 0%.
