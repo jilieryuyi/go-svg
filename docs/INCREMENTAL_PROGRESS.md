@@ -7322,3 +7322,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Reused `TestCSSLangInheritanceAcrossForeignNamespaceBoundaries` in `color_test.go`; no new test file.
 - Main commit: `5732b28a262d1d6fc969ddb6461559de1abef2fb`.
 - Go tests not run locally; CI ignored. Diagnosis 100%, implementation 100%, local validation 0%, overall 75%.
+
+
+## L2576 — Important CSS layer bucket comparison (2026-12-23)
+
+- Explicitly compare named-layer and unlayered buckets for important declarations before inline-style and specificity tie-breaks. Named important layers outrank unlayered important declarations; named layers compare by reversed layer rank.
+- Reused the existing regression in `gradient_test.go`; no new test file.
+- Main commit: `0b22cbf36793ed102ecb37835648fe62c99a4b4d`.
+- Go tests not run locally; CI ignored. Diagnosis 100%, implementation 100%, local validation 0%, overall 75%.
