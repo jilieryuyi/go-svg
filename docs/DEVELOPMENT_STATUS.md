@@ -3336,3 +3336,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 未新增测试文件。当前环境未运行 Go 测试，不宣称通过；CI 忽略。
 - **状态：** 规范语义 100%；夹具修正 100%；生产代码无需修改；目标及相邻测试执行 0%；本增量约 75%，待本地验证。
 - **下一步：** 本地运行 none/slice 两条目标测试及相邻 symbol viewport/clipping 测试；后续失败先核对 fixture 是否明确声明 visible overflow，或是否本来就在测试默认裁剪。
+
+
+## DEV-483 — 修正 symbol 默认裁剪边界断言
+
+- 失败：`TestEmbeddedSVGOverflowViewBoxMapsSymbolUseViewport` 实际 maxX=16，原断言为 14。
+- 几何核算：symbol viewBox 为 4×4，`<use>` viewport 为 8×8，默认 meet 缩放为 2。矩形 x=[3,5] 映射到外层坐标 [14,18]；但该 symbol 没有声明 `overflow="visible"`，默认 viewport 裁剪右边界为 x=8+8=16。因此可见溢出边界应为 16，而不是 14。与 DEV-482 中显式 visible 的 preserveAspectRatio 测试区分一致。
+- 仅修改现有 `engine_viewport_test.go` 断言：14 → 16。未修改生产代码，未新增测试文件。
+- 提交：`6ce3edda6620e170ea8185a61a0224a0392bb1ad`。
+- 当前环境未运行 Go 测试，不宣称通过；CI 忽略。
+- **状态：** 几何及裁剪推导 100%；断言修正 100%；本地验证 0%；本增量约 70%，待目标及相邻测试验证。
+- **下一步：** 联合运行本测试、DEV-482 两条显式 `overflow="visible"` 测试，以及默认 symbol viewport 裁剪覆盖。
