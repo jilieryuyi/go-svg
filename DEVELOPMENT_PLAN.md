@@ -929,3 +929,20 @@
 - [ ] 本地执行原始目标测试。
 - [ ] 回归 Pattern href 内容继承、显式 presentation 属性覆盖、blue-derived 样式覆盖及透明 tile gap。
 - 状态：根因定位 100%；测试修正 100%；继承路径审查 100%；本地执行 0%；相邻回归 0%；整体 60%。当前未获得本地 Go 测试执行环境，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-422 修复混合坐标 Pattern 跨 tile 的 ObjectBoundingBox 内容原点映射（2026-12-23）
+
+- 失败：`TestContextualPatternMaskAndObjectBoundingBoxClipCompose` 在目标矩形 `(2,2)-(10,6)` 的 Mask/ClipPath 交集像素 `(6,3)`、`(7,3)` 得到全透明；此前 `TestContextualPatternFilterMaskAndClipPathCompose` 也在相同交集区域失败。
+- 根因：Pattern 使用 `patternUnits="userSpaceOnUse"`、`patternContentUnits="objectBoundingBox"` 时，内容先映射到目标对象框，再被规范化到 canonical tile。旧逻辑始终选择包含目标框最小角的整个 tile 周期作为平移原点。当目标框横跨多个 tile 时，位于后续 tile 的内容（本例 x=25%..50%，映射到 user-space x=4..6）会落到 canonical tile [0,4) 之外，导致 tile 内容丢失。
+- 修复：在 `contentTransformForTile` 中同时计算逆 PatternTransform 空间下目标框的 min/max。目标框某一维跨越至少一个完整 tile 周期时，以该维目标框起点作为 canonical 内容原点；小于 tile 周期时保留原有整周期平移，以继续处理目标框位于 canonical tile 外部的情形。横纵轴独立判断。
+- 新增同模块定向变换测试：目标框 `(2,2)-(10,6)`、tile `4×4`，验证 25%..50% 的内容映射到 canonical tile 像素 x=[8,16)，纵向覆盖 [0,16)。复用 `pattern_test.go`，未新建测试文件。
+- 生产代码提交：`30cb96af753c4d69db8cf193879f1f84f70bea45`。
+- 测试提交：`e6fa20765140d7b4ad805517ea65d5072be4d88b`。
+- [x] 对照失败测试确定 Pattern 坐标组合与目标对象框。
+- [x] 定位跨 tile 时 canonical 原点错误导致内容完全落在 tile 栅格外的问题。
+- [x] 修复横纵轴独立的跨 tile 规范化。
+- [x] 增加 offset target bounds 的坐标变换回归测试。
+- [ ] 本地执行原始 Mask/ClipPath 失败测试。
+- [ ] 回归 Filter/Mask/ClipPath 组合、非零对象框原点、负坐标 canonicalization、旋转/倾斜 PatternTransform 及短于 tile 的对象框。
+- 状态：根因定位 100%；生产修复 100%；定向测试编写 100%；本地执行 0%；组合回归 0%；整体 60%。当前无法在此环境执行 Go 测试，不标记通过。CI 按用户要求忽略。
