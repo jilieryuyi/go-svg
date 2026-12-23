@@ -4761,3 +4761,8 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 ## L2605 — DEV-454 translated/scaled fractional clip edge assertion (2026-12-23)
 - Corrected the sample at [4,1] to expect partial top-edge coverage because the transformed clip begins at y=1.5. No production renderer change and no new test file.
 - Focused and adjacent local Go test execution pending; CI ignored.
+
+
+## L2606 — DEV-455 meet letterboxing test expectations (2026-12-23)
+- Adjusted the fractional clip-edge requirement to reflect meet letterboxing: xMid/xMax meet do not paint at the horizontal viewport edges, while xMin meet and slice cases do intersect fractional edges.
+- Preserved the other rendering and sibling-isolation assertions. No production code change or new test file. Focused/adjacent local Go tests pending; CI ignored.
