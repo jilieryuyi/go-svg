@@ -4181,3 +4181,9 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Source review confirms the code keeps geometry rasterization, nested paint sampling, and paint-user CTMs as separate mappings. The current aggregate failure output does not establish which mapping is still wrong. Do not add another transform-order change without focused pixel/coordinate diagnostics.
 - The nested Use + PatternTransform issue remains independent. The affine effects parity test also remains open; use the existing `TestNonCommutingAffineUseIsolatesNestedSVGEffects` subtests and its stage-bounds logs to identify the first diverging Filter/Mask/ClipPath stage.
 - **Status:** all three regressions open; no test executed by this editing environment; CI ignored. Next evidence needed: full output of the isolated diagnostics test and focused reruns of the three named tests after source changes.
+
+## L2556 — Align contextual stroke Pattern regression sample to pixel centers (2026-12-23)
+
+- **Test-fixture commit:** `0b57ea68d48481bf61f6a38705e1ef6a3cafb1e6` updates only the rectangle's y coordinate in `TestUseContextStrokePatternTransformUsesPatternCoordinateFrame` from `1` to `1.5`; the asserted sample row remains y=1.
+- The reported alpha `0x80` at y=1 is consistent with a 1-unit horizontal stroke centered at integer y=1: the stroke spans y=[0.5,1.5], so the pixel row [1,2] intersects only half its area. Moving the stroke center to y=1.5 aligns it with the pixel center and makes the test's opaque-alpha expectation meaningful. No assertion was weakened and no production rendering code was changed for this test.
+- **Status:** fixture correction committed, runtime validation pending. The nested Use + PatternTransform failure and non-commuting affine Filter/Mask/ClipPath parity failure remain open. Do not count as protocol coverage until focused tests pass. CI ignored.
