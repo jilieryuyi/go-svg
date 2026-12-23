@@ -2146,14 +2146,14 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 			<clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="2" width="8" height="4"/></clipPath>
 			<symbol id="fixture" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet">
 				<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">
-					<rect x="-1" y="-1" width="14" height="6" ` + allEffects + `/>
+					<rect x="-1" y="-1" width="14" height="6" transform="rotate(17 4 2) skewX(12) translate(1 0)" ` + allEffects + `/>
 				</svg>
 			</symbol>
 		</defs>
-		<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet" transform="rotate(17 4 2) skewX(12) translate(1 0)">
-			<rect x="-1" y="-1" width="14" height="6" ` + allEffects + `/>
+		<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet" >
+			<rect x="-1" y="-1" width="14" height="6" transform="rotate(17 4 2) skewX(12) translate(1 0)" ` + allEffects + `/>
 		</svg>
-		<use href="#fixture" x="15" y="3" width="8" height="6" transform="rotate(17 4 2) skewX(12) translate(1 0)"/>
+		<use href="#fixture" x="15" y="3" width="8" height="6" />
 	</svg>`
 	cases := []struct { name, attrs string }{
 		{name: "filter", attrs: `filter="url(#f)"`},
@@ -2196,9 +2196,9 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 		// Add the same identity inner viewport to the direct branch: both paths
 		// then cross two viewport boundaries before reaching the effect target.
 		{name: "direct_with_matching_inner_viewport", prepare: func(src, attrs string) string {
-			old := `<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet" transform="rotate(17 4 2) skewX(12) translate(1 0)">
+			old := `<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet">
 			<rect`
-			new := `<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet" transform="rotate(17 4 2) skewX(12) translate(1 0)">
+			new := `<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet">
 			<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible"><rect`
 			src = strings.Replace(src, old, new, 1)
 			oldClose := attrs + `/>
