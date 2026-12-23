@@ -2425,3 +2425,17 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Grouped the three reported failures under nested referenced-SVG viewport offset and clip intersection.
 - Audited the use-instance viewport restoration, nested SVG x/y + viewBox mapping, and the nested viewport compositor. The symptoms include both missing and leaked pixels, so a simple translation adjustment is not justified.
 - No production code changed pending a focused failure that isolates the clipping stage. The next diagnostic is the overflow/host-clip comparison test in `use_test.go`; CI ignored.
+
+
+## DEV-347 — adaptive ellipse 半径溢出时安全退化
+
+- 当前分支：`main`。
+- 失败：`TestAdaptiveEllipseSegmentsRejectsOverflowedScale`，输入半径 2 与 `math.MaxFloat64` 变换尺度相乘后溢出，旧实现返回 4096，测试要求最小 12。
+- 根因：非有限变换半径是无效几何尺度，不应触发最大细分数；否则会为无效几何创建大量顶点。
+- 修复：`adaptiveEllipseSegmentsWithTolerance` 对 NaN/Inf radius 返回 12；有限大半径仍保留 4096 的细分上限。
+- 测试：复用 `matrix_safety_test.go`，未新增测试文件。
+- 修改文件：`engine.go`、`docs/DEVELOPMENT_PLAN.md`、`docs/DEVELOPMENT_STATUS.md`。
+- 代码与计划记录已提交；没有在此环境执行 Go 测试，不声称测试通过。用户提供的失败结果作为待验收基线。
+- 单项验收：`go test -run '^TestAdaptiveEllipseSegmentsRejectsOverflowedScale$' -count=1 -timeout=60s -v .`。
+- 完成度：根因/修复/计划记录 100%；用户单项运行验证待确认；整体 90%。
+- CI 完全忽略。
