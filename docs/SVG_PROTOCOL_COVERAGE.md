@@ -17641,3 +17641,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Latest Gradient sample `(0,1)` is on the stroke corner/boundary and is not sufficient evidence of a Gradient alpha defect. Preserve the original assertion until a proper interior sample is selected and verified.
 - ObjectBoundingBox Pattern empty tile and Nested Use PatternTransform stripe/gap mismatch remain unresolved. Static code review does not satisfy SVG Paint Servers / Use conformance acceptance.
 - No protocol coverage credit added. Require focused Go execution and runtime traces of contextual tile alpha bounds, transforms, and sample indices before closing these entries. CI ignored.
+
+
+## DEV-299 — Context paint regression status
+
+- Context Stroke nested Gradient test now samples fully covered interior pixels using a two-unit stroke; the previous one-unit stroke samples were on pixel coverage boundaries. This improves test validity but does not establish runtime success until the focused test is executed.
+- ObjectBoundingBox contextual Pattern content and Nested Use + PatternTransform remain unresolved. No SVG Paint Servers / Use conformance coverage credit is added.
