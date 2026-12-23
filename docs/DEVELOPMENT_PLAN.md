@@ -5384,3 +5384,12 @@ CI is fully ignored and is not a validation gate.
 - [x] Complete the fixture's final clip state.
 - [ ] Run focused and nested-SVG regressions.
 - **Status:** diagnosis 100%; fixture correction 100%; Go tests not run here (verification 0%). CI ignored.
+
+
+#### DEV-540 fractional clip sibling fixture isolates clip-state leakage (2026-12-24)
+
+- [x] 分析根 viewBox 原点 (0.25, 0.25) 引入的设备空间平移 (-0.25, -0.25)。
+- [x] 确认原 sibling rect (7,7)-(8,8) 在像素 (7,7) 的几何覆盖率为 0.75 × 0.75 = 9/16，Alpha 143 属于正常抗锯齿，不能单独作为 clip 状态泄漏证据。
+- [x] 将 sibling rect 起点调整为 (7.25,7.25)，使其映射到完整设备像素 (7,7)-(8,8)，从而独立验证前一个 clip 不污染后续兄弟元素。
+- [ ] 执行 TestFractionalClipBoundsAtPixelCenterEdges；测试未在本环境运行，结果待用户定向验证。
+- [ ] 若调整后仍非不透明绿色，再沿 clip composite / root viewport rasterization 继续定位生产代码。
