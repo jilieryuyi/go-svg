@@ -11375,9 +11375,32 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		return bounds, xHeightErr
 	}
 	useStyle.xHeight = selectedXHeight
+	// A referenced <svg> or promoted <symbol> establishes its own viewport.
+	// targetBounds are expressed in that instance's viewBox user coordinates;
+	// map them through the viewport (including preserveAspectRatio) before
+	// applying the <use> placement. Omitting this mapping makes geometry
+	// preflight disagree with raster traversal and can under/over-expand an
+	// overflow-visible embedded document.
+	if instance.name == "svg" {
+		physicalWidth, physicalHeight := nestedSVGViewportSizeInParent(instance,
+			viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize, useStyle.xHeight)
+		var visible bool
+		instanceMatrix, visible, err = nestedSVGViewportMatrixWithParentOrigin(instance,
+			targetTransform, physicalWidth, physicalHeight, viewportWidth, viewportHeight,
+			useStyle.fontSize, rootFontSize,
+			svgViewportOriginX(budget), svgViewportOriginY(budget), useStyle.xHeight)
+		if err != nil {
+			return bounds, err
+		}
+		if !visible {
+			return bounds, nil
+		}
+	} else {
+		instanceMatrix = targetTransform
+	}
 	useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, viewportWidth, useStyle.fontSize, rootFontSize, useStyle.xHeight)
 	useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, viewportHeight, useStyle.fontSize, rootFontSize, useStyle.xHeight)
-	instanceMatrix, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, targetTransform)
+	instanceMatrix, err = multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, instanceMatrix)
 	if err != nil {
 		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
 	}
