@@ -8059,7 +8059,7 @@ func TestClipPathMixedUseReferenceDepthBoundary(t *testing.T) {
 		for i := 0; i < levels; i++ {
 			src.WriteString(`<clipPath id="c`)
 			src.WriteString(strconv.Itoa(i))
-			src.WriteString(`)><use href="#s`)
+			src.WriteString(`"><use href="#s`)
 			src.WriteString(strconv.Itoa(i))
 			src.WriteString(`"/></clipPath>`)
 		}
