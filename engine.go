@@ -6604,17 +6604,9 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				nameEnd := 1
 				for nameEnd < len(raw) && (raw[nameEnd] == '-' || raw[nameEnd] >= 'a' && raw[nameEnd] <= 'z' || raw[nameEnd] >= 'A' && raw[nameEnd] <= 'Z') { nameEnd++ }
 				atName := strings.ToLower(raw[1:nameEnd])
-				if atName == "media" {
-					rest := strings.TrimLeft(raw[nameEnd:], " \t\r\n\f")
-					open, close, blockOK := cssRuleBlockBoundsWithinBudget(rest, budget)
-					if !blockOK || open < 0 || close < 0 { return }
-					mediaQuery := cssTrimWhitespace(stripCSSComments(rest[:open]))
-					if cssMediaQueryMatchesSVG(mediaQuery) {
-						parseSheet(rest[open+1:close], namespaces, currentLayer, budget, pathBudget)
-					}
-					raw = rest[close+1:]
-					continue
-				}
+// Media-query evaluation is not implemented for this renderer.
+				// Skip the entire balanced at-rule instead of applying nested rules
+				// under an assumed "screen" environment.
 				if atName != "layer" {
 					remaining, ok := skipCSSAtRule(raw)
 					if !ok { return }
