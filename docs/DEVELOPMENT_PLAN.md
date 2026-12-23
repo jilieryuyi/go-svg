@@ -3337,3 +3337,13 @@ CI is fully ignored and is not a validation gate.
 - **下一步必须取得的最小证据：** 在 Go 环境执行 `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m`，保留每个 variant/case 的 `nonzero bounds` 和 `stage ... bounds` 日志；Pattern 则执行 `go test . -run '^(TestUseContextFillPatternResolvesHrefDerivedNestedPattern|TestNestedUseContextFillPatternComposesPatternAndUseTransforms)$' -count=1 -v -timeout 2m`。前者定位首个 effect 分歧，后者确认本轮双坐标改动的实际 tile 相位。
 - **生产代码：** 本轮不提交新的矩阵逻辑，避免以静态猜测覆盖尚未定位的坐标域问题；未改动像素断言、未新增测试文件。CI 完全忽略。
 - **状态：** DEV-275 Pattern 坐标改动待回归证伪/确认；DEV-276 等待上述聚焦测试诊断输出；Affine Filter/Mask/ClipPath 根因仍未定位；SVG 协议 100% 覆盖持续推进。
+
+
+### DEV-277：修复 Pattern 错误包装路径缺少 fmt 导入（2026-12-23）
+
+- **触发错误：** 用户全量测试报告构建失败：`pattern.go:919:11: undefined: fmt`。
+- **根因：** DEV-275 的 Pattern tile 变换错误分支调用 `fmt.Errorf` 包装矩阵错误，但 `pattern.go` import block 未引入标准库 `fmt`。
+- **修复：** 在 `pattern.go` import block 添加 `"fmt"`；保留原有错误包装逻辑和错误类型，不更改渲染行为。
+- **提交：** `b7f8954f1f2f3eca18087ed8f55393af50b3e295`。
+- **验证：** GitHub 回读确认 import 与 `fmt.Errorf` 调用存在；本会话无本地 Go 执行环境，未运行编译、聚焦测试或全量测试。此提交只修复明确的构建错误，不代表 Pattern 或 Affine 像素回归通过。CI 完全忽略。
+- **状态：** undefined fmt 构建错误已修复并提交，等待用户重新运行 Go 测试；DEV-275 Pattern 坐标回归和 Affine effects 根因仍未验收。
