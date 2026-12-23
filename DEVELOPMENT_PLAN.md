@@ -301,3 +301,13 @@
 - 测试组织：复用 `engine_viewport_test.go` 中既有 `TestClipPathMultipleChildrenUnionWithNestedTransforms`，未新增测试文件。
 - 状态：实现修改已提交；当前执行环境未连接本地 Go 工具链，未实际运行目标测试，运行验证状态 0%，不能标记为通过。按要求忽略 CI 结果。
 - 后续验收：运行原始目标测试；补测 g 多层嵌套、组变换与子元素变换组合、组内多个形状 union、组内 clip-rule 继承，以及非法 SVG 子元素仍按既定错误/忽略策略处理。同步检查 marker clipPath bounds 对新增 g 支持的影响。
+
+
+### 2026-12-23（续）：ClipPath 嵌套组失败反馈的版本一致性核查
+
+- 用户再次报告 `TestClipPathMultipleChildrenUnionWithNestedTransforms` 在 `<g>` 白名单校验处失败。
+- 核查 main：`svgClipPathChildIsGeometry` 已明确将 `g` 列入允许项；实际报错语句只有一处，位于 ClipPath 直接子节点校验循环，调用的正是该函数。该循环在调用前也已通过 `isSVGElementNode` 检查。因此，在当前 main 源码中，SVG 命名空间的 `g` 不可能通过这条分支产生所报告的错误。
+- 已确认 main 最新提交为 `6ab23f7b3f9565036a6f2e6d780ac3112ed95e2f`，其中包含实现提交 `b9c37131d17740dba10d9c17aba469606a63f914`。源码文件 blob SHA：`dba993a00c07f2669e243fa57eb8c9af4326ce72`。
+- 判断：当前证据指向测试执行目录尚未同步到 main 最新提交，或实际执行的二进制/源码并非该工作树；不能继续盲目修改白名单，也不能宣称测试通过。
+- 本轮未修改渲染实现，避免增加无效重复逻辑。请确保本地 `git rev-parse HEAD` 至少为 `6ab23f7b3f9565036a6f2e6d780ac3112ed95e2f`，然后重新运行原始目标测试。若同步后仍复现，下一步应采集失败工作树中 `svgClipPathChildIsGeometry` 的实际函数体和报错行号，再沿该实际调用路径定位。
+- 状态：main 源码核查完成；用户工作树运行版本待确认；目标测试验证未完成，进度不增加。忽略 CI 结果。
