@@ -3487,3 +3487,15 @@ CI is fully ignored and is not a validation gate.
 - **验证：** GitHub 提交 diff 和 main 源码已复核；当前执行环境无本地 Go 工作副本，未能运行定向 Go 测试或全量测试，因此此修正的运行时效果仍待用户环境验证。CI 按要求忽略。
 - **后续：** 先定向运行该 objectBoundingBox 用例；若通过，再单独追踪 `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 的 context user-space CTM 与 sample phase；Affine 用例按现有 isolation 测试的 effect 组合及 bounds 逐层定位。
 - **状态：** 源码修正已提交；运行时验证待完成；另外两个回归仍开放。
+
+
+### DEV-290：DEV-289 修复复验与剩余回归边界（2026-12-23）
+
+- **分支/基线：** `main`；开始审计时 HEAD 为 `13e6c10c7700faa73beb259070405410602c9cd3`。
+- **新失败报告：** 仍包含 `TestUseContextFillPatternObjectBBoxTileUserSpaceContent`、`TestNestedUseContextFillPatternComposesPatternAndUseTransforms`、`TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`。首个用例的透明像素与 DEV-289 的目标完全相同，因此 DEV-289 目前不能标记为已验证修复；需要确认测试进程实际包含提交 `840d74c` 及其后续 main。
+- **DEV-289 源码复核：** 当前 main 确实在 contextual objectBoundingBox Pattern 的 tile allocation、内容 raster transform、content user transform 和采样索引中使用 bbox-adjusted raster scale。该补丁没有改变普通非 contextual Pattern，也没有改变 objectBoundingBox Pattern 的 tile placement 矩阵。仅凭静态源码不能证明 tile 实际像素已绘制，故状态仍为“已提交、运行时未验证”。
+- **Nested Use 复核：** `contextualSVGPaint.colorAt` 对 userSpaceOnUse paint server 选择捕获的 `userSpaceTransform`；`renderNodeContent` 推进独立的 `paintUserTransform`；Use 分支另外构造 `contextUserTransform`，并处理 usePlacement、引用根变换和 SVG viewport。这里存在两条不同的上下文矩阵链，Nested Fill 的红条纹/间隙相位错误不能用 DEV-289 的 bbox raster density 处理。当前仍缺少该用例的 tile pixel、`paintUserSampleTransform` 与最终 sample coordinate 运行时值，不提交乘法顺序猜测。
+- **Affine 复核：** parity 测试把 direct SVG 与 symbol/use 实例比较，但本次失败片段只展示最终像素，没有 `TestNonCommutingAffineUseIsolatesNestedSVGEffects` 的 viewport/effect stage bounds。尚不能判断首次分歧来自 symbol viewport、Filter region、Mask region 还是 ClipPath CTM；不修改共享 affine 组合逻辑。
+- **操作边界：** 本轮只读取并审计 GitHub main 源码与现有测试；当前会话仍无可运行 Go checkout，未执行 `go test`、未修改生产代码或断言、未新增测试文件。CI 完全忽略。
+- **下一步：** (1) 核对执行端 `git rev-parse HEAD` 至少包含 `840d74c`；(2) 分别运行三个定向用例，并在 objectBBox 用例确认 contextual tile 非透明像素范围；(3) Nested Fill 输出 Pattern tile 尺寸、tile 像素、`contextFillUserTransform`、`paintUserSampleTransform` 与 sample 的 pattern-local 坐标；(4) Affine 运行 isolation 测试并保留全部 stage bounds；只对第一处错误边界提交修复。
+- **状态：** DEV-289 仍待运行时验证；Nested Fill 和 Affine 未修复；无新增生产代码提交；SVG 协议 100% 覆盖持续推进。
