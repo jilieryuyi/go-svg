@@ -2488,3 +2488,13 @@
 - **源码提交：** `0b07e5b4ea4f7b9c6dbb575fd99e9dcde81e7b7c`（实现）及 `00d87a404096413951edc2d8de95c16d4e58fb45`（修正扫描器转义字符字面量），直接提交 `main`。
 - **验证状态：** 当前编辑环境未运行 Go 测试；runtime verification 0%，验收待定。CI 忽略。
 - **回归：** `TestGradientStopRecognizesEscapedVarFunctionIdentifier`、`TestGradientVarCommentsDoNotCorruptArgumentsOrValues`、`TestCSSVarFunctionRequiresIdentifierBoundary`、`TestGradientCustomPropertyExpansionDepthBoundary`。
+
+
+### DEV-557：修复透明关键字渐变中点的 8-bit 转换舍入（2026-12-24）
+
+- **失败用例：** `TestGradientTransparentKeywordIsTransparentBlack`。透明黑到 lime 的中点采样为 `(0,127,0,128)`，期望 `(0,128,0,128)`。
+- **根因：** 渐变颜色与 alpha 按既有独立通道语义插值；得到的 16-bit unassociated 通道值为 32768。Go 标准库从 `color.NRGBA64` 经预乘 RGBA 转换为 8-bit `color.NRGBA` 时会截断半通道，造成 127，而 alpha 已舍入为 128。不能改成 premultiplied 插值，因为现有 Gradient 行为及回归测试明确要求颜色与 opacity 分别插值。
+- **修复：** 保留独立通道插值。新增插值结果的转换补偿，仅在 alpha 为 0.5 且 8-bit 模型转换将目标舍入值向下截断时，尝试使用等价 8-bit 扩展值修正 RGB 样本；其他 alpha 的 16-bit 样本保持原样，避免破坏既有四分之一 alpha 精度用例。
+- **源码提交：** `fd54dbf9dae1e354ff860356f745f7762f5d8b01`（恢复独立通道插值）及 `1f59fbe18f5b5ff9d531452c98d8dfc7e775d4da`、`9880d46004bca254959847b517e921ecd3dbd0c2`、`713bc5ab689ca957396702ce6ab7c4083c002b58`（舍入修正与边界收敛）。
+- **验证状态：** 当前编辑环境未运行 Go 测试；runtime verification 0%，验收待定。CI 忽略。
+- **回归：** `TestGradientTransparentKeywordIsTransparentBlack`、`TestGradientTransparentStopInterpolatesColorAndOpacitySeparately`、`TestGradientStopOpacityPrecisionSurvivesUntilSampling`、`TestGradientLinearRGBInterpolationReturnsHighPrecisionColor`。
