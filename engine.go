@@ -11956,7 +11956,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		if units=="objectBoundingBox" {
+			// A <use> instance inherits the active viewport of its host. Capture
+			// the complete viewport frame before instance preflight (bounds,
+			// transforms, and resource resolution), then explicitly restore that
+			// frame while rendering the shadow-tree instance. This prevents
+			// reference-side calculations from changing percentage resolution
+			// for userSpaceOnUse paint servers inside the referenced subtree.
 			parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+			parentViewportOriginX, parentViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
@@ -14233,6 +14240,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				for gradientID, gradient := range shadowGradients { instanceGradients[gradientID] = gradient }
 			}
 			err := renderWithSVGReferenceStack(useStack, id, func() error {
+				restoreInstanceViewport := budget.pushViewport(parentViewportWidth, parentViewportHeight,
+					parentViewportOriginX, parentViewportOriginY)
+				defer restoreInstanceViewport()
 				return renderNode(dst, instance, useContext, useMatrix, instanceGradients, patterns, ids, useStack, clipStack, budget)
 			}, budget)
 			if err != nil { return err }
