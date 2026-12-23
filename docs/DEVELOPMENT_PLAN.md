@@ -3621,3 +3621,12 @@ CI is fully ignored and is not a validation gate.
 - **测试修正：** 仅将该用例的 stroke-width 从 1 调为 2，使 `x=7` 采样列位于完整覆盖区域；保留 Pattern 蓝色条纹与透明间隙的 y 坐标断言。未修改生产 Stroke 光栅器，也未放宽颜色/Alpha 阈值。
 - **仍未解决：** `TestUseContextFillPatternObjectBBoxTileUserSpaceContent` 在 DEV-300 后仍透明；`TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 仍有重复周期错位。已复核 `renderNodeContent` 会把节点自身 `localTransform` 累积进 `paintUserTransform`，因此不能简单认定嵌套 `<use>` transform 被遗漏。下一步需要在可运行环境中输出 `contextBounds`、`contextFrameTransform`、`paintUserTransform`、Pattern `local/base/inverse`、tile raster transform 和最终采样像素坐标。
 - **验证：** 当前会话无法运行 Go；本次仅提交测试几何校正和计划记录，不声称定向测试或全量测试通过。协议覆盖率不增加；CI 结果忽略。
+
+
+### DEV-303：Context Pattern 采样与变换链复核（2026-12-23）
+
+- **旋转 Context Stroke 复核：** DEV-302 将宽度调为 2 仍不足以让 `x=7` 整列完全落入描边；中心线 `x=8`、宽度 2 的左边界正好是 `x=7`，所以仍有半覆盖。已将该测试宽度调为 3，使采样列完全位于描边内部。该项仍是测试采样几何修正，待运行确认。
+- **ObjectBoundingBox 混合单位：** 复核 `contextualTile` 的比例换算：对象框单位下 tile raster scale 应为 `p.scale * bounds extent`，而 `contentTransformForTile` 再通过 `inverse(tileUnits) * contentUnits` 将 userSpace 内容映射到 tile。静态推导未发现足以解释全透明的单一错误，禁止继续重复改百分比解析或盲目调整缩放。下一步须从 `renderNode`/`fillShape` 的 context paint bounds 与 Pattern 实际 tile 内容入手。
+- **Nested Use + PatternTransform：** `sampleWithBounds` 当前按 `base = m * (tileUnits * patternTransform)` 求逆后取模；测试组合包含外层 translate、内层 scale 和 PatternTransform。必须用像素中心坐标逐项核对 `parseTransformList` 的矩阵顺序、context paint 的 `m` 与最终取样点，不能只根据视觉预期改矩阵顺序。
+- **生产修复状态：** 本轮未对生产 Pattern 矩阵做未经验证的修改。剩余两个 Pattern 渲染失败仍开放；旋转 Stroke 的采样列已从宽度 2 调整到宽度 3。
+- **验证：** 本会话无法运行 Go 测试；不报告通过数或覆盖率提升，CI 忽略。
