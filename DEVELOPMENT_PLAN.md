@@ -2315,3 +2315,12 @@
 - 回归用例改用合法 CSS 长度 `10px` / `20px`，并按规范断言：普通声明父层自身值 `10px` 胜出；重要声明嵌套子层值 `20px` 胜出。
 - 提交：代码 `07e7f7d267000e1e3d66d9c5e8671e9124e4a755`；测试 `199b6fd90cf4e54344b9b2cee7e8955e4999c81a`，均直接提交 `main`。
 - 验证：当前环境未实际运行 Go 测试；请本地运行目标测试及 CSS layer 回归。CI 结果忽略。
+
+
+### 2026-12-24：修正 revert-layer 几何属性回归值
+
+- 失败用例：`TestGeometryCascadeLayerRollbackBeforeSpecificity`。normalRollback 与 importantRollback 最终回退到 XML 属性值，原因仍是测试中的 `x: 10`、`x: 20`、`x: 21` 为无单位非零 CSS 长度，属于无效声明；不是 revert-layer 跨层回退或优先级比较失效。
+- 将该用例的几何声明统一改为合法长度（`10px`、`20px`、`21px`），并将自定义属性回退测试值改为 `31px`、`32px`，保持变量替换后的几何值也符合 CSS 长度语法。
+- 规范预期保持不变：普通未分层 `revert-layer` 移除未分层声明后命中第二层 `20px`；重要声明中第一层的 `revert-layer !important` 移除其所在层后命中第二层 `21px !important`；自定义属性路径命中 `32px`。
+- 提交：`engine_viewport_test.go`，`7192ca96d36ffc5c11184879ced9622e796e502e`，直接提交 `main`。本次没有修改级联实现代码。
+- 验证：当前执行环境不能运行仓库 Go 测试；尚未声称通过。请运行目标测试以及相邻的 layer rollback / importance 回归测试。CI 结果按项目约定忽略。
