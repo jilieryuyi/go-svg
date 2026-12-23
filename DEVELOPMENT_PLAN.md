@@ -1270,3 +1270,17 @@
 - [ ] 回归 `TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes`、`TestDrawSVGImageNestedObjectClipIntersectsAncestorClipAcrossViewportModes`、`TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes`。
 - 状态：几何及 Alpha 语义分析 100%；测试采样修正已提交；本地 Go 测试 0%；相邻回归 0%；整体约 65%。未宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：运行目标与相邻回归；如果真正位于 clip 内部的样本仍出现部分 Alpha，再检查 objectBoundingBox bbox 获取、嵌套 viewport matrix 和 clip mask 合成。
+
+
+### DEV-462 修正非零根 viewBox 下兄弟元素的越界采样（2026-12-23）
+
+- 失败用例：`TestDrawSVGImageObjectClipPreservesBoundsThroughNestedTransformsAndViewBox`。objectBoundingBox clip 与等价 userSpaceOnUse clip 的完整像素缓冲区比较已通过，随后兄弟元素断言在 `got.At(21,4)` 读到透明像素。
+- 根因：根 SVG 的 viewBox 为 `-5 1 24 18`，输出为 24×18，因此 viewBox 映射包含平移 `(+5,-1)`。兄弟 rect 的用户坐标 y=[3,5)，映射到设备坐标 y=[2,4)。原采样行 4 的像素中心位于 y=4.5，已经在 rect 外；这不是 nested clip 状态泄漏。正确的内部采样行是 3（像素中心 y=3.5）。
+- 修正：仅修改既有 `image_element_bezier_bounds_test.go`，将兄弟元素采样由 `[21,4]` 改为 `[21,3]`，并添加 viewBox 映射说明。保留 objectBoundingBox 与 userSpaceOnUse 的完整缓冲区一致性比较。未改生产代码、未新增测试文件。
+- [x] 核对 root viewBox 非零原点产生的设备坐标平移。
+- [x] 核对兄弟 rect 的设备坐标范围与像素中心。
+- [x] 将兄弟元素断言移至真实几何内部。
+- [ ] 本地执行 `TestDrawSVGImageObjectClipPreservesBoundsThroughNestedTransformsAndViewBox`。
+- [ ] 回归 `TestDrawSVGImageObjectClipHandlesNegativeAndNearDegenerateBezierBounds`、`TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport`、`TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes`。
+- 状态：坐标与失败路径分析 100%；测试采样修正已提交；本地 Go 测试 0%；相邻回归 0%；整体约 65%。未宣称测试通过。按用户要求忽略 CI 结果。
+- 下一步：运行目标与相邻测试；若正确内部采样仍透明，检查兄弟元素是否继承了错误的 clip scope 或 viewport 状态。
