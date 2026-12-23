@@ -3832,7 +3832,7 @@ func TestEmbeddedSVGOverflowViewBoxClipsTransformedNestedSVG(t *testing.T) {
 }
 
 func TestEmbeddedSVGOverflowViewBoxMapsSymbolPreserveAspectRatioNone(t *testing.T) {
-	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><symbol id="icon" viewBox="0 0 4 4" preserveAspectRatio="none"><rect x="3" y="1" width="2" height="2" fill="red"/></symbol></defs><use href="#icon" x="8" y="0" width="8" height="4"/></svg>`))
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><symbol id="icon" viewBox="0 0 4 4" preserveAspectRatio="none" overflow="visible"><rect x="3" y="1" width="2" height="2" fill="red"/></symbol></defs><use href="#icon" x="8" y="0" width="8" height="4"/></svg>`))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	_, expanded, ok := embeddedSVGOverflowViewBox(root)
 	if !ok { t.Fatal("symbol preserveAspectRatio none should produce supported bounds") }
@@ -3841,7 +3841,7 @@ func TestEmbeddedSVGOverflowViewBoxMapsSymbolPreserveAspectRatioNone(t *testing.
 }
 
 func TestEmbeddedSVGOverflowViewBoxMapsSymbolPreserveAspectRatioSlice(t *testing.T) {
-	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><symbol id="icon" viewBox="0 0 4 4" preserveAspectRatio="xMaxYMax slice"><rect x="3" y="1" width="2" height="2" fill="red"/></symbol></defs><use href="#icon" x="8" y="0" width="8" height="4"/></svg>`))
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><symbol id="icon" viewBox="0 0 4 4" preserveAspectRatio="xMaxYMax slice" overflow="visible"><rect x="3" y="1" width="2" height="2" fill="red"/></symbol></defs><use href="#icon" x="8" y="0" width="8" height="4"/></svg>`))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	_, expanded, ok := embeddedSVGOverflowViewBox(root)
 	if !ok { t.Fatal("symbol preserveAspectRatio slice should produce supported bounds") }
