@@ -2375,3 +2375,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Focused acceptance command: `go test -run '^TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport$' -count=1 -timeout=60s -v .`.
 - If it remains failing, inspect the use-instance paint sampling CTM and Pattern tile-local raster mapping; do not stack further viewport changes without pixel-level evidence.
 - CI remains fully ignored as requested.
+
+## DEV-340 update — 2026-12-23
+
+- Recorded the failing nested-viewBox Pattern case with its exact user-space viewport and expected transformed device pixels.
+- Static audit confirms the nested SVG render path computes its viewport dimensions independently of the parent's CTM, then scopes the budget to viewBox width/height/origin for descendant rendering. The dynamic Pattern sampler reads that same budget frame.
+- The failure therefore cannot yet be attributed to a missing viewport push. The next investigation target is the consistency of target CTM, tile content transform, and device-sample-to-user transform through `fillShape`.
+- No production code was changed in this update; no speculative workaround was committed. Existing `pattern_test.go` remains the test location.
+- Focused command: `go test -run '^TestUserSpacePatternPercentagesUseNestedViewBoxBeforeParentTransform$' -count=1 -timeout=60s -v .`.
+- No local Go test execution is claimed. CI is fully ignored as requested.
