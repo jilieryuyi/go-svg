@@ -4432,3 +4432,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Production commit: `71678e2214f6a1ecb71ea5013390747f0f76cae0`.
 - Pending focused validation: `go test . -run '^TestBilinearImageColorUsesAbsoluteBoundsCoordinates$' -count=1 -timeout=60s -v`.
 - Status: implementation committed; runtime validation pending; protocol coverage unchanged. CI ignored.
+
+
+## DEV-332 — Canonical CSS cascade layer paths (2026-12-23)
+
+- Corrected CSS layer path construction to expose canonical dotted names for ordinary nested identifiers (for example, `framework.theme`) while escaping dots that belong to a single decoded identifier. This preserves distinct identity between a nested path and an escaped-dot segment.
+- Anonymous layer segments retain their reserved NUL-prefixed unique identity; their allocation remains document-global across stylesheet elements.
+- Production commit: `16015cbcc6b6789ed8ae64694e230865602f085e`.
+- Pending focused validation: `go test . -run '^TestCSSAnonymousNestedLayersRemainDistinctAcrossStylesheets$' -count=1 -timeout=60s -v`.
+- Status: implementation committed; runtime validation pending; protocol coverage unchanged. CI ignored.
