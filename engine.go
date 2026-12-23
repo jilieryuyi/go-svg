@@ -11636,39 +11636,41 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 // must fail at the structural boundary without recursively constructing
 // hundreds of intermediate render layers. The current resource is already
 // included in activeDepth by the caller.
-func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*svgNode, activeDepth int) error {
+func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*svgNode, activeDepth int) (cycle bool, err error) {
 	seen := map[*svgNode]bool{}
 	for current := clip; current != nil; {
 		if seen[current] {
-			return nil
+			// A repeated resource is a semantic cycle, not a successful
+			// validation. The caller must fail this clip contribution closed.
+			return true, nil
 		}
 		seen[current] = true
 		raw, _ := styleProperty(current, "clip-path")
 		raw = strings.TrimSpace(raw)
 		if raw == "" || strings.EqualFold(raw, "none") ||
 			strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
-			return nil
+			return false, nil
 		}
 		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(current, nil, raw, 0); valid {
 			raw = resolved
 		} else {
-			return nil
+			return false, nil
 		}
 		id := svgNodeCSSURLReference(current, raw)
 		if id == "" {
-			return nil
+			return false, nil
 		}
 		next := ids[id]
 		if !isSVGElementNode(next) || next.name != "clipPath" {
-			return nil
+			return false, nil
 		}
 		activeDepth++
 		if activeDepth > maxSVGReferenceDepth {
-			return ErrDocumentTooComplex
+			return false, ErrDocumentTooComplex
 		}
 		current = next
 	}
-	return nil
+	return false, nil
 }
 
 func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNode) bool {
@@ -12354,8 +12356,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// beyond the document-wide limit.
 		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
 		defer leaveClipReference()
-		if err := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget)); err != nil {
-			return err
+		resourceCycle, validationErr := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget))
+		if validationErr != nil {
+			return validationErr
+		}
+		if resourceCycle {
+			// A resource-level cycle makes this clipPath undefined. Return an
+			// empty contribution rather than painting the target without a clip.
+			return nil
 		}
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
