@@ -387,3 +387,16 @@
 - 回归继续集中在 path_parser_test.go / marker_test.go，无新增测试文件。
 - 源码与测试源码复核完成；本地 Go 测试执行 0%，独立渲染器对照 0%，因此不计为协议已验收覆盖。下一步执行定向 marker/path 测试与独立渲染器对照。
 - CI 按要求忽略。
+
+
+### 2026-12-23（续）：修复 ClosePath 尾随零长度段的出射切线（DEV-385）
+
+- 失败用例：TestClosedPathMarkerOrientationAcrossTrailingAndInteriorZeroLengthRuns/trailing_zero_vertex_wraps_to_closing_segment，marker-mid 实际 45°、预期 157.5°。
+- 根因：ClosePath 创建重复起点顶点时，代码只将闭合方向写入 incoming[0]，却没有写入最后一个显式顶点的 outgoing；零长度尾段因此向 markerOrientation 提供了错误的出射方向（后续重复起点的 outgoing 被错误地当作有效方向）。
+- 修复：在 path.go 的 Z 处理分支计算一次 closingDirection；写入 incoming[0]（闭合 seam 的入射方向）及 outgoing[len(outgoing)-2]（最后显式顶点的出射方向）；重复起点顶点 outgoing[len-1] 仍继承首段方向。
+- 复用 marker_test.go 现有 DEV-428 用例，不新增测试文件、不修改预期角度。
+- [x] 根因与数组索引关系核对。
+- [x] 修复 ClosePath 切线元数据。
+- [ ] 本地执行失败用例及相邻闭合路径/零长度段 Marker 测试。
+- [ ] 检查 Z 零长度闭合边、单点子路径、连续尾随零长度段及多子路径隔离。
+- 状态：实现 100%；现有测试覆盖 100%；本地执行 0%；边界复核 50%；整体 65%。测试未执行，协议验收不标记通过。CI 忽略。
