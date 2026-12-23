@@ -1035,7 +1035,7 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 			}
 		}
 	}
-	if replaceBackdrop && opacity > 0 {
+	if replaceBackdrop && opacity >= 1 {
 		clearSVGFilterDeviceTile(dst, context, primitiveRegion, region, clip)
 	}
 	compositeSVGFilterDeviceSurface(dst, deviceScratch, region.Intersect(context.deviceBounds), opacity, clip)
@@ -2907,7 +2907,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return compositeErr
 		}
 	} else {
-		if usesBackgroundInput && opacity > 0 {
+		if usesBackgroundInput && opacity >= 1 {
 			clearSVGFilterDeviceTile(dst, invocation.context, invocation.currentTileFloatRegion, region, deviceClip)
 		}
 		compositeSVGFilterDeviceSurface(dst, invocation.current, region, opacity, deviceClip)
