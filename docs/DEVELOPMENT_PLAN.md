@@ -4235,3 +4235,13 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle$' -count=1 -timeout=60s -v .`。
 - **完成度：** 条件收窄与几何公式复核已提交；用户本地定向测试待确认；整体 85%。
 - **CI：** 按要求完全忽略。
+
+### DEV-355：旋转椭圆半径修正溢出时保留 Marker 切线
+
+- **状态：** 实现已提交，等待用户本地定向测试确认。
+- **失败用例：** `TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents`。
+- **根因：** 旋转后的坐标分量在极端长宽比下发生消减误差，半径修正因子可能使修正半径超出 float64 范围；原实现遇到修正错误直接返回零切线。
+- **修改：** 对半径修正溢出的情况，使用对数域计算归一化椭圆弦分量及导数方向，避免显式构造不可表示的修正半径；普通可表示路径保持原逻辑。
+- **验收命令：** `go test -run '^TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents$' -count=1 -timeout=60s -v .`。
+- **完成度：** 溢出回退实现已提交；用户本地定向测试待确认；整体 85%。
+- **CI：** 按要求完全忽略。
