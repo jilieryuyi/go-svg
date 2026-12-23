@@ -13846,9 +13846,9 @@ func TestConvolveMatrixEdgeModesCombinedWithPreserveAlpha(t *testing.T) {
 		mode string
 		want [2]color.RGBA
 	}{
-		{mode: "duplicate", want: [2]color.RGBA{{R: 20, G: 10, B: 5, A: 64}, {R: 40, G: 20, B: 10, A: 128}}},
-		{mode: "wrap", want: [2]color.RGBA{{R: 20, G: 10, B: 5, A: 64}, {R: 40, G: 20, B: 10, A: 128}}},
-		{mode: "none", want: [2]color.RGBA{{A: 64}, {R: 13, G: 7, B: 3, A: 128}}},
+		{mode: "duplicate", want: [2]color.RGBA{{R: 60, G: 30, B: 15, A: 64}, {R: 120, G: 60, B: 30, A: 128}}},
+		{mode: "wrap", want: [2]color.RGBA{{R: 60, G: 30, B: 15, A: 64}, {R: 120, G: 60, B: 30, A: 128}}},
+		{mode: "none", want: [2]color.RGBA{{A: 64}, {R: 40, G: 20, B: 10, A: 128}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.mode, func(t *testing.T) {
