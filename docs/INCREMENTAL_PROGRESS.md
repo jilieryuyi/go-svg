@@ -6813,3 +6813,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - User ran `go test . -run '^TestBackgroundCapturePublishesShearedPatternInNestedViewBox$' -count=1 -v`: PASS.
 - Test-oracle sampling correction only; no SVG protocol coverage credit. Next in the user's ordered list: `TestBackgroundImageReadsShearedPatternInNestedViewBox`.
 
+## DEV-313 — 2026-12-23: Preserve fractional feOffset output extent
+
+- User-reported focused failure: `TestSVGFilterOffsetPreservesFractionalTranslation`; translated edge pixel `(3,1)` had alpha 0 instead of fractional coverage.
+- Root cause recorded in the plan: when a filter primitive omits x/y/width/height, the default `feOffset` output float region reused the unshifted input subregion. Bilinear sampling was correct, but the destination surface was clipped before the translated edge could be written.
+- Production fix committed on `main`: `575303e5ef8106e350111cee8ab6a2332778293a`. The default output bounds now follow the transformed dx/dy; explicit primitive subregions remain unchanged. No new test file.
+- Current HEAD observed: `4ebf0fb0189de641d762104db76beb8ea14826f2` (documentation commits after the source fix).
+- Status: implementation committed; focused runtime verification pending user confirmation. No test pass or protocol-coverage increase is claimed.
+- Next action: run only `go test . -run '^TestSVGFilterOffsetPreservesFractionalTranslation$' -count=1 -v`. CI is ignored completely.
