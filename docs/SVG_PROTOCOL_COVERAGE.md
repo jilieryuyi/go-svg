@@ -17759,3 +17759,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Layer paths now use canonical dotted names for nested CSS layer identifiers, with literal dots and backslashes escaped inside individual identifiers. This makes a normal nested path such as `framework.theme` inspectable while retaining a distinct representation for an escaped-dot identifier.
 - Anonymous layer identities remain reserved NUL-prefixed unique segments and continue to be registered globally across stylesheet elements.
 - Implementation commit: `16015cbcc6b6789ed8ae64694e230865602f085e`. Not counted as verified until the focused regression passes; coverage percentage unchanged. CI ignored.
+
+
+## DEV-333 — CSS at-rule prelude delimiter validation
+
+- Mismatched closing delimiters in an at-rule prelude are no longer silently reset into a valid parser state. The malformed at-rule is rejected while its block is skipped for stylesheet recovery, preserving subsequent rules.
+- Implementation commit: `9ac60936198104fb015658b5eb7bc082b927b798`. Awaiting focused test confirmation; coverage percentage unchanged. CI ignored.
