@@ -11191,8 +11191,8 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
 		}
-		x := svgViewportCoordinate(svgGeometryProperty(n, "x"), 0, viewportWidth, svgViewportOriginX(budget), computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
-		y := svgViewportCoordinate(svgGeometryProperty(n, "y"), 0, viewportHeight, svgViewportOriginY(budget), computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		x := svgViewportCoordinate(svgGeometryProperty(n, "x", computedStyle.customPropertyFallback), 0, viewportWidth, svgViewportOriginX(budget), computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		y := svgViewportCoordinate(svgGeometryProperty(n, "y", computedStyle.customPropertyFallback), 0, viewportHeight, svgViewportOriginY(budget), computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		w := svgViewportLength(svgGeometryProperty(n, "width", computedStyle.customPropertyFallback), 0, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		h := svgViewportLength(svgGeometryProperty(n, "height", computedStyle.customPropertyFallback), 0, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
@@ -11209,11 +11209,11 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
 		}
-		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
-		cy := svgViewportLength(svgGeometryProperty(n, "cy"), 0, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		cx := svgViewportLength(svgGeometryProperty(n, "cx", computedStyle.customPropertyFallback), 0, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		cy := svgViewportLength(svgGeometryProperty(n, "cy", computedStyle.customPropertyFallback), 0, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		rx, ry := 0.0, 0.0
 		if n.name == "circle" {
-			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+			r := svgCircleRadius(svgGeometryProperty(n, "r", computedStyle.customPropertyFallback), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 			rx, ry = r, r
 		} else {
 			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx", computedStyle.customPropertyFallback), svgGeometryProperty(n, "ry", computedStyle.customPropertyFallback), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, n.svgVersion, computedStyle.xHeight)
@@ -13716,8 +13716,8 @@ func conditionalProcessingAppliesToDirectRendering(n *svgNode) bool {
    if !finiteMatrixValue(value) || value < 0 { return foreignLayoutClip{}, fmt.Errorf("%w: invalid foreignObject viewport or font context", ErrUnsupportedTransform) }
   }
   if viewportWidth == 0 || viewportHeight == 0 { return foreignLayoutClip{}, nil }
-  x := svgViewportCoordinate(svgGeometryProperty(n, "x"), 0, viewportWidth, originX, fontSize, rootFontSize, xHeight...)
-  y := svgViewportCoordinate(svgGeometryProperty(n, "y"), 0, viewportHeight, originY, fontSize, rootFontSize, xHeight...)
+  x := svgViewportCoordinate(svgGeometryProperty(n, "x", computedStyle.customPropertyFallback), 0, viewportWidth, originX, fontSize, rootFontSize, xHeight...)
+  y := svgViewportCoordinate(svgGeometryProperty(n, "y", computedStyle.customPropertyFallback), 0, viewportHeight, originY, fontSize, rootFontSize, xHeight...)
   width := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, fontSize, rootFontSize, xHeight...)
   height := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize, xHeight...)
   width = svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize, xHeight...)
@@ -14183,7 +14183,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				// under the source targetRoot. Bound its ancestor lookup by the
 				// enclosing instanceRoot so outer <use> variables remain visible
 				// without leaking through the source <defs> ancestry.
-				scope.hostBoundary = s.customPropertyFallback[0].instanceRoot
+				scope.hostBoundary = s.customPropertyFallback[0].targetRoot
 			}
 			useContext.customPropertyFallback = append([]cssCustomPropertyScope{scope}, s.customPropertyFallback...)
 			useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
