@@ -3753,6 +3753,9 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [x] Trace nested Use custom-property leakage to recursive `cssCustomPropertyValue` lookup crossing a shadow-tree boundary before the resolver can stop ancestor traversal.
 - [x] Restrict local and inherited host custom-property candidates by the actual winning declaration node's ancestry relative to the relevant Use boundary.
 - [ ] Run the symbol geometry and nested custom-property focused tests.
-- [ ] Trace and fix the remaining context-paint Pattern viewport mapping failure.
+- [x] Trace context-paint Pattern viewport mapping to the userSpaceOnUse transform omitting the referenced symbol/svg viewport mapping.
+- [x] Apply the referenced viewport transform to context-fill and context-stroke userSpaceOnUse paints for referenced svg/symbol targets.
 - [ ] Run Use/Pattern focused suites and serial full package tests.
 - Status: two production corrections committed; runtime validation pending. CI ignored.
+
+- [ ] Run the symbol geometry, nested custom-property, and context-paint Pattern focused tests.
