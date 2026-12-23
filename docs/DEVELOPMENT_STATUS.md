@@ -2945,3 +2945,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 对该文件 12 个 `buildPatterns` 调用点完成静态审查；剩余调用不依赖 Pattern 祖先 CSS transform/继承行为。
 - 状态：静态审查/夹具修复完成；本地 Go 测试未执行（当前容器无法解析 github.com，不能 checkout 仓库）；测试运行与相邻回归待执行。CI 完全忽略。
 - 下一步：执行 offset destination、不同 target bounds、affine transform 与 Pattern contextual/cache 回归；之后回到 SVG 1.1 协议台账逐项推进。
+
+## DEV-429 — Contextual Pattern Gradient href tile-gap fixture（2026-12-23）
+- 失败测试：`TestContextualPatternResolvesGradientHrefContent`。
+- 语义核算：目标 rect bbox 宽 8；`patternContentUnits=objectBoundingBox` 下子 rect width=0.5 映射为 4；Pattern tile width=4，故原 fixture 实际覆盖整块 tile，gap 断言错误。将 width 调整为 0.25 后映射为 2，正好形成每个 4-unit tile 的半宽红色与半宽透明。
+- 仅修改既有 `pattern_test.go` fixture；保留派生 Gradient href 链与原像素断言；无生产代码改动、无新测试文件。
+- 提交：`8238292cada23ec34a9f2453f14f6285a2b7d308`。
+- 状态：语义核算/fixture 修正完成；本地 Go 测试与相邻回归未执行；CI 忽略。
+- 下一步：运行目标用例及 Pattern/Gradient href 相关测试组；若实际输出仍不符，再基于运行时坐标与 paint bounds 定位生产逻辑，不做猜测性修复。
