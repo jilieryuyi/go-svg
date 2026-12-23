@@ -3791,3 +3791,13 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Updated in commit `99b535831f7d72da47ebd6df012227a4f9aeb5b2`. Awaiting focused test confirmation.
 - **Acceptance:** `go test . -run '^TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances$' -count=1 -timeout=60s -v`.
 - **CI:** Ignore all CI results.
+
+## DEV-318 — Keep nested BackgroundAlpha allocation failure reachable
+
+- **Trigger:** `TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry` expected `ErrTemporaryPixelLimit`, but execution returned nil.
+- **Root cause:** The inner filter ended with an input-independent `feFlood`. Filter Effects primary-output dependency analysis therefore selected the flood as the final output and treated the preceding `feComposite` (the only consumer of `BackgroundAlpha`) as a disconnected primitive tree. The test's intended BackgroundAlpha allocations were correctly skipped.
+- **Change:** Replace the trailing flood with `feGaussianBlur stdDeviation="0.5"`, which consumes the preceding composite result. This makes the BackgroundAlpha-dependent composite reachable from the final output. The expected allocation sequence remains four 2×2 surfaces (16 pixels) before the final blur allocation hits the configured budget boundary. The retry still removes the final primitive and exercises the same nested BackgroundAlpha path successfully.
+- **Files:** Existing `background_test.go` only; no production changes and no new test file.
+- **Status:** Updated in commit `ea4a2fc8ba44c7d191f0a3f0e3ad45c2670186e9`. Awaiting focused test confirmation.
+- **Acceptance:** `go test -run '^TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry$' -count=1 -timeout=60s -v .`.
+- **CI:** Ignore all CI results.
