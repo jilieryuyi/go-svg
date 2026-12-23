@@ -7542,3 +7542,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Next commands:**
   `go test -run '^TestContextualPatternCacheRetriesAfterNestedMaskClipError$' -count=1 -timeout=60s -v .`
   `go test -run '^(TestContextualPatternCacheRetriesAfterNestedFilterValidationError|TestContextualPatternCacheRetriesAfterNestedMaskClipError|TestContextualPatternCacheCanRetryAfterContentRenderError)$' -count=1 -timeout=60s -v .`
+
+
+## L2574 — Correct ID-index fixtures for contextual Pattern cache tests (2026-12-23)
+
+- Failure: `TestContextualPatternCacheSeparatesAffineTargetTransforms` stopped at the assertion that the mixed-coordinate Pattern was not retained, before exercising affine cache-key separation.
+- Cause: the test passed a nil ID index to `buildPatterns`. Its collector deliberately registers a Pattern only when `ids[id] == node`; with a nil map, the definition is skipped and the returned Pattern map is empty. This was a test-fixture issue, not evidence of an affine cache-key regression.
+- Fix: pass a local ID index containing the exact Pattern node in the affine test. Applied the same correction to the adjacent different-target-bounds and offset-destination fixtures, which had the same invalid nil-ID setup.
+- Commit: `a70ec83b2e228c5702515e209d0ecb9a664fc845` on `main`.
+- Only existing `pattern_test.go` was changed; no test files added and no production behavior loosened.
+- **Status:** diagnosis and fixture correction complete; local Go test execution and affine/bounds/offset cache regressions pending. No pass claimed. CI ignored.
+- **Next:** run `go test -run '^(TestContextualPatternCacheSeparatesAffineTargetTransforms|TestContextualPatternCacheSeparatesDifferentTargetBounds|TestContextualPatternRendersIntoOffsetDestinationSurface)$' -count=1 -timeout=60s -v .`, then run rotated/skewed target and contextual cache lifecycle tests.
