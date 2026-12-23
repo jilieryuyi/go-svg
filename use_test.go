@@ -1574,7 +1574,7 @@ func TestUseContextStrokePatternContentResolvesHrefGradient(t *testing.T) {
 				patternContentUnits="userSpaceOnUse">
 				<rect width="2" height="4" fill="url(#derived)"/>
 			</pattern>
-			<g id="shape"><rect x="0.5" y="1.5" width="8" height="2" fill="none"
+			<g id="shape"><rect x="0" y="1" width="8" height="2" fill="none"
 				stroke="context-stroke" stroke-width="1"/></g>
 		</defs>
 		<use href="#shape" stroke="url(#paint)"/>
