@@ -3137,7 +3137,11 @@ func TestClipPathMatrixSkewAndCenteredRotationTransforms(t *testing.T) {
 	for y := 0; y < 10; y++ {
 		for x := 0; x < 8; x++ {
 			got := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
-			if got.R > 40 {
+			// Other independent transformed ClipPaths intentionally overlap
+			// this scan region (for example the yellow matrixClip at x=2..8).
+			// Detect only the red paint belonging to the cyclic target instead
+			// of treating any non-black channel as evidence of cycle leakage.
+			if got.R > 40 && got.G < 40 && got.B < 40 && got.A > 0 {
 				t.Fatalf("cyclic ClipPath unexpectedly painted at (%d,%d): %#v", x, y, got)
 			}
 		}
