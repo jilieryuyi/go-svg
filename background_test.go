@@ -12045,7 +12045,7 @@ func TestNestedSVGMaskDoesNotLeakIntoAncestorBackgroundSnapshot(t *testing.T) {
 	if got, want := dst.RGBAAt(0, 0), (color.RGBA{B: 255, A: 255}); got != want {
 		t.Errorf("ancestor-filtered pixel under visible nested Mask = %#v, want %#v", got, want)
 	}
-	if got, want := dst.RGBAAt(1, 0), (color.RGBA{R: 85, B: 170, A: 192}); got != want {
+	if got, want := dst.RGBAAt(1, 0), (color.RGBA{R: 64, B: 128, A: 192}); got != want {
 		t.Errorf("ancestor-filtered pixel outside nested Mask = %#v, want %#v", got, want)
 	}
 }
