@@ -717,3 +717,18 @@
 - [ ] 回归预算不足不发布部分 tile、相同目标重试、缓存唯一发布及 close 释放预算等测试。
 - [ ] 审查同一测试模块中其他手工构造的 contextual `svgPattern` 是否遗漏默认 identity transform。
 - 状态：根因定位 100%；fixture 修复 100%；同模块 fixture 审查 0%；本地执行 0%；回归 0%；整体 40%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-408 深入诊断 contextual Pattern 预算释放后的重试失败（2026-12-23）
+
+- 新反馈：`TestContextualPatternBudgetExhaustionCanRetrySameTarget` 仍在释放预算后得到 nil。
+- 已确认当前 main 的该测试 fixture 已包含 DEV-407 增加的 `transform: identity()`，因此不能继续把本次失败简单归因于遗漏单位矩阵；DEV-407 的修正不足以解释这次反馈。
+- 已检查 `contextualTile`、`patternContextCache.getOrBuild`、`contentTransformForTile`、`contentUserTransformForTile` 和临时 surface 分配路径。首次失败发生于预算分配；重试则需进一步确定是变换验证、子节点渲染、cache 发布校验还是预算状态导致失败。
+- 本次增加目标测试失败诊断信息：输出实际 Pattern transform、预算记录的错误、failure/error generation、usedPixels 以及 cache entry/pixel 计数，避免后续继续猜测。
+- [x] 确认 DEV-407 fixture 修正已存在于 main。
+- [x] 静态检查 cache allocate/build/publish 生命周期与重试路径。
+- [x] 增加失败时的状态诊断信息。
+- [ ] 获取带诊断信息的目标测试输出并据此定位真实失败分支。
+- [ ] 修复生产逻辑或修正测试 fixture（仅在根因证实后）。
+- [ ] 执行目标测试及预算失败、重试、缓存释放回归。
+- 状态：调用链静态检查 75%；诊断增强 100%；根因定位 50%；生产修复 0%；本地执行 0%；整体 35%。未运行 Go 测试，不标记通过。CI 按用户要求忽略。
