@@ -6430,3 +6430,8 @@ The reported compiler error at `use_test.go:2214` was caused by an extra `}` aft
 ## L2561 — Fix remaining missing composite-literal brace (2026-12-23)
 
 The previous syntax correction removed one brace too many. Each `variants` entry opens both an element literal (`{`) and a function literal (`func(...) {`); after the callback body, the source must close both scopes as `}},`. Restored the second closing brace, leaving the following `}` to close the slice literal. No test behavior or production code changed. Compilation remains unverified because Go tests were not run here.
+
+
+## L2562 — Refactor nested-viewport callback out of composite literal (2026-12-23)
+
+The compiler continued to report a missing comma at the closing line of the `variants` slice after the prior brace-only repair. To eliminate the fragile nested function-literal boundary, extracted the callback into `prepareDirectInnerViewport` immediately before the slice and changed the variant to reference that function. This preserves the fixture transformation and marker-count assertion while simplifying the composite literal. Runtime behavior remains unverified until Go tests run.
