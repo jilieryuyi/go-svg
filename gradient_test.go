@@ -3782,12 +3782,23 @@ func TestCSSAtRulePreludesUseOnlyCSSWhitespace(t *testing.T) {
 		t.Fatal("TAB remains valid CSS whitespace in media query modifiers")
 	}
 
+	// Isolate identifier tokenization from the @namespace declaration scanner:
+	// NBSP is a non-ASCII CSS name code point, not CSS whitespace.
+	prefixToken, prefixEnd, prefixOK := cssReadNamespaceToken(nbsp+"svg \"urn:example:svg\"", 0)
+	if !prefixOK || prefixToken != nbsp+"svg" {
+		t.Fatalf("namespace prefix token = %q, end=%d, ok=%v; want the complete NBSP-prefixed identifier", prefixToken, prefixEnd, prefixOK)
+	}
+	decodedPrefix, decodedOK := decodeCSSIdentifierToken(prefixToken)
+	if !decodedOK || decodedPrefix != nbsp+"svg" {
+		t.Fatalf("decoded namespace prefix = %q, ok=%v; want NBSP+svg", decodedPrefix, decodedOK)
+	}
+
 	namespaces, remaining, ok := parseCSSNamespacePrelude("@namespace" + nbsp + "svg \"urn:example:svg\"; rect{}")
 	if !ok {
-		t.Fatal("parseCSSNamespacePrelude should preserve the NBSP-prefixed namespace identifier and continue")
+		t.Fatalf("parseCSSNamespacePrelude failed: namespaces=%#v remaining=%q", namespaces, remaining)
 	}
 	if _, exists := namespaces[nbsp+"svg"]; !exists {
-		t.Fatal("NBSP must remain part of the namespace prefix identifier")
+		t.Fatalf("NBSP must remain part of the namespace prefix identifier; namespaces=%#v remaining=%q", namespaces, remaining)
 	}
 	if _, exists := namespaces["svg"]; exists {
 		t.Fatal("NBSP-prefixed namespace identifier must not alias the plain svg prefix")
