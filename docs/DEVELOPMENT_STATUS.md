@@ -3612,3 +3612,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 复核 delegate 坐标责任：flow box 不消费 nested SVG x/y；foreignObject transform 消费 (1,1)；nested SVG viewport matrix 消费 (2,1) 与 viewBox mapping；viewport compositor 在 parent-user-space 对物理 8×4 视口裁剪。没有发现重复平移。
 - **状态更新：** 测试坐标/映射公式已排除；生产代码仍未改；根因仍未精确定位。Go 测试及 stage 前后像素观测均未执行，运行时验证仍为 0%。不要报告通过。
 - **下一步：** 需要 Go 运行环境对 delegate 的 stage 做断点/临时测试观测，至少记录：renderNodeContent 完成后目标像素、viewport compositor 后目标像素、foreignObject inherited mask 后目标像素。以第一个变透明的阶段为修复边界。
+
+
+### DEV-537 追加排除项（2026-12-24）
+
+- delegate 的 foreignObject mask 使用布局树的 `effectiveClip`。本例它由 div/foreignObject 内容框约束，转换到设备空间后覆盖约 [1,15]×[1,10]，三个 inside 采样点都在 mask 内；不是把 nested SVG 的 flow box 物理尺寸误当作 viewport x/y 裁剪。
+- viewport compositor 的逆变换检查也接受三个 inside 样本：外层平移反变换后分别位于 nested viewport 的 (2,10)×(1,5) 范围内。
+- 由此进一步排除最终 polygon mask 与 viewport 几何判定作为首要根因；优先怀疑 delegate 执行 `renderNode(stage, box.source, ...)` 后 stage 本身未生成像素。
+- 当前没有 Go 执行环境，无法读取 stage 的运行时 alpha，也没有修改生产代码。测试仍未执行，不能标记通过。
