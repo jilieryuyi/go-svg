@@ -17771,3 +17771,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Comment stripping now retains separators when comments occur between the `@namespace` at-keyword, its optional prefix, and its URI token. Ordinary identifier comment removal remains concatenative, so this does not turn comments into universal whitespace.
 - Implementation commit: `baa0d95937fd8fdd7b5edea91bd991d0fd6343e9`. Focused validation pending; coverage percentage unchanged. CI ignored.
+
+
+### CSS custom-property revert-layer inline rollback (L2561, 2026-12-23)
+
+Fixed custom-property cascade rollback when an inline `revert-layer` declaration wins over both named-layer declarations and an unlayered stylesheet declaration. Inline and stylesheet declarations in the unlayered author layer now roll back together at the winning importance tier, revealing the last applicable named layer. Regression remains grouped in `gradient_test.go`; no test file was added. Source commit: `e9dbd1b986dceee12c05f24732cff4565f9fb0f3`.
+
+Status: implementation committed; focused Go test and broader CSS cascade execution remain pending. CI ignored.
