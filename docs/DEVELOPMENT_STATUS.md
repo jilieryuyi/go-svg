@@ -2739,3 +2739,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 复用 `color_test.go` 现有 `TestCSSNamespaceSelectorSpecificityAndEmptyNamespace`，没有新增测试文件。
 - 本地 Go 测试未执行，不能标记通过；建议先运行原始测试，再运行相邻 namespace / foreign-style 回归测试。
 - CI 结果继续忽略。
+
+
+## 2026-12-23 — DEV-373 Nested CSS layer identity mismatch
+
+- 用户报告 `TestCSSNestedLayerParentAndChildCascadeOrder` 两个子测试失败。诊断输出中的 normal 获胜值 `red` 与 important 获胜值 `blue` 均正确；两处失败均为 `winner.layer` 显示旧长度前缀身份 `9:framework`、`9:framework5:theme`，而测试要求 `framework`、`framework.theme`。
+- 远程 `main` 的 `engine.go` 已通过 `appendCSSLayerPath` 将普通层路径规范化为可读点分路径，并对 segment 内的点与反斜杠转义；修复提交 `16015cbcc6b6789ed8ae64694e230865602f085e` 已包含在当前 `main`。当前 engine blob：`d2f28130c641415ee0cb98d7a075ba4fcc0efccb`。
+- 远程 `gradient_test.go` 对应测试与该路径契约一致。没有新的生产代码修改，也没有改动测试期望。
+- 当前失败输出说明执行测试的本地源码很可能仍是长度前缀实现；建议先 `git pull --ff-only origin main`，再执行原始测试。如果仍失败，请提供本地 `git rev-parse HEAD` 和 `appendCSSLayerPath` 函数内容。
+- 本轮没有 Go 工具链执行能力，未运行测试、不声称通过。CI 忽略。
+- 开发计划记录提交：`0d9a3069ba79bcfbdd9acd69a56d921d468badcb`。
