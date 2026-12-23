@@ -17634,3 +17634,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Reverted the DEV-296 test geometry shift after the same Gradient alpha failures were reported again. No conformance claim or clause coverage credit is awarded.
 - Context Stroke + href Gradient, ObjectBoundingBox tile with userSpace content, and Nested Use + PatternTransform remain open. Static code inspection is insufficient to certify the relevant SVG Paint Servers / Use clauses.
 - Required evidence remains actual focused test execution and trace data for paint samples, contextual tile alpha bounds, and nested transform/sample mappings. Current session cannot execute Go tests. CI ignored.
+
+
+## DEV-298 — 2026-12-23: Context paint failures remain open
+
+- Latest Gradient sample `(0,1)` is on the stroke corner/boundary and is not sufficient evidence of a Gradient alpha defect. Preserve the original assertion until a proper interior sample is selected and verified.
+- ObjectBoundingBox Pattern empty tile and Nested Use PatternTransform stripe/gap mismatch remain unresolved. Static code review does not satisfy SVG Paint Servers / Use conformance acceptance.
+- No protocol coverage credit added. Require focused Go execution and runtime traces of contextual tile alpha bounds, transforms, and sample indices before closing these entries. CI ignored.
