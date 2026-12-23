@@ -3604,3 +3604,12 @@ CI is fully ignored and is not a validation gate.
 - **未完成：** Nested Use + PatternTransform 的条纹周期/间隙错位仍开放，当前证据不足以安全修改变换组合。Context Stroke 测试在 main 已调整为 width=2、内部采样 `(1,1)/(5,1)`；用户本轮报告仍列 `(0,1)/(1,1)/(4,1)/(5,1)`，与当前 main 测试体不一致，需确认其执行的提交版本。
 - **验证限制：** 当前会话无法从 GitHub 下载完整仓库到可运行 Go 的工作区；未运行定向测试或全量测试，不宣称通过。CI 结果忽略。
 - **状态：** ObjectBoundingBox 百分比解析代码已修复并补齐单元断言，待 Go 运行验证；Nested Use PatternTransform 仍未修复；协议覆盖率不增加，待验证后再更新。
+
+
+### DEV-301：复核 DEV-300 后的三项残余回归（2026-12-23）
+
+- **最新反馈确认：** Context Stroke 的测试已采用当前 main 的 width=2 和内部采样点 `(1,1)/(5,1)`，但 alpha 仍为 `0x80`；因此先前将其归因于边缘采样的解释不成立，需转查 stroke rasterizer 对 Pattern paint 的覆盖率/opacity 合成路径。href Gradient 的两个 stop 均为不透明蓝色，问题不是 stop 色值本身。
+- **DEV-300 回归结果：** ObjectBoundingBox 百分比解析修复已进入 main，但 `TestUseContextFillPatternObjectBBoxTileUserSpaceContent` 仍透明。下一步需追踪 `contextualTile` 从归一化 Pattern tile 单位到 userSpace 内容栅格的变换及采样坐标，不能再把解析失败当作当前根因。
+- **Nested Use：** `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 的远端条纹缺失与本应透明的 gap 被填红，表明周期坐标/PatternTransform/嵌套 Use CTM 的组合仍有错位。当前静态证据不足以确定矩阵乘法顺序，禁止盲改。
+- **本轮代码状态：** 未提交未经运行验证的生产代码修改。需要可运行的 Go 工作区执行三个定向测试并输出 tile bounds、content transform、sample transform、sample pixel 坐标和 stroke 覆盖率，才能安全完成下一步修复。
+- **验证：** 当前会话仍不能在本地执行 Go；未运行测试、不声称通过、不增加协议覆盖率。CI 结果忽略。
