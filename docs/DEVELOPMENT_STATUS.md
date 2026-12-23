@@ -3256,3 +3256,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 未运行 Go 测试，不宣称通过；CI 结果忽略。
 - **状态：** 根因分析 100%；夹具修正 100%；静态复核待完成；目标测试执行 0%；本增量约 70%。
 - **下一步：** 本地运行目标测试；检查相邻直接调用 `drawSVGImage` 的测试是否也遗漏宿主元素名称。
+
+
+## DEV-476 — 非 filter 元素覆盖 filter ID
+
+- 修复 `renderNode` 的 filter 分发：只在最终 ID 映射中的目标确实是 `filter` 时调用 `applySVGFilter`。若重复 ID 最终由普通元素占有，或目标不存在，则不应用该 filter，继续正常绘制引用元素，避免错误报 `unsupported SVG element: filter reference`，也不会复活较早的同 ID filter。
+- 保留空 fragment/无法解析的 filter URL 错误处理。复用现有 `TestDuplicateIDWonByNonFilterDisablesEarlierFilter`，未新增测试文件。
+- 实现提交：`a7f792a127625aa446053446a529c9cb5942252d`；计划提交：`1c020f1e98c69659e56fb2bc99dfcdb25d5f1c24`。
+- 未运行 Go 测试，不宣称通过；CI 结果忽略。
+- **状态：** ID 解析链路分析 100%；实现 100%；静态复核待完成；目标测试执行 0%；本增量约 70%。
+- **下一步：** 运行目标测试，继续审查重复 ID 在其他资源引用入口的最终映射一致性。
