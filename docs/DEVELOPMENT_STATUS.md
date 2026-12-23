@@ -3437,3 +3437,16 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **验证：** 尚未执行本地 Go 测试；目标用例及相邻 br 回归待运行。CI 忽略。
 - **状态：** 根因分析 100%；测试修正 100%；本地验证 0%。
 - **下一步：** 验证 leading/consecutive、nested/trailing、display:none 和 br 自身 line-height 的组合行为。
+
+
+
+## DEV-512 — 规范化 foreignObject clip polygon 交集顶点顺序（2026-12-24）
+
+- **失败用例：** `TestForeignObjectClipPolygonIntersection` 的 overlap、contained、reversed-winding 子用例。
+- **现象：** 交集顶点坐标集合正确，但 Sutherland–Hodgman 输出的循环起点随 subject/clip 遍历顺序变化，测试期望的首顶点不一致。
+- **根因：** 算法保持多边形绕序，但没有定义交集环的规范起点。调用方/测试若需要稳定表示，同一个几何环会出现循环移位。
+- **修正：** 交集完成后将顶点循环旋转至 y 最小、再 x 最小的顶点作为起点；不反转 winding，不改变几何边界。空交集与边接触行为保持不变。
+- **代码提交：** `8c1ba2517030b190e0707eae47b22270d7fcae77`。
+- **验证：** 未在当前 GitHub 操作环境执行 Go 测试；目标用例及 rotated-edge / nested-clip 回归待本地执行。CI 忽略。
+- **状态：** 根因分析 100%；实现 100%；本地验证 0%。
+- **下一步：** 检查不同 winding、循环起点、共线顶点和多边形交集连续裁剪的稳定性。
