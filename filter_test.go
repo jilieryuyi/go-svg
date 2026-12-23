@@ -3246,6 +3246,10 @@ func TestFilterColorInterpolationResolutionLegacyInheritance(t *testing.T) {
 	if got, err := filterColorInterpolation(primitive, filter); err != nil || got != "linearRGB" {
 		t.Fatalf("primitive inline color space = %q, %v; want linearRGB", got, err)
 	}
+	// Remove the earlier inline declaration: inline style outranks a
+	// presentation attribute in the SVG cascade, so retaining it would make
+	// this assertion test precedence rather than invalid-value rejection.
+	delete(primitive.attrs, "style")
 	primitive.attrs["color-interpolation-filters"] = "unsupported"
 	if _, err := filterColorInterpolation(primitive, filter); err == nil {
 		t.Fatal("unsupported color-interpolation-filters value should fail")
