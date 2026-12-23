@@ -3801,3 +3801,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] Correctly characterize the percentage viewport pixel assertion at x=30 against the symbol's default `xMidYMid meet` mapping (the painted square ends at the viewport's right edge; use an interior pixel if the intended assertion is coverage).
 - [ ] Reconcile the group-opacity expectation: the fixture paints an opaque blue rectangle after an opaque red rectangle over the entire overlap. Under SVG source-over, the top blue rectangle fully replaces red in the overlap before group opacity; expected overlap should therefore be half-opacity blue, not a red/blue mixture. Confirm test intent before changing renderer behavior.
 - Status: feImage cycle validation fix committed; pixel tests require assertion/fixture review. No Go tests executed. CI ignored.
+
+
+## DEV-283 — Reconcile repeated Use/Symbol failures and correct pixel-test fixtures (2026-12-23)
+
+- [x] Reconfirm the current `main` filter preflight no longer returns the old `cyclic SVG feImage reference` error on an active DFS back-edge (commit `35e0a218`).
+- [x] Move the percentage viewport assertion from x=30 (the exclusive right edge of the painted viewport) to x=29 (an interior pixel).
+- [x] Make the later blue rectangle partially transparent (`fill-opacity=0.6666667`) so the overlap genuinely contains red/blue source-over blending before the enclosing 0.5 group opacity.
+- [x] Convert the sampled pixel to `color.NRGBA` before asserting straight RGB channels; `image.RGBA` stores premultiplied channel values.
+- [ ] Verify all three focused tests on a checkout containing latest `main`.
+- [ ] If the old feImage error persists, capture local `HEAD` and confirm it includes commit `35e0a218`; the current remote source does not contain the old fatal return in `validateFilterImageReferenceCycles`.
+- Status: two test-fixture/assertion corrections committed. The feImage preflight correction remains committed. No Go tests executed in this environment; CI results are not used as a development gate.
