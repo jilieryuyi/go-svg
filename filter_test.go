@@ -32127,12 +32127,14 @@ func TestFeMergeNamedResultsAndBackdropSnapshotRollbackAfterLaterAllocationFailu
 		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
 		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
 	}
-	// Before the final primitive's output allocation, the invocation needs:
-	// SourceGraphic (4), the first composite's two conversion inputs and output
-	// (12), BackgroundAlpha (4), the merge output and conversion scratch (8),
-	// and the final composite's two conversion inputs (8): 36 pixels total.
+	// The linearRGB feComposite implementation converts each pixel directly
+	// without allocating conversion surfaces. The live allocations before the
+	// final composite output are BackgroundAlpha (4), the first named composite
+	// result (4), the merge output (4), and the merge's linearRGB scratch (4):
+	// 16 pixels total. SourceGraphic has already been released after its final
+	// consumer, and BackgroundImage aliases the caller-owned backdrop.
 	// Leave exactly that capacity so the final output allocation must fail.
-	baseline := int64(maxTemporarySurfacePixels) - 36
+	baseline := int64(maxTemporarySurfacePixels) - 16
 	budget := &temporarySurfaceBudget{background: background, usedPixels: baseline, filterStack: make(map[string]bool)}
 	dst := image.NewRGBA(bounds)
 	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
