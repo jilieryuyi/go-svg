@@ -4776,3 +4776,8 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 ## L2608 — DEV-457 rotated meet color classification (2026-12-23)
 - Corrected rotated source-color samples: [5,3] belongs to the blue source half after the 90-degree transform, not the red half. Kept [5,2] red and asserted [5,3]/[5,4] blue; bounding-box corner transparency checks remain.
 - No production renderer change or new test file. Focused and adjacent local Go tests pending; CI ignored.
+
+
+## L2609 — DEV-458 fractional ancestor clip edge expectations (2026-12-23)
+- Corrected sample classification for the non-uniformly transformed ancestor clip: fractional boundary pixels now require partial red coverage, fully covered interior pixels are sampled away from the edge, and clearly excluded pixels remain transparent.
+- No production renderer change or new test file. Focused and adjacent local Go tests pending; CI ignored.
