@@ -3369,3 +3369,23 @@ CI is fully ignored and is not a validation gate.
   2. go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m
   请保留完整输出，尤其 Affine 子测试中的 nonzero bounds 与 stage ... bounds。
 - **验收状态：** 三项回归仍失败；Pattern 双坐标映射待重新定位，Affine 首个分歧阶段待诊断。SVG 1.1 协议覆盖目标继续推进；CI 不查询、不作为阻断条件。
+
+
+### DEV-280：复核 2,141 项失败中的 Context Pattern 与非交换仿射 Use（2026-12-23）
+
+- **用户最新结果：** `go test ./... -count=1 -v -timeout 300s` 报告 2,141 个失败用例。代表性失败为：
+  1. `TestUseContextStrokePatternUserSpaceTileObjectBBoxContent`：预期 Pattern gap 透明，实际在 (1,1)、(5,1) 采到不透明蓝色。
+  2. `TestNestedUseContextFillPatternComposesPatternAndUseTransforms`：预期红色条纹采样点透明、Pattern gap 被红色覆盖，表现为条纹相位/坐标组合错误。
+  3. `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`：直接嵌套 SVG 有红色覆盖，Use 对应区域透明，Filter/Mask/ClipPath 组合结果不一致。
+- **本轮源码复核：** 回读当前 main 的 `use_test.go`、`pattern.go`、`paint.go`、`engine.go`。确认：
+  - Pattern 采样链为 `contextualSVGPaint.colorAt → pattern.sampleWithBounds → contextualTile`；userSpaceOnUse paint 会根据 `paintUserTransform` 和 `paintUserSampleTransform` 分别处理 CTM 与采样点。
+  - `contentUserTransformForTile` 对 `patternUnits=userSpaceOnUse + patternContentUnits=objectBoundingBox + 无 viewBox` 存在专门分支；`contextualTile` 又对同一组合单独覆盖 sample transform。该分支正是 Stroke 用例应重点隔离的路径，但仅凭静态代码尚不能判定错误究竟在 tile raster transform、stroke 的 paint sample 坐标还是 contextual paint 捕获 frame。
+  - Nested Fill 用例的 `patternContentUnits=userSpaceOnUse`，不进入上述 objectBoundingBox 特例；它与 Stroke 用例不能合并成一个未经验证的矩阵修补。
+  - Affine 用例涉及 non-commuting transform 下的 Filter、Mask、ClipPath 组合；当前用户日志未包含既有隔离测试的 stage bounds，无法确定首个失效 effect。
+- **修复策略：** 暂不改动生产矩阵、不改像素预期、不新增测试文件。下一步先分别运行 Stroke Pattern、Nested Fill Pattern 两个窄范围测试，并运行 `TestNonCommutingAffineUseIsolatesNestedSVGEffects`；以第一处坐标/Bounds 偏离为依据修复公共路径，避免把不同坐标域错误混为一谈。
+- **需要的诊断命令：**
+  1. `go test . -run '^TestUseContextStrokePatternUserSpaceTileObjectBBoxContent$' -count=1 -v -timeout 2m`
+  2. `go test . -run '^TestNestedUseContextFillPatternComposesPatternAndUseTransforms$' -count=1 -v -timeout 2m`
+  3. `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m`
+- **执行限制与验收：** 当前会话可读取和提交 GitHub 源码，但没有可用的本地 Go checkout/运行时，不能执行上述测试。因此本轮没有声称修复完成，也没有提交未经运行验证的生产代码。CI 按用户要求忽略，不查询、不作为阻断条件。
+- **状态：** DEV-280 诊断范围与执行顺序已记录；三个代表性回归仍为未解决；SVG 协议 100% 覆盖目标持续推进。
