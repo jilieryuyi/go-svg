@@ -2058,3 +2058,18 @@
 - 提交：`95a5c8b39869d05d31a2156c59eddd3ee309328a`；百分比尺寸补充：`300fc84253044494fbc1a6758b110695d5e7565b`。
 - 后续：核对 CSS width/height 声明与 SVG presentation attributes 的优先级，以及 auto 尺寸在 inline / block containing block 中的差异。
 
+### DEV-529：foreignObject 内嵌 SVG 百分比 x/y 定位（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGPercentageViewportUsesContainingBlock`。测试中的 nested SVG 位于 12×8 XHTML containing block 内，`x="25%"` / `y="25%"` 应分别解析为 3px / 2px；原布局只解析 viewport 尺寸，渲染仍从 inline-flow 光标位置开始，导致预期内部像素透明。
+- 根因：`layoutForeignObjectWithMetricsAndBudget` 的 nested-SVG 分支只处理 width/height，没有将 SVG 根节点的 x/y viewport position 纳入 foreign layout box 坐标。
+- 修正：
+  - 百分比 x/y 分别按 containing block 的可用宽度和高度解析。
+  - 支持带符号的物理 / 字体相对长度；默认缺省位置为 0。
+  - 将解析后的偏移叠加到当前 inline-flow 光标，viewport 宽高和裁剪仍沿用独立尺寸。
+- [x] nested SVG 根节点 x/y 位置参与 foreign layout box 定位。
+- [x] 复用现有 `engine_viewport_test.go` 百分比 viewport、物理单位、负尺寸及零尺寸测试，不新增测试文件。
+- [ ] 执行目标百分比 viewport 测试及 nested SVG x/y 长度、兄弟元素流布局回归。
+- 状态：生产修复已提交 main；当前环境无法执行 Go 测试，验证待本地执行，不宣称通过。CI 结果忽略。
+- 提交：`79151f71f12a8071ba4729faa37204f8126e89d7`。
+- 后续：补齐 CSS geometry properties 对 nested SVG x/y 的级联支持，并核对负坐标与 overflow / viewport clip 的交互。
+
