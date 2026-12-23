@@ -7965,9 +7965,11 @@ func resolveCSSVariablesWithStack(n *svgNode, raw string, stack map[string]bool,
    // A comment between identifier characters does not create a token
    // boundary. Preserve it in the unresolved text so that removing it
    // cannot turn an identifier suffix into a standalone var() function.
-   beforeIdent := i > 0 && (isCSSIdentByte(raw[i-1]) || raw[i-1] == '\\')
    afterIdent := commentEnd < len(raw) && (isCSSIdentByte(raw[commentEnd]) || raw[commentEnd] == '\\')
-   if beforeIdent && afterIdent {
+   // Reuse the tokenizer's backwards boundary check: it skips the comment
+   // and tests the identifier immediately before it. This is important
+   // because a comment is removed for tokenization, not treated as whitespace.
+   if afterIdent && cssVarFunctionHasIdentifierPrefix(raw, commentEnd) {
     out.WriteString(raw[i:commentEnd])
    }
    i = commentEnd
