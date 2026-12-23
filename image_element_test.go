@@ -5256,14 +5256,14 @@ func TestDecodeEmbeddedSVGDocumentSharesAggregatePixelBudgetAcrossSiblings(t *te
 
 	t.Run("simultaneous siblings accumulate and release pixels", func(t *testing.T) {
 		budget := &temporarySurfaceBudget{}
-		first, releaseFirst, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
+		first, releaseFirst, err := decodeEmbeddedSVGDocument(payload, true, budget, 512, 512)
 		if err != nil {
 			t.Fatalf("decode first sibling: %v", err)
 		}
 		if first == nil || budget.usedPixels != rasterPixels {
 			t.Fatalf("after first sibling: image=%T pixels=%d, want non-nil and %d", first, budget.usedPixels, rasterPixels)
 		}
-		second, releaseSecond, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
+		second, releaseSecond, err := decodeEmbeddedSVGDocument(payload, true, budget, 512, 512)
 		if err != nil {
 			releaseFirst()
 			t.Fatalf("decode second sibling: %v", err)
@@ -5289,7 +5289,7 @@ func TestDecodeEmbeddedSVGDocumentSharesAggregatePixelBudgetAcrossSiblings(t *te
 		if budget.usedPixels != 0 {
 			t.Fatalf("releasing siblings left %d pixels, want 0", budget.usedPixels)
 		}
-		third, releaseThird, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
+		third, releaseThird, err := decodeEmbeddedSVGDocument(payload, true, budget, 512, 512)
 		if err != nil {
 			t.Fatalf("decode after sibling releases: %v", err)
 		}
@@ -5301,7 +5301,7 @@ func TestDecodeEmbeddedSVGDocumentSharesAggregatePixelBudgetAcrossSiblings(t *te
 
 	t.Run("pixel aggregate overflow releases source bytes and reference", func(t *testing.T) {
 		budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - rasterPixels + 1}
-		_, release, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
+		_, release, err := decodeEmbeddedSVGDocument(payload, true, budget, 512, 512)
 		if err == nil {
 			if release != nil { release() }
 			t.Fatal("embedded SVG decode unexpectedly exceeded the aggregate pixel budget")
@@ -5318,7 +5318,7 @@ func TestDecodeEmbeddedSVGDocumentSharesAggregatePixelBudgetAcrossSiblings(t *te
 
 	t.Run("aggregate source byte overflow rejects before raster allocation", func(t *testing.T) {
 		budget := &temporarySurfaceBudget{usedEmbeddedSVGBytes: maxEmbeddedSVGResourceBytes - int64(len(markup)) + 1}
-		_, release, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
+		_, release, err := decodeEmbeddedSVGDocument(payload, true, budget, 512, 512)
 		if err == nil {
 			if release != nil { release() }
 			t.Fatal("embedded SVG decode unexpectedly exceeded the aggregate source-byte budget")
