@@ -7417,7 +7417,7 @@ func TestDrawSVGImageFractionalClipIntersectionWithNestedViewport(t *testing.T) 
 		<g transform="translate(0.375 0.25) scale(1.5 1)" clip-path="url(#intersectionClip)">
 			<svg x="1.5" y="1.25" width="2.5" height="1.5"
 				viewBox="0 0 4 3" preserveAspectRatio="none" overflow="hidden">
-				<image x="0" y="0" width="4" height="3"
+				<image x="-1" y="-1" width="6" height="5"
 					preserveAspectRatio="none" href="` + href + `"/>
 			</svg>
 		</g>
