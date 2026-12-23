@@ -3506,7 +3506,6 @@ func TestUseInstancesRecomputeGradientTemplateStopsPerHost(t *testing.T) {
 				got := color.NRGBAModel.Convert(img.At(sample.x,4)).(color.NRGBA)
 				if got != sample.want { t.Errorf("%s pixel = %#v, want %#v", sample.name, got, sample.want) }
 			}
-		}
 		})
 	}
 }
