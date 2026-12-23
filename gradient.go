@@ -320,6 +320,18 @@ func resolveCSSCustomPropertiesWithFallback(n, inherited *svgNode, value string,
 	return resolveCSSCustomPropertiesWithFallbacks(n, []cssCustomPropertyScope{{host: inherited}}, value, depth)
 }
 
+// svgNodeWithinAncestorBoundary reports whether node is the boundary itself
+// or one of its descendants. It is used to prevent inherited custom-property
+// lookup from escaping a referenced <use> shadow-tree scope through original
+// DOM ancestors such as <defs>.
+func svgNodeWithinAncestorBoundary(node, boundary *svgNode) bool {
+	if node == nil || boundary == nil { return false }
+	for current:=node; current!=nil; current=current.parent {
+		if current == boundary { return true }
+	}
+	return false
+}
+
 // resolveCSSCustomPropertiesWithFallbacks resolves custom properties from the
 // current instance subtree first, then from use hosts ordered nearest to farthest.
 func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPropertyScope, value string, depth int) (string, bool) {
@@ -345,13 +357,21 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 		localBoundary := (*svgNode)(nil)
 		if len(inherited) > 0 { localBoundary = inherited[0].targetRoot }
 		for current:=n; current!=nil; current=current.parent {
-			if v,ok:=cssCustomPropertyValue(current,name); ok { custom,found=v,true; break }
+			if v,ok,definition:=cssCustomPropertyValueWithNode(current,name); ok &&
+				(localBoundary == nil || svgNodeWithinAncestorBoundary(definition, localBoundary)) {
+				custom,found=v,true
+				break
+			}
 			if (localBoundary != nil && current == localBoundary) || (len(inherited) > 0 && inherited[0].instanceRoot != nil && current == inherited[0].instanceRoot) { break }
 		}
 		if !found {
 			for _, scope := range inherited {
 				for current:=scope.host; current!=nil; current=current.parent {
-					if v,ok:=cssCustomPropertyValue(current,name); ok { custom,found=v,true; break }
+					if v,ok,definition:=cssCustomPropertyValueWithNode(current,name); ok &&
+						(scope.hostBoundary == nil || svgNodeWithinAncestorBoundary(definition, scope.hostBoundary)) {
+						custom,found=v,true
+						break
+					}
 					if scope.hostBoundary != nil && current == scope.hostBoundary { break }
 				}
 				if found { break }
