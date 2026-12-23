@@ -115,17 +115,27 @@ func gradientColorFromRGBA(rgba [4]float64) color.NRGBA64 {
 func interpolateGradientStops(a, b gradientStop, t float64, colorSpace string) color.NRGBA64 {
 	left, right := gradientStopRGBA(a), gradientStopRGBA(b)
 	var result [4]float64
+	result[3] = left[3] + (right[3]-left[3])*t
 	for i := 0; i < 3; i++ {
 		start, end := left[i], right[i]
 		if colorSpace == "linearRGB" {
 			start = srgbToLinear(start)
 			end = srgbToLinear(end)
-			result[i] = linearToSRGB(start + (end-start)*t)
-		} else {
-			result[i] = start + (end-start)*t
+		}
+		// SVG gradient interpolation operates on premultiplied color
+		// components. In particular, the transparent keyword contributes
+		// transparent black, so interpolating toward an opaque color must
+		// retain that color's hue rather than darkening it with alpha.
+		start *= left[3]
+		end *= right[3]
+		premultiplied := start + (end-start)*t
+		if result[3] > 0 {
+			result[i] = premultiplied / result[3]
+		}
+		if colorSpace == "linearRGB" {
+			result[i] = linearToSRGB(result[i])
 		}
 	}
-	result[3] = left[3] + (right[3]-left[3])*t
 	return gradientColorFromRGBA(result)
 }
 
