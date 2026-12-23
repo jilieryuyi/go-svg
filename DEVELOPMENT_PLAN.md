@@ -1565,3 +1565,15 @@
 - [ ] 运行 `TestExactArcBoundsHandlesLargeFiniteCoordinates`、`TestArcToPointsHandlesLargeFiniteCoordinates`、`TestExactArcBoundsRejectsUnrepresentableNormalizedRadii` 及近共线弧线回归。
 - 状态：代码和测试已提交；本地 Go 测试执行 0%；相邻回归 0%。未宣称测试通过；CI 忽略。
 - 下一步：确认合法大半径和大坐标弧线不再被误拒绝，同时校正半径真正溢出时仍然返回错误。
+
+### DEV-488 修正非有限椭圆弧旋转角测试数据（2026-12-24）
+
+- 失败用例：`TestExactPathBoundsRejectsNonFiniteArcRotation` 未拒绝旋转角 `1e308`。
+- 根因：`1e308` 是有限 float64 数值。SVG 弧线旋转角会通过 360 度取模归一化，不能把大但有限的角度误判为非法输入。
+- 修正：测试改用 `1e309`，该值超出 float64 范围；路径 tokenizer 的 ParseFloat/有限值检查应在进入弧线几何计算前拒绝它。
+- [x] 确认 1e308 是有限值，且旋转角支持周期归一化。
+- [x] 将测试输入改为真正的非有限数值。
+- [ ] 执行 `TestExactPathBoundsRejectsNonFiniteArcRotation`。
+- [ ] 回归普通大角度旋转、弧线边界、大半径弧线和不可表示校正半径测试。
+- 状态：测试修正已提交；本地 Go 测试执行 0%；相邻回归 0%。不宣称通过；CI 忽略。
+- 下一步：验证非有限数值在 tokenizer 层被拒绝，而有限大旋转角保持合法。
