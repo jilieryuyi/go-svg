@@ -2970,6 +2970,29 @@ func TestEmbeddedSVGRootMinMaxConstraintCascadeMatrix(t *testing.T) {
 // L813: exercise both alignment axes with wide and tall intrinsic ratios.
 // A single wide source cannot expose horizontal meet alignment or vertical
 // slice alignment, so the portrait cases are deliberately paired here.
+func TestParseImagePreserveAspectRatioDeferPrefix(t *testing.T) {
+	for _, tc := range []struct {
+		value, wantAlign, wantMode string
+		wantError bool
+	}{
+		{value: "defer xMinYMin meet", wantAlign: "xMinYMin", wantMode: "meet"},
+		{value: "defer xMaxYMax slice", wantAlign: "xMaxYMax", wantMode: "slice"},
+		{value: "defer none", wantAlign: "none", wantMode: "meet"},
+		{value: "defer", wantError: true},
+		{value: "defer xMinYMin meet slice", wantError: true},
+	} {
+		t.Run(tc.value, func(t *testing.T) {
+			align, mode, err := parseImagePreserveAspectRatio(tc.value)
+			if (err != nil) != tc.wantError {
+				t.Fatalf("parseImagePreserveAspectRatio(%q) error = %v, wantError=%v", tc.value, err, tc.wantError)
+			}
+			if err == nil && (align != tc.wantAlign || mode != tc.wantMode) {
+				t.Fatalf("parseImagePreserveAspectRatio(%q) = (%q,%q), want (%q,%q)", tc.value, align, mode, tc.wantAlign, tc.wantMode)
+			}
+		})
+	}
+}
+
 func TestEmbeddedSVGImagePreserveAspectRatioNineWayAlignment(t *testing.T) {
 	tests := []struct {
 		name, viewBox, par string
