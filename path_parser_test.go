@@ -1118,9 +1118,12 @@ func TestExactArcBoundsHandlesLargeFiniteCoordinates(t *testing.T) {
 
 func TestExactArcBoundsRejectsUnrepresentableNormalizedRadii(t *testing.T) {
 	var bounds floatBounds
+	// Opposite-sign endpoints make the half-chord approach the largest
+	// finite float64. Correcting these tiny radii would require a radius
+	// larger than MaxFloat64, which cannot be represented.
 	err := exactArcBounds(&bounds,
-		pathPoint{x: 0, y: 0},
-		pathPoint{x: 1e308, y: 1e308},
+		pathPoint{x: -1.7e308, y: -1.7e308},
+		pathPoint{x: 1.7e308, y: 1.7e308},
 		1e-308, 1e-308, 0, false, true)
 	if err == nil {
 		t.Fatal("expected an error for unrepresentable corrected arc radii")
