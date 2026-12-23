@@ -2166,25 +2166,35 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 	}
 	variants := []struct {
 		name string
-		prepare func(string) string
+		prepare func(string, string) string
 	}{
-		{name: "baseline", prepare: func(src string) string { return src }},
+		{name: "baseline", prepare: func(src, _ string) string { return src }},
 		// Remove the extra nested SVG under symbol: both direct and Use paths
 		// then enter the painted rect through exactly one viewport boundary.
-		{name: "use_without_inner_viewport", prepare: func(src string) string {
-			return strings.Replace(src,
+		{name: "use_without_inner_viewport", prepare: func(src, _ string) string {
+			src = strings.Replace(src,
 				`<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible">`,
 				`<g>`, 1)
+			return strings.Replace(src, `</svg>
+			</symbol>`, `</g>
+			</symbol>`, 1)
 		}},
 		// Add the same identity inner viewport to the direct branch: both paths
 		// then cross two viewport boundaries before reaching the effect target.
-		{name: "direct_with_matching_inner_viewport", prepare: func(src string) string {
+		{name: "direct_with_matching_inner_viewport", prepare: func(src, attrs string) string {
 			old := `<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet" transform="rotate(17 4 2) skewX(12) translate(1 0)">
 			<rect`
 			new := `<svg x="1" y="3" width="8" height="6" viewBox="0 0 12 4" preserveAspectRatio="xMidYMid meet" transform="rotate(17 4 2) skewX(12) translate(1 0)">
 			<svg width="12" height="4" viewBox="0 0 12 4" overflow="visible"><rect`
 			src = strings.Replace(src, old, new, 1)
-			return strings.Replace(src, `clip-path="url(#c)"/></svg>`, `clip-path="url(#c)"/></svg></svg>`, 1)
+			oldClose := attrs + `/>
+		</svg>
+		<use`
+			newClose := attrs + `/>
+			</svg>
+		</svg>
+		<use`
+			return strings.Replace(src, oldClose, newClose, 1)
 		}},
 	}
 	for _, variant := range variants {
@@ -2192,7 +2202,7 @@ func TestNonCommutingAffineUseIsolatesNestedSVGEffects(t *testing.T) {
 			for _, tc := range cases {
 				t.Run(tc.name, func(t *testing.T) {
 					src := strings.ReplaceAll(fixture, allEffects, tc.attrs)
-					src = variant.prepare(src)
+					src = variant.prepare(src, tc.attrs)
 					opts := DefaultOptions()
 					opts.Width, opts.Height = 36, 24
 					img, err := Render([]byte(src), opts)
