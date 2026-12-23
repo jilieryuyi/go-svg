@@ -446,10 +446,14 @@ func (p *svgPattern) contentUserTransformForTile(bounds floatBounds, target matr
 	local, err = composeTransformOrigin(local, originX, originY)
 	if err != nil { return matrix{}, false }
 	pixelInverse := matrix{a:1/p.scaleX, d:1/p.scaleY, e:p.x, f:p.y}
-	contentToTile, err := multiplyFiniteMatrices(tileUnits, pixelInverse)
+	contentToTile, err := multiplyFiniteMatrices(pixelInverse, rasterTransform)
 	if err != nil { return matrix{}, false }
-	contentToTile, err = multiplyFiniteMatrices(contentToTile, rasterTransform)
-	if err != nil { return matrix{}, false }
+	// Without viewBox, contentTransformForTile includes the inverse tile-unit
+	// conversion. A viewBox transform instead maps directly into tile units.
+	if trimPatternXMLWhitespace(p.rawViewBox) == "" {
+		contentToTile, err = multiplyFiniteMatrices(tileUnits, contentToTile)
+		if err != nil { return matrix{}, false }
+	}
 	contentToUser, err := multiplyFiniteMatrices(local, contentToTile)
 	if err != nil { return matrix{}, false }
 	result, err := multiplyFiniteMatrices(target, contentToUser)
