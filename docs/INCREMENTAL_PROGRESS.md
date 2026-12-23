@@ -6677,3 +6677,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Traced the stroke path through `path.go` → `renderStrokePaint` (`paint.go`) → `resolveStrokeSVGPaint` / `affineStrokePaintPolygon` (`engine.go`) → `contextualSVGPaint.colorAt` (`paint.go`). Contextual samples are transformed using `paintUserSampleTransform` and the captured user-space CTM. Static source review alone does not identify a safe production change.
 - **Next:** rerun only `TestUseContextStrokePatternTransformUsesPatternCoordinateFrame` against the current commit and provide its complete output. Separately provide full `TestNonCommutingAffineUseIsolatesNestedSVGEffects` logs; the final parity pixels alone do not identify the first failing effect stage. Keep nested Use + PatternTransform isolated.
 - **Validation:** no Go execution available here. No production code changed; no tests claimed passed; SVG protocol coverage unchanged. CI ignored.
+
+## L2589 — Correct overlapping stroke geometry in instance-isolation regression (2026-12-23)
+
+- **Commit:** `730da2a41f76a465804646f5f0713414097c4eaa` (`use_test.go`).
+- The old test used a width-8 rectangle at x=0 and a width-4 rectangle at x=10, both with stroke-width=2. Their centered strokes meet/overlap at x=9, and the first stroke also occupies the asserted x=8 gap pixel. Therefore the reported blue at x=8,9 was painted inside actual stroke geometry; the test's expected transparent corridor was invalid.
+- Reduced the first rectangle width to 6 and moved the second instance to x=12; updated the instance scan regions to `[0,6)` and `[12,16)`. The gap assertion x=8,9 is now outside both stroke extents. Different object bounds are retained to continue exercising per-instance Pattern bounds.
+- No production code changed. Focused test has not been run in this environment; treat the fixture correction as pending verification, not a confirmed pass. Nested Use + PatternTransform and affine effects parity remain unresolved. CI ignored; no coverage credit.
