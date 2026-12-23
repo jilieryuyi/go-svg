@@ -6874,3 +6874,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Status: awaiting focused test confirmation; no PASS claim.
 - Next command: `go test -run '^TestNestedFeImageBackgroundAlphaFailureReleasesCachesAndStacksForRetry$' -count=1 -timeout=60s -v .`.
 - CI is ignored completely.
+
+## DEV-319 — 2026-12-23: Instrument nested Pattern cache-key mismatch
+
+- User-reported failure: `TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries`; assertion reports `entries=1` but expected ancestor key does not resolve to the original tile.
+- Added diagnostics to the existing assertion to expose the remaining entry's definition ID, Background frame/generation, scope pointer and tile pointer, alongside the ancestor's current generation.
+- This commit is instrumentation only; no production behavior change and no root-cause claim yet.
+- Commit: `e064e220211628197694bcd7c4ecd371f6411f5e`.
+- Status: awaiting focused diagnostic output.
+- Next command: `go test -run '^TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries$' -count=1 -timeout=60s -v .`.
+- CI is ignored completely.
