@@ -2623,3 +2623,10 @@ Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typ
 - 该逻辑会使闭合子路径的 marker-start 切线被后续 Arc 的 analytic tangent 覆盖；闭合子路径首段 `L10 0` 应保留 `{10,0}`。
 - 提交：32c971c096c124dac38f4bb70e60edcf2380fbf9。测试仍集中在 marker_test.go，无新增文件。
 - 未执行 Go 测试；待验证 Z 后 L/C/Q/A、显式 M、连续 Z 与零长度闭合段的 Marker 隔离。CI 忽略。
+
+
+## DEV-386 补充 — 仅隔离 Arc continuation tangent
+
+- 修正前一轮过宽的删除方案：既有 L/C/Q continuation 测试依赖闭合 seam tangent 继承，不能整体移除。
+- pathSubpath 增加 beginsWithArc；ClosePath 后 A 命令创建的 continuation 子路径置位。闭合子路径的 outgoing tangent 继承逻辑仅跳过 Arc continuation，line/curve continuation 保持既有行为。
+- Arc 子路径保留 arcEndpointTangents 解析切线。提交 `b1010fdd427f4ab1124be4feb8236b7b6de7550d`。Go 测试未执行，待验证。
