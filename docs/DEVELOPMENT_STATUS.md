@@ -3068,3 +3068,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 ### DEV-444 status correction
 - The attempted extra viewport mapping was reverted after confirming the existing bounds traversal already maps nested SVG/symbol viewports. No production change for this failure is currently retained.
 - Root cause remains under investigation; target test pending. Overall status revised to 25% (test-path analysis only).
+
+
+## DEV-445 — Transformed use overflow-visible bounds
+- 当前失败：`TestDrawEmbeddedSVGOverflowVisibleIncludesTransformedUse`。
+- 已追踪 overflow bounds 与 renderNode 的 use 矩阵组合。bounds 路径为“引用目标 + x/y”后应用 use transform；渲染路径为“父矩阵 + use transform”后应用 x/y placement。对测试中的纯 translate 两者应等价，尚未发现可安全提交的修复。
+- 未修改生产代码；未新增测试文件。下一步对照目标实例的 computed style、viewport scope 和 transform context。Go 测试未执行；CI 忽略。
+- 状态：调查中，约 30%。
