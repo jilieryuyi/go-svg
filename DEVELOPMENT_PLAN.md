@@ -583,3 +583,17 @@
 - [ ] 本地执行 `TestComputedMarkerShorthandCSSWideKeywordsApplyToAllLonghands`。
 - [ ] 回归 Marker longhand CSS-wide keyword、shorthand/longhand cascade、revert-layer 与继承链。
 - 状态：测试输入路径修正 100%；本地执行 0%；回归 0%；整体 40%。根因仍待本地执行验证；不把该改动描述为已验证修复。CI 按用户要求忽略。
+
+
+### DEV-398 修正 preserveAspectRatio CSS inherit 测试预期（2026-12-23）
+
+- 失败用例：`TestComputedPreserveAspectRatioExplicitInheritAndInitial/explicit_inherit_uses_parent_value`，测试期望子级通过 `style="preserveAspectRatio: inherit"` 继承父级 XML 属性。
+- 规范/实现契约：SVG `preserveAspectRatio` 是 SVG XML 属性，不是 CSS 属性，也不是 presentation attribute。它不参加 CSS cascade，且不具备 CSS 继承语义。生产函数 `computedPreserveAspectRatio` 只读取当前节点的 `preserveAspectRatio` 属性并校验其值；样式表中的同名声明应被忽略。当前实现注释和已有 CSS 声明忽略测试均体现该契约。
+- 根因：测试 oracle 把非 CSS XML 属性错误地当作可继承 CSS 属性，预期与 SVG 属性模型冲突；不是生产代码缺陷。
+- 修正：将子用例命名为 `CSS-wide inherit declaration is ignored because attribute is not inherited`，预期改为初始值 `xMidYMid meet`。保留其他 initial/unset/无效父属性用例，不修改生产逻辑。
+- [x] 核对 computedPreserveAspectRatio 实现及 SVG 属性语义。
+- [x] 对照现有同名 CSS 声明忽略测试。
+- [x] 修正错误的 inherit 测试预期和用例名称。
+- [ ] 本地执行 `TestComputedPreserveAspectRatioExplicitInheritAndInitial`。
+- [ ] 回归 CSS 同名声明忽略、显式 XML 属性、无效属性值和嵌套 SVG viewport 映射。
+- 状态：根因定位 100%；测试 oracle 修正 100%；本地执行 0%；相关回归 0%；整体 50%。未运行测试，不标记通过。CI 按用户要求忽略。
