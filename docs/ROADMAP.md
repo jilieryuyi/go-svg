@@ -1,3 +1,12 @@
+## L2563 — Correct CSS cascade candidate comparison control flow (2026-12-23)
+
+- **Trigger:** follow-up source review after the CSS important-layer/unlayered precedence regression.
+- **Change on main:** commit `d8729ad47962e021b30fe8f38a2bb4f5e3af1c18` restructures `cssCascadeCandidateWins` into explicit ordered comparisons and ensures each precedence decision returns immediately. Important declarations compare named-layer precedence against the unlayered bucket before inline specificity; normal declarations then use inline/layer/specificity/source order.
+- **Test grouping:** retain cascade precedence cases in the existing `gradient_test.go` CSS layer test group. No new test file.
+- **Status:** production change committed; focused runtime verification pending. No test pass is claimed.
+- **Next:** run `go test -run '^TestCSSLayerCascadeImportantAndUnlayeredPrecedence$' -count=1 -timeout=60s -v .`, then the adjacent nested-layer and custom-property revert-layer cases.
+- **Plan progress:** source correction 100%; focused execution 0%; acceptance 0%. GitHub Actions/CI remains ignored.
+
 ## L2562 — Audit CSS namespace at-rule comment boundaries (2026-12-23)
 
 - **Scope:** close the reported `TestCSSAtRuleCommentPreludes` namespace regression without broadening the parser or adding another test file.
