@@ -5271,3 +5271,14 @@ CI is fully ignored and is not a validation gate.
 - **Commit:** `ffb7d8ad5687571ef6ad8239cac4ba02dbad25a6`.
 - **Acceptance:** Local focused and adjacent br tests pending. CI ignored.
 - **Progress:** diagnosis 100%; test correction 100%; local verification 0%.
+
+
+
+## DEV-512 — Canonicalize foreignObject clip-polygon intersection ordering (2026-12-24)
+
+- **Failure:** overlap, contained, and reversed-winding cases produced the correct intersection geometry but a different cyclic starting vertex.
+- **Root cause:** Sutherland–Hodgman preserves polygon winding, but the output ring's first vertex depends on traversal order; equivalent rings can therefore differ by cyclic rotation.
+- **Implementation:** rotate the resulting vertex sequence to start at the topmost, then leftmost, vertex. Preserve winding and geometry; do not reverse the ring. Empty and edge-touching intersections remain unchanged.
+- **Commit:** `8c1ba2517030b190e0707eae47b22270d7fcae77`.
+- **Acceptance:** focused intersection and rotated/nested clipping tests pending local execution. CI ignored.
+- **Progress:** diagnosis 100%; implementation 100%; local verification 0%.
