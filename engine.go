@@ -14108,6 +14108,16 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			contextUserTransform := contextFrameTransform
+			if s.paintUserTransformSet {
+				// A contextual Pattern tile has a geometry CTM of its own. A
+				// nested <use> must advance the separately captured paint CTM by
+				// the use element's transform/placement and the referenced root
+				// transform, rather than restarting from the tile raster matrix.
+				contextUserTransform, transformErr = multiplyFiniteMatrices(s.paintUserTransform, usePlacement)
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, contextTransform)
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			}
 			if instance.name == "svg" {
 				// A referenced symbol/svg establishes a new user coordinate
 				// system. userSpaceOnUse context paints must include its viewport
