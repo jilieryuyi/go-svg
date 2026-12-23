@@ -360,3 +360,12 @@
 - 修复：`appendCSSURLEscape` 遇到 NUL、代理项或超出 `utf8.MaxRune` 的码点时返回失败，不再生成替换字符。合法 Unicode 转义（包括前导零/合法码点）和普通字符路径保持不变；URI 百分号解码逻辑未改。
 - 修改文件：`gradient.go`；复用现有 `reference_test.go` 测试，不新增测试文件。
 - 验证状态：尚未在本环境执行 Go 测试；需重新运行目标测试及 CSS URL 合法转义相关回归测试，确认非法转义不再命中字面 U+FFFD ID。
+
+
+### 2026-12-23（续）：递归 clipPath 资源链失败关闭
+
+- 失败用例：`TestClipPathResourceAndChildClipPathsIntersect/recursive_resource_clip_fails_closed`。
+- 根因：`validateSVGClipPathResourceReferenceDepth` 沿资源级 `clip-path` 链遍历时，遇到已访问资源返回普通的 `nil`，没有把循环反馈给渲染调用方。循环资源因此被误认为通过预检。
+- 修复：验证函数现在分别返回“检测到循环”与“深度错误”。调用方遇到循环时直接返回空裁剪贡献；深度超限仍返回 `ErrDocumentTooComplex`。这样既不会把目标绘制恢复为未裁剪状态，也不会把正常的递归资源判定成整个文档渲染错误。
+- 修改文件：`engine.go`；复用 `engine_viewport_test.go` 中已有的递归资源回归用例，没有新增测试文件。
+- 验证状态：已提交代码并核对调用点；本环境未执行 Go 测试，需运行目标用例及 clipPath 资源链深度边界测试。
