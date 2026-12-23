@@ -2122,3 +2122,16 @@
 - [ ] 修复 nested SVG stop / pattern 子树继承的 currentColor 与 custom-property 上下文。
 - [ ] 执行 DEV-532 目标测试及 DEV-531 局部资源回归。
 - 状态：计划已建立；实现 0%；本地验证 0%。CI 结果忽略。
+
+
+### DEV-533：foreignObject nested SVG 祖先变换与组透明度合成（2026-12-24）
+
+- 失败用例：`TestForeignObjectNestedSVGRespectsAncestorTransformAndGroupOpacity`。外层 `<g transform="translate(1 0)" opacity="0.5">` 包裹 foreignObject，内部 XHTML block 再包含 nested SVG；目标像素当前完全透明。
+- 已确认的实现路径：foreignObject 的 device transform 由祖先累计矩阵与 viewport origin 合成；XHTML layout 通过独立 staging layer 绘制；nested SVG delegate 再分配目标同 bounds 的 staging surface；最终由外层 SVG group 的 opacity compositor 负责组透明度。不能通过直接将 opacity 传入 nested SVG 子节点来修复，否则可能重复应用组透明度。
+- 初步风险点：nested SVG delegate 目前把 foreignObject host 的 computed style 作为 nested SVG 根节点的 parent style，同时沿用共享 render budget 的外层 viewport scope；需要进一步核对 nested SVG root 的 viewport scope、非零 device-space staging bounds、祖先矩阵传递与 group compositing 的边界。
+- 测试组织：失败用例已存在于 `engine_viewport_test.go`，沿用该文件；补充 sibling / no-group-opacity / nested SVG own opacity 对照时仍放在同一测试区域。
+- [x] 确认目标用例及当前 main 对应实现路径。
+- [ ] 通过 focused regression 精确定位透明像素发生在 nested SVG render、foreignObject clip mask 还是 ancestor group staging/composite 阶段。
+- [ ] 修复祖先 transform 传递与 opacity 单次合成边界，不改变普通 foreignObject / nested SVG 行为。
+- [ ] 执行目标用例及 DEV-531 局部资源、foreignObject clip/rollback、nested viewport 变换回归。
+- 状态：根因范围已缩小，具体故障点未确认；生产代码尚未修改；实现 0%；本地验证 0%。不宣称通过。CI 结果忽略。
