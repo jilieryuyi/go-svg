@@ -6805,3 +6805,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **验证状态：** 用户已在当前修正后分别运行并确认两个定向测试通过：`go test . -run '^TestBackgroundCapturePublishesRotatedPatternInNestedViewBox
  -count=1 -v` 与 `go test . -run '^TestBackgroundImageReadsRotatedPatternInNestedViewBox
  -count=1 -v`。DEV-307 的两条 Background 回归验证完成；这是测试 fixture 语义校正，不增加 SVG 协议覆盖率。未运行全量测试；CI 结果忽略。
+
+## DEV-308 — 2026-12-23: Sheared Pattern backdrop sample correction
+
+- User reported the `(0,0)` sample as `RGBA(95,0,60,156)` instead of the asserted fully covered `RGBA(128,0,64,192)`.
+- Inspection showed `(0,0)` lies on the antialiased edge of the sheared Pattern mark. Moved the positive sample to interior pixel `(1,0)`; retained the other mark/gap assertions. No production renderer change.
+- User ran `go test . -run '^TestBackgroundCapturePublishesShearedPatternInNestedViewBox$' -count=1 -v`: PASS.
+- Test-oracle sampling correction only; no SVG protocol coverage credit. Next in the user's ordered list: `TestBackgroundImageReadsShearedPatternInNestedViewBox`.
+
