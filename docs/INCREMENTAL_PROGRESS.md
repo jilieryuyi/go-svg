@@ -1,3 +1,11 @@
+## L2557 — Stable extreme-radius arc handling test (2026-12-23)
+
+- Updated `path_parser_test.go`; commit `efd1a9cddca7a290fbe5bd832febcf194b2d0d96`.
+- The prior fixture used finite `1.7e308` radii, a two-unit chord, and `0.25` tolerance. Such a shallow arc is representable and its deviation from the chord is negligible; normalized center arithmetic avoids the overflow the old test assumed.
+- Renamed the test to `TestArcToPointsHandlesStableExtremeRadii` and now assert success, finite samples, and exact final endpoint. Production code unchanged; no new test file.
+- **One test to run:** `go test -run '^TestArcToPointsHandlesStableExtremeRadii$' -count=1 -timeout=60s -v .`.
+- **Status:** committed, awaiting local execution; not marked passed. CI ignored.
+
 ## L2556 — Non-finite arc geometry rejection fixture (2026-12-23)
 
 - Updated `path_parser_test.go`; commit `8cb15295e640ba99349516129ddd4be9035fcfd8`.
