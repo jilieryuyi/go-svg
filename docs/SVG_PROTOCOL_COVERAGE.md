@@ -17581,3 +17581,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - `pattern.go` now uses the tile pixel-to-user mapping for this exact branch; geometry coverage and all other Pattern unit/viewBox paths remain unchanged.
 - Existing regression is `TestUseContextFillPatternResolvesHrefDerivedNestedPattern` in `use_test.go`; no new test file and no weakened assertions.
 - Runtime validation pending. This implementation change receives no protocol coverage credit until focused and full local tests pass. Nested Use PatternTransform and affine Use effect parity remain open.
+
+## DEV-213 — Regression status correction for nested Pattern and affine Use
+
+- The latest reported full-suite run still fails `TestUseContextFillPatternResolvesHrefDerivedNestedPattern`, `TestNestedUseContextFillPatternComposesPatternAndUseTransforms`, and `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`.
+- DEV-210/212 implementation attempts are not verified fixes for the nested Pattern regression. Keep this area open; do not count these commits as completed SVG protocol coverage.
+- No additional transform arithmetic was changed in this increment because the supplied output does not isolate the failing mapping/stage. Existing tests already include the necessary regression and effect-isolation coverage; keep tests in `use_test.go` rather than creating more files.
+- Validation pending. The editing environment did not execute Go tests. CI ignored; coverage credit withheld.
