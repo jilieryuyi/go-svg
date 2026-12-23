@@ -3999,3 +3999,11 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [x] Keep the variant struct and callback boundaries consistent with adjacent entries.
 - [ ] Run `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v -timeout 2m` and verify compilation plus parity.
 - **Validation:** source inspection and exact syntax-boundary correction only; Go compilation/tests were not executed in this environment.
+
+
+## L2561 — Correct callback and struct-element closure (2026-12-23)
+
+- [x] Close the function literal and its enclosing `variants` struct element separately with `}},`.
+- [x] Preserve the enclosing slice literal closure on the following line.
+- [ ] Compile and run the focused nested-effects parity test.
+- **Validation:** inspected the exact Go composite-literal nesting and corrected the missing enclosing brace. Go tests were not run in this environment.
