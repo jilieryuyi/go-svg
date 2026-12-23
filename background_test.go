@@ -9570,8 +9570,10 @@ func TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind(t *testing.T) {
 	contribution := image.NewRGBA(surfaceBounds)
 	contribution.SetRGBA(0, 0, color.RGBA{R: 30, G: 210, B: 70, A: 255})
 	budget.accumulateBackgroundSurface(contribution, 1)
-	if inner.generation != 1 {
-		t.Fatalf("inner generation after accumulate publication = %d, want 1", inner.generation)
+	// The lazy surface allocation advances the initial generation to 1;
+	// publishing this contribution changes its pixels and advances it again.
+	if inner.generation != 2 {
+		t.Fatalf("inner generation after accumulate publication = %d, want 2", inner.generation)
 	}
 	refreshedInnerTile := pattern.contextualTile(bounds, identity())
 	if refreshedInnerTile == nil || refreshedInnerTile == innerTile {
@@ -9582,7 +9584,7 @@ func TestNestedNewAccumulateNewPatternCacheOwnershipAndUnwind(t *testing.T) {
 	}
 
 	restoreInnerAccumulate()
-	if budget.background != inner || inner.generation != 1 {
+	if budget.background != inner || inner.generation != 2 {
 		t.Fatal("restoring inner accumulate did not preserve the published inner generation")
 	}
 	if got := pattern.contextualTile(bounds, identity()); got != refreshedInnerTile {
