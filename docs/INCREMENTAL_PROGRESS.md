@@ -7252,3 +7252,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Extended the same TestCSSAtRuleCommentPreludes subtest with negative assertions for @namespaceé and @namespace-extra.
 - Follow-up commits: production 61f4b4f85bb601568cefbcb9e387ec58c6c0a8eb; test bcbe5540b757c9cc4cb686fa838d3e6da202e7f6.
 - Runtime verification remains pending; protocol coverage counts unchanged; CI ignored.
+
+
+## L2568 — Fix `<use>` viewport-origin variable scope (2026-12-23)
+
+- User-provided `go test ./...` compile output identified two unused locals at engine.go:12031 and two undefined identifiers at engine.go:14319.
+- Moved the capture of `budget.viewportOriginX/Y` out of the clip-path/objectBoundingBox branch and into the `<use>` branch beside the parent viewport width/height capture. The variables are consumed by the `<use>` instance's `pushViewport` restoration closure.
+- This preserves the full parent viewport frame during referenced instance rendering; no viewport calculations or restoration behavior were removed.
+- Commit on `main`: `a65d6c4279820669ec5055d373e44181a3bda136`.
+- Static source check: exactly one declaration at the `<use>` branch and one use in its render closure. Go test execution not performed in this environment; no pass claimed. CI ignored.
+- Status: root cause 100%; code fix 100%; reference-scope review 100%; local Go verification 0%; overall 80%.
