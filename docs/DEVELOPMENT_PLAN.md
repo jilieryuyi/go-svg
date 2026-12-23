@@ -4306,3 +4306,15 @@ CI is fully ignored and is not a validation gate.
 - **验收命令：** `go test -run '^TestCSSAttributeNamespaceWildcardsMatchAllCandidates$' -count=1 -timeout=60s -v .`；随后运行 `go test -run 'CSS(Attribute|Namespace|Selector)' -count=1 -timeout=60s .`。
 - **完成度：** 根因定位 100%；生产修复 100%；现有正反向测试映射 100%；用户本地定向验证待执行；整体 85%。
 - **CI：** 按要求完全忽略。
+
+
+### DEV-360：CSS 属性选择器转义标识符解析
+
+- **状态：** 诊断阶段；尚未修改生产解析逻辑。
+- **失败用例：** `TestCSSAttributeSelectorEscapes`，`[data\\2d name="A\\20 B" i]` 返回空字段和 `ok=false`。
+- **初步审查：** 属性解析依赖转义扫描、`cssIdentifierEnd`、`decodeCSSIdentifierWithinBudget`、namespace-name 解码以及字符串解码。静态检查显示十六进制转义的可选空白终止符由 `consumeCSSIdentifierEscape` 消耗；但目前尚未用测试运行结果确认失败发生在哪一阶段，不提前假定根因。
+- **诊断修改：** 在原有 `color_test.go` 测试中增加 verbose 阶段日志，输出 inner、rawName、identifier end/decode、namespace-name decode。原断言保持不变，不新增测试文件。
+- **下一步：** 用户执行定向测试并提供 verbose 日志；据第一个失败阶段修复扫描器/标识符解码/字符串解码，并增加对应边界回归。
+- **验收命令：** `go test -run '^TestCSSAttributeSelectorEscapes$' -count=1 -timeout=60s -v .`。
+- **完成度：** 失败记录 100%；静态路径检查 50%；诊断日志 100%；根因定位 15%；生产修复 0%；整体 25%。
+- **CI：** 完全忽略。
