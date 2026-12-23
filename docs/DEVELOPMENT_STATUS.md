@@ -1860,3 +1860,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Stroke 与 Nested Fill 两项失败命中不同 contentUnits 路径，暂不能认定同一根因。Affine 隔离测试的逐阶段 bounds 仍未出现在用户日志中。
 - 本轮无生产代码或测试断言修改；未新增测试文件。无本地 Go checkout，且运行环境无法解析 github.com，故没有执行测试或声称通过。CI 忽略。
 - **状态：** 三项回归仍开放；下一步必须取得两个 Pattern 用例的采样矩阵/坐标，以及 Affine 隔离测试完整输出，再按首个偏差实施生产修复。
+
+
+## DEV-286 — 2026-12-23：Context Stroke Pattern 测试夹具尺寸修正
+- 修正 TestUseContextStrokePatternUserSpaceTileObjectBBoxContent 中与 objectBoundingBox 语义不一致的测试夹具：目标 bounds 宽 8，内容宽度 0.25 对应 2 user units，会覆盖两个输出像素；旧断言却将第二个像素判为透明 gap。
+- 将内容宽度改为 0.125，对应 1 user unit，保留该测试原本的单像素 stripe 与 gap 布局。
+- 提交：f0e388ffdfff1c392d1503cf96fe02b1b2421b6f。仅测试夹具修正，无生产代码改动、无新增测试文件。
+- Go 定向测试尚未执行；Nested Fill Pattern 与 Affine Use 仍未修复。CI 忽略。
