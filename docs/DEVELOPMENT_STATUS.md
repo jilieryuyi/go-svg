@@ -2419,3 +2419,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Recorded the three reported nested-use failures as one regression family: symbol viewport sizing, percentage geometry, and transform composition.
 - Audited the current main-branch use-instance and nested-svg viewport scopes. The existing code has several interacting viewport/transform stages; the aggregate 2,114-failure summary does not identify the first incorrect stage.
 - No speculative production edit was made. Next diagnostic is the single symbol-viewport test in `use_test.go`; CI remains ignored.
+
+## DEV-346 update — 2026-12-23
+
+- Grouped the three reported failures under nested referenced-SVG viewport offset and clip intersection.
+- Audited the use-instance viewport restoration, nested SVG x/y + viewBox mapping, and the nested viewport compositor. The symptoms include both missing and leaked pixels, so a simple translation adjustment is not justified.
+- No production code changed pending a focused failure that isolates the clipping stage. The next diagnostic is the overflow/host-clip comparison test in `use_test.go`; CI ignored.
