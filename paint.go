@@ -202,8 +202,10 @@ func rasterizeFloatPaintWithSamples(dst *image.RGBA, paths [][]pathPoint, rule s
 	x1 = min(bounds.Max.X-1, x1)
 	y0 = max(bounds.Min.Y, y0)
 	y1 = min(bounds.Max.Y-1, y1)
-	const samples = 4
-	const total = samples * samples
+	if samples < 1 {
+		return nil
+	}
+	total := samples * samples
 	for y := y0; y <= y1; y++ {
 		for x := x0; x <= x1; x++ {
 			hits := 0
