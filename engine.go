@@ -12046,7 +12046,6 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			// reference-side calculations from changing percentage resolution
 			// for userSpaceOnUse paint servers inside the referenced subtree.
 			parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
-			parentViewportOriginX, parentViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
@@ -14156,6 +14155,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			}
 			if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 			parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+			parentViewportOriginX, parentViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
