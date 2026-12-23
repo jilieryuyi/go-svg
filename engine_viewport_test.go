@@ -2808,7 +2808,7 @@ func TestGeometryPresentationAttributeElementAndNamespaceMatrix(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg"
 		xmlns:foreign="urn:example:foreign">
 		<style>
-			g#styled { x: 10 }
+			g#styled { x: 10px }
 		</style>
 		<g id="group" x="88"/>
 		<g id="styled" x="89"/>
@@ -2821,7 +2821,7 @@ func TestGeometryPresentationAttributeElementAndNamespaceMatrix(t *testing.T) {
 		<svg id="nestedSVG" x="19"/>
 		<symbol id="symbol" x="20"/>
 		<use id="use" x="21"/>
-		<foreign:rect id="foreignRect" x="15" style="x: 16"/>
+		<foreign:rect id="foreignRect" x="15" style="x: 16px"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
@@ -2838,7 +2838,7 @@ func TestGeometryPresentationAttributeElementAndNamespaceMatrix(t *testing.T) {
 	}
 	for _, tc := range []struct{ id, property, want string }{
 		{"group", "x", ""},
-		{"styled", "x", "10"},
+		{"styled", "x", "10px"},
 		{"gradient", "r", ""},
 		{"circle", "r", "5"},
 		{"circle", "cx", "6"},
@@ -2855,7 +2855,7 @@ func TestGeometryPresentationAttributeElementAndNamespaceMatrix(t *testing.T) {
 		{"nestedSVG", "x", "19"},
 		{"symbol", "x", "20"},
 		{"use", "x", "21"},
-		{"foreignRect", "x", "16"},
+		{"foreignRect", "x", "16px"},
 	} {
 		t.Run(tc.id+"/"+tc.property, func(t *testing.T) {
 			node := findByID(tc.id)
