@@ -6102,3 +6102,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `b49bad92cc783128bea781b51cba4519896fcf64` (engine.go).
 - Tests remain grouped in `use_test.go`; no new test file added. Runtime validation 0% in this session; do not mark the reported regressions fixed until the focused Go tests pass. CI ignored.
 - Next: run sibling currentColor/custom-property cases and nested nearest-host case first; if any still fail, inspect the computed `useContext.currentColor`, generated shadow map IDs/stops, and actual `resolveSVGPaint` lookup before making another production change.
+
+
+## L2551 — Preserve original style root for shallow-cloned Use SVG instances (2026-12-23)
+
+- The DEV-275 cache-gate change did not resolve the reported black pixels. Further render-path tracing found a second parse: after the Use branch built an instance-specific Gradient map using the original `target` root, the generic `n.name == "svg"` viewport path parsed the same subtree again using the shallow clone as `styleRoot`.
+- A Use clone copies the root node but retains original child pointers/parent links. Consequently, descendants cannot reach the clone through their parent chain; `svgStyleForUseInstanceNode` falls back to source-document ancestry, and the second parse can replace host-dependent stop colors with black.
+- Fix: add `svgNode.useInstanceStyleRoot`, set it to the original referenced target on each Use clone, and skip only the redundant Gradient reparse at that cloned SVG root. The first Use-specific parse remains authoritative. Ordinary nested SVG descendants still run viewport-scoped parsing.
+- Commit: `12ad9274082cdc9cc8dbbddc86bdf98fa1147e99` (`engine.go`).
+- No new test file; retain the relevant tests together in `use_test.go`.
+- Runtime validation 0% in this session. Do not mark the reported cases passing until local Go output confirms them. CI ignored.
+- Next: run the helper-level stop assertion first, then sibling currentColor/custom-property rendering and nested nearest-host rendering. If the helper passes but pixels remain black, inspect paint lookup IDs and final `resolveSVGPaint` selection.
