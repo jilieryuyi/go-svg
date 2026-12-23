@@ -3903,3 +3903,15 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Committed on `main`; not yet verified by user execution.
 - **Acceptance:** `go test -run '^TestClipPathTraversalFailureAfterPaintedSiblingCanRetry$' -count=1 -timeout=60s -v .`
 - **CI:** Ignore all CI results.
+
+
+## DEV-329 — Correct ancestor BackgroundAlpha pixel expectation for premultiplied compositing
+
+- **Trigger:** `TestNestedSVGMaskDoesNotLeakIntoAncestorBackgroundSnapshot` observed `color.RGBA{R:64, B:128, A:192}` at the pixel outside the nested Mask, while the test expected `{R:85, B:170, A:192}`.
+- **Root cause:** The test's expected RGBA channels were inconsistent with premultiplied alpha and the actual source-over sequence. The original red sibling contributes premultiplied red 128/alpha 128. The ancestor Filter gates opaque blue by that BackgroundAlpha, producing premultiplied blue 128/alpha 128; compositing this over the red sibling yields red 64, blue 128, alpha 192. The prior expected RGB values (85,170) sum to 255, exceeding alpha 192, and cannot represent a valid premultiplied `image.RGBA` pixel.
+- **Change:** Correct only the existing assertion in `background_test.go` to expect `{R:64, B:128, A:192}`. Preserve the left-column opaque-blue assertion, which checks that nested Mask pixels do not leak into the ancestor backdrop. Production code unchanged; no new test file.
+- **Test commit:** `afb537517443add62630f13cd87709e7bfa70372`.
+- **Progress:** Pixel/compositing analysis 100%; test expectation correction 100%; focused runtime validation pending; overall 80%.
+- **Status:** Committed on `main`; not yet verified by user execution.
+- **Acceptance:** `go test -run '^TestNestedSVGMaskDoesNotLeakIntoAncestorBackgroundSnapshot$' -count=1 -timeout=60s -v .`
+- **CI:** Ignore all CI results.
