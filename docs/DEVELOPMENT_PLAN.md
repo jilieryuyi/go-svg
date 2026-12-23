@@ -3822,3 +3822,13 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Awaiting focused test confirmation; no PASS claim.
 - **Acceptance:** Run the focused test below.
 - **CI:** Ignore all CI results.
+
+## DEV-321 — Three-level feImage outer-stage failure fixture reachability
+
+- **Trigger:** `TestThreeLevelFeImageOuterStageFailureRestoresCompletedNestedScopesForRetry` returned nil instead of `ErrTemporaryPixelLimit`.
+- **Root cause:** The outer Filter ended with an input-independent `feFlood`. Filter dependency analysis correctly pruned the preceding `feImage`, so the three-level nested chain was never evaluated and the intended allocation boundary was not reached.
+- **Change:** Replace the final `feFlood` with an input-dependent `feBlend` using its default previous-result and SourceGraphic inputs. The outer stage now consumes the preceding `feImage`, keeping the nested chain reachable before the expected allocation failure.
+- **Scope:** Existing test fixture only; no production behavior changed.
+- **Source commit:** `512efbef01861e8df6ec144dce8f71c4059c19f7`.
+- **Status:** Awaiting focused test confirmation.
+- **CI:** Ignore all CI results.
