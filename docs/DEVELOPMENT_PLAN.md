@@ -3662,8 +3662,22 @@ CI is fully ignored and is not a validation gate.
 
 - **用户验证：** 用户执行 `go test . -run '^TestNonCommutingAffineUseMatchesDirectNestedSVGEffects$' -count=1 -v`，结果 PASS。
 - **状态更新：** DEV-294 中 direct host 与 Use host 的设备空间对齐修正已通过对应 parity 单测。该结果验证的是比较 fixture 与 parity 断言，不代表 Filter、Mask、ClipPath 的所有非交换变换组合均已符合 SVG 规范。
-- **下一项：** 执行既有隔离诊断用例 `TestNonCommutingAffineUseIsolatesNestedSVGEffects`，只运行该单测，收集各 effect stage 的结果；如通过，再从尚未验收的 SVG 条款清单选取下一模块。
-- **验证边界：** PASS 来自用户本地输出；本会话未运行 Go。暂不据此增加协议覆盖率，CI 忽略。
+- **隔离诊断验证：** 用户随后执行 `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects
+
+
+### DEV-307：Rotated Pattern nested viewBox 背景测试 fixture 校正（2026-12-23）
+
+- **失败表现：** `TestBackgroundCapturePublishesRotatedPatternInNestedViewBox` 与 `TestBackgroundImageReadsRotatedPatternInNestedViewBox` 均在像素 `(0,3)`、`(7,3)` 观察到半透明蓝色，而测试错误地要求透明。
+- **根因：** 测试目标矩形在其用户坐标系中的范围为 2×4；嵌套 viewBox 为 4×2。Pattern 的 `height="100%"` 按嵌套 viewport 高度解析为 2 个用户单位，因此在目标矩形的 4-unit 高度上发生两次纵向平铺。Pattern 内容覆盖每个 tile 的完整高度，左右边缘像素实际应被绘制。原断言把 Pattern 当作只绘制一次，测试预期与 SVG 平铺语义不一致。
+- **修正：** 两个同源 fixture 的 Pattern 高度改为 `200%`，即 4 个用户单位，使 Pattern tile 高度与目标矩形的局部高度一致；保留原有旋转矩阵、目标几何和透明/着色像素断言，从而继续验证旋转 Pattern 在 BackgroundAlpha 与 BackgroundImage 中的设备空间结果。
+- **生产代码：** 未修改。当前证据不支持修改 Pattern 采样、嵌套 viewport 裁剪或背景发布实现。
+- **验证状态：** 用户已在当前修正后分别运行并确认两个定向测试通过：`go test . -run '^TestBackgroundCapturePublishesRotatedPatternInNestedViewBox
+ -count=1 -v` 与 `go test . -run '^TestBackgroundImageReadsRotatedPatternInNestedViewBox
+ -count=1 -v`。DEV-307 的两条 Background 回归验证完成；这是测试 fixture 语义校正，不增加 SVG 协议覆盖率。未运行全量测试；CI 结果忽略。
+ -count=1 -v`，总测试及 baseline、use_without_inner_viewport、group_with_equivalent_child_viewport、direct_with_matching_inner_viewport 下 Filter/Mask/ClipPath 的单项与组合子测试全部 PASS。
+- **解释：** 日志中的 direct/use 非零边界相差 14 像素，对应测试 fixture 中实例平移差；比较逻辑已通过，不是失败信号。
+- **验证边界：** 两项 Affine Use 定向测试均由用户本地确认通过；本会话未运行 Go。该诊断结果不等于 SVG 变换/Filter/Mask/ClipPath 全部条款验收，不增加协议覆盖率。CI 忽略。
+- **后续顺序：** 按用户给定的 Background/Filter/Nested SVG 回归清单逐项执行，不跳项；每次只运行一个测试。下一项为 `TestBackgroundCapturePublishesShearedPatternInNestedViewBox`。
 
 
 ### DEV-307：Rotated Pattern nested viewBox 背景测试 fixture 校正（2026-12-23）
