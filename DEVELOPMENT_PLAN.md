@@ -21,7 +21,7 @@
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
 | P0 | CSS 声明解析与级联 | 进行中 | 65% | 覆盖转义、注释、重要性、层叠层、继承与无效值回退 |
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 60% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
-| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 55% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds |
+| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 57% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
 | P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 55% | 覆盖坐标系、颜色空间、渐变插值、pattern 与引用链 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 45% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界 |
@@ -290,3 +290,14 @@
 - 修正：将构造字符串改为 `<clipPath id="cN"><use ...>`，只修复测试 fixture 的 XML 语法，不改引用深度实现。这样 exact combined limit 与 one-pair-beyond 两个断言才会真正覆盖交替 use/ClipPath 深度预算。
 - 代码提交：`59ce44115f0a0f0eda8b6fb772242b4d68eda87c`，直接提交 main；复用原测试，无新增测试文件。
 - 验证状态：未在当前环境实际执行 Go 测试；修复后仍需运行目标用例，确认精确边界接受、超限一对被拒绝为 `ErrDocumentTooComplex`。CI 结果按项目约定忽略。
+
+
+### 2026-12-23（续）：支持 ClipPath 中的嵌套 SVG 图形组
+
+- 失败用例：`TestClipPathMultipleChildrenUnionWithNestedTransforms`。ClipPath 含一个直接矩形和两层嵌套 `<g transform>` 包裹的圆形，渲染在校验阶段因 `<g>` 被判定为不允许的 SVG 1.1 clipPath geometry 而失败。
+- 根因：`svgClipPathChildIsGeometry` 的直接子元素白名单仅包含 path/text/basic shapes/use，将图形容器 `g` 排除；但渲染路径本身已具备普通节点递归遍历能力，`clipGeometryNode` 也会保留并克隆其完整子树。
+- 修改：将 SVG `g` 纳入 ClipPath 可遍历图形内容；组节点本身不绘制轮廓，仍由常规 `renderNode` 递归处理后代形状，因此嵌套 transform、继承样式、clip-rule 和多个子图形的联合剪切继续复用统一渲染语义。未放宽 `use` 的直接引用目标限制，也未放宽未知/外部命名空间元素检查。
+- 代码提交：`b9c37131d17740dba10d9c17aba469606a63f914`，直接提交 main。
+- 测试组织：复用 `engine_viewport_test.go` 中既有 `TestClipPathMultipleChildrenUnionWithNestedTransforms`，未新增测试文件。
+- 状态：实现修改已提交；当前执行环境未连接本地 Go 工具链，未实际运行目标测试，运行验证状态 0%，不能标记为通过。按要求忽略 CI 结果。
+- 后续验收：运行原始目标测试；补测 g 多层嵌套、组变换与子元素变换组合、组内多个形状 union、组内 clip-rule 继承，以及非法 SVG 子元素仍按既定错误/忽略策略处理。同步检查 marker clipPath bounds 对新增 g 支持的影响。
