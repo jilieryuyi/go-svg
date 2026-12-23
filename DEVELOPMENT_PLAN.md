@@ -110,3 +110,14 @@
 - 代码提交：`bb5c092edf54b4f34b1f281e8a5a96a25d8716d1`。
 - 测试组织：复用 `color_test.go` 现有测试，无新增测试文件。
 - 状态：未运行 Go 测试；待验证通配命名空间属性值匹配、存在性匹配、普通 `*=` 子串匹配及属性选择器操作符边界回归。
+
+
+### 2026-12-23（续）：CSS 注释连接标识符时保留 var() Token 边界
+
+- 失败用例：`TestCSSVarFunctionRequiresIdentifierBoundary`，输入 `prefix/**/var(--paint)` 被解析输出为 `prefixvar(--paint)`，测试要求原样保留。
+- 根因：`resolveCSSVariablesWithStack` 在扫描过程中无条件删除注释。虽然 CSS 注释不产生 Token 分隔，但删除注释后输出文本会改变；同时可能令后续处理错误地将标识符后缀当成独立函数。
+- 修改：仅当注释左右两侧均为 CSS 标识符字节或转义起始符时，在未解析文本中保留该注释；其他注释仍按既有逻辑移除。这样 `prefix/**/var` 保持为同一标识符上下文，`var()` 的边界检测不会误触发。
+- 测试组织：复用 `gradient_test.go` 中现有 `TestCSSVarFunctionRequiresIdentifierBoundary`，未新增测试文件。
+- 代码提交：`9b94fbf69380f8e613f4d803b8e0a8bf55e3d6ef`。
+- 状态：代码已提交；本执行环境未运行 Go 测试，目标测试及 var() 注释/转义相邻回归尚未验证。按要求不参考 CI 结果。
+- 后续：验证标识符内部注释、独立注释、注释位于函数名与左括号之间、注释位于参数/回退值中的行为；检查自定义属性替换输出及 CSS 注释剥离路径的一致性。
