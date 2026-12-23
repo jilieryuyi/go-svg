@@ -9767,15 +9767,25 @@ func affineStrokePolygon(dst *image.RGBA, pts []pathPoint, closed bool, col colo
 
 func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, paint svgPaint, bounds floatBounds, opacity,width float64, style svgStyle, m matrix) {
 	if paint==nil || width<=0 || len(pts)==0 || (len(pts)<2 && !closed) { return }
+	paintBounds := bounds
+	paintTransform := m
+	if svgPaintUsesUserSpace(paint) {
+		if style.paintUserTransformSet {
+			paintTransform = style.paintUserTransform
+		}
+		if style.paintUserBoundsTransformSet {
+			var ok bool
+			paintBounds, ok = transformFloatBounds(bounds, style.paintUserBoundsTransform)
+			if !ok {
+				return
+			}
+		}
+	}
 	sample:=func(x,y float64) color.Color {
 		if style.paintUserSampleTransformSet && svgPaintNeedsDeviceSampleCoordinates(paint) {
 			x, y = style.paintUserSampleTransform.point(x, y)
 		}
-		paintTransform := m
-		if style.paintUserTransformSet && svgPaintUsesUserSpace(paint) {
-			paintTransform = style.paintUserTransform
-		}
-		return withOpacity(paint.colorAt(x,y,bounds,paintTransform),opacity)
+		return withOpacity(paint.colorAt(x,y,paintBounds,paintTransform),opacity)
 	}
 	if style.nonScalingStroke {
 		hostPoints:=transformFloatPoints(pts,m)
@@ -10167,8 +10177,18 @@ func fillShape(dst *image.RGBA, paths [][]pathPoint, s svgStyle, m matrix, gradi
 	paint := resolveSVGPaint(s, gradients, patterns)
 	if paint == nil { return nil }
 	sampleTransform := m
-	if s.paintUserTransformSet && svgPaintUsesUserSpace(paint) {
-		sampleTransform = s.paintUserTransform
+	paintBounds := bounds
+	if svgPaintUsesUserSpace(paint) {
+		if s.paintUserTransformSet {
+			sampleTransform = s.paintUserTransform
+		}
+		if s.paintUserBoundsTransformSet {
+			var ok bool
+			paintBounds, ok = transformFloatBounds(bounds, s.paintUserBoundsTransform)
+			if !ok {
+				return fmt.Errorf("%w: invalid nested Pattern paint bounds", ErrUnsupportedTransform)
+			}
+		}
 	}
 	sampleInDeviceSpace := s.paintUserSampleTransformSet && svgPaintNeedsDeviceSampleCoordinates(paint)
 	opacity := s.opacity * s.fillOpacity
@@ -10178,7 +10198,7 @@ func fillShape(dst *image.RGBA, paths [][]pathPoint, s svgStyle, m matrix, gradi
 		if sampleInDeviceSpace {
 			x, y = s.paintUserSampleTransform.point(x, y)
 		}
-		c := paint.colorAt(x, y, bounds, sampleTransform)
+		c := paint.colorAt(x, y, paintBounds, sampleTransform)
 		if budget != nil && budget.patternContextFailureGeneration != failureGeneration &&
 			budget.patternContextFailureErr != nil && budget.patternContextFailureErrGeneration > failureGeneration {
 			return nil, budget.patternContextFailureErr
