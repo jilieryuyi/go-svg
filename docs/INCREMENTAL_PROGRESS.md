@@ -6553,3 +6553,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - No additional test file was created. Existing nested contextual Pattern tests remain in `use_test.go`; add a non-zero nested Use x/y regression in that same file when a runnable Go environment is available.
 - Validation is static source review only. No local Go compile, focused test, full test suite, or vet was run. CI remains ignored. The href-derived nested Pattern phase and affine Filter/Mask/ClipPath parity failures remain open and unverified.
 - **Status:** targeted paint CTM inheritance fix committed; runtime verification pending; SVG protocol coverage remains ongoing.
+
+
+## L2574 — Keep nested paint sampling in Pattern tile pixel coordinates (2026-12-23)
+
+- In `pattern.go`, changed the contextual Pattern child style's `paintUserTransform` seed to the exact `transform` used by `renderNode` to rasterize Pattern content into the off-screen tile. Nested paint-server sampling receives coordinates in this tile raster, so its CTM must terminate in the same coordinate domain.
+- The previous `contentUserTransformForTile` result terminates in the outer referencing element's device coordinate system. Passing that to nested paint `colorAt` while its x/y are tile pixels mixed coordinate spaces, shifting nested Pattern phase. The helper is retained but no longer used for this tile-rendering path.
+- Commit: `ac5db26d484457b86de5c7d2f00caa1f0fd0eda`.
+- Existing regression tests stay in `use_test.go`; no new file. Static review only; no Go compile/test run is claimed. CI ignored.
+- Affine Filter/Mask/ClipPath parity remains open pending output from the existing effect-isolation subtests. Do not change effect matrices without identifying the first failing stage.
+- **Status:** Pattern coordinate-domain correction committed; runtime validation pending; SVG protocol coverage continues.
