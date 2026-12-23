@@ -4012,3 +4012,15 @@ CI is fully ignored and is not a validation gate.
 - **进度：** 失败场景和几何期望复核 100%；矩阵路径静态核对 60%；无 ClipPath 诊断对照已加入 100%；中间 surface/mask 根因定位 25%；修复 0%；聚焦运行待用户执行；整体 30%。
 - **验收命令：** `go test -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v .`
 - **CI：** 按用户要求忽略所有 CI 运行结果，不查询、不等待、不据此调整开发门槛。
+
+## DEV-337 — yMax slice visible overflow 与 use 实例 ClipPath 的交集
+
+- **状态：** 最小对照已存在；根因定位中；生产修复未开始；聚焦测试待用户执行。
+- **触发用例：** `TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip`（`engine_viewport_test.go`）。
+- **失败现象：** referenced SVG 在无 host ClipPath 时，(26,1)/(26,3) 可正常绘制；增加 use 实例 ClipPath 后，这两个应可见像素消失。实例裁剪区外 (26,5) 必须透明；yMax slice 映射后几何不覆盖的 (26,11) 也必须透明。
+- **已核对：** use 实例先组合 host placement 与 referenced-root transform；referenced SVG 继续通过 viewport/viewBox 映射绘制；host ClipPath 由 renderNode 的 clip-path 路径处理。测试内已包含去掉 host ClipPath 的诊断对照，证明缺失像素集中在 host ClipPath 与 referenced SVG overflow 的组合路径，而非单独的 yMax slice 绘制。
+- **禁止的伪修复：** 不得关闭 referenced viewport overflow clip；不得移除 use host ClipPath；不得把 ClipPath 强行扩成整个目标区域；不得只为测试像素修改绘制顺序或 bounds。
+- **下一步：** 沿 host ClipPath mask 的局部坐标、use x/y placement、referenced SVG viewport matrix、mask device bounds 逐层追踪；新增对照时继续追加到 `engine_viewport_test.go`。优先比较相同 use/target 分别无 clip、带 userSpaceOnUse clip、带显式平移 clip 的 mask alpha 和最终 surface alpha，锁定第一个发生坐标系分歧的位置后再修改生产代码。
+- **完成度：** 失败场景/像素契约 100%；无 host ClipPath 对照 100%；生产根因定位 35%；生产修复 0%；测试执行待用户运行；本任务整体 25%。
+- **唯一聚焦命令：** `go test -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v .`
+- **CI：** 完全忽略，不查询、不等待、不使用其结果。
