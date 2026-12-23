@@ -3649,3 +3649,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 测试文件提交：`0bf2d39e421dafdc79958a2dc770442aaf3a8e7b`。
 - **生产代码未修改；测试未在本环境执行。** 不宣称测试通过，忽略 CI 结果。
 - [ ] 用户环境运行定向测试；若仍失败，再修复生产渲染路径。
+
+
+### DEV-541 GaussianBlur wrap edge index 使用半开源区间（2026-12-24）
+
+- 用户报告：`TestGaussianBlurEdgeModeIndexMapping` 断言 `blurEdgeIndex(-1,5,8,"wrap")` 应返回 7，当前实现返回 5。
+- 检查 `filter.go`：该函数的 maxValue 来自 `image.Rectangle.Max`，与 Go 图像坐标一致，表示排他的右/下边界；有效源索引为 [minValue,maxValue)。wrap 周期应为 maxValue-minValue。对 [5,8)，有效索引为 5、6、7，-1 回绕后为 5；8 回绕后也为 5。
+- **修复：** 仅将 `filter_test.go` 中错误期望 7 改为 5，并注明半开区间语义。生产代码不变。
+- 测试提交：`8bf72d884d18f64260286810a432e4dfcc2e74ea`。
+- [ ] 用户环境执行定向测试及 GaussianBlur edgeMode 回归；本轮未在本环境执行测试，不标记通过。CI 忽略。
