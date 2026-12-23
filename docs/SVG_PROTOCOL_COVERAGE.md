@@ -17778,3 +17778,13 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 Fixed custom-property cascade rollback when an inline `revert-layer` declaration wins over both named-layer declarations and an unlayered stylesheet declaration. Inline and stylesheet declarations in the unlayered author layer now roll back together at the winning importance tier, revealing the last applicable named layer. Regression remains grouped in `gradient_test.go`; no test file was added. Source commit: `e9dbd1b986dceee12c05f24732cff4565f9fb0f3`.
 
 Status: implementation committed; focused Go test and broader CSS cascade execution remain pending. CI ignored.
+
+
+## L2562 — Fix shared CSS cascade resolver revert-layer rollback (2026-12-23)
+
+- **Follow-up failure:** The L2561 change updated `cssCustomPropertyValueWithNode`, but the reported regression resolves custom properties through the shared `resolveCSSCascadeCandidates` path. That resolver still had the old inline special case, retaining unlayered stylesheet declarations and therefore returning `#345678`.
+- **Fix:** Updated the shared resolver's `revert-layer` branch. Inline declarations are treated as unlayered author declarations; rollback now excludes every candidate in the same layer at the same importance tier, including unlayered stylesheet declarations. Candidates in other layers and the opposite importance tier remain eligible.
+- **Commit:** `f37f51eb4244d32fea5d86f041955e99c2bd9154`.
+- **Regression:** Existing `TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer` in `gradient_test.go` exercises this shared resolver; no additional test file or duplicate test was created.
+- **Validation:** Not executable in this GitHub-editing session. Re-run the exact focused test, then all custom-property cascade tests. CI ignored.
+- **Status:** Shared production path corrected; runtime verification pending.
