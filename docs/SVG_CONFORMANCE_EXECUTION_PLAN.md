@@ -2569,3 +2569,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip locally.
 - [ ] Run adjacent fractional viewBox meet/slice, non-zero viewBox origin, and nested viewport clip regressions.
 - Status: geometry diagnosis 100%; test expectation correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. No production code change. CI ignored.
+
+
+## DEV-456 — Vertical meet alignment sample rows (2026-12-23)
+
+- [x] Derive meet scale=1 for viewBox 4×4 in a 4×6 viewport; painted content occupies global y=[1,5).
+- [x] Move meet sample rows from y={4,5} to y={3,4}, which remain inside the painted content and distinguish YMin/YMid/YMax as blue-blue, green-blue, red-green.
+- [x] Leave slice viewport geometry and sample rows unchanged.
+- [ ] Run TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment locally.
+- [ ] Run adjacent vertical/horizontal alignment and nested viewBox clipping regressions.
+- Status: geometry diagnosis 100%; sample correction committed 100%; local execution 0%; adjacent regression 0%; acceptance pending. No production renderer change. CI ignored.
