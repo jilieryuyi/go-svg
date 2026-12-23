@@ -378,7 +378,7 @@ func TestParsePathImplicitCurveStartCountsTowardPointBudget(t *testing.T) {
 }
 
 func TestArcToPointsRejectsNonFiniteGeometry(t *testing.T) {
- _,err:=arcToPoints(pathPoint{0,0},pathPoint{10,10},1e308,1e308,0,false,true,0.25,4096)
+ _,err:=arcToPoints(pathPoint{0,0},pathPoint{10,10},math.Inf(1),1e308,0,false,true,0.25,4096)
  if err==nil { t.Fatal("expected invalid arc geometry error") }
 }
 
