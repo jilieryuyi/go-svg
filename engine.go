@@ -6490,6 +6490,9 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				key, ok := decodeCSSPropertyName(property)
 				if !ok { continue }
 				value, important := stripCSSImportantDeclaration(value)
+				// Invalid CSS Geometry Properties d declarations are discarded
+				// before cascade, just like other invalid property values.
+				if key == "d" && !validCSSDDeclaration(value) { continue }
 				if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, value, false) { continue }
 				// Invalid SVG 2 path-length values are discarded before cascade.
 				if key == "path-length" && !validSVGPathLengthCSSValue(value) { continue }
@@ -7239,6 +7242,9 @@ func cssDeclarationValue(raw,key string)(string,bool,bool){
   if !decodeOK{continue}
   if name!=key{continue}
   candidate,candidateImportant:=stripCSSImportantDeclaration(rawValue)
+  // Invalid CSS d declarations are discarded during declaration parsing,
+  // preserving earlier valid declarations and lower-priority hints.
+  if key == "d" && !validCSSDDeclaration(candidate) { continue }
   if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, candidate, false) { continue }
    // Invalid path-length declarations must not suppress earlier valid values.
    if key == "path-length" && !validSVGPathLengthCSSValue(candidate) { continue }
