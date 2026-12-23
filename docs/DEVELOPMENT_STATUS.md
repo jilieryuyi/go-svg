@@ -3028,6 +3028,6 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 
 ## DEV-439 — DisplacementMap negative scale test fixture
 - 当前 main 已包含 paint.go 的 bounds 局部变量定义，以及 pattern.go 的 variadic contextualTile 参数；用户日志中的编译错误对应旧工作区版本。
-- 发现负 scale 测试误用 alpha=255 作为 y 位移通道，造成额外 -1px y 位移并越过 1px 高源图边界。已将夹具设计调整为 3×3，G=128 近似中性 y 通道，隔离验证 x 轴负 scale。
+- 发现负 scale 测试误用 alpha=255 作为 y 位移通道，造成额外 -1px y 位移并越过 1px 高源图边界。已将夹具调整为 3×3，G=128 近似中性 y 通道，隔离验证 x 轴负 scale；测试夹具已提交，目标用例尚未执行。
 - 仅调整既有 filter_test.go；不改生产实现、不新增测试文件。Go 测试尚未执行，CI 忽略。
 - 状态：静态核查及根因定位完成；测试夹具更新待验证；整体约 70%。
