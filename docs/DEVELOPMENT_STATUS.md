@@ -3210,3 +3210,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已静态检查代码路径；本轮未执行本地 Go 测试，不宣称通过。CI 结果忽略。
 - **状态：** 根因分析 100%；实现 100%；静态复核 100%；目标测试执行 0%；CSS 声明 inherit 扩展验证 0%；本增量约 70%。
 - **下一步：** 执行 slice overflow 继承测试，补充 CSS 声明 inherit 的覆盖，并确认嵌套 SVG viewport 裁剪仍独立生效。
+
+
+## DEV-472 — Image overflow declaration resolution
+
+- 针对 `TestDrawSVGImageSliceOverflowVisibility` 中 visible/auto、inline、stylesheet、important、initial/unset、custom property 和无效值回退等场景溢出像素消失的问题，调整 `svgImageOverflowClips`。
+- 当通用 computed-property 查询未提供值时，显式恢复 stylesheet 与 inline 声明（比较 important 优先级），再回退到 presentation attribute；只有确实没有作者声明时才应用 SVG 2 image UA 默认 hidden。已有 inherit 父级解析仍优先执行。
+- 复用既有 visibility 测试矩阵，不新增测试文件。实现提交：`05428ac`；计划提交：`cd1c11228f0b160d32e99592923d6b1f8e0308e0`。
+- 本轮未执行 Go 测试；静态复核尚待最终提交检查，不宣称通过。CI 结果忽略。
+- **状态：** 根因定位 100%；实现 100%；静态复核 80%；目标测试执行 0%；本增量约 65%。
+- **下一步：** 对照 visibility 全矩阵检查 revert/revert-layer、custom properties 与 important 优先级，确认无效计算值回退 auto 而非 UA hidden。
