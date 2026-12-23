@@ -6040,6 +6040,15 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 			break
 		}
 		prefixRaw := selector[left+1:i]
+		// The prefix has already been copied to out while scanning from left
+		// to right. Namespace-qualified names replace that prefix rather than
+		// append to it (for example, s|r\\65 ct becomes {urn:svg}rect).
+		if prefixRaw != "" {
+			written := out.String()
+			if len(written) < len(prefixRaw) { return "", false }
+			out.Reset()
+			out.WriteString(written[:len(written)-len(prefixRaw)])
+		}
 		// A leading empty prefix is a valid namespace-qualified type
 		// selector (|E or |*). Preserve only the unsupported column
 		// combinator token (||); all other single pipes must be parsed as
