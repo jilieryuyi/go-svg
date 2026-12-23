@@ -1485,3 +1485,18 @@
 - [ ] 回归 `TestEmbeddedImageDecodeAcceptsSecureEmbeddedSVG`、`TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio`、无目标尺寸默认 256、1024 上限及 intrinsic sizing 测试。
 - 状态：根因静态分析 100%；测试期望修正已提交；本地测试执行 0%；相邻回归 0%。当前环境不能执行 Go 测试，不标记通过。CI 结果不作为开发阻断条件。
 - 下一步：审查嵌入 SVG 在目标尺寸极端值、宽高比极端值及取整边界下的栅格分配，确保像素预算检查始终在分配前执行。
+
+
+### DEV-476 修复嵌入 SVG intrinsic ratio 的绝对单位换算（2026-12-24）
+
+- 失败用例：`TestEmbeddedSVGIntrinsicAspectRatioConvertsAbsoluteUnits`。
+- 根因：`svgIntrinsicAspectRatio` 使用通用数值解析处理 root width/height，带 `cm`、`pt` 等绝对单位的长度无法解析，随后错误回退到 viewBox 比例（本例为 4:3），而物理尺寸 `2.54cm × 72pt` 应换算为 `96px × 96px`，比例为 1。
+- 修复：新增 `svgIntrinsicAbsoluteLength`，将 CSS/SVG 绝对长度统一换算为 CSS px（96 dpi），支持 px、in、cm、mm、Q、pt、pc；无单位数值保留原值。intrinsic ratio 优先使用两轴有效尺寸，非法/非绝对值仍回退到 viewBox。
+- 测试：扩展原有测试，不新增测试文件，覆盖 cm/pt、in/px、mm/pc、Q/px 等等价物理尺寸组合。
+- [x] 定位绝对单位解析失败及错误回退路径。
+- [x] 实现绝对单位到 CSS px 的换算。
+- [x] 扩展同一测试覆盖各类绝对长度单位。
+- [ ] 本地执行 `TestEmbeddedSVGIntrinsicAspectRatioConvertsAbsoluteUnits`。
+- [ ] 回归 CSS cascade、百分比/auto 尺寸、viewBox ratio fallback、intrinsic sizing 与嵌入 SVG 绘制。
+- 状态：根因分析与代码/测试提交完成；本地测试执行 0%；回归 0%。当前环境不能执行 Go 测试，不标记通过。CI 失败不阻断后续开发。
+- 下一步：继续审查 root SVG intrinsic sizing 中绝对长度解析与计算尺寸解析是否一致，避免 ratio 与 natural dimensions 使用不同单位语义。
