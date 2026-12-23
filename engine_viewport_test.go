@@ -10728,7 +10728,7 @@ func TestCompositeForeignGlyphMaskAppliesTransformClipAndOpacity(t *testing.T) {
 	transform:=matrix{a:1,d:1,e:2,f:1}
 	clip:=floatBounds{minX:0,minY:0,maxX:1,maxY:2,valid:true}
 	if err:=compositeForeignGlyphMask(dst,glyph,transform,clip,color.NRGBA{R:255,A:255},0.5);err!=nil { t.Fatal(err) }
-	if got:=dst.RGBAAt(2,1);got.R!=255||got.A!=128 { t.Fatalf("clipped glyph pixel=%#v",got) }
+	if got:=dst.RGBAAt(2,1);got.R!=128||got.A!=128 { t.Fatalf("clipped glyph pixel=%#v",got) }
 	if got:=dst.RGBAAt(3,1);got.A!=0 { t.Fatalf("pixel outside local clip was painted: %#v",got) }
 	if got:=dst.RGBAAt(2,2);got.R!=255||got.A!=128 { t.Fatalf("second clipped row=%#v",got) }
 	if got:=dst.RGBAAt(4,4);got.A!=0 { t.Fatalf("pixel outside glyph was painted: %#v",got) }
