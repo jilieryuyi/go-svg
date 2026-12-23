@@ -1035,7 +1035,7 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 			}
 		}
 	}
-	if replaceBackdrop {
+	if replaceBackdrop && opacity > 0 {
 		clearSVGFilterDeviceTile(dst, context, primitiveRegion, region, clip)
 	}
 	compositeSVGFilterDeviceSurface(dst, deviceScratch, region.Intersect(context.deviceBounds), opacity, clip)
@@ -1048,7 +1048,7 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 // its result; blending that result over the same destination would composite
 // the backdrop twice. Keep pixels outside the final primitive tile untouched.
 func clearSVGFilterDeviceTile(dst *image.RGBA, context svgFilterSurfaceContext, tile floatBounds, region image.Rectangle, clip func(float64, float64) bool) {
-	if dst == nil || tile.empty() {
+	if dst == nil || !tile.finite() || !tile.usable() {
 		return
 	}
 	region = region.Intersect(dst.Bounds()).Intersect(context.deviceBounds)
@@ -1064,7 +1064,7 @@ func clearSVGFilterDeviceTile(dst *image.RGBA, context svgFilterSurfaceContext, 
 				continue
 			}
 			i := dst.PixOffset(x, y)
-			clear(dst.Pix[i : i+4])
+			dst.Pix[i], dst.Pix[i+1], dst.Pix[i+2], dst.Pix[i+3] = 0, 0, 0, 0
 		}
 	}
 }
@@ -2907,7 +2907,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return compositeErr
 		}
 	} else {
-		if usesBackgroundInput {
+		if usesBackgroundInput && opacity > 0 {
 			clearSVGFilterDeviceTile(dst, invocation.context, invocation.currentTileFloatRegion, region, deviceClip)
 		}
 		compositeSVGFilterDeviceSurface(dst, invocation.current, region, opacity, deviceClip)
