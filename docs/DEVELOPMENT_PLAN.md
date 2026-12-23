@@ -3717,3 +3717,12 @@ CI is fully ignored and is not a validation gate.
 - **状态：** 根因定位进行中；尚无生产代码修改；测试运行结果由用户提供，已确认失败。协议覆盖率不因本项调查增加。
 - **下一步：** 对该场景分阶段核对 use 子树能力预检、use override 的 used value、引用 SVG 的 viewport matrix 和最终 bounds；修复后仍只要求运行该单个回归测试。
 - **CI：** 完全忽略。
+
+
+## DEV-310 — CSS transforms on filtered nested SVG viewports（2026-12-23）
+
+- **触发问题：** `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter` 中，仅增加嵌套 SVG 视口外绘制内容便改变祖先 GaussianBlur 的输出。
+- **根因：** `filter.go: applySVGFilter` 的嵌套 SVG 专用路径仅读取 `n.attrs["transform"]` 并调用 `parseTransformList`，绕过了 CSS transform cascade，也绕过 `transform-box` / `transform-origin` 的统一解析；普通渲染路径则使用 `nodeTransformWithContext`。因此 SourceGraphic 变换与过滤结果的后置视口裁剪变换可能不一致。
+- **实现：** 将该专用路径的本地变换解析改为 `nodeTransformWithContext`，并将同一矩阵用于 filter sampling matrix 与 post-filter clip transform；传入父视口尺寸、computed style、x-height 和 viewBox reference box。
+- **状态：** 代码已提交 `b529e46673c4aaf8f39b89b1aea64918c5f5578e`；等待用户运行定向回归测试。未声称测试通过。
+- **验证：** 只运行本条回归测试；CI 完全忽略。
