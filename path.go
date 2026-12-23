@@ -503,7 +503,32 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 	rx, ry = math.Abs(rx), math.Abs(ry)
 	rxCorrected, ryCorrected, err := correctArcRadii(xp, yp, rx, ry)
 	if err != nil {
-		return pathPoint{}, pathPoint{}
+		// Radius correction may exceed float64 although the endpoint
+		// derivative direction remains representable. At this scale the
+		// corrected ellipse is effectively at its diameter limit.
+		logRatio := func(value, radius float64) float64 {
+			if value == 0 { return math.Inf(-1) }
+			return math.Log(math.Abs(value)) - math.Log(radius)
+		}
+		logX, logY := logRatio(xp, rx), logRatio(yp, ry)
+		maxLog := math.Max(logX, logY)
+		if math.IsInf(maxLog, -1) || math.IsNaN(maxLog) { return pathPoint{}, pathPoint{} }
+		sum := math.Exp(2*(logX-maxLog)) + math.Exp(2*(logY-maxLog))
+		logLambda := maxLog + 0.5*math.Log(sum)
+		ux, uy := 0.0, 0.0
+		if !math.IsInf(logX, -1) { ux = math.Copysign(math.Exp(logX-logLambda), xp) }
+		if !math.IsInf(logY, -1) { uy = math.Copysign(math.Exp(logY-logLambda), yp) }
+		localXLog, localYLog := math.Inf(-1), math.Inf(-1)
+		if uy != 0 { localXLog = math.Log(rx) + math.Log(math.Abs(uy)) }
+		if ux != 0 { localYLog = math.Log(ry) + math.Log(math.Abs(ux)) }
+		magnitudeLog := math.Max(localXLog, localYLog)
+		if math.IsInf(magnitudeLog, -1) || math.IsNaN(magnitudeLog) { return pathPoint{}, pathPoint{} }
+		localX, localY := 0.0, 0.0
+		if !math.IsInf(localXLog, -1) { localX = -math.Copysign(math.Exp(localXLog-magnitudeLog), uy) }
+		if !math.IsInf(localYLog, -1) { localY = math.Copysign(math.Exp(localYLog-magnitudeLog), ux) }
+		if !sweep { localX, localY = -localX, -localY }
+		startTangent := pathPoint{x: cosPhi*localX - sinPhi*localY, y: sinPhi*localX + cosPhi*localY}
+		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
 	}
 	scale := math.Max(math.Max(math.Abs(xp), math.Abs(yp)), math.Max(rxCorrected, ryCorrected))
 	if scale == 0 || math.IsNaN(scale) || math.IsInf(scale, 0) {
