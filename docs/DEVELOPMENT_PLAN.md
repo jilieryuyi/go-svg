@@ -3927,3 +3927,15 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Committed on `main`; not yet verified by user execution.
 - **Acceptance:** `go test -run '^TestFilterResConstantOutputRestoresWithoutAlphaLoss$' -count=1 -timeout=60s -v .`
 - **CI:** Ignore all CI results.
+
+
+## DEV-331 — Account for fractional root viewport coverage in ClipPath sibling assertion
+
+- **Trigger:** `TestFractionalClipBoundsAtPixelCenterEdges` passed its fractional ClipPath interior/right/bottom edge assertions, but the later unclipped green sibling had alpha 143 rather than the expected >=200.
+- **Root cause:** The root SVG has `viewBox="0.25 0.25 8 8"` mapped to an 8×8 viewport. This translates the content by -0.25 device pixels and leaves the right/bottom viewport boundary at 7.75. The sibling rectangle at x=7..8, y=7..8 is therefore clipped by the root viewport to a 0.75×0.75 visible area; its pixel coverage is 9/16 (143/255), independent of the earlier red element's ClipPath. The assertion incorrectly expected near-full coverage for geometry partly outside the root viewport.
+- **Change:** Keep the sibling at the same location and change its assertion to require green visibility with exact alpha 143, explicitly documenting 9/16 viewport-edge coverage. Existing `clip_test.go` only; production code unchanged.
+- **Test commit:** `1160d7b7191fbee5a599316b4c60cd6a59732f94`.
+- **Progress:** Viewport/coverage diagnosis 100%; test expectation correction 100%; focused runtime validation pending; overall 80%.
+- **Status:** Committed on `main`; not yet verified by user execution.
+- **Acceptance:** `go test -run '^TestFractionalClipBoundsAtPixelCenterEdges$' -count=1 -timeout=60s -v .`
+- **CI:** Ignore all CI results.
