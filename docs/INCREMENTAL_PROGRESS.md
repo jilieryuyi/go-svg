@@ -6663,3 +6663,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Nested Use composition still needs its focused pixel/coordinate evidence. The affine test has an existing isolation test with subtests for individual effect combinations and logs bounds with each effect removed; use those logs rather than changing Filter/Mask/ClipPath code speculatively.
 - **Validation:** no Go test execution available here. No new source change and no coverage credit in this increment. CI ignored.
 - **Next action:** obtain output from `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v` plus the three focused failing tests; use the first divergent stage to make a narrowly scoped source fix.
+
+## L2587 — Correct stroke Pattern pixel alignment in regression fixture (2026-12-23)
+
+- **Commit:** `0b57ea68d48481bf61f6a38705e1ef6a3cafb1e6` (`use_test.go`).
+- `TestUseContextStrokePatternTransformUsesPatternCoordinateFrame` sampled row y=1 while the 1-unit stroke was centered at y=1. A centered-on-integer 1px stroke intersects each adjacent pixel row by 50%, explaining the reported blue alpha of 128. Shifted the fixture rectangle to y=1.5 so row y=1 is centered within the stroke. Kept all assertions and tested x coordinates unchanged; this corrects fixture geometry rather than relaxing the expected result.
+- **Validation:** not run in this environment; the reported alpha behavior is geometrically explained, but the adjusted test still needs a focused run.
+- `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` and `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects` remain unresolved; no production code changed in this increment. CI ignored; no protocol coverage credit.
