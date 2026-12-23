@@ -143,3 +143,14 @@
 - 代码提交：`ad4e4ecd975291e5d25bc9a21558ac6e8f521a2c`。
 - 状态：仅修复测试输入的 XML 转义；尚未运行 Go 测试。目标测试剩余的 CSS 引号语义断言仍待实际执行验证，不得将其标记为通过。
 - 后续：重新运行该完整目标测试；若引号子用例转为图像断言失败，再检查 CSS 字符串 token 在 fill 声明中的无效值处理与级联回退，不应将 XML fixture 问题归因于 var() resolver。
+
+
+### 2026-12-23（续）：修复负值 CSS 圆半径错误回退到 XML 属性
+
+- 失败用例：`TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal`。其中 `<circle r="20" style="r:-5">` 的边界仍按 XML 属性半径 20 计算，而预期负值 CSS 半径使几何为空。
+- 根因：`validSVGGeometryLengthValue` 在声明解析/级联候选阶段就拒绝字面负半径，导致 `cssDeclarationValue` 与 `styleProperty` 丢弃 `r:-5`，低优先级 presentation attribute `r="20"` 因而重新胜出。CSS 几何属性的负值约束应在胜出声明计算后应用，而不能在候选筛选阶段把声明移除。
+- 修改：将 CSS 负值与 XML presentation attribute 的语法有效性区分。负值 CSS 候选保留参与级联；presentation attribute 的负值仍按原规则无效。新增 `validSVGGeometryComputedLengthValue`，在 `svgGeometryProperty` 完成级联与自定义属性替换后，对半径及宽高等非负几何值应用 computed-value 范围约束；负值使用初始值，不回退到 presentation attribute。
+- 代码提交：`567f3c519004c5bb385d25a71158520431d00207`。
+- 测试组织：复用 `engine_viewport_test.go` 中既有 `TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal`，未新增测试文件。
+- 状态：代码已提交 main；当前执行环境未运行 Go 测试，原始测试尚待执行验证。忽略 CI 结果。
+- 后续验收：同时验证负数 CSS radius 覆盖正数 XML 属性、负数 XML 属性仍为空、负数自定义属性替换结果使用初始值，以及合法非负 CSS radius 正常参与级联。
