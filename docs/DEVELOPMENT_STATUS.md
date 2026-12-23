@@ -3630,3 +3630,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 本次对应用户报告 `TestForeignObjectNestedSVGZeroViewportDoesNotPoisonSibling`。**测试尚未在本环境执行**，不能标记通过。
 - [ ] 用户环境执行定向测试并回报结果。
 - [ ] 回归 preserveAspectRatio viewport、nested SVG use cycle、零高度与负尺寸 fallback 测试。
+
+
+### DEV-539 foreignObject inline white-space 模式切换（2026-12-24）
+
+- 用户报告：`TestForeignObjectPreLineInheritanceAndOverride` 失败，第二行实际为 `cd  e`，预期为 `c`。
+- 初步定位：`layoutForeignObjectWithMetricsAndBudget` 中多个 inline 子元素共享同一个行缓冲区；前一个子元素的换行状态没有在 white-space 模式切换边界得到正确处理。
+- 已审查 `appendInline`、`appendTextWithMetrics` 和 `foreignNodeMetrics`。第二段 `pre` 文本本身也含换行，修复必须避免破坏其保留换行行为。
+- **本轮未修改生产代码，未运行测试。** 目前没有足够依据确定正确的行边界规则，不将猜测性改动提交。
+- [ ] 继续核对该用例的预期语义与相邻 inline white-space 测试，再实现修复。
