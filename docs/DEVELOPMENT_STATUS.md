@@ -2992,3 +2992,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 已修正既有 filter_test.go 期望矩阵为 [[50,60,60],[50,60,60]]；未改生产算法。
 - 提交：计划 44974bcb41b9d09327f55f3d5b783f08109bf3c6；测试 1b4bbfda472fd50c5250319b13a7969d15499a9c。
 - 测试尚未在本地执行；目标用例和 duplicate/wrap/mirror 相邻回归待同步 main 后运行。CI 忽略。
+
+## DEV-435 — ConvolveMatrix edgeMode 非零 bounds（2026-12-23）
+- 用户报告 duplicate/wrap 失败，日志实际分别为 RGBA(30,30,30,255) 和 RGBA(20,20,20,255)，与采样颜色及不透明 Alpha 一致。
+- 根因是测试断言通道混淆：把颜色值 tc.want（30/20）同时当作 Alpha 期望值。正确期望是 RGB=tc.want、A=255。
+- 已在既有 filter_test.go 修正断言，检查 R/G/B 三通道和 Alpha 分别符合预期；生产代码不变。
+- 提交：计划 ce1c88bd72099f5c11d519d59f5c7331283e9d75；测试 ec6602f1aa7011a3196e16dae675dbf4e2fdcf37。
+- Go 测试及相邻回归未在本环境运行，待同步 main 后验证。CI 忽略。
