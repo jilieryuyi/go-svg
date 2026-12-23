@@ -2344,3 +2344,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **进度：** 几何期望 100%；矩阵静态核对 60%；根因定位 25%；修复 0%；运行验证待用户执行；整体 30%。
 - **验收：** `go test -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v .`
 - **CI：** 完全忽略。
+
+## DEV-337 — 2026-12-23 增量状态
+
+- 当前工作分支：`main`。
+- 本轮计划记录提交：`44be063adf49bd27098056cd0e6a4f8b9e234c13`。
+- 目标失败：`TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip`，测试与诊断对照均位于既有 `engine_viewport_test.go`。
+- 当前证据：无 host ClipPath 的同一 SVG 对照可以绘制 (26,1)/(26,3)；带 host ClipPath 时目标像素透明。因此当前排查边界已收敛到 use host ClipPath 的 mask 构造/坐标变换/最终相交链路。
+- 本轮未改生产代码、未新增测试文件、未声称测试通过；尚未取得本地 Go 测试执行结果。
+- 下一步只处理该单一回归：检查 clip mask 的 user-space 坐标是否与 use placement 和 referenced SVG viewport transform 使用同一 device frame；若需诊断，继续扩展 `engine_viewport_test.go` 的同组对照。
+- 验收命令：`go test -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v .`。
+- CI 结果按用户要求完全忽略。
