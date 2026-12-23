@@ -3781,3 +3781,13 @@ CI is fully ignored and is not a validation gate.
 - **Status:** Updated in commit `9598dc88381fdaed89bea61cdad05a8a3e389a05`. Awaiting focused test confirmation.
 - **Acceptance:** `go test . -run '^TestNestedClipSubtreeAllocationFailureUnwindsAllReferences$' -count=1 -timeout=60s -v`.
 - **CI:** Ignore all CI results.
+
+## DEV-317 — Split nested-use ClipPath affine composition fixture
+
+- **Trigger:** `TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances` reported that its later green sibling painted no green pixels.
+- **Fixture analysis:** The shared `userSpaceOnUse` ClipPath contains a rectangle spanning x=0..24 and y=0..16, while the supposedly visible green sibling was placed at x=30..34. The sibling was outside the referenced clip region by construction, so the green-pixel expectation contradicted the fixture geometry.
+- **Change:** Move only the independent green sibling from x=30 to x=20 and move its opaque sample from (31,3) to (21,3). It remains spatially separate from the transformed red nested-use instance and is now inside the same clip resource's defined region. Keep all affine-equivalence comparisons and the non-equivalent transform-order control unchanged.
+- **Files:** Existing `clip_test.go` only; no production changes and no new test file.
+- **Status:** Updated in commit `99b535831f7d72da47ebd6df012227a4f9aeb5b2`. Awaiting focused test confirmation.
+- **Acceptance:** `go test . -run '^TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances$' -count=1 -timeout=60s -v`.
+- **CI:** Ignore all CI results.
