@@ -7155,3 +7155,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `16015cbcc6b6789ed8ae64694e230865602f085e`.
 - Next single test: `go test . -run '^TestCSSAnonymousNestedLayersRemainDistinctAcrossStylesheets$' -count=1 -timeout=60s -v`.
 - Validation pending; no protocol coverage percentage change; CI ignored.
+
+
+## DEV-333 — 2026-12-23: CSS at-rule delimiter validation
+
+- Fixed the malformed-prelude path in `skipCSSAtRule`: mismatched `()`/`[]` closers now mark the prelude invalid, and the scanner continues to the at-rule block boundary so the following stylesheet content is retained for recovery.
+- Production commit: `9ac60936198104fb015658b5eb7bc082b927b798`.
+- Next single test: `go test . -run '^TestCSSAtRuleAndNamespacePreludeDelimiterValidation$' -count=1 -timeout=60s -v`.
+- Runtime validation pending; coverage percentage unchanged; CI ignored.
