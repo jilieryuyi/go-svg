@@ -2985,3 +2985,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 提交：计划 5455d2d067badbf507098eaf3b1d20646d9055ab；测试 a891185d93dafe374be20c7bdaf6f348f6d344d3。
 - 状态：规范核对、根因确认、断言修正均完成；Go 测试和相邻 ConvolveMatrix 回归未运行，不宣称通过。CI 忽略。
 - 待执行：TestConvolveMatrixBiasScalesWithSourceAlpha、TestConvolveMatrixAppliesBiasAfterDividingKernelResult、TestConvolveMatrixPreserveAlphaKeepsCenterAlphaWithBias 及 ConvolveMatrix 测试组。
+
+## DEV-434 — ConvolveMatrix Duplicate 双轴边界（2026-12-23）
+- 用户日志为旧式 contextualTile 两参数调用编译失败。当前 main 的 pattern.go 已采用 variadic contextStyles ...*svgStyle；background_test.go 对应调用点均传第三参数 nil。该编译日志不能代表当前 main。
+- 静态核对目标测试：非零 bounds (-3,7)-(0,9)，卷积核 [1,0,0,0] 按 SVG 核方向反转后取样 (x+1,y+1)，duplicate 对 x/y 独立 clamp 到合法像素范围。第二行首像素对应源坐标 (-2,8)，值为 50，而不是原断言的 60。
+- 已修正既有 filter_test.go 期望矩阵为 [[50,60,60],[50,60,60]]；未改生产算法。
+- 提交：计划 44974bcb41b9d09327f55f3d5b783f08109bf3c6；测试 1b4bbfda472fd50c5250319b13a7969d15499a9c。
+- 测试尚未在本地执行；目标用例和 duplicate/wrap/mirror 相邻回归待同步 main 后运行。CI 忽略。
