@@ -2969,3 +2969,4 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 提交：计划 `63307b9d`；fixture 重构 `be2cda9c`、`3379e50a`、`f35ccb25`、`ef97549c`。
 - 状态：根因与 fixture 修正、深度算术静态核对完成；Go 测试和相邻回归未执行，不能宣称通过。CI 忽略。
 - 待执行：`TestContextualPatternUseReferenceDepthBoundary`、`TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry`，以及 Pattern/use 共享深度、嵌套 use 失败清理相关测试。
+- 后续整理提交：`578efdf17a1210ef044e1122805c5f186134933b`（深度字段命名与诊断文案）。当前 main 最新测试改动已包含上述整理；测试尚未执行。
