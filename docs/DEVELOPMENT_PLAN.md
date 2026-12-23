@@ -4657,3 +4657,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 在本地执行精确预算测试及相邻 namespace selector 测试；当前环境未运行 Go 测试。
 - 验收命令：`go test -run '^TestCSSNamespaceSelectorRewriteBudget$' -count=1 -timeout=60s -v .`；随后运行 `go test -run 'CSSNamespace|CSSSelectorPipeline|CSS.*Budget' -count=1 -timeout=60s .`。
 - 当前状态：代码修复已提交；本地验证待执行。CI 结果忽略。
+
+
+#### DEV-371 Empty-namespace selector style computation（2026-12-23）
+
+- [x] 定位 `TestCSSNamespaceSelectorSpecificityAndEmptyNamespace`：`|rect` 的空 namespace 匹配路径可以完成解析，但 `styleProperty` 的 SVG presentation-property 适用性门禁只放行非空 foreign namespace URI，遗漏了显式 `xmlns=""`、由 `foreignNamespace` 标记的节点。
+- [x] 修正 `styleProperty` 适用性门禁：显式无 namespace 的 foreign 节点与其他 foreign namespace 节点一致，可以参与支持的 CSS 属性计算；不改变 `isSVGElementNode`，因此不把这些节点重新认定为可绘制 SVG 元素。
+- [ ] 本地执行原始测试及相邻 namespace / foreign element CSS 回归测试。
+- 验收：`go test -run '^TestCSSNamespaceSelectorSpecificityAndEmptyNamespace$' -count=1 -timeout=60s -v .`；`go test -run 'CSSNamespace|ForeignNamespace|Foreign.*Style' -count=1 -timeout=60s .`。
+- 当前代码已提交；Go 测试未在当前环境执行，状态待验证。CI 忽略。
