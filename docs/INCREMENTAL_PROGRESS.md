@@ -6354,3 +6354,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Each subtest logs nonzero device-space bounds for direct and Use regions before retaining the pixel-by-pixel parity assertion. These bounds should show whether the Use-side surface disappears at the same stage when viewport depth is matched.
 - This is a diagnostic test increment only; no rendering implementation change and no failure is marked fixed. The supplied full-suite report remains 2,151 failures. Local Go tests were not run in this environment; CI is ignored as requested.
 - **Next:** run `go test . -run '^TestNonCommutingAffineUseIsolatesNestedSVGEffects$' -count=1 -v` on the user's checkout. If only the baseline and two-viewport variant fail, inspect nested viewport clipping composition; if all variants fail, instrument the first effect wrapper's input layer and ClipPath mask separately.
+
+
+## L2560 — Isolate symbol promotion from ordinary nested SVG (2026-12-23)
+
+- Added a third controlled variant to the existing `TestNonCommutingAffineUseIsolatesNestedSVGEffects` matrix in `use_test.go`: `group_with_equivalent_child_viewport` replaces the referenced `symbol` with a normal `g`, then moves the equivalent 8×6 viewBox viewport onto its child SVG. The direct branch and Use branch therefore retain the same intended viewport transform while removing the special symbol-to-svg promotion path.
+- This complements the existing one-viewport and matched-two-viewport variants. It is designed to distinguish a bug in symbol promotion from a generic Use shadow-tree bug or nested viewport depth issue. Existing pixel parity assertions remain unchanged.
+- Commit: `a1344ee` (`test: isolate symbol viewport promotion in use effects`).
+- No production code changed and no test is marked fixed. The user's latest full-suite report still shows 2,151 failing cases. Local Go tests remain unexecuted in this environment; CI ignored.
+- **Next:** run the focused test and compare the three diagnostic variants. If the group-reference variant passes while the symbol baseline fails, inspect symbol promotion's computed viewport and clipping transaction; if it fails identically, instrument target-layer alpha bounds immediately before ClipPath composition and mask alpha bounds immediately after clip geometry rasterization.
