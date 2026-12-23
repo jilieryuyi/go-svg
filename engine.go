@@ -4144,7 +4144,7 @@ func stripCSSComments(raw string) string {
 			prefix := out.String()
 			boundary := strings.LastIndexAny(prefix, ";{}")
 			segment := strings.TrimSpace(prefix[boundary+1:])
-			if strings.HasPrefix(segment, "@namespace") {
+			if cssHasAtKeyword(segment, "@namespace") {
 				next := i + 1
 				for next < len(raw) && (raw[next] == ' ' || raw[next] == '\t' || raw[next] == '\r' || raw[next] == '\n' || raw[next] == '\f') { next++ }
 				lastToken := segment[len("@namespace"):]
@@ -5751,6 +5751,15 @@ func parseCSSNamespaceURI(token string) (string, bool) {
 	return "", false
 }
 
+// cssHasAtKeyword reports whether raw starts with the named CSS at-keyword.
+// Known at-keywords are ASCII-case-insensitive and must end at an identifier boundary.
+func cssHasAtKeyword(raw, keyword string) bool {
+	if len(raw) < len(keyword) || !strings.EqualFold(raw[:len(keyword)], keyword) {
+		return false
+	}
+	return len(raw) == len(keyword) || !cssNameByte(raw[len(keyword)])
+}
+
 func parseCSSNamespacePrelude(raw string) (map[string]string, string, bool) {
 	budget := maxCSSHasTraversalNodes
 	return parseCSSNamespacePreludeWithinBudget(raw, &budget)
@@ -5765,8 +5774,8 @@ func parseCSSNamespacePreludeWithinBudget(raw string, budget *int) (map[string]s
 	namespaces := map[string]string{"xml": "http://www.w3.org/XML/1998/namespace"}
 	for {
 		trimmed := strings.TrimLeft(raw, " \t\r\n\f")
-		if !strings.HasPrefix(trimmed, "@namespace") || len(trimmed) > len("@namespace") && trimmed[len("@namespace")] < 0x80 && cssNameByte(trimmed[len("@namespace")]) {
-			if strings.HasPrefix(trimmed, "@import") || strings.HasPrefix(trimmed, "@charset") {
+		if !cssHasAtKeyword(trimmed, "@namespace") {
+			if cssHasAtKeyword(trimmed, "@import") || cssHasAtKeyword(trimmed, "@charset") {
 				remaining, ok := skipCSSAtRule(trimmed)
 				if !ok { return namespaces, "", false }
 				raw = remaining
