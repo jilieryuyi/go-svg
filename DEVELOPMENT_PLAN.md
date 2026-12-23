@@ -1313,3 +1313,16 @@
 - **重要区别：** 当前几何预检克隆与实际渲染克隆并非完全一致：渲染路径会设置 `clone.useInstanceStyleRoot = target`，而 bounds 路径没有设置。该字段参与 use shadow-tree 样式/自定义属性作用域。它是一个需验证的 parity 差异，但尚无证据证明它单独导致本用例透明像素；不能直接将其认定为根因。
 - **仍待确认：** `embeddedSVGOverflowViewBox` 是否确实返回 expanded=true，以及最终 expanded viewBox 是否至少覆盖 x=16；如果没有，首个偏差在几何 bounds/preflight；如果覆盖充分而 raster 仍透明，偏差在实际 use instance viewport clip 或 root raster transform。下一次应优先增加可观察的内部测试断言/辅助测试，避免继续盲改生产逻辑。
 - **完成度更新：** 源码坐标链审计 90%；根因确认 45%；生产修复 0%；本地 Go 测试 0%；整体 40%。状态仍为进行中，CI 忽略。
+
+
+#### DEV-455 增量：负坐标用例坐标校正（2026-12-23）
+
+- **失败用例：** `TestDrawEmbeddedSVGOverflowVisibleSupportsNegativeCoordinates` 原本在输出像素 (2,4) 取样，但外层 SVG 的 `viewBox="-5 -5 15 15"` 将用户坐标整体平移 +5；同时 image 自身 `x=5,y=5` 再增加 +5。嵌入 SVG 内部矩形的负坐标溢出最终落在输出坐标 x=6..12、y=8..13，(2,4) 不在实际绘制区域。
+- **修正：** 将测试采样点调整为 (7,9)，该像素中心反变换到 image 局部坐标约 (-2.5,-0.5)，确实位于嵌入 SVG 矩形 x=-4..2、y=-2..3 内。保留 image 的 x/y 和外层 viewBox，不改生产渲染逻辑、不降低断言。
+- **结论：** 本次日志暴露的是测试坐标预期与两层 viewBox/image placement 变换不一致，不是已经证实的负坐标光栅算法缺陷。
+- [x] 核对失败测试完整 fixture 与断言。
+- [x] 按外层 viewBox 映射、image 定位和子 SVG 负坐标溢出推导实际输出区域。
+- [x] 修正既有测试采样点，未新建测试文件。
+- [ ] 同步 main 后执行目标测试。
+- [ ] 回归普通 embedded SVG overflow、负 X/Y、同时负 X/Y 和右/下方向溢出。
+- 状态：测试坐标根因定位 100%；测试修正 100%；生产代码变更 0%（本例无需改生产逻辑）；本地 Go 测试 0%；回归 0%。该用例待执行验证，不标记测试通过。CI 忽略。
