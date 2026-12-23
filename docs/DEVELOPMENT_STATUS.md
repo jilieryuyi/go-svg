@@ -3735,3 +3735,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Source commit: `ec58639b681e3c37c649aae351b973a31acda554`.
 - Validation: no local Go execution in this editing session. Diagnosis 100%; implementation 100%; runtime verification 0%; acceptance pending. CI ignored.
 - Next: run the reported focused test, external Gradient URL discovery, multi-level href inheritance, nested Use host precedence/isolation, and DEV-548 expansion-depth boundary regressions.
+
+
+### DEV-550 — Nested Use href-Gradient custom-property fallback computation scope (2026-12-24)
+
+- Failure: `TestGradientHrefInheritedStopNestedVarFallbackUsesInstanceScope`; both Use instances rendered black instead of their expected red/blue host-specific fallback colors.
+- Root cause: after finding a custom-property value inherited from a Use host, `resolveCSSCustomPropertiesWithFallbacks` expanded nested `var()` references at the Gradient stop consumer and retained nearer instance scopes. CSS custom-property values are computed at the winning declaration element; descendant consumer scopes must not rebind nested fallback references.
+- Fix: retain the winning custom property's definition node and continue nested expansion there. When the value came from Use host scope index N, discard nearer scopes and retain scope N and its outer scopes. A fallback belonging to a missing variable at the original consuming declaration remains evaluated at that original node.
+- Regression remains in existing `gradient_test.go`; no new test file.
+- Source commits on `main`: `2d11447fc66571f19580cee012db68f11f13ffce` and `af81a5ed69ee8d6a1542c852281a0922333bf143`.
+- Validation: Go tests not executable in this editing session. Diagnosis 100%; implementation 100%; runtime verification 0%; acceptance pending. CI ignored.
+- Next: run the reported test and regress DEV-549 simple external Gradient host override, nested Use precedence/isolation, inherited custom-property computed values, fallback cycles, and DEV-548 expansion depth.
