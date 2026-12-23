@@ -9566,9 +9566,7 @@ func TestDuplicateIDWonByNonPatternDoesNotRemainPaintServer(t *testing.T) {
 				<rect width="4" height="4" fill="red"/>
 			</pattern>
 			<rect id="shared" width="4" height="4" fill="blue"/>
-			<pattern id="derived" href="#shared" patternUnits="userSpaceOnUse" width="4" height="4">
-				<rect width="4" height="4" fill="lime"/>
-			</pattern>
+			<pattern id="derived" href="#shared"/>
 		</defs>
 		<rect x="0" width="4" height="4" fill="url(#shared)"/>
 		<rect x="4" width="4" height="4" fill="url(#derived)"/>
