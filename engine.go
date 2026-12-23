@@ -7367,7 +7367,12 @@ func svg11PropertyAppliesTo(n *svgNode, key string) bool {
 		}
 		return false
 	case "color-interpolation":
-		return svgGraphicsElement(n.name) || svgContainerElement(n.name) || n.name == "animateColor"
+		// Gradients select their own stop interpolation space. Treat the
+		// presentation attribute as applicable to the gradient definition
+		// itself; otherwise styleProperty drops the attribute before the
+		// gradient's computed inherited value can be resolved.
+		return svgGraphicsElement(n.name) || svgContainerElement(n.name) ||
+			n.name == "linearGradient" || n.name == "radialGradient" || n.name == "animateColor"
 	case "filter":
 		return svgGraphicsElement(n.name) || svgContainerElement(n.name)
 	case "lighting-color":
