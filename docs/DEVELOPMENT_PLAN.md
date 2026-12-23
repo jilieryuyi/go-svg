@@ -4922,3 +4922,11 @@ CI is fully ignored and is not a validation gate.
 - 已将测试改为明确检查 duplicate、wrap、none 三种模式的 preserveAlpha RGBA 结果，覆盖不同 Alpha 的像素以及 none 丢弃越界样本的行为。未改生产算法，沿用 filter_test.go，不新增文件。
 - 验收：目标测试；并回归 DEV-435 非零 bounds edgeMode 测试及 preserveAlpha 基础测试。当前环境未运行 Go 测试。
 - 进度：源码版本核对 100%；测试语义核对 100%；期望值推导 100%；测试修正 100%；Go 测试 0%；整体 65%。
+
+### DEV-437：preserveAlpha 边界组合用例的预乘像素期望值（2026-12-23）
+
+- 用户重复提供的编译错误仍与当前 main 不一致：paint.go 的 bounds 已在局部声明；pattern.go contextualTile 使用可选样式参数；background_test.go 对应调用均传第三参数 nil。目标测试未执行。
+- 复核 DEV-436 用例时发现我此前推导期望值遗漏了 image.RGBA 的预乘存储语义。输入两个像素分别为 (20,10,5,64) 与 (40,20,10,128)，其非预乘 RGB 实际相同；preserveAlpha 卷积后必须按中心 Alpha 重新预乘。
+- 已修正既有 filter_test.go 的期望值：duplicate/wrap 输出分别为 (60,30,15,64)、(120,60,30,128)；none 输出分别为 (0,0,0,64)、(40,20,10,128)。生产代码不变，不新增测试文件。
+- 验收：目标测试、DEV-435 非零 bounds edgeMode 测试、preserveAlpha 基础回归。Go 测试当前未运行。
+- 进度：旧工作区版本差异核对 100%；预乘语义复核 100%；期望值修正 100%；本地测试 0%；整体 65%。
