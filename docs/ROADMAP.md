@@ -3790,3 +3790,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] Re-run the three focused tests on that exact checkout before changing percentage sizing or cycle handling again.
 - [ ] Isolate why the first red symbol child is absent from the masked/opacity intermediate before modifying source-over compositing.
 - Status: source/log mismatch strongly suspected for the cycle and percentage reports; group-compositing remains a separate unresolved rendering issue. No Go tests executed in this session. CI ignored.
+
+
+## DEV-282 — Fix feImage cycle pre-validation and audit two pixel assertions (2026-12-23)
+
+- [x] Find the remaining fatal cycle path: `validateFilterImageReferenceCycles` rejected a back-edge before runtime feImage rendering, even though runtime already treats that edge as transparent.
+- [x] Make a repeated ID in the active DFS `visiting` set a non-rendering cycle edge; retain unresolved-reference and depth-limit errors.
+- [x] Commit the validation fix to main.
+- [ ] Run the mixed feImage/use cycle test on the updated checkout.
+- [ ] Correctly characterize the percentage viewport pixel assertion at x=30 against the symbol's default `xMidYMid meet` mapping (the painted square ends at the viewport's right edge; use an interior pixel if the intended assertion is coverage).
+- [ ] Reconcile the group-opacity expectation: the fixture paints an opaque blue rectangle after an opaque red rectangle over the entire overlap. Under SVG source-over, the top blue rectangle fully replaces red in the overlap before group opacity; expected overlap should therefore be half-opacity blue, not a red/blue mixture. Confirm test intent before changing renderer behavior.
+- Status: feImage cycle validation fix committed; pixel tests require assertion/fixture review. No Go tests executed. CI ignored.
