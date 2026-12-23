@@ -7839,3 +7839,9 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Updated only the meet sample rows; slice sampling is unchanged. No production code change and no new test file.
 - [x] Geometric diagnosis and test correction committed.
 - [ ] Focused and adjacent local Go tests pending; no pass claimed. CI ignored.
+
+
+## L2608 — DEV-457 rotated meet color boundary sample correction (2026-12-23)
+- A 4×2 source fitted with meet into a 4×4 positioning box paints local y=[2,4). After translate(8,0) rotate(90), the source's horizontal red/blue split maps to global y; [5,3] samples the blue half, so the former red expectation was incorrect.
+- Retained [5,2] as red and moved [5,3] into the blue sample set with [5,4]. Transparent rotated bounding-box-corner assertions remain.
+- No production code change; reused image_element_test.go. [x] Diagnosis and test correction committed. [ ] Local focused/adjacent Go test execution pending; no pass claimed. CI ignored.
