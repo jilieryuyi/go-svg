@@ -588,7 +588,7 @@ func TestGradientPaintUsesSharedCSSURLTokenizer(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4">
 				<defs><linearGradient id="g"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
-				<rect width="16" height="4" fill="` + tt.paint + `"/>
+				<rect width="16" height="4" fill='` + tt.paint + `'/>
 			</svg>`)
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 16, 4
