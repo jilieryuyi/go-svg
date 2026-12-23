@@ -2439,3 +2439,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 单项验收：`go test -run '^TestAdaptiveEllipseSegmentsRejectsOverflowedScale$' -count=1 -timeout=60s -v .`。
 - 完成度：根因/修复/计划记录 100%；用户单项运行验证待确认；整体 90%。
 - CI 完全忽略。
+
+## DEV-348 — Affine inverse 各向异性与近奇异矩阵测试数值修正
+
+- 在 `mask_test.go` 中修正两个无法满足原 round-trip 精度要求的输入。
+- highly anisotropic 用例保留 `1e150/1e-150` 轴向尺度，但移除 `(3,-2)` 平移；否则约 `7.5e-151` 的 Y 分量在正向变换时就被加法舍入吞掉，逆运算无法重建。
+- nearly singular 用例将 `d` 从 `1+1e-12` 调整为 `1+1e-8`，依然测试近奇异矩阵，但避免正向坐标舍入经极端条件数放大到超过断言阈值。
+- 本轮只调整测试输入，没有修改 `newAffineInverse` 的生产实现；没有在此环境执行 Go 测试，不声称通过。
+- 定向验收：`go test -run '^TestAffineInverseHandlesAnisotropicAndNearlySingularMatrices$' -count=1 -timeout=60s -v .`。
+- 测试修改提交：`a4a17534eb256a3a49918923b28f8718c12d7e88`。CI 完全忽略。
