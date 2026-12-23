@@ -16528,18 +16528,34 @@ func TestPatternHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 }
 
 
-// buildNestedContextualPatternUseDepthSVG creates an acyclic chain of mixed
-// coordinate-space Patterns inside an outer <use> instance. Each Pattern
-// builds a target-specific tile; the final Pattern enters a second, inner
-// <use> scope while the outer caller scope remains active in the shared budget.
-func buildNestedContextualPatternUseDepthSVG(patternCount int) []byte {
+// buildNestedContextualPatternUseDepthSVG creates an acyclic mixed
+// outer-use / contextual-Pattern / inner-use chain with the requested total
+// active reference depth. Keep the number of distinct Pattern definitions
+// below buildPatterns' independent maxPatterns resource cap; nested <use>
+// bridge scopes provide the remaining depth without weakening that cap.
+func buildNestedContextualPatternUseDepthSVG(referenceDepth int) []byte {
+	const patternCount = 63
+	bridgeUseCount := referenceDepth - patternCount - 2 // outer use + final inner use
+	if bridgeUseCount < 1 {
+		panic("contextual Pattern reference depth requires at least one bridge use")
+	}
 	var source strings.Builder
 	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><defs>`)
 	for i := 0; i < patternCount; i++ {
-		if i+1 < patternCount {
+		switch {
+		case i == 0:
+			fmt.Fprintf(&source, `<pattern id="context-depth-%d" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1"><use href="#context-depth-bridge-0"/></pattern>`, i)
+		case i+1 < patternCount:
 			fmt.Fprintf(&source, `<pattern id="context-depth-%d" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1"><rect width="1" height="1" fill="url(#context-depth-%d)"/></pattern>`, i, i+1)
-		} else {
+		default:
 			fmt.Fprintf(&source, `<pattern id="context-depth-%d" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1"><use href="#context-depth-leaf"/></pattern>`, i)
+		}
+	}
+	for i := 0; i < bridgeUseCount; i++ {
+		if i+1 < bridgeUseCount {
+			fmt.Fprintf(&source, `<g id="context-depth-bridge-%d"><use href="#context-depth-bridge-%d"/></g>`, i, i+1)
+		} else {
+			source.WriteString(`<g id="context-depth-bridge-` + strconv.Itoa(i) + `"><rect width="1" height="1" fill="url(#context-depth-1)"/></g>`)
 		}
 	}
 	source.WriteString(`<g id="context-depth-leaf"><rect width="1" height="1" fill="white"/></g><g id="context-depth-host"><rect width="1" height="1" fill="url(#context-depth-0)"/></g></defs><use href="#context-depth-host"/></svg>`)
@@ -16556,9 +16572,9 @@ func TestContextualPatternUseReferenceDepthBoundary(t *testing.T) {
 		wantDepth    int
 		wantOpaque   bool
 	}{
-		{name: "one below", patternCount: maxSVGReferenceDepth - 3, wantDepth: maxSVGReferenceDepth - 1, wantOpaque: true},
-		{name: "exact limit", patternCount: maxSVGReferenceDepth - 2, wantDepth: maxSVGReferenceDepth, wantOpaque: true},
-		{name: "one over", patternCount: maxSVGReferenceDepth - 1, wantDepth: maxSVGReferenceDepth + 1, wantOpaque: false},
+		{name: "one below", patternCount: maxSVGReferenceDepth - 1, wantDepth: maxSVGReferenceDepth - 1, wantOpaque: true},
+		{name: "exact limit", patternCount: maxSVGReferenceDepth, wantDepth: maxSVGReferenceDepth, wantOpaque: true},
+		{name: "one over", patternCount: maxSVGReferenceDepth + 1, wantDepth: maxSVGReferenceDepth + 1, wantOpaque: false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -16599,7 +16615,7 @@ func TestContextualPatternUseReferenceDepthBoundary(t *testing.T) {
 // scope counter and temporary tiles so the same parsed tree and budget can
 // render after the final inner reference is simplified.
 func TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry(t *testing.T) {
-	source := buildNestedContextualPatternUseDepthSVG(maxSVGReferenceDepth - 1)
+	source := buildNestedContextualPatternUseDepthSVG(maxSVGReferenceDepth + 1)
 	root, err := parseSVG(bytes.NewReader(source))
 	if err != nil {
 		t.Fatalf("parseSVG() contextual Pattern fixture: %v", err)
