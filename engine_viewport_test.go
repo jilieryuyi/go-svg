@@ -14625,7 +14625,7 @@ func TestSVGGeometryBoundsUseSelectedFontXHeight(t *testing.T) {
 
 // L1504: foreignObject clip geometry uses the selected font's x-height.
 func TestForeignObjectClipUsesSelectedFontXHeight(t *testing.T) {
-	node := &svgNode{name: "foreignObject", attrs: map[string]string{
+	node := &svgNode{name: "foreignObject", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 		"width": "64", "height": "64",
 	}}
 	points, err := foreignObjectViewportDeviceClip(
