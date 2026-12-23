@@ -571,3 +571,15 @@
 - [ ] 本地执行 `TestComputedMarkerPropertyCSSWideKeywords`。
 - [ ] 本地执行 `TestComputedMarkerShorthandCSSWideKeywordsApplyToAllLonghands` 及 Marker cascade/revert-layer 回归。
 - 状态：根因定位 100%；测试输入修正 100%；本地执行 0%；相关回归 0%；整体 50%。未运行测试，不标记通过。CI 按用户要求忽略。
+
+
+### DEV-397 使用完整父级 computed style 驱动 Marker shorthand 继承测试（2026-12-23）
+
+- 失败用例：`TestComputedMarkerShorthandCSSWideKeywordsApplyToAllLonghands`。longhand 的 inherit/unset/revert-layer 子用例均回退为 `none`。
+- 复核：子节点调用已经传入 inherited 参数，但测试自行逐项调用底层 `computedMarkerProperty(parent, key, "none", nil)` 拼装父级值。这绕过了渲染器实际使用的父级样式计算入口 `inheritedSVGStyleForNode` / `styleFor`，没有覆盖父级样式的统一计算流程。
+- 修正：测试现在通过 `inheritedSVGStyleForNode(parent)` 获取父级完整 computed style，并把 `markerStart`、`markerMid`、`markerEnd` 分别传给子节点的三个 longhand 计算。保留原有 CSS-wide 关键字及三个 longhand 断言，不改生产代码、不降低断言。
+- [x] 核对实际渲染样式的父级计算入口。
+- [x] 将 shorthand 继承测试切换为完整父级 computed style 输入。
+- [ ] 本地执行 `TestComputedMarkerShorthandCSSWideKeywordsApplyToAllLonghands`。
+- [ ] 回归 Marker longhand CSS-wide keyword、shorthand/longhand cascade、revert-layer 与继承链。
+- 状态：测试输入路径修正 100%；本地执行 0%；回归 0%；整体 40%。根因仍待本地执行验证；不把该改动描述为已验证修复。CI 按用户要求忽略。
