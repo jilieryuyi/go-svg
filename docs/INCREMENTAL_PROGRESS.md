@@ -6063,3 +6063,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Static resolver flow collects the local derived Gradient, inherits template stop nodes, recomputes stops in the Use style context, and returns local IDs for shadow-map replacement. No missing host-style argument or obvious absent local-ID collection was found in the visible call path.
 - Because both color mechanisms fail, do not make another speculative stop-color patch. Instrument the host computed color, derived stop RGBA, shadow-map replacement, and final paint lookup in the same existing test module.
 - A fresh `git clone` attempt failed because github.com DNS cannot be resolved. No Go tests ran; no production code changed. CI ignored.
+
+
+## L2546 — Add layered Use Gradient diagnostic test (2026-12-23)
+
+- Added `TestUseInstanceGradientTemplateStopsResolveInHostStyle` in the existing `use_test.go`, covering currentColor and custom-property stop resolution.
+- The diagnostic checks host computed color, external template fallback discovery, shadow-map membership of `instance-gradient`, and the computed first stop before rasterization. This separates resolver failures from final fill/paint lookup failures.
+- No production change. Go tests not run because no local repository checkout is available; the new test is committed but not yet compiled or executed.
