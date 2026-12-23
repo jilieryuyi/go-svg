@@ -2385,15 +2385,23 @@ func TestParsePathSmoothControlReflectionAvoidsIntermediateOverflow(t *testing.T
 
 // TestArcToPointsRejectsUnstableExtremeRadii prevents overflow in ellipse
 // center calculations from leaking NaN coordinates into path geometry.
-func TestArcToPointsRejectsUnstableExtremeRadii(t *testing.T) {
+func TestArcToPointsHandlesStableExtremeRadii(t *testing.T) {
 	const large = 1.7e308
-	_, err := arcToPoints(
-		pathPoint{x: -1, y: 0},
-		pathPoint{x: 1, y: 0},
-		large, large, 0, false, true, 0.25, 100,
-	)
-	if err == nil {
-		t.Fatal("arcToPoints unexpectedly accepted radii that overflow center arithmetic")
+	start, end := pathPoint{x: -1, y: 0}, pathPoint{x: 1, y: 0}
+	points, err := arcToPoints(start, end, large, large, 0, false, true, 0.25, 100)
+	if err != nil {
+		t.Fatalf("arcToPoints rejected finite extreme radii whose arc is within the requested tolerance: %v", err)
+	}
+	if len(points) == 0 {
+		t.Fatal("arcToPoints returned no samples for a non-degenerate arc")
+	}
+	for i, point := range points {
+		if !finitePathPoint(point) {
+			t.Fatalf("sample %d is non-finite: %#v", i, point)
+		}
+	}
+	if points[len(points)-1] != end {
+		t.Fatalf("last sample = %#v, want endpoint %#v", points[len(points)-1], end)
 	}
 }
 
