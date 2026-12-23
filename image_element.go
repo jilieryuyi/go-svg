@@ -663,6 +663,19 @@ func svgIntrinsicAspectRatio(root *svgNode) (float64, bool) {
 	return ratio, true
 }
 
+// parseImagePreserveAspectRatio handles the image-specific optional defer
+// prefix. The generic SVG viewport parser intentionally does not accept defer:
+// it is only meaningful on image elements. Embedded SVG documents in this
+// renderer do not expose a child-document PAR override, so defer falls back to
+// the image element's own alignment value.
+func parseImagePreserveAspectRatio(raw string) (align, mode string, err error) {
+	fields := strings.Fields(raw)
+	if len(fields) > 0 && fields[0] == "defer" {
+		fields = fields[1:]
+	}
+	return parsePreserveAspectRatio(strings.Join(fields, " "))
+}
+
 // validatePreserveAspectRatio checks image viewport metadata before decoding the
 // embedded payload, so malformed attributes cannot trigger expensive decoding.
 // SVG permits meetOrSlice with align=none; that optional value is ignored.
@@ -670,7 +683,7 @@ func validatePreserveAspectRatio(n *svgNode) error {
 	if n == nil { return nil }
 	preserve, hasPreserve := n.attrs["preserveAspectRatio"]
 	if !hasPreserve { return nil }
-	if _, _, err := parsePreserveAspectRatio(preserve); err != nil {
+	if _, _, err := parseImagePreserveAspectRatio(preserve); err != nil {
 		return fmt.Errorf("invalid image preserveAspectRatio: %w", err)
 	}
 	return nil
@@ -767,7 +780,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		preserve = strings.TrimSpace(n.attrs["preserveAspectRatio"])
 		if preserve == "" { return errors.New("empty preserveAspectRatio value") }
 	}
-	align, mode, err := parsePreserveAspectRatio(preserve)
+	align, mode, err := parseImagePreserveAspectRatio(preserve)
 	if err != nil { return err }
 	ax, ay, aw, ah := x, y, w, h
 	if align != "none" && hasIntrinsicRatio {
