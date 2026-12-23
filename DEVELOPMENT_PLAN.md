@@ -1381,3 +1381,16 @@
 - [ ] 回归 `TestDuplicateIDShadowedPatternDoesNotResolveThroughCSSURL`、`TestDuplicatePatternIDLastDefinitionWinsForDirectAndHrefReferences` 及 Pattern href 继承相关测试。
 - 状态：静态根因分析 100%；测试夹具修正已提交；本地 Go 测试执行 0%；相邻回归 0%；本项整体约 65%。未宣称测试通过。按用户要求忽略 CI 结果。
 - 下一步：执行目标及相邻 Pattern 测试；若仍出现旧定义继承，再检查所有 paint-server URL 与模板引用是否统一使用最终 ID 索引。
+
+
+### DEV-469 排查重复 ID 回归仍输出 lime 的版本差异（2026-12-24）
+
+- 用户再次提供的失败输出仍为 `x=5` 的纯绿色（lime）。
+- 当前远端 `main` 的 `pattern_test.go` 已将 `derived` 定义改为 `<pattern id="derived" href="#shared"/>`，不再包含 `fill="lime"` 的子节点；该文件中对应测试仍保留相同断言。
+- 因此，当前远端版本的测试源码不可能通过 `derived` 自身的 lime 子节点产生该精确输出。最可能的解释是失败日志来自尚未同步该提交的本地工作树，或执行的是另一份旧测试源码；这不是对运行环境的确定性断言。
+- 远端核验：测试文件 HEAD 为 `fcab63970066ca2c02ca87c1ac62d4d8bd80b659`，对应夹具不含 lime；计划文件 HEAD 在本次更新前为 `464f309741d256c39c17faf07b24bec489e93815`。
+- [x] 核对远端 main 的实际测试夹具。
+- [x] 核对测试失败消息与当前夹具中的颜色来源是否一致。
+- [ ] 用户同步最新 main 后重新执行目标测试并提供完整输出（若仍失败，必须基于同步后的源码继续追踪渲染路径）。
+- 状态：远端源码核验 100%；本地复现 0%；根因归属待同步后确认。不得将该项标记为测试通过。
+- 验收命令：`git switch main && git pull --ff-only && go test -run '^TestDuplicateIDWonByNonPatternDoesNotRemainPaintServer$' -count=1 -timeout=60s -v .`
