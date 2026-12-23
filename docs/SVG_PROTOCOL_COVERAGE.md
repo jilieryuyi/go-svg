@@ -17681,3 +17681,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Corrected the Nested Use + Context PatternTransform regression's expected second stripe: `patternTransform="translate(1 0) scale(2 1)"` transforms the Pattern tile period as well as its content; after nested Use scale(1.5), the 4-unit period is 12 units. The second stripe is therefore sampled at x=16/17, not x=10/11.
 - Expanded the target rectangle to keep the second period within its geometry and removed x=3, a pixel whose center lies exactly on the first stripe boundary, from the strict transparent set.
 - Test-oracle correction only. Focused execution is pending; no Paint Servers or Use protocol clause is marked accepted and no coverage percentage changes.
+
+
+## DEV-305 — Nested Use + Context PatternTransform focused regression passed（2026-12-23）
+
+- User-confirmed focused run: `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` — PASS.
+- This is regression evidence for the specific nested Use / PatternTransform interaction after DEV-304 and the corrected repeat-period sample positions. It is not sufficient to mark all SVG Pattern, Paint Servers, or Use clauses complete.
+- User had also previously confirmed focused PASS for `TestUseContextFillPatternObjectBBoxTileUserSpaceContent` and `TestNestedUseContextStrokePatternTracksRotatedInstance`.
+- No percentage or broad clause-completion claim is added. Continue with the remaining independent affine/effect regressions and clause-by-clause acceptance.
