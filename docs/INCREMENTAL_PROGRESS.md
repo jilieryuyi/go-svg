@@ -7629,3 +7629,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `2a8003d255cd9dbd54dbd7813a11acd2348d80a2` on `main`.
 - **Status:** source/semantic review and assertion correction complete; local Go target test and adjacent href/primitiveUnits regressions pending. No pass claimed. CI ignored.
 - **Next:** run the target test after syncing main; then run the related Filter inheritance and DisplacementMap subpixel-edge tests.
+
+
+## L2582 — Recheck repeated DisplacementMap failure against current main (2026-12-23)
+
+- User repeated the failure log for `TestDisplacementMapLocalPrimitiveUnitsOverrideBase`, still showing the obsolete assertion text `want transparent` at filter_test.go:48046.
+- Verified current remote `main` points to `d0e339f6d6dd473d428f7c30baef1de261f71404`. The same test now accepts fractional edge coverage with Alpha in [50,80], and its comment explains the quarter-pixel bilinear edge sample. No remaining occurrence of the obsolete failure message was found in the current test file.
+- Conclusion: the supplied run was performed against a local checkout that does not include the latest test correction (or against an unrefreshed test binary/worktree). Do not change production behavior to force this valid fractional edge sample to transparency; that would contradict the current userSpaceOnUse displacement and bilinear sampling semantics.
+- Action: no source change required in this recheck. User workspace must sync latest `main` before rerunning. CI ignored; no claim that the target test has executed successfully in this environment.
+- **Status:** remote source verification complete; local workspace synchronization and actual Go test execution pending.
