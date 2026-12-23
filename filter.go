@@ -1007,7 +1007,7 @@ func validateSVGFilterLightingStructure(primitive *svgNode) error {
 // a caller-owned device-space scratch surface, then applies the ordinary
 // device compositor. Keeping scratch ownership with the caller lets the
 // renderer account for this surface in its temporary-pixel budget.
-func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, primitiveRegion floatBounds, opacity float64, clip func(float64, float64) bool, opaqueOutput, replaceBackdrop bool) error {
+func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, primitiveRegion floatBounds, opacity float64, clip func(float64, float64) bool, opaqueOutput bool) error {
 	if dst == nil || raster == nil || deviceScratch == nil {
 		return fmt.Errorf("nil SVG filter raster compositor surface")
 	}
@@ -1035,38 +1035,8 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 			}
 		}
 	}
-	if replaceBackdrop && opacity >= 1 {
-		clearSVGFilterDeviceTile(dst, context, primitiveRegion, region, clip)
-	}
 	compositeSVGFilterDeviceSurface(dst, deviceScratch, region.Intersect(context.deviceBounds), opacity, clip)
 	return nil
-}
-
-// clearSVGFilterDeviceTile removes the captured backdrop from the destination
-// only where the completed filter result is defined. A filter that consumes
-// BackgroundImage or BackgroundAlpha already incorporates that snapshot into
-// its result; blending that result over the same destination would composite
-// the backdrop twice. Keep pixels outside the final primitive tile untouched.
-func clearSVGFilterDeviceTile(dst *image.RGBA, context svgFilterSurfaceContext, tile floatBounds, region image.Rectangle, clip func(float64, float64) bool) {
-	if dst == nil || !tile.finite() || !tile.usable() {
-		return
-	}
-	region = region.Intersect(dst.Bounds()).Intersect(context.deviceBounds)
-	for y := region.Min.Y; y < region.Max.Y; y++ {
-		for x := region.Min.X; x < region.Max.X; x++ {
-			px, py := float64(x)+0.5, float64(y)+0.5
-			if clip != nil && !clip(px, py) {
-				continue
-			}
-			rx, ry := context.rasterSpace.userToRaster.point(px, py)
-			if !finiteMatrixValue(rx) || !finiteMatrixValue(ry) ||
-				rx < tile.minX || rx >= tile.maxX || ry < tile.minY || ry >= tile.maxY {
-				continue
-			}
-			i := dst.PixOffset(x, y)
-			dst.Pix[i], dst.Pix[i+1], dst.Pix[i+2], dst.Pix[i+3] = 0, 0, 0, 0
-		}
-	}
 }
 
 func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rectangle, opacity float64, clip func(float64, float64) bool) {
@@ -2907,9 +2877,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return compositeErr
 		}
 	} else {
-		if usesBackgroundInput && opacity >= 1 {
-			clearSVGFilterDeviceTile(dst, invocation.context, invocation.currentTileFloatRegion, region, deviceClip)
-		}
 		compositeSVGFilterDeviceSurface(dst, invocation.current, region, opacity, deviceClip)
 	}
 	return nil
