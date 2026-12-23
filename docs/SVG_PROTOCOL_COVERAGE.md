@@ -17798,3 +17798,14 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - **Commit:** `65ef266fb35182ea331317896986d899dd5a4492`.
 - **Validation:** Focused Go test execution pending; this session cannot run the repository's Go test binary. CI ignored.
 - **Status:** Test expectation corrected; runtime verification pending. Existing nested-layer and important-order tests remain in place.
+
+
+## L2564 — Discard invalid CSS Geometry Properties d declarations before cascade (2026-12-23)
+
+- **Failure:** `TestCSSDDeclarationGrammarAndInvalidComputedValue` exposed two declaration-time fallback errors: malformed unquoted `path(...)` was still returned by the inline style lookup instead of allowing the XML `d` presentation attribute, and a later invalid inline declaration suppressed an earlier valid `d` declaration.
+- **Root cause:** `validCSSDDeclaration` was already used by the generic inline declaration map, but the dedicated `cssDeclarationValue` path did not apply it. Stylesheet rule collection also accepted invalid `d` values into the cascade.
+- **Fix:** Apply `validCSSDDeclaration` after stripping `!important` in both stylesheet rule collection and inline declaration scanning. Invalid CSS `d` declarations are now discarded before cascade, preserving the earlier valid declaration or presentation-attribute fallback. Valid `var()` values remain deferred to computed-value substitution.
+- **Production commit:** `a460fa4949d3ca754027b5ec0cb1990fd8b74d6c`.
+- **Regression coverage:** Reuses `TestCSSDDeclarationGrammarAndInvalidComputedValue` in `path_parser_test.go`; no new test file was added.
+- **Validation:** Focused Go execution pending; this session has no repository Go test runtime. CI ignored.
+- **Status:** Production fix committed; focused runtime verification pending.
