@@ -2706,3 +2706,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - 定向验证：`go test -run '^TestCSSNamespaceResolverPreservesEscapedPipeAndLocalNames$' -count=1 -timeout=60s -v .`。当前工具环境未执行 Go 测试，等待用户本地运行结果；不声称通过。
 - 完成度：根因定位 100%；生产修复 100%；回归修正 100%；本地执行验证 0%；整体 80%。SVG 协议覆盖率不变。
 - CI 按要求完全忽略。
+
+
+## 2026-12-23 — DEV-369 重复失败结果复核
+
+- 再次读取远程 main 的 engine.go 与 color_test.go，确认上一轮修复代码和测试修正均已存在。
+- 远程测试字面量已是单反斜杠 CSS 转义：.foo\\|bar 与 s|r\\65 ct。
+- 用户本轮失败输出仍显示 s{urn:svg}r\\65 ct，该输出符合旧实现（prefix 未被替换、local-name 未解码）及旧测试双反斜杠输入的特征；与当前远程源码不匹配。
+- 这不是继续修改 CSS 语义的依据：双反斜杠在 CSS 中表示转义反斜杠，不能按单反斜杠处理。
+- 本轮未新增生产代码，也未新增测试文件；避免为旧工作区输出引入错误兼容逻辑。
+- 请先同步：git pull origin main，检查 color_test.go 对应测试确认为 .foo\\|bar、s|r\\65 ct，再运行定向用例。
+- 本地 Go 测试未由当前环境执行；验证状态仍为待用户运行。DEV-369 整体 80%。
+- CI 结果继续按用户要求忽略。
