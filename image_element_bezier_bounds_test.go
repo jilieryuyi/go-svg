@@ -228,7 +228,9 @@ func TestDrawSVGImageObjectClipPreservesBoundsThroughNestedTransformsAndViewBox(
 	if !bytes.Equal(got.Pix, want.Pix) {
 		t.Fatal("objectBoundingBox clip differs from equivalent user-space clip under nested transforms and non-zero viewBox origin")
 	}
-	sibling := color.NRGBAModel.Convert(got.At(21, 4)).(color.NRGBA)
+	// The root viewBox has y-origin 1, so the sibling's device-space
+	// bounds are y=[2,4). Sample row 3 rather than the outside row 4.
+	sibling := color.NRGBAModel.Convert(got.At(21, 3)).(color.NRGBA)
 	if sibling.B < 150 || sibling.A < 200 {
 		t.Fatalf("nested clip state leaked into following sibling: %#v", sibling)
 	}
