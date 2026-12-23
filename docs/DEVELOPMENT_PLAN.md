@@ -3438,3 +3438,14 @@ CI is fully ignored and is not a validation gate.
 - **本轮未修改生产代码和测试断言。** 工作区仍无法解析 github.com，不能本地运行 Go；不以静态猜测提交风险性矩阵补丁。
 - **下一步：** 在可运行环境输出三个 Pattern 用例的 bounds、`contentUnits`、`tileUnits`、`contentInTile`、`pixelMapping`、`paintUserTransform`、`paintUserSampleTransform`；对 Affine 隔离测试记录每个 variant/effect 的 stage bounds。完成首个错误映射定位后再改生产逻辑。
 - **状态：** 三项失败仍开放；坐标链静态复核完成，运行时根因定位未完成。
+
+
+### DEV-285：分离 Pattern 采样周期与内容栅格坐标（2026-12-23）
+
+- **新增复核：** 重新逐行核对 `svgPattern.sampleWithBounds`：采样端先以 `inverse(m × localPatternTransform)` 将设备采样点还原到 Pattern 坐标，再对 `(lx - x, ly - y)` 按 tile 的 `width/height` 取模，最后乘 `scaleX/scaleY` 读取 tile 像素。
+- **重要约束：** `patternTransform` 参与 tile 的设备空间放置和采样逆变换，但 tile raster 内部仍使用 canonical tile 像素范围。不能将变换后的设备空间宽高直接当作 modulo 周期；也不能把 tile 内容的 objectBoundingBox 几何映射误用为嵌套 userSpace paint 的采样映射。
+- **失败路径区分：** Stroke 用例命中 userSpace tile + objectBoundingBox content 特例；Nested Fill 用例命中 userSpace content 的普通路径。当前仍缺实际矩阵/采样点数值，无法证明上述周期处理是否为两者共同根因。
+- **Affine：** 既有隔离测试已经提供 4 个 viewport 变体和 7 个 effect 组合；当前报告没有该测试的完整 stage bounds，仍不能确定首个失效层。
+- **本轮决策：** 不提交未经执行验证的生产矩阵修改，不改像素期望，不新增测试文件。当前会话无本地仓库 checkout，github.com DNS 不可达，不能运行定向 Go 测试。
+- **待办：** 分别执行 DEV-280 中三个窄范围命令；Pattern 两项需采集 `m/local/base/inverse/lx/ly/tx/ty/px/py`，Affine 需完整保留每个 variant/effect 的 bounds。以首个坐标偏差实施最小修复。
+- **状态：** 源码静态链路复核完成；三个回归未修复；Go 验证 0%；CI 忽略。
