@@ -2161,3 +2161,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commit:** `e064e220211628197694bcd7c4ecd371f6411f5e`.
 - **Status:** Awaiting focused test output. Do not mark fixed or passed.
 - **CI:** Ignored completely.
+
+## DEV-320 — Nested Mask Filter backdrop isolation
+- **Failure:** `TestNestedFeImageMaskFilterPreservesCallerBackgroundPair` observed caller alpha 253 versus baseline 255.
+- **Cause:** Mask content Filters reading BackgroundImage/BackgroundAlpha shared the active caller Background frame; nested accumulation could leak out of Mask evaluation.
+- **Fix:** Added a conditional private Background snapshot around Mask child rendering when a descendant Mask-content Filter reads either backdrop input. The Mask result is consumed as mask alpha; the private snapshot is discarded instead of published to the caller.
+- **Source commit:** `d9c7c1096333262f0d4292711b29ee2d7f640749`.
+- **Status:** Focused test pending user confirmation.
+- **CI:** Ignored completely.
