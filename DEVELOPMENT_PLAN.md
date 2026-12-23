@@ -2360,3 +2360,12 @@
 - 修复：将上述声明改为带 `px` 的合法长度，并同步更新对应预期值。保留 rollback 场景不变；未修改引擎实现。
 - 提交：`engine_viewport_test.go`，`6248d6dfe8f3ea5ff2887bc9d864248327681e60`，直接提交 `main`。
 - 验证：当前环境未实际执行 Go 测试；需在本地运行目标测试及 presentation attribute / geometry cascade 回归。CI 结果忽略。
+
+
+### 2026-12-24：修正自定义属性回退测试中的非法 XML 属性名
+
+- 失败用例：`TestGeometryPresentationAttributeDoesNotDefineCustomProperty` 在解析阶段失败，XML 报错指出 `--geometry-x` 不是合法 XML 名称。
+- 根因：XML 属性名称必须符合 XML Name 语法，不能以连字符开头；CSS 自定义属性名以双连字符开头，两者不能直接使用同一个名称作为 XML 属性名。
+- 修复：将伪装成 CSS 自定义属性的 XML 属性改为合法的普通属性名 `data-geometry-x`，仍验证普通 XML 属性不会成为 CSS custom property 来源；同时将 `var()` fallback 改为合法的 CSS 长度 `29px`，预期值同步更新。
+- 提交：`engine_viewport_test.go`，`2ed131d2baabda50da9df74726a36ffa85dfd809`，直接提交 `main`。
+- 验证：当前环境未实际执行 Go 测试；需运行目标测试及 custom property / geometry var 回归。CI 结果忽略。
