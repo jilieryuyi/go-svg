@@ -3941,3 +3941,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - [ ] If focused tests pass, run the requested full suite and inspect remaining failures before changing renderer behavior.
 - **Validation limitation:** local checkout/test execution was attempted, but the environment could not resolve `github.com`; no Go test result is available. CI results remain ignored as requested.
 - **Status:** test-fixture coordinate mismatch corrected in source; runtime outcome unverified. SVG protocol coverage progress is not increased until tests execute successfully.
+
+
+## L2555 — Isolate the first divergent stage in nested Use effect composition (2026-12-23)
+
+- **Status correction:** L2554's fixture-coordinate adjustment did not resolve the reported `direct_with_matching_inner_viewport/filter-clip`, `mask-clip`, and `all` failures. The user's latest output still reports direct bounds `(3,4)-(9,9)` versus Use bounds `(16,8)-(22,13)`; therefore L2554 is not accepted as a fix and must not be counted as completed renderer work.
+- **Current evidence:** the failures include ClipPath combined with Filter and/or Mask. The render pipeline applies the outer ClipPath wrapper, renders a clone of the target without its own clip-path (thereby retaining Filter/Mask), rasterizes the clip geometry, then intersects the two surfaces. A final-pixel assertion alone cannot distinguish divergence in the target effect layer from divergence in the clip mask or final intersection.
+- [x] Preserve the failing parity assertion and add test-only stage diagnostics in the existing `use_test.go` test. On mismatch, it re-renders the same fixture with (a) ClipPath removed, (b) Filter removed, (c) Mask removed, and (d) Filter+Mask removed (ClipPath-only), and logs Direct/Use alpha bounds for each stage.
+- [ ] Run the focused test and use the first stage whose Direct/Use bounds diverge to identify the faulty coordinate composition.
+- [ ] Add a minimal regression case for that first divergent stage and implement the production fix in the corresponding render path.
+- [ ] Run the full Go test suite; ignore CI results per project instruction.
+- **Validation:** source inspection only. No Go test execution result is available in this environment; do not mark the issue fixed until the focused test demonstrates parity.
