@@ -2598,3 +2598,12 @@ Third repeat of the `int64` to `int` `image.Rect` compile diagnostic. Verified c
 ## 2026-12-22 — DEV-165
 
 Root cause traced to `engine.go`: `maxTemporarySurfacePixels` was explicitly typed `int64`. Changed it to an untyped integer constant (`16 << 20`), preserving existing arithmetic semantics while allowing implicit contextual conversion to `image.Rect`'s `int` parameters. Code commit: `d2e38ea8c21ce93db2d6c5aab24a146c61c72941`. Tests not run in this environment.
+
+
+## 2026-12-23 — DEV-384 Closed-path Marker endpoint orientation
+
+- 复核当前 main HEAD 990be0b8096255b7f2e23989d2e61179d22b5eac，确认闭合路径 Marker 方向实现提交 857e92a221ab9046cd14c2b699259661d88ef674 已包含。
+- markerOrientation 对闭合路径端点分别使用首段出射切线与闭合段入射切线；中间 Marker 使用入/出射方向角平分；auto-start-reverse 仅反转 start Marker。
+- 测试继续集中在 path_parser_test.go / marker_test.go，已有闭合 seam、零长度段、弧线端点切线相关覆盖，无新增测试文件。
+- 当前只完成远程源码与测试源码复核；没有执行 Go 测试，也没有独立渲染器比对。整体进度 60%，协议覆盖率不增加。
+- 下一步执行定向 Marker/path 测试组，并做独立渲染器角度/像素对照。CI 完全忽略。
