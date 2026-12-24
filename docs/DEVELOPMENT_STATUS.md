@@ -4375,3 +4375,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commits: implementation `464a47e09e9e90049948892b2ac334feae01f8ea`; test `649cc4900e407f342b043a12df281d0ada690bc1`; cleanup `cbd59b1f1e1ead93117ce02f039cef61d8990cca`; closepath test extension `475db96a74b3423940eed1ddeff1fabc64885717`.
 - Status: source and regression code committed. Go execution is not available through the GitHub connector; no test pass is claimed. CI ignored.
 - Acceptance: `go test -run '^TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates$' -count=1 -timeout=60s -v .`, followed by the Path parser and Marker regression groups.
+
+
+## DEV-722 — CSS Form Feed whitespace in selector tokenization (2026-12-24)
+
+- **Gap**: CSS Syntax whitespace consists of SPACE, TAB, LF, CR, and FORM FEED. `cssTrimWhitespace` already recognized all five, but `cssWhitespaceFields` omitted FORM FEED.
+- **Impact**: class-token matching, `[attr~=value]` matching, attribute-selector flags, and `:nth-child(... of ...)` clause splitting could treat a form feed as part of a token instead of a separator.
+- **Fix**: `cssWhitespaceFields` now splits on `\f` as well. XML 1.0 whitespace handling (`isSVGWhitespace`) remains unchanged because form feed is not an XML whitespace character.
+- **Tests**: extended existing `TestCSSNthOfClauseWhitespace` and `TestCSSAttributeSelectorFlagParsing`; added `TestCSSWhitespaceFieldsIncludeFormFeed` in `color_test.go`, including class-token and `~=` matching. No new test file.
+- **Commits**: implementation `56ccf2bda0f4ceb244aef5faf23c8842be76d384`; tests `75d9dd77f2ae7e05053202b68cd9a8bedcf965ce`.
+- **Status**: source and regression tests committed; Go tests not executed in the GitHub connector environment. No pass claimed. CI ignored.
+- **Acceptance**: `go test -run '^(TestCSSNthOfClauseWhitespace|TestCSSWhitespaceFieldsIncludeFormFeed|TestCSSAttributeSelectorFlagParsing)$' -count=1 -timeout=60s -v .`, followed by the CSS selector regression group.
