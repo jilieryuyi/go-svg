@@ -5887,3 +5887,13 @@ CI is fully ignored and is not a validation gate.
 - **Source review**: the renderer applies the `<use>` host transform in `renderNodeContent`, applies use x/y placement in the `<use>` branch, and separately constructs the host clip transform in `renderNode`. The bounds helper's `skipUseHostTransform` option excludes the host transform while retaining use placement. This confirms the intended stages exist, but static inspection alone cannot establish the actual runtime matrices or why the overlap is empty.
 - **No speculative production edit**: preserve the current renderer until the tested revision and runtime bounds/matrices are available.
 - **Blocking diagnostic**: local `git rev-parse HEAD` is still needed to establish whether the reported run includes DEV-781. On a matching revision, add temporary focused diagnostics for the bounds returned by `nodeGeometryBoundsWithViewport`, `targetTransform`, `bbox`, `clipBase`, and the final use instance matrix; remove the diagnostics after the demonstrated mismatch is fixed.
+
+
+### DEV-783 — preserveAspectRatio attribute/CSS separation
+
+- **Status**: implementation committed; focused test verification pending.
+- **Failure**: `TestPreserveAspectRatioIsAnAttributeNotACSSProperty` showed that inline CSS declarations were incorrectly read as the effective preserveAspectRatio value.
+- **Root cause**: `computedPreserveAspectRatio` used `styleProperty` and CSS variable resolution. However, `preserveAspectRatio` is an SVG content attribute, not a CSS property.
+- **Fix**: read only the exact `preserveAspectRatio` XML attribute. Ignore style declarations; missing, blank, or invalid attributes use `xMidYMid meet`.
+- **Code commit**: `1987e4624c4af9f5f54a891e1baa06654ba10429`.
+- **Verification**: not run in this environment. Run `go test -run '^TestPreserveAspectRatioIsAnAttributeNotACSSProperty$' -count=1 -timeout=60s -v .`.
