@@ -2944,3 +2944,13 @@
 - 提交：`1022ba479fbf5923f2d2be9efbab42e6c86c093d`（main）。
 - 状态：夹具调整已提交；Go 定向测试未在当前环境执行，不能宣称通过。若扩宽后图像不再等价，下一步再据实际像素差异定位生产代码中的周期归一化问题。CI 忽略。
 - 验收：`go test -run '^(TestMarkerContextFillPatternPreservesNegativeFractionalPeriodicity|TestMarkerContextStrokePatternPreservesNegativeFractionalPeriodicity)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：DEV-586 — Marker Pattern skewX 变换顺序测试修正
+
+- 失败用例：`TestMarkerContextFillPatternShearTranslationOrderIsObservable`。
+- 根因：测试使用 `skewX(25)` 与 `translate(1 0)` 比较顺序。仿射矩阵中，skewX 的剪切量作用于 Y 坐标，而 X 轴平移与该剪切矩阵可交换；两种顺序在数学上本来就等价，不能用来验证非交换变换顺序。
+- 修改：将平移改为 `translate(0 1)`，使 Y 轴平移与 skewX 非交换；同时修正 context-fill 与 context-stroke 两组用例，并在测试旁解释原因。生产代码无需因该测试失败而改动。
+- 提交：`4c89888a4dfc2e22ccc9b29688722b383d06fa7c`（main）。
+- 状态：测试夹具修正已提交；Go 测试尚未在当前环境执行，不宣称通过。CI 忽略。
+- 验收：`go test -run '^(TestMarkerContextFillPatternShearTranslationOrderIsObservable|TestMarkerContextStrokePatternShearTranslationOrderIsObservable)$' -count=1 -timeout=60s -v .`。
