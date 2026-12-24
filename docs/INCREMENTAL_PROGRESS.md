@@ -8173,3 +8173,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态：**修复已提交 main；当前环境未执行 Go 测试。此改动修复了确认存在的 bounds fallback 缺陷，但该具体用例是否由退化 context bounds 触发仍待本地验证，不宣称通过。CI 忽略。
 - **下一步：**执行该测试及 context-fill 对照。如果 context-stroke 仍无不透明红色，下一步在 `renderMarkers` 捕获 host `objectBounds` 和 `contextualSVGPaint.colorAt` 入口分别检查 bounds 的有效性、数值范围与 transform；不再仅凭默认单位相同就判定问题已解决。
 - **验收命令：**`go test -run '^(TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestObjectBoundingBoxPatternMarkerContextStrokeKeepsHostInstanceBounds|TestMarkerContextStrokePatternAllUnitCombinationsArePeriodic)$' -count=1 -timeout=60s -v .`
+
+## DEV-598 — Marker context-stroke overflow-visible Pattern 诊断（2026-12-24）
+
+- 用户反馈 `TestMarkerContextStrokePatternOverflowVisibleExposesChildOutsideViewBox`：`overflow="visible"` 时 Marker 子元素在 viewBox 外的 `(2,3)` 样本仍为透明；对应 `overflow="hidden"` 控制样本按测试预期应透明。
+- 复核共用 fixture：Marker 的子矩形超出 `viewBox="0 0 4 4"`，端点放置于 `(3,3)`，所以矩形在 host/device 空间覆盖 `(2,3)`；Pattern 为 `userSpaceOnUse` tile + `userSpaceOnUse` content，周期为 2，红色带宽为 1。样本像素中心 `(2.5,3.5)` 应落入红色带。
+- 同 fixture 的 context-fill overflow-visible 对照测试专门检查同一外部像素；context-stroke 用例差异因此集中在 context-stroke paint server 的采样/坐标转接，而不是 Marker 通用 overflow 合成逻辑。`renderMarkers` 对 `overflow=visible` 已走 `compositeOpacity`，没有调用 viewport clip compositor。
+- 复核了 `contextualSVGPaint.colorAt`、`sampleWithContext`、`contextualTile`、Marker contextStroke bounds/transform 捕获及 `fillShape` 的 device-sample 坐标路径。当前静态代码审查尚不足以确认唯一根因；特别是不能把 host 零高度 path bounds、marker 子矩形 bounds、device sample coordinate 三者混为同一个坐标框。
+- **本轮未修改生产代码，也未修改测试断言。** 避免通过扩大采样、关闭 Pattern clipping 或改变 overflow 合成来掩盖 context-stroke 坐标错误。
+- **状态：**待补充最小运行时证据；Go 测试未在当前环境执行。CI 忽略。
+- **下一步：**先同时运行 `TestMarkerContextFillPatternOverflowVisibleExposesChildOutsideViewBox` 与 `TestMarkerContextStrokePatternOverflowVisibleExposesChildOutsideViewBox`，确认差异确实仅限 context-stroke；再运行 `TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults` 和 `TestMarkerContextStrokePaintsMarkerGeometry`，以区分 paint server 引用/采样问题与 marker 子元素覆盖/合成问题。若仅该用例失败，增加临时诊断输出（Marker 外部样本的实际 Pattern local 坐标、`contextStrokeBounds`、`contextStrokeUserTransform`、`sampleFrame`），据此提交最小生产修复后移除诊断输出。
+- **验收命令：**`go test -run '^(TestMarkerContextFillPatternOverflowVisibleExposesChildOutsideViewBox|TestMarkerContextStrokePatternOverflowVisibleExposesChildOutsideViewBox|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePaintsMarkerGeometry)$' -count=1 -timeout=60s -v .`
