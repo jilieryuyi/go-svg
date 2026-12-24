@@ -73,3 +73,10 @@
 - Quantized gamut-mapped wide-color gradient stops to the same 8-bit sRGB output precision used by ordinary paint parsing, before opacity and interpolation.
 - Focused regressions: `TestSVG11GeometryAttributesDoNotUseSVG2CSSGeometryProperties` and `TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation`.
 - No local Go execution available; no PASS claimed. CI ignored.
+
+
+## 2026-12-25 — DEV-790 canonical wide-gamut gradient-stop mapping
+
+- Replaced independent float gamut rounding for non-sRGB CSS `color()` gradient stops with the canonical ordinary-paint sRGB mapping, so equivalent wide-gamut and mapped sRGB stops share identical 8-bit channels before stop opacity and interpolation.
+- Local Go tests unavailable; no PASS claimed. CI ignored.
+- SVG 1.1 direct-helper failure still conflicts with the committed version guard; verify local HEAD synchronization before further code changes.
