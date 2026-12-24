@@ -1,3 +1,15 @@
+## DEV-842 — Resolve negative computed CSS math radii to auto
+
+- **状态**：生产代码修复已提交；本地定向验证待执行。
+- **失败用例**：`TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS/negative_CSS_math_rx_computes_to_auto`。
+- **根因**：`svgCornerRadii` 将 CSS 数学表达式的两类情况混为一谈：无法计算的表达式，以及成功计算但结果为负数的表达式。前者应使用初始零值；后者应按 SVG 圆角半径的负值计算规则成为 `auto`，并复制另一轴的已解析半径。旧逻辑把两者都标记为显式零半径，导致 `rx:calc(-4px)` 无法复制 `ry=4px`。
+- **修复**：仅当数学表达式无法计算时返回显式零值；当表达式有效且结果小于零时返回 auto/未指定状态，继续走已有的另一轴复制和逐轴 clamp 流程。普通非负值、无效表达式、CSS 变量回退和 SVG 1.1 行为不变。
+- **测试组织**：复用 `svg2image_test.go` 既有 `TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS` 子测试，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS$' -v -parallel=1 -timeout=1m .`。
+- **合并回归**：`go test -count=1 -run '^(TestRectangleCornerRadiusComputedCSSValues|TestRectangleCornerRadiusAutoInvalidAndDegenerateCases|TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：已提交并回读生产代码；GitHub 文件接口不执行 Go 测试。本地定向验证待执行；按要求忽略 CI。
+- **进度**：根因定位 100%；生产代码修复 100%；现有回归用例复用 100%；本地验证 0%；整体 75%。
+
 ## DEV-841 — Correct root viewport constraint regression fixture
 
 - **状态**：测试夹具修正已提交；本地 Go 验证待执行。
