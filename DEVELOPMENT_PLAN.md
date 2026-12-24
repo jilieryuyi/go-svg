@@ -28162,3 +28162,12 @@
 - **修正**：将比例明确写为 `96.0 / 72.0`，保证转换因子为 (4/3)。其他绝对单位转换逻辑不变；现有测试已同时覆盖 `72pt` 与 `6pc`。
 - **测试组织**：复用现有 `length_units_test.go`，不新增测试文件。
 - **验证**：GitHub 编辑接口不能执行 Go 测试，尚未标记通过。执行 `go test -run 'TestNumberAbsoluteCSSLengthUnits|TestNumberRejectsUnsupportedLengthUnits|TestRenderPhysicalViewportUnits' -count=1 -timeout=60s -v .`。
+
+
+### DEV-697 — 校正嵌套 Symbol slice 的 objectBoundingBox 外部采样点（2026-12-24）
+
+- **失败用例**：`TestObjectBoundingBoxClipPathMapsUseInstanceBounds/nested_symbol_nonzero_viewBox_origin_slice_aligned_minimum` 与 `...slice_aligned_maximum` 在像素 `(21,12)` 得到不透明黑色，而测试原先期望透明。
+- **几何核算**：Symbol 的 viewBox 为 `5 7 10 10`，use viewport 为 `20×10`，slice 的统一缩放为 2，内容几何在 viewport 裁剪前宽 20；经内外两层 use 放置后，objectBoundingBox 的水平范围为 `[14,34]`，半宽 clipPath 覆盖 `[14,24]`。像素 `(21,12)` 位于该 clip 区域内，因此不适合作为外部采样点；改用 `(25,12)` 验证 clip 外透明。
+- **修改**：只调整现有 `engine_viewport_test.go` 中两个 slice 子用例的 outside 采样点；不改生产代码，不新增测试文件。
+- **尚未解决**：同一测试中 referenced SVG viewport 的 meet min/max 两个子用例仍报告 objectBoundingBox 对齐结果不符。需要继续隔离 referenced SVG 实例 bounds 与 clip matrix 的坐标帧；本条不将其标记完成。
+- **验证**：远端 GitHub 编辑环境不能执行 Go 测试，尚未标记通过。待执行 `go test -run '^TestObjectBoundingBoxClipPathMapsUseInstanceBounds$' -count=1 -timeout=60s -v .`，再回归 use / Symbol / nested SVG 的 objectBoundingBox clip 测试。CI 按项目约定忽略。
