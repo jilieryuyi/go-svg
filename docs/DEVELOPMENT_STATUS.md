@@ -3959,3 +3959,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] Focused: `go test -run '^TestMarkerOverflowVisibleVersusHidden$' -count=1 -timeout=60s -v .`
 - [ ] Regression: `go test -run '^(TestMarkerOverflowVisibleVersusHidden|TestMarkerOverflowVisibleBypassesViewportClipping|TestMarkerSlicePreservesViewportClipping|TestMarkerOverflowUsesCSSCascadeAndWideKeywords|TestMarkerOverflowRevertLayerNestedAndUnlayered)$' -count=1 -timeout=60s -v .`
 - Runtime tests not run in this environment. CI ignored.
+
+
+## DEV-611 — UserSpaceOnUse Mask on marker-only host elements
+
+- Mask rendering previously rejected a target with a zero-area geometric bbox before examining `maskUnits`. This incorrectly suppresses Marker paint on hosts such as a zero-stroke line whose Marker instances still produce visible paint.
+- Bbox preflight is now conditional: required for default/objectBoundingBox Mask units, skipped for userSpaceOnUse. The user-space region and content matrices remain authoritative.
+- Commit: `517a651f3832bcfe1b7f0dfc6a6d29e905e854aa` (`main`).
+- [ ] Focused: `go test -run '^TestMarkerPaintIsClippedAndMaskedWithHostElement$' -count=1 -timeout=60s -v .`
+- [ ] Regression: `go test -run '^(TestMarkerPaintIsClippedAndMaskedWithHostElement|TestMarkerOverflowVisibleVersusHidden|TestMarkerOverflowVisibleBypassesViewportClipping|TestMarkerOverflowUsesCSSCascadeAndWideKeywords)$' -count=1 -timeout=60s -v .`
+- Runtime tests not run in this environment. CI ignored.
