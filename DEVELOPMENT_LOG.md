@@ -87,3 +87,11 @@
 - Removed unconditional 8-bit quantization from the shared wide-gamut float parser. Gradient stops retain fractional channels and alpha where their byte-rounded values already agree with ordinary paint parsing; only channel-level conversion disagreements are reconciled to canonical sRGB paint bytes.
 - This preserves the existing fractional Display-P3 stop contract while targeting the renderer mismatch for colors whose two mapping paths quantize differently.
 - Local Go tests unavailable; no PASS claimed. CI ignored.
+
+
+## 2026-12-25 — DEV-792 regression test harness and compressed fixture correction
+
+- Updated the custom-property test helpers to receive the active subtest `*testing.T`, preventing a parent-level `FailNow` from obscuring the actual failing operation.
+- Aligned compressed-stream test output dimensions with the 20×10 intrinsic fixture so its pixel sample is inside the SVG viewport rather than the 256×256 letterbox.
+- No renderer code changed: `decodeSVGInput` already expands gzip/zlib streams with a bounded reader before parsing.
+- Local Go tests unavailable; no PASS claimed. CI ignored.
