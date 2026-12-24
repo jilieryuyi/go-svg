@@ -436,11 +436,16 @@ func TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride(t *testing.T)
 		}
 		return img
 	}
+	currentPathLengthScale := 0.0
 	assertSame := func(t *testing.T, name string, got, want *image.RGBA) {
 		t.Helper()
 		for i := range got.Pix {
 			if got.Pix[i] != want.Pix[i] {
-				t.Fatalf("%s: pixel buffer differs at byte %d (got %d, want %d)", name, i, got.Pix[i], want.Pix[i])
+				pixel := i / 4
+				x := got.Bounds().Min.X + pixel%got.Bounds().Dx()
+				y := got.Bounds().Min.Y + pixel/got.Bounds().Dx()
+				gotRGBA, wantRGBA := got.RGBAAt(x, y), want.RGBAAt(x, y)
+				t.Fatalf("%s: pixel buffer differs at byte %d (pixel %d,%d channel %d; got %d want %d; got RGBA=%#v want RGBA=%#v; deepest viewport diagonal=%g percentage offset=%g pathLength scale=%g)", name, i, x, y, i%4, got.Pix[i], want.Pix[i], gotRGBA, wantRGBA, deepestDiagonal, percentageOffset, currentPathLengthScale)
 			}
 		}
 	}
@@ -454,6 +459,7 @@ func TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride(t *testing.T)
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			scale := svgPathLengthScale("4", []pathSubpath{{points: tc.path, closed: true}})
+			currentPathLengthScale = scale
 			if !finiteMatrixValue(scale) || scale <= 0 {
 				t.Fatalf("pathLength dash scale = %v, want finite positive", scale)
 			}
