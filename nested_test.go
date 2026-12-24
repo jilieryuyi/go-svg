@@ -1834,9 +1834,9 @@ func TestNestedUseContextStrokeObjectBoundingBoxPatternUsesOuterInstanceBounds(t
 				<rect x="0" y="0" width="0.25" height="1" fill="red"/>
 			</pattern>
 			<g id="nested-context-stroke-bbox-leaf">
-				<rect x="0" y="1" width="2" height="2" fill="none"
+				<rect x="0" y="1.5" width="2" height="2" fill="none"
 					stroke="context-stroke" stroke-width="1"/>
-				<rect x="6" y="1" width="2" height="2" fill="none"
+				<rect x="6" y="1.5" width="2" height="2" fill="none"
 					stroke="context-stroke" stroke-width="1"/>
 			</g>
 			<g id="nested-context-stroke-bbox-wrapper">
@@ -1851,8 +1851,8 @@ func TestNestedUseContextStrokeObjectBoundingBoxPatternUsesOuterInstanceBounds(t
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	left := color.NRGBAModel.Convert(img.At(1, 0)).(color.NRGBA)
-	right := color.NRGBAModel.Convert(img.At(7, 0)).(color.NRGBA)
+	left := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(7, 1)).(color.NRGBA)
 	if left.R < 200 || left.G > 30 || left.B > 30 || left.A < 200 {
 		t.Fatalf("nested context-stroke objectBoundingBox left pixel = %#v, want red-dominant stroke", left)
 	}
