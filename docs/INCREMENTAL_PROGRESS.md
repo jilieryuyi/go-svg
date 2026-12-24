@@ -1,3 +1,9 @@
+## DEV-731 — Remaining bilinear sampler callers use absolute coordinates (2026-12-24)
+
+- Full direct-call scan found and corrected two missed test callers: four-pixel interpolation now samples (-2.5,11.5) for bounds (-3,11)-(-1,13); RGBA64 precision now samples (-7,11) for bounds (-7,11)-(-5,13).
+- Commit: 1c73643ce870ea035172f0c097ecff0c010041cb.
+- Verification: static audit only; no Go execution or pass claimed. CI ignored.
+
 ## DEV-730 follow-up — Confirm negative-origin sampling against synchronized main (2026-12-24)
 
 - User's repeated seed output retains the old local-coordinate failure signature. In particular, for Bounds.Min=(-13,-12), the observed first sample matches clamping the incorrectly supplied absolute (0,0) coordinate to the final source pixel after subtracting Bounds.Min. The current main source already passes (-13,-12) for that pixel.
