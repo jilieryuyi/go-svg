@@ -1,3 +1,11 @@
+## 2026-12-25 — DEV-867 transformed rounded-rectangle pathLength audit
+
+- Reconciled the latest main source after DEV-861 through DEV-866. The transformed dash regression remains the active evidence gap; recent commits corrected oracle transform parsing and subtest helper scope but do not establish runtime success.
+- Reviewed the renderer path: rounded-rectangle local tessellation uses the composed matrix's maximum scale; the same matrix is passed to pathLength calibration and stroke rendering. Both the calibration path and non-scaling stroke renderer map points into host space before dash splitting.
+- The test now reports the composed matrix, local/host perimeter, first differing pixel, and both RGBA values. The reported failure name alone is insufficient to choose between transform-chain mismatch, path-point/closure mismatch, or dash phase/period error.
+- No speculative production edit or weaker pixel assertion was made. Continue from the first-difference diagnostic, keep regressions in existing `rounded_rect_test.go`, and ignore CI entirely.
+- Validation: static source review only; Go tests not executable in this remote GitHub editing session. No PASS claim.
+
 # Development Log
 
 ## 2026-12-25 — DEV-862 align pathLength percentage dash oracle tessellation
@@ -287,12 +295,3 @@ Fixed the compile error in `TestRoundedRectInheritedMixedCalcDashArrayAcrossNest
 ## 2026-12-25 — DEV-866 nested percentage dash subtest isolation
 
 A static review after DEV-865 found two more nested-viewBox percentage dash tests whose local render/assert closures captured the parent test's `*testing.T` while being called from child subtests. Updated both helpers to accept the active child T and passed it to every render and assertion call. No renderer code, pixel expectations, or tolerances changed. Commits: `0dde55555554db2d1235f7177acb9be7605aaafa`, `40da3617b40c731f31a07334bba84f6ce380b7e1`. Re-fetched the committed file and statically checked helper signatures/call sites; Go tests were not run.
-
-
-## 2026-12-25 — DEV-867 transformed rounded-rectangle pathLength audit
-
-- Reconciled the latest main source after DEV-861 through DEV-866. The transformed dash regression remains the active evidence gap; recent commits corrected oracle transform parsing and subtest helper scope but do not establish runtime success.
-- Reviewed the renderer path: rounded-rectangle local tessellation uses the composed matrix's maximum scale; the same matrix is passed to pathLength calibration and stroke rendering. Both the calibration path and non-scaling stroke renderer map points into host space before dash splitting.
-- The test now reports the composed matrix, local/host perimeter, first differing pixel, and both RGBA values. The reported failure name alone is insufficient to choose between transform-chain mismatch, path-point/closure mismatch, or dash phase/period error.
-- No speculative production edit or weaker pixel assertion was made. Continue from the first-difference diagnostic, keep regressions in existing `rounded_rect_test.go`, and ignore CI entirely.
-- Validation: static source review only; Go tests not executable in this remote GitHub editing session. No PASS claim.
