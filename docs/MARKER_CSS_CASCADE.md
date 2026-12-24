@@ -412,3 +412,8 @@ Marker computed values use the shared CSS custom-property resolver. The resolver
 ## Increment L1829 — Marker URL and fragment decoding boundaries
 
 Marker URL references use the shared `parseCSSURLFunction` and `parseGradientReference` path. The parser decodes CSS escapes while tokenizing the URL, then percent-decodes local fragment identifiers as UTF-8 while preserving literal plus signs. Marker-specific regressions now cover quoted and whitespace-surrounded URL forms, CSS hex escapes, encoded Unicode and slash characters, malformed percent escapes, invalid UTF-8, empty and external references, trailing tokens, and unterminated quotes. A render-level test exercises lookup of a percent-encoded Unicode Marker ID. No duplicate URL parser was added.
+
+
+## Increment: nested cascade layer order correction
+
+The nested-layer order audit exposed a shared cascade defect: the layer registry was flattened parent-first, making nested sublayers outrank direct parent declarations for normal importance. The layer tree is now flattened with an iterative post-order traversal. This places each parent after its descendants in normal layer order; the existing important-rank inversion consequently places nested important declarations before direct parent important declarations. Sibling order and reopened named-layer identity remain unchanged. The fix is committed as `192f28e370ca1ac619743dcc1129b1284c35ea16`. Runtime tests have not been executed; focused and adjacent regressions remain pending.
