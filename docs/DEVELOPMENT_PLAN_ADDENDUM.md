@@ -4,6 +4,16 @@ This file records incremental plan entries that are appended without rewriting t
 
 ## Current priority snapshot
 
+## DEV-781 — Honor explicit CSS inherit for non-inherited clip-path (2026-12-25)
+
+- Explicit `clip-path: inherit` was incorrectly grouped with `initial` and `unset` in `styleProperty`, returning none without consulting the parent.
+- Narrowed that early-return condition to `initial` and `unset`. The general CSS-wide inherit resolver now walks the parent chain; default clip-path inheritance remains disabled.
+- Existing direct-parent and nested-SVG inheritance tests retained; no new test file.
+- Commit: `e8945455c0a700340bf7472aa8fadac3a244351a`.
+- **Status:** production fix committed; focused local test execution pending; no pass claimed. CI ignored.
+- **Next:** run direct-parent, nested-SVG explicit-inherit, unset, and CSS cascade regressions.
+
+
 ## DEV-780 — Exercise ClipPath scope rollback on a real descendant failure (2026-12-25)
 
 - The prior fixture contained only a valid SVG `g` with a valid `rect`. Since groups are accepted ClipPath geometry and the child is supported, nil was the correct renderer result; the fixture did not induce a failure.
