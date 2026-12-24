@@ -3902,3 +3902,8 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 ## DEV-604 update — Marker host-scale fixture endpoint
 - Corrected the baseline path from `M4 12 H8 12` to `M4 12 H8`. The former repeats the implicit horizontal command and ends at local (12,12), while the scaled comparison ends at device (12,16); the corrected baseline now also ends at device (12,16).
 - Production Marker placement code unchanged; focused runtime test pending. CI ignored.
+
+
+## DEV-605 update — Marker reference-coordinate viewport clipping
+- Added a clip transform that applies refX/refY in viewport coordinates (including viewBox scaling) so the viewport follows the reference point. Both ordinary Marker overflow clipping and the viewport stage of clip:rect() now use this transform.
+- Focused and adjacent runtime tests pending; no assertion weakened. CI ignored.
