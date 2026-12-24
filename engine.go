@@ -14563,11 +14563,17 @@ func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, h
 		if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
 			strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
 			resolved, valid := svgCSSMathLength(raw, reference, fontSize, rootFontSize,xHeight...)
-			if !valid || resolved < 0 {
-				// An explicitly supplied but invalid radius computes to the
-				// initial zero value. It is not omitted/auto and therefore must
-				// not copy the radius from the opposite axis.
+			if !valid {
+				// An expression that cannot be computed is an invalid-at-
+				// computed-value declaration and uses the initial zero value.
+				// Keep it distinct from an omitted/auto radius.
 				return 0, true
+			}
+			if resolved < 0 {
+				// A valid CSS math expression with a negative computed radius
+				// computes to auto. Unlike an invalid expression, auto copies
+				// the opposite axis' resolved radius before box clamping.
+				return 0, false
 			}
 			value = resolved
 		} else {
