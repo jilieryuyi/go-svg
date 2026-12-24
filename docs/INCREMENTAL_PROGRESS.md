@@ -9154,3 +9154,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Change:** move the sample to (2,2), safely inside the shared triangle body, and require opaque blue. No production renderer change.
 - **Validation:** source/test update committed; local Go execution 0%, so no runtime PASS claimed. CI ignored.
 - **Focused command:** `go test -count=1 -run='^TestCoincidentStartMidEndMarkersUseSVGPaintOrder$' -v -parallel=1 -timeout=1m .`
+
+
+## DEV-792 — Audit nested media/layer recovery boundaries (2026-12-25)
+
+- **Reported test:** `TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries` returned one rule instead of the recovered nested layer and following outer layer. Reported run began 2026-12-24 22:48:09 +08:00.
+- **Timeline:** current `@media` body collection was introduced in `7d7f54c8c35c4c27d9c47310b2399c3e83a59aa5` (2026-12-25 00:03:15 +08:00); media-query-list parsing was corrected in `ef10cd2814597229f7be471fda9bfa7ad89f0870` (00:05:08 +08:00). Both postdate the reported run.
+- **Current-code audit:** nonmatching `print` media blocks are skipped; a malformed dotted layer name is rejected by `parseCSSLayerNameWithinBudget` and its balanced block is skipped without terminating the containing stylesheet; parsing resumes at the sibling `recovered` layer, then resumes after the enclosing media block for the outer `outside` layer. The expected two-rule path is present in current `collectCSSRules`.
+- **Production changes:** none; the evidence is historical and the current parser already contains the relevant media and malformed-layer recovery paths.
+- **Validation:** no local Go execution; source inspection only, no runtime PASS claim. CI ignored.
+- **Focused command:** `go test -count=1 -run='^TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries$' -v -parallel=1 -timeout=1m .`
