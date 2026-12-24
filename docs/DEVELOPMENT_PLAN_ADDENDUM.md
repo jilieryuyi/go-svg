@@ -590,3 +590,13 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Focused verification:** `go test -run '^(TestNestedUseCustomPropertyScopeAndVarFallback|TestCSSVariableInvalidAtComputedValueDoesNotRevealLowerCascade)$' -count=1 -timeout=60s -v .`
 - **Status:** declaration-graph integration committed; runtime verification pending.
 - **Progress:** resolver integration 100%; focused validation 0%; broad suite validation 0%.
+
+## DEV-758 — Map context-paint user-space sampling through referenced viewports (2026-12-24)
+
+- **Context Paint Pattern sampling:** preserve the `<use>` host transform, then compose the referenced `<symbol>` / nested `<svg>` viewport and viewBox mapping into `contextUserTransform`. Contextual `userSpaceOnUse` Gradients and Patterns use this matrix as their sampling CTM; without it, a Pattern declared on `<use>` is sampled in the outer viewport's units instead of the referenced instance's viewBox user units.
+- **Coordinate-frame separation:** keep `contextFrameTransform` for the full referenced geometry/object-bounding-box frame, while `contextUserTransform` receives host placement plus the referenced viewport mapping. Pattern-tile raster CTM remains separate.
+- **Files changed:** `engine.go`; tests remain grouped in `use_test.go`.
+- **Validation:** not run in the remote GitHub editing workflow. This is a source-level correction only; no test pass claimed and CI is ignored.
+- **Focused verification:** `go test -run '^(TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale|TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport|TestNestedUseCustomPropertyScopeAndVarFallback|TestCSSVariableInvalidAtComputedValueDoesNotRevealLowerCascade)$' -count=1 -timeout=60s -v .`
+- **Status:** viewport sampling mapping committed; runtime verification pending.
+- **Progress:** viewport CTM propagation 100%; focused validation 0%; broad suite validation 0%.
