@@ -8002,3 +8002,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Status:** Test fixture committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
 - **Verification:** `go test -run '^(TestMarkerAncestorRollbackIsInheritedByDescendant|TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance|TestMarkerUseNestedReferencedGroupRollbackIsInherited|TestMarkerPresentationAttributeSurvivesUnlayeredRevertLayer)$' -count=1 -timeout=60s -v .`
 - **Follow-up:** Confirm both ancestor rollback paths select the expected marker at the interior sample. If alpha remains partial there, inspect Marker viewport mapping and raster coverage separately from cascade resolution.
+
+
+## DEV-580 — Closed-path Marker endpoint tangent resolution (2026-12-24)
+
+- **Failure:** `TestMarkerAutoOrientationAcrossClosedSeamZeroLengthRuns` returned the join bisector (-67.5°) for marker-start and marker-end instead of the first outgoing tangent (0°) and closing incoming tangent (-135°).
+- **Fix:** Refactored `markerOrientation` so marker-start and marker-end are resolved independently before the marker-mid join logic. Start searches forward through zero-length runs and wraps only for closed subpaths; end searches backward and wraps only for closed subpaths. Coordinate-derived fallback tangents remain available when tangent metadata is absent. `auto-start-reverse` is applied only to the start tangent. Existing tests remain grouped in `marker_test.go`; no new test file.
+- **Production commit:** `c56616bf3fa0b57d9fd792b181ab924efc7c3c69`.
+- **Status:** Production fix committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
+- **Verification:** `go test -run '^(TestMarkerAutoOrientationAcrossClosedSeamZeroLengthRuns|TestMarkerAutoOrientationDoesNotLeakAcrossSubpaths|TestMarkerTangentsAfterClosepathMatchIndependentSubpath|TestMarkerAutoStartReverseAcrossClosedSeam)$' -count=1 -timeout=60s -v .`
+- **Follow-up:** Verify closed-seam start/end angles and ensure open subpaths still do not borrow tangents from adjacent subpaths.
