@@ -1682,13 +1682,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	var backgroundFrame *backgroundContext
 	var backgroundRasterInput *image.RGBA
 	var backgroundAlphaInput *image.RGBA
-	usesBackgroundImage, usesBackgroundAlpha := false, false
+	usesBackgroundImage := false
 	for _, dependency := range dependencyPlan {
 		if !primaryPrimitives[dependency.PrimitiveIndex] {
 			continue
 		}
 		usesBackgroundImage = usesBackgroundImage || dependency.InputName == "BackgroundImage"
-		usesBackgroundAlpha = usesBackgroundAlpha || dependency.InputName == "BackgroundAlpha"
 	}
 	// BackgroundAlpha is a scalar alpha input, not a complete backdrop image.
 	// Its use must never request destination replacement. BackgroundImage
