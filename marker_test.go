@@ -13688,6 +13688,10 @@ func TestMarkerNestedSVGViewportPercentagesAndOverflowBounds(t *testing.T) {
 			"x":"50%", "y":"0", "width":"100%", "height":"100%",
 		}}},
 	}}
+	// Match the parent links established by the XML parser: nested SVG
+	// width/height attributes are resolved as nested viewport dimensions.
+	marker.children[0].parent = marker
+	marker.children[0].children[0].parent = marker.children[0]
 	budget := &temporarySurfaceBudget{
 		viewportWidth:30, viewportHeight:40, viewportOriginX:7, viewportOriginY:8,
 	}
