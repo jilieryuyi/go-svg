@@ -17935,3 +17935,9 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Marker `orient` angle parsing accepts unitless degrees and `deg`, `grad`, `rad`, `turn` dimensions. The numeric token and unit suffix must be contiguous; whitespace between them is invalid.
 - Regression coverage is grouped in `marker_test.go` (`TestParseMarkerAngleRejectsInvalidAndNonFiniteValues`). Source/test commits: DEV-729.
 - Runtime verification pending; not counted as accepted protocol coverage.
+## Validation gate — stale nested-use/XML failure report (2026-12-24)
+
+- The latest failure's exact XML location/message is incompatible with current `main`: line 34 is a comment, and the assertion at line 38 expects the expanded XML name plus canonical alias.
+- Both use placement paths were statically checked and share the same placement helper. More changes require a fresh build/run from the current source to avoid invalidating correct matrix composition.
+- No test pass is claimed; user-side synchronized validation is pending.
+
