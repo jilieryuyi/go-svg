@@ -35,8 +35,10 @@ func TestMarkerContextStrokePaintsMarkerGeometry(t *testing.T) {
 	opts.Width,opts.Height=8,4
 	img,err:=Render(src,opts)
 	if err!=nil {t.Fatalf("Render() error = %v",err)}
-	got:=color.NRGBAModel.Convert(img.At(5,2)).(color.NRGBA)
-	if got.R<200 || got.G>30 || got.B>30 || got.A<240 {t.Fatalf("marker context-stroke pixel = %#v, want opaque red",got)}
+	// (5,2) lies on the triangle diagonal and is intentionally antialiased;
+	// sample (4,2), which is strictly inside the marker geometry, instead.
+	got:=color.NRGBAModel.Convert(img.At(4,2)).(color.NRGBA)
+	if got.R<200 || got.G>30 || got.B>30 || got.A<240 {t.Fatalf("marker context-stroke interior pixel = %#v, want opaque red",got)}
 }
 
 // Consolidated from marker_reference_coordinate_test.go
