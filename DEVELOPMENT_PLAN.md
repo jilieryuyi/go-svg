@@ -1,3 +1,14 @@
+## DEV-833 — Correct CSS variable rectangle-radius test fixtures
+
+- **状态**：测试夹具修正已提交；本地定向验证待执行。
+- **失败用例**：`TestRectangleCornerRadiusComputedCSSValues/var_custom_property`、`var_fallback`。
+- **根因**：两个测试仅在 `rx` 上声明变量表达式，但参考图要求 `rx=ry`。测试矩形仍带有 `ry="8"` presentation attribute，因此按 CSS/SVG 属性独立级联规则，实际几何应为 `rx=6, ry=8` 或 `rx=4, ry=8`，不能与两个轴均为 6 或 4 的参考图相同。
+- **修正**：在两个夹具中也为 `ry` 声明相同的 `var()` 表达式，令测试真正验证两个轴的 custom-property substitution/fallback，而不是隐式要求 `rx` 覆盖独立的 `ry` 属性。
+- **测试组织**：只调整 `svg2image_test.go` 现有表驱动用例，不新增测试文件，不修改生产几何语义。
+- **定向验证**：`go test -count=1 -run '^TestRectangleCornerRadiusComputedCSSValues$' -v -parallel=1 -timeout=1m .`。
+- **验证说明**：远程 GitHub 接口不能执行 Go 测试；本地定向运行待执行。
+- **进度**：规范语义核对 100%；夹具修正 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-832 — Treat explicitly invalid rectangle radii as zero, not auto
 
 - **状态**：生产代码已提交；本地定向验证待执行。
