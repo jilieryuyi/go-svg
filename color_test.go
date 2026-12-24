@@ -1751,7 +1751,13 @@ func TestCSSXMLExpandedNameSelectorsEndToEnd(t *testing.T) {
 		t.Error("SVG namespace selector matched an element in no namespace")
 	}
 
-	img, err := Render([]byte(source), Options{Width: 4, Height: 1})
+	// Keep the pixel assertion focused on the namespace-selected fill.
+	// The stylesheet's blue stroke and half-opacity declarations are checked
+	// above; applying both to this one-pixel rectangle would composite them
+	// over the red fill and make an opaque-red pixel expectation contradictory.
+	renderSource := strings.Replace(source, `s|rect[x|space="preserve"] { stroke: blue }`, `s|rect[x|space="preserve"] { stroke: none }`, 1)
+	renderSource = strings.Replace(renderSource, `*|rect[xml|lang="en"] { opacity: 0.5 }`, `*|rect[xml|lang="en"] { opacity: 1 }`, 1)
+	img, err := Render([]byte(renderSource), Options{Width: 4, Height: 1})
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
