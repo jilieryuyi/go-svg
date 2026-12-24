@@ -556,3 +556,12 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - **验证**：本轮仅远程源码编辑与 diff 审查，未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
 - **定向命令**：go test -count=1 -run '^TestPatternPrebuildDiscoversAncestorInheritedPaintServers$' -v -parallel=1 -timeout=60s .
 - **进度**：回归场景编写 100%；静态调用链复核 100%；Go 运行验证 0%；DEV-892 整体 70%。
+
+## DEV-893 — Cover child paint references resolved from Pattern ancestor custom properties (2026-12-25)
+
+- **范围**：补齐 Pattern 内容子节点显式使用 var()、但自定义属性只定义在 Pattern host 祖先上的依赖发现场景；与 host 自身 computed fill/stroke 继承区分。
+- **测试**：扩展 pattern_test.go 中 TestPatternPrebuildDiscoversAncestorInheritedPaintServers，新增祖先仅定义 --pattern-paint:url(#inner)，Pattern 子 rect 使用 fill:var(--pattern-paint) 的测试；断言两个平铺位置均为不透明蓝色，不新增测试文件。
+- **静态审查**：依赖扫描对子节点调用 resolveCSSCustomPropertiesWithFallbacks(n, inheritedUseStyles, raw, 0)，该解析需要沿节点真实 parent 链获取普通祖先自定义属性；新增用例验证这个节点作用域与 Pattern host computed fill/stroke 的既有覆盖互补。
+- **验证**：通过 GitHub 远程源码编辑与提交；未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
+- **定向命令**：go test -count=1 -run '^TestPatternPrebuildDiscoversAncestorInheritedPaintServers$' -v -parallel=1 -timeout=60s .
+- **进度**：回归用例编写 100%；静态调用链复核 100%；Go 运行验证 0%；DEV-893 整体 70%。

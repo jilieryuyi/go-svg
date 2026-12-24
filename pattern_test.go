@@ -18141,6 +18141,12 @@ func TestPatternPrebuildDiscoversAncestorInheritedPaintServers(t *testing.T) {
 			content: `<path d="M0 2H4" fill="none"/>`,
 			point: [2]int{1, 2},
 		},
+		{
+			name: "child fill resolves ancestor custom property",
+			inheritedStyle: "--pattern-paint:url(#inner)",
+			content: `<rect width="4" height="4" fill="var(--pattern-paint)"/>`,
+			point: [2]int{1, 1},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
