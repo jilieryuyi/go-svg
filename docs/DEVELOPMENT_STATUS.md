@@ -4818,3 +4818,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The reported retry budget failure predates `ecacebeb` (2026-12-24 15:39:04Z), which avoids the redundant BackgroundImage snapshot for stable leaf geometry.
 - The fixture's plain rect/literal fill qualifies: BackgroundImage is borrowed; BackgroundAlpha and the one primitive output each reserve four pixels, fitting the eight-pixel retry budget.
 - No new production edit made. Current-main verification remains pending; no pass claimed. CI ignored.
+
+
+## DEV-870 — Mixed calc dash diagnostic compile fix
+
+- Fixed `rounded_rect_test.go:257`: removed undefined `deepestDiagonal` and `percentageOffset` references from the diagnostic in `TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes`.
+- Preserved byte-level assertion and expanded pixel/RGBA diagnostics. Production renderer unchanged.
+- Commit: `b7f6985a61cbcf18fb899f8c03a5fc6e97f0d40b`.
+- Local Go execution: pending; no PASS claimed. CI ignored.
