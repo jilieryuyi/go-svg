@@ -4467,3 +4467,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commit**: 92f07983852fb82327616670f64a488e5f94e5a8.
 - **Validation**: not executable through GitHub remote editing; no Go test pass claimed. CI ignored.
 - **Acceptance command**: go test -run '^TestUserSpaceMaskCSSAbsoluteLengths$' -count=1 -timeout=60s -v .
+
+### DEV-769 — Fractional user-space Pattern gap sample coordinates (2026-12-24)
+
+- **User evidence**: TestUserSpacePatternFractionalTilePeriodDoesNotAccumulateRoundingDrift reported opaque red at gap samples x=3 and x=8.
+- **Root cause**: the fixture has period 2.5 and paints 1.5 user units per tile. The painted intervals include [2.5,4) and [7.5,9); integer pixel indices identify pixel cells [x,x+1), so x=3 and x=8 are correctly fully painted, not gaps. The actual gap cells are x=4 and x=9.
+- **Correction**: adjusted only the transparent-gap sample set in existing pattern_test.go to {4,9} and documented pixel-cell semantics. Kept the production pattern lattice implementation unchanged; the supplied failure does not demonstrate accumulated rounding drift.
+- **Commit**: 8a57e14ab87973b062e3d7195143725a8c695b0c.
+- **Validation**: Go test not executable through GitHub remote editing; no pass claimed. CI ignored.
+- **Acceptance command**: go test -run '^TestUserSpacePatternFractionalTilePeriodDoesNotAccumulateRoundingDrift$' -count=1 -timeout=60s -v .
