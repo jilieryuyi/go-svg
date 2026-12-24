@@ -5741,3 +5741,16 @@ CI is fully ignored and is not a validation gate.
   5. Implement a narrowly scoped production correction and add/retain regression coverage in `pattern_test.go`.
 - **Acceptance**: transform override changes rendered pixels under a non-identity host transform; derived and equivalent explicit definitions match; DEV-770 opaque-red assertion and neighboring context-stroke tests pass locally.
 - **Validation**: no Go test executed remotely; CI ignored.
+
+## DEV-772 — Marker context-stroke Pattern host-frame preservation
+
+- **Priority**: P4 — Pattern / Marker / context-paint integration.
+- **Status**: source path audited and pixel diagnostics committed; renderer root cause pending.
+- **Work items**:
+  1. Rerun DEV-770 and DEV-772 to compare painted bounds and color dominance.
+  2. Verify Marker child stroke is generated and survives Marker viewport clipping/compositing.
+  3. Verify `contextStrokeRef` resolves to the derived Pattern and `strokePaintUserTransform` reaches `affineStrokePaintPolygon` unchanged.
+  4. Compare context-stroke with an equivalent context-fill fixture to isolate shared paint-server versus stroke rasterization behavior.
+  5. Fix the shared root cause, preserving distinct fill/stroke opacity, bounds, and transform semantics; retain tests in `pattern_test.go`.
+- **Acceptance**: opaque blue appears in the expected Marker region; derived and explicit Pattern definitions match; context-stroke transform override remains observable; DEV-770/771 regressions pass locally.
+- **Validation**: no local Go execution available in remote editor; CI ignored.
