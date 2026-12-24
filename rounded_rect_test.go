@@ -753,10 +753,21 @@ func TestRoundedRectNestedViewportInheritedMathDashArrayPathLength(t *testing.T)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
-	pathScale := svgPathLengthScale("4", []pathSubpath{{points: points, closed: true}})
+	lengthPaths := []pathSubpath{{points: points, closed: true}}
+	pathScale := svgPathLengthScale("4", lengthPaths)
 	if !finiteMatrixValue(pathScale) || pathScale <= 0 {
 		t.Fatalf("pathLength dash scale = %v, want finite positive", pathScale)
 	}
+	// Keep the explicit-dash oracle on the same high-precision geometry
+	// tessellation path as the pathLength case. Without a pathLength property,
+	// rect rendering uses the ordinary 0.25-unit flattening tolerance while
+	// the calibrated case uses 0.01; byte-for-byte raster comparison would
+	// then mix dash calibration with unrelated curve-flattening differences.
+	measurementLength := svgPathLengthScale("1", lengthPaths)
+	if !finiteMatrixValue(measurementLength) || measurementLength <= 0 {
+		t.Fatalf("rounded rectangle measured length = %v, want finite positive", measurementLength)
+	}
+	measurementLengthAttr := strconv.FormatFloat(measurementLength, 'g', 17, 64)
 
 	// The outer group declares raw expressions in a 40x40 viewport. The
 	// nested SVG establishes a 20x20 user viewport, so percentages must be
@@ -801,7 +812,10 @@ func TestRoundedRectNestedViewportInheritedMathDashArrayPathLength(t *testing.T)
 				return img
 			}
 			got := render(tc.expression+" 1px", `pathLength="4"`)
-			want := render(calibratedText+" "+absoluteText, "")
+			// This pathLength equals the actual geometric length, so its
+			// calibration factor is one: it selects the same measurement-quality
+			// flattening without changing the explicit oracle dash components.
+			want := render(calibratedText+" "+absoluteText, `pathLength="`+measurementLengthAttr+`"`)
 			if !bytes.Equal(got.Pix, want.Pix) {
 				t.Fatalf("nested inherited %s dasharray differs from explicit pathLength oracle (calibrated first component=%s)", tc.name, calibratedText)
 			}
