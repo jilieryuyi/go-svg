@@ -5807,3 +5807,63 @@ func TestArcEndpointTangentsAreRotationCovariant(t *testing.T) {
 			rotatedStart, rotatedEnd, wantStart, wantEnd)
 	}
 }
+
+
+// L1470 — L/H/V commands after closepath create an implicit subpath whose
+// restored start and explicit endpoint both consume the aggregate point budget.
+func TestParsePathImplicitLineStartCountsTowardPointBudget(t *testing.T) {
+	const radius = 1e6
+	boundaryTolerance := 2 * radius * math.Pow(math.Sin(math.Pi/(4*4096)), 2) * 1.000001
+	tests := []struct {
+		name, command, overflow string
+	}{
+		{name: "lineto", command: "L3 3", overflow: "L4 4"},
+		{name: "horizontal lineto", command: "H3", overflow: "H4"},
+		{name: "vertical lineto", command: "V3", overflow: "V4"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var data strings.Builder
+			fmt.Fprintf(&data, "M-%g 0", radius)
+			for i := 0; i < 255; i++ {
+				end := radius
+				if i%2 == 1 {
+					end = -radius
+				}
+				fmt.Fprintf(&data, " A%g %g 0 0 1 %g 0", radius, radius, end)
+			}
+			for i := 0; i < 4093; i++ {
+				data.WriteString(" L1 1")
+			}
+			data.WriteString(" Z ")
+			data.WriteString(tc.command)
+
+			paths, err := parsePathWithTolerance(data.String(), boundaryTolerance)
+			if err != nil {
+				t.Fatalf("exact-budget post-close %s: %v", tc.name, err)
+			}
+			total := 0
+			for _, path := range paths {
+				total += len(path.points)
+			}
+			if len(paths) != 2 || !paths[0].closed || paths[1].closed ||
+				len(paths[1].points) != 2 || total != maxSVGPathPoints {
+				t.Fatalf("exact-budget geometry: subpaths=%d closed=%v/%v continuation=%d total=%d, want 2/true/false/2/%d",
+					len(paths), len(paths) > 0 && paths[0].closed,
+					len(paths) > 1 && paths[1].closed,
+					func() int { if len(paths) < 2 { return 0 }; return len(paths[1].points) }(),
+					total, maxSVGPathPoints)
+			}
+
+			data.WriteString(" ")
+			data.WriteString(tc.overflow)
+			paths, err = parsePathWithTolerance(data.String(), boundaryTolerance)
+			if !errors.Is(err, ErrDocumentTooComplex) {
+				t.Fatalf("one point over aggregate budget error = %v, want ErrDocumentTooComplex", err)
+			}
+			if paths != nil {
+				t.Fatalf("over-budget path returned partial geometry: %d subpaths", len(paths))
+			}
+		})
+	}
+}
