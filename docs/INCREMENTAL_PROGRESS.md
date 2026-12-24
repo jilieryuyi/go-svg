@@ -8979,3 +8979,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - This addresses the reported symptoms in the existing regressions: missing pixels at translated positive viewport origins, wrong intersection with the host clip for visible overflow, and paint escaping the host clip for negative viewport placement.
 - Production commit: `5393235628e6afb2e8e5b7dd2d64a40d49eab6e3`.
 - Tests are present in the existing `use_test.go`; no new test file was added. Go tests have not been run from the remote editing environment, so verification remains pending.
+
+
+## DEV-782 — Publish completed child composites to SVG Background (2026-12-24)
+
+- Updated `renderNodeWithBackgroundCapture` to synchronize the committed destination pixels into the nearest `enable-background:new` surface after source-over composition or filter-result replacement.
+- Added `synchronizeBackgroundSurface`, copying premultiplied RGBA pixels from the completed destination while respecting the mapped `enable-background` region. This keeps later BackgroundAlpha consumers aligned with the visible result after nested group opacity, Mask, and ClipPath transactions.
+- Production commit: `7c5ff2d0dd7c7a627ab1d8aad28454cdc76e96af`.
+- Reuses `TestAccumulateGroupPublishesMaskedClippedOpacityResultBeforeBackdropSibling` in `background_test.go`; no new test file. Go tests have not been run remotely; local verification remains pending.
