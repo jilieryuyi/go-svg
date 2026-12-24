@@ -530,3 +530,16 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Commit:** `4b3e7b29f4905e204b6319a87039dffa82974ff0`.
 - **Validation:** focused Go tests remain unexecuted here. This is a defense-in-depth correction, not a claimed test pass.
 - **Status:** viewport resolver guard committed; runtime confirmation pending.
+
+
+## DEV-753 — Stop Use-host custom-property lookup at external resource boundaries (2026-12-24)
+
+- **Observed regression:** `TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition` still produced the consuming Use host's red value instead of the external Gradient stop's `var()` fallback (lime).
+- **Root cause:** `resolveCSSCustomPropertiesWithFallbacks` correctly detected that a node outside the active referenced subtree had no local instance boundary, but then unconditionally searched every inherited Use-host scope. This contradicted the resource's original DOM style environment and allowed the referencing element's custom properties to leak into an external paint server.
+- **Correction:** compute whether the value's node belongs to the active instance subtree. Only nodes within that subtree may search inherited Use-host scopes. Nodes outside it continue to resolve against their own DOM ancestors and their own `var()` fallback, without consulting the consuming Use host. Template-stop rebinding remains supported because its explicit `{host,targetRoot}` scope makes the template stop part of the active template boundary.
+- **Files changed:** `gradient.go`; existing regression remains grouped in `use_test.go`.
+- **Commit:** `f0bcd22b970dedf9310dc519940b4e7cc40b1e3f`.
+- **Validation:** no Go execution in the remote editing workflow; this is a source-level correction only. CI ignored and no pass claimed.
+- **Focused verification:** `go test -run '^(TestNestedUseInstancesRecomputeGradientStopsAtNearestHost|TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition|TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions)$' -count=1 -timeout=60s -v .`
+- **Status:** external-resource scope isolation committed; runtime validation pending.
+- **Progress:** root-cause isolation 100%; implementation 100%; focused Go validation 0%; broad suite validation 0%.
