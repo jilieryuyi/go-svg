@@ -3897,3 +3897,8 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Updated the explicit-orientation pixel oracle to full float64 precision (`198.43494882292202deg`), matching `atan2(8,24)*180/π+180` rather than rounding to `198.434948823deg`.
 - Static review confirms the production branch transforms host tangent vectors into device space before resolving start-marker auto orientation. No production change was justified by the supplied one-pixel antialias discrepancy alone.
 - Focused runtime validation is pending; no test-pass claim. CI ignored.
+
+
+## DEV-604 update — Marker host-scale fixture endpoint
+- Corrected the baseline path from `M4 12 H8 12` to `M4 12 H8`. The former repeats the implicit horizontal command and ends at local (12,12), while the scaled comparison ends at device (12,16); the corrected baseline now also ends at device (12,16).
+- Production Marker placement code unchanged; focused runtime test pending. CI ignored.
