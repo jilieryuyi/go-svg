@@ -21,7 +21,7 @@
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
 | P0 | CSS 声明解析与级联 | 进行中 | 69% | line geometry 的 revert-layer 及无效自定义属性测试夹具已校正；待本地验收，并继续验证 normal/important 反向优先级 |
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
-| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 59% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
+| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 60% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
 | P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 67% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
@@ -29,6 +29,16 @@
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
 
 ## 开发记录
+
+### 2026-12-24：嵌套 SVG 默认 transform-origin 使用活动 viewBox 原点
+
+- 失败用例：`TestNestedSVGDefaultTransformOriginUsesViewBoxOrigin`。SVG 用户代理默认子元素变换没有应用活动 viewBox 的原点；CSS `initial` / `unset` 子用例的 90 度旋转边界还出现约 `7e-15` 的浮点尾差。
+- 根因一：`nodeTransformWithContext` 在 transform-origin 与 transform-box 均无显式声明时直接返回原始变换矩阵，绕过了 SVG 用户代理默认的 `transform-origin: 0 0` 与 `transform-box: view-box` 解析，嵌套非零 viewBox 的原点因此没有参与变换。
+- 根因二：`composeTransformOrigin` 通过两次通用矩阵乘法构造 `T(origin) * M * T(-origin)`，对可精确表示的四分之一转角也引入了不必要的平移舍入误差。
+- 修改：所有带 transform 的 SVG 节点统一通过活动 viewport/viewBox 上下文解析默认或显式 transform-origin；根 SVG viewport 继续使用 CSS 初始中心原点。将原点组合改为等价的 FMA 仿射平移计算，并保留非有限矩阵检查。
+- 测试组织：复用 `engine_viewport_test.go` 中的原始回归用例，不新增测试文件。
+- 状态：生产代码已提交 main（`d5e2d031ed7ef6d95a5c2f4188f2b3d8498d7a23`、`9220f8119cdb63f0dd308b9c561d01f0fee0e002`）；当前执行环境无法运行 Go 测试，不能标记通过。待用户运行原始目标测试及相邻 transform/viewBox 回归。CI 按项目约定忽略。
+
 
 ### 2026-12-24：修正嵌套 Mask 合成测试的预乘颜色断言
 
