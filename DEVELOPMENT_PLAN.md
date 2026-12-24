@@ -29355,3 +29355,16 @@
 - **关联回归**：`go test -count=1 -run 'ComputedMarkerReferenceCoordinate|Marker.*Reference|Marker.*CSSWide' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：本轮未执行 Go 测试；不宣称通过。按要求忽略 CI。
 - **进度**：根因定位 100%；代码修复 100%；定向与关联回归待执行；本项整体 80%。
+
+## DEV-BG-20261225-E — Follow instantiated symbol content in Background dependency traversal
+
+- **状态**：生产修复及计划记录已提交；定向测试待执行。
+- **失败用例**：`TestContainerHasDescendantBackgroundFilterFollowsUseIntoSymbol`。容器内的 `<use href="#reusable-symbol">` 实例化 symbol，但 symbol 子元素上的 Background-reading filter 未被发现。
+- **根因**：Background 依赖遍历将 `symbol` 作为普通子节点时正确视为惰性资源并跳过；但当 symbol 已由 `<use>` 明确引用时，原逻辑仍把它交给普通节点遍历路径，导致实例内容与惰性定义的遍历边界混在一起。
+- **修复**：在处理有效的本地 `<use>` 引用时，对 symbol 目标显式遍历其实例化子节点；对非 symbol 目标保留原有递归路径。沿用引用栈和最大引用深度保护，未实例化的 symbol 仍不会被扫描。
+- **生产代码**：`engine.go` 的 `subtreeHasBackgroundFilter`。
+- **生产提交**：`6a7e3e7bad57f231abfc4afbdba3a7b7a0bf8576`。
+- **定向验收**：`go test -count=1 -run '^TestContainerHasDescendantBackgroundFilterFollowsUseIntoSymbol$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'ContainerHasDescendantBackgroundFilter|BackgroundFilterTraversal|UseHrefPresencePrecedence' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：本轮未执行 Go 测试；不宣称通过。按要求忽略 CI。
+- **进度**：根因定位 100%；代码修复 100%；定向与关联回归待执行；本项整体 80%。
