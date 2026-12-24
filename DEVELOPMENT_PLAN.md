@@ -28729,3 +28729,15 @@
 - **Production changes**: none based on pre-fix evidence.
 - **Focused validation**: go test -run '^(TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox|TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds|TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter|TestSequentialFilteredSiblingsObserveUpdatedBackdropSnapshots|TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot|TestBackgroundAlphaRegionWithIndependentPostFilterMask|TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
 - **Validation**: pending local run against current main; record git rev-parse HEAD. No pass claimed. CI ignored.
+
+## DEV-806 — re-triage rotated Pattern backdrop failure report (2026-12-24)
+
+- **Priority**: P1 — Pattern + nested SVG viewBox + BackgroundAlpha publication integration.
+- **Status**: report confirmed to predate the relevant production fixes; current-main runtime result remains unverified.
+- **Reported run**: 2026-12-24 22:32:54 +08:00 (14:32:54Z). The four Pattern-mark pixels were transparent instead of RGBA(128,0,64,192).
+- **Chronology verified against main commits**: BackgroundAlpha-only publication correction `dae533c77afd72fad00b8b5d0b4cb841adb9d460` was committed at 22:58:43 +08:00; obsolete flag cleanup `877a770b01ccba955da27fe1efbde130d892b51f` at 22:58:52 +08:00; combined BackgroundImage/BackgroundAlpha source-over correction `fc5ac9280ba454e94b70d14864546174680d42d6` at 23:03:06 +08:00. All three postdate the supplied test run.
+- **Decision**: do not alter Pattern coordinate transforms or nested-viewBox viewport state based on this pre-fix output. The earlier assumption that this report proves a current Pattern bug is unsupported. Retain the regression and validate it against current main first.
+- **Focused validation**: `go test -count=1 -run '^(TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -v -parallel=1 -timeout=60s .`
+- **Validation**: not executable in the remote GitHub editing environment; no pass claimed. CI ignored.
+- **Progress**: chronology/root-cause triage 100%; current-main runtime validation 0%; overall 50%.
+- **Next**: use the focused local result to choose the next layer: if only rotated Pattern fails, instrument/repair Pattern target transform and tile sampling; if all pass, close this historical report and continue with the next live protocol failure.
