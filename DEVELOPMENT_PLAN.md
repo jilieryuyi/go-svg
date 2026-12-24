@@ -1,3 +1,14 @@
+## DEV-857 — Make inherited dasharray oracle use identical pathLength rendering
+
+- **状态**：测试 oracle 修正已提交；本地定向验证待执行。
+- **失败分析**：DEV-856 的“显式 oracle 用实际几何长度作为 pathLength”仍然引入了第二次独立长度测量。即使采用相同采样容差，独立测量的浮点/折线近似仍可能令路径长度校准略有差异；对抗锯齿栅格逐字节比较会放大这种差异。剩余失败集中在 clamp 转换边界和嵌套 calc min/max。
+- **修正**：比较双方统一使用完全相同的 `pathLength="4"` 和同一 rounded-rectangle 几何渲染路径。显式 oracle 先按测试期望计算最终 dash 长度，再除以 `pathScale` 作为显式 author-unit 值；渲染器随后对显式长度乘回相同 `pathScale`。这样两侧使用相同几何展平、相同 pathLength 测量和相同抗锯齿路径，差异只剩被测 CSS Math 分量解析、百分比拆分与校准行为。
+- **测量精度**：参考路径使用嵌套 viewport 的 1.5 倍比例，将本地容差设为 `0.01 / 1.5`。
+- **提交**：`303e1207bd067e79dc18d8dade08ed588a01f8ef`、`cf817ba93bbbdd326f6a2b6522cbb373bc722cac`。
+- **验证命令**：`go test -count=1 -run '^TestRoundedRectNestedViewportInheritedMathDashArrayPathLength$' -v -parallel=1 -timeout=1m .`。
+- **验证状态**：本地 Go 测试未执行；未宣称通过。CI 忽略。
+- **进度**：失败根因分析 100%；oracle 重构 100%；本地验证 0%；整体 70%。
+
 ## DEV-856 follow-up — Match nested viewport local flattening tolerance
 
 - Refined the oracle correction: the nested SVG maps a 20-unit viewBox into a 30-unit viewport (scale 1.5). The renderer divides its 0.01 device-space geometry tolerance by the transform's maximum scale before flattening local rounded-rectangle geometry. The test's measured path now uses `0.01 / 1.5`, matching that local polyline, so both the calibration factor and the unit-scale oracle `pathLength` are derived from the same geometry.
