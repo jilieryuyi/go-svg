@@ -6296,7 +6296,7 @@ func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testin
 
 	// Reserve room for the nested feImage chain to finish and force failure
 	// only when the outer Filter reaches its final feFlood allocation.
-	baseline := int64(maxTemporarySurfacePixels) - 20
+	baseline := int64(maxTemporarySurfacePixels) - 19
 	budget := &temporarySurfaceBudget{background: root, usedPixels: baseline, filterStack: make(map[string]bool)}
 	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
 	accumulate := budget.background
