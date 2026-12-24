@@ -28312,3 +28312,12 @@
 - **修改**：将继承内容的矩形缩为 `.25 × .25`，保留 tile 的 `.5 × .5` 尺寸，在 tile 中引入透明区域；这样平移变换改变图案相位时，输出才有可观察差异。
 - **范围**：只修改 `pattern_test.go` 对应 context-stroke 测试及注释；未改生产实现。
 - **验证**：执行该用例，并回归 context-fill 对应的 TransformOverride、context-stroke 的 NoneReset。Go 测试本轮未执行；CI 按约定忽略。
+
+
+### DEV-712 — objectBoundingBox Pattern 重复测试的内容百分比基准
+
+- **状态**：测试夹具已修正并提交；生产代码未修改；等待本地验证。
+- **失败用例**：`TestObjectBoundingBoxPatternRepeatsRelativeToTargetBounds`。测试希望 Pattern tile 宽度为目标对象的 50%，而内容只覆盖 tile 的一半，但原内容矩形也设置为 `width="50%"`。在 `patternContentUnits="objectBoundingBox"` 下，内容百分比按对象边界框坐标系解析（宽度 1 对应整个对象），并非按 Pattern tile 尺寸解析；因此内容宽度与 tile 宽度相同，x=4 落在合法红色内容内。
+- **修改**：将内容矩形宽度改为 `25%`，tile 宽度仍为 `50%`，使内容只覆盖 tile 的一半；保留现有采样点，使 x=2/6 命中内容、x=4/8 命中透明间隙。添加注释明确两套坐标基准。
+- **范围**：仅修正 `pattern_test.go` 测试夹具；没有改动 Pattern 坐标换算或生产渲染逻辑。
+- **验证**：运行该测试，并回归 `TestObjectBoundingBoxPatternWithUserSpaceContent` 及 objectBoundingBox Pattern 百分比内容相关测试。本轮未执行 Go 测试；CI 按约定忽略。
