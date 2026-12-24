@@ -1,3 +1,24 @@
+# Development Status — 2026-12-25 Pattern regression checkpoint
+
+## Latest checkpoint (supersedes older snapshots below)
+- Active branch: `main`; direct commits only. CI is ignored and is not queried or used as a gate.
+- Latest user-reported batch: 1,480 failing tests, with three Pattern failures retained in the report. These are treated individually rather than inferred from the aggregate count.
+- DEV-881: two opacity failures were incorrect channel assertions against premultiplied `image.RGBA` values; corrected to assert red approximately tracks alpha while preserving alpha bounds.
+- DEV-881: transform inheritance fixture used `transform="inherit"` on `<pattern>` instead of CSS `style="transform: inherit"`. Corrected the fixture while retaining the `<g>` parent and expected translation. No production renderer code changed in this slice.
+- Code/test commit: `82e030ed24c3bbb1c784e689757f6267a21ae10e`.
+- Progress/plan records: `9e860f6b`, `1ea9e66a`, `f61c49fa`.
+- **Validation:** source-level review complete; no local Go runtime is available in this editing session. Focused test execution remains pending; no PASS is claimed.
+
+## Active execution plan
+| Work item | Status | Progress | Acceptance condition |
+|---|---|---:|---|
+| DEV-881 Pattern opacity assertion corrections | Committed, runtime pending | 100% source | Focused opacity cascade/inherit tests pass locally |
+| DEV-881 Pattern CSS transform inheritance fixture | Committed, runtime pending | 100% source | CSS `transform: inherit` shifts the tile as expected; transform cascade companions pass |
+| DEV-882 Pattern computed transform chain audit | Queued | 0% | If corrected fixture fails, inspect computed parent value and sampling matrix; production change only with reproduced cause |
+| SVG protocol coverage inventory | In progress | Not yet quantified | Establish normative edition and clause denominator before publishing coverage percentage |
+
+---
+
 # Development Status
 
 Last updated: 2026-12-25
