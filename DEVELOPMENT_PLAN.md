@@ -1,3 +1,14 @@
+## DEV-855 — Reconcile repeated failures against the committed main tree
+
+- **状态**：源码版本差异已确认；本轮不重复修改已提交的测试。
+- **证据一：dasharray**：当前 main 的 `calc with nested max` 用例为 `calc(max(20%, 2px) + 1px)`，且 `value=5, percentagePart=4`。其 oracle 校准值是 `4 + (5-4)*pathScale`，必为正值（pathScale 已在测试开头验证有限且大于 0）。用户重复报告的 `-13.931210969188395` 只能来自旧数据 `value=3, percentagePart=4`，不是当前提交内容。
+- **证据二：context-stroke**：当前 main 的测试断言是 `red.A == 0` / `blue.A == 0`（即 alpha 非零），并保留 RGB 隔离；用户报告对应旧断言仍将 alpha 与 200 比较。
+- **证据三：negative root**：当前 main 已将测试改为命名子测试，第二种情况采样 `image.Pt(10, 5)`；用户报告仍指向旧版统一中心采样及旧失败文本。
+- **结论**：三项报告均与当前 main 已提交源码不一致。没有证据支持继续改生产实现或再次放宽断言。下一步应在实际执行测试的目录核对 `git rev-parse HEAD`、`git status --short`、`git remote -v`，并确认测试命令运行的是本仓库而非另一个 checkout/工作副本。
+- **当前 main**：`f88d4f84fdc4e595cb634faddf1ae59aebd418ca`（本轮读取时）。
+- **本地验证**：未执行；不能宣称 PASS。CI 忽略。
+- **进度**：三项报告与源码逐项比对 100%；本地 checkout 定位 0%；整体 50%。
+
 ## DEV-854 — Separate stale dasharray source from two test-oracle issues
 
 - **状态**：两处测试修正已提交；本地定向验证待执行。
