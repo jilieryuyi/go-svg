@@ -9123,3 +9123,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Tests:** reuse `TestClosedPathMarkerOrientationWrapsAcrossZeroLengthClose` in `marker_test.go`; no new test file.
 - **Status:** source committed; local Go execution 0%; no runtime PASS claim. CI ignored.
 - **Next:** rerun zero-length-close, leading-zero and consecutive-leading-zero regressions against current main; inspect closed subpaths with duplicate terminal points and closepath tangent arrays.
+
+
+## DEV-789 — Resolve both leading and trailing closed-seam duplicate vertices (2026-12-25)
+
+- **Reported test:** `TestClosedSubpathStartEndMarkerOrientationsUseWrappedTangents` expected the closed marker-start bisector (-45°) and the wrapped marker-end direction; the supplied run predates DEV-788 and is not a verification of current main.
+- **Audit finding:** DEV-788 made the first vertex a seam join and retained leading duplicate vertices, but the seam predicate did not include a trailing run of vertices equal to the initial point. A marker-end attached to the explicit close endpoint could therefore take the endpoint-only incoming tangent and omit the first segment's outgoing tangent.
+- **Fix:** identify seam vertices in either contiguous run: repeated start-coordinate vertices from the beginning, or repeated start-coordinate vertices through the end of the flattened closed subpath. Interior revisits to the start coordinate are not classified as seam vertices. Both marker-start and marker-end now reach the shared wrapped join calculation. Renamed the predicate to `seamVertex` to reflect both sides.
+- **Production commits:** `bfe21be68cbc8021d77b45d3eba72d335497329a` (behavior), `e51242356a1c5fa36599e2caff1dd2ef276d1f6d` (clarifying name).
+- **Tests:** reuse `TestClosedSubpathStartEndMarkerOrientationsUseWrappedTangents` and adjacent closed-seam cases in `marker_test.go`; no new test file.
+- **Status:** source committed; local Go execution 0%; no runtime PASS claim. CI ignored.
+- **Next:** rerun the wrapped start/end test and the zero-length-close / leading-zero / consecutive-leading-zero regressions against current main; audit interior returns to the start coordinate to ensure they remain ordinary joins.
