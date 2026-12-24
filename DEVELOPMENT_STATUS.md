@@ -32,6 +32,59 @@
 
 ## 当前迭代状态
 
+### DEV-902 — 修复次正规短半轴下椭圆弧 marker 切线反向
+
+- **失败表现**：`TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle` 在 `rx=1e-160, ry=1e160` 的次正规半径比下，四组 large-arc/sweep 组合的起止切线均与独立椭圆导数 oracle 反向（方向点积为 -1）。
+- **根因**：`arcEndpointTangents` 的极端偏心率分支把 `halfDifference(start,end)` 再取负，和本函数及 `arcToPoints` 使用的端点到中心参数化符号不一致；中心和端点参数向量因此同时翻转。
+- **修复**：保留 `xp/rxCorrected`、`yp/ryCorrected` 的原始符号，不再额外取负；更新注释明确 halfDifference 的 `(start-end)/2` 约定。普通椭圆分支和路径展平算法未改动。
+- **测试**：复用 `marker_test.go` 已有 `TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle`，不新增测试文件。
+- **提交**：`path.go` `aebd282c4b478b215292d22d55b7891ffb0b7f44`。
+- **验证**：静态检查完成；当前远程 GitHub 编辑环境未执行 Go 测试，不能标记 PASS。CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle|TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsSurviveNearDiameterExtremeEccentricity)
+### DEV-901 — Filter 深度预检遵循 Pattern 实际渲染树
+
+- 实现：Pattern 子树扫描跳过 display:none、未通过 conditional processing 的节点、未被选中的 switch 分支，以及 defs/symbol/clipPath/filter/paint-server 等非直接绘制资源容器。
+- switch：只检查第一个 conditional-processing 匹配的子节点；即使该节点 display:none，也不会错误继续检查后续候选。
+- 测试：在现有 filter_test.go 增加同一测试函数，覆盖有效 use、display:none、defs 未使用子树、switch 选择和 unresolved use；没有新增测试文件。
+- 提交：filter.go `60e0b064ba2ef26345798554d0b83624fa30b4fc`；filter_test.go `1af8478c8bef26a34249a8029a4ae723d96668a5`。
+- 静态审查：已完成；Go 定向运行待本地执行，不标记 PASS。
+
+```sh
+go test -count=1 -run '^(TestSVGPatternSubtreeHasActiveLocalUseHonorsRenderingTree|TestAlternatingSVGReferenceChainUsesSharedDepthLimit|TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds|TestContextualPatternRejectsSharedDepthAndPreservesScopes)$' -v -parallel=1 -timeout=120s .
+```
+
+### DEV-899 — 混合引用链深度错误优先于 Filter 分配失败
+
+- 实现：已提交；在 Filter 栅格分配前检查 max-1 边界上的 Pattern 内容本地 use 引用，避免结构深度错误被临时像素分配错误遮蔽。
+- 回归：复用既有引用深度集成测试，没有新增测试文件。
+- 静态审查：已记录。
+- Go 定向运行：待本地执行，当前不能标记 PASS。
+- CI：忽略。
+
+```sh
+go test -count=1 -run '^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds|TestContextualPatternRejectsSharedDepthAndPreservesScopes)$' -v -parallel=1 -timeout=120s .
+```
+
+## 下一迭代优先级
+
+1. 复核 DEV-899 的跨引用类型深度预算：use、Pattern、Filter/feImage 等路径必须共享同一边界语义，并检查循环、未解析引用、display:none 和缓存命中。
+2. 继续 Pattern 依赖图的缓存/构建顺序一致性、继承 paint 与 CSS var() 解析覆盖。
+3. 继续 Filter Effects 输入图、背景快照、资源预算与引用深度交叉场景。
+4. 按模块整理规范条款—实现入口—测试用例映射，逐步建立真实覆盖率统计。
+
+## 进度口径
+
+- **已提交**：代码或文档已在 main 上提交。
+- **静态审查完成**：已审查实现和调用链，但不代表运行正确。
+- **定向验证完成**：指定 Go 测试在目标提交上实际运行通过。
+- **模块完成**：规范范围、边界条件、错误行为和回归矩阵均已覆盖；不能仅凭单次测试通过认定。
+- **全协议完成**：所有纳入范围的规范条款均有实现或明确记录的非适用理由，并有可重复的验证证据。
+ -v -parallel=1 -timeout=120s .
+```
+
+
 ### DEV-901 — Filter 深度预检遵循 Pattern 实际渲染树
 
 - 实现：Pattern 子树扫描跳过 display:none、未通过 conditional processing 的节点、未被选中的 switch 分支，以及 defs/symbol/clipPath/filter/paint-server 等非直接绘制资源容器。
