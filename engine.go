@@ -7009,10 +7009,10 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 	}
 	walk(root)
 
-	// Flatten the layer tree in cascade order. Nested layers are grouped
-	// within their parent, and the parent's own (implicit) sublayer follows
-	// its nested children. This preserves grouping even when a child is first
-	// encountered after a later top-level sibling.
+	// Flatten the layer tree in cascade order. Parent layers precede
+	// nested layers, so nested normal declarations outrank declarations
+	// directly in the parent. The important cascade reverses this ordering.
+	// Siblings retain their first-declaration order across reopened layers.
 	children := make(map[string][]string)
 	var topLevel []string
 	for name := range layerOrder {
@@ -7030,36 +7030,23 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 	for parent := range children { byFirstDeclaration(children[parent]) }
 	ordered := make(map[string]int, len(layerOrder))
 	nextOrder := 0
-	// Use an explicit post-order stack. CSS Cascade places declarations
-	// directly in a parent layer into its implicit final sublayer, after its
-	// nested layers for normal declarations. The inverse rank for !important
-	// naturally reverses that relationship. Layer nesting is input-controlled,
-	// so flatten iteratively rather than consuming the Go call stack.
-	type layerVisit struct {
-		name string
-		exit bool
-	}
-	stack := make([]layerVisit, 0, len(layerOrder)*2)
+	// Traverse iteratively: stylesheet-controlled nesting must not consume
+	// the Go call stack.
+	stack := make([]string, 0, len(layerOrder))
 	for i := len(topLevel)-1; i >= 0; i-- {
-		stack = append(stack, layerVisit{name: topLevel[i]})
+		stack = append(stack, topLevel[i])
 	}
 	for len(stack) > 0 {
 		last := len(stack)-1
-		visit := stack[last]
+		name := stack[last]
 		stack = stack[:last]
-		if visit.exit {
-			if _, exists := ordered[visit.name]; !exists {
-				ordered[visit.name] = nextOrder
-				nextOrder++
-			}
-			continue
-		}
-		if _, exists := ordered[visit.name]; exists { continue }
-		stack = append(stack, layerVisit{name: visit.name, exit: true})
-		for i := len(children[visit.name])-1; i >= 0; i-- {
-			child := children[visit.name][i]
+		if _, exists := ordered[name]; exists { continue }
+		ordered[name] = nextOrder
+		nextOrder++
+		for i := len(children[name])-1; i >= 0; i-- {
+			child := children[name][i]
 			if _, exists := ordered[child]; !exists {
-				stack = append(stack, layerVisit{name: child})
+				stack = append(stack, child)
 			}
 		}
 	}
