@@ -4840,29 +4840,45 @@ func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
 		fmt.Fprintf(&data, " A%g %g 0 0 1 %g 0", radius, radius, end)
 	}
 	// Moveto + 255 arcs consume 1,044,481 points; 4,093 line
-	// endpoints leave room for the implicit start and endpoint synthesized
-	// by the first drawing command after closepath.
+	// endpoints bring the geometry to maxSVGPathPoints-2.
 	for i := 0; i < 4093; i++ {
 		data.WriteString(" L1 1")
 	}
-	// The coincident arc after Z is omitted and must not require a
-	// budget slot for an implicit subpath start or an arc endpoint.
+	// The coincident arc after Z is omitted: it must not create an implicit
+	// subpath or consume the two remaining aggregate point slots.
 	data.WriteString(" Z A5 5 0 0 1 -1000000 0")
 
 	paths, err := parsePathWithTolerance(data.String(), boundaryTolerance)
 	if err != nil {
-		t.Fatalf("path at exact aggregate point budget after closepath: %v", err)
+		t.Fatalf("path after omitted coincident arc: %v", err)
 	}
 	totalPoints := 0
 	for _, path := range paths {
 		totalPoints += len(path.points)
 	}
-	if len(paths) != 1 || totalPoints != maxSVGPathPoints || !paths[0].closed {
-		t.Fatalf("exact-budget geometry after omitted arc: subpaths=%d points=%d closed=%v, want 1/%d/true",
-			len(paths), totalPoints, len(paths) > 0 && paths[0].closed, maxSVGPathPoints)
+	if len(paths) != 1 || totalPoints != maxSVGPathPoints-2 || !paths[0].closed {
+		t.Fatalf("geometry after omitted arc: subpaths=%d points=%d closed=%v, want 1/%d/true",
+			len(paths), totalPoints, len(paths) > 0 && paths[0].closed, maxSVGPathPoints-2)
 	}
 
+	// The first non-omitted drawing command after closepath creates an
+	// implicit subpath start and endpoint, consuming exactly the two slots.
 	data.WriteString(" L3 3")
+	paths, err = parsePathWithTolerance(data.String(), boundaryTolerance)
+	if err != nil {
+		t.Fatalf("path at exact aggregate point budget after closepath: %v", err)
+	}
+	totalPoints = 0
+	for _, path := range paths {
+		totalPoints += len(path.points)
+	}
+	if len(paths) != 2 || totalPoints != maxSVGPathPoints || !paths[0].closed || len(paths[1].points) != 2 {
+		t.Fatalf("exact-budget geometry after closepath: subpaths=%d points=%d closed=%v continuation-points=%d, want 2/%d/true/2",
+			len(paths), totalPoints, len(paths) > 0 && paths[0].closed,
+			func() int { if len(paths) < 2 { return 0 }; return len(paths[1].points) }(), maxSVGPathPoints)
+	}
+
+	data.WriteString(" L4 4")
 	paths, err = parsePathWithTolerance(data.String(), boundaryTolerance)
 	if !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("one point beyond aggregate budget error = %v, want ErrDocumentTooComplex", err)
