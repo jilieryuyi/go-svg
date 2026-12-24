@@ -31,7 +31,13 @@ func validatePathSeparators(data string) error {
 		for next < len(data) && (data[next] == ' ' || data[next] == 10 || data[next] == 13 || data[next] == 9) { next++ }
 		if prev < 0 || next >= len(data) { return fmt.Errorf("invalid comma separator in path data") }
 		before, after := data[prev], data[next]
-		if !((before >= '0' && before <= '9') || before == '.') ||
+		beforeIsDigit := before >= '0' && before <= '9'
+		// SVG numbers may end with a decimal point (for example, "1.").
+		// A comma after that point is valid when the same number already
+		// contains a digit; a bare "." remains invalid and is rejected by
+		// the numeric tokenizer.
+		beforeIsTrailingDecimalPoint := before == '.' && prev > 0 && data[prev-1] >= '0' && data[prev-1] <= '9'
+		if !(beforeIsDigit || beforeIsTrailingDecimalPoint) ||
 			!((after >= '0' && after <= '9') || after == '+' || after == '-' || after == '.') {
 			return fmt.Errorf("invalid comma separator in path data")
 		}
