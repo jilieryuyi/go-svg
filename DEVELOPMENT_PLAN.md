@@ -2739,3 +2739,11 @@
 - 保留引用方按自身类型初始化的坐标 token；仅同类型模板复制对应坐标族，跨类型仍只继承共享属性与 stops。修复线性/径向两个方向在 `userSpaceOnUse` 下默认坐标未按 viewport 解析的问题。
 - 生产代码提交：`58b8a8639c563a059cffde35f5cc38fd907a5b23`；进度记录：`d55821259ec93beac6a82dba45fd772b9d9ff175`。
 - 状态：代码与文档已提交 main；Go 测试未在当前环境执行，运行时验证 0%，验收待定；忽略 CI 结果。
+
+
+### 2026-12-24：DEV-579 — Marker ancestor rollback 测试采样点
+
+- `TestMarkerAncestorRollbackIsInheritedByDescendant` 的红/蓝通道已表明继承到正确 Marker；alpha `0x70` 来自采样点 `[5,2]` 落在三角形 Marker 路径斜边上，属于部分光栅覆盖，不是 marker-end cascade rollback 失败。
+- 两个子用例统一将采样点移至内部像素 `[4,2]`，避免把边缘抗锯齿混入级联继承断言。只改 `marker_test.go`，无生产代码改动。
+- 测试提交：`62587d417a26a26c3a185f02c25d7b076bcfe69e`；进度记录：`43c950b1964b87f18038e94af6ef9db9ca98dc37`。
+- 状态：夹具已提交 main；Go 测试未在当前环境执行，运行时验证 0%，验收待定；忽略 CI。
