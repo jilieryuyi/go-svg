@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 ## Working rules
 - Develop directly on `main`.
@@ -11,12 +11,11 @@ Last updated: 2026-12-24
 - Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
 
 ## Latest repository baseline
-- Latest observed main HEAD before this status update: `435121057b5e1192f6264516c82ce4386ba5c103`.
-- Latest implementation increment: DEV-531.
-- Latest implementation commit: `e3fb483f543aa91e641a2fdcd797a683ae627849` (nested foreignObject SVG local Gradient/Pattern resolution); `a8527f43f89b679dd8a60b3855fad1b1a542e147` is a documentation-only follow-up.
-- DEV-066 source-level changes: foreignObject geometry preflight/rendering now share the typed unsupported-element error; Pattern exact-boundary shared-depth failures are recorded before cache-key validation; rejected Pattern dependency suffixes are memoized to avoid repeated traversal.
-- DEV-066 implementation is committed; local runtime verification is not established here.
-- The current turn made documentation-only commits; no production source or test code was changed.
+- Latest observed main HEAD after DEV-785 source and progress commits: `521ee53b4a9d5774c03d0e6fd4a6c80ada6fc719` (progress documentation; production fix: `db9a754222d9be5283c9ee1bce86500d19f349a5`).
+- Latest implementation increment: DEV-785 — closed-subpath marker-start seam orientation.
+- Source change: closed-subpath marker-start now uses the existing join/bisector orientation calculation; open-subpath marker-start remains endpoint-tangent based.
+- Regression: reuses `TestClosedContinuationMarkerStartMatchesExplicitOrientation` in `marker_test.go`; no new test file.
+- Local Go execution: 0%; source change and documentation committed, but no runtime PASS claim. Independent-renderer comparison not performed. CI ignored.
 
 ## Plan progress
 
