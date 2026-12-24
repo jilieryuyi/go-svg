@@ -383,6 +383,10 @@ func TestParsePathImplicitCurveStartCountsTowardPointBudget(t *testing.T) {
 		{name: "cubic", command: "C0 100 100 -100 100 0 "},
 		{name: "smooth cubic", command: "S100 -100 100 0 "},
 		{name: "quadratic", command: "Q50 100 100 0 "},
+		// Alternate endpoints so reflected T controls form genuinely curved
+		// segments; repeated identical endpoints would only exercise a
+		// degenerate collinear case and might not reach the aggregate budget.
+		{name: "smooth quadratic", command: "T100 0 T100 100 T100 0 "},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
