@@ -14028,7 +14028,7 @@ func TestMarkerCascadeRepeatedImportantRevertLayerReachesUnlayered(t *testing.T)
 // value computes to unset and must not reveal a lower-priority declaration.
 func TestMarkerCascadeVarSubstitutionPreservesRollbackLayer(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
-	style := &svgNode{name: "style", parent: root, text: "@layer high, low; @layer high { .shape { marker-start: var(--marker-value); } } @layer low { .shape { marker-start: url(#low); } }"}
+	style := &svgNode{name: "style", parent: root, text: "@layer low, high; @layer high { .shape { marker-start: var(--marker-value); } } @layer low { .shape { marker-start: url(#low); } }"}
 	root.children = []*svgNode{style}
 	node := &svgNode{name: "path", parent: root, attrs: map[string]string{
 		"class": "shape",
@@ -14041,7 +14041,7 @@ func TestMarkerCascadeVarSubstitutionPreservesRollbackLayer(t *testing.T) {
 
 func TestMarkerCascadeInvalidVarSubstitutionDoesNotRevealLowerLayer(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
-	style := &svgNode{name: "style", parent: root, text: "@layer high, low; @layer high { .shape { marker-start: var(--missing); } } @layer low { .shape { marker-start: url(#low); } }"}
+	style := &svgNode{name: "style", parent: root, text: "@layer low, high; @layer high { .shape { marker-start: var(--missing); } } @layer low { .shape { marker-start: url(#low); } }"}
 	root.children = []*svgNode{style}
 	node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
 	if got := computedMarkerProperty(node, "marker-start", "url(#inherited)", nil); got != "url(#inherited)" {
@@ -14053,7 +14053,7 @@ func TestMarkerCascadeInvalidVarSubstitutionDoesNotRevealLowerLayer(t *testing.T
 // var()-substituted rollback must retain the shorthand declaration's layer.
 func TestMarkerShorthandVarSubstitutionPreservesRollbackLayer(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
-	style := &svgNode{name: "style", parent: root, text: "@layer high, low; @layer high { .shape { marker: var(--marker-value); } } @layer low { .shape { marker: url(#low); } }"}
+	style := &svgNode{name: "style", parent: root, text: "@layer low, high; @layer high { .shape { marker: var(--marker-value); } } @layer low { .shape { marker: url(#low); } }"}
 	root.children = []*svgNode{style}
 	node := &svgNode{name: "path", parent: root, attrs: map[string]string{
 		"class": "shape",
