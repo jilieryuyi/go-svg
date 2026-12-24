@@ -686,8 +686,9 @@ func TestSVG2PaintServerFallbackRendersWhenReferenceIsUnresolved(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			xmlPaint := strings.ReplaceAll(tt.paint, `"`, "&quot;")
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
-				<rect width="4" height="4" fill="` + tt.paint + `"/>
+				<rect width="4" height="4" fill="` + xmlPaint + `"/>
 			</svg>`)
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 4, 4
