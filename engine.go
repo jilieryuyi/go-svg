@@ -13081,14 +13081,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	raw=strings.TrimSpace(raw)
 	ref:=svgNodeCSSURLReference(n, raw)
 	if ref != "" && clipStack[ref] {
-		// A repeated edge inside clip geometry contributes no silhouette:
-		// painting the child here would leak unclipped pixels through a
-		// self-reference or mutual ClipPath cycle. Outside a clip geometry
-		// traversal, retain the host element's ordinary paint; only the
-		// unavailable clipping effect is ignored.
-		if parent.clipGeometry {
-			return nil
-		}
+		// Ignore only the repeated resource edge. The current element's own
+		// geometry remains valid, including geometry rendered through a
+		// synthetic ClipPath intersection group. Returning an empty silhouette
+		// here would incorrectly discard the non-cyclic prefix of a resource
+		// chain (for example A -> B -> A must retain B's child geometry).
 		return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 	}
 	// Mask rendering stages the target by recursively invoking renderNode
@@ -13135,18 +13132,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// beyond the document-wide limit.
 		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
 		defer leaveClipReference()
-		ignoreCyclicResourceClip := false
-		if validationErr := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget)); validationErr != nil {
-			if validationErr == errSVGClipPathResourceCycle {
-				// A repeated resource-level clip-path edge is invalid, but it
-				// does not invalidate the current resource's own child geometry.
-				// Keep this ClipPath silhouette and omit only the cyclic edge
-				// when the aggregate resource intersection is constructed below.
-				ignoreCyclicResourceClip = true
-			} else {
-				return validationErr
-			}
+		if validationErr := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget)); validationErr != nil &&
+			validationErr != errSVGClipPathResourceCycle {
+			return validationErr
 		}
+		// A cycle is not a reason to discard the valid prefix of the resource
+		// chain. The raster traversal below follows each non-repeated edge and
+		// renderNode ignores only the edge that closes the cycle.
 		// A directly referenced geometry element may itself reference this
 		// ClipPath. That edge must be checked while the resource is active;
 		// otherwise recursive clipping can leak the host's unmasked geometry.
@@ -13372,7 +13364,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			}
 		}
 		resourceClip = strings.TrimSpace(resourceClip)
-		if !ignoreCyclicResourceClip && resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
+		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
 			// Always traverse the edge, including a repeated reference. The
 			// ordinary renderNode cycle guard sees clipGeometry=true and drops
