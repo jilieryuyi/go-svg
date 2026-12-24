@@ -30,6 +30,16 @@
 
 ## 开发记录
 
+### DEV-658：修正 use 引用 SVG 宽视口下的内部采样点
+- **状态**：已修正测试断言；待本地定向测试验证。
+- **问题**：`TestNestedSVGViewportOverflowWithUseReferencedSVG/use-width-overrides-target-viewport` 的内部像素断言失败，报告 (12,10) 透明。
+- **根因**：该子用例将 `<use>` 宽度设为 20、高度设为 10，而被引用 SVG 的 viewBox 为 10×10。默认 `preserveAspectRatio="xMidYMid meet"` 按较小比例 1 缩放，并在 20×10 视口中水平居中，内容实际从实例 x=15 开始。因此 (12,10) 位于合法的水平留白区，并非内容内部；此时 (17,10) 才是有效内部采样点。
+- **修正**：为测试表增加 `insideX`，普通 10×10 实例仍采样 x=12，宽 20 的实例改采样 x=17；保留 x=25 对 use 宽视口内绘制及 overflow 裁剪的检查。
+- **生产代码**：没有修改；失败来自测试忽略 viewBox 的默认 meet 对齐留白。
+- **测试组织**：继续复用 `engine_viewport_test.go`，未新增测试文件。
+- **验证**：当前远端操作环境未执行 Go 测试；需要本地定向测试确认。
+
+
 ### DEV-657：修正旋转与倾斜 viewport 边缘的抗锯齿测试判定
 - **状态**：已修正测试断言；待本地定向测试验证。
 - **问题**：`TestNestedSVGViewportOverflowWithRotationAndSkew` 在 rotate(25 15 15) 与 skewX(20) 场景中，报告 overflow=hidden 在变换后 viewport 外存在低 alpha 像素。
