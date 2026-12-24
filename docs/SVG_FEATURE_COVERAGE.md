@@ -16,6 +16,12 @@ This inventory tracks implementation evidence, not a claim of complete SVG confo
 | URI percent-encoded fragment identifiers | Covered (targeted) | `url_reference_tokenizer_test.go`, `filter_feimage_percent_encoded_fragment_render_test.go` | Add consumer-level malformed-percent and normalization matrix |
 | feImage fragment and href behavior | Covered (targeted) | `filter_feimage_fragment_uri_test.go`, `filter_feimage_reference_target_type_test.go`, `filter_feimage_empty_href_precedence_render_test.go` | Audit external resources, data URLs, and complete SVG image source semantics |
 
+## CSS selector syntax and matching — targeted increments
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| CSS Syntax whitespace tokenization for class tokens, `[attr~=value]`, attribute flags, and `:nth-child(... of ...)` | Regression authored; unverified | `engine.go` — `cssWhitespaceFields`; `color_test.go` — `TestCSSWhitespaceFieldsIncludeFormFeed`, `TestCSSNthOfClauseWhitespace`, `TestCSSAttributeSelectorFlagParsing` | Execute focused and full CSS selector tests; continue the complete selector grammar and namespace audit |
+
 ## Not yet inventoried
 
 The following SVG feature families have not yet been systematically compared against SVG 1.1 and SVG 2. No completeness percentage is assigned until each family has a traceable feature list and test evidence.
