@@ -28427,3 +28427,13 @@
 - **状态**：测试夹具与负向覆盖已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
 - **进度**：根因定位 100%；测试修正 100%；本地验证 0%。
 - **验收**：`go test -run '^(TestParseGradientReferenceCSSURLTokens|TestParseGradientReferenceRejectsMalformedAndExternalURLs)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-636：严格拒绝 CSS URL 中无效 Unicode 十六进制转义
+
+- **失败用例**：`TestParseGradientReferenceRejectsInvalidCSSUnicodeEscapes`，覆盖代理区码点 `D800` 和超出 Unicode 最大码点的 `110000`。
+- **修正**：在将十六进制转义值转换为 Go `rune` 并写入字符串构建器之前，直接按无符号解析值拒绝 NUL、代理区和大于 U+10FFFF 的码点；避免无效值被 UTF-8 编码过程替换成 U+FFFD 后意外匹配真实 fragment ID。
+- **测试组织**：沿用 `reference_test.go` 的既有拒绝用例，不新增测试文件。
+- **状态**：生产代码防护与测试说明已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
+- **进度**：根因定位 100%；生产修正 100%；测试覆盖 100%；本地验证 0%。
+- **验收**：`go test -run '^(TestParseGradientReferenceRejectsInvalidCSSUnicodeEscapes|TestParseGradientReferenceCSSURLTokens)$' -count=1 -timeout=60s -v .`。
