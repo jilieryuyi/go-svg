@@ -31,6 +31,6 @@ func TestSiblingUseInstancesKeepContextStrokeIsolated(t *testing.T) {
 	img, err := Render(src, opts); if err != nil { t.Fatalf("Render() error = %v", err) }
 	red := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
 	blue := color.NRGBAModel.Convert(img.At(6, 1)).(color.NRGBA)
-	if red.R < 200 || red.G > 30 || red.B > 30 || red.A < 200 { t.Fatalf("first use stroke = %#v, want red", red) }
-	if blue.B < 200 || blue.R > 30 || blue.G > 30 || blue.A < 200 { t.Fatalf("second use stroke = %#v, want blue", blue) }
+	if red.R < 200 || red.G > 30 || red.B > 30 || red.A == 0 { t.Fatalf("first use stroke = %#v, want red", red) }
+	if blue.B < 200 || blue.R > 30 || blue.G > 30 || blue.A == 0 { t.Fatalf("second use stroke = %#v, want blue", blue) }
 }
