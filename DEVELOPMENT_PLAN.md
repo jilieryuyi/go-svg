@@ -1,3 +1,16 @@
+## DEV-841 — Correct root viewport constraint regression fixture
+
+- **状态**：测试夹具修正已提交；本地 Go 验证待执行。
+- **失败用例**：`TestRenderRootSVGConstrainedViewportDeterminesInferredOutputRatio`。
+- **根因**：测试将 `min-height:80px` 当成把 100px 高度压低到 80px 的上限使用。CSS min-height 只会在 used height 小于 80px 时增大高度，不会把 100px 减小；因此实际约束结果是 100×100，输出高度 40 时正确推导宽度 40。该断言期望 50×40，却使用了错误方向的约束。
+- **修复**：将夹具改为 `max-width:100px; max-height:80px`。这两个最大约束才会把 200×100 的初始尺寸限制为 100×80，保持测试期望的 5:4 输出比例。生产代码不变。
+- **报告一致性核查**：本次用户报告中的 `TestBasicShapeGeometryLengthResolutionMatrix` 仍期望旧值 (20,20)，而当前 main 已将该期望修正为 (25,20)；圆角 CSS 测试仍显示父测试 FailNow，而当前 main 已改为显式 parent/sub 测试上下文。这两项报告表明本地测试代码至少部分落后于 main 的 DEV-840 提交。请先同步最新 main，再判断是否仍复现。
+- **验证命令**：
+  - `go test -count=1 -run '^TestRenderRootSVGConstrainedViewportDeterminesInferredOutputRatio$' -v -parallel=1 -timeout=1m .`
+  - `go test -count=1 -run '^(TestRenderRootSVGConstrainedViewportDeterminesInferredOutputRatio|TestBasicShapeGeometryLengthResolutionMatrix|TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS)$' -v -parallel=1 -timeout=2m .`
+- **验证说明**：GitHub 文件提交并回读核实；未执行本地 Go 测试；忽略 CI。
+- **进度**：根因定位 100%；测试夹具修正 100%；本地验证 0%；整体 75%。
+
 ## DEV-840 — Normalize point-list edge whitespace and reconcile radius regression expectations
 
 - **状态**：解析器调整、几何回归期望修正、子测试隔离均已提交；本地 Go 验证待执行。
