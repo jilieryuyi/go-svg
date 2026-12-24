@@ -30269,3 +30269,15 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - **Verification:** remote source edits committed; Go tests were not executable in the GitHub source-editing environment. No runtime PASS is claimed. CI ignored.
 - **Focused validation:** `go test -count=1 -run '^(TestPatternNestedUseReferenceDepthBoundary|TestActiveSVGReferenceDepthIncludesPatternBuildScopesWithoutDoubleCounting|TestActiveSVGReferenceDepthCombinesVisibleStacksAndHiddenScopes)$' -v -parallel=1 -timeout=90s .`
 - **Status:** implementation committed; local runtime verification pending.
+
+
+## DEV-875 — Separate nested Pattern and `<use>` depth boundaries
+
+- **Reported failures:** both build orders in `TestPatternCachedSubtreeContainingUseDepthBoundary/one_over` accepted an outer Pattern whose cached inner subtree exceeded the intended combined depth boundary; `TestPatternDepthLimitedDependencyCanBeRetriedShallow` likewise accepted a deep consumer.
+- **Root cause:** nested Pattern references were checked with the same inclusive maximum as a pure `<use>` chain. A cached subtree ending exactly at the Pattern-inclusive limit was therefore treated as valid, even though entering that nested Pattern consumes an additional live Pattern reference scope. The cache-hit and cache-miss paths shared this off-by-one condition.
+- **Fix:** keep `<use>` entry on the existing `currentDepth < maxSVGReferenceDepth` rule, but reject a nested Pattern entry when its resulting depth is greater than or equal to the limit. Apply the same exclusive boundary to cached descendant-depth prechecks and cached Pattern references, so definition build order cannot change the result. A shallower retry remains possible because the depth-limited marker still records the failing caller depth.
+- **Files:** `pattern.go`; reused existing cases in `pattern_test.go`. No new test file.
+- **Commit:** `a1e1233d51efbb11843d9389facdccbb8946959c`.
+- **Verification:** source edit and post-commit source inspection only. Go tests were not executable in the remote editing environment; no runtime PASS is claimed. CI ignored.
+- **Focused validation:** `go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternNestedUseReferenceDepthBoundary)$' -v -parallel=1 -timeout=120s .`
+- **Status:** implementation committed; runtime verification pending.
