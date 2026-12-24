@@ -27660,6 +27660,16 @@
 - P1 进度不变，待本地验收后关闭。
 
 
+### DEV-667 — 修正 overflow visible 回归夹具的垂直越界几何（2026-12-24）
+
+- Failure: `TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible` 在 `overflow="visible"` 分支断言像素 `[3,1]`、`[3,5]` 应可见。
+- Root cause: 测试夹具原始子图形为 `rect x="-1" y="0" width="6" height="3"`，而嵌套 viewport 为 `x=2 y=2 width=4 height=3`。矩形映射后垂直范围恰好是 `[2,5]`，并未越过 viewport 的上边或下边；断言的两个像素中心分别位于矩形几何之外。横向几何则确实越界。这是回归夹具几何与断言不一致，不是 overflow 计算或 viewport compositor 的实现缺陷。
+- Fix on main: 将测试矩形改为 `x="-1" y="-1" width="6" height="5"`，使其真实地越过四条 viewport 边界。默认 overflow 分支仍应裁掉四边外部像素，visible 分支才应保留四边外部像素。未更改生产代码。
+- Regression: 继续复用 `use_test.go` 原测试，不新增文件。
+- Commit: `fb55b85c03a52bb2c3da3900f7cbd2888a969deb`。
+- Validation: 当前环境未运行 Go 测试；夹具修正后待本地执行目标测试及 DEV-665/666 邻近测试。CI 按约定忽略。
+- Status: 测试夹具已修正，验收待完成。P1 几何/变换/裁剪进度不变（62%）。
+
 ### DEV-666 — CSS transform-origin 与嵌套 viewport/viewBox 使用一致矩阵顺序（2026-12-24）
 
 - Failure: `TestNestedSVGViewportClipFollowsCSSTransformOriginAndViewBox` 在旋转后的 viewport 内部多个采样点均为透明，期望不透明红色。
