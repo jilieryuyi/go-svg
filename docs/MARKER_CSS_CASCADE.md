@@ -457,3 +457,8 @@ The reported `A=0x70` sample was caused by the test sampling the lower diagonal 
 ## Increment L1831 — Marker computed-value validity after custom-property substitution
 
 A complete `var()` is valid at specified-value time even when its substituted token stream is not a valid Marker reference. `computedMarkerProperty` now applies the Marker reference grammar to the computed result before CSS-wide keyword handling. Invalid computed values use inherited (`unset`) behavior; valid `initial`, `inherit`, `unset`, `revert`, and `revert-layer` semantics remain on their existing paths. Runtime verification pending.
+
+
+## Increment L1832 — Marker refX/refY viewBox fixture sample
+
+The reported black `A=0x80` at `(22,10)` is the host path stroke, outside the Marker content rectangle. The fixture maps a 100×50 viewBox into a 10×10 Marker viewport with non-uniform scale; the center reference point maps to `(5,5)`, placing the red content at host bounds `(25,5)`–`(35,15)` around endpoint `(30,10)`. Updated the sample to `(27,10)` inside the Marker rectangle. No renderer transform change was justified by this failure. Runtime verification pending.
