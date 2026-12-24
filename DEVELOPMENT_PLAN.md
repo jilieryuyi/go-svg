@@ -27601,3 +27601,12 @@
 - [ ] 本地执行 `go test -run '^TestNestedSVGPreserveAspectRatioAlignmentOffsets$' -count=1 -timeout=60s -v .`。
 - [ ] 回归 `TestNestedSVGViewportClipFollowsTranslateTransform`、`TestNestedSVGViewportClipFollowsScaleAndRotateTransforms`。
 - 进度：不调整 P1 百分比；待本地测试验收后关闭本项。
+
+
+### DEV-655 — 修正 nested SVG slice 对齐测试的偏移符号（2026-12-24）
+
+- Failure: `TestNestedSVGPreserveAspectRatioEdgeAlignmentsRender` 的九个 slice 对齐子用例在计算矩形可见底边时采样到了错误的 y 坐标。
+- Root cause: 测试把 slice 对齐的剩余空间偏移写成正数（YMin=10、YMid=5、YMax=0）。当 viewBox 以统一放大比例覆盖 viewport 时，剩余空间为负数，正确偏移应为 YMin=0、YMid=-5、YMax=-10。原采样点因此落在 viewport 外或绘制矩形之外；这不是渲染器丢失 slice 内容。
+- Fix: 仅修正 `nested_test.go` 中 slice 子用例的对齐偏移映射，保留 meet 用例、渲染实现和逐像素断言。
+- Validation: 待本地运行 `go test -run '^TestNestedSVGPreserveAspectRatioEdgeAlignmentsRender$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
+- P1 进度不变，待本地验收后关闭。
