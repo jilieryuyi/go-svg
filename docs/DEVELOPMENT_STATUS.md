@@ -3929,3 +3929,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] Focused: `go test -run '^TestMarkerOverflowRevertLayerNestedAndUnlayered$' -count=1 -timeout=60s -v .`
 - [ ] Adjacent: `go test -run '^(TestMarkerOverflowRevertLayerNestedAndUnlayered|TestMarkerOverflowInvalidValues|TestMarkerOverflowNestedCascadeLayerOrder|TestMarkerOverflowNestedCascadeLayerIdentity|TestMarkerOverflowCascadeLayers|TestMarkerOverflowRevertLayer)$' -count=1 -timeout=60s -v .`
 - Status: implementation committed; tests not executed here. CI ignored.
+
+
+## DEV-608 — Marker inherited overflow on non-rendering ancestors
+
+- Change: `markerOverflowValueAllowsVisible` now resolves inherited parent values through `cssCascadeCandidates` rather than `styleProperty`, avoiding SVG presentation-attribute applicability filtering on containers such as `<defs>`.
+- The parent resolver applies invalid-value filtering and CSS-wide keyword / nested `revert-layer` handling; inherited `initial` and `unset` resolve to the CSS initial `auto` value.
+- Commit: `512642ceab47af1924532a15f36d320f5c5a0a26` (`main`).
+- [ ] Focused validation: `go test -run '^TestMarkerOverflowUsesCSSCascadeAndWideKeywords$' -count=1 -timeout=60s -v .`
+- [ ] Adjacent validation: `go test -run '^(TestMarkerOverflowUsesCSSCascadeAndWideKeywords|TestMarkerOverflowRevertLayerNestedAndUnlayered|TestMarkerOverflowInvalidValues|TestMarkerOverflowNestedCascadeLayerOrder|TestMarkerOverflowNestedCascadeLayerIdentity)$' -count=1 -timeout=60s -v .`
+- Status: code committed; no test execution claim. Some direct stylesheet/inline visible subcases still need diagnosis. CI ignored.
