@@ -135,3 +135,10 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Change:** Restored drawSVGImage with its original five-argument internal signature as a compatibility wrapper. It delegates to drawSVGImageWithContext using the prior neutral defaults (empty clip, 16px font/root font, nil custom-property fallback). Production rendering now calls drawSVGImageWithContext and continues to pass the full inherited context; no production context is discarded.
 - **Test organization:** Kept existing image element tests in image_element_test.go; no new test file.
 - **Validation:** Source changes committed to main. Go tests were not run in this environment; no passing result claimed. CI results remain out of scope.
+
+## DEV-728 — Marker helper API compatibility and transformed Mask bounds (2026-12-24)
+
+- **Reported build failures:** Legacy marker tests call computedMarkerReferenceCoordinate without rootFontSize, renderMarkers without the newly introduced objectBounds argument, and markerUserSpaceMaskRegionBounds with a transform.
+- **Changes:** Made rootFontSize optional with a 16px default; restored the prior renderMarkers signature as a wrapper that derives object bounds from marker paths and delegates to renderMarkersWithBounds; production engine calls the explicit-bounds implementation. Restored optional transform handling for markerUserSpaceMaskRegionBounds and apply the affine transform to the region AABB when supplied. The production path can continue requesting local coordinates without a transform.
+- **Tests:** Existing marker tests remain in marker_test.go; no additional test files.
+- **Validation:** Source commits completed. No Go test execution available here; test pass not claimed. CI ignored.
