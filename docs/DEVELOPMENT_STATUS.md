@@ -4677,3 +4677,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commit**: `c5b803b86811ec37fed38cd04db765985e363f82` (`engine.go`).
 - **Validation**: pending local Go tests; no pass claimed. CI ignored.
 - **Next**: refine backdrop replacement classification using the terminal filter output semantics (`feBlend`, `feComposite`, `feMerge`), rather than input-name heuristics alone.
+
+
+### DEV-795 progress update — BackgroundAlpha-only filters must not replace backdrop (2026-12-24)
+
+- **Failure**: `TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop` produced alpha 128 over a half-alpha backdrop instead of source-over alpha 192.
+- **Root cause**: `applySVGFilter` collapsed `BackgroundImage || BackgroundAlpha` into one `usesBackgroundInput` flag and passed it as `replaceBackdrop`. A scalar BackgroundAlpha input does not mean the filter output contains a complete backdrop image.
+- **Fix**: final replacement is now requested only when the primary dependency graph actually reads `BackgroundImage`. BackgroundAlpha-only output follows ordinary source-over compositing. Removed the obsolete combined flag.
+- **Commits**: `dae533c77afd72fad00b8b5d0b4cb841adb9d460`; cleanup `877a770b01ccba955da27fe1efbde130d892b51f` (`filter.go`).
+- **Validation**: pending local Go tests; no pass claimed. CI ignored.
+- **Next**: classify replacement by terminal output semantics for BackgroundImage-only, combined inputs, and multi-primitive/feMerge graphs.
