@@ -1,3 +1,12 @@
+## 2026-12-25 — DEV-869 stale test diagnostics check
+
+- Repeated user output still shows the old byte-only assertion text for both focused tests, while current `main` already contains expanded diagnostics in the second test. This indicates the supplied output was likely produced from a checkout that does not include the latest test revision; it is not new pixel evidence.
+- Inspection found the first (two-level viewport) test's assertion helper had not actually been updated in DEV-868. Corrected that exact helper to print pixel coordinates, channel, both RGBA values, deepest viewport diagonal, percentage offset, and the pathLength scale. Assertions remain byte-exact.
+- No production change made: nested SVG viewport setup re-resolves inherited percentage dash properties before rendering descendants, so the actual runtime values must be observed before changing the algorithm.
+- Next: sync main, confirm the commit is present, run the two focused tests, then use the new diagnostics to isolate the implementation fault. CI ignored; no Go runtime test executed remotely.
+
+---
+
 ## 2026-12-25 — DEV-868 nested viewBox percentage dash-offset mismatch
 
 - User reports three focused failures in nested viewBox percentage dash-offset tests: two-level viewport child override with non-scaling-stroke, and one-level nested viewport with ordinary/non-scaling stroke. The remaining 1498 suite failures are not treated as a single root cause.
