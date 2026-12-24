@@ -1,3 +1,16 @@
+## DEV-851 — Reconcile reported failures against current main
+
+- **状态**：已完成远端源码核查；等待用户本地同步 main 后复测。未修改生产代码。
+- **报告用例**：`TestSVGFillAndStrokeOpacityApplyIndependently`、`TestSVGPathLengthCurveAndArcMeasurementTolerance/cubic_arch`、`TestRenderNegativeRootDimensionIsIgnored`。
+- **核查结论**：三项报告均与当前 main 源码不一致，不能据此再次修改实现：
+  1. Stroke 测试当前已将采样点从边界行 y=3 移至描边外侧 y=2，并明确记录边界像素 207 是 fill/stroke source-over 重叠结果；提交 `dcb654c83d670b60a31974f1e51354f18cae2f1a`。
+  2. Cubic arch 当前期望值已由错误的 167.912345452 修正为解析长度 200；提交 `ad1e6f79bf33b0f4e9f0d5389123ec0da384087c`。
+  3. 根 SVG 负数 XML 尺寸当前会回退为 auto，避免把同一个负数 presentation attribute 再次引入；提交 `ee83d7194f185f0acd274569215190c07a8ef766`。
+- **判断依据**：逐项读取当前 main 的 `stroke_test.go`、`svg2image_test.go`、相关生产代码及上述提交 diff。报告中的旧期望值/旧采样行为说明执行测试的工作区未包含当前 main 的这些提交，或测试运行时使用了不同源码副本。
+- **下一步**：先将本地工作区 fast-forward 到 main 最新 HEAD，再执行三个定向测试；若仍失败，提供同步后对应测试文件的行号与源码片段，按新证据继续修复。不要在旧工作区重复提交同一修复。
+- **测试状态**：远端 GitHub 文件接口不能执行 Go 测试；本轮没有本地运行，不宣称通过。按要求忽略 CI。
+- **进度**：报告核对 100%；当前 main 源码核验 100%；本地同步与定向复测 0%；整体 67%。
+
 ## DEV-844 — Explicit unsupported SVG text handling
 
 - 状态：生产代码已提交；待本地定向验证。
