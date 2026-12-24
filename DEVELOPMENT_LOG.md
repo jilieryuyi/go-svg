@@ -146,3 +146,10 @@
 - Audited the three reported rectangle test functions. Made AutoInvalidAndDegenerateCases render helper accept the active testing.T; ComputedCSSValues already passes child T explicitly; fixed a malformed duplicated-T render call in NestedAndRepeatedCascadeLayers and verified all helper call sites pass exactly one active T.
 - Commit: eefe3b5b21b3fb6e8c162af3d5b75d951e4fbd94.
 - Static source audit complete; no local Go test execution. Await targeted user test output; no PASS claimed. CI ignored.
+
+## 2026-12-25 — DEV-835 cascade-layer test helper call-site disambiguation
+
+- Investigated the reported three-argument mismatch. The fetched main source at prior HEAD `769aecd4f7a21d64b3f9d79f4b177bafc3cac022` already had exactly one `*testing.T` at each of the three `render` call sites, so the reported local source did not match that fetched revision.
+- Renamed the local helper to `renderWithT` and all its call sites to make the helper contract explicit; static check confirms no duplicated `t` argument remains.
+- Commit: `dcb5db098587fb23bac88a8aeae42318c3f2a360`.
+- No local Go tests run; user should sync and run the targeted test. No PASS claimed. CI ignored.
