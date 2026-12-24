@@ -3177,3 +3177,12 @@
 - 修改：只修正既有 `mask_test.go` 的颜色断言，将绿色通道约束为 120..136，并明确错误信息为 CSS green (#008000)；Alpha 仍要求 >=240，外部区域仍要求透明。未修改生产代码，不新增测试文件。
 - 状态：标准色值核对 100%；测试预期修正 100%；本地 Go 执行 0%；协议验收 0%。当前连接无本地 Go 执行环境，不声称测试通过；CI 忽略。
 - 验收：`go test -run '^TestMaskConditionalAttributesDoNotDisableReference$' -count=1 -timeout=60s -v .`；随后运行 `go test -run '^(TestMaskConditionalAttributesDoNotDisableReference|TestMaskComposesWithGroupOpacity|TestNestedMasksComposeWithoutRecursion)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-627 — Ignore valid external Mask URLs without aliasing local IDs（2026-12-24）
+
+- 失败用例：`TestMaskReferenceUsesEffectiveXMLBaseDocumentIdentity/relative_base_points_to_another_resource` 在根节点 `xml:base="assets/"` 时，`url(#half)` 已不再指向当前 SVG 文档；渲染器却把 URI 身份解析返回的空本地引用误判为语法错误。
+- 根因：`svgNodeCSSURLReference` 对外部资源 URI 按设计返回空字符串，防止其片段错误命中当前文档 ID。Mask 分支却无条件将空字符串报为 `unsupported SVG element: mask reference`。
+- 修改：Mask 分支先验证 URL 函数语法及尾随内容；合法但不属于当前文档的 URI 视为不可用外部 Mask（当前实现不加载外部资源），跳过 Mask 并正常绘制目标元素。仅语法无效或包含非法尾随内容时保留错误；本地片段仍经最终 ID 表解析。没有削弱 XML Base 身份隔离，也不新增测试文件。
+- 状态：URI 身份根因定位 100%；生产代码修正 100%；本地 Go 执行 0%；协议验收 0%。当前连接无本地 Go 执行环境，未声称测试通过；CI 忽略。
+- 验收：`go test -run '^TestMaskReferenceUsesEffectiveXMLBaseDocumentIdentity$' -count=1 -timeout=60s -v .`；随后运行 `go test -run '^(TestMaskReferenceUsesEffectiveXMLBaseDocumentIdentity|TestMaskConditionalAttributesDoNotDisableReference|TestMaskDescendantFailureReleasesScopeAndAllowsRetry)$' -count=1 -timeout=60s -v .`。

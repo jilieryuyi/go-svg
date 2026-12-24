@@ -4165,3 +4165,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Updated the existing assertion to require G in 120..136 while retaining opaque-alpha and transparent-outside checks. No production code changed; no test file added.
 - Progress: standard color verification 100%; test expectation correction 100%; local Go execution 0%; protocol acceptance 0%. Local Go execution unavailable here; CI ignored.
 - Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.
+
+
+## DEV-627 — External Mask URI handling respects XML Base identity
+
+- A syntactically valid Mask URL resolving outside the current SVG document produces no local fragment ID by design. The Mask branch previously treated that empty local ID as malformed syntax and aborted rendering.
+- Validate URL syntax separately. Ignore valid external Mask resources (external loading remains unsupported) and render the referencing element normally; preserve errors for malformed URL values and preserve local fragment lookup through the final ID map.
+- Progress: URI identity diagnosis 100%; production fix 100%; local Go execution 0%; protocol acceptance 0%. Local Go execution unavailable here; CI ignored.
+- Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.

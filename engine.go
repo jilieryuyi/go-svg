@@ -12861,8 +12861,20 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		return nil
 	}
 	if maskRaw:=nodeProperty(n,"mask"); maskRaw!="" && !strings.EqualFold(maskRaw,"none") && !strings.EqualFold(maskRaw,"initial") && !strings.EqualFold(maskRaw,"unset") {
-		ref:=svgNodeCSSURLReference(n, maskRaw); maskNode:=ids[ref]
-		if ref=="" { return fmt.Errorf("%w: mask reference",ErrUnsupportedElement) }
+		ref:=svgNodeCSSURLReference(n, maskRaw)
+		var maskNode *svgNode
+		if ref=="" {
+			// A syntactically valid URL that resolves outside this SVG document
+			// is an unavailable external Mask resource, not a malformed local
+			// fragment. External resource loading is not implemented; ignore
+			// that Mask and render the referencing element normally.
+			_, rest, validURL := parseCSSURLFunction(maskRaw)
+			if !validURL || strings.Trim(rest, " \\t\\n\\r\\f") != "" {
+				return fmt.Errorf("%w: mask reference", ErrUnsupportedElement)
+			}
+		} else {
+			maskNode = ids[ref]
+		}
 		// Resolve mask URLs through the final document ID map. A later
 		// non-mask element may shadow an earlier mask with the same ID; in
 		// that case the unavailable mask is ignored and the element renders
