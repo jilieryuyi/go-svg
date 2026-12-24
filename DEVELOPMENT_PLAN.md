@@ -1,3 +1,14 @@
+## DEV-862 — 统一 pathLength 百分比描边测试 oracle 的几何采样精度
+
+- **状态**：测试 oracle 修正已提交；本地定向验证待执行。
+- **失败范围**：`TestRoundedRectNestedViewBoxInheritedPathLengthDashOffset`、`TestRoundedRectPathLengthDashOffsetRendering`、`TestRoundedRectPathLengthPercentageDashComponents`。
+- **根因**：被测侧含有效 `pathLength`，rounded-rectangle 曲线按 0.01 device tolerance 展平；显式 oracle 侧不含 `pathLength`，曲线使用默认 0.25 tolerance。两边几何采样不同，逐字节像素比较混入曲线近似/抗锯齿差异，不能据此判定百分比或 offset 语义错误。这与 DEV-856 已确认的 oracle 精度问题属于同一类，但此前三个相关测试尚未同步修正。
+- **修正**：显式 oracle 现在也保留一个等于参考折线实际周长的中性 `pathLength`。这样 pathLength 校准因子为 1，显式 dash/offset 值不变，同时双方都启用 0.01 高精度几何展平。嵌套 viewBox 的周长参考使用与渲染器一致的 0.01/1.5 本地容差。保留逐字节比较，不降低断言强度。
+- **生产代码**：未改动；本轮证据指向测试 oracle 的几何采样不一致，尚无依据修改生产 dash 计算。
+- **验证命令**：`go test -count=1 -run '^(TestRoundedRectNestedViewBoxInheritedPathLengthDashOffset|TestRoundedRectPathLengthDashOffsetRendering|TestRoundedRectPathLengthPercentageDashComponents)$' -v -parallel=1 -timeout=1m .`。
+- **验证状态**：本远程 GitHub 编辑会话无法执行 Go 测试；等待本地复测，未宣称 PASS。CI 忽略。
+- **进度**：失败类别归并 100%；oracle 精度对齐 100%；定向运行验证 0%；整体 70%。
+
 ## DEV-861 — 为变换路径长度差异增加精确像素诊断
 
 - **状态**：诊断增强已提交；根因仍待依据复测像素定位。
