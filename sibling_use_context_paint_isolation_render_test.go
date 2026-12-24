@@ -23,7 +23,7 @@ func TestSiblingUseInstancesKeepContextFillIsolated(t *testing.T) {
 // The stroke channel has the same per-instance isolation requirement.
 func TestSiblingUseInstancesKeepContextStrokeIsolated(t *testing.T) {
 	src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"4\">" +
-		"<defs><g id=\"leaf\"><rect x=\"0\" y=\"1\" width=\"2\" height=\"2\" fill=\"none\" stroke=\"context-stroke\" stroke-width=\"1\"/></g>" +
+		"<defs><g id=\"leaf\"><rect x=\"0\" y=\"1.5\" width=\"2\" height=\"1\" fill=\"none\" stroke=\"context-stroke\" stroke-width=\"1\"/></g>" +
 		"<g id=\"wrapper\"><use href=\"#leaf\" stroke=\"context-stroke\"/></g></defs>" +
 		"<use href=\"#wrapper\" x=\"1\" stroke=\"red\"/>" +
 		"<use href=\"#wrapper\" x=\"6\" stroke=\"blue\"/></svg>")
