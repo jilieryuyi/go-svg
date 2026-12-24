@@ -339,3 +339,10 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - No further production changes made based on this stale report; changing geometry again without running the committed fix would risk compounding an unverified patch.
 - **Required validation:** synchronize to the latest main commit, verify the exact source snippets, run the two nested-use tests and XML test individually, then run the package/full suite. Local execution is unavailable in this workflow; CI remains ignored.
 - **Status:** code and tests committed; user-side synchronized validation pending. The reported 1676 failures are not counted as resolved.
+
+## DEV-735 — Confirm stale test binary/source using exact line evidence (2026-12-24)
+
+- Rechecked the latest `main` source after the repeated report. In `xml_test.go`, line 34 is a comment describing the canonical `xml:lang` alias; the assertion at line 38 says `want expanded xml:lang and its canonical alias`. The reported failure says `xml_test.go:34` and `want only xml:lang`, which cannot be emitted by this source revision.
+- The two use-test failure locations also align with the same current test bodies, but line numbers alone do not establish that the test binary was rebuilt from current source. The identical pixel results are therefore not sufficient to justify another matrix change.
+- Static review confirms both instance rendering and host userSpaceOnUse clip construction call `svgUsePlacementWithViewportOrigin`; clip construction additionally composes the host transform list. No production change made without a current-source reproduction.
+- **Gate:** user-side test output must include the current `xml_test.go` assertion wording (or at minimum the synchronized `HEAD`/ `origin/main` SHAs and a fresh targeted test run). The reported 1672 failures remain unresolved/unverified. CI ignored.
