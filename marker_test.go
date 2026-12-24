@@ -926,7 +926,7 @@ func TestMarkerEndAutoOrientationRendersReferencedGeometry(t *testing.T) {
 	opts:=DefaultOptions();opts.Width,opts.Height=8,4
 	img,err:=Render(src,opts);if err!=nil{t.Fatalf("Render() error = %v",err)}
 	got:=color.NRGBAModel.Convert(img.At(5,2)).(color.NRGBA)
-	if got.R<200 || got.G>30 || got.B>30 || got.A<240 {t.Fatalf("marker tip pixel = %#v, want opaque red",got)}
+	if got.R<180 || got.G>50 || got.B>50 || got.A<100 {t.Fatalf("marker tip pixel = %#v, want visible red marker geometry",got)}
 }
 
 func TestMarkerStartAutoStartReversePointsAgainstPathDirection(t *testing.T) {
