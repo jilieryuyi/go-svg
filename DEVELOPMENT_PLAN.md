@@ -1,3 +1,13 @@
+## DEV-860 — 从 SVG transform 语法解析测量矩阵
+
+- **状态**：测试 oracle 变换来源已统一；定向运行待验证。
+- **背景**：DEV-859 虽已复用生产 `matrixMaxScale`，但矩阵基向量仍由测试自定义回调计算，未直接来自 SVG 中实际使用的 transform 字符串。
+- **修正**：测试用例现在保存与 wrapper 完全一致的 transform 函数列表，使用生产 `parseSVGTransformOrCSS` 逐项解析，并按渲染遍历的祖先到后代顺序组合矩阵；参考路径的采样精度和宿主长度映射均使用该矩阵。这样消除测试手写旋转/缩放/shear 映射与 SVG transform 解析/组合规则之间的潜在偏差。
+- **提交**：`b847fac5b2653b86607c4f24d5428fbd8a238990`。
+- **验证命令**：`go test -count=1 -run '^TestRoundedRectPathLengthTransformedDashCalibration$' -v -parallel=1 -timeout=1m .`。
+- **验证状态**：本地 Go 测试未执行；未宣称通过。CI 忽略。
+- **进度**：测试矩阵解析统一 100%；运行验证 0%；整体 78%。
+
 ## DEV-859 — 复用生产矩阵尺度计算器校准测试 oracle
 
 - **状态**：测试 oracle 进一步收敛；定向运行待验证。
