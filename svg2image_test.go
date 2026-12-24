@@ -1576,33 +1576,34 @@ func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
 // L1851: CSS-wide rollback distinguishes reverting the author origin from
 // reverting only the unlayered inline layer. Negative CSS radius values remain
 // cascade winners and compute to the initial (square-corner) value.
-func TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS(t *testing.T) {
-	render := func(t *testing.T, rx, ry, style string) image.Image {
-		t.Helper()
+func TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS(parent *testing.T) {
+	parent.Helper()
+	render := func(tb *testing.T, rx, ry, style string) image.Image {
+		tb.Helper()
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="4" y="4" width="24" height="24" rx="` + rx + `" ry="` + ry + `" style="` + style + `" fill="red"/></svg>`)
 		img, err := Render(src, Options{Width: 32, Height: 32})
 		if err != nil {
-			t.Fatalf("Render(rx=%q, ry=%q, style=%q): %v", rx, ry, style, err)
+			tb.Fatalf("Render(rx=%q, ry=%q, style=%q): %v", rx, ry, style, err)
 		}
 		return img
 	}
-	assertSame := func(t *testing.T, name string, got, want image.Image) {
-		t.Helper()
+	assertSame := func(tb *testing.T, name string, got, want image.Image) {
+		tb.Helper()
 		for y := 0; y < 32; y++ {
 			for x := 0; x < 32; x++ {
 				gr, gg, gb, ga := got.At(x, y).RGBA()
 				wr, wg, wb, wa := want.At(x, y).RGBA()
 				if gr != wr || gg != wg || gb != wb || ga != wa {
-					t.Fatalf("%s differs at (%d,%d): got (%d,%d,%d,%d), want (%d,%d,%d,%d)", name, x, y, gr, gg, gb, ga, wr, wg, wb, wa)
+					tb.Fatalf("%s differs at (%d,%d): got (%d,%d,%d,%d), want (%d,%d,%d,%d)", name, x, y, gr, gg, gb, ga, wr, wg, wb, wa)
 				}
 			}
 		}
 	}
 
-	square := render(t, "0", "0", "")
-	rounded4 := render(t, "4", "4", "")
-	rounded8 := render(t, "8", "8", "")
-	elliptical48 := render(t, "4", "8", "")
+	square := render(parent, "0", "0", "")
+	rounded4 := render(parent, "4", "4", "")
+	rounded8 := render(parent, "8", "8", "")
+	elliptical48 := render(parent, "4", "8", "")
 	for _, tc := range []struct {
 		name, rx, ry, style string
 		want image.Image
@@ -1614,12 +1615,12 @@ func TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS(t *testing.T) {
 		{name: "negative CSS ry computes to auto", rx: "4", ry: "8", style: "ry: -4px", want: rounded4},
 		{name: "both negative CSS radii compute to auto", rx: "8", ry: "4", style: "rx: -4px; ry: -4px", want: square},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			assertSame(t, tc.name, render(t, tc.rx, tc.ry, tc.style), tc.want)
+		parent.Run(tc.name, func(sub *testing.T) {
+			got := render(sub, tc.rx, tc.ry, tc.style)
+			assertSame(sub, tc.name, got, tc.want)
 		})
 	}
 }
-
 
 // L1852: named cascade layers reverse their precedence for !important
 // declarations. revert-layer removes only the winning layer's declarations.
