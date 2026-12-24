@@ -77,3 +77,13 @@ This file records incremental plan entries that are appended without rewriting t
 - **Test organization:** reused existing compositor tests; no new test file.
 - **Status:** all four source call sites statically matched to the current signature; local Go compile/test execution remains pending. This is not marked PASS. CI ignored.
 - **Next:** run `go test ./... -json -timeout=300s` against the latest `main`; fix the first current-source compiler/test failure, then continue the pending ClipPath protocol regressions from DEV-783.
+
+
+## DEV-785 — Cover SVG 2 CSS transform on ClipPath resources (2026-12-25)
+
+- Added a grouped regression to the existing `clip_test.go`; no new test file.
+- The test compares a ClipPath translated through the legacy `transform` presentation attribute with the equivalent SVG 2 CSS `transform` declaration, then checks representative interior and exterior pixels.
+- **Scope:** conformance coverage only; no production implementation changed. The renderer already routes ClipPath resource transforms through the shared computed transform resolver, so this test guards that integration against future regressions.
+- Commit: `58835bd504aaeab90ea94671f5d549505b7a70ff`.
+- **Status:** regression committed; local focused execution pending; no PASS claimed. CI ignored.
+- **Next:** run `go test -count=1 -run '^TestClipPathCSSTransformMatchesTransformAttribute$' -v -timeout=60s .`; if it passes, extend to stylesheet cascade, CSS-wide keywords, and transform-origin/transform-box interactions on ClipPath resources.
