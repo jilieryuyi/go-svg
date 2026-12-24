@@ -49,3 +49,11 @@
 - **Scope:** production behavior in `engine.go`; existing `use_test.go` tests reused, no new test file.
 - **Validation:** source-level control flow checked against the three supplied cases. No local Go execution available; do not mark tests PASS. CI ignored.
 - **Next:** run focused tests `TestUseCircularClipPathReferencesAreIgnored` and `TestUseClipPathRejectsIndirectUseReferences`, then rerun the full suite and continue addressing failures in order.
+
+
+## 2026-12-25 — Correct mutual ClipPath cycle boundary semantics
+
+- **Follow-up:** the first DEV-786 iteration skipped the complete resource intersection when preflight found a cycle. That preserves self-cycle geometry but loses the valid nested prefix in a mutual chain, where A must intersect B before the repeated B-to-A edge is ignored.
+- **Correction:** continue rendering all non-repeated resource edges. The shared renderNode cycle guard now ignores only the repeated edge and paints the current geometry, including the synthetic resource-intersection group. Removed the earlier preflight short-circuit for cycles reached through a use target so the same edge-level behavior applies there.
+- **Validation:** reviewed the resource traversal against the existing self-cycle and mutual-cycle pixel expectations; no Go test run available and no PASS claimed. CI ignored.
+- **Next:** run the two focused tests listed in DEV-787, then full suite.
