@@ -4716,3 +4716,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Production changes this iteration**: none. Do not modify the current compositing logic based on a pre-fix test binary.
 - **Required validation**: rerun TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently and TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection on a local checkout containing fc5ac9280ba454e94b70d14864546174680d42d6. Record the local git HEAD with the result.
 - **Validation status**: pending local rerun; no pass claimed. CI ignored.
+
+### DEV-799 — triage BackgroundAlpha filter-region/post-filter-mask failure report (2026-12-24)
+
+- **User-reported run**: TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently started at 2026-12-24 22:32:23 +08:00 (14:32:23Z).
+- **Relevant production fixes**: BackgroundAlpha-only publication fix dae533c77afd72fad00b8b5d0b4cb841adb9d460 committed at 14:58:43Z; combined BackgroundImage + BackgroundAlpha final compositor fix fc5ac9280ba454e94b70d14864546174680d42d6 committed at 15:03:06Z.
+- **Conclusion**: the supplied A=128 vs A=192 failure predates both production fixes. It is not evidence of a current-main regression.
+- **Current source inspection**: current main uses the same primary dependency classification in svgNodeFilterUsesBackgroundImageInput and applySVGFilter: replacement is enabled only for BackgroundImage without BackgroundAlpha. BackgroundAlpha-only and mixed-input graphs are source-over published. The filter region and post-filter Mask are applied as separate stages.
+- **Production changes**: none; no code change justified from a pre-fix test result.
+- **Validation**: pending local rerun against a checkout containing fc5ac9280ba454e94b70d14864546174680d42d6. Include git rev-parse HEAD in the report. No pass claimed; CI ignored.
