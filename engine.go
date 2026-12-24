@@ -12365,13 +12365,15 @@ func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*sv
 			return errSVGClipPathResourceCycle
 		}
 		seen[current] = true
-		raw, found := styleProperty(current, "clip-path")
-		if !found {
-			// clipPath resource-level clipping is evaluated as a resource
-			// dependency, not as paint on the resource element. Preserve its
-			// authored presentation attribute even when ordinary style
-			// applicability filtering omits it from the computed property set.
-			raw = current.attrs["clip-path"]
+		// clipPath resource-level clipping is a resource dependency.
+		// Prefer the authored presentation attribute: styleProperty may
+		// report the property's ordinary initial value for resource elements
+		// whose presentation-property applicability is filtered elsewhere.
+		raw := current.attrs["clip-path"]
+		if strings.TrimSpace(raw) == "" {
+			if computed, found := styleProperty(current, "clip-path"); found {
+				raw = computed
+			}
 		}
 		raw = strings.TrimSpace(raw)
 		if raw == "" || strings.EqualFold(raw, "none") ||
