@@ -17989,3 +17989,10 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Current source semantics: percentage geometry resolves against viewport extents; the viewBox matrix performs the origin translation. Geometry bounds and viewport clipping must be compared in a common coordinate space. A Symbol's viewport clips its content but does not independently enlarge its painted geometry bounds. Context Paint sampling transforms are tracked separately from full geometry/object-bounding-box transforms.
 - **Evidence state:** implementation and regression source are committed, but focused local Go execution and independent-renderer comparison remain outstanding. Do not count this workstream as accepted or runtime-verified yet. CI ignored.
 - **Next:** execute the focused acceptance sequence in DEV-767, then compare representative non-commuting affine and Symbol viewport fixtures against an independent SVG renderer before closing this clause group.
+
+## DEV-769 — Filtered nested SVG viewport clipping and Use isolation (2026-12-24)
+
+- The filtered nested-SVG regression now models the default clipped viewport consistently: SourceGraphic must include geometry outside the viewport so the blur can extend into it, and the viewport clip is applied to the completed filter result per use instance.
+- `overflow="visible"` is intentionally absent in this fixture because visible overflow and an expectation of transparent outside-viewport pixels are mutually exclusive.
+- Tail assertions account for premultiplied `image.RGBA` channels; faint red coverage is tested as nonzero and non-opaque with `R == A`, not against an arbitrary straight-color threshold.
+- Runtime acceptance remains pending; no Go test pass is claimed.
