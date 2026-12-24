@@ -4563,3 +4563,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: remote GitHub editing cannot execute Go tests. CI ignored; no test pass claimed.
 - **Focused command**: `go test -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -count=1 -timeout=60s -v .`.
 - **Related regression group**: `go test -run 'TestUserSpacePattern.*(Percentages|NestedViewBox|NestedViewport)' -count=1 -timeout=300s -v .`.
+
+
+### DEV-778 — percent-decoded feImage fragment cycle detection (2026-12-24)
+
+- **Failure**: `TestValidateFilterImageReferenceCyclesPercentDecodesFragment` expected `#caf%C3%A9` to resolve to the indexed ID `café` and detect a self-cycle.
+- **Root cause**: Filter image reference preflight extracted the local fragment but looked it up without URI percent-decoding.
+- **Fix**: added `filterImageReferenceFragmentID` using `url.PathUnescape`; use it in the cycle validator for `feImage` and `use` edges. Malformed percent escapes do not create a reference edge.
+- **Tests**: reused the existing regression in `filter_test.go`; no new test file and no weakened assertion.
+- **Commit**: `53ff3ea9a8b7164fbc6ca50989012f364c87a2a5`.
+- **Validation**: remote GitHub editing cannot execute Go tests. CI ignored; no test pass claimed.
+- **Focused command**: `go test -run '^TestValidateFilterImageReferenceCyclesPercentDecodesFragment$' -count=1 -timeout=60s -v .`.
+- **Related regression group**: `go test -run 'TestValidateFilterImageReferenceCycles|Test.*FeImage.*(Fragment|Cycle)' -count=1 -timeout=300s -v .`.
