@@ -1,3 +1,11 @@
+## DEV-775 — `<use>` viewport bounds mismatch diagnostics (2026-12-24)
+
+- Added failure-only diagnostics to the existing `TestUseViewportOverflowAndRootPercentageSibling`: it reports top-level `<defs>`, transformed group, and root percentage sibling bounds for both the `<use>` document and its explicit nested-SVG equivalent.
+- Current failure is limited to `meet_default_overflow`; the other three overflow/alignment variants pass. No production renderer change until the incorrect bounds contribution is identified.
+- Commit: `9a905bf8`.
+- **Validation:** diagnostic test not run here; output pending; no pass claimed; CI ignored.
+
+
 ## DEV-774 — Symbol instance viewport as objectBoundingBox reference (2026-12-24)
 
 - For a `<use>` directly referencing `<symbol>`, the host `objectBoundingBox` ClipPath now uses the concrete symbol instance viewport, including use width/height overrides and x/y placement. Overflow-visible descendants no longer expand the clip's reference box.
