@@ -4523,3 +4523,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: no Go test executed in the remote editing environment; CI ignored; no pass claimed.
 - **Next**: rerun DEV-772 and DEV-773, then compare their pixel diagnostics with DEV-770/771. Zero opaque pixels across fill and stroke indicates a shared Marker content/viewport/compositing problem; nonzero pixels with no blue indicates paint-server resolution/sampling; nonzero blue pixels with identical buffers indicates transform propagation or fixture observability.
 - **Focused command**: `go test -run '^TestUserSpacePatternMarkerContextStrokeTransformOverrideIsObservableUnderHostTransform$' -count=1 -timeout=60s -v .`.
+
+### DEV-774 — Non-zero userSpaceOnUse Pattern origin with negative target coordinates (2026-12-24)
+
+- **User evidence**: `TestUserSpacePatternNegativeCoordinatesWrapAcrossTileBoundary` fails at pixel `(2,1)`. The expected tile-local sample is `(1.50,0.50)` and should hit the Pattern's red `2×2` content, but the renderer returns transparent.
+- **Root cause**: the shared-tile builder rasterized `userSpaceOnUse` content with a translation of `(-phaseX,-phaseY)`, while `sampleWithContext` already subtracts the canonicalized Pattern origin when mapping the sample into the repeated tile. This applies the Pattern origin twice. With `x=y=1`, content at user coordinate `(0,0)` was shifted to tile raster coordinate `(-1,-1)`, so the sample at `(1.5,.5)` landed outside the content.
+- **Fix**: shared `userSpaceOnUse` tile rasterization now scales content coordinates without translating by the Pattern origin. The origin remains solely in the sampling/repetition mapping. Kept the objectBoundingBox phase branch separate; contextual objectBoundingBox patterns do not use this shared-tile path. Existing regression remains in `pattern_test.go`.
+- **Production commit**: a3a29d4eb5562bb538a39c951c54599835c30e0a.
+- **Validation**: Go tests not executed in remote editing environment; CI ignored. The supplied failure identifies the expected sample and the source-level double-origin mapping; no test pass is claimed.
+- **Focused command**: `go test -run '^TestUserSpacePatternNegativeCoordinatesWrapAcrossTileBoundary$' -count=1 -timeout=60s -v .`.
+- **Follow-up**: run adjacent non-zero-origin, negative-origin, and exact half-open tile-boundary Pattern tests to guard phase normalization and avoid regressions in objectBoundingBox paths.
