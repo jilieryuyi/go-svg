@@ -7627,7 +7627,7 @@ func styleProperty(n *svgNode,key string, allowGeometryInheritance ...bool)(stri
  resolveCSSWideInheritance := func(value string, found bool) (string, bool) {
   if found {
    keyword := strings.ToLower(strings.TrimSpace(value))
-   if key == "clip-path" && (keyword == "initial" || keyword == "unset") {
+   if (key == "clip-path" || key == "preserveaspectratio") && (keyword == "initial" || keyword == "unset" || keyword == "inherit") {
     // clip-path is not inherited; both initial and unset compute to none.
     return "", false
    }
@@ -15981,8 +15981,8 @@ func parseViewBox(raw string) (x, y, width, height float64, present bool, err er
 	return values[0], values[1], values[2], values[3], true, nil
 }
 
-// computedPreserveAspectRatio reads the SVG 2 preserveAspectRatio attribute.
-// It is not a CSS property and therefore does not participate in the CSS cascade.
+// computedPreserveAspectRatio resolves the referenced viewport's
+// preserveAspectRatio value through the shared SVG/CSS property cascade.
 func computedPreserveAspectRatio(n *svgNode) (string, error) {
 	const initial = "xMidYMid meet"
 	if n == nil {
@@ -15993,6 +15993,10 @@ func computedPreserveAspectRatio(n *svgNode) (string, error) {
 	// matching CSS declarations using the normalized property name.
 	value, found := styleProperty(n, "preserveaspectratio")
 	if !found {
+		return initial, nil
+	}
+	value, resolveErr := resolveCSSVariables(n, value)
+	if resolveErr != nil {
 		return initial, nil
 	}
 	value = strings.TrimSpace(value)
