@@ -4122,3 +4122,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] Run `go test -run '^TestMarkerStartAutoStartReversePointsAgainstPathDirection$' -count=1 -timeout=60s -v .`.
 - [ ] Run adjacent Marker auto-orientation and viewport-clipping tests. Runtime validation pending; no pass claim is made. CI remains ignored.
 - DEV-079: diagnosis and assertion correction committed; runtime validation pending.
+
+
+## DEV-080 — Sample closed-path Marker start inside its rotated viewport (2026-12-24)
+
+- Failure: `TestMarkerStartOnClosedPathRendersBeforeFirstVertex` sampled transparent output at (4,7).
+- Root cause: `orient="auto-start-reverse"` rotates the Marker viewport together with its content. The original sample was outside that rotated viewport and was correctly clipped; it did not indicate a missing marker-start at the closed-path seam.
+- Fix: moved the assertion sample to (4,4), inside the rotated Marker geometry and viewport. No production rendering code changed.
+- Test-only commit: `2b191db5d0248d9d5d21904247faa2f3f7e687ea`.
+- [ ] Run `go test -run '^TestMarkerStartOnClosedPathRendersBeforeFirstVertex$' -count=1 -timeout=60s -v .`.
+- [ ] Run adjacent closed-path Marker start/end/mid and auto-orientation tests. Runtime validation pending; no pass claim is made. CI remains ignored.
+- DEV-080: diagnosis and assertion correction committed; runtime validation pending.
