@@ -17878,3 +17878,12 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Corrected single-quote and CRLF rune literals in the CSS custom-property scanners, and restored the missing comma in the Gaussian blur edge-mode test table.
 - Commits: `f2599bc`, `eabc6dc`, `6e3993f`.
 - This is build hygiene, not a claim of additional SVG protocol conformance. Local `go test ./...` verification remains pending; CI ignored.
+
+
+
+## Path data — implicit post-close line point-budget boundaries (2026-12-24)
+
+- Added grouped exact-budget and over-budget rendered-geometry parser regressions for absolute L, H, and V commands following closepath.
+- The tests verify that the implicit restored start point and explicit endpoint are both charged, and that rejection returns no partial path geometry.
+- Existing `path_parser_test.go` retained; commit `f8ae62babe9367b05e358825d2b9ae8e7ce97348`.
+- **Conformance status:** source-level regression coverage added; execution pending. No verified coverage percentage advanced. CI ignored.
