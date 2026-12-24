@@ -1,3 +1,12 @@
+## L2575 — Correct Pattern regression preconditions (2026-12-25)
+
+- Corrected the Pattern regression fixtures for href-derived opacity, transform inheritance, and objectBoundingBox content coordinates.
+- The alpha-64 red expectation now uses premultiplied RGBA; the transform inheritance case uses a transformable g ancestor inside defs; normalized tile coordinates explicitly declare patternContentUnits="objectBoundingBox".
+- Existing Pattern test module retained; no new test file and no production renderer change.
+- Commit: 0873c52a636381494d4b015780a378df7ea33133.
+- **Status:** fixture correction committed; local focused/full Go execution pending. No PASS claimed. CI ignored.
+- **Next:** run the corrected Pattern cases on current main; if derived opacity with revert-layer remains wrong, trace the computed value through href derivation and cascade before modifying paint sampling or compositing.
+
 ## L2574 — Expand implicit curve-start budget regressions across curve families (2026-12-24)
 
 - Extended the existing `TestParsePathImplicitCurveStartCountsTowardPointBudget` in `path_parser_test.go` into subtests for cubic C, smooth cubic S, and quadratic Q commands following closepath.
