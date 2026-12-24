@@ -32,6 +32,18 @@
 
 ## 当前迭代状态
 
+### DEV-904 — 修正 BackgroundAlpha named-result 回归测试的初始样式
+
+- **失败表现**：`TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot/fully_transparent_backdrop` 输出全透明，而半透明 backdrop 子测试通过。
+- **根因**：该测试直接调用 `applySVGFilter` 时传入零值 `svgStyle{}`。`fill-opacity` 是继承属性，`styleForWithBudget` 在节点未声明该属性时保留父样式值；零值父样式因此把测试目标的蓝色 SourceGraphic 变为完全透明。普通 SVG 根样式会使用规范初始值 `fill-opacity: 1`，所以这不是 BackgroundAlpha 或 feBlend 的生产路径缺陷，而是直接调用测试夹具没有建立有效初始样式。
+- **修正**：该测试现在显式传入 `svgStyle{fillOpacity: 1, strokeOpacity: 1}`，其余 filter 图、背景 alpha、named-result 与像素断言保持不变；没有放宽断言，也没有新增测试文件。
+- **提交**：`filter_test.go` `ef0ab3aa4b0e15bc939fdfd86cc45f167e32bd08`。
+- **验证**：静态调用链检查完成；Go 定向测试待本地运行，未标记 PASS。CI 忽略。
+
+```sh
+go test -count=1 -run '^TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot$' -v -parallel=1 -timeout=120s .
+```
+
 ### DEV-903 — 修正 objectBoundingBox tile 的 userSpaceOnUse 内容坐标
 
 - **失败表现**：`TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips` 中，objectBoundingBox tile + userSpaceOnUse content 的 context-fill/context-stroke 在 Marker overflow=visible 的已知外侧采样带没有绘制像素；反向单位组合通过。
