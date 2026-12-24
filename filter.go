@@ -9,6 +9,7 @@ import (
 	"image/draw"
 	"math"
 	"math/big"
+	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
@@ -3961,6 +3962,22 @@ const maxFilterImageDataBytes = 8 << 20
 const maxFilterImagePixels = 16 << 20
 
 
+// filterImageReferenceFragmentID resolves the URI-escaped bytes in a local
+// fragment before looking up the referenced SVG element. Fragment identifiers
+// are URI components, so percent-encoded UTF-8 (for example, a non-ASCII ID)
+// must match the decoded XML ID used by the document index.
+func filterImageReferenceFragmentID(node *svgNode, href string) string {
+	id := svgNodeLocalFragmentReference(node, href)
+	if id == "" {
+		return ""
+	}
+	decoded, err := url.PathUnescape(id)
+	if err != nil {
+		return ""
+	}
+	return decoded
+}
+
 func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode) error {
 	visiting := make(map[string]bool)
 	visited := make(map[string]bool)
@@ -4002,7 +4019,7 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 		}
 		if node.name == "feImage" || node.name == "use" {
 			href := filterImageHref(node.attrs)
-			if id := svgNodeLocalFragmentReference(node, href); id != "" {
+			if id := filterImageReferenceFragmentID(node, href); id != "" {
 				if node.name == "feImage" {
 					if err := visitID(id); err != nil { return err }
 				} else if target := ids[id]; target != nil && !activeUse[id] {
