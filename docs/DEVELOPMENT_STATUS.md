@@ -4843,3 +4843,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Fill/stroke painting retains the ordinary polygon, while `svgStrokeStyleWithPathLength` receives a tighter measurement polygon.
 - Implementation commit: `140bb00b5eaa9d56b6714950df8eb241b97023db`.
 - Targeted Go tests not run remotely; local verification pending. CI ignored.
+
+
+## DEV-873 — Negative rectangle radii and dash calibration oracle
+
+- Rectangle rendering now returns the expected error for finite negative `rx` or `ry`.
+- Nested viewport dash-offset oracle now measures the rounded rectangle with 0.005 local tolerance (0.01 device tolerance under 2x scale), matching renderer calibration for both stroke modes.
+- Implementation: `080495360524e389e809290af9498f2ce4af3897`; test update: `14317ca209a1053ac773855c7ab64fe39da00c2e`.
+- Go tests remain pending local execution. CI ignored.
