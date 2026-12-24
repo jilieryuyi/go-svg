@@ -1,3 +1,11 @@
+## L2578 — Pattern transform fixture and clip cascade rollback (2026-12-25)
+
+- Pattern transform inherit fixture now supplies the parent's computed CSS transform via defs style, then checks child Pattern style inheritance.
+- Pattern clip:auto test now accepts CSS named green (#008000; G=128) while retaining opacity validation.
+- Fixed clip revert to discard the author-origin presentation hint and compute to auto; revert-layer remains able to expose the hint.
+- Commits: ab94ddaa7dee364174b51e550ebfc3c9d6366ee7; b90d5194f1c84f9e87b98c2bde98d9f467db1c7e.
+- Static review complete; local runtime tests pending. CI ignored.
+
 ## L2577 — Audit Pattern computed opacity and transform inheritance (2026-12-25)
 
 - Confirmed the reported opacity diagnostics are premultiplied image.RGBA values; current tests assert red tracks alpha and check the expected alpha separately.
