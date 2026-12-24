@@ -1,3 +1,13 @@
+## 2026-12-25 — DEV-880 Pattern 测试前提校正
+
+- href 派生 opacity 测试错误地要求 `image.RGBA` 的红色通道保持 255，同时要求 alpha=64。RGBA 使用预乘通道，正确的半透明红色是约 `(64,0,0,64)`；修正断言。
+- transform:inherit 测试改为从 `defs` 内的 `g` 继承 transform，避免依赖非图形 defs 容器的 transform 应用行为。
+- objectBoundingBox Pattern 测试显式设置 `patternContentUnits="objectBoundingBox"`，因为测试条纹尺寸和像素中心预期是归一化对象框坐标，而该属性默认值为 userSpaceOnUse。
+- 仅修改测试夹具，未改生产代码；尚未运行 Go 测试。若继承用例在可变换父级下仍失败，将继续修复计算值链路。
+- Commit: `0873c52a636381494d4b015780a378df7ea33133`。
+
+---
+
 ## 2026-12-25 — DEV-879 重复失败报告核对
 
 - 复核远程 main：quoted URL 测试夹具已使用 XML `&quot;`；当前 `svg2image_test.go` 不包含 `negative_rx_is_ignored`；当前 `engine.go` 不含 `negative rectangle corner radius` 硬错误文本。重复报告这两项旧行为，说明测试结果来自不同的源码版本/目录或缓存产物。
