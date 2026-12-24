@@ -1,3 +1,21 @@
+## DEV-843 — Preserve SVG whitespace separators between point pairs
+
+- **状态**：生产解析器修复已提交；本地定向验证待执行。
+- **失败用例**：
+  - `TestPolygonPolylinePointListRenderingRejectsMalformedGeometry/valid/polyline_stroke`
+  - `TestSVG11ConditionalProcessingRecognizesImplementedShapeFeature`（失败采样点位于 polyline/polygon）。
+- **根因**：`parseSVGPointList` 在解析完一组 x/y 后，先调用 `skipWhitespace` 将索引推进到下一坐标，再把推进后的索引交给 `consumeSeparator`。这样分隔相邻点对的空白已经被提前消费，分隔器看不到空白，遂把合法的多点序列判为无效；polygon/polyline 因得到空点集而无法填充或描边。逗号分隔及尾随空白检查不应受影响。
+- **修复**：只用 `skipWhitespace(next)` 判断是否到达输入末尾；若仍有内容，则把未推进的 `next` 交给 `consumeSeparator`，让它正确识别并消费点对之间的空白或逗号空白。保留尾随逗号拒绝及完整输入校验。
+- **测试组织**：复用 `svg2image_test.go` 既有 `TestPolygonPolylinePointListRenderingRejectsMalformedGeometry`、`TestSVG11ConditionalProcessingRecognizesImplementedShapeFeature` 和点列表语法测试；不新增测试文件。
+- **定向验证**：
+  - `go test -count=1 -run '^TestPolygonPolylinePointListRenderingRejectsMalformedGeometry$' -v -parallel=1 -timeout=1m .`
+  - `go test -count=1 -run '^TestSVG11ConditionalProcessingRecognizesImplementedShapeFeature$' -v -parallel=1 -timeout=1m .`
+  - `go test -count=1 -run '^TestSVGPointListGrammarAndMalformedInput$' -v -parallel=1 -timeout=1m .`
+- **合并回归**：`go test -count=1 -run '^(TestPolygonPolylinePointListRenderingRejectsMalformedGeometry|TestSVG11ConditionalProcessingRecognizesImplementedShapeFeature|TestSVGPointListGrammarAndMalformedInput)$' -v -parallel=1 -timeout=2m .`
+- **验证说明**：已提交并回读生产解析器；GitHub 文件接口不执行 Go 测试。本地验证待执行；忽略 CI。
+- **关联问题**：负数 CSS 数学圆角子测试仍被本地报告为失败，但当前 main 已包含 DEV-842 的负值转 auto 逻辑。需用同步后的最新 main 单独复测，并检查 CSS 数学解析器与计算值传递；本次不重复修改未经证实的逻辑。
+- **进度**：根因定位 100%；生产解析器修复 100%；现有测试复用 100%；本地验证 0%；整体 75%。
+
 ## DEV-842 — Resolve negative computed CSS math radii to auto
 
 - **状态**：生产代码修复已提交；本地定向验证待执行。
