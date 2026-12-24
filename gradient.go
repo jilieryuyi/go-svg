@@ -403,7 +403,7 @@ func normalizeCSSVarFunctionIdentifiers(raw string) string {
 			i++
 			continue
 		}
-		if ch == '"' || ch == '\\'' { quote = ch; i++; continue }
+		if ch == '"' || ch == '\'' { quote = ch; i++; continue }
 		if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
 			end := strings.Index(raw[i+2:], "*/")
 			if end < 0 { return raw }
@@ -457,7 +457,7 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 				continue
 			}
 			if ch == '\\' { j += 2; continue }
-			if ch == '\\'' || ch == '"' { quote = ch; j++; continue }
+			if ch == '\'' || ch == '"' { quote = ch; j++; continue }
 			if candidate, ok := cssVarFunctionTokenAt(value, j); ok {
 				start, open = j, candidate
 				break
