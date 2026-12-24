@@ -14068,7 +14068,7 @@ func TestMarkerShorthandVarSubstitutionPreservesRollbackLayer(t *testing.T) {
 
 func TestMarkerShorthandInvalidVarSubstitutionUsesInheritedValue(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
-	style := &svgNode{name: "style", parent: root, text: "@layer high, low; @layer high { .shape { marker: var(--missing); } } @layer low { .shape { marker: url(#low); } }"}
+	style := &svgNode{name: "style", parent: root, text: "@layer low, high; @layer high { .shape { marker: var(--missing); } } @layer low { .shape { marker: url(#low); } }"}
 	root.children = []*svgNode{style}
 	node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
 	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
