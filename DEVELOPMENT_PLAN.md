@@ -1,3 +1,12 @@
+## DEV-876 — 修复负 CSS math 覆盖判断与 XML 双引号实体编码
+
+- **触发**：DEV-875 后用户复测仍报告三个原失败。复查确认上一轮对负数 XML 属性的覆盖判断仍错误地依赖 styleProperty 的最终 found 状态；此外，测试夹具改成单引号 XML 属性仍触发当前解析器的 XML 错误。
+- **负半径修复**：不再用 styleProperty 的返回值判断是否存在 author CSS 覆盖。直接查询内联声明 cssDeclarationValue 与样式表声明 stylesheetProperty；只要有效 CSS 声明存在，就不把底层负数 XML presentation hint 当成渲染错误。CSS math 的负计算值继续交给 svgRectCornerRadii 解析为 auto。
+- **URL 夹具修复**：恢复双引号 XML 属性，并把 CSS URL 内部双引号编码为 &quot;。XML 解析后 CSS 值仍为 URL( "#p" )，避免依赖解析器对单引号属性的处理。
+- **提交**：engine.go a1403d5baf128f5e386cd186eff38e1dd3dd25e8；reference_test.go 19f8305fe2acd23517d7c9fb09807b531e30c89f。
+- **验证**：已从 GitHub main 重新读取文件确认改动；远程编辑环境未执行 Go 测试，待本地定向复测。CI 忽略。
+- **进度**：根因复核 100%；二次修正提交 100%；定向运行验证 0%；DEV-876 整体 70%。
+
 ## DEV-875 — 修正负圆角属性级联判定与 URL 测试 XML 夹具
 
 - **范围**：处理本轮三个失败：TestRoundedRectNegativeRadiusRejected、TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS/negative_CSS_math_rx_computes_to_auto、TestPatternPaintUsesSharedCSSURLTokenizer/quoted_case-insensitive_URL。
