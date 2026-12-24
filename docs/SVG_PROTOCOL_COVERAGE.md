@@ -18023,3 +18023,8 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - For a `<use>` referencing a `<symbol>`, the objectBoundingBox coordinate system used by the host ClipPath is based on the concrete symbol instance viewport, rather than overflow-visible descendant paint extending beyond that viewport.
 - The viewport reference rectangle respects the `<use>` width/height overrides and x/y placement. Host transform is applied by the existing clip matrix.
 - Runtime verification pending.
+
+## DEV-775 — Referenced SVG viewport bounds diagnostics
+
+- Added targeted bounds diagnostics for the `<use>` versus explicit nested-`<svg>` equivalence case under default overflow and `meet` alignment.
+- The diagnostic separates top-level definitions, transformed instance group, and root percentage sibling contributions. Protocol behavior fix remains pending evidence; runtime verification not run.
