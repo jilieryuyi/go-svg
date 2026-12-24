@@ -107,3 +107,13 @@ This file records incremental plan entries that are appended without rewriting t
 - **Commits:** 1f3cb6343d91354c7515f062bc35cccfcb6e8fe1 and 05db0bdf36e93489acb63ac66f847eda47460a43.
 - **Validation:** source control flow now preserves the non-cyclic prefix and stops at the repeated edge. No local Go test execution available; no PASS claimed. CI ignored.
 - **Next:** run go test -count=1 -run '^(TestUseCircularClipPathReferencesAreIgnored|TestUseClipPathRejectsIndirectUseReferences)$' -v -parallel=1 -timeout=60s ., then rerun the full suite.
+
+
+## DEV-788 — Make ClipPath cycle and invalid-use fallbacks explicit (2026-12-25)
+
+- **Repeat failures:** the same three user-reported regressions remained after DEV-786/787, showing that the generic renderNode cycle guard was not reliably handling the aggregate resource-intersection path and the later raster loop still contained an unconditional indirect-use error.
+- **Implementation:** before creating the synthetic aggregate intersection, resolve the resource-level clip URL and compare it directly with the active ClipPath reference stack. Omit only an edge whose target is already active. Thus A -> A keeps A's own child geometry; A -> B -> A keeps B's geometry and omits only B -> A. Also make the raster child loop return the host element's normal content when it encounters an indirect <use>, matching the invalid-resource fallback even if earlier prevalidation did not catch it.
+- **Tests:** reuses TestUseCircularClipPathReferencesAreIgnored and TestUseClipPathRejectsIndirectUseReferences in use_test.go; no new test file.
+- **Commit:** e42cd6c6089635369e4a8395a75d5a3e24948165.
+- **Validation:** source paths updated; focused Go tests and full suite have not been run in this environment. No PASS claimed. CI ignored.
+- **Next:** run the two focused tests first. If pixels remain transparent, instrument the active ClipPath stack and the aggregate mask bounds in the local test process; do not expand to unrelated failures until these regressions are resolved.
