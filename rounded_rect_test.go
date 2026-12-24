@@ -579,7 +579,10 @@ func TestRoundedRectNestedViewBoxInheritedPathLengthDashOffset(t *testing.T) {
 
 func TestRoundedRectPathLengthDashOffsetRendering(t *testing.T) {
 	const width, height = 20.0, 20.0
-	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01)
+	// The nested 30x30 viewport maps the 20x20 viewBox at 1.5x. Match
+	// the renderer's local geometry tolerance when measuring pathLength.
+	const nestedScale = 30.0 / 20.0
+	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01/nestedScale)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
@@ -786,7 +789,6 @@ func TestRoundedRectNestedViewportInheritedMathDashArrayPathLength(t *testing.T)
 		t.Run(tc.name, func(t *testing.T) {
 			calibrated := tc.percentagePart + (tc.value-tc.percentagePart)*pathScale
 			calibratedText := strconv.FormatFloat(calibrated, 'g', 17, 64)
-			absoluteText := strconv.FormatFloat(pathScale, 'g', 17, 64)
 			render := func(dashArray, pathLengthAttr string) *image.RGBA {
 				t.Helper()
 				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
