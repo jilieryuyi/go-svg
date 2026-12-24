@@ -4,6 +4,16 @@ This file records incremental plan entries that are appended without rewriting t
 
 ## Current priority snapshot
 
+## DEV-782 — Preserve fractional ClipPath edge coverage (2026-12-25)
+
+- ClipPath geometry now uses the shared 4×4 subpixel coverage rasterizer instead of binary pixel-center membership. This restores partial alpha at fractional clip boundaries and aligns clip geometry with normal SVG paint coverage.
+- Removed the obsolete center-only rasterizer. Updated the prior subpixel-boundary test to assert quarter/three-quarter AA coverage on the common sample grid.
+- Existing test files only; no new test file.
+- Commits: `b04bb4f03634eb03ba237022c5e424a644f0e08e`, `c361a04640330de7720297823eb8989ef3cf2d87`, `e7496da2855a7b93925613343c3ed9f710dfdc6a`.
+- **Status:** implementation and tests committed; local Go test execution pending; no PASS claim. CI ignored.
+- **Next:** validate fractional ClipPath edges, pixel-center edge coverage, and transformed/nested clip regressions.
+
+
 ## DEV-781 — Honor explicit CSS inherit for non-inherited clip-path (2026-12-25)
 
 - Explicit `clip-path: inherit` was incorrectly grouped with `initial` and `unset` in `styleProperty`, returning none without consulting the parent.
