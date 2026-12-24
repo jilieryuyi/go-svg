@@ -1026,10 +1026,32 @@ func TestSVGStylesheetAttributeSelectorOperators(t *testing.T) {
  if _,ok:=styleProperty(n,"visibility");ok{t.Error("absent attribute unexpectedly matched presence selector")}
 }
 func TestCSSNthOfClauseWhitespace(t *testing.T) {
- for _,raw:=range []string{"2n of .pick","2n\t of \t.pick","odd\n of\n#chosen"} {
+ for _,raw:=range []string{"2n of .pick","2n\t of \t.pick","odd\n of\n#chosen","2n\f of \f.pick"} {
   formula,selector,hasOf,ok:=splitCSSNthOfClause(raw)
   if !ok||!hasOf||formula==""||selector==""{t.Errorf("splitCSSNthOfClause(%q)=(%q,%q,%v,%v)",raw,formula,selector,hasOf,ok)}
  }
+}
+
+
+func TestCSSWhitespaceFieldsIncludeFormFeed(t *testing.T) {
+	got := cssWhitespaceFields("alpha\fbeta\tgamma\ndelta\repsilon zeta")
+	want := []string{"alpha", "beta", "gamma", "delta", "epsilon", "zeta"}
+	if len(got) != len(want) {
+		t.Fatalf("cssWhitespaceFields() = %#v, want %#v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("cssWhitespaceFields()[%d] = %q, want %q (all fields: %#v)", i, got[i], want[i], got)
+		}
+	}
+
+	n := &svgNode{attrs: map[string]string{"class": "alpha\fbeta"}}
+	if !matchCSSSelector(n, ".beta") {
+		t.Fatal("class selector did not split class attribute on CSS form-feed whitespace")
+	}
+	if !matchCSSAttribute(n, "[class~=beta]") {
+		t.Fatal("~= attribute selector did not split attribute value on CSS form-feed whitespace")
+	}
 }
 
 
@@ -1043,6 +1065,7 @@ func TestSVGStylesheetAttributeSelectorCaseFlags(t *testing.T) {
 func TestCSSAttributeSelectorFlagParsing(t *testing.T) {
  cases:=[]struct{selector,name,op,value,flag string;valid bool}{
   {"[data-x=\"A B\" i]","data-x","=","A B","i",true},
+  {"[data-x=\"value\"\f I]","data-x","=","value","i",true},
   {"[data-x=Value S]","data-x","=","Value","s",true},
   {"[data-x=value q]","","","","",false},
   {"[data-x=\"value\" i s]","","","","",false},
