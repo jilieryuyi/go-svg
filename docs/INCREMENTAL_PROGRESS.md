@@ -8084,3 +8084,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `86d22c20feab7f6ea3a0d1a5f9c77144d17213b5`。
 - **Status:** committed; Go tests pending. No pass claimed. If wider content remains transparent, investigate Marker context-fill host CTM / viewport mapping as a production defect. CI ignored.
 - **Next:** `go test -run '^(TestMarkerContextFillPatternUsesNonCommutingTransformOrder|TestMarkerContextStrokePatternUsesNonCommutingTransformOrder)$' -count=1 -timeout=60s -v .`。
+
+
+## DEV-588 — 嵌套 Use 保留 Marker context paint（2026-12-24）
+
+- 修复 `<use>` 实例化时无条件用普通计算 fill/stroke 覆盖继承 context-fill/context-stroke 的问题。
+- 仅当当前 Use 在级联中实际指定对应 paint 时，才重建 context paint 及其 bounds/transform 元数据；paint 未指定时保留传入的 paint、引用和坐标框，确保 Marker 嵌套 Use 及 Pattern context paint 不丢失上下文。
+- 同时处理 fill/stroke，保留显式 Use paint 建立新 context 的既有行为。修改 `engine.go`，使用现有 `marker_test.go` 回归覆盖。
+- Commits: `29087c393200993071658a5cc334fdaaa6f197fb`, `e9229d51b892f8d3c4e88eb7b961d33f56d87406`。
+- **Status:** committed; Go tests not run in this environment. No pass claimed. CI ignored.
+- **Next:** run focused marker/use/context-paint tests, including Pattern variants and explicit Use paint regressions.
