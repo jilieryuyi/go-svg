@@ -4072,3 +4072,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: `1ce046e9271f72a7735a79dc4786d22a3d6233d8` (`main`).
 - [ ] Run `go test -run '^TestMarkerReferenceUsesSharedCSSURLTokenizer$' -count=1 -timeout=60s -v .`.
 - Runtime verification pending; CI ignored.
+
+
+## DEV-621 — Preserve custom properties on Marker root effects (2026-12-24)
+
+- Failure: `TestMarkerRootClipPathUsesMarkerStylesheetAndCustomProperties` painted outside the root ClipPath.
+- Root cause: Marker-level `clip-path`, `mask`, and `filter` values were copied as raw declarations onto a detached synthetic `<g>`. A declaration such as `clip-path: var(--marker-clip)` lost access to the original Marker custom-property scope after detachment, so the effect was not applied.
+- Fix: resolve custom-property references against the original Marker node and its computed fallback scopes before transferring each root effect to the synthetic group. Invalid-at-computed-value substitution becomes `none`; no detached-tree lookup is attempted.
+- Commit: `bed360259c94d393e5bc896c176ef99b61649d6e` (`main`).
+- [ ] Run `go test -run '^TestMarkerRootClipPathUsesMarkerStylesheetAndCustomProperties$' -count=1 -timeout=60s -v .`.
+- [ ] Run Marker root ClipPath/Mask/Filter stylesheet and CSS-wide keyword tests. Runtime verification pending; CI ignored.
