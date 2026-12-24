@@ -5754,3 +5754,16 @@ CI is fully ignored and is not a validation gate.
   5. Fix the shared root cause, preserving distinct fill/stroke opacity, bounds, and transform semantics; retain tests in `pattern_test.go`.
 - **Acceptance**: opaque blue appears in the expected Marker region; derived and explicit Pattern definitions match; context-stroke transform override remains observable; DEV-770/771 regressions pass locally.
 - **Validation**: no local Go execution available in remote editor; CI ignored.
+
+## DEV-773 — Marker context-stroke derived Pattern transform observability
+
+- **Priority**: P4 — shared Pattern / Marker / context-paint integration.
+- **Status**: failing user report recorded; assertion diagnostics added; root cause pending.
+- **Work items**:
+  1. Compare opaque and blue pixel counts from DEV-772 and DEV-773.
+  2. Correlate with DEV-770/771 to determine whether the issue is shared by context-fill and context-stroke.
+  3. If all outputs are empty, trace Marker child style, viewport clipping, and isolated-layer compositing before changing paint sampling.
+  4. If painted output exists, trace the resolved derived Pattern identity and transform through stroke paint resolution and sampling.
+  5. Add a regression for the proven shared cause and keep related tests grouped in `pattern_test.go`.
+- **Acceptance**: transformed host context-stroke renders visible blue Pattern pixels; changing derived `patternTransform` changes the output; equivalent explicit and href-derived Pattern definitions match; related context-fill/stroke regressions pass locally.
+- **Validation**: no remote Go execution; CI ignored.
