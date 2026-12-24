@@ -12072,10 +12072,10 @@ func TestMixedUnitPatternMarkerContextFillTransformOverrideIsObservable(t *testi
 
 func TestMixedUnitPatternMarkerContextStrokeTransformOverrideIsObservable(t *testing.T) {
 	override := renderTransformedMultiHostUserSpacePatternFixture(t,
-		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" width=".5" height=".5" patternTransform="translate(.1 0)"><rect width="1" height="1" fill="blue"/></pattern><pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" width=".5" height=".5" patternTransform="translate(.1 0)"><rect x="0" y="0" width="100" height="100" fill="blue"/></pattern><pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	inherited := renderTransformedMultiHostUserSpacePatternFixture(t,
-		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" width=".5" height=".5" patternTransform="translate(.1 0)"><rect width="1" height="1" fill="blue"/></pattern><pattern id="derived" href="#base"/>`,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" width=".5" height=".5" patternTransform="translate(.1 0)"><rect x="0" y="0" width="100" height="100" fill="blue"/></pattern><pattern id="derived" href="#base"/>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	assertPatternPixelsHaveColor(t, override, 0, 0, 255, "mixed-unit context-stroke transform override")
 	if bytes.Equal(override, inherited) {
