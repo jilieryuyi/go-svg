@@ -29497,3 +29497,16 @@
 - 修改：将测试期望改为按边界模式分别断言 Alpha；`duplicate`/`wrap` 仍要求 255，`none` 要求 0。未通过放宽实现或特殊分支掩盖协议语义。
 - 验证状态：提交已写入 `main`；由于当前执行环境不能在仓库工作区运行 `go test`，测试执行待本地确认；按要求不以 CI 结果作为判断依据。
 - 后续：继续推进 SVG Filter Effects 覆盖，重点检查 `feConvolveMatrix` 的 `kernelUnitLength`、`preserveAlpha`、`bias/divisor`、边界采样与非零 bounds 的交叉组合。
+
+
+## DEV-FILTER-20261225-B — feConvolveMatrix 剪切采样 X 分量
+
+- **状态**：生产修复已提交；定向与关联回归待执行。
+- **失败用例**：`TestConvolveMatrixKernelUnitLengthInterpolatesShearedSample`；实际灰度 50，预期 60。
+- **根因**：`convolveMatrixRGBAWithUnitLength` 组合两个独立 kernel 轴时，第二轴的 X 分量误读为 `stepY.c`，而该采样步进参数的构造约定将第二轴 X/Y 分量分别放在 `stepY.a`/`stepY.d`。遗漏的 0.5 X 位移使目标从 (1.5,1.5) 偏移至 (1,1.5)。
+- **修复**：第二轴 X 位移改用 `stepY.a`；Y 位移仍使用 `stepY.d`。保留第一轴分量及卷积核 180° 索引规则。
+- **提交**：`6f2aac3a7095ea01b44a0a9ce9c160b3a18dd3d9`。
+- **验证**：本轮无法在远程 GitHub 编辑环境运行 Go 测试；待本地执行定向及关联测试。忽略 CI 结果。
+- **定向验收**：`go test -count=1 -run '^TestConvolveMatrixKernelUnitLengthInterpolatesShearedSample$' -v -parallel=1 -timeout=1m .`。
+- **关联验收**：`go test -count=1 -run 'ConvolveMatrix.*(KernelUnitLength|Sheared|PreserveAlpha|EdgeModes)' -v -parallel=1 -timeout=3m .`。
+- **进度**：根因定位 100%；生产修复 100%；定向与关联回归待执行；本项整体 80%。
