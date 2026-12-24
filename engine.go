@@ -13189,17 +13189,36 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				// the physical x/y/width/height rectangle with only the CSS
 				// transform omits the viewBox mapping and produces a different
 				// affine path from renderNodeContent.
-				viewportClipTransform, _, mapErr := nestedSVGViewportMatrixWithParentOrigin(n, clipTransform,
+				localViewportTransform, _, mapErr := nestedSVGViewportMatrixWithParentOrigin(n, identity(),
 					viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight,
 					groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 					svgViewportOriginX(budget), svgViewportOriginY(budget), groupStyle.xHeight)
 				if mapErr != nil { return mapErr }
-				clipX, clipY, clipWidth, clipHeight := 0.0, 0.0, viewportWidth, viewportHeight
-				if hasTransformViewBox {
-					clipX, clipY = transformViewBox.minX, transformViewBox.minY
-					clipWidth, clipHeight = transformViewBox.maxX-transformViewBox.minX,
-						transformViewBox.maxY-transformViewBox.minY
-				}
+				viewportClipTransform, transformErr := multiplyFiniteMatrices(clipTransform, localViewportTransform)
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				// Express the physical viewport rectangle in the local user
+				// coordinate system by inverting the viewport/viewBox mapping.
+				// This matters for preserveAspectRatio meet (letterboxing) and
+				// slice (cropping): the clip is not always the viewBox bounds.
+				viewportX, viewportY := nestedSVGViewportOriginWithParentOrigin(n,
+					parentViewportWidth, parentViewportHeight, groupStyle.fontSize,
+					rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget),
+					svgViewportOriginY(budget), groupStyle.xHeight)
+			localInverse, invertible := newAffineInverse(localViewportTransform)
+			if !invertible { return nil }
+			clipMinX, clipMinY := math.Inf(1), math.Inf(1)
+			clipMaxX, clipMaxY := math.Inf(-1), math.Inf(-1)
+			for _, corner := range [][2]float64{
+				{viewportX, viewportY}, {viewportX + viewportWidth, viewportY},
+				{viewportX + viewportWidth, viewportY + viewportHeight}, {viewportX, viewportY + viewportHeight},
+			} {
+				ux, uy, valid := localInverse.point(localViewportTransform, corner[0], corner[1])
+				if !valid { return nil }
+				clipMinX, clipMinY = math.Min(clipMinX, ux), math.Min(clipMinY, uy)
+				clipMaxX, clipMaxY = math.Max(clipMaxX, ux), math.Max(clipMaxY, uy)
+			}
+			clipX, clipY := clipMinX, clipMinY
+			clipWidth, clipHeight := clipMaxX-clipMinX, clipMaxY-clipMinY
 				if hasClipRect {
 					if err := compositeNestedSVGClip(dst, layer, viewportClipTransform,
 						clipX, clipY, clipWidth, clipHeight, clipViewport,
