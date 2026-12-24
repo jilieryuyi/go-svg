@@ -314,3 +314,8 @@ Fixed the compile error in `TestRoundedRectInheritedMixedCalcDashArrayAcrossNest
 ## 2026-12-25 — DEV-866 nested percentage dash subtest isolation
 
 A static review after DEV-865 found two more nested-viewBox percentage dash tests whose local render/assert closures captured the parent test's `*testing.T` while being called from child subtests. Updated both helpers to accept the active child T and passed it to every render and assertion call. No renderer code, pixel expectations, or tolerances changed. Commits: `0dde55555554db2d1235f7177acb9be7605aaafa`, `40da3617b40c731f31a07334bba84f6ce380b7e1`. Re-fetched the committed file and statically checked helper signatures/call sites; Go tests were not run.
+
+
+## 2026-12-25 — DEV-870 mixed calc dash diagnostic compile fix
+
+The mixed `calc()` dash-array regression test contained a copied diagnostic format that referenced `deepestDiagonal` and `percentageOffset`, neither of which exists in that test's lexical scope. Removed those two format arguments while retaining the useful pixel coordinate, channel, and RGBA diagnostics. No production code or test expectations changed. Test-file commit: `b7f6985a61cbcf18fb899f8c03a5fc6e97f0d40b`. Static source edit only; Go tests not run remotely, so no pass is claimed. CI ignored.
