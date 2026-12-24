@@ -9111,3 +9111,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Tests:** reuse `TestClosedPathMarkerOrientationWrapsAcrossLeadingZeroLengthSegment` and the existing consecutive-leading-zero test in `marker_test.go`; no new test file.
 - **Status:** source committed; local Go execution 0%; no runtime PASS claim. CI ignored.
 - **Next:** rerun both leading-zero regressions against current main, then run the entire closed-path marker orientation group and review the `auto-start-reverse` rules for seam fallback cases.
+
+
+## DEV-788 — Include the closepath tangent in marker-start seam orientation (2026-12-25)
+
+- **Reported test:** `TestClosedPathMarkerOrientationWrapsAcrossZeroLengthClose`.
+- **Timeline:** the supplied test run started before the DEV-786/787 source changes. Its result is historical evidence, not a verification of current main; the edge case nevertheless exposed a missing seam classification in the current implementation.
+- **Root cause:** seam detection recognized marker-start only when the initial vertex belonged to a leading duplicate-coordinate run. A closed subpath whose `Z` segment returns to the initial point with zero length had no leading duplicate, so marker-start incorrectly used the endpoint-only outgoing tangent and ignored the incoming closing tangent.
+- **Fix:** classify index 0 of every closed subpath as a seam join, independent of whether the closepath segment has non-zero length. Leading duplicate vertices continue to share this join calculation. Existing `auto-start-reverse` join handling then reverses the resolved start direction as required.
+- **Production commit:** `afd8a40ee5bc2888dd386062f15d00a5a8c2568f`.
+- **Tests:** reuse `TestClosedPathMarkerOrientationWrapsAcrossZeroLengthClose` in `marker_test.go`; no new test file.
+- **Status:** source committed; local Go execution 0%; no runtime PASS claim. CI ignored.
+- **Next:** rerun zero-length-close, leading-zero and consecutive-leading-zero regressions against current main; inspect closed subpaths with duplicate terminal points and closepath tangent arrays.
