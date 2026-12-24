@@ -215,3 +215,12 @@ The same three failure messages were reported again. Compared them against curre
 - Therefore all three failures are from a source tree that does not contain the already committed fixes. No additional source/test edits were made to avoid masking the mismatch.
 - Main HEAD at inspection: f88d4f84fdc4e595cb634faddf1ae59aebd418ca. Local Go tests not run; CI ignored.
 - Requested diagnostic in the actual test working directory: `git rev-parse HEAD`, `git status --short`, `git remote -v`. Confirm it is the expected repository and branch before interpreting repeated output.
+
+ 
+## 2026-12-25 — DEV-856 align explicit dash oracle tessellation
+
+- The nested min/max cases now produce positive calibrated values; their remaining bytewise mismatch was traced to unequal rounded-rectangle flattening tolerances. The pathLength render path uses 0.01 while a no-pathLength oracle uses 0.25.
+- Updated the explicit oracle to set pathLength to the measured geometric length. Its calibration factor is one, so explicit dash components remain unchanged while both render paths select the same high-precision geometry sampling. Kept exact pixel comparison and all test cases.
+- Commit: 1c8ee93e3051934e2df89c4d2f10ed9a84fdda9e. Plan update: b481b8f7673e76b520c7a61b5bf179541f828ea6.
+- Negative-root failure text remains from the old center-pixel fixture; current main samples (10,5) for the negative-height/no-viewBox case. No duplicate edit.
+- No local Go tests run; no PASS claimed. CI ignored.
