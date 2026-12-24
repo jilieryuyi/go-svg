@@ -4082,3 +4082,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: `bed360259c94d393e5bc896c176ef99b61649d6e` (`main`).
 - [ ] Run `go test -run '^TestMarkerRootClipPathUsesMarkerStylesheetAndCustomProperties$' -count=1 -timeout=60s -v .`.
 - [ ] Run Marker root ClipPath/Mask/Filter stylesheet and CSS-wide keyword tests. Runtime verification pending; CI ignored.
+
+
+## DEV-076 update — 2026-12-24
+- Marker final composition now distinguishes an explicitly specified SVG 1.1 `clip:auto` from an omitted `clip` property. Explicit `clip:auto` applies the Marker viewport clip even with `overflow:visible`; omitted `clip` preserves the existing visible-overflow behavior.
+- The decision uses the resolved SVG 1.1 clip cascade, so the rule covers the legacy presentation attribute and author CSS declarations rather than checking only the raw XML attribute.
+- Implementation commit: `970fffb2c9801ac2059448985d6a4c8a47b38e71`.
+- Source diff reviewed. Runtime Go test execution is unavailable in this environment; `TestMarkerSVG11ClipAutoClipsVisibleOverflow`, `TestMarkerOverflowVisibleBypassesViewportClipping`, `TestMarkerOverflowVisibleVersusHidden`, and `TestMarkerSVG11ClipRectUsesMarkerContentCoordinates` remain pending local verification. No pass claim is made. CI remains ignored.
+- DEV-076: implementation committed 100%; source review 100%; runtime validation pending.
