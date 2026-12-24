@@ -4638,3 +4638,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Reason**: SVG `preserveAspectRatio` is an element content attribute, not a CSS property; the old shared style lookup allowed inline CSS to override the attribute or the initial value.
 - **Code commit**: `1987e4624c4af9f5f54a891e1baa06654ba10429`.
 - **Test status**: not executed here; focused command is recorded in the plan.
+
+
+### DEV-788 progress update — referenced SVG root viewport bounds (2026-12-24)
+
+- **Latest user run**: the recent `<use>` bounds failures include font-relative referenced SVG dimensions and CSS width/height non-applicability on `<use>`; both expose the same missing root viewport contribution.
+- **Root cause fixed**: `svgSubtreeHasClippedNestedViewport` previously inspected the referenced root SVG itself and reported it as a clipped *descendant*. It now begins at the root's children, allowing the referenced root viewport rectangle to be included while still detecting genuinely nested clipped SVG viewports.
+- **Related assertion corrected**: the absolute-length bounds test expected the untransformed rectangle despite an explicit translation/rotation. Its expected bounds now match the transformed four-corner AABB; production transform behavior is unchanged.
+- **Commits**: engine `0de321f80757c38976023bff02ca47f2a63fa4e8`; test `29c9f081ba15caab3ee861f0c7ca4561dfd0e795`; plan `80d4feccd4480388e050572e4b54d615ea7667d4`.
+- **Validation**: not run in remote environment; no pass claimed. CI ignored.
+- **Next**: run the focused three-test command from `DEVELOPMENT_PLAN.md`, then exercise nested SVG percentage dimensions and transformed use bounds.
