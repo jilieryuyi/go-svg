@@ -1137,3 +1137,14 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - **Validation:** Go tests have not been run in the remote GitHub editing workflow; code is committed but unverified. No pass claimed. CI ignored.
 - **Next acceptance:** `go test -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v .`; then rerun `TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath`, `TestUseReferencedSVGSliceOverflowIntersectsInstanceClip`, and transformed-ancestor ClipPath cases to ensure the host viewport snapshot does not alter clip transform composition.
 - **Progress:** host viewport snapshot implementation 100% code-complete; focused runtime verification 0%; broader ClipPath/viewport conformance pending.
+
+## DEV-774 — `<use>` of `<symbol>` objectBoundingBox reference frame (2026-12-24)
+
+- **User failure:** `TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow` painted teal at `(17,10)`, outside the expected half-width objectBoundingBox clip.
+- **Root cause:** the `objectBoundingBox` ClipPath branch measured the `<use>` host using descendant geometry bounds. For a `<use>` instance of a `<symbol>`, those bounds included an `overflow="visible"` child extending beyond the symbol's 10×10 instance viewport. The resulting objectBoundingBox was widened to the overflow extent, incorrectly widening the half-width clip.
+- **Fix:** when a `<use>` directly references a `<symbol>`, derive the ClipPath objectBoundingBox from the concrete symbol instance viewport (including the `<use>` width/height overrides and x/y placement), not from overflow-visible descendant paint. Other `<use>` targets retain the existing geometry-bounds path. Host transform remains composed by `clipBase`; the viewport rectangle is expressed in host user space and is not pre-transformed a second time.
+- **Regression:** existing `engine_viewport_test.go` test asserts an inside pixel at `(12,10)` and transparent pixels at `(17,10)` and `(22,10)`. No new test file.
+- **Commit:** `b0bbb2ea79b22fb94977804cdd394854b3f5a3d2`.
+- **Validation:** Go tests have not been run in the remote GitHub editing workflow; code is committed but unverified. No pass claimed. CI ignored.
+- **Next acceptance:** `go test -run '^TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow$' -count=1 -timeout=60s -v .`; then rerun `TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath`, `TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip`, and transformed/nested objectBoundingBox ClipPath tests.
+- **Progress:** symbol viewport reference-box implementation 100% code-complete; focused runtime verification 0%; broader objectBoundingBox/use conformance pending.
