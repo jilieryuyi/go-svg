@@ -8163,3 +8163,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态：**修复已提交 main；当前环境未执行 Go 测试，不宣称通过。CI 忽略。
 - **下一步：**先执行本次四组合测试；若仍有差异，进一步比对四种组合的实际 tile pixel mapping 与 target bounds，而不是放宽逐像素周期性断言。
 - **验收命令：**`go test -run '^(TestMarkerContextStrokePatternAllUnitCombinationsArePeriodic|TestMarkerContextFillPatternAllUnitCombinationsArePeriodic)$' -count=1 -timeout=60s -v .`
+
+## DEV-597 — Contextual paint bounds fallback 修正（2026-12-24）
+
+- 用户反馈 `TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults`：省略 `patternUnits` / `patternContentUnits` 与显式 SVG 默认值的输出相同，但 context-stroke 路径没有出现不透明红色像素。
+- 复核 `paint.go` 的 `contextualSVGPaint.colorAt`：函数保存 `sampleFrame := p.bounds`，但在捕获的 context objectBoundingBox 不可用时，旧代码只改写了局部 `bounds`，并未更新真正传给 `sampleWithContext` / `colorAt` 的 `sampleFrame`。因此 fallback 实际没有生效，contextual paint 可能仍携带退化 bounds。
+- 修正为检查 `sampleFrame.usable()`，并在必要时将 `sampleFrame = sampleBounds`。保留捕获的 user-space transform，不将 marker/descendant CTM 错误地替代 host CTM；不修改 Pattern 默认单位解析，不放宽像素断言。
+- 生产代码提交：`5a88713a2610886b6b7dc2edb2ebfa893d446361`（`paint.go`）。
+- **状态：**修复已提交 main；当前环境未执行 Go 测试。此改动修复了确认存在的 bounds fallback 缺陷，但该具体用例是否由退化 context bounds 触发仍待本地验证，不宣称通过。CI 忽略。
+- **下一步：**执行该测试及 context-fill 对照。如果 context-stroke 仍无不透明红色，下一步在 `renderMarkers` 捕获 host `objectBounds` 和 `contextualSVGPaint.colorAt` 入口分别检查 bounds 的有效性、数值范围与 transform；不再仅凭默认单位相同就判定问题已解决。
+- **验收命令：**`go test -run '^(TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestObjectBoundingBoxPatternMarkerContextStrokeKeepsHostInstanceBounds|TestMarkerContextStrokePatternAllUnitCombinationsArePeriodic)$' -count=1 -timeout=60s -v .`
