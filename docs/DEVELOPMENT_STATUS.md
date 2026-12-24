@@ -4611,3 +4611,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: Go tests not executable in the remote editing environment. CI ignored; no test pass claimed.
 - **Focused commands**: `go test -run '^TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform$' -count=1 -timeout=60s -v .`; `go test -run '^TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform$' -count=1 -timeout=60s -v .`.
 - **Related regression group**: `go test -run 'TestUseObjectBoundingBox.*Clip|TestUse.*ClipPathsIntersect' -count=1 -timeout=300s -v .`.
+
+
+### DEV-782 — persistent objectBoundingBox clip intersection failures (2026-12-24)
+
+- **Evidence**: the latest user run still reports transparent pixels in all three intersection checks from DEV-781. Total failures decreased by one (1701 to 1700), but these focused failures remain.
+- **Source check**: current main contains the DEV-781 skipUseHostTransform: true bounds call. The earlier diagnosis is therefore not sufficient to explain the observed result.
+- **Status**: reopened; no additional code change made without a verified tested revision and concrete matrix/bounds evidence.
+- **Next step**: compare local HEAD with e489ef069539a3f8770af6ca1b05e6a160683a90; if current, instrument the bounds and affine matrices in the focused tests and then fix the demonstrated coordinate-space mismatch.
+- **Focused commands**: go test -run '^TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform$' -count=1 -timeout=60s -v .; go test -run '^TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform$' -count=1 -timeout=60s -v .
+- **Validation**: remote environment cannot run Go tests; no pass claimed.
