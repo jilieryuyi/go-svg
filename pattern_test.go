@@ -3282,7 +3282,7 @@ func TestObjectBoundingBoxPatternRespectsShearedTargetContext(t *testing.T) {
 			</pattern>
 		</defs>
 		<g transform="skewX(45)">
-			<rect width="4" height="2" fill="url(#p)"/>
+			<rect x="0.5" width="4" height="2" fill="url(#p)"/>
 		</g>
 	</svg>`)
 	img, err := Render(src, Options{Width: 10, Height: 5})
@@ -3292,7 +3292,7 @@ func TestObjectBoundingBoxPatternRespectsShearedTargetContext(t *testing.T) {
 
 	// A horizontal shear must preserve the pattern in target-local space:
 	// the local X pattern alternation shifts diagonally with each output row.
-	for _, point := range []image.Point{{0, 0}, {2, 0}, {1, 1}, {3, 1}} {
+	for _, point := range []image.Point{{2, 0}, {4, 0}, {3, 1}, {5, 1}} {
 		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
 			t.Fatalf("sheared target pattern content missing at %v: %#v", point, got)
 		}
