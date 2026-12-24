@@ -322,3 +322,12 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Correction:** Rebased finite companion coordinates onto the absolute source bounds: negative-infinity x uses y=7; positive-infinity x uses y=8; negative-infinity y uses x=6; positive-infinity y uses x=5. Expected edge pixels remain unchanged. No production change and no new test file.
 - **Commit:** dcb506b1417c6c52c18c1804ba98acfed42602f1.
 - **Validation:** Static test-fixture audit only; Go execution pending. Do not claim the full-suite failure count is resolved until focused tests run on synchronized main. CI ignored.
+
+## DEV-733 — Include <use> x/y in userSpaceOnUse clipPath transform (2026-12-24)
+
+- **Failures:** `TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection` reported a missing pixel at (30,11); `TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection` reported an extra pixel at (3,4).
+- **Root cause:** In the `renderNode` clipPath branch, the `userSpaceOnUse` clip base for a `<use>` host composed the host transform property but intentionally omitted the SVG 2 supplemental x/y placement. The referenced instance was translated by x/y while its host clip remained at the unshifted origin. The explicit-reference fixtures use a translated `<g>`, whose clipPath follows the group transform; the use and explicit forms therefore diverged.
+- **Fix:** Resolve `svgUsePlacementWithViewportOrigin` using the active viewport, origin, and computed font metrics, then compose it after the host transform into `clipBase`. The `objectBoundingBox` branch remains unchanged because it builds its clip frame from the instance's geometry bounds.
+- **Commit:** bd5902b6a98ea9ba260669d9e5b60a08cb22b685.
+- **XML test correction:** `TestParseSVGDoesNotExposeNamespaceDeclarationsAsAttributes` expected one map entry while also requiring both expanded `xml:lang` and canonical `xml:lang` aliases. The parser intentionally retains both for namespace-aware selectors and language inheritance. The test now requires exactly those two keys and rejects namespace declarations/other keys. Commit: 87576de6e2dfabf6f7e6a3e4559f922a4dd66af8.
+- **Validation:** Source-level reasoning and static inspection only; local Go execution pending. No test pass claimed. CI ignored.
