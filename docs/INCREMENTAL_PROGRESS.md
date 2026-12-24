@@ -1,3 +1,12 @@
+## DEV-772 — `<use>` ClipPath coordinate frame (2026-12-24)
+
+- Removed the extra `<use>` x/y translation from the `userSpaceOnUse` ClipPath base matrix. The referenced shadow-tree geometry receives x/y placement independently; applying it to the ClipPath shifted the host clip away from the geometry.
+- Existing `TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath` covers hidden/visible referenced viewport overflow and host ClipPath intersection; no new test file.
+- Commit: `3bf8b2896d1c76645312c32084d018d2cb747445`.
+- **Validation:** not run; no pass claimed; CI ignored.
+- **Next:** run the focused regression plus yMax slice and transformed ancestor ClipPath regressions.
+
+
 ## DEV-771 — Referenced SVG preserveAspectRatio cascade (2026-12-24)
 
 - `computedPreserveAspectRatio` now uses the shared `styleProperty` cascade rather than reading only the XML attribute. Added `preserveaspectratio` to the supported CSS-property whitelist, while retaining exact XML attribute spelling through the existing property-to-attribute mapping.
