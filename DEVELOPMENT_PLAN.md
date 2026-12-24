@@ -29302,3 +29302,17 @@
 - **关联回归**：`go test -count=1 -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion|TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter|TestSequentialFilteredSiblingsObserveUpdatedBackdropSnapshots)$' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：远程 GitHub 编辑环境未执行 Go 测试；不宣称测试通过。按要求忽略 CI。
 - **进度**：根因定位 100%；filterRes 区域采样修复 100%；限制适用范围 100%；计划记录 100%；本地定向及关联回归 0%；整体 80%。
+
+## DEV-BG-20261225-D — Preserve affine BackgroundImage scope during filterRes restoration
+
+- **状态**：生产修复已提交；定向测试待执行。
+- **失败用例**：`TestComposedAffineNestedSVGRegionScopesBackgroundImage`。device-raster 通过；filterRes 及各向异性 fractional filterRes 的区域内像素分别出现绿色污染和 alpha 损失，期望为不透明黑色。
+- **根因**：Filter 的最终 `feBlend` 直接读取 `BackgroundImage`。中间 filterRes 栅格在 affine `enable-background` 区域外包含不同的 SourceGraphic 混合结果；恢复到设备栅格时，普通双线性插值把区域外 tap 混入区域内像素，导致绿色泄漏及 alpha 降低。上一轮仅识别最终 `feComposite` 的 BackgroundAlpha 遮罩，因此未覆盖 BackgroundImage 的 feBlend。
+- **修复**：将最终输出判定扩展为检查最后一个有效 primitive 的 `in`/`in2` 是否直接引用 `BackgroundImage` 或 `BackgroundAlpha`。命中时复用 affine Background scope 感知的恢复逻辑：设备像素中心及插值 tap 均须映射到同一 scope 内，并对有效 tap 权重归一化。没有直接使用这两个输入的 Filter 保持普通双线性恢复。
+- **生产代码**：`filter.go`，将 `svgFilterOutputIsBackgroundAlphaBounded` 收敛/更名为 `svgFilterOutputUsesScopedBackgroundInput`，同时覆盖 BackgroundImage 与 BackgroundAlpha 的最终 primitive 输入。
+- **测试组织**：复用 `background_test.go` 现有 affine/filterRes 用例，不新增测试文件、不修改像素期望。
+- **生产提交**：`7c97512fdf4e7860e08f592b8848d91f2f1aeeb3`。
+- **定向验收**：`go test -count=1 -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundImage|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion|TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter)$' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：本轮未执行 Go 测试；不宣称通过。按要求忽略 CI。
+- **进度**：根因定位 100%；BackgroundImage/Alpha 共用 scope 恢复判定 100%；计划记录待提交；本地定向及关联回归待执行；本项整体 80%。
