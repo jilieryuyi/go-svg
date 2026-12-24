@@ -1,3 +1,11 @@
+## DEV-772 — `<use>` ClipPath coordinate frame (2026-12-24)
+
+- **状态**：代码修正已提交，定向测试待验证。
+- Removed the extra `<use>` x/y placement from the `userSpaceOnUse` ClipPath matrix. Host clip geometry remains in the referencing element's current user coordinate system; x/y continues to position the referenced shadow-tree geometry.
+- **提交**：`3bf8b289`。
+- **验证**：Go 测试尚未运行，不标记通过；CI 忽略。
+- **下一步**：执行 `go test -run '^TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath$' -count=1 -timeout=60s -v .`，并回归 yMax slice、变换祖先及 use clipPath 测试。
+
 ## DEV-771 — Referenced SVG preserveAspectRatio cascade (2026-12-24)
 
 - **状态**：实现已提交，定向测试待验证。
