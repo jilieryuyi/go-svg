@@ -28001,3 +28001,14 @@
   - `go test -run ^TestNestedUseContextFillGradientComposesUseTransformAndXY$ -count=1 -timeout=60s -v .`
   - `go test -run ^TestNestedUseContextStrokeGradientComposesUseTransformAndXY$ -count=1 -timeout=60s -v .`
   未标记通过；CI 结果按约定忽略。
+
+### DEV-677 — 保持嵌套 use 转发 context-fill 的 userSpace 坐标系（2026-12-24）
+
+- **失败用例**：`TestNestedUseContextFillUserSpaceGradientKeepsOuterUseCoordinates`。叶子图形带有 `translate(4 0)`，在设备像素 x=5 采样得到偏红色，说明 userSpace Gradient 被错误地按叶子引用目标的变换重新定位；预期应继续使用最外层 use 提供的坐标框架并采到蓝色。
+- **根因与修正**：嵌套 `<use fill="context-fill">` 是转发已有 context paint，不是创建新的 paint 坐标系。此前 use 实例上下文更新时，统一根据已计算的 fill paint 元数据或当前目标变换设置 context frame；现改为识别明确的 `context-fill`，直接保留传入的 `contextFillBounds/contextFillTransform/contextFillUserTransform`。对称地处理 `context-stroke`，避免同类 userSpace Gradient/Pattern 错误。
+- **范围**：仅调整 `engine.go` 中 use 实例上下文 paint frame 传递；没有更改 Gradient 采样算法或普通 use 变换。
+- **测试组织**：现有回归用例继续位于 `nested_test.go`，未新增测试文件。
+- **验证**：远端编辑环境未执行 Go 测试，不能标记通过。请本地执行：
+  - `go test -run ^TestNestedUseContextFillUserSpaceGradientKeepsOuterUseCoordinates$ -count=1 -timeout=60s -v .`
+  - `go test -run 'TestNestedUseContext(Fill|Stroke)UserSpace(Gradient|Pattern)KeepsOuterUseCoordinates$' -count=1 -timeout=60s -v .`
+  CI 结果按项目约定忽略。
