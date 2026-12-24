@@ -3037,3 +3037,11 @@
 - 提交：`a1a6899cfd195c19e23283cef0f9f6d3535f14e7`（`marker.go`，main）。
 - 状态：候选过滤已提交；当前环境未执行 Go 测试，尚不能宣称通过。若 presentation attribute 场景仍失败，需继续检查合成 viewport 的 computed overflow 读取路径；CI 忽略。
 - 验收：`go test -run '^(TestMarkerOverflowInvalidValues|TestMarkerOverflowCascadeLayers|TestMarkerOverflowCascadeLayerAcrossStyleElements|TestMarkerOverflowRevertLayer|TestMarkerOverflowControlsViewportClipping|TestMarkerOverflowClippingPrecedesMarkerOpacity)$' -count=1 -timeout=60s -v .`。
+
+### 2026-12-24：DEV-596 — 延迟合成 Marker viewport 的通用裁剪
+
+- 继续分析 `TestMarkerOverflowInvalidValues` 与 overflow visible 回归后，发现 DEV-594 的合成 `<svg>` 仍会进入通用 nested-SVG viewport clip 分支。该分支还考虑 legacy `clip:auto`，因此即使 Marker 的 overflow 计算为 `visible/auto`，内容仍可能在内部 layer 阶段被提前裁掉。
+- 修复：合成 Marker viewport 设置 `deferNestedSVGViewportClip`，让 Marker 内容先完整绘制；最终由 `renderMarkers` 按 Marker 自身 cascade 结果统一选择 `compositeOpacity`（visible/auto）或 `compositeNestedSVGViewport`（hidden/scroll）。这样避免通用 SVG viewport 的 legacy clip 与 Marker overflow 重复裁剪。
+- 提交：`fefc9c623e50e83b4e19fc923bb31f4b1d7857b3`（`marker.go`，main）。
+- 状态：代码已提交，尚未在本环境运行 Go 测试；需与 DEV-595 的无效声明过滤一起验证。CI 忽略。
+- 验收：`go test -run '^(TestMarkerOverflowInvalidValues|TestMarkerOverflowControlsViewportClipping|TestMarkerOverflowClippingPrecedesMarkerOpacity|TestMarkerOverflowCascadeLayers|TestMarkerOverflowCascadeLayerAcrossStyleElements|TestMarkerOverflowRevertLayer)$' -count=1 -timeout=60s -v .`。
