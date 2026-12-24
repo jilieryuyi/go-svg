@@ -659,3 +659,11 @@ The fully-transparent-backdrop subtest exposed a fixture initialization error, n
 
 Suggested local verification:
 `go test -count=1 -run '^TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot$' -v -parallel=1 -timeout=120s .`
+
+
+## DEV-905 — Correct non-zero-bounds BackgroundAlpha test fixture (2026-12-25)
+
+The direct `makeBackgroundAlphaSurface` probe in the failing test already returned the expected alpha values 64, 128, and 255 at non-zero image coordinates. The all-transparent final output came from the test passing zero-value `svgStyle{}` into `applySVGFilter`: the white target inherited `fill-opacity: 0` from that synthetic parent, so SourceGraphic was transparent before `feComposite`. This does not model SVG's initial `fill-opacity: 1`. Changed only the fixture style to `svgStyle{fillOpacity: 1, strokeOpacity: 1}`. Preserved all alpha-only, non-zero-bounds, input-immutability, release-accounting, and scope-state assertions. No production code or new test file. Test commit: `a86c56a5fa322d499dd92f877b3cd895794c3439`. Static review only; Go test not run remotely and no PASS claimed. CI ignored.
+
+Suggested local verification:
+`go test -count=1 -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -v -parallel=1 -timeout=120s .`
