@@ -4575,3 +4575,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: remote GitHub editing cannot execute Go tests. CI ignored; no test pass claimed.
 - **Focused command**: `go test -run '^TestValidateFilterImageReferenceCyclesPercentDecodesFragment$' -count=1 -timeout=60s -v .`.
 - **Related regression group**: `go test -run 'TestValidateFilterImageReferenceCycles|Test.*FeImage.*(Fragment|Cycle)' -count=1 -timeout=300s -v .`.
+
+
+### DEV-779 — wrong-type Filter IRI validation (2026-12-24)
+
+- **Failure**: `TestWrongTypeFilterReferenceReturnsUnsupportedElement` expected `ErrUnsupportedElement` when `filter="url(#wrong)"` resolves to a `mask` element, but rendering returned nil.
+- **Root cause**: Filter dispatch silently ignored any existing fragment target whose element name was not `filter`.
+- **Fix**: in `engine.go`, distinguish an unresolved target from a resolved wrong-type target. Existing wrong-type IDs now return an error wrapping `ErrUnsupportedElement`; valid Filter IDs still invoke `applySVGFilter`. Unresolved IDs retain the prior fallback behavior.
+- **Tests**: reused the existing test in `reference_test.go`; no new test file and no weakened assertion.
+- **Commit**: `562ce5ef8c7cf2eeb65d60f81b3ed93c9c1c003f`.
+- **Validation**: remote GitHub editing cannot execute Go tests. CI ignored; no test pass claimed.
+- **Focused command**: `go test -run '^TestWrongTypeFilterReferenceReturnsUnsupportedElement$' -count=1 -timeout=60s -v .`.
+- **Related regression group**: `go test -run 'TestWrongType.*Reference|Test.*Filter.*Reference' -count=1 -timeout=300s -v .`.
