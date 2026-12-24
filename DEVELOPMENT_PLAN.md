@@ -28321,3 +28321,12 @@
 - **修改**：将内容矩形宽度改为 `25%`，tile 宽度仍为 `50%`，使内容只覆盖 tile 的一半；保留现有采样点，使 x=2/6 命中内容、x=4/8 命中透明间隙。添加注释明确两套坐标基准。
 - **范围**：仅修正 `pattern_test.go` 测试夹具；没有改动 Pattern 坐标换算或生产渲染逻辑。
 - **验证**：运行该测试，并回归 `TestObjectBoundingBoxPatternWithUserSpaceContent` 及 objectBoundingBox Pattern 百分比内容相关测试。本轮未执行 Go 测试；CI 按约定忽略。
+
+
+### DEV-713 — 旋转目标的 objectBoundingBox Pattern 局部坐标采样
+
+- **状态**：问题已定位到 Pattern 采样/上下文栅格映射链，尚未确认根因；本轮不提交未经验证的生产代码改动。
+- **失败用例**：`TestObjectBoundingBoxPatternRespectsRotatedTargetContext`。局部目标为 4×2，旋转后局部 X 轴映射到设备空间 Y 轴；测试定义 tile 沿局部 X 每 2 单位重复，内容仅覆盖每个 tile 的前 1 单位，因此设备采样点 (7,2) 应位于透明间隙。
+- **已检查**：`fillShape` 将局部几何 bounds 与目标矩阵传给 paint；`sampleWithContext` 通过 `target × objectBox × patternTransform` 建立采样逆矩阵；`contextualTile` 按目标 bounds 计算栅格分辨率，并调用 `contentTransformForTile` 构造内容栅格映射。当前静态检查尚不足以解释实测红色像素。
+- **下一步**：需要从运行时确认 fill rasterizer 传入的采样坐标、目标矩阵的实际复合顺序，以及 contextual tile 的内容覆盖区间；优先增加同模块定点回归/诊断，确认错误发生在采样坐标还是 tile 栅格化阶段，再做最小生产修复。
+- **验证**：`go test -run '^TestObjectBoundingBoxPatternRespectsRotatedTargetContext$' -count=1 -timeout=60s -v .`；本轮未执行 Go 测试，CI 按约定忽略。
