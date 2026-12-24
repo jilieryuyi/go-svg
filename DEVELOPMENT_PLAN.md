@@ -27658,3 +27658,13 @@
 - Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter` 及相邻 nested viewport clipping 测试，不新增测试文件。
 - Validation: 待本地执行 `go test -run '^(TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter|TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter)$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
 - P1 进度不变，待本地验收后关闭。
+
+
+### DEV-661 — 保留与子图形边缘重合的嵌套 viewport 裁剪（2026-12-24）
+
+- Failure: `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 比较原始子图形与预先裁到 viewBox 的等效图形；非交换 CSS transform list 及祖先 Gaussian filter 下输出不同。
+- Root cause: DEV-660 的安全跳过条件把“边界不超出 viewBox”误当成“viewport clip 不会影响栅格结果”。当子图形边缘恰好落在 viewBox 边缘（或非常接近）时，子图形栅格化和 viewport compositor 仍可能对相同像素重复应用覆盖率。非交换变换使这一边缘差异出现在最终不同位置，祖先 filter 又将差异扩散。
+- Fix: 安全跳过 viewport compositor 现在要求全部可绘制边界严格位于 viewBox 内，并保留 1 个 user-unit 的保守边缘安全距离；触边、近触边、越界或无法计算的情况均继续使用 viewport compositor。非零 viewBox 原点和本地 viewport scope 的 DEV-660 修正保留。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 和 `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter`。
+- Validation: 待本地执行 `go test -run '^(TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter|TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter)$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
+- P1 进度不变，DEV-660/661 均待本地回归验收。
