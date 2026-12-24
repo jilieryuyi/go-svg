@@ -12482,7 +12482,7 @@ func TestObjectBoundingBoxPatternContextStrokeHasIndependentMarkerSamplesPerHost
 	pixels := renderOpenMultiHostObjectBBoxMarkerFixture(t, `fill="none" stroke="url(#paint)" stroke-width="2"`)
 	// The sample centers are beyond the host stroke endpoint and inside the
 	// +x-oriented marker triangles; controls sit beyond the marker viewport.
-	assertOpaqueRedMarkerSample(t, pixels, 24, 7, 5, "first host context-stroke")
+	assertOpaqueRedMarkerSample(t, pixels, 24, 8, 5, "first host context-stroke")
 	assertOpaqueRedMarkerSample(t, pixels, 24, 21, 9, "second host context-stroke")
 	assertTransparentSample(t, pixels, 24, 10, 5, "first marker control")
 	assertTransparentSample(t, pixels, 24, 23, 9, "second marker control")
