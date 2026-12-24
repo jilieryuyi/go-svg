@@ -28741,3 +28741,16 @@
 - **Validation**: not executable in the remote GitHub editing environment; no pass claimed. CI ignored.
 - **Progress**: chronology/root-cause triage 100%; current-main runtime validation 0%; overall 50%.
 - **Next**: use the focused local result to choose the next layer: if only rotated Pattern fails, instrument/repair Pattern target transform and tile sampling; if all pass, close this historical report and continue with the next live protocol failure.
+
+## DEV-807 — re-triage sheared Pattern backdrop failure report (2026-12-24)
+
+- **Priority**: P1 — affine shear + nested SVG viewBox + Pattern sampling + BackgroundAlpha publication.
+- **Status**: supplied failure is historical relative to the already-landed backdrop publication fixes; current-main execution remains pending.
+- **Reported run**: 2026-12-24 22:32:56 +08:00 (14:32:56Z). Samples (1,0), (2,3), and (6,3) were transparent instead of RGBA(128,0,64,192).
+- **Fixture semantics**: nested viewBox (10,20,4,2) mapped to 8x4; userSpaceOnUse Pattern at x=10/y=20 with 50% tile width; target rectangle is sheared by matrix(1 0 0.5 1 -10 0); a following feComposite reads BackgroundAlpha. The test also asserts three transparent tile-gap samples.
+- **Chronology**: the report timestamp (14:32:56Z) predates `dae533c77afd72fad00b8b5d0b4cb841adb9d460` (BackgroundAlpha-only publication fix, 14:58:43Z) and `fc5ac9280ba454e94b70d14864546174680d42d6` (combined BackgroundImage/BackgroundAlpha source-over fix, 15:03:06Z). Therefore this log does not establish a post-fix shear/Pattern defect.
+- **Decision**: no production transform or Pattern sampler changes from this pre-fix evidence. Preserve the focused regression and rerun it with the rotated/percentage siblings against current main before attributing any remaining failure to affine shear.
+- **Focused validation**: `go test -count=1 -run '^(TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -v -parallel=1 -timeout=60s .`
+- **Validation**: remote GitHub editing tools cannot execute Go tests; no pass claimed. CI ignored.
+- **Progress**: fixture/chronology triage 100%; current-main runtime validation 0%; overall 50%.
+- **Next**: if post-fix run still fails only on sheared Pattern, trace affine composition from nestedSVGViewportMatrix through renderNode's `m` and `paintUserTransform` into `svgPattern.sampleWithContext`/`contextualTile`; otherwise close this historical report and move to the next live failure.
