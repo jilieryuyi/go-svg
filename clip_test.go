@@ -2280,7 +2280,8 @@ func TestNestedViewportFractionalOriginClipsAllFourEdges(t *testing.T) {
 		{image.Pt(4, 5), 64},  // 25% covered by the bottom edge
 	} {
 		got := color.NRGBAModel.Convert(dst.At(tc.point.X, tc.point.Y)).(color.NRGBA)
-		if got.B < 200 || absInt(int(got.A)-int(tc.alpha)) > 16 {
+		delta := int(got.A) - int(tc.alpha)
+		if got.B < 200 || delta < -16 || delta > 16 {
 			t.Errorf("viewport edge sample %v should preserve blue coverage near %d/255: %#v", tc.point, tc.alpha, got)
 		}
 	}
@@ -2294,7 +2295,8 @@ func TestNestedViewportFractionalOriginClipsAllFourEdges(t *testing.T) {
 		{image.Pt(4, 6), 0},
 	} {
 		got := color.NRGBAModel.Convert(dst.At(tc.point.X, tc.point.Y)).(color.NRGBA)
-		if absInt(int(got.A)-int(tc.alpha)) > 16 {
+		delta := int(got.A) - int(tc.alpha)
+		if delta < -16 || delta > 16 {
 			t.Errorf("viewport exterior sample %v should retain coverage near %d/255: %#v", tc.point, tc.alpha, got)
 		}
 	}
