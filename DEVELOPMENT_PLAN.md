@@ -28030,3 +28030,14 @@
 - **生产代码**：未修改。现有代码已包含嵌套 use 的显式 paint context 更新及 context paint 转发逻辑；本次失败数据不足以证明其错误。
 - **测试组织**：继续使用 `nested_test.go`，未新增文件。
 - **验证**：远端编辑环境未执行 Go 测试，不能标记通过。请执行 `go test -run ^TestNestedUseContextPaintUsesNearestExplicitUsePaint$ -count=1 -timeout=60s -v .`，并回归相邻 context paint 用例。CI 结果按约定忽略。
+
+
+### DEV-680 — 增强 XML 闭合标签不匹配诊断（2026-12-24）
+
+- **失败用例**：`TestNestedUseContextStrokeGradientComposesUseTransformAndXY` 在 `Render()` 阶段返回 `mismatched closing element`。
+- **输入检查**：该用例的 SVG 字符串经独立 XML 解析器验证为格式良好的 XML；暂不能将问题归因为测试输入不合法。
+- **定位**：错误来自 `parseSVG` 的 RawToken 开始/结束标签栈比较。原错误没有输出实际标签及预期标签。
+- **修改**：将通用错误改为包含实际闭合标签名称/命名空间与栈顶预期名称/命名空间，保持严格 XML 校验，不改变接受范围。
+- **生产逻辑**：仅增强诊断，不视为根因修复；待重新执行失败用例，根据标签差异追查 RawToken 名称栈及 namespace scope。
+- **测试组织**：不新增文件；后续如需回归，追加到 `xml_test.go` 或 `nested_test.go` 对应模块。
+- **验证**：当前连接可写 GitHub 文件但不能在仓库环境执行 Go 测试；未标记通过。建议重跑 `go test -run ^TestNestedUseContextStrokeGradientComposesUseTransformAndXY$ -count=1 -timeout=60s -v .` 并提供包含实际/预期标签的错误。
