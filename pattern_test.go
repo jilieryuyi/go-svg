@@ -3798,6 +3798,7 @@ func TestContextualPatternReleasesStaleBackgroundGeneration(t *testing.T) {
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 		transform: identity(), // buildPatternTile initializes the SVG default transform to identity.
 		contextual: true, definitionID: "background-generation",
+		contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1},
 		content: []*svgNode{{name: "rect", attrs: map[string]string{
 			"width": "0.5", "height": "0.5", "fill": "red",
 		}}},
