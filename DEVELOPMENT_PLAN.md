@@ -19,7 +19,7 @@
 |---|---|---|---:|---|
 | P0 | CSS 选择器解析、嵌套边界与 Specificity | 进行中 | 75% | 增加长纯 class 选择器的有界低分配 Specificity 快速路径；仍需验证预算边界与复杂选择器回归 |
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
-| P0 | CSS 声明解析与级联 | 进行中 | 69% | 明确父层隐式末级子层语义；line geometry 的 revert-layer 测试夹具已改为合法 px 长度，待本地验证 normal/important 的反向顺序 |
+| P0 | CSS 声明解析与级联 | 进行中 | 69% | line geometry 的 revert-layer 及无效自定义属性测试夹具已校正；待本地验收，并继续验证 normal/important 反向优先级 |
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 59% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
@@ -2714,3 +2714,12 @@
 - 复用 `engine_viewport_test.go`，不新增测试文件；生产代码不放宽 CSS 几何属性语法。
 - 测试夹具提交：`2e3f88f44e2840225a855c2801f4025e926958c9`；进度记录提交：`78ac3683bf91b6e292896123162bcbf92badc185`。
 - 状态：夹具与文档已提交 main；Go 测试尚未执行。运行时验证 0%，验收待定；忽略 CI 结果。
+
+
+### 2026-12-24：DEV-576 — Line 几何自定义属性测试定位修正
+
+- 修复 `TestLineGeometryInvalidCustomPropertiesUseInitialValues` 的测试对象选择：通过遍历节点树取得实际 `<line>`，不再将根 SVG 视口节点传入几何 bounds 函数。
+- 将缺失变量与循环变量子用例中的有效终点声明改为 `80px/48px`，保留 `x1/y1` 无效 var() 的初始值语义断言。
+- 复用 `engine_viewport_test.go`，无生产代码变更、无新增测试文件。
+- 提交：`aabaf20a81654513d77bcee21265cb4e03d95823`、`ca23f7f40ea7a4899e3fa45a671b86eb092d7f4d`；进度记录提交：`033f175f61c02b98118f8801484d469d4f2d31bc`。
+- 状态：测试夹具与计划记录已提交 main；Go 测试尚未运行，运行时验证 0%，验收待定。忽略 CI 结果。
