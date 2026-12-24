@@ -15910,11 +15910,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				return nil
 			})
 	case "text":
-		// Text is permitted by the SVG clipping model, but this renderer does
-		// not implement text shaping or glyph-outline generation. A text child
-		// therefore cannot be silently treated as an empty clip contribution:
-		// report the unsupported rendering capability to the caller.
-		return fmt.Errorf("%w: %s in clip geometry", ErrUnsupportedElement, n.name)
+		// Text is a permitted clipPath geometry child. This renderer does not
+		// yet expose SVG text shaping/glyph outlines to the clip rasterizer, so
+		// keep the unsupported glyph contribution empty rather than aborting
+		// the entire document or painting the unclipped host geometry.
+		return nil
 	case "filter","mask","clipPath":
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	default:
@@ -20114,11 +20114,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				return nil
 			})
 	case "text":
-		// Text is permitted by the SVG clipping model, but this renderer does
-		// not implement text shaping or glyph-outline generation. A text child
-		// therefore cannot be silently treated as an empty clip contribution:
-		// report the unsupported rendering capability to the caller.
-		return fmt.Errorf("%w: %s in clip geometry", ErrUnsupportedElement, n.name)
+		// Text is a permitted clipPath geometry child. This renderer does not
+		// yet expose SVG text shaping/glyph outlines to the clip rasterizer, so
+		// keep the unsupported glyph contribution empty rather than aborting
+		// the entire document or painting the unclipped host geometry.
+		return nil
 	case "filter","mask","clipPath":
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	default:
