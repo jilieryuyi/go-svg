@@ -18,7 +18,7 @@
 | 优先级 | 计划项 | 状态 | 进度 | 说明 |
 |---|---|---|---:|---|
 | P0 | CSS 选择器解析、嵌套边界与 Specificity | 进行中 | 75% | 长纯 class 选择器快速路径已增加预算预检，避免超长标识符在预算耗尽前被完整扫描；边界测试已补充，待本地执行并继续验证复杂选择器回归 |
-| P0 | SVG path 数据解析、命令语义与复杂度预算 | 进行中 | 86% | 已覆盖基础/曲线/弧段命令、Marker 切线、closepath 后隐式子路径及聚合点数预算；补齐尾随小数点后的 comma-wsp 语法边界，待本地执行并继续检查数字/分隔符异常输入 |
+| P0 | SVG path 数据解析、命令语义与复杂度预算 | 进行中 | 87% | 已覆盖基础/曲线/弧段命令、Marker 切线、closepath 后隐式子路径及聚合点数预算；补齐尾随小数点逗号分隔及相邻数字小数点拒绝规则，待本地执行并继续检查完整数字语法 |
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
 | P0 | CSS 声明解析与级联 | 进行中 | 69% | line geometry 的 revert-layer 及无效自定义属性测试夹具已校正；待本地验收，并继续验证 normal/important 反向优先级 |
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 62% | 覆盖元素树、use、嵌套视口、引用深度与资源边界；本轮修正 use 实例 bounds 计算时 context paint 未参与样式继承 |
@@ -28471,3 +28471,14 @@
 - **测试组织**：在既有 `path_parser_test.go` 增加紧凑 comma-wsp、逗号两侧空白及非法孤立/重复小数点用例，不新增测试文件。
 - **验收命令**：`go test -run '^TestPathCommaSeparatorAfterTrailingDecimalPoint$' -count=1 -timeout=60s -v .`，随后执行 path parser 模块回归。
 - **验证说明**：本轮远端 GitHub 文件操作环境未执行 Go 测试，不标记通过；CI 结果按约定忽略。
+
+
+### DEV-718 — 拒绝 SVG path 中未分隔的相邻小数数字
+
+- **状态**：生产代码与回归测试已提交；待本地定向测试验证。
+- **进度**：语法边界定位 100%；生产修正 100%；回归用例 100%；本地验证 0%。
+- **问题**：tokenizer 原先允许将 `M1.2.3 4` 拆成两个相邻数字 token（`1.2` 与 `.3`），但 SVG path number 之间不能仅靠第二个小数点作为分隔符。这会使非法 path data 被误解析为合法坐标。
+- **修正**：数字 token 完成指数部分解析后，若下一个紧邻字符仍为小数点，则立即拒绝；不影响 SVG path 允许的符号边界省略分隔形式，例如 `M10-20`、`M10+20` 和指数数字后的负号分隔。
+- **测试组织**：在现有 `path_parser_test.go` 扩展尾随小数点分隔测试的非法输入，并增加 `TestPathNumbersMayTouchOnlyAtSignBoundaries` 覆盖合法符号相邻与非法小数点相邻场景；不新增测试文件。
+- **验收命令**：`go test -run '^(TestPathCommaSeparatorAfterTrailingDecimalPoint|TestPathNumbersMayTouchOnlyAtSignBoundaries)$' -count=1 -timeout=60s -v .`，随后执行 path parser 模块回归。
+- **验证说明**：远端 GitHub 文件操作未执行 Go 测试；不标记通过。CI 结果按约定忽略。
