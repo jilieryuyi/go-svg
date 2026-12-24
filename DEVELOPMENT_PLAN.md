@@ -27972,3 +27972,11 @@
 - **修正**：将测试内部采样点由 `(20,10)` 改为交集内部的 `(24,10)`；保留 x=16 与 x=34 的交集外透明断言。生产代码不改动。
 - **测试组织**：仍在 `engine_viewport_test.go`，不新增文件。
 - **验证**：远端编辑环境不能执行 Go 测试；请本地运行 `go test -run ^TestNestedUseClipPathsComposeAfterSkew$ -count=1 -timeout=60s -v .`。未标记通过；CI 按约定忽略。
+
+### DEV-674 — 为嵌套 symbol use 变换顺序测试明确 viewport 尺寸（2026-12-24）
+
+- **失败用例**：`TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`。期望符号实例在旋转后只覆盖约 2×2 像素区域，但实际多绘制到左侧和下方。
+- **根因**：测试中的内层 `<use href="#transform-symbol">` 未指定 `width/height`。被引用目标是 `symbol`，渲染器按该 viewport 的默认尺寸规则使用父 viewport 尺寸（本例 16×10），而不是把 symbol 的 viewBox 数值 2×1 当作 viewport 的固有宽高。于是 `preserveAspectRatio="none"` 将符号内容映射到 16×10 viewport，再经过旋转，实际绘制区域远大于断言预设区域。该差异来自测试没有声明预期 viewport，不是外层/内层矩阵顺序错误。
+- **修正**：为内层 use 显式添加 `width="2" height="2"`。结合 symbol 的 `viewBox="0 0 2 1"` 和 `preserveAspectRatio="none"`，内容按 2×2 viewport 映射；旋转、内外 use 放置及外层平移的组合才对应测试断言中的 2×2 目标区域。生产代码不改动。
+- **测试组织**：继续复用 `use_test.go`，不新增文件。
+- **验证**：当前远端编辑环境不能运行 Go 测试；请本地执行 `go test -run ^TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder$ -count=1 -timeout=60s -v .`。未标记通过；CI 按约定忽略。
