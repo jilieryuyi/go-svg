@@ -4,6 +4,13 @@
 - Current main's userSpaceOnUse use-host clip matrix includes the same resolved x/y placement used by the use instance renderer. The supplied failure output does not demonstrate execution of that implementation.
 - No conformance pass claimed until the exact current-main tests run locally.
 
+## SVG `<use>` userSpaceOnUse Mask placement — CSS math (2026-12-24)
+
+- Audited the shared supplemental-transform path used by userSpaceOnUse Mask region and content coordinate frames.
+- Corrected x/y resolution to use the common viewport-coordinate resolver, including CSS math functions.
+- Regression: `TestUseUserSpaceOnUseMaskResolvesCSSMathXY` in `use_test.go`, comparing `calc(25% + 1px)` to x=7/y=5 in a 24×16 viewport.
+- Status: implementation and test committed; runtime verification pending. CI ignored.
+
 ## SVG `<use>` coordinate lengths — CSS math percentage regression (2026-12-24, x/y coverage)
 
 - The grouped regression now checks both horizontal and vertical coordinate resolution for `calc(75% + 1px)` against equivalent absolute user-space coordinates (13 and 7 respectively), with non-zero nested viewBox origin and composed transforms.
