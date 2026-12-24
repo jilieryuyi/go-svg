@@ -4629,3 +4629,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Code-path review**: host transform is applied by `renderNodeContent`; use x/y placement is applied by the `<use>` branch; the host clip path independently composes the host transform and the instance bounds. The current static source confirms these intended stages, not their runtime numeric values.
 - **Production changes**: none this iteration; avoid ungrounded affine edits.
 - **Required next input**: local `git rev-parse HEAD`, to confirm the test binary's source revision. If it includes DEV-781, collect runtime values for bounds, host transform, bbox matrix, clipBase, and use instance matrix in the two focused tests.
+
+
+### DEV-783 — preserveAspectRatio attribute/CSS separation
+
+- **Status**: code committed; test verification pending.
+- **Change**: `computedPreserveAspectRatio` now reads only `n.attrs["preserveAspectRatio"]`; CSS declarations and CSS variable resolution are no longer consulted. Missing/blank/invalid values fall back to `xMidYMid meet`.
+- **Reason**: SVG `preserveAspectRatio` is an element content attribute, not a CSS property; the old shared style lookup allowed inline CSS to override the attribute or the initial value.
+- **Code commit**: `1987e4624c4af9f5f54a891e1baa06654ba10429`.
+- **Test status**: not executed here; focused command is recorded in the plan.
