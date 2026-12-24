@@ -8946,3 +8946,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 保持 `<use>` 引用几何边界与有限矩阵乘法逻辑不变。
 - 代码提交：`36a6dd8`；开发计划提交：`e1f23ef`，均进入 `main`。
 - 未执行本地 Go 编译/测试；验证进度 0%，CI 忽略。下一验收：`go test ./... -json -timeout=300s`，再执行相关 objectBoundingBox/use/clipPath 定向用例。
+
+
+### DEV-778 — 编译错误修复（2026-12-24）
+
+- `engine.go`：将 geometry bounds 与有限矩阵乘法的错误变量改为各自局部短声明，避免 `undefined: err`；移除不再使用的临时 `err` 声明。
+- `pattern.go`：移除 `sampleWithContext` 中未使用的 viewport origin 初始变量，不改变 context paint 覆盖赋值和百分比坐标解析。
+- 提交：`4516ee6`（pattern）、`c22fcd2` 与 `74826e6`（engine）、`04984aa`（开发计划），均已进入 `main`。
+- 尚未执行 Go 编译/测试；验证进度 0%。下一验收仍为 `go test ./... -json -timeout=300s`。
