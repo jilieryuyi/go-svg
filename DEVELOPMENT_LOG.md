@@ -283,3 +283,7 @@ Fixed the nested-viewBox percentage dash-offset test harness. The nested subtest
 ## 2026-12-25 — DEV-865 mixed calc dash test helper scope
 
 Fixed the compile error in `TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes`: the assertion helper had been changed to require the active subtest's `*testing.T`, but one caller still used the old signature. The local render helper now also receives the subtest T explicitly and passes it to assertion and render operations. This removes parent-T capture and restores argument consistency. Commit: `d81bbd43eec4e91ddc3234f0dc36396248ea7179`. Go tests were not run remotely; local verification remains pending.
+
+## 2026-12-25 — DEV-866 nested percentage dash subtest isolation
+
+A static review after DEV-865 found two more nested-viewBox percentage dash tests whose local render/assert closures captured the parent test's `*testing.T` while being called from child subtests. Updated both helpers to accept the active child T and passed it to every render and assertion call. No renderer code, pixel expectations, or tolerances changed. Commits: `0dde55555554db2d1235f7177acb9be7605aaafa`, `40da3617b40c731f31a07334bba84f6ce380b7e1`. Re-fetched the committed file and statically checked helper signatures/call sites; Go tests were not run.
