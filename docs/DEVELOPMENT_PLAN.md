@@ -5788,3 +5788,11 @@ CI is fully ignored and is not a validation gate.
   3. Verify negative integer, negative fractional, positive non-zero, and exact half-open boundary origins in the same Pattern test group.
 - **Acceptance**: negative fractional origins preserve painted and gap pixels across repeated tile boundaries without regressing DEV-774 or objectBoundingBox phase behavior.
 - **Verification**: focused Go test pending; CI ignored.
+
+## DEV-776 — Percentage Pattern sampling in nested `<use>` viewports
+
+- **Priority**: P3 — percentage coordinate resolution and nested viewport cache isolation.
+- **Status**: test expectation corrected; focused rerun pending.
+- **Change**: use output-device pixel x=4 for the first nested viewport's user-space Pattern origin x=14 because its viewBox starts at x=10. Preserve independent assertions for the second nested viewport and root viewport restoration.
+- **Acceptance**: the focused test passes, and all nested/root viewport cache-isolation assertions remain valid.
+- **Verification**: focused Go test pending; CI ignored.
