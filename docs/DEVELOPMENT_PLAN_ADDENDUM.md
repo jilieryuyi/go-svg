@@ -1,3 +1,11 @@
+## DEV-886 — Pattern transform grammar and reference-depth test isolation (2026-12-25)
+
+- Validate literal CSS transform declarations using the supported CSS transform parser before treating them as the computed winner. Discard invalid literal declarations to expose the SVG `patternTransform` presentation attribute; preserve valid CSS-wide keywords and `none`. Keep invalid post-`var()` substitution values at computed `none`.
+- Keep the reference-depth test's XML tree shallow by placing each `g` target as a sibling and linking the chain exclusively through `use`. This isolates reference depth from structural element depth.
+- The Pattern → use → Pattern fallback test still fails according to the latest local report and remains open. Do not mark the cycle fix complete until a focused run proves the red fallback and independent sibling behavior.
+- Commits: `d8c5b8f33c88a41a30684fc8557baa6ab45839b2`, `422c542ae5f605f07b4eb61ad1ace7385c181685`, `9ec5e8dd1537d9f74a817408beff37256f526173`.
+- Runtime validation pending; no PASS claimed. CI ignored.
+
 ## DEV-885 — Pattern dependency cycles and CSS transform fallback (2026-12-25)
 
 - Preserve per-paint fallback colors when a Pattern dependency cycle is discovered through `<use>`. A cyclic edge with a usable fallback can be omitted while the containing Pattern still builds; no-fallback cycles remain transparent/closed. Mutual cycles retain fail-closed behavior where their dependency cannot be resolved.
