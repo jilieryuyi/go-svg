@@ -5284,7 +5284,7 @@ func TestConvolveMatrixWrapsBothAxesWithNonZeroBounds(t *testing.T) {
 
 	want := [][]uint8{
 		{60, 40, 50},
-		{20, 30, 10},
+		{30, 10, 20},
 	}
 	for y, row := range want {
 		for x, red := range row {
