@@ -11874,12 +11874,14 @@ func TestObjectBoundingBoxPatternMarkerContextFillNoneResetChangesOutput(t *test
 }
 
 func TestObjectBoundingBoxPatternMarkerContextStrokeNoneResetChangesOutput(t *testing.T) {
+	// Leave a transparent half-tile gap: a solid rect matching the tile size
+	// repeats seamlessly, making patternTransform translations unobservable.
 	reset := renderMultiHostMarkerPatternFixture(t,
-		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.25 .25)"><rect width=".5" height=".5" fill="blue"/></pattern>
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.25 .25)"><rect width=".25" height=".25" fill="blue"/></pattern>
 		 <pattern id="derived" href="#base" patternTransform="none"/>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	inherited := renderMultiHostMarkerPatternFixture(t,
-		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.25 .25)"><rect width=".5" height=".5" fill="blue"/></pattern>
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.25 .25)"><rect width=".25" height=".25" fill="blue"/></pattern>
 		 <pattern id="derived" href="#base"/>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	if bytes.Equal(reset, inherited) {
