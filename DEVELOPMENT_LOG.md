@@ -80,3 +80,10 @@
 - Replaced independent float gamut rounding for non-sRGB CSS `color()` gradient stops with the canonical ordinary-paint sRGB mapping, so equivalent wide-gamut and mapped sRGB stops share identical 8-bit channels before stop opacity and interpolation.
 - Local Go tests unavailable; no PASS claimed. CI ignored.
 - SVG 1.1 direct-helper failure still conflicts with the committed version guard; verify local HEAD synchronization before further code changes.
+
+
+## 2026-12-25 — DEV-791 preserve fractional wide-gamut gradient precision
+
+- Removed unconditional 8-bit quantization from the shared wide-gamut float parser. Gradient stops retain fractional channels and alpha where their byte-rounded values already agree with ordinary paint parsing; only channel-level conversion disagreements are reconciled to canonical sRGB paint bytes.
+- This preserves the existing fractional Display-P3 stop contract while targeting the renderer mismatch for colors whose two mapping paths quantize differently.
+- Local Go tests unavailable; no PASS claimed. CI ignored.
