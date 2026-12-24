@@ -18158,7 +18158,7 @@ func TestPatternTransformImportantStylesheetBeatsInlineNormal(t *testing.T) {
 func TestPatternTransformExplicitInheritUsesParentComputedValue(t *testing.T) {
 	want := renderPatternTransformComposition(t, `patternTransform="translate(2 0)"`)
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4" viewBox="0 0 16 4">
-		<defs transform="translate(2 0)">
+		<defs style="transform: translate(2px, 0px)">
 			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" style="transform: inherit">
 				<rect width="1" height="4" fill="red"/>
 			</pattern>
@@ -18301,7 +18301,7 @@ func TestPatternSVG11ClipAutoKeepsTileViewportBounds(t *testing.T) {
 	if err != nil { t.Fatalf("Render(Pattern clip:auto): %v", err) }
 	for _, point := range [][2]int{{1, 3}, {7, 3}, {9, 3}, {15, 3}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
-		if got.G < 150 || got.A < 240 { t.Errorf("Pattern tile interior %v = %#v, want opaque green", point, got) }
+		if got.G < 100 || got.A < 240 { t.Errorf("Pattern tile interior %v = %#v, want opaque CSS green", point, got) }
 	}
 }
 
