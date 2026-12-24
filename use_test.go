@@ -5139,7 +5139,7 @@ func TestUseXMLGeometryAbsoluteLengthsAndTransformedBounds(t *testing.T) {
  </defs><use href="#absolute-use-target" x="0.5in" y="12pt" width="1.25in" height="0.75in" transform="translate(3.25 1.5) rotate(6 30 20)"/></svg>`
  root,err:=parseSVG(strings.NewReader(markup));if err!=nil{t.Fatalf("parseSVG(): %v",err)}
  b,err:=nodeGeometryBoundsForUseInstance(root.children[1],map[string]*svgNode{"absolute-use-target":root.children[0].children[0]},make(map[string]bool),220,140,16,16,nil);if err!=nil{t.Fatalf("bounds: %v",err)}
- if !b.valid||math.Abs(b.minX-48)>1e-9||math.Abs(b.minY-16)>1e-9||math.Abs(b.maxX-168)>1e-9||math.Abs(b.maxY-88)>1e-9{t.Fatalf("absolute-length use bounds = %#v",b)}
+ if !b.valid||math.Abs(b.minX-44.04345861442849)>1e-9||math.Abs(b.minY-19.40342475734467)>1e-9||math.Abs(b.maxX-170.91213541389234)>1e-9||math.Abs(b.maxY-103.55241681597877)>1e-9{t.Fatalf("absolute-length transformed use bounds = %#v",b)}
  img,err:=Render([]byte(markup),Options{Width:220,Height:140});if err!=nil{t.Fatalf("Render(): %v",err)}
  if img.Bounds().Dx()!=220||img.Bounds().Dy()!=140{t.Fatalf("render bounds = %v",img.Bounds())}
 }
