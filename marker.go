@@ -747,40 +747,44 @@ if nonScalingMarker {
 					}
 					var renderErr error
 					if len(hostEffectAttrs) == 0 {
-						// Render the Marker children through a real synthetic SVG
-						// viewport. Previously they were rendered as a bare <g> with
-						// viewWorld already applied; that bypassed renderNode's
-						// viewport-overflow handling and made the child surface differ
-						// from the viewport semantics used by nested <svg> elements.
-						// Keep the viewBox mapping on the viewport and apply refX/refY
-						// after that mapping, in Marker content coordinates.
-						content := &svgNode{
-							name: "g", namespaceURI: marker.namespaceURI,
-							attrs: map[string]string{"transform": fmt.Sprintf("translate(%s %s)",
-								strconv.FormatFloat(-refX, 'g', -1, 64),
-								strconv.FormatFloat(-refY, 'g', -1, 64))},
-							children: []*svgNode{effectGroup},
+						if markerOverflowAllowsVisible(marker) {
+							// Overflow-visible Markers must not pass through the generic
+							// nested-SVG viewport pipeline: that pipeline owns a viewport
+							// surface and can constrain child painting before the Marker
+							// is composited. The Marker content matrix already includes
+							// viewBox/preserveAspectRatio and refX/refY, so render the
+							// content group directly with that matrix and retain the
+							// Marker viewport for percentage lengths and paint servers.
+							restoreViewport := budget.pushViewport(refWidth, refHeight, viewBoxX, viewBoxY)
+							renderErr = renderNode(layer, effectGroup, markerStyle, viewWorld,
+								gradients, patterns, ids, useStack, clipStack, budget)
+							restoreViewport()
+						} else {
+							// Hidden/scroll overflow uses a real synthetic SVG viewport,
+							// allowing the normal viewport compositor to clip its surface.
+							content := &svgNode{
+								name: "g", namespaceURI: marker.namespaceURI,
+								attrs: map[string]string{"transform": fmt.Sprintf("translate(%s %s)",
+									strconv.FormatFloat(-refX, 'g', -1, 64),
+									strconv.FormatFloat(-refY, 'g', -1, 64))},
+								children: []*svgNode{effectGroup},
+							}
+							markerSVG.attrs = map[string]string{
+								"width": strconv.FormatFloat(width, 'g', -1, 64),
+								"height": strconv.FormatFloat(height, 'g', -1, 64),
+								"overflow": markerOverflowCascadeValue(marker),
+							}
+							if value, ok := marker.attrs["viewBox"]; ok {
+								markerSVG.attrs["viewBox"] = value
+							}
+							if value, ok := marker.attrs["preserveAspectRatio"]; ok {
+								markerSVG.attrs["preserveAspectRatio"] = value
+							}
+							markerSVG.children = []*svgNode{content}
+							markerSVG.deferNestedSVGViewportClip = true
+							renderErr = renderNode(layer, &markerSVG, markerStyle, viewportWorld,
+								gradients, patterns, ids, useStack, clipStack, budget)
 						}
-						markerSVG.attrs = map[string]string{
-							"width": strconv.FormatFloat(width, 'g', -1, 64),
-							"height": strconv.FormatFloat(height, 'g', -1, 64),
-							"overflow": markerOverflowCascadeValue(marker),
-						}
-						if value, ok := marker.attrs["viewBox"]; ok {
-							markerSVG.attrs["viewBox"] = value
-						}
-						if value, ok := marker.attrs["preserveAspectRatio"]; ok {
-							markerSVG.attrs["preserveAspectRatio"] = value
-						}
-						markerSVG.children = []*svgNode{content}
-						// Marker overflow is applied once, when the complete Marker
-						// surface is composited below. Defer the generic nested-SVG
-						// viewport clip here; otherwise its legacy clip:auto default
-						// can clip Marker content even when computed overflow is
-						// visible/auto.
-						markerSVG.deferNestedSVGViewportClip = true
-						renderErr = renderNode(layer, &markerSVG, markerStyle, viewportWorld,
-							gradients, patterns, ids, useStack, clipStack, budget)
 					} else {
 						// Host effects are evaluated in host user space. Preserve the
 						// established host-effect transform path; Marker-local effects
