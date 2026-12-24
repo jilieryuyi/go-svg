@@ -6805,7 +6805,7 @@ func TestMarkerNonScalingStrokeIgnoresHostScale(t *testing.T) {
 		</svg>`)
 		return Render(src,Options{Width:48,Height:32})
 	}
-	plain,err:=render("translate(4 4)","M4 12 H8 12","")
+	plain,err:=render("translate(4 4)","M4 12 H8","")
 	if err!=nil {t.Fatalf("Render(untransformed marker): %v",err)}
 	scaled,err:=render("translate(4 4) scale(2 3)","M2 4 H4","non-scaling-stroke")
 	if err!=nil {t.Fatalf("Render(non-scaling-stroke marker): %v",err)}
