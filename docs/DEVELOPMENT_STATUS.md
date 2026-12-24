@@ -4157,3 +4157,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Updated the existing test to convert `img.At(4,4)` to `color.NRGBA` before checking red, retaining the approximately 25% alpha range. No production code changed and no test file was added.
 - Progress: pixel-format root cause 100%; assertion correction 100%; local Go execution 0%; SVG protocol acceptance 0%. Local Go execution is unavailable here; CI is ignored as requested.
 - Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.
+
+
+## DEV-625 — Mask conditional-processing test color correction
+
+- The renderer returned opaque `green` as RGBA (0,128,0,255). SVG/CSS named color `green` is `#008000`, not `#00ff00`; the test's G>=200 threshold was invalid.
+- Updated the existing assertion to require G in 120..136 while retaining opaque-alpha and transparent-outside checks. No production code changed; no test file added.
+- Progress: standard color verification 100%; test expectation correction 100%; local Go execution 0%; protocol acceptance 0%. Local Go execution unavailable here; CI ignored.
+- Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.

@@ -1938,8 +1938,8 @@ func TestMaskConditionalAttributesDoNotDisableReference(t *testing.T) {
 		t.Fatalf("Render(conditional Mask resource root): %v", err)
 	}
 	inside := img.RGBAAt(4, 4)
-	if inside.G < 200 || inside.R > 40 || inside.A < 240 {
-		t.Fatalf("inside eligible Mask child = %#v, want opaque green", inside)
+	if inside.G < 120 || inside.G > 136 || inside.R > 40 || inside.A < 240 {
+		t.Fatalf("inside eligible Mask child = %#v, want opaque CSS green (#008000)", inside)
 	}
 	outside := img.RGBAAt(12, 4)
 	if outside.A != 0 {

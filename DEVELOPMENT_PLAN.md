@@ -3168,3 +3168,12 @@
 - 修改：现有 `mask_test.go` 将采样改为 `color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)`，再验证红色通道及约 25% Alpha；不改 Mask/Group 生产逻辑，不新增测试文件。
 - 状态：像素格式根因定位 100%；测试断言修正 100%；本地 Go 执行 0%；协议验收 0%。当前连接无本地 Go 执行环境，未声称测试通过；CI 按要求忽略。
 - 验收：`go test -run '^TestMaskComposesWithGroupOpacity$' -count=1 -timeout=60s -v .`；随后运行 `go test -run '^(TestMaskComposesWithGroupOpacity|TestNestedMasksComposeWithoutRecursion|TestMaskTypeLuminanceAndAlphaDiffer)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-625 — Mask 条件属性用例的标准 green 色值修正（2026-12-24）
+
+- 失败用例：`TestMaskConditionalAttributesDoNotDisableReference` 采样得到 `RGBA{R:0,G:128,B:0,A:255}`，旧断言却要求 G>=200。
+- 根因：SVG/CSS 标准颜色关键字 `green` 对应 `#008000`（G=128），不是 `lime`（#00ff00）。实际像素是不透明标准 green，符合测试意图。
+- 修改：只修正既有 `mask_test.go` 的颜色断言，将绿色通道约束为 120..136，并明确错误信息为 CSS green (#008000)；Alpha 仍要求 >=240，外部区域仍要求透明。未修改生产代码，不新增测试文件。
+- 状态：标准色值核对 100%；测试预期修正 100%；本地 Go 执行 0%；协议验收 0%。当前连接无本地 Go 执行环境，不声称测试通过；CI 忽略。
+- 验收：`go test -run '^TestMaskConditionalAttributesDoNotDisableReference$' -count=1 -timeout=60s -v .`；随后运行 `go test -run '^(TestMaskConditionalAttributesDoNotDisableReference|TestMaskComposesWithGroupOpacity|TestNestedMasksComposeWithoutRecursion)$' -count=1 -timeout=60s -v .`。
