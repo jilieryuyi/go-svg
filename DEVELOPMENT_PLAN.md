@@ -29204,3 +29204,5 @@
 - **关联回归**：`go test -count=1 -run '^(TestClipPathUseDirectReferenceValidationAndRecursion|TestClipPathUseDirectGeometryKindsAndHrefSpellings|TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry|TestClipPathSelfReferenceFailsClosed|TestClipPathSelfAndMutualResourceCyclesTerminate)$' -v -parallel=1 -timeout=2m .`
 - **验证说明**：远程 GitHub 编辑工具不能运行 Go 测试；本地验证待执行，不宣称通过。按要求忽略 CI。
 - **进度**：非法引用错误传播 100%；use-target 循环检测 100%；复杂多级 use/clip 依赖图验证 0%；本地定向验证 0%；整体 70%。
+
+- **补充修正**：循环检测沿用 ClipPath 的验证样式，跳过 `display:none` 的 use 子节点，避免隐藏引用错误地使整个裁剪资源变为空。补充提交：`897966b52df4d8669906d52d142fcb6382f2ae7f`。
