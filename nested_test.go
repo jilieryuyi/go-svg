@@ -2414,7 +2414,7 @@ func TestNestedSVGViewportTransformDoesNotAffectSibling(t *testing.T) {
 		</g>
 		<rect x="60" y="10" width="10" height="10" fill="#1020d0"/>
 	</svg>`)
-	img, err := Render(src, Options{Width: 80, Height: 60})
+	img, err := Render(src, Options{Width: 80, Height: 60, Background: color.RGBA{R: 238, G: 238, B: 238, A: 255}})
 	if err != nil {
 		t.Fatalf("Render(): %v", err)
 	}
