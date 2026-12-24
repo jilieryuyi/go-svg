@@ -1,3 +1,19 @@
+## DEV-840 — Normalize point-list edge whitespace and reconcile radius regression expectations
+
+- **状态**：解析器调整、几何回归期望修正、子测试隔离均已提交；本地 Go 验证待执行。
+- **失败用例**：
+  - `TestSVGPointListGrammarAndMalformedInput/valid/comma_whitespace_and_signed_values`：上一轮尾随空白处理调整后，本轮报告仍复现相同输入失败。此次在进入 token 扫描前仅剥离 SVG wsp（空格、制表符、CR、LF），避免边界空白混入坐标分隔状态机；内部逗号/空白分隔规则及尾随逗号拒绝逻辑保持不变。
+  - `TestBasicShapeGeometryLengthResolutionMatrix`：DEV-838 已按 SVG 2 规则先复制 auto 半径，再分别按矩形宽、高 clamp。此处 `ry="25%"` 以 viewport 高度 100 计算为 25，auto rx 复制 25；矩形 80×40 分别 clamp 后应为 (25,20)，旧断言 (20,20) 与逐轴 clamp 规则冲突，修正测试期望。
+  - `TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS/negative_CSS_math_rx_computes_to_auto`：进一步将主测试参数命名为 `parent`、子测试参数命名为 `sub`，并确保渲染和像素断言辅助函数只接收当前测试上下文，避免父级 `FailNow`。
+- **测试组织**：只修改 `engine.go` 和既有 `svg2image_test.go`；不新增测试文件。
+- **定向验证**：
+  - `go test -count=1 -run '^TestSVGPointListGrammarAndMalformedInput$' -v -parallel=1 -timeout=1m .`
+  - `go test -count=1 -run '^TestBasicShapeGeometryLengthResolutionMatrix$' -v -parallel=1 -timeout=1m .`
+  - `go test -count=1 -run '^TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS$' -v -parallel=1 -timeout=1m .`
+- **合并回归**：`go test -count=1 -run '^(TestSVGPointListGrammarAndMalformedInput|TestBasicShapeGeometryLengthResolutionMatrix|TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS)$' -v -parallel=1 -timeout=2m .`
+- **验证说明**：GitHub 文件接口提交并回读；远程接口不执行 Go 测试，等待本地测试结果。按要求忽略 CI。
+- **进度**：根因分析 100%；生产解析器修改 100%；测试期望与辅助函数修正 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-839 — Correct root SVG inherit sizing, point-list trailing whitespace, and test context
 
 - **状态**：两处生产代码修复和一处测试辅助函数修正已提交；本地 Go 验证待执行。
