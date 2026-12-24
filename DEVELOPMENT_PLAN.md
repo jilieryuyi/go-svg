@@ -1,3 +1,16 @@
+## DEV-868 — Nested viewBox percentage dash-offset mismatch diagnostics
+
+- **状态**：失败簇归类完成；增强定向测试诊断已准备提交；生产根因尚未确认。
+- **用户复测**：`TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride/non-scaling-stroke`；`TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength/ordinary_stroke`；同测试 `non-scaling_stroke`。其余 1498 个失败本轮不作为修改依据。
+- **源码审查**：`svgStrokeLength` 以 `svgStyle.viewportDiagonal` 解析百分比；嵌套 `svg` 在建立 viewBox viewport 后更新 `containerStyle.viewportDiagonal` 并重解析继承的 dasharray/dashoffset；`svgStrokeStyleWithPathLength` 将百分比贡献排除在 pathLength 比例之外。SVG 2 Paths §9.6 明确 pathLength 不影响百分比 distance-along-a-path 计算；SVG 2 Painting §13.5.6 规定 dashoffset 百分比基于当前 SVG viewport 的 normalized diagonal。
+- **关键判断**：当前证据尚不能判定是 viewport frame 传递/继承时序、non-scaling-stroke 的 dash coordinate space，还是测试 oracle 的 host-space 对应关系。不能简单把百分比 offset 乘 pathLength 比例；这会违反 SVG 2 对百分比 distance-along-path 计算的明文规定。
+- **本轮处理**：在现有 `rounded_rect_test.go` 中增强两处失败断言，输出首个差异像素坐标、通道、双方 RGBA、viewport diagonal、百分比 offset 和 pathLength scale；不新建测试文件、不降低逐字节断言。
+- **下一步**：根据增强后的实际输出追踪 rect 进入 `svgStrokeStyleWithPathLength` 时的 computed `viewportDiagonal`、`dashOffset`、`dashOffsetRaw`、`dashOffsetPathLengthScale`，并核对 non-scaling-stroke 的 host-space 路径是否需要同步转换百分比 offset。若数值正确，重审测试 oracle 的 viewport/transform 参照。
+- **验证**：建议先运行三个定向分支，再跑全量测试；本远程 GitHub 环境无法执行 Go 测试，本轮没有 PASS 证据。CI 忽略。
+- **进度**：失败簇归类 100%；规范核对 100%；像素诊断补强 100%（静态）；生产根因 0%；修复与运行验证 0%；整体 40%。
+
+---
+
 ## DEV-867 — Reconcile transformed rounded-rectangle pathLength measurement against the renderer transform chain
 
 - **状态**：静态调用链审查完成；生产根因仍待首个差异像素和本地定向复测确认。本轮不做推测性渲染器修改。
