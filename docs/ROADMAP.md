@@ -5026,3 +5026,15 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **状态**：生产代码防护与测试说明已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
 - **进度**：根因定位 100%；生产修正 100%；测试覆盖 100%；本地验证 0%。
 - **验收**：`go test -run '^(TestParseGradientReferenceRejectsInvalidCSSUnicodeEscapes|TestParseGradientReferenceCSSURLTokens)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-637：修正路径点数预算测试中被省略弧段的计数假设
+
+- **失败用例**：`TestParsePathAcceptsExactAggregatePointBudgetAfterArcs`。
+- **根因**：`Z` 后弧段终点与当前点重合，按 SVG 规则该弧段被省略，`arcToPoints` 返回空点集；测试却将这条省略弧段误算为隐式子路径起点和弧终点两个点，导致期望值比实际几何多 2。
+- **修正**：先断言省略弧段后仍只有原闭合子路径、点数为预算上限减 2；随后追加一条真正的绘制命令，验证 closepath 后的隐式子路径起点和终点恰好填满预算；再追加一个终点验证超预算返回 `ErrDocumentTooComplex` 且不返回部分几何。
+- **生产代码**：不修改 `path.go`；重合端点弧段保持不创建隐式子路径、不消耗点数预算的正确行为。
+- **测试组织**：继续复用 `path_parser_test.go`，不新增测试文件。
+- **状态**：测试预算场景修正已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
+- **进度**：根因定位 100%；测试修正 100%；本地验证 0%。
+- **验收**：`go test -run '^(TestParsePathAcceptsExactAggregatePointBudgetAfterArcs|TestParsePathOmitsCoincidentArcAfterClosepath|TestParsePathRestartsImplicitSubpathAfterClosepath)$' -count=1 -timeout=60s -v .`。
