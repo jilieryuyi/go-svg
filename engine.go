@@ -12403,6 +12403,26 @@ func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*sv
 	return nil
 }
 
+func svgClipPathUseTargetCreatesActiveClipCycle(clip *svgNode, ids map[string]*svgNode, active map[string]bool) bool {
+	if clip == nil { return false }
+	for _, child := range clip.children {
+		if !isSVGElementNode(child) || child.name != "use" { continue }
+		href, ok := child.attrs["href"]
+		if !ok { href = child.attrs["xlink:href"] }
+		id := svgNodeLocalFragmentReference(child, href)
+		target := ids[id]
+		if !isSVGElementNode(target) { continue }
+		raw := target.attrs["clip-path"]
+		if strings.TrimSpace(raw) == "" {
+			if computed, found := styleProperty(target, "clip-path"); found { raw = computed }
+		}
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(target, nil, raw, 0); valid { raw = resolved }
+		ref := svgNodeCSSURLReference(target, strings.TrimSpace(raw))
+		if ref != "" && active[ref] { return true }
+	}
+	return false
+}
+
 func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNode) bool {
 	if !isSVGElementNode(n) || n.name != "use" {
 		return false
@@ -13103,7 +13123,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				// SVG 1.1 treats an indirect use target as an invalid clipPath
 				// resource. Ignore the resource and paint the host normally;
 				// rejecting the entire document is unnecessarily destructive.
-				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+				return fmt.Errorf("%w: <use> in clipPath must reference a direct geometry element", ErrUnsupportedElement)
 			}
 		}
 		// The resource passed the display check above. Its display value
@@ -13123,6 +13143,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				return nil
 			}
 			return validationErr
+		}
+		// A directly referenced geometry element may itself reference this
+		// ClipPath. That edge must be checked while the resource is active;
+		// otherwise recursive clipping can leak the host's unmasked geometry.
+		if svgClipPathUseTargetCreatesActiveClipCycle(clip, ids, clipStack) {
+			return nil
 		}
 		// A repeated resource edge is ignored at the edge itself. The
 		// current clipPath's own child silhouettes remain usable; the raster
@@ -17330,7 +17356,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				// SVG 1.1 treats an indirect use target as an invalid clipPath
 				// resource. Ignore the resource and paint the host normally;
 				// rejecting the entire document is unnecessarily destructive.
-				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+				return fmt.Errorf("%w: <use> in clipPath must reference a direct geometry element", ErrUnsupportedElement)
 			}
 		}
 		// The resource passed the display check above. Its display value
