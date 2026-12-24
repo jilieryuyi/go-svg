@@ -698,23 +698,17 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []c
 		return currentColor, true
 	default:
 		if rgba, ok := parseCSSColorFunctionFloat(value); ok {
-			// Keep fractional wide-gamut conversion for gradient interpolation.
-			// The ordinary paint path can differ from the precise conversion at
-			// a byte boundary due to its legacy conversion/rounding sequence. In
-			// that case, use its canonical byte only when the two paths actually
-			// quantize to different sRGB values; otherwise retain the sub-byte
-			// precision needed by CSS Color 4 gradient interpolation.
+			// Gradient stop colors are mapped to the renderer's canonical sRGB
+			// paint channels before stop opacity and interpolation. Keep the
+			// general CSS Color 4 conversion helper fractional; quantization is
+			// deliberately localized to this raster gradient-stop boundary so a
+			// mapped wide-gamut stop is identical to its equivalent sRGB paint.
 			if strings.HasPrefix(strings.ToLower(value), "color(") {
 				fields := strings.Fields(strings.TrimSpace(value[len("color("):]))
 				if len(fields) > 0 && fields[0] != "srgb" && fields[0] != "srgb-linear" {
 					if parsed := parsePaintColor(value, color.NRGBA{R:uint8(math.Round(currentColor[0]*255)), G:uint8(math.Round(currentColor[1]*255)), B:uint8(math.Round(currentColor[2]*255)), A:uint8(math.Round(currentColor[3]*255))}); parsed != nil {
-						c := color.NRGBAModel.Convert(parsed).(color.NRGBA)
-						canonical := [3]uint8{c.R, c.G, c.B}
-						for i := 0; i < 3; i++ {
-							if uint8(math.Round(clampUnit(rgba[i])*255)) != canonical[i] {
-								rgba[i] = float64(canonical[i]) / 255
-							}
-						}
+						mapped := color.NRGBAModel.Convert(parsed).(color.NRGBA)
+						rgba = [4]float64{float64(mapped.R)/255, float64(mapped.G)/255, float64(mapped.B)/255, rgba[3]}
 					}
 				}
 			}
