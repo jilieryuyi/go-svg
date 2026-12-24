@@ -28384,3 +28384,11 @@
 - **规则**：LCH/OKLCH 色度不得为负；负值直接判为无效，不得钳制为零。L 亮度范围钳制保持不变。
 - **测试**：复用 `color_test.go`，覆盖 LCH、OKLCH 与负百分比色度。
 - **验收命令**：`go test -run '^TestParseCSSLabFamiliesClampAndRejectMalformedSyntax$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-632：CSS transform 大小写测试参考路径修正
+- **状态**：测试夹具已提交，待本地验收。
+- **进度**：定位 100%；修正 100%；本地验证 0%。
+- **说明**：CSS `scaleX()` 由 CSS parser 支持；SVG `parseTransformList` 不应因此扩展为 CSS 语法。测试参考改用等价 SVG 表达式 `scale(2 1)`。
+- **测试**：复用 `transform_test.go`，不新增文件。
+- **验收命令**：`go test -run '^TestParseCSSPatternTransformAcceptsCaseInsensitiveFunctionsAndUnits$' -count=1 -timeout=60s -v .`。
