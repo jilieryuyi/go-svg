@@ -7912,17 +7912,17 @@ func TestCSSStylesheetCommentRuleAndDeclarationBoundaries(t *testing.T) {
 	}{
 		{
 			name: "comment between selector and opening brace",
-			css:  `.shape/**/{ fill: red } .shape { fill: blue }`,
+			css:  `.shape/**/{ fill: red } .other { fill: blue }`,
 			want: color.RGBA{R: 255, A: 255},
 		},
 		{
 			name: "comment contains braces and declaration separator",
-			css:  `.shape { /* } ; { ignored */ fill: red } .shape { fill: blue }`,
+			css:  `.shape { /* } ; { ignored */ fill: red } .other { fill: blue }`,
 			want: color.RGBA{R: 255, A: 255},
 		},
 		{
 			name: "quoted braces and comment-like text stay literal",
-			css:  `.shape { content: "/* } { */"; fill: red } .shape { fill: blue }`,
+			css:  `.shape { content: "/* } { */"; fill: red } .other { fill: blue }`,
 			want: color.RGBA{R: 255, A: 255},
 		},
 		{
