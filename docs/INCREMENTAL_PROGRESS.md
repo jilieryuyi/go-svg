@@ -8727,3 +8727,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Prevented a referenced SVG root viewport from expanding Use geometry bounds when a descendant nested SVG has a tighter overflow clip.
 - Commit: `5859f7e2f186f862a3cfef6e93313c5867f94be1`.
 - User-reported meet/slice case remains open: expected minX 20, actual minX 10. No Go tests executed here; CI ignored.
+
+
+## DEV-743 — Nested SVG viewport clip coordinate-space fix (2026-12-24)
+
+- Converted the physical nested viewport clip rectangle from containing-user coordinates into the nested SVG's viewBox coordinate system using the inverse viewport transform before intersecting child bounds.
+- Existing regression: `TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip` in `use_test.go`.
+- Commit: `76a9c4c1ed13f22f1e2513416b4f9c002e75a59d`.
+- The two three-level use-chain raster percentage-origin failures remain open; no Go tests executed here. CI ignored.
