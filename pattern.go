@@ -605,10 +605,23 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 	// referencing user space (contentUserTransformForTile), not while
 	// rasterizing its local content. Subtracting p.x/p.y here a second time
 	// moves ordinary content outside every non-zero-origin tile.
-	pixelOffsetX, pixelOffsetY := -p.x*p.scaleX, -p.y*p.scaleY
-	if p.units == "userSpaceOnUse" && p.contentUnits == "userSpaceOnUse" {
-		pixelOffsetX, pixelOffsetY = 0, 0
+	// The raster surface represents one canonical tile, not the tile's
+	// absolute coordinate in the referencing user space. Normalize the
+	// objectBoundingBox tile origin into its period before converting it to
+	// pixels; origins separated by a whole period must produce identical
+	// content rasters rather than shifting the raster by one full tile.
+	pixelOffsetX, pixelOffsetY := 0.0, 0.0
+	if p.units == "objectBoundingBox" {
+		phaseX := math.Mod(p.x, p.width)
+		phaseY := math.Mod(p.y, p.height)
+		if phaseX < 0 { phaseX += p.width }
+		if phaseY < 0 { phaseY += p.height }
+		pixelOffsetX, pixelOffsetY = -phaseX*p.scaleX, -phaseY*p.scaleY
 	}
+	// For userSpaceOnUse tile units, contentTransformForTile already places
+	// content in the canonical tile-local frame (including whole-cell
+	// normalization for objectBoundingBox content). Applying -p.x/-p.y here
+	// would count the tile origin twice and break period equivalence.
 	pixelMapping := matrix{a: p.scaleX, d: p.scaleY, e: pixelOffsetX, f: pixelOffsetY}
 	mapped, transformErr := multiplyFiniteMatrices(pixelMapping, contentInTile)
 	if transformErr != nil {
