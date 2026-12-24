@@ -6049,3 +6049,12 @@ CI is fully ignored and is not a validation gate.
 - **Acceptance**: run `go test -count=1 -run='^TestCoincidentStartMidEndMarkersUseSVGPaintOrder$' -v -parallel=1 -timeout=1m .` on current main and confirm the interior pixel is opaque blue.
 - **Rationale**: low alpha at the triangle tip reflects edge coverage and is not evidence that marker-start/mid/end ordering is wrong.
 - **Validation**: local Go execution pending; no pass claimed. CI ignored.
+
+
+## DEV-792 — Nested CSS media/layer recovery boundaries
+
+- **Priority**: P1 — stylesheet parser error recovery and nested at-rule boundaries.
+- **Status**: current source audit complete; historical failure predates media body parsing and media-query-list fixes.
+- **Expected behavior**: ignore inactive print media, skip only the malformed nested layer block, collect the following valid nested layer and the outer sibling layer with stable layer order.
+- **Acceptance**: rerun `go test -count=1 -run='^TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries$' -v -parallel=1 -timeout=1m .` on current main.
+- **Validation**: local Go execution pending; no pass claimed. CI ignored.
