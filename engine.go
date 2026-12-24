@@ -12858,7 +12858,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		for _, child := range clip.children {
 			if child.name == "use" && !svgNodeDisplayNone(child, clipStyleForValidation) &&
 				!svgClipPathUseHasDirectGeometryReference(child, ids) {
-				return fmt.Errorf("%w: <use> in clipPath must reference a direct local geometry element", ErrUnsupportedElement)
+				// SVG 1.1 treats an indirect use target as an invalid clipPath
+				// resource. Ignore the resource and paint the host normally;
+				// rejecting the entire document is unnecessarily destructive.
+				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 			}
 		}
 		// The resource passed the display check above. Its display value
@@ -12872,15 +12875,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// beyond the document-wide limit.
 		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
 		defer leaveClipReference()
-		resourceCycle, validationErr := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget))
+		_, validationErr := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget))
 		if validationErr != nil {
 			return validationErr
 		}
-		if resourceCycle {
-			// A resource-level cycle makes this clipPath undefined. Return an
-			// empty contribution rather than painting the target without a clip.
-			return nil
-		}
+		// A repeated resource edge is ignored at the edge itself. The
+		// current clipPath's own child silhouettes remain usable; the raster
+		// phase below applies the same rule while intersecting nested clips.
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
@@ -13028,11 +13029,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				return fmt.Errorf("%w: <%s> is not permitted as SVG 1.1 clipPath geometry", ErrUnsupportedElement, child.name)
 			}
 			if child.name == "use" && !svgClipPathUseHasDirectGeometryReference(child, ids) {
-				// SVG 1.1 requires a clipPath use child to reference a
-				// supported geometry element directly. Missing references,
-				// groups, and nested use targets are invalid; do not fall back
-				// to painting the unclipped target.
-				return fmt.Errorf("%w: <use> in clipPath must reference a direct geometry element", ErrUnsupportedElement)
+				// The resource was preflighted above. If a late style/identity
+				// change makes this child invalid, ignore the clip resource rather
+				// than failing the whole SVG document.
+				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 			}
 			geometry := clipGeometryNode(child)
 			if err := renderNode(mask, geometry, clipStyle, clipMatrix, gradients, patterns, ids, useStack, clipStack, budget); err != nil { return err }
@@ -13051,18 +13051,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
 			resourceClipRef := svgNodeCSSURLReference(clip, resourceClip)
-			if resourceClipRef != "" && clipStack[resourceClipRef] && clipStyle.clipGeometry {
-				// A resource-level back-edge reached while evaluating clip
-				// geometry closes a mixed child/resource cycle (A child -> B
-				// resource -> A). Keeping B's otherwise valid child silhouette
-				// would leak geometry through the cyclic dependency. Fail this
-				// referenced geometry closed; the outer clip then receives an
-				// empty contribution.
-				return nil
-			}
 			if resourceClipRef == "" || !clipStack[resourceClipRef] {
-				// Outside an active clip-geometry traversal, ignore only the
-				// repeated resource edge and retain the already-rendered silhouette.
+				// Intersect only a non-cyclic resource edge. A repeated edge
+				// contributes no additional clipping, while this resource's own
+				// child silhouettes remain part of the accumulated clip region.
 				intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
 				if intersectionErr != nil {
 					return intersectionErr
@@ -15986,12 +15978,9 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 		if ref := svgNodeCSSURLReference(n, strings.TrimSpace(raw)); ref != "" {
 			if clip := ids[ref]; isSVGElementNode(clip) && clip.name == "clipPath" {
 				clipStyle := styleForWithBudget(clip, inherited, sharedBudget)
-				for _, child := range clip.children {
-					if child.name == "use" && !svgNodeDisplayNone(child, clipStyle) &&
-						!svgClipPathUseHasDirectGeometryReference(child, ids) {
-						return fmt.Errorf("%w: <use> in clipPath must reference a direct local geometry element", ErrUnsupportedElement)
-					}
-				}
+				// Invalid direct-use children are handled by the renderer as an
+				// unavailable clip resource. Do not reject the entire SVG during
+				// document preflight.
 			}
 		}
 		computed := styleForWithBudget(n, inherited, sharedBudget)
