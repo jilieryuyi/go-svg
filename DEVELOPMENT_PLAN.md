@@ -29732,3 +29732,14 @@
 - **代码提交**：`dcb5db098587fb23bac88a8aeae42318c3f2a360`。
 - **验证命令**：`go test -run '^TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers$' -count=1 -v -timeout=60s .`。
 - **验证边界**：未运行本地 Go 测试；等待用户同步到最新 HEAD 并复测。CI 忽略。
+
+
+## DEV-836 — Inline revert-layer cascade boundary for geometry and custom properties
+
+- **用户反馈**：矩形圆角测试出现三类视觉差异：循环 var() 未计算为初始值；inline important custom property 的 revert-layer 未保留 unlayered stylesheet important；普通 inline important geometry revert-layer 未暴露 unlayered stylesheet important。
+- **根因与修复**：cascade candidate 将 inline style 与 unlayered stylesheet 都标记为 layer=""，但 inline style 是 element-attached cascade step，并非 unlayered stylesheet layer。原 custom-property 回滚按空 layer 一并删除 stylesheet important；原 geometry 回滚 helper 也无差别删除所有 inline 候选和相同空 layer 的 stylesheet 候选。现将 inline custom-property revert-layer 仅回滚同 importance 的 inline declarations；普通 geometry inline revert-layer 改用独立 helper，仅排除 inline declarations，保留 unlayered stylesheet declarations。命名 layer 的 stylesheet revert-layer 路径不变。
+- **提交**：`49c92b855c8d876c3504d0ecc5c8c9266e2f1cd0`。
+- **未完成项**：`TestRectangleCornerRadiusComputedCSSValues/cyclic_var_computes_to_initial` 仍需单独定位。现有 dependency-cycle walker 已沿 custom-property 引用递归检测；仅凭像素差异尚不能确定循环图解析、style candidate 提取或 geometry computed-value 消费路径哪个环节失效，不能把该项标记为已修复。
+- **目标验证**：`go test -run '^(TestRectangleCornerRadiusComputedCSSValues|TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers)$' -count=1 -v -timeout=60s .`。
+- **验证边界**：当前执行环境不能运行 Go 测试；本轮只完成远端源码修改和静态核查，不声称测试通过。CI 忽略。
+- **进度**：inline revert-layer 两条 cascade 路径修复已提交，待本地验证；循环 custom-property computed-value 缺陷仍开放。
