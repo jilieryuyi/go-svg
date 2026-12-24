@@ -5651,3 +5651,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run focused Go regression locally.
 - **Commit:** 1c92a03, directly on main.
 - **Status:** test corrected; local verification pending; CI ignored.
+
+
+## DEV-659 — 修复 CSS 扫描器与 Filter 测试文件的 Go 语法错误
+
+- [x] 修正 CSS 自定义属性扫描器中的单引号 rune 字面量，恢复合法 Go 语法。
+- [x] 修正 Filter wrap edge-mode 表驱动测试中的复合字面量逗号，恢复测试文件解析。
+- [x] 保持修复位于原有 engine.go 与 filter_test.go，不新增文件。
+- [ ] 在本地执行 `gofmt` 与定向 Go 测试，并继续处理编译后暴露的问题。
+- **Commits:** `f2599bc`、`eabc6dc`、`6e3993f`，均已进入 `main`。
+- **Status:** 语法修复已提交；本轮环境未执行 Go 编译或测试，运行验证待补。CI 按项目约定忽略。
