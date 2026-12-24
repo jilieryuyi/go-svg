@@ -1,3 +1,10 @@
+## Path data — post-close curve budget regressions across command families (2026-12-24)
+
+- Extended `TestParsePathImplicitCurveStartCountsTowardPointBudget` with C, S, and Q subtests. The test exercises the aggregate point cap while a new implicit subpath is created after closepath.
+- Existing file `path_parser_test.go` retained; no new test file.
+- Test commit: `3cc20a28a89f85ebb10ebd85e75a050a6681c0ec`.
+- **Conformance status:** regression source committed; execution pending. T is excluded from this flattening-overflow case because its first post-close smooth-quadratic segment has no preceding compatible control point and is therefore straight; separate closepath continuation coverage remains applicable. Not yet counted as verified coverage. CI ignored.
+
 ## Path data — aggregate point budget for implicit post-close curves (2026-12-24)
 
 - C/S/Q/T commands following closepath create an implicit subpath whose restored current point consumes one point from the aggregate path budget. The parser now reserves this point before flattening and bounds curve output against the remaining budget.
