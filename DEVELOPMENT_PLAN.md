@@ -30,6 +30,16 @@
 
 ## 开发记录
 
+### 2026-12-24：修正嵌套窄 primitive 的 BackgroundAlpha 快照测试图
+
+- 失败用例：`TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot`。窄 primitive 只声明 `x=1,width=1`，测试却要求其最终嵌套 feImage 在该子区域外与未滤镜 SourceGraphic 完全相同。
+- 根因：SVG Filter primitive subregion 会裁剪该 primitive 的输出；原测试把窄 `feComposite` 直接作为 Filter 最终输出，因此它在 x=1 以外透明。外层结果与未滤镜控制组不同，是 primitive 子区域输出裁剪的正常语义，不能据此判断 caller BackgroundAlpha 快照被窄化。
+- 修改：窄 `feComposite` 仍只在 x=1 读取 BackgroundAlpha，并将结果命名为 `narrow-alpha`；增加全 Filter Region 的 `feMerge`，先合并完整 `SourceGraphic`，再叠加窄结果。这样嵌套 feImage 在窄区外保留原图，窄区内体现 BackgroundAlpha 读取，外层全区域比较才真正隔离“快照范围是否被裁窄”这一变量。
+- 生产代码：未改背景快照实现；`renderFeImageFragment` 已使用 owner surface 的完整 bounds 建立隔离快照，且嵌套渲染结束后恢复调用者 frame。
+- 测试组织：只调整 `background_test.go` 中已有用例；未新增测试文件。
+- 状态：测试夹具和开发记录已提交；当前环境未执行 Go 测试，需本地定向验收。CI 结果忽略。
+
+
 ### 2026-12-24：固定 Mask Filter caller-pair 测试的嵌套背景 alpha 基线
 
 - 失败用例：`TestNestedFeImageMaskFilterPreservesCallerBackgroundPair`，启用 Mask 内容 BackgroundAlpha 读取时最终 alpha 为 253，对照为 255。
