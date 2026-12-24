@@ -1204,6 +1204,25 @@ func TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions(t *testi
 	</svg>`)
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 16, 10
+	// The outer <use> references another <use>, not the Symbol itself.
+	// Its width/height therefore must not replace the inner instance's 3×2
+	// Symbol viewport. Check analytical bounds independently from raster output.
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parse nested-use bounds fixture: %v", err)
+	}
+	ids := map[string]*svgNode{
+		"nested-symbol": root.children[0].children[0],
+		"inner-use":     root.children[0].children[1],
+	}
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[1], ids, make(map[string]bool), 16, 10, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("nested-use geometry bounds: %v", err)
+	}
+	if !bounds.valid || bounds.minX != 6 || bounds.minY != 3 || bounds.maxX != 9 || bounds.maxY != 5 {
+		t.Fatalf("nested-use geometry bounds = %#v, want inner Symbol instance [6,3]-[9,5] (outer use width/height must not resize it)", bounds)
+	}
+
 	img, err := Render(src, opts)
 	if err != nil {
 		t.Fatalf("Render(nested use with symbol viewport): %v", err)
@@ -1214,12 +1233,14 @@ func TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions(t *testi
 	}
 	for _, p := range [][2]int{{6, 3}, {8, 3}, {6, 4}, {8, 4}} {
 		if !isLime(p[0], p[1]) {
-			t.Errorf("pixel %v should be inside the inner symbol's 3×2 viewport", p)
+			got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+			t.Errorf("pixel %v = %#v; should be inside the inner symbol's 3×2 viewport", p, got)
 		}
 	}
 	for _, p := range [][2]int{{5, 3}, {9, 3}, {6, 2}, {6, 5}, {12, 5}} {
 		if isLime(p[0], p[1]) {
-			t.Errorf("pixel %v should be outside the nested use instance", p)
+			got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+			t.Errorf("pixel %v = %#v; should be outside the nested use instance", p, got)
 		}
 	}
 }
