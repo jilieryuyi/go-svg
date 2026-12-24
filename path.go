@@ -281,7 +281,13 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
 			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p3.x-p0.x,p3.y-p0.y}};segmentIn=pathPoint{p3.x-p2.x,p3.y-p2.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p1.x,p3.y-p1.y}};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p0.x,p3.y-p0.y}};segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p3.x-p0.x,p3.y-p0.y}};segmentIn=pathPoint{p3.x-p2.x,p3.y-p2.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p1.x,p3.y-p1.y}};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p0.x,p3.y-p0.y}};x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'S':
-			p1:=pathPoint{x,y};if lastWasC{p1=reflectPathControlPoint(pathPoint{x, y}, lastC)}
+			p1:=pathPoint{x,y}
+			// Smooth control reflection is valid only within the active
+			// subpath. After closepath current is nil until this command
+			// creates its implicit subpath, so S must start with p1 == p0.
+			if current != nil && lastWasC {
+				p1=reflectPathControlPoint(pathPoint{x, y}, lastC)
+			}
 			p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);p0:=pathPoint{x,y}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) || !finitePathPoint(p3) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]}
@@ -320,7 +326,17 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			lastWasC,lastWasQ=false,false
 		case 'Q','T':
 			p0:=pathPoint{x,y};p1:=point(v[0],v[1]);var p2 pathPoint
-			if op=='Q'{p2=point(v[2],v[3])}else{p1=pathPoint{x,y};if lastWasQ{p1=reflectPathControlPoint(pathPoint{x, y}, lastQ)};p2=point(v[0],v[1])}
+			if op=='Q' {
+				p2=point(v[2],v[3])
+			} else {
+				p1=pathPoint{x,y}
+				// T follows the same active-subpath rule as S: a
+				// closepath boundary prevents control-point reflection.
+				if current != nil && lastWasQ {
+					p1=reflectPathControlPoint(pathPoint{x, y}, lastQ)
+				}
+				p2=point(v[0],v[1])
+			}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
 			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,maxPoints);err!=nil{return nil,err}
