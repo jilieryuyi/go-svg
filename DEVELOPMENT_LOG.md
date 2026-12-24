@@ -503,3 +503,16 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - Enhanced the existing nested viewport percentage dash-offset regression to report the first differing pixel coordinate/channel, both RGBA values, deepest viewport diagonal, percentage offset and pathLength scale. Byte-exact assertions remain unchanged.
 - Commits: engine `ae09a6b86390cbe7371308b8d7edec235144d378`; test `71c2b17d3ef4f9ae877a9fdde3d9ce03dc03d2c1`; plan `bf89bb62cc9a7dcc19e658e91bfa94d630b32c49`.
 - Verification: no Go test runtime is available in this GitHub editing session; focused tests remain pending. No PASS claimed. CI ignored.
+
+
+## 2026-12-25 — DEV-887 normalize cached Pattern depth summaries
+
+- Reproduced the common defect pattern from the latest report: cached-subtree boundary checks were dependent on whether the inner Pattern was built top-level or while an outer Pattern frame was active. The summary calculation subtracted the mutable depth at return time, which still included a nested Pattern's deferred caller-frame pop; this made the cached summary one frame too small in nested construction order.
+- Capture each Pattern's fixed entry depth and normalize both successful and depth-limited summaries against that value.
+- When a <use> or nested paint-server edge is rejected at the depth boundary, record the attempted next frame before marking the definition depth-limited. This preserves the required path length for cached callers rather than recording only the last successfully entered frame.
+- Code commit: dbb23d6e290d8c67c1e2b82ffcfbe54ea084824b.
+- Targeted local verification remains pending; this GitHub editing session cannot execute Go tests. No PASS claimed. CI ignored.
+- Progress: root-cause analysis 100%; implementation 100%; local Go verification 0%; DEV-887 overall 75%.
+- Suggested local verification:
+  go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternCachedTransitiveDepthAcrossUseChain)$' -v -parallel=1 -timeout=120s .
+  Then run go test ./... -json -timeout=300s and report the newest failures.
