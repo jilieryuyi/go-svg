@@ -33,15 +33,10 @@ func markerOrientation(raw string, points []pathPoint, incoming, outgoing []path
 	angleOf := func(direction pathPoint) float64 {
 		return math.Atan2(direction.y, direction.x) * 180 / math.Pi
 	}
-	// The initial vertex and any consecutive zero-length vertices at
-	// the same coordinate belong to the closed-path seam. They share the
-	// seam join direction: the wrapped closing tangent and the first
-	// non-zero forward tangent must both contribute, regardless of which
-	// zero-length vertex carries a marker.
-	// Marker-start at the first vertex is always a closed-subpath join:
-	// its incoming direction comes from the closing segment, even when
-	// closepath itself contributes a zero-length duplicate endpoint.
-	// Consecutive leading duplicate vertices share that same seam join.
+	// Contiguous duplicate vertices at either boundary of a closed
+	// subpath belong to the same seam. They share one wrapped join
+	// direction: the closing tangent and first forward tangent both
+	// contribute, even when closepath itself is zero-length.
 	seamVertex := false
 	if closed && points[index] == points[0] {
 		// A seam may be represented by repeated vertices at either end
