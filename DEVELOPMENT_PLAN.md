@@ -29316,3 +29316,16 @@
 - **关联回归**：`go test -count=1 -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundImage|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion|TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter)$' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：本轮未执行 Go 测试；不宣称通过。按要求忽略 CI。
 - **进度**：根因定位 100%；BackgroundImage/Alpha 共用 scope 恢复判定 100%；计划记录待提交；本地定向及关联回归待执行；本项整体 80%。
+
+## DEV-FILTER-20261225-A — Match explicit quantized linearRGB surface conversion
+
+- **状态**：生产修复已提交；定向测试待执行。
+- **失败用例**：`TestCompositeFilterSurfacesLinearRGBMatchesExplicitConversion`。多个 Porter-Duff operator 及 arithmetic operator 在低通道值、部分透明像素和 alpha=0 隐藏 RGB 上出现 1–几十个通道值的差异。
+- **根因**：`compositeFilterSurfacesLinearRGB` 使用连续 float64 完成 sRGB→linearRGB、合成、linearRGB→sRGB；但 Filter primitive 的实际 surface 是 8-bit RGBA。显式转换参考路径在每个颜色空间边界和 primitive 输出处都会按 `filterByte` 量化。跳过这些量化会保留本应在中间 linearRGB surface 中舍弃的低值通道（例如 1/255 sRGB 往返后应量化为 0），并改变部分透明及 alpha=0 隐藏 RGB 的结果。
+- **修复**：在线性合成路径中逐像素复现显式 surface 流程：输入转 linearRGB 并量化；按相同 Porter-Duff/arithmetic 公式合成并量化；非 arithmetic 运算维持 premultiplied RGB≤alpha 约束；最后转回 sRGB 并量化。alpha=0 时仍按未关联通道转换，保持 arithmetic 隐藏 RGB 语义。
+- **生产代码**：`filter.go` 的 `compositeFilterSurfacesLinearRGB`。不修改测试期望，不新增测试文件。
+- **生产提交**：`1bf86e088f0e7b9f50b18e60673593eda750e8c6`。
+- **定向验收**：`go test -count=1 -run '^TestCompositeFilterSurfacesLinearRGBMatchesExplicitConversion$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'LinearRGB|ColorInterpolationFilters|CompositeFilterSurfaces' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：本轮未执行 Go 测试；不宣称通过。按要求忽略 CI。
+- **进度**：根因定位 100%；量化语义修复 100%；计划记录待提交；定向及关联回归待执行；本项整体 80%。
