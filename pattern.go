@@ -1227,19 +1227,11 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 		patternY, yOK := parsePatternCoordinateInViewport(p.rawY, p.units, viewportHeight)
 		w, wOK := parsePatternCoordinateInViewport(p.rawWidth, p.units, viewportWidth)
 		h, hOK := parsePatternCoordinateInViewport(p.rawHeight, p.units, viewportHeight)
-		// Percentage x/y coordinates are relative to the active viewport's
-		// origin as well as its extent. The extent conversion above deliberately
-		// remains origin-free so the standalone parser keeps its unit semantics;
-		// apply the current viewBox minimum only at render time, matching
-		// svgViewportCoordinate for ordinary SVG geometry.
-		if p.units == "userSpaceOnUse" {
-			if strings.HasSuffix(trimPatternXMLWhitespace(p.rawX), "%") {
-				patternX += viewportOriginX
-			}
-			if strings.HasSuffix(trimPatternXMLWhitespace(p.rawY), "%") {
-				patternY += viewportOriginY
-			}
-		}
+		// SVG length-percentage coordinates are resolved from the active
+		// user coordinate system's zero point. A non-zero viewBox minimum is
+		// applied by the viewport-to-device transform; adding it here would
+		// count the viewBox translation twice. Keep viewportOriginX/Y for
+		// context-paint viewport selection and transform-origin resolution only.
 		if !xOK && trimPatternXMLWhitespace(p.rawX) == "" { patternX, xOK = 0, true }
 		if !yOK && trimPatternXMLWhitespace(p.rawY) == "" { patternY, yOK = 0, true }
 		if !xOK || !yOK || !wOK || !hOK || w <= 0 || h <= 0 || w > 128 || h > 128 ||
