@@ -442,3 +442,8 @@ Hidden/scroll synthetic Marker SVG now leaves the generic nested-SVG viewport cl
 ## Increment: userSpaceOnUse Mask supports marker-only hosts
 
 Mask preflight now requires a nonzero target geometry bbox only for default/objectBoundingBox units. A userSpaceOnUse Mask can process a host whose own geometry is zero-area while its Marker instances paint visible output. Commit: `517a651f3832bcfe1b7f0dfc6a6d29e905e854aa`. Runtime validation pending.
+
+
+## Increment: Marker-local Pattern phase
+
+Marker child trees now render in the precomputed Marker content coordinate frame for both visible and clipped overflow. Hidden/scroll clipping remains in the final viewport compositor, avoiding a second nested-SVG viewBox mapping that shifted userSpaceOnUse Pattern phase. Commits: `ce0bcb413a28b62db2dba14880d91ef7fb500c43`, `ee7f6ff70afec003f3e14337cb19758c6d3ee2ca`. Runtime validation pending.
