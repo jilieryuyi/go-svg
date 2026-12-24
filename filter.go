@@ -1820,7 +1820,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// inputs now, before SourceGraphic can traverse nested content. Reusing the
 	// invocation's normal input allocations preserves the established pixel
 	// budget: no additional full-frame copy is introduced.
-	if usesBackgroundInput {
+	if usesBackgroundImage || usesBackgroundAlpha {
 		if frame := activeBackgroundFrame(budget); frame != nil {
 			backgroundFrame = frame
 			backgroundSurface = frame.surface
