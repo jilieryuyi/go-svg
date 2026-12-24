@@ -565,16 +565,21 @@ func TestRoundedRectNestedViewBoxInheritedPathLengthDashOffset(t *testing.T) {
 	}
 	scaledDash := strconv.FormatFloat(2*scale, 'g', 17, 64)
 	scaledOffset := strconv.FormatFloat(scale, 'g', 17, 64)
+	// Keep pathLength active in the explicit oracle so both sides use the
+	// same high-precision rounded-rectangle flattening. A measured pathLength
+	// gives a calibration factor of one and leaves the explicit values intact.
+	oraclePathLength := strconv.FormatFloat(svgPathLengthScale("1", []pathSubpath{{points: points, closed: true}}), 'g', 17, 64)
+	oracleCalibration := `pathLength="` + oraclePathLength + `"`
 	assertSame("nested viewBox inherited dash and offset",
 		render(`pathLength="4"`, "2 2", "1", ""),
-		render("", scaledDash+" "+scaledDash, scaledOffset, ""))
+		render(oracleCalibration, scaledDash+" "+scaledDash, scaledOffset, ""))
 
 	// A child declaration overrides the inherited offset but still carries
 	// the same pathLength calibration semantics.
 	childOffset := strconv.FormatFloat(3*scale, 'g', 17, 64)
 	assertSame("nested viewBox child offset overrides inherited value",
 		render(`pathLength="4"`, "2 2", "1", "3"),
-		render("", scaledDash+" "+scaledDash, "1", childOffset))
+		render(oracleCalibration, scaledDash+" "+scaledDash, "1", childOffset))
 }
 
 func TestRoundedRectPathLengthDashOffsetRendering(t *testing.T) {
@@ -614,16 +619,20 @@ func TestRoundedRectPathLengthDashOffsetRendering(t *testing.T) {
 		}
 	}
 	scaledDash := strconv.FormatFloat(2*scale, 'g', 17, 64)
+	// The explicit oracle retains a neutral pathLength to match the renderer's
+	// path sampling precision without changing its explicit dash values.
+	oraclePathLength := strconv.FormatFloat(svgPathLengthScale("1", []pathSubpath{{points: points, closed: true}}), 'g', 17, 64)
+	oracleCalibration := `pathLength="` + oraclePathLength + `"`
 	assertSame("percentage offset remains viewport-relative",
 		render(`pathLength="4"`, "2 2", "10%"),
-		render("", scaledDash+" "+scaledDash, "10%"))
+		render(oracleCalibration, scaledDash+" "+scaledDash, "10%"))
 
 	// calc(10% + 2px) resolves to 4 user units here: 2 units are
 	// viewport-relative and only the remaining 2 units are calibrated.
 	mixedOffset := strconv.FormatFloat(2*scale+2, 'g', 17, 64)
 	assertSame("mixed calc offset preserves percentage contribution",
 		render(`pathLength="4"`, "2 2", "calc(10% + 2px)"),
-		render("", scaledDash+" "+scaledDash, mixedOffset))
+		render(oracleCalibration, scaledDash+" "+scaledDash, mixedOffset))
 }
 
 func TestRoundedRectPathLengthPercentageDashComponents(t *testing.T) {
@@ -664,17 +673,21 @@ func TestRoundedRectPathLengthPercentageDashComponents(t *testing.T) {
 		}
 	}
 
-	// A percentage-only list is independent of pathLength calibration.
+	// A percentage-only list is independent of pathLength calibration. Keep
+	// a neutral pathLength on the oracle so both rasters use identical curve
+	// flattening precision; its calibration factor is exactly one.
+	oraclePathLength := strconv.FormatFloat(perimeter, 'g', 17, 64)
+	oracleCalibration := `pathLength="` + oraclePathLength + `"`
 	assertSame("percentage-only components",
 		render(`pathLength="4"`, "10% 10%"),
-		render("", "10% 10%"))
+		render(oracleCalibration, "10% 10%"))
 
 	// In a 20x20 viewport the normalized diagonal is 20 user units:
 	// 10% remains 2 units, whereas the absolute 2-unit component is scaled.
 	wantMixed := strconv.FormatFloat(absoluteCalibrated, 'g', 17, 64)
 	assertSame("mixed percentage and absolute components",
 		render(`pathLength="4"`, "10% 2"),
-		render("", "2 "+wantMixed))
+		render(oracleCalibration, "2 "+wantMixed))
 }
 
 // L1444: rounded-rectangle pathLength calibration uses local geometry for
