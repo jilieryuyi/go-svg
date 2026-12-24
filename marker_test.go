@@ -1216,7 +1216,7 @@ func TestParseMarkerAngleSupportsSVGAngleUnits(t *testing.T) {
 }
 
 func TestParseMarkerAngleRejectsInvalidAndNonFiniteValues(t *testing.T) {
-	for _, raw := range []string{"", "auto", "12foo", "NaN", "Inf", "1e999deg"} {
+	for _, raw := range []string{"", "auto", "12foo", "NaN", "Inf", "1e999deg", "90 deg", "1 rad", "0.5 turn", "100 grad"} {
 		if got := parseMarkerAngle(raw); got != 0 {
 			t.Errorf("parseMarkerAngle(%q) = %v, want 0 for invalid angle", raw, got)
 		}
