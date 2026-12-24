@@ -4447,3 +4447,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **验证**：GitHub 远程编辑环境未执行 Go 测试；未宣称通过；CI 忽略。
 - **待验收**：`TestUsePercentagePositionComposesWithNestedSVGTransform`，以及现有非零 viewBox 百分比几何、嵌套 viewport 和 Use 回归组。
 - **状态**：生产修复已提交；定向验证待用户本地执行。
+
+### DEV-767 — Symbol use + objectBoundingBox ClipPath + visible overflow (2026-12-24)
+
+- **Current main baseline**: efd7fa2cfeeeb1c82ad5ce506ef5b32478a49cb6 (confirmed from refs/heads/main before this checkpoint).
+- **Observed regression**: the focused user-reported case TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow fails. This is a combined SVG reference/viewport/clip-unit case, not an isolated basic ClipPath test.
+- **Relevant existing implementation**: renderNode in engine.go has a special objectBoundingBox path for a <use> whose target is <symbol>; it constructs the instance viewport bounds as the reference box, deliberately excluding overflow-visible descendants. The target layer is rendered separately and the ClipPath mask is rasterized after restoring the host viewport. The exact failing pixel/expected geometry must be reconciled with these stages before changing production behavior.
+- **Next action**: obtain the focused test's complete verbose failure (including expected/actual NRGBA and any reported bounds); trace in order: Symbol instance viewport construction, target geometry bounds, objectBoundingBox transform, visible-overflow painting, and final mask composition. Add/extend regression coverage in the existing use_test.go or clip_test.go; do not create a standalone test file.
+- **Implementation status**: root-cause isolation pending; no speculative production change made.
+- **Validation**: GitHub remote editing can inspect and commit source, but cannot execute Go tests. No local test pass is claimed. Ignore CI entirely.
+- **Focused validation command**: go test -run '^TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow$' -count=1 -timeout=60s -v .; then run the related Use/ClipPath regression groups.
