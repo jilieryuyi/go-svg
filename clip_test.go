@@ -2196,18 +2196,18 @@ func TestFractionalClipBoundsAtPixelCenterEdges(t *testing.T) {
 	}
 }
 
-// L1183: subpixel movement of each clip edge across a destination pixel center
-// changes geometric inclusion at the half-open boundary without relying on AA.
-func TestClipEdgesStraddlingPixelCentersBySubpixelOffsets(t *testing.T) {
+// L1183: subpixel movement of each clip edge changes geometric coverage
+// continuously at the destination pixel boundary, using the shared 4x4 AA grid.
+func TestClipEdgesStraddlingPixelCentersPreserveCoverage(t *testing.T) {
 	cases := []struct {
 		name string
 		x, width float64
-		wantPaint bool
+		wantAlpha uint8
 	}{
-		{name: "lower edge just before center", x: 2.49, width: 1.5, wantPaint: true},
-		{name: "lower edge just after center", x: 2.51, width: 1.5, wantPaint: false},
-		{name: "upper edge just before center", x: 1, width: 1.49, wantPaint: false},
-		{name: "upper edge just after center", x: 1, width: 1.51, wantPaint: true},
+		{name: "lower edge leaves three quarters", x: 2.25, width: 1.5, wantAlpha: 191},
+		{name: "lower edge leaves one quarter", x: 2.75, width: 1.5, wantAlpha: 64},
+		{name: "upper edge covers one quarter", x: 1, width: 1.25, wantAlpha: 64},
+		{name: "upper edge covers three quarters", x: 1, width: 1.75, wantAlpha: 191},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -2221,8 +2221,9 @@ func TestClipEdgesStraddlingPixelCentersBySubpixelOffsets(t *testing.T) {
 			budget := &temporarySurfaceBudget{}
 			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil { t.Fatalf("render subpixel edge fixture: %v", err) }
 			got := color.NRGBAModel.Convert(dst.At(2, 2)).(color.NRGBA)
-			if tc.wantPaint && (got.R < 200 || got.A < 200) { t.Errorf("pixel center should be included: %#v", got) }
-			if !tc.wantPaint && got.A != 0 { t.Errorf("pixel center should be excluded: %#v", got) }
+			if delta := int(got.A)-int(tc.wantAlpha); got.R < 200 || delta < -1 || delta > 1 {
+				t.Errorf("fractional clip edge coverage = %#v, want alpha %d", got, tc.wantAlpha)
+			}
 			if budget.usedPixels != 0 { t.Errorf("temporary pixels retained: %d", budget.usedPixels) }
 		})
 	}
