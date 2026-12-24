@@ -3883,3 +3883,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [x] No production code change and no new test file. Commit on `main`: `c8aea4c81781fe9d97dee0199bc6f482e79fa1ec`.
 - [ ] Focused runtime validation pending: `go test -run '^TestMarkerInheritanceFromUseHost$' -count=1 -timeout=60s -v .`.
 - Status: test fixture now isolates use-host marker inheritance from antialiased edge coverage; runtime validation pending. CI ignored.
+
+## DEV-539 — Marker reference through inherited custom property (2026-12-24)
+
+- [x] Inspect `TestMarkerInheritedCustomPropertyRendersReferencedMarker`: its Marker content used the same triangular geometry whose lower edge crosses sample pixel (5,2), yielding red with partial coverage alpha `0x70`.
+- [x] Replace only the Marker child with a rectangle over the same 3-by-2 extent. Preserve the ancestor custom property `--tip`, the descendant `marker-end: var(--tip)`, the referenced marker URL, and the opaque interior-pixel assertion.
+- [x] No production change and no new test file. Commit on `main`: `7d629af86fc49ec191ee81156ae92c5642111ca9`.
+- [ ] Focused runtime validation pending: `go test -run '^TestMarkerInheritedCustomPropertyRendersReferencedMarker$' -count=1 -timeout=60s -v .`.
+- Status: fixture isolates custom-property URL resolution from antialiased triangle-edge coverage; runtime validation pending. CI ignored.
