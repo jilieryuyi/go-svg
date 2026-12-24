@@ -98,6 +98,13 @@ func rootSVGDimensionValue(root *svgNode, key string) string {
 			sheetOK && strings.EqualFold(strings.TrimSpace(sheetValue), "revert") {
 			return "auto"
 		}
+		// The outermost SVG has no CSS parent. An explicit inherit therefore
+		// resolves to the property's initial value (auto), not to the XML
+		// presentation attribute that lost the cascade.
+		if inlineOK && strings.EqualFold(strings.TrimSpace(inlineValue), "inherit") ||
+			sheetOK && strings.EqualFold(strings.TrimSpace(sheetValue), "inherit") {
+			return "auto"
+		}
 		return root.attrs[key]
 	}
 	// Root sizing properties are CSS presentation properties too: resolve
