@@ -1,3 +1,14 @@
+## DEV-818 — CSS screen/all 媒体查询基础匹配
+
+- **状态**：媒体类型列表解析修正已提交；本地定向测试待执行。
+- **失败用例**：`TestCSSMediaScreenAndAllRulesApplyToSVG`。
+- **排查方向**：此前媒体规则体已接入 `collectCSSRules`，但基础 `screen` 用例仍未获得自定义属性。媒体类型列表判断不应复用 CSS selector-list tokenizer；两者语法和容错边界不同。
+- **修复**：将 `cssMediaQueryMatchesSVG` 的列表拆分改为独立的逗号列表解析，再逐项校验 media type 与可选 `not`/`only` 修饰符；仅 `screen`、`all` 视为 SVG 当前屏幕上下文匹配，`print` 不匹配，含未支持 feature 条件的成员保持不激活。规则体解析仍受样式表共享预算约束。
+- **测试组织**：复用 `gradient_test.go` 中现有 screen/all、print、feature-query 和 query-list 测试。
+- **验证命令**：`go test -count=1 -run '^(TestCSSMediaScreenAndAllRulesApplyToSVG|TestCSSMediaQueryListAppliesMatchingRuleBody|TestCSSMediaPrintRuleDoesNotApplyToSVGScreenContext|TestCSSMediaFeatureQueryRemainsInactiveWithoutViewportEnvironment)$' -v -parallel=1 -timeout=1m .`
+- **状态说明**：远程 GitHub 编辑环境不能运行 Go 测试；尚未标记通过。CI 结果忽略。
+- **进度**：定位 100%；代码修正 100%；本地验证 0%；整体 75%。
+
 ## DEV-817 — CSS @media 查询列表应用匹配规则体
 
 - **状态**：生产代码修复已提交；本地定向测试待执行。
