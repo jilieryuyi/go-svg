@@ -1,3 +1,9 @@
+## DEV-856 follow-up — Match nested viewport local flattening tolerance
+
+- Refined the oracle correction: the nested SVG maps a 20-unit viewBox into a 30-unit viewport (scale 1.5). The renderer divides its 0.01 device-space geometry tolerance by the transform's maximum scale before flattening local rounded-rectangle geometry. The test's measured path now uses `0.01 / 1.5`, matching that local polyline, so both the calibration factor and the unit-scale oracle `pathLength` are derived from the same geometry.
+- Commit: `a980b0f1f90c1e2d1be0076ef398cf83282a3b28`.
+- No production code changed. Go tests remain unexecuted in this remote session.
+
 ## DEV-856 — Normalize pathLength dash oracle tessellation
 
 - **状态**：测试 oracle 修正已提交；本地定向验证待执行。
