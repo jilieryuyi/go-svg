@@ -28629,3 +28629,14 @@
 - **提交**：`ffc97bf143076d42e62423ba686f5861b3ef27c4`。
 - **覆盖**：复用 `background_test.go` 的嵌套 accumulate 回归用例；未新增测试文件。
 - **验证**：仅远端源码静态修改/复核，Go 测试未运行，待本地定向验收。
+
+
+## DEV-784 — 区分 BackgroundImage 与 BackgroundAlpha 的滤镜发布语义（2026-12-24）
+
+- **状态**：生产代码已提交；定向回归待本地执行。
+- **问题**：`TestAccumulateGroupPublishesMaskedClippedOpacityResultBeforeBackdropSibling` 中，后续 `BackgroundAlpha` 滤镜的结果把既有背景像素直接替换，导致背景 alpha 没有参与最终 source-over 合成。
+- **根因**：`svgNodeFilterUsesBackgroundInput` 将 `BackgroundImage` 和 `BackgroundAlpha` 视为相同发布类型。前者可包含完整背景像素，后者只提供背景 alpha 通道，不能据此替换已有背景颜色/像素。
+- **修复**：将捕获判断明确收窄为 `svgNodeFilterUsesBackgroundImageInput`。只有依赖 `BackgroundImage` 的滤镜结果才按已包含背景的结果替换；仅依赖 `BackgroundAlpha` 的滤镜结果继续作为前景 source-over 合成，保留已存在的背景。
+- **提交**：`a9927f98bc8e48c3aa1d04a4821950dc2dfdb50f`。
+- **覆盖**：复用 `background_test.go` 中 masked/clipped group publication 与 nested accumulate 回归；未新增测试文件。
+- **验证**：远端源码修改完成；Go 测试未在远端运行，待本地定向验收。
