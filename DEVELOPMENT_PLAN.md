@@ -29462,3 +29462,16 @@
 - **验证说明**：当前远程编辑接口不能运行 Go 测试；结果待本地执行回传。CI 按项目约定忽略。
 - **进度**：根因定位 100%；测试夹具修正 100%；定向及关联回归待执行；本项整体 80%。
 
+## DEV-PATTERN-20261225-G — Pattern aggregate-budget fixture ID table
+
+- **状态**：测试夹具修正已提交；定向验收待执行。另有两项 `<use>` 嵌套 viewport 百分比定位失败，尚未修改。
+- **失败用例**：`TestPatternTilesShareTemporarySurfaceBudget` 得到 `built patterns = 0`，预期 1。
+- **根因**：测试直接调用 `buildPatterns(root, nil, nil, budget)`，但 Pattern 收集逻辑要求定义节点必须与权威文档 ID 表满足 `ids[id] == node`。生产调用会传入最终 ID 表；该单元测试没有构造这一必要输入。
+- **修正**：测试夹具为根节点中的 `tile` Pattern 建立 `map[string]*svgNode{"tile": root.children[0]}`，并传入 `buildPatterns`。不放宽生产代码的 ID 一致性约束。
+- **提交**：`f06ce6846110d22310c1e0343fa4804ad2fa1a96`。
+- **定向验收**：`go test -count=1 -run '^TestPatternTilesShareTemporarySurfaceBudget$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'PatternTiles.*TemporarySurfaceBudget|TemporarySurfaceBudget' -v -parallel=1 -timeout=3m .`。
+- **尚待处理**：`TestUsePercentagePositionUsesNearestNestedSVGViewBox` 与 `TestUsePercentagePositionComposesWithNestedSVGTransform` 的像素位置不符。已追踪到 `renderNode` 的 use placement 和 `renderNodeContent` 的嵌套 SVG viewport scope；当前代码在 use 渲染时读取预算中的活动 viewport 尺寸与 viewBox 原点。现有失败片段不足以证明具体是 placement、symbol viewport 尺寸还是 viewport clip 的问题，因此不做猜测性生产改动。需要先用两个用例的定向测试确认，并对照完整测试源码/像素坐标追踪。
+- **整体验证说明**：用户报告全量 `go test ./... -json -timeout=300s` 有 1607 个失败；当前只提供了最后三个失败名称，不能据此归因全部失败。远程编辑接口无法执行 Go 测试，所有本轮改动待本地定向验收。
+- **进度**：Pattern 夹具修正 100%；两项 use viewport 问题定位中；全量失败分类待完整测试日志。
+
