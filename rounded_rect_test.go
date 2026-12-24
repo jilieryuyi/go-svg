@@ -521,7 +521,11 @@ func TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength(t *testing.T) {
 
 func TestRoundedRectNestedViewBoxInheritedPathLengthDashOffset(t *testing.T) {
 	const width, height = 20.0, 20.0
-	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01)
+	// The nested viewport scales the geometry by 30/20. Match the
+	// renderer's local flattening tolerance (0.01 divided by that scale)
+	// so the pathLength calibration oracle measures the same polyline.
+	const nestedScale = 30.0 / 20.0
+	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01/nestedScale)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
