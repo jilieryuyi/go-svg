@@ -5582,3 +5582,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] Verify xMin/xMid/xMax and YMin/YMid/YMax cases locally, then run the broader Marker suite.
 - **Commit:** `22e3264462ba33aab1ddeba4559471e0751b1d2e` on `main`.
 - **Status:** implementation committed; runtime verification pending. CI ignored.
+
+
+## DEV-619 — Correct reference anchoring with non-zero viewBox origin
+
+- [x] Apply the negative mapped reference point in viewport space after the viewBox mapping.
+- [x] Keep content and viewport clipping anchored to the same mapped reference point.
+- [ ] Verify non-zero-origin `none`, `meet`, `slice`, and alignment regressions locally.
+- **Commit:** `a0fbae437f5b0b9ba0aa329244408943b851e86e` on `main`.
+- **Status:** implementation committed; runtime verification pending. CI ignored.
