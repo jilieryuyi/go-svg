@@ -651,3 +651,11 @@ The reported Marker overflow regression isolated the mixed coordinate case `patt
 
 Suggested local verification:
 `go test -count=1 -run '^(TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips|TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow|TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow|TestPatternObjectBoundingBoxTileUserSpaceContentCoordinates)$' -v -parallel=1 -timeout=120s .`
+
+
+## DEV-904 — Correct BackgroundAlpha named-result regression fixture (2026-12-25)
+
+The fully-transparent-backdrop subtest exposed a fixture initialization error, not a production BackgroundAlpha/feBlend defect. The test directly called `applySVGFilter` with zero-value `svgStyle{}`; because `fill-opacity` is inherited, style computation retained zero from that synthetic parent and rendered the blue SourceGraphic fully transparent. Real SVG initial style uses `fill-opacity: 1`. Updated only this test call to pass `svgStyle{fillOpacity: 1, strokeOpacity: 1}`, preserving the filter graph and visibility/equality assertions. Reused the existing test in `filter_test.go`; no new test file. Test commit: `ef0ab3aa4b0e15bc939fdfd86cc45f167e32bd08`. Static review only; Go test not run remotely and no PASS claimed. CI ignored.
+
+Suggested local verification:
+`go test -count=1 -run '^TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot$' -v -parallel=1 -timeout=120s .`
