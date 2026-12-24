@@ -1710,7 +1710,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	replaceBackdrop := false
 	if !usesBackgroundAlpha {
 		for _, dependency := range dependencyPlan {
-			if dependency.PrimitiveIndex == lastPrimaryPrimitive && dependency.InputName == "BackgroundImage" {
+			// BackgroundImage in the first input slot can be the backdrop
+			// contribution that the final primitive publishes. When it is in
+			// the second slot (for example feComposite SourceGraphic in
+			// BackgroundImage), the output is a foreground contribution
+			// constrained by the backdrop and must be composited over it.
+			if dependency.PrimitiveIndex == lastPrimaryPrimitive &&
+				dependency.InputName == "BackgroundImage" && dependency.InputSlot == "in" {
 				replaceBackdrop = true
 				break
 			}
