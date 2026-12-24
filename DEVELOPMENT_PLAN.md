@@ -29675,3 +29675,18 @@
 - **下一步**：同步 main 后先运行 `go test -run '^(TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestRenderCompressedSVGStreams)$' -count=1 -v -timeout=60s .`。若解压字节一致而压缩/原始渲染不同，再追查 Render 输入处理状态；若两者同样透明，则转查根 SVG viewport/基础矩形渲染，不把问题误判为解压算法。
 - **验证边界**：本轮没有本地 Go 执行环境，未运行 Go 测试；不宣称通过。CI 忽略。
 - **进度**：失败源码核对 100%；诊断测试增强 100%；本地验证 0%；本项整体 65%。
+
+
+## DEV-831 — Fix escaped custom-property references and isolate remaining CSS/color regressions
+
+- **状态**：两项 CSS 测试问题已修正并提交；宽色域渐变问题已增加精确像素诊断，等待本地复测。
+- **用户报告**：全量测试失败数为 1,530；保留的失败包括 escaped custom-property identifier 的父子测试 FailNow 错误、invalid winning custom property 的视觉断言差异，以及 Display-P3 gradient stop 与 mapped sRGB 对照不一致。
+- **CSS 测试辅助函数**：`TestCustomPropertyFallbackDependencyCyclesAndEscapedVarTokens` 的 render/assertSame 闭包原先捕获父级 `t`，子测试触发 Fatal 时会被 Go testing 报告为 parent FailNow。改为显式传递当前子测试的 `*testing.T`。
+- **CSS fallback 断言**：`--corner: 4px; --corner: var(--missing) !important` 的获胜声明在计算值阶段无效；消费端 `var(--corner, 8px)` 应采用显式 fallback 8px，而不是低优先级 4px，也不是测试中错误的 2px 方角基准。修正期望图像为 rounded8。
+- **生产代码修复**：在 `resolveCSSCustomPropertiesWithFallbackStack` 中，对 var() 参数中的自定义属性名调用 `decodeCSSPropertyName`，再执行大小写敏感的查找。此路径此前只检查 `--` 前缀，导致 `var(--\\63 orner)` 无法匹配 `--corner`。一般 CSS var() resolver 已有解码逻辑，本次补齐 gradient/instance style 共用解析路径。
+- **宽色域渐变诊断**：当前 `computedGradientStopRGBA` 在 wide-gamut float 结果与普通 paint 的字节映射一致时保留亚字节精度。用户报告的用例只给出失败名称，没有给出首个像素差值；已修改既有测试，使失败时报告第一个差异像素坐标及两侧 RGBA，不先行破坏渐变插值精度。根据复测值判断是规范预期、采样/合成误差还是映射路径缺陷。
+- **提交**：`3bd3226370569dcf8f4e7122ca30b5384ec6dfd5`（escaped identifier production fix）；`33a3e1ab1cb1046b273649d0302fa20b90a38925`（CSS test scope and fallback expectation）；`3b5807d592775093d82c94ee27b7f4516d940b45`（wide-gamut pixel diagnostics）。
+- **下一步**：同步 main，先运行 `go test -run '^(TestCustomPropertyFallbackDependencyCyclesAndEscapedVarTokens|TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation)$' -count=1 -v -timeout=60s .`。收集 wide-gamut 的首个像素差异后再改渲染语义。
+- **测试组织**：继续复用 `svg2image_test.go` 和现有 wide-gamut render test，不新增测试文件。
+- **验证边界**：本轮没有本地 Go 执行环境，未运行测试；不宣称通过。CI 忽略。
+- **进度**：CSS FailNow 修复 100%；CSS escaped identifier 修复 100%；invalid-winner fallback 断言修正 100%；wide-gamut 根因 35%；本项整体 75%。
