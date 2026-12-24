@@ -9350,3 +9350,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **验证**：通过 GitHub 远程源码编辑与提交；未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
 - **定向命令**：go test -count=1 -run '^TestPatternPrebuildDiscoversAncestorInheritedPaintServers$' -v -parallel=1 -timeout=60s .
 - **进度**：回归用例编写 100%；静态调用链复核 100%；Go 运行验证 0%；DEV-893 整体 70%。
+
+## DEV-894 — Preserve over-limit depth in cached Pattern dependency summaries (2026-12-25)
+
+- **问题**：已缓存 Pattern 的传递依赖路径若超过 `maxSVGReferenceDepth`，两个缓存引用入口只标记当前 Pattern depth-limited，却未将 `neededDepth` 写入活动依赖深度摘要。后续缓存调用方可能因此观察到偏浅的摘要，导致构建顺序影响深度判定。
+- **修复**：在 `resolveDependencies` 的子树 paint-server 扫描和 Pattern host 继承 fill/stroke 扫描中，统一先调用 `recordDependencyDepth(neededDepth)`，再根据上限标记当前定义受限。未改变合法边界比较符或非缓存路径的计数规则。
+- **回归覆盖**：复用 pattern_test.go 既有 `TestPatternCachedSubtreeContainingUseDepthBoundary` 的 exact-limit / one-over 与两种构建顺序场景；未新增测试文件。
+- **验证**：完成源码静态审查和 Git diff 核对；未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
+- **定向命令**：go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=120s .
+- **进度**：根因定位 100%；修复代码 100%；静态审查 100%；Go 运行验证 0%；DEV-894 整体 75%。
