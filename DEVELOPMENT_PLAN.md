@@ -29274,3 +29274,17 @@
 - **验证说明**：GitHub 远程编辑环境未执行 Go 测试；本地定向验证待执行。按要求忽略 CI。
 - **进度**：根因定位 100%；测试夹具修正 100%；提交 100%；本地定向验证 0%；整体 75%。
 
+
+## DEV-BG-20261225-B — Synchronize nested new Background snapshots at child boundaries
+
+- **状态**：生产修复已提交；本地定向验证待执行。
+- **失败用例**：`TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion`。像素 `(4,1)` 实际为 `RGBA{R:117, B:117, A:192}`，预期为 `RGBA{R:148, B:117, A:224}`。
+- **根因**：带 `enable-background:new` 的嵌套 SVG 在外层 `renderNodeWithBackgroundCapture` 事务中渲染时，`backgroundCaptureOwner` 使内部子节点绕过逐子节点捕获包装，直接渲染到嵌套 SVG 的私有层。原有逐子节点快照同步只覆盖 `backgroundSnapshotActive`（即祖先新背景下的 accumulate 容器），没有覆盖当前容器本身就是 `enable-background:new` 的情况。因此先绘制的半透明红色兄弟没有及时发布到当前 frame.surface，后续 Filter 的 `BackgroundImage` 和 `BackgroundAlpha` 读取了缺少前序兄弟的快照。
+- **修复**：子节点成功完成后，若当前容器是 `enable-background:new`，也调用 `synchronizeBackgroundSurface(dst)`；原有 accumulate 容器仍仅在其私有后代 Filter 快照激活时同步。这样后续兄弟的两个 Background 输入都读取同一份已更新的设备空间快照。
+- **生产代码**：更新 `engine.go` 的子节点遍历边界；不改像素期望值，不改变无背景依赖的 accumulate 路径。
+- **测试组织**：复用 `background_test.go` 现有仿射嵌套 SVG 用例，不新增测试文件。
+- **生产提交**：`714d2d9cd95ec65c93a2de82877a3524198ebc94`。
+- **定向验收**：`go test -count=1 -run '^TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion|TestComposedAffineNestedSVGBackgroundRegionUsesHalfOpenPixelCenters|TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter|TestSequentialFilteredSiblingsObserveUpdatedBackdropSnapshots)$' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：远程 GitHub 编辑环境未运行 Go 测试；本地定向验证待执行，不宣称通过。按要求忽略 CI。
+- **进度**：根因定位 100%；new scope 子节点同步修复 100%；既有 accumulate 快照语义保持 100%；本地定向及关联回归 0%；整体 75%。
