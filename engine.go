@@ -11701,7 +11701,15 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		if _, _, viewWidth, viewHeight, hasViewBox, err := parseViewBox(n.attrs["viewBox"]); err != nil {
 			return floatBounds{}, err
 		} else if hasViewBox && viewWidth > 0 && viewHeight > 0 {
+			// With a viewBox, symbol descendants use its user-space extent.
 			childViewportWidth, childViewportHeight = viewWidth, viewHeight
+		} else if n.useInstanceStyleRoot != nil && n.useInstanceStyleRoot.name == "symbol" {
+			// Without a viewBox, the symbol's user coordinate system is
+			// the concrete <use> instance viewport. In particular, nested
+			// SVG percentage geometry must resolve against use width/height,
+			// not against the outer document viewport.
+			childViewportWidth, childViewportHeight = nestedSVGViewportSizeInParent(
+				n, viewportWidth, viewportHeight, style.fontSize, rootFontSize, style.xHeight)
 		}
 	}
 	if n.name == "svg" && budget != nil {
@@ -11851,6 +11859,11 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	geometryRoot := instance
 	if target.name == "symbol" {
 		geometryClone := *target
+		// Keep the symbol template's user coordinate system while carrying
+		// the concrete instance width/height into descendant percentage
+		// resolution. The geometry walker uses these dimensions only when
+		// the symbol has no viewBox.
+		geometryClone.attrs = instance.attrs
 		geometryClone.useInstanceStyleRoot = target
 		geometryRoot = &geometryClone
 	}
