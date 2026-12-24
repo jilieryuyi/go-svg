@@ -25,8 +25,8 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Goal:** Keep marker-start/mid/end tangent vectors finite when path endpoints are finite but their direct float64 difference overflows.
 - **Root cause:** Line, horizontal/vertical, curve-control, closepath and zero-radius-arc tangent calculations directly subtracted endpoint coordinates. Finite endpoints such as `-1e308` and `+1e308` can produce an infinite difference.
 - **Change:** Added `pathDirection`. It preserves direct differences when representable and falls back to a coordinate-normalized direction only when subtraction overflows. Applied it to L/H/V, C/S/Q/T, closepath and zero-radius A tangent calculations. Path geometry coordinates are unchanged.
-- **Regression:** Added `TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates` to the existing `path_parser_test.go`; it covers L/H/V/C/S/Q/T and zero-radius A. No new test file.
-- **Commits:** `464a47e09e9e90049948892b2ac334feae01f8ea` (implementation), `649cc4900e407f342b043a12df281d0ada690bc1` (test), `cbd59b1f1e1ead93117ce02f039cef61d8990cca` (cleanup).
+- **Regression:** Added `TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates` to the existing `path_parser_test.go`; it covers L/H/V/C/S/Q/T, closepath and zero-radius A. No new test file.
+- **Commits:** `464a47e09e9e90049948892b2ac334feae01f8ea` (implementation), `649cc4900e407f342b043a12df281d0ada690bc1` (initial test), `cbd59b1f1e1ead93117ce02f039cef61d8990cca` (cleanup), `475db96a74b3423940eed1ddeff1fabc64885717` (closepath regression).
 - **Status:** Code and regression test committed to `main`; local Go execution pending. No pass is claimed. CI ignored.
 - **Progress:** root cause 100%; implementation 100%; regression authoring 100%; local validation 0%.
 - **Acceptance:** `go test -run '^TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates$' -count=1 -timeout=60s -v .`, followed by Path parser and Marker module regressions.
