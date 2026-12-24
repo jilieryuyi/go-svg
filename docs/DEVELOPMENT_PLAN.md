@@ -5810,3 +5810,17 @@ CI is fully ignored and is not a validation gate.
 - **Related command**: `go test -run 'TestUserSpacePattern.*(Percentages|NestedViewBox|NestedViewport)' -count=1 -timeout=300s -v .`.
 - **Commit**: `e83e446482e5b4820a04c46cd73687022eda1002` on `main`.
 - **Validation**: Go execution unavailable in the remote editing environment; CI ignored. No local test pass is claimed.
+
+
+## DEV-778 — percent-decoded feImage fragment IDs in cycle preflight (2026-12-24)
+
+- **Priority**: P2 — SVG reference graph correctness and cycle safety.
+- **Status**: fix committed; focused local verification pending.
+- **User evidence**: `TestValidateFilterImageReferenceCyclesPercentDecodesFragment` failed because `href="#caf%C3%A9"` did not match the document ID index key `café`, so the self-reference edge was omitted from cycle traversal.
+- **Root cause**: cycle preflight used the local-fragment extraction result as a literal ID. URI percent escapes were not decoded before indexing `ids`.
+- **Production change**: added `filterImageReferenceFragmentID` in `filter.go`, which extracts a same-document fragment and applies `url.PathUnescape` before graph traversal. Invalid percent escapes do not produce a graph edge. The validator uses the normalized ID for both `feImage` and referenced `use` traversal. Existing test stays in `filter_test.go`; no new test file.
+- **Acceptance**: percent-encoded UTF-8 self-references are recognized as cycles; ordinary ASCII fragment references and non-fragment external references retain their prior behavior.
+- **Focused command**: `go test -run '^TestValidateFilterImageReferenceCyclesPercentDecodesFragment$' -count=1 -timeout=60s -v .`.
+- **Related command**: `go test -run 'TestValidateFilterImageReferenceCycles|Test.*FeImage.*(Fragment|Cycle)' -count=1 -timeout=300s -v .`.
+- **Commit**: `53ff3ea9a8b7164fbc6ca50989012f364c87a2a5` on `main`.
+- **Validation**: Go execution unavailable in the remote editing environment; CI ignored. No local test pass is claimed.
