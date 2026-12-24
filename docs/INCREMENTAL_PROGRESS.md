@@ -1,3 +1,12 @@
+## DEV-888 — Reconcile cached Pattern depth accounting with renderer boundary (2026-12-25)
+
+- Re-read `TestPatternCachedSubtreeContainingUseDepthBoundary` and its fixture rather than changing a comparison operator from the test name alone.
+- The fixture's longest path is: outer Pattern -> inner Pattern -> first `<use>` -> the remaining sibling-`g` `<use>` chain -> leaf Pattern. With `useFrames=N`, this is `N+2` dependency edges. The test intentionally selects `N=maxSVGReferenceDepth-3` (accepted) and `N=maxSVGReferenceDepth-2` (rejected), so its effective accepted boundary is `maxSVGReferenceDepth-1` edges.
+- `buildPatterns` has two distinct entry rules: `<use>` edges use `canEnterPatternDependencyDepth(currentDepth)` (current depth `< max`), while nested Pattern edges reject when `dependencyDepth+1 >= max`. Cached summaries apply the same `>= max` rejection. This is consistent with the fixture's reserved root/paint-server frame only if the renderer's Pattern-reference accounting reserves that frame too; that correspondence still needs confirmation against the actual Pattern sampling stack.
+- No safe production change can be justified until the exact latest failing subtest output and the renderer's Pattern-stack accounting are compared. In particular, changing `>=` to `>` could admit a 256-edge path that the renderer rejects, while changing the `<use>` check could reject a path the renderer accepts.
+- Next focused validation: `go test -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -count=1 -v -timeout=60s .`; capture all subtest names and assertion values. Then trace the Pattern sampling/reference stack alongside `activeSVGReferenceDepth` before changing the shared boundary.
+- Validation: static source/fixture audit only; Go tests not executed in this session. No PASS claimed. CI ignored. DEV-888 remains in progress.
+
 ## DEV-887 — Trace Pattern/use cycle fallback through paint resolution (2026-12-25)
 
 - Re-read the current `TestPatternUseSubtreeCycleFailsClosedWithoutPoisoningSibling` fixture and traced its exact `Pattern -> use -> g -> rect -> Pattern` dependency path.
