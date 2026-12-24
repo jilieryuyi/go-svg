@@ -1,3 +1,17 @@
+## DEV-867 — Reconcile transformed rounded-rectangle pathLength measurement against the renderer transform chain
+
+- **状态**：静态调用链审查完成；生产根因仍待首个差异像素和本地定向复测确认。本轮不做推测性渲染器修改。
+- **当前基线**：main HEAD `e5e919ef463d65780c000b169d08cb50029aadb7`；前置诊断 DEV-861，oracle 统一 DEV-858 至 DEV-860，最近测试作用域修复 DEV-865/866。
+- **审查范围**：
+  1. `rounded_rect_test.go` 的 `TestRoundedRectPathLengthTransformedDashCalibration` 已输出 composed transform、local/host perimeter 和首个差异像素 RGBA；测试使用生产 `parseSVGTransformOrCSS`、`matrix.mul`、`matrixMaxScale`。
+  2. `engine.go` 的 rect 路径先以 `svgGeometrySamplingTolerance(n,s)/matrixMaxScale(m)` 生成局部圆角折线，再将同一 `m` 传入 `svgStrokeStyleWithPathLength` 与 `renderStrokePaint`。
+  3. `path.go` 的 `svgStrokeStyleWithPathLength` 对 non-scaling-stroke 将测量折线经传入矩阵映射到 host space；`renderStrokePaint` 同样在 non-scaling-stroke 分支将绘制折线映射到 host space 后执行 dash splitting。
+- **当前结论**：仅凭失败用例名称无法区分矩阵组合差异、测量/绘制点集差异或 dash phase/period 差异。此前 oracle 已复用生产矩阵尺度及 transform 解析，继续改测试容差或放宽像素断言没有证据支持。
+- **下一步**：先取得失败时打印的 transform、localLength、hostLength、首个差异像素及 RGBA；对照实际渲染矩阵的祖先/后代组合顺序。若矩阵相同，再沿 `svgStrokeStyleWithPathLength` 与 `renderStrokePaint` 的 path 点序、闭合边和 dash splitting 输入追踪；只在定位到生产差异后修改算法，并在现有 `rounded_rect_test.go` 增加同模块回归。
+- **验证命令**：`go test -count=1 -run '^TestRoundedRectPathLengthTransformedDashCalibration$' -v -parallel=1 -timeout=90s .`。
+- **验证状态**：本远程 GitHub 编辑环境不能执行 Go 测试；当前无本地 PASS 证据。CI 完全忽略。
+- **进度**：调用链静态审查 100%；实际矩阵/像素证据 0%；生产根因 0%；修复与运行验证 0%；整体 35%。
+
 ## DEV-862 — 统一 pathLength 百分比描边测试 oracle 的几何采样精度
 
 - **状态**：测试 oracle 修正已提交；本地定向验证待执行。
@@ -30116,18 +30130,3 @@
 - **静态复核**：已重新读取远端文件，确认这两个测试的 helper 声明与调用参数一致；本轮没有执行 Go 编译或测试。
 - **验证命令**：`go test -run '^(TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes|TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes|TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes)$' -count=1 -v -parallel=1 -timeout=90s .`。
 - **进度**：同一 rounded-rectangle 测试簇中已识别的父级 T 捕获点完成静态修复；运行验证待本地执行。
-
-
-## DEV-867 — Reconcile transformed rounded-rectangle pathLength measurement against the renderer transform chain
-
-- **状态**：静态调用链审查完成；生产根因仍待首个差异像素和本地定向复测确认。本轮不做推测性渲染器修改。
-- **当前基线**：main HEAD `e5e919ef463d65780c000b169d08cb50029aadb7`；前置诊断 DEV-861，oracle 统一 DEV-858 至 DEV-860，最近测试作用域修复 DEV-865/866。
-- **审查范围**：
-  1. `rounded_rect_test.go` 的 `TestRoundedRectPathLengthTransformedDashCalibration` 已输出 composed transform、local/host perimeter 和首个差异像素 RGBA；测试使用生产 `parseSVGTransformOrCSS`、`matrix.mul`、`matrixMaxScale`。
-  2. `engine.go` 的 rect 路径先以 `svgGeometrySamplingTolerance(n,s)/matrixMaxScale(m)` 生成局部圆角折线，再将同一 `m` 传入 `svgStrokeStyleWithPathLength` 与 `renderStrokePaint`。
-  3. `path.go` 的 `svgStrokeStyleWithPathLength` 对 non-scaling-stroke 将测量折线经传入矩阵映射到 host space；`renderStrokePaint` 同样在 non-scaling-stroke 分支将绘制折线映射到 host space 后执行 dash splitting。
-- **当前结论**：仅凭失败用例名称无法区分矩阵组合差异、测量/绘制点集差异或 dash phase/period 差异。此前 oracle 已复用生产矩阵尺度及 transform 解析，继续改测试容差或放宽像素断言没有证据支持。
-- **下一步**：先取得失败时打印的 transform、localLength、hostLength、首个差异像素及 RGBA；对照实际渲染矩阵的祖先/后代组合顺序。若矩阵相同，再沿 `svgStrokeStyleWithPathLength` 与 `renderStrokePaint` 的 path 点序、闭合边和 dash splitting 输入追踪；只在定位到生产差异后修改算法，并在现有 `rounded_rect_test.go` 增加同模块回归。
-- **验证命令**：`go test -count=1 -run '^TestRoundedRectPathLengthTransformedDashCalibration$' -v -parallel=1 -timeout=90s .`。
-- **验证状态**：本远程 GitHub 编辑环境不能执行 Go 测试；当前无本地 PASS 证据。CI 完全忽略。
-- **进度**：调用链静态审查 100%；实际矩阵/像素证据 0%；生产根因 0%；修复与运行验证 0%；整体 35%。
