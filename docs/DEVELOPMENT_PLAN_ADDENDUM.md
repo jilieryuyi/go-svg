@@ -569,3 +569,14 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Focused verification:** `go test -run '^(TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale|TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport|TestNestedUseCustomPropertyScopeAndVarFallback)$' -count=1 -timeout=60s -v .`
 - **Status:** three source corrections committed; focused runtime validation pending.
 - **Progress:** symbol bounds fix 100%; context paint frame correction 100%; cyclic fallback correction 100%; focused Go validation 0%; broad suite validation 0%.
+
+## DEV-756 — Separate Symbol user-space bounds from instance viewport; restore context-paint frame; detect custom-property cycles (2026-12-24)
+
+- **Symbol geometry:** measure the referenced `<symbol>` subtree in its own viewBox user coordinate system, then apply the instance's preserveAspectRatio viewport mapping exactly once before `<use>` placement. This avoids treating the promoted SVG viewport rectangle as painted geometry and avoids measuring an already-mapped subtree as if it were source user space.
+- **Context paint:** removed the previous DEV-755 viewport transform from `contextFrameTransform`. A context-fill supplied on `<use>` is anchored in the `<use>` host's user coordinate system; adding the referenced symbol's viewBox mapping incorrectly rescales/repositions a userSpaceOnUse Pattern. The target geometry and paint server coordinate frames remain separate.
+- **Custom property cycles:** added an explicit per-resolution stack keyed by declaration node and custom-property name. A repeated key is a CSS custom-property cycle and becomes guaranteed-invalid immediately, allowing the consuming `var()` fallback to run. The stack is scoped to one property substitution and unwound on return.
+- **Files changed:** `engine.go`, `gradient.go`; tests remain grouped in `use_test.go`.
+- **Validation:** source corrections committed; Go tests have not been executed in the remote editing workflow. No test pass claimed; CI ignored.
+- **Focused verification:** `go test -run '^(TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale|TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport|TestNestedUseCustomPropertyScopeAndVarFallback)$' -count=1 -timeout=60s -v .`
+- **Status:** targeted source paths corrected; runtime validation pending.
+- **Progress:** symbol source-space measurement 100%; context paint frame correction 100%; cycle detection 100%; focused validation 0%; broad suite validation 0%.
