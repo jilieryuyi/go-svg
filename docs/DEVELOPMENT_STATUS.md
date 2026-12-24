@@ -3851,3 +3851,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [x] No production code change and no new test file. Commit on `main`: `6a49478d668841a2b0ad3ab548b9fa05183445f2`.
 - [ ] Focused runtime validation pending: `go test -run '^TestMarkerEndAutoOrientationRendersReferencedGeometry$' -count=1 -timeout=60s -v .`.
 - Status: assertion corrected to match raster coverage semantics; runtime validation pending. CI ignored.
+
+## DEV-535 — Closed-path Marker-end sample location (2026-12-24)
+
+- [x] Investigate `TestMarkerEndOnClosedPathRendersAlongClosingSegment`: the closing segment from (9,9) to (5,5) points northwest, so the auto-oriented marker extends northwest from its endpoint. The prior sample at (6,3) lies outside the marker triangle and correctly remained transparent.
+- [x] Move the sample to pixel (4,4), whose center lies inside the rotated marker body. Preserve the closed path and `orient="auto"` fixture, so the test continues to exercise end-marker placement and closing-segment tangent selection.
+- [x] No production code change and no new test file. Commit on `main`: `57cd1b4c41584657f5f8784d20a1731ef8c5411b`.
+- [ ] Focused runtime validation pending: `go test -run '^TestMarkerEndOnClosedPathRendersAlongClosingSegment$' -count=1 -timeout=60s -v .`.
+- Status: sample coordinate corrected from geometric analysis; runtime validation pending. CI ignored.
