@@ -8142,3 +8142,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态：**测试夹具已修正；当前未运行 Go 测试，不能宣称该测试通过。CI 忽略。
 - **下一步：**用户本地重跑 `go test -run ^TestMarkerContextPaintUserSpacePatternPercentagesUseNestedViewBoxExtent$ -count=1 -timeout=60s -v .`。若仍失败，先检查百分比与绝对值像素是否逐字节一致及 context viewport 的 width/height/origin 传递，再改生产代码。
 - **验收命令：**`go test -run '^(TestMarkerContextPaintUserSpacePatternPercentagesUseNestedViewBoxExtent|TestMarkerContextPaintUserSpacePatternPercentageOrigin)$' -count=1 -timeout=60s -v .`
+
+## DEV-595 — Marker context-stroke 像素采样点修正（2026-12-24）
+
+- 用户反馈 `TestMarkerContextStrokePaintsMarkerGeometry` 在像素 `(5,2)` 得到红色但 alpha 仅 `0x70`。
+- 复核测试几何：Marker 三角形为 `M0 -1 L3 0 L0 1 Z`，像素 `(5,2)` 落在三角形斜边的抗锯齿覆盖区，并非不透明内部区域；`0x70` 是边缘覆盖率的正常结果，不能作为 context-stroke 颜色/不透明度错误的证据。
+- 将断言采样点改为三角形内部 `(4,2)`，仍断言不透明红色；不修改生产渲染逻辑，不放宽 alpha 门槛，不新增测试文件。
+- 提交：`f22624cf3f23ed0841e9da0818c7e5ca217447b3`（main）。
+- **状态：**测试采样点修正已提交；尚未执行 Go 测试，待用户本地验证。CI 忽略。
+- **下一步：**执行 `go test -run ^TestMarkerContextStrokePaintsMarkerGeometry$ -count=1 -timeout=60s -v .`。若 `(4,2)` 仍非不透明红色，再检查 Marker 内容变换、context-stroke paint source 及 marker viewport clip，不应进一步移动采样点回避真实问题。
+- **验收命令：**`go test -run '^(TestMarkerContextStrokePaintsMarkerGeometry|TestMarkerContextStrokePatternUsesHostPaintContext|TestMarkerContextStrokePaintsPatternOnMarkerGeometry)$' -count=1 -timeout=60s -v .`
