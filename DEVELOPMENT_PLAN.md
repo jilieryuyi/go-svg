@@ -28135,3 +28135,12 @@
 - **修正**：只修正现有 `marker_test.go` 两条 explicit path：`C28 36 44 20 52 36` 与 `Q4 8 36 8`。生产代码已有对非兼容命令清除 `lastWasC/lastWasQ` 的处理，本次不改动生产逻辑。
 - **测试组织**：仅修改既有 `marker_test.go`，不新增文件。
 - **验证**：GitHub 编辑接口不能运行 Go 测试，尚未标记通过。执行 `go test -run '^TestNonCurveCommandsResetSmoothMarkerTangents$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'Test(Smooth|NonCurveCommandsReset|MixedAbsoluteRelativeSmooth|ClosedSubpath).*Marker' -count=1 -timeout=60s -v .`。
+
+
+### DEV-694 — 修正非均匀缩放 Marker 的视口外采样（2026-12-24）
+
+- **失败用例**：`TestNonScalingStrokeMarkerIgnoresNonUniformElementScale`。
+- **根因**：普通路径的终点经 `scale(2,3)` 映射到设备坐标约 `(20,21)`。Marker 默认视口从该锚点向正方向展开；原断言采样 `(22,18)`，位于视口上边界之外，像素透明是正确裁剪结果，不能证明普通 Marker 未继承非均匀缩放。
+- **修正**：将普通 Marker 可见性采样从 `(22,18)` 改到视口内的 `(22,22)`，保留 non-scaling-stroke 对照采样 `(22,6)`。不改生产变换或 Marker 视口裁剪逻辑。
+- **测试组织**：仅修改既有 `marker_test.go`，不新增文件。
+- **验证**：GitHub 编辑接口不能运行 Go 测试，尚未标记通过。执行 `go test -run '^TestNonScalingStrokeMarkerIgnoresNonUniformElementScale$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'Test(MarkerUnitsStrokeWidthHonorsNonScalingStroke|NonScalingStrokeMarkerIgnoresNonUniformElementScale|NonScalingStroke.*Marker)' -count=1 -timeout=60s -v .`。
