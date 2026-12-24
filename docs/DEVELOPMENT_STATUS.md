@@ -4436,3 +4436,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - In the nested percentage fixture, the inner symbol viewport is 8×4.8, not 8×4. Pixel y=7 is inside; y=8 intersects the lower antialiased boundary. Corrected the outside sample to y=9 and clarified the viewport dimension.
 - Commits: 86b0875f7cac23f89a67c4bea8ea518d25cc2506; b32fc3677162e3742a07b5a1764ddf4cf96c927d.
 - No Go tests run remotely. CI ignored; no pass claimed. Next: rerun the three focused cases, then address any remaining genuine raster-vs-geometry mismatch rather than boundary-sampling artifacts.
+ 
+
+### DEV-766 — 修正非零 viewBox 原点下的百分比几何坐标（2026-12-24）
+
+- 修复 `svgViewportCoordinate`：百分比几何坐标只按活动 viewport 尺寸换算为用户单位，不再额外加上 viewBox 的 minX/minY。
+- 非零 viewBox 原点由 viewport-to-user-space 映射矩阵处理；把原点再加到 `x/y/cx/cy` 等坐标会重复平移，导致嵌套 SVG 内百分比定位的 `<use>` 落到错误位置。
+- 该修复覆盖所有使用公共坐标解析入口的 SVG 几何属性，而不只针对单个 `<use>` 测试。
+- Commit: `ad7db1d0ea1c92a52b87a24c396860c30cfc22cf`.
+- **验证**：GitHub 远程编辑环境未执行 Go 测试；未宣称通过；CI 忽略。
+- **待验收**：`TestUsePercentagePositionComposesWithNestedSVGTransform`，以及现有非零 viewBox 百分比几何、嵌套 viewport 和 Use 回归组。
+- **状态**：生产修复已提交；定向验证待用户本地执行。
