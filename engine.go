@@ -13184,8 +13184,6 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 					budget, childParent, transformViewBox, hasTransformViewBox)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-				clipTransform, transformErr := multiplyFiniteMatrices(m, localTransform)
-				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 				// The viewport clip lives in the same local user coordinate
 				// system as its descendants. In particular, transform-box:view-box
 				// resolves CSS transform-origin against the viewBox, so clipping
