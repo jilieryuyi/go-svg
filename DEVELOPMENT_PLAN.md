@@ -28955,3 +28955,17 @@
 - **验证状态：** GitHub 远程编辑环境不能运行 Go 测试；本地验收待执行，不宣称通过。CI 结果忽略。
 - **进度：** 根因分析 100%；测试夹具修正 100%；本地运行验证 0%；整体 75%。
 
+
+
+## DEV-820 — 修正 CSS var() fallback 循环依赖测试夹具（2026-12-25）
+
+- **失败用例：** `TestCSSVarCycleInFallbackDependencyInvalidatesProperty`。
+- **根因：** 测试的第二个断言要求 `--stable` 因 fallback 依赖中的循环而无效，但其原始定义是 `--stable: var(--missing, 40px)`，fallback 只有独立的 `40px`，没有引用循环属性 `--cycle`。因此实际得到 `40px` 符合当前声明的依赖关系；测试没有构造名称所描述的循环 fallback 依赖。
+- **修复：** 将测试定义改为 `--stable: var(--missing, var(--cycle, 40px))`。这样 `--stable` 的 fallback 路径确实引用自循环的 `--cycle`；内层属性无效后，整个 `--stable` 计算失败，外层 `var(--stable, 50px)` 应使用 `50px`。保留 `--dependent` 的原有覆盖。
+- **生产代码：** 未修改；本次没有证据表明解析器行为错误。
+- **提交：** `ce362806242d3e7ae963438fff9e5a6fc881c2f5`。
+- **测试组织：** 复用 `gradient_test.go`，未新增测试文件。
+- **验收命令：** `go test -count=1 -run '^(TestCSSVarCycleInFallbackDependencyInvalidatesProperty|TestCSSVarAcyclicFallbackDependencyRemainsValid|TestCSSVarDependencyCycleBeyondGraphDepthLimitIsInvalid)$' -v -parallel=1 -timeout=1m .`
+- **验证状态：** 远程 GitHub 编辑环境不能运行 Go 测试；本地验收待执行，不宣称通过。CI 结果忽略。
+- **进度：** 根因分析 100%；回归夹具修正 100%；本地运行验证 0%；整体 75%。
+
