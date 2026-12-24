@@ -13035,11 +13035,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					bounds.addPoint(viewportX+viewportWidth, viewportY+viewportHeight)
 				}
 			} else {
-				bounds, err = nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
+				geometryBounds, boundsErr := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
 					parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
 					rootComputedFontSizeWithBudget(n, budget), budget,
 					svgBoundsOptions{parentStyle: targetStyle, skipUseHostTransform: true})
-				if err != nil { return err }
+				if boundsErr != nil { return boundsErr }
+				bounds = geometryBounds
 			}
 			if !bounds.valid {
 				return nil
@@ -13052,7 +13053,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				return nil
 			}
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
-			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+			composedClipBase, matrixErr := multiplyFiniteMatrices(clipBase, bbox)
+			if matrixErr != nil {
+				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, matrixErr)
+			}
+			clipBase = composedClipBase
 		} else if units=="" || units=="userSpaceOnUse" {
 			// SVG 2 treats <use> x/y as a supplemental transform on the
 			// referencing use element itself. The current user coordinate
