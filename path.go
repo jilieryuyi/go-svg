@@ -708,7 +708,7 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 		}
 		requiredSteps := math.Ceil(math.Abs(delta) / maxAngle)
 		if math.IsNaN(requiredSteps) || math.IsInf(requiredSteps, 0) ||
-			requiredSteps > 4096 || requiredSteps > float64(maxPoints) {
+			requiredSteps > float64(maxPoints) {
 			return nil, ErrDocumentTooComplex
 		}
 		steps := int(requiredSteps)
@@ -776,7 +776,7 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 	}
 	requiredSteps := math.Ceil(math.Abs(delta) / maxAngle)
 	if math.IsNaN(requiredSteps) || math.IsInf(requiredSteps, 0) ||
-		requiredSteps > 4096 || requiredSteps > float64(maxPoints) {
+		requiredSteps > float64(maxPoints) {
 		return nil, ErrDocumentTooComplex
 	}
 	steps := int(requiredSteps)

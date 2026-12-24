@@ -3231,3 +3231,12 @@
 - 修改：无 \x60filterRes\x60 且使用 BackgroundImage 时，改用 \x60invocation.materializeDeviceInput\x60 创建 invocation 所有的设备空间副本。BackgroundAlpha 仍按入口时刻从原背景表面复制；两个输入在 Filter 执行期间保持一致且不会被嵌套渲染改写。分配继续计入现有临时像素预算，生命周期由 invocation.Close 统一释放。
 - 状态：双输入时间一致性根因定位 100%；生产代码修正 100%；本地 Go 执行 0%；协议验收待验证。当前环境不能执行 Go 测试，未声称目标测试通过；CI 按要求忽略。
 - 验收：\x60go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -count=1 -timeout=60s -v .\x60；随后运行 \x60go test -run '^(TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry)$' -count=1 -timeout=60s -v .\x60。
+
+
+### DEV-633 — 近共线大坐标弧段的细分预算（2026-12-24）
+
+- 失败用例：\x60TestNearCollinearArcBoundsMatchCompensatedSamplingAngle\x60 的 shallow chord 四组组合均返回 \x60ErrDocumentTooComplex\x60。
+- 根因：\x60arcToPoints\x60 两条数值路径都额外硬编码限制单弧最多 4096 个采样点；但调用者已传入 \x60maxPoints\x60，且路径解析器还统一执行 \x60maxSVGPathPoints\x60 聚合预算。大半径、浅弦、较严格误差容差会合理地产生超过 4096 但远低于聚合上限的采样点，因而误拒绝合法几何。
+- 修改：删除两处分支中的 4096 固定阈值，仍严格检查采样点数不超过调用者传入的 \x60maxPoints\x60；路径级聚合预算、token 限制和非有限数检查保持不变。未放宽全局文档结构上限。
+- 状态：根因定位 100%；两条弧细分路径修正 100%；本地 Go 执行 0%；测试验收待验证。当前环境不能执行 Go 测试，未声称通过；CI 按要求忽略。
+- 验收：\x60go test -run '^TestNearCollinearArcBoundsMatchCompensatedSamplingAngle$' -count=1 -timeout=60s -v .\x60；并回归 \x60go test -run '^(TestNearCollinearArcBoundsMatchCompensatedSamplingAngle|TestArcToPointsAndExactBoundsAgree|TestArcBoundsMatchFlattenedSampling)$' -count=1 -timeout=60s -v .\x60。

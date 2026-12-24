@@ -4210,3 +4210,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - For the no-`filterRes` path, BackgroundImage previously borrowed the mutable owner surface while BackgroundAlpha was copied eagerly. Nested SourceGraphic/feImage work could advance the owner surface between primitive reads, so the two inputs no longer represented the same invocation-entry backdrop.
 - BackgroundImage now uses `invocation.materializeDeviceInput` to create an invocation-owned device-space snapshot. The copy is charged to the existing temporary-pixel budget and released with the invocation; BackgroundAlpha remains derived from the entry surface.
 - Progress: root-cause analysis 100%; implementation change 100%; local Go execution 0%; protocol acceptance pending. Local Go execution unavailable; no pass claim. CI ignored.
+
+
+## DEV-633 — Near-collinear large-coordinate arc tessellation
+- Removed the redundant per-arc 4096-point ceiling from both arc tessellation branches. Sampling remains bounded by the caller-provided `maxPoints` and the parser's aggregate `maxSVGPathPoints` budget; document-level structural limits are unchanged.
+- Regression: `TestNearCollinearArcBoundsMatchCompensatedSamplingAngle` shallow-chord cases.
+- Progress: diagnosis 100%; implementation 100%; local Go execution 0%; test acceptance pending. No pass claim; CI ignored.
