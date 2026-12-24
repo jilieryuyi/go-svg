@@ -7277,7 +7277,7 @@ func TestMarkerAutoStartReverseTransformedPathGeometry(t *testing.T) {
 // transformed tangent, while keeping marker artwork in device-space geometry.
 func TestMarkerNonScalingStrokeAutoStartReverseUsesTransformedTangent(t *testing.T) {
 	const pathData = "M4 4 L16 12"
-	const explicitDeviceAngle = "198.434948823deg" // atan2(8, 24) + 180 degrees.
+	const explicitDeviceAngle = "198.43494882292202deg" // Full float64 precision of atan2(8, 24) + 180 degrees.
 	render := func(orient string) (image.Image, error) {
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">
 			<defs><marker id="fixed-arrow" markerWidth="10" markerHeight="8" refX="0" refY="4"
