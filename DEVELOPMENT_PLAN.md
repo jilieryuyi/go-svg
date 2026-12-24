@@ -28679,3 +28679,16 @@
 - **验收命令：** `go test -count=1 -run='^(TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips|TestTwoHostTransformedHrefMarkerClipsEachExactExteriorStrip|TestMarkerContextPaintUserSpacePatternPercentageOrigin)$' -v -parallel=1 -timeout=1m .`。
 - **进度：** 根因定位 100%；代码修复 100%；回归测试覆盖复用 100%；本地 Go 测试验证 0%；整体 75%。
 - **下一步：** 继续审查 Marker context paint 在退化宿主边界、嵌套 `<use>` 和非均匀变换下的坐标框架传递，尤其检查 paint bounds 与 sample transform 是否始终成对更新。
+
+
+## DEV-794 — 组合 BackgroundImage/BackgroundAlpha 的最终合成语义（2026-12-24）
+
+- **失败用例：** `TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip` 的 Mask 与 ClipPath 交集像素得到蓝色半透明层 `A=128`，但目标应为该层 source-over 到既有半透明红色 backdrop 后的 `A≈192`。
+- **根因：** `svgNodeFilterUsesBackgroundImageInput` 只要发现主依赖图读取 `BackgroundImage` 就触发 `replaceSurfacePixels`。该判定过宽：本例同时读取 `BackgroundAlpha`，通过 Alpha 输入裁切的是滤镜前景贡献，而不是把整个背景快照作为最终结果替换目标画布。替换操作丢弃了原有半透明 backdrop。
+- **修复：** 依赖图同时跟踪主路径中的 `BackgroundImage` 与 `BackgroundAlpha`。仅在读取 `BackgroundImage` 且不读取 `BackgroundAlpha` 时保留原有 replacement 路径；两种输入同时出现时使用正常 source-over 合成，使 Mask/ClipPath 交集保留原背景并叠加滤镜贡献。
+- **测试组织：** 复用 `background_test.go` 已有组合回归用例，不新增测试文件。
+- **提交：** `c5b803b86811ec37fed38cd04db765985e363f82`，直接提交 `main`。
+- **验证：** 远程编辑环境无法运行 Go 测试；待本地验收，不宣称通过。CI 忽略。
+- **验收命令：** `go test -count=1 -run='^(TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundCaptureUsesFinalFilterOutput)$' -v -parallel=1 -timeout=1m .`。
+- **进度：** 根因定位 100%；主依赖判定修复 100%；现有回归复用 100%；本地 Go 测试验证 0%；整体 75%。
+- **下一步：** 将“是否替换背景”从输入名称启发式继续细化为滤镜最终输出语义分析，审查 feBlend、feComposite、feMerge 等终端原语对 BackgroundImage 的保留/裁切行为。
