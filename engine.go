@@ -13847,12 +13847,11 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 		}
 	case "width", "height":
 		switch n.name {
-		case "rect", "image", "foreignObject":
+		case "rect", "image", "foreignObject", "svg":
+			// SVG 2 geometry properties apply to nested <svg> viewports too.
+			// Their percentage values are resolved against the containing
+			// viewport by nestedSVGViewportSizeInParent.
 			return true
-		case "svg":
-			// CSS width/height size only the outermost SVG element.
-			// Nested SVG viewports still accept the XML attributes.
-			return n.parent == nil
 		}
 	}
 	return false
@@ -14202,31 +14201,11 @@ func nestedSVGParentViewportSize(parent matrix, dst image.Rectangle) (float64, f
 
 func nestedSVGViewportProperty(n *svgNode, key string) string {
 	if n == nil { return "" }
-	// Nested SVG width/height are XML attributes, not CSS sizing properties.
-	// The outermost SVG viewport remains CSS-sizeable.
-	if n.name == "svg" && n.parent != nil && (key == "width" || key == "height") {
-		// Nested SVG width/height are XML geometry attributes rather than
-		// ordinary CSS sizing properties, but their CSS component values still
-		// undergo var() substitution at computed-value time.
-		value := strings.TrimSpace(n.attrs[key])
-		resolved, err := resolveCSSVariables(n, value)
-		if err != nil {
-			// Invalid-at-computed-value declarations use the initial auto
-			// fallback for nested viewport dimensions.
-			return ""
-		}
-		return strings.TrimSpace(resolved)
-	}
-	value, ok := styleProperty(n, key)
-	if !ok { return "" }
-	resolved, err := resolveCSSVariables(n, value)
-	if err != nil {
-		// An unresolved/cyclic var() invalidates the winning CSS value at
-		// computed-value time; nested viewport dimensions then use their
-		// initial auto fallback and x/y use their initial zero fallback.
-		return ""
-	}
-	return strings.TrimSpace(resolved)
+	// Nested viewport geometry uses the same CSS cascade and computed-value
+	// resolution as SVG geometry properties on other hosts. In particular,
+	// CSS width/height override presentation attributes and their percentages
+	// remain relative to the containing viewport when converted to used values.
+	return svgGeometryProperty(n, key)
 }
 
 func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSize, rootFontSize float64, xHeight ...float64) (float64, float64) {
