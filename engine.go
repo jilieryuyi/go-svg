@@ -7874,15 +7874,16 @@ func resolveCSSCascadeCandidates(candidates []cssCascadeCandidate, substitute fu
 		case "revert-layer":
 			// Build a fresh slice: rollback is a cascade-wide filter and must
 			// not mutate the candidate stream while it is being inspected.
-			// layerRank is the canonical bucket identity used by the cascade
-			// comparator (including the implicit unlayered author layer shared
-			// by stylesheet declarations and the style attribute).
+			// The layer name, rather than its precedence rank, identifies
+			// the rollback bucket. The implicit unlayered author layer has an
+			// empty name for both stylesheet and inline declarations; named
+			// layers remain distinct even when importance reverses their rank.
 			kept := make([]cssCascadeCandidate, 0, len(remaining))
 			for _, candidate := range remaining {
 				// Roll back only declarations with the same importance in
 				// the reverted layer. Keep the other importance tier eligible
 				// once the winning tier has been exhausted.
-				if candidate.important != winner.important || candidate.layerRank != winner.layerRank {
+				if candidate.important != winner.important || candidate.layer != winner.layer {
 					kept = append(kept, candidate)
 				}
 			}

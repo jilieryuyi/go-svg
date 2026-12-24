@@ -3441,3 +3441,12 @@
 - 其余 `revert-layer` 与 var fallback 分支不变；不新增测试文件。
 - 状态：代码与计划已提交；未在此环境运行 Go 测试，CI 忽略。
 - 验收：`go test -run '^TestNestedSVGClipRevertAndRevertLayerCascade$' -count=1 -timeout=60s -v .`；回归：`go test -run '^(TestNestedSVGClipRevertAndRevertLayerCascade|TestNestedSVGClipInlineRevertLayerAndImportantLayerOrder|TestNestedSVGClipRevertLayerSameLayerAndVarFallback)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-645 — revert-layer 按级联层身份回滚（2026-12-24）
+
+- 失败用例：`TestNestedSVGClipVarFallbackRevertLayerChain/inline_var_rollback_removes_unlayered_stylesheet_declarations`。inline 的 `var(..., revert-layer)` 应同时撤销 inline 与普通未分层 stylesheet 声明，并恢复较低优先级的命名 base layer。
+- 根因：通用 `resolveCSSCascadeCandidates` 使用 `layerRank`（优先级数值）作为回滚层身份。rank 是比较顺序，不是语义层身份；尤其重要性反转时 rank 会变换，使用层名称才能准确表达“回滚当前层”。
+- 修正：回滚过滤条件改为相同 importance 且 `candidate.layer == winner.layer`。inline 与未分层 stylesheet 都属于空名称的未分层 author layer，因此会一并移除；命名层及 presentation hint 保留。custom-property 专用回滚本来就按 layer 名称处理，无需修改。
+- 状态：实现和计划已提交；未在此环境运行 Go 测试，CI 忽略。
+- 验收：`go test -run '^TestNestedSVGClipVarFallbackRevertLayerChain$' -count=1 -timeout=60s -v .`；回归：`go test -run '^(TestNestedSVGClipVarFallbackRevertLayerChain|TestNestedSVGClipRevertAndRevertLayerCascade|TestSVGClipComputedRevertAndRevertLayer)$' -count=1 -timeout=60s -v .`。
