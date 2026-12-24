@@ -8673,3 +8673,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Static review: normal use instance placement and host userSpaceOnUse clip geometry share `svgUsePlacementWithViewportOrigin`; the latter also includes the host transform list. No additional speculative matrix edit.
 - Status: waiting for fresh targeted test output from synchronized main; 1672 failures not counted as fixed. CI ignored.
 
+## DEV-736 — ClipPath resource cycle semantics (2026-12-24)
+
+- Resource cycles now ignore only the repeated clipPath dependency edge, preserving valid child geometry. Self and mutual cycles no longer discard the whole clip resource.
+- Indirect `<use>` targets inside clipPath now invalidate only that clip resource; the host graphic is rendered unclipped instead of returning a document-level unsupported-element error.
+- Removed obsolete parse/preflight rejection. Reference-depth protection remains in the render-time resource validator.
+- Status: implementation committed; focused tests pending user execution. No test pass claimed. CI ignored.
+
