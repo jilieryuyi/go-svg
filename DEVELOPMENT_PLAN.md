@@ -1,3 +1,14 @@
+## DEV-816 — CSS cascade layer path construction budget
+
+- **状态**：生产代码修复已提交；本地定向 Go 测试待执行。
+- **失败用例**：`TestCSSLayerPathConstructionBudget`。
+- **根因**：`appendCSSLayerPathWithinBudget` 先构造完整路径，再仅按最终路径字节数扣预算。该计费低估了路径构造成本；对测试中的 parent=`3:one`、segment=`two`，预算少于规定成本时仍返回成功。
+- **修复**：在分配路径前计算完整构造成本：父路径长度 + segment 长度数字的位数 + 长度分隔开销 + 转义后的 segment 长度；预算不足时立即置零并拒绝，足额时才构造路径并扣除成本。对点号和反斜杠转义额外计费。
+- **测试组织**：沿用 `gradient_test.go` 的 cascade layer 测试，不新增文件。
+- **验证命令**：`go test -count=1 -run '^TestCSSLayerPathConstructionBudget$' -v -parallel=1 -timeout=1m .`
+- **状态说明**：GitHub 远端编辑不具备 Go 执行环境；尚未声称测试通过。CI 结果忽略。
+- **进度**：失败定位 100%；修复 100%；本地测试 0%；整体 75%。
+
 ## DEV-815 — CSS :lang() 必须按完整子标签边界匹配
 
 - **状态**：回归夹具修正已提交；定向 Go 测试待本地执行。
