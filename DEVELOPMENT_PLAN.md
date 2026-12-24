@@ -1,3 +1,14 @@
+## DEV-778 — CSS custom properties on `<use>` instance roots (2026-12-24)
+
+- **状态**：生产修复已提交；单层与嵌套 `<use>` 定向测试待本地验证。
+- **问题**：`TestCSSCustomPropertiesInUseShadowTree` 与 `TestCSSCustomPropertiesAcrossNestedUseInstances` 中，引用目标根节点上的 `var(--corner)` 无法读取 `<use>` 宿主继承的自定义属性，导致引用几何保持零圆角。
+- **根因**：`<use>` 实例根是引用目标的浅克隆；其 `parent` 仍指向原始 DOM，因此既不是 `targetRoot` 的后代，也无法通过原有 `svgNodeWithinAncestorBoundary(n, targetRoot)` 判断。解析器据此错误地把实例根排除在活动 shadow tree 外，禁用了 host fallback。实例根上复制过来的本地自定义属性定义也因同一边界判断被误拒绝。
+- **修复**：活动实例判断显式接受 `scope.instanceRoot`；实例根上的自定义属性定义也可通过边界校验。原始引用子树后代仍按 `targetRoot` 限定，hostBoundary 规则保持不变，避免扩大到无关原始 DOM 祖先或跨实例泄漏。
+- **提交**：`a76b1e78c21b99ef669e66399ffdb0e2f85ce61d`。
+- **测试组织**：复用 `svg2image_test.go` 现有 `TestCSSCustomPropertiesInUseShadowTree` 和 `TestCSSCustomPropertiesAcrossNestedUseInstances`，未新增测试文件。
+- **验证**：GitHub 远端编辑环境未运行 Go 测试；尚不能标记通过；CI 忽略。
+- **下一步**：运行 `go test -count=1 -run='^TestCSSCustomProperties(InUseShadowTree|AcrossNestedUseInstances)$' -v -parallel=1 -timeout=1m .`，再回归 CSS custom property inheritance、use shadow-tree isolation、geometry var() 与 paint var() 用例。
+
 ## DEV-777 — CSS Lab-family chromatic lightness endpoints (2026-12-24)
 
 - **状态**：生产修复已提交；定向测试待本地验证。
