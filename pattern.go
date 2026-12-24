@@ -1716,6 +1716,24 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		contentTransform = viewTransform
 	}
 	base := p.contentStyle
+	// Pattern percentages are resolved in the Pattern content coordinate
+	// system. A viewBox establishes that viewport explicitly; otherwise
+	// objectBoundingBox content units use the normalized 1x1 target box.
+	// The shared-tile path must establish the same viewport as contextualTile
+	// before rendering children, rather than inheriting the document viewport.
+	restoreContentViewport := func() {}
+	if rawViewBox := trimPatternXMLWhitespace(node.attrs["viewBox"]); rawViewBox != "" {
+		viewX, viewY, viewWidth, viewHeight, present, viewErr := parseViewBox(rawViewBox)
+		if viewErr != nil {
+			return nil, nil
+		}
+		if present && viewWidth > 0 && viewHeight > 0 {
+			restoreContentViewport = budget.pushViewport(viewWidth, viewHeight, viewX, viewY)
+		}
+	} else if contentUnits == "objectBoundingBox" {
+		restoreContentViewport = budget.pushViewport(1, 1, 0, 0)
+	}
+	defer restoreContentViewport()
 	useStack := make(map[string]bool)
 	for _, child := range node.children {
 		// A pattern is a paint server, not a visible element. Referenced paint
