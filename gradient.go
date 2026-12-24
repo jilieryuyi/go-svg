@@ -690,19 +690,29 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []c
 	case "currentcolor":
 		return currentColor, true
 	default:
-		// Wide-gamut gradient stops must use the same canonical sRGB mapping
-		// as ordinary paints. Independently rounding the float conversion can
-		// differ by one byte from parseColor, even before opacity/interpolation.
-		if strings.HasPrefix(strings.ToLower(value), "color(") {
-			fields := strings.Fields(strings.TrimSpace(value[len("color("):]))
-			if len(fields) > 0 && fields[0] != "srgb" && fields[0] != "srgb-linear" {
-				if parsed := parsePaintColor(value, color.NRGBA{R:uint8(math.Round(currentColor[0]*255)), G:uint8(math.Round(currentColor[1]*255)), B:uint8(math.Round(currentColor[2]*255)), A:uint8(math.Round(currentColor[3]*255))}); parsed != nil {
-					c := color.NRGBAModel.Convert(parsed).(color.NRGBA)
-					return [4]float64{float64(c.R)/255, float64(c.G)/255, float64(c.B)/255, float64(c.A)/255}, true
+		if rgba, ok := parseCSSColorFunctionFloat(value); ok {
+			// Keep fractional wide-gamut conversion for gradient interpolation.
+			// The ordinary paint path can differ from the precise conversion at
+			// a byte boundary due to its legacy conversion/rounding sequence. In
+			// that case, use its canonical byte only when the two paths actually
+			// quantize to different sRGB values; otherwise retain the sub-byte
+			// precision needed by CSS Color 4 gradient interpolation.
+			if strings.HasPrefix(strings.ToLower(value), "color(") {
+				fields := strings.Fields(strings.TrimSpace(value[len("color("):]))
+				if len(fields) > 0 && fields[0] != "srgb" && fields[0] != "srgb-linear" {
+					if parsed := parsePaintColor(value, color.NRGBA{R:uint8(math.Round(currentColor[0]*255)), G:uint8(math.Round(currentColor[1]*255)), B:uint8(math.Round(currentColor[2]*255)), A:uint8(math.Round(currentColor[3]*255))}); parsed != nil {
+						c := color.NRGBAModel.Convert(parsed).(color.NRGBA)
+						canonical := [3]uint8{c.R, c.G, c.B}
+						for i := 0; i < 3; i++ {
+							if uint8(math.Round(clampUnit(rgba[i])*255)) != canonical[i] {
+								rgba[i] = float64(canonical[i]) / 255
+							}
+						}
+					}
 				}
 			}
+			return rgba, true
 		}
-		if rgba, ok := parseCSSColorFunctionFloat(value); ok { return rgba, true }
 		if parsed := parsePaintColor(value, color.NRGBA{R:uint8(math.Round(currentColor[0]*255)), G:uint8(math.Round(currentColor[1]*255)), B:uint8(math.Round(currentColor[2]*255)), A:uint8(math.Round(currentColor[3]*255))}); parsed != nil {
 			c := color.NRGBAModel.Convert(parsed).(color.NRGBA)
 			return [4]float64{float64(c.R)/255, float64(c.G)/255, float64(c.B)/255, float64(c.A)/255}, true
