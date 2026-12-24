@@ -2916,3 +2916,10 @@
 - 覆盖目标：`TestMarkerContextFillPatternAllUnitCombinationsArePeriodic` 的四种 patternUnits/patternContentUnits 组合；同一逻辑也应用于 context-stroke。
 - 验证状态：本环境未运行 Go 测试；需要定向验证 fill/stroke 的四种组合及 Marker Pattern viewport 回归测试。
 - 计划状态：Marker context paint 坐标系修复已实现，待测试环境验收。
+
+
+## 2026-12-24 — Marker context-fill Pattern 默认单位测试几何修正
+
+- [x] 核对 `patternUnits` 与 `patternContentUnits` 的 SVG 初始值：分别为 `objectBoundingBox`、`userSpaceOnUse`；实现中的默认值处理正确。
+- [x] 修正默认单位测试夹具：原子矩形 `.1..9` 被当作 `userSpaceOnUse` 内容坐标，落在宿主图形（`x=1..20`）之外，导致 Pattern 合法地没有可见像素。将内容矩形扩展到文档用户坐标范围，使测试真正验证默认单位下的 Marker context-fill，而不是依赖错误的坐标假设。
+- [ ] 本地 Go 定向测试尚未执行；待运行 `go test -run '^(TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestMarkerContextPaintPatternUnitDefaultsIndependently)$' -count=1 -timeout=60s -v .`。
