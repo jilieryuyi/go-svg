@@ -39,6 +39,42 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Status:** Code and regression test committed to main; local Go execution pending. No pass is claimed. CI ignored.
 - **Progress:** root cause 100%; implementation 100%; regression authoring 100%; local validation 0%.
 
+## DEV-724 — CSS Form Feed whitespace in selector tokenization (2026-12-24)
+
+- **Gap:** CSS Syntax whitespace consists of SPACE, TAB, LF, CR, and FORM FEED. `cssTrimWhitespace` already recognized all five, but `cssWhitespaceFields` omitted FORM FEED.
+- **Impact:** Class-token matching, `[attr~=value]`, attribute-selector flags, and `:nth-child(... of ...)` clause splitting could treat form feed as part of a token instead of a separator.
+- **Fix:** `cssWhitespaceFields` now splits on `\f`. XML whitespace handling remains unchanged because FORM FEED is not an XML 1.0 whitespace character.
+- **Tests:** Extended `TestCSSNthOfClauseWhitespace` and `TestCSSAttributeSelectorFlagParsing`; added `TestCSSWhitespaceFieldsIncludeFormFeed` in existing `color_test.go`, including class-token and `~=` matching. No new test file.
+- **Commits:** implementation `56ccf2bda0f4ceb244aef5faf23c8842be76d384`; tests `75d9dd77f2ae7e05053202b68cd9a8bedcf965ce`.
+- **Status:** Source and regression tests committed to main. Go tests not executed in the GitHub connector environment; no pass claimed. CI ignored.
+- **Acceptance:** `go test -run '^(TestCSSNthOfClauseWhitespace|TestCSSWhitespaceFieldsIncludeFormFeed|TestCSSAttributeSelectorFlagParsing)
+
+- **Reported blocker:** The user-provided full-package build reports stale calls in background_test.go after BackgroundAlpha and filter raster compositing APIs gained explicit scope/behavior parameters.
+- **Root cause:** makeBackgroundAlphaRasterSurface now accepts a backgroundContext so its resampling respects enableBackground region clipping. Existing direct unit fixtures exercise the unrestricted/no-frame behavior and still used the former three-argument call. compositeSVGFilterRasterSurface now takes a final replaceBackdrop flag; one direct test call retained the former arity.
+- **Change:** Updated the affected direct test fixtures to pass nil for the optional background scope (preserving their prior unrestricted fixture semantics), and appended false for replaceBackdrop in the raster compositor fixture. Production behavior and signatures are unchanged.
+- **Test organization:** Kept all regressions in the existing background_test.go; no new test file.
+- **Counts:** Reconciled 8 stale BackgroundAlpha call sites and 1 stale compositor call site(s).
+- **Status:** Source/test edits committed to main; local Go execution unavailable in this workflow. No test pass claimed. CI ignored.
+- **Next:** User should rerun go test ./... -json -timeout=300s. Address any subsequent compile diagnostics first, then run the focused BackgroundAlpha/filter raster tests and proceed with SVG protocol gaps.
+
+## DEV-723 — Restore Background filter test API compatibility (2026-12-24)
+
+- **Reported blocker:** The user-provided full-package build reports stale calls in background_test.go after BackgroundAlpha and filter raster compositing APIs gained explicit scope/behavior parameters.
+- **Root cause:** makeBackgroundAlphaRasterSurface now accepts a backgroundContext so its resampling respects enableBackground region clipping. Existing direct unit fixtures exercise the unrestricted/no-frame behavior and still used the former three-argument call. compositeSVGFilterRasterSurface now takes a final replaceBackdrop flag; one direct test call retained the former arity.
+- **Change:** Updated the affected direct test fixtures to pass nil for the optional background scope (preserving their prior unrestricted fixture semantics), and appended false for replaceBackdrop in the raster compositor fixture. Production behavior and signatures are unchanged.
+- **Test organization:** Kept all regressions in the existing background_test.go; no new test file.
+- **Status:** Source/test edits committed to main. Local Go execution unavailable in this workflow; no test pass claimed. CI ignored.
+- **Next:** Rerun go test ./... -json -timeout=300s. Address any subsequent compile diagnostics first, then run focused BackgroundAlpha/filter raster tests and proceed with SVG protocol gaps.
+
+## Operating rules
+
+- Continue directly on main; do not create a development branch.
+- Keep tests for the same module in the existing test file where practical.
+- Add new protocol gaps to this addendum and the clause-level coverage ledger; do not infer conformance from authored-but-unexecuted tests.
+- Ignore GitHub Actions/CI outcomes as requested.
+ -count=1 -timeout=60s -v .`, followed by the CSS selector regression group.
+- **Progress:** Root cause 100%; implementation 100%; regression authoring 100%; local validation 0%.
+
 ## DEV-723 — Restore Background filter test API compatibility (2026-12-24)
 
 - **Reported blocker:** The user-provided full-package build reports stale calls in background_test.go after BackgroundAlpha and filter raster compositing APIs gained explicit scope/behavior parameters.
