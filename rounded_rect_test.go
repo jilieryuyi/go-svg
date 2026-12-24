@@ -339,7 +339,7 @@ func TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes(t *testing
 }
 
 func TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes(t *testing.T) {
-	points, err := roundedRectPath(0, 0, 10, 30, 3, 5, 0.01)
+	points, err := roundedRectPath(0, 0, 10, 30, 3, 5, 0.005)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
