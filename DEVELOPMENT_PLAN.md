@@ -29524,3 +29524,16 @@
 - **关联验收**：`go test -count=1 -run 'ConvolveMatrix.*(PreserveAlpha|Divisor|NonSquare)' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：远程 GitHub 编辑环境不能执行 Go 测试；以上命令待本地运行。忽略 CI。
 - **进度**：根因与公式核对 100%；测试修正 100%；定向及关联回归待执行；本项整体 80%。
+
+
+## DEV-FILTER-20261225-D — wrap 双轴非零 bounds 测试期望
+
+- **状态**：测试期望已修正；生产实现保持不变；定向回归待本地执行。
+- **失败用例**：`TestConvolveMatrixWrapsBothAxesWithNonZeroBounds`。
+- **根因**：第二行期望值与用例自身声明的卷积采样方向矛盾。2×2 kernel 仅右下角系数为 1，target=(1,1)，按当前核矩阵 180° 卷积索引与采样偏移，实际采样位置为目标像素的左上邻点；X/Y 两轴分别按非零 bounds 环绕。第一行期望 `[60,40,50]` 已符合该规则，第二行原期望 `[20,30,10]` 却对应向右取样，正确应为 `[30,10,20]`。
+- **修复**：仅将第二行期望从 `[20,30,10]` 改为 `[30,10,20]`。未修改生产代码；当前 wrap 索引使用 bounds.Min 与 extent 归一化，负坐标取模已处理。
+- **提交**：`39470ba3a56c8a15b3df746a3f69385e10f75726`。
+- **定向验收**：`go test -count=1 -run '^TestConvolveMatrixWrapsBothAxesWithNonZeroBounds$' -v -parallel=1 -timeout=1m .`。
+- **关联验收**：`go test -count=1 -run 'ConvolveMatrix.*(Wrap|EdgeModes|NonZeroBounds)' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：本轮通过远程 GitHub 接口检查源码并提交，无法执行本地 Go 测试；待本地验收，忽略 CI。
+- **进度**：根因核对 100%；测试期望修正 100%；定向及关联回归待执行；本项整体 80%。
