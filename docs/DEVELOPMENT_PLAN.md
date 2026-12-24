@@ -5930,3 +5930,15 @@ CI is fully ignored and is not a validation gate.
 - **Focused validation**: go test -run '^(TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
 - **Required evidence**: report the local git HEAD alongside the test output so failures can be tied to the code revision.
 - **Validation**: pending; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
+
+## DEV-799 — verify BackgroundAlpha filter-region and post-filter Mask composition after DEV-795/796
+
+- **Priority**: P1 — Filter Effects backdrop publication with independent filter region and post-filter Mask.
+- **Status**: failure chronology and current source path checked; post-fix local validation pending.
+- **Evidence**: TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently reported A=128 instead of A=192 at 2026-12-24 22:32:23 +08:00.
+- **Revision chronology**: the run started at 14:32:23Z, before the BackgroundAlpha-only fix at 14:58:43Z and combined-background fix at 15:03:06Z.
+- **Current semantics**: only a primary graph consuming BackgroundImage without BackgroundAlpha may replace the backdrop. BackgroundAlpha-only and mixed-input graphs source-over composite. Filter region and post-filter Mask remain independent.
+- **Production changes**: none for this pre-fix report.
+- **Focused validation batch**: go test -run '^(TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
+- **Required evidence**: provide local git rev-parse HEAD with the output to establish the tested revision.
+- **Validation**: pending local rerun; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
