@@ -153,3 +153,13 @@
 - Renamed the local helper to `renderWithT` and all its call sites to make the helper contract explicit; static check confirms no duplicated `t` argument remains.
 - Commit: `dcb5db098587fb23bac88a8aeae42318c3f2a360`.
 - No local Go tests run; user should sync and run the targeted test. No PASS claimed. CI ignored.
+
+
+## 2026-12-25 — DEV-836 inline revert-layer cascade boundary
+
+- Fixed custom-property rollback so inline `revert-layer !important` removes the inline style step without also discarding unlayered stylesheet important declarations.
+- Added a dedicated stylesheet candidate selector for geometry-property inline rollback; it excludes inline declarations while preserving both unlayered and named stylesheet layers. Existing stylesheet-layer rollback helper remains unchanged.
+- Commit: `49c92b855c8d876c3504d0ecc5c8c9266e2f1cd0`.
+- Plan entry: DEV-836 recorded in `DEVELOPMENT_PLAN.md`.
+- Cyclic custom-property geometry case remains open for focused diagnosis; no speculative production change made.
+- No local Go tests run; do not treat as passing. CI ignored.
