@@ -3969,3 +3969,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] Focused: `go test -run '^TestMarkerPaintIsClippedAndMaskedWithHostElement$' -count=1 -timeout=60s -v .`
 - [ ] Regression: `go test -run '^(TestMarkerPaintIsClippedAndMaskedWithHostElement|TestMarkerOverflowVisibleVersusHidden|TestMarkerOverflowVisibleBypassesViewportClipping|TestMarkerOverflowUsesCSSCascadeAndWideKeywords)$' -count=1 -timeout=60s -v .`
 - Runtime tests not run in this environment. CI ignored.
+
+
+## DEV-612 — Marker Pattern phase stability
+
+- Marker child rendering now consistently uses the already-computed content CTM (`viewWorld`) instead of routing hidden/scroll overflow through a synthetic nested SVG that reapplied viewport/viewBox mapping.
+- Final Marker compositing remains responsible for clipping hidden/scroll overflow; visible overflow remains unclipped. Host effects retain their separate host-user-space path.
+- Commits: `ce0bcb413a28b62db2dba14880d91ef7fb500c43`, `ee7f6ff70afec003f3e14337cb19758c6d3ee2ca`.
+- [ ] Focused: `go test -run '^TestMarkerPatternPhaseStableAcrossNonPeriodTranslation$' -count=1 -timeout=60s -v .`
+- [ ] Regression: `go test -run '^(TestMarkerPatternPhaseStableAcrossNonPeriodTranslation|TestMarkerOverflowVisibleVersusHidden|TestMarkerOverflowVisibleBypassesViewportClipping|TestMarkerPaintIsClippedAndMaskedWithHostElement)$' -count=1 -timeout=60s -v .`
+- Runtime tests not run in this environment. CI ignored.
