@@ -5527,3 +5527,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Execute the focused three-test command, adjacent Marker cascade regressions, and full Go suite locally; connector-side test execution is unavailable. CI ignored.
 - **Commit:** `a12198dab11819640f5b09a03cd9719a1f4bf3c8` on `main`.
 - **Status:** source/test correction committed; runtime verification pending.
+
+
+## DEV-614 — Marker computed-value validation after var() substitution
+
+- [x] Preserve specified-value deferral for complete `var()` expressions.
+- [x] Validate the substituted result against the Marker reference grammar before interpreting CSS-wide keywords.
+- [x] Treat invalid computed Marker values as `unset`, inheriting the parent's computed Marker reference.
+- [ ] Run the focused CSS-wide/custom-property test and adjacent Marker custom-property regressions locally.
+- **Commit:** `0b91a5c948f8dabb6064eeefc005b7d35287658` on `main`.
+- **Status:** production fix committed; runtime verification pending. CI ignored.
