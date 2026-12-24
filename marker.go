@@ -895,6 +895,16 @@ func markerOverflowCascadeValue(marker *svgNode) string {
 	// selector-list specificity, cross-style layer ordering, and the same
 	// normal/important layer ranking as the rest of the renderer.
 	candidates := cssCascadeCandidates(marker, "overflow")
+	// Invalid declarations are discarded before cascade ranking. Otherwise a
+	// later or more-specific invalid value (including the SVG-incompatible
+	// "clip" keyword) can mask a lower-priority valid declaration.
+	validCandidates := candidates[:0]
+	for _, candidate := range candidates {
+		if validMarkerOverflowValue(candidate.value) {
+			validCandidates = append(validCandidates, candidate)
+		}
+	}
+	candidates = validCandidates
 
 	// SVG presentation attributes are hints below every author declaration.
 	// An invalid presentation value computes from the property's initial value
