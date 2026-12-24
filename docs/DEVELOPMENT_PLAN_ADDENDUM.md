@@ -481,3 +481,15 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Next implementation step:** Reproduce the two focused tests on the synchronized `main` checkout; fix the first demonstrated root cause in `engine.go`, retain the regression in `use_test.go`, then run the adjacent use/clipPath group. If the diagnostics show a stale checkout, synchronize to the current `main` HEAD before editing.
 - **Status:** Source audit complete; root cause for the current `zero-css` report not yet isolated; no new production change and no test pass claimed. Local execution is not available in this GitHub editing workflow. CI ignored.
 - **Progress:** source-contract audit 100%; runtime reproduction 0%; root-cause isolation 0%; implementation 0%; focused Go validation 0%.
+
+
+## DEV-749 — Restrict CSS viewport sizing to the outermost SVG (2026-12-24)
+
+- **Normative basis:** SVG 2 §7.8 specifies that CSS width/height size rect, image, foreignObject, and the outermost svg element. Nested svg, use, and symbol retain XML width/height attributes but do not accept same-named CSS sizing properties.
+- **Root cause:** `svgGeometryCSSPropertyApplies` treated every `svg` element as accepting CSS width/height. This widened CSS applicability beyond the SVG 2 sizing-property rule and allowed nested viewport dimensions to be changed by stylesheets.
+- **Implementation:** added `svgElementHasSVGViewportAncestor`, considering ancestor `svg` and `symbol` viewport elements; CSS width/height now apply to an `svg` only when it has no SVG viewport ancestor. XML geometry attribute resolution remains unchanged.
+- **Regression coverage:** added `TestNestedSVGViewportIgnoresCSSWidthAndHeight` to the existing `use_test.go` module group. It compares a nested viewport with stylesheet width/height declarations against the same XML-only viewport and checks the right viewport edge.
+- **Commits:** implementation `e1a2667feb808e37acf2eb89cb6906010a910ad4`; regression `715f08fbdf5791e2a5a25dccfee6032221985675`.
+- **Validation:** Go tests not executed in the GitHub editing workflow; no pass claimed. CI ignored. Focused command for local verification: `go test -run '^TestNestedSVGViewportIgnoresCSSWidthAndHeight$' -count=1 -timeout=60s -v .`, followed by the nested viewport and use geometry test group.
+- **Status:** implementation and regression test committed; local runtime validation pending.
+- **Progress:** normative audit 100%; implementation 100%; regression authored 100%; focused Go validation 0%; broader compatibility validation 0%.
