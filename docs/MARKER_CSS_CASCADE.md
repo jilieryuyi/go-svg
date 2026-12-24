@@ -462,3 +462,8 @@ A complete `var()` is valid at specified-value time even when its substituted to
 ## Increment L1832 — Marker refX/refY viewBox fixture sample
 
 The reported black `A=0x80` at `(22,10)` is the host path stroke, outside the Marker content rectangle. The fixture maps a 100×50 viewBox into a 10×10 Marker viewport with non-uniform scale; the center reference point maps to `(5,5)`, placing the red content at host bounds `(25,5)`–`(35,15)` around endpoint `(30,10)`. Updated the sample to `(27,10)` inside the Marker rectangle. No renderer transform change was justified by this failure. Runtime verification pending.
+
+
+## Increment L1833 — Marker reference-point mapping
+
+Marker `refX`/`refY` values are expressed in Marker viewBox user coordinates when a viewBox is present. To align that point with the host vertex, map it through the viewBox transform, including the non-zero viewBox origin and `preserveAspectRatio` meet/slice alignment offset, before applying the translation. The viewport clip must use the same mapped point as the content transform. Implemented shared `markerReferencePointInViewport` and routed both transforms through it. Runtime verification pending.
