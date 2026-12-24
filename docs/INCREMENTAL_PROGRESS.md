@@ -8203,3 +8203,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **本轮未修改生产代码或测试断言。** 当前环境未执行 Go 测试；CI 忽略。
 - **状态：**待对照测试与样本覆盖证据；不宣称通过。
 - **验收命令：**`go test -run '^(TestMarkerContextFillPatternShearTranslationOrderIsObservable|TestMarkerContextStrokePatternShearTranslationOrderIsObservable|TestMarkerContextStrokePatternTransformListOrderIsObservable|TestMarkerContextFillPatternTransformListOrderIsObservable)$' -count=1 -timeout=60s -v .`
+
+## DEV-601 — Marker context-stroke 非交换变换顺序采样点修正（2026-12-24）
+
+- 用户反馈 `TestMarkerContextStrokePatternUsesNonCommutingTransformOrder`：`translate(.5 0) scale(2 1)` 情况下，marker-only 区域样本 `(0,0)` 透明，预期不透明红色。
+- 检查 fixture 后发现它用 `orient="auto"` 的非对称三角形 marker，并以 `(0,0)` 单像素作为矩阵顺序判定点。三角形经过 marker 定位/自动旋转后，该像素靠近几何边缘，不能稳定保证是 marker 内部采样点；这会把几何覆盖问题混入 Pattern transform 顺序断言。
+- 将 marker 几何改为以参考点为中心的 `4×4` 对称矩形（`refX=0 refY=0`，仍保留 `orient=auto`、`fill=context-stroke`、host stroke Pattern 和两种非交换 transform list）。矩形确保 `(0,0)` 的像素中心处于 marker 几何内部；Pattern 的 tile 红带/透明间隙仍能区分两种变换顺序。
+- **本轮仅修正测试 fixture，不改生产代码，不放宽颜色断言。**
+- 当前环境未执行 Go 测试；CI 忽略。需要用户本地确认几何覆盖修正后，(0,0) 的红/透明预期是否成立。
+- **状态：**测试夹具修正已提交，待本地验证；若仍失败，再沿 `contextualSVGPaint.colorAt` → `sampleWithContext` 检查 host CTM 和设备采样坐标。
+- **验收命令：**`go test -run '^(TestMarkerContextStrokePatternUsesNonCommutingTransformOrder|TestMarkerContextStrokePatternShearTranslationOrderIsObservable|TestMarkerContextFillPatternShearTranslationOrderIsObservable)$' -count=1 -timeout=60s -v .`
