@@ -5922,8 +5922,25 @@ func TestPathCommaSeparatorAfterTrailingDecimalPoint(t *testing.T) {
 			}
 		})
 	}
-	for _, data := range []string{"M.,1", "M1.,", "M1..,2"} {
+	for _, data := range []string{"M.,1", "M1.,", "M1..,2", "M1.2.3 4", "M1..2 3", "M1e2.3 4"} {
 		t.Run("reject "+data, func(t *testing.T) {
+			if _, err := parsePath(data); err == nil {
+				t.Fatalf("parsePath(%q) unexpectedly succeeded", data)
+			}
+		})
+	}
+}
+
+func TestPathNumbersMayTouchOnlyAtSignBoundaries(t *testing.T) {
+	for _, data := range []string{"M10-20", "M10+20", "M1e2-3"} {
+		t.Run("valid "+data, func(t *testing.T) {
+			if _, err := parsePath(data); err != nil {
+				t.Fatalf("parsePath(%q): %v", data, err)
+			}
+		})
+	}
+	for _, data := range []string{"M1.2.3 4", "M1..2 3", "M1e2.3 4"} {
+		t.Run("invalid "+data, func(t *testing.T) {
 			if _, err := parsePath(data); err == nil {
 				t.Fatalf("parsePath(%q) unexpectedly succeeded", data)
 			}
