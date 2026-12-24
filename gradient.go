@@ -1530,15 +1530,14 @@ func appendCSSURLEscape(raw string, index *int, dst *strings.Builder) bool {
 				i++
 			}
 		}
-		r := rune(code)
-		// Invalid Unicode scalar values are not usable fragment characters.
-		// Replacing them with U+FFFD would alias an authored ID that literally
-		// contains the replacement character, turning malformed CSS into a
-		// successful local resource reference.
-		if r == 0 || r > utf8.MaxRune || r >= 0xD800 && r <= 0xDFFF {
+		// Validate the parsed code point before converting it to rune.
+		// Go's UTF-8 encoder replaces surrogate and out-of-range values with
+		// U+FFFD; accepting that replacement here could alias a real fragment
+		// identifier instead of rejecting the malformed CSS escape.
+		if code == 0 || code > utf8.MaxRune || code >= 0xD800 && code <= 0xDFFF {
 			return false
 		}
-		dst.WriteRune(r)
+		dst.WriteRune(rune(code))
 		*index = i
 		return true
 	}
