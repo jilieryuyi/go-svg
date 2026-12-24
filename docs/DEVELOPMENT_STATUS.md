@@ -4599,3 +4599,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: remote editing cannot execute Go tests. CI ignored; no test pass claimed.
 - **Focused command**: `go test -run '^TestWrongTypeMaskReferenceReturnsUnsupportedElement$' -count=1 -timeout=60s -v .`.
 - **Related regression group**: `go test -run 'TestWrongType.*Reference|Test.*Mask.*Reference' -count=1 -timeout=300s -v .`.
+
+
+### DEV-781 — <use> objectBoundingBox clip transform double-application (2026-12-24)
+
+- **Failures**: `TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform` and both fractional small/large intersection subtests of `TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform` returned transparent pixels inside the expected clip intersections.
+- **Root cause**: objectBoundingBox bounds for a `<use>` host included its host transform, while the clip matrix separately applied that transform before mapping the normalized objectBoundingBox. This double-applied translation/scale and displaced the clip.
+- **Fix**: `engine.go` now requests `skipUseHostTransform: true` when measuring objectBoundingBox clip bounds. The host transform remains in the clip matrix; use x/y placement remains represented in instance bounds.
+- **Tests**: existing tests in `use_test.go` are unchanged; no new test file or weakened assertions.
+- **Commit**: `e489ef069539a3f8770af6ca1b05e6a160683a90`.
+- **Validation**: Go tests not executable in the remote editing environment. CI ignored; no test pass claimed.
+- **Focused commands**: `go test -run '^TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform$' -count=1 -timeout=60s -v .`; `go test -run '^TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform$' -count=1 -timeout=60s -v .`.
+- **Related regression group**: `go test -run 'TestUseObjectBoundingBox.*Clip|TestUse.*ClipPathsIntersect' -count=1 -timeout=300s -v .`.
