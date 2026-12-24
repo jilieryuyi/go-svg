@@ -308,3 +308,10 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Change:** Preserve the numeric component exactly after removing the recognized unit suffix; `strconv.ParseFloat` now rejects intervening whitespace instead of silently accepting it.
 - **Regression:** Extended the existing invalid-angle table in `marker_test.go` with spaced `deg`, `rad`, `turn`, and `grad` values. No new test file.
 - **Validation:** Source and regression commits are on `main`. Tests were not executed in this environment; no pass or coverage increase is claimed. CI ignored.
+
+## DEV-731 — Correct remaining non-zero-bounds bilinear test coordinates (2026-12-24)
+
+- **Audit finding:** A repository-wide scan of every direct `bilinearImageColor` test call found two additional callers still supplying local coordinates despite non-zero/negative source bounds. `TestBilinearImageColorInterpolatesFourPixelNeighborhood` used (0.5,0.5) for bounds (-3,11)-(-1,13), and `TestBilinearImageColorPreservesRGBA64PrecisionAndNonZeroBounds` used (0,0) for bounds (-7,11)-(-5,13).
+- **Correction:** Changed the four-pixel midpoint to absolute coordinate (-2.5,11.5), and the RGBA64 pixel-center sample to (-7,11). Updated the diagnostic to say absolute origin. No production code change; no new test file.
+- **Commit:** 1c73643ce870ea035172f0c097ecff0c010041cb.
+- **Validation:** Static call-site audit only; Go tests have not been executed here. Do not infer that the reported 1683 failures are resolved. Rerun the focused bilinear test group on synchronized main, then the full suite. CI ignored.
