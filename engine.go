@@ -10897,20 +10897,29 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 		// same element transform must then map both the clipped geometry and
 		// its mask region together into Marker content coordinates.
 		if maskRegion.valid { childBounds = intersectFloatBounds(childBounds, maskRegion) }
-		var transformedChildBounds floatBounds
-		if addErr := transformedChildBounds.addBoundsChecked(childBounds, childTransform); addErr != nil {
-			return floatBounds{}, addErr
-		}
-		filterBounds, filterSupported, filterErr := markerObjectBoundingBoxFilterBounds(child, childBounds, ids)
-		if filterErr != nil { return floatBounds{}, filterErr }
-		if !filterSupported {
-			filterBounds, filterSupported, filterErr = markerUserSpaceFilterBounds(child, childBounds, ids, contentWidth, contentHeight, viewX, viewY)
+		// Resolve the filter output region in the element's local user space
+		// before applying the element transform. A Filter region replaces the
+		// source geometry extent (it may both expand and contract it), and the
+		// same affine mapping must be applied to either result.
+		filterRaw = strings.TrimSpace(nodeProperty(child, "filter"))
+		filterBounds := childBounds
+		if filterRaw != "" && !strings.EqualFold(filterRaw, "none") &&
+			!strings.EqualFold(filterRaw, "initial") && !strings.EqualFold(filterRaw, "unset") {
+			var filterSupported bool
+			var filterErr error
+			filterBounds, filterSupported, filterErr = markerObjectBoundingBoxFilterBounds(child, childBounds, ids)
 			if filterErr != nil { return floatBounds{}, filterErr }
+			if !filterSupported {
+				filterBounds, filterSupported, filterErr = markerUserSpaceFilterBounds(child, childBounds, ids, contentWidth, contentHeight, viewX, viewY)
+				if filterErr != nil { return floatBounds{}, filterErr }
+			}
+			if !filterSupported {
+				return floatBounds{}, fmt.Errorf("%w: unsupported Marker filter coordinate system", ErrUnsupportedTransform)
+			}
 		}
-		if !filterSupported { return floatBounds{}, fmt.Errorf("%w: unsupported Marker filter coordinate system", ErrUnsupportedTransform) }
-		if filterBounds != childBounds {
-			transformedChildBounds = floatBounds{}
-			if addErr := transformedChildBounds.addBoundsChecked(filterBounds, childTransform); addErr != nil { return floatBounds{}, addErr }
+		var transformedChildBounds floatBounds
+		if addErr := transformedChildBounds.addBoundsChecked(filterBounds, childTransform); addErr != nil {
+			return floatBounds{}, addErr
 		}
 		if addErr := bounds.addBoundsChecked(transformedChildBounds, identity()); addErr != nil {
 			return floatBounds{}, addErr
