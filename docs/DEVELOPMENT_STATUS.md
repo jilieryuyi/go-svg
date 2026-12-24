@@ -4511,3 +4511,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: Go tests not executed in remote editing environment; CI ignored; no pass claimed.
 - **Next**: rerun DEV-770 and DEV-772. If both have no nontransparent pixels, investigate Marker viewport/content painting and child path style first. If content is present but no blue-dominant pixels, inspect context paint resolution and stroke sampling. Once a common cause is proven, fix both fill and stroke paths together and rerun DEV-771 override-observability tests.
 - **Focused command**: `go test -run '^TestUserSpacePatternMarkerContextStrokeKeepsTransformedHostFrame$' -count=1 -timeout=60s -v .`.
+
+### DEV-773 — Marker context-stroke derived Pattern transform observability (2026-12-24)
+
+- **User evidence**: `TestUserSpacePatternMarkerContextStrokeTransformOverrideIsObservableUnderHostTransform` reports byte-identical output between a derived `userSpaceOnUse` Pattern with `patternTransform="translate(1 0)"` and one inheriting the base transform `translate(.5 0)`.
+- **Relationship to DEV-772**: DEV-772 reports no opaque blue pixels in the same Marker context-stroke path. Together, these failures make an absent/empty or identically clipped paint result at least as plausible as an isolated href transform inheritance defect. The supplied output does not include DEV-772's newly added footprint diagnostics, so the distinction remains unresolved.
+- **Source audit**: the derived Pattern template resolver overlays explicit attributes after copying href template attributes. Marker context-stroke capture, computed-style propagation, `resolveStrokeSVGPaint`, and `affineStrokePaintPolygon` all contain explicit context-stroke handling. No proven dropped-transform assignment was found.
+- **Diagnostic improvement**: expanded the existing byte-equality failure to report opaque pixel counts and exact opaque-blue counts for override and inherited renders. Kept the test in `pattern_test.go`.
+- **Production code**: unchanged; do not patch Pattern transform composition until the render footprint establishes that a visible stroke paint is being sampled.
+- **Commit**: 3cda9b4c37c728ecdf6846f413763b550ae29f2a.
+- **Validation**: no Go test executed in the remote editing environment; CI ignored; no pass claimed.
+- **Next**: rerun DEV-772 and DEV-773, then compare their pixel diagnostics with DEV-770/771. Zero opaque pixels across fill and stroke indicates a shared Marker content/viewport/compositing problem; nonzero pixels with no blue indicates paint-server resolution/sampling; nonzero blue pixels with identical buffers indicates transform propagation or fixture observability.
+- **Focused command**: `go test -run '^TestUserSpacePatternMarkerContextStrokeTransformOverrideIsObservableUnderHostTransform$' -count=1 -timeout=60s -v .`.
