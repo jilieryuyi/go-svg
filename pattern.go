@@ -1619,7 +1619,13 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// otherwise permit a shared pre-rasterized tile. Such content must be
 	// rasterized against the active Background frame/generation so a later
 	// sibling contribution cannot leave the Pattern's initial tile stale.
-	contextual := (!hasViewBox && contentUnits != units) || dynamicViewportCoordinates ||
+	// objectBoundingBox tile dimensions are expressed in normalized target
+	// coordinates. Their device-pixel footprint therefore depends on each
+	// referencing geometry's independent width and height; a shared fixed-
+	// resolution tile can undersample one axis and produce invalid sample
+	// indices for non-square targets. Rasterize these tiles per target.
+	contextual := units == "objectBoundingBox" ||
+		(!hasViewBox && contentUnits != units) || dynamicViewportCoordinates ||
 		containerHasDescendantBackgroundFilter(node, ids) || patternContainsContextPaint(node)
 	x, xOK := parsePatternCoordinateInViewport(node.attrs["x"], units, budget.viewportWidth)
 	y, yOK := parsePatternCoordinateInViewport(node.attrs["y"], units, budget.viewportHeight)
