@@ -123,3 +123,12 @@
 - Added first-differing-pixel RGBA diagnostics to the existing wide-gamut gradient mapping test. Did not quantize gradient interpolation or change color mapping without the actual pixel delta; current implementation intentionally preserves fractional channels when their byte mapping agrees with ordinary paint.
 - Commits: `3bd3226370569dcf8f4e7122ca30b5384ec6dfd5`, `33a3e1ab1cb1046b273649d0302fa20b90a38925`, `3b5807d592775093d82c94ee27b7f4516d940b45`.
 - No local Go tests run; no PASS claimed. CI ignored.
+
+
+## 2026-12-25 — DEV-832 custom-property test isolation and gradient stop mapping
+
+- Reworked the escaped-custom-property test helpers to avoid holding any `*testing.T` reference: rendering returns an error, pixel comparison returns an error, and only the active subtest calls `Fatal`. This makes the reported parent-FailNow condition structurally impossible in the current helper implementation.
+- Added a direct custom-property substitution assertion for an invalid important winner, and improved rendered pixel mismatch diagnostics with actual/expected RGBA values. This separates custom-property substitution from geometry used-value resolution.
+- Canonicalized non-sRGB `color()` gradient stop channels through the ordinary paint mapping at the gradient-stop raster boundary, before stop opacity and interpolation. Kept the general float color conversion helper unchanged to preserve its fractional precision contract.
+- Commits: `51a9266895c67f19bb6340e95caf682e62e5ec5c`, `9287095e384f02e58d22a130c07f99dae87b6140`, `737b38165c3cec1c149ab3bdc2daa3ac465e6bbc`.
+- User's repeated parent-FailNow output is inconsistent with current main's helper code; local revision synchronization is now a required verification step. No local Go tests run; no PASS claimed. CI ignored.
