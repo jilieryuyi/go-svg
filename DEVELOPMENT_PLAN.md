@@ -1,3 +1,13 @@
+## DEV-880 — 修正 Pattern 测试的像素表示与坐标前提
+
+- **触发**：Pattern href 派生 opacity、CSS transform:inherit、objectBoundingBox transform 三项测试失败。
+- **Opacity 测试**：`Render` 返回 `*image.RGBA`，通道采用预乘 alpha。红色 opacity=0.25 的正确像素约为 `RGBA(64,0,0,64)`，不是 `RGBA(255,0,0,64)`。修正测试断言为检查红色预乘通道与 alpha 一致，并独立检查期望 alpha；不改生产透明度计算。
+- **transform:inherit 测试**：将声明父级从非绘制的 `defs` 改为 `defs` 内的 `g`，使测试从明确可变换的 SVG 图形容器继承 CSS transform，避免把非图形容器上的 transform 应用行为混入此用例。
+- **objectBoundingBox 测试**：显式设置 `patternContentUnits="objectBoundingBox"`。测试中的子矩形宽度 `0.25` 和期望像素覆盖实际以归一化对象框坐标为前提；原测试省略该属性时，按默认 `userSpaceOnUse` 解释，像素中心不落在 0.25 用户单位宽的条纹内。保持测试真正验证 patternTransform 的对象框到用户空间平移。
+- **提交**：`pattern_test.go` — `0873c52a636381494d4b015780a378df7ea33133`。
+- **验证**：未运行 Go 测试；以上为基于 `image.RGBA` 预乘语义和 SVG Pattern 默认坐标单位的测试夹具校正，需在最新 main 上运行三项定向用例确认。若 transform:inherit 仍失败，再继续修生产代码。
+- **进度**：三个失败的测试前提复核与夹具校正 100%；定向运行待完成；DEV-880 整体 70%。
+
 ## DEV-879 — 复核重复失败报告与 Pattern 坐标链
 
 - **最新复核**：当前远程 main 已包含 DEV-877/878 的相关变更。 `reference_test.go` 中 quoted URL 测试已把属性值内双引号替换为 XML 实体 `&quot;`；`svg2image_test.go` 中已不存在 `negative_rx_is_ignored` 子用例；`engine.go` 中也不存在 `negative rectangle corner radius` 硬错误文本。 用户本轮仍报告这两项旧行为，故该测试输出不是由当前 main 的这些文件构建出来的，或来自另一个工作目录/分支/缓存测试产物。
