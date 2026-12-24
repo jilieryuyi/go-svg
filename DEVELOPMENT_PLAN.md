@@ -30,6 +30,16 @@
 
 ## 开发记录
 
+### 2026-12-24：修正嵌套窄 primitive 的 BackgroundImage 快照测试图
+
+- 失败用例：`TestNestedFeImageNarrowBackgroundImageRegionDoesNotClipOuterSnapshot`。原测试将仅声明 `x=1,width=1` 的 `feComposite` 直接作为内层 Filter 最终输出，却要求其区域外与完整 SourceGraphic 一致。
+- 根因：Filter primitive subregion 裁剪该 primitive 的输出；区域外透明是预期行为。因而嵌套 feImage 在区域外变透明，与未滤镜对照不一致，并不能说明 caller 的 BackgroundImage snapshot 被裁窄。
+- 修改：保留窄 `feComposite` 对 `BackgroundImage` 的读取，命名其结果为 `narrow-background`；使用全区域 `feMerge` 合并完整 `SourceGraphic` 与窄结果。区域外因此保留原始内容，区域内仍可观察背景图输入效果，比较才准确针对 snapshot 范围。
+- 生产代码：不改背景帧快照实现；不改变 SVG primitive subregion 的规范裁剪语义。
+- 测试组织：只更新 `background_test.go` 现有测试及本开发记录，不新增文件。
+- 状态：已提交夹具调整和记录；当前环境未运行 Go 测试，需本地定向验收。CI 忽略。
+
+
 ### 2026-12-24：修正嵌套窄 primitive 的 BackgroundAlpha 快照测试图
 
 - 失败用例：`TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot`。窄 primitive 只声明 `x=1,width=1`，测试却要求其最终嵌套 feImage 在该子区域外与未滤镜 SourceGraphic 完全相同。
