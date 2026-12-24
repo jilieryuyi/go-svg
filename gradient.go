@@ -498,9 +498,20 @@ func resolveCSSCustomPropertiesWithFallbackStack(n *svgNode, inherited []cssCust
 		// custom properties from the element that merely references it.
 		inActiveInstance := len(inherited) == 0 || inherited[0].targetRoot == nil ||
 			n == inherited[0].instanceRoot ||
-			svgNodeWithinAncestorBoundary(n, inherited[0].targetRoot)
+			svgNodeWithinAncestorBoundary(n, inherited[0].targetRoot) ||
+			// Filter feImage references use a deep-cloned subtree. Its
+			// descendants are parented to the cloned instanceRoot, not to the
+			// original targetRoot, so recognize that cloned ancestry as part
+			// of the active instance as well.
+			(inherited[0].instanceRoot != nil && svgNodeWithinAncestorBoundary(n, inherited[0].instanceRoot))
 		if len(inherited) > 0 && inActiveInstance {
 			localBoundary = inherited[0].targetRoot
+			if inherited[0].instanceRoot != nil &&
+				svgNodeWithinAncestorBoundary(n, inherited[0].instanceRoot) {
+				// Declarations copied into the isolated clone are local to this
+				// instance and must win before the consuming host's fallback.
+				localBoundary = inherited[0].instanceRoot
+			}
 		}
 		for current:=n; current!=nil; current=current.parent {
 			if v,ok,definition:=cssCustomPropertyValueWithNode(current,name); ok &&
