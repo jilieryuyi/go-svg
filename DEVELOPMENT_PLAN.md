@@ -29564,3 +29564,17 @@
 - **关联验收**：`go test -count=1 -run 'UsePercentagePosition|NestedSVGViewport' -v -parallel=1 -timeout=3m .`。
 - **全量验收**：`go test ./... -json -timeout=300s`，用于重新分类之前报告的 1606 项失败；本环境无法从 GitHub 远程编辑接口执行 Go 测试。
 - **进度**：Pattern 夹具已修复；两个 use 测试坐标核算与夹具修正 100%；定向、关联及全量回归待本地执行；本项整体 80%。
+
+
+## DEV-FILTER-20261225-F — Embedded SVG intrinsic aspect ratio raster test
+
+- **状态**：测试断言已修正并提交；定向与关联 Go 回归待本地执行。
+- **失败用例**：`TestDecodeFilterImageDataURIKeepsIntrinsicSVGAspectRatio`；实际 raster bounds 为 16×11，旧断言固定要求 1024×683。
+- **根因**：`decodeEmbeddedSVGDocument` 根据调用方目标尺寸控制工作分辨率。该用例通过 `decodeFilterImageDataURIForRegion(..., 8, 4)` 请求 8×4 区域，当前实现按目标尺寸 2 倍超采样，长边为 16；viewBox 的 3:2 intrinsic ratio 决定短边取整为 11。1024×683 是旧式固定工作分辨率，不属于 SVG intrinsic sizing 的协议保证。intrinsic ratio 应由 raster 宽高比表达，不应绑定某个内部像素分辨率。
+- **修正**：保留生产代码的目标尺寸自适应分辨率策略；测试改为断言 raster 非空且宽高比与 3:2 的偏差不超过 0.02，不再要求 1024×683 固定像素尺寸。
+- **生产代码**：未修改。该问题属于测试将内部工作分辨率误当作协议输出。
+- **提交**：`5801185e653bcc8d29d3751af8f5b26c06354e80`。
+- **定向验收**：`go test -count=1 -run '^TestDecodeFilterImageDataURIKeepsIntrinsicSVGAspectRatio$' -v -parallel=1 -timeout=1m .`。
+- **关联验收**：`go test -count=1 -run 'DecodeFilterImageDataURI|EmbeddedSVG.*(Intrinsic|AspectRatio)|Intrinsic.*SVG' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：远程 GitHub 编辑接口无法执行 Go 测试；不宣称本地通过。按项目约定忽略 CI。
+- **进度**：实现行为与测试契约核对 100%；测试断言修正 100%；定向及关联回归待本地执行；本项整体 80%。
