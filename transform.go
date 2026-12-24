@@ -130,6 +130,28 @@ func transformNumbers(src string) ([]float64, error) {
 	return out, nil
 }
 
+
+// sinCosDegrees preserves exact affine coefficients for quarter-turn rotations.
+// Trigonometric evaluation of 90/180/270 degrees otherwise leaves tiny residuals
+// that contaminate analytically exact transformed bounds.
+func sinCosDegrees(degrees float64) (cosine, sine float64) {
+	normalized := math.Mod(degrees, 360)
+	if math.Mod(normalized, 90) == 0 {
+		switch int(normalized / 90) {
+		case 0:
+			return 1, 0
+		case 1:
+			return 0, 1
+		case 2:
+			return -1, 0
+		case 3, -1:
+			return 0, -1
+		}
+	}
+	radians := normalized * math.Pi / 180
+	return math.Cos(radians), math.Sin(radians)
+}
+
 func makeTransform(name string,v []float64)(matrix,error){
  need:=func(n int)error{if len(v)!=n{return fmt.Errorf("transform %s expects %d arguments, got %d",name,n,len(v))};return nil}
  switch name{
@@ -140,7 +162,7 @@ func makeTransform(name string,v []float64)(matrix,error){
  case "scale":
   if len(v)!=1&&len(v)!=2{return matrix{},fmt.Errorf("scale expects one or two arguments")};y:=v[0];if len(v)==2{y=v[1]};return matrix{a:v[0],d:y},nil
  case "rotate":
-  if len(v)!=1&&len(v)!=3{return matrix{},fmt.Errorf("rotate expects one or three arguments")};a:=math.Mod(v[0],360)*math.Pi/180;c,s:=math.Cos(a),math.Sin(a);r:=matrix{a:c,b:s,c:-s,d:c};if len(v)==3{return matrix{a:1,d:1,e:v[1],f:v[2]}.mul(r).mul(matrix{a:1,d:1,e:-v[1],f:-v[2]}),nil};return r,nil
+  if len(v)!=1&&len(v)!=3{return matrix{},fmt.Errorf("rotate expects one or three arguments")};c,s:=sinCosDegrees(v[0]);r:=matrix{a:c,b:s,c:-s,d:c};if len(v)==3{return matrix{a:1,d:1,e:v[1],f:v[2]}.mul(r).mul(matrix{a:1,d:1,e:-v[1],f:-v[2]}),nil};return r,nil
  case "skewX":
   if err:=need(1);err!=nil{return matrix{},err};return matrix{a:1,c:math.Tan(math.Mod(v[0],180)*math.Pi/180),d:1},nil
  case "skewY":
