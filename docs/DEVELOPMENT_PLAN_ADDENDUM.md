@@ -10,7 +10,7 @@ This file records incremental plan entries that are appended without rewriting t
 - **Contract audit:** `bilinearImageColor` explicitly accepts absolute source-image coordinates and converts them to bounds-relative coordinates internally. The production draw path also supplies absolute coordinates through `svgImageSampleCoordinates`; `TestBilinearImageColorUsesAbsoluteBoundsCoordinates` independently asserts this contract.
 - **Correction:** Updated the existing grouped tests in `image_element_test.go` to pass `originX+x` / `originY+y` for integer pixel centers and to offset interpolation probes by the generated origin. Corrected adjacent non-zero-bounds and premultiplied-alpha test calls to use absolute coordinates as well. No production sampler change is warranted; changing it to accept local coordinates would contradict its established callers and absolute-coordinate regression.
 - **Scope:** Test-contract correction only; no new test file and no production behavior change.
-- **Status:** source correction prepared for commit; local focused/fuzz and full-suite execution pending. The reported 1683 failures are not assumed to be resolved by this test correction; rerun the focused fuzz seeds and inspect the next independent failure cluster.
+- **Status:** test and plan updates committed; local focused/fuzz and full-suite execution pending. The reported 1683 failures are not assumed to be resolved by this test correction; rerun the focused fuzz seeds and inspect the next independent failure cluster.
 - **Next commands:** `go test -run '^FuzzBilinearImageColorNonZeroBounds
 | Priority | Workstream | Status | Progress | Next focus |
 |---|---|---|---:|---|
