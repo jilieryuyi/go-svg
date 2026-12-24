@@ -1780,11 +1780,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if raw,ok:=clone.attrs["style"];ok {
 		decls:=cssDeclarations(raw)
 		delete(decls,"filter");delete(decls,"opacity")
-		if n.name=="svg" { decls["clip"]="none"; decls["overflow"]="visible" }
+		if n.name=="svg" { decls["clip"]="auto"; decls["overflow"]="visible" }
 		var kept []string;for k,v:=range decls{kept=append(kept,k+":"+v)}
 		clone.attrs["style"]=strings.Join(kept,";")
 	} else if n.name=="svg" {
-		clone.attrs["style"]="clip:none;overflow:visible"
+		clone.attrs["style"]="clip:auto;overflow:visible"
 	}
 	sourceParentTransform := m
 	if len(sourceParentTransforms) > 0 { sourceParentTransform = sourceParentTransforms[0] }

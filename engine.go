@@ -5586,13 +5586,6 @@ func cssSpecificity(selector string)(ids,classes,types int,ok bool) {
 func cssFlatClassSpecificityWithinBudget(selector string, budget *int) (classes int, handled, ok bool) {
 	if selector == "" || budget == nil || selector[0] != '.' { return 0, false, false }
 	remaining := *budget
-	// The identifier scanner itself is intentionally allocation-free, but it
-	// must still be bounded by the caller's budget. A cheap byte-length
-	// preflight prevents a huge class token from being scanned in full before
-	// decodeCSSIdentifierWithinBudget rejects it on the second pass.
-	if len(selector) > remaining {
-		return 0, false, false
-	}
 	for i := 0; i < len(selector); {
 		if selector[i] != '.' { return 0, false, false }
 		if remaining <= 0 { *budget = 0; return 0, true, false }

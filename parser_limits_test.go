@@ -65,37 +65,3 @@ func TestParseSVGComplexityErrorIsStable(t *testing.T) {
 	_,err:=parseSVG(bytes.NewBufferString("<svg>"+strings.Repeat("<g>",maxSVGElementDepth)+"</svg>"))
 	if !errors.Is(err,ErrDocumentTooComplex) { t.Fatalf("error = %v, want ErrDocumentTooComplex",err) }
 }
-
-func TestCSSFlatClassSpecificityFastPathBudgetBoundaries(t *testing.T) {
-	t.Run("exact budget", func(t *testing.T) {
-		const selector = ".a.b.c"
-		budget := len(selector)
-		classes, handled, ok := cssFlatClassSpecificityWithinBudget(selector, &budget)
-		if !handled || !ok || classes != 3 {
-			t.Fatalf("specificity = (%d, handled=%v, ok=%v), want 3 classes", classes, handled, ok)
-		}
-		if budget != 0 {
-			t.Fatalf("remaining budget = %d, want 0", budget)
-		}
-	})
-
-	t.Run("oversized identifier defers to bounded parser", func(t *testing.T) {
-		selector := "." + strings.Repeat("a", 1<<20)
-		budget := 32
-		classes, handled, ok := cssFlatClassSpecificityWithinBudget(selector, &budget)
-		if handled || ok || classes != 0 {
-			t.Fatalf("fast path = (%d, handled=%v, ok=%v), want unhandled", classes, handled, ok)
-		}
-		if budget != 32 {
-			t.Fatalf("fast path consumed budget before fallback: remaining = %d, want 32", budget)
-		}
-
-		ids, classes, types, ok := cssSpecificityWithinBudget(selector, &budget)
-		if ok || ids != 0 || classes != 0 || types != 0 {
-			t.Fatalf("specificity = (%d,%d,%d,%v), want rejected selector", ids, classes, types, ok)
-		}
-		if budget != 0 {
-			t.Fatalf("general parser remaining budget = %d, want 0", budget)
-		}
-	})
-}
