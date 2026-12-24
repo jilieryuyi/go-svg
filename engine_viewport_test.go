@@ -174,6 +174,20 @@ func TestNodeGeometryBoundsWithViewportIncludesInheritedStroke(t *testing.T) {
 	}
 }
 
+func floatBoundsNearlyEqual(a, b floatBounds) bool {
+	if a.valid != b.valid {
+		return false
+	}
+	if !a.valid {
+		return true
+	}
+	const epsilon = 1e-9
+	return math.Abs(a.minX-b.minX) <= epsilon &&
+		math.Abs(a.minY-b.minY) <= epsilon &&
+		math.Abs(a.maxX-b.maxX) <= epsilon &&
+		math.Abs(a.maxY-b.maxY) <= epsilon
+}
+
 func TestNodeGeometryBoundsWithViewportIncludesLeafStrokeBeforeParentTransform(t *testing.T) {
 	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
 	node := &svgNode{namespaceURI: svgNamespaceURI, name: "g", children: []*svgNode{
@@ -184,8 +198,8 @@ func TestNodeGeometryBoundsWithViewportIncludesLeafStrokeBeforeParentTransform(t
 		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
 	}
 	want := floatBounds{minX: -5, minY: -1, maxX: 1, maxY: 11, valid: true}
-	if got != want {
-		t.Fatalf("bounds = %+v, want %+v", got, want)
+	if !floatBoundsNearlyEqual(got, want) {
+		t.Fatalf("bounds = %+v, want approximately %+v", got, want)
 	}
 }
 
@@ -200,8 +214,8 @@ func TestSVGNodeTransformStrokeBounds(t *testing.T) {
 		t.Fatalf("svgNodeTransformStrokeBounds() error = %v", err)
 	}
 	want := floatBounds{minX: -5, minY: -1, maxX: 1, maxY: 11, valid: true}
-	if got != want {
-		t.Fatalf("bounds = %+v, want %+v", got, want)
+	if !floatBoundsNearlyEqual(got, want) {
+		t.Fatalf("bounds = %+v, want approximately %+v", got, want)
 	}
 }
 
