@@ -2857,3 +2857,13 @@
 - 提交：`a81255a4`（移除错误裁剪）、`d9a9b7aa`（清理未使用变量），均在 main。
 - 状态：代码已提交；当前环境未执行 Go 测试，嵌套 use 与 Marker 溢出可见/裁剪边界待验收。
 - 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsIncludesNestedUseInstance|TestMarkerResourcePaintBoundsValidateViewportEvenForVisibleOverflow)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：拒绝信息不完整的 Marker mask 区域描述
+
+- 失败用例：`TestMarkerContentGeometryBoundsRejectsDirectMaskRegion`。空的 detached `mask` 节点没有 `maskUnits`、区域坐标或尺寸，之前被按默认 objectBoundingBox 区域静默接受。
+- 修改：`markerObjectBoundingBoxMaskBounds` 仅在 mask 区域有明确描述时进入当前受支持的边界估算路径；若 coordinate system 与 x/y/width/height 全部缺省，则返回 unsupported，让上层 fail-closed。显式 objectBoundingBox 区域属性与显式 `userSpaceOnUse` 路径保持不变。
+- 测试组织：沿用 `marker_test.go`，未新增测试文件。
+- 提交：`766f2708cd8118e8e0925ce2da2ddad1f527cde6`（main）。
+- 状态：代码已提交；当前环境未运行 Go 测试，直接 mask、mask-in-use、显式 objectBoundingBox 与 userSpaceOnUse 回归待验收。
+- 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsRejectsDirectMaskRegion|TestMarkerContentGeometryBoundsRejectsMaskInsideUseTarget|TestMarkerContentGeometryBoundsClipsObjectBoundingBoxMaskRegion|TestMarkerContentGeometryBoundsSupportsDefaultUserSpaceMaskRegion|TestMarkerContentGeometryBoundsClipsUserSpaceMaskRegionAfterTransform)$' -count=1 -timeout=60s -v .`。
