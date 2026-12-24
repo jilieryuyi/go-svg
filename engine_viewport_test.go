@@ -16369,12 +16369,13 @@ func TestNestedSVGViewportOverflowWithUseReferencedSVG(t *testing.T) {
 		outerOverflow  string
 		useWidth       string
 		sampleX        int
+		insideX        int
 		wantPaint      bool
 	}{
-		{name: "referenced-svg-hidden", targetOverflow: "hidden", useWidth: "10", sampleX: 22, wantPaint: false},
-		{name: "referenced-svg-visible", targetOverflow: "visible", useWidth: "10", sampleX: 22, wantPaint: true},
-		{name: "use-width-overrides-target-viewport", targetOverflow: "hidden", useWidth: "20", sampleX: 25, wantPaint: true},
-		{name: "ancestor-hidden-clips-referenced-svg", targetOverflow: "visible", outerOverflow: "hidden", useWidth: "10", sampleX: 22, wantPaint: false},
+		{name: "referenced-svg-hidden", targetOverflow: "hidden", useWidth: "10", sampleX: 22, insideX: 12, wantPaint: false},
+		{name: "referenced-svg-visible", targetOverflow: "visible", useWidth: "10", sampleX: 22, insideX: 12, wantPaint: true},
+		{name: "use-width-overrides-target-viewport", targetOverflow: "hidden", useWidth: "20", sampleX: 25, insideX: 17, wantPaint: true},
+		{name: "ancestor-hidden-clips-referenced-svg", targetOverflow: "visible", outerOverflow: "hidden", useWidth: "10", sampleX: 22, insideX: 12, wantPaint: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			outerOpen, outerClose := "", ""
@@ -16404,8 +16405,8 @@ func TestNestedSVGViewportOverflowWithUseReferencedSVG(t *testing.T) {
 			} else if got != (color.RGBA{}) {
 				t.Errorf("sample pixel (%d,10) = %#v, want transparent", tc.sampleX, got)
 			}
-			if inside := img.RGBAAt(12, 10); inside != (color.RGBA{B: 255, A: 255}) {
-				t.Errorf("inside referenced instance pixel = %#v, want opaque blue", inside)
+			if inside := img.RGBAAt(tc.insideX, 10); inside != (color.RGBA{B: 255, A: 255}) {
+				t.Errorf("inside referenced instance pixel (%d,10) = %#v, want opaque blue", tc.insideX, inside)
 			}
 		})
 	}
