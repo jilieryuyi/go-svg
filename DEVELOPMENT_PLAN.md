@@ -1,3 +1,15 @@
+## DEV-838 — Clamp copied auto rectangle radii independently by axis
+
+- **状态**：生产代码和定向测试已提交；本地 Go 验证待执行。
+- **问题**：矩形只有一个圆角半径显式为 `auto` 时，先复制另一轴半径，再按各自矩形边长进行 clamp；旧实现随后又把 auto 轴替换为另一轴已 clamp 的值，使两个轴错误地共享较小半径。
+- **示例**：宽 20、高 10、`rx="auto"`、`ry="8"` 应得到 `(8,5)`；反向的宽 10、高 20、`rx="8"`、`ry="auto"` 应得到 `(5,8)`。
+- **修复**：保留 auto 半径在 clamp 前复制的规则；删除 clamp 后二次复制，使 rx 只受宽度约束、ry 只受高度约束。
+- **测试组织**：在 `svg2image_test.go` 既有 `TestRectangleCornerRadiusAutoInvalidAndDegenerateCases` 表驱动测试中增加双向非对称用例，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestRectangleCornerRadiusAutoInvalidAndDegenerateCases$' -v -parallel=1 -timeout=1m .`。
+- **回归验证**：`go test -count=1 -run '^(TestRectangleCornerRadiusAutoInvalidAndDegenerateCases|TestRectangleCornerRadiusComputedCSSValues|TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：通过 GitHub 文件接口提交；该接口不能执行 Go 测试。等待本地定向验证结果，不检查 CI。
+- **进度**：根因定位 100%；生产代码修改 100%；回归用例补充 100%；本地验证 0%；整体 75%。
+
 ## DEV-833 — Correct CSS variable rectangle-radius test fixtures
 
 - **状态**：测试夹具修正已提交；本地定向验证待执行。
