@@ -29409,3 +29409,16 @@
 - **验证说明**：GitHub 远程编辑接口不能执行 Go 测试；当前未声称测试通过。按项目要求忽略 CI。
 - **进度**：根因定位 100%；夹具修正 100%；定向与关联回归待执行；本项整体 80%。
 
+## DEV-CLIP-20261225-A — ObjectBoundingBox ClipPath percentage viewport
+
+- **状态**：实现已提交；定向验收待执行。
+- **失败用例**：`TestContextualPatternFilterMaskAndClipPathCompose`，输出同时出现目标交集内缺失像素与 ClipPath 右边界外泄漏。
+- **根因分析**：该用例的 ClipPath 使用 `clipPathUnits="objectBoundingBox"`，但 ClipPath 子几何的百分比长度在 raster 阶段仍读取文档/宿主 viewport。与此同时 `clipBase` 已经把单位方框映射到目标 objectBoundingBox，导致百分比尺寸被宿主 viewport 再次放大，裁剪边界不正确。
+- **修正**：在 ClipPath 几何变换与栅格化期间，对 `objectBoundingBox` 单位临时设置 1×1 viewport 和零原点；userSpaceOnUse 继续使用宿主 viewport。使用 defer 恢复原 viewport，确保后续资源和兄弟节点不受影响。
+- **测试组织**：未新增测试文件；复用现有 Pattern/ClipPath 测试。
+- **提交**：`8a98d8189983f7fa1f5be67de7e20777f87ff21c`。
+- **定向验收**：`go test -count=1 -run '^TestContextualPatternFilterMaskAndClipPathCompose$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'Pattern(FilterMaskAndClipPathCompose|MaskAndObjectBoundingBoxClipCompose)|ClipPath.*(ObjectBoundingBox|Percentage)' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：当前无法从 GitHub 远程编辑接口执行 Go 测试，测试结果待本地回传；按项目约定不以 CI 结果作为验收依据。
+- **进度**：根因分析 100%；代码修正 100%；定向及关联回归待执行；本项整体 80%。
+
