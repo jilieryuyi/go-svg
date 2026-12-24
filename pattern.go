@@ -1973,12 +1973,12 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			knownPatternFrame = 1
 		}
 		if knownDescendantDepth, known := patternDependencyDepth[id]; known &&
-			dependencyDepth+knownPatternFrame+knownDescendantDepth > maxSVGReferenceDepth {
+			dependencyDepth+knownPatternFrame+knownDescendantDepth >= maxSVGReferenceDepth {
 			markDepthLimited(id)
 			return nil
 		}
 		if countPatternFrame {
-			if !canEnterPatternDependencyDepth(dependencyDepth) {
+			if dependencyDepth+1 >= maxSVGReferenceDepth {
 				markDepthLimited(id)
 				return nil
 			}
@@ -2057,12 +2057,12 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 								// height; include it so prior build order cannot hide a
 								// deeper reference path from this caller.
 								neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
-								if neededDepth > maxSVGReferenceDepth {
+								if neededDepth >= maxSVGReferenceDepth {
 									markDepthLimited(id)
 								} else {
 									recordDependencyDepth(neededDepth)
 								}
-							} else if !canEnterPatternDependencyDepth(dependencyDepth) {
+							} else if dependencyDepth+1 >= maxSVGReferenceDepth {
 								// The referenced Pattern would add one more
 								// document-reference frame, even though that
 								// frame cannot be entered.
