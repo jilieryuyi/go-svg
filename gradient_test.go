@@ -2671,7 +2671,7 @@ func TestGradientHrefTemplateRespectsFinalShadowingID(t *testing.T) {
 func TestNestedSVGGradientScopeHonorsFinalShadowingID(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
 		<defs>
-			<linearGradient id="independent"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
+			<linearGradient id="independent"><stop offset="0" stop-color="lime"/><stop offset="1" stop-color="lime"/></linearGradient>
 		</defs>
 		<svg x="0" y="0" width="8" height="8" viewBox="0 0 8 8">
 			<defs>
