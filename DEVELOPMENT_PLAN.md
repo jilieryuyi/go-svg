@@ -30168,3 +30168,13 @@
 - **Change**: keep the normal raster path at `0.25 / matrixMaxScale`; when `pathLength` is present, build a separate tighter measurement-only rounded path and pass that to `svgStrokeStyleWithPathLength`. Fill and stroke painting continue to use the ordinary raster path.
 - **Scope**: rounded rectangles only; no changes to percentage resolution or `non-scaling-stroke` coordinate conversion.
 - **Verification**: source-level patch committed; targeted Go tests must be run locally. CI ignored.
+
+
+## DEV-872 — Separate ellipse raster and pathLength measurement geometry
+
+- Keep circle/ellipse raster tessellation at the ordinary 0.25 device-space tolerance regardless of `pathLength`.
+- When a valid `pathLength` is present, generate a separate 0.01-tolerance ellipse polyline solely for dash calibration; continue painting fill and stroke with the ordinary raster polyline.
+- This applies the same measurement/render separation used for rounded rectangles and prevents pathLength from changing edge antialiasing.
+- SVG 2 basis: pathLength calibrates distance-along-path operations and does not alter the geometry or percentage-distance reference. See SVG 2 pathLength and stroke-dashing sections.
+- Engine commit: `140bb00b5eaa9d56b6714950df8eb241b97023db`.
+- Verification: source-level review only; targeted Go tests remain pending locally. CI ignored.
