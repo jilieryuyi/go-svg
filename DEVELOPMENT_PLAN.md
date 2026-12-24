@@ -30,6 +30,14 @@
 
 ## 开发记录
 
+### DEV-653 — 修正 meet 留白区域的像素断言（2026-12-24）
+
+- 失败用例：`TestNestedSVGViewportMeetAndSliceAlignment` 在 `(25,5)` 处期望红色，实际透明。
+- 根因：测试 SVG 的 meet viewport 为 40×20，viewBox 为 10×10，采用 `xMidYMid meet` 时统一缩放为 2，水平剩余 20 像素并在两侧各留白 10 像素。红色矩形仅覆盖 viewBox 的左上 5×5，映射后的设备坐标范围为 x=10..20、y=0..10；像素 `(25,5)` 位于矩形之外，透明结果正确。
+- 修正：将 meet 的正向采样点保留为 `(15,5)`，并把 `(25,5)` 加入透明留白断言；slice 蓝色采样与其余边界断言保持不变。
+- 生产代码未修改；继续在 `engine_viewport_test.go` 中维护同模块用例，不新增文件。
+- 状态：测试修正和开发记录已提交 main；当前环境未执行 Go 测试，不标记通过。CI 按项目约定忽略。
+
 ### DEV-652 — 修正非零 viewBox preserveAspectRatio 测试期望（2026-12-24）
 
 - 失败用例：`TestNestedSVGViewportMatrixNonZeroViewBoxPreserveAspectRatio` 的 meet、slice、none、max-aligned 子用例均报告矩阵平移量与期望不同。
