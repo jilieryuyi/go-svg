@@ -10970,7 +10970,7 @@ func TestMarkerCustomPropertyUseHostFallbackScopes(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Render() error = %v", err)
 			}
-			got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+			got := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
 			switch tt.want {
 			case "red":
 				if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
