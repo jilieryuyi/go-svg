@@ -5918,3 +5918,15 @@ CI is fully ignored and is not a validation gate.
 - **Conclusion**: this failure report is from the pre-fix tree and must not be used to revert or further modify the post-fix compositor. The static post-fix path tracks BackgroundAlpha and sets replaceBackdrop false for alpha-only filters; the outer child publication path also source-over composites alpha-only results.
 - **Validation required**: rerun TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection and TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop on a local checkout containing fc5ac9280ba454e94b70d14864546174680d42d6.
 - **No pass claimed**: remote GitHub editing cannot execute Go tests. CI ignored.
+
+## DEV-798 — verify BackgroundAlpha region and post-filter ClipPath publication after DEV-795/796
+
+- **Priority**: P1 — Filter Effects backdrop publication with independent filter region and post-filter clip.
+- **Status**: chronology checked; production fix already present; post-fix local verification pending.
+- **User evidence**: TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently reported A=128 at the region/clip intersection instead of A=192.
+- **Revision chronology**: the run started at 14:32:21Z. DEV-795's BackgroundAlpha-only correction was committed at 14:58:43Z, and DEV-796's combined-input correction at 15:03:06Z. The supplied run therefore used a pre-fix revision.
+- **Current implementation**: both the outer child publication classifier and applySVGFilter final compositor use BackgroundImage && !BackgroundAlpha for replacement. A graph using BackgroundAlpha only follows source-over, while the filter region and post-filter clip remain independently applied.
+- **Production changes**: none for this stale report; avoid duplicating or undoing DEV-795/796.
+- **Focused validation**: go test -run '^(TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
+- **Required evidence**: report the local git HEAD alongside the test output so failures can be tied to the code revision.
+- **Validation**: pending; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
