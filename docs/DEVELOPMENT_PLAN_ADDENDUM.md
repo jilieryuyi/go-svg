@@ -1,0 +1,39 @@
+# Development plan addendum
+
+This file records incremental plan entries that are appended without rewriting the large historical `DEVELOPMENT_PLAN.md`. The active branch remains `main`. CI results are ignored; a test is marked passed only after local execution.
+
+## Current priority snapshot
+
+| Priority | Workstream | Status | Progress | Next focus |
+|---|---|---|---:|---|
+| P0 | CSS selector parsing, nesting bounds, specificity | In progress | 75% | Continue selector-list, pseudo-class and namespace boundary audit |
+| P0 | SVG path parsing, command semantics and complexity budgets | In progress | 88% | Validate numeric grammar and aggregate point budgets; verify marker tangent edge cases |
+| P0 | CSS selector lists, pseudo-classes and namespaces | In progress | 60% | Continue functional selector-list and namespace resolution |
+| P0 | CSS declaration parsing and cascade | In progress | 69% | Verify normal/important, shorthand/longhand and rollback boundaries |
+| P1 | SVG document structure, namespaces and references | In progress | 62% | Continue use/nested viewport/reference boundary coverage |
+| P1 | SVG geometry, transforms, clipping and markers | In progress | 62% | Verify matrix, viewport clip, marker and stroke bounds |
+| P1 | SVG painting, opacity, filters and compositing | In progress | 56% | Continue filter graph, backdrop inputs and temporary-surface limits |
+| P1 | SVG gradients, patterns, colors and paint servers | In progress | 68% | Continue coordinate systems, interpolation and contextual cache isolation |
+| P2 | SVG text, fonts and foreignObject | In progress | 47% | Continue layout, font metrics, bidi/whitespace and XHTML integration |
+| P2 | SVG animation, interaction and extensions | Not started | 0% | Define static-renderer scope and explicit unsupported behavior |
+| P2 | Protocol coverage matrix and final acceptance | Not started | 0% | Reconcile clause ledger and establish evidence-based acceptance |
+
+Progress values are workstream estimates, not percentages of the SVG specification.
+
+## DEV-721 — Overflow-safe path marker tangents (2026-12-24)
+
+- **Goal:** Keep marker-start/mid/end tangent vectors finite when path endpoints are finite but their direct float64 difference overflows.
+- **Root cause:** Line, horizontal/vertical, curve-control, closepath and zero-radius-arc tangent calculations directly subtracted endpoint coordinates. Finite endpoints such as `-1e308` and `+1e308` can produce an infinite difference.
+- **Change:** Added `pathDirection`. It preserves direct differences when representable and falls back to a coordinate-normalized direction only when subtraction overflows. Applied it to L/H/V, C/S/Q/T, closepath and zero-radius A tangent calculations. Path geometry coordinates are unchanged.
+- **Regression:** Added `TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates` to the existing `path_parser_test.go`; it covers L/H/V/C/S/Q/T and zero-radius A. No new test file.
+- **Commits:** `464a47e09e9e90049948892b2ac334feae01f8ea` (implementation), `649cc4900e407f342b043a12df281d0ada690bc1` (test), `cbd59b1f1e1ead93117ce02f039cef61d8990cca` (cleanup).
+- **Status:** Code and regression test committed to `main`; local Go execution pending. No pass is claimed. CI ignored.
+- **Progress:** root cause 100%; implementation 100%; regression authoring 100%; local validation 0%.
+- **Acceptance:** `go test -run '^TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates$' -count=1 -timeout=60s -v .`, followed by Path parser and Marker module regressions.
+
+## Operating rules
+
+- Continue directly on `main`; do not create a development branch.
+- Keep tests for the same module in the existing test file where practical.
+- Add new protocol gaps to this addendum and the clause-level coverage ledger; do not infer conformance from authored-but-unexecuted tests.
+- Ignore GitHub Actions/CI outcomes as requested.
