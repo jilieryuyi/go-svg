@@ -29342,3 +29342,16 @@
 - **关联回归**：`go test -count=1 -run 'CompositeFilterSurfaces|PorterDuff' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：本轮未执行 Go 测试；不宣称通过。按要求忽略 CI。
 - **进度**：根因定位 100%；代码修复 100%；测试验证待执行；本项整体 80%。
+
+## DEV-MARKER-20261225-A — Compute inherited refX/refY on the declaring element
+
+- **状态**：生产修复及计划记录已提交；定向测试待执行。
+- **失败用例**：`TestComputedMarkerReferenceCoordinateHonorsCSSWideKeywords`。子 Marker 的 `refX="inherit"` 得到 40，期望父 Marker 的 `refX="2em"` 按父级 computed font-size 10px 计算为 20。
+- **根因**：`computedMarkerReferenceCoordinate` 先调用 `styleProperty`。该通用属性查询会提前把 `inherit` 替换为父级指定值 `2em`，随后却仍使用子元素的 20px font-size 计算，错误得到 40；继承边界和相对长度计算边界因此混淆。
+- **修复**：直接从 `markerCascadeCandidates` 解析 winning specified declaration，并在自定义属性替换后处理 CSS-wide keywords。遇到 `inherit` 时递归到父 Marker，以父级 computed font-size 计算其长度；`initial/unset` 使用该属性初始回退值。保留百分比、viewBox 原点和 edge/center 位置语义。
+- **生产代码**：`marker.go` 的 `computedMarkerReferenceCoordinate`。
+- **生产提交**：`934b55d9ac25ad158fef5f5dc0e6264d4f4fa101`。
+- **定向验收**：`go test -count=1 -run '^TestComputedMarkerReferenceCoordinateHonorsCSSWideKeywords$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'ComputedMarkerReferenceCoordinate|Marker.*Reference|Marker.*CSSWide' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：本轮未执行 Go 测试；不宣称通过。按要求忽略 CI。
+- **进度**：根因定位 100%；代码修复 100%；定向与关联回归待执行；本项整体 80%。
