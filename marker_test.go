@@ -13018,12 +13018,12 @@ func TestMarkerContentGeometryBoundsUsesDefaultObjectBoundingBoxFilterRegion(t *
 	if bounds != want { t.Fatalf("default objectBoundingBox filter region bounds = %#v, want %#v", bounds, want) }
 }
 
-func TestMarkerContentGeometryBoundsRejectsUserSpaceFilterRegion(t *testing.T) {
+func TestMarkerContentGeometryBoundsRejectsUnsupportedFilterUnits(t *testing.T) {
 	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
 	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{"width":"10", "height":"10", "filter":"url(#f)"}}}
-	filter := &svgNode{name:"filter", attrs:map[string]string{"filterUnits":"userSpaceOnUse"}}
+	filter := &svgNode{name:"filter", attrs:map[string]string{"filterUnits":"unsupportedUnits"}}
 	_, err := markerContentGeometryBounds(marker, map[string]*svgNode{"f":filter}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
-	if !errors.Is(err, ErrUnsupportedTransform) { t.Fatalf("expected unsupported userSpaceOnUse filter error, got %v", err) }
+	if !errors.Is(err, ErrUnsupportedTransform) { t.Fatalf("expected unsupported Filter coordinate system error, got %v", err) }
 }
 
 
