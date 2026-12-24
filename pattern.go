@@ -1568,6 +1568,16 @@ func patternComputedTransformValue(node *svgNode, depth int, fallbacks []cssCust
 		return "none", true, true, hadVariable
 	}
 	value = strings.TrimSpace(resolved)
+	// CSS declaration parsing retains unknown property values so the cascade
+	// can be evaluated generically. Transform has its own grammar: discard a
+	// literal invalid declaration here, before it can mask patternTransform.
+	// Values containing var() are deferred until substitution above and keep
+	// computed-value invalidation semantics.
+	if !hadVariable {
+		if _, err := parseCSSPatternTransform(value); err != nil {
+			return "", true, false, false
+		}
+	}
 	switch strings.ToLower(value) {
 	case "initial", "unset", "revert", "revert-layer":
 		return "none", true, true, hadVariable
