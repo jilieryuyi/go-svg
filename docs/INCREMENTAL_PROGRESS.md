@@ -7907,3 +7907,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commits: `1e079db85a1e0cfce223be1fb54c8347110cdc50` (initial comparator experiment), `bcfe242e3329e84ce95c03ac23e82e688d1e1584` (final property-scoped implementation).
 - **Status:** implementation committed; local focused tests pending. CI ignored.
 - **Validation:** `go test -run '^(TestInlineImportantGeometryOutranksImportantCascadeLayers|TestGeometryRevertLayerAcrossElementFamilies|TestGeometryCustomPropertyImportantLayerOrdering|TestClipPathImportantLayerOrderingAndInlinePriority|TestUseInstanceViewportImportantMinMaxCascade)$' -count=1 -timeout=60s -v .`.
+
+## DEV-570 — Legacy foreignObject bounds for synthetic nodes (2026-12-24)
+
+- **Fixed:** Standalone synthetic foreignObject geometry queries no longer fail solely because the synthetic node has no namespace URI. The legacy wrapper reuses the viewport-aware bounds implementation, preserving selected-font x-height for `ex` lengths.
+- **Scope:** render-time and use-instance namespace validation remain unchanged; no new test file was added.
+- **Commit:** `df93f4273f267078cf2ae6fadff5cbbe23e4dc12`.
+- **Verification:** Go tests have not been executed in this environment. Run the focused command recorded in DEV-570 above; CI ignored.
