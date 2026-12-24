@@ -781,7 +781,12 @@ if nonScalingMarker {
 								markerSVG.attrs["preserveAspectRatio"] = value
 							}
 							markerSVG.children = []*svgNode{content}
-							markerSVG.deferNestedSVGViewportClip = true
+							// Hidden/scroll overflow must clip the intermediate Marker
+							// surface at its viewport before final compositing. Do not defer
+							// the generic nested-SVG clip on this branch; the extra final
+							// viewport intersection is intentional and keeps the Marker
+							// compositing contract identical for effects and plain content.
+							markerSVG.deferNestedSVGViewportClip = false
 							renderErr = renderNode(layer, &markerSVG, markerStyle, viewportWorld,
 								gradients, patterns, ids, useStack, clipStack, budget)
 						}
