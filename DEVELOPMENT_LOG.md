@@ -65,3 +65,11 @@
 - **Change:** in the aggregate ClipPath intersection stage, compare the referenced resource ID directly against the active ClipPath stack and skip only that repeated edge before constructing the synthetic group. This makes self and mutual cycle behavior independent of synthetic-node CSS cascade. In the raster child loop, an indirect <use> now falls back to rendering the referencing element without the unavailable ClipPath rather than returning ErrUnsupportedElement.
 - **Validation:** code path inspected and committed; no local Go runtime test execution available. No PASS claimed. CI ignored.
 - **Next:** focused tests for TestUseCircularClipPathReferencesAreIgnored and TestUseClipPathRejectsIndirectUseReferences; inspect active stack/bounds if still failing.
+
+
+## 2026-12-25 — SVG 1.1 geometry-property applicability and wide-gamut gradient precision
+
+- Corrected the SVG version gate so CSS geometry properties are accepted only in SVG 2; SVG 1.1 XML geometry attributes remain independently recognized.
+- Quantized gamut-mapped wide-color gradient stops to the same 8-bit sRGB output precision used by ordinary paint parsing, before opacity and interpolation.
+- Focused regressions: `TestSVG11GeometryAttributesDoNotUseSVG2CSSGeometryProperties` and `TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation`.
+- No local Go execution available; no PASS claimed. CI ignored.
