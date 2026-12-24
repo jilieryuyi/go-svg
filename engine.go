@@ -13036,7 +13036,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			} else {
 				bounds, err = nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
 					parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
-					rootComputedFontSizeWithBudget(n, budget), budget)
+					rootComputedFontSizeWithBudget(n, budget), budget,
+					svgBoundsOptions{parentStyle: targetStyle, skipUseHostTransform: true})
 				if err != nil { return err }
 			}
 			if !bounds.valid {
