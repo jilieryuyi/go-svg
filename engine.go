@@ -1607,7 +1607,7 @@ func foreignLayoutFontKerningEnabled(metrics foreignLayoutMetrics) (bool, error)
 	case "", "auto", "normal":
 		return true, nil
 	case "none":
-		return false, nil
+		return nil
 	default:
 		return false, fmt.Errorf("unsupported foreignObject font-kerning %q", raw)
 	}
@@ -12139,15 +12139,14 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 // validateSVGClipPathResourceReferenceDepth walks resource-level clip-path
 // links before allocating nested target/mask surfaces. Deep acyclic chains
 // must fail at the structural boundary without recursively constructing
-// hundreds of intermediate render layers. The current resource is already
-// included in activeDepth by the caller.
-func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*svgNode, activeDepth int) (cycle bool, err error) {
+// hundreds of intermediate render layers. A repeated resource edge is
+// ignored (the resource's own child geometry remains valid). The current
+// resource is already included in activeDepth by the caller.
+func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*svgNode, activeDepth int) error {
 	seen := map[*svgNode]bool{}
 	for current := clip; current != nil; {
 		if seen[current] {
-			// A repeated resource is a semantic cycle, not a successful
-			// validation. The caller must fail this clip contribution closed.
-			return true, nil
+			return nil
 		}
 		seen[current] = true
 		raw, found := styleProperty(current, "clip-path")
@@ -12178,7 +12177,7 @@ func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*sv
 		}
 		activeDepth++
 		if activeDepth > maxSVGReferenceDepth {
-			return false, ErrDocumentTooComplex
+			return ErrDocumentTooComplex
 		}
 		current = next
 	}
@@ -12875,8 +12874,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// beyond the document-wide limit.
 		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
 		defer leaveClipReference()
-		_, validationErr := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget))
-		if validationErr != nil {
+		if validationErr := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget)); validationErr != nil {
 			return validationErr
 		}
 		// A repeated resource edge is ignored at the edge itself. The
