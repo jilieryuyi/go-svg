@@ -14,7 +14,7 @@
 | DEV-882 Pattern computed opacity/transform chain audit | Static review complete | Source review complete | Fresh runtime output confirms behavior |
 | DEV-883 Pattern clip cascade rollback | Committed, runtime pending | Source complete | Focused clip cascade and revert-layer tests pass |
 | DEV-884 Pattern transform inheritance parent fixture | Committed, runtime pending | Source complete | Focused transform inheritance test passes |
-| DEV-885 Pattern/use cycles, reference-depth wrappers, invalid transform fallback | Committed, runtime pending | Source complete | Three reported focused tests and related cycle/depth/transform regressions pass |
+| DEV-885 Pattern/use cycles, reference-depth accounting, invalid transform fallback | Committed, runtime pending | Source complete | Three reported focused tests and related cycle/depth/transform regressions pass |
 | SVG protocol coverage inventory | In progress | Not quantified | Establish normative edition and clause denominator before publishing coverage percentage |
 
 ---
