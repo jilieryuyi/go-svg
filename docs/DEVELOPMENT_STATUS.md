@@ -4340,3 +4340,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Production code: 无需修改；SVG path-data 必须以 moveto 开始，解析器原行为正确。
 - Commit: 1c92a03, main.
 - Validation: 尚未执行 Go 测试；本地验收待运行。CI ignored。
+
+
+## Latest continuation — 2026-12-24
+- Main HEAD observed: `6e3993f3de48b389c4c9cdc379fbcf682b416425`.
+- Reconciled the reported parser/test-file syntax breakage: CSS scanner rune-literal fixes and Filter composite-literal correction are present in the latest main history; see DEV-659 in `docs/DEVELOPMENT_PLAN.md`.
+- Re-read `path.go` and `path_parser_test.go`: DEV-658's regression fixture now starts with `M0 0 Z` before repeated implicit cubic commands. The parser currently tracks whether a moveto has occurred independently of closepath, so the previously reported “must begin with moveto” result may come from a stale local checkout; rerun the exact focused test against current main before changing production logic.
+- No Go executable is available through the GitHub repository connector. Source review only; compilation and runtime verification remain pending. No test is marked passed. CI was not consulted.
+- Next action: user/local environment should rerun `go test -run '^TestParsePathImplicitCurveStartCountsTowardPointBudget$' -count=1 -timeout=60s -v .` and `go test ./... -count=1 -timeout=300s`; use the first fresh failure as the next implementation target.
