@@ -1837,7 +1837,7 @@ func TestLineGeometryResolvesCSSCustomProperties(t *testing.T) {
 		<g style="--line-x1:10%; --line-y1:20%; --line-x2:80%; --line-y2:80%">
 			<line x1="0" y1="0" x2="100" y2="60"
 				style="x1:var(--line-x1); y1:var(--line-y1); x2:var(--line-x2); y2:var(--line-y2)"
-				stroke="red" stroke-width="2"/>
+				stroke="red" stroke-width="2" stroke-linecap="round"/>
 		</g>
 	</svg>`)
 	root, err := parseSVG(strings.NewReader(string(src)))
