@@ -1,3 +1,9 @@
+## DEV-734 — Validation source synchronization gate (2026-12-24)
+
+- Latest reported failure output still contains the old XML assertion wording `want only xml:lang`, which is absent from the current main source. This proves the report is not from the current committed test file and cannot validate the nested-use clip transform change either.
+- No speculative additional code changes. Require exact main synchronization and focused test execution before revising the implementation.
+- Runtime status: pending; no pass claimed. CI ignored.
+
 ## DEV-733 — Translate user-space clipPath with referenced <use> placement (2026-12-24)
 
 - Fixed clipPath coordinate frame for `<use>`: the userSpaceOnUse clip matrix now composes the host's supplemental x/y placement after its transform property, matching explicit translated-group behavior. objectBoundingBox handling is unchanged.
