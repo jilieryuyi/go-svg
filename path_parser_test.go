@@ -5867,3 +5867,33 @@ func TestParsePathImplicitLineStartCountsTowardPointBudget(t *testing.T) {
 		})
 	}
 }
+
+// Drawing commands after closepath resume at the restored subpath start.
+// Relative coordinates must use that point, and S/T must not reflect control
+// points from the closed subpath.
+func TestParsePathRelativeAndSmoothCurvesRestartAfterClosepath(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+		wantStart, wantEnd, wantOutgoing pathPoint
+	}{
+		{name: "relative cubic", data: "M10 10 L20 10 Z c0 10 10 10 10 0", wantStart: pathPoint{10, 10}, wantEnd: pathPoint{20, 10}, wantOutgoing: pathPoint{0, 10}},
+		{name: "smooth cubic resets reflected control", data: "M10 10 C10 20 20 20 20 10 Z s10 -10 10 0", wantStart: pathPoint{10, 10}, wantEnd: pathPoint{20, 10}, wantOutgoing: pathPoint{20, -10}},
+		{name: "relative quadratic", data: "M10 10 L20 10 Z q5 10 10 0", wantStart: pathPoint{10, 10}, wantEnd: pathPoint{20, 10}, wantOutgoing: pathPoint{5, 10}},
+		{name: "smooth quadratic resets reflected control", data: "M10 10 Q15 20 20 10 Z t10 0", wantStart: pathPoint{10, 10}, wantEnd: pathPoint{20, 10}, wantOutgoing: pathPoint{10, 0}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			paths, err := parsePathWithTolerance(tc.data, 0.001)
+			if err != nil { t.Fatalf("parsePathWithTolerance(%q): %v", tc.data, err) }
+			if len(paths) != 2 { t.Fatalf("subpath count = %d, want 2: %#v", len(paths), paths) }
+			got := paths[1]
+			if len(got.points) < 2 || got.points[0] != tc.wantStart || got.points[len(got.points)-1] != tc.wantEnd {
+				t.Fatalf("continued subpath points = %#v, want start/end %#v/%#v", got.points, tc.wantStart, tc.wantEnd)
+			}
+			if len(got.outgoing) < 1 || got.outgoing[0] != tc.wantOutgoing {
+				t.Fatalf("continued subpath initial tangent = %#v, want %#v", got.outgoing, tc.wantOutgoing)
+			}
+		})
+	}
+}
