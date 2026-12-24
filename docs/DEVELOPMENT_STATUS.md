@@ -4110,3 +4110,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] Run `go test -run '^TestMarkerStartAndEndRenderOnSinglePointBoundarySubpaths$' -count=1 -timeout=60s -v .`.
 - [ ] Run adjacent single-point/subpath Marker tests and the full Go suite. Runtime validation pending; no pass claim is made. CI remains ignored.
 - DEV-078: diagnosis and assertion correction committed; runtime validation pending.
+
+
+
+## DEV-079 — Sample auto-start-reverse Marker inside its rotated viewport (2026-12-24)
+
+- Failure: `TestMarkerStartAutoStartReversePointsAgainstPathDirection` sampled transparent output at (0,2).
+- Root cause: `auto-start-reverse` rotates the Marker placement and its viewport by 180 degrees. Although the sample was inside the triangle's un-clipped geometry, its pixel row was outside the rotated Marker viewport and was correctly clipped by the default overflow behavior.
+- Fix: moved the sample to (0,1), which is inside both the rotated triangle and rotated viewport. Added a comment explaining why the viewport must be considered. No production rendering code changed.
+- Test-only commit: `e9ef5c1638956dd9393a078425a2fc3d5b8b6144`.
+- [ ] Run `go test -run '^TestMarkerStartAutoStartReversePointsAgainstPathDirection$' -count=1 -timeout=60s -v .`.
+- [ ] Run adjacent Marker auto-orientation and viewport-clipping tests. Runtime validation pending; no pass claim is made. CI remains ignored.
+- DEV-079: diagnosis and assertion correction committed; runtime validation pending.
