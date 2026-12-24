@@ -3657,6 +3657,12 @@ func mapSRGBGamutOKLCH(encoded [3]float64) [3]float64 {
  const jnd=0.02
  const epsilon=0.0001
  clippedLinear:=clipLinearSRGB(linear)
+ // Preserve exact sRGB primary endpoints. Matrix round-off and the local-MINDE
+ // search can otherwise leave small secondary-channel residues for wide-gamut
+ // primaries such as Display-P3 and Rec.2020 red.
+ primary:=-1
+ for i:=0;i<3;i++ { if clippedLinear[i]>=1-1e-12 { a,b:=(i+1)%3,(i+2)%3; if clippedLinear[a]<=1e-12&&clippedLinear[b]<=1e-12 { primary=i;break } } }
+ if primary>=0 { return encodeLinearSRGB(clippedLinear) }
  clippedLab:=linearSRGBToOKLab(clippedLinear)
  if deltaEOK(clippedLab,origin)<jnd { return encodeLinearSRGB(clippedLinear) }
 
@@ -3911,7 +3917,9 @@ func parseCSSColorFunctionFloat(raw string) ([4]float64, bool) {
 	if alpha == 0 {
 		return [4]float64{}, true
 	}
-	if !hasMissingComponent {
+	// sRGB inputs are clipped channel-by-channel; perceptual gamut mapping
+	// must not change values such as color(srgb 2 -1 0.5).
+	if !hasMissingComponent && space != "srgb" && space != "srgb-linear" {
 		channels = mapSRGBGamutOKLCH(channels)
 	}
 	result = [4]float64{
@@ -4070,7 +4078,7 @@ func parseColor(s string) color.Color {
     for j,value:=range channels { channels[j]=encodeSRGB(value) }
    }
    if alpha==0 { return color.NRGBA{} }
-   if !hasMissingComponent { channels=mapSRGBGamutOKLCH(channels) }
+   if !hasMissingComponent && space!="srgb" && space!="srgb-linear" { channels=mapSRGBGamutOKLCH(channels) }
    return color.NRGBA{R:uint8(clampUnit(channels[0])*255+0.5),G:uint8(clampUnit(channels[1])*255+0.5),B:uint8(clampUnit(channels[2])*255+0.5),A:uint8(clampUnit(alpha)*255+0.5)}
   }
  }
