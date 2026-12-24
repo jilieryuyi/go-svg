@@ -4533,3 +4533,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: Go tests not executed in remote editing environment; CI ignored. The supplied failure identifies the expected sample and the source-level double-origin mapping; no test pass is claimed.
 - **Focused command**: `go test -run '^TestUserSpacePatternNegativeCoordinatesWrapAcrossTileBoundary$' -count=1 -timeout=60s -v .`.
 - **Follow-up**: run adjacent non-zero-origin, negative-origin, and exact half-open tile-boundary Pattern tests to guard phase normalization and avoid regressions in objectBoundingBox paths.
+
+### DEV-775 — Negative fractional userSpaceOnUse Pattern origin regression triage (2026-12-24)
+
+- **User evidence**: `TestUserSpacePatternNegativeFractionalOriginPreservesTilePhase` reports transparent pixels at x={0,1,4,5,8,9}, where opaque red is expected for Pattern origin `(-0.5,-0.5)`, tile size `4×4`, and a `2×4` painted content rectangle.
+- **Important chronology**: the supplied failure started at `2026-12-24T21:13:08+08:00`, the same test-run timestamp as DEV-774's `TestUserSpacePatternNegativeCoordinatesWrapAcrossTileBoundary`. DEV-774's production fix (`a3a29d4`) was committed afterward. Therefore this failure is evidence from the pre-fix tree and must be rerun before treating it as a remaining regression.
+- **Relationship to DEV-774**: the old shared-tile path translated content by the canonical phase `-3.5` for an origin of `-0.5`, moving the rectangle entirely outside the tile raster. DEV-774 removed that duplicate origin translation for shared `userSpaceOnUse` content. The new mapping predicts the content rectangle remains in tile-local raster coordinates `[0,2)×[0,4)`, while sampling wraps the negative origin into the positive tile phase. This should address the reported pixels, but is not verified yet.
+- **Production code**: no additional change. Avoided reintroducing a phase translation based on a failure captured before DEV-774.
+- **Validation**: no Go test executed remotely; CI ignored; no pass claimed.
+- **Next**: rerun this test after DEV-774. If it still fails, capture the exact output from the new tree and inspect shared-tile construction and sample coordinates together. Also rerun DEV-774 and exact half-open tile-boundary tests.
+- **Focused command**: `go test -run '^TestUserSpacePatternNegativeFractionalOriginPreservesTilePhase$' -count=1 -timeout=60s -v .`.
