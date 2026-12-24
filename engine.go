@@ -12964,6 +12964,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+		parentViewportOriginX, parentViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
 		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
@@ -13076,7 +13077,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// recently active while painting the target. Restore the captured host
 		// viewport explicitly before resolving/rasterizing the clip resource.
 		restoreClipViewport := budget.pushViewport(parentViewportWidth, parentViewportHeight,
-			budget.viewportOriginX, budget.viewportOriginY)
+			parentViewportOriginX, parentViewportOriginY)
 		defer restoreClipViewport()
 		clipMatrix := clipBase
 		clipStyle := inheritedSVGStyleForNode(clip)
