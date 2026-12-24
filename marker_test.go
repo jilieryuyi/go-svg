@@ -1298,10 +1298,12 @@ func TestMarkerMidRendersAtZeroLengthSegmentVertex(t *testing.T) {
 }
 
 func TestMarkerMidRendersAtIntermediateMovetoOnlySubpath(t *testing.T) {
+	// Keep the marker geometry inside its default clipped viewport so this
+	// assertion measures marker-mid placement, not viewport-edge coverage.
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="5" viewBox="0 0 10 5">
 		<defs>
 			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
-				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+				<path d="M0 0 L3 1.5 L0 3 Z" fill="red"/>
 			</marker>
 		</defs>
 		<path d="M1 2 M4 2 M7 2" fill="none" stroke="black" marker-mid="url(#tip)"/>
@@ -1310,7 +1312,7 @@ func TestMarkerMidRendersAtIntermediateMovetoOnlySubpath(t *testing.T) {
 	opts.Width, opts.Height = 10, 5
 	img, err := Render(src, opts)
 	if err != nil { t.Fatalf("Render() error = %v", err) }
-	got := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+	got := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
 	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
 		t.Fatalf("moveto-only marker-mid pixel = %#v, want visible red marker at intermediate moveto vertex", got)
 	}
