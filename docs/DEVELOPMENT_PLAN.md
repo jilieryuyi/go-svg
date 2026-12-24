@@ -5631,3 +5631,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run focused Go regression locally.
 - **Commits:** 210434a (implementation), 1586f6e (tests), directly on main.
 - **Status:** committed; local verification pending; CI ignored.
+
+
+## DEV-657 — Preserve analytic elliptical-arc endpoint tangent magnitude
+
+- [x] Use corrected radii rather than internally normalized radii for ordinary-branch endpoint derivatives.
+- [x] Preserve sweep direction and ellipse rotation in tangent vectors.
+- [x] Reuse existing path_parser_test.go tangent regression; no new test file.
+- [ ] Run focused Go regression locally.
+- **Commit:** 57d378c, directly on main.
+- **Status:** committed; local verification pending; CI ignored.
