@@ -27660,6 +27660,17 @@
 - P1 进度不变，待本地验收后关闭。
 
 
+### DEV-664 — CSS view-box 变换下使用完整 viewport/viewBox 裁剪矩阵（2026-12-24）
+
+- Failure: `TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter`。overflow child 与预先裁剪到 viewBox 的等价矩形经过祖先 Gaussian Filter 后仍有 67 个像素不同，首个差异为预乘 RGBA (11,0,0,11) vs (10,0,0,10)。
+- Root cause: `renderNodeContent` 对子内容使用 `parent × CSS transform × nested viewport placement × viewBox mapping`；外层 `renderNode` 的 viewport compositor 却仅使用 `parent × CSS transform`，并直接以父坐标中的物理 x/y/width/height 裁剪。对于 `transform-box:view-box` 与非零 viewBox 原点，裁剪矩阵和内容矩阵不一致，导致几何边界相同的两种写法在 ancestor Filter 前出现不同覆盖率。
+- Fix on main: viewport compositor 现通过 `nestedSVGViewportMatrixWithParentOrigin` 构造与内容相同的完整矩阵。物理 viewport 矩形先经局部 viewport/viewBox 映射的逆矩阵转换为子用户坐标中的裁剪范围，再与完整矩阵一起用于设备空间裁剪。这样同时正确处理非零 viewBox 原点以及 `preserveAspectRatio` 的 meet letterbox / slice crop；没有 viewBox 时也退化为局部 0..width/height。
+- Clip integration: legacy `clip:rect()` 与物理 viewport clip 共享同一子用户坐标系及完整变换，避免一个 clip 使用 viewBox 坐标、另一个 clip 使用父坐标。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter`、`TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter`、`TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter`，不新增测试文件；保留现有 `compositeNestedSVGViewport` 直接单元测试。
+- Commits: 初始矩阵修正 `44dae53800e2560b2697839f25fd5e4a481251cd`；随后补齐 meet/slice 下物理 viewport 到子用户坐标的逆映射 `5d2fc53dd72ca5c76628bae3c54d463f971e4764`。
+- Validation: 当前执行环境未运行 Go 测试；目标及相邻测试待本地执行，不标记通过。CI 按约定忽略。
+- Status: 生产代码已提交 main；本任务验证待完成。P1 几何/变换/裁剪进度保持 62%。
+
 ### DEV-663 — 变换中的嵌套 viewport 保留统一裁剪路径（2026-12-24）
 
 - Failure: `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter`。同一嵌套 SVG 在只增加 viewBox 外绘制内容后，祖先 Gaussian Filter 输出发生变化；用例同时覆盖 CSS stylesheet transform、transform-origin、transform-box:view-box，以及 presentation transform 属性与 CSS transform 的级联。
