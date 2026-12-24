@@ -12021,11 +12021,11 @@ func TestMixedUnitPatternMarkerContextFillObjectBoundingBoxTileUserSpaceContent(
 
 func TestMixedUnitPatternMarkerContextStrokeObjectBoundingBoxTileUserSpaceContent(t *testing.T) {
 	derived := renderTransformedMultiHostUserSpacePatternFixture(t,
-		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" x=".1" y=".1" width=".5" height=".5" patternTransform="translate(.1 0)"><rect width="1" height="1" fill="blue"/></pattern>
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" x=".1" y=".1" width=".5" height=".5" patternTransform="translate(.1 0)"><rect x="0" y="0" width="100" height="100" fill="blue"/></pattern>
 		 <pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	explicit := renderTransformedMultiHostUserSpacePatternFixture(t,
-		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" x=".1" y=".1" width=".5" height=".5" patternTransform="translate(.2 0)"><rect width="1" height="1" fill="blue"/></pattern>`,
+		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" x=".1" y=".1" width=".5" height=".5" patternTransform="translate(.2 0)"><rect x="0" y="0" width="100" height="100" fill="blue"/></pattern>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	assertPatternPixelsHaveColor(t, derived, 0, 0, 255, "mixed-unit objectBoundingBox tile/userSpace content context-stroke")
 	if !bytes.Equal(derived, explicit) {
