@@ -11560,7 +11560,9 @@ func TestMarkerContextPaintPatternOriginDefaultsToZero(t *testing.T) {
 func renderDefaultUnitMarkerPattern(t *testing.T, units string, hostPaint string) []byte {
 	t.Helper()
 	pattern := `<pattern id="paint" ` + units + ` width=".5" height=".5">
-		<rect x=".1" y=".1" width=".8" height=".8" fill="red"/>
+		<!-- patternContentUnits defaults to userSpaceOnUse: cover the host
+		     document-space coordinates rather than the normalized object box. -->
+		<rect x="0" y="0" width="24" height="12" fill="red"/>
 	</pattern>`
 	return renderMultiHostMarkerPatternFixture(t, pattern, hostPaint)
 }
