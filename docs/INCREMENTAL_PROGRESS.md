@@ -8297,3 +8297,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 已提交 `d207a8a79011a34e4c78b1b5ab9a969b5adcb6f0`。
 - 本轮未执行 Go 测试，不能宣称通过；CI 忽略。
 - 验收命令：`go test -run '^TestMarkerOverflowVisibleBypassesViewportClipping$' -count=1 -timeout=60s -v .`，随后运行相邻回归组。
+
+
+## DEV-610 — 恢复 hidden Marker 中间表面的 viewport 裁剪（2026-12-24）
+
+- 失败用例：`TestMarkerOverflowVisibleVersusHidden`，`overflow=hidden` 时 Marker viewport 外仍有像素。
+- 根因：拆分 visible / hidden 渲染路径后，hidden 分支仍设置 `deferNestedSVGViewportClip=true`，使中间 Marker 表面跳过通用 nested-SVG viewport 裁剪。
+- 修改：hidden/scroll 分支明确关闭 defer，恢复中间表面的 viewport 裁剪；最终合成阶段仍保留 viewport 交集作为第二道边界。visible/auto 继续直接渲染，避免提前裁剪。
+- 已提交 `26d90998471400ec5bcc286b36119d992f2b9f76`。
+- 本轮未执行 Go 测试，尚待本地验收；CI 忽略。
+- 定向命令：`go test -run '^TestMarkerOverflowVisibleVersusHidden$' -count=1 -timeout=60s -v .`
