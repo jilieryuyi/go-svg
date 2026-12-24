@@ -4033,3 +4033,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Updated `computedMarkerReferenceCoordinate` to add the viewBox origin only for percentage and edge/center keyword values; explicit lengths remain absolute coordinates. The mapped point is then transformed with the shared viewBox/preserveAspectRatio mapping from the initial DEV-616 fix.
 - Commit: `458a2e0f3fe9f5584aee90b3478fffa0ce08372a` (`main`).
 - Focused runtime verification remains pending.
+
+
+## DEV-617 — Compose Marker reference translation in viewBox space (2026-12-24)
+
+- Failure: `TestMarkerReferencePercentagesWithMeetAndSlice` exposed a mismatch in Marker paint placement for percentage refs compared with equivalent explicit viewBox coordinates.
+- Root cause: `markerViewportContentMatrix` appended a translation expressed in mapped viewport coordinates to a matrix that already contained the viewBox scale/alignment. Matrix composition applies that appended translation before the existing mapping, scaling it a second time. This is incorrect for non-unit meet/slice scales.
+- Fix: compose the content translation using the original viewBox-space `refX/refY` values (`viewWorld * translate(-refX,-refY)`). Keep the independently computed viewport-space reference point for viewport clipping, where that coordinate space is correct.
+- Commit: `9724a758fdc7d7ccb4fabeb60969731dc3b1439e` (`main`).
+- [ ] Run focused `go test -run '^TestMarkerReferencePercentagesWithMeetAndSlice$' -count=1 -timeout=60s -v .`.
+- [ ] Run Marker viewBox/reference alignment tests and full Go suite. Runtime verification pending; CI ignored.
