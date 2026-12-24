@@ -4010,6 +4010,13 @@ func parseCSSColorFunctionFloat(raw string) ([4]float64, bool) {
 	// must not change values such as color(srgb 2 -1 0.5).
 	if !hasMissingComponent && space != "srgb" && space != "srgb-linear" {
 		channels = mapSRGBGamutOKLCH(channels)
+		// Paints are ultimately composited through the renderer's 8-bit sRGB
+		// surface. Keep the precise gradient-stop path consistent with ordinary
+		// paint parsing by quantizing mapped wide-gamut colors at that same
+		// output boundary, before stop opacity and gradient interpolation.
+		for i, channel := range channels {
+			channels[i] = math.Round(clampUnit(channel)*255) / 255
+		}
 	}
 	result = [4]float64{
 		clampUnit(channels[0]), clampUnit(channels[1]),
@@ -14380,10 +14387,10 @@ func svgElementHasSVGViewportAncestor(n *svgNode) bool {
 }
 
 func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
-	// CSS geometry declarations participate in the modern CSS cascade even
-	// when the source document retains an SVG 1.1 version marker. The marker
-	// remains relevant to legacy XML attribute value handling, not CSS rules.
-	if !isSVGElementNode(n) {
+	// Geometry properties are an SVG 2 feature. SVG 1.1 documents retain
+	// the same-named XML geometry attributes, but declarations from style
+	// attributes and stylesheets must not override those attributes.
+	if !isSVGElementNode(n) || n.svgVersion == SVGVersion11 {
 		return false
 	}
 	switch key {
