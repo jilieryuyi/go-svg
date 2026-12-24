@@ -237,3 +237,6 @@ The remaining nested min/max and clamp-boundary raster mismatches showed that de
 
  
 DEV-857 follow-up: corrected the reference polyline's local tolerance to 0.01/1.5 (nested viewport scale), ensuring the computed pathScale matches the renderer's geometry sampling. Commit 661f3d3f3b35d6c0d5955569366c83cac6a89a85. Test-only; no production renderer change.
+
+ 
+DEV-857 final correction: applied the 0.01/1.5 reference tolerance specifically to TestRoundedRectNestedViewportInheritedMathDashArrayPathLength and restored the unrelated TestRoundedRectPathLengthDashOffsetRendering fixture to its original 0.01 tolerance. Commit 33c7e95acbf0efcc4fec9233fe3fb72179c71f7c. No production code changed.
