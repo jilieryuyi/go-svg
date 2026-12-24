@@ -2639,6 +2639,13 @@ type svgStyle struct {
 	contextStrokeBounds floatBounds
 	contextStrokeTransform matrix
 	contextStrokeUserTransform matrix
+	// Context paint Pattern percentages are resolved against the viewport of
+	// the referencing graphics element, not a nested Marker viewport.
+	contextPaintViewportWidth float64
+	contextPaintViewportHeight float64
+	contextPaintViewportOriginX float64
+	contextPaintViewportOriginY float64
+	contextPaintViewportSet bool
 	fillPaintContext bool
 	fillPaintBounds floatBounds
 	fillPaintTransform matrix
