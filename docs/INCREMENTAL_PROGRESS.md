@@ -1,3 +1,13 @@
+## DEV-887 — Trace Pattern/use cycle fallback through paint resolution (2026-12-25)
+
+- Re-read the current `TestPatternUseSubtreeCycleFailsClosedWithoutPoisoningSibling` fixture and traced its exact `Pattern -> use -> g -> rect -> Pattern` dependency path.
+- `pattern.go`: the active self-reference branch deliberately permits `ref == id` when `parseSVGNodePaintReference` returns a non-nil fallback. It does not mark the current Pattern cyclic in that case. This is necessary for the test's `url(#cycle-pattern) red` paint.
+- `paint.go`: `resolveSVGPaint` resolves the paint-server reference first, then uses `style.fill` when no built Gradient/Pattern is available. For the in-progress self-reference, this is the SVG2 red fallback path; the Pattern is not inserted into `patterns` until its tile has been rasterized.
+- The independent green Pattern is built as a separate definition and the cycle marker is only set for a mutual cycle or a self-reference without usable fallback. Static tracing does not reveal a definite production-code defect in this fixture, so no speculative renderer change was made.
+- Remaining uncertainty: runtime behavior may diverge in the `<use>` rendering path or test output may be stale. Re-run the exact focused test against current `main` before changing cycle handling:
+  `go test -run '^TestPatternUseSubtreeCycleFailsClosedWithoutPoisoningSibling$' -count=1 -v -timeout=60s .`
+- Validation: source review only; Go runtime tests unavailable in this session. No PASS claimed. CI ignored. DEV-887 remains in progress pending runtime evidence.
+
 ## DEV-886 — CSS transform declaration validity and reference-depth fixture isolation (2026-12-25)
 
 - `pattern.go`: validate literal CSS transform values against the Pattern CSS transform grammar before accepting them as computed values. Invalid literal declarations are discarded so `patternTransform` can participate; valid CSS-wide keywords and `none` remain accepted. Values containing `var()` retain computed-value invalidation behavior. Commit `d8c5b8f33c88a41a30684fc8557baa6ab45839b2`; CSS-wide keyword guard commit `422c542ae5f605f07b4eb61ad1ace7385c181685`.
