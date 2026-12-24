@@ -16049,26 +16049,16 @@ func computedPreserveAspectRatio(n *svgNode) (string, error) {
 	if n == nil {
 		return initial, nil
 	}
-	// Resolve the XML presentation attribute and CSS property counterpart
-	// through the shared cascade. styleProperty maps the XML spelling while
-	// matching CSS declarations using the normalized property name.
-	value, found := styleProperty(n, "preserveaspectratio")
-	if !found {
-		return initial, nil
-	}
-	value, resolveErr := resolveCSSVariables(n, value)
-	if resolveErr != nil {
+	// preserveAspectRatio is an SVG content attribute, not a CSS property.
+	// Read only the exact XML attribute: declarations in style sheets or the
+	// style attribute must not override it, and an invalid attribute falls
+	// back to the SVG initial value rather than consulting CSS.
+	value, found := n.attrs["preserveAspectRatio"]
+	if !found || strings.TrimSpace(value) == "" {
 		return initial, nil
 	}
 	value = strings.TrimSpace(value)
-	switch strings.ToLower(value) {
-	case "", "initial", "unset", "inherit", "revert":
-		// preserveAspectRatio is non-inherited. User and UA origins are not
-		// modeled, so these CSS-wide values resolve to the initial mapping.
-		return initial, nil
-	}
 	if _, _, err := parsePreserveAspectRatio(value); err != nil {
-		// Invalid computed values use the property's initial mapping.
 		return initial, nil
 	}
 	return value, nil
