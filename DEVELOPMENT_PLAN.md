@@ -3421,3 +3421,13 @@
 - 测试组织：复用 `filter_test.go`，无新增测试文件。
 - 状态：测试断言和开发计划已提交；未在此环境执行 Go 测试，需本地验收；CI 忽略。
 - 验收：`go test -run '^TestNestedSVGClipRectIsAppliedAfterFilterEffects$' -count=1 -timeout=60s -v .`；回归：`go test -run '^(TestNestedSVGClipRectIsAppliedAfterFilterEffects|TestNestedSVGClipRectComputedValuesMatchRasterBounds|TestNestedSVGClipRectExplicitInheritUsesParentComputedValue)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-643 — nested SVG legacy clip 边界采用覆盖率采样（2026-12-24）
+
+- 失败用例：`TestNestedSVGClipRectNonZeroViewBoxAndTransform` 的非零 viewBox 原点和旋转子用例均出现绘制范围偏窄。
+- 根因：`compositeNestedSVGClip` 对 viewport 与 user-space clip 的交集只检查像素中心，边界完全采用二值覆盖；而嵌套 viewport 的普通合成路径已有边缘覆盖率采样。经过 viewBox 缩放或旋转后，clip 边界穿过像素但未包含像素中心时，边缘像素被整颗丢弃。
+- 修正：在设备空间对 viewport 与变换后的 user-space clip 交集执行 4×4 覆盖率采样，将覆盖率乘入源像素 alpha 后再合成；保留逆矩阵失败时安全 no-op、空 clip 和 opacity 行为。
+- 测试组织：复用 `filter_test.go` 已有非零 viewBox/旋转用例，无新增测试文件。
+- 状态：实现和计划已提交；未在此环境运行 Go 测试，需本地验收；CI 忽略。
+- 验收：`go test -run '^TestNestedSVGClipRectNonZeroViewBoxAndTransform$' -count=1 -timeout=60s -v .`；回归：`go test -run '^(TestNestedSVGClipRectNonZeroViewBoxAndTransform|TestNestedSVGClipRectIsAppliedAfterFilterEffects|TestNestedSVGViewportClipIntersectsLegacyClipRectUnderTransforms|TestSVG11ClipRectResolutionAndSingularTransformEdges)$' -count=1 -timeout=60s -v .`。
