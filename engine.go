@@ -13053,15 +13053,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), groupStyle.xHeight)
 		// Every nested <svg> establishes a viewport, including the default
 		// 100%-by-100% viewport when width/height and viewBox are omitted.
-		// The legacy SVG 1.1 clip property uses auto to clip the nested
-		// viewport to its established rectangle. This viewport clip is
-		// independent of overflow:visible on the nested SVG; overflow controls
-		// descendant overflow only when no legacy clip:auto viewport applies.
-		legacyClipValue, hasLegacyClip := resolveSVGClipCascade(n, parent)
-		explicitLegacyClipAuto := hasLegacyClip && strings.EqualFold(strings.TrimSpace(legacyClipValue), "auto")
+		// The viewport clips descendants only when the computed overflow
+		// requires clipping. Legacy clip:auto contributes no clip region and
+		// must not override overflow:visible.
 		clipViewport := n.name == "svg" && !n.deferNestedSVGViewportClip &&
 			viewportWidth > 0 && viewportHeight > 0 &&
-			(nestedSVGViewportClipsOverflow(n) || explicitLegacyClipAuto)
+			nestedSVGViewportClipsOverflow(n)
 		clipRect, hasClipRect := svg11ClipBounds(groupStyle.clip, n, viewportWidth, viewportHeight, groupStyle.fontSize, groupStyle.xHeight)
 		// CSS clip:auto means that the legacy clip property contributes no
 		// clipping region. The nested SVG viewport is clipped independently

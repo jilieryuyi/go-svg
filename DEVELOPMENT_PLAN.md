@@ -3371,3 +3371,13 @@
 - 生产代码：未修改。当前证据不支持修改 Pattern 渲染或缓存生命周期。
 - 测试组织：仅更新现有 `background_test.go`，不新增测试文件。
 - 状态：测试夹具修正已准备提交；当前执行环境未运行 Go 测试，必须由用户本地执行原始定向命令验收。CI 结果忽略。
+
+
+### DEV-638 — 保持嵌套 SVG 的 clip:auto 与 overflow:visible 正交（2026-12-24）
+
+- 失败用例：`TestNestedSVGClipAutoDoesNotOverrideOverflowVisible`。嵌套 SVG 的左右 viewport 外像素均未绘制，实际 alpha 为 0。
+- 根因：`renderNode` 将显式 legacy `clip:auto` 作为 `clipViewport` 的额外触发条件，导致即使 computed `overflow:visible`，仍建立 viewport 裁剪层。该条件与 `svg11ClipBounds` 对 `clip:auto` 不产生裁剪区域的处理相矛盾。
+- 修改：移除 `explicitLegacyClipAuto` 对 viewport 裁剪的影响；viewport 裁剪仅由嵌套 SVG 的 computed overflow 决定。保留显式 `clip:rect(...)` 的独立裁剪路径、`overflow:hidden` 行为，以及 deferred viewport clip 机制。更新相邻注释，明确两套属性的职责边界。
+- 测试组织：复用既有 `clip_test.go` 测试，不新增测试文件。
+- 状态：根因定位 100%；生产代码修正 100%；本地 Go 执行 0%；目标测试及相邻回归待验收。未声称测试通过；CI 忽略。
+- 验收：`go test -run '^TestNestedSVGClipAutoDoesNotOverrideOverflowVisible$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestNestedSVGClipAutoDoesNotOverrideOverflowVisible|TestNestedSVGAndMarkerOverflowCompose|TestNestedSVGViewport.*Overflow|TestNestedSVGClip.*)$' -count=1 -timeout=60s -v .`。
