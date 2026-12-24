@@ -4457,3 +4457,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Implementation status**: root-cause isolation pending; no speculative production change made.
 - **Validation**: GitHub remote editing can inspect and commit source, but cannot execute Go tests. No local test pass is claimed. Ignore CI entirely.
 - **Focused validation command**: go test -run '^TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow$' -count=1 -timeout=60s -v .; then run the related Use/ClipPath regression groups.
+
+### DEV-768 — userSpaceOnUse Mask absolute-length test oracle (2026-12-24)
+
+- **User evidence**: TestUserSpaceMaskCSSAbsoluteLengths/px-in-cm failed at sample [110,110]; mm-q-pt-pc passed.
+- **Root cause**: the px-in-cm fixture defines x=1px, y=2px, width=1in=96px, height=2.54cm=96px. Its valid mask region is [1,97) × [2,98), so [110,110] is correctly outside. The renderer's absolute-unit conversion is consistent with the CSS 96dpi basis; the test reused a sample that belongs only to the second fixture, whose region is [96,192) × [96,192).
+- **Correction**: parameterized the inside sample per fixture in existing mask_test.go: [50,50] for px-in-cm and [110,110] for mm-q-pt-pc. Existing outside samples remain outside both regions.
+- **Production code**: unchanged; no rendering defect indicated by this failure.
+- **Commit**: 92f07983852fb82327616670f64a488e5f94e5a8.
+- **Validation**: not executable through GitHub remote editing; no Go test pass claimed. CI ignored.
+- **Acceptance command**: go test -run '^TestUserSpaceMaskCSSAbsoluteLengths$' -count=1 -timeout=60s -v .
