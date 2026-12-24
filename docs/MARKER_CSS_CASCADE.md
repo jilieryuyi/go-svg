@@ -422,3 +422,8 @@ The nested-layer order audit exposed a shared cascade defect: the layer registry
 ## Increment: Marker presentation hint separated from author revert-layer rollback
 
 Marker overflow no longer inserts the SVG presentation attribute into the author cascade candidate stream as a synthetic named layer. Author stylesheet and inline declarations are resolved first, including repeated `revert-layer` rollback; only after those candidates are exhausted does the property fall back to the presentation attribute, then the SVG UA marker default. Invalid presentation values continue to use the property's initial value. Commit: `740433c33e1c86c7114ca7dd65ded3a6ecf55ddc`. Runtime validation remains pending.
+
+
+## Increment: inherited Marker overflow computed on non-rendering ancestors
+
+Marker `overflow:inherit` now resolves the parent's author cascade directly through the shared candidate collector. This avoids filtering stylesheet declarations on non-rendering containers such as `<defs>` solely because they are not SVG graphics elements. The resolver handles invalid values and CSS-wide rollback. Commit: `512642ceab47af1924532a15f36d320f5c5a0a26`. Runtime validation pending; direct stylesheet/inline visible cases remain open.
