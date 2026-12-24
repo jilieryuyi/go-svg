@@ -3222,3 +3222,12 @@
 - 修改：删除回调中的重复 \x60pushBackgroundSnapshot\x60。保留 \x60renderFeImageFragment\x60 作为同文档 feImage 唯一的引用级隔离边界；容器内部需要增量背景快照时，仍由 \x60renderNodeContent\x60 按 accumulate 容器语义建立。没有新增测试文件。
 - 状态：源码路径审查 100%；重复快照修正 100%；本地 Go 执行 0%；协议验收待验证。当前环境不能执行 Go 测试，未声称目标测试通过；CI 按要求忽略。
 - 验收：\x60go test -run '^TestMultilevelNestedFeImageBackdropScopesRemainIsolated$' -count=1 -timeout=60s -v .\x60；随后运行 \x60go test -run '^(TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated|TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry)$' -count=1 -timeout=60s -v .\x60。
+
+
+### DEV-632 — 固定同一 Filter invocation 的 BackgroundImage 像素快照（2026-12-24）
+
+- 失败用例：\x60TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated\x60。嵌套叶节点 Filter 同时读取 BackgroundAlpha 与 BackgroundImage，调用者的半透明红色背景最终被污染。
+- 根因：无 \x60filterRes\x60 时，Filter 初始化阶段把 \x60backgroundRasterInput\x60 直接指向可变的 \x60backgroundSurface\x60。BackgroundAlpha 则在同一阶段复制为独立 Alpha surface。嵌套 feImage/SourceGraphic 渲染可推进所属背景帧；后续 primitive 读取 BackgroundImage 时因此可能看到更新后的像素，而 BackgroundAlpha 仍代表 invocation 入口时刻，双输入不再来自同一快照。
+- 修改：无 \x60filterRes\x60 且使用 BackgroundImage 时，改用 \x60invocation.materializeDeviceInput\x60 创建 invocation 所有的设备空间副本。BackgroundAlpha 仍按入口时刻从原背景表面复制；两个输入在 Filter 执行期间保持一致且不会被嵌套渲染改写。分配继续计入现有临时像素预算，生命周期由 invocation.Close 统一释放。
+- 状态：双输入时间一致性根因定位 100%；生产代码修正 100%；本地 Go 执行 0%；协议验收待验证。当前环境不能执行 Go 测试，未声称目标测试通过；CI 按要求忽略。
+- 验收：\x60go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -count=1 -timeout=60s -v .\x60；随后运行 \x60go test -run '^(TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry)$' -count=1 -timeout=60s -v .\x60。

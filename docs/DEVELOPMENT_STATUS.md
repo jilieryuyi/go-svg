@@ -4204,3 +4204,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Container-local incremental snapshots remain in `renderNodeContent` for accumulate containers that contain BackgroundImage/BackgroundAlpha consumers.
 - Focused regression: `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`; adjacent multi-level BackgroundAlpha and retry tests are listed in `DEVELOPMENT_PLAN.md`.
 - Progress: source-path review 100%; implementation change 100%; local Go execution 0%; protocol acceptance pending. The current environment cannot execute Go tests; no pass claim is made. CI is ignored.
+
+
+## DEV-632 — Pin BackgroundImage for the complete Filter invocation
+- For the no-`filterRes` path, BackgroundImage previously borrowed the mutable owner surface while BackgroundAlpha was copied eagerly. Nested SourceGraphic/feImage work could advance the owner surface between primitive reads, so the two inputs no longer represented the same invocation-entry backdrop.
+- BackgroundImage now uses `invocation.materializeDeviceInput` to create an invocation-owned device-space snapshot. The copy is charged to the existing temporary-pixel budget and released with the invocation; BackgroundAlpha remains derived from the entry surface.
+- Progress: root-cause analysis 100%; implementation change 100%; local Go execution 0%; protocol acceptance pending. Local Go execution unavailable; no pass claim. CI ignored.

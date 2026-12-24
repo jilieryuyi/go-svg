@@ -1732,10 +1732,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 							return err
 						}
 					} else {
-						// Without filterRes the invocation raster is device-space;
-						// the pinned entry snapshot now shares its bounds.
-						backgroundRasterInput = backgroundSurface
-
+						// The invocation raster is device-space, but borrowing the
+						// owner's surface would not pin its pixels: nested SourceGraphic
+						// rendering can advance that surface before a later primitive
+						// reads BackgroundImage. Materialize an invocation-owned copy
+						// so BackgroundImage and the eagerly copied BackgroundAlpha
+						// observe the same entry backdrop for the whole filter chain.
+						backgroundRasterInput, err = invocation.materializeDeviceInput(backgroundSurface)
+						if err != nil {
+							return err
+						}
 					}
 				}
 				if usesBackgroundAlpha {
