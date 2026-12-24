@@ -983,7 +983,7 @@ func markerOverflowValueAllowsVisible(raw string, parent *svgNode) bool {
 		if parent == nil {
 			return true // inherited from the initial value on the document root
 		}
-		value, found := styleProperty(parent, "overflow")
+		value, found := markerOverflowParentComputedValue(parent)
 		if !found {
 			return true // CSS initial value is auto
 		}
@@ -993,4 +993,63 @@ func markerOverflowValueAllowsVisible(raw string, parent *svgNode) bool {
 	default:
 		return false // hidden or scroll
 	}
+}
+
+// markerOverflowParentComputedValue resolves the parent's author cascade
+// without applying SVG presentation-attribute applicability filtering.
+// Non-rendering containers such as <defs> still participate in CSS
+// inheritance: a computed overflow value on <defs> is inherited by a Marker
+// that explicitly specifies overflow:inherit.
+func markerOverflowParentComputedValue(parent *svgNode) (string, bool) {
+	if parent == nil {
+		return "", false
+	}
+	candidates := cssCascadeCandidates(parent, "overflow")
+	valid := candidates[:0]
+	for _, candidate := range candidates {
+		if validMarkerOverflowValue(candidate.value) {
+			valid = append(valid, candidate)
+		}
+	}
+	candidates = valid
+	for len(candidates) > 0 {
+		best := 0
+		for i := 1; i < len(candidates); i++ {
+			if cssCascadeCandidateWins(candidates[i], candidates[best]) {
+				best = i
+			}
+		}
+		winner := candidates[best]
+		value := strings.ToLower(strings.TrimSpace(winner.value))
+		if value != "revert-layer" {
+			if value == "revert" {
+				return "auto", true
+			}
+			if value == "initial" || value == "unset" {
+				return "auto", true
+			}
+			if value == "inherit" {
+				return markerOverflowParentComputedValue(parent.parent)
+			}
+			return winner.value, true
+		}
+		filtered := candidates[:0]
+		for _, candidate := range candidates {
+			if winner.inline {
+				if !candidate.inline {
+					filtered = append(filtered, candidate)
+				}
+			} else if candidate.layer != winner.layer {
+				filtered = append(filtered, candidate)
+			}
+		}
+		candidates = filtered
+	}
+	if value, ok := parent.attrs["overflow"]; ok {
+		if !validMarkerOverflowValue(value) {
+			return "auto", true
+		}
+		return value, true
+	}
+	return "", false
 }
