@@ -297,7 +297,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 				pointsBefore=1
 			}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
-			segmentOut=pathDirection(p0,p1);if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p2)};if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p3)};segmentIn=pathDirection(p2,p3);if segmentIn==(pathPoint{}){segmentIn=pathDirection(p1,p3)};if segmentIn==(pathPoint{}){segmentIn=pathDirection(p0,p3)};segmentOut=pathDirection(p0,p1);if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p2)};if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p3)};segmentIn=pathDirection(p2,p3);if segmentIn==(pathPoint{}){segmentIn=pathDirection(p1,p3)};if segmentIn==(pathPoint{}){segmentIn=pathDirection(p0,p3)};x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
+			segmentOut=pathDirection(p0,p1);if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p2)};if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p3)};segmentIn=pathDirection(p2,p3);if segmentIn==(pathPoint{}){segmentIn=pathDirection(p1,p3)};if segmentIn==(pathPoint{}){segmentIn=pathDirection(p0,p3)};x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'S':
 			p1:=pathPoint{x,y}
 			// Smooth control reflection is valid only within the active
