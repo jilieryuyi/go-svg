@@ -19,7 +19,7 @@ func TestParseCSSColorFunctions(t *testing.T) {
 		{"hsla blue","hsla(240, 100%, 50%, 0.5)",color.NRGBA{R:0,G:0,B:255,A:128}},
 		{"hsl turn","hsl(0.5turn 100% 50%)",color.NRGBA{R:0,G:255,B:255,A:255}},
 		{"hsl radians","hsl(4.1887902047863905rad 100% 50%)",color.NRGBA{R:0,G:0,B:255,A:255}},
-		{"hsl grads","hsl(100grad 100% 50%)",color.NRGBA{R:0,G:255,B:0,A:255}},
+		{"hsl grads","hsl(100grad 100% 50%)",color.NRGBA{R:128,G:255,B:0,A:255}},
 		{"rebecca purple","rebeccapurple",color.NRGBA{R:102,G:51,B:153,A:255}},
 	}
 	for _,tt:=range tests {t.Run(tt.name,func(t *testing.T){got:=parseColor(tt.input);if got==nil{t.Fatalf("parseColor(%q) returned nil",tt.input)};actual:=color.NRGBAModel.Convert(got).(color.NRGBA);if actual!=tt.want{t.Fatalf("parseColor(%q)=%#v want %#v",tt.input,actual,tt.want)}})}
