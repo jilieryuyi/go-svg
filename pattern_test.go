@@ -18248,7 +18248,7 @@ func TestPatternTransformCustomPropertyComputedValues(t *testing.T) {
 		{id: "invalid", want: "none"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
-			got, isCSS, found := patternComputedTransformValue(nodes[tc.id], 0, nil)
+			got, isCSS, found, _ := patternComputedTransformValue(nodes[tc.id], 0, nil)
 			if !found || !isCSS || got != tc.want {
 				t.Fatalf("pattern computed transform = (%q, css=%v, found=%v), want (%q, true, true)", got, isCSS, found, tc.want)
 			}
