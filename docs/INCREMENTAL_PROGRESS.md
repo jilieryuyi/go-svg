@@ -8132,3 +8132,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态：**代码已合入 main；当前会话未获得可执行仓库工作区，无法运行 Go 定向测试，因此测试状态保持“待本地验证”，不宣称通过。CI 忽略。
 - **下一步：**优先取得 TestMarkerContextPaintUserSpacePatternPercentageOrigin 及相邻 Marker context Pattern 回归的本地结果；若通过，转向 Marker content geometry bounds 的 filter/mask/clip 组合与引用继承边界；若失败，先修复本用例，不扩散到其他模块。
 - **验收命令：**go test -run '^(TestMarkerContextPaintUserSpacePatternPercentageOrigin|TestMarkerContextPaintPatternOriginDefaultsToZero|TestMarkerContextPaintPatternUnitDefaultsIndependently|TestMarkerContextPaintObjectBoundingBoxPatternPercentageOrigin)$' -count=1 -timeout=60s -v .
+
+## DEV-594 — Nested viewBox Marker context Pattern 百分比用例夹具修正（2026-12-24）
+
+- 用户反馈 `TestMarkerContextPaintUserSpacePatternPercentagesUseNestedViewBoxExtent` 的 context-fill/context-stroke 多个坐标子用例无红色像素。
+- 复核测试夹具：Pattern 明确使用 `patternContentUnits="userSpaceOnUse"`，但内容矩形固定在 `(0,0)-(2,2)`；被测 tile 原点包括 `(3,20)`、`(10,6)`、`(3,6)`、`(-1.2,20)`、`(10,1.5)` 等。用户空间内容矩形大多完全落在 tile clip 外，因此测试并未有效验证 Marker context paint 的百分比坐标，而是在验证内容几何与 tile 的无交集。
+- 将该 helper 中的内容矩形改为覆盖全部被测 tile 原点的宽范围矩形，保持 Pattern 的 `x/y` 百分比与绝对值对照不变；不改生产代码，不新增测试文件。该改动让颜色存在性断言只验证 tile 被正确放置及绘制，不再受固定内容矩形位置干扰。
+- 提交：`429c9bfda62de5bb1d42caf90855bb32bda49e6f`（main）。
+- **状态：**测试夹具已修正；当前未运行 Go 测试，不能宣称该测试通过。CI 忽略。
+- **下一步：**用户本地重跑 `go test -run ^TestMarkerContextPaintUserSpacePatternPercentagesUseNestedViewBoxExtent$ -count=1 -timeout=60s -v .`。若仍失败，先检查百分比与绝对值像素是否逐字节一致及 context viewport 的 width/height/origin 传递，再改生产代码。
+- **验收命令：**`go test -run '^(TestMarkerContextPaintUserSpacePatternPercentagesUseNestedViewBoxExtent|TestMarkerContextPaintUserSpacePatternPercentageOrigin)$' -count=1 -timeout=60s -v .`
