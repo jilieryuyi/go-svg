@@ -4303,3 +4303,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Fix: 新增 `nestedSVGOverflowDeclarationIsInherit`，按 CSS cascade 的 stylesheet/inline 优先级识别最终 author 声明是否为 inherit；继承分支在非 viewport 父级没有 overflow 声明时按 CSS 初始 visible 处理，在父级是 viewport 元素时继续按其 viewport 默认规则计算。普通显式值仍走既有解析路径。
 - Regression: 复用 `engine_viewport_test.go` 中现有 `TestNestedSVGOverflowViewportClippingValues`，不新增测试文件、不调整断言。
 - Validation: 源码与计划记录准备提交；当前环境未执行 Go 测试。CI 按要求忽略。
+
+
+### DEV-655 — closepath 后同终点弧段保留隐式子路径起点（2026-12-24）
+
+- Failure: TestParsePathArcAfterClosePathMatchesExplicitSubpathStart/same-endpoint_arc 报告隐式/显式子路径数为 1/2。
+- Root cause: 弧段终点与 closepath 恢复的当前点重合时，解析器不仅省略弧段，还错误地跳过了 closepath 后绘制命令对应的隐式子路径起点。
+- Fix: closepath 后的弧命令始终先创建隐式子路径起点；同终点弧仅不追加重复弧终点，并且不将该子路径标记为 beginsWithArc。起点纳入聚合点预算，预算不足时返回 ErrDocumentTooComplex。
+- Regression: 更新 path_parser_test.go 中的 TestParsePathOmitsCoincidentArcAfterClosepath 和 TestParsePathAcceptsExactAggregatePointBudgetAfterArcs；失败用例 TestParsePathArcAfterClosePathMatchesExplicitSubpathStart 保持集中在同一文件。
+- Commits: implementation a72bd6e; tests c4978a5; both committed directly to main.
+- Validation: Go tests not run in this environment. Run the focused command recorded in DEVELOPMENT_PLAN.md; no pass claim. CI ignored.
