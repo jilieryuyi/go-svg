@@ -2878,3 +2878,14 @@
 - 提交：`f6887db589b6faf6f11a4dd1194f8c4379c58e66`（main）。
 - 状态：测试夹具已更新；当前环境未运行 Go 测试，待本地验证未知坐标系拒绝及 userSpaceOnUse 默认/显式/百分比区域支持回归。
 - 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsRejectsUnsupportedFilterUnits|TestMarkerContentGeometryBoundsUsesDefaultUserSpaceFilterRegion|TestMarkerContentGeometryBoundsSupportsUserSpaceFilterRegion|TestMarkerContentGeometryBoundsResolvesUserSpaceFilterPercentagesAgainstViewport|TestMarkerContentGeometryBoundsTreatsZeroUserSpaceFilterRegionAsEmpty)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：修复 Marker objectBoundingBox Filter 百分比区域的浮点边界漂移
+
+- 失败用例：`TestMarkerContentGeometryBoundsSupportsPercentageObjectBoundingBoxFilterRegion`。期望区域最大 Y 为 `8`，实际得到 `7.999999999999999`。
+- 根因：最大边界使用 `bounds.min + (offset + size) * objectExtent` 重新合并偏移与尺寸，产生额外浮点舍入误差。
+- 修改：先独立计算区域起点 `bounds.min + offset * objectExtent`，再用起点加 `size * objectExtent` 得到终点。保持 objectBoundingBox 的百分比解释、区域宽高及 filter 区域替换源几何边界的既有语义不变。
+- 测试组织：复用现有 `marker_test.go` 百分比区域测试，没有新增测试文件。
+- 代码提交：`fab01b43fb6d6e4685c414968ec58c101a15459e`（main）。
+- 状态：代码已提交；当前环境未执行 Go 测试，目标用例及默认/显式 objectBoundingBox Filter 区域回归待本地验收；忽略 CI。
+- 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsSupportsPercentageObjectBoundingBoxFilterRegion|TestMarkerContentGeometryBoundsUsesObjectBoundingBoxFilterRegion|TestMarkerContentGeometryBoundsUsesDefaultObjectBoundingBoxFilterRegion)$' -count=1 -timeout=60s -v .`。
