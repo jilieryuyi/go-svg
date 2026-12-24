@@ -600,3 +600,14 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Focused verification:** `go test -run '^(TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale|TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport|TestNestedUseCustomPropertyScopeAndVarFallback|TestCSSVariableInvalidAtComputedValueDoesNotRevealLowerCascade)$' -count=1 -timeout=60s -v .`
 - **Status:** viewport sampling mapping committed; runtime verification pending.
 - **Progress:** viewport CTM propagation 100%; focused validation 0%; broad suite validation 0%.
+
+## DEV-759 — Align nested SVG and Symbol viewport transform order (2026-12-24)
+
+- **Nested SVG raster CTM:** compose the element transform outside viewport placement/viewBox mapping (`parent × elementTransform × viewportTransform`). The previous order disagreed with analytical bounds traversal and diverged for rotation/skew combined with non-uniform viewBox scaling.
+- **Symbol `<use>` geometry:** compose use placement, referenced root transform, then Symbol viewport mapping, matching raster traversal.
+- **Context paint frames:** include the referenced root transform and viewport mapping in captured frame/user-space CTMs so Context Paint sampling follows the rendered instance.
+- **Files changed:** `engine.go`; regression cases remain grouped in `use_test.go`.
+- **Validation:** not run in remote editing workflow; no Go test pass claimed; CI ignored.
+- **Focused verification:** `go test -run '^(TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects|TestNonCommutingAffineUseMatchesDirectNestedSVGEffects|TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport|TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale)$' -count=1 -timeout=60s -v .`
+- **Status:** transform-order correction committed; runtime verification pending.
+- **Progress:** transform-order alignment 100%; focused validation 0%; broad suite validation 0%.
