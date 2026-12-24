@@ -85,6 +85,15 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Validation:** Static source edits and signature audit only; local Go execution unavailable here. No test pass claimed. CI ignored.
 - **Next:** Run go test ./... -json -timeout=300s against latest main. Resolve any newly exposed build diagnostics, then resume focused filter and foreignObject nested-SVG conformance cases.
 
+## DEV-726 — Repeated build log is from a pre-compatibility checkout (2026-12-24)
+
+- **User rerun:** The reported diagnostics exactly repeat the pre-DEV-725 signatures: foreignNestedSVGFixedViewport requires four fixed arguments; compositeSVGFilterDeviceSurface requires a fixed final bool; filter_test.go calls image.RGBA.NRGBAAt.
+- **Remote main audit:** Current main contains the variadic foreignNestedSVGFixedViewport(node, ...foreignNestedSVGViewportContext), variadic compositeSVGFilterDeviceSurface(..., ...bool), and the filter test no longer calls NRGBAAt. Existing old-arity direct calls in engine_viewport_test.go and filter_test.go are intentionally valid against these updated signatures.
+- **Latest main commit:** 17d80e2c157d29afe5af4ca4256ba75d928726f5.
+- **Conclusion:** This exact diagnostic set cannot be produced by compiling the current remote main source files together. It indicates the tested worktree/module cache/alternate checkout has not incorporated the latest source, or the command is being run from another checkout. No additional source edits are justified until the tested HEAD is identified.
+- **Next diagnostic:** Run git remote -v; git status --short --branch; git fetch origin; git rev-parse HEAD; git rev-parse origin/main; git log -1 --oneline; then inspect the actual signatures in engine.go and filter.go. If origin/main is the intended branch and the worktree is clean, git pull --ff-only origin main, then rerun go test ./... -json -timeout=300s.
+- **Validation:** Remote source and commit history audited; no local Go execution available. No test pass claimed. CI ignored.
+
 ## Operating rules
 
 - Continue directly on main; do not create a development branch.
