@@ -28193,3 +28193,12 @@
 - **根因**：测试只设置 `maskUnits="objectBoundingBox"`，却省略 `maskContentUnits`。SVG 默认 `maskContentUnits` 是 `userSpaceOnUse`，因此 Mask 内 `rect width="1" height="1"` 只绘制 1×1 用户单位，不会铺满目标矩形的 8×8 区域；首半区采样透明是符合协议默认值的行为，不是 Mask region clip 的生产代码缺陷。
 - **修正**：在既有 `mask_test.go` 测试资源中显式增加 `maskContentUnits="objectBoundingBox"`，使内容矩形的 1×1 坐标映射到目标几何框，再独立验证 `maskUnits` 的 0.5 宽区域裁剪。没有放宽或修改生产实现，也未新增测试文件。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxMaskRegionClipsRenderedMask$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'Test(ObjectBoundingBox|UserSpace).*Mask|TestMask.*Region|TestMaskCombinesWithClipPath' -count=1 -timeout=60s -v .`。远端编辑环境无法运行 Go 测试；CI 按项目约定忽略。
+### DEV-700 — 修复共享 objectBoundingBox Pattern tile 的百分比内容视口（2026-12-24）
+
+- **状态**：生产代码修复已提交；本地 Go 测试尚未执行，等待用户运行结果。
+- **失败用例**：`TestObjectBoundingBoxPatternAndClipPathShareTargetCoordinates`，采样点 `(5,3)` 本应落在 Pattern tile 的透明 gap，却得到不透明红色。
+- **根因**：`buildPatternTile` 的非 contextual/shared tile 分支直接使用当前文档 viewport 渲染 Pattern children。对于 `patternContentUnits="objectBoundingBox"` 且没有 `viewBox` 的 Pattern，子内容坐标系应为归一化 1×1；子元素百分比（如 `rect width="25%"`）因此被错误地按文档 viewport 解析，可能扩大内容并填掉 tile gap。contextual tile 路径原本已 push 对应内容 viewport，shared tile 路径遗漏了这一步。
+- **修复**：在 shared tile 渲染 children 前建立与 contextual 路径一致的内容 viewport：存在有效 `viewBox` 时使用 viewBox 的尺寸与原点；否则当 `patternContentUnits="objectBoundingBox"` 时 push 1×1 viewport；渲染完成后恢复原 viewport。`userSpaceOnUse` 内容且无 viewBox 的行为保持不变。
+- **修改文件**：`pattern.go`；未增加测试文件，沿用现有 `pattern_test.go` 联合 Pattern/clipPath 回归。
+- **提交**：`6616f833c1fe024fe80ae4e24322b1d63b0d26ce`。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxPatternAndClipPathShareTargetCoordinates$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'Test(ObjectBoundingBox.*Pattern|Pattern.*ObjectBoundingBox|Pattern.*ClipPath)' -count=1 -timeout=60s -v .`。本轮无法在远端编辑环境运行 Go 测试；CI 结果按项目约定忽略。
