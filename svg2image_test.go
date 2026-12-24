@@ -1556,8 +1556,8 @@ func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
 		name, style string
 		want image.Image
 	}{
-		{name: "var custom property", style: `--corner: 6px; rx: var(--corner)`, want: rounded6},
-		{name: "var fallback", style: `rx: var(--missing, 4px)`, want: rounded4},
+		{name: "var custom property", style: `--corner: 6px; rx: var(--corner); ry: var(--corner)`, want: rounded6},
+		{name: "var fallback", style: `rx: var(--missing, 4px); ry: var(--missing, 4px)`, want: rounded4},
 		{name: "initial keyword", style: `rx: initial`, want: square},
 		{name: "unset keyword", style: `rx: unset`, want: square},
 		{name: "unresolved var computes to initial", style: `rx: var(--missing)`, want: square},
