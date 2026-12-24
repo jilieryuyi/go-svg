@@ -409,11 +409,19 @@ func composeTransformOrigin(transform matrix, originX, originY float64) (matrix,
 	if !transform.finite() || !finiteMatrixValue(originX) || !finiteMatrixValue(originY) {
 		return matrix{}, fmt.Errorf("invalid transform-origin composition input")
 	}
-	toOrigin := identity(); toOrigin.e, toOrigin.f = originX, originY
-	fromOrigin := identity(); fromOrigin.e, fromOrigin.f = -originX, -originY
-	first, err := multiplyFiniteMatrices(toOrigin, transform)
-	if err != nil { return matrix{}, err }
-	return multiplyFiniteMatrices(first, fromOrigin)
+	// Compose T(origin) * transform * T(-origin) directly. Besides avoiding
+	// two temporary matrix products, fused multiply-add keeps exact affine
+	// cases (notably quarter-turn rotations around integral viewport centers)
+	// from acquiring tiny residuals in their translation components.
+	result := transform
+	result.e = math.FMA(-transform.a, originX,
+		math.FMA(-transform.c, originY, originX+transform.e))
+	result.f = math.FMA(-transform.b, originX,
+		math.FMA(-transform.d, originY, originY+transform.f))
+	if !result.finite() {
+		return matrix{}, fmt.Errorf("transform-origin composition produced non-finite matrix")
+	}
+	return result, nil
 }
 
 
