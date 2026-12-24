@@ -4657,3 +4657,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commit**: `643bdbb10043e719deacc3c069f14c5d363d8336`.
 - **Validation**: pending local Go test; no pass claimed. CI ignored.
 - **Next**: audit all arc/path point-budget consumers for consistent pre-allocation checks.
+
+
+### DEV-793 progress update — Marker context paint fallback coordinate frame (2026-12-24)
+
+- **Failure cluster**: `TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips` fails for both context-fill and context-stroke when Pattern tile units are objectBoundingBox and content units are userSpaceOnUse; the reverse mixed-unit combination passes.
+- **Root cause**: `contextualSVGPaint.colorAt` fell back from a degenerate captured host bounds to Marker-child bounds but retained the host transform. Bounds and CTM then described different coordinate frames for objectBoundingBox paints.
+- **Fix**: when fallback bounds are selected, objectBoundingBox Gradient/Pattern sampling now uses the consuming geometry's `sampleTransform`; userSpaceOnUse paint retains the captured host user-space transform. This fixes both paint-server families consistently.
+- **Commit**: `a2e2f39090b1bc5e0a2fad3565357e823f280de4` (`paint.go`).
+- **Validation**: pending local Go tests; no pass claimed. CI ignored.
+- **Next**: audit the same bounds/transform pairing through nested `<use>`, degenerate host geometry, and non-uniform transforms.
