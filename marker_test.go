@@ -10563,7 +10563,7 @@ func TestMarkerInheritanceAcrossGroupAndNestedSVG(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 				<defs><marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
-					<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+					<rect x="0" y="-1" width="3" height="2" fill="red"/>
 				</marker></defs>` + tt.body + `</svg>`)
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 8, 4
