@@ -29650,3 +29650,15 @@
 - **提交**：`ff1785a243932205573a09def2d6d7254f322835`（`fix: remove duplicated engine implementation tail`）。
 - **静态复核**：`engine.go` 从 20928 行缩减至 16728 行；重复尾段中的 114 个顶层函数声明均有前置实现；删除后仅剩 `finite`、`point`、`Read` 等不同 receiver 的同名方法，不再有 `clipGeometryNode`、`nodeTransform` 等重复顶层声明。
 - **验证边界**：GitHub 远程接口不能执行 Go 编译。本轮未运行 `go test ./...`，不宣称测试通过；CI 按项目约定忽略。下一步在本地同步此提交后运行 `go test ./... -json -timeout=300s`，处理编译器报告的下一项真实错误。
+
+
+## DEV-829 — Reconcile local CSS custom-property failure with main before changing cascade semantics
+
+- **状态**：main 分支源码核对完成；失败用例与远端测试树的对应关系待确认；本轮未修改生产代码。
+- **用户报告**：本地全量测试报告仍有大量失败（最近一次汇总 1531 项），其中保留的失败项为 `TestCSSCustomPropertyImportanceInlineAndInvalidWinner/invalid_winning_custom_property_does_not_expose_lower_declaration`。
+- **远端版本核对**：当前 `main` HEAD 为 `835dd852e92594eae133f3f059420bb1121481d1`。在远端 `engine_viewport_test.go` 中未找到该测试名；远端 `gradient_test.go`、`paint_test.go` 的已检索内容也未包含该测试名。当前 `engine.go` 已包含 custom-property cascade candidate 收集、importance/layer 排序、`var()` 计算值失败时返回 guaranteed-invalid，以及禁止回退到低优先级声明的相关实现。
+- **风险判断**：失败测试名可能来自未同步的本地工作树、不同文件/提交快照，或用户本地新增测试。当前缺少该子测试的 SVG 输入、候选声明顺序、实际值与期望值；不能仅凭名称改写 `cssCascadeCandidateWins` 或 custom-property 解析逻辑，以免破坏 CSS Cascade 的层级优先级和 invalid-at-computed-value-time 语义。
+- **下一步**：先以失败测试所在工作树的 `git rev-parse HEAD` 确认版本，并提供该子测试完整 fixture/断言或将测试提交同步到 `main`；随后按 CSS cascade 顺序逐项核对重要性、layer、inline specificity、source order 与 var() 计算值失败处理，再做最小生产修复。
+- **测试组织**：继续将 custom-property/cascade 用例放在现有 CSS/paint 测试文件中，不新增独立测试文件。
+- **验证边界**：GitHub 远程文件接口不能执行 Go 测试；本轮未运行 Go 编译/测试，不宣称通过。按要求忽略 CI。
+- **进度**：main HEAD 与相关实现静态核查 100%；失败 fixture 对应关系 50%；生产修复 0%；本项整体 40%。
