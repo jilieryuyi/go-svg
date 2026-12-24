@@ -2835,3 +2835,14 @@
 - 提交：`e597a2dc2f593386495187ed593ea9ed07333386`（main）。
 - 状态：代码与计划已提交；当前环境未执行 Go 测试，目标用例及 Marker mask bounds 回归待本地验收。
 - 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsClipsUserSpaceMaskRegionAfterTransform|TestMarkerContentGeometryBoundsSupportsDefaultUserSpaceMaskRegion|TestMarkerContentGeometryBoundsClipsObjectBoundingBoxMaskRegion)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：Marker Mask 与 ClipPath 组合边界接受 detached SVG 节点
+
+- 失败用例：`TestMarkerContentGeometryBoundsComposesMaskAndClipPath`。测试构造的 `clipPath` 资源是内部 detached `svgNode`，其 `namespaceURI` 为空；Marker 边界估算器将空 namespace 误判为非 SVG 资源，导致 clip-path 被错误报告为不支持。
+- 根因：`markerClipPathBoundsInContentSpaceRecursive` 对 clipPath 资源要求 `namespaceURI == svgNamespaceURI`，但内部单元测试及合成节点可省略 namespace。此时节点名为 SVG 的 `clipPath`，空 namespace 表示未显式标注，而不应与明确的 foreign namespace 混为一谈。
+- 修改：接受 namespace 为空或明确为 SVG namespace 的 clipPath；仍拒绝显式非 SVG namespace。Mask 与 ClipPath 的区域相交计算及 objectBoundingBox mask 逻辑不变。
+- 测试组织：复用 `marker_test.go`，未新增测试文件。
+- 提交：`aaa7e5bb18af7d7a8e769969534a90ad91f3f34f`（main）。
+- 状态：代码已提交；当前环境未执行 Go 测试，组合用例及 namespace 拒绝路径待验收。
+- 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsComposesMaskAndClipPath|TestMarkerContentGeometryBoundsRejectsFilterCombinedWithMask)$' -count=1 -timeout=60s -v .`。
