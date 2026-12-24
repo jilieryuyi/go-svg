@@ -8094,3 +8094,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commits: `29087c393200993071658a5cc334fdaaa6f197fb`, `e9229d51b892f8d3c4e88eb7b961d33f56d87406`。
 - **Status:** committed; Go tests not run in this environment. No pass claimed. CI ignored.
 - **Next:** run focused marker/use/context-paint tests, including Pattern variants and explicit Use paint regressions.
+
+## DEV-590 — Marker Pattern 缺省 origin 测试夹具坐标修正（2026-12-24）
+
+- `TestMarkerContextPaintPatternOriginDefaultsToZero` 的四个子用例均未找到红色像素。
+- Pattern 使用 `patternContentUnits="userSpaceOnUse"`，但测试内容矩形仍写成归一化的 `.1..9`；宿主文档坐标范围约为 `(1,1)-(20,9)`，因此内容实际位于宿主图形外。
+- 将该测试局部矩形改为 `x=0 y=0 width=24 height=12`。省略坐标与显式 `x=0/y=0` 的逐字节对照保留，fill/stroke 两通道均覆盖。仅修改既有 `pattern_test.go`，没有生产代码变更或新增测试文件。
+- 提交：`14b371d2f592764051d128589bc2cc6676e6c4e9`（main）。
+- **状态：**夹具修正已提交；Go 定向测试未在当前环境执行，不宣称通过。CI 忽略。
+- **验收命令：**`go test -run '^(TestMarkerContextPaintPatternOriginDefaultsToZero|TestMarkerContextPaintObjectBoundingBoxPatternPercentageOrigin|TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults)$' -count=1 -timeout=60s -v .`
