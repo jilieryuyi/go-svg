@@ -3949,3 +3949,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] Focused: `go test -run '^TestMarkerOverflowVisibleBypassesViewportClipping$' -count=1 -timeout=60s -v .`
 - [ ] Regression: `go test -run '^(TestMarkerOverflowVisibleBypassesViewportClipping|TestMarkerSlicePreservesViewportClipping|TestMarkerOverflowUsesCSSCascadeAndWideKeywords|TestMarkerOverflowRevertLayerNestedAndUnlayered|TestMarkerOverflowInvalidValues)$' -count=1 -timeout=60s -v .`
 - Runtime tests not run in this environment. CI ignored.
+
+
+## DEV-610 — Restore hidden Marker intermediate viewport clipping
+
+- Hidden/scroll Marker overflow no longer defers the generic nested-SVG viewport clip on its synthetic intermediate SVG surface. This restores clipping before final composition; the final viewport intersection remains in place.
+- Visible/auto continues to render directly with the computed content matrix to avoid premature clipping.
+- Commit: `26d90998471400ec5bcc286b36119d992f2b9f76` (`main`).
+- [ ] Focused: `go test -run '^TestMarkerOverflowVisibleVersusHidden$' -count=1 -timeout=60s -v .`
+- [ ] Regression: `go test -run '^(TestMarkerOverflowVisibleVersusHidden|TestMarkerOverflowVisibleBypassesViewportClipping|TestMarkerSlicePreservesViewportClipping|TestMarkerOverflowUsesCSSCascadeAndWideKeywords|TestMarkerOverflowRevertLayerNestedAndUnlayered)$' -count=1 -timeout=60s -v .`
+- Runtime tests not run in this environment. CI ignored.
