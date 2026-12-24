@@ -11490,7 +11490,7 @@ func TestMarkerContextPaintObjectBoundingBoxPatternPercentageOrigin(t *testing.T
 	}
 	makePattern := func(origin string) string {
 		return `<pattern id="paint" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse" ` + origin + ` width=".5" height=".5">
-			<rect x=".1" y=".1" width=".8" height=".8" fill="red"/>
+			<rect x="0" y="0" width="24" height="12" fill="red"/>
 		</pattern>`
 	}
 	for _, channel := range channels {
