@@ -2679,3 +2679,12 @@
 - **状态：** 实现已提交；未在当前环境执行 Go 测试，等待本地聚焦验证；CI 忽略。
 - **验收命令：** `go test -run '^(TestLegacyGeometryBoundsInheritSelectedFontXHeight|TestLegacyForeignObjectGeometryBoundsUseSelectedFontXHeight|TestSVGGeometryBoundsUseSelectedFontXHeight|TestUseGeometryBoundsUseSelectedFontXHeight)$' -count=1 -timeout=60s -v .`
 - **兼容回归：** 严格调用路径（特别是 use 引用预检与渲染前置校验）不传兼容标志，确保 namespace-less foreignObject 不会因此被当作合法文档元素渲染。
+
+### DEV-572：legacy 合成 SVG 节点的 CSS 几何属性解析（2026-12-24）
+
+- **失败用例：** `TestLegacyGeometryBoundsUseCSSShapeProperties`。合成 circle 同时具有 XML 几何属性和 style 中的 cx/cy/r，legacy bounds 错误采用 XML 属性。
+- **根因：** `svgGeometryCSSPropertyApplies` 将所有 `SVGVersion11` 节点排除在 CSS geometry properties 之外。legacy API 构造的 namespace-less 合成节点默认版本值也落入该分支，但这些节点按 SVG 2 风格使用 CSS 几何声明。
+- **修复：** SVG 1.1 限制仅应用于带 SVG namespace 的真实解析节点；namespace-less legacy 合成节点继续通过元素类型 applicability 检查，并使用现有 CSS cascade 解析几何属性。真实 SVG 1.1 文档行为不变。
+- **提交：** `3823f6de78fd7abbfb3b0013448a23ae33682b64`，直接提交 `main`。
+- **状态：** 实现已提交；未在当前环境执行 Go 测试，等待本地聚焦验证；CI 忽略。
+- **验收命令：** `go test -run '^(TestLegacyGeometryBoundsUseCSSShapeProperties|TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal|TestGeometryCascadeLayerOrderingAcrossStyleElements|TestGeometryRevertLayerAcrossElementFamilies)$' -count=1 -timeout=60s -v .`
