@@ -1665,6 +1665,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		usesBackgroundImage = usesBackgroundImage || dependency.InputName == "BackgroundImage"
 		usesBackgroundAlpha = usesBackgroundAlpha || dependency.InputName == "BackgroundAlpha"
 	}
+	usesBackgroundInput = usesBackgroundImage || usesBackgroundAlpha
 	// The default path retains identity device coordinates. An explicit
 	// filterRes instead owns a region-sized intermediate raster; every input,
 	// primitive surface, named result, and final sample uses this same context.
