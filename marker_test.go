@@ -8058,13 +8058,15 @@ func TestMarkerViewportDimensionsScaleWithStrokeWidthAbsolutePixels(t *testing.T
 	</svg>`)
 	img, err := Render(src, Options{Width: 32, Height: 24})
 	if err != nil { t.Fatalf("Render(strokeWidth-scaled marker viewport): %v", err) }
-	for _, point := range []struct{x,y int}{{9,9},{15,15}} {
+	// refX/refY are zero, so the scaled 8x8 viewport starts at the
+	// marker-end vertex (8,12), rather than being centered on it.
+	for _, point := range []struct{x,y int}{{9,13},{15,19}} {
 		got := color.NRGBAModel.Convert(img.At(point.x, point.y)).(color.NRGBA)
 		if got.R < 240 || got.G > 20 || got.B > 20 || got.A < 240 {
-			t.Fatalf("inside pixel (%d,%d) = %#v, want opaque red inside the 8x8 scaled marker viewport", point.x, point.y, got)
+			t.Fatalf("inside pixel (%d,%d) = %#v, want opaque red inside the 8x8 scaled marker viewport anchored at (8,12)", point.x, point.y, got)
 		}
 	}
-	for _, point := range []struct{x,y int}{{16,9},{15,16}} {
+	for _, point := range []struct{x,y int}{{16,13},{15,20}} {
 		got := color.NRGBAModel.Convert(img.At(point.x, point.y)).(color.NRGBA)
 		if got.A != 0 {
 			t.Fatalf("outside pixel (%d,%d) = %#v, want transparent outside the 8x8 scaled marker viewport", point.x, point.y, got)
