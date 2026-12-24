@@ -661,3 +661,14 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - Validation: not run remotely; no pass claimed. CI ignored.
 - Next acceptance: run the three focused tests and inspect transform matrices; then fix the exact matrix composition path if the mismatch reproduces.
 - Progress: percentage pixel oracle corrected 100%; lime scan made deterministic 100%; transform diagnosis instrumentation 100%; production correction 0%; focused validation pending.
+
+
+## DEV-765 — Nested-use affine fixture corrections (2026-12-24)
+
+The latest user run exposed edge-sampling errors in the new regression fixtures rather than enough evidence for a production renderer patch:
+
+- For `translate(1 0)` on the outer use, `translate(8 2)` placement, and inner `rotate(90)`, the resulting symbol footprint is [6,8]×[3,5]. Updated expected geometry and sample points accordingly.
+- Rotate/skew percentage fixture samples moved away from fractional antialiased edges; edge alpha values such as 0x50/0x63 are not evidence of incorrect fill opacity or leakage.
+- Nested percentage symbol viewport is 8×4.8. y=7 is inside and y=8 touches the antialiased lower edge; outside sampling now uses y=9.
+- No production code changed. Commits: 86b0875f7cac23f89a67c4bea8ea518d25cc2506; b32fc3677162e3742a07b5a1764ddf4cf96c927d.
+- Validation pending on user's local Go toolchain; no pass claimed. CI ignored.
