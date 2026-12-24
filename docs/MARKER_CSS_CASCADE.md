@@ -427,3 +427,8 @@ Marker overflow no longer inserts the SVG presentation attribute into the author
 ## Increment: inherited Marker overflow computed on non-rendering ancestors
 
 Marker `overflow:inherit` now resolves the parent's author cascade directly through the shared candidate collector. This avoids filtering stylesheet declarations on non-rendering containers such as `<defs>` solely because they are not SVG graphics elements. The resolver handles invalid values and CSS-wide rollback. Commit: `512642ceab47af1924532a15f36d320f5c5a0a26`. Runtime validation pending; direct stylesheet/inline visible cases remain open.
+
+
+## Increment: visible Marker overflow bypasses nested viewport compositor
+
+For visible/auto Marker overflow, render the effect group directly using the precomputed Marker content matrix (viewBox, preserveAspectRatio, refX/refY), while retaining Marker viewport dimensions/origin in the render budget for percentage resolution. Hidden/scroll still use the synthetic SVG viewport clipping path. Commit: `d207a8a79011a34e4c78b1b5ab9a969b5adcb6f0`. Runtime validation pending.
