@@ -4959,3 +4959,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 状态：测试夹具修正及计划记录已提交；当前环境未运行 Go 测试，待本地验收；CI 忽略。
 - 进度：标准核对 100%；根因定位 100%；测试修正 100%；本地执行 0%。
 - 验收：`go test -run '^TestParseCSSColorFunctions$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestParseCSSColorFunctions|TestParseCSSColorRejectsMalformedFunctions|TestParseCSSColorClampsOutOfRangeChannels)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-631 — 拒绝负 LCH/OKLCH 色度（2026-12-24）
+
+- 失败用例：`TestParseCSSLabFamiliesClampAndRejectMalformedSyntax` 接受了 `lch(50 -10 30)`，并错误地产生中性灰色。
+- 根因：`parseCSSLabColorFloat` 将负色度执行 `math.Max(0, chroma)`，把语法无效值静默转换为零色度。
+- 修正：LCH/OKLCH 色度解析后若小于零则返回解析失败；不改变 L 亮度的既有范围钳制；补充 LCH、OKLCH 及负百分比色度拒绝用例。
+- 测试集中维护在 `color_test.go`，不新增文件。
+- 状态：代码与开发记录已提交；本地 Go 测试未执行，待用户验收；CI 忽略。
+- 进度：根因定位 100%；修复与回归用例 100%；本地验证 0%。
+- 验收：`go test -run '^TestParseCSSLabFamiliesClampAndRejectMalformedSyntax$' -count=1 -timeout=60s -v .`。
