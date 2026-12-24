@@ -11417,7 +11417,7 @@ func TestMarkerContentInheritsFillFromDefs(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs style="fill: red">
 			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="0">
-				<path d="M0 -1 L3 0 L0 1 Z"/>
+				<path d="M0 -1 L3 -1 L3 1 L0 1 Z"/>
 			</marker>
 		</defs>
 		<path d="M1 2 L4 2" fill="none" stroke="black" marker-end="url(#tip)"/>
@@ -11428,10 +11428,8 @@ func TestMarkerContentInheritsFillFromDefs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render(Marker inherited fill): %v", err)
 	}
-	// Probe the filled body close to the marker's start. The original
-	// (5,2) sample lies on the triangle's sloping antialiased edge, so its
-	// partial alpha measures edge coverage rather than inherited fill.
-	got := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
+	// Sample the interior of the marker body, away from antialiased edges.
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
 	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
 		t.Fatalf("Marker content inherited pixel = %#v, want opaque red", got)
 	}
