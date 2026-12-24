@@ -1,3 +1,14 @@
+## DEV-817 — CSS @media 查询列表应用匹配规则体
+
+- **状态**：生产代码修复已提交；本地定向测试待执行。
+- **失败用例**：`TestCSSMediaQueryListAppliesMatchingRuleBody`。
+- **根因**：`collectCSSRules` 的 at-rule 分发只递归处理 `@layer`，其余 at-rule（包括 `@media`）全部通过 `skipCSSAtRule` 跳过。已有 `cssMediaQueryMatchesSVG` 媒体类型判断函数未被解析流程调用，导致 `print, screen` 中的 screen 成员无法激活规则体。
+- **修复**：为 `@media` 增加有预算约束的块边界解析；提取并清理媒体查询前导条件，调用 `cssMediaQueryMatchesSVG` 按逗号列表 OR 语义判断；匹配时在当前 namespace 与 cascade layer 上下文中递归解析规则体，不匹配时跳过整个块。其他暂不支持的 at-rule 仍整体跳过。
+- **测试组织**：复用 `gradient_test.go` 中已有媒体查询测试，不新增测试文件。
+- **验证命令**：`go test -count=1 -run '^TestCSSMediaQueryListAppliesMatchingRuleBody$' -v -parallel=1 -timeout=1m .`
+- **状态说明**：GitHub 远端编辑环境无法执行 Go 测试；不宣称本地测试通过。CI 结果忽略。
+- **进度**：根因定位 100%；生产代码修复 100%；本地验证 0%；整体 75%。
+
 ## DEV-816 — CSS cascade layer path construction budget
 
 - **状态**：生产代码修复已提交；本地定向 Go 测试待执行。
