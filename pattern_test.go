@@ -18673,8 +18673,10 @@ func TestPatternHrefDerivedOpacityUsesComputedCSSCascade(t *testing.T) {
 				t.Fatalf("Render(href-derived Pattern opacity cascade): %v", err)
 			}
 			got := img.RGBAAt(2, 2)
-			if got.R < 240 || got.G > 20 || got.B > 20 {
-				t.Fatalf("expected red href-derived Pattern sample, got %#v", got)
+			// image.RGBA stores premultiplied channels. A partially transparent
+			// red sample therefore has R approximately equal to A, not 255.
+			if got.G > 20 || got.B > 20 || int(got.R)+8 < int(got.A) {
+				t.Fatalf("expected premultiplied red href-derived Pattern sample, got %#v", got)
 			}
 			if int(got.A) < tt.wantAlpha-8 || int(got.A) > tt.wantAlpha+8 {
 				t.Fatalf("derived Pattern alpha=%d, want approximately %d", got.A, tt.wantAlpha)
@@ -18790,10 +18792,12 @@ func TestPatternTransformUsesComputedCSSCascade(t *testing.T) {
 // CSS inherit still reads the referencing Pattern's actual parent context.
 func TestPatternTransformInheritUsesOriginalParentComputedValue(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
-		<defs style="transform: translate(2px, 0px)">
-			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" transform="inherit">
-				<rect width="2" height="4" fill="red"/>
-			</pattern>
+		<defs>
+			<g style="transform: translate(2px, 0px)">
+				<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" transform="inherit">
+					<rect width="2" height="4" fill="red"/>
+				</pattern>
+			</g>
 		</defs>
 		<rect width="8" height="4" fill="url(#p)"/>
 	</svg>`)
@@ -18867,8 +18871,8 @@ func TestPatternTransformOriginUsesReferencingElementBounds(t *testing.T) {
 // system even when patternUnits uses normalized objectBoundingBox coordinates.
 func TestPatternTransformObjectBoundingBoxUsesReferencingUserSpace(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
-		<defs><pattern id="p" patternUnits="objectBoundingBox" width="0.5" height="1"
-			patternTransform="translate(0.125 0)">
+		<defs><pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+			width="0.5" height="1" patternTransform="translate(0.125 0)">
 			<rect width="0.25" height="1" fill="red"/>
 		</pattern></defs>
 		<rect width="8" height="4" fill="url(#p)"/>
