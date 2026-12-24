@@ -3891,3 +3891,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [x] No production change and no new test file. Commit on `main`: `7d629af86fc49ec191ee81156ae92c5642111ca9`.
 - [ ] Focused runtime validation pending: `go test -run '^TestMarkerInheritedCustomPropertyRendersReferencedMarker$' -count=1 -timeout=60s -v .`.
 - Status: fixture isolates custom-property URL resolution from antialiased triangle-edge coverage; runtime validation pending. CI ignored.
+
+
+## DEV-603 update — Marker non-scaling-stroke auto-start-reverse
+- Updated the explicit-orientation pixel oracle to full float64 precision (`198.43494882292202deg`), matching `atan2(8,24)*180/π+180` rather than rounding to `198.434948823deg`.
+- Static review confirms the production branch transforms host tangent vectors into device space before resolving start-marker auto orientation. No production change was justified by the supplied one-pixel antialias discrepancy alone.
+- Focused runtime validation is pending; no test-pass claim. CI ignored.
