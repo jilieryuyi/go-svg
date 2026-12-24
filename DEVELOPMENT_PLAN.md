@@ -27989,3 +27989,15 @@
 - **生产代码**：未修改；避免在没有证据时更改上下文继承逻辑。
 - **测试组织**：继续复用 `use_test.go`。
 - **验证**：当前环境未运行 Go 测试。请本地执行 `go test -run ^TestNestedUseContextFillAndContextStrokeUseNearestInstance$ -count=1 -timeout=60s -v .`；未标记通过。CI 结果按约定忽略。
+
+### DEV-676 — 修复嵌套 context Gradient 测试 XML（2026-12-24）
+
+- **失败用例**：`TestNestedUseContextFillGradientComposesUseTransformAndXY`，解析阶段报 `mismatched closing element`，尚未进入渲染或渐变坐标验证。
+- **根因**：测试 SVG 在 `<defs>` 内定义完 `leaf` 和 `wrapper` 后，直接写入文档级 `<use>`，缺少 `</defs>`，导致最终 `</svg>` 与解析器当前元素栈不匹配。
+- **修正**：在该用例文档级 `<use>` 前补上 `</defs>`。相邻的 `TestNestedUseContextStrokeGradientComposesUseTransformAndXY` 使用相同字符串模板且存在相同遗漏，一并修复。
+- **生产代码**：未修改；这是测试输入 XML 的结构错误。
+- **测试组织**：继续集中在 `nested_test.go`。
+- **验证**：当前环境未运行 Go 测试。请本地执行：
+  - `go test -run ^TestNestedUseContextFillGradientComposesUseTransformAndXY$ -count=1 -timeout=60s -v .`
+  - `go test -run ^TestNestedUseContextStrokeGradientComposesUseTransformAndXY$ -count=1 -timeout=60s -v .`
+  未标记通过；CI 结果按约定忽略。
