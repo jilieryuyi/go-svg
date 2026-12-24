@@ -373,3 +373,14 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Still open in this report:** `TestUseCSSDimensionsDoNotOverrideNestedUseViewport` reports geometry bounds `[14,12]-[34,22]` instead of `[10,10]-[50,30]`. The raster viewport sizing path and analytical `nodeGeometryBoundsForUseInstance` path still need a focused parity audit; no speculative bounds change is included in this increment.
 - **Validation:** source change committed as `5f4a3ebabd9e18b1f7a60b39f8a65c1fced4047b`. This GitHub editing workflow cannot execute the Go test binary. Focused tests and the package suite remain pending user-side execution; no test pass or reduction in the 1667 reported failures is claimed. CI ignored.
 - **Status:** inline cascade implementation committed; runtime verification pending. Nested-use viewport geometry remains open.
+
+
+## DEV-739 — Referenced SVG overflow cascade and viewport-aware use bounds (2026-12-24)
+
+- **Follow-up evidence:** the user reran the package suite after DEV-738 and both inline-overflow subtests still failed; the geometry-bounds mismatch also remained. DEV-738's rank normalization alone was therefore insufficient to close the regression.
+- **Overflow change:** `nestedSVGOverflowDeclarationIsInherit` no longer reconstructs a second inline-vs-stylesheet candidate comparison. It now evaluates the canonical `cssCascadeCandidates` stream (which already includes inline declarations and their cascade-layer metadata) through `resolveCSSCascadeCandidates`. This removes the duplicated cascade implementation from the special `inherit` detection path.
+- **Bounds change:** when the referenced root is an SVG viewport with computed overflow clipping and a viewBox, the use-instance bounds now include the transformed root viewBox rectangle in addition to descendant bounds. This preserves the explicit XML width/height viewport rectangle for the referenced instance, rather than reporting only the smaller nested child geometry. The viewport contribution is restricted to overflow-clipped referenced SVG roots.
+- **Regression coverage:** retained the existing `TestUseCSSDimensionsDoNotOverrideNestedUseViewport` and four-case `TestUseReferencedSVGOverflowCascadeMatchesDirectNestedSVG` matrix in `use_test.go`; no new test file.
+- **Implementation commit:** `9bcf9a61caf10eb8fa92eb59c6054b1f56011210`.
+- **Validation:** Go tests cannot be executed in this GitHub editing workflow. Focused test and full-suite results are pending user-side execution; no pass is claimed. CI ignored.
+- **Status:** source changes committed; runtime verification pending.
