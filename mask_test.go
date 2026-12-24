@@ -1136,7 +1136,7 @@ func TestNestedMasksComposeWithoutRecursion(t *testing.T) {
 
 func TestMaskRegionClampsExtremeCoordinatesBeforeRasterBounds(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
-		<defs><mask id="m" maskUnits="objectBoundingBox" x="-1e300" y="-1e300" width="2e300" height="2e300" mask-type="alpha">
+		<defs><mask id="m" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x="-1e300" y="-1e300" width="2e300" height="2e300" mask-type="alpha">
 			<rect width="1" height="1" fill="white"/>
 		</mask></defs>
 		<rect width="8" height="8" fill="red" mask="url(#m)"/>

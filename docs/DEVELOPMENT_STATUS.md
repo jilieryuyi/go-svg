@@ -4173,3 +4173,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Validate URL syntax separately. Ignore valid external Mask resources (external loading remains unsupported) and render the referencing element normally; preserve errors for malformed URL values and preserve local fragment lookup through the final ID map.
 - Progress: URI identity diagnosis 100%; production fix 100%; local Go execution 0%; protocol acceptance 0%. Local Go execution unavailable here; CI ignored.
 - Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.
+
+
+## DEV-628 — Align extreme-region test content units with SVG defaults
+
+- The test set `maskUnits="objectBoundingBox"` but omitted `maskContentUnits`. SVG defaults the latter to `userSpaceOnUse`; its 1×1 white child therefore did not cover the target center at (4,4). The test was asserting visibility outside its actual mask content.
+- Explicitly set `maskContentUnits="objectBoundingBox"` so the unit-sized white child covers the target's full object bounding box. Keep the extreme region coordinates and visible-center assertion unchanged. Test-only correction; no production change.
+- Progress: default/fixture mismatch diagnosis 100%; fixture correction 100%; local Go execution 0%; protocol acceptance 0%. Local Go execution unavailable here; CI ignored.
+- Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.

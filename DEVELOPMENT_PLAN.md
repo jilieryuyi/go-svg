@@ -3186,3 +3186,12 @@
 - 修改：Mask 分支先验证 URL 函数语法及尾随内容；合法但不属于当前文档的 URI 视为不可用外部 Mask（当前实现不加载外部资源），跳过 Mask 并正常绘制目标元素。仅语法无效或包含非法尾随内容时保留错误；本地片段仍经最终 ID 表解析。没有削弱 XML Base 身份隔离，也不新增测试文件。
 - 状态：URI 身份根因定位 100%；生产代码修正 100%；本地 Go 执行 0%；协议验收 0%。当前连接无本地 Go 执行环境，未声称测试通过；CI 忽略。
 - 验收：`go test -run '^TestMaskReferenceUsesEffectiveXMLBaseDocumentIdentity$' -count=1 -timeout=60s -v .`；随后运行 `go test -run '^(TestMaskReferenceUsesEffectiveXMLBaseDocumentIdentity|TestMaskConditionalAttributesDoNotDisableReference|TestMaskDescendantFailureReleasesScopeAndAllowsRetry)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-628 — Correct the extreme Mask-region test's content coordinate units（2026-12-24）
+
+- 失败用例：`TestMaskRegionClampsExtremeCoordinatesBeforeRasterBounds` 在 `(4,4)` 期望不透明红色，但 Mask 内容仅绘制 `width=1 height=1` 的白色矩形。
+- 根因：用例只设置了 `maskUnits="objectBoundingBox"`，它只控制 Mask 区域坐标；没有设置 `maskContentUnits`。SVG 默认 `maskContentUnits="userSpaceOnUse"`，因此白色内容实际只覆盖左上角 1×1 用户空间区域，中心采样点理应透明。该断言没有隔离其想验证的极端区域边界裁剪行为。
+- 修改：在该用例中显式设置 `maskContentUnits="objectBoundingBox"`，使 1×1 白色矩形覆盖目标对象的完整包围盒。极端负偏移和超大区域参数保持不变，中心像素断言仍验证区域经过 raster bounds 裁剪后可见。无生产代码变更，不新增测试文件。
+- 状态：协议默认值与测试 fixture 不匹配定位 100%；fixture 修正 100%；本地 Go 执行 0%；协议验收 0%。当前连接无本地 Go 执行环境，未声称测试通过；CI 忽略。
+- 验收：`go test -run '^TestMaskRegionClampsExtremeCoordinatesBeforeRasterBounds$' -count=1 -timeout=60s -v .`；随后运行 `go test -run '^(TestMaskRegionClampsExtremeCoordinatesBeforeRasterBounds|TestObjectBoundingBoxMaskRegionClipsRenderedMask|TestSVGMaskRegionNegativeOffsetAndOversizedObjectBoundingBoxExtent)$' -count=1 -timeout=60s -v .`。
