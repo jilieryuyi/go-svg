@@ -538,3 +538,12 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - **验证**：GitHub 远程编辑环境不能执行 Go 测试；仅完成测试夹具和静态审查，未宣称 PASS。CI 忽略。
 - **定向命令**：`go test -count=1 -run '^TestPatternPrebuildDiscovers(Host|AncestorInheritedPaintServers)$' -v -parallel=1 -timeout=60s .`。
 - **进度**：既有 host inline 覆盖 100%；ancestor fill/stroke 回归编写 100%；静态调用链复核 100%；Go 运行验证 0%；DEV-890 整体 70%。
+
+## DEV-891 — Cover inherited Pattern paint through CSS custom properties (2026-12-25)
+
+- **范围**：继续补齐 Pattern host computed paint 的继承依赖扫描，验证祖先声明的 CSS custom property 在 Pattern host 上经 `var()` 计算为本地 paint-server URL 时，依赖也会被预构建。
+- **测试**：扩展 `pattern_test.go` 中已有 `TestPatternPrebuildDiscoversAncestorInheritedPaintServers`，新增 `--pattern-paint:url(#inner);fill:var(--pattern-paint)` 子场景；不新增测试文件，保留 fill / stroke 继承场景。
+- **静态审查**：`styleForWithBudget` 通过 `resolveSVGPaintCascade` 处理 fill/stroke，并在 computed-value 阶段解析自定义属性；`collect` 沿祖先计算并传递 `svgStyle`，`buildPatterns` 再以 `styleFor(resolved, inheritedStyles[id])` 取得 Pattern host 的最终 paint 引用。新场景针对该链路增加回归保护。
+- **验证**：未执行 Go 测试；当前 GitHub 编辑接口只支持远程源码读写。无运行通过声明。CI 忽略。
+- **定向命令**：`go test -count=1 -run '^TestPatternPrebuildDiscoversAncestorInheritedPaintServers$' -v -parallel=1 -timeout=60s .`。
+- **进度**：测试编写 100%；静态调用链复核 100%；Go 运行验证 0%；DEV-891 整体 70%。
