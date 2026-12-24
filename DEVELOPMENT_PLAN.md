@@ -3361,3 +3361,13 @@
 - 修改：对非有限值仍保持原有处理；对负 used 几何尺寸直接返回，不应用 min/max 约束。合法非负尺寸继续执行 CSS min/max 约束。这样非法 SVG 尺寸保留给几何渲染器拒绝，嵌套 Background 捕获才能正确回滚。未新增测试文件。
 - 状态：根因定位 100%；生产修正 100%；本地 Go 执行 0%；目标测试和回归待验证。未声称测试通过；CI 忽略。
 - 验收：`go test -run '^TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreservesAncestor$' -count=1 -timeout=60s -v .`；并回归 `go test -run '^(TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreservesAncestor|TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries|TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：修正嵌套 Pattern 部分内容区域的缓存保留测试采样点
+
+- 失败用例：`TestNestedPatternParentFailureRetainsCompletedChildWithinBackgroundScope`，已完成的子 Pattern tile 在 `(1,1)` 处透明，测试原本要求不透明蓝色。
+- 根因：子 Pattern 使用 `patternUnits=userSpaceOnUse`，图案区域为 3×2；同时使用 `patternContentUnits=objectBoundingBox`，其内容矩形为 1×1。内容坐标按引用对象的 1×1 包围盒映射，因此只覆盖 tile 左上角 1×1 的内容范围；像素 `(1,1)` 的中心位于该矩形之外，透明是正确的绘制结果。
+- 修改：将断言采样点从 `(1,1)` 改为内容区域内部的 `(0,0)`，并在测试旁说明两套坐标单位及采样边界。保留父 Pattern 后续节点失败、子 tile 缓存保留、父节点修复重试、缓存资源释放和 Background scope 回滚等原有断言。
+- 生产代码：未修改。当前证据不支持修改 Pattern 渲染或缓存生命周期。
+- 测试组织：仅更新现有 `background_test.go`，不新增测试文件。
+- 状态：测试夹具修正已准备提交；当前执行环境未运行 Go 测试，必须由用户本地执行原始定向命令验收。CI 结果忽略。
