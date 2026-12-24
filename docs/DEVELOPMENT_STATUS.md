@@ -4476,3 +4476,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commit**: 8a57e14ab87973b062e3d7195143725a8c695b0c.
 - **Validation**: Go test not executable through GitHub remote editing; no pass claimed. CI ignored.
 - **Acceptance command**: go test -run '^TestUserSpacePatternFractionalTilePeriodDoesNotAccumulateRoundingDrift$' -count=1 -timeout=60s -v .
+
+### DEV-770 — Transformed host frame for userSpaceOnUse Marker context-fill Pattern (2026-12-24)
+
+- **User evidence**: TestUserSpacePatternMarkerContextFillKeepsTransformedHostFrame fails because the href-derived Pattern produces no opaque red pixel.
+- **Fixture**: two host paths are under `translate(2 1) scale(1.2)` and render a Marker whose child uses `fill="context-fill"`. The base Pattern has userSpaceOnUse tile/content units, x=-0.5, y=0.25, width=3, height=2 and `patternTransform=translate(.5 0)`; the derived Pattern overrides it with `translate(1 0)`.
+- **Source audit**: marker.go captures the host `transform` in `contextFillUserTransform` when the host fill is not itself a context paint, and renders Marker children through `viewWorld`. engine.go fillShape selects the captured user-space transform for context paints. pattern.go samples through the inverse of `m * (tile placement * patternTransform)`, while contextual tiles receive the captured context style through contextualTile. The failing assertion alone does not reveal whether the wrong transform, tile origin/phase, or contextual tile build is responsible.
+- **Diagnostic improvement**: expanded the existing assertion in pattern_test.go to report opaque pixel count, red-dominant count, and nontransparent pixel bounds when no opaque red pixel exists. No standalone test file added.
+- **Production code**: unchanged pending a reproducible pixel footprint; no speculative matrix-order change.
+- **Commit**: f2def3ad5d0839b97ef9d030fc23a72ff889164b.
+- **Validation**: no Go test executed in remote editing environment; CI ignored; no pass claimed.
+- **Next**: rerun the focused test and use the new footprint diagnostic to decide whether Marker content is absent, clipped, or painted with a shifted Pattern phase. Compare derived and explicit Pattern pixel buffers after the first assertion is resolved.
+- **Focused command**: go test -run '^TestUserSpacePatternMarkerContextFillKeepsTransformedHostFrame$' -count=1 -timeout=60s -v .
