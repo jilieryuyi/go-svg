@@ -4891,3 +4891,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 测试：复用 `pattern_test.go` 现有失败后修复重试用例；不新增测试文件、不放宽断言。
 - **状态**：实现已提交；本地 Go 测试未执行，待验证。CI 忽略。
 - **验收**：`go test -run '^TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry|TestInvalidNestedContextualPatternSamplingAbortsOuterCache|TestNestedContextualPatternFailureDoesNotPublishPartialOuterTile)$' -count=1 -timeout=60s -v .`。
+
+
+## DEV-624 — 修正 foreignObject 半透明背景测试的颜色模型（2026-12-24）
+
+- 失败用例：`TestPaintForeignLayoutBoxBackgroundTransformedAndTranslucent`。
+- 诊断：绘制结果为 `color.RGBA{R:0x80, A:0x80}`，这是 Go `image.RGBA` 的正确预乘 Alpha 存储形式，代表非预乘颜色 `#ff000080`。原测试却用 `color.RGBAModel` 读取预乘通道，并错误地要求 R 接近 255；该断言混淆了存储格式与 CSS 颜色通道。
+- 修正：测试改用 `color.NRGBAModel` 检查最终可见颜色，同时保留 Alpha、变换外透明度和临时像素预算断言。渲染实现不变。
+- **状态**：测试修正已提交；本地 Go 测试未执行，待验证。CI 忽略。
+- **验收**：`go test -run '^TestPaintForeignLayoutBoxBackgroundTransformedAndTranslucent$' -count=1 -timeout=60s -v .`。

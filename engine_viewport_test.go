@@ -10474,9 +10474,11 @@ func TestPaintForeignLayoutBoxBackgroundTransformedAndTranslucent(t *testing.T) 
 	transform:=matrix{a:0,b:1,c:-1,d:0,e:8,f:0}
 	budget:=&temporarySurfaceBudget{}
 	if err:=paintForeignLayoutBoxBackground(dst,box,transform,nil,budget);err!=nil{t.Fatalf("transformed translucent background: %v",err)}
-	inside:=color.RGBAModel.Convert(dst.At(6,2)).(color.RGBA)
+	// image.RGBA stores premultiplied channels; inspect the rendered
+	// translucent CSS color in non-premultiplied form.
+	inside:=color.NRGBAModel.Convert(dst.At(6,2)).(color.NRGBA)
 	if inside.R<240||inside.G>8||inside.B>8||inside.A<120||inside.A>136{t.Fatalf("transformed translucent pixel = %#v",inside)}
-	outside:=color.RGBAModel.Convert(dst.At(2,2)).(color.RGBA)
+	outside:=color.NRGBAModel.Convert(dst.At(2,2)).(color.NRGBA)
 	if outside.A!=0{t.Fatalf("outside transformed box alpha = %d, want 0",outside.A)}
 	if budget.usedPixels!=0{t.Fatalf("temporary pixels after transformed paint = %d, want 0",budget.usedPixels)}
 }

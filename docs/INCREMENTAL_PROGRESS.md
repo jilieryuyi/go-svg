@@ -8450,3 +8450,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态**：实现已提交；Go 测试未在当前环境执行，尚待本地验收；CI 忽略。
 - **进度**：根因定位 100%；实现 100%；本地执行 0%；嵌套失败恢复验收 0%。
 - **验收命令**：`go test -run '^TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry|TestInvalidNestedContextualPatternSamplingAbortsOuterCache|TestNestedContextualPatternFailureDoesNotPublishPartialOuterTile)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-624 — 修正 foreignObject 半透明背景测试的颜色模型
+
+- **失败用例**：`TestPaintForeignLayoutBoxBackgroundTransformedAndTranslucent`。
+- **诊断**：`image.RGBA` 的通道为预乘 Alpha；R=128、A=128 正确表示非预乘红色 255、Alpha 128。原断言错误地用 `RGBAModel` 将预乘通道当成 CSS 原色通道。
+- **修正**：测试采样改用 `color.NRGBAModel`，生产绘制路径不变；保留透明区域及资源预算断言。
+- **修改范围**：`engine_viewport_test.go`、开发计划和进度记录。
+- **状态**：已提交；本地 Go 测试未执行，待验收；CI 忽略。
+- **进度**：根因定位 100%；测试修正 100%；本地执行 0%。
+- **验收命令**：`go test -run '^TestPaintForeignLayoutBoxBackgroundTransformedAndTranslucent$' -count=1 -timeout=60s -v .`。
