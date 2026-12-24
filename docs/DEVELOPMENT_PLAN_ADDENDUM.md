@@ -127,3 +127,12 @@ This file records incremental plan entries that are appended without rewriting t
 - **Tests:** reuse `TestSVG11GeometryAttributesDoNotUseSVG2CSSGeometryProperties` and `TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation`; no new test files.
 - **Validation:** source changes committed. Local Go test execution is unavailable in this session; no PASS claimed. CI ignored.
 - **Next:** run the two focused tests, then `go test ./... -json -timeout=300s` and address the next reported failure cluster.
+
+
+## DEV-790 — Use canonical sRGB paint mapping for wide-gamut gradient stops (2026-12-25)
+
+- **Regression:** `TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation` still reports a mismatch after the initial float-channel quantization change.
+- **Root cause refinement:** the precise gradient-stop parser and ordinary paint parser perform separate wide-gamut conversion/rounding. Rounding the float conversion independently is not guaranteed to match the canonical paint conversion byte-for-byte.
+- **Correction:** for non-sRGB CSS `color()` gradient stop values, resolve the stop through `parsePaintColor` and use its canonical 8-bit sRGB channels in the precise stop record. Stop opacity is still applied afterward, and interpolation still operates on normalized channel values.
+- **Validation:** not run locally; no PASS claimed. CI ignored.
+- **Version-gate note:** remote `engine.go` at `main` contains the SVG 1.1 early-return guard added in DEV-789. The reported direct helper failure at `svg2image_test.go:3151` is incompatible with that source and indicates the test runner has not executed the current `main` revision. Confirm local `HEAD` before diagnosing that failure further.
