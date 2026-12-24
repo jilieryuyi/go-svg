@@ -4426,3 +4426,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: 3970362aa696147c69b459bf0e9a5a7aa76da137.
 - No Go tests run in remote editing workflow. CI ignored; no test pass claimed.
 - Next: rerun the three focused tests on this commit. Use direct RGBA scan and logged transform matrices to isolate remaining renderer-vs-bounds divergence before touching production code.
+
+
+### DEV-765 — Nested-use affine fixtures: correct pixel coverage expectations (2026-12-24)
+
+- New user run reduced the reported broad-suite failures from 1684 to 1683; the lime scanner no longer appears among the three latest failures.
+- The transform fixture's rendered footprint (6,3)-(8,5) is consistent with SVG transform order: outer `translate(1 0)` and placement `translate(8 2)` precede the inner `rotate(90)` around the origin; the rotated symbol footprint is [6,8]×[3,5]. Corrected the analytical expected bounds and interior/exterior samples. No renderer change is justified by this fixture.
+- In the rotate/skew percentage fixture, [13,2] and [17,3] lie on fractional transformed edges, so antialiased alpha is expected rather than opaque/transparent. Replaced them with stable interior/exterior samples.
+- In the nested percentage fixture, the inner symbol viewport is 8×4.8, not 8×4. Pixel y=7 is inside; y=8 intersects the lower antialiased boundary. Corrected the outside sample to y=9 and clarified the viewport dimension.
+- Commits: 86b0875f7cac23f89a67c4bea8ea518d25cc2506; b32fc3677162e3742a07b5a1764ddf4cf96c927d.
+- No Go tests run remotely. CI ignored; no pass claimed. Next: rerun the three focused cases, then address any remaining genuine raster-vs-geometry mismatch rather than boundary-sampling artifacts.
