@@ -467,3 +467,8 @@ The reported black `A=0x80` at `(22,10)` is the host path stroke, outside the Ma
 ## Increment L1833 — Marker reference-point mapping
 
 Marker `refX`/`refY` values are expressed in Marker viewBox user coordinates when a viewBox is present. To align that point with the host vertex, map it through the viewBox transform, including the non-zero viewBox origin and `preserveAspectRatio` meet/slice alignment offset, before applying the translation. The viewport clip must use the same mapped point as the content transform. Implemented shared `markerReferencePointInViewport` and routed both transforms through it. Runtime verification pending.
+
+
+### Follow-up: percentage and keyword coordinates include viewBox origin
+
+The non-square regression compares `50%` / `center` with explicit viewBox-space values. For `viewBox="10 20 40 20"`, the center is `(30,30)`, not `(20,10)`. Percentage and edge/center keyword values therefore add the viewBox min coordinate before the common preserveAspectRatio mapping; explicit lengths are already absolute viewBox coordinates. Implemented in commit `458a2e0f3fe9f5584aee90b3478fffa0ce08372a`.
