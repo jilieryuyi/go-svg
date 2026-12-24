@@ -30,6 +30,14 @@
 
 ## 开发记录
 
+### 2026-12-24：嵌套 feImage 双背景输入的迟发预算失败验收夹具
+
+- 失败用例：`TestNestedFeImageDualBackdropCacheRefreshesAfterLateFailure` 原本在两个读取 BackgroundImage/BackgroundAlpha 的合成操作之后追加独立的 `feFlood`。滤镜执行器按最终输出的依赖图裁剪无关 primitive，因此这两个合成操作属于不参与最终结果的断开子图，不应执行；原夹具关于“先缓存双背景输入，再由最后 flood 分配失败”的前提不成立。
+- 调整：将最后一个 primitive 改为引用 `alpha-read` 并再次读取 `BackgroundAlpha` 的 `feComposite`。这样三个 primitive 构成真正连通的输出依赖链，仍能覆盖双背景输入缓存、迟发临时像素预算失败、失败回滚，以及修改背景后的重试刷新。
+- 测试组织：继续放在现有 `background_test.go`，不新增测试文件。
+- 状态：夹具已调整并提交；当前执行环境不能运行 Go 测试，目标用例待用户本地验证。CI 结果按项目约定忽略。
+
+
 ### 2026-12-23：CSS 选择器嵌套深度与 Specificity 预算
 
 - 问题：TestCSSSelectorNestingDepthBoundaryAndSpecificityAccumulation 在配置的嵌套上限处得到 (0,0,0,false)，期望 (1,0,0,true)。
