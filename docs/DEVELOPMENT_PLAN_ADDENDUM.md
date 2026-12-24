@@ -22,7 +22,6 @@ This file records incremental plan entries that are appended without rewriting t
 | P1 | SVG geometry, transforms, clipping and markers | In progress | 62% | Verify matrix, viewport clip, marker and stroke bounds |
 | P1 | SVG painting, opacity, filters and compositing | In progress | 56% | Continue filter graph, backdrop inputs and temporary-surface limits |
 | P1 | SVG gradients, patterns, colors and paint servers | In progress | 68% | Continue coordinate systems, interpolation and contextual cache isolation |
-| P1 | SVG image resources, raster bounds and sampling | In progress | 72% | Validate absolute-coordinate sampling, non-zero/negative bounds, interpolation and embedded SVG raster mapping |
 | P2 | SVG text, fonts and foreignObject | In progress | 47% | Continue layout, font metrics, bidi/whitespace and XHTML integration |
 | P2 | SVG animation, interaction and extensions | Not started | 0% | Define static-renderer scope and explicit unsupported behavior |
 | P2 | Protocol coverage matrix and final acceptance | Not started | 0% | Reconcile clause ledger and establish evidence-based acceptance |
