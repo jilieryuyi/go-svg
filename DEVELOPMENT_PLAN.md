@@ -28285,3 +28285,12 @@
 - **待定位环节**：最终节点上的 presentation attribute 是否在样式/模板预处理阶段被替换；CSS transform 级联是否错误地遮蔽 presentation attribute；派生与基类是否错误共用同一个 `svgPattern` 实例；或者 Marker 采样坐标/变换矩阵使两种变换落在相同离散像素。现有静态证据不足以在这些可能性中作出可靠选择。
 - **下一步**：增加同模块的低层回归，分别断言 `resolvePatternDefinition` 输出的派生属性、`buildPatternTile` 生成的 `p.transform` 矩阵，以及 `sampleWithContext` 在固定非边界采样点下的坐标变化；并对照 context-fill 与 context-stroke。随后再修复真正失效的阶段。测试继续集中在 `pattern_test.go`，不新增文件。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxPatternMarkerContext(Fill|Stroke)TransformOverrideChangesOutput$' -count=1 -timeout=60s -v .`；回归 `go test -run 'TestObjectBoundingBoxPatternMarkerContext(Fill|Stroke)(TransformOverrideChangesOutput|NoneResetChangesOutput|CanResetInheritedTransform)$' -count=1 -timeout=60s -v .`。本轮未执行 Go 测试；GitHub 编辑接口不提供本地执行环境，CI 按项目约定忽略。
+
+
+### DEV-709 — Marker context-stroke 泄漏测试的外部控制点误落在宿主描边上
+
+- **状态**：测试断言已修正并提交；生产代码未修改；本地 Go 测试未执行。
+- **失败用例**：`TestObjectBoundingBoxPatternMarkerContextStrokeDoesNotLeakOutsideHostMarkers` 原控制点 `(11,3)` 实际位于第二个宿主矩形左边界 `x=12` 的描边覆盖范围内（`stroke-width=2`，描边向两侧各扩展约 1 个用户单位）。因此观察到蓝色是宿主自身的 context-stroke，而不是 Marker 越界绘制；原测试把合法宿主描边误判成 Marker 泄漏。
+- **修改**：将第一个控制点移到 `(10,5)`，位于宿主几何/描边与第一 Marker glyph 之外，并在测试中说明原坐标为什么无效。第二个控制点 `(23,6)` 保持不变。
+- **范围**：只调整 `pattern_test.go` 中的测试 oracle；不改 Marker 合成、Pattern 采样或上下文传播代码。
+- **验证**：应执行 `go test -run '^TestObjectBoundingBoxPatternMarkerContextStrokeDoesNotLeakOutsideHostMarkers$' -count=1 -timeout=60s -v .`，并回归相邻的 context-fill/context-stroke 多宿主与越界用例。本轮未执行 Go 测试；CI 按项目约定忽略。
