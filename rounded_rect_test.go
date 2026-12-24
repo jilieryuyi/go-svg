@@ -762,17 +762,6 @@ func TestRoundedRectNestedViewportInheritedMathDashArrayPathLength(t *testing.T)
 	if !finiteMatrixValue(pathScale) || pathScale <= 0 {
 		t.Fatalf("pathLength dash scale = %v, want finite positive", pathScale)
 	}
-	// Keep the explicit-dash oracle on the same high-precision geometry
-	// tessellation path as the pathLength case. Without a pathLength property,
-	// rect rendering uses the ordinary 0.25-unit flattening tolerance while
-	// the calibrated case uses 0.01; byte-for-byte raster comparison would
-	// then mix dash calibration with unrelated curve-flattening differences.
-	measurementLength := svgPathLengthScale("1", lengthPaths)
-	if !finiteMatrixValue(measurementLength) || measurementLength <= 0 {
-		t.Fatalf("rounded rectangle measured length = %v, want finite positive", measurementLength)
-	}
-	measurementLengthAttr := strconv.FormatFloat(measurementLength, 'g', 17, 64)
-
 	// The outer group declares raw expressions in a 40x40 viewport. The
 	// nested SVG establishes a 20x20 user viewport, so percentages must be
 	// resolved against its normalized diagonal (20), not the root's.
@@ -816,10 +805,12 @@ func TestRoundedRectNestedViewportInheritedMathDashArrayPathLength(t *testing.T)
 				return img
 			}
 			got := render(tc.expression+" 1px", `pathLength="4"`)
-			// This pathLength equals the actual geometric length, so its
-			// calibration factor is one: it selects the same measurement-quality
-			// flattening without changing the explicit oracle dash components.
-			want := render(calibratedText+" "+absoluteText, `pathLength="`+measurementLengthAttr+`"`)
+			// Keep pathLength identical on both sides so both renders use
+			// the same high-precision rounded-rectangle tessellation. The oracle
+			// expresses the already-calibrated final dash lengths as explicit
+			// author units; pathLength applies pathScale to each of them.
+			oracleFirst := strconv.FormatFloat(calibrated/pathScale, 'g', 17, 64)
+			want := render(oracleFirst+" 1", `pathLength="4"`)
 			if !bytes.Equal(got.Pix, want.Pix) {
 				t.Fatalf("nested inherited %s dasharray differs from explicit pathLength oracle (calibrated first component=%s)", tc.name, calibratedText)
 			}
