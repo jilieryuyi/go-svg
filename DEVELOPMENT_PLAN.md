@@ -1,3 +1,9 @@
+## DEV-857 correction — Apply nested-scale tolerance to the reference measurement
+
+- The reference polyline now explicitly uses `0.01 / 1.5` local tolerance, matching the renderer after the nested 30x30 viewport maps the 20x20 viewBox. This makes the calculated `pathScale` correspond to the same local rounded-rectangle flattening budget.
+- Commit: `661f3d3f3b35d6c0d5955569366c83cac6a89a85`.
+- This is a test-only precision correction; no renderer code changed.
+
 ## DEV-857 — Make inherited dasharray oracle use identical pathLength rendering
 
 - **状态**：测试 oracle 修正已提交；本地定向验证待执行。
