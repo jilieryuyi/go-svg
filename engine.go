@@ -12869,7 +12869,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			// fragment. External resource loading is not implemented; ignore
 			// that Mask and render the referencing element normally.
 			_, rest, validURL := parseCSSURLFunction(maskRaw)
-			if !validURL || strings.Trim(rest, " \\t\\n\\r\\f") != "" {
+			if !validURL || strings.TrimSpace(rest) != "" {
 				return fmt.Errorf("%w: mask reference", ErrUnsupportedElement)
 			}
 		} else {
