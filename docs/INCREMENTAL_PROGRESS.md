@@ -9367,3 +9367,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **验证**：测试代码和现有 `patternHrefDependencyDepth` / `patternDependencyDepth` 调用链完成静态核对；未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
 - **定向命令**：go test -count=1 -run '^(TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
 - **进度**：边界设计 100%；回归测试编写 100%；静态审查 100%；Go 运行验证 0%；DEV-895 整体 75%。
+
+## DEV-896 — Align cached Pattern depth checks with the exact reference limit (2026-12-25)
+
+- **根因**：缓存 Pattern 的传递深度摘要在调用者预检和两个缓存 paint-server 路径上使用 `>= maxSVGReferenceDepth`，会拒绝恰好达到上限的依赖链；实时 use 深度遍历允许从 `max-1` 再进入一条边到达 `max`。这使缓存命中与实时构建可能在边界处出现构建顺序差异。
+- **修复**：三个缓存摘要判断改为仅在深度严格大于上限时拒绝；实际新增引用边的入口检查保持不变。精确上限与超限一层的行为由 DEV-895 回归测试覆盖。
+- **测试**：复用 `pattern_test.go` 中 `TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent`，覆盖 outer-first 与 dependency-cached-first 两种顺序、exact boundary 与 one-over。
+- **验证**：已核对三个缓存判断与 `canEnterPatternDependencyDepth` 的边界语义；未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
+- **定向命令**：go test -count=1 -run '^(TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
+- **进度**：根因定位 100%；生产修复 100%；回归覆盖 100%；静态审查 100%；Go 运行验证 0%；DEV-896 整体 80%。
