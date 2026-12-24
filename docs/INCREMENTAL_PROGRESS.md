@@ -8971,3 +8971,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 因此报告对应的源码与当前远端 main 不一致，暂不添加变量声明，避免引入未使用变量或改变坐标语义。
 - **验证**：GitHub 远端源码静态复核；没有在远程环境执行 Go 编译/测试，不宣称构建通过；CI 忽略。
 - **下一步**：请提供本地 `git rev-parse HEAD`、`git status --short`、`git diff -- pattern.go` 输出；若确认工作区落后，先安全同步远端 main，再重跑根包和子包编译枚举。
+
+
+## DEV-781 — `<use>` user-space ClipPath x/y composition (2026-12-24)
+
+- Fixed host ClipPath transform construction for `<use>`: compose the use element's x/y placement into the userSpaceOnUse clip coordinate frame, matching the instance's translated geometry.
+- This addresses the reported symptoms in the existing regressions: missing pixels at translated positive viewport origins, wrong intersection with the host clip for visible overflow, and paint escaping the host clip for negative viewport placement.
+- Production commit: `5393235628e6afb2e8e5b7dd2d64a40d49eab6e3`.
+- Tests are present in the existing `use_test.go`; no new test file was added. Go tests have not been run from the remote editing environment, so verification remains pending.
