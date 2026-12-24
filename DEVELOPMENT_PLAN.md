@@ -30,6 +30,15 @@
 
 ## 开发记录
 
+### DEV-654：修正嵌套 SVG overflow inherit 测试夹具的父元素结构
+- **状态**：已修正测试夹具；待本地定向测试验证。
+- **问题**：`TestNestedSVGViewportOverflowComputedValueMatrix/inherit-hidden` 在调用渲染器前报 XML mismatched closing element，导致测试未能覆盖 `overflow: inherit` 的计算值。
+- **根因**：测试将父级的 `style="overflow:hidden"` 属性片段直接插入 SVG 根元素内容中，却在片段非空时额外输出 `</g>`；缺少对应的 `<g>` 起始标签，生成了不合法的 XML。
+- **修正**：父级属性存在时同时生成 `<g style="overflow:hidden">` 与 `</g>`；没有父级属性时不生成包装元素。生产代码不变。
+- **测试组织**：继续复用 `engine_viewport_test.go`，未新增测试文件。
+- **验证**：当前远端操作环境未执行 Go 测试；按项目约定不以 CI 结果作为判断依据。
+
+
 ### DEV-653 — 修正 meet 留白区域的像素断言（2026-12-24）
 
 - 失败用例：`TestNestedSVGViewportMeetAndSliceAlignment` 在 `(25,5)` 处期望红色，实际透明。
