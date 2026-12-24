@@ -1587,6 +1587,48 @@ func patternComputedTransformValue(node *svgNode, depth int, fallbacks []cssCust
 	}
 }
 
+// containerHasDescendantBackgroundFilter detects Pattern content whose
+// descendants invoke a Filter that reads the SVG 1.1 backdrop inputs. Such
+// content must be rasterized in the active target/background context rather
+// than cached as a context-free tile.
+func containerHasDescendantBackgroundFilter(root *svgNode, ids map[string]*svgNode) bool {
+	var visit func(*svgNode) bool
+	visit = func(node *svgNode) bool {
+		if node == nil { return false }
+		if value, declared := styleProperty(node, "filter"); declared {
+			lower := strings.ToLower(value)
+			urlStart := strings.Index(lower, "url(")
+			if urlStart >= 0 {
+				fragment := strings.Index(value[urlStart:], "#")
+				if fragment >= 0 {
+					fragment += urlStart + 1
+					end := strings.IndexByte(value[fragment:], ')')
+					if end >= 0 {
+						id := strings.Trim(strings.TrimSpace(value[fragment:fragment+end]), "'\"")
+						if filter := ids[id]; filter != nil && filter.name == "filter" {
+							if dependencies, err := svgFilterDependencyPlan(filter); err == nil {
+								for _, dependency := range dependencies {
+									if dependency.InputName == "BackgroundImage" || dependency.InputName == "BackgroundAlpha" {
+										return true
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		for _, child := range node.children {
+			if visit(child) { return true }
+		}
+		return false
+	}
+	for _, child := range root.children {
+		if visit(child) { return true }
+	}
+	return false
+}
+
 func patternContainsContextPaint(root *svgNode) bool {
 	var visit func(*svgNode) bool
 	visit = func(node *svgNode) bool {
