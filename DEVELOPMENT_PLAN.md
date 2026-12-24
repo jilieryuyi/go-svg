@@ -27592,3 +27592,12 @@
 - Fix: 新增 `nestedSVGOverflowDeclarationIsInherit`，按 CSS cascade 的 stylesheet/inline 优先级识别最终 author 声明是否为 inherit；继承分支在非 viewport 父级没有 overflow 声明时按 CSS 初始 visible 处理，在父级是 viewport 元素时继续按其 viewport 默认规则计算。普通显式值仍走既有解析路径。
 - Regression: 复用 `engine_viewport_test.go` 中现有 `TestNestedSVGOverflowViewportClippingValues`，不新增测试文件、不调整断言。
 - Validation: 源码与计划记录准备提交；当前环境未执行 Go 测试。CI 按要求忽略。
+
+
+### DEV-650：修正 nested SVG meet 对齐测试的几何前提（2026-12-24）
+- 失败用例：`TestNestedSVGPreserveAspectRatioAlignmentOffsets` 的 `meet yMin/yMid/yMax` 把高度为 1 个 viewBox 用户单位的矩形当作仅占 1 个设备像素；但 nested viewport 为 8×6、viewBox 为 4×2，meet 的统一缩放因子为 2，因此该矩形实际覆盖 2 个设备像素高。原断言把合法覆盖像素误判为透明。
+- 修正：仅将三个 meet 子用例的矩形高度从 1 改为 0.5，使其在 meet 缩放后恰好覆盖 1 个设备像素；对齐位置 yMin/yMid/yMax 的采样点保持原样。slice 三个子用例不变。
+- 生产渲染逻辑未修改；这次失败由测试几何预期与 preserveAspectRatio meet 数学关系不一致导致。
+- [ ] 本地执行 `go test -run '^TestNestedSVGPreserveAspectRatioAlignmentOffsets$' -count=1 -timeout=60s -v .`。
+- [ ] 回归 `TestNestedSVGViewportClipFollowsTranslateTransform`、`TestNestedSVGViewportClipFollowsScaleAndRotateTransforms`。
+- 进度：不调整 P1 百分比；待本地测试验收后关闭本项。
