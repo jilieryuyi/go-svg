@@ -8074,3 +8074,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `4c89888a4dfc2e22ccc9b29688722b383d06fa7c`。
 - **Status:** committed; Go verification pending. No pass claimed. CI ignored.
 - **Next:** `go test -run '^(TestMarkerContextFillPatternShearTranslationOrderIsObservable|TestMarkerContextStrokePatternShearTranslationOrderIsObservable)$' -count=1 -timeout=60s -v .`。
+
+
+## DEV-587 — Marker Pattern 非交换变换样本区域稳健化（2026-12-24）
+
+- 原用例理论上比较周期内 x=1.75（透明）与 x=0（红色），但红色内容宽仅 0.25，且样本正处于 tile 原点/栅格边界，过度依赖窄条带边界覆盖。
+- 将 fill/stroke 两个配对测试的内容矩形宽度从 0.25 增至 1.5，周期仍为 2；x=0 样本落入宽红色区域，x=1.75 仍在透明区，保留非交换变换判别。
+- 仅改现有 `pattern_test.go`，生产代码未改，无新增测试文件。
+- Commit: `86d22c20feab7f6ea3a0d1a5f9c77144d17213b5`。
+- **Status:** committed; Go tests pending. No pass claimed. If wider content remains transparent, investigate Marker context-fill host CTM / viewport mapping as a production defect. CI ignored.
+- **Next:** `go test -run '^(TestMarkerContextFillPatternUsesNonCommutingTransformOrder|TestMarkerContextStrokePatternUsesNonCommutingTransformOrder)$' -count=1 -timeout=60s -v .`。
