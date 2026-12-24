@@ -30,6 +30,16 @@
 
 ## 开发记录
 
+### 2026-12-24：固定 Mask Filter caller-pair 测试的嵌套背景 alpha 基线
+
+- 失败用例：`TestNestedFeImageMaskFilterPreservesCallerBackgroundPair`，启用 Mask 内容 BackgroundAlpha 读取时最终 alpha 为 253，对照为 255。
+- 根因：测试中的 `nested-target` 建立了自己的 `enable-background="new"` 背景帧，但帧内初始内容只有半透明红色矩形；因此 Mask 内容 Filter 读取的是嵌套目标自己的半透明背景 alpha，而非不透明 caller alpha。把这种合法的局部背景 alpha 传播到 Mask 结果，再与未启用 Filter 的渲染比较，会把两种不同背景输入的结果误判为 caller 背景帧被改写。
+- 修改：在 `nested-target` 内增加不透明白色底，再保留原有半透明红色内容，使嵌套 new 背景帧 alpha 基线明确为 255。测试仍验证 Mask 内容 Filter 读取 BackgroundImage/BackgroundAlpha 会改变颜色，同时不改变 caller 最终 alpha。
+- 生产代码：未改 `pushBackgroundSnapshot` 或 Mask 合成；该路径已将 Mask 内容背景读取包在独立 snapshot 中，并在 Mask 结果生成后恢复调用者帧。没有证据表明资源生命周期本身失效。
+- 测试组织：只调整 `background_test.go` 现有测试，不新增文件。
+- 状态：夹具及记录已提交；当前环境未运行 Go 测试，需本地验收。CI 结果忽略。
+
+
 ### 2026-12-24：稳定 Mask 内嵌套 feImage 背景 alpha 配对测试夹具
 
 - 失败用例：`TestNestedFeImageInsideMaskFilterKeepsCallerBackgroundPairPinned`，嵌套读取版本输出 alpha 为 253，而对照版本为 255。
