@@ -87,6 +87,12 @@ func tokenizePath(data string) ([]pathToken,error) {
 			expStart:=i;for i<len(data)&&data[i]>='0'&&data[i]<='9'{i++}
 			if expStart==i{return nil,fmt.Errorf("invalid path exponent near %q",pathErrorExcerpt(data[start:]))}
 		}
+		// A second decimal point cannot begin another number without a
+		// comma-wsp or sign separator. Otherwise malformed inputs such as
+		// "M1.2.3 4" would be tokenized as two adjacent coordinates.
+		if i<len(data)&&data[i]=='.' {
+			return nil,fmt.Errorf("invalid adjacent path number near %q",pathErrorExcerpt(data[start:]))
+		}
 		v,err:=strconv.ParseFloat(data[start:i],64);if err!=nil||math.IsInf(v,0)||math.IsNaN(v){return nil,fmt.Errorf("invalid path number near %q",pathErrorExcerpt(data[start:i]))}
 		if len(out)>=maxSVGPathTokens{return nil,ErrDocumentTooComplex};out=append(out,pathToken{value:v})
 		commandArgIndex++
