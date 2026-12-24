@@ -8667,3 +8667,9 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 已修复并直接提交 main：`f2599bc`、`eabc6dc`、`6e3993f`。修复仅涉及 Go 源码转义和测试表格分隔符。
 - 已重新读取提交后的对应源码行，确认上述位置现在是合法 Go rune literal / 复合字面量语法。
 - **验证状态**：当前环境不能执行仓库 Go 测试；本地 `go test ./... -count=1 -timeout=300s` 尚待用户复验。不要将编译修复记为测试通过；CI 忽略。
+## DEV-735 — Require a fresh build from current main (2026-12-24)
+
+- Exact source-line comparison proves the reported XML error is stale: current line 34 is a comment, and current line 38 emits different assertion text. Do not infer renderer behavior from this binary.
+- Static review: normal use instance placement and host userSpaceOnUse clip geometry share `svgUsePlacementWithViewportOrigin`; the latter also includes the host transform list. No additional speculative matrix edit.
+- Status: waiting for fresh targeted test output from synchronized main; 1672 failures not counted as fixed. CI ignored.
+
