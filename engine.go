@@ -12403,10 +12403,10 @@ func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*sv
 	return nil
 }
 
-func svgClipPathUseTargetCreatesActiveClipCycle(clip *svgNode, ids map[string]*svgNode, active map[string]bool) bool {
+func svgClipPathUseTargetCreatesActiveClipCycle(clip *svgNode, ids map[string]*svgNode, active map[string]bool, clipStyle svgStyle) bool {
 	if clip == nil { return false }
 	for _, child := range clip.children {
-		if !isSVGElementNode(child) || child.name != "use" { continue }
+		if !isSVGElementNode(child) || child.name != "use" || svgNodeDisplayNone(child, clipStyle) { continue }
 		href, ok := child.attrs["href"]
 		if !ok { href = child.attrs["xlink:href"] }
 		id := svgNodeLocalFragmentReference(child, href)
@@ -13147,7 +13147,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// A directly referenced geometry element may itself reference this
 		// ClipPath. That edge must be checked while the resource is active;
 		// otherwise recursive clipping can leak the host's unmasked geometry.
-		if svgClipPathUseTargetCreatesActiveClipCycle(clip, ids, clipStack) {
+		if svgClipPathUseTargetCreatesActiveClipCycle(clip, ids, clipStack, clipStyleForValidation) {
 			return nil
 		}
 		// A repeated resource edge is ignored at the edge itself. The
