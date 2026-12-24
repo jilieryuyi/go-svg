@@ -28789,3 +28789,16 @@
 - **Validation**: remote GitHub editing tools cannot execute Go tests; no pass claimed. CI ignored.
 - **Progress**: fixture and fix-chronology triage 100%; current-main runtime verification 0%; overall 50%.
 - **Next**: rerun the focused backdrop matrix on a checkout containing `dae533c` and later. If this test alone remains red-only, trace Pattern raster publication into the active background surface and the filter's `BackgroundAlpha` materialization separately; if both mark and gap expectations pass, close this as a historical pre-fix report.
+
+## DEV-810 — make nested `<use>` Background dependency prepass conservative at the reference limit
+
+- **Priority**: P1 — dependency detection must not produce a false negative when a referenced `<use>` chain reaches the structural reference-depth boundary.
+- **Status**: failure fixture inspected; production helper ownership and post-fix behavior still require source-level confirmation.
+- **Reported run**: 2026-12-24 22:33:24 +08:00. `TestBackgroundDependencyPrepassBoundsNestedUseReferences` constructs a chain of `maxSVGReferenceDepth+1` referenced groups. The terminal group owns a filter whose `feBlend` consumes `BackgroundImage`. `containerHasDescendantBackgroundFilter` returned `false`; expected conservative `true` because this prepass returns only `bool` and cannot propagate `ErrDocumentTooComplex`.
+- **Expected contract**: when traversal reaches an additional valid reference beyond the supported depth, return `true` (possible Background dependency) rather than treating the truncated subtree as having no dependency. Cycle/missing-reference behavior must remain distinct; do not mark every unresolved or cyclic reference as a dependency without evidence.
+- **Related existing path**: `engine.go` contains `subtreeHasBackgroundFilter`, whose `<use>` traversal has a conservative depth guard (`len(useStack) >= maxSVGReferenceDepth`). The failing test invokes `containerHasDescendantBackgroundFilter`; confirm whether this is a separate prepass or a wrapper with different depth accounting before changing either implementation. Avoid duplicating the guard blindly.
+- **Focused validation**: `go test -count=1 -run '^TestBackgroundDependencyPrepassBoundsNestedUseReferences$' -v -parallel=1 -timeout=60s .`
+- **Regression validation**: `go test -count=1 -run '^(TestBackgroundDependencyPrepassBoundsNestedUseReferences|TestBackgroundCapturePublishesSymbolUseThroughAccumulateOnce|TestBackgroundCapturePublishesTransformedUseInstanceExactlyOnce|TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution)$' -v -parallel=1 -timeout=60s .`
+- **Validation**: failure is from a run at 22:33:24, before the nested-accumulate synchronization commit at 22:33:32; however, that later rendering fix is not itself a demonstrated fix for this prepass depth contract. No post-fix Go test result available; CI ignored.
+- **Progress**: fixture and expected contract documented 60%; implementation trace 0%; runtime verification 0%; overall 20%.
+- **Next**: trace `containerHasDescendantBackgroundFilter` to its declaration and compare its reference-depth accounting with `subtreeHasBackgroundFilter`; implement one shared conservative boundary rule, then run the focused test and adjacent Background dependency regressions.
