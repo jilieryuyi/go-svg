@@ -27660,6 +27660,118 @@
 - P1 进度不变，待本地验收后关闭。
 
 
+### DEV-671 — 修正 CSS 自定义属性 viewport 越界采样点（2026-12-24）
+
+- 失败用例：`TestNestedSVGViewportLengthsResolveCSSCustomProperties` 的两个子用例在 right-edge 像素报告有颜色。
+- 根因：采样点落在几何边界上，而非严格位于 viewport 外部。第一子用例父级有 `translate(2 3)`，嵌套 SVG 的 x/y 先在父级局部坐标解析，再由父变换作用，因此实际设备空间右/下边界是 x=84、y=75；原采样 x=82 仍在视口内。第二子用例 viewport 为 x=20、width=60、y=0、height=64，原采样 x=80、y=64 正好落在右/下边界，不能作为严格外部样本。
+- 修正：复用 `engine_viewport_test.go` 原测试，将外部样本移至边界之外：第一子用例 right/bottom 改为 (85,20)/(30,76)，第二子用例改为 (81,20)/(30,65)，并在测试旁说明坐标系及边界关系。
+- 生产代码：未修改；不放宽 viewport clip，也不改变 CSS var/fallback/invalid-at-computed-value 解析。
+- 状态：测试夹具已提交 main；当前环境未运行 Go 测试，需本地定向验收。CI 按约定忽略。
+- 验证命令：`go test -run '^(TestNestedSVGViewportLengthsResolveCSSCustomProperties|TestNestedSVGGeometryCSSPercentagesUseImmediateViewport|TestNestedSVGPercentageOriginDoesNotAddParentViewBoxMinimum)
+
+- Failure: `TestNestedSVGViewportDeviceBounds` 返回 `(13,32)-(17,38)`，测试期望 `(13,22)-(17,28)`。
+- Root cause: 测试矩阵 `{a:0,b:1,c:-1,d:0,e:20,f:30}` 对应 `x'=20-y, y'=30+x`，将输入矩形 (2,3)-(8,7) 映射后，正确 AABB 正是 (13,32)-(17,38)。但期望边界及后续裁剪区域均以纵向平移 20 为前提，测试矩阵的 f 值写错。
+- Fix on main: 将测试矩阵 `f:30` 改为 `f:20`，使矩阵、预期 AABB 和裁剪用例坐标一致；不修改设备边界实现。
+- Regression: 复用 `engine_viewport_test.go` 原测试，不新增文件。
+- Commit: `56005db3ca03448e70fe57e65e15a30ee3923276`。
+- Validation: 当前环境未运行 Go 测试；待本地执行目标测试及 nested viewport device-bounds 调用方测试。CI 按约定忽略。
+- Status: 测试输入已修正，验收待完成。P1 几何/变换/裁剪进度维持 62%。
+
+### DEV-669 — 修正 fractional viewport 边界像素预期（2026-12-24）
+
+- Failure: `TestNestedSVGViewportCustomPropertyFractionalOverflowEdges` 将边界像素 `[10,6]`、`[30,6]`、`[10,17]`、`[30,17]` 当作完全覆盖，并将 `[10,5]` 当作完全透明。
+- Root cause: viewport 几何边界为 x=[10.25,30.75]、y=[5.5,17.75]。上述像素单元横跨 viewport 边界，按面积覆盖应产生部分 alpha；例如 [10,6] 的横向覆盖率为 0.75，而 [10,5] 同时横跨 x/y 边界，预期也有部分覆盖。原断言把 fractional edge 误当作整数像素边界。
+- Fix on main: 将完全不透明断言移至 viewport 内部像素，将透明断言移至完全外部像素；新增明确的 fractional edge 部分覆盖断言。保留 custom-property SVG 与显式数值 SVG 的整图像素一致性检查。
+- Regression: 复用 `engine_viewport_test.go`，未新增文件，未改生产代码。
+- Commit: `422805742e6407f96910087b85fe14033aab2859`。
+- Validation: 当前环境未运行 Go 测试；待本地执行目标测试及 nested viewport fractional/transformed edge 测试。CI 按约定忽略。
+- Status: 断言已按覆盖率语义修正，验收待完成。P1 几何/变换/裁剪进度维持 62%。
+
+### DEV-668 — 修正嵌套 viewport 溢出断言坐标（2026-12-24）
+
+- Failure: `TestNestedSVGViewportClipsOverflowingDescendants` 将像素 `[22,22]` 判定为 viewport 外部，但实际渲染为绿色。
+- Root cause: 测试 viewport 为外层坐标 `[10,30] × [10,30]`；子矩形映射后覆盖 `[22,38] × [14,26]`。`[22,22]` 同时处于矩形和 viewport 内部，原透明断言错误。
+- Fix on main: 将越界样本从 `[22,22]` 改为 `[30,22]`，使样本落在 viewport 右边界之外，同时仍处于子矩形覆盖区域，可有效验证裁剪。
+- Regression: 复用 `engine_viewport_test.go` 既有测试，不新增测试文件；未修改生产代码。
+- Commit: `6e7eeb2658d2f86af79c3875692ec59a52986ee8`。
+- Validation: 当前环境未运行 Go 测试；待本地执行目标测试和相邻 nested viewport overflow/transform 测试。CI 按约定忽略。
+- Status: 断言坐标已修正，验收待完成。P1 几何/变换/裁剪进度维持 62%。
+
+### DEV-667 — 修正 overflow visible 回归夹具的垂直越界几何（2026-12-24）
+
+- Failure: `TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible` 在 `overflow="visible"` 分支断言像素 `[3,1]`、`[3,5]` 应可见。
+- Root cause: 测试夹具原始子图形为 `rect x="-1" y="0" width="6" height="3"`，而嵌套 viewport 为 `x=2 y=2 width=4 height=3`。矩形映射后垂直范围恰好是 `[2,5]`，并未越过 viewport 的上边或下边；断言的两个像素中心分别位于矩形几何之外。横向几何则确实越界。这是回归夹具几何与断言不一致，不是 overflow 计算或 viewport compositor 的实现缺陷。
+- Fix on main: 将测试矩形改为 `x="-1" y="-1" width="6" height="5"`，使其真实地越过四条 viewport 边界。默认 overflow 分支仍应裁掉四边外部像素，visible 分支才应保留四边外部像素。未更改生产代码。
+- Regression: 继续复用 `use_test.go` 原测试，不新增文件。
+- Commit: `fb55b85c03a52bb2c3da3900f7cbd2888a969deb`。
+- Validation: 当前环境未运行 Go 测试；夹具修正后待本地执行目标测试及 DEV-665/666 邻近测试。CI 按约定忽略。
+- Status: 测试夹具已修正，验收待完成。P1 几何/变换/裁剪进度不变（62%）。
+
+### DEV-666 — CSS transform-origin 与嵌套 viewport/viewBox 使用一致矩阵顺序（2026-12-24）
+
+- Failure: `TestNestedSVGViewportClipFollowsCSSTransformOriginAndViewBox` 在旋转后的 viewport 内部多个采样点均为透明，期望不透明红色。
+- Root cause: `renderNodeContent` 先组合 nested SVG 的 CSS transform，再组合 viewport 的 x/y placement 与 viewBox mapping，实际矩阵为 `parent × CSS transform × placement × viewBox mapping`。对于 `transform-box:view-box`，CSS transform-origin 虽然按 viewBox 解析，但 placement translation 也被 CSS transform 旋转，导致 viewport 位置/旋转中心偏离。viewport compositor 也必须采用同一矩阵顺序，否则裁剪轮廓与内容继续分离。
+- Fix on main: nested SVG 内容矩阵改为 `parent × viewport placement/viewBox mapping × CSS transform`；paint-server user transform 同步调整；viewport clip 采用完全相同的组合顺序。普通非 SVG 容器的变换顺序不变。裁剪矩形仍通过 viewport/viewBox mapping 的逆矩阵求出，以兼容 meet/slice 和非零 viewBox 原点。
+- Regression: 复用 `engine_viewport_test.go` 中 `TestNestedSVGViewportClipFollowsCSSTransformOriginAndViewBox`、`TestNestedSVGViewportClipStylesheetTransformBoxVariants` 及前序 CSS transform/viewBox/ancestor-effect 用例，不新增测试文件。
+- Commits: `49b098879555a4a09217de3942cf1755f6211586`（调整 nested SVG 矩阵顺序）；`d577ec928f003dd835fcbdcaa3fa6ef3cfdcef45`（移除旧矩阵临时变量）。
+- Validation: 当前执行环境未运行 Go 测试；目标测试和相邻矩阵/paint-server/ancestor-effect 回归待本地执行，不标记通过。CI 按约定忽略。
+- Status: 生产代码已提交 main；验收待完成。P1 几何/变换/裁剪进度保持 62%。
+
+### DEV-665 — 祖先效果前统一执行嵌套 viewport overflow 裁剪（2026-12-24）
+
+- Failure: `TestNestedSVGViewportClipComposesBeforeAncestorEffects` 的 clipPath、mask、filter 三个子用例全部失败：子图形只增加 viewBox 外绘制部分后，祖先效果输出发生变化。
+- Root cause: `nestedSVGChildrenClipWithinViewport` 根据几何 bounds 推断子图形已完全位于 viewport 内，从而省略 viewport compositor。该推断只证明理想几何范围包含，不保证栅格化后的边缘覆盖率与 compositor 完全一致。预裁剪和溢出版本因此走不同的边缘覆盖率路径，祖先 ClipPath/Mask/Filter 观察到差异。DEV-662 的“避免重复 AA”优化在组合效果场景并不具备普遍正确性。
+- Fix on main: 移除 viewport clip elision 调用及其专用 bounds 快速路径。只要嵌套 SVG 的 computed overflow 要求裁剪，就始终保留 viewport compositor；溢出内容与几何上恰好包含的内容均通过相同的 supersampled viewport clip，再交给祖先效果处理。
+- Compatibility: 不改变 `overflow:visible`、CSS-wide overflow 计算、`deferNestedSVGViewportClip` 或显式 legacy `clip` 语义。接受一定的中间 surface/compositing 成本，以保证协议语义和效果顺序优先于局部优化。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportClipComposesBeforeAncestorEffects` 及 CSS transform/viewBox + ancestor Filter 测试组，不新增测试文件。
+- Commits: `f1325078564c571c1ae8c50cf70e1b6132c6c683`（始终执行 viewport clip）；`d007f2afb0898a52c200ccc16fb23eb0e92616a7`（删除不再安全的几何省略 helper）。
+- Validation: 当前执行环境未运行 Go 测试；目标测试及相邻 viewport/transform/ancestor-effect 回归待本地执行，不标记通过。CI 按约定忽略。
+- Status: 生产代码已提交 main；验收待完成。P1 几何/变换/裁剪进度保持 62%；绘制/滤镜/合成进度保持 56%。
+
+### DEV-664 — CSS view-box 变换下使用完整 viewport/viewBox 裁剪矩阵（2026-12-24）
+
+- Failure: `TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter`。overflow child 与预先裁剪到 viewBox 的等价矩形经过祖先 Gaussian Filter 后仍有 67 个像素不同，首个差异为预乘 RGBA (11,0,0,11) vs (10,0,0,10)。
+- Root cause: `renderNodeContent` 对子内容使用 `parent × CSS transform × nested viewport placement × viewBox mapping`；外层 `renderNode` 的 viewport compositor 却仅使用 `parent × CSS transform`，并直接以父坐标中的物理 x/y/width/height 裁剪。对于 `transform-box:view-box` 与非零 viewBox 原点，裁剪矩阵和内容矩阵不一致，导致几何边界相同的两种写法在 ancestor Filter 前出现不同覆盖率。
+- Fix on main: viewport compositor 现通过 `nestedSVGViewportMatrixWithParentOrigin` 构造与内容相同的完整矩阵。物理 viewport 矩形先经局部 viewport/viewBox 映射的逆矩阵转换为子用户坐标中的裁剪范围，再与完整矩阵一起用于设备空间裁剪。这样同时正确处理非零 viewBox 原点以及 `preserveAspectRatio` 的 meet letterbox / slice crop；没有 viewBox 时也退化为局部 0..width/height。
+- Clip integration: legacy `clip:rect()` 与物理 viewport clip 共享同一子用户坐标系及完整变换，避免一个 clip 使用 viewBox 坐标、另一个 clip 使用父坐标。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter`、`TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter`、`TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter`，不新增测试文件；保留现有 `compositeNestedSVGViewport` 直接单元测试。
+- Commits: 初始矩阵修正 `44dae53800e2560b2697839f25fd5e4a481251cd`；随后补齐 meet/slice 下物理 viewport 到子用户坐标的逆映射 `5d2fc53dd72ca5c76628bae3c54d463f971e4764`。
+- Validation: 当前执行环境未运行 Go 测试；目标及相邻测试待本地执行，不标记通过。CI 按约定忽略。
+- Status: 生产代码已提交 main；本任务验证待完成。P1 几何/变换/裁剪进度保持 62%。
+
+### DEV-663 — 变换中的嵌套 viewport 保留统一裁剪路径（2026-12-24）
+
+- Failure: `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter`。同一嵌套 SVG 在只增加 viewBox 外绘制内容后，祖先 Gaussian Filter 输出发生变化；用例同时覆盖 CSS stylesheet transform、transform-origin、transform-box:view-box，以及 presentation transform 属性与 CSS transform 的级联。
+- Root cause: DEV-662 允许边界恰好落在 viewBox 边缘时跳过 viewport compositor，但该快速路径没有考虑嵌套 `svg` 自身的有效 transform。于是超出 viewBox 的版本保留变换后的 viewport compositor，而恰好贴合 viewBox 的版本跳过 compositor；两者边缘覆盖率路径不同，差异在祖先 Filter 前被放大。
+- Fix on main: `nestedSVGChildrenClipWithinViewport` 在尝试几何包含优化前，先检查嵌套 viewport 自身的有效 `transform`。只要 presentation attribute/CSS cascade 解析出的值不是空、none、initial 或 unset，就保留 viewport compositor。无 transform 的安全场景仍可使用 DEV-662 的完整 painted-bounds 包含优化。
+- Compatibility: 使用 `nodeProperty` 检查有效属性，覆盖 CSS 样式表级联及 SVG transform presentation attribute；不改变 transform-origin / transform-box 的解析，也不重排祖先 Filter。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter`、`TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter`、`TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 和 `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter`，不新增测试文件。
+- Commit: `6909c02fcdb01d18a0ab6b5c3a26276ea1e16832`。
+- Validation: 当前执行环境未运行 Go 测试；上述目标及相邻回归待本地执行，不标记通过。CI 按约定忽略。
+- Status: 生产代码已提交；验证待完成。P1 几何/变换/裁剪进度保持 62%。
+
+### DEV-662 — 避免嵌套 viewport 与几何重合边缘重复抗锯齿（2026-12-24）
+
+- Failure: `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 比较超出 viewBox 的矩形与预先裁到 viewBox 的等效矩形；非交换 CSS transform list 与祖先 Gaussian filter 下输出仍不一致。
+- Reassessment: DEV-661 将“边界触及 viewBox”一律视为必须保留 viewport compositor，但忽略了另一种合法情况：当子图形（含 stroke/clipPath 的保守绘制 bounds）完全位于 viewBox 内且仅边缘重合时，viewport clip 不会再移除任何几何。保留 compositor 反而会对已由几何栅格器抗锯齿的同一边缘再次乘覆盖率。
+- Fix on main: `nestedSVGChildrenClipWithinViewport` 不再使用固定 1 user-unit 安全边距；改为只要包含 stroke/支持的 clipPath 的完整保守 bounds 落在 viewBox 闭区间内（允许边缘相等），即可跳过冗余 viewport compositor。任何实际越界、无效 bounds、复杂子树或无法证明安全的情况仍保留 compositor。
+- Safety: 该判定依据的是已计算的完整 painted bounds，而不是原始几何边界；包含边缘等号不会允许超出 viewBox 的绘制内容通过。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 与 `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter`，不新增测试文件。
+- Commit: `d5df6a3f30310bace1137c157262577a69c96d13`。
+- Validation: 当前执行环境不能运行 Go 测试；两个目标测试及 nested viewport / transform-origin 相邻回归均待本地执行，未标记通过。CI 按约定忽略。
+- Status: 实现已提交；运行验收待完成。P1 几何/变换/裁剪进度暂不调整，避免将未执行验证计入完成度。
+
+### DEV-661 — 保留与子图形边缘重合的嵌套 viewport 裁剪（2026-12-24）
+
+- Failure: `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 比较原始子图形与预先裁到 viewBox 的等效图形；非交换 CSS transform list 及祖先 Gaussian filter 下输出不同。
+- Root cause: DEV-660 的安全跳过条件把“边界不超出 viewBox”误当成“viewport clip 不会影响栅格结果”。当子图形边缘恰好落在 viewBox 边缘（或非常接近）时，子图形栅格化和 viewport compositor 仍可能对相同像素重复应用覆盖率。非交换变换使这一边缘差异出现在最终不同位置，祖先 filter 又将差异扩散。
+- Fix: 安全跳过 viewport compositor 现在要求全部可绘制边界严格位于 viewBox 内，并保留 1 个 user-unit 的保守边缘安全距离；触边、近触边、越界或无法计算的情况均继续使用 viewport compositor。非零 viewBox 原点和本地 viewport scope 的 DEV-660 修正保留。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 和 `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter`。
+- Validation: 待本地执行 `go test -run '^(TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter|TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter)$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
+- P1 进度不变，DEV-660/661 均待本地回归验收。
+ -count=1 -timeout=60s -v .`
+- P1 几何/变换/裁剪进度维持 62%。
+
 ### DEV-670 — 修正旋转 viewport 设备边界测试矩阵（2026-12-24）
 
 - Failure: `TestNestedSVGViewportDeviceBounds` 返回 `(13,32)-(17,38)`，测试期望 `(13,22)-(17,28)`。
