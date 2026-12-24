@@ -11727,7 +11727,17 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	useStyle := styleForWithBudget(n, boundsOptions.parentStyle, budget)
 	leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 	defer leaveUseReference()
-	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: useStyle, includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity, omitUnpainted: boundsOptions.omitUnpainted, ignoreNestedViewportClip: boundsOptions.ignoreNestedViewportClip})
+	// A Symbol is a template subtree in its own viewBox user space. Measure
+	// its descendants before applying the instance viewport mapping; promoting
+	// it to an SVG for this measurement would map the bounds here and then
+	// make the outer <use> transform path treat them as viewport-space bounds.
+	geometryRoot := instance
+	if target.name == "symbol" {
+		geometryClone := *target
+		geometryClone.useInstanceStyleRoot = target
+		geometryRoot = &geometryClone
+	}
+	targetBounds, err := nodeGeometryBoundsWithViewport(geometryRoot, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: useStyle, includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity, omitUnpainted: boundsOptions.omitUnpainted, ignoreNestedViewportClip: boundsOptions.ignoreNestedViewportClip})
 	if err != nil {
 		return bounds, err
 	}
@@ -11763,6 +11773,18 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	instanceMatrix, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, targetTransform)
 	if err != nil {
 		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+	}
+	if target.name == "symbol" {
+		instanceWidth, instanceHeight := nestedSVGViewportSizeInParent(instance,
+			viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize, useStyle.xHeight)
+			viewportTransform, visible, viewportErr := nestedSVGViewportMatrixWithParentOrigin(instance, identity(),
+				instanceWidth, instanceHeight, viewportWidth, viewportHeight,
+				useStyle.fontSize, rootFontSize, svgViewportOriginX(budget), svgViewportOriginY(budget), useStyle.xHeight)
+		if viewportErr != nil { return bounds, viewportErr }
+		if !visible { return bounds, nil }
+		instanceMatrix, err = multiplyFiniteMatrices(matrix{a:1,d:1,e:useX,f:useY}, viewportTransform)
+		if err == nil { instanceMatrix, err = multiplyFiniteMatrices(instanceMatrix, targetTransform) }
+		if err != nil { return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 	}
 	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
 		return bounds, err
@@ -15343,22 +15365,6 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget),
 				budget, useContext, instanceViewBox, instanceHasViewBox)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			// The symbol's viewBox mapping is part of the instance coordinate
-			// system. Context-paint geometry bounds are already measured after
-			// that mapping, so the paint frame must carry the same transform;
-			// otherwise a userSpaceOnUse Pattern is sampled in the outer
-			// viewport while its target geometry is in symbol user units.
-			if target.name == "symbol" || target.name == "svg" {
-				instanceWidth, instanceHeight := nestedSVGViewportSizeInParent(instance,
-					parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.xHeight)
-				viewportTransform, visible, viewportErr := nestedSVGViewportMatrixWithParentOrigin(instance, identity(),
-					instanceWidth, instanceHeight, parentViewportWidth, parentViewportHeight,
-					s.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), s.xHeight)
-				if viewportErr != nil { return viewportErr }
-				if !visible { viewportTransform = identity() }
-				contextTransform, transformErr = multiplyFiniteMatrices(viewportTransform, contextTransform)
-				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			}
 			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			// A context paint supplied by this <use> is anchored in the
