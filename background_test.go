@@ -6640,7 +6640,9 @@ func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *tes
 			{name: "feComposite", attrs: map[string]string{
 				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
 			}},
-			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+			{name: "feComposite", attrs: map[string]string{
+				"in": "alpha-read", "in2": "BackgroundAlpha", "operator": "in",
+			}},
 		},
 	}
 	middleFilter := &svgNode{
@@ -7889,9 +7891,10 @@ func TestNestedFeImageDualBackdropCacheRefreshesAfterLateFailure(t *testing.T) {
 		"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget,
 	}
 
-	// Outer feImage, nested SourceGraphic, BackgroundAlpha, and the two
-	// successful nested primitive outputs fit. The final flood output fails
-	// only after both backdrop inputs have been read and cached.
+	// Outer feImage, nested SourceGraphic, BackgroundImage, BackgroundAlpha,
+	// and the first two nested primitive outputs fit. The final composite
+	// remains connected to that result chain and fails only after both
+	// backdrop inputs have been read and cached.
 	baseline := int64(maxTemporarySurfacePixels) - 20
 	budget := &temporarySurfaceBudget{
 		background: background, usedPixels: baseline, filterStack: make(map[string]bool),
