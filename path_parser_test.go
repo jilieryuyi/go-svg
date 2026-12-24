@@ -284,14 +284,18 @@ func TestParsePathRelativeRepeatedCurveParameterGroups(t *testing.T) {
 }
 
 func TestParsePathCloseCommandBreaksSmoothCurveHistory(t *testing.T) {
-	assertPathGeometryEqual(t,
-		"M0 0 C10 0 10 10 20 10 Z S30 20 40 10",
-		"M0 0 C10 0 10 10 20 10 Z C0 0 30 20 40 10",
-	)
-	assertPathGeometryEqual(t,
-		"M0 0 Q10 20 20 0 Z T40 0",
-		"M0 0 Q10 20 20 0 Z Q0 0 40 0",
-	)
+	t.Run("smooth cubic starts at restored current point", func(t *testing.T) {
+		assertPathGeometryEqual(t,
+			"M0 0 C10 0 10 10 20 10 Z S30 20 40 10",
+			"M0 0 C10 0 10 10 20 10 Z C0 0 30 20 40 10",
+		)
+	})
+	t.Run("smooth quadratic starts at restored current point", func(t *testing.T) {
+		assertPathGeometryEqual(t,
+			"M0 0 Q10 20 20 0 Z T40 0",
+			"M0 0 Q10 20 20 0 Z Q0 0 40 0",
+		)
+	})
 }
 
 // --- Consolidated from path_initial_moveto_test.go ---
