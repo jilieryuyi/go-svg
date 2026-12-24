@@ -28081,3 +28081,12 @@
 - **回归覆盖**：保留 `TestNestedUseContextStrokeGradientComposesUseTransformAndXY` 的 use 自身 transform/x/y 组合场景；新增失败用例本身覆盖目标根 `translate(4 0)` 不得移动外层 Gradient 坐标。还需检查嵌套 symbol/svg 的 userSpace context paint 回归。
 - **测试组织**：修改 `engine.go` 与现有 `DEVELOPMENT_PLAN.md`，不新增测试文件。
 - **验证**：当前连接不能执行 Go 测试，未标记通过。执行 `go test -run 'TestNestedUseContext(Stroke|Fill).*(Gradient|Pattern)|TestUseContextFillUserSpaceGradientFollowsRotation' -count=1 -timeout=60s -v .`，重点检查 `TestNestedUseContextStrokeUserSpaceGradientKeepsOuterUseCoordinates`、`TestNestedUseContextStrokeGradientComposesUseTransformAndXY` 和 `TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform`。
+
+
+### DEV-685 — 修正 use 与 clipPath 组合引用深度边界测试预期（2026-12-24）
+
+- **失败用例**：`TestNestedUseExpansionReachesCombinedClipReferenceBoundary/clip_reference_beyond_maximum_rejected`。该子测试的名称与场景要求组合引用深度超过上限时拒绝，但测试表项遗漏 `wantErr`，实际将超限场景当作成功场景断言。
+- **边界语义**：`maxSVGReferenceDepth - 1` 层嵌套 use 加终端 clipPath 恰好达到上限，应成功；`maxSVGReferenceDepth` 层嵌套 use 再加终端 clipPath 则超过上限，应返回 `ErrDocumentTooComplex`。
+- **修正**：为第二个表项明确设置 `wantErr: ErrDocumentTooComplex`。不调整引用深度计数、限制值或渲染器行为，避免放宽结构复杂度保护。
+- **测试组织**：只修改现有 `clip_test.go` 与本开发计划，不新增测试文件。
+- **验证**：当前连接不能执行 Go 测试，尚未标记通过。执行 `go test -run '^TestNestedUseExpansionReachesCombinedClipReferenceBoundary$' -count=1 -timeout=60s -v .`；随后执行 `go test -run 'TestNestedUse.*(Reference|Clip)|TestClip.*Reference' -count=1 -timeout=60s -v .`。
