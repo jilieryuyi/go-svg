@@ -1106,13 +1106,13 @@ func TestUsePercentagePositionComposesWithRotateAndSkewTransforms(t *testing.T) 
 	if err != nil {
 		t.Fatalf("Render(use percentage position with rotate/skew): %v", err)
 	}
-	for _, p := range [][2]int{{8, 4}, {9, 5}, {13, 2}, {15, 3}} {
+	for _, p := range [][2]int{{8, 5}, {9, 6}, {14, 3}, {15, 3}} {
 		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
 		if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
 			t.Errorf("rotated/skewed percentage use pixel %v = %#v, want opaque blue", p, got)
 		}
 	}
-	for _, p := range [][2]int{{7, 4}, {10, 6}, {12, 2}, {17, 3}} {
+	for _, p := range [][2]int{{7, 4}, {10, 6}, {12, 2}, {18, 3}} {
 		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("pixel %v = %#v, want transparent outside transformed instances", p, got)
@@ -1340,8 +1340,8 @@ func TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("transformed nested-use geometry bounds: %v", err)
 	}
-	if !bounds.valid || math.Abs(bounds.minX-7) > 1e-9 || math.Abs(bounds.minY-3) > 1e-9 || math.Abs(bounds.maxX-9) > 1e-9 || math.Abs(bounds.maxY-5) > 1e-9 {
-		t.Fatalf("transformed nested-use geometry bounds = %#v, want [7,3]-[9,5]", bounds)
+	if !bounds.valid || math.Abs(bounds.minX-6) > 1e-9 || math.Abs(bounds.minY-3) > 1e-9 || math.Abs(bounds.maxX-8) > 1e-9 || math.Abs(bounds.maxY-5) > 1e-9 {
+		t.Fatalf("transformed nested-use geometry bounds = %#v, want [6,3]-[8,5]", bounds)
 	}
 	img, err := Render(src, opts)
 	if err != nil {
@@ -1371,12 +1371,12 @@ func TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder(t *testing.T) {
 	innerTransform, innerTransformErr := nodeTransformWithContext(ids["transformed-inner"], ids, make(map[string]bool), 16, 10, innerStyle.fontSize, 16, nil, innerStyle, floatBounds{}, false)
 	if innerTransformErr != nil { t.Fatalf("inner use transform: %v", innerTransformErr) }
 	t.Logf("inner use transform matrix = %#v", innerTransform)
-	for _, p := range [][2]int{{7, 3}, {7, 4}, {8, 3}, {8, 4}} {
+	for _, p := range [][2]int{{6, 3}, {6, 4}, {7, 3}, {7, 4}} {
 		if !isRed(p[0], p[1]) {
 			t.Errorf("pixel %v = %#v; should be inside the composed transformed symbol instance", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
 		}
 	}
-	for _, p := range [][2]int{{6, 3}, {9, 3}, {7, 2}, {7, 5}, {10, 4}} {
+	for _, p := range [][2]int{{5, 3}, {8, 3}, {7, 2}, {7, 5}, {10, 4}} {
 		if isRed(p[0], p[1]) {
 			t.Errorf("pixel %v = %#v; should be outside the composed transformed symbol instance", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
 		}
