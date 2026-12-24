@@ -261,9 +261,11 @@ go test -count=1 -run '^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|Te
 - **失败证据**：用户最近报告 `TestBackgroundCapturePublishesShearedPatternInNestedViewBox` 在 `(1,0)`、`(2,3)`、`(6,3)` 得到全透明，期望 `RGBA(128,0,64,192)`；旋转变换对应场景此前也出现同类透明采样。
 - **当前代码审查**：确认该 Pattern 因百分比宽高走 `dynamicViewportCoordinates` 与 `contextualTile` 路径；`renderNodeContent` 在嵌套 SVG 子节点绘制前推入 viewBox 的 viewport 宽高与非零原点；`sampleWithContext` 从活动 viewport 解析百分比长度，并通过目标 CTM 逆变换采样；`contextualTile` 再构建上下文 tile 并渲染 Pattern 子树。
 - **尚未确认**：目前静态链路尚不能将全透明结果唯一归因于 tile 子树栅格化、设备坐标到 Pattern 坐标的采样映射或背景快照发布。不能把问题误判为 BackgroundAlpha 单独故障，也不做未经验证的矩阵改动。
-- **本轮变更**：仅补充开发状态与排查顺序；未修改生产代码、未新增测试文件、未降低像素断言。
+- **本轮变更**：在既有 `background_test.go` 增加 `TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter`，复用同一 nested viewBox + shear + 百分比 userSpaceOnUse Pattern 场景，直接断言 Pattern 标记像素为半透明蓝色、tile gap 透明。该用例用于区分 Pattern 本身未绘制与 Filter 背景快照发布故障；没有新增测试文件，也没有降低像素断言。
+- **提交**：`background_test.go` `06f6415e1ac8f1f1723826b0a2a9d51fe72e35a2`。
+- **进度**：失败证据整理 100%；调用链静态审查 100%；直接绘制隔离回归编写 100%；根因确认 0%；生产修复 0%；Go 定向运行 0%；DEV-906 整体 40%。
 - **验证状态**：GitHub 远程源码环境不能执行 Go 测试；定向运行待本地完成，未标记 PASS。CI 忽略。
-- **下一步**：在现有 `background_test.go` / `pattern_test.go` 集中增加或完善可观测性，区分 contextual tile 实际像素与最终采样索引；同时对照 shear/rotation 的 BackgroundCapture 与 BackgroundImage 四组用例，再按证据修复。
+- **下一步**：先运行直接绘制隔离用例；若失败，继续定位 contextual tile 内容栅格化或 Pattern sample 坐标；若通过，再定位 BackgroundCapture/BackgroundImage 快照发布。随后对照 shear/rotation 四组背景输入用例，再按证据修复。
 
 ```sh
 go test -count=1 -run '^(TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
