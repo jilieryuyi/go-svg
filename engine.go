@@ -14589,10 +14589,9 @@ func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, h
 		if rx > width/2 { rx = width/2 }
 		if ry > height/2 { ry = height/2 }
 	}
-	// Copy the unclamped counterpart after clamping so an auto radius is not
-	// silently shrunk to the other axis' box limit when its own box is larger.
-	if !hasRX && hasRY { rx = ry }
-	if !hasRY && hasRX { ry = rx }
+	// The auto radius is copied before clamping. Each axis is then
+	// constrained independently by its own box dimension; copying the
+	// already-clamped counterpart here would incorrectly couple the axes.
 	return rx, ry
 }
 
