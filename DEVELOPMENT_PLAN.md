@@ -2659,3 +2659,13 @@
 - **状态：** 实现提交；测试执行待本地验证；CI 忽略。
 - **验收命令：** `go test -run '^(TestInlineImportantGeometryOutranksImportantCascadeLayers|TestGeometryRevertLayerAcrossElementFamilies|TestGeometryCustomPropertyImportantLayerOrdering|TestClipPathImportantLayerOrderingAndInlinePriority|TestUseInstanceViewportImportantMinMaxCascade)$' -count=1 -timeout=60s -v .`
 - **后续检查：** 同样的元素附加样式优先级是否需在其他 SVG 几何属性消费路径（image、nested svg、use viewport）中统一；避免扩散到非几何 CSS 属性。
+
+### DEV-570：legacy foreignObject 几何边界与合成节点兼容（2026-12-24）
+
+- **失败用例：** `TestLegacyForeignObjectGeometryBoundsUseSelectedFontXHeight`。直接调用 legacy `nodeGeometryBounds` 查询未挂接文档树、未设置 namespace 的合成 `foreignObject` 时返回 `ErrUnsupportedElement`，而不是按选中字体的 x-height 计算边界。
+- **根因：** legacy 包装函数将所有节点交给 `nodeGeometryBoundsWithStyle`；该路径为 render/use 引用预检增加了 namespace 校验。这个校验适用于实际 SVG 元素及引用实例，但不应阻断独立的合成节点几何查询。已有 viewport-aware bounds 路径已支持 foreignObject 的 x/y/width/height 计算及选中字体 x-height。
+- **修复：** 仅对未设置 namespace、非 foreignNamespace 的独立 foreignObject，在 legacy 包装层转交 `nodeGeometryBoundsWithViewport`，并传入当前预算 viewport 与默认字体上下文。实际渲染路径和 use 引用预检的 namespace 校验保持不变。
+- **提交：** `df93f4273f267078cf2ae6fadff5cbbe23e4dc12`，直接提交 `main`。
+- **状态：** 实现已提交；Go 测试未在当前环境执行，等待本地聚焦验证；CI 忽略。
+- **验收命令：** `go test -run '^(TestLegacyForeignObjectGeometryBoundsUseSelectedFontXHeight|TestLegacyGeometryBoundsInheritSelectedFontXHeight|TestSVGGeometryBoundsUseSelectedFontXHeight|TestForeignObjectClipUsesSelectedFontXHeight)$' -count=1 -timeout=60s -v .`
+- **兼容回归：** 同时验证 namespace-less synthetic foreignObject 在真实渲染/use 引用预检时仍按既有规则拒绝，不能把分析几何查询的兼容性扩展到渲染有效性。
