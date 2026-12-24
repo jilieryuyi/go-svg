@@ -11,7 +11,7 @@ Last updated: 2026-12-25
 - Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
 
 ## Latest repository baseline
-- Latest observed main HEAD after DEV-785 source and progress commits: `521ee53b4a9d5774c03d0e6fd4a6c80ada6fc719` (progress documentation; production fix: `db9a754222d9be5283c9ee1bce86500d19f349a5`).
+- Latest observed main HEAD before this status refresh: `e2581e0c2db59c90d52de151f2ec010ae59202e2` (plan documentation; progress documentation: `521ee53b4a9d5774c03d0e6fd4a6c80ada6fc719`; production fix: `db9a754222d9be5283c9ee1bce86500d19f349a5`).
 - Latest implementation increment: DEV-785 — closed-subpath marker-start seam orientation.
 - Source change: closed-subpath marker-start now uses the existing join/bisector orientation calculation; open-subpath marker-start remains endpoint-tangent based.
 - Regression: reuses `TestClosedContinuationMarkerStartMatchesExplicitOrientation` in `marker_test.go`; no new test file.
