@@ -695,3 +695,15 @@ Added TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution to 
 
 Run:
 go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution|TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution)$' -v -parallel=1 -timeout=120s .
+
+
+### DEV-906 follow-up — audit nested SVG capture and scope commit ordering (2026-12-25)
+
+Reviewed the concrete `engine.go` path from `renderNodeWithBackgroundCapture` through `renderNodeContent`, nested viewport setup, new-scope layer commit, and `synchronizeBackgroundSurface`, plus the Filter invocation-entry Background pinning in `filter.go`. The outer capture wrapper owns the child layer; descendants under that same owner render without redundantly opening another capture wrapper. After successful rendering, the wrapper composites the child layer into its destination and synchronizes the committed destination into the active Background surface. A nested SVG that establishes its own `enable-background:new` scope renders through a separate scope layer and commits that layer to its caller only on successful completion. Its transform is composed with the nested viewport matrix before descendants are traversed, and viewport state is restored on exit.
+
+This rules out the simplistic diagnosis that the current path has no child-boundary synchronization, but does not prove that the correct transformed/clipped pixels reach the published surface. No production code or pixel oracle was changed. Root cause remains open; no Go tests were run remotely and no PASS is claimed. CI ignored.
+
+Next discriminating run:
+`go test -count=1 -run '^TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution$' -v -parallel=1 -timeout=120s .`
+
+If it fails, inspect nested viewport transform/clip and scope-layer commit. If it passes, compare the original capture case's destination/layer bounds, active capture owner, Background frame generation, and pinned Filter input. Keep the shear Pattern direct-paint case separate.
