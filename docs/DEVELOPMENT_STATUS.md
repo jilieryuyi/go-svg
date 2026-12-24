@@ -4788,3 +4788,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commits: `a85f734`, `df2e37b`, `e5dcd82`, `a8ea8e2` (commit the visible layer before releasing its pooled surface).
 - Focused regression: `TestBackgroundImageExcludesPixelsPaintedBeforeNewScope`, `TestNestedNewScopeBackgroundImageIncludesAncestorBackdrop`, `TestSeedOutermostBackgroundScopeIgnoresOffscreenCanvas`, `TestSeedNestedBackgroundScopeDoesNotSkipNearestNewScope`, and `TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions`.
 - Progress: implementation and test updates 100%; local Go execution 0%; acceptance pending. No pass claimed; CI ignored.
+
+
+## DEV-791 — Coincident Marker paint-order regression fixture
+
+- Updated `TestCoincidentStartMidEndMarkersUseSVGPaintOrder` to inspect an interior pixel (2,2) instead of the antialiased triangle tip (4,2).
+- The pre-update failure already reported blue RGB, consistent with marker-end being painted last; alpha 0x20 came from edge coverage.
+- Production renderer unchanged. Test update committed as `7833f195f52c595bd2d5035860dbafdac8f235b1`.
+- Local Go execution: 0%; runtime acceptance pending. CI ignored.
