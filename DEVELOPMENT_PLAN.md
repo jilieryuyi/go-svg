@@ -28269,3 +28269,19 @@
 - **当前结论**：静态代码已具备宿主 bounds 传递和缓存隔离，尚无证据证明失败由 bounds 缺失或简单的缓存串扰造成。不能以改动采样点或强制替换 bounds 作为修复。
 - **下一步**：继续核对 Marker viewport/content 矩阵、Pattern 目标矩阵与像素采样的组合；用首宿主单独渲染、第二宿主单独渲染及宿主顺序反转做对照，定位首次失败发生在 Pattern tile 栅格化还是 Marker 最终合成。确认根因后在 `pattern_test.go` 增加必要的同模块回归，不新增测试文件。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxPatternMarkerContextFillPaintsEachHostMarkerRegion$' -count=1 -timeout=60s -v .`；随后回归 `go test -run 'TestObjectBoundingBoxPatternMarkerContext(Fill|Stroke)|TestObjectBoundingBoxPatternContext(Fill|Stroke)HasIndependentMarkerSamplesPerHost' -count=1 -timeout=60s -v .`。GitHub 编辑接口不提供本地 Go 执行环境；CI 结果按项目约定忽略。
+
+
+### DEV-708 — Marker context-fill 下 href 派生 Pattern 的 transform 覆盖无可观察效果
+
+- **状态**：进行中；已完成静态路径追踪，尚未确认最终根因；本轮未修改生产代码，未运行本地 Go 测试。
+- **失败用例**：`TestObjectBoundingBoxPatternMarkerContextFillTransformOverrideChangesOutput`。派生 Pattern 的 `patternTransform="translate(.2 0)"` 与继承基类 `translate(.1 .1)` 的多宿主 Marker 输出完全相同。
+- **关联问题**：DEV-706 修复了 `patternTransform` presentation attribute 未被消费的问题；DEV-707 正在定位 objectBoundingBox Pattern 的 Marker context-fill 实际绘制问题。
+- **已确认**：
+  1. `resolvePatternDefinition` 将 `patternTransform` 列入模板属性；当派生 Pattern 缺少其他模板属性时解析 href，并将基类模板属性复制后再用派生节点属性覆盖。
+  2. `buildPatterns` 对每个 Pattern 使用解析后的节点调用 `buildPatternTile`，派生定义的最终属性应传入构建阶段。
+  3. `buildPatternTile` 先解析 CSS `transform` 级联；没有 CSS transform 时回退读取最终节点的 `patternTransform`，再用 `parseTransformList` 生成 `p.transform`。
+  4. `sampleWithContext` 以 `objectBox * p.transform` 构造采样逆矩阵，因此 transform 应改变 Pattern 采样坐标；contextual tile 栅格内容本身不应包含 Pattern placement transform。
+  5. `contextualSVGPaint.colorAt` 对 objectBoundingBox Pattern 使用捕获的 host bounds 和 transform，随后进入 `sampleWithContext`。
+- **待定位环节**：最终节点上的 presentation attribute 是否在样式/模板预处理阶段被替换；CSS transform 级联是否错误地遮蔽 presentation attribute；派生与基类是否错误共用同一个 `svgPattern` 实例；或者 Marker 采样坐标/变换矩阵使两种变换落在相同离散像素。现有静态证据不足以在这些可能性中作出可靠选择。
+- **下一步**：增加同模块的低层回归，分别断言 `resolvePatternDefinition` 输出的派生属性、`buildPatternTile` 生成的 `p.transform` 矩阵，以及 `sampleWithContext` 在固定非边界采样点下的坐标变化；并对照 context-fill 与 context-stroke。随后再修复真正失效的阶段。测试继续集中在 `pattern_test.go`，不新增文件。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxPatternMarkerContext(Fill|Stroke)TransformOverrideChangesOutput$' -count=1 -timeout=60s -v .`；回归 `go test -run 'TestObjectBoundingBoxPatternMarkerContext(Fill|Stroke)(TransformOverrideChangesOutput|NoneResetChangesOutput|CanResetInheritedTransform)$' -count=1 -timeout=60s -v .`。本轮未执行 Go 测试；GitHub 编辑接口不提供本地执行环境，CI 按项目约定忽略。
