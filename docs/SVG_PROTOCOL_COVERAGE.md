@@ -1,3 +1,10 @@
+## SVG image sampling — absolute source coordinates and non-zero bounds (2026-12-24)
+
+- Sampling coordinates are absolute image coordinates, consistent with image.Image.At and the production SVG image draw path. The sampler translates to bounds-relative coordinates internally, clamps to the source extent, then addresses pixels using Bounds().Min exactly once.
+- Regression coverage remains grouped in image_element_test.go: absolute bounds origins, negative/positive origins, pixel-center preservation, edge clamping, premultiplied-alpha interpolation, and fuzz-generated dimensions/origins.
+- DEV-730 corrects the fuzz and adjacent test callers that supplied local offsets to this absolute-coordinate API. No production change is made because the implementation and production call path already follow the established contract.
+- Conformance status: contract/source audit complete; corrected regression source committed; local focused execution pending. Not counted as runtime-verified coverage. CI ignored.
+
 ## Path data — post-close curve budget regressions across command families (2026-12-24)
 
 - Extended `TestParsePathImplicitCurveStartCountsTowardPointBudget` with C, S, and Q subtests. The test exercises the aggregate point cap while a new implicit subpath is created after closepath.
