@@ -28020,3 +28020,13 @@
 - **修正**：保留左右端采样的红色主导/蓝色主导断言；中点改为要求红、蓝两个通道都非零，以验证渐变两端均有贡献，而不错误要求中点偏向某一端。
 - **生产代码**：未修改。此次结果不支持修改 context paint 坐标矩阵；当前像素值与外层变换后的渐变中点相符。
 - **验证**：当前环境未运行 Go 测试。请本地执行 `go test -run ^TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform$ -count=1 -timeout=60s -v .`。未标记通过；CI 结果按约定忽略。
+
+
+### DEV-679 — 修正最近 use context paint 的内部采样位置（2026-12-24）
+
+- **失败用例**：`TestNestedUseContextPaintUsesNearestExplicitUsePaint`。内部采样 `(4,4)` 得到 `RGBA(128,192,0,255)`，描边采样得到 `RGBA(191,223,0,255)`。
+- **根因**：测试矩形高度仅为 2，描边宽度为 1；内部采样点落在矩形下边缘的描边覆盖区，绿色填充与黄色描边在同一像素混合。该像素不能独立证明 context-fill 继承错误。
+- **修正**：将矩形几何调整为 `x=1,y=0.5,width=4,height=3`，使 `(4,4)` 成为远离描边的内部采样点；保留 `(3,4)` 左边缘描边采样。测试仍验证嵌套 use 最近显式实例提供的绿色 context-fill 和黄色 context-stroke。
+- **生产代码**：未修改。现有代码已包含嵌套 use 的显式 paint context 更新及 context paint 转发逻辑；本次失败数据不足以证明其错误。
+- **测试组织**：继续使用 `nested_test.go`，未新增文件。
+- **验证**：远端编辑环境未执行 Go 测试，不能标记通过。请执行 `go test -run ^TestNestedUseContextPaintUsesNearestExplicitUsePaint$ -count=1 -timeout=60s -v .`，并回归相邻 context paint 用例。CI 结果按约定忽略。
