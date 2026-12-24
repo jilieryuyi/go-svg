@@ -1,3 +1,21 @@
+# Development Status — 2026-12-25 DEV-882 Pattern computed-style audit
+
+## Latest checkpoint (supersedes older snapshots below)
+- Active branch: main; direct commits only. CI ignored completely.
+- DEV-881 corrections are present in current remote pattern_test.go blob 6ea9726a7e993d78f4942dd5c3cdb54bfd20c32c: premultiplied-alpha assertions and CSS transform: inherit fixture.
+- DEV-882 static audit: Pattern opacity inheritance flows from the definition parent's computed style into resolveSVGOpacityCascade and paint-server composition. Transform inheritance preserves the original parent pointer, resolves CSS inherit through styleProperty, and reaches the sampleWithBounds placement matrix.
+- The latest supplied failures contain the pre-DEV-881 assertion text; do not use them to justify a production-code change. No renderer code changed in DEV-882.
+- Validation: static trace complete; local focused runtime execution remains pending on synchronized origin/main. No PASS claimed.
+
+## Active execution plan
+| Work item | Status | Progress | Acceptance condition |
+|---|---|---:|---|
+| DEV-881 Pattern opacity assertions and transform fixture | Committed, runtime pending | 100% source | Focused tests pass on synchronized main |
+| DEV-882 Pattern computed opacity/transform chain audit | Static review complete, runtime pending | 100% source review | Fresh runtime output confirms behavior; fix only a reproduced renderer defect |
+| SVG protocol coverage inventory | In progress | Not yet quantified | Establish normative edition and clause denominator before publishing coverage percentage |
+
+---
+
 # Development Status — 2026-12-25 Pattern regression checkpoint
 
 ## Latest checkpoint (supersedes older snapshots below)
