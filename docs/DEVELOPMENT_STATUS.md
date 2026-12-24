@@ -4005,3 +4005,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] Focused: `go test -run '^TestMarkerPropertiesResolveCSSWideKeywordsAfterCustomProperties$' -count=1 -timeout=60s -v .`
 - [ ] Adjacent: `go test -run '^(TestMarkerPropertiesResolveCSSWideKeywordsAfterCustomProperties|TestComputedMarkerPropertyCustomPropertyFallbacks|TestMarkerCurrentColorUsesResourceCustomPropertyContext)$' -count=1 -timeout=60s -v .`
 - Runtime execution is not available through the GitHub connector; validation pending. CI ignored.
+
+
+## DEV-615 — Marker viewBox reference-coordinate test sampling (2026-12-24)
+
+- Failure: `TestMarkerReferenceCoordinatesUseViewBoxCoordinateSystem` sampled `(22,10)` and observed black alpha `0x80` from the host path stroke.
+- Geometry check: the marker is placed at endpoint `(30,10)`. Its 10×10 viewport maps the 100×50 viewBox with `preserveAspectRatio="none"`, so the red 100×50 rectangle maps to host bounds `(25,5)`–`(35,15)` after `refX="center"` / `refY="50%"` anchor the viewBox center at the endpoint. Pixel `(22,10)` lies outside that marker rectangle and on the host stroke; its half-covered black sample is therefore not evidence of a refX/refY implementation defect.
+- Change: move the assertion sample to `(27,10)`, strictly inside the mapped red rectangle, and document the coordinate calculation in the test. No production transform code changed.
+- Commit: `2fc6723523d35bfb0766dd103708daf9c65d74d3` (`main`).
+- [ ] Run focused `go test -run '^TestMarkerReferenceCoordinatesUseViewBoxCoordinateSystem$' -count=1 -timeout=60s -v .`.
+- [ ] Run adjacent Marker viewBox/reference tests and full Go suite. Connector cannot execute Go tests; runtime verification pending. CI ignored.
