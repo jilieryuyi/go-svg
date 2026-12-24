@@ -591,3 +591,11 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - **验证**：已核对三个缓存判断与 `canEnterPatternDependencyDepth` 的边界语义；未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
 - **定向命令**：go test -count=1 -run '^(TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
 - **进度**：根因定位 100%；生产修复 100%；回归覆盖 100%；静态审查 100%；Go 运行验证 0%；DEV-896 整体 80%。
+
+
+## DEV-897 — Nested Pattern exact-depth boundary (2026-12-25)
+
+The live nested-Pattern entry still rejected dependencyDepth + 1 == maxSVGReferenceDepth, even though the shared depth predicate admits the final frame from max-1 to max. Replaced the duplicated comparison with canEnterPatternDependencyDepth, recorded the blocked next frame for over-limit summaries, and moved the aggregate Pattern-count guard after the depth check so it cannot mask an over-limit edge. Added TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow to the existing pattern_test.go, checking exact-limit success, one-over rejection, and independent construction of the valid suffix. Source/diff review only; Go tests not run remotely and no PASS claimed. CI ignored.
+
+Suggested local verification:
+`go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .`

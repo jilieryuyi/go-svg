@@ -1991,7 +1991,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return pattern
 		}
 		node := definitions[id]
-		if node == nil || building[id] || len(patterns)+len(building) >= maxPatterns {
+		if node == nil || building[id] {
 			return nil
 		}
 		// Re-evaluate a depth-limited definition only when this caller
@@ -2021,13 +2021,22 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return nil
 		}
 		if countPatternFrame {
-			if dependencyDepth+1 >= maxSVGReferenceDepth {
+			if !canEnterPatternDependencyDepth(dependencyDepth) {
+				// Preserve the blocked Pattern edge just like a blocked <use>
+				// edge. A path already at max-1 may enter one final frame.
+				recordDependencyDepth(dependencyDepth + 1)
 				markDepthLimited(id)
 				return nil
 			}
 			dependencyDepth++
 			defer func() { dependencyDepth-- }()
 			recordDependencyDepth(dependencyDepth)
+		}
+		// Apply the aggregate-definition safety cap only after the reference
+		// depth check, so an over-limit nested edge is reported as such rather
+		// than being mistaken for an ordinary cache-cap miss.
+		if len(patterns)+len(building) >= maxPatterns {
+			return nil
 		}
 		// Keep the summary relative to this Pattern's entry depth. The
 		// mutable dependencyDepth still includes this Pattern's frame until

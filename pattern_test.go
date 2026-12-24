@@ -17772,6 +17772,59 @@ func TestPatternDependencyDepthBoundary(t *testing.T) {
 }
 
 
+// buildNestedPatternDependencyDepthFixture creates a Pattern-only reference
+// chain. patternEdges counts edges below the root Pattern, not definitions.
+func buildNestedPatternDependencyDepthFixture(patternEdges int) (*svgNode, map[string]*svgNode) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	ids := make(map[string]*svgNode, patternEdges+1)
+	for i := 0; i <= patternEdges; i++ {
+		id := fmt.Sprintf("nested-pattern-depth-%d", i)
+		var children []*svgNode
+		if i == patternEdges {
+			children = []*svgNode{{name: "rect", attrs: map[string]string{
+				"width": "1", "height": "1", "fill": "red",
+			}}}
+		} else {
+			children = []*svgNode{{name: "rect", attrs: map[string]string{
+				"width": "1", "height": "1",
+				"fill": fmt.Sprintf("url(#nested-pattern-depth-%d)", i+1),
+			}}}
+		}
+		pattern := &svgNode{name: "pattern", attrs: map[string]string{
+			"id": id, "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+		}, children: children}
+		root.children = append(root.children, pattern)
+		ids[id] = pattern
+	}
+	return root, ids
+}
+
+// Pattern-to-Pattern edges and Pattern-to-use edges share one inclusive
+// maximum depth. The final permitted nested Pattern must be admitted.
+func TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		patternEdges int
+		wantRoot bool
+	}{
+		{name: "exact limit", patternEdges: maxSVGReferenceDepth, wantRoot: true},
+		{name: "one over limit", patternEdges: maxSVGReferenceDepth + 1, wantRoot: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, ids := buildNestedPatternDependencyDepthFixture(tc.patternEdges)
+			patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
+			defer release()
+			if got := patterns["nested-pattern-depth-0"] != nil; got != tc.wantRoot {
+				t.Fatalf("root Pattern available = %v, want %v", got, tc.wantRoot)
+			}
+			if !tc.wantRoot && patterns["nested-pattern-depth-1"] == nil {
+				t.Fatal("the valid suffix of an over-limit Pattern chain should remain independently buildable")
+			}
+		})
+	}
+}
+
+
 func buildPatternUseDepthFixture(useFrames int) (*svgNode, map[string]*svgNode) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
 	ids := make(map[string]*svgNode)

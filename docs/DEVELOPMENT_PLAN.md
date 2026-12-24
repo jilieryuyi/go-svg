@@ -6129,3 +6129,13 @@ CI is fully ignored and is not a validation gate.
 - **验证**：已核对三个缓存判断与 `canEnterPatternDependencyDepth` 的边界语义；未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
 - **定向命令**：go test -count=1 -run '^(TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
 - **进度**：根因定位 100%；生产修复 100%；回归覆盖 100%；静态审查 100%；Go 运行验证 0%；DEV-896 整体 80%。
+
+
+## DEV-897 — Admit the final permitted nested Pattern dependency frame (2026-12-25)
+
+- **根因**：实时嵌套 Pattern 入口仍以 dependencyDepth+1 >= maxSVGReferenceDepth 拒绝边界帧，与共享的 canEnterPatternDependencyDepth 语义不一致；当前深度为上限减一时，最后一条合法 Pattern 引用边被提前拒绝。聚合 Pattern 数量上限还先于深度检查执行，会掩盖真正的超深引用边。
+- **修复**：嵌套 Pattern 入口统一调用 canEnterPatternDependencyDepth(dependencyDepth)；拒绝时记录被阻止的下一层深度，再标记当前 Pattern depth-limited。将聚合定义数量上限移至深度检查之后，避免它吞掉超限路径信息。
+- **回归测试**：在现有 pattern_test.go 增加 TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow，覆盖纯 Pattern 引用链 exact-limit / one-over，并确认超限链的合法后缀仍可独立构建；不新增测试文件。
+- **验证**：远程源码静态审查与提交 diff 核对；当前编辑环境未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
+- **定向命令**：go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
+- **进度**：根因定位 100%；入口修复 100%；边界回归编写 100%；静态审查 100%；Go 运行验证 0%；DEV-897 整体 80%。

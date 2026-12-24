@@ -9376,3 +9376,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **验证**：已核对三个缓存判断与 `canEnterPatternDependencyDepth` 的边界语义；未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
 - **定向命令**：go test -count=1 -run '^(TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
 - **进度**：根因定位 100%；生产修复 100%；回归覆盖 100%；静态审查 100%；Go 运行验证 0%；DEV-896 整体 80%。
+
+
+## DEV-897 — Admit the final permitted nested Pattern dependency frame
+
+- **Gap:** the live nested-Pattern entry used an exclusive comparison that rejected a reference edge from depth max-1 to max, unlike the shared use depth predicate. The aggregate Pattern-definition cap also ran first and could hide an actual depth overflow.
+- **Fix:** use canEnterPatternDependencyDepth(dependencyDepth) for nested Pattern entry; record the blocked next frame before marking the active Pattern depth-limited; evaluate the aggregate definition cap after the reference-depth check.
+- **Coverage:** added TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow to the existing pattern_test.go, covering a Pattern-only chain at the exact limit and one edge over, plus independent rebuilding of the valid suffix.
+- **Files:** pattern.go, pattern_test.go, docs/DEVELOPMENT_PLAN.md, docs/INCREMENTAL_PROGRESS.md, DEVELOPMENT_LOG.md; no new test file.
+- **Validation:** source-level review and committed diff inspection only. Go runtime tests were not executed in this GitHub editing session; no PASS claimed. CI ignored.
+- **Focused command:** go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
+- **Progress:** root-cause analysis 100%; implementation 100%; regression authored 100%; static review 100%; Go runtime validation pending; DEV-897 overall 80%.
