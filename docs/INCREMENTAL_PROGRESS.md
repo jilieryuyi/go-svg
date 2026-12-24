@@ -8938,3 +8938,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 提交：测试 `3032de8`；开发计划 `79c5e89`，均直接进入 `main`。
 - 本轮未执行 Go 测试；本地验证 0%，CI 忽略。不能据此宣称测试通过。
 - 验收：`go test -run '^TestPreserveAspectRatioIsAnAttributeNotACSSProperty$' -count=1 -timeout=60s -v .`，然后执行同一 viewport 模块的 meet/slice/none 定向回归。
+
+
+### DEV-777 — renderNode 编译阻断修复（2026-12-24）
+
+- 修复 `engine.go` 的 objectBoundingBox ClipPath 分支中 `err` 未声明导致的三处编译错误：在 `bounds` 局部变量旁增加 `var err error`。
+- 保持 `<use>` 引用几何边界与有限矩阵乘法逻辑不变。
+- 代码提交：`36a6dd8`；开发计划提交：`e1f23ef`，均进入 `main`。
+- 未执行本地 Go 编译/测试；验证进度 0%，CI 忽略。下一验收：`go test ./... -json -timeout=300s`，再执行相关 objectBoundingBox/use/clipPath 定向用例。
