@@ -4043,3 +4043,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: `9724a758fdc7d7ccb4fabeb60969731dc3b1439e` (`main`).
 - [ ] Run focused `go test -run '^TestMarkerReferencePercentagesWithMeetAndSlice$' -count=1 -timeout=60s -v .`.
 - [ ] Run Marker viewBox/reference alignment tests and full Go suite. Runtime verification pending; CI ignored.
+
+
+## DEV-618 — Share Marker viewBox mapping with viewport clipping (2026-12-24)
+
+- Failure: `TestMarkerReferencePercentagesWithViewBoxAlignments` failed only for `xMaxYMax meet`, while the other tested alignments passed.
+- Change: `markerReferencePointInViewport` now maps the reference point through the same `nestedSVGViewportMatrix` used by Marker content painting, rather than maintaining a second implementation of viewBox scaling and preserveAspectRatio alignment. This removes duplicated xMin/xMid/xMax and YMin/YMid/YMax offset logic and keeps clipping anchored to the exact content mapping.
+- Commit: `22e3264462ba33aab1ddeba4559471e0751b1d2e` (`main`).
+- [ ] Run `go test -run '^TestMarkerReferencePercentagesWithViewBoxAlignments$' -count=1 -timeout=60s -v .`.
+- [ ] Run adjacent Marker reference-coordinate tests and the full Go suite. Runtime verification pending; CI ignored.
