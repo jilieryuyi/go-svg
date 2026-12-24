@@ -5537,3 +5537,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run the focused CSS-wide/custom-property test and adjacent Marker custom-property regressions locally.
 - **Commit:** `0b91a5c948f8dabb6064eeefc005b7d35287658` on `main`.
 - **Status:** production fix committed; runtime verification pending. CI ignored.
+
+
+## DEV-615 — Marker viewBox ref-coordinate regression sample
+
+- [x] Recalculate mapped Marker bounds for the test fixture: host endpoint `(30,10)`, viewBox scale `(0.1,0.2)`, centered reference point `(50,25)`, resulting red content bounds `(25,5)`–`(35,15)`.
+- [x] Replace out-of-marker sample `(22,10)` with interior sample `(27,10)`; retain explicit comment describing the mapping.
+- [ ] Execute focused test, adjacent Marker viewBox tests, and full Go suite locally.
+- **Commit:** `2fc6723523d35bfb0766dd103708daf9c65d74d3` on `main`.
+- **Status:** test oracle corrected; production code unchanged; runtime verification pending. CI ignored.
