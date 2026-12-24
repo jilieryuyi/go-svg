@@ -1335,8 +1335,8 @@ func TestBasicShapeGeometryLengthResolutionMatrix(t *testing.T) {
 	if rx, ry := svgEllipseRadii("10%", "20%", 200, 100, 16, 16); !closeTo(rx, 20) || !closeTo(ry, 20) {
 		t.Fatalf("percentage ellipse radii = (%v,%v), want (20,20)", rx, ry)
 	}
-	if rx, ry := svgRectCornerRadii("auto", "25%", 200, 100, 80, 40, 16, 16); !closeTo(rx, 20) || !closeTo(ry, 20) {
-		t.Fatalf("auto/clamped rect radii = (%v,%v), want (20,20)", rx, ry)
+	if rx, ry := svgRectCornerRadii("auto", "25%", 200, 100, 80, 40, 16, 16); !closeTo(rx, 25) || !closeTo(ry, 20) {
+		t.Fatalf("auto/clamped rect radii = (%v,%v), want (25,20)", rx, ry)
 	}
 	line := &svgNode{name: "line", attrs: map[string]string{"x1": "10%", "y1": "20%", "x2": "90%", "y2": "80%"}}
 	endpoints := svgLineEndpoints(line, 200, 100, 16, 16)
