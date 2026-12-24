@@ -11765,8 +11765,23 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	// the use host need the XML width/height rectangle, even when nested
 	// referenced content paints only a smaller region inside the viewport.
 	if (instance.name == "svg" || instance.name == "symbol") &&
-		nestedSVGViewportClipsOverflow(instance) && targetHasViewBox {
-		if err := bounds.addBoundsChecked(targetViewBox, instanceMatrix); err != nil {
+		nestedSVGViewportClipsOverflow(instance) {
+		// targetBounds has already passed through the nested SVG viewBox
+		// mapping in nodeGeometryBoundsWithViewport. Its viewport rectangle
+		// must therefore be expressed in the mapped parent user space, not
+		// in the original viewBox coordinate system. Using targetViewBox here
+		// mixes coordinate spaces and can leave the use bounds equal only to
+		// the smaller painted descendant geometry.
+		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(instance,
+			viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize)
+		originX, originY := nestedSVGViewportOrigin(instance,
+			viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize)
+		var viewportBounds floatBounds
+		if viewportWidth > 0 && viewportHeight > 0 {
+			viewportBounds.addPoint(originX, originY)
+			viewportBounds.addPoint(originX+viewportWidth, originY+viewportHeight)
+		}
+		if err := bounds.addBoundsChecked(viewportBounds, instanceMatrix); err != nil {
 			return bounds, err
 		}
 	}
