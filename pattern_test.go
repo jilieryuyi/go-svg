@@ -3792,7 +3792,9 @@ func TestContextualPatternReleasesStaleBackgroundGeneration(t *testing.T) {
 		background: frame,
 	}
 	pattern := &svgPattern{
-		width: 4, height: 4, scaleX: 4, scaleY: 4,
+		// The expected cache reservation below is one 4×4 tile. A scale of
+		// four would instead allocate a 16×16 tile and reserve 256 pixels.
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 		transform: identity(), // buildPatternTile initializes the SVG default transform to identity.
 		contextual: true, definitionID: "background-generation",
