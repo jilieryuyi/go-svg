@@ -9233,3 +9233,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Timeline:** the optimization landed after the reported test run. No additional production change is warranted from this stale failure.
 - **Validation:** source and commit-diff audit only; no local Go execution and no runtime PASS claim. CI ignored.
 - **Focused command:** `go test -count=1 -run='^TestCombinedBackgroundInputsRefreshAfterFilterFailure$' -v -parallel=1 -timeout=1m .`
+
+
+## DEV-794 — Pattern and `<use>` shared reference-depth accounting (2026-12-25)
+
+- **Reported failures:** exact-depth nested `<use>` inside Pattern rejected; active Pattern build scopes undercounted in both the direct depth helper and mixed visible/hidden stack test.
+- **Root cause A:** `activeSVGReferenceDepth` counted `len(buildingDefinitions)-1`; when one Pattern was actively building, its scope disappeared from the combined budget.
+- **Root cause B:** Pattern dependency preflight began at depth one, incorrectly charging the root scan context as a local-reference edge and rejecting a legal `<use>` chain at the exact limit.
+- **Fix:** count all active Pattern build definitions; start the Pattern dependency scanner at zero and count only actual nested Pattern / `<use>` edges.
+- **Files:** `engine.go`, `pattern.go`; reused existing coverage in `reference_test.go`, `temporary_surface_budget_test.go`, and `pattern_test.go`. No new test files.
+- **Commits:** `6234e6a95a1deb04946d14600f2e00f30d365a3e`, `93edb0c374397d0a7d0a536317ba69f3995a2911`.
+- **Verification:** source edits committed and reviewed; no local Go execution in this environment, so runtime status remains pending. CI ignored.
+- **Focused command:** `go test -count=1 -run '^(TestPatternNestedUseReferenceDepthBoundary|TestActiveSVGReferenceDepthIncludesPatternBuildScopesWithoutDoubleCounting|TestActiveSVGReferenceDepthCombinesVisibleStacksAndHiddenScopes)$' -v -parallel=1 -timeout=90s .`
