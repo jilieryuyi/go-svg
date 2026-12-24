@@ -1,3 +1,12 @@
+## DEV-783 — Fail closed on repeated ClipPath child edges (2026-12-25)
+
+- **Reported test:** `TestClipPathMatrixSkewAndCenteredRotationTransforms`; matrix, skewX, skewY, and centered-rotation subtests passed, but the cyclic red target painted at (0,0).
+- **Root cause:** the shared `renderNode` cycle guard treated a repeated `clip-path` reference as an ignorable effect and rendered the current node's ordinary geometry. That fallback is valid for a normal host element whose clip effect is unavailable, but unsafe while the node is itself contributing ClipPath silhouette: it publishes un-clipped geometry into the mask.
+- **Fix:** when a repeated reference is encountered with `parent.clipGeometry`, return without painting that geometry. Outside clip-geometry traversal, preserve the existing fallback that paints the host normally without the unavailable clip effect. This keeps fail-closed cycle semantics local to the cycle edge.
+- **Commit:** `b108707363573e66929e543c6e6d072c53421a10`.
+- **Status:** production fix committed and source re-fetched; local Go test execution 0%; no PASS claim. CI ignored.
+- **Next:** run `TestClipPathMatrixSkewAndCenteredRotationTransforms`, `TestClipPathResourceClipPathCyclesTerminate`, `TestClipPathMixedChildAndResourceCyclesTerminate`, and `TestNestedClipReferenceCycleDoesNotLeakIntoSiblingReuse`.
+
 ## DEV-782 — Preserve fractional ClipPath edge coverage (2026-12-25)
 
 - **Reported test:** `TestClipPathFractionalEdgesPreservePixelCoverage` observed alpha 255 on all four fractional boundary pixels instead of partial coverage.
