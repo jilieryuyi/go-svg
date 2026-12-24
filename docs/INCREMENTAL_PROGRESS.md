@@ -8749,3 +8749,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Removed DEV-743's inverse mapping of the physical viewport clip. Child bounds are forward-mapped before intersection, so the clip remains in containing-user coordinates.
 - Commit: `70c2b643a22c8f66d57fe9cc058122ad2466ab56`.
 - The meet/slice analytical-bounds discrepancy remains open. No Go tests executed here; CI ignored.
+
+
+## DEV-746 — Add focused viewport geometry diagnostics (2026-12-24)
+
+- Added failure-only logs to the existing `<use>` geometry tests. CSS sizing output separates XML attributes, computed CSS properties, and referenced viewport sizing. meet/slice output compares the referenced and explicitly expanded SVG viewport matrices and attributes.
+- Commits: `a7e18bd`, `4459326`.
+- No Go tests executed here. Waiting for focused test output to identify the remaining geometry divergence.
