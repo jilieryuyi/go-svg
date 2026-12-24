@@ -28545,3 +28545,7 @@
 - **提交**：`1a0e4f5efd3bc212b6ce89a5d188fbb64217a8eb`。
 - **验证状态**：未运行 Go 测试；该修正是沿最终采样调用链发现的明确遗漏，但尚不能宣称 Pattern 回归通过。百分比 Symbol viewport 与嵌套 transform 顺序仍未修复/验证。
 - **下一步**：优先运行 DEV-721 三项定向测试。若 Pattern 用例通过，继续拆分百分比 viewport 与变换实例顺序；若仍失败，检查 Pattern 构建阶段传入 `paintTransform` 与 Pattern tile content CTM 是否发生二次逆变换。
+- **新增复测回归**：用户报告 `TestUseSupplementalXYTranslationAppendsAfterHostTransform` 的 rotation / non-uniform scale / skew 三个子用例均失败，完整失败数升至 1699。该用例直接比较 `<use x y transform>` 与等价的 `transform="... translate(x y)"` 分组，并使用 userSpaceOnUse Mask，因此问题在 Mask 区域/内容坐标矩阵与实际 use 实例矩阵不一致，而不是仅是几何目标绘制问题。
+- **定位线索**：`renderNodeContent` 将 use 的 local transform 先合入 CTM，再追加 `usePlacement`；Mask 路径在 `renderNode` 中独立计算 `targetUserMatrix = m × targetTransform)，随后追加 `svgUseSupplementalTransform`。两条路径理论上应与显式 transform list 的 `hostTransform × translate(x,y)` 一致。当前需要逐项核对 Mask region matrix、mask content matrix、Mask 子树自身 transform 以及实际被遮罩层的矩阵，尤其避免把 use supplemental translation 追加两次或在一条路径中漏掉。
+- **本轮处理**：暂不改动生产矩阵，避免在没有本地执行能力、且根因尚未证实的情况下继续猜测性改矩阵。保留新增失败作为 DEV-721 的最高优先级回归入口。
+- **验证状态**：未运行 Go 测试；本轮仅完成源码调用链复核和计划记录。
