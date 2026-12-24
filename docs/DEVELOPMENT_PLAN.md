@@ -5671,3 +5671,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 本地运行定向测试并确认在聚合点预算处返回 `ErrDocumentTooComplex`；随后执行路径解析模块回归。
 - **Commit:** `9a08702b19bce51b2e2685e967d94094eb64fde8` on `main`.
 - **Status:** 测试已提交；当前执行环境无法从 GitHub 克隆完整仓库，Go 运行验证待本地完成。CI 忽略。
+
+
+
+## DEV-661 — Cover implicit post-close L/H/V point-budget boundaries
+
+- [x] Extend the existing Path Parser test inventory with post-close absolute lineto, horizontal lineto, and vertical lineto cases.
+- [x] Exercise the exact aggregate budget where the implicit restored start point and explicit line endpoint consume the final two slots.
+- [x] Assert that the next line endpoint is rejected with ErrDocumentTooComplex and no partial geometry is returned.
+- [x] Keep all cases grouped in path_parser_test.go; no new test file.
+- [ ] Execute the focused regression and the Path Parser test group locally.
+- **Commit:** `f8ae62babe9367b05e358825d2b9ae8e7ce97348` on `main`.
+- **Status:** regression source committed; runtime verification pending. CI ignored.
