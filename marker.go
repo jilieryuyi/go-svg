@@ -22,78 +22,176 @@ func markerPointDirection(from, to pathPoint) pathPoint {
 	return pathPoint{x: to.x/scale - from.x/scale, y: to.y/scale - from.y/scale}
 }
 
-func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathPoint,index int, closed bool, position int) float64 {
-	value:=strings.TrimSpace(raw)
-	if strings.EqualFold(value,"auto") || strings.EqualFold(value,"auto-start-reverse") {
-		prev,next:=-1,-1
-		for i:=index-1;i>=0;i-- { if points[i]!=points[index] {prev=i;break} }
-		for i:=index+1;i<len(points);i++ { if points[i]!=points[index] {next=i;break} }
-		if closed && prev<0 { for i:=len(points)-1;i>index;i-- {if points[i]!=points[index]{prev=i;break}} }
-		if closed && next<0 { for i:=0;i<index;i++ {if points[i]!=points[index]{next=i;break}} }
-		var inX,inY,outX,outY float64
-		hasIn,hasOut:=false,false
-		// Zero-length segments still create vertices. Their own tangent is
-		// undefined, so inherit the nearest non-zero segment direction in the
-		// same subpath (wrapping around for closed subpaths).
-		for i:=index;i>=0 && !hasIn;i-- {
-			if i<len(incoming) && incoming[i]!=(pathPoint{}) {
-				inX,inY=incoming[i].x,incoming[i].y
-				hasIn=true
-			}
-		}
-		if closed && !hasIn {
-			for i:=len(incoming)-1;i>index;i-- {
-				if incoming[i]!=(pathPoint{}) { inX,inY=incoming[i].x,incoming[i].y;hasIn=true;break }
-			}
-		}
-		for i:=index;i<len(outgoing) && !hasOut;i++ {
-			if outgoing[i]!=(pathPoint{}) { outX,outY=outgoing[i].x,outgoing[i].y;hasOut=true }
-		}
-		if closed && !hasOut {
-			for i:=0;i<index && i<len(outgoing) && !hasOut;i++ {
-				if outgoing[i]!=(pathPoint{}) { outX,outY=outgoing[i].x,outgoing[i].y;hasOut=true }
-			}
-		}
-		if !hasIn && prev>=0 { direction:=markerPointDirection(points[prev],points[index]);inX,inY=direction.x,direction.y;hasIn=true }
-		if !hasOut && next>=0 { direction:=markerPointDirection(points[index],points[next]);outX,outY=direction.x,direction.y;hasOut=true }
-		// SVG marker-start and marker-end use the tangent of their adjacent
-		// path segment, even when a closed subpath has both directions at its
-		// coincident seam. Only marker-mid uses the join bisector.
-		if position == 0 && hasOut {
-			angle := math.Atan2(outY, outX) * 180 / math.Pi
-			if strings.EqualFold(value, "auto-start-reverse") {
-				angle += 180
-			}
-			return angle
-		}
-		if position == 2 && hasIn {
-			return math.Atan2(inY, inX) * 180 / math.Pi
-		}
-		if hasIn && hasOut {
-			inLen, outLen := math.Hypot(inX, inY), math.Hypot(outX, outY)
-			if inLen > 0 {
-				inX, inY = inX/inLen, inY/inLen
-			}
-			if outLen > 0 {
-				outX, outY = outX/outLen, outY/outLen
-			}
-			dx, dy := inX+outX, inY+outY
-			if dx == 0 && dy == 0 {
-				dx, dy = inX, inY
-			}
-			return math.Atan2(dy, dx) * 180 / math.Pi
-		}
-		dx, dy := outX, outY
-		if !hasOut && hasIn {
-			dx, dy = inX, inY
-		}
-		angle := math.Atan2(dy, dx) * 180 / math.Pi
-		if position == 0 && strings.EqualFold(value, "auto-start-reverse") {
-			angle += 180
-		}
-		return angle
+func markerOrientation(raw string, points []pathPoint, incoming, outgoing []pathPoint, index int, closed bool, position int) float64 {
+	value := strings.TrimSpace(raw)
+	if !strings.EqualFold(value, "auto") && !strings.EqualFold(value, "auto-start-reverse") {
+		return parseMarkerAngle(value)
 	}
-	return parseMarkerAngle(value)
+	if index < 0 || index >= len(points) {
+		return 0
+	}
+	angleOf := func(direction pathPoint) float64 {
+		return math.Atan2(direction.y, direction.x) * 180 / math.Pi
+	}
+	// Marker-start and marker-end use only their adjacent path tangent.
+	// Resolve zero-length runs in the direction of travel, wrapping at a
+	// closed seam; do not let the opposite seam tangent turn an endpoint
+	// marker into a join-bisector calculation.
+	if position == 0 {
+		for i := index; i < len(outgoing); i++ {
+			if outgoing[i] != (pathPoint{}) {
+				angle := angleOf(outgoing[i])
+				if strings.EqualFold(value, "auto-start-reverse") {
+					angle += 180
+				}
+				return angle
+			}
+		}
+		if closed {
+			for i := 0; i < index && i < len(outgoing); i++ {
+				if outgoing[i] != (pathPoint{}) {
+					angle := angleOf(outgoing[i])
+					if strings.EqualFold(value, "auto-start-reverse") {
+						angle += 180
+					}
+					return angle
+				}
+			}
+		}
+		for i := index + 1; i < len(points); i++ {
+			if points[i] != points[index] {
+				angle := angleOf(markerPointDirection(points[index], points[i]))
+				if strings.EqualFold(value, "auto-start-reverse") {
+					angle += 180
+				}
+				return angle
+			}
+		}
+		if closed {
+			for i := 0; i < index; i++ {
+				if points[i] != points[index] {
+					angle := angleOf(markerPointDirection(points[index], points[i]))
+					if strings.EqualFold(value, "auto-start-reverse") {
+						angle += 180
+					}
+					return angle
+				}
+			}
+		}
+		return 0
+	}
+	if position == 2 {
+		for i := index; i >= 0; i-- {
+			if i < len(incoming) && incoming[i] != (pathPoint{}) {
+				return angleOf(incoming[i])
+			}
+		}
+		if closed {
+			for i := len(incoming) - 1; i > index; i-- {
+				if incoming[i] != (pathPoint{}) {
+					return angleOf(incoming[i])
+				}
+			}
+		}
+		for i := index - 1; i >= 0; i-- {
+			if points[i] != points[index] {
+				return angleOf(markerPointDirection(points[i], points[index]))
+			}
+		}
+		if closed {
+			for i := len(points) - 1; i > index; i-- {
+				if points[i] != points[index] {
+					return angleOf(markerPointDirection(points[i], points[index]))
+				}
+			}
+		}
+		return 0
+	}
+
+	prev, next := -1, -1
+	for i := index - 1; i >= 0; i-- {
+		if points[i] != points[index] {
+			prev = i
+			break
+		}
+	}
+	for i := index + 1; i < len(points); i++ {
+		if points[i] != points[index] {
+			next = i
+			break
+		}
+	}
+	if closed && prev < 0 {
+		for i := len(points) - 1; i > index; i-- {
+			if points[i] != points[index] {
+				prev = i
+				break
+			}
+		}
+	}
+	if closed && next < 0 {
+		for i := 0; i < index; i++ {
+			if points[i] != points[index] {
+				next = i
+				break
+			}
+		}
+	}
+	var in, out pathPoint
+	hasIn, hasOut := false, false
+	for i := index; i >= 0 && !hasIn; i-- {
+		if i < len(incoming) && incoming[i] != (pathPoint{}) {
+			in, hasIn = incoming[i], true
+		}
+	}
+	if closed && !hasIn {
+		for i := len(incoming) - 1; i > index; i-- {
+			if incoming[i] != (pathPoint{}) {
+				in, hasIn = incoming[i], true
+				break
+			}
+		}
+	}
+	for i := index; i < len(outgoing) && !hasOut; i++ {
+		if outgoing[i] != (pathPoint{}) {
+			out, hasOut = outgoing[i], true
+		}
+	}
+	if closed && !hasOut {
+		for i := 0; i < index && i < len(outgoing); i++ {
+			if outgoing[i] != (pathPoint{}) {
+				out, hasOut = outgoing[i], true
+				break
+			}
+		}
+	}
+	if !hasIn && prev >= 0 {
+		in, hasIn = markerPointDirection(points[prev], points[index]), true
+	}
+	if !hasOut && next >= 0 {
+		out, hasOut = markerPointDirection(points[index], points[next]), true
+	}
+	if hasIn && hasOut {
+		inLen, outLen := math.Hypot(in.x, in.y), math.Hypot(out.x, out.y)
+		if inLen > 0 {
+			in.x, in.y = in.x/inLen, in.y/inLen
+		}
+		if outLen > 0 {
+			out.x, out.y = out.x/outLen, out.y/outLen
+		}
+		dx, dy := in.x+out.x, in.y+out.y
+		if dx == 0 && dy == 0 {
+			dx, dy = in.x, in.y
+		}
+		return math.Atan2(dy, dx) * 180 / math.Pi
+	}
+	if hasOut {
+		return angleOf(out)
+	}
+	if hasIn {
+		return angleOf(in)
+	}
+	return 0
 }
 
 // parseMarkerAngle parses an SVG angle. Unitless values and deg values are
