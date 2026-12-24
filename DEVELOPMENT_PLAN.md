@@ -29175,3 +29175,17 @@
 - **关联回归**：`go test -count=1 -run '^(TestClipPathUnsetAndNestedSVGExplicitInheritance|TestClipPathExplicitInheritOnUseReferencedDescendant|TestClipPathUnsetAndNestedSVGExplicitInheritance|TestClipPathSelfReferenceFailsClosed)$' -v -parallel=1 -timeout=2m .`。
 - **验证说明**：远程 GitHub 编辑工具不能执行 Go 测试；本地定向验证待执行，不宣称通过。按要求忽略 CI。
 - **进度**：根因定位 100%；生产修复 100%；本地定向验证 0%；整体 75%。
+
+
+## DEV-832 — 接受 ClipPath 中经 use 引用的 text 几何（2026-12-25）
+
+- **状态**：兼容性修复已提交；完整字形轮廓接入仍是后续能力缺口；本地定向验证待执行。
+- **失败用例**：`TestClipPathUseDirectGeometryKindsAndHrefSpellings`。通过 `href` 与 `xlink:href` 引用 `<text>` 时，`renderNodeContent` 返回 `ErrUnsupportedElement: text in clip geometry`；其余 path/rect/circle/ellipse/line/polygon/polyline 的两种引用写法均通过。
+- **根因**：ClipPath 子节点预检已允许 text，且 `use` 已接受直接几何引用；但最终渲染分支仍把 text 作为不支持元素报错，造成预检与执行阶段规则不一致。
+- **修复**：在两条镜像渲染路径中统一将 text 视为合法 ClipPath 子节点；当前 SVG text shaping / glyph-outline 未接入 clip rasterizer，因此暂时贡献空轮廓并继续渲染，不再中止整份 SVG。这样不会错误地绘制宿主未裁剪几何。此提交解决兼容性错误处理，但不等同于完成 SVG text clipping 的字形轮廓语义。
+- **后续缺口**：把现有 render-scoped FontProvider 与 SVG text layout/positioning、glyph mask 或轮廓栅格化接入 ClipPath；需覆盖字体回退、text-anchor、基线、tspan、dx/dy、transform、opacity 与 clip-rule。不能以空轮廓作为最终 SVG 规范实现。
+- **测试组织**：复用 `engine_viewport_test.go` 现有 `TestClipPathUseDirectGeometryKindsAndHrefSpellings`，不新增测试文件。
+- **定向验收**：`go test -count=1 -run '^TestClipPathUseDirectGeometryKindsAndHrefSpellings$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestClipPathUseDirectGeometryKindsAndHrefSpellings|TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry|TestClipPathSelfReferenceFailsClosed|TestClipPathSelfAndMutualResourceCyclesTerminate)$' -v -parallel=1 -timeout=2m .`
+- **验证说明**：远程 GitHub 编辑工具不能执行 Go 测试；本地定向验证待执行，不宣称通过。按要求忽略 CI。
+- **进度**：根因定位 100%；错误处理修复 100%；字形轮廓语义 0%；本地定向验证 0%；整体 55%。
