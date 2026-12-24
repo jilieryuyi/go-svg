@@ -1,3 +1,11 @@
+## DEV-774 — `<use>` + `<symbol>` objectBoundingBox reference frame (2026-12-24)
+
+- **状态**：代码已提交，定向测试待验证。
+- When a `<use>` directly references a `<symbol>`, derive the host `objectBoundingBox` ClipPath reference rectangle from the concrete symbol instance viewport (including use width/height and x/y), not overflow-visible descendant geometry. Other target types retain their existing bounds path.
+- **提交**：`b0bbb2ea`；进度文档：`93fafc47`、`9cb05522`、`af333b34`。
+- **验证**：Go 测试尚未运行，不标记通过；CI 忽略。
+- **下一步**：执行 `go test -run '^TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow$' -count=1 -timeout=60s -v .`，并回归普通/变换/嵌套 `<use>` ClipPath 用例。
+
 ## DEV-773 — `<use>` ClipPath host viewport restoration (2026-12-24)
 
 - **状态**：代码已提交，定向测试待验证。
