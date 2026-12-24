@@ -1,3 +1,12 @@
+## DEV-770 — Referenced SVG root viewport geometry bounds (2026-12-24)
+
+- Fixed `svgSubtreeHasClippedNestedViewport` to include the referenced root `<svg>` when its computed overflow clips. Its descendants are already mapped and intersected with that viewport; excluding the root caused `nodeGeometryBoundsForUseInstance` to union the entire viewport rectangle back into painted geometry bounds.
+- Added failure-only diagnostics to the existing `engine_viewport_test.go` regression for raw overflow, resolved `var()` value/error, root clip decision, and subtree clip decision. This will isolate remaining cascade/custom-property mismatches.
+- Commits: `9746f887ee9ef45f0fdeef3428823f4d5bd15a19` (renderer), `13403c2760b8f76688a0264139655901deaeaee2` (diagnostics).
+- **Validation:** not run; no pass claimed; CI ignored.
+- **Next:** run the focused overflow regression and use diagnostics to decide whether remaining `x=24` cases are cascade resolution or viewport clipping.
+
+
 ## DEV-769 — Filtered nested SVG viewport regression fixture (2026-12-24)
 
 - The failing sample `RGBA(9,0,0,9)` is a valid faint premultiplied red blur tail; requiring `R >= 180` incorrectly rejected it because `image.RGBA` stores premultiplied channels.
