@@ -11717,7 +11717,15 @@ func svgSubtreeHasClippedNestedViewport(root *svgNode) bool {
 		}
 		return false
 	}
-	return visit(root)
+	// The root is the referenced SVG instance viewport itself. Its viewport
+	// rectangle is added by nodeGeometryBoundsForUseInstance; only a clipped
+	// descendant viewport should suppress that root-viewport contribution.
+	for _, child := range root.children {
+		if visit(child) {
+			return true
+		}
+	}
+	return false
 }
 
 func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget, options ...svgBoundsOptions) (floatBounds, error) {
