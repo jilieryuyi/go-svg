@@ -496,7 +496,11 @@ func TestSVGFillAndStrokeOpacityApplyIndependently(t *testing.T) {
 			stroke-width="4" stroke-opacity=".75"/>
 	`)
 	fillPixel := (7*24 + 12) * 4
-	strokePixel := (3*24 + 12) * 4
+	// Sample the outer half of the centered stroke, outside the fill area.
+	// A sample on the shape boundary receives both paints by design and its
+	// alpha is the result of normal source-over compositing (207), not the
+	// isolated stroke opacity (191).
+	strokePixel := (2*24 + 12) * 4
 	for i, want := range []struct{name string; got, expected byte}{
 		{"fill alpha", both[fillPixel+3], fillOnly[fillPixel+3]},
 		{"stroke alpha", both[strokePixel+3], strokeOnly[strokePixel+3]},
