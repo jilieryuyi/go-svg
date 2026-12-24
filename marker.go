@@ -336,18 +336,36 @@ func computedMarkerProperty(n *svgNode, key, inherited string, fallbacks []cssCu
 	}
 }
 
-func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, fallback, fontSize, rootFontSize float64) float64 {
-	raw,ok:=styleProperty(marker,key)
-	if !ok { return fallback }
-	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "initial","unset":
+func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, origin, fallback, fontSize, rootFontSize float64) float64 {
+	raw, ok := styleProperty(marker, key)
+	if !ok {
+		return fallback
+	}
+	value := strings.TrimSpace(raw)
+	switch strings.ToLower(value) {
+	case "initial", "unset":
 		return fallback
 	case "inherit":
-		if marker.parent==nil { return fallback }
-		parentStyle:=inheritedSVGStyleForNode(marker.parent)
-		return computedMarkerReferenceCoordinate(marker.parent,key,extent,fallback,parentStyle.fontSize,rootFontSize)
+		if marker.parent == nil {
+			return fallback
+		}
+		parentStyle := inheritedSVGStyleForNode(marker.parent)
+		return computedMarkerReferenceCoordinate(marker.parent, key, extent, origin, fallback, parentStyle.fontSize, rootFontSize)
 	}
-	return markerReferenceCoordinateWithFontMetrics(raw,extent,fallback,fontSize,rootFontSize)
+	coordinate := markerReferenceCoordinateWithFontMetrics(value, extent, fallback, fontSize, rootFontSize)
+	// Percentages and edge/center keywords are positions relative to the
+	// viewBox extent. Convert them to absolute viewBox user coordinates by
+	// adding its min-x/min-y origin. Explicit lengths are already coordinates.
+	lower := strings.ToLower(value)
+	if strings.HasSuffix(value, "%") {
+		return origin + coordinate
+	}
+	switch lower {
+	case "left", "right", "top", "bottom", "center":
+		return origin + coordinate
+	default:
+		return coordinate
+	}
 }
 
 
@@ -626,7 +644,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, objectBo
 		if hasViewBox { refWidth,refHeight=viewBoxWidth,viewBoxHeight } else { viewBoxX,viewBoxY=0,0 }
 		markerStyle:=styleFor(marker,style)
 		rootFontSize:=rootComputedFontSize(marker)
-		refX,refY:=computedMarkerReferenceCoordinate(marker,"refX",refWidth,0,markerStyle.fontSize,rootFontSize),computedMarkerReferenceCoordinate(marker,"refY",refHeight,0,markerStyle.fontSize,rootFontSize)
+		refX,refY:=computedMarkerReferenceCoordinate(marker,"refX",refWidth,viewBoxX,0,markerStyle.fontSize,rootFontSize),computedMarkerReferenceCoordinate(marker,"refY",refHeight,viewBoxY,0,markerStyle.fontSize,rootFontSize)
 		orient:=marker.attrs["orient"]
 		nonScalingMarker:=(units=="" || units=="strokeWidth") && strings.EqualFold(nodeProperty(node,"vector-effect"),"non-scaling-stroke")
 markerPaths,markerIncoming,markerOutgoing:=paths,incoming,outgoing
