@@ -12237,17 +12237,11 @@ func nodeTransformWithContext(n *svgNode, ids map[string]*svgNode, useStack map[
 	if rawTransform == "" {
 		return identity(), nil
 	}
-	// Preserve the established SVG transform-list behavior unless the author
-	// explicitly opts into CSS transform-origin/transform-box reference-box
-	// semantics. In particular, the SVG defaults (origin 0 0 and view-box)
-	// must not force ordinary transform="translate(...)" through a viewport
-	// reference-box calculation. This also keeps filter paint sampling and
-	// normal element traversal on the same local transform.
-	_, hasTransformOrigin := styleProperty(n, "transform-origin")
-	_, hasTransformBox := styleProperty(n, "transform-box")
-	if !hasTransformOrigin && !hasTransformBox {
-		return parseSVGTransformOrCSS(rawTransform)
-	}
+	// SVG elements have a user-agent transform-origin default of 0 0 and
+	// transform-box defaults to view-box. Resolve those defaults through the
+	// same active viewport context as explicit CSS values; bypassing this path
+	// would incorrectly rotate nested-viewBox content around the document
+	// origin. Root SVG viewports retain the CSS initial center origin.
 	rawOrigin := computedSVGTransformOrigin(n, 0)
 	rawBox := computedSVGTransformBox(n, 0, parentStyle)
 	// For descendants of an SVG viewport, transform-box:view-box refers to
