@@ -5504,3 +5504,12 @@ CI is fully ignored and is not a validation gate.
 - Change: compute and validate the host bbox only for default/objectBoundingBox masks. For userSpaceOnUse, use an identity placeholder that is never consumed by the user-space region/content mapping, then render the complete host clone including Markers.
 - [ ] Verify host Mask with marker-only geometry, objectBoundingBox masks, default mask units, combined clip+mask, and transformed user-space mask cases.
 - Commit: `517a651f3832bcfe1b7f0dfc6a6d29e905e854aa`. Go tests not run here; CI ignored.
+
+
+## DEV-612 — Marker-local userSpaceOnUse Pattern phase (2026-12-24)
+
+- Failure: `TestMarkerPatternPhaseStableAcrossNonPeriodTranslation` produced transparent samples for both Marker instances.
+- Root cause: the hidden/scroll Marker path rendered children through a synthetic nested `<svg>` after `markerViewportContentMatrix` had already computed the Marker content mapping. That second viewport/viewBox mapping shifted the CTM used by userSpaceOnUse Pattern sampling.
+- Change: render Marker children directly with the precomputed `viewWorld` for both visible and clipped overflow. Keep the Marker viewport active for percentage resolution; the final compositor still clips hidden/scroll overflow and bypasses the viewport boundary for visible overflow. Host-effect rendering remains on its established path.
+- Commits: `ce0bcb413a28b62db2dba14880d91ef7fb500c43` (main change), `ee7f6ff70afec003f3e14337cb19758c6d3ee2ca` (branch structure correction).
+- [ ] Verify Pattern phase, hidden/visible overflow clipping, preserveAspectRatio, refX/refY, and host clip/mask effects. Tests not run here; CI ignored.
