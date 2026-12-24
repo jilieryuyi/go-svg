@@ -11751,8 +11751,14 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		return bounds, xHeightErr
 	}
 	useStyle.xHeight = selectedXHeight
-	useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, viewportWidth, useStyle.fontSize, rootFontSize, useStyle.xHeight)
-	useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, viewportHeight, useStyle.fontSize, rootFontSize, useStyle.xHeight)
+	// Match the renderer's <use> placement resolver: percentage x/y
+	// coordinates are relative to the active viewport and include its
+	// non-zero viewBox origin. Resolving these as plain lengths here made
+	// analytical bounds drift from rendering inside nested viewports.
+	useX := svgViewportCoordinate(svgUseGeometryAttribute(n, "x"), 0,
+		viewportWidth, svgViewportOriginX(budget), useStyle.fontSize, rootFontSize, useStyle.xHeight)
+	useY := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0,
+		viewportHeight, svgViewportOriginY(budget), useStyle.fontSize, rootFontSize, useStyle.xHeight)
 	instanceMatrix, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, targetTransform)
 	if err != nil {
 		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
