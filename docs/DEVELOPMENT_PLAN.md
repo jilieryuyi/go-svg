@@ -5620,3 +5620,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run focused path parser regressions locally.
 - **Commits:** a72bd6e (implementation), c4978a5 (tests), both on main.
 - **Status:** committed; local Go verification pending. CI ignored.
+
+
+## DEV-656 — Scope smooth curve reflection to the active subpath
+
+- [x] Require an active current subpath before S reflects the preceding cubic control point.
+- [x] Require an active current subpath before T reflects the preceding quadratic control point.
+- [x] Keep closepath continuation equivalent to explicit C/Q commands starting at the restored current point.
+- [x] Split the existing regression into cubic and quadratic subtests in path_parser_test.go.
+- [ ] Run focused Go regression locally.
+- **Commits:** 210434a (implementation), 1586f6e (tests), directly on main.
+- **Status:** committed; local verification pending; CI ignored.
