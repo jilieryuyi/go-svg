@@ -9100,3 +9100,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Production commit:** `83bd4601a958add9c6abd88c2dcc28b4c4731940`.
 - **Status:** source change committed; local Go execution 0%; independent-renderer comparison not performed. CI ignored; no PASS claim.
 - **Next:** run the reported regression plus the adjacent leading/trailing/interior zero-length and closed-continuation marker tests; audit all closed seam marker roles for consistency.
+
+
+## DEV-787 — Apply auto-start-reverse after closed-seam join resolution (2026-12-25)
+
+- **Reported failure:** `TestClosedPathMarkerOrientationWrapsAcrossLeadingZeroLengthSegment` reported the first-vertex result as 0° and auto-start-reverse as 180°.
+- **Timeline clarification:** the supplied run began at 2026-12-24 22:47 +08:00, before DEV-786's source commit `83bd4601a958add9c6abd88c2dcc28b4c4731940` (2026-12-24 17:14:49Z = 2026-12-25 01:14:49 +08:00). Therefore its plain-auto first-vertex failure is a pre-fix result and does not validate the DEV-786 implementation. It must be rerun against current main.
+- **Additional defect fixed:** when the seam-leading zero-run path bypassed the endpoint-only marker-start branch and reached shared join resolution, the generic join/fallback returns did not apply the 180° reversal required by `auto-start-reverse`. The reversal is now applied to the resolved seam angle for marker-start, including one-sided tangent fallback; marker-mid/end are unaffected.
+- **Production commit:** `78fe6c5f4e6d7b01cd988051f0b3c3f1f5863816`.
+- **Tests:** reuse `TestClosedPathMarkerOrientationWrapsAcrossLeadingZeroLengthSegment` and the existing consecutive-leading-zero test in `marker_test.go`; no new test file.
+- **Status:** source committed; local Go execution 0%; no runtime PASS claim. CI ignored.
+- **Next:** rerun both leading-zero regressions against current main, then run the entire closed-path marker orientation group and review the `auto-start-reverse` rules for seam fallback cases.
