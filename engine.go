@@ -10903,11 +10903,9 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 			return floatBounds{}, addErr
 		}
 	}
-	// SVG 1.1 §14.3.3 applies overflow clipping to Marker viewports.
-	// Clip in content coordinates, respecting a non-zero viewBox origin.
-	if nestedSVGViewportClipsOverflow(marker) {
-		bounds = intersectFloatBounds(bounds, viewportClip)
-	}
+	// Keep this as the unclipped content-geometry extent. Marker viewport
+	// overflow is applied by markerResourcePaintBoundsInHostSpace, where the
+	// caller has the host-space viewport transform and clipping policy.
 	return bounds, nil
 }
 
