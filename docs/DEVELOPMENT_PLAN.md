@@ -5954,3 +5954,15 @@ CI is fully ignored and is not a validation gate.
 - **Focused validation batch**: go test -run '^(TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
 - **Required evidence**: include local git rev-parse HEAD.
 - **Validation**: pending local run; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
+
+## DEV-801 — verify BackgroundAlpha region intersected with independent post-filter Mask
+
+- **Priority**: P1 — Filter Effects background-region availability and post-filter Mask composition.
+- **Status**: chronology and fixture semantics inspected; post-fix validation pending.
+- **Expected geometry**: BackgroundAlpha region covers columns 0-1; alpha Mask covers columns 1-2; only column 1 receives blue foreground contribution. Other columns retain the preceding half-alpha red backdrop.
+- **Failure evidence**: TestBackgroundAlphaRegionWithIndependentPostFilterMask reported (0,0,128,128) at the intersection instead of alpha approximately 192 at 2026-12-24 14:32:35Z.
+- **Revision chronology**: the run predates DEV-795 (14:58:43Z) and DEV-796 (15:03:06Z).
+- **Production changes**: none; the failure is pre-fix and does not justify changing the current compositor without a post-fix reproduction.
+- **Focused validation batch**: go test -run '^(TestBackgroundAlphaRegionWithIndependentPostFilterMask|TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
+- **Required evidence**: include local git rev-parse HEAD.
+- **Validation**: pending local run; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
