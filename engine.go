@@ -14287,6 +14287,18 @@ func nestedSVGChildrenClipWithinViewport(n *svgNode, ids map[string]*svgNode, us
 	if n == nil || n.name != "svg" || width <= 0 || height <= 0 || len(n.children) == 0 {
 		return false
 	}
+	// Do not elide the viewport compositor when the viewport element itself
+	// has an effective SVG/CSS transform. The transformed viewport clip must
+	// travel through the same affine pipeline as its content; otherwise an
+	// overflowing child retains the compositor while an exactly contained
+	// child skips it, producing different antialiased edges before ancestor
+	// filters. nodeProperty resolves the presentation attribute and CSS
+	// cascade, including stylesheet transform declarations.
+	if raw := strings.TrimSpace(nodeProperty(n, "transform")); raw != "" &&
+		!strings.EqualFold(raw, "none") && !strings.EqualFold(raw, "initial") &&
+		!strings.EqualFold(raw, "unset") {
+		return false
+	}
 	// Child geometry is expressed in the nested SVG's user coordinate system.
 	// A viewBox may have a non-zero origin and dimensions different from the
 	// physical viewport, so bounds and percentage lengths must use that scope.
