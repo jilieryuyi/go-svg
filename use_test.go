@@ -4401,7 +4401,13 @@ func TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds(t *testing.T) {
   t.Run(tc.name,func(t *testing.T){
    use,ids:=parseCase(tc.width,tc.height)
    b,err:=nodeGeometryBoundsForUseInstance(use,ids,make(map[string]bool),100,60,16,16,nil);if err!=nil{t.Fatalf("bounds: %v",err)}
-   if !b.valid||b.minX!=10||b.minY!=10||b.maxX!=30||b.maxY!=30{t.Fatalf("CSS dimensions changed use bounds: %#v",b)}
+   if !b.valid||b.minX!=10||b.minY!=10||b.maxX!=30||b.maxY!=30{
+    width,height:=nestedSVGViewportSizeInParent(ids["bounds-target"],100,60,16,16)
+    t.Logf("use sizing: attrs=(%q,%q) resolved use=(%q,%q) css width/height=(%q,%q) target viewport=(%g,%g)",
+     use.attrs["width"],use.attrs["height"],svgUseViewportDimensionAttribute(use,"width"),svgUseViewportDimensionAttribute(use,"height"),
+     func()string{v,_:=styleProperty(use,"width");return v}(),func()string{v,_:=styleProperty(use,"height");return v}(),width,height)
+    t.Fatalf("CSS dimensions changed use bounds: %#v",b)
+   }
   })
  }
  img,err:=Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
@@ -9416,11 +9422,11 @@ func TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice(t *testing.T) {
 				bounds, err := nodeGeometryBoundsWithViewport(root, ids, make(map[string]bool), 240, 180, 16, 16, nil)
 				return bounds, root, err
 			}
-			gotBounds, _, err := parseBounds(src)
+			gotBounds, gotRoot, err := parseBounds(src)
 			if err != nil {
 				t.Fatalf("geometry bounds for Use instance: %v", err)
 			}
-			wantBounds, _, err := parseBounds(expanded)
+			wantBounds, wantRoot, err := parseBounds(expanded)
 			if err != nil {
 				t.Fatalf("geometry bounds for explicit viewport expansion: %v", err)
 			}
@@ -9429,6 +9435,17 @@ func TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice(t *testing.T) {
 				math.Abs(gotBounds.minY-wantBounds.minY) > 1e-9 ||
 				math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-9 ||
 				math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-9 {
+				useNode := gotRoot.children[1]
+				targetNode := gotRoot.children[0].children[0].children[0]
+				explicitNode := wantRoot.children[0]
+				logViewport := func(label string, node *svgNode) {
+					w, h := nestedSVGViewportSizeInParent(node, 240, 180, 16, 16)
+					m, visible, matrixErr := nestedSVGViewportMatrix(node, identity(), w, h, 240, 180, 16, 16)
+					t.Logf("%s viewport size=(%g,%g) matrix=%#v visible=%v err=%v", label, w, h, m, visible, matrixErr)
+				}
+				logViewport("referenced target", targetNode)
+				logViewport("explicit nested svg", explicitNode)
+				t.Logf("use attrs=%#v explicit attrs=%#v", useNode.attrs, explicitNode.attrs)
 				t.Fatalf("Use geometry bounds = %#v, explicit expansion = %#v", gotBounds, wantBounds)
 			}
 
