@@ -2095,6 +2095,17 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return nil
 		}
 
+		// Successful definitions need the same transitive-depth metadata as
+		// depth-limited ones. A cached Pattern can be reached later from a
+		// deeper consumer (or in a different definition order); without this
+		// value the cache hit accounts for only the Pattern edge and silently
+		// drops the <use>/nested-Pattern frames scanned while building its tile.
+		// Keep the maximum descendant contribution so cache hits and fresh
+		// builds enforce the identical document-reference depth boundary.
+		if descendantDepth := maximumDepth - dependencyDepth; descendantDepth > patternDependencyDepth[id] {
+			patternDependencyDepth[id] = descendantDepth
+		}
+
 		units := resolved.attrs["patternUnits"]
 		if units == "" {
 			units = "objectBoundingBox"
