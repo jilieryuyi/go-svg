@@ -11,10 +11,19 @@ Last updated: 2026-12-25
 - Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
 
 ## Latest repository baseline
-- Latest observed main HEAD before this status refresh: `8ebe2d7f58c6d8efd7032346a7e8bcd45f696863` (DEV-789 seam implementation `bfe21be68cbc8021d77b45d3eba72d335497329a`; progress audit DEV-790: pending).
-- Latest audit increment: DEV-790 — the zero-length seam inheritance failure predates DEV-789. Current join-path inspection finds the expected incoming/outgoing tangents at start, duplicate mid vertex, and terminal duplicate endpoint and computes -45° for each.
-- No source change was made; the existing regression remains in `marker_test.go`. Re-run it on current main before considering another algorithm change.
-- Local Go execution: 0%; source inspection only, no runtime PASS claim. CI ignored.
+- Latest observed main HEAD: `e5e919ef463d65780c000b169d08cb50029aadb7` (2026-12-24 20:30:37 UTC).
+- Latest commits include DEV-865/866 rounded-rectangle dash test helper-scope fixes and DEV-862 percentage-dash oracle tessellation alignment.
+- Active investigation: DEV-867, transformed rounded-rectangle `pathLength` calibration, especially non-scaling-stroke under rotation plus non-uniform scale. DEV-861 diagnostics remain in the existing test; no production root cause is established from the failure name alone.
+- This remote GitHub editing session cannot execute Go tests. Local execution status for DEV-867: 0%; no runtime PASS claim. CI ignored.
+
+## Active plan progress
+| Work item | Status | Progress | Acceptance condition |
+|---|---|---:|---|
+| DEV-861 transformed pathLength diagnostics | Committed | 100% | First-difference matrix/length/RGBA output retained |
+| DEV-858–860 measurement oracle alignment | Committed, runtime pending | 85% | Local targeted test confirms ordinary and non-scaling cases |
+| DEV-862 percentage dash oracle tessellation | Committed, runtime pending | 70% | Three targeted percentage/inherited dash tests pass locally |
+| DEV-865/866 nested dash subtest T-scope | Static source fix committed | 100% source | Focused tests compile and execute locally |
+| DEV-867 renderer transform-chain reconciliation | In progress | 35% | Compare first-pixel diagnostic to actual renderer matrix and dash inputs; patch only evidenced production defect |
 
 ## Plan progress
 
@@ -22,27 +31,23 @@ Last updated: 2026-12-25
 |---|---|---:|---|
 | SVG 1.1 scope and normative inventory | In progress | 70% | Requirement-to-spec mapping and explicit exclusions remain |
 | XML, document structure, namespaces | In progress | 85% | Normative lexical and failure-boundary audit remains |
-| Geometry, shapes, paths, coordinate systems | In progress | 75% | Geometry Properties version matrix and percentage/reference-box audit remain |
+| Geometry, shapes, paths, coordinate systems | In progress | 75% | Geometry Properties version matrix and percentage/reference-box audit remains |
 | CSS, cascade, inheritance, colors, paint | In progress | 65% | Custom properties, CSS-wide keywords and color grammar audit remains |
 | Gradient, Pattern, Marker, ClipPath, Mask, Use | In progress | 60% | Contextual rendering, reference chains and full normative acceptance remain |
-| Filter Effects and Background Inputs | In progress | 55% | Primitive/input/region/unit matrix and reference-renderer acceptance remain |
+| Filter Effects and Background Inputs | In progress | 55% | Primitive/input/region/units/color-space/resource-limit matrix remains |
 | Images, foreignObject, text | Partial | 35% | Supported subset and fail-closed behavior need explicit acceptance |
 | Animation, scripting, events, external resources | Explicitly unsupported | Scope declaration complete | Excluded from static-rendering coverage unless separately approved |
 | Independent-renderer comparison and final accounting | Not started | 0% | Begin after requirement denominator is fixed |
 
-*Percentages above are planning estimates for work decomposition, not measured SVG conformance or test pass rates.*
+*Percentages are planning estimates, not measured SVG conformance or test pass rates.*
 
 ## Next implementation queue
-1. Pattern / Use / SVG reference traversal: finish shared-depth boundary and error propagation audit; ensure alternating reference chains do not cause repeated high-cost traversal and that caching preserves instance context.
-2. Geometry Properties: complete SVG 1.1 versus SVG 2 applicability, percentage lengths, and reference-box behavior.
-3. Filter Effects: complete primitive-by-primitive input, region, units, color-space, invalid-value, and resource-limit matrix.
-4. XML / CSS / color / paint servers: close normative syntax and negative-case gaps.
-5. Perform focused local validation where a local Go environment is available; otherwise record source review only and do not mark execution complete.
-
-## Latest documentation commits
-- Development plan refresh: `40a7c86f0fa144b0151669a2499ea56f92d636cd`.
-- Coverage inventory policy refresh: `a55680a03be2deeef02fc915c93550dac3b834ee`.
-- This status file is a planning/status artifact; no production implementation was changed in these documentation commits.
+1. Close DEV-867 using actual first-difference diagnostics; do not alter dash semantics based only on a test name.
+2. Continue Pattern / Use / SVG reference traversal shared-depth and error-propagation audit.
+3. Complete SVG 1.1 versus SVG 2 Geometry Properties applicability, percentage lengths, and reference-box behavior.
+4. Complete Filter Effects primitive/input/region/units/color-space/invalid-value/resource-limit matrix.
+5. Close XML/CSS/color/paint-server normative syntax and negative-case gaps.
+6. Run focused local validation where a local Go environment is available; otherwise record source review only.
 
 
 ## DEV-068 update — 2026-12-22
