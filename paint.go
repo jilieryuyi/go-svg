@@ -75,12 +75,12 @@ func (p contextualSVGPaint) colorAt(x, y float64, sampleBounds floatBounds, samp
 	// fall back to the painted descendant's bounds when the captured context
 	// has no usable objectBoundingBox.
 	sampleFrame := p.bounds
-	// userSpaceOnUse paints do not need an objectBoundingBox. Use the
-	// actual painted geometry bounds as a validation/cache frame when the
-	// referencing context has no usable object box, while preserving the
-	// captured user-space coordinate transform.
-	if !bounds.usable() && sampleBounds.usable() {
-		bounds = sampleBounds
+	// userSpaceOnUse paints do not need an objectBoundingBox. For contextual
+	// paints whose captured frame is degenerate (notably context-stroke on
+	// zero-area host geometry), use the painted descendant's bounds as the
+	// validation/cache frame while preserving the captured user-space CTM.
+	if !sampleFrame.usable() && sampleBounds.usable() {
+		sampleFrame = sampleBounds
 	}
 	if !transform.finite() && sampleTransform.finite() {
 		transform = sampleTransform
