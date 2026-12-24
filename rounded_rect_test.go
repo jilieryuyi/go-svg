@@ -250,7 +250,11 @@ func TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes(t *testing.
 		}
 		for i := range got.Pix {
 			if got.Pix[i] != want.Pix[i] {
-				t.Fatalf("%s: pixel buffer differs at byte %d (got %d, want %d)", name, i, got.Pix[i], want.Pix[i])
+				pixel := i / 4
+				x := got.Bounds().Min.X + pixel%got.Bounds().Dx()
+				y := got.Bounds().Min.Y + pixel/got.Bounds().Dx()
+				gotRGBA, wantRGBA := got.RGBAAt(x, y), want.RGBAAt(x, y)
+				t.Fatalf("%s: pixel buffer differs at byte %d (pixel %d,%d channel %d; got %d want %d; got RGBA=%#v want RGBA=%#v; deepest viewport diagonal=%g percentage offset=%g)", name, i, x, y, i%4, got.Pix[i], want.Pix[i], gotRGBA, wantRGBA, deepestDiagonal, percentageOffset)
 			}
 		}
 	}
@@ -510,7 +514,11 @@ func TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength(t *testing.T) {
 				t.Helper()
 				for i := range got.Pix {
 					if got.Pix[i] != want.Pix[i] {
-						t.Fatalf("pixel buffer differs at byte %d (got %d, want %d)", i, got.Pix[i], want.Pix[i])
+						pixel := i / 4
+						x := got.Bounds().Min.X + pixel%got.Bounds().Dx()
+						y := got.Bounds().Min.Y + pixel/got.Bounds().Dx()
+						gotRGBA, wantRGBA := got.RGBAAt(x, y), want.RGBAAt(x, y)
+						t.Fatalf("pixel buffer differs at byte %d (pixel %d,%d channel %d; got %d want %d; got RGBA=%#v want RGBA=%#v; pathLength scale=%g viewport diagonal=%g)", i, x, y, i%4, got.Pix[i], want.Pix[i], gotRGBA, wantRGBA, scale, normalizedSVGViewportDiagonal(20, 20))
 					}
 				}
 			}
