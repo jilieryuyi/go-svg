@@ -194,3 +194,12 @@
 - Audited the recurring negative-root failure against current main: svg2image.go already maps negative XML root dimensions to auto and uses valid fallback/intrinsic dimensions. The reported transparent pixel is inconsistent with current source and should be rechecked after synchronizing main.
 - Commits: dash oracle a5a492f1d4273b24bef280d46258b75a57d5addd; context sample 76f4c611208021f322bb39eb65539f9371b9e7e5; plan 30f27a3922e83345ce960dd82dd3d95e7014b05c.
 - No production change was made because these two failures were caused by invalid/borderline test oracles. No local Go tests executed and no PASS claimed. CI ignored.
+
+ 
+## 2026-12-25 — DEV-854 stale dasharray source and test-oracle corrections
+
+- Reconfirmed the reported nested-max dasharray value (-13.931210969...) comes from the old subtraction expression; current main uses calc(max(20%, 2px) + 1px). Do not reapply this change; synchronize local checkout.
+- Context-stroke isolation test now requires nonzero alpha while preserving strict red/blue RGB isolation. The reported 0xbf alpha is partial pixel coverage, not cross-instance paint leakage.
+- Negative-root test now samples inside the actual painted geometry for both cases. For the no-viewBox negative-height case, invalid height falls back to a 20-unit output viewport while the rectangle remains 10 units high; y=10 was outside/on its lower edge. Sample y=5 instead and split into named subtests.
+- Commits: context test b74b31d43f921ddc8dd92a80d2a711799f221114; negative-root test 178d05be0c498092d2f182e84e07e0c0fee46ab5; plan fe10105e4cba44476fcb7a983e6cd53decc1b9a6.
+- No production algorithm changed. Tests have not been run locally; no PASS claimed. CI ignored.
