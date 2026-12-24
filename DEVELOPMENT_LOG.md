@@ -40,3 +40,12 @@
 - **Production behavior:** unchanged; this is a conformance regression for the shared computed-transform path.
 - **Validation:** source committed; no local Go execution available in this remote editing session. No test pass claimed. CI ignored.
 - **Next:** run the focused test locally, then add CSS stylesheet/cascade and transform-origin coverage if the baseline passes.
+
+
+## 2026-12-25 — Fix invalid ClipPath resource-edge handling
+
+- **Failures addressed:** self-cycle and mutual-cycle tests lost the ClipPath's own geometry; an indirect `<use>` in a ClipPath returned `ErrUnsupportedElement` and aborted document rendering.
+- **Change:** distinguish an invalid resource edge from the current resource's child geometry. For resource-level cycles, preserve the current ClipPath silhouette and skip only the cyclic aggregate intersection edge. For indirect `<use>` references, ignore the unavailable ClipPath and render the referencing element normally.
+- **Scope:** production behavior in `engine.go`; existing `use_test.go` tests reused, no new test file.
+- **Validation:** source-level control flow checked against the three supplied cases. No local Go execution available; do not mark tests PASS. CI ignored.
+- **Next:** run focused tests `TestUseCircularClipPathReferencesAreIgnored` and `TestUseClipPathRejectsIndirectUseReferences`, then rerun the full suite and continue addressing failures in order.
