@@ -8764,3 +8764,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Added direct assertion diagnostics for the three outstanding viewport-bounds cases (CSS/XML dimensions, clipping context, and preserveAspectRatio matrices).
 - Commits: `d6e8b23`, `6c7bd4f`.
 - No Go tests executed here. CI ignored; outstanding three fixtures need focused rerun.
+
+
+### DEV-760 — 嵌套 `<use>` 的 Symbol viewport 隔离（2026-12-24）
+
+- 在现有 `use_test.go` 的 `TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions` 中增加独立的几何边界断言：外层 `<use>` 引用的是内层 `<use>`，其 `8×6` 尺寸不能覆盖内层 Symbol 实例的 `3×2` viewport；预期几何边界为 `[6,3]-[9,5]`。
+- 像素断言失败时现在输出实际 NRGBA 值，便于区分未绘制、位置偏移和 viewport 扩张。
+- 不新增测试文件，不修改生产渲染逻辑；现有源码路径显示外层尺寸仅在直接引用 `symbol` / `svg` 时覆盖 viewport，仍需用最新定向运行结果确认递归 `<use>` 行为。
+- 提交：`790d90db69bcbdf86a1752884e3fb72420fb305d`。
+- **状态**：诊断与几何回归已提交；根因隔离和生产修复待新鲜测试输出；本轮未执行 Go 测试，不宣称通过；CI 忽略。
+- **进度**：源码审查 100%；几何边界回归 100%；像素诊断 100%；生产修复 0%；定向验证 0%。
+- **验收**：`go test -run '^TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions$' -count=1 -timeout=60s -v .`。
