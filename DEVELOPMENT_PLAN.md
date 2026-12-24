@@ -28376,3 +28376,11 @@
 - **说明**：`100grad = 90deg`，正确颜色为 `#80ff00`；生产解析器已有 `grad * 0.9`，不应更改。
 - **测试**：复用 `color_test.go`，不新增文件。
 - **验收命令**：`go test -run '^TestParseCSSColorFunctions$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-631：拒绝负 LCH/OKLCH 色度
+- **状态**：实现及测试夹具已提交，待本地验收。
+- **进度**：定位 100%；修正 100%；本地验证 0%。
+- **规则**：LCH/OKLCH 色度不得为负；负值直接判为无效，不得钳制为零。L 亮度范围钳制保持不变。
+- **测试**：复用 `color_test.go`，覆盖 LCH、OKLCH 与负百分比色度。
+- **验收命令**：`go test -run '^TestParseCSSLabFamiliesClampAndRejectMalformedSyntax$' -count=1 -timeout=60s -v .`。
