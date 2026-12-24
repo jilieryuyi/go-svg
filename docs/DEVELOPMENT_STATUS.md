@@ -1,3 +1,22 @@
+# Development Status — 2026-12-25 DEV-883 Pattern clip and transform fixes
+
+## Latest checkpoint (supersedes older snapshots below)
+- Branch: main; direct commits only. CI ignored.
+- DEV-883 test fixture updates: Pattern parent computed transform is supplied as CSS on defs; CSS green assertion now recognizes #008000 (channel 128). Commit ab94ddaa7dee364174b51e550ebfc3c9d6366ee7.
+- DEV-883 implementation: clip revert now rolls back the author origin including the presentation hint and computes to auto; revert-layer remains distinct. Commit b90d5194f1c84f9e87b98c2bde98d9f467db1c7e.
+- The reported clip:auto color was correct CSS green, not a renderer color defect. The clip revert failure exposed an implementation error in origin rollback.
+- Validation: changes reviewed statically; this session has no local Go runtime. Focused runtime tests remain pending; no PASS claimed.
+
+## Active execution plan
+| Work item | Status | Progress | Acceptance condition |
+|---|---|---:|---|
+| DEV-881 Pattern opacity assertions and transform fixture | Committed, runtime pending | 100% source | Focused tests pass on synchronized main |
+| DEV-882 Pattern computed opacity/transform chain audit | Static review complete | 100% source review | Fresh runtime output confirms behavior |
+| DEV-883 Pattern transform fixture and clip revert fix | Committed, runtime pending | 100% source | Focused transform, clip:auto, clip revert/revert-layer tests pass |
+| SVG protocol coverage inventory | In progress | Not yet quantified | Establish normative edition and clause denominator before publishing coverage percentage |
+
+---
+
 # Development Status — 2026-12-25 DEV-882 Pattern computed-style audit
 
 ## Latest checkpoint (supersedes older snapshots below)
