@@ -8337,3 +8337,50 @@ func TestNestedSVGClipAutoDoesNotOverrideOverflowVisible(t *testing.T) {
 		}
 	}
 }
+
+
+// DEV-785: SVG 2 makes transform a CSS property on SVG elements, including
+// clipPath resources. The CSS declaration and legacy presentation attribute
+// must therefore produce the same resource-space transform.
+func TestClipPathCSSTransformMatchesTransformAttribute(t *testing.T) {
+	render := func(clipTransform string, css bool) *image.RGBA {
+		t.Helper()
+		attribute := ""
+		if css {
+			attribute = `style="transform:` + clipTransform + `"`
+		} else {
+			attribute = `transform="` + clipTransform + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10">
+			<defs>
+				<clipPath id="clip" ` + attribute + `>
+					<rect width="5" height="10"/>
+				</clipPath>
+			</defs>
+			<rect width="16" height="10" fill="green" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 16, Height: 10})
+		if err != nil {
+			t.Fatalf("Render(clipPath transform %q, css=%v): %v", clipTransform, css, err)
+		}
+		return img
+	}
+
+	attribute := render("translate(3 0)", false)
+	css := render("translate(3px, 0px)", true)
+	if !bytes.Equal(attribute.Pix, css.Pix) {
+		t.Fatal("CSS transform on clipPath must match the equivalent transform presentation attribute")
+	}
+	for _, point := range [][2]int{{4, 5}, {7, 5}} {
+		got := color.NRGBAModel.Convert(css.At(point[0], point[1])).(color.NRGBA)
+		if got.G < 100 || got.A < 240 {
+			t.Errorf("translated clip interior at %v = %#v, want opaque green", point, got)
+		}
+	}
+	for _, point := range [][2]int{{1, 5}, {9, 5}} {
+		got := color.NRGBAModel.Convert(css.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("translated clip exterior at %v = %#v, want transparent", point, got)
+		}
+	}
+}
