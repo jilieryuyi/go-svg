@@ -1698,12 +1698,16 @@ func TestConvolveMatrixEdgeModesAtNonZeroBounds(t *testing.T) {
 		src.SetRGBA(bounds.Min.X+x, bounds.Min.Y, color.RGBA{R: value, G: value, B: value, A: 255})
 	}
 	tests := []struct {
-		mode string
-		want uint8
+		mode      string
+		want      uint8
+		wantAlpha uint8
 	}{
-		{mode: "duplicate", want: 30},
-		{mode: "wrap", want: 20},
-		{mode: "none", want: 0},
+		{mode: "duplicate", want: 30, wantAlpha: 255},
+		{mode: "wrap", want: 20, wantAlpha: 255},
+		// edgeMode="none" supplies transparent black for an out-of-bounds
+		// tap. When the only non-zero kernel coefficient samples outside
+		// the source, all four convolved channels (including alpha) are zero.
+		{mode: "none", want: 0, wantAlpha: 0},
 	}
 	for _, tc := range tests {
 		t.Run(tc.mode, func(t *testing.T) {
@@ -1712,8 +1716,8 @@ func TestConvolveMatrixEdgeModesAtNonZeroBounds(t *testing.T) {
 			// pixels right of the output and beyond the right image edge.
 			convolveMatrixRGBA(dst, src, []float64{1, 0, 0}, 3, 1, 1, 0, 0, 0, tc.mode, false)
 			got := dst.RGBAAt(bounds.Max.X-1, bounds.Min.Y)
-			if got.R != tc.want || got.G != tc.want || got.B != tc.want || got.A != 255 {
-				t.Fatalf("edgeMode %q result = %#v, want RGB channels %d and alpha 255", tc.mode, got, tc.want)
+			if got.R != tc.want || got.G != tc.want || got.B != tc.want || got.A != tc.wantAlpha {
+				t.Fatalf("edgeMode %q result = %#v, want RGB channels %d and alpha %d", tc.mode, got, tc.want, tc.wantAlpha)
 			}
 		})
 	}
