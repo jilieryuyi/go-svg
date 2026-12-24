@@ -5699,3 +5699,11 @@ CI is fully ignored and is not a validation gate.
   6. Apply the production correction only after the failing stage is identified; record source review and local execution separately.
 - **Acceptance**: focused regression and related Use/ClipPath tests pass locally; no unrelated pixel expectations are weakened; no claim of runtime acceptance without an actual Go test run.
 - **Environment constraint**: GitHub connector supports repository reads/writes but not Go execution. CI is ignored by user instruction.
+
+## DEV-768 — userSpaceOnUse Mask CSS absolute-length regression oracle (2026-12-24)
+
+- **Status**: test-oracle correction committed; local focused validation pending.
+- **Finding**: the px-in-cm fixture's region is x=[1,97), y=[2,98), so its former inside sample [110,110] was outside by design. The mm-q-pt-pc fixture's region is [96,192) on both axes, for which [110,110] is valid.
+- **Change**: keep the regression cases grouped in mask_test.go and assign a valid interior sample to each case. No production renderer change is warranted by the supplied failure.
+- **Acceptance**: run TestUserSpaceMaskCSSAbsoluteLengths locally and then the Mask regression group; confirm both interior and exterior sample assertions.
+- **Validation constraint**: remote GitHub editing cannot execute Go. CI remains ignored.
