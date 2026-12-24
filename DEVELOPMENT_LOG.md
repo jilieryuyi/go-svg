@@ -279,3 +279,7 @@ Rechecked the three pathLength rounded-rectangle fixtures against the production
 ## 2026-12-25 — DEV-864 nested viewport percentage dash offset
 
 Fixed the nested-viewBox percentage dash-offset test harness. The nested subtest had render/assert closures capturing the parent testing.T; the active child T is now passed explicitly. Corrected the rounded-rectangle oracle tessellation tolerances to match the renderer's 0.01 device-space tolerance: 0.005 for the deepest 10×30 to 20×30 (2× maximum scale) viewport, and 0.01/1.5 for the 20×20 to 30×30 nested viewport. The non-scaling-stroke reference path is measured after mapping the same locally sampled points to host coordinates. No production rendering code was changed. Commits: 5960433e5c59988f731698322cebda3532fe8f32, 900f396c8e12a419000d6f236bcb6528becff7d3, 4466fe87e704162f121864e69770556f2f7c0c2e. Go tests not run in this environment; no PASS claimed. CI ignored.
+
+## 2026-12-25 — DEV-865 mixed calc dash test helper scope
+
+Fixed the compile error in `TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes`: the assertion helper had been changed to require the active subtest's `*testing.T`, but one caller still used the old signature. The local render helper now also receives the subtest T explicitly and passes it to assertion and render operations. This removes parent-T capture and restores argument consistency. Commit: `d81bbd43eec4e91ddc3234f0dc36396248ea7179`. Go tests were not run remotely; local verification remains pending.
