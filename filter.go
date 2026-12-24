@@ -7434,6 +7434,12 @@ func blendNonSeparableColor(backdrop, source [3]float64, mode string) [3]float64
 }
 
 func lumBlendColor(c [3]float64) float64 {
+	// Preserve neutral colors exactly. The nominal luminosity weights add
+	// to one mathematically, but their binary floating-point sum can be
+	// slightly below one (for example, gray 0.4 becomes 0.39999999999999997).
+	if c[0] == c[1] && c[1] == c[2] {
+		return c[0]
+	}
 	return 0.3*c[0] + 0.59*c[1] + 0.11*c[2]
 }
 
