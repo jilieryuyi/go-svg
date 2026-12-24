@@ -692,27 +692,22 @@ func TestRoundedRectPathLengthTransformedDashCalibration(t *testing.T) {
 	}
 	cases := []struct {
 		name, wrappers string
-		transform func(pathPoint) pathPoint
+		transforms []string
 	}{
 		{
 			name: "nested non-uniform scale",
 			wrappers: `<g transform="translate(5 5)"><g transform="scale(2 0.75)">%s</g></g>`,
-			transform: func(p pathPoint) pathPoint { return pathPoint{x: p.x * 2, y: p.y * 0.75} },
+			transforms: []string{"translate(5 5)", "scale(2 0.75)"},
 		},
 		{
 			name: "rotation followed by non-uniform scale",
 			wrappers: `<g transform="translate(15 5)"><g transform="scale(2 0.75)"><g transform="rotate(30)">%s</g></g></g>`,
-			transform: func(p pathPoint) pathPoint {
-				a := math.Pi / 6
-				return pathPoint{x: 2 * (p.x*math.Cos(a) - p.y*math.Sin(a)), y: 0.75 * (p.x*math.Sin(a) + p.y*math.Cos(a))}
-			},
+			transforms: []string{"translate(15 5)", "scale(2 0.75)", "rotate(30)"},
 		},
 		{
 			name: "nested shear",
 			wrappers: `<g transform="translate(8 6)"><g transform="matrix(1 0.25 0.5 1 0 0)">%s</g></g>`,
-			transform: func(p pathPoint) pathPoint {
-				return pathPoint{x: p.x + 0.5*p.y, y: 0.25*p.x + p.y}
-			},
+			transforms: []string{"translate(8 6)", "matrix(1 0.25 0.5 1 0 0)"},
 		},
 	}
 	for _, tc := range cases {
@@ -721,12 +716,16 @@ func TestRoundedRectPathLengthTransformedDashCalibration(t *testing.T) {
 		// maximum singular scale. Derive that scale from the case transform
 		// basis so the measurement oracle follows the renderer's exact path
 		// sampling budget (including shear).
-		basisX := tc.transform(pathPoint{x: 1})
-		basisY := tc.transform(pathPoint{y: 1})
-		// Build the same affine linear part used by the renderer and delegate
-		// singular-value calculation to its production helper. Translation is
-		// intentionally zero because it cannot affect path length or scale.
-		transform := matrix{a: basisX.x, b: basisX.y, c: basisY.x, d: basisY.y}
+		// Parse and compose the exact transform functions used in the SVG
+		// wrapper, in ancestor-to-descendant order, just as render traversal
+		// does. This avoids maintaining a second hand-written transform model
+		// in the pathLength measurement oracle.
+		transform := identity()
+		for _, raw := range tc.transforms {
+			local, transformErr := parseSVGTransformOrCSS(raw)
+			if transformErr != nil { t.Fatalf("%s parse transform %q: %v", tc.name, raw, transformErr) }
+			transform = transform.mul(local)
+		}
 		maxScale := matrixMaxScale(transform)
 		if !finiteMatrixValue(maxScale) || maxScale <= 0 {
 			t.Fatalf("%s maximum transform scale = %v, want finite positive", tc.name, maxScale)
