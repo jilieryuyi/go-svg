@@ -209,7 +209,7 @@ func TestRoundedRectPathLengthRadiusResolutionEquivalence(t *testing.T) {
 // L1454: mixed calc() dash entries inherited across nested SVG viewports
 // must refresh both their percentage basis and absolute pathLength scaling.
 func TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes(t *testing.T) {
-	points, err := roundedRectPath(0, 0, 10, 30, 3, 5, 0.01)
+	points, err := roundedRectPath(0, 0, 10, 30, 3, 5, 0.005)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
