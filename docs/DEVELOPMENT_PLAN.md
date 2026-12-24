@@ -5661,3 +5661,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] 在本地执行 `gofmt` 与定向 Go 测试，并继续处理编译后暴露的问题。
 - **Commits:** `f2599bc`、`eabc6dc`、`6e3993f`，均已进入 `main`。
 - **Status:** 语法修复已提交；本轮环境未执行 Go 编译或测试，运行验证待补。CI 按项目约定忽略。
+
+
+## DEV-660 — 补齐 closepath 后平滑二次曲线 T 的隐式起点预算回归
+
+- [x] 将平滑二次曲线 `T` 纳入 closepath 后隐式子路径起点的聚合点预算测试。
+- [x] 交替设置绝对端点，使连续反射控制点产生真实弯曲段，避免退化共线数据未触发预算边界。
+- [x] 复用 `path_parser_test.go` 现有测试，不新增测试文件。
+- [ ] 本地运行定向测试并确认在聚合点预算处返回 `ErrDocumentTooComplex`；随后执行路径解析模块回归。
+- **Commit:** `9a08702b19bce51b2e2685e967d94094eb64fde8` on `main`.
+- **Status:** 测试已提交；当前执行环境无法从 GitHub 克隆完整仓库，Go 运行验证待本地完成。CI 忽略。
