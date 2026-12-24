@@ -1,3 +1,14 @@
+## DEV-856 — Normalize pathLength dash oracle tessellation
+
+- **状态**：测试 oracle 修正已提交；本地定向验证待执行。
+- **新失败分析**：本轮 nested min/max 校准值均为正数（18.9312... / 21.9312...），不再是负分量问题。检查 `svgGeometrySamplingTolerance` 后发现：带有效 `pathLength` 的 rounded rect 使用 0.01 单位路径展平精度，而无 `pathLength` 的显式 dash oracle 使用默认 0.25。原测试逐字节比较两个不同展平精度的栅格结果，将曲线近似差异混入 dasharray 语义比较。
+- **修正**：oracle 现在也设置 `pathLength`，但其值取实际几何长度，因此 oracle 的 pathLength 比例为 1，不会改变显式 dash 分量；它只让两边使用相同的高精度路径展平。保留所有 nested min/max/calc 语义、校准公式和像素级比较，没有放宽比较阈值。
+- **提交**：`1c8ee93e3051934e2df89c4d2f10ed9a84fdda9e`。
+- **Negative root**：用户报告仍是旧的 center-pixel 错误文本；当前 main 测试已经将无 viewBox 的负 height 子用例采样改为 (10,5)。不重复改动。
+- **定向验证**：`go test -count=1 -run '^TestRoundedRectNestedViewportInheritedMathDashArrayPathLength$' -v -parallel=1 -timeout=1m .`；`go test -count=1 -run '^TestRenderNegativeRootDimensionIsIgnored$' -v -parallel=1 -timeout=1m .`。
+- **验证状态**：本地 Go 测试未执行；未宣称通过。CI 忽略。
+- **进度**：失败根因分析 100%；oracle 修正 100%；本地验证 0%；整体 67%。
+
 ## DEV-855 — Reconcile repeated failures against the committed main tree
 
 - **状态**：源码版本差异已确认；本轮不重复修改已提交的测试。
