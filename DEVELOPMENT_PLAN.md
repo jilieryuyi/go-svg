@@ -1,3 +1,15 @@
+## DEV-819 — Degenerate objectBoundingBox ClipPath must not suppress target paint
+
+- **状态**：生产代码修复已提交；本地定向测试待执行。
+- **失败用例**：`TestClipPathObjectBoundingBoxDegenerateTargetIgnoresEffect`。
+- **根因**：ClipPath 的 `objectBoundingBox` 预处理遇到目标几何包围盒宽度或高度为零时直接返回，终止了目标元素渲染；这会连带丢弃退化线段自身可见的 stroke，而不只是忽略无法建立坐标系的裁剪效果。
+- **修复**：对有效但零宽/零高的几何包围盒，仅克隆当前目标并设置 `suppressClipPath`，随后走原有内容渲染路径。目标的填充/描边及其他样式照常处理；只跳过当前目标上的不可用 ClipPath，后代元素自己的 ClipPath 仍然生效。无效/空几何、正常非退化 bbox、引用深度与循环保护路径不变。
+- **测试组织**：复用 `engine_viewport_test.go` 中已有的回归用例，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestClipPathObjectBoundingBoxDegenerateTargetIgnoresEffect$' -v -parallel=1 -timeout=1m .`。
+- **回归验证**：`go test -count=1 -run '^(TestClipPathObjectBoundingBox|TestObjectBoundingBoxClipPath)' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：GitHub 远程编辑环境不执行 Go 测试；需在本地运行上述命令确认。CI 结果按要求忽略。
+- **进度**：根因定位 100%；生产修复 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-818 — CSS screen/all 媒体查询基础匹配
 
 - **状态**：媒体类型列表解析修正已提交；本地定向测试待执行。
