@@ -4488,3 +4488,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: no Go test executed in remote editing environment; CI ignored; no pass claimed.
 - **Next**: rerun the focused test and use the new footprint diagnostic to decide whether Marker content is absent, clipped, or painted with a shifted Pattern phase. Compare derived and explicit Pattern pixel buffers after the first assertion is resolved.
 - **Focused command**: go test -run '^TestUserSpacePatternMarkerContextFillKeepsTransformedHostFrame$' -count=1 -timeout=60s -v .
+
+### DEV-771 — Marker context-fill derived Pattern transform override (2026-12-24)
+
+- **User evidence**: `TestUserSpacePatternMarkerContextFillTransformOverrideIsObservableUnderHostTransform` reports identical output for a derived userSpaceOnUse Pattern whose `patternTransform` overrides its base versus the same derived Pattern inheriting the base transform.
+- **Related failure**: DEV-770 reports no opaque red pixel for the same transformed multi-host Marker context-fill fixture. These failures likely share a missing/incorrect context-paint sampling path, but this remains unproven until the new diagnostics are run.
+- **Source audit**: `resolvePatternDefinition` copies template attributes from the href target and then overlays the derived node's own `patternTransform`. `buildPatternTile` parses the resolved transform into `svgPattern.transform`; `sampleWithContext` composes it into the sampling matrix. Marker setup captures the host CTM in `contextFillUserTransform`; `fillShape` uses that captured matrix when sampling user-space paint. No clear omission of the derived override was found in these stages.
+- **Diagnostic improvement**: the transform-override equality assertion now reports total pixel count, opaque pixel counts for both renders, and exact opaque-red counts. This distinguishes two empty/equally clipped renders from a genuine transform-order/phase issue.
+- **Production code**: unchanged; no speculative transform-order patch.
+- **Commit**: c1808cc95a3644e3508eb96ec0824aeed620fbae.
+- **Validation**: no Go test executed in remote editing environment; CI ignored; no pass claimed.
+- **Next**: rerun both DEV-770 and DEV-771 focused tests. If both outputs have zero opaque pixels, trace Marker child rendering/viewport clipping before Pattern sampling. If pixels exist but buffers match, inspect contextFillRef and `svgPattern.transform` at the sampling boundary, including whether the actual paint is the derived definition.
+- **Focused commands**: `go test -run '^TestUserSpacePatternMarkerContextFillKeepsTransformedHostFrame$' -count=1 -timeout=60s -v .`; `go test -run '^TestUserSpacePatternMarkerContextFillTransformOverrideIsObservableUnderHostTransform$' -count=1 -timeout=60s -v .`.
