@@ -29640,3 +29640,13 @@
 - **下一步**：在实际失败目录运行 `$pkg = go list -f '{{.Dir}}' .`，随后查看 `Get-Content (Join-Path $pkg 'engine.go') | Select-Object -Skip 16652 -First 25`，并提供 `git rev-parse HEAD`、`git status --short` 和 `git diff -- engine.go` 输出。
 - **验证边界**：本轮仅通过 GitHub API 静态读取当前 main；没有运行 Go 编译或测试，不宣称通过。忽略 CI。
 - **进度**：当前 main 语法位置核查 100%；本地实际编译文件定位待提供；本项整体 60%。
+
+
+## DEV-FIX-20261225-E — 删除 engine.go 重复实现尾段
+
+- **状态**：代码修复已提交；等待用户本地完整编译与测试结果。
+- **根因**：`engine.go` 在首个 `compositeNestedSVGClip` 函数结束后，意外附加了一份重复实现尾段。重复段开头遗失了 `svgClipPathChildIsGeometry` 函数声明，留下包级 `if` / `switch` / `return` 语句，导致 Go 报 `non-declaration statement outside function body`。尾段还重复声明了大量此前已存在的函数，包括 `clipGeometryNode`、`nodeTransform`、`renderNode` 等。
+- **修复**：删除从重复的 `svgClipPathChildIsGeometry` 函数体（原第 16728 行）开始直到文件末尾的重复尾段，保留前面完整、已声明的实现。
+- **提交**：`ff1785a243932205573a09def2d6d7254f322835`（`fix: remove duplicated engine implementation tail`）。
+- **静态复核**：`engine.go` 从 20928 行缩减至 16728 行；重复尾段中的 114 个顶层函数声明均有前置实现；删除后仅剩 `finite`、`point`、`Read` 等不同 receiver 的同名方法，不再有 `clipGeometryNode`、`nodeTransform` 等重复顶层声明。
+- **验证边界**：GitHub 远程接口不能执行 Go 编译。本轮未运行 `go test ./...`，不宣称测试通过；CI 按项目约定忽略。下一步在本地同步此提交后运行 `go test ./... -json -timeout=300s`，处理编译器报告的下一项真实错误。
