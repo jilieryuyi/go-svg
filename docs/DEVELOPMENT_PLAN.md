@@ -5444,3 +5444,16 @@ CI is fully ignored and is not a validation gate.
 - [x] 将 `x: 10/20/30/11` 改为 `10px/20px/30px/11px`，同步四个 computed-value 期望值。
 - [ ] 运行跨 style 元素层顺序、important 反转、重复层合并及匿名层 revert-layer 回归。
 - **验证：** 仅修正测试夹具；未修改生产代码；本环境未执行 Go 测试。
+
+
+
+## DEV-606 — Nested CSS Cascade Layer order (2026-12-24)
+
+- **Failure:** `TestMarkerOverflowNestedCascadeLayerOrder` failed for direct declarations in a parent layer versus its nested sublayer, in both normal and important cascade cases.
+- **Root cause:** `collectCSSRules` flattened the layer tree in pre-order (parent before children). CSS nested layer ordering requires the parent layer to follow its nested sublayers in normal layer order; the important cascade reverses that order.
+- **Change:** replaced the iterative pre-order flattening with iterative post-order traversal. Sibling order remains first-declaration order, repeated named layers retain shared identity, and the traversal remains non-recursive to respect stylesheet nesting limits.
+- [x] Fix nested layer ordering in the shared CSS layer registry.
+- [x] Preserve sibling ordering and iterative bounded traversal.
+- [ ] Run `TestMarkerOverflowNestedCascadeLayerOrder` and adjacent nested/anonymous/reopened-layer regressions.
+- **Status:** production change committed on `main` as `192f28e370ca1ac619743dcc1129b1284c35ea16`; source-level diagnosis and patch complete. Go tests not run in this environment (runtime verification pending). CI ignored.
+- **Next:** continue auditing nested-layer ordering across all CSS properties that share `collectCSSRules`, not only Marker overflow.
