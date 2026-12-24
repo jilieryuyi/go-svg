@@ -748,6 +748,8 @@ func TestParseGradientReferenceCSSUnicodeAndSimpleEscapes(t *testing.T) {
 }
 
 func TestParseGradientReferenceRejectsInvalidCSSUnicodeEscapes(t *testing.T) {
+	// Invalid CSS code points must fail before strings.Builder.WriteRune can
+	// normalize them to U+FFFD and accidentally resolve a different ID.
 	for _, raw := range []string{
 		"url(#shape\\)",
 		"url(#shape\\\n)",
