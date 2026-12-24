@@ -12419,7 +12419,4236 @@ func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNod
 	}
 }
 
+// svgClipPathChildIsPermitted reports the SVG 1.1 ClipPath content model.
+// Direct children are graphics geometry, use, descriptive metadata, or
+// animation elements. Container/view elements (g, svg, symbol, switch, etc.)
+// are not made valid merely because they contain renderable descendants.
+func svgClipPathChildIsPermitted(n *svgNode) bool {
+	if !isSVGElementNode(n) {
+		return true
+	}
+	if svgClipPathChildIsGeometry(n) {
+		return true
+	}
+	switch n.name {
+	case "desc", "title", "metadata",
+		"animate", "animateMotion", "animateTransform", "set":
+		return true
+	default:
+		return false
+	}
+}
+
 func svgClipPathChildIsGeometry(n *svgNode) bool {
+	if !isSVGElementNode(n) {
+		return false
+	}
+	switch n.name {
+	case "path", "text", "rect", "circle", "ellipse", "line", "polygon", "polyline":
+		// SVG 1.1 §14.3.5 permits graphics elements as direct clipPath
+		// children, but not container elements such as <g>. A group may
+		// contain valid geometry, yet accepting it here silently broadens
+		// the grammar and changes an invalid resource into a usable clip.
+		return true
+	case "use":
+		return true
+	default:
+		return false
+	}
+}
+
+func clipGeometryNode(n *svgNode) *svgNode {
+	// Preserve XML identity and ancestry in the clip shadow tree. Presentation
+	// attribute applicability, CSS selectors, and inherited resource context
+	// depend on these fields just as they do during ordinary SVG rendering.
+	clone:=&svgNode{
+		name:n.name, namespaceURI:n.namespaceURI, foreignNamespace:n.foreignNamespace,
+		effectiveBaseURI:n.effectiveBaseURI, documentBaseURI:n.documentBaseURI,
+		text:n.text, hasText:n.hasText, preserveMixedContent:n.preserveMixedContent,
+		parent:n.parent, attrs:make(map[string]string,len(n.attrs)),
+		children:make([]*svgNode,0,len(n.children)),
+	}
+	for k,v:=range n.attrs { if k!="stroke" { clone.attrs[k]=v } }
+	if raw:=clone.attrs["style"];raw!="" {
+		kept:=make([]string,0)
+		for _,decl:=range strings.Split(raw,";") {
+			p:=strings.SplitN(decl,":",2)
+			if len(p)==2&&strings.EqualFold(strings.TrimSpace(p[0]),"stroke"){continue}
+			if strings.TrimSpace(decl)!=""{kept=append(kept,strings.TrimSpace(decl))}
+		}
+		clone.attrs["style"]=strings.Join(kept,";")
+	}
+	for _,child:=range n.children {
+		childClone:=clipGeometryNode(child)
+		childClone.parent=clone
+		clone.children=append(clone.children,childClone)
+	}
+	return clone
+}
+
+func nodeTransform(n *svgNode) (matrix,error) {
+	m:=identity()
+	// SVG 2 maps patternTransform and gradientTransform to the CSS transform
+	// property; styleProperty also resolves stylesheet and inline declarations.
+	if raw:=strings.TrimSpace(nodeProperty(n, "transform"));raw!="" { return parseSVGTransformOrCSS(raw) }
+	return m,nil
+}
+
+// nodeTransformWithContext resolves SVG transform-origin/transform-box against
+// precomputed local geometry. The same helper is used by raster traversal and
+// viewport-aware geometry accumulation so their affine matrices stay aligned.
+// Elements without either property retain the established transform path.
+// svgActiveAncestorViewBox returns the nearest SVG viewport's user-space
+// viewBox for resource nodes (such as clipPath) referenced outside normal
+// descendant traversal. The resource itself is not a viewport, so its
+// transform-box:view-box must use the referencing document's active viewBox.
+func svgActiveAncestorViewBox(n *svgNode) (floatBounds, bool) {
+	for ancestor := n; ancestor != nil; ancestor = ancestor.parent {
+		if ancestor.name != "svg" || !isSVGElementNode(ancestor) {
+			continue
+		}
+		vx, vy, vw, vh, present, err := parseViewBox(ancestor.attrs["viewBox"])
+		if err != nil || !present || vw <= 0 || vh <= 0 {
+			return floatBounds{}, false
+		}
+		return floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}, true
+	}
+	return floatBounds{}, false
+}
+
+func svgDefaultTransformOrigin(n *svgNode) string {
+	// SVG 2's user-agent stylesheet places ordinary SVG elements at the
+	// viewport origin. Root SVG viewports (and SVG children of foreignObject)
+	// retain the CSS initial center origin.
+	if n != nil && n.name == "svg" && (n.parent == nil || n.parent.name == "foreignObject") {
+		return "50% 50%"
+	}
+	return "0 0"
+}
+
+func computedSVGTransformOrigin(n *svgNode, depth int) string {
+	const initial = "50% 50%"
+	if n == nil || depth > maxCSSNestingDepth {
+		return initial
+	}
+	raw, ok := styleProperty(n, "transform-origin")
+	if !ok || strings.TrimSpace(raw) == "" {
+		return svgDefaultTransformOrigin(n)
+	}
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "initial", "unset":
+		return initial
+	case "revert", "revert-layer":
+		return svgDefaultTransformOrigin(n)
+	case "inherit":
+		if n.parent != nil {
+			return computedSVGTransformOrigin(n.parent, depth+1)
+		}
+		return initial
+	}
+	resolved, err := resolveCSSVariables(n, raw)
+	if err != nil {
+		// A declaration invalid at computed-value time behaves as unset.
+		return initial
+	}
+	return strings.TrimSpace(resolved)
+}
+
+func computedSVGTransformBoxValue(n *svgNode, depth int) string {
+	const initial = "view-box"
+	if n == nil || depth > maxCSSNestingDepth {
+		return initial
+	}
+	raw, ok := styleProperty(n, "transform-box")
+	if !ok || strings.TrimSpace(raw) == "" {
+		return initial
+	}
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "initial", "unset", "revert", "revert-layer":
+		return initial
+	case "inherit":
+		if n.parent != nil {
+			return computedSVGTransformBoxValue(n.parent, depth+1)
+		}
+		return initial
+	}
+	resolved, err := resolveCSSVariables(n, raw)
+	if err != nil {
+		return initial
+	}
+	resolved = strings.TrimSpace(resolved)
+	if _, err := parseSVGTransformBox(resolved); err != nil {
+		return initial
+	}
+	return resolved
+}
+
+// computedSVGTransformBox applies the SVG stroke-box/non-scaling-stroke
+// interaction after resolving the non-inherited transform-box value. A
+// non-scaling stroke has no transform-scaled stroke extent to contribute to
+// its reference box, so stroke-box resolves to the fill box for that element.
+func computedSVGTransformBox(n *svgNode, depth int, parentStyle svgStyle) string {
+	raw := computedSVGTransformBoxValue(n, depth)
+	kind, err := parseSVGTransformBox(raw)
+	if err == nil && kind == svgTransformStrokeBox && styleFor(n, parentStyle).nonScalingStroke {
+		return "fill-box"
+	}
+	return raw
+}
+
+// nodeTransformWithContext resolves SVG transform-origin/transform-box against
+// precomputed local geometry. The same helper is used by raster traversal and
+// viewport-aware geometry accumulation so their affine matrices stay aligned.
+func nodeTransformWithContext(n *svgNode, ids map[string]*svgNode, useStack map[string]bool,
+	viewportWidth, viewportHeight, fontSize, rootFontSize float64,
+	budget *temporarySurfaceBudget, parentStyle svgStyle,
+	viewBox floatBounds, hasViewBox bool) (matrix, error) {
+	rawTransform := strings.TrimSpace(nodeProperty(n, "transform"))
+	if rawTransform == "" {
+		return identity(), nil
+	}
+	// SVG elements have a user-agent transform-origin default of 0 0 and
+	// transform-box defaults to view-box. Resolve those defaults through the
+	// same active viewport context as explicit CSS values; bypassing this path
+	// would incorrectly rotate nested-viewBox content around the document
+	// origin. Root SVG viewports retain the CSS initial center origin.
+	rawOrigin := computedSVGTransformOrigin(n, 0)
+	rawBox := computedSVGTransformBox(n, 0, parentStyle)
+	// For descendants of an SVG viewport, transform-box:view-box refers to
+	// the active viewport's user-space viewBox, not to the descendant
+	// element's own bounds. Both traversals maintain this scope.
+	if !hasViewBox && budget != nil && budget.viewportWidth > 0 && budget.viewportHeight > 0 {
+		viewBox = floatBounds{
+			minX: budget.viewportOriginX, minY: budget.viewportOriginY,
+			maxX: budget.viewportOriginX + budget.viewportWidth,
+			maxY: budget.viewportOriginY + budget.viewportHeight,
+			valid: true,
+		}
+		hasViewBox = true
+	}
+	kind, err := parseSVGTransformBox(rawBox)
+	if err != nil {
+		rawBox = "view-box"
+		kind = svgTransformViewBox
+	}
+	var context svgTransformContext
+	if kind == svgTransformViewBox {
+		context = svgTransformContext{
+			viewportWidth: viewportWidth, viewportHeight: viewportHeight,
+			fontSize: fontSize, rootFontSize: rootFontSize,
+			viewBox: viewBox, hasViewBox: hasViewBox,
+		}
+		if budget != nil {
+			context.viewportOriginX = budget.viewportOriginX
+			context.viewportOriginY = budget.viewportOriginY
+		}
+	} else {
+		context, err = nodeTransformContextForNode(n, ids, useStack,
+			viewportWidth, viewportHeight, fontSize, rootFontSize, budget,
+			parentStyle, viewBox, hasViewBox)
+		if err != nil {
+			return matrix{}, err
+		}
+	}
+	box, err := svgTransformReferenceBox(kind, context)
+	if err != nil {
+		return matrix{}, err
+	}
+	if _, _, originErr := parseTransformOrigin(rawOrigin, box, fontSize, rootFontSize); originErr != nil {
+		// Invalid-at-computed-value transform-origin falls back to the CSS
+		// initial value rather than aborting the SVG document.
+		rawOrigin = "50% 50%"
+	}
+	return resolveSVGTransform(rawTransform, rawOrigin, rawBox, context)
+}
+
+const (
+	// maxEmbeddedSVGResourceBytes bounds the aggregate decoded source bytes
+	// retained by one render, including recursively referenced SVG documents.
+	maxEmbeddedSVGResourceBytes int64 = 16 << 20
+	// maxEmbeddedSVGReferenceDepth bounds nested SVG image documents separately
+	// from use/clip/mask/filter reference traversal.
+	maxEmbeddedSVGReferenceDepth = 16
+)
+
+const maxFilterConvolutionOperations int64 = 128 << 20
+
+type temporarySurfaceBudget struct {
+	usedFilterConvolutionOperations int64
+	fontProvider foreignFontProvider
+	resolvedForeignFonts map[foreignFontCacheKey]foreignFontCacheEntry
+	ownedFontFaces []FontFace
+	fontFacesClosed bool
+	// Embedded SVG subresources will share this render-scoped budget instead of
+	// recursively creating independent Render operations.
+	usedEmbeddedSVGBytes int64
+	preferredLanguages []string
+	svgVersion SVGVersion
+	embeddedSVGStack map[string]bool
+	embeddedSVGDepth int
+	background *backgroundContext
+	backgroundCaptureOwner *backgroundContext
+	usedPixels int64
+	maskStack map[string]bool
+	filterStack map[string]bool
+	activeReferenceScopes int
+	viewportWidth, viewportHeight, viewportOriginX, viewportOriginY float64
+	patternContexts *patternContextCache
+	patternContextFailureGeneration uint64
+	patternContextFailureErr error
+	patternContextFailureErrGeneration uint64
+	patternDepthLimitedDefinitions map[*svgNode]map[string]bool
+	// contextPaintUsage caches whether a document contains context-fill or
+	// context-stroke declarations. Nested <use> instances need aggregate
+	// geometry bounds only when such a paint can consume them.
+	contextPaintUsage map[*svgNode]bool
+	contextPaintUsageChecked map[*svgNode]bool
+	gradientResolutionUsage map[*svgNode]bool
+	gradientResolutionUsageChecked map[*svgNode]bool
+	// documentRootByNode memoizes parent-chain resolution for deeply nested
+	// reference targets. Without this, each nested <use> climbs to the root
+	// again, turning a linear reference chain into repeated quadratic work.
+	documentRootByNode map[*svgNode]*svgNode
+	rootFontSizeByDocument map[*svgNode]float64
+	rootFontSizeChecked map[*svgNode]bool
+}
+
+// reserveFilterConvolutionOperations charges the render-scoped CPU work
+// before entering the pixel-by-kernel loops. This is an implementation resource
+// budget, not a protocol-level maximum kernel size.
+func (b *temporarySurfaceBudget) reserveFilterConvolutionOperations(bounds image.Rectangle, coefficientCount int) error {
+	if b == nil || coefficientCount < 1 {
+		return fmt.Errorf("invalid SVG filter convolution work request")
+	}
+	if bounds.Max.X < bounds.Min.X || bounds.Max.Y < bounds.Min.Y {
+		return fmt.Errorf("invalid SVG filter convolution bounds")
+	}
+	maxInt64 := int64(^uint64(0) >> 1)
+	// Subtract in unsigned space: image.Rectangle.Dx/Dy can overflow int
+	// when a valid half-open rectangle spans both signed extremes.
+	width := uint64(bounds.Max.X) - uint64(bounds.Min.X)
+	height := uint64(bounds.Max.Y) - uint64(bounds.Min.Y)
+	if width > uint64(maxInt64) || height > uint64(maxInt64) {
+		return ErrDocumentTooComplex
+	}
+	w, h := int64(width), int64(height)
+	if h != 0 && w > maxInt64/h {
+		return ErrDocumentTooComplex
+	}
+	pixels := w * h
+	coefficients := int64(coefficientCount)
+	if pixels > maxFilterConvolutionOperations/coefficients {
+		return ErrDocumentTooComplex
+	}
+	work := pixels * coefficients
+	if b.usedFilterConvolutionOperations < 0 ||
+		b.usedFilterConvolutionOperations > maxFilterConvolutionOperations-work {
+		return ErrDocumentTooComplex
+	}
+	b.usedFilterConvolutionOperations += work
+	return nil
+}
+
+// reserveEmbeddedSVGBytes accounts source bytes cumulatively for embedded SVG
+// documents during a render. The returned release callback is idempotent.
+func (b *temporarySurfaceBudget) reserveEmbeddedSVGBytes(size int64) (func(), error) {
+	if b == nil || size < 0 || b.usedEmbeddedSVGBytes < 0 ||
+		b.usedEmbeddedSVGBytes > maxEmbeddedSVGResourceBytes ||
+		size > maxEmbeddedSVGResourceBytes-b.usedEmbeddedSVGBytes {
+		return nil, ErrInputTooLarge
+	}
+	b.usedEmbeddedSVGBytes += size
+	released := false
+	return func() {
+		if released { return }
+		released = true
+		b.usedEmbeddedSVGBytes -= size
+	}, nil
+}
+
+// enterEmbeddedSVGReference detects recursive resource cycles and bounds
+// nested embedded SVG documents. The returned callback always unwinds one
+// stack frame and is safe to call more than once.
+func (b *temporarySurfaceBudget) enterEmbeddedSVGReference(resourceID string) (func(), error) {
+	if b == nil || strings.TrimSpace(resourceID) == "" {
+		return nil, errors.New("invalid embedded SVG resource identity")
+	}
+	if b.embeddedSVGDepth >= maxEmbeddedSVGReferenceDepth {
+		return nil, errors.New("embedded SVG nesting depth limit exceeded")
+	}
+	if b.embeddedSVGStack == nil {
+		b.embeddedSVGStack = make(map[string]bool)
+	}
+	if b.embeddedSVGStack[resourceID] {
+		return nil, errors.New("cyclic embedded SVG image reference")
+	}
+	b.embeddedSVGStack[resourceID] = true
+	b.embeddedSVGDepth++
+	released := false
+	return func() {
+		if released { return }
+		released = true
+		delete(b.embeddedSVGStack, resourceID)
+		b.embeddedSVGDepth--
+	}, nil
+}
+
+// svgNodeTreeContainsContextPaint conservatively detects context paint
+// tokens in presentation attributes, inline styles, and embedded stylesheets.
+// It scans the document tree rather than only the referenced subtree because
+// stylesheet rules in <style> elements can target referenced descendants.
+func svgNodeTreeContainsContextPaint(n *svgNode) bool {
+	if n == nil { return false }
+	contains := func(value string) bool {
+		value = strings.ToLower(value)
+		return strings.Contains(value, "context-fill") || strings.Contains(value, "context-stroke")
+	}
+	for _, value := range n.attrs {
+		if contains(value) { return true }
+	}
+	if contains(n.text) { return true }
+	for _, child := range n.children {
+		if svgNodeTreeContainsContextPaint(child) { return true }
+	}
+	return false
+}
+
+// svgDocumentRoot resolves a node's owning SVG document root. Render-time
+// memoization also records every traversed ancestor so successive nested
+// <use> instances do not repeatedly walk the same parent chain.
+func svgDocumentRoot(n *svgNode, budget *temporarySurfaceBudget) *svgNode {
+	if n == nil { return nil }
+	if budget == nil {
+		for n.parent != nil { n = n.parent }
+		return n
+	}
+	if root, ok := budget.documentRootByNode[n]; ok { return root }
+	if budget.documentRootByNode == nil { budget.documentRootByNode = make(map[*svgNode]*svgNode) }
+	chain := make([]*svgNode, 0, 8)
+	current := n
+	var root *svgNode
+	for current != nil {
+		if cached, ok := budget.documentRootByNode[current]; ok {
+			root = cached
+			break
+		}
+		chain = append(chain, current)
+		if current.parent == nil {
+			root = current
+			break
+		}
+		current = current.parent
+	}
+	for _, node := range chain { budget.documentRootByNode[node] = root }
+	return root
+}
+
+// svgDocumentUsesContextPaint memoizes the conservative document-wide scan
+// for this render. When no context paint exists, per-use object-bounds work is
+// unnecessary; skipping it prevents quadratic repeated subtree walks for deep
+// chains of nested <use> elements.
+func svgDocumentUsesContextPaint(n *svgNode, budget *temporarySurfaceBudget) bool {
+	root := svgDocumentRoot(n, budget)
+	if root == nil { return false }
+	if budget == nil { return svgNodeTreeContainsContextPaint(root) }
+	if budget.contextPaintUsageChecked == nil {
+		budget.contextPaintUsageChecked = make(map[*svgNode]bool)
+		budget.contextPaintUsage = make(map[*svgNode]bool)
+	}
+	if budget.contextPaintUsageChecked[root] { return budget.contextPaintUsage[root] }
+	found := svgNodeTreeContainsContextPaint(root)
+	budget.contextPaintUsage[root] = found
+	budget.contextPaintUsageChecked[root] = true
+	return found
+}
+
+// svgDocumentNeedsGradientResolution avoids repeatedly walking every nested
+// <use> target to discover gradients when the document has no gradient paint
+// servers. The scan is conservative: a gradient definition and any url()
+// paint/resource token are enough to keep the full resolver enabled.
+func svgDocumentNeedsGradientResolution(n *svgNode, budget *temporarySurfaceBudget) bool {
+	root := svgDocumentRoot(n, budget)
+	if root == nil { return false }
+	if budget != nil && budget.gradientResolutionUsageChecked != nil && budget.gradientResolutionUsageChecked[root] {
+		return budget.gradientResolutionUsage[root]
+	}
+	hasGradient, hasURL := false, false
+	var scan func(*svgNode)
+	scan = func(node *svgNode) {
+		if node == nil || hasGradient && hasURL { return }
+		if node.name == "linearGradient" || node.name == "radialGradient" { hasGradient = true }
+		for _, value := range node.attrs {
+			if strings.Contains(strings.ToLower(value), "url(") { hasURL = true; break }
+		}
+		if !hasURL && strings.Contains(strings.ToLower(node.text), "url(") { hasURL = true }
+		for _, child := range node.children { scan(child) }
+	}
+	scan(root)
+	needed := hasGradient && hasURL
+	if budget != nil {
+		if budget.gradientResolutionUsageChecked == nil {
+			budget.gradientResolutionUsageChecked = make(map[*svgNode]bool)
+			budget.gradientResolutionUsage = make(map[*svgNode]bool)
+		}
+		budget.gradientResolutionUsage[root] = needed
+		budget.gradientResolutionUsageChecked[root] = true
+	}
+	return needed
+}
+
+// activeSVGReferenceDepth counts all simultaneously active SVG reference
+// mechanisms. Per-kind stacks still detect cycles, while this combined count
+// prevents cross-kind nesting from bypassing the document complexity limit.
+func activeSVGReferenceDepth(useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) int {
+	depth := len(useStack) + len(clipStack)
+	if budget != nil {
+		depth += len(budget.maskStack) + len(budget.filterStack)
+		if budget.patternContexts != nil {
+			depth += len(budget.patternContexts.buildingDefinitions)
+		}
+		// Contextual Pattern rendering creates fresh local use/clip maps.
+		// The budget counter preserves scopes owned by the caller's traversal
+		// context while those local maps are active. max() avoids counting the
+		// same scopes twice when their original maps are still visible.
+		if budget.activeReferenceScopes > depth {
+			depth = budget.activeReferenceScopes
+		}
+	}
+	return depth
+}
+
+func (b *temporarySurfaceBudget) notePatternContextFailure() {
+	if b != nil {
+		b.patternContextFailureGeneration++
+	}
+}
+
+// notePatternContextDepthFailure records a structural-limit failure as one
+// atomic state transition. The error generation must identify the generation
+// produced by this exact failure so paint sampling can propagate the cause.
+func (b *temporarySurfaceBudget) notePatternContextDepthFailure() {
+	if b == nil {
+		return
+	}
+	b.patternContextFailureGeneration++
+	b.patternContextFailureErr = ErrDocumentTooComplex
+	b.patternContextFailureErrGeneration = b.patternContextFailureGeneration
+}
+
+// pushViewport scopes percentage-coordinate resolution to one SVG viewport.
+// The returned function restores the previous context when traversal leaves
+// the nested SVG, including early returns caused by rendering errors.
+func (b *temporarySurfaceBudget) pushViewport(width, height, originX, originY float64) func() {
+	if b == nil {
+		return func() {}
+	}
+	previousWidth, previousHeight := b.viewportWidth, b.viewportHeight
+	previousOriginX, previousOriginY := b.viewportOriginX, b.viewportOriginY
+	b.viewportWidth, b.viewportHeight = width, height
+	b.viewportOriginX, b.viewportOriginY = originX, originY
+	return func() {
+		b.viewportWidth, b.viewportHeight = previousWidth, previousHeight
+		b.viewportOriginX, b.viewportOriginY = previousOriginX, previousOriginY
+	}
+}
+
+// patternContextCacheForRender returns the cache scoped to this render
+// operation. Contextual Pattern tiles share the same temporary-surface budget
+// as masks, filters, and other intermediate images.
+func (b *temporarySurfaceBudget) patternContextCacheForRender() *patternContextCache {
+	if b == nil {
+		return nil
+	}
+	if b.patternContexts == nil {
+		b.patternContexts = &patternContextCache{}
+	}
+	return b.patternContexts
+}
+
+// closePatternContextCache releases every contextual tile before the render
+// operation returns, including when rendering exits with an error.
+func (b *temporarySurfaceBudget) closePatternContextCache() {
+	if b == nil || b.patternContexts == nil {
+		return
+	}
+	b.patternContexts.close()
+	b.patternContexts = nil
+}
+const maxTemporarySurfacePixels = 16 << 20
+func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(),error) {
+ if b==nil || pixels<0 || b.usedPixels<0 || b.usedPixels>maxTemporarySurfacePixels || pixels>maxTemporarySurfacePixels-b.usedPixels {
+  return nil,ErrTemporaryPixelLimit
+ }
+ b.usedPixels+=pixels
+ released:=false
+ return func(){if released{return};released=true;b.usedPixels-=pixels},nil
+}
+
+func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,func(),error) {
+	if bounds.Max.X < bounds.Min.X || bounds.Max.Y < bounds.Min.Y {
+		return nil, nil, ErrTemporaryPixelLimit
+	}
+	// Subtract the signed coordinates as unsigned values so even rectangles
+	// spanning the full int range cannot overflow before the budget check.
+	w := uint64(int64(bounds.Max.X)) - uint64(int64(bounds.Min.X))
+	h := uint64(int64(bounds.Max.Y)) - uint64(int64(bounds.Min.Y))
+	if w > uint64(maxTemporarySurfacePixels) || h > uint64(maxTemporarySurfacePixels) ||
+		(h != 0 && w > uint64(maxTemporarySurfacePixels)/h) {
+		return nil, nil, ErrTemporaryPixelLimit
+	}
+	pixels := int64(w * h)
+	release, err := b.reservePixels(pixels)
+	if err != nil {
+		return nil, nil, err
+	}
+	return image.NewRGBA(bounds), release, nil
+}
+
+func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
+	// Reject namespace-less synthetic foreignObject nodes before any computed
+	// style, transform, use-bounds, or paint preflight can reach the geometry
+	// helper. Parsed SVG foreignObject elements carry the SVG namespace URI.
+	// Foreign-namespaced elements retain the normal SVG 1.1 ignore behavior.
+	if n != nil && n.name == "foreignObject" && n.namespaceURI == "" && !n.foreignNamespace {
+		return ErrUnsupportedElement
+	}
+	parentTransform := m
+	// SVG resource/template elements define reusable content but do not
+	// paint when encountered directly or through <use>. A referenced symbol
+	// is promoted to an SVG viewport by the <use> branch before it reaches here.
+	if n != nil && isSVGElementNode(n) {
+		switch n.name {
+		case "defs", "symbol", "clipPath", "filter", "linearGradient",
+			"radialGradient", "pattern", "mask", "marker":
+			return nil
+		}
+	}
+	// SVG 1.1 §23.1: unknown foreign-namespaced elements are retained by
+	// the XML parser but ignored by the SVG renderer. Return before applying
+	// SVG styles, transforms, references, or traversing descendants. XHTML
+	// under foreignObject is handled by its dedicated bounded layout path.
+	if n.foreignNamespace || n.namespaceURI != "" && n.namespaceURI != svgNamespaceURI {
+		return nil
+	}
+	// SVG 1.1 §5.8.1: conditional-processing tests affect direct rendering,
+	// but do not make an element unavailable to a referencing element such as
+	// <use>. renderWithSVGReferenceStack marks the referenced target ID while
+	// its shadow-tree instance is rendered; bypass only the target's own test.
+	// Descendants still undergo their own conditional-processing tests.
+	referencedUseTarget := n.attrs["id"] != "" && useStack[n.attrs["id"]]
+	if !referencedUseTarget && conditionalProcessingAppliesToDirectRendering(n) &&
+		!conditionalProcessingMatches(n, budget.preferredLanguages) { return nil }
+	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
+	if svgNodeDisplayNone(n, parent) { return nil }
+	raw := ""
+	if !n.suppressClipPath {
+		raw, _ = styleProperty(n, "clip-path")
+	}
+	// CSS custom properties are substituted at computed-value time. An invalid
+	// substitution makes this non-inherited property compute to its initial none.
+	if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0); valid {
+		raw = resolved
+	} else {
+		raw = "none"
+	}
+	raw=strings.TrimSpace(raw)
+	ref:=svgNodeCSSURLReference(n, raw)
+	if ref != "" && clipStack[ref] {
+		// A repeated edge inside clip geometry contributes no silhouette:
+		// painting the child here would leak unclipped pixels through a
+		// self-reference or mutual ClipPath cycle. Outside a clip geometry
+		// traversal, retain the host element's ordinary paint; only the
+		// unavailable clipping effect is ignored.
+		if parent.clipGeometry {
+			return nil
+		}
+		return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+	}
+	// Mask rendering stages the target by recursively invoking renderNode
+	// on a clone with only its mask removed. That clone deliberately retains
+	// clip-path, so the mask transaction can compose both effects. Defer this
+	// element's clip-path branch when a real mask is also present; otherwise
+	// the early clip compositor would return before the mask branch is reached.
+	maskRawForClip := strings.TrimSpace(nodeProperty(n, "mask"))
+	maskRefForClip := svgNodeCSSURLReference(n, maskRawForClip)
+	maskComposesClip := maskRawForClip != "" && !strings.EqualFold(maskRawForClip, "none") &&
+		!strings.EqualFold(maskRawForClip, "initial") && !strings.EqualFold(maskRawForClip, "unset") &&
+		maskRefForClip != "" && ids[maskRefForClip] != nil && ids[maskRefForClip].name == "mask"
+	if ref!="" && !maskComposesClip {
+		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
+		clip:=ids[ref]
+		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
+		// display does not apply to the clipPath resource itself: a referenced
+		// clipPath remains available even when its own computed display is none.
+		// Child geometry still evaluates display normally in clipStyle below.
+		// Validate direct <use> references before geometry bounds are
+		// computed. Invalid references make this clipPath unavailable, but
+		// do not make the referencing graphics element or document invalid.
+		// A display:none child contributes no geometry and is exempt.
+		clipStyleForValidation := styleForWithBudget(clip, parent, budget)
+		for _, child := range clip.children {
+			if !svgClipPathChildIsPermitted(child) {
+				return fmt.Errorf("%w: <%s> is not permitted as a direct clipPath child", ErrUnsupportedElement, child.name)
+			}
+			if child.name == "use" && !svgNodeDisplayNone(child, clipStyleForValidation) &&
+				!svgClipPathUseHasDirectGeometryReference(child, ids) {
+				// SVG 1.1 treats an indirect use target as an invalid clipPath
+				// resource. Ignore the resource and paint the host normally;
+				// rejecting the entire document is unnecessarily destructive.
+				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+			}
+		}
+		// The resource passed the display check above. Its display value
+		// does not propagate to the child geometry; each child is evaluated
+		// in the clipPath's inherited style context below.
+		// Keep the ClipPath reference active during target geometry preflight,
+		// not only during rasterization. ObjectBoundingBox needs to traverse
+		// the target's <use> chain before the clip transform can be composed;
+		// that traversal must still see this ClipPath in the shared reference
+		// budget so it cannot accept a chain that rasterization later expands
+		// beyond the document-wide limit.
+		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
+		defer leaveClipReference()
+		if validationErr := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget)); validationErr != nil {
+			return validationErr
+		}
+		// A repeated resource edge is ignored at the edge itself. The
+		// current clipPath's own child silhouettes remain usable; the raster
+		// phase below applies the same rule while intersecting nested clips.
+		units:=clip.attrs["clipPathUnits"]
+		clipBase:=m
+		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+		parentViewportOriginX, parentViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
+		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		if units=="objectBoundingBox" {
+			// A <use> instance inherits the active viewport of its host. Capture
+			// the complete viewport frame before instance preflight (bounds,
+			// transforms, and resource resolution), then explicitly restore that
+			// frame while rendering the shadow-tree instance. This prevents
+			// reference-side calculations from changing percentage resolution
+			// for userSpaceOnUse paint servers inside the referenced subtree.
+			parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+			}
+			targetStyle := styleForWithBudget(n, parent, budget)
+			targetXHeight, styleErr := svgComputedFontXHeight(targetStyle, budget)
+			if styleErr != nil { return styleErr }
+			targetStyle.xHeight = targetXHeight
+			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
+				budget, parent, floatBounds{}, false)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			clipBase, transformErr = multiplyFiniteMatrices(m, targetTransform)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			var bounds floatBounds
+			// Resolve the referenced instance through the shared geometry
+			// walker. In particular, nested <svg> descendants inside a
+			// <symbol> contribute their own percentage-resolved x/y/width/
+			// height and viewBox mapping to the target's objectBoundingBox.
+			// The walker also applies the instance viewport's overflow
+			// constraints, so overflow-visible descendants cannot expand
+			// the reference box beyond the symbol instance.
+			geometryBounds, boundsErr := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
+				rootComputedFontSizeWithBudget(n, budget), budget,
+				svgBoundsOptions{parentStyle: targetStyle, skipUseHostTransform: true})
+			if boundsErr != nil {
+				return boundsErr
+			}
+			bounds = geometryBounds
+			if !bounds.valid {
+				return nil
+			}
+			if bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
+				// A zero-area geometric reference box cannot define the
+				// objectBoundingBox coordinate system. SVG treats this
+				// clipping effect as unavailable; it must not suppress the
+				// target's own paint (notably a stroked horizontal/vertical
+				// line). Suppress only the host's clip-path and render it
+				// normally; descendant clipping remains active.
+				unclipped := *n
+				unclipped.suppressClipPath = true
+				return renderNodeContent(dst, &unclipped, parent, m,
+					gradients, patterns, ids, useStack, clipStack, budget)
+			}
+			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
+			composedClipBase, matrixErr := multiplyFiniteMatrices(clipBase, bbox)
+			if matrixErr != nil {
+				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, matrixErr)
+			}
+			clipBase = composedClipBase
+		} else if units=="" || units=="userSpaceOnUse" {
+			// SVG 2 treats <use> x/y as a supplemental transform on the
+			// referencing use element itself. The current user coordinate
+			// system for userSpaceOnUse clip geometry therefore includes the
+			// host transform list followed by the use x/y translation.
+			targetStyle := styleForWithBudget(n, parent, budget)
+			targetXHeight, styleErr := svgComputedFontXHeight(targetStyle, budget)
+			if styleErr != nil { return styleErr }
+			targetStyle.xHeight = targetXHeight
+			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
+				rootComputedFontSizeWithBudget(n, budget), budget, parent, floatBounds{}, false)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			clipBase, transformErr = multiplyFiniteMatrices(m, targetTransform)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			// The <use> x/y geometry properties are a supplemental transform
+			// on the referencing element. A userSpaceOnUse clipPath attached to
+			// that element follows the same transformed coordinate system as its
+			// geometry; omitting this translation leaves the clip at the
+			// unshifted origin, clipping translated instances against the wrong
+			// region (and allowing paint outside a translated host clip).
+			usePlacement, placementErr := svgUsePlacementWithViewportOrigin(n,
+				parentViewportWidth, parentViewportHeight, parentViewportOriginX, parentViewportOriginY,
+				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
+			if placementErr != nil { return placementErr }
+			clipBase, transformErr = multiplyFiniteMatrices(clipBase, usePlacement)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
+		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
+		// Render the target without reapplying its own clip-path. Descendant
+		// clip paths remain active, and a recursive reference still fails closed.
+		clone:=*n
+		// The target layer must contain the target's unclipped paint. Removing
+		// only an authored attribute/style declaration is insufficient: the
+		// winning clip-path may come from a stylesheet and would be re-applied
+		// to this clone, intersecting the clip mask with itself (or another
+		// lower-priority clip). Suppress only the clone root; descendants keep
+		// their own computed clipping.
+		clone.suppressClipPath = true
+		clone.attrs=make(map[string]string,len(n.attrs))
+		for key,value:=range n.attrs { if key!="clip-path" { clone.attrs[key]=value } }
+		if style,ok:=clone.attrs["style"];ok {
+			decls:=cssDeclarations(style)
+			delete(decls,"clip-path")
+			kept:=make([]string,0,len(decls))
+			for key,value:=range decls { kept=append(kept,key+":"+value) }
+			clone.attrs["style"]=strings.Join(kept,";")
+		}
+		// The target is rendered before its ClipPath mask is applied. If its
+		// Mask/Filter subtree reads BackgroundImage or BackgroundAlpha, isolate
+		// those intermediate contributions so unclipped pixels cannot escape
+		// into the enclosing backdrop. The caller publishes the final clipped
+		// target layer after this function returns.
+		restoreClipBackground := func() {}
+		targetReadsBackground := subtreeHasBackgroundFilter(&clone, ids)
+		if !targetReadsBackground {
+			// The target's own Mask is a referenced subtree and is not included
+			// by the descendant scan rooted at the target node.
+			if maskRef := svgNodeCSSURLReference(&clone, strings.TrimSpace(nodeProperty(&clone, "mask"))); maskRef != "" {
+				if mask := ids[maskRef]; mask != nil && mask.name == "mask" {
+					targetReadsBackground = subtreeHasBackgroundFilter(mask, ids)
+				}
+			}
+		}
+		if targetReadsBackground && nearestBackgroundNewFrame(budget) != nil {
+			var snapshotErr error
+			restoreClipBackground, snapshotErr = budget.pushBackgroundSnapshot(dst.Bounds())
+			if snapshotErr != nil {
+				return snapshotErr
+			}
+		}
+		renderTargetErr := renderNode(layer,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget)
+		restoreClipBackground()
+		if renderTargetErr != nil {
+			return renderTargetErr
+		}
+		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
+		// Rendering the target layer may traverse referenced nested SVG
+		// viewports. ClipPath geometry, however, is evaluated in the host
+		// element's user-space viewport, not whichever viewport was most
+		// recently active while painting the target. Restore the captured host
+		// viewport explicitly before resolving/rasterizing the clip resource.
+		restoreClipViewport := budget.pushViewport(parentViewportWidth, parentViewportHeight,
+			parentViewportOriginX, parentViewportOriginY)
+		defer restoreClipViewport()
+		clipMatrix := clipBase
+		clipStyle := inheritedSVGStyleForNode(clip)
+		clipViewBox, clipHasViewBox := svgActiveAncestorViewBox(clip)
+		clipTransform, transformErr := nodeTransformWithContext(clip, ids, useStack,
+			parentViewportWidth, parentViewportHeight, clipStyle.fontSize, rootComputedFontSizeWithBudget(clip, budget),
+			budget, clipStyle, clipViewBox, clipHasViewBox)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		clipMatrix, transformErr = multiplyFiniteMatrices(clipMatrix, clipTransform)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		// clipPath presentation properties (notably clip-rule) inherit into
+		// its geometry children, just like properties on an ordinary group.
+		// Carry clipping context through descendants so each geometry node's
+		// own clip-rule declaration is honored without affecting normal paints.
+		clipStyle.clipGeometry=true
+		for _,child:=range clip.children {
+			if !isSVGElementNode(child) {
+				// Foreign-namespace children do not become SVG clip geometry.
+				// Namespace-empty nodes are retained for internal/programmatic
+				// SVG trees, consistent with the renderer's SVG-node predicate.
+				continue
+			}
+			switch child.name {
+			case "desc", "title", "metadata",
+				"animate", "animateColor", "animateMotion", "animateTransform", "set", "script":
+				// Descriptive children do not define clip geometry. This
+				// renderer is static, so animation elements do not contribute
+				// independently painted silhouettes.
+				continue
+			}
+			if !svgClipPathChildIsGeometry(child) {
+				return fmt.Errorf("%w: <%s> is not permitted as SVG 1.1 clipPath geometry", ErrUnsupportedElement, child.name)
+			}
+			if child.name == "use" && !svgClipPathUseHasDirectGeometryReference(child, ids) {
+				// The resource was preflighted above. If a late style/identity
+				// change makes this child invalid, ignore the clip resource rather
+				// than failing the whole SVG document.
+				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+			}
+			geometry := clipGeometryNode(child)
+			if err := renderNode(mask, geometry, clipStyle, clipMatrix, gradients, patterns, ids, useStack, clipStack, budget); err != nil { return err }
+		}
+		// SVG 1.1 §14.3.5: clip-path on the clipPath resource itself
+		// intersects the aggregate child silhouette. Re-render the resource
+		// children through a synthetic group so the ordinary clip-path pipeline
+		// computes the referenced clip in the resource's active coordinate
+		// system (including objectBoundingBox against the aggregate bounds).
+		finalMask := mask
+		resourceClip, resourceClipFound := styleProperty(clip, "clip-path")
+		if !resourceClipFound {
+			resourceClip = clip.attrs["clip-path"]
+		}
+		resourceClip = strings.TrimSpace(resourceClip)
+		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
+			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
+			resourceClipRef := svgNodeCSSURLReference(clip, resourceClip)
+			if resourceClipRef == "" || !clipStack[resourceClipRef] {
+				// Intersect only a non-cyclic resource edge. A repeated edge
+				// contributes no additional clipping, while this resource's own
+				// child silhouettes remain part of the accumulated clip region.
+				intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
+				if intersectionErr != nil {
+					return intersectionErr
+				}
+				defer releaseIntersectionMask()
+				resourceGroup := &svgNode{
+					name: "g", namespaceURI: svgNamespaceURI,
+					attrs: map[string]string{"clip-path": resourceClip},
+					children: clip.children,
+				}
+				if err := renderNode(intersectionMask, resourceGroup, clipStyle, clipMatrix,
+					gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+					return err
+				}
+				finalMask = intersectionMask
+			}
+		}
+		compositeMasked(dst, layer, finalMask)
+		return nil
+	}
+	if maskRaw:=nodeProperty(n,"mask"); maskRaw!="" && !strings.EqualFold(maskRaw,"none") && !strings.EqualFold(maskRaw,"initial") && !strings.EqualFold(maskRaw,"unset") {
+		ref:=svgNodeCSSURLReference(n, maskRaw)
+		var maskNode *svgNode
+		if ref=="" {
+			// A syntactically valid URL that resolves outside this SVG document
+			// is an unavailable external Mask resource, not a malformed local
+			// fragment. External resource loading is not implemented; ignore
+			// that Mask and render the referencing element normally.
+			_, rest, validURL := parseCSSURLFunction(maskRaw)
+			if !validURL || strings.TrimSpace(rest) != "" {
+				return fmt.Errorf("%w: mask reference", ErrUnsupportedElement)
+			}
+		} else {
+			maskNode = ids[ref]
+		}
+		// Resolve mask URLs through the final document ID map. An existing
+		// target of the wrong element type is not a Mask resource and must be
+		// reported as an unsupported element rather than silently ignored.
+		// The final ID map remains authoritative for duplicate identifiers.
+		if maskNode != nil && maskNode.name != "mask" {
+			return fmt.Errorf("%w: mask reference %q targets <%s>", ErrUnsupportedElement, ref, maskNode.name)
+		}
+		if maskNode != nil && maskNode.name == "mask" {
+		if budget.maskStack==nil { budget.maskStack=make(map[string]bool) }; if budget.maskStack[ref] { return nil }; if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
+		// Keep the mask reference active from the start of resource processing,
+		// including bounds and transform resolution, through nested rendering.
+		// This makes cycle detection and the shared depth budget cover one scope.
+		leaveMaskReference := enterSVGReferenceStackWithBudget(budget.maskStack, ref, budget)
+		defer leaveMaskReference()
+		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		targetStyle := styleForWithBudget(n, parent, budget)
+		maskUnits:=maskNode.attrs["maskUnits"]
+		// A userSpaceOnUse Mask does not depend on the target's object
+		// bounding box. A marker-only host can have zero-area geometry of its
+		// own (for example, a line with stroke="none") while its Marker
+		// instances still paint visible output. Do not reject that output
+		// before rendering the complete host paint.
+		bbox := matrix{a: 1, d: 1}
+		if maskUnits == "" || maskUnits == "objectBoundingBox" {
+			bounds, boundsErr := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget,
+				svgBoundsOptions{parentStyle: targetStyle, ignoreNestedViewportClip: true})
+			if boundsErr != nil { return boundsErr }
+			if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY { return nil }
+			bbox = matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY}
+		}
+		targetTransform, err := nodeTransformWithContext(n, ids, useStack,
+			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
+			budget, parent, floatBounds{}, false)
+		if err != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+		// User-space Mask coordinates on a nested <svg> are expressed in
+		// that viewport's active user coordinate system. targetTransform only
+		// resolves the element's transform property; it does not include the
+		// nested viewport x/y and viewBox mapping established by
+		// renderNodeContent. Compose that mapping once for userSpaceOnUse.
+		targetUserMatrix, matrixErr := multiplyFiniteMatrices(m, targetTransform)
+		if matrixErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, matrixErr) }
+		if n.name == "svg" {
+			physicalWidth, physicalHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight,
+				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
+			targetUserMatrix, _, matrixErr = nestedSVGViewportMatrixWithParentOrigin(n, targetUserMatrix,
+				physicalWidth, physicalHeight, parentViewportWidth, parentViewportHeight,
+				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
+				svgViewportOriginX(budget), svgViewportOriginY(budget), targetStyle.xHeight)
+			if matrixErr != nil { return matrixErr }
+		}
+		regionMatrix:=m; x,y,w,h:=-0.1,-0.1,1.2,1.2
+		if maskUnits=="" || maskUnits=="objectBoundingBox" {
+			regionMatrix,err=multiplyFiniteMatrices(m,targetTransform);if err==nil{regionMatrix,err=multiplyFiniteMatrices(regionMatrix,bbox)};if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+		} else if maskUnits!="userSpaceOnUse" { return fmt.Errorf("unsupported maskUnits %q",maskUnits) } else {
+			regionMatrix=targetUserMatrix
+			usePlacement, placementErr := svgUseSupplementalTransform(n, parentViewportWidth, parentViewportHeight,
+				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
+			if placementErr != nil { return placementErr }
+			regionMatrix,err=multiplyFiniteMatrices(regionMatrix,usePlacement);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+			// The default region is expressed in the active user-space
+			// viewport, not in the painted target's object bounds. Percentage
+			// coordinates resolve to viewport extents in user units; the
+			// viewBox transform itself handles min-x/min-y separately.
+			x,y,w,h=-0.1*budget.viewportWidth,-0.1*budget.viewportHeight,1.2*budget.viewportWidth,1.2*budget.viewportHeight
+		}
+		coord:=func(key string, fallback float64) float64 {
+			raw:=strings.TrimSpace(maskNode.attrs[key]); if raw=="" {return fallback}
+			if strings.HasSuffix(raw,"%") {
+				fraction:=number(strings.TrimSpace(strings.TrimSuffix(raw,"%")),math.NaN())/100
+				if !finiteMatrixValue(fraction) {return fallback}
+				if maskUnits=="userSpaceOnUse" {
+					if key=="x" || key=="width" {return fraction*budget.viewportWidth}
+					return fraction*budget.viewportHeight
+				}
+				return fraction
+			}
+			if maskUnits=="userSpaceOnUse" {
+				return nestedSVGLengthWithFont(raw, fallback, 0, targetStyle.fontSize,
+					rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
+			}
+			return number(raw,fallback)
+		}
+		x,y,w,h=coord("x",x),coord("y",y),coord("width",w),coord("height",h); if w<=0 || h<=0{return nil}
+		regionMatrix,err=multiplyFiniteMatrices(regionMatrix,matrix{a:w,d:h,e:x,f:y});if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+		// Keep the transformed mask region as a quadrilateral. Its axis-aligned
+		// bounds below are only a raster iteration bound; they must not widen
+		// the actual clipping region when the target is rotated or skewed.
+		regionInverse,invertible:=newAffineInverse(regionMatrix)
+		if !invertible{return nil}
+		pts:=[][2]float64{}; for _,p:=range [][2]float64{{0,0},{1,0},{0,1},{1,1}} {px,py:=regionMatrix.point(p[0],p[1]);pts=append(pts,[2]float64{px,py})}
+		minX,minY,maxX,maxY:=pts[0][0],pts[0][1],pts[0][0],pts[0][1]; for _,p:=range pts[1:] {minX=math.Min(minX,p[0]);minY=math.Min(minY,p[1]);maxX=math.Max(maxX,p[0]);maxY=math.Max(maxY,p[1])}
+		if math.IsNaN(minX)||math.IsNaN(minY)||math.IsNaN(maxX)||math.IsNaN(maxY)||math.IsInf(minX,0)||math.IsInf(minY,0)||math.IsInf(maxX,0)||math.IsInf(maxY,0){return nil}
+		rasterBounds:=dst.Bounds(); minX=math.Max(minX,float64(rasterBounds.Min.X));minY=math.Max(minY,float64(rasterBounds.Min.Y));maxX=math.Min(maxX,float64(rasterBounds.Max.X));maxY=math.Min(maxY,float64(rasterBounds.Max.Y));if maxX<=minX||maxY<=minY{return nil}
+		region:=image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY))); if region.Empty(){return nil}
+		// Keep ordinary Mask intermediates bounded to the active region. A
+		// Filter must see its complete SourceGraphic before the final Mask-region
+		// clip: source pixels just outside the Mask can be shifted or blurred
+		// into it. In that case retain the destination bounds for correctness.
+		surfaceBounds := region
+		if svgSubtreeHasFilter(n) || svgSubtreeHasFilter(maskNode) ||
+			svgTreeHasClippedNestedViewport(n) || svgTreeHasClippedNestedViewport(maskNode) {
+			// A nested viewport performs transformed, supersampled clipping in
+			// device space. Preserve the full coordinate frame until that clip
+			// is complete; the Mask region remains the final compositing limit.
+			surfaceBounds = dst.Bounds()
+		}
+		layer,releaseLayer,e:=budget.allocate(surfaceBounds); if e!=nil{return e}; defer releaseLayer(); maskLayer,releaseMask,e:=budget.allocate(surfaceBounds); if e!=nil{return e}; defer releaseMask()
+		clone:=*n; clone.attrs=make(map[string]string,len(n.attrs)); for key,value:=range n.attrs {if key!="mask"{clone.attrs[key]=value}}
+		if style,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(style);delete(decls,"mask");kept:=make([]string,0,len(decls));for key,value:=range decls {kept=append(kept,key+":"+value)};clone.attrs["style"]=strings.Join(kept,";")}
+		if e := renderNode(layer, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); e != nil { return e }
+		contentMatrix,composeErr:=multiplyFiniteMatrices(m,targetTransform);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
+		contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,bbox);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}} else if contentUnits=="" || contentUnits=="userSpaceOnUse" {
+			contentMatrix=targetUserMatrix
+			usePlacement, placementErr := svgUseSupplementalTransform(n, parentViewportWidth, parentViewportHeight,
+				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
+			if placementErr != nil { return placementErr }
+			contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,usePlacement);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
+		} else {return fmt.Errorf("unsupported maskContentUnits %q",contentUnits)}
+		maskStyle:=inheritedSVGStyleForNode(maskNode)
+		maskTransform, transformErr := nodeTransformWithContext(maskNode, ids, useStack,
+			parentViewportWidth, parentViewportHeight, maskStyle.fontSize, rootComputedFontSizeWithBudget(maskNode, budget),
+			budget, maskStyle, floatBounds{}, false)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		contentMatrix, transformErr = multiplyFiniteMatrices(contentMatrix, maskTransform)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		// A Mask is a consumer of the current backdrop, not a new visible
+		// contribution to its caller. If Mask content contains filters that read
+		// BackgroundImage/BackgroundAlpha, render those children against a private
+		// snapshot so their nested accumulation cannot modify the caller's
+		// Background pair. The snapshot is intentionally discarded on restore:
+		// only the resulting mask alpha is consumed by the masked element.
+		if subtreeHasBackgroundFilter(maskNode, ids) &&
+			nearestBackgroundNewFrame(budget) != nil {
+			restoreMaskBackground, snapshotErr := budget.pushBackgroundSnapshot(surfaceBounds)
+			if snapshotErr != nil {
+				return snapshotErr
+			}
+			defer restoreMaskBackground()
+		}
+		for _,child:=range maskNode.children {if e:=renderNode(maskLayer,child,maskStyle,contentMatrix,gradients,patterns,ids,useStack,clipStack,budget);e!=nil{return e}}
+		maskType:=maskStyle.maskType; if maskType!="alpha" && maskType!="luminance"{return fmt.Errorf("unsupported mask-type %q",maskType)}
+		// Only pixels intersecting the transformed mask region can contribute to
+		// the final composite. Restrict coverage work to this clipped rectangle;
+		// mask content outside it is intentionally ignored rather than cleared.
+		for yy:=region.Min.Y;yy<region.Max.Y;yy++ {for xx:=region.Min.X;xx<region.Max.X;xx++ {i:=maskLayer.PixOffset(xx,yy);if maskLayer.Pix[i+3]==0 {continue};coverage:=0.0;const samples=4;for sy:=0;sy<samples;sy++{for sx:=0;sx<samples;sx++{u,v,ok:=regionInverse.point(regionMatrix,float64(xx)+(float64(sx)+0.5)/samples,float64(yy)+(float64(sy)+0.5)/samples);// Use a stable half-open edge convention. Matrix inversion can put a
+					// sample that lies mathematically on an edge a few ulps to either
+					// side; normalize only that numerical noise so equivalent nested
+					// viewBox and flattened transforms classify the same sample.
+					const edgeEpsilon = 1e-10
+					if ok && u >= -edgeEpsilon && u < 1-edgeEpsilon &&
+						v >= -edgeEpsilon && v < 1-edgeEpsilon { coverage++ }}};coverage/=samples*samples;if coverage==0{maskLayer.Pix[i+3]=0;continue};a:=float64(maskLayer.Pix[i+3])/255*coverage;if maskType=="luminance" && a>0 {r:=float64(maskLayer.Pix[i])*255/float64(maskLayer.Pix[i+3])/255;g:=float64(maskLayer.Pix[i+1])*255/float64(maskLayer.Pix[i+3])/255;b:=float64(maskLayer.Pix[i+2])*255/float64(maskLayer.Pix[i+3])/255;linear:=func(v float64) float64 {if v<=0.04045{return v/12.92};return math.Pow((v+0.055)/1.055,2.4)}; a*=0.2126*linear(r)+0.7152*linear(g)+0.0722*linear(b)};maskLayer.Pix[i+3]=uint8(math.Max(0,math.Min(255,a*255+0.5)))}}
+		for yy:=region.Min.Y;yy<region.Max.Y;yy++ {for xx:=region.Min.X;xx<region.Max.X;xx++ {i:=layer.PixOffset(xx,yy);mi:=maskLayer.PixOffset(xx,yy);a:=uint32(maskLayer.Pix[mi+3]);layer.Pix[i]=uint8(uint32(layer.Pix[i])*a/255);layer.Pix[i+1]=uint8(uint32(layer.Pix[i+1])*a/255);layer.Pix[i+2]=uint8(uint32(layer.Pix[i+2])*a/255);layer.Pix[i+3]=uint8(uint32(layer.Pix[i+3])*a/255);srcA:=layer.Pix[i+3];if srcA==0{continue};src:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(srcA))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(srcA))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(srcA))),A:srcA};blend(dst,xx,yy,src)}}
+		return nil
+		}
+	}
+	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {
+		ref:=svgNodeCSSURLReference(n, filterRaw)
+		if ref=="" { return fmt.Errorf("%w: filter reference",ErrUnsupportedElement) }
+		// A URL fragment resolves through the final document ID map. A
+		// missing target leaves the filter unavailable, but an existing target
+		// of the wrong element type is an invalid Filter IRI and must not be
+		// silently treated as though the filter property were absent.
+		if target := ids[ref]; target != nil {
+			if target.name != "filter" {
+				return fmt.Errorf("%w: filter reference %q targets <%s>", ErrUnsupportedElement, ref, target.name)
+			}
+			return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref,parentTransform)
+		}
+	}
+	if n.name=="g" || n.name=="svg" || n.name=="use" || n.name=="a" || n.name=="switch" {
+		groupStyle:=styleForWithBudget(n,parent,budget)
+		selectedXHeight,xHeightErr:=svgComputedFontXHeight(groupStyle,budget)
+		if xHeightErr!=nil{return xHeightErr}
+		groupStyle.xHeight=selectedXHeight
+		opacity:=groupStyle.opacity
+		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
+		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		// Width/height describe the nested viewport in the containing
+		// coordinate system. viewBox describes its user coordinate system and
+		// must not replace the viewport dimensions when width/height are omitted.
+		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), groupStyle.xHeight)
+		// Every nested <svg> establishes a viewport, including the default
+		// 100%-by-100% viewport when width/height and viewBox are omitted.
+		// The viewport clips descendants only when the computed overflow
+		// requires clipping. Legacy clip:auto contributes no clip region and
+		// must not override overflow:visible.
+		clipViewport := n.name == "svg" && !n.deferNestedSVGViewportClip &&
+			viewportWidth > 0 && viewportHeight > 0 &&
+			nestedSVGViewportClipsOverflow(n)
+		// Always apply the nested viewport compositor when overflow requires
+		// clipping. A geometry-bounds proof that children fit inside the
+		// viewport is not sufficient to elide this stage: rasterized edge
+		// coverage can differ from the compositor's coverage, and ancestor
+		// ClipPath/Mask/Filter effects observe that difference. Keeping one
+		// clipping path makes contained and overflowing equivalents identical.
+		clipRect, hasClipRect := svg11ClipBounds(groupStyle.clip, n, viewportWidth, viewportHeight, groupStyle.fontSize, groupStyle.xHeight)
+		// CSS clip:auto means that the legacy clip property contributes no
+		// clipping region. The nested SVG viewport is clipped independently
+		// by its computed overflow value; do not let clip:auto override
+		// overflow:visible.
+		clipSurface := n.name == "svg" && viewportWidth > 0 && viewportHeight > 0 && (clipViewport || hasClipRect)
+		if opacity<1 || clipSurface {
+			layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
+			childParent:=parent;childParent.opacity=opacity
+
+			if err:=renderNodeContent(layer,n,childParent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+			if clipSurface {
+				// Keep the physical viewport clip in the containing coordinate
+				// system, but resolve legacy clip:rect() in this SVG's user space.
+				var transformViewBox floatBounds
+				hasTransformViewBox := false
+				if n.name == "svg" {
+					viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasTransformViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
+					if viewBoxErr != nil { return viewBoxErr }
+					if hasTransformViewBox {
+						transformViewBox = floatBounds{minX: viewBoxX, minY: viewBoxY,
+							maxX: viewBoxX + viewBoxWidth, maxY: viewBoxY + viewBoxHeight, valid: true}
+					}
+				}
+				localTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+					parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
+					budget, childParent, transformViewBox, hasTransformViewBox)
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				// The viewport clip lives in the same local user coordinate
+				// system as its descendants. In particular, transform-box:view-box
+				// resolves CSS transform-origin against the viewBox, so clipping
+				// the physical x/y/width/height rectangle with only the CSS
+				// transform omits the viewBox mapping and produces a different
+				// affine path from renderNodeContent.
+				localViewportTransform, _, mapErr := nestedSVGViewportMatrixWithParentOrigin(n, identity(),
+					viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight,
+					groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
+					svgViewportOriginX(budget), svgViewportOriginY(budget), groupStyle.xHeight)
+				if mapErr != nil { return mapErr }
+				viewportClipTransform, transformErr := multiplyFiniteMatrices(m, localViewportTransform)
+				if transformErr == nil {
+					viewportClipTransform, transformErr = multiplyFiniteMatrices(viewportClipTransform, localTransform)
+				}
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				// Express the physical viewport rectangle in the local user
+				// coordinate system by inverting the viewport/viewBox mapping.
+				// This matters for preserveAspectRatio meet (letterboxing) and
+				// slice (cropping): the clip is not always the viewBox bounds.
+				viewportX, viewportY := nestedSVGViewportOriginWithParentOrigin(n,
+					parentViewportWidth, parentViewportHeight, groupStyle.fontSize,
+					rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget),
+					svgViewportOriginY(budget), groupStyle.xHeight)
+			localInverse, invertible := newAffineInverse(localViewportTransform)
+			if !invertible { return nil }
+			clipMinX, clipMinY := math.Inf(1), math.Inf(1)
+			clipMaxX, clipMaxY := math.Inf(-1), math.Inf(-1)
+			for _, corner := range [][2]float64{
+				{viewportX, viewportY}, {viewportX + viewportWidth, viewportY},
+				{viewportX + viewportWidth, viewportY + viewportHeight}, {viewportX, viewportY + viewportHeight},
+			} {
+				ux, uy, valid := localInverse.point(localViewportTransform, corner[0], corner[1])
+				if !valid { return nil }
+				clipMinX, clipMinY = math.Min(clipMinX, ux), math.Min(clipMinY, uy)
+				clipMaxX, clipMaxY = math.Max(clipMaxX, ux), math.Max(clipMaxY, uy)
+			}
+			clipX, clipY := clipMinX, clipMinY
+			clipWidth, clipHeight := clipMaxX-clipMinX, clipMaxY-clipMinY
+				if hasClipRect {
+					if err := compositeNestedSVGClip(dst, layer, viewportClipTransform,
+						clipX, clipY, clipWidth, clipHeight, clipViewport,
+						viewportClipTransform, clipRect, opacity); err != nil { return err }
+				} else if err := compositeNestedSVGViewport(dst, layer, viewportClipTransform,
+					clipX, clipY, clipWidth, clipHeight, opacity); err != nil { return err }
+			} else { compositeOpacity(dst,layer,opacity) }
+			return nil
+		}
+	}
+	return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget)
+}
+
+// compositeNestedSVGViewport clips a nested SVG surface to a rectangular
+// region in the coordinate system mapped by transform before compositing it
+// onto the destination. For nested SVG elements this is the child user space
+// after the viewport/viewBox mapping.
+func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, width, height, opacity float64) error {
+	if width <= 0 || height <= 0 || opacity <= 0 { return nil }
+	inverse, ok := newAffineInverse(transform)
+	if !ok { return nil }
+	// Surfaces normally share bounds, but keep compositing safe for callers
+	// that provide offset or partially overlapping image rectangles. Restrict
+	// the scan to the transformed viewport AABB; the per-sample inverse test
+	// below remains authoritative for rotated and fractional boundaries.
+	bounds := dst.Bounds().Intersect(layer.Bounds())
+	viewportBounds, valid := nestedSVGViewportDeviceBounds(transform, x, y, width, height, bounds)
+	if !valid { return nil }
+	bounds = bounds.Intersect(viewportBounds)
+	if bounds.Empty() { return nil }
+	insideViewport := func(deviceX, deviceY float64) bool {
+		ux, uy, valid := inverse.point(transform, deviceX, deviceY)
+		return valid && ux >= x && ux < x+width && uy >= y && uy < y+height
+	}
+	// Supersample the physical viewport boundary so fractional x/y/width/
+	// height and transformed edges contribute partial pixel coverage instead
+	// of a binary pixel-center decision.
+	const samplesPerAxis = 4
+	const sampleCount = samplesPerAxis * samplesPerAxis
+	for py:=bounds.Min.Y; py<bounds.Max.Y; py++ {
+		for px:=bounds.Min.X; px<bounds.Max.X; px++ {
+			i := layer.PixOffset(px, py)
+			a := layer.Pix[i+3]
+			// Most pixels in a full-frame intermediate are transparent. Avoid
+			// sixteen inverse-transform samples for pixels that cannot contribute.
+			if a == 0 {
+				continue
+			}
+			// Most painted pixels are wholly inside a nested viewport. Since
+			// an affine transform maps the viewport to a convex parallelogram,
+			// all four device-pixel corners inside the viewport prove complete
+			// pixel coverage. Avoid the sixteen-point boundary supersample for
+			// those interior pixels; retain the full grid for edge intersections.
+			covered := 0
+			if insideViewport(float64(px), float64(py)) &&
+				insideViewport(float64(px+1), float64(py)) &&
+				insideViewport(float64(px), float64(py+1)) &&
+				insideViewport(float64(px+1), float64(py+1)) {
+				covered = sampleCount
+			} else {
+				for sy := 0; sy < samplesPerAxis; sy++ {
+					for sx := 0; sx < samplesPerAxis; sx++ {
+						deviceX := float64(px) + (float64(sx)+0.5)/samplesPerAxis
+						deviceY := float64(py) + (float64(sy)+0.5)/samplesPerAxis
+						if insideViewport(deviceX, deviceY) {
+							covered++
+						}
+					}
+				}
+			}
+			if covered == 0 { continue }
+			coverage := float64(covered) / float64(sampleCount)
+			c:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(a))),A:uint8(float64(a)*opacity*coverage+0.5)}
+			blend(dst,px,py,c)
+		}
+	}
+	return nil
+}
+
+func svgSubtreeHasFilter(n *svgNode) bool {
+	if n == nil {
+		return false
+	}
+	if raw := strings.TrimSpace(nodeProperty(n, "filter")); raw != "" &&
+		!strings.EqualFold(raw, "none") && !strings.EqualFold(raw, "initial") &&
+		!strings.EqualFold(raw, "unset") {
+		return true
+	}
+	for _, child := range n.children {
+		if svgSubtreeHasFilter(child) {
+			return true
+		}
+	}
+	return false
+}
+
+// svgSubtreeHasClippedNestedViewport reports whether rendering the subtree
+// can invoke a nested SVG viewport compositor. Mask source surfaces must keep
+// the complete device coordinate frame for that compositor; cropping the
+// intermediate to the Mask region before the nested viewport transaction can
+// change edge coverage when child paint extends beyond a non-zero viewBox.
+func svgTreeHasClippedNestedViewport(n *svgNode) bool {
+	if n == nil {
+		return false
+	}
+	if n.name == "svg" && n.parent != nil && nestedSVGViewportClipsOverflow(n) {
+		return true
+	}
+	for _, child := range n.children {
+		if svgTreeHasClippedNestedViewport(child) {
+			return true
+		}
+	}
+	return false
+}
+
+func compositeMasked(dst,layer,mask *image.RGBA) {
+	bounds := dst.Bounds().Intersect(layer.Bounds()).Intersect(mask.Bounds())
+	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ { for x:=bounds.Min.X;x<bounds.Max.X;x++ {
+		mi,li:=mask.PixOffset(x,y),layer.PixOffset(x,y)
+		ma,la:=uint32(mask.Pix[mi+3]),uint32(layer.Pix[li+3]);if ma==0||la==0{continue}
+		a:=uint8(la*ma/255)
+		src:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[li])*255/la)),G:uint8(min(255,uint32(layer.Pix[li+1])*255/la)),B:uint8(min(255,uint32(layer.Pix[li+2])*255/la)),A:a}
+		blend(dst,x,y,src)
+	} }
+}
+
+// compositeSurfaceOver applies a completed premultiplied foreground surface
+// to the destination using source-over compositing. The optional opacity is
+// applied to the foreground alpha, not baked into its intermediate pixels.
+func compositeSurfaceOver(dst, layer *image.RGBA, opacity float64) {
+	if opacity <= 0 {
+		return
+	}
+	bounds := dst.Bounds().Intersect(layer.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			i := layer.PixOffset(x, y)
+			a := layer.Pix[i+3]
+			if a == 0 {
+				continue
+			}
+			c := color.NRGBA{
+				R: uint8(min(255, uint32(layer.Pix[i])*255/uint32(a))),
+				G: uint8(min(255, uint32(layer.Pix[i+1])*255/uint32(a))),
+				B: uint8(min(255, uint32(layer.Pix[i+2])*255/uint32(a))),
+				A: uint8(float64(a)*opacity + 0.5),
+			}
+			blend(dst, x, y, c)
+		}
+	}
+}
+
+func compositeOpacity(dst, layer *image.RGBA, opacity float64) {
+	compositeSurfaceOver(dst, layer, opacity)
+}
+
+// nestedSVGViewportMatrix applies a nested SVG element's x/y origin and viewBox mapping.
+
+type svgCSSMathDimension uint8
+
+const (
+	svgCSSMathNumber svgCSSMathDimension = iota
+	svgCSSMathLengthDimension
+	svgCSSMathPercentage
+	svgCSSMathLengthPercentage
+)
+
+type svgCSSMathValue struct {
+	// value stores a unitless number or the absolute-length component.
+	// percentage stores the unresolved percentage component so mixed
+	// <length-percentage> calculations retain their type until a basis exists.
+	value float64
+	percentage float64
+	dimension svgCSSMathDimension
+}
+
+func svgCSSMathAddDimension(a, b svgCSSMathDimension) (svgCSSMathDimension, bool) {
+	if a == svgCSSMathNumber || b == svgCSSMathNumber {
+		return svgCSSMathNumber, a == svgCSSMathNumber && b == svgCSSMathNumber
+	}
+	if a == b { return a, true }
+	return svgCSSMathLengthPercentage, true
+}
+
+func svgCSSMathCompatible(a, b svgCSSMathDimension) bool {
+	if a == svgCSSMathNumber || b == svgCSSMathNumber { return a == b }
+	return true
+}
+
+func (v svgCSSMathValue) resolved(reference float64) float64 {
+	return v.value + v.percentage*reference/100
+}
+
+func isSVGMathWhitespace(ch byte) bool {
+	return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f'
+}
+
+// CSS comments are removed before tokenization. Math expressions contain
+// no strings, so removing comments before token parsing is unambiguous.
+func stripSVGMathComments(raw string) (string, bool) {
+	var out strings.Builder
+	for i := 0; i < len(raw); {
+		if i+1 < len(raw) && raw[i] == '/' && raw[i+1] == '*' {
+			end := strings.Index(raw[i+2:], "*/")
+			if end < 0 { return "", false }
+			// CSS comments are removed before tokenization; they do not
+			// themselves create whitespace between adjacent tokens.
+			i += end + 4
+			continue
+		}
+		out.WriteByte(raw[i])
+		i++
+	}
+	return out.String(), true
+}
+
+type svgCSSMathParser struct {
+	raw string
+	pos int
+	reference, fontSize, rootFontSize, xHeight float64
+}
+
+func (p *svgCSSMathParser) spaces() {
+	for p.pos < len(p.raw) && (p.raw[p.pos] == ' ' || p.raw[p.pos] == '\t' || p.raw[p.pos] == '\n' || p.raw[p.pos] == '\r' || p.raw[p.pos] == '\f') { p.pos++ }
+}
+
+func (p *svgCSSMathParser) consume(ch byte) bool {
+	p.spaces()
+	if p.pos < len(p.raw) && p.raw[p.pos] == ch { p.pos++; return true }
+	return false
+}
+
+func (p *svgCSSMathParser) expression() (svgCSSMathValue, bool) {
+	left, ok := p.term()
+	if !ok { return svgCSSMathValue{}, false }
+	for {
+		p.spaces()
+		if p.pos >= len(p.raw) || (p.raw[p.pos] != '+' && p.raw[p.pos] != '-') { return left, true }
+		// CSS calc-style sums require whitespace on both sides of binary
+		// plus/minus. Without it the token stream is not a valid sum.
+		if p.pos == 0 || !isSVGMathWhitespace(p.raw[p.pos-1]) || p.pos+1 >= len(p.raw) || !isSVGMathWhitespace(p.raw[p.pos+1]) {
+			return svgCSSMathValue{}, false
+		}
+		op := p.raw[p.pos]; p.pos++
+		p.spaces()
+		right, valid := p.term()
+		if !valid { return svgCSSMathValue{}, false }
+		dimension, compatible := svgCSSMathAddDimension(left.dimension, right.dimension)
+		if !compatible {
+			// A unitless zero remains a <number> in calc(); it is not
+			// implicitly promoted to a length or percentage.
+			return svgCSSMathValue{}, false
+		}
+		left.dimension = dimension
+		if op == '+' {
+			left.value += right.value
+			left.percentage += right.percentage
+		} else {
+			left.value -= right.value
+			left.percentage -= right.percentage
+		}
+		if !finiteMatrixValue(left.value) || !finiteMatrixValue(left.percentage) { return svgCSSMathValue{}, false }
+	}
+}
+
+func (p *svgCSSMathParser) term() (svgCSSMathValue, bool) {
+	left, ok := p.unary()
+	if !ok { return svgCSSMathValue{}, false }
+	for {
+		p.spaces()
+		if p.pos >= len(p.raw) || (p.raw[p.pos] != '*' && p.raw[p.pos] != '/') { return left, true }
+		op := p.raw[p.pos]; p.pos++
+		right, valid := p.unary()
+		if !valid { return svgCSSMathValue{}, false }
+		if op == '*' {
+			if left.dimension != svgCSSMathNumber && right.dimension != svgCSSMathNumber { return svgCSSMathValue{}, false }
+			if left.dimension != svgCSSMathNumber {
+				left.value *= right.value
+				left.percentage *= right.value
+			} else if right.dimension != svgCSSMathNumber {
+				number := left.value
+				left = svgCSSMathValue{value: right.value * number, percentage: right.percentage * number, dimension: right.dimension}
+			} else {
+				left.value *= right.value
+			}
+		} else {
+			if right.dimension != svgCSSMathNumber || right.value == 0 { return svgCSSMathValue{}, false }
+			left.value /= right.value
+			left.percentage /= right.value
+		}
+		if !finiteMatrixValue(left.value) { return svgCSSMathValue{}, false }
+	}
+}
+
+func (p *svgCSSMathParser) unary() (svgCSSMathValue, bool) {
+	p.spaces()
+	if p.pos < len(p.raw) && (p.raw[p.pos] == '+' || p.raw[p.pos] == '-') {
+		// A unary sign is part of the numeric token; whitespace after it
+		// would tokenize a delimiter and a separate value.
+		if p.pos+1 >= len(p.raw) || isSVGMathWhitespace(p.raw[p.pos+1]) { return svgCSSMathValue{}, false }
+		sign := p.raw[p.pos]; p.pos++
+		v, ok := p.unary()
+		if ok && sign == '-' { v.value = -v.value; v.percentage = -v.percentage }
+		return v, ok
+	}
+	return p.primary()
+}
+
+func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
+	p.spaces()
+	if p.consume('(') {
+		v, ok := p.expression()
+		if !ok || !p.consume(')') { return svgCSSMathValue{}, false }
+		return v, true
+	}
+	start := p.pos
+	for p.pos < len(p.raw) && ((p.raw[p.pos] >= 'a' && p.raw[p.pos] <= 'z') || p.raw[p.pos] == '-') { p.pos++ }
+	if p.pos > start {
+		name := p.raw[start:p.pos]
+		// CSS function tokens require the opening parenthesis to be
+		// adjacent to the function name (comments count as whitespace).
+		if p.pos >= len(p.raw) || p.raw[p.pos] != '(' { return svgCSSMathValue{}, false }
+		p.pos++
+		if name == "calc" {
+			v, ok := p.expression()
+			if !ok || !p.consume(')') { return svgCSSMathValue{}, false }
+			return v, true
+		}
+		if name != "min" && name != "max" && name != "clamp" { return svgCSSMathValue{}, false }
+		if name == "clamp" {
+			readBound := func() (svgCSSMathValue, bool, bool) {
+				p.spaces()
+				if strings.HasPrefix(p.raw[p.pos:], "none") {
+					end := p.pos + len("none")
+					if end == len(p.raw) || isSVGMathWhitespace(p.raw[end]) || p.raw[end] == ',' || p.raw[end] == ')' {
+						p.pos = end
+						return svgCSSMathValue{}, false, true
+					}
+				}
+				v, ok := p.expression()
+				return v, true, ok
+			}
+			lower, hasLower, ok := readBound()
+			if !ok || !p.consume(',') { return svgCSSMathValue{}, false }
+			middle, ok := p.expression()
+			if !ok || !p.consume(',') { return svgCSSMathValue{}, false }
+			upper, hasUpper, ok := readBound()
+			if !ok || !p.consume(')') { return svgCSSMathValue{}, false }
+			if hasLower && !svgCSSMathCompatible(lower.dimension, middle.dimension) ||
+				hasUpper && !svgCSSMathCompatible(upper.dimension, middle.dimension) {
+				return svgCSSMathValue{}, false
+			}
+			// clamp(MIN, VAL, MAX) = max(MIN, min(VAL, MAX));
+			// either endpoint may be the Level 4 keyword none.
+			result := middle
+			if hasUpper && result.resolved(p.reference) > upper.resolved(p.reference) { result = upper }
+			if hasLower && result.resolved(p.reference) < lower.resolved(p.reference) { result = lower }
+			return result, true
+		}
+		args := make([]svgCSSMathValue, 0, 3)
+		for {
+			v, ok := p.expression()
+			if !ok { return svgCSSMathValue{}, false }
+			args = append(args, v)
+			p.spaces()
+			if p.consume(')') { break }
+			if !p.consume(',') { return svgCSSMathValue{}, false }
+		}
+		for _, v := range args[1:] { if !svgCSSMathCompatible(v.dimension, args[0].dimension) { return svgCSSMathValue{}, false } }
+		result := args[0]
+		for _, v := range args[1:] {
+			if name == "min" && v.resolved(p.reference) < result.resolved(p.reference) ||
+				name == "max" && v.resolved(p.reference) > result.resolved(p.reference) { result = v }
+		}
+		return result, true
+	}
+	p.pos = start
+	numStart := p.pos
+	if p.pos < len(p.raw) && (p.raw[p.pos] == '.' || p.raw[p.pos] >= '0' && p.raw[p.pos] <= '9') {
+		for p.pos < len(p.raw) && (p.raw[p.pos] >= '0' && p.raw[p.pos] <= '9' || p.raw[p.pos] == '.') { p.pos++ }
+		if p.pos < len(p.raw) && (p.raw[p.pos] == 'e' || p.raw[p.pos] == 'E') {
+			p.pos++
+			if p.pos < len(p.raw) && (p.raw[p.pos] == '+' || p.raw[p.pos] == '-') { p.pos++ }
+			for p.pos < len(p.raw) && p.raw[p.pos] >= '0' && p.raw[p.pos] <= '9' { p.pos++ }
+		}
+	}
+	if p.pos == numStart { return svgCSSMathValue{}, false }
+	n, err := strconv.ParseFloat(p.raw[numStart:p.pos], 64)
+	if err != nil || !finiteMatrixValue(n) { return svgCSSMathValue{}, false }
+	unitStart := p.pos
+	for p.pos < len(p.raw) && ((p.raw[p.pos] >= 'a' && p.raw[p.pos] <= 'z') || p.raw[p.pos] == '%') { p.pos++ }
+	unit := p.raw[unitStart:p.pos]
+	if unit == "" { return svgCSSMathValue{value:n, dimension:svgCSSMathNumber}, true }
+	var scale float64
+	switch unit {
+	case "%":
+		return svgCSSMathValue{percentage: n, dimension:svgCSSMathPercentage}, true
+	case "px": scale = 1
+	case "in": scale = 96
+	case "cm": scale = 96 / 2.54
+	case "mm": scale = 96 / 25.4
+	case "q": scale = 96 / 101.6
+	case "pt": scale = 96 / 72
+	case "pc": scale = 16
+	case "em": scale = p.fontSize
+	case "rem": scale = p.rootFontSize
+	case "ex": scale = p.fontSize * 0.5
+		if p.xHeight > 0 && finiteMatrixValue(p.xHeight) && p.xHeight <= p.fontSize { scale = p.xHeight }
+	default: return svgCSSMathValue{}, false
+	}
+	value := n * scale
+	if !finiteMatrixValue(value) { return svgCSSMathValue{}, false }
+	return svgCSSMathValue{value:value, dimension:svgCSSMathLengthDimension}, true
+}
+
+// svgCSSMathLengthPercentagePart returns the percentage-derived contribution
+// from the selected CSS math branch. The parser retains the selected branch's
+// absolute and percentage terms, so this remains exact even at min()/max()/clamp()
+// transition points where numerical differentiation is ambiguous.
+// parseSVGCSSMathValue parses a CSS length-percentage math expression once
+// and returns its typed components for both resolution and pathLength splitting.
+func parseSVGCSSMathValue(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (svgCSSMathValue, bool) {
+ raw = strings.ToLower(strings.TrimSpace(raw))
+ var commentsOK bool
+ raw, commentsOK = stripSVGMathComments(raw)
+ if !commentsOK { return svgCSSMathValue{}, false }
+ raw = strings.TrimSpace(raw)
+ if !strings.HasPrefix(raw, "calc(") && !strings.HasPrefix(raw, "min(") && !strings.HasPrefix(raw, "max(") && !strings.HasPrefix(raw, "clamp(") { return svgCSSMathValue{}, false }
+ usedXHeight := 0.0
+ if len(xHeight)>0 && validateForeignFontXHeight(xHeight[0],fontSize)==nil { usedXHeight=xHeight[0] }
+ p:=svgCSSMathParser{raw:raw,reference:reference,fontSize:fontSize,rootFontSize:rootFontSize,xHeight:usedXHeight}
+ v,ok:=p.expression(); p.spaces()
+ if !ok || p.pos!=len(p.raw) || v.dimension==svgCSSMathNumber || !finiteMatrixValue(v.value) || !finiteMatrixValue(v.percentage) { return svgCSSMathValue{},false }
+ return v,true
+}
+
+// parseSVGCSSMathValue parses a CSS length-percentage math expression once
+// and returns its typed components for both resolution and pathLength splitting.
+
+func svgCSSMathLengthPercentagePart(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (float64, bool) {
+ v,ok:=parseSVGCSSMathValue(raw,reference,fontSize,rootFontSize,xHeight...)
+ if !ok { return 0,false }
+ part:=v.percentage*reference/100
+ return part,finiteMatrixValue(part)
+}
+
+func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (float64, bool) {
+ v,ok:=parseSVGCSSMathValue(raw,reference,fontSize,rootFontSize,xHeight...)
+ if !ok { return 0,false }
+ resolved:=v.resolved(reference)
+ if !finiteMatrixValue(resolved) { return 0,false }
+ return resolved,true
+}
+
+// svgExLengthScale uses a selected-font x-height when supplied. If it is
+// unavailable or invalid, CSS's 0.5em fallback is retained.
+func svgExLengthScale(fontSize float64, xHeight []float64) float64 {
+	if len(xHeight) > 0 && validateForeignFontXHeight(xHeight[0], fontSize) == nil {
+		return xHeight[0]
+	}
+	return fontSize * 0.5
+}
+
+func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFontSize float64, xHeight ...float64) float64 {
+	raw = strings.TrimSpace(strings.ToLower(raw))
+	if strings.HasSuffix(raw, "%") {
+		value := number(strings.TrimSpace(strings.TrimSuffix(raw, "%")), math.NaN())
+		if !finiteMatrixValue(value) { return fallback }
+		return reference * value / 100
+	}
+	for _, unit := range []struct{ suffix string; scale float64 }{
+		// CSS absolute lengths are defined relative to the 96dpi CSS pixel.
+		{"rem", rootFontSize}, {"em", fontSize}, {"ex", svgExLengthScale(fontSize, xHeight)},
+		{"in", 96}, {"cm", 96 / 2.54}, {"mm", 96 / 25.4},
+		{"q", 96 / 101.6}, {"pt", 96.0 / 72.0}, {"pc", 16}, {"px", 1},
+	} {
+		if strings.HasSuffix(raw, unit.suffix) {
+			value, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw, unit.suffix)), 64)
+			resolved := value * unit.scale
+			if err != nil || !finiteMatrixValue(resolved) { return fallback }
+			return resolved
+		}
+	}
+	return number(raw, fallback)
+}
+
+func svgViewportLength(raw string, fallback, reference, fontSize, rootFontSize float64, xHeight ...float64) float64 {
+	trimmed := strings.TrimSpace(raw)
+	lower := strings.ToLower(trimmed)
+	if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
+		strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+		value, valid := svgCSSMathLength(trimmed, reference, fontSize, rootFontSize, xHeight...)
+		if !valid { return fallback }
+		return value
+	}
+	value := nestedSVGLengthWithFont(trimmed, fallback, reference, fontSize, rootFontSize, xHeight...)
+	if !finiteMatrixValue(value) { return fallback }
+	return value
+}
+
+// svgViewportCoordinate resolves a coordinate length-percentage from the
+// active viewBox origin. Size properties continue to use svgViewportLength.
+func svgViewportCoordinate(raw string, fallback, reference, _ float64, fontSize, rootFontSize float64, xHeight ...float64) float64 {
+	// A percentage coordinate resolves to a length in the active user
+	// coordinate system. A non-zero viewBox minX/minY changes the mapping
+	// from user space to the viewport; it is not an additional offset to add
+	// to x/y (or cx/cy) geometry values. Adding the viewBox origin here
+	// double-counts that translation and displaces percentage-positioned
+	// content, notably <use> instances inside transformed nested SVG viewports.
+	return svgViewportLength(raw, fallback, reference, fontSize, rootFontSize, xHeight...)
+}
+
+func svgViewportOriginX(budget *temporarySurfaceBudget) float64 {
+	if budget == nil { return 0 }
+	return budget.viewportOriginX
+}
+func svgViewportOriginY(budget *temporarySurfaceBudget) float64 {
+	if budget == nil { return 0 }
+	return budget.viewportOriginY
+}
+
+
+// svgConstrainGeometrySize applies CSS min/max sizing constraints to the used
+// width or height of SVG elements that accept the corresponding geometry
+// property. Percentages resolve against the containing SVG viewport axis.
+func svgGeometrySizeConstraintValues(n *svgNode, axis string, viewportSize, fontSize, rootFontSize float64, xHeight ...float64) (minimum, maximum float64, hasMinimum, hasMaximum bool) {
+	if n == nil || !finiteMatrixValue(viewportSize) {
+		return 0, math.Inf(1), false, false
+	}
+	geometryProperty := "width"
+	minProperty, maxProperty := "min-width", "max-width"
+	if axis == "height" {
+		geometryProperty = "height"
+		minProperty, maxProperty = "min-height", "max-height"
+	}
+	if !svgGeometryCSSPropertyApplies(n, geometryProperty) {
+		return 0, math.Inf(1), false, false
+	}
+	var resolveConstraint func(*svgNode, string) (float64, bool)
+	resolveConstraint = func(node *svgNode, property string) (float64, bool) {
+		if node == nil { return 0, false }
+		raw, ok := styleProperty(node, property)
+		if !ok { return 0, false }
+		raw = strings.TrimSpace(raw)
+		if strings.EqualFold(raw, "inherit") {
+			return resolveConstraint(node.parent, property)
+		}
+		if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "auto") ||
+			strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") ||
+			strings.EqualFold(raw, "revert") || strings.EqualFold(raw, "revert-layer") {
+			return 0, false
+		}
+		resolved, err := resolveCSSVariables(node, raw)
+		if err != nil { return 0, false }
+		resolved = strings.TrimSpace(resolved)
+		lower := strings.ToLower(resolved)
+		var value float64
+		if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
+			strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+			var valid bool
+			value, valid = svgCSSMathLength(resolved, viewportSize, fontSize, rootFontSize,xHeight...)
+			if !valid { return 0, false }
+		} else {
+			value = nestedSVGLengthWithFont(resolved, math.NaN(), viewportSize, fontSize, rootFontSize,xHeight...)
+		}
+		if !finiteMatrixValue(value) || value < 0 { return 0, false }
+		return value, true
+	}
+	minimum, hasMinimum = resolveConstraint(n, minProperty)
+	maximum, hasMaximum = resolveConstraint(n, maxProperty)
+	if !hasMinimum { minimum = 0 }
+	if !hasMaximum { maximum = math.Inf(1) }
+	// CSS 2.1's replaced-element constraint table requires max >= min.
+	if maximum < minimum { maximum = minimum }
+	return minimum, maximum, hasMinimum, hasMaximum
+}
+
+func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontSize, rootFontSize float64, xHeight ...float64) float64 {
+	if n == nil || !finiteMatrixValue(used) { return used }
+	// CSS min-width/min-height constraints must not turn an invalid negative
+	// SVG geometry dimension into a valid zero-sized shape. Preserve the
+	// negative used value so the geometry renderer can reject it.
+	if used < 0 { return used }
+	minimum, maximum, _, _ := svgGeometrySizeConstraintValues(n, axis, viewportSize, fontSize, rootFontSize,xHeight...)
+	if used > maximum { used = maximum }
+	if used < minimum { used = minimum }
+	return used
+}
+
+// svgImageConstrainConcreteSize applies the CSS replaced-element min/max
+// constraint table when both image dimensions are auto. The table transfers
+// constraints through the intrinsic aspect ratio; one explicitly specified
+// dimension keeps the independent-axis behavior defined by CSS 2.1.
+func svgImageConstrainConcreteSize(n *svgNode, rawWidth, rawHeight string, width, height, viewportWidth, viewportHeight, fontSize, rootFontSize float64, hasIntrinsicRatio bool, xHeight ...float64) (float64, float64) {
+	widthAuto := svgImageDimensionIsAuto(rawWidth) || svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize,xHeight...)
+	heightAuto := svgImageDimensionIsAuto(rawHeight) || svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize,xHeight...)
+	if !widthAuto || !heightAuto || width <= 0 || height <= 0 || !finiteMatrixValue(width) || !finiteMatrixValue(height) {
+		return svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize,xHeight...),
+			svgConstrainGeometrySize(n, "height", height, viewportHeight, fontSize, rootFontSize,xHeight...)
+	}
+	minW, maxW, _, _ := svgGeometrySizeConstraintValues(n, "width", viewportWidth, fontSize, rootFontSize,xHeight...)
+	minH, maxH, _, _ := svgGeometrySizeConstraintValues(n, "height", viewportHeight, fontSize, rootFontSize,xHeight...)
+	if !hasIntrinsicRatio {
+		// Without an intrinsic ratio, the two axes are constrained independently.
+		// The ratio of a fallback/default object size is not an intrinsic ratio
+		// and must not transfer a min/max constraint to the other axis.
+		if width > maxW { width = maxW }
+		if width < minW { width = minW }
+		if height > maxH { height = maxH }
+		if height < minH { height = minH }
+		return width, height
+	}
+	ratio := width / height
+	tooWide, tooNarrow := width > maxW, width < minW
+	tooTall, tooShort := height > maxH, height < minH
+	switch {
+	case !tooWide && !tooNarrow && !tooTall && !tooShort:
+		// Intrinsic size already satisfies all constraints.
+	case tooWide && !tooTall && !tooShort:
+		width, height = maxW, math.Max(minH, maxW/ratio)
+	case tooNarrow && !tooTall && !tooShort:
+		width, height = minW, math.Min(maxH, minW/ratio)
+	case tooTall && !tooWide && !tooNarrow:
+		width, height = math.Max(minW, maxH*ratio), maxH
+	case tooShort && !tooWide && !tooNarrow:
+		width, height = math.Min(maxW, minH*ratio), minH
+	case tooWide && tooTall:
+		if maxW/width <= maxH/height {
+			width, height = maxW, math.Max(minH, maxW/ratio)
+		} else {
+			width, height = math.Max(minW, maxH*ratio), maxH
+		}
+	case tooNarrow && tooShort:
+		if minW/width <= minH/height {
+			width, height = math.Min(maxW, minH*ratio), minH
+		} else {
+			width, height = minW, math.Min(maxH, minW/ratio)
+		}
+	case tooNarrow && tooTall:
+		width, height = minW, maxH
+	case tooWide && tooShort:
+		width, height = maxW, minH
+	}
+	return width, height
+}
+
+func svgImageDimensionIsAuto(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	return raw == "" || strings.EqualFold(raw, "auto")
+}
+
+func svgDimensionIsNegative(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) bool {
+	if svgImageDimensionIsAuto(raw) { return false }
+	// Geometry dimensions accept the SVG/CSS length math functions. Resolve
+	// those expressions before checking negativity; parsing only simple
+	// numbers and units would incorrectly let a negative calc() bypass the
+	// property's auto fallback.
+	value := svgViewportLength(raw, math.NaN(), reference, fontSize, rootFontSize,xHeight...)
+	return finiteMatrixValue(value) && value < 0
+}
+
+// svgGeometryCSSPropertyApplies enforces the SVG 2 geometry-property
+// host matrix for CSS declarations. It is intentionally separate from XML
+// presentation-attribute mapping: some viewport attributes remain meaningful
+// on elements that do not accept the corresponding CSS property.
+// svgComputedStyleForNode reconstructs the inherited style chain for
+// geometry-only consumers that do not run through the paint traversal.
+// Keep this aligned with the style context used by rendering so font-relative
+// geometry lengths have identical used values in bounds and painting.
+func svgComputedStyleForNode(n *svgNode) svgStyle {
+	if n == nil {
+		return svgStyle{fontSize: 16}
+	}
+	parent := svgStyle{fontSize: 16}
+	if n.parent != nil {
+		parent = svgComputedStyleForNode(n.parent)
+	}
+	return styleFor(n, parent)
+}
+
+// svgElementHasSVGViewportAncestor reports whether an SVG element is nested
+// inside another SVG viewport. CSS width/height sizing properties apply to
+// the outermost <svg> element, but nested <svg> elements retain XML-only
+// viewport dimensions (SVG 2 §7.8).
+func svgElementHasSVGViewportAncestor(n *svgNode) bool {
+	for ancestor := n.parent; ancestor != nil; ancestor = ancestor.parent {
+		if isSVGElementNode(ancestor) && (ancestor.name == "svg" || ancestor.name == "symbol") {
+			return true
+		}
+	}
+	return false
+}
+
+func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
+	// CSS geometry declarations participate in the modern CSS cascade even
+	// when the source document retains an SVG 1.1 version marker. The marker
+	// remains relevant to legacy XML attribute value handling, not CSS rules.
+	if !isSVGElementNode(n) {
+		return false
+	}
+	switch key {
+	case "cx", "cy":
+		return n.name == "circle" || n.name == "ellipse"
+	case "r":
+		return n.name == "circle"
+	case "rx", "ry":
+		return n.name == "rect" || n.name == "ellipse"
+	case "x1", "y1", "x2", "y2":
+		return n.name == "line"
+	case "x", "y":
+		// SVG 2 Geometry Properties §7.6–7.7: use/symbol retain XML
+		// positioning attributes, but do not accept x/y as CSS properties.
+		switch n.name {
+		case "svg", "rect", "image", "foreignObject":
+			return true
+		}
+	case "width", "height":
+		switch n.name {
+		case "rect", "image", "foreignObject":
+			return true
+		case "svg":
+			// A symbol promoted to an SVG instance viewport keeps the symbol's
+			// XML width/height attributes; CSS sizing declarations on the source
+			// symbol do not become applicable merely because it is instantiated.
+			if n.useInstanceStyleRoot != nil && n.useInstanceStyleRoot.name == "symbol" {
+				return false
+			}
+			// SVG 2 §7.8 restricts CSS width/height sizing properties to the
+			// outermost <svg>. Nested <svg> elements still accept the XML
+			// attributes, but same-named CSS declarations are ignored.
+			return !svgElementHasSVGViewportAncestor(n)
+		}
+	}
+	return false
+}
+
+// svgGeometryProperty resolves SVG geometry properties through the CSS
+// cascade and substitutes custom properties at computed-value time, so
+// measurement and painting use the same winning, computed declaration.
+func svgGeometryProperty(n *svgNode, key string, inherited ...[]cssCustomPropertyScope) string {
+	var fallbacks []cssCustomPropertyScope
+	if len(inherited) > 0 {
+		fallbacks = inherited[0]
+	}
+	if n == nil { return "" }
+	geometryProperty := false
+	switch key {
+	case "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height":
+		geometryProperty = true
+	}
+	var value string
+	var ok bool
+	if geometryProperty && !svgGeometryCSSPropertyApplies(n, key) {
+		// CSS geometry-property applicability is narrower than the SVG XML
+		// presentation-attribute map. In particular, <use> and <symbol> retain
+		// XML width/height attributes but do not accept those names as CSS
+		// properties; <use> x/y likewise remain XML-only geometry.
+		if !svgGeometryPresentationAttributeApplies(n, key) {
+			return ""
+		}
+		value, ok = n.attrs[key]
+		if ok && n.svgVersion == SVGVersion11 && (key == "rx" || key == "ry") && strings.EqualFold(strings.TrimSpace(value), "auto") {
+			return ""
+		}
+		if ok && !validSVGGeometryLengthValue(key, value, true) {
+			return ""
+		}
+	} else {
+		value, ok = styleProperty(n, key)
+	}
+	if !ok { return "" }
+	value = strings.TrimSpace(value)
+	// Geometry properties are non-inherited by default, but the CSS-wide
+	// keywords still have their ordinary computed-value meanings.
+	switch strings.ToLower(value) {
+	case "inherit":
+		return svgGeometryProperty(n.parent, key, fallbacks)
+	case "initial", "unset", "revert", "revert-layer":
+		// The SVG geometry property's initial value is represented by an
+		// absent geometry value in this renderer (zero/auto is selected by
+		// the property-specific length consumer).
+		return ""
+	}
+	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
+	if !valid {
+		// Invalid-at-computed-value geometry declarations use the property's
+		// initial value rather than falling back to a lower-priority attribute.
+		return ""
+	}
+	resolved = strings.TrimSpace(resolved)
+	if !validSVGGeometryComputedLengthValue(key, resolved) {
+		return ""
+	}
+	return resolved
+}
+
+
+ // svgLineEndpoints is the single used-value resolver for line geometry.
+ // Painting, analytical bounds, and marker placement must share these exact
+ // coordinates so CSS variables, font metrics, and viewport percentages cannot
+ // drift between consumers.
+ func svgLineEndpoints(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, xHeight ...float64) []pathPoint {
+	return svgLineEndpointsWithOrigin(n, viewportWidth, viewportHeight, fontSize, rootFontSize, 0, 0, xHeight...)
+}
+
+func svgLineEndpointsWithOrigin(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize, originX, originY float64, xHeight ...float64) []pathPoint {
+	return []pathPoint{
+		{svgViewportCoordinate(svgGeometryProperty(n, "x1"), 0, viewportWidth, originX, fontSize, rootFontSize,xHeight...), svgViewportCoordinate(svgGeometryProperty(n, "y1"), 0, viewportHeight, originY, fontSize, rootFontSize,xHeight...)},
+		{svgViewportCoordinate(svgGeometryProperty(n, "x2"), 0, viewportWidth, originX, fontSize, rootFontSize,xHeight...), svgViewportCoordinate(svgGeometryProperty(n, "y2"), 0, viewportHeight, originY, fontSize, rootFontSize,xHeight...)},
+	}
+}
+
+// svgRectCornerRadii resolves SVG 2 rx/ry geometry properties. Percentages
+// use the corresponding viewport axis; auto copies the other resolved radius.
+// The used radii are clamped so rounded corners cannot overlap.
+func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize float64, clampToBox bool, xHeight ...float64) (float64, float64) {
+	resolve := func(raw string, reference float64) (float64, bool) {
+		raw = strings.TrimSpace(raw)
+		if raw == "" || strings.EqualFold(raw, "auto") { return 0, false }
+		lower := strings.ToLower(raw)
+		var value float64
+		if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
+			strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+			resolved, valid := svgCSSMathLength(raw, reference, fontSize, rootFontSize,xHeight...)
+			if !valid || resolved < 0 { return 0, false }
+			value = resolved
+		} else {
+			value = nestedSVGLengthWithFont(raw, math.NaN(), reference, fontSize, rootFontSize,xHeight...)
+		}
+		if !finiteMatrixValue(value) || value < 0 { return 0, false }
+		return value, true
+	}
+	rx, hasRX := resolve(rawRX, viewportWidth)
+	ry, hasRY := resolve(rawRY, viewportHeight)
+	// SVG 2: when one radius is auto, it copies the other used radius. The
+	// copied radius is taken from the other axis' resolved value before the
+	// per-axis box clamp below.
+	switch {
+	case !hasRX && !hasRY:
+		rx, ry = 0, 0
+	case !hasRX:
+		rx = ry
+	case !hasRY:
+		ry = rx
+	}
+	if clampToBox {
+		if rx > width/2 { rx = width/2 }
+		if ry > height/2 { ry = height/2 }
+	}
+	// Copy the unclamped counterpart after clamping so an auto radius is not
+	// silently shrunk to the other axis' box limit when its own box is larger.
+	if !hasRX && hasRY { rx = ry }
+	if !hasRY && hasRX { ry = rx }
+	return rx, ry
+}
+
+func svgRectCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize float64, xHeight ...float64) (float64, float64) {
+	return svgCornerRadii(rawRX, rawRY, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize, true,xHeight...)
+}
+
+func svgEllipseRadii(rawRX, rawRY string, viewportWidth, viewportHeight, fontSize, rootFontSize float64, xHeight ...float64) (float64, float64) {
+	return svgCornerRadii(rawRX, rawRY, viewportWidth, viewportHeight, 0, 0, fontSize, rootFontSize, false,xHeight...)
+}
+
+func svgEllipseRadiiForVersion(rawRX, rawRY string, viewportWidth, viewportHeight, fontSize, rootFontSize float64, version SVGVersion, xHeight ...float64) (float64, float64) {
+	if version != SVGVersion11 {
+		return svgEllipseRadii(rawRX, rawRY, viewportWidth, viewportHeight, fontSize, rootFontSize, xHeight...)
+	}
+	// SVG 1.1 gives omitted/invalid ellipse radii their zero initial value;
+	// SVG 2 changes the initial value to auto, which copies the other radius.
+	rx, _ := svgCornerRadii(rawRX, "", viewportWidth, viewportHeight, 0, 0, fontSize, rootFontSize, false, xHeight...)
+	_, ry := svgCornerRadii("", rawRY, viewportWidth, viewportHeight, 0, 0, fontSize, rootFontSize, false, xHeight...)
+	return rx, ry
+}
+
+// svgCircleRadius resolves the SVG 2 r geometry property. A negative or
+// invalid radius has the initial used value zero and disables the circle.
+func svgCircleRadius(raw string, viewportWidth, viewportHeight, fontSize, rootFontSize float64, xHeight ...float64) float64 {
+	reference := svgViewportNormalizedDiagonal(viewportWidth, viewportHeight)
+	resolved := strings.TrimSpace(raw)
+	lower := strings.ToLower(resolved)
+	var value float64
+	if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
+		strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+		var valid bool
+		value, valid = svgCSSMathLength(resolved, reference, fontSize, rootFontSize,xHeight...)
+		if !valid { return 0 }
+	} else {
+		value = svgViewportLength(resolved, 0, reference, fontSize, rootFontSize,xHeight...)
+	}
+	// A negative computed r has the initial used value zero.
+	if !finiteMatrixValue(value) || value < 0 { return 0 }
+	return value
+}
+
+
+// svgImageConcreteSize applies SVG 2 image auto-sizing after intrinsic image
+// dimensions are known. Explicit lengths retain the current viewport basis.
+func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHeight, fontSize, rootFontSize, intrinsicWidth, intrinsicHeight float64, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio bool, xHeight ...float64) (float64, float64, error) {
+	widthAuto := svgImageDimensionIsAuto(rawWidth) || svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize)
+	heightAuto := svgImageDimensionIsAuto(rawHeight) || svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize)
+	width := svgViewportLength(rawWidth, 0, viewportWidth, fontSize, rootFontSize,xHeight...)
+	height := svgViewportLength(rawHeight, 0, viewportHeight, fontSize, rootFontSize,xHeight...)
+	if widthAuto { width = 0 }
+	if heightAuto { height = 0 }
+	if widthAuto || heightAuto {
+		if !finiteMatrixValue(intrinsicWidth) || !finiteMatrixValue(intrinsicHeight) ||
+			intrinsicWidth < 0 || intrinsicHeight < 0 {
+			return 0, 0, errors.New("SVG image has invalid intrinsic sizing metadata")
+		}
+		ratio := 0.0
+		if hasIntrinsicRatio && intrinsicWidth > 0 && intrinsicHeight > 0 {
+			ratio = intrinsicWidth / intrinsicHeight
+		}
+		switch {
+		case widthAuto && heightAuto:
+			// A replaced image may expose only one usable intrinsic dimension.
+			// Preserve that dimension and use the default object size for the
+			// unavailable axis instead of rejecting an otherwise valid source.
+			// When a ratio exists, the intrinsic metadata helper has already
+			// supplied the ratio-constrained default object dimensions.
+			if hasIntrinsicRatio && intrinsicWidth > 0 && intrinsicHeight > 0 {
+				width, height = intrinsicWidth, intrinsicHeight
+			} else {
+				switch {
+				case hasIntrinsicWidth && intrinsicWidth > 0 && hasIntrinsicHeight && intrinsicHeight > 0:
+					width, height = intrinsicWidth, intrinsicHeight
+				case hasIntrinsicWidth && intrinsicWidth > 0:
+					width, height = intrinsicWidth, 150
+				case hasIntrinsicHeight && intrinsicHeight > 0:
+					width, height = 300, intrinsicHeight
+				default:
+					width, height = 300, 150
+				}
+			}
+		case widthAuto && ratio > 0:
+			width = height * ratio
+		case widthAuto && hasIntrinsicWidth:
+			width = intrinsicWidth
+		case widthAuto:
+			width = 300
+		case heightAuto && ratio > 0:
+			height = width / ratio
+		case heightAuto && hasIntrinsicHeight:
+			height = intrinsicHeight
+		case heightAuto:
+			height = 150
+		}
+	}
+	if !finiteMatrixValue(width) || !finiteMatrixValue(height) {
+		return 0, 0, errors.New("SVG image dimensions are not finite")
+	}
+	return width, height, nil
+}
+
+
+func svgViewportNormalizedDiagonal(width, height float64) float64 {
+	if !finiteMatrixValue(width) || !finiteMatrixValue(height) || width < 0 || height < 0 {
+		return math.NaN()
+	}
+	return math.Hypot(width, height) / math.Sqrt2
+}
+
+func nestedSVGLength(raw string, fallback, reference float64) float64 {
+	// Preserve the legacy helper contract: font-relative units require an
+	// explicit font context and therefore fall back here. Production viewport
+	// resolution uses nestedSVGLengthWithFont with the computed font sizes.
+	return nestedSVGLengthWithFont(raw, fallback, reference, math.NaN(), math.NaN())
+}
+
+// validUseViewportDimensionOverride reports whether a use-level dimension is
+// a valid non-negative value. SVG 2 ignores negative or malformed overrides,
+// allowing the referenced svg/symbol dimension to remain the used value.
+func svgUseGeometryAttribute(n *svgNode, key string) string {
+	if n == nil || (key != "x" && key != "y" && key != "width" && key != "height") {
+		return ""
+	}
+	// Keep <use> on the same SVG 2 geometry-property applicability and
+	// computed-value path as other geometry-bearing SVG elements.
+	return svgGeometryProperty(n, key)
+}
+
+// svgUseViewportDimensionAttribute returns the XML width/height attribute used
+// to size a referenced SVG viewport. The referenced viewport override is
+// established by the <use> element's width/height attributes; CSS width and
+// height declarations on the <use> host must not be re-applied as a second
+// viewport-sizing mechanism. x/y remain geometry properties and continue to
+// use svgUseGeometryAttribute.
+func svgUseViewportDimensionAttribute(n *svgNode, key string) string {
+	if n == nil || n.name != "use" || (key != "width" && key != "height") {
+		return ""
+	}
+	// <use> width/height are XML-only geometry attributes, but they still
+	// participate in computed-value substitution (including var()). The
+	// shared geometry resolver enforces that CSS width/height do not apply to
+	// <use>, while resolving CSS-wide keywords and custom properties on the
+	// XML presentation attribute consistently with the rest of SVG geometry.
+	return svgGeometryProperty(n, key)
+}
+
+// svgUsePlacementWithViewportOrigin resolves the <use> x/y translation in
+// the same viewport coordinate frame for normal instance rendering and
+// host clip-path construction.
+func svgUsePlacementWithViewportOrigin(n *svgNode, viewportWidth, viewportHeight, originX, originY,
+	fontSize, rootFontSize, xHeight float64) (matrix, error) {
+	if n == nil || n.name != "use" { return identity(), nil }
+	x := svgViewportCoordinate(svgUseGeometryAttribute(n, "x"), 0,
+		viewportWidth, originX, fontSize, rootFontSize, xHeight)
+	y := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0,
+		viewportHeight, originY, fontSize, rootFontSize, xHeight)
+	placement := matrix{a: 1, d: 1, e: x, f: y}
+	if !placement.finite() { return matrix{}, fmt.Errorf("%w: non-finite use x/y translation", ErrUnsupportedTransform) }
+	return placement, nil
+}
+
+// svgUseSupplementalTransform resolves the SVG 2 x/y geometry translation
+// for a <use> host. It is composed after the host's transform list and is
+// shared by host graphical effects that use the referencing element's
+// user-space coordinate system.
+func svgUseSupplementalTransform(n *svgNode, viewportWidth, viewportHeight float64,
+	fontSize, rootFontSize, xHeight float64) (matrix, error) {
+	if n == nil || n.name != "use" {
+		return identity(), nil
+	}
+	// Keep host-effect coordinate resolution identical to ordinary <use>
+	// placement: SVG 2 x/y geometry accepts the same length-percentage and
+	// CSS math forms, including calc()/min()/max()/clamp().
+	x := svgViewportCoordinate(svgUseGeometryAttribute(n, "x"), 0,
+			viewportWidth, 0, fontSize, rootFontSize, xHeight)
+	y := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0,
+		viewportHeight, 0, fontSize, rootFontSize, xHeight)
+	translation := matrix{a: 1, d: 1, e: x, f: y}
+	if !translation.finite() {
+		return matrix{}, fmt.Errorf("%w: non-finite use x/y translation", ErrUnsupportedTransform)
+	}
+	return translation, nil
+}
+
+func validUseViewportDimensionOverride(raw string, viewportReference, fontSize, rootFontSize float64, xHeight ...float64) bool {
+	// Use the shared SVG viewport length resolver so use-level width/height
+	// overrides accept the same CSS math grammar as other geometry lengths.
+	// The containing viewport remains the percentage basis; invalid-at-
+	// computed-value and negative results leave the referenced viewport intact.
+	value := svgViewportLength(raw, math.NaN(), viewportReference, fontSize, rootFontSize,xHeight...)
+	return finiteMatrixValue(value) && value >= 0
+}
+
+func nestedSVGParentViewportSize(parent matrix, dst image.Rectangle) (float64, float64) {
+	// The destination bounds describe the axis-aligned extent of the
+	// transformed viewport. For a non-singular affine transform, recover the
+	// source viewport dimensions by solving:
+	//
+	//   dstWidth  = |a|*width + |c|*height
+	//   dstHeight = |b|*width + |d|*height
+	//
+	// Using only the lengths of the matrix columns ignores the cross-axis
+	// contribution of skew and can substantially mis-estimate percentages.
+	a, b := math.Abs(parent.a), math.Abs(parent.b)
+	c, d := math.Abs(parent.c), math.Abs(parent.d)
+	dstWidth, dstHeight := float64(dst.Dx()), float64(dst.Dy())
+	determinant := a*d - b*c
+	if finiteMatrixValue(determinant) && math.Abs(determinant) > 1e-12 {
+		width := (dstWidth*d - c*dstHeight) / determinant
+		height := (a*dstHeight - b*dstWidth) / determinant
+		if width > 0 && height > 0 && finiteMatrixValue(width) && finiteMatrixValue(height) {
+			return width, height
+		}
+	}
+
+	// Singular transforms (for example a 45-degree rotation, whose absolute
+	// extent matrix has dependent rows) do not uniquely determine both source
+	// dimensions. Retain the prior finite scale estimate as a deterministic
+	// fallback rather than inventing a solution.
+	sx := math.Hypot(parent.a, parent.b)
+	sy := math.Hypot(parent.c, parent.d)
+	parentWidth, parentHeight := 0.0, 0.0
+	if sx > 0 && finiteMatrixValue(sx) { parentWidth = dstWidth / sx }
+	if sy > 0 && finiteMatrixValue(sy) { parentHeight = dstHeight / sy }
+	return parentWidth, parentHeight
+}
+
+func nestedSVGViewportProperty(n *svgNode, key string) string {
+	if n == nil { return "" }
+	// A symbol promoted to an SVG viewport by <use> is a shadow-tree
+	// viewport, not an independently styled outermost <svg>. Its width and
+	// height come from the symbol's XML attributes (or the dimensions copied
+	// from the referencing <use>), never from CSS declarations matching the
+	// source symbol's id/class. Keep this invariant at the viewport resolver
+	// as well as in the general CSS geometry applicability table.
+	if n.useInstanceStyleRoot != nil && n.useInstanceStyleRoot.name == "symbol" && (key == "width" || key == "height") {
+		value, ok := n.attrs[key]
+		if !ok || !validSVGGeometryLengthValue(key, value, true) { return "" }
+		return strings.TrimSpace(value)
+	}
+	// Nested viewport geometry uses the same CSS cascade and computed-value
+	// resolution as SVG geometry properties on other hosts. In particular,
+	// CSS width/height override presentation attributes and their percentages
+	// remain relative to the containing viewport when converted to used values.
+	return svgGeometryProperty(n, key)
+}
+
+func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSize, rootFontSize float64, xHeight ...float64) (float64, float64) {
+	rawWidth, rawHeight := nestedSVGViewportProperty(n, "width"), nestedSVGViewportProperty(n, "height")
+	width := svgViewportLength(rawWidth, parentWidth, parentWidth, fontSize, rootFontSize,xHeight...)
+	height := svgViewportLength(rawHeight, parentHeight, parentHeight, fontSize, rootFontSize,xHeight...)
+	// SVG width/height negative values compute to auto; SVG viewport auto
+	// resolves to 100% of the containing viewport.
+	if svgDimensionIsNegative(rawWidth, parentWidth, fontSize, rootFontSize) { width = parentWidth }
+	if svgDimensionIsNegative(rawHeight, parentHeight, fontSize, rootFontSize) { height = parentHeight }
+	// SVG viewport dimensions are geometry properties; resolve min/max against
+	// the containing viewport just like other SVG geometry dimensions.
+	width = svgConstrainGeometrySize(n, "width", width, parentWidth, fontSize, rootFontSize)
+	height = svgConstrainGeometrySize(n, "height", height, parentHeight, fontSize, rootFontSize)
+	return width, height
+}
+
+// SVG x/y percentages on a nested viewport are measured from the active
+// user-space viewport origin. Absolute lengths are already expressed in that
+// user coordinate system and must not be shifted a second time. Keep this
+// distinction shared by raster and analytical-bounds traversal.
+func nestedSVGViewportOriginWithParentOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize, originX, originY float64, xHeight ...float64) (float64, float64) {
+	return svgViewportCoordinate(nestedSVGViewportProperty(n, "x"), 0, parentViewportWidth, originX, fontSize, rootFontSize, xHeight...),
+		svgViewportCoordinate(nestedSVGViewportProperty(n, "y"), 0, parentViewportHeight, originY, fontSize, rootFontSize, xHeight...)
+}
+
+func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64, xHeight ...float64) (float64, float64) {
+	return nestedSVGViewportOriginWithParentOrigin(n, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize, 0, 0, xHeight...)
+}
+
+// nestedSVGViewportClipsOverflow applies the nested SVG viewport's
+// default clipping while respecting CSS-wide keywords that reset overflow
+// to its initial value. The initial value of overflow is visible.
+// nestedSVGChildrenClipWithinViewport reports whether every directly painted
+// child is a simple geometry node whose own ClipPath already confines its
+// complete contribution to the nested SVG viewport. In that case the
+// post-render viewport compositor would apply the same edge coverage twice.
+// Keep this optimization deliberately conservative: unsupported structures
+// continue through the ordinary viewport clipping path.
+// nestedSVGOverflowDeclarationIsInherit reports an effective author or
+// presentation declaration of inherit before styleProperty resolves it.
+// The distinction matters because an inherited visible value is different
+// from an omitted nested-SVG overflow declaration (whose SVG viewport UA
+// default clips).
+func nestedSVGOverflowDeclarationIsInherit(n *svgNode) bool {
+	if n == nil {
+		return false
+	}
+	// Use the canonical candidate stream, including the inline declaration.
+	// Reconstructing an inline candidate here used to duplicate cascade-layer
+	// ordering and drift from styleProperty when the cascade rules changed.
+	candidates := cssCascadeCandidates(n, "overflow")
+	winner, ok := resolveCSSCascadeCandidates(candidates, func(value string) (string, bool) {
+		return value, true
+	})
+	if ok {
+		return strings.EqualFold(strings.TrimSpace(winner.value), "inherit")
+	}
+	return strings.EqualFold(strings.TrimSpace(n.attrs["overflow"]), "inherit")
+}
+
+func nestedSVGViewportClipsOverflow(n *svgNode) bool {
+	if n == nil {
+		return false
+	}
+	raw := strings.TrimSpace(nodeProperty(n, "overflow"))
+	if nestedSVGOverflowDeclarationIsInherit(n) {
+		if n.parent == nil {
+			return false
+		}
+		// CSS overflow's computed initial value on a non-viewport parent
+		// (for example <g>) is visible. Do not reinterpret the empty result
+		// after styleProperty resolves inherit as the nested SVG's UA default.
+		parentRaw := strings.TrimSpace(nodeProperty(n.parent, "overflow"))
+		if parentRaw == "" && n.parent.name != "svg" && n.parent.name != "symbol" &&
+			n.parent.name != "image" && n.parent.name != "foreignObject" &&
+			n.parent.name != "pattern" && n.parent.name != "marker" {
+			return false
+		}
+		return nestedSVGViewportClipsOverflow(n.parent)
+	}
+	if raw == "" {
+		// SVG viewports and Marker viewports have a clipping UA default.
+		// Marker overflow is hidden by default even though CSS overflow's
+		// general initial value is visible; an explicit declaration below
+		// overrides this default.
+		return n.name == "svg" || n.name == "marker"
+	}
+	// Presentation attributes and CSS declarations may contain var().
+	// Resolve it in the declaring element's custom-property environment
+	// before interpreting the computed overflow value.
+	resolved, err := resolveCSSVariables(n, raw)
+	if err != nil {
+		// overflow is not inherited. An invalid-at-computed-value-time
+		// declaration therefore behaves as unset and uses the initial value
+		// (visible), rather than inheriting the parent's overflow.
+		return false
+	}
+	raw = strings.ToLower(strings.TrimSpace(resolved))
+	switch raw {
+	case "visible", "initial", "unset":
+		return false
+	case "inherit":
+		if n.parent == nil {
+			return false
+		}
+		return nestedSVGViewportClipsOverflow(n.parent)
+	case "hidden", "scroll", "clip":
+		return true
+	case "auto":
+		// This renderer does not expose a scrolling mechanism. SVG 2 therefore
+		// requires auto to behave as visible rather than clipping descendants.
+		return false
+	case "":
+		return n.name == "svg"
+	default:
+		// Invalid values compute to the property's initial value.
+		return false
+	}
+}
+
+func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64, xHeight ...float64) (matrix, bool, error) {
+	return nestedSVGViewportMatrixWithParentOrigin(n, parent, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize, 0, 0, xHeight...)
+}
+
+func nestedSVGViewportMatrixWithParentOrigin(n *svgNode, parent matrix, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize, originX, originY float64, xHeight ...float64) (matrix, bool, error) {
+	x, y := nestedSVGViewportOriginWithParentOrigin(n, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize, originX, originY, xHeight...)
+	_, hasWidth := styleProperty(n, "width")
+	_, hasHeight := styleProperty(n, "height")
+	// viewportWidth/Height are already resolved against the containing
+	// viewport by nestedSVGViewportSizeInParent. Re-parsing percentages here
+	// would resolve them against the intermediate value a second time.
+	width, height := viewportWidth, viewportHeight
+	if hasWidth && width <= 0 || hasHeight && height <= 0 { return parent, false, nil }
+	viewX, viewY, viewWidth, viewHeight, hasViewBox, err := parseViewBox(n.attrs["viewBox"])
+	if err != nil { return matrix{}, false, err }
+	local := matrix{a: 1, d: 1, e: x, f: y}
+	if hasViewBox {
+		// A zero viewBox extent makes this SVG element non-rendering. A
+		// negative extent is handled by parseViewBox as an absent viewBox.
+		if viewWidth == 0 || viewHeight == 0 { return parent, false, nil }
+		if width <= 0 || height <= 0 { return matrix{}, false, errors.New("nested SVG has no usable viewport") }
+		scaleX, scaleY := width/viewWidth, height/viewHeight
+		preserveAspectRatio, err := computedPreserveAspectRatio(n)
+		if err != nil { return matrix{}, false, err }
+		align, mode, err := parsePreserveAspectRatio(preserveAspectRatio)
+		if err != nil { return matrix{}, false, err }
+		var tx, ty float64
+		if align != "none" {
+			scale := math.Min(scaleX, scaleY)
+			if mode == "slice" { scale = math.Max(scaleX, scaleY) }
+			extraX, extraY := width-viewWidth*scale, height-viewHeight*scale
+			offsetX, offsetY := 0.0, 0.0
+			if strings.HasPrefix(align, "xMid") { offsetX = extraX/2 } else if strings.HasPrefix(align, "xMax") { offsetX = extraX }
+			if strings.HasSuffix(align, "YMid") { offsetY = extraY/2 } else if strings.HasSuffix(align, "YMax") { offsetY = extraY }
+			scaleX, scaleY = scale, scale
+			tx, ty = math.FMA(-viewX, scale, offsetX), math.FMA(-viewY, scale, offsetY)
+		} else { tx, ty = math.FMA(-viewX, scaleX, 0), math.FMA(-viewY, scaleY, 0) }
+		mapping := matrix{a: scaleX, d: scaleY, e: tx, f: ty}
+		local, err = multiplyFiniteMatrices(local, mapping)
+		if err != nil { return matrix{}, false, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	}
+	result, err := multiplyFiniteMatrices(parent, local)
+	if err != nil { return matrix{}, false, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	return result, true, nil
+}
+
+// systemLanguageMatches evaluates SVG 2 language matching. A preferred user
+// language matches a candidate tag exactly or as a hyphen-delimited prefix.
+func isASCIIAlphaString(s string) bool {
+	if s == "" { return false }
+	for i := 0; i < len(s); i++ { c := s[i]; if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) { return false } }
+	return true
+}
+
+func isASCIIAlnumString(s string) bool {
+	if s == "" { return false }
+	for i := 0; i < len(s); i++ { c := s[i]; if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) { return false } }
+	return true
+}
+
+// validLanguageTag checks the BCP 47 language-tag grammar (RFC 5646).
+// It validates syntax without attempting registry-based canonicalization.
+func isGrandfatheredLanguageTag(tag string) bool {
+	switch tag {
+	case "art-lojban", "cel-gaulish", "en-gb-oed", "i-ami", "i-bnn", "i-default", "i-enochian", "i-hak", "i-klingon", "i-lux", "i-mingo", "i-navajo", "i-pwn", "i-tao", "i-tay", "i-tsu", "no-bok", "no-nyn", "sgn-be-fr", "sgn-be-nl", "sgn-ch-de", "zh-guoyu", "zh-hakka", "zh-min", "zh-min-nan", "zh-xiang":
+		return true
+	default:
+		return false
+	}
+}
+func validLanguageTag(value string) bool {
+	if value == "" || len(value) > 255 { return false }
+	// BCP 47 language tags are ASCII; reject non-ASCII before case folding so
+	// Unicode characters that lowercase into ASCII cannot become valid tags.
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		if c != '-' && !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) { return false }
+	}
+	tag := strings.ToLower(value)
+	if isGrandfatheredLanguageTag(tag) { return true }
+	parts := strings.Split(tag, "-")
+	for _, part := range parts { if part == "" || len(part) > 8 || !isASCIIAlnumString(part) { return false } }
+	i := 0
+	if parts[0] == "x" {
+		if len(parts) < 2 { return false };
+		for _, part := range parts[1:] { if len(part) > 8 { return false } };
+		return true
+	}
+	language := parts[i]
+	if isASCIIAlphaString(language) && len(language) >= 2 && len(language) <= 3 {
+		i++
+		for extlangs := 0; i < len(parts) && extlangs < 3 && len(parts[i]) == 3 && isASCIIAlphaString(parts[i]); extlangs++ { i++ }
+	} else if isASCIIAlphaString(language) && (len(language) == 4 || (len(language) >= 5 && len(language) <= 8)) {
+		i++
+	} else { return false }
+	if i < len(parts) && len(parts[i]) == 4 && isASCIIAlphaString(parts[i]) { i++ }
+	if i < len(parts) && ((len(parts[i]) == 2 && isASCIIAlphaString(parts[i])) || (len(parts[i]) == 3 && isASCIIDigitString(parts[i]))) { i++ }
+	variants := make(map[string]bool)
+	for i < len(parts) {
+		part := parts[i]
+		isVariant := (len(part) >= 5 && len(part) <= 8) || (len(part) == 4 && part[0] >= '0' && part[0] <= '9')
+		if !isVariant { break }
+		if variants[part] { return false }; variants[part] = true; i++
+	}
+	singletons := make(map[byte]bool)
+	for i < len(parts) && len(parts[i]) == 1 && parts[i] != "x" {
+		singleton := parts[i][0]; if singletons[singleton] { return false }; singletons[singleton] = true; i++
+		start := i; for i < len(parts) && len(parts[i]) >= 2 { i++ }; if i == start { return false }
+	}
+	if i < len(parts) && parts[i] == "x" {
+		i++; start := i; for i < len(parts) { if len(parts[i]) > 8 { return false }; i++ }; if i == start { return false }
+	}
+	return i == len(parts)
+}
+
+func isASCIIDigitString(s string) bool {
+	if s == "" { return false }; for i := 0; i < len(s); i++ { if s[i] < '0' || s[i] > '9' { return false } }; return true
+}
+
+func systemLanguageMatches(value string, preferred []string) bool {
+	for _, rawTag := range strings.Split(value, ",") {
+		tag := strings.TrimSpace(rawTag)
+		if !validLanguageTag(tag) { continue }
+		tag = lowerASCII(tag)
+		for _, rawLanguage := range preferred {
+			language := strings.TrimSpace(rawLanguage)
+			if !validLanguageTag(language) { continue }
+			language = lowerASCII(language)
+			// A preferred language matches an equal systemLanguage tag or
+			// a hyphen-delimited prefix of that tag (for example, "en" matches
+			// "en-US", but "en-US" does not match "en").
+			if language == tag || strings.HasPrefix(tag, language+"-") { return true }
+		}
+	}
+	return false
+}
+
+func isSVGWhitespace(r rune) bool {
+	return r == ' ' || r == '\t' || r == '\n' || r == '\r'
+}
+
+// requiredExtensionsSupported implements the all-of test for SVG extension
+// URI tokens. The renderer currently has no registered extension handlers,
+// so production calls pass a nil capability set and reject every non-empty
+// requirement. Keeping the capability set explicit makes future additions
+// auditable against actual implemented extension behavior.
+func requiredExtensionsSupported(value string, supported map[string]struct{}) bool {
+	tokens := strings.FieldsFunc(value, isSVGWhitespace)
+	if len(tokens) == 0 { return false }
+	for _, token := range tokens { if _, ok := supported[token]; !ok { return false } }
+	return true
+}
+
+// SVG 1.1 Appendix O defines Shape as support for rect, circle, line,
+// polyline, polygon, ellipse, and path. The renderer implements all seven
+// shape elements, so this is the only feature string currently advertised.
+// Do not add aggregate feature strings such as SVG-static until every member
+// feature in their normative expansion is implemented and verified.
+var supportedSVG11FeatureStrings = map[string]struct{}{
+	"http://www.w3.org/TR/SVG11/feature#Shape": {},
+}
+
+// requiredFeaturesSupported applies the SVG feature-string all-of test.
+// Unknown, unsupported, and empty feature lists fail closed.
+func requiredFeaturesSupported(value string, supported map[string]struct{}) bool {
+	tokens := strings.FieldsFunc(value, isSVGWhitespace)
+	if len(tokens) == 0 { return false }
+	for _, token := range tokens {
+		if _, ok := supported[token]; !ok { return false }
+	}
+	return true
+}
+
+// conditionalProcessingMatches evaluates the three SVG 1.1 conditional
+// processing tests. It is used unconditionally for direct children selected
+// by <switch>; ordinary rendering must additionally check the element's
+// applicability via conditionalProcessingAppliesToDirectRendering.
+func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
+	if n == nil { return false }
+	if value, present := n.attrs["requiredFeatures"]; present && !requiredFeaturesSupported(value, supportedSVG11FeatureStrings) { return false }
+	if value, present := n.attrs["requiredExtensions"]; present && !requiredExtensionsSupported(value, nil) { return false }
+	if value, present := n.attrs["systemLanguage"]; present && !systemLanguageMatches(value, preferred) { return false }
+	return true
+}
+
+// conditionalProcessingAppliesToDirectRendering reports whether the node is
+// itself processed as rendered content. SVG 1.1 test attributes act as a
+// simple switch on an element when used outside <switch>; never-rendered
+// resource roots are the exceptions. A <switch> always evaluates its direct
+// children separately, including resource-like child types if present.
+func conditionalProcessingAppliesToDirectRendering(n *svgNode) bool {
+	if n == nil { return false }
+	switch n.name {
+	case "defs", "cursor", "mask", "clipPath", "filter", "pattern", "linearGradient", "radialGradient":
+		return false
+	default:
+		return true
+	}
+}
+
+ // foreignObjectViewportGeometry resolves the element's SVG geometry in the
+ // active user coordinate viewport. The returned rectangle is local to the
+ // already-composed element transform; callers must apply that transform once.
+ func foreignObjectViewportGeometry(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, xHeight ...float64) (foreignLayoutClip, error) {
+  originX, originY := 0.0, 0.0
+  if len(xHeight) >= 3 { originX, originY = xHeight[len(xHeight)-2], xHeight[len(xHeight)-1]; xHeight = xHeight[:len(xHeight)-2] }
+  if n == nil || n.name != "foreignObject" || n.namespaceURI != svgNamespaceURI {
+   return foreignLayoutClip{}, fmt.Errorf("%w: foreignObject geometry requires an SVG foreignObject node", ErrUnsupportedElement)
+  }
+  for _, value := range []float64{viewportWidth, viewportHeight, fontSize, rootFontSize} {
+   if !finiteMatrixValue(value) || value < 0 { return foreignLayoutClip{}, fmt.Errorf("%w: invalid foreignObject viewport or font context", ErrUnsupportedTransform) }
+  }
+  if viewportWidth == 0 || viewportHeight == 0 { return foreignLayoutClip{}, nil }
+  x := svgViewportCoordinate(svgGeometryProperty(n, "x"), 0, viewportWidth, originX, fontSize, rootFontSize, xHeight...)
+  y := svgViewportCoordinate(svgGeometryProperty(n, "y"), 0, viewportHeight, originY, fontSize, rootFontSize, xHeight...)
+  width := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, fontSize, rootFontSize, xHeight...)
+  height := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize, xHeight...)
+  width = svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize, xHeight...)
+  height = svgConstrainGeometrySize(n, "height", height, viewportHeight, fontSize, rootFontSize, xHeight...)
+  // Negative SVG geometry dimensions compute to auto. For foreignObject,
+  // the auto used value is zero; normalize after min/max constraints just as
+  // the analytical geometry-bounds path does, rather than returning an error.
+  if width < 0 { width = 0 }
+  if height < 0 { height = 0 }
+  geometry := foreignLayoutClip{x:x, y:y, width:width, height:height}
+  if !finiteMatrixValue(x) || !finiteMatrixValue(y) || !finiteMatrixValue(width) || !finiteMatrixValue(height) ||
+   math.Abs(x) > maxForeignObjectLayoutExtent || math.Abs(y) > maxForeignObjectLayoutExtent ||
+   width < 0 || height < 0 || width > maxForeignObjectLayoutExtent || height > maxForeignObjectLayoutExtent {
+   return foreignLayoutClip{}, fmt.Errorf("%w: invalid foreignObject geometry", ErrUnsupportedTransform)
+  }
+  return geometry, nil
+ }
+
+
+ // foreignObjectViewportDeviceClip transforms the foreignObject viewport into
+// device space, intersects its SVG 1.1 clip rectangle when present, and then
+// bounds the result to the destination surface. Ancestor clips remain enforced
+// by the surrounding renderNode layer.
+func foreignObjectViewportDeviceClip(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, clipValue string, transform matrix, bounds image.Rectangle, xHeight ...float64) ([]foreignLayoutPoint, error) {
+	geometry, err := foreignObjectViewportGeometry(n, viewportWidth, viewportHeight, fontSize, rootFontSize, xHeight...)
+	if err != nil {
+		return nil, err
+	}
+	if geometry.width == 0 || geometry.height == 0 || bounds.Empty() {
+		return nil, nil
+	}
+	transformed, err := transformForeignLayoutClip(geometry, transform)
+	if err != nil {
+		return nil, err
+	}
+	device := append([]foreignLayoutPoint(nil), transformed[:]...)
+
+	// The legacy clip rectangle is expressed in the foreignObject's newly
+	// established viewport, whose local origin is the element's x/y position.
+	// Resolve against the viewport's own width and height, then map the
+	// resulting rectangle through the same element transform as its content.
+	if clipBounds, applies := svg11ClipBounds(clipValue, nil, geometry.width, geometry.height, fontSize, xHeight...); applies {
+		if !clipBounds.valid {
+			return nil, nil
+		}
+		localClip := foreignLayoutClip{
+			x:      geometry.x + clipBounds.minX,
+			y:      geometry.y + clipBounds.minY,
+			width:  clipBounds.maxX - clipBounds.minX,
+			height: clipBounds.maxY - clipBounds.minY,
+		}
+		clipDevice, clipErr := transformForeignLayoutClip(localClip, transform)
+		if clipErr != nil {
+			return nil, clipErr
+		}
+		device, err = intersectForeignLayoutPolygons(device, clipDevice[:])
+		if err != nil || len(device) == 0 {
+			return device, err
+		}
+	}
+
+	surface := []foreignLayoutPoint{
+		{x: float64(bounds.Min.X), y: float64(bounds.Min.Y)},
+		{x: float64(bounds.Max.X), y: float64(bounds.Min.Y)},
+		{x: float64(bounds.Max.X), y: float64(bounds.Max.Y)},
+		{x: float64(bounds.Min.X), y: float64(bounds.Max.Y)},
+	}
+	clipped, clipErr := intersectForeignLayoutPolygons(device, surface)
+	if clipErr != nil || len(clipped) == 0 {
+		return clipped, clipErr
+	}
+	return normalizeForeignLayoutPolygon(clipped, foreignLayoutPolygonArea2(device)), nil
+}
+
+// normalizeForeignLayoutPolygon gives equivalent clipped polygons a stable
+// vertex order. Sutherland-Hodgman can choose a different cyclic starting
+// vertex when subject and clip edges coincide; preserve the original viewport
+// winding and rotate the result to its topmost, then leftmost, vertex.
+func normalizeForeignLayoutPolygon(polygon []foreignLayoutPoint, referenceArea2 float64) []foreignLayoutPoint {
+	if len(polygon) < 3 || referenceArea2 == 0 {
+		return polygon
+	}
+	result := append([]foreignLayoutPoint(nil), polygon...)
+	area2 := foreignLayoutPolygonArea2(result)
+	if area2 != 0 && area2*referenceArea2 < 0 {
+		for left, right := 0, len(result)-1; left < right; left, right = left+1, right-1 {
+			result[left], result[right] = result[right], result[left]
+		}
+	}
+	start := 0
+	for i := 1; i < len(result); i++ {
+		if result[i].y < result[start].y ||
+			(result[i].y == result[start].y && result[i].x < result[start].x) {
+			start = i
+		}
+	}
+	if start == 0 {
+		return result
+	}
+	ordered := make([]foreignLayoutPoint, 0, len(result))
+	ordered = append(ordered, result[start:]...)
+	ordered = append(ordered, result[:start]...)
+	return ordered
+}
+
+
+// svgPlainUseChainExceedsReferenceLimit cheaply recognizes direct, unstyled
+// use-to-use chains. It is deliberately conservative: if style, conditional
+// processing, or a cycle could change whether a hop is traversed, it leaves
+// the ordinary renderer in charge. The terminal clipPath reference is counted
+// because clipPath remains active while the referenced target is rendered.
+func svgPlainUseChainExceedsReferenceLimit(firstID string, ids map[string]*svgNode,
+	useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) bool {
+	depth := activeSVGReferenceDepth(useStack, clipStack, budget)
+	seen := make(map[string]bool)
+	id := firstID
+	for id != "" {
+		if useStack[id] || seen[id] {
+			return false
+		}
+		target := ids[id]
+		if target == nil {
+			return false
+		}
+		depth++
+		if depth > maxSVGReferenceDepth {
+			return true
+		}
+		seen[id] = true
+		if target.name == "use" {
+			for _, key := range []string{"style", "display", "visibility", "requiredFeatures", "requiredExtensions", "systemLanguage"} {
+				if _, present := target.attrs[key]; present {
+					return false
+				}
+			}
+			href, ok := target.attrs["href"]
+			if !ok {
+				href = target.attrs["xlink:href"]
+			}
+			id = svgNodeLocalFragmentReference(target, href)
+			continue
+		}
+		for _, key := range []string{"style", "display", "visibility", "requiredFeatures", "requiredExtensions", "systemLanguage"} {
+			if _, present := target.attrs[key]; present {
+				return false
+			}
+		}
+		clipID := svgNodeCSSURLReference(target, strings.TrimSpace(nodeProperty(target, "clip-path")))
+		if clipID != "" && !clipStack[clipID] {
+			if clip := ids[clipID]; clip != nil && clip.name == "clipPath" {
+				depth++
+				return depth > maxSVGReferenceDepth
+			}
+		}
+		return false
+	}
+	return false
+}
+
+// svgUseReferenceTargetIsNonGraphics identifies SVG resources and metadata
+// nodes that cannot be instantiated as graphics by <use>. Reject these before
+// building a shadow instance: resource roots have their own reference and
+// evaluation scopes and must not enter the ordinary graphics-instance path.
+func svgUseReferenceTargetIsNonGraphics(target *svgNode) bool {
+	if target == nil || !isSVGElementNode(target) {
+		return true
+	}
+	switch target.name {
+	case "defs", "desc", "title", "metadata", "style",
+		"linearGradient", "radialGradient", "pattern", "clipPath",
+		"mask", "filter", "marker", "stop":
+		return true
+	default:
+		return false
+	}
+}
+
+func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) (renderErr error) {
+	// Enter scopes at the content boundary rather than the outer renderNode
+	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
+	// renderNode; placing the scope here ensures that clone enters exactly one
+	// frame instead of duplicating the target's scope.
+	var backgroundFrame *backgroundContext
+	if n.name == "g" || n.name == "svg" || n.name == "switch" {
+		value, err := computedEnableBackground(n, budget.currentEnableBackground())
+		if err != nil {
+			return err
+		}
+		restoreBackground := budget.pushBackgroundScope(value)
+		defer restoreBackground()
+		backgroundFrame = budget.background
+	}
+	// An enable-background:new container starts with its own isolated paint
+	// destination. The caller's dst may already contain pixels painted before
+	// this scope; importing those pixels would leak the pre-scope backdrop into
+	// BackgroundImage. Nested scopes seed their Background surface from the
+	// nearest ancestor frame, while their visible contribution is committed to
+	// the caller only after the complete subtree renders successfully.
+	var scopeDestination *image.RGBA
+	var scopeLayer *image.RGBA
+	var releaseScopeLayer func()
+	if backgroundFrame != nil && backgroundFrame.mode == enableBackgroundNew {
+		var allocErr error
+		scopeLayer, releaseScopeLayer, allocErr = budget.allocate(dst.Bounds())
+		if allocErr != nil {
+			return allocErr
+		}
+		scopeDestination = dst
+		dst = scopeLayer
+		defer func() {
+			if renderErr == nil {
+				compositeSurfaceOver(scopeDestination, scopeLayer, 1)
+			}
+			releaseScopeLayer()
+		}()
+	}
+	// Resolve computed font context before geometry lengths such as em/ex/rem.
+	// Resolve computed font context before geometry lengths such as em/ex/rem.
+	containerStyle := styleForWithBudget(n, parent, budget)
+	selectedXHeight,xHeightErr:=svgComputedFontXHeight(containerStyle,budget)
+	if xHeightErr!=nil{return xHeightErr}
+	containerStyle.xHeight=selectedXHeight
+	rootFontSize := rootComputedFontSizeWithBudget(n, budget)
+	viewportWidth, viewportHeight := 0.0, 0.0
+	parentViewportWidth, parentViewportHeight := 0.0, 0.0
+	if n.name == "svg" {
+		parentViewportWidth, parentViewportHeight = budget.viewportWidth, budget.viewportHeight
+		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())		}
+		viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize,containerStyle.xHeight)
+	}
+	viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight := 0.0, 0.0, 0.0, 0.0
+	hasViewBox := false
+	if n.name == "svg" {
+		var viewBoxErr error
+		viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr = parseViewBox(n.attrs["viewBox"])
+		if viewBoxErr != nil { return viewBoxErr }
+	}
+	transformViewportWidth, transformViewportHeight := viewportWidth, viewportHeight
+	if n.name == "svg" {
+		transformViewportWidth, transformViewportHeight = parentViewportWidth, parentViewportHeight
+	} else if transformViewportWidth <= 0 || transformViewportHeight <= 0 {
+		transformViewportWidth, transformViewportHeight = budget.viewportWidth, budget.viewportHeight
+	}
+	var transformViewBox floatBounds
+	if hasViewBox {
+		transformViewBox = floatBounds{minX: viewBoxX, minY: viewBoxY,
+			maxX: viewBoxX + viewBoxWidth, maxY: viewBoxY + viewBoxHeight, valid: true}
+	}
+	restoreNestedViewport := func() {}
+	localTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+		transformViewportWidth, transformViewportHeight, containerStyle.fontSize, rootFontSize,
+		budget, parent, transformViewBox, hasViewBox)
+	if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+	if n.name == "svg" {
+		// The nested viewport's x/y placement and viewBox mapping establish
+		// the element's local coordinate frame. CSS transform is applied in
+		// that frame, so transform-origin:view-box remains anchored to the
+		// viewBox rather than rotating the viewport's placement translation.
+		viewportTransform, visible, viewportErr := nestedSVGViewportMatrixWithParentOrigin(n, identity(),
+			viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight,
+			containerStyle.fontSize, rootFontSize, svgViewportOriginX(budget),
+			svgViewportOriginY(budget), containerStyle.xHeight)
+		if viewportErr != nil { return viewportErr }
+		if !visible { return nil }
+		// The SVG element transform acts on the viewport in the containing
+		// user coordinate system. Compose it outside viewport placement and
+		// viewBox mapping; this matches bounds traversal and the equivalent
+		// <use> instance path when affine operations do not commute.
+		m, transformErr = multiplyFiniteMatrices(m, localTransform)
+		if transformErr == nil { m, transformErr = multiplyFiniteMatrices(m, viewportTransform) }
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		if parent.paintUserTransformSet {
+			containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(parent.paintUserTransform, localTransform)
+			if transformErr == nil {
+				containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(containerStyle.paintUserTransform, viewportTransform)
+			}
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			containerStyle.paintUserTransformSet = true
+		}
+	} else {
+		m, transformErr = multiplyFiniteMatrices(m, localTransform)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		if parent.paintUserTransformSet {
+			containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(parent.paintUserTransform, localTransform)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			containerStyle.paintUserTransformSet = true
+		}
+	}
+	if n.name == "svg" {
+		contextWidth, contextHeight := viewportWidth, viewportHeight
+		contextOriginX, contextOriginY := 0.0, 0.0
+		if hasViewBox {
+			contextWidth, contextHeight = viewBoxWidth, viewBoxHeight
+			contextOriginX, contextOriginY = viewBoxX, viewBoxY
+		}
+		restoreNestedViewport = budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
+		defer restoreNestedViewport()
+		// Re-resolve percentage-bearing inherited dash components and the
+		// inherited diagonal against the descendant viewport just established.
+		containerStyle.viewportDiagonal = normalizedSVGViewportDiagonal(contextWidth, contextHeight)
+		containerStyle.rootFontSize = rootFontSize
+		svgReResolveInheritedDashArray(&containerStyle)
+		svgReResolveInheritedDashOffset(&containerStyle)
+	}
+	if backgroundFrame != nil {
+		if err := configureBackgroundRegion(backgroundFrame, m, dst.Bounds()); err != nil {
+			return err
+		}
+		if err := budget.seedCurrentBackgroundScope(dst); err != nil {
+			return err
+		}
+	}
+	s:=containerStyle
+	// The document ID table is authoritative when duplicate IDs shadow an
+	// earlier paint server. A stale viewport-scoped paint map must never make
+	// a wrong-type winning ID look like a gradient or Pattern: SVG2 requires
+	// the explicit fallback paint to be used in that case.
+	if target := ids[s.fillRef]; s.fillRef != "" && target != nil &&
+		target.name != "linearGradient" && target.name != "radialGradient" && target.name != "pattern" {
+		s.fillRef = ""
+	}
+	if target := ids[s.strokeRef]; s.strokeRef != "" && target != nil &&
+		target.name != "linearGradient" && target.name != "radialGradient" && target.name != "pattern" {
+		s.strokeRef = ""
+	}
+	if budget != nil {
+		root := svgDocumentRoot(n, budget)
+		if limited := budget.patternDepthLimitedDefinitions[root]; len(limited) > 0 {
+			for _, property := range []string{"fill", "stroke"} {
+				raw, present := styleProperty(n, property)
+				if !present { continue }
+				if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0); valid {
+					raw = resolved
+				} else {
+					continue
+				}
+				if ref := svgNodeCSSURLPaintReference(n, raw); ref != "" && limited[ref] {
+					return ErrDocumentTooComplex
+				}
+			}
+		}
+	}
+	// A nested container with descendant BackgroundImage/BackgroundAlpha
+	// consumers needs a private, incrementally updated snapshot. The completed
+	// container contribution is published to its enclosing snapshot only once,
+	// after all child-level filters have observed their preceding siblings.
+	backgroundSnapshotActive := false
+	if backgroundFrame != nil && backgroundFrame.mode == enableBackgroundAccumulate &&
+		subtreeHasBackgroundFilter(n, ids) && nearestBackgroundNewFrame(budget) != nil {
+		restoreSnapshot, snapshotErr := budget.pushBackgroundSnapshot(dst.Bounds())
+		if snapshotErr != nil {
+			return snapshotErr
+		}
+		defer restoreSnapshot()
+		backgroundSnapshotActive = true
+	}
+	drawVisible:=s.visibility!="hidden"&&s.visibility!="collapse"
+	switch n.name {
+	case "svg","g","a","switch":
+	case "title","desc","metadata","defs","style":
+		return nil
+	case "rect":
+		if !drawVisible { break }
+		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
+		if viewportWidth <= 0 || viewportHeight <= 0 {
+			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		rootFontSize := rootComputedFontSizeWithBudget(n, budget)
+		x := svgViewportCoordinate(svgGeometryProperty(n, "x", s.customPropertyFallback), 0, viewportWidth, budget.viewportOriginX, s.fontSize, rootFontSize,s.xHeight)
+		y := svgViewportCoordinate(svgGeometryProperty(n, "y", s.customPropertyFallback), 0, viewportHeight, budget.viewportOriginY, s.fontSize, rootFontSize,s.xHeight)
+		w := svgViewportLength(svgGeometryProperty(n, "width", s.customPropertyFallback), 0, viewportWidth, s.fontSize, rootFontSize,s.xHeight)
+		h := svgViewportLength(svgGeometryProperty(n, "height", s.customPropertyFallback), 0, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
+		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, s.fontSize, rootFontSize)
+		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, s.fontSize, rootFontSize)
+		// A negative rectangle extent is invalid geometry. Propagate the
+		// failure to the enclosing render transaction instead of silently
+		// treating it as an empty rectangle; Background capture relies on
+		// child errors to avoid publishing incomplete sibling contributions.
+		if w < 0 || h < 0 { return fmt.Errorf("negative rectangle dimensions") }
+		// SVG rectangles with a zero width or height are non-rendering
+		// geometry; they must not paint stroke or vertex markers.
+		if w == 0 || h == 0 { break }
+		radiusX, radiusY := svgRectCornerRadii(svgGeometryProperty(n, "rx", s.customPropertyFallback), svgGeometryProperty(n, "ry", s.customPropertyFallback),
+			viewportWidth, viewportHeight, w, h, s.fontSize, rootFontSize,s.xHeight)
+		pathTolerance := svgGeometrySamplingTolerance(n, s) / matrixMaxScale(m)
+		local, pathErr := roundedRectPath(x,y,w,h,radiusX,radiusY,pathTolerance)
+		if pathErr != nil { return fmt.Errorf("rounded rectangle path: %w", pathErr) }
+		if err := fillShape(dst, [][]pathPoint{local}, s, m, gradients, patterns, floatBounds{minX:x, minY:y, maxX:x+w, maxY:y+h, valid:true}, budget); err != nil { return err }
+		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: true}}, m)
+		renderStrokePaint(dst, local, true, strokeStyle, m, gradients, patterns)
+		// Marker placement follows the rectangle's semantic path vertices,
+		// not the flattened samples used to rasterize its rounded corners.
+		markerPoints := roundedRectMarkerVertices(x, y, w, h, radiusX, radiusY)
+		if err:=renderMarkersWithBounds(dst,n,[][]pathPoint{markerPoints},floatBounds{minX:x,minY:y,maxX:x+w,maxY:y+h,valid:true},[]bool{true},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+	case "circle","ellipse":
+		if !drawVisible { break }
+		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
+		if viewportWidth <= 0 || viewportHeight <= 0 {
+			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		rootFontSize := rootComputedFontSizeWithBudget(n, budget)
+		cx := svgViewportCoordinate(svgGeometryProperty(n, "cx", s.customPropertyFallback), 0, viewportWidth, budget.viewportOriginX, s.fontSize, rootFontSize,s.xHeight)
+		cy := svgViewportCoordinate(svgGeometryProperty(n, "cy", s.customPropertyFallback), 0, viewportHeight, budget.viewportOriginY, s.fontSize, rootFontSize,s.xHeight)
+		rx, ry := 0.0, 0.0
+		if n.name == "circle" {
+			r := svgCircleRadius(svgGeometryProperty(n, "r", s.customPropertyFallback), viewportWidth, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
+			rx, ry = r, r
+		} else {
+			rx, ry = svgEllipseRadiiForVersion(svgGeometryProperty(n, "rx", s.customPropertyFallback), svgGeometryProperty(n, "ry", s.customPropertyFallback), viewportWidth, viewportHeight, s.fontSize, rootFontSize, n.svgVersion, s.xHeight)
+		}
+		// A circle/ellipse with a zero used radius is disabled by SVG and
+		// must not emit marker artwork at its degenerate centerline.
+		if rx == 0 || ry == 0 { break }
+		ellipseSegments := adaptiveEllipseSegmentsWithTolerance(rx, ry, m, svgGeometrySamplingTolerance(n, s))
+		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),ellipseSegments)
+		if err := fillShape(dst, [][]pathPoint{local}, s, m, gradients, patterns, floatBounds{minX:cx-rx, minY:cy-ry, maxX:cx+rx, maxY:cy+ry, valid:true}, budget); err != nil { return err }
+		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: true}}, m)
+		renderStrokePaint(dst, local, true, strokeStyle, m, gradients, patterns)
+		// SVG 2 defines circle and ellipse through four quarter-arc
+		// segments. Use those semantic vertices and analytic tangents for
+		// markers; adaptive polygon samples are only for raster painting.
+		markerPoints, markerIncoming, markerOutgoing := ellipseMarkerGeometry(cx, cy, rx, ry)
+		if err:=renderMarkersWithBounds(dst,n,[][]pathPoint{markerPoints},floatBounds{minX:cx-rx,minY:cy-ry,maxX:cx+rx,maxY:cy+ry,valid:true},[]bool{true},[][]pathPoint{markerIncoming},[][]pathPoint{markerOutgoing},s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+	case "line":
+		if !drawVisible { break }
+		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
+		if viewportWidth <= 0 || viewportHeight <= 0 {
+			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		rootFontSize := rootComputedFontSizeWithBudget(n, budget)
+		local := svgLineEndpointsWithOrigin(n, viewportWidth, viewportHeight, s.fontSize, rootFontSize, budget.viewportOriginX, budget.viewportOriginY, s.xHeight)
+		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local}}, m)
+		renderStrokePaint(dst, local, false, strokeStyle, m, gradients, patterns)
+		if err:=renderMarkersWithBounds(dst,n,[][]pathPoint{local},func() floatBounds { b,_:=geometryFloatBounds([][]pathPoint{local}); return b }(),[]bool{false},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+	case "polygon","polyline":
+		if !drawVisible { break }
+		local:=parseFloatPoints(n.attrs["points"])
+		if n.name == "polygon" { if bounds, ok := geometryFloatBounds([][]pathPoint{local}); ok { if err := fillShape(dst, [][]pathPoint{local}, s, m, gradients, patterns, bounds, budget); err != nil { return err } } }
+		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: n.name == "polygon"}}, m)
+		renderStrokePaint(dst, local, n.name == "polygon", strokeStyle, m, gradients, patterns)
+		markerPoints:=local
+		if n.name=="polygon" && len(local)>0 {
+			// The equivalent path for a polygon closes back to its first vertex.
+			markerPoints=append(append([]pathPoint(nil),local...),local[0])
+		}
+		if err:=renderMarkersWithBounds(dst,n,[][]pathPoint{markerPoints},func() floatBounds { b,_:=geometryFloatBounds([][]pathPoint{local}); return b }(),[]bool{n.name=="polygon"},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+	case "path":
+		if !drawVisible { break }
+		if err:=renderPathElement(dst,n,s,m,gradients,patterns);err!=nil{return err}
+		pathData,err:=svgPathData(n);if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
+		paths,err:=parsePathWithTolerance(pathData,0.25/matrixMaxScale(m));if err!=nil{return err}
+		markerPoints:=make([][]pathPoint,0,len(paths));boundsPaths:=make([][]pathPoint,0,len(paths));closed:=make([]bool,0,len(paths));incoming:=make([][]pathPoint,0,len(paths));outgoing:=make([][]pathPoint,0,len(paths))
+		for _,subpath:=range paths{points:=subpath.vertices;if len(points)==0{points=subpath.points};markerPoints=append(markerPoints,points);boundsPaths=append(boundsPaths,subpath.points);closed=append(closed,subpath.closed);incoming=append(incoming,subpath.incoming);outgoing=append(outgoing,subpath.outgoing)}
+		objectBounds,_:=geometryFloatBounds(boundsPaths)
+		if err:=renderMarkersWithBounds(dst,n,markerPoints,objectBounds,closed,incoming,outgoing,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+	case "use":
+		href, hasHref := n.attrs["href"]
+		if !hasHref {
+			href = n.attrs["xlink:href"]
+		}
+		id:=svgNodeLocalFragmentReference(n, href)
+		target:=ids[id]
+		if id != "" && !svgUseReferenceTargetIsNonGraphics(target) && !useStack[id] {
+			if svgPlainUseChainExceedsReferenceLimit(id, ids, useStack, clipStack, budget) {
+				return ErrDocumentTooComplex
+			}
+			if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
+			parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+			parentViewportOriginX, parentViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
+			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+			}
+			usePlacement, placementErr := svgUsePlacementWithViewportOrigin(n,
+				parentViewportWidth, parentViewportHeight, budget.viewportOriginX, budget.viewportOriginY,
+				s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.xHeight)
+			if placementErr != nil { return placementErr }
+			useMatrix,composeErr:=multiplyFiniteMatrices(m,usePlacement);
+			if composeErr != nil {
+				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
+			}
+			// A use instance is a reference to the target, not a direct rendering
+			// of the referenced element. SVG 2 explicitly says conditional
+			// processing does not prevent successful referencing via use. Remove
+			// only the target root's tests; descendants still undergo their own
+			// conditional-processing checks when rendered in this instance.
+			clone := *target
+			clone.attrs = make(map[string]string, len(target.attrs)+2)
+			for key, value := range target.attrs { clone.attrs[key] = value }
+			delete(clone.attrs, "requiredFeatures")
+			delete(clone.attrs, "requiredExtensions")
+			delete(clone.attrs, "systemLanguage")
+			instance := &clone
+			clone.useInstanceStyleRoot = target
+			if target.name == "symbol" {
+				// A symbol is a reusable template, not a directly painted
+				// graphics element. When instantiated by use, it establishes
+				// an SVG viewport whose dimensions come from the use element.
+				clone.name = "svg"
+				delete(clone.attrs, "x")
+				delete(clone.attrs, "y")
+			}
+			// Referenced SVG elements and symbols both establish an instance
+			// viewport. SVG 2 use width/height override that viewport; keeping
+			// this outside the symbol-only promotion also covers href to svg.
+			if target.name == "symbol" || target.name == "svg" {
+				if width := svgUseViewportDimensionAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, parentViewportWidth, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight) {
+					clone.attrs["width"] = width
+				}
+				if height := svgUseViewportDimensionAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget),s.xHeight) {
+					clone.attrs["height"] = height
+				}
+			}
+			// SVG 2 defines the referenced use subtree's context element as
+			// the use element itself. Capture its computed fill and stroke so
+			// context-fill/context-stroke inside the instance resolve against
+			// this use instance (and so nested use elements can establish a new
+			// context from their own computed paint).
+			useContext := s
+			scope := cssCustomPropertyScope{host: n, targetRoot: target, instanceRoot: instance}
+			if len(s.customPropertyFallback) > 0 {
+				// The nested <use> node is reached through the original referenced
+				// subtree: instance roots are shallow clones, while descendants keep
+				// their original parent pointers. Use the enclosing source targetRoot
+				// as the reachable boundary; the detached instanceRoot is not an
+				// ancestor and would incorrectly hide declarations on this host.
+				scope.hostBoundary = s.customPropertyFallback[0].targetRoot
+			}
+			useContext.customPropertyFallback = append([]cssCustomPropertyScope{scope}, s.customPropertyFallback...)
+			// A referenced <use> establishes a context element for context-fill
+			// and context-stroke. An explicitly specified paint on this <use>
+			// starts a new context paint; when the property is absent, preserve
+			// the incoming context paint instead of replacing it with the
+			// ordinary inherited fill/stroke (often the initial black).
+			fillValue, fillSpecified := resolveSVGPaintCascade(n, "fill", s, s.currentColor)
+			strokeValue, strokeSpecified := resolveSVGPaintCascade(n, "stroke", s, s.currentColor)
+			if fillSpecified {
+				useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
+			}
+			if strokeSpecified {
+				useContext.contextStroke, useContext.contextStrokeRef = s.stroke, s.strokeRef
+			}
+			// Context paints use the complete referenced instance geometry as
+			// their objectBoundingBox frame, not each descendant's local bounds.
+			contextBounds := floatBounds{}
+			if svgDocumentUsesContextPaint(n, budget) {
+				var boundsErr error
+				contextBounds, boundsErr = nodeGeometryBoundsWithViewport(instance, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), budget, svgBoundsOptions{parentStyle: useContext, omitUnpainted: true})
+				if boundsErr != nil { return boundsErr }
+			}
+			var instanceViewBox floatBounds
+			instanceHasViewBox := false
+			if instance.name == "svg" || instance.name == "symbol" {
+				vx, vy, vw, vh, present, viewErr := parseViewBox(instance.attrs["viewBox"])
+				if viewErr != nil { return viewErr }
+				if present && vw >= 0 && vh >= 0 {
+					instanceViewBox = floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}
+					instanceHasViewBox = true
+				}
+			}
+			contextTransform, transformErr := nodeTransformWithContext(instance, ids, useStack,
+				parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget),
+				budget, useContext, instanceViewBox, instanceHasViewBox)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			var instanceViewportTransform matrix
+			instanceViewportVisible := true
+			if target.name == "symbol" || target.name == "svg" {
+				instanceWidth, instanceHeight := nestedSVGViewportSizeInParent(instance,
+					parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.xHeight)
+				instanceViewportTransform, instanceViewportVisible, transformErr = nestedSVGViewportMatrixWithParentOrigin(instance, identity(),
+					instanceWidth, instanceHeight, parentViewportWidth, parentViewportHeight,
+					s.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), s.xHeight)
+				if transformErr != nil { return transformErr }
+				if instanceViewportVisible {
+					contextFrameTransform, transformErr = multiplyFiniteMatrices(contextFrameTransform, instanceViewportTransform)
+					if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				}
+			}
+			// A context paint supplied by this <use> is anchored in the
+			// <use> element's own user coordinate system. The referenced target's
+			// root transform and any viewport it establishes transform the
+			// consuming geometry, not the coordinate frame of the paint server.
+			// Keep this separate from contextFrameTransform, which is still used
+			// for the referenced instance's objectBoundingBox frame.
+			contextUserTransform := useMatrix
+			if s.paintUserTransformSet {
+				// Pattern-tile geometry has a separate raster CTM. Advance its
+				// captured paint frame by this <use>'s placement only; the target
+				// root transform is applied to geometry after this context snapshot.
+				usePaintBaseTransform, paintBaseErr := multiplyFiniteMatrices(s.paintUserTransform, usePlacement)
+				if paintBaseErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, paintBaseErr) }
+				useContext.paintUserTransform = usePaintBaseTransform
+				useContext.paintUserTransformSet = true
+				contextUserTransform = usePaintBaseTransform
+			}
+			// A Symbol (and a referenced nested SVG) establishes the user-space
+			// coordinate system in which its descendants consume context paint.
+			// userSpaceOnUse Pattern sampling inverts this matrix, so omitting the
+			// viewport/viewBox mapping leaves the tile in the outer viewport units
+			// instead of the instance's viewBox units. Keep the host <use> CTM
+			// first, then map from the referenced viewport's user space.
+			if (target.name == "symbol" || target.name == "svg") && instanceViewportVisible {
+				contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, contextTransform)
+				if transformErr == nil {
+					contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, instanceViewportTransform)
+				}
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			}
+			if fillSpecified {
+				if strings.EqualFold(strings.TrimSpace(fillValue), "context-fill") {
+					// context-fill on a nested <use> forwards the incoming
+					// context paint itself. Keep its original user-space frame;
+					// the referenced target's root transform belongs to the
+					// consuming geometry and must not rebase the paint server.
+					useContext.contextFillBounds = s.contextFillBounds
+					useContext.contextFillTransform = s.contextFillTransform
+					useContext.contextFillUserTransform = s.contextFillUserTransform
+				} else if s.fillPaintContext {
+					// A context paint keeps the coordinate system of the element
+					// that originally supplied it. A nested <use> transforms the
+					// consuming geometry, but must not re-anchor a userSpaceOnUse
+					// Gradient or Pattern to the Marker/use instance.
+					useContext.contextFillBounds = s.fillPaintBounds
+					useContext.contextFillTransform = s.fillPaintTransform
+					useContext.contextFillUserTransform = s.fillPaintUserTransform
+				} else {
+					// A newly specified context paint is evaluated in this use
+					// instance's user coordinate system.
+					useContext.contextFillBounds = contextBounds
+					useContext.contextFillTransform = contextFrameTransform
+					useContext.contextFillUserTransform = contextUserTransform
+				}
+			}
+			// When this nested <use> inherits the ordinary fill/stroke property,
+			// it becomes the next context element for descendants. Preserve the
+			// incoming paint server and objectBoundingBox frame, while advancing
+			// only its user-space coordinate frame through this instance CTM.
+			// Explicit context-fill/context-stroke forwarding below intentionally
+			// retains the original context frame.
+			if !fillSpecified && (s.contextFillRef != "" || s.contextFill != nil) {
+				useContext.contextFillUserTransform = contextUserTransform
+			}
+			if !strokeSpecified && (s.contextStrokeRef != "" || s.contextStroke != nil) {
+				useContext.contextStrokeUserTransform = contextUserTransform
+			}
+			if strokeSpecified {
+				if strings.EqualFold(strings.TrimSpace(strokeValue), "context-stroke") {
+					// context-stroke forwards the incoming context frame rather
+					// than adopting the referenced target's root transform.
+					useContext.contextStrokeBounds = s.contextStrokeBounds
+					useContext.contextStrokeTransform = s.contextStrokeTransform
+					useContext.contextStrokeUserTransform = s.contextStrokeUserTransform
+				} else if s.strokePaintContext {
+					// Keep the source context-stroke coordinate frame stable across
+					// nested instances for the same reason as context-fill above.
+					useContext.contextStrokeBounds = s.strokePaintBounds
+					useContext.contextStrokeTransform = s.strokePaintTransform
+					useContext.contextStrokeUserTransform = s.strokePaintUserTransform
+				} else {
+					useContext.contextStrokeBounds = contextBounds
+					useContext.contextStrokeTransform = contextFrameTransform
+					useContext.contextStrokeUserTransform = contextUserTransform
+				}
+			}
+			// Gradient definitions inside a referenced subtree are part of this
+			// Use instance's shadow tree. Recompute them against this host's
+			// inherited style and custom-property scopes so two instances of the
+			// same symbol cannot share host-dependent stop colors.
+			gradientViewportWidth, gradientViewportHeight := parentViewportWidth, parentViewportHeight
+			if target.name == "symbol" || target.name == "svg" {
+				if _, _, viewWidth, viewHeight, present, viewErr := parseViewBox(target.attrs["viewBox"]); viewErr != nil {
+					return viewErr
+				} else if present && viewWidth > 0 && viewHeight > 0 {
+					// userSpaceOnUse percentages inside a referenced viewport are
+					// resolved in its viewBox user coordinate system.
+					gradientViewportWidth, gradientViewportHeight = viewWidth, viewHeight
+				}
+			}
+			instanceGradients := gradients
+			// Do not gate shadow-tree Gradient resolution on the document-wide
+			// paint-server usage cache. A Use instance can reference a subtree
+			// whose template stops depend on this particular host's currentColor
+			// or custom properties; reusing the document cache silently paints
+			// those stops with the template's original (often initial black)
+			// style. Resolve the referenced subtree in this instance context and
+			// let the resolver return an empty map when it contains no gradients.
+			if shadowGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
+				target, gradientViewportWidth, gradientViewportHeight, gradientTemplateFallbackNodes(target, ids, useContext.customPropertyFallback), ids, target, useContext,
+			); len(shadowGradients) > 0 {
+				applyGradientSVGVersion(shadowGradients, budget.svgVersion)
+				instanceGradients = make(map[string]*svgGradient, len(gradients)+len(shadowGradients))
+				for gradientID, gradient := range gradients { instanceGradients[gradientID] = gradient }
+				for gradientID, gradient := range shadowGradients { instanceGradients[gradientID] = gradient }
+			}
+			err := renderWithSVGReferenceStack(useStack, id, func() error {
+				restoreInstanceViewport := budget.pushViewport(parentViewportWidth, parentViewportHeight,
+					parentViewportOriginX, parentViewportOriginY)
+				defer restoreInstanceViewport()
+				return renderNode(dst, instance, useContext, useMatrix, instanceGradients, patterns, ids, useStack, clipStack, budget)
+			}, budget)
+			if err != nil { return err }
+		}
+	case "image":
+		if !drawVisible { break }
+		if err := drawSVGImageWithContext(dst, n, m, s.opacity, s.clip, budget, s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.customPropertyFallback); err != nil { return err }
+	case "foreignObject":
+		if !isSVGElementNode(n) || n.namespaceURI != svgNamespaceURI {
+			return fmt.Errorf("%w: foreignObject outside the SVG namespace", ErrUnsupportedElement)
+		}
+		if !drawVisible { return nil }
+		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
+		if viewportWidth <= 0 || viewportHeight <= 0 {
+			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		geometry, err := foreignObjectViewportGeometry(n,viewportWidth,viewportHeight,s.fontSize,rootFontSize,s.xHeight,budget.viewportOriginX,budget.viewportOriginY)
+		if err != nil { return err }
+		if geometry.width <= 0 || geometry.height <= 0 { return nil }
+		tree, err := buildForeignLayoutTree(n)
+		if err != nil { return err }
+		inherited, err := foreignObjectInheritedTextMetrics(n,s)
+		if err != nil { return err }
+		layout, err := layoutForeignObjectWithMetricsAndBudget(tree,geometry.width,geometry.height,inherited,budget)
+		if err != nil { return err }
+		viewportClip, err := foreignObjectViewportDeviceClip(n,viewportWidth,viewportHeight,s.fontSize,rootFontSize,s.clip,m,dst.Bounds(),s.xHeight)
+		if err != nil { return err }
+		if len(viewportClip)==0 { return nil }
+		offset, err := multiplyFiniteMatrices(m,matrix{a:1,d:1,e:geometry.x,f:geometry.y})
+		if err != nil { return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err) }
+		return paintForeignLayoutTreeClippedOpacityWithNestedSVG(dst,layout,offset,viewportClip,budget,s.opacity,
+			func(target *image.RGBA, box *foreignLayoutBox, foreignTransform matrix, inheritedClip []foreignLayoutPoint, shared *temporarySurfaceBudget) error {
+				if box.source == nil { return errors.New("nested SVG foreignObject source is missing") }
+				restoreNamespaces := promoteXHTMLNestedSVGNamespace(box.source)
+				defer restoreNamespaces()
+				// The XHTML parser retains the nested SVG root's XML attributes,
+				// but the integration-point handoff can reach this delegate before
+				// the root's presentation-attribute cascade has been normalized.
+				// Validate its authored SVG transform at the boundary as well, so
+				// malformed root transforms cannot be silently treated as identity.
+				if raw, present := box.source.attrs["transform"]; present && strings.TrimSpace(raw) != "" {
+					if _, parseErr := parseSVGTransformOrCSS(strings.TrimSpace(raw)); parseErr != nil {
+						return fmt.Errorf("%w: %v", ErrUnsupportedTransform, parseErr)
+					}
+				}
+				// A nested SVG gets a local ID scope layered over the outer
+				// document scope. Definitions in this subtree shadow outer IDs
+				// only while this nested SVG is rendered; they cannot leak into
+				// sibling nested SVG viewports.
+				nestedIDs := make(map[string]*svgNode, len(ids)+16)
+				for id, target := range ids { nestedIDs[id] = target }
+				var collectNestedIDs func(*svgNode)
+				collectNestedIDs = func(node *svgNode) {
+					if node == nil { return }
+					if id := node.attrs["id"]; id != "" { nestedIDs[id] = node }
+					for _, child := range node.children { collectNestedIDs(child) }
+				}
+				collectNestedIDs(box.source)
+
+				// Resource collection for the outer document intentionally stops
+				// at foreignObject. Rebuild paint servers for this nested SVG's
+				// local ID scope, then overlay them on the outer resources so
+				// local definitions shadow outer IDs without leaking to siblings.
+				localGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
+					box.source, box.width, box.height,
+					gradientTemplateFallbackNodes(box.source, nestedIDs, nil),
+					nestedIDs, nil, svgStyle{},
+				)
+				applyGradientSVGVersion(localGradients, shared.svgVersion)
+				nestedGradients := make(map[string]*svgGradient, len(gradients)+len(localGradients))
+				for id, gradient := range gradients { nestedGradients[id] = gradient }
+				for id, gradient := range localGradients { nestedGradients[id] = gradient }
+
+				localPatterns, releaseLocalPatterns := buildPatterns(box.source, nestedGradients, nestedIDs, shared)
+				defer releaseLocalPatterns()
+				nestedPatterns := make(map[string]*svgPattern, len(patterns)+len(localPatterns))
+				for id, pattern := range patterns { nestedPatterns[id] = pattern }
+				for id, pattern := range localPatterns { nestedPatterns[id] = pattern }
+
+				stage, release, allocErr := shared.allocate(target.Bounds())
+				if allocErr != nil { return allocErr }
+				defer release()
+				nestedTransform, transformErr := multiplyFiniteMatrices(foreignTransform, matrix{a:1,d:1,e:box.x,f:box.y})
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				// A delegated nested SVG is an independent reference traversal.
+				// Preserve references already active in its ancestors (so a nested
+				// use cannot recurse back through an enclosing use/clipPath), but
+				// do not share the mutable stacks with sibling foreignObject
+				// delegates. A cyclic use chain in one nested SVG must unwind only
+				// its own scope and must never make a later sibling appear cyclic.
+				nestedUseStack := make(map[string]bool, len(useStack))
+				for id, active := range useStack {
+					if active { nestedUseStack[id] = true }
+				}
+				nestedClipStack := make(map[string]bool, len(clipStack))
+				for id, active := range clipStack {
+					if active { nestedClipStack[id] = true }
+				}
+				if err := renderNode(stage, box.source, s, nestedTransform, nestedGradients, nestedPatterns, nestedIDs, nestedUseStack, nestedClipStack, shared); err != nil { return err }
+				mask, releaseMask, maskErr := rasterizeForeignLayoutClipMask(target.Bounds(), inheritedClip, shared)
+				if maskErr != nil { return maskErr }
+				defer releaseMask()
+				bounds := target.Bounds().Intersect(stage.Bounds()).Intersect(mask.Bounds())
+				for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+					for x := bounds.Min.X; x < bounds.Max.X; x++ {
+						alpha := mask.AlphaAt(x,y).A
+						if alpha == 255 { continue }
+						i := stage.PixOffset(x,y)
+						stage.Pix[i] = uint8(uint16(stage.Pix[i])*uint16(alpha)/255)
+						stage.Pix[i+1] = uint8(uint16(stage.Pix[i+1])*uint16(alpha)/255)
+						stage.Pix[i+2] = uint8(uint16(stage.Pix[i+2])*uint16(alpha)/255)
+						stage.Pix[i+3] = uint8(uint16(stage.Pix[i+3])*uint16(alpha)/255)
+					}
+				}
+				compositeSurfaceOver(target, stage, 1)
+				return nil
+			})
+	case "text":
+		// Text is permitted by the SVG clipping model, but this renderer does
+		// not implement text shaping or glyph-outline generation. A text child
+		// therefore cannot be silently treated as an empty clip contribution:
+		// report the unsupported rendering capability to the caller.
+		return fmt.Errorf("%w: %s in clip geometry", ErrUnsupportedElement, n.name)
+	case "filter","mask","clipPath":
+		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
+	default:
+		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
+	}
+	// Preserve the container's computed opacity in the inheritance context.
+	// opacity is non-inherited by default, so styleForWithBudget resets it to
+	// the initial value for children without a declaration; an explicit
+	// opacity:inherit must still be able to read the parent's computed value.
+	childStyle:=s
+	previousViewportWidth, previousViewportHeight := budget.viewportWidth, budget.viewportHeight
+	previousViewportOriginX, previousViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
+	if n.name == "svg" {
+		budget.viewportWidth, budget.viewportHeight = viewportWidth, viewportHeight
+		budget.viewportOriginX, budget.viewportOriginY = 0, 0
+		if hasViewBox {
+			budget.viewportWidth, budget.viewportHeight = viewBoxWidth, viewBoxHeight
+			budget.viewportOriginX, budget.viewportOriginY = viewBoxX, viewBoxY
+		}
+		// A <use>-instantiated svg root has already had its paint servers
+		// resolved against the original referenced root and this instance's
+		// host style above. Its children still point at that original root, not
+		// at the shallow clone, so parsing again with n as styleRoot would lose
+		// the instance inheritance chain and overwrite host-specific stops.
+		// Real nested SVG descendants have no useInstanceStyleRoot marker and
+		// continue to establish their own viewport-scoped Gradient map.
+		if n.useInstanceStyleRoot == nil {
+			if nested := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
+				n, budget.viewportWidth, budget.viewportHeight, gradientTemplateFallbackNodes(n, ids, s.customPropertyFallback), ids, n, s,
+			); len(nested) > 0 {
+				applyGradientSVGVersion(nested, budget.svgVersion)
+				scoped := make(map[string]*svgGradient, len(gradients)+len(nested))
+				for id, gradient := range gradients { scoped[id] = gradient }
+				for id, gradient := range nested { scoped[id] = gradient }
+				gradients = scoped
+			}
+		}
+	}
+	defer func() {
+		budget.viewportWidth, budget.viewportHeight = previousViewportWidth, previousViewportHeight
+		budget.viewportOriginX, budget.viewportOriginY = previousViewportOriginX, previousViewportOriginY
+	}()
+	children := n.children
+	if n.name == "switch" {
+		children = nil
+		for _, candidate := range n.children {
+			if !conditionalProcessingMatches(candidate, budget.preferredLanguages) { continue }
+			children = []*svgNode{candidate}
+			break
+		}
+	}
+	for _, child := range children {
+		childPass := childStyle
+		if err := renderNodeWithBackgroundCapture(dst, child, childPass, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+			return err
+		}
+		if backgroundSnapshotActive {
+			// Keep the private snapshot aligned at the child boundary. Some
+			// descendants render directly into this container destination
+			// because an enclosing capture already owns their transaction;
+			// those paths do not necessarily pass through the per-child
+			// publication wrapper. Synchronizing here guarantees that the next
+			// sibling's BackgroundImage/BackgroundAlpha sees all prior siblings.
+			budget.synchronizeBackgroundSurface(dst)
+		}
+	}
+	if backgroundSnapshotActive {
+		budget.publishCurrentBackgroundSnapshot()
+	}
+	return nil
+}
+
+// backgroundContainerIsolated reports whether a container's completed
+// contents are composited as an isolated layer after its children are rendered.
+func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
+	if n == nil || (n.name != "g" && n.name != "svg" && n.name != "a" && n.name != "switch") {
+		return false
+	}
+	if styleFor(n, parent).opacity < 1 {
+		return true
+	}
+	for _, property := range []string{"clip-path", "mask", "filter"} {
+		value := strings.TrimSpace(nodeProperty(n, property))
+		if value != "" && !strings.EqualFold(value, "none") &&
+			!strings.EqualFold(value, "initial") && !strings.EqualFold(value, "unset") {
+			return true
+		}
+	}
+	return false
+}
+
+// subtreeHasBackgroundFilter reports whether a descendant
+// filter reads the active backdrop. Such a container needs a private snapshot
+// so its child filters can observe preceding siblings without publishing
+// partial content to the enclosing backdrop if the container later fails.
+// svgNodeFilterUsesBackgroundImageInput reports whether this element's own
+// filter graph consumes captured backdrop pixels. It is intentionally distinct
+// from subtreeHasBackgroundFilter, which scans descendants.
+func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode) bool {
+	if n == nil || ids == nil {
+		return false
+	}
+	ref := svgNodeCSSURLReference(n, strings.TrimSpace(nodeProperty(n, "filter")))
+	filter := ids[ref]
+	if ref == "" || filter == nil || filter.name != "filter" {
+		return false
+	}
+	plan, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		return false
+	}
+	primary, err := svgFilterPrimaryPrimitiveIndices(filter)
+	if err != nil {
+		return false
+	}
+	usesBackgroundImage := false
+	usesBackgroundAlpha := false
+	for _, dependency := range plan {
+		// BackgroundAlpha is a scalar input that shapes a foreground
+		// contribution. Keep that fact even when the dependency belongs to an
+		// earlier named-result branch: publishing the final result as a
+		// backdrop replacement would discard the original translucent canvas.
+		if dependency.InputName == "BackgroundAlpha" {
+			usesBackgroundAlpha = true
+		}
+		if !primary[dependency.PrimitiveIndex] {
+			continue
+		}
+		if dependency.InputName == "BackgroundImage" {
+			usesBackgroundImage = true
+		}
+	}
+	// BackgroundImage can participate in a filter result that is already a
+	// complete backdrop replacement (for example, an opaque blend). A graph
+	// that also consumes BackgroundAlpha, however, uses the backdrop alpha to
+	// shape a foreground contribution. That result must still be composited
+	// over the existing destination; replacing it discards the translucent
+	// backdrop, especially when Mask and ClipPath stage the final layer.
+	return usesBackgroundImage && !usesBackgroundAlpha
+}
+
+// replaceSurfacePixels publishes defined premultiplied filter pixels without
+// source-over blending them against the same backdrop a second time.
+func replaceSurfacePixels(dst, src *image.RGBA) {
+	if dst == nil || src == nil {
+		return
+	}
+	bounds := dst.Bounds().Intersect(src.Bounds())
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
+			if src.Pix[si+3] == 0 {
+				continue
+			}
+			copy(dst.Pix[di:di+4], src.Pix[si:si+4])
+		}
+	}
+}
+
+func subtreeHasBackgroundFilter(n *svgNode, ids map[string]*svgNode) bool {
+	isBackgroundInput := func(value string) bool {
+		switch strings.TrimSpace(value) {
+		case "BackgroundImage", "BackgroundAlpha":
+			return true
+		default:
+			return false
+		}
+	}
+	filterUsesBackground := func(filter *svgNode) bool {
+		if filter == nil || filter.name != "filter" {
+			return false
+		}
+		for _, primitive := range filter.children {
+			for _, input := range filterPrimitiveInputValues(primitive) {
+				if isBackgroundInput(input) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	var visit func(*svgNode, map[string]bool, bool) bool
+	maskStack := make(map[string]bool)
+	visit = func(node *svgNode, useStack map[string]bool, checkSelf bool) bool {
+		if node == nil {
+			return false
+		}
+		if checkSelf {
+			if ref := svgNodeCSSURLReference(node, strings.TrimSpace(nodeProperty(node, "filter"))); ref != "" &&
+				filterUsesBackground(ids[ref]) {
+				return true
+			}
+			// Mask content is a referenced rendering subtree, not a normal
+			// descendant of the masked element. Include it when deciding whether
+			// staging this element can consume and publish Background inputs.
+			if ref := svgNodeCSSURLReference(node, strings.TrimSpace(nodeProperty(node, "mask"))); ref != "" &&
+				!maskStack[ref] {
+				if mask := ids[ref]; mask != nil && mask.name == "mask" {
+					maskStack[ref] = true
+					if visit(mask, useStack, true) {
+						delete(maskStack, ref)
+						return true
+					}
+					delete(maskStack, ref)
+				}
+			}
+			if node.name == "use" {
+				href, hasHref := node.attrs["href"]
+				if !hasHref {
+					href = node.attrs["xlink:href"]
+				}
+				id := svgNodeLocalFragmentReference(node, href)
+				if id != "" && !useStack[id] {
+					if target := ids[id]; target != nil {
+						// This predicate cannot return an error to its caller. At
+						// the reference limit, conservatively report a possible
+						// Background read so the caller preserves the backdrop;
+						// the actual renderer will return ErrDocumentTooComplex.
+						if len(useStack) >= maxSVGReferenceDepth {
+							return true
+						}
+						useStack[id] = true
+						defer delete(useStack, id)
+						if visit(target, useStack, true) {
+							return true
+						}
+					}
+				}
+			}
+		}
+		for _, child := range node.children {
+			// Resource elements are not rendered as ordinary descendants. A
+			// referenced symbol is visited explicitly through its use instance.
+			switch child.name {
+			case "defs", "symbol", "clipPath", "filter", "linearGradient",
+				"radialGradient", "pattern", "mask", "marker":
+				continue
+			}
+			if visit(child, useStack, true) {
+				return true
+			}
+		}
+		return false
+	}
+	// Include the root itself: a graphics element staged by ClipPath can own
+	// a Background-reading filter even when it has no painted descendants.
+	return visit(n, make(map[string]bool), true)
+}
+
+// renderNodeWithBackgroundCapture establishes the child-compositing boundary
+// used by active enable-background:new scopes. A child is rendered offscreen
+// and published to the visible destination and the nearest background owner
+// only after successful completion. Region-bearing owners clip only their
+// backdrop contribution; normal visible painting remains unaffected.
+func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack map[string]bool, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
+	owner := nearestBackgroundNewFrame(budget)
+	// Containers under an active Background owner are always rendered into
+	// a private layer below. This keeps the container's publication atomic,
+	// while renderNodeContent maintains private incremental snapshots for
+	// descendants that consume BackgroundImage or BackgroundAlpha.
+	if owner == nil || budget.backgroundCaptureOwner == owner {
+		return renderNode(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+	}
+	ownerHadSurface := owner.surface != nil
+	ownerGeneration := owner.generation
+	rollbackNewOwnerSurface := func() {
+		if ownerHadSurface || owner.surface == nil {
+			return
+		}
+		if owner.release != nil {
+			owner.release()
+			owner.release = nil
+		}
+		owner.surface = nil
+		owner.generation = ownerGeneration
+	}
+	if err := budget.ensureBackgroundSurface(dst.Bounds()); err != nil {
+		return err
+	}
+	layer, release, err := budget.allocate(dst.Bounds())
+	if err != nil {
+		rollbackNewOwnerSurface()
+		return err
+	}
+	defer release()
+	committed := false
+	defer func() {
+		if !committed {
+			rollbackNewOwnerSurface()
+		}
+	}()
+	previousCaptureOwner := budget.backgroundCaptureOwner
+	budget.backgroundCaptureOwner = owner
+	defer func() { budget.backgroundCaptureOwner = previousCaptureOwner }()
+	if err := renderNode(layer, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+		return err
+	}
+	if svgNodeFilterUsesBackgroundImageInput(n, ids) {
+		// This child's filter result already contains the invocation-entry
+		// backdrop. Publish it as a replacement, not as another foreground
+		// source-over contribution; otherwise the same backdrop is counted
+		// twice. The private layer is transparent outside painted output, so
+		// only pixels with a defined result are replaced.
+		replaceSurfacePixels(dst, layer)
+	} else {
+		compositeSurfaceOver(dst, layer, 1)
+	}
+	// Publish the final committed destination rather than replaying the
+	// child's pre-composite layer. This matters for isolated containers whose
+	// completed output has already passed through opacity, Mask, and ClipPath
+	// compositing; BackgroundAlpha for the next sibling must observe precisely
+	// that result.
+	budget.synchronizeBackgroundSurface(dst)
+	committed = true
+	return nil
+}
+
+func renderDocument(src io.Reader,dst *image.RGBA) (float64,float64,error) {
+	root,err:=parseSVG(src);if err!=nil{return 0,0,err}
+	return renderTree(root,dst)
+}
+
+
+func parseViewBox(raw string) (x, y, width, height float64, present bool, err error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" { return 0, 0, 0, 0, false, nil }
+	values, parseErr := transformNumbers(raw)
+	if parseErr != nil {
+		return 0, 0, 0, 0, true, fmt.Errorf("invalid viewBox %q: %w", raw, parseErr)
+	}
+	if len(values) != 4 {
+		return 0, 0, 0, 0, true, fmt.Errorf("invalid viewBox %q: expected four numbers, got %d", raw, len(values))
+	}
+	// SVG 2 distinguishes negative and zero extents: a negative extent
+	// invalidates the viewBox (as if it were absent), while a zero extent
+	// remains a present viewBox that disables rendering of the element.
+	if values[2] < 0 || values[3] < 0 {
+		return 0, 0, 0, 0, false, nil
+	}
+	return values[0], values[1], values[2], values[3], true, nil
+}
+
+// computedPreserveAspectRatio resolves the referenced viewport's
+// preserveAspectRatio value through the shared SVG/CSS property cascade.
+func computedPreserveAspectRatio(n *svgNode) (string, error) {
+	const initial = "xMidYMid meet"
+	if n == nil {
+		return initial, nil
+	}
+	// preserveAspectRatio is an SVG content attribute, not a CSS property.
+	// Read only the exact XML attribute: declarations in style sheets or the
+	// style attribute must not override it, and an invalid attribute falls
+	// back to the SVG initial value rather than consulting CSS.
+	value, found := n.attrs["preserveAspectRatio"]
+	if !found || strings.TrimSpace(value) == "" {
+		return initial, nil
+	}
+	value = strings.TrimSpace(value)
+	if _, _, err := parsePreserveAspectRatio(value); err != nil {
+		return initial, nil
+	}
+	return value, nil
+}
+
+func parsePreserveAspectRatio(raw string) (align, mode string, err error) {
+	align, mode = "xMidYMid", "meet"
+	fields := strings.Fields(raw)
+	if len(fields) == 0 {
+		return align, mode, nil
+	}
+	if len(fields) < 1 || len(fields) > 2 {
+		return "", "", fmt.Errorf("invalid preserveAspectRatio value %q", raw)
+	}
+	align = fields[0]
+	switch align {
+	case "none", "xMinYMin", "xMidYMin", "xMaxYMin",
+		"xMinYMid", "xMidYMid", "xMaxYMid",
+		"xMinYMax", "xMidYMax", "xMaxYMax":
+	default:
+		return "", "", fmt.Errorf("invalid preserveAspectRatio alignment %q", align)
+	}
+	if len(fields) == 2 {
+		mode = fields[1]
+		if mode != "meet" && mode != "slice" {
+			return "", "", fmt.Errorf("unsupported preserveAspectRatio mode %q", mode)
+		}
+	}
+	// SVG 2 permits the optional meetOrSlice token with align=none, but
+	// explicitly ignores it because none always uses non-uniform scaling.
+	return align, mode, nil
+}
+
+
+// applyGradientSVGVersion marks parsed radial gradients with the selected
+// edition's focal-point rule. SVG 1.1 has no focal-circle radius attribute.
+func applyGradientSVGVersion(gradients map[string]*svgGradient, version SVGVersion) {
+	if version != SVGVersion11 { return }
+	for _, gradient := range gradients {
+		if gradient != nil && gradient.kind == "radialGradient" {
+			gradient.svg11FocalPointRelocation = true
+		}
+	}
+}
+
+func renderTree(root *svgNode, dst *image.RGBA) (float64, float64, error) {
+	return renderTreeWithBudget(root, dst, nil)
+}
+
+// renderTreeWithBudget renders a document using a caller-owned resource budget
+// when supplied. Per-document rendering state (IDs, gradients, patterns,
+// viewport, and background scopes) remains isolated while aggregate pixel and
+// embedded-resource accounting is shared.
+func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporarySurfaceBudget) (float64, float64, error) {
+	if root == nil { return 0, 0, nil }
+	if sharedBudget != nil {
+		// Also cover nested/embedded SVG documents parsed during rendering, not
+		// only the top-level document parsed by Render.
+		assignSVGVersion(root, sharedBudget.svgVersion)
+	}
+	// A zero root viewport dimension disables rendering even when a viewBox
+	// is present. Negative dimensions are invalid CSS sizes and are ignored
+	// by rootSVGIntrinsicSize rather than becoming negative viewport extents.
+	if rootSVGHasZeroViewportDimension(root) {
+		return 0, 0, nil
+	}
+	vx, vy, vw, vh, hasViewBox, viewBoxErr := parseViewBox(root.attrs["viewBox"])
+	if viewBoxErr != nil { return 0, 0, viewBoxErr }
+	if hasViewBox && (vw == 0 || vh == 0) {
+		// A zero viewBox extent disables rendering of the root SVG element.
+		return 0, 0, nil
+	}
+	if !hasViewBox {
+		vw, vh = rootSVGIntrinsicSize(root, float64(dst.Bounds().Dx()), float64(dst.Bounds().Dy()))
+	}
+	if vw<=0||vh<=0{return 0,0,errors.New("SVG has no usable viewport")}
+	sx:=float64(dst.Bounds().Dx())/vw;sy:=float64(dst.Bounds().Dy())/vh
+	preserveAspectRatio, parErr := computedPreserveAspectRatio(root)
+	if parErr != nil { return 0, 0, parErr }
+	align, mode, parErr := parsePreserveAspectRatio(preserveAspectRatio)
+	if parErr != nil { return 0, 0, parErr }
+	var scaleX,scaleY,tx,ty float64
+	if align=="none" {scaleX,scaleY=sx,sy;tx=math.FMA(-vx,sx,0);ty=math.FMA(-vy,sy,0)} else {
+		offsetX,offsetY:=0.0,0.0
+		scale:=math.Min(sx,sy);if mode=="slice"{scale=math.Max(sx,sy)}
+		extraX:=float64(dst.Bounds().Dx())-vw*scale;extraY:=float64(dst.Bounds().Dy())-vh*scale
+		if strings.HasPrefix(align,"xMid"){offsetX=extraX/2}else if strings.HasPrefix(align,"xMax"){offsetX=extraX}
+		if strings.HasSuffix(align,"YMid"){offsetY=extraY/2}else if strings.HasSuffix(align,"YMax"){offsetY=extraY}
+		scaleX,scaleY=scale,scale;tx=math.FMA(-vx,scale,offsetX);ty=math.FMA(-vy,scale,offsetY)
+	}
+	m:=matrix{a:scaleX,d:scaleY,e:tx,f:ty}
+	base:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,viewportDiagonal:normalizedSVGViewportDiagonal(vw,vh),rootFontSize:rootComputedFontSize(root),opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+	base=styleFor(root,base)
+	rootOpacity:=base.opacity
+	base.opacity=1
+	localTransform, transformErr := nodeTransform(root)
+	if transformErr != nil { return 0, 0, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+	m, transformErr = multiplyFiniteMatrices(m, localTransform)
+	if transformErr != nil { return 0, 0, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+	ids:=make(map[string]*svgNode)
+	var collectIDs func(*svgNode)
+	collectIDs=func(n *svgNode) {
+		if n == nil { return }
+		if id:=n.attrs["id"];id!="" {ids[id]=n}
+		// XHTML content hosted by foreignObject is a separate SVG integration
+		// scope. Its nested SVG definitions must not replace document-level
+		// IDs used by following siblings or by the outer SVG tree.
+		if n.name == "foreignObject" && n.namespaceURI == svgNamespaceURI { return }
+		for _,child:=range n.children {collectIDs(child)}
+	}
+	collectIDs(root)
+	// Validate directly referenced ClipPath resources before painting starts.
+	// Some render subpaths (notably geometry/bounds fallbacks) can decline to
+	// apply a clip without entering renderNode's mask-construction branch;
+	// malformed direct <use> children must not be silently converted into
+	// an unclipped render by those fallbacks.
+
+	budget := sharedBudget
+	ownsBudget := budget == nil
+	if ownsBudget {
+		budget = &temporarySurfaceBudget{}
+	}
+	gradients:=parseGradientsWithViewportAndIDs(root, vw, vh, ids)
+	applyGradientSVGVersion(gradients, budget.svgVersion)
+	// A duplicate ID is resolved by the document's final ID map entry. Do not
+	// retain an earlier Gradient when a later element shadows it with a
+	// different element type; Pattern indexing applies the same identity rule.
+	for id := range gradients {
+		target := ids[id]
+		if target == nil || (target.name != "linearGradient" && target.name != "radialGradient") {
+			delete(gradients, id)
+		}
+	}
+	if !conditionalProcessingMatches(root, budget.preferredLanguages) { return vw, vh, nil }
+	previousViewportWidth, previousViewportHeight := budget.viewportWidth, budget.viewportHeight
+	previousViewportOriginX, previousViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
+	previousBackground := budget.background
+	previousPatternContexts := budget.patternContexts
+	previousPatternFailureGeneration := budget.patternContextFailureGeneration
+	previousPatternFailureErr := budget.patternContextFailureErr
+	previousPatternFailureErrGeneration := budget.patternContextFailureErrGeneration
+	if !ownsBudget {
+		// A referenced SVG is a separate document: it gets its own background
+		// and pattern-cache scope, but shares aggregate resource accounting.
+		budget.background = nil
+		budget.patternContexts = nil
+		budget.patternContextFailureGeneration = 0
+		budget.patternContextFailureErr = nil
+		budget.patternContextFailureErrGeneration = 0
+	}
+	budget.viewportWidth, budget.viewportHeight = vw, vh
+	budget.viewportOriginX, budget.viewportOriginY = vx, vy
+	defer func() {
+		budget.closePatternContextCache()
+		if !ownsBudget {
+			budget.viewportWidth, budget.viewportHeight = previousViewportWidth, previousViewportHeight
+			budget.viewportOriginX, budget.viewportOriginY = previousViewportOriginX, previousViewportOriginY
+			budget.background = previousBackground
+			budget.patternContexts = previousPatternContexts
+			budget.patternContextFailureGeneration = previousPatternFailureGeneration
+			budget.patternContextFailureErr = previousPatternFailureErr
+			budget.patternContextFailureErrGeneration = previousPatternFailureErrGeneration
+		}
+	}()
+	rootBackground, backgroundErr := computedEnableBackground(root, budget.currentEnableBackground())
+	if backgroundErr != nil {
+		return 0, 0, backgroundErr
+	}
+	restoreRootBackground := budget.pushBackgroundScope(rootBackground)
+	defer restoreRootBackground()
+	if err := configureBackgroundRegion(budget.background, m, dst.Bounds()); err != nil {
+		return 0, 0, err
+	}
+	if err := budget.seedCurrentBackgroundScope(dst); err != nil {
+		return 0, 0, err
+	}
+	patterns,releasePatterns:=buildPatterns(root, gradients, ids, budget)
+	defer releasePatterns()
+	useStack:=make(map[string]bool)
+	target:=dst
+	var rootLayer *image.RGBA
+	var releaseRoot func()
+	var allocErr error
+	if rootOpacity<1 { rootLayer,releaseRoot,allocErr=budget.allocate(dst.Bounds());if allocErr!=nil{return 0,0,allocErr};defer releaseRoot();target=rootLayer }
+	for _, child := range root.children {
+		if err := renderNodeWithBackgroundCapture(target, child, base, m, gradients, patterns, ids, useStack, make(map[string]bool), budget); err != nil {
+			return 0, 0, err
+		}
+	}
+	if rootLayer != nil {
+		compositeOpacity(dst, rootLayer, math.Max(0, math.Min(1, rootOpacity)))
+	}
+	return vw,vh,nil
+}
+
+// svg11ClipLength is one component of the SVG 1.1 clip: rect() grammar.
+// Values remain in their authored CSS unit until the active viewport and
+// computed font context are available at render time.
+type svg11ClipLength struct {
+	value float64
+	unit  string
+	auto  bool
+}
+
+type svg11ClipRect struct {
+	values [4]svg11ClipLength // top, right, bottom, left
+}
+
+// parseSVG11ClipValue parses the bounded SVG 1.1 clip property value grammar.
+// It deliberately does not apply the clip: resolving units and intersecting
+// the rectangle with the element's transformed viewport is a render-time step.
+func parseSVG11ClipValue(raw string) (svg11ClipRect, bool, bool) {
+	var result svg11ClipRect
+	value := strings.TrimSpace(strings.ToLower(raw))
+	if value == "auto" {
+		return result, true, true
+	}
+	if !strings.HasPrefix(value, "rect(") || !strings.HasSuffix(value, ")") {
+		return result, false, false
+	}
+	body := strings.TrimSpace(value[len("rect("):len(value)-1])
+	parts := strings.Split(body, ",")
+	if len(parts) != 4 {
+		return result, false, false
+	}
+	for i, part := range parts {
+		token := strings.TrimSpace(part)
+		if token == "auto" {
+			result.values[i].auto = true
+			continue
+		}
+		match := cssGeometryLengthToken.FindStringSubmatch(token)
+		if len(match) != 3 || match[2] == "%" {
+			return svg11ClipRect{}, false, false
+		}
+		number, err := strconv.ParseFloat(match[1], 64)
+		if err != nil || !finiteMatrixValue(number) {
+			return svg11ClipRect{}, false, false
+		}
+		unit := match[2]
+		switch unit {
+		case "", "px", "cm", "mm", "in", "pt", "pc", "em", "ex":
+		default:
+			return svg11ClipRect{}, false, false
+		}
+		result.values[i] = svg11ClipLength{value: number, unit: unit}
+	}
+	return result, false, true
+}
+
+
+// svg11ClipBounds resolves the non-inherited SVG 1.1 clip property against
+// the nested SVG's current user-space viewport. Unitless and absolute CSS
+// lengths are expressed in that user coordinate system; em/ex use font size.
+func svg11ClipBounds(raw string, n *svgNode, viewportWidth, viewportHeight, fontSize float64, xHeight ...float64) (floatBounds, bool) {
+	parsed, auto, ok := parseSVG11ClipValue(raw)
+	if !ok || auto { return floatBounds{}, false }
+	x, y, width, height := 0.0, 0.0, viewportWidth, viewportHeight
+	if n != nil {
+		if vx, vy, vw, vh, present, err := parseViewBox(n.attrs["viewBox"]); err == nil && present {
+			x, y, width, height = vx, vy, vw, vh
+		}
+	}
+	if fontSize <= 0 || !finiteMatrixValue(fontSize) { fontSize = 16 }
+	resolve := func(value svg11ClipLength, origin, fallback float64) float64 {
+		if value.auto { return fallback }
+		var length float64
+		switch value.unit {
+		case "", "px":
+			length = value.value
+		case "em":
+			length = value.value * fontSize
+		case "ex":
+			length = value.value * svgExLengthScale(fontSize, xHeight)
+		default:
+			length = parseCSSAbsoluteLength(strconv.FormatFloat(value.value, 'g', -1, 64)+value.unit, math.NaN())
+		}
+		// CSS clip:rect() coordinates are offsets from the reference box.
+		// A non-zero SVG viewBox origin therefore shifts explicit edges too.
+		return origin + length
+	}
+	top := resolve(parsed.values[0], y, y)
+	right := resolve(parsed.values[1], x, x+width)
+	bottom := resolve(parsed.values[2], y, y+height)
+	left := resolve(parsed.values[3], x, x)
+	if !finiteMatrixValue(top) || !finiteMatrixValue(right) || !finiteMatrixValue(bottom) || !finiteMatrixValue(left) || right <= left || bottom <= top {
+		return floatBounds{}, true
+	}
+	return floatBounds{minX:left, minY:top, maxX:right, maxY:bottom, valid:true}, true
+}
+
+// nestedSVGViewportDeviceBounds returns the conservative device-space AABB
+// of a nested SVG viewport, clipped before integer conversion. The renderer
+// uses it to avoid scanning the full filterRes surface for every nested level.
+func nestedSVGViewportDeviceBounds(transform matrix, x, y, width, height float64, clip image.Rectangle) (image.Rectangle, bool) {
+	if !transform.finite() || !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
+		!finiteMatrixValue(width) || !finiteMatrixValue(height) || width <= 0 || height <= 0 || clip.Empty() {
+		return image.Rectangle{}, false
+	}
+	maxX, maxY := x+width, y+height
+	if !finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) {
+		return image.Rectangle{}, false
+	}
+	minDeviceX, minDeviceY := math.Inf(1), math.Inf(1)
+	maxDeviceX, maxDeviceY := math.Inf(-1), math.Inf(-1)
+	for _, corner := range [][2]float64{{x, y}, {maxX, y}, {maxX, maxY}, {x, maxY}} {
+		dx, dy := transform.point(corner[0], corner[1])
+		if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) {
+			return image.Rectangle{}, false
+		}
+		minDeviceX, minDeviceY = math.Min(minDeviceX, dx), math.Min(minDeviceY, dy)
+		maxDeviceX, maxDeviceY = math.Max(maxDeviceX, dx), math.Max(maxDeviceY, dy)
+	}
+	// Intersect in floating point first. This prevents overflow when a valid
+	// but far-off-canvas SVG viewport is converted to integer pixel bounds.
+	minDeviceX = math.Max(minDeviceX, float64(clip.Min.X))
+	minDeviceY = math.Max(minDeviceY, float64(clip.Min.Y))
+	maxDeviceX = math.Min(maxDeviceX, float64(clip.Max.X))
+	maxDeviceY = math.Min(maxDeviceY, float64(clip.Max.Y))
+	if maxDeviceX <= minDeviceX || maxDeviceY <= minDeviceY {
+		return image.Rectangle{}, true
+	}
+	return image.Rect(
+		int(math.Floor(minDeviceX)), int(math.Floor(minDeviceY)),
+		int(math.Ceil(maxDeviceX)), int(math.Ceil(maxDeviceY)),
+	), true
+}
+
+// compositeNestedSVGClip intersects an optional physical viewport clip with a
+// clip:rect() in the nested SVG's mapped user coordinate system. Restrict its
+// pixel walk to the transformed viewport AABB instead of the full target.
+func compositeNestedSVGClip(dst, layer *image.RGBA, viewportTransform matrix, x, y, width, height float64, applyViewport bool, userTransform matrix, clip floatBounds, opacity float64) error {
+	if opacity <= 0 || !clip.valid {
+		return nil
+	}
+	var viewportInverse, userInverse affineInverse
+	var ok bool
+	if applyViewport {
+		viewportInverse, ok = newAffineInverse(viewportTransform)
+		if !ok {
+			return nil
+		}
+	}
+	userInverse, ok = newAffineInverse(userTransform)
+	if !ok {
+		return nil
+	}
+	bounds := dst.Bounds().Intersect(layer.Bounds())
+	if applyViewport {
+		viewportBounds, valid := nestedSVGViewportDeviceBounds(viewportTransform, x, y, width, height, bounds)
+		if !valid {
+			return nil
+		}
+		bounds = bounds.Intersect(viewportBounds)
+	}
+	// Clip boundaries are geometric edges, not a binary pixel-center test.
+	// Supersample the intersection in device space so non-zero viewBox origins,
+	// fractional user-space clip edges, and rotated viewports retain partial
+	// coverage at their raster boundaries.
+	const samplesPerAxis = 4
+	const sampleCount = samplesPerAxis * samplesPerAxis
+	for py := bounds.Min.Y; py < bounds.Max.Y; py++ {
+		for px := bounds.Min.X; px < bounds.Max.X; px++ {
+			coverage := 0
+			for sy := 0; sy < samplesPerAxis; sy++ {
+				for sx := 0; sx < samplesPerAxis; sx++ {
+					pointX := float64(px) + (float64(sx)+0.5)/samplesPerAxis
+					pointY := float64(py) + (float64(sy)+0.5)/samplesPerAxis
+					if applyViewport {
+						vx, vy, valid := viewportInverse.point(viewportTransform, pointX, pointY)
+						if !valid || vx < x || vx >= x+width || vy < y || vy >= y+height {
+							continue
+						}
+					}
+					ux, uy, valid := userInverse.point(userTransform, pointX, pointY)
+					if valid && ux >= clip.minX && ux < clip.maxX && uy >= clip.minY && uy < clip.maxY {
+						coverage++
+					}
+				}
+			}
+			if coverage == 0 {
+				continue
+			}
+			i := layer.PixOffset(px, py)
+			a := layer.Pix[i+3]
+			if a == 0 {
+				continue
+			}
+			sourceAlpha := uint32(a) * uint32(coverage) / sampleCount
+			if sourceAlpha == 0 {
+				continue
+			}
+			c := color.NRGBA{
+				R: uint8(min(255, uint32(layer.Pix[i])*255/uint32(a))),
+				G: uint8(min(255, uint32(layer.Pix[i+1])*255/uint32(a))),
+				B: uint8(min(255, uint32(layer.Pix[i+2])*255/uint32(a))),
+				A: uint8(float64(sourceAlpha)*opacity + 0.5),
+			}
+			blend(dst, px, py, c)
+		}
+	}
+	return nil
+}
+
 	if !isSVGElementNode(n) {
 		return false
 	}
