@@ -28220,3 +28220,12 @@
 - **修改文件**：`pattern_test.go`，继续复用现有 Pattern/Marker 测试文件。
 - **提交**：`23cd280e9a6fe673d16650b6ad4d5f81535ebadd`。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxPatternContextStrokeHasIndependentMarkerSamplesPerHost$' -count=1 -timeout=60s -v .`；并回归 `go test -run '^TestObjectBoundingBoxPatternContext(Fill|Stroke)HasIndependentMarkerSamplesPerHost$' -count=1 -timeout=60s -v .`。本轮未在远端编辑环境执行 Go 测试；CI 结果按项目约定忽略。
+### DEV-703 — 修复同坐标单位 objectBoundingBox Pattern 的内容百分比基准（2026-12-24）
+
+- **状态**：生产代码修复已提交；Go 测试待本地执行。
+- **失败用例**：`TestObjectBoundingBoxPatternIsContextualForDifferentTargets`，首个目标的透明 tile 区域 `(3,1)` 被错误绘制为不透明红色。
+- **根因**：当 `patternUnits` 与 `patternContentUnits` 都是 `objectBoundingBox` 且没有 `viewBox` 时，内容百分比视口被固定为完整归一化目标框 `1×1`。本例 tile 宽高为 `0.5×0.5`，内容矩形 `50%` 因此被解析为 `0.5×0.5`，恰好铺满 tile，消除了测试要求的半 tile 空白。内容百分比应以 Pattern tile 视口为基准；混合坐标单位时仍保留归一化目标框视口。
+- **修复**：在 contextual 与 shared 两条 tile 构建路径统一处理：无 viewBox 且两种单位均为 objectBoundingBox 时，以 `p.width × p.height` 建立内容百分比视口；混合单位时仍使用 `1×1`。显式 viewBox 仍优先使用 viewBox 视口。没有新增测试文件。
+- **修改文件**：`pattern.go`。
+- **提交**：`7bc1dbbc4f68ac5964c53dfdc7c06f6e706c674e`。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxPatternIsContextualForDifferentTargets$' -count=1 -timeout=60s -v .`；并回归 `go test -run 'Test(ObjectBoundingBox.*Pattern|Pattern.*ObjectBoundingBox|Pattern.*Context)' -count=1 -timeout=60s -v .`。本轮未在远端编辑环境执行 Go 测试；CI 结果按项目约定忽略。
