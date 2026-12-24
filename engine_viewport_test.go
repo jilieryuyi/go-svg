@@ -6539,14 +6539,21 @@ func TestNestedSVGViewportCustomPropertyFractionalOverflowEdges(t *testing.T) {
 	if !bytes.Equal(got.Pix, want.Pix) {
 		t.Fatal("fractional custom-property viewport clipping differs from explicit fractional geometry")
 	}
-	for _, point := range [][2]int{{10, 6}, {30, 6}, {10, 17}, {30, 17}} {
+	// Pixel centers are not sufficient to classify fractional viewport
+	// boundaries: pixels straddling an edge must retain partial coverage.
+	for _, point := range [][2]int{{11, 6}, {29, 6}, {11, 16}, {29, 16}} {
 		if pixel := got.RGBAAt(point[0], point[1]); pixel.G < 250 || pixel.A != 255 {
-			t.Errorf("inside fractional viewport pixel %v = %#v, want opaque green", point, pixel)
+			t.Errorf("interior fractional viewport pixel %v = %#v, want opaque green", point, pixel)
 		}
 	}
-	for _, point := range [][2]int{{9, 6}, {31, 6}, {10, 5}, {10, 18}} {
+	for _, point := range [][2]int{{9, 6}, {31, 6}, {11, 4}, {11, 18}} {
 		if pixel := got.RGBAAt(point[0], point[1]); pixel.A != 0 {
 			t.Errorf("outside fractional viewport pixel %v = %#v, want transparent", point, pixel)
+		}
+	}
+	for _, point := range [][2]int{{10, 6}, {30, 6}, {10, 17}, {30, 17}} {
+		if pixel := got.RGBAAt(point[0], point[1]); pixel.G < 250 || pixel.A == 0 || pixel.A == 255 {
+			t.Errorf("fractional viewport edge pixel %v = %#v, want partially covered green", point, pixel)
 		}
 	}
 }
