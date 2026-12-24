@@ -11670,7 +11670,12 @@ func svgSubtreeHasClippedNestedViewport(root *svgNode) bool {
 	var visit func(*svgNode) bool
 	visit = func(n *svgNode) bool {
 		if n == nil { return false }
-		if n != root && n.name == "svg" && nestedSVGViewportClipsOverflow(n) {
+		// The referenced root SVG is itself the instance viewport. Its
+		// descendants have already been mapped and intersected with that
+		// viewport by nodeGeometryBoundsWithViewport; treating only a
+		// descendant SVG as a clipped viewport makes the caller union the
+		// root viewport rectangle back into the painted geometry bounds.
+		if n.name == "svg" && nestedSVGViewportClipsOverflow(n) {
 			return true
 		}
 		for _, child := range n.children {
