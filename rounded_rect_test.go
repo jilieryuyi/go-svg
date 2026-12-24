@@ -432,7 +432,7 @@ func TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride(t *testing.T)
 		}
 		return img
 	}
-	assertSame := func(name string, got, want *image.RGBA) {
+	assertSame := func(t *testing.T, name string, got, want *image.RGBA) {
 		t.Helper()
 		for i := range got.Pix {
 			if got.Pix[i] != want.Pix[i] {
