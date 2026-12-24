@@ -9245,3 +9245,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Commits:** `6234e6a95a1deb04946d14600f2e00f30d365a3e`, `93edb0c374397d0a7d0a536317ba69f3995a2911`.
 - **Verification:** source edits committed and reviewed; no local Go execution in this environment, so runtime status remains pending. CI ignored.
 - **Focused command:** `go test -count=1 -run '^(TestPatternNestedUseReferenceDepthBoundary|TestActiveSVGReferenceDepthIncludesPatternBuildScopesWithoutDoubleCounting|TestActiveSVGReferenceDepthCombinesVisibleStacksAndHiddenScopes)$' -v -parallel=1 -timeout=90s .`
+
+
+## DEV-795 — Exclusive depth boundary for nested Pattern references (2026-12-25)
+
+- The two cached-subtree build orders and the shallow-retry regression exposed one shared off-by-one: nested Pattern entries used the inclusive pure-`<use>` depth rule.
+- Nested Pattern references now reject when the resulting combined depth is `>= maxSVGReferenceDepth`; pure `<use>` traversal retains its existing exact-limit behavior. The same comparison is applied to cached transitive summaries and already-built Pattern references.
+- This makes cache-first and build-during-parent paths use the same boundary and preserves retry from a shallower caller.
+- **Commit:** `a1e1233d51efbb11843d9389facdccbb8946959c` (`pattern.go`). Existing tests reused; no new test file.
+- **Validation:** static source review only; local Go test execution remains pending. CI ignored; no PASS claim.
+- **Next:** run the cached-subtree, depth-retry, transitive-cache, and pure-`<use>` exact-boundary tests together to verify the two boundary rules do not regress each other.
