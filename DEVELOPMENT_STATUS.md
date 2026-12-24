@@ -42,7 +42,7 @@
 - **验证**：完成静态检查；Go 定向测试待本地运行，未标记 PASS。CI 忽略。
 
 ```sh
-go test -count=1 -run '^(TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips|TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow|TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow|TestPatternObjectBoundingBoxTileUserSpaceContentCoordinates)
+go test -count=1 -run '^(TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips|TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow|TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow|TestMixedUnitPatternMarkerContextFillObjectBoundingBoxTileUserSpaceContent|TestMixedUnitPatternMarkerContextStrokeObjectBoundingBoxTileUserSpaceContent)
 ### DEV-902 — 修复次正规短半轴下椭圆弧 marker 切线反向
 
 - **失败表现**：`TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle` 在 `rx=1e-160, ry=1e160` 的次正规半径比下，四组 large-arc/sweep 组合的起止切线均与独立椭圆导数 oracle 反向（方向点积为 -1）。
