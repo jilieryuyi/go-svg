@@ -5457,3 +5457,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run `TestMarkerOverflowNestedCascadeLayerOrder` and adjacent nested/anonymous/reopened-layer regressions.
 - **Status:** production change committed on `main` as `192f28e370ca1ac619743dcc1129b1284c35ea16`; source-level diagnosis and patch complete. Go tests not run in this environment (runtime verification pending). CI ignored.
 - **Next:** continue auditing nested-layer ordering across all CSS properties that share `collectCSSRules`, not only Marker overflow.
+
+
+## DEV-607 — Marker presentation hint fallback (2026-12-24)
+
+- Failure: `TestMarkerOverflowRevertLayerNestedAndUnlayered/unlayered_rollback_preserves_presentation_hint` rendered the overflow area clipped instead of visible.
+- Root cause: the presentation attribute was inserted into the author candidate stream as a synthetic named layer, mixing lower-priority presentation hints with author layer rollback.
+- Change: resolve and roll back author declarations first; if exhausted, fall back to the valid presentation attribute (invalid values use initial `auto`), then the SVG UA marker default.
+- [x] Separate presentation fallback from author layer identity.
+- [x] Preserve invalid-declaration filtering and nested/unlayered author rollback.
+- [ ] Run focused and adjacent regressions.
+- Status: committed on `main` as `740433c33e1c86c7114ca7dd65ded3a6ecf55ddc`; Go tests not run here. CI ignored.
