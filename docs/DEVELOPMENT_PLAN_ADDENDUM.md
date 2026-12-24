@@ -1,3 +1,10 @@
+## DEV-884 — Pattern transform inheritance fixture (2026-12-25)
+
+- Changed the explicit Pattern transform-inherit fixture's parent from non-rendering `<defs>` to transformable `<g>`. CSS `transform` only supplies a meaningful computed transform on a transformable parent; this avoids asserting inheritance from a non-transformable resource container.
+- Commit: `a1555b4550a761a1ddb007d4b2b21524291255a8`.
+- The repeated clip-revert failure report matches the old test source. Current `resolveSVGClipCascade` maps author `revert` to `auto`; `applyPatternClipRect` skips masking for `auto`. Do not change production behavior without a fresh failure on synchronized main.
+- Runtime validation pending; no test PASS claimed. CI ignored.
+
 ## DEV-883 — Correct Pattern transform fixture and clip cascade rollback (2026-12-25)
 
 - Corrected the Pattern explicit-inherit fixture so the defs parent supplies CSS transform through style="transform: translate(2px, 0px)"; the Pattern still declares style="transform: inherit". This isolates CSS computed-value inheritance rather than relying on the defs XML presentation attribute.
