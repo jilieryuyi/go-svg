@@ -4348,3 +4348,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Re-read `path.go` and `path_parser_test.go`: DEV-658's regression fixture now starts with `M0 0 Z` before repeated implicit cubic commands. The parser currently tracks whether a moveto has occurred independently of closepath, so the previously reported “must begin with moveto” result may come from a stale local checkout; rerun the exact focused test against current main before changing production logic.
 - No Go executable is available through the GitHub repository connector. Source review only; compilation and runtime verification remain pending. No test is marked passed. CI was not consulted.
 - Next action: user/local environment should rerun `go test -run '^TestParsePathImplicitCurveStartCountsTowardPointBudget$' -count=1 -timeout=60s -v .` and `go test ./... -count=1 -timeout=300s`; use the first fresh failure as the next implementation target.
+
+
+## DEV-660 continuation — 2026-12-24
+- Added a smooth quadratic case to the existing TestParsePathImplicitCurveStartCountsTowardPointBudget table in path_parser_test.go. The repeated T sequence alternates endpoints so reflected controls generate curved segments and exercise the aggregate budget rather than only a degenerate collinear path.
+- Test commit: `9a08702b19bce51b2e2685e967d94094eb64fde8`; plan commit: `0e7f80068411e9aa0817500b20558481111f69d5`.
+- Go is installed in the container, but cloning https://github.com/jilieryuyi/go-svg.git failed because the container cannot resolve GitHub. The GitHub connector can read/write repository files but cannot execute Go. Therefore no local test was run and no pass is claimed.
+- Next validation: `go test -run '^TestParsePathImplicitCurveStartCountsTowardPointBudget$' -count=1 -timeout=60s -v .`, followed by the path parser regression group.
