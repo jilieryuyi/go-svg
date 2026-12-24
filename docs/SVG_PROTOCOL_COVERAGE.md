@@ -18001,3 +18001,8 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 
 - A referenced root `<svg>` with clipping overflow is itself the effective viewport boundary. Geometry bounds are mapped and clipped at that root; the root viewport rectangle must not be unioned back into the descendant painted-geometry extent.
 - Coverage includes root default/explicit overflow, CSS-wide keywords, custom-property values, cascade layers, and `<use>` host inheritance. Runtime verification of the latest root-bounds fix is pending.
+
+## DEV-771 — preserveAspectRatio CSS cascade (2026-12-24)
+
+- Referenced SVG viewport mapping now obtains `preserveAspectRatio` through the common CSS cascade path, including presentation-attribute fallback, stylesheet declarations, inline declarations, and importance ordering.
+- CSS variable substitution and non-inherited CSS-wide keyword handling are included. Focused runtime verification remains pending.
