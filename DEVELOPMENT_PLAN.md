@@ -1,3 +1,14 @@
+## DEV-875 — 修正负圆角属性级联判定与 URL 测试 XML 夹具
+
+- **范围**：处理本轮三个失败：TestRoundedRectNegativeRadiusRejected、TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS/negative_CSS_math_rx_computes_to_auto、TestPatternPaintUsesSharedCSSURLTokenizer/quoted_case-insensitive_URL。
+- **负半径根因**：styleProperty 按 SVG/CSS 规则过滤负数 XML presentation hint，因此负数 XML rx/ry 没有 author CSS 覆盖时返回 found=false；上一轮检查却要求 found=true，导致负数 XML 属性漏报。与此同时，rect 分支另有一段通用计算值负数检查，把 calc(-4px) 错误提升为 Render 错误，绕过了 svgRectCornerRadii 已实现的“负 CSS math 结果计算为 auto”语义。
+- **修复**：负数 XML 字面属性仅在没有 CSS 胜出值，或胜出值仍等于该字面属性时报告错误；有效 CSS 声明（包括 calc()）可覆盖 XML 属性。删除重复的通用负计算值报错，让 CSS math 负值交由 svgRectCornerRadii 计算为 auto；CSS 几何长度验证与级联逻辑保持不变。
+- **测试夹具根因/修复**：URL( "#p" ) 被拼接进双引号 XML fill 属性，造成非法 XML。将该测试属性改用单引号包围，使 CSS URL 内的双引号保留为合法属性内容；未修改 XML 解析器或 tokenizer。
+- **变更文件**：engine.go、现有 reference_test.go；无新增测试文件。
+- **提交**：生产代码 f62b4c1c08472d4f2bc5c26b979418a771e6c544；测试夹具 3593324a1eca088591ebaa3a69cdf5ea18a79d98。
+- **验证**：远程 GitHub 编辑环境不能执行 Go 测试；等待同步 main 后定向复测。本轮不声称 PASS。CI 结果忽略。
+- **进度**：三项失败根因定位 100%；生产修复提交 100%；测试夹具修复提交 100%；定向运行验证 0%；DEV 整体 75%。
+
 ## DEV-874 — Rectangle negative-radius validation and nested percentage dash-offset diagnostics
 
 - **范围**：处理 `TestRoundedRectNegativeRadiusRejected`，并为 `TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes` 增加可定位的像素诊断。
