@@ -17996,3 +17996,8 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - `overflow="visible"` is intentionally absent in this fixture because visible overflow and an expectation of transparent outside-viewport pixels are mutually exclusive.
 - Tail assertions account for premultiplied `image.RGBA` channels; faint red coverage is tested as nonzero and non-opaque with `R == A`, not against an arbitrary straight-color threshold.
 - Runtime acceptance remains pending; no Go test pass is claimed.
+
+## DEV-770 — Referenced SVG root overflow and geometry bounds (2026-12-24)
+
+- A referenced root `<svg>` with clipping overflow is itself the effective viewport boundary. Geometry bounds are mapped and clipped at that root; the root viewport rectangle must not be unioned back into the descendant painted-geometry extent.
+- Coverage includes root default/explicit overflow, CSS-wide keywords, custom-property values, cascade layers, and `<use>` host inheritance. Runtime verification of the latest root-bounds fix is pending.
