@@ -28303,3 +28303,12 @@
 - **修改**：将子矩形改为 `.25 × .25`，保留 tile 的 `.5 × .5` 尺寸，产生明确透明间隙；继承的 `translate(.25 .25)` 与派生 `none` 现在应形成可区分的图案相位。增加注释解释测试设计要求。
 - **范围**：仅修正 `pattern_test.go` 测试夹具，不改生产代码及 Pattern/Marker 变换实现。
 - **验证**：`go test -run '^TestObjectBoundingBoxPatternMarkerContextStrokeNoneResetChangesOutput$' -count=1 -timeout=60s -v .`；并回归 context-fill 对应用例及 Marker context-stroke 的 transform override/none reset 测试。本轮未执行 Go 测试；CI 按项目约定忽略。
+
+
+### DEV-711 — Marker context-stroke 的 href Pattern 变换覆盖可观察性
+
+- **状态**：测试夹具已修正并提交；生产代码未修改；等待用户本地验证。
+- **失败用例**：`TestObjectBoundingBoxPatternMarkerContextStrokeTransformOverrideChangesOutput`。原始子矩形覆盖完整的 `.5 × .5` tile，平铺后成为无缝纯蓝区域，继承的 `translate(.1 .1)` 与派生覆盖 `translate(.2 0)` 即使正确生效，也可能得到完全相同的像素。
+- **修改**：将继承内容的矩形缩为 `.25 × .25`，保留 tile 的 `.5 × .5` 尺寸，在 tile 中引入透明区域；这样平移变换改变图案相位时，输出才有可观察差异。
+- **范围**：只修改 `pattern_test.go` 对应 context-stroke 测试及注释；未改生产实现。
+- **验证**：执行该用例，并回归 context-fill 对应的 TransformOverride、context-stroke 的 NoneReset。Go 测试本轮未执行；CI 按约定忽略。
