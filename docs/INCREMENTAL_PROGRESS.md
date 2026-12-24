@@ -1,3 +1,12 @@
+## DEV-771 — Referenced SVG preserveAspectRatio cascade (2026-12-24)
+
+- `computedPreserveAspectRatio` now uses the shared `styleProperty` cascade rather than reading only the XML attribute. Added `preserveaspectratio` to the supported CSS-property whitelist, while retaining exact XML attribute spelling through the existing property-to-attribute mapping.
+- Added CSS variable substitution and non-inherited CSS-wide handling (`initial`, `unset`, `inherit`, `revert`) for the computed viewport alignment value.
+- Commits: `438fe264` and `15fe6886`.
+- **Validation:** not run; no pass claimed; CI ignored.
+- **Next:** run the focused cascade test and adjacent preserveAspectRatio alignment/viewport regressions.
+
+
 ## DEV-770 — Referenced SVG root viewport geometry bounds (2026-12-24)
 
 - Fixed `svgSubtreeHasClippedNestedViewport` to include the referenced root `<svg>` when its computed overflow clips. Its descendants are already mapped and intersected with that viewport; excluding the root caused `nodeGeometryBoundsForUseInstance` to union the entire viewport rectangle back into painted geometry bounds.
