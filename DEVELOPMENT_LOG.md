@@ -245,3 +245,8 @@ DEV-857 final correction: applied the 0.01/1.5 reference tolerance specifically 
 ## 2026-12-25 — DEV-858 transformed pathLength dash oracle
 
 Investigated transformed rounded-rectangle dash raster mismatches. The renderer flattens local geometry at device tolerance divided by the composed transform's maximum singular scale; the test oracle had used a fixed 0.01 local tolerance. This diverged under non-uniform scale, rotation and shear, and non-scaling-stroke then measured the transformed version of the wrong polyline. Updated the test to derive maximum singular scale from each transform's basis, generate reference points at 0.01/maxScale, and derive local and host lengths from those same points. The explicit oracle retains pathLength with the mode-specific measured length and a correspondingly scaled dash, preserving a nontrivial calibration comparison while matching tessellation. Commit 531722dc084d50a4a0e3828aa4c9dea6fdf5ae58. No local Go tests run; no PASS claimed. CI ignored.
+
+ 
+## 2026-12-25 — DEV-859 reuse production affine scale helper
+
+The DEV-858 test oracle still failed in three transformed branches. Removed the duplicated maximum-singular-value calculation from the test. Each transform's basis vectors now form a production `matrix`; the test calls `matrixMaxScale` and maps measurement points through `matrix.point`, matching the renderer's affine math implementation for both tolerance selection and host-space length. Commit 000e1abdd91dbcab0839183635245ab4267cacbf. Targeted Go test not run locally; no PASS claimed. CI ignored.
