@@ -14259,13 +14259,15 @@ func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSi
 	return width, height
 }
 
-// SVG x/y percentages are resolved against the containing viewport, not this
-// nested SVG element's own width and height. When the containing viewport has
-// a non-zero viewBox origin, percentage coordinates are offset from that
-// origin just like percentage geometry on descendant shapes.
+// SVG x/y percentages on a nested viewport are measured from the
+// containing viewport's origin. The active viewBox minimum is already
+// accounted for by the ancestor's viewBox transform; adding it here would
+// shift a percentage-positioned nested viewport twice. Keep the origin
+// parameters for callers that share the viewport-context signature, but do
+// not add them to these nested viewport coordinates.
 func nestedSVGViewportOriginWithParentOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize, originX, originY float64, xHeight ...float64) (float64, float64) {
-	return svgViewportCoordinate(nestedSVGViewportProperty(n, "x"), 0, parentViewportWidth, originX, fontSize, rootFontSize, xHeight...),
-		svgViewportCoordinate(nestedSVGViewportProperty(n, "y"), 0, parentViewportHeight, originY, fontSize, rootFontSize, xHeight...)
+	return svgViewportLength(nestedSVGViewportProperty(n, "x"), 0, parentViewportWidth, fontSize, rootFontSize, xHeight...),
+		svgViewportLength(nestedSVGViewportProperty(n, "y"), 0, parentViewportHeight, fontSize, rootFontSize, xHeight...)
 }
 
 func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64, xHeight ...float64) (float64, float64) {
