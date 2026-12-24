@@ -8064,3 +8064,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `1022ba479fbf5923f2d2be9efbab42e6c86c093d`。
 - **Status:** committed; Go runtime verification pending. No pass claimed. CI ignored.
 - **Next:** `go test -run '^(TestMarkerContextFillPatternPreservesNegativeFractionalPeriodicity|TestMarkerContextStrokePatternPreservesNegativeFractionalPeriodicity)$' -count=1 -timeout=60s -v .`; if output buffers differ, investigate production tile-phase normalization.
+
+
+## DEV-586 — Marker Pattern skewX 变换顺序测试修正（2026-12-24）
+
+- 原测试的 `skewX(25)` 与 `translate(1 0)` 实际可交换：skewX 沿 X 方向的偏移取决于 Y，X 平移不改变 Y，因此两种矩阵乘积相同。
+- 将比较改为 `skewX(25) translate(0 1)` 与 `translate(0 1) skewX(25)`，Y 平移使矩阵不再可交换；context-fill/context-stroke 同步修正，增加注释说明。
+- 仅修改既有 `pattern_test.go`，无生产代码改动、无新增测试文件。
+- Commit: `4c89888a4dfc2e22ccc9b29688722b383d06fa7c`。
+- **Status:** committed; Go verification pending. No pass claimed. CI ignored.
+- **Next:** `go test -run '^(TestMarkerContextFillPatternShearTranslationOrderIsObservable|TestMarkerContextStrokePatternShearTranslationOrderIsObservable)$' -count=1 -timeout=60s -v .`。
