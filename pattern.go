@@ -2149,6 +2149,45 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				resolveDependencies(child, inheritedUseStyles)
 			}
 		}
+		// Pattern's computed fill/stroke can be inherited by every child.
+		// Discover paint servers on the Pattern host itself before rasterizing
+		// its content; scanning only child declarations misses references
+		// inherited from the Pattern or its ancestors (notably defs styles).
+		rootStyle := styleFor(resolved, inheritedStyles[id])
+		for _, paint := range []struct {
+			ref      string
+			fallback color.Color
+		}{{rootStyle.fillRef, rootStyle.fill}, {rootStyle.strokeRef, rootStyle.stroke}} {
+			ref := paint.ref
+			if ref == "" || definitions[ref] == nil {
+				continue
+			}
+			if patterns[ref] != nil {
+				neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
+				if neededDepth >= maxSVGReferenceDepth {
+					markDepthLimited(id)
+				} else {
+					recordDependencyDepth(neededDepth)
+				}
+			} else if dependencyDepth+1 >= maxSVGReferenceDepth {
+				recordDependencyDepth(dependencyDepth + 1)
+				markDepthLimited(id)
+			} else if building[ref] {
+				if ref != id || paint.fallback == nil {
+					cyclic[ref] = true
+					cyclicDependency = true
+				}
+			} else {
+				build(ref)
+				if cyclic[ref] && paint.fallback == nil {
+					cyclicDependency = true
+				}
+				if depthLimited[ref] {
+					markDepthLimited(id)
+					break
+				}
+			}
+		}
 		for _, child := range resolved.children {
 			resolveDependencies(child, nil)
 		}
