@@ -643,3 +643,11 @@ The reported ellipse-derivative oracle failure came from a sign inversion in the
 
 Suggested local verification:
 `go test -count=1 -run '^(TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle|TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsSurviveNearDiameterExtremeEccentricity)$' -v -parallel=1 -timeout=120s .`
+
+
+## DEV-903 — Preserve user-space Pattern content coordinates for object-box tiles (2026-12-25)
+
+The reported Marker overflow regression isolated the mixed coordinate case `patternUnits="objectBoundingBox"` with `patternContentUnits="userSpaceOnUse"`. In `contentTransformForTile`, the userSpaceOnUse branch incorrectly translated content by the target bounds minimum before applying the inverse tile-unit mapping. That changes absolute user-space content into target-relative content; combined with the negative tile phase, it can move the content entirely outside the canonical tile raster. Removed that extra translation. User-space content now remains in the referencing user coordinate system and is mapped into tile coordinates only by the inverse tile-unit transform. The objectBoundingBox content branch is unchanged. Reused `TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips` in `pattern_test.go`; no new test file. Code commit: `4fd0b2394917e94671c2a5c4f2ffb635e7c90182`. Static review only; Go tests not run remotely and no PASS claimed. CI ignored.
+
+Suggested local verification:
+`go test -count=1 -run '^(TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips|TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow|TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow|TestPatternObjectBoundingBoxTileUserSpaceContentCoordinates)$' -v -parallel=1 -timeout=120s .`
