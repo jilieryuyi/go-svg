@@ -501,13 +501,11 @@ func markerViewportContentMatrix(markerSVG *svgNode, viewportWorld matrix, width
 	if err != nil || !visible {
 		return viewWorld, visible, err
 	}
-	offsetX, offsetY, err := markerReferencePointInViewport(markerSVG, width, height, refX, refY)
-	if err != nil {
-		return matrix{}, false, err
-	}
-	// Apply the mapped reference point after viewBox/preserveAspectRatio
-	// mapping, so it lands exactly on the host path vertex.
-	viewWorld, err = multiplyFiniteMatrices(viewWorld, matrix{a: 1, d: 1, e: -offsetX, f: -offsetY})
+	// refX/refY are expressed in the Marker viewBox user coordinate system.
+	// Compose their translation before the viewBox mapping: viewWorld already
+	// contains that mapping, so appending a viewport-space offset here would
+	// scale the offset a second time (and mishandle meet/slice alignment).
+	viewWorld, err = multiplyFiniteMatrices(viewWorld, matrix{a: 1, d: 1, e: -refX, f: -refY})
 	if err != nil {
 		return matrix{}, false, fmt.Errorf("%w: invalid Marker reference point transform", ErrUnsupportedTransform)
 	}
