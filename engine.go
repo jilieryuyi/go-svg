@@ -15287,10 +15287,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				parentViewportWidth, parentViewportHeight, budget.viewportOriginX, budget.viewportOriginY,
 				s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.xHeight)
 			if placementErr != nil { return placementErr }
-			useMatrix, composeErr := multiplyFiniteMatrices(inputTransform, usePlacement)
-			if composeErr == nil {
-				useMatrix, composeErr = multiplyFiniteMatrices(useMatrix, localTransform)
-			}
+			useMatrix,composeErr:=multiplyFiniteMatrices(m,usePlacement);
 			if composeErr != nil {
 				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
 			}
@@ -15405,9 +15402,6 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				// captured paint frame by this <use>'s placement only; the target
 				// root transform is applied to geometry after this context snapshot.
 				usePaintBaseTransform, paintBaseErr := multiplyFiniteMatrices(s.paintUserTransform, usePlacement)
-				if paintBaseErr == nil {
-					usePaintBaseTransform, paintBaseErr = multiplyFiniteMatrices(usePaintBaseTransform, localTransform)
-				}
 				if paintBaseErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, paintBaseErr) }
 				useContext.paintUserTransform = usePaintBaseTransform
 				useContext.paintUserTransformSet = true
@@ -15450,6 +15444,18 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 					useContext.contextFillTransform = contextFrameTransform
 					useContext.contextFillUserTransform = contextUserTransform
 				}
+			}
+			// When this nested <use> inherits the ordinary fill/stroke property,
+			// it becomes the next context element for descendants. Preserve the
+			// incoming paint server and objectBoundingBox frame, while advancing
+			// only its user-space coordinate frame through this instance CTM.
+			// Explicit context-fill/context-stroke forwarding below intentionally
+			// retains the original context frame.
+			if !fillSpecified && (s.contextFillRef != "" || s.contextFill != nil) {
+				useContext.contextFillUserTransform = contextUserTransform
+			}
+			if !strokeSpecified && (s.contextStrokeRef != "" || s.contextStroke != nil) {
+				useContext.contextStrokeUserTransform = contextUserTransform
 			}
 			if strokeSpecified {
 				if strings.EqualFold(strings.TrimSpace(strokeValue), "context-stroke") {
