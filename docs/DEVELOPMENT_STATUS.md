@@ -4725,3 +4725,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Current source inspection**: current main uses the same primary dependency classification in svgNodeFilterUsesBackgroundImageInput and applySVGFilter: replacement is enabled only for BackgroundImage without BackgroundAlpha. BackgroundAlpha-only and mixed-input graphs are source-over published. The filter region and post-filter Mask are applied as separate stages.
 - **Production changes**: none; no code change justified from a pre-fix test result.
 - **Validation**: pending local rerun against a checkout containing fc5ac9280ba454e94b70d14864546174680d42d6. Include git rev-parse HEAD in the report. No pass claimed; CI ignored.
+
+### DEV-800 — triage BackgroundAlpha named-result primitive-subregion failure report (2026-12-24)
+
+- **User-reported run**: TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion started at 2026-12-24 22:32:33 +08:00 (14:32:33Z); alpha inside the named-result subregion was 128 instead of 192.
+- **Relevant production fixes**: BackgroundAlpha-only publication fix dae533c77afd72fad00b8b5d0b4cb841adb9d460 committed at 14:58:43Z; mixed BackgroundImage + BackgroundAlpha publication fix fc5ac9280ba454e94b70d14864546174680d42d6 committed at 15:03:06Z.
+- **Conclusion**: this run predates both fixes and therefore does not establish a regression in current main.
+- **Fixture inspection**: the filter graph consumes BackgroundAlpha in its primary output and passes a named intermediate result across a primitive with an explicit x/y/width/height subregion. The reported alpha is consistent with the pre-fix destination replacement behavior, but the named-result region semantics still require post-fix execution to confirm independently.
+- **Production changes**: none; the supplied pre-fix output is insufficient evidence to alter named-result region handling.
+- **Validation**: pending focused execution on a checkout containing fc5ac9280ba454e94b70d14864546174680d42d6. Record git rev-parse HEAD. No pass claimed; CI ignored.
