@@ -13070,6 +13070,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			return renderTargetErr
 		}
 		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
+		// Rendering the target layer may traverse referenced nested SVG
+		// viewports. ClipPath geometry, however, is evaluated in the host
+		// element's user-space viewport, not whichever viewport was most
+		// recently active while painting the target. Restore the captured host
+		// viewport explicitly before resolving/rasterizing the clip resource.
+		restoreClipViewport := budget.pushViewport(parentViewportWidth, parentViewportHeight,
+			budget.viewportOriginX, budget.viewportOriginY)
+		defer restoreClipViewport()
 		clipMatrix := clipBase
 		clipStyle := inheritedSVGStyleForNode(clip)
 		clipViewBox, clipHasViewBox := svgActiveAncestorViewBox(clip)
