@@ -28144,3 +28144,12 @@
 - **修正**：将普通 Marker 可见性采样从 `(22,18)` 改到视口内的 `(22,22)`，保留 non-scaling-stroke 对照采样 `(22,6)`。不改生产变换或 Marker 视口裁剪逻辑。
 - **测试组织**：仅修改既有 `marker_test.go`，不新增文件。
 - **验证**：GitHub 编辑接口不能运行 Go 测试，尚未标记通过。执行 `go test -run '^TestNonScalingStrokeMarkerIgnoresNonUniformElementScale$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'Test(MarkerUnitsStrokeWidthHonorsNonScalingStroke|NonScalingStrokeMarkerIgnoresNonUniformElementScale|NonScalingStroke.*Marker)' -count=1 -timeout=60s -v .`。
+
+
+### DEV-695 — non-scaling-stroke 的 stroke-box 上下文回退到 fill-box（2026-12-24）
+
+- **失败用例**：`TestNonScalingStrokeUsesFillBoxForStrokeBoxTransform`，fill-box 渲染报 `unsupported stroke paint bounds`。
+- **根因**：`nodeTransformContextForNode` 无条件计算 local stroke bounds；`svgStrokeBoundsExpansion` 对 non-scaling-stroke 有意拒绝局部描边扩张，因为该描边宽度在元素变换后才建立。与此同时，SVG 2 对 non-scaling-stroke 的 `transform-box: stroke-box` 规定按 fill-box 解析。无条件计算 stroke bounds 因此走入不必要的错误分支。
+- **修正**：先计算 fill-box；当节点计算样式为 non-scaling-stroke 时，直接将 transform context 的 stroke-box 设为 fill-box，不再请求局部描边扩张。普通描边仍走原有 stroke bounds 路径；生产端保留对无法安全估算的其他 stroke paint bounds 的 fail-closed 行为。
+- **测试组织**：复用现有 `engine_viewport_test.go` 用例，不新增测试文件。
+- **验证**：GitHub 编辑接口不能运行 Go 测试，尚未标记通过。执行 `go test -run '^TestNonScalingStrokeUsesFillBoxForStrokeBoxTransform$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'TestNonScalingStroke|TestSVGTransformBox|TestNodeGeometryBounds' -count=1 -timeout=60s -v .`。
