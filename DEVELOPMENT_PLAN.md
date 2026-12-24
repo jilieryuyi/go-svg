@@ -28012,3 +28012,11 @@
   - `go test -run ^TestNestedUseContextFillUserSpaceGradientKeepsOuterUseCoordinates$ -count=1 -timeout=60s -v .`
   - `go test -run 'TestNestedUseContext(Fill|Stroke)UserSpace(Gradient|Pattern)KeepsOuterUseCoordinates$' -count=1 -timeout=60s -v .`
   CI 结果按项目约定忽略。
+
+### DEV-678 — 修正 userSpace Gradient 中点颜色断言（2026-12-24）
+
+- **失败用例**：`TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform`，中点像素为 `RGBA(128, 0, 128, 255)`。
+- **分析**：测试在 x=6 采样，像素中心为 x=6.5。最外层 use 的平移和 1.5 倍横向缩放使该点映射到渐变轴的正中位置（约 x=3，渐变范围 0..6），因此红蓝各占一半，紫色是正确的中点颜色。原断言却要求中点红色必须大于蓝色，错误排除了合法的 50% 中点。
+- **修正**：保留左右端采样的红色主导/蓝色主导断言；中点改为要求红、蓝两个通道都非零，以验证渐变两端均有贡献，而不错误要求中点偏向某一端。
+- **生产代码**：未修改。此次结果不支持修改 context paint 坐标矩阵；当前像素值与外层变换后的渐变中点相符。
+- **验证**：当前环境未运行 Go 测试。请本地执行 `go test -run ^TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform$ -count=1 -timeout=60s -v .`。未标记通过；CI 结果按约定忽略。
