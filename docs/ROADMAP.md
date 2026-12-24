@@ -4835,3 +4835,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Commit: `df93f4273f267078cf2ae6fadff5cbbe23e4dc12`.
 - **Status:** implementation committed; focused local tests pending; CI ignored.
 - **Validation:** `go test -run '^(TestLegacyForeignObjectGeometryBoundsUseSelectedFontXHeight|TestLegacyGeometryBoundsInheritSelectedFontXHeight|TestSVGGeometryBoundsUseSelectedFontXHeight|TestForeignObjectClipUsesSelectedFontXHeight)$' -count=1 -timeout=60s -v .`.
+
+## DEV-571 — Propagate legacy synthetic-node context through bounds recursion (2026-12-24)
+
+- Fixed the group-recursion regression left by DEV-570: a namespace-less synthetic foreignObject descendant now remains eligible for legacy analytical bounds.
+- Added an opt-in compatibility flag to `nodeGeometryBoundsWithStyle`. Only the legacy `nodeGeometryBounds` entry enables it; group/svg/symbol and use-target recursion preserve it. Other internal callers retain strict namespace validation.
+- Computed parent style is still passed through recursion, preserving inherited font selection and x-height.
+- Commit: `73fd99ab6712d24dc672fe5f4856ba864b19332c`.
+- **Status:** implementation committed; focused local tests pending; CI ignored.
+- **Validation:** `go test -run '^(TestLegacyGeometryBoundsInheritSelectedFontXHeight|TestLegacyForeignObjectGeometryBoundsUseSelectedFontXHeight|TestSVGGeometryBoundsUseSelectedFontXHeight|TestUseGeometryBoundsUseSelectedFontXHeight)$' -count=1 -timeout=60s -v .`.
