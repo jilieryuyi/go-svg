@@ -8184,3 +8184,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态：**待补充最小运行时证据；Go 测试未在当前环境执行。CI 忽略。
 - **下一步：**先同时运行 `TestMarkerContextFillPatternOverflowVisibleExposesChildOutsideViewBox` 与 `TestMarkerContextStrokePatternOverflowVisibleExposesChildOutsideViewBox`，确认差异确实仅限 context-stroke；再运行 `TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults` 和 `TestMarkerContextStrokePaintsMarkerGeometry`，以区分 paint server 引用/采样问题与 marker 子元素覆盖/合成问题。若仅该用例失败，增加临时诊断输出（Marker 外部样本的实际 Pattern local 坐标、`contextStrokeBounds`、`contextStrokeUserTransform`、`sampleFrame`），据此提交最小生产修复后移除诊断输出。
 - **验收命令：**`go test -run '^(TestMarkerContextFillPatternOverflowVisibleExposesChildOutsideViewBox|TestMarkerContextStrokePatternOverflowVisibleExposesChildOutsideViewBox|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePaintsMarkerGeometry)$' -count=1 -timeout=60s -v .`
+
+## DEV-599 — Shared Pattern tile origin phase 规范化（2026-12-24）
+
+- 用户反馈 `TestMarkerContextStrokePatternPreservesNegativeFractionalPeriodicity`：Pattern origin `-1.8` 与平移一个 `2.5` 周期后的 `0.7` 生成的缓冲区相同，但 context-stroke Marker 渲染完全透明。
+- 根因定位到 `buildPatternTile` 的非 contextual 共享 tile 构建：采样端 `sampleWithContext` 已将 `p.x/p.y` 规范化到周期 phase，但共享 tile 构建仍使用原始 `-x*scale/-y*scale` 作为内容像素偏移。负 origin 因而将 tile 内容向正方向平移了一个完整周期，造成 tile 的可见内容与采样坐标不在同一 canonical frame；相同 phase 的两个 origin 虽然像素缓冲区一致，却可能都采到透明区域。
+- 修复 `pattern.go`：共享 tile 构建前对 `x/y` 分别执行 `math.Mod(origin, period)`，并将负余数转换到 `[0, period)`；使用规范化 phase 计算内容像素偏移。`viewBox` 仍覆盖该 content transform，未改变 viewBox 路径。该处理与采样端既有的 phase 规范化保持一致。
+- **状态：**生产修复已提交 main；当前环境未执行 Go 测试，尚待用户本地验证。CI 忽略。
+- **验收命令：**`go test -run '^(TestMarkerContextStrokePatternPreservesNegativeFractionalPeriodicity|TestMarkerContextFillPatternPreservesNegativeFractionalPeriodicity|TestMarkerContextStrokePatternAllUnitCombinationsArePeriodic|TestMarkerContextFillPatternAllUnitCombinationsArePeriodic)$' -count=1 -timeout=60s -v .`
+- **回归关注：**同时覆盖 userSpaceOnUse/objectBoundingBox 的相同单位组合、负/正 fractional origin 周期等价性；若出现既有 objectBoundingBox 回归，进一步限定 phase 规范化到相应 tile coordinate mapping，而不是恢复 raw origin 偏移。
