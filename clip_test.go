@@ -2267,13 +2267,36 @@ func TestNestedViewportFractionalOriginClipsAllFourEdges(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
 	budget := &temporarySurfaceBudget{}
 	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil { t.Fatalf("render four-edge nested viewport fixture: %v", err) }
-	for _, p := range []image.Point{{2, 3}, {5, 3}, {4, 1}, {4, 5}} {
-		got := color.NRGBAModel.Convert(dst.At(p.X, p.Y)).(color.NRGBA)
-		if got.B < 200 || got.A < 200 { t.Errorf("viewport interior edge sample %v should be blue: %#v", p, got) }
+	// The viewport occupies device coordinates [2.25, 6.25) × [1.25, 5.25).
+	// Edge pixels therefore retain geometric coverage instead of being treated
+	// as wholly inside/outside by their pixel centers.
+	for _, tc := range []struct {
+		point image.Point
+		alpha uint8
+	}{
+		{image.Pt(2, 3), 191}, // 75% covered by the left edge
+		{image.Pt(5, 3), 255}, // fully covered
+		{image.Pt(4, 1), 191}, // 75% covered by the top edge
+		{image.Pt(4, 5), 64},  // 25% covered by the bottom edge
+	} {
+		got := color.NRGBAModel.Convert(dst.At(tc.point.X, tc.point.Y)).(color.NRGBA)
+		if got.B < 200 || absInt(int(got.A)-int(tc.alpha)) > 16 {
+			t.Errorf("viewport edge sample %v should preserve blue coverage near %d/255: %#v", tc.point, tc.alpha, got)
+		}
 	}
-	for _, p := range []image.Point{{1, 3}, {6, 3}, {4, 0}, {4, 6}} {
-		got := color.NRGBAModel.Convert(dst.At(p.X, p.Y)).(color.NRGBA)
-		if got.A != 0 { t.Errorf("sample beyond viewport edge %v should be transparent: %#v", p, got) }
+	for _, tc := range []struct {
+		point image.Point
+		alpha uint8
+	}{
+		{image.Pt(1, 3), 0},
+		{image.Pt(6, 3), 64}, // 25% still intersects the right edge
+		{image.Pt(4, 0), 0},
+		{image.Pt(4, 6), 0},
+	} {
+		got := color.NRGBAModel.Convert(dst.At(tc.point.X, tc.point.Y)).(color.NRGBA)
+		if absInt(int(got.A)-int(tc.alpha)) > 16 {
+			t.Errorf("viewport exterior sample %v should retain coverage near %d/255: %#v", tc.point, tc.alpha, got)
+		}
 	}
 	sibling := color.NRGBAModel.Convert(dst.At(7, 7)).(color.NRGBA)
 	if sibling.G < 100 || sibling.A < 200 { t.Fatalf("outer sibling should remain visible: %#v", sibling) }
