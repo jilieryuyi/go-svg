@@ -1607,7 +1607,7 @@ func foreignLayoutFontKerningEnabled(metrics foreignLayoutMetrics) (bool, error)
 	case "", "auto", "normal":
 		return true, nil
 	case "none":
-		return nil
+		return false, nil
 	default:
 		return false, fmt.Errorf("unsupported foreignObject font-kerning %q", raw)
 	}
@@ -12160,20 +12160,20 @@ func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*sv
 		raw = strings.TrimSpace(raw)
 		if raw == "" || strings.EqualFold(raw, "none") ||
 			strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
-			return false, nil
+			return nil
 		}
 		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(current, nil, raw, 0); valid {
 			raw = resolved
 		} else {
-			return false, nil
+			return nil
 		}
 		id := svgNodeCSSURLReference(current, raw)
 		if id == "" {
-			return false, nil
+			return nil
 		}
 		next := ids[id]
 		if !isSVGElementNode(next) || next.name != "clipPath" {
-			return false, nil
+			return nil
 		}
 		activeDepth++
 		if activeDepth > maxSVGReferenceDepth {
@@ -12181,7 +12181,7 @@ func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*sv
 		}
 		current = next
 	}
-	return false, nil
+	return nil
 }
 
 func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNode) bool {
