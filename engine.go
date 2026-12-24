@@ -7429,10 +7429,19 @@ func svg11PropertyAppliesTo(n *svgNode, key string) bool {
 		return svgGraphicsElement(n.name) || svgContainerElement(n.name)
 	case "lighting-color":
 		return n.name == "feDiffuseLighting" || n.name == "feSpecularLighting"
-	case "clip", "overflow":
+	case "clip":
+		// The legacy clip property can carry a computed value on SVG
+		// container/graphics elements so descendants using clip:inherit (or
+		// var() that substitutes to inherit) receive the actual parent value.
+		// Only nested viewport containers consume that value as a viewport
+		// clip in the renderer; this applicability check must not erase the
+		// parent's computed value before inheritance is resolved.
+		return svgGraphicsElement(n.name) || svgContainerElement(n.name) ||
+			n.name == "image" || n.name == "foreignObject"
+	case "overflow":
 		// SVG 1.1 §6.17 identifies svg, symbol, image, and foreignObject
 		// as viewport-establishing elements; §14.3.3 additionally names
-		// pattern and marker for both properties.
+		// pattern and marker for overflow.
 		return n.name == "svg" || n.name == "symbol" || n.name == "image" || n.name == "foreignObject" || n.name == "pattern" || n.name == "marker"
 	case "color-interpolation-filters":
 		// This property is inherited: declarations on SVG containers (including

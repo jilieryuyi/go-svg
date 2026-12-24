@@ -3381,3 +3381,13 @@
 - 测试组织：复用既有 `clip_test.go` 测试，不新增测试文件。
 - 状态：根因定位 100%；生产代码修正 100%；本地 Go 执行 0%；目标测试及相邻回归待验收。未声称测试通过；CI 忽略。
 - 验收：`go test -run '^TestNestedSVGClipAutoDoesNotOverrideOverflowVisible$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestNestedSVGClipAutoDoesNotOverrideOverflowVisible|TestNestedSVGAndMarkerOverflowCompose|TestNestedSVGViewport.*Overflow|TestNestedSVGClip.*)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-639 — 保留 SVG 容器上的 computed clip 供子元素显式继承（2026-12-24）
+
+- 失败用例：`TestNestedSVGClipCSSInheritAutoAndVarSubstitution` 的两个继承场景失败：直接 `clip:inherit` 的自定义属性替代值，以及 `var()` fallback 产生的 `inherit`，均错误地计算为 `auto`，未采用父级矩形 clip。
+- 根因：`svg11PropertyAppliesTo` 将 `clip` 与 `overflow` 共用 viewport-only 适用元素集合，排除了父级 `g` 容器。父容器因此没有计算并保存其 author `clip` 值，子元素即使显式 `inherit` 也只能读到默认 `auto`。这也使 `var()` 替代为 CSS-wide keyword `inherit` 的正常计算链断裂。
+- 修改：拆分 `clip` 与 `overflow` 的适用元素判断。legacy `clip` 的 computed value 在 SVG graphics/container 节点上参与级联并保留，以支持后代显式继承；`overflow` 仍限定在原 viewport-establishing 元素集合。没有把普通 `g` 的 `clip` 错误地变成 nested viewport clip。
+- 测试组织：复用现有 `clip_test.go`，不新增测试文件。
+- 状态：根因定位 100%；生产代码修正 100%；本地 Go 执行 0%；目标与相邻回归待验收。未声称测试通过；CI 忽略。
+- 验收：`go test -run '^TestNestedSVGClipCSSInheritAutoAndVarSubstitution$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestNestedSVGClipCSSInheritAutoAndVarSubstitution|TestNestedSVGClipRectExplicitInheritUsesParentComputedValue|TestNestedSVGClipAutoDoesNotOverrideOverflowVisible|TestNestedSVGTransformedViewportClipCSSWideKeywordsAndVarFallback)$' -count=1 -timeout=60s -v .`。
