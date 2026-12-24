@@ -1864,7 +1864,10 @@ func (p patternSVGPaint) colorAt(x, y float64, bounds floatBounds, transform mat
 // to the active dependency scanner path, including both Pattern and <use>
 // frames. A current depth equal to the limit cannot accept another frame.
 func canEnterPatternDependencyDepth(currentDepth int) bool {
-	return currentDepth >= 0 && currentDepth < maxSVGReferenceDepth
+	// The next frame must remain strictly below the exclusive depth limit.
+	// Allowing currentDepth == limit-1 here would enter a frame at the limit,
+	// unlike the renderer's active-reference guard.
+	return currentDepth >= 0 && currentDepth+1 < maxSVGReferenceDepth
 }
 
 func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (map[string]*svgPattern, func()) {
@@ -1966,7 +1969,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		// <use> edges agrees with the renderer's useStack boundary.
 		countPatternFrame := len(building) > 0
 		if knownDescendantDepth, known := patternDependencyDepth[id]; known &&
-			dependencyDepth+1+knownDescendantDepth > maxSVGReferenceDepth {
+			dependencyDepth+1+knownDescendantDepth >= maxSVGReferenceDepth {
 			markDepthLimited(id)
 			return nil
 		}
@@ -2042,7 +2045,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 								// height; include it so prior build order cannot hide a
 								// deeper reference path from this caller.
 								neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
-								if neededDepth > maxSVGReferenceDepth {
+								if neededDepth >= maxSVGReferenceDepth {
 									markDepthLimited(id)
 								} else {
 									recordDependencyDepth(neededDepth)
