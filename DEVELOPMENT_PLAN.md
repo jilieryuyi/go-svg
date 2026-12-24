@@ -28186,3 +28186,10 @@
 - **当前判断**：失败不是 Marker viewport 裁剪问题；也不能仅凭现有静态代码证据归因为宿主 bounds 传错。需要用实际运行的像素网格和上下文值确认 `contextualSVGPaint` 收到的 bounds、transform、sample 坐标，以及 Pattern tile 两列像素内容；在确认前不提交猜测性生产改动。
 - **下一步**：在现有 `pattern_test.go` 同模块用例中增加最小诊断/对照（相同几何改用 context-fill、直接 Pattern stroke、以及第二宿主单独渲染），确定是 context-stroke frame 继承、Marker device sample 坐标，还是 tile 内容栅格化/缓存问题；确认后一次性修复根因并保留 per-host band/gap 回归。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxMarkerContextStrokeUsesPerHostPatternBandAndGap$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'TestObjectBoundingBox.*Marker.*Context|TestMarkerContext.*Pattern|TestObjectBoundingBoxPatternContext' -count=1 -timeout=60s -v .`。CI 结果按项目约定忽略。
+### DEV-699 — 修正 objectBoundingBox Mask 区域测试的内容坐标单位声明（2026-12-24）
+
+- **状态**：测试用例修正已提交；生产代码未改；Go 测试待本地执行。
+- **失败用例**：`TestObjectBoundingBoxMaskRegionClipsRenderedMask`，首半区采样 `(2,4)` 完全透明。
+- **根因**：测试只设置 `maskUnits="objectBoundingBox"`，却省略 `maskContentUnits`。SVG 默认 `maskContentUnits` 是 `userSpaceOnUse`，因此 Mask 内 `rect width="1" height="1"` 只绘制 1×1 用户单位，不会铺满目标矩形的 8×8 区域；首半区采样透明是符合协议默认值的行为，不是 Mask region clip 的生产代码缺陷。
+- **修正**：在既有 `mask_test.go` 测试资源中显式增加 `maskContentUnits="objectBoundingBox"`，使内容矩形的 1×1 坐标映射到目标几何框，再独立验证 `maskUnits` 的 0.5 宽区域裁剪。没有放宽或修改生产实现，也未新增测试文件。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxMaskRegionClipsRenderedMask$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'Test(ObjectBoundingBox|UserSpace).*Mask|TestMask.*Region|TestMaskCombinesWithClipPath' -count=1 -timeout=60s -v .`。远端编辑环境无法运行 Go 测试；CI 按项目约定忽略。
