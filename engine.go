@@ -15993,23 +15993,27 @@ func svg11ClipBounds(raw string, n *svgNode, viewportWidth, viewportHeight, font
 		}
 	}
 	if fontSize <= 0 || !finiteMatrixValue(fontSize) { fontSize = 16 }
-	resolve := func(value svg11ClipLength, fallback float64) float64 {
+	resolve := func(value svg11ClipLength, origin, fallback float64) float64 {
 		if value.auto { return fallback }
+		var length float64
 		switch value.unit {
 		case "", "px":
-			return value.value
+			length = value.value
 		case "em":
-			return value.value * fontSize
+			length = value.value * fontSize
 		case "ex":
-			return value.value * svgExLengthScale(fontSize, xHeight)
+			length = value.value * svgExLengthScale(fontSize, xHeight)
 		default:
-			return parseCSSAbsoluteLength(strconv.FormatFloat(value.value, 'g', -1, 64)+value.unit, math.NaN())
+			length = parseCSSAbsoluteLength(strconv.FormatFloat(value.value, 'g', -1, 64)+value.unit, math.NaN())
 		}
+		// CSS clip:rect() coordinates are offsets from the reference box.
+		// A non-zero SVG viewBox origin therefore shifts explicit edges too.
+		return origin + length
 	}
-	top := resolve(parsed.values[0], y)
-	right := resolve(parsed.values[1], x+width)
-	bottom := resolve(parsed.values[2], y+height)
-	left := resolve(parsed.values[3], x)
+	top := resolve(parsed.values[0], y, y)
+	right := resolve(parsed.values[1], x, x+width)
+	bottom := resolve(parsed.values[2], y, y+height)
+	left := resolve(parsed.values[3], x, x)
 	if !finiteMatrixValue(top) || !finiteMatrixValue(right) || !finiteMatrixValue(bottom) || !finiteMatrixValue(left) || right <= left || bottom <= top {
 		return floatBounds{}, true
 	}
