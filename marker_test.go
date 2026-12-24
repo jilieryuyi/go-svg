@@ -287,9 +287,9 @@ func TestMarkerContextFillSurvivesNestedUseInstances(t *testing.T) {
 func TestMarkerContextStrokeSurvivesNestedUseInstances(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs>
-			<path id="context-shape" d="M0 -1 L3 0 L0 1 Z" fill="context-stroke"/>
+			<path id="context-shape" d="M0 -2 L3 0 L0 2 Z" fill="context-stroke"/>
 			<g id="nested-instance"><use href="#context-shape"/></g>
-			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0" markerWidth="4" markerHeight="4" viewBox="-2 -2 4 4">
 				<use href="#nested-instance"/>
 			</marker>
 		</defs>
