@@ -28117,3 +28117,12 @@
 - **修正**：只调整现有 `clip_test.go` 用例断言，明确检查四条边的部分覆盖率、完全覆盖像素以及真正不相交的透明像素；保留生产代码的几何抗锯齿裁剪，不改成像素中心二值裁剪。
 - **测试组织**：仅修改既有 `clip_test.go`，不新增测试文件。
 - **验证**：GitHub 编辑接口不能执行 Go 测试，尚未标记通过。执行 `go test -run '^TestNestedViewportFractionalOriginClipsAllFourEdges$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'TestNested(FractionalViewport|ViewportFractionalOrigin|SVGViewport).*Clip' -count=1 -timeout=60s -v .`。
+
+
+### DEV-692 — 使用浮点容差验证旋转后描边 bounds（2026-12-24）
+
+- **失败用例**：`TestNodeGeometryBoundsWithViewportIncludesLeafStrokeBeforeParentTransform`。实际 maxX 为 `1.0000000000000007`，理论值为 `1`；其余三个边界均与预期一致。
+- **根因**：90° 旋转经三角函数/仿射矩阵计算时会产生 IEEE-754 舍入误差。几何 bounds 是浮点近似量，结构体直接比较把约 `7e-16` 的数值误差误判为几何边界错误。
+- **修正**：在现有 `engine_viewport_test.go` 增加 bounds 近似比较辅助函数（容差 `1e-9`），并用于 leaf stroke-before-transform 与直接 stroke-transform 两个对应测试。生产变换矩阵和 bounds 计算保持不变，避免为测试强行量化合法浮点结果。
+- **测试组织**：只修改现有 `engine_viewport_test.go`，不新增测试文件。
+- **验证**：当前 GitHub 连接不能运行 Go 测试，尚未标记通过。执行 `go test -run 'TestNodeGeometryBoundsWithViewportIncludesLeafStrokeBeforeParentTransform|TestSVGNodeTransformStrokeBounds$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'TestNodeGeometryBoundsWithViewport|TestSVGNodeTransformStrokeBounds' -count=1 -timeout=60s -v .`。
