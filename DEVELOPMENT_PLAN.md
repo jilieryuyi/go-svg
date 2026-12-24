@@ -28153,3 +28153,12 @@
 - **修正**：先计算 fill-box；当节点计算样式为 non-scaling-stroke 时，直接将 transform context 的 stroke-box 设为 fill-box，不再请求局部描边扩张。普通描边仍走原有 stroke bounds 路径；生产端保留对无法安全估算的其他 stroke paint bounds 的 fail-closed 行为。
 - **测试组织**：复用现有 `engine_viewport_test.go` 用例，不新增测试文件。
 - **验证**：GitHub 编辑接口不能运行 Go 测试，尚未标记通过。执行 `go test -run '^TestNonScalingStrokeUsesFillBoxForStrokeBoxTransform$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'TestNonScalingStroke|TestSVGTransformBox|TestNodeGeometryBounds' -count=1 -timeout=60s -v .`。
+
+
+### DEV-696 — 修复 pt 绝对长度单位的整数除法（2026-12-24）
+
+- **失败用例**：`TestNumberAbsoluteCSSLengthUnits`，`number("72pt")` 返回 `72`，预期为 `96` CSS px。
+- **根因**：`case "pt"` 使用 `v *= 96 / 72`。Go 会先对两个无类型整数常量执行常量表达式求值，`96 / 72` 结果为整数值 `1`，因此没有进行 points 到 CSS pixels 的比例换算。
+- **修正**：将比例明确写为 `96.0 / 72.0`，保证转换因子为 (4/3)。其他绝对单位转换逻辑不变；现有测试已同时覆盖 `72pt` 与 `6pc`。
+- **测试组织**：复用现有 `length_units_test.go`，不新增测试文件。
+- **验证**：GitHub 编辑接口不能执行 Go 测试，尚未标记通过。执行 `go test -run 'TestNumberAbsoluteCSSLengthUnits|TestNumberRejectsUnsupportedLengthUnits|TestRenderPhysicalViewportUnits' -count=1 -timeout=60s -v .`。
