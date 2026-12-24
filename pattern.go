@@ -611,27 +611,6 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 	if transformErr != nil {
 		return matrix{}, false
 	}
-	// For objectBoundingBox tile placement with userSpaceOnUse content,
-	// patternTransform moves the content within the normalized tile frame.
-	// Sampling applies the inverse transform; the canonical raster must
-	// therefore carry the corresponding forward transform as well.
-	if p.units == "objectBoundingBox" && p.contentUnits == "userSpaceOnUse" &&
-		trimPatternXMLWhitespace(p.rawViewBox) == "" {
-		effectiveTransform := p.transform
-		originX, originY, originErr := parseTransformOrigin(p.transformOrigin, bounds,
-			p.contentStyle.fontSize, p.contentStyle.rootFontSize)
-		if originErr != nil {
-			originX, originY = bounds.minX, bounds.minY
-		}
-		effectiveTransform, originErr = composeTransformOrigin(effectiveTransform, originX, originY)
-		if originErr != nil {
-			return matrix{}, false
-		}
-		contentInTile, transformErr = multiplyFiniteMatrices(effectiveTransform, contentInTile)
-		if transformErr != nil {
-			return matrix{}, false
-		}
-	}
 	// For userSpaceOnUse tile and content units, the Pattern content
 	// coordinate system is anchored at the tile origin. The tile's x/y
 	// placement is applied when the sampled tile is mapped back to the
