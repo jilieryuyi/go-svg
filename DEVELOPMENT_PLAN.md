@@ -3111,3 +3111,14 @@
 - 状态：实现修复已提交；Go 测试未在当前环境执行，尚未验收。CI 忽略。
 - 进度：根因定位 100%；代码修复 100%；本地执行 0%；协议验收 0%。
 - 验收：`go test -run '^TestMarkerValueGrammarAndDeferredVarSubstitution$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestMarkerValueGrammarAndDeferredVarSubstitution|TestMarkerNestedVarFallbackAndCycleResolution|TestMarkerURLFragmentEscapesAndEncoding)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-619 — 修正 Marker meet 对齐测试中的参考点锚定模型（2026-12-24）
+
+- 失败用例：`TestMarkerViewBoxMeetAlignmentModes` 的 9 种 preserveAspectRatio 对齐出现成组像素差异。
+- 根因：测试将 viewBox 的 xMid/xMax、YMid/YMax 对齐偏移直接当作相对宿主顶点的最终内容偏移，忽略 Marker 的 `refX/refY` 先经完整 viewBox 映射（包含对齐偏移），随后映射参考点被锚定到宿主顶点。对于同一 viewBox 内容，映射中的对齐平移与参考点锚定平移相互抵消；meet 的缩放和内容范围仍然有效。原测试还将采样基准放在宿主顶点后一个像素，导致“local”坐标与实际 Marker 原点错位。
+- 修改：重写该测试的预期模型，九种对齐均验证锚点相对内容位置一致；宽视口验证内容覆盖 8 个局部单位，竖向视口验证覆盖 4 个局部单位；采样坐标改为以路径顶点 `(12,8)` 为基准。生产代码未修改，未新增测试文件。
+- 提交：`68948a4f0072f2a85ce00d3ef256e9e4be0ec466`（`marker_test.go`，main）。
+- 状态：测试模型修正已提交；Go 测试未在当前环境执行，尚未验收。CI 忽略。
+- 进度：根因分析 100%；测试修正 100%；本地执行 0%；协议验收 0%。
+- 验收：`go test -run '^TestMarkerViewBoxMeetAlignmentModes$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestMarkerViewBoxMeetAlignmentModes|TestMarkerViewBoxReferenceCoordinates|TestMarkerViewBoxSliceAlignmentAndAutoOrientation)$' -count=1 -timeout=60s -v .`。
