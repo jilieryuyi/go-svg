@@ -434,47 +434,20 @@ func markerPlacementMatrices(vertex pathPoint, angleDegrees, unitScale float64, 
 // with meet/slice, subtracting only the scaled reference coordinate leaves the
 // reference point displaced from the host vertex.
 func markerReferencePointInViewport(markerSVG *svgNode, width, height, refX, refY float64) (float64, float64, error) {
-	viewX, viewY, viewWidth, viewHeight, hasViewBox, err := parseViewBox(markerSVG.attrs["viewBox"])
+	// Use the same viewport/viewBox implementation as Marker content painting.
+	// Maintaining a second preserveAspectRatio implementation here risks
+	// diverging at xMax/yMax alignment and meet/slice edge cases.
+	viewWorld, visible, err := nestedSVGViewportMatrix(
+		markerSVG, matrix{a: 1, d: 1}, width, height, width, height, 16, 16,
+	)
 	if err != nil {
 		return 0, 0, err
 	}
-	if !hasViewBox {
-		return refX, refY, nil
+	if !visible {
+		return 0, 0, fmt.Errorf("%w: unavailable Marker viewBox mapping", ErrUnsupportedTransform)
 	}
-	if viewWidth <= 0 || viewHeight <= 0 || width <= 0 || height <= 0 {
-		return 0, 0, fmt.Errorf("%w: invalid Marker viewport for reference point", ErrUnsupportedTransform)
-	}
-	scaleX, scaleY := width/viewWidth, height/viewHeight
-	preserveAspectRatio, err := computedPreserveAspectRatio(markerSVG)
-	if err != nil {
-		return 0, 0, err
-	}
-	align, mode, err := parsePreserveAspectRatio(preserveAspectRatio)
-	if err != nil {
-		return 0, 0, err
-	}
-	offsetX, offsetY := 0.0, 0.0
-	if align != "none" {
-		scale := math.Min(scaleX, scaleY)
-		if mode == "slice" {
-			scale = math.Max(scaleX, scaleY)
-		}
-		offsetX = width - viewWidth*scale
-		offsetY = height - viewHeight*scale
-		if strings.HasPrefix(align, "xMid") {
-			offsetX /= 2
-		} else if strings.HasPrefix(align, "xMin") {
-			offsetX = 0
-		}
-		if strings.HasSuffix(align, "YMid") {
-			offsetY /= 2
-		} else if strings.HasSuffix(align, "YMin") {
-			offsetY = 0
-		}
-		scaleX, scaleY = scale, scale
-	}
-	mappedX := math.FMA(refX-viewX, scaleX, offsetX)
-	mappedY := math.FMA(refY-viewY, scaleY, offsetY)
+	mappedX := math.FMA(viewWorld.a, refX, math.FMA(viewWorld.c, refY, viewWorld.e))
+	mappedY := math.FMA(viewWorld.b, refX, math.FMA(viewWorld.d, refY, viewWorld.f))
 	if !finiteMatrixValue(mappedX) || !finiteMatrixValue(mappedY) {
 		return 0, 0, ErrUnsupportedTransform
 	}
