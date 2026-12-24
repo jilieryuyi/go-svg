@@ -440,6 +440,15 @@ func normalizeCSSVarFunctionIdentifiers(raw string) string {
 }
 
 func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPropertyScope, value string, depth int) (string, bool) {
+	return resolveCSSCustomPropertiesWithFallbackStack(n, inherited, value, depth, make(map[cssCustomPropertyCycleKey]bool))
+}
+
+type cssCustomPropertyCycleKey struct {
+	declaration *svgNode
+	name string
+}
+
+func resolveCSSCustomPropertiesWithFallbackStack(n *svgNode, inherited []cssCustomPropertyScope, value string, depth int, resolving map[cssCustomPropertyCycleKey]bool) (string, bool) {
 	if depth > 32 { return "", false }
 	// CSS comments are removed before component-value tokenization. This
 	// prevents comment contents (including parentheses, commas, and var()
@@ -477,6 +486,7 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 		i := start
 		if !strings.HasPrefix(name, "--") || len(name)<3 { return "", false }
 		var custom string
+		var customDeclaration *svgNode
 		found := false
 		resolutionNode := n
 		resolutionScopes := inherited
@@ -495,6 +505,7 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 			if v,ok,definition:=cssCustomPropertyValueWithNode(current,name); ok &&
 				(localBoundary == nil || svgNodeWithinAncestorBoundary(definition, localBoundary)) {
 				custom,found=v,true
+				customDeclaration = definition
 				if definition != nil { resolutionNode = definition }
 				break
 			}
@@ -506,6 +517,7 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 					if v,ok,definition:=cssCustomPropertyValueWithNode(current,name); ok &&
 						(scope.hostBoundary == nil || svgNodeWithinAncestorBoundary(definition, scope.hostBoundary)) {
 						custom,found=v,true
+						customDeclaration = definition
 						// A custom property's var() references are computed where
 						// its winning declaration lives, not at the descendant that
 						// eventually consumes the inherited value. Drop nearer
@@ -533,7 +545,14 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 		// contains another var() reference; otherwise a chain with exactly 33
 		// references incorrectly rejects its terminal literal at depth 33.
 		if strings.Contains(strings.ToLower(custom), "var(") {
-			resolved, ok = resolveCSSCustomPropertiesWithFallbacks(resolutionNode, resolutionScopes, custom, depth+1)
+			cycleKey := cssCustomPropertyCycleKey{declaration: customDeclaration, name: name}
+			if found && customDeclaration != nil && resolving[cycleKey] {
+				ok = false
+			} else {
+				if found && customDeclaration != nil { resolving[cycleKey] = true }
+				resolved, ok = resolveCSSCustomPropertiesWithFallbackStack(resolutionNode, resolutionScopes, custom, depth+1, resolving)
+				if found && customDeclaration != nil { delete(resolving, cycleKey) }
+			}
 		}
 		if !ok {
 			// A custom property whose own var() expansion is cyclic or otherwise
@@ -541,7 +560,7 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 			// var() may therefore use its authored fallback, even though a winning
 			// declaration for the referenced custom property existed.
 			if comma < 0 { return "", false }
-			resolved, ok = resolveCSSCustomPropertiesWithFallbacks(n, inherited, fallback, depth+1)
+			resolved, ok = resolveCSSCustomPropertiesWithFallbackStack(n, inherited, fallback, depth+1, resolving)
 			if !ok { return "", false }
 		}
 		value = value[:i]+resolved+value[close+1:]
