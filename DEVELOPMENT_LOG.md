@@ -1,3 +1,19 @@
+## 2026-12-25 — DEV-884 修复缓存 Pattern 精确深度边界
+
+- **用户复测结果**：`TestPatternCachedTransitiveDepthAcrossUseChain` 与 `TestPatternCachedSubtreeContainingUseDepthBoundary` 在依赖先缓存时拒绝 exact limit；one-over 场景还出现独立内层 Pattern 未构建。
+- **根因**：`canEnterPatternDependencyDepth(currentDepth)` 判断的是“进入新帧之前”的深度，`currentDepth < max` 因而允许进入后恰好达到 max。缓存路径的 `neededDepth` 和 `dependencyDepth + 1 + knownDescendantDepth` 则已经是“进入引用及其后代之后”的最终深度，却使用 `>= max` 拒绝，导致刚好达到 `maxSVGReferenceDepth` 的合法路径被当作超限。该边界错误也会把合法缓存依赖标记为 depth-limited，影响其独立构建状态。
+- **修复**：两处最终深度比较均改为 `> maxSVGReferenceDepth`；严格超过上限才拒绝。进入帧前的 `canEnterPatternDependencyDepth` 保持 `< max`，确保普通递归和缓存快路径采用同一套“最多允许 max 个活动引用帧”的规则。
+- **涉及代码**：`pattern.go` 的已知传递深度快速拒绝，以及引用已缓存 Pattern 时的 `neededDepth` 检查。未改变引用帧计数、循环检测、缓存数据结构或 Pattern 渲染逻辑。
+- **提交**：`7d32f5e9b55ca5f1f155be1bc64db35e92b502bf`。
+- **定向验证**：
+  - `go test -count=1 -run '^TestPatternCachedTransitiveDepthAcrossUseChain$' -v -parallel=1 -timeout=90s .`
+  - `go test -count=1 -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -v -parallel=1 -timeout=90s .`
+  - `go test -count=1 -run '^TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder$' -v -parallel=1 -timeout=90s .`
+  - `go test -count=1 -run '^TestPatternDepthLimitedDependencyCanBeRetriedShallow$' -v -parallel=1 -timeout=90s .`
+- **验证状态**：Go 测试尚未在远程 GitHub 编辑环境运行；等待本地定向复测，不宣称通过。CI 忽略。
+- **进度**：边界语义定位 100%；代码修复 100%；本地验证 0%；整体 75%。
+
+---
 ## 2026-12-25 — DEV-883 Pattern 深度边界与重复 ID 颜色断言校正
 
 - **用户复测结果**：DEV-882 后，根 Pattern 计入引用深度导致 `TestPatternNestedUseReferenceDepthBoundary` 的 256 层精确边界被拒绝，`TestPatternDependencyDepthBoundary` 也验证了 helper 的最后合法入栈位置；重复 ID 用例的实际像素为 CSS `green` 的标准值 `#008000`，但断言错误要求绿色通道至少 240。
