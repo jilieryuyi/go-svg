@@ -2188,9 +2188,13 @@ func TestUserSpaceMaskFontRelativeAndAbsoluteLengths(t *testing.T) {
 func TestUserSpaceMaskCSSAbsoluteLengths(t *testing.T) {
 	cases := []struct {
 		name, x, y, width, height string
+		inside [2]int
 	}{
-		{"px-in-cm", "1px", "2px", "1in", "2.54cm"},
-		{"mm-q-pt-pc", "72pt", "6pc", "25.4mm", "101.6q"},
+		// 1px,2px + 1in,2.54cm gives the region [1,97) x [2,98).
+		// Keep the sample inside that 96px-by-96px region.
+		{"px-in-cm", "1px", "2px", "1in", "2.54cm", [2]int{50, 50}},
+		// 72pt,6pc + 25.4mm,101.6q gives [96,192) x [96,192).
+		{"mm-q-pt-pc", "72pt", "6pc", "25.4mm", "101.6q", [2]int{110, 110}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -2202,10 +2206,9 @@ func TestUserSpaceMaskCSSAbsoluteLengths(t *testing.T) {
 			img, err := Render(src, Options{Width: 210, Height: 210})
 			if err != nil { t.Fatalf("Render(userSpaceOnUse absolute mask lengths): %v", err) }
 			red := color.RGBA{R: 255, A: 255}
-			for _, point := range [][2]int{{110, 110}} {
-				if got := img.RGBAAt(point[0], point[1]); got != red {
-					t.Errorf("inside absolute-unit mask at %v = %#v, want %#v", point, got, red)
-				}
+			point := tc.inside
+			if got := img.RGBAAt(point[0], point[1]); got != red {
+				t.Errorf("inside absolute-unit mask at %v = %#v, want %#v", point, got, red)
 			}
 			for _, point := range [][2]int{{0, 110}, {110, 0}, {194, 110}, {110, 194}} {
 				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
