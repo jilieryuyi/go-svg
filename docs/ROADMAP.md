@@ -4844,3 +4844,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Commit: `73fd99ab6712d24dc672fe5f4856ba864b19332c`.
 - **Status:** implementation committed; focused local tests pending; CI ignored.
 - **Validation:** `go test -run '^(TestLegacyGeometryBoundsInheritSelectedFontXHeight|TestLegacyForeignObjectGeometryBoundsUseSelectedFontXHeight|TestSVGGeometryBoundsUseSelectedFontXHeight|TestUseGeometryBoundsUseSelectedFontXHeight)$' -count=1 -timeout=60s -v .`.
+
+## DEV-572 — CSS geometry declarations on legacy synthetic SVG nodes (2026-12-24)
+
+- Fixed legacy analytical bounds ignoring CSS `cx/cy/r` declarations on namespace-less synthetic nodes.
+- Restricted the SVG 1.1 CSS-geometry exclusion to parsed nodes carrying the SVG namespace. Synthetic legacy nodes continue through normal per-element applicability and cascade resolution.
+- Parsed SVG 1.1 documents retain attribute-only geometry behavior.
+- Commit: `3823f6de78fd7abbfb3b0013448a23ae33682b64`.
+- **Status:** committed; focused tests pending locally; CI ignored.
+- **Validation:** `go test -run '^(TestLegacyGeometryBoundsUseCSSShapeProperties|TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal|TestGeometryCascadeLayerOrderingAcrossStyleElements|TestGeometryRevertLayerAcrossElementFamilies)$' -count=1 -timeout=60s -v .`.
