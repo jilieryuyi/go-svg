@@ -1966,8 +1966,12 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		// This matches renderSVG, where the first paint-server selection is
 		// not pushed onto the local-reference stack.
 		countPatternFrame := len(building) > 0
+		knownPatternFrame := 0
+		if countPatternFrame {
+			knownPatternFrame = 1
+		}
 		if knownDescendantDepth, known := patternDependencyDepth[id]; known &&
-			dependencyDepth+1+knownDescendantDepth > maxSVGReferenceDepth {
+			dependencyDepth+knownPatternFrame+knownDescendantDepth > maxSVGReferenceDepth {
 			markDepthLimited(id)
 			return nil
 		}
