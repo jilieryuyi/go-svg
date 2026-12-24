@@ -30,6 +30,14 @@
 
 ## 开发记录
 
+### DEV-651 — 修正嵌套 SVG 父变换矩阵测试的 viewport 尺寸（2026-12-24）
+
+- 失败用例：`TestNestedSVGViewportMatrixComposesParentTransformAndNonzeroViewBox`。测试节点声明 `width=40,height=30`，但直接调用矩阵函数时传入了 100×100，导致得到 `{a:20,d:30,e:-75,f:-113}`，与测试期望不符。
+- 根因：`nestedSVGViewportMatrix` 的前两个尺寸参数是已经解析完成的嵌套 viewport 尺寸，不是父 viewport 尺寸。该用例将父 viewport 尺寸误传到了这两个位置。
+- 矩阵核对：viewBox 为 `5 6 10 10`，`preserveAspectRatio=none`，局部映射为 `{a:4,d:3,e:-10,f:2}`；与父矩阵 `{a:2,d:3,e:5,f:7}` 组合后为 `{a:8,d:9,e:-15,f:13}`。
+- 修正：将测试调用参数改为 `40,30,100,100`，保持生产矩阵算法不变。与 DEV-650 属于同一测试夹具问题，继续复用 `nested_test.go`，不新增文件。
+- 状态：测试和开发记录已提交 main；未在当前环境执行 Go 测试，不标记通过。CI 按项目约定忽略。
+
 ### DEV-650 — 修正 preserveAspectRatio 直接矩阵测试的 viewport 输入（2026-12-24）
 
 - 失败用例：`TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignmentsDirectMatrix` 的所有 `meet` / `slice` 对齐子用例均返回缩放 10 的矩阵，而断言预期缩放 2 或 4。
