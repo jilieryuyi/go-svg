@@ -29578,3 +29578,18 @@
 - **关联验收**：`go test -count=1 -run 'DecodeFilterImageDataURI|EmbeddedSVG.*(Intrinsic|AspectRatio)|Intrinsic.*SVG' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：远程 GitHub 编辑接口无法执行 Go 测试；不宣称本地通过。按项目约定忽略 CI。
 - **进度**：实现行为与测试契约核对 100%；测试断言修正 100%；定向及关联回归待本地执行；本项整体 80%。
+
+
+## DEV-VERIFY-20261225-A — 旧版测试结果与 main 当前测试源码不一致
+
+- **状态**：已核对；本次聚合失败结果不能作为当前 main 的回归结论，等待使用最新 main 重新执行。
+- **用户报告**：全量测试报告保留 `TestPatternTilesShareTemporarySurfaceBudget`、`TestUsePercentagePositionUsesNearestNestedSVGViewBox`、`TestUsePercentagePositionComposesWithNestedSVGTransform` 三项失败。
+- **核对结论**：报告中的失败断言与当前 `main` 的测试源码不一致，说明该结果来自较早的代码快照/工作区，而不是当前 HEAD：
+  - Pattern 用例当前已显式构造 `ids := map[string]*svgNode{"tile": root.children[0]}` 并将其传入 `buildPatterns`；修复提交 `f06ce6846110d22310c1e0343fa4804ad2fa1a96`。
+  - Nested viewBox 用例当前只将 `(2,1))、`(3,1)` 作为绿色实例像素，并检查 `(1,1)`、`(4,1)`、`(2,2)` 为透明；报告中的失败坐标 `(6,2)`、`(4,3)` 已不在当前断言集合。测试修正提交 `2e1b67df6f96f3532574a3a71ad3e99d3b5b6eea`。
+  - Nested transform 用例当前将实例内部采样点设为 y=2、3（包含 `(4,2)`），外部点为 y=1、4；报告中的 y=4 内部点与 `(4,2)` 外部点正好对应旧断言。修正同样在提交 `2e1b67d`。
+- **当前 main HEAD**：`2eaef2b5fed299eddf0c260f61f4dab172ace2cc`。上述 Pattern 与 use 修正均已包含在该提交祖先历史中。
+- **处理原则**：不再对已经修正的测试重复改动，也不根据旧快照失败误改生产代码。需要在包含当前 HEAD 的工作区重新执行定向测试及全量测试，并在结果中记录 `git rev-parse HEAD`。
+- **定向验收**：`go test -count=1 -run '^(TestPatternTilesShareTemporarySurfaceBudget|TestUsePercentagePositionUsesNearestNestedSVGViewBox|TestUsePercentagePositionComposesWithNestedSVGTransform)$' -v -parallel=1 -timeout=3m .`。
+- **版本确认**：执行测试前先运行 `git rev-parse HEAD`，确认输出为当前 main HEAD 或其后续提交；随后执行 `go test ./... -json -timeout=300s`。
+- **验证说明**：本轮通过 GitHub API 核对 main 当前源码和提交历史，未在本地运行 Go 测试；不将旧快照结果计为当前 main 的失败或通过。
