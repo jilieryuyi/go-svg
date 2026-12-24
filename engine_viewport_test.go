@@ -21618,8 +21618,8 @@ func TestNestedSVGViewportOverflowIntersectsMaskOnNestedSVG(t *testing.T) {
 		t.Helper()
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60" viewBox="0 0 80 60">
 			<defs><mask id="viewport-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
-				x="25" y="10" width="10" height="20" mask-type="alpha">
-				<rect x="25" y="10" width="10" height="20" fill="white"/>
+				x="5" y="0" width="10" height="20" mask-type="alpha">
+				<rect x="5" y="0" width="10" height="20" fill="white"/>
 			</mask></defs>` + markup + `
 		</svg>`)
 		img, err := Render(src, Options{Width: 80, Height: 60})
