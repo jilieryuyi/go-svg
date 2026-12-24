@@ -4,6 +4,16 @@ This file records incremental plan entries that are appended without rewriting t
 
 ## Current priority snapshot
 
+## DEV-776 — Correct extreme-viewBox clip sibling fixture (2026-12-25)
+
+- The reported green sibling used y=`1.05e150`, but the root viewBox y interval is `[1e150, 1.0000000001e150]`. The sibling was therefore outside the viewport; expecting it to paint contradicted SVG viewport clipping.
+- Corrected the existing `clip_test.go` fixture to y=`1.0000000005e150`, the midpoint of the viewBox's vertical extent. The extreme-coordinate stress condition is retained.
+- No production rendering changes and no additional test files.
+- Commit: `e9de851198cbedcd31df96d5d27fe039168fdfdc`.
+- **Status:** source/coordinate audit complete; focused local Go execution pending; no test pass claimed. CI ignored.
+- **Next:** execute the focused test on synchronized `main`, then adjacent clip/viewport extreme-coordinate regressions.
+
+
 ## DEV-730 — Align bilinear image fuzz inputs with absolute source coordinates (2026-12-24)
 
 - **Reported failures:** `FuzzBilinearImageColorNonZeroBounds` failed all three seed cases when the generated source image had negative/non-zero `Bounds().Min`; the fuzz loop passed local pixel offsets (0,0), (1,0), etc. to `bilinearImageColor`.
