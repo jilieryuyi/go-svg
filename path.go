@@ -634,7 +634,7 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 	// endpoint tangents are vertical in ellipse space.
 	majorRadiusScale := math.Max(math.Abs(xpn), rxn)
 	minorChordRatio := yp / ryCorrected
-	if ypn == 0 && majorRadiusScale > 0 &&
+	if ypn == 0 && majorRadiusScale > 0 && math.Abs(xpn) == rxn &&
 		(minorChordRatio == 0 || math.Abs(minorChordRatio) <= 128*(math.Nextafter(1, 2)-1)) {
 		startSign := math.Copysign(1, xp)
 		if !sweep {
