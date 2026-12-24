@@ -1,3 +1,10 @@
+## DEV-730 — Bilinear image sampling fuzz coordinate contract (2026-12-24)
+
+- The reported FuzzBilinearImageColorNonZeroBounds seeds generated images whose bounds had negative or non-zero origins, but passed zero-based local offsets to a sampler whose documented and tested contract is absolute source-image coordinates.
+- Audited the production call path: svgImageSampleCoordinates adds Bounds().Min before bilinearImageColor; the sampler then subtracts Bounds().Min exactly once before clamping and source indexing. The earlier absolute-coordinate regression also requires this behavior.
+- Corrected the existing image_element_test.go fuzz loop and adjacent sampler regressions to pass absolute coordinates. No production code change and no additional test file.
+- Status: source correction committed; focused local execution and the reported full-suite rerun pending. The 1683 reported failures are not considered resolved until the exact focused fuzz and subsequent suite output are available. CI ignored.
+
 ## L2574 — Curve-family coverage for implicit subpath budget (2026-12-24)
 
 - Expanded the existing implicit-start budget regression to cover C, S, and Q curve families after closepath.
