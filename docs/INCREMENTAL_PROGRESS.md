@@ -2,7 +2,7 @@
 
 - `pattern.go`: dependency discovery now distinguishes a cyclic paint edge with a usable SVG2 fallback from an unresolved cyclic edge. A self-cycle reached through a `<use>` subtree can render its fallback color; mutual cycles still cut the dependency edge and fail closed when no fallback is available. Commit `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`.
 - `pattern.go`: `patternComputedTransformValue` now reports whether the winning CSS value contained `var()`. A literal invalid CSS transform declaration is discarded and allows `patternTransform` to participate; a value invalid after custom-property substitution still computes to `none`. Commit `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`.
-- `engine.go`: raised the XML element nesting ceiling to 272 while keeping the local-reference depth ceiling at 256. This allows the exact reference-depth boundary to include ordinary SVG wrappers without conflating XML tree depth with reference depth. Commit `81bb4d1b4625aef7cb95cfe0b16461e4343ac70a`.
+- `pattern.go`: corrected reference-depth accounting so the top-level Pattern being prepared is the paint-server root, not a nested dependency edge. Its descendant `<use>` edges are counted from zero, matching the renderer's `useStack` boundary; nested Pattern dependencies still consume depth. XML structural depth remains 256 and was not relaxed. Commit `c6f8fb328a37d016ae44be535afa45b02d0ffe3e`.
 - `pattern_test.go`: updated the direct helper test for the additional computed-value metadata return. Commit `9425a0b58cf13346d2ba888338b5058c3dd70321`.
 - Validation: source review only; Go runtime tests unavailable in this session. No PASS claimed. CI ignored.
 
