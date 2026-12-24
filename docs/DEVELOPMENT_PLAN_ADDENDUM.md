@@ -384,3 +384,13 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Implementation commit:** `9bcf9a61caf10eb8fa92eb59c6054b1f56011210`.
 - **Validation:** Go tests cannot be executed in this GitHub editing workflow. Focused test and full-suite results are pending user-side execution; no pass is claimed. CI ignored.
 - **Status:** source changes committed; runtime verification pending.
+
+
+## DEV-740 — Referenced SVG viewport bounds coordinate-space correction (2026-12-24)
+
+- **Root-cause refinement:** the prior DEV-739 bounds addition used the referenced root's viewBox rectangle as though it were still in viewBox user coordinates. However, `nodeGeometryBoundsWithViewport` has already mapped descendant bounds through the root nested-viewport matrix before returning. The added rectangle therefore used a different coordinate space from `targetBounds`.
+- **Correction:** compute the referenced instance's used viewport width/height and x/y origin against the containing viewport, construct the viewport rectangle in the mapped parent user coordinate space, and then apply the same instance transform used for descendant bounds. This keeps the viewport rectangle aligned with `targetBounds` and avoids adding raw viewBox coordinates after the viewBox mapping.
+- **Existing regression:** `TestUseCSSDimensionsDoNotOverrideNestedUseViewport` in `use_test.go`; no new test file.
+- **Implementation commits:** `92d818e9c31226ecceb2035106726d06c42d4ebd` (initial coordinate-space correction), `a986e90af20fd95fb7941e6010e28a86b8f0a6d4` (short-declaration compile correction and explicit containing-viewport origin arguments).
+- **Validation:** tests not executable in this GitHub editing workflow; focused user-side verification pending. CI ignored.
+- **Status:** coordinate-space correction committed; test result pending. The two overflow-cascade pixel failures remain open and must not be marked fixed based only on source inspection.
