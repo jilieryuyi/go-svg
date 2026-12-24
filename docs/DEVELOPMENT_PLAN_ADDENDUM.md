@@ -4,6 +4,16 @@ This file records incremental plan entries that are appended without rewriting t
 
 ## Current priority snapshot
 
+## DEV-780 — Exercise ClipPath scope rollback on a real descendant failure (2026-12-25)
+
+- The prior fixture contained only a valid SVG `g` with a valid `rect`. Since groups are accepted ClipPath geometry and the child is supported, nil was the correct renderer result; the fixture did not induce a failure.
+- Retained the valid rect and appended an unsupported SVG `text` descendant. This forces an error after partial temporary-mask painting and meaningfully checks clip/use reference-stack restoration, temporary pixel-budget release, and unchanged destination.
+- Production code unchanged; no new test file.
+- Commit: `b98b98f0887b2dcbfe56949d2851218e71e16024`.
+- **Status:** fixture correction committed; focused local test execution pending; no pass claimed. CI ignored.
+- **Next:** run focused rollback and adjacent unsupported ClipPath descendant tests.
+
+
 ## DEV-779 — Correct explicit transform-origin comparison for offset viewBox (2026-12-25)
 
 - The explicit comparison in `TestClipPathDefaultTransformBoxUsesNonzeroViewBoxOrigin` used `transform-origin:0 0`. CSS lengths are offsets from the reference-box top-left, so with viewBox origin `(-10,5)`, this pivot is `(-10,5)`, not global `(0,0)`.
