@@ -287,10 +287,10 @@ func TestBilinearImageColorRespectsNonZeroSourceBounds(t *testing.T) {
 		x, y float64
 		want color.NRGBA
 	}{
-		{name: "top-left pixel center", x: 0, y: 0, want: color.NRGBA{R: 240, G: 10, B: 20, A: 255}},
-		{name: "top-right pixel center", x: 1, y: 0, want: color.NRGBA{R: 20, G: 240, B: 30, A: 255}},
-		{name: "bottom-left pixel center", x: 0, y: 1, want: color.NRGBA{R: 30, G: 40, B: 240, A: 255}},
-		{name: "bottom-right pixel center", x: 1, y: 1, want: color.NRGBA{R: 230, G: 220, B: 10, A: 255}},
+		{name: "top-left pixel center", x: 5, y: 7, want: color.NRGBA{R: 240, G: 10, B: 20, A: 255}},
+		{name: "top-right pixel center", x: 6, y: 7, want: color.NRGBA{R: 20, G: 240, B: 30, A: 255}},
+		{name: "bottom-left pixel center", x: 5, y: 8, want: color.NRGBA{R: 30, G: 40, B: 240, A: 255}},
+		{name: "bottom-right pixel center", x: 6, y: 8, want: color.NRGBA{R: 230, G: 220, B: 10, A: 255}},
 		{name: "clamped before source", x: -100, y: -100, want: color.NRGBA{R: 240, G: 10, B: 20, A: 255}},
 		{name: "clamped after source", x: 100, y: 100, want: color.NRGBA{R: 230, G: 220, B: 10, A: 255}},
 	}
@@ -310,7 +310,7 @@ func TestBilinearImageColorInterpolatesPremultipliedAlpha(t *testing.T) {
 	src.SetNRGBA(4, 9, color.NRGBA{R: 255, A: 255})
 	src.SetNRGBA(5, 9, color.NRGBA{B: 255, A: 0})
 
-	got := color.NRGBAModel.Convert(bilinearImageColor(src, 0.5, 0)).(color.NRGBA)
+	got := color.NRGBAModel.Convert(bilinearImageColor(src, 4.5, 9)).(color.NRGBA)
 	want := color.NRGBA{R: 255, A: 128}
 	if got != want {
 		t.Fatalf("midpoint interpolation = %#v, want %#v (transparent RGB must not bleed)", got, want)
@@ -1426,7 +1426,7 @@ func FuzzBilinearImageColorNonZeroBounds(f *testing.F) {
 
 		for y := 0; y < height; y++ {
 			for x := 0; x < width; x++ {
-				got := bilinearImageColor(src, float64(x), float64(y))
+				got := bilinearImageColor(src, float64(originX+x), float64(originY+y))
 				gr, gg, gb, ga := got.RGBA()
 				wr, wg, wb, wa := src.At(originX+x, originY+y).RGBA()
 				// Integer-coordinate sampling must preserve the source's full
@@ -1445,10 +1445,10 @@ func FuzzBilinearImageColorNonZeroBounds(f *testing.F) {
 
 		// Exercise interpolation and edge clamping between and beyond pixels.
 		for _, point := range [][2]float64{
-			{-0.75, -0.25},
-			{0.25, 0.75},
-			{float64(width) - 0.5, float64(height) - 0.5},
-			{float64(width) + 2.5, float64(height) + 1.5},
+			{float64(originX)-0.75, float64(originY)-0.25},
+			{float64(originX)+0.25, float64(originY)+0.75},
+			{float64(originX)+float64(width)-0.5, float64(originY)+float64(height)-0.5},
+			{float64(originX)+float64(width)+2.5, float64(originY)+float64(height)+1.5},
 		} {
 			if got := bilinearImageColor(src, point[0], point[1]); got == nil {
 				t.Fatalf("sampler returned nil at (%v,%v)", point[0], point[1])
