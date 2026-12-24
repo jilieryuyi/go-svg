@@ -352,3 +352,11 @@ The new pixel diagnostics showed edge-alpha differences between a rounded rectan
 
 
 The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-calc inherited dash-array oracle) and `23c89427d977d7e87305002796c649af561d139e` (inherited percentage dash-offset oracle). Both use 0.005 local tolerance for the 2x maximum nested viewport scale.
+
+## 2026-12-25 — DEV-874 rectangle negative-radius validation and dash-offset diagnostics
+
+- Traced the negative-radius regression: the prior DEV-873 guard ran after `svgGeometryProperty`, but literal negative XML `rx/ry` had already been discarded by `validSVGGeometryLengthValue`. The renderer therefore received an empty radius and returned nil.
+- Added an early winning-value check in the rect rendering branch. A negative XML literal is rejected only while it remains the winning value; a higher-priority CSS value can still override the presentation attribute. Existing CSS computed-value fallback behavior is retained.
+- Enhanced the existing nested viewport percentage dash-offset regression to report the first differing pixel coordinate/channel, both RGBA values, deepest viewport diagonal, percentage offset and pathLength scale. Byte-exact assertions remain unchanged.
+- Commits: engine `ae09a6b86390cbe7371308b8d7edec235144d378`; test `b1c94078c8dd05d439b2b3eada58f6d46e576348`; plan `bf89bb62cc9a7dcc19e658e91bfa94d630b32c49`.
+- Verification: no Go test runtime is available in this GitHub editing session; focused tests remain pending. No PASS claimed. CI ignored.
