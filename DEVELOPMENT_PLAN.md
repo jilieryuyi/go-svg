@@ -29232,3 +29232,17 @@
 - **关联回归**：`go test -count=1 -run '^(TestClipPathUseRequiresDirectGeometryReference|TestClipPathUseReferenceHrefVariants|TestClipPathUseDirectReferenceValidationAndRecursion|TestClipPathUseDirectGeometryKindsAndHrefSpellings)$' -v -parallel=1 -timeout=2m .`
 - **验证说明**：远程 GitHub 编辑工具不能运行 Go 测试；尚未获得最新 main 的本地重跑结果，不宣称通过。按要求忽略 CI。
 - **进度**：当前源码路径复核 100%；重复逻辑排除 100%；本地定向重跑 0%；关联回归 0%；整体 50%。
+
+
+## DEV-836 — 修复 feImage 克隆子树的 host 自定义属性继承（2026-12-25）
+
+- **状态**：生产代码已提交；本地定向验证待执行。
+- **失败用例**：`TestCloneSVGFilterReferenceSubtreeIsolatesAncestorInheritance`。克隆节点上的 `var(--symbol-fill)` 无法解析，未取得 feImage host 上定义的 `#00ff00`。
+- **根因**：过滤器 `feImage` 为隔离原 DOM 祖先继承而深拷贝引用子树，克隆后后代的 parent 链指向克隆的 `instanceRoot`，不再指向原始 `targetRoot`。自定义属性解析器只把原始 targetRoot 祖先链视为活动引用实例，因此把克隆后代误判为实例外节点，禁止其查询 host fallback。
+- **修复**：`resolveCSSCustomPropertiesWithFallbackStack` 同时识别原始 targetRoot 后代和克隆 instanceRoot 后代。对克隆实例，以 instanceRoot 作为本地声明查找边界，确保克隆子树内部自定义属性优先；仅在本地声明缺失时再按 scope 顺序查询 host 链，并保留 hostBoundary 对无关原始祖先的隔离。
+- **测试组织**：复用 `filter_test.go` 现有 `TestCloneSVGFilterReferenceSubtreeIsolatesAncestorInheritance`，未新增测试文件。
+- **生产提交**：`372b67674d70f17f11530e6737583e3c98204fc8`。
+- **定向验收**：`go test -count=1 -run '^TestCloneSVGFilterReferenceSubtreeIsolatesAncestorInheritance$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestCloneSVGFilterReferenceSubtreeIsolatesAncestorInheritance|TestSVGFilter.*FeImage|Test.*CustomProperty.*Use|Test.*FeImage.*Reference)$' -v -parallel=1 -timeout=3m .`（正则按本地测试名实际匹配；若无匹配项，另行执行 filter/feImage 相关测试集合）。
+- **验证说明**：远程 GitHub 编辑工具不能运行 Go 测试；本地验证待执行，不宣称通过。按要求忽略 CI。
+- **进度**：克隆实例作用域识别 100%；实例本地声明优先级 100%；host fallback 边界隔离 100%；feImage 广泛回归 0%；本地定向验证 0%；整体 75%。
