@@ -12322,7 +12322,7 @@ func TestMarkerContextFillPatternUsesNonCommutingTransformOrder(t *testing.T) {
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
 			<defs>
 				<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" width="2" height="2">
-					<rect width=".25" height="2" fill="red"/>
+					<rect width="1.5" height="2" fill="red"/>
 				</pattern>
 				<pattern id="derived" href="#base" patternTransform="`+transform+`"/>
 				<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="2" markerWidth="4" markerHeight="4">
@@ -12490,7 +12490,7 @@ func TestMarkerContextStrokePatternUsesNonCommutingTransformOrder(t *testing.T) 
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
 			<defs>
 				<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" width="2" height="2">
-					<rect width=".25" height="2" fill="red"/>
+					<rect width="1.5" height="2" fill="red"/>
 				</pattern>
 				<pattern id="derived" href="#base" patternTransform="`+transform+`"/>
 				<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="2" markerWidth="4" markerHeight="4">
