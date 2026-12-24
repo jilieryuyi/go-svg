@@ -8855,8 +8855,19 @@ func resolveSVGClipCascade(n *svgNode, parent svgStyle) (string, bool) {
 	value := strings.TrimSpace(winner.value)
 	switch strings.ToLower(value) {
 	case "revert":
-		// User and UA origins are not modeled. Author revert therefore
-		// reaches the property's initial value, not the XML presentation hint.
+		// SVG presentation attributes are collected below stylesheet
+		// declarations as the property's presentation-hint fallback. When an
+		// author declaration reverts, restore that hint rather than treating
+		// it as if no presentation attribute had been specified.
+		if hint, exists := n.attrs["clip"]; exists && svgPresentationAttributeApplies(n, "clip") {
+			resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, hint, 0)
+			if valid {
+				resolved = strings.TrimSpace(resolved)
+				if _, _, validClip := parseSVG11ClipValue(resolved); validClip {
+					return resolved, true
+				}
+			}
+		}
 		return "auto", true
 	case "inherit":
 		// The explicit CSS-wide keyword is defined against the parent's

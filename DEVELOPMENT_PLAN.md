@@ -3431,3 +3431,13 @@
 - 测试组织：复用 `filter_test.go` 已有非零 viewBox/旋转用例，无新增测试文件。
 - 状态：实现和计划已提交；未在此环境运行 Go 测试，需本地验收；CI 忽略。
 - 验收：`go test -run '^TestNestedSVGClipRectNonZeroViewBoxAndTransform$' -count=1 -timeout=60s -v .`；回归：`go test -run '^(TestNestedSVGClipRectNonZeroViewBoxAndTransform|TestNestedSVGClipRectIsAppliedAfterFilterEffects|TestNestedSVGViewportClipIntersectsLegacyClipRectUnderTransforms|TestSVG11ClipRectResolutionAndSingularTransformEdges)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-644 — CSS clip:revert 恢复 SVG presentation hint（2026-12-24）
+
+- 失败用例：`TestNestedSVGClipRevertAndRevertLayerCascade/revert_removes_author_declaration_and_presentation_hint` 在嵌套 SVG 的边界像素出现与无样式表基线不一致。
+- 根因：clip 级联收集器已将 XML `clip` presentation attribute 作为低优先级提示值纳入候选；但最终命中 CSS `revert` 时，解析器无条件返回 `auto`，丢弃了该提示值，导致只剩 viewport 裁剪。
+- 修正：author 样式声明使用 `revert` 后，重新解析适用元素的 XML `clip` presentation hint（包括 custom-property substitution）；有效时恢复该值，无有效提示时才回退到 `auto`。
+- 其余 `revert-layer` 与 var fallback 分支不变；不新增测试文件。
+- 状态：代码与计划已提交；未在此环境运行 Go 测试，CI 忽略。
+- 验收：`go test -run '^TestNestedSVGClipRevertAndRevertLayerCascade$' -count=1 -timeout=60s -v .`；回归：`go test -run '^(TestNestedSVGClipRevertAndRevertLayerCascade|TestNestedSVGClipInlineRevertLayerAndImportantLayerOrder|TestNestedSVGClipRevertLayerSameLayerAndVarFallback)$' -count=1 -timeout=60s -v .`。
