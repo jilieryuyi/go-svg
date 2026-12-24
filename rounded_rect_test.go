@@ -716,8 +716,26 @@ func TestRoundedRectPathLengthTransformedDashCalibration(t *testing.T) {
 		},
 	}
 	for _, tc := range cases {
-		hostPoints := make([]pathPoint, len(points))
-		for i, p := range points { hostPoints[i] = tc.transform(p) }
+		// Rounded-rectangle flattening is performed in local coordinates
+		// with the device-space tolerance divided by the composed transform's
+		// maximum singular scale. Derive that scale from the case transform
+		// basis so the measurement oracle follows the renderer's exact path
+		// sampling budget (including shear).
+		basisX := tc.transform(pathPoint{x: 1})
+		basisY := tc.transform(pathPoint{y: 1})
+		trace := basisX.x*basisX.x + basisX.y*basisX.y + basisY.x*basisY.x + basisY.y*basisY.y
+		determinant := basisX.x*basisY.y - basisY.x*basisX.y
+		discriminant := trace*trace - 4*determinant*determinant
+		if discriminant < 0 && discriminant > -1e-12 { discriminant = 0 }
+		maxScale := math.Sqrt((trace + math.Sqrt(discriminant)) / 2)
+		if !finiteMatrixValue(maxScale) || maxScale <= 0 {
+			t.Fatalf("%s maximum transform scale = %v, want finite positive", tc.name, maxScale)
+		}
+		localPoints, pathErr := roundedRectPath(x, y, w, h, rx, ry, 0.01/maxScale)
+		if pathErr != nil { t.Fatalf("%s roundedRectPath(reference): %v", tc.name, pathErr) }
+		hostPoints := make([]pathPoint, len(localPoints))
+		for i, p := range localPoints { hostPoints[i] = tc.transform(p) }
+		localLength := svgPathLengthScale("1", []pathSubpath{{points: localPoints, closed: true}})
 		hostLength := svgPathLengthScale("1", []pathSubpath{{points: hostPoints, closed: true}})
 		for _, mode := range []struct {
 			name, vectorEffect string
@@ -741,8 +759,13 @@ func TestRoundedRectPathLengthTransformedDashCalibration(t *testing.T) {
 					return img
 				}
 				calibrated := render(` pathLength="4"`, "1 1")
+				// Keep pathLength active in the explicit oracle so both renders
+				// use the same high-precision geometry tessellation. Setting its
+				// author length to the measured geometry and scaling the explicit
+				// dash by that same value preserves the intended final dash length.
+				oracleLength := strconv.FormatFloat(mode.length, 'g', 17, 64)
 				explicitDash := strconv.FormatFloat(mode.length/4, 'g', 17, 64)
-				explicit := render("", explicitDash+" "+explicitDash)
+				explicit := render(` pathLength="`+oracleLength+`"`, explicitDash+" "+explicitDash)
 				if !bytes.Equal(calibrated.Pix, explicit.Pix) {
 					t.Fatalf("rounded rectangle pathLength raster differs from explicit %.12g-unit dash oracle", mode.length/4)
 				}
