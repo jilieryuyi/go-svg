@@ -42,7 +42,7 @@ func markerOrientation(raw string, points []pathPoint, incoming, outgoing []path
 	// its incoming direction comes from the closing segment, even when
 	// closepath itself contributes a zero-length duplicate endpoint.
 	// Consecutive leading duplicate vertices share that same seam join.
-	seamLeadingZeroRun := false
+	seamVertex := false
 	if closed && points[index] == points[0] {
 		// A seam may be represented by repeated vertices at either end
 		// of the flattened closed subpath. Treat only the contiguous
@@ -61,12 +61,12 @@ func markerOrientation(raw string, points []pathPoint, incoming, outgoing []path
 				break
 			}
 		}
-		seamLeadingZeroRun = leadingRun || trailingRun
+		seamVertex = leadingRun || trailingRun
 	}
 	// Away from the closed seam, marker-start and marker-end use only
 	// their adjacent path tangent. Resolve zero-length runs in the
 	// direction of travel without turning an endpoint into a join.
-	if position == 0 && !seamLeadingZeroRun {
+	if position == 0 && !seamVertex {
 		for i := index; i < len(outgoing); i++ {
 			if outgoing[i] != (pathPoint{}) {
 				angle := angleOf(outgoing[i])
@@ -115,7 +115,7 @@ func markerOrientation(raw string, points []pathPoint, incoming, outgoing []path
 		}
 		return 0
 	}
-	if position == 2 && !seamLeadingZeroRun {
+	if position == 2 && !seamVertex {
 		for i := index; i >= 0; i-- {
 			if i < len(incoming) && incoming[i] != (pathPoint{}) {
 				return angleOf(incoming[i])
