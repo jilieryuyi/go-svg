@@ -28108,3 +28108,12 @@
 - **修正**：只调整既有测试采样点：填充采样改为 `(5,4)`，描边采样改为 `(3,3)`，外部透明采样改为 `(1,4)`。保留原始 SVG 几何、paint、stroke-width 和颜色/透明度断言，不修改生产渲染代码。
 - **测试组织**：只修改已有 `nested_test.go`，不新增测试文件。
 - **验证**：当前 GitHub 编辑连接不能运行 Go 测试，尚未标记通过。执行 `go test -run '^TestNestedUseInheritsComputedPaintForContextFillAndContextStroke$' -count=1 -timeout=60s -v .`，再执行 `go test -run 'TestNestedUse(InheritsComputedPaint|ContextPaintUsesNearestExplicitUsePaint|ContextFill|ContextStroke)' -count=1 -timeout=60s -v .`。
+
+
+### DEV-691 — 校正四边分数原点 nested SVG viewport 的覆盖率断言（2026-12-24）
+
+- **失败用例**：`TestNestedViewportFractionalOriginClipsAllFourEdges`。当前 4×4 采样得到左边缘 `A=0xbf`、上边缘 `A=0xbf`、下边缘 `A=0x40`，右侧相邻像素 `A=0x40`。
+- **根因**：测试把跨越视口边界的像素按像素中心做二值判断，但 `compositeNestedSVGViewport` 按设备空间 4×4 子采样计算几何覆盖率。视口设备范围为 `[2.25,6.25) × [1.25,5.25)`：左/上边缘像素覆盖率为 75%，下边缘与右侧相邻像素覆盖率为 25%。因此 `0xbf` 和 `0x40` 是当前采样网格对应的正确部分覆盖，并非视口泄漏或内容缺失。
+- **修正**：只调整现有 `clip_test.go` 用例断言，明确检查四条边的部分覆盖率、完全覆盖像素以及真正不相交的透明像素；保留生产代码的几何抗锯齿裁剪，不改成像素中心二值裁剪。
+- **测试组织**：仅修改既有 `clip_test.go`，不新增测试文件。
+- **验证**：GitHub 编辑接口不能执行 Go 测试，尚未标记通过。执行 `go test -run '^TestNestedViewportFractionalOriginClipsAllFourEdges$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'TestNested(FractionalViewport|ViewportFractionalOrigin|SVGViewport).*Clip' -count=1 -timeout=60s -v .`。
