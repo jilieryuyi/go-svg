@@ -5796,3 +5796,17 @@ CI is fully ignored and is not a validation gate.
 - **Change**: use output-device pixel x=4 for the first nested viewport's user-space Pattern origin x=14 because its viewBox starts at x=10. Preserve independent assertions for the second nested viewport and root viewport restoration.
 - **Acceptance**: the focused test passes, and all nested/root viewport cache-isolation assertions remain valid.
 - **Verification**: focused Go test pending; CI ignored.
+
+
+## DEV-777 — userSpaceOnUse Pattern percentages with non-zero nested viewBox origin (2026-12-24)
+
+- **Priority**: P3 — Pattern coordinate resolution across nested SVG viewports.
+- **Status**: production correction committed; focused local verification pending.
+- **User evidence**: `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox` reported missing red marks at device pixels (25,1), (26,2), and (31,7).
+- **Root cause**: `sampleWithContext` resolved percentage x/y against the active nested viewBox extents, then incorrectly added `viewportOriginX/Y`. SVG percentage lengths resolve from the active user coordinate system's zero point; the non-zero viewBox minimum is accounted for by the viewport-to-device transform. The extra addition shifted the Pattern origin by (10,20), so its repeated 2×2 content no longer aligned with the nested target.
+- **Production change**: removed the extra viewBox-origin addition from dynamic `userSpaceOnUse` Pattern x/y percentage resolution in `pattern.go`. Retained viewport-origin tracking for context-paint viewport selection and transform-origin resolution. Existing regression remains grouped in `pattern_test.go`; no new test file.
+- **Acceptance**: the focused test paints the expected repeated marks and preserves transparent gaps; root-viewport and nested-viewport Pattern percentage tests pass together.
+- **Focused command**: `go test -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -count=1 -timeout=60s -v .`.
+- **Related command**: `go test -run 'TestUserSpacePattern.*(Percentages|NestedViewBox|NestedViewport)' -count=1 -timeout=300s -v .`.
+- **Commit**: `e83e446482e5b4820a04c46cd73687022eda1002` on `main`.
+- **Validation**: Go execution unavailable in the remote editing environment; CI ignored. No local test pass is claimed.
