@@ -1,3 +1,14 @@
+## DEV-776 — CSS Color 4 LCH negative chroma clamping (2026-12-24)
+
+- **状态**：生产修复已提交；定向测试待本地验证。
+- **问题**：`TestCSSColorLabFamilyClampsLightnessAndNegativeChroma` 报告 `lch(50 -20 30)` 与 `lch(50 0 30)` 未被视为等价；同一解析分支也影响 `oklch()`。
+- **根因**：`parseCSSLabColorFloat` 将负 chroma 判为语法无效并返回失败，而 CSS Color 4 对 LCH/OKLCH 的负色度应按零处理。
+- **修复**：将负 chroma clamp 到 0，继续使用原 hue 计算；零 chroma 下 hue 对最终颜色无影响。Lab/OKLab 的 a/b 轴分量不受此规则影响。
+- **提交**：`d072fc477da2efca0ab894673a8dc9572779f9c7`。
+- **测试组织**：复用现有 `color_test.go`，没有新增测试文件。
+- **验证**：远端 GitHub 操作环境未运行 Go 测试；不能标记通过。CI 忽略。
+- **下一步**：运行 `go test -count=1 -run='^TestCSSColorLabFamily(ClampsLightnessAndNegativeChroma|PercentageScaling|MissingAndPowerlessHue|RejectsNonFiniteComponents)$' -v -parallel=1 -timeout=1m .`，再运行 CSS Color 4 相关颜色解析及渐变回归。
+
 ## DEV-775 — `<use>` referenced SVG bounds diagnostics (2026-12-24)
 
 - **状态**：失败诊断已提交；生产修复待根因确认。
