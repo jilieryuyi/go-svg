@@ -1696,7 +1696,18 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if contextual {
 		return p, nil
 	}
-	contentTransform := matrix{a: p.scaleX, d: p.scaleY, e: -x * p.scaleX, f: -y * p.scaleY}
+	// The shared raster stores one canonical tile. Sampling reduces the
+	// Pattern origin modulo its period, so rasterization must use that same
+	// canonical phase; using the raw (possibly negative) x/y here shifts the
+	// content by whole tile periods and can leave the sampled tile transparent.
+	phaseX, phaseY := math.Mod(x, w), math.Mod(y, h)
+	if phaseX < 0 {
+		phaseX += w
+	}
+	if phaseY < 0 {
+		phaseY += h
+	}
+	contentTransform := matrix{a: p.scaleX, d: p.scaleY, e: -phaseX * p.scaleX, f: -phaseY * p.scaleY}
 	if hasViewBox {
 		viewTransform, ok := patternViewBoxTransform(node.attrs["viewBox"], node.attrs["preserveAspectRatio"], pw, ph)
 		if !ok {
