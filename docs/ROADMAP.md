@@ -5074,3 +5074,15 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **状态**：实现已提交；本地 Go 测试未执行，待验收；CI 忽略。
 - **进度**：根因定位 100%；实现 100%；现有回归覆盖 100%；本地验证 0%。
 - **验收**：go test -run '^TestParsePathEllipticalArcMarkerEndpointTangents$' -count=1 -timeout=60s -v .；并运行 TestMarkerOrientationUsesEllipticalArcEndpointTangents 与 TestArcEndpointTangentsAreRotationCovariant。
+
+
+### DEV-658：隐式曲线起点预算回归测试补全（2026-12-24）
+
+- **失败用例**：TestParsePathImplicitCurveStartCountsTowardPointBudget 返回“path data must begin with moveto command”，而不是预期的 ErrDocumentTooComplex。
+- **根因**：测试输入直接以 C 命令开头，违反 SVG path-data 必须以 moveto 开始的语法要求；因此解析器在触及曲线点预算逻辑前就正确拒绝输入。测试名实际要覆盖 closepath 后曲线创建隐式子路径起点的预算。
+- **修正**：测试数据改为 `M0 0 Z` 后接大量 C 命令。这样首条曲线确实发生在 closepath 之后，触发隐式子路径起点，并验证该起点计入聚合点数限制。生产解析逻辑无需改动。
+- **测试组织**：只修改 path_parser_test.go 既有测试，不新增文件。
+- **提交**：1c92a03，直接提交 main。
+- **状态**：测试输入已修正；本地 Go 测试未执行，待验收；CI 忽略。
+- **进度**：根因定位 100%；测试修正 100%；本地验证 0%。
+- **验收**：go test -run '^TestParsePathImplicitCurveStartCountsTowardPointBudget$' -count=1 -timeout=60s -v .
