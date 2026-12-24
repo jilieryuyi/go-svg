@@ -11759,11 +11759,17 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
 		return bounds, err
 	}
-	// Geometry bounds describe painted descendant geometry, not the
-	// referenced SVG's rectangular viewport. In particular, preserveAspectRatio
-	// meet can leave letterboxed regions that must not expand the instance's
-	// geometric bounds. Viewport clipping is already applied while measuring
-	// targetBounds when overflow requires it.
+	// A referenced SVG with an overflow-clipped root establishes a concrete
+	// viewport for the use instance. Preserve that viewport in the instance
+	// bounds as well as clipping descendant geometry to it: callers measuring
+	// the use host need the XML width/height rectangle, even when nested
+	// referenced content paints only a smaller region inside the viewport.
+	if (instance.name == "svg" || instance.name == "symbol") &&
+		nestedSVGViewportClipsOverflow(instance) && targetHasViewBox {
+		if err := bounds.addBoundsChecked(targetViewBox, instanceMatrix); err != nil {
+			return bounds, err
+		}
+	}
 	return bounds, nil
 }
 // svgSubtreeHasGeometryOnlyPaintBounds reports whether a subtree's painted
@@ -14461,30 +14467,17 @@ func nestedSVGOverflowDeclarationIsInherit(n *svgNode) bool {
 	if n == nil {
 		return false
 	}
-	attribute := strings.TrimSpace(n.attrs["overflow"])
-	inline, inlineOK, inlineImportant := cssDeclarationValue(n.attrs["style"], "overflow")
-	var sheetCandidate cssCascadeCandidate
-	hasSheetCandidate := false
-	for _, candidate := range cssCascadeCandidates(n, "overflow") {
-		if candidate.inline {
-			continue
-		}
-		if !hasSheetCandidate || cssCascadeCandidateWins(candidate, sheetCandidate) {
-			sheetCandidate, hasSheetCandidate = candidate, true
-		}
+	// Use the canonical candidate stream, including the inline declaration.
+	// Reconstructing an inline candidate here used to duplicate cascade-layer
+	// ordering and drift from styleProperty when the cascade rules changed.
+	candidates := cssCascadeCandidates(n, "overflow")
+	winner, ok := resolveCSSCascadeCandidates(candidates, func(value string) (string, bool) {
+		return value, true
+	})
+	if ok {
+		return strings.EqualFold(strings.TrimSpace(winner.value), "inherit")
 	}
-	inlineLayerRank := 1 << 30
-	if inlineImportant {
-		inlineLayerRank = -1
-	}
-	inlineCandidate := cssCascadeCandidate{value: inline, important: inlineImportant, layerRank: inlineLayerRank, inline: true}
-	if inlineOK && (!hasSheetCandidate || cssCascadeCandidateWins(inlineCandidate, sheetCandidate)) {
-		return strings.EqualFold(strings.TrimSpace(inline), "inherit")
-	}
-	if hasSheetCandidate {
-		return strings.EqualFold(strings.TrimSpace(sheetCandidate.value), "inherit")
-	}
-	return strings.EqualFold(attribute, "inherit")
+	return strings.EqualFold(strings.TrimSpace(n.attrs["overflow"]), "inherit")
 }
 
 func nestedSVGViewportClipsOverflow(n *svgNode) bool {
