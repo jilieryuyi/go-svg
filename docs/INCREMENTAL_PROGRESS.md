@@ -8054,3 +8054,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Commit: `40344228f9900b91d402964eb4ffb5b7ee901729`。
 - **Status:** committed; Go runtime verification pending. No pass claimed. CI ignored.
 - **Next:** `go test -run '^(TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestMarkerContextPaintPatternUnitDefaultsIndependently)$' -count=1 -timeout=60s -v .`.
+
+
+## DEV-585 — Marker 负小数 Pattern 周期性夹具可见采样修正（2026-12-24）
+
+- 失败现象是两个相差一个周期的渲染结果相同，但都没有可见像素；不能据此直接判定生产周期映射错误。
+- 将共享 helper 中 Pattern 红色条带宽度从 1.0 增至 2.0（周期仍为 2.5，保留 0.5 透明间隔），避免窄条带与 Marker viewport 的像素中心采样错开。
+- 同时覆盖 context-fill / context-stroke 两个现有用例；仅修改既有 `pattern_test.go`，无生产代码改动、无新增测试文件。
+- Commit: `1022ba479fbf5923f2d2be9efbab42e6c86c093d`。
+- **Status:** committed; Go runtime verification pending. No pass claimed. CI ignored.
+- **Next:** `go test -run '^(TestMarkerContextFillPatternPreservesNegativeFractionalPeriodicity|TestMarkerContextStrokePatternPreservesNegativeFractionalPeriodicity)$' -count=1 -timeout=60s -v .`; if output buffers differ, investigate production tile-phase normalization.
