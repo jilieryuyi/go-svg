@@ -823,7 +823,7 @@ func patternNeedsTemplate(node *svgNode) bool {
 // nested paint-server references. Like the resolver, it stops at invalid,
 // cyclic, or over-deep optional references; the current Pattern remains usable.
 func patternHrefDependencyDepth(node *svgNode, ids map[string]*svgNode) int {
-	seen := make(map[*svgNode]bool)
+	seen := map[*svgNode]bool{node: true}
 	depth := 0
 	for current := node; patternNeedsTemplate(current); {
 		href, hasHref := current.attrs["href"]
@@ -838,7 +838,6 @@ func patternHrefDependencyDepth(node *svgNode, ids map[string]*svgNode) int {
 		if target == nil || target.name != "pattern" || seen[target] {
 			break
 		}
-		seen[current] = true
 		depth++
 		// The resolver accepts at most maxSVGReferenceDepth Pattern nodes,
 		// which corresponds to at most maxSVGReferenceDepth href edges only
