@@ -544,7 +544,14 @@ func resolveCSSCustomPropertiesWithFallbackStack(n *svgNode, inherited []cssCust
 		// level. Count recursion only when the substituted value itself
 		// contains another var() reference; otherwise a chain with exactly 33
 		// references incorrectly rejects its terminal literal at depth 33.
-		if strings.Contains(strings.ToLower(custom), "var(") {
+		if found && customDeclaration != nil && cssCustomPropertyHasDependencyCycle(customDeclaration, name) {
+			// Use the same declaration-graph cycle analysis as the general CSS
+			// variable resolver. It follows references from the winning
+			// declaration itself, including references that cross inherited
+			// custom-property scopes; the local expansion stack below remains a
+			// defensive guard for malformed or unusually deep substitution.
+			ok = false
+		} else if strings.Contains(strings.ToLower(custom), "var(") {
 			cycleKey := cssCustomPropertyCycleKey{declaration: customDeclaration, name: name}
 			if found && customDeclaration != nil && resolving[cycleKey] {
 				ok = false
