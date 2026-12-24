@@ -5556,3 +5556,11 @@ CI is fully ignored and is not a validation gate.
 - [ ] Execute focused regression, adjacent Marker viewBox tests, and full Go suite locally.
 - **Commit:** `a98c2963b07dad0c849dd71700e7a309a1239ebb` on `main`.
 - **Status:** implementation committed; runtime verification pending. CI ignored.
+
+
+### DEV-616 follow-up — resolve relative ref values against non-zero viewBox origin
+
+- [x] Percentage and keyword references now include the viewBox min-x/min-y origin; explicit numeric/length coordinates remain absolute.
+- [x] Keep the viewBox alignment mapping shared between Marker content and clipping.
+- **Commit:** `458a2e0f3fe9f5584aee90b3478fffa0ce08372a` on `main`.
+- [ ] Execute focused and adjacent regression tests locally.
