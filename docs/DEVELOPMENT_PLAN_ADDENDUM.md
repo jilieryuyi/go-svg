@@ -66,6 +66,15 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Status:** Source/test edits committed to main. Local Go execution unavailable in this workflow; no test pass claimed. CI ignored.
 - **Next:** Rerun go test ./... -json -timeout=300s. Address any subsequent compile diagnostics first, then run focused BackgroundAlpha/filter raster tests and proceed with SVG protocol gaps.
 
+## DEV-724 — Preserve source compatibility for internal Background filter helpers (2026-12-24)
+
+- **Follow-up to DEV-723:** The user reran a build that still contains pre-update direct test calls (three-argument BackgroundAlpha helper and compositor without the final flag), despite current main background_test.go already containing the corrected calls in commit c20f54291ce8171b8089e6a0b1868b1336f4f3a2.
+- **Compatibility hardening:** Changed makeBackgroundAlphaRasterSurface to accept zero or one optional *backgroundContext. Omitted context preserves the old unrestricted sampling behavior; production BackgroundAlpha invocation continues to pass its frame explicitly. More than one context returns a clear error.
+- **Compositor compatibility:** Changed compositeSVGFilterRasterSurface's final replaceBackdrop flag to an optional variadic bool. Omitted flag preserves the historical false behavior; current production callers can still pass true/false explicitly. More than one flag returns an error.
+- **Scope:** Only internal helper signatures changed; raster semantics for current production callers remain unchanged. No tests or production behavior weakened.
+- **Validation:** Static source audit only; local Go execution unavailable here. No test pass claimed. CI ignored.
+- **Next:** Sync main and rerun the full build. If the same errors persist, confirm the checked-out HEAD and whether background_test.go is locally modified; the current helper signatures now accept both call forms.
+
 ## Operating rules
 
 - Continue directly on main; do not create a development branch.
