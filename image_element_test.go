@@ -355,10 +355,10 @@ func TestBilinearImageColorClampsExtremeCoordinatesSafely(t *testing.T) {
 	}{
 		{name: "large negative", x: -1e300, y: -1e300, want: color.NRGBA{R: 10, A: 255}},
 		{name: "large positive", x: 1e300, y: 1e300, want: color.NRGBA{R: 40, A: 255}},
-		{name: "negative infinity x", x: math.Inf(-1), y: 0, want: color.NRGBA{R: 10, A: 255}},
-		{name: "positive infinity x", x: math.Inf(1), y: 1, want: color.NRGBA{R: 40, A: 255}},
-		{name: "negative infinity y", x: 1, y: math.Inf(-1), want: color.NRGBA{R: 20, A: 255}},
-		{name: "positive infinity y", x: 0, y: math.Inf(1), want: color.NRGBA{R: 30, A: 255}},
+		{name: "negative infinity x", x: math.Inf(-1), y: 7, want: color.NRGBA{R: 10, A: 255}},
+		{name: "positive infinity x", x: math.Inf(1), y: 8, want: color.NRGBA{R: 40, A: 255}},
+		{name: "negative infinity y", x: 6, y: math.Inf(-1), want: color.NRGBA{R: 20, A: 255}},
+		{name: "positive infinity y", x: 5, y: math.Inf(1), want: color.NRGBA{R: 30, A: 255}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got := color.NRGBAModel.Convert(bilinearImageColor(src, tt.x, tt.y)).(color.NRGBA)
