@@ -447,3 +447,8 @@ Mask preflight now requires a nonzero target geometry bbox only for default/obje
 ## Increment: Marker-local Pattern phase
 
 Marker child trees now render in the precomputed Marker content coordinate frame for both visible and clipped overflow. Hidden/scroll clipping remains in the final viewport compositor, avoiding a second nested-SVG viewBox mapping that shifted userSpaceOnUse Pattern phase. Commits: `ce0bcb413a28b62db2dba14880d91ef7fb500c43`, `ee7f6ff70afec003f3e14337cb19758c6d3ee2ca`. Runtime validation pending.
+
+
+## Increment L1830 — Marker presentation-attribute revert-layer alpha oracle
+
+The reported `A=0x70` sample was caused by the test sampling the lower diagonal edge of its triangular Marker path, not by partial opacity in the resolved presentation attribute. Both the longhand and shorthand presentation-attribute rollback tests now sample a strictly interior pixel. During this investigation an earlier test-only commit was found to have truncated `marker_test.go`; the full 15,126-line parent version was restored before applying the oracle correction. Runtime verification remains pending.
