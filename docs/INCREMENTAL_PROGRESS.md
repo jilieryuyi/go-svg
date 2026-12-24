@@ -1,10 +1,10 @@
-## DEV-735 — CSS math percentages in transformed nested `<use>` coordinates (2026-12-24)
+## DEV-735 — Nested `<use>` CSS math coordinate regression expanded (2026-12-24)
 
-- Added `TestUsePercentagePositionCSSMathComposesWithNestedSVGTransform` to the existing `use_test.go`; it compares `calc(75% + 1px)` with its resolved user-space coordinate under a non-zero nested viewBox and composed transforms.
-- Source review confirms percentage math resolves through `svgViewportLength` and does not add viewBox origin a second time. No production change was warranted.
-- Commit: `c661919f751b8b9bdeef5d5ca42b53a074c65ff4`.
-- Validation: local Go execution pending; no pass claimed. CI ignored.
-- Next: run the focused CSS-math/use-position group recorded in `docs/DEVELOPMENT_PLAN_ADDENDUM.md`.
+- Expanded `TestUsePercentagePositionCSSMathComposesWithNestedSVGTransform` to cover both x and y CSS math percentage resolution, using explicit instance dimensions and resolved coordinate equivalents.
+- The x-axis case compares `calc(75% + 1px)` with 13 in a 16-unit viewBox; the y-axis case compares it with 7 in an 8-unit viewBox. Both run through non-zero nested viewBox origins and composed transforms.
+- Commits: `c661919f751b8b9bdeef5d5ca42b53a074c65ff4`, `307dd14335de15db8a509aac4dc433fffbde7ad7`.
+- Source audit complete; local Go execution pending; no test pass claimed. CI ignored.
+
 
 ## DEV-734 — Validation source synchronization gate (2026-12-24)
 
