@@ -4929,3 +4929,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 测试：扩展现有 `color_test.go` 用例，对预定义颜色空间输入同时核对普通解析和渐变浮点解析结果；不新增测试文件。
 - **状态**：实现与回归断言已提交；本地 Go 测试未执行，待验证；CI 忽略。
 - **验收**：`go test -run '^TestParseCSSColorFunctionAdditionalPredefinedSpaces$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestParseCSSColorFunctionAdditionalPredefinedSpaces|TestParseCSSColorFunctionAdditionalSpacesClampAndRejectInvalid|TestCSSColor4WideGamutChromaticMatrixReferenceVectors|TestCSSColor4DisplayP3TransferFunctionReferenceVector)$' -count=1 -timeout=60s -v .`。
+
+
+## DEV-628 — 修正 CSS Color 4 不支持颜色空间测试夹具（2026-12-24）
+
+- 失败用例：`TestParseCSSColorFunctionRejectsUnsupportedSpaces`。
+- 根因：测试把 `xyz-d65` 列为不支持的颜色空间，但 CSS Color 4 的 `color()` 预定义空间明确包含 `xyz-d65`；仓库已有 XYZ D65 白点与 `xyz` 别名参考测试验证其受支持。
+- 修正：将负向测试输入替换为未定义的 `xyz-d60`，继续验证未知颜色空间会被拒绝；不改生产解析器。
+- **状态**：测试夹具修正已提交；本地 Go 测试未执行，待验证；CI 忽略。
+- **验收**：`go test -run '^(TestParseCSSColorFunctionRejectsUnsupportedSpaces|TestParseCSSColorFunctionAdditionalPredefinedSpaces|TestParseCSSColorFunctionSRGB)$' -count=1 -timeout=60s -v .`。

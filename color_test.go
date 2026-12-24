@@ -121,7 +121,7 @@ func TestParseCSSColorFunctionSRGB(t *testing.T) {
 }
 
 func TestParseCSSColorFunctionRejectsUnsupportedSpaces(t *testing.T) {
- for _,input:=range []string{"color(xyz-d65 1 0 0)","color(srgb 1 0)","color(srgb 1 0 0 0.5)","color(srgb NaN 0 0)"} {
+ for _,input:=range []string{"color(xyz-d60 1 0 0)","color(srgb 1 0)","color(srgb 1 0 0 0.5)","color(srgb NaN 0 0)"} {
   if got:=parseColor(input);got!=nil {t.Errorf("parseColor(%q)=%#v, want nil",input,got)}
  }
 }

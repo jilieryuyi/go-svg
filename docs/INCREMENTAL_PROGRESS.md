@@ -8492,3 +8492,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态**：已提交；Go 测试未在当前环境执行，待本地验收；CI 忽略。
 - **进度**：根因定位 100%；实现 100%；双解析路径断言 100%；本地执行 0%。
 - **验收命令**：`go test -run '^TestParseCSSColorFunctionAdditionalPredefinedSpaces$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestParseCSSColorFunctionAdditionalPredefinedSpaces|TestParseCSSColorFunctionAdditionalSpacesClampAndRejectInvalid|TestCSSColor4WideGamutChromaticMatrixReferenceVectors|TestCSSColor4DisplayP3TransferFunctionReferenceVector)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-628 — 修正 CSS Color 4 不支持颜色空间测试夹具
+
+- **失败用例**：`TestParseCSSColorFunctionRejectsUnsupportedSpaces`。
+- **根因**：负向用例错误地将标准支持的 `xyz-d65` 当作非法空间；既有用例已覆盖 `xyz-d65` 参考白点及 `xyz` 别名。
+- **修正**：负向用例改用未定义的 `xyz-d60`，保持对未知空间拒绝行为的检查；生产代码不变。
+- **状态**：已提交；Go 测试未在当前环境执行，待验收；CI 忽略。
+- **进度**：根因定位 100%；测试修正 100%；本地执行 0%。
+- **验收命令**：`go test -run '^(TestParseCSSColorFunctionRejectsUnsupportedSpaces|TestParseCSSColorFunctionAdditionalPredefinedSpaces|TestParseCSSColorFunctionSRGB)$' -count=1 -timeout=60s -v .`。
