@@ -240,7 +240,7 @@ func TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes(t *testing.
 		}
 		return img
 	}
-	assertSame := func(name string, got, want *image.RGBA) {
+	assertSame := func(t *testing.T, name string, got, want *image.RGBA) {
 		t.Helper()
 		if got.Bounds() != want.Bounds() {
 			t.Fatalf("%s: raster bounds = %v, want %v", name, got.Bounds(), want.Bounds())
@@ -395,7 +395,10 @@ func TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes(t *testin
 }
 
 func TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride(t *testing.T) {
-	points, err := roundedRectPath(0, 0, 10, 30, 3, 5, 0.01)
+	// The deepest viewBox maps 10x30 user units to a 20x30 viewport.
+	// Match the renderer's local flattening tolerance under the 2x maximum
+	// scale so the pathLength oracle measures the same polyline.
+	points, err := roundedRectPath(0, 0, 10, 30, 3, 5, 0.005)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
@@ -405,7 +408,7 @@ func TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride(t *testing.T)
 	}
 	deepestDiagonal := normalizedSVGViewportDiagonal(10, 30)
 	percentageOffset := 0.1 * deepestDiagonal
-	render := func(pathLengthAttr, dashArray, inheritedOffset, childOffset, vector string) *image.RGBA {
+	render := func(t *testing.T, pathLengthAttr, dashArray, inheritedOffset, childOffset, vector string) *image.RGBA {
 		t.Helper()
 		offsetAttr := ""
 		if childOffset != "" {
@@ -452,15 +455,18 @@ func TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride(t *testing.T)
 			}
 			scaledDash := strconv.FormatFloat(2*scale, 'g', 17, 64)
 			scaledOffset := strconv.FormatFloat(percentageOffset, 'g', 17, 64)
-			assertSame("deepest percentage override",
-				render(`pathLength="4"`, "2 2", "1", "10%", tc.vector),
-				render("", scaledDash+" "+scaledDash, "1", scaledOffset, tc.vector))
+			assertSame(t, "deepest percentage override",
+				render(t, `pathLength="4"`, "2 2", "1", "10%", tc.vector),
+				render(t, "", scaledDash+" "+scaledDash, "1", scaledOffset, tc.vector))
 		})
 	}
 }
 
 func TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength(t *testing.T) {
-	points, err := roundedRectPath(0, 0, 20, 20, 6, 4, 0.01)
+	// The nested 30x30 viewport maps the 20x20 viewBox at 1.5x. Match
+	// the renderer's local flattening tolerance when measuring pathLength.
+	const nestedScale = 30.0 / 20.0
+	points, err := roundedRectPath(0, 0, 20, 20, 6, 4, 0.01/nestedScale)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
