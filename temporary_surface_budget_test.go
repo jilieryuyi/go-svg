@@ -46,7 +46,10 @@ func TestPatternTilesShareTemporarySurfaceBudget(t *testing.T) {
 		}},
 	}
 	budget := &temporarySurfaceBudget{}
-	patterns, release := buildPatterns(root, nil, nil, budget)
+	// buildPatterns only accepts definitions present in the authoritative
+	// document ID table; provide the same mapping that Parse/Render supplies.
+	ids := map[string]*svgNode{"tile": root.children[0]}
+	patterns, release := buildPatterns(root, nil, ids, budget)
 	if len(patterns) != 1 {
 		t.Fatalf("built patterns = %d, want 1", len(patterns))
 	}
