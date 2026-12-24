@@ -1,3 +1,11 @@
+## DEV-884 — Tighten Pattern transform inheritance fixture (2026-12-25)
+
+- Re-examined the repeated report against current `main`: the logged green threshold and transform fixture were from the pre-DEV-883 source, confirming that this report did not execute the latest committed test file. The reported clip-revert pixel also cannot be treated as a fresh regression until rerun against the current `engine.go` implementation.
+- Static review found the transform fixture's parent was `<defs>`, a non-rendering resource container that is not a transformable CSS box. Changed the inheritance parent to a transformable `<g style="transform: translate(2px, 0px)">` containing the Pattern. This makes the explicit `transform: inherit` test exercise a valid parent computed transform.
+- Commit: `a1555b4550a761a1ddb007d4b2b21524291255a8` (`pattern_test.go`).
+- No renderer change: current clip cascade resolves author `revert` to `auto`, and `applyPatternClipRect` treats `auto` as no legacy rect mask. The same old log cannot validate this branch.
+- Runtime validation remains pending; this session cannot execute Go tests. CI ignored.
+
 ## DEV-883 — Correct Pattern transform inheritance fixture and clip cascade rollback (2026-12-25)
 
 - User-reported focused failures: Pattern transform explicit inherit; Pattern SVG 1.1 clip:auto tile viewport; Pattern clip cascade author revert.
