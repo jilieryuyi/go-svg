@@ -23,3 +23,11 @@
 - **Behavior:** No intended rendering or resource-lifetime change; Go `defer` remains scoped to the containing function as before.
 - **Validation:** Compared the before/after block structure and verified the edit was limited to redundant braces/indentation. Go compilation and tests were not run in this remote editing session; CI is intentionally ignored.
 - **Next:** Run the full local test command on the latest `main` and continue with the next concrete compiler or SVG behavior failure.
+
+
+## 2026-12-25 — Update filter raster compositor test callers
+
+- **Problem:** `compositeSVGFilterRasterSurface` now accepts an explicit `*backgroundContext` before its optional backdrop-replacement flag. Three direct calls in `filter_test.go` and one in `background_test.go` still used the previous argument list, preventing the test package from compiling.
+- **Change:** Updated all four reported test calls to pass a nil background frame and an explicit `false` backdrop-replacement option. Test setup, expected pixels, and production rendering code are unchanged.
+- **Validation:** Matched each compiler-reported call site and confirmed the new arguments align with the current function signature. This remote editing session cannot execute `go test`; local verification remains pending. CI remains intentionally ignored.
+- **Next:** Pull `main` and rerun `go test ./... -json -timeout=300s`; address any next compiler error or failing behavior test.
