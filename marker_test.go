@@ -954,7 +954,7 @@ func TestMarkerMidRendersAtIntermediatePathVertex(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4" viewBox="0 0 9 4">
 		<defs>
 			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
-				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+				<path d="M0 0 L3 1.5 L0 3 Z" fill="red"/>
 			</marker>
 		</defs>
 		<path d="M1 2 L4 2 L7 2" fill="none" stroke="black" marker-mid="url(#tip)"/>
@@ -965,9 +965,11 @@ func TestMarkerMidRendersAtIntermediatePathVertex(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	got := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+	// Sample the broad interior of the marker, away from its clipped tip
+	// and from the host path's horizontal stroke.
+	got := color.NRGBAModel.Convert(img.At(5, 3)).(color.NRGBA)
 	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
-		t.Fatalf("marker-mid tip pixel = %#v, want visible red marker at the intermediate vertex", got)
+		t.Fatalf("marker-mid interior pixel = %#v, want visible red marker at the intermediate vertex", got)
 	}
 }
 
