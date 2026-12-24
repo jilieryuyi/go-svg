@@ -15923,14 +15923,18 @@ func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode) 
 	usesBackgroundImage := false
 	usesBackgroundAlpha := false
 	for _, dependency := range plan {
+		// BackgroundAlpha is a scalar input that shapes a foreground
+		// contribution. Keep that fact even when the dependency belongs to an
+		// earlier named-result branch: publishing the final result as a
+		// backdrop replacement would discard the original translucent canvas.
+		if dependency.InputName == "BackgroundAlpha" {
+			usesBackgroundAlpha = true
+		}
 		if !primary[dependency.PrimitiveIndex] {
 			continue
 		}
-		switch dependency.InputName {
-		case "BackgroundImage":
+		if dependency.InputName == "BackgroundImage" {
 			usesBackgroundImage = true
-		case "BackgroundAlpha":
-			usesBackgroundAlpha = true
 		}
 	}
 	// BackgroundImage can participate in a filter result that is already a
