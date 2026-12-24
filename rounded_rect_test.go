@@ -373,11 +373,16 @@ func TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes(t *testin
 		}
 		return img
 	}
-	assertSame := func(t *testing.T, name string, got, want *image.RGBA) {
+	assertSame := func(t *testing.T, name string, got, want *image.RGBA, pathLengthScale float64) {
 		t.Helper()
 		for i := range got.Pix {
 			if got.Pix[i] != want.Pix[i] {
-				t.Fatalf("%s: pixel buffer differs at byte %d (got %d, want %d)", name, i, got.Pix[i], want.Pix[i])
+				pixel := i / 4
+				x, y := pixel%got.Bounds().Dx(), pixel/got.Bounds().Dx()
+					channel := i % 4
+					t.Fatalf("%s: pixel (%d,%d) channel %d differs (got %d, want %d); got RGBA=%v want RGBA=%v; deepest viewport diagonal=%g percentage offset=%g pathLength scale=%g",
+						name, x, y, channel, got.Pix[i], want.Pix[i], got.RGBAAt(x+got.Bounds().Min.X, y+got.Bounds().Min.Y), want.RGBAAt(x+want.Bounds().Min.X, y+want.Bounds().Min.Y),
+						normalizedSVGViewportDiagonal(10, 30), deepestOffset, pathLengthScale)
 			}
 		}
 	}
