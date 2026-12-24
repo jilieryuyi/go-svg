@@ -723,18 +723,20 @@ func TestRoundedRectPathLengthTransformedDashCalibration(t *testing.T) {
 		// sampling budget (including shear).
 		basisX := tc.transform(pathPoint{x: 1})
 		basisY := tc.transform(pathPoint{y: 1})
-		trace := basisX.x*basisX.x + basisX.y*basisX.y + basisY.x*basisY.x + basisY.y*basisY.y
-		determinant := basisX.x*basisY.y - basisY.x*basisX.y
-		discriminant := trace*trace - 4*determinant*determinant
-		if discriminant < 0 && discriminant > -1e-12 { discriminant = 0 }
-		maxScale := math.Sqrt((trace + math.Sqrt(discriminant)) / 2)
+		// Build the same affine linear part used by the renderer and delegate
+		// singular-value calculation to its production helper. Translation is
+		// intentionally zero because it cannot affect path length or scale.
+		transform := matrix{a: basisX.x, b: basisX.y, c: basisY.x, d: basisY.y}
+		maxScale := matrixMaxScale(transform)
 		if !finiteMatrixValue(maxScale) || maxScale <= 0 {
 			t.Fatalf("%s maximum transform scale = %v, want finite positive", tc.name, maxScale)
 		}
 		localPoints, pathErr := roundedRectPath(x, y, w, h, rx, ry, 0.01/maxScale)
 		if pathErr != nil { t.Fatalf("%s roundedRectPath(reference): %v", tc.name, pathErr) }
 		hostPoints := make([]pathPoint, len(localPoints))
-		for i, p := range localPoints { hostPoints[i] = tc.transform(p) }
+		for i, p := range localPoints {
+			hostPoints[i].x, hostPoints[i].y = transform.point(p.x, p.y)
+		}
 		localLength := svgPathLengthScale("1", []pathSubpath{{points: localPoints, closed: true}})
 		hostLength := svgPathLengthScale("1", []pathSubpath{{points: hostPoints, closed: true}})
 		for _, mode := range []struct {
