@@ -437,3 +437,8 @@ For visible/auto Marker overflow, render the effect group directly using the pre
 ## Increment: hidden Marker overflow restores intermediate viewport clipping
 
 Hidden/scroll synthetic Marker SVG now leaves the generic nested-SVG viewport clip enabled (`deferNestedSVGViewportClip=false`), restoring clipping on the intermediate surface before final compositing. Visible/auto retains its direct content-render path. Commit: `26d90998471400ec5bcc286b36119d992f2b9f76`. Runtime validation pending.
+
+
+## Increment: userSpaceOnUse Mask supports marker-only hosts
+
+Mask preflight now requires a nonzero target geometry bbox only for default/objectBoundingBox units. A userSpaceOnUse Mask can process a host whose own geometry is zero-area while its Marker instances paint visible output. Commit: `517a651f3832bcfe1b7f0dfc6a6d29e905e854aa`. Runtime validation pending.
