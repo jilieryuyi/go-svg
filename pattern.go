@@ -502,18 +502,13 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 	var transformErr error
 	switch p.contentUnits {
 	case "userSpaceOnUse":
-		// With objectBoundingBox tile placement, the normalized tile origin
-		// is the referencing object's user-space bounds origin. User-space
-		// Pattern content is expressed relative to that origin when it is
-		// rasterized into the canonical tile. Apply the offset before the
-		// inverse tile-unit mapping below; this preserves the content's
-		// user-space dimensions while aligning (0,0) with the first tile.
-		if p.units == "objectBoundingBox" {
-			if !bounds.usable() {
-				return matrix{}, false
-			}
-			contentUnits = matrix{a: 1, d: 1, e: bounds.minX, f: bounds.minY}
-		}
+		// User-space Pattern content remains in the referencing element's
+		// user coordinate system even when the tile itself uses
+		// objectBoundingBox units. The inverse tile-unit mapping below converts
+		// those absolute user coordinates into the canonical tile frame.
+		// Translating by bounds.minX/minY here would incorrectly re-anchor
+		// user-space content to the target box and can move it wholly outside
+		// the tile when the tile has a non-zero or negative phase.
 	case "objectBoundingBox":
 		if !bounds.usable() || !finiteMatrixValue(bounds.width()) || !finiteMatrixValue(bounds.height()) {
 			return matrix{}, false
