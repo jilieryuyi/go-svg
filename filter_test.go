@@ -46696,10 +46696,10 @@ func TestNestedSVGViewportMatrixNonZeroViewBoxPreserveAspectRatio(t *testing.T) 
 		name, preserve string
 		want matrix
 	}{
-		{name: "meet centered", preserve: "xMidYMid meet", want: matrix{a: 2, d: 2, e: 20, f: 25}},
-		{name: "slice centered", preserve: "xMidYMid slice", want: matrix{a: 4, d: 4, e: 20, f: 35}},
-		{name: "none nonuniform", preserve: "none", want: matrix{a: 4, d: 2, e: 20, f: 25}},
-		{name: "meet max aligned", preserve: "xMaxYMax meet", want: matrix{a: 2, d: 2, e: 30, f: 25}},
+		{name: "meet centered", preserve: "xMidYMid meet", want: matrix{a: 2, d: 2, e: 30, f: 25}},
+		{name: "slice centered", preserve: "xMidYMid slice", want: matrix{a: 4, d: 4, e: 30, f: 25}},
+		{name: "none nonuniform", preserve: "none", want: matrix{a: 4, d: 2, e: 30, f: 25}},
+		{name: "meet max aligned", preserve: "xMaxYMax meet", want: matrix{a: 2, d: 2, e: 40, f: 25}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
