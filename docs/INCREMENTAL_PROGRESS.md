@@ -9164,3 +9164,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Production changes:** none; the evidence is historical and the current parser already contains the relevant media and malformed-layer recovery paths.
 - **Validation:** no local Go execution; source inspection only, no runtime PASS claim. CI ignored.
 - **Focused command:** `go test -count=1 -run='^TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries$' -v -parallel=1 -timeout=1m .`
+
+
+## DEV-793 — Combined BackgroundImage/BackgroundAlpha retry budget audit (2026-12-25)
+
+- **Reported test:** `TestCombinedBackgroundInputsRefreshAfterFilterFailure` failed on the retry with `ErrTemporaryPixelLimit` while allocating the filter intermediate raster. The reported run began 2026-12-24 22:48:16 +08:00 (14:48:16Z).
+- **Root cause in the reported revision:** the default device-space path eagerly copied BackgroundImage into an invocation-owned surface even for a stable leaf target, then allocated BackgroundAlpha and the primitive output. With the fixture's remaining budget of eight pixels, that redundant image copy caused the retry to exceed budget.
+- **Current-main correction already present:** commit `ecacebeb3ec6aa4a5c4e44239dbae4bcfa4abd61` (2026-12-24 15:39:04Z) added `svgFilterSourceGraphicIsBackdropStable`. For a leaf geometry target with literal paints and no URL-based paint/clip/mask/marker references, the invocation borrows the immutable captured BackgroundImage instead of allocating a duplicate snapshot. This fixture's plain `rect` with literal `lime` fill meets that condition. BackgroundAlpha still receives its own budgeted four-pixel surface; the retry's single primitive output uses the remaining four pixels.
+- **Timeline:** the optimization landed after the reported test run. No additional production change is warranted from this stale failure.
+- **Validation:** source and commit-diff audit only; no local Go execution and no runtime PASS claim. CI ignored.
+- **Focused command:** `go test -count=1 -run='^TestCombinedBackgroundInputsRefreshAfterFilterFailure$' -v -parallel=1 -timeout=1m .`
