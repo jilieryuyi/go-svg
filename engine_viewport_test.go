@@ -8560,6 +8560,23 @@ func TestUseNonZeroViewBoxMeetSliceUnderTransformedAncestor(t *testing.T) {
 				math.Abs(gotBounds.minY-wantBounds.minY) > 1e-8 ||
 				math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-8 ||
 				math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-8 {
+				// Keep the mismatch actionable: report each top-level contribution
+				// independently so a follow-up can distinguish referenced-SVG
+				// viewport mapping from the transformed host group and root sibling.
+				for _, markup := range []struct{name, source string}{{"use", src}, {"expanded", expanded}} {
+					root, parseErr := parseSVG(strings.NewReader(markup.source))
+					if parseErr != nil { t.Errorf("%s diagnostic parse: %v", markup.name, parseErr); continue }
+					ids := make(map[string]*svgNode)
+					var collect func(*svgNode)
+					collect = func(node *svgNode) { if node == nil { return }; if id := node.attrs["id"]; id != "" { ids[id] = node }; for _, child := range node.children { collect(child) } }
+					collect(root)
+					rootStyle := styleForWithBudget(root, svgStyle{fontSize: 16}, nil)
+					for _, child := range root.children {
+						childBounds, boundsErr := nodeGeometryBoundsWithViewport(child, ids, make(map[string]bool), 150, 120, 16, 16, nil, svgBoundsOptions{parentStyle: rootStyle})
+						if boundsErr != nil { t.Errorf("%s child %q bounds: %v", markup.name, child.name, boundsErr); continue }
+						t.Logf("%s top-level <%s> bounds = %#v", markup.name, child.name, childBounds)
+					}
+				}
 				t.Fatalf("Use bounds = %#v, explicit viewport bounds = %#v", gotBounds, wantBounds)
 			}
 
