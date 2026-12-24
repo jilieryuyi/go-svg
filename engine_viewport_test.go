@@ -5725,7 +5725,7 @@ func TestNestedMaskReferenceStackUnwindsAfterDescendantFailure(t *testing.T) {
 			"x": "0", "y": "0", "width": "20", "height": "20",
 			"fill": "white", "mask": "url(#m)",
 		}},
-		{name: "foreignObject"},
+		{name: "unsupported-descendant"},
 	}}
 	err := renderNodeContent(dst, target, svgStyle{
 		fill: color.Black, currentColor: color.Black, visibility: "visible",
