@@ -1,3 +1,15 @@
+## DEV-821 — Large representable objectBoundingBox test isolates geometry span
+
+- **状态**：测试前提修正已提交；本地定向测试待执行。
+- **失败用例**：`TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan`。
+- **根因**：测试使用宽高比约为 8.3e138 的根 viewBox，却未设置 `preserveAspectRatio`。SVG 默认 `xMidYMid meet`，会使用统一缩放比例；在 20×12 输出视口中，纵向比例约为 2e-139，导致测试路径的 10 单位高度映射成远小于一个像素的高度。测试因此在验证 ClipPath 前就把目标图形缩没了。
+- **修正**：仅在该测试根 `<svg>` 上显式添加 `preserveAspectRatio="none"`，使横纵轴分别按输出视口缩放。这样仍保留 1e150 级坐标和 1e140 级可表示几何跨度，且测试探针能够验证 objectBoundingBox clip 是否正确覆盖左半区域。
+- **生产代码**：本轮不修改。当前失败证据不足以证明生产代码有缺陷；避免为测试夹带的默认视口缩放行为引入不必要的数值路径改动。
+- **测试组织**：直接修正 `clip_test.go` 现有用例，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan$' -v -parallel=1 -timeout=1m .`。
+- **验证说明**：远程 GitHub 编辑环境不执行 Go 测试；本地定向测试待执行。CI 结果按要求忽略。
+- **进度**：根因分析 100%；测试前提修正 100%；本地验证 0%；整体 75%。
+
 ## DEV-820 — Nested SVG geometry inside symbol objectBoundingBox
 
 - **状态**：生产代码修复已提交；本地定向测试待执行。
