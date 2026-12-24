@@ -15958,33 +15958,7 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	// apply a clip without entering renderNode's mask-construction branch;
 	// malformed direct <use> children must not be silently converted into
 	// an unclipped render by those fallbacks.
-	var validateReferencedClipPathUses func(*svgNode, svgStyle) error
-	validateReferencedClipPathUses = func(n *svgNode, inherited svgStyle) error {
-		if n == nil {
-			return nil
-		}
-		raw, found := styleProperty(n, "clip-path")
-		if !found {
-			raw = n.attrs["clip-path"]
-		}
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, inherited.customPropertyFallback, raw, 0); valid {
-			raw = resolved
-		} else {
-			raw = "none"
-		}
-        // Referenced clipPath child validity is checked at render time so an
-        // invalid resource can be ignored without rejecting the document.
-		computed := styleForWithBudget(n, inherited, sharedBudget)
-		for _, child := range n.children {
-			if err := validateReferencedClipPathUses(child, computed); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	if err := validateReferencedClipPathUses(root, svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1}); err != nil {
-		return 0, 0, err
-	}
+
 	budget := sharedBudget
 	ownsBudget := budget == nil
 	if ownsBudget {
