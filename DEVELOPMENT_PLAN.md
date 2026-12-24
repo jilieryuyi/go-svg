@@ -28619,3 +28619,13 @@
 - **覆盖**：复用 `background_test.go` 现有回归用例；未新增测试文件。
 - **提交**：`7c5ff2d0dd7c7a627ab1d8aad28454cdc76e96af`。
 - **验证**：远端源码静态核查；未在该环境运行 Go 测试，验收待本地执行。
+
+
+## DEV-783 — Nested accumulate 按子节点边界刷新 Background snapshot（2026-12-24）
+
+- **状态**：生产代码已提交；定向测试待本地执行。
+- **问题**：`TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop` 中，嵌套 `enable-background:accumulate` 组的 BackgroundAlpha 变体未能与显式子节点透明度参考输出一致；同组 BackgroundImage 变体通过。
+- **修复**：在 `renderNodeContent` 的子节点遍历中，每个子节点成功完成后，若当前容器启用了私有 Background snapshot，则将当前容器目标 surface 同步到该 snapshot，再继续下一个兄弟节点。这样即使某些后代因外层 capture owner 相同而直接绘制、不经过独立子节点发布包装，后续兄弟仍可读取之前完成的绘制结果。
+- **提交**：`ffc97bf143076d42e62423ba686f5861b3ef27c4`。
+- **覆盖**：复用 `background_test.go` 的嵌套 accumulate 回归用例；未新增测试文件。
+- **验证**：仅远端源码静态修改/复核，Go 测试未运行，待本地定向验收。
