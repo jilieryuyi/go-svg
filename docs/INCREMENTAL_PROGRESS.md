@@ -1,3 +1,10 @@
+## DEV-737 — Nested `<use>` transform bounds and percentage references (2026-12-24)
+
+- Fixed direct `<use>` geometry bounds to include the host transform while allowing group-child and referenced-target traversals to leave that transform to their caller. This avoids missing root transforms and double-applying nested target transforms.
+- Corrected the two three-level nested-viewBox test reference fixtures: percentage lengths are resolved against viewport extents; explicit equivalents no longer add viewBox minima again. Values now match the source expressions (nested viewport 30/10; inner use 40/10; sibling use 50/10).
+- Commits: `5572fcd3f588273c9ed29b11728f50f6822cf6a0`, `297a433bbabb9c195ba14b99657e830aad1f5753` (plus initial host-transform attempt `1ddb94e308687ce9c24ce2615d5f4e4a409ff047`).
+- Local Go tests pending; no pass claimed. CI ignored.
+
 ## DEV-735 — Nested `<use>` CSS math coordinate regression expanded (2026-12-24)
 
 - Expanded `TestUsePercentagePositionCSSMathComposesWithNestedSVGTransform` to cover both x and y CSS math percentage resolution, using explicit instance dimensions and resolved coordinate equivalents.
