@@ -1129,8 +1129,10 @@ func TestNestedMasksComposeWithoutRecursion(t *testing.T) {
 	img, err := Render(src, opts)
 	if err != nil { t.Fatal(err) }
 	got := img.RGBAAt(4, 4)
-	if got.B < 240 || got.A < 120 || got.A > 136 {
-		t.Fatalf("nested mask pixel = %#v, want approximately 50%% alpha", got)
+	// RGBAAt returns premultiplied color channels: a fully blue pixel
+	// with 50% alpha has B approximately 128, not 255.
+	if got.B < 120 || got.B > 136 || got.A < 120 || got.A > 136 {
+		t.Fatalf("nested mask pixel = %#v, want approximately 50%% blue with 50%% alpha", got)
 	}
 }
 
