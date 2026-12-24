@@ -739,6 +739,19 @@ if nonScalingMarker {
 					effectAttrs := make(map[string]string, 3)
 					for _, property := range []string{"clip-path", "mask", "filter"} {
 						if value, ok := styleProperty(marker, property); ok {
+							// The synthetic effect group is detached from the Marker
+							// DOM tree. Resolve var() while the original Marker node
+							// and its computed custom-property inheritance are still
+							// available; otherwise declarations such as
+							// clip-path: var(--marker-clip) become invalid on the
+							// detached group and the root effect is silently lost.
+							if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(
+								marker, markerStyle.customPropertyFallback, value, 0,
+							); valid {
+								value = resolved
+							} else {
+								value = "none"
+							}
 							effectAttrs[property] = value
 						}
 					}
