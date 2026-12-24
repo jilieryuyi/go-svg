@@ -49,6 +49,15 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Status:** Source/test edits committed to main; local Go execution unavailable in this workflow. No test pass claimed. CI ignored.
 - **Next:** User should rerun go test ./... -json -timeout=300s. Address any subsequent compile diagnostics first, then run the focused BackgroundAlpha/filter raster tests and proceed with SVG protocol gaps.
 
+## DEV-723 — Restore Background filter test API compatibility (2026-12-24)
+
+- **Reported blocker:** The user-provided full-package build reports stale calls in background_test.go after BackgroundAlpha and filter raster compositing APIs gained explicit scope/behavior parameters.
+- **Root cause:** makeBackgroundAlphaRasterSurface now accepts a backgroundContext so its resampling respects enableBackground region clipping. Existing direct unit fixtures exercise the unrestricted/no-frame behavior and still used the former three-argument call. compositeSVGFilterRasterSurface now takes a final replaceBackdrop flag; one direct test call retained the former arity.
+- **Change:** Updated the affected direct test fixtures to pass nil for the optional background scope (preserving their prior unrestricted fixture semantics), and appended false for replaceBackdrop in the raster compositor fixture. Production behavior and signatures are unchanged.
+- **Test organization:** Kept all regressions in the existing background_test.go; no new test file.
+- **Status:** Source/test edits committed to main. Local Go execution unavailable in this workflow; no test pass claimed. CI ignored.
+- **Next:** Rerun go test ./... -json -timeout=300s. Address any subsequent compile diagnostics first, then run focused BackgroundAlpha/filter raster tests and proceed with SVG protocol gaps.
+
 ## Operating rules
 
 - Continue directly on main; do not create a development branch.
