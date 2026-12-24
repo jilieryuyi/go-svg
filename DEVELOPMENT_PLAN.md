@@ -21,8 +21,8 @@
 | P0 | SVG path 数据解析、命令语义与复杂度预算 | 进行中 | 87% | 已覆盖基础/曲线/弧段命令、Marker 切线、closepath 后隐式子路径及聚合点数预算；补齐尾随小数点逗号分隔及相邻数字小数点拒绝规则，待本地执行并继续检查完整数字语法 |
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
 | P0 | CSS 声明解析与级联 | 进行中 | 69% | line geometry 的 revert-layer 及无效自定义属性测试夹具已校正；待本地验收，并继续验证 normal/important 反向优先级 |
-| P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 62% | 覆盖元素树、use、嵌套视口、引用深度与资源边界；本轮修正 use 实例 bounds 计算时 context paint 未参与样式继承 |
-| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 62% | 嵌套 SVG 的 CSS x/y/width/height 统一走几何属性级联，百分比尺寸按直接父 viewport 轴解析；待本地验收并继续覆盖矩阵、视口裁剪、marker 与 stroke bounds |
+| P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 62% | DEV-737–DEV-766 持续修正嵌套 use / Symbol 引用、实例变换、viewport 尺寸与 Context Paint；当前回归集中在 use_test.go，定向本地验证仍未完成 |
+| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 62% | DEV-737–DEV-766 已补充 host transform 所有权、非交换仿射矩阵顺序、viewBox 百分比坐标及 viewport clip 坐标系处理；仍需运行 use/viewport/clip 回归并继续覆盖 marker 与 stroke bounds |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 56% | 补齐嵌套 SVG Filter SourceGraphic 的有效 clip:auto 重置，保持 legacy clip 在滤镜输出阶段应用；待本地验收并继续覆盖滤镜图、背景输入、透明度与中间表面资源管理 |
 | P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 68% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；补充继承 context-fill 参与外层 use 的 painted bounds 计算 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
