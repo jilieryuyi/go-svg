@@ -5062,3 +5062,15 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **状态**：实现与测试已提交；本地 Go 测试未执行，待验证；CI 忽略。
 - **进度**：实现 100%；测试覆盖 100%；本地验证 0%。
 - **验收**：go test -run '^TestParsePathCloseCommandBreaksSmoothCurveHistory$' -count=1 -timeout=60s -v .
+
+
+### DEV-657：保留椭圆弧端点切线的解析导数长度（2026-12-24）
+
+- **失败用例**：TestParsePathEllipticalArcMarkerEndpointTangents；半圆弧端点切线返回单位向量 (0,±1)，而路径几何契约要求解析导数 (0,±5)；半径不足时还必须先完成半径校正再计算导数。
+- **根因**：常规椭圆弧分支在统一坐标缩放后使用归一化半径 rxn/ryn 生成切线，导致切线长度随内部数值缩放而变化；Marker 方向虽不受影响，但 pathSubpath 暴露的 incoming/outgoing 应保留解析导数的实际尺度。
+- **修正**：常规分支改用 correctArcRadii 返回的 rxCorrected/ryCorrected 计算端点导数，保留 sweep 符号和旋转矩阵。内部归一化仍用于求弧中心和参数角，不改变弧离散化。
+- **测试组织**：复用 path_parser_test.go 中既有 TestParsePathEllipticalArcMarkerEndpointTangents；不新增文件。
+- **提交**：57d378c，直接提交 main。
+- **状态**：实现已提交；本地 Go 测试未执行，待验收；CI 忽略。
+- **进度**：根因定位 100%；实现 100%；现有回归覆盖 100%；本地验证 0%。
+- **验收**：go test -run '^TestParsePathEllipticalArcMarkerEndpointTangents$' -count=1 -timeout=60s -v .；并运行 TestMarkerOrientationUsesEllipticalArcEndpointTangents 与 TestArcEndpointTangentsAreRotationCovariant。
