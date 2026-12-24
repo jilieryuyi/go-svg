@@ -9134,3 +9134,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Tests:** reuse `TestClosedSubpathStartEndMarkerOrientationsUseWrappedTangents` and adjacent closed-seam cases in `marker_test.go`; no new test file.
 - **Status:** source committed; local Go execution 0%; no runtime PASS claim. CI ignored.
 - **Next:** rerun the wrapped start/end test and the zero-length-close / leading-zero / consecutive-leading-zero regressions against current main; audit interior returns to the start coordinate to ensure they remain ordinary joins.
+
+
+## DEV-790 — Audit zero-length closed-seam tangent inheritance (2026-12-25)
+
+- **Reported test:** `TestClosedSubpathZeroLengthSeamInheritsMarkerTangents` failed for start/end, expecting -45°; the reported run began at 2026-12-24 22:47:57 +08:00.
+- **Timeline:** DEV-789's production seam fix `bfe21be68cbc8021d77b45d3eba72d335497329a` was committed at 2026-12-25 01:18:30 +08:00, after the reported run. The failure is therefore pre-fix evidence and cannot establish a regression on current main.
+- **Current-code audit:** for the fixture's start, duplicate seam mid vertex, and terminal duplicate endpoint, the shared join path finds incoming (0,-10) and outgoing (10,0), normalizes both, and computes -45°. The test already exists in `marker_test.go`; no additional test file or speculative source change is warranted.
+- **Source changes:** none in this increment; DEV-789 remains the applicable implementation fix.
+- **Verification:** no local Go execution in this increment; expected result is established by source-path inspection only, not runtime PASS. CI ignored.
+- **Next:** rerun `TestClosedSubpathZeroLengthSeamInheritsMarkerTangents` on current main. If it still fails, capture the current checkout's exact source revision and test body before changing tangent selection.
