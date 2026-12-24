@@ -5728,3 +5728,16 @@ CI is fully ignored and is not a validation gate.
   5. Add the smallest production fix and keep the regression in pattern_test.go only after the failing stage is identified.
 - **Acceptance**: derived and equivalent explicit Pattern buffers match under the transformed multi-host fixture; opaque red is present; neighboring Marker context-fill/context-stroke and transformed Pattern tests pass locally.
 - **Validation**: GitHub remote editing cannot execute Go. CI ignored.
+
+## DEV-771 — Marker context-fill Pattern transform override
+
+- **Priority**: P4 — href templating / Marker context-paint / user-space sampling.
+- **Status**: template resolution and sampling paths audited; enhanced failure diagnostics committed; renderer root cause pending.
+- **Work items**:
+  1. Rerun the DEV-770 and DEV-771 focused tests to obtain opaque-pixel counts.
+  2. If Marker layers are empty, trace Marker child geometry, marker viewport mapping, and clipping/overflow behavior.
+  3. If pixels are present, verify the Marker child resolves `contextFillRef` to the derived Pattern ID and passes the derived `svgPattern.transform` into `sampleWithContext`.
+  4. Compare host CTM and Pattern transform composition against a direct non-Marker rendering with equivalent geometry.
+  5. Implement a narrowly scoped production correction and add/retain regression coverage in `pattern_test.go`.
+- **Acceptance**: transform override changes rendered pixels under a non-identity host transform; derived and equivalent explicit definitions match; DEV-770 opaque-red assertion and neighboring context-stroke tests pass locally.
+- **Validation**: no Go test executed remotely; CI ignored.
