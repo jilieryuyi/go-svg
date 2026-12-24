@@ -10061,9 +10061,10 @@ func parseSVGPointList(raw string) ([]pathPoint, bool) {
 		points = append(points, pathPoint{x: x, y: y})
 
 		// After the y coordinate, a separator is optional only at end of
-		// input. A comma at the end remains malformed.
-		next = skipWhitespace(next)
-		if next == len(raw) {
+		// input. A comma at the end remains malformed. Check the trimmed
+		// position for end-of-input, but pass the original position to
+		// consumeSeparator so it can observe and consume inter-pair whitespace.
+		if skipWhitespace(next) == len(raw) {
 			return points, true
 		}
 		i, ok = consumeSeparator(next)
