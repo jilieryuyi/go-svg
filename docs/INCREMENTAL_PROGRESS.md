@@ -8408,3 +8408,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 状态：测试模型修正已提交；Go 测试未在当前环境执行，尚未验收。CI 忽略。
 - 进度：根因分析 100%；测试修正 100%；本地执行 0%；协议验收 0%。
 - 验收：`go test -run '^TestMarkerViewBoxMeetAlignmentModes$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestMarkerViewBoxMeetAlignmentModes|TestMarkerViewBoxReferenceCoordinates|TestMarkerViewBoxSliceAlignmentAndAutoOrientation)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-620 — Marker slice 自动方向测试夹具修正
+- **状态**：测试夹具修正已提交；本地执行与协议验收待验证。
+- **问题根因**：`TestMarkerViewBoxSliceAlignmentAndAutoOrientation` 声称验证垂直路径的 90° 自动方向，但 Marker 夹具未设置 `orient="auto"`。SVG Marker 默认方向并非自动方向，因此垂直路径实例不会旋转，导致测试将未旋转的实际输出与旋转后的像素位置比较。
+- **修改**：在现有 `marker_test.go` 同一测试夹具中明确增加 `orient="auto"`；保留九种 `preserveAspectRatio` slice 对齐方式、水平/垂直溢出检查及逐像素旋转对照，不修改生产渲染逻辑。
+- **提交**：`49be181e44877a01c149fe6b78479e95592cc1b7`。
+- **验证**：尚未执行 Go 测试；建议运行 `go test -run '^TestMarkerViewBoxSliceAlignmentAndAutoOrientation$' -count=1 -timeout=60s -v .`，随后运行 `go test -run '^(TestMarkerViewBoxSliceAlignmentAndAutoOrientation|TestMarkerViewBoxReferenceCoordinates|TestMarkerViewBoxMeetAlignmentModes)$' -count=1 -timeout=60s -v .`。
+- **覆盖率结论**：此项仅修正自动方向测试前提，不代表 Marker viewBox/slice 协议覆盖验收完成。
