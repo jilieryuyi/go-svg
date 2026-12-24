@@ -12849,9 +12849,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// clipPath remains available even when its own computed display is none.
 		// Child geometry still evaluates display normally in clipStyle below.
 		// Validate direct <use> references before geometry bounds are
-		// computed. Invalid href forms (including empty href, missing or
-		// external targets, foreign-namespace nodes, and indirect targets)
-		// are unsupported rather than an instruction to render unclipped.
+		// computed. Invalid references make this clipPath unavailable, but
+		// do not make the referencing graphics element or document invalid.
 		// A display:none child contributes no geometry and is exempt.
 		clipStyleForValidation := styleForWithBudget(clip, parent, budget)
 		for _, child := range clip.children {
@@ -15973,11 +15972,8 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 		} else {
 			raw = "none"
 		}
-		if ref := svgNodeCSSURLReference(n, strings.TrimSpace(raw)); ref != "" {
-			// ClipPath child validity is evaluated when the resource is used.
-			// Invalid direct-use children make that clip resource unavailable;
-			// they must not abort parsing/preflight of the containing document.
-		}
+        // Referenced clipPath child validity is checked at render time so an
+        // invalid resource can be ignored without rejecting the document.
 		computed := styleForWithBudget(n, inherited, sharedBudget)
 		for _, child := range n.children {
 			if err := validateReferencedClipPathUses(child, computed); err != nil {
