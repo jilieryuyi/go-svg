@@ -4796,3 +4796,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The pre-update failure already reported blue RGB, consistent with marker-end being painted last; alpha 0x20 came from edge coverage.
 - Production renderer unchanged. Test update committed as `7833f195f52c595bd2d5035860dbafdac8f235b1`.
 - Local Go execution: 0%; runtime acceptance pending. CI ignored.
+
+
+## DEV-792 — Nested CSS media/layer recovery audit
+
+- The reported one-rule result predates the current media-body parser (`7d7f54c`, 2026-12-25 00:03:15 +08:00) and media-query-list correction (`ef10cd2`, 00:05:08 +08:00).
+- Current `collectCSSRules` source path skips nonmatching print media, recovers after malformed dotted layer blocks, then continues through the matching nested layer and following outer layer.
+- No production change made from stale evidence. Focused post-fix local execution is pending; no pass claimed. CI ignored.
