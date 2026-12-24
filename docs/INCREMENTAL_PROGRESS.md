@@ -9266,3 +9266,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Commits:** `e916a18e78c478ca562a168e4f98619d2a86e999`, `4c2b2ee3105527871f88ef830c6e80c4b336d327`, `cd83e7a88ac96e38e5c608f509289ebaabcddfe1`.
 - **Verification:** source-level review only; Go runtime tests remain pending. CI ignored; no PASS claim.
 - **Next:** run the focused Pattern depth group, then address any failure before widening the test scope.
+
+
+## DEV-887 — Audit cached Pattern subtree reference-depth boundary (2026-12-25)
+
+- **目标失败簇**：`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over`（沿用本轮连续开发中报告的定向失败）。
+- **当前源码核查**：`buildPatterns` 对缓存 Pattern 的依赖深度按 `当前依赖深度 + 当前 Pattern 引用边 + 被引用 Pattern 的后代深度摘要` 计算；`patternDependencyDepth` 在 Pattern 构建期间通过活动深度帧记录嵌套 `<use>` 与 Pattern 边。定义顺序变化由同一深度摘要处理。测试夹具已覆盖“inner 先缓存”与“outer 构建期间递归构建 inner”两种顺序，并覆盖 exact limit / one over。
+- **本轮结论**：静态路径未发现足以支持立即调整边界比较符的证据；贸然改动 `>=` / `>` 可能破坏已明确区分的 Pattern 帧与 `<use>` 帧边界。当前无法从仅有的测试名称判断失败究竟是 outer 被错误接受，还是独立 inner/leaf/sibling 被深度状态污染。
+- **下一步**：以最新 main 同步后单独运行 `go test -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -count=1 -v -timeout=60s .`，取得失败子断言和实际值；按实际失败分支追踪 `patternDependencyDepth`、`depthLimitedAt` 与活动深度帧。若确认是缓存深度摘要问题，在现有 `pattern.go` / `pattern_test.go` 内修复，不新增测试文件。
+- **验证状态**：本远程 GitHub 编辑环境不能执行 Go 测试；本条仅完成静态审查，不声称定向测试通过。CI 忽略。
+- **进度**：测试范围定位 100%；缓存深度计算静态审查 100%；失败断言确认 0%；生产修复 0%；运行验证 0%；DEV-887 整体 30%。
