@@ -1,3 +1,11 @@
+## SVG <use> and clipPath coordinate conformance (2026-12-24)
+
+- For `clipPathUnits="userSpaceOnUse"`, the clipPath coordinate frame on a `<use>` host now follows the host's supplemental x/y placement in addition to its transform property. This aligns the referenced instance with an equivalent explicitly translated group.
+- The `objectBoundingBox` clip branch remains based on the referenced instance geometry bounds and was not changed.
+- Production commit: bd5902b6a98ea9ba260669d9e5b60a08cb22b685.
+- XML parser attribute-map test now explicitly allows the expanded XML namespace name and canonical `xml:lang` alias while excluding namespace declaration attributes. Test commit: 87576de6e2dfabf6f7e6a3e4559f922a4dd66af8.
+- Conformance status: fix committed; targeted and full runtime verification pending. CI ignored.
+
 ## SVG image sampling — absolute coordinates for infinite edge probes (2026-12-24)
 
 - Rebased all four infinity edge-clamping test probes onto the source image's absolute coordinate space for bounds (5,7)-(7,9), preserving the intended top-left, top-right, bottom-left, and bottom-right clamping expectations.
