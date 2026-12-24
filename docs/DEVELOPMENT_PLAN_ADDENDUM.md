@@ -428,3 +428,13 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Open failures:** the two three-level use-chain raster equivalence tests still fail after DEV-742. Their percentage origin propagation needs a separate render-path trace; do not mark them fixed based on analytical-bounds changes.
 - **Validation:** Go tests not executed in the GitHub editing workflow. CI ignored.
 - **Status:** clip coordinate-space fix committed; three-level render-origin issue remains open.
+
+
+## DEV-744 — Diagnose non-zero-origin three-level use-chain raster mismatches (2026-12-24)
+
+- **Failure evidence:** `TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling` and `TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms` still report raster inequality after DEV-742. The current failure output does not identify whether the mismatch is confined to the nested viewport, the following sibling, or both.
+- **Change:** added a shared diagnostic helper in the existing `use_test.go` module group. On failure it reports mismatch count, bounding extent, first differing pixel and RGBA values, and image bounds. Both existing tests now use it; no new test file.
+- **Implementation commit:** `ee62be03771bb8a087700902dd6af39ef48d092e`.
+- **Next step:** use the first-pixel/extent report to isolate the responsible viewport transition before changing production coordinate logic. Avoid speculative origin changes.
+- **Validation:** Go tests not executed here. CI ignored.
+- **Status:** diagnostic instrumentation committed; underlying raster mismatch remains open.
