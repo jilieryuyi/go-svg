@@ -15133,8 +15133,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// starts a new context paint; when the property is absent, preserve
 			// the incoming context paint instead of replacing it with the
 			// ordinary inherited fill/stroke (often the initial black).
-			_, fillSpecified := resolveSVGPaintCascade(n, "fill", s, s.currentColor)
-			_, strokeSpecified := resolveSVGPaintCascade(n, "stroke", s, s.currentColor)
+			fillValue, fillSpecified := resolveSVGPaintCascade(n, "fill", s, s.currentColor)
+			strokeValue, strokeSpecified := resolveSVGPaintCascade(n, "stroke", s, s.currentColor)
 			if fillSpecified {
 				useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
 			}
@@ -15202,7 +15202,15 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			}
 			if fillSpecified {
-				if s.fillPaintContext {
+				if strings.EqualFold(strings.TrimSpace(fillValue), "context-fill") {
+					// context-fill on a nested <use> forwards the incoming
+					// context paint itself. Keep its original user-space frame;
+					// the referenced target's root transform belongs to the
+					// consuming geometry and must not rebase the paint server.
+					useContext.contextFillBounds = s.contextFillBounds
+					useContext.contextFillTransform = s.contextFillTransform
+					useContext.contextFillUserTransform = s.contextFillUserTransform
+				} else if s.fillPaintContext {
 					// A context paint keeps the coordinate system of the element
 					// that originally supplied it. A nested <use> transforms the
 					// consuming geometry, but must not re-anchor a userSpaceOnUse
@@ -15219,7 +15227,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				}
 			}
 			if strokeSpecified {
-				if s.strokePaintContext {
+				if strings.EqualFold(strings.TrimSpace(strokeValue), "context-stroke") {
+					// context-stroke forwards the incoming context frame rather
+					// than adopting the referenced target's root transform.
+					useContext.contextStrokeBounds = s.contextStrokeBounds
+					useContext.contextStrokeTransform = s.contextStrokeTransform
+					useContext.contextStrokeUserTransform = s.contextStrokeUserTransform
+				} else if s.strokePaintContext {
 					// Keep the source context-stroke coordinate frame stable across
 					// nested instances for the same reason as context-fill above.
 					useContext.contextStrokeBounds = s.strokePaintBounds
