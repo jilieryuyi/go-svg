@@ -8545,3 +8545,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 状态：测试修正及计划记录已提交；本地 Go 测试未执行，待验收；CI 忽略。
 - 进度：根因定位 100%；修正 100%；本地验证 0%。
 - 验收：`go test -run '^TestParseCSSPatternTransformAcceptsCaseInsensitiveFunctionsAndUnits$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-633：区分 feFunc 动画内容模型与不支持的动态子元素
+
+- **失败用例**：`TestParseComponentTransferStillRejectsUnsupportedDynamicChildren`。
+- **根因**：测试把 `animate` 放在 `feFuncR` 内并期待拒绝，但 Filter Effects 的 transfer-function 内容模型允许 `animate` / `set`；静态渲染器将其作为惰性描述节点，不执行动画。真正不属于该内容模型的 `animateMotion` 才应拒绝。
+- **修正**：仅将测试夹具的子元素改为 `animateMotion`，并明确错误信息指向超出 `feFunc*` 内容模型的动画元素。生产解析逻辑保持不变；不改变静态渲染对合法 `animate` / `set` 的惰性处理。
+- **测试组织**：继续复用 `filter_test.go`，不新增测试文件。
+- **状态**：测试夹具修正已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
+- **进度**：内容模型核对 100%；根因定位 100%；测试修正 100%；本地验证 0%。
+- **验收**：`go test -run '^(TestParseComponentTransferStillRejectsUnsupportedDynamicChildren|TestSVGFilterStructuredAnimationChildrenRemainInert|TestSVGFilterStructuredChildrenRejectUnsupportedAnimationElements|TestSVGFilterStructuredParentsRejectDirectAnimationChildren)$' -count=1 -timeout=60s -v .`。
