@@ -28524,3 +28524,9 @@
 - **下一步**：优先在嵌套 use 的 context paint 传递处实现有边界的坐标推进，并在现有 `use_test.go` 增加/扩展 context-fill 与 context-stroke 的继承对照；随后分别隔离 Filter、Mask、ClipPath，定位 Symbol viewport 效果差异。执行三个目标用例及 use/pattern/viewport/effects 模块回归后再标记完成。
 - **状态**：进行中（Pattern/context-fill 根因线索定位 80%；生产修正 0%；本地验证 0%）。
 - **验收命令**：`go test -run '^(TestNestedUseContextFillPatternComposesPatternAndUseTransforms|TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects|TestNonCommutingAffineUseMatchesDirectNestedSVGEffects)$' -count=1 -timeout=60s -v .`。
+
+- **本轮新增失败输入**：`TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport`、`TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`、`TestNestedUseContextFillPatternComposesPatternAndUseTransforms`。三个用例共同覆盖嵌套 use 的 x/y、symbol viewport 尺寸、transform 顺序与 context Pattern 坐标推进。
+- **生产代码修正（待定向验证）**：`engine.go` 的 `renderNodeContent` 保存进入当前节点前的 CTM；use 实例矩阵改为 `parent CTM × use x/y placement × use transform`，避免先应用 use transform 再旋转/缩放 x/y 偏移。Pattern 独立的 `paintUserTransform` 也按 placement 后接 use transform 推进，保持 Pattern tile 用户坐标与实例几何的变换顺序一致。
+- **验证状态**：GitHub 远端文件接口不提供 Go 执行环境；本次修改尚未运行定向测试，不能认定三个失败已修复。尤其 percentage-sized symbol viewport 用例仍需单独确认其 viewport 尺寸与 clip 范围。
+- **下一步**：先执行三个用例及既有 use placement / nested symbol / context Pattern 回归；若 percentage 用例仍失败，继续追查嵌套 use 的 containing viewport 继承和 symbol width/height 的 used-value 解析，不扩大改动范围。
+- **状态更新**：变换顺序生产修正已提交（待验证）；Pattern paint CTM 顺序已同步修正（待验证）；percentage viewport 根因未确认；本地验证 0%。
