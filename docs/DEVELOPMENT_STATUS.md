@@ -11,10 +11,10 @@ Last updated: 2026-12-25
 - Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
 
 ## Latest repository baseline
-- Latest observed main HEAD before this status refresh: `e2581e0c2db59c90d52de151f2ec010ae59202e2` (plan documentation; progress documentation: `521ee53b4a9d5774c03d0e6fd4a6c80ada6fc719`; production fix: `db9a754222d9be5283c9ee1bce86500d19f349a5`).
-- Latest implementation increment: DEV-785 — closed-subpath marker-start seam orientation.
-- Source change: closed-subpath marker-start now uses the existing join/bisector orientation calculation; open-subpath marker-start remains endpoint-tangent based.
-- Regression: reuses `TestClosedContinuationMarkerStartMatchesExplicitOrientation` in `marker_test.go`; no new test file.
+- Latest observed main HEAD before this status refresh: `c377215a78283b51675539d5f5ad864cd4b6acd5` (plan documentation; progress documentation: `97bfc282becb926b02d121ab68f716891e83c1b9`; production fixes: DEV-786 `83bd4601a958add9c6abd88c2dcc28b4c4731940`, DEV-785 `db9a754222d9be5283c9ee1bce86500d19f349a5`).
+- Latest implementation increment: DEV-786 — consistent orientation across consecutive leading zero-length vertices on a closed seam.
+- Source change: detect the initial same-coordinate run on a closed subpath and route every vertex in that run through seam join calculation; endpoint-only tangent behavior is retained away from the seam.
+- Regression: reuses `TestClosedPathMarkerOrientationAcrossConsecutiveLeadingZeroLengthSegments` in `marker_test.go`; no new test file.
 - Local Go execution: 0%; source change and documentation committed, but no runtime PASS claim. Independent-renderer comparison not performed. CI ignored.
 
 ## Plan progress
