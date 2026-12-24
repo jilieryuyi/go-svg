@@ -1,3 +1,11 @@
+## DEV-730 follow-up — Confirm negative-origin sampling against synchronized main (2026-12-24)
+
+- User's repeated seed output retains the old local-coordinate failure signature. In particular, for Bounds.Min=(-13,-12), the observed first sample matches clamping the incorrectly supplied absolute (0,0) coordinate to the final source pixel after subtracting Bounds.Min. The current main source already passes (-13,-12) for that pixel.
+- Added deterministic TestBilinearImageColorUsesNegativeBoundsOrigin to image_element_test.go and expanded FuzzBilinearImageColorNonZeroBounds failure diagnostics to show both local and absolute coordinates.
+- Commit: c53d7afda663c9da417aec16b4753748cfc7c861.
+- Verification: source audit only; no local Go execution available in this workflow. Do not mark the reported 1683 failures fixed until the user reruns against the synchronized main HEAD.
+- Required next action: fetch/pull main, confirm image_element_test.go contains TestBilinearImageColorUsesNegativeBoundsOrigin and the fuzz call passes originX+x/originY+y, then run the focused fuzz target. If the synchronized source still fails, inspect exact absolute coordinates and production call stack before changing sampler semantics. CI ignored.
+
 ## DEV-730 — Bilinear image sampling fuzz coordinate contract (2026-12-24)
 
 - The reported FuzzBilinearImageColorNonZeroBounds seeds generated images whose bounds had negative or non-zero origins, but passed zero-based local offsets to a sampler whose documented and tested contract is absolute source-image coordinates.
