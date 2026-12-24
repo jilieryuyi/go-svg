@@ -1,3 +1,12 @@
+## DEV-773 — `<use>` ClipPath host viewport restoration (2026-12-24)
+
+- **状态**：代码已提交，定向测试待验证。
+- Before painting the host ClipPath, restore the viewport dimensions and origin captured before rendering the clipped target layer. The ClipPath's user-space geometry and transform context remain anchored to the `<use>` host even when its referenced SVG traverses a separate `viewBox`/`slice` viewport.
+- Preserve DEV-772: do not apply the `<use>` x/y translation a second time to the host ClipPath.
+- **提交**：`2eb1a5b6`、`2ec2c90f`；进度文档：`a9bd64ee`、`2a2bd498`、`63e5260d`。
+- **验证**：Go 测试尚未运行，不标记通过；CI 忽略。
+- **下一步**：执行 `go test -run '^TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip$' -count=1 -timeout=60s -v .`，再回归普通 slice、hidden overflow 及 transformed-ancestor ClipPath 用例。
+
 ## DEV-772 — `<use>` ClipPath coordinate frame (2026-12-24)
 
 - **状态**：代码修正已提交，定向测试待验证。
