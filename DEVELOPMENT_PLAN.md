@@ -3027,3 +3027,13 @@
 - 提交：`abfd0f4674490d57b54e6a84d579041876f5f549`（`marker.go`，main）。
 - 状态：实现已提交；当前环境未执行 Go 测试，尚不能宣称通过。需要重点验证合成 viewport 的 CSS 继承、refX/refY、viewBox 映射以及宿主效果分支；CI 忽略。
 - 验收：`go test -run '^(TestMarkerOverflowControlsViewportClipping|TestMarkerOverflowClippingPrecedesMarkerOpacity|TestMarkerOverflowCascadeLayers|TestMarkerOverflowCascadeLayerAcrossStyleElements|TestMarkerOutOfRangeReferenceCoordinatePixelProbes)$' -count=1 -timeout=60s -v .`。
+
+### 2026-12-24：DEV-595 — Marker overflow 无效声明在 cascade 前过滤
+
+- 失败用例：`TestMarkerOverflowInvalidValues` 中无效 presentation attribute、SVG 不支持的 `overflow:clip`、无效 stylesheet/高 specificity/later stylesheet 声明等场景错误地丢失 viewport 外像素。
+- 根因：Marker 专用 overflow cascade 虽已复用通用候选项排序器，但候选项在排序前没有统一按 SVG Marker overflow 值集合校验。无效的高优先级/后声明仍可能赢得 cascade，随后合成 viewport 将其当成裁剪值处理。
+- 修复：对 `cssCascadeCandidates(marker, "overflow")` 返回的 author 候选项先执行 `validMarkerOverflowValue` 过滤，再参与 layer/specificity/inline 比较；presentation attribute 继续按 presentation-hint 优先级处理，无效值回退到 `auto`。`clip` 不属于本实现采用的 SVG Marker overflow 值集合。
+- 测试组织：复用 `marker_test.go` 既有 `TestMarkerOverflowInvalidValues`，不新增测试文件。
+- 提交：`a1a6899cfd195c19e23283cef0f9f6d3535f14e7`（`marker.go`，main）。
+- 状态：候选过滤已提交；当前环境未执行 Go 测试，尚不能宣称通过。若 presentation attribute 场景仍失败，需继续检查合成 viewport 的 computed overflow 读取路径；CI 忽略。
+- 验收：`go test -run '^(TestMarkerOverflowInvalidValues|TestMarkerOverflowCascadeLayers|TestMarkerOverflowCascadeLayerAcrossStyleElements|TestMarkerOverflowRevertLayer|TestMarkerOverflowControlsViewportClipping|TestMarkerOverflowClippingPrecedesMarkerOpacity)$' -count=1 -timeout=60s -v .`。
