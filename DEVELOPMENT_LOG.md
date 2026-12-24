@@ -240,3 +240,8 @@ DEV-857 follow-up: corrected the reference polyline's local tolerance to 0.01/1.
 
  
 DEV-857 final correction: applied the 0.01/1.5 reference tolerance specifically to TestRoundedRectNestedViewportInheritedMathDashArrayPathLength and restored the unrelated TestRoundedRectPathLengthDashOffsetRendering fixture to its original 0.01 tolerance. Commit 33c7e95acbf0efcc4fec9233fe3fb72179c71f7c. No production code changed.
+
+ 
+## 2026-12-25 — DEV-858 transformed pathLength dash oracle
+
+Investigated transformed rounded-rectangle dash raster mismatches. The renderer flattens local geometry at device tolerance divided by the composed transform's maximum singular scale; the test oracle had used a fixed 0.01 local tolerance. This diverged under non-uniform scale, rotation and shear, and non-scaling-stroke then measured the transformed version of the wrong polyline. Updated the test to derive maximum singular scale from each transform's basis, generate reference points at 0.01/maxScale, and derive local and host lengths from those same points. The explicit oracle retains pathLength with the mode-specific measured length and a correspondingly scaled dash, preserving a nontrivial calibration comparison while matching tessellation. Commit 531722dc084d50a4a0e3828aa4c9dea6fdf5ae58. No local Go tests run; no PASS claimed. CI ignored.
