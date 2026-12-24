@@ -13,6 +13,26 @@
 - 状态：夹具修正已提交；待本地定向验证。
 - 原夹具 intrinsic width=200，min-width:50% 对应下限 150；min-width 不会将 200 缩小至 150。改为 intrinsic width=100，验证扩张至 150，并保留 max-height:25% -> 30。
 
+## DEV-848 — Do not reintroduce invalid negative root presentation dimensions
+
+- 状态：生产代码修复已提交；待本地定向验证。
+- 失败用例：`TestRenderNegativeRootDimensionIsIgnored`。
+- 根因：根尺寸级联值为负数时，代码原本回退到 XML presentation attribute；当负数本身就是该属性时，回退重新引入同一个无效负数，导致根视口不绘制。
+- 修复：负数 CSS 尺寸仍回退到有效的 presentation attribute；若 XML presentation attribute 本身也是负数，则按 `auto` 处理，不再回传负数。
+- 测试组织：复用 `svg2image_test.go` 既有负尺寸测试，不新增文件。
+- 提交：`ee83d7194f185f0acd274569215190c07a8ef766`。
+- 本地验证：待执行；GitHub 文件接口不运行 Go 测试。
+
+## DEV-849 — Correct cubic Bézier analytic path-length fixture
+
+- 状态：测试期望修正已提交；待本地定向验证。
+- 失败用例：`TestSVGPathLengthCurveAndArcMeasurementTolerance/cubic_arch`。
+- 根因：测试给定曲线 `M0 0 C0 100 100 100 100 0` 的解析长度期望 167.912345452，与曲线本身不符。其参数速度为 (300(1-2t+2t^2))，在 [0,1] 上积分恰为 200；细分测量结果 199.999700394 已接近正确解析值。
+- 修复：将测试解析长度期望更正为 200，并在测试旁记录解析推导；不修改曲线细分实现。
+- 测试组织：复用 `stroke_test.go` 现有测量容差测试，不新增文件。
+- 提交：`ad1e6f79bf33b0f4e9f0d5389123ec0da384087c`。
+- 本地验证：待执行；GitHub 文件接口不运行 Go 测试。
+
 ## DEV-847 — Lock min-width lower-bound semantics
 
 - 状态：回归用例已提交；待本地定向验证。
