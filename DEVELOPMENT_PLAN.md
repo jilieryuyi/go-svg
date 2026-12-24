@@ -2846,3 +2846,14 @@
 - 提交：`aaa7e5bb18af7d7a8e769969534a90ad91f3f34f`（main）。
 - 状态：代码已提交；当前环境未执行 Go 测试，组合用例及 namespace 拒绝路径待验收。
 - 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsComposesMaskAndClipPath|TestMarkerContentGeometryBoundsRejectsFilterCombinedWithMask)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：Marker 内容几何边界与视口溢出裁剪分层
+
+- 失败用例：`TestMarkerContentGeometryBoundsIncludesNestedUseInstance`。嵌套 `<use>` 实例几何应延伸至 y=22，实际在 y=20 被截断。
+- 根因：`markerContentGeometryBounds` 在计算内容几何后，额外按 Marker 自身 viewport 默认 overflow 规则裁剪。该函数的职责是提供 Marker 内容坐标系中的几何/绘制效果边界；视口裁剪需要在宿主空间应用 Marker view transform 和 viewport transform 时处理。
+- 修改：移除 `markerContentGeometryBounds` 末尾对 Marker viewport 的裁剪，保留原始内容边界；继续由 `markerResourcePaintBoundsInHostSpace` 根据调用方的裁剪策略实施宿主空间视口裁剪。删除不再使用的临时 viewportClip 变量。
+- 测试组织：复用既有 `marker_test.go`，未新增测试文件。
+- 提交：`a81255a4`（移除错误裁剪）、`d9a9b7aa`（清理未使用变量），均在 main。
+- 状态：代码已提交；当前环境未执行 Go 测试，嵌套 use 与 Marker 溢出可见/裁剪边界待验收。
+- 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsIncludesNestedUseInstance|TestMarkerResourcePaintBoundsValidateViewportEvenForVisibleOverflow)$' -count=1 -timeout=60s -v .`。
