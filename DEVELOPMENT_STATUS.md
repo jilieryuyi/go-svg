@@ -104,7 +104,8 @@ go test -count=1 -run '^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|Te
 
 ## 下一迭代优先级
 
-1. 复核 DEV-899 的跨引用类型深度预算：use、Pattern、Filter/feImage 等路径必须共享同一边界语义，并检查循环、未解析引用、display:none 和缓存命中。
+1. 完成 DEV-906：先区分 nested viewBox 百分比 Pattern 的 tile 栅格化与采样坐标映射，再检查 BackgroundCapture/BackgroundImage 发布链。
+2. 复核 DEV-899 的跨引用类型深度预算：use、Pattern、Filter/feImage 等路径必须共享同一边界语义，并检查循环、未解析引用、display:none 和缓存命中。
 2. 继续 Pattern 依赖图的缓存/构建顺序一致性、继承 paint 与 CSS var() 解析覆盖。
 3. 继续 Filter Effects 输入图、背景快照、资源预算与引用深度交叉场景。
 4. 按模块整理规范条款—实现入口—测试用例映射，逐步建立真实覆盖率统计。
@@ -253,3 +254,17 @@ go test -count=1 -run '^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|Te
 - **定向验证完成**：指定 Go 测试在目标提交上实际运行通过。
 - **模块完成**：规范范围、边界条件、错误行为和回归矩阵均已覆盖；不能仅凭单次测试通过认定。
 - **全协议完成**：所有纳入范围的规范条款均有实现或明确记录的非适用理由，并有可重复的验证证据。
+
+
+### DEV-906 — 嵌套 viewBox 中百分比 userSpaceOnUse Pattern 的采样链审查（进行中）
+
+- **失败证据**：用户最近报告 `TestBackgroundCapturePublishesShearedPatternInNestedViewBox` 在 `(1,0)`、`(2,3)`、`(6,3)` 得到全透明，期望 `RGBA(128,0,64,192)`；旋转变换对应场景此前也出现同类透明采样。
+- **当前代码审查**：确认该 Pattern 因百分比宽高走 `dynamicViewportCoordinates` 与 `contextualTile` 路径；`renderNodeContent` 在嵌套 SVG 子节点绘制前推入 viewBox 的 viewport 宽高与非零原点；`sampleWithContext` 从活动 viewport 解析百分比长度，并通过目标 CTM 逆变换采样；`contextualTile` 再构建上下文 tile 并渲染 Pattern 子树。
+- **尚未确认**：目前静态链路尚不能将全透明结果唯一归因于 tile 子树栅格化、设备坐标到 Pattern 坐标的采样映射或背景快照发布。不能把问题误判为 BackgroundAlpha 单独故障，也不做未经验证的矩阵改动。
+- **本轮变更**：仅补充开发状态与排查顺序；未修改生产代码、未新增测试文件、未降低像素断言。
+- **验证状态**：GitHub 远程源码环境不能执行 Go 测试；定向运行待本地完成，未标记 PASS。CI 忽略。
+- **下一步**：在现有 `background_test.go` / `pattern_test.go` 集中增加或完善可观测性，区分 contextual tile 实际像素与最终采样索引；同时对照 shear/rotation 的 BackgroundCapture 与 BackgroundImage 四组用例，再按证据修复。
+
+```sh
+go test -count=1 -run '^(TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
+```
