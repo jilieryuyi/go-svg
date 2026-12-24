@@ -1,3 +1,11 @@
+## L2574 — Curve-family coverage for implicit subpath budget (2026-12-24)
+
+- Expanded the existing implicit-start budget regression to cover C, S, and Q curve families after closepath.
+- Kept all tests in `path_parser_test.go`; no new test file.
+- Commit: `3cc20a28a89f85ebb10ebd85e75a050a6681c0ec`.
+- **Status:** committed; local test execution pending. T's first post-close segment is straight by SVG smooth-quadratic rules when there is no active preceding Q/T segment; its continuation behavior remains covered separately. CI ignored.
+- **Next command:** `go test -run '^TestParsePathImplicitCurveStartCountsTowardPointBudget$' -count=1 -timeout=60s -v .`.
+
 ## L2573 — Implicit curve start budget accounting (2026-12-24)
 
 - Updated `path.go` so post-close C/S/Q/T implicit subpath starts are reserved against `maxSVGPathPoints` before curve flattening.
