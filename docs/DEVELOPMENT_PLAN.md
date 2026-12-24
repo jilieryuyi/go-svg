@@ -5641,3 +5641,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run focused Go regression locally.
 - **Commit:** 57d378c, directly on main.
 - **Status:** committed; local verification pending; CI ignored.
+
+
+## DEV-658 — Correct implicit-curve point-budget regression input
+
+- [x] Make the test begin with a valid SVG moveto command.
+- [x] Close the initial subpath before the repeated cubic commands so the first cubic creates an implicit subpath start.
+- [x] Keep the regression in path_parser_test.go; no production code change required.
+- [ ] Run focused Go regression locally.
+- **Commit:** 1c92a03, directly on main.
+- **Status:** test corrected; local verification pending; CI ignored.
