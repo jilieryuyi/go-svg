@@ -7777,7 +7777,9 @@ case "path-length":
    sheetCandidate, hasSheetCandidate = candidate, true
   }
  }
- inlineCandidate := cssCascadeCandidate{value:inlineValue, important:inlineImportant, layer:"", inline:true}
+ inlineLayerRank := 1 << 30
+ if inlineImportant { inlineLayerRank = -1 }
+ inlineCandidate := cssCascadeCandidate{value:inlineValue, important:inlineImportant, layerRank:inlineLayerRank, layer:"", inline:true}
  inlineWins := inlineOK && (!sheetOK ||
   !hasSheetCandidate ||
   // Geometry declarations use the element-attached style step ahead of
@@ -14471,7 +14473,11 @@ func nestedSVGOverflowDeclarationIsInherit(n *svgNode) bool {
 			sheetCandidate, hasSheetCandidate = candidate, true
 		}
 	}
-	inlineCandidate := cssCascadeCandidate{value: inline, important: inlineImportant, inline: true}
+	inlineLayerRank := 1 << 30
+	if inlineImportant {
+		inlineLayerRank = -1
+	}
+	inlineCandidate := cssCascadeCandidate{value: inline, important: inlineImportant, layerRank: inlineLayerRank, inline: true}
 	if inlineOK && (!hasSheetCandidate || cssCascadeCandidateWins(inlineCandidate, sheetCandidate)) {
 		return strings.EqualFold(strings.TrimSpace(inline), "inherit")
 	}
