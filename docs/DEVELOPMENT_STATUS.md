@@ -4240,3 +4240,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Replaced the synthetic map lookup with a scan of actual entries matching ancestor Background identity/generation/scope and the ancestor Pattern definition prefix. Assert exactly one total entry, exactly one matching ancestor entry, and the original tile pointer. Production code unchanged; no new test file.
 - Progress: cache-key diagnosis 100%; assertion correction 100%; local Go execution 0%; test acceptance pending. No pass claim; CI ignored.
 - Validation commands are recorded in `DEVELOPMENT_PLAN.md`.
+
+
+## DEV-637 — Preserve negative SVG geometry dimensions through CSS min/max sizing
+
+- The nested Pattern Filter source-error test's intentionally invalid `rect width="-1"` was silently converted to zero before the rectangle renderer's negative-dimension rejection, so the transactional error/rollback path was never exercised.
+- `svgConstrainGeometrySize` applied the default minimum size (zero) unconditionally. It now returns negative used geometry values unchanged; valid nonnegative dimensions still receive CSS min/max constraints, and non-finite handling is unchanged.
+- This restores the intended invalid-geometry error and lets nested Background capture roll back child Pattern/Filter resources. No new test file.
+- Progress: root cause 100%; implementation 100%; local Go execution 0%; focused and adjacent tests pending. No pass claim; CI ignored.
+- Validation commands are recorded in `DEVELOPMENT_PLAN.md`.

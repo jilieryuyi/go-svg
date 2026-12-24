@@ -3267,3 +3267,12 @@
 - 修改：改为遍历实际缓存条目，按祖先 Background 指针、generation、scope 和祖先 Pattern definition 前缀定位条目；同时断言缓存总条目数为 1、祖先匹配数为 1、tile 指针仍为原 tile。保留后续资源预算、像素不变、Filter/Pattern 作用域清理及修复后重试断言。不改生产代码、不新增测试文件。
 - 状态：缓存键构造问题定位 100%；测试断言修正 100%；本地 Go 执行 0%；测试验收待验证。未声称测试通过；CI 忽略。
 - 验收：`go test -run '^TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries$' -count=1 -timeout=60s -v .`；并回归 `go test -run '^(TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries|TestNestedBackgroundGenerationRefreshReleasesChildPatternTilesAndRestoresParentCache|TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-637 — 不允许 CSS 最小尺寸约束吞掉负 SVG 几何尺寸（2026-12-24）
+
+- 失败用例：`TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreservesAncestor`。嵌套 source 中故意设置的 `rect width="-1"` 未产生预期错误，导致 Background/Pattern 失败回滚路径没有被触发。
+- 根因：`svgConstrainGeometrySize` 在解析矩形尺寸后无条件应用默认 min-width/min-height（0），把负值夹成 0；后续矩形渲染器的负尺寸错误检查因此永远看不到原始非法尺寸。
+- 修改：对非有限值仍保持原有处理；对负 used 几何尺寸直接返回，不应用 min/max 约束。合法非负尺寸继续执行 CSS min/max 约束。这样非法 SVG 尺寸保留给几何渲染器拒绝，嵌套 Background 捕获才能正确回滚。未新增测试文件。
+- 状态：根因定位 100%；生产修正 100%；本地 Go 执行 0%；目标测试和回归待验证。未声称测试通过；CI 忽略。
+- 验收：`go test -run '^TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreservesAncestor$' -count=1 -timeout=60s -v .`；并回归 `go test -run '^(TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreservesAncestor|TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries|TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions)$' -count=1 -timeout=60s -v .`。

@@ -13666,6 +13666,10 @@ func svgGeometrySizeConstraintValues(n *svgNode, axis string, viewportSize, font
 
 func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontSize, rootFontSize float64, xHeight ...float64) float64 {
 	if n == nil || !finiteMatrixValue(used) { return used }
+	// CSS min-width/min-height constraints must not turn an invalid negative
+	// SVG geometry dimension into a valid zero-sized shape. Preserve the
+	// negative used value so the geometry renderer can reject it.
+	if used < 0 { return used }
 	minimum, maximum, _, _ := svgGeometrySizeConstraintValues(n, axis, viewportSize, fontSize, rootFontSize,xHeight...)
 	if used > maximum { used = maximum }
 	if used < minimum { used = minimum }
