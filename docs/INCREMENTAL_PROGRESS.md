@@ -9263,6 +9263,6 @@ The compiler continued to report a missing comma at the closing line of the `var
 - The href-chain depth is included in `patternDependencyDepth`, so later cached callers see the same transitive depth regardless of definition build order.
 - Optional href failure remains non-fatal to the current Pattern's own attributes/content; cycle edges are not counted repeatedly.
 - Added `TestPatternHrefDepthCombinesWithInheritedUseSubtree` for exact-boundary acceptance and one-over rejection.
-- **Commits:** `db176ed84bec767a3d4e300d52cd3b96ee6a6630`, `4c2b2ee3105527871f88ef830c6e80c4b336d327`, `cd83e7a88ac96e38e5c608f509289ebaabcddfe1`.
+- **Commits:** `e916a18e78c478ca562a168e4f98619d2a86e999`, `4c2b2ee3105527871f88ef830c6e80c4b336d327`, `cd83e7a88ac96e38e5c608f509289ebaabcddfe1`.
 - **Verification:** source-level review only; Go runtime tests remain pending. CI ignored; no PASS claim.
 - **Next:** run the focused Pattern depth group, then address any failure before widening the test scope.
