@@ -1575,7 +1575,7 @@ func TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry(t *testing.
 		if node == nil {
 			return nil
 		}
-		if node.attrs["id"] == "mixed-use-125" {
+		if node.attrs["id"] == "mixed-use-124" {
 			return node
 		}
 		for _, child := range node.children {
