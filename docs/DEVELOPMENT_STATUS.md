@@ -4752,3 +4752,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Fixture semantics**: the test compares repeated direct BackgroundAlpha lookups with an explicitly named feOffset snapshot, then chains multiple feBlend modes. It checks stable invocation snapshot behavior, temporary-pixel budget restoration, and filter recursion-stack cleanup. The transparent-backdrop branch expects SourceGraphic to remain visible when blended with transparent BackgroundAlpha; both lookup forms yielded identical but fully transparent output in the pre-fix run.
 - **Production changes**: none based on pre-fix evidence. Do not collapse this into the spatial region/Mask tests; the transparent-backdrop feBlend chain remains a distinct post-fix verification case.
 - **Validation**: pending local execution on a revision containing fc5ac9280ba454e94b70d14864546174680d42d6. Record git rev-parse HEAD. No pass claimed; CI ignored.
+
+### DEV-803 — triage BackgroundAlpha sibling snapshot advancement failure report (2026-12-24)
+
+- **User-reported run**: TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter started at 2026-12-24 22:32:39 +08:00 (14:32:39Z). Stage 0 passed; stages 1, 2, and 3 remained alpha 128 instead of approximately 192, 240, and 255.
+- **Relevant production fixes**: BackgroundAlpha-only publication fix dae533c77afd72fad00b8b5d0b4cb841adb9d460 committed at 14:58:43Z; combined BackgroundImage + BackgroundAlpha publication fix fc5ac9280ba454e94b70d14864546174680d42d6 committed at 15:03:06Z.
+- **Conclusion**: the supplied run predates both fixes and does not establish current-main behavior.
+- **Fixture semantics**: each completed filtered sibling should source-over publish its contribution before the next sibling captures BackgroundAlpha. Starting from alpha 128, expected successive backdrop alpha is approximately 192, 240, then 255. The observed constant 128 is consistent with the old backdrop-replacement publication path.
+- **Production changes**: none based on this pre-fix report. The current source-over classification is intended to let the next sibling observe the updated destination; this must be confirmed by post-fix local execution.
+- **Validation**: pending focused run on a checkout containing fc5ac9280ba454e94b70d14864546174680d42d6. Record git rev-parse HEAD. No pass claimed; CI ignored.
