@@ -5486,3 +5486,12 @@ CI is fully ignored and is not a validation gate.
 - Change: for Markers whose computed overflow is visible/auto/initial/unset, render the content/effect group directly with the already-computed `viewWorld` matrix (which includes viewBox/preserveAspectRatio and refX/refY), while explicitly preserving the Marker viewport in the render budget for percentage lengths and paint servers. Hidden/scroll continues through the synthetic SVG viewport and its clipping compositor.
 - [ ] Verify visible overflow, default hidden clipping, slice clipping, viewBox alignment, percentage paint/geometry, and marker effects.
 - Commit: `d207a8a79011a34e4c78b1b5ab9a969b5adcb6f0`. Go tests not run here; CI ignored.
+
+
+## DEV-610 — Hidden Marker overflow clips the intermediate surface (2026-12-24)
+
+- Failure: `TestMarkerOverflowVisibleVersusHidden` found that `overflow=hidden` painted outside the Marker viewport.
+- Root cause: after splitting visible and hidden rendering paths, the hidden path still set `deferNestedSVGViewportClip=true`. That suppressed the generic nested-SVG viewport clip on the intermediate Marker surface, leaving only the final composite clip; this allowed the observed outside pixels through the current intermediate path.
+- Change: hidden/scroll synthetic Marker SVG now keeps `deferNestedSVGViewportClip=false`, restoring viewport clipping during intermediate rendering. The final viewport intersection remains as a second safety boundary. Visible/auto continue to bypass the nested viewport compositor.
+- [ ] Verify `TestMarkerOverflowVisibleVersusHidden`, `TestMarkerOverflowVisibleBypassesViewportClipping`, `TestMarkerSlicePreservesViewportClipping`, and CSS cascade/revert-layer regressions.
+- Commit: `26d90998471400ec5bcc286b36119d992f2b9f76`. Go tests not run here; CI ignored.
