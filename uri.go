@@ -269,7 +269,15 @@ func classifyURIReference(raw, effectiveBase, documentBase string) resolvedURIRe
 	// into an external one.
 	if ref.Scheme == "" && ref.Host == "" && ref.Path == "" &&
 		ref.RawQuery == "" && !ref.ForceQuery && strings.HasPrefix(raw, "#") {
-		if base != nil && uriDocumentIdentityKey(base) == uriDocumentIdentityKey(doc) {
+		// With no explicit effective base, a fragment-only reference is
+		// relative to the containing document itself. The document identity
+		// supplies that base; treating nil as an external resource incorrectly
+		// rejects ordinary local fragment references from standalone callers.
+		effectiveResource := base
+		if effectiveResource == nil {
+			effectiveResource = doc
+		}
+		if uriDocumentIdentityKey(effectiveResource) == uriDocumentIdentityKey(doc) {
 			result.kind = uriReferenceLocalFragment
 		} else {
 			result.kind = uriReferenceExternal
