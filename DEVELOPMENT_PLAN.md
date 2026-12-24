@@ -28229,3 +28229,12 @@
 - **修改文件**：`pattern.go`。
 - **提交**：`7bc1dbbc4f68ac5964c53dfdc7c06f6e706c674e`。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxPatternIsContextualForDifferentTargets$' -count=1 -timeout=60s -v .`；并回归 `go test -run 'Test(ObjectBoundingBox.*Pattern|Pattern.*ObjectBoundingBox|Pattern.*Context)' -count=1 -timeout=60s -v .`。本轮未在远端编辑环境执行 Go 测试；CI 结果按项目约定忽略。
+### DEV-704 — 统一 objectBoundingBox Pattern 内容坐标视口（2026-12-24）
+
+- **状态**：修正已提交；待本地 Go 测试确认。
+- **失败用例**：`TestObjectBoundingBoxPatternMapsNonSquareTargetOnBothAxes`，非正方形目标的内容样本 `(2,1)` 未绘制。
+- **根因**：DEV-703 将两种坐标单位均为 `objectBoundingBox` 时的内容百分比视口改成了 tile 的 `p.width × p.height`。这混淆了 Pattern tile 的重复周期与 `patternContentUnits` 的内容坐标系。`objectBoundingBox` 内容始终相对于完整目标框归一化为 `1×1`；tile 宽高只决定重复周期。对本用例，目标框为 `8×4`，内容 `0.25×0.25` 应映射为 `2×1` 像素，而不是按半 tile 视口缩放。
+- **修复**：撤销 DEV-703 对两条路径的 tile 尺寸视口改动，恢复 shared/contextual tile 都使用 `1×1` 归一化目标框；保留 DEV-700 对 shared tile 正确建立内容视口的修复。没有改动 Pattern 的 tile 重复或采样比例逻辑。
+- **修改文件**：`pattern.go`。
+- **提交**：`ef68fb543981f0267fcf56e0dd21adcd5d1abea6`。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxPatternMapsNonSquareTargetOnBothAxes$' -count=1 -timeout=60s -v .`；并回归 `go test -run 'Test(ObjectBoundingBox.*Pattern|Pattern.*ObjectBoundingBox|Pattern.*Context)' -count=1 -timeout=60s -v .`。本轮未在远端编辑环境执行 Go 测试；CI 结果按项目约定忽略。
