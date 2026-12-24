@@ -376,7 +376,7 @@ func TestAppendMovePathEnforcesAggregatePointBudget(t *testing.T) {
 
 // --- Consolidated from path_numeric_safety_test.go ---
 func TestParsePathImplicitCurveStartCountsTowardPointBudget(t *testing.T) {
- input := strings.Repeat("C0 100 100 -100 100 0 ",256)
+ input := "M0 0 Z " + strings.Repeat("C0 100 100 -100 100 0 ",256)
  _,err:=parsePathWithTolerance(input,0.000001)
  if !errors.Is(err,ErrDocumentTooComplex) { t.Fatalf("parsePathWithTolerance error = %v, want ErrDocumentTooComplex",err) }
 }
