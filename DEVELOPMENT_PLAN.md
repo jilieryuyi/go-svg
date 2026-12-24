@@ -29422,3 +29422,16 @@
 - **验证说明**：当前无法从 GitHub 远程编辑接口执行 Go 测试，测试结果待本地回传；按项目约定不以 CI 结果作为验收依据。
 - **进度**：根因分析 100%；代码修正 100%；定向及关联回归待执行；本项整体 80%。
 
+## DEV-PATTERN-20261225-D — Nested cycle recovery test paint defaults
+
+- **状态**：测试夹具修正已提交；定向验收待执行。
+- **失败用例**：`TestContextualPatternParentDoesNotPublishAfterNestedCycleFailure`。修复子 Pattern 后，父 Pattern 重试得到的像素仍透明。
+- **根因**：测试直接构造 parent/child 两个 `svgPattern`，但都遗漏了真实解析流程会生成的 `contentStyle`。零值 `fillOpacity=0` 使修复后的蓝色子内容以及父 Pattern 的最终内容仍然透明；这与缓存发布/失败代次传播是不同的问题。
+- **修正**：为 parent 和 child 两个手工夹具均设置 `contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1}`。保留原有循环失败、无部分缓存发布、同 render cache 修复后重试和缓存记账断言；未改生产缓存代码。
+- **测试组织**：只修改既有 `pattern_test.go`，未新增测试文件。
+- **提交**：`d6cdd42a4a6953ed5209e32ac0a20afdce31d133`。
+- **定向验收**：`go test -count=1 -run '^TestContextualPatternParentDoesNotPublishAfterNestedCycleFailure$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'ContextualPattern.*(Nested|Cycle|Recover|Failure)' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：当前远程 GitHub 编辑接口不能执行 Go 测试，测试待本地执行；按项目约定忽略 CI。
+- **进度**：根因定位 100%；夹具修正 100%；定向及关联回归待执行；本项整体 80%。
+
