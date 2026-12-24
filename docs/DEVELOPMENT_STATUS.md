@@ -4355,3 +4355,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Test commit: `9a08702b19bce51b2e2685e967d94094eb64fde8`; plan commit: `0e7f80068411e9aa0817500b20558481111f69d5`.
 - Go is installed in the container, but cloning https://github.com/jilieryuyi/go-svg.git failed because the container cannot resolve GitHub. The GitHub connector can read/write repository files but cannot execute Go. Therefore no local test was run and no pass is claimed.
 - Next validation: `go test -run '^TestParsePathImplicitCurveStartCountsTowardPointBudget$' -count=1 -timeout=60s -v .`, followed by the path parser regression group.
+
+
+
+### DEV-661 — Implicit post-close line command point-budget matrix (2026-12-24)
+
+- Added exact-limit and one-over-limit cases for L, H, and V after closepath, where each command must first account for the restored current point as a new implicit subpath start.
+- The exact-limit oracle checks two subpaths, closed/open state, continuation point count, and the aggregate total; the overflow oracle requires ErrDocumentTooComplex and nil partial geometry.
+- Tests remain grouped in path_parser_test.go.
+- Commit: `f8ae62babe9367b05e358825d2b9ae8e7ce97348`.
+- Go tests have not been executed in this environment; no pass is claimed. CI ignored.
