@@ -10233,6 +10233,9 @@ func TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions(t *t
 	if outer.generation != 1 || outer.surface == nil {
 		t.Fatalf("outer seed state = generation %d, surface %p; want generation 1 and a surface", outer.generation, outer.surface)
 	}
+	if got := outer.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("outer new scope imported pre-scope destination pixel = %#v, want transparent", got)
+	}
 	outerSeedKey := key()
 
 	restoreOuterAccumulate := push(enableBackgroundAccumulate)
@@ -10257,14 +10260,14 @@ func TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions(t *t
 	if inner.generation != 1 || inner.surface == nil {
 		t.Fatalf("inner seed state = generation %d, surface %p; want generation 1 and a surface", inner.generation, inner.surface)
 	}
-	if got := inner.surface.RGBAAt(0, 0); got != (color.RGBA{R: 40, A: 255}) {
-		t.Fatalf("inner inherited outer backdrop pixel = %#v, want outer red pixel", got)
+	if got := inner.surface.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("inner inherited pre-scope outer destination pixel = %#v, want transparent", got)
 	}
 	if got := inner.surface.RGBAAt(1, 0); got != (color.RGBA{G: 90, A: 255}) {
 		t.Fatalf("inner inherited accumulated outer pixel = %#v, want outer green pixel", got)
 	}
-	if got := inner.surface.RGBAAt(2, 0); got != (color.RGBA{B: 120, A: 255}) {
-		t.Fatalf("inner destination pixel = %#v, want inner blue pixel", got)
+	if got := inner.surface.RGBAAt(2, 0); got != (color.RGBA{}) {
+		t.Fatalf("inner imported pre-scope destination pixel = %#v, want transparent", got)
 	}
 	innerSeedKey := key()
 	if innerSeedKey == outerUpdatedKey {
