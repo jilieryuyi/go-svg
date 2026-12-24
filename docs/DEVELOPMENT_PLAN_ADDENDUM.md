@@ -493,3 +493,17 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Validation:** Go tests not executed in the GitHub editing workflow; no pass claimed. CI ignored. Focused command for local verification: `go test -run '^TestNestedSVGViewportIgnoresCSSWidthAndHeight$' -count=1 -timeout=60s -v .`, followed by the nested viewport and use geometry test group.
 - **Status:** implementation and regression test committed; local runtime validation pending.
 - **Progress:** normative audit 100%; implementation 100%; regression authored 100%; focused Go validation 0%; broader compatibility validation 0%.
+
+
+## DEV-750 — Isolate Gradient template style scopes and symbol viewport sizing (2026-12-24)
+
+- **Reported regressions:** `TestNestedUseInstancesRecomputeGradientStopsAtNearestHost` painted the outer Use host's red instead of the nearer nested host's blue; `TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition` resolved an external definition's `var()` from the Use host instead of its local fallback; `TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions` showed stylesheet width/height affecting a symbol's XML viewport dimensions.
+- **Gradient root cause:** `svgStyleForUseInstanceNode` deliberately retained an external resource's original DOM-inherited style, but then copied the consuming Use instance's custom-property fallback scopes onto that external resource. That allowed external Gradient definitions to read variables from unrelated Use hosts. It also meant the template's precomputed stop values could be evaluated in the wrong host context before a derived Gradient rebound its inherited stops.
+- **Gradient correction:** external resources now retain their original DOM-inherited style without importing the consuming instance's custom-property fallback scopes. Inherited template stops continue to be rebound through the derived Gradient's `{host,targetRoot}` scope, so the nearest derived Gradient host can supply its own inherited style and variables.
+- **Symbol sizing correction:** a symbol promoted to an SVG viewport by `<use>` is explicitly kept outside CSS width/height applicability. Its source symbol's XML dimensions remain the sizing attributes, while the referencing `<use>` dimensions still override them when present.
+- **Files changed:** `gradient.go` and `engine.go`; regressions remain grouped in existing `use_test.go` (no new test file).
+- **Commits:** symbol viewport sizing `c4f051cc885e55ccf5526af12923ed027c7e65e9`; external Gradient style isolation `d036f3b9f9829dc77637afbceaa06193954ea686`.
+- **Validation:** Go tests have not been executed in this editing environment. The three reported cases must be rerun on the updated `main` before marking fixed; no pass is claimed. CI ignored.
+- **Focused verification:** `go test -run '^(TestNestedUseInstancesRecomputeGradientStopsAtNearestHost|TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition|TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions)$' -count=1 -timeout=60s -v .`
+- **Status:** code corrections committed; runtime verification pending.
+- **Progress:** source triage 100%; external-resource scope correction 100%; symbol sizing guard 100%; focused Go validation 0%; broad suite validation 0%.
