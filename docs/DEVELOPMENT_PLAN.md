@@ -32,6 +32,16 @@
 
 ## 本轮增量任务
 
+## DEV-786：闭合接缝连续前导零长度顶点方向统一
+
+- 模块：SVG 1.1 Path / Marker 自动方向 / 零长度段。
+- 触发用例：`TestClosedPathMarkerOrientationAcrossConsecutiveLeadingZeroLengthSegments`。
+- 规范目标：闭合子路径接缝处连续重合顶点应按同一接缝连接方向处理；零长度段不能让 marker-start/mid/end 在同一前导零长度顶点序列上分别退化为互不一致的单侧切线。
+- 实现：识别闭合子路径起点处连续的同坐标顶点序列，统一走接缝 join 方向计算；接缝以外的开放端点方向逻辑不变。实现提交 `83bd4601a958add9c6abd88c2dcc28b4c4731940`。
+- 测试组织：复用 `marker_test.go` 现有测试，不新增文件。
+- 状态：源码已提交；本地测试和独立渲染器比对未执行，不宣称验收通过；CI 忽略。
+
+
 ## DEV-785：修正闭合子路径 marker-start 的接缝方向
 
 - 模块：SVG 1.1 Marker / Path marker orientation。
