@@ -13110,6 +13110,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		!conditionalProcessingMatches(n, budget.preferredLanguages) { return nil }
 	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
 	if svgNodeDisplayNone(n, parent) { return nil }
+	// Text layout is not implemented by this renderer. Report it explicitly
+	// instead of silently treating a visible SVG <text> element as painted.
+	if n.name == "text" {
+		return fmt.Errorf("%w: <text>", ErrUnsupportedElement)
+	}
 	raw := ""
 	if !n.suppressClipPath {
 		raw, _ = styleProperty(n, "clip-path")
