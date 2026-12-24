@@ -3859,3 +3859,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [x] No production code change and no new test file. Commit on `main`: `57cd1b4c41584657f5f8784d20a1731ef8c5411b`.
 - [ ] Focused runtime validation pending: `go test -run '^TestMarkerEndOnClosedPathRendersAlongClosingSegment$' -count=1 -timeout=60s -v .`.
 - Status: sample coordinate corrected from geometric analysis; runtime validation pending. CI ignored.
+
+## DEV-536 — Marker referenced Pattern fill coverage sample (2026-12-24)
+
+- [x] Investigate `TestMarkerGeometryUsesReferencedPatternFill`: the Pattern tile is fully opaque red, but the test sampled (5,2) on the lower antialiased boundary of its triangular Marker child (the triangle's lower edge passes through the sample pixel), yielding alpha `0x70`. This did not indicate Pattern opacity loss.
+- [x] Change only this fixture's Marker child from the narrow triangle to a rectangle spanning the same Marker viewport region; keep the referenced Pattern paint server and sample (5,2), now fully inside the geometry. The assertion still verifies opaque red Pattern paint inside Marker content.
+- [x] No production code change and no new test file. Commit on `main`: `f6f51a718ce7e3f10c68719c10c367b76fa94eb9`.
+- [ ] Focused runtime validation pending: `go test -run '^TestMarkerGeometryUsesReferencedPatternFill$' -count=1 -timeout=60s -v .`.
+- Status: test geometry now isolates Pattern paint from triangle-edge antialiasing; runtime validation pending. CI ignored.
