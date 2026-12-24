@@ -411,36 +411,65 @@ func markerPlacementMatrices(vertex pathPoint, angleDegrees, unitScale float64, 
 // vertex just as they move Marker content; clipping against the unshifted
 // viewportWorld incorrectly discards content for out-of-range reference
 // coordinates.
-func markerViewportClipMatrix(markerSVG *svgNode, viewportWorld matrix, width, height, refX, refY float64) (matrix, error) {
-	offsetX, offsetY := refX, refY
+// markerReferencePointInViewport maps refX/refY from Marker viewBox user
+// coordinates into the Marker viewport. The alignment offset is significant:
+// with meet/slice, subtracting only the scaled reference coordinate leaves the
+// reference point displaced from the host vertex.
+func markerReferencePointInViewport(markerSVG *svgNode, width, height, refX, refY float64) (float64, float64, error) {
 	viewX, viewY, viewWidth, viewHeight, hasViewBox, err := parseViewBox(markerSVG.attrs["viewBox"])
-	_ = viewX
-	_ = viewY
+	if err != nil {
+		return 0, 0, err
+	}
+	if !hasViewBox {
+		return refX, refY, nil
+	}
+	if viewWidth <= 0 || viewHeight <= 0 || width <= 0 || height <= 0 {
+		return 0, 0, fmt.Errorf("%w: invalid Marker viewport for reference point", ErrUnsupportedTransform)
+	}
+	scaleX, scaleY := width/viewWidth, height/viewHeight
+	preserveAspectRatio, err := computedPreserveAspectRatio(markerSVG)
+	if err != nil {
+		return 0, 0, err
+	}
+	align, mode, err := parsePreserveAspectRatio(preserveAspectRatio)
+	if err != nil {
+		return 0, 0, err
+	}
+	offsetX, offsetY := 0.0, 0.0
+	if align != "none" {
+		scale := math.Min(scaleX, scaleY)
+		if mode == "slice" {
+			scale = math.Max(scaleX, scaleY)
+		}
+		offsetX = width - viewWidth*scale
+		offsetY = height - viewHeight*scale
+		if strings.HasPrefix(align, "xMid") {
+			offsetX /= 2
+		} else if strings.HasPrefix(align, "xMin") {
+			offsetX = 0
+		}
+		if strings.HasSuffix(align, "YMid") {
+			offsetY /= 2
+		} else if strings.HasSuffix(align, "YMin") {
+			offsetY = 0
+		}
+		scaleX, scaleY = scale, scale
+	}
+	mappedX := math.FMA(refX-viewX, scaleX, offsetX)
+	mappedY := math.FMA(refY-viewY, scaleY, offsetY)
+	if !finiteMatrixValue(mappedX) || !finiteMatrixValue(mappedY) {
+		return 0, 0, ErrUnsupportedTransform
+	}
+	return mappedX, mappedY, nil
+}
+
+// markerViewportClipMatrix keeps the Marker viewport clip attached to the
+// mapped reference point. refX/refY are expressed in viewBox user coordinates,
+// so the viewBox origin and preserveAspectRatio alignment must be included.
+func markerViewportClipMatrix(markerSVG *svgNode, viewportWorld matrix, width, height, refX, refY float64) (matrix, error) {
+	offsetX, offsetY, err := markerReferencePointInViewport(markerSVG, width, height, refX, refY)
 	if err != nil {
 		return matrix{}, err
-	}
-	if hasViewBox {
-		if viewWidth <= 0 || viewHeight <= 0 || width <= 0 || height <= 0 {
-			return matrix{}, fmt.Errorf("%w: invalid Marker viewport for reference clipping", ErrUnsupportedTransform)
-		}
-		scaleX, scaleY := width/viewWidth, height/viewHeight
-		preserveAspectRatio, err := computedPreserveAspectRatio(markerSVG)
-		if err != nil {
-			return matrix{}, err
-		}
-		align, mode, err := parsePreserveAspectRatio(preserveAspectRatio)
-		if err != nil {
-			return matrix{}, err
-		}
-		if align != "none" {
-			scale := math.Min(scaleX, scaleY)
-			if mode == "slice" {
-				scale = math.Max(scaleX, scaleY)
-			}
-			scaleX, scaleY = scale, scale
-		}
-		offsetX *= scaleX
-		offsetY *= scaleY
 	}
 	clipTransform, err := multiplyFiniteMatrices(viewportWorld, matrix{a: 1, d: 1, e: -offsetX, f: -offsetY})
 	if err != nil {
@@ -454,10 +483,13 @@ func markerViewportContentMatrix(markerSVG *svgNode, viewportWorld matrix, width
 	if err != nil || !visible {
 		return viewWorld, visible, err
 	}
-	// refX/refY are author lengths in the marker viewport coordinate system.
-	// The viewBox mapping already places the viewBox content inside that
-	// viewport, so the reference offset composes after the mapping.
-	viewWorld, err = multiplyFiniteMatrices(viewWorld, matrix{a: 1, d: 1, e: -refX, f: -refY})
+	offsetX, offsetY, err := markerReferencePointInViewport(markerSVG, width, height, refX, refY)
+	if err != nil {
+		return matrix{}, false, err
+	}
+	// Apply the mapped reference point after viewBox/preserveAspectRatio
+	// mapping, so it lands exactly on the host path vertex.
+	viewWorld, err = multiplyFiniteMatrices(viewWorld, matrix{a: 1, d: 1, e: -offsetX, f: -offsetY})
 	if err != nil {
 		return matrix{}, false, fmt.Errorf("%w: invalid Marker reference point transform", ErrUnsupportedTransform)
 	}
