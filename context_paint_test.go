@@ -60,8 +60,8 @@ func assertContextPaintPixel(t *testing.T, img interface{ At(x, y int) color.Col
 			t.Fatalf("pixel at (%d,%d) = %#v, want opaque blue fallback", x, y, got)
 		}
 	case "green":
-		if got.G < 200 || got.R > 40 || got.B > 40 || got.A < 240 {
-			t.Fatalf("pixel at (%d,%d) = %#v, want opaque green fallback", x, y, got)
+		if got.G != 128 || got.R != 0 || got.B != 0 || got.A != 255 {
+			t.Fatalf("pixel at (%d,%d) = %#v, want opaque CSS green fallback (#008000)", x, y, got)
 		}
 	}
 }
