@@ -458,3 +458,13 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Commits:** `a7e18bd` (diagnostics), `4459326` (diagnostic target correction).
 - **Validation:** tests not run here; diagnostics require the user's focused Go test run. CI ignored.
 - **Status:** diagnostic instrumentation committed; root causes remain open pending values.
+
+
+## DEV-747 — Align `<use>` analytical placement with active viewport origin (2026-12-24)
+
+- **Implementation:** `nodeGeometryBoundsForUseInstance` now resolves `<use>` x/y with `svgViewportCoordinate`, matching the renderer's `svgUsePlacementWithViewportOrigin`. Percentage positions inside non-zero-origin viewBoxes therefore include the active viewport origin in geometry bounds too.
+- **Commit:** `d6e8b232b645c98415817ef647b4b5436baddb0a`.
+- **Diagnostics:** focused failure assertions now include the resolved XML/CSS sizing values, viewport parent/overflow state, and referenced-vs-expanded viewport matrices. Commit: `6c7bd4fc2b93085d3bb50090a541ee32c91002b8`.
+- **Open failures:** zero-css viewport size leakage, nested non-zero-origin clip bounds returning invalid, and slice minX mismatch remain unverified/root causes not yet fully isolated. The placement change directly addresses percentage `<use>` x/y in non-zero-origin viewports, not the absolute-x slice fixture.
+- **Validation:** Go tests not executed here; CI ignored.
+- **Status:** implementation fix and diagnostics committed; focused rerun required.
