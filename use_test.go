@@ -1231,6 +1231,18 @@ func TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions(t *testi
 		p := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
 		return p.G > 220 && p.R > 220 && p.B < 40 && p.A > 240
 	}
+	// Report the complete painted footprint when nested instance placement diverges.
+	painted := image.Rectangle{}
+	foundPaint := false
+	for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+		for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+			if isLime(x, y) {
+				pixel := image.Rect(x, y, x+1, y+1)
+				if !foundPaint { painted, foundPaint = pixel, true } else { painted = painted.Union(pixel) }
+			}
+		}
+	}
+	t.Logf("nested use lime painted bounds = %v (found=%v)", painted, foundPaint)
 	for _, p := range [][2]int{{6, 3}, {8, 3}, {6, 4}, {8, 4}} {
 		if !isLime(p[0], p[1]) {
 			got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
@@ -1265,6 +1277,18 @@ func TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport(t *testin
 		p := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
 		return p.B > 220 && p.R < 40 && p.G < 40 && p.A > 240
 	}
+	// Report the complete painted footprint when nested instance placement diverges.
+	painted := image.Rectangle{}
+	foundPaint := false
+	for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+		for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+			if isBlue(x, y) {
+				pixel := image.Rect(x, y, x+1, y+1)
+				if !foundPaint { painted, foundPaint = pixel, true } else { painted = painted.Union(pixel) }
+			}
+		}
+	}
+	t.Logf("nested use blue painted bounds = %v (found=%v)", painted, foundPaint)
 	for _, p := range [][2]int{{6, 3}, {13, 3}, {6, 6}, {13, 6}} {
 		if !isBlue(p[0], p[1]) {
 			t.Errorf("pixel %v should be inside the 8×4 symbol viewport at (6,3)", p)
@@ -1297,6 +1321,18 @@ func TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder(t *testing.T) {
 		p := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
 		return p.R > 220 && p.G < 40 && p.B < 40 && p.A > 240
 	}
+	// Report the complete painted footprint when nested instance placement diverges.
+	painted := image.Rectangle{}
+	foundPaint := false
+	for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+		for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+			if isRed(x, y) {
+				pixel := image.Rect(x, y, x+1, y+1)
+				if !foundPaint { painted, foundPaint = pixel, true } else { painted = painted.Union(pixel) }
+			}
+		}
+	}
+	t.Logf("nested use red painted bounds = %v (found=%v)", painted, foundPaint)
 	for _, p := range [][2]int{{7, 3}, {7, 4}, {8, 3}, {8, 4}} {
 		if !isRed(p[0], p[1]) {
 			t.Errorf("pixel %v should be inside the composed transformed symbol instance", p)
