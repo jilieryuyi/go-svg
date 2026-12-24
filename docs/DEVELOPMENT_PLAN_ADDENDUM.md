@@ -142,3 +142,10 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Changes:** Made rootFontSize optional with a 16px default; restored the prior renderMarkers signature as a wrapper that derives object bounds from marker paths and delegates to renderMarkersWithBounds; production engine calls the explicit-bounds implementation. Restored optional transform handling for markerUserSpaceMaskRegionBounds and apply the affine transform to the region AABB when supplied. The production path can continue requesting local coordinates without a transform.
 - **Tests:** Existing marker tests remain in marker_test.go; no additional test files.
 - **Validation:** Source commits completed. No Go test execution available here; test pass not claimed. CI ignored.
+
+## DEV-729 — Enforce CSS angle dimension token boundaries (2026-12-24)
+
+- **Gap:** `parseMarkerAngle` trimmed whitespace between a numeric value and its `deg`, `grad`, `rad`, or `turn` suffix. CSS angle dimensions are single dimension tokens, so forms such as `90 deg` are invalid rather than equivalent to `90deg`.
+- **Change:** Preserve the numeric component exactly after removing the recognized unit suffix; `strconv.ParseFloat` now rejects intervening whitespace instead of silently accepting it.
+- **Regression:** Extended the existing invalid-angle table in `marker_test.go` with spaced `deg`, `rad`, `turn`, and `grad` values. No new test file.
+- **Validation:** Source and regression commits are on `main`. Tests were not executed in this environment; no pass or coverage increase is claimed. CI ignored.
