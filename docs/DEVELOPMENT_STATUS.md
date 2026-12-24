@@ -4365,3 +4365,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Tests remain grouped in path_parser_test.go.
 - Commit: `f8ae62babe9367b05e358825d2b9ae8e7ce97348`.
 - Go tests have not been executed in this environment; no pass is claimed. CI ignored.
+
+
+## DEV-721 — Extreme finite path coordinates keep marker tangents finite (2026-12-24)
+
+- Added `pathDirection` in `path.go`. Direct differences retain their original magnitude when finite; overflowing differences are recalculated after normalizing endpoint coordinates.
+- Applied to L/H/V, C/S, Q/T, closepath, and zero-radius arc tangent generation. Geometry coordinates are unchanged.
+- Added grouped coverage in `path_parser_test.go`: `TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates`, including line, curve, arc, and closepath cases. No test file added.
+- Commits: implementation `464a47e09e9e90049948892b2ac334feae01f8ea`; test `649cc4900e407f342b043a12df281d0ada690bc1`; cleanup `cbd59b1f1e1ead93117ce02f039cef61d8990cca`; closepath test extension `475db96a74b3423940eed1ddeff1fabc64885717`.
+- Status: source and regression code committed. Go execution is not available through the GitHub connector; no test pass is claimed. CI ignored.
+- Acceptance: `go test -run '^TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates$' -count=1 -timeout=60s -v .`, followed by the Path parser and Marker regression groups.
