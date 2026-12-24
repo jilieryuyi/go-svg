@@ -29161,3 +29161,17 @@
 - **关联回归**：`go test -count=1 -run '^(TestClipPathSelfReferenceFailsClosed|TestClipPathSelfAndMutualResourceCyclesTerminate|TestClipPathResourceReferencesRejectSelfAndMutualCycles|TestClipPathResourceClipPathCyclesTerminate|TestClipPathResourceAndChildClipPathsIntersect)$' -v -parallel=1 -timeout=2m .`
 - **验证说明**：远程 GitHub 文件编辑工具不能执行 Go 测试；尚无最新 main 的本地重跑结果，不宣称通过。按要求忽略 CI。
 - **进度**：失败报告与夹具核对 100%；当前代码路径核查 100%；最新 main 定向运行 0%；整体 67%。
+
+
+## DEV-831 — 允许容器元素作为 clip-path 显式继承来源（2026-12-25）
+
+- **状态**：生产代码修复已提交；本地定向验证待执行。
+- **失败用例**：`TestClipPathUnsetAndNestedSVGExplicitInheritance`。外层 `svg` 通过 presentation attribute 声明 `clip-path="url(#outer)"`；内层 `svg` 与其子 `rect` 都显式声明 `clip-path: inherit`，但最终读取不到外层 URL。
+- **根因**：`styleProperty` 已正确识别 CSS-wide keyword `inherit` 并递归读取父节点，但递归调用使用 `styleProperty(parent, key, true)` 后，适用性过滤仍将 `svg` 容器上的 `clip-path` 判为不适用，提前返回空值。显式继承必须读取父元素的计算值，不能在继承递归中再次用 presentation-property applicability 将该来源值屏蔽。
+- **修复**：在唯一的显式继承递归路径中，将现有内部标志同时用于允许读取父容器的 `clip-path` 计算值；该豁免仅限 `key == "clip-path"` 且递归标志为 true，不改变普通属性查询、presentation attribute 适用性或 `unset` 的非继承初始值行为。当前仓库仅此一处以 true 调用该递归重载。
+- **生产提交**：见本轮代码提交。
+- **测试组织**：复用 `engine_viewport_test.go` 中既有测试，不新增测试文件。
+- **定向验收**：`go test -count=1 -run '^TestClipPathUnsetAndNestedSVGExplicitInheritance$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestClipPathUnsetAndNestedSVGExplicitInheritance|TestClipPathExplicitInheritOnUseReferencedDescendant|TestClipPathUnsetAndNestedSVGExplicitInheritance|TestClipPathSelfReferenceFailsClosed)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：远程 GitHub 编辑工具不能执行 Go 测试；本地定向验证待执行，不宣称通过。按要求忽略 CI。
+- **进度**：根因定位 100%；生产修复 100%；本地定向验证 0%；整体 75%。
