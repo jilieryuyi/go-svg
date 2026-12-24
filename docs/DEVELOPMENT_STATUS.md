@@ -4787,6 +4787,6 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - `renderNodeContent` now renders each new Background container into a transparent, budgeted transactional layer and commits that layer to the visible destination only on successful completion.
 - `seedCurrentBackgroundScope` now seeds from the nearest available ancestor Background surface only; it no longer imports the caller's already-painted destination, which may contain pixels from before the new scope.
 - Updated the nested Background generation test to distinguish inherited ancestor accumulation from unrelated pre-scope destination pixels.
-- Commits: `a85f734`, `df2e37b`, `e5dcd82`.
+- Commits: `a85f734`, `df2e37b`, `e5dcd82`, `a8ea8e2` (commit the visible layer before releasing its pooled surface).
 - Focused regression: `TestBackgroundImageExcludesPixelsPaintedBeforeNewScope`, `TestNestedNewScopeBackgroundImageIncludesAncestorBackdrop`, `TestSeedOutermostBackgroundScopeIgnoresOffscreenCanvas`, `TestSeedNestedBackgroundScopeDoesNotSkipNearestNewScope`, and `TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions`.
 - Progress: implementation and test updates 100%; local Go execution 0%; acceptance pending. No pass claimed; CI ignored.
