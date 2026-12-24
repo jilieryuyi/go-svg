@@ -5609,3 +5609,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] Verify Marker root effect and CSS-wide keyword regression tests locally.
 - **Commit:** `bed360259c94d393e5bc896c176ef99b61649d6e` on `main`.
 - **Status:** implementation committed; runtime verification pending. CI ignored.
+
+
+## DEV-655 — Preserve implicit subpath start for an omitted arc after closepath
+
+- [x] Create the implicit subpath at the restored current point when an arc command follows closepath, even if the arc endpoint is coincident and the arc segment is omitted.
+- [x] Keep the omitted arc from adding a duplicate endpoint or marking the subpath as an arc-led continuation.
+- [x] Count the implicit start point against the aggregate path-point budget and reject before partial geometry is created.
+- [x] Update the existing path_parser_test.go cases for omitted arcs and exact aggregate budget; keep tests consolidated.
+- [ ] Run focused path parser regressions locally.
+- **Commits:** a72bd6e (implementation), c4978a5 (tests), both on main.
+- **Status:** committed; local Go verification pending. CI ignored.
