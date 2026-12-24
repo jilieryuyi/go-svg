@@ -2976,3 +2976,12 @@
 - 提交：`29087c393200993071658a5cc334fdaaa6f197fb`、`e9229d51b892f8d3c4e88eb7b961d33f56d87406`（main）。
 - 状态：代码已提交；当前环境未执行 Go 测试，尚不能宣称通过。CI 忽略。
 - 验收：`go test -run '^(TestMarkerContextFillSurvivesNestedUseInstances|TestMarkerContextStrokeSurvivesNestedUseInstances|TestPatternMarkerContextFillSurvivesNestedUseInstances|TestPatternMarkerContextStrokeSurvivesNestedUseInstances|TestUseContextFillUsesComputedUsePaint|TestUseContextStrokeUsesComputedUsePaintThroughNestedUse)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：DEV-590 — Marker Pattern 缺省 origin 测试夹具坐标修正
+
+- 失败用例：`TestMarkerContextPaintPatternOriginDefaultsToZero` 的 context-fill/context-stroke、x/y 四个子用例均未找到不透明红色像素。
+- 定位：测试 Pattern 明确设置 `patternContentUnits="userSpaceOnUse"`，但内容矩形仍使用归一化的 `(.1,.1)-(.9,.9)` 坐标。共享宿主图形位于文档用户坐标 `(1,1)-(20,9)`，Marker context paint 的 Pattern 内容因而落在宿主区域之外；省略 x/y 与显式零值的字节比较本身没有显示出坐标差异，但可见性断言被无效内容几何阻断。
+- 修改：将该测试局部 Pattern 内容矩形改为覆盖文档用户坐标范围 `(0,0)-(24,12)`，保留省略 x/y 与显式零值的逐字节比较，并继续覆盖 context-fill/context-stroke 两个通道。未修改生产代码，不新增测试文件。
+- 状态：测试夹具已提交；当前环境未运行 Go 测试，不能宣称通过。CI 忽略。
+- 验收：`go test -run '^(TestMarkerContextPaintPatternOriginDefaultsToZero|TestMarkerContextPaintObjectBoundingBoxPatternPercentageOrigin|TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults)$' -count=1 -timeout=60s -v .`。
