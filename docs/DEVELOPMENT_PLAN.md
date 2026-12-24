@@ -5495,3 +5495,12 @@ CI is fully ignored and is not a validation gate.
 - Change: hidden/scroll synthetic Marker SVG now keeps `deferNestedSVGViewportClip=false`, restoring viewport clipping during intermediate rendering. The final viewport intersection remains as a second safety boundary. Visible/auto continue to bypass the nested viewport compositor.
 - [ ] Verify `TestMarkerOverflowVisibleVersusHidden`, `TestMarkerOverflowVisibleBypassesViewportClipping`, `TestMarkerSlicePreservesViewportClipping`, and CSS cascade/revert-layer regressions.
 - Commit: `26d90998471400ec5bcc286b36119d992f2b9f76`. Go tests not run here; CI ignored.
+
+
+## DEV-611 — User-space Mask no longer requires nonzero host geometry bounds (2026-12-24)
+
+- Failure: `TestMarkerPaintIsClippedAndMaskedWithHostElement` — host clipPath subcase passed, but userSpaceOnUse Mask erased the Marker pixel.
+- Root cause: the Mask pipeline unconditionally required a nonzero geometric bounding box for the host before checking `maskUnits`. A marker-only host path with `stroke="none"` can have zero-area own geometry while its Marker instances still paint; userSpaceOnUse Mask region/content coordinates do not depend on that object bounding box.
+- Change: compute and validate the host bbox only for default/objectBoundingBox masks. For userSpaceOnUse, use an identity placeholder that is never consumed by the user-space region/content mapping, then render the complete host clone including Markers.
+- [ ] Verify host Mask with marker-only geometry, objectBoundingBox masks, default mask units, combined clip+mask, and transformed user-space mask cases.
+- Commit: `517a651f3832bcfe1b7f0dfc6a6d29e905e854aa`. Go tests not run here; CI ignored.
