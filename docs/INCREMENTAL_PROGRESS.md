@@ -8234,3 +8234,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [ ] 定向运行 `go test -run '^TestMarkerNonScalingStrokeAutoStartReverseUsesTransformedTangent$' -count=1 -timeout=60s -v .`，并运行 `TestMarkerNonScalingStrokeAutoStartReverseAcrossSkewsAndPositions` 与 Marker auto-start-reverse 回归组。
 - **验证状态：**静态源码与角度算式核对完成；当前环境未执行 Go 测试，不能标记运行通过。CI 完全忽略。
 - **后续判定：**若精度修正后仍出现像素差异，再检查 marker 绘制矩阵和非缩放描边设备空间切线是否采用同一 CTM；不得继续通过降低像素断言掩盖问题。
+
+
+#### DEV-604 — non-scaling-stroke host-scale 对照路径终点修正（2026-12-24）
+
+- [x] 定位 `TestMarkerNonScalingStrokeIgnoresHostScale` 首像素不一致的原因：基准路径 `M4 12 H8 12` 中，`H` 命令后的第二个数值不是 y 坐标，而是隐式重复的水平线命令参数；实际终点为局部 (12,12)，再经 translate(4,4) 到设备坐标 (16,16)。
+- [x] 对照路径 `M2 4 H4` 经 `translate(4 4) scale(2 3)` 后终点为设备坐标 (12,16)。两个 Marker 锚点不同，原比较区域并非同一位置。
+- [x] 将基准路径改为 `M4 12 H8`，其终点 (8,12) 经平移后为 (12,16)，与缩放路径的设备空间终点一致。
+- [x] 仅修正既有 Marker 测试夹具；不修改生产代码、不新增测试文件、不放宽像素断言。
+- [ ] 运行 `go test -run '^TestMarkerNonScalingStrokeIgnoresHostScale$' -count=1 -timeout=60s -v .`，并执行相关 non-scaling-stroke Marker 回归。
+- **验证状态：**路径语法、终点坐标和变换结果已静态核算；当前环境未执行 Go 测试，运行验证待用户本地完成。CI 忽略。
