@@ -30,6 +30,16 @@
 
 ## 开发记录
 
+### DEV-655：校正嵌套 SVG 与子 clipPath 交集测试的设备坐标采样
+- **状态**：已修正测试断言；待本地定向测试验证。
+- **问题**：`TestNestedSVGViewportOverflowIntersectsChildClipPathUnits` 在 userSpaceOnUse 与 objectBoundingBox 两组中报告可见溢出缺失、交集像素缺失及越过 clipPath 边界等问题。
+- **根因**：测试把 clipPath 的局部坐标误当作文档坐标。嵌套 SVG 的 x=4 平移使 clipPath 的局部范围 [1,5] 映射为文档范围 [5,9]；嵌套 viewport 的文档范围则为 [4,8]。原采样 x=3、4、5 均没有正确对应注释描述的区域。
+- **修正**：以像素中心 x=8.5 验证 visible 可越过 viewport 而 hidden 被 viewport 裁剪；以 x=5.5 验证 viewport 与 clipPath 交集；以 x=9.5 验证 clipPath 外部透明。两种 clipPathUnits 复用同一组正确的文档坐标断言。
+- **生产代码**：没有修改，当前证据指向测试坐标换算错误。
+- **测试组织**：继续复用 `engine_viewport_test.go`，未新增测试文件。
+- **验证**：当前远端操作环境未执行 Go 测试；需要本地执行定向用例确认。
+
+
 ### DEV-654：修正嵌套 SVG overflow inherit 测试夹具的父元素结构
 - **状态**：已修正测试夹具；待本地定向测试验证。
 - **问题**：`TestNestedSVGViewportOverflowComputedValueMatrix/inherit-hidden` 在调用渲染器前报 XML mismatched closing element，导致测试未能覆盖 `overflow: inherit` 的计算值。
