@@ -18556,8 +18556,10 @@ func TestPatternOpacityUsesComputedCSSCascade(t *testing.T) {
 				t.Fatalf("Render(Pattern computed opacity): %v", err)
 			}
 			got := img.RGBAAt(2, 2)
-			if got.R < 240 || got.G > 20 || got.B > 20 {
-				t.Fatalf("expected red Pattern sample, got %#v", got)
+			// image.RGBA stores premultiplied channels: a partially
+			// transparent red sample has R approximately equal to A.
+			if got.G > 20 || got.B > 20 || int(got.R)+8 < int(got.A) {
+				t.Fatalf("expected premultiplied red Pattern sample, got %#v", got)
 			}
 			if int(got.A) < tc.wantAlpha-8 || int(got.A) > tc.wantAlpha+8 {
 				t.Fatalf("Pattern computed opacity alpha=%d, want approximately %d", got.A, tc.wantAlpha)
@@ -18581,8 +18583,8 @@ func TestPatternOpacityExplicitInheritUsesDefinitionParent(t *testing.T) {
 		t.Fatalf("Render(Pattern opacity:inherit): %v", err)
 	}
 	got := img.RGBAAt(2, 2)
-	if got.R < 240 || got.G > 20 || got.B > 20 || got.A < 120 || got.A > 136 {
-		t.Fatalf("Pattern opacity:inherit pixel = %#v, want opaque red at approximately 50%% alpha", got)
+	if got.G > 20 || got.B > 20 || int(got.R)+8 < int(got.A) || got.A < 120 || got.A > 136 {
+		t.Fatalf("Pattern opacity:inherit pixel = %#v, want premultiplied red at approximately 50%% alpha", got)
 	}
 }
 
@@ -18794,7 +18796,7 @@ func TestPatternTransformInheritUsesOriginalParentComputedValue(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
 		<defs>
 			<g style="transform: translate(2px, 0px)">
-				<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" transform="inherit">
+				<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" style="transform: inherit">
 					<rect width="2" height="4" fill="red"/>
 				</pattern>
 			</g>
