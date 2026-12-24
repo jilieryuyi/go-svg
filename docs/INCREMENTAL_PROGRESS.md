@@ -8987,3 +8987,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Added `synchronizeBackgroundSurface`, copying premultiplied RGBA pixels from the completed destination while respecting the mapped `enable-background` region. This keeps later BackgroundAlpha consumers aligned with the visible result after nested group opacity, Mask, and ClipPath transactions.
 - Production commit: `7c5ff2d0dd7c7a627ab1d8aad28454cdc76e96af`.
 - Reuses `TestAccumulateGroupPublishesMaskedClippedOpacityResultBeforeBackdropSibling` in `background_test.go`; no new test file. Go tests have not been run remotely; local verification remains pending.
+
+
+## DEV-783 — Refresh nested accumulate Background snapshots at child boundaries (2026-12-24)
+
+- In `renderNodeContent`, synchronize the current container destination into its private Background snapshot after each successfully rendered child whenever `backgroundSnapshotActive` is true.
+- This covers descendants that render directly because an enclosing capture owner already owns their transaction, ensuring the next sibling sees preceding child paint through BackgroundImage/BackgroundAlpha.
+- Production commit: `ffc97bf143076d42e62423ba686f5861b3ef27c4`.
+- Reuses the nested accumulate regression in `background_test.go`; no new test file. Go tests have not been run remotely; local verification remains pending.
