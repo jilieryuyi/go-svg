@@ -30153,3 +30153,10 @@
 - **静态复核**：已重新读取远端文件，确认这两个测试的 helper 声明与调用参数一致；本轮没有执行 Go 编译或测试。
 - **验证命令**：`go test -run '^(TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes|TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes|TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes)$' -count=1 -v -parallel=1 -timeout=90s .`。
 - **进度**：同一 rounded-rectangle 测试簇中已识别的父级 T 捕获点完成静态修复；运行验证待本地执行。
+
+
+## DEV-870 — Mixed calc dash diagnostic compile fix
+
+- **用户反馈**：`TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes` 在 `rounded_rect_test.go:257` 编译失败，诊断格式化字符串引用了当前测试作用域未定义的 `deepestDiagonal` 和 `percentageOffset`。
+- **修复**：移除这两个未绑定的诊断参数，保留像素坐标、通道及双方 RGBA 信息；不改变测试断言和生产渲染逻辑。
+- **验证**：静态检查修复位置；Go 测试未在远程环境执行，等待本地定向编译验证。CI 忽略。
