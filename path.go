@@ -647,7 +647,11 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		// Keep the ellipse-space endpoint coordinates in their own scale.
 		// Dividing the already-normalized radii can erase a representable
 		// minor-axis ratio and incorrectly collapse both marker tangents.
-		ux, uy := xp/rxCorrected, yp/ryCorrected
+		// Keep the endpoint-forward chord orientation in ellipse space.
+		// The endpoint derivative is evaluated from the start toward the end;
+		// using the start-minus-end half-difference here reverses both endpoint
+		// parameter vectors in this extreme-ratio branch.
+		ux, uy := -xp/rxCorrected, -yp/ryCorrected
 		lambda := math.Hypot(ux, uy)
 		if !finitePositive(lambda) {
 			return pathPoint{}, pathPoint{}
