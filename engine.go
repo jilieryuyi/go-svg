@@ -10756,6 +10756,7 @@ type svgBoundsOptions struct {
 	// of the nested SVG's physical viewport overflow clip. SVG objectBoundingBox
 	// is derived from geometry before clipping effects are applied.
 	ignoreNestedViewportClip bool
+	skipUseHostTransform bool
 }
 
 func svgBoundsShapeHasNoPaint(n *svgNode, style svgStyle) bool {
@@ -11621,7 +11622,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		defer restoreViewport()
 	}
 	for _, child := range n.children {
-		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: style, includeStroke: includeStroke, omitZeroOpacity: len(options) > 0 && options[0].omitZeroOpacity, omitUnpainted: len(options) > 0 && options[0].omitUnpainted, ignoreNestedViewportClip: len(options) > 0 && options[0].ignoreNestedViewportClip})
+		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: style, includeStroke: includeStroke, omitZeroOpacity: len(options) > 0 && options[0].omitZeroOpacity, omitUnpainted: len(options) > 0 && options[0].omitUnpainted, ignoreNestedViewportClip: len(options) > 0 && options[0].ignoreNestedViewportClip, skipUseHostTransform: true})
 		if err != nil {
 			return bounds, err
 		}
@@ -11745,7 +11746,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		geometryClone.useInstanceStyleRoot = target
 		geometryRoot = &geometryClone
 	}
-	targetBounds, err := nodeGeometryBoundsWithViewport(geometryRoot, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: useStyle, includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity, omitUnpainted: boundsOptions.omitUnpainted, ignoreNestedViewportClip: boundsOptions.ignoreNestedViewportClip})
+	targetBounds, err := nodeGeometryBoundsWithViewport(geometryRoot, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: useStyle, includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity, omitUnpainted: boundsOptions.omitUnpainted, ignoreNestedViewportClip: boundsOptions.ignoreNestedViewportClip, skipUseHostTransform: true})
 	if err != nil {
 		return bounds, err
 	}
@@ -11778,18 +11779,20 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		viewportWidth, svgViewportOriginX(budget), useStyle.fontSize, rootFontSize, useStyle.xHeight)
 	useY := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0,
 		viewportHeight, svgViewportOriginY(budget), useStyle.fontSize, rootFontSize, useStyle.xHeight)
-	hostTransform, err := nodeTransformWithContext(n, ids, useStack,
-		viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize, budget,
-		boundsOptions.parentStyle, floatBounds{}, false)
-	if err != nil {
-		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+	instanceMatrix := identity()
+	if !boundsOptions.skipUseHostTransform {
+		hostTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+			viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize, budget,
+			boundsOptions.parentStyle, floatBounds{}, false)
+		if transformErr != nil {
+			return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
+		}
+		instanceMatrix, err = multiplyFiniteMatrices(instanceMatrix, hostTransform)
+		if err != nil {
+			return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
 	}
-	// renderNode applies the referencing <use> element's transform before
-	// entering renderNodeContent, where x/y placement is appended. Bounds
-	// traversal enters the use branch directly, so it must reproduce that
-	// host transform explicitly before the supplemental placement and target
-	// root transform.
-	instanceMatrix, err := multiplyFiniteMatrices(hostTransform, matrix{a: 1, d: 1, e: useX, f: useY})
+	instanceMatrix, err = multiplyFiniteMatrices(instanceMatrix, matrix{a: 1, d: 1, e: useX, f: useY})
 	if err == nil {
 		instanceMatrix, err = multiplyFiniteMatrices(instanceMatrix, targetTransform)
 	}
