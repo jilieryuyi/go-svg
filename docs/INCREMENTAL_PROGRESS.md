@@ -8680,3 +8680,9 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Removed obsolete parse/preflight rejection. Reference-depth protection remains in the render-time resource validator.
 - Status: implementation committed; focused tests pending user execution. No test pass claimed. CI ignored.
 
+## DEV-737 — Fix repeated clipPath edge geometry loss (2026-12-24)
+
+- Removed the `parent.clipGeometry` special case that returned an empty mask when a clipPath reference repeated. Repeated edges now skip only recursive clipping and preserve the current node's own silhouette.
+- This specifically addresses the self-cycle empty pixel and retains nested geometry for mutual cycles.
+- Commit: `f603161`. Focused Go verification pending; no pass claimed. The reported indirect-use error text is not present in current main renderer source, so that log remains inconsistent with current source.
+
