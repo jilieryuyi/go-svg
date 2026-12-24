@@ -4,6 +4,16 @@ This file records incremental plan entries that are appended without rewriting t
 
 ## Current priority snapshot
 
+## DEV-777 — Correct partial filter-surface intersection assertion (2026-12-25)
+
+- The test surface bounds are `[3,8) × [4,7)`; clip rectangle `[1,5) × [5,9)` intersects it as `[3,5) × [5,7)`. Thus pixel (3,6) must be retained; the old test predicate incorrectly allowed only y=5.
+- Updated the existing test predicate to cover both rows and both columns in the intersection. The production `clipFilterSurface` implementation was left unchanged.
+- No additional test files.
+- Commit: `f9390aebd69422122e12a9906fb96b409b41bf68`.
+- **Status:** geometry audit and assertion correction complete; local focused test execution pending; no pass claimed. CI ignored.
+- **Next:** execute the focused test and neighboring empty-region/SubImage clip tests.
+
+
 ## DEV-776 — Correct extreme-viewBox clip sibling fixture (2026-12-25)
 
 - The reported green sibling used y=`1.05e150`, but the root viewBox y interval is `[1e150, 1.0000000001e150]`. The sibling was therefore outside the viewport; expecting it to paint contradicted SVG viewport clipping.
