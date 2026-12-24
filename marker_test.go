@@ -799,7 +799,7 @@ func TestNonScalingStrokeMarkerIgnoresNonUniformElementScale(t *testing.T) {
     if err!=nil { t.Fatalf("Render() error = %v",err) }
     pixel:=func(x,y int) color.NRGBA { return color.NRGBAModel.Convert(img.At(x,y)).(color.NRGBA) }
     if got:=pixel(22,6);got.A!=0 { t.Fatalf("non-scaling marker was stretched vertically: pixel(22,6)=%#v, want transparent",got) }
-    if got:=pixel(22,18);got.R<180 || got.G>50 || got.B>50 || got.A<100 { t.Fatalf("ordinary marker did not inherit non-uniform scale: pixel(22,18)=%#v, want visible red",got) }
+    if got:=pixel(22,22);got.R<180 || got.G>50 || got.B>50 || got.A<100 { t.Fatalf("ordinary marker did not inherit non-uniform scale: pixel(22,22)=%#v, want visible red",got) }
 }
 
 // SVG marker orient accepts an angle value, including deg, grad, rad and turn.
