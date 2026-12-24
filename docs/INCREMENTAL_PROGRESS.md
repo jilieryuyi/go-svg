@@ -1,3 +1,11 @@
+## DEV-889 — Compare Pattern preflight depth with live render scopes (2026-12-25)
+
+- Traced `activeSVGReferenceDepth` in `engine.go` and `svgPattern.contextualTile` in `pattern.go`. Live rendering counts active Pattern builders (`patternContexts.buildingDefinitions` / `activeReferenceScopes`) together with local `<use>`, ClipPath, Mask, and Filter scopes. `contextualTile` checks the combined count before entering another Pattern build; `<use>` rendering likewise checks before adding its target reference.
+- Recomputed the cached-boundary fixture: the accepted case has 255 dependency edges (outer Pattern -> inner Pattern -> 253 `<use>` edges -> leaf Pattern); the one-over case has 256. The top-level paint-server selection is not itself a dependency edge, matching the scanner's `countPatternFrame := len(building) > 0` rule. The scanner's nested-Pattern `>= maxSVGReferenceDepth` check and cached-summary `neededDepth >= maxSVGReferenceDepth` therefore agree with the fixture's expected 255/256 boundary.
+- For the inner-first cache order, the inner Pattern summary must retain the deepest path including the final cached leaf Pattern edge. The caller then adds its own outer->inner edge (`neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]`), which reaches 256 only in the one-over case. This path is represented in the current code; no evidence from static inspection justifies changing `>=` or `<`.
+- Remaining unresolved item is the actual reported subtest result on the latest checkout. Request the complete focused output before changing production logic; specifically capture whether the failure is `inner cached before outer/one over`, `exact limit`, or sibling preservation.
+- Validation: static cross-check only; Go tests not run in this environment. No PASS claimed. CI ignored. DEV-889 remains in progress pending focused runtime evidence.
+
 ## DEV-888 — Reconcile cached Pattern depth accounting with renderer boundary (2026-12-25)
 
 - Re-read `TestPatternCachedSubtreeContainingUseDepthBoundary` and its fixture rather than changing a comparison operator from the test name alone.
