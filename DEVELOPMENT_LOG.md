@@ -1,3 +1,14 @@
+## 2026-12-25 — DEV-885 修正顶层 Pattern 重试时的缓存深度基准
+
+- **问题**：DEV-884 将缓存后代深度边界改为严格超过上限才拒绝，但缓存摘要的快速预检仍无条件把当前 Pattern 自身加 1。顶层 paint-server 选择不占本地引用帧，因此一个先在较深上下文中被标记为 depth-limited、随后从顶层浅上下文重试的 Pattern，可能被错误地按“嵌套 Pattern”计算，从而拒绝恰好达到引用深度上限的合法 use 子树。
+- **修复**：快速预检现在仅在当前 Pattern 确实由另一个 Pattern 引用（`len(building)>0`）时计入自身帧；顶层独立构建不增加这一帧。`resolveDependencies` 中引用缓存 Pattern 的计算仍始终计入引用边，保持一致。
+- **范围**：仅调整 `pattern.go` 缓存深度快速预检的帧计数；不改变 `maxSVGReferenceDepth`、`<use>` 入栈、循环检测或缓存摘要语义。
+- **代码提交**：`37c92df65eac3343bd6a5f67e43f81a0661d4085`。
+- **验证**：远程 GitHub 编辑环境不能运行 Go 测试；需本地执行 `TestPatternDepthLimitedDependencyCanBeRetriedShallow` 及 Pattern 深度边界回归。未宣称通过。CI 忽略。
+- **进度**：根因分析 100%；代码修复 100%；本地验证 0%；整体 75%。
+
+---
+
 ## 2026-12-25 — DEV-884 修复缓存 Pattern 精确深度边界
 
 - **用户复测结果**：`TestPatternCachedTransitiveDepthAcrossUseChain` 与 `TestPatternCachedSubtreeContainingUseDepthBoundary` 在依赖先缓存时拒绝 exact limit；one-over 场景还出现独立内层 Pattern 未构建。
