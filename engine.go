@@ -12822,13 +12822,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	raw=strings.TrimSpace(raw)
 	ref:=svgNodeCSSURLReference(n, raw)
 	if ref!="" && clipStack[ref] {
-		// A cyclic edge inside clip geometry contributes no silhouette. If it
-		// were rendered without its clip, the recursive geometry would turn a
-		// cyclic ClipPath into a non-empty mask. Outside a clipping context,
-		// however, ignore only the repeated edge and keep painting the host.
-		if parent.clipGeometry {
-			return nil
-		}
+		// Ignore only the repeated clipPath dependency edge. The current
+		// element's own geometry remains a valid contribution to its parent's
+		// silhouette, including while rendering clip geometry. Returning nil
+		// here would erase the complete self-referencing child (and, for a
+		// mutual cycle, the non-cyclic geometry accumulated before the back-edge).
 		return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 	}
 	// Mask rendering stages the target by recursively invoking renderNode
