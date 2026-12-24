@@ -6169,5 +6169,13 @@ CI is fully ignored and is not a validation gate.
 - **当前证据**：Sheared BackgroundCapture 三个选定采样点全透明；旋转场景此前报告同类现象。现有实现已将百分比 Pattern 路由到动态 viewport/contextual tile 路径，并在嵌套 SVG 子节点绘制前更新 viewport context。
 - **排查步骤**：①直接检查 contextual tile 中 Pattern 子树的预期像素；②核对设备采样点经目标 CTM 逆变换后的 Pattern user-space 坐标；③核对 tile phase、scale 与像素索引；④最后检查 BackgroundAlpha/BackgroundImage 读取的快照帧与发布时机。
 - **约束**：测试继续集中在 `background_test.go` 与 `pattern_test.go`；保留精确 RGBA 断言；不以更改预期像素或 CI 状态规避问题。
-- **状态**：静态调用链审查完成；根因与生产修复未完成；Go 定向验证待本地执行。DEV-906 当前整体 25%。
+- **状态**：静态调用链审查完成；根因与生产修复未完成；Go 定向验证待本地执行。DEV-906 当前整体 40%。
 - **定向验证**：`go test -count=1 -run '^(TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .`
+
+
+### DEV-906 进展补充（2026-12-25）
+
+- 在现有 `background_test.go` 增加 `TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter`，复用 shear 场景但移除 Filter 与 Background scope，直接验证 Pattern mark 的半透明蓝色像素和 tile gap。
+- 该隔离用例用于判定故障发生在 Pattern 栅格化/采样之前，还是 BackgroundCapture/BackgroundImage 发布之后。
+- 提交：`06f6415e1ac8f1f1723826b0a2a9d51fe72e35a2`。
+- 测试尚未执行；Go 运行验证仍为 0%，不宣称通过。没有新增测试文件。
