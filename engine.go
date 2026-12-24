@@ -15868,8 +15868,8 @@ func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
 // filter reads the active backdrop. Such a container needs a private snapshot
 // so its child filters can observe preceding siblings without publishing
 // partial content to the enclosing backdrop if the container later fails.
-// svgNodeFilterUsesBackgroundInput reports whether this element's own
-// filter graph consumes the captured backdrop. It is intentionally distinct
+// svgNodeFilterUsesBackgroundImageInput reports whether this element's own
+// filter graph consumes captured backdrop pixels. It is intentionally distinct
 // from subtreeHasBackgroundFilter, which scans descendants.
 func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode) bool {
 	if n == nil || ids == nil {
