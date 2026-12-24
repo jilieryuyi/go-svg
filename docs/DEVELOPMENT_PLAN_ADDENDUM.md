@@ -1180,3 +1180,13 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - **验证：** 远程 GitHub 编辑环境未执行 Go 编译或测试；尚不能宣称构建通过。按用户要求忽略 CI 结果。
 - **验收命令：** `go test ./... -json -timeout=300s`；若编译通过，再针对 `TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow` 及相关 objectBoundingBox/use/clipPath 用例做定向回归。
 - **进度：** 根因定位 100%；代码修复 100%；本地编译验证 0%；整体 75%。
+
+
+## DEV-778 — 修复 objectBoundingBox 分支错误变量作用域与 pattern 未使用变量（2026-12-24）
+
+- **用户反馈：** 全量测试在编译阶段失败：`engine.go` 三处 `undefined: err`，以及 `pattern.go` 中 `viewportOriginX/Y` 声明未使用。
+- **处理：** `engine.go` 不再依赖跨分支复用的 `err`。几何 bounds 计算改用局部 `geometryBounds, boundsErr := ...`，矩阵组合改用 `composedClipBase, matrixErr := ...`，成功后分别赋回原变量；随后删除此前临时增加但已不再需要的 `var err error`。这样错误变量与产生它的操作处于同一词法作用域，避免再次出现 undefined/unused。
+- **pattern.go：** 删除 `sampleWithContext` 中未被后续逻辑使用的 `viewportOriginX/Y` 初始声明。context paint 分支仍保留从 `contextStyle` 读取 origin 的逻辑；百分比 pattern 坐标仍按当前用户坐标系零点解析，不改变坐标语义。
+- **提交：** engine 作用域修复 `c22fcd2bd06f4c9302a0d9488c5824574850de44`；engine 清理 `74826e6449353dcfb5337bfd45333be4ee5c7c34`；pattern 清理 `4516ee60bcb5d3c0331b911ca14091400dad6e20`。均直接进入 `main`。
+- **验证：** 未在远程编辑环境执行 Go 编译或测试，尚无通过结论。用户下一次运行 `go test ./... -json -timeout=300s` 可确认这三个编译错误是否消失。
+- **进度：** 三处编译错误的代码修复 100%；本地编译验证 0%；DEV-778 暂按 75% 记录。
