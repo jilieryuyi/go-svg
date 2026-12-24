@@ -1,3 +1,14 @@
+## DEV-858 — Align transformed pathLength dash oracle with renderer sampling
+
+- **状态**：测试 oracle 修正已提交；本地定向验证待执行。
+- **失败范围**：`TestRoundedRectPathLengthTransformedDashCalibration` 的旋转+非均匀缩放及 nested shear 分支，普通描边与 non-scaling-stroke 均有 raster mismatch。
+- **根因**：rounded-rectangle 渲染在局部坐标中以 `svgGeometrySamplingTolerance(n, s) / matrixMaxScale(m)` 展平路径；pathLength 生效时 device tolerance 为 0.01。测试 oracle 原先固定使用 0.01，未除以组合变换的最大奇异值，因而测量折线与渲染器实际折线不同。non-scaling-stroke 随后又在宿主坐标测量该不一致的折线。
+- **修正**：测试从每个变换的两个基向量计算最大奇异值（包含 shear），用 `0.01 / maxScale` 生成本地参考路径，再由同一组点推导本地长度与宿主长度。显式 oracle 保留 pathLength：其 author length 取对应模式的测量长度，dash 值取该长度的四分之一，理论最终 dash 仍为实际路径长度的四分之一。两侧因此使用相同的高精度几何展平，且保留独立的 pathLength 校准比较。
+- **提交**：`531722dc084d50a4a0e3828aa4c9dea6fdf5ae58`。
+- **验证命令**：`go test -count=1 -run '^TestRoundedRectPathLengthTransformedDashCalibration$' -v -parallel=1 -timeout=1m .`。
+- **验证状态**：本地 Go 测试未执行；未宣称通过。CI 忽略。
+- **进度**：根因分析 100%；oracle 对齐 100%；本地验证 0%；整体 72%。
+
 ## DEV-857 final correction — Target the nested inherited-math test geometry
 
 - Corrected the test-only tolerance adjustment to the intended test function, `TestRoundedRectNestedViewportInheritedMathDashArrayPathLength`; restored the unrelated `TestRoundedRectPathLengthDashOffsetRendering` fixture to its original 0.01 tolerance.
