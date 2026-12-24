@@ -10960,7 +10960,7 @@ func markerClipPathBoundsInContentSpaceRecursive(clip *svgNode, ids map[string]*
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget,
 	parentStyle svgStyle, objectBounds []floatBounds, clipStack map[*svgNode]bool) (floatBounds, bool, error) {
 	var bounds floatBounds
-	if clip == nil || clip.name != "clipPath" || clip.namespaceURI != svgNamespaceURI || clipStack[clip] {
+	if clip == nil || clip.name != "clipPath" || clip.namespaceURI != "" && clip.namespaceURI != svgNamespaceURI || clipStack[clip] {
 		return bounds, false, nil
 	}
 	// A clipPath resource's own clip-path would require defining and mapping
