@@ -30257,3 +30257,15 @@
 
 
 The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-calc inherited dash-array oracle) and `23c89427d977d7e87305002796c649af561d139e` (inherited percentage dash-offset oracle). Both use 0.005 local tolerance for the 2x maximum nested viewport scale.
+
+
+## DEV-874 — Unify active Pattern scopes and exact `<use>` depth boundary
+
+- **Reported failures:** `TestPatternNestedUseReferenceDepthBoundary` rejected the exact `maxSVGReferenceDepth` `<use>` chain with `ErrDocumentTooComplex`; `TestActiveSVGReferenceDepthIncludesPatternBuildScopesWithoutDoubleCounting` undercounted active depth by one; `TestActiveSVGReferenceDepthCombinesVisibleStacksAndHiddenScopes/visible_per-kind_stacks_exceed_mirrored_budget_counter` also undercounted by one.
+- **Root causes:** `activeSVGReferenceDepth` subtracted one from the number of active Pattern builds, dropping the sole active Pattern scope. Separately, `buildPatterns` initialized its dependency scanner depth to one, charging the root Pattern scan entry as an additional reference edge.
+- **Production fixes on `main`:** count every active `buildingDefinitions` entry in the combined live-scope depth; initialize Pattern dependency scanning at zero so only actual nested Pattern and `<use>` edges consume the dependency-depth allowance.
+- **Existing tests:** the three reported tests already exercise the two accounting rules; no new test file was added.
+- **Commits:** engine `6234e6a95a1deb04946d14600f2e00f30d365a3e`; Pattern scanner `93edb0c374397d0a7d0a536317ba69f3995a2911`.
+- **Verification:** remote source edits committed; Go tests were not executable in the GitHub source-editing environment. No runtime PASS is claimed. CI ignored.
+- **Focused validation:** `go test -count=1 -run '^(TestPatternNestedUseReferenceDepthBoundary|TestActiveSVGReferenceDepthIncludesPatternBuildScopesWithoutDoubleCounting|TestActiveSVGReferenceDepthCombinesVisibleStacksAndHiddenScopes)$' -v -parallel=1 -timeout=90s .`
+- **Status:** implementation committed; local runtime verification pending.
