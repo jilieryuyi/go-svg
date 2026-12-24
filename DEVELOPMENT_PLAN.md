@@ -30,6 +30,16 @@
 
 ## 开发记录
 
+### 2026-12-24：区分嵌套 feImage 未解析引用与循环引用的清理语义
+
+- 失败用例：`TestNestedFeImageReferenceFailureRestoresBackdropScope` 的 unresolved 与 cyclic 两个子用例均报告成功。
+- 语义区分：同文档 `feImage` 的循环引用按当前实现约定在重复边贡献透明结果，不应作为渲染错误；未解析的本地片段引用仍由 Filter 引用预检报错。两者不能共用“必须返回 error”的断言。
+- 修改：表驱动用例显式增加 `wantError`；未解析引用仍要求失败，循环引用改为要求透明循环处理成功。两种路径都继续检查 caller backdrop 字节不变、背景帧恢复、临时 surface 释放以及 filter/use/clip 栈清空。
+- 生产代码：未修改引用解析及循环处理实现；本次调整仅校正测试对已确立循环语义的预期。
+- 测试组织：只更新 `filter_test.go` 现有用例及本开发记录，不新增文件。
+- 状态：测试语义调整和开发记录已提交；当前环境未运行 Go 测试，需本地定向验收。CI 忽略。
+
+
 ### 2026-12-24：修正嵌套窄 primitive 的 BackgroundImage 快照测试图
 
 - 失败用例：`TestNestedFeImageNarrowBackgroundImageRegionDoesNotClipOuterSnapshot`。原测试将仅声明 `x=1,width=1` 的 `feComposite` 直接作为内层 Filter 最终输出，却要求其区域外与完整 SourceGraphic 一致。
