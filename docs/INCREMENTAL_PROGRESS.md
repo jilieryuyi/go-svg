@@ -7991,3 +7991,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Status:** Production fix committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
 - **Verification:** `go test -run '^(TestLinearGradientHrefFromRadialInheritsOnlySharedAndLinearAttributes|TestRadialGradientHrefFromLinearInheritsOnlySharedAndRadialAttributes|TestLinearGradientTransformMultiLevelHrefInheritanceAndOverride)$' -count=1 -timeout=60s -v .`
 - **Follow-up:** Verify both cross-type directions and same-type multi-level coordinate inheritance after the percentage-token preservation change.
+
+
+## DEV-579 — Marker ancestor rollback pixel fixture (2026-12-24)
+
+- **Failure:** `TestMarkerAncestorRollbackIsInheritedByDescendant` selected the expected red/blue Marker after ancestor `revert-layer`, but the sampled pixel alpha was `0x70` rather than opaque.
+- **Analysis:** The fixture sampled device pixel `[5,2]` on the sloped boundary of the triangular marker path (`M0 -1 L3 0 L0 1 Z`). That pixel receives partial raster coverage; the color channel confirms the correct inherited Marker was painted. The test targets cascade rollback/inheritance, not antialias edge coverage.
+- **Fix:** Move the sample one pixel inward to `[4,2]`, where the triangle interior is covered, for both red and blue subtests. No production code changes; existing marker tests remain grouped in `marker_test.go`.
+- **Commit:** `62587d417a26a26c3a185f02c25d7b076bcfe69e`.
+- **Status:** Test fixture committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
+- **Verification:** `go test -run '^(TestMarkerAncestorRollbackIsInheritedByDescendant|TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance|TestMarkerUseNestedReferencedGroupRollbackIsInherited|TestMarkerPresentationAttributeSurvivesUnlayeredRevertLayer)$' -count=1 -timeout=60s -v .`
+- **Follow-up:** Confirm both ancestor rollback paths select the expected marker at the interior sample. If alpha remains partial there, inspect Marker viewport mapping and raster coverage separately from cascade resolution.
