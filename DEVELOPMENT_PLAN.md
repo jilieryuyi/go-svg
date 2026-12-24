@@ -28654,3 +28654,15 @@
 - **验收命令：** `go test -count=1 -run='^(TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds|TestUseCSSDimensionsDoNotOverrideNestedUseViewport|TestUseXMLGeometryAbsoluteLengthsAndTransformedBounds)$' -v -parallel=1 -timeout=1m .`。
 - **进度：** 根因定位 100%；生产修复 100%；回归断言校正 100%；本地 Go 测试验证 0%；整体 75%（待用户运行验收）。
 - **下一步：** 回归 nested SVG viewport bounds、嵌套 `<use>` 百分比尺寸、字体相对单位和 CSS geometry 属性适用性；随后继续处理剩余 `<use>` bounds 失败簇。
+
+
+## DEV-789 — 校正弧细分超限回归输入（2026-12-24）
+
+- **失败用例：** `TestArcToPointsRejectsExcessiveSubdivision` 原本使用半径 `1e9`、容差 `0.25`，其半圆细分步数约为 70,249，低于当前 `maxSVGPathPoints = 1<<20`（1,048,576），所以 `arcToPoints` 正确返回成功；测试的“超限”前提已经不成立。
+- **修复：** 将该测试的端点和椭圆半径从 `1e9` 提高到 `1e12`，保持容差 `0.25` 和相同预算。预期细分步数约 2,221,442，明确超过 1,048,576 的上限。只调整回归输入，不降低生产预算、不改变弧细分算法。
+- **测试组织：** 复用 `path_parser_test.go` 原测试，不新增文件。
+- **提交：** `643bdbb10043e719deacc3c069f14c5d363d8336`，直接提交 `main`。
+- **验证：** 远程编辑环境不能运行 Go 测试；尚待本地验收，不宣称通过。CI 忽略。
+- **验收命令：** `go test -count=1 -run='^(TestArcToPointsRejectsExcessiveSubdivision|TestArcToPointsDoesNotClampAwayRequestedTolerance|TestArcToPointsRejectsInvalidToleranceAndBudget)$' -v -parallel=1 -timeout=1m .`。
+- **进度：** 预算核对 100%；测试前提校正 100%；本地 Go 测试验证 0%；整体 75%。
+- **下一步：** 检查所有 `maxSVGPathPoints` 消费点，确保细分步数、已有点数和输出分配容量均使用同一预算上限，并继续审查弧段极端值的复杂度拒绝行为。
