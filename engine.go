@@ -11782,8 +11782,8 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 				useStyle.fontSize, rootFontSize, svgViewportOriginX(budget), svgViewportOriginY(budget), useStyle.xHeight)
 		if viewportErr != nil { return bounds, viewportErr }
 		if !visible { return bounds, nil }
-		instanceMatrix, err = multiplyFiniteMatrices(matrix{a:1,d:1,e:useX,f:useY}, viewportTransform)
-		if err == nil { instanceMatrix, err = multiplyFiniteMatrices(instanceMatrix, targetTransform) }
+		instanceMatrix, err = multiplyFiniteMatrices(matrix{a:1,d:1,e:useX,f:useY}, targetTransform)
+		if err == nil { instanceMatrix, err = multiplyFiniteMatrices(instanceMatrix, viewportTransform) }
 		if err != nil { return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 	}
 	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
@@ -15072,14 +15072,17 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			svgViewportOriginY(budget), containerStyle.xHeight)
 		if viewportErr != nil { return viewportErr }
 		if !visible { return nil }
-		m, transformErr = multiplyFiniteMatrices(m, viewportTransform)
-		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		// The SVG element transform acts on the viewport in the containing
+		// user coordinate system. Compose it outside viewport placement and
+		// viewBox mapping; this matches bounds traversal and the equivalent
+		// <use> instance path when affine operations do not commute.
 		m, transformErr = multiplyFiniteMatrices(m, localTransform)
+		if transformErr == nil { m, transformErr = multiplyFiniteMatrices(m, viewportTransform) }
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		if parent.paintUserTransformSet {
-			containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(parent.paintUserTransform, viewportTransform)
+			containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(parent.paintUserTransform, localTransform)
 			if transformErr == nil {
-				containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(containerStyle.paintUserTransform, localTransform)
+				containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(containerStyle.paintUserTransform, viewportTransform)
 			}
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			containerStyle.paintUserTransformSet = true
@@ -15367,6 +15370,20 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			var instanceViewportTransform matrix
+			instanceViewportVisible := true
+			if target.name == "symbol" || target.name == "svg" {
+				instanceWidth, instanceHeight := nestedSVGViewportSizeInParent(instance,
+					parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.xHeight)
+				instanceViewportTransform, instanceViewportVisible, transformErr = nestedSVGViewportMatrixWithParentOrigin(instance, identity(),
+					instanceWidth, instanceHeight, parentViewportWidth, parentViewportHeight,
+					s.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), s.xHeight)
+				if transformErr != nil { return transformErr }
+				if instanceViewportVisible {
+					contextFrameTransform, transformErr = multiplyFiniteMatrices(contextFrameTransform, instanceViewportTransform)
+					if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				}
+			}
 			// A context paint supplied by this <use> is anchored in the
 			// <use> element's own user coordinate system. The referenced target's
 			// root transform and any viewport it establishes transform the
@@ -15390,15 +15407,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// viewport/viewBox mapping leaves the tile in the outer viewport units
 			// instead of the instance's viewBox units. Keep the host <use> CTM
 			// first, then map from the referenced viewport's user space.
-			if target.name == "symbol" || target.name == "svg" {
-				instanceWidth, instanceHeight := nestedSVGViewportSizeInParent(instance,
-					parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.xHeight)
-				viewportTransform, visible, viewportErr := nestedSVGViewportMatrixWithParentOrigin(instance, identity(),
-					instanceWidth, instanceHeight, parentViewportWidth, parentViewportHeight,
-					s.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), s.xHeight)
-				if viewportErr != nil { return viewportErr }
-				if !visible { viewportTransform = identity() }
-				contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, viewportTransform)
+			if (target.name == "symbol" || target.name == "svg") && instanceViewportVisible {
+				contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, contextTransform)
+				if transformErr == nil {
+					contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, instanceViewportTransform)
+				}
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			}
 			if fillSpecified {
