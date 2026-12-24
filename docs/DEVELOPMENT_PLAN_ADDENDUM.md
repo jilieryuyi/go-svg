@@ -331,3 +331,11 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Commit:** bd5902b6a98ea9ba260669d9e5b60a08cb22b685.
 - **XML test correction:** `TestParseSVGDoesNotExposeNamespaceDeclarationsAsAttributes` expected one map entry while also requiring both expanded `xml:lang` and canonical `xml:lang` aliases. The parser intentionally retains both for namespace-aware selectors and language inheritance. The test now requires exactly those two keys and rejects namespace declarations/other keys. Commit: 87576de6e2dfabf6f7e6a3e4559f922a4dd66af8.
 - **Validation:** Source-level reasoning and static inspection only; local Go execution pending. No test pass claimed. CI ignored.
+
+## DEV-734 — Reject stale validation report for nested-use clip and XML namespace fixes (2026-12-24)
+
+- The latest user-supplied test output still reports the pre-fix XML assertion text `want only xml:lang`. The current `main` version of `xml_test.go` instead requires exactly two accepted keys (expanded XML namespace lang plus canonical alias), so the reported test was not executed from the current main source.
+- The same report cannot validate the nested-use clip fix: current `engine.go` composes `svgUsePlacementWithViewportOrigin` into the userSpaceOnUse clip base, matching the use-instance placement path. The reported pixels are from a run that does not establish this code was present.
+- No further production changes made based on this stale report; changing geometry again without running the committed fix would risk compounding an unverified patch.
+- **Required validation:** synchronize to the latest main commit, verify the exact source snippets, run the two nested-use tests and XML test individually, then run the package/full suite. Local execution is unavailable in this workflow; CI remains ignored.
+- **Status:** code and tests committed; user-side synchronized validation pending. The reported 1676 failures are not counted as resolved.
