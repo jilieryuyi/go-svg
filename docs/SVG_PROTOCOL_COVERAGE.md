@@ -1,9 +1,10 @@
 ## `<use>` geometry bounds and nested viewBox percentage references (2026-12-24)
 
-- Direct geometry-bounds queries now account for the queried `<use>` host transform. Recursive group and referenced-target traversal explicitly delegate that transform to their caller, avoiding double application.
-- Three-level percentage fixtures now compare against absolute coordinates derived from viewport extents without adding viewBox origins twice. This preserves the current percentage coordinate resolver semantics.
+- Direct geometry-bounds queries account for the queried `<use>` host transform; recursive group and referenced-target traversal explicitly delegate it to their caller. Symbol viewport mapping preserves the complete composed transform chain.
+- Three-level percentage fixtures compare against equivalent absolute coordinates derived from viewport extents, without adding viewBox minima twice.
 - Related tests: `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`, `TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling`, `TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms`.
-- Status: changes committed; local runtime verification pending. CI ignored.
+- Status: implementation and fixture changes committed; local runtime verification pending. CI ignored.
+
 
 ## Validation note — nested-use clip and XML namespace follow-up (2026-12-24)
 
