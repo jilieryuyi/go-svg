@@ -12157,7 +12157,8 @@ func TestObjectBoundingBoxPatternMarkerContextStrokeDoesNotLeakOutsideHostMarker
 	pixels := renderMultiHostMarkerPatternFixture(t,
 		`<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="blue"/></pattern>`,
 		`fill="none" stroke="url(#p)" stroke-width="2"`)
-	assertPatternPixelTransparent(t, pixels, 24, 12, 11, 3, "context-stroke first marker exterior control")
+	// x=11 lies on the second host path's left stroke edge (x=12, stroke-width=2), so it is not an exterior control for context-stroke. Use a gap pixel beyond the first marker glyph instead.
+	assertPatternPixelTransparent(t, pixels, 24, 12, 10, 5, "context-stroke first marker exterior control")
 	assertPatternPixelTransparent(t, pixels, 24, 12, 23, 6, "context-stroke second marker exterior control")
 }
 
