@@ -1,3 +1,12 @@
+## DEV-878 — 撤销 PatternTransform 栅格双重变换并核对复测版本
+
+- **触发**：用户再次报告 DEV-877 前相同的三项失败。远程核对发现 `main` 已包含 DEV-877 的修复，但报告中的两个失败（旧 XML URL 夹具、负数 rx Render 硬错误）在当前 `main` 中均已不存在，说明该测试输出不是当前 `main` 源码生成的，优先怀疑本地工作树未同步或测试运行于其他分支/目录。
+- **Pattern 复核**：重新按采样矩阵推导后，确认 patternTransform 已在 `sampleWithContext` 的引用端逆变换中应用；再将其正向叠加到 canonical tile raster 会重复变换，导致条纹移出被采样像素。撤销 DEV-877 中这一段额外正向变换，保持 tile 内容栅格处于未变换的 Pattern 坐标系，patternTransform 仅参与采样映射。之前 DEV-877 对该项根因的判断不成立，明确更正。
+- **提交**：`pattern.go` — `a1cf9d2242120c613060142d391637ed6d141048`。
+- **当前远程 HEAD**：`a1cf9d2242120c613060142d391637ed6d141048`（提交后需再同步核对）。
+- **验证**：未运行 Go 测试；Pattern 定向用例仍待使用该 HEAD 验证。不要将此前的失败输出归因于当前代码，也不声称测试通过。
+- **进度**：版本差异定位 100%；撤销已确认错误的双重变换 100%；本地同步与定向验证待完成；DEV-878 整体 60%。
+
 ## DEV-877 — PatternTransform 混合坐标内容映射、负圆角语义与 XML URL 夹具
 
 - **触发**：用户报告 PatternTransform objectBoundingBox 测试中平移后的条纹完全透明；另有带引号 URL fallback 测试生成非法 XML；负数 rx 测试与另一现有用例对负数半径应被忽略的 SVG 几何语义相冲突。
