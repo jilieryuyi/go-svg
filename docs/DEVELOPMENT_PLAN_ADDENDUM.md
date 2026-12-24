@@ -507,3 +507,17 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Focused verification:** `go test -run '^(TestNestedUseInstancesRecomputeGradientStopsAtNearestHost|TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition|TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions)$' -count=1 -timeout=60s -v .`
 - **Status:** code corrections committed; runtime verification pending.
 - **Progress:** source triage 100%; external-resource scope correction 100%; symbol sizing guard 100%; focused Go validation 0%; broad suite validation 0%.
+
+
+## DEV-751 — Correct nested Use host scope boundaries (2026-12-24)
+
+- **Observed failures:** nested instance Gradient stops select the outer Use host's red custom property instead of the nearer nested host's blue; external Gradient variable fallback is contaminated by the same instance-scope path; symbol viewport CSS sizing regression remains under investigation.
+- **Root cause identified:** Use instances are shallow clones. Their child nodes retain parent pointers into the original referenced subtree. The nested-Use custom-property scope incorrectly used the enclosing clone (`instanceRoot`) as `hostBoundary`. Since the nested host and its declarations are not descendants of that detached clone, the boundary check rejected the nested host's own declarations and allowed the outer scope to win.
+- **Correction:** use the enclosing scope's original `targetRoot` as the reachable ancestor boundary. This lets the nested host and its original-subtree ancestors participate, while stopping lookup at the referenced source root and preventing leakage into document-level `defs` ancestors.
+- **Symbol viewport path:** verified both symbol-to-SVG clone construction paths now carry `useInstanceStyleRoot`; the analytical bounds path and raster path therefore apply the same CSS geometry-property exclusion to promoted symbol viewports.
+- **Files changed:** `engine.go`. Existing three reported regression tests remain in `use_test.go`.
+- **Commit:** `abcc11115dc48d6832ddd2e92c80dc29304b7cce`.
+- **Validation:** tests not executed by the remote editing workflow; the reported three tests must be rerun. No pass is claimed. CI ignored.
+- **Focused verification:** `go test -run '^(TestNestedUseInstancesRecomputeGradientStopsAtNearestHost|TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition|TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions)$' -count=1 -timeout=60s -v .`
+- **Status:** nested scope-boundary correction committed; external Gradient fallback and symbol viewport runtime outcomes remain unverified pending the focused run.
+- **Progress:** root-cause isolation for nested-host scope 100%; code correction 100%; external Gradient validation 0%; symbol sizing validation 0%; focused Go validation 0%.
