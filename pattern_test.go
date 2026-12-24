@@ -11965,7 +11965,22 @@ func TestUserSpacePatternMarkerContextStrokeKeepsTransformedHostFrame(t *testing
 	explicit := renderTransformedMultiHostUserSpacePatternFixture(t,
 		`<pattern id="derived" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="-.5" y=".25" width="3" height="2" patternTransform="translate(1 0)"><rect width="1.5" height="2" fill="blue"/></pattern>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
-	assertPatternPixelsHaveColor(t, derived, 0, 0, 255, "userSpaceOnUse transformed context-stroke derived Pattern")
+	foundOpaqueBlue := false
+	var opaque, blueDominant int
+	minX, minY, maxX, maxY := 24, 12, -1, -1
+	for i := 0; i+3 < len(derived); i += 4 {
+		r, g, b, a := derived[i], derived[i+1], derived[i+2], derived[i+3]
+		if a == 0 { continue }
+		x, y := (i/4)%24, (i/4)/24
+		opaque++
+		if x < minX { minX = x }; if x > maxX { maxX = x }
+		if y < minY { minY = y }; if y > maxY { maxY = y }
+		if b > r*2 && b > g*2 { blueDominant++ }
+		if r == 0 && g == 0 && b == 255 && a == 255 { foundOpaqueBlue = true }
+	}
+	if !foundOpaqueBlue {
+		t.Fatalf("userSpaceOnUse transformed context-stroke derived Pattern: no opaque blue pixel; opaque=%d blue-dominant=%d bounds=[%d,%d]-[%d,%d]", opaque, blueDominant, minX, minY, maxX, maxY)
+	}
 	if !bytes.Equal(derived, explicit) {
 		t.Fatal("href-derived userSpaceOnUse Pattern changed transformed multi-host marker context-stroke output")
 	}
