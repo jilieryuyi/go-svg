@@ -494,7 +494,8 @@ func TestNestedSVGPreserveAspectRatioEdgeAlignmentsRender(t *testing.T) {
 					return
 				}
 
-				yStart := map[string]int{"YMin": 10, "YMid": 5, "YMax": 0}[alignment[4:]]
+				// slice uses negative spare-space offsets: the scaled viewBox is taller than the viewport.
+				yStart := map[string]int{"YMin": 0, "YMid": -5, "YMax": -10}[alignment[4:]]
 				visibleBottom := 10 + yStart + 15
 				insideY := visibleBottom - 1
 				if got := img.RGBAAt(11, insideY); got != red {
