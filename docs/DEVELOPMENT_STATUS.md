@@ -4386,3 +4386,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commits**: implementation `56ccf2bda0f4ceb244aef5faf23c8842be76d384`; tests `75d9dd77f2ae7e05053202b68cd9a8bedcf965ce`.
 - **Status**: source and regression tests committed; Go tests not executed in the GitHub connector environment. No pass claimed. CI ignored.
 - **Acceptance**: `go test -run '^(TestCSSNthOfClauseWhitespace|TestCSSWhitespaceFieldsIncludeFormFeed|TestCSSAttributeSelectorFlagParsing)$' -count=1 -timeout=60s -v .`, followed by the CSS selector regression group.
+
+
+### DEV-760 — Nested `<use>` Symbol viewport sizing (2026-12-24)
+
+- Added an analytical bounds assertion to the existing `TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions`: the inner Symbol instance must remain `[6,3]-[9,5]` even though the outer `<use>` carries `width=8 height=6`.
+- Improved failed raster assertions to print actual NRGBA pixels, so the next focused run distinguishes missing paint from incorrect placement or over-expansion.
+- Commit: `790d90db69bcbdf86a1752884e3fb72420fb305d`.
+- No Go tests executed here; no pass claimed. CI ignored. Production correction is intentionally deferred until fresh focused output isolates the divergence.
