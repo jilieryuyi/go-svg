@@ -6179,3 +6179,13 @@ CI is fully ignored and is not a validation gate.
 - 该隔离用例用于判定故障发生在 Pattern 栅格化/采样之前，还是 BackgroundCapture/BackgroundImage 发布之后。
 - 提交：`06f6415e1ac8f1f1723826b0a2a9d51fe72e35a2`。
 - 测试尚未执行；Go 运行验证仍为 0%，不宣称通过。没有新增测试文件。
+
+
+### DEV-906 增量：旋转 nested SVG viewport 的 BackgroundCapture 贡献（2026-12-25）
+
+- **用户失败**：TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution 在预期 viewport 内的三个像素 (2,0)、(2,1)、(2,2) 实际为不透明绿色，预期不透明黑色。Filter 的 BackgroundImage 未观察到蓝色前序嵌套 SVG 子树。
+- **静态复核**：main 已包含 714d2d9 对 enable-background=new 容器的逐子节点 synchronizeBackgroundSurface；捕获 wrapper 也在完成子节点合成后同步 destination。因此不能再将“缺少逐子节点同步”直接视为根因。需要确认同步时的 destination 是否包含嵌套 viewport 的最终可见贡献，以及 Filter 读取的是否为同一活动 frame/surface。
+- **隔离测试**：在既有 background_test.go 新增 TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution，保留旋转嵌套 viewport 和外层 new scope，移除 Filter，直接检查 viewport 内蓝色和外部透明像素。提交 5eee3cb818464705eb8274e13d41741773d6d5d7。
+- **验证状态**：只做源码静态检查；远程环境未执行 Go 测试，不宣称通过。CI 忽略。
+- **定向命令**：go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution|TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution)$' -v -parallel=1 -timeout=120s .
+- **后续定位**：隔离用例失败则检查 nested SVG viewport raster/clip transaction；通过则检查 ensureBackgroundSurface、child wrapper commit、synchronizeBackgroundSurface 与 Filter invocation backdrop pinning 之间的 frame/surface identity 和 generation。
