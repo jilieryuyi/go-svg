@@ -8193,3 +8193,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态：**生产修复已提交 main；当前环境未执行 Go 测试，尚待用户本地验证。CI 忽略。
 - **验收命令：**`go test -run '^(TestMarkerContextStrokePatternPreservesNegativeFractionalPeriodicity|TestMarkerContextFillPatternPreservesNegativeFractionalPeriodicity|TestMarkerContextStrokePatternAllUnitCombinationsArePeriodic|TestMarkerContextFillPatternAllUnitCombinationsArePeriodic)$' -count=1 -timeout=60s -v .`
 - **回归关注：**同时覆盖 userSpaceOnUse/objectBoundingBox 的相同单位组合、负/正 fractional origin 周期等价性；若出现既有 objectBoundingBox 回归，进一步限定 phase 规范化到相应 tile coordinate mapping，而不是恢复 raw origin 偏移。
+
+## DEV-600 — Marker context-stroke 非交换 Pattern transform 诊断（2026-12-24）
+
+- 用户反馈 `TestMarkerContextStrokePatternShearTranslationOrderIsObservable`：`skewX(25) translate(0 1)` 与 `translate(0 1) skewX(25)` 的 Marker context-stroke 输出完全相同。
+- 检查该测试 fixture：Pattern 使用 `userSpaceOnUse` tile/content，tile 为 `4×3`，内容为左侧 `2×3` 红色矩形；Pattern 定义经 `href` 派生，两个被比较的 transform list 都在同一 fixture/helper 中渲染。Marker 几何为三角形，`context-fill` 对应 host `fill=none`，实际可见覆盖由 `context-stroke` 的三角形轮廓提供。
+- 检查采样实现：`sampleWithContext` 按 `base = hostUserTransform * patternTransform` 建立逆变换，再对设备坐标样本求 Pattern local 坐标；`affineStrokePaintPolygon` 对 contextual paint 直接以设备空间样本调用 paint。stroke paint resolver 会完整转接 `strokePaintTransform` 与 `strokePaintUserTransform`。从静态代码路径看，未发现 stroke 专属地丢弃 `patternTransform` 或交换矩阵顺序的证据。
+- 因而本轮不对矩阵乘法或 stroke sampler 做猜测性修改。仍需排除 fixture/采样区域不足：比较同 helper 的 `TestMarkerContextFillPatternShearTranslationOrderIsObservable`，并检查两种 context-stroke 输出的差异像素/红色像素覆盖位置；若 fill 对照通过而 stroke 对照仍相同，再用同一 marker path 增大 stroke-width 或改为具有更长斜边的 marker 几何，确认差异是否被当前描边采样区域掩盖。若更强采样仍相同，再在 Pattern inverse sampling 边界记录 `p.transform`、host CTM、`base` 与 `inv.point` 的样本坐标，定位矩阵组合问题。
+- **本轮未修改生产代码或测试断言。** 当前环境未执行 Go 测试；CI 忽略。
+- **状态：**待对照测试与样本覆盖证据；不宣称通过。
+- **验收命令：**`go test -run '^(TestMarkerContextFillPatternShearTranslationOrderIsObservable|TestMarkerContextStrokePatternShearTranslationOrderIsObservable|TestMarkerContextStrokePatternTransformListOrderIsObservable|TestMarkerContextFillPatternTransformListOrderIsObservable)$' -count=1 -timeout=60s -v .`
