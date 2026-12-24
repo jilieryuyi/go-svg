@@ -594,18 +594,18 @@ if nonScalingMarker {
 					markerContext.contextFill,markerContext.contextFillRef=style.fill,style.fillRef
 					markerContext.contextFillBounds,markerContext.contextFillTransform,markerContext.contextFillUserTransform=style.fillPaintBounds,style.fillPaintTransform,style.fillPaintUserTransform
 					if !style.fillPaintContext {
-						// A normal host paint has not yet been wrapped in a
-						// contextual paint frame. Marker context-fill must still
-						// evaluate userSpaceOnUse paint servers in the host's CTM,
-						// rather than the zero-value transform on svgStyle.
-						markerContext.contextFillTransform=transform
-						markerContext.contextFillUserTransform=transform
+						// The host paint has no previously captured context frame.
+						// Marker children are rendered through viewWorld, so the
+						// contextual paint's user-space CTM must use that same
+						// placement/viewBox/orientation mapping.
+						markerContext.contextFillTransform=viewWorld
+						markerContext.contextFillUserTransform=viewWorld
 					}
 					markerContext.contextStroke,markerContext.contextStrokeRef=style.stroke,style.strokeRef
 					markerContext.contextStrokeBounds,markerContext.contextStrokeTransform,markerContext.contextStrokeUserTransform=style.strokePaintBounds,style.strokePaintTransform,style.strokePaintUserTransform
 					if !style.strokePaintContext {
-						markerContext.contextStrokeTransform=transform
-						markerContext.contextStrokeUserTransform=transform
+						markerContext.contextStrokeTransform=viewWorld
+						markerContext.contextStrokeUserTransform=viewWorld
 					}
 					markerStyle:=styleFor(marker,markerContext)
 					markerXHeight,xHeightErr:=svgComputedFontXHeight(markerStyle,budget)
