@@ -8472,3 +8472,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态**：已提交；当前环境未执行 Go 测试，待本地验收；CI 忽略。
 - **进度**：根因定位 100%；实现 100%；本地执行 0%。
 - **验收命令**：`go test -run '^TestPaintForeignLayoutTreeClipsToOuterViewportTransactionally$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-626 — 校正 CSS green fallback 的测试期望
+
+- **失败用例**：`TestPaintServerWrongTypeAndShadowedIDUseFallbackWithoutStalePaint`。
+- **诊断**：SVG/CSS `green` 标准值为 `#008000`；`#00ff00` 对应 `lime`。实际像素 G=128、A=255 符合规范。
+- **修正**：只修正 `pattern_test.go` 的 fallback 断言，检查 CSS green 的 128 绿色通道及不透明度；生产代码不变。
+- **状态**：已提交；Go 测试未在当前环境执行，待本地验收；CI 忽略。
+- **进度**：根因定位 100%；测试修正 100%；本地执行 0%。
+- **验收命令**：`go test -run '^TestPaintServerWrongTypeAndShadowedIDUseFallbackWithoutStalePaint$' -count=1 -timeout=60s -v .`。

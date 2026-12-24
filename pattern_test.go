@@ -16803,8 +16803,8 @@ func TestPaintServerWrongTypeAndShadowedIDUseFallbackWithoutStalePaint(t *testin
 	if got := img.RGBAAt(12, 4); got.R < 240 || got.G > 20 || got.A < 240 {
 		t.Fatalf("shadowed Gradient did not use red fallback: %#v", got)
 	}
-	if got := img.RGBAAt(20, 4); got.G < 240 || got.R > 20 || got.A < 240 {
-		t.Fatalf("wrong-type Pattern target did not use green fallback: %#v", got)
+	if got := img.RGBAAt(20, 4); got.G < 120 || got.G > 136 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("wrong-type Pattern target did not use CSS green fallback (#008000): %#v", got)
 	}
 }
 

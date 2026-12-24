@@ -4909,3 +4909,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 修复：在零面积退化判断之前，检查非相邻边是否发生严格交叉。自交边界返回 `ErrUnsupportedTransform`；普通共线/零面积退化裁剪仍保留为空裁剪的既有语义。验证仍先于临时层分配和目标提交。
 - **状态**：实现已提交；本地 Go 测试未执行，待验证。CI 忽略。
 - **验收**：`go test -run '^TestPaintForeignLayoutTreeClipsToOuterViewportTransactionally$' -count=1 -timeout=60s -v .`。
+
+
+## DEV-626 — 按 CSS 标准校正错误类型 Pattern 的 green fallback 断言（2026-12-24）
+
+- 失败用例：`TestPaintServerWrongTypeAndShadowedIDUseFallbackWithoutStalePaint`。
+- 根因：测试将 CSS/SVG 命名颜色 `green` 错误地按纯绿色 `#00ff00` 断言；规范中的 `green` 是 `#008000`（RGB 0,128,0），纯绿色关键字是 `lime`。实际渲染像素正是标准 green。
+- 修正：保留测试输入 `green`，将断言调整为 G=128 附近并检查 R/B 为零、Alpha 不透明；不改颜色解析器与 Paint Server fallback 实现。
+- **状态**：测试修正已提交；本地 Go 测试未执行，待验证。CI 忽略。
+- **验收**：`go test -run '^TestPaintServerWrongTypeAndShadowedIDUseFallbackWithoutStalePaint$' -count=1 -timeout=60s -v .`。
