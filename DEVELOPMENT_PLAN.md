@@ -2923,3 +2923,14 @@
 - [x] 核对 `patternUnits` 与 `patternContentUnits` 的 SVG 初始值：分别为 `objectBoundingBox`、`userSpaceOnUse`；实现中的默认值处理正确。
 - [x] 修正默认单位测试夹具：原子矩形 `.1..9` 被当作 `userSpaceOnUse` 内容坐标，落在宿主图形（`x=1..20`）之外，导致 Pattern 合法地没有可见像素。将内容矩形扩展到文档用户坐标范围，使测试真正验证默认单位下的 Marker context-fill，而不是依赖错误的坐标假设。
 - [ ] 本地 Go 定向测试尚未执行；待运行 `go test -run '^(TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestMarkerContextPaintPatternUnitDefaultsIndependently)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：DEV-584 — Marker context-fill 默认 Pattern 内容坐标夹具修正
+
+- 失败用例：`TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults`。Pattern 单位省略时，测试未发现不透明红色像素。
+- 复核发现：该测试使用的 `renderMultiHostMarkerPatternFixture` 宿主图形位于文档用户坐标 `(1,1)-(20,9)`；Pattern 的 `patternContentUnits` 初始值是 `userSpaceOnUse`，但共享夹具矩形仍写成归一化的 `(.1,.1)-(.9,.9)`，内容实际落在宿主图形之外。此前计划中虽记录过扩大内容范围，当前 main 上该 helper 仍保留旧坐标，故本次直接修正实际生效的 helper。
+- 修改：将该默认单位测试 helper 的 Pattern 内容矩形改为覆盖文档坐标系的 `(0,0)-(24,12)`；省略属性与显式默认值仍使用同一 helper 对照，保留像素断言。
+- 测试组织：只修改既有 `pattern_test.go`，未新增测试文件；生产渲染代码不变。
+- 提交：`40344228f9900b91d402964eb4ffb5b7ee901729`（main）。
+- 状态：夹具修正已提交；当前环境不能执行 Go 测试，目标用例与 context-stroke / 独立默认单位回归仍待本地验证；未宣称通过，CI 忽略。
+- 验收命令：`go test -run '^(TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestMarkerContextPaintPatternUnitDefaultsIndependently)$' -count=1 -timeout=60s -v .`。
