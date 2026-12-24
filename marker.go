@@ -33,11 +33,25 @@ func markerOrientation(raw string, points []pathPoint, incoming, outgoing []path
 	angleOf := func(direction pathPoint) float64 {
 		return math.Atan2(direction.y, direction.x) * 180 / math.Pi
 	}
-	// Marker-start and marker-end use only their adjacent path tangent.
-	// Resolve zero-length runs in the direction of travel, wrapping at a
-	// closed seam; do not let the opposite seam tangent turn an endpoint
-	// marker into a join-bisector calculation.
-	if position == 0 {
+	// The initial vertex and any consecutive zero-length vertices at
+	// the same coordinate belong to the closed-path seam. They share the
+	// seam join direction: the wrapped closing tangent and the first
+	// non-zero forward tangent must both contribute, regardless of which
+	// zero-length vertex carries a marker.
+	seamLeadingZeroRun := false
+	if closed && points[index] == points[0] {
+		seamLeadingZeroRun = true
+		for i := 0; i <= index; i++ {
+			if points[i] != points[0] {
+				seamLeadingZeroRun = false
+				break
+			}
+		}
+	}
+	// Away from the closed seam, marker-start and marker-end use only
+	// their adjacent path tangent. Resolve zero-length runs in the
+	// direction of travel without turning an endpoint into a join.
+	if position == 0 && !seamLeadingZeroRun {
 		for i := index; i < len(outgoing); i++ {
 			if outgoing[i] != (pathPoint{}) {
 				angle := angleOf(outgoing[i])
@@ -86,7 +100,7 @@ func markerOrientation(raw string, points []pathPoint, incoming, outgoing []path
 		}
 		return 0
 	}
-	if position == 2 {
+	if position == 2 && !seamLeadingZeroRun {
 		for i := index; i >= 0; i-- {
 			if i < len(incoming) && incoming[i] != (pathPoint{}) {
 				return angleOf(incoming[i])
