@@ -5707,3 +5707,11 @@ CI is fully ignored and is not a validation gate.
 - **Change**: keep the regression cases grouped in mask_test.go and assign a valid interior sample to each case. No production renderer change is warranted by the supplied failure.
 - **Acceptance**: run TestUserSpaceMaskCSSAbsoluteLengths locally and then the Mask regression group; confirm both interior and exterior sample assertions.
 - **Validation constraint**: remote GitHub editing cannot execute Go. CI remains ignored.
+
+## DEV-769 — Fractional user-space Pattern sampling regression (2026-12-24)
+
+- **Status**: corrected test oracle committed; focused runtime validation pending.
+- **Finding**: period=2.5 and painted width=1.5 produce painted spans [0,1.5), [2.5,4), [5,6.5), [7.5,9). RGBAAt(x,y) addresses the pixel cell [x,x+1); therefore x=3 and x=8 are painted. The stable gap samples are x=4 and x=9.
+- **Change**: update the gap samples in pattern_test.go only; retain the renderer implementation and the test's painted samples.
+- **Acceptance**: run the focused fractional-period test and the neighboring userSpaceOnUse Pattern tests, including transformed fractional periods.
+- **Validation constraint**: GitHub remote editing cannot execute Go; no pass claimed. CI ignored.
