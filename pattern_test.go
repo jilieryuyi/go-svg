@@ -12496,8 +12496,8 @@ func TestMarkerContextStrokePatternUsesNonCommutingTransformOrder(t *testing.T) 
 					<rect width="1.5" height="2" fill="red"/>
 				</pattern>
 				<pattern id="derived" href="#base" patternTransform="`+transform+`"/>
-				<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="2" markerWidth="4" markerHeight="4">
-					<path d="M0 0 L4 2 L0 4 Z" fill="context-stroke" stroke="none"/>
+				<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0" markerWidth="4" markerHeight="4">
+					<rect x="-2" y="-2" width="4" height="4" fill="context-stroke" stroke="none"/>
 				</marker>
 			</defs>
 			<path d="M2 .5 L1 .5" fill="none" stroke="url(#derived)" stroke-width=".2" marker-end="url(#tip)"/>
