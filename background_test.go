@@ -18015,7 +18015,7 @@ func TestMakeBackgroundAlphaRasterSurfaceResamplesNonZeroDeviceBounds(t *testing
 	}
 	before := append([]byte(nil), backdrop.Pix...)
 	budget := &temporarySurfaceBudget{}
-	alpha, release, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop)
+	alpha, release, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop, nil)
 	if err != nil {
 		t.Fatalf("make BackgroundAlpha raster surface: %v", err)
 	}
@@ -18191,7 +18191,7 @@ func TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop(t *testing.T)
 				t.Fatalf("create filterRes execution context: %v", err)
 			}
 			budget := &temporarySurfaceBudget{}
-			alpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop)
+			alpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop, nil)
 			if err != nil {
 				t.Fatalf("materialize BackgroundAlpha raster: %v", err)
 			}
@@ -18265,7 +18265,7 @@ func TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters(t *testing
 				t.Fatalf("create filterRes execution context: %v", err)
 			}
 			budget := &temporarySurfaceBudget{}
-			alpha, release, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop)
+			alpha, release, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop, nil)
 			if err != nil {
 				t.Fatalf("materialize sharp-step BackgroundAlpha raster: %v", err)
 			}
@@ -18358,7 +18358,7 @@ func TestBackgroundAlphaInvocationMatchesDirectFilterResSampling(t *testing.T) {
 			}
 
 			directBudget := &temporarySurfaceBudget{}
-			direct, releaseDirect, err := makeBackgroundAlphaRasterSurface(context, directBudget, backdrop)
+			direct, releaseDirect, err := makeBackgroundAlphaRasterSurface(context, directBudget, backdrop, nil)
 			if err != nil {
 				t.Fatalf("materialize direct BackgroundAlpha raster: %v", err)
 			}
@@ -18666,7 +18666,7 @@ func TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels(t *testing.T)
 			if err != nil {
 				t.Fatalf("create BackgroundAlpha raster context: %v", err)
 			}
-			alpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, frame.surface)
+			alpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, frame.surface, nil)
 			if err != nil {
 				t.Fatalf("materialize rotated BackgroundAlpha: %v", err)
 			}
@@ -18728,7 +18728,7 @@ func TestFilterResConstantOutputRestoresWithoutAlphaLoss(t *testing.T) {
 				}
 			}
 			deviceScratch := image.NewRGBA(deviceBounds)
-			if err := compositeSVGFilterRasterSurface(dst, raster, deviceScratch, context, filterRegion, floatBoundsFromRect(context.rasterBounds()), 1, nil, false); err != nil {
+			if err := compositeSVGFilterRasterSurface(dst, raster, deviceScratch, context, filterRegion, floatBoundsFromRect(context.rasterBounds()), 1, nil, false, false); err != nil {
 				t.Fatalf("restore and composite constant filterRes output: %v", err)
 			}
 
@@ -18786,7 +18786,7 @@ func TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges(t
 	}
 	defer releaseImage()
 
-	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop)
+	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop, nil)
 	if err != nil {
 		t.Fatalf("materialize BackgroundAlpha filterRes: %v", err)
 	}
@@ -18915,7 +18915,7 @@ func TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes(t *testing.T) {
 		t.Fatalf("materialize captured BackgroundImage: %v", err)
 	}
 	t.Cleanup(releaseImage)
-	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, frame.surface)
+	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, frame.surface, nil)
 	if err != nil {
 		t.Fatalf("materialize captured BackgroundAlpha: %v", err)
 	}
@@ -18988,7 +18988,7 @@ func TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes(t *testing.T) {
 		t.Fatalf("materialize captured BackgroundImage: %v", err)
 	}
 	t.Cleanup(releaseImage)
-	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, frame.surface)
+	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, frame.surface, nil)
 	if err != nil {
 		t.Fatalf("materialize captured BackgroundAlpha: %v", err)
 	}
@@ -19047,7 +19047,7 @@ func TestAffineFilterResBackgroundInputsFollowFilterToDevice(t *testing.T) {
 		t.Fatalf("materialize affine BackgroundImage: %v", err)
 	}
 	t.Cleanup(releaseImage)
-	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, source)
+	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, source, nil)
 	if err != nil {
 		t.Fatalf("materialize affine BackgroundAlpha: %v", err)
 	}
