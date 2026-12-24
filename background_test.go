@@ -15007,7 +15007,7 @@ func TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails(t *test
 		mode: enableBackgroundNew, available: true,
 		value: enableBackground{mode: enableBackgroundNew, regionValid: true},
 	}
-	budget := &temporarySurfaceBudget{background: parent}
+	budget := &temporarySurfaceBudget{background: parent, viewportWidth: 3, viewportHeight: 2}
 	base := svgStyle{
 		fill: color.Black, currentColor: color.Black, visibility: "visible",
 		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
