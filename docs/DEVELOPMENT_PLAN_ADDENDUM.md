@@ -556,3 +556,16 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Focused verification:** `go test -run '^(TestNestedUseInstancesRecomputeGradientStopsAtNearestHost|TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition|TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions)$' -count=1 -timeout=60s -v .`
 - **Status:** additional fallback-order regression coverage committed; runtime validation pending.
 - **Progress:** nested scope code review 100%; outer-fallback test authored 100%; focused Go validation 0%; broad suite validation 0%.
+
+
+## DEV-755 — Correct symbol instance bounds, context-paint viewport frame, and cyclic var() fallback (2026-12-24)
+
+- **Reported regressions:** symbol bounds incorrectly expanded to the complete `<use>` viewport; a Pattern supplied as `context-fill` in a non-uniformly scaled symbol was sampled in the wrong coordinate frame; a cyclic custom property failed to use the consuming `var()` fallback.
+- **Symbol bounds correction:** the optional viewport-rectangle contribution in `nodeGeometryBoundsForUseInstance` is retained for directly referenced SVG viewport elements, but excluded for promoted Symbol instances. A symbol's `<use>` bounding box describes its painted descendant geometry; the viewport clips that geometry but does not independently enlarge its geometric bounds.
+- **Context paint correction:** compose the promoted symbol/referenced-SVG viewBox viewport mapping into `contextFrameTransform`, in the same order as the instance geometry mapping. The computed context bounds and the paint server now share the symbol user-space-to-parent-space transform. The separate `contextUserTransform` remains the use-host user coordinate frame.
+- **Custom property correction:** when a winning custom property's own `var()` expansion is cyclic/invalid, the referenced custom property is guaranteed-invalid at computed-value time. The consuming `var()` now uses its explicit fallback rather than returning invalid immediately.
+- **Files changed:** `engine.go`, `gradient.go`. Existing focused tests already cover the three reported cases; no new test file was created.
+- **Validation:** source-level corrections committed; no Go execution in the remote editing workflow. No pass is claimed; CI ignored.
+- **Focused verification:** `go test -run '^(TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale|TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport|TestNestedUseCustomPropertyScopeAndVarFallback)$' -count=1 -timeout=60s -v .`
+- **Status:** three source corrections committed; focused runtime validation pending.
+- **Progress:** symbol bounds fix 100%; context paint frame correction 100%; cyclic fallback correction 100%; focused Go validation 0%; broad suite validation 0%.
