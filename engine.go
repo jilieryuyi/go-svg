@@ -6917,25 +6917,36 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
  // Feature queries and compound expressions are left inactive until the
  // renderer exposes a viewport/device media environment.
  func cssMediaQueryMatchesSVG(query string) bool {
-	// A comma-separated media query list is an OR-list. Each member is
-	// intentionally limited to a media type with an optional CSS modifier.
-	for _, member := range splitCSSSelectorList(query) {
+	// Media-query lists are comma-separated OR expressions. Keep this parser
+	// independent from selector-list tokenization: media types have their own
+	// grammar, and selector recovery must not affect whether "screen" or "all"
+	// activates an SVG stylesheet.
+	for _, member := range strings.Split(query, ",") {
 		fields := cssWhitespaceFields(strings.ToLower(cssTrimWhitespace(member)))
 		if len(fields) == 0 || len(fields) > 2 {
 			continue
 		}
 		modifier := ""
 		mediaType := fields[0]
-		if fields[0] == "not" || fields[0] == "only" {
-			if len(fields) != 2 { continue }
+		if modifier == "not" || modifier == "only" {
+			// Kept below for clarity; the modifier is assigned in the next block.
+		}
+		if mediaType == "not" || mediaType == "only" {
+			if len(fields) != 2 {
+				continue
+			}
 			modifier, mediaType = fields[0], fields[1]
 		}
-		matches := mediaType == "all" || mediaType == "screen"
 		if mediaType != "all" && mediaType != "screen" && mediaType != "print" {
 			continue
 		}
-		if modifier == "not" { matches = !matches }
-		if matches { return true }
+		matches := mediaType == "all" || mediaType == "screen"
+		if modifier == "not" {
+			matches = !matches
+		}
+		if matches {
+			return true
+		}
 	}
 	return false
 }
