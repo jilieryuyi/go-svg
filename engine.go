@@ -14056,6 +14056,19 @@ func svgComputedStyleForNode(n *svgNode) svgStyle {
 	return styleFor(n, parent)
 }
 
+// svgElementHasSVGViewportAncestor reports whether an SVG element is nested
+// inside another SVG viewport. CSS width/height sizing properties apply to
+// the outermost <svg> element, but nested <svg> elements retain XML-only
+// viewport dimensions (SVG 2 §7.8).
+func svgElementHasSVGViewportAncestor(n *svgNode) bool {
+	for ancestor := n.parent; ancestor != nil; ancestor = ancestor.parent {
+		if isSVGElementNode(ancestor) && (ancestor.name == "svg" || ancestor.name == "symbol") {
+			return true
+		}
+	}
+	return false
+}
+
 func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 	// CSS geometry declarations participate in the modern CSS cascade even
 	// when the source document retains an SVG 1.1 version marker. The marker
@@ -14081,11 +14094,13 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 		}
 	case "width", "height":
 		switch n.name {
-		case "rect", "image", "foreignObject", "svg":
-			// SVG 2 geometry properties apply to nested <svg> viewports too.
-			// Their percentage values are resolved against the containing
-			// viewport by nestedSVGViewportSizeInParent.
+		case "rect", "image", "foreignObject":
 			return true
+		case "svg":
+			// SVG 2 §7.8 restricts CSS width/height sizing properties to the
+			// outermost <svg>. Nested <svg> elements still accept the XML
+			// attributes, but same-named CSS declarations are ignored.
+			return !svgElementHasSVGViewportAncestor(n)
 		}
 	}
 	return false
