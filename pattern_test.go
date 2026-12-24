@@ -5001,6 +5001,9 @@ func TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose(t *test
 		opacity:      1,
 		contextual:   true,
 		definitionID: "render-lifetime",
+		// Hand-built Pattern fixtures must carry the computed initial paint
+		// opacities that buildPatternTile normally derives from the document.
+		contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1},
 		content: []*svgNode{{
 			name: "rect",
 			attrs: map[string]string{
