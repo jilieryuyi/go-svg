@@ -1169,3 +1169,14 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - **验证：** 远程 GitHub 编辑环境未执行 Go 测试；不宣称通过。CI 结果忽略。
 - **下一步验收：** `go test -run '^TestPreserveAspectRatioIsAnAttributeNotACSSProperty$' -count=1 -timeout=60s -v .`，随后运行 `go test -run '^(TestPreserveAspectRatioIsAnAttributeNotACSSProperty|TestNestedSVGViewportMatrixPreserveAspectRatioMeetAlignment|TestNestedSVGViewportMatrixPreserveAspectRatioSliceAlignment|TestNestedSVGViewportMatrixPreserveAspectRatioNoneIgnoresMeetOrSlice)$' -count=1 -timeout=60s -v .`。
 - **进度：** 规范边界核对 100%；回归用例 100%；生产实现复核 100%；本地运行验证 0%；整体 75%（待执行验收）。
+
+
+## DEV-777 — 修复 renderNode objectBoundingBox 分支编译错误（2026-12-24）
+
+- **用户反馈：** `go test ./...` 在编译阶段失败，`engine.go:13037/13040/13053` 报告 `undefined: err`。
+- **根因：** `renderNode` 的 `clipPathUnits="objectBoundingBox"` 分支对 `nodeGeometryBoundsWithViewport` 与 `multiplyFiniteMatrices` 使用赋值形式 `..., err = ...`，但该分支作用域没有声明 `err`。之前的 `transformErr` 是独立变量，不能替代该错误变量。
+- **修复：** 在 `var bounds floatBounds` 后声明 `var err error`，让 bounds 计算和有限矩阵乘法共用该局部错误变量；不改变分支算法、矩阵组合顺序或错误处理策略。
+- **提交：** `36a6dd8f8dd64ddc04a7f2676b205990b064db06`，直接提交 `main`。
+- **验证：** 远程 GitHub 编辑环境未执行 Go 编译或测试；尚不能宣称构建通过。按用户要求忽略 CI 结果。
+- **验收命令：** `go test ./... -json -timeout=300s`；若编译通过，再针对 `TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow` 及相关 objectBoundingBox/use/clipPath 用例做定向回归。
+- **进度：** 根因定位 100%；代码修复 100%；本地编译验证 0%；整体 75%。
