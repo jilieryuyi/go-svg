@@ -4551,3 +4551,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Change**: corrected the expected painted sample from x=14 to x=4 and clarified the distinction in the test comment. No production code change; cache isolation checks for the second nested viewport and restored root viewport remain intact.
 - **Validation**: no Go test executed remotely; CI ignored; no pass claimed.
 - **Focused command**: `go test -run '^TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports$' -count=1 -timeout=60s -v .`.
+
+
+### DEV-777 — userSpaceOnUse Pattern percentages in nested viewBox (2026-12-24)
+
+- **User evidence**: `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox` failed to paint expected red samples at (25,1), (26,2), and (31,7).
+- **Root cause**: dynamic Pattern sampling already converted x/y percentages using the active nested viewBox width/height. It then added the viewBox minimum (10,20) a second time. Ordinary SVG percentage coordinates do not add the viewBox minimum; the viewport transform applies that mapping once. The duplicate offset shifted the Pattern phase and left the reported samples transparent.
+- **Fix**: removed the additional `viewportOriginX/Y` addition for `userSpaceOnUse` Pattern percentage x/y. Kept viewport origins available for context-paint viewport overrides and transform-origin reference-box calculations.
+- **Tests**: reused the existing `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox` in `pattern_test.go`; no new test file and no weakened assertions.
+- **Commit**: `e83e446482e5b4820a04c46cd73687022eda1002`.
+- **Validation**: remote GitHub editing cannot execute Go tests. CI ignored; no test pass claimed.
+- **Focused command**: `go test -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -count=1 -timeout=60s -v .`.
+- **Related regression group**: `go test -run 'TestUserSpacePattern.*(Percentages|NestedViewBox|NestedViewport)' -count=1 -timeout=300s -v .`.
