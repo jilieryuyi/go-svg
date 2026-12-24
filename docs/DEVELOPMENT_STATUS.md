@@ -3,7 +3,7 @@
 ## Latest checkpoint (supersedes older snapshots below)
 - Branch: `main`; direct commits only; CI ignored.
 - DEV-885 cycle handling: `pattern.go` now allows a cyclic paint edge with an explicit fallback to be omitted without invalidating the containing Pattern. No-fallback cycles remain fail-closed. Commit `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`.
-- DEV-885 depth boundary: XML nesting ceiling is 272; local SVG reference depth remains 256. This permits the test's structural wrappers without changing the reference-chain limit. Commit `81bb4d1b4625aef7cb95cfe0b16461e4343ac70a`.
+- DEV-885 depth boundary: Pattern dependency scanning no longer charges the top-level Pattern root as an extra nested reference frame. Descendant `<use>` edges and nested Pattern references still count against the 256-frame limit, aligning prebuild discovery with render-time `useStack`. XML structural depth remains 256. Commit `c6f8fb328a37d016ae44be535afa45b02d0ffe3e`.
 - DEV-885 CSS transform: literal invalid CSS transform declarations now fall through to the `patternTransform` presentation hint; invalid computed `var()` values remain `none`. Direct helper test updated. Commits `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`, `9425a0b58cf13346d2ba888338b5058c3dd70321`.
 - Validation: static source review only. Go tests have not been run in this session; no PASS claimed.
 
