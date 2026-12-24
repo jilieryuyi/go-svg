@@ -14784,7 +14784,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// Marker placement follows the rectangle's semantic path vertices,
 		// not the flattened samples used to rasterize its rounded corners.
 		markerPoints := roundedRectMarkerVertices(x, y, w, h, radiusX, radiusY)
-		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},[]bool{true},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},floatBounds{minX:x,minY:y,maxX:x+w,maxY:y+h,valid:true},[]bool{true},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "circle","ellipse":
 		if !drawVisible { break }
 		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
@@ -14813,7 +14813,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// segments. Use those semantic vertices and analytic tangents for
 		// markers; adaptive polygon samples are only for raster painting.
 		markerPoints, markerIncoming, markerOutgoing := ellipseMarkerGeometry(cx, cy, rx, ry)
-		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},[]bool{true},[][]pathPoint{markerIncoming},[][]pathPoint{markerOutgoing},s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},floatBounds{minX:cx-rx,minY:cy-ry,maxX:cx+rx,maxY:cy+ry,valid:true},[]bool{true},[][]pathPoint{markerIncoming},[][]pathPoint{markerOutgoing},s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "line":
 		if !drawVisible { break }
 		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
@@ -14824,7 +14824,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		local := svgLineEndpointsWithOrigin(n, viewportWidth, viewportHeight, s.fontSize, rootFontSize, budget.viewportOriginX, budget.viewportOriginY, s.xHeight)
 		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local}}, m)
 		renderStrokePaint(dst, local, false, strokeStyle, m, gradients, patterns)
-		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{false},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		if err:=renderMarkers(dst,n,[][]pathPoint{local},func() floatBounds { b,_:=geometryFloatBounds([][]pathPoint{local}); return b }(),[]bool{false},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "polygon","polyline":
 		if !drawVisible { break }
 		local:=parseFloatPoints(n.attrs["points"])
@@ -14836,15 +14836,16 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// The equivalent path for a polygon closes back to its first vertex.
 			markerPoints=append(append([]pathPoint(nil),local...),local[0])
 		}
-		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},[]bool{n.name=="polygon"},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},func() floatBounds { b,_:=geometryFloatBounds([][]pathPoint{local}); return b }(),[]bool{n.name=="polygon"},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "path":
 		if !drawVisible { break }
 		if err:=renderPathElement(dst,n,s,m,gradients,patterns);err!=nil{return err}
 		pathData,err:=svgPathData(n);if err!=nil{return fmt.Errorf("invalid path data: %w",err)}
 		paths,err:=parsePathWithTolerance(pathData,0.25/matrixMaxScale(m));if err!=nil{return err}
-		markerPoints:=make([][]pathPoint,0,len(paths));closed:=make([]bool,0,len(paths));incoming:=make([][]pathPoint,0,len(paths));outgoing:=make([][]pathPoint,0,len(paths))
-		for _,subpath:=range paths{points:=subpath.vertices;if len(points)==0{points=subpath.points};markerPoints=append(markerPoints,points);closed=append(closed,subpath.closed);incoming=append(incoming,subpath.incoming);outgoing=append(outgoing,subpath.outgoing)}
-		if err:=renderMarkers(dst,n,markerPoints,closed,incoming,outgoing,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		markerPoints:=make([][]pathPoint,0,len(paths));boundsPaths:=make([][]pathPoint,0,len(paths));closed:=make([]bool,0,len(paths));incoming:=make([][]pathPoint,0,len(paths));outgoing:=make([][]pathPoint,0,len(paths))
+		for _,subpath:=range paths{points:=subpath.vertices;if len(points)==0{points=subpath.points};markerPoints=append(markerPoints,points);boundsPaths=append(boundsPaths,subpath.points);closed=append(closed,subpath.closed);incoming=append(incoming,subpath.incoming);outgoing=append(outgoing,subpath.outgoing)}
+		objectBounds,_:=geometryFloatBounds(boundsPaths)
+		if err:=renderMarkers(dst,n,markerPoints,objectBounds,closed,incoming,outgoing,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "use":
 		href, hasHref := n.attrs["href"]
 		if !hasHref {
