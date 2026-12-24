@@ -10958,8 +10958,8 @@ func TestMarkerCustomPropertyUseHostFallbackScopes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 				<defs>
-					<marker id="red" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="red"/></marker>
-					<marker id="blue" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="blue"/></marker>
+					<marker id="red" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 -1 L3 1 L0 1 Z" fill="red"/></marker>
+					<marker id="blue" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 -1 L3 1 L0 1 Z" fill="blue"/></marker>
 					` + tt.definitions + `
 				</defs>
 				` + tt.instances + `
@@ -10970,7 +10970,9 @@ func TestMarkerCustomPropertyUseHostFallbackScopes(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Render() error = %v", err)
 			}
-			got := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
+			// Sample the interior of a rectangular marker glyph so this regression
+			// tests custom-property scope, not antialiased triangle-edge coverage.
+			got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
 			switch tt.want {
 			case "red":
 				if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
