@@ -698,7 +698,17 @@ if nonScalingMarker {
                 orientationPoints:=points; if nonScalingMarker { orientationPoints=markerPaths[pi] }
                 var in,out []pathPoint
                 if nonScalingMarker { if pi<len(markerIncoming){in=markerIncoming[pi]};if pi<len(markerOutgoing){out=markerOutgoing[pi]} } else { if pi<len(incoming){in=incoming[pi]};if pi<len(outgoing){out=outgoing[pi]} }
-                angle:=markerOrientation(orient,orientationPoints,in,out,index,pi<len(closed)&&closed[pi],spec.position)
+                // A marker-start at the seam of a closed subpath uses the
+                // join direction at that vertex. This matters when a drawing
+                // command continues implicitly after closepath: the closing
+                // tangent and continuation tangent form the seam bisector.
+                // An explicit moveto has no continuation, so the join falls
+                // back to the closing tangent.
+                orientationPosition := spec.position
+                if spec.position == 0 && pi < len(closed) && closed[pi] {
+                    orientationPosition = 1
+                }
+                angle:=markerOrientation(orient,orientationPoints,in,out,index,pi<len(closed)&&closed[pi],orientationPosition)
                 vertex:=points[index];if nonScalingMarker {vertex=markerPaths[pi][index]}
                 _,viewportWorld,placementErr:=markerPlacementMatrices(vertex,angle,unitScale,transform,nonScalingMarker)
                 if placementErr!=nil{leaveMarkerReference();return placementErr}
