@@ -394,3 +394,14 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Implementation commits:** `92d818e9c31226ecceb2035106726d06c42d4ebd` (initial coordinate-space correction), `a986e90af20fd95fb7941e6010e28a86b8f0a6d4` (short-declaration compile correction and explicit containing-viewport origin arguments).
 - **Validation:** tests not executable in this GitHub editing workflow; focused user-side verification pending. CI ignored.
 - **Status:** coordinate-space correction committed; test result pending. The two overflow-cascade pixel failures remain open and must not be marked fixed based only on source inspection.
+
+
+## DEV-741 — Non-zero viewBox origins in nested viewport percentages (2026-12-24)
+
+- **Failure evidence:** `TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling` and `TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms` compare percentage x/y values with equivalent explicit user-space coordinates. The failing cases use containing viewBoxes with non-zero minima (for example `20 30 ...` and `100 200 ...`).
+- **Root cause:** `nestedSVGViewportOriginWithParentOrigin` accepted the active user-space viewport origin but discarded it, returning only the percentage offset. This placed nested SVG viewports at e.g. 30/20 rather than 20+30/30+20, and broke nested use placement under composed affine transforms as well as sibling viewport restoration.
+- **Fix:** add the active viewport origin to the resolved percentage offset. Both raster viewport mapping and analytical nested-viewport clipping already pass the active origin into this shared helper, so one correction aligns both paths.
+- **Regression coverage:** keep the existing three-level use-chain tests grouped in `use_test.go`; no additional test file.
+- **Implementation commit:** `92a276f952629fedd230c5c7799fffedcc04c57c`.
+- **Validation:** Go tests not executable in this GitHub editing workflow; focused user-side verification pending. CI ignored.
+- **Status:** code committed; runtime verification pending. `TestUseCSSDimensionsDoNotOverrideNestedUseViewport` remains open and requires separate bounds-path diagnosis.
