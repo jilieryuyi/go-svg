@@ -2763,3 +2763,11 @@
 - 根因是普通 `url(#pattern)` paint 并未初始化 `fillPaintUserTransform` 等 context 专用字段，导致 Marker 内的 `context-fill` 以零值矩阵采样 Pattern。该修复覆盖 userSpaceOnUse paint server，未改动 Pattern tile viewport clip。
 - 生产提交：`17f7665f027536ed95ef513f91ae1f205bc604e3`；进度记录：`48fe70c5550297fea23dad38681c94e965eb34f7`。
 - 状态：修复已提交 main；Go 测试未运行，运行时验证 0%，待验收；忽略 CI。
+
+
+### 2026-12-24：DEV-582 — Auto-orient Marker contextual Pattern 坐标系
+
+- 修正 DEV-581 的坐标系选择：Marker 子树实际通过 `viewWorld` 渲染，该矩阵包含 Marker placement、auto orientation、viewBox 与 ref-point 映射。普通宿主 fill/stroke 形成 Marker context paint 时，应以 `viewWorld` 作为 userSpaceOnUse paint 的设备映射；不能只使用宿主元素 CTM。
+- 对宿主本身已经是 contextual paint 的情况，继续保留其捕获的 context transform，避免破坏嵌套 context-paint 链。
+- 生产提交：`2f933167388cbb772403c0096dcaf9bd62e2f925`；进度记录：`007b569963df7c8852de9799b5c501b9f5bc6765`。
+- 状态：修复已提交 main；Go 测试未运行，运行时验证 0%，待验收；忽略 CI。
