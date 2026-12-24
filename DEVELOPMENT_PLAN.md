@@ -27955,3 +27955,12 @@
 - Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 和 `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter`。
 - Validation: 待本地执行 `go test -run '^(TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter|TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter)$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
 - P1 进度不变，DEV-660/661 均待本地回归验收。
+
+### DEV-672 — 为嵌套视口兄弟隔离测试显式设置背景（2026-12-24）
+
+- **失败用例**：`TestNestedSVGViewportTransformDoesNotAffectSibling` 在检查未被兄弟元素或嵌套视口覆盖的像素时，实际为透明，测试却期望不透明的 `#eeeeee`。
+- **根因**：测试调用 `Render` 时只设置了 Width/Height，没有设置 `Options.Background`。渲染器默认输出背景为透明；SVG 根元素也不会自动生成 `#eeeeee` 背景。因此该断言没有建立它声称要验证的“不变背景”前提，不能据此判定嵌套 SVG 变换污染了兄弟区域。
+- **修正**：在该测试的 `Render` 选项中显式设置不透明 `#eeeeee` 背景。原有蓝色兄弟像素断言和背景像素断言均保留，使测试实际验证嵌套视口变换不会改变未覆盖区域的既有背景。
+- **生产代码**：未修改；现有证据表明本次失败属于测试夹具遗漏背景设置，不应改动矩阵或合成逻辑。
+- **测试组织**：继续复用 `nested_test.go`，未新增测试文件。
+- **验证**：GitHub 远端编辑环境无法执行 Go 测试；未将用例标记为通过。请在本地执行 `go test -run ^TestNestedSVGViewportTransformDoesNotAffectSibling$ -count=1 -timeout=60s -v .`。CI 结果按项目约定忽略。
