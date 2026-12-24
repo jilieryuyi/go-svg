@@ -1,3 +1,9 @@
+## SVG image sampling — absolute coordinates for infinite edge probes (2026-12-24)
+
+- Rebased all four infinity edge-clamping test probes onto the source image's absolute coordinate space for bounds (5,7)-(7,9), preserving the intended top-left, top-right, bottom-left, and bottom-right clamping expectations.
+- Commit: dcb506b1417c6c52c18c1804ba98acfed42602f1.
+- Conformance status: test fixture correction committed; runtime validation pending. CI ignored.
+
 ## SVG image sampling — remaining absolute-coordinate test call sites (2026-12-24)
 
 - Corrected the four-pixel interpolation test to sample its center in absolute source coordinates (-2.5,11.5) for negative/non-zero bounds.
