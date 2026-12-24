@@ -1922,7 +1922,7 @@ func TestNestedUseContextFillGradientComposesUseTransformAndXY(t *testing.T) {
 	src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"4\">" +
 		"<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"blue\"/></linearGradient>" +
 		"<g id=\"leaf\"><rect x=\"0\" y=\"1\" width=\"2\" height=\"2\" fill=\"context-fill\"/><rect x=\"6\" y=\"1\" width=\"2\" height=\"2\" fill=\"context-fill\"/></g>" +
-		"<g id=\"wrapper\"><use href=\"#leaf\" fill=\"context-fill\"/></g>" +
+		"<g id=\"wrapper\"><use href=\"#leaf\" fill=\"context-fill\"/></g></defs>" +
 		"<use href=\"#wrapper\" x=\"2\" y=\"0\" transform=\"scale(2 1)\" fill=\"url(#g)\"/></svg>")
 	opts := DefaultOptions(); opts.Width, opts.Height = 20, 4
 	img, err := Render(src, opts); if err != nil { t.Fatalf("Render() error = %v", err) }
@@ -1937,7 +1937,7 @@ func TestNestedUseContextStrokeGradientComposesUseTransformAndXY(t *testing.T) {
 	src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"5\">" +
 		"<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"blue\"/></linearGradient>" +
 		"<g id=\"leaf\"><rect x=\"0\" y=\"1\" width=\"2\" height=\"2\" fill=\"none\" stroke=\"context-stroke\" stroke-width=\"1\"/><rect x=\"6\" y=\"1\" width=\"2\" height=\"2\" fill=\"none\" stroke=\"context-stroke\" stroke-width=\"1\"/></g>" +
-		"<g id=\"wrapper\"><use href=\"#leaf\" stroke=\"context-stroke\"/></g>" +
+		"<g id=\"wrapper\"><use href=\"#leaf\" stroke=\"context-stroke\"/></g></defs>" +
 		"<use href=\"#wrapper\" x=\"2\" y=\"0\" transform=\"scale(2 1)\" stroke=\"url(#g)\"/></svg>")
 	opts := DefaultOptions(); opts.Width, opts.Height = 20, 5
 	img, err := Render(src, opts); if err != nil { t.Fatalf("Render() error = %v", err) }
