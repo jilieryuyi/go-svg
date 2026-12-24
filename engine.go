@@ -15576,7 +15576,23 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// SVG rectangles with a zero width or height are non-rendering
 		// geometry; they must not paint stroke or vertex markers.
 		if w == 0 || h == 0 { break }
-		radiusX, radiusY := svgRectCornerRadii(svgGeometryProperty(n, "rx", s.customPropertyFallback), svgGeometryProperty(n, "ry", s.customPropertyFallback),
+		rawRadiusX := svgGeometryProperty(n, "rx", s.customPropertyFallback)
+		rawRadiusY := svgGeometryProperty(n, "ry", s.customPropertyFallback)
+		// Preserve the renderer's established validation contract for authored
+		// negative rectangle radii. Invalid CSS math values still follow the
+		// normal computed-value fallback in svgRectCornerRadii.
+		for _, radius := range []struct { raw string; reference float64 }{{rawRadiusX, viewportWidth}, {rawRadiusY, viewportHeight}} {
+			if strings.TrimSpace(radius.raw) == "" { continue }
+			lower := strings.ToLower(strings.TrimSpace(radius.raw))
+			value := svgViewportLength(radius.raw, math.NaN(), radius.reference, s.fontSize, rootFontSize, s.xHeight)
+			if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") || strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+				if computed, valid := svgCSSMathLength(radius.raw, radius.reference, s.fontSize, rootFontSize, s.xHeight); valid { value = computed }
+			}
+			if finiteMatrixValue(value) && value < 0 {
+				return fmt.Errorf("negative rectangle corner radius")
+			}
+		}
+		radiusX, radiusY := svgRectCornerRadii(rawRadiusX, rawRadiusY,
 			viewportWidth, viewportHeight, w, h, s.fontSize, rootFontSize,s.xHeight)
 		// Keep raster geometry independent of pathLength. The author-provided
 		// length calibrates distance-along-path operations, but must not change
