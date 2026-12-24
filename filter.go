@@ -1045,7 +1045,13 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 	return nil
 }
 
-func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rectangle, opacity float64, clip func(float64, float64) bool, replaceBackdrop bool) {
+func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rectangle, opacity float64, clip func(float64, float64) bool, replaceBackdropOptions ...bool) {
+	// Preserve the original five-argument helper form; backdrop replacement
+	// is opt-in and defaults to false when omitted.
+	if len(replaceBackdropOptions) > 1 {
+		return
+	}
+	replaceBackdrop := len(replaceBackdropOptions) == 1 && replaceBackdropOptions[0]
 	if dst == nil || current == nil || opacity <= 0 {
 		return
 	}
