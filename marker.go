@@ -290,6 +290,20 @@ func transformMarkerVectors(vectors []pathPoint, transform matrix) []pathPoint {
 		if vectorScale == 0 || !finiteMatrixValue(vectorScale) {
 			continue
 		}
+		// Keep the ordinary finite path in the matrix's original scale. Besides
+		// avoiding needless normalization, this makes the tangent-vector
+		// contract explicit: affine translation is ignored and linear scale is
+		// preserved exactly for representable products.
+		ax, cy := transform.a*vector.x, transform.c*vector.y
+		bx, dy := transform.b*vector.x, transform.d*vector.y
+		if finiteMatrixValue(ax) && finiteMatrixValue(cy) &&
+			finiteMatrixValue(bx) && finiteMatrixValue(dy) {
+			x, y := math.FMA(transform.a, vector.x, cy), math.FMA(transform.b, vector.x, dy)
+			if finiteMatrixValue(x) && finiteMatrixValue(y) {
+				out[i] = pathPoint{x: x, y: y}
+				continue
+			}
+		}
 		x, y := vector.x/vectorScale, vector.y/vectorScale
 		a, b := transform.a/coefficientScale, transform.b/coefficientScale
 		c, d := transform.c/coefficientScale, transform.d/coefficientScale
