@@ -8113,3 +8113,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 测试复用现有 `pattern_test.go`，没有新增测试文件。
 - **状态：**代码已提交；当前环境未运行 Go 测试，不宣称通过。路径 bounds 使用展开点，曲线极值边界仍需专门回归验证。CI 忽略。
 - **验收命令：**`go test -run '^(TestMarkerContextPaintPatternUnitDefaultsIndependently|TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestObjectBoundingBoxPatternMarkerContextFillKeepsHostInstanceBounds|TestObjectBoundingBoxPatternMarkerContextStrokeKeepsHostInstanceBounds|TestMarkerContextPaintPatternOriginDefaultsToZero)$' -count=1 -timeout=60s -v .`
+
+## DEV-592 — Marker context paint Pattern 百分比坐标宿主 viewport（2026-12-24）
+
+- `TestMarkerContextPaintUserSpacePatternPercentageOrigin` 的 context-fill/context-stroke、x/y/both 百分比六个子用例失败。
+- 根因：Marker 渲染期间 `budget.pushViewport` 将活动 viewport 切换为 Marker viewBox；Pattern 动态百分比坐标此前直接读取活动 budget，导致宿主 context paint 的百分比 x/y 使用 Marker 尺寸而非宿主 SVG viewport。
+- 在 `svgStyle` 增加 context paint viewport 快照字段；`renderMarkers` 在切换 Marker viewport 前捕获宿主宽高和 origin；`sampleWithContext` 动态解析 Pattern 坐标时，context paint 有快照则优先使用快照，其他路径维持现有活动 viewport 行为。百分比 origin 补偿同步采用捕获的 origin。
+- 提交：`2f2fd5d084e42834f86dd315f1c05313c8d29018`（`engine.go`）；`b7a9b0c8a1dba996fd34fcc5a95c4ba1edad5b02`（`marker.go`）；`8a955b807443c81e71726e8486dbf1f3a4d6ec72`（`pattern.go`）。
+- 沿用现有 `pattern_test.go` 回归用例，没有新增测试文件。
+- **状态：**生产代码已提交；Go 定向测试未在当前环境运行，不宣称通过。CI 忽略。
+- **验收命令：**`go test -run '^(TestMarkerContextPaintUserSpacePatternPercentageOrigin|TestMarkerContextPaintPatternOriginDefaultsToZero|TestMarkerContextPaintPatternUnitDefaultsIndependently|TestMarkerContextPaintObjectBoundingBoxPatternPercentageOrigin)$' -count=1 -timeout=60s -v .`
