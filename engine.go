@@ -11268,9 +11268,17 @@ func nodeTransformContextForNode(n *svgNode, ids map[string]*svgNode, useStack m
 	fillBox, err := nodeLocalGeometryBounds(n, ids, useStack, viewportWidth, viewportHeight,
 		fontSize, rootFontSize, budget, parentStyle, false)
 	if err != nil { return svgTransformContext{}, err }
-	strokeBox, err := nodeLocalGeometryBounds(n, ids, useStack, viewportWidth, viewportHeight,
-		fontSize, rootFontSize, budget, parentStyle, true)
-	if err != nil { return svgTransformContext{}, err }
+	// A non-scaling stroke has no local-space stroke expansion: its painted
+	// width is established after the element transform. SVG 2 therefore
+	// resolves stroke-box to fill-box for transform reference geometry, and
+	// must not ask the local bounds traversal to estimate a device-space
+	// stroke extent here.
+	strokeBox := fillBox
+	if !styleForWithBudget(n, parentStyle, budget).nonScalingStroke {
+		strokeBox, err = nodeLocalGeometryBounds(n, ids, useStack, viewportWidth, viewportHeight,
+			fontSize, rootFontSize, budget, parentStyle, true)
+		if err != nil { return svgTransformContext{}, err }
+	}
 	context := svgTransformContext{
 		viewportWidth: viewportWidth, viewportHeight: viewportHeight,
 		fontSize: fontSize, rootFontSize: rootFontSize,
