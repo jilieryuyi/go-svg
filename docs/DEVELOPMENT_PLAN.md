@@ -5838,3 +5838,18 @@ CI is fully ignored and is not a validation gate.
 - **Related command**: `go test -run 'TestWrongType.*Reference|Test.*Filter.*Reference' -count=1 -timeout=300s -v .`.
 - **Commit**: `562ce5ef8c7cf2eeb65d60f81b3ed93c9c1c003f` on `main`.
 - **Validation**: Go execution unavailable in the remote editing environment; CI ignored. No local test pass is claimed.
+
+
+## DEV-780 — reject wrong-type Mask IRI targets (2026-12-24)
+
+- **Priority**: P2 — SVG resource reference type validation.
+- **Status**: production fix committed; focused local verification pending.
+- **User evidence**: `TestWrongTypeMaskReferenceReturnsUnsupportedElement` references a `clipPath` through `mask="url(#wrong)"`; renderer returned nil instead of `ErrUnsupportedElement`.
+- **Root cause**: the Mask dispatch path resolved the final ID map but entered Mask processing only when the target element was `mask`; a different existing element type was silently treated as an unavailable resource.
+- **Production change**: after resolving a local Mask fragment, reject any existing non-`mask` target with an error wrapping `ErrUnsupportedElement`. Correct Mask targets retain existing processing; missing targets and external resources retain their existing unavailable-resource behavior.
+- **Tests**: reuse `TestWrongTypeMaskReferenceReturnsUnsupportedElement` in `reference_test.go`; no new test file or weakened assertion.
+- **Acceptance**: a local IRI resolving to `clipPath`, `filter`, or another non-mask element is rejected; valid Mask references and missing-resource handling remain unchanged.
+- **Focused command**: `go test -run '^TestWrongTypeMaskReferenceReturnsUnsupportedElement$' -count=1 -timeout=60s -v .`.
+- **Related command**: `go test -run 'TestWrongType.*Reference|Test.*Mask.*Reference' -count=1 -timeout=300s -v .`.
+- **Commit**: `2a8a2bc590e0efc9e5a69d013f64251060bad233` on `main`.
+- **Validation**: Go execution unavailable in the remote editing environment; CI ignored. No local test pass is claimed.
