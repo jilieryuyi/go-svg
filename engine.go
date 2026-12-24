@@ -7503,7 +7503,7 @@ var markerPresentationAttributes = map[string]string{
 	"markerunits": "markerUnits", "markerwidth": "markerWidth", "markerheight": "markerHeight",
 }
 
-func styleProperty(n *svgNode,key string)(string,bool){
+func styleProperty(n *svgNode,key string, allowGeometryInheritance ...bool)(string,bool){
  key=strings.ToLower(key)
  // A clip-path source-layer clone must not regain its root clip through
  // indirect style queries (nodeProperty, bounds preflight, marker analysis,
@@ -7533,7 +7533,7 @@ func styleProperty(n *svgNode,key string)(string,bool){
      return value, true
     }
     if n.parent == nil { return "", false }
-    return styleProperty(n.parent, key)
+    return styleProperty(n.parent, key, true)
    }
   }
   return value, found
@@ -7549,7 +7549,8 @@ func styleProperty(n *svgNode,key string)(string,bool){
  // of the SVG 1.1 presentation-attribute property table. In particular,
  // Pattern and gradient CSS transforms use host-specific XML attribute
  // spellings, but stylesheet declarations still participate in the cascade.
- if !svg11PropertyAppliesTo(n, key) &&
+ allowNonApplicableGeometryInheritance := len(allowGeometryInheritance) > 0 && allowGeometryInheritance[0] && isSVGGeometryLengthProperty(key) && isSVGElementNode(n)
+ if !svg11PropertyAppliesTo(n, key) && !allowNonApplicableGeometryInheritance &&
 	!(isSVGGeometryLengthProperty(key) && svgGeometryCSSPropertyApplies(n, key)) &&
 	!svgGeometryCSSSizeConstraintPropertyApplies(n, key) &&
 	!(key == "clip-rule" && isSVGElementNode(n)) &&
@@ -13723,13 +13724,9 @@ func svgComputedStyleForNode(n *svgNode) svgStyle {
 }
 
 func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
-	if n != nil && n.svgVersion == SVGVersion11 && n.namespaceURI == svgNamespaceURI {
-		// CSS geometry properties were introduced by SVG 2. In parsed SVG 1.1
-		// documents, geometry is sourced from XML attributes only. Namespace-
-		// less nodes are also used by the legacy analytical API as synthetic
-		// SVG 2-style nodes; retain CSS geometry declarations for that API.
-		return false
-	}
+	// CSS geometry declarations participate in the modern CSS cascade even
+	// when the source document retains an SVG 1.1 version marker. The marker
+	// remains relevant to legacy XML attribute value handling, not CSS rules.
 	if !isSVGElementNode(n) {
 		return false
 	}
