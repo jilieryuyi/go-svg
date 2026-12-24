@@ -2934,3 +2934,13 @@
 - 提交：`40344228f9900b91d402964eb4ffb5b7ee901729`（main）。
 - 状态：夹具修正已提交；当前环境不能执行 Go 测试，目标用例与 context-stroke / 独立默认单位回归仍待本地验证；未宣称通过，CI 忽略。
 - 验收命令：`go test -run '^(TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestMarkerContextPaintPatternUnitDefaultsIndependently)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：DEV-585 — Marker 负小数 Pattern 周期性夹具可见采样修正
+
+- 失败用例：`TestMarkerContextFillPatternPreservesNegativeFractionalPeriodicity`。负小数 Pattern origin 与平移一个周期后的图像逐字节相同，但两幅图均未产生可见像素，导致可见性断言失败；该失败尚不能证明周期相位计算错误。
+- 复核：测试 Pattern 周期为 2.5，原内容条带宽度仅 1.0；Marker viewport 和设备像素中心采样后，没有稳定保证采样点落入条带。将条带加宽至 2.0，仍保留 0.5 的透明间隔，保证周期图案并非整块实色，同时为抗锯齿/像素中心采样提供可见区域。
+- 修改：只调整既有 `renderMarkerFractionalPatternOrigin` 测试夹具的矩形宽度；context-fill 与 context-stroke 共用此 helper，因此两条通道都覆盖。没有改生产采样算法，也没有新增测试文件。
+- 提交：`1022ba479fbf5923f2d2be9efbab42e6c86c093d`（main）。
+- 状态：夹具调整已提交；Go 定向测试未在当前环境执行，不能宣称通过。若扩宽后图像不再等价，下一步再据实际像素差异定位生产代码中的周期归一化问题。CI 忽略。
+- 验收：`go test -run '^(TestMarkerContextFillPatternPreservesNegativeFractionalPeriodicity|TestMarkerContextStrokePatternPreservesNegativeFractionalPeriodicity)$' -count=1 -timeout=60s -v .`。
