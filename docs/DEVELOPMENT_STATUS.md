@@ -3985,3 +3985,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Corrected `TestMarkerPercentEncodedUnicodeIDResolvesAtRenderTime`: its previous sample at pixel `(5,2)` lay exactly on the triangle's lower diagonal edge and produced valid partial antialias coverage (`A=0x70`), not a reference-resolution failure.
 - The test now samples `(4,2)`, strictly inside the triangle, to assert opaque red while preserving the percent-encoded Unicode ID lookup check.
 - Implementation behavior is not changed by this correction; targeted Go verification remains pending.
+
+## DEV-613 — Restore Marker regression suite and correct antialias sample (2026-12-24)
+
+- Investigation found that commit `441366be98c50580bc0ef49cd8ada75f776f916b` had unintentionally replaced the 15,126-line `marker_test.go` with a 26-line fragment (15,105 deletions). This erased the Marker regression suite, including the reported `TestMarkerPresentationAttributeSurvivesUnlayeredRevertLayer`.
+- Restored the complete test file from the immediately preceding `173c25258d982abe654d510731026d1fd1fc3375` revision, preserving the already-corrected Unicode-fragment test sample.
+- The reported fixture draws a triangle `M0 -1 L3 0 L0 1 Z` at the marker endpoint. Pixel `(5,2)` has its center exactly on the lower diagonal edge, so `A=0x70` is valid antialias coverage rather than evidence of an opacity/cascade defect. Changed the presentation-attribute and shorthand sibling tests to sample `(4,2)`, strictly inside the triangle; added comments documenting the edge-sampling trap. Also retained the Unicode fragment test's interior sample at `(4,2)`.
+- Commit: `a12198dab11819640f5b09a03cd9719a1f4bf3c8` (`main`). Restored `marker_test.go` to 15,128 lines.
+- [ ] Run focused: `go test -run '^(TestMarkerPresentationAttributeSurvivesUnlayeredRevertLayer|TestMarkerShorthandPresentationAttributeSurvivesUnlayeredRevertLayer|TestMarkerPercentEncodedUnicodeIDResolvesAtRenderTime)$' -count=1 -timeout=60s -v .`
+- [ ] Run adjacent Marker presentation/cascade tests and full `go test ./... -count=1 -v -timeout 300s` locally. No Go test execution is available through the GitHub connector; runtime status remains pending. CI ignored.
