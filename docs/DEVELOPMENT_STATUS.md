@@ -4835,3 +4835,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Percentage dash-offset and non-scaling-stroke conversion remain unchanged.
 - Engine commit: `d97398e9dde57c5eaa9eaf5cd3ad19c9a3061687`.
 - Go tests not run remotely; targeted local verification pending. CI ignored.
+
+
+## DEV-872 — Ellipse pathLength geometry isolation
+
+- Circle and ellipse raster geometry now uses fixed ordinary tolerance; pathLength-specific high-precision tessellation is measurement-only.
+- Fill/stroke painting retains the ordinary polygon, while `svgStrokeStyleWithPathLength` receives a tighter measurement polygon.
+- Implementation commit: `140bb00b5eaa9d56b6714950df8eb241b97023db`.
+- Targeted Go tests not run remotely; local verification pending. CI ignored.
