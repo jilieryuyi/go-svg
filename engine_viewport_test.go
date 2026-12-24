@@ -20572,20 +20572,21 @@ func TestNestedSVGViewportOverflowIntersectsChildClipPathUnits(t *testing.T) {
 				return img
 			}
 			visible, hidden := render("visible"), render("hidden")
-			// At y=3.5 the clipPath admits x in [1,5], while the nested
-			// viewport admits x in [4,8]. Pixel centers 3.5 and 4.5
-			// distinguish the exterior strip from the shared intersection.
-			if got := visible.RGBAAt(3, 3); got != (color.RGBA{R: 255, A: 255}) {
+			// The nested viewport begins at document x=4. Both clipPath
+			// variants describe local x=[1,5], hence document x=[5,9].
+			// The viewport spans document x=[4,8], so x=8.5 is admitted
+			// by the clipPath but outside the viewport; x=5.5 is in both.
+			if got := visible.RGBAAt(8, 3); got != (color.RGBA{R: 255, A: 255}) {
 				t.Errorf("visible overflow lost clipPath paint outside viewport: %#v", got)
 			}
-			if got := hidden.RGBAAt(3, 3); got != (color.RGBA{}) {
+			if got := hidden.RGBAAt(8, 3); got != (color.RGBA{}) {
 				t.Errorf("hidden overflow leaked clipPath paint outside viewport: %#v", got)
 			}
 			for name, img := range map[string]*image.RGBA{"visible": visible, "hidden": hidden} {
-				if got := img.RGBAAt(4, 3); got != (color.RGBA{R: 255, A: 255}) {
+				if got := img.RGBAAt(5, 3); got != (color.RGBA{R: 255, A: 255}) {
 					t.Errorf("%s overflow lost paint in viewport/clipPath intersection: %#v", name, got)
 				}
-				if got := img.RGBAAt(5, 3); got != (color.RGBA{}) {
+				if got := img.RGBAAt(9, 3); got != (color.RGBA{}) {
 					t.Errorf("%s overflow painted beyond clipPath boundary: %#v", name, got)
 				}
 			}
