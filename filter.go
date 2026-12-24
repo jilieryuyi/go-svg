@@ -7667,36 +7667,6 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 // peak temporary-surface budget.
 func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]float64) {
 	bounds := dst.Bounds()
-	// Keep the entire conversion and composite operation in float64. In
-	// particular, zero-alpha arithmetic intermediates carry unassociated RGB;
-	// quantizing their linearized values to bytes before encoding back to sRGB
-	// can shift otherwise unchanged channels by several code values.
-	toLinear := func(pixel [4]uint8) [4]float64 {
-		var converted [4]float64
-		alpha := float64(pixel[3]) / 255
-		for channel := 0; channel < 3; channel++ {
-			value := float64(pixel[channel]) / 255
-			if alpha > 0 { value /= alpha }
-			linear := srgbToLinear(value)
-			if alpha > 0 { linear *= alpha }
-			converted[channel] = linear
-		}
-		converted[3] = alpha
-		return converted
-	}
-	fromLinear := func(pixel [4]float64) [4]uint8 {
-		var converted [4]uint8
-		alpha := math.Max(0, math.Min(1, pixel[3]))
-		for channel := 0; channel < 3; channel++ {
-			value := pixel[channel]
-			if alpha > 0 { value /= alpha }
-			encoded := linearToSRGB(value)
-			if alpha > 0 { encoded *= alpha }
-			converted[channel] = filterByte(encoded * 255)
-		}
-		converted[3] = filterByte(alpha * 255)
-		return converted
-	}
 	aBounds, bBounds := a.Bounds(), b.Bounds()
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
@@ -7709,32 +7679,81 @@ func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]flo
 				i := b.PixOffset(x, y)
 				copy(bp[:], b.Pix[i:i+4])
 			}
+
+			// Match the renderer's explicit color-space boundary semantics:
+			// conversion to linearRGB is stored in the 8-bit filter surface,
+			// the primitive composites those quantized premultiplied samples,
+			// and conversion back to sRGB quantizes once more. Keeping an
+			// unbounded float pipeline here changes low-valued channels and
+			// hidden RGB at alpha zero, so it does not match the equivalent
+			// explicit conversion sequence.
+			toLinear := func(pixel [4]uint8) [4]uint8 {
+				var converted [4]uint8
+				alpha := float64(pixel[3]) / 255
+				for channel := 0; channel < 3; channel++ {
+					straight := float64(pixel[channel]) / 255
+					if alpha > 0 {
+						straight /= alpha
+					}
+					linear := srgbToLinear(straight)
+					if alpha > 0 {
+						linear *= alpha
+					}
+					converted[channel] = filterByte(linear * 255)
+				}
+				converted[3] = pixel[3]
+				return converted
+			}
 			al, bl := toLinear(ap), toLinear(bp)
-			sa, da := al[3], bl[3]
+			sa, da := float64(al[3])/255, float64(bl[3])/255
 			fa, fb := 1.0, 1.0-sa
 			switch op {
-			case "in": fa, fb = da, 0
-			case "out": fa, fb = 1-da, 0
-			case "atop": fa, fb = da, 1-sa
-			case "xor": fa, fb = 1-da, 1-sa
-			case "lighter": fa, fb = 1, 1
+			case "in":
+				fa, fb = da, 0
+			case "out":
+				fa, fb = 1-da, 0
+			case "atop":
+				fa, fb = da, 1-sa
+			case "xor":
+				fa, fb = 1-da, 1-sa
+			case "lighter":
+				fa, fb = 1, 1
 			}
-			var linear [4]float64
+
+			var linear [4]uint8
 			for channel := 0; channel < 4; channel++ {
-				s, d := al[channel], bl[channel]
+				s, d := float64(al[channel])/255, float64(bl[channel])/255
+				var value float64
 				if op == "arithmetic" {
-					linear[channel] = compositeArithmeticChannel(s, d, k)
+					value = compositeArithmeticChannel(s, d, k)
 				} else {
-					linear[channel] = fa*s + fb*d
+					value = fa*s + fb*d
 				}
+				linear[channel] = filterByte(value * 255)
 			}
 			if op != "arithmetic" {
-				linear[3] = math.Max(0, math.Min(1, linear[3]))
+				alpha := linear[3]
 				for channel := 0; channel < 3; channel++ {
-					linear[channel] = math.Max(0, math.Min(1, math.Min(linear[channel], linear[3])))
+					if linear[channel] > alpha {
+						linear[channel] = alpha
+					}
 				}
 			}
-			encoded := fromLinear(linear)
+
+			var encoded [4]uint8
+			alpha := float64(linear[3]) / 255
+			for channel := 0; channel < 3; channel++ {
+				straight := float64(linear[channel]) / 255
+				if alpha > 0 {
+					straight /= alpha
+				}
+				value := linearToSRGB(straight)
+				if alpha > 0 {
+					value *= alpha
+				}
+				encoded[channel] = filterByte(value * 255)
+			}
+			encoded[3] = linear[3]
 			di := dst.PixOffset(x, y)
 			copy(dst.Pix[di:di+4], encoded[:])
 		}
