@@ -27660,6 +27660,16 @@
 - P1 进度不变，待本地验收后关闭。
 
 
+### DEV-668 — 修正嵌套 viewport 溢出断言坐标（2026-12-24）
+
+- Failure: `TestNestedSVGViewportClipsOverflowingDescendants` 将像素 `[22,22]` 判定为 viewport 外部，但实际渲染为绿色。
+- Root cause: 测试 viewport 为外层坐标 `[10,30] × [10,30]`；子矩形映射后覆盖 `[22,38] × [14,26]`。`[22,22]` 同时处于矩形和 viewport 内部，原透明断言错误。
+- Fix on main: 将越界样本从 `[22,22]` 改为 `[30,22]`，使样本落在 viewport 右边界之外，同时仍处于子矩形覆盖区域，可有效验证裁剪。
+- Regression: 复用 `engine_viewport_test.go` 既有测试，不新增测试文件；未修改生产代码。
+- Commit: `6e7eeb2658d2f86af79c3875692ec59a52986ee8`。
+- Validation: 当前环境未运行 Go 测试；待本地执行目标测试和相邻 nested viewport overflow/transform 测试。CI 按约定忽略。
+- Status: 断言坐标已修正，验收待完成。P1 几何/变换/裁剪进度维持 62%。
+
 ### DEV-667 — 修正 overflow visible 回归夹具的垂直越界几何（2026-12-24）
 
 - Failure: `TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible` 在 `overflow="visible"` 分支断言像素 `[3,1]`、`[3,5]` 应可见。
