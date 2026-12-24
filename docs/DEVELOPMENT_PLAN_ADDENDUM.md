@@ -672,3 +672,15 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - Nested percentage symbol viewport is 8×4.8. y=7 is inside and y=8 touches the antialiased lower edge; outside sampling now uses y=9.
 - No production code changed. Commits: 86b0875f7cac23f89a67c4bea8ea518d25cc2506; b32fc3677162e3742a07b5a1764ddf4cf96c927d.
 - Validation pending on user's local Go toolchain; no pass claimed. CI ignored.
+
+
+## DEV-766 — Resolve percentage geometry without adding viewBox origin (2026-12-24)
+
+- **Failure:** `TestUsePercentagePositionComposesWithNestedSVGTransform` paints no red pixels at the expected nested-viewport coordinates.
+- **Root cause:** `svgViewportCoordinate` converted percentages against the active viewport and then added the active viewBox minX/minY. The viewBox origin is already represented by the viewport mapping matrix; adding it to geometry coordinates double-counts the translation.
+- **Change:** Removed the origin addition from the shared percentage-coordinate resolver. This applies consistently to geometry properties routed through the helper, including `<use>` x/y and shape/image coordinates.
+- **Commit:** `ad7db1d0ea1c92a52b87a24c396860c30cfc22cf`.
+- **Validation:** No Go tests executed in the remote GitHub editing workflow; no pass claimed; CI ignored.
+- **Next acceptance:** focused nested-SVG percentage-use test, then non-zero-viewBox percentage geometry and Use/viewport regression groups.
+- **Status:** production fix committed; local focused verification pending.
+
