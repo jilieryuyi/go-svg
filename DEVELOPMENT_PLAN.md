@@ -28497,3 +28497,14 @@
 - **状态**：五个源文件修复已提交；尚未在本地执行 Go 编译与测试，待用户回传新一轮编译结果；CI 忽略。
 - **验收命令**：先执行 `go test ./... -run '^$' -count=1 -timeout=300s` 验证所有包编译，再执行 `go test ./... -count=1 -timeout=300s`。
 - **验证说明**：远端文件 API 不提供 Go 编译环境，本轮未声称编译通过。若仍有新编译错误，按完整输出继续清理。
+
+
+### DEV-720 — 补齐 closepath 后相对零半径弧段的点数预算边界
+
+- **目标**：验证 closepath 后相对 a 命令与绝对 A 命令在零半径弧段退化为直线时，隐式子路径起点和终点均计入全局 Path 点数预算。
+- **修正**：扩展既有 TestParsePathZeroRadiusArcAfterClosepathRespectsAggregatePointBudget，以子测试覆盖绝对/相对两种命令形式；分别验证恰好达到 maxSVGPathPoints 时成功，以及超出一个点时返回 ErrDocumentTooComplex 且不返回部分几何。
+- **生产代码**：未修改；本轮聚焦补齐相对弧段的预算回归覆盖，避免无失败证据时改动解析逻辑。
+- **测试组织**：复用 path_parser_test.go，不新增测试文件。
+- **状态**：测试扩展已提交；未在远端文件操作环境执行 Go 测试，待本地定向验收；CI 结果忽略。
+- **进度**：测试场景设计 100%；测试代码提交 100%；本地执行验证 0%。
+- **验收命令**：go test -run '^TestParsePathZeroRadiusArcAfterClosepathRespectsAggregatePointBudget$' -count=1 -timeout=300s -v .，随后运行 Path 解析模块回归。
