@@ -1,3 +1,10 @@
+## DEV-857 final correction — Target the nested inherited-math test geometry
+
+- Corrected the test-only tolerance adjustment to the intended test function, `TestRoundedRectNestedViewportInheritedMathDashArrayPathLength`; restored the unrelated `TestRoundedRectPathLengthDashOffsetRendering` fixture to its original 0.01 tolerance.
+- The target test's path-length reference now uses `0.01 / 1.5`, matching the nested viewport's 1.5x transform.
+- Commit: `33c7e95acbf0efccf4ec9233fe3fb72179c71f7c`.
+- This corrects the scope of the previous tolerance change; no production code changed.
+
 ## DEV-857 correction — Apply nested-scale tolerance to the reference measurement
 
 - The reference polyline now explicitly uses `0.01 / 1.5` local tolerance, matching the renderer after the nested 30x30 viewport maps the 20x20 viewBox. This makes the calculated `pathScale` correspond to the same local rounded-rectangle flattening budget.
