@@ -12424,10 +12424,11 @@ func svgClipPathChildIsGeometry(n *svgNode) bool {
 		return false
 	}
 	switch n.name {
-	case "path", "text", "rect", "circle", "ellipse", "line", "polygon", "polyline", "g":
-		// SVG graphics containers contribute the union of their descendant
-		// silhouettes. Rendering the group through the normal node traversal
-		// preserves nested transforms, inherited clip-rule, and child styles.
+	case "path", "text", "rect", "circle", "ellipse", "line", "polygon", "polyline":
+		// SVG 1.1 §14.3.5 permits graphics elements as direct clipPath
+		// children, but not container elements such as <g>. A group may
+		// contain valid geometry, yet accepting it here silently broadens
+		// the grammar and changes an invalid resource into a usable clip.
 		return true
 	case "use":
 		return true
