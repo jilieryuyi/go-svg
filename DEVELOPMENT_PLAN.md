@@ -30,6 +30,15 @@
 
 ## 开发记录
 
+### 2026-12-24：修正嵌套 feImage 递归引用清理测试的语义预期
+
+- 失败用例：`TestNestedFeImageFailurePhasesShareCleanupInvariants/recursive_nested_reference`。
+- 根因：测试把递归引用当作必须返回错误的失败阶段，但 `applySVGFilter` 的 feImage 引用分支已明确规定：检测到相同 `feImage:<id>` 栈键时，将递归边作为非渲染引用，分配透明 primitive 结果并继续执行外层滤镜。该行为与其他真实错误阶段不同，不应强行改成报错。
+- 修改：为表驱动用例增加 `wantSuccess`；递归子用例改为断言成功，仍检查背景指针/像素、临时像素计数、聚合引用深度及 filter/use/clip 栈均恢复。仅对真实失败场景要求调用者目标图像保持不变。
+- 测试组织：继续使用 `filter_test.go` 现有测试，不新增文件；生产代码不变，保留递归引用透明化行为。
+- 状态：测试预期及开发记录已提交；当前环境未运行 Go 测试，待本地执行目标用例。CI 结果忽略。
+
+
 ### 2026-12-24：嵌套 feImage 双背景输入的迟发预算失败验收夹具
 
 - 失败用例：`TestNestedFeImageDualBackdropCacheRefreshesAfterLateFailure` 原本在两个读取 BackgroundImage/BackgroundAlpha 的合成操作之后追加独立的 `feFlood`。滤镜执行器按最终输出的依赖图裁剪无关 primitive，因此这两个合成操作属于不参与最终结果的断开子图，不应执行；原夹具关于“先缓存双背景输入，再由最后 flood 分配失败”的前提不成立。
