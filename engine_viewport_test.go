@@ -7020,9 +7020,11 @@ func TestNestedSVGViewportOverflowComputedValueMatrix(t *testing.T) {
 	</svg>`
 	render := func(parent, attributes string) *image.RGBA {
 		t.Helper()
-		parentEnd := ""
-		if parent != "" { parentEnd = "</g>" }
-		markup := fmt.Sprintf(base, parent, attributes, parentEnd)
+		parentStart, parentEnd := "", ""
+		if parent != "" {
+			parentStart, parentEnd = "<g "+parent+">", "</g>"
+		}
+		markup := fmt.Sprintf(base, parentStart, attributes, parentEnd)
 		img, err := Render([]byte(markup), Options{Width: 80, Height: 50})
 		if err != nil {
 			t.Fatalf("Render(nested SVG overflow attributes=%q): %v", attributes, err)
