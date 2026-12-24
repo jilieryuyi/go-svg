@@ -1,3 +1,14 @@
+## DEV-769 — Filtered nested SVG viewport regression fixture (2026-12-24)
+
+- The failing sample `RGBA(9,0,0,9)` is a valid faint premultiplied red blur tail; requiring `R >= 180` incorrectly rejected it because `image.RGBA` stores premultiplied channels.
+- The fixture combined `overflow="visible"` with assertions that outside-viewport pixels must be transparent. Removed the contradictory declaration so the test now covers the intended default clipped viewport: defer clipping until after Filter evaluation, then clip independently per Use instance.
+- Strengthened the tail assertion to check nonzero/non-opaque red premultiplied coverage (`R == A`, zero G/B) while retaining outside-viewport, inter-instance-gap, and unfiltered-sibling isolation checks.
+- Updated existing `filter_test.go`; no new test file and no production renderer change.
+- Commit: `cf842e53debb1fae385ae142e0141b82ce45a66e`.
+- **Validation:** not run in this remote workflow; no pass claimed; CI ignored.
+- **Next:** run the focused test on current `main` and inspect any subsequent isolation assertion failure.
+
+
 ## DEV-768 — Three-level Use and userSpaceOnUse Mask diagnostics (2026-12-24)
 
 - Added per-instance rendering comparisons to `TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling`, separating the first outer Use from the later sibling so viewport restoration can be distinguished from a local nested-coordinate defect.
