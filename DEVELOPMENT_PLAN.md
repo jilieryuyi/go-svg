@@ -1,3 +1,12 @@
+## DEV-771 — Referenced SVG preserveAspectRatio cascade (2026-12-24)
+
+- **状态**：实现已提交，定向测试待验证。
+- `computedPreserveAspectRatio` now uses the shared CSS cascade. The normalized `preserveaspectratio` property is accepted by the CSS property whitelist, while the XML `preserveAspectRatio` attribute continues through the existing case-sensitive attribute mapping.
+- CSS `var()` substitution and non-inherited CSS-wide keywords are handled for the computed viewport mapping.
+- **提交**：`438fe264`、`15fe6886`。
+- **验证**：未运行 Go 测试，不标记通过；CI 忽略。
+- **下一步**：执行 `go test -run '^TestUseReferencedSVGPreserveAspectRatioCascade$' -count=1 -timeout=60s -v .`，随后运行 edge-alignment 和 none/meet/slice 回归。
+
 ## DEV-770 — Referenced SVG overflow geometry bounds (2026-12-24)
 
 - **状态**：生产修正已提交，定向测试待验证。
