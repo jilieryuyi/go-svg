@@ -17941,3 +17941,9 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Both use placement paths were statically checked and share the same placement helper. More changes require a fresh build/run from the current source to avoid invalidating correct matrix composition.
 - No test pass is claimed; user-side synchronized validation is pending.
 
+## ClipPath cycle / invalid use handling (DEV-736, 2026-12-24)
+
+- Self-referential and mutually-referential clipPath resource edges are ignored at the repeated edge; each resource's valid child silhouettes continue to contribute.
+- An indirect `<use>` reference within clipPath makes that clip resource unavailable. It does not abort the document; the referencing graphic renders without the invalid clip.
+- The renderer retains structural reference-depth checks. Runtime verification of `TestUseCircularClipPathReferencesAreIgnored` and `TestUseClipPathRejectsIndirectUseReferences` is pending.
+
