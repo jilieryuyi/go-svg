@@ -27638,3 +27638,13 @@
 - Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGSliceOverflowClippingComposesRotation` 和 `TestNestedSVGSliceOverflowClipsAfterViewBoxMapping`，不新增测试文件。
 - Validation: 待本地执行 `go test -run '^(TestNestedSVGSliceOverflowClippingComposesRotation|TestNestedSVGSliceOverflowClipsAfterViewBoxMapping)$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
 - P1 进度不变，待本地验收后关闭。
+
+
+### DEV-659 — 非零 viewBox 原点下正确解析 legacy clip:rect()（2026-12-24）
+
+- Failure: `TestNestedSVGTransformedViewportIntersectsLegacyClipRect` 中，带旋转和非零 viewBox 原点的嵌套 SVG 使用 `clip:rect()` 后，与等价显式子几何不一致，像素 (12,8) 被错误裁成透明。
+- Root cause: `svg11ClipBounds` 将显式 clip:rect() 长度直接当作 user-space 绝对坐标；但 CSS clip 矩形相对 SVG viewport reference box 起点定义。对于 `viewBox="-4 -2 8 6"`，矩形边缘需要分别相对原点 (-4,-2) 偏移，而不是从 user-space (0,0) 计算。
+- Fix: clip 长度解析同时传入 reference-box 原点与 auto 回退边界。显式长度解析后叠加 viewBox minX/minY；auto 仍使用对应边缘。变换、viewport clip 与 clip:rect() 的交集逻辑不变。
+- Regression: 复用 `clip_test.go` 中的 `TestNestedSVGTransformedViewportIntersectsLegacyClipRect` 及同组 CSS cascade / fallback 测试，不新增测试文件。
+- Validation: 待本地执行 `go test -run '^(TestNestedSVGTransformedViewportIntersectsLegacyClipRect|TestNestedSVGTransformedViewportClipRectCSSCascadeParity|TestNestedSVGTransformedViewportClipCSSWideKeywordsAndVarFallback)$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
+- P1 进度不变，待本地验收后关闭。
