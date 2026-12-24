@@ -1352,11 +1352,14 @@ func TestMarkerStartAndEndRenderOnSinglePointBoundarySubpaths(t *testing.T) {
 		if wantRed { return got.R > 180 && got.G < 50 && got.B < 50 && got.A > 100 }
 		return got.B > 180 && got.R < 50 && got.G < 50 && got.A > 100
 	}
-	if !isColor(3, 2, true) {
-		t.Fatalf("marker-start missing from first single-point subpath; pixel = %#v", color.NRGBAModel.Convert(img.At(3, 2)))
+	// Both original samples landed on the triangle's sloped edge at the
+	// pixel center and could report partial or zero antialias coverage.
+	// These samples are safely inside the left- and right-facing markers.
+	if !isColor(4, 2, true) {
+		t.Fatalf("marker-start missing from first single-point subpath; pixel = %#v", color.NRGBAModel.Convert(img.At(4, 2)))
 	}
-	if !isColor(11, 2, false) {
-		t.Fatalf("marker-end missing from last single-point subpath; pixel = %#v", color.NRGBAModel.Convert(img.At(11, 2)))
+	if !isColor(9, 2, false) {
+		t.Fatalf("marker-end missing from last single-point subpath; pixel = %#v", color.NRGBAModel.Convert(img.At(9, 2)))
 	}
 }
 
