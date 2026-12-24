@@ -203,3 +203,15 @@
 - Negative-root test now samples inside the actual painted geometry for both cases. For the no-viewBox negative-height case, invalid height falls back to a 20-unit output viewport while the rectangle remains 10 units high; y=10 was outside/on its lower edge. Sample y=5 instead and split into named subtests.
 - Commits: context test b74b31d43f921ddc8dd92a80d2a711799f221114; negative-root test 178d05be0c498092d2f182e84e07e0c0fee46ab5; plan fe10105e4cba44476fcb7a983e6cd53decc1b9a6.
 - No production algorithm changed. Tests have not been run locally; no PASS claimed. CI ignored.
+
+ 
+## 2026-12-25 — DEV-855 repeated failure report still targets pre-fix sources
+
+The same three failure messages were reported again. Compared them against current main rather than applying duplicate fixes:
+
+- Dasharray current fixture is `calc(max(20%, 2px) + 1px)`, `value=5`, `percentagePart=4`; the calibration formula `4 + (5-4)*pathScale` cannot produce the reported negative value because the test explicitly validates `pathScale > 0`. The reported -13.931210969... matches the old `value=3`, `percentagePart=4` fixture.
+- Context-stroke current assertions reject only zero alpha and still validate RGB isolation; report text is from the previous alpha-threshold assertion.
+- Negative-root current test samples the negative-height/no-viewBox case at (10,5) in a named subtest; report text is from the previous center-pixel assertion.
+- Therefore all three failures are from a source tree that does not contain the already committed fixes. No additional source/test edits were made to avoid masking the mismatch.
+- Main HEAD at inspection: f88d4f84fdc4e595cb634faddf1ae59aebd418ca. Local Go tests not run; CI ignored.
+- Requested diagnostic in the actual test working directory: `git rev-parse HEAD`, `git status --short`, `git remote -v`. Confirm it is the expected repository and branch before interpreting repeated output.
