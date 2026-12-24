@@ -775,9 +775,12 @@ func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) 
 		// referenced graphics subtree (for example, in document-level defs).
 		// Keep the resource's original DOM-inherited properties, but carry the
 		// consuming instance's custom-property scopes into its inherited stops.
-		style := inheritedSVGStyleForNode(n)
-		style.customPropertyFallback = append([]cssCustomPropertyScope(nil), inheritedStyle.customPropertyFallback...)
-		return style
+		// A resource outside the referenced shadow subtree retains its own
+		// DOM-inherited style and custom-property environment. The consuming
+		// Use host must not leak variables into an external Gradient definition;
+		// inherited template stops are rebound separately at the derived
+		// Gradient host below.
+		return inheritedSVGStyleForNode(n)
 	}
 	style := inheritedStyle
 	for i := len(chain)-1; i >= 0; i-- {
