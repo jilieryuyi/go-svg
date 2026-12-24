@@ -8618,3 +8618,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态**：测试预算场景修正已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
 - **进度**：根因定位 100%；测试修正 100%；本地验证 0%。
 - **验收**：`go test -run '^(TestParsePathAcceptsExactAggregatePointBudgetAfterArcs|TestParsePathOmitsCoincidentArcAfterClosepath|TestParsePathRestartsImplicitSubpathAfterClosepath)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-659 — 修复全量测试的编译阶段阻断（2026-12-24）
+
+- 用户提供的原始诊断定位到三个独立语法问题：`filter_test.go:40597` 缺少逗号；`engine.go:8169/8198` 和 `gradient.go:406/460` 的单引号/CRLF rune literal 转义错误。
+- 已修复并直接提交 main：`f2599bc`、`eabc6dc`、`6e3993f`。修复仅涉及 Go 源码转义和测试表格分隔符。
+- 已重新读取提交后的对应源码行，确认上述位置现在是合法 Go rune literal / 复合字面量语法。
+- **验证状态**：当前环境不能执行仓库 Go 测试；本地 `go test ./... -count=1 -timeout=300s` 尚待用户复验。不要将编译修复记为测试通过；CI 忽略。
