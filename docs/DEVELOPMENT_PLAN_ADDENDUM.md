@@ -75,6 +75,16 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Validation:** Static source audit only; local Go execution unavailable here. No test pass claimed. CI ignored.
 - **Next:** Sync main and rerun the full build. If the same errors persist, confirm the checked-out HEAD and whether background_test.go is locally modified; the current helper signatures now accept both call forms.
 
+## DEV-725 — Restore compatibility for nested SVG and filter device helpers (2026-12-24)
+
+- **Reported blocker:** Full-package compilation reported stale calls to foreignNestedSVGFixedViewport, compositeSVGFilterDeviceSurface, and an invalid image.RGBA.NRGBAAt test accessor.
+- **Nested SVG viewport:** Added a typed optional foreignNestedSVGViewportContext. The renderer supplies its containing-block dimensions and font metrics explicitly; legacy direct calls remain compilable. Without a context, percentage dimensions remain explicitly unsupported, and oversized numeric dimensions return ErrUnsupportedElement as required by existing regression tests.
+- **Filter compositor:** Made replaceBackdrop an optional variadic bool, defaulting to false, preserving historical five-argument direct calls while retaining explicit production behavior.
+- **Filter test accessor:** Replaced the nonexistent image.RGBA.NRGBAAt call with color.NRGBAModel.Convert(img.At(...)), preserving the test's intent to inspect straight-alpha channels.
+- **Test organization:** Kept changes in existing engine_viewport_test.go/filter_test.go; no new test files.
+- **Validation:** Static source edits and signature audit only; local Go execution unavailable here. No test pass claimed. CI ignored.
+- **Next:** Run go test ./... -json -timeout=300s against latest main. Resolve any newly exposed build diagnostics, then resume focused filter and foreignObject nested-SVG conformance cases.
+
 ## Operating rules
 
 - Continue directly on main; do not create a development branch.
