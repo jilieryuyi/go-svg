@@ -113,3 +113,13 @@
 - The reported custom-property parent-FailNow error does not match current main: its helper functions accept the active `*testing.T` and the subtest passes its own (t). This points to a local test-source/commit mismatch; no redundant helper change was made.
 - Commit: `540b2ff793704fe6c8c4471535dd56254de1744a`.
 - No local Go tests run; no PASS claimed. CI ignored.
+
+
+## 2026-12-25 — DEV-831 CSS escaped identifiers and wide-gamut gradient diagnostics
+
+- Fixed the render-path custom-property resolver: decode CSS escapes in the var() custom-property identifier before cascade lookup. This aligns the gradient/instance resolver with the general resolver and allows `var(--\\63 orner)` to resolve the `--corner` declaration.
+- Fixed `TestCustomPropertyFallbackDependencyCyclesAndEscapedVarTokens` test helpers to receive the active subtest `*testing.T`; no Fatal/FailNow call is made on the parent test.
+- Corrected the invalid-winning-custom-property test expectation. With a guaranteed-invalid winning custom property, `var(--corner, 8px)` uses its authored 8px fallback; it must not reveal the lower-priority 4px declaration.
+- Added first-differing-pixel RGBA diagnostics to the existing wide-gamut gradient mapping test. Did not quantize gradient interpolation or change color mapping without the actual pixel delta; current implementation intentionally preserves fractional channels when their byte mapping agrees with ordinary paint.
+- Commits: `3bd3226370569dcf8f4e7122ca30b5384ec6dfd5`, `33a3e1ab1cb1046b273649d0302fa20b90a38925`, `3b5807d592775093d82c94ee27b7f4516d940b45`.
+- No local Go tests run; no PASS claimed. CI ignored.
