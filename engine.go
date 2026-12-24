@@ -6928,9 +6928,6 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 		}
 		modifier := ""
 		mediaType := fields[0]
-		if modifier == "not" || modifier == "only" {
-			// Kept below for clarity; the modifier is assigned in the next block.
-		}
 		if mediaType == "not" || mediaType == "only" {
 			if len(fields) != 2 {
 				continue
