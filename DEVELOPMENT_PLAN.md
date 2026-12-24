@@ -2965,3 +2965,14 @@
 - 提交：`86d22c20feab7f6ea3a0d1a5f9c77144d17213b5`（main）。
 - 状态：夹具调整已提交；Go 定向测试未在当前环境执行，不能宣称通过。若宽区域仍透明，需继续追查 Marker context-fill 的宿主 CTM 与 Marker viewport 映射，届时转为生产代码修复。CI 忽略。
 - 验收：`go test -run '^(TestMarkerContextFillPatternUsesNonCommutingTransformOrder|TestMarkerContextStrokePatternUsesNonCommutingTransformOrder)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：DEV-588 — 嵌套 Use 保留 Marker context paint
+
+- 失败用例：`TestMarkerContextFillSurvivesNestedUseInstances`，Marker 中的嵌套 `<use>` 将 context-fill 红色覆盖成普通继承填充，样本得到半透明黑色。
+- 根因：Use shadow-tree 初始化无条件以当前节点的 `s.fill/s.stroke` 重建 context-fill/context-stroke；即使当前 `<use>` 未声明对应 paint，也会覆盖从 Marker/上层 Use 传入的 context paint。随后还无条件重写 context paint 的 bounds/transform 元数据，导致 Pattern 等上下文 paint 的原始坐标框丢失。
+- 修复：通过 `resolveSVGPaintCascade` 判断当前 `<use>` 是否实际指定 fill/stroke。只有指定时才建立新的 context paint，并更新相应 bounds/transform；未指定时完整保留继承的颜色/引用及坐标元数据。显式声明的 paint（包括 context-fill/context-stroke）仍按该 Use 的计算值建立新上下文。
+- 同时覆盖 context-fill/context-stroke，避免只修复单方向。修改生产代码 `engine.go`，复用现有 `marker_test.go` 用例，不新增测试文件。
+- 提交：`29087c393200993071658a5cc334fdaaa6f197fb`、`e9229d51b892f8d3c4e88eb7b961d33f56d87406`（main）。
+- 状态：代码已提交；当前环境未执行 Go 测试，尚不能宣称通过。CI 忽略。
+- 验收：`go test -run '^(TestMarkerContextFillSurvivesNestedUseInstances|TestMarkerContextStrokeSurvivesNestedUseInstances|TestPatternMarkerContextFillSurvivesNestedUseInstances|TestPatternMarkerContextStrokeSurvivesNestedUseInstances|TestUseContextFillUsesComputedUsePaint|TestUseContextStrokeUsesComputedUsePaintThroughNestedUse)$' -count=1 -timeout=60s -v .`。
