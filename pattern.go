@@ -1770,18 +1770,22 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if contextual {
 		return p, nil
 	}
-	// The shared raster stores one canonical tile. Sampling reduces the
-	// Pattern origin modulo its period, so rasterization must use that same
-	// canonical phase; using the raw (possibly negative) x/y here shifts the
-	// content by whole tile periods and can leave the sampled tile transparent.
-	phaseX, phaseY := math.Mod(x, w), math.Mod(y, h)
-	if phaseX < 0 {
-		phaseX += w
+	// userSpaceOnUse Pattern content remains in the referencing user
+	// coordinate system. The tile origin is applied only when sampling the
+	// repeated paint server; translating the content raster by -x/-y (or
+	// their canonical phase) would apply the origin twice. In particular,
+	// non-zero origins would move content outside the canonical tile even
+	// though the corresponding user-space coordinates fall inside it.
+	contentTransform := matrix{a: p.scaleX, d: p.scaleY}
+	if units == "objectBoundingBox" {
+		// objectBoundingBox tile coordinates are normalized and need their
+		// canonical phase represented in the shared raster.
+		phaseX, phaseY := math.Mod(x, w), math.Mod(y, h)
+		if phaseX < 0 { phaseX += w }
+		if phaseY < 0 { phaseY += h }
+		contentTransform.e = -phaseX * p.scaleX
+		contentTransform.f = -phaseY * p.scaleY
 	}
-	if phaseY < 0 {
-		phaseY += h
-	}
-	contentTransform := matrix{a: p.scaleX, d: p.scaleY, e: -phaseX * p.scaleX, f: -phaseY * p.scaleY}
 	if hasViewBox {
 		viewTransform, ok := patternViewBoxTransform(node.attrs["viewBox"], node.attrs["preserveAspectRatio"], pw, ph)
 		if !ok {
