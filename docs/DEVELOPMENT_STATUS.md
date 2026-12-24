@@ -4052,3 +4052,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: `22e3264462ba33aab1ddeba4559471e0751b1d2e` (`main`).
 - [ ] Run `go test -run '^TestMarkerReferencePercentagesWithViewBoxAlignments$' -count=1 -timeout=60s -v .`.
 - [ ] Run adjacent Marker reference-coordinate tests and the full Go suite. Runtime verification pending; CI ignored.
+
+
+## DEV-619 — Anchor Marker viewBox mapping at the reference point (2026-12-24)
+
+- Failure: `TestMarkerReferencePercentagesWithViewBoxOriginAndNone` showed that percentage and equivalent absolute references diverged with a non-zero viewBox origin and `preserveAspectRatio="none"`.
+- Root cause: content mapping composed `viewBoxMatrix * translate(-refX,-refY)`. With a non-zero viewBox origin, this leaves the viewBox mapping's origin translation in place, so the reference point does not land at the host vertex. The correct composition is `translate(-mappedRefX,-mappedRefY) * viewBoxMatrix`, where the reference point is first mapped into viewport coordinates.
+- Fix: `markerViewportContentMatrix` now obtains the mapped reference point from the shared viewport mapper, builds the viewBox mapping independently, and composes the viewport-space reference translation between the placement and viewBox transforms. The viewport clip already uses this same mapped reference point.
+- Commit: `a0fbae437f5b0b9ba0aa329244408943b851e86e` (`main`).
+- [ ] Run `go test -run '^TestMarkerReferencePercentagesWithViewBoxOriginAndNone$' -count=1 -timeout=60s -v .`.
+- [ ] Run all Marker reference percentage/alignment tests and full Go suite. Runtime verification pending; CI ignored.
