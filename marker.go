@@ -293,7 +293,18 @@ func transformMarkerVectors(vectors []pathPoint, transform matrix) []pathPoint {
 		x, y := vector.x/vectorScale, vector.y/vectorScale
 		a, b := transform.a/coefficientScale, transform.b/coefficientScale
 		c, d := transform.c/coefficientScale, transform.d/coefficientScale
-		out[i] = pathPoint{x: a*x + c*y, y: b*x + d*y}
+		// Normalize operands before the multiply/add to avoid intermediate
+		// overflow, then restore both scales. Tangent vectors retain their
+		// magnitude as well as their direction; marker orientation must not
+		// depend on magnitude, but callers and tests may rely on true vectors.
+		scale := coefficientScale * vectorScale
+		if !finiteMatrixValue(scale) {
+			// The exact transformed vector is outside the finite float range.
+			// Keep a finite direction vector rather than emitting infinities.
+			out[i] = pathPoint{x: a*x + c*y, y: b*x + d*y}
+			continue
+		}
+		out[i] = pathPoint{x: (a*x + c*y) * scale, y: (b*x + d*y) * scale}
 	}
 	return out
 }
