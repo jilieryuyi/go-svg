@@ -13183,12 +13183,29 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 				clipTransform, transformErr := multiplyFiniteMatrices(m, localTransform)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-				viewportX, viewportY := nestedSVGViewportOriginWithParentOrigin(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), groupStyle.xHeight)
+				// The viewport clip lives in the same local user coordinate
+				// system as its descendants. In particular, transform-box:view-box
+				// resolves CSS transform-origin against the viewBox, so clipping
+				// the physical x/y/width/height rectangle with only the CSS
+				// transform omits the viewBox mapping and produces a different
+				// affine path from renderNodeContent.
+				viewportClipTransform, _, mapErr := nestedSVGViewportMatrixWithParentOrigin(n, clipTransform,
+					viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight,
+					groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
+					svgViewportOriginX(budget), svgViewportOriginY(budget), groupStyle.xHeight)
+				if mapErr != nil { return mapErr }
+				clipX, clipY, clipWidth, clipHeight := 0.0, 0.0, viewportWidth, viewportHeight
+				if hasTransformViewBox {
+					clipX, clipY = transformViewBox.minX, transformViewBox.minY
+					clipWidth, clipHeight = transformViewBox.maxX-transformViewBox.minX,
+						transformViewBox.maxY-transformViewBox.minY
+				}
 				if hasClipRect {
-					userTransform, _, mapErr := nestedSVGViewportMatrixWithParentOrigin(n, clipTransform, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), groupStyle.xHeight)
-					if mapErr != nil { return mapErr }
-					if err := compositeNestedSVGClip(dst, layer, clipTransform, viewportX, viewportY, viewportWidth, viewportHeight, clipViewport, userTransform, clipRect, opacity); err != nil { return err }
-				} else if err:=compositeNestedSVGViewport(dst,layer,clipTransform,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
+					if err := compositeNestedSVGClip(dst, layer, viewportClipTransform,
+						clipX, clipY, clipWidth, clipHeight, clipViewport,
+						viewportClipTransform, clipRect, opacity); err != nil { return err }
+				} else if err := compositeNestedSVGViewport(dst, layer, viewportClipTransform,
+					clipX, clipY, clipWidth, clipHeight, opacity); err != nil { return err }
 			} else { compositeOpacity(dst,layer,opacity) }
 			return nil
 		}
