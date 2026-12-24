@@ -11772,14 +11772,14 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		// in the original viewBox coordinate system. Using targetViewBox here
 		// mixes coordinate spaces and can leave the use bounds equal only to
 		// the smaller painted descendant geometry.
-		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(instance,
+		instanceViewportWidth, instanceViewportHeight := nestedSVGViewportSizeInParent(instance,
 			viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize)
 		originX, originY := nestedSVGViewportOrigin(instance,
 			viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize)
 		var viewportBounds floatBounds
-		if viewportWidth > 0 && viewportHeight > 0 {
+		if instanceViewportWidth > 0 && instanceViewportHeight > 0 {
 			viewportBounds.addPoint(originX, originY)
-			viewportBounds.addPoint(originX+viewportWidth, originY+viewportHeight)
+			viewportBounds.addPoint(originX+instanceViewportWidth, originY+instanceViewportHeight)
 		}
 		if err := bounds.addBoundsChecked(viewportBounds, instanceMatrix); err != nil {
 			return bounds, err
