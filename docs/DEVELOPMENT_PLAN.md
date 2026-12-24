@@ -5879,3 +5879,11 @@ CI is fully ignored and is not a validation gate.
 - **Required next diagnostic**: compare the local git rev-parse HEAD with DEV-781 commit e489ef069539a3f8770af6ca1b05e6a160683a90. If it matches or descends from that commit, capture the focused tests with temporary diagnostic output for the measured bounds, host transform, use placement, and final clip matrix; remove diagnostics after the root cause is isolated.
 - **Focused commands**: go test -run '^TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform$' -count=1 -timeout=60s -v .; go test -run '^TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform$' -count=1 -timeout=60s -v .
 - **Validation**: remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
+
+
+### DEV-782 progress update — repeated reproduction (2026-12-24)
+
+- **Latest run**: total failures 1687 (down from 1700); the same three objectBoundingBox clip intersection checks still fail with fully transparent pixels.
+- **Source review**: the renderer applies the `<use>` host transform in `renderNodeContent`, applies use x/y placement in the `<use>` branch, and separately constructs the host clip transform in `renderNode`. The bounds helper's `skipUseHostTransform` option excludes the host transform while retaining use placement. This confirms the intended stages exist, but static inspection alone cannot establish the actual runtime matrices or why the overlap is empty.
+- **No speculative production edit**: preserve the current renderer until the tested revision and runtime bounds/matrices are available.
+- **Blocking diagnostic**: local `git rev-parse HEAD` is still needed to establish whether the reported run includes DEV-781. On a matching revision, add temporary focused diagnostics for the bounds returned by `nodeGeometryBoundsWithViewport`, `targetTransform`, `bbox`, `clipBase`, and the final use instance matrix; remove the diagnostics after the demonstrated mismatch is fixed.
