@@ -8266,3 +8266,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **本轮未执行 Go 测试。** CI 忽略，不据此判断。
 - **定向验收：**`go test -run '^TestMarkerOverflowNestedCascadeLayerOrder$' -count=1 -timeout=60s -v .`
 - **相邻回归：**`go test -run '^(TestMarkerOverflowNestedCascadeLayerOrder|TestMarkerOverflowNestedCascadeLayerIdentity|TestMarkerOverflowCascadeLayerAcrossStyleElements|TestMarkerOverflowCascadeLayers|TestMarkerOverflowRevertLayer)$' -count=1 -timeout=60s -v .`
+
+
+## DEV-607 — Marker overflow revert-layer 与 presentation hint 分离（2026-12-24）
+
+- 用户反馈 `TestMarkerOverflowRevertLayerNestedAndUnlayered/unlayered_rollback_preserves_presentation_hint` 失败，外溢区域 Alpha 为 0，预期 128。
+- 原实现将 SVG presentation attribute 伪装成 author cascade candidate，并分配特殊 layer identity，混淆了 presentation hint 与 author layer rollback。
+- 修改 `markerOverflowCascadeValue`：author stylesheet/inline declarations 独立参与级联和 `revert-layer` 回滚；author candidates 全部耗尽后，再回退有效 presentation attribute。无效 presentation 值仍按初始值 `auto` 处理；没有 presentation attribute 时回退 SVG UA marker 默认 `hidden`。
+- 已提交 `740433c33e1c86c7114ca7dd65ded3a6ecf55ddc` 到 `main`。
+- 本轮未执行 Go 测试；CI 忽略。
+- 定向验收：`go test -run '^TestMarkerOverflowRevertLayerNestedAndUnlayered$' -count=1 -timeout=60s -v .`
+- 相邻回归：`go test -run '^(TestMarkerOverflowRevertLayerNestedAndUnlayered|TestMarkerOverflowInvalidValues|TestMarkerOverflowNestedCascadeLayerOrder|TestMarkerOverflowNestedCascadeLayerIdentity|TestMarkerOverflowCascadeLayers|TestMarkerOverflowRevertLayer)$' -count=1 -timeout=60s -v .`
