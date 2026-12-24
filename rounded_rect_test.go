@@ -291,7 +291,7 @@ func TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes(t *testing
 	for i, value := range numericDash {
 		dashText[i] = strconv.FormatFloat(value, 'g', 17, 64)
 	}
-	render := func(pathLengthAttr, dashArray, vector string) *image.RGBA {
+	render := func(t *testing.T, pathLengthAttr, dashArray, vector string) *image.RGBA {
 		t.Helper()
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
 			<g fill="none" stroke="black" stroke-width="1.25" stroke-linecap="butt"
@@ -311,7 +311,7 @@ func TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes(t *testing
 		}
 		return img
 	}
-	assertSame := func(name string, got, want *image.RGBA) {
+	assertSame := func(t *testing.T, name string, got, want *image.RGBA) {
 		t.Helper()
 		for i := range got.Pix {
 			if got.Pix[i] != want.Pix[i] {
@@ -327,8 +327,8 @@ func TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes(t *testing
 		{name: "non-scaling-stroke", vector: ` vector-effect="non-scaling-stroke"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assertSame("inherited percentage dasharray",
-				render(`pathLength="4"`, "10% 5% 2%", tc.vector),
+			assertSame(t, "inherited percentage dasharray",
+				render(t, t, `pathLength="4"`, "10% 5% 2%", tc.vector),
 				render("", strings.Join(dashText, " "), tc.vector))
 		})
 	}
@@ -344,7 +344,7 @@ func TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes(t *testin
 		hostPoints[i] = pathPoint{x: point.x * 2, y: point.y}
 	}
 	deepestOffset := 0.1 * normalizedSVGViewportDiagonal(10, 30)
-	render := func(pathLengthAttr, dashArray, dashOffset, vector string) *image.RGBA {
+	render := func(t *testing.T, pathLengthAttr, dashArray, dashOffset, vector string) *image.RGBA {
 		t.Helper()
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
 			<g fill="none" stroke="black" stroke-width="1.25" stroke-linecap="butt"
@@ -364,7 +364,7 @@ func TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes(t *testin
 		}
 		return img
 	}
-	assertSame := func(name string, got, want *image.RGBA) {
+	assertSame := func(t *testing.T, name string, got, want *image.RGBA) {
 		t.Helper()
 		for i := range got.Pix {
 			if got.Pix[i] != want.Pix[i] {
@@ -387,8 +387,8 @@ func TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes(t *testin
 			}
 			scaledDash := strconv.FormatFloat(2*scale, 'g', 17, 64)
 			scaledOffset := strconv.FormatFloat(deepestOffset, 'g', 17, 64)
-			assertSame("inherited percentage resolves in deepest viewport",
-				render(`pathLength="4"`, "2 2", "10%", tc.vector),
+			assertSame(t, "inherited percentage resolves in deepest viewport",
+				render(t, t, `pathLength="4"`, "2 2", "10%", tc.vector),
 				render("", scaledDash+" "+scaledDash, scaledOffset, tc.vector))
 		})
 	}
