@@ -1,3 +1,12 @@
+## DEV-880 — Correct Pattern test preconditions (2026-12-25)
+
+- **Reported area:** Pattern href-derived opacity cascade, inherited transforms, and object-bounding-box content coordinates.
+- **Corrections:** changed the half-transparent red expectation to premultiplied RGBA (64,0,0,64); moved the transform:inherit fixture under a transformable g inside defs; explicitly selected patternContentUnits="objectBoundingBox" where the fixture expects normalized object-box coordinates (the default is userSpaceOnUse).
+- **Scope:** test preconditions/oracles only; no production renderer change. Existing Pattern test module reused; no new test file.
+- **Commit:** 0873c52a636381494d4b015780a378df7ea33133.
+- **Status:** fixture corrections committed; focused and full local Go execution remain pending; no PASS claimed. CI ignored.
+- **Next:** run the three corrected Pattern cases first. If the derived revert-layer case still fails with the corrected premultiplied expectation, trace the computed opacity through Pattern href derivation and CSS cascade before changing rendering code.
+
 ## DEV-783 — Fail closed on repeated ClipPath child edges (2026-12-25)
 
 - **Reported test:** `TestClipPathMatrixSkewAndCenteredRotationTransforms`; matrix, skewX, skewY, and centered-rotation subtests passed, but the cyclic red target painted at (0,0).
