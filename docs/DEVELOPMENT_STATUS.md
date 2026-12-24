@@ -4743,3 +4743,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Fixture semantics**: BackgroundAlpha region is x=0..2 while an independent alpha Mask is x=1..3. Only column x=1 should receive the filtered blue contribution; all other columns must preserve the half-alpha red backdrop. This specifically exercises the intersection of backdrop availability and post-filter Mask.
 - **Production changes**: none based on pre-fix evidence. Current publication classification remains BackgroundImage-only => replace; any BackgroundAlpha use => source-over.
 - **Validation**: pending local execution on a revision containing fc5ac9280ba454e94b70d14864546174680d42d6. Record git rev-parse HEAD. No pass claimed; CI ignored.
+
+### DEV-802 — triage repeated feBlend BackgroundAlpha named-result snapshot report (2026-12-24)
+
+- **User-reported run**: TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot started at 2026-12-24 22:32:36 +08:00 (14:32:36Z). The semi-transparent backdrop subtest passed; the fully transparent backdrop subtest reported no visible output.
+- **Relevant production fixes**: BackgroundAlpha-only publication fix dae533c77afd72fad00b8b5d0b4cb841adb9d460 committed at 14:58:43Z; combined BackgroundImage + BackgroundAlpha publication fix fc5ac9280ba454e94b70d14864546174680d42d6 committed at 15:03:06Z.
+- **Conclusion**: this run predates both fixes and cannot establish a current-main regression.
+- **Fixture semantics**: the test compares repeated direct BackgroundAlpha lookups with an explicitly named feOffset snapshot, then chains multiple feBlend modes. It checks stable invocation snapshot behavior, temporary-pixel budget restoration, and filter recursion-stack cleanup. The transparent-backdrop branch expects SourceGraphic to remain visible when blended with transparent BackgroundAlpha; both lookup forms yielded identical but fully transparent output in the pre-fix run.
+- **Production changes**: none based on pre-fix evidence. Do not collapse this into the spatial region/Mask tests; the transparent-backdrop feBlend chain remains a distinct post-fix verification case.
+- **Validation**: pending local execution on a revision containing fc5ac9280ba454e94b70d14864546174680d42d6. Record git rev-parse HEAD. No pass claimed; CI ignored.
