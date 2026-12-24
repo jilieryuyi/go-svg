@@ -28609,3 +28609,13 @@
 - **覆盖**：复用 `use_test.go` 中已有的 viewport offset、overflow/host clip intersection、negative viewport placement 三个回归测试；未新增测试文件。
 - **提交**：`5393235628e6afb2e8e5b7dd2d64a40d49eab6e3`。
 - **验证**：仅完成远端源码静态修改；当前无法在 GitHub 文件接口中执行 Go 测试，不标记测试通过。待执行三个定向测试及 `go test ./... -count=1 -timeout=300s`。
+
+
+## DEV-782 — BackgroundAlpha 发布已完成的子节点合成结果（2026-12-24）
+
+- **状态**：生产代码已提交；定向测试待本地执行。
+- **问题**：`TestAccumulateGroupPublishesMaskedClippedOpacityResultBeforeBackdropSibling` 显示，后续 BackgroundAlpha 消费者没有观察到前一个带 opacity、Mask 与 ClipPath 的组最终合成结果。
+- **修复**：`renderNodeWithBackgroundCapture` 先完成普通 source-over 或滤镜结果替换，再从实际提交的目标 surface 同步到最近的 Background 新作用域。新增同步方法按设备像素复制最终 premultiplied RGBA，并继续遵守 `enable-background` region 映射/边界；避免把组的中间源图层重新叠加到背景而与可见合成结果分叉。
+- **覆盖**：复用 `background_test.go` 现有回归用例；未新增测试文件。
+- **提交**：`7c5ff2d0dd7c7a627ab1d8aad28454cdc76e96af`。
+- **验证**：远端源码静态核查；未在该环境运行 Go 测试，验收待本地执行。
