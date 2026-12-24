@@ -1,3 +1,12 @@
+## L2574 — Expand implicit curve-start budget regressions across curve families (2026-12-24)
+
+- Extended the existing `TestParsePathImplicitCurveStartCountsTowardPointBudget` in `path_parser_test.go` into subtests for cubic C, smooth cubic S, and quadratic Q commands following closepath.
+- Each case repeats a strongly curved segment at a tight flattening tolerance and requires the aggregate budget to return `ErrDocumentTooComplex`.
+- No new test file; the existing path parser test module remains consolidated.
+- Test commit: `3cc20a28a89f85ebb10ebd85e75a050a6681c0ec`.
+- **Status:** regression expansion committed; local Go execution pending. The T command is not included in this flattening-overflow test because, with no active prior quadratic control after closepath, its first implicit segment is necessarily straight; its closepath semantics remain covered by the existing continuation tests. CI ignored.
+- **Next:** run the focused subtests, then adjacent path budget and closepath continuation tests. Reproduce the previously reported initial-moveto diagnostic independently.
+
 ## L2573 — Count implicit curve subpath starts in the aggregate point budget (2026-12-24)
 
 - **Reported failure:** `TestParsePathImplicitCurveStartCountsTowardPointBudget` reported an initial-moveto error instead of `ErrDocumentTooComplex`. Source inspection confirms the `M0 0` guard should pass; that exact discrepancy is not yet reproduced in this environment. Independently, inspection found and corrected a confirmed aggregate-budget accounting gap for implicit curve starts after `closepath`.
