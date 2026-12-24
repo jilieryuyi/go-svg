@@ -28126,3 +28126,12 @@
 - **修正**：在现有 `engine_viewport_test.go` 增加 bounds 近似比较辅助函数（容差 `1e-9`），并用于 leaf stroke-before-transform 与直接 stroke-transform 两个对应测试。生产变换矩阵和 bounds 计算保持不变，避免为测试强行量化合法浮点结果。
 - **测试组织**：只修改现有 `engine_viewport_test.go`，不新增测试文件。
 - **验证**：当前 GitHub 连接不能运行 Go 测试，尚未标记通过。执行 `go test -run 'TestNodeGeometryBoundsWithViewportIncludesLeafStrokeBeforeParentTransform|TestSVGNodeTransformStrokeBounds$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'TestNodeGeometryBoundsWithViewport|TestSVGNodeTransformStrokeBounds' -count=1 -timeout=60s -v .`。
+
+
+### DEV-693 — 修正 smooth Marker tangent 回归用例的显式曲线对照（2026-12-24）
+
+- **失败用例**：`TestNonCurveCommandsResetSmoothMarkerTangents` 的 `V before S` 与 `closepath before T` 子测试。
+- **根因**：失败来自测试中的显式曲线对照写错，而不是生产解析器遗留 smooth-control 状态。SVG 规定：前一命令不是兼容曲线时，`S` 的首控制点等于当前点；`T` 的控制点也等于当前点。原测试把 `V36` 后的显式三次曲线首控制点写成 `(36,36)`，正确值应为当前点 `(28,36)`；`Z` 后的显式二次曲线控制点写成 `(20,16)`，正确值应为闭合后当前点 `(4,8)`。
+- **修正**：只修正现有 `marker_test.go` 两条 explicit path：`C28 36 44 20 52 36` 与 `Q4 8 36 8`。生产代码已有对非兼容命令清除 `lastWasC/lastWasQ` 的处理，本次不改动生产逻辑。
+- **测试组织**：仅修改既有 `marker_test.go`，不新增文件。
+- **验证**：GitHub 编辑接口不能运行 Go 测试，尚未标记通过。执行 `go test -run '^TestNonCurveCommandsResetSmoothMarkerTangents$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'Test(Smooth|NonCurveCommandsReset|MixedAbsoluteRelativeSmooth|ClosedSubpath).*Marker' -count=1 -timeout=60s -v .`。
