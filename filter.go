@@ -1683,7 +1683,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	var backgroundRasterInput *image.RGBA
 	var backgroundAlphaInput *image.RGBA
 	usesBackgroundImage, usesBackgroundAlpha := false, false
-	usesBackgroundInput := false
 	for _, dependency := range dependencyPlan {
 		if !primaryPrimitives[dependency.PrimitiveIndex] {
 			continue
@@ -1691,7 +1690,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		usesBackgroundImage = usesBackgroundImage || dependency.InputName == "BackgroundImage"
 		usesBackgroundAlpha = usesBackgroundAlpha || dependency.InputName == "BackgroundAlpha"
 	}
-	usesBackgroundInput = usesBackgroundImage || usesBackgroundAlpha
+	// BackgroundAlpha is a scalar alpha input, not a complete backdrop image.
+	// Its use must never request destination replacement. BackgroundImage
+	// replacement is handled separately from the alpha-only foreground path.
 	// The default path retains identity device coordinates. An explicit
 	// filterRes instead owns a region-sized intermediate raster; every input,
 	// primitive surface, named result, and final sample uses this same context.
@@ -2906,11 +2907,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		deviceScratch, releaseScratch, scratchErr := budget.allocate(dst.Bounds())
 		if scratchErr != nil { return scratchErr }
 		defer releaseScratch()
-		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, usesBackgroundInput); compositeErr != nil {
+		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, usesBackgroundImage); compositeErr != nil {
 			return compositeErr
 		}
 	} else {
-		compositeSVGFilterDeviceSurface(dst, invocation.current, region, opacity, deviceClip, usesBackgroundInput)
+		compositeSVGFilterDeviceSurface(dst, invocation.current, region, opacity, deviceClip, usesBackgroundImage)
 	}
 	return nil
 }
