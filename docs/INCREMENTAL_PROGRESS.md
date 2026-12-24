@@ -9078,3 +9078,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - `BackgroundImage` results may already contain the captured backdrop and are published by replacement; `BackgroundAlpha` supplies only the backdrop alpha channel, so its foreground result must be source-over composited with the existing destination.
 - Production commit: `a9927f98bc8e48c3aa1d04a4821950dc2dfdb50f`.
 - Reuses the existing masked/clipped group-publication and nested-accumulate regressions in `background_test.go`; no new test file. Go tests remain unrun remotely.
+
+
+## DEV-785 — Resolve closed-subpath marker-start orientation at the seam (2026-12-25)
+
+- **Reported failure:** `TestClosedContinuationMarkerStartMatchesExplicitOrientation` differed from explicit-angle reference renders for implicit continuation, zero-length continuation, and explicit-moveto isolation.
+- **Root cause:** `renderMarkersWithBounds` always passed the marker-start role to the endpoint-tangent branch. For a closed subpath, the start vertex is also the closure seam: its orientation must use the join rule, combining the closing incoming tangent with the applicable outgoing tangent. The path parser already preserves the close tangent and propagates an implicit post-close continuation tangent to the seam; the renderer was discarding the incoming side by requesting endpoint-only orientation.
+- **Fix:** for marker-start on a closed subpath, request the existing mid/join orientation calculation. With an implicit continuation this produces the seam bisector (112.5° in the regression); with an explicit moveto there is no carried continuation and the opposing seam tangents correctly fall back to the closing direction (180°). Open-subpath marker-start behavior is unchanged.
+- **Tests:** reuse `TestClosedContinuationMarkerStartMatchesExplicitOrientation` in `marker_test.go`; no new test file.
+- **Production commit:** `db9a754222d9be5283c9ee1bce86500d19f349a5`.
+- **Status:** source change committed; local Go test execution 0%; no PASS claim. CI ignored.
+- **Next:** run the reported test, `TestClosedPathMarkerOrientationUsesImplicitFollowingSubpathDirection`, `TestClosedPathMarkerOrientationUsesFollowingCurveTangent`, and the closed/degenerate marker orientation group. Then continue the Marker SVG 1.1 orient/vertex/zero-length audit.
