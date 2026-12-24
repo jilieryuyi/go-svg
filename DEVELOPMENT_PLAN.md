@@ -30,6 +30,15 @@
 
 ## 开发记录
 
+### 2026-12-24：修正嵌套 Mask 引用栈回滚测试的失败节点
+
+- 失败用例：`TestNestedMaskReferenceStackUnwindsAfterDescendantFailure` 期望 Mask 子树渲染遇到不支持元素时返回 `ErrUnsupportedElement`，实际返回 nil。
+- 根因：测试构造的是没有 SVG namespace 标记的合成 `foreignObject` 节点。该节点不等价于文档中合法命名空间下的 SVG `foreignObject`，当前节点分派会将这种非 SVG 节点排除；因此它没有触发预期的“不支持 SVG 元素”错误，不能作为该回滚路径的稳定故障注入点。
+- 修改：将该子节点替换为明确不受支持的 SVG 元素名 `unsupported-descendant`，与现有测试中用于触发 `ErrUnsupportedElement` 的故障注入方式一致。嵌套 Mask 自引用、错误传播以及 maskStack / 临时像素预算断言保持不变。
+- 生产代码：未修改；本次是测试夹具修正，不改变 SVG namespace 或 foreignObject 处理语义。
+- 状态：测试与开发记录已提交；当前环境未运行 Go 测试，需本地定向验收。CI 忽略。
+
+
 ### 2026-12-24：区分嵌套 feImage 未解析引用与循环引用的清理语义
 
 - 失败用例：`TestNestedFeImageReferenceFailureRestoresBackdropScope` 的 unresolved 与 cyclic 两个子用例均报告成功。
