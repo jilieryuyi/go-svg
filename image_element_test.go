@@ -1393,8 +1393,8 @@ func TestBilinearImageColorPreservesRGBA64PrecisionAndNonZeroBounds(t *testing.T
 }
 
 // Consolidated from image_sampling_fuzz_test.go
-// FuzzBilinearImageColorNonZeroBounds checks that sampler coordinates remain
-// relative to the source image while image.Image coordinates include Bounds.Min.
+// FuzzBilinearImageColorNonZeroBounds checks absolute source-image sample
+// coordinates across negative and non-zero Bounds.Min origins.
 func FuzzBilinearImageColorNonZeroBounds(f *testing.F) {
 	f.Add([]byte{2, 3, 5, 7, 11, 13, 17, 19})
 	f.Add([]byte{1, 1, 255, 0, 128, 64})
