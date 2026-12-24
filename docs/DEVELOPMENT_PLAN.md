@@ -6040,3 +6040,12 @@ CI is fully ignored and is not a validation gate.
 - **Focused validation batch**: go test -run '^(TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter|TestSequentialFilteredSiblingsObserveUpdatedBackdropSnapshots|TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot|TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization|TestBackgroundAlphaRegionWithIndependentPostFilterMask|TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
 - **Required evidence**: include local git rev-parse HEAD.
 - **Validation**: pending local run; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
+
+
+## DEV-791 — Coincident Marker paint-order test reliability
+
+- **Priority**: P2 — focused regression fixture quality.
+- **Status**: sample moved from the antialiased tip to the triangle interior; source renderer unchanged.
+- **Acceptance**: run `go test -count=1 -run='^TestCoincidentStartMidEndMarkersUseSVGPaintOrder$' -v -parallel=1 -timeout=1m .` on current main and confirm the interior pixel is opaque blue.
+- **Rationale**: low alpha at the triangle tip reflects edge coverage and is not evidence that marker-start/mid/end ordering is wrong.
+- **Validation**: local Go execution pending; no pass claimed. CI ignored.
