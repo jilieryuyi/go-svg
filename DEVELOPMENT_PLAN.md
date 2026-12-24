@@ -27660,6 +27660,16 @@
 - P1 进度不变，待本地验收后关闭。
 
 
+### DEV-670 — 修正旋转 viewport 设备边界测试矩阵（2026-12-24）
+
+- Failure: `TestNestedSVGViewportDeviceBounds` 返回 `(13,32)-(17,38)`，测试期望 `(13,22)-(17,28)`。
+- Root cause: 测试矩阵 `{a:0,b:1,c:-1,d:0,e:20,f:30}` 对应 `x'=20-y, y'=30+x`，将输入矩形 (2,3)-(8,7) 映射后，正确 AABB 正是 (13,32)-(17,38)。但期望边界及后续裁剪区域均以纵向平移 20 为前提，测试矩阵的 f 值写错。
+- Fix on main: 将测试矩阵 `f:30` 改为 `f:20`，使矩阵、预期 AABB 和裁剪用例坐标一致；不修改设备边界实现。
+- Regression: 复用 `engine_viewport_test.go` 原测试，不新增文件。
+- Commit: `56005db3ca03448e70fe57e65e15a30ee3923276`。
+- Validation: 当前环境未运行 Go 测试；待本地执行目标测试及 nested viewport device-bounds 调用方测试。CI 按约定忽略。
+- Status: 测试输入已修正，验收待完成。P1 几何/变换/裁剪进度维持 62%。
+
 ### DEV-669 — 修正 fractional viewport 边界像素预期（2026-12-24）
 
 - Failure: `TestNestedSVGViewportCustomPropertyFractionalOverflowEdges` 将边界像素 `[10,6]`、`[30,6]`、`[10,17]`、`[30,17]` 当作完全覆盖，并将 `[10,5]` 当作完全透明。
