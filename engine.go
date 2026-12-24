@@ -13119,12 +13119,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			}
 			if child.name == "use" && !svgNodeDisplayNone(child, clipStyleForValidation) &&
 				!svgClipPathUseHasDirectGeometryReference(child, ids) {
-				// SVG 1.1 treats an indirect use target as an invalid clipPath
-				// resource. Ignore the resource and paint the host normally;
-				// rejecting the entire document is unnecessarily destructive.
-				// An invalid ClipPath resource is unavailable, but the
-				// referencing graphics element remains renderable. Ignore this
-				// clipping effect rather than aborting the document render.
+				// An indirect use target makes this ClipPath unavailable,
+				// but the referencing graphics element remains renderable.
 				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 			}
 		}
