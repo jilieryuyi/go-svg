@@ -4,6 +4,15 @@ This file records incremental plan entries that are appended without rewriting t
 
 ## Current priority snapshot
 
+## DEV-778 — Verify mixed-sign shear clip failure against sampling fix (2026-12-25)
+
+- The reported opaque green sibling (expected alpha 143 / 9⁄16) matches the previously identified fixed-sample-count defect.
+- Existing main commit `5711b1c987c0c8978370c10f98178325c5e30f54` already fixes this: `rasterizeFloatPaintWithSamples` honors its `samples` parameter. Current `paint.go` confirms the clip center-sampling path passes 1 and normal paint passes 4.
+- No duplicate production change or test expectation change is justified from this failure report alone.
+- **Status:** current-main source audit complete; local focused execution unavailable; test result remains unverified against the current source. CI ignored.
+- **Next:** rerun the focused test after synchronizing the latest main checkout and clearing stale build artifacts; if reproducible, inspect exact source revision and transformed sibling coverage.
+
+
 ## DEV-777 — Correct partial filter-surface intersection assertion (2026-12-25)
 
 - The test surface bounds are `[3,8) × [4,7)`; clip rectangle `[1,5) × [5,9)` intersects it as `[3,5) × [5,7)`. Thus pixel (3,6) must be retained; the old test predicate incorrectly allowed only y=5.
