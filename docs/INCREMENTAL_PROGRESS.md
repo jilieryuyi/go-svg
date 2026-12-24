@@ -7979,3 +7979,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Status:** Fixture adjustment committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
 - **Verification:** `go test -run '^(TestLineGeometryResolvesCSSCustomProperties|TestLineGeometryInvalidCustomPropertiesUseInitialValues|TestLineGeometryCSSWideKeywords)$' -count=1 -timeout=60s -v .`
 - **Follow-up:** If the terminal sample remains transparent with an explicit round cap, inspect the rendered endpoint transform and line paint path; do not alter percentage custom-property resolution without evidence from the resolved coordinates.
+
+
+## DEV-578 — Cross-type gradient href coordinate defaults (2026-12-24)
+
+- **Failure:** `TestLinearGradientHrefFromRadialInheritsOnlySharedAndLinearAttributes` resolved a linear gradient with coordinates `(0,0)-(1,0)` despite inherited `gradientUnits="userSpaceOnUse"` and a 200×100 viewport.
+- **Root cause:** Gradient construction initialized `coordinateValues` with the referencing gradient kind's defaults, but the href-inheritance block replaced that map with an empty map sized from the parent before checking whether the template had the same kind. For cross-type hrefs, no coordinate-family entries were copied, so the viewport-percentage postpass had no default tokens to resolve. Numeric defaults remained normalized, yielding `x2=1` instead of `200`. The inverse radial-from-linear case had the same defect.
+- **Fix:** Preserve the referencing gradient's initialized coordinate-token map across href inheritance. Same-type templates still selectively copy their own coordinate family; cross-type templates continue to inherit only shared attributes and stops.
+- **Tests:** Existing paired tests in `gradient_test.go` cover linear-from-radial and radial-from-linear; no new test file.
+- **Commit:** `58b8a8639c563a059cffde35f5cc38fd907a5b23`.
+- **Status:** Production fix committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
+- **Verification:** `go test -run '^(TestLinearGradientHrefFromRadialInheritsOnlySharedAndLinearAttributes|TestRadialGradientHrefFromLinearInheritsOnlySharedAndRadialAttributes|TestLinearGradientTransformMultiLevelHrefInheritanceAndOverride)$' -count=1 -timeout=60s -v .`
+- **Follow-up:** Verify both cross-type directions and same-type multi-level coordinate inheritance after the percentage-token preservation change.
