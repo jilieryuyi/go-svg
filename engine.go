@@ -13107,57 +13107,21 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			clipBase, transformErr = multiplyFiniteMatrices(m, targetTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			var bounds floatBounds
-			// A <use> instance of a <symbol> establishes a concrete viewport.
-			// Its objectBoundingBox reference frame is that viewport, not
-			// overflow-visible descendants that happen to paint beyond it.
-			// Otherwise a child wider than the symbol viewBox expands the
-			// clip's unit square and lets pixels outside the instance viewport
-			// leak through an objectBoundingBox clipPath.
-			useHref, hasUseHref := n.attrs["href"]
-			if !hasUseHref {
-				useHref = n.attrs["xlink:href"]
+			// Resolve the referenced instance through the shared geometry
+			// walker. In particular, nested <svg> descendants inside a
+			// <symbol> contribute their own percentage-resolved x/y/width/
+			// height and viewBox mapping to the target's objectBoundingBox.
+			// The walker also applies the instance viewport's overflow
+			// constraints, so overflow-visible descendants cannot expand
+			// the reference box beyond the symbol instance.
+			geometryBounds, boundsErr := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
+				rootComputedFontSizeWithBudget(n, budget), budget,
+				svgBoundsOptions{parentStyle: targetStyle, skipUseHostTransform: true})
+			if boundsErr != nil {
+				return boundsErr
 			}
-			useTargetID := svgNodeLocalFragmentReference(n, useHref)
-			useTarget := ids[useTargetID]
-			if n.name == "use" && useTarget != nil && useTarget.name == "symbol" {
-				instanceViewport := *useTarget
-				instanceViewport.name = "svg"
-				instanceViewport.useInstanceStyleRoot = useTarget
-				instanceViewport.attrs = make(map[string]string, len(useTarget.attrs)+2)
-				for key, value := range useTarget.attrs {
-					instanceViewport.attrs[key] = value
-				}
-				delete(instanceViewport.attrs, "x")
-				delete(instanceViewport.attrs, "y")
-				if width := svgUseViewportDimensionAttribute(n, "width"); width != "" &&
-					validUseViewportDimensionOverride(width, parentViewportWidth, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget)) {
-					instanceViewport.attrs["width"] = width
-				}
-				if height := svgUseViewportDimensionAttribute(n, "height"); height != "" &&
-					validUseViewportDimensionOverride(height, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget)) {
-					instanceViewport.attrs["height"] = height
-				}
-				viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(&instanceViewport,
-					parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
-					rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
-				viewportX := svgViewportCoordinate(svgUseGeometryAttribute(n, "x"), 0,
-					parentViewportWidth, parentViewportOriginX, targetStyle.fontSize,
-					rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
-				viewportY := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0,
-					parentViewportHeight, parentViewportOriginY, targetStyle.fontSize,
-					rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
-				if viewportWidth > 0 && viewportHeight > 0 {
-					bounds.addPoint(viewportX, viewportY)
-					bounds.addPoint(viewportX+viewportWidth, viewportY+viewportHeight)
-				}
-			} else {
-				geometryBounds, boundsErr := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
-					parentViewportWidth, parentViewportHeight, targetStyle.fontSize,
-					rootComputedFontSizeWithBudget(n, budget), budget,
-					svgBoundsOptions{parentStyle: targetStyle, skipUseHostTransform: true})
-				if boundsErr != nil { return boundsErr }
-				bounds = geometryBounds
-			}
+			bounds = geometryBounds
 			if !bounds.valid {
 				return nil
 			}
