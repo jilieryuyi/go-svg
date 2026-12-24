@@ -350,7 +350,10 @@ func computedMarkerProperty(n *svgNode, key, inherited string, fallbacks []cssCu
 	}
 }
 
-func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, origin, fallback, fontSize, rootFontSize float64) float64 {
+func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, origin, fallback, fontSize float64, rootFontSizes ...float64) float64 {
+	rootFontSize := 16.0
+	if len(rootFontSizes) > 0 { rootFontSize = rootFontSizes[0] }
+	if len(rootFontSizes) > 1 { return fallback }
 	raw, ok := styleProperty(marker, key)
 	if !ok {
 		return fallback
@@ -606,7 +609,14 @@ func markerResourcePaintBoundsWithClipInHostSpace(contentBounds floatBounds, vie
 		hasContentClip, viewportBounds, clipToViewport)
 }
 
-func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, objectBounds floatBounds, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
+// renderMarkers retains the historical helper signature for focused tests.
+// The object bounds are derived from the supplied marker paths when omitted.
+func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming, outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
+	objectBounds, _ := geometryFloatBounds(paths)
+	return renderMarkersWithBounds(dst, node, paths, objectBounds, closed, incoming, outgoing, style, transform, gradients, patterns, ids, useStack, clipStack, budget)
+}
+
+func renderMarkersWithBounds(dst *image.RGBA, node *svgNode, paths [][]pathPoint, objectBounds floatBounds, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	// Multiple marker roles can occupy the same path vertex. Preserve the
 	// pre-marker destination at covered pixels so a later marker replaces the
 	// earlier marker there instead of blending independent antialias coverage
