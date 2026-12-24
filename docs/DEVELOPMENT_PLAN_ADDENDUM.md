@@ -1,13 +1,13 @@
 # Development plan addendum
 
-This file records incremental plan entries that are appended without rewriting the large historical `DEVELOPMENT_PLAN.md`. The active branch remains `main`. CI results are ignored; a test is marked passed only after local execution.
+This file records incremental plan entries that are appended without rewriting the large historical DEVELOPMENT_PLAN.md. The active branch remains main. CI results are ignored; a test is marked passed only after local execution.
 
 ## Current priority snapshot
 
 | Priority | Workstream | Status | Progress | Next focus |
 |---|---|---|---:|---|
 | P0 | CSS selector parsing, nesting bounds, specificity | In progress | 75% | Continue selector-list, pseudo-class and namespace boundary audit |
-| P0 | SVG path parsing, command semantics and complexity budgets | In progress | 88% | Validate numeric grammar and aggregate point budgets; verify marker tangent edge cases |
+| P0 | SVG path parsing, command semantics and complexity budgets | In progress | 88% | Reconcile post-close implicit-subpath budget regression on exact main HEAD; then continue numeric grammar and marker tangent boundaries |
 | P0 | CSS selector lists, pseudo-classes and namespaces | In progress | 60% | Continue functional selector-list and namespace resolution |
 | P0 | CSS declaration parsing and cascade | In progress | 69% | Verify normal/important, shorthand/longhand and rollback boundaries |
 | P1 | SVG document structure, namespaces and references | In progress | 62% | Continue use/nested viewport/reference boundary coverage |
@@ -20,20 +20,28 @@ This file records incremental plan entries that are appended without rewriting t
 
 Progress values are workstream estimates, not percentages of the SVG specification.
 
+## DEV-722 — Reconcile post-close curve point-budget regression (2026-12-24)
+
+- **Reported symptom:** The focused TestParsePathImplicitCurveStartCountsTowardPointBudget run returned "path data must begin with moveto command" instead of ErrDocumentTooComplex.
+- **Exact-main source audit:** path_parser_test.go on current main constructs every case with the explicit prefix M0 0 Z; path.go sets hasMoveTo = true when parsing M, and intentionally keeps that document-level state across Z. The post-close C/S/Q/T branches each create and charge the implicit restored start point before flattening the curve. The test remains grouped in the existing path_parser_test.go.
+- **Triage decision:** No speculative production-code change was made because the current source state already contains the required initial-moveto and post-close accounting paths. The reported error is inconsistent with the fetched exact-main source and must be reproduced against the current branch head before changing parser semantics.
+- **Required verification:** Sync the local checkout to current main, then run go test -run '^TestParsePathImplicitCurveStartCountsTowardPointBudget$' -count=1 -timeout=60s -v . If it still fails, retain the complete failing subtest name and exact checked-out HEAD SHA; inspect tokenizer output and the first command token before modifying the guard.
+- **Status:** Source audit complete; regression reproduction unresolved; no test pass claimed. CI ignored.
+- **Progress:** source audit 100%; exact-head reproduction 0%; production correction 0%; local Go execution 0%.
+
 ## DEV-721 — Overflow-safe path marker tangents (2026-12-24)
 
 - **Goal:** Keep marker-start/mid/end tangent vectors finite when path endpoints are finite but their direct float64 difference overflows.
-- **Root cause:** Line, horizontal/vertical, curve-control, closepath and zero-radius-arc tangent calculations directly subtracted endpoint coordinates. Finite endpoints such as `-1e308` and `+1e308` can produce an infinite difference.
-- **Change:** Added `pathDirection`. It preserves direct differences when representable and falls back to a coordinate-normalized direction only when subtraction overflows. Applied it to L/H/V, C/S/Q/T, closepath and zero-radius A tangent calculations. Path geometry coordinates are unchanged.
-- **Regression:** Added `TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates` to the existing `path_parser_test.go`; it covers L/H/V/C/S/Q/T, closepath and zero-radius A. No new test file.
-- **Commits:** `464a47e09e9e90049948892b2ac334feae01f8ea` (implementation), `649cc4900e407f342b043a12df281d0ada690bc1` (initial test), `cbd59b1f1e1ead93117ce02f039cef61d8990cca` (cleanup), `475db96a74b3423940eed1ddeff1fabc64885717` (closepath regression).
-- **Status:** Code and regression test committed to `main`; local Go execution pending. No pass is claimed. CI ignored.
+- **Root cause:** Line, horizontal/vertical, curve-control, closepath and zero-radius-arc tangent calculations directly subtracted endpoint coordinates. Finite endpoints such as -1e308 and +1e308 can produce an infinite difference.
+- **Change:** Added pathDirection. It preserves direct differences when representable and falls back to a coordinate-normalized direction only when subtraction overflows. Applied it to L/H/V, C/S/Q/T, closepath and zero-radius A tangent calculations. Path geometry coordinates are unchanged.
+- **Regression:** Added TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates to the existing path_parser_test.go; it covers L/H/V/C/S/Q/T, closepath and zero-radius A. No new test file.
+- **Commits:** 464a47e09e9e90049948892b2ac334feae01f8ea (implementation), 649cc4900e407f342b043a12df281d0ada690bc1 (initial test), cbd59b1f1e1ead93117ce02f039cef61d8990cca (cleanup), 475db96a74b3423940eed1ddeff1fabc64885717 (closepath regression).
+- **Status:** Code and regression test committed to main; local Go execution pending. No pass is claimed. CI ignored.
 - **Progress:** root cause 100%; implementation 100%; regression authoring 100%; local validation 0%.
-- **Acceptance:** `go test -run '^TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates$' -count=1 -timeout=60s -v .`, followed by Path parser and Marker module regressions.
 
 ## Operating rules
 
-- Continue directly on `main`; do not create a development branch.
+- Continue directly on main; do not create a development branch.
 - Keep tests for the same module in the existing test file where practical.
 - Add new protocol gaps to this addendum and the clause-level coverage ledger; do not infer conformance from authored-but-unexecuted tests.
 - Ignore GitHub Actions/CI outcomes as requested.
