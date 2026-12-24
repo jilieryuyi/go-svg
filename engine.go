@@ -15829,6 +15829,15 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if err := renderNodeWithBackgroundCapture(dst, child, childPass, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
 			return err
 		}
+		if backgroundSnapshotActive {
+			// Keep the private snapshot aligned at the child boundary. Some
+			// descendants render directly into this container destination
+			// because an enclosing capture already owns their transaction;
+			// those paths do not necessarily pass through the per-child
+			// publication wrapper. Synchronizing here guarantees that the next
+			// sibling's BackgroundImage/BackgroundAlpha sees all prior siblings.
+			budget.synchronizeBackgroundSurface(dst)
+		}
 	}
 	if backgroundSnapshotActive {
 		budget.publishCurrentBackgroundSnapshot()
