@@ -12105,6 +12105,17 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	if len(budgets) > 0 {
 		budget = budgets[0]
 	}
+	// The legacy bounds API has no explicit viewport arguments. When it is
+	// given a parsed root SVG, seed the lightweight viewport scope from the
+	// authored root dimensions so descendant transform-box:view-box (the SVG
+	// default) resolves against the same viewport as raster rendering.
+	if budget == nil && n != nil && n.name == "svg" {
+		width := svgViewportLength(svgGeometryProperty(n, "width", nil), 0, 0, 16, 16)
+		height := svgViewportLength(svgGeometryProperty(n, "height", nil), 0, 0, 16, 16)
+		if width > 0 && height > 0 {
+			budget = &temporarySurfaceBudget{viewportWidth: width, viewportHeight: height}
+		}
+	}
 	// This legacy analytical helper also accepts synthetic node trees. Carry
 	// that compatibility through group recursion so descendants inherit the
 	// selected computed font metrics instead of being revalidated as parsed
