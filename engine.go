@@ -17553,28 +17553,25 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		resourceClip = strings.TrimSpace(resourceClip)
 		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
-			resourceClipRef := svgNodeCSSURLReference(clip, resourceClip)
-			{
-				// Always traverse the resource-level edge, including a repeated
-				// reference. renderNode's clipGeometry cycle guard turns that
-				// edge into an empty silhouette; skipping it here would retain
-				// this resource's own geometry and incorrectly paint cyclic clips.
-				intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
-				if intersectionErr != nil {
-					return intersectionErr
-				}
-				defer releaseIntersectionMask()
-				resourceGroup := &svgNode{
-					name: "g", namespaceURI: svgNamespaceURI,
-					attrs: map[string]string{"clip-path": resourceClip},
-					children: clip.children,
-				}
-				if err := renderNode(intersectionMask, resourceGroup, clipStyle, clipMatrix,
-					gradients, patterns, ids, useStack, clipStack, budget); err != nil {
-					return err
-				}
-				finalMask = intersectionMask
+			// Always traverse the resource-level edge, including a repeated
+			// reference. renderNode's clipGeometry cycle guard turns that
+			// edge into an empty silhouette; skipping it here would retain
+			// this resource's own geometry and incorrectly paint cyclic clips.
+			intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
+			if intersectionErr != nil {
+				return intersectionErr
 			}
+			defer releaseIntersectionMask()
+			resourceGroup := &svgNode{
+				name: "g", namespaceURI: svgNamespaceURI,
+				attrs: map[string]string{"clip-path": resourceClip},
+				children: clip.children,
+			}
+			if err := renderNode(intersectionMask, resourceGroup, clipStyle, clipMatrix,
+				gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+				return err
+			}
+			finalMask = intersectionMask
 		}
 		compositeMasked(dst, layer, finalMask)
 		return nil
