@@ -1,3 +1,24 @@
+# Development Status — 2026-12-25 DEV-885
+
+## Latest checkpoint (supersedes older snapshots below)
+- Branch: `main`; direct commits only; CI ignored.
+- DEV-885 cycle handling: `pattern.go` now allows a cyclic paint edge with an explicit fallback to be omitted without invalidating the containing Pattern. No-fallback cycles remain fail-closed. Commit `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`.
+- DEV-885 depth boundary: XML nesting ceiling is 272; local SVG reference depth remains 256. This permits the test's structural wrappers without changing the reference-chain limit. Commit `81bb4d1b4625aef7cb95cfe0b16461e4343ac70a`.
+- DEV-885 CSS transform: literal invalid CSS transform declarations now fall through to the `patternTransform` presentation hint; invalid computed `var()` values remain `none`. Direct helper test updated. Commits `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`, `9425a0b58cf13346d2ba888338b5058c3dd70321`.
+- Validation: static source review only. Go tests have not been run in this session; no PASS claimed.
+
+## Active execution plan
+| Work item | Status | Progress | Acceptance condition |
+|---|---|---:|---|
+| DEV-881 Pattern opacity assertions and transform fixture | Committed, runtime pending | Source complete | Focused tests pass on synchronized main |
+| DEV-882 Pattern computed opacity/transform chain audit | Static review complete | Source review complete | Fresh runtime output confirms behavior |
+| DEV-883 Pattern clip cascade rollback | Committed, runtime pending | Source complete | Focused clip cascade and revert-layer tests pass |
+| DEV-884 Pattern transform inheritance parent fixture | Committed, runtime pending | Source complete | Focused transform inheritance test passes |
+| DEV-885 Pattern/use cycles, reference-depth wrappers, invalid transform fallback | Committed, runtime pending | Source complete | Three reported focused tests and related cycle/depth/transform regressions pass |
+| SVG protocol coverage inventory | In progress | Not quantified | Establish normative edition and clause denominator before publishing coverage percentage |
+
+---
+
 # Development Status — 2026-12-25 DEV-884 Pattern transform inheritance fixture
 
 ## Latest checkpoint (supersedes older snapshots below)
