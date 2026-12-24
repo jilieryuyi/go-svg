@@ -836,20 +836,27 @@ if nonScalingMarker {
 						return renderErr
 					}
 					clipBounds, hasClipRect := svg11ClipBounds(markerStyle.clip, &markerSVG, width, height, markerStyle.fontSize, markerStyle.xHeight)
+					// The legacy SVG 1.1 clip property is distinct from the
+					// Marker overflow property. An explicitly specified clip:auto
+					// constrains the Marker to its viewport even when overflow is
+					// visible; an omitted clip property retains the SVG overflow
+					// behavior for compatibility with existing Marker content.
+					_, clipSpecified := resolveSVGClipCascade(marker, markerContext)
+					clipAuto := clipSpecified && strings.EqualFold(strings.TrimSpace(markerStyle.clip), "auto")
 					if !hasClipRect {
 						prepareCoincidentMarkerPaint(dst, layer, points[index], coincidentBases, coincidentSeen)
 					}
 					if hasClipRect {
 						// clip:rect() is an explicit clipping region in mapped
 						// Marker content user space. Intersect it with the viewport
-						// only when Marker overflow clips that viewport.
-						applyViewport := !markerOverflowAllowsVisible(marker)
+						// when either clip:auto or Marker overflow requires it.
+						applyViewport := clipAuto || !markerOverflowAllowsVisible(marker)
 						if err:=compositeNestedSVGClip(dst,layer,viewportClipWorld,0,0,width,height,applyViewport,viewWorld,clipBounds,markerOpacity);err!=nil {
 							release();leaveMarkerReference();return err
 						}
-					} else if markerOverflowAllowsVisible(marker) {
-						// clip:auto adds no CSS clipping region. Marker overflow
-						// alone decides whether child painting is viewport-bounded.
+					} else if markerOverflowAllowsVisible(marker) && !clipAuto {
+						// With no explicit clip:auto, visible Marker overflow may
+						// extend beyond the viewport.
 						compositeOpacity(dst,layer,markerOpacity)
 					} else if err:=compositeNestedSVGViewport(dst,layer,viewportClipWorld,0,0,width,height,markerOpacity);err!=nil {
 						release();leaveMarkerReference();return err
