@@ -4,6 +4,16 @@ This file records incremental plan entries that are appended without rewriting t
 
 ## Current priority snapshot
 
+## DEV-779 — Correct explicit transform-origin comparison for offset viewBox (2026-12-25)
+
+- The explicit comparison in `TestClipPathDefaultTransformBoxUsesNonzeroViewBoxOrigin` used `transform-origin:0 0`. CSS lengths are offsets from the reference-box top-left, so with viewBox origin `(-10,5)`, this pivot is `(-10,5)`, not global `(0,0)`.
+- Corrected the explicit equivalent to `transform-origin:10px -5px`, which resolves to global user-space `(0,0)`; retained the expected `translate(55px,-5px) rotate(90deg)` matrix. Production implementation unchanged.
+- No new test file.
+- Commit: `744fe91e94afabd519417186e08750228fafef6e`.
+- **Status:** fixture math corrected; local focused test execution pending; no pass claimed. CI ignored.
+- **Next:** run focused and neighboring transform-origin equivalence tests.
+
+
 ## DEV-778 — Verify mixed-sign shear clip failure against sampling fix (2026-12-25)
 
 - The reported opaque green sibling (expected alpha 143 / 9⁄16) matches the previously identified fixed-sample-count defect.
