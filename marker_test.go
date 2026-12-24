@@ -11428,7 +11428,10 @@ func TestMarkerContentInheritsFillFromDefs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render(Marker inherited fill): %v", err)
 	}
-	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	// Probe the filled body close to the marker's start. The original
+	// (5,2) sample lies on the triangle's sloping antialiased edge, so its
+	// partial alpha measures edge coverage rather than inherited fill.
+	got := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
 	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
 		t.Fatalf("Marker content inherited pixel = %#v, want opaque red", got)
 	}
