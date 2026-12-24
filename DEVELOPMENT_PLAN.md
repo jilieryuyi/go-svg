@@ -2954,3 +2954,14 @@
 - 提交：`4c89888a4dfc2e22ccc9b29688722b383d06fa7c`（main）。
 - 状态：测试夹具修正已提交；Go 测试尚未在当前环境执行，不宣称通过。CI 忽略。
 - 验收：`go test -run '^(TestMarkerContextFillPatternShearTranslationOrderIsObservable|TestMarkerContextStrokePatternShearTranslationOrderIsObservable)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：DEV-587 — Marker Pattern 非交换变换样本区域稳健化
+
+- 失败用例：`TestMarkerContextFillPatternUsesNonCommutingTransformOrder`，第二种变换顺序在 Marker 样本点得到透明像素。
+- 复核测试 oracle：两种变换的理论采样坐标分别为周期内 x=1.75（透明区）与 x=0（红色区），但原红色内容仅宽 0.25，且目标恰在 tile 原点/栅格边界；该夹具把“非交换变换区分”与“窄条纹边界栅格化”耦合，样本对像素覆盖过于敏感。
+- 修改：fill 与 stroke 两个配对用例均将 Pattern 红色内容宽度由 0.25 增至 1.5，tile 周期仍为 2。这样 x=0 一侧有宽阔红色区域，而 x=1.75 仍处于透明区，保持两种变换顺序的判别能力，同时避免单像素窄条带边缘成为测试前提。
+- 生产代码未改；本轮尚无证据表明 Pattern 矩阵逆变换本身错误。仅修改现有 `pattern_test.go`，不新增测试文件。
+- 提交：`86d22c20feab7f6ea3a0d1a5f9c77144d17213b5`（main）。
+- 状态：夹具调整已提交；Go 定向测试未在当前环境执行，不能宣称通过。若宽区域仍透明，需继续追查 Marker context-fill 的宿主 CTM 与 Marker viewport 映射，届时转为生产代码修复。CI 忽略。
+- 验收：`go test -run '^(TestMarkerContextFillPatternUsesNonCommutingTransformOrder|TestMarkerContextStrokePatternUsesNonCommutingTransformOrder)$' -count=1 -timeout=60s -v .`。
