@@ -27660,6 +27660,17 @@
 - P1 进度不变，待本地验收后关闭。
 
 
+### DEV-665 — 祖先效果前统一执行嵌套 viewport overflow 裁剪（2026-12-24）
+
+- Failure: `TestNestedSVGViewportClipComposesBeforeAncestorEffects` 的 clipPath、mask、filter 三个子用例全部失败：子图形只增加 viewBox 外绘制部分后，祖先效果输出发生变化。
+- Root cause: `nestedSVGChildrenClipWithinViewport` 根据几何 bounds 推断子图形已完全位于 viewport 内，从而省略 viewport compositor。该推断只证明理想几何范围包含，不保证栅格化后的边缘覆盖率与 compositor 完全一致。预裁剪和溢出版本因此走不同的边缘覆盖率路径，祖先 ClipPath/Mask/Filter 观察到差异。DEV-662 的“避免重复 AA”优化在组合效果场景并不具备普遍正确性。
+- Fix on main: 移除 viewport clip elision 调用及其专用 bounds 快速路径。只要嵌套 SVG 的 computed overflow 要求裁剪，就始终保留 viewport compositor；溢出内容与几何上恰好包含的内容均通过相同的 supersampled viewport clip，再交给祖先效果处理。
+- Compatibility: 不改变 `overflow:visible`、CSS-wide overflow 计算、`deferNestedSVGViewportClip` 或显式 legacy `clip` 语义。接受一定的中间 surface/compositing 成本，以保证协议语义和效果顺序优先于局部优化。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportClipComposesBeforeAncestorEffects` 及 CSS transform/viewBox + ancestor Filter 测试组，不新增测试文件。
+- Commits: `f1325078564c571c1ae8c50cf70e1b6132c6c683`（始终执行 viewport clip）；`d007f2afb0898a52c200ccc16fb23eb0e92616a7`（删除不再安全的几何省略 helper）。
+- Validation: 当前执行环境未运行 Go 测试；目标测试及相邻 viewport/transform/ancestor-effect 回归待本地执行，不标记通过。CI 按约定忽略。
+- Status: 生产代码已提交 main；验收待完成。P1 几何/变换/裁剪进度保持 62%；绘制/滤镜/合成进度保持 56%。
+
 ### DEV-664 — CSS view-box 变换下使用完整 viewport/viewBox 裁剪矩阵（2026-12-24）
 
 - Failure: `TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter`。overflow child 与预先裁剪到 viewBox 的等价矩形经过祖先 Gaussian Filter 后仍有 67 个像素不同，首个差异为预乘 RGBA (11,0,0,11) vs (10,0,0,10)。
