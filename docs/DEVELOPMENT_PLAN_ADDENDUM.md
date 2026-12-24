@@ -1,3 +1,11 @@
+## DEV-883 — Correct Pattern transform fixture and clip cascade rollback (2026-12-25)
+
+- Corrected the Pattern explicit-inherit fixture so the defs parent supplies CSS transform through style="transform: translate(2px, 0px)"; the Pattern still declares style="transform: inherit". This isolates CSS computed-value inheritance rather than relying on the defs XML presentation attribute.
+- Corrected the clip:auto tile assertion: CSS named green is #008000 (G=128), so a minimum channel threshold of 150 rejected valid opaque green. Lowered the threshold to 100 while retaining the opaque-alpha check.
+- Fixed resolveSVGClipCascade: CSS revert rolls back the author origin, including the presentation hint, and therefore computes to auto. revert-layer remains distinct and can reveal the presentation hint from the lower cascade layer.
+- Commits: ab94ddaa7dee364174b51e550ebfc3c9d6366ee7 (tests); b90d5194f1c84f9e87b98c2bde98d9f467db1c7e (implementation).
+- Existing files only; no new tests. Static patch review complete; runtime validation pending; no PASS claimed. CI ignored.
+
 ## DEV-882 — Audit Pattern computed opacity and transform inheritance chain (2026-12-25)
 
 - Rechecked current main sources. The reported old assertion text is absent from current pattern_test.go; the current file contains the premultiplied-alpha assertions and CSS style="transform: inherit" fixture (blob 6ea9726a7e993d78f4942dd5c3cdb54bfd20c32c).
