@@ -29383,3 +29383,16 @@
 - **验证说明**：GitHub 远程编辑接口不能执行 Go 测试；当前未宣称测试通过。按要求忽略 CI。
 - **进度**：根因定位 100%；夹具修正 100%；定向与关联回归待执行；本项整体 80%。
 
+## DEV-PATTERN-20261225-B — Prevent deep Pattern chains from starving independent definitions
+
+- **状态**：生产代码修正已提交；定向与关联回归待执行。
+- **失败用例**：`TestContextualPatternDeepAcyclicChainDoesNotBlockIndependentPattern`。超深无环引用链应透明失败，但其后的独立 Pattern 仍须正常绘制。
+- **根因**：`buildPatterns` 会按文档顺序预扫描并递归构建定义。深链头部超过引用深度后，后续合法后缀仍可能作为独立起点被构建并计入 `maxPatterns=64`。当合法后缀填满 64 个槽位时，文档中后续完全无关的 Pattern 会被全局数量上限拒绝。引用深度限制本身正确，问题是定义数量上限低于一个最大合法引用链所需的资源槽位，导致失败链污染无关定义。
+- **修正**：将 Pattern 定义数量上限调整为 `maxSVGReferenceDepth + 1`，保证一个最大合法无环引用链的定义容量之外，仍至少保留一个独立定义的槽位。聚合像素预算保持不变，深度限制与失败链回滚语义不变。
+- **测试组织**：复用既有 `pattern_test.go` 用例，不新增测试文件。
+- **提交**：`0bcf8807df7b2166c43ccfbcf6c2b7936ecbdff6`。
+- **定向验收**：`go test -count=1 -run '^TestContextualPatternDeepAcyclicChainDoesNotBlockIndependentPattern$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'ContextualPattern(Cycle|DeepAcyclicChain)' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：当前 GitHub 远程编辑接口不能执行 Go 测试；尚未声称测试通过。按项目要求忽略 CI。
+- **进度**：根因定位 100%；代码修正 100%；定向与关联回归待执行；本项整体 80%。
+
