@@ -16135,7 +16135,7 @@ func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
 // svgNodeFilterUsesBackgroundImageInput reports whether this element's own
 // filter graph consumes captured backdrop pixels. It is intentionally distinct
 // from subtreeHasBackgroundFilter, which scans descendants.
-func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode) bool {
+func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode, budget *temporarySurfaceBudget) bool {
 	if n == nil || ids == nil {
 		return false
 	}
@@ -16175,7 +16175,24 @@ func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode) 
 	// shape a foreground contribution. That result must still be composited
 	// over the existing destination; replacing it discards the translucent
 	// backdrop, especially when Mask and ClipPath stage the final layer.
-	return usesBackgroundImage && !usesBackgroundAlpha
+	if !usesBackgroundImage || usesBackgroundAlpha {
+		return false
+	}
+	// A nested accumulate container with descendant backdrop readers renders
+	// into a private snapshot whose parent is the live accumulate frame. In
+	// that case the captured BackgroundImage is also part of the isolated
+	// container's already-painted sibling backdrop. Replacing the container
+	// layer with the child's filter result would erase those earlier siblings
+	// before the container opacity is applied; publish this child as a normal
+	// foreground contribution instead. A real nested enable-background:new
+	// scope has value.mode == enableBackgroundNew and keeps replacement rules.
+	frame := activeBackgroundFrame(budget)
+	if frame != nil && frame.mode == enableBackgroundNew &&
+		frame.parent != nil && frame.parent.mode == enableBackgroundAccumulate &&
+		frame.value.mode == enableBackgroundAccumulate {
+		return false
+	}
+	return true
 }
 
 // replaceSurfacePixels publishes defined premultiplied filter pixels without
@@ -16345,7 +16362,7 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 	if err := renderNode(layer, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
 		return err
 	}
-	if svgNodeFilterUsesBackgroundImageInput(n, ids) {
+	if svgNodeFilterUsesBackgroundImageInput(n, ids, budget) {
 		// This child's filter result already contains the invocation-entry
 		// backdrop. Publish it as a replacement, not as another foreground
 		// source-over contribution; otherwise the same backdrop is counted

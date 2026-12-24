@@ -6139,3 +6139,14 @@ CI is fully ignored and is not a validation gate.
 - **验证**：远程源码静态审查与提交 diff 核对；当前编辑环境未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
 - **定向命令**：go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
 - **进度**：根因定位 100%；入口修复 100%；边界回归编写 100%；静态审查 100%；Go 运行验证 0%；DEV-897 整体 80%。
+
+
+## DEV-898 — Preserve earlier siblings when publishing nested BackgroundImage filters (2026-12-25)
+
+- **失败用例**：TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop 的 BackgroundImage nested accumulate 子场景，首字节 64，参考值 96；同组 BackgroundAlpha 与普通 BackgroundImage 对照通过。
+- **根因**：带后代 backdrop reader 的 accumulate 容器会建立私有 Background snapshot。其父帧仍是 live accumulate frame。子节点的 BackgroundImage filter result 在该容器的局部隔离层中渲染；capture wrapper 却把它识别为完整 backdrop replacement，直接替换父容器层，抹掉先前兄弟节点。随后容器 opacity 只作用于剩余结果，产生 64 而不是 96。
+- **修复**：让 svgNodeFilterUsesBackgroundImageInput 接收 surface budget，并识别“snapshot frame + accumulate parent + accumulate computed value”这一精确上下文。在该上下文中，子节点过滤结果作为前景贡献 source-over 发布，保留先前兄弟；真正嵌套 enable-background:new 仍沿用 backdrop replacement。
+- **回归**：沿用 background_test.go 中用户报告的集成测试，不新增测试文件；该测试直接对比 nested BackgroundImage 与显式 opacity 参考结果。
+- **验证**：已进行远程源码路径审查并核对提交 diff；当前编辑环境未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
+- **定向命令**：go test -count=1 -run '^(TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop|TestIsolatedAccumulateGroupPublishesOpacityCompositedBackdropBeforeNextSibling|TestThreeStageSiblingFiltersAlternateBackgroundAlphaAndImage)$' -v -parallel=1 -timeout=120s .
+- **进度**：失败定位 100%；上下文修复 100%；现有集成回归 100%；静态审查待提交后完成；Go 运行验证 0%；DEV-898 整体 80%。

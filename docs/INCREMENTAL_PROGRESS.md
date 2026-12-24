@@ -9387,3 +9387,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Validation:** source-level review and committed diff inspection only. Go runtime tests were not executed in this GitHub editing session; no PASS claimed. CI ignored.
 - **Focused command:** go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
 - **Progress:** root-cause analysis 100%; implementation 100%; regression authored 100%; static review 100%; Go runtime validation pending; DEV-897 overall 80%.
+
+
+## DEV-898 — Preserve earlier siblings in nested BackgroundImage publication
+
+- **Reported failure:** TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop / BackgroundImage nested accumulate: first byte 64, expected 96. BackgroundAlpha and the other comparison subtests passed.
+- **Cause:** a descendant-filter snapshot under an accumulate container has a new snapshot frame whose parent is the live accumulate frame. The capture wrapper incorrectly treated the child BackgroundImage filter output as a complete backdrop replacement and replaced the isolated container layer, erasing the earlier sibling before group opacity was applied.
+- **Fix:** pass the surface budget into svgNodeFilterUsesBackgroundImageInput and suppress replacement only for the precise snapshot + accumulate-parent + accumulate-value context. The child result is then source-over published as a foreground contribution. A genuine nested enable-background:new scope retains replacement behavior.
+- **Regression:** reuse the existing integration test in background_test.go; no new test file.
+- **Validation:** remote source inspection and committed diff review only. Go runtime tests were not run in this editing session; no PASS claimed. CI ignored.
+- **Focused command:** go test -count=1 -run '^(TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop|TestIsolatedAccumulateGroupPublishesOpacityCompositedBackdropBeforeNextSibling|TestThreeStageSiblingFiltersAlternateBackgroundAlphaAndImage)$' -v -parallel=1 -timeout=120s .
+- **Progress:** failure localization 100%; context fix 100%; existing integration regression 100%; static review pending commit inspection; Go runtime validation pending; DEV-898 overall 80%.

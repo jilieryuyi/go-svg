@@ -599,3 +599,11 @@ The live nested-Pattern entry still rejected dependencyDepth + 1 == maxSVGRefere
 
 Suggested local verification:
 `go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .`
+
+
+## DEV-898 — Nested accumulate BackgroundImage sibling preservation (2026-12-25)
+
+Fixed the reported TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop failure. The descendant-filter snapshot created for a nested accumulate container is a new frame over an accumulate parent; its BackgroundImage child output was incorrectly published as a full backdrop replacement, erasing the earlier sibling from the isolated group layer before group opacity. The capture predicate now receives the surface budget and disables replacement only for this exact snapshot/accumulate context, so the child result is composited as a foreground contribution. A genuine nested enable-background:new scope keeps the existing replacement behavior. Reused the existing integration test; no new test file. Source inspection and commit diff only; Go runtime tests not executed remotely and no PASS claimed. CI ignored.
+
+Suggested local verification:
+`go test -count=1 -run '^(TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop|TestIsolatedAccumulateGroupPublishesOpacityCompositedBackdropBeforeNextSibling|TestThreeStageSiblingFiltersAlternateBackgroundAlphaAndImage)$' -v -parallel=1 -timeout=120s .`
