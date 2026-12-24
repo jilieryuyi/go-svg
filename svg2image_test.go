@@ -1522,7 +1522,7 @@ func TestRectangleCornerRadiusCustomPropertyInheritanceKeywords(t *testing.T) {
 }
 
 func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
-	render := func(rect string) image.Image {
+	render := func(t *testing.T, rect string) image.Image {
 		t.Helper()
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">` + rect + `</svg>`)
 		img, err := Render(src, Options{Width: 32, Height: 32})
@@ -1531,7 +1531,7 @@ func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
 		}
 		return img
 	}
-	assertSame := func(name string, got, want image.Image) {
+	assertSame := func(t *testing.T, name string, got, want image.Image) {
 		t.Helper()
 		for y := 0; y < 32; y++ {
 			for x := 0; x < 32; x++ {
@@ -1544,9 +1544,9 @@ func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
 		}
 	}
 
-	square := render(`<rect x="4" y="4" width="24" height="24" fill="red"/>`)
-	rounded6 := render(`<rect x="4" y="4" width="24" height="24" rx="6" ry="6" fill="red"/>`)
-	rounded4 := render(`<rect x="4" y="4" width="24" height="24" rx="4" ry="4" fill="red"/>`)
+	square := render(t, `<rect x="4" y="4" width="24" height="24" fill="red"/>`)
+	rounded6 := render(t, `<rect x="4" y="4" width="24" height="24" rx="6" ry="6" fill="red"/>`)
+	rounded4 := render(t, `<rect x="4" y="4" width="24" height="24" rx="4" ry="4" fill="red"/>`)
 
 	for _, tc := range []struct {
 		name, style string
@@ -1560,8 +1560,8 @@ func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
 		{name: "cyclic var computes to initial", style: `--a: var(--b); --b: var(--a); rx: var(--a)`, want: square},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := render(`<rect x="4" y="4" width="24" height="24" rx="8" ry="8" style="` + tc.style + `" fill="red"/>`)
-			assertSame(tc.name, got, tc.want)
+			got := render(t, `<rect x="4" y="4" width="24" height="24" rx="8" ry="8" style="` + tc.style + `" fill="red"/>`)
+			assertSame(t, tc.name, got, tc.want)
 		})
 	}
 }
@@ -1796,7 +1796,7 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 		if err != nil { t.Fatalf("Render(styles=%q, inline=%q): %v", styles, inline, err) }
 		return img
 	}
-	assertSame := func(name string, got, want image.Image) {
+	assertSame := func(t *testing.T, name string, got, want image.Image) {
 		t.Helper()
 		for y := 0; y < 32; y++ {
 			for x := 0; x < 32; x++ {
@@ -1808,8 +1808,8 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 			}
 		}
 	}
-	rounded4 := render(t, nil, "rx: 4px; ry: 4px")
-	rounded8 := render(t, nil, "rx: 8px; ry: 8px")
+	rounded4 := render(t, t, nil, "rx: 4px; ry: 4px")
+	rounded8 := render(t, t, nil, "rx: 8px; ry: 8px")
 	for _, tc := range []struct {
 		name string
 		styles []string
@@ -1940,7 +1940,7 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assertSame(tc.name, render(t, tc.styles, tc.inline), tc.want)
+			assertSame(t, tc.name, render(t, t, tc.styles, tc.inline), tc.want)
 		})
 	}
 }
