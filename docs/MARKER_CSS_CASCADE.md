@@ -417,3 +417,8 @@ Marker URL references use the shared `parseCSSURLFunction` and `parseGradientRef
 ## Increment: nested cascade layer order correction
 
 The nested-layer order audit exposed a shared cascade defect: the layer registry was flattened parent-first, making nested sublayers outrank direct parent declarations for normal importance. The layer tree is now flattened with an iterative post-order traversal. This places each parent after its descendants in normal layer order; the existing important-rank inversion consequently places nested important declarations before direct parent important declarations. Sibling order and reopened named-layer identity remain unchanged. The fix is committed as `192f28e370ca1ac619743dcc1129b1284c35ea16`. Runtime tests have not been executed; focused and adjacent regressions remain pending.
+
+
+## Increment: Marker presentation hint separated from author revert-layer rollback
+
+Marker overflow no longer inserts the SVG presentation attribute into the author cascade candidate stream as a synthetic named layer. Author stylesheet and inline declarations are resolved first, including repeated `revert-layer` rollback; only after those candidates are exhausted does the property fall back to the presentation attribute, then the SVG UA marker default. Invalid presentation values continue to use the property's initial value. Commit: `740433c33e1c86c7114ca7dd65ded3a6ecf55ddc`. Runtime validation remains pending.
