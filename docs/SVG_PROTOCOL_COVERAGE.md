@@ -18011,3 +18011,9 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 
 - `userSpaceOnUse` ClipPath coordinates on a `<use>` host remain in the referencing element's current user coordinate system; the `<use>` x/y placement applies to referenced shadow-tree geometry and must not be applied again to the clip resource.
 - The existing slice-overflow regression exercises the intersection of the referenced SVG viewport boundary and the independent host ClipPath. Runtime verification is pending.
+
+## DEV-773 — Host viewport context for ClipPath on `<use>`
+
+- ClipPath geometry attached to a `<use>` host must be evaluated in the host's active user-space viewport. Traversal of the referenced SVG's own viewBox/slice viewport must not replace the host viewport context used by the clip resource.
+- The renderer now snapshots and restores the host viewport dimensions and origin before resolving and rasterizing the ClipPath. This complements DEV-772's rule that host ClipPath coordinates do not receive a second `<use>` x/y translation.
+- Runtime verification pending.
