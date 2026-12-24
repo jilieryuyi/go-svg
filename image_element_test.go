@@ -391,7 +391,7 @@ func TestBilinearImageColorInterpolatesFourPixelNeighborhood(t *testing.T) {
 	src.SetNRGBA(-3, 12, color.NRGBA{R: 160, G: 120, B: 80, A: 255})
 	src.SetNRGBA(-2, 12, color.NRGBA{R: 240, G: 160, B: 80, A: 255})
 
-	got := color.NRGBAModel.Convert(bilinearImageColor(src, 0.5, 0.5)).(color.NRGBA)
+	got := color.NRGBAModel.Convert(bilinearImageColor(src, -2.5, 11.5)).(color.NRGBA)
 	want := color.NRGBA{R: 120, G: 100, B: 80, A: 255}
 	if got != want {
 		t.Fatalf("center interpolation = %#v, want %#v", got, want)
@@ -1406,11 +1406,11 @@ func TestBilinearImageColorPreservesRGBA64PrecisionAndNonZeroBounds(t *testing.T
 	src := image.NewRGBA64(image.Rect(-7, 11, -5, 13))
 	want := color.RGBA64{R: 1285, G: 1799, B: 2827, A: 65535}
 	src.SetRGBA64(-7, 11, want)
-	got := bilinearImageColor(src, 0, 0)
+	got := bilinearImageColor(src, -7, 11)
 	gr, gg, gb, ga := got.RGBA()
 	wr, wg, wb, wa := src.At(-7, 11).RGBA()
 	if gr != wr || gg != wg || gb != wb || ga != wa {
-		t.Fatalf("bilinear sample at local origin = %#v / RGBA(%d,%d,%d,%d), want source RGBA(%d,%d,%d,%d)",
+		t.Fatalf("bilinear sample at absolute origin (-7,11) = %#v / RGBA(%d,%d,%d,%d), want source RGBA(%d,%d,%d,%d)",
 			got, gr, gg, gb, ga, wr, wg, wb, wa)
 	}
 }
