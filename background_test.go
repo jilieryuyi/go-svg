@@ -8273,7 +8273,11 @@ func TestNestedFeImageNarrowBackgroundAlphaRegionDoesNotClipOuterSnapshot(t *tes
 			innerFilter = `<filter id="inner-narrow" filterUnits="userSpaceOnUse"
 				x="0" y="0" width="4" height="2" primitiveUnits="userSpaceOnUse">
 				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"
-					x="1" width="1"/>
+					x="1" width="1" result="narrow-alpha"/>
+				<feMerge>
+					<feMergeNode in="SourceGraphic"/>
+					<feMergeNode in="narrow-alpha"/>
+				</feMerge>
 			</filter>`
 			nestedFilter = `filter="url(#inner-narrow)"`
 		}
