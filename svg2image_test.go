@@ -388,15 +388,32 @@ func TestRenderRootZeroViewportDimensionDisablesPainting(t *testing.T) {
 }
 
 func TestRenderNegativeRootDimensionIsIgnored(t *testing.T) {
-	for _, svg := range []string{
-		`<svg xmlns="http://www.w3.org/2000/svg" width="-10" height="10" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>`,
-		`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="-10"><rect width="10" height="10" fill="red"/></svg>`,
+	for _, tc := range []struct {
+		name string
+		svg  string
+		sample image.Point
+	}{
+		{
+			name: "negative width with viewBox",
+			svg:  `<svg xmlns="http://www.w3.org/2000/svg" width="-10" height="10" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>`,
+			sample: image.Pt(10, 10),
+		},
+		{
+			name: "negative height without viewBox",
+			svg:  `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="-10"><rect width="10" height="10" fill="red"/></svg>`,
+			// With the invalid height ignored, the root user-space height
+			// falls back to the requested output height (20). The 10-unit
+			// rectangle occupies only the upper half of that viewport.
+			sample: image.Pt(10, 5),
+		},
 	} {
-		img, err := Render([]byte(svg), Options{Width: 20, Height: 20})
-		if err != nil { t.Fatalf("Render() error = %v; invalid negative size should be ignored", err) }
-		if got := img.RGBAAt(10, 10); got != (color.RGBA{R: 255, A: 255}) {
-			t.Fatalf("center pixel = %#v, want opaque red after ignoring negative dimension", got)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			img, err := Render([]byte(tc.svg), Options{Width: 20, Height: 20})
+			if err != nil { t.Fatalf("Render() error = %v; invalid negative size should be ignored", err) }
+			if got := img.RGBAAt(tc.sample.X, tc.sample.Y); got != (color.RGBA{R: 255, A: 255}) {
+				t.Fatalf("sample pixel (%d,%d) = %#v, want opaque red after ignoring negative dimension", tc.sample.X, tc.sample.Y, got)
+			}
+		})
 	}
 }
 
