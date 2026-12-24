@@ -28350,3 +28350,13 @@
 - **判断**：不应把该失败归因于边界采样，也不应调整测试期望。需要在同模块增加运行时诊断或更小的定点测试，确认实际 `bounds`、`target`、逆变换后的 `lx`、`tx`、`sampleScaleX` 和 tile 像素值；重点检查 Pattern tile 缓存复用与内容栅格坐标之间是否存在偏移。
 - **本轮修改**：仅更新开发计划，未修改生产代码或测试；未执行 Go 测试。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxPatternRespectsTransformedTargetContext$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-716 — objectBoundingBox Pattern 的 patternTransform 平移采样
+
+- **状态**：几何期望已核对，生产链路疑点已缩小；待运行时定点验证。
+- **失败用例**：`TestObjectBoundingBoxPatternTransformMovesTileInTargetCoordinates`。目标 bbox 为 x=[2,10]，Pattern tile 宽度 0.5（目标空间 4），内容宽度 0.25（目标空间 2），`translate(0.25 0)` 按 bbox 宽度应将首个 tile 起点向右移动 2 个用户单位。因此首个红色内容区应落在 x=[4,6)，下一个周期落在 x=[8,10)；测试点 x=4、5、8、9 均在内容区内部，缺色不是边缘采样。
+- **静态矩阵核对**：`sampleWithContext` 对 objectBoundingBox 构造 `objectBox * patternTransform`，再与目标 CTM 组合并求逆；在 x=4.5 处理论 pattern-local x=0.0625，处于内容宽度 0.25 的红色区。contextual tile 栅格密度则为 `p.scaleX * bounds.width()`，即 32 px/规范化单位；内容矩阵应把 [0,0.25) 映射到 tile 像素 [0,8)。这与测试预期一致，说明需要进一步确认运行时传入的 bounds、解析后的 transform 和实际 tile 像素。
+- **优先排查**：`patternTransform` 是否被 CSS transform-origin 再次平移；`bounds` 是否已在调用链中变为变换后 bbox；`contextualTile` 是否使用了与采样端相同的 Pattern transform/reference box；以及同一 Pattern 的 fast-path 缓存是否复用了不同 target context 的 tile。
+- **本轮修改**：仅登记开发计划，未改测试或生产代码；未执行 Go 测试。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxPatternTransformMovesTileInTargetCoordinates$' -count=1 -timeout=60s -v .`。
