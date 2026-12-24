@@ -1,3 +1,11 @@
+## DEV-882 — Audit Pattern computed opacity and transform inheritance chain (2026-12-25)
+
+- Re-read current main source and tests after DEV-881. Current pattern_test.go contains the premultiplied-alpha assertions and CSS style="transform: inherit" fixture; the supplied failure text/line assertions match the pre-correction test version, not the current remote blob (6ea9726a7e993d78f4942dd5c3cdb54bfd20c32c).
+- Opacity source trace: buildPatterns captures the definition parent's computed svgStyle; styleForWithBudget resolves Pattern opacity through resolveSVGOpacityCascade; Pattern opacity is then applied once by paint-server sampling. The reported 25% and 50% pixels are valid premultiplied red samples.
+- Transform source trace: resolvePatternDefinition preserves node.parent on the resolved Pattern; styleProperty resolves explicit CSS inherit through that parent; patternComputedTransformValue parses the inherited CSS transform; sampleWithBounds composes p.transform into the paint-server placement matrix.
+- Conclusion: no reproducible production defect is established by the stale failure output. No renderer code changed. Static trace is complete; runtime acceptance remains pending on a synchronized local checkout. CI ignored.
+- Next: run the focused Pattern regression group from the exact current origin/main checkout. If transform still fails, provide its fresh output and git rev-parse HEAD; then inspect the actual runtime matrix rather than changing the fixture or implementation speculatively.
+
 ## DEV-881 — Correct Pattern opacity assertions and CSS transform inheritance fixture (2026-12-25)
 
 - **Reported failures:** `TestPatternOpacityUsesComputedCSSCascade/revert-layer_falls_back_to_presentation_opacity`, `TestPatternOpacityExplicitInheritUsesDefinitionParent`, and `TestPatternTransformInheritUsesOriginalParentComputedValue`.
