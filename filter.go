@@ -1200,6 +1200,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth {return ErrDocumentTooComplex}
 	leaveFilterReference := enterSVGReferenceStackWithBudget(budget.filterStack, ref, budget)
 	defer leaveFilterReference()
+	// A filter allocates its invocation raster before it renders SourceGraphic.
+	// SourceGraphic can itself enter a referenced paint server (notably a
+	// contextual Pattern). At the shared-depth boundary, do not let that
+	// prerequisite raster allocation fail first and mask the structural
+	// ErrDocumentTooComplex that the nested Pattern edge must produce.
+	if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth {
+		for _, property := range []string{"fill", "stroke"} {
+			paintRef := svgNodeCSSURLReference(n, strings.TrimSpace(nodeProperty(n, property)))
+			if target := ids[paintRef]; paintRef != "" && target != nil && target.name == "pattern" {
+				return ErrDocumentTooComplex
+			}
+		}
+	}
 	filterMatrix := m
 	viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
 	nestedViewportClip := false
