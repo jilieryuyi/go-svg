@@ -15160,7 +15160,7 @@ func svgUseReferenceTargetIsNonGraphics(target *svgNode) bool {
 	}
 }
 
-func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
+func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) (renderErr error) {
 	// Enter scopes at the content boundary rather than the outer renderNode
 	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
 	// renderNode; placing the scope here ensures that clone enters exactly one
@@ -15174,6 +15174,30 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		restoreBackground := budget.pushBackgroundScope(value)
 		defer restoreBackground()
 		backgroundFrame = budget.background
+	}
+	// An enable-background:new container starts with its own isolated paint
+	// destination. The caller's dst may already contain pixels painted before
+	// this scope; importing those pixels would leak the pre-scope backdrop into
+	// BackgroundImage. Nested scopes seed their Background surface from the
+	// nearest ancestor frame, while their visible contribution is committed to
+	// the caller only after the complete subtree renders successfully.
+	var scopeDestination *image.RGBA
+	var scopeLayer *image.RGBA
+	var releaseScopeLayer func()
+	if backgroundFrame != nil && backgroundFrame.mode == enableBackgroundNew {
+		var allocErr error
+		scopeLayer, releaseScopeLayer, allocErr = budget.allocate(dst.Bounds())
+		if allocErr != nil {
+			return allocErr
+		}
+		scopeDestination = dst
+		dst = scopeLayer
+		defer func() {
+			releaseScopeLayer()
+			if renderErr == nil {
+				compositeSurfaceOver(scopeDestination, scopeLayer, 1)
+			}
+		}()
 	}
 	// Resolve computed font context before geometry lengths such as em/ex/rem.
 	// Resolve computed font context before geometry lengths such as em/ex/rem.
