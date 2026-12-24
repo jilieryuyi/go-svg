@@ -1694,14 +1694,28 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			usesBackgroundAlpha = true
 		}
 	}
-	// Replacing the destination is valid only when the primary output graph
-	// publishes a complete backdrop image. BackgroundAlpha is a scalar input;
-	// when it also participates, the result is a foreground contribution and
-	// must be source-over composited over the captured backdrop.
-	replaceBackdrop := usesBackgroundImage && !usesBackgroundAlpha
-	// BackgroundAlpha is a scalar alpha input, not a complete backdrop image.
-	// Its use must never request destination replacement. BackgroundImage
-	// replacement is handled separately from the alpha-only foreground path.
+	// Replacing the destination is valid only when the final primitive in
+	// the primary output chain directly publishes BackgroundImage. An earlier
+	// BackgroundImage input may be transformed, clipped to a primitive
+	// subregion, and passed through named results; that derived result is a
+	// foreground contribution and must be composited over the original
+	// backdrop. BackgroundAlpha is scalar and likewise always produces a
+	// foreground contribution.
+	lastPrimaryPrimitive := -1
+	for primitiveIndex, isPrimary := range primaryPrimitives {
+		if isPrimary && primitiveIndex > lastPrimaryPrimitive {
+			lastPrimaryPrimitive = primitiveIndex
+		}
+	}
+	replaceBackdrop := false
+	if !usesBackgroundAlpha {
+		for _, dependency := range dependencyPlan {
+			if dependency.PrimitiveIndex == lastPrimaryPrimitive && dependency.InputName == "BackgroundImage" {
+				replaceBackdrop = true
+				break
+			}
+		}
+	}
 	// The default path retains identity device coordinates. An explicit
 	// filterRes instead owns a region-sized intermediate raster; every input,
 	// primitive surface, named result, and final sample uses this same context.
