@@ -3017,3 +3017,13 @@
 - 复用现有 `marker_test.go` 中的 layer、跨 style element、revert-layer 测试，不新增测试文件。
 - 提交：`c125015c1c2eae3681703134be58a5b73c92edd0`（`marker.go`，main）。
 - 状态：实现已提交；当前环境未执行 Go 测试，尚不能宣称通过。请在本地先运行 `go test -run '^(TestMarkerOverflowCascadeLayers|TestMarkerOverflowCascadeLayerAcrossStyleElements|TestMarkerOverflowRevertLayer|TestMarkerOverflowInvalidValues)$' -count=1 -timeout=60s -v .`，再运行 Marker overflow 相关回归。CI 结果按项目约定忽略。
+
+### 2026-12-24：DEV-594 — Marker overflow 通过真实 viewport 渲染路径执行
+
+- 失败用例：`TestMarkerOverflowControlsViewportClipping` 中 `overflow=visible` 在 Marker viewport 外没有绘制蓝色矩形；同类 `TestMarkerOverflowClippingPrecedesMarkerOpacity` 中 `auto/visible` 的 viewport 外像素也缺失，而 `hidden/scroll` 的裁剪断言通过。
+- 根因：`renderMarkers` 虽然计算了 Marker 的 viewBox/content 矩阵，却把 Marker 子节点直接作为合成 `<g>` 绘制。这个路径绕过了 `renderNode` 对 `<svg>` viewport 的 overflow 处理，Marker 内容渲染与 viewport clipping/overflow 的标准路径脱节。
+- 修复：无宿主图形级效果的 Marker 改为通过合成 `<svg>` viewport 调用 `renderNode`；viewBox/preserveAspectRatio 在 viewport 层处理，refX/refY 作为 viewport 内容内层变换应用。合成 viewport 显式携带 CSS cascade 计算后的 overflow 值，使 `visible/auto` 不裁剪、`hidden/scroll` 在 viewport 合成阶段裁剪。Marker opacity 仍在外层按整个 Marker 一次性合成；宿主图形级 filter/mask/clip-path 路径保持原有 host-space 处理。
+- 测试组织：不新增测试文件，复用 `marker_test.go` 中现有 overflow 与 opacity 顺序用例。
+- 提交：`abfd0f4674490d57b54e6a84d579041876f5f549`（`marker.go`，main）。
+- 状态：实现已提交；当前环境未执行 Go 测试，尚不能宣称通过。需要重点验证合成 viewport 的 CSS 继承、refX/refY、viewBox 映射以及宿主效果分支；CI 忽略。
+- 验收：`go test -run '^(TestMarkerOverflowControlsViewportClipping|TestMarkerOverflowClippingPrecedesMarkerOpacity|TestMarkerOverflowCascadeLayers|TestMarkerOverflowCascadeLayerAcrossStyleElements|TestMarkerOutOfRangeReferenceCoordinatePixelProbes)$' -count=1 -timeout=60s -v .`。
