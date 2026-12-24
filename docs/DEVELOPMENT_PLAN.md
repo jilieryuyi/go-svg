@@ -5564,3 +5564,12 @@ CI is fully ignored and is not a validation gate.
 - [x] Keep the viewBox alignment mapping shared between Marker content and clipping.
 - **Commit:** `458a2e0f3fe9f5584aee90b3478fffa0ce08372a` on `main`.
 - [ ] Execute focused and adjacent regression tests locally.
+
+
+## DEV-617 — Marker reference transform composition
+
+- [x] Keep `refX/refY` content translation in viewBox user coordinates when composing after the viewBox matrix.
+- [x] Retain viewport-space mapped reference point for independent viewport clipping.
+- [ ] Execute focused meet/slice percentage regression and adjacent Marker viewBox tests locally.
+- **Commit:** `9724a758fdc7d7ccb4fabeb60969731dc3b1439e` on `main`.
+- **Status:** implementation committed; runtime verification pending. CI ignored.
