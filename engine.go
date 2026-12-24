@@ -15010,6 +15010,9 @@ func svgUseReferenceTargetIsNonGraphics(target *svgNode) bool {
 }
 
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
+	// Preserve the incoming CTM: <use> x/y placement is in the containing user space,
+	// while the use element's transform applies to the referenced instance.
+	inputTransform := m
 	// Enter scopes at the content boundary rather than the outer renderNode
 	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
 	// renderNode; placing the scope here ensures that clone enters exactly one
@@ -15284,7 +15287,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				parentViewportWidth, parentViewportHeight, budget.viewportOriginX, budget.viewportOriginY,
 				s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.xHeight)
 			if placementErr != nil { return placementErr }
-			useMatrix,composeErr:=multiplyFiniteMatrices(m,usePlacement);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
+			useMatrix, composeErr := multiplyFiniteMatrices(inputTransform, usePlacement)
+			if composeErr == nil {
+				useMatrix, composeErr = multiplyFiniteMatrices(useMatrix, localTransform)
+			}
+			if composeErr != nil {
+				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
+			}
 			// A use instance is a reference to the target, not a direct rendering
 			// of the referenced element. SVG 2 explicitly says conditional
 			// processing does not prevent successful referencing via use. Remove
@@ -15396,6 +15405,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				// captured paint frame by this <use>'s placement only; the target
 				// root transform is applied to geometry after this context snapshot.
 				usePaintBaseTransform, paintBaseErr := multiplyFiniteMatrices(s.paintUserTransform, usePlacement)
+				if paintBaseErr == nil {
+					usePaintBaseTransform, paintBaseErr = multiplyFiniteMatrices(usePaintBaseTransform, localTransform)
+				}
 				if paintBaseErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, paintBaseErr) }
 				useContext.paintUserTransform = usePaintBaseTransform
 				useContext.paintUserTransformSet = true
