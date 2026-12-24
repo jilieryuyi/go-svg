@@ -8307,3 +8307,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 已提交 `26d90998471400ec5bcc286b36119d992f2b9f76`。
 - 本轮未执行 Go 测试，尚待本地验收；CI 忽略。
 - 定向命令：`go test -run '^TestMarkerOverflowVisibleVersusHidden$' -count=1 -timeout=60s -v .`
+
+
+## DEV-611 — 修复 userSpaceOnUse Mask 错误依赖宿主几何包围盒
+
+- 失败用例：`TestMarkerPaintIsClippedAndMaskedWithHostElement/mask_clips_marker_overflow`。clipPath 子用例通过，但 Mask 将 Marker 像素全部清除。
+- 根因：Mask 管线在读取 `maskUnits` 前无条件要求宿主节点有非零几何包围盒。`stroke="none"` 的 marker-only path 自身几何面积为零，但 Marker 实例仍能产生可见绘制；`userSpaceOnUse` 的 Mask 区域和内容坐标并不依赖宿主 objectBoundingBox。
+- 修改：仅默认/objectBoundingBox Mask 计算并校验宿主 bbox；userSpaceOnUse 跳过 bbox 前置拒绝，使用独立的 user-space 矩阵完成区域和内容映射。
+- 已提交 `517a651f3832bcfe1b7f0dfc6a6d29e905e854aa`。
+- 本轮未执行 Go 测试，仍需本地验收；CI 忽略。
+- 定向命令：`go test -run '^TestMarkerPaintIsClippedAndMaskedWithHostElement$' -count=1 -timeout=60s -v .`
