@@ -32908,10 +32908,10 @@ func TestParseComponentTransferAllowsDescriptiveChildren(t *testing.T) {
 
 func TestParseComponentTransferStillRejectsUnsupportedDynamicChildren(t *testing.T) {
 	primitive := &svgNode{name: "feComponentTransfer", children: []*svgNode{
-		{name: "feFuncR", children: []*svgNode{{name: "animate"}}},
+		{name: "feFuncR", children: []*svgNode{{name: "animateMotion"}}},
 	}}
 	if _, err := parseComponentTransfer(primitive); err == nil {
-		t.Fatal("expected unsupported animation child to be rejected by the static renderer")
+		t.Fatal("expected animation element outside the feFunc content model to be rejected by the static renderer")
 	}
 }
 
