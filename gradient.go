@@ -469,6 +469,10 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 		if !ok { return "", false }
 		name, fallback, hasFallback, valid := cssVarArguments(value[open+1:close])
 		if !valid { return "", false }
+		// cssVarArguments has already identified the first top-level comma;
+		// retain a sentinel for the fallback branches below.
+		comma := -1
+		if hasFallback { comma = 0 }
 		if !hasFallback { fallback = "" }
 		i := start
 		if !strings.HasPrefix(name, "--") || len(name)<3 { return "", false }
@@ -521,7 +525,7 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 			custom = fallback
 		}
 		resolved := custom
-		ok := true
+		ok = true
 		// A literal custom-property value does not consume another expansion
 		// level. Count recursion only when the substituted value itself
 		// contains another var() reference; otherwise a chain with exactly 33
