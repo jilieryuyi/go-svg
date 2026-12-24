@@ -1229,7 +1229,7 @@ func TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions(t *testi
 	}
 	isLime := func(x, y int) bool {
 		p := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
-		return p.G > 220 && p.R > 220 && p.B < 40 && p.A > 240
+		return p.G > 220 && p.R < 40 && p.B < 40 && p.A > 240
 	}
 	// Report the complete painted footprint when nested instance placement diverges.
 	painted := image.Rectangle{}
@@ -1291,12 +1291,12 @@ func TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport(t *testin
 	t.Logf("nested use blue painted bounds = %v (found=%v)", painted, foundPaint)
 	for _, p := range [][2]int{{6, 3}, {13, 3}, {6, 6}, {13, 6}} {
 		if !isBlue(p[0], p[1]) {
-			t.Errorf("pixel %v should be inside the 8×4 symbol viewport at (6,3)", p)
+			t.Errorf("pixel %v = %#v; should be inside the 8×4 symbol viewport at (6,3)", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
 		}
 	}
 	for _, p := range [][2]int{{5, 3}, {14, 3}, {6, 2}, {6, 7}, {16, 8}} {
 		if isBlue(p[0], p[1]) {
-			t.Errorf("pixel %v should be outside the percentage-sized symbol instance", p)
+			t.Errorf("pixel %v = %#v; should be outside the percentage-sized symbol instance", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
 		}
 	}
 }
@@ -1335,12 +1335,12 @@ func TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder(t *testing.T) {
 	t.Logf("nested use red painted bounds = %v (found=%v)", painted, foundPaint)
 	for _, p := range [][2]int{{7, 3}, {7, 4}, {8, 3}, {8, 4}} {
 		if !isRed(p[0], p[1]) {
-			t.Errorf("pixel %v should be inside the composed transformed symbol instance", p)
+			t.Errorf("pixel %v = %#v; should be inside the composed transformed symbol instance", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
 		}
 	}
 	for _, p := range [][2]int{{6, 3}, {9, 3}, {7, 2}, {7, 5}, {10, 4}} {
 		if isRed(p[0], p[1]) {
-			t.Errorf("pixel %v should be outside the composed transformed symbol instance", p)
+			t.Errorf("pixel %v = %#v; should be outside the composed transformed symbol instance", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
 		}
 	}
 }
