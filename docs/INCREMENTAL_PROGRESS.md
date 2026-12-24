@@ -8287,3 +8287,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 注意：stylesheet/inline 直接可见子用例仍未完全定位，本轮不能宣称整个测试通过。
 - 本轮未执行 Go 测试；CI 忽略。
 - 定向验收：`go test -run '^TestMarkerOverflowUsesCSSCascadeAndWideKeywords$' -count=1 -timeout=60s -v .`
+
+
+## DEV-609 — 修复 Marker visible overflow 的 viewport 预裁剪
+
+- 失败用例：`TestMarkerOverflowVisibleBypassesViewportClipping`。visible overflow 的 Marker 内容在 Marker viewport 左侧被提前裁掉。
+- 根因方向：visible 分支仍经过通用 nested-SVG viewport 渲染管线，可能在最终 Marker 合成前约束内容绘制区域。
+- 修改：visible/auto/initial/unset 分支直接以预计算的 `viewWorld` 渲染 Marker effect group；该矩阵已包含 viewBox、preserveAspectRatio 和 refX/refY。通过 render budget 显式保留 Marker viewport，确保百分比长度和 paint server 仍按 Marker viewport 解析。hidden/scroll 保持原 viewport clip 路径。
+- 已提交 `d207a8a79011a34e4c78b1b5ab9a969b5adcb6f0`。
+- 本轮未执行 Go 测试，不能宣称通过；CI 忽略。
+- 验收命令：`go test -run '^TestMarkerOverflowVisibleBypassesViewportClipping$' -count=1 -timeout=60s -v .`，随后运行相邻回归组。
