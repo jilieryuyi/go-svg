@@ -79,20 +79,35 @@ func (p contextualSVGPaint) colorAt(x, y float64, sampleBounds floatBounds, samp
 	// paints whose captured frame is degenerate (notably context-stroke on
 	// zero-area host geometry), use the painted descendant's bounds as the
 	// validation/cache frame while preserving the captured user-space CTM.
+	usedFallbackBounds := false
 	if !sampleFrame.usable() && sampleBounds.usable() {
 		sampleFrame = sampleBounds
+		usedFallbackBounds = true
 	}
 	if !transform.finite() && sampleTransform.finite() {
 		transform = sampleTransform
 	}
 	switch paint := p.paint.(type) {
 	case gradientSVGPaint:
-		if paint.gradient != nil && paint.gradient.units == "userSpaceOnUse" {
-			transform = p.userSpaceTransform
+		if paint.gradient != nil {
+			if paint.gradient.units == "userSpaceOnUse" {
+				transform = p.userSpaceTransform
+			} else if usedFallbackBounds {
+				// Fallback bounds belong to the consuming geometry's coordinate
+				// frame. Keep an objectBoundingBox paint in that same frame rather
+				// than pairing Marker-local bounds with the degenerate host CTM.
+				transform = sampleTransform
+			}
 		}
 	case patternSVGPaint:
-		if paint.pattern != nil && paint.pattern.units == "userSpaceOnUse" {
-			transform = p.userSpaceTransform
+		if paint.pattern != nil {
+			if paint.pattern.units == "userSpaceOnUse" {
+				transform = p.userSpaceTransform
+			} else if usedFallbackBounds {
+				// ObjectBoundingBox tile placement uses the fallback descendant
+				// bounds, so its transform must use the same local coordinate frame.
+				transform = sampleTransform
+			}
 		}
 	}
 	if pattern, ok := p.paint.(patternSVGPaint); ok && pattern.pattern != nil {
