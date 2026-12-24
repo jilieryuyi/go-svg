@@ -315,3 +315,10 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Correction:** Changed the four-pixel midpoint to absolute coordinate (-2.5,11.5), and the RGBA64 pixel-center sample to (-7,11). Updated the diagnostic to say absolute origin. No production code change; no new test file.
 - **Commit:** 1c73643ce870ea035172f0c097ecff0c010041cb.
 - **Validation:** Static call-site audit only; Go tests have not been executed here. Do not infer that the reported 1683 failures are resolved. Rerun the focused bilinear test group on synchronized main, then the full suite. CI ignored.
+
+## DEV-732 — Use absolute coordinates in bilinear edge-clamping cases (2026-12-24)
+
+- **Audit finding:** The extreme-coordinate cases in `TestBilinearImageColorClampsExtremeCoordinatesSafely` also encoded local-coordinate expectations for a source with bounds (5,7)-(7,9). The four infinity cases used y=0/1 and x=0/1, causing the expected edge pixel to depend on a local-origin assumption.
+- **Correction:** Rebased finite companion coordinates onto the absolute source bounds: negative-infinity x uses y=7; positive-infinity x uses y=8; negative-infinity y uses x=6; positive-infinity y uses x=5. Expected edge pixels remain unchanged. No production change and no new test file.
+- **Commit:** dcb506b1417c6c52c18c1804ba98acfed42602f1.
+- **Validation:** Static test-fixture audit only; Go execution pending. Do not claim the full-suite failure count is resolved until focused tests run on synchronized main. CI ignored.
