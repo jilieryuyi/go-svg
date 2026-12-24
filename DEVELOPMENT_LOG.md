@@ -250,3 +250,8 @@ Investigated transformed rounded-rectangle dash raster mismatches. The renderer 
 ## 2026-12-25 — DEV-859 reuse production affine scale helper
 
 The DEV-858 test oracle still failed in three transformed branches. Removed the duplicated maximum-singular-value calculation from the test. Each transform's basis vectors now form a production `matrix`; the test calls `matrixMaxScale` and maps measurement points through `matrix.point`, matching the renderer's affine math implementation for both tolerance selection and host-space length. Commit 000e1abdd91dbcab0839183635245ab4267cacbf. Targeted Go test not run locally; no PASS claimed. CI ignored.
+
+ 
+## 2026-12-25 — DEV-860 parse the SVG transform chain for the oracle
+
+The previous test revision reused production `matrixMaxScale` but still constructed its linear matrix from test-authored transform callbacks. Replaced those callbacks with the exact transform strings used in each SVG wrapper; the test now parses each with `parseSVGTransformOrCSS` and composes ancestor-to-descendant matrices before measuring local and host path lengths. This removes a separate hand-maintained transform model from the oracle. Commit b847fac5b2653b86607c4f24d5428fbd8a238990. No local Go test execution; no PASS claimed. CI ignored.
