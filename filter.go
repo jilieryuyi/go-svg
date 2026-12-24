@@ -5824,7 +5824,10 @@ func writeConvolvePixel(dst, src *image.RGBA, x, y int, sums [4]float64, divisor
 		return
 	}
 	for channel := 0; channel < 3; channel++ {
-		dst.Pix[destinationOffset+channel] = filterByte(sums[channel]/divisor + bias*centerAlpha)
+		// SVG bias is an additive normalized channel value, independent of
+		// the source pixel alpha. Convert it to the 0..255 channel range only
+		// after dividing the accumulated kernel result.
+		dst.Pix[destinationOffset+channel] = filterByte(sums[channel]/divisor + bias*255)
 	}
 	dst.Pix[destinationOffset+3] = filterByte(sums[3]/divisor + bias*255)
 	// image.RGBA stores premultiplied colors; keep channels within alpha.
