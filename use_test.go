@@ -1269,6 +1269,21 @@ func TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport(t *testin
 	</svg>`)
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 20, 12
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parse percentage-sized nested-use fixture: %v", err)
+	}
+	ids := map[string]*svgNode{
+		"percentage-symbol": root.children[0].children[0],
+		"percentage-inner": root.children[0].children[1],
+	}
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[1], ids, make(map[string]bool), 20, 12, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("percentage-sized nested-use geometry bounds: %v", err)
+	}
+	if !bounds.valid || math.Abs(bounds.minX-6) > 1e-9 || math.Abs(bounds.minY-3.6) > 1e-9 || math.Abs(bounds.maxX-14) > 1e-9 || math.Abs(bounds.maxY-8.4) > 1e-9 {
+		t.Fatalf("percentage-sized nested-use geometry bounds = %#v, want [6,3.6]-[14,8.4]", bounds)
+	}
 	img, err := Render(src, opts)
 	if err != nil {
 		t.Fatalf("Render(nested use percentage position and symbol size): %v", err)
@@ -1313,6 +1328,21 @@ func TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder(t *testing.T) {
 	</svg>`)
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 16, 10
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parse transformed nested-use fixture: %v", err)
+	}
+	ids := map[string]*svgNode{
+		"transform-symbol": root.children[0].children[0],
+		"transformed-inner": root.children[0].children[1],
+	}
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[1], ids, make(map[string]bool), 16, 10, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("transformed nested-use geometry bounds: %v", err)
+	}
+	if !bounds.valid || math.Abs(bounds.minX-7) > 1e-9 || math.Abs(bounds.minY-3) > 1e-9 || math.Abs(bounds.maxX-9) > 1e-9 || math.Abs(bounds.maxY-5) > 1e-9 {
+		t.Fatalf("transformed nested-use geometry bounds = %#v, want [7,3]-[9,5]", bounds)
+	}
 	img, err := Render(src, opts)
 	if err != nil {
 		t.Fatalf("Render(nested use transform composition): %v", err)
