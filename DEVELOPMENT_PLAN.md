@@ -29396,3 +29396,16 @@
 - **验证说明**：当前 GitHub 远程编辑接口不能执行 Go 测试；尚未声称测试通过。按项目要求忽略 CI。
 - **进度**：根因定位 100%；代码修正 100%；定向与关联回归待执行；本项整体 80%。
 
+## DEV-PATTERN-20261225-C — Correct render-lifetime cache test fixture
+
+- **状态**：测试夹具修正已提交；定向验收待执行。
+- **失败用例**：`TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose`。修改 Pattern 内容后新 render 的 tile 像素与旧 tile 相同。
+- **根因**：用例手工构造 `svgPattern`，但未初始化 `contentStyle`。零值 `fillOpacity=0` 会使红色与蓝色内容都被渲染为透明，导致字节相等；该结果不能证明缓存复用了旧 tile。真实 `buildPatternTile` 路径会通过 `patternContentBaseStyle` 计算并填充初始 opacity。
+- **修正**：为现有夹具设置 `contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1}`，使像素比较真正验证内容颜色变化。没有修改 render-scoped cache 生命周期或缓存键逻辑。
+- **测试组织**：只修改既有 `pattern_test.go`，未新增测试文件。
+- **提交**：`badd6626ad703275b98d1af0b0199df285ce9ca5`。
+- **定向验收**：`go test -count=1 -run '^TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'ContextualPattern(FastCache|.*Cache.*Render|Cycle|DeepAcyclicChain)' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：GitHub 远程编辑接口不能执行 Go 测试；当前未声称测试通过。按项目要求忽略 CI。
+- **进度**：根因定位 100%；夹具修正 100%；定向与关联回归待执行；本项整体 80%。
+
