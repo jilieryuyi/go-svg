@@ -11598,7 +11598,7 @@ func renderMarkerFractionalPatternOrigin(t *testing.T, hostPaint, markerPaint, o
 		<defs>
 			<pattern id="phase" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
 				x="` + origin + `" y="0" width="2.5" height="4">
-				<rect x="0" y="0" width="1" height="4" fill="red"/>
+				<rect x="0" y="0" width="2" height="4" fill="red"/>
 			</pattern>
 			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
 				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" overflow="hidden">
