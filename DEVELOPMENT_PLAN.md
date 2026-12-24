@@ -28705,3 +28705,15 @@
 - **验收命令：** `go test -count=1 -run='^(TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop|TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip|TestBackgroundCaptureUsesFinalFilterOutput|TestFeBlendNormalBackdropInputsPreserveTransparentPartialAndOpaquePixels)$' -v -parallel=1 -timeout=1m .`。
 - **进度：** 根因定位 100%；replacement 分类修复 100%；相关回归复用 100%；本地 Go 测试验证 0%；整体 75%。
 - **下一步：** 继续将背景替换判断与最终输出语义绑定，覆盖 `BackgroundImage` 单独输入、与 BackgroundAlpha 联合输入及多 primitive/feMerge 终端图的输出行为，防止仅按输入存在性误判。
+
+## DEV-804 — verify BackgroundAlpha-only filter invocation on non-zero device bounds
+
+- **Priority**: P1 — Filter Effects input sampling and invocation-coordinate preservation.
+- **Status**: historical failure triaged; post-fix validation pending.
+- **Fixture**: a caller-owned backdrop with bounds (11,17)-(14,19), varying alpha 64/128/255, and a userSpaceOnUse filter region at the same non-zero origin. A direct alpha-surface probe passed, but the full applySVGFilter call returned transparent output.
+- **Expected**: white output pixels at (11,17), (12,17), (13,17), with alpha 64, 128, and 255 respectively; the zero-alpha sample remains transparent. The caller backdrop must remain unchanged and temporary allocation/recursion state must be restored.
+- **Chronology**: run began at 2026-12-24 14:32:44Z, before the BackgroundAlpha publication fix (14:58:43Z) and combined BackgroundImage/BackgroundAlpha classification fix (15:03:06Z).
+- **Assessment**: direct alpha extraction and complete filter invocation are distinct paths. The post-fix run must confirm source rasterization, non-zero device-coordinate alignment, primitive input resolution, filter-region clipping, and final source-over publication together.
+- **Production changes**: none based on pre-fix evidence.
+- **Focused validation**: go test -run '^(TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds|TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter|TestSequentialFilteredSiblingsObserveUpdatedBackdropSnapshots|TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot|TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization|TestBackgroundAlphaRegionWithIndependentPostFilterMask|TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
+- **Validation**: pending local execution against a checkout containing fc5ac9280ba454e94b70d14864546174680d42d6 or later. Record git rev-parse HEAD; no pass claimed. CI ignored.
