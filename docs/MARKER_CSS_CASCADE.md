@@ -477,3 +477,8 @@ The non-square regression compares `50%` / `center` with explicit viewBox-space 
 ## Increment L1834 — Marker reference translation composition
 
 The Marker content matrix already contains the viewBox scale and preserveAspectRatio alignment. Appending a translation expressed in viewport coordinates causes that translation to be transformed again. Content placement now composes `translate(-refX,-refY)` in viewBox user coordinates, while the viewport clip continues to use the separately mapped viewport-space reference point. Commit `9724a758fdc7d7ccb4fabeb60969731dc3b1439e`. Runtime verification pending.
+
+
+## Increment L1835 — Share the Marker viewBox mapping
+
+Viewport clipping previously recalculated viewBox scale and preserveAspectRatio offsets separately from content painting. The duplicate calculations risked disagreement at alignment edges. `markerReferencePointInViewport` now transforms the reference point through `nestedSVGViewportMatrix`, exactly the mapping used for Marker content. Commit `22e3264462ba33aab1ddeba4559471e0751b1d2e`. Runtime verification pending.
