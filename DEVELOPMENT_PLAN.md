@@ -28482,3 +28482,18 @@
 - **测试组织**：在现有 `path_parser_test.go` 扩展尾随小数点分隔测试的非法输入，并增加 `TestPathNumbersMayTouchOnlyAtSignBoundaries` 覆盖合法符号相邻与非法小数点相邻场景；不新增测试文件。
 - **验收命令**：`go test -run '^(TestPathCommaSeparatorAfterTrailingDecimalPoint|TestPathNumbersMayTouchOnlyAtSignBoundaries)$' -count=1 -timeout=60s -v .`，随后执行 path parser 模块回归。
 - **验证说明**：远端 GitHub 文件操作未执行 Go 测试；不标记通过。CI 结果按约定忽略。
+
+
+### DEV-719 — 修复多模块源码合并后的编译阻断
+
+- **触发问题**：用户本地 `go test ./... -json -timeout=300s` 在编译阶段失败，涉及 `engine.go`、`filter.go`、`gradient.go`、`marker.go`、`pattern.go`。
+- **修复内容**：
+  - CSS 级联：移除未使用的 `sheetImportant` 接收变量，保留其余级联结果。
+  - Filter：根据依赖计划聚合 `BackgroundImage` / `BackgroundAlpha`，恢复 `usesBackgroundInput`，供输入快照和最终合成共同使用。
+  - Gradient：恢复 `var()` fallback 的逗号存在标记，并修正同一作用域内布尔变量重复声明。
+  - Marker：将稳定的 `affineInverse` 数值结果显式物化为可组合的 `matrix`，再与 Marker viewBox 矩阵相乘。
+  - Pattern：恢复后代背景依赖检测，递归检查内容节点引用的 Filter，并通过 Filter dependency plan 识别背景输入，避免将 backdrop-dependent Pattern 作为上下文无关缓存。
+- **测试组织**：本轮是编译修复，不新增测试文件；后续补充/复用 filter、pattern、marker、gradient 既有模块测试。
+- **状态**：五个源文件修复已提交；尚未在本地执行 Go 编译与测试，待用户回传新一轮编译结果；CI 忽略。
+- **验收命令**：先执行 `go test ./... -run '^$' -count=1 -timeout=300s` 验证所有包编译，再执行 `go test ./... -count=1 -timeout=300s`。
+- **验证说明**：远端文件 API 不提供 Go 编译环境，本轮未声称编译通过。若仍有新编译错误，按完整输出继续清理。
