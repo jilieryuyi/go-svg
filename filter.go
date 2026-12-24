@@ -361,6 +361,31 @@ func filterPrimitiveDisplayNone(primitive, filter *svgNode) bool {
 	return svgNodeDisplayNone(primitive, parentStyle)
 }
 
+// svgFilterOutputIsBackgroundAlphaBounded reports whether the final effective
+// primitive is a Porter-Duff in operation with BackgroundAlpha as one of its
+// operands. Such an output is guaranteed transparent outside the active
+// Background region, so filterRes restoration may normalize interpolation
+// taps against that same hard boundary without suppressing independent output.
+func svgFilterOutputIsBackgroundAlphaBounded(filter *svgNode) bool {
+	if filter == nil || filter.name != "filter" {
+		return false
+	}
+	var last *svgNode
+	for _, primitive := range filter.children {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" ||
+			filterPrimitiveDisplayNone(primitive, filter) {
+			continue
+		}
+		last = primitive
+	}
+	if last == nil || last.name != "feComposite" ||
+		strings.TrimSpace(last.attrs["operator"]) != "in" {
+		return false
+	}
+	return trimSVGWhitespace(last.attrs["in"]) == "BackgroundAlpha" ||
+		trimSVGWhitespace(last.attrs["in2"]) == "BackgroundAlpha"
+}
+
 func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 	if filter == nil || filter.name != "filter" {
 		return nil, fmt.Errorf("invalid SVG filter dependency graph")
@@ -1036,24 +1061,13 @@ func validateSVGFilterLightingStructure(primitive *svgNode) error {
 // a caller-owned device-space scratch surface, then applies the ordinary
 // device compositor. Keeping scratch ownership with the caller lets the
 // renderer account for this surface in its temporary-pixel budget.
-func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, primitiveRegion floatBounds, opacity float64, clip func(float64, float64) bool, opaqueOutput bool, replaceBackdropOptions ...any) error {
+func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, primitiveRegion floatBounds, opacity float64, clip func(float64, float64) bool, opaqueOutput bool, backgroundFrame *backgroundContext, replaceBackdropOptions ...bool) error {
 	// Older direct callers predate explicit backdrop replacement. Their prior
 	// behavior is preserved by defaulting the optional flag to false.
-	if len(replaceBackdropOptions) > 2 {
-		return fmt.Errorf("SVG filter raster compositor accepts at most one backdrop replacement option and one background scope")
+	if len(replaceBackdropOptions) > 1 {
+		return fmt.Errorf("SVG filter raster compositor accepts at most one backdrop replacement option")
 	}
-	replaceBackdrop := false
-	var backgroundFrame *backgroundContext
-	for _, option := range replaceBackdropOptions {
-		switch value := option.(type) {
-		case bool:
-			replaceBackdrop = value
-		case *backgroundContext:
-			backgroundFrame = value
-		default:
-			return fmt.Errorf("invalid SVG filter raster compositor option %T", option)
-		}
-	}
+	replaceBackdrop := len(replaceBackdropOptions) == 1 && replaceBackdropOptions[0]
 	if dst == nil || raster == nil || deviceScratch == nil {
 		return fmt.Errorf("nil SVG filter raster compositor surface")
 	}
@@ -2981,7 +2995,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		deviceScratch, releaseScratch, scratchErr := budget.allocate(dst.Bounds())
 		if scratchErr != nil { return scratchErr }
 		defer releaseScratch()
-		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, replaceBackdrop, func() *backgroundContext { if usesBackgroundAlpha { return backgroundFrame }; return nil }()); compositeErr != nil {
+		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, func() *backgroundContext { if usesBackgroundAlpha && svgFilterOutputIsBackgroundAlphaBounded(filter) { return backgroundFrame }; return nil }(), replaceBackdrop); compositeErr != nil {
 			return compositeErr
 		}
 	} else {
