@@ -452,3 +452,8 @@ Marker child trees now render in the precomputed Marker content coordinate frame
 ## Increment L1830 — Marker presentation-attribute revert-layer alpha oracle
 
 The reported `A=0x70` sample was caused by the test sampling the lower diagonal edge of its triangular Marker path, not by partial opacity in the resolved presentation attribute. Both the longhand and shorthand presentation-attribute rollback tests now sample a strictly interior pixel. During this investigation an earlier test-only commit was found to have truncated `marker_test.go`; the full 15,126-line parent version was restored before applying the oracle correction. Runtime verification remains pending.
+
+
+## Increment L1831 — Marker computed-value validity after custom-property substitution
+
+A complete `var()` is valid at specified-value time even when its substituted token stream is not a valid Marker reference. `computedMarkerProperty` now applies the Marker reference grammar to the computed result before CSS-wide keyword handling. Invalid computed values use inherited (`unset`) behavior; valid `initial`, `inherit`, `unset`, `revert`, and `revert-layer` semantics remain on their existing paths. Runtime verification pending.
