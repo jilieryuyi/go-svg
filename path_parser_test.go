@@ -5946,6 +5946,46 @@ func TestPathCommaSeparatorAfterTrailingDecimalPoint(t *testing.T) {
 	}
 }
 
+
+func TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+		want pathPoint
+	}{
+		{name: "line", data: "M-1e308 0 L1e308 0", want: pathPoint{2, 0}},
+		{name: "horizontal", data: "M-1e308 0 H1e308", want: pathPoint{2, 0}},
+		{name: "vertical", data: "M0 -1e308 V1e308", want: pathPoint{0, 2}},
+		{name: "cubic", data: "M-1e308 0 C1e308 0 1e308 0 1e308 0", want: pathPoint{2, 0}},
+		{name: "smooth cubic", data: "M-1e308 0 S1e308 0 1e308 0", want: pathPoint{2, 0}},
+		{name: "quadratic", data: "M-1e308 0 Q1e308 0 1e308 0", want: pathPoint{2, 0}},
+		{name: "smooth quadratic", data: "M-1e308 0 T1e308 0", want: pathPoint{2, 0}},
+		{name: "zero-radius arc", data: "M-1e308 0 A0 1 0 0 1 1e308 0", want: pathPoint{2, 0}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			paths, err := parsePath(tc.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.data, err)
+			}
+			if len(paths) != 1 || len(paths[0].outgoing) < 1 || len(paths[0].incoming) < 2 {
+				t.Fatalf("path geometry/tangents = %#v; want one path with endpoint tangents", paths)
+			}
+			if got := paths[0].outgoing[0]; got != tc.want {
+				t.Fatalf("outgoing tangent = %#v, want %#v", got, tc.want)
+			}
+			if got := paths[0].incoming[1]; got != tc.want {
+				t.Fatalf("incoming tangent = %#v, want %#v", got, tc.want)
+			}
+			for _, tangent := range append(append([]pathPoint(nil), paths[0].incoming...), paths[0].outgoing...) {
+				if !finitePathPoint(tangent) {
+					t.Fatalf("non-finite marker tangent in %#v", paths[0])
+				}
+			}
+		})
+	}
+}
+
 func TestPathNumbersMayTouchOnlyAtSignBoundaries(t *testing.T) {
 	for _, data := range []string{"M10-20", "M10+20", "M1e2-3"} {
 		t.Run("valid "+data, func(t *testing.T) {
