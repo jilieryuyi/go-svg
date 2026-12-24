@@ -2747,3 +2747,11 @@
 - 两个子用例统一将采样点移至内部像素 `[4,2]`，避免把边缘抗锯齿混入级联继承断言。只改 `marker_test.go`，无生产代码改动。
 - 测试提交：`62587d417a26a26c3a185f02c25d7b076bcfe69e`；进度记录：`43c950b1964b87f18038e94af6ef9db9ca98dc37`。
 - 状态：夹具已提交 main；Go 测试未在当前环境执行，运行时验证 0%，验收待定；忽略 CI。
+
+
+### 2026-12-24：DEV-580 — Closed-path Marker 端点切线
+
+- 修复 `markerOrientation`：marker-start 独立沿出射方向搜索首个非零切线，marker-end 独立沿入射方向反向搜索；闭合子路径才允许跨 seam 回绕。marker-mid 继续使用入射/出射切线的 join bisector。
+- `auto-start-reverse` 仅作用于 marker-start。已有零长度子路径隔离逻辑保留。
+- 生产提交：`c56616bf3fa0b57d9fd792b181ab924efc7c3c69`；进度记录：`b22c78e39ac19ab931f757cef92b3ee805532825`。
+- 状态：修复已提交 main；测试尚未在当前环境运行，运行时验证 0%，待本地验收；忽略 CI。
