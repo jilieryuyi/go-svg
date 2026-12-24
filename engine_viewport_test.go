@@ -21523,7 +21523,7 @@ func TestClipPathDefaultTransformBoxUsesNonzeroViewBoxOrigin(t *testing.T) {
 	}
 
 	viewBoxOrigin := render("transform: rotate(90deg); transform-origin: 50% 50%")
-	explicitMatrix := render("transform: translate(55px, -5px) rotate(90deg); transform-origin: 0 0; transform-box: view-box")
+	explicitMatrix := render("transform: translate(55px, -5px) rotate(90deg); transform-origin: 10px -5px; transform-box: view-box")
 	if !bytes.Equal(viewBoxOrigin.Pix, explicitMatrix.Pix) {
 		t.Fatal("nonzero viewBox origin was not included exactly once in the default transform reference box")
 	}
