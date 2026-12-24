@@ -10816,14 +10816,12 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 
 	contentWidth, contentHeight := width, height
 	viewX, viewY := 0.0, 0.0
-	viewportClip := floatBounds{minX:0, minY:0, maxX:width, maxY:height, valid:true}
 	if parsedX, parsedY, viewWidth, viewHeight, present, viewErr := parseViewBox(marker.attrs["viewBox"]); viewErr != nil {
 		return bounds, viewErr
 	} else if present {
 		if viewWidth <= 0 || viewHeight <= 0 { return bounds, nil }
 		contentWidth, contentHeight = viewWidth, viewHeight
 		viewX, viewY = parsedX, parsedY
-		viewportClip = floatBounds{minX:viewX, minY:viewY, maxX:viewX+viewWidth, maxY:viewY+viewHeight, valid:true}
 	}
 	if budget == nil {
 		budget = &temporarySurfaceBudget{viewportWidth: contentWidth, viewportHeight: contentHeight}
