@@ -361,12 +361,11 @@ func filterPrimitiveDisplayNone(primitive, filter *svgNode) bool {
 	return svgNodeDisplayNone(primitive, parentStyle)
 }
 
-// svgFilterOutputIsBackgroundAlphaBounded reports whether the final effective
-// primitive is a Porter-Duff in operation with BackgroundAlpha as one of its
-// operands. Such an output is guaranteed transparent outside the active
-// Background region, so filterRes restoration may normalize interpolation
-// taps against that same hard boundary without suppressing independent output.
-func svgFilterOutputIsBackgroundAlphaBounded(filter *svgNode) bool {
+// svgFilterOutputUsesScopedBackgroundInput reports whether the final effective
+// primitive directly consumes BackgroundImage or BackgroundAlpha. Its output
+// is sampled relative to the affine Background scope; filterRes restoration
+// must not blend taps from outside that scope into an in-scope device pixel.
+func svgFilterOutputUsesScopedBackgroundInput(filter *svgNode) bool {
 	if filter == nil || filter.name != "filter" {
 		return false
 	}
@@ -378,11 +377,12 @@ func svgFilterOutputIsBackgroundAlphaBounded(filter *svgNode) bool {
 		}
 		last = primitive
 	}
-	if last == nil || last.name != "feComposite" ||
-		strings.TrimSpace(last.attrs["operator"]) != "in" {
+	if last == nil {
 		return false
 	}
-	return trimSVGWhitespace(last.attrs["in"]) == "BackgroundAlpha" ||
+	return trimSVGWhitespace(last.attrs["in"]) == "BackgroundImage" ||
+		trimSVGWhitespace(last.attrs["in2"]) == "BackgroundImage" ||
+		trimSVGWhitespace(last.attrs["in"]) == "BackgroundAlpha" ||
 		trimSVGWhitespace(last.attrs["in2"]) == "BackgroundAlpha"
 }
 
@@ -2995,7 +2995,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		deviceScratch, releaseScratch, scratchErr := budget.allocate(dst.Bounds())
 		if scratchErr != nil { return scratchErr }
 		defer releaseScratch()
-		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, func() *backgroundContext { if usesBackgroundAlpha && svgFilterOutputIsBackgroundAlphaBounded(filter) { return backgroundFrame }; return nil }(), replaceBackdrop); compositeErr != nil {
+		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, func() *backgroundContext { if usesBackgroundAlpha && svgFilterOutputUsesScopedBackgroundInput(filter) { return backgroundFrame }; return nil }(), replaceBackdrop); compositeErr != nil {
 			return compositeErr
 		}
 	} else {
