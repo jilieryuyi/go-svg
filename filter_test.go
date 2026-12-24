@@ -43178,10 +43178,11 @@ func TestNestedFeImageFailurePhasesShareCleanupInvariants(t *testing.T) {
 		name          string
 		nestedKind    string
 		wantErr       error
+		wantSuccess   bool
 	}{
 		{name: "nested filter primitive", nestedKind: "filter-primitive", wantErr: ErrUnsupportedElement},
 		{name: "unresolved nested reference", nestedKind: "unresolved-reference"},
-		{name: "recursive nested reference", nestedKind: "recursive-reference"},
+		{name: "recursive nested reference is non-rendering", nestedKind: "recursive-reference", wantSuccess: true},
 		{name: "referenced descendant dispatch", nestedKind: "descendant-dispatch", wantErr: ErrUnsupportedElement},
 		{name: "referenced viewport transform", nestedKind: "viewport-transform", wantErr: ErrUnsupportedTransform},
 	}
@@ -43260,11 +43261,17 @@ func TestNestedFeImageFailurePhasesShareCleanupInvariants(t *testing.T) {
 			beforeDst := append([]byte(nil), dst.Pix...)
 
 			err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer")
-			if err == nil {
-				t.Fatal("nested feImage failure unexpectedly succeeded")
-			}
-			if tc.wantErr != nil && !errors.Is(err, tc.wantErr) {
-				t.Fatalf("nested feImage error = %v, want %v", err, tc.wantErr)
+			if tc.wantSuccess {
+				if err != nil {
+					t.Fatalf("recursive feImage reference should resolve to a non-rendering edge, got error: %v", err)
+				}
+			} else {
+				if err == nil {
+					t.Fatal("nested feImage failure unexpectedly succeeded")
+				}
+				if tc.wantErr != nil && !errors.Is(err, tc.wantErr) {
+					t.Fatalf("nested feImage error = %v, want %v", err, tc.wantErr)
+				}
 			}
 			if !bytes.Equal(backdrop.Pix, beforeBackdrop) {
 				t.Fatal("nested failure mutated the caller's backdrop pixels")
@@ -43275,7 +43282,7 @@ func TestNestedFeImageFailurePhasesShareCleanupInvariants(t *testing.T) {
 			if budget.activeReferenceScopes != 0 {
 				t.Fatalf("nested failure leaked aggregate reference scopes: active=%d, want 0", budget.activeReferenceScopes)
 			}
-			if !bytes.Equal(dst.Pix, beforeDst) {
+			if !tc.wantSuccess && !bytes.Equal(dst.Pix, beforeDst) {
 				t.Fatal("nested failure partially modified the caller's destination")
 			}
 			if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
