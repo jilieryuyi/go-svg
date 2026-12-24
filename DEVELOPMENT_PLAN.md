@@ -28238,3 +28238,12 @@
 - **修改文件**：`pattern.go`。
 - **提交**：`ef68fb543981f0267fcf56e0dd21adcd5d1abea6`。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxPatternMapsNonSquareTargetOnBothAxes$' -count=1 -timeout=60s -v .`；并回归 `go test -run 'Test(ObjectBoundingBox.*Pattern|Pattern.*ObjectBoundingBox|Pattern.*Context)' -count=1 -timeout=60s -v .`。本轮未在远端编辑环境执行 Go 测试；CI 结果按项目约定忽略。
+### DEV-705 — 按目标框栅格化 objectBoundingBox Pattern tile（2026-12-24）
+
+- **状态**：生产代码修复已提交；Go 测试待本地执行。
+- **失败用例**：`TestObjectBoundingBoxPatternMapsTallTargetAndClipsContentToTile`，高矩形目标首个内容采样点 `(2,2)` 未绘制。
+- **根因**：`patternUnits` 与 `patternContentUnits` 相同的 objectBoundingBox Pattern 被归类为可共享 tile，并以固定的 4 倍归一化分辨率预栅格化。实际 tile 映射到目标框后，横纵轴像素尺寸分别取决于目标框宽高；共享 tile 的栅格尺寸与目标设备像素采样比例不一致，可能导致采样落到 tile 边界之外或错误的低分辨率像素。objectBoundingBox tile 不能仅凭两种单位相同就安全共享栅格结果。
+- **修复**：将所有 `patternUnits="objectBoundingBox"` 的 Pattern 纳入 contextual tile 构建，使 tile 栅格分辨率分别乘以目标框宽度和高度，并按实际目标上下文缓存；内容仍保持 `patternContentUnits` 的归一化目标框坐标，tile 边界裁剪语义不变。没有修改测试像素预期，也未新增测试文件。
+- **修改文件**：`pattern.go`。
+- **提交**：`25b1a213d2669c7c9305aa40d67fab40e18a4342`。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxPatternMapsTallTargetAndClipsContentToTile$' -count=1 -timeout=60s -v .`；回归 `go test -run '^TestObjectBoundingBoxPatternMaps(NonSquareTargetOnBothAxes|TallTargetAndClipsContentToTile)$' -count=1 -timeout=60s -v .`；再运行 `go test -run 'Test(ObjectBoundingBox.*Pattern|Pattern.*ObjectBoundingBox|Pattern.*Context)' -count=1 -timeout=60s -v .`。本轮未在远端编辑环境执行 Go 测试；CI 结果按项目约定忽略。
