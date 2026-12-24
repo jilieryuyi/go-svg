@@ -1202,3 +1202,16 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - **验证限制：** 远程文件编辑环境不能运行 `go test`；没有声称构建通过。用户日志中的 engine 代码与当前 `main` 已不同，若再次出现同样行号，需核对测试执行的 commit/工作区是否已同步到最新 `main`。
 - **验收：** `go test ./... -json -timeout=300s`。若错误仍出现，请同时提供 `git rev-parse HEAD` 与 `git status --short`，用于确认测试快照。
 - **进度：** 源码修复 100%；源码复核 100%；Go 编译验证 0%。
+
+
+## DEV-785 — 交错 SVG 引用链在 Filter 光栅分配前优先报告共享深度溢出（2026-12-24）
+
+- **失败用例：** `TestAlternatingSVGReferenceChainUsesSharedDepthLimit`。52 层交错引用链实际返回 `allocate SVG filter intermediate raster: temporary rendering surfaces exceed pixel budget`，但预期为 `ErrDocumentTooComplex`。
+- **根因定位：** Filter 在进入自身引用作用域后，会先为 Filter invocation 分配中间光栅，再渲染 `SourceGraphic`。当当前共享引用深度已经到达上限、而 SourceGraphic 的 fill/stroke 仍会继续进入 contextual Pattern 时，Filter 光栅分配可能先耗尽临时像素预算，从而遮蔽后续 Pattern 边应报告的结构复杂度错误。
+- **修复：** 在 Filter 引用作用域建立后、后续 Filter 光栅分配之前，检查当前共享引用深度；若已到上限且当前图形的 fill 或 stroke 指向有效 Pattern，则立即返回 `ErrDocumentTooComplex`。不改变一般 Filter 光栅预算、不放宽深度上限，也不把普通像素预算错误统一转换成结构复杂度错误。
+- **测试组织：** 复用 `engine_viewport_test.go` 中已有的跨类型引用链集成测试，不新增测试文件。
+- **提交：** `592a4c5d586b664b1dbae3a7a0d0df6532c1023b`，直接提交 `main`。
+- **验证：** 远程 GitHub 编辑环境无法执行 Go 测试；本项尚未运行验收，不宣称通过。CI 结果忽略。
+- **验收命令：** `go test -count=1 -run='^TestAlternatingSVGReferenceChainUsesSharedDepthLimit$' -v -parallel=1 -timeout=1m .`；随后运行 `go test -count=1 -run='^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|TestSVGReferenceScopesUnwindAtEveryFailureDepth)$' -v -parallel=1 -timeout=1m .`。
+- **进度：** 根因定位 100%；代码修复 100%；现有集成回归复用 100%；本地 Go 测试验证 0%；整体 75%（待用户运行验收）。
+- **下一步：** 若该用例通过，继续检查其他 Filter primitive / feImage 引用路径是否也存在“中间资源分配先于嵌套引用深度检查”的错误优先级问题；保持共享深度计数统一，并为每类资源建立边界测试。
