@@ -13197,7 +13197,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 					svgViewportOriginX(budget), svgViewportOriginY(budget), groupStyle.xHeight)
 				if mapErr != nil { return mapErr }
-				viewportClipTransform, transformErr := multiplyFiniteMatrices(clipTransform, localViewportTransform)
+				viewportClipTransform, transformErr := multiplyFiniteMatrices(m, localViewportTransform)
+				if transformErr == nil {
+					viewportClipTransform, transformErr = multiplyFiniteMatrices(viewportClipTransform, localTransform)
+				}
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 				// Express the physical viewport rectangle in the local user
 				// coordinate system by inverting the viewport/viewBox mapping.
@@ -14859,25 +14862,39 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		transformViewportWidth, transformViewportHeight, containerStyle.fontSize, rootFontSize,
 		budget, parent, transformViewBox, hasViewBox)
 	if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-	m, transformErr = multiplyFiniteMatrices(m, localTransform)
-	if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-	if parent.paintUserTransformSet {
-		containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(parent.paintUserTransform, localTransform)
+	if n.name == "svg" {
+		// The nested viewport's x/y placement and viewBox mapping establish
+		// the element's local coordinate frame. CSS transform is applied in
+		// that frame, so transform-origin:view-box remains anchored to the
+		// viewBox rather than rotating the viewport's placement translation.
+		viewportTransform, visible, viewportErr := nestedSVGViewportMatrixWithParentOrigin(n, identity(),
+			viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight,
+			containerStyle.fontSize, rootFontSize, svgViewportOriginX(budget),
+			svgViewportOriginY(budget), containerStyle.xHeight)
+		if viewportErr != nil { return viewportErr }
+		if !visible { return nil }
+		m, transformErr = multiplyFiniteMatrices(m, viewportTransform)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-		containerStyle.paintUserTransformSet = true
+		m, transformErr = multiplyFiniteMatrices(m, localTransform)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		if parent.paintUserTransformSet {
+			containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(parent.paintUserTransform, viewportTransform)
+			if transformErr == nil {
+				containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(containerStyle.paintUserTransform, localTransform)
+			}
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			containerStyle.paintUserTransformSet = true
+		}
+	} else {
+		m, transformErr = multiplyFiniteMatrices(m, localTransform)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		if parent.paintUserTransformSet {
+			containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(parent.paintUserTransform, localTransform)
+			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			containerStyle.paintUserTransformSet = true
+		}
 	}
 	if n.name == "svg" {
-		var visible bool
-		var err error
-		m, visible, err = nestedSVGViewportMatrixWithParentOrigin(n, m, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize, svgViewportOriginX(budget), svgViewportOriginY(budget), containerStyle.xHeight)
-		if err != nil { return err }
-		if !visible { return nil }
-		if containerStyle.paintUserTransformSet {
-			viewportTransform, _, viewportErr := nestedSVGViewportMatrixWithParentOrigin(n, identity(), viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize, svgViewportOriginX(budget), svgViewportOriginY(budget), containerStyle.xHeight)
-			if viewportErr != nil { return viewportErr }
-			containerStyle.paintUserTransform, transformErr = multiplyFiniteMatrices(containerStyle.paintUserTransform, viewportTransform)
-			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-		}
 		contextWidth, contextHeight := viewportWidth, viewportHeight
 		contextOriginX, contextOriginY := 0.0, 0.0
 		if hasViewBox {
