@@ -1,3 +1,13 @@
+## 2026-12-25 — DEV-878 correction
+
+- Re-derived PatternTransform sampling coordinates and found the DEV-877 forward-transform addition in canonical tile rasterization was incorrect: `sampleWithContext` already applies the inverse PatternTransform at reference sampling, so applying the forward transform to the canonical raster double-transforms the stripe and moves it away from the sampled pixel.
+- Removed that extra raster transform. PatternTransform remains in the sampling mapping only.
+- Rechecked current `main`: `engine.go` no longer contains the negative-radius Render hard error; `reference_test.go` uses XML `&quot;` for quoted URL values; `rounded_rect_test.go` replaces the contradictory rejection test with square-corner behavior. The user's repeated output still shows pre-DEV-877 source behavior, strongly indicating a stale local checkout, wrong branch, or different working directory.
+- Commit: pattern.go `a1cf9d2242120c613060142d391637ed6d141048`.
+- Tests not run remotely; PatternTransform targeted test remains unverified on this head.
+
+---
+
 ## 2026-12-25 — DEV-877 follow-up
 
 - Corrected contextual Pattern rasterization for objectBoundingBox tile placement with userSpaceOnUse content: apply the forward patternTransform in canonical tile coordinates to pair with inverse-transform sampling, including transform-origin composition.
