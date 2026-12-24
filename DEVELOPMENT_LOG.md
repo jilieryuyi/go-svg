@@ -104,3 +104,12 @@
 - The current `engine.go` already has candidate-preserving custom-property cascade resolution and treats failed var() substitution as guaranteed-invalid rather than exposing a lower-priority declaration. No production change was made without the exact failing fixture and the tested commit.
 - Next action: reconcile the local test's HEAD and complete fixture with remote `main`, then validate cascade ordering (importance, layer, inline specificity, source order) and computed-value invalidation before changing code.
 - Test organization remains within existing CSS/paint test files. No local Go tests were run; no PASS is claimed. CI ignored.
+
+
+## 2026-12-25 — DEV-830 compressed SVG regression isolation
+
+- Investigated user-reported transparent pixels in gzip and zlib-deflate subtests. The current main `Render` path calls `decodeSVGInput` before XML parsing; gzip magic and zlib header recognition are present, and the existing test fixture/output are both 20×10.
+- Strengthened the existing `TestRenderCompressedSVGStreams` in `svg2image_test.go`: assert exact decoded-payload equality, compare compressed rendering against plain-payload rendering pixel-for-pixel, then retain the opaque-red pixel and RenderReader equivalence assertions. This separates decompression failures from downstream rendering failures without adding a new test file.
+- The reported custom-property parent-FailNow error does not match current main: its helper functions accept the active `*testing.T` and the subtest passes its own (t). This points to a local test-source/commit mismatch; no redundant helper change was made.
+- Commit: `540b2ff793704fe6c8c4471535dd56254de1744a`.
+- No local Go tests run; no PASS claimed. CI ignored.
