@@ -1791,7 +1791,7 @@ func TestCollectCSSRulesLayerBudgetRollback(t *testing.T) {
 }
 
 func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
-	render := func(t *testing.T, styles []string, inline string) image.Image {
+	renderWithT := func(t *testing.T, styles []string, inline string) image.Image {
 		t.Helper()
 		sheet := ""
 		for _, style := range styles { sheet += "<style>" + style + "</style>" }
@@ -1812,8 +1812,8 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 			}
 		}
 	}
-	rounded4 := render(t, nil, "rx: 4px; ry: 4px")
-	rounded8 := render(t, nil, "rx: 8px; ry: 8px")
+	rounded4 := renderWithT(t, nil, "rx: 4px; ry: 4px")
+	rounded8 := renderWithT(t, nil, "rx: 8px; ry: 8px")
 	for _, tc := range []struct {
 		name string
 		styles []string
@@ -1944,7 +1944,7 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assertSame(t, tc.name, render(t, tc.styles, tc.inline), tc.want)
+			assertSame(t, tc.name, renderWithT(t, tc.styles, tc.inline), tc.want)
 		})
 	}
 }
