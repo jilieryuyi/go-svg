@@ -1,3 +1,11 @@
+## L2573 — Implicit curve start budget accounting (2026-12-24)
+
+- Updated `path.go` so post-close C/S/Q/T implicit subpath starts are reserved against `maxSVGPathPoints` before curve flattening.
+- The implicit start is counted once; flattening receives the remaining aggregate allowance. Existing regression remains in `path_parser_test.go`; no new test file.
+- Commit: `4214d43f931043e7531ead9b5841a8d16ecfa740`.
+- **Status:** implementation committed; focused Go test and adjacent path tests pending local execution. No pass claimed. CI ignored.
+- **Next command:** `go test -run '^TestParsePathImplicitCurveStartCountsTowardPointBudget$' -count=1 -timeout=60s -v .`.
+
 ## L2572 — Functional selector-list namespace resolution (2026-12-23)
 
 - Recursive namespace selector-list members now use the caller's shared traversal budget instead of creating a fresh budget for each member.
