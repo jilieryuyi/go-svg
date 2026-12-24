@@ -1262,7 +1262,7 @@ func TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder(t *testing.T) {
 			<symbol id="transform-symbol" viewBox="0 0 2 1" preserveAspectRatio="none">
 				<rect width="2" height="1" fill="red"/>
 			</symbol>
-			<use id="transformed-inner" href="#transform-symbol" x="1" y="1" transform="rotate(90)"/>
+			<use id="transformed-inner" href="#transform-symbol" x="1" y="1" width="2" height="2" transform="rotate(90)"/>
 		</defs>
 		<use href="#transformed-inner" x="8" y="2" transform="translate(1 0)"/>
 	</svg>`)
