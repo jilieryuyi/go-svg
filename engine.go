@@ -1307,7 +1307,20 @@ const maxForeignObjectPaintItems = 2*maxForeignObjectLayoutNodes + maxForeignObj
 // foreignNestedSVGFixedViewport resolves nested SVG dimensions against the
 // active XHTML containing block. Invalid negative lengths use auto sizing;
 // percentages resolve against the corresponding containing-block axis.
-func foreignNestedSVGFixedViewport(node *svgNode, containingWidth, containingHeight float64, metrics foreignLayoutMetrics) (float64, float64, error) {
+type foreignNestedSVGViewportContext struct {
+	width, height float64
+	metrics foreignLayoutMetrics
+}
+
+func foreignNestedSVGFixedViewport(node *svgNode, contexts ...foreignNestedSVGViewportContext) (float64, float64, error) {
+	if len(contexts) > 1 {
+		return 0, 0, fmt.Errorf("%w: nested SVG viewport accepts at most one layout context", ErrUnsupportedElement)
+	}
+	var containingWidth, containingHeight float64
+	var metrics foreignLayoutMetrics
+	if len(contexts) == 1 {
+		containingWidth, containingHeight, metrics = contexts[0].width, contexts[0].height, contexts[0].metrics
+	}
 	if node == nil || node.name != "svg" || node.namespaceURI != svgNamespaceURI {
 		return 0, 0, fmt.Errorf("%w: nested foreignObject SVG viewport requires an SVG node", ErrUnsupportedElement)
 	}
@@ -1326,6 +1339,9 @@ func foreignNestedSVGFixedViewport(node *svgNode, containingWidth, containingHei
 	resolve := func(raw string, fallback float64) float64 {
 		trimmed := strings.TrimSpace(raw)
 		if strings.HasSuffix(trimmed, "%") {
+			if len(contexts) == 0 {
+				return fallback
+			}
 			percentage, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(trimmed, "%")), 64)
 			if err == nil && finiteMatrixValue(percentage) && percentage >= 0 {
 				value := fallback * percentage / 100
@@ -2193,7 +2209,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					containingHeight = resolved
 				}
 			}
-			width, height, err := foreignNestedSVGFixedViewport(node.source, available, containingHeight, parent)
+			width, height, err := foreignNestedSVGFixedViewport(node.source, foreignNestedSVGViewportContext{width: available, height: containingHeight, metrics: parent})
 			if err != nil { return nil, err }
 
 			// A zero-area replaced SVG viewport has no painted area and must
