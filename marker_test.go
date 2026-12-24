@@ -13860,6 +13860,15 @@ func TestMarkerTransformedTangentsPreserveZeroLengthVertices(t *testing.T) {
 			t.Errorf("transformed tangent[%d] = %#v, want %#v", i, got[i], want[i])
 		}
 	}
+
+	// Non-unit tangent magnitudes must also survive the affine linear part.
+	scaled := transformMarkerVectors([]pathPoint{{x:2, y:0}, {x:0, y:3}}, transform)
+	scaledWant := []pathPoint{{x:0, y:4}, {x:-9, y:0}}
+	for i := range scaledWant {
+		if scaled[i] != scaledWant[i] {
+			t.Errorf("scaled transformed tangent[%d] = %#v, want %#v", i, scaled[i], scaledWant[i])
+		}
+	}
 }
 
 
