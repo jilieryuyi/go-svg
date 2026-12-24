@@ -1,3 +1,17 @@
+## 2026-12-25 — DEV-886 统一 Pattern 依赖扫描的根上下文深度基准
+
+- **用户复测结果**：缓存传递依赖的 overflow 用例将超限 outer Pattern 错误构建成功；`TestPatternDepthLimitedDependencyCanBeRetriedShallow` 也显示深层 consumer 未被拒绝。
+- **根因**：依赖扫描的 `dependencyDepth` 从 0 开始，导致 Pattern tile 内部的 `<use>` 链与嵌套 paint-server 依赖组合时，整体少计一个根 Pattern 内容扫描上下文。独立 Pattern 的缓存摘要因此也比组合引用路径少一层，`>` 边界比较本身无法补偿这个基准偏差。顶层 paint-server 选择是否压入 renderer 的本地引用栈，与 Pattern 内容预检自身的工作深度预算是两个不同概念。
+- **修复**：将 `buildPatterns` 的扫描起始深度设为 1，并明确注释该层表示根 Pattern 内容扫描上下文；保留 DEV-884 的严格超限判断（`> maxSVGReferenceDepth`）和 DEV-885 的嵌套 Pattern 帧区分。这样精确边界路径仍可到达深度 256，而组合路径达到 257 时会被拒绝；浅层独立重试仍以同一基准计算。
+- **代码提交**：`36a243572dd3005dde7162522feca3caebe7050a`。
+- **验证**：远程 GitHub 编辑环境不能执行 Go 测试；需本地运行下列 Pattern 深度边界用例。未宣称通过。CI 忽略。
+- **定向验证**：
+  - `go test -count=1 -run '^(TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternUseDependencyDepthExactBoundaryAndOverflow)$' -v -parallel=1 -timeout=120s .`
+  - `go test -count=1 -run '^TestPatternNestedUseReferenceDepthBoundary$' -v -parallel=1 -timeout=120s .`
+- **进度**：根因分析 100%；代码修复 100%；本地验证 0%；整体 75%。
+
+---
+
 ## 2026-12-25 — DEV-885 修正顶层 Pattern 重试时的缓存深度基准
 
 - **问题**：DEV-884 将缓存后代深度边界改为严格超过上限才拒绝，但缓存摘要的快速预检仍无条件把当前 Pattern 自身加 1。顶层 paint-server 选择不占本地引用帧，因此一个先在较深上下文中被标记为 depth-limited、随后从顶层浅上下文重试的 Pattern，可能被错误地按“嵌套 Pattern”计算，从而拒绝恰好达到引用深度上限的合法 use 子树。
