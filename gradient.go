@@ -478,6 +478,13 @@ func resolveCSSCustomPropertiesWithFallbackStack(n *svgNode, inherited []cssCust
 		if !ok { return "", false }
 		name, fallback, hasFallback, valid := cssVarArguments(value[open+1:close])
 		if !valid { return "", false }
+		// var() references use CSS identifier tokenization just like custom-
+		// property declarations. Decode escapes before looking up the
+		// case-sensitive custom-property name (for example --\\63 olor).
+		name, valid = decodeCSSPropertyName(name)
+		if !valid || !strings.HasPrefix(name, "--") || len(name) < 3 {
+			return "", false
+		}
 		// cssVarArguments has already identified the first top-level comma;
 		// retain a sentinel for the fallback branches below.
 		comma := -1
