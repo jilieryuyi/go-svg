@@ -15193,10 +15193,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		scopeDestination = dst
 		dst = scopeLayer
 		defer func() {
-			releaseScopeLayer()
 			if renderErr == nil {
 				compositeSurfaceOver(scopeDestination, scopeLayer, 1)
 			}
+			releaseScopeLayer()
 		}()
 	}
 	// Resolve computed font context before geometry lengths such as em/ex/rem.
