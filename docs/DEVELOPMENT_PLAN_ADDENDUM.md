@@ -354,3 +354,11 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - Removed the obsolete document-wide preflight that rejected indirect clipPath use references before rendering. Runtime resource validation still enforces the reference-depth limit.
 - Relevant implementation commits: `19413dd`, `3f26450`, `a772f1e`, `4bdbb0c`, `cde78e4`.
 - **Verification:** source reviewed on `main`; Go tests cannot be executed in this GitHub editing workflow. No pass claimed. Focused user-side validation pending; CI ignored.
+
+## DEV-737 — Preserve clip geometry at repeated resource edges (2026-12-24)
+
+- Follow-up review found a remaining raster-time guard in `renderNode`: when a clip-path edge repeated while `parent.clipGeometry` was true, it returned an empty contribution. This contradicted DEV-736's intended edge-local cycle semantics and erased the self-cycle silhouette.
+- Removed the special empty return. A repeated edge now skips only the recursive clip application and continues rendering the current node's own geometry. This preserves the self-cycle shape; in a mutual cycle, the nested resource's own shape is retained and naturally intersects the outer shape.
+- Implementation commit: `f60316180e7ecf445eb1511e72e08c7736ad02b1`.
+- The reported indirect-`use` error text is absent from current `engine.go` and `svg2image.go`; current renderer branches return the host content for an invalid clip resource. The unchanged log therefore still does not establish execution of current main. Search-index inspection also found no matching source text.
+- **Verification:** static source change only; Go tests not executable in this GitHub editing workflow. Focused test execution remains pending. CI ignored.
