@@ -29487,3 +29487,13 @@
 - **验证说明**：远程 GitHub 编辑接口不能运行 Go 测试；结果待本地验收。按项目约定忽略 CI。
 - **进度**：根因定位 100%；生产修复 100%；定向与关联回归待执行；本项整体 80%。
 
+
+
+## 2026-12-25 增量记录：feConvolveMatrix edgeMode 非零原点边界用例
+
+- 状态：已修正测试契约；实现语义核对完成；本轮未在本地执行 Go 测试。
+- 范围：`TestConvolveMatrixEdgeModesAtNonZeroBounds`，覆盖 `duplicate`、`wrap`、`none` 三种边界模式及非零/负数图像原点。
+- 结论：`edgeMode="none"` 对越界采样提供透明黑色。该用例唯一非零卷积系数命中图像外部，因此 RGBA 四个输出通道均为 0；原测试统一要求 Alpha=255，与透明黑色采样规则及同文件中的边界 Alpha 测试相矛盾。
+- 修改：将测试期望改为按边界模式分别断言 Alpha；`duplicate`/`wrap` 仍要求 255，`none` 要求 0。未通过放宽实现或特殊分支掩盖协议语义。
+- 验证状态：提交已写入 `main`；由于当前执行环境不能在仓库工作区运行 `go test`，测试执行待本地确认；按要求不以 CI 结果作为判断依据。
+- 后续：继续推进 SVG Filter Effects 覆盖，重点检查 `feConvolveMatrix` 的 `kernelUnitLength`、`preserveAlpha`、`bias/divisor`、边界采样与非零 bounds 的交叉组合。
