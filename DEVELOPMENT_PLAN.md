@@ -2697,3 +2697,12 @@
 - **提交：** `3386dc4cfe3ac4676254d302130024f6d6456e59`，直接提交 `main`。
 - **状态：** 实现已提交；未在当前环境执行 Go 测试，等待本地聚焦验证；CI 忽略。
 - **验收命令：** `go test -run '^(TestLegacyGeometryBoundsUsesTransformOriginContext|TestTransformRotate|TestTransformRotateAboutPoint|TestTransformOriginReferenceBox|TestSVGTransformOrigin)$' -count=1 -timeout=60s -v .`
+
+### DEV-574：Line 几何 CSS 声明与显式 inherit（2026-12-24）
+
+- **失败用例：** `TestLineGeometryCSSWideKeywords`。line 的显式 inherit 未读取父级 g 的几何 CSS 声明；stylesheet 的 x1/y1/x2/y2 也未覆盖 presentation attributes。
+- **根因：** `svgGeometryCSSPropertyApplies` 将带 SVG namespace 且标记 SVG 1.1 的节点全部排除 CSS geometry cascade，导致 `svgGeometryProperty` 退回直接读取 XML 属性。另一个问题是显式 inherit 查询父节点时，`styleProperty` 的元素适用性 gate 会拒绝非图形容器上的几何属性声明。
+- **修复：** 现代 CSS 几何声明不再因源文档保留 SVG 1.1 version marker 而被整体屏蔽；显式 inherit 的父级 computed-style 查询允许读取 SVG 容器上匹配的几何 CSS 声明。该 bypass 只在 inherit 递归查询中开启，不改变容器自身的几何绘制。
+- **提交：** `10cd467fe96c1a8b8068101bd410907e3accacea`，直接提交 `main`。
+- **状态：** 实现已提交；未在当前环境执行 Go 测试，等待本地聚焦验证；CI 忽略。
+- **验收命令：** `go test -run '^(TestLineGeometryCSSWideKeywords|TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer|TestLineGeometryInlineDeclarationImportanceAndDuplicates|TestGeometryCascadeLayerOrderingAcrossStyleElements|TestGeometryRevertLayerAcrossElementFamilies)$' -count=1 -timeout=60s -v .`
