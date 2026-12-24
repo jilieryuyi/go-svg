@@ -579,10 +579,7 @@ func TestRoundedRectNestedViewBoxInheritedPathLengthDashOffset(t *testing.T) {
 
 func TestRoundedRectPathLengthDashOffsetRendering(t *testing.T) {
 	const width, height = 20.0, 20.0
-	// The nested 30x30 viewport maps the 20x20 viewBox at 1.5x. Match
-	// the renderer's local geometry tolerance when measuring pathLength.
-	const nestedScale = 30.0 / 20.0
-	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01/nestedScale)
+	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
@@ -759,7 +756,10 @@ func TestRoundedRectPathLengthTransformedDashCalibration(t *testing.T) {
 // deepest nested viewport before pathLength calibrates only absolute parts.
 func TestRoundedRectNestedViewportInheritedMathDashArrayPathLength(t *testing.T) {
 	const width, height = 20.0, 20.0
-	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01)
+	// The nested 30x30 viewport maps the 20x20 viewBox at 1.5x. Match
+	// the renderer's local geometry tolerance when measuring pathLength.
+	const nestedScale = 30.0 / 20.0
+	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01/nestedScale)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
