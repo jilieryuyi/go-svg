@@ -4666,10 +4666,10 @@ func cssTrimWhitespace(value string) string {
 	return strings.Trim(value, " \t\n\r\f")
 }
 
-// cssWhitespaceFields splits tokens only at CSS Syntax whitespace.
+// cssWhitespaceFields splits tokens at all five CSS Syntax whitespace code points.
 func cssWhitespaceFields(value string) []string {
 	return strings.FieldsFunc(value, func(r rune) bool {
-		return r == ' ' || r == '\t' || r == '\n' || r == '\r'
+		return r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == '\f'
 	})
 }
 
