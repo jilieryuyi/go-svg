@@ -2824,3 +2824,14 @@
 - 提交：`a30a9961343d2edf98391ac0b954f1b2edde403e`、`07323fdc10b9d42df4ac8a4021b8c91cec37c883`（main）。
 - 状态：测试夹具已修正并提交；当前环境未执行 Go 测试，需本地验收。
 - 验收命令：`go test -run '^(TestMarkerCascadeInvalidVarSubstitutionDoesNotRevealLowerLayer|TestMarkerShorthandInvalidVarSubstitutionUsesInheritedValue|TestMarkerCascadeVarSubstitutionPreservesRollbackLayer|TestMarkerShorthandVarSubstitutionPreservesRollbackLayer)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：Marker userSpaceOnUse mask 区域在局部坐标系裁剪
+
+- 失败用例：`TestMarkerContentGeometryBoundsClipsUserSpaceMaskRegionAfterTransform`。矩形带有 `rotate(90)`，其 userSpaceOnUse mask 区域为局部坐标 `(0,0)-(5,10)`；预期裁剪后再旋转得到 `(-10,0)-(0,5)`，原结果错误退化为 `x=0` 的边界线。
+- 修改：`markerUserSpaceMaskRegionBounds` 现在返回掩码在被遮罩元素局部用户坐标系中的区域；`markerContentGeometryBounds` 先将该区域与局部几何相交，再用同一个元素变换映射裁剪后的边界。这样几何与遮罩区域始终处于同一坐标阶段，避免先后变换/相交导致边界退化。
+- 兼容性：保留默认 userSpaceOnUse 区域、百分比坐标、viewBox 原点解析；objectBoundingBox mask 路径不变。现有 mask+filter 组合仍按既有 fail-closed 策略处理。
+- 测试组织：复用 `marker_test.go`，无新增测试文件。
+- 提交：`e597a2dc2f593386495187ed593ea9ed07333386`（main）。
+- 状态：代码与计划已提交；当前环境未执行 Go 测试，目标用例及 Marker mask bounds 回归待本地验收。
+- 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsClipsUserSpaceMaskRegionAfterTransform|TestMarkerContentGeometryBoundsSupportsDefaultUserSpaceMaskRegion|TestMarkerContentGeometryBoundsClipsObjectBoundingBoxMaskRegion)$' -count=1 -timeout=60s -v .`。
