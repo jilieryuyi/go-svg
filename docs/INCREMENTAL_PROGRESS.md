@@ -7936,3 +7936,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Scope:** Arbitrary rotation angles remain unchanged; no broad bounds rounding was introduced.
 - **Commit:** `3386dc4cfe3ac4676254d302130024f6d6456e59`.
 - **Verification:** Go tests not run in this environment; run the focused DEV-573 command. CI ignored.
+
+## DEV-574 — Line geometry CSS cascade and inheritance (2026-12-24)
+
+- **Fixed:** Line CSS geometry declarations now win over presentation attributes; explicit inherit reads geometry declarations computed on the parent SVG container.
+- **Scope:** Parent applicability bypass is only enabled for explicit geometry inheritance. CSS geometry cascade no longer gets globally disabled by the document's SVG 1.1 marker.
+- **Commit:** `10cd467fe96c1a8b8068101bd410907e3accacea`.
+- **Verification:** Go tests not run in this environment; run the focused DEV-574 command. CI ignored.
