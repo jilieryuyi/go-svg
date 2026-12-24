@@ -1,3 +1,11 @@
+## DEV-885 — Pattern/use cycle fallbacks, reference-depth wrapper budget, and invalid CSS transform fallback (2026-12-25)
+
+- `pattern.go`: dependency discovery now distinguishes a cyclic paint edge with a usable SVG2 fallback from an unresolved cyclic edge. A self-cycle reached through a `<use>` subtree can render its fallback color; mutual cycles still cut the dependency edge and fail closed when no fallback is available. Commit `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`.
+- `pattern.go`: `patternComputedTransformValue` now reports whether the winning CSS value contained `var()`. A literal invalid CSS transform declaration is discarded and allows `patternTransform` to participate; a value invalid after custom-property substitution still computes to `none`. Commit `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`.
+- `engine.go`: raised the XML element nesting ceiling to 272 while keeping the local-reference depth ceiling at 256. This allows the exact reference-depth boundary to include ordinary SVG wrappers without conflating XML tree depth with reference depth. Commit `81bb4d1b4625aef7cb95cfe0b16461e4343ac70a`.
+- `pattern_test.go`: updated the direct helper test for the additional computed-value metadata return. Commit `9425a0b58cf13346d2ba888338b5058c3dd70321`.
+- Validation: source review only; Go runtime tests unavailable in this session. No PASS claimed. CI ignored.
+
 ## DEV-884 — Tighten Pattern transform inheritance fixture (2026-12-25)
 
 - Re-examined the repeated report against current `main`: the logged green threshold and transform fixture were from the pre-DEV-883 source, confirming that this report did not execute the latest committed test file. The reported clip-revert pixel also cannot be treated as a fresh regression until rerun against the current `engine.go` implementation.
