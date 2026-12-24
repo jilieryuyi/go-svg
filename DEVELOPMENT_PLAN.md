@@ -29206,3 +29206,17 @@
 - **进度**：非法引用错误传播 100%；use-target 循环检测 100%；复杂多级 use/clip 依赖图验证 0%；本地定向验证 0%；整体 70%。
 
 - **补充修正**：循环检测沿用 ClipPath 的验证样式，跳过 `display:none` 的 use 子节点，避免隐藏引用错误地使整个裁剪资源变为空。补充提交：`897966b52df4d8669906d52d142fcb6382f2ae7f`。
+
+
+## DEV-834 — 统一 ClipPath use URI 变体的非法引用处理（2026-12-25）
+
+- **状态**：生产代码已提交；本地定向验证待执行。
+- **失败用例**：`TestClipPathUseReferenceHrefVariants`。SVG `href=""`（即使同时有有效 xlink:href）、缺失本地目标、外部文档 URI、foreign namespace 目标、间接 group 目标均应返回 `ErrUnsupportedElement`；有效 SVG href、xlink fallback、百分号编码片段已通过。
+- **根因**：前置校验已能识别非法引用，但两条后续 clip mask 几何遍历分支仍在发现无效 use 目标时回退到普通绘制宿主，吞掉了引用错误。由此造成同一 ClipPath 资源在预检与实际栅格化阶段具有不同的错误语义。
+- **修复**：两条后续遍历分支现在与预检保持一致，对不支持的直接 use URI 目标返回包装 `ErrUnsupportedElement` 的错误。引用解析仍保留 SVG `href` 优先于 `xlink:href`（包括显式空 href）的规则，并通过现有本地片段解析拒绝外部 URI、未解析 ID 和非 SVG namespace 目标。
+- **测试组织**：复用 `clip_test.go` 现有 `TestClipPathUseReferenceHrefVariants`，未新增测试文件。
+- **生产提交**：`0e739470dbac82f4ce6f0d03c2e9af75ddbddb97`。
+- **定向验收**：`go test -count=1 -run '^TestClipPathUseReferenceHrefVariants$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestClipPathUseReferenceHrefVariants|TestClipPathUseDirectReferenceValidationAndRecursion|TestClipPathUseDirectGeometryKindsAndHrefSpellings|TestClipPathSelfReferenceFailsClosed|TestClipPathSelfAndMutualResourceCyclesTerminate)$' -v -parallel=1 -timeout=2m .`
+- **验证说明**：远程 GitHub 编辑工具不能运行 Go 测试；本地验证待执行，不宣称通过。按要求忽略 CI。
+- **进度**：href/xlink 选择规则 100%；预检与栅格阶段错误一致性 100%；XML Base / document identity 边界回归 0%；本地定向验证 0%；整体 75%。
