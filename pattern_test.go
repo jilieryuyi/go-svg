@@ -14278,11 +14278,12 @@ func TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports(t *testing
 		t.Fatal(err)
 	}
 
-	// The first nested viewBox resolves the shared Pattern to x=14 and
-	// width=8. The second resolves it independently to x=106 and width=12.
-	// The same <use> content is translated into each viewBox, so these
-	// samples distinguish both viewport-specific cache entries.
-	for _, x := range []int{14, 30, 42} {
+	// The first nested viewBox resolves the shared Pattern to user-space x=14
+	// and width=8. Its viewBox origin is 10, so the first painted sample is
+	// device pixel x=4 (not x=14). The second resolves independently to
+	// user-space x=106 and width=12; its first painted sample is device x=30.
+	// These samples distinguish both viewport-specific cache entries.
+	for _, x := range []int{4, 30, 42} {
 		got := img.RGBAAt(x, 5)
 		if got.R < 240 || got.A < 240 {
 			t.Fatalf("nested viewport Pattern mark missing at x=%d: %#v", x, got)
