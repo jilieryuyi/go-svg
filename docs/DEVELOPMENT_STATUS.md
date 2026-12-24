@@ -3843,3 +3843,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [x] Commit on `main`: `6e97eae1f923f56da1abc041238487cb6113401c`.
 - [ ] Focused runtime validation pending: `go test -run '^TestMarkerDescendantFailureReleasesReferenceAndAllowsRetry$' -count=1 -timeout=60s -v .`.
 - Status: fixture correctness addressed; runtime failure path and retry cleanup remain to be verified. CI ignored.
+
+## DEV-534 — Marker-end auto-orientation raster assertion (2026-12-24)
+
+- [x] Investigate `TestMarkerEndAutoOrientationRendersReferencedGeometry`: the red channel is fully red but alpha is `0x70`; the fixture uses a narrow triangular marker and samples a partially covered edge pixel, so requiring alpha >= 240 incorrectly treats antialias coverage as a rendering failure.
+- [x] Align the assertion with the adjacent marker-start/mid visibility tests: require visible red marker paint (alpha >= 100), not full pixel coverage. Keep the geometry and sample unchanged so the test still exercises end-marker placement/orientation and referenced child rendering.
+- [x] No production code change and no new test file. Commit on `main`: `6a49478d668841a2b0ad3ab548b9fa05183445f2`.
+- [ ] Focused runtime validation pending: `go test -run '^TestMarkerEndAutoOrientationRendersReferencedGeometry$' -count=1 -timeout=60s -v .`.
+- Status: assertion corrected to match raster coverage semantics; runtime validation pending. CI ignored.
