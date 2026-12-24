@@ -3825,3 +3825,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] User runs: `go test -run '^TestMarkerCustomPropertyUseHostFallbackScopes$' -count=1 -timeout=60s -v .`.
 - [ ] If the focused test passes, run adjacent Marker Use-host custom-property and nested-Use inheritance tests; if it still fails, trace the newly sampled pixel and computed marker URL before changing production code.
 - Status: geometric sample diagnosis 100%; test oracle correction 100%; runtime validation pending; SVG protocol acceptance unchanged. CI ignored.
+
+## DEV-532 follow-up — Marker custom-property scope regression oracle (2026-12-24)
+
+- [x] The prior adjustment from sample (5,2) to (4,2) was not sufficient: the marker triangle still produced fractional edge coverage (alpha 0x70). The repeated failure confirms that the sample is not a reliable fully-covered interior pixel; it does not establish a custom-property scope regression.
+- [x] Replace the tiny triangular marker glyph in this focused scope test with an axis-aligned rectangular path spanning marker-local x=0..3 and y=-1..1, and sample (5,2), safely inside the placed glyph. This isolates the intended assertions (outer Use-host fallback, nearest nested Use-host precedence, referenced-subtree override) from antialiasing.
+- [x] Keep all cases consolidated in `marker_test.go`; no production code changed and no additional test file.
+- [x] Commit on `main`: `9d47a9b12254137f3218be6b8f46caefebb49aea`.
+- [ ] Focused runtime test pending: `go test -run '^TestMarkerCustomPropertyUseHostFallbackScopes$' -count=1 -timeout=60s -v .`.
+- Status: test geometry/oracle correction committed; custom-property runtime behavior still requires focused execution. CI ignored.
