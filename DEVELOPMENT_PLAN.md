@@ -29537,3 +29537,15 @@
 - **关联验收**：`go test -count=1 -run 'ConvolveMatrix.*(Wrap|EdgeModes|NonZeroBounds)' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：本轮通过远程 GitHub 接口检查源码并提交，无法执行本地 Go 测试；待本地验收，忽略 CI。
 - **进度**：根因核对 100%；测试期望修正 100%；定向及关联回归待执行；本项整体 80%。
+
+
+## DEV-FILTER-20261225-E — 零和卷积核默认 divisor
+
+- **状态**：生产逻辑已修正；定向与关联回归待本地执行。
+- **失败用例**：`TestConvolveMatrixZeroSumKernelDefaultsDivisorToOne`，省略 divisor 且 kernelMatrix=`1 -1` 时解析结果错误地返回 0。
+- **修复**：在解析可选 divisor 前显式计算 `defaultDivisor`：使用 kernel 系数和；当系数和为 0 时使用 1。省略 divisor 时直接使用该默认值；Filter Effects Level 1 显式 divisor=0 也回退到同一默认值。SVG 1.1 对显式零 divisor 的拒绝行为保持不变。
+- **提交**：`9c3d0bf7195599a023589bbfbe36271c05989001`。
+- **定向验收**：`go test -count=1 -run '^TestConvolveMatrixZeroSumKernelDefaultsDivisorToOne$' -v -parallel=1 -timeout=1m .`。
+- **关联验收**：`go test -count=1 -run 'ConvolveMatrix.*(Divisor|ZeroSum|Kernel)' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：通过远程 GitHub 接口修改和复核源码；当前环境无法运行仓库 Go 测试，不宣称测试通过。
+- **进度**：根因与语义修正 100%；代码提交 100%；本地回归待执行；本项整体 80%。
