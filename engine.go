@@ -12876,15 +12876,25 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		targetStyle := styleForWithBudget(n, parent, budget)
-		bounds, err := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
-			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget,
-		svgBoundsOptions{parentStyle: targetStyle, ignoreNestedViewportClip: true})
-		if err != nil { return err }; if !bounds.valid || bounds.maxX<=bounds.minX || bounds.maxY<=bounds.minY{return nil}
+		maskUnits:=maskNode.attrs["maskUnits"]
+		// A userSpaceOnUse Mask does not depend on the target's object
+		// bounding box. A marker-only host can have zero-area geometry of its
+		// own (for example, a line with stroke="none") while its Marker
+		// instances still paint visible output. Do not reject that output
+		// before rendering the complete host paint.
+		bbox := matrix{a: 1, d: 1}
+		if maskUnits == "" || maskUnits == "objectBoundingBox" {
+			bounds, boundsErr := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
+				parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget,
+				svgBoundsOptions{parentStyle: targetStyle, ignoreNestedViewportClip: true})
+			if boundsErr != nil { return boundsErr }
+			if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY { return nil }
+			bbox = matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY}
+		}
 		targetTransform, err := nodeTransformWithContext(n, ids, useStack,
 			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 			budget, parent, floatBounds{}, false)
 		if err != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
-		bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 		// User-space Mask coordinates on a nested <svg> are expressed in
 		// that viewport's active user coordinate system. targetTransform only
 		// resolves the element's transform property; it does not include the
@@ -12901,7 +12911,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				svgViewportOriginX(budget), svgViewportOriginY(budget), targetStyle.xHeight)
 			if matrixErr != nil { return matrixErr }
 		}
-		maskUnits:=maskNode.attrs["maskUnits"]; regionMatrix:=m; x,y,w,h:=-0.1,-0.1,1.2,1.2
+		regionMatrix:=m; x,y,w,h:=-0.1,-0.1,1.2,1.2
 		if maskUnits=="" || maskUnits=="objectBoundingBox" {
 			regionMatrix,err=multiplyFiniteMatrices(m,targetTransform);if err==nil{regionMatrix,err=multiplyFiniteMatrices(regionMatrix,bbox)};if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if maskUnits!="userSpaceOnUse" { return fmt.Errorf("unsupported maskUnits %q",maskUnits) } else {
