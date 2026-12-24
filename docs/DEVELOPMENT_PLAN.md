@@ -5600,3 +5600,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] Run the focused Marker URL-tokenizer test locally.
 - **Commit:** `1ce046e9271f72a7735a79dc4786d22a3d6233d8` on `main`.
 - **Status:** fixture corrected; runtime verification pending. CI ignored.
+
+
+## DEV-621 — Resolve Marker root effects before detaching their synthetic group
+
+- [x] Resolve `var()` in Marker-root `clip-path`, `mask`, and `filter` while the original Marker custom-property scope is available.
+- [x] Transfer computed values, rather than unresolved declarations, to the synthetic effect group.
+- [ ] Verify Marker root effect and CSS-wide keyword regression tests locally.
+- **Commit:** `bed360259c94d393e5bc896c176ef99b61649d6e` on `main`.
+- **Status:** implementation committed; runtime verification pending. CI ignored.
