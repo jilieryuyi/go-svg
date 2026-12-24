@@ -27660,6 +27660,17 @@
 - P1 进度不变，待本地验收后关闭。
 
 
+### DEV-663 — 变换中的嵌套 viewport 保留统一裁剪路径（2026-12-24）
+
+- Failure: `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter`。同一嵌套 SVG 在只增加 viewBox 外绘制内容后，祖先 Gaussian Filter 输出发生变化；用例同时覆盖 CSS stylesheet transform、transform-origin、transform-box:view-box，以及 presentation transform 属性与 CSS transform 的级联。
+- Root cause: DEV-662 允许边界恰好落在 viewBox 边缘时跳过 viewport compositor，但该快速路径没有考虑嵌套 `svg` 自身的有效 transform。于是超出 viewBox 的版本保留变换后的 viewport compositor，而恰好贴合 viewBox 的版本跳过 compositor；两者边缘覆盖率路径不同，差异在祖先 Filter 前被放大。
+- Fix on main: `nestedSVGChildrenClipWithinViewport` 在尝试几何包含优化前，先检查嵌套 viewport 自身的有效 `transform`。只要 presentation attribute/CSS cascade 解析出的值不是空、none、initial 或 unset，就保留 viewport compositor。无 transform 的安全场景仍可使用 DEV-662 的完整 painted-bounds 包含优化。
+- Compatibility: 使用 `nodeProperty` 检查有效属性，覆盖 CSS 样式表级联及 SVG transform presentation attribute；不改变 transform-origin / transform-box 的解析，也不重排祖先 Filter。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter`、`TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter`、`TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 和 `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter`，不新增测试文件。
+- Commit: `6909c02fcdb01d18a0ab6b5c3a26276ea1e16832`。
+- Validation: 当前执行环境未运行 Go 测试；上述目标及相邻回归待本地执行，不标记通过。CI 按约定忽略。
+- Status: 生产代码已提交；验证待完成。P1 几何/变换/裁剪进度保持 62%。
+
 ### DEV-662 — 避免嵌套 viewport 与几何重合边缘重复抗锯齿（2026-12-24）
 
 - Failure: `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 比较超出 viewBox 的矩形与预先裁到 viewBox 的等效矩形；非交换 CSS transform list 与祖先 Gaussian filter 下输出仍不一致。
