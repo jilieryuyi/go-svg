@@ -30086,3 +30086,15 @@
 - **验证命令**：`go test -run '^(TestRoundedRectNestedViewBoxInheritedPathLengthDashOffset|TestRoundedRectPathLengthDashOffsetRendering|TestRoundedRectPathLengthPercentageDashComponents)$' -count=1 -v -parallel=1 -timeout=60s .`
 - **验证边界**：远端环境未运行 Go 测试；不能宣称通过。需用户同步此提交后提供定向测试结果。CI 忽略。
 - **进度**：百分比 dash oracle 采样容差静态修正 100%；运行验证待用户确认；DEV-863 整体待验证。
+
+## DEV-864 — Nested viewport dash-offset oracle and subtest isolation
+
+- **用户反馈**：`TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride/ordinary_stroke` 报告子测试调用父级 `FailNow`；`TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength` 的 ordinary / non-scaling 分支出现像素差异。
+- **根因与修复**：
+  1. 两层 nested-viewBox 测试的 `render` 和 `assertSame` 闭包捕获外层 `*testing.T`。现将当前子测试的 `t` 显式传入，避免子测试通过父级执行 `Fatalf`。
+  2. 最深层 10×30 viewBox 映射到 20×30 viewport，最大线性缩放为 2。参考路径容差由 0.01 改为 0.005，使局部路径细分与渲染器设备空间 0.01 容差一致；non-scaling-stroke 的参考点再映射到 host 坐标。
+  3. 另一测试的 20×20 viewBox 映射到 30×30 viewport，参考路径容差改为 0.01/1.5，统一 ordinary 与 host-space pathLength 的测量几何。
+- **提交**：`5960433e5c59988f731698322cebda3532fe8f32`、`900f396c8e12a419000d6f236bcb6528becff7d3`、`4466fe87e704162f121864e69770556b0f7c0c2e`。
+- **验证命令**：`go test -run '^(TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride|TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength)$' -count=1 -v -parallel=1 -timeout=60s .`
+- **验证边界**：本环境未运行 Go 测试；静态源码核查不能替代像素测试，未宣称通过。CI 忽略。
+- **进度**：子测试 T 作用域修复和两个参考曲线采样容差修正已提交，待本地定向验证。
