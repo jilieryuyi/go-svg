@@ -28294,3 +28294,12 @@
 - **修改**：将第一个控制点移到 `(10,5)`，位于宿主几何/描边与第一 Marker glyph 之外，并在测试中说明原坐标为什么无效。第二个控制点 `(23,6)` 保持不变。
 - **范围**：只调整 `pattern_test.go` 中的测试 oracle；不改 Marker 合成、Pattern 采样或上下文传播代码。
 - **验证**：应执行 `go test -run '^TestObjectBoundingBoxPatternMarkerContextStrokeDoesNotLeakOutsideHostMarkers$' -count=1 -timeout=60s -v .`，并回归相邻的 context-fill/context-stroke 多宿主与越界用例。本轮未执行 Go 测试；CI 按项目约定忽略。
+
+
+### DEV-710 — Marker context-stroke 的 patternTransform=none 测试图案无变换可观察性
+
+- **状态**：测试夹具已修正并提交；生产代码未修改；本地 Go 测试未执行。
+- **失败用例**：`TestObjectBoundingBoxPatternMarkerContextStrokeNoneResetChangesOutput`。原 Pattern tile 为 `width=".5" height=".5"`，子矩形同样覆盖 `width=".5" height=".5"`。这使每个 tile 完全不透明且无缝重复，整体图案在平移后仍是同一片连续蓝色，因而不能用输出差异验证 `patternTransform="none"` 是否清除继承变换。
+- **修改**：将子矩形改为 `.25 × .25`，保留 tile 的 `.5 × .5` 尺寸，产生明确透明间隙；继承的 `translate(.25 .25)` 与派生 `none` 现在应形成可区分的图案相位。增加注释解释测试设计要求。
+- **范围**：仅修正 `pattern_test.go` 测试夹具，不改生产代码及 Pattern/Marker 变换实现。
+- **验证**：`go test -run '^TestObjectBoundingBoxPatternMarkerContextStrokeNoneResetChangesOutput$' -count=1 -timeout=60s -v .`；并回归 context-fill 对应用例及 Marker context-stroke 的 transform override/none reset 测试。本轮未执行 Go 测试；CI 按项目约定忽略。
