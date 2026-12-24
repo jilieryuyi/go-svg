@@ -296,13 +296,20 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			// Do not synthesize a duplicate marker vertex for that command.
 			omitArcSegment = end == (pathPoint{x, y})
 			remainingPoints:=maxSVGPathPoints-pointCount
-			if current==nil && !omitArcSegment { remainingPoints-- }
+			if current==nil {
+				// Any drawing command after closepath resumes from the
+				// restored current point as a new implicit subpath. Even when
+				// this arc is omitted because its endpoints coincide, that
+				// implicit moveto point remains part of the path geometry.
+				if pathPointBudgetExceeded(pointCount, 1) {
+					return nil, ErrDocumentTooComplex
+				}
+				remainingPoints--
+			}
 			arc,arcErr:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,tolerance,remainingPoints)
 			if arcErr!=nil { return nil,arcErr }
-			// A coincident-endpoint arc is omitted by SVG. In particular,
-			// after closepath it must not create an implicit empty subpath.
-			if current == nil && !omitArcSegment {
-				paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}},beginsWithArc:true})
+			if current == nil {
+				paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}},beginsWithArc:!omitArcSegment})
 				current=&paths[len(paths)-1]
 			}
 			if current != nil {
