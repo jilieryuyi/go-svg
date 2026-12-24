@@ -13343,7 +13343,17 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				resourceGroup := &svgNode{
 					name: "g", namespaceURI: svgNamespaceURI,
 					attrs: map[string]string{"clip-path": resourceClip},
-					children: clip.children,
+					children: make([]*svgNode, 0, len(clip.children)),
+				}
+				// Build a proper temporary parent chain for the resource's child
+				// geometry. Parsed nodes normally point at the source ClipPath,
+				// but detached/internal nodes (and retries after an allocation
+				// failure) must resolve inherited style and selector ancestry
+				// against this synthetic intersection group consistently.
+				for _, child := range clip.children {
+					childClone := clipGeometryNode(child)
+					childClone.parent = resourceGroup
+					resourceGroup.children = append(resourceGroup.children, childClone)
 				}
 				if err := renderNode(intersectionMask, resourceGroup, clipStyle, clipMatrix,
 					gradients, patterns, ids, useStack, clipStack, budget); err != nil {
