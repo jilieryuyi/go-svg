@@ -29189,3 +29189,18 @@
 - **关联回归**：`go test -count=1 -run '^(TestClipPathUseDirectGeometryKindsAndHrefSpellings|TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry|TestClipPathSelfReferenceFailsClosed|TestClipPathSelfAndMutualResourceCyclesTerminate)$' -v -parallel=1 -timeout=2m .`
 - **验证说明**：远程 GitHub 编辑工具不能执行 Go 测试；本地定向验证待执行，不宣称通过。按要求忽略 CI。
 - **进度**：根因定位 100%；错误处理修复 100%；字形轮廓语义 0%；本地定向验证 0%；整体 55%。
+
+
+## DEV-833 — 修复 ClipPath use 直接引用校验与递归泄漏（2026-12-25）
+
+- **状态**：生产代码已提交；本地定向验证待执行。
+- **失败用例**：`TestClipPathUseDirectReferenceValidationAndRecursion`。缺失目标、group 目标、嵌套 use 目标三种非法引用均未返回预期的 `ErrUnsupportedElement`；直接引用几何元素但该元素又引用当前 ClipPath 时，递归裁剪泄漏，宿主矩形仍被绘制。
+- **根因一**：ClipPath 的直接 use 目标预检发现非法引用后，旧逻辑回退到 `renderNodeContent` 绘制宿主，吞掉了预检错误，与当前测试契约不一致。
+- **根因二**：资源循环验证只沿 ClipPath 资源自身的 `clip-path` 依赖链检查，没有检查 `<use>` 所引用几何节点的 `clip-path` 是否重新指向当前活动资源。渲染阶段因此可能错过 use-target 引入的递归边。
+- **修复**：非法直接引用（缺失、容器、另一个 use 等）现在明确返回包装 `ErrUnsupportedElement` 的错误；新增 use-target 活动循环检测，在 ClipPath 已进入 `clipStack` 后检查直接引用几何目标的计算 `clip-path`，若指回活动 ClipPath，则整个当前裁剪贡献为空，防止宿主未裁剪图形泄漏。
+- **测试组织**：复用 `engine_viewport_test.go` 既有 `TestClipPathUseDirectReferenceValidationAndRecursion`，未新增测试文件。
+- **生产提交**：`ecf9882e77ef9a5541a3bfb42256470881474887`。
+- **定向验收**：`go test -count=1 -run '^TestClipPathUseDirectReferenceValidationAndRecursion$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestClipPathUseDirectReferenceValidationAndRecursion|TestClipPathUseDirectGeometryKindsAndHrefSpellings|TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry|TestClipPathSelfReferenceFailsClosed|TestClipPathSelfAndMutualResourceCyclesTerminate)$' -v -parallel=1 -timeout=2m .`
+- **验证说明**：远程 GitHub 编辑工具不能运行 Go 测试；本地验证待执行，不宣称通过。按要求忽略 CI。
+- **进度**：非法引用错误传播 100%；use-target 循环检测 100%；复杂多级 use/clip 依赖图验证 0%；本地定向验证 0%；整体 70%。
