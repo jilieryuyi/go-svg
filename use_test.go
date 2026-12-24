@@ -6815,13 +6815,18 @@ func TestUseUserSpaceOnUseMaskResolvesCSSMathXY(t *testing.T) {
 	mathY := svgViewportCoordinate("calc(25% + 1px)", 0, 16, 0, 16, 16)
 	literalX := svgViewportCoordinate("7", 0, 24, 0, 16, 16)
 	literalY := svgViewportCoordinate("5", 0, 16, 0, 16, 16)
-	mathPlacement, mathPlacementErr := svgUsePlacementWithViewportOrigin(&svgNode{name: "use", attrs: map[string]string{"x": "calc(25% + 1px)", "y": "calc(25% + 1px)"}}, 24, 16, 0, 0, 16, 16, 8)
-	literalPlacement, literalPlacementErr := svgUsePlacementWithViewportOrigin(&svgNode{name: "use", attrs: map[string]string{"x": "7", "y": "5"}}, 24, 16, 0, 0, 16, 16, 8)
-	if mathPlacementErr != nil || literalPlacementErr != nil {
-		t.Fatalf("use placement diagnostics failed: math=%v literal=%v", mathPlacementErr, literalPlacementErr)
+	mathUse := &svgNode{name: "use", attrs: map[string]string{"x": "calc(25% + 1px)", "y": "calc(25% + 1px)"}}
+	literalUse := &svgNode{name: "use", attrs: map[string]string{"x": "7", "y": "5"}}
+	mathPlacement, mathPlacementErr := svgUsePlacementWithViewportOrigin(mathUse, 24, 16, 0, 0, 16, 16, 8)
+	literalPlacement, literalPlacementErr := svgUsePlacementWithViewportOrigin(literalUse, 24, 16, 0, 0, 16, 16, 8)
+	mathMaskPlacement, mathMaskPlacementErr := svgUseSupplementalTransform(mathUse, 24, 16, 16, 16, 8)
+	literalMaskPlacement, literalMaskPlacementErr := svgUseSupplementalTransform(literalUse, 24, 16, 16, 16, 8)
+	if mathPlacementErr != nil || literalPlacementErr != nil || mathMaskPlacementErr != nil || literalMaskPlacementErr != nil {
+		t.Fatalf("use placement diagnostics failed: render math=%v literal=%v; mask math=%v literal=%v", mathPlacementErr, literalPlacementErr, mathMaskPlacementErr, literalMaskPlacementErr)
 	}
-	if mathX != literalX || mathY != literalY || mathPlacement != literalPlacement {
-		t.Fatalf("CSS math coordinate resolution diverges before mask composition: math=(%g,%g) matrix=%#v literal=(%g,%g) matrix=%#v", mathX, mathY, mathPlacement, literalX, literalY, literalPlacement)
+	if mathX != literalX || mathY != literalY || mathPlacement != literalPlacement ||
+		mathMaskPlacement != literalMaskPlacement || mathPlacement != mathMaskPlacement {
+		t.Fatalf("CSS math coordinate resolution diverges before mask composition: math=(%g,%g) render=%#v mask=%#v literal=(%g,%g) render=%#v mask=%#v", mathX, mathY, mathPlacement, mathMaskPlacement, literalX, literalY, literalPlacement, literalMaskPlacement)
 	}
 	mathPosition := render("calc(25% + 1px)", "calc(25% + 1px)")
 	resolvedPosition := render("7", "5")
