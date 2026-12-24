@@ -6755,12 +6755,21 @@ func appendCSSLayerPath(parent, segment string) string {
 }
 
 func appendCSSLayerPathWithinBudget(parent, segment string, budget *int) (string, bool) {
-	path := appendCSSLayerPath(parent, segment)
-	cost := len(path)
+	// Charge for the complete length-prefixed path construction before
+	// allocating the escaped path. Counting only the final dotted string
+	// underestimates work for short segments and lets an exhausted budget
+	// accept a path that should be rejected.
+	escapedSegmentLen := len(segment) +
+		strings.Count(segment, "\\\\") +
+		strings.Count(segment, ".")
+	cost := len(parent) + len(strconv.Itoa(len(segment))) + 1 + escapedSegmentLen
 	if budget == nil || cost > *budget {
-		if budget != nil { *budget = 0 }
+		if budget != nil {
+			*budget = 0
+		}
 		return "", false
 	}
+	path := appendCSSLayerPath(parent, segment)
 	*budget -= cost
 	return path, true
 }
