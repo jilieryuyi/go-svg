@@ -15976,12 +15976,9 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 			raw = "none"
 		}
 		if ref := svgNodeCSSURLReference(n, strings.TrimSpace(raw)); ref != "" {
-			if clip := ids[ref]; isSVGElementNode(clip) && clip.name == "clipPath" {
-				clipStyle := styleForWithBudget(clip, inherited, sharedBudget)
-				// Invalid direct-use children are handled by the renderer as an
-				// unavailable clip resource. Do not reject the entire SVG during
-				// document preflight.
-			}
+			// ClipPath child validity is evaluated when the resource is used.
+			// Invalid direct-use children make that clip resource unavailable;
+			// they must not abort parsing/preflight of the containing document.
 		}
 		computed := styleForWithBudget(n, inherited, sharedBudget)
 		for _, child := range n.children {
