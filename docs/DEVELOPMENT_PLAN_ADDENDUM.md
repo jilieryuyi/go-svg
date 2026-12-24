@@ -1215,3 +1215,16 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - **验收命令：** `go test -count=1 -run='^TestAlternatingSVGReferenceChainUsesSharedDepthLimit$' -v -parallel=1 -timeout=1m .`；随后运行 `go test -count=1 -run='^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|TestSVGReferenceScopesUnwindAtEveryFailureDepth)$' -v -parallel=1 -timeout=1m .`。
 - **进度：** 根因定位 100%；代码修复 100%；现有集成回归复用 100%；本地 Go 测试验证 0%；整体 75%（待用户运行验收）。
 - **下一步：** 若该用例通过，继续检查其他 Filter primitive / feImage 引用路径是否也存在“中间资源分配先于嵌套引用深度检查”的错误优先级问题；保持共享深度计数统一，并为每类资源建立边界测试。
+
+
+## DEV-786 — 修正非直径共线椭圆弧的切线退化捷径（2026-12-24）
+
+- **失败用例：** `TestArcEndpointTangentsAreRotationCovariant`。基础水平弦的切线错误地退化为单位垂直向量；旋转 90° 后，因浮点舍入使局部次轴分量不再精确为零，未走相同捷径，得到非协变的切线向量。
+- **根因：** `arcEndpointTangents` 的“次轴弦分量为零”分支把所有共线弦都当作椭圆直径。该假设不成立：只有沿椭圆主轴且弦半长等于修正后的主轴半径时，端点才是该分支所描述的直径端点。对于本用例，半弦长为 5、主轴半径为 8，弦并非直径，必须继续走一般椭圆中心与导数计算。
+- **修复：** 收紧 `ypn == 0` 快捷分支，增加 `math.Abs(xpn) == rxn` 条件；仅在归一化主轴弦确实达到修正半径时使用直径特例。一般共线但非直径的弧保留原有通用计算路径。另一个“次轴半径下溢且弦为次轴直径”的特例未改动。
+- **测试组织：** 复用 `path_parser_test.go` 中已有旋转协变测试，不新增测试文件。
+- **提交：** `5bca0f6b5e5ea8b5fe1d250f5421f8fdc7c306c1`，直接提交 `main`。
+- **验证：** 远程 GitHub 编辑环境不能执行 Go 测试；本项尚未运行验收，不宣称通过。CI 结果忽略。
+- **验收命令：** `go test -count=1 -run='^(TestArcEndpointTangentsAreRotationCovariant|TestArcEndpointTangentsDistinguishLargeArcSelection)$' -v -parallel=1 -timeout=1m .`。
+- **进度：** 根因定位 100%；修复 100%；现有回归复用 100%；本地 Go 测试验证 0%；整体 75%（待用户运行验收）。
+- **后续：** 扩展旋转协变覆盖到非零起点、非圆弧半径、不同 sweep/large-arc 组合，并检查其他弧端点退化捷径是否使用了同样过宽的几何前提。
