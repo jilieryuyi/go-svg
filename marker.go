@@ -316,6 +316,13 @@ func computedMarkerProperty(n *svgNode, key, inherited string, fallbacks []cssCu
 		return inherited
 	}
 	resolved := strings.TrimSpace(winner.value)
+	// var() substitution can produce a token stream that was syntactically
+	// accepted at specified-value time but is invalid for the Marker
+	// reference grammar. Such a declaration is invalid at computed-value
+	// time and therefore computes to unset; Marker references are inherited.
+	if !validMarkerPropertyValue(resolved) {
+		return inherited
+	}
 	// CSS-wide keywords may be literal or produced by var() substitution.
 	// The shared resolver handles revert-layer before this property-specific
 	// inherited/initial behavior is applied.
