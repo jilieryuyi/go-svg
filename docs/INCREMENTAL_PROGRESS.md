@@ -8686,3 +8686,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - This specifically addresses the self-cycle empty pixel and retains nested geometry for mutual cycles.
 - Commit: `f603161`. Focused Go verification pending; no pass claimed. The reported indirect-use error text is not present in current main renderer source, so that log remains inconsistent with current source.
 
+
+
+## DEV-738 — Inline CSS cascade in referenced SVG viewports (2026-12-24)
+
+- Fixed two inline-candidate constructors that omitted the unlayered cascade rank. Normal inline declarations now use rank `1<<30`; inline important declarations use rank `-1`, matching the canonical candidate builder.
+- This addresses the inline-vs-stylesheet ordering path used by `overflow` on SVG roots instantiated through `<use>`. Existing regression matrix retained in `use_test.go`; no new test file.
+- Commit: `5f4a3ebabd9e18b1f7a60b39f8a65c1fced4047b`.
+- Validation pending focused user-side execution. The reported nested-use geometry-bounds mismatch remains open; do not count the reported 1667 failures as resolved. CI ignored.
