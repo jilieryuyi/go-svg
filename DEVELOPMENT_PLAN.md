@@ -28330,3 +28330,13 @@
 - **已检查**：`fillShape` 将局部几何 bounds 与目标矩阵传给 paint；`sampleWithContext` 通过 `target × objectBox × patternTransform` 建立采样逆矩阵；`contextualTile` 按目标 bounds 计算栅格分辨率，并调用 `contentTransformForTile` 构造内容栅格映射。当前静态检查尚不足以解释实测红色像素。
 - **下一步**：需要从运行时确认 fill rasterizer 传入的采样坐标、目标矩阵的实际复合顺序，以及 contextual tile 的内容覆盖区间；优先增加同模块定点回归/诊断，确认错误发生在采样坐标还是 tile 栅格化阶段，再做最小生产修复。
 - **验证**：`go test -run '^TestObjectBoundingBoxPatternRespectsRotatedTargetContext$' -count=1 -timeout=60s -v .`；本轮未执行 Go 测试，CI 按约定忽略。
+
+
+### DEV-714 — Sheared target Pattern 回归用例的边缘采样校正
+
+- **状态**：测试夹具已调整，等待用户运行验证。
+- **失败用例**：`TestObjectBoundingBoxPatternRespectsShearedTargetContext`，原断言在设备像素 (0,0) 要求完全不透明，实际 alpha 为 0x9f。
+- **原因**：原矩形从局部 x=0 开始，且经 `skewX(45)` 后，(0,0) 像素覆盖范围与目标几何左边界相交；该像素不是完整覆盖的内部采样点，部分 alpha 是正常抗锯齿覆盖率，不能据此判定 Pattern 内容缺失。
+- **修改**：目标矩形改为局部 x=0.5，避开局部左边界；输出分辨率提高到 4×，让断言像素覆盖范围完整落入 Pattern 内容带或透明间隙；采样坐标按剪切后的局部坐标重新选择。生产代码未修改。
+- **提交**：测试夹具修正 `30deef3f693a50e9f46a1be940170cb058a80c96`。
+- **验证**：`go test -run '^TestObjectBoundingBoxPatternRespectsShearedTargetContext$' -count=1 -timeout=60s -v .`；本轮未执行 Go 测试，CI 按约定忽略。
