@@ -9887,8 +9887,8 @@ func TestClipFilterSurfaceIntersectsPartiallyOutsideBounds(t *testing.T) {
 	for y := 4; y < 7; y++ {
 		for x := 3; x < 8; x++ {
 			got := surface.RGBAAt(x, y)
-			inside := x == 3 || x == 4
-			if inside && y == 5 {
+			inside := x >= 3 && x < 5 && y >= 5 && y < 7
+			if inside {
 				if got != (color.RGBA{G: 255, A: 255}) {
 					t.Fatalf("pixel (%d,%d) = %#v, want preserved", x, y, got)
 				}
