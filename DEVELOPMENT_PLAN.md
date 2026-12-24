@@ -29618,3 +29618,14 @@
 - **下一步验收**：在发生错误的实际工作目录执行 `git rev-parse HEAD`、`git status --short`、`git grep -n usesBackgroundInput -- filter.go`，确认构建输入；同步当前 main 后再运行 `go test ./... -json -timeout=300s`。
 - **验证边界**：GitHub 远程源码接口不能执行 Go 编译；本轮只完成静态源码核查，不宣称 Go 测试通过。CI 结果按项目约定忽略。
 - **进度**：当前 main 静态核查 100%；复现用户实际工作树错误待提供对应 HEAD/工作区；本项整体 60%。
+
+
+## DEV-VERIFY-20261225-C — engine.go 包级语法错误与当前 main 不一致
+
+- **状态**：当前 main 静态源码核查完成；用户实际编译工作树待定位。
+- **用户报告**：`go test ./... -json -timeout=300s` 在编译阶段报 `engine.go:16652:2: syntax error: non-declaration statement outside function body`。
+- **当前 main 核查**：HEAD 为 `e6580984a3da82dcad28720e9a961ff945c578d4`；`engine.go` blob SHA 为 `086ef59a4c8ad6529e9552154d80568af935097e`。通过 GitHub 文件行范围读取确认，当前 `engine.go` 第 16652 行是 `// compositeNestedSVGClip ...` 注释，随后为合法的函数声明 `func compositeNestedSVGClip(...)`；该位置没有包级可执行语句，也没有用户报告的语法形态。
+- **判断**：此次错误与前几轮 `filter.go` 的未定义标识符报告具有相同特征：报告行号与当前 main 对应内容不匹配。不能在当前 main 上凭旧/异工作区行号盲目改写。
+- **下一步**：在实际报错目录执行 `go list -f '{{.Dir}}' .`、`git rev-parse HEAD`、`git status --short`、`git diff -- engine.go`，并输出 `$pkg = go list -f '{{.Dir}}' .; $n=16652; Get-Content (Join-Path $pkg 'engine.go') | Select-Object -Skip ($n-8) -First 18`，确认 Go 实际编译文件的上下文。
+- **验证边界**：本轮仅通过 GitHub API 静态读取当前 main；没有执行 Go 编译或测试，不宣称通过。按项目约定忽略 CI。
+- **进度**：当前 main 行号与源码核对 100%；实际工作树定位待用户提供命令输出；本项整体 60%。
