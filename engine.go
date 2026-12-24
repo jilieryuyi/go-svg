@@ -13015,16 +13015,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			clipBase, transformErr = multiplyFiniteMatrices(m, targetTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			// The use x/y geometry translation is a supplemental transform
-			// on the referencing element. Its userSpaceOnUse clipPath shares
-			// that transformed user coordinate system, just as a clipPath on
-			// an explicitly translated group does.
-			usePlacement, placementErr := svgUsePlacementWithViewportOrigin(n,
-				parentViewportWidth, parentViewportHeight, budget.viewportOriginX, budget.viewportOriginY,
-				targetStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), targetStyle.xHeight)
-			if placementErr != nil { return placementErr }
-			clipBase, transformErr = multiplyFiniteMatrices(clipBase, usePlacement)
-			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			// A userSpaceOnUse clipPath on <use> is resolved in the
+			// referencing element's current user coordinate system. The <use>
+			// x/y placement translates the shadow-tree geometry, but must not
+			// translate the independently authored clipPath a second time.
+			// The host transform above remains part of clipBase.
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		// Render the target without reapplying its own clip-path. Descendant
