@@ -30,6 +30,15 @@
 
 ## 开发记录
 
+### 2026-12-24：修正嵌套 Mask 合成测试的预乘颜色断言
+
+- 失败用例：`TestNestedMasksComposeWithoutRecursion` 实际像素为 `color.RGBA{B:128, A:128}`，测试却要求蓝色通道至少 240。
+- 根因：`RGBAAt` 返回预乘 alpha 的 `color.RGBA`。纯蓝色在 50% alpha 下，预乘蓝色通道也应约为 128；原断言把预乘通道误当成非预乘颜色，错误拒绝了正确的嵌套 Mask 结果。
+- 修改：同时校验蓝色预乘通道与 alpha 均在 120–136 范围，并在测试旁明确记录预乘 alpha 语义。嵌套 Mask 的实际渲染逻辑不变。
+- 生产代码：未修改；现有结果已经符合预期的约 50% alpha 合成。
+- 状态：测试与开发记录已提交；当前环境未运行 Go 测试，需本地定向验收。CI 忽略。
+
+
 ### 2026-12-24：修正嵌套 Mask 引用栈回滚测试的失败节点
 
 - 失败用例：`TestNestedMaskReferenceStackUnwindsAfterDescendantFailure` 期望 Mask 子树渲染遇到不支持元素时返回 `ErrUnsupportedElement`，实际返回 nil。
