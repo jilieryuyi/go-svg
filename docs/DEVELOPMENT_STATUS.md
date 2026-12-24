@@ -4322,3 +4322,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Tests: 原测试拆分为 cubic / quadratic 子测试，仍集中在 path_parser_test.go。
 - Commits: 210434a implementation; 1586f6e tests; main branch.
 - Validation: 尚未执行 Go 测试；不得视为通过。CI ignored。
+
+
+### DEV-657 — 椭圆弧端点切线保留解析导数长度（2026-12-24）
+
+- Failure: TestParsePathEllipticalArcMarkerEndpointTangents；内部归一化把半径 5 的半圆端点切线错误缩成单位向量，半径校正场景也受影响。
+- Fix: 常规数值分支使用校正后的原始半径 rxCorrected/ryCorrected 计算解析导数；弧中心求解继续使用归一化坐标。保留 sweep 与 rotation 方向。
+- Tests: 沿用 path_parser_test.go 既有测试，不新增文件。
+- Commit: 57d378c, main.
+- Validation: 本轮未执行 Go 测试；验收待本地运行。CI ignored。
