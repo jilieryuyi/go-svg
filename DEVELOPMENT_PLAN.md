@@ -29702,3 +29702,13 @@
 - **下一步**：必须同步最新 main 后运行 `git rev-parse HEAD` 并执行 `go test -run '^(TestCustomPropertyFallbackDependencyCyclesAndEscapedVarTokens|TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation)$' -count=1 -v -timeout=60s .`。若 CSS direct resolver 通过但视觉像素仍不同，沿 `svgGeometryProperty` / `svgRectCornerRadii` 的 custom-property fallback scopes 追踪；若 wide-gamut 仍失败，使用新输出的首个像素 RGBA 定位。
 - **验证边界**：本轮未运行本地 Go 测试，不声称通过。CI 忽略。
 - **进度**：子测试 FailNow 结构性修复 100%；gradient stop 映射修复 100%；CSS 几何视觉差异定位 60%；本项整体 80%。
+
+## DEV-833 — Rectangle subtest isolation and wide-gamut half-alpha channel rounding
+
+- **状态**：两个测试组的 helper 作用域修复已提交；渐变 stop 通道舍入路径已调整；等待本地定向测试。
+- **Rectangle 测试 helper**：本轮用户报告的两个 testing.go:1913 均来自各自测试函数中闭包捕获父级 t。已统一将 render 与 assertSame 改为显式接收当前 *testing.T，所有子测试调用传入子级 t；父级预计算的基准图也显式传入父级 t。覆盖 TestRectangleCornerRadiusComputedCSSValues 和 TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers。
+- **Wide-gamut 渐变**：上一轮把宽色域 stop 经过 parsePaintColor 再转换 color.NRGBA，引入了一次 premultiply/unpremultiply 通道舍入；半透明插值附近会把本应为 255 的绿色通道变成 254。本轮改为直接对 parseCSSColorFunctionFloat 的 gamut-mapped unassociated sRGB 浮点通道做 8-bit round，并在 stop opacity 和插值前写回归一化字节值；不再绕经 color.NRGBAModel。
+- **提交**：7a6e537d8f3917235ab89f21f39bf3f89f41211e；ef9654281a5c107b8bfd1d6c537a0bddc2d8b95e；eafc422280f3e2b8e95fdf550967c5a7df1c22d9。
+- **验证命令**：go test -run '^(TestRectangleCornerRadiusComputedCSSValues|TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation)$' -count=1 -v -timeout=60s .
+- **验证边界**：当前无本地 Go 执行结果，不能宣称通过。若 FailNow 仍出现，需核查用户工作树实际 HEAD；当前 main 这两个测试函数内的 render/assert helper 均显式接收 *testing.T。CI 忽略。
+- **进度**：两个矩形测试的父级 FailNow 消除 100%；宽色域 stop 舍入修正 90%（待像素测试验证）；DEV-833 整体 95%。
