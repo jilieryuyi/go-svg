@@ -136,3 +136,11 @@ This file records incremental plan entries that are appended without rewriting t
 - **Correction:** for non-sRGB CSS `color()` gradient stop values, resolve the stop through `parsePaintColor` and use its canonical 8-bit sRGB channels in the precise stop record. Stop opacity is still applied afterward, and interpolation still operates on normalized channel values.
 - **Validation:** not run locally; no PASS claimed. CI ignored.
 - **Version-gate note:** remote `engine.go` at `main` contains the SVG 1.1 early-return guard added in DEV-789. The reported direct helper failure at `svg2image_test.go:3151` is incompatible with that source and indicates the test runner has not executed the current `main` revision. Confirm local `HEAD` before diagnosing that failure further.
+
+
+## DEV-791 — Preserve fractional gradient precision while reconciling paint gamut mapping (2026-12-25)
+
+- **Regression found during follow-up review:** DEV-789 quantized every wide-gamut float channel, conflicting with existing `TestGradientDisplayP3StopPreservesFractionalConversion` and CSS Color 4's need to preserve fractional stop values during interpolation. The initial DEV-790 canonical-byte shortcut also discarded alpha/fractional precision unconditionally.
+- **Correction:** restore unquantized wide-gamut conversion in `parseCSSColorFunctionFloat`. In the precise gradient-stop path, retain fractional RGB values when they round to the same sRGB byte as ordinary paint parsing; substitute the canonical paint byte only for channels where the two conversion paths actually disagree. Preserve the precise parsed alpha in all cases.
+- **SVG 1.1 status:** the committed early return remains correct; the user's direct-helper failure cannot occur against the current `main` source and requires a synchronized checkout to diagnose.
+- **Validation:** not run locally; no PASS claimed. CI ignored.
