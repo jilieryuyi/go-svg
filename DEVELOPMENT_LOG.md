@@ -677,3 +677,11 @@ Static inspection has not yet isolated whether the missing contribution originat
 
 Suggested verification:
 `go test -count=1 -run '^(TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .`
+
+
+### DEV-906 follow-up — isolate Pattern paint from Background filters (2026-12-25)
+
+Added `TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter` to the existing `background_test.go`. It reuses the sheared nested-viewBox fixture and the same mark/gap sample coordinates, but removes the Filter and Background scope. The test expects the Pattern marks to be premultiplied half-alpha blue and the tile gaps to remain transparent. This creates a clean decision point: a failure places the defect in Pattern tile generation/sampling; a pass shifts investigation to BackgroundCapture/BackgroundImage publication. Commit: `06f6415e1ac8f1f1723826b0a2a9d51fe72e35a2`. Go tests have not been executed in this remote editing environment; no PASS claimed. CI ignored.
+
+Suggested first run:
+`go test -count=1 -run '^TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter$' -v -parallel=1 -timeout=120s .`
