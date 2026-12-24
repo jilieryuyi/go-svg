@@ -5591,3 +5591,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] Verify non-zero-origin `none`, `meet`, `slice`, and alignment regressions locally.
 - **Commit:** `a0fbae437f5b0b9ba0aa329244408943b851e86e` on `main`.
 - **Status:** implementation committed; runtime verification pending. CI ignored.
+
+
+## DEV-620 — Fix malformed XML in Marker URL-tokenizer regression fixture
+
+- [x] Keep the quoted, case-insensitive CSS `URL( "#tip" )` value intact while using a single-quoted XML attribute delimiter.
+- [x] Avoid changing production parsing code for malformed test input.
+- [ ] Run the focused Marker URL-tokenizer test locally.
+- **Commit:** `1ce046e9271f72a7735a79dc4786d22a3d6233d8` on `main`.
+- **Status:** fixture corrected; runtime verification pending. CI ignored.
