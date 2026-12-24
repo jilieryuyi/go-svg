@@ -876,7 +876,7 @@ func TestParseCSSLabFamiliesClampAndRejectMalformedSyntax(t *testing.T) {
 	}
 	for _, input := range []string{
 		"lab(50, 0, 0)", "lch(50 20 30 0.5)", "oklab(0.5, 0, 0)",
-		"oklch(0.5 0.1 30 0.5)", "lab(50 0)", "lch(50 -10 30)",
+		"oklch(0.5 0.1 30 0.5)", "lab(50 0)", "lch(50 -10 30)", "oklch(0.5 -0.1 30)", "lch(50 -1% 30)",
 		"oklab(NaN 0 0)", "oklch(0.5 0.1 nope)",
 	} {
 		if got := parseColor(input); got != nil { t.Errorf("parseColor(%q) = %#v, want nil", input, got) }
