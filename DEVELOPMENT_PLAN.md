@@ -28368,3 +28368,11 @@
 - **修复内容**：`srgb` / `srgb-linear` 按通道裁剪；宽色域矩阵转换落在 sRGB 主色端点时保留精确端点，避免 Local-MINDE 搜索产生次要通道残值。混合色继续走 Local-MINDE。
 - **测试**：复用 `color_test.go` 的 `TestParseCSSColorFunctionSRGB`，不新增测试文件。
 - **验收命令**：`go test -run '^TestParseCSSColorFunctionSRGB$' -count=1 -timeout=60s -v .`；再执行 CSS Color 4 相邻回归。
+
+
+### DEV-630：HSL grad 角度测试夹具修正
+- **状态**：测试期望值已修正并提交，待本地验收。
+- **进度**：标准核对 100%；修正 100%；本地验证 0%。
+- **说明**：`100grad = 90deg`，正确颜色为 `#80ff00`；生产解析器已有 `grad * 0.9`，不应更改。
+- **测试**：复用 `color_test.go`，不新增文件。
+- **验收命令**：`go test -run '^TestParseCSSColorFunctions$' -count=1 -timeout=60s -v .`。
