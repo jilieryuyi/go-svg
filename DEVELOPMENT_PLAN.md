@@ -2778,3 +2778,14 @@
 - 修复 `transformMarkerVectors` 只保留归一化方向、丢失向量长度的问题。归一化乘加后恢复矩阵系数与原向量的尺度乘积；若该乘积超出有限浮点范围，则安全回退为有限方向向量，避免输出 Inf/NaN。零向量仍为零，平移分量不参与切线变换。
 - 生产提交：`ec780431b690d6c5fcd53cada6e636a11aebc5c9`；进度记录：`dc69df5afb09e44b75adc98329f7ba1422e15280`。
 - 状态：修复已提交 main；Go 测试未运行，运行时验证 0%，待验收；忽略 CI。
+
+
+### 2026-12-24：Marker auto-start-reverse 变换对照角度精度
+
+- 失败用例：`TestMarkerAutoStartReverseTransformedPathGeometry/non-uniform_scale` 在像素 (6,6) 出现 alpha 0x2a 与 0x27 的微小差异。
+- 定位：该用例用显式角度 `213.690067526deg` 对照 `auto-start-reverse`。自动角度由 `atan2(8,12) * 180 / π + 180` 得到完整双精度值 `213.69006752597977`；原显式角度仅保留 9 位小数，虽只相差约 2.0e-11 度，但落在非均匀变换后的抗锯齿边缘时会触发不同的像素量化。现有 Marker 实现的方向和矩阵路径一致，无证据表明协议实现本身有偏差。
+- 修改：将测试对照角度提高到完整双精度十进制表示，使显式角度解析后与自动角度计算得到相同的浮点值；不降低渲染精度、不放宽像素断言。
+- 测试组织：只修改既有 `marker_test.go`，未新增测试文件。
+- 提交：`2465c557239cf8f32f6aee846ba9f5250bae7e55`（main）。
+- 状态：测试夹具已修正；当前执行环境不能运行 Go 测试，原始目标测试仍待用户/本地执行验收，未标记通过。
+- 后续：运行 `go test -run ^TestMarkerAutoStartReverseTransformedPathGeometry$ -count=1 -timeout=60s -v .`，并继续 Marker 方向与仿射变换边界覆盖。
