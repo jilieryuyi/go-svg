@@ -28536,3 +28536,8 @@
 - **尚未解决/待证实**：百分比 nested use / symbol viewport 用例涉及的 containing viewport 尺寸、百分比 x/y 和 symbol viewport clip 仍需实际像素测试；目前不能据源码静态检查断言修复。
 - **验证状态**：未运行 Go 测试（GitHub 文件接口无 Go 执行能力）。不得将上述修正标记为通过。
 - **状态**：进行中（use transform 重复合成已纠正，待验证；context paint user-space 推进已实现，待验证；percentage viewport 待定位；本地验证 0%）。
+- **最新复测（用户提供）**：三个定向失败仍原样存在，完整测试失败数仍为 1685；本轮不能将此前的 context paint user-space 推进标记为有效修复。
+- **复核结论**：`renderNodeContent` 在 use 分支前已将当前节点 local transform 合入几何 CTM；`use` 分支再追加 x/y placement。Symbol viewport mapping 在被引用节点提升为 svg 后单独建立。矩阵乘法为标准仿射右乘（右侧矩阵先作用于点），后续修改必须按实际点变换顺序推导，不能只按注释中的“之后/之前”推断。
+- **Pattern 分支待查**：`contextFillUserTransform` 在 style 解析时被复制到 `fillPaintUserTransform`，而 Pattern raster 还存在独立的 `paintUserTransform` / tile CTM。需要继续追踪最终采样时使用哪个字段、何处应用逆矩阵，确认嵌套 scale(1.5) 是否确实进入 Pattern 的采样逆变换；目前仅在 use 分支赋值并不足以证明已生效。
+- **百分比 viewport 分支待查**：外层引用目标本身是 `<use>`，不是 Symbol；其内部 use 的 x/y 与 Symbol width/height 应始终相对活动 containing viewport（本用例根 viewBox 为 20×12），Symbol 自身 viewBox 映射只作用于实例内容。需要沿 `budget.pushViewport` / `nestedSVGViewportSizeInParent` / `nestedSVGViewportMatrixWithParentOrigin` 核对尺寸和 clip 是否一致。
+- **本轮状态**：未提交新的生产代码；三个用例仍失败。下一步先追踪 Pattern 采样端与 use viewport 的活动尺寸来源，再按根因做小范围修复并补充同模块测试。
