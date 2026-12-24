@@ -28340,3 +28340,13 @@
 - **修改**：目标矩形改为局部 x=0.5，避开局部左边界；输出分辨率提高到 4×，让断言像素覆盖范围完整落入 Pattern 内容带或透明间隙；采样坐标按剪切后的局部坐标重新选择。生产代码未修改。
 - **提交**：测试夹具修正 `30deef3f693a50e9f46a1be940170cb058a80c96`。
 - **验证**：`go test -run '^TestObjectBoundingBoxPatternRespectsShearedTargetContext$' -count=1 -timeout=60s -v .`；本轮未执行 Go 测试，CI 按约定忽略。
+
+
+### DEV-715 — 非零原点 objectBoundingBox Pattern 的首个目标间隙采样
+
+- **状态**：已复核测试几何与采样链，疑似实现问题；根因尚未被运行时证实，待定点验证。
+- **失败用例**：`TestObjectBoundingBoxPatternRespectsTransformedTargetContext`。第一个未变换目标为 `x=1,width=4`；Pattern tile 宽度为目标宽度的 50%（2 个用户单位），内容宽度为目标宽度的 25%（1 个用户单位）。因此首个内容区为 [1,2)，首个透明间隙为 [2,3)，像素中心 (2.5,2.5) 应透明。该点位于矩形内部，不是边界抗锯齿问题；第二个变换目标也不覆盖该坐标。
+- **静态链路核对**：`fillShape` 将设备像素中心传入 Pattern；`sampleWithContext` 通过 `inverse(target × objectBox × patternTransform)` 还原目标局部坐标，再按 tile 周期取模；`contextualTile` 对 objectBoundingBox tile 使用 `p.scale × bounds尺寸` 建立栅格，并将 objectBoundingBox 内容映射到规范化 1×1 内容视口。按这些映射，局部 x=0.375 应落在 tile 内的透明区，当前实测却采到红色。
+- **判断**：不应把该失败归因于边界采样，也不应调整测试期望。需要在同模块增加运行时诊断或更小的定点测试，确认实际 `bounds`、`target`、逆变换后的 `lx`、`tx`、`sampleScaleX` 和 tile 像素值；重点检查 Pattern tile 缓存复用与内容栅格坐标之间是否存在偏移。
+- **本轮修改**：仅更新开发计划，未修改生产代码或测试；未执行 Go 测试。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxPatternRespectsTransformedTargetContext$' -count=1 -timeout=60s -v .`。
