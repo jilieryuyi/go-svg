@@ -7088,8 +7088,11 @@ func validMarkerPropertyValue(raw string) bool {
 		return argsValid && nameValid && strings.HasPrefix(decoded, "--") && len(decoded) > 2 &&
 			(!hasFallback || strings.TrimSpace(value[open+1:end]) != "")
 	}
-	_, rest, ok := parseCSSURLFunction(value)
-	return ok && strings.TrimSpace(rest) == ""
+	target, rest, ok := parseCSSURLFunction(value)
+	// CSS url() requires a non-empty URL token. The shared tokenizer accepts
+	// an empty payload for callers that need to distinguish an empty URI;
+	// Marker properties do not define an empty local reference.
+	return ok && strings.TrimSpace(target) != "" && strings.TrimSpace(rest) == ""
 }
 
 func markerCascadeCandidates(n *svgNode, key string) []cssCascadeCandidate {
