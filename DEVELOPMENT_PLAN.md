@@ -30160,3 +30160,11 @@
 - **用户反馈**：`TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes` 在 `rounded_rect_test.go:257` 编译失败，诊断格式化字符串引用了当前测试作用域未定义的 `deepestDiagonal` 和 `percentageOffset`。
 - **修复**：移除这两个未绑定的诊断参数，保留像素坐标、通道及双方 RGBA 信息；不改变测试断言和生产渲染逻辑。
 - **验证**：静态检查修复位置；Go 测试未在远程环境执行，等待本地定向编译验证。CI 忽略。
+
+
+## DEV-871 — Separate rounded-rectangle raster and pathLength geometry
+
+- **Root cause**: the rounded-rectangle renderer used `svgGeometrySamplingTolerance` for its actual raster path. That helper tightens tolerance when `pathLength` is present, so adding `pathLength` changed the flattened curve and antialiasing even when the visible geometry and dash pattern were otherwise equivalent.
+- **Change**: keep the normal raster path at `0.25 / matrixMaxScale`; when `pathLength` is present, build a separate tighter measurement-only rounded path and pass that to `svgStrokeStyleWithPathLength`. Fill and stroke painting continue to use the ordinary raster path.
+- **Scope**: rounded rectangles only; no changes to percentage resolution or `non-scaling-stroke` coordinate conversion.
+- **Verification**: source-level patch committed; targeted Go tests must be run locally. CI ignored.
