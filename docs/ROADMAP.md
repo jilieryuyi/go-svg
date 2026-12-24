@@ -5103,3 +5103,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **状态**：测试输入已修正；本地 Go 测试未执行，待验收；CI 忽略。
 - **进度**：根因定位 100%；测试修正 100%；本地验证 0%。
 - **验收**：go test -run '^TestParsePathImplicitCurveStartCountsTowardPointBudget$' -count=1 -timeout=60s -v .
+
+
+### DEV-659：修复 CSS 扫描器与 Filter 测试文件的编译阻断（2026-12-24）
+
+- **失败现象**：`go test ./...` 在测试执行前失败：`filter_test.go` 复合字面量缺少逗号；`engine.go` 与 `gradient.go` 的 CSS 扫描器包含非法单引号/CRLF rune literal。
+- **根因**：前序编辑把 Go rune literal 的转义反斜杠重复写入源码，导致单引号与 CRLF 字面量被 Go 解析为非法/多字符 rune；Filter edgeMode 表格中行尾注释前缺少字段分隔逗号。
+- **修复**：恢复合法的单引号、CRLF rune literal 源码写法，并补齐 wrap 测试项逗号；不改变 CSS 扫描算法或 Filter 运行语义。
+- **提交**：`f2599bc`（engine.go）、`eabc6dc`（gradient.go）、`6e3993f`（filter_test.go），均直接提交 main。
+- **状态**：静态源码复核已完成；尚未取得本地 Go 编译/测试复验结果。CI 忽略。
+- **进度**：根因定位 100%；编译阻断修复 100%；本地验证 0%。
+- **验收**：`go test ./... -count=1 -timeout=300s`。
