@@ -4062,3 +4062,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: `a0fbae437f5b0b9ba0aa329244408943b851e86e` (`main`).
 - [ ] Run `go test -run '^TestMarkerReferencePercentagesWithViewBoxOriginAndNone$' -count=1 -timeout=60s -v .`.
 - [ ] Run all Marker reference percentage/alignment tests and full Go suite. Runtime verification pending; CI ignored.
+
+
+## DEV-620 — Correct XML quoting in shared Marker URL-tokenizer fixture (2026-12-24)
+
+- Failure: `TestMarkerReferenceUsesSharedCSSURLTokenizer/quoted_case-insensitive_URL` failed during XML parsing, before the CSS URL tokenizer was reached.
+- Root cause: the fixture embedded `URL( "#tip" )` inside a double-quoted XML `marker-end` attribute. The inner quotes terminated the XML attribute and made the document malformed. The companion ClipPath fixture already uses a single-quoted XML attribute.
+- Fix: changed only the Marker test fixture to single-quote the XML attribute, preserving the exact CSS value under test. No production parser change was appropriate; the hex-escaped case had already passed.
+- Commit: `1ce046e9271f72a7735a79dc4786d22a3d6233d8` (`main`).
+- [ ] Run `go test -run '^TestMarkerReferenceUsesSharedCSSURLTokenizer$' -count=1 -timeout=60s -v .`.
+- Runtime verification pending; CI ignored.
