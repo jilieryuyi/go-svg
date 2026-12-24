@@ -13232,8 +13232,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget)
 }
 
-// compositeNestedSVGViewport clips a nested SVG surface to its viewport in the
-// parent user coordinate system before compositing it onto the destination.
+// compositeNestedSVGViewport clips a nested SVG surface to a rectangular
+// region in the coordinate system mapped by transform before compositing it
+// onto the destination. For nested SVG elements this is the child user space
+// after the viewport/viewBox mapping.
 func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, width, height, opacity float64) error {
 	if width <= 0 || height <= 0 || opacity <= 0 { return nil }
 	inverse, ok := newAffineInverse(transform)
