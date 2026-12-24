@@ -3052,7 +3052,7 @@
 - 失败用例：`TestMarkerTransformedTangentsPreserveZeroLengthVertices` 的两个非零切线分别得到 `(0, 2/3)` 与 `(-1, 0)`，期望 `(0, 2)` 与 `(-3, 0)`；零长度顶点必须继续保持零向量。
 - 修改：`transformMarkerVectors` 对乘积及结果均有限的普通输入，直接通过矩阵线性部分与 `math.FMA` 计算；仅在可能溢出时回退到既有归一化路径。仿射平移不参与向量变换，线性变换的模长不丢失。
 - 测试：扩展现有 `marker_test.go` 用例，同时覆盖零长度向量、单位向量和非单位向量；未新增测试文件。
-- 提交：源码 `393fe3ad31ce785d64d83741a774f11ca362fb71`；测试提交随后记录。
+- 提交：源码 `393fe3ad31ce785d64d83741a774f11ca362fb71`；测试提交：`d9b36d254ec7f876a33009d16ccae71dd5c91797`。
 - 状态：源码及回归测试已提交；当前连接不提供本地 Go 执行环境， focused test 尚未运行，不能标记验收通过。CI 忽略。
 - 进度：实现 100%；回归测试编写 100%；本地执行 0%；协议验收 0%。
 - 验收命令：`go test -run '^TestMarkerTransformedTangentsPreserveZeroLengthVertices$' -count=1 -timeout=60s -v .`，随后运行 Marker tangent/orientation 测试组。
