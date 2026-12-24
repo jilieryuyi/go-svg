@@ -1,3 +1,11 @@
+## DEV-775 — `<use>` referenced SVG bounds diagnostics (2026-12-24)
+
+- **状态**：失败诊断已提交；生产修复待根因确认。
+- The reported mismatch is isolated to `meet_default_overflow`; the other three meet/slice overflow variants pass. Added failure-only top-level child bounds logs to the existing regression, comparing `<defs>`, transformed instance group, and root percentage sibling for the `<use>` and explicit nested-SVG documents.
+- **提交**：`9a905bf8`；记录：`bcb76e4f`、`0353ac0f`、`84c33e91`。
+- **验证**：诊断代码尚未运行；没有宣称通过；CI 忽略。
+- **下一步**：执行 `go test -run '^TestUseViewportOverflowAndRootPercentageSibling$' -count=1 -timeout=60s -v .`，根据新增的分项 bounds 日志定位错误贡献，再修复生产代码。
+
 ## DEV-774 — `<use>` + `<symbol>` objectBoundingBox reference frame (2026-12-24)
 
 - **状态**：代码已提交，定向测试待验证。
