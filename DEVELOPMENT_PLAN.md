@@ -29134,3 +29134,17 @@
 - **验证状态：** 远程 GitHub 编辑环境不能运行 Go 测试；本地验收待执行，不宣称通过。CI 结果忽略。
 - **进度：** 根因分析 100%；生产修复 100%；本地运行验证 0%；整体 75%。
 
+
+
+## DEV-829 — 让 ClipPath 资源级循环交集 fail closed（2026-12-25）
+
+- **状态**：生产代码修复已提交；本地定向验证待执行。
+- **失败用例**：`TestClipPathSelfAndMutualResourceCyclesTerminate` 的 self-reference 与 mutual-reference 子用例。宿主矩形在循环资源裁剪下仍绘制为不透明红色，期望透明；无关蓝色兄弟元素应继续正常绘制。
+- **根因**：`renderNode` 在资源级 `clip-path` 交集阶段检查到 `resourceClipRef` 已存在于 `clipStack` 时，直接跳过合成交集组的渲染，并保留当前资源原始子几何 mask。这样重复资源边没有被解释为空轮廓，循环 ClipPath 的自身几何仍可泄漏到宿主。
+- **修复**：资源级交集现在始终通过合成组调用普通 `renderNode`，不再提前跳过活动引用。已有 `renderNode` 循环保护在 `parent.clipGeometry` 上识别重复边并返回空贡献，因此自引用得到空交集；互引用沿 B→A 的活动路径同样逐层得到空轮廓。引用深度限制、临时 surface 预算及 defer 释放路径保持不变。
+- **生产提交**：`cfc1e7c719f2b6a4c90be3047d543905c16286c5`（`fix: fail closed on clipPath resource cycles`）。
+- **测试组织**：沿用 `engine_viewport_test.go` 中既有表驱动 self/mutual 子测试，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestClipPathSelfAndMutualResourceCyclesTerminate$' -v -parallel=1 -timeout=1m .`。
+- **回归验证**：`go test -count=1 -run '^(TestClipPathSelfAndMutualResourceCyclesTerminate|TestClipPathResourceReferencesRejectSelfAndMutualCycles|TestClipPathResourceClipPathCyclesTerminate|TestClipPathResourceAndChildClipPathsIntersect|TestClipPathResourceIntersectionBudgetFailureRestoresState|TestClipPathNestedInvalidUnitsRestoresBudgetAndStack)$' -v -parallel=1 -timeout=2m .`
+- **验证说明**：GitHub 远程编辑工具不能执行 Go 测试；上述命令需在本地 checkout 运行，本次不宣称测试通过。按要求忽略 CI 结果。
+- **进度**：根因定位 100%；生产修复 100%；本地定向验证 0%；整体 75%。
