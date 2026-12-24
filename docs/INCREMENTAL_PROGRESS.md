@@ -9144,3 +9144,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Source changes:** none in this increment; DEV-789 remains the applicable implementation fix.
 - **Verification:** no local Go execution in this increment; expected result is established by source-path inspection only, not runtime PASS. CI ignored.
 - **Next:** rerun `TestClosedSubpathZeroLengthSeamInheritsMarkerTangents` on current main. If it still fails, capture the current checkout's exact source revision and test body before changing tangent selection.
+
+
+## DEV-791 — Make coincident Marker paint-order assertion sample interior coverage (2026-12-25)
+
+- **Reported test:** `TestCoincidentStartMidEndMarkersUseSVGPaintOrder` sampled pixel (4,2) and received blue RGBA with alpha 0x20.
+- **Chronology:** report began 2026-12-24 22:48:03 +08:00; current main already contains the coincident-role replacement path. The returned blue channel confirms marker-end is the topmost role at the sampled edge.
+- **Root cause:** the test sampled the narrow antialiased triangle tip. Its low alpha measures subpixel edge coverage, not paint-order failure. A color-order test must sample an interior pixel.
+- **Change:** move the sample to (2,2), safely inside the shared triangle body, and require opaque blue. No production renderer change.
+- **Validation:** source/test update committed; local Go execution 0%, so no runtime PASS claimed. CI ignored.
+- **Focused command:** `go test -count=1 -run='^TestCoincidentStartMidEndMarkersUseSVGPaintOrder$' -v -parallel=1 -timeout=1m .`
