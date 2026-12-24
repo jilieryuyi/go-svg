@@ -4500,3 +4500,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: no Go test executed in remote editing environment; CI ignored; no pass claimed.
 - **Next**: rerun both DEV-770 and DEV-771 focused tests. If both outputs have zero opaque pixels, trace Marker child rendering/viewport clipping before Pattern sampling. If pixels exist but buffers match, inspect contextFillRef and `svgPattern.transform` at the sampling boundary, including whether the actual paint is the derived definition.
 - **Focused commands**: `go test -run '^TestUserSpacePatternMarkerContextFillKeepsTransformedHostFrame$' -count=1 -timeout=60s -v .`; `go test -run '^TestUserSpacePatternMarkerContextFillTransformOverrideIsObservableUnderHostTransform$' -count=1 -timeout=60s -v .`.
+
+### DEV-772 — Transformed host frame for userSpaceOnUse Marker context-stroke Pattern (2026-12-24)
+
+- **User evidence**: `TestUserSpacePatternMarkerContextStrokeKeepsTransformedHostFrame` fails because the href-derived Pattern produces no opaque blue pixel. The fixture uses the same transformed multi-host Marker setup as DEV-770/771, but supplies the host paint through `stroke=url(#derived)` and the Marker child consumes it through `stroke="context-stroke"`.
+- **Source audit**: `marker.go` captures host stroke paint/ref/bounds/transforms into the Marker context. `styleFor` transfers context-stroke metadata to the child stroke style. `resolveStrokeSVGPaint` maps stroke metadata to the fill-style paint resolver, and `affineStrokePaintPolygon` samples user-space paint using the captured `strokePaintUserTransform`. This is structurally parallel to context-fill; the failing assertion by itself does not distinguish absent Marker stroke geometry from transparent/misaligned Pattern sampling.
+- **Diagnostic improvement**: replaced the generic color assertion with a focused diagnostic reporting opaque pixel count, blue-dominant count, and nontransparent pixel bounds. Existing test remains in `pattern_test.go`; no new test file.
+- **Production code**: unchanged pending pixel footprint evidence. Avoided duplicating a speculative fix across fill and stroke paths.
+- **Commit**: 560bc7778ab1b08a110fb2184e2a7daf294edf4c.
+- **Validation**: Go tests not executed in remote editing environment; CI ignored; no pass claimed.
+- **Next**: rerun DEV-770 and DEV-772. If both have no nontransparent pixels, investigate Marker viewport/content painting and child path style first. If content is present but no blue-dominant pixels, inspect context paint resolution and stroke sampling. Once a common cause is proven, fix both fill and stroke paths together and rerun DEV-771 override-observability tests.
+- **Focused command**: `go test -run '^TestUserSpacePatternMarkerContextStrokeKeepsTransformedHostFrame$' -count=1 -timeout=60s -v .`.
