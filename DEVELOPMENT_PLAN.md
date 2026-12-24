@@ -2688,3 +2688,12 @@
 - **提交：** `3823f6de78fd7abbfb3b0013448a23ae33682b64`，直接提交 `main`。
 - **状态：** 实现已提交；未在当前环境执行 Go 测试，等待本地聚焦验证；CI 忽略。
 - **验收命令：** `go test -run '^(TestLegacyGeometryBoundsUseCSSShapeProperties|TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal|TestGeometryCascadeLayerOrderingAcrossStyleElements|TestGeometryRevertLayerAcrossElementFamilies)$' -count=1 -timeout=60s -v .`
+
+### DEV-573：四分之一周旋转的精确仿射系数（2026-12-24）
+
+- **失败用例：** `TestLegacyGeometryBoundsUsesTransformOriginContext`。期望边界最小 Y 为精确的 5，实际为 4.999999999999999。
+- **根因：** SVG `rotate(90)` 通过 `math.Sin/Cos` 计算矩阵，理论上的零系数产生约 (6e-17) 的残差；带 transform-origin 的矩阵组合再将该残差传播到 bounds。
+- **修复：** 在 `transform.go` 增加 `sinCosDegrees`，对 90° 的整数倍返回精确的 `-1/0/1` 系数，其他角度仍走标准三角函数。SVG rotate 的普通及三参数形式共用该结果，避免在 bounds 层做有损坐标舍入。
+- **提交：** `3386dc4cfe3ac4676254d302130024f6d6456e59`，直接提交 `main`。
+- **状态：** 实现已提交；未在当前环境执行 Go 测试，等待本地聚焦验证；CI 忽略。
+- **验收命令：** `go test -run '^(TestLegacyGeometryBoundsUsesTransformOriginContext|TestTransformRotate|TestTransformRotateAboutPoint|TestTransformOriginReferenceBox|TestSVGTransformOrigin)$' -count=1 -timeout=60s -v .`
