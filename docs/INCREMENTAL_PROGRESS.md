@@ -8123,3 +8123,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 沿用现有 `pattern_test.go` 回归用例，没有新增测试文件。
 - **状态：**生产代码已提交；Go 定向测试未在当前环境运行，不宣称通过。CI 忽略。
 - **验收命令：**`go test -run '^(TestMarkerContextPaintUserSpacePatternPercentageOrigin|TestMarkerContextPaintPatternOriginDefaultsToZero|TestMarkerContextPaintPatternUnitDefaultsIndependently|TestMarkerContextPaintObjectBoundingBoxPatternPercentageOrigin)$' -count=1 -timeout=60s -v .`
+
+## DEV-593 — Marker context paint Pattern viewport 修复复核与验证计划（2026-12-24）
+
+- 复核 main 最新提交：DEV-592 的三项生产代码提交均已进入 main；pattern_test.go 中保留 TestMarkerContextPaintUserSpacePatternPercentageOrigin，覆盖 context-fill/context-stroke 与 x/y/组合百分比坐标对照。
+- 修复路径已覆盖宿主 viewport 宽高及 origin 快照，并在 Marker 切换自身 viewport 后供 context paint Pattern 百分比解析使用；普通 Pattern 仍使用当前活动 viewport。
+- 仓库目前没有独立的 DEVELOPMENT_LOG.md / DEVELOPMENT_STATUS.md；本项目既有进度台账统一维护于 docs/INCREMENTAL_PROGRESS.md，继续沿用，避免重复建立文档。
+- **状态：**代码已合入 main；当前会话未获得可执行仓库工作区，无法运行 Go 定向测试，因此测试状态保持“待本地验证”，不宣称通过。CI 忽略。
+- **下一步：**优先取得 TestMarkerContextPaintUserSpacePatternPercentageOrigin 及相邻 Marker context Pattern 回归的本地结果；若通过，转向 Marker content geometry bounds 的 filter/mask/clip 组合与引用继承边界；若失败，先修复本用例，不扩散到其他模块。
+- **验收命令：**go test -run '^(TestMarkerContextPaintUserSpacePatternPercentageOrigin|TestMarkerContextPaintPatternOriginDefaultsToZero|TestMarkerContextPaintPatternUnitDefaultsIndependently|TestMarkerContextPaintObjectBoundingBoxPatternPercentageOrigin)$' -count=1 -timeout=60s -v .
