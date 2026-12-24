@@ -1,3 +1,12 @@
+## DEV-781 — Honor explicit CSS inherit for non-inherited clip-path (2026-12-25)
+
+- **Reported test:** `TestClipPathExplicitInheritResolvesParentDeclaration` returned an empty computed value for a child with `clip-path: inherit`.
+- **Root cause:** `styleProperty` special-cased `clip-path` and `preserveAspectRatio` by treating `inherit` like `initial`/`unset`, returning the initial value before the general CSS-wide `inherit` resolver could walk the parent chain. This contradicted CSS-wide keyword semantics: a property may be non-inherited by default and still honor explicit `inherit`.
+- **Fix:** narrowed the special case to `initial` and `unset`; explicit `inherit` now reaches the existing parent-computed-value path, including the existing style-inheritance-boundary behavior. Production change is one condition; existing direct-parent and nested-SVG tests are reused.
+- **Commit:** `e8945455c0a700340bf7472aa8fadac3a244351a`.
+- **Status:** source-level fix committed; focused local Go execution 0%; no PASS claim. CI ignored.
+- **Next:** run `TestClipPathExplicitInheritResolvesParentDeclaration`, `TestClipPathUnsetAndNestedSVGExplicitInheritance`, and the CSS cascade regression group.
+
 ## DEV-780 — Exercise ClipPath scope rollback on a real descendant failure (2026-12-25)
 
 - **Reported test:** `TestClipPathDescendantFailureRestoresReferenceScopeAndBudget` received nil instead of `ErrUnsupportedElement`.
