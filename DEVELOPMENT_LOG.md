@@ -1,5 +1,13 @@
 # Development Log
 
+## 2026-12-25 — DEV-861 add first-pixel diagnostics to transformed pathLength oracle
+
+- The transformed rounded-rectangle regression continued to fail after DEV-858 through DEV-860 aligned local tessellation tolerance, production maximum-scale calculation, and SVG transform parsing.
+- Kept the byte-exact raster assertion. On mismatch, the test now reports the composed affine matrix, local and host measured path lengths, and the first differing pixel with both RGBA values. This is diagnostic instrumentation only; it does not weaken the test or change renderer behavior.
+- Next step is to use the first differing pixel to isolate dash phase/period calibration versus the coordinate space used by non-scaling-stroke pathLength measurement, then patch the production path.
+- No local Go test execution available in this remote editing session; no PASS claimed. CI ignored.
+
+
 ## 2026-12-25 — Isolate nested SVG clip compositor
 
 - **Problem:** Repeated local builds reported `non-declaration statement outside function body` at changing lines inside the final `compositeNestedSVGClip` function. The remote `main` copy had balanced braces, so a one-line adjustment could not reliably address the recurring parser failure.
