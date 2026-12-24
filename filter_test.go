@@ -9755,7 +9755,7 @@ func TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot(t *tes
 					filterStack: make(map[string]bool),
 				}
 				dst := image.NewRGBA(bounds)
-				err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+				err := applySVGFilter(dst, target, svgStyle{fillOpacity: 1, strokeOpacity: 1}, identity(), nil, nil,
 					map[string]*svgNode{"f": filter}, make(map[string]bool),
 					make(map[string]bool), budget, "f")
 				if err != nil {
