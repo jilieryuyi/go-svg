@@ -5518,3 +5518,12 @@ CI is fully ignored and is not a validation gate.
 ### Marker URL fragment validation (2026-12-24)
 - Keep render-time Marker URL lookup aligned with the shared CSS URL/URI-fragment decoding rules, including percent-encoded UTF-8 IDs.
 - Regression coverage samples the interior of the Marker geometry; boundary pixels are reserved for antialiasing assertions.
+
+## DEV-613 — Marker test-suite recovery and alpha oracle correction (2026-12-24)
+
+- [x] Restore `marker_test.go` after identifying an accidental 15,105-line deletion in commit `441366be98c50580bc0ef49cd8ada75f776f916b`.
+- [x] Restore from the intact parent revision `173c25258d982abe654d510731026d1fd1fc3375`, retaining the Unicode fragment test's corrected interior sample.
+- [x] Correct both presentation-attribute `revert-layer` pixel oracles from `(5,2)` to `(4,2)`. The original triangle geometry places `(5,2)` on its lower diagonal antialias edge, explaining alpha `0x70`; `(4,2)` is interior.
+- [ ] Execute the focused three-test command, adjacent Marker cascade regressions, and full Go suite locally; connector-side test execution is unavailable. CI ignored.
+- **Commit:** `a12198dab11819640f5b09a03cd9719a1f4bf3c8` on `main`.
+- **Status:** source/test correction committed; runtime verification pending.
