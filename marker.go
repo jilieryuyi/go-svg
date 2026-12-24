@@ -773,6 +773,12 @@ if nonScalingMarker {
 							markerSVG.attrs["preserveAspectRatio"] = value
 						}
 						markerSVG.children = []*svgNode{content}
+						// Marker overflow is applied once, when the complete Marker
+						// surface is composited below. Defer the generic nested-SVG
+						// viewport clip here; otherwise its legacy clip:auto default
+						// can clip Marker content even when computed overflow is
+						// visible/auto.
+						markerSVG.deferNestedSVGViewportClip = true
 						renderErr = renderNode(layer, &markerSVG, markerStyle, viewportWorld,
 							gradients, patterns, ids, useStack, clipStack, budget)
 					} else {
