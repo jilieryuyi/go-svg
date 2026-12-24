@@ -14555,12 +14555,21 @@ func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, h
 		if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
 			strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
 			resolved, valid := svgCSSMathLength(raw, reference, fontSize, rootFontSize,xHeight...)
-			if !valid || resolved < 0 { return 0, false }
+			if !valid || resolved < 0 {
+				// An explicitly supplied but invalid radius computes to the
+				// initial zero value. It is not omitted/auto and therefore must
+				// not copy the radius from the opposite axis.
+				return 0, true
+			}
 			value = resolved
 		} else {
 			value = nestedSVGLengthWithFont(raw, math.NaN(), reference, fontSize, rootFontSize,xHeight...)
 		}
-		if !finiteMatrixValue(value) || value < 0 { return 0, false }
+		if !finiteMatrixValue(value) || value < 0 {
+			// Preserve the distinction between an invalid authored value and
+			// an absent/auto radius (the latter alone participates in copying).
+			return 0, true
+		}
 		return value, true
 	}
 	rx, hasRX := resolve(rawRX, viewportWidth)
