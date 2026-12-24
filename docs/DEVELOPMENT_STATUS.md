@@ -4407,3 +4407,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - User-provided NRGBA evidence proved the lime pixel is correctly rendered as opaque green (`R=0,G=255,B=0,A=255`), while the test predicate mistakenly required `R>220`. Corrected predicate to `R<40` and added NRGBA diagnostics to percentage/transform assertions.
 - Commit: `5f1a41ce752bc6edf33601b1c951336ae88383b3`.
 - Production code unchanged. Focused tests not run in this workflow; CI ignored. Await latest focused output before changing rendering code.
+
+### DEV-763 — Nested-use analytical bounds oracles (2026-12-24)
+
+- Extended the existing percentage-sized nested-use raster test with an independent geometry-bounds assertion: the inner Symbol viewport and inner-use percentage coordinates should yield [6,3.6]-[14,8.4]; the outer use width/height must not resize the referenced use chain.
+- Extended the transformed nested-use test with an analytical bounds assertion for [7,3]-[9,5], separating transform/placement geometry from raster sampling.
+- Kept both regressions in use_test.go; no new test files and no production renderer changes.
+- Commit: 8838d5340d600202986abf8d42a4e43669772009.
+- Go tests were not run in this remote workflow. No pass is claimed; CI ignored.
+- Next: run the three nested-use focused tests on this exact main revision. If analytical bounds pass but raster pixels fail, isolate the defect to viewport clipping/raster transform rather than analytical geometry; if bounds fail, fix the shared geometry traversal first.
