@@ -5546,3 +5546,13 @@ CI is fully ignored and is not a validation gate.
 - [ ] Execute focused test, adjacent Marker viewBox tests, and full Go suite locally.
 - **Commit:** `2fc6723523d35bfb0766dd103708daf9c65d74d3` on `main`.
 - **Status:** test oracle corrected; production code unchanged; runtime verification pending. CI ignored.
+
+
+## DEV-616 — Marker viewBox reference-point alignment
+
+- [x] Reproduce coordinate mapping issue for non-square viewBox with non-zero origin.
+- [x] Include viewBox origin and preserveAspectRatio meet/slice alignment offsets when mapping refX/refY.
+- [x] Apply identical mapped reference point to Marker content transform and viewport clip transform.
+- [ ] Execute focused regression, adjacent Marker viewBox tests, and full Go suite locally.
+- **Commit:** `a98c2963b07dad0c849dd71700e7a309a1239ebb` on `main`.
+- **Status:** implementation committed; runtime verification pending. CI ignored.
