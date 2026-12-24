@@ -611,9 +611,40 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		startCos, startSin := ux-centerX, uy-centerY
 		endCos, endSin := -ux-centerX, -uy-centerY
 		tangent := func(cosTheta, sinTheta float64) pathPoint {
-		// Preserve the analytic derivative's magnitude in document
-		// coordinates. Marker orientation uses its direction, while the
-		// path geometry exposes the complete endpoint tangent vectors.
+			localX, localY := -rxCorrected*sinTheta, ryCorrected*cosTheta
+			magnitude := math.Max(math.Abs(localX), math.Abs(localY))
+			if magnitude == 0 || math.IsInf(magnitude, 0) || math.IsNaN(magnitude) {
+				return pathPoint{}
+			}
+			localX, localY = localX/magnitude, localY/magnitude
+			if !sweep {
+				localX, localY = -localX, -localY
+			}
+			return pathPoint{x: cosPhi*localX - sinPhi*localY, y: sinPhi*localX + cosPhi*localY}
+		}
+		return tangent(startCos, startSin), tangent(endCos, endSin)
+	}
+	cx, cy, ok := arcCenterOffset(xpn, ypn, rxn, ryn, largeArc, sweep)
+	if !ok {
+		return pathPoint{}, pathPoint{}
+	}
+	ux, uy := (xpn-cx)/rxn, (ypn-cy)/ryn
+	vx, vy := (-xpn-cx)/rxn, (-ypn-cy)/ryn
+	delta := arcVectorAngle(ux, uy, vx, vy)
+	if !sweep && delta > 0 {
+		delta -= 2 * math.Pi
+	}
+	if sweep && delta < 0 {
+		delta += 2 * math.Pi
+	}
+	// The sweep flag determines parameter direction. Do not infer it
+	// from a signed angle whose cross product may lose sign information
+	// at extreme minor-radius ratios.
+	direction := 1.0
+	if !sweep {
+		direction = -1
+	}
+	tangent := func(cosTheta, sinTheta float64) pathPoint {
 		localX, localY := -rxCorrected*sinTheta, ryCorrected*cosTheta
 		return pathPoint{
 			x: direction * (cosPhi*localX - sinPhi*localY),
