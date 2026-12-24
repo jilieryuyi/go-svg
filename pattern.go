@@ -1945,18 +1945,25 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			delete(depthLimited, id)
 			delete(depthLimitedAt, id)
 		}
+		// The top-level Pattern being prepared is the paint-server root,
+		// not a dependency edge. Count nested Pattern references and <use>
+		// instances beneath it so a chain of exactly maxSVGReferenceDepth
+		// <use> edges agrees with the renderer's useStack boundary.
+		countPatternFrame := len(building) > 0
 		if knownDescendantDepth, known := patternDependencyDepth[id]; known &&
 			dependencyDepth+1+knownDescendantDepth > maxSVGReferenceDepth {
 			markDepthLimited(id)
 			return nil
 		}
-		if !canEnterPatternDependencyDepth(dependencyDepth) {
-			markDepthLimited(id)
-			return nil
+		if countPatternFrame {
+			if !canEnterPatternDependencyDepth(dependencyDepth) {
+				markDepthLimited(id)
+				return nil
+			}
+			dependencyDepth++
+			defer func() { dependencyDepth-- }()
+			recordDependencyDepth(dependencyDepth)
 		}
-		dependencyDepth++
-		defer func() { dependencyDepth-- }()
-		recordDependencyDepth(dependencyDepth)
 		maximumDepth := dependencyDepth
 		activePatternDepthFrames = append(activePatternDepthFrames, &maximumDepth)
 		defer func() { activePatternDepthFrames = activePatternDepthFrames[:len(activePatternDepthFrames)-1] }()
