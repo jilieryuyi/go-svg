@@ -1759,9 +1759,9 @@ func TestNestedUseContextStrokeObjectBoundingBoxGradientUsesOuterInstanceBounds(
 				<stop offset="1" stop-color="blue"/>
 			</linearGradient>
 			<g id="nested-context-stroke-gradient-leaf">
-				<rect x="0.25" y="1.25" width="2" height="2" fill="none"
+				<rect x="1.5" y="1.5" width="2" height="2" fill="none"
 					stroke="context-stroke" stroke-width="1"/>
-				<rect x="6.25" y="1.25" width="2" height="2" fill="none"
+				<rect x="5.5" y="1.5" width="2" height="2" fill="none"
 					stroke="context-stroke" stroke-width="1"/>
 			</g>
 			<g id="nested-context-stroke-gradient-wrapper">
@@ -1776,8 +1776,8 @@ func TestNestedUseContextStrokeObjectBoundingBoxGradientUsesOuterInstanceBounds(
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	left := color.NRGBAModel.Convert(img.At(0, 1)).(color.NRGBA)
-	right := color.NRGBAModel.Convert(img.At(7, 1)).(color.NRGBA)
+	left := color.NRGBAModel.Convert(img.At(1, 2)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(7, 2)).(color.NRGBA)
 	if left.R <= left.B || left.A < 200 {
 		t.Fatalf("nested context-stroke objectBoundingBox Gradient left pixel = %#v, want red-dominant stroke", left)
 	}
