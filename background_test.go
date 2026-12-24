@@ -14105,6 +14105,37 @@ func TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution(t *testing.T)
 	}
 }
 
+// Test the rotated nested viewport's visible contribution independently of
+// BackgroundImage. If this passes while the capture integration test fails,
+// viewport clipping/compositing is correct and the defect is in backdrop
+// publication or sampling rather than nested SVG rasterization.
+func TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+	<g enable-background="new">
+		<svg x="1" y="1" width="3" height="1"
+			transform="rotate(90 2.5 1.5)" overflow="hidden">
+			<rect x="0" y="0" width="6" height="4" fill="blue"/>
+		</svg>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render rotated nested SVG viewport without backdrop filter: %v", err)
+	}
+
+	for _, point := range [][2]int{{2, 0}, {2, 1}, {2, 2}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{B: 255, A: 255}); got != want {
+			t.Errorf("pixel inside rotated nested viewport (%d,%d) = %#v, want opaque blue %#v", point[0], point[1], got, want)
+		}
+	}
+	for _, point := range [][2]int{{1, 1}, {3, 1}, {2, 3}, {4, 2}} {
+		if got := dst.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("pixel outside rotated nested viewport (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
+
 // Consolidated from background_rotated_nested_viewport_pattern_snapshot_test.go
 func TestBackgroundCapturePublishesRotatedPatternInNestedViewBox(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
