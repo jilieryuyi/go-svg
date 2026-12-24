@@ -1014,7 +1014,9 @@ func TestMarkerStartOnClosedPathRendersBeforeFirstVertex(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	got := color.NRGBAModel.Convert(img.At(4, 7)).(color.NRGBA)
+	// auto-start-reverse rotates the Marker viewport as well as its content.
+	// Sample inside the rotated viewport; the lower row is correctly clipped.
+	got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
 	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
 		t.Fatalf("closed-path marker-start pixel = %#v, want visible red marker before first vertex", got)
 	}
