@@ -17870,3 +17870,11 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Regression coverage: existing `TestGeometryRevertLayerAcrossElementFamilies` in `engine_viewport_test.go`, extended with an important-inline rollback case; no additional test file.
 - Implementation commit: `87398fd13a83f7ffdb5eb264fc44297fe560f3a3`; regression-test commit: `7d48230cc5653db61f3ea0f7732c755302998202`.
 - Runtime validation pending; do not count this item as verified conformance until focused and adjacent Go tests pass. CI ignored.
+
+
+## Build gate — CSS scanner and filter test syntax (2026-12-24)
+
+- User-provided compiler output identified syntax blockers in `engine.go`, `gradient.go`, and `filter_test.go`.
+- Corrected single-quote and CRLF rune literals in the CSS custom-property scanners, and restored the missing comma in the Gaussian blur edge-mode test table.
+- Commits: `f2599bc`, `eabc6dc`, `6e3993f`.
+- This is build hygiene, not a claim of additional SVG protocol conformance. Local `go test ./...` verification remains pending; CI ignored.
