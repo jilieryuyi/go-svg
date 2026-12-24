@@ -815,7 +815,7 @@ func TestRootSVGMinMaxConstraintMatrix(t *testing.T) {
 		},
 		{
 			name: "percentage constraints use corresponding fallback axis",
-			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80" style="min-width:50%; max-height:25%"/>`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" style="min-width:50%; max-height:25%"/>`,
 			fallbackWidth: 300, fallbackHeight: 120, wantWidth: 150, wantHeight: 30,
 		},
 		{
