@@ -15010,9 +15010,6 @@ func svgUseReferenceTargetIsNonGraphics(target *svgNode) bool {
 }
 
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
-	// Preserve the incoming CTM: <use> x/y placement is in the containing user space,
-	// while the use element's transform applies to the referenced instance.
-	inputTransform := m
 	// Enter scopes at the content boundary rather than the outer renderNode
 	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
 	// renderNode; placing the scope here ensures that clone enters exactly one
