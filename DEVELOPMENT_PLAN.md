@@ -1,3 +1,14 @@
+## DEV-814 — Preserve guaranteed-invalid custom properties during inheritance lookup (2026-12-24)
+
+- **状态**：生产修复已提交；定向测试待本地验证。
+- **问题**：`TestCSSCustomPropertyWideKeywordsAndCascade/initial_makes_custom_property_guaranteed-invalid` 中，子元素声明 `--corner: initial` 后，`var(--corner, 8px)` 错误地使用父元素的 `4px`。
+- **根因**：变量解析器把“当前节点没有可用值”一律当作“当前节点没有声明”，继续向父节点搜索。对于 `initial`（以及无低层 origin 可回退时的 `revert`），这是错误的：显式声明使该节点的自定义属性 guaranteed-invalid，不能再从祖先恢复值。
+- **修复**：在祖先查找时区分“没有声明”与“获胜声明为 initial/revert”。后者终止祖先搜索，保留 invalid 状态，让消费端 `var()` 使用 fallback。正常继承、显式 inherit/unset 和 revert-layer 回退路径保持不变。
+- **提交**：`c5e4ef43bbfb50d5aa87de915a7063c76a57a273`。
+- **测试组织**：复用 `svg2image_test.go` 的 wide-keyword/cascade 用例及 `gradient_test.go` 的 wide-keyword 用例，无新增测试文件。
+- **验证**：未在远端环境运行 Go 测试；待本地定向回归；CI 忽略。
+- **下一步**：验证 initial/revert fallback、unset/inherit 继承、revert-layer 同层回退及 var() 循环/invalid winner。
+
 ## DEV-813 — Custom property `revert` without lower cascade origins (2026-12-24)
 
 - **状态**：生产修复已提交；定向测试待本地验证。
