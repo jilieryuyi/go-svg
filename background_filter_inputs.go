@@ -87,10 +87,10 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 			break
 		}
 	}
-	// Every new buffer starts transparent. A nested new scope composes the
-	// nearest ancestor's accumulated buffer with any earlier content already
-	// present in its transactional destination; pixels painted before the
-	// outermost new scope are deliberately not imported.
+	// Start with the nearest available ancestor backdrop when one exists.
+	// The destination is the current scope's transactional paint result, so
+	// overlay it for both nested and outermost new scopes. This also captures
+	// content painted in the current scope before its first seed boundary.
 	if ancestor != nil && ancestor.surface != nil {
 		copyBounds := surface.Bounds().Intersect(ancestor.surface.Bounds())
 		if frame.hasRegion {
@@ -105,8 +105,8 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 				copy(surface.Pix[di:di+4], ancestor.surface.Pix[si:si+4])
 			}
 		}
-		compositeSurfaceOverBackground(surface, dst, 1, frame)
 	}
+	compositeSurfaceOverBackground(surface, dst, 1, frame)
 	frame.surface = surface
 	frame.release = release
 	frame.generation++

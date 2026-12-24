@@ -4222,3 +4222,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Aligned `nearestNeighborImageColor` with `bilinearImageColor`: both now interpret inputs in absolute image coordinates and subtract `Bounds.Min` before clamping/indexing. This fixes sampling for images whose raster bounds have non-zero or negative origins.
 - Regression: `TestNearestNeighborImageColorUsesAbsoluteBoundsAndClampsCoordinates`.
 - Progress: coordinate-contract diagnosis 100%; implementation 100%; local Go execution 0%; test acceptance pending. No pass claim; CI ignored.
+
+
+## DEV-635 — Seed the current transactional canvas into every new Background frame
+
+- `seedCurrentBackgroundScope` previously composited the current destination only when an available ancestor new frame existed. An outermost new frame therefore discarded content already painted into its current transactional destination before its first seed; nested new frames then had no ancestor pixel to inherit.
+- Keep ancestor-surface copying conditional on an available nearest ancestor, but always source-over the current transactional destination into the newly allocated surface. Region clipping, nearest-ancestor isolation, pixel accounting, and generation updates remain unchanged.
+- Regression: `TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions`.
+- Progress: root cause 100%; implementation 100%; local Go execution 0%; test acceptance pending. No pass claim; CI ignored.
+- Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.

@@ -3249,3 +3249,12 @@
 - 修改：最近邻采样在裁剪前先减去 \x60Bounds.Min.X/Y\x60，再按图像相对范围 clamp 并访问像素；与双线性采样保持一致。没有改变中心取整规则或边界 clamp 语义。
 - 状态：坐标契约差异定位 100%；生产代码修正 100%；本地 Go 执行 0%；测试验收待验证。未声称测试通过；CI 忽略。
 - 验收：\x60go test -run '^TestNearestNeighborImageColorUsesAbsoluteBoundsAndClampsCoordinates$' -count=1 -timeout=60s -v .\x60；并回归 \x60go test -run '^(TestNearestNeighborImageColorUsesAbsoluteBoundsAndClampsCoordinates|TestBilinearImageColorUsesAbsoluteBoundsAndClampsCoordinates|TestSVGImage.*NearestNeighbor.*)$' -count=1 -timeout=60s -v .\x60。
+
+
+### DEV-635 — 初始化 Background new 帧时合成当前事务画布（2026-12-24）
+
+- 失败用例：`TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions`。内层 new 帧初始化后，外层已绘制的红色像素没有进入其 Background surface。
+- 根因：`seedCurrentBackgroundScope` 只在找到可用祖先 new 帧时才把当前事务目标 `dst` 合成到新 surface。最外层 new 帧没有祖先，因此其在首次 seed 前已经绘制到事务目标中的内容被完全丢弃；后续嵌套 new 帧自然也无法继承该像素。
+- 修改：祖先 surface 的复制仍仅在存在可用最近祖先时进行；将当前事务目标的 source-over 合成移到祖先条件之外，使最外层和嵌套 new 帧都保留当前作用域在 seed 边界前已绘制的内容。区域裁剪、最近祖先硬边界、像素预算及 generation 更新保持不变。不新增测试文件。
+- 状态：根因定位 100%；生产代码修正 100%；本地 Go 执行 0%；测试验收待验证。当前环境不能执行 Go 测试，未声称目标测试通过；CI 忽略。
+- 验收：`go test -run '^TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions$' -count=1 -timeout=60s -v .`；并回归 `go test -run '^(TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions|TestPatternContextKeyFollowsPushedNestedBackgroundScopes|TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfaces)$' -count=1 -timeout=60s -v .`。
