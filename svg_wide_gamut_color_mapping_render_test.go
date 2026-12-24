@@ -45,7 +45,13 @@ func TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation(t *testing.T)
 		<rect width="16" height="8" fill="url(#g)"/>
 	`)
 	if !bytes.Equal(wide, mapped) {
-		t.Fatalf("wide-gamut gradient stop differs from mapped sRGB equivalent")
+		for i := range wide {
+			if wide[i] != mapped[i] {
+				pixel := i / 4
+				t.Fatalf("wide-gamut gradient stop differs from mapped sRGB equivalent at (%d,%d): wide=%v mapped=%v",
+					pixel%16, pixel/16, wide[pixel*4:pixel*4+4], mapped[pixel*4:pixel*4+4])
+			}
+		}
 	}
 }
 
