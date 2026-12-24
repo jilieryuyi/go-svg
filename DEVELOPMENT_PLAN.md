@@ -29510,3 +29510,17 @@
 - **定向验收**：`go test -count=1 -run '^TestConvolveMatrixKernelUnitLengthInterpolatesShearedSample$' -v -parallel=1 -timeout=1m .`。
 - **关联验收**：`go test -count=1 -run 'ConvolveMatrix.*(KernelUnitLength|Sheared|PreserveAlpha|EdgeModes)' -v -parallel=1 -timeout=3m .`。
 - **进度**：根因定位 100%；生产修复 100%；定向与关联回归待执行；本项整体 80%。
+
+
+## DEV-FILTER-20261225-C — preserveAlpha 非方形卷积核 divisor 期望
+
+- **状态**：测试契约已修正；生产实现经公式核对无需修改；Go 回归待本地执行。
+- **失败用例**：`TestConvolveMatrixPreserveAlphaWithNonSquareKernelTargetAndDivisor`；实际 RGBA=(20,10,5,64)，原期望=(40,20,10,64)。
+- **根因**：测试设置 divisor=2，却按 divisor=1 计算预期。命中的源像素为预乘 RGBA=(80,40,20,128)，先还原 straight RGB，再除以 2，最后使用目标像素原 alpha=64 重新预乘，结果应为 (20,10,5,64)。
+- **协议语义**：`preserveAlpha` 只保留目标像素的 alpha；不会绕过卷积结果的 divisor。straight-color 通道仍须执行 kernel sum / divisor，再按目标 alpha 重新预乘。
+- **修改**：将测试期望改为 (20,10,5,64)，并补充注释明确 divisor 的作用顺序。未修改生产代码，避免为满足错误期望破坏协议行为。
+- **提交**：`e4584ebfb522cb7758e77451fc9f06d577c45d45`。
+- **定向验收**：`go test -count=1 -run '^TestConvolveMatrixPreserveAlphaWithNonSquareKernelTargetAndDivisor$' -v -parallel=1 -timeout=1m .`。
+- **关联验收**：`go test -count=1 -run 'ConvolveMatrix.*(PreserveAlpha|Divisor|NonSquare)' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：远程 GitHub 编辑环境不能执行 Go 测试；以上命令待本地运行。忽略 CI。
+- **进度**：根因与公式核对 100%；测试修正 100%；定向及关联回归待执行；本项整体 80%。
