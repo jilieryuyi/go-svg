@@ -12990,6 +12990,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			clipBase, transformErr = multiplyFiniteMatrices(m, targetTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			var bounds floatBounds
+			var err error
 			// A <use> instance of a <symbol> establishes a concrete viewport.
 			// Its objectBoundingBox reference frame is that viewport, not
 			// overflow-visible descendants that happen to paint beyond it.
