@@ -10746,11 +10746,18 @@ func markerObjectBoundingBoxFilterBounds(n *svgNode, bounds floatBounds, ids map
 	w, okW := coord("width", 1.2); h, okH := coord("height", 1.2)
 	if !okX || !okY || !okW || !okH || w < 0 || h < 0 { return floatBounds{}, false, nil }
 	if w == 0 || h == 0 { return floatBounds{}, true, nil }
+	// Resolve the origin and extent independently. Computing the far edge
+	// from (offset+size)*objectExtent can introduce avoidable rounding drift
+	// (for example, 10%+70% of a 10-unit box becoming 7.999999999999999).
+	// Adding the scaled size to the already-resolved origin preserves the
+	// intended region dimensions and avoids that extra accumulation.
+	regionMinX := bounds.minX + x*bounds.width()
+	regionMinY := bounds.minY + y*bounds.height()
 	region := floatBounds{
-		minX: bounds.minX + x*bounds.width(),
-		minY: bounds.minY + y*bounds.height(),
-		maxX: bounds.minX + (x+w)*bounds.width(),
-		maxY: bounds.minY + (y+h)*bounds.height(),
+		minX: regionMinX,
+		minY: regionMinY,
+		maxX: regionMinX + w*bounds.width(),
+		maxY: regionMinY + h*bounds.height(),
 		valid: true,
 	}
 	if !region.usable() { return floatBounds{}, false, nil }
