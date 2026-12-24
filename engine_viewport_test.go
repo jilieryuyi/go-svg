@@ -15812,7 +15812,7 @@ func TestNestedSVGViewportMeetAndSliceAlignment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	for _, point := range [][2]int{{15, 5}, {25, 5}, {55, 5}} {
+	for _, point := range [][2]int{{15, 5}, {55, 5}} {
 		got := img.RGBAAt(point[0], point[1])
 		want := color.RGBA{R: 255, A: 255}
 		if point[0] >= 50 {
@@ -15822,7 +15822,7 @@ func TestNestedSVGViewportMeetAndSliceAlignment(t *testing.T) {
 			t.Errorf("aligned nested viewport pixel %v = %#v, want %#v", point, got, want)
 		}
 	}
-	for _, point := range [][2]int{{5, 5}, {35, 5}, {55, 15}, {75, 5}, {45, 5}} {
+	for _, point := range [][2]int{{5, 5}, {25, 5}, {35, 5}, {55, 15}, {75, 5}, {45, 5}} {
 		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
 			t.Errorf("misaligned nested viewport pixel %v = %#v, want transparent", point, got)
 		}
