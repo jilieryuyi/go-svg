@@ -2789,3 +2789,15 @@
 - 提交：`2465c557239cf8f32f6aee846ba9f5250bae7e55`（main）。
 - 状态：测试夹具已修正；当前执行环境不能运行 Go 测试，原始目标测试仍待用户/本地执行验收，未标记通过。
 - 后续：运行 `go test -run ^TestMarkerAutoStartReverseTransformedPathGeometry$ -count=1 -timeout=60s -v .`，并继续 Marker 方向与仿射变换边界覆盖。
+
+
+### 2026-12-24：Marker important 声明的层优先级高于 inline specificity
+
+- 失败用例：`TestMarkerCascadeInlineImportantLayerPrecedence/layered_important_beats_inline_important`。命名层中的 `marker-start: ... !important` 被 style 属性中的 inline important 错误覆盖；同组 inline `revert-layer` 子用例可通过。
+- 定位：共享 `cssCascadeCandidateWins` 将重要声明的层比较与 `layer` 名称差异绑定，并在后续阶段再比较 inline 优先级。层级本身已有统一的数值 `layerRank` 编码：普通声明按正向顺序、重要声明按反向顺序，inline unlayered important 使用最低 rank。将层 rank 比较放在 inline 优先级之前，才能严格保证 named-layer important 优先于 unlayered inline important。
+- 修改：统一在 importance 相同后先比较 `layerRank`，再比较 inline specificity、selector specificity 和源顺序；移除依赖 layer 字符串分支的重复比较。普通声明仍由 unlayered rank 高于 named layers；重要声明仍反转层顺序。
+- 影响范围：共享 CSS cascade comparator，覆盖 Marker 与其他使用 `cssCascadeCandidates` / `resolveCSSCascadeCandidates` 的属性，不局限于 marker。
+- 测试组织：复用既有 `marker_test.go` 的 `TestMarkerCascadeInlineImportantLayerPrecedence`，未新增测试文件。
+- 提交：代码 `ae72196c7f25c841d7c534c179f318ad0bc7094c`（main）。
+- 状态：代码已提交；当前环境未运行 Go 测试，目标用例及普通层/重要层/inline/revert-layer 相关回归待本地验收。
+- 后续：运行 `go test -run ^TestMarkerCascadeInlineImportantLayerPrecedence$ -count=1 -timeout=60s -v .`，并验证几何属性、绘画属性及自定义属性共享级联路径没有优先级回归。
