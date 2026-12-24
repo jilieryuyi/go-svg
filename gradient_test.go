@@ -3379,7 +3379,7 @@ func TestCSSVarCycleFallbackDoesNotBreakDependencyCycle(t *testing.T) {
 
 func TestCSSVarCycleInFallbackDependencyInvalidatesProperty(t *testing.T) {
 	n := &svgNode{attrs: map[string]string{
-		"style": "--cycle: var(--cycle, 10px); --dependent: var(--missing, var(--cycle, 20px)); --stable: var(--missing, 40px)",
+		"style": "--cycle: var(--cycle, 10px); --dependent: var(--missing, var(--cycle, 20px)); --stable: var(--missing, var(--cycle, 40px))",
 	}}
 	for _, tc := range []struct{ raw, want string }{
 		{"var(--dependent, 30px)", "30px"},
