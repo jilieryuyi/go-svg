@@ -13336,7 +13336,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				return fmt.Errorf("%w: <%s> is not permitted as SVG 1.1 clipPath geometry", ErrUnsupportedElement, child.name)
 			}
 			if child.name == "use" && !svgClipPathUseHasDirectGeometryReference(child, ids) {
-				return fmt.Errorf("%w: <use> in clipPath must reference a direct geometry element", ErrUnsupportedElement)
+				// Invalid <use> content makes this ClipPath unavailable, not
+				// the referencing graphics element. The earlier validation path
+				// normally handles this; keep the raster path defensive too.
+				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 			}
 			geometry := clipGeometryNode(child)
 			if err := renderNode(mask, geometry, clipStyle, clipMatrix, gradients, patterns, ids, useStack, clipStack, budget); err != nil { return err }
@@ -13358,10 +13361,17 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			}
 		}
 		resourceClip = strings.TrimSpace(resourceClip)
+		resourceClipRef := svgNodeCSSURLReference(clip, resourceClip)
+		resourceClipIsCycleEdge := resourceClipRef != "" && clipStack[resourceClipRef]
 		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
-			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
-			// Traverse each resource edge. If it closes a cycle, renderNode
-			// ignores only that edge and retains the current resource geometry.
+			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") &&
+			!resourceClipIsCycleEdge {
+			// Follow non-repeated resource edges, but omit a resource-level
+			// edge that points to an already active ClipPath. Doing this here,
+			// while constructing the aggregate silhouette, avoids relying on
+			// CSS cascade of a synthetic group's clip-path property to detect
+			// the cycle. For A -> B -> A, B's geometry is retained and only
+			// B -> A is omitted; for A -> A, A's own geometry is retained.
 			intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
 			if intersectionErr != nil {
 				return intersectionErr
