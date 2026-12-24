@@ -1573,9 +1573,14 @@ func patternComputedTransformValue(node *svgNode, depth int, fallbacks []cssCust
 	// literal invalid declaration here, before it can mask patternTransform.
 	// Values containing var() are deferred until substitution above and keep
 	// computed-value invalidation semantics.
-	if !hadVariable {
-		if _, err := parseCSSPatternTransform(value); err != nil {
-			return "", true, false, false
+	switch strings.ToLower(value) {
+	case "initial", "unset", "revert", "revert-layer", "inherit", "none":
+		// CSS-wide keywords and none are valid computed transform values.
+	default:
+		if !hadVariable {
+			if _, err := parseCSSPatternTransform(value); err != nil {
+				return "", true, false, false
+			}
 		}
 	}
 	switch strings.ToLower(value) {
