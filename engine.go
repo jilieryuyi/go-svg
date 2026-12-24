@@ -13123,7 +13123,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				// SVG 1.1 treats an indirect use target as an invalid clipPath
 				// resource. Ignore the resource and paint the host normally;
 				// rejecting the entire document is unnecessarily destructive.
-				return fmt.Errorf("%w: <use> in clipPath must reference a direct geometry element", ErrUnsupportedElement)
+				// An invalid ClipPath resource is unavailable, but the
+				// referencing graphics element remains renderable. Ignore this
+				// clipping effect rather than aborting the document render.
+				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
 			}
 		}
 		// The resource passed the display check above. Its display value
@@ -13137,12 +13140,17 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// beyond the document-wide limit.
 		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
 		defer leaveClipReference()
+		ignoreCyclicResourceClip := false
 		if validationErr := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget)); validationErr != nil {
 			if validationErr == errSVGClipPathResourceCycle {
-				// Cyclic resource-level clipping produces an empty silhouette.
-				return nil
+				// A repeated resource-level clip-path edge is invalid, but it
+				// does not invalidate the current resource's own child geometry.
+				// Keep this ClipPath silhouette and omit only the cyclic edge
+				// when the aggregate resource intersection is constructed below.
+				ignoreCyclicResourceClip = true
+			} else {
+				return validationErr
 			}
-			return validationErr
 		}
 		// A directly referenced geometry element may itself reference this
 		// ClipPath. That edge must be checked while the resource is active;
@@ -13369,7 +13377,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			}
 		}
 		resourceClip = strings.TrimSpace(resourceClip)
-		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
+		if !ignoreCyclicResourceClip && resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
 			// Always traverse the edge, including a repeated reference. The
 			// ordinary renderNode cycle guard sees clipGeometry=true and drops
