@@ -28983,3 +28983,17 @@
 - **验证状态：** 远程 GitHub 编辑环境不能运行 Go 测试；本地验收待执行，不宣称通过。CI 结果忽略。
 - **进度：** 根因分析 100%；回归断言修正 100%；本地运行验证 0%；整体 75%。
 
+
+
+## DEV-822 — 修正负 CSS 圆半径测试的属性回退前提（2026-12-25）
+
+- **失败用例：** `TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal`。
+- **根因：** 第二个负半径夹具同时设置 XML presentation attribute `r="20"` 和 CSS `r:-5`。负值不符合 CSS 圆半径几何属性的非负值语法，因此该 CSS 声明不参与有效级联；有效的 XML presentation attribute 仍提供半径 20，故测得边界 [30,10]-[70,50]。这不是解析器把负半径当成正半径。
+- **修复：** 删除第二个夹具的 XML `r="20"`，保留 `style="r:-5"`。这样 CSS 声明无效后使用属性初始值，不会意外回退到一个有效的 XML 半径；原有 XML `r="-5"` 用例仍独立覆盖负 XML 半径。
+- **生产代码：** 未修改；测试夹具此前混淆了无效 CSS 声明与 presentation attribute 的正常级联回退。
+- **提交：** `643907f1f3c919702247f744dcd031548eba86bc`。
+- **测试组织：** 复用 `engine_viewport_test.go`，未新增测试文件。
+- **验收命令：** `go test -count=1 -run '^(TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal|TestLegacyGeometryBoundsUseCSSShapeProperties|TestSVGGeometryPropertiesRejectNegativeAndInvalidValues)$' -v -parallel=1 -timeout=1m .`
+- **验证状态：** 远程 GitHub 编辑环境不能运行 Go 测试；本地验收待执行，不宣称通过。CI 结果忽略。
+- **进度：** 根因分析 100%；回归夹具修正 100%；本地运行验证 0%；整体 75%。
+
