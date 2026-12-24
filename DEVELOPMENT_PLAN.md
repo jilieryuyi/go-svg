@@ -27565,3 +27565,12 @@
 - Fix: 对 Mask 区域单位坐标引入极小的数值边缘容差，并保持左/上边包含、右/下边排除的半开区间约定；容差只吸收矩阵运算误差，不改变可见尺度上的区域几何。
 - Regression: 复用 `engine_viewport_test.go` 中现有 `TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip`，保留逐像素精确比较。
 - Validation: 源码和计划记录已提交；Go 测试未在当前环境执行。CI 按要求忽略。
+
+
+### DEV-653 — 避免嵌套 SVG 子项 ClipPath 与 viewport 的重复边缘覆盖（2026-12-24）
+
+- Failure: `TestNestedSVGOverflowClipComposesWithAncestorTransformAndChildClipPath`；带祖先旋转/平移时，嵌套 SVG 的 viewport overflow clip 与子几何元素 ClipPath 的组合结果不同于等价扁平矩形。
+- Root cause: 嵌套 SVG 先将子树（包括子元素 ClipPath）栅格化，再对整张中间层执行 viewport supersampling。若子元素 ClipPath 已完全把绘制限制在 viewport 内，共享边界的像素覆盖率会被二次相乘，无法等同于一次几何覆盖采样。
+- Fix: 增加保守的 `nestedSVGChildrenClipWithinViewport` 判定。仅当所有可绘制直接子项都是无额外变换、无子树的基础几何元素，且各自 ClipPath 的有效几何边界完全位于 nested viewport 内，才跳过冗余的第二次 viewport clip；遇到未知元素、无 ClipPath、变换、复杂子树或无法计算的 bounds 一律保留原有裁剪路径。
+- Regression: 复用 `engine_viewport_test.go` 现有失败用例；不新增测试文件、不放宽像素比较。
+- Validation: 源码与计划记录已准备提交；当前环境未执行 Go 测试。CI 按要求忽略。

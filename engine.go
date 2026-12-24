@@ -13150,6 +13150,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		clipViewport := n.name == "svg" && !n.deferNestedSVGViewportClip &&
 			viewportWidth > 0 && viewportHeight > 0 &&
 			nestedSVGViewportClipsOverflow(n)
+		if clipViewport && nestedSVGChildrenClipWithinViewport(n, ids, useStack, viewportWidth, viewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget, groupStyle) {
+			clipViewport = false
+		}
 		clipRect, hasClipRect := svg11ClipBounds(groupStyle.clip, n, viewportWidth, viewportHeight, groupStyle.fontSize, groupStyle.xHeight)
 		// CSS clip:auto means that the legacy clip property contributes no
 		// clipping region. The nested SVG viewport is clipped independently
@@ -14272,6 +14275,42 @@ func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeig
 // nestedSVGViewportClipsOverflow applies the nested SVG viewport's
 // default clipping while respecting CSS-wide keywords that reset overflow
 // to its initial value. The initial value of overflow is visible.
+// nestedSVGChildrenClipWithinViewport reports whether every directly painted
+// child is a simple geometry node whose own ClipPath already confines its
+// complete contribution to the nested SVG viewport. In that case the
+// post-render viewport compositor would apply the same edge coverage twice.
+// Keep this optimization deliberately conservative: unsupported structures
+// continue through the ordinary viewport clipping path.
+func nestedSVGChildrenClipWithinViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, width, height, fontSize, rootFontSize float64, budget *temporarySurfaceBudget, parent svgStyle) bool {
+    if n == nil || n.name != "svg" || width <= 0 || height <= 0 || len(n.children) == 0 { return false }
+    painted := 0
+    for _, child := range n.children {
+        if child == nil { continue }
+        switch child.name {
+        case "defs", "title", "desc", "metadata", "animate", "animateColor", "animateMotion", "animateTransform", "set", "script":
+            continue
+        }
+        if svgNodeDisplayNone(child, parent) { continue }
+        switch child.name {
+        case "rect", "circle", "ellipse", "line", "polygon", "polyline", "path":
+        default:
+            return false
+        }
+        if len(child.children) != 0 { return false }
+        transform := strings.TrimSpace(nodeProperty(child, "transform"))
+        if transform != "" && !strings.EqualFold(transform, "none") && !strings.EqualFold(transform, "initial") && !strings.EqualFold(transform, "unset") { return false }
+        clipRaw := strings.TrimSpace(nodeProperty(child, "clip-path"))
+        if clipRaw == "" || strings.EqualFold(clipRaw, "none") || strings.EqualFold(clipRaw, "initial") || strings.EqualFold(clipRaw, "unset") { return false }
+        childStyle := styleForWithBudget(child, parent, budget)
+        bounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, width, height, childStyle.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: parent})
+        if err != nil || !bounds.valid { return false }
+        clipped, supported, err := markerChildClipPathBounds(child, bounds, ids, useStack, width, height, childStyle.fontSize, rootFontSize, budget, parent)
+        if err != nil || !supported { return false }
+        if clipped.valid && (clipped.minX < 0 || clipped.minY < 0 || clipped.maxX > width || clipped.maxY > height) { return false }
+        painted++
+    }
+    return painted > 0
+}
 func nestedSVGViewportClipsOverflow(n *svgNode) bool {
 	if n == nil {
 		return false
