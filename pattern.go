@@ -1131,15 +1131,9 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 				restoreContentViewport = p.budget.pushViewport(viewWidth, viewHeight, viewX, viewY)
 			}
 		} else if p.contentUnits == "objectBoundingBox" {
-			// When tile and content coordinates both use objectBoundingBox,
-			// percentage lengths in the content are relative to the Pattern
-			// tile viewport, not the full normalized target box. This keeps a
-			// 50% content rectangle half a 50%-sized tile rather than filling it.
-			contentViewportWidth, contentViewportHeight := 1.0, 1.0
-			if p.units == "objectBoundingBox" {
-				contentViewportWidth, contentViewportHeight = p.width, p.height
-			}
-			restoreContentViewport = p.budget.pushViewport(contentViewportWidth, contentViewportHeight, 0, 0)
+			// objectBoundingBox content coordinates are normalized to the
+			// complete target bounds, independently of the repeating tile size.
+			restoreContentViewport = p.budget.pushViewport(1, 1, 0, 0)
 		}
 		defer restoreContentViewport()
 		useStack := make(map[string]bool)
@@ -1739,14 +1733,9 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 			restoreContentViewport = budget.pushViewport(viewWidth, viewHeight, viewX, viewY)
 		}
 	} else if contentUnits == "objectBoundingBox" {
-		// With matching objectBoundingBox units, the Pattern tile itself
-		// establishes the percentage viewport for its content. A mixed-unit
-		// Pattern instead uses the full normalized target box.
-		contentViewportWidth, contentViewportHeight := 1.0, 1.0
-		if units == "objectBoundingBox" {
-			contentViewportWidth, contentViewportHeight = p.width, p.height
-		}
-		restoreContentViewport = budget.pushViewport(contentViewportWidth, contentViewportHeight, 0, 0)
+		// objectBoundingBox content coordinates are normalized to the
+		// complete target bounds, independently of the repeating tile size.
+		restoreContentViewport = budget.pushViewport(1, 1, 0, 0)
 	}
 	defer restoreContentViewport()
 	useStack := make(map[string]bool)
