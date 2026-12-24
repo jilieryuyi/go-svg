@@ -8034,3 +8034,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Status:** Production fix committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
 - **Verification:** `go test -run '^(TestMarkerAutoOrientationPreservesContextPatternPaint|TestMarkerAutoOrientationClipsPatternTilesAtViewportCorners|TestMarkerAutoOrientationRotatesPatternCoordinateFrame|TestMarkerTransformedHostPreservesPatternContextFill|TestMarkerTransformedHostPreservesPatternContextStroke|TestMarkerContextFillPatternContentClipsAtTileEdges|TestMarkerOverflowAndPatternTileClippingCompose)$' -count=1 -timeout=60s -v .`
 - **Follow-up:** Confirm rotated context-fill and context-stroke Pattern pixels are opaque at (4,5), while tile-edge clipping, non-contextual host transforms, and already-contextual host paint cases remain unchanged.
+
+
+## DEV-583 — Preserve transformed Marker tangent magnitudes (2026-12-24)
+
+- **Failure:** `TestMarkerAutoOrientationUsesTransformedHostTangents` expected affine-transformed vectors (2,1) and (3,4), but received normalized (0.5,0.25) and (0.75,1).
+- **Root cause:** `transformMarkerVectors` normalized both the matrix coefficients and each tangent vector to avoid intermediate overflow, but never restored their combined scale. This preserved orientation while silently changing the vector values, violating the helper's vector-transform contract.
+- **Fix:** Restore the product of coefficient and vector scales after the normalized multiply/add. If that combined scale is outside the finite float range, retain the finite normalized direction as a safe fallback rather than emitting infinities. Zero-length vectors remain zero and translation remains excluded.
+- **Production commit:** `ec780431b690d6c5fcd53cada6e636a11aebc5c9`.
+- **Status:** Production fix committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
+- **Verification:** `go test -run '^(TestMarkerAutoOrientationUsesTransformedHostTangents|TestMarkerTransformedTangentsPreserveZeroLengthVertices|TestMarkerAutoOrientationAcrossClosedSeamZeroLengthRuns|TestMarkerAutoOrientationDoesNotLeakAcrossSubpaths|TestMarkerTangentsAfterClosepathMatchIndependentSubpath)$' -count=1 -timeout=60s -v .`
+- **Follow-up:** Verify exact transformed vectors, start/mid/end angles, zero-length preservation, and closed-subpath tangent behavior.
