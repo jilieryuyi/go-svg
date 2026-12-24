@@ -1,3 +1,13 @@
+## DEV-877 — PatternTransform 混合坐标内容映射、负圆角语义与 XML URL 夹具
+
+- **触发**：用户报告 PatternTransform objectBoundingBox 测试中平移后的条纹完全透明；另有带引号 URL fallback 测试生成非法 XML；负数 rx 测试与另一现有用例对负数半径应被忽略的 SVG 几何语义相冲突。
+- **Pattern 根因与修复**：objectBoundingBox tile + userSpaceOnUse content 的上下文栅格路径先将内容坐标转换到规范 tile，再缩放像素，但未将 patternTransform 的正向变换应用到该规范内容栅格。采样端已通过逆变换定位，因此栅格端也必须在 tile 坐标中应用正向变换；加入与采样逆变换配对的变换，并保留 transform-origin 处理。仅作用于该混合坐标组合且无 viewBox 的路径。
+- **负半径语义**：移除此前把负数 XML rx/ry 直接升级为 Render 错误的专门检查。SVG 几何属性的无效负长度按初始值处理；既有 AutoInvalid 测试明确要求负 rx 被忽略并绘制方角。将旧的互相矛盾测试改为验证无错误且方角绘制，不降低像素断言。
+- **XML 夹具**：修复 fallback 测试同类问题，双引号 XML 属性中的 CSS URL 双引号编码为 &quot;，由 XML 解析后还原。
+- **提交**：pattern.go 9d358f23c98d7ac159a58000ac7f52d51883c391；engine.go 13ff7c4b80a826b98acf5e772c92197984fc628d；reference_test.go 6191f1a5b27a61acebd2495b409e0275429118e7；rounded_rect_test.go d0f80e21f555fbbaa1451fd343ea9cc53fb056f6。
+- **验证**：已提交到 main；远程编辑环境未运行 Go 测试，待本地定向运行。CI 忽略，不声称 PASS。
+- **进度**：三项根因定位 100%；生产修复 100%；测试夹具与冲突测试修正 100%；定向运行验证 0%；DEV-877 整体 75%。
+
 ## DEV-876 — 修复负 CSS math 覆盖判断与 XML 双引号实体编码
 
 - **触发**：DEV-875 后用户复测仍报告三个原失败。复查确认上一轮对负数 XML 属性的覆盖判断仍错误地依赖 styleProperty 的最终 found 状态；此外，测试夹具改成单引号 XML 属性仍触发当前解析器的 XML 错误。
