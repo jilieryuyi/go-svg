@@ -18158,11 +18158,11 @@ func TestPatternTransformImportantStylesheetBeatsInlineNormal(t *testing.T) {
 func TestPatternTransformExplicitInheritUsesParentComputedValue(t *testing.T) {
 	want := renderPatternTransformComposition(t, `patternTransform="translate(2 0)"`)
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4" viewBox="0 0 16 4">
-		<defs style="transform: translate(2px, 0px)">
+		<g style="transform: translate(2px, 0px)">
 			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" style="transform: inherit">
 				<rect width="1" height="4" fill="red"/>
 			</pattern>
-		</defs>
+		</g>
 		<rect width="16" height="4" fill="url(#p)"/>
 	</svg>`)
 	opts := DefaultOptions()
