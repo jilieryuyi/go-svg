@@ -5966,3 +5966,15 @@ CI is fully ignored and is not a validation gate.
 - **Focused validation batch**: go test -run '^(TestBackgroundAlphaRegionWithIndependentPostFilterMask|TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
 - **Required evidence**: include local git rev-parse HEAD.
 - **Validation**: pending local run; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
+
+## DEV-802 — verify repeated feBlend BackgroundAlpha named-result snapshots on transparent backdrop
+
+- **Priority**: P1 — Filter Effects named-result chaining and transparent backdrop semantics.
+- **Status**: fixture inspected and failure chronology checked; post-fix local validation pending.
+- **Coverage**: compare repeated BackgroundAlpha reads with a named feOffset snapshot across a multi-stage feBlend chain; verify transparent and semi-transparent backdrops, temporary pixel-budget restoration, and recursion-stack cleanup.
+- **Failure evidence**: semi-transparent backdrop subtest passed; fully transparent backdrop subtest produced no visible output, contrary to the SourceGraphic contribution expected when blending against transparent BackgroundAlpha.
+- **Revision chronology**: run started at 2026-12-24 14:32:36Z, before DEV-795 at 14:58:43Z and DEV-796 at 15:03:06Z.
+- **Production changes**: none based on the pre-fix result. Preserve this as a distinct regression test, not as proof that named-result or transparent blend semantics are already correct.
+- **Focused validation batch**: go test -run '^(TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot|TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization|TestBackgroundAlphaRegionWithIndependentPostFilterMask|TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
+- **Required evidence**: include local git rev-parse HEAD.
+- **Validation**: pending local run; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
