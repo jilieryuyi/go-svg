@@ -865,90 +865,61 @@ func markerOverflowAllowsVisible(marker *svgNode) bool {
 // before the cascade, so an invalid high-specificity declaration cannot
 // mask a lower-priority valid declaration.
 func markerOverflowCascadeValue(marker *svgNode) string {
-	type candidate struct {
-		value string
-		important bool
-		origin int // presentation hint < stylesheet < element-attached style
-		ids, classes, types, ruleOrder, declarationOrder int
-		layerOrder int
-		layer string
-		found bool
-	}
-	var candidates []candidate
-	add := func(value string, important bool, origin, ids, classes, types, ruleOrder, declarationOrder, layerOrder int, layer string) {
-		if !validMarkerOverflowValue(value) { return }
-		candidates = append(candidates, candidate{value: strings.TrimSpace(value), important: important, origin: origin,
-			ids: ids, classes: classes, types: types, ruleOrder: ruleOrder, declarationOrder: declarationOrder,
-			layerOrder: layerOrder, layer: layer, found: true})
-	}
+	// Reuse the shared author cascade collector so Marker overflow observes
+	// selector-list specificity, cross-style layer ordering, and the same
+	// normal/important layer ranking as the rest of the renderer.
+	candidates := cssCascadeCandidates(marker, "overflow")
+
+	// SVG presentation attributes are hints below every author declaration.
+	// An invalid presentation value computes from the property's initial value
+	// rather than masking an author declaration.
 	if raw, ok := marker.attrs["overflow"]; ok {
-		if validMarkerOverflowValue(raw) { add(raw, false, 0, 0, 0, 0, 0, 0, -1, "") } else {
-			// Invalid SVG presentation attributes use the property's initial value.
-			add("auto", false, 0, 0, 0, 0, 0, 0, -1, "")
+		if !validMarkerOverflowValue(raw) {
+			raw = "auto"
 		}
+		candidates = append(candidates, cssCascadeCandidate{
+			value: raw, layerRank: -2, layer: "\x00presentation",
+		})
 	}
-	root := marker
-	for root != nil && root.parent != nil { root = root.parent }
-	for _, rule := range collectCSSRules(root) {
-		if !matchCSSSelector(marker, rule.selector) { continue }
-		if value, ok := rule.declarations["overflow"]; ok {
-			add(value, rule.important["overflow"], 1, rule.ids, rule.classes, rule.types, rule.order,
-				rule.declarationOrder["overflow"], rule.layerOrder, rule.layer)
-		}
-	}
-	inlineOrder := 0
-	for _, declaration := range splitCSSDeclarations(stripCSSComments(marker.attrs["style"])) {
-		property, raw, ok := splitCSSPropertyValue(declaration)
-		if !ok { inlineOrder++; continue }
-		name, ok := decodeCSSPropertyName(property)
-		if !ok || name != "overflow" { inlineOrder++; continue }
-		value, important := stripCSSImportantDeclaration(raw)
-		add(value, important, 2, 0, 0, 0, 0, inlineOrder, -1, "__inline__")
-		inlineOrder++
-	}
-	// Re-run the cascade after each revert-layer rollback. The rollback removes
-	// declarations from the winning layer, not merely the winning declaration.
+
+	// Re-run the cascade after each revert-layer rollback. A rollback removes
+	// declarations from the winning layer identity (or the style attribute),
+	// then exposes the next candidate in the ordinary cascade order.
 	for len(candidates) > 0 {
 		bestIndex := 0
 		for i := 1; i < len(candidates); i++ {
-			a, b := candidates[i], candidates[bestIndex]
-			better := a.important && !b.important
-			if a.important == b.important {
-				if a.origin != b.origin { better = a.origin > b.origin
-				} else {
-					layerA, layerB := a.layerOrder, b.layerOrder
-					if a.layer == "" { if a.important { layerA = -2 } else { layerA = int(^uint(0) >> 1) } }
-					if b.layer == "" { if b.important { layerB = -2 } else { layerB = int(^uint(0) >> 1) } }
-					if layerA != layerB { if a.important { better = layerA < layerB } else { better = layerA > layerB }
-					} else if a.ids != b.ids { better = a.ids > b.ids
-					} else if a.classes != b.classes { better = a.classes > b.classes
-					} else if a.types != b.types { better = a.types > b.types
-					} else if a.ruleOrder != b.ruleOrder { better = a.ruleOrder > b.ruleOrder
-					} else { better = a.declarationOrder >= b.declarationOrder }
-				}
+			if cssCascadeCandidateWins(candidates[i], candidates[bestIndex]) {
+				bestIndex = i
 			}
-			if better { bestIndex = i }
 		}
 		best := candidates[bestIndex]
-		keyword := strings.ToLower(strings.TrimSpace(best.value))
-		if keyword != "revert-layer" { return best.value }
-		if best.layer == "__inline__" {
-			// Element-attached revert-layer rolls back the style attribute only.
-			filtered := candidates[:0]
-			for _, item := range candidates { if item.layer != "__inline__" { filtered = append(filtered, item) } }
-			candidates = filtered
-		} else if best.origin == 1 {
-			filtered := candidates[:0]
-			for _, item := range candidates {
-				// Unlayered author declarations form the implicit outer layer.
-				if item.origin == 1 && item.layer == best.layer { continue }
-				filtered = append(filtered, item)
-			}
-			candidates = filtered
-		} else {
-			// No lower author layer remains; roll back to the UA marker rule.
-			return "hidden"
+		if strings.ToLower(strings.TrimSpace(best.value)) != "revert-layer" {
+			return best.value
 		}
+
+		filtered := candidates[:0]
+		if best.inline {
+			for _, item := range candidates {
+				if !item.inline {
+					filtered = append(filtered, item)
+				}
+			}
+		} else if best.layer != "" {
+			for _, item := range candidates {
+				if item.layer != best.layer {
+					filtered = append(filtered, item)
+				}
+			}
+		} else {
+			// An unlayered author revert-layer rolls back only the implicit
+			// unlayered author layer, preserving explicitly layered rules.
+			for _, item := range candidates {
+				if item.layer != "" {
+					filtered = append(filtered, item)
+				}
+			}
+		}
+		candidates = filtered
 	}
 	return "hidden" // SVG UA stylesheet: marker { overflow: hidden }
 }
