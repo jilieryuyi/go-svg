@@ -1,3 +1,12 @@
+## DEV-768 — Three-level Use and userSpaceOnUse Mask diagnostics (2026-12-24)
+
+- Added per-instance rendering comparisons to `TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling`, separating the first outer Use from the later sibling so viewport restoration can be distinguished from a local nested-coordinate defect.
+- Expanded `TestUseUserSpaceOnUseMaskResolvesCSSMathXY` to compare CSS-math versus literal used coordinates and the ordinary Use-placement matrix versus the Mask supplemental-placement matrix before pixel comparison.
+- Changes are grouped in the existing `use_test.go`; no new test file and no production change pending the diagnostic result.
+- **Validation:** not executed in this remote workflow. No pass claimed; CI ignored.
+- **Next:** run the three user-reported tests against current `main`; use the per-instance output and matrix parity result to choose the smallest production fix.
+
+
 ## DEV-767 — Nested-use transform and viewport validation gate (2026-12-24)
 
 - Reconciled the current `use_test.go` and `engine.go` source paths against DEV-737–DEV-766. The active nested-use work spans transform ownership, referenced SVG/Symbol viewport mapping, percentage coordinate resolution, analytical bounds versus raster clipping, and Context Paint sampling CTMs.
