@@ -1103,3 +1103,14 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - **Validation:** Go tests have not been run in the remote GitHub editing workflow. The source fix and diagnostics are committed but unverified; no pass is claimed. CI ignored.
 - **Next acceptance:** run `go test -run '^TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible$' -count=1 -timeout=60s -v .`; inspect the new overflow diagnostics for any remaining x=24 cases, then run adjacent referenced-SVG overflow and `<use>` geometry-bound tests.
 - **Progress:** root viewport/geometry union fix 100% code-complete; cascade diagnosis instrumentation 100%; runtime verification 0%; full SVG overflow conformance pending.
+
+## DEV-771 — Referenced SVG preserveAspectRatio cascade (2026-12-24)
+
+- **User failure:** `TestUseReferencedSVGPreserveAspectRatioCascade` showed that stylesheet, inline style, and `!important` declarations were ignored; viewport mapping always used the raw XML `preserveAspectRatio` attribute.
+- **Root cause:** `computedPreserveAspectRatio` explicitly bypassed `styleProperty`, despite the renderer's CSS cascade tests requiring the normalized `preserveaspectratio` property to participate. The property was also absent from the supported CSS-property whitelist.
+- **Fix:** route computed preserveAspectRatio through `styleProperty`; add it to the CSS property whitelist; preserve XML attribute lookup through the existing camel-case mapping; resolve `var()` values; treat `initial`, `unset`, `inherit`, and `revert` as the initial mapping for this non-inherited property (author/user/UA origin limitations remain as documented in the cascade engine).
+- **Scope:** `engine.go` only; no new test file. Existing `engine_viewport_test.go` cases already cover presentation-attribute vs stylesheet, inline vs normal stylesheet, and important stylesheet vs normal inline.
+- **Commits:** `438fe264` (cascade integration), `15fe6886` (CSS-wide values and variables).
+- **Validation:** Go tests have not been executed in the remote editing workflow. The change is committed but unverified; no pass is claimed. CI ignored.
+- **Next acceptance:** `go test -run '^TestUseReferencedSVGPreserveAspectRatioCascade$' -count=1 -timeout=60s -v .`, followed by `TestUseReferencedSVGPreserveAspectRatioEdgeAlignment`, `TestUseReferencedSVGPreserveAspectRatioNoneIgnoresMeetOrSlice`, and referenced nested-SVG viewport mapping regressions.
+- **Progress:** cascade implementation 100% code-complete; focused runtime verification 0%; SVG viewport alignment coverage remains pending.
