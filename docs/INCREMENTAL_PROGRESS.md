@@ -8244,3 +8244,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [x] 仅修正既有 Marker 测试夹具；不修改生产代码、不新增测试文件、不放宽像素断言。
 - [ ] 运行 `go test -run '^TestMarkerNonScalingStrokeIgnoresHostScale$' -count=1 -timeout=60s -v .`，并执行相关 non-scaling-stroke Marker 回归。
 - **验证状态：**路径语法、终点坐标和变换结果已静态核算；当前环境未执行 Go 测试，运行验证待用户本地完成。CI 忽略。
+
+
+#### DEV-605 — Marker refX/refY 超出范围时 viewport clip 同步移动（2026-12-24）
+
+- [x] 定位 `TestMarkerOutOfRangeReferenceCoordinatePixelProbes/overflow_percentage_shifts_marker_left`：Marker 内容矩阵已应用 `refX=150%` 的负向偏移，但 overflow 裁剪仍使用未偏移的 `viewportWorld`，导致内容被旧位置的 viewport 完全裁掉。
+- [x] 新增 `markerViewportClipMatrix`：按 viewBox 与 preserveAspectRatio 将 refX/refY 换算到 viewport 坐标，再将 viewport clip 同步平移；viewBox 缺省时直接使用 viewport 用户坐标。
+- [x] Marker viewport 裁剪（包括 clip:rect() 与普通 overflow 裁剪）统一使用同步偏移后的 clip 矩阵；Marker 内容及 clip:rect() 的用户空间矩阵保持原有 `viewWorld`。
+- [x] 未修改或放宽像素断言，未新增测试文件。
+- [ ] 运行 out-of-range refX/refY、Marker overflow、viewBox/preserveAspectRatio 相关测试。
+- **验证状态：**矩阵关系与失败场景已静态分析；Go 测试尚未运行，待本地验证。CI 忽略。
