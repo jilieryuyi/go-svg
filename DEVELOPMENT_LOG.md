@@ -1,3 +1,20 @@
+## 2026-12-25 — DEV-883 Pattern 深度边界与重复 ID 颜色断言校正
+
+- **用户复测结果**：DEV-882 后，根 Pattern 计入引用深度导致 `TestPatternNestedUseReferenceDepthBoundary` 的 256 层精确边界被拒绝，`TestPatternDependencyDepthBoundary` 也验证了 helper 的最后合法入栈位置；重复 ID 用例的实际像素为 CSS `green` 的标准值 `#008000`，但断言错误要求绿色通道至少 240。
+- **根因与语义**：顶层 Pattern 是通过 `url(#pattern)` 选中的 paint-server，不是本地引用栈中的引用边；因此顶层 build 不应占用引用帧。只有一个 Pattern 从另一个 Pattern 的 tile 内容中被引用时，嵌套 Pattern 才增加一帧。`<use>` 的每条引用边始终计数。helper 保持 `currentDepth < maxSVGReferenceDepth`，从而允许从 255 进入第 256 个合法活动引用帧。
+- **代码修复**：将 `countPatternFrame` 恢复为 `len(building) > 0`，与顶层 paint-server 选择和嵌套 Pattern 依赖的语义一致。没有通过调整全局深度上限绕过测试。
+- **测试断言修正**：`TestPatternPaintUsesFinalDuplicateIDTargets` 使用 CSS 颜色关键字 `green`，其规范值是 `#008000`（G=128），不是 `#00ff00`。将像素断言改为检查 G 在 120–136、R/B 接近零且不透明；仍验证 href 继承的是最终重复 ID Pattern，而非前一个同 ID 定义。
+- **提交**：代码 `66bbc01eaec38fb26a0cb956745339a363e255ee`；测试断言 `af22c90ed66330cda9da872291ee1dde4447b93b`。
+- **定向验证**：
+  - `go test -count=1 -run '^TestPatternPaintUsesFinalDuplicateIDTargets$' -v -timeout=90s .`
+  - `go test -count=1 -run '^TestPatternNestedUseReferenceDepthBoundary$' -v -timeout=90s .`
+  - `go test -count=1 -run '^TestPatternDependencyDepthBoundary$' -v -timeout=90s .`
+  - `go test -count=1 -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -v -parallel=1 -timeout=90s .`
+  - `go test -count=1 -run '^TestPatternDepthLimitedDependencyCanBeRetriedShallow$' -v -parallel=1 -timeout=90s .`
+- **验证状态**：本轮未在远程编辑环境执行 Go 测试；等待本地定向结果。CI 忽略。
+- **进度**：深度模型语义复核 100%；代码调整 100%；重复 ID 断言修正 100%；本地验证 0%；整体 80%。
+
+---
 ## 2026-12-25 — DEV-882 Pattern 根引用帧计数修正
 
 - **用户复测结果**：DEV-881 后的三项定向失败仍然存在：缓存子树两种定义顺序均接受 one-over；深层消费者错误接受共享 Pattern 依赖。
