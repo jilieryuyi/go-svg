@@ -52,13 +52,16 @@ func TestRoundedRectRadiusInheritanceAndClamp(t *testing.T) {
 	}
 }
 
-func TestRoundedRectNegativeRadiusRejected(t *testing.T) {
-	svg := `<svg width="20" height="20"><rect width="20" height="20" rx="-1"/></svg>`
+func TestRoundedRectNegativeRadiusUsesSquareCorners(t *testing.T) {
+	svg := `<svg width="20" height="20"><rect width="20" height="20" rx="-1" fill="red"/></svg>`
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 20, 20
-	_, err := Render([]byte(svg), opts)
-	if err == nil || !strings.Contains(err.Error(), "negative rectangle corner radius") {
-		t.Fatalf("Render() error = %v, want negative radius error", err)
+	img, err := Render([]byte(svg), opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v, want invalid negative radius to use the initial square-corner value", err)
+	}
+	if got := img.RGBAAt(0, 0).A; got != 255 {
+		t.Fatalf("negative rx corner alpha = %d, want 255 for square corners", got)
 	}
 }
 
