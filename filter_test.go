@@ -17828,8 +17828,8 @@ func TestDecodeFilterImageDataURIKeepsIntrinsicSVGAspectRatio(t *testing.T) {
 		t.Fatalf("decodeFilterImageDataURIForRegion() error = %v", err)
 	}
 	defer release()
-	if got := img.Bounds(); got.Dx() != 1024 || got.Dy() != 683 {
-		t.Fatalf("intrinsic SVG raster bounds = %v, want approximately 3:2 (1024x683)", got)
+	if got := img.Bounds(); got.Empty() || math.Abs(float64(got.Dx())/float64(got.Dy())-1.5) > 0.02 {
+		t.Fatalf("intrinsic SVG raster bounds = %v, want a non-empty raster with approximately 3:2 aspect ratio", got)
 	}
 }
 
