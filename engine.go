@@ -17554,10 +17554,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
 			resourceClipRef := svgNodeCSSURLReference(clip, resourceClip)
-			if resourceClipRef == "" || !clipStack[resourceClipRef] {
-				// Intersect only a non-cyclic resource edge. A repeated edge
-				// contributes no additional clipping, while this resource's own
-				// child silhouettes remain part of the accumulated clip region.
+			{
+				// Always traverse the resource-level edge, including a repeated
+				// reference. renderNode's clipGeometry cycle guard turns that
+				// edge into an empty silhouette; skipping it here would retain
+				// this resource's own geometry and incorrectly paint cyclic clips.
 				intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
 				if intersectionErr != nil {
 					return intersectionErr
