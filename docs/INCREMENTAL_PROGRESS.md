@@ -7922,3 +7922,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Scope:** Compatibility is opt-in from the legacy analytical entry. Other internal geometry/preflight callers remain strict. No new test file.
 - **Commit:** `73fd99ab6712d24dc672fe5f4856ba864b19332c`.
 - **Verification:** Go tests not run in this environment; use the focused DEV-571 command. CI ignored.
+
+## DEV-572 — Legacy synthetic-node CSS geometry cascade (2026-12-24)
+
+- **Fixed:** Namespace-less legacy synthetic SVG nodes can now resolve CSS geometry properties such as circle `cx/cy/r`; legacy bounds honor winning style declarations rather than falling back to XML attributes.
+- **Compatibility:** Real parsed SVG 1.1 elements (SVG namespace present) remain excluded from SVG 2 CSS geometry-property handling.
+- **Commit:** `3823f6de78fd7abbfb3b0013448a23ae33682b64`.
+- **Verification:** Go tests not run in this environment; run the focused DEV-572 command. CI ignored.
