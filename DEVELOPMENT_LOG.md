@@ -516,3 +516,16 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - Suggested local verification:
   go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternCachedTransitiveDepthAcrossUseChain)$' -v -parallel=1 -timeout=120s .
   Then run go test ./... -json -timeout=300s and report the newest failures.
+
+
+## 2026-12-25 — DEV-888 Pattern root reference accounting and CSS green test oracle
+
+- Fixed the exact `maxSVGReferenceDepth` `<use>` chain boundary. `activeSVGReferenceDepth` previously counted the top-level Pattern currently being sampled as an additional document-reference edge. Top-level paint-server selection is not a local-reference edge; only nested Pattern frames beyond the root contribute to this counter. The runtime now counts `max(0, buildingDefinitions-1)` Pattern frames while continuing to count nested Pattern dependencies.
+- Corrected two CSS custom-property fallback assertions: SVG/CSS named color `green` is `#008000` (`RGBA(0,128,0,255)`), not `#00ff00`. The implementation's observed color was standards-correct; the tests had incorrectly required G >= 240. Assertions now check green dominance, opaque alpha, and low red/blue channels.
+- Engine commit: 0a9c03072b8f5b6930595d39150f1a3edcad354d.
+- Test commit: b8480d53c8b3fb1f6b146d2a4ed8d7494c4d65a7.
+- Verification: source/diff review only; no Go test runtime available in this GitHub editing session. No PASS claimed. CI ignored.
+- Progress: root-cause analysis 100%; implementation 100%; local Go verification 0%; DEV-888 overall 75%.
+- Suggested local verification:
+  go test -count=1 -run '^(TestPatternNestedUseReferenceDepthBoundary|TestPatternPaintCSSVariablesResolveNestedPaintServersAndFallbacks|TestSVG2PaintServerFallbackAfterCSSVariableSubstitution)$' -v -parallel=1 -timeout=120s .
+  Then run go test ./... -json -timeout=300s and report the newest failures.
