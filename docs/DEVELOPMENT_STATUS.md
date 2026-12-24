@@ -11,12 +11,10 @@ Last updated: 2026-12-25
 - Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
 
 ## Latest repository baseline
-- Latest observed main HEAD before this status refresh: `db3cf38520e18e9826378d45f0995fe3c4eb6cd0` (plan documentation; progress: `6305a780aa21e435d0f2e14abfce919903605447`; production fixes DEV-789: `bfe21be68cbc8021d77b45d3eba72d335497329a`, naming cleanup: `e51242356a1c5fa36599e2caff1dd2ef276d1f6d`).
-- Latest implementation increment: DEV-789 — include both contiguous leading and trailing repeated-start-coordinate vertices in the closed-subpath seam join.
-- Root cause: a terminal closepath duplicate was not classified as a seam vertex, so marker-end could use only the closing incoming tangent and omit the wrapped first-segment outgoing tangent.
-- Interior revisits to the initial coordinate remain ordinary joins; only contiguous runs at the two subpath boundaries are seam vertices.
-- Regression: reuses `TestClosedSubpathStartEndMarkerOrientationsUseWrappedTangents` and neighboring cases in `marker_test.go`; no new test file. Supplied failure predates current fixes and must be rerun against current main.
-- Local Go execution: 0%; no runtime PASS claim. CI ignored.
+- Latest observed main HEAD before this status refresh: `8ebe2d7f58c6d8efd7032346a7e8bcd45f696863` (DEV-789 seam implementation `bfe21be68cbc8021d77b45d3eba72d335497329a`; progress audit DEV-790: pending).
+- Latest audit increment: DEV-790 — the zero-length seam inheritance failure predates DEV-789. Current join-path inspection finds the expected incoming/outgoing tangents at start, duplicate mid vertex, and terminal duplicate endpoint and computes -45° for each.
+- No source change was made; the existing regression remains in `marker_test.go`. Re-run it on current main before considering another algorithm change.
+- Local Go execution: 0%; source inspection only, no runtime PASS claim. CI ignored.
 
 ## Plan progress
 
