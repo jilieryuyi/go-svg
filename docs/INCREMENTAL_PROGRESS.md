@@ -8482,3 +8482,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态**：已提交；Go 测试未在当前环境执行，待本地验收；CI 忽略。
 - **进度**：根因定位 100%；测试修正 100%；本地执行 0%。
 - **验收命令**：`go test -run '^TestPaintServerWrongTypeAndShadowedIDUseFallbackWithoutStalePaint$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-627 — 修正 color() 缺失分量与零 Alpha 的颜色空间转换
+
+- **失败用例**：`TestParseCSSColorFunctionAdditionalPredefinedSpaces` 中缺失 RGB 分量和缺失 Alpha 两项失败。
+- **修复**：`parseColor` 与 `parseCSSColorFunctionFloat` 同步记录缺失 RGB 分量；含 `none` 的颜色在颜色空间转换后直接进行 sRGB 通道裁剪，不进入 OKLCH 色域映射。Alpha=0 时返回规范化全零透明色。
+- **回归覆盖**：在既有 `color_test.go` 测试中同时检查普通解析和渐变浮点解析的量化结果。
+- **状态**：已提交；Go 测试未在当前环境执行，待本地验收；CI 忽略。
+- **进度**：根因定位 100%；实现 100%；双解析路径断言 100%；本地执行 0%。
+- **验收命令**：`go test -run '^TestParseCSSColorFunctionAdditionalPredefinedSpaces$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestParseCSSColorFunctionAdditionalPredefinedSpaces|TestParseCSSColorFunctionAdditionalSpacesClampAndRejectInvalid|TestCSSColor4WideGamutChromaticMatrixReferenceVectors|TestCSSColor4DisplayP3TransferFunctionReferenceVector)$' -count=1 -timeout=60s -v .`。

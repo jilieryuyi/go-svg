@@ -431,6 +431,17 @@ func TestParseCSSColor4AcceptsLegacyRGBAndHSLForms(t *testing.T) {
 			if actual != tt.want {
 				t.Fatalf("parseColor(%q) = %#v, want %#v", tt.input, actual, tt.want)
 			}
+			if floats, ok := parseCSSColorFunctionFloat(tt.input); ok {
+				floatColor := color.NRGBA{
+					R: uint8(clampUnit(floats[0])*255+0.5),
+					G: uint8(clampUnit(floats[1])*255+0.5),
+					B: uint8(clampUnit(floats[2])*255+0.5),
+					A: uint8(clampUnit(floats[3])*255+0.5),
+				}
+				if floatColor != tt.want {
+					t.Fatalf("parseCSSColorFunctionFloat(%q) = %#v, want %#v", tt.input, floatColor, tt.want)
+				}
+			}
 		})
 	}
 }

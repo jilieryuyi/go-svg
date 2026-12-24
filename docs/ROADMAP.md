@@ -4918,3 +4918,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 修正：保留测试输入 `green`，将断言调整为 G=128 附近并检查 R/B 为零、Alpha 不透明；不改颜色解析器与 Paint Server fallback 实现。
 - **状态**：测试修正已提交；本地 Go 测试未执行，待验证。CI 忽略。
 - **验收**：`go test -run '^TestPaintServerWrongTypeAndShadowedIDUseFallbackWithoutStalePaint$' -count=1 -timeout=60s -v .`。
+
+
+## DEV-627 — 修正 color() 缺失分量与零 Alpha 的颜色空间转换（2026-12-24）
+
+- 失败用例：`TestParseCSSColorFunctionAdditionalPredefinedSpaces` 的两个分支。
+- 根因一：`color(display-p3-linear none 0.5 none)` 将缺失分量置零后仍执行 OKLCH 色域映射，改变了直接矩阵转换并裁剪后的颜色，额外引入蓝色分量。
+- 根因二：`color(... / none)` 虽然得到 Alpha=0，却保留了转换后的 RGB 白色分量，未规范化为全零透明色。
+- 修复：普通颜色解析与渐变浮点解析同步跟踪 RGB 缺失分量；含缺失分量时跳过 OKLCH 色域映射，仍执行最终 sRGB 通道裁剪。Alpha 为零时返回规范化的全零透明值。完整分量输入的既有 OKLCH 色域映射不变。
+- 测试：扩展现有 `color_test.go` 用例，对预定义颜色空间输入同时核对普通解析和渐变浮点解析结果；不新增测试文件。
+- **状态**：实现与回归断言已提交；本地 Go 测试未执行，待验证；CI 忽略。
+- **验收**：`go test -run '^TestParseCSSColorFunctionAdditionalPredefinedSpaces$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestParseCSSColorFunctionAdditionalPredefinedSpaces|TestParseCSSColorFunctionAdditionalSpacesClampAndRejectInvalid|TestCSSColor4WideGamutChromaticMatrixReferenceVectors|TestCSSColor4DisplayP3TransferFunctionReferenceVector)$' -count=1 -timeout=60s -v .`。

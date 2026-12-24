@@ -3869,7 +3869,11 @@ func parseCSSColorFunctionFloat(raw string) ([4]float64, bool) {
 		return result, false
 	}
 	channels := [3]float64{}
+	hasMissingComponent := false
 	for i, component := range fields[1:] {
+		if strings.EqualFold(component, "none") {
+			hasMissingComponent = true
+		}
 		channel, ok := parseColorComponent(component)
 		if !ok {
 			return result, false
@@ -3904,7 +3908,12 @@ func parseCSSColorFunctionFloat(raw string) ([4]float64, bool) {
 			channels[i] = encodeSRGB(channel)
 		}
 	}
-	channels = mapSRGBGamutOKLCH(channels)
+	if alpha == 0 {
+		return [4]float64{}, true
+	}
+	if !hasMissingComponent {
+		channels = mapSRGBGamutOKLCH(channels)
+	}
 	result = [4]float64{
 		clampUnit(channels[0]), clampUnit(channels[1]),
 		clampUnit(channels[2]), clampUnit(alpha),
@@ -4038,7 +4047,9 @@ func parseColor(s string) color.Color {
    space:=fields[0]
    if space!="srgb"&&space!="srgb-linear"&&space!="display-p3"&&space!="display-p3-linear"&&space!="a98-rgb"&&space!="rec2020"&&space!="prophoto-rgb"&&space!="xyz"&&space!="xyz-d50"&&space!="xyz-d65" { return nil }
    channels:=[3]float64{}
+   hasMissingComponent:=false
    for j,raw:=range fields[1:] {
+    if strings.EqualFold(raw,"none") { hasMissingComponent=true }
     value,ok:=parseColorComponent(raw);if !ok{return nil}
     switch space {
     case "display-p3": value=decodeSRGB(value)
@@ -4058,7 +4069,8 @@ func parseColor(s string) color.Color {
    case "srgb-linear":
     for j,value:=range channels { channels[j]=encodeSRGB(value) }
    }
-   channels=mapSRGBGamutOKLCH(channels)
+   if alpha==0 { return color.NRGBA{} }
+   if !hasMissingComponent { channels=mapSRGBGamutOKLCH(channels) }
    return color.NRGBA{R:uint8(clampUnit(channels[0])*255+0.5),G:uint8(clampUnit(channels[1])*255+0.5),B:uint8(clampUnit(channels[2])*255+0.5),A:uint8(clampUnit(alpha)*255+0.5)}
   }
  }
