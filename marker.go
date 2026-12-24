@@ -399,6 +399,49 @@ func markerPlacementMatrices(vertex pathPoint, angleDegrees, unitScale float64, 
 // markerViewportContentMatrix maps Marker content coordinates through the
 // shared nested-SVG viewport/viewBox algorithm, then applies refX/refY in the
 // mapped Marker content coordinate system.
+// markerViewportClipMatrix keeps the Marker viewport clip attached to the
+// reference point. refX/refY move the viewport's origin relative to the host
+// vertex just as they move Marker content; clipping against the unshifted
+// viewportWorld incorrectly discards content for out-of-range reference
+// coordinates.
+func markerViewportClipMatrix(markerSVG *svgNode, viewportWorld matrix, width, height, refX, refY float64) (matrix, error) {
+	offsetX, offsetY := refX, refY
+	viewX, viewY, viewWidth, viewHeight, hasViewBox, err := parseViewBox(markerSVG.attrs["viewBox"])
+	_ = viewX
+	_ = viewY
+	if err != nil {
+		return matrix{}, err
+	}
+	if hasViewBox {
+		if viewWidth <= 0 || viewHeight <= 0 || width <= 0 || height <= 0 {
+			return matrix{}, fmt.Errorf("%w: invalid Marker viewport for reference clipping", ErrUnsupportedTransform)
+		}
+		scaleX, scaleY := width/viewWidth, height/viewHeight
+		preserveAspectRatio, err := computedPreserveAspectRatio(markerSVG)
+		if err != nil {
+			return matrix{}, err
+		}
+		align, mode, err := parsePreserveAspectRatio(preserveAspectRatio)
+		if err != nil {
+			return matrix{}, err
+		}
+		if align != "none" {
+			scale := math.Min(scaleX, scaleY)
+			if mode == "slice" {
+				scale = math.Max(scaleX, scaleY)
+			}
+			scaleX, scaleY = scale, scale
+		}
+		offsetX *= scaleX
+		offsetY *= scaleY
+	}
+	clipTransform, err := multiplyFiniteMatrices(viewportWorld, matrix{a: 1, d: 1, e: -offsetX, f: -offsetY})
+	if err != nil {
+		return matrix{}, fmt.Errorf("%w: invalid Marker viewport clip transform", ErrUnsupportedTransform)
+	}
+	return clipTransform, nil
+}
+
 func markerViewportContentMatrix(markerSVG *svgNode, viewportWorld matrix, width, height, refX, refY, fontSize, rootFontSize float64) (matrix, bool, error) {
 	viewWorld, visible, err := nestedSVGViewportMatrix(markerSVG, viewportWorld, width, height, width, height, fontSize, rootFontSize)
 	if err != nil || !visible {
@@ -597,6 +640,8 @@ if nonScalingMarker {
 				markerSVG.attrs["height"]=strconv.FormatFloat(height,'g',-1,64)
 				viewWorld,visible,mapErr:=markerViewportContentMatrix(&markerSVG,viewportWorld,width,height,refX,refY,markerStyle.fontSize,rootFontSize)
 				if mapErr!=nil { release();leaveMarkerReference();return mapErr }
+				viewportClipWorld, clipMatrixErr := markerViewportClipMatrix(&markerSVG, viewportWorld, width, height, refX, refY)
+				if clipMatrixErr != nil { release(); leaveMarkerReference(); return clipMatrixErr }
 				if visible {
 					// Marker content inherits from the marker's own tree, not from
 					// the referencing graphics element. Only context paint is
@@ -727,14 +772,14 @@ if nonScalingMarker {
 						// Marker content user space. Intersect it with the viewport
 						// only when Marker overflow clips that viewport.
 						applyViewport := !markerOverflowAllowsVisible(marker)
-						if err:=compositeNestedSVGClip(dst,layer,viewportWorld,0,0,width,height,applyViewport,viewWorld,clipBounds,markerOpacity);err!=nil {
+						if err:=compositeNestedSVGClip(dst,layer,viewportClipWorld,0,0,width,height,applyViewport,viewWorld,clipBounds,markerOpacity);err!=nil {
 							release();leaveMarkerReference();return err
 						}
 					} else if markerOverflowAllowsVisible(marker) {
 						// clip:auto adds no CSS clipping region. Marker overflow
 						// alone decides whether child painting is viewport-bounded.
 						compositeOpacity(dst,layer,markerOpacity)
-					} else if err:=compositeNestedSVGViewport(dst,layer,viewportWorld,0,0,width,height,markerOpacity);err!=nil {
+					} else if err:=compositeNestedSVGViewport(dst,layer,viewportClipWorld,0,0,width,height,markerOpacity);err!=nil {
 						release();leaveMarkerReference();return err
 					}
 				}
