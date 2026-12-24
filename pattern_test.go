@@ -2910,7 +2910,7 @@ func TestMarkerGeometryUsesReferencedPatternFill(t *testing.T) {
 				<rect width="2" height="2" fill="red"/>
 			</pattern>
 			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
-				<path d="M0 -1 L3 0 L0 1 Z" fill="url(#marker-paint)"/>
+				<rect x="0" y="-1" width="3" height="2" fill="url(#marker-paint)"/>
 			</marker>
 		</defs>
 		<path d="M1 2 L4 2" fill="none" stroke="black" marker-end="url(#tip)"/>
@@ -2921,6 +2921,7 @@ func TestMarkerGeometryUsesReferencedPatternFill(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
+	// Sample a fully covered interior pixel of the rectangular Marker geometry.
 	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
 	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
 		t.Fatalf("marker geometry Pattern fill pixel = %#v, want opaque red", got)
