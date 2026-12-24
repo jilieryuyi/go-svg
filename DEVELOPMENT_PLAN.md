@@ -1,3 +1,14 @@
+## DEV-813 — Custom property `revert` without lower cascade origins (2026-12-24)
+
+- **状态**：生产修复已提交；定向测试待本地验证。
+- **问题**：`TestCSSCustomPropertyWideKeywordSemantics/revert_is_invalid_without_lower_origins` 返回父节点的 `#123456`，而预期为触发 `var()` 的 fallback。
+- **根因**：`cssCustomPropertyValueWithNode` 将 `revert` 与 `inherit`、`unset` 合并处理，直接沿父节点继承。当前级联实现没有建模更低的 user/UA origin，因此 author `revert` 没有可回退的 lower-origin 声明，不能伪装成显式继承。
+- **修复**：将 `revert` 独立处理为无有效自定义属性值，返回 lookup miss；调用方的 `var(--name, fallback)` 因而采用 fallback。显式 `inherit` 和 `unset` 仍按原继承路径处理，`initial` 仍保持 invalid。
+- **提交**：`7627a85c05840d4e1bc3746c9bfe835e6de684be`。
+- **测试组织**：复用 `gradient_test.go` 现有 wide-keyword 测试，无新增测试文件。
+- **验证**：远端编辑环境未运行 Go 测试；尚未标记通过；CI 忽略。
+- **下一步**：回归 `revert-layer`、`inherit/unset/initial`、继承计算值上下文及 custom property `var()` fallback。
+
 ## DEV-780 — Inline `!important` custom-property precedence (2026-12-24)
 
 - **状态**：生产修复已提交；定向测试待本地验证。
