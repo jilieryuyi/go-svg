@@ -8929,3 +8929,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 生产代码提交：`ad7db1d0ea1c92a52b87a24c396860c30cfc22cf`。没有新增测试文件。
 - 未在远程环境执行 Go 测试；无通过声明；CI 忽略。
 - 下一步：先运行嵌套 SVG 百分比定位用例，再运行非零 viewBox 百分比坐标及 Use/viewport 相关回归组；根据新结果继续修复。
+
+
+### DEV-776 — preserveAspectRatio XML 属性大小写边界（2026-12-24）
+
+- 在现有 `viewbox_parser_test.go` 的 `TestPreserveAspectRatioIsAnAttributeNotACSSProperty` 中增加 `preserveaspectratio` 小写拼写负向用例，确认 XML 属性名大小写敏感；该拼写不得覆盖默认 `xMidYMid meet`。
+- 生产代码复核：`computedPreserveAspectRatio` 只读取精确键 `preserveAspectRatio`，无需额外修改。
+- 提交：测试 `3032de8`；开发计划 `79c5e89`，均直接进入 `main`。
+- 本轮未执行 Go 测试；本地验证 0%，CI 忽略。不能据此宣称测试通过。
+- 验收：`go test -run '^TestPreserveAspectRatioIsAnAttributeNotACSSProperty$' -count=1 -timeout=60s -v .`，然后执行同一 viewport 模块的 meet/slice/none 定向回归。
