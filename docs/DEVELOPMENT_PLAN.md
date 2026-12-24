@@ -5942,3 +5942,15 @@ CI is fully ignored and is not a validation gate.
 - **Focused validation batch**: go test -run '^(TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
 - **Required evidence**: provide local git rev-parse HEAD with the output to establish the tested revision.
 - **Validation**: pending local rerun; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
+
+## DEV-800 — verify BackgroundAlpha named-result primitive subregion after publication fixes
+
+- **Priority**: P1 — Filter Effects named results and primitive subregion preservation.
+- **Status**: failure chronology and fixture inspected; post-fix local validation pending.
+- **Failure evidence**: TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion reported alpha 128 vs 192 at (1,1), with expected unchanged backdrop alpha 128 outside the primitive region.
+- **Revision chronology**: run started 2026-12-24 14:32:33Z; DEV-795 production fix committed 14:58:43Z and DEV-796 committed 15:03:06Z.
+- **Assessment**: the failure predates the fixes that changed BackgroundAlpha-only and combined-background publication to source-over. The named-result/primitive-region interaction must still be verified on fixed code; no claim that this distinct behavior is proven correct.
+- **Production changes**: none based on pre-fix evidence.
+- **Focused validation batch**: go test -run '^(TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
+- **Required evidence**: include local git rev-parse HEAD.
+- **Validation**: pending local run; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
