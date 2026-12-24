@@ -14457,6 +14457,17 @@ func nestedSVGParentViewportSize(parent matrix, dst image.Rectangle) (float64, f
 
 func nestedSVGViewportProperty(n *svgNode, key string) string {
 	if n == nil { return "" }
+	// A symbol promoted to an SVG viewport by <use> is a shadow-tree
+	// viewport, not an independently styled outermost <svg>. Its width and
+	// height come from the symbol's XML attributes (or the dimensions copied
+	// from the referencing <use>), never from CSS declarations matching the
+	// source symbol's id/class. Keep this invariant at the viewport resolver
+	// as well as in the general CSS geometry applicability table.
+	if n.useInstanceStyleRoot != nil && n.useInstanceStyleRoot.name == "symbol" && (key == "width" || key == "height") {
+		value, ok := n.attrs[key]
+		if !ok || !validSVGGeometryLengthValue(key, value, true) { return "" }
+		return strings.TrimSpace(value)
+	}
 	// Nested viewport geometry uses the same CSS cascade and computed-value
 	// resolution as SVG geometry properties on other hosts. In particular,
 	// CSS width/height override presentation attributes and their percentages
