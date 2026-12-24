@@ -1,3 +1,10 @@
+## DEV-886 — CSS transform declaration validity and reference-depth fixture isolation (2026-12-25)
+
+- `pattern.go`: validate literal CSS transform values against the Pattern CSS transform grammar before accepting them as computed values. Invalid literal declarations are discarded so `patternTransform` can participate; valid CSS-wide keywords and `none` remain accepted. Values containing `var()` retain computed-value invalidation behavior. Commit `d8c5b8f33c88a41a30684fc8557baa6ab45839b2`; CSS-wide keyword guard commit `422c542ae5f605f07b4eb61ad1ace7385c181685`.
+- `pattern_test.go`: rewrite the exact use-reference-depth fixture as sibling `g` definitions connected by `use`, so the test measures the 256-reference boundary without also exceeding the independent XML nesting limit. Commit `9ec5e8dd1537d9f74a817408beff37256f526173`.
+- `TestPatternUseSubtreeCycleFailsClosedWithoutPoisoningSibling` remains unresolved. The previous fallback-aware dependency scanner change is not yet demonstrated to fix the transparent result; further tracing is required before marking this defect complete.
+- Validation: static source review only; Go runtime tests unavailable in this session. No PASS claimed. CI ignored.
+
 ## DEV-885 — Pattern/use cycle fallbacks, reference-depth wrapper budget, and invalid CSS transform fallback (2026-12-25)
 
 - `pattern.go`: dependency discovery now distinguishes a cyclic paint edge with a usable SVG2 fallback from an unresolved cyclic edge. A self-cycle reached through a `<use>` subtree can render its fallback color; mutual cycles still cut the dependency edge and fail closed when no fallback is available. Commit `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`.
