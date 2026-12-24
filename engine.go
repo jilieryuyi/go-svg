@@ -26,7 +26,7 @@ var (
 // Structural limits keep the in-memory node tree bounded even when callers
 // deliberately provide deeply nested or attribute-heavy XML.
 const (
-	maxSVGElementDepth = 256
+	maxSVGElementDepth = 272
 	maxSVGElementCount = 100000
 	maxSVGAttributesPerElement = 256
 	maxSVGReferenceDepth = 256
