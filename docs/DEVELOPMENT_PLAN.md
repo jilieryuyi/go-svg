@@ -5897,3 +5897,16 @@ CI is fully ignored and is not a validation gate.
 - **Fix**: read only the exact `preserveAspectRatio` XML attribute. Ignore style declarations; missing, blank, or invalid attributes use `xMidYMid meet`.
 - **Code commit**: `1987e4624c4af9f5f54a891e1baa06654ba10429`.
 - **Verification**: not run in this environment. Run `go test -run '^TestPreserveAspectRatioIsAnAttributeNotACSSProperty$' -count=1 -timeout=60s -v .`.
+
+## DEV-796 — combined BackgroundImage + BackgroundAlpha publication semantics (2026-12-24)
+
+- **Priority**: P1 — SVG Filter Effects background-input compositing and isolated-layer publication.
+- **Status**: production fix committed; focused runtime verification pending.
+- **Evidence**: the existing background-module regressions require combined BackgroundImage/BackgroundAlpha filter output to remain a foreground contribution, composited over a translucent captured backdrop. DEV-794 already classified this combination as non-replacement at the container publication boundary, but the final filter compositor still used the broader BackgroundImage-only predicate.
+- **Root cause**: applySVGFilter tracked BackgroundImage but did not track BackgroundAlpha when deciding the final destination publication mode. Consequently, a graph consuming both inputs still requested destination replacement even though the container-level classifier had correctly identified the combined graph as source-over.
+- **Implementation**: track both inputs in the primary dependency graph and set replaceBackdrop only when BackgroundImage is consumed without BackgroundAlpha. Preserve primary-primitive filtering so disconnected result trees do not affect publication.
+- **Regression coverage**: reuse TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip and TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection in background_test.go, alongside the BackgroundAlpha-only transparent/partial/opaque backdrop test. No new test file and no weakened assertions.
+- **Commit**: fc5ac9280ba454e94b70d14864546174680d42d6.
+- **Validation**: source change committed; Go tests were not executable through remote repository editing. No pass claimed; CI ignored.
+- **Focused validation**: go test -run '^(TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -v .
+- **Follow-up**: replace input-name heuristics with terminal-result semantics for direct BackgroundImage pass-through, feBlend, feComposite operators, and feMerge; verify nested Mask/ClipPath publication and transparent/partial/opaque backdrops.
