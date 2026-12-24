@@ -1,3 +1,15 @@
+## DEV-826 — Detect authored resource-level ClipPath cycles reliably
+
+- **状态**：生产代码修复已提交；本地定向测试待执行。
+- **失败用例**：`TestClipPathResourceClipPathCyclesTerminate`（自引用、互相引用）。
+- **根因**：DEV-825 的循环检测器先调用 `styleProperty`。对 ClipPath 资源节点，该读取路径可能给出普通属性适用性处理后的初始值，使资源上实际写入的 `clip-path` 被遮蔽，检测器提前认为依赖链结束。
+- **修复**：资源依赖扫描优先读取 ClipPath 节点的原始 `clip-path` presentation attribute；只有原始属性不存在时才回退到样式属性读取。保留 CSS 样式回退和 custom-property 解析。检测到自引用或互相引用时继续由 DEV-825 的 fail-closed 分支产生空轮廓。
+- **测试组织**：复用 `clip_test.go` 的现有自引用/互相引用表驱动测试，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestClipPathResourceClipPathCyclesTerminate$' -v -parallel=1 -timeout=1m .`。
+- **回归验证**：`go test -count=1 -run '^(TestClipPathResourceClipPathCyclesTerminate|TestClipPathResourceAndChildClipPathsIntersect|TestClipPathUseDirectReferenceValidationAndRecursion)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：远程 GitHub 编辑环境不执行 Go 测试；本地验证待执行。CI 结果按要求忽略。
+- **进度**：根因定位 100%；生产代码修改 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-825 — Fail closed on recursive resource-level ClipPath references
 
 - **状态**：生产代码修复已提交；本地定向测试待执行。
