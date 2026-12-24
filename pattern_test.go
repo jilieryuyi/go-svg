@@ -214,7 +214,10 @@ func TestObjectBoundingBoxPatternRepeatsRelativeToTargetBounds(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
 		<defs>
 			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" x="0" y="0" width="50%" height="100%">
-				<rect width="50%" height="100%" fill="red"/>
+				<!-- Content percentages use the object-bounding-box coordinate
+				     system (0..1), not a fraction of the Pattern tile. The tile
+				     is 50% wide, so 25% content leaves a half-tile gap. -->
+				<rect width="25%" height="100%" fill="red"/>
 			</pattern>
 		</defs>
 		<rect x="2" y="1" width="8" height="4" fill="url(#p)"/>
