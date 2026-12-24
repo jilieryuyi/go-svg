@@ -28247,3 +28247,12 @@
 - **修改文件**：`pattern.go`。
 - **提交**：`25b1a213d2669c7c9305aa40d67fab40e18a4342`。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxPatternMapsTallTargetAndClipsContentToTile$' -count=1 -timeout=60s -v .`；回归 `go test -run '^TestObjectBoundingBoxPatternMaps(NonSquareTargetOnBothAxes|TallTargetAndClipsContentToTile)$' -count=1 -timeout=60s -v .`；再运行 `go test -run 'Test(ObjectBoundingBox.*Pattern|Pattern.*ObjectBoundingBox|Pattern.*Context)' -count=1 -timeout=60s -v .`。本轮未在远端编辑环境执行 Go 测试；CI 结果按项目约定忽略。
+### DEV-706 — 应用 SVG Pattern 的 patternTransform 属性（2026-12-24）
+
+- **状态**：生产代码修复已提交；Go 测试待本地执行。
+- **失败用例**：`TestObjectBoundingBoxPatternMarkerContextFillNoneResetChangesOutput`，派生 Pattern 显式设置 `patternTransform="none"` 后，输出与继承基类 transform 的结果完全相同。
+- **根因**：`buildPatternTile` 只通过 CSS `transform` 属性级联函数读取变换；当没有 CSS `transform` 声明时，代码未回退读取 SVG 专用的 `patternTransform` presentation attribute。因此基类的 `translate(.25 .25)` 和派生定义显式重置为 `none` 都被忽略，最终均使用单位矩阵。模板解析正确保留了派生定义的显式 `patternTransform="none"`，问题发生在属性消费阶段。
+- **修复**：先解析 CSS `transform` 级联；仅当 CSS 级联没有提供值时，回退读取模板解析后的 `node.attrs["patternTransform"]`。这样 stylesheet/inline CSS 仍优先，而 SVG presentation attribute（包括 href 继承值及显式 `none`）会实际参与矩阵构建。
+- **修改文件**：`pattern.go`；未新增测试文件。
+- **提交**：`8e600026162cd89558c60af3b990330cd4886caf`。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxPatternMarkerContextFillNoneResetChangesOutput$' -count=1 -timeout=60s -v .`；并回归 `go test -run 'Test.*Pattern.*(Transform|Marker)|TestPattern.*Transform' -count=1 -timeout=60s -v .`。本轮未在远端编辑环境执行 Go 测试；CI 结果按项目约定忽略。
