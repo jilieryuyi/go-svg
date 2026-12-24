@@ -3,7 +3,7 @@
 - C/S/Q/T commands following closepath create an implicit subpath whose restored current point consumes one point from the aggregate path budget. The parser now reserves this point before flattening and bounds curve output against the remaining budget.
 - Regression: `TestParsePathImplicitCurveStartCountsTowardPointBudget` in the existing `path_parser_test.go`.
 - Implementation commit: `4214d43f931043e7531ead9b5841a8d16ecfa740`.
-- **Conformance status:** implementation committed; focused and adjacent runtime tests pending. This item is not yet counted as verified coverage. CI ignored.
+- **Conformance status:** implementation committed; focused and adjacent runtime tests pending. The reported initial-moveto diagnostic remains unexplained until reproduced. This item is not yet counted as verified coverage. CI ignored.
 
 # SVG Protocol Coverage Inventory
 
