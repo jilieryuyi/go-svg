@@ -27628,3 +27628,13 @@
 - Fix: 将 meet 透明采样点移到 viewport 内真实的上方 letterbox；slice 用 viewport 外的点验证边界外透明，并修正两个子测试名称。保留完整不透明内容采样和 viewport clipping 检查，不改生产渲染逻辑。
 - Validation: 待本地执行 `go test -run '^TestNestedSVGPreserveAspectRatioMeetSliceAndViewportClip$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
 - P1 进度不变，待本地验收后关闭。
+
+
+### DEV-658 — 几何边界计算不再把根 SVG 当作嵌套 viewport 裁剪（2026-12-24）
+
+- Failure: `TestNestedSVGSliceOverflowClippingComposesRotation` 期望旋转后的嵌套 slice 几何边界为 `[-5,4]-[-1,8]`，实际得到无效空 bounds。
+- Root cause: `nodeGeometryBoundsWithViewport` 为每个 `svg` 节点都应用默认 overflow viewport clip，包括文档根 `<svg>`。嵌套 slice 映射和 90° 旋转本身得到的边界位于根 viewport 左侧；根节点的额外裁剪将整个几何范围相交为空。此几何边界路径应在嵌套 viewport 处执行裁剪，不应再把根 viewport 当作一个嵌套裁剪层。
+- Fix: 将 `clipNestedViewport` 的启用条件限制为 `n.parent != nil`。嵌套 SVG 仍按 overflow 规则裁剪，根 SVG 不再在此几何边界递归路径中额外裁剪。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGSliceOverflowClippingComposesRotation` 和 `TestNestedSVGSliceOverflowClipsAfterViewBoxMapping`，不新增测试文件。
+- Validation: 待本地执行 `go test -run '^(TestNestedSVGSliceOverflowClippingComposesRotation|TestNestedSVGSliceOverflowClipsAfterViewBoxMapping)$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
+- P1 进度不变，待本地验收后关闭。
