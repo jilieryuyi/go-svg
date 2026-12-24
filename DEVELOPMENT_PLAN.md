@@ -27556,3 +27556,12 @@
 - Fix: 将检测语义明确为 `subtreeHasBackgroundFilter`，包含根节点自身，并继续递归普通子节点、引用的 Mask 与 use 目标（循环保护保留）。因此 ClipPath staging、Mask 背景隔离和容器快照判断统一检查完整子树。
 - Regression: 复用 `background_test.go` 中现有 `TestNestedSVGMaskContentClipPathConstrainsCombinedBackgroundFilter`，不新增测试文件、不放宽像素断言。
 - Validation: 已提交源码与计划记录；当前环境未执行 Go 测试。待本地运行该测试及 Mask/ClipPath/Background 组合回归。CI 按要求忽略。
+
+
+### DEV-652 — 稳定 ObjectBoundingBox Mask 区域边缘采样（2026-12-24）
+
+- Failure: `TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip` 的 `xMidYMid slice` 子用例仅有一个像素 alpha 相差 1（nested 27，flattened 26）；meet 子用例通过。
+- Root cause: Mask 区域以逆矩阵将设备像素子采样点映射回单位方形，并使用严格的 `[0,1)` 边界判断。等价的嵌套 viewBox 组合矩阵与扁平化矩阵在浮点求逆时可能将数学上落在边界的采样点放到边界两侧的数个 ULP，导致一个 4×4 子采样点分类不同。
+- Fix: 对 Mask 区域单位坐标引入极小的数值边缘容差，并保持左/上边包含、右/下边排除的半开区间约定；容差只吸收矩阵运算误差，不改变可见尺度上的区域几何。
+- Regression: 复用 `engine_viewport_test.go` 中现有 `TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip`，保留逐像素精确比较。
+- Validation: 源码和计划记录已提交；Go 测试未在当前环境执行。CI 按要求忽略。
