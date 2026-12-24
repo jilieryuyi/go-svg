@@ -2889,3 +2889,13 @@
 - 代码提交：`fab01b43fb6d6e4685c414968ec58c101a15459e`（main）。
 - 状态：代码已提交；当前环境未执行 Go 测试，目标用例及默认/显式 objectBoundingBox Filter 区域回归待本地验收；忽略 CI。
 - 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsSupportsPercentageObjectBoundingBoxFilterRegion|TestMarkerContentGeometryBoundsUsesObjectBoundingBoxFilterRegion|TestMarkerContentGeometryBoundsUsesDefaultObjectBoundingBoxFilterRegion)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：统一 Marker Filter 区域与元素仿射变换的处理顺序
+
+- 失败用例：`TestMarkerContentGeometryBoundsSupportsUserSpaceFilterRegion`。显式 `userSpaceOnUse` 区域在旋转变换后应得到 `(-8,1)-(-2,6)`，实际结果为空 bounds。
+- 修改：将 Marker 子元素的 Filter 输出区域解析与仿射映射整理为单一路径：先按 Filter 坐标系求出本地输出区域（objectBoundingBox 或 userSpaceOnUse），再统一应用子元素变换。无 Filter 时仍使用源几何边界；有效零尺寸区域仍为空；不支持的坐标系继续 fail-closed。避免先变换源几何、再根据 bounds 结构体相等性决定是否覆盖结果。
+- 测试组织：复用现有 `marker_test.go`，未新增测试文件。
+- 代码提交：`87b2ab7ba73ecd9d7fce4c38547d6009cc31a71e`（main）。
+- 状态：代码已提交；当前环境未运行 Go 测试，目标旋转 userSpaceOnUse 用例及 objectBoundingBox / 默认 / 百分比 / 零尺寸回归待本地验收；忽略 CI。
+- 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsSupportsUserSpaceFilterRegion|TestMarkerContentGeometryBoundsUsesDefaultUserSpaceFilterRegion|TestMarkerContentGeometryBoundsResolvesUserSpaceFilterPercentagesAgainstViewport|TestMarkerContentGeometryBoundsTreatsZeroUserSpaceFilterRegionAsEmpty|TestMarkerContentGeometryBoundsSupportsPercentageObjectBoundingBoxFilterRegion|TestMarkerContentGeometryBoundsUsesObjectBoundingBoxFilterRegion|TestMarkerContentGeometryBoundsUsesDefaultObjectBoundingBoxFilterRegion)$' -count=1 -timeout=60s -v .`。
