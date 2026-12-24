@@ -57,3 +57,11 @@
 - **Correction:** continue rendering all non-repeated resource edges. The shared renderNode cycle guard now ignores only the repeated edge and paints the current geometry, including the synthetic resource-intersection group. Removed the earlier preflight short-circuit for cycles reached through a use target so the same edge-level behavior applies there.
 - **Validation:** reviewed the resource traversal against the existing self-cycle and mutual-cycle pixel expectations; no Go test run available and no PASS claimed. CI ignored.
 - **Next:** run the two focused tests listed in DEV-787, then full suite.
+
+
+## 2026-12-25 — Make ClipPath cycle and invalid-use fallbacks explicit
+
+- **Repeat failures:** user reran the full suite and the same self-cycle, mutual-cycle, and indirect-use regressions remained, proving that the previous generic cycle-guard adjustment did not reach the actual failing paths.
+- **Change:** in the aggregate ClipPath intersection stage, compare the referenced resource ID directly against the active ClipPath stack and skip only that repeated edge before constructing the synthetic group. This makes self and mutual cycle behavior independent of synthetic-node CSS cascade. In the raster child loop, an indirect <use> now falls back to rendering the referencing element without the unavailable ClipPath rather than returning ErrUnsupportedElement.
+- **Validation:** code path inspected and committed; no local Go runtime test execution available. No PASS claimed. CI ignored.
+- **Next:** focused tests for TestUseCircularClipPathReferencesAreIgnored and TestUseClipPathRejectsIndirectUseReferences; inspect active stack/bounds if still failing.
