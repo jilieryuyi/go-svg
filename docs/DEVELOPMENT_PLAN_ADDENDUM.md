@@ -580,3 +580,13 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Focused verification:** `go test -run '^(TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale|TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport|TestNestedUseCustomPropertyScopeAndVarFallback)$' -count=1 -timeout=60s -v .`
 - **Status:** targeted source paths corrected; runtime validation pending.
 - **Progress:** symbol source-space measurement 100%; context paint frame correction 100%; cycle detection 100%; focused validation 0%; broad suite validation 0%.
+
+## DEV-757 — Reuse declaration-graph cycle analysis during scoped var() substitution (2026-12-24)
+
+- **CSS variable resolution:** `resolveCSSCustomPropertiesWithFallbackStack` now consults the existing `cssCustomPropertyHasDependencyCycle` analysis against the winning declaration before expanding a custom property. This makes scoped `var()` substitution share the renderer's declaration-graph cycle semantics instead of relying only on the local expansion stack. A cyclic winning value becomes invalid at computed-value time and the consuming `var()` fallback is eligible.
+- **Defensive guard:** retain the per-resolution declaration/name stack for recursive substitution and depth protection.
+- **Files changed:** `gradient.go`; existing nested Use coverage remains in `use_test.go`.
+- **Validation:** not run in the remote GitHub editing environment. No Go test pass claimed; CI results remain ignored.
+- **Focused verification:** `go test -run '^(TestNestedUseCustomPropertyScopeAndVarFallback|TestCSSVariableInvalidAtComputedValueDoesNotRevealLowerCascade)$' -count=1 -timeout=60s -v .`
+- **Status:** declaration-graph integration committed; runtime verification pending.
+- **Progress:** resolver integration 100%; focused validation 0%; broad suite validation 0%.
