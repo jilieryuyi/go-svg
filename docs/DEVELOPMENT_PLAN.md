@@ -5513,3 +5513,8 @@ CI is fully ignored and is not a validation gate.
 - Change: render Marker children directly with the precomputed `viewWorld` for both visible and clipped overflow. Keep the Marker viewport active for percentage resolution; the final compositor still clips hidden/scroll overflow and bypasses the viewport boundary for visible overflow. Host-effect rendering remains on its established path.
 - Commits: `ce0bcb413a28b62db2dba14880d91ef7fb500c43` (main change), `ee7f6ff70afec003f3e14337cb19758c6d3ee2ca` (branch structure correction).
 - [ ] Verify Pattern phase, hidden/visible overflow clipping, preserveAspectRatio, refX/refY, and host clip/mask effects. Tests not run here; CI ignored.
+
+
+### Marker URL fragment validation (2026-12-24)
+- Keep render-time Marker URL lookup aligned with the shared CSS URL/URI-fragment decoding rules, including percent-encoded UTF-8 IDs.
+- Regression coverage samples the interior of the Marker geometry; boundary pixels are reserved for antialiasing assertions.
