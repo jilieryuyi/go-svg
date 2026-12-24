@@ -630,10 +630,14 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 		if phaseY < 0 { phaseY += p.height }
 		pixelOffsetX, pixelOffsetY = -phaseX*p.scaleX, -phaseY*p.scaleY
 	}
-	// For userSpaceOnUse tile units, contentTransformForTile already places
-	// content in the canonical tile-local frame (including whole-cell
-	// normalization for objectBoundingBox content). Applying -p.x/-p.y here
-	// would count the tile origin twice and break period equivalence.
+	// UserSpaceOnUse content coordinates remain in the referencing
+	// element's user coordinate system. The canonical tile raster starts at
+	// the tile's x/y origin, so translate those coordinates into tile-local
+	// space before scaling. ObjectBoundingBox content has already been
+	// normalized above and must not receive this translation.
+	if p.units == "userSpaceOnUse" && p.contentUnits == "userSpaceOnUse" {
+		pixelOffsetX, pixelOffsetY = -p.x*p.scaleX, -p.y*p.scaleY
+	}
 	pixelMapping := matrix{a: p.scaleX, d: p.scaleY, e: pixelOffsetX, f: pixelOffsetY}
 	mapped, transformErr := multiplyFiniteMatrices(pixelMapping, contentInTile)
 	if transformErr != nil {
