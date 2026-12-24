@@ -5468,3 +5468,13 @@ CI is fully ignored and is not a validation gate.
 - [x] Preserve invalid-declaration filtering and nested/unlayered author rollback.
 - [ ] Run focused and adjacent regressions.
 - Status: committed on `main` as `740433c33e1c86c7114ca7dd65ded3a6ecf55ddc`; Go tests not run here. CI ignored.
+
+
+## DEV-608 — Marker inherited overflow resolves non-rendering parent cascade (2026-12-24)
+
+- Failure group: `TestMarkerOverflowUsesCSSCascadeAndWideKeywords`, especially inherited values from `<defs>` stylesheet declarations.
+- Root cause: inherited Marker overflow used `styleProperty(parent, "overflow")`, whose SVG applicability filtering can suppress declarations on non-rendering containers even though those containers participate in CSS inheritance.
+- Change: added a Marker-specific parent computed-value resolver based on the shared author candidate collector, including invalid-value filtering, CSS-wide initial/unset/inherit/revert handling, and revert-layer rollback.
+- [x] Resolve stylesheet overflow on non-rendering inheritance ancestors.
+- [ ] Re-run the complete CSS-wide-keyword test and the previous cascade/revert-layer regressions.
+- Status: committed on `main` as `512642ceab47af1924532a15f36d320f5c5a0a26`; runtime tests not run here. The direct visible-cascade subcases remain under investigation. CI ignored.
