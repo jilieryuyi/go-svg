@@ -7223,7 +7223,7 @@ func TestMarkerAutoStartReverseArcPositionSemantics(t *testing.T) {
 // L543 — path transforms preserve auto-start-reverse marker orientation semantics.
 func TestMarkerAutoStartReverseTransformedPathGeometry(t *testing.T) {
 	const pathData = "M8 8 L20 16"
-	const explicit = "213.690067526deg" // atan2(8,12) + 180 degrees.
+	const explicit = "213.69006752597977deg" // Full-precision atan2(8,12) + 180 degrees.
 	render := func(transform, orient string) (image.Image, error) {
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
 			<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9"
