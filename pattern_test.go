@@ -11983,7 +11983,14 @@ func TestUserSpacePatternMarkerContextFillTransformOverrideIsObservableUnderHost
 		 <pattern id="derived" href="#base"/>`,
 		`fill="url(#derived)" stroke="none"`)
 	if bytes.Equal(override, inherited) {
-		t.Fatal("userSpaceOnUse derived Pattern transform override was not observable under transformed marker hosts (context-fill)")
+		var opaqueOverride, opaqueInherited, redOverride, redInherited int
+		for i := 0; i+3 < len(override); i += 4 {
+			if override[i+3] != 0 { opaqueOverride++ }
+			if inherited[i+3] != 0 { opaqueInherited++ }
+			if override[i] == 255 && override[i+1] == 0 && override[i+2] == 0 && override[i+3] == 255 { redOverride++ }
+			if inherited[i] == 255 && inherited[i+1] == 0 && inherited[i+2] == 0 && inherited[i+3] == 255 { redInherited++ }
+		}
+		t.Fatalf("userSpaceOnUse derived Pattern transform override was not observable under transformed marker hosts (context-fill); pixels=%d opaque(override,inherited)=(%d,%d) opaque-red=(%d,%d)", len(override)/4, opaqueOverride, opaqueInherited, redOverride, redInherited)
 	}
 }
 
