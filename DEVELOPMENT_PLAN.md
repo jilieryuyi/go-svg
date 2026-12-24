@@ -1,3 +1,16 @@
+## DEV-822 — Symbol without viewBox resolves descendant percentages against instance viewport
+
+- **状态**：生产代码修复已提交；本地定向测试待执行。
+- **失败用例**：`TestClipPathObjectBoundingBoxSymbolWithoutViewBoxUsesInstanceViewport`。
+- **根因**：DEV-820 将 symbol 的 objectBoundingBox 测量统一交给几何遍历器后，symbol 无 viewBox 的分支仍沿用外层文档 viewport 作为子树 viewport。与此同时，测量用 symbol clone 没有携带 `<use>` 实例覆盖后的 width/height。示例中 symbol 实例为 20×10，内部 nested SVG 的 50% x / 50% width 却按 40×20 计算，导致 bbox 和 clip 映射偏移。
+- **修复**：测量 symbol 模板时保留 symbol 的 user coordinate system，并把实例化后的 attrs（包括 use width/height）传给 geometry clone。symbol 有 viewBox 时，子树百分比仍相对 viewBox user-space 尺寸；没有 viewBox 时，子树百分比改为相对具体实例 viewport 尺寸解析。
+- **兼容性边界**：不改变 symbol 有 viewBox 的坐标映射、不改变 use 的实例矩阵，也不改变渲染路径；只修正 analytical geometry bounds 的 viewport 选择。
+- **测试组织**：复用 `clip_test.go` 中已有 symbol viewport 用例，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestClipPathObjectBoundingBoxSymbolWithoutViewBoxUsesInstanceViewport$' -v -parallel=1 -timeout=1m .`。
+- **相关回归**：`go test -count=1 -run '^(TestClipPathObjectBoundingBoxUsesSymbolViewport|TestClipPathObjectBoundingBoxNestedUseUsesSymbolViewBox|TestClipPathObjectBoundingBoxNestedSVGInSymbolViewport|TestClipPathObjectBoundingBoxSymbolWithoutViewBoxUsesInstanceViewport|TestClipPathObjectBoundingBoxRespectsSymbolInstanceOverflow)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：远程 GitHub 编辑环境不执行 Go 测试；本地验证待执行。CI 结果按要求忽略。
+- **进度**：根因定位 100%；生产代码修改 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-821 — Large representable objectBoundingBox test isolates geometry span
 
 - **状态**：测试前提修正已提交；本地定向测试待执行。
