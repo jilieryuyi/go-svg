@@ -11778,7 +11778,21 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		viewportWidth, svgViewportOriginX(budget), useStyle.fontSize, rootFontSize, useStyle.xHeight)
 	useY := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0,
 		viewportHeight, svgViewportOriginY(budget), useStyle.fontSize, rootFontSize, useStyle.xHeight)
-	instanceMatrix, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, targetTransform)
+	hostTransform, err := nodeTransformWithContext(n, ids, useStack,
+		viewportWidth, viewportHeight, useStyle.fontSize, rootFontSize, budget,
+		boundsOptions.parentStyle, floatBounds{}, false)
+	if err != nil {
+		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+	}
+	// renderNode applies the referencing <use> element's transform before
+	// entering renderNodeContent, where x/y placement is appended. Bounds
+	// traversal enters the use branch directly, so it must reproduce that
+	// host transform explicitly before the supplemental placement and target
+	// root transform.
+	instanceMatrix, err := multiplyFiniteMatrices(hostTransform, matrix{a: 1, d: 1, e: useX, f: useY})
+	if err == nil {
+		instanceMatrix, err = multiplyFiniteMatrices(instanceMatrix, targetTransform)
+	}
 	if err != nil {
 		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
 	}
