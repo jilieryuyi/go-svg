@@ -3290,28 +3290,22 @@ func TestObjectBoundingBoxPatternRespectsShearedTargetContext(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A horizontal shear must preserve the pattern in target-local space:
-	// the local X pattern alternation shifts diagonally with each output row.
-	for _, point := range []image.Point{{1, 0}, {3, 0}, {2, 1}, {4, 1}} for _, point := range []image.Point{{2, 0}, {4, 0}, {3, 1}, {5, 1}} {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="5" viewBox="0 0 10 5">
-		<defs>
-			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
-				x="0" y="0" width="50%" height="100%">
-				<rect width="25%" height="100%" fill="red"/>
-			</pattern>
-		</defs>
-		<g transform="skewX(45)">
-			<rect x="0.5" width="4" height="2" fill="url(#p)"/>
-		</g>
-	</svg>`)
-	img, err := Render(src, Options{Width: 10, Height: 5})
-	if err != nil {
-		t.Fatal(err)
+	// Offset the target's local X origin so every asserted pixel center is
+	// strictly inside the geometry rather than on its antialiased left edge.
+	// The horizontal shear makes the target-local pattern alternate diagonally.
+	for _, point := range []image.Point{{1, 0}, {3, 0}, {2, 1}, {4, 1}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
+			t.Fatalf("sheared target pattern content missing at %v: %#v", point, got)
+		}
 	}
+	for _, point := range []image.Point{{2, 0}, {4, 0}, {3, 1}, {5, 1}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Fatalf("sheared target pattern gap lost at %v: %#v", point, got)
+		}
+	}
+}
 
-	// A horizontal shear must preserve the pattern in target-local space:
-	// the local X pattern alternation shifts diagonally with each output row.
-	for _, point := range []image.Point{{1, 0}, {3, 0}, {2, 1}, {4, 1}} {// Consolidated from pattern_contextual_nested_context_test.go
+// Consolidated from pattern_contextual_nested_context_test.go
 func TestContextualPatternContentCanUseNestedContextualPattern(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs>
