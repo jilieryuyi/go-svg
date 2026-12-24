@@ -3391,3 +3391,13 @@
 - 测试组织：复用现有 `clip_test.go`，不新增测试文件。
 - 状态：根因定位 100%；生产代码修正 100%；本地 Go 执行 0%；目标与相邻回归待验收。未声称测试通过；CI 忽略。
 - 验收：`go test -run '^TestNestedSVGClipCSSInheritAutoAndVarSubstitution$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestNestedSVGClipCSSInheritAutoAndVarSubstitution|TestNestedSVGClipRectExplicitInheritUsesParentComputedValue|TestNestedSVGClipAutoDoesNotOverrideOverflowVisible|TestNestedSVGTransformedViewportClipCSSWideKeywordsAndVarFallback)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-640 — 修复嵌套 SVG 显式 clip:inherit 的树级 computed value 回退（2026-12-24）
+
+- 失败用例：`TestNestedSVGClipRectComputedValuesMatchRasterBounds/explicit_inherit_of_non-inherited_clip`。同一嵌套 SVG 的 `clip:var(--nested-clip)` 路径正确，但父级 `g` 声明矩形 clip 后，子 SVG 显式 `clip:inherit` 仍绘制到 clip 区域外。
+- 根因：显式 `inherit` 的解析只依赖 renderer 传入的 `parent.clip`。在分层/暂存渲染入口中，该样式上下文可能不完整；这使非继承属性的显式继承值与真实 DOM 父链计算结果脱节。
+- 修改：新增仅针对该回退路径的 DOM 祖先 computed-clip 重建。正常情况下优先使用已传入的父 computed value；当其为空或为初始 `auto` 时，才沿真实父链重算该属性。父链中显式 `clip:auto` / `initial` 仍会终止继承。没有改变 clip 默认非继承的行为，也没有把祖先 clip 自动应用到未声明继承的后代。
+- 测试组织：复用现有 `filter_test.go` 中的栅格边界测试，不新增测试文件。
+- 状态：代码修正已提交；本地 Go 执行 0%；目标测试和相邻继承/viewport 回归待验收。CI 忽略。
+- 验收：`go test -run '^TestNestedSVGClipRectComputedValuesMatchRasterBounds$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestNestedSVGClipRectComputedValuesMatchRasterBounds|TestNestedSVGClipCSSInheritAutoAndVarSubstitution|TestNestedSVGClipAutoDoesNotOverrideOverflowVisible|TestSVG11ClipComputedCustomPropertiesAndExplicitInherit)$' -count=1 -timeout=60s -v .`。
