@@ -1148,3 +1148,13 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - **Validation:** Go tests have not been run in the remote GitHub editing workflow; code is committed but unverified. No pass claimed. CI ignored.
 - **Next acceptance:** `go test -run '^TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow$' -count=1 -timeout=60s -v .`; then rerun `TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath`, `TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip`, and transformed/nested objectBoundingBox ClipPath tests.
 - **Progress:** symbol viewport reference-box implementation 100% code-complete; focused runtime verification 0%; broader objectBoundingBox/use conformance pending.
+
+## DEV-775 — Diagnose `<use>` referenced-SVG bounds mismatch (2026-12-24)
+
+- **User failure:** `TestUseViewportOverflowAndRootPercentageSibling/meet_default_overflow` reports Use bounds min `(44.5367,31.2206)` versus explicit nested-SVG bounds min `(46.1510,35.9088)`; the other three meet/slice overflow variants pass, as do rendered-image comparisons in the reported failing subtest up to the earlier bounds assertion.
+- **Current assessment:** this is an analytical geometry-bounds mismatch isolated to the default-overflow + meet case. The visible-overflow and slice controls passing argue against changing shared viewport mapping or root percentage basis without more evidence. No renderer behavior change is made in this step.
+- **Diagnostic change:** on this assertion failure, the existing test now logs each top-level child's independently measured bounds for both the `<use>` source and explicit nested-`<svg>` reference. This identifies whether the extra extent comes from `<defs>`, the transformed instance group, or the root percentage sibling. No new test file.
+- **Commit:** `9a905bf83dc028f309eef65aee7552a282d11a2d`.
+- **Validation:** not run by the remote editing workflow; diagnostic output is pending. No pass claimed. CI ignored.
+- **Next acceptance:** rerun `go test -run '^TestUseViewportOverflowAndRootPercentageSibling$' -count=1 -timeout=60s -v .` and provide the new top-level bounds logs. Use those component bounds to fix only the incorrect contribution, then rerun the complete test and the three passing subtests as regressions.
+- **Progress:** failure localization instrumentation 100% code-complete; root-cause confirmation and production fix pending.
