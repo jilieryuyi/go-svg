@@ -8534,3 +8534,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 状态：代码与开发记录已提交；本地 Go 测试未执行，待用户验收；CI 忽略。
 - 进度：根因定位 100%；修复与回归用例 100%；本地验证 0%。
 - 验收：`go test -run '^TestParseCSSLabFamiliesClampAndRejectMalformedSyntax$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-632 — 修正 CSS transform 测试参考表达式（2026-12-24）
+
+- 失败用例：`TestParseCSSPatternTransformAcceptsCaseInsensitiveFunctionsAndUnits`。
+- 根因：CSS 解析器已将函数名转为小写并正确支持 `scaleX`；失败发生在测试的参考路径，它将 CSS 专属 `scaleX(2)` 交给仅解析 SVG transform-list 的 `parseTransformList`，后者按 SVG 语法不支持该函数。
+- 修正：仅将参考表达式中的 `scaleX(2)` 等价改写为 SVG transform-list 支持的 `scale(2 1)`；保留 CSS 输入 `SCALEX(2)`，继续验证 CSS 函数名和单位大小写不敏感。
+- 未扩大 SVG transform-list 语法，也未修改生产代码；测试继续集中在 `transform_test.go`。
+- 状态：测试修正及计划记录已提交；本地 Go 测试未执行，待验收；CI 忽略。
+- 进度：根因定位 100%；修正 100%；本地验证 0%。
+- 验收：`go test -run '^TestParseCSSPatternTransformAcceptsCaseInsensitiveFunctionsAndUnits$' -count=1 -timeout=60s -v .`。
