@@ -635,3 +635,11 @@ Suggested local verification:
 - **提交**：`filter.go` `60e0b064ba2ef26345798554d0b83624fa30b4fc`；`filter_test.go` `1af8478c8bef26a34249a8029a4ae723d96668a5`。
 - **验证**：完成源码静态检查；远程 GitHub 编辑环境未执行 Go 测试。定向命令见 `DEVELOPMENT_STATUS.md`，当前不宣称 PASS。CI 忽略。
 - **进度**：渲染树条件识别 100%；回归测试编写 100%；静态审查 100%；Go 定向运行 0%；DEV-901 整体 75%。
+
+
+## DEV-902 — Fix subnormal minor-radius arc marker tangent orientation (2026-12-25)
+
+The reported ellipse-derivative oracle failure came from a sign inversion in the extreme-eccentricity branch of `arcEndpointTangents`. `halfDifference(start, end)` already stores the signed `(start-end)/2` half-chord used by the endpoint-to-center construction. The branch negated both normalized ellipse-space coordinates a second time, reversing the center/endpoint parameter vectors and making all start/end tangents point opposite to the derivative oracle. Preserve the half-difference signs (`xp/rxCorrected`, `yp/ryCorrected`) and clarify the convention in the comment. Reused the existing regression in `marker_test.go`; no new test file. Code commit: `aebd282c4b478b215292d22d55b7891ffb0b7f44`. Static review only; Go tests not run remotely and no PASS claimed. CI ignored.
+
+Suggested local verification:
+`go test -count=1 -run '^(TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle|TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsSurviveNearDiameterExtremeEccentricity)$' -v -parallel=1 -timeout=120s .`
