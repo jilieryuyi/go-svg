@@ -328,8 +328,8 @@ func TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes(t *testing
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			assertSame(t, "inherited percentage dasharray",
-				render(t, t, `pathLength="4"`, "10% 5% 2%", tc.vector),
-				render("", strings.Join(dashText, " "), tc.vector))
+				render(t, `pathLength="4"`, "10% 5% 2%", tc.vector),
+				render(t, "", strings.Join(dashText, " "), tc.vector))
 		})
 	}
 }
@@ -388,8 +388,8 @@ func TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes(t *testin
 			scaledDash := strconv.FormatFloat(2*scale, 'g', 17, 64)
 			scaledOffset := strconv.FormatFloat(deepestOffset, 'g', 17, 64)
 			assertSame(t, "inherited percentage resolves in deepest viewport",
-				render(t, t, `pathLength="4"`, "2 2", "10%", tc.vector),
-				render("", scaledDash+" "+scaledDash, scaledOffset, tc.vector))
+				render(t, `pathLength="4"`, "2 2", "10%", tc.vector),
+				render(t, "", scaledDash+" "+scaledDash, scaledOffset, tc.vector))
 		})
 	}
 }
