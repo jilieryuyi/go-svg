@@ -390,13 +390,24 @@ func computedMarkerProperty(n *svgNode, key, inherited string, fallbacks []cssCu
 
 func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, origin, fallback, fontSize float64, rootFontSizes ...float64) float64 {
 	rootFontSize := 16.0
-	if len(rootFontSizes) > 0 { rootFontSize = rootFontSizes[0] }
-	if len(rootFontSizes) > 1 { return fallback }
-	raw, ok := styleProperty(marker, key)
+	if len(rootFontSizes) > 0 {
+		rootFontSize = rootFontSizes[0]
+	}
+	if len(rootFontSizes) > 1 || marker == nil {
+		return fallback
+	}
+
+	// Read the winning specified declaration before CSS-wide keyword
+	// resolution. styleProperty() eagerly resolves inherit to the parent's
+	// specified token stream; doing that here loses the element on which an
+	// em length must be computed (for example, child inherit of parent's 2em).
+	winner, ok := resolveCSSCascadeCandidates(markerCascadeCandidates(marker, key), func(value string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(marker, inheritedSVGStyleForNode(marker.parent).customPropertyFallback, value, 0)
+	})
 	if !ok {
 		return fallback
 	}
-	value := strings.TrimSpace(raw)
+	value := strings.TrimSpace(winner.value)
 	switch strings.ToLower(value) {
 	case "initial", "unset":
 		return fallback
@@ -407,6 +418,10 @@ func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, orig
 		parentStyle := inheritedSVGStyleForNode(marker.parent)
 		return computedMarkerReferenceCoordinate(marker.parent, key, extent, origin, fallback, parentStyle.fontSize, rootFontSize)
 	}
+	if !validMarkerPropertyValue(value) {
+		return fallback
+	}
+
 	coordinate := markerReferenceCoordinateWithFontMetrics(value, extent, fallback, fontSize, rootFontSize)
 	// Percentages and edge/center keywords are positions relative to the
 	// viewBox extent. Convert them to absolute viewBox user coordinates by
