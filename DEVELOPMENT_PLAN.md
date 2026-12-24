@@ -29260,3 +29260,17 @@
 - **关联回归**：`go test -count=1 -run '^(TestClosedAllZeroLengthPathMarkerOrientationFallback|TestClosedPathMarkerOrientationWithMissingOutgoingTangentsDoesNotPanic|TestClosedPathMarkerOrientationWrapsAcrossLeadingZeroLengthSegment|TestMarkerOrientation.*)$' -v -parallel=1 -timeout=2m .`。
 - **验证说明**：远程 GitHub 编辑工具不能运行 Go 测试；本地验证待执行，不宣称通过。按要求忽略 CI。
 - **进度**：退化 start-marker 方向回退 100%；auto 与 auto-start-reverse 区分 100%；普通切线与 join 行为保持 100%；marker 定向及关联回归 0%；本地定向验证 0%；整体 75%。
+
+## DEV-BG-20261225-A — Initialize viewport context in direct Background sibling transaction test
+
+- **状态**：测试夹具修正已提交；本地定向验证待执行。
+- **失败用例**：`TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails`。
+- **根因**：该测试直接调用 `renderNodeWithBackgroundCapture` 渲染根 SVG 的子节点，而没有经过 `renderTreeWithBudget` 的根视口初始化流程。手工构造的 `temporarySurfaceBudget` 因而保持零视口尺寸；矩形宽度 `-1` 在零 viewport 上被长度解析路径折算为零，导致预期的 `negative rectangle dimensions` 错误没有产生。该失败不是兄弟节点发布事务的生产逻辑回归。
+- **修正**：在测试预算中显式设置与目标图像一致的 `viewportWidth: 3`、`viewportHeight: 2`，使测试处于真实渲染流程应有的视口上下文，负宽度校验能够按预期触发。
+- **生产代码**：本轮不修改；避免为低层测试遗漏初始化上下文而改变生产渲染语义。
+- **测试组织**：直接修正 `background_test.go` 中现有测试，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestCompletedBackgroundSiblingRemainsPublishedWhenLaterSiblingFails|TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter|TestSequentialFilteredSiblingsObserveUpdatedBackdropSnapshots)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：GitHub 远程编辑环境未执行 Go 测试；本地定向验证待执行。按要求忽略 CI。
+- **进度**：根因定位 100%；测试夹具修正 100%；提交 100%；本地定向验证 0%；整体 75%。
+
