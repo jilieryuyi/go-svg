@@ -8333,3 +8333,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Root cause: the test sampled `(5,2)`, whose pixel center `(5.5,2.5)` lies on the marker triangle edge from `(3,0)` to `(0,1)` after placement at `(4,2)`. The observed alpha `0x70` is antialias coverage, not evidence of failed ID decoding.
 - Changed the sample to `(4,2)`, an interior point, and clarified the assertion message/comment.
 - Commit: `441366be98c50580bc0ef49cd8ada75f776f916b`. Tests have not been run in this environment.
+
+## DEV-613 — 保留仿射变换后的 Marker 切线向量模长（2026-12-24）
+
+- 目标失败：`TestMarkerTransformedTangentsPreserveZeroLengthVertices` 中，变换后的切线丢失线性矩阵系数的模长，返回 `(0, 2/3)`、`(-1, 0)`，而规范所需的向量结果为 `(0, 2)`、`(-3, 0)`。
+- 修复：有限普通输入走直接线性变换/FMA 快路径；仅在中间值或结果可能非有限时，使用缩放归一化的防溢出路径。平移分量不参与切线向量变换。
+- 测试：扩展 `marker_test.go` 既有测试，覆盖零向量、单位向量及非单位向量；不增加测试文件。
+- 提交：源码 `393fe3ad31ce785d64d83741a774f11ca362fb71`；测试提交见后续记录。
+- 状态：实现与测试已提交；本地 Go 测试未执行，尚未验收。CI 忽略。
+- 下一步：执行 `go test -run '^TestMarkerTransformedTangentsPreserveZeroLengthVertices$' -count=1 -timeout=60s -v .`，再运行 Marker orientation 相邻回归。
