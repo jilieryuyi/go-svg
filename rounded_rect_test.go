@@ -768,7 +768,15 @@ func TestRoundedRectPathLengthTransformedDashCalibration(t *testing.T) {
 				explicitDash := strconv.FormatFloat(mode.length/4, 'g', 17, 64)
 				explicit := render(` pathLength="`+oracleLength+`"`, explicitDash+" "+explicitDash)
 				if !bytes.Equal(calibrated.Pix, explicit.Pix) {
-					t.Fatalf("rounded rectangle pathLength raster differs from explicit %.12g-unit dash oracle", mode.length/4)
+					for py := calibrated.Bounds().Min.Y; py < calibrated.Bounds().Max.Y; py++ {
+						for px := calibrated.Bounds().Min.X; px < calibrated.Bounds().Max.X; px++ {
+							gotPixel, wantPixel := calibrated.RGBAAt(px, py), explicit.RGBAAt(px, py)
+							if gotPixel != wantPixel {
+								t.Fatalf("rounded rectangle pathLength raster differs from explicit %.12g-unit dash oracle; transform=%+v localLength=%.12g hostLength=%.12g first differing pixel=(%d,%d) calibrated=%v explicit=%v", mode.length/4, transform, localLength, hostLength, px, py, gotPixel, wantPixel)
+							}
+						}
+					}
+					t.Fatalf("rounded rectangle pathLength raster differs from explicit %.12g-unit dash oracle; transform=%+v localLength=%.12g hostLength=%.12g", mode.length/4, transform, localLength, hostLength)
 				}
 			})
 		}
