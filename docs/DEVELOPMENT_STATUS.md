@@ -4331,3 +4331,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Tests: 沿用 path_parser_test.go 既有测试，不新增文件。
 - Commit: 57d378c, main.
 - Validation: 本轮未执行 Go 测试；验收待本地运行。CI ignored。
+
+
+### DEV-658 — 隐式曲线起点预算测试输入修正（2026-12-24）
+
+- Failure: TestParsePathImplicitCurveStartCountsTowardPointBudget 在第一个 C 命令前缺少 moveto，触发语法错误，未进入预算检查。
+- Fix: 输入前缀改为 `M0 0 Z`，使后续 C 命令在 closepath 后创建隐式子路径起点，真正覆盖该起点的聚合点预算。
+- Production code: 无需修改；SVG path-data 必须以 moveto 开始，解析器原行为正确。
+- Commit: 1c92a03, main.
+- Validation: 尚未执行 Go 测试；本地验收待运行。CI ignored。
