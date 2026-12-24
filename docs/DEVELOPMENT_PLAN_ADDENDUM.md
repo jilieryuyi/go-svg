@@ -144,3 +144,11 @@ This file records incremental plan entries that are appended without rewriting t
 - **Correction:** restore unquantized wide-gamut conversion in `parseCSSColorFunctionFloat`. In the precise gradient-stop path, retain fractional RGB values when they round to the same sRGB byte as ordinary paint parsing; substitute the canonical paint byte only for channels where the two conversion paths actually disagree. Preserve the precise parsed alpha in all cases.
 - **SVG 1.1 status:** the committed early return remains correct; the user's direct-helper failure cannot occur against the current `main` source and requires a synchronized checkout to diagnose.
 - **Validation:** not run locally; no PASS claimed. CI ignored.
+
+
+## DEV-792 — Correct regression-test failure attribution and compressed SVG fixture viewport (2026-12-25)
+
+- **CSS test harness:** `TestCSSCustomPropertyImportanceInlineAndInvalidWinner` captured the parent test's `*testing.T` in helper closures. Calling `Fatal` inside a subtest therefore invoked `FailNow` on the parent, producing Go's misleading `test executed panic(nil) or runtime.Goexit` message. Pass the active `*testing.T` explicitly through render/baseline/assert helpers so a real render error is reported by the correct subtest.
+- **Compressed SVG fixture:** `testSVG` has an intrinsic 2:1 viewport (20×10), but the compressed-stream test sampled pixel (5,5) after rendering to `DefaultOptions`'s 256×256 output. That samples the vertical letterbox, not the red viewport. Render the compressed and reader variants at 20×10 so the assertion checks actual document content.
+- **Implementation note:** compressed decoding itself already routes both gzip and zlib through bounded decompression before SVG parsing. This change corrects the regression test's viewport mismatch rather than masking a decoder failure.
+- **Validation:** not run locally; no PASS claimed. CI ignored.
