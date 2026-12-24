@@ -1864,10 +1864,7 @@ func (p patternSVGPaint) colorAt(x, y float64, bounds floatBounds, transform mat
 // to the active dependency scanner path, including both Pattern and <use>
 // frames. A current depth equal to the limit cannot accept another frame.
 func canEnterPatternDependencyDepth(currentDepth int) bool {
-	// The next frame must remain strictly below the exclusive depth limit.
-	// Allowing currentDepth == limit-1 here would enter a frame at the limit,
-	// unlike the renderer's active-reference guard.
-	return currentDepth >= 0 && currentDepth+1 < maxSVGReferenceDepth
+	return currentDepth >= 0 && currentDepth < maxSVGReferenceDepth
 }
 
 func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (map[string]*svgPattern, func()) {
@@ -2098,16 +2095,6 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return nil
 		}
 
-		// Successful definitions need the same transitive-depth metadata as
-		// depth-limited ones. A cached Pattern can be reached later from a
-		// deeper consumer (or in a different definition order); without this
-		// value the cache hit accounts for only the Pattern edge and silently
-		// drops the <use>/nested-Pattern frames scanned while building its tile.
-		// Keep the maximum descendant contribution so cache hits and fresh
-		// builds enforce the identical document-reference depth boundary.
-		if descendantDepth := maximumDepth - dependencyDepth; descendantDepth > patternDependencyDepth[id] {
-			patternDependencyDepth[id] = descendantDepth
-		}
 
 		units := resolved.attrs["patternUnits"]
 		if units == "" {
