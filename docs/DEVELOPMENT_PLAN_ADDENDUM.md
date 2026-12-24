@@ -1,3 +1,11 @@
+## DEV-880 — Correct Pattern test preconditions (2026-12-25)
+
+- Corrected three Pattern regression preconditions: premultiplied RGBA expectation for derived opacity, transform inheritance from a transformable ancestor inside defs, and explicit objectBoundingBox content units for normalized tile coordinates.
+- Test-only change; no production behavior changed and no new test file added.
+- Commit: 0873c52a636381494d4b015780a378df7ea33133.
+- **Status:** source committed; focused runtime execution and full-suite validation pending. No test pass claimed. CI ignored.
+- **Next execution slice:** validate the derived-opacity/revert-layer, transform-inheritance, and objectBoundingBox Pattern cases against this exact main revision. A remaining failure after the fixture correction is implementation evidence; do not reintroduce the previous unpremultiplied channel expectation.
+
 # Development plan addendum
 
 This file records incremental plan entries that are appended without rewriting the large historical DEVELOPMENT_PLAN.md. The active branch remains main. CI results are ignored; a test is marked passed only after local execution.
