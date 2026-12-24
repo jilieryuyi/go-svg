@@ -3994,3 +3994,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: `a12198dab11819640f5b09a03cd9719a1f4bf3c8` (`main`). Restored `marker_test.go` to 15,128 lines.
 - [ ] Run focused: `go test -run '^(TestMarkerPresentationAttributeSurvivesUnlayeredRevertLayer|TestMarkerShorthandPresentationAttributeSurvivesUnlayeredRevertLayer|TestMarkerPercentEncodedUnicodeIDResolvesAtRenderTime)$' -count=1 -timeout=60s -v .`
 - [ ] Run adjacent Marker presentation/cascade tests and full `go test ./... -count=1 -v -timeout 300s` locally. No Go test execution is available through the GitHub connector; runtime status remains pending. CI ignored.
+
+
+## DEV-614 — Marker var() invalid-at-computed-value handling (2026-12-24)
+
+- Failure: `TestMarkerPropertiesResolveCSSWideKeywordsAfterCustomProperties/invalid` returned the substituted token `not-a-marker-value` instead of inheriting `url(#parent)`.
+- Root cause: the Marker specified-value gate correctly defers a complete `var()` function, but `computedMarkerProperty` previously trusted every successful substitution. A syntactically valid custom-property token stream can still be invalid for the Marker reference grammar.
+- Change: after substitution and cascade rollback, validate the computed token stream with the same Marker reference grammar. If invalid, compute the inherited Marker value (the `unset` behavior for these inherited properties). Valid CSS-wide keywords continue through the existing initial/inherit handling.
+- Commit: `0b91a5c948f8dabb6064eeefc005b7d35287658` (`main`).
+- [ ] Focused: `go test -run '^TestMarkerPropertiesResolveCSSWideKeywordsAfterCustomProperties$' -count=1 -timeout=60s -v .`
+- [ ] Adjacent: `go test -run '^(TestMarkerPropertiesResolveCSSWideKeywordsAfterCustomProperties|TestComputedMarkerPropertyCustomPropertyFallbacks|TestMarkerCurrentColorUsesResourceCustomPropertyContext)$' -count=1 -timeout=60s -v .`
+- Runtime execution is not available through the GitHub connector; validation pending. CI ignored.
