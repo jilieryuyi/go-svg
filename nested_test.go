@@ -1113,7 +1113,7 @@ func TestNestedSVGViewportMatrixComposesParentTransformAndNonzeroViewBox(t *test
 		},
 	}
 	parent := matrix{a: 2, d: 3, e: 5, f: 7}
-	got, visible, err := nestedSVGViewportMatrix(n, parent, 100, 100, 100, 100, 16, 16)
+	got, visible, err := nestedSVGViewportMatrix(n, parent, 40, 30, 100, 100, 16, 16)
 	if err != nil {
 		t.Fatalf("nestedSVGViewportMatrix() error = %v", err)
 	}
