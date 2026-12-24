@@ -497,13 +497,15 @@ func resolveCSSCustomPropertiesWithFallbackStack(n *svgNode, inherited []cssCust
 		// belongs to its original DOM style environment and must not inherit
 		// custom properties from the element that merely references it.
 		inActiveInstance := len(inherited) == 0 || inherited[0].targetRoot == nil ||
+			n == inherited[0].instanceRoot ||
 			svgNodeWithinAncestorBoundary(n, inherited[0].targetRoot)
 		if len(inherited) > 0 && inActiveInstance {
 			localBoundary = inherited[0].targetRoot
 		}
 		for current:=n; current!=nil; current=current.parent {
 			if v,ok,definition:=cssCustomPropertyValueWithNode(current,name); ok &&
-				(localBoundary == nil || svgNodeWithinAncestorBoundary(definition, localBoundary)) {
+				(localBoundary == nil || definition == inherited[0].instanceRoot ||
+					svgNodeWithinAncestorBoundary(definition, localBoundary)) {
 				custom,found=v,true
 				customDeclaration = definition
 				if definition != nil { resolutionNode = definition }
