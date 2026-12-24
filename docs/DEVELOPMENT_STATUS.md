@@ -4133,3 +4133,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] Run `go test -run '^TestMarkerStartOnClosedPathRendersBeforeFirstVertex$' -count=1 -timeout=60s -v .`.
 - [ ] Run adjacent closed-path Marker start/end/mid and auto-orientation tests. Runtime validation pending; no pass claim is made. CI remains ignored.
 - DEV-080: diagnosis and assertion correction committed; runtime validation pending.
+
+
+## DEV-622 update — zero-length closepath Marker sampling
+- Reconciled the reported two subtest failures against current main. The SVG path parser already retains the explicit Z-created duplicate vertex in \x60pathSubpath.vertices\x60, and the path renderer passes that vertex list plus matching incoming/outgoing tangent arrays to \x60renderMarkers\x60.
+- The fixture's marker triangle narrows to its tip at local x=3. With its reference point at host vertex (1,2), device pixel (3,2) samples near that tip and is only partially covered; the observed partial red/alpha is not evidence that the coincident closepath vertex was omitted.
+- Updated the existing \x60marker_test.go\x60 assertion sample to (1,2), inside the triangle body. No production code or new test file changed.
+- Progress: root-cause analysis 100%; regression sample correction 100%; local Go execution 0%; SVG protocol acceptance 0%. Local execution is unavailable in this environment. CI is ignored as requested.
+- Focused validation: \x60go test -run '^TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment$' -count=1 -timeout=60s -v .\x60; then the adjacent marker vertex tests listed in \x60DEVELOPMENT_PLAN.md\x60.

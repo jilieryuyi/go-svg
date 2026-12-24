@@ -1391,7 +1391,8 @@ func TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment(t *testing.T) {
 			opts.Width, opts.Height = 8, 5
 			img, err := Render(src, opts)
 			if err != nil { t.Fatalf("Render() error = %v", err) }
-			got := color.NRGBAModel.Convert(img.At(3, 2)).(color.NRGBA)
+			// The sample is near the marker reference point, safely inside the triangle body; the old x=3 sample was close to its narrowing tip and only partially covered.
+			got := color.NRGBAModel.Convert(img.At(1, 2)).(color.NRGBA)
 			if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
 				t.Fatalf("%s pixel = %#v, want visible red marker at coincident closing vertex", tt.attribute, got)
 			}

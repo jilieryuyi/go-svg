@@ -3140,3 +3140,12 @@
 - **提交**：`82a775c374274a7e53c0b5581a0479765bf03efd`。
 - **验证**：尚未执行 Go 测试；建议运行 `go test -run '^TestMarkerViewportDimensionsScaleWithStrokeWidthAbsolutePixels$' -count=1 -timeout=60s -v .`，再运行 `go test -run '^(TestMarkerViewportDimensionsScaleWithStrokeWidthAbsolutePixels|TestMarkerViewportPercentageAndZeroDimensions|TestMarkerUnitsDefaultsTo)$' -count=1 -timeout=60s -v .`。
 - **覆盖率结论**：仅修正测试采样位置，Marker 单位换算及视口边界仍需实际测试验证。
+
+
+### DEV-622 — 零长度 closepath Marker 回归采样修正（2026-12-24）
+
+- 失败用例：\x60TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment\x60 的 marker-mid 与 marker-end 子测试均在像素 (3,2) 得到低红色分量及部分 Alpha。
+- 根因：夹具中的 Marker 三角形为 \x60M0 -1 L3 0 L0 1 Z\x60，放置参考点为 (1,2)。像素 (3,2) 的采样中心接近三角形逐渐收窄的尖端，并非内部区域；部分覆盖是正常抗锯齿，不足以判断 Marker 是否在重合 closepath 顶点绘制。
+- 修改：仅将现有 \x60marker_test.go\x60 的采样点移至 (1,2)，该点位于 Marker 三角形主体内部；保留红色及 Alpha 阈值，不修改生产代码，不新增测试文件。
+- 状态：根因定位 100%；测试采样修正 100%；本地执行 0%；协议验收 0%。当前环境没有本地 Go 执行能力，不能声称测试通过。CI 按要求忽略。
+- 验收：\x60go test -run '^TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment$' -count=1 -timeout=60s -v .\x60；随后运行 \x60go test -run '^(TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment|TestMarkerMidRendersAtIntermediateMovetoOnlySubpath|TestMarkerStartAndEndRenderOnSinglePointBoundarySubpaths)$' -count=1 -timeout=60s -v .\x60。
