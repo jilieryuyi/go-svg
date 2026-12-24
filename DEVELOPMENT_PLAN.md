@@ -28941,3 +28941,17 @@
 - **Validation**: remote GitHub tools cannot execute Go tests; no pass claimed. CI ignored.
 - **Progress**: root-cause diagnosis 100%; production implementation 100%; regression updates 100%; local runtime verification 0%; overall 75%.
 - **Next**: run the focused suite. If nested new-scope inheritance or error rollback regresses, inspect the transactional layer's commit/release ordering and ensure the parent Background snapshot receives the completed child contribution exactly once.
+
+
+## DEV-819 — 校正 CSS 注释与规则边界回归夹具（2026-12-25）
+
+- **失败用例：** `TestCSSStylesheetCommentRuleAndDeclarationBoundaries` 的前三个子用例均得到蓝色，测试却要求红色；畸形字符串恢复子用例通过。
+- **根因判定：** 前三组 CSS 都包含两个同优先级、匹配同一元素的 `.shape` 规则，第一条设置红色、后出现的第二条设置蓝色。按 CSS cascade，后出现的蓝色声明胜出；原红色期望值与规则顺序矛盾，并非注释/字符串边界解析失败。不能为迎合该错误期望而反转规则顺序或修改级联算法。
+- **修复：** 只调整既有 `engine_viewport_test.go` 测试夹具：前三组中的后续蓝色规则改用不匹配测试元素的 `.other` 选择器。这样仍保留后续规则作为边界哨兵，但不再与红色规则竞争；畸形字符串子用例保持原样，继续验证后续有效规则可恢复生效。
+- **生产代码：** 无需修改；当前解析器的后出现同优先级规则胜出行为符合 CSS cascade。
+- **提交：** `d23aaceb8f0c8ca947ae48a525675cfef5db80b1`。
+- **测试组织：** 复用 `engine_viewport_test.go`，未新增测试文件。
+- **验收命令：** `go test -count=1 -run '^TestCSSStylesheetCommentRuleAndDeclarationBoundaries$' -v -parallel=1 -timeout=1m .`；并建议回归 `go test -count=1 -run '^(TestCSSStylesheetCommentRuleAndDeclarationBoundaries|TestCSSAtRuleCommentPreludes)$' -v -parallel=1 -timeout=1m .`。
+- **验证状态：** GitHub 远程编辑环境不能运行 Go 测试；本地验收待执行，不宣称通过。CI 结果忽略。
+- **进度：** 根因分析 100%；测试夹具修正 100%；本地运行验证 0%；整体 75%。
+
