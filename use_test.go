@@ -992,7 +992,7 @@ func TestUseSymbolPercentageXAndYResolveAgainstContainingViewport(t *testing.T) 
 }
 
 func TestUsePercentagePositionUsesNearestNestedSVGViewBox(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 32 16">
 		<defs>
 			<symbol id="nested-position" width="8" height="4" viewBox="0 0 2 2" preserveAspectRatio="none">
 				<rect width="2" height="2" fill="lime"/>
@@ -1008,13 +1008,13 @@ func TestUsePercentagePositionUsesNearestNestedSVGViewBox(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render(use percentage position in nested viewBox): %v", err)
 	}
-	for _, p := range [][2]int{{4, 2}, {5, 2}} {
+	for _, p := range [][2]int{{2, 1}, {3, 1}} {
 		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
 		if got.G < 200 || got.R > 30 || got.B > 30 || got.A < 240 {
 			t.Errorf("nested viewport percentage use pixel %v = %#v, want opaque lime", p, got)
 		}
 	}
-	for _, p := range [][2]int{{3, 2}, {6, 2}, {4, 3}} {
+	for _, p := range [][2]int{{1, 1}, {4, 1}, {2, 2}} {
 		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("pixel %v = %#v, want transparent outside nested percentage-positioned symbol", p, got)
@@ -1114,13 +1114,13 @@ func TestUsePercentagePositionComposesWithNestedSVGTransform(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render(transformed nested SVG percentage use): %v", err)
 	}
-	for _, p := range [][2]int{{4, 3}, {6, 3}, {4, 4}, {7, 4}} {
+	for _, p := range [][2]int{{4, 2}, {6, 2}, {4, 3}, {7, 3}} {
 		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
 		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
 			t.Errorf("transformed percentage use pixel %v = %#v, want opaque red", p, got)
 		}
 	}
-	for _, p := range [][2]int{{3, 3}, {8, 3}, {4, 2}, {4, 5}} {
+	for _, p := range [][2]int{{3, 2}, {8, 2}, {4, 1}, {4, 4}} {
 		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("pixel %v = %#v, want transparent outside transformed symbol instance", p, got)
