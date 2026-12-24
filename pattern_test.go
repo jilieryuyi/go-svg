@@ -19640,3 +19640,56 @@ func TestPatternContentTransformForTileNormalizesObjectBoxOriginWhenTargetSpansT
 		}
 	}
 }
+
+
+// TestPatternHrefDepthCombinesWithInheritedUseSubtree verifies that template
+// href edges remain part of the dependency budget while inherited content is
+// scanned, independent of the fact that href resolution has already returned.
+func TestPatternHrefDepthCombinesWithInheritedUseSubtree(t *testing.T) {
+	build := func(hrefFrames, useFrames int) (map[string]*svgPattern, func()) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		ids := make(map[string]*svgNode)
+		for i := 0; i <= hrefFrames; i++ {
+			attrs := map[string]string{"id": fmt.Sprintf("href-depth-%d", i)}
+			node := &svgNode{name: "pattern", attrs: attrs}
+			if i < hrefFrames {
+				attrs["href"] = fmt.Sprintf("#href-depth-%d", i+1)
+			} else {
+				attrs["patternUnits"] = "userSpaceOnUse"
+				attrs["width"], attrs["height"] = "1", "1"
+				node.children = []*svgNode{{name: "use", attrs: map[string]string{"href": "#href-use-0"}}}
+			}
+			ids[attrs["id"]] = node
+			root.children = append(root.children, node)
+		}
+		for i := 0; i < useFrames; i++ {
+			id := fmt.Sprintf("href-use-%d", i)
+			var children []*svgNode
+			if i+1 < useFrames {
+				children = []*svgNode{{name: "use", attrs: map[string]string{"href": fmt.Sprintf("#href-use-%d", i+1)}}}
+			} else {
+				children = []*svgNode{{name: "rect", attrs: map[string]string{"width": "1", "height": "1", "fill": "red"}}}
+			}
+			group := &svgNode{name: "g", attrs: map[string]string{"id": id}, children: children}
+			ids[id] = group
+			root.children = append(root.children, group)
+		}
+		patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
+		return patterns, release
+	}
+
+	t.Run("combined exact boundary", func(t *testing.T) {
+		patterns, release := build(maxSVGReferenceDepth-1, 1)
+		defer release()
+		if patterns["href-depth-0"] == nil {
+			t.Fatal("Pattern at the combined exact reference-depth boundary should build")
+		}
+	})
+	t.Run("combined one over", func(t *testing.T) {
+		patterns, release := build(maxSVGReferenceDepth-1, 2)
+		defer release()
+		if patterns["href-depth-0"] != nil {
+			t.Fatal("Pattern beyond the combined href and inherited-use depth limit should be rejected")
+		}
+	})
+}
