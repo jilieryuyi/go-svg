@@ -468,3 +468,16 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Open failures:** zero-css viewport size leakage, nested non-zero-origin clip bounds returning invalid, and slice minX mismatch remain unverified/root causes not yet fully isolated. The placement change directly addresses percentage `<use>` x/y in non-zero-origin viewports, not the absolute-x slice fixture.
 - **Validation:** Go tests not executed here; CI ignored.
 - **Status:** implementation fix and diagnostics committed; focused rerun required.
+
+
+## DEV-748 — Reconcile referenced-SVG use sizing and clipPath-cycle regressions (2026-12-24)
+
+- **Branch/base:** `main`; source HEAD before this documentation checkpoint: `2f66c1205114734856bd94086904f9c916ba2507`.
+- **Scope:** Continue the P1 document/reference and geometry/clipping workstreams. Keep all regressions in `use_test.go`.
+- **Current focused cases:** `TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds` (including `zero-css`), `TestUseCircularClipPathReferencesAreIgnored`, and adjacent `TestUseClipPathRejectsIndirectUseReferences`.
+- **Source audit:** `svgGeometryCSSPropertyApplies` intentionally excludes `use` from CSS `width`/`height` applicability; `svgUseViewportDimensionAttribute` therefore reads the XML geometry attributes through `svgGeometryProperty`. The referenced SVG clone applies valid XML `use` viewport overrides before analytical bounds are calculated. The renderer and analytical-bounds paths share the nested viewport overflow policy. This confirms the intended contract, but does not identify the runtime divergence reported by the focused test.
+- **Cycle audit:** Current main contains the DEV-736/DEV-737 clipPath repeated-edge handling and grouped regressions. An indirect `use` child in a clipPath is treated as an unavailable clip resource; repeated clipPath edges are ignored without discarding the current node's own silhouette.
+- **Decision:** Do not add another speculative transform/clip patch. The current diagnostics in `use_test.go` must provide the exact resolved XML dimensions, CSS cascade values, referenced viewport size, and failing pixel/bounds before changing production semantics. This avoids reintroducing the coordinate-space regression already corrected by DEV-745.
+- **Next implementation step:** Reproduce the two focused tests on the synchronized `main` checkout; fix the first demonstrated root cause in `engine.go`, retain the regression in `use_test.go`, then run the adjacent use/clipPath group. If the diagnostics show a stale checkout, synchronize to the current `main` HEAD before editing.
+- **Status:** Source audit complete; root cause for the current `zero-css` report not yet isolated; no new production change and no test pass claimed. Local execution is not available in this GitHub editing workflow. CI ignored.
+- **Progress:** source-contract audit 100%; runtime reproduction 0%; root-cause isolation 0%; implementation 0%; focused Go validation 0%.
