@@ -163,3 +163,15 @@
 - Plan entry: DEV-836 recorded in `DEVELOPMENT_PLAN.md`.
 - Cyclic custom-property geometry case remains open for focused diagnosis; no speculative production change made.
 - No local Go tests run; do not treat as passing. CI ignored.
+
+
+## 2026-12-25 — DEV-851 reported failures are from a stale or divergent worktree
+
+- Compared the three supplied failures with current main. No production change was justified because all three corresponding fixes are already present on main:
+  - Stroke-opacity regression samples y=2 outside the fill region (commit `dcb654c83d670b60a31974f1e51354f18cae2f1a`).
+  - Symmetric cubic Bézier arch analytic length is corrected to 200 (commit `ad1e6f79bf33b0f4e9f0d5389123ec0da384087c`).
+  - Negative root XML dimensions fall back to auto instead of reintroducing the invalid negative attribute (commit `ee83d7194f185f0acd274569215190c07a8ef766`).
+- The supplied stroke output (207 at the old overlap sample), cubic expected value (167.912345452), and negative-root transparent pixel are inconsistent with the current main test/source revisions. This strongly indicates the test command ran against an older or different local checkout.
+- Updated `DEVELOPMENT_PLAN.md` with DEV-851. No duplicate tests or new test files created; no production source changed.
+- Required next verification: fast-forward local checkout to latest main, then rerun the three focused tests. If any still fails, inspect the synchronized source and continue from the new failure evidence.
+- No local Go test execution was available through the GitHub source interface. No pass claimed. CI ignored.
