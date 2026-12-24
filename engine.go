@@ -13723,9 +13723,11 @@ func svgComputedStyleForNode(n *svgNode) svgStyle {
 }
 
 func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
-	if n != nil && n.svgVersion == SVGVersion11 {
-		// CSS geometry properties were introduced by SVG 2. In SVG 1.1,
-		// geometry is sourced from the element's XML attributes only.
+	if n != nil && n.svgVersion == SVGVersion11 && n.namespaceURI == svgNamespaceURI {
+		// CSS geometry properties were introduced by SVG 2. In parsed SVG 1.1
+		// documents, geometry is sourced from XML attributes only. Namespace-
+		// less nodes are also used by the legacy analytical API as synthetic
+		// SVG 2-style nodes; retain CSS geometry declarations for that API.
 		return false
 	}
 	if !isSVGElementNode(n) {
