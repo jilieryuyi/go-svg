@@ -28099,3 +28099,12 @@
 - **修正**：计算引用实例 bounds 时，将 `svgBoundsOptions.parentStyle` 从 `s` 改为 `useContext`。这样 bounds 遍历与随后实例渲染使用同一份 context paint 和自定义属性作用域；保留 `omitUnpainted`，继续排除显式 `fill="none"` 等确实未绘制的几何。不改变 Gradient 插值、stop 或矩阵算法。
 - **测试组织**：复用 `marker_test.go` 中已有失败用例，不新增测试文件。
 - **验证**：已提交生产代码；当前 GitHub 连接不能执行 Go 测试，尚未标记通过。执行 `go test -run '^TestNestedUseInheritedContextFillRetainsOuterGradientFrame$' -count=1 -timeout=60s -v .`，再回归 `go test -run 'TestNestedUse(ContextFill|ContextStroke)|TestNestedUseInheritedContextFill' -count=1 -timeout=60s -v .`。CI 结果按项目约定忽略。
+
+
+### DEV-687 — 将嵌套 use context-fill/context-stroke 断言移出描边抗锯齿边缘（2026-12-24）
+
+- **失败用例**：`TestNestedUseInheritsComputedPaintForContextFillAndContextStroke`。原断言采样得到 interior `RGBA(128,0,127,255)`、outline `RGBA(191,0,64,255)`、outside `RGBA(255,0,0,128)`。
+- **原因分析**：该夹具的 symbol 子元素矩形位于 x=1..5，外层 use 放置 x=2，描边宽度为 2。描边外缘延伸到设备 x=2，填充区从设备 x=4 开始；原采样 x=2、x=3、x=4 分别落在描边外缘、描边/填充内缘和填充起始抗锯齿边界附近，得到半透明或混色像素不能证明 context paint 继承错误。
+- **修正**：只调整既有测试采样点：填充采样改为 `(5,4)`，描边采样改为 `(3,3)`，外部透明采样改为 `(1,4)`。保留原始 SVG 几何、paint、stroke-width 和颜色/透明度断言，不修改生产渲染代码。
+- **测试组织**：只修改已有 `nested_test.go`，不新增测试文件。
+- **验证**：当前 GitHub 编辑连接不能运行 Go 测试，尚未标记通过。执行 `go test -run '^TestNestedUseInheritsComputedPaintForContextFillAndContextStroke$' -count=1 -timeout=60s -v .`，再执行 `go test -run 'TestNestedUse(InheritsComputedPaint|ContextPaintUsesNearestExplicitUsePaint|ContextFill|ContextStroke)' -count=1 -timeout=60s -v .`。
