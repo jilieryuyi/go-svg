@@ -3907,3 +3907,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 ## DEV-605 update — Marker reference-coordinate viewport clipping
 - Added a clip transform that applies refX/refY in viewport coordinates (including viewBox scaling) so the viewport follows the reference point. Both ordinary Marker overflow clipping and the viewport stage of clip:rect() now use this transform.
 - Focused and adjacent runtime tests pending; no assertion weakened. CI ignored.
+
+
+
+## DEV-606 — Nested CSS Cascade Layer order (2026-12-24)
+
+- Failure: `TestMarkerOverflowNestedCascadeLayerOrder` reported parent-layer normal and important declarations losing to nested sublayer declarations.
+- Root cause: the shared layer tree was flattened parent-first. Correct nested layer precedence requires post-order: sublayers are ordered before the parent for normal declarations; important precedence reverses this order through the existing rank calculation.
+- Change: `collectCSSRules` now uses an iterative post-order traversal. First-declaration sibling order, repeated named-layer identity, and bounded non-recursive traversal are preserved.
+- Commit: `192f28e370ca1ac619743dcc1129b1284c35ea16` (`main`).
+- [ ] Focused runtime validation pending: `go test -run '^TestMarkerOverflowNestedCascadeLayerOrder$' -count=1 -timeout=60s -v .`
+- [ ] Adjacent validation pending: `go test -run '^(TestMarkerOverflowNestedCascadeLayerOrder|TestMarkerOverflowNestedCascadeLayerIdentity|TestMarkerOverflowCascadeLayerAcrossStyleElements|TestMarkerOverflowCascadeLayers|TestMarkerOverflowRevertLayer)$' -count=1 -timeout=60s -v .`
+- Status: implementation committed; no Go test execution claim. CI ignored.
