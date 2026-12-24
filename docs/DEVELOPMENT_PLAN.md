@@ -5715,3 +5715,16 @@ CI is fully ignored and is not a validation gate.
 - **Change**: update the gap samples in pattern_test.go only; retain the renderer implementation and the test's painted samples.
 - **Acceptance**: run the focused fractional-period test and the neighboring userSpaceOnUse Pattern tests, including transformed fractional periods.
 - **Validation constraint**: GitHub remote editing cannot execute Go; no pass claimed. CI ignored.
+
+## DEV-770 — Transformed host frame in Marker context-fill Pattern
+
+- **Priority**: P4 — Pattern/Marker/context-paint transform interaction.
+- **Status**: source audit and failure diagnostics committed; renderer root cause pending.
+- **Work items**:
+  1. Rerun the focused regression and capture opaque/red-dominant pixel counts plus painted bounds.
+  2. Confirm Marker child geometry reaches the layer under `viewWorld` and is not removed by viewport clipping or Marker overflow.
+  3. Trace the exact matrix chain from host CTM through `contextFillUserTransform`, Pattern `patternTransform`, and sample inverse; verify that host CTM is applied exactly once.
+  4. Verify contextual tile construction receives the original context paint and uses host viewport coordinates rather than Marker viewport dimensions.
+  5. Add the smallest production fix and keep the regression in pattern_test.go only after the failing stage is identified.
+- **Acceptance**: derived and equivalent explicit Pattern buffers match under the transformed multi-host fixture; opaque red is present; neighboring Marker context-fill/context-stroke and transformed Pattern tests pass locally.
+- **Validation**: GitHub remote editing cannot execute Go. CI ignored.
