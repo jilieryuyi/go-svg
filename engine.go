@@ -7697,7 +7697,7 @@ case "path-length":
 		value = ""
 	}
 }
- sheet,sheetOK,sheetImportant,_,_,_,_,_:=stylesheetProperty(n,key)
+ sheet,sheetOK,_,_,_,_,_,_:=stylesheetProperty(n,key)
  inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
  if key == "path-length" {
   if sheetOK && !validSVGPathLengthCSSValue(sheet) { sheetOK = false }
