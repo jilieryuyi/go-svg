@@ -64523,7 +64523,7 @@ func TestParseConvolveMatrixEdgeModeAndPreserveAlphaGrammar(t *testing.T) {
 				{name: "none", value: convolveTestStringPointer("none"), want: "none"},
 				{name: "case sensitive", value: convolveTestStringPointer("Wrap"), wantErr: true},
 				{name: "empty", value: convolveTestStringPointer(""), wantErr: true},
-				{name: "mirror extension", value: convolveTestStringPointer("mirror"), wantErr: version == SVGVersion11},
+				{name: "mirror extension", value: convolveTestStringPointer("mirror"), want: "mirror", wantErr: version == SVGVersion11},
 			}
 			for _, tc := range edgeCases {
 				t.Run("edgeMode/"+tc.name, func(t *testing.T) {
