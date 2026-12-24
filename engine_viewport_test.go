@@ -1900,7 +1900,7 @@ func TestLineGeometryCSSWideKeywords(t *testing.T) {
 		{
 			name: "explicit inherit",
 			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
-				<g style="x1:20; y1:10; x2:80; y2:40">
+				<g style="x1:20px; y1:10px; x2:80px; y2:40px">
 					<line x1="90" y1="50" x2="5" y2="5"
 						style="x1:inherit; y1:inherit; x2:inherit; y2:inherit"
 						stroke="red" stroke-width="2"/>
@@ -1920,7 +1920,7 @@ func TestLineGeometryCSSWideKeywords(t *testing.T) {
 		{
 			name: "stylesheet declaration beats presentation attribute",
 			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
-				<style>line { x1: 15; y1: 12; x2: 75; y2: 42 }</style>
+				<style>line { x1: 15px; y1: 12px; x2: 75px; y2: 42px }</style>
 				<line x1="90" y1="50" x2="80" y2="55" stroke="red" stroke-width="2"/>
 			</svg>`,
 			want: image.Rect(15, 12, 76, 43),
@@ -1952,8 +1952,8 @@ func TestLineGeometryCSSWideKeywords(t *testing.T) {
 func TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
 		<style>
-			@layer base { line { x1: 10; y1: 11; x2: 70; y2: 41 } }
-			line { x1: 30; y1: 31; x2: 90; y2: 51 }
+			@layer base { line { x1: 10px; y1: 11px; x2: 70px; y2: 41px } }
+			line { x1: 30px; y1: 31px; x2: 90px; y2: 51px }
 		</style>
 		<line x1="5" y1="6" x2="7" y2="8"
 			style="x1: revert-layer; y1: revert-layer; x2: revert-layer; y2: revert-layer"
@@ -1970,7 +1970,7 @@ func TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer(t *testing.T) {
 	}
 	find(root)
 	if line == nil { t.Fatal("line element not found") }
-	for key, want := range map[string]string{"x1":"10", "y1":"11", "x2":"70", "y2":"41"} {
+	for key, want := range map[string]string{"x1":"10px", "y1":"11px", "x2":"70px", "y2":"41px"} {
 		if got := svgGeometryProperty(line, key); got != want {
 			t.Errorf("%s = %q, want previous cascade layer value %q", key, got, want)
 		}
