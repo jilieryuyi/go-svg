@@ -2731,3 +2731,11 @@
 - 为该测试的线条显式指定 `stroke-linecap="round"`，使端点像素断言专注于 CSS 自定义属性坐标解析；不改变几何坐标与 bounds 预期。
 - 仅调整 `engine_viewport_test.go`，无生产代码改动；提交 `81be68274f0de563062855044d18a01e59d5c0ce`。进度记录提交 `e9276ebe752c342e70c776568f6a2c2ea61881ca`。
 - 状态：夹具已提交 main；Go 测试尚未执行，运行时验证 0%，验收待定；CI 忽略。
+
+
+### 2026-12-24：DEV-578 — Cross-type gradient href 坐标默认值
+
+- 修复 linearGradient/radialGradient 跨类型 href 继承时，父模板坐标 map 清空子渐变自身默认百分比 token 的问题。
+- 保留引用方按自身类型初始化的坐标 token；仅同类型模板复制对应坐标族，跨类型仍只继承共享属性与 stops。修复线性/径向两个方向在 `userSpaceOnUse` 下默认坐标未按 viewport 解析的问题。
+- 生产代码提交：`58b8a8639c563a059cffde35f5cc38fd907a5b23`；进度记录：`d55821259ec93beac6a82dba45fd772b9d9ff175`。
+- 状态：代码与文档已提交 main；Go 测试未在当前环境执行，运行时验证 0%，验收待定；忽略 CI 结果。
