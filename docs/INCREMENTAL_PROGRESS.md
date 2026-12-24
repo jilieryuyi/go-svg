@@ -8719,3 +8719,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Existing tests remain grouped in `use_test.go`: `TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling` and `TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms`.
 - Commit: `92a276f952629fedd230c5c7799fffedcc04c57c`.
 - No Go tests executed here. The separate `TestUseCSSDimensionsDoNotOverrideNestedUseViewport` bounds failure remains open. CI ignored.
+
+
+## DEV-742 — Nested viewport coordinate and clip-bound correction (2026-12-24)
+
+- Corrected DEV-741: nested SVG x/y coordinates now add the active viewBox origin only for percentage values; absolute lengths remain unchanged.
+- Prevented a referenced SVG root viewport from expanding Use geometry bounds when a descendant nested SVG has a tighter overflow clip.
+- Commit: `5859f7e2f186f862a3cfef6e93313c5867f94be1`.
+- User-reported meet/slice case remains open: expected minX 20, actual minX 10. No Go tests executed here; CI ignored.
