@@ -1,3 +1,18 @@
+## DEV-852 — Cover cycles hidden in unused custom-property fallbacks
+
+- **状态**：回归用例已提交；本地定向验证待执行。
+- **协议边界**：CSS custom-property dependency cycles include every var() reference in a declaration, including references inside fallback arguments even when the primary reference currently resolves.
+- **补充用例**：在既有 TestRectangleCornerRadiusComputedCSSValues 表驱动测试中增加：
+  - --a: var(--present, var(--a))，其中 --present 有效；自引用隐藏在未使用的 fallback 中，属性仍应因循环依赖计算为初始值。
+  - --a: var(--present, var(--b)); --b: var(--a)，验证未使用 fallback 中的间接循环依赖。
+- **源码审计**：当前 cssCustomPropertyDependencyCycle 对声明值逐 token 扫描，不在处理外层 var() 后跳过整个函数体，因此会继续发现 fallback 内嵌套的 var()；递归依赖检查仍以定义节点计算值为作用域。此次先补齐缺失的规范回归锁，不作未经测试的生产算法改动。
+- **测试组织**：只复用 svg2image_test.go 现有表驱动测试，不新增测试文件。
+- **提交**：5ba622fea75f5bcf7c250842ca492069b88e9255。
+- **定向验证**：go test -count=1 -run '^TestRectangleCornerRadiusComputedCSSValues$' -v -parallel=1 -timeout=1m .
+- **回归验证**：go test -count=1 -run '^(TestRectangleCornerRadiusComputedCSSValues|TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS)$' -v -parallel=1 -timeout=2m .
+- **验证状态**：GitHub 源码接口不能运行 Go 测试；未宣称通过。CI 忽略。
+- **进度**：规范边界分析 100%；回归用例编写与提交 100%；本地运行 0%；整体 67%。
+
 ## DEV-851 — Reconcile reported failures against current main
 
 - **状态**：已完成远端源码核查；等待用户本地同步 main 后复测。未修改生产代码。
