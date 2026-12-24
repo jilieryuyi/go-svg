@@ -28666,3 +28666,16 @@
 - **验收命令：** `go test -count=1 -run='^(TestArcToPointsRejectsExcessiveSubdivision|TestArcToPointsDoesNotClampAwayRequestedTolerance|TestArcToPointsRejectsInvalidToleranceAndBudget)$' -v -parallel=1 -timeout=1m .`。
 - **进度：** 预算核对 100%；测试前提校正 100%；本地 Go 测试验证 0%；整体 75%。
 - **下一步：** 检查所有 `maxSVGPathPoints` 消费点，确保细分步数、已有点数和输出分配容量均使用同一预算上限，并继续审查弧段极端值的复杂度拒绝行为。
+
+
+## DEV-793 — Marker context paint fallback 坐标框架配对（2026-12-24）
+
+- **失败用例：** `TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips` 中 `objectBoundingBox` tile + `userSpaceOnUse` content 的 `context-fill`、`context-stroke` 均未在 Marker viewport 外侧条带绘制；反向混合单位组合通过。
+- **根因：** `contextualSVGPaint.colorAt` 在捕获的宿主对象边界退化时，会回退使用当前 Marker 子图形的 `sampleBounds`，但 objectBoundingBox Gradient/Pattern 仍沿用捕获的宿主 `transform`。边界和 CTM 因而来自不同坐标框架；objectBoundingBox tile 的逆映射错位，contextual Pattern tile 为空或采样错位。
+- **修复：** 显式标记是否使用了 fallback bounds。对 objectBoundingBox Gradient/Pattern，fallback 生效时同步采用当前子图形的 `sampleTransform`；userSpaceOnUse paint 仍使用捕获的宿主 user-space transform，不改变其坐标锚定语义。覆盖 Gradient 与 Pattern 两类 paint server，避免同类问题只在 Pattern 修复。
+- **测试组织：** 保留现有 `pattern_test.go` 的 href Marker 精确外侧条带测试，不新增测试文件。
+- **提交：** 生产修复 `a2e2f39090b1bc5e0a2fad3565357e823f280de4`，直接提交 `main`。
+- **验证：** 远程编辑环境不能执行 Go 测试；尚待本地验收，不宣称通过。CI 忽略。
+- **验收命令：** `go test -count=1 -run='^(TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips|TestTwoHostTransformedHrefMarkerClipsEachExactExteriorStrip|TestMarkerContextPaintUserSpacePatternPercentageOrigin)$' -v -parallel=1 -timeout=1m .`。
+- **进度：** 根因定位 100%；代码修复 100%；回归测试覆盖复用 100%；本地 Go 测试验证 0%；整体 75%。
+- **下一步：** 继续审查 Marker context paint 在退化宿主边界、嵌套 `<use>` 和非均匀变换下的坐标框架传递，尤其检查 paint bounds 与 sample transform 是否始终成对更新。
