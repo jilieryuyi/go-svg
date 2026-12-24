@@ -32,6 +32,15 @@
 
 ## 本轮增量任务
 
+## DEV-789：闭合路径首尾重复点的统一接缝方向
+
+- 模块：SVG Marker / closed subpath wrapped tangents。
+- 问题：接缝识别此前覆盖起点及前导重复点，但未覆盖末尾与起点重合的连续重复点，导致 marker-end 可能只取 closing tangent。
+- 修复：首端和尾端连续重复起点坐标的顶点都归入 seam join；中间位置再次经过起点坐标不误判为接缝。实现提交：`bfe21be68cbc8021d77b45d3eba72d335497329a`，命名整理：`e51242356a1c5fa36599e2caff1dd2ef276d1f6d`。
+- 回归测试：复用 `marker_test.go` 的 `TestClosedSubpathStartEndMarkerOrientationsUseWrappedTangents` 及邻近闭合路径用例。
+- 状态：源码已提交；本地 Go 测试未执行；CI 忽略。
+
+
 ## DEV-788：零长度 closepath 的 marker-start 接缝方向
 
 - 模块：SVG Marker / closed subpath endpoint orientation。
