@@ -127,7 +127,15 @@ func rootSVGDimensionValue(root *svgNode, key string) string {
 	value = resolved
 	if parsed, valid := rootSVGDimensionNumber(value); valid && parsed < 0 {
 		// Negative CSS width/height declarations are invalid. Ignore the
-		// declaration and retain the presentation-attribute fallback.
+		// declaration and retain a valid presentation-attribute fallback.
+		// If the winning value itself came from a negative XML presentation
+		// attribute, that attribute is invalid too and the root dimension is
+		// auto rather than the same negative value being reintroduced.
+		if attr := strings.TrimSpace(root.attrs[key]); attr != "" {
+			if attrValue, attrValid := rootSVGDimensionNumber(attr); attrValid && attrValue < 0 {
+				return "auto"
+			}
+		}
 		return root.attrs[key]
 	}
 	return value
