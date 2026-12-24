@@ -2907,3 +2907,12 @@
 - 将断言采样点移至标记图形起始侧的内部区域，并保留不透明红色断言；本次只校正测试探针，不改变 Marker 样式继承或渲染行为。
 - 验证状态：当前执行环境未运行 Go 测试；需在仓库环境运行定向测试确认新采样点处于完整覆盖区。
 - 计划状态：Marker presentation-property inheritance 测试核验进行中；后续继续覆盖 defs/use/marker resource ancestor 的继承边界。
+
+
+## 2026-12-24 — Marker context paint 保留 host user-space CTM
+
+- 修复 Marker `context-fill` / `context-stroke` 的坐标系传递：当 host paint 不是更外层 context paint 时，原逻辑错误地将 Pattern 的 user-space CTM 替换为 Marker 的 `viewWorld`（包含 Marker 定位、方向和 viewBox 映射）。
+- Context paint 属于引用 Marker 的 host graphics element；Marker placement 只变换消费该 paint 的 Marker 几何，不应重新锚定 paint server。现在使用 host 的 `transform` 作为 context paint CTM，同时保留原始 objectBoundingBox bounds。
+- 覆盖目标：`TestMarkerContextFillPatternAllUnitCombinationsArePeriodic` 的四种 patternUnits/patternContentUnits 组合；同一逻辑也应用于 context-stroke。
+- 验证状态：本环境未运行 Go 测试；需要定向验证 fill/stroke 的四种组合及 Marker Pattern viewport 回归测试。
+- 计划状态：Marker context paint 坐标系修复已实现，待测试环境验收。
