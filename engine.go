@@ -10650,10 +10650,35 @@ type svgBoundsOptions struct {
 	parentStyle svgStyle
 	includeStroke bool
 	omitZeroOpacity bool
+	// omitUnpainted excludes geometry-only shapes that have no computed fill,
+	// stroke, or marker paint. Context-paint object bounds use painted
+	// descendants so an explicitly unpainted child cannot expand the frame.
+	omitUnpainted bool
 	// ignoreNestedViewportClip keeps geometric object bounds independent
 	// of the nested SVG's physical viewport overflow clip. SVG objectBoundingBox
 	// is derived from geometry before clipping effects are applied.
 	ignoreNestedViewportClip bool
+}
+
+func svgBoundsShapeHasNoPaint(n *svgNode, style svgStyle) bool {
+	if n == nil {
+		return false
+	}
+	switch n.name {
+	case "rect", "circle", "ellipse", "line", "polygon", "polyline", "path":
+	default:
+		return false
+	}
+	if style.fill != nil || style.fillRef != "" || style.stroke != nil || style.strokeRef != "" || svgStyleHasMarkerPaint(style) {
+		return false
+	}
+	// A filter can synthesize pixels independently of SourceGraphic paint.
+	if raw := strings.TrimSpace(nodeProperty(n, "filter")); raw != "" &&
+		!strings.EqualFold(raw, "none") && !strings.EqualFold(raw, "initial") &&
+		!strings.EqualFold(raw, "unset") && !strings.EqualFold(raw, "revert") {
+		return false
+	}
+	return true
 }
 
 // nodeLocalGeometryBounds measures a node's own local coordinate-space
@@ -11308,6 +11333,9 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		includeStroke = options[0].includeStroke
 	}
 	shapeStyle := styleForWithBudget(n, parentStyle, budget)
+	if len(options) > 0 && options[0].omitUnpainted && svgBoundsShapeHasNoPaint(n, shapeStyle) {
+		return floatBounds{}, nil
+	}
 	selectedXHeight,xHeightErr:=svgComputedFontXHeight(shapeStyle,budget)
 	if xHeightErr!=nil{return floatBounds{},xHeightErr}
 	shapeStyle.xHeight=selectedXHeight
@@ -11479,7 +11507,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		defer restoreViewport()
 	}
 	for _, child := range n.children {
-		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: style, includeStroke: includeStroke, omitZeroOpacity: len(options) > 0 && options[0].omitZeroOpacity, ignoreNestedViewportClip: len(options) > 0 && options[0].ignoreNestedViewportClip})
+		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: style, includeStroke: includeStroke, omitZeroOpacity: len(options) > 0 && options[0].omitZeroOpacity, omitUnpainted: len(options) > 0 && options[0].omitUnpainted, ignoreNestedViewportClip: len(options) > 0 && options[0].ignoreNestedViewportClip})
 		if err != nil {
 			return bounds, err
 		}
@@ -11592,7 +11620,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	useStyle := styleForWithBudget(n, boundsOptions.parentStyle, budget)
 	leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 	defer leaveUseReference()
-	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: useStyle, includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity, ignoreNestedViewportClip: boundsOptions.ignoreNestedViewportClip})
+	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: useStyle, includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity, omitUnpainted: boundsOptions.omitUnpainted, ignoreNestedViewportClip: boundsOptions.ignoreNestedViewportClip})
 	if err != nil {
 		return bounds, err
 	}
@@ -15147,7 +15175,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			contextBounds := floatBounds{}
 			if svgDocumentUsesContextPaint(n, budget) {
 				var boundsErr error
-				contextBounds, boundsErr = nodeGeometryBoundsWithViewport(instance, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), budget)
+				contextBounds, boundsErr = nodeGeometryBoundsWithViewport(instance, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), budget, svgBoundsOptions{parentStyle: s, omitUnpainted: true})
 				if boundsErr != nil { return boundsErr }
 			}
 			var instanceViewBox floatBounds
