@@ -29246,3 +29246,17 @@
 - **关联回归**：`go test -count=1 -run '^(TestCloneSVGFilterReferenceSubtreeIsolatesAncestorInheritance|TestSVGFilter.*FeImage|Test.*CustomProperty.*Use|Test.*FeImage.*Reference)$' -v -parallel=1 -timeout=3m .`（正则按本地测试名实际匹配；若无匹配项，另行执行 filter/feImage 相关测试集合）。
 - **验证说明**：远程 GitHub 编辑工具不能运行 Go 测试；本地验证待执行，不宣称通过。按要求忽略 CI。
 - **进度**：克隆实例作用域识别 100%；实例本地声明优先级 100%；host fallback 边界隔离 100%；feImage 广泛回归 0%；本地定向验证 0%；整体 75%。
+
+
+## DEV-837 — 修复全零长度闭合路径的 auto-start-reverse 回退方向（2026-12-25）
+
+- **状态**：生产代码已提交；本地定向验证待执行。
+- **失败用例**：`TestClosedAllZeroLengthPathMarkerOrientationFallback` 的四种全零长度闭合路径（line、cubic、quadratic、zero-radius arc）中，`auto` 正确回退为 0°，但 `auto-start-reverse` 返回 0°，预期 180°。
+- **根因**：`markerOrientation` 的 marker-start 路径在找不到任何非零 outgoing tangent 或几何方向时，直接返回 0°。该退化分支没有应用 `auto-start-reverse` 对 start marker 的 180° 反转。
+- **修复**：仅在 marker-start 完全找不到有效切线的最终回退分支，对 `auto-start-reverse` 返回 180°；`auto` 仍返回正 X 轴 0°。存在有效切线时沿用既有方向计算，不改变普通闭合路径和 join marker 行为。
+- **测试组织**：沿用 `marker_test.go` 现有测试，无新增测试文件。
+- **生产提交**：`dde7eec0e5d57007b437a4066467b3a5eb80b68f`。
+- **定向验收**：`go test -count=1 -run '^TestClosedAllZeroLengthPathMarkerOrientationFallback$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestClosedAllZeroLengthPathMarkerOrientationFallback|TestClosedPathMarkerOrientationWithMissingOutgoingTangentsDoesNotPanic|TestClosedPathMarkerOrientationWrapsAcrossLeadingZeroLengthSegment|TestMarkerOrientation.*)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：远程 GitHub 编辑工具不能运行 Go 测试；本地验证待执行，不宣称通过。按要求忽略 CI。
+- **进度**：退化 start-marker 方向回退 100%；auto 与 auto-start-reverse 区分 100%；普通切线与 join 行为保持 100%；marker 定向及关联回归 0%；本地定向验证 0%；整体 75%。
