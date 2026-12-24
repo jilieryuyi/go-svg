@@ -3,7 +3,7 @@
 - Preserve per-paint fallback colors when a Pattern dependency cycle is discovered through `<use>`. A cyclic edge with a usable fallback can be omitted while the containing Pattern still builds; no-fallback cycles remain transparent/closed. Mutual cycles retain fail-closed behavior where their dependency cannot be resolved.
 - Align Pattern dependency scanning with rendering: do not count the root Pattern being built as an additional nested reference frame; count descendant `<use>` edges and nested Pattern references. This allows exactly 256 use edges and rejects one extra edge. XML structural depth remains unchanged at 256.
 - Distinguish literal invalid CSS `transform` declarations from values invalid after `var()` substitution. The former expose the lower-priority `patternTransform` presentation hint; the latter compute to `none`.
-- Commits: `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`, `81bb4d1b4625aef7cb95cfe0b16461e4343ac70a`, `9425a0b58cf13346d2ba888338b5058c3dd70321`.
+- Commits: `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`, `c6f8fb328a37d016ae44be535afa45b02d0ffe3e`, `9425a0b58cf13346d2ba888338b5058c3dd70321`. The temporary XML-depth adjustment was reverted; commit `be146383e336ef124e2da2738a737bc37e3a27c4` leaves the 256-element-depth limit unchanged.
 - Runtime validation pending; no PASS claimed. CI ignored.
 
 ## DEV-884 — Pattern transform inheritance fixture (2026-12-25)
