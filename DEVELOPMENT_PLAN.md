@@ -28969,3 +28969,17 @@
 - **验证状态：** 远程 GitHub 编辑环境不能运行 Go 测试；本地验收待执行，不宣称通过。CI 结果忽略。
 - **进度：** 根因分析 100%；回归夹具修正 100%；本地运行验证 0%；整体 75%。
 
+
+
+## DEV-821 — 隔离 XML expanded-name selector 的像素回归断言（2026-12-25）
+
+- **失败用例：** `TestCSSXMLExpandedNameSelectorsEndToEnd` 的最终像素断言得到半透明红蓝合成色，而非不透明红色。
+- **根因：** 原始样例在同一个 1×1 SVG rect 上同时应用了 `fill: red`、`stroke: blue` 和 `opacity: 0.5`。蓝色描边覆盖红色填充，元素整体半透明参与合成，最终像素不可能是不透明纯红。测试此前把三个独立样式效果叠加，却只按填充色断言最终像素。
+- **修复：** 保留原始 source 的完整样式声明，并继续用 `styleProperty` 分别验证 expanded-name fill、属性命名空间 stroke、通配命名空间 opacity，以及负向匹配。仅为独立的像素渲染断言构造 `renderSource`：保留命名空间选择器及 fill 规则，将 stroke 改为 none、opacity 改为 1，避免其他已单独验证的效果污染填充像素断言。
+- **生产代码：** 未修改；当前失败证据指向测试断言的合成前提矛盾，不足以证明命名空间选择器实现有缺陷。
+- **提交：** `b9004ebe427552e27ab520c279e86ca9e1f13774`。
+- **测试组织：** 复用 `color_test.go`，未新增测试文件。
+- **验收命令：** `go test -count=1 -run '^(TestCSSXMLExpandedNameSelectorsEndToEnd|TestCSSReservedXMLNamespaceSelectorBindings|TestCSSNamespaceResolutionInsideFunctionalSelectorLists|TestCSSLangInheritanceAcrossForeignNamespaceBoundaries)$' -v -parallel=1 -timeout=1m .`
+- **验证状态：** 远程 GitHub 编辑环境不能运行 Go 测试；本地验收待执行，不宣称通过。CI 结果忽略。
+- **进度：** 根因分析 100%；回归断言修正 100%；本地运行验证 0%；整体 75%。
+
