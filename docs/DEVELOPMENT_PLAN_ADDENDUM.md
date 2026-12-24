@@ -97,3 +97,13 @@ This file records incremental plan entries that are appended without rewriting t
 - **Commits:** `436c0a62f4de1ce64691ab048ea9df59a426cc43` (behavior); `395f4f599dfae78d276cfaf7aadf7a79b6818ff0` (cycle semantics comment).
 - **Validation:** changes are matched to the three reported expectations by source inspection. Local Go execution is unavailable in this session; no PASS claimed. CI ignored.
 - **Next:** run the three focused tests, then `go test ./... -json -timeout=300s`. Continue with any newly exposed failures; specifically inspect all ClipPath resource cycles involving `<use>`, CSS-resolved URLs, and nested resource intersections.
+
+
+## DEV-787 — Preserve the non-cyclic prefix of mutual ClipPath chains (2026-12-25)
+
+- **Follow-up correction to DEV-786:** a mutual chain A -> B -> A must retain B's geometry (the last non-repeated resource) and intersect it with A. Skipping A's entire resource-level edge would incorrectly retain only A's wider geometry.
+- **Implementation:** preflight now treats a detected cycle as a traversal boundary, not a reason to discard the resource. Raster traversal follows each non-repeated resource edge; when renderNode reaches the repeated edge, it ignores only that edge and renders the current element's geometry. The same guard now applies when a direct geometry child's use target closes the cycle.
+- **Regression target:** existing TestUseCircularClipPathReferencesAreIgnored expects the self-cycle to retain its own 10-unit geometry and the mutual cycle to retain the 4-unit nested geometry. Existing tests are reused.
+- **Commits:** 1f3cb6343d91354c7515f062bc35cccfcb6e8fe1 and 05db0bdf36e93489acb63ac66f847eda47460a43.
+- **Validation:** source control flow now preserves the non-cyclic prefix and stops at the repeated edge. No local Go test execution available; no PASS claimed. CI ignored.
+- **Next:** run go test -count=1 -run '^(TestUseCircularClipPathReferencesAreIgnored|TestUseClipPathRejectsIndirectUseReferences)$' -v -parallel=1 -timeout=60s ., then rerun the full suite.
