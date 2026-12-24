@@ -29220,3 +29220,15 @@
 - **关联回归**：`go test -count=1 -run '^(TestClipPathUseReferenceHrefVariants|TestClipPathUseDirectReferenceValidationAndRecursion|TestClipPathUseDirectGeometryKindsAndHrefSpellings|TestClipPathSelfReferenceFailsClosed|TestClipPathSelfAndMutualResourceCyclesTerminate)$' -v -parallel=1 -timeout=2m .`
 - **验证说明**：远程 GitHub 编辑工具不能运行 Go 测试；本地验证待执行，不宣称通过。按要求忽略 CI。
 - **进度**：href/xlink 选择规则 100%；预检与栅格阶段错误一致性 100%；XML Base / document identity 边界回归 0%；本地定向验证 0%；整体 75%。
+
+
+## DEV-835 — 复核 ClipPath use 直接几何引用旧失败报告（2026-12-25）
+
+- **状态**：代码路径复核完成；等待本地重跑确认，无新增生产代码。
+- **失败用例**：`TestClipPathUseRequiresDirectGeometryReference`。报告中的 group 和 use 间接目标均返回 nil，但该报告时间早于 DEV-834 的提交与当前主分支代码快照。
+- **复核结果**：当前 `renderNode` 在 ClipPath 几何边界计算前，已对非 `display:none` 的直接 use 子节点调用 `svgClipPathUseHasDirectGeometryReference`，无效目标明确返回包装 `ErrUnsupportedElement` 的错误；两条实际 mask 子节点遍历路径也均执行相同检查并返回错误。helper 仅允许 SVG namespace 下的 path、text 和基本图形，group 与 use 目标均被拒绝。
+- **判断**：当前源码不存在需要再叠加的独立修复点。重复增加同类校验会造成冗余；本次先把该旧失败报告作为 DEV-834 的关联回归项，要求在最新 main 上重新执行。
+- **定向验收**：`go test -count=1 -run '^TestClipPathUseRequiresDirectGeometryReference$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestClipPathUseRequiresDirectGeometryReference|TestClipPathUseReferenceHrefVariants|TestClipPathUseDirectReferenceValidationAndRecursion|TestClipPathUseDirectGeometryKindsAndHrefSpellings)$' -v -parallel=1 -timeout=2m .`
+- **验证说明**：远程 GitHub 编辑工具不能运行 Go 测试；尚未获得最新 main 的本地重跑结果，不宣称通过。按要求忽略 CI。
+- **进度**：当前源码路径复核 100%；重复逻辑排除 100%；本地定向重跑 0%；关联回归 0%；整体 50%。
