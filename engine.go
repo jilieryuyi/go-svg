@@ -14498,15 +14498,26 @@ func svgGeometryProperty(n *svgNode, key string, inherited ...[]cssCustomPropert
 	case "inherit":
 		return svgGeometryProperty(n.parent, key, fallbacks)
 	case "initial", "unset", "revert", "revert-layer":
-		// The SVG geometry property's initial value is represented by an
-		// absent geometry value in this renderer (zero/auto is selected by
-		// the property-specific length consumer).
+		// rx/ry use a numeric zero sentinel here. An empty string means
+		// "auto/omitted" to svgCornerRadii, which copies the other radius.
+		// CSS-wide reset keywords instead compute to the initial zero radius
+		// and must not accidentally inherit the opposite presentation hint.
+		if key == "rx" || key == "ry" {
+			return "0"
+		}
+		// Other geometry properties use their property-specific empty/auto
+		// representation in the renderer.
 		return ""
 	}
 	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
 	if !valid {
 		// Invalid-at-computed-value geometry declarations use the property's
 		// initial value rather than falling back to a lower-priority attribute.
+		// Keep rx/ry distinct from omitted/auto so the paired radius is not
+		// copied by svgCornerRadii.
+		if key == "rx" || key == "ry" {
+			return "0"
+		}
 		return ""
 	}
 	resolved = strings.TrimSpace(resolved)
