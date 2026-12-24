@@ -4,6 +4,15 @@ This file records incremental plan entries that are appended without rewriting t
 
 ## Current priority snapshot
 
+## DEV-783 — Fail closed on repeated ClipPath child edges (2026-12-25)
+
+- A repeated ClipPath reference encountered while painting a child silhouette now contributes no geometry. Previously, the general unavailable-clip fallback painted that child's raw geometry into the mask, leaking pixels from self/mutual cycles.
+- Normal host elements outside ClipPath geometry retain the existing behavior: paint normally when their clip effect is unavailable. This distinction prevents the cycle fix from suppressing unrelated host geometry.
+- Commit: `b108707363573e66929e543c6e6d072c53421a10`.
+- **Status:** source fix committed; local focused tests pending; no PASS claimed. CI ignored.
+- **Next:** verify transformed ClipPath rendering, self/mutual resource cycles, mixed child/resource cycles, and sibling reuse after a cycle.
+
+
 ## DEV-782 — Preserve fractional ClipPath edge coverage (2026-12-25)
 
 - ClipPath geometry now uses the shared 4×4 subpixel coverage rasterizer instead of binary pixel-center membership. This restores partial alpha at fractional clip boundaries and aligns clip geometry with normal SVG paint coverage.
