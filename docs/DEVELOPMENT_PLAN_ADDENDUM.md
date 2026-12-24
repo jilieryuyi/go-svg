@@ -87,3 +87,13 @@ This file records incremental plan entries that are appended without rewriting t
 - Commit: `58835bd504aaeab90ea94671f5d549505b7a70ff`.
 - **Status:** regression committed; local focused execution pending; no PASS claimed. CI ignored.
 - **Next:** run `go test -count=1 -run '^TestClipPathCSSTransformMatchesTransformAttribute$' -v -timeout=60s .`; if it passes, extend to stylesheet cascade, CSS-wide keywords, and transform-origin/transform-box interactions on ClipPath resources.
+
+
+## DEV-786 — Preserve ClipPath geometry when a resource edge is invalid (2026-12-25)
+
+- **Reported regressions:** `TestUseCircularClipPathReferencesAreIgnored` failed for self and mutual resource cycles because the renderer returned before painting the current ClipPath geometry. `TestUseClipPathRejectsIndirectUseReferences` surfaced an error instead of ignoring the invalid ClipPath resource.
+- **Implementation:** cyclic resource-level `clip-path` chains now suppress only the repeated resource edge while retaining the current ClipPath's child silhouette. An indirect `<use>` child makes that ClipPath unavailable; the referencing graphics element is rendered without that clipping effect rather than failing the whole document.
+- **Test organization:** reused the existing `use_test.go` regressions; no new test file.
+- **Commits:** `436c0a62f4de1ce64691ab048ea9df59a426cc43` (behavior); `395f4f599dfae78d276cfaf7aadf7a79b6818ff0` (cycle semantics comment).
+- **Validation:** changes are matched to the three reported expectations by source inspection. Local Go execution is unavailable in this session; no PASS claimed. CI ignored.
+- **Next:** run the three focused tests, then `go test ./... -json -timeout=300s`. Continue with any newly exposed failures; specifically inspect all ClipPath resource cycles involving `<use>`, CSS-resolved URLs, and nested resource intersections.
