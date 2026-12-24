@@ -794,7 +794,7 @@ if nonScalingMarker {
 					if len(hostEffectAttrs) > 0 {
 						// Host effects use host user coordinates. Keep this group at
 						// the host transform and map Marker content into its child.
-						hostInverse, invertible := newAffineInverse(transform)
+						hostInverse, invertible := inverseAffineMatrix(transform)
 						if !invertible {
 							release()
 							leaveMarkerReference()
