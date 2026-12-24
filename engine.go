@@ -15299,14 +15299,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			useContext := s
 			scope := cssCustomPropertyScope{host: n, targetRoot: target, instanceRoot: instance}
 			if len(s.customPropertyFallback) > 0 {
-				// The nested host lives in the active cloned instance tree, not
-				// under the source targetRoot. Bound its ancestor lookup by the
-				// enclosing instanceRoot so outer <use> variables remain visible
-				// without leaking through the source <defs> ancestry.
-				// Child nodes of a shallow-cloned Use instance retain their
-				// original DOM parent pointers. The enclosing source subtree root,
-				// not the detached instance clone, is therefore the reachable
-				// boundary for declarations on this nested host and its ancestors.
+				// The nested <use> node is reached through the original referenced
+				// subtree: instance roots are shallow clones, while descendants keep
+				// their original parent pointers. Use the enclosing source targetRoot
+				// as the reachable boundary; the detached instanceRoot is not an
+				// ancestor and would incorrectly hide declarations on this host.
 				scope.hostBoundary = s.customPropertyFallback[0].targetRoot
 			}
 			useContext.customPropertyFallback = append([]cssCustomPropertyScope{scope}, s.customPropertyFallback...)
