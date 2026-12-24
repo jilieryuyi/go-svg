@@ -707,3 +707,11 @@ Next discriminating run:
 `go test -count=1 -run '^TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution$' -v -parallel=1 -timeout=120s .`
 
 If it fails, inspect nested viewport transform/clip and scope-layer commit. If it passes, compare the original capture case's destination/layer bounds, active capture owner, Background frame generation, and pinned Filter input. Keep the shear Pattern direct-paint case separate.
+
+
+## DEV-907 — Fix malformed delimiter in Pattern depth regression test (2026-12-25)
+
+The user's package setup failure identified `pattern_test.go:11110:5: expected statement, found ')'`. Inspection of the nested `TestPatternCachedHrefUseDepthBoundary` loops showed that the closing delimiter for the `for _, tc := range ...` loop was accidentally written as `})`. Replaced only that delimiter with `}`; retained the inner and outer `t.Run` closures and all assertions unchanged. No production code and no new test file. Commit: `6853570db5b9b8af9a1882b567de006dea0a2c59` on `main`. Static delimiter review only; Go formatting and tests have not been run remotely. CI ignored.
+
+Suggested verification:
+`gofmt -w pattern_test.go && go test ./... -timeout=300s`
