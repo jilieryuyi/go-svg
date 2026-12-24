@@ -16808,8 +16808,8 @@ func TestPatternPaintCSSVariablesResolveNestedPaintServersAndFallbacks(t *testin
 	if got := img.RGBAAt(5, 2); got.R < 240 || got.G > 20 || got.A < 240 {
 		t.Fatalf("nested var() fallback fill = %#v, want opaque red", got)
 	}
-	if got := img.RGBAAt(10, 2); got.G < 240 || got.A < 240 {
-		t.Fatalf("cyclic custom property did not use consuming-site fallback: %#v", got)
+	if got := img.RGBAAt(10, 2); got.G < 120 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("cyclic custom property did not use consuming-site green fallback (#008000): %#v", got)
 	}
 	if got := img.RGBAAt(9, 0); got.B <= got.G || got.A < 240 {
 		t.Fatalf("stroke var() fallback = %#v, want blue-dominant opaque edge", got)
@@ -16860,8 +16860,8 @@ func TestSVG2PaintServerFallbackAfterCSSVariableSubstitution(t *testing.T) {
 	if got := img.RGBAAt(4, 4); got.R < 240 || got.G > 20 || got.A < 240 {
 		t.Fatalf("unresolved fill URL fallback = %#v, want opaque red", got)
 	}
-	if got := img.RGBAAt(12, 4); got.G < 240 || got.R > 20 || got.A < 240 {
-		t.Fatalf("CSS-variable URL fallback = %#v, want opaque green", got)
+	if got := img.RGBAAt(12, 4); got.G < 120 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("CSS-variable URL fallback = %#v, want opaque green (#008000)", got)
 	}
 	if got := img.RGBAAt(16, 4); got.B < 240 || got.A < 240 {
 		t.Fatalf("unresolved stroke URL fallback = %#v, want opaque blue", got)
