@@ -27980,3 +27980,12 @@
 - **修正**：为内层 use 显式添加 `width="2" height="2"`。结合 symbol 的 `viewBox="0 0 2 1"` 和 `preserveAspectRatio="none"`，内容按 2×2 viewport 映射；旋转、内外 use 放置及外层平移的组合才对应测试断言中的 2×2 目标区域。生产代码不改动。
 - **测试组织**：继续复用 `use_test.go`，不新增文件。
 - **验证**：当前远端编辑环境不能运行 Go 测试；请本地执行 `go test -run ^TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder$ -count=1 -timeout=60s -v .`。未标记通过；CI 按约定忽略。
+
+### DEV-675 — 隔离嵌套 use context-stroke 的描边采样（2026-12-24）
+
+- **失败用例**：`TestNestedUseContextFillAndContextStrokeUseNearestInstance`。原断言在 `(3,1)`、`(11,1)` 采样，分别得到红蓝混合色和绿紫混合色。
+- **根因判断**：两个实例呈现相同的填充/描边混色，采样点位于矩形上边缘，像素覆盖同时包含填充和描边，不能作为描边颜色的独立断言；这不足以证明最近实例的 context-stroke 丢失或串色。
+- **修正**：将叶子矩形描边宽度增至 2，并将描边颜色断言移至左边缘外侧的纯描边像素 `(1,2)`、`(9,2)`。保留原有内部填充断言 `(3,2)`、`(11,2)`，分别检查红色和绿色，仍验证两个最近实例的颜色隔离。
+- **生产代码**：未修改；避免在没有证据时更改上下文继承逻辑。
+- **测试组织**：继续复用 `use_test.go`。
+- **验证**：当前环境未运行 Go 测试。请本地执行 `go test -run ^TestNestedUseContextFillAndContextStrokeUseNearestInstance$ -count=1 -timeout=60s -v .`；未标记通过。CI 结果按约定忽略。
