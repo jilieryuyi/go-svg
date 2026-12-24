@@ -3815,3 +3815,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Source commits: `fd54dbf9dae1e354ff860356f745f7762f5d8b01`, `1f59fbe18f5b5ff9d531452c98d8dfc7e775d4da`, `9880d46004bca254959847b517e921ecd3dbd0c2`, `713bc5ab689ca957396702ce6ab7c4083c002b58`.
 - Go tests not run in this editing environment; runtime verification 0%, acceptance pending. CI ignored.
 - Regression targets: `TestGradientTransparentKeywordIsTransparentBlack`, `TestGradientTransparentStopInterpolatesColorAndOpacitySeparately`, `TestGradientStopOpacityPrecisionSurvivesUntilSampling`, and `TestGradientLinearRGBInterpolationReturnsHighPrecisionColor`.
+
+## DEV-532 — Marker custom-property Use-host fallback pixel oracle (2026-12-24)
+
+- [x] Trace all three reported subtests to the common raster sample at `img.At(5, 2)`; the selected pixel lies exactly on the diagonal edge of the marker triangle (`M0 -1 L3 0 L0 1 Z`) after placement at the path endpoint. The observed alpha 0x70 is fractional edge coverage, not evidence that Use-host custom-property lookup selected the wrong color.
+- [x] Move the shared sample to `img.At(4, 2)`, whose pixel center lies inside the triangle, preserving the three distinct scope assertions: outer Use host, nearest nested Use host, and referenced-subtree override.
+- [x] Keep the regression grouped in the existing `marker_test.go`; no production renderer change and no new test file.
+- [x] Commit on `main`: `d8e71f435b309a9637a8a20ecba7a677bf1ba3dc`.
+- [ ] User runs: `go test -run '^TestMarkerCustomPropertyUseHostFallbackScopes$' -count=1 -timeout=60s -v .`.
+- [ ] If the focused test passes, run adjacent Marker Use-host custom-property and nested-Use inheritance tests; if it still fails, trace the newly sampled pixel and computed marker URL before changing production code.
+- Status: geometric sample diagnosis 100%; test oracle correction 100%; runtime validation pending; SVG protocol acceptance unchanged. CI ignored.
