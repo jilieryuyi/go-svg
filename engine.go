@@ -475,6 +475,40 @@ func (b *temporarySurfaceBudget) accumulateBackgroundSurface(layer *image.RGBA, 
 	frame.generation++
 }
 
+// synchronizeBackgroundSurface publishes the exact completed destination
+// pixels into the active Background canvas. A child can be rendered through
+// several nested transactions (for example group opacity, ClipPath, and Mask),
+// so replaying only its temporary source layer onto the backdrop can diverge
+// from the pixels actually committed to the parent destination. Synchronizing
+// the committed destination preserves those transactions' final result while
+// retaining the enable-background region as a hard publication boundary.
+func (b *temporarySurfaceBudget) synchronizeBackgroundSurface(dst *image.RGBA) {
+	if b == nil || dst == nil {
+		return
+	}
+	frame := nearestBackgroundNewFrame(b)
+	if frame == nil || frame.surface == nil {
+		return
+	}
+	bounds := dst.Bounds().Intersect(frame.surface.Bounds())
+	if frame.hasRegion {
+		if !frame.regionMapped || frame.regionEmpty {
+			return
+		}
+		bounds = bounds.Intersect(frame.regionDeviceBounds)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if !backgroundPixelInRegion(frame, x, y) {
+				continue
+			}
+			si, di := dst.PixOffset(x, y), frame.surface.PixOffset(x, y)
+			copy(frame.surface.Pix[di:di+4], dst.Pix[si:si+4])
+		}
+	}
+	frame.generation++
+}
+
 const maxForeignObjectTextBytes = 1 << 20
 
 type svgContentPart struct {
@@ -16017,14 +16051,15 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 		// twice. The private layer is transparent outside painted output, so
 		// only pixels with a defined result are replaced.
 		replaceSurfacePixels(dst, layer)
-		if owner.surface != nil {
-			replaceSurfacePixels(owner.surface, layer)
-			owner.generation++
-		}
 	} else {
 		compositeSurfaceOver(dst, layer, 1)
-		budget.accumulateBackgroundSurface(layer, 1)
 	}
+	// Publish the final committed destination rather than replaying the
+	// child's pre-composite layer. This matters for isolated containers whose
+	// completed output has already passed through opacity, Mask, and ClipPath
+	// compositing; BackgroundAlpha for the next sibling must observe precisely
+	// that result.
+	budget.synchronizeBackgroundSurface(dst)
 	committed = true
 	return nil
 }
