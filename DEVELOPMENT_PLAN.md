@@ -29605,3 +29605,16 @@
 - **定向验收**：`go test -count=1 -run 'Background|Filter.*(Input|Alpha)|CombinedBackground' -v -parallel=1 -timeout=5m .`。
 - **全量验收**：`go test ./... -json -timeout=300s`。
 - **验证说明**：已通过源码静态检查确认守卫引用的两个变量均在 `applySVGFilter` 同一函数作用域内声明；本环境未执行 Go 编译/测试，不宣称测试通过。
+
+
+
+## DEV-VERIFY-20261225-B — Background 输入未定义变量错误重复报告
+
+- **状态**：当前 main 源码复核完成；未发现报告中的标识符；本轮不重复修改生产代码。
+- **用户报告**：本地 `go test ./... -json -timeout=300s` 编译失败，`filter.go:1761` 提示 `undefined: usesBackgroundInput`。
+- **当前 main 核查**：当前 `filter.go` 文件 blob SHA 为 `c17515a49d7260cffe827942ca5d110454a6ce9a`；完整文件搜索未发现任何 `usesBackgroundInput` 引用。Background 捕获守卫位于当前源码第 1823 行，使用 `if usesBackgroundImage || usesBackgroundAlpha`；两个变量在同一 `applySVGFilter` 函数中声明。后续 scoped-background 判断也使用同一逻辑或。
+- **修复来源**：`46652646a21ca8612de2c85f78b48df33ad2fb52`，已包含于当前 main 的历史。
+- **判断**：报告中的行号和标识符与当前 main 文件内容不匹配，说明测试使用的工作树/提交快照不是当前已核查源码，或测试器编译了另一份工作副本。不能通过再次替换当前源码中不存在的标识符解决。
+- **下一步验收**：在发生错误的实际工作目录执行 `git rev-parse HEAD`、`git status --short`、`git grep -n usesBackgroundInput -- filter.go`，确认构建输入；同步当前 main 后再运行 `go test ./... -json -timeout=300s`。
+- **验证边界**：GitHub 远程源码接口不能执行 Go 编译；本轮只完成静态源码核查，不宣称 Go 测试通过。CI 结果按项目约定忽略。
+- **进度**：当前 main 静态核查 100%；复现用户实际工作树错误待提供对应 HEAD/工作区；本项整体 60%。
