@@ -12019,7 +12019,14 @@ func TestUserSpacePatternMarkerContextStrokeTransformOverrideIsObservableUnderHo
 		 <pattern id="derived" href="#base"/>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	if bytes.Equal(override, inherited) {
-		t.Fatal("userSpaceOnUse derived Pattern transform override was not observable under transformed marker hosts (context-stroke)")
+		var opaqueOverride, opaqueInherited, blueOverride, blueInherited int
+		for i := 0; i+3 < len(override); i += 4 {
+			if override[i+3] != 0 { opaqueOverride++ }
+			if inherited[i+3] != 0 { opaqueInherited++ }
+			if override[i] == 0 && override[i+1] == 0 && override[i+2] == 255 && override[i+3] == 255 { blueOverride++ }
+			if inherited[i] == 0 && inherited[i+1] == 0 && inherited[i+2] == 255 && inherited[i+3] == 255 { blueInherited++ }
+		}
+		t.Fatalf("userSpaceOnUse derived Pattern transform override was not observable under transformed marker hosts (context-stroke); pixels=%d opaque(override,inherited)=(%d,%d) opaque-blue=(%d,%d)", len(override)/4, opaqueOverride, opaqueInherited, blueOverride, blueInherited)
 	}
 }
 
