@@ -743,7 +743,14 @@ func svgImageRenderingOptimizeSpeed(n *svgNode) bool {
 // drawSVGImage paints an SVG image element in local user coordinates. Sampling
 // follows the inherited image-rendering hint; the element transform is handled
 // by inverse mapping.
-func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, clipValue string, budget *temporarySurfaceBudget, fontSize, rootFontSize float64, customPropertyFallback []cssCustomPropertyScope) error {
+// drawSVGImage preserves the original package-internal helper signature used by
+// focused image-element tests. Production rendering supplies inherited clipping,
+// font metrics, and custom-property scopes through drawSVGImageWithContext.
+func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget *temporarySurfaceBudget) error {
+	return drawSVGImageWithContext(dst, n, m, opacity, "", budget, 16, 16, nil)
+}
+
+func drawSVGImageWithContext(dst *image.RGBA, n *svgNode, m matrix, opacity float64, clipValue string, budget *temporarySurfaceBudget, fontSize, rootFontSize float64, customPropertyFallback []cssCustomPropertyScope) error {
 	viewportWidth, viewportHeight := 0.0, 0.0
 	if budget != nil {
 		viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
