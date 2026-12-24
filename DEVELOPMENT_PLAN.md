@@ -29329,3 +29329,16 @@
 - **关联回归**：`go test -count=1 -run 'LinearRGB|ColorInterpolationFilters|CompositeFilterSurfaces' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：本轮未执行 Go 测试；不宣称通过。按要求忽略 CI。
 - **进度**：根因定位 100%；量化语义修复 100%；计划记录待提交；定向及关联回归待执行；本项整体 80%。
+
+## DEV-FILTER-20261225-B — XOR Porter-Duff alpha rounding
+
+- **状态**：生产修复及计划记录已提交；定向测试待执行。
+- **失败用例**：`TestCompositeFilterSurfacesPorterDuffOperators/xor`，输入两侧 alpha 均为 128，结果 alpha 为 127，期望 128。
+- **根因**：XOR alpha 是 source 与 backdrop 两个独立保留贡献之和。旧实现先将两项相加再统一舍入，`128×127/255 + 128×127/255 = 127.498...`，最终得到 127；分别按 8-bit surface 量化两个贡献时，各自舍入为 64，再相加得到 128。
+- **修复**：仅对 sRGB 普通 surface 的 XOR alpha 通道分别量化 source/backdrop 两项，再将和限幅写回；RGB 通道及其他 Porter-Duff 算子保持原计算路径，避免扩大行为变化。
+- **生产代码**：`filter.go` 的 `compositeFilterSurfaces`。
+- **生产提交**：`ffa92cb762784801430503ea0e8bea87f54f0204`。
+- **定向验收**：`go test -count=1 -run '^TestCompositeFilterSurfacesPorterDuffOperators$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'CompositeFilterSurfaces|PorterDuff' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：本轮未执行 Go 测试；不宣称通过。按要求忽略 CI。
+- **进度**：根因定位 100%；代码修复 100%；测试验证待执行；本项整体 80%。
