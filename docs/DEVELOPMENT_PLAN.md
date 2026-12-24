@@ -5478,3 +5478,11 @@ CI is fully ignored and is not a validation gate.
 - [x] Resolve stylesheet overflow on non-rendering inheritance ancestors.
 - [ ] Re-run the complete CSS-wide-keyword test and the previous cascade/revert-layer regressions.
 - Status: committed on `main` as `512642ceab47af1924532a15f36d320f5c5a0a26`; runtime tests not run here. The direct visible-cascade subcases remain under investigation. CI ignored.
+
+
+## DEV-609 — Overflow-visible Marker content bypasses nested viewport compositor (2026-12-24)
+
+- Failure: `TestMarkerOverflowVisibleBypassesViewportClipping` reported transparent pixels outside the Marker viewport where visible overflow must paint.
+- Change: for Markers whose computed overflow is visible/auto/initial/unset, render the content/effect group directly with the already-computed `viewWorld` matrix (which includes viewBox/preserveAspectRatio and refX/refY), while explicitly preserving the Marker viewport in the render budget for percentage lengths and paint servers. Hidden/scroll continues through the synthetic SVG viewport and its clipping compositor.
+- [ ] Verify visible overflow, default hidden clipping, slice clipping, viewBox alignment, percentage paint/geometry, and marker effects.
+- Commit: `d207a8a79011a34e4c78b1b5ab9a969b5adcb6f0`. Go tests not run here; CI ignored.
