@@ -4833,5 +4833,5 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Fixed a geometry/measurement coupling: `pathLength` no longer changes rounded-rectangle raster tessellation or edge antialiasing.
 - Raster stroke/fill use the normal path; a separate tighter rounded path is used only to calibrate pathLength dash distances.
 - Percentage dash-offset and non-scaling-stroke conversion remain unchanged.
-- Engine commit: `ENGINE_COMMIT_PLACEHOLDER`.
+- Engine commit: `d97398e9dde57c5eaa9eaf5cd3ad19c9a3061687`.
 - Go tests not run remotely; targeted local verification pending. CI ignored.
