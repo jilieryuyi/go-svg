@@ -4216,3 +4216,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Removed the redundant per-arc 4096-point ceiling from both arc tessellation branches. Sampling remains bounded by the caller-provided `maxPoints` and the parser's aggregate `maxSVGPathPoints` budget; document-level structural limits are unchanged.
 - Regression: `TestNearCollinearArcBoundsMatchCompensatedSamplingAngle` shallow-chord cases.
 - Progress: diagnosis 100%; implementation 100%; local Go execution 0%; test acceptance pending. No pass claim; CI ignored.
+
+
+## DEV-634 — Nearest-neighbor image sampling coordinates
+- Aligned `nearestNeighborImageColor` with `bilinearImageColor`: both now interpret inputs in absolute image coordinates and subtract `Bounds.Min` before clamping/indexing. This fixes sampling for images whose raster bounds have non-zero or negative origins.
+- Regression: `TestNearestNeighborImageColorUsesAbsoluteBoundsAndClampsCoordinates`.
+- Progress: coordinate-contract diagnosis 100%; implementation 100%; local Go execution 0%; test acceptance pending. No pass claim; CI ignored.

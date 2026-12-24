@@ -3240,3 +3240,12 @@
 - 修改：删除两处分支中的 4096 固定阈值，仍严格检查采样点数不超过调用者传入的 \x60maxPoints\x60；路径级聚合预算、token 限制和非有限数检查保持不变。未放宽全局文档结构上限。
 - 状态：根因定位 100%；两条弧细分路径修正 100%；本地 Go 执行 0%；测试验收待验证。当前环境不能执行 Go 测试，未声称通过；CI 按要求忽略。
 - 验收：\x60go test -run '^TestNearCollinearArcBoundsMatchCompensatedSamplingAngle$' -count=1 -timeout=60s -v .\x60；并回归 \x60go test -run '^(TestNearCollinearArcBoundsMatchCompensatedSamplingAngle|TestArcToPointsAndExactBoundsAgree|TestArcBoundsMatchFlattenedSampling)$' -count=1 -timeout=60s -v .\x60。
+
+
+### DEV-634 — 最近邻采样统一使用图像绝对 Bounds 坐标（2026-12-24）
+
+- 失败用例：\x60TestNearestNeighborImageColorUsesAbsoluteBoundsAndClampsCoordinates\x60。Bounds 为 \x60(-2,3)-(0,5)\x60 的图像在负 X 起点上采样时，多个坐标错误地命中右侧绿色像素。
+- 根因：\x60bilinearImageColor\x60 将输入坐标解释为图像绝对坐标，并先减去 \x60Bounds.Min\x60；\x60nearestNeighborImageColor\x60 却把同一输入直接当成从零开始的相对坐标，最后又加上 \x60Bounds.Min\x60 访问像素。两种采样器对非零/负原点图像采用了不同坐标约定。
+- 修改：最近邻采样在裁剪前先减去 \x60Bounds.Min.X/Y\x60，再按图像相对范围 clamp 并访问像素；与双线性采样保持一致。没有改变中心取整规则或边界 clamp 语义。
+- 状态：坐标契约差异定位 100%；生产代码修正 100%；本地 Go 执行 0%；测试验收待验证。未声称测试通过；CI 忽略。
+- 验收：\x60go test -run '^TestNearestNeighborImageColorUsesAbsoluteBoundsAndClampsCoordinates$' -count=1 -timeout=60s -v .\x60；并回归 \x60go test -run '^(TestNearestNeighborImageColorUsesAbsoluteBoundsAndClampsCoordinates|TestBilinearImageColorUsesAbsoluteBoundsAndClampsCoordinates|TestSVGImage.*NearestNeighbor.*)$' -count=1 -timeout=60s -v .\x60。

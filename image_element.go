@@ -954,18 +954,19 @@ func svgImageSampleCoordinates(bounds image.Rectangle, u, v float64) (float64, f
 	return u + float64(bounds.Min.X), v + float64(bounds.Min.Y)
 }
 
-// nearestNeighborImageColor samples the closest source pixel center. Sampling
-// coordinates are relative to the source image; Bounds.Min is applied only
-// when addressing the underlying image.Image.
+// nearestNeighborImageColor samples the closest source pixel center.
+// Coordinates use the image's absolute bounds, matching bilinearImageColor;
+// convert to bounds-relative coordinates before clamping and indexing.
 func nearestNeighborImageColor(src image.Image, x, y float64) color.Color {
 	b := src.Bounds()
 	if b.Empty() || math.IsNaN(x) || math.IsNaN(y) { return color.RGBA{} }
+	x -= float64(b.Min.X)
+	y -= float64(b.Min.Y)
 	maxX, maxY := float64(b.Dx()-1), float64(b.Dy()-1)
 	if x < 0 { x = 0 } else if x > maxX { x = maxX }
 	if y < 0 { y = 0 } else if y > maxY { y = maxY }
 	return src.At(b.Min.X+int(math.Floor(x+0.5)), b.Min.Y+int(math.Floor(y+0.5)))
 }
-
 func bilinearImageColor(src image.Image, x, y float64) color.Color {
 	b := src.Bounds()
 	if b.Empty() || math.IsNaN(x) || math.IsNaN(y) {
