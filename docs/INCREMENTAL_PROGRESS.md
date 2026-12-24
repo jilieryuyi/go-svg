@@ -8342,3 +8342,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 提交：源码 `393fe3ad31ce785d64d83741a774f11ca362fb71`；测试提交：`d9b36d254ec7f876a33009d16ccae71dd5c91797`。
 - 状态：实现与测试已提交；本地 Go 测试未执行，尚未验收。CI 忽略。
 - 下一步：执行 `go test -run '^TestMarkerTransformedTangentsPreserveZeroLengthVertices$' -count=1 -timeout=60s -v .`，再运行 Marker orientation 相邻回归。
+
+
+### DEV-614 — 修正 nested referenced group Marker 的边缘采样（2026-12-24）
+
+- 失败用例：`TestMarkerUseNestedReferencedGroupRollbackIsInherited` 在像素 `(5,2)` 得到蓝色但 Alpha 为 `0x70`，断言要求不透明蓝色。
+- 根因：Marker 三角形在宿主路径端点 `(4,2)` 放置，路径 `M0 -1 L3 0 L0 1 Z`。像素 `(5,2)` 的采样中心为 `(5.5,2.5)`，恰落在三角形斜边上，半覆盖 Alpha 是正常抗锯齿结果；并非 `revert-layer`、继承或 Marker URL 解析错误。
+- 修改：仅将该测试采样点改为 `(4,2)`，其像素中心 `(4.5,2.5)` 位于三角形内部；更新断言说明。不改生产代码、不放宽 Alpha 预期、不新增测试文件。
+- 提交：`55e29e23f764c00d191a9f71917b91bf0fe91f0a`（`marker_test.go`，main）。
+- 状态：测试修正已提交；当前环境未执行 Go 测试，尚未验收。CI 忽略。
+- 进度：根因定位 100%；测试修正 100%；本地执行 0%；协议验收 0%。
+- 验收：`go test -run '^TestMarkerUseNestedReferencedGroupRollbackIsInherited$' -count=1 -timeout=60s -v .`；相邻回归建议运行 `go test -run '^(TestMarkerUseNestedReferencedGroupRollbackIsInherited|TestMarkerPresentationAttributeSurvivesUnlayeredRevertLayer|TestMarkerShorthandPresentationAttributeSurvivesUnlayeredRevertLayer|TestMarkerOverflowRevertLayerNestedAndUnlayered)$' -count=1 -timeout=60s -v .`。
