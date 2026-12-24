@@ -6414,17 +6414,16 @@ func TestMarkerOverflowVisibleBypassesViewportClipping(t *testing.T) {
 func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
 	tests := []struct {
 		name, preserve string
-		xStart, yStart int
 	}{
-		{name: "xMinYMin", preserve: "xMinYMin meet", xStart: 0, yStart: 0},
-		{name: "xMidYMin", preserve: "xMidYMin meet", xStart: 2, yStart: 0},
-		{name: "xMaxYMin", preserve: "xMaxYMin meet", xStart: 4, yStart: 0},
-		{name: "xMinYMid", preserve: "xMinYMid meet", xStart: 0, yStart: 2},
-		{name: "xMidYMid", preserve: "xMidYMid meet", xStart: 2, yStart: 2},
-		{name: "xMaxYMid", preserve: "xMaxYMid meet", xStart: 4, yStart: 2},
-		{name: "xMinYMax", preserve: "xMinYMax meet", xStart: 0, yStart: 4},
-		{name: "xMidYMax", preserve: "xMidYMax meet", xStart: 2, yStart: 4},
-		{name: "xMaxYMax", preserve: "xMaxYMax meet", xStart: 4, yStart: 4},
+		{name: "xMinYMin", preserve: "xMinYMin meet"},
+		{name: "xMidYMin", preserve: "xMidYMin meet"},
+		{name: "xMaxYMin", preserve: "xMaxYMin meet"},
+		{name: "xMinYMid", preserve: "xMinYMid meet"},
+		{name: "xMidYMid", preserve: "xMidYMid meet"},
+		{name: "xMaxYMid", preserve: "xMaxYMid meet"},
+		{name: "xMinYMax", preserve: "xMinYMax meet"},
+		{name: "xMidYMax", preserve: "xMidYMax meet"},
+		{name: "xMaxYMax", preserve: "xMaxYMax meet"},
 	}
 	red := color.NRGBA{R: 255, A: 255}
 	transparent := color.NRGBA{}
@@ -6451,37 +6450,42 @@ func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
 				return img
 			}
 
-			// Wide viewport: 4x4 meets 12x8 at scale 2, leaving four
-			// horizontal units of surplus. Only xMin/xMid/xMax can move
-			// the painted rectangle in this fixture.
+			// refX/refY are mapped through the complete viewBox transform,
+			// including preserveAspectRatio alignment, and that mapped point is
+			// anchored at the host vertex. The alignment translation therefore
+			// cancels out of the final content placement for every alignment.
+			// The marker's viewBox scale remains observable in the painted extent.
 			wide := render(12, 8)
 			for _, sample := range []struct {
 				name string
-				x int
+				x    int
 			}{
 				{"leading", 1}, {"middle", 3}, {"trailing", 5}, {"outside", 9},
 			} {
-				painted := tt.xStart <= sample.x && sample.x < tt.xStart+8
-				want := transparent
-				if painted { want = red }
-				if got := color.NRGBAModel.Convert(wide.At(13+sample.x, 9)).(color.NRGBA); got != want {
+				want := red
+				if sample.x >= 8 {
+					want = transparent
+				}
+				if got := color.NRGBAModel.Convert(wide.At(12+sample.x, 9)).(color.NRGBA); got != want {
 					t.Errorf("wide %s sample at local x=%d: got %#v, want %#v", sample.name, sample.x, got, want)
 				}
 			}
 
-			// Tall viewport: the same meet scale leaves four vertical
-			// units of surplus. Only YMin/YMid/YMax can move the content.
+			// The same reference-point anchoring applies vertically. A 4x4
+			// viewBox meets an 8x12 viewport at scale 2, painting four local
+			// vertical units regardless of YMin/YMid/YMax alignment.
 			tall := render(8, 12)
 			for _, sample := range []struct {
 				name string
-				y int
+				y    int
 			}{
 				{"leading", 1}, {"middle", 3}, {"trailing", 5}, {"outside", 7},
 			} {
-				painted := tt.yStart <= sample.y && sample.y < tt.yStart+4
-				want := transparent
-				if painted { want = red }
-				if got := color.NRGBAModel.Convert(tall.At(13+1, 9+sample.y)).(color.NRGBA); got != want {
+				want := red
+				if sample.y >= 4 {
+					want = transparent
+				}
+				if got := color.NRGBAModel.Convert(tall.At(13, 8+sample.y)).(color.NRGBA); got != want {
 					t.Errorf("tall %s sample at local y=%d: got %#v, want %#v", sample.name, sample.y, got, want)
 				}
 			}
@@ -6489,8 +6493,6 @@ func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
 	}
 }
 
-// L533 — refX/refY are expressed in Marker content coordinates and must
-// pass through the viewBox transform before anchoring the Marker viewport.
 func TestMarkerViewBoxReferenceCoordinates(t *testing.T) {
 	tests := []struct {
 		name, refX, refY string
