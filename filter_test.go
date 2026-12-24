@@ -65515,3 +65515,64 @@ func TestSVGFilterLightingLargeKernelUnitLengthRespectsLatticeBudget(t *testing.
 		})
 	}
 }
+
+
+func TestSVGPatternSubtreeHasActiveLocalUseHonorsRenderingTree(t *testing.T) {
+	ids := map[string]*svgNode{
+		"target": {name: "g"},
+	}
+	activeUse := func() *svgNode {
+		return &svgNode{name: "use", attrs: map[string]string{"href": "#target"}}
+	}
+	tests := []struct {
+		name    string
+		children []*svgNode
+		want    bool
+	}{
+		{
+			name: "rendered use",
+			children: []*svgNode{activeUse()},
+			want: true,
+		},
+		{
+			name: "display none use",
+			children: []*svgNode{{name: "use", attrs: map[string]string{"href": "#target", "display": "none"}}},
+			want: false,
+		},
+		{
+			name: "unused definition subtree",
+			children: []*svgNode{{name: "defs", children: []*svgNode{activeUse()}}},
+			want: false,
+		},
+		{
+			name: "switch skips unsupported alternative",
+			children: []*svgNode{{name: "switch", children: []*svgNode{
+				{name: "g", attrs: map[string]string{"requiredFeatures": "urn:unsupported"}},
+				activeUse(),
+			}}},
+			want: true,
+		},
+		{
+			name: "switch does not inspect alternatives after selected hidden child",
+			children: []*svgNode{{name: "switch", children: []*svgNode{
+				{name: "g", attrs: map[string]string{"display": "none"}, children: []*svgNode{activeUse()}},
+				activeUse(),
+			}}},
+			want: false,
+		},
+		{
+			name: "unresolved use",
+			children: []*svgNode{{name: "use", attrs: map[string]string{"href": "#missing"}}},
+			want: false,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			pattern := &svgNode{name: "pattern", children: tc.children}
+				got := svgPatternSubtreeHasActiveLocalUse(pattern, ids, nil, nil)
+			if got != tc.want {
+				t.Fatalf("svgPatternSubtreeHasActiveLocalUse() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
