@@ -8012,3 +8012,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Status:** Production fix committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
 - **Verification:** `go test -run '^(TestMarkerAutoOrientationAcrossClosedSeamZeroLengthRuns|TestMarkerAutoOrientationDoesNotLeakAcrossSubpaths|TestMarkerTangentsAfterClosepathMatchIndependentSubpath|TestMarkerOrientationZeroLengthDirectionsStayWithinSubpathAndWrapClosedSeams|TestMarkerAutoStartReverseOrientation)$' -count=1 -timeout=60s -v .`
 - **Follow-up:** Verify closed-seam start/end angles and ensure open subpaths still do not borrow tangents from adjacent subpaths.
+
+
+## DEV-581 — Marker context-fill retains host paint transform (2026-12-24)
+
+- **Failure:** `TestMarkerAutoOrientationClipsPatternTilesAtViewportCorners` lost the retained red Pattern tile edge in both horizontal and vertical Marker orientations.
+- **Root cause:** `renderMarkers` copied `style.fillPaintUserTransform` / `style.strokePaintUserTransform` into the Marker context unconditionally. For an ordinary host paint (for example `fill="url(#pattern)"`), those context-only fields are unset; the zero-value matrix then caused the Marker child’s `context-fill` Pattern to sample in an invalid user-space frame. This was masked for host paints that were already contextual.
+- **Fix:** When the host fill/stroke is not itself a contextual paint, seed the Marker context paint transforms from the current host CTM. Preserve the captured transforms unchanged when the host paint is already contextual. No changes to Pattern tile clipping or viewport compositing; existing tests remain in `marker_test.go`.
+- **Production commit:** `17f7665f027536ed95ef513f91ae1f205bc604e3`.
+- **Status:** Production fix committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
+- **Verification:** `go test -run '^(TestMarkerAutoOrientationClipsPatternTilesAtViewportCorners|TestMarkerAutoOrientationRotatesPatternCoordinateFrame|TestMarkerAutoOrientationPreservesContextPatternPaint|TestMarkerContextFillPatternUsesHostUserSpaceTransform)$' -count=1 -timeout=60s -v .`
+- **Follow-up:** Verify the two retained tile-edge samples and next-tile transparent gaps for both orientations; also check the existing contextual-pattern and rotated-pattern cases for regressions.
