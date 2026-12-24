@@ -220,7 +220,7 @@ func TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes(t *testing.
 	basis := normalizedSVGViewportDiagonal(10, 30)
 	percentageParts := []float64{0.10 * basis, 0.05 * basis, 0.05 * basis}
 	absoluteParts := []float64{2, 0, 2}
-	render := func(pathLengthAttr, dashArray, vector string) *image.RGBA {
+	render := func(t *testing.T, pathLengthAttr, dashArray, vector string) *image.RGBA {
 		t.Helper()
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
 			<g fill="none" stroke="black" stroke-width="1.25" stroke-linecap="butt"
@@ -276,9 +276,9 @@ func TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes(t *testing.
 			for i, value := range expanded {
 				dashText[i] = strconv.FormatFloat(value, 'g', 17, 64)
 			}
-			assertSame("inherited mixed calc dasharray",
-				render(`pathLength="4"`, "calc(10% + 2px) 5% calc(5% + 2px)", tc.vector),
-				render("", strings.Join(dashText, " "), tc.vector))
+			assertSame(t, "inherited mixed calc dasharray",
+				render(t, `pathLength="4"`, "calc(10% + 2px) 5% calc(5% + 2px)", tc.vector),
+				render(t, "", strings.Join(dashText, " "), tc.vector))
 		})
 	}
 }
