@@ -1,3 +1,11 @@
+## L2580 — Pattern/use cycles, depth-boundary wrappers, and transform fallback (2026-12-25)
+
+- Make cyclic paint-server dependency handling fallback-aware across `<use>` subtrees; preserve the consuming Pattern's explicit fallback without allowing no-fallback cycles to recurse or paint.
+- Separate XML nesting budget (272) from SVG local-reference budget (256), so exact reference-boundary documents can include normal resource wrappers.
+- Discard literal invalid CSS `transform` declarations before exposing the lower-priority `patternTransform` hint; keep computed-invalid `var()` values at `none`.
+- Commits: `6a4f1046e4a2f81bbe2ff639a7213ddfea53a86b`, `81bb4d1b4625aef7cb95cfe0b16461e4343ac70a`, `9425a0b58cf13346d2ba888338b5058c3dd70321`.
+- Runtime validation pending. CI ignored.
+
 ## L2579 — Pattern transform inheritance parent fixture (2026-12-25)
 
 - Pattern CSS `transform: inherit` fixture now inherits from a transformable `<g>`, not a non-rendering `<defs>` container.
