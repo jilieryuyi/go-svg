@@ -224,3 +224,8 @@ The same three failure messages were reported again. Compared them against curre
 - Commit: 1c8ee93e3051934e2df89c4d2f10ed9a84fdda9e. Plan update: b481b8f7673e76b520c7a61b5bf179541f828ea6.
 - Negative-root failure text remains from the old center-pixel fixture; current main samples (10,5) for the negative-height/no-viewBox case. No duplicate edit.
 - No local Go tests run; no PASS claimed. CI ignored.
+
+ 
+### DEV-856 follow-up — use renderer-equivalent local tolerance
+
+The 30x30 nested SVG viewport maps its 20x20 viewBox at 1.5x. To make the oracle's measured path exactly follow the renderer's local flattening tolerance, the reference rounded rectangle now uses 0.01/1.5 rather than 0.01. Both the explicit dash calibration and unit-scale pathLength oracle are based on that same geometry. Commit a980b0f1f90c1e2d1be0076ef398cf83282a3b28. No local Go test run; no PASS claimed.
