@@ -32,6 +32,18 @@
 
 ## 当前迭代状态
 
+### DEV-905 — 修正非零边界 BackgroundAlpha 测试的初始样式
+
+- **失败表现**：`TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds` 的最终 Filter 输出全透明，但直接调用 `makeBackgroundAlphaSurface` 的探针已正确得到 alpha 64、128、255。
+- **根因**：测试将零值 `svgStyle{}` 传给 `applySVGFilter`。测试目标是白色矩形，但其 `fill-opacity` 从零值父样式继承为 0，导致 SourceGraphic 在进入 `feComposite` 前已透明；这与 SVG 初始 `fill-opacity: 1` 不符。直接 alpha 探针和非零 bounds 坐标映射不构成失败原因。
+- **修正**：只将该测试的父样式改为 `svgStyle{fillOpacity: 1, strokeOpacity: 1}`。保留原有非零 bounds、alpha-only、输入不可变、临时像素释放及背景/递归状态断言；没有新增测试文件，也没有修改生产代码。
+- **提交**：`filter_test.go` `a86c56a5fa322d499dd92f877b3cd895794c3439`。
+- **验证**：根据失败日志和调用链完成静态定位；Go 定向测试待本地运行，未标记 PASS。CI 忽略。
+
+```sh
+go test -count=1 -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -v -parallel=1 -timeout=120s .
+```
+
 ### DEV-904 — 修正 BackgroundAlpha named-result 回归测试的初始样式
 
 - **失败表现**：`TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot/fully_transparent_backdrop` 输出全透明，而半透明 backdrop 子测试通过。
