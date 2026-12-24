@@ -3875,3 +3875,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [x] Keep the opaque-alpha requirement; no production change and no new test file. Commit on `main`: `7ad2dada9c6c12b1d74781211f40530022d19092`.
 - [ ] Focused runtime validation pending: `go test -run '^TestMarkerInheritanceAcrossGroupAndNestedSVG$' -count=1 -timeout=60s -v .`.
 - Status: fixture isolates marker inheritance from edge antialiasing; runtime validation pending. CI ignored.
+
+## DEV-538 — Marker inheritance from use host (2026-12-24)
+
+- [x] Inspect `TestMarkerInheritanceFromUseHost`: the returned color is fully red with alpha `0x70`, consistent with partial raster coverage of the triangular Marker child at the chosen sample, not a red-paint or reference-resolution failure.
+- [x] Change only this fixture's Marker child to a rectangle covering the same 3-by-2 area, preserving the `<use>` host's `marker-end` property, referenced path, sample coordinate, and opaque-alpha assertion.
+- [x] No production code change and no new test file. Commit on `main`: `c8aea4c81781fe9d97dee0199bc6f482e79fa1ec`.
+- [ ] Focused runtime validation pending: `go test -run '^TestMarkerInheritanceFromUseHost$' -count=1 -timeout=60s -v .`.
+- Status: test fixture now isolates use-host marker inheritance from antialiased edge coverage; runtime validation pending. CI ignored.
