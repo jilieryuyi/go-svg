@@ -8163,6 +8163,7 @@ func TestNestedFeImageInsideMaskFilterKeepsCallerBackgroundPairPinned(t *testing
 			</filter>
 			<svg id="outer-target" x="1" y="1" width="4" height="4"
 				viewBox="0 0 4 4" overflow="hidden" enable-background="new">
+				<rect width="4" height="4" fill="white"/>
 				<rect width="4" height="4" fill="red" opacity="0.5"/>
 				<rect width="4" height="4" fill="lime" mask="url(#nested-mask)"/>
 			</svg>
