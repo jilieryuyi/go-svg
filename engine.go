@@ -12834,7 +12834,17 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// into the enclosing backdrop. The caller publishes the final clipped
 		// target layer after this function returns.
 		restoreClipBackground := func() {}
-		if containerHasDescendantBackgroundFilter(&clone, ids) && nearestBackgroundNewFrame(budget) != nil {
+		targetReadsBackground := containerHasDescendantBackgroundFilter(&clone, ids)
+		if !targetReadsBackground {
+			// The target's own Mask is a referenced subtree and is not included
+			// by the descendant scan rooted at the target node.
+			if maskRef := svgNodeCSSURLReference(&clone, strings.TrimSpace(nodeProperty(&clone, "mask"))); maskRef != "" {
+				if mask := ids[maskRef]; mask != nil && mask.name == "mask" {
+					targetReadsBackground = containerHasDescendantBackgroundFilter(mask, ids)
+				}
+			}
+		}
+		if targetReadsBackground && nearestBackgroundNewFrame(budget) != nil {
 			var snapshotErr error
 			restoreClipBackground, snapshotErr = budget.pushBackgroundSnapshot(dst.Bounds())
 			if snapshotErr != nil {
