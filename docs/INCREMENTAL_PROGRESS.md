@@ -7943,3 +7943,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Scope:** Parent applicability bypass is only enabled for explicit geometry inheritance. CSS geometry cascade no longer gets globally disabled by the document's SVG 1.1 marker.
 - **Commit:** `10cd467fe96c1a8b8068101bd410907e3accacea`.
 - **Verification:** Go tests not run in this environment; run the focused DEV-574 command. CI ignored.
+
+
+## DEV-575 — Line geometry revert-layer fixture uses valid CSS lengths (2026-12-24)
+
+- **Failure:** `TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer` returned XML presentation values (5/6/7/8) instead of the preceding named-layer declarations.
+- **Root cause:** The fixture authored non-zero unitless values in CSS geometry declarations (`x1:10`, etc.). The renderer correctly validates CSS geometry properties as `<length-percentage>`; non-zero unitless numbers are invalid CSS lengths and are discarded before cascade. SVG presentation attributes have a distinct unitless-number grammar, which is why the XML values then appeared as fallback.
+- **Fix:** Corrected the test fixtures to use explicit `px` units for CSS geometry declarations. Updated both the reported inline `revert-layer` regression and the adjacent DEV-574 line cascade/inheritance fixture, retaining the expected geometry and layer rollback semantics. No production behavior was weakened to accept invalid CSS.
+- **Tests:** Reused `engine_viewport_test.go`; no new test file. The reported regression now asserts the base layer's `10px/11px/70px/41px` after the inline and unlayered author bucket are rolled back.
+- **Commit:** `2e3f88f44e2840225a855c2801f4025e926958c9`.
+- **Status:** Fixture correction committed to `main`; Go tests have not been executed in this environment. Diagnosis 100%; fixture update 100%; runtime verification 0%; acceptance pending. CI ignored.
+- **Verification:** `go test -run '^(TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer|TestLineGeometryCSSWideKeywords|TestLineGeometryInlineDeclarationImportanceAndDuplicates|TestGeometryRevertLayerAcrossElementFamilies|TestGeometryCascadeLayerOrderingAcrossStyleElements)$' -count=1 -timeout=60s -v .`
+- **Follow-up:** If the valid-unit fixture still fails, inspect the layer candidate stream and rollback selection; do not broaden CSS geometry grammar to accept invalid non-zero unitless CSS lengths.
