@@ -29368,3 +29368,18 @@
 - **关联回归**：`go test -count=1 -run 'ContainerHasDescendantBackgroundFilter|BackgroundFilterTraversal|UseHrefPresencePrecedence' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：本轮未执行 Go 测试；不宣称通过。按要求忽略 CI。
 - **进度**：根因定位 100%；代码修复 100%；定向与关联回归待执行；本项整体 80%。
+
+## DEV-PATTERN-20261225-A — Keep retry fixture's computed paint defaults valid
+
+- **状态**：测试夹具修正已提交；本地定向测试待执行。
+- **失败用例**：`TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry`。递归定义标记移除后，重试得到的 tile 已成功构建并进入缓存，但蓝色内容像素仍为透明。
+- **根因**：该用例直接手工构造 `svgPattern`，没有像真实解析流程那样填充 `contentStyle`。零值 `svgStyle.fillOpacity` 为 0；子节点的 computed style 会继承该值，因此显式 `fill="blue"` 仍被 fill-opacity 完全透明化。这不是循环标记残留，也不是生产 Pattern 构建失败。
+- **修正**：在手工 Pattern 测试夹具中显式设置 `contentStyle.fillOpacity=1` 与 `strokeOpacity=1`，使其符合 SVG 初始样式及解析后 Pattern 的 computed-style 前提。没有放宽循环检测，没有改动生产渲染语义，也没有修改像素期望。
+- **生产代码**：无需修改；问题属于单元测试夹具初始化不完整。
+- **测试组织**：直接修正既有 `pattern_test.go`，不新增测试文件。
+- **提交**：`6b7da3a13c4c9e9ef8e563ef9e39f0501ab65a79`。
+- **定向验收**：`go test -count=1 -run '^TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'ContextualPatternCycle|ContextualPatternDeepAcyclicChain' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：GitHub 远程编辑接口不能执行 Go 测试；当前未宣称测试通过。按要求忽略 CI。
+- **进度**：根因定位 100%；夹具修正 100%；定向与关联回归待执行；本项整体 80%。
+
