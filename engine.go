@@ -9084,19 +9084,11 @@ func resolveSVGClipCascade(n *svgNode, parent svgStyle) (string, bool) {
 	value := strings.TrimSpace(winner.value)
 	switch strings.ToLower(value) {
 	case "revert":
-		// SVG presentation attributes are collected below stylesheet
-		// declarations as the property's presentation-hint fallback. When an
-		// author declaration reverts, restore that hint rather than treating
-		// it as if no presentation attribute had been specified.
-		if hint, exists := n.attrs["clip"]; exists && svgPresentationAttributeApplies(n, "clip") {
-			resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, hint, 0)
-			if valid {
-				resolved = strings.TrimSpace(resolved)
-				if _, _, validClip := parseSVG11ClipValue(resolved); validClip {
-					return resolved, true
-				}
-			}
-		}
+		// The presentation attribute is an author-origin presentation hint.
+		// Reverting the author origin therefore discards it together with
+		// stylesheet and inline declarations; the lower modeled origin is
+		// the initial value, auto. revert-layer remains distinct and can expose
+		// the presentation hint after rolling back only the winning layer.
 		return "auto", true
 	case "inherit":
 		// The explicit CSS-wide keyword is defined against the parent's
