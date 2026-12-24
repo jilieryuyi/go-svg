@@ -8775,3 +8775,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态**：诊断与几何回归已提交；根因隔离和生产修复待新鲜测试输出；本轮未执行 Go 测试，不宣称通过；CI 忽略。
 - **进度**：源码审查 100%；几何边界回归 100%；像素诊断 100%；生产修复 0%；定向验证 0%。
 - **验收**：`go test -run '^TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions$' -count=1 -timeout=60s -v .`。
+
+### DEV-761 — 嵌套 `<use>` 栅格绘制范围诊断（2026-12-24）
+
+- 根据用户反馈，当前大规模测试仍有 1684 个失败；保留的三个失败均属于嵌套 `<use>`：Symbol viewport、百分比尺寸/位置、内外层 transform 组合。
+- 发现用户提供的失败文本仍是旧版断言格式，未包含上一轮已加入的 NRGBA 输出，因此暂不能据此判断实际绘制偏移量。
+- 在现有 `use_test.go` 三个测试中增加颜色像素扫描，输出 lime/blue/red 的完整绘制包围盒。未新增测试文件，未改生产代码。
+- 提交：`97b61538737e5e25d0e5c31ab675454a01df57a3`。
+- **状态**：诊断已提交；根因定位、生产修复、定向验证待完成。本轮未执行 Go 测试，不宣称通过；CI 忽略。
+- **下一步**：同步最新 main 后执行三个定向测试并带 `-v`，根据实际绘制包围盒与几何边界的差异，精确修复 viewport / transform / 引用上下文。
