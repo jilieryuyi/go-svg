@@ -986,7 +986,8 @@ func TestMarkerEndOnClosedPathRendersAlongClosingSegment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	got := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	// The closing segment points northwest; sample inside the rotated marker body.
+	got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
 	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
 		t.Fatalf("closed-path marker-end pixel = %#v, want visible red marker along closing segment", got)
 	}
