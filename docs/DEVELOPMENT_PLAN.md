@@ -6058,3 +6058,12 @@ CI is fully ignored and is not a validation gate.
 - **Expected behavior**: ignore inactive print media, skip only the malformed nested layer block, collect the following valid nested layer and the outer sibling layer with stable layer order.
 - **Acceptance**: rerun `go test -count=1 -run='^TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries$' -v -parallel=1 -timeout=1m .` on current main.
 - **Validation**: local Go execution pending; no pass claimed. CI ignored.
+
+
+## DEV-793 — Combined BackgroundImage/BackgroundAlpha retry allocation
+
+- **Priority**: P1 — filter temporary-pixel budget and retry cleanup.
+- **Status**: stale failure traced to redundant stable-leaf BackgroundImage copy; current main already contains the targeted allocation optimization in `ecacebeb`.
+- **Expected behavior**: after a failed multi-primitive invocation releases all owned surfaces, a retry over a stable leaf target borrows BackgroundImage and allocates only BackgroundAlpha plus the active primitive output.
+- **Acceptance**: run `go test -count=1 -run='^TestCombinedBackgroundInputsRefreshAfterFilterFailure$' -v -parallel=1 -timeout=1m .` on current main; verify successful output reflects the changed green opaque backdrop and `usedPixels` returns to baseline.
+- **Validation**: local Go execution pending; no pass claimed. CI ignored.
