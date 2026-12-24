@@ -472,3 +472,8 @@ Marker `refX`/`refY` values are expressed in Marker viewBox user coordinates whe
 ### Follow-up: percentage and keyword coordinates include viewBox origin
 
 The non-square regression compares `50%` / `center` with explicit viewBox-space values. For `viewBox="10 20 40 20"`, the center is `(30,30)`, not `(20,10)`. Percentage and edge/center keyword values therefore add the viewBox min coordinate before the common preserveAspectRatio mapping; explicit lengths are already absolute viewBox coordinates. Implemented in commit `458a2e0f3fe9f5584aee90b3478fffa0ce08372a`.
+
+
+## Increment L1834 — Marker reference translation composition
+
+The Marker content matrix already contains the viewBox scale and preserveAspectRatio alignment. Appending a translation expressed in viewport coordinates causes that translation to be transformed again. Content placement now composes `translate(-refX,-refY)` in viewBox user coordinates, while the viewport clip continues to use the separately mapped viewport-space reference point. Commit `9724a758fdc7d7ccb4fabeb60969731dc3b1439e`. Runtime verification pending.
