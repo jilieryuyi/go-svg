@@ -4713,6 +4713,46 @@ func TestThreeLevelUseChainNestedSVGViewportRestoresForSibling(t *testing.T) {
 }
 
 
+// useRasterDifferenceSummary reports the first differing pixel and the
+// complete mismatch extent. Use-chain equivalence tests intentionally compare
+// transformed raster output, so this diagnostic helps distinguish an inner
+// viewport placement error from a sibling viewport-state leak.
+func useRasterDifferenceSummary(got, want *image.RGBA) string {
+	if got == nil || want == nil {
+		return fmt.Sprintf("nil raster: got=%v want=%v", got == nil, want == nil)
+	}
+	bounds := got.Bounds().Intersect(want.Bounds())
+	count := 0
+	minX, minY := bounds.Max.X, bounds.Max.Y
+	maxX, maxY := bounds.Min.X, bounds.Min.Y
+	firstX, firstY := 0, 0
+	var firstGot, firstWant [4]byte
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			gi, wi := got.PixOffset(x, y), want.PixOffset(x, y)
+			if got.Pix[gi] == want.Pix[wi] && got.Pix[gi+1] == want.Pix[wi+1] &&
+				got.Pix[gi+2] == want.Pix[wi+2] && got.Pix[gi+3] == want.Pix[wi+3] {
+				continue
+			}
+			if count == 0 {
+				firstX, firstY = x, y
+				copy(firstGot[:], got.Pix[gi:gi+4])
+				copy(firstWant[:], want.Pix[wi:wi+4])
+			}
+			count++
+			if x < minX { minX = x }
+			if y < minY { minY = y }
+			if x+1 > maxX { maxX = x+1 }
+			if y+1 > maxY { maxY = y+1 }
+		}
+	}
+	if count == 0 && got.Bounds() == want.Bounds() {
+		return "no differing pixels"
+	}
+	return fmt.Sprintf("%d differing pixels; extent=[%d,%d)-[%d,%d); first=(%d,%d) got=%v want=%v; bounds got=%v want=%v",
+		count, minX, minY, maxX, maxY, firstX, firstY, firstGot, firstWant, got.Bounds(), want.Bounds())
+}
+
 // L785: non-zero viewBox origins participate in percentage-position
 // resolution inside a nested SVG viewport, while a following sibling Use
 // resumes the middle referenced SVG's own non-zero viewBox coordinate basis.
@@ -4769,7 +4809,7 @@ func TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling(t *testi
 		t.Fatalf("Render(explicit non-zero-origin dimensions): %v", err)
 	}
 	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("percentage positions/dimensions with non-zero nested viewBox origins or sibling viewport restoration differ from explicit coordinates")
+		t.Fatalf("percentage positions/dimensions with non-zero nested viewBox origins or sibling viewport restoration differ from explicit coordinates: %s", useRasterDifferenceSummary(got, want))
 	}
 }
 
@@ -4816,7 +4856,7 @@ func TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms(t *testing.T) {
 		`x="70" y="40" width="40" height="30"`,
 	)
 	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("non-zero-origin nested viewport percentages differ from explicit coordinates under composed non-uniform scale, rotation, and skew")
+		t.Fatalf("non-zero-origin nested viewport percentages differ from explicit coordinates under composed non-uniform scale, rotation, and skew: %s", useRasterDifferenceSummary(got, want))
 	}
 }
 
