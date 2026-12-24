@@ -1352,7 +1352,7 @@ func TestClipPathObjectBoundingBoxRejectsUnrepresentableGeometrySpan(t *testing.
 // L1164: a very large but representable objectBoundingBox span must remain
 // usable when the root viewBox maps it into a small device viewport.
 func TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="1e150 0 1e140 12">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="1e150 0 1e140 12" preserveAspectRatio="none">
 		<defs>
 			<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath>
 		</defs>
