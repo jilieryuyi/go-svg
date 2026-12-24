@@ -2669,3 +2669,13 @@
 - **状态：** 实现已提交；Go 测试未在当前环境执行，等待本地聚焦验证；CI 忽略。
 - **验收命令：** `go test -run '^(TestLegacyForeignObjectGeometryBoundsUseSelectedFontXHeight|TestLegacyGeometryBoundsInheritSelectedFontXHeight|TestSVGGeometryBoundsUseSelectedFontXHeight|TestForeignObjectClipUsesSelectedFontXHeight)$' -count=1 -timeout=60s -v .`
 - **兼容回归：** 同时验证 namespace-less synthetic foreignObject 在真实渲染/use 引用预检时仍按既有规则拒绝，不能把分析几何查询的兼容性扩展到渲染有效性。
+
+### DEV-571：legacy 合成节点树中的 foreignObject 字体度量继承（2026-12-24）
+
+- **失败用例：** `TestLegacyGeometryBoundsInheritSelectedFontXHeight`。顶层 `g` 的 legacy bounds 递归到无 namespace 的合成 `foreignObject` 子节点时返回 `ErrUnsupportedElement`。
+- **根因：** DEV-570 仅在 legacy 包装层对顶层 foreignObject 做兼容分流；当根节点是 `g` 时，递归仍调用严格的 `nodeGeometryBoundsWithStyle`，子节点丢失“来自 legacy 合成节点树”的上下文，因此被 namespace 预检拒绝。
+- **修复：** 为 `nodeGeometryBoundsWithStyle` 增加可选的 synthetic-foreignObject 兼容标志。legacy `nodeGeometryBounds` 入口开启该标志，并在 group/svg/symbol 子节点及 use target 的递归中传递；其他内部调用默认关闭，继续执行严格 namespace 校验。递归仍使用同一套 computedStyle，保留父级 font-family/font-size 和所选字体 x-height。
+- **提交：** `73fd99ab6712d24dc672fe5f4856ba864b19332c`，直接提交 `main`。
+- **状态：** 实现已提交；未在当前环境执行 Go 测试，等待本地聚焦验证；CI 忽略。
+- **验收命令：** `go test -run '^(TestLegacyGeometryBoundsInheritSelectedFontXHeight|TestLegacyForeignObjectGeometryBoundsUseSelectedFontXHeight|TestSVGGeometryBoundsUseSelectedFontXHeight|TestUseGeometryBoundsUseSelectedFontXHeight)$' -count=1 -timeout=60s -v .`
+- **兼容回归：** 严格调用路径（特别是 use 引用预检与渲染前置校验）不传兼容标志，确保 namespace-less foreignObject 不会因此被当作合法文档元素渲染。
