@@ -139,3 +139,10 @@
 - Diagnosed the one-channel gradient mismatch as an extra parsePaintColor -> color.NRGBAModel conversion in the wide-gamut stop path. That conversion can premultiply/unpremultiply and round an unassociated channel down at the half-alpha interpolation boundary. The stop path now rounds the float gamut-mapped sRGB channels directly to byte precision before stop opacity and interpolation.
 - Commits: 7a6e537d8f3917235ab89f21f39bf3f89f41211e, ef9654281a5c107b8bfd1d6c537a0bddc2d8b95e, eafc422280f3e2b8e95fdf550967c5a7df1c22d9.
 - No local Go tests were run; no PASS claimed. Targeted tests requested. CI ignored.
+
+## 2026-12-25 — DEV-834 rectangle radius percentages and subtest T scope
+
+- Confirmed production percentage resolution was correct: rx 10% of 200 and ry 20% of 100 both resolve to 20. The fixture's 20x20 rectangle then correctly clamps each used radius to 10 (half the corresponding rectangle axis). Changed only the percentage-axis fixture to a 40x40 rectangle so it tests axis references without activating the independent box clamp. Kept the separate clamp test intact.
+- Audited the three reported rectangle test functions. Made AutoInvalidAndDegenerateCases render helper accept the active testing.T; ComputedCSSValues already passes child T explicitly; fixed a malformed duplicated-T render call in NestedAndRepeatedCascadeLayers and verified all helper call sites pass exactly one active T.
+- Commit: eefe3b5b21b3fb6e8c162af3d5b75d951e4fbd94.
+- Static source audit complete; no local Go test execution. Await targeted user test output; no PASS claimed. CI ignored.
