@@ -1158,3 +1158,14 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - **Validation:** not run by the remote editing workflow; diagnostic output is pending. No pass claimed. CI ignored.
 - **Next acceptance:** rerun `go test -run '^TestUseViewportOverflowAndRootPercentageSibling$' -count=1 -timeout=60s -v .` and provide the new top-level bounds logs. Use those component bounds to fix only the incorrect contribution, then rerun the complete test and the three passing subtests as regressions.
 - **Progress:** failure localization instrumentation 100% code-complete; root-cause confirmation and production fix pending.
+
+
+## DEV-776 — `preserveAspectRatio` XML 属性大小写边界回归（2026-12-24）
+
+- **覆盖目标：** 明确区分 SVG XML 属性名 `preserveAspectRatio` 与非规范的小写拼写 `preserveaspectratio`。XML 属性名区分大小写；只有规范拼写参与 SVG viewport 对齐计算。
+- **变更：** 在既有 `viewbox_parser_test.go` 的 `TestPreserveAspectRatioIsAnAttributeNotACSSProperty` 表格中增加小写属性负向场景。小写属性必须被忽略并回退到初始值 `xMidYMid meet`；保留已有的“有效 XML 属性优先于 style 声明”“CSS 声明不能单独设置该属性”“无效 XML 属性回退初始值”场景。
+- **生产代码：** 本项不改生产代码。当前 `computedPreserveAspectRatio` 只读取精确的 `preserveAspectRatio` 键，符合 XML 大小写规则；本回归用于锁定该协议边界，避免未来 CSS 属性归一化逻辑误改 XML 属性名。
+- **测试组织：** 复用 `viewbox_parser_test.go`，不新增测试文件。
+- **验证：** 远程 GitHub 编辑环境未执行 Go 测试；不宣称通过。CI 结果忽略。
+- **下一步验收：** `go test -run '^TestPreserveAspectRatioIsAnAttributeNotACSSProperty$' -count=1 -timeout=60s -v .`，随后运行 `go test -run '^(TestPreserveAspectRatioIsAnAttributeNotACSSProperty|TestNestedSVGViewportMatrixPreserveAspectRatioMeetAlignment|TestNestedSVGViewportMatrixPreserveAspectRatioSliceAlignment|TestNestedSVGViewportMatrixPreserveAspectRatioNoneIgnoresMeetOrSlice)$' -count=1 -timeout=60s -v .`。
+- **进度：** 规范边界核对 100%；回归用例 100%；生产实现复核 100%；本地运行验证 0%；整体 75%（待执行验收）。
