@@ -536,12 +536,11 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 			resolved, ok = resolveCSSCustomPropertiesWithFallbacks(resolutionNode, resolutionScopes, custom, depth+1)
 		}
 		if !ok {
-			// A winning custom-property declaration is computed in its own
-			// declaration environment. If that value becomes invalid during
-			// substitution, do not reinterpret the consuming var() fallback as
-			// permission to expose another value from the custom-property
-			// cascade. The winning declaration remains authoritative.
-			if found || comma < 0 { return "", false }
+			// A custom property whose own var() expansion is cyclic or otherwise
+			// invalid at computed-value time is guaranteed-invalid. The consuming
+			// var() may therefore use its authored fallback, even though a winning
+			// declaration for the referenced custom property existed.
+			if comma < 0 { return "", false }
 			resolved, ok = resolveCSSCustomPropertiesWithFallbacks(n, inherited, fallback, depth+1)
 			if !ok { return "", false }
 		}
