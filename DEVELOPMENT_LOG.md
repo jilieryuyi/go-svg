@@ -7,3 +7,11 @@
 - **Scope:** Structural isolation only; no SVG rendering semantics intentionally changed.
 - **Validation:** Reviewed the extracted source and imports against the module package and Go 1.23 declaration. No local Go compiler/test execution was available in this remote editing session. CI results are intentionally ignored per project instruction.
 - **Next:** Pull `main`, run `go test ./... -json -timeout=300s`, then address the next concrete compiler/test failure.
+
+
+## 2026-12-25 — Remove unused clip resource reference
+
+- **Problem:** The `renderNode` clipPath-resource intersection path declared `resourceClipRef` from `svgNodeCSSURLReference` but never read it, causing Go compilation to fail with `declared and not used`.
+- **Change:** Removed the dead local declaration. The authored `resourceClip` value continues to be passed to the synthetic group's `clip-path` attribute and resolved by the existing rendering path; no rendering behavior was intentionally changed.
+- **Validation:** Verified the exact declaration was the only occurrence in `engine.go` and removed it. This remote editing session cannot run the Go compiler or tests; CI remains intentionally ignored per project instruction.
+- **Next:** Pull `main` and rerun `go test ./... -json -timeout=300s` to expose any subsequent compiler or test failures.
