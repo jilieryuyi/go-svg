@@ -1,3 +1,14 @@
+## DEV-777 — CSS Lab-family chromatic lightness endpoints (2026-12-24)
+
+- **状态**：生产修复已提交；定向测试待本地验证。
+- **问题**：`TestCSSColorLabLightnessEndpointsPreserveChroma` 中 `lab(100 50 0)` 被映射成白色，`oklab(0 0.2 0)` 被映射成黑色；相应 LCH/OKLCH 等价色也覆盖此路径。
+- **根因**：精确 lightness endpoint 的非零色度颜色进入恒定 OKLab lightness 的局部-MINDE 色域映射时，色度搜索会将其压缩至中性色端点，抹掉仍可由目标通道裁剪表达的差异。
+- **修复**：当 Lab/OKLab 的 L 精确等于 0 或其最大值时，跳过恒定 lightness 色域映射，直接逐通道裁剪转换后的 sRGB；中性端点仍自然得到纯黑/纯白。非端点颜色保持原 gamut mapping 路径。
+- **提交**：`873dda769b56ba6e9466ae676bbc8c07a1c6d1de`。
+- **测试组织**：沿用 `color_test.go` 中现有 endpoint 等价色与 neutral endpoint 测试，无新增文件。
+- **验证**：GitHub 远端编辑环境未运行 Go 测试，尚不能标记通过；CI 忽略。
+- **下一步**：运行 `go test -count=1 -run='^TestCSSColorLab(LightnessEndpointsPreserveChroma|NeutralLightnessEndpointsRemainBlackAndWhite)$' -v -parallel=1 -timeout=1m .`，并回归 CSS Color 4 色域映射、LCH/OKLCH 负色度及渐变插值测试。
+
 ## DEV-776 — CSS Color 4 LCH negative chroma clamping (2026-12-24)
 
 - **状态**：生产修复已提交；定向测试待本地验证。
