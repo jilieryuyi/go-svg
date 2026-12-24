@@ -29629,3 +29629,14 @@
 - **下一步**：在实际报错目录执行 `go list -f '{{.Dir}}' .`、`git rev-parse HEAD`、`git status --short`、`git diff -- engine.go`，并输出 `$pkg = go list -f '{{.Dir}}' .; $n=16652; Get-Content (Join-Path $pkg 'engine.go') | Select-Object -Skip ($n-8) -First 18`，确认 Go 实际编译文件的上下文。
 - **验证边界**：本轮仅通过 GitHub API 静态读取当前 main；没有执行 Go 编译或测试，不宣称通过。按项目约定忽略 CI。
 - **进度**：当前 main 行号与源码核对 100%；实际工作树定位待用户提供命令输出；本项整体 60%。
+
+
+## DEV-VERIFY-20261225-D — engine.go 语法错误行号再次漂移
+
+- **状态**：当前 main 再次核查完成；实际编译工作树仍待定位。
+- **用户报告**：`go test ./... -json -timeout=300s` 报 `engine.go:16661:2: syntax error: non-declaration statement outside function body`。
+- **当前 main 核查**：HEAD 为 `1f5f3a9334f341a863cf043bde602d0896f81f35`；`engine.go` blob SHA 仍为 `086ef59a4c8ad6529e9552154d80568af935097e`，本次文档提交未改动该文件。当前第 16661 行实际为函数 `compositeNestedSVGClip` 内的 `if applyViewport {`，前面已有合法函数声明和函数体；第 16652 行则为注释。两处都不是包级可执行语句。
+- **判断**：新报告的行号仍与当前 main 对应源码的语法上下文不符。不能据此修改当前 `engine.go`；需要取得测试器实际编译文件的行内容与包目录。
+- **下一步**：在实际失败目录运行 `$pkg = go list -f '{{.Dir}}' .`，随后查看 `Get-Content (Join-Path $pkg 'engine.go') | Select-Object -Skip 16652 -First 25`，并提供 `git rev-parse HEAD`、`git status --short` 和 `git diff -- engine.go` 输出。
+- **验证边界**：本轮仅通过 GitHub API 静态读取当前 main；没有运行 Go 编译或测试，不宣称通过。忽略 CI。
+- **进度**：当前 main 语法位置核查 100%；本地实际编译文件定位待提供；本项整体 60%。
