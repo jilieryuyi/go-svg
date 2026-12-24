@@ -14097,6 +14097,12 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 		case "rect", "image", "foreignObject":
 			return true
 		case "svg":
+			// A symbol promoted to an SVG instance viewport keeps the symbol's
+			// XML width/height attributes; CSS sizing declarations on the source
+			// symbol do not become applicable merely because it is instantiated.
+			if n.useInstanceStyleRoot != nil && n.useInstanceStyleRoot.name == "symbol" {
+				return false
+			}
 			// SVG 2 §7.8 restricts CSS width/height sizing properties to the
 			// outermost <svg>. Nested <svg> elements still accept the XML
 			// attributes, but same-named CSS declarations are ignored.
