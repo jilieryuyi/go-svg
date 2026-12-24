@@ -4862,3 +4862,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Commit: `3386dc4cfe3ac4676254d302130024f6d6456e59`.
 - **Status:** committed; focused local tests pending; CI ignored.
 - **Validation:** `go test -run '^(TestLegacyGeometryBoundsUsesTransformOriginContext|TestTransformRotate|TestTransformRotateAboutPoint|TestTransformOriginReferenceBox|TestSVGTransformOrigin)$' -count=1 -timeout=60s -v .`.
+
+## DEV-574 — Line geometry CSS declarations and explicit inherit (2026-12-24)
+
+- Fixed line geometry CSS declarations being bypassed in favor of XML presentation attributes when the parsed document carries an SVG 1.1 version marker.
+- CSS geometry declarations now participate in the modern cascade independently of that legacy marker.
+- Explicit `inherit` lookups can read the parent's computed geometry declaration even when the parent is a non-rendering SVG container; the relaxed applicability check is limited to the inheritance lookup.
+- Commit: `10cd467fe96c1a8b8068101bd410907e3accacea`.
+- **Status:** committed; focused local tests pending; CI ignored.
+- **Validation:** `go test -run '^(TestLineGeometryCSSWideKeywords|TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer|TestLineGeometryInlineDeclarationImportanceAndDuplicates|TestGeometryCascadeLayerOrderingAcrossStyleElements|TestGeometryRevertLayerAcrossElementFamilies)$' -count=1 -timeout=60s -v .`.
