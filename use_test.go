@@ -4406,7 +4406,10 @@ func TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds(t *testing.T) {
     t.Logf("use sizing: attrs=(%q,%q) resolved use=(%q,%q) css width/height=(%q,%q) target viewport=(%g,%g)",
      use.attrs["width"],use.attrs["height"],svgUseViewportDimensionAttribute(use,"width"),svgUseViewportDimensionAttribute(use,"height"),
      func()string{v,_:=styleProperty(use,"width");return v}(),func()string{v,_:=styleProperty(use,"height");return v}(),width,height)
-    t.Fatalf("CSS dimensions changed use bounds: %#v",b)
+    t.Fatalf("CSS dimensions changed use bounds: %#v; use attrs width=%q height=%q resolved XML width=%q height=%q cascade width=%q height=%q; target attrs width=%q height=%q parent=%v overflowClip=%v",
+     b,use.attrs["width"],use.attrs["height"],svgUseViewportDimensionAttribute(use,"width"),svgUseViewportDimensionAttribute(use,"height"),
+     func()string{v,_:=styleProperty(use,"width");return v}(),func()string{v,_:=styleProperty(use,"height");return v}(),
+     ids["bounds-target"].attrs["width"],ids["bounds-target"].attrs["height"],ids["bounds-target"].parent!=nil,nestedSVGViewportClipsOverflow(ids["bounds-target"]))
    }
   })
  }
@@ -9355,7 +9358,11 @@ func TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip(t *testing.
 	}
 	if !bounds.valid || math.Abs(bounds.minX-25) > 1e-9 || math.Abs(bounds.minY-15) > 1e-9 ||
 		math.Abs(bounds.maxX-75) > 1e-9 || math.Abs(bounds.maxY-45) > 1e-9 {
-		t.Fatalf("nested viewport geometry bounds = %#v, want clipped [25,15]-[75,45]", bounds)
+		nested := target.children[0]
+		nestedWidth,nestedHeight := nestedSVGViewportSizeInParent(nested,100,50,16,16)
+		nestedMatrix,nestedVisible,nestedErr := nestedSVGViewportMatrixWithParentOrigin(nested,identity(),nestedWidth,nestedHeight,100,50,16,16,10,20)
+		t.Fatalf("nested viewport geometry bounds = %#v, want clipped [25,15]-[75,45]; target parent=%v target clip=%v nested size=(%g,%g) matrix=%#v visible=%v err=%v nested parent=%v nested clip=%v",
+		 bounds,target.parent!=nil,nestedSVGViewportClipsOverflow(target),nestedWidth,nestedHeight,nestedMatrix,nestedVisible,nestedErr,nested.parent!=nil,nestedSVGViewportClipsOverflow(nested))
 	}
 
 	img, err := Render([]byte(src), Options{Width: 200, Height: 100})
@@ -9446,7 +9453,12 @@ func TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice(t *testing.T) {
 				logViewport("referenced target", targetNode)
 				logViewport("explicit nested svg", explicitNode)
 				t.Logf("use attrs=%#v explicit attrs=%#v", useNode.attrs, explicitNode.attrs)
-				t.Fatalf("Use geometry bounds = %#v, explicit expansion = %#v", gotBounds, wantBounds)
+				targetWidth,targetHeight:=nestedSVGViewportSizeInParent(targetNode,240,180,16,16)
+				targetMatrix,targetVisible,targetErr:=nestedSVGViewportMatrix(targetNode,identity(),targetWidth,targetHeight,240,180,16,16)
+				explicitWidth,explicitHeight:=nestedSVGViewportSizeInParent(explicitNode,240,180,16,16)
+				explicitMatrix,explicitVisible,explicitErr:=nestedSVGViewportMatrix(explicitNode,identity(),explicitWidth,explicitHeight,240,180,16,16)
+				t.Fatalf("Use geometry bounds = %#v, explicit expansion = %#v; target viewport=(%g,%g) matrix=%#v visible=%v err=%v; explicit viewport=(%g,%g) matrix=%#v visible=%v err=%v; use x/y=(%q,%q)",
+				 gotBounds,wantBounds,targetWidth,targetHeight,targetMatrix,targetVisible,targetErr,explicitWidth,explicitHeight,explicitMatrix,explicitVisible,explicitErr,useNode.attrs["x"],useNode.attrs["y"])
 			}
 
 			gotImage, err := Render([]byte(src), Options{Width: 240, Height: 180})
