@@ -14914,8 +14914,17 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				scope.hostBoundary = s.customPropertyFallback[0].instanceRoot
 			}
 			useContext.customPropertyFallback = append([]cssCustomPropertyScope{scope}, s.customPropertyFallback...)
-			useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
-			useContext.contextStroke, useContext.contextStrokeRef = s.stroke, s.strokeRef
+			// A referenced <use> establishes a context element for context-fill
+			// and context-stroke. An explicitly specified paint on this <use>
+			// starts a new context paint; when the property is absent, preserve
+			// the incoming context paint instead of replacing it with the
+			// ordinary inherited fill/stroke (often the initial black).
+			if _, specified := resolveSVGPaintCascade(n, "fill", s, s.currentColor); specified {
+				useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
+			}
+			if _, specified := resolveSVGPaintCascade(n, "stroke", s, s.currentColor); specified {
+				useContext.contextStroke, useContext.contextStrokeRef = s.stroke, s.strokeRef
+			}
 			// Context paints use the complete referenced instance geometry as
 			// their objectBoundingBox frame, not each descendant's local bounds.
 			contextBounds := floatBounds{}
