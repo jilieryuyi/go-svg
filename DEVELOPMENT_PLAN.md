@@ -28173,3 +28173,16 @@
 - **修改**：只调整现有 `engine_viewport_test.go` 中两个 slice 子用例的 outside 采样点；不改生产代码，不新增测试文件。
 - **尚未解决**：同一测试中 referenced SVG viewport 的 meet min/max 两个子用例仍报告 objectBoundingBox 对齐结果不符。需要继续隔离 referenced SVG 实例 bounds 与 clip matrix 的坐标帧；本条不将其标记完成。
 - **验证**：远端 GitHub 编辑环境不能执行 Go 测试，尚未标记通过。待执行 `go test -run '^TestObjectBoundingBoxClipPathMapsUseInstanceBounds$' -count=1 -timeout=60s -v .`，再回归 use / Symbol / nested SVG 的 objectBoundingBox clip 测试。CI 按项目约定忽略。
+
+### DEV-698 — 修复 objectBoundingBox Pattern 作为 Marker context-stroke 时第二宿主的 tile gap（2026-12-24）
+
+- **状态**：根因隔离中；未修改生产代码；本地 Go 测试未执行。
+- **失败用例**：`TestObjectBoundingBoxMarkerContextStrokeUsesPerHostPatternBandAndGap`，第二宿主 Marker 的 gap 采样点 `(22,9)` 得到不透明红色，预期透明。
+- **已确认的渲染路径**：
+  1. 路径元素调用 `renderMarkers` 时，将该路径的几何 bounds 作为 `objectBounds` 传入。
+  2. 对非 context-wrapped 的宿主 Pattern，Marker 上下文将 `contextStrokeBounds` 设为宿主 `objectBounds`，并保留宿主 CTM；不会把 Marker 自身 bounds 当作 Pattern 的 objectBoundingBox。
+  3. Marker 子元素的 `stroke="context-stroke"` 经 `styleFor` 转成 `contextualSVGPaint`，再由 `svgPattern.sampleWithContext` 采样。
+  4. Pattern 为 `patternUnits=objectBoundingBox`、`patternContentUnits=objectBoundingBox`，`width/height=.5`，内容矩形宽度为 `.25`；按第二宿主几何框 x=[12,20] 计算，像素中心 x=22.5 对应归一化 x=1.3125，模 tile 周期 .5 后为 .3125，位于未绘制半区。
+- **当前判断**：失败不是 Marker viewport 裁剪问题；也不能仅凭现有静态代码证据归因为宿主 bounds 传错。需要用实际运行的像素网格和上下文值确认 `contextualSVGPaint` 收到的 bounds、transform、sample 坐标，以及 Pattern tile 两列像素内容；在确认前不提交猜测性生产改动。
+- **下一步**：在现有 `pattern_test.go` 同模块用例中增加最小诊断/对照（相同几何改用 context-fill、直接 Pattern stroke、以及第二宿主单独渲染），确定是 context-stroke frame 继承、Marker device sample 坐标，还是 tile 内容栅格化/缓存问题；确认后一次性修复根因并保留 per-host band/gap 回归。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxMarkerContextStrokeUsesPerHostPatternBandAndGap$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'TestObjectBoundingBox.*Marker.*Context|TestMarkerContext.*Pattern|TestObjectBoundingBoxPatternContext' -count=1 -timeout=60s -v .`。CI 结果按项目约定忽略。
