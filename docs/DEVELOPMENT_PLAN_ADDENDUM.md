@@ -521,3 +521,12 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Focused verification:** `go test -run '^(TestNestedUseInstancesRecomputeGradientStopsAtNearestHost|TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition|TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions)$' -count=1 -timeout=60s -v .`
 - **Status:** nested scope-boundary correction committed; external Gradient fallback and symbol viewport runtime outcomes remain unverified pending the focused run.
 - **Progress:** root-cause isolation for nested-host scope 100%; code correction 100%; external Gradient validation 0%; symbol sizing validation 0%; focused Go validation 0%.
+
+
+## DEV-752 — Enforce XML-only dimensions for symbol instance viewports (2026-12-24)
+
+- **Follow-up hardening:** although both symbol promotion paths carry the `useInstanceStyleRoot` marker and the generic CSS geometry applicability table rejects CSS sizing on that instance, viewport dimension resolution is now independently guarded as well.
+- **Implementation:** `nestedSVGViewportProperty` returns only the promoted symbol instance's XML `width`/`height` attributes (or values explicitly copied from the referencing `<use>`) and validates them as presentation-attribute lengths. Stylesheet declarations matching the source symbol's ID/class cannot resize the instance viewport through this resolver.
+- **Commit:** `4b3e7b29f4905e204b6319a87039dffa82974ff0`.
+- **Validation:** focused Go tests remain unexecuted here. This is a defense-in-depth correction, not a claimed test pass.
+- **Status:** viewport resolver guard committed; runtime confirmation pending.
