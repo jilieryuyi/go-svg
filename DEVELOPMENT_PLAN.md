@@ -27660,6 +27660,16 @@
 - P1 进度不变，待本地验收后关闭。
 
 
+### DEV-666 — CSS transform-origin 与嵌套 viewport/viewBox 使用一致矩阵顺序（2026-12-24）
+
+- Failure: `TestNestedSVGViewportClipFollowsCSSTransformOriginAndViewBox` 在旋转后的 viewport 内部多个采样点均为透明，期望不透明红色。
+- Root cause: `renderNodeContent` 先组合 nested SVG 的 CSS transform，再组合 viewport 的 x/y placement 与 viewBox mapping，实际矩阵为 `parent × CSS transform × placement × viewBox mapping`。对于 `transform-box:view-box`，CSS transform-origin 虽然按 viewBox 解析，但 placement translation 也被 CSS transform 旋转，导致 viewport 位置/旋转中心偏离。viewport compositor 也必须采用同一矩阵顺序，否则裁剪轮廓与内容继续分离。
+- Fix on main: nested SVG 内容矩阵改为 `parent × viewport placement/viewBox mapping × CSS transform`；paint-server user transform 同步调整；viewport clip 采用完全相同的组合顺序。普通非 SVG 容器的变换顺序不变。裁剪矩形仍通过 viewport/viewBox mapping 的逆矩阵求出，以兼容 meet/slice 和非零 viewBox 原点。
+- Regression: 复用 `engine_viewport_test.go` 中 `TestNestedSVGViewportClipFollowsCSSTransformOriginAndViewBox`、`TestNestedSVGViewportClipStylesheetTransformBoxVariants` 及前序 CSS transform/viewBox/ancestor-effect 用例，不新增测试文件。
+- Commits: `49b098879555a4a09217de3942cf1755f6211586`（调整 nested SVG 矩阵顺序）；`d577ec928f003dd835fcbdcaa3fa6ef3cfdcef45`（移除旧矩阵临时变量）。
+- Validation: 当前执行环境未运行 Go 测试；目标测试和相邻矩阵/paint-server/ancestor-effect 回归待本地执行，不标记通过。CI 按约定忽略。
+- Status: 生产代码已提交 main；验收待完成。P1 几何/变换/裁剪进度保持 62%。
+
 ### DEV-665 — 祖先效果前统一执行嵌套 viewport overflow 裁剪（2026-12-24）
 
 - Failure: `TestNestedSVGViewportClipComposesBeforeAncestorEffects` 的 clipPath、mask、filter 三个子用例全部失败：子图形只增加 viewBox 外绘制部分后，祖先效果输出发生变化。
