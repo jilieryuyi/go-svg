@@ -1,3 +1,12 @@
+## DEV-881 — Correct Pattern opacity assertions and CSS transform inheritance fixture (2026-12-25)
+
+- Corrected two Pattern opacity assertions to respect Go `image.RGBA` premultiplied channel storage. The reported `(64,0,0,64)` and `(128,0,0,128)` samples are valid red pixels at 25% and 50% opacity respectively; alpha assertions remain unchanged.
+- Corrected the Pattern transform inheritance fixture from the unsupported host XML spelling `transform="inherit"` to the CSS declaration `style="transform: inherit"`. Pattern's legacy XML attribute is `patternTransform`; CSS transform inheritance is exercised through the style declaration. Existing transformable `<g>` parent remains.
+- Existing `pattern_test.go` only; no new test file. No production renderer code changed.
+- Commit: `82e030ed24c3bbb1c784e689757f6267a21ae10e`.
+- **Status:** committed and statically reviewed; focused runtime execution pending because this session has no local Go runner. No PASS claimed. CI ignored.
+- **Next:** execute the opacity cascade/inherit and transform inherit/cascade group on synchronized main. If the transform test still fails, trace computed parent value and final sample matrix before touching implementation.
+
 ## DEV-880 — Correct Pattern test preconditions (2026-12-25)
 
 - Corrected three Pattern regression preconditions: premultiplied RGBA expectation for derived opacity, transform inheritance from a transformable ancestor inside defs, and explicit objectBoundingBox content units for normalized tile coordinates.
