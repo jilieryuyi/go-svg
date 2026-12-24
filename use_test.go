@@ -596,7 +596,7 @@ func TestUseSymbolViewportComposesNestedSVGFilterAndClipPath(t *testing.T) {
 func TestNestedUseContextFillAndContextStrokeUseNearestInstance(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
 		<defs>
-			<g id="leaf"><rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="1"/></g>
+			<g id="leaf"><rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="2"/></g>
 			<g id="branch"><use href="#leaf" x="1"/></g>
 		</defs>
 		<use href="#branch" x="1" y="1" fill="red" stroke="blue"/>
@@ -631,8 +631,8 @@ func TestNestedUseContextFillAndContextStrokeUseNearestInstance(t *testing.T) {
 		point [2]int
 		want string
 	}{
-		{point: [2]int{3, 1}, want: "blue"},
-		{point: [2]int{11, 1}, want: "purple"},
+		{point: [2]int{1, 2}, want: "blue"},
+		{point: [2]int{9, 2}, want: "purple"},
 	} {
 		got := img.RGBAAt(tc.point[0], tc.point[1])
 		if got.A < 240 {
