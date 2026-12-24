@@ -9255,3 +9255,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Commit:** `a1e1233d51efbb11843d9389facdccbb8946959c` (`pattern.go`). Existing tests reused; no new test file.
 - **Validation:** static source review only; local Go test execution remains pending. CI ignored; no PASS claim.
 - **Next:** run the cached-subtree, depth-retry, transitive-cache, and pure-`<use>` exact-boundary tests together to verify the two boundary rules do not regress each other.
+
+
+## DEV-796 — Include Pattern href chains in the shared dependency-depth summary (2026-12-25)
+
+- `buildPatterns` now measures the Pattern template href chain before scanning the resolved inherited content, then starts the content dependency walk at the corresponding combined depth. This closes the path where a long href chain plus inherited `<use>` subtree bypassed the shared reference limit.
+- The href-chain depth is included in `patternDependencyDepth`, so later cached callers see the same transitive depth regardless of definition build order.
+- Optional href failure remains non-fatal to the current Pattern's own attributes/content; cycle edges are not counted repeatedly.
+- Added `TestPatternHrefDepthCombinesWithInheritedUseSubtree` for exact-boundary acceptance and one-over rejection.
+- **Commits:** `db176ed84bec767a3d4e300d52cd3b96ee6a6630`, `4c2b2ee3105527871f88ef830c6e80c4b336d327`, `cd83e7a88ac96e38e5c608f509289ebaabcddfe1`.
+- **Verification:** source-level review only; Go runtime tests remain pending. CI ignored; no PASS claim.
+- **Next:** run the focused Pattern depth group, then address any failure before widening the test scope.
