@@ -7929,3 +7929,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Compatibility:** Real parsed SVG 1.1 elements (SVG namespace present) remain excluded from SVG 2 CSS geometry-property handling.
 - **Commit:** `3823f6de78fd7abbfb3b0013448a23ae33682b64`.
 - **Verification:** Go tests not run in this environment; run the focused DEV-572 command. CI ignored.
+
+## DEV-573 — Exact quarter-turn rotation matrices (2026-12-24)
+
+- **Fixed:** Quarter-turn SVG rotations now use exact matrix coefficients, eliminating tiny trigonometric residuals from transformed geometry bounds.
+- **Scope:** Arbitrary rotation angles remain unchanged; no broad bounds rounding was introduced.
+- **Commit:** `3386dc4cfe3ac4676254d302130024f6d6456e59`.
+- **Verification:** Go tests not run in this environment; run the focused DEV-573 command. CI ignored.
