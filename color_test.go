@@ -1869,7 +1869,8 @@ func TestCSSLangInheritanceAcrossForeignNamespaceBoundaries(t *testing.T) {
 			s|rect:lang(fr) { stroke: blue }
 			s|rect:lang(ja) { opacity: 0.5 }
 			*|widget:lang(ja) { color: green }
-			s|rect:lang(eng) { visibility: hidden }
+			s|rect:lang(en) { visibility: hidden }
+			s|rect:lang(eng) { font-weight: bold }
 			s|rect[xml|lang=""] { display: none }
 		</style>
 		<rect id="root-language"/>
@@ -1917,6 +1918,9 @@ func TestCSSLangInheritanceAcrossForeignNamespaceBoundaries(t *testing.T) {
 	}
 	if _, ok := styleProperty(boundaryRect, "visibility"); ok {
 		t.Error("language range en incorrectly matched language tag eng")
+	}
+	if got, ok := styleProperty(boundaryRect, "font-weight"); !ok || got != "bold" {
+		t.Errorf("exact language range eng did not match language tag eng: %q, %v; want bold", got, ok)
 	}
 }
 
