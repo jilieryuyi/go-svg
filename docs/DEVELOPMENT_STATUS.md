@@ -1,3 +1,22 @@
+# Development Status — 2026-12-25 DEV-884 Pattern transform inheritance fixture
+
+## Latest checkpoint (supersedes older snapshots below)
+- Branch: main; direct commits only; CI ignored.
+- DEV-884: changed Pattern `transform: inherit` test parent from non-transformable `<defs>` to transformable `<g>`, so the test checks inheritance from a meaningful parent computed transform. Commit `a1555b4550a761a1ddb007d4b2b21524291255a8`.
+- The repeated user log is stale relative to DEV-883 source: it still reports the old green assertion and old transform fixture. The clip-revert implementation currently resolves author `revert` to `auto`; `applyPatternClipRect` treats `auto` as no rect mask. Await fresh runtime output before further production changes.
+- Validation: source review only; Go runtime tests not available in this session. No PASS claimed.
+
+## Active execution plan
+| Work item | Status | Progress | Acceptance condition |
+|---|---|---:|---|
+| DEV-881 Pattern opacity assertions and transform fixture | Committed, runtime pending | Source complete | Focused tests pass on synchronized main |
+| DEV-882 Pattern computed opacity/transform chain audit | Static review complete | Source review complete | Fresh runtime output confirms behavior |
+| DEV-883 Pattern clip cascade rollback | Committed, runtime pending | Source complete | Focused clip cascade and revert-layer tests pass |
+| DEV-884 Pattern transform inheritance parent fixture | Committed, runtime pending | Source complete | Focused transform inheritance test passes |
+| SVG protocol coverage inventory | In progress | Not quantified | Establish normative edition and clause denominator before publishing coverage percentage |
+
+---
+
 # Development Status — 2026-12-25 DEV-883 Pattern clip and transform fixes
 
 ## Latest checkpoint (supersedes older snapshots below)
