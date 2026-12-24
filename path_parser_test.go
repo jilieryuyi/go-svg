@@ -5897,3 +5897,36 @@ func TestParsePathRelativeAndSmoothCurvesRestartAfterClosepath(t *testing.T) {
 		})
 	}
 }
+
+
+// SVG number grammar permits a decimal point without following fractional
+// digits. The comma-wsp separator may immediately follow such a number.
+func TestPathCommaSeparatorAfterTrailingDecimalPoint(t *testing.T) {
+	for _, data := range []string{
+		"M1.,2. L3.,4.",
+		"M1. , 2. L3. , 4.",
+	} {
+		t.Run(data, func(t *testing.T) {
+			paths, err := parsePath(data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", data, err)
+			}
+			if len(paths) != 1 || len(paths[0].points) != 2 {
+				t.Fatalf("parsed geometry = %#v, want one two-point subpath", paths)
+			}
+			if got, want := paths[0].points[0], (pathPoint{x: 1, y: 2}); got != want {
+				t.Fatalf("start point = %#v, want %#v", got, want)
+			}
+			if got, want := paths[0].points[1], (pathPoint{x: 3, y: 4}); got != want {
+				t.Fatalf("end point = %#v, want %#v", got, want)
+			}
+		})
+	}
+	for _, data := range []string{"M.,1", "M1.,", "M1..,2"} {
+		t.Run("reject "+data, func(t *testing.T) {
+			if _, err := parsePath(data); err == nil {
+				t.Fatalf("parsePath(%q) unexpectedly succeeded", data)
+			}
+		})
+	}
+}
