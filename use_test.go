@@ -9977,3 +9977,34 @@ func TestSVGDocumentUsesContextPaintDetectionAndCache(t *testing.T) {
 		t.Fatal("document without gradients or URL paint unexpectedly requires gradient resolution")
 	}
 }
+
+
+// SVG 2 §7.8 limits CSS width/height sizing properties to the outermost
+// <svg>. Nested SVG viewports keep their XML dimensions even when a stylesheet
+// declares same-named CSS properties.
+func TestNestedSVGViewportIgnoresCSSWidthAndHeight(t *testing.T) {
+	base := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<style>.nested-viewport { width:4px; height:3px }</style>
+		<svg class="nested-viewport" x="2" y="2" width="8" height="6" viewBox="0 0 8 6" preserveAspectRatio="none">
+			<rect width="8" height="6" fill="red"/>
+		</svg>
+	</svg>`)
+	withoutCSS := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<svg x="2" y="2" width="8" height="6" viewBox="0 0 8 6" preserveAspectRatio="none">
+			<rect width="8" height="6" fill="red"/>
+		</svg>
+	</svg>`)
+	got, err := Render(base, Options{Width: 20, Height: 12})
+	if err != nil { t.Fatalf("Render(nested SVG with CSS sizing declarations): %v", err) }
+	want, err := Render(withoutCSS, Options{Width: 20, Height: 12})
+	if err != nil { t.Fatalf("Render(nested SVG XML sizing baseline): %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("CSS width/height declarations changed nested SVG XML viewport dimensions")
+	}
+	if p := got.RGBAAt(9, 7); p.R < 240 || p.A < 240 {
+		t.Fatalf("nested SVG XML viewport was not preserved: pixel (9,7) = %#v", p)
+	}
+	if p := got.RGBAAt(10, 7); p.A != 0 {
+		t.Fatalf("nested SVG CSS width unexpectedly expanded viewport: pixel (10,7) = %#v", p)
+	}
+}
