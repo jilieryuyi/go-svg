@@ -615,3 +615,13 @@ Fixed the reported TestAlternatingSVGReferenceChainUsesSharedDepthLimit failure.
 
 Suggested local verification:
 `go test -count=1 -run '^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds|TestContextualPatternRejectsSharedDepthAndPreservesScopes)$' -v -parallel=1 -timeout=120s .`
+
+
+## DEV-900 — 建立 SVG 协议覆盖路线图与状态口径 (2026-12-25)
+
+- 新增 `DEVELOPMENT_STATUS.md`，将协议覆盖拆分为 XML/文档模型、CSS、视口、几何路径、绘制描边、Paint Servers、裁剪蒙版、Filter Effects、文本、图像资源、引用图与一致性回归等工作流。
+- 明确“全局覆盖率”必须建立在规范条款—实现入口—测试矩阵的可追溯映射上；当前没有完整条款清单，不虚报总体百分比。
+- 记录 DEV-899：实现与静态审查已提交，定向 Go 运行待本地执行；未将其标记为 PASS。
+- 后续优先复核跨类型引用深度预算，再推进 Pattern 缓存/继承 paint 和 Filter Effects 交叉覆盖。
+- 无生产代码变更；无新增测试文件；CI 忽略。
+- 进度：路线图建立 100%；当前协议条款盘点 0%；全局覆盖率统计 0%；DEV-900 整体 40%。
