@@ -30178,3 +30178,12 @@
 - SVG 2 basis: pathLength calibrates distance-along-path operations and does not alter the geometry or percentage-distance reference. See SVG 2 pathLength and stroke-dashing sections.
 - Engine commit: `140bb00b5eaa9d56b6714950df8eb241b97023db`.
 - Verification: source-level review only; targeted Go tests remain pending locally. CI ignored.
+
+
+## DEV-873 — Negative rectangle radii and nested dash calibration oracle
+
+- Reject finite negative authored `rx`/`ry` values in the rectangle renderer with the established `negative rectangle corner radius` error; invalid CSS math still follows the existing computed-value fallback.
+- Correct the nested inherited-percentage dash-offset test oracle: the innermost viewBox applies a 2x maximum scale, so the renderer's 0.01 device-space measurement tolerance corresponds to 0.005 local units. The previous 0.01 local oracle overestimated the flattened path length and produced false pixel mismatches in both ordinary and non-scaling stroke comparisons.
+- Implementation commit: `080495360524e389e809290af9498f2ce4af3897`.
+- Test-oracle commit: `14317ca209a1053ac773855c7ab64fe39da00c2e`.
+- Verification: remote source inspection only; Go tests not run remotely. CI ignored.
