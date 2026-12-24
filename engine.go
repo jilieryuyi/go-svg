@@ -7749,7 +7749,8 @@ func styleProperty(n *svgNode,key string, allowGeometryInheritance ...bool)(stri
  // Pattern and gradient CSS transforms use host-specific XML attribute
  // spellings, but stylesheet declarations still participate in the cascade.
  allowNonApplicableGeometryInheritance := len(allowGeometryInheritance) > 0 && allowGeometryInheritance[0] && isSVGGeometryLengthProperty(key) && isSVGElementNode(n)
- if !svg11PropertyAppliesTo(n, key) && !allowNonApplicableGeometryInheritance &&
+ allowExplicitClipPathInheritance := len(allowGeometryInheritance) > 0 && allowGeometryInheritance[0] && key == "clip-path"
+ if !svg11PropertyAppliesTo(n, key) && !allowNonApplicableGeometryInheritance && !allowExplicitClipPathInheritance &&
 	!(isSVGGeometryLengthProperty(key) && svgGeometryCSSPropertyApplies(n, key)) &&
 	!svgGeometryCSSSizeConstraintPropertyApplies(n, key) &&
 	!(key == "clip-rule" && isSVGElementNode(n)) &&
