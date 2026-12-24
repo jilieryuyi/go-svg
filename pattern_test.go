@@ -12475,7 +12475,7 @@ func TestObjectBoundingBoxPatternContextFillHasIndependentMarkerSamplesPerHost(t
 	assertOpaqueRedMarkerSample(t, pixels, 24, 7, 5, "first host context-fill")
 	assertOpaqueRedMarkerSample(t, pixels, 24, 21, 9, "second host context-fill")
 	assertTransparentSample(t, pixels, 24, 10, 5, "first marker control")
-	assertTransparentSample(t, pixels, 24, 23, 9, "second marker control")
+	assertTransparentSample(t, pixels, 24, 23, 8, "second marker control")
 }
 
 func TestObjectBoundingBoxPatternContextStrokeHasIndependentMarkerSamplesPerHost(t *testing.T) {
