@@ -15578,11 +15578,24 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if w == 0 || h == 0 { break }
 		radiusX, radiusY := svgRectCornerRadii(svgGeometryProperty(n, "rx", s.customPropertyFallback), svgGeometryProperty(n, "ry", s.customPropertyFallback),
 			viewportWidth, viewportHeight, w, h, s.fontSize, rootFontSize,s.xHeight)
-		pathTolerance := svgGeometrySamplingTolerance(n, s) / matrixMaxScale(m)
+		// Keep raster geometry independent of pathLength. The author-provided
+		// length calibrates distance-along-path operations, but must not change
+		// the tessellation (and therefore antialiasing) of the rounded rectangle.
+		pathTolerance := 0.25 / matrixMaxScale(m)
 		local, pathErr := roundedRectPath(x,y,w,h,radiusX,radiusY,pathTolerance)
 		if pathErr != nil { return fmt.Errorf("rounded rectangle path: %w", pathErr) }
 		if err := fillShape(dst, [][]pathPoint{local}, s, m, gradients, patterns, floatBounds{minX:x, minY:y, maxX:x+w, maxY:y+h, valid:true}, budget); err != nil { return err }
-		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: true}}, m)
+		lengthPath := local
+		if _, hasPathLength := svgComputedPathLength(n, s); hasPathLength {
+			// As with path elements, measure pathLength using a tighter
+			// measurement-only curve approximation while retaining the normal
+			// raster path for stroke painting.
+			measurementTolerance := svgGeometrySamplingTolerance(n, s) / matrixMaxScale(m)
+			measured, measurementErr := roundedRectPath(x,y,w,h,radiusX,radiusY,measurementTolerance)
+			if measurementErr != nil { return fmt.Errorf("rounded rectangle pathLength measurement: %w", measurementErr) }
+			lengthPath = measured
+		}
+		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: lengthPath, closed: true}}, m)
 		renderStrokePaint(dst, local, true, strokeStyle, m, gradients, patterns)
 		// Marker placement follows the rectangle's semantic path vertices,
 		// not the flattened samples used to rasterize its rounded corners.
