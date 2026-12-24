@@ -346,3 +346,11 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - The two use-test failure locations also align with the same current test bodies, but line numbers alone do not establish that the test binary was rebuilt from current source. The identical pixel results are therefore not sufficient to justify another matrix change.
 - Static review confirms both instance rendering and host userSpaceOnUse clip construction call `svgUsePlacementWithViewportOrigin`; clip construction additionally composes the host transform list. No production change made without a current-source reproduction.
 - **Gate:** user-side test output must include the current `xml_test.go` assertion wording (or at minimum the synchronized `HEAD`/ `origin/main` SHAs and a fresh targeted test run). The reported 1672 failures remain unresolved/unverified. CI ignored.
+
+## DEV-736 — ClipPath cycles and invalid indirect use references (2026-12-24)
+
+- Fixed resource-level clipPath cycles so only the repeated dependency edge is ignored. The clipPath's own child silhouettes remain available; mutual cycles retain the non-cyclic geometry intersection. This covers self-cycle and mutual-cycle behavior in `TestUseCircularClipPathReferencesAreIgnored`.
+- Changed invalid indirect `<use>` references inside clipPath from document-fatal errors to an unavailable clip resource. The referencing graphics element is rendered without that invalid clip, matching `TestUseClipPathRejectsIndirectUseReferences`.
+- Removed the obsolete document-wide preflight that rejected indirect clipPath use references before rendering. Runtime resource validation still enforces the reference-depth limit.
+- Relevant implementation commits: `19413dd`, `3f26450`, `a772f1e`, `4bdbb0c`, `cde78e4`.
+- **Verification:** source reviewed on `main`; Go tests cannot be executed in this GitHub editing workflow. No pass claimed. Focused user-side validation pending; CI ignored.
