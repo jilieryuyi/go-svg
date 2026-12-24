@@ -27964,3 +27964,11 @@
 - **生产代码**：未修改；现有证据表明本次失败属于测试夹具遗漏背景设置，不应改动矩阵或合成逻辑。
 - **测试组织**：继续复用 `nested_test.go`，未新增测试文件。
 - **验证**：GitHub 远端编辑环境无法执行 Go 测试；未将用例标记为通过。请在本地执行 `go test -run ^TestNestedSVGViewportTransformDoesNotAffectSibling$ -count=1 -timeout=60s -v .`。CI 结果按项目约定忽略。
+
+### DEV-673 — 修正 skew 嵌套 use 裁剪交集的采样点（2026-12-24）
+
+- **失败用例**：`TestNestedUseClipPathsComposeAfterSkew` 在设备像素 `(20,10)` 期望得到不透明 olive，但实际透明。
+- **根因**：该断言选取的位置不在两个裁剪区域的交集中。外层 `userSpaceOnUse` 裁剪矩形经 `skewX(45)` 后，在设备坐标的 y=10 处覆盖 x=[20,28)；内层裁剪还要经过外层 `<use x="10" y="5"> `实例放置及同一 skew，覆盖 x=[22,30)。两者交集为 x=[22,28)，因此 x=20 位于外层裁剪边界之外，透明是正确结果。
+- **修正**：将测试内部采样点由 `(20,10)` 改为交集内部的 `(24,10)`；保留 x=16 与 x=34 的交集外透明断言。生产代码不改动。
+- **测试组织**：仍在 `engine_viewport_test.go`，不新增文件。
+- **验证**：远端编辑环境不能执行 Go 测试；请本地运行 `go test -run ^TestNestedUseClipPathsComposeAfterSkew$ -count=1 -timeout=60s -v .`。未标记通过；CI 按约定忽略。
