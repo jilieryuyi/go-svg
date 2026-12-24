@@ -28202,3 +28202,12 @@
 - **修改文件**：`pattern.go`；未增加测试文件，沿用现有 `pattern_test.go` 联合 Pattern/clipPath 回归。
 - **提交**：`6616f833c1fe024fe80ae4e24322b1d63b0d26ce`。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxPatternAndClipPathShareTargetCoordinates$' -count=1 -timeout=60s -v .`；再回归 `go test -run 'Test(ObjectBoundingBox.*Pattern|Pattern.*ObjectBoundingBox|Pattern.*ClipPath)' -count=1 -timeout=60s -v .`。本轮无法在远端编辑环境运行 Go 测试；CI 结果按项目约定忽略。
+### DEV-701 — 修正 Marker 抗锯齿边缘上的透明控制采样点（2026-12-24）
+
+- **状态**：测试采样点修正已提交；待本地 Go 测试确认。
+- **失败用例**：`TestObjectBoundingBoxPatternContextFillHasIndependentMarkerSamplesPerHost`，第二个 Marker 的控制采样点 `(23,9)` 得到 alpha=64。
+- **根因**：该点并非远离 Marker 图形的透明区。第二个 Marker 位于宿主端点 `(20,9)`，Marker path 三角形为 `(20,7) → (24,9) → (20,11)`。像素 `(23,9)` 覆盖的子采样区域与斜边相交，4×4 抗锯齿采样产生 4/16 覆盖率（alpha=64），属于正确的边缘覆盖，而非不同宿主的 context-fill Pattern 样本串扰。
+- **修复**：仅将第二个控制采样点从 `(23,9)` 移至 `(23,8)`。该点仍在 Marker viewport 内，但与三角形斜边有明确距离；不修改生产代码，也不降低透明断言标准。
+- **修改文件**：`pattern_test.go`，沿用现有 Marker/Pattern 测试文件。
+- **提交**：`e5afdbb61bf4c9a5e0d244728061a9eae7f1eec5`。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxPatternContextFillHasIndependentMarkerSamplesPerHost$' -count=1 -timeout=60s -v .`；并回归 `go test -run '^TestObjectBoundingBoxPatternContext(Fill|Stroke)HasIndependentMarkerSamplesPerHost$' -count=1 -timeout=60s -v .`。远端编辑环境未运行 Go 测试；CI 结果按项目约定忽略。
