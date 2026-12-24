@@ -1,3 +1,13 @@
+## DEV-780 — Exercise ClipPath scope rollback on a real descendant failure (2026-12-25)
+
+- **Reported test:** `TestClipPathDescendantFailureRestoresReferenceScopeAndBudget` received nil instead of `ErrUnsupportedElement`.
+- **Root cause:** the fixture's only descendant was a `rect` inside an SVG `g`. Groups are explicitly accepted as ClipPath geometry and the rectangle is supported, so the renderer correctly returned nil; the test never reached its intended failure/rollback path.
+- **Correction:** retained the valid rectangle, then appended an unsupported SVG `text` descendant inside the group. The failure now occurs after valid clip geometry has been painted into the temporary mask, exercising reference-scope cleanup, pixel-budget release, and destination transactionality.
+- **Production code unchanged;** no new test file.
+- **Commit:** `b98b98f0887b2dcbfe56949d2851218e71e16024`.
+- **Status:** fixture corrected by source audit; local focused Go execution 0%; no PASS claim. CI ignored.
+- **Next:** run the focused rollback test and neighboring ClipPath descendant unsupported-element tests.
+
 ## DEV-779 — Correct explicit transform-origin comparison for offset viewBox (2026-12-25)
 
 - **Reported test:** `TestClipPathDefaultTransformBoxUsesNonzeroViewBoxOrigin` compared a default 50% 50% rotation against `translate(55px,-5px) rotate(90deg)` with `transform-origin:0 0`.
