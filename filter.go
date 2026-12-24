@@ -1712,14 +1712,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	var backgroundAlphaInput *image.RGBA
 	usesBackgroundImage, usesBackgroundAlpha := false, false
 	for _, dependency := range dependencyPlan {
+		// BackgroundAlpha shapes a foreground contribution even when it is
+		// consumed by an earlier named-result branch. It must therefore prevent
+		// backdrop replacement for the final output of this filter invocation.
+		if dependency.InputName == "BackgroundAlpha" {
+			usesBackgroundAlpha = true
+		}
 		if !primaryPrimitives[dependency.PrimitiveIndex] {
 			continue
 		}
-		switch dependency.InputName {
-		case "BackgroundImage":
+		if dependency.InputName == "BackgroundImage" {
 			usesBackgroundImage = true
-		case "BackgroundAlpha":
-			usesBackgroundAlpha = true
 		}
 	}
 	// Replacing the destination is valid only when the final primitive in
