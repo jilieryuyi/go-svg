@@ -1,3 +1,13 @@
+## DEV-776 — Correct extreme-viewBox clip sibling fixture (2026-12-25)
+
+- **Reported test:** `TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface` failed because the unclipped green sibling was expected to render at y=`1.05e150`, while the root viewBox covers only y=`1e150` through `1.0000000001e150`.
+- **Correction:** Changed the sibling y coordinate to `1.0000000005e150`, placing it halfway through the declared viewBox while preserving the extreme coordinate magnitude and the intended sibling-isolation assertion.
+- **Production code:** unchanged; no renderer defect is established by the original fixture.
+- **Scope:** one coordinate correction in the existing `clip_test.go`; no new test file.
+- **Commit:** `e9de851198cbedcd31df96d5d27fe039168fdfdc`.
+- **Status:** fixture correction committed; source/coordinate audit 100%; focused local Go execution 0%; runtime pass and protocol acceptance pending. CI ignored.
+- **Next:** run `go test -count=1 -run='^TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface$' -v -parallel=1 -timeout=1m .`; if it passes, run adjacent extreme-coordinate viewport/clip tests before changing production code.
+
 ## DEV-775 — `<use>` viewport bounds mismatch diagnostics (2026-12-24)
 
 - Added failure-only diagnostics to the existing `TestUseViewportOverflowAndRootPercentageSibling`: it reports top-level `<defs>`, transformed group, and root percentage sibling bounds for both the `<use>` document and its explicit nested-SVG equivalent.
