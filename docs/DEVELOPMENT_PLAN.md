@@ -5978,3 +5978,16 @@ CI is fully ignored and is not a validation gate.
 - **Focused validation batch**: go test -run '^(TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot|TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization|TestBackgroundAlphaRegionWithIndependentPostFilterMask|TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
 - **Required evidence**: include local git rev-parse HEAD.
 - **Validation**: pending local run; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
+
+## DEV-803 — verify BackgroundAlpha snapshots advance between completed filtered siblings
+
+- **Priority**: P1 — Filter Effects backdrop snapshot lifecycle across sequential siblings.
+- **Status**: fixture and chronology inspected; post-fix validation pending.
+- **Expected behavior**: with initial backdrop alpha 128, each filtered sibling reads the current completed backdrop snapshot and adds its contribution; successive expected alpha values are approximately 192, 240, and 255.
+- **Failure evidence**: TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter returned alpha 128 for stages 1-3, while stage 0 passed.
+- **Revision chronology**: run began at 2026-12-24 14:32:39Z, before DEV-795 at 14:58:43Z and DEV-796 at 15:03:06Z.
+- **Assessment**: constant alpha 128 is consistent with the pre-fix destination replacement behavior. The publication fix should allow subsequent siblings to capture the newly accumulated backdrop, but the behavior remains unverified until a post-fix run.
+- **Production changes**: none based on pre-fix evidence.
+- **Focused validation batch**: go test -run '^(TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter|TestSequentialFilteredSiblingsObserveUpdatedBackdropSnapshots|TestBackgroundAlphaRepeatedFeBlendNamedResultChainUsesStableSnapshot|TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization|TestBackgroundAlphaRegionWithIndependentPostFilterMask|TestBackgroundAlphaNamedResultPreservesPrimitiveSubregion|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -parallel=1 -v .
+- **Required evidence**: include local git rev-parse HEAD.
+- **Validation**: pending local run; remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
