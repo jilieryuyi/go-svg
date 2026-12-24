@@ -773,14 +773,10 @@ func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) 
 		if current == styleRoot { break }
 	}
 	if len(chain) == 0 || chain[len(chain)-1] != styleRoot {
-		// A paint server referenced from a Use instance may live outside the
-		// referenced graphics subtree (for example, in document-level defs).
-		// Keep the resource's original DOM-inherited properties, but carry the
-		// consuming instance's custom-property scopes into its inherited stops.
-		// A resource outside the referenced shadow subtree retains its own
-		// DOM-inherited style and custom-property environment. The consuming
-		// Use host must not leak variables into an external Gradient definition;
-		// inherited template stops are rebound separately at the derived
+		// A paint server outside the referenced graphics subtree retains its
+		// original DOM-inherited style and custom-property environment. Do not
+		// attach the consuming Use host's scopes here: those scopes apply only
+		// when inherited template stops are explicitly rebound at a derived
 		// Gradient host below.
 		return inheritedSVGStyleForNode(n)
 	}
