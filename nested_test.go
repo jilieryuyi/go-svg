@@ -1285,15 +1285,15 @@ func TestNestedUseInheritsComputedPaintForContextFillAndContextStroke(t *testing
 		t.Fatalf("Render(nested use context paints): %v", err)
 	}
 
-	blue := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	blue := color.NRGBAModel.Convert(img.At(5, 4)).(color.NRGBA)
 	if blue.B < 200 || blue.R > 30 || blue.G > 30 || blue.A < 240 {
 		t.Errorf("nested use interior = %#v, want opaque blue from inherited context-fill", blue)
 	}
-	red := color.NRGBAModel.Convert(img.At(3, 4)).(color.NRGBA)
+	red := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
 	if red.R < 200 || red.G > 40 || red.B > 40 || red.A < 240 {
 		t.Errorf("nested use outline = %#v, want opaque red from inherited context-stroke", red)
 	}
-	outside := color.NRGBAModel.Convert(img.At(2, 4)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(1, 4)).(color.NRGBA)
 	if outside.A != 0 {
 		t.Errorf("pixel outside nested use = %#v, want transparent", outside)
 	}
