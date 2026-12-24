@@ -1,3 +1,12 @@
+## L2576 — Correct Pattern opacity oracles and transform inheritance syntax (2026-12-25)
+
+- Updated Pattern opacity assertions to validate premultiplied RGBA channels: at partial alpha, red is expected to track alpha rather than remain near 255. Retained explicit expected-alpha checks.
+- Corrected the Pattern transform inheritance regression to declare CSS `transform: inherit` in the style attribute. The previous `transform="inherit"` spelling was not the Pattern host attribute; the SVG presentation-attribute spelling is `patternTransform`.
+- Existing Pattern tests only; no new test file and no production implementation change.
+- Commit: `82e030ed24c3bbb1c784e689757f6267a21ae10e`.
+- **Status:** source correction committed and statically reviewed; local runtime validation pending. No PASS claimed. CI ignored.
+- **Next:** run the focused Pattern opacity and transform regression group. If the corrected CSS inheritance fixture still fails, trace the computed value through the original parent chain and compare the final sampling transform.
+
 ## L2575 — Correct Pattern regression preconditions (2026-12-25)
 
 - Corrected the Pattern regression fixtures for href-derived opacity, transform inheritance, and objectBoundingBox content coordinates.
