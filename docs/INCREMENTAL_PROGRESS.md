@@ -8386,3 +8386,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 状态：测试修正已提交；Go 测试未在当前环境执行，尚未验收。CI 忽略。
 - 进度：根因定位 100%；测试修正 100%；本地执行 0%；协议验收 0%。
 - 验收：`go test -run '^TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance|TestMarkerUseReferencedElementOverridesHostInheritance|TestMarkerUseReferencedElementInheritsHostWhenUnspecified|TestMarkerUseNestedReferencedGroupRollbackIsInherited)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-618 — 拒绝 Marker 属性中的空 CSS URL（2026-12-24）
+
+- 失败用例：`TestMarkerValueGrammarAndDeferredVarSubstitution` 发现 `validMarkerPropertyValue("url()")` 错误返回 true。
+- 根因：Marker 值校验复用通用 `parseCSSURLFunction`，该 tokenizer 为保留空 URI 分类能力而允许提取空 payload；Marker 属性语法却要求 URL 函数包含非空 URL token。此前校验只检查 tokenizer 成功和尾部无多余 token，漏掉 payload 为空的情况。
+- 修复：在 `engine.go` 的 `validMarkerPropertyValue` 中接收 URL payload，并要求 `strings.TrimSpace(target) != ""`，同时继续要求尾部无额外 token。保留共享 tokenizer 行为，避免影响其他 URL 调用方。
+- 提交：`b5c5fa0f190cfa2ae0a24d48e082695bbb1eea34`（`engine.go`，main）。
+- 状态：实现修复已提交；Go 测试未在当前环境执行，尚未验收。CI 忽略。
+- 进度：根因定位 100%；代码修复 100%；本地执行 0%；协议验收 0%。
+- 验收：`go test -run '^TestMarkerValueGrammarAndDeferredVarSubstitution$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestMarkerValueGrammarAndDeferredVarSubstitution|TestMarkerNestedVarFallbackAndCycleResolution|TestMarkerURLFragmentEscapesAndEncoding)$' -count=1 -timeout=60s -v .`。
