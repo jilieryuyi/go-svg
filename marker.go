@@ -736,7 +736,8 @@ if nonScalingMarker {
 					// the complete child list through the ordinary container effect
 					// pipeline while retaining the original Marker-computed values
 					// (including CSS custom-property inheritance) in markerStyle.
-					effectAttrs := make(map[string]string, 3)
+					effectAttrs := make(map[string]string, 1)
+					effectDeclarations := make([]string, 0, 3)
 					for _, property := range []string{"clip-path", "mask", "filter"} {
 						if value, ok := styleProperty(marker, property); ok {
 							// The synthetic effect group is detached from the Marker
@@ -752,8 +753,15 @@ if nonScalingMarker {
 							} else {
 								value = "none"
 							}
-							effectAttrs[property] = value
+							// These are already-computed Marker root values. Store
+							// them as inline declarations on the detached group so
+							// stylesheet selectors matching the synthetic <g> cannot
+							// replace them (notably an invalid var() must stay none).
+							effectDeclarations = append(effectDeclarations, property+":"+value)
 						}
+					}
+					if len(effectDeclarations) > 0 {
+						effectAttrs["style"] = strings.Join(effectDeclarations, ";")
 					}
 					effectGroup := &svgNode{
 						name: "g", namespaceURI: marker.namespaceURI,
