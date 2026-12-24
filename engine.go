@@ -15415,6 +15415,7 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 		return false
 	}
 	var visit func(*svgNode, map[string]bool, bool) bool
+	maskStack := make(map[string]bool)
 	visit = func(node *svgNode, useStack map[string]bool, checkSelf bool) bool {
 		if node == nil {
 			return false
@@ -15423,6 +15424,20 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 			if ref := svgNodeCSSURLReference(node, strings.TrimSpace(nodeProperty(node, "filter"))); ref != "" &&
 				filterUsesBackground(ids[ref]) {
 				return true
+			}
+			// Mask content is a referenced rendering subtree, not a normal
+			// descendant of the masked element. Include it when deciding whether
+			// staging this element can consume and publish Background inputs.
+			if ref := svgNodeCSSURLReference(node, strings.TrimSpace(nodeProperty(node, "mask"))); ref != "" &&
+				!maskStack[ref] {
+				if mask := ids[ref]; mask != nil && mask.name == "mask" {
+					maskStack[ref] = true
+					if visit(mask, useStack, true) {
+						delete(maskStack, ref)
+						return true
+					}
+					delete(maskStack, ref)
+				}
 			}
 			if node.name == "use" {
 				href, hasHref := node.attrs["href"]
