@@ -12360,9 +12360,8 @@ func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*sv
 	seen := map[*svgNode]bool{}
 	for current := clip; current != nil; {
 		if seen[current] {
-			// A resource-level cycle invalidates the complete clip silhouette.
-			// Returning success here used to let the current resource's own
-			// geometry paint, which is not fail-closed behavior.
+			// The repeated resource edge is unavailable; callers retain the
+			// current ClipPath's own child geometry and omit this edge.
 			return errSVGClipPathResourceCycle
 		}
 		seen[current] = true
