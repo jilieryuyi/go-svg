@@ -8426,3 +8426,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **提交**：`82a775c374274a7e53c0b5581a0479765bf03efd`。
 - **验证**：尚未执行 Go 测试；建议运行 `go test -run '^TestMarkerViewportDimensionsScaleWithStrokeWidthAbsolutePixels$' -count=1 -timeout=60s -v .`，再运行 `go test -run '^(TestMarkerViewportDimensionsScaleWithStrokeWidthAbsolutePixels|TestMarkerViewportPercentageAndZeroDimensions|TestMarkerUnitsDefaultsTo)$' -count=1 -timeout=60s -v .`。
 - **覆盖率结论**：仅修正测试采样位置，Marker 单位换算及视口边界仍需实际测试验证。
+
+
+### DEV-622 — 对齐 objectBoundingBox 瓦片中的 userSpace 内容原点
+
+- **失败用例**：`TestObjectBoundingBoxPatternWithUserSpaceContent` 在 x=2 得到透明像素。
+- **根因**：objectBoundingBox 瓦片先映射到目标对象边界框，而默认 userSpace 内容没有同步边界框原点偏移；逆瓦片映射因此把内容移到瓦片栅格之外。
+- **修复**：仅在 `units=objectBoundingBox`、`contentUnits=userSpaceOnUse` 时，将内容坐标原点平移至目标边界框原点，再执行既有逆瓦片单位映射。内容尺寸、周期采样逻辑和其他单位组合保持不变。
+- **修改范围**：`pattern.go`；复用 `pattern_test.go` 原有测试，不新增文件、不修改断言。
+- **提交**：见本条提交记录（main）。
+- **状态**：实现提交；Go 测试未在当前环境执行，尚待本地验收；CI 忽略。
+- **进度**：根因定位 100%；实现 100%；本地执行 0%；Pattern 单位组合验收 0%。
+- **验收命令**：`go test -run '^TestObjectBoundingBoxPatternWithUserSpaceContent$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestObjectBoundingBoxPatternWithUserSpaceContent|TestObjectBoundingBoxPatternRepeatsRelativeToTargetBounds|TestObjectBoundingBoxPatternTransformScalesTilePeriod|TestObjectBoundingBoxPatternTransformMovesTileOnBothAxes)$' -count=1 -timeout=60s -v .`。

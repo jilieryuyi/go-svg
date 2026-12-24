@@ -4871,3 +4871,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Commit: `10cd467fe96c1a8b8068101bd410907e3accacea`.
 - **Status:** committed; focused local tests pending; CI ignored.
 - **Validation:** `go test -run '^(TestLineGeometryCSSWideKeywords|TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer|TestLineGeometryInlineDeclarationImportanceAndDuplicates|TestGeometryCascadeLayerOrderingAcrossStyleElements|TestGeometryRevertLayerAcrossElementFamilies)$' -count=1 -timeout=60s -v .`.
+
+
+## DEV-622 — 对齐 objectBoundingBox 瓦片中的 userSpace 内容原点（2026-12-24）
+
+- 失败用例：`TestObjectBoundingBoxPatternWithUserSpaceContent` 在目标对象左侧首个瓦片采样点得到透明像素。
+- 根因：`patternUnits="objectBoundingBox"` 建立了以引用对象边界框为原点的瓦片坐标系，但默认 `patternContentUnits="userSpaceOnUse"` 的内容映射未补偿边界框原点。内容坐标在转换到瓦片局部坐标时被错误地减去目标边界框偏移，落到栅格之外。
+- 修复：在 `contentTransformForTile` 中，仅对 objectBoundingBox 瓦片 + userSpace 内容的组合，将内容坐标原点平移到目标边界框原点；随后仍由既有逆瓦片映射负责归一化，因此不改变内容的用户空间尺寸或瓦片周期。
+- 测试：复用 `pattern_test.go` 既有用例，不新增测试文件，不修改测试预期。
+- **状态**：实现已提交；当前环境未运行 Go 测试，等待本地验证。CI 忽略。
+- **验收**：`go test -run '^TestObjectBoundingBoxPatternWithUserSpaceContent$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestObjectBoundingBoxPatternWithUserSpaceContent|TestObjectBoundingBoxPatternRepeatsRelativeToTargetBounds|TestObjectBoundingBoxPatternTransformScalesTilePeriod|TestObjectBoundingBoxPatternTransformMovesTileOnBothAxes)$' -count=1 -timeout=60s -v .`。
