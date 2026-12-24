@@ -11772,9 +11772,9 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	}
 	useStyle.xHeight = selectedXHeight
 	// Match the renderer's <use> placement resolver: percentage x/y
-	// coordinates are relative to the active viewport and include its
-	// non-zero viewBox origin. Resolving these as plain lengths here made
-	// analytical bounds drift from rendering inside nested viewports.
+	// coordinates resolve against the active viewport extent. The viewBox
+	// mapping translates the resulting user coordinate separately; adding
+	// its minimum a second time would shift the instance.
 	useX := svgViewportCoordinate(svgUseGeometryAttribute(n, "x"), 0,
 		viewportWidth, svgViewportOriginX(budget), useStyle.fontSize, rootFontSize, useStyle.xHeight)
 	useY := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0,
@@ -11807,8 +11807,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 				useStyle.fontSize, rootFontSize, svgViewportOriginX(budget), svgViewportOriginY(budget), useStyle.xHeight)
 		if viewportErr != nil { return bounds, viewportErr }
 		if !visible { return bounds, nil }
-		instanceMatrix, err = multiplyFiniteMatrices(matrix{a:1,d:1,e:useX,f:useY}, targetTransform)
-		if err == nil { instanceMatrix, err = multiplyFiniteMatrices(instanceMatrix, viewportTransform) }
+		instanceMatrix, err = multiplyFiniteMatrices(instanceMatrix, viewportTransform)
 		if err != nil { return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 	}
 	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
