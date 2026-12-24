@@ -5777,3 +5777,14 @@ CI is fully ignored and is not a validation gate.
 - **Acceptance**: negative-coordinate and non-zero-origin fixtures paint the expected content across tile boundaries; exact half-open boundaries remain correct; objectBoundingBox and contextual Pattern regressions remain unchanged.
 - **Verification commands**: `go test -run '^TestUserSpacePatternNegativeCoordinatesWrapAcrossTileBoundary$' -count=1 -timeout=60s -v .`; `go test -run 'TestUserSpacePattern(NegativeCoordinates|ExactTileBoundaries|FractionalTilePeriod)' -count=1 -timeout=300s -v .`.
 - **Execution note**: remote editing environment did not execute Go tests; CI ignored.
+
+## DEV-775 — Negative fractional userSpaceOnUse Pattern origin regression
+
+- **Priority**: P3 — core Pattern tile phase and negative-coordinate handling.
+- **Status**: pre-fix failure correlated with DEV-774; awaiting post-fix rerun.
+- **Work items**:
+  1. Rerun `TestUserSpacePatternNegativeFractionalOriginPreservesTilePhase` against the DEV-774 commit.
+  2. If still failing, capture pixel/tile-local coordinates from the post-fix tree before changing phase normalization.
+  3. Verify negative integer, negative fractional, positive non-zero, and exact half-open boundary origins in the same Pattern test group.
+- **Acceptance**: negative fractional origins preserve painted and gap pixels across repeated tile boundaries without regressing DEV-774 or objectBoundingBox phase behavior.
+- **Verification**: focused Go test pending; CI ignored.
