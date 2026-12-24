@@ -13382,11 +13382,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {
 		ref:=svgNodeCSSURLReference(n, filterRaw)
 		if ref=="" { return fmt.Errorf("%w: filter reference",ErrUnsupportedElement) }
-		// A URL fragment resolves through the final document ID map. If the
-		// winning ID belongs to a non-filter element (or no element), the
-		// filter resource is unavailable and the referencing graphics element
-		// is rendered normally; never resurrect an earlier duplicate ID.
-		if target := ids[ref]; target != nil && target.name == "filter" {
+		// A URL fragment resolves through the final document ID map. A
+		// missing target leaves the filter unavailable, but an existing target
+		// of the wrong element type is an invalid Filter IRI and must not be
+		// silently treated as though the filter property were absent.
+		if target := ids[ref]; target != nil {
+			if target.name != "filter" {
+				return fmt.Errorf("%w: filter reference %q targets <%s>", ErrUnsupportedElement, ref, target.name)
+			}
 			return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref,parentTransform)
 		}
 	}
