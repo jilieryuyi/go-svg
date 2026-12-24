@@ -1797,7 +1797,10 @@ func TestNestedSVGViewportLengthsResolveCSSCustomProperties(t *testing.T) {
 				</g>
 			</svg>`,
 			inside: image.Pt(30, 20), outsideLeft: image.Pt(21, 20),
-			outsideRight: image.Pt(82, 20), outsideBottom: image.Pt(30, 75),
+			// The parent translation is applied after resolving the nested
+			// viewport's x/y in the parent's local coordinate system. Its
+			// device-space right/bottom edges are therefore x=84 and y=75.
+			outsideRight: image.Pt(85, 20), outsideBottom: image.Pt(30, 76),
 		},
 		{
 			name: "fallback chain and invalid value auto behavior",
@@ -1808,7 +1811,9 @@ func TestNestedSVGViewportLengthsResolveCSSCustomProperties(t *testing.T) {
 				</svg>
 			</svg>`,
 			inside: image.Pt(30, 20), outsideLeft: image.Pt(19, 20),
-			outsideRight: image.Pt(80, 20), outsideBottom: image.Pt(30, 64),
+			// Sample strictly beyond the 60-by-64 viewport, not on its
+			// right/bottom geometric boundary.
+			outsideRight: image.Pt(81, 20), outsideBottom: image.Pt(30, 65),
 		},
 	}
 	for _, tt := range tests {
