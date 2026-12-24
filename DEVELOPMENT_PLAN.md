@@ -2813,3 +2813,14 @@
 - 提交：`479f7846918e17eb9339f1c7c383a0357796d240`（main）。
 - 状态：代码已提交；尚未在当前环境执行 Go 测试，目标用例与同 resolver 的 revert-layer 回归仍待验收。
 - 验收命令：`go test -run ^TestMarkerCascadeInlineRevertLayerExposesNamedLayer$ -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：Marker 无效 var() 计算值不暴露低优先级层
+
+- 失败用例：`TestMarkerCascadeInvalidVarSubstitutionDoesNotRevealLowerLayer`。用例意图验证高优先级命名层中的 `marker-start: var(--missing)` 在计算值阶段无效时，结果应按继承属性的 `unset` 行为继承，而不能回退到低优先级层的 URL。
+- 根因：测试层顺序写成了 `@layer high, low`。普通声明的层优先级由声明顺序决定，后声明的 `low` 层优先级更高，因此原测试实际上选中了有效的 `url(#low)`，并没有触发高层无效 var() 场景。不是 Marker 计算值回退实现缺陷。
+- 修改：将 longhand 无效 var()、shorthand 无效 var() 以及对应 var()-substituted revert-layer 用例的层顺序调整为 `@layer low, high`，使测试名称和断言表达的优先级关系与 CSS Cascade 层顺序一致。未放宽断言，也未修改运行时代码。
+- 测试组织：继续复用 `marker_test.go`，未新增测试文件。
+- 提交：`a30a9961343d2edf98391ac0b954f1b2edde403e`、`07323fdc10b9d42df4ac8a4021b8c91cec37c883`（main）。
+- 状态：测试夹具已修正并提交；当前环境未执行 Go 测试，需本地验收。
+- 验收命令：`go test -run '^(TestMarkerCascadeInvalidVarSubstitutionDoesNotRevealLowerLayer|TestMarkerShorthandInvalidVarSubstitutionUsesInheritedValue|TestMarkerCascadeVarSubstitutionPreservesRollbackLayer|TestMarkerShorthandVarSubstitutionPreservesRollbackLayer)$' -count=1 -timeout=60s -v .`。
