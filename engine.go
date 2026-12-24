@@ -15166,41 +15166,22 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			contextUserTransform := contextFrameTransform
+			// A context paint supplied by this <use> is anchored in the
+			// <use> element's own user coordinate system. The referenced target's
+			// root transform and any viewport it establishes transform the
+			// consuming geometry, not the coordinate frame of the paint server.
+			// Keep this separate from contextFrameTransform, which is still used
+			// for the referenced instance's objectBoundingBox frame.
+			contextUserTransform := useMatrix
 			if s.paintUserTransformSet {
-				// A contextual Pattern tile has a geometry CTM of its own. A
-				// nested <use> must advance the separately captured paint CTM by
-				// the use element's supplemental x/y placement and the referenced
-				// root transform, rather than restarting from the tile raster matrix.
-				// Keep the pre-target base on the inherited style: renderNodeContent
-				// will apply the referenced root transform and SVG viewport mapping
-				// exactly once as it enters the instance. The context-paint snapshot
-				// below uses the fully advanced matrix directly.
+				// Pattern-tile geometry has a separate raster CTM. Advance its
+				// captured paint frame by this <use>'s placement only; the target
+				// root transform is applied to geometry after this context snapshot.
 				usePaintBaseTransform, paintBaseErr := multiplyFiniteMatrices(s.paintUserTransform, usePlacement)
 				if paintBaseErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, paintBaseErr) }
 				useContext.paintUserTransform = usePaintBaseTransform
 				useContext.paintUserTransformSet = true
 				contextUserTransform = usePaintBaseTransform
-				contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, contextTransform)
-				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-			}
-			if instance.name == "svg" {
-				// A referenced symbol/svg establishes a new user coordinate
-				// system. userSpaceOnUse context paints must include its viewport
-				// mapping. Keep the objectBoundingBox frame separate: contextBounds
-				// is already expressed after viewport mapping, so applying that
-				// mapping again to its object box would scale it twice.
-				physicalWidth, physicalHeight := nestedSVGViewportSizeInParent(instance,
-					parentViewportWidth, parentViewportHeight, s.fontSize,
-					rootComputedFontSizeWithBudget(n, budget), s.xHeight)
-				viewportTransform, _, viewportErr := nestedSVGViewportMatrixWithParentOrigin(
-					instance, identity(), physicalWidth, physicalHeight,
-					parentViewportWidth, parentViewportHeight, s.fontSize,
-					rootComputedFontSizeWithBudget(n, budget),
-					svgViewportOriginX(budget), svgViewportOriginY(budget), s.xHeight)
-				if viewportErr != nil { return viewportErr }
-				contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, viewportTransform)
-				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			}
 			if fillSpecified {
 				if strings.EqualFold(strings.TrimSpace(fillValue), "context-fill") {
