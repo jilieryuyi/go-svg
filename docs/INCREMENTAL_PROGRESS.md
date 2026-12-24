@@ -8254,3 +8254,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - [x] 未修改或放宽像素断言，未新增测试文件。
 - [ ] 运行 out-of-range refX/refY、Marker overflow、viewBox/preserveAspectRatio 相关测试。
 - **验证状态：**矩阵关系与失败场景已静态分析；Go 测试尚未运行，待本地验证。CI 忽略。
+
+
+
+## DEV-606 — CSS nested cascade layer ordering (2026-12-24)
+
+- 用户反馈 `TestMarkerOverflowNestedCascadeLayerOrder` 两个子用例失败：父层普通声明应胜过其嵌套子层普通声明；重要声明顺序反转，嵌套子层 important 应胜过父层 important。
+- 定位 `collectCSSRules` 的层树扁平化使用 parent-first preorder，导致父层 rank 小于子层。共享级联候选比较按 normal rank 正序、important rank 反序，因此父/子层 rank 关系与 CSS 嵌套层预期相反。
+- 将层树遍历改为 iterative post-order：每个父层排在全部子层之后；顶层及同级层仍按首次声明顺序排列。保留非递归遍历，避免 stylesheet-controlled nesting 消耗 Go 调用栈。
+- 已提交 `192f28e370ca1ac619743dcc1129b1284c35ea16` 到 `main`。
+- **本轮未执行 Go 测试。** CI 忽略，不据此判断。
+- **定向验收：**`go test -run '^TestMarkerOverflowNestedCascadeLayerOrder$' -count=1 -timeout=60s -v .`
+- **相邻回归：**`go test -run '^(TestMarkerOverflowNestedCascadeLayerOrder|TestMarkerOverflowNestedCascadeLayerIdentity|TestMarkerOverflowCascadeLayerAcrossStyleElements|TestMarkerOverflowCascadeLayers|TestMarkerOverflowRevertLayer)$' -count=1 -timeout=60s -v .`
