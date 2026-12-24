@@ -19,7 +19,7 @@
 |---|---|---|---:|---|
 | P0 | CSS 选择器解析、嵌套边界与 Specificity | 进行中 | 75% | 增加长纯 class 选择器的有界低分配 Specificity 快速路径；仍需验证预算边界与复杂选择器回归 |
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
-| P0 | CSS 声明解析与级联 | 进行中 | 69% | 明确父层隐式末级子层语义；修正测试中的无单位非零 CSS 长度，并验证 normal/important 的反向顺序 |
+| P0 | CSS 声明解析与级联 | 进行中 | 69% | 明确父层隐式末级子层语义；line geometry 的 revert-layer 测试夹具已改为合法 px 长度，待本地验证 normal/important 的反向顺序 |
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 59% | 覆盖路径/图形几何、矩阵、视口裁剪、marker 与 stroke bounds；ClipPath 嵌套 g 已实现，待运行验收 |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 55% | 覆盖滤镜图、背景输入、透明度、混合及中间表面资源管理 |
@@ -2706,3 +2706,11 @@
 - **提交：** `10cd467fe96c1a8b8068101bd410907e3accacea`，直接提交 `main`。
 - **状态：** 实现已提交；未在当前环境执行 Go 测试，等待本地聚焦验证；CI 忽略。
 - **验收命令：** `go test -run '^(TestLineGeometryCSSWideKeywords|TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer|TestLineGeometryInlineDeclarationImportanceAndDuplicates|TestGeometryCascadeLayerOrderingAcrossStyleElements|TestGeometryRevertLayerAcrossElementFamilies)$' -count=1 -timeout=60s -v .`
+
+
+### 2026-12-24：DEV-575 — Line geometry revert-layer 测试输入规范化
+
+- 将 inline `revert-layer` 用例及相邻 line 几何 CSS 级联/继承用例中的非零无单位 CSS 长度改为显式 `px`。非零无单位数值属于无效 CSS 长度，不能用于证明级联或层回退实现错误；presentation attributes 的无单位数值语法与 CSS 声明不同。
+- 复用 `engine_viewport_test.go`，不新增测试文件；生产代码不放宽 CSS 几何属性语法。
+- 测试夹具提交：`2e3f88f44e2840225a855c2801f4025e926958c9`；进度记录提交：`78ac3683bf91b6e292896123162bcbf92badc185`。
+- 状态：夹具与文档已提交 main；Go 测试尚未执行。运行时验证 0%，验收待定；忽略 CI 结果。
