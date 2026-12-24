@@ -17517,6 +17517,9 @@ func TestPatternNestedUseReferenceDepthBoundary(t *testing.T) {
 	buildDocument := func(chainLength int) []byte {
 		var src strings.Builder
 		src.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><defs>`)
+		// Keep the XML tree shallow: the test measures local-reference depth,
+		// not the parser's independent element-nesting limit. Each <use>
+		// points to the next sibling definition.
 		for i := 0; i < chainLength; i++ {
 			fmt.Fprintf(&src, `<g id="chain-%d">`, i)
 			if i+1 < chainLength {
