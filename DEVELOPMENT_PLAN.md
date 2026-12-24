@@ -1,3 +1,23 @@
+## DEV-844 — Explicit unsupported SVG text handling
+
+- 状态：生产代码已提交；待本地定向验证。
+- 可见且参与渲染的 `<text>` 明确返回 `ErrUnsupportedElement`，不再静默丢弃；隐藏/条件不匹配节点不触发。
+
+## DEV-845 — Ignore negative root SVG dimensions
+
+- 状态：生产代码已提交；待本地定向验证。
+- 根 SVG 负数 XML width/height presentation attribute 按 auto 回退，避免无效负数污染固有尺寸与根视口推导。
+
+## DEV-846 — Correct percentage min-width regression fixture
+
+- 状态：夹具修正已提交；待本地定向验证。
+- 原夹具 intrinsic width=200，min-width:50% 对应下限 150；min-width 不会将 200 缩小至 150。改为 intrinsic width=100，验证扩张至 150，并保留 max-height:25% -> 30。
+
+## DEV-847 — Lock min-width lower-bound semantics
+
+- 状态：回归用例已提交；待本地定向验证。
+- 在现有 `TestRootSVGMinMaxConstraintMatrix` 增加 intrinsic width 200、min-width 50%（参考宽度 300）的用例，确保较大宽度不会被 min-width 错误缩小。未新增测试文件、未修改生产代码。
+
 ## DEV-843 — Preserve SVG whitespace separators between point pairs
 
 - **状态**：生产解析器修复已提交；本地定向验证待执行。
