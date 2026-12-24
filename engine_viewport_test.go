@@ -5050,7 +5050,10 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 			bounds, err := nodeGeometryBoundsWithViewport(root, ids, make(map[string]bool), 40, 20, 16, 16, nil)
 			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 			if !bounds.valid || bounds.minX != 18 || bounds.maxX != tc.wantMaxX || bounds.minY != 0 || bounds.maxY != 10 {
-				t.Fatalf("referenced SVG geometry bounds = %#v, want x=[18,%v] y=[0,10]", bounds, tc.wantMaxX)
+				tile := ids["tile"]
+				rawOverflow := nodeProperty(tile, "overflow")
+				resolvedOverflow, resolveErr := resolveCSSVariables(tile, rawOverflow)
+				t.Fatalf("referenced SVG geometry bounds = %#v, want x=[18,%v] y=[0,10]; overflow raw=%q resolved=%q resolveErr=%v clips=%v rootClips=%v", bounds, tc.wantMaxX, rawOverflow, resolvedOverflow, resolveErr, nestedSVGViewportClipsOverflow(tile), svgSubtreeHasClippedNestedViewport(tile))
 			}
 
 			img, err := Render([]byte(markup), Options{Width: 40, Height: 20})
