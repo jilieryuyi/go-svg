@@ -1295,14 +1295,17 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 	}
 	lx, ly := inv.point(x, y)
 	if !finiteMatrixValue(lx) || !finiteMatrixValue(ly) { return nil }
-	tx := math.Mod(lx-p.x, p.width)
-	ty := math.Mod(ly-p.y, p.height)
-	if tx < 0 {
-		tx += p.width
-	}
-	if ty < 0 {
-		ty += p.height
-	}
+	// Reduce the tile origin to its canonical phase before sampling. Besides
+	// avoiding large-coordinate precision loss, this makes origins separated
+	// by an integral number of periods follow the exact same pixel path.
+	phaseX := math.Mod(p.x, p.width)
+	phaseY := math.Mod(p.y, p.height)
+	if phaseX < 0 { phaseX += p.width }
+	if phaseY < 0 { phaseY += p.height }
+	tx := math.Mod(lx-phaseX, p.width)
+	ty := math.Mod(ly-phaseY, p.height)
+	if tx < 0 { tx += p.width }
+	if ty < 0 { ty += p.height }
 	sampleScaleX, sampleScaleY := p.scaleX, p.scaleY
 	if p.contextual && p.units == "objectBoundingBox" {
 		if !bounds.usable() {
