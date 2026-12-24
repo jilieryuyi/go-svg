@@ -30,6 +30,16 @@
 
 ## 开发记录
 
+### 2026-12-24：稳定 Mask 内嵌套 feImage 背景 alpha 配对测试夹具
+
+- 失败用例：`TestNestedFeImageInsideMaskFilterKeepsCallerBackgroundPairPinned`，嵌套读取版本输出 alpha 为 253，而对照版本为 255。
+- 分析：用例通过比较最终合成图 alpha 来间接断言 BackgroundImage/BackgroundAlpha 调用者快照未被嵌套 Mask/feImage 改写；但其嵌套 `enable-background="new"` 视口在读取背景前只有半透明红色内容，BackgroundAlpha 本身并非全不透明。这样会把 Mask 内容滤镜对真实半透明 backdrop 的正常影响混入“调用者背景对是否被改写”的断言。
+- 调整：在嵌套 SVG 视口中增加一层不透明白色底，再绘制原有半透明红色层。这样测试的背景 alpha 前提明确为 255，仍保留 Mask -> feImage -> nested Filter 对 BackgroundImage/BackgroundAlpha 的读取，并继续要求有颜色变化但 caller alpha 不变。
+- 生产代码：本次不改资源栈/快照实现；现有 `pushBackgroundSnapshot` 已为 Mask 内容建立独立的可恢复背景帧。避免在缺少证据时修改其生命周期。
+- 测试组织：只调整现有 `background_test.go` 用例，不新建测试文件。
+- 状态：夹具调整及记录已提交；当前环境未执行 Go 测试，待本地目标用例验收。CI 结果忽略。
+
+
 ### 2026-12-24：修正嵌套 feImage 递归引用清理测试的语义预期
 
 - 失败用例：`TestNestedFeImageFailurePhasesShareCleanupInvariants/recursive_nested_reference`。
