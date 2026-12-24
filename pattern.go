@@ -1908,13 +1908,12 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	const maxAggregatePixels = 4 << 20
 	aggregatePixels := 0
 	building := make(map[string]bool)
-	// dependencyDepth counts the active Pattern-content traversal context
-	// as well as frames across recursive Pattern builds and local <use>
-	// subtree traversal. The root Pattern content is the initial scanner
-	// frame even though selecting its paint server does not push a renderer
-	// local-reference frame. This keeps the preflight budget aligned with the
-	// additional dependency work performed while resolving its tile.
-	dependencyDepth := 1
+	// dependencyDepth counts actual local-reference edges traversed while
+	// scanning Pattern content: nested Pattern references and local <use>
+	// instances. The root Pattern is the scan entry point, not a reference
+	// edge, so it starts at zero. Counting it here would reject a <use> chain
+	// exactly at maxSVGReferenceDepth even though the renderer accepts it.
+	dependencyDepth := 0
 	depthLimited := make(map[string]bool)
 	depthLimitedAt := make(map[string]int)
 	markDepthLimited := func(id string) {
