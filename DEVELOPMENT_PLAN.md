@@ -23,6 +23,16 @@
 - 提交：`ee83d7194f185f0acd274569215190c07a8ef766`。
 - 本地验证：待执行；GitHub 文件接口不运行 Go 测试。
 
+## DEV-850 — Measure stroke opacity outside fill/stroke overlap
+
+- 状态：测试采样位置修正已提交；待本地定向验证。
+- 失败用例：`TestSVGFillAndStrokeOpacityApplyIndependently`。
+- 根因：原测试在矩形边界 y=3 采样；SVG stroke 以路径为中心线，描边覆盖边界内侧，与 fill 区域重叠。fill opacity 0.25 与 stroke opacity 0.75 先后 source-over 合成后的 alpha 为 (1-(1-0.25)(1-0.75)=0.8125)，即约 207，而不是孤立 stroke 的 191。该像素不能用于比较单独 stroke 的 alpha。
+- 修复：将 stroke alpha 对比采样移至描边外半部 y=2（矩形填充区域之外），并在测试中说明边界重叠的合成语义；不改生产绘制顺序或透明度算法。
+- 测试组织：复用 `stroke_test.go` 现有测试，不新增文件。
+- 提交：`dcb654c83d670b60a31974f1e51354f18cae2f1a`。
+- 本地验证：待执行。
+
 ## DEV-849 — Correct cubic Bézier analytic path-length fixture
 
 - 状态：测试期望修正已提交；待本地定向验证。
