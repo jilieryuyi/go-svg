@@ -4231,3 +4231,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Regression: `TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions`.
 - Progress: root cause 100%; implementation 100%; local Go execution 0%; test acceptance pending. No pass claim; CI ignored.
 - Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.
+
+
+## DEV-636 — Assert ancestor Pattern cache using the actual stored key
+
+- The nested Filter-failure test reported an ancestor-cache miss even though its diagnostic dump showed the original ancestor tile still present under the expected Background pointer, generation, and scope.
+- The test hand-built a partial `patternContextKey` and omitted its 16-value geometry context (bounds, transform, viewport, and raster scale), so map lookup used a key that could never equal the stored key.
+- Replaced the synthetic map lookup with a scan of actual entries matching ancestor Background identity/generation/scope and the ancestor Pattern definition prefix. Assert exactly one total entry, exactly one matching ancestor entry, and the original tile pointer. Production code unchanged; no new test file.
+- Progress: cache-key diagnosis 100%; assertion correction 100%; local Go execution 0%; test acceptance pending. No pass claim; CI ignored.
+- Validation commands are recorded in `DEVELOPMENT_PLAN.md`.

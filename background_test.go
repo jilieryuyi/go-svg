@@ -9711,12 +9711,18 @@ func TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries(t 
 	if budget.background != inner {
 		t.Fatal("failed nested Pattern Filter changed the active inner Background frame")
 	}
-	ancestorKey := patternContextKey{
-		definitionID: "nested-filter-failure-ancestor",
-		background: outer, backgroundGeneration: outer.generation,
-		backgroundScope: outer,
+	var ancestorEntry patternContextEntry
+	ancestorEntries := 0
+	for key, entry := range cache.entries {
+		if key.background != outer || key.backgroundGeneration != outer.generation ||
+			key.backgroundScope != outer ||
+			!strings.HasPrefix(key.definitionID, "nested-filter-failure-ancestor") {
+			continue
+		}
+		ancestorEntry = entry
+		ancestorEntries++
 	}
-	if len(cache.entries) != 1 || cache.entries[ancestorKey].tile != outerTile {
+	if len(cache.entries) != 1 || ancestorEntries != 1 || ancestorEntry.tile != outerTile {
 		var actual []string
 		for key, entry := range cache.entries {
 			actual = append(actual, fmt.Sprintf(
@@ -9724,8 +9730,8 @@ func TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries(t 
 				key.definitionID, key.background, key.backgroundGeneration,
 				key.backgroundScope, entry.tile))
 		}
-		t.Fatalf("failed nested Pattern build damaged ancestor cache: entries=%d outer=%p generation=%d expectedTile=%p actual=%v",
-			len(cache.entries), outer, outer.generation, outerTile, actual)
+		t.Fatalf("failed nested Pattern build damaged ancestor cache: entries=%d ancestorEntries=%d outer=%p generation=%d expectedTile=%p actual=%v",
+			len(cache.entries), ancestorEntries, outer, outer.generation, outerTile, actual)
 	}
 	if cache.pixels != 16 || budget.usedPixels != 48 {
 		t.Fatalf("failed nested Pattern resource accounting: cache=%d reserved=%d, want 16/48",

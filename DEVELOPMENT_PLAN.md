@@ -3258,3 +3258,12 @@
 - 修改：祖先 surface 的复制仍仅在存在可用最近祖先时进行；将当前事务目标的 source-over 合成移到祖先条件之外，使最外层和嵌套 new 帧都保留当前作用域在 seed 边界前已绘制的内容。区域裁剪、最近祖先硬边界、像素预算及 generation 更新保持不变。不新增测试文件。
 - 状态：根因定位 100%；生产代码修正 100%；本地 Go 执行 0%；测试验收待验证。当前环境不能执行 Go 测试，未声称目标测试通过；CI 忽略。
 - 验收：`go test -run '^TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions$' -count=1 -timeout=60s -v .`；并回归 `go test -run '^(TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions|TestPatternContextKeyFollowsPushedNestedBackgroundScopes|TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfaces)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-636 — 用实际缓存条目验证嵌套 Pattern 失败后的祖先缓存（2026-12-24）
+
+- 失败用例：`TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries` 报告祖先缓存丢失，但诊断输出中仍存在同一祖先 Background、generation、scope 和原 tile 指针的条目。
+- 根因：测试手工构造 `patternContextKey` 时只填写 definition ID 与 Background 身份字段，遗漏了键的 `values[16]` 几何上下文（目标 bounds、变换、视口和 raster scale）。实际缓存键因此无法通过 map 等值查询命中；这是测试查询键不完整，不是缓存条目被驱逐。
+- 修改：改为遍历实际缓存条目，按祖先 Background 指针、generation、scope 和祖先 Pattern definition 前缀定位条目；同时断言缓存总条目数为 1、祖先匹配数为 1、tile 指针仍为原 tile。保留后续资源预算、像素不变、Filter/Pattern 作用域清理及修复后重试断言。不改生产代码、不新增测试文件。
+- 状态：缓存键构造问题定位 100%；测试断言修正 100%；本地 Go 执行 0%；测试验收待验证。未声称测试通过；CI 忽略。
+- 验收：`go test -run '^TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries$' -count=1 -timeout=60s -v .`；并回归 `go test -run '^(TestNestedBackgroundPatternFilterFailurePreservesAncestorCacheAndRetries|TestNestedBackgroundGenerationRefreshReleasesChildPatternTilesAndRestoresParentCache|TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions)$' -count=1 -timeout=60s -v .`。
