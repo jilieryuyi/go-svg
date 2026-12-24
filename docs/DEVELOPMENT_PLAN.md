@@ -6149,4 +6149,4 @@ CI is fully ignored and is not a validation gate.
 - **回归**：沿用 background_test.go 中用户报告的集成测试，不新增测试文件；该测试直接对比 nested BackgroundImage 与显式 opacity 参考结果。
 - **验证**：已进行远程源码路径审查并核对提交 diff；当前编辑环境未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
 - **定向命令**：go test -count=1 -run '^(TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop|TestIsolatedAccumulateGroupPublishesOpacityCompositedBackdropBeforeNextSibling|TestThreeStageSiblingFiltersAlternateBackgroundAlphaAndImage)$' -v -parallel=1 -timeout=120s .
-- **进度**：失败定位 100%；上下文修复 100%；现有集成回归 100%；静态审查待提交后完成；Go 运行验证 0%；DEV-898 整体 80%。
+- **进度**：失败定位 100%；上下文修复 100%；现有集成回归 100%；静态审查 100%；Go 运行验证 0%；DEV-898 整体 80%。
