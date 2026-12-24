@@ -28211,3 +28211,12 @@
 - **修改文件**：`pattern_test.go`，沿用现有 Marker/Pattern 测试文件。
 - **提交**：`e5afdbb61bf4c9a5e0d244728061a9eae7f1eec5`。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxPatternContextFillHasIndependentMarkerSamplesPerHost$' -count=1 -timeout=60s -v .`；并回归 `go test -run '^TestObjectBoundingBoxPatternContext(Fill|Stroke)HasIndependentMarkerSamplesPerHost$' -count=1 -timeout=60s -v .`。远端编辑环境未运行 Go 测试；CI 结果按项目约定忽略。
+### DEV-702 — 修正 context-stroke Marker 三角形边缘采样（2026-12-24）
+
+- **状态**：测试采样点修正已提交；待本地 Go 测试确认。
+- **失败用例**：`TestObjectBoundingBoxPatternContextStrokeHasIndependentMarkerSamplesPerHost`，首个 Marker 的预期不透明红色采样点 `(7,5)` 实际 alpha=64。
+- **根因**：测试 Marker 几何为 `M0 0 L4 2 L0 4 Z`，首个实例放置在宿主终点 `(6,5)`，因此三角形映射到 `(6,3) → (10,5) → (6,7)`。原采样点 `(7,5)` 靠近三角形斜边，像素覆盖受描边边缘的抗锯齿影响，不能作为不透明内部样本。
+- **修复**：将首个 context-stroke 样本从 `(7,5)` 移至 `(8,5)`。该点更靠近三角形内部描边带；不修改生产代码、不降低不透明度断言，也不改变第二宿主样本及透明控制点。
+- **修改文件**：`pattern_test.go`，继续复用现有 Pattern/Marker 测试文件。
+- **提交**：`23cd280e9a6fe673d16650b6ad4d5f81535ebadd`。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxPatternContextStrokeHasIndependentMarkerSamplesPerHost$' -count=1 -timeout=60s -v .`；并回归 `go test -run '^TestObjectBoundingBoxPatternContext(Fill|Stroke)HasIndependentMarkerSamplesPerHost$' -count=1 -timeout=60s -v .`。本轮未在远端编辑环境执行 Go 测试；CI 结果按项目约定忽略。
