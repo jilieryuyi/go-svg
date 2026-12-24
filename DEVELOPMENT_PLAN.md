@@ -30,6 +30,14 @@
 
 ## 开发记录
 
+### DEV-652 — 修正非零 viewBox preserveAspectRatio 测试期望（2026-12-24）
+
+- 失败用例：`TestNestedSVGViewportMatrixNonZeroViewBoxPreserveAspectRatio` 的 meet、slice、none、max-aligned 子用例均报告矩阵平移量与期望不同。
+- 根因：测试期望计算遗漏了嵌套 SVG 自身的 `x=10,y=15` 视口放置平移；slice 子用例还错误地将垂直居中裁切偏移计入正方向。生产函数先组合视口放置平移，再组合 viewBox 映射，因此输出的矩阵符合该变换顺序。
+- 重新核算：`viewBox="-5 -5 10 10"`、viewport 40×20。meet-center 得到 `{a:2,d:2,e:30,f:25}`；slice-center 得到 `{a:4,d:4,e:30,f:25}`；none 得到 `{a:4,d:2,e:30,f:25}`；meet-max 得到 `{a:2,d:2,e:40,f:25}`。
+- 修正：只更新 `filter_test.go` 中四个期望矩阵，保留生产代码；测试继续集中在现有测试文件。
+- 状态：修改和记录已提交 main；当前环境未执行 Go 测试，不标记通过。CI 按项目约定忽略。
+
 ### DEV-651 — 修正嵌套 SVG 父变换矩阵测试的 viewport 尺寸（2026-12-24）
 
 - 失败用例：`TestNestedSVGViewportMatrixComposesParentTransformAndNonzeroViewBox`。测试节点声明 `width=40,height=30`，但直接调用矩阵函数时传入了 100×100，导致得到 `{a:20,d:30,e:-75,f:-113}`，与测试期望不符。
