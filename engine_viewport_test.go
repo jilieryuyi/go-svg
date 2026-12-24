@@ -1869,7 +1869,7 @@ func TestLineGeometryInvalidCustomPropertiesUseInitialValues(t *testing.T) {
 	tests := []struct {
 		name, style string
 	}{
-		{name: "missing variable", style: "x1:var(--missing); y1:var(--missing); x2:80; y2:48"},
+		{name: "missing variable", style: "x1:var(--missing); y1:var(--missing); x2:80px; y2:48px"},
 		{name: "cyclic variable", style: "--a:var(--b); --b:var(--a); x1:var(--a); y1:var(--a); x2:80; y2:48"},
 	}
 	for _, tt := range tests {
@@ -1879,7 +1879,16 @@ func TestLineGeometryInvalidCustomPropertiesUseInitialValues(t *testing.T) {
 			</svg>`)
 			root, err := parseSVG(strings.NewReader(string(src)))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16, nil)
+			var line *svgNode
+			var find func(*svgNode)
+			find = func(n *svgNode) {
+				if n == nil || line != nil { return }
+				if n.name == "line" { line = n; return }
+				for _, child := range n.children { find(child) }
+			}
+			find(root)
+			if line == nil { t.Fatal("line element not found") }
+			bounds, err := nodeGeometryBoundsWithViewport(line, nil, make(map[string]bool), 100, 60, 16, 16, nil)
 			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 			if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 80 || bounds.maxY != 48 {
 				t.Fatalf("invalid custom-property line bounds = %#v, want [0,0]-[80,48]", bounds)
