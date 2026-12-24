@@ -30098,3 +30098,12 @@
 - **验证命令**：`go test -run '^(TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride|TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength)$' -count=1 -v -parallel=1 -timeout=60s .`
 - **验证边界**：本环境未运行 Go 测试；静态源码核查不能替代像素测试，未宣称通过。CI 忽略。
 - **进度**：子测试 T 作用域修复和两个参考曲线采样容差修正已提交，待本地定向验证。
+
+## DEV-865 — Mixed calc dash test helper scope
+
+- **用户反馈**：`rounded_rect_test.go:281` 编译失败，`assertSame` 新增子测试参数后，混合 `calc()` dash-array 测试仍使用旧调用签名。
+- **修复**：仅在 `TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes` 内，将 `render` 改为显式接收当前子测试的 `*testing.T`，并将该 `t` 传给 `assertSame` 与两次渲染调用，消除父级测试上下文捕获和参数不匹配。
+- **提交**：`d81bbd43eec4e91ddc3234f0dc36396248ea7179`。
+- **验证**：建议执行 `go test -run '^TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes$' -count=1 -v -parallel=1 -timeout=60s .`，随后编译/运行完整包测试。
+- **验证边界**：远程 GitHub 操作环境未执行 Go 测试；当前仅完成源码静态检查与提交。
+- **进度**：本次编译阻塞已修复，待用户本地验证。
