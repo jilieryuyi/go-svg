@@ -11107,7 +11107,7 @@ func TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent(t *testing.T) {
 						t.Fatal("inner href/use dependency should remain available at its own valid depth")
 					}
 				})
-			})
+			}
 		})
 	}
 }
