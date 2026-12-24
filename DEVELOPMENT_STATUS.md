@@ -300,3 +300,18 @@ go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisi
 ```sh
 go test -count=1 -run '^TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-907 — 修复 Pattern 测试文件语法错误（2026-12-25）
+
+- **触发问题**：用户运行 `go test ./... -timeout=300s` 时，包级解析失败：`pattern_test.go:11110:5: expected statement, found ')'`。
+- **根因**：`TestPatternCachedHrefUseDepthBoundary` 的嵌套循环中，关闭 `for _, tc := range ...` 时误写为 `})`，多出一个右括号。该位置应使用单独的 `}`；外层 `t.Run(order.name, ...)` 的闭合保留不变。
+- **修复**：只将 `pattern_test.go` 第 11110 行的 `})` 改为 `}`，不改测试逻辑、断言或生产代码；没有新建测试文件。
+- **提交**：`6853570db5b9b8af9a1882b567de006dea0a2c59`（main）。
+- **验证状态**：静态检查确认该循环与两个 `t.Run` 的花括号/括号配对；远程 GitHub 编辑环境不能执行 Go 工具链，尚未运行 gofmt 或 Go 测试，不能标记 PASS。CI 忽略。
+- **进度**：错误定位 100%；语法修复 100%；远程静态复核 100%；本地 Go 验证待执行；DEV-907 整体 75%。
+
+```sh
+gofmt -w pattern_test.go
+go test ./... -timeout=300s
+```
