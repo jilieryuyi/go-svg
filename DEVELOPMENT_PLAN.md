@@ -30,6 +30,16 @@
 
 ## 开发记录
 
+### DEV-656：修正嵌套 SVG userSpaceOnUse mask 的局部坐标测试夹具
+- **状态**：已修正测试输入；待本地定向测试验证。
+- **问题**：`TestNestedSVGViewportOverflowIntersectsMaskOnNestedSVG` 比较嵌套 SVG 与扁平化目标时，像素结果不一致。
+- **根因**：测试把扁平化目标使用的文档坐标（mask 区域及内容 x=25、y=10）直接复用到嵌套 SVG 的 mask 定义。嵌套 SVG 上的 `userSpaceOnUse` mask 坐标属于该嵌套 viewport 的局部用户空间；其 x=20、y=10 放置映射会再作用于 mask 区域与内容。因此等价的嵌套局部坐标应为 x=5、y=0，经过 viewport 放置后才对应文档坐标 x=25、y=10。
+- **修正**：仅将嵌套用例中的 mask 区域和白色矩形从 (25,10) 改为 (5,0)，宽高保持 10×20；扁平化参考仍使用文档坐标 (25,10)。生产代码不变。
+- **交叉依据**：相邻的 `TestNestedSVGMaskCoordinatesComposeWithAncestorTransform` 已使用嵌套局部 (5,0) 对应扁平化文档 (25,10) 的同一坐标关系。
+- **测试组织**：继续复用 `engine_viewport_test.go`，未新增测试文件。
+- **验证**：当前远端操作环境未执行 Go 测试；需要本地定向测试确认。
+
+
 ### DEV-655：校正嵌套 SVG 与子 clipPath 交集测试的设备坐标采样
 - **状态**：已修正测试断言；待本地定向测试验证。
 - **问题**：`TestNestedSVGViewportOverflowIntersectsChildClipPathUnits` 在 userSpaceOnUse 与 objectBoundingBox 两组中报告可见溢出缺失、交集像素缺失及越过 clipPath 边界等问题。
