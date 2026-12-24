@@ -1,3 +1,9 @@
+## Validation note — nested-use clip and XML namespace follow-up (2026-12-24)
+
+- The latest supplied XML failure message is from an older test assertion. Current main requires the two canonical XML lang map keys and explicitly excludes namespace declarations.
+- Current main's userSpaceOnUse use-host clip matrix includes the same resolved x/y placement used by the use instance renderer. The supplied failure output does not demonstrate execution of that implementation.
+- No conformance pass claimed until the exact current-main tests run locally.
+
 ## SVG <use> and clipPath coordinate conformance (2026-12-24)
 
 - For `clipPathUnits="userSpaceOnUse"`, the clipPath coordinate frame on a `<use>` host now follows the host's supplemental x/y placement in addition to its transform property. This aligns the referenced instance with an equivalent explicitly translated group.
