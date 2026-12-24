@@ -4098,3 +4098,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Test adjustment commit: `d6050bbbe26edb611a3d6f4ad7af6ed17c2d7051`.
 - Source geometry and sample placement reviewed; local Go execution is unavailable here. The focused test and related Marker inheritance tests remain pending local verification. No pass claim is made; CI remains ignored.
 - DEV-077: diagnosis 100%; regression assertion correction committed 100%; runtime validation pending.
+
+
+
+## DEV-078 — Sample single-point boundary Markers inside painted geometry (2026-12-24)
+
+- Failure: `TestMarkerStartAndEndRenderOnSinglePointBoundarySubpaths` reported a transparent sample for the first single-point Marker.
+- Root cause: the test sampled both left- and right-facing triangular Markers at pixel centers exactly on their sloped edges. The start Marker is rotated by `auto-start-reverse`; the end Marker faces forward. The original sample coordinates were edge samples, not reliable interior-coverage assertions.
+- Fix: moved the start sample from (3,2) to (4,2), and the end sample from (11,2) to (9,2). Both are inside their respective triangular fills. Added a comment documenting the antialiasing issue. No production rendering code changed.
+- Test-only commit: `d1f86ea22e9a50fcb59389bc7a6316eaf1c7ca2c`.
+- [ ] Run `go test -run '^TestMarkerStartAndEndRenderOnSinglePointBoundarySubpaths$' -count=1 -timeout=60s -v .`.
+- [ ] Run adjacent single-point/subpath Marker tests and the full Go suite. Runtime validation pending; no pass claim is made. CI remains ignored.
+- DEV-078: diagnosis and assertion correction committed; runtime validation pending.
