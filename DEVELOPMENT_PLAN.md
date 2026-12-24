@@ -20,10 +20,10 @@
 | P0 | CSS 选择器解析、嵌套边界与 Specificity | 进行中 | 75% | 长纯 class 选择器快速路径已增加预算预检，避免超长标识符在预算耗尽前被完整扫描；边界测试已补充，待本地执行并继续验证复杂选择器回归 |
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
 | P0 | CSS 声明解析与级联 | 进行中 | 69% | line geometry 的 revert-layer 及无效自定义属性测试夹具已校正；待本地验收，并继续验证 normal/important 反向优先级 |
-| P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
+| P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 62% | 覆盖元素树、use、嵌套视口、引用深度与资源边界；本轮修正 use 实例 bounds 计算时 context paint 未参与样式继承 |
 | P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 62% | 嵌套 SVG 的 CSS x/y/width/height 统一走几何属性级联，百分比尺寸按直接父 viewport 轴解析；待本地验收并继续覆盖矩阵、视口裁剪、marker 与 stroke bounds |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 56% | 补齐嵌套 SVG Filter SourceGraphic 的有效 clip:auto 重置，保持 legacy clip 在滤镜输出阶段应用；待本地验收并继续覆盖滤镜图、背景输入、透明度与中间表面资源管理 |
-| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 67% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
+| P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 68% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；补充继承 context-fill 参与外层 use 的 painted bounds 计算 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
 | P2 | SVG 动画、交互及其他扩展协议盘点 | 未开始 | 0% | 明确支持范围、实现范围及不支持时的失败策略 |
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
@@ -28090,3 +28090,12 @@
 - **修正**：为第二个表项明确设置 `wantErr: ErrDocumentTooComplex`。不调整引用深度计数、限制值或渲染器行为，避免放宽结构复杂度保护。
 - **测试组织**：只修改现有 `clip_test.go` 与本开发计划，不新增测试文件。
 - **验证**：当前连接不能执行 Go 测试，尚未标记通过。执行 `go test -run '^TestNestedUseExpansionReachesCombinedClipReferenceBoundary$' -count=1 -timeout=60s -v .`；随后执行 `go test -run 'TestNestedUse.*(Reference|Clip)|TestClip.*Reference' -count=1 -timeout=60s -v .`。
+
+
+### DEV-686 — 继承 context-fill 参与外层 use 实例的 painted bounds 计算（2026-12-24）
+
+- **失败用例**：`TestNestedUseInheritedContextFillRetainsOuterGradientFrame`。近端像素 `(4,1)` 得到纯蓝 `RGBA(0,0,255,255)`，而外层 Gradient 的 objectBoundingBox 起点应为红色。
+- **根因**：`renderNodeContent` 的 use 分支先计算当前引用实例的 `contextBounds`，再构造该 use 实例的 `useContext`。计算 bounds 时传入的是原始父样式 `s`，没有传入已经建立 context-fill/context-stroke 的 `useContext`。当目标树通过嵌套 `<use fill="context-fill">` 继承外层 paint 时，bounds 遍历无法将这些后代识别为有 paint 的几何；`omitUnpainted` 因而漏掉真正被绘制的后代，外层 Gradient 的 objectBoundingBox 坐标框错误。
+- **修正**：计算引用实例 bounds 时，将 `svgBoundsOptions.parentStyle` 从 `s` 改为 `useContext`。这样 bounds 遍历与随后实例渲染使用同一份 context paint 和自定义属性作用域；保留 `omitUnpainted`，继续排除显式 `fill="none"` 等确实未绘制的几何。不改变 Gradient 插值、stop 或矩阵算法。
+- **测试组织**：复用 `marker_test.go` 中已有失败用例，不新增测试文件。
+- **验证**：已提交生产代码；当前 GitHub 连接不能执行 Go 测试，尚未标记通过。执行 `go test -run '^TestNestedUseInheritedContextFillRetainsOuterGradientFrame$' -count=1 -timeout=60s -v .`，再回归 `go test -run 'TestNestedUse(ContextFill|ContextStroke)|TestNestedUseInheritedContextFill' -count=1 -timeout=60s -v .`。CI 结果按项目约定忽略。
