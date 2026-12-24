@@ -7818,7 +7818,21 @@ func compositeFilterSurfaces(dst, a, b *image.RGBA, op string, k [4]float64) {
 			for ch := 0; ch < 4; ch++ {
 				s, d := float64(ap[ch])/255, float64(bp[ch])/255
 				var value float64
-				if op == "arithmetic" { value = compositeArithmeticChannel(s, d, k) } else { value = fa*s + fb*d }
+				if op == "arithmetic" {
+					value = compositeArithmeticChannel(s, d, k)
+				} else if op == "xor" && ch == 3 {
+					// XOR alpha is the sum of two independent surviving
+					// contributions. Quantize each contribution at the
+					// 8-bit surface boundary before adding them; rounding
+					// only after the sum loses the half-unit in symmetric
+					// cases such as 128/255 over 128/255 (127 instead of 128).
+					sourceAlpha := filterByte(fa * float64(ap[3]))
+					backdropAlpha := filterByte(fb * float64(bp[3]))
+					dst.Pix[di+ch] = filterByte(float64(sourceAlpha) + float64(backdropAlpha))
+					continue
+				} else {
+					value = fa*s + fb*d
+				}
 				dst.Pix[di+ch] = filterByte(value*255)
 			}
 			// The arithmetic operator is component-wise and clamps each
