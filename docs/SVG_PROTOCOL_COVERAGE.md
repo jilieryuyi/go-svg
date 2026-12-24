@@ -17947,3 +17947,9 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - An indirect `<use>` reference within clipPath makes that clip resource unavailable. It does not abort the document; the referencing graphic renders without the invalid clip.
 - The renderer retains structural reference-depth checks. Runtime verification of `TestUseCircularClipPathReferencesAreIgnored` and `TestUseClipPathRejectsIndirectUseReferences` is pending.
 
+## DEV-737 — Repeated clipPath edge semantics (2026-12-24)
+
+- A repeated clipPath dependency edge no longer erases the current geometry contribution while `clipGeometry` is active. The edge is ignored, and the node's own silhouette remains available for the parent clip union/intersection.
+- This restores self-referencing clipPath geometry and preserves the non-cyclic shape contribution in mutual cycles.
+- Indirect `<use>` references inside clipPath are still handled as unavailable clip resources by current main renderer paths; the reported fatal error string is not present in current source. Runtime verification pending.
+
