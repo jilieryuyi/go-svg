@@ -28600,3 +28600,12 @@
 - **定位线索**：`renderNodeContent` 将 use 的 local transform 先合入 CTM，再追加 `usePlacement`；Mask 路径在 `renderNode` 中独立计算 `targetUserMatrix = m × targetTransform)，随后追加 `svgUseSupplementalTransform`。两条路径理论上应与显式 transform list 的 `hostTransform × translate(x,y)` 一致。当前需要逐项核对 Mask region matrix、mask content matrix、Mask 子树自身 transform 以及实际被遮罩层的矩阵，尤其避免把 use supplemental translation 追加两次或在一条路径中漏掉。
 - **本轮处理**：暂不改动生产矩阵，避免在没有本地执行能力、且根因尚未证实的情况下继续猜测性改矩阵。保留新增失败作为 DEV-721 的最高优先级回归入口。
 - **验证状态**：未运行 Go 测试；本轮仅完成源码调用链复核和计划记录。
+
+## DEV-781 — `<use>` user-space ClipPath follows x/y placement (2026-12-24)
+
+- **状态**：生产代码修复已提交；定向测试待本地执行。
+- **问题**：三个嵌套 `<use>` / referenced `<svg>` 回归用例均表明，附着在 `<use>` 上的 `userSpaceOnUse` clipPath 未随该 `<use>` 的 x/y 几何位移移动：正向实例被错误裁空，负向实例则在宿主裁剪区外泄漏。
+- **修复**：在构造 `<use>` 的 user-space clip transform 时，追加与实例渲染一致的 `svgUsePlacementWithViewportOrigin` 位移；保留宿主 transform，并对矩阵错误继续 fail closed。
+- **覆盖**：复用 `use_test.go` 中已有的 viewport offset、overflow/host clip intersection、negative viewport placement 三个回归测试；未新增测试文件。
+- **提交**：`5393235628e6afb2e8e5b7dd2d64a40d49eab6e3`。
+- **验证**：仅完成远端源码静态修改；当前无法在 GitHub 文件接口中执行 Go 测试，不标记测试通过。待执行三个定向测试及 `go test ./... -count=1 -timeout=300s`。
