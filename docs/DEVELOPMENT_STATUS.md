@@ -4543,3 +4543,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: no Go test executed remotely; CI ignored; no pass claimed.
 - **Next**: rerun this test after DEV-774. If it still fails, capture the exact output from the new tree and inspect shared-tile construction and sample coordinates together. Also rerun DEV-774 and exact half-open tile-boundary tests.
 - **Focused command**: `go test -run '^TestUserSpacePatternNegativeFractionalOriginPreservesTilePhase$' -count=1 -timeout=60s -v .`.
+
+### DEV-776 — Percentage Pattern sampling in nested `<use>` viewports (2026-12-24)
+
+- **User evidence**: `TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports` failed at device pixel x=14.
+- **Diagnosis**: the first nested SVG has `viewBox="10 20 16 12"`. Its 25% Pattern x resolves to user-space x=14, but the viewBox-to-viewport mapping subtracts the viewBox minimum x=10. Therefore the first painted device-space sample is x=4, not x=14. The test compared a user-space coordinate directly with an output pixel coordinate.
+- **Change**: corrected the expected painted sample from x=14 to x=4 and clarified the distinction in the test comment. No production code change; cache isolation checks for the second nested viewport and restored root viewport remain intact.
+- **Validation**: no Go test executed remotely; CI ignored; no pass claimed.
+- **Focused command**: `go test -run '^TestUserSpacePatternPercentagesIsolateMultipleUseNestedViewports$' -count=1 -timeout=60s -v .`.
