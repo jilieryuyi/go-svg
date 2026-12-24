@@ -8681,12 +8681,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Static review: normal use instance placement and host userSpaceOnUse clip geometry share `svgUsePlacementWithViewportOrigin`; the latter also includes the host transform list. No additional speculative matrix edit.
 - Status: waiting for fresh targeted test output from synchronized main; 1672 failures not counted as fixed. CI ignored.
 
-## DEV-736 — ClipPath resource cycle semantics (2026-12-24)
+## DEV-736 — `<use>` CSS math in user-space Mask placement (2026-12-24)
 
-- Resource cycles now ignore only the repeated clipPath dependency edge, preserving valid child geometry. Self and mutual cycles no longer discard the whole clip resource.
-- Indirect `<use>` targets inside clipPath now invalidate only that clip resource; the host graphic is rendered unclipped instead of returning a document-level unsupported-element error.
-- Removed obsolete parse/preflight rejection. Reference-depth protection remains in the render-time resource validator.
-- Status: implementation committed; focused tests pending user execution. No test pass claimed. CI ignored.
+- Fixed `svgUseSupplementalTransform`: x/y now use the shared viewport-coordinate resolver instead of the simple-length parser, so `calc()` and the supported CSS math length functions are evaluated consistently with ordinary `<use>` placement.
+- Added `TestUseUserSpaceOnUseMaskResolvesCSSMathXY` in the existing `use_test.go`, comparing both axes against their resolved absolute values across the full raster.
+- Commits: `82946d533de8d8327c512933e676804fd4833611`, `ff2e89eb4cb0b0a14b66ec7414a42145741c831b`.
+- Go test execution pending; no pass claimed. CI ignored.
+
 
 ## DEV-737 — Fix repeated clipPath edge geometry loss (2026-12-24)
 
