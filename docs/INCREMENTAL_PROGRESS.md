@@ -1,3 +1,13 @@
+## DEV-881 — Correct Pattern opacity assertions and CSS transform inheritance fixture (2026-12-25)
+
+- **Reported failures:** `TestPatternOpacityUsesComputedCSSCascade/revert-layer_falls_back_to_presentation_opacity`, `TestPatternOpacityExplicitInheritUsesDefinitionParent`, and `TestPatternTransformInheritUsesOriginalParentComputedValue`.
+- **Opacity diagnosis:** the reported pixels `(64,0,0,64)` at 25% opacity and `(128,0,0,128)` at 50% opacity are valid premultiplied `image.RGBA` values. The old assertions incorrectly required the red channel to be near 255. Updated both assertions to verify red tracks alpha while green/blue remain near zero; retained the alpha-range assertions.
+- **Transform diagnosis:** the fixture used `transform="inherit"` as an XML attribute on `<pattern>`. The Pattern host's SVG attribute spelling is `patternTransform`; CSS `transform` inheritance must be expressed as a CSS declaration. Changed the fixture to `style="transform: inherit"`, retaining the transformable `<g>` parent and the expected translated sample positions. Source audit confirms `patternComputedTransformValue` follows the original parent chain for explicit CSS `inherit`.
+- **Scope:** regression fixture/assertion correction only; no production renderer change. Existing `pattern_test.go` reused; no new test file.
+- **Commit:** `82e030ed24c3bbb1c784e689757f6267a21ae10e`.
+- **Status:** source committed and statically reviewed; local focused Go execution unavailable in this session, so runtime status remains pending and no PASS is claimed. CI ignored.
+- **Next:** run `TestPatternOpacityUsesComputedCSSCascade`, `TestPatternOpacityExplicitInheritUsesDefinitionParent`, `TestPatternOpacityInheritUsesImmediateDefinitionParent`, `TestPatternTransformInheritUsesOriginalParentComputedValue`, `TestPatternTransformUsesComputedCSSCascade`, and `TestHrefDerivedPatternKeepsOwnComputedTransform`. If the corrected transform fixture still fails, inspect the resolved parent computed transform and final Pattern sampling matrix before changing production code.
+
 ## DEV-880 — Correct Pattern test preconditions (2026-12-25)
 
 - **Reported area:** Pattern href-derived opacity cascade, inherited transforms, and object-bounding-box content coordinates.
