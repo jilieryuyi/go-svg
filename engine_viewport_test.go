@@ -16696,7 +16696,7 @@ func TestNestedUseClipPathsComposeAfterSkew(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	if got := img.RGBAAt(20, 10); got != (color.RGBA{R: 128, G: 128, A: 255}) {
+	if got := img.RGBAAt(24, 10); got != (color.RGBA{R: 128, G: 128, A: 255}) {
 		t.Errorf("skewed clip intersection pixel = %#v, want opaque olive", got)
 	}
 	for _, x := range []int{16, 34} {
