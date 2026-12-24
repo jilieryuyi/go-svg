@@ -5853,3 +5853,17 @@ CI is fully ignored and is not a validation gate.
 - **Related command**: `go test -run 'TestWrongType.*Reference|Test.*Mask.*Reference' -count=1 -timeout=300s -v .`.
 - **Commit**: `2a8a2bc590e0efc9e5a69d013f64251060bad233` on `main`.
 - **Validation**: Go execution unavailable in the remote editing environment; CI ignored. No local test pass is claimed.
+
+
+## DEV-781 — keep <use> host transform out of objectBoundingBox clip reference bounds (2026-12-24)
+
+- **Priority**: P1 — <use> shadow-tree clipping and per-instance objectBoundingBox.
+- **Status**: production fix committed; focused local verification pending.
+- **User evidence**: `TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform` produced transparent at the expected overlap pixel; `TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform` produced transparent at both small and large instance overlap pixels.
+- **Root cause**: the objectBoundingBox clip path on a `<use>` host built its reference bounds with `nodeGeometryBoundsWithViewport` using default options. For a `<use>`, that bounds traversal included the host transform even though the clip matrix separately composed that transform before the objectBoundingBox mapping. The transform was therefore applied twice, shifting/scaling the normalized clip frame away from the painted instance. The same defect affects translations and non-uniform scales and prevents root/host clip intersections from overlapping.
+- **Production change**: pass `svgBoundsOptions{parentStyle: targetStyle, skipUseHostTransform: true}` when measuring objectBoundingBox bounds. The use x/y placement remains part of the instance geometry frame; only the host transform list is excluded because it is already composed by `clipBase`. Non-use targets retain their ordinary geometry-bounds behavior.
+- **Tests**: existing regressions remain grouped in `use_test.go`; no new test file and no assertion changes.
+- **Focused commands**: `go test -run '^TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform$' -count=1 -timeout=60s -v .`; `go test -run '^TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform$' -count=1 -timeout=60s -v .`.
+- **Related command**: `go test -run 'TestUseObjectBoundingBox.*Clip|TestUse.*ClipPathsIntersect' -count=1 -timeout=300s -v .`.
+- **Commit**: `e489ef069539a3f8770af6ca1b05e6a160683a90` on `main`.
+- **Validation**: Go execution unavailable in the remote editing environment; CI ignored. No local test pass is claimed.
