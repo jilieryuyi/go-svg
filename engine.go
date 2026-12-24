@@ -12828,7 +12828,24 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			for key,value:=range decls { kept=append(kept,key+":"+value) }
 			clone.attrs["style"]=strings.Join(kept,";")
 		}
-		if err:=renderNode(layer,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		// The target is rendered before its ClipPath mask is applied. If its
+		// Mask/Filter subtree reads BackgroundImage or BackgroundAlpha, isolate
+		// those intermediate contributions so unclipped pixels cannot escape
+		// into the enclosing backdrop. The caller publishes the final clipped
+		// target layer after this function returns.
+		restoreClipBackground := func() {}
+		if containerHasDescendantBackgroundFilter(&clone, ids) && nearestBackgroundNewFrame(budget) != nil {
+			var snapshotErr error
+			restoreClipBackground, snapshotErr = budget.pushBackgroundSnapshot(dst.Bounds())
+			if snapshotErr != nil {
+				return snapshotErr
+			}
+		}
+		renderTargetErr := renderNode(layer,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget)
+		restoreClipBackground()
+		if renderTargetErr != nil {
+			return renderTargetErr
+		}
 		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
 		clipMatrix := clipBase
 		clipStyle := inheritedSVGStyleForNode(clip)

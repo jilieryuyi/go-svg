@@ -4256,3 +4256,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Corrected the existing `gradient_test.go` fixture to use `lime` (`#00ff00`) for the asserted bright-green outer Gradient. No production rendering code changed; the nested final-ID shadowing scenario and assertions remain intact.
 - Test-fixture commit: `c707537479e35a51f8ce527747449358227caa86`.
 - Local Go execution was not performed. Run `go test -run '^TestNestedSVGGradientScopeHonorsFinalShadowingID$' -count=1 -timeout=60s -v .` and related duplicate-ID Gradient regressions before marking runtime acceptance. CI is ignored.
+
+
+### DEV-650 — ClipPath target staging isolates Mask Background contributions (2026-12-24)
+
+- Failure: `TestNestedSVGMaskBackgroundFilterContributionRespectsClipPath`; pixels outside the nested viewport inherited alpha 255 instead of the ancestor backdrop alpha near 192.
+- Root cause: the ClipPath path renders an unclipped clone of the target first, then applies the ClipPath mask. A target Mask/Filter subtree that reads `BackgroundImage` / `BackgroundAlpha` could publish intermediate pixels into the active enclosing background before the ClipPath intersection was applied.
+- Fix: when the unclipped target subtree contains a Background-reading filter and a new Background scope is active, push a private background snapshot around target staging. Restore it after staging (including render errors), then continue with ClipPath mask generation and final compositing. The enclosing capture layer therefore receives only the clipped target result.
+- Regression coverage: reuse the existing `TestNestedSVGMaskBackgroundFilterContributionRespectsClipPath` in `background_test.go`; no new test file.
+- Validation: source-level change committed; Go execution remains pending in a local environment. Run the focused test and neighboring Mask/ClipPath/Background-input regressions. CI remains ignored by project rule.

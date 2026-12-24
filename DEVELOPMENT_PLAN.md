@@ -27536,3 +27536,12 @@
 - 修正：回滚过滤条件改为相同 importance 且 `candidate.layer == winner.layer`。inline 与未分层 stylesheet 都属于空名称的未分层 author layer，因此会一并移除；命名层及 presentation hint 保留。custom-property 专用回滚本来就按 layer 名称处理，无需修改。
 - 状态：实现和计划已提交；未在此环境运行 Go 测试，CI 忽略。
 - 验收：`go test -run '^TestNestedSVGClipVarFallbackRevertLayerChain$' -count=1 -timeout=60s -v .`；回归：`go test -run '^(TestNestedSVGClipVarFallbackRevertLayerChain|TestNestedSVGClipRevertAndRevertLayerCascade|TestSVGClipComputedRevertAndRevertLayer)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-650 — ClipPath target staging isolates Mask Background contributions (2026-12-24)
+
+- Failure: `TestNestedSVGMaskBackgroundFilterContributionRespectsClipPath`; pixels outside the nested viewport inherited alpha 255 instead of the ancestor backdrop alpha near 192.
+- Root cause: the ClipPath path renders an unclipped clone of the target first, then applies the ClipPath mask. A target Mask/Filter subtree that reads `BackgroundImage` / `BackgroundAlpha` could publish intermediate pixels into the active enclosing background before the ClipPath intersection was applied.
+- Fix: when the unclipped target subtree contains a Background-reading filter and a new Background scope is active, push a private background snapshot around target staging. Restore it after staging (including render errors), then continue with ClipPath mask generation and final compositing. The enclosing capture layer therefore receives only the clipped target result.
+- Regression coverage: reuse the existing `TestNestedSVGMaskBackgroundFilterContributionRespectsClipPath` in `background_test.go`; no new test file.
+- Validation: source-level change committed; Go execution remains pending in a local environment. Run the focused test and neighboring Mask/ClipPath/Background-input regressions. CI remains ignored by project rule.
