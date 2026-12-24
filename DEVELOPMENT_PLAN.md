@@ -1,3 +1,14 @@
+## DEV-780 — Inline `!important` custom-property precedence (2026-12-24)
+
+- **状态**：生产修复已提交；定向测试待本地验证。
+- **问题**：`TestCSSCustomPropertyImportanceInlineAndInvalidWinner/inline_important_beats_layered_important_custom_property` 失败；同组中 inline important 胜过普通 stylesheet important、普通 inline 与 stylesheet 的比较均通过。
+- **根因**：`cssCascadeCandidates` 给 inline `!important` 设置 `layerRank=-1`，把元素 style 属性错误地放入 unlayered important stylesheet 的最低层级。随后 `cssCascadeCandidateWins` 先比较 layerRank，导致 named-layer important（反向层级 rank）击败 inline important。
+- **修复**：为 inline important 指定高于所有 stylesheet layer rank 的专用 rank；保留 stylesheet important 的反向 layer 顺序，并继续使用 inline 标记作为同 rank 的优先级判定。
+- **提交**：`1edc8520cfb959c838b9a7cdd5a62e6f9b35e49c`。
+- **测试组织**：复用 `svg2image_test.go` 现有 `TestCSSCustomPropertyImportanceInlineAndInvalidWinner`，未新增测试文件。
+- **验证**：远端编辑环境未运行 Go 测试；尚未标记通过；CI 忽略。
+- **下一步**：回归 inline/style-sheet importance、named/unlayered layer ordering、revert-layer 和 invalid winning custom property。
+
 ## DEV-778 — CSS custom properties on `<use>` instance roots (2026-12-24)
 
 - **状态**：生产修复已提交；单层与嵌套 `<use>` 定向测试待本地验证。
