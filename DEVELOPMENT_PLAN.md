@@ -30,6 +30,16 @@
 
 ## 开发记录
 
+### DEV-657：修正旋转与倾斜 viewport 边缘的抗锯齿测试判定
+- **状态**：已修正测试断言；待本地定向测试验证。
+- **问题**：`TestNestedSVGViewportOverflowWithRotationAndSkew` 在 rotate(25 15 15) 与 skewX(20) 场景中，报告 overflow=hidden 在变换后 viewport 外存在低 alpha 像素。
+- **根因**：原测试只判断像素中心是否位于变换后的 viewport 四边形内；中心位于四边形外并不意味着整个像素方格都在外面。边缘像素方格与 viewport 相交时，正确的抗锯齿裁剪会产生部分覆盖（本次 alpha 约为 0x30），不应被视为 viewport 外泄漏。
+- **修正**：使用分离轴定理（SAT）判断完整单位像素方格是否与变换后的凸 viewport 四边形相交；仅对完全分离的像素要求 hidden 结果透明。仍保留 visible 必须在 viewport 外产生额外绘制的检查。
+- **生产代码**：没有修改；本次失败由测试对抗锯齿边缘像素的几何判定过严引起。
+- **测试组织**：继续复用 `engine_viewport_test.go`，未新增测试文件。
+- **验证**：当前远端操作环境未执行 Go 测试；需要本地定向测试确认。
+
+
 ### DEV-656：修正嵌套 SVG userSpaceOnUse mask 的局部坐标测试夹具
 - **状态**：已修正测试输入；待本地定向测试验证。
 - **问题**：`TestNestedSVGViewportOverflowIntersectsMaskOnNestedSVG` 比较嵌套 SVG 与扁平化目标时，像素结果不一致。
