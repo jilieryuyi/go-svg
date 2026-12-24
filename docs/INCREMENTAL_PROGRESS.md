@@ -8962,3 +8962,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 复核当前 `main`：`engine.go` 已使用 `geometryBounds/boundsErr` 和 `composedClipBase/matrixErr`，不存在用户日志中旧版 `err` 赋值代码；`pattern.go` 不再有未使用的 origin 局部变量。
 - 代码提交 `de89707`；开发计划提交 `9447dc9`，均已进入 `main`。
 - 尚未执行 Go 编译/测试。若用户仍看到旧版错误，需核对运行工作区 commit 是否同步到当前 main。
+
+
+### DEV-780 — Pattern 编译错误报告与远端源码不一致（2026-12-24）
+
+- **状态**：远端源码复核完成；本地工作区版本待确认。
+- 用户报告 `pattern.go:1222-1223` 在 `svgPattern.sampleWithContext` 中引用未声明的 `viewportOriginX/Y`。复核远端 `main` HEAD `5f458c325c6a6ec5de95f4b5ca7d29b6d8b51ef1`，当前函数在对应位置只有 viewport width/height 的 context paint 覆盖，不存在这两个标识符的引用；函数内也无同名赋值。
+- 因此报告对应的源码与当前远端 main 不一致，暂不添加变量声明，避免引入未使用变量或改变坐标语义。
+- **验证**：GitHub 远端源码静态复核；没有在远程环境执行 Go 编译/测试，不宣称构建通过；CI 忽略。
+- **下一步**：请提供本地 `git rev-parse HEAD`、`git status --short`、`git diff -- pattern.go` 输出；若确认工作区落后，先安全同步远端 main，再重跑根包和子包编译枚举。
