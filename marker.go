@@ -203,7 +203,9 @@ func parseMarkerAngle(raw string) float64 {
 	for _, candidate := range []string{"deg", "grad", "rad", "turn"} {
 		if strings.HasSuffix(lower, candidate) {
 			unit = candidate
-			value = strings.TrimSpace(value[:len(value)-len(candidate)])
+			// CSS <angle> is a dimension token: whitespace between the
+			// numeric component and its unit makes the value invalid.
+			value = value[:len(value)-len(candidate)]
 			break
 		}
 	}
