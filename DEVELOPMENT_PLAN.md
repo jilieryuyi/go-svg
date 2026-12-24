@@ -28449,3 +28449,13 @@
 - **状态**：测试预算场景修正已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
 - **进度**：根因定位 100%；测试修正 100%；本地验证 0%。
 - **验收**：`go test -run '^(TestParsePathAcceptsExactAggregatePointBudgetAfterArcs|TestParsePathOmitsCoincidentArcAfterClosepath|TestParsePathRestartsImplicitSubpathAfterClosepath)$' -count=1 -timeout=60s -v .`。
+
+### DEV-662 — closepath 后相对与平滑曲线的子路径恢复
+
+- **状态**：测试覆盖已提交；待本地定向执行。
+- **进度**：测试场景设计 100%；代码变更 100%；本地验证 0%。
+- **目标**：补齐 closepath 后 c、s、q、t 的子路径恢复语义，明确相对控制点/终点以 closepath 恢复的当前点为基准，并验证 S / T 不继承闭合子路径的旧控制点反射状态。
+- **测试**：在现有 path_parser_test.go 增加 TestParsePathRelativeAndSmoothCurvesRestartAfterClosepath，集中覆盖相对 cubic、smooth cubic、相对 quadratic、smooth quadratic；检查新子路径起终点及起始切线。不新增测试文件。
+- **生产代码**：本轮未修改；通过新增回归用例确认现有实现的语义边界。
+- **验收命令**：go test -run '^TestParsePathRelativeAndSmoothCurvesRestartAfterClosepath$' -count=1 -timeout=60s -v .，随后执行路径解析模块回归。
+- **验证说明**：GitHub 远端文件操作未执行 Go 测试；不得将该测试标记为通过。CI 结果按项目约定忽略。
