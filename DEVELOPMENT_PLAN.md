@@ -1,3 +1,16 @@
+## DEV-828 — Enforce ClipPath resource self/mutual cycles during intersection
+
+- **状态**：生产代码修复已提交；本地定向测试待执行。
+- **失败用例**：`TestClipPathResourceReferencesRejectSelfAndMutualCycles`。
+- **根因**：资源级交集的最终栅格阶段再次从 `styleProperty(clip, "clip-path")` 读取属性；ClipPath 资源节点的适用性过滤会返回初始值 `none`，覆盖 XML 中真实的 `clip-path="url(...)"`。此外，交集阶段遇到已在 `clipStack` 中的引用时直接跳过交集，反而保留了当前资源自身的几何，导致自引用和互引用仍可绘制。
+- **修复**：资源级属性读取优先使用原始 presentation attribute，缺失时再回退计算样式；对已活动的引用不再跳过整个交集，而是继续走普通 `renderNode` 路径，由已有的 `parent.clipGeometry` 循环保护将重复边贡献为空轮廓。
+- **资源安全**：继续使用预算分配的 intersection mask，并沿用 defer 释放；没有放宽引用深度限制。
+- **测试组织**：复用 `engine_viewport_test.go` 中 self/mutual 两个子测试，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestClipPathResourceReferencesRejectSelfAndMutualCycles$' -v -parallel=1 -timeout=1m .`。
+- **回归验证**：`go test -count=1 -run '^(TestClipPathResourceReferencesRejectSelfAndMutualCycles|TestClipPathResourceClipPathCyclesTerminate|TestClipPathResourceAndChildClipPathsIntersect|TestClipPathResourceIntersectionBudgetFailureRestoresState)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：远程编辑环境未执行 Go 测试；本地验证待执行。按要求不检查 CI。
+- **进度**：代码修改 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-827 — Restore ClipPath resource-intersection child ancestry
 
 - **状态**：生产代码修复已提交；本地定向测试待执行。
