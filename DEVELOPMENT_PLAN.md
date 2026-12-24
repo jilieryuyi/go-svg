@@ -1,3 +1,15 @@
+## DEV-815 — CSS :lang() 必须按完整子标签边界匹配
+
+- **状态**：回归夹具修正已提交；定向 Go 测试待本地执行。
+- **问题**：`TestCSSLangInheritanceAcrossForeignNamespaceBoundaries` 报告语言范围 `en` 错误匹配语言标签 `eng`。检查 main 后发现该测试的负向规则实际写成了 `:lang(eng)`，与断言意图相反；现有 `cssLanguageMatches` 已按完整匹配或连字符子标签边界实现比较。
+- **修正**：将负向规则更正为 `:lang(en)`，并增加 `:lang(eng)` 对 `eng` 的正向断言，确保 `en` 不匹配 `eng`、而 `eng` 精确匹配自身。保留外层/foreign namespace 语言继承及 xml:lang 优先级断言。
+- **生产代码**：无需修改；当前实现的比较条件为完整相等或 `languageRange + "-"` 前缀。
+- **测试组织**：继续复用 `color_test.go` 中现有测试，不新增文件。
+- **验证**：远端 GitHub 编辑环境不能执行 Go 测试；未宣称通过。CI 忽略。
+- **定向验证**：`go test -count=1 -run '^TestCSSLangInheritanceAcrossForeignNamespaceBoundaries$' -v -parallel=1 -timeout=1m .`
+- **进度**：根因/夹具定位 100%；修正 100%；本地运行验证 0%；整体 75%。
+- **下一步**：运行该定向用例；通过后回归 `TestSVGStylesheetLangPseudoClass`、`TestCSSLangPseudoClassSpecificityAndValidation` 及属性选择器 `[lang|=]`。
+ 
 ## DEV-814 — Preserve guaranteed-invalid custom properties during inheritance lookup (2026-12-24)
 
 - **状态**：生产修复已提交；定向测试待本地验证。
