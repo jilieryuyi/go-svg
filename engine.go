@@ -14311,11 +14311,57 @@ func nestedSVGChildrenClipWithinViewport(n *svgNode, ids map[string]*svgNode, us
     }
     return painted > 0
 }
+// nestedSVGOverflowDeclarationIsInherit reports an effective author or
+// presentation declaration of inherit before styleProperty resolves it.
+// The distinction matters because an inherited visible value is different
+// from an omitted nested-SVG overflow declaration (whose SVG viewport UA
+// default clips).
+func nestedSVGOverflowDeclarationIsInherit(n *svgNode) bool {
+	if n == nil {
+		return false
+	}
+	attribute := strings.TrimSpace(n.attrs["overflow"])
+	inline, inlineOK, inlineImportant := cssDeclarationValue(n.attrs["style"], "overflow")
+	var sheetCandidate cssCascadeCandidate
+	hasSheetCandidate := false
+	for _, candidate := range cssCascadeCandidates(n, "overflow") {
+		if candidate.inline {
+			continue
+		}
+		if !hasSheetCandidate || cssCascadeCandidateWins(candidate, sheetCandidate) {
+			sheetCandidate, hasSheetCandidate = candidate, true
+		}
+	}
+	inlineCandidate := cssCascadeCandidate{value: inline, important: inlineImportant, inline: true}
+	if inlineOK && (!hasSheetCandidate || cssCascadeCandidateWins(inlineCandidate, sheetCandidate)) {
+		return strings.EqualFold(strings.TrimSpace(inline), "inherit")
+	}
+	if hasSheetCandidate {
+		return strings.EqualFold(strings.TrimSpace(sheetCandidate.value), "inherit")
+	}
+	return strings.EqualFold(attribute, "inherit")
+}
+
 func nestedSVGViewportClipsOverflow(n *svgNode) bool {
 	if n == nil {
 		return false
 	}
 	raw := strings.TrimSpace(nodeProperty(n, "overflow"))
+	if nestedSVGOverflowDeclarationIsInherit(n) {
+		if n.parent == nil {
+			return false
+		}
+		// CSS overflow's computed initial value on a non-viewport parent
+		// (for example <g>) is visible. Do not reinterpret the empty result
+		// after styleProperty resolves inherit as the nested SVG's UA default.
+		parentRaw := strings.TrimSpace(nodeProperty(n.parent, "overflow"))
+		if parentRaw == "" && n.parent.name != "svg" && n.parent.name != "symbol" &&
+			n.parent.name != "image" && n.parent.name != "foreignObject" &&
+			n.parent.name != "pattern" && n.parent.name != "marker" {
+			return false
+		}
+		return nestedSVGViewportClipsOverflow(n.parent)
+	}
 	if raw == "" {
 		// SVG viewports and Marker viewports have a clipping UA default.
 		// Marker overflow is hidden by default even though CSS overflow's

@@ -4294,3 +4294,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Fix: 增加保守的 `nestedSVGChildrenClipWithinViewport` 判定。仅当所有可绘制直接子项都是无额外变换、无子树的基础几何元素，且各自 ClipPath 的有效几何边界完全位于 nested viewport 内，才跳过冗余的第二次 viewport clip；遇到未知元素、无 ClipPath、变换、复杂子树或无法计算的 bounds 一律保留原有裁剪路径。
 - Regression: 复用 `engine_viewport_test.go` 现有失败用例；不新增测试文件、不放宽像素比较。
 - Validation: 源码与计划记录已准备提交；当前环境未执行 Go 测试。CI 按要求忽略。
+
+
+### DEV-654 — 保留嵌套 SVG overflow:inherit 的显式计算值（2026-12-24）
+
+- Failure: `TestNestedSVGOverflowViewportClippingValues/inherit_visible`。父级 `<g overflow="visible">` 时，子 `<svg overflow="inherit">` 错误裁剪 viewport 外的红色几何；其他 overflow 值与 `inherit hidden` 子用例通过。
+- Root cause: `styleProperty` 解析 CSS-wide `inherit` 后，`nodeProperty` 可能把继承结果 visible 与未声明值都表现为空；`nestedSVGViewportClipsOverflow` 随后把空值当成 nested `<svg>` 的 viewport UA 默认裁剪，覆盖了继承得到的 CSS 初始/父级值。
+- Fix: 新增 `nestedSVGOverflowDeclarationIsInherit`，按 CSS cascade 的 stylesheet/inline 优先级识别最终 author 声明是否为 inherit；继承分支在非 viewport 父级没有 overflow 声明时按 CSS 初始 visible 处理，在父级是 viewport 元素时继续按其 viewport 默认规则计算。普通显式值仍走既有解析路径。
+- Regression: 复用 `engine_viewport_test.go` 中现有 `TestNestedSVGOverflowViewportClippingValues`，不新增测试文件、不调整断言。
+- Validation: 源码与计划记录准备提交；当前环境未执行 Go 测试。CI 按要求忽略。
