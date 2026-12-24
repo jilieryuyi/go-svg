@@ -8694,3 +8694,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - This addresses the inline-vs-stylesheet ordering path used by `overflow` on SVG roots instantiated through `<use>`. Existing regression matrix retained in `use_test.go`; no new test file.
 - Commit: `5f4a3ebabd9e18b1f7a60b39f8a65c1fced4047b`.
 - Validation pending focused user-side execution. The reported nested-use geometry-bounds mismatch remains open; do not count the reported 1667 failures as resolved. CI ignored.
+
+
+## DEV-739 — Referenced SVG overflow and viewport bounds follow-up (2026-12-24)
+
+- Replaced the duplicated inline/stylesheet comparison in `nestedSVGOverflowDeclarationIsInherit` with the canonical CSS candidate stream and cascade resolver, including inline declarations and layer metadata.
+- Updated use-instance geometry bounds to include the transformed root viewBox rectangle when the referenced SVG root has computed overflow clipping. This preserves the referenced root's XML viewport dimensions while retaining descendant geometry bounds.
+- Existing focused coverage remains grouped in `use_test.go`: `TestUseCSSDimensionsDoNotOverrideNestedUseViewport` and `TestUseReferencedSVGOverflowCascadeMatchesDirectNestedSVG`.
+- Commit: `9bcf9a61caf10eb8fa92eb59c6054b1f56011210`.
+- Tests not executable in this GitHub editing workflow; focused and package verification pending. CI ignored.
