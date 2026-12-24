@@ -28517,8 +28517,10 @@
   - `TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects`：经过 transform 的 Symbol use 与等价直接嵌套 SVG 在滤镜/Mask/ClipPath 组合下不一致。
   - `TestNonCommutingAffineUseMatchesDirectNestedSVGEffects`：非交换仿射变换下直接嵌套 SVG 与 use 实例的效果采样不一致。
 - **初步归类**：三项均属于 P1「SVG 文档结构、命名空间与引用实例」及 P1「SVG 渐变、图案、颜色与绘画服务器」交界处。共同检查点是 use 分支中 `usePlacement`、目标根 `contextTransform`、Symbol/嵌套 SVG 的 `instanceViewportTransform`，以及 context paint 的 `contextFillUserTransform` / `contextFillTransform` 坐标框架是否按消费几何与 paint server 的不同语义分别组合。
-- **当前证据**：现有实现已分别维护 `contextFrameTransform`（实例几何/objectBoundingBox 框架）与 `contextUserTransform`（userSpaceOnUse paint 框架）；不能简单把两者合并或重复应用目标根变换。用户报告的像素分布表明至少有一条路径仍存在坐标框架组合顺序/重复应用问题。
-- **本轮处理**：读取并核对 main 上的 `use` 渲染分支及三个现有回归测试；未新增测试文件，继续集中在 `use_test.go`。当前远端 GitHub 文件操作环境不能执行 Go 测试，因此不凭像素日志猜测性修改生产矩阵逻辑，也不标记任何测试通过。
-- **下一步**：在可执行 Go 的工作区分别运行三个定向用例；先对比 use 分支的几何矩阵与 paint 用户坐标矩阵，再以单独启用 Pattern、Filter、Mask、ClipPath 的最小对照用例确定首个偏离环节。修正后执行三个目标用例及 use/pattern/viewport/effects 模块回归。
-- **状态**：进行中（根因定位中；生产修正 0%；本地验证 0%）。
+- **进一步代码证据（Pattern/context-fill）**：`renderNode` 的 use 分支仅在 `fillSpecified` / `strokeSpecified` 时重新赋值 context paint 的 bounds/transform/user-transform。对于未显式声明 paint、但继承了外层 context paint 的嵌套 `<use>`，当前路径直接保留 `s.contextFillUserTransform` / `s.contextStrokeUserTransform`。这使嵌套 use 的自身 placement/transform 没有显式进入继承 context paint 的用户坐标框架，与 `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` 的周期应按 1.5 倍扩展、实际却错位的症状高度吻合。
+- **修复边界**：不能无条件将 context paint 的矩阵替换为当前 `useMatrix`。应区分“继承的 context paint 在嵌套 use 实例中的坐标推进”与“显式 `context-fill` / `context-stroke` 转发原 paint server 坐标框架”，并保持 objectBoundingBox bounds 矩阵与 userSpaceOnUse paint 矩阵独立。必须用直接绘制与嵌套 use 的像素等价测试验证。
+- **Symbol/effects 代码对照**：Symbol use 路径已分别计算 `useMatrix * contextTransform * instanceViewportTransform`；普通 SVG viewport 的 `renderNodeContent` 也按 `m * localTransform * viewportTransform` 组合。两处在结构上应保持一致，下一步需以隔离测试确认滤镜/遮罩/裁剪中究竟是哪一个效果边界的 viewport/CTM 不一致，暂不贸然重排仿射矩阵。
+- **本轮处理**：完成 use 分支、style paint 继承字段和 Pattern contextual tile 中 paint user transform 的交叉检查；未新增测试文件。远端 GitHub 文件操作环境不能执行 Go 测试，因此本轮仅记录已由代码直接支持的根因线索，不将其冒充为已验证修复。
+- **下一步**：优先在嵌套 use 的 context paint 传递处实现有边界的坐标推进，并在现有 `use_test.go` 增加/扩展 context-fill 与 context-stroke 的继承对照；随后分别隔离 Filter、Mask、ClipPath，定位 Symbol viewport 效果差异。执行三个目标用例及 use/pattern/viewport/effects 模块回归后再标记完成。
+- **状态**：进行中（Pattern/context-fill 根因线索定位 80%；生产修正 0%；本地验证 0%）。
 - **验收命令**：`go test -run '^(TestNestedUseContextFillPatternComposesPatternAndUseTransforms|TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects|TestNonCommutingAffineUseMatchesDirectNestedSVGEffects)$' -count=1 -timeout=60s -v .`。
