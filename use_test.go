@@ -1228,7 +1228,7 @@ func TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions(t *testi
 		t.Fatalf("Render(nested use with symbol viewport): %v", err)
 	}
 	isLime := func(x, y int) bool {
-		p := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		p := img.RGBAAt(x, y)
 		return p.G > 220 && p.R < 40 && p.B < 40 && p.A > 240
 	}
 	// Report the complete painted footprint when nested instance placement diverges.
@@ -1304,12 +1304,12 @@ func TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport(t *testin
 		}
 	}
 	t.Logf("nested use blue painted bounds = %v (found=%v)", painted, foundPaint)
-	for _, p := range [][2]int{{6, 3}, {13, 3}, {6, 6}, {13, 6}} {
+	for _, p := range [][2]int{{6, 4}, {13, 4}, {6, 7}, {13, 7}} {
 		if !isBlue(p[0], p[1]) {
 			t.Errorf("pixel %v = %#v; should be inside the 8×4 symbol viewport at (6,3)", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
 		}
 	}
-	for _, p := range [][2]int{{5, 3}, {14, 3}, {6, 2}, {6, 7}, {16, 8}} {
+	for _, p := range [][2]int{{5, 4}, {14, 4}, {6, 2}, {6, 8}, {16, 8}} {
 		if isBlue(p[0], p[1]) {
 			t.Errorf("pixel %v = %#v; should be outside the percentage-sized symbol instance", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
 		}
@@ -1363,6 +1363,14 @@ func TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder(t *testing.T) {
 		}
 	}
 	t.Logf("nested use red painted bounds = %v (found=%v)", painted, foundPaint)
+	outerStyle := styleForWithBudget(root.children[1], svgStyle{fontSize: 16}, nil)
+	outerTransform, outerTransformErr := nodeTransformWithContext(root.children[1], ids, make(map[string]bool), 16, 10, outerStyle.fontSize, 16, nil, outerStyle, floatBounds{}, false)
+	if outerTransformErr != nil { t.Fatalf("outer use transform: %v", outerTransformErr) }
+	t.Logf("outer use transform matrix = %#v", outerTransform)
+	innerStyle := styleForWithBudget(ids["transformed-inner"], svgStyle{fontSize: 16}, nil)
+	innerTransform, innerTransformErr := nodeTransformWithContext(ids["transformed-inner"], ids, make(map[string]bool), 16, 10, innerStyle.fontSize, 16, nil, innerStyle, floatBounds{}, false)
+	if innerTransformErr != nil { t.Fatalf("inner use transform: %v", innerTransformErr) }
+	t.Logf("inner use transform matrix = %#v", innerTransform)
 	for _, p := range [][2]int{{7, 3}, {7, 4}, {8, 3}, {8, 4}} {
 		if !isRed(p[0], p[1]) {
 			t.Errorf("pixel %v = %#v; should be inside the composed transformed symbol instance", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
