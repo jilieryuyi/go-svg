@@ -2723,3 +2723,11 @@
 - 复用 `engine_viewport_test.go`，无生产代码变更、无新增测试文件。
 - 提交：`aabaf20a81654513d77bcee21265cb4e03d95823`、`ca23f7f40ea7a4899e3fa45a671b86eb092d7f4d`；进度记录提交：`033f175f61c02b98118f8801484d469d4f2d31bc`。
 - 状态：测试夹具与计划记录已提交 main；Go 测试尚未运行，运行时验证 0%，验收待定。忽略 CI 结果。
+
+
+### 2026-12-24：DEV-577 — Line custom-property 端点采样夹具
+
+- `TestLineGeometryResolvesCSSCustomProperties` 的 bounds 已验证百分比变量坐标，但光栅断言采样精确终点，未显式指定 linecap，混入默认 butt cap 的边界覆盖语义。
+- 为该测试的线条显式指定 `stroke-linecap="round"`，使端点像素断言专注于 CSS 自定义属性坐标解析；不改变几何坐标与 bounds 预期。
+- 仅调整 `engine_viewport_test.go`，无生产代码改动；提交 `81be68274f0de563062855044d18a01e59d5c0ce`。进度记录提交 `e9276ebe752c342e70c776568f6a2c2ea61881ca`。
+- 状态：夹具已提交 main；Go 测试尚未执行，运行时验证 0%，验收待定；CI 忽略。
