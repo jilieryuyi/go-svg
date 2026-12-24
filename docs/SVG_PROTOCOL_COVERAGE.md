@@ -1,3 +1,10 @@
+## SVG image sampling — negative source bounds regression follow-up (2026-12-24)
+
+- Added deterministic negative-origin coverage using source bounds (-13,-12)-(-10,-8), asserting exact source pixel preservation at absolute pixel-center coordinates.
+- Fuzz failure diagnostics now report local loop coordinates and absolute source-image coordinates together, making stale test callers and coordinate-contract violations distinguishable.
+- Commit: c53d7afda663c9da417aec16b4753748cfc7c861.
+- Conformance status: regression source committed; local execution pending. No runtime pass claimed. CI ignored.
+
 ## SVG image sampling — absolute source coordinates and non-zero bounds (2026-12-24)
 
 - Sampling coordinates are absolute image coordinates, consistent with image.Image.At and the production SVG image draw path. The sampler translates to bounds-relative coordinates internally, clamps to the source extent, then addresses pixels using Bounds().Min exactly once.
