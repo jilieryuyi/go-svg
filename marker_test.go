@@ -6582,7 +6582,7 @@ func TestMarkerViewBoxSliceAlignmentAndAutoOrientation(t *testing.T) {
 						<defs>
 							<marker id="slice-marker" markerUnits="userSpaceOnUse"
 								markerWidth="12" markerHeight="8" viewBox="` + fixture.viewBox + `"
-								preserveAspectRatio="` + tt.preserve + `" refX="0" refY="0">
+								preserveAspectRatio="` + tt.preserve + `" refX="0" refY="0" orient="auto">
 								<rect width="2" height="2" fill="red"/>
 							</marker>
 						</defs>
