@@ -1,3 +1,13 @@
+## 2026-12-25 — DEV-877 follow-up
+
+- Corrected contextual Pattern rasterization for objectBoundingBox tile placement with userSpaceOnUse content: apply the forward patternTransform in canonical tile coordinates to pair with inverse-transform sampling, including transform-origin composition.
+- Removed the non-conforming Render error for negative XML rx/ry. Invalid negative geometry lengths now use the square-corner initial value, matching the existing auto/invalid-radius test contract; updated the conflicting older test to assert the rendered corner.
+- XML-escaped quoted URL contents in the unresolved paint-server fallback fixture.
+- Commits: pattern.go 9d358f23c98d7ac159a58000ac7f52d51883c391; engine.go 13ff7c4b80a826b98acf5e772c92197984fc628d; reference_test.go 6191f1a5b27a61acebd2495b409e0275429118e7; rounded_rect_test.go d0f80e21f555fbbaa1451fd343ea9cc53fb056f6.
+- Tests not run in the remote editing environment; no PASS claimed. CI ignored.
+
+---
+
 ## 2026-12-25 — DEV-876 follow-up
 
 - Replaced the negative-radius override test based on styleProperty's found result with direct checks for valid inline and stylesheet declarations. This lets CSS math override a negative XML presentation hint even when the resolved cascade lookup has no ordinary value.
