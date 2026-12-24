@@ -14984,11 +14984,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			}
 			if fillSpecified {
 				if s.fillPaintContext {
-					// Preserve the originating paint server and objectBoundingBox
-					// frame, but advance its user-space CTM to this nested use.
+					// A context paint keeps the coordinate system of the element
+					// that originally supplied it. A nested <use> transforms the
+					// consuming geometry, but must not re-anchor a userSpaceOnUse
+					// Gradient or Pattern to the Marker/use instance.
 					useContext.contextFillBounds = s.fillPaintBounds
 					useContext.contextFillTransform = s.fillPaintTransform
-					useContext.contextFillUserTransform = contextUserTransform
+					useContext.contextFillUserTransform = s.fillPaintUserTransform
 				} else {
 					// A newly specified context paint is evaluated in this use
 					// instance's user coordinate system.
@@ -14999,9 +15001,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			}
 			if strokeSpecified {
 				if s.strokePaintContext {
+					// Keep the source context-stroke coordinate frame stable across
+					// nested instances for the same reason as context-fill above.
 					useContext.contextStrokeBounds = s.strokePaintBounds
 					useContext.contextStrokeTransform = s.strokePaintTransform
-					useContext.contextStrokeUserTransform = contextUserTransform
+					useContext.contextStrokeUserTransform = s.strokePaintUserTransform
 				} else {
 					useContext.contextStrokeBounds = contextBounds
 					useContext.contextStrokeTransform = contextFrameTransform
