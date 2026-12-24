@@ -1,3 +1,12 @@
+## DEV-767 — Nested-use transform and viewport validation gate (2026-12-24)
+
+- Reconciled the current `use_test.go` and `engine.go` source paths against DEV-737–DEV-766. The active nested-use work spans transform ownership, referenced SVG/Symbol viewport mapping, percentage coordinate resolution, analytical bounds versus raster clipping, and Context Paint sampling CTMs.
+- Source-level invariants are documented in `docs/DEVELOPMENT_PLAN_ADDENDUM.md`: viewBox minima are applied by the viewport transform, clipping and geometry bounds must share a coordinate space, Symbol viewport clipping must not inflate painted bounds, and Context Paint sampling uses its own CTM.
+- Keep related regression tests grouped in `use_test.go`; no new test file is needed.
+- **Validation:** source audit complete; all related changes remain runtime-unverified. No Go test pass claimed. CI ignored.
+- **Next:** run the six focused tests listed in DEV-767 on synchronized `main`, then the complete Use/viewport/clip/paint-server test groups. Diagnose the first divergent transform frame before another production matrix edit.
+
+
 ## DEV-737 — Nested `<use>` transform bounds and percentage references (2026-12-24)
 
 - Fixed direct `<use>` geometry bounds to include the host transform when the caller does not own it; group-child and referenced-target traversals defer the transform to their caller. Symbol viewport mapping now appends to the composed host/placement/target matrix instead of resetting it.
