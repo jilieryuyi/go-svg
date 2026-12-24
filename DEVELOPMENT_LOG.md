@@ -1,3 +1,13 @@
+## 2026-12-25 — DEV-868 nested viewBox percentage dash-offset mismatch
+
+- User reports three focused failures in nested viewBox percentage dash-offset tests: two-level viewport child override with non-scaling-stroke, and one-level nested viewport with ordinary/non-scaling stroke. The remaining 1498 suite failures are not treated as a single root cause.
+- Audited `svgStrokeLength`, `svgReResolveInheritedDashOffset`, `styleForWithBudget`, nested viewport setup in `renderNodeContent`, and `svgStrokeStyleWithPathLength`. The code resolves percentage values from `viewportDiagonal`, refreshes inherited percentage values at nested SVG viewport boundaries, and retains percentage components outside pathLength scaling.
+- Normative cross-check: SVG 2 Paths §9.6 says pathLength has no effect on percentage distance-along-a-path calculations; SVG 2 Painting §13.5.6 says dashoffset percentages refer to the normalized diagonal of the current SVG viewport. Therefore, do not blindly scale percentage offsets by pathLength.
+- Enhanced the existing rounded rectangle tests to report first differing pixel coordinates, channel, RGBA values, viewport diagonal, percentage offset and pathLength scale. Kept byte-exact assertions and added no test files.
+- Root cause and runtime verification remain open; this remote GitHub editing environment cannot execute Go tests. CI ignored.
+
+---
+
 ## 2026-12-25 — DEV-867 transformed rounded-rectangle pathLength audit
 
 - Reconciled the latest main source after DEV-861 through DEV-866. The transformed dash regression remains the active evidence gap; recent commits corrected oracle transform parsing and subtest helper scope but do not establish runtime success.
