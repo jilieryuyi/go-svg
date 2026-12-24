@@ -9984,7 +9984,11 @@ func TestNestedPatternParentFailureRetainsCompletedChildWithinBackgroundScope(t 
 		t.Fatalf("parent failure left active builds or published an incomplete fast path: builds=%v fastOwners=%d",
 			cache.buildingDefinitions, len(cache.fastPatterns))
 	}
-	if got := childTile.RGBAAt(1, 1); got.B < 240 || got.A < 240 {
+	// The child Pattern uses userSpaceOnUse tile units (3×2) but
+	// objectBoundingBox content units. Its 1×1 content rectangle therefore
+	// covers the tile origin, not the whole 3×2 tile. Sample an interior
+	// pixel of that content rather than (1,1), which lies outside it.
+	if got := childTile.RGBAAt(0, 0); got.B < 240 || got.A < 240 {
 		t.Fatalf("completed child tile pixel = %#v, want opaque blue", got)
 	}
 
