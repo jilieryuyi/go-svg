@@ -29475,3 +29475,15 @@
 - **整体验证说明**：用户报告全量 `go test ./... -json -timeout=300s` 有 1607 个失败；当前只提供了最后三个失败名称，不能据此归因全部失败。远程编辑接口无法执行 Go 测试，所有本轮改动待本地定向验收。
 - **进度**：Pattern 夹具修正 100%；两项 use viewport 问题定位中；全量失败分类待完整测试日志。
 
+## DEV-FILTER-20261225-A — feConvolveMatrix bias on premultiplied output
+
+- **状态**：生产修复已提交；定向及关联回归待执行。
+- **失败用例**：`TestConvolveMatrixAppliesBiasAfterDividingKernelResult`，输入 RGBA=(40,20,10,128)，kernel=1、divisor=2、bias=0.25；红色通道实际 52，预期 84。
+- **根因**：非 `preserveAlpha` 路径将 RGB bias 错误乘以中心像素 alpha（`bias*centerAlpha`）。SVG `feConvolveMatrix` 的 bias 是归一化通道常量，应该按通道范围转换为 `bias*255`，并在 kernel 累加结果除以 divisor 后相加。源 alpha 不应缩放此常量。结果仍按 premultiplied RGBA 规则限制 RGB 不超过输出 alpha。
+- **修复**：`writeConvolvePixel` 非 preserveAlpha 分支中，RGB bias 改为 `bias*255`；alpha 分支原本已使用 `bias*255`，保持不变。preserveAlpha 分支保持独立处理：bias 按中心 alpha 作用于 straight color，再用原 alpha 重新预乘。
+- **提交**：`da5127aa06dae86d121e87b046c7e9350d06a457`。
+- **定向验收**：`go test -count=1 -run '^TestConvolveMatrixAppliesBiasAfterDividingKernelResult$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'ConvolveMatrix.*(Bias|PreserveAlpha)|ParseConvolveMatrixReadsBias' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：远程 GitHub 编辑接口不能运行 Go 测试；结果待本地验收。按项目约定忽略 CI。
+- **进度**：根因定位 100%；生产修复 100%；定向与关联回归待执行；本项整体 80%。
+
