@@ -8742,3 +8742,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Added `useRasterDifferenceSummary` to the existing `use_test.go` test group. It reports mismatch count, bounding box, first differing pixel and pixel values, and image bounds for the two non-zero-origin three-level Use-chain raster comparisons.
 - Commit: `ee62be03771bb8a087700902dd6af39ef48d092e`.
 - Underlying origin/sibling mismatch remains unresolved pending a localized raster diff. No Go tests executed here. CI ignored.
+
+
+## DEV-745 — Correct nested viewport clip-space regression (2026-12-24)
+
+- Removed DEV-743's inverse mapping of the physical viewport clip. Child bounds are forward-mapped before intersection, so the clip remains in containing-user coordinates.
+- Commit: `70c2b643a22c8f66d57fe9cc058122ad2466ab56`.
+- The meet/slice analytical-bounds discrepancy remains open. No Go tests executed here; CI ignored.
