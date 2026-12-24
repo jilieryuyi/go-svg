@@ -10635,6 +10635,14 @@ func markerObjectBoundingBoxMaskBounds(n *svgNode, bounds floatBounds, ids map[s
 	}
 	if !bounds.valid { return bounds, true, nil }
 	units := strings.TrimSpace(mask.attrs["maskUnits"])
+	// The bounds estimator only handles an explicitly described mask region.
+	// An entirely empty detached mask node has neither a declared coordinate
+	// system nor region geometry; do not silently assume the full SVG defaults
+	// for this incomplete resource representation.
+	if units == "" && mask.attrs["x"] == "" && mask.attrs["y"] == "" &&
+		mask.attrs["width"] == "" && mask.attrs["height"] == "" {
+		return floatBounds{}, false, nil
+	}
 	if units == "userSpaceOnUse" {
 		return bounds, true, nil
 	}
