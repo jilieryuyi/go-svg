@@ -432,3 +432,8 @@ Marker `overflow:inherit` now resolves the parent's author cascade directly thro
 ## Increment: visible Marker overflow bypasses nested viewport compositor
 
 For visible/auto Marker overflow, render the effect group directly using the precomputed Marker content matrix (viewBox, preserveAspectRatio, refX/refY), while retaining Marker viewport dimensions/origin in the render budget for percentage resolution. Hidden/scroll still use the synthetic SVG viewport clipping path. Commit: `d207a8a79011a34e4c78b1b5ab9a969b5adcb6f0`. Runtime validation pending.
+
+
+## Increment: hidden Marker overflow restores intermediate viewport clipping
+
+Hidden/scroll synthetic Marker SVG now leaves the generic nested-SVG viewport clip enabled (`deferNestedSVGViewportClip=false`), restoring clipping on the intermediate surface before final compositing. Visible/auto retains its direct content-render path. Commit: `26d90998471400ec5bcc286b36119d992f2b9f76`. Runtime validation pending.
