@@ -2333,7 +2333,7 @@ func TestCSSCustomPropertyImportanceInlineAndInvalidWinner(t *testing.T) {
 		for y:=0;y<32;y++ { for x:=0;x<32;x++ {
 			gr,gg,gb,ga:=got.At(x,y).RGBA()
 			wr,wg,wb,wa:=want.At(x,y).RGBA()
-			if gr!=wr || gg!=wg || gb!=wb || ga!=wa { t.Fatalf("%s differs at (%d,%d)",name,x,y) }
+			if gr!=wr || gg!=wg || gb!=wb || ga!=wa { t.Fatalf("%s differs at (%d,%d): got %#v want %#v",name,x,y,got.At(x,y),want.At(x,y)) }
 		} }
 	}
 	baseline:=func(t *testing.T, value string) image.Image {
@@ -2351,6 +2351,12 @@ func TestCSSCustomPropertyImportanceInlineAndInvalidWinner(t *testing.T) {
 		{name:"custom property names remain case-sensitive",parent:"--Corner: 4px",sheet:"rect { --corner: 8px; }",inline:"rx: var(--Corner); ry: var(--Corner)",want:rounded4},
 		{name:"child invalid initial does not inherit parent value",parent:"--corner: 4px",inline:"--corner: initial; rx: var(--corner, 8px); ry: var(--corner, 8px)",want:rounded8},
 	}
+	t.Run("invalid winner resolves consumer fallback directly", func(t *testing.T) {
+		n := &svgNode{attrs: map[string]string{"style": "--corner: 4px; --corner: var(--missing) !important"}}
+		got, err := resolveCSSVariables(n, "var(--corner, 8px)")
+		if err != nil { t.Fatalf("resolve invalid winning custom property: %v", err) }
+		if got != "8px" { t.Fatalf("resolved=%q want 8px", got) }
+	})
 	for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){assertSame(t, tc.name,render(t,tc.parent,tc.sheet,tc.inline),tc.want)}) }
 }
 
