@@ -30077,3 +30077,12 @@
 - **目标验证**：`go test -run '^(TestRectangleCornerRadiusComputedCSSValues|TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers)$' -count=1 -v -timeout=60s .`。
 - **验证边界**：当前执行环境不能运行 Go 测试；本轮只完成远端源码修改和静态核查，不声称测试通过。CI 忽略。
 - **进度**：inline revert-layer 两条 cascade 路径修复已提交，待本地验证；循环 custom-property computed-value 缺陷仍开放。
+
+## DEV-863 — Correct percentage dash oracle sampling tolerance
+
+- **问题定位**：复核 pathLength 的三个 rounded-rectangle 测试后，发现 `TestRoundedRectPathLengthPercentageDashComponents` 复制了嵌套 SVG 的采样容差设置，但它自身的 SVG 是 20×20 根 viewport + 相同的 20×20 viewBox，没有 1.5 倍嵌套变换。测试参考曲线使用 `0.01/1.5`，而生产测量路径在单位变换下使用 `0.01`，两者并非同一条折线。
+- **修复**：仅将该测试参考曲线容差改为 `0.01`，并修正注释；保留百分比 dash 不受 pathLength 校准的断言及显式 oracle。生产渲染器未改动。
+- **提交**：`8dd53cfce17c583eb27d33e494ee964183cb7c4c`。
+- **验证命令**：`go test -run '^(TestRoundedRectNestedViewBoxInheritedPathLengthDashOffset|TestRoundedRectPathLengthDashOffsetRendering|TestRoundedRectPathLengthPercentageDashComponents)$' -count=1 -v -parallel=1 -timeout=60s .`
+- **验证边界**：远端环境未运行 Go 测试；不能宣称通过。需用户同步此提交后提供定向测试结果。CI 忽略。
+- **进度**：百分比 dash oracle 采样容差静态修正 100%；运行验证待用户确认；DEV-863 整体待验证。
