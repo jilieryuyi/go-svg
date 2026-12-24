@@ -3716,7 +3716,7 @@ func parseCSSLabColorFloat(name string, fields []string, alpha float64) ([4]floa
 		if name == "oklch" { chromaScale = 0.4 }
 		chroma, valid := parseCSSLabComponent(fields[1], chromaScale)
 		if !valid { return result, false }
-		chroma = math.Max(0, chroma)
+		if chroma < 0 { return result, false }
 		hue := 0.0
 		if !strings.EqualFold(fields[2], "none") {
 			hue, valid = parseHue(fields[2])
