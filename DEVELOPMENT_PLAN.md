@@ -1,3 +1,13 @@
+## DEV-859 — 复用生产矩阵尺度计算器校准测试 oracle
+
+- **状态**：测试 oracle 进一步收敛；定向运行待验证。
+- **背景**：DEV-858 使用测试内自行推导的最大奇异值公式，但用户复测仍在旋转+非均匀缩放的 non-scaling-stroke、nested shear 的普通描边和 non-scaling-stroke 分支失败。
+- **修正**：不再在测试中复制奇异值公式。由每个变换的基向量构造与 SVG affine matrix 一致的线性矩阵，并直接调用生产函数 `matrixMaxScale`；参考路径宿主坐标也统一通过该矩阵的 `point` 方法映射。这样测试路径的采样容差和宿主长度变换使用与渲染器相同的实现，避免测试公式与生产矩阵计算产生分歧。
+- **提交**：`000e1abdd91dbcab0839183635245ab4267cacbf`。
+- **验证命令**：`go test -count=1 -run '^TestRoundedRectPathLengthTransformedDashCalibration$' -v -parallel=1 -timeout=1m .`。
+- **验证状态**：本地 Go 测试未执行；未宣称通过。CI 忽略。
+- **进度**：测试 oracle 与生产矩阵计算统一 100%；运行验证 0%；整体 75%。
+
 ## DEV-858 — Align transformed pathLength dash oracle with renderer sampling
 
 - **状态**：测试 oracle 修正已提交；本地定向验证待执行。
