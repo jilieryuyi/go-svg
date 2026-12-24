@@ -13300,8 +13300,19 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// element's user-space viewport, not whichever viewport was most
 		// recently active while painting the target. Restore the captured host
 		// viewport explicitly before resolving/rasterizing the clip resource.
-		restoreClipViewport := budget.pushViewport(parentViewportWidth, parentViewportHeight,
-			parentViewportOriginX, parentViewportOriginY)
+		clipViewportWidth, clipViewportHeight := parentViewportWidth, parentViewportHeight
+		clipViewportOriginX, clipViewportOriginY := parentViewportOriginX, parentViewportOriginY
+		if units == "objectBoundingBox" {
+			// clipBase already maps the normalized objectBoundingBox coordinate
+			// system into the target's user space. Percentage lengths in the
+			// ClipPath children must therefore resolve against the unit square,
+			// not the document viewport; otherwise a 75% clip rectangle is
+			// expanded by the document's viewport dimensions before bbox scaling.
+			clipViewportWidth, clipViewportHeight = 1, 1
+			clipViewportOriginX, clipViewportOriginY = 0, 0
+		}
+		restoreClipViewport := budget.pushViewport(clipViewportWidth, clipViewportHeight,
+			clipViewportOriginX, clipViewportOriginY)
 		defer restoreClipViewport()
 		clipMatrix := clipBase
 		clipStyle := inheritedSVGStyleForNode(clip)
