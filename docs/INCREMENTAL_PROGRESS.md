@@ -8756,3 +8756,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Added failure-only logs to the existing `<use>` geometry tests. CSS sizing output separates XML attributes, computed CSS properties, and referenced viewport sizing. meet/slice output compares the referenced and explicitly expanded SVG viewport matrices and attributes.
 - Commits: `a7e18bd`, `4459326`.
 - No Go tests executed here. Waiting for focused test output to identify the remaining geometry divergence.
+
+
+## DEV-747 — Synchronize `<use>` bounds placement and rendering (2026-12-24)
+
+- Changed analytical `<use>` x/y resolution to use the active viewport origin, matching the rendering placement resolver. This addresses percentage positioning in nested non-zero-origin viewBoxes.
+- Added direct assertion diagnostics for the three outstanding viewport-bounds cases (CSS/XML dimensions, clipping context, and preserveAspectRatio matrices).
+- Commits: `d6e8b23`, `6c7bd4f`.
+- No Go tests executed here. CI ignored; outstanding three fixtures need focused rerun.
