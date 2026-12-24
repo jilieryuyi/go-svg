@@ -690,6 +690,18 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []c
 	case "currentcolor":
 		return currentColor, true
 	default:
+		// Wide-gamut gradient stops must use the same canonical sRGB mapping
+		// as ordinary paints. Independently rounding the float conversion can
+		// differ by one byte from parseColor, even before opacity/interpolation.
+		if strings.HasPrefix(strings.ToLower(value), "color(") {
+			fields := strings.Fields(strings.TrimSpace(value[len("color("):]))
+			if len(fields) > 0 && fields[0] != "srgb" && fields[0] != "srgb-linear" {
+				if parsed := parsePaintColor(value, color.NRGBA{R:uint8(math.Round(currentColor[0]*255)), G:uint8(math.Round(currentColor[1]*255)), B:uint8(math.Round(currentColor[2]*255)), A:uint8(math.Round(currentColor[3]*255))}); parsed != nil {
+					c := color.NRGBAModel.Convert(parsed).(color.NRGBA)
+					return [4]float64{float64(c.R)/255, float64(c.G)/255, float64(c.B)/255, float64(c.A)/255}, true
+				}
+			}
+		}
 		if rgba, ok := parseCSSColorFunctionFloat(value); ok { return rgba, true }
 		if parsed := parsePaintColor(value, color.NRGBA{R:uint8(math.Round(currentColor[0]*255)), G:uint8(math.Round(currentColor[1]*255)), B:uint8(math.Round(currentColor[2]*255)), A:uint8(math.Round(currentColor[3]*255))}); parsed != nil {
 			c := color.NRGBAModel.Convert(parsed).(color.NRGBA)
