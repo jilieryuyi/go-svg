@@ -4010,13 +4010,6 @@ func parseCSSColorFunctionFloat(raw string) ([4]float64, bool) {
 	// must not change values such as color(srgb 2 -1 0.5).
 	if !hasMissingComponent && space != "srgb" && space != "srgb-linear" {
 		channels = mapSRGBGamutOKLCH(channels)
-		// Paints are ultimately composited through the renderer's 8-bit sRGB
-		// surface. Keep the precise gradient-stop path consistent with ordinary
-		// paint parsing by quantizing mapped wide-gamut colors at that same
-		// output boundary, before stop opacity and gradient interpolation.
-		for i, channel := range channels {
-			channels[i] = math.Round(clampUnit(channel)*255) / 255
-		}
 	}
 	result = [4]float64{
 		clampUnit(channels[0]), clampUnit(channels[1]),
