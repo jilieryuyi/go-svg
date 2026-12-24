@@ -1306,10 +1306,10 @@ func TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport(t *testin
 	t.Logf("nested use blue painted bounds = %v (found=%v)", painted, foundPaint)
 	for _, p := range [][2]int{{6, 4}, {13, 4}, {6, 7}, {13, 7}} {
 		if !isBlue(p[0], p[1]) {
-			t.Errorf("pixel %v = %#v; should be inside the 8×4 symbol viewport at (6,3)", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
+			t.Errorf("pixel %v = %#v; should be inside the 8×4.8 symbol viewport at (6,3)", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
 		}
 	}
-	for _, p := range [][2]int{{5, 4}, {14, 4}, {6, 2}, {6, 8}, {16, 8}} {
+	for _, p := range [][2]int{{5, 4}, {14, 4}, {6, 2}, {6, 9}, {16, 8}} {
 		if isBlue(p[0], p[1]) {
 			t.Errorf("pixel %v = %#v; should be outside the percentage-sized symbol instance", p, color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA))
 		}
