@@ -755,10 +755,10 @@ if nonScalingMarker {
 						// applies a second viewBox/placement transform to paint-server
 						// sampling, shifting userSpaceOnUse Pattern phase.
 						restoreViewport := budget.pushViewport(refWidth, refHeight, viewBoxX, viewBoxY)
-					renderErr = renderNode(layer, effectGroup, markerStyle, viewWorld,
-						gradients, patterns, ids, useStack, clipStack, budget)
-					restoreViewport()
-				} else { else {
+						renderErr = renderNode(layer, effectGroup, markerStyle, viewWorld,
+							gradients, patterns, ids, useStack, clipStack, budget)
+						restoreViewport()
+					} else {
 						// Host effects are evaluated in host user space. Preserve the
 						// established host-effect transform path; Marker-local effects
 						// remain inside effectGroup.
