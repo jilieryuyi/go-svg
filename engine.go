@@ -10682,7 +10682,7 @@ func fillShape(dst *image.RGBA, paths [][]pathPoint, s svgStyle, m matrix, gradi
 		return withOpacity(c, opacity), nil
 	}
 	if s.clipGeometry {
-		return rasterizeFloatPaintAtPixelCentersWithError(dst, mapped, s.fillRule, samplePaint)
+		return rasterizeFloatPaintWithError(dst, mapped, s.fillRule, samplePaint)
 	}
 	return rasterizeFloatPaintWithError(dst, mapped, s.fillRule, samplePaint)
 }
