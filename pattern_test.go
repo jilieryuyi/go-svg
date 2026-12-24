@@ -7929,6 +7929,7 @@ func TestContextualPatternParentDoesNotPublishAfterNestedCycleFailure(t *testing
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 		transform: identity(), opacity: 1, contextual: true,
 		definitionID: "recoverable-child",
+		contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1},
 		content: []*svgNode{{name: "rect", attrs: map[string]string{
 			"width": "1", "height": "1", "fill": "url(#recoverable-child)",
 		}}},
@@ -7940,6 +7941,7 @@ func TestContextualPatternParentDoesNotPublishAfterNestedCycleFailure(t *testing
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 		transform: identity(), opacity: 1, contextual: true,
 		definitionID: "parent-with-failing-child",
+		contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1},
 		content: []*svgNode{{name: "rect", attrs: map[string]string{
 			"width": "1", "height": "1", "fill": "url(#recoverable-child)",
 		}}},
