@@ -29723,3 +29723,12 @@
 - **目标验证**：`go test -run '^(TestRectangleCornerRadiusAutoInvalidAndDegenerateCases|TestRectangleCornerRadiusComputedCSSValues|TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers)$' -count=1 -v -timeout=60s .`。
 - **验证边界**：本环境未运行 Go 测试；提交等待用户本地验证，不宣称通过。若仍出现父级 FailNow，首先比对 `git rev-parse HEAD` 是否为本轮最新 main HEAD。CI 忽略。
 - **进度**：percentage-axis 夹具语义修正 100%；三个测试函数 T 作用域静态核查 100%；运行验证待用户反馈。
+
+## DEV-835 — Cascade-layer test helper call-site disambiguation
+
+- **用户反馈**：本地编译器在 `TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers` 的三个调用点报告传入了两个 `*testing.T`，而 helper 只接受一个。
+- **远端 main 核查**：当前 main（本轮修改前 HEAD `769aecd4f7a21d64b3f9d79f4b177bafc3cac022`）的 helper 声明为 `render(t *testing.T, styles []string, inline string)`，其三个调用点在远端文件中已分别为 `render(t, nil, ...)`、`render(t, nil, ...)`、`render(t, tc.styles, tc.inline)`。用户报错源码与当时远端 main 文件内容不一致，说明本地工作树并非该版本内容，或存在未同步/未保存的本地编辑。
+- **防止歧义**：将该测试局部 helper 从 `render` 重命名为 `renderWithT`，并同步替换本测试内所有调用；静态检查确认没有 `renderWithT(t, t, ...)` 双重 T 调用。
+- **代码提交**：`dcb5db098587fb23bac88a8aeae42318c3f2a360`。
+- **验证命令**：`go test -run '^TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers$' -count=1 -v -timeout=60s .`。
+- **验证边界**：未运行本地 Go 测试；等待用户同步到最新 HEAD 并复测。CI 忽略。
