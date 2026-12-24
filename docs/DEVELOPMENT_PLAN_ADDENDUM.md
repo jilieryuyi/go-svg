@@ -416,3 +416,15 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Remaining issue:** the meet/slice bounds mismatch is not yet explained or fixed; the new commit addresses the coordinate-semantics and nested-clip defects, but that specific regression still needs focused diagnosis and user-side verification.
 - **Validation:** no Go tests run in this GitHub editing workflow. CI ignored.
 - **Status:** partial fix committed; meet/slice bounds remain open.
+
+
+## DEV-743 — Transform nested viewport clips into viewBox user space (2026-12-24)
+
+- **Failure evidence:** `TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip` reported bounds `[20,10]-[120,60]` instead of the nested physical viewport's clipped bounds `[25,15]-[75,45]`.
+- **Root cause:** `nodeGeometryBoundsWithViewport` intersected descendant bounds (which are in the nested SVG's viewBox user space) with the physical x/y/width/height rectangle (which is in the containing user space). This only works when the viewport mapping is identity; non-zero viewBox origins and scaling put the two rectangles in different coordinate spaces.
+- **Fix:** map all four corners of the physical viewport rectangle through the inverse of the complete nested viewport transform, form the local clip AABB, intersect child geometry in that coordinate space, and let the existing forward mapping transform the clipped bounds afterward. Singular/non-finite mapping fails closed with `ErrUnsupportedTransform`.
+- **Regression coverage:** existing `TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip` in `use_test.go`; no new test file.
+- **Implementation commit:** `76a9c4c1ed13f22f1e2513416b4f9c002e75a59d`.
+- **Open failures:** the two three-level use-chain raster equivalence tests still fail after DEV-742. Their percentage origin propagation needs a separate render-path trace; do not mark them fixed based on analytical-bounds changes.
+- **Validation:** Go tests not executed in the GitHub editing workflow. CI ignored.
+- **Status:** clip coordinate-space fix committed; three-level render-origin issue remains open.
