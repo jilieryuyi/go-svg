@@ -43002,11 +43002,12 @@ func TestNestedFeImageBackdropReadFailureRestoresSnapshotAndCanRetry(t *testing.
 // backdrop frame, filter/reference stacks, and temporary surfaces.
 func TestNestedFeImageReferenceFailureRestoresBackdropScope(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		href string
+		name        string
+		href        string
+		wantError   bool
 	}{
-		{name: "unresolved reference before nested filter", href: "#missing-target"},
-		{name: "cyclic reference before nested filter", href: "#nested-target"},
+		{name: "unresolved reference before nested filter", href: "#missing-target", wantError: true},
+		{name: "cyclic reference before nested filter", href: "#nested-target", wantError: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			bounds := image.Rect(0, 0, 3, 2)
@@ -43052,17 +43053,20 @@ func TestNestedFeImageReferenceFailureRestoresBackdropScope(t *testing.T) {
 			dst := image.NewRGBA(bounds)
 
 			err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer")
-			if err == nil {
-				t.Fatal("nested feImage reference failure unexpectedly succeeded")
+			if tc.wantError && err == nil {
+				t.Fatal("nested unresolved feImage reference unexpectedly succeeded")
+			}
+			if !tc.wantError && err != nil {
+				t.Fatalf("cyclic feImage reference = %v, want transparent cycle handling", err)
 			}
 			if !bytes.Equal(backdrop.Pix, beforeBackdrop) {
-				t.Fatal("nested reference failure mutated the caller's backdrop pixels")
+				t.Fatal("nested reference handling mutated the caller's backdrop pixels")
 			}
 			if budget.background != background || budget.usedPixels != 0 {
-				t.Fatalf("nested reference failure changed caller background or leaked surfaces: background=%p usedPixels=%d", budget.background, budget.usedPixels)
+				t.Fatalf("nested reference handling changed caller background or leaked surfaces: background=%p usedPixels=%d", budget.background, budget.usedPixels)
 			}
 			if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
-				t.Fatalf("nested reference failure left recursion state: filter=%v feImage=%v clip=%v", budget.filterStack, useStack, clipStack)
+				t.Fatalf("nested reference handling left recursion state: filter=%v feImage=%v clip=%v", budget.filterStack, useStack, clipStack)
 			}
 		})
 	}
