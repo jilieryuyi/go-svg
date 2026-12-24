@@ -4780,3 +4780,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Root-cause assessment**: this failure is consistent with the pre-fix BackgroundAlpha output being treated as a complete destination replacement rather than a foreground contribution source-over composited over the Pattern backdrop. The fixture exercises percentage Pattern geometry and nested viewBox mapping as well as the filter publication path; because all four marks failed transparent and the report predates the publication fix, it does not independently prove a current Pattern percentage or nested viewport defect.
 - **Production changes**: none based on this historical report. Retain the test as a cross-module regression for Pattern percentages × nested viewBox × BackgroundAlpha publication.
 - **Validation**: pending post-fix local execution; no pass claimed. CI ignored.
+
+
+## DEV-812 — Isolate `enable-background:new` from pre-scope pixels
+
+- `renderNodeContent` now renders each new Background container into a transparent, budgeted transactional layer and commits that layer to the visible destination only on successful completion.
+- `seedCurrentBackgroundScope` now seeds from the nearest available ancestor Background surface only; it no longer imports the caller's already-painted destination, which may contain pixels from before the new scope.
+- Updated the nested Background generation test to distinguish inherited ancestor accumulation from unrelated pre-scope destination pixels.
+- Commits: `a85f734`, `df2e37b`, `e5dcd82`.
+- Focused regression: `TestBackgroundImageExcludesPixelsPaintedBeforeNewScope`, `TestNestedNewScopeBackgroundImageIncludesAncestorBackdrop`, `TestSeedOutermostBackgroundScopeIgnoresOffscreenCanvas`, `TestSeedNestedBackgroundScopeDoesNotSkipNearestNewScope`, and `TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions`.
+- Progress: implementation and test updates 100%; local Go execution 0%; acceptance pending. No pass claimed; CI ignored.
