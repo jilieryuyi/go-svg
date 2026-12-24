@@ -1114,3 +1114,14 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - **Validation:** Go tests have not been executed in the remote editing workflow. The change is committed but unverified; no pass is claimed. CI ignored.
 - **Next acceptance:** `go test -run '^TestUseReferencedSVGPreserveAspectRatioCascade$' -count=1 -timeout=60s -v .`, followed by `TestUseReferencedSVGPreserveAspectRatioEdgeAlignment`, `TestUseReferencedSVGPreserveAspectRatioNoneIgnoresMeetOrSlice`, and referenced nested-SVG viewport mapping regressions.
 - **Progress:** cascade implementation 100% code-complete; focused runtime verification 0%; SVG viewport alignment coverage remains pending.
+
+## DEV-772 — `<use>` instance ClipPath coordinate frame vs x/y placement (2026-12-24)
+
+- **User failure:** `TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath` failed both hidden and visible overflow variants at an interior pixel; the visible variant also lost the expected slice-overflow pixel. Both failures were consistent with the host `userSpaceOnUse` ClipPath being translated a second time by the `<use>` x/y placement.
+- **Root cause:** the `renderNode` ClipPath branch composed `usePlacement` into `clipBase` after the host transform. The referenced shadow-tree geometry already receives `<use>` x/y during its own instance rendering, while the independently authored host ClipPath coordinates are already expressed in the referencing element's current user coordinate system. Adding x/y to the clip matrix shifted the clip away from the instance.
+- **Fix:** remove the extra `usePlacement` multiplication from the `userSpaceOnUse` ClipPath base. Keep the host transform in `clipBase`; leave `<use>` x/y placement on the shadow-tree geometry path. This restores the intended intersection of referenced SVG viewport overflow and the host instance clip.
+- **Regression:** existing `engine_viewport_test.go` test covers both `overflow=hidden` (slice overflow clipped) and `overflow=visible` (slice overflow admitted only within the host ClipPath), plus an interior pixel and an exterior pixel. No new test file.
+- **Commit:** `3bf8b2896d1c76645312c32084d018d2cb747445`.
+- **Validation:** Go tests have not been run in the remote GitHub editing workflow; code is committed but unverified. No pass claimed. CI ignored.
+- **Next acceptance:** `go test -run '^TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath$' -count=1 -timeout=60s -v .`; then run `TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip`, `TestTransformedReferencedSVGSliceOverflowIntersectsUseClipPath`, and adjacent `userSpaceOnUse` ClipPath-on-use tests to check transform and nested viewport interactions.
+- **Progress:** clip coordinate-frame correction 100% code-complete; focused runtime verification 0%; broader use/ClipPath coordinate conformance pending.
