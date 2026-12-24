@@ -1036,13 +1036,24 @@ func validateSVGFilterLightingStructure(primitive *svgNode) error {
 // a caller-owned device-space scratch surface, then applies the ordinary
 // device compositor. Keeping scratch ownership with the caller lets the
 // renderer account for this surface in its temporary-pixel budget.
-func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, primitiveRegion floatBounds, opacity float64, clip func(float64, float64) bool, opaqueOutput bool, replaceBackdropOptions ...bool) error {
+func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, primitiveRegion floatBounds, opacity float64, clip func(float64, float64) bool, opaqueOutput bool, replaceBackdropOptions ...any) error {
 	// Older direct callers predate explicit backdrop replacement. Their prior
 	// behavior is preserved by defaulting the optional flag to false.
-	if len(replaceBackdropOptions) > 1 {
-		return fmt.Errorf("SVG filter raster compositor accepts at most one backdrop replacement option")
+	if len(replaceBackdropOptions) > 2 {
+		return fmt.Errorf("SVG filter raster compositor accepts at most one backdrop replacement option and one background scope")
 	}
-	replaceBackdrop := len(replaceBackdropOptions) == 1 && replaceBackdropOptions[0]
+	replaceBackdrop := false
+	var backgroundFrame *backgroundContext
+	for _, option := range replaceBackdropOptions {
+		switch value := option.(type) {
+		case bool:
+			replaceBackdrop = value
+		case *backgroundContext:
+			backgroundFrame = value
+		default:
+			return fmt.Errorf("invalid SVG filter raster compositor option %T", option)
+		}
+	}
 	if dst == nil || raster == nil || deviceScratch == nil {
 		return fmt.Errorf("nil SVG filter raster compositor surface")
 	}
@@ -1050,7 +1061,7 @@ func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, con
 		raster.Bounds() != context.rasterBounds() {
 		return fmt.Errorf("SVG filter raster compositor bounds mismatch")
 	}
-	if err := resampleFilterSurfaceToDeviceWithinFloatRegion(deviceScratch, raster, context.rasterSpace, primitiveRegion); err != nil {
+	if err := resampleFilterSurfaceToDeviceWithinFloatRegion(deviceScratch, raster, context.rasterSpace, primitiveRegion, backgroundFrame); err != nil {
 		return err
 	}
 	if opaqueOutput {
@@ -2970,7 +2981,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		deviceScratch, releaseScratch, scratchErr := budget.allocate(dst.Bounds())
 		if scratchErr != nil { return scratchErr }
 		defer releaseScratch()
-		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, replaceBackdrop); compositeErr != nil {
+		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, replaceBackdrop, func() *backgroundContext { if usesBackgroundAlpha { return backgroundFrame }; return nil }()); compositeErr != nil {
 			return compositeErr
 		}
 	} else {
@@ -8389,7 +8400,14 @@ func resampleFilterSurfaceToDevice(dst, src *image.RGBA, space svgFilterRasterSp
 // from beyond the final primitive's hard subregion edge. The device sample
 // itself must lie inside the exact primitive region; interpolation is then
 // restricted to raster pixel centers that also lie inside that region.
-func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space svgFilterRasterSpace, primitiveRegion floatBounds) error {
+func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space svgFilterRasterSpace, primitiveRegion floatBounds, backgroundFrames ...*backgroundContext) error {
+	if len(backgroundFrames) > 1 {
+		return fmt.Errorf("SVG filter output accepts at most one Background scope")
+	}
+	var backgroundFrame *backgroundContext
+	if len(backgroundFrames) == 1 {
+		backgroundFrame = backgroundFrames[0]
+	}
 	if dst == nil || src == nil || src.Bounds() != space.rasterBounds || space.userBounds.Empty() || !primitiveRegion.valid || !primitiveRegion.finite() {
 		return fmt.Errorf("invalid SVG filter primitive-region resampling input")
 	}
@@ -8419,7 +8437,53 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 			}
 			sampleX := math.Max(minSampleX, math.Min(maxSampleX, rx-0.5))
 			sampleY := math.Max(minSampleY, math.Min(maxSampleY, ry-0.5))
-			sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
+			if backgroundFrame == nil {
+				sampleFilterBilinear(dst, x, y, src, sampleX, sampleY)
+				continue
+			}
+			// BackgroundAlpha is a hard-scoped input. Restoring a filterRes
+			// result with ordinary bilinear interpolation would mix valid
+			// samples with transparent raster samples just outside the affine
+			// enable-background region, reducing alpha at its boundary. Keep
+			// only taps whose centers map back inside that same device-space
+			// scope, then normalize the surviving weights.
+			if !backgroundPointInRegion(backgroundFrame, float64(x)+0.5, float64(y)+0.5) {
+				continue
+			}
+			x0, y0 := int(math.Floor(sampleX)), int(math.Floor(sampleY))
+			fx, fy := sampleX-float64(x0), sampleY-float64(y0)
+			var sums [4]float64
+			weightSum := 0.0
+			for oy := 0; oy <= 1; oy++ {
+				for ox := 0; ox <= 1; ox++ {
+					px, py := x0+ox, y0+oy
+					if !image.Pt(px, py).In(src.Bounds()) {
+						continue
+					}
+				dx, dy := space.rasterToUser.point(float64(px)+0.5, float64(py)+0.5)
+					if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) || !backgroundPointInRegion(backgroundFrame, dx, dy) {
+						continue
+					}
+					weight := 1.0
+					if ox == 0 { weight *= 1-fx } else { weight *= fx }
+					if oy == 0 { weight *= 1-fy } else { weight *= fy }
+					if weight == 0 {
+						continue
+					}
+					i := src.PixOffset(px, py)
+					for channel := 0; channel < 4; channel++ {
+						sums[channel] += float64(src.Pix[i+channel]) * weight
+					}
+					weightSum += weight
+				}
+			}
+			if weightSum == 0 {
+				continue
+			}
+			di := dst.PixOffset(x, y)
+			for channel := range sums {
+				dst.Pix[di+channel] = filterByte(sums[channel] / weightSum)
+			}
 		}
 	}
 	return nil
