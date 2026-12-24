@@ -5858,8 +5858,8 @@ CI is fully ignored and is not a validation gate.
 ## DEV-781 — keep <use> host transform out of objectBoundingBox clip reference bounds (2026-12-24)
 
 - **Priority**: P1 — <use> shadow-tree clipping and per-instance objectBoundingBox.
-- **Status**: production fix committed; focused local verification pending.
-- **User evidence**: `TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform` produced transparent at the expected overlap pixel; `TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform` produced transparent at both small and large instance overlap pixels.
+- **Status**: reopened — committed change did not clear the reported failures; root cause not yet confirmed.
+- **User evidence**: after the reported fix, `TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform` produced transparent at the expected overlap pixel; `TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform` produced transparent at both small and large instance overlap pixels.
 - **Root cause**: the objectBoundingBox clip path on a `<use>` host built its reference bounds with `nodeGeometryBoundsWithViewport` using default options. For a `<use>`, that bounds traversal included the host transform even though the clip matrix separately composed that transform before the objectBoundingBox mapping. The transform was therefore applied twice, shifting/scaling the normalized clip frame away from the painted instance. The same defect affects translations and non-uniform scales and prevents root/host clip intersections from overlapping.
 - **Production change**: pass `svgBoundsOptions{parentStyle: targetStyle, skipUseHostTransform: true}` when measuring objectBoundingBox bounds. The use x/y placement remains part of the instance geometry frame; only the host transform list is excluded because it is already composed by `clipBase`. Non-use targets retain their ordinary geometry-bounds behavior.
 - **Tests**: existing regressions remain grouped in `use_test.go`; no new test file and no assertion changes.
@@ -5867,3 +5867,15 @@ CI is fully ignored and is not a validation gate.
 - **Related command**: `go test -run 'TestUseObjectBoundingBox.*Clip|TestUse.*ClipPathsIntersect' -count=1 -timeout=300s -v .`.
 - **Commit**: `e489ef069539a3f8770af6ca1b05e6a160683a90` on `main`.
 - **Validation**: Go execution unavailable in the remote editing environment; CI ignored. No local test pass is claimed.
+
+
+## DEV-782 — investigate persistent <use> objectBoundingBox clip intersection failures (2026-12-24)
+
+- **Priority**: P1 — SVG clipping coordinate-space correctness.
+- **Status**: investigation in progress; no additional production change made yet.
+- **New evidence**: the user reports the same three transparent-pixel failures after DEV-781: the root/host intersection at (39,6), and fractional per-instance intersections at (25,10) and (90,10). Failure count changed from 1701 to 1700, but the same focused failures remain.
+- **Current source inspection**: main contains the DEV-781 skipUseHostTransform: true call. The host clip matrix separately composes the host transform, while the bounds helper includes the use x/y placement. The same code path is therefore present in the current remote source; the repeated output alone does not establish whether the local test binary was built from that exact revision.
+- **Important correction**: do not treat DEV-781's proposed double-transform explanation as validated. The tests still fail, so its fix is not accepted as complete. Avoid changing affine composition speculatively until the tested commit and the actual instance bounds/matrices are known.
+- **Required next diagnostic**: compare the local git rev-parse HEAD with DEV-781 commit e489ef069539a3f8770af6ca1b05e6a160683a90. If it matches or descends from that commit, capture the focused tests with temporary diagnostic output for the measured bounds, host transform, use placement, and final clip matrix; remove diagnostics after the root cause is isolated.
+- **Focused commands**: go test -run '^TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform$' -count=1 -timeout=60s -v .; go test -run '^TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform$' -count=1 -timeout=60s -v .
+- **Validation**: remote GitHub editing cannot execute Go tests. CI ignored; no pass claimed.
