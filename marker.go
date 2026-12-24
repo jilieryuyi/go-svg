@@ -605,18 +605,21 @@ if nonScalingMarker {
 					markerContext.contextFill,markerContext.contextFillRef=style.fill,style.fillRef
 					markerContext.contextFillBounds,markerContext.contextFillTransform,markerContext.contextFillUserTransform=style.fillPaintBounds,style.fillPaintTransform,style.fillPaintUserTransform
 					if !style.fillPaintContext {
-						// The host paint has no previously captured context frame.
-						// Marker children are rendered through viewWorld, so the
-						// contextual paint's user-space CTM must use that same
-						// placement/viewBox/orientation mapping.
-						markerContext.contextFillTransform=viewWorld
-						markerContext.contextFillUserTransform=viewWorld
+						// The host paint is evaluated in the referencing graphics
+						// element's user coordinate system. Marker placement and
+						// viewBox mapping position the marker geometry, but must not
+						// re-anchor a userSpaceOnUse context paint to the marker.
+						markerContext.contextFillTransform=transform
+						markerContext.contextFillUserTransform=transform
 					}
 					markerContext.contextStroke,markerContext.contextStrokeRef=style.stroke,style.strokeRef
 					markerContext.contextStrokeBounds,markerContext.contextStrokeTransform,markerContext.contextStrokeUserTransform=style.strokePaintBounds,style.strokePaintTransform,style.strokePaintUserTransform
 					if !style.strokePaintContext {
-						markerContext.contextStrokeTransform=viewWorld
-						markerContext.contextStrokeUserTransform=viewWorld
+						// Keep context-stroke in the host graphics element's user
+						// coordinate system; marker-local transforms affect only
+						// the geometry consuming that paint.
+						markerContext.contextStrokeTransform=transform
+						markerContext.contextStrokeUserTransform=transform
 					}
 					markerStyle:=styleFor(marker,markerContext)
 					markerXHeight,xHeightErr:=svgComputedFontXHeight(markerStyle,budget)
