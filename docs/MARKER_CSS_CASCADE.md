@@ -492,3 +492,8 @@ The content transform previously composed `viewBoxMatrix * translate(-refX,-refY
 ## Increment L1837 — Shared Marker URL tokenizer test fixture
 
 The quoted URL test had invalid XML: a double-quoted CSS URL was placed inside a double-quoted XML attribute without escaping. The test now uses single quotes for the outer XML attribute, matching the valid pattern used by the ClipPath counterpart. The CSS input remains `URL( "#tip" )`; production tokenizer code was not changed. Commit `1ce046e9271f72a7735a79dc4786d22a3d6233d8`. Runtime verification pending.
+
+
+## Increment L1838 — Marker root effect custom-property scope
+
+Marker root effects are applied through a detached synthetic `<g>` so they composite over the complete Marker child list. Copying raw `clip-path`, `mask`, and `filter` declarations onto that node loses access to custom properties declared on the original Marker. Resolve each selected value with `resolveCSSCustomPropertiesWithFallbacks` against the original Marker and its computed fallback scopes before detaching it. Invalid substitution maps to `none`. Commit `bed360259c94d393e5bc896c176ef99b61649d6e`. Runtime verification pending.
