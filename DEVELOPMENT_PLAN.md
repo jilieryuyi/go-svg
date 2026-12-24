@@ -28256,3 +28256,16 @@
 - **修改文件**：`pattern.go`；未新增测试文件。
 - **提交**：`8e600026162cd89558c60af3b990330cd4886caf`。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxPatternMarkerContextFillNoneResetChangesOutput$' -count=1 -timeout=60s -v .`；并回归 `go test -run 'Test.*Pattern.*(Transform|Marker)|TestPattern.*Transform' -count=1 -timeout=60s -v .`。本轮未在远端编辑环境执行 Go 测试；CI 结果按项目约定忽略。
+
+### DEV-707 — objectBoundingBox Pattern context-fill 在多宿主 Marker 中的独立绘制
+
+- **状态**：进行中；完成代码路径审查，尚未确认最终根因；未修改生产代码；本地 Go 测试未执行。
+- **失败用例**：`TestObjectBoundingBoxPatternMarkerContextFillPaintsEachHostMarkerRegion`，首个宿主 Marker 区域 `[6,0)-[11,4)` 未找到红色像素。
+- **已检查路径**：
+  1. `renderMarkers` 在 Marker 边界捕获宿主 fill/ref、object bounds、CTM 和 viewport；普通宿主 paint 会将宿主几何 bounds 写入 `contextFillBounds`。
+  2. `styleFor` 将 Marker 子元素的 `context-fill` 转换为带上下文 bounds/transform 的 paint。
+  3. `contextualSVGPaint.colorAt` 对 Pattern 调用 `sampleWithContext`，传入捕获的宿主 bounds、transform 和上下文样式。
+  4. `contextualTile` 将 bounds、target transform、上下文 paint style 纳入缓存键；objectBoundingBox Pattern 采用 per-target 栅格化，不应跨宿主复用固定分辨率 tile。
+- **当前结论**：静态代码已具备宿主 bounds 传递和缓存隔离，尚无证据证明失败由 bounds 缺失或简单的缓存串扰造成。不能以改动采样点或强制替换 bounds 作为修复。
+- **下一步**：继续核对 Marker viewport/content 矩阵、Pattern 目标矩阵与像素采样的组合；用首宿主单独渲染、第二宿主单独渲染及宿主顺序反转做对照，定位首次失败发生在 Pattern tile 栅格化还是 Marker 最终合成。确认根因后在 `pattern_test.go` 增加必要的同模块回归，不新增测试文件。
+- **验证命令**：`go test -run '^TestObjectBoundingBoxPatternMarkerContextFillPaintsEachHostMarkerRegion$' -count=1 -timeout=60s -v .`；随后回归 `go test -run 'TestObjectBoundingBoxPatternMarkerContext(Fill|Stroke)|TestObjectBoundingBoxPatternContext(Fill|Stroke)HasIndependentMarkerSamplesPerHost' -count=1 -timeout=60s -v .`。GitHub 编辑接口不提供本地 Go 执行环境；CI 结果按项目约定忽略。
