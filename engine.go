@@ -3423,7 +3423,8 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 				return nil, fmt.Errorf("invalid XML closing element: %w", err)
 			}
 			if t.Name != elementNames[len(elementNames)-1] {
-				return nil, errors.New("mismatched closing element")
+				expected := elementNames[len(elementNames)-1]
+				return nil, fmt.Errorf("mismatched closing element %q (namespace %q), want %q (namespace %q)", t.Name.Local, t.Name.Space, expected.Local, expected.Space)
 			}
 			stack=stack[:len(stack)-1]
 			elementNames=elementNames[:len(elementNames)-1]
