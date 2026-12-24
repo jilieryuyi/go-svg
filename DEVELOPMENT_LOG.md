@@ -1,3 +1,11 @@
+## 2026-12-25 — DEV-879 重复失败报告核对
+
+- 复核远程 main：quoted URL 测试夹具已使用 XML `&quot;`；当前 `svg2image_test.go` 不包含 `negative_rx_is_ignored`；当前 `engine.go` 不含 `negative rectangle corner radius` 硬错误文本。重复报告这两项旧行为，说明测试结果来自不同的源码版本/目录或缓存产物。
+- PatternTransform 用例仍在当前 main 中。检查 contextual tile 的采样逆矩阵与栅格变换链；不再叠加未验证的坐标修正，等待最新 HEAD 的单测证据。
+- 本轮没有生产代码改动，也没有运行 Go 测试。要求下一轮提供本地 HEAD、工作区状态和定向测试结果。
+
+---
+
 ## 2026-12-25 — DEV-878 correction
 
 - Re-derived PatternTransform sampling coordinates and found the DEV-877 forward-transform addition in canonical tile rasterization was incorrect: `sampleWithContext` already applies the inverse PatternTransform at reference sampling, so applying the forward transform to the canonical raster double-transforms the stripe and moves it away from the sampled pixel.
