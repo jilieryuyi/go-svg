@@ -8995,3 +8995,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - This covers descendants that render directly because an enclosing capture owner already owns their transaction, ensuring the next sibling sees preceding child paint through BackgroundImage/BackgroundAlpha.
 - Production commit: `ffc97bf143076d42e62423ba686f5861b3ef27c4`.
 - Reuses the nested accumulate regression in `background_test.go`; no new test file. Go tests have not been run remotely; local verification remains pending.
+
+
+## DEV-784 — Distinguish BackgroundImage from BackgroundAlpha publication (2026-12-24)
+
+- Narrowed the filter-result replacement predicate to `BackgroundImage` dependencies only.
+- `BackgroundImage` results may already contain the captured backdrop and are published by replacement; `BackgroundAlpha` supplies only the backdrop alpha channel, so its foreground result must be source-over composited with the existing destination.
+- Production commit: `a9927f98bc8e48c3aa1d04a4821950dc2dfdb50f`.
+- Reuses the existing masked/clipped group-publication and nested-accumulate regressions in `background_test.go`; no new test file. Go tests remain unrun remotely.
