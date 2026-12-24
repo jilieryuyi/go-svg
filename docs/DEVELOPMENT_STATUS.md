@@ -11,6 +11,7 @@ Last updated: 2026-12-25
 - Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
 
 ## Latest repository baseline
+- DEV-869: repeated failure report still contains stale byte-only diagnostics; first two-level viewport assertion helper corrected. Confirm local main synchronization before treating output as fresh evidence.
 - Active user-reported failures: DEV-868 nested viewBox percentage dash-offset (3 focused branches). Production root cause unconfirmed; enhanced pixel diagnostics are being added in existing `rounded_rect_test.go`.
 - Normative guardrail: SVG 2 pathLength does not affect percentage distance-along-a-path calculations; do not scale percentage dashoffset by pathLength without distinguishing percentage contribution.
 - Latest code baseline before this documentation checkpoint: `e5e919ef463d65780c000b169d08cb50029aadb7` (2026-12-24 20:30:37 UTC); documentation checkpoint commits: `16fb0418`, `d850076b`, `c67d1fbd`.
