@@ -12804,11 +12804,13 @@ func TestMarkerContextStrokePatternTransformListOrderIsObservable(t *testing.T) 
 }
 
 
+// skewX shears along X as a function of Y. An X-only translation commutes
+// with skewX, so use a Y translation to make transform-list order observable.
 func TestMarkerContextFillPatternShearTranslationOrderIsObservable(t *testing.T) {
 	shearThenTranslate := renderMarkerContextPatternTransformOrder(t,
-		`fill="url(#derived)" stroke="none"`, "skewX(25) translate(1 0)")
+		`fill="url(#derived)" stroke="none"`, "skewX(25) translate(0 1)")
 	translateThenShear := renderMarkerContextPatternTransformOrder(t,
-		`fill="url(#derived)" stroke="none"`, "translate(1 0) skewX(25)")
+		`fill="url(#derived)" stroke="none"`, "translate(0 1) skewX(25)")
 	assertPatternPixelsHaveColor(t, shearThenTranslate, 255, 0, 0, "context-fill skewX then translate")
 	assertPatternPixelsHaveColor(t, translateThenShear, 255, 0, 0, "context-fill translate then skewX")
 	if bytes.Equal(shearThenTranslate, translateThenShear) {
@@ -12818,9 +12820,9 @@ func TestMarkerContextFillPatternShearTranslationOrderIsObservable(t *testing.T)
 
 func TestMarkerContextStrokePatternShearTranslationOrderIsObservable(t *testing.T) {
 	shearThenTranslate := renderMarkerContextPatternTransformOrder(t,
-		`fill="none" stroke="url(#derived)" stroke-width="2"`, "skewX(25) translate(1 0)")
+		`fill="none" stroke="url(#derived)" stroke-width="2"`, "skewX(25) translate(0 1)")
 	translateThenShear := renderMarkerContextPatternTransformOrder(t,
-		`fill="none" stroke="url(#derived)" stroke-width="2"`, "translate(1 0) skewX(25)")
+		`fill="none" stroke="url(#derived)" stroke-width="2"`, "translate(0 1) skewX(25)")
 	assertPatternPixelsHaveColor(t, shearThenTranslate, 255, 0, 0, "context-stroke skewX then translate")
 	assertPatternPixelsHaveColor(t, translateThenShear, 255, 0, 0, "context-stroke translate then skewX")
 	if bytes.Equal(shearThenTranslate, translateThenShear) {
