@@ -191,6 +191,12 @@ func markerOrientation(raw string, points []pathPoint, incoming, outgoing []path
 	if !hasOut && next >= 0 {
 		out, hasOut = markerPointDirection(points[index], points[next]), true
 	}
+	applyStartReverse := func(angle float64) float64 {
+		if position == 0 && strings.EqualFold(value, "auto-start-reverse") {
+			return angle + 180
+		}
+		return angle
+	}
 	if hasIn && hasOut {
 		inLen, outLen := math.Hypot(in.x, in.y), math.Hypot(out.x, out.y)
 		if inLen > 0 {
@@ -203,13 +209,13 @@ func markerOrientation(raw string, points []pathPoint, incoming, outgoing []path
 		if dx == 0 && dy == 0 {
 			dx, dy = in.x, in.y
 		}
-		return math.Atan2(dy, dx) * 180 / math.Pi
+		return applyStartReverse(math.Atan2(dy, dx) * 180 / math.Pi)
 	}
 	if hasOut {
-		return angleOf(out)
+		return applyStartReverse(angleOf(out))
 	}
 	if hasIn {
-		return angleOf(in)
+		return applyStartReverse(angleOf(in))
 	}
 	return 0
 }
