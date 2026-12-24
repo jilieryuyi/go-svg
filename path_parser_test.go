@@ -5878,7 +5878,7 @@ func TestParsePathRelativeAndSmoothCurvesRestartAfterClosepath(t *testing.T) {
 		wantStart, wantEnd, wantOutgoing pathPoint
 	}{
 		{name: "relative cubic", data: "M10 10 L20 10 Z c0 10 10 10 10 0", wantStart: pathPoint{10, 10}, wantEnd: pathPoint{20, 10}, wantOutgoing: pathPoint{0, 10}},
-		{name: "smooth cubic resets reflected control", data: "M10 10 C10 20 20 20 20 10 Z s10 -10 10 0", wantStart: pathPoint{10, 10}, wantEnd: pathPoint{20, 10}, wantOutgoing: pathPoint{20, -10}},
+		{name: "smooth cubic resets reflected control", data: "M10 10 C10 20 20 20 20 10 Z s10 -10 10 0", wantStart: pathPoint{10, 10}, wantEnd: pathPoint{20, 10}, wantOutgoing: pathPoint{10, -10}},
 		{name: "relative quadratic", data: "M10 10 L20 10 Z q5 10 10 0", wantStart: pathPoint{10, 10}, wantEnd: pathPoint{20, 10}, wantOutgoing: pathPoint{5, 10}},
 		{name: "smooth quadratic resets reflected control", data: "M10 10 Q15 20 20 10 Z t10 0", wantStart: pathPoint{10, 10}, wantEnd: pathPoint{20, 10}, wantOutgoing: pathPoint{10, 0}},
 	}
