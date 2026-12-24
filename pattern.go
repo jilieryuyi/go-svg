@@ -1213,7 +1213,6 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 			return fail()
 		}
 		viewportWidth, viewportHeight := p.budget.viewportWidth, p.budget.viewportHeight
-		viewportOriginX, viewportOriginY := p.budget.viewportOriginX, p.budget.viewportOriginY
 		// A context paint crosses the Marker boundary. Its percentage tile
 		// coordinates belong to the host's viewport, even while the Marker
 		// children are being rasterized in a smaller Marker viewport.
