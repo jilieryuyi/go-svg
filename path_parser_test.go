@@ -4844,8 +4844,9 @@ func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
 	for i := 0; i < 4093; i++ {
 		data.WriteString(" L1 1")
 	}
-	// The coincident arc after Z is omitted: it must not create an implicit
-	// subpath or consume the two remaining aggregate point slots.
+	// The coincident arc after Z is omitted as a segment, but the drawing
+	// command resumes from the closepath current point and creates the
+	// implicit subpath's initial moveto point, consuming one aggregate slot.
 	data.WriteString(" Z A5 5 0 0 1 -1000000 0")
 
 	paths, err := parsePathWithTolerance(data.String(), boundaryTolerance)
@@ -4856,13 +4857,16 @@ func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
 	for _, path := range paths {
 		totalPoints += len(path.points)
 	}
-	if len(paths) != 1 || totalPoints != maxSVGPathPoints-2 || !paths[0].closed {
-		t.Fatalf("geometry after omitted arc: subpaths=%d points=%d closed=%v, want 1/%d/true",
-			len(paths), totalPoints, len(paths) > 0 && paths[0].closed, maxSVGPathPoints-2)
+	if len(paths) != 2 || totalPoints != maxSVGPathPoints-1 ||
+		!paths[0].closed || paths[1].closed || len(paths[1].points) != 1 {
+		t.Fatalf("geometry after omitted arc: subpaths=%d points=%d closed=%v continuation=%d, want 2/%d/true/1",
+			len(paths), totalPoints, len(paths) > 0 && paths[0].closed,
+			func() int { if len(paths) < 2 { return 0 }; return len(paths[1].points) }(),
+			maxSVGPathPoints-1)
 	}
 
-	// The first non-omitted drawing command after closepath creates an
-	// implicit subpath start and endpoint, consuming exactly the two slots.
+	// The following line adds only its endpoint to the already-created
+	// implicit subpath, consuming the final remaining aggregate slot.
 	data.WriteString(" L3 3")
 	paths, err = parsePathWithTolerance(data.String(), boundaryTolerance)
 	if err != nil {
@@ -4889,8 +4893,9 @@ func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
 }
 
 
-// L1463: a coincident-endpoint arc after closepath is omitted and must not
-// create a phantom implicit subpath, for either absolute or relative syntax.
+// L1463: a coincident-endpoint arc after closepath is omitted as a segment,
+// while the drawing command still starts an implicit subpath at the restored
+// current point, for either absolute or relative syntax.
 func TestParsePathOmitsCoincidentArcAfterClosepath(t *testing.T) {
 	tests := []struct {
 		name string
@@ -4905,14 +4910,18 @@ func TestParsePathOmitsCoincidentArcAfterClosepath(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parsePath(%q): %v", tt.data, err)
 			}
-			if len(paths) != 1 {
-				t.Fatalf("subpath count = %d, want 1; geometry = %#v", len(paths), paths)
+			if len(paths) != 2 {
+				t.Fatalf("subpath count = %d, want 2; geometry = %#v", len(paths), paths)
 			}
 			if !paths[0].closed {
 				t.Fatalf("original subpath is not closed: %#v", paths[0])
 			}
 			if len(paths[0].points) != 2 {
 				t.Fatalf("original geometry point count = %d, want 2", len(paths[0].points))
+			}
+			if paths[1].closed || len(paths[1].points) != 1 ||
+				paths[1].points[0] != (pathPoint{0, 0}) {
+				t.Fatalf("implicit subpath after omitted arc = %#v, want one open start point at (0,0)", paths[1])
 			}
 		})
 	}
