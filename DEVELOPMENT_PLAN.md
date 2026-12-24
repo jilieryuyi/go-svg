@@ -28166,6 +28166,8 @@
 
 ### DEV-697 — 校正嵌套 Symbol slice 的 objectBoundingBox 外部采样点（2026-12-24）
 
+- **状态**：进行中；slice 采样修正已提交，referenced SVG meet 坐标映射仍待修复；本地测试未执行。
+- **进度**：失败归因 70%；slice 采样修正 100%；referenced SVG meet 根因定位 0%；本地验证 0%；协议验收 0%。
 - **失败用例**：`TestObjectBoundingBoxClipPathMapsUseInstanceBounds/nested_symbol_nonzero_viewBox_origin_slice_aligned_minimum` 与 `...slice_aligned_maximum` 在像素 `(21,12)` 得到不透明黑色，而测试原先期望透明。
 - **几何核算**：Symbol 的 viewBox 为 `5 7 10 10`，use viewport 为 `20×10`，slice 的统一缩放为 2，内容几何在 viewport 裁剪前宽 20；经内外两层 use 放置后，objectBoundingBox 的水平范围为 `[14,34]`，半宽 clipPath 覆盖 `[14,24]`。像素 `(21,12)` 位于该 clip 区域内，因此不适合作为外部采样点；改用 `(25,12)` 验证 clip 外透明。
 - **修改**：只调整现有 `engine_viewport_test.go` 中两个 slice 子用例的 outside 采样点；不改生产代码，不新增测试文件。
