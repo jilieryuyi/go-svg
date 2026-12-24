@@ -1657,6 +1657,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	var backgroundRasterInput *image.RGBA
 	var backgroundAlphaInput *image.RGBA
 	usesBackgroundImage, usesBackgroundAlpha := false, false
+	usesBackgroundInput := false
 	for _, dependency := range dependencyPlan {
 		if !primaryPrimitives[dependency.PrimitiveIndex] {
 			continue
