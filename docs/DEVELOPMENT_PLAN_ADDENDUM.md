@@ -1190,3 +1190,15 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - **提交：** engine 作用域修复 `c22fcd2bd06f4c9302a0d9488c5824574850de44`；engine 清理 `74826e6449353dcfb5337bfd45333be4ee5c7c34`；pattern 清理 `4516ee60bcb5d3c0331b911ca14091400dad6e20`。均直接进入 `main`。
 - **验证：** 未在远程编辑环境执行 Go 编译或测试，尚无通过结论。用户下一次运行 `go test ./... -json -timeout=300s` 可确认这三个编译错误是否消失。
 - **进度：** 三处编译错误的代码修复 100%；本地编译验证 0%；DEV-778 暂按 75% 记录。
+
+
+## DEV-779 — 清理 Pattern context viewport 残留引用并核验 main 当前源码（2026-12-24）
+
+- **用户反馈：** 编译仍报告 `engine.go` 中 `err` 未定义，以及 `pattern.go` 中 `viewportOriginX/Y` 声明未使用。
+- **核验发现：** 当前 `main` 的 `engine.go` 已不是报错日志对应的旧代码：几何边界调用使用 `geometryBounds, boundsErr := ...`，矩阵组合使用 `composedClipBase, matrixErr := ...`，源码中不再有这三处 `err` 赋值。当前 `pattern.go` 已删除 origin 的初始声明，但遗留了 contextStyle 分支的两条 origin 赋值，且后续不读取它们。
+- **本轮修复：** 删除 `pattern.go` 中两条无效 origin 赋值，并修正过时注释。viewport width/height 仍从 context paint host 取得；transform-origin 的参考框仍从共享 budget 计算，不改变现有坐标解析路径。
+- **提交：** `de897072b8f505d76dceefe52ccea3da4794a51f`，直接进入 `main`。
+- **源码复核：** 本轮再次读取 `main` 的两个文件，确认 `engine.go` 采用局部短声明，`pattern.go` 不再声明或引用未使用的 viewport origin 局部变量。
+- **验证限制：** 远程文件编辑环境不能运行 `go test`；没有声称构建通过。用户日志中的 engine 代码与当前 `main` 已不同，若再次出现同样行号，需核对测试执行的 commit/工作区是否已同步到最新 `main`。
+- **验收：** `go test ./... -json -timeout=300s`。若错误仍出现，请同时提供 `git rev-parse HEAD` 与 `git status --short`，用于确认测试快照。
+- **进度：** 源码修复 100%；源码复核 100%；Go 编译验证 0%。
