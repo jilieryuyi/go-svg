@@ -650,3 +650,14 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - Next acceptance: run the three nested-use tests with -v on current main; compare analytical bounds and logged raster footprints before modifying production code.
 - Status: analytical assertions authored; focused validation pending.
 - Progress: percentage geometry oracle 100%; transform geometry oracle 100%; production correction 0%; focused validation 0%.
+
+
+## DEV-764 — Nested-use pixel sampling and transform diagnostics (2026-12-24)
+
+- Percentage viewport test: updated pixel-center samples to match continuous bounds [6,3.6]-[14,8.4] and observed raster footprint (6,4)-(14,8). y=3 is outside and y=7 is inside; this was a test-oracle error, not a renderer defect.
+- Lime scan now reads RGBAAt directly because the supplied output combined a false scan result with opaque lime at the same sample coordinates, which cannot occur with the current predicate. This also checks whether the reported run used the latest source.
+- Transform test now logs the outer and inner use transform matrices. Raster footprint (6,3)-(8,5) differs from analytical bounds [7,3]-[9,5]; root cause remains open pending the new matrix trace.
+- Commit: 3970362aa696147c69b459bf0e9a5a7aa76da137.
+- Validation: not run remotely; no pass claimed. CI ignored.
+- Next acceptance: run the three focused tests and inspect transform matrices; then fix the exact matrix composition path if the mismatch reproduces.
+- Progress: percentage pixel oracle corrected 100%; lime scan made deterministic 100%; transform diagnosis instrumentation 100%; production correction 0%; focused validation pending.
