@@ -1,3 +1,13 @@
+## DEV-869 — Repair stale nested-dash diagnostic and verify test revision
+
+- **新反馈**：用户再次报告 DEV-868 的三个失败，错误文本仍是旧版简短格式（只含 byte/got/want）。但当前 main 的 `TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength` 已包含像素坐标/RGBA 诊断；因此这份日志与当前提交源码不一致，优先怀疑本地 checkout 未同步最新 main，不能据此推断新根因。
+- **修正**：检查发现 DEV-868 对双层 viewBox 测试的诊断替换未落在目标 helper 上；本任务直接修正该测试 helper，输出像素坐标、通道、双方 RGBA、deepest viewport diagonal、百分比 offset、pathLength scale。保留精确像素断言。
+- **生产分析**：嵌套 SVG viewport 更新发生在子树渲染前，继承的百分比 dash 属性会在 viewport 更新后重解析。当前证据仍不足以认定生产实现有误；先确保本地测试确实运行当前 main 的诊断版本。
+- **验证步骤**：先同步 `main` 并确认 `git rev-parse HEAD` 包含本任务提交，再运行两个定向测试；不能继续仅依据旧格式全量日志推断。
+- **进度**：源码/测试版本差异识别 100%；诊断修正 100%（静态）；生产根因 0%；运行验证 0%。CI 忽略。
+
+---
+
 ## DEV-868 — Nested viewBox percentage dash-offset mismatch diagnostics
 
 - **状态**：失败簇归类完成；增强定向测试诊断已准备提交；生产根因尚未确认。
