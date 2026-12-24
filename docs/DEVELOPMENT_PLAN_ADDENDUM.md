@@ -438,3 +438,13 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Next step:** use the first-pixel/extent report to isolate the responsible viewport transition before changing production coordinate logic. Avoid speculative origin changes.
 - **Validation:** Go tests not executed here. CI ignored.
 - **Status:** diagnostic instrumentation committed; underlying raster mismatch remains open.
+
+
+## DEV-745 — Restore nested viewport clip coordinate-space consistency (2026-12-24)
+
+- **Failure evidence:** after DEV-743, `TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip` returned invalid bounds and `TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds/zero-css` leaked beyond the use viewport.
+- **Correction:** the geometry traversal maps child bounds through `nestedViewport` before applying `intersectFloatBounds`. Therefore the physical viewport clip must remain in the containing-user coordinate system. DEV-743's inverse mapping put the clip in viewBox coordinates and mixed spaces at the intersection; removed that inverse mapping and restored the parent-space clip rectangle.
+- **Implementation commit:** `70c2b643a22c8f66d57fe9cc058122ad2466ab56`.
+- **Still open:** `TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice/slice` previously showed minX 20 vs explicit expansion minX 15. This needs separate path comparison; no speculative adjustment included.
+- **Validation:** Go tests not executed here. CI ignored.
+- **Status:** coordinate-space regression correction committed; all three user-reported cases await rerun.
