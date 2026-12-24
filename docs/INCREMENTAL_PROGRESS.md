@@ -7914,3 +7914,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Scope:** render-time and use-instance namespace validation remain unchanged; no new test file was added.
 - **Commit:** `df93f4273f267078cf2ae6fadff5cbbe23e4dc12`.
 - **Verification:** Go tests have not been executed in this environment. Run the focused command recorded in DEV-570 above; CI ignored.
+
+## DEV-571 — Legacy foreignObject inheritance through group bounds (2026-12-24)
+
+- **Fixed:** Legacy geometry bounds now carry synthetic-node compatibility through group/svg/symbol and use-target recursion, so a nested synthetic foreignObject no longer fails namespace preflight.
+- **Font inheritance:** Recursive calls continue to receive computed parent style; selected font x-height remains available to resolve descendant `ex` lengths.
+- **Scope:** Compatibility is opt-in from the legacy analytical entry. Other internal geometry/preflight callers remain strict. No new test file.
+- **Commit:** `73fd99ab6712d24dc672fe5f4856ba864b19332c`.
+- **Verification:** Go tests not run in this environment; use the focused DEV-571 command. CI ignored.
