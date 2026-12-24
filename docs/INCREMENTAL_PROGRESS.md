@@ -8045,3 +8045,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Status:** Production fix committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
 - **Verification:** `go test -run '^(TestMarkerAutoOrientationUsesTransformedHostTangents|TestMarkerTransformedTangentsPreserveZeroLengthVertices|TestMarkerAutoOrientationAcrossClosedSeamZeroLengthRuns|TestMarkerAutoOrientationDoesNotLeakAcrossSubpaths|TestMarkerTangentsAfterClosepathMatchIndependentSubpath)$' -count=1 -timeout=60s -v .`
 - **Follow-up:** Verify exact transformed vectors, start/mid/end angles, zero-length preservation, and closed-subpath tangent behavior.
+
+
+## DEV-584 — Marker context-fill 默认 Pattern 内容坐标夹具修正（2026-12-24）
+
+- 将 `renderDefaultUnitMarkerPattern` 中 `patternContentUnits` 默认 `userSpaceOnUse` 的内容矩形从归一化坐标改为覆盖宿主文档坐标的 `(0,0)-(24,12)`。此前开发计划已描述过这一修正，但 main 上实际 helper 仍保留旧坐标，本次以代码为准补齐。
+- 只修改既有 `pattern_test.go`，无生产代码改动、无新增测试文件。
+- Commit: `40344228f9900b91d402964eb4ffb5b7ee901729`。
+- **Status:** committed; Go runtime verification pending. No pass claimed. CI ignored.
+- **Next:** `go test -run '^(TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestMarkerContextPaintPatternUnitDefaultsIndependently)$' -count=1 -timeout=60s -v .`.
