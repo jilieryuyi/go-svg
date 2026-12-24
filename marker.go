@@ -38,8 +38,12 @@ func markerOrientation(raw string, points []pathPoint, incoming, outgoing []path
 	// seam join direction: the wrapped closing tangent and the first
 	// non-zero forward tangent must both contribute, regardless of which
 	// zero-length vertex carries a marker.
-	seamLeadingZeroRun := false
-	if closed && points[index] == points[0] {
+	// Marker-start at the first vertex is always a closed-subpath join:
+	// its incoming direction comes from the closing segment, even when
+	// closepath itself contributes a zero-length duplicate endpoint.
+	// Consecutive leading duplicate vertices share that same seam join.
+	seamLeadingZeroRun := closed && index == 0
+	if closed && index > 0 && points[index] == points[0] {
 		seamLeadingZeroRun = true
 		for i := 0; i <= index; i++ {
 			if points[i] != points[0] {
