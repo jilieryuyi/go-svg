@@ -18006,3 +18006,8 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 
 - Referenced SVG viewport mapping now obtains `preserveAspectRatio` through the common CSS cascade path, including presentation-attribute fallback, stylesheet declarations, inline declarations, and importance ordering.
 - CSS variable substitution and non-inherited CSS-wide keyword handling are included. Focused runtime verification remains pending.
+
+## DEV-772 — `<use>` ClipPath coordinate frames
+
+- `userSpaceOnUse` ClipPath coordinates on a `<use>` host remain in the referencing element's current user coordinate system; the `<use>` x/y placement applies to referenced shadow-tree geometry and must not be applied again to the clip resource.
+- The existing slice-overflow regression exercises the intersection of the referenced SVG viewport boundary and the independent host ClipPath. Runtime verification is pending.
