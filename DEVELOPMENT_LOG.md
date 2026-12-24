@@ -1,5 +1,13 @@
 # Development Log
 
+## 2026-12-25 — DEV-862 align pathLength percentage dash oracle tessellation
+
+- Three rounded-rectangle regressions failed in nested inherited dash/offset, percentage dash offset, and percentage-only/mixed dash components.
+- Source review confirmed the pathLength render path selects 0.01 geometry sampling tolerance, while explicit oracles without pathLength select 0.25. The raster comparisons therefore compared different rounded-rectangle polylines and antialiasing, not just dash semantics.
+- Updated the explicit sides to retain a neutral pathLength equal to the measured reference perimeter. This produces a unit calibration factor, preserves the explicit dash/offset values, and forces identical high-precision geometry sampling. Nested viewBox measurement uses the renderer's 0.01/1.5 local tolerance.
+- Kept byte-exact pixel assertions. No production behavior changed; no local Go test execution available and no PASS claimed. CI ignored.
+
+
 ## 2026-12-25 — DEV-861 add first-pixel diagnostics to transformed pathLength oracle
 
 - The transformed rounded-rectangle regression continued to fail after DEV-858 through DEV-860 aligned local tessellation tolerance, production maximum-scale calculation, and SVG transform parsing.
