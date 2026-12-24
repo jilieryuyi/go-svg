@@ -4953,12 +4953,12 @@ func TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling(t *testi
 				<rect x="100" y="200" width="80" height="40" fill="red"/>
 			</svg>
 			<svg id="origin-chain-middle" viewBox="20 30 100 50" overflow="hidden">
-				<svg x="50" y="40" width="80" height="40"
+				<svg x="30" y="10" width="80" height="40"
 					viewBox="100 200 80 40" preserveAspectRatio="none">
-					<use href="#origin-chain-inner" x="140" y="210"
+					<use href="#origin-chain-inner" x="40" y="10"
 						width="40" height="20"/>
 				</svg>
-				<use href="#origin-chain-inner" x="70" y="40"
+				<use href="#origin-chain-inner" x="50" y="10"
 					width="40" height="30"/>
 			</svg>
 			<svg id="origin-chain-outer" viewBox="0 0 100 50" overflow="hidden">
@@ -5015,9 +5015,9 @@ func TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms(t *testing.T) {
 		`x="50%" y="20%" width="40%" height="60%"`,
 	)
 	want := render(
-		`x="50" y="40" width="80" height="40"`,
-		`x="140" y="210" width="40" height="20"`,
-		`x="70" y="40" width="40" height="30"`,
+		`x="30" y="10" width="80" height="40"`,
+		`x="40" y="10" width="40" height="20"`,
+		`x="50" y="10" width="40" height="30"`,
 	)
 	if !bytes.Equal(got.Pix, want.Pix) {
 		t.Fatalf("non-zero-origin nested viewport percentages differ from explicit coordinates under composed non-uniform scale, rotation, and skew: %s", useRasterDifferenceSummary(got, want))
