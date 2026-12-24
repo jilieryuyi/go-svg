@@ -1932,7 +1932,7 @@ func TestNestedUseExpansionReachesCombinedClipReferenceBoundary(t *testing.T) {
 		wantErr error
 	}{
 		{name: "maximum combined depth accepted", uses: maxSVGReferenceDepth - 1},
-		{name: "clip reference beyond maximum rejected", uses: maxSVGReferenceDepth},
+		{name: "clip reference beyond maximum rejected", uses: maxSVGReferenceDepth, wantErr: ErrDocumentTooComplex},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root, err := parseSVG(strings.NewReader(buildDocument(tc.uses)))
