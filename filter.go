@@ -5967,9 +5967,11 @@ func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, co
 			var sums [4]float64
 			for ky := 0; ky < rows; ky++ {
 				for kx := 0; kx < columns; kx++ {
-					// A matrix's X basis is (a,b) and Y basis is (c,d).
-				// Keep the two kernel axes independent for rotated/sheared lattices.
-				dx := float64(kx-targetX)*stepX.a + float64(ky-targetY)*stepY.c
+					// stepX and stepY encode the raster-space displacement
+					// contributed by each kernel axis. Their X/Y components are
+					// stored in (a,b) and (a,d), respectively, by the lattice
+					// construction used for feConvolveMatrix.
+					dx := float64(kx-targetX)*stepX.a + float64(ky-targetY)*stepY.a
 					dy := float64(kx-targetX)*stepX.b + float64(ky-targetY)*stepY.d
 					sample := convolveSampleRGBA(src, float64(x)+dx, float64(y)+dy, edgeMode, preserveAlpha)
 					// SVG defines kernelMatrix in matrix order but applies it rotated 180 degrees.
