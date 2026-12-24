@@ -1,3 +1,11 @@
+## L2581 — Pattern transform validity and use-depth fixture (2026-12-25)
+
+- Apply the CSS transform grammar when deciding whether a literal CSS transform declaration is valid; do not let invalid inline text mask the `patternTransform` presentation hint. Preserve CSS-wide keywords and computed-invalid `var()` behavior.
+- Make the exact 256-reference-depth test use shallow sibling definitions connected by `use`, separating XML nesting limits from reference-depth limits.
+- Keep the Pattern/use cycle fallback defect open until the failing red-fallback test is demonstrated to pass.
+- Commits: `d8c5b8f33c88a41a30684fc8557baa6ab45839b2`, `422c542ae5f605f07b4eb61ad1ace7385c181685`, `9ec5e8dd1537d9f74a817408beff37256f526173`.
+- Runtime validation pending. CI ignored.
+
 ## L2580 — Pattern/use cycles, depth-boundary wrappers, and transform fallback (2026-12-25)
 
 - Make cyclic paint-server dependency handling fallback-aware across `<use>` subtrees; preserve the consuming Pattern's explicit fallback without allowing no-fallback cycles to recurse or paint.
