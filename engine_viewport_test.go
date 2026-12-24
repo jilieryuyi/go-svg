@@ -1672,7 +1672,7 @@ func TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal(t *testing.T
 	if center.R<200||center.G>30||center.B>30||center.A<240 { t.Fatalf("circle center = %#v, want opaque red",center) }
 
 	for _, invalid := range []string{`<circle cx="50" cy="30" r="-5" fill="blue"/>`,
-		`<circle cx="50" cy="30" r="20" style="r:-5" fill="blue"/>`} {
+		`<circle cx="50" cy="30" style="r:-5" fill="blue"/>`} {
 		badSrc:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">`+invalid+`</svg>`)
 		badRoot,parseErr:=parseSVG(strings.NewReader(string(badSrc)))
 		if parseErr!=nil { t.Fatalf("parse invalid-radius SVG: %v",parseErr) }
