@@ -4416,3 +4416,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: 8838d5340d600202986abf8d42a4e43669772009.
 - Go tests were not run in this remote workflow. No pass is claimed; CI ignored.
 - Next: run the three nested-use focused tests on this exact main revision. If analytical bounds pass but raster pixels fail, isolate the defect to viewport clipping/raster transform rather than analytical geometry; if bounds fail, fix the shared geometry traversal first.
+
+
+### DEV-764 — Nested-use raster oracle correction and transform tracing (2026-12-24)
+
+- User's percentage fixture raster footprint was (6,4)-(14,8), consistent with its continuous bounds [6,3.6]-[14,8.4]. Pixel-center sampling at y=3 is outside (center 3.5 < 3.6), while y=7 is inside (center 7.5 < 8.4). Updated inside/outside sample coordinates; renderer was not changed for this case.
+- Changed the lime scanner to inspect the returned RGBA image directly. The reported combination of `found=false` and opaque lime at the same coordinates is internally inconsistent, so this removes an unnecessary NRGBA conversion from the scan path.
+- Added outer/inner transform matrix diagnostics to the transformed nested-use test. User's raster footprint (6,3)-(8,5) disagrees with analytical bounds [7,3]-[9,5]; production change is deferred until matrix traces establish which stage drops or misorders the outer transform.
+- Commit: 3970362aa696147c69b459bf0e9a5a7aa76da137.
+- No Go tests run in remote editing workflow. CI ignored; no test pass claimed.
+- Next: rerun the three focused tests on this commit. Use direct RGBA scan and logged transform matrices to isolate remaining renderer-vs-bounds divergence before touching production code.
