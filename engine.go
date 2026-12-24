@@ -14284,34 +14284,79 @@ func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeig
 // Keep this optimization deliberately conservative: unsupported structures
 // continue through the ordinary viewport clipping path.
 func nestedSVGChildrenClipWithinViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, width, height, fontSize, rootFontSize float64, budget *temporarySurfaceBudget, parent svgStyle) bool {
-    if n == nil || n.name != "svg" || width <= 0 || height <= 0 || len(n.children) == 0 { return false }
-    painted := 0
-    for _, child := range n.children {
-        if child == nil { continue }
-        switch child.name {
-        case "defs", "title", "desc", "metadata", "animate", "animateColor", "animateMotion", "animateTransform", "set", "script":
-            continue
-        }
-        if svgNodeDisplayNone(child, parent) { continue }
-        switch child.name {
-        case "rect", "circle", "ellipse", "line", "polygon", "polyline", "path":
-        default:
-            return false
-        }
-        if len(child.children) != 0 { return false }
-        transform := strings.TrimSpace(nodeProperty(child, "transform"))
-        if transform != "" && !strings.EqualFold(transform, "none") && !strings.EqualFold(transform, "initial") && !strings.EqualFold(transform, "unset") { return false }
-        clipRaw := strings.TrimSpace(nodeProperty(child, "clip-path"))
-        if clipRaw == "" || strings.EqualFold(clipRaw, "none") || strings.EqualFold(clipRaw, "initial") || strings.EqualFold(clipRaw, "unset") { return false }
-        childStyle := styleForWithBudget(child, parent, budget)
-        bounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, width, height, childStyle.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: parent})
-        if err != nil || !bounds.valid { return false }
-        clipped, supported, err := markerChildClipPathBounds(child, bounds, ids, useStack, width, height, childStyle.fontSize, rootFontSize, budget, parent)
-        if err != nil || !supported { return false }
-        if clipped.valid && (clipped.minX < 0 || clipped.minY < 0 || clipped.maxX > width || clipped.maxY > height) { return false }
-        painted++
-    }
-    return painted > 0
+	if n == nil || n.name != "svg" || width <= 0 || height <= 0 || len(n.children) == 0 {
+		return false
+	}
+	// Child geometry is expressed in the nested SVG's user coordinate system.
+	// A viewBox may have a non-zero origin and dimensions different from the
+	// physical viewport, so bounds and percentage lengths must use that scope.
+	minX, minY, userWidth, userHeight := 0.0, 0.0, width, height
+	if x, y, viewWidth, viewHeight, present, err := parseViewBox(n.attrs["viewBox"]); err != nil {
+		return false
+	} else if present {
+		if viewWidth <= 0 || viewHeight <= 0 {
+			return false
+		}
+		minX, minY, userWidth, userHeight = x, y, viewWidth, viewHeight
+	}
+	localBudget := temporarySurfaceBudget{}
+	if budget != nil {
+		localBudget = *budget
+	}
+	localBudget.viewportWidth, localBudget.viewportHeight = userWidth, userHeight
+	localBudget.viewportOriginX, localBudget.viewportOriginY = minX, minY
+	geometryBudget := &localBudget
+
+	painted := 0
+	for _, child := range n.children {
+		if child == nil {
+			continue
+		}
+		switch child.name {
+		case "defs", "title", "desc", "metadata", "animate", "animateColor", "animateMotion", "animateTransform", "set", "script":
+			continue
+		}
+		if svgNodeDisplayNone(child, parent) {
+			continue
+		}
+		switch child.name {
+		case "rect", "circle", "ellipse", "line", "polygon", "polyline", "path":
+		default:
+			return false
+		}
+		if len(child.children) != 0 {
+			return false
+		}
+		transform := strings.TrimSpace(nodeProperty(child, "transform"))
+		if transform != "" && !strings.EqualFold(transform, "none") &&
+			!strings.EqualFold(transform, "initial") && !strings.EqualFold(transform, "unset") {
+			return false
+		}
+		childStyle := styleForWithBudget(child, parent, geometryBudget)
+		bounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, userWidth, userHeight,
+			childStyle.fontSize, rootFontSize, geometryBudget,
+			svgBoundsOptions{parentStyle: parent, includeStroke: true})
+		if err != nil || !bounds.valid {
+			return false
+		}
+		clipped := bounds
+		clipRaw := strings.TrimSpace(nodeProperty(child, "clip-path"))
+		if clipRaw != "" && !strings.EqualFold(clipRaw, "none") &&
+			!strings.EqualFold(clipRaw, "initial") && !strings.EqualFold(clipRaw, "unset") {
+			var supported bool
+			clipped, supported, err = markerChildClipPathBounds(child, bounds, ids, useStack,
+				userWidth, userHeight, childStyle.fontSize, rootFontSize, geometryBudget, parent)
+			if err != nil || !supported {
+				return false
+			}
+		}
+		if clipped.valid && (clipped.minX < minX || clipped.minY < minY ||
+			clipped.maxX > minX+userWidth || clipped.maxY > minY+userHeight) {
+			return false
+		}
+		painted++
+	}
+	return painted > 0
 }
 // nestedSVGOverflowDeclarationIsInherit reports an effective author or
 // presentation declaration of inherit before styleProperty resolves it.
