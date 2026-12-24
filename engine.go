@@ -15592,12 +15592,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if parseErr != nil || !finiteMatrixValue(number) || number >= 0 {
 				continue
 			}
-			winning, ok := styleProperty(n, key)
-			// Invalid negative XML presentation hints are deliberately omitted
-			// by styleProperty. If no author CSS value wins, retain the renderer's
-			// explicit error contract for a literal negative rx/ry attribute.
-			// A valid CSS declaration (including a math expression) overrides it.
-			if !ok || strings.TrimSpace(winning) == trimmed {
+			// styleProperty omits invalid presentation hints and may also return
+			// no value for CSS-wide rollback keywords. Detect author declarations
+			// directly here so a syntactically valid CSS math value such as
+			// calc(-4px) can override the negative XML hint and compute to auto.
+			_, inlineCSS, _ := cssDeclarationValue(n.attrs["style"], key)
+			_, stylesheetCSS, _, _, _, _, _, _ := stylesheetProperty(n, key)
+			if !inlineCSS && !stylesheetCSS {
 				return fmt.Errorf("negative rectangle corner radius")
 			}
 		}
