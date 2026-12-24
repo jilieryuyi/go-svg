@@ -22483,7 +22483,7 @@ func TestGaussianBlurPrimitiveSubregionHardClipWithinFilterRegion(t *testing.T) 
 // L2004: nested viewport clipping should restrict compositing to the transformed
 // viewport AABB, including rotated viewports and off-canvas coordinates.
 func TestNestedSVGViewportDeviceBounds(t *testing.T) {
-	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 20, f: 30}
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 20, f: 20}
 	got, ok := nestedSVGViewportDeviceBounds(transform, 2, 3, 6, 4, image.Rect(0, 0, 40, 40))
 	if !ok {
 		t.Fatal("nestedSVGViewportDeviceBounds() rejected a finite rotated viewport")
