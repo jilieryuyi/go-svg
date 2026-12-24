@@ -1,3 +1,12 @@
+## DEV-782 — Preserve fractional ClipPath edge coverage (2026-12-25)
+
+- **Reported test:** `TestClipPathFractionalEdgesPreservePixelCoverage` observed alpha 255 on all four fractional boundary pixels instead of partial coverage.
+- **Root cause:** clip geometry used a dedicated one-sample pixel-center rasterizer, while ordinary geometry used the shared 4×4 coverage estimator. This collapsed fractional clip edges to binary inclusion and contradicted the existing `TestFractionalClipBoundsAtPixelCenterEdges` coverage contract.
+- **Fix:** route clip geometry through the shared 4×4 rasterizer and remove the obsolete center-only helper. Updated the older subpixel-edge test to assert quarter/three-quarter coverage on the same sampling grid rather than binary center membership. No new test file.
+- **Commits:** `b04bb4f03634eb03ba237022c5e424a644f0e08e` (renderer), `c361a04640330de7720297823eb8989ef3cf2d87` (rasterizer cleanup), `e7496da2855a7b93925613343c3ed9f710dfdc6a` (test expectations).
+- **Status:** source and regression-test changes committed; local Go execution 0%; no PASS claim. CI ignored.
+- **Next:** run the reported fractional-edge test, `TestFractionalClipBoundsAtPixelCenterEdges`, updated subpixel coverage test, and transformed/nested ClipPath coverage tests.
+
 ## DEV-781 — Honor explicit CSS inherit for non-inherited clip-path (2026-12-25)
 
 - **Reported test:** `TestClipPathExplicitInheritResolvesParentDeclaration` returned an empty computed value for a child with `clip-path: inherit`.
