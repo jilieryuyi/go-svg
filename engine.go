@@ -7395,6 +7395,30 @@ func stylesheetPropertyExcludingLayers(n *svgNode, key string, excludedLayers ma
  return winner.value, true, winner.important, winner.ids, winner.classes, winner.types, winner.ruleOrder, winner.layerRank
 }
 
+// stylesheetPropertyExcludingInlineImportance selects the winning
+// stylesheet declaration after an inline revert-layer. Inline style is an
+// element-attached cascade step, distinct from the unlayered stylesheet layer.
+func stylesheetPropertyExcludingInlineImportance(n *svgNode, key string) (string, bool, bool, int, int, int, int, int) {
+	candidates := cssCascadeCandidates(n, key)
+	kept := candidates[:0]
+	for _, candidate := range candidates {
+		if candidate.inline {
+			continue
+		}
+		if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, candidate.value, false) {
+			continue
+		}
+		kept = append(kept, candidate)
+	}
+	winner, ok := resolveCSSCascadeCandidates(kept, func(value string) (string, bool) {
+		return value, true
+	})
+	if !ok {
+		return "", false, false, -1, -1, -1, -1, -1
+	}
+	return winner.value, true, winner.important, winner.ids, winner.classes, winner.types, winner.ruleOrder, winner.layerRank
+}
+
 func stylesheetPropertyExcludingLayerImportance(n *svgNode, key, excludedLayer string, important bool) (string, bool, bool, int, int, int, int, int) {
 	candidates := cssCascadeCandidates(n, key)
 	kept := candidates[:0]
@@ -7887,7 +7911,9 @@ case "path-length":
    // otherwise a normal unlayered rule incorrectly masks the preceding
    // named layer. Keep named layers eligible and preserve presentation
    // attributes as the lower-priority fallback when no layer remains.
-   layered,ok,_,_,_,_,_,_:=stylesheetPropertyExcludingLayerImportance(n,key,"",inlineImportant)
+   // Inline style is separate from the unlayered stylesheet layer;
+   // reverting it must leave unlayered stylesheet declarations eligible.
+   layered,ok,_,_,_,_,_,_:=stylesheetPropertyExcludingInlineImportance(n,key)
    if ok {
     if strings.EqualFold(strings.TrimSpace(layered),"revert") { return "",false }
     return resolveCSSWideInheritance(layered,true)
@@ -8115,7 +8141,15 @@ func cssCustomPropertyValueWithNode(n *svgNode, name string) (string, bool, *svg
 				// Revert-layer rolls back only the current importance tier.
 				// The opposite tier remains eligible after the current tier
 				// has been exhausted, matching the ordinary property cascade.
-				if candidate.important != winner.important || candidate.layer != layer {
+				// Inline style is an element-attached cascade step, not the
+				// unlayered stylesheet layer. Reverting an inline custom-property
+				// declaration must expose unlayered stylesheet declarations of
+				// the same importance instead of discarding them as one bucket.
+				if winner.inline {
+					if !candidate.inline || candidate.important != winner.important {
+						kept = append(kept, candidate)
+					}
+				} else if candidate.important != winner.important || candidate.layer != layer {
 					kept = append(kept, candidate)
 				}
 			}
