@@ -15834,7 +15834,7 @@ func TestNestedSVGViewportClipsOverflowingDescendants(t *testing.T) {
 			t.Errorf("inside nested viewport pixel %v = %#v, want opaque green", point, got)
 		}
 	}
-	for _, point := range [][2]int{{30, 15}, {31, 15}, {22, 22}, {9, 15}} {
+	for _, point := range [][2]int{{30, 15}, {31, 15}, {30, 22}, {9, 15}} {
 		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
 			t.Errorf("overflow outside nested viewport at %v = %#v, want transparent", point, got)
 		}
