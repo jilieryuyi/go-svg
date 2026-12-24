@@ -1,3 +1,15 @@
+## DEV-824 — Enforce the ClipPath direct-child content model
+
+- **状态**：生产代码修复已提交；本地定向测试待执行。
+- **失败用例**：`TestClipPathRejectsContainerDirectChildrenByCSSMaskingContentModel`。
+- **根因**：DEV-823 已让几何收集器不再把 `g` 当作轮廓，但渲染入口没有对 ClipPath 的直接子节点做内容模型校验。几何收集时跳过非法容器，最终表现为静默忽略，Render 返回 nil；因此调用方仍无法区分非法资源。
+- **修复**：新增直接子节点内容模型校验。允许合法几何、`use`、描述性元素（desc/title/metadata）及动画元素（animate/animateMotion/animateTransform/set）；拒绝 `g`、`svg`、`symbol`、`switch` 等不允许的容器/视口元素，并返回可通过 `errors.Is` 识别的 `ErrUnsupportedElement`。既有 `use` 间接引用校验保留。
+- **测试组织**：复用 `clip_test.go` 和 `engine_viewport_test.go` 的现有测试，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestClipPathRejectsContainerDirectChildrenByCSSMaskingContentModel$' -v -parallel=1 -timeout=1m .`。
+- **回归验证**：`go test -count=1 -run '^(TestClipPathRejectsContainerChildren|TestClipPathRejectsContainerDirectChildrenByCSSMaskingContentModel|TestClipPathUseRequiresDirectGeometryReference|TestClipPathDescriptiveAndAnimationChildrenDoNotContributeGeometry)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：远程 GitHub 编辑环境不执行 Go 测试；本地验证待执行。CI 结果按要求忽略。
+- **进度**：根因定位 100%；生产代码修改 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-823 — Reject direct container children in clipPath
 
 - **状态**：生产代码修复已提交；本地定向测试待执行。
