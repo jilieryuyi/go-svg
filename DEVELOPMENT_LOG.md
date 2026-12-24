@@ -2,15 +2,15 @@
 
 - **状态**：生产修复已提交；定向 Go 测试待用户本地执行。
 - **失败范围**：`TestPatternCachedSubtreeContainingUseDepthBoundary` 的两种构建顺序（内层先缓存、外层构建时缓存）均错误接受 one-over；`TestPatternDepthLimitedDependencyCanBeRetriedShallow` 未能拒绝深层消费者。
-- **根因**：`buildPatterns` 只在 Pattern 因深度超限而失败时写入 `patternDependencyDepth`。成功构建的 Pattern 虽然在首次构建期间通过 `activePatternDepthFrames` 更新了当时的祖先最大深度，但没有把自身的传递依赖深度存入缓存元数据。后续缓存命中只计算 Pattern 引用边，遗漏缓存子树内部的 `<use>` 与嵌套 Pattern 帧，导致定义顺序影响深度边界。
-- **边界校正**：深度上限是排他的。之前 `canEnterPatternDependencyDepth` 与缓存深度比较都允许下一帧恰好进入 `maxSVGReferenceDepth`，使无缓存构建和缓存命中都接受 one-over。现统一要求下一帧严格小于上限，并将缓存/预计算深度的拒绝条件改为 `>= maxSVGReferenceDepth`。
+- **根因复核与更正**：成功构建路径原本已在发布 Pattern tile 前写入 `patternDependencyDepth[id] = maximumDepth - dependencyDepth`；上一轮误判为该元数据缺失，额外提前写入属于冗余改动，现已撤销。真正需要严格区分的是缓存路径的累计深度与 `canEnterPatternDependencyDepth` 的入栈语义。
+- **边界校正**：`canEnterPatternDependencyDepth` 与渲染器一致：当前活动深度小于上限时允许再进入一帧，因此 `currentDepth == maxSVGReferenceDepth-1` 必须允许。缓存路径另需计入当前消费者 Pattern 的引用层级；缓存/预计算累计深度达到上限时拒绝，因此保留 `neededDepth >= maxSVGReferenceDepth` 与已知后代深度的 `>=` 检查。上一轮曾错误地把入栈 helper 也改为严格小于下一层，现已恢复。
 - **修复**：成功构建 Pattern 后，和深度失败分支一样，将 `maximumDepth - dependencyDepth` 保存为该定义的最大后代深度。保留最大值，确保缓存命中与重新构建使用同一深度模型；同时修正排他上限的 off-by-one，不改变循环检测或浅层重试语义。
 - **测试组织**：复用现有 `pattern_test.go` 的深度边界和浅层重试用例，不新增测试文件。
 - **定向验证**：
   - `go test -count=1 -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -v -parallel=1 -timeout=90s .`
   - `go test -count=1 -run '^TestPatternDepthLimitedDependencyCanBeRetriedShallow$' -v -parallel=1 -timeout=90s .`
 - **验证状态**：远程 GitHub 编辑环境无法执行 Go 测试；未宣称 PASS。CI 忽略。
-- **进度**：根因定位 100%；生产修复 100%；本地定向验证 0%；整体 75%。
+- **进度**：根因复核 100%；生产边界修正 100%；本地定向验证 0%；整体 70%。
 
 ---
 
