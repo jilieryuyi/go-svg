@@ -34557,7 +34557,7 @@ func TestFilterAppliesElementOpacityAfterPrimitives(t *testing.T) {
 			}
 			// NRGBAAt exposes straight (unassociated) color channels. RGBAAt would
 			// correctly report premultiplied red=128 for this half-alpha pixel.
-			got := img.NRGBAAt(4, 4)
+			got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
 			if got.R < 240 || got.B > 10 || got.A < 126 || got.A > 129 {
 				t.Fatalf("filtered element opacity pixel = %#v, want half-alpha red", got)
 			}
