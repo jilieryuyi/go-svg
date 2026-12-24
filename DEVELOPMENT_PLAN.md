@@ -30107,3 +30107,12 @@
 - **验证**：建议执行 `go test -run '^TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes$' -count=1 -v -parallel=1 -timeout=60s .`，随后编译/运行完整包测试。
 - **验证边界**：远程 GitHub 操作环境未执行 Go 测试；当前仅完成源码静态检查与提交。
 - **进度**：本次编译阻塞已修复，待用户本地验证。
+
+## DEV-866 — Nested percentage dash subtest isolation
+
+- **静态审查发现**：除 DEV-865 外，`TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes` 与 `TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes` 也在父测试作用域定义了 `render` / `assertSame` 闭包，并在子测试中调用；闭包内部的 `t.Helper`、`t.Fatalf` 因而捕获父级 `*testing.T`。
+- **修复**：两个测试的局部 `render` 和 `assertSame` 均显式接收子测试的 `*testing.T`；两个子测试的断言及全部渲染调用均传入当前 `t`。未更改渲染算法、像素期望或容差。
+- **提交**：`0dde55555554db2d1235f7177acb9be7605aaafa`、`40da3617b40c731f31a07334bba84f6ce380b7e1`。
+- **静态复核**：已重新读取远端文件，确认这两个测试的 helper 声明与调用参数一致；本轮没有执行 Go 编译或测试。
+- **验证命令**：`go test -run '^(TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes|TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes|TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes)$' -count=1 -v -parallel=1 -timeout=90s .`。
+- **进度**：同一 rounded-rectangle 测试簇中已识别的父级 T 捕获点完成静态修复；运行验证待本地执行。
