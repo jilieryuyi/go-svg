@@ -28541,3 +28541,7 @@
 - **Pattern 分支待查**：`contextFillUserTransform` 在 style 解析时被复制到 `fillPaintUserTransform`，而 Pattern raster 还存在独立的 `paintUserTransform` / tile CTM。需要继续追踪最终采样时使用哪个字段、何处应用逆矩阵，确认嵌套 scale(1.5) 是否确实进入 Pattern 的采样逆变换；目前仅在 use 分支赋值并不足以证明已生效。
 - **百分比 viewport 分支待查**：外层引用目标本身是 `<use>`，不是 Symbol；其内部 use 的 x/y 与 Symbol width/height 应始终相对活动 containing viewport（本用例根 viewBox 为 20×12），Symbol 自身 viewBox 映射只作用于实例内容。需要沿 `budget.pushViewport` / `nestedSVGViewportSizeInParent` / `nestedSVGViewportMatrixWithParentOrigin` 核对尺寸和 clip 是否一致。
 - **本轮状态**：未提交新的生产代码；三个用例仍失败。下一步先追踪 Pattern 采样端与 use viewport 的活动尺寸来源，再按根因做小范围修复并补充同模块测试。
+- **本轮生产修正**：追踪到 `contextFillUserTransform` / `contextStrokeUserTransform` 在样式解析阶段会被复制到 `fillPaintUserTransform` / `strokePaintUserTransform`，但实际填充与描边采样函数此前仍优先采用独立的 `paintUserTransform`。这使得 use 分支推进 context user-space frame 的结果没有进入 Pattern 的最终采样矩阵。现已在 `fillShape` 与 `affineStrokePaintPolygon` 中，对 context paint 优先采用其捕获的 fill/stroke user transform；普通 paint 仍沿用原有 paintUserTransform 逻辑。
+- **提交**：`1a0e4f5efd3bc212b6ce89a5d188fbb64217a8eb`。
+- **验证状态**：未运行 Go 测试；该修正是沿最终采样调用链发现的明确遗漏，但尚不能宣称 Pattern 回归通过。百分比 Symbol viewport 与嵌套 transform 顺序仍未修复/验证。
+- **下一步**：优先运行 DEV-721 三项定向测试。若 Pattern 用例通过，继续拆分百分比 viewport 与变换实例顺序；若仍失败，检查 Pattern 构建阶段传入 `paintTransform` 与 Pattern tile content CTM 是否发生二次逆变换。
