@@ -4803,3 +4803,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The reported one-rule result predates the current media-body parser (`7d7f54c`, 2026-12-25 00:03:15 +08:00) and media-query-list correction (`ef10cd2`, 00:05:08 +08:00).
 - Current `collectCSSRules` source path skips nonmatching print media, recovers after malformed dotted layer blocks, then continues through the matching nested layer and following outer layer.
 - No production change made from stale evidence. Focused post-fix local execution is pending; no pass claimed. CI ignored.
+
+
+## DEV-793 — Combined background-input retry budget
+
+- The reported retry budget failure predates `ecacebeb` (2026-12-24 15:39:04Z), which avoids the redundant BackgroundImage snapshot for stable leaf geometry.
+- The fixture's plain rect/literal fill qualifies: BackgroundImage is borrowed; BackgroundAlpha and the one primitive output each reserve four pixels, fitting the eight-pixel retry budget.
+- No new production edit made. Current-main verification remains pending; no pass claimed. CI ignored.
