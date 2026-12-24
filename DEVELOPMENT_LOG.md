@@ -1,3 +1,18 @@
+## 2026-12-25 — DEV-881 Pattern 缓存保留传递依赖深度
+
+- **状态**：生产修复已提交；定向 Go 测试待用户本地执行。
+- **失败范围**：`TestPatternCachedSubtreeContainingUseDepthBoundary` 的两种构建顺序（内层先缓存、外层构建时缓存）均错误接受 one-over；`TestPatternDepthLimitedDependencyCanBeRetriedShallow` 未能拒绝深层消费者。
+- **根因**：`buildPatterns` 只在 Pattern 因深度超限而失败时写入 `patternDependencyDepth`。成功构建的 Pattern 虽然在首次构建期间通过 `activePatternDepthFrames` 更新了当时的祖先最大深度，但没有把自身的传递依赖深度存入缓存元数据。后续缓存命中只计算 Pattern 引用边，遗漏缓存子树内部的 `<use>` 与嵌套 Pattern 帧，导致定义顺序影响深度边界。
+- **修复**：成功构建 Pattern 后，和深度失败分支一样，将 `maximumDepth - dependencyDepth` 保存为该定义的最大后代深度。保留最大值，确保缓存命中与重新构建使用同一深度模型；没有放宽深度上限，也没有改变循环检测。
+- **测试组织**：复用现有 `pattern_test.go` 的深度边界和浅层重试用例，不新增测试文件。
+- **定向验证**：
+  - `go test -count=1 -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -v -parallel=1 -timeout=90s .`
+  - `go test -count=1 -run '^TestPatternDepthLimitedDependencyCanBeRetriedShallow$' -v -parallel=1 -timeout=90s .`
+- **验证状态**：远程 GitHub 编辑环境无法执行 Go 测试；未宣称 PASS。CI 忽略。
+- **进度**：根因定位 100%；生产修复 100%；本地定向验证 0%；整体 75%。
+
+---
+
 ## 2026-12-25 — DEV-880 Pattern 测试前提校正
 
 - href 派生 opacity 测试错误地要求 `image.RGBA` 的红色通道保持 255，同时要求 alpha=64。RGBA 使用预乘通道，正确的半透明红色是约 `(64,0,0,64)`；修正断言。
