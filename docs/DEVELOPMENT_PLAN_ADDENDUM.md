@@ -619,4 +619,13 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Validation:** Go tests not executed in the remote GitHub editing workflow; no pass is claimed. CI ignored.
 - **Focused verification:** `go test -run '^TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions$' -count=1 -timeout=60s -v .`, followed by `go test -run '^(TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions|TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport|TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder|TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects)$' -count=1 -timeout=60s -v .`.
 - **Status:** diagnostic and analytical regression authored; production root cause remains open pending fresh focused output.
-- **Progress:** source audit 100%; bounds regression 100%; pixel diagnostics 100%; production correction 0%; focused Go validation 0%; adjacent Use validation 0%.
+- **Progress:** source audit 100%; bounds regression 100%; pixel diagnostics 100%; production correction 0%; focused Go validation 0%; adjacent Use validation 0%.## DEV-761 — Nested `<use>` raster-footprint diagnostics (2026-12-24)
+
+- **Input evidence:** user reported 1,684 failing tests in the broad run; the three retained failures are `TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions`, `TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport`, and `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`.
+- **Version check:** the reported failure strings do not include the NRGBA details already present in the previous `use_test.go` revision. Treat that run as a pre-diagnostic checkout/result; do not infer exact painted coordinates from it.
+- **Change:** existing tests now scan the rendered image and log the full bounding rectangle of lime/blue/red painted pixels. No new test files; no production code changed pending this evidence.
+- **Commit:** `97b61538737e5e25d0e5c31ab675454a01df57a3`.
+- **Validation:** not run in this remote editing workflow; CI ignored. The 1,684 broad-suite failures remain user-reported, not independently reproduced.
+- **Next acceptance:** run the three focused tests against the latest `main` HEAD and include `-v` so the painted bounds are visible. Then compare those footprints with the analytical bounds and only patch the diverging stage (viewport sizing, matrix composition, or referenced-node context).
+- **Status:** diagnostic instrumentation committed; root cause and production correction open.
+- **Progress:** failure classification 100%; source-version discrepancy identified 100%; raster-footprint diagnostics 100%; root-cause isolation 0%; production correction 0%; focused verification 0%.
