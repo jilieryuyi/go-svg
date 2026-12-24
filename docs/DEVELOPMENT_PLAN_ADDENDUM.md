@@ -57,6 +57,16 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - Static review confirms both instance rendering and host userSpaceOnUse clip construction call `svgUsePlacementWithViewportOrigin`; clip construction additionally composes the host transform list. No production change made without a current-source reproduction.
 - **Gate:** user-side test output must include the current `xml_test.go` assertion wording (or at minimum the synchronized `HEAD`/ `origin/main` SHAs and a fresh targeted test run). The reported 1672 failures remain unresolved/unverified. CI ignored.
 
+## DEV-737 — Correct nested-use transform bounds and percentage fixtures (2026-12-24)
+
+- **Reported failures:** `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder` omitted the outer `<use>` host transform in a direct geometry-bounds query. Two three-level reference comparisons used explicit values that incorrectly added non-zero viewBox minima to percentage lengths.
+- **Implementation:** added an explicit bounds traversal mode for whether the current `<use>` root transform is already owned by its parent/reference caller. Direct `<use>` bounds include the host transform; group-child and referenced-target traversals leave it to the caller, preventing both omission and double application.
+- **Regression fixture correction:** for percentage coordinates, resolve percentages against the active viewport extent without adding viewBox min-x/min-y a second time. Correct explicit equivalents in `TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling` and `TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms`: nested viewport x/y 30/10, inner use x/y 40/10, sibling use x/y 50/10. Percentages on width/height remain unchanged.
+- **Commits:** initial host-transform attempt `1ddb94e308687ce9c24ce2615d5f4e4a409ff047`; corrected ownership-aware bounds traversal `5572fcd3f588273c9ed29b11728f50f6822cf6a0`; fixture correction `297a433bbabb9c195ba14b99657e830aad1f5753`.
+- **Validation:** source-level only; local Go execution pending. No pass claimed. CI ignored.
+- **Next:** run the three reported tests; if bounds ordering still differs, compare host transform, supplemental x/y placement, and referenced-root transform independently. Then run adjacent nested-use transform/viewport tests.
+- **Progress:** failure triage complete; code and fixture changes committed; runtime verification pending.
+
 ## DEV-736 — Resolve CSS math in `<use>` user-space Mask transforms (2026-12-24)
 
 - **Audit finding:** the shared `svgUseSupplementalTransform` helper, used to position `userSpaceOnUse` Mask regions and Mask content, resolved x/y with `nestedSVGLengthWithFont`. That parser handled simple percentages and units but did not evaluate CSS math functions such as `calc()`, unlike ordinary `<use>` placement.
