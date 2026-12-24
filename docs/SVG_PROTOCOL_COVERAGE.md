@@ -18017,3 +18017,9 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - ClipPath geometry attached to a `<use>` host must be evaluated in the host's active user-space viewport. Traversal of the referenced SVG's own viewBox/slice viewport must not replace the host viewport context used by the clip resource.
 - The renderer now snapshots and restores the host viewport dimensions and origin before resolving and rasterizing the ClipPath. This complements DEV-772's rule that host ClipPath coordinates do not receive a second `<use>` x/y translation.
 - Runtime verification pending.
+
+## DEV-774 — `<symbol>` instance viewport and objectBoundingBox
+
+- For a `<use>` referencing a `<symbol>`, the objectBoundingBox coordinate system used by the host ClipPath is based on the concrete symbol instance viewport, rather than overflow-visible descendant paint extending beyond that viewport.
+- The viewport reference rectangle respects the `<use>` width/height overrides and x/y placement. Host transform is applied by the existing clip matrix.
+- Runtime verification pending.
