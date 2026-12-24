@@ -1,3 +1,13 @@
+## DEV-773 — Host viewport restoration during `<use>` ClipPath rasterization (2026-12-24)
+
+- Captured the referencing element's viewport dimensions and origin before rendering a clipped target layer; explicitly restore that viewport while resolving and rasterizing the host ClipPath. This prevents nested referenced SVG viewport traversal from changing the coordinate context used by host clip geometry.
+- Kept DEV-772's behavior: `<use>` x/y placement is not applied a second time to the host `userSpaceOnUse` ClipPath.
+- Existing yMax slice regression includes an unclipped control, confirming the referenced geometry paints without the host ClipPath. No new test file.
+- Commits: `2eb1a5b6`, `2ec2c90f`.
+- **Validation:** not run; no pass claimed; CI ignored.
+- **Next:** run the yMax slice + instance ClipPath regression and adjacent clip/viewport cases.
+
+
 ## DEV-772 — `<use>` ClipPath coordinate frame (2026-12-24)
 
 - Removed the extra `<use>` x/y translation from the `userSpaceOnUse` ClipPath base matrix. The referenced shadow-tree geometry receives x/y placement independently; applying it to the ClipPath shifted the host clip away from the geometry.
