@@ -1577,7 +1577,7 @@ func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
 // reverting only the unlayered inline layer. Negative CSS radius values remain
 // cascade winners and compute to the initial (square-corner) value.
 func TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS(t *testing.T) {
-	render := func(rx, ry, style string) image.Image {
+	render := func(t *testing.T, rx, ry, style string) image.Image {
 		t.Helper()
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="4" y="4" width="24" height="24" rx="` + rx + `" ry="` + ry + `" style="` + style + `" fill="red"/></svg>`)
 		img, err := Render(src, Options{Width: 32, Height: 32})
@@ -1586,7 +1586,7 @@ func TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS(t *testing.T) {
 		}
 		return img
 	}
-	assertSame := func(name string, got, want image.Image) {
+	assertSame := func(t *testing.T, name string, got, want image.Image) {
 		t.Helper()
 		for y := 0; y < 32; y++ {
 			for x := 0; x < 32; x++ {
@@ -1599,10 +1599,10 @@ func TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS(t *testing.T) {
 		}
 	}
 
-	square := render("0", "0", "")
-	rounded4 := render("4", "4", "")
-	rounded8 := render("8", "8", "")
-	elliptical48 := render("4", "8", "")
+	square := render(t, "0", "0", "")
+	rounded4 := render(t, "4", "4", "")
+	rounded8 := render(t, "8", "8", "")
+	elliptical48 := render(t, "4", "8", "")
 	for _, tc := range []struct {
 		name, rx, ry, style string
 		want image.Image
@@ -1615,7 +1615,7 @@ func TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS(t *testing.T) {
 		{name: "both negative CSS radii compute to auto", rx: "8", ry: "4", style: "rx: -4px; ry: -4px", want: square},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assertSame(tc.name, render(tc.rx, tc.ry, tc.style), tc.want)
+			assertSame(t, tc.name, render(t, tc.rx, tc.ry, tc.style), tc.want)
 		})
 	}
 }
