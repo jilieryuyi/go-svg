@@ -13223,10 +13223,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		} else {
 			maskNode = ids[ref]
 		}
-		// Resolve mask URLs through the final document ID map. A later
-		// non-mask element may shadow an earlier mask with the same ID; in
-		// that case the unavailable mask is ignored and the element renders
-		// normally, without reviving the earlier duplicate.
+		// Resolve mask URLs through the final document ID map. An existing
+		// target of the wrong element type is not a Mask resource and must be
+		// reported as an unsupported element rather than silently ignored.
+		// The final ID map remains authoritative for duplicate identifiers.
+		if maskNode != nil && maskNode.name != "mask" {
+			return fmt.Errorf("%w: mask reference %q targets <%s>", ErrUnsupportedElement, ref, maskNode.name)
+		}
 		if maskNode != nil && maskNode.name == "mask" {
 		if budget.maskStack==nil { budget.maskStack=make(map[string]bool) }; if budget.maskStack[ref] { return nil }; if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		// Keep the mask reference active from the start of resource processing,
