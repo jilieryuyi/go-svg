@@ -13371,7 +13371,6 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		resourceClip = strings.TrimSpace(resourceClip)
 		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
-			resourceClipRef := svgNodeCSSURLReference(clip, resourceClip)
 			{
 				// Always traverse the edge, including a repeated reference. The
 				// ordinary renderNode cycle guard sees clipGeometry=true and drops
