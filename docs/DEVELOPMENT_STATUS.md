@@ -11,11 +11,12 @@ Last updated: 2026-12-25
 - Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
 
 ## Latest repository baseline
-- Latest observed main HEAD before this status refresh: `c377215a78283b51675539d5f5ad864cd4b6acd5` (plan documentation; progress documentation: `97bfc282becb926b02d121ab68f716891e83c1b9`; production fixes: DEV-786 `83bd4601a958add9c6abd88c2dcc28b4c4731940`, DEV-785 `db9a754222d9be5283c9ee1bce86500d19f349a5`).
-- Latest implementation increment: DEV-786 — consistent orientation across consecutive leading zero-length vertices on a closed seam.
-- Source change: detect the initial same-coordinate run on a closed subpath and route every vertex in that run through seam join calculation; endpoint-only tangent behavior is retained away from the seam.
-- Regression: reuses `TestClosedPathMarkerOrientationAcrossConsecutiveLeadingZeroLengthSegments` in `marker_test.go`; no new test file.
-- Local Go execution: 0%; source change and documentation committed, but no runtime PASS claim. Independent-renderer comparison not performed. CI ignored.
+- Latest observed main HEAD before this status refresh: `d6c1fa88ea82dfb26334e7179a4f2ab0e8166c6d` (plan documentation; progress documentation: `0036f4808bf42141bc28d907e7ae81e6e7f58d7b`; production fixes: DEV-787 `78fe6c5f4e6d7b01cd988051f0b3c3f1f5863816`, DEV-786 `83bd4601a958add9c6abd88c2dcc28b4c4731940`).
+- Latest implementation increment: DEV-787 — apply auto-start-reverse after closed-seam join resolution.
+- Source change: closed-seam marker-start join and one-sided fallback results now receive the required 180° reversal for auto-start-reverse; marker-mid/end are unchanged.
+- Regression: reuses `TestClosedPathMarkerOrientationWrapsAcrossLeadingZeroLengthSegment` and the consecutive-leading-zero test in `marker_test.go`; no new test file.
+- The reported run predates DEV-786's source commit, so its plain-auto start-angle failure is stale evidence; rerun against current main.
+- Local Go execution: 0%; no runtime PASS claim. Independent-renderer comparison not performed. CI ignored.
 
 ## Plan progress
 
