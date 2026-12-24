@@ -470,19 +470,33 @@ func markerViewportClipMatrix(markerSVG *svgNode, viewportWorld matrix, width, h
 }
 
 func markerViewportContentMatrix(markerSVG *svgNode, viewportWorld matrix, width, height, refX, refY, fontSize, rootFontSize float64) (matrix, bool, error) {
-	viewWorld, visible, err := nestedSVGViewportMatrix(markerSVG, viewportWorld, width, height, width, height, fontSize, rootFontSize)
-	if err != nil || !visible {
-		return viewWorld, visible, err
-	}
-	// refX/refY are expressed in the Marker viewBox user coordinate system.
-	// Compose their translation before the viewBox mapping: viewWorld already
-	// contains that mapping, so appending a viewport-space offset here would
-	// scale the offset a second time (and mishandle meet/slice alignment).
-	viewWorld, err = multiplyFiniteMatrices(viewWorld, matrix{a: 1, d: 1, e: -refX, f: -refY})
+	// First map the viewBox reference point into viewport coordinates. The
+	// reference translation belongs after the viewBox mapping, not before it:
+	// M * translate(-ref) leaves M's viewBox-origin offset behind, whereas
+	// translate(-M(ref)) * M places the reference point exactly at viewport
+	// origin for every viewBox origin and preserveAspectRatio mode.
+	mappedRefX, mappedRefY, err := markerReferencePointInViewport(markerSVG, width, height, refX, refY)
 	if err != nil {
-		return matrix{}, false, fmt.Errorf("%w: invalid Marker reference point transform", ErrUnsupportedTransform)
+		return matrix{}, false, err
 	}
-	return viewWorld, true, nil
+	viewMapping, visible, err := nestedSVGViewportMatrix(
+		markerSVG, matrix{a: 1, d: 1}, width, height, width, height, fontSize, rootFontSize,
+	)
+	if err != nil || !visible {
+		return viewMapping, visible, err
+	}
+	contentPlacement, err := multiplyFiniteMatrices(
+		viewportWorld,
+		matrix{a: 1, d: 1, e: -mappedRefX, f: -mappedRefY},
+	)
+	if err != nil {
+		return matrix{}, false, fmt.Errorf("%w: invalid Marker reference point placement", ErrUnsupportedTransform)
+	}
+	contentWorld, err := multiplyFiniteMatrices(contentPlacement, viewMapping)
+	if err != nil {
+		return matrix{}, false, fmt.Errorf("%w: invalid Marker viewBox content transform", ErrUnsupportedTransform)
+	}
+	return contentWorld, true, nil
 }
 
 // markerPaintBoundsInHostSpace maps a Marker child's local paint bounds
