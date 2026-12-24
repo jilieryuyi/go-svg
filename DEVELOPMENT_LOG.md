@@ -667,3 +667,13 @@ The direct `makeBackgroundAlphaSurface` probe in the failing test already return
 
 Suggested local verification:
 `go test -count=1 -run '^TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds$' -v -parallel=1 -timeout=120s .`
+
+
+## DEV-906 — Investigate transparent userSpaceOnUse Pattern samples in nested viewBox (2026-12-25)
+
+The reported sheared nested-viewBox BackgroundCapture regression returns transparent pixels at the three asserted Pattern-mark samples; a rotated counterpart previously showed the same class of failure. The current main path routes percentage userSpaceOnUse Pattern dimensions through dynamic viewport resolution and contextual tile construction. The nested SVG renderer pushes the viewBox extent and non-zero origin before rendering descendants, while Pattern sampling resolves percentage lengths from that active viewport and inverse-maps device samples through the target CTM.
+
+Static inspection has not yet isolated whether the missing contribution originates in contextual tile rasterization, device-to-user sample mapping/tile phase, or backdrop snapshot publication. Since the visible Pattern contribution itself is absent in the reported output, changing only BackgroundAlpha compositing would be premature. No production code or test expectation was changed in this investigation. Next, add focused observability to existing `background_test.go` / `pattern_test.go`, compare shear and rotation under both BackgroundCapture and BackgroundImage, then patch only the demonstrated coordinate or publication defect. Remote GitHub editing cannot execute Go tests; no PASS claimed. CI ignored.
+
+Suggested verification:
+`go test -count=1 -run '^(TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .`
