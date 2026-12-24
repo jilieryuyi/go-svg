@@ -8023,3 +8023,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Status:** Production fix committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
 - **Verification:** `go test -run '^(TestMarkerAutoOrientationClipsPatternTilesAtViewportCorners|TestMarkerAutoOrientationRotatesPatternCoordinateFrame|TestMarkerAutoOrientationPreservesContextPatternPaint|TestMarkerTransformedHostPreservesPatternContextFill|TestMarkerTransformedHostPreservesPatternContextStroke|TestMarkerContextFillPatternContentClipsAtTileEdges|TestMarkerOverflowAndPatternTileClippingCompose)$' -count=1 -timeout=60s -v .`
 - **Follow-up:** Verify the two retained tile-edge samples and next-tile transparent gaps for both orientations; also check the existing contextual-pattern and rotated-pattern cases for regressions.
+
+
+## DEV-582 — Auto-oriented Marker context Pattern CTM (2026-12-24)
+
+- **Failure:** `TestMarkerAutoOrientationPreservesContextPatternPaint` returned transparent pixels for both context-fill and context-stroke userSpaceOnUse Patterns after a vertical host path caused Marker rotation.
+- **Root cause:** The fallback added in DEV-581 used the host element's CTM for an ordinary host paint. Marker children, however, are rasterized through `viewWorld`, which includes Marker placement, orientation, viewBox mapping, and ref-point adjustment. The contextual paint sampler receives device-space samples, so its captured user-space CTM must describe that same rendered Marker coordinate frame; using only the host CTM leaves the Pattern sampler in a different frame.
+- **Fix:** For non-contextual host fill/stroke, initialize the Marker context paint transforms from `viewWorld`. Preserve the captured transform unchanged when the host paint is already contextual. This keeps context-fill/context-stroke Pattern sampling aligned with Marker orientation and the actual child render transform.
+- **Production commit:** `2f933167388cbb772403c0096dcaf9bd62e2f925`.
+- **Status:** Production fix committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
+- **Verification:** `go test -run '^(TestMarkerAutoOrientationPreservesContextPatternPaint|TestMarkerAutoOrientationClipsPatternTilesAtViewportCorners|TestMarkerAutoOrientationRotatesPatternCoordinateFrame|TestMarkerTransformedHostPreservesPatternContextFill|TestMarkerTransformedHostPreservesPatternContextStroke|TestMarkerContextFillPatternContentClipsAtTileEdges|TestMarkerOverflowAndPatternTileClippingCompose)$' -count=1 -timeout=60s -v .`
+- **Follow-up:** Confirm rotated context-fill and context-stroke Pattern pixels are opaque at (4,5), while tile-edge clipping, non-contextual host transforms, and already-contextual host paint cases remain unchanged.
