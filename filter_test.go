@@ -14858,7 +14858,9 @@ func TestConvolveMatrixPreserveAlphaWithNonSquareKernelTargetAndDivisor(t *testi
 	src.SetRGBA(-2, 4, color.RGBA{R: 80, G: 40, B: 20, A: 128})
 	dst := image.NewRGBA(bounds)
 	convolveMatrixRGBA(dst, src, []float64{0, 1, 0, 0, 0, 0}, 3, 2, 2, 0, 1, 0, "duplicate", true)
-	if got, want := dst.RGBAAt(-2, 3), (color.RGBA{R: 40, G: 20, B: 10, A: 64}); got != want {
+	// preserveAlpha keeps the destination alpha, but the divisor still
+	// applies to the convolved straight-color channels before re-premultiplication.
+	if got, want := dst.RGBAAt(-2, 3), (color.RGBA{R: 20, G: 10, B: 5, A: 64}); got != want {
 		t.Fatalf("preserveAlpha non-square convolution = %#v, want %#v", got, want)
 	}
 }
