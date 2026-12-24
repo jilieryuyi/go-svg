@@ -809,6 +809,34 @@ func validateSVGFilterInitialNamedInputs(filter *svgNode, primary map[int]bool) 
 	return nil
 }
 
+// svgFilterSourceGraphicIsBackdropStable reports whether rendering the
+// target into SourceGraphic is guaranteed not to publish pixels into the
+// active enable-background canvas. Simple leaf geometry with literal paints
+// has no nested rendering transaction, so its BackgroundImage input can
+// safely borrow the already-captured surface instead of allocating a second
+// full-size snapshot. Be conservative for containers, references, and paint
+// servers: those paths may render nested content that advances the backdrop.
+func svgFilterSourceGraphicIsBackdropStable(n *svgNode) bool {
+	if n == nil || len(n.children) != 0 {
+		return false
+	}
+	switch n.name {
+	case "rect", "circle", "ellipse", "line", "path", "polygon", "polyline":
+	default:
+		return false
+	}
+	for _, property := range []string{
+		"fill", "stroke", "clip-path", "mask",
+		"marker-start", "marker-mid", "marker-end",
+	} {
+		value := strings.TrimSpace(nodeProperty(n, property))
+		if strings.Contains(strings.ToLower(value), "url(") {
+			return false
+		}
+	}
+	return true
+}
+
 func filterNeedsSourceGraphic(filter *svgNode) bool {
 	primary, err := svgFilterPrimaryPrimitiveIndices(filter)
 	if err != nil {
@@ -1789,13 +1817,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						if err != nil {
 							return err
 						}
+					} else if svgFilterSourceGraphicIsBackdropStable(n) {
+						// A simple leaf shape cannot publish into the Background
+						// canvas while SourceGraphic is rendered. Borrowing the
+						// already-captured surface is therefore an immutable input
+						// for this invocation and avoids a redundant full-frame copy.
+						backgroundRasterInput = backgroundSurface
 					} else {
-						// The invocation raster is device-space, but borrowing the
-						// owner's surface would not pin its pixels: nested SourceGraphic
-						// rendering can advance that surface before a later primitive
-						// reads BackgroundImage. Materialize an invocation-owned copy
-						// so BackgroundImage and the eagerly copied BackgroundAlpha
-						// observe the same entry backdrop for the whole filter chain.
+						// Containers and referenced paint/geometry can traverse
+						// nested rendering transactions that advance the backdrop.
+						// Pin those invocation-entry pixels before SourceGraphic.
 						backgroundRasterInput, err = invocation.materializeDeviceInput(backgroundSurface)
 						if err != nil {
 							return err
