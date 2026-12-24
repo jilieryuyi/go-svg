@@ -946,7 +946,9 @@ func TestMarkerStartAutoStartReversePointsAgainstPathDirection(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	got := color.NRGBAModel.Convert(img.At(0, 2)).(color.NRGBA)
+	// auto-start-reverse rotates the Marker viewport together with its
+	// content. Row y=2 lies outside that rotated viewport; sample y=1 instead.
+	got := color.NRGBAModel.Convert(img.At(0, 1)).(color.NRGBA)
 	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
 		t.Fatalf("auto-start-reverse marker pixel = %#v, want visible red marker extending before the path start", got)
 	}
