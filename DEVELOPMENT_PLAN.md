@@ -27619,3 +27619,12 @@
 - Fix: 将 xMinYMin 采样点改为 (3,2)，xMaxYMax 改为 (3,4)；两点均位于矩形完整覆盖的设备像素内。xMidYMid 保持 (3,3)。不改生产逻辑、不降低 alpha 阈值。
 - Validation: 待本地执行 `go test -run '^TestNestedSVGPreserveAspectRatioMeetAlignmentOffsets$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
 - P1 进度不变，待本地验收后关闭。
+
+
+### DEV-657 — 修正 nested SVG meet/slice viewport 测试的几何预期（2026-12-24）
+
+- Failure: `TestNestedSVGPreserveAspectRatioMeetSliceAndViewportClip` 在 meet 的水平边界采样到有效绘制内容，并在 slice 的 viewport 顶边采样到有效绘制内容，却错误期望透明。
+- Root cause: viewport 为 8×6（宽高比 4:3），viewBox 为 4×2（宽高比 2:1）。meet 以宽度为约束，内容映射为 8×4 并垂直居中，只产生垂直 letterbox，不存在水平 letterbox；slice 以高度为约束，内容映射为 12×6，填满 viewport 并水平裁切，不存在垂直 letterbox。旧测试把两种模式的空白轴判断颠倒。
+- Fix: 将 meet 透明采样点移到 viewport 内真实的上方 letterbox；slice 用 viewport 外的点验证边界外透明，并修正两个子测试名称。保留完整不透明内容采样和 viewport clipping 检查，不改生产渲染逻辑。
+- Validation: 待本地执行 `go test -run '^TestNestedSVGPreserveAspectRatioMeetSliceAndViewportClip$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
+- P1 进度不变，待本地验收后关闭。
