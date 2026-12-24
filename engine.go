@@ -11765,7 +11765,8 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	// the use host need the XML width/height rectangle, even when nested
 	// referenced content paints only a smaller region inside the viewport.
 	if (instance.name == "svg" || instance.name == "symbol") &&
-		nestedSVGViewportClipsOverflow(instance) {
+		nestedSVGViewportClipsOverflow(instance) &&
+		!svgSubtreeHasClippedNestedViewport(instance) {
 		// targetBounds has already passed through the nested SVG viewBox
 		// mapping in nodeGeometryBoundsWithViewport. Its viewport rectangle
 		// must therefore be expressed in the mapped parent user space, not
@@ -14450,14 +14451,12 @@ func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSi
 }
 
 // SVG x/y percentages on a nested viewport are measured from the active
-// user-space viewport origin. When the containing SVG has a non-zero viewBox
-// minimum, the percentage offset is added to that minimum; omitting it makes
-// nested percentage positions disagree with equivalent explicit user-space
-// coordinates. The same origin is carried by raster and analytical-bounds
-// traversal so nested <use> instances and following siblings share one scope.
+// user-space viewport origin. Absolute lengths are already expressed in that
+// user coordinate system and must not be shifted a second time. Keep this
+// distinction shared by raster and analytical-bounds traversal.
 func nestedSVGViewportOriginWithParentOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize, originX, originY float64, xHeight ...float64) (float64, float64) {
-	return originX + svgViewportLength(nestedSVGViewportProperty(n, "x"), 0, parentViewportWidth, fontSize, rootFontSize, xHeight...),
-		originY + svgViewportLength(nestedSVGViewportProperty(n, "y"), 0, parentViewportHeight, fontSize, rootFontSize, xHeight...)
+	return svgViewportCoordinate(nestedSVGViewportProperty(n, "x"), 0, parentViewportWidth, originX, fontSize, rootFontSize, xHeight...),
+		svgViewportCoordinate(nestedSVGViewportProperty(n, "y"), 0, parentViewportHeight, originY, fontSize, rootFontSize, xHeight...)
 }
 
 func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64, xHeight ...float64) (float64, float64) {
