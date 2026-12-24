@@ -28071,3 +28071,13 @@
 - **生产代码**：未修改；当前日志不支持认定 Pattern 坐标框实现错误。
 - **测试组织**：仅修改 `nested_test.go` 已有用例，不新增测试文件。
 - **验证**：不能在当前 GitHub 编辑连接中运行 Go 测试，尚未标记通过。执行 `go test -run ^TestNestedUseContextStrokeObjectBoundingBoxPatternUsesOuterInstanceBounds$ -count=1 -timeout=60s -v .`；随后回归 `go test -run 'TestNestedUseContext(Stroke|Fill)ObjectBoundingBox' -count=1 -timeout=60s -v .`。
+
+
+### DEV-684 — 固定嵌套 use 中 context-stroke userSpace Gradient 被目标变换重定位（2026-12-24）
+
+- **失败用例**：`TestNestedUseContextStrokeUserSpaceGradientKeepsOuterUseCoordinates`。像素得到 `RGBA(191,0,64,255)`，即 Gradient 只采样到约 25% 蓝色；采样像素位于设备 x≈5.5，而叶子目标带有 `translate(4 0)`，反变换后落在 Gradient 的 x≈1.5，符合错误地把叶子根变换纳入 Gradient CTM 的特征。
+- **根因**：use 分支把 `contextUserTransform` 初始化为 `contextFrameTransform = useMatrix * contextTransform`，并在引用 `svg` 时再追加目标 viewport 矩阵。该矩阵混入了被引用目标的根变换/视口映射。context-stroke paint server 是由 `<use>` 元素提供的，`userSpaceOnUse` 坐标应锚定在该 `<use>` 自己的用户坐标系；目标根变换只变换被绘制的实例几何，不应重新定位 paint server。对象边界框仍应使用 `contextFrameTransform` 与 `contextBounds`。
+- **修正**：`contextUserTransform` 改为 `useMatrix`；Pattern tile 的独立 paint CTM 只推进当前 `<use>` 的 placement，不再乘目标根变换。保留 `contextFrameTransform` 用于 objectBoundingBox paint；不改 Gradient 采样算法。
+- **回归覆盖**：保留 `TestNestedUseContextStrokeGradientComposesUseTransformAndXY` 的 use 自身 transform/x/y 组合场景；新增失败用例本身覆盖目标根 `translate(4 0)` 不得移动外层 Gradient 坐标。还需检查嵌套 symbol/svg 的 userSpace context paint 回归。
+- **测试组织**：修改 `engine.go` 与现有 `DEVELOPMENT_PLAN.md`，不新增测试文件。
+- **验证**：当前连接不能执行 Go 测试，未标记通过。执行 `go test -run 'TestNestedUseContext(Stroke|Fill).*(Gradient|Pattern)|TestUseContextFillUserSpaceGradientFollowsRotation' -count=1 -timeout=60s -v .`，重点检查 `TestNestedUseContextStrokeUserSpaceGradientKeepsOuterUseCoordinates`、`TestNestedUseContextStrokeGradientComposesUseTransformAndXY` 和 `TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform`。
