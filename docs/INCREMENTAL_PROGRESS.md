@@ -8954,3 +8954,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - `pattern.go`：移除 `sampleWithContext` 中未使用的 viewport origin 初始变量，不改变 context paint 覆盖赋值和百分比坐标解析。
 - 提交：`4516ee6`（pattern）、`c22fcd2` 与 `74826e6`（engine）、`04984aa`（开发计划），均已进入 `main`。
 - 尚未执行 Go 编译/测试；验证进度 0%。下一验收仍为 `go test ./... -json -timeout=300s`。
+
+
+### DEV-779 — Pattern viewport 残留变量清理与源码复核（2026-12-24）
+
+- 删除 `pattern.go` context paint 分支中不再使用的 `viewportOriginX/Y` 赋值；保留 viewport width/height 覆盖。
+- 复核当前 `main`：`engine.go` 已使用 `geometryBounds/boundsErr` 和 `composedClipBase/matrixErr`，不存在用户日志中旧版 `err` 赋值代码；`pattern.go` 不再有未使用的 origin 局部变量。
+- 代码提交 `de89707`；开发计划提交 `9447dc9`，均已进入 `main`。
+- 尚未执行 Go 编译/测试。若用户仍看到旧版错误，需核对运行工作区 commit 是否同步到当前 main。
