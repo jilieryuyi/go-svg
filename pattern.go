@@ -1987,7 +1987,12 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			defer func() { dependencyDepth-- }()
 			recordDependencyDepth(dependencyDepth)
 		}
-		maximumDepth := dependencyDepth
+		// Keep the summary relative to this Pattern's entry depth. The
+		// mutable dependencyDepth still includes this Pattern's frame until
+		// its deferred pop runs, so subtracting it at the end would make a
+		// nested Pattern's cached summary depend on its caller.
+		patternEntryDepth := dependencyDepth
+		maximumDepth := patternEntryDepth
 		activePatternDepthFrames = append(activePatternDepthFrames, &maximumDepth)
 		defer func() { activePatternDepthFrames = activePatternDepthFrames[:len(activePatternDepthFrames)-1] }()
 		building[id] = true
@@ -2020,6 +2025,9 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				if ref != "" && !useStack[ref] {
 					if target := ids[ref]; target != nil {
 						if !canEnterPatternDependencyDepth(dependencyDepth) {
+							// Include the blocked <use> edge in the required
+							// depth summary so cached callers cannot miss it.
+							recordDependencyDepth(dependencyDepth + 1)
 							markDepthLimited(id)
 						} else {
 							useStack[ref] = true
@@ -2056,6 +2064,10 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 									recordDependencyDepth(neededDepth)
 								}
 							} else if !canEnterPatternDependencyDepth(dependencyDepth) {
+								// The referenced Pattern would add one more
+								// document-reference frame, even though that
+								// frame cannot be entered.
+								recordDependencyDepth(dependencyDepth + 1)
 								markDepthLimited(id)
 							} else if building[ref] {
 								_, fallback, validPaint := parseSVGNodePaintReference(n, raw, inheritedSVGStyleForNode(n).currentColor)
@@ -2094,10 +2106,10 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return nil
 		}
 		if depthLimited[id] {
-			// maximumDepth includes this Pattern's own active frame. Store
-			// only the descendant contribution so another caller can combine
-			// it with its current depth without rescanning the suffix.
-			if descendantDepth := maximumDepth - dependencyDepth; descendantDepth > patternDependencyDepth[id] {
+			// Store the deepest required path relative to this Pattern's
+			// fixed entry depth. maximumDepth also records a blocked next
+			// frame, so a cached caller sees the same overflow as a fresh scan.
+			if descendantDepth := maximumDepth - patternEntryDepth; descendantDepth > patternDependencyDepth[id] {
 				patternDependencyDepth[id] = descendantDepth
 			}
 			return nil
@@ -2132,7 +2144,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		}
 		pattern.definitionID = id
 		delete(cyclic, id)
-		patternDependencyDepth[id] = maximumDepth - dependencyDepth
+		patternDependencyDepth[id] = maximumDepth - patternEntryDepth
 		patterns[id] = pattern
 		if release != nil {
 			releases = append(releases, release)
