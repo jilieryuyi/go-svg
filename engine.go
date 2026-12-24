@@ -8166,7 +8166,7 @@ func cssValueContainsVarFunction(raw string) bool {
 			i++
 			continue
 		}
-		if ch == '"' || ch == '\\'' {
+		if ch == '"' || ch == '\'' {
 			quote = ch
 			i++
 			continue
@@ -8195,7 +8195,7 @@ func cssValueContainsVarFunction(raw string) bool {
 			if digits == 0 {
 				i++
 			} else if i < len(raw) && isCSSSpace(raw[i]) {
-				if raw[i] == '\\r' && i+1 < len(raw) && raw[i+1] == '\\n' { i += 2 } else { i++ }
+				if raw[i] == '\r' && i+1 < len(raw) && raw[i+1] == '\n' { i += 2 } else { i++ }
 			}
 			continue
 		}
