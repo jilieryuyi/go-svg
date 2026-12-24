@@ -482,3 +482,8 @@ The Marker content matrix already contains the viewBox scale and preserveAspectR
 ## Increment L1835 — Share the Marker viewBox mapping
 
 Viewport clipping previously recalculated viewBox scale and preserveAspectRatio offsets separately from content painting. The duplicate calculations risked disagreement at alignment edges. `markerReferencePointInViewport` now transforms the reference point through `nestedSVGViewportMatrix`, exactly the mapping used for Marker content. Commit `22e3264462ba33aab1ddeba4559471e0751b1d2e`. Runtime verification pending.
+
+
+## Increment L1836 — Reference anchoring with a non-zero viewBox origin
+
+The content transform previously composed `viewBoxMatrix * translate(-refX,-refY)`. That does not cancel the viewBox origin translation: for a non-zero origin the reference point remains displaced. The correct composition maps the reference point first, then applies `translate(-mappedRef)` in viewport coordinates before the viewBox mapping. Content painting and viewport clipping now share the same mapped reference point. Commit `a0fbae437f5b0b9ba0aa329244408943b851e86e`. Runtime verification pending.
