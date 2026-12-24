@@ -7311,6 +7311,10 @@ func TestContextualPatternCycleGuardRejectsDifferentTargetBoundsAndAllowsRetry(t
 		transform: identity(),
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 		contextual: true, definitionID: "recursive-definition",
+		// A parsed Pattern carries a fully computed content style. Keep the
+		// hand-built fixture equivalent to that state: zero-value
+		// fillOpacity/strokeOpacity mean transparent paint, not SVG defaults.
+		contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1},
 		content: []*svgNode{{name: "rect", attrs: map[string]string{
 			"width": "0.25", "height": "1", "fill": "blue",
 		}}},
