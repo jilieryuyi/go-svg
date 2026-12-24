@@ -4621,3 +4621,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Next step**: compare local HEAD with e489ef069539a3f8770af6ca1b05e6a160683a90; if current, instrument the bounds and affine matrices in the focused tests and then fix the demonstrated coordinate-space mismatch.
 - **Focused commands**: go test -run '^TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform$' -count=1 -timeout=60s -v .; go test -run '^TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform$' -count=1 -timeout=60s -v .
 - **Validation**: remote environment cannot run Go tests; no pass claimed.
+
+
+### DEV-782 progress update — repeated reproduction (2026-12-24)
+
+- **Latest user run**: 1687 total failing tests; the same three `<use>` objectBoundingBox intersection pixels remain transparent. The aggregate count has improved, but these regressions are not resolved.
+- **Code-path review**: host transform is applied by `renderNodeContent`; use x/y placement is applied by the `<use>` branch; the host clip path independently composes the host transform and the instance bounds. The current static source confirms these intended stages, not their runtime numeric values.
+- **Production changes**: none this iteration; avoid ungrounded affine edits.
+- **Required next input**: local `git rev-parse HEAD`, to confirm the test binary's source revision. If it includes DEV-781, collect runtime values for bounds, host transform, bbox matrix, clipBase, and use instance matrix in the two focused tests.
