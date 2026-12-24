@@ -11846,12 +11846,14 @@ func TestObjectBoundingBoxPatternMarkerContextFillTransformOverrideChangesOutput
 }
 
 func TestObjectBoundingBoxPatternMarkerContextStrokeTransformOverrideChangesOutput(t *testing.T) {
+	// A full-tile child produces a seamless solid pattern, so translations
+	// cannot change its pixels. Keep a transparent gap to expose the phase.
 	override := renderMultiHostMarkerPatternFixture(t,
-		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.1 .1)"><rect width=".5" height=".5" fill="blue"/></pattern>
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.1 .1)"><rect width=".25" height=".25" fill="blue"/></pattern>
 		 <pattern id="derived" href="#base" patternTransform="translate(.2 0)"/>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	inherited := renderMultiHostMarkerPatternFixture(t,
-		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.1 .1)"><rect width=".5" height=".5" fill="blue"/></pattern>
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5" patternTransform="translate(.1 .1)"><rect width=".25" height=".25" fill="blue"/></pattern>
 		 <pattern id="derived" href="#base"/>`,
 		`fill="none" stroke="url(#derived)" stroke-width="2"`)
 	if bytes.Equal(override, inherited) {
