@@ -510,6 +510,24 @@ func resolveCSSCustomPropertiesWithFallbackStack(n *svgNode, inherited []cssCust
 				customDeclaration = definition
 				if definition != nil { resolutionNode = definition }
 				break
+			} else if !ok {
+				// A winning initial or revert declaration makes this
+				// element's custom property guaranteed-invalid. Do not keep
+				// walking to an ancestor and accidentally resurrect an
+				// inherited value; only an absent declaration inherits.
+				candidates := cssCascadeCandidates(current, name)
+				if len(candidates) > 0 {
+					best := 0
+					for candidateIndex := 1; candidateIndex < len(candidates); candidateIndex++ {
+						if cssCascadeCandidateWins(candidates[candidateIndex], candidates[best]) {
+							best = candidateIndex
+						}
+					}
+					keyword := strings.ToLower(strings.TrimSpace(candidates[best].value))
+					if keyword == "initial" || keyword == "revert" {
+						break
+					}
+				}
 			}
 			if (localBoundary != nil && current == localBoundary) || (len(inherited) > 0 && inherited[0].instanceRoot != nil && current == inherited[0].instanceRoot) { break }
 		}
