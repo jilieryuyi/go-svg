@@ -1,3 +1,12 @@
+## DEV-778 — Verify mixed-sign shear clip failure against sampling fix (2026-12-25)
+
+- **Reported test:** `TestClipMixedSignShearTransformPixelIntersection` observed opaque alpha at the green viewport-edge sibling, while expecting 9/16 coverage (alpha 143).
+- **Existing fix:** commit `5711b1c987c0c8978370c10f98178325c5e30f54` (`Honor configured sample count for clip rasterization`) changed `rasterizeFloatPaintWithSamples` to honor its `samples` argument instead of shadowing it with a fixed 4×4 count.
+- **Current-main audit:** `paint.go` on main still contains the corrected parameter-driven loops; `rasterizeFloatPaintAtPixelCentersWithError` requests one sample, while ordinary geometry requests four. The reported opaque result matches the pre-fix behavior and does not justify reverting or duplicating the fix.
+- **Action:** no production or test change. Treat this report as unverified against current main until the checkout/build cache is synchronized and the focused test is rerun.
+- **Status:** source audit complete; local focused execution unavailable in this environment; no pass claimed. CI ignored.
+- **Next:** synchronize latest `main`, clear stale test/build artifacts if needed, then run `go test -count=1 -run='^TestClipMixedSignShearTransformPixelIntersection$' -v -parallel=1 -timeout=1m .`. If it still fails on current source, capture the exact source revision and inspect the sibling's computed device-space bounds and coverage path before changing behavior.
+
 ## DEV-777 — Correct partial filter-surface intersection assertion (2026-12-25)
 
 - **Reported test:** `TestClipFilterSurfaceIntersectsPartiallyOutsideBounds` reported pixel (3,6) as unexpectedly preserved.
