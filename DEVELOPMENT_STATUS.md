@@ -285,3 +285,18 @@ go test -count=1 -run '^(TestBackgroundCapturePublishesShearedPatternInNestedVie
 ```sh
 go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution|TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-906 进展补充：capture wrapper 与 nested SVG scope 提交链静态审查（2026-12-25）
+
+- **审查范围**：复核 `engine.go` 中 `renderNodeWithBackgroundCapture`、`renderNodeContent`、`pushBackgroundScope`、`synchronizeBackgroundSurface` 的实际调用关系，并对照 `filter.go` 中 Filter invocation-entry Background 输入固定逻辑。
+- **确认的提交顺序**：当活动 owner 已由外层 capture wrapper 持有时，内部子节点不重复建立同一 owner 的 capture layer；子树完成后由外层 wrapper 将 child layer 合成到目标 dst，再调用 `synchronizeBackgroundSurface(dst)`。因此不能将当前旋转 viewport 失败简单归因为“完全没有 child-boundary sync”。
+- **nested SVG scope**：`renderNodeContent` 在进入子节点前先组合 SVG 元素 transform 与 nested viewport matrix，再 push 对应 viewport；若该 SVG 自身开启 `enable-background:new`，则通过独立 scope layer 绘制，并在成功返回时合成到其调用方 dst。viewport 状态由 defer 恢复。
+- **Filter 输入**：`applySVGFilter` 在 SourceGraphic 遍历前解析依赖并固定活动 Background frame；复杂 SourceGraphic 会物化 invocation-entry BackgroundImage，避免嵌套渲染期间切换到后续 frame。
+- **结论边界**：静态路径证明了存在明确的 child-layer commit、背景同步和 Filter 输入固定步骤，但尚不能证明这些步骤在旋转 nested SVG 的实际矩阵/裁剪边界下复制了正确像素。生产根因仍未确认；本轮不改生产代码、不更改像素期望，也不声称测试通过。
+- **下一步判别**：优先单独运行 `TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution`。若失败，问题位于 nested SVG viewport 可见绘制/裁剪/变换或 scope-layer commit；若通过，再与原 BackgroundCapture 用例对比，追踪 capture owner、dst/layer bounds、frame generation 及 Filter pinned surface 的像素一致性。随后再运行无 Filter 的 shear Pattern 隔离用例，避免把两个独立失败簇混为一谈。
+- **进度**：调用链静态审查 100%；隔离测试已提交 100%；生产根因确认 0%；Go 定向运行 0%；DEV-906 整体 45%。CI 忽略。
+
+```sh
+go test -count=1 -run '^TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution$' -v -parallel=1 -timeout=120s .
+```
