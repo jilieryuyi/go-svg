@@ -1,3 +1,17 @@
+## DEV-854 — Separate stale dasharray source from two test-oracle issues
+
+- **状态**：两处测试修正已提交；本地定向验证待执行。
+- **Dasharray 复核**：当前 main 的 nested-max 表达式为 `calc(max(20%, 2px) + 1px)`，其负数校准输出仍来自旧版减法表达式。用户报告的 -13.931210969... 精确对应旧用例，说明测试工作区没有包含提交 `a5a492f`。本轮不重复修改该用例。
+- **Context-stroke**：当前测试的目的仅是验证兄弟 `<use>` 实例间的颜色隔离；alpha=0xbf 是部分覆盖像素，不影响其 RGB 颜色通道仍为纯红/纯蓝。将断言改为 alpha 非零，同时保留 RGB 通道隔离检查，避免把抗锯齿覆盖率误判为实例污染。提交 `b74b31d43f921ddc8dd92a80d2a711799f221114`。
+- **Negative root dimension**：生产代码已将负尺寸转为 auto。复核发现无 viewBox 的第二个夹具在 height 回退到输出视口高度 20 后，矩形自身仍只有 10 单位高；原采样点 y=10 位于矩形下边界之外，不应要求为红色。改为采样 y=5，并将两种尺寸方向拆成命名子测试。提交 `178d05be0c498092d2f182e84e07e0c0fee46ab5`。
+- **测试组织**：沿用现有 `sibling_use_context_paint_isolation_render_test.go` 和 `svg2image_test.go`，未新增文件。
+- **定向验证**：
+  - `go test -count=1 -run '^TestRoundedRectNestedViewportInheritedMathDashArrayPathLength/calc_with_nested_max$' -v -parallel=1 -timeout=1m .`
+  - `go test -count=1 -run '^TestSiblingUseInstancesKeepContextStrokeIsolated$' -v -parallel=1 -timeout=1m .`
+  - `go test -count=1 -run '^TestRenderNegativeRootDimensionIsIgnored$' -v -parallel=1 -timeout=1m .`
+- **验证状态**：未执行本地 Go 测试；不宣称通过。CI 忽略。
+- **进度**：失败输出溯源 100%；测试 oracle 修正 100%；本地定向验证 0%；整体 67%。
+
 ## DEV-853 — Correct dasharray oracle and context-stroke raster sampling
 
 - **状态**：两处测试夹具修正已提交；本地定向验证待执行。
