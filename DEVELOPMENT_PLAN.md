@@ -29448,3 +29448,17 @@
 - **验证说明**：远程 GitHub 编辑接口不提供 Go 测试执行能力，测试结果待本地回传；按项目约定忽略 CI。
 - **进度**：根因定位 100%；夹具修正 100%；定向及关联回归待执行；本项整体 80%。
 
+## DEV-PATTERN-20261225-F — Contextual tile render-failure reservation rollback
+
+- **状态**：测试夹具修正已提交；定向验收待执行。
+- **失败用例**：`TestContextualPatternRenderFailureReleasesReservation` 中调用 `contextualTile` 得到了非 nil tile。
+- **根因**：原夹具把子节点设置为 `rect width="-1"`。负宽度矩形按 SVG 规则不会绘制，但这不是 renderer 返回错误的条件；子节点被忽略后，空白 tile 仍是一次成功构建，因此不会触发 reservation 回滚。
+- **修正**：将子节点替换为无 SVG namespace 的合成 `foreignObject`。renderer 对这种不合法的合成节点明确返回 `ErrUnsupportedElement`，从而真正覆盖子节点渲染失败时临时像素 reservation 与缓存条目的回滚路径。
+- **生产代码**：未修改；本次失败没有证明资源回滚实现存在缺陷。
+- **测试组织**：仅修改既有 `pattern_test.go`，未新增文件。
+- **提交**：`59454723e285ca87982b389aaee564d401a616d4`。
+- **定向验收**：`go test -count=1 -run '^TestContextualPatternRenderFailureReleasesReservation$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'ContextualPattern(RenderFailure|BudgetExhaustion|.*ReleasesReservation)' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：当前远程编辑接口不能运行 Go 测试；结果待本地执行回传。CI 按项目约定忽略。
+- **进度**：根因定位 100%；测试夹具修正 100%；定向及关联回归待执行；本项整体 80%。
+
