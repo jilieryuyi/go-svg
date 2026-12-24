@@ -3867,3 +3867,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [x] No production code change and no new test file. Commit on `main`: `f6f51a718ce7e3f10c68719c10c367b76fa94eb9`.
 - [ ] Focused runtime validation pending: `go test -run '^TestMarkerGeometryUsesReferencedPatternFill$' -count=1 -timeout=60s -v .`.
 - Status: test geometry now isolates Pattern paint from triangle-edge antialiasing; runtime validation pending. CI ignored.
+
+## DEV-537 — Marker inheritance through group and nested SVG (2026-12-24)
+
+- [x] Investigate `TestMarkerInheritanceAcrossGroupAndNestedSVG`: both inheritance paths produced red with alpha `0x70`, matching the known partial-coverage result from sampling the triangular Marker child's lower antialiased edge at (5,2).
+- [x] Replace only the Marker fixture geometry with a rectangle occupying the same 3-by-2 viewport footprint. This keeps the inherited `marker-end` property and both ancestor scenarios unchanged while making the sampled pixel an interior-coverage assertion.
+- [x] Keep the opaque-alpha requirement; no production change and no new test file. Commit on `main`: `7ad2dada9c6c12b1d74781211f40530022d19092`.
+- [ ] Focused runtime validation pending: `go test -run '^TestMarkerInheritanceAcrossGroupAndNestedSVG$' -count=1 -timeout=60s -v .`.
+- Status: fixture isolates marker inheritance from edge antialiasing; runtime validation pending. CI ignored.
