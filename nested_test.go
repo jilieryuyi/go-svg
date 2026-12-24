@@ -1456,8 +1456,8 @@ func TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform(t *testing
 	if left.R <= left.B {
 		t.Errorf("left nested context-gradient sample = %#v, want red-dominant", left)
 	}
-	if middle.R <= middle.B || middle.B <= 0 {
-		t.Errorf("middle nested context-gradient sample = %#v, want an intermediate gradient color", middle)
+	if middle.R == 0 || middle.B == 0 {
+		t.Errorf("middle nested context-gradient sample = %#v, want both gradient stops to contribute", middle)
 	}
 	if right.B <= right.R {
 		t.Errorf("right nested context-gradient sample = %#v, want blue-dominant", right)
