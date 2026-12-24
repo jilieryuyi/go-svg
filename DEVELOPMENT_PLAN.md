@@ -2801,3 +2801,15 @@
 - 提交：代码 `ae72196c7f25c841d7c534c179f318ad0bc7094c`（main）。
 - 状态：代码已提交；当前环境未运行 Go 测试，目标用例及普通层/重要层/inline/revert-layer 相关回归待本地验收。
 - 后续：运行 `go test -run ^TestMarkerCascadeInlineImportantLayerPrecedence$ -count=1 -timeout=60s -v .`，并验证几何属性、绘画属性及自定义属性共享级联路径没有优先级回归。
+
+
+### 2026-12-24：Marker inline revert-layer 回退按规范层级桶处理
+
+- 失败用例：`TestMarkerCascadeInlineRevertLayerExposesNamedLayer`。inline 普通声明 `marker-end: revert-layer` 后仍得到未分层样式表的 `url(#unlayered)`，预期回退到命名层 `url(#base)`。
+- 修改：共享 `resolveCSSCascadeCandidates` 的 `revert-layer` 回退不再以层名称字符串判定同层，而以级联比较器使用的规范化 `layerRank` 作为层桶身份；同时使用独立结果切片完成过滤，避免在遍历候选流时原地改写候选存储。
+- 设计约束：只回退相同 importance tier 且属于同一层级桶的候选；保留另一 importance tier 供后续级联处理。inline style 与未分层样式表声明共享 unlayered bucket，因此应一起回退，命名层声明保留。
+- 影响范围：共享 CSS-wide keyword 回退路径，可能影响 Marker、几何、绘画及自定义属性等使用该 resolver 的属性。
+- 测试组织：复用现有 `marker_test.go` 测试，无新增测试文件。
+- 提交：`479f7846918e17eb9339f1c7c383a0357796d240`（main）。
+- 状态：代码已提交；尚未在当前环境执行 Go 测试，目标用例与同 resolver 的 revert-layer 回归仍待验收。
+- 验收命令：`go test -run ^TestMarkerCascadeInlineRevertLayerExposesNamedLayer$ -count=1 -timeout=60s -v .`。
