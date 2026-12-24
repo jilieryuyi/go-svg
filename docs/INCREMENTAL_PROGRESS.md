@@ -1,3 +1,11 @@
+## DEV-733 — Translate user-space clipPath with referenced <use> placement (2026-12-24)
+
+- Fixed clipPath coordinate frame for `<use>`: the userSpaceOnUse clip matrix now composes the host's supplemental x/y placement after its transform property, matching explicit translated-group behavior. objectBoundingBox handling is unchanged.
+- Related regression reports: missing pixel (30,11) and extra pixel (3,4) in nested SVG viewport/clip intersections.
+- Production commit: bd5902b6a98ea9ba260669d9e5b60a08cb22b685.
+- Corrected the XML namespace attribute-count assertion to accept exactly the expanded XML lang name and its canonical alias, not namespace declaration attributes. Test commit: 87576de6e2dfabf6f7e6a3e4559f922a4dd66af8.
+- Verification: source inspection only; Go tests not executed here. CI ignored.
+
 ## DEV-732 — Absolute-coordinate edge-clamping fixtures (2026-12-24)
 
 - Corrected the four infinity edge-clamping fixtures to use the absolute coordinates of the source bounds (5,7)-(7,9), rather than zero-based local coordinates.
