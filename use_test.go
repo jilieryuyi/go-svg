@@ -9436,7 +9436,7 @@ func TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice(t *testing.T) {
 				math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-9 ||
 				math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-9 {
 				useNode := gotRoot.children[1]
-				targetNode := gotRoot.children[0].children[0].children[0]
+				targetNode := gotRoot.children[0].children[0]
 				explicitNode := wantRoot.children[0]
 				logViewport := func(label string, node *svgNode) {
 					w, h := nestedSVGViewportSizeInParent(node, 240, 180, 16, 16)
