@@ -934,9 +934,13 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 	// because an enclosing tile still needs to observe nested failures.
 	if p != nil && p.budget != nil {
 		cache := p.budget.patternContexts
-		if (cache == nil || len(cache.buildingDefinitions) == 0) &&
-			p.budget.patternContextFailureErr != nil &&
-			p.budget.patternContextFailureErrGeneration <= p.budget.patternContextFailureGeneration {
+		if cache == nil || len(cache.buildingDefinitions) == 0 {
+			// No Pattern builder remains to consume a pending failure. Any
+			// error state belongs to a completed top-level attempt, even when
+			// its reserved error generation is still ahead of the published
+			// generation (for example, an allocation failure recorded while
+			// unwinding a nested cache build). Retire it before starting an
+			// independent retry; active enclosing builders still retain it.
 			p.budget.patternContextFailureErr = nil
 			p.budget.patternContextFailureErrGeneration = 0
 		}

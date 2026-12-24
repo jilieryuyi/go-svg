@@ -8438,3 +8438,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态**：实现提交；Go 测试未在当前环境执行，尚待本地验收；CI 忽略。
 - **进度**：根因定位 100%；实现 100%；本地执行 0%；Pattern 单位组合验收 0%。
 - **验收命令**：`go test -run '^TestObjectBoundingBoxPatternWithUserSpaceContent$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestObjectBoundingBoxPatternWithUserSpaceContent|TestObjectBoundingBoxPatternRepeatsRelativeToTargetBounds|TestObjectBoundingBoxPatternTransformScalesTilePeriod|TestObjectBoundingBoxPatternTransformMovesTileOnBothAxes)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-623 — 清理已结束的顶层 Pattern 失败状态以允许嵌套重试
+
+- **失败用例**：`TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry`。
+- **根因**：失败错误的 generation 预留值可能领先当前已发布 generation；旧清理条件在无活动 builder 的新顶层重试时仍保留了历史错误。
+- **修复**：无活动 Pattern builder 时无条件清除上一轮错误及其 generation；若仍有活动外层 builder，则继续保留错误状态供其检测并回滚。
+- **修改范围**：`pattern.go`；复用 `pattern_test.go` 已有用例，无新测试文件。
+- **提交**：见本条提交记录（main）。
+- **状态**：实现已提交；Go 测试未在当前环境执行，尚待本地验收；CI 忽略。
+- **进度**：根因定位 100%；实现 100%；本地执行 0%；嵌套失败恢复验收 0%。
+- **验收命令**：`go test -run '^TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry|TestInvalidNestedContextualPatternSamplingAbortsOuterCache|TestNestedContextualPatternFailureDoesNotPublishPartialOuterTile)$' -count=1 -timeout=60s -v .`。

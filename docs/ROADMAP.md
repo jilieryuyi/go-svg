@@ -4881,3 +4881,13 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 测试：复用 `pattern_test.go` 既有用例，不新增测试文件，不修改测试预期。
 - **状态**：实现已提交；当前环境未运行 Go 测试，等待本地验证。CI 忽略。
 - **验收**：`go test -run '^TestObjectBoundingBoxPatternWithUserSpaceContent$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestObjectBoundingBoxPatternWithUserSpaceContent|TestObjectBoundingBoxPatternRepeatsRelativeToTargetBounds|TestObjectBoundingBoxPatternTransformScalesTilePeriod|TestObjectBoundingBoxPatternTransformMovesTileOnBothAxes)$' -count=1 -timeout=60s -v .`。
+
+
+## DEV-623 — 清理已结束的顶层 Pattern 失败状态以允许嵌套重试（2026-12-24）
+
+- 失败用例：`TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry`。内层 Pattern 首次因无效 Filter 失败，修复子节点后，同一外层 Pattern 仍无法成功生成瓦片。
+- 根因：失败错误与 generation 分开记录；错误 generation 可在缓存构建失败的回滚路径中暂时领先已发布 generation。旧清理条件要求错误 generation 不大于当前 generation，导致没有任何活动 Pattern builder 时，已结束尝试的错误仍可能残留并污染下一次独立构建。
+- 修复：`contextualTile` 仅在没有活动 Pattern builder 时无条件退役上一轮错误状态。存在外层 builder 时仍保留错误，不改变嵌套失败向外传播的机制。
+- 测试：复用 `pattern_test.go` 现有失败后修复重试用例；不新增测试文件、不放宽断言。
+- **状态**：实现已提交；本地 Go 测试未执行，待验证。CI 忽略。
+- **验收**：`go test -run '^TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry|TestInvalidNestedContextualPatternSamplingAbortsOuterCache|TestNestedContextualPatternFailureDoesNotPublishPartialOuterTile)$' -count=1 -timeout=60s -v .`。
