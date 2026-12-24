@@ -1870,7 +1870,7 @@ func TestLineGeometryInvalidCustomPropertiesUseInitialValues(t *testing.T) {
 		name, style string
 	}{
 		{name: "missing variable", style: "x1:var(--missing); y1:var(--missing); x2:80px; y2:48px"},
-		{name: "cyclic variable", style: "--a:var(--b); --b:var(--a); x1:var(--a); y1:var(--a); x2:80; y2:48"},
+		{name: "cyclic variable", style: "--a:var(--b); --b:var(--a); x1:var(--a); y1:var(--a); x2:80px; y2:48px"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
