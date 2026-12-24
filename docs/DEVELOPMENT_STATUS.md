@@ -4761,3 +4761,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Fixture semantics**: each completed filtered sibling should source-over publish its contribution before the next sibling captures BackgroundAlpha. Starting from alpha 128, expected successive backdrop alpha is approximately 192, 240, then 255. The observed constant 128 is consistent with the old backdrop-replacement publication path.
 - **Production changes**: none based on this pre-fix report. The current source-over classification is intended to let the next sibling observe the updated destination; this must be confirmed by post-fix local execution.
 - **Validation**: pending focused run on a checkout containing fc5ac9280ba454e94b70d14864546174680d42d6. Record git rev-parse HEAD. No pass claimed; CI ignored.
+
+### DEV-804 — triage BackgroundAlpha alpha-only snapshot with non-zero device bounds (2026-12-24)
+
+- **User-reported run**: TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds started at 2026-12-24 22:32:44 +08:00 (14:32:44Z). Direct alpha-probe assertions passed; applying the filter yielded transparent pixels at device coordinates (11,17), (12,17), and (13,17), instead of white pixels with alpha 64, 128, and 255.
+- **Relevant production fixes**: the BackgroundAlpha-only/source-over publication fix dae533c77afd72fad00b8b5d0b4cb841adb9d460 was committed at 14:58:43Z; the combined BackgroundImage + BackgroundAlpha classification fix fc5ac9280ba454e94b70d14864546174680d42d6 followed at 15:03:06Z.
+- **Conclusion**: the supplied execution predates both fixes and cannot be treated as evidence of current-main behavior.
+- **Diagnostic value**: direct makeBackgroundAlphaSurface sampling preserved the expected alpha values and non-zero bounds, while applySVGFilter produced transparent output. This separates alpha snapshot materialization from the complete filter invocation path (SourceGraphic rasterization, invocation surface coordinates, primitive input lookup, region clipping, and final publication). Do not assume the publication fix alone proves the entire invocation path correct.
+- **Current source inspection**: applySVGFilter creates an identity-coordinate surface context for the default non-filterRes path, eagerly materializes the alpha input when the primary graph consumes BackgroundAlpha, and uses source-over publication when BackgroundImage is not consumed. Post-fix local execution is required to establish whether the old transparent result is resolved.
+- **Production changes**: none based on this pre-fix report.
+- **Validation**: pending focused run on current main; no pass claimed. CI ignored.
