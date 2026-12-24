@@ -12258,7 +12258,8 @@ func renderNestedViewportMarkerPatternPercentage(t *testing.T, origin, paint str
 		<svg x="20" y="0" width="12" height="12" viewBox="10 20 12 12">
 			<defs>
 				<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" ` + origin + ` width="4" height="4">
-					<rect width="2" height="2" fill="red"/>
+					<!-- User-space content must overlap every tested tile origin; a 0..2 rect misses most tiles and invalidates the color-presence oracle. -->
+					<rect x="-100" y="-100" width="200" height="200" fill="red"/>
 				</pattern>
 				<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="0" markerWidth="4" markerHeight="4">
 					<path d="M0 -2 L4 0 L0 2 Z" fill="context-fill" stroke="context-stroke"/>
