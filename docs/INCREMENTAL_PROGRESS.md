@@ -8103,3 +8103,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 提交：`14b371d2f592764051d128589bc2cc6676e6c4e9`（main）。
 - **状态：**夹具修正已提交；Go 定向测试未在当前环境执行，不宣称通过。CI 忽略。
 - **验收命令：**`go test -run '^(TestMarkerContextPaintPatternOriginDefaultsToZero|TestMarkerContextPaintObjectBoundingBoxPatternPercentageOrigin|TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults)$' -count=1 -timeout=60s -v .`
+
+## DEV-591 — Marker context paint 宿主 objectBoundingBox 传递（2026-12-24）
+
+- `TestMarkerContextPaintPatternUnitDefaultsIndependently` 的 fill/stroke、两个独立缺省属性子用例均未出现红色像素。
+- 确认普通宿主图形的 `fillPaintBounds` / `strokePaintBounds` 没有被写入 computed style；`renderMarkers` 因而把无效 bounds 传给 context paint。objectBoundingBox Pattern 需要引用宿主图形的几何对象框，而不能使用 Marker 子路径或 Marker viewport。
+- 修改 `renderMarkers` 签名，显式接收宿主对象框；矩形、圆/椭圆传入解析几何边界，线段/多边形使用本地点边界，路径基于解析路径展开点计算边界。普通 host paint 将其对象框传入 context-fill/context-stroke；已是 contextual paint 的宿主则保留原始 bounds。保持既有 host user-space CTM 行为。
+- 代码提交：`5d6aeae2325d3c72183754976c482a6d3e888984`（`marker.go`）；`03ce38c4a34d1c5c94cd2d0f7f4d91dfe2a7c651`（`engine.go`）。
+- 测试复用现有 `pattern_test.go`，没有新增测试文件。
+- **状态：**代码已提交；当前环境未运行 Go 测试，不宣称通过。路径 bounds 使用展开点，曲线极值边界仍需专门回归验证。CI 忽略。
+- **验收命令：**`go test -run '^(TestMarkerContextPaintPatternUnitDefaultsIndependently|TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestObjectBoundingBoxPatternMarkerContextFillKeepsHostInstanceBounds|TestObjectBoundingBoxPatternMarkerContextStrokeKeepsHostInstanceBounds|TestMarkerContextPaintPatternOriginDefaultsToZero)$' -count=1 -timeout=60s -v .`
