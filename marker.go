@@ -593,8 +593,20 @@ if nonScalingMarker {
 					markerContext:=inheritedSVGStyleForNode(marker.parent)
 					markerContext.contextFill,markerContext.contextFillRef=style.fill,style.fillRef
 					markerContext.contextFillBounds,markerContext.contextFillTransform,markerContext.contextFillUserTransform=style.fillPaintBounds,style.fillPaintTransform,style.fillPaintUserTransform
+					if !style.fillPaintContext {
+						// A normal host paint has not yet been wrapped in a
+						// contextual paint frame. Marker context-fill must still
+						// evaluate userSpaceOnUse paint servers in the host's CTM,
+						// rather than the zero-value transform on svgStyle.
+						markerContext.contextFillTransform=transform
+						markerContext.contextFillUserTransform=transform
+					}
 					markerContext.contextStroke,markerContext.contextStrokeRef=style.stroke,style.strokeRef
 					markerContext.contextStrokeBounds,markerContext.contextStrokeTransform,markerContext.contextStrokeUserTransform=style.strokePaintBounds,style.strokePaintTransform,style.strokePaintUserTransform
+					if !style.strokePaintContext {
+						markerContext.contextStrokeTransform=transform
+						markerContext.contextStrokeUserTransform=transform
+					}
 					markerStyle:=styleFor(marker,markerContext)
 					markerXHeight,xHeightErr:=svgComputedFontXHeight(markerStyle,budget)
 					if xHeightErr!=nil { release();leaveMarkerReference();return xHeightErr }
