@@ -13150,9 +13150,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		clipViewport := n.name == "svg" && !n.deferNestedSVGViewportClip &&
 			viewportWidth > 0 && viewportHeight > 0 &&
 			nestedSVGViewportClipsOverflow(n)
-		if clipViewport && nestedSVGChildrenClipWithinViewport(n, ids, useStack, viewportWidth, viewportHeight, groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget), budget, groupStyle) {
-			clipViewport = false
-		}
+		// Always apply the nested viewport compositor when overflow requires
+		// clipping. A geometry-bounds proof that children fit inside the
+		// viewport is not sufficient to elide this stage: rasterized edge
+		// coverage can differ from the compositor's coverage, and ancestor
+		// ClipPath/Mask/Filter effects observe that difference. Keeping one
+		// clipping path makes contained and overflowing equivalents identical.
 		clipRect, hasClipRect := svg11ClipBounds(groupStyle.clip, n, viewportWidth, viewportHeight, groupStyle.fontSize, groupStyle.xHeight)
 		// CSS clip:auto means that the legacy clip property contributes no
 		// clipping region. The nested SVG viewport is clipped independently
