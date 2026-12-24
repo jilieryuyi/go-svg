@@ -305,6 +305,29 @@ func TestBilinearImageColorRespectsNonZeroSourceBounds(t *testing.T) {
 }
 
 
+func TestBilinearImageColorUsesNegativeBoundsOrigin(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(-13, -12, -10, -8))
+	want := []color.NRGBA{
+		{R: 5, G: 7, B: 11, A: 255},
+		{R: 17, G: 19, B: 2, A: 255},
+		{R: 23, G: 29, B: 31, A: 255},
+		{R: 37, G: 41, B: 43, A: 255},
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			src.SetNRGBA(-13+x, -12+y, want[y*2+x])
+		}
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			got := color.NRGBAModel.Convert(bilinearImageColor(src, float64(-13+x), float64(-12+y))).(color.NRGBA)
+			if got != want[y*2+x] {
+				t.Errorf("bilinearImageColor at absolute coordinate (%d,%d), bounds %v = %#v, want %#v", -13+x, -12+y, src.Bounds(), got, want[y*2+x])
+			}
+		}
+	}
+}
+
 func TestBilinearImageColorInterpolatesPremultipliedAlpha(t *testing.T) {
 	src := image.NewNRGBA(image.Rect(4, 9, 6, 10))
 	src.SetNRGBA(4, 9, color.NRGBA{R: 255, A: 255})
@@ -1437,7 +1460,7 @@ func FuzzBilinearImageColorNonZeroBounds(f *testing.F) {
 						diff = -diff
 					}
 					if diff > 257 {
-						t.Fatalf("sample at (%d,%d) with bounds %v differs by %d: got %#v, want RGBA(%d,%d,%d,%d)", x, y, src.Bounds(), diff, got, wr, wg, wb, wa)
+						t.Fatalf("sample at local (%d,%d), absolute (%d,%d), with bounds %v differs by %d: got %#v, want RGBA(%d,%d,%d,%d)", x, y, originX+x, originY+y, src.Bounds(), diff, got, wr, wg, wb, wa)
 					}
 				}
 			}
