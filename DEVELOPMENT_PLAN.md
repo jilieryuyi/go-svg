@@ -2755,3 +2755,11 @@
 - `auto-start-reverse` 仅作用于 marker-start。已有零长度子路径隔离逻辑保留。
 - 生产提交：`c56616bf3fa0b57d9fd792b181ab924efc7c3c69`；进度记录：`b22c78e39ac19ab931f757cef92b3ee805532825`。
 - 状态：修复已提交 main；测试尚未在当前环境运行，运行时验证 0%，待本地验收；忽略 CI。
+
+
+### 2026-12-24：DEV-581 — Marker context-fill 的宿主坐标变换
+
+- 修复普通宿主 fill/stroke 作为 Marker context paint 时丢失当前 CTM 的问题：仅当宿主 paint 本身不是 contextual paint 时，以 `renderMarkers` 的当前 `transform` 初始化 context paint 的 user-space transform；原本已捕获的 contextual paint 坐标框架保持不变。
+- 根因是普通 `url(#pattern)` paint 并未初始化 `fillPaintUserTransform` 等 context 专用字段，导致 Marker 内的 `context-fill` 以零值矩阵采样 Pattern。该修复覆盖 userSpaceOnUse paint server，未改动 Pattern tile viewport clip。
+- 生产提交：`17f7665f027536ed95ef513f91ae1f205bc604e3`；进度记录：`48fe70c5550297fea23dad38681c94e965eb34f7`。
+- 状态：修复已提交 main；Go 测试未运行，运行时验证 0%，待验收；忽略 CI。
