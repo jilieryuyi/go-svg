@@ -17887,3 +17887,10 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - The tests verify that the implicit restored start point and explicit endpoint are both charged, and that rejection returns no partial path geometry.
 - Existing `path_parser_test.go` retained; commit `f8ae62babe9367b05e358825d2b9ae8e7ce97348`.
 - **Conformance status:** source-level regression coverage added; execution pending. No verified coverage percentage advanced. CI ignored.
+
+
+## Marker orientation — CSS angle token boundaries
+
+- Marker `orient` angle parsing accepts unitless degrees and `deg`, `grad`, `rad`, `turn` dimensions. The numeric token and unit suffix must be contiguous; whitespace between them is invalid.
+- Regression coverage is grouped in `marker_test.go` (`TestParseMarkerAngleRejectsInvalidAndNonFiniteValues`). Source/test commits: DEV-729.
+- Runtime verification pending; not counted as accepted protocol coverage.
