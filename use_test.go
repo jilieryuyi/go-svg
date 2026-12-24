@@ -4973,6 +4973,38 @@ func TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling(t *testi
 		t.Fatalf("Render(explicit non-zero-origin dimensions): %v", err)
 	}
 	if !bytes.Equal(got.Pix, want.Pix) {
+		// Isolate each outer instance before changing shared viewport state.
+		// A failure in only one half distinguishes nested percentage resolution
+		// from state leaking across the sibling boundary.
+		cases := []struct {
+			name string
+			percentageSource string
+			explicitSource string
+		}{
+			{
+				name: "first outer instance",
+				percentageSource: strings.Replace(src, `<use href="#origin-chain-outer" x="100" y="10" width="100" height="50"/>`, "", 1),
+				explicitSource: strings.Replace(explicit, `<use href="#origin-chain-outer" x="100" y="10" width="100" height="50"/>`, "", 1),
+			},
+			{
+				name: "second outer instance",
+				percentageSource: strings.Replace(src, `<use href="#origin-chain-outer" x="10" y="10" width="40" height="20"/>`, "", 1),
+				explicitSource: strings.Replace(explicit, `<use href="#origin-chain-outer" x="10" y="10" width="40" height="20"/>`, "", 1),
+			},
+		}
+		for _, tc := range cases {
+			gotPart, gotErr := Render([]byte(tc.percentageSource), Options{Width: 200, Height: 100})
+			wantPart, wantErr := Render([]byte(tc.explicitSource), Options{Width: 200, Height: 100})
+			if gotErr != nil || wantErr != nil {
+				t.Errorf("%s diagnostic render errors: percentage=%v explicit=%v", tc.name, gotErr, wantErr)
+				continue
+			}
+			if !bytes.Equal(gotPart.Pix, wantPart.Pix) {
+				t.Errorf("%s mismatch: %s", tc.name, useRasterDifferenceSummary(gotPart, wantPart))
+			} else {
+				t.Logf("%s matches independently", tc.name)
+			}
+		}
 		t.Fatalf("percentage positions/dimensions with non-zero nested viewBox origins or sibling viewport restoration differ from explicit coordinates: %s", useRasterDifferenceSummary(got, want))
 	}
 }
@@ -6779,6 +6811,18 @@ func TestUseUserSpaceOnUseMaskResolvesCSSMathXY(t *testing.T) {
 		return img
 	}
 
+	mathX := svgViewportCoordinate("calc(25% + 1px)", 0, 24, 0, 16, 16)
+	mathY := svgViewportCoordinate("calc(25% + 1px)", 0, 16, 0, 16, 16)
+	literalX := svgViewportCoordinate("7", 0, 24, 0, 16, 16)
+	literalY := svgViewportCoordinate("5", 0, 16, 0, 16, 16)
+	mathPlacement, mathPlacementErr := svgUsePlacementWithViewportOrigin(&svgNode{name: "use", attrs: map[string]string{"x": "calc(25% + 1px)", "y": "calc(25% + 1px)"}}, 24, 16, 0, 0, 16, 16, 8)
+	literalPlacement, literalPlacementErr := svgUsePlacementWithViewportOrigin(&svgNode{name: "use", attrs: map[string]string{"x": "7", "y": "5"}}, 24, 16, 0, 0, 16, 16, 8)
+	if mathPlacementErr != nil || literalPlacementErr != nil {
+		t.Fatalf("use placement diagnostics failed: math=%v literal=%v", mathPlacementErr, literalPlacementErr)
+	}
+	if mathX != literalX || mathY != literalY || mathPlacement != literalPlacement {
+		t.Fatalf("CSS math coordinate resolution diverges before mask composition: math=(%g,%g) matrix=%#v literal=(%g,%g) matrix=%#v", mathX, mathY, mathPlacement, literalX, literalY, literalPlacement)
+	}
 	mathPosition := render("calc(25% + 1px)", "calc(25% + 1px)")
 	resolvedPosition := render("7", "5")
 	for y := 0; y < 16; y++ {
