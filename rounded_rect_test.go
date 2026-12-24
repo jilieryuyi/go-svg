@@ -634,7 +634,10 @@ func TestRoundedRectPathLengthPercentageDashComponents(t *testing.T) {
 		width, height = 20, 20
 		pathLength = 4.0
 	)
-	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01)
+	// The nested 30x30 viewport maps the 20x20 viewBox at 1.5x. Match
+	// the renderer's local geometry tolerance when measuring pathLength.
+	const nestedScale = 30.0 / 20.0
+	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01/nestedScale)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
