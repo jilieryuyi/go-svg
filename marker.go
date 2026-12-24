@@ -757,7 +757,7 @@ if nonScalingMarker {
 							// them as inline declarations on the detached group so
 							// stylesheet selectors matching the synthetic <g> cannot
 							// replace them (notably an invalid var() must stay none).
-							effectDeclarations = append(effectDeclarations, property+":"+value)
+							effectDeclarations = append(effectDeclarations, property+":"+value+"!important")
 						}
 					}
 					if len(effectDeclarations) > 0 {
