@@ -1,3 +1,10 @@
+## 2026-12-25 — DEV-875 rectangle radius cascade and quoted URL fixture
+
+- Fixed the negative XML rx/ry check: styleProperty intentionally filters negative presentation hints, so absence of a winning CSS value must still trigger the renderer's explicit negative-radius error. A winning CSS value can override the literal XML attribute.
+- Removed the redundant computed-negative error path. Negative CSS math results now flow through svgRectCornerRadii, whose existing semantics resolve them to auto rather than failing the render.
+- Fixed the shared CSS URL tokenizer test fixture by quoting the XML fill attribute with single quotes, allowing the CSS value URL( "#p" ) to remain valid XML. No parser/tokenizer behavior was changed.
+- Reused engine.go and reference_test.go; no new test file. Focused Go tests remain unrun in this remote editing session; no PASS claimed. CI ignored.
+
 ## 2026-12-25 — DEV-869 stale test diagnostics check
 
 - Repeated user output still shows the old byte-only assertion text for both focused tests, while current `main` already contains expanded diagnostics in the second test. This indicates the supplied output was likely produced from a checkout that does not include the latest test revision; it is not new pixel evidence.
