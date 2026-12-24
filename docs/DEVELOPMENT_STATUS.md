@@ -4851,3 +4851,6 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Nested viewport dash-offset oracle now measures the rounded rectangle with 0.005 local tolerance (0.01 device tolerance under 2x scale), matching renderer calibration for both stroke modes.
 - Implementation: `080495360524e389e809290af9498f2ce4af3897`; test update: `14317ca209a1053ac773855c7ab64fe39da00c2e`.
 - Go tests remain pending local execution. CI ignored.
+
+
+The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-calc inherited dash-array oracle) and `23c89427d977d7e87305002796c649af561d139e` (inherited percentage dash-offset oracle). Both use 0.005 local tolerance for the 2x maximum nested viewport scale.
