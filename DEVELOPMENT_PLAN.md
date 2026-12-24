@@ -27648,3 +27648,13 @@
 - Regression: 复用 `clip_test.go` 中的 `TestNestedSVGTransformedViewportIntersectsLegacyClipRect` 及同组 CSS cascade / fallback 测试，不新增测试文件。
 - Validation: 待本地执行 `go test -run '^(TestNestedSVGTransformedViewportIntersectsLegacyClipRect|TestNestedSVGTransformedViewportClipRectCSSCascadeParity|TestNestedSVGTransformedViewportClipCSSWideKeywordsAndVarFallback)$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
 - P1 进度不变，待本地验收后关闭。
+
+
+### DEV-660 — 避免嵌套 SVG 子几何与 viewport 边缘重复抗锯齿（2026-12-24）
+
+- Failure: `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter` 比较超出 viewBox 的矩形与恰好覆盖 viewBox 的矩形；经过 CSS 长度 transform-origin、旋转、嵌套 viewport clipping 和祖先 Gaussian filter 后，两者输出不一致。
+- Root cause: viewport clip 对所有内容统一再次执行边缘覆盖率采样。当简单子几何边缘恰好与 viewport 边缘重合时，子几何栅格化和 viewport clip 对同一条边缘重复应用覆盖率，导致边缘 alpha 被二次衰减；而超出 viewport 的几何只由 viewport clip 产生该边缘覆盖率。原有安全跳过判断只覆盖带 clip-path 的子元素，且按物理 viewport 的零起点坐标检查，没有正确处理非零 viewBox 原点/尺寸。
+- Fix: 扩展 `nestedSVGChildrenClipWithinViewport` 的安全判定：以 viewBox 的真实原点和尺寸建立局部 viewport scope；仅对无子节点、无自身 transform 的受支持基础图形计算包含 stroke 的保守 bounds；无 clip-path 时直接使用几何 bounds，有 clip-path 时继续要求 clip bounds 可可靠计算。只有所有可绘制子几何（含 stroke/clip）都完全位于 viewBox 内时，才跳过冗余的 viewport 二次裁剪。复杂或无法证明安全的内容仍走原裁剪路径。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter` 及相邻 nested viewport clipping 测试，不新增测试文件。
+- Validation: 待本地执行 `go test -run '^(TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter|TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter)$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
+- P1 进度不变，待本地验收后关闭。
