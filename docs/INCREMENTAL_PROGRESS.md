@@ -8223,3 +8223,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 当前环境未执行 Go 测试；CI 忽略。需要用户本地验证修正后的内部采样点确实覆盖蓝色。
 - **状态：**测试夹具修正已提交，待本地验证；若仍失败，下一步加测直接 Marker child、单层 use、双层 use 三个层级，以定位 context paint 在哪一层丢失，再改生产代码。
 - **验收命令：**`go test -run '^(TestMarkerContextStrokeSurvivesNestedUseInstances|TestPatternMarkerContextFillSurvivesNestedUseInstances|TestPatternMarkerContextStrokeSurvivesNestedUseInstances|TestUseContextStrokeUsesComputedUsePaintThroughNestedUse)$' -count=1 -timeout=60s -v .`
+
+
+#### DEV-603 — non-scaling-stroke auto-start-reverse 精确角度对照（2026-12-24）
+
+- [x] 检查 `TestMarkerNonScalingStrokeAutoStartReverseUsesTransformedTangent` 的设备空间切线链路：Marker start 使用路径出射切线；`non-scaling-stroke` 分支将切线向量经宿主 CTM 的线性部分变换，再由 `markerOrientation` 计算 `atan2(dy, dx) + 180°`。
+- [x] 对照显式角度：测试原常量 `198.434948823deg` 仅保留约 12 位有效数字，而生产路径直接使用 float64 的 `atan2(8,24)*180/π+180`。该差值虽极小，但逐像素比较会在恰落于抗锯齿采样边界的像素上放大为离散覆盖差异（本次报告像素 (18,4)）。
+- [x] 将测试 oracle 更新为 `198.43494882292202deg`，与 Go float64 角度计算结果保持同等精度；保留逐像素精确比较，不放宽容差。
+- [x] 本轮不改生产代码、不新增测试文件；变更集中在既有 `marker_test.go`。
+- [ ] 定向运行 `go test -run '^TestMarkerNonScalingStrokeAutoStartReverseUsesTransformedTangent$' -count=1 -timeout=60s -v .`，并运行 `TestMarkerNonScalingStrokeAutoStartReverseAcrossSkewsAndPositions` 与 Marker auto-start-reverse 回归组。
+- **验证状态：**静态源码与角度算式核对完成；当前环境未执行 Go 测试，不能标记运行通过。CI 完全忽略。
+- **后续判定：**若精度修正后仍出现像素差异，再检查 marker 绘制矩阵和非缩放描边设备空间切线是否采用同一 CTM；不得继续通过降低像素断言掩盖问题。
