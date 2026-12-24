@@ -405,3 +405,14 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Implementation commit:** `92a276f952629fedd230c5c7799fffedcc04c57c`.
 - **Validation:** Go tests not executable in this GitHub editing workflow; focused user-side verification pending. CI ignored.
 - **Status:** code committed; runtime verification pending. `TestUseCSSDimensionsDoNotOverrideNestedUseViewport` remains open and requires separate bounds-path diagnosis.
+
+
+## DEV-742 — Nested viewport origin semantics and clipped Use bounds (2026-12-24)
+
+- **Failure evidence:** `TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip` reported an expanded outer bound instead of the inner clipped viewport. `TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice` reported a left bound of 10 instead of 20 for both meet and slice.
+- **Root cause confirmed:** the DEV-741 origin adjustment added the active viewBox origin to absolute x/y lengths as well as percentages. Absolute coordinates already belong to the current user coordinate system; only percentage coordinate values need the active origin. In addition, referenced-root viewport expansion must not re-expand geometry when a descendant nested SVG establishes a tighter overflow clip.
+- **Fix committed:** route nested viewport x/y through `svgViewportCoordinate`, which adds the active origin only when the coordinate contains a percentage. Guard the referenced-root viewport-bounds expansion with `!svgSubtreeHasClippedNestedViewport(instance)`.
+- **Implementation commit:** `5859f7e2f186f862a3cfef6e93313c5867f94be1`.
+- **Remaining issue:** the meet/slice bounds mismatch is not yet explained or fixed; the new commit addresses the coordinate-semantics and nested-clip defects, but that specific regression still needs focused diagnosis and user-side verification.
+- **Validation:** no Go tests run in this GitHub editing workflow. CI ignored.
+- **Status:** partial fix committed; meet/slice bounds remain open.
