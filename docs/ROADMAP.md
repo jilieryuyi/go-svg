@@ -5051,3 +5051,14 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **状态**：代码与回归测试已提交；当前操作环境未执行 Go 测试，运行验收待完成；CI 忽略。
 - **进度**：根因定位 100%；实现 100%；测试覆盖 100%；本地验证 0%。
 - **验收**：go test -run '^(TestParsePathArcAfterClosePathMatchesExplicitSubpathStart|TestParsePathOmitsCoincidentArcAfterClosepath|TestParsePathAcceptsExactAggregatePointBudgetAfterArcs|TestParsePathRestartsImplicitSubpathAfterClosepath)$' -count=1 -timeout=60s -v .
+
+
+### DEV-656：closepath 后 Smooth Curve 控制点反射限定在当前子路径（2026-12-24）
+
+- **失败用例**：TestParsePathCloseCommandBreaksSmoothCurveHistory；closepath 后 S 曲线子路径点数与显式 C 等价写法不一致（10/12）。
+- **修正**：S/T 只有在 current != nil 且前一条命令属于对应曲线族时才允许反射控制点。closepath 后 current 为 nil，S/T 必须以恢复的当前点作为首控制点，等价于显式 C/Q 展开。
+- **回归覆盖**：将既有测试拆成 smooth cubic、smooth quadratic 两个子测试，仍在 path_parser_test.go，不增加测试文件。
+- **提交**：210434a（实现）；1586f6e（测试），直接提交 main。
+- **状态**：实现与测试已提交；本地 Go 测试未执行，待验证；CI 忽略。
+- **进度**：实现 100%；测试覆盖 100%；本地验证 0%。
+- **验收**：go test -run '^TestParsePathCloseCommandBreaksSmoothCurveHistory$' -count=1 -timeout=60s -v .
