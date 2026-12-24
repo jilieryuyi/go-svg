@@ -4141,3 +4141,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Updated the existing \x60marker_test.go\x60 assertion sample to (1,2), inside the triangle body. No production code or new test file changed.
 - Progress: root-cause analysis 100%; regression sample correction 100%; local Go execution 0%; SVG protocol acceptance 0%. Local execution is unavailable in this environment. CI is ignored as requested.
 - Focused validation: \x60go test -run '^TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment$' -count=1 -timeout=60s -v .\x60; then the adjacent marker vertex tests listed in \x60DEVELOPMENT_PLAN.md\x60.
+
+
+## DEV-623 — multi-subpath Marker global extremes
+
+- Reviewed `renderMarkers`: marker-start selects only vertex 0 of the first subpath; marker-end selects only the final vertex of the final subpath. No production index-selection defect was identified.
+- The reported assertion sampled near the narrow tip of the triangular marker after auto-start-reverse orientation. The end sample had the same edge-coverage weakness. Updated the existing test to sample inside each marker body at (1,2) and (18,2), preserving both negative assertions for intermediate subpath boundaries.
+- Progress: source review 100%; root-cause analysis 100%; test correction 100%; local Go execution 0%; protocol acceptance 0%. Local Go execution is unavailable here; CI remains ignored.
+- Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.

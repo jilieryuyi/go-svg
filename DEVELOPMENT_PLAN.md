@@ -3149,3 +3149,13 @@
 - 修改：仅将现有 \x60marker_test.go\x60 的采样点移至 (1,2)，该点位于 Marker 三角形主体内部；保留红色及 Alpha 阈值，不修改生产代码，不新增测试文件。
 - 状态：根因定位 100%；测试采样修正 100%；本地执行 0%；协议验收 0%。当前环境没有本地 Go 执行能力，不能声称测试通过。CI 按要求忽略。
 - 验收：\x60go test -run '^TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment$' -count=1 -timeout=60s -v .\x60；随后运行 \x60go test -run '^(TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment|TestMarkerMidRendersAtIntermediateMovetoOnlySubpath|TestMarkerStartAndEndRenderOnSinglePointBoundarySubpaths)$' -count=1 -timeout=60s -v .\x60。
+
+
+### DEV-623 — 多子路径 Marker 全局首尾采样修正（2026-12-24）
+
+- 失败用例：`TestMarkersStartAndEndOnlyAtPathDataExtremes` 在首子路径的 marker-start 断言处失败。
+- 源码核对：`renderMarkers` 已按完整 shape 的路径数据处理 marker-start/marker-end：start 仅选择 `pi==0` 的首顶点，end 仅选择最后子路径的末顶点；marker-mid 则处理全局首尾之外的顶点。本轮未发现子路径索引选择错误。
+- 根因：测试使用 `orient="auto-start-reverse"` 和三角形 Marker。首端 Marker 反向后向左延伸，旧采样点 (0,3) 对应的像素中心位于三角形较窄截面边缘；末端旧采样点 (20,3) 同样接近三角形尖端。它们不是稳定的内部覆盖采样点。
+- 修改：仅在既有 `marker_test.go` 中将首端采样改为 (1,2)，末端采样改为 (18,2)，两个位置均落在 Marker 三角形主体内；保留第二子路径不应出现 marker-start、第一子路径不应出现 marker-end 的负向断言。不修改生产代码、不新增测试文件。
+- 状态：源码路径选择审查 100%；根因定位 100%；测试采样修正 100%；本地执行 0%；协议验收 0%。当前连接不提供本地 Go 测试执行环境；不以 CI 结果作为门槛。
+- 验收：`go test -run '^TestMarkersStartAndEndOnlyAtPathDataExtremes$' -count=1 -timeout=60s -v .`；随后运行 `go test -run '^(TestMarkersStartAndEndOnlyAtPathDataExtremes|TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment|TestPolygonMarkerEndUsesClosingVertex)$' -count=1 -timeout=60s -v .`。

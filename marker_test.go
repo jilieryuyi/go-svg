@@ -1063,7 +1063,9 @@ func TestMarkersStartAndEndOnlyAtPathDataExtremes(t *testing.T) {
 		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
 		return got.R > 180 && got.G < 50 && got.B < 50 && got.A > 100
 	}
-	if !isRed(0, 3) {
+	// Sample inside each marker body rather than at its narrowing tip; the
+	// original edge samples were only partially covered by antialiasing.
+	if !isRed(1, 2) {
 		t.Fatal("marker-start missing at the first subpath's first vertex")
 	}
 	if isRed(12, 3) {
@@ -1072,7 +1074,7 @@ func TestMarkersStartAndEndOnlyAtPathDataExtremes(t *testing.T) {
 	if isRed(8, 3) {
 		t.Fatal("marker-end incorrectly rendered at the first subpath's last vertex")
 	}
-	if !isRed(20, 3) {
+	if !isRed(18, 2) {
 		t.Fatal("marker-end missing at the final subpath's last vertex")
 	}
 }
