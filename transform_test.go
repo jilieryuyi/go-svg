@@ -153,7 +153,7 @@ func TestParseCSSPatternTransformAcceptsCaseInsensitiveFunctionsAndUnits(t *test
 	if err != nil {
 		t.Fatalf("parseCSSPatternTransform() error: %v", err)
 	}
-	want, err := parseTransformList("translate(2 3) rotate(90) scaleX(2)")
+	want, err := parseTransformList("translate(2 3) rotate(90) scale(2 1)")
 	if err != nil {
 		t.Fatalf("parseTransformList() reference error: %v", err)
 	}
