@@ -29593,3 +29593,15 @@
 - **定向验收**：`go test -count=1 -run '^(TestPatternTilesShareTemporarySurfaceBudget|TestUsePercentagePositionUsesNearestNestedSVGViewBox|TestUsePercentagePositionComposesWithNestedSVGTransform)$' -v -parallel=1 -timeout=3m .`。
 - **版本确认**：执行测试前先运行 `git rev-parse HEAD`，确认输出为当前 main HEAD 或其后续提交；随后执行 `go test ./... -json -timeout=300s`。
 - **验证说明**：本轮通过 GitHub API 核对 main 当前源码和提交历史，未在本地运行 Go 测试；不将旧快照结果计为当前 main 的失败或通过。
+
+
+## DEV-FILTER-20261225-G — 修复 Background 输入预捕获条件导致的编译失败
+
+- **状态**：生产代码修复已提交；等待本地 Go 编译与测试验收。
+- **用户报告**：全量测试在编译阶段失败，提示 `applySVGFilter` 中 `usesBackgroundInput` 与 `usesBackgroundAlpha` 未定义。
+- **根因**：Background 输入依赖分析阶段分别计算了 `usesBackgroundImage` 与 `usesBackgroundAlpha`，后续捕获阶段却检查了不存在的汇总变量 `usesBackgroundInput`。该守卫本应在任一 Background 输入被引用时执行，因此直接使用两个已计算标志的逻辑或；`usesBackgroundAlpha` 保留为依赖分析阶段的局部标志，并在后续背景 Alpha 栅格生成与 backdrop 合成逻辑中使用。
+- **修复**：将 `if usesBackgroundInput` 改为 `if usesBackgroundImage || usesBackgroundAlpha`。不改变输入依赖图、Surface 分配策略或 BackgroundImage/BackgroundAlpha 的像素语义。
+- **提交**：`46652646a21ca8612de2c85f78b48df33ad2fb52`（`fix: guard required SVG filter background inputs`）。
+- **定向验收**：`go test -count=1 -run 'Background|Filter.*(Input|Alpha)|CombinedBackground' -v -parallel=1 -timeout=5m .`。
+- **全量验收**：`go test ./... -json -timeout=300s`。
+- **验证说明**：已通过源码静态检查确认守卫引用的两个变量均在 `applySVGFilter` 同一函数作用域内声明；本环境未执行 Go 编译/测试，不宣称测试通过。
