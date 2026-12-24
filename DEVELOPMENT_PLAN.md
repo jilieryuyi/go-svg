@@ -28640,3 +28640,17 @@
 - **提交**：`a9927f98bc8e48c3aa1d04a4821950dc2dfdb50f`。
 - **覆盖**：复用 `background_test.go` 中 masked/clipped group publication 与 nested accumulate 回归；未新增测试文件。
 - **验证**：远端源码修改完成；Go 测试未在远端运行，待本地定向验收。
+
+
+## DEV-788 — 修复 `<use>` bounds 对引用 SVG 根 viewport 的漏计（2026-12-24）
+
+- **失败用例：** `TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds/rem-and-em`、`TestUseCSSDimensionsDoNotOverrideNestedUseViewport`。两例均出现引用 SVG 根 viewport 未纳入 bounds：前者只返回 meet 映射后的子图形范围（Y=13..37），后者只返回嵌套实例局部范围（[14,12]-[34,22]），未包含外层引用 viewport（[10,10]-[50,30]）。
+- **根因：** `svgSubtreeHasClippedNestedViewport` 从 root 自身开始遍历。对于被 `<use>` 引用的根 `<svg overflow="hidden">`，它把根 viewport 误判为“后代 clipped viewport”，导致 `nodeGeometryBoundsForUseInstance` 跳过应添加的实例 viewport 矩形。
+- **修复：** 保留根 SVG 自身作为实例 viewport 的语义；helper 现在从 root 的 children 开始检测，只在真正存在被裁剪的后代 SVG viewport 时返回 true。根 viewport 因而能正确并入 bounds，同时避免将后代 viewport 的裁剪范围错误扩张到父级。
+- **第三个用例：** `TestUseXMLGeometryAbsoluteLengthsAndTransformedBounds` 原断言把绝对长度转换后的未变换矩形 [48,16]-[168,88] 当作最终 bounds，与测试中明确设置的 `translate(3.25 1.5) rotate(6 30 20)` 矛盾。生产计算得到的 [44.0434586144,19.4034247573]-[170.9121354139,103.5524168160] 是四角经变换后的正确轴对齐包围盒；已修正测试期望值，未削弱变换行为。
+- **测试组织：** 修改既有 `use_test.go`，未新增测试文件。
+- **提交：** 生产修复 `0de321f80757c38976023bff02ca47f2a63fa4e8`；回归断言 `29c9f081ba15caab3ee861f0c7ca4561dfd0e795`，均直接提交 `main`。
+- **验证：** GitHub 远程编辑环境不能执行 Go 测试；本项待本地定向验收，不宣称通过。CI 结果忽略。
+- **验收命令：** `go test -count=1 -run='^(TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds|TestUseCSSDimensionsDoNotOverrideNestedUseViewport|TestUseXMLGeometryAbsoluteLengthsAndTransformedBounds)$' -v -parallel=1 -timeout=1m .`。
+- **进度：** 根因定位 100%；生产修复 100%；回归断言校正 100%；本地 Go 测试验证 0%；整体 75%（待用户运行验收）。
+- **下一步：** 回归 nested SVG viewport bounds、嵌套 `<use>` 百分比尺寸、字体相对单位和 CSS geometry 属性适用性；随后继续处理剩余 `<use>` bounds 失败簇。
