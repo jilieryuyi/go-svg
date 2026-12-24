@@ -15384,6 +15384,23 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				useContext.paintUserTransformSet = true
 				contextUserTransform = usePaintBaseTransform
 			}
+			// A Symbol (and a referenced nested SVG) establishes the user-space
+			// coordinate system in which its descendants consume context paint.
+			// userSpaceOnUse Pattern sampling inverts this matrix, so omitting the
+			// viewport/viewBox mapping leaves the tile in the outer viewport units
+			// instead of the instance's viewBox units. Keep the host <use> CTM
+			// first, then map from the referenced viewport's user space.
+			if target.name == "symbol" || target.name == "svg" {
+				instanceWidth, instanceHeight := nestedSVGViewportSizeInParent(instance,
+					parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.xHeight)
+				viewportTransform, visible, viewportErr := nestedSVGViewportMatrixWithParentOrigin(instance, identity(),
+					instanceWidth, instanceHeight, parentViewportWidth, parentViewportHeight,
+					s.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), s.xHeight)
+				if viewportErr != nil { return viewportErr }
+				if !visible { viewportTransform = identity() }
+				contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, viewportTransform)
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			}
 			if fillSpecified {
 				if strings.EqualFold(strings.TrimSpace(fillValue), "context-fill") {
 					// context-fill on a nested <use> forwards the incoming
