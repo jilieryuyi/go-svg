@@ -13139,15 +13139,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// A cycle is not a reason to discard the valid prefix of the resource
 		// chain. The raster traversal below follows each non-repeated edge and
 		// renderNode ignores only the edge that closes the cycle.
-		// A directly referenced geometry element may itself reference this
-		// ClipPath. That edge must be checked while the resource is active;
-		// otherwise recursive clipping can leak the host's unmasked geometry.
-		if svgClipPathUseTargetCreatesActiveClipCycle(clip, ids, clipStack, clipStyleForValidation) {
-			return nil
-		}
-		// A repeated resource edge is ignored at the edge itself. The
-		// current clipPath's own child silhouettes remain usable; the raster
-		// phase below applies the same rule while intersecting nested clips.
+		// References reached through a direct geometry child or its <use>
+		// target are checked by renderNode while the current ClipPath remains
+		// active. A repeated edge is ignored there without discarding geometry.
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
@@ -13366,10 +13360,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		resourceClip = strings.TrimSpace(resourceClip)
 		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
-			// Always traverse the edge, including a repeated reference. The
-			// ordinary renderNode cycle guard sees clipGeometry=true and drops
-			// that edge to an empty silhouette instead of bypassing the
-			// intersection and accidentally retaining this resource's paint.
+			// Traverse each resource edge. If it closes a cycle, renderNode
+			// ignores only that edge and retains the current resource geometry.
 			intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
 			if intersectionErr != nil {
 				return intersectionErr
