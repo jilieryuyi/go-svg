@@ -4189,3 +4189,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Changed only the test entry point to `renderNode`; retained the expected `ErrUnsupportedElement` and zero leaked pixel-budget assertions. No production changes or new test files.
 - Progress: call-layer root cause 100%; test correction 100%; local Go execution 0%; protocol acceptance 0%. Tests not run here; CI ignored.
 - Validation commands are recorded in `DEVELOPMENT_PLAN.md`.
+
+
+## DEV-630 — Make the successful nested Filter retry output deterministic
+
+- The retry fixture repaired its deliberately invalid Filter by installing a zero-offset `feOffset`, which adds SourceGraphic input, color-space conversion, and sampling behavior to a test whose purpose is reference-scope and temporary-surface recovery.
+- Replaced only the retry primitive with a valid opaque-white `feFlood`. The test still executes the successful Filter path through Mask → use → Filter, while preserving the shared budget, caller-owned scope baseline, and all cleanup assertions. No production changes or new test files.
+- Progress: test-purpose/output coupling identified 100%; fixture adjustment 100%; local Go execution 0%; protocol acceptance 0%. Tests not run here; CI ignored.
+- Validation commands are recorded in `DEVELOPMENT_PLAN.md`.

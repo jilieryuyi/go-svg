@@ -3204,3 +3204,12 @@
 - 修改：仅将该测试入口改为 `renderNode`，使目标节点通过实际 Mask 引用处理路径；保留错误类型与 `budget.usedPixels == 0` 断言。不改生产代码、不新增测试文件。
 - 状态：调用层级根因定位 100%；测试入口修正 100%；本地 Go 执行 0%；协议验收 0%。未执行测试，不宣称通过；CI 忽略。
 - 验收：`go test -run '^TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails$' -count=1 -timeout=60s -v .`；相邻验证：`go test -run '^(TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails|TestNestedMaskReferenceStackUnwindsAfterDescendantFailure|TestMaskDescendantFailureReleasesScopeAndAllowsRetry)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-630 — 用确定性 Filter 输出验证 Mask→use→Filter 失败后的重试（2026-12-24）
+
+- 失败用例：`TestMaskUseNestedFilterFailurePreservesCallerScopesAndCanRetry` 的失败重试阶段没有在目标中心观察到绘制。
+- 检查确认：首轮 `feUnsupported` 用于触发 Filter 子树错误；修复阶段原来替换成零偏移 `feOffset`，该 primitive 的结果依赖 SourceGraphic 输入、色彩空间转换和位移采样链路。这个用例的目的仅是验证错误后 Mask、Use、Filter 引用作用域和临时像素预算能否恢复，不应同时把 SourceGraphic 零位移复制作为隐含前提。
+- 修改：重试时将 Filter 子元素替换为合法、确定性输出的 `feFlood`（白色、完全不透明）。保留原 Mask、Use、Filter 引用、共享预算、调用者作用域基线和所有清理断言；仍实际执行 Filter 成功路径，并以 alpha Mask 验证目标绘制。只改既有测试，不改生产代码，不新增测试文件。
+- 状态：测试目标与重试输出耦合问题定位 100%；fixture 调整 100%；本地 Go 执行 0%；协议验收 0%。未运行测试，不宣称通过；CI 忽略。
+- 验收：`go test -run '^TestMaskUseNestedFilterFailurePreservesCallerScopesAndCanRetry$' -count=1 -timeout=60s -v .`；相邻验证：`go test -run '^(TestMaskUseNestedFilterFailurePreservesCallerScopesAndCanRetry|TestNestedMaskReferenceStackUnwindsAfterDescendantFailure|TestMaskDescendantFailureReleasesScopeAndAllowsRetry)$' -count=1 -timeout=60s -v .`。

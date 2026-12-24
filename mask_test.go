@@ -2009,7 +2009,7 @@ func TestMaskUseNestedFilterFailurePreservesCallerScopesAndCanRetry(t *testing.T
 	// Repair the nested Filter only; preserve the Mask, <use> instance,
 	// referenced target, caller scopes, destination, and shared budget.
 	filter.children[0] = &svgNode{
-		name: "feOffset", attrs: map[string]string{"in": "SourceGraphic", "dx": "0", "dy": "0"},
+		name: "feFlood", attrs: map[string]string{"flood-color": "white", "flood-opacity": "1"},
 	}
 	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
 		t.Fatalf("same-budget Mask -> use -> Filter retry failed: %v", err)
