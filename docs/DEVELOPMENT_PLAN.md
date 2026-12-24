@@ -5683,3 +5683,19 @@ CI is fully ignored and is not a validation gate.
 - [ ] Execute the focused regression and the Path Parser test group locally.
 - **Commit:** `f8ae62babe9367b05e358825d2b9ae8e7ce97348` on `main`.
 - **Status:** regression source committed; runtime verification pending. CI ignored.
+
+## DEV-767 — Symbol use + objectBoundingBox ClipPath + visible overflow (2026-12-24)
+
+- **Priority**: P5 — SVG reference/viewport/ClipPath interaction; handle before broadening to unrelated modules.
+- **Status**: root-cause isolation pending; production fix not yet justified.
+- **Reproduction**: user-reported focused failure TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow. The exact assertion output is required to distinguish incorrect reference-box geometry from viewport clipping or mask composition.
+- **Source audit**: engine.go renderNode currently special-cases a <use> referencing <symbol> for clipPathUnits=objectBoundingBox, using the symbol instance viewport as the bounding box rather than overflow-visible descendant paint bounds. It then renders the unclipped target layer and composes the separately rasterized ClipPath mask after restoring the host viewport.
+- **Work items**:
+  1. Capture expected/actual pixel values and analytical bounds from the focused test.
+  2. Verify the symbol viewport's resolved width/height and preserveAspectRatio mapping for the use instance.
+  3. Verify that objectBoundingBox is based on the intended geometric bounding box and that overflow-visible paint does not silently redefine it.
+  4. Verify clip geometry transform and host viewport restoration, including nested use and nested SVG cases.
+  5. Add the smallest regression to existing use_test.go or clip_test.go; keep related tests grouped.
+  6. Apply the production correction only after the failing stage is identified; record source review and local execution separately.
+- **Acceptance**: focused regression and related Use/ClipPath tests pass locally; no unrelated pixel expectations are weakened; no claim of runtime acceptance without an actual Go test run.
+- **Environment constraint**: GitHub connector supports repository reads/writes but not Go execution. CI is ignored by user instruction.
