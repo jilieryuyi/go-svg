@@ -629,3 +629,13 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Next acceptance:** run the three focused tests against the latest `main` HEAD and include `-v` so the painted bounds are visible. Then compare those footprints with the analytical bounds and only patch the diverging stage (viewport sizing, matrix composition, or referenced-node context).
 - **Status:** diagnostic instrumentation committed; root cause and production correction open.
 - **Progress:** failure classification 100%; source-version discrepancy identified 100%; raster-footprint diagnostics 100%; root-cause isolation 0%; production correction 0%; focused verification 0%.
+
+## DEV-762 — Correct nested-use lime assertion and expose pixel values (2026-12-24)
+
+- **Evidence:** latest user output reports the expected lime pixel `[6,3]` as `color.NRGBA{R:0,G:255,B:0,A:255}`. The test predicate incorrectly required both `G > 220` and `R > 220`, which rejects actual lime green. This is a test-oracle defect, not a renderer failure for that pixel.
+- **Change:** corrected the lime predicate to require `R < 40`, and added NRGBA values to the remaining percentage/transform assertion failures. Kept all tests in `use_test.go`.
+- **Commit:** `5f1a41ce752bc6edf33601b1c951336ae88383b3`.
+- **Validation:** not run here; no claim of test success. CI ignored.
+- **Next:** run the three focused tests on latest `main`. The lime case should now progress to its outside-viewport assertions; blue and red output will reveal actual pixel values. Only then decide whether a production rendering fix is required.
+- **Status:** lime oracle corrected 100%; percentage and transform diagnosis pending; production code correction pending.
+- **Progress:** user evidence analyzed 100%; lime predicate correction 100%; remaining raster root cause 0%; focused verification 0%.
