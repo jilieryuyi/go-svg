@@ -5767,3 +5767,13 @@ CI is fully ignored and is not a validation gate.
   5. Add a regression for the proven shared cause and keep related tests grouped in `pattern_test.go`.
 - **Acceptance**: transformed host context-stroke renders visible blue Pattern pixels; changing derived `patternTransform` changes the output; equivalent explicit and href-derived Pattern definitions match; related context-fill/stroke regressions pass locally.
 - **Validation**: no remote Go execution; CI ignored.
+
+## DEV-774 — userSpaceOnUse Pattern origin and canonical tile raster alignment
+
+- **Priority**: P3 — core Pattern coordinate mapping.
+- **Status**: production fix committed; local verification pending.
+- **Cause**: tile-origin phase was applied both while rasterizing shared user-space content and while mapping samples into the repeated tile.
+- **Implementation**: keep shared `userSpaceOnUse` content in user coordinates (scale only); apply the Pattern origin only in sampling. Preserve the separate objectBoundingBox phase handling.
+- **Acceptance**: negative-coordinate and non-zero-origin fixtures paint the expected content across tile boundaries; exact half-open boundaries remain correct; objectBoundingBox and contextual Pattern regressions remain unchanged.
+- **Verification commands**: `go test -run '^TestUserSpacePatternNegativeCoordinatesWrapAcrossTileBoundary$' -count=1 -timeout=60s -v .`; `go test -run 'TestUserSpacePattern(NegativeCoordinates|ExactTileBoundaries|FractionalTilePeriod)' -count=1 -timeout=300s -v .`.
+- **Execution note**: remote editing environment did not execute Go tests; CI ignored.
