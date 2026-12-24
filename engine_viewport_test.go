@@ -17252,10 +17252,15 @@ func TestClipPathDescendantFailureRestoresReferenceScopeAndBudget(t *testing.T) 
 		attrs: map[string]string{"id": "clip", "clipPathUnits": "userSpaceOnUse"},
 		children: []*svgNode{{
 			name: "g", namespaceURI: svgNamespaceURI,
-			children: []*svgNode{{
-				name: "rect", namespaceURI: svgNamespaceURI,
-				attrs: map[string]string{"width": "10", "height": "10"},
-			}},
+			children: []*svgNode{
+				{
+					name: "rect", namespaceURI: svgNamespaceURI,
+					attrs: map[string]string{"width": "10", "height": "10"},
+				},
+				// Groups are valid clipPath geometry. Put unsupported text after
+				// valid geometry so failure follows a partial temporary-mask paint.
+				{name: "text", namespaceURI: svgNamespaceURI},
+			},
 		}},
 	}
 	target := &svgNode{
