@@ -4181,3 +4181,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Explicitly set `maskContentUnits="objectBoundingBox"` so the unit-sized white child covers the target's full object bounding box. Keep the extreme region coordinates and visible-center assertion unchanged. Test-only correction; no production change.
 - Progress: default/fixture mismatch diagnosis 100%; fixture correction 100%; local Go execution 0%; protocol acceptance 0%. Local Go execution unavailable here; CI ignored.
 - Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.
+
+
+## DEV-629 — Exercise Mask failure cleanup through the renderNode wrapper
+
+- The test expected an unsupported Mask descendant to fail, but invoked `renderNodeContent` directly. Mask reference resolution, temporary surface allocation, and Mask child traversal live in the outer `renderNode` wrapper, so the direct content call bypassed the behavior under test and returned nil.
+- Changed only the test entry point to `renderNode`; retained the expected `ErrUnsupportedElement` and zero leaked pixel-budget assertions. No production changes or new test files.
+- Progress: call-layer root cause 100%; test correction 100%; local Go execution 0%; protocol acceptance 0%. Tests not run here; CI ignored.
+- Validation commands are recorded in `DEVELOPMENT_PLAN.md`.

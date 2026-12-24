@@ -3195,3 +3195,12 @@
 - 修改：在该用例中显式设置 `maskContentUnits="objectBoundingBox"`，使 1×1 白色矩形覆盖目标对象的完整包围盒。极端负偏移和超大区域参数保持不变，中心像素断言仍验证区域经过 raster bounds 裁剪后可见。无生产代码变更，不新增测试文件。
 - 状态：协议默认值与测试 fixture 不匹配定位 100%；fixture 修正 100%；本地 Go 执行 0%；协议验收 0%。当前连接无本地 Go 执行环境，未声称测试通过；CI 忽略。
 - 验收：`go test -run '^TestMaskRegionClampsExtremeCoordinatesBeforeRasterBounds$' -count=1 -timeout=60s -v .`；随后运行 `go test -run '^(TestMaskRegionClampsExtremeCoordinatesBeforeRasterBounds|TestObjectBoundingBoxMaskRegionClipsRenderedMask|TestSVGMaskRegionNegativeOffsetAndOversizedObjectBoundingBoxExtent)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-629 — Mask 临时表面失败测试必须经过 renderNode 引用包装层（2026-12-24）
+
+- 失败用例：`TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails` 期待 Mask 子树中的非法 `foreignObject` 返回 `ErrUnsupportedElement`，实际返回 nil。
+- 根因：测试直接调用 `renderNodeContent`。Mask 引用解析、临时表面分配及 Mask 子树遍历位于 `renderNode` 包装层；直接调用内容层绕过了整个 Mask 分支，因而非法后代根本没有被遍历。此测试调用路径与其要验证的资源作用域不一致。
+- 修改：仅将该测试入口改为 `renderNode`，使目标节点通过实际 Mask 引用处理路径；保留错误类型与 `budget.usedPixels == 0` 断言。不改生产代码、不新增测试文件。
+- 状态：调用层级根因定位 100%；测试入口修正 100%；本地 Go 执行 0%；协议验收 0%。未执行测试，不宣称通过；CI 忽略。
+- 验收：`go test -run '^TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails$' -count=1 -timeout=60s -v .`；相邻验证：`go test -run '^(TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails|TestNestedMaskReferenceStackUnwindsAfterDescendantFailure|TestMaskDescendantFailureReleasesScopeAndAllowsRetry)$' -count=1 -timeout=60s -v .`。
