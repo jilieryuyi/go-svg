@@ -1685,6 +1685,14 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// CSS transform. Resolve it through the shared cascade so stylesheet
 	// rules, !important, and CSS-wide keywords behave like other SVG nodes.
 	transformRaw, cssTransform, hasTransform := patternComputedTransformValue(node, 0, inheritedStyle.customPropertyFallback)
+	// patternTransform is the SVG presentation attribute. CSS transform,
+	// when specified by a stylesheet or style declaration, takes precedence;
+	// otherwise parse the inherited/template-resolved SVG attribute itself.
+	if !hasTransform {
+		if raw, exists := node.attrs["patternTransform"]; exists {
+			transformRaw, hasTransform = raw, true
+		}
+	}
 	parseTransform := parseTransformList
 	if cssTransform {
 		parseTransform = parseCSSPatternTransform
