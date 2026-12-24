@@ -602,6 +602,15 @@ if nonScalingMarker {
 					// the referencing graphics element. Only context paint is
 					// transferred across this boundary.
 					markerContext:=inheritedSVGStyleForNode(marker.parent)
+					// Capture the host viewport before Marker content installs its
+					// own viewport below. Context-paint Pattern percentage x/y
+					// coordinates are relative to the referencing graphics element's
+					// active SVG viewport, not the Marker viewBox.
+					markerContext.contextPaintViewportWidth=budget.viewportWidth
+					markerContext.contextPaintViewportHeight=budget.viewportHeight
+					markerContext.contextPaintViewportOriginX=budget.viewportOriginX
+					markerContext.contextPaintViewportOriginY=budget.viewportOriginY
+					markerContext.contextPaintViewportSet=budget.viewportWidth>0 && budget.viewportHeight>0
 					markerContext.contextFill,markerContext.contextFillRef=style.fill,style.fillRef
 					markerContext.contextFillBounds,markerContext.contextFillTransform,markerContext.contextFillUserTransform=style.fillPaintBounds,style.fillPaintTransform,style.fillPaintUserTransform
 					if !style.fillPaintContext {
