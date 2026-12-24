@@ -4667,3 +4667,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commit**: `a2e2f39090b1bc5e0a2fad3565357e823f280de4` (`paint.go`).
 - **Validation**: pending local Go tests; no pass claimed. CI ignored.
 - **Next**: audit the same bounds/transform pairing through nested `<use>`, degenerate host geometry, and non-uniform transforms.
+
+
+### DEV-794 progress update — compositing filters that read both background inputs (2026-12-24)
+
+- **Failure**: `TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip` produced a half-alpha blue filter layer (`A=128`) at the Mask/ClipPath intersection instead of source-over compositing it with the existing half-alpha red backdrop (`A≈192`).
+- **Root cause**: the publication predicate treated any primary `BackgroundImage` dependency as a full backdrop replacement. This is too broad when the same primary graph also consumes `BackgroundAlpha`: that alpha input shapes the filtered foreground contribution, which must be source-over composited.
+- **Fix**: track both inputs in the primary dependency plan. Keep replacement only for `BackgroundImage` without `BackgroundAlpha`; combined-input filters now take the ordinary source-over path.
+- **Commit**: `c5b803b86811ec37fed38cd04db765985e363f82` (`engine.go`).
+- **Validation**: pending local Go tests; no pass claimed. CI ignored.
+- **Next**: refine backdrop replacement classification using the terminal filter output semantics (`feBlend`, `feComposite`, `feMerge`), rather than input-name heuristics alone.
