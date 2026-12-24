@@ -6150,3 +6150,14 @@ CI is fully ignored and is not a validation gate.
 - **验证**：已进行远程源码路径审查并核对提交 diff；当前编辑环境未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
 - **定向命令**：go test -count=1 -run '^(TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop|TestIsolatedAccumulateGroupPublishesOpacityCompositedBackdropBeforeNextSibling|TestThreeStageSiblingFiltersAlternateBackgroundAlphaAndImage)$' -v -parallel=1 -timeout=120s .
 - **进度**：失败定位 100%；上下文修复 100%；现有集成回归 100%；静态审查 100%；Go 运行验证 0%；DEV-898 整体 80%。
+
+ 
+## DEV-899 — Preserve structural depth errors before Filter raster allocation (2026-12-25)
+
+- **失败用例**：TestAlternatingSVGReferenceChainUsesSharedDepthLimit，52 层 use / clipPath / mask / filter / contextual Pattern 交替引用链。预期 ErrDocumentTooComplex，实际先返回临时 Filter 中间栅格像素预算错误。
+- **根因**：Filter 在渲染 SourceGraphic 前先分配 invocation raster。进入 Filter 后共享深度已到 max-1 时，当前节点的 contextual Pattern 仍可进入最后一个允许帧，但 Pattern 内容中的下一层本地 use 必然越界；原预检只在深度已达到 max 时检查 Pattern，因此分配失败先于真实引用遍历。
+- **修复**：新增 Pattern 内容子树检查，识别可解析且非活动的本地 use；当 Filter 已处于 max-1 且其 SourceGraphic 节点的 fill/stroke 指向包含此类 use 的 Pattern 时，在申请中间栅格前返回 ErrDocumentTooComplex。深度较浅时不触发，保留合法链行为。
+- **回归**：沿用 engine_viewport_test.go 的 TestAlternatingSVGReferenceChainUsesSharedDepthLimit，不新增测试文件。
+- **验证**：源码静态审查和提交 diff 核对；当前环境未执行 Go 测试，不宣称 PASS。CI 忽略。
+- **定向命令**：go test -count=1 -run '^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds|TestContextualPatternRejectsSharedDepthAndPreservesScopes)$' -v -parallel=1 -timeout=120s .
+- **进度**：根因定位 100%；前置结构检查 100%；回归定位 100%；Go 运行验证待执行；DEV-899 整体 80%。

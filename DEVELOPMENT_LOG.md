@@ -607,3 +607,11 @@ Fixed the reported TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdro
 
 Suggested local verification:
 `go test -count=1 -run '^(TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop|TestIsolatedAccumulateGroupPublishesOpacityCompositedBackdropBeforeNextSibling|TestThreeStageSiblingFiltersAlternateBackgroundAlphaAndImage)$' -v -parallel=1 -timeout=120s .`
+
+ 
+## DEV-899 — Mixed reference depth must win over Filter allocation failure (2026-12-25)
+
+Fixed the reported TestAlternatingSVGReferenceChainUsesSharedDepthLimit failure. Filter allocates its SourceGraphic invocation raster before traversing the target's paint references. When the active shared depth is max-1, the target Pattern can enter the final permitted frame, but a local use within that Pattern is necessarily one frame too deep. The prior preflight checked only after depth reached max, allowing ErrTemporaryPixelLimit to mask the structural ErrDocumentTooComplex. Added a targeted Pattern-content scan for resolvable, non-active local use references and run it before raster allocation at exactly max-1. Reused the existing integration regression; no new test file. Static review only; Go tests not run and no PASS claimed. CI ignored.
+
+Suggested local verification:
+`go test -count=1 -run '^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds|TestContextualPatternRejectsSharedDepthAndPreservesScopes)$' -v -parallel=1 -timeout=120s .`

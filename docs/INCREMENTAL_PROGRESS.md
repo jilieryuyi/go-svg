@@ -9398,3 +9398,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Validation:** remote source inspection and committed diff review only. Go runtime tests were not run in this editing session; no PASS claimed. CI ignored.
 - **Focused command:** go test -count=1 -run '^(TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop|TestIsolatedAccumulateGroupPublishesOpacityCompositedBackdropBeforeNextSibling|TestThreeStageSiblingFiltersAlternateBackgroundAlphaAndImage)$' -v -parallel=1 -timeout=120s .
 - **Progress:** failure localization 100%; context fix 100%; existing integration regression 100%; static review 100%; Go runtime validation pending; DEV-898 overall 80%.
+
+ 
+## DEV-899 — Filter allocation must not mask shared reference-depth overflow
+
+- **Reported failure:** TestAlternatingSVGReferenceChainUsesSharedDepthLimit expected ErrDocumentTooComplex for the shortest over-limit mixed chain, but got a temporary Filter raster pixel-budget error.
+- **Cause:** Filter reserves its SourceGraphic invocation raster before rendering referenced content. At shared depth max-1, its contextual Pattern can enter the final permitted frame, but a local use inside that Pattern is necessarily the forbidden next frame. The old preflight only detected a Pattern continuation once depth had already reached max, too late to prevent the allocation error.
+- **Fix:** add a Pattern-content scan for a resolvable, non-active local use. When Filter is at max-1 and the SourceGraphic node's fill/stroke references such a Pattern, return ErrDocumentTooComplex before allocating the invocation raster. Shallower valid chains retain normal behavior.
+- **Regression:** reuse TestAlternatingSVGReferenceChainUsesSharedDepthLimit in engine_viewport_test.go; no new test file.
+- **Validation:** source review and commit diff only; Go tests were not run in this editing session. No PASS claimed. CI ignored.
+- **Focused command:** go test -count=1 -run '^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds|TestContextualPatternRejectsSharedDepthAndPreservesScopes)$' -v -parallel=1 -timeout=120s .
+- **Progress:** root cause 100%; early structural preflight 100%; regression reuse 100%; Go runtime validation pending; DEV-899 overall 80%.
