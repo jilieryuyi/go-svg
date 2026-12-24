@@ -14436,10 +14436,13 @@ func svgUseSupplementalTransform(n *svgNode, viewportWidth, viewportHeight float
 	if n == nil || n.name != "use" {
 		return identity(), nil
 	}
-	x := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0,
-		viewportWidth, fontSize, rootFontSize, xHeight)
-	y := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0,
-		viewportHeight, fontSize, rootFontSize, xHeight)
+	// Keep host-effect coordinate resolution identical to ordinary <use>
+	// placement: SVG 2 x/y geometry accepts the same length-percentage and
+	// CSS math forms, including calc()/min()/max()/clamp().
+	x := svgViewportCoordinate(svgUseGeometryAttribute(n, "x"), 0,
+			viewportWidth, 0, fontSize, rootFontSize, xHeight)
+	y := svgViewportCoordinate(svgUseGeometryAttribute(n, "y"), 0,
+		viewportHeight, 0, fontSize, rootFontSize, xHeight)
 	translation := matrix{a: 1, d: 1, e: x, f: y}
 	if !translation.finite() {
 		return matrix{}, fmt.Errorf("%w: non-finite use x/y translation", ErrUnsupportedTransform)
