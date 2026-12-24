@@ -1,3 +1,11 @@
+## DEV-879 — 复核重复失败报告与 Pattern 坐标链
+
+- **最新复核**：当前远程 main 已包含 DEV-877/878 的相关变更。 `reference_test.go` 中 quoted URL 测试已把属性值内双引号替换为 XML 实体 `&quot;`；`svg2image_test.go` 中已不存在 `negative_rx_is_ignored` 子用例；`engine.go` 中也不存在 `negative rectangle corner radius` 硬错误文本。 用户本轮仍报告这两项旧行为，故该测试输出不是由当前 main 的这些文件构建出来的，或来自另一个工作目录/分支/缓存测试产物。
+- **Pattern 分析**：确认该用例仍存在于当前 main。Pattern 为 objectBoundingBox tile 时走 contextual tile 路径；当前映射链分别由 `sampleWithContext` 的引用端逆矩阵、`contentTransformForTile` 的内容到 tile 像素映射及 contextual tile 的 bounds 缩放构成。DEV-877 增加的正向 transform 栅格步骤已在 DEV-878 撤销。当前仍缺少在最新 HEAD 上的定向测试结果，暂不再叠加未经验证的矩阵补偿。
+- **验证阻塞**：需要用户在同一工作目录提供 `git rev-parse HEAD`、`git status -sb`，以及最新 HEAD 下四个定向测试的输出。目标 HEAD 为本条记录提交前的远程 main；测试输出必须来自该 HEAD。
+- **本轮未改生产代码，未运行 Go 测试**；不得将重复旧失败当作当前 main 的回归，也不得宣称 Pattern 测试通过。
+- **进度**：旧报告版本差异核实 100%；Pattern 映射链静态复核 100%；真实运行结果与最终修复待完成；DEV-879 整体 50%。
+
 ## DEV-878 — 撤销 PatternTransform 栅格双重变换并核对复测版本
 
 - **触发**：用户再次报告 DEV-877 前相同的三项失败。远程核对发现 `main` 已包含 DEV-877 的修复，但报告中的两个失败（旧 XML URL 夹具、负数 rx Render 硬错误）在当前 `main` 中均已不存在，说明该测试输出不是当前 `main` 源码生成的，优先怀疑本地工作树未同步或测试运行于其他分支/目录。
