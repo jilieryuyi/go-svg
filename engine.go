@@ -10134,7 +10134,11 @@ func affineStrokePaintPolygon(dst *image.RGBA, pts []pathPoint, closed bool, pai
 	paintBounds := bounds
 	paintTransform := m
 	if svgPaintUsesUserSpace(paint) {
-		if style.paintUserTransformSet {
+		// context-stroke owns a captured user-space frame; use it instead of
+		// the current path's independent raster CTM.
+		if style.strokePaintContext {
+			paintTransform = style.strokePaintUserTransform
+		} else if style.paintUserTransformSet {
 			paintTransform = style.paintUserTransform
 		}
 		if style.paintUserBoundsTransformSet {
@@ -10543,7 +10547,11 @@ func fillShape(dst *image.RGBA, paths [][]pathPoint, s svgStyle, m matrix, gradi
 	sampleTransform := m
 	paintBounds := bounds
 	if svgPaintUsesUserSpace(paint) {
-		if s.paintUserTransformSet {
+		// context-fill owns a captured user-space frame. Nested <use>
+		// instances advance this frame independently of the tile raster CTM.
+		if s.fillPaintContext {
+			sampleTransform = s.fillPaintUserTransform
+		} else if s.paintUserTransformSet {
 			sampleTransform = s.paintUserTransform
 		}
 		if s.paintUserBoundsTransformSet {
