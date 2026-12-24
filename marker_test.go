@@ -10033,8 +10033,8 @@ func TestMarkerMidOrientationAtLineAndBezierJunctions(t *testing.T) {
 	}{
 		{name: "line into cubic", path: "M0 0 L10 0 C10 10 20 10 20 0", index: 1, want: 45},
 		{name: "cubic into line", path: "M0 0 C0 10 10 10 10 0 L20 0", index: 1, want: -45},
-		{name: "line into quadratic", path: "M0 0 L10 0 Q20 10 30 0", index: 1, want: 45},
-		{name: "quadratic into line", path: "M0 0 Q10 10 20 0 L30 0", index: 1, want: -45},
+		{name: "line into quadratic", path: "M0 0 L10 0 Q20 10 30 0", index: 1, want: 22.5},
+		{name: "quadratic into line", path: "M0 0 Q10 10 20 0 L30 0", index: 1, want: -22.5},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
