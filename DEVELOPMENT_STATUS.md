@@ -270,3 +270,18 @@ go test -count=1 -run '^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|Te
 ```sh
 go test -count=1 -run '^(TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-906 进展补充：旋转嵌套 SVG 的 BackgroundCapture（2026-12-25）
+
+- **新增失败证据**：TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution 在旋转后 viewport 内部 (2,0)、(2,1)、(2,2) 得到不透明绿色，预期不透明黑色。说明后续 BackgroundImage 混合没有观察到蓝色前序子节点贡献；不是 viewport 外部边界的像素分类问题。
+- **调用链复核**：当前 main 已包含 714d2d9 的 child-boundary synchronizeBackgroundSurface，并且 renderNodeWithBackgroundCapture 在子节点完成后同步最终 destination。仅凭静态代码还不能解释为何该测试仍读到空背景，不能重复声称缺少 child-boundary sync 已经是完整根因。
+- **新增隔离回归**：在现有 background_test.go 增加 TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution，保留同样的外层 enable-background=new 与旋转嵌套 viewport，但移除 Filter，直接断言 viewport 内为蓝色、外部为透明。该用例将区分嵌套 viewport 的可见绘制/裁剪问题与 BackgroundCapture 快照发布问题。
+- **提交**：background_test.go 5eee3cb818464705eb8274e13d41741773d6d5d7。
+- **验证**：仅完成源码路径检查和回归编写；远程环境未执行 Go 测试，不标记 PASS。CI 忽略。
+- **下一步**：先运行新隔离用例与原失败用例。若隔离用例失败，检查 nested SVG viewport 的绘制与 clip transaction；若通过，沿 ensureBackgroundSurface、child wrapper commit、synchronizeBackgroundSurface 和 Filter invocation backdrop pinning 追踪 frame/surface identity 与 generation。
+- **进度**：失败证据 100%；既有同步路径静态复核 100%；隔离测试 100%；根因确认 0%；生产修复 0%；Go 运行验证 0%；本增量 40%。
+
+```sh
+go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution|TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution)$' -v -parallel=1 -timeout=120s .
+```
