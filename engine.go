@@ -10666,7 +10666,7 @@ func markerObjectBoundingBoxMaskBounds(n *svgNode, bounds floatBounds, ids map[s
 	return intersectFloatBounds(bounds, maskRegion), true, nil
 }
 
-func markerUserSpaceMaskRegionBounds(n *svgNode, ids map[string]*svgNode, viewportWidth, viewportHeight, originX, originY float64, transform matrix) (floatBounds, bool, error) {
+func markerUserSpaceMaskRegionBounds(n *svgNode, ids map[string]*svgNode, viewportWidth, viewportHeight, originX, originY float64) (floatBounds, bool, error) {
 	raw := strings.TrimSpace(nodeProperty(n, "mask"))
 	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
 		return floatBounds{}, true, nil
@@ -10700,10 +10700,10 @@ func markerUserSpaceMaskRegionBounds(n *svgNode, ids map[string]*svgNode, viewpo
 	if w <= 0 || h <= 0 {
 		return floatBounds{minX:x, minY:y, maxX:x, maxY:y, valid:true}, true, nil
 	}
-	local := floatBounds{minX:x, minY:y, maxX:x+w, maxY:y+h, valid:true}
-	var mapped floatBounds
-	if err := mapped.addBoundsChecked(local, transform); err != nil { return floatBounds{}, false, err }
-	return mapped, true, nil
+	// userSpaceOnUse coordinates are expressed in the masked element's
+	// local user coordinate system. Return the local region so it can be
+	// intersected with local geometry before the element transform is applied.
+	return floatBounds{minX:x, minY:y, maxX:x+w, maxY:y+h, valid:true}, true, nil
 }
 
 // markerObjectBoundingBoxFilterBounds returns the filter region as a conservative
@@ -10877,14 +10877,17 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize,
 			budget, markerStyle, childViewBox, childHasViewBox)
 		if transformErr != nil { return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		maskRegion, userMaskSupported, userMaskErr := markerUserSpaceMaskRegionBounds(child, ids, contentWidth, contentHeight, viewX, viewY)
+		if userMaskErr != nil { return floatBounds{}, userMaskErr }
+		if !userMaskSupported { return floatBounds{}, fmt.Errorf("%w: unsupported Marker userSpaceOnUse mask region", ErrUnsupportedTransform) }
+		// Apply mask clipping in the element's local coordinate system. The
+		// same element transform must then map both the clipped geometry and
+		// its mask region together into Marker content coordinates.
+		if maskRegion.valid { childBounds = intersectFloatBounds(childBounds, maskRegion) }
 		var transformedChildBounds floatBounds
 		if addErr := transformedChildBounds.addBoundsChecked(childBounds, childTransform); addErr != nil {
 			return floatBounds{}, addErr
 		}
-		maskRegion, userMaskSupported, userMaskErr := markerUserSpaceMaskRegionBounds(child, ids, contentWidth, contentHeight, viewX, viewY, childTransform)
-		if userMaskErr != nil { return floatBounds{}, userMaskErr }
-		if !userMaskSupported { return floatBounds{}, fmt.Errorf("%w: unsupported Marker userSpaceOnUse mask region", ErrUnsupportedTransform) }
-		if maskRegion.valid { transformedChildBounds = intersectFloatBounds(transformedChildBounds, maskRegion) }
 		filterBounds, filterSupported, filterErr := markerObjectBoundingBoxFilterBounds(child, childBounds, ids)
 		if filterErr != nil { return floatBounds{}, filterErr }
 		if !filterSupported {
