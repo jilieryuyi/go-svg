@@ -1181,11 +1181,21 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 		if p.budget == nil {
 			return fail()
 		}
-		viewport := p.budget
-		patternX, xOK := parsePatternCoordinateInViewport(p.rawX, p.units, viewport.viewportWidth)
-		patternY, yOK := parsePatternCoordinateInViewport(p.rawY, p.units, viewport.viewportHeight)
-		w, wOK := parsePatternCoordinateInViewport(p.rawWidth, p.units, viewport.viewportWidth)
-		h, hOK := parsePatternCoordinateInViewport(p.rawHeight, p.units, viewport.viewportHeight)
+		viewportWidth, viewportHeight := p.budget.viewportWidth, p.budget.viewportHeight
+		viewportOriginX, viewportOriginY := p.budget.viewportOriginX, p.budget.viewportOriginY
+		// A context paint crosses the Marker boundary. Its percentage tile
+		// coordinates belong to the host's viewport, even while the Marker
+		// children are being rasterized in a smaller Marker viewport.
+		if contextStyle != nil && contextStyle.contextPaintViewportSet {
+			viewportWidth = contextStyle.contextPaintViewportWidth
+			viewportHeight = contextStyle.contextPaintViewportHeight
+			viewportOriginX = contextStyle.contextPaintViewportOriginX
+			viewportOriginY = contextStyle.contextPaintViewportOriginY
+		}
+		patternX, xOK := parsePatternCoordinateInViewport(p.rawX, p.units, viewportWidth)
+		patternY, yOK := parsePatternCoordinateInViewport(p.rawY, p.units, viewportHeight)
+		w, wOK := parsePatternCoordinateInViewport(p.rawWidth, p.units, viewportWidth)
+		h, hOK := parsePatternCoordinateInViewport(p.rawHeight, p.units, viewportHeight)
 		// Percentage x/y coordinates are relative to the active viewport's
 		// origin as well as its extent. The extent conversion above deliberately
 		// remains origin-free so the standalone parser keeps its unit semantics;
@@ -1193,10 +1203,10 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 		// svgViewportCoordinate for ordinary SVG geometry.
 		if p.units == "userSpaceOnUse" {
 			if strings.HasSuffix(trimPatternXMLWhitespace(p.rawX), "%") {
-				patternX += viewport.viewportOriginX
+				patternX += viewportOriginX
 			}
 			if strings.HasSuffix(trimPatternXMLWhitespace(p.rawY), "%") {
-				patternY += viewport.viewportOriginY
+				patternY += viewportOriginY
 			}
 		}
 		if !xOK && trimPatternXMLWhitespace(p.rawX) == "" { patternX, xOK = 0, true }
