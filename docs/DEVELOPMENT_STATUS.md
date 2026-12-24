@@ -4587,3 +4587,15 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: remote GitHub editing cannot execute Go tests. CI ignored; no test pass claimed.
 - **Focused command**: `go test -run '^TestWrongTypeFilterReferenceReturnsUnsupportedElement$' -count=1 -timeout=60s -v .`.
 - **Related regression group**: `go test -run 'TestWrongType.*Reference|Test.*Filter.*Reference' -count=1 -timeout=300s -v .`.
+
+
+### DEV-780 — wrong-type Mask IRI validation (2026-12-24)
+
+- **Failure**: `TestWrongTypeMaskReferenceReturnsUnsupportedElement` expected `ErrUnsupportedElement` when `mask="url(#wrong)"` resolves to a `clipPath`, but rendering returned nil.
+- **Root cause**: Mask dispatch silently skipped any existing fragment target whose element name was not `mask`.
+- **Fix**: in `engine.go`, reject an existing wrong-type Mask target with an error wrapping `ErrUnsupportedElement`. Correct Mask targets continue through the existing rendering path; missing and external references preserve existing behavior.
+- **Tests**: reused the existing `reference_test.go` regression; no new test file and no weakened assertion.
+- **Commit**: `2a8a2bc590e0efc9e5a69d013f64251060bad233`.
+- **Validation**: remote editing cannot execute Go tests. CI ignored; no test pass claimed.
+- **Focused command**: `go test -run '^TestWrongTypeMaskReferenceReturnsUnsupportedElement$' -count=1 -timeout=60s -v .`.
+- **Related regression group**: `go test -run 'TestWrongType.*Reference|Test.*Mask.*Reference' -count=1 -timeout=300s -v .`.
