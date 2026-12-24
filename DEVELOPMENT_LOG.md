@@ -271,3 +271,7 @@ The DEV-858 test oracle still failed in three transformed branches. Removed the 
 ## 2026-12-25 — DEV-860 parse the SVG transform chain for the oracle
 
 The previous test revision reused production `matrixMaxScale` but still constructed its linear matrix from test-authored transform callbacks. Replaced those callbacks with the exact transform strings used in each SVG wrapper; the test now parses each with `parseSVGTransformOrCSS` and composes ancestor-to-descendant matrices before measuring local and host path lengths. This removes a separate hand-maintained transform model from the oracle. Commit b847fac5b2653b86607c4f24d5428fbd8a238990. No local Go test execution; no PASS claimed. CI ignored.
+
+## 2026-12-25 — DEV-863 percentage dash oracle viewport tolerance
+
+Rechecked the three pathLength rounded-rectangle fixtures against the production measurement path. `TestRoundedRectPathLengthPercentageDashComponents` renders a 20×20 root viewport with an identical 20×20 viewBox (identity mapping), but its reference rounded rectangle incorrectly used the 0.01/1.5 tolerance copied from a separate nested 30×30 viewport test. The production measurement tolerance for this fixture is 0.01. Updated only the test oracle geometry tolerance and its comment; no production code or assertions were weakened. Commit: 8dd53cfce17c583eb27d33e494ee964183cb7c4c. Targeted Go tests were not run in this environment; no PASS claimed. CI ignored.
