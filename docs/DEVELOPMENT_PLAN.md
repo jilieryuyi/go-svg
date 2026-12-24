@@ -32,6 +32,16 @@
 
 ## 本轮增量任务
 
+## DEV-787：闭合接缝 auto-start-reverse 方向反转
+
+- 模块：SVG 1.1 Marker / `orient="auto-start-reverse"`。
+- 触发用例：`TestClosedPathMarkerOrientationWrapsAcrossLeadingZeroLengthSegment`。
+- 时间核对：该失败输出的开始时间早于 DEV-786 源码提交，普通 auto 的起点 0° 失败属于旧代码结果；需在当前 main 重跑确认。该输出同时暴露了 auto-start-reverse 在闭合接缝 join 分支遗漏 180° 反转的问题。
+- 实现：对闭合接缝统一方向计算的 marker-start，在 join 与单侧切线 fallback 得到方向后应用 180° 反转；marker-mid/end 不反转。实现提交 `78fe6c5f4e6d7b01cd988051f0b3c3f1f5863816`。
+- 测试组织：复用 `marker_test.go`，不新增测试文件。
+- 状态：源码已提交；本地测试未执行；CI 忽略，不宣称验收通过。
+
+
 ## DEV-786：闭合接缝连续前导零长度顶点方向统一
 
 - 模块：SVG 1.1 Path / Marker 自动方向 / 零长度段。
