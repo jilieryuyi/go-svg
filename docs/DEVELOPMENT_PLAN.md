@@ -5824,3 +5824,17 @@ CI is fully ignored and is not a validation gate.
 - **Related command**: `go test -run 'TestValidateFilterImageReferenceCycles|Test.*FeImage.*(Fragment|Cycle)' -count=1 -timeout=300s -v .`.
 - **Commit**: `53ff3ea9a8b7164fbc6ca50989012f364c87a2a5` on `main`.
 - **Validation**: Go execution unavailable in the remote editing environment; CI ignored. No local test pass is claimed.
+
+
+## DEV-779 — reject wrong-type Filter IRI targets (2026-12-24)
+
+- **Priority**: P2 — SVG resource reference type validation.
+- **Status**: production fix committed; focused local verification pending.
+- **User evidence**: `TestWrongTypeFilterReferenceReturnsUnsupportedElement` rendered a graphics element with `filter="url(#wrong)"`, where `#wrong` identifies a `mask`; renderer returned nil instead of `ErrUnsupportedElement`.
+- **Root cause**: the filter dispatch path in `engine.go` applied the resource only when the target was a `filter`, but silently skipped the property for any other existing element type. That conflated an absent/unresolved resource with a resolved IRI whose target violates the Filter resource type.
+- **Production change**: after resolving the fragment through the final document ID map, return an error wrapping `ErrUnsupportedElement` when an existing target is not a `filter`; invoke `applySVGFilter` for valid Filter targets. An absent target retains the existing unavailable-resource behavior. The regression remains in `reference_test.go`; no new test file.
+- **Acceptance**: a fragment resolving to `mask`, `linearGradient`, or another non-filter element is rejected with `errors.Is(err, ErrUnsupportedElement)`; a valid Filter target continues through normal Filter evaluation.
+- **Focused command**: `go test -run '^TestWrongTypeFilterReferenceReturnsUnsupportedElement$' -count=1 -timeout=60s -v .`.
+- **Related command**: `go test -run 'TestWrongType.*Reference|Test.*Filter.*Reference' -count=1 -timeout=300s -v .`.
+- **Commit**: `562ce5ef8c7cf2eeb65d60f81b3ed93c9c1c003f` on `main`.
+- **Validation**: Go execution unavailable in the remote editing environment; CI ignored. No local test pass is claimed.
