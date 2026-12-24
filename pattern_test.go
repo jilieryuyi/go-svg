@@ -3285,20 +3285,20 @@ func TestObjectBoundingBoxPatternRespectsShearedTargetContext(t *testing.T) {
 			<rect x="0.5" width="4" height="2" fill="url(#p)"/>
 		</g>
 	</svg>`)
-	img, err := Render(src, Options{Width: 10, Height: 5})
+	// Render at 4× so the asserted pixel footprints fit wholly inside either
+	// the narrow painted bands or the transparent gaps after the shear.
+	img, err := Render(src, Options{Width: 40, Height: 20})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	// Offset the target's local X origin so every asserted pixel center is
-	// strictly inside the geometry rather than on its antialiased left edge.
-	// The horizontal shear makes the target-local pattern alternate diagonally.
-	for _, point := range []image.Point{{1, 0}, {3, 0}, {2, 1}, {4, 1}} {
+	// The local X alternation shifts diagonally in device space under skewX.
+	for _, point := range []image.Point{{4, 0}, {12, 0}, {8, 4}, {16, 4}} {
 		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
 			t.Fatalf("sheared target pattern content missing at %v: %#v", point, got)
 		}
 	}
-	for _, point := range []image.Point{{2, 0}, {4, 0}, {3, 1}, {5, 1}} {
+	for _, point := range []image.Point{{8, 0}, {16, 0}, {12, 4}, {20, 4}} {
 		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
 			t.Fatalf("sheared target pattern gap lost at %v: %#v", point, got)
 		}
