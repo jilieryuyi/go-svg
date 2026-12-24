@@ -15175,7 +15175,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			contextBounds := floatBounds{}
 			if svgDocumentUsesContextPaint(n, budget) {
 				var boundsErr error
-				contextBounds, boundsErr = nodeGeometryBoundsWithViewport(instance, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), budget, svgBoundsOptions{parentStyle: s, omitUnpainted: true})
+				contextBounds, boundsErr = nodeGeometryBoundsWithViewport(instance, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), budget, svgBoundsOptions{parentStyle: useContext, omitUnpainted: true})
 				if boundsErr != nil { return boundsErr }
 			}
 			var instanceViewBox floatBounds
