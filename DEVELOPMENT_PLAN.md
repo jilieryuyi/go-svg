@@ -3159,3 +3159,12 @@
 - 修改：仅在既有 `marker_test.go` 中将首端采样改为 (1,2)，末端采样改为 (18,2)，两个位置均落在 Marker 三角形主体内；保留第二子路径不应出现 marker-start、第一子路径不应出现 marker-end 的负向断言。不修改生产代码、不新增测试文件。
 - 状态：源码路径选择审查 100%；根因定位 100%；测试采样修正 100%；本地执行 0%；协议验收 0%。当前连接不提供本地 Go 测试执行环境；不以 CI 结果作为门槛。
 - 验收：`go test -run '^TestMarkersStartAndEndOnlyAtPathDataExtremes$' -count=1 -timeout=60s -v .`；随后运行 `go test -run '^(TestMarkersStartAndEndOnlyAtPathDataExtremes|TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment|TestPolygonMarkerEndUsesClosingVertex)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-624 — Mask 与 Group opacity 组合测试的 Alpha 格式修正（2026-12-24）
+
+- 失败用例：`TestMaskComposesWithGroupOpacity` 得到 `color.RGBA{R:0x40,A:0x40}`，测试却要求 R 接近 255。
+- 根因：`image.RGBA.RGBAAt` 返回的是预乘 Alpha 通道值。红色不透明源经过 0.5 Mask 与 0.5 Group opacity 后，正确的预乘像素为 R=64、A=64；非预乘红色仍为 R=255。旧断言把预乘通道当成非预乘颜色比较。
+- 修改：现有 `mask_test.go` 将采样改为 `color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)`，再验证红色通道及约 25% Alpha；不改 Mask/Group 生产逻辑，不新增测试文件。
+- 状态：像素格式根因定位 100%；测试断言修正 100%；本地 Go 执行 0%；协议验收 0%。当前连接无本地 Go 执行环境，未声称测试通过；CI 按要求忽略。
+- 验收：`go test -run '^TestMaskComposesWithGroupOpacity$' -count=1 -timeout=60s -v .`；随后运行 `go test -run '^(TestMaskComposesWithGroupOpacity|TestNestedMasksComposeWithoutRecursion|TestMaskTypeLuminanceAndAlphaDiffer)$' -count=1 -timeout=60s -v .`。

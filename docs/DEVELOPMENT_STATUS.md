@@ -4149,3 +4149,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The reported assertion sampled near the narrow tip of the triangular marker after auto-start-reverse orientation. The end sample had the same edge-coverage weakness. Updated the existing test to sample inside each marker body at (1,2) and (18,2), preserving both negative assertions for intermediate subpath boundaries.
 - Progress: source review 100%; root-cause analysis 100%; test correction 100%; local Go execution 0%; protocol acceptance 0%. Local Go execution is unavailable here; CI remains ignored.
 - Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.
+
+
+## DEV-624 — Mask and group opacity pixel-format assertion
+
+- The observed `RGBA{R:64,A:64}` is the correct premultiplied representation of 25%-alpha red. The prior test used `RGBAAt` but compared its premultiplied red channel against an unpremultiplied threshold.
+- Updated the existing test to convert `img.At(4,4)` to `color.NRGBA` before checking red, retaining the approximately 25% alpha range. No production code changed and no test file was added.
+- Progress: pixel-format root cause 100%; assertion correction 100%; local Go execution 0%; SVG protocol acceptance 0%. Local Go execution is unavailable here; CI is ignored as requested.
+- Focused and adjacent validation commands are recorded in `DEVELOPMENT_PLAN.md`.

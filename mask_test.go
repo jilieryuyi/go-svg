@@ -1108,7 +1108,9 @@ func TestMaskComposesWithGroupOpacity(t *testing.T) {
 	opts.Width, opts.Height = 8, 8
 	img, err := Render(src, opts)
 	if err != nil { t.Fatal(err) }
-	got := img.RGBAAt(4, 4)
+	// RGBAAt exposes premultiplied channels; compare the unpremultiplied
+	// color while keeping the independently meaningful alpha assertion.
+	got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
 	if got.R < 240 || got.A < 55 || got.A > 72 {
 		t.Fatalf("mask and group opacity pixel = %#v, want red with about 25%% alpha", got)
 	}
