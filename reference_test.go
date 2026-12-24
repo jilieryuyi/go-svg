@@ -779,7 +779,7 @@ func TestPatternPaintUsesSharedCSSURLTokenizer(t *testing.T) {
 				<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4">
 					<rect width="2" height="4" fill="red"/>
 				</pattern></defs>
-				<rect width="8" height="4" fill="` + tt.paint + `"/>
+				<rect width="8" height="4" fill='` + tt.paint + `'/>
 			</svg>`)
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 8, 4
