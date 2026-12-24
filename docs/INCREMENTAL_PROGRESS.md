@@ -8213,3 +8213,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 当前环境未执行 Go 测试；CI 忽略。需要用户本地确认几何覆盖修正后，(0,0) 的红/透明预期是否成立。
 - **状态：**测试夹具修正已提交，待本地验证；若仍失败，再沿 `contextualSVGPaint.colorAt` → `sampleWithContext` 检查 host CTM 和设备采样坐标。
 - **验收命令：**`go test -run '^(TestMarkerContextStrokePatternUsesNonCommutingTransformOrder|TestMarkerContextStrokePatternShearTranslationOrderIsObservable|TestMarkerContextFillPatternShearTranslationOrderIsObservable)$' -count=1 -timeout=60s -v .`
+
+## DEV-602 — Nested Use Marker context-stroke 内部采样点修正（2026-12-24）
+
+- 用户反馈 `TestMarkerContextStrokeSurvivesNestedUseInstances`：Marker 内通过两层 `<use>` 引用的 `fill="context-stroke"` 在输出像素 `(5,2)` 为透明，期望蓝色。
+- 检查测试几何：host path 终点为 `(4,2)`；Marker shape 原三角形为 `M0 -1 L3 0 L0 1 Z`。像素 `(5,2)` 的中心相对 Marker 锚点为 `(1.5,0.5)`，恰好位于三角形斜边 `y=x/3` 上（边界而非内部），且 Marker 未显式声明 viewBox/viewport 尺寸。原断言把几何边界采样与 nested-use context paint 传播混在一起。
+- 将三角形扩大为 `M0 -2 L3 0 L0 2 Z`，并显式设置 `markerWidth=4`、`markerHeight=4`、`viewBox="-2 -2 4 4"`。相同 `(5,2)` 像素中心现在位于三角形内部，仍保留两层 `<use>`、`fill=context-stroke`、host `stroke=blue` 及严格不透明蓝色断言。
+- **本轮仅修正测试几何/采样条件，未改生产代码。** 之前已检查 `marker.go` 对 host contextStroke 的捕获，以及 `engine.go` nested-use context 继承路径；静态检查未找到足以支持生产代码修改的丢失点。
+- 当前环境未执行 Go 测试；CI 忽略。需要用户本地验证修正后的内部采样点确实覆盖蓝色。
+- **状态：**测试夹具修正已提交，待本地验证；若仍失败，下一步加测直接 Marker child、单层 use、双层 use 三个层级，以定位 context paint 在哪一层丢失，再改生产代码。
+- **验收命令：**`go test -run '^(TestMarkerContextStrokeSurvivesNestedUseInstances|TestPatternMarkerContextFillSurvivesNestedUseInstances|TestPatternMarkerContextStrokeSurvivesNestedUseInstances|TestUseContextStrokeUsesComputedUsePaintThroughNestedUse)$' -count=1 -timeout=60s -v .`
