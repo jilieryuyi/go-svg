@@ -1,3 +1,10 @@
+## Path data — aggregate point budget for implicit post-close curves (2026-12-24)
+
+- C/S/Q/T commands following closepath create an implicit subpath whose restored current point consumes one point from the aggregate path budget. The parser now reserves this point before flattening and bounds curve output against the remaining budget.
+- Regression: `TestParsePathImplicitCurveStartCountsTowardPointBudget` in the existing `path_parser_test.go`.
+- Implementation commit: `4214d43f931043e7531ead9b5841a8d16ecfa740`.
+- **Conformance status:** implementation committed; focused and adjacent runtime tests pending. This item is not yet counted as verified coverage. CI ignored.
+
 # SVG Protocol Coverage Inventory
 
 This inventory tracks the project's intended **static SVG rendering** compatibility surface. It is deliberately not a claim of complete SVG 1.1 or SVG 2 conformance.
