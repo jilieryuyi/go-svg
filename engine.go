@@ -15576,9 +15576,30 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// SVG rectangles with a zero width or height are non-rendering
 		// geometry; they must not paint stroke or vertex markers.
 		if w == 0 || h == 0 { break }
+		// Check a winning literal XML radius before geometry-value validation.
+		// svgGeometryProperty intentionally discards negative presentation hints;
+		// the renderer's rectangle API contract, however, reports authored
+		// negative rx/ry as an error rather than silently treating them as omitted.
+		// A higher-priority CSS declaration still wins: only inspect the XML
+		// literal when the computed cascade value is the same authored token.
+		for _, key := range []string{"rx", "ry"} {
+			authored, exists := n.attrs[key]
+			if !exists {
+				continue
+			}
+			trimmed := strings.TrimSpace(authored)
+			number, parseErr := strconv.ParseFloat(trimmed, 64)
+			if parseErr != nil || !finiteMatrixValue(number) || number >= 0 {
+				continue
+			}
+			winning, ok := styleProperty(n, key)
+			if ok && strings.TrimSpace(winning) == trimmed {
+				return fmt.Errorf("negative rectangle corner radius")
+			}
+		}
 		rawRadiusX := svgGeometryProperty(n, "rx", s.customPropertyFallback)
 		rawRadiusY := svgGeometryProperty(n, "ry", s.customPropertyFallback)
-		// Preserve the renderer's established validation contract for authored
+		// Preserve the renderer's established validation contract for computed
 		// negative rectangle radii. Invalid CSS math values still follow the
 		// normal computed-value fallback in svgRectCornerRadii.
 		for _, radius := range []struct { raw string; reference float64 }{{rawRadiusX, viewportWidth}, {rawRadiusY, viewportHeight}} {
