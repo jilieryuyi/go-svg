@@ -1190,25 +1190,67 @@ func validateFilterSourceSubtree(n *svgNode, parent svgStyle, budget *temporaryS
 	return nil
 }
 
-// svgPatternSubtreeHasActiveLocalUse reports whether a Pattern's own content
-// enters another local-reference scope through a <use>. Filter SourceGraphic
-// must detect this before reserving its intermediate raster when the shared
-// reference budget has room for the Pattern frame but not its nested use frame.
-func svgPatternSubtreeHasActiveLocalUse(pattern *svgNode, ids map[string]*svgNode, useStack map[string]bool) bool {
-	if pattern == nil || pattern.name != "pattern" { return false }
-	var visit func(*svgNode) bool
-	visit = func(node *svgNode) bool {
-		if node == nil { return false }
-		if node.name == "use" {
-			href, ok := node.attrs["href"]
-			if !ok { href = node.attrs["xlink:href"] }
-			id := svgNodeLocalFragmentReference(node, href)
-			if id != "" && !useStack[id] && ids[id] != nil { return true }
-		}
-		for _, child := range node.children { if visit(child) { return true } }
+// svgPatternSubtreeHasActiveLocalUse reports whether rendered Pattern content
+// enters another local-reference scope through a <use>. It mirrors the
+// rendering-tree exclusions that matter to this preflight: display:none,
+// conditional processing, the selected <switch> branch, and non-rendered
+// resource containers must not create a false structural-depth failure.
+func svgPatternSubtreeHasActiveLocalUse(pattern *svgNode, ids map[string]*svgNode, useStack map[string]bool, budget *temporarySurfaceBudget) bool {
+	if pattern == nil || pattern.name != "pattern" {
 		return false
 	}
-	return visit(pattern)
+	var preferred []string
+	if budget != nil {
+		preferred = budget.preferredLanguages
+	}
+	var visit func(*svgNode) bool
+	visit = func(node *svgNode) bool {
+		if node == nil || !conditionalProcessingMatches(node, preferred) {
+			return false
+		}
+		parentStyle := svgComputedStyleForNode(node.parent)
+		if svgNodeDisplayNone(node, parentStyle) {
+			return false
+		}
+		switch node.name {
+		case "defs", "symbol", "clipPath", "filter", "linearGradient", "radialGradient",
+			"pattern", "mask", "marker", "title", "desc", "metadata", "style", "script":
+			return false
+		}
+		if node.name == "use" {
+			href, ok := node.attrs["href"]
+			if !ok {
+				href = node.attrs["xlink:href"]
+			}
+			id := svgNodeLocalFragmentReference(node, href)
+			if id != "" && !useStack[id] && ids[id] != nil {
+				return true
+			}
+		}
+		if node.name == "switch" {
+			// SVG switch selects the first child whose conditional-processing
+			// attributes match. A selected display:none child still wins; do
+			// not incorrectly inspect a later, unselected alternative.
+			for _, child := range node.children {
+				if conditionalProcessingMatches(child, preferred) {
+					return visit(child)
+				}
+			}
+			return false
+		}
+		for _, child := range node.children {
+			if visit(child) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, child := range pattern.children {
+		if visit(child) {
+			return true
+		}
+	}
+	return false
 }
 
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string, sourceParentTransforms ...matrix) error {
@@ -1288,7 +1330,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if activeDepth == maxSVGReferenceDepth-1 {
 		for _, property := range []string{"fill", "stroke"} {
 			paintRef := svgNodeCSSURLReference(n, strings.TrimSpace(nodeProperty(n, property)))
-			if target := ids[paintRef]; paintRef != "" && svgPatternSubtreeHasActiveLocalUse(target, ids, useStack) {
+			if target := ids[paintRef]; paintRef != "" && svgPatternSubtreeHasActiveLocalUse(target, ids, useStack, budget) {
 				return ErrDocumentTooComplex
 			}
 		}
