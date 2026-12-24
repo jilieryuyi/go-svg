@@ -1129,7 +1129,7 @@ func TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible(t *testing.T) {
 		}
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">
 			<svg x="2" y="2" width="4" height="3" viewBox="0 0 4 3" preserveAspectRatio="none"` + overflowAttr + `>
-				<rect x="-1" y="0" width="6" height="3" fill="green"/>
+				<rect x="-1" y="-1" width="6" height="5" fill="green"/>
 			</svg>
 		</svg>`)
 		opts := DefaultOptions()
