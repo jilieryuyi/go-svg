@@ -4394,3 +4394,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Improved failed raster assertions to print actual NRGBA pixels, so the next focused run distinguishes missing paint from incorrect placement or over-expansion.
 - Commit: `790d90db69bcbdf86a1752884e3fb72420fb305d`.
 - No Go tests executed here; no pass claimed. CI ignored. Production correction is intentionally deferred until fresh focused output isolates the divergence.
+
+### DEV-761 — Nested `<use>` raster-footprint diagnostics (2026-12-24)
+
+- Added full painted-footprint logging to the three currently failing nested-`<use>` tests (lime, blue, red), using the existing `use_test.go`; no new test files.
+- The supplied failure output has the old assertion wording and does not show the previous NRGBA diagnostics, so it is not sufficient to infer the actual painted coordinates. The new diagnostics require a run against latest `main` with `-v`.
+- Commit: `97b61538737e5e25d0e5c31ab675454a01df57a3`.
+- No production code changed and no Go tests executed here. Root-cause correction remains open; CI ignored.
