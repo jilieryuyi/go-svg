@@ -27545,3 +27545,5 @@
 - Fix: when the unclipped target subtree contains a Background-reading filter and a new Background scope is active, push a private background snapshot around target staging. Restore it after staging (including render errors), then continue with ClipPath mask generation and final compositing. The enclosing capture layer therefore receives only the clipped target result.
 - Regression coverage: reuse the existing `TestNestedSVGMaskBackgroundFilterContributionRespectsClipPath` in `background_test.go`; no new test file.
 - Validation: source-level change committed; Go execution remains pending in a local environment. Run the focused test and neighboring Mask/ClipPath/Background-input regressions. CI remains ignored by project rule.
+
+- Follow-up hardening: the isolation predicate now inspects the target's own referenced Mask resource (not just ordinary descendants), and the shared Background-filter subtree scan follows referenced Mask resources with cycle protection. This is required because Mask content is outside the target's DOM child list. Follow-up implementation commit: `8b27d126cf567a4f3d929669638f0c0cb800dbc7`.
