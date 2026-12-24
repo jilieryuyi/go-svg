@@ -18103,6 +18103,53 @@ func TestPatternPrebuildDiscoversHostInheritedPaintServer(t *testing.T) {
 	}
 }
 
+// Pattern paint servers inherited from an ancestor of the Pattern host are
+// dependencies too. Cover both fill and stroke so prebuilding does not depend
+// on a child repeating the host's computed paint declaration.
+func TestPatternPrebuildDiscoversAncestorInheritedPaintServers(t *testing.T) {
+	for _, tc := range []struct {
+		name, inheritedStyle, content string
+		point [2]int
+	}{
+		{
+			name: "fill inherited from ancestor group",
+			inheritedStyle: "fill:url(#inner)",
+			content: `<rect width="4" height="4"/>`,
+			point: [2]int{1, 1},
+		},
+		{
+			name: "stroke inherited from ancestor group",
+			inheritedStyle: "fill:none;stroke:url(#inner);stroke-width:2",
+			content: `<path d="M0 2H4" fill="none"/>`,
+			point: [2]int{1, 2},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<defs>
+					<g style="` + tc.inheritedStyle + `">
+						<pattern id="outer" patternUnits="userSpaceOnUse" width="4" height="4">` + tc.content + `</pattern>
+					</g>
+					<pattern id="inner" patternUnits="userSpaceOnUse" width="4" height="4">
+						<rect width="4" height="4" fill="blue"/>
+					</pattern>
+				</defs>
+				<rect width="8" height="4" fill="url(#outer)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 4})
+			if err != nil {
+				t.Fatalf("render Pattern with ancestor-inherited paint server: %v", err)
+			}
+			for _, x := range []int{tc.point[0], tc.point[0] + 4} {
+				got := img.RGBAAt(x, tc.point[1])
+				if got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+					t.Errorf("ancestor-inherited nested Pattern at (%d,%d) = %#v, want opaque blue", x, tc.point[1], got)
+				}
+			}
+		})
+	}
+}
+
 // L733: Pattern tile content inherits presentation properties from defs ancestors.
 func TestPatternContentInheritsFillFromDefs(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">

@@ -9314,3 +9314,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Validation:** source-level review only; Go tests could not be executed in this GitHub editing environment. No runtime PASS claim. CI ignored.
 - **Focused command:** go test -count=1 -run='^TestPatternPrebuildDiscoversHostInheritedPaintServer$' -v -parallel=1 -timeout=60s .
 - **Progress:** dependency discovery fix 100%; regression coverage authored 100%; Go runtime validation pending; DEV-888 overall 75%.
+
+## DEV-890 — Cover ancestor-inherited Pattern fill/stroke dependencies (2026-12-25)
+
+- **范围**：扩展 DEV-888 的 Pattern host paint-server 依赖预构建覆盖。原回归只覆盖 Pattern 自身 inline style 中的 fill URL；本轮补充 Pattern 从祖先 `<g>` 继承 `fill` 与 `stroke` URL 的情形。
+- **测试**：在现有 `pattern_test.go` 中增加 `TestPatternPrebuildDiscoversAncestorInheritedPaintServers`，覆盖 fill 与 stroke 两个子场景、依赖 Pattern 后定义的文档顺序及重复 tile 输出；不新增测试文件。
+- **实现审查**：`buildPatterns` 已通过 `inheritedStyles[id]` 计算 Pattern host 样式，并分别预构建 `fillRef` / `strokeRef`；本轮不重复修改生产逻辑。
+- **验证**：GitHub 远程编辑环境不能执行 Go 测试；仅完成测试夹具和静态审查，未宣称 PASS。CI 忽略。
+- **定向命令**：`go test -count=1 -run '^TestPatternPrebuildDiscovers(Host|AncestorInheritedPaintServers)$' -v -parallel=1 -timeout=60s .`。
+- **进度**：既有 host inline 覆盖 100%；ancestor fill/stroke 回归编写 100%；静态调用链复核 100%；Go 运行验证 0%；DEV-890 整体 70%。
