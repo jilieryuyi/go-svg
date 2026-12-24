@@ -31,3 +31,12 @@
 - **Change:** Updated all four reported test calls to pass a nil background frame and an explicit `false` backdrop-replacement option. Test setup, expected pixels, and production rendering code are unchanged.
 - **Validation:** Matched each compiler-reported call site and confirmed the new arguments align with the current function signature. This remote editing session cannot execute `go test`; local verification remains pending. CI remains intentionally ignored.
 - **Next:** Pull `main` and rerun `go test ./... -json -timeout=300s`; address any next compiler error or failing behavior test.
+
+
+## 2026-12-25 — Add SVG 2 ClipPath CSS transform regression
+
+- **Coverage gap:** existing ClipPath transform tests exercised the presentation attribute and transform composition, but did not directly compare the SVG 2 CSS `transform` property on a ClipPath resource.
+- **Change:** added `TestClipPathCSSTransformMatchesTransformAttribute` to the existing `clip_test.go`. It compares CSS `translate(3px, 0px)` with attribute `translate(3 0)`, including interior/exterior raster probes.
+- **Production behavior:** unchanged; this is a conformance regression for the shared computed-transform path.
+- **Validation:** source committed; no local Go execution available in this remote editing session. No test pass claimed. CI ignored.
+- **Next:** run the focused test locally, then add CSS stylesheet/cascade and transform-origin coverage if the baseline passes.
