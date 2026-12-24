@@ -1,3 +1,11 @@
+## DEV-735 — CSS math percentages in transformed nested `<use>` coordinates (2026-12-24)
+
+- Added `TestUsePercentagePositionCSSMathComposesWithNestedSVGTransform` to the existing `use_test.go`; it compares `calc(75% + 1px)` with its resolved user-space coordinate under a non-zero nested viewBox and composed transforms.
+- Source review confirms percentage math resolves through `svgViewportLength` and does not add viewBox origin a second time. No production change was warranted.
+- Commit: `c661919f751b8b9bdeef5d5ca42b53a074c65ff4`.
+- Validation: local Go execution pending; no pass claimed. CI ignored.
+- Next: run the focused CSS-math/use-position group recorded in `docs/DEVELOPMENT_PLAN_ADDENDUM.md`.
+
 ## DEV-734 — Validation source synchronization gate (2026-12-24)
 
 - Latest reported failure output still contains the old XML assertion wording `want only xml:lang`, which is absent from the current main source. This proves the report is not from the current committed test file and cannot validate the nested-use clip transform change either.
