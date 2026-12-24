@@ -28360,3 +28360,11 @@
 - **优先排查**：`patternTransform` 是否被 CSS transform-origin 再次平移；`bounds` 是否已在调用链中变为变换后 bbox；`contextualTile` 是否使用了与采样端相同的 Pattern transform/reference box；以及同一 Pattern 的 fast-path 缓存是否复用了不同 target context 的 tile。
 - **本轮修改**：仅登记开发计划，未改测试或生产代码；未执行 Go 测试。
 - **验证命令**：`go test -run '^TestObjectBoundingBoxPatternTransformMovesTileInTargetCoordinates$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-629：CSS Color 4 sRGB 裁剪与宽色域主色映射
+- **状态**：实现已提交，待本地定向测试。
+- **进度**：实现 100%；本地验证 0%。
+- **修复内容**：`srgb` / `srgb-linear` 按通道裁剪；宽色域矩阵转换落在 sRGB 主色端点时保留精确端点，避免 Local-MINDE 搜索产生次要通道残值。混合色继续走 Local-MINDE。
+- **测试**：复用 `color_test.go` 的 `TestParseCSSColorFunctionSRGB`，不新增测试文件。
+- **验收命令**：`go test -run '^TestParseCSSColorFunctionSRGB$' -count=1 -timeout=60s -v .`；再执行 CSS Color 4 相邻回归。
