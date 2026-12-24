@@ -9089,3 +9089,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Production commit:** `db9a754222d9be5283c9ee1bce86500d19f349a5`.
 - **Status:** source change committed; local Go test execution 0%; no PASS claim. CI ignored.
 - **Next:** run the reported test, `TestClosedPathMarkerOrientationUsesImplicitFollowingSubpathDirection`, `TestClosedPathMarkerOrientationUsesFollowingCurveTangent`, and the closed/degenerate marker orientation group. Then continue the Marker SVG 1.1 orient/vertex/zero-length audit.
+
+
+## DEV-786 — Unify orientation across consecutive leading zero-length vertices on a closed seam (2026-12-25)
+
+- **Reported failure:** `TestClosedPathMarkerOrientationAcrossConsecutiveLeadingZeroLengthSegments`; seam vertices 0 and 2 returned 0° and -135° instead of the shared -67.5° direction.
+- **Root cause:** the helper selected endpoint-only tangent handling from the marker role before considering that the vertex belonged to the initial zero-length run of a closed subpath. The first vertex therefore used only its forward tangent, while the last vertex in the run used only its incoming tangent. A middle zero-length vertex already used the join calculation and produced the expected bisector.
+- **Fix:** detect the initial run of vertices coincident with the closed subpath's first point. Every vertex in that run now uses the seam join calculation, combining the wrapped closing tangent and first non-zero forward tangent. Endpoint-only behavior remains unchanged away from this seam run.
+- **Tests:** reuse `TestClosedPathMarkerOrientationAcrossConsecutiveLeadingZeroLengthSegments` in `marker_test.go`; no new test file.
+- **Production commit:** `83bd4601a958add9c6abd88c2dcc28b4c4731940`.
+- **Status:** source change committed; local Go execution 0%; independent-renderer comparison not performed. CI ignored; no PASS claim.
+- **Next:** run the reported regression plus the adjacent leading/trailing/interior zero-length and closed-continuation marker tests; audit all closed seam marker roles for consistency.
