@@ -8417,3 +8417,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **提交**：`49be181e44877a01c149fe6b78479e95592cc1b7`。
 - **验证**：尚未执行 Go 测试；建议运行 `go test -run '^TestMarkerViewBoxSliceAlignmentAndAutoOrientation$' -count=1 -timeout=60s -v .`，随后运行 `go test -run '^(TestMarkerViewBoxSliceAlignmentAndAutoOrientation|TestMarkerViewBoxReferenceCoordinates|TestMarkerViewBoxMeetAlignmentModes)$' -count=1 -timeout=60s -v .`。
 - **覆盖率结论**：此项仅修正自动方向测试前提，不代表 Marker viewBox/slice 协议覆盖验收完成。
+
+
+### DEV-621 — StrokeWidth Marker 视口采样坐标修正
+- **状态**：测试坐标修正已提交；本地执行与协议验收待验证。
+- **问题根因**：测试使用 `markerUnits="strokeWidth"`、`stroke-width="2"`、`markerWidth/Height="4"`，并显式设置 `refX/refY="0"`、`orient="0"`。视口缩放为 8×8，并以宿主路径终点 (8,12) 为左上参考锚点，实际覆盖区域为 x=[8,16)、y=[12,20)。旧采样点 (9,9) 位于视口外，不能作为内部像素断言。
+- **修改**：在现有 `marker_test.go` 中将内部采样点改为 (9,13)、(15,19)，外部采样点改为 (16,13)、(15,20)，并增加参考点锚定说明；保留红色不透明度及四条边界外透明断言，不改生产代码。
+- **提交**：`82a775c374274a7e53c0b5581a0479765bf03efd`。
+- **验证**：尚未执行 Go 测试；建议运行 `go test -run '^TestMarkerViewportDimensionsScaleWithStrokeWidthAbsolutePixels$' -count=1 -timeout=60s -v .`，再运行 `go test -run '^(TestMarkerViewportDimensionsScaleWithStrokeWidthAbsolutePixels|TestMarkerViewportPercentageAndZeroDimensions|TestMarkerUnitsDefaultsTo)$' -count=1 -timeout=60s -v .`。
+- **覆盖率结论**：仅修正测试采样位置，Marker 单位换算及视口边界仍需实际测试验证。
