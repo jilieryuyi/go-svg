@@ -5675,7 +5675,14 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 			}
 		}
 	}
-	divisorValue, err := parseConvolveMatrixNumberAttribute(node, "divisor", sum)
+	// The default divisor is the kernel sum, except that a zero-sum
+	// kernel uses one. Resolve this before parsing the optional attribute so
+	// omitted and explicitly-zero Level 1 divisors share the same fallback.
+	defaultDivisor := sum
+	if defaultDivisor == 0 {
+		defaultDivisor = 1
+	}
+	divisorValue, err := parseConvolveMatrixNumberAttribute(node, "divisor", defaultDivisor)
 	if err != nil {
 		return nil, 0, 0, 0, 0, 0, 0, "", false, err
 	}
@@ -5685,10 +5692,7 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 		}
 		// Filter Effects Level 1 treats an explicit zero divisor as the
 		// computed default: the kernel sum, or one when that sum is zero.
-		divisorValue = sum
-	}
-	if divisorValue == 0 {
-		divisorValue = 1
+		divisorValue = defaultDivisor
 	}
 	divisor := divisorValue
 	bias,err:=parseConvolveMatrixNumberAttribute(node,"bias",0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
