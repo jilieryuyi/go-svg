@@ -362,3 +362,14 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - Implementation commit: `f60316180e7ecf445eb1511e72e08c7736ad02b1`.
 - The reported indirect-`use` error text is absent from current `engine.go` and `svg2image.go`; current renderer branches return the host content for an invalid clip resource. The unchanged log therefore still does not establish execution of current main. Search-index inspection also found no matching source text.
 - **Verification:** static source change only; Go tests not executable in this GitHub editing workflow. Focused test execution remains pending. CI ignored.
+
+
+## DEV-738 — Restore inline-style precedence for referenced SVG viewport properties (2026-12-24)
+
+- **Reported regressions:** inline `overflow:hidden` must override a stylesheet `overflow:visible`, and inline `overflow:visible` must override stylesheet `overflow:hidden`, including when the SVG is instantiated through `<use>`.
+- **Root cause:** two manually constructed `cssCascadeCandidate` values in `styleProperty` and `nestedSVGOverflowDeclarationIsInherit` omitted `layerRank`. Their zero-value rank incorrectly allowed an unlayered stylesheet candidate (rank `1<<30` for normal declarations) to outrank an inline declaration before the inline-specificity tie-breaker was considered.
+- **Fix:** assign inline candidates the same unlayered rank used by `cssCascadeCandidates`: `1<<30` for normal declarations and `-1` for important declarations. This keeps the shared cascade comparator consistent in both property resolution and the overflow-inheritance fast path.
+- **Regression coverage:** the existing four-case matrix in `use_test.go`, `TestUseReferencedSVGOverflowCascadeMatchesDirectNestedSVG`, already covers stylesheet-vs-presentation and stylesheet-vs-inline precedence. No additional test file or duplicate test was added.
+- **Still open in this report:** `TestUseCSSDimensionsDoNotOverrideNestedUseViewport` reports geometry bounds `[14,12]-[34,22]` instead of `[10,10]-[50,30]`. The raster viewport sizing path and analytical `nodeGeometryBoundsForUseInstance` path still need a focused parity audit; no speculative bounds change is included in this increment.
+- **Validation:** source change committed as `5f4a3ebabd9e18b1f7a60b39f8a65c1fced4047b`. This GitHub editing workflow cannot execute the Go test binary. Focused tests and the package suite remain pending user-side execution; no test pass or reduction in the 1667 reported failures is claimed. CI ignored.
+- **Status:** inline cascade implementation committed; runtime verification pending. Nested-use viewport geometry remains open.
