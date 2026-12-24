@@ -11,10 +11,11 @@ Last updated: 2026-12-25
 - Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
 
 ## Latest repository baseline
-- Latest observed main HEAD before this status refresh: `e2545a89cd3dbbeacc461a7bd3f1f0a0d548be1e` (plan documentation; progress: `602a77b14488ca7f89416fa874a35f031e6eaedb`; production fix DEV-788: `afd8a40ee5bc2888dd386062f15d00a5a8c2568f`).
-- Latest implementation increment: DEV-788 — classify the first vertex of every closed subpath as a seam join, even when closepath is zero-length and no leading duplicate vertex exists.
-- Root cause: prior seam detection required an initial same-coordinate run; zero-length closepath cases therefore incorrectly took the endpoint-only marker-start path and dropped the closing incoming tangent.
-- Regression: reuses `TestClosedPathMarkerOrientationWrapsAcrossZeroLengthClose` in `marker_test.go`; no new test file. Reported run predates current fixes and must be rerun against current main.
+- Latest observed main HEAD before this status refresh: `db3cf38520e18e9826378d45f0995fe3c4eb6cd0` (plan documentation; progress: `6305a780aa21e435d0f2e14abfce919903605447`; production fixes DEV-789: `bfe21be68cbc8021d77b45d3eba72d335497329a`, naming cleanup: `e51242356a1c5fa36599e2caff1dd2ef276d1f6d`).
+- Latest implementation increment: DEV-789 — include both contiguous leading and trailing repeated-start-coordinate vertices in the closed-subpath seam join.
+- Root cause: a terminal closepath duplicate was not classified as a seam vertex, so marker-end could use only the closing incoming tangent and omit the wrapped first-segment outgoing tangent.
+- Interior revisits to the initial coordinate remain ordinary joins; only contiguous runs at the two subpath boundaries are seam vertices.
+- Regression: reuses `TestClosedSubpathStartEndMarkerOrientationsUseWrappedTangents` and neighboring cases in `marker_test.go`; no new test file. Supplied failure predates current fixes and must be rerun against current main.
 - Local Go execution: 0%; no runtime PASS claim. CI ignored.
 
 ## Plan progress
