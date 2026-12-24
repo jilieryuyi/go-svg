@@ -846,7 +846,7 @@ func TestRootSVGMinMaxConstraintMatrix(t *testing.T) {
 // when Render infers one output dimension from the other.
 func TestRenderRootSVGConstrainedViewportDeterminesInferredOutputRatio(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"
-		style="max-width:100px; min-height:80px" viewBox="0 0 20 10">
+		style="max-width:100px; max-height:80px" viewBox="0 0 20 10">
 		<rect width="100%" height="100%" fill="red"/>
 	</svg>`)
 	img, err := Render(src, Options{Height: 40})
