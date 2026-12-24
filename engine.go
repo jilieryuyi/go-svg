@@ -13914,10 +13914,14 @@ func svgViewportLength(raw string, fallback, reference, fontSize, rootFontSize f
 
 // svgViewportCoordinate resolves a coordinate length-percentage from the
 // active viewBox origin. Size properties continue to use svgViewportLength.
-func svgViewportCoordinate(raw string, fallback, reference, origin, fontSize, rootFontSize float64, xHeight ...float64) float64 {
-	value := svgViewportLength(raw, fallback, reference, fontSize, rootFontSize, xHeight...)
-	if strings.Contains(raw, "%") { value += origin }
-	return value
+func svgViewportCoordinate(raw string, fallback, reference, _ float64, fontSize, rootFontSize float64, xHeight ...float64) float64 {
+	// A percentage coordinate resolves to a length in the active user
+	// coordinate system. A non-zero viewBox minX/minY changes the mapping
+	// from user space to the viewport; it is not an additional offset to add
+	// to x/y (or cx/cy) geometry values. Adding the viewBox origin here
+	// double-counts that translation and displaces percentage-positioned
+	// content, notably <use> instances inside transformed nested SVG viewports.
+	return svgViewportLength(raw, fallback, reference, fontSize, rootFontSize, xHeight...)
 }
 
 func svgViewportOriginX(budget *temporarySurfaceBudget) float64 {
