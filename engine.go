@@ -12834,13 +12834,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// into the enclosing backdrop. The caller publishes the final clipped
 		// target layer after this function returns.
 		restoreClipBackground := func() {}
-		targetReadsBackground := containerHasDescendantBackgroundFilter(&clone, ids)
+		targetReadsBackground := subtreeHasBackgroundFilter(&clone, ids)
 		if !targetReadsBackground {
 			// The target's own Mask is a referenced subtree and is not included
 			// by the descendant scan rooted at the target node.
 			if maskRef := svgNodeCSSURLReference(&clone, strings.TrimSpace(nodeProperty(&clone, "mask"))); maskRef != "" {
 				if mask := ids[maskRef]; mask != nil && mask.name == "mask" {
-					targetReadsBackground = containerHasDescendantBackgroundFilter(mask, ids)
+					targetReadsBackground = subtreeHasBackgroundFilter(mask, ids)
 				}
 			}
 		}
@@ -13092,7 +13092,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// snapshot so their nested accumulation cannot modify the caller's
 		// Background pair. The snapshot is intentionally discarded on restore:
 		// only the resulting mask alpha is consumed by the masked element.
-		if containerHasDescendantBackgroundFilter(maskNode, ids) &&
+		if subtreeHasBackgroundFilter(maskNode, ids) &&
 			nearestBackgroundNewFrame(budget) != nil {
 			restoreMaskBackground, snapshotErr := budget.pushBackgroundSnapshot(surfaceBounds)
 			if snapshotErr != nil {
@@ -14833,7 +14833,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	// after all child-level filters have observed their preceding siblings.
 	backgroundSnapshotActive := false
 	if backgroundFrame != nil && backgroundFrame.mode == enableBackgroundAccumulate &&
-		containerHasDescendantBackgroundFilter(n, ids) && nearestBackgroundNewFrame(budget) != nil {
+		subtreeHasBackgroundFilter(n, ids) && nearestBackgroundNewFrame(budget) != nil {
 		restoreSnapshot, snapshotErr := budget.pushBackgroundSnapshot(dst.Bounds())
 		if snapshotErr != nil {
 			return snapshotErr
@@ -15351,13 +15351,13 @@ func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
 	return false
 }
 
-// containerHasDescendantBackgroundFilter reports whether a descendant
+// subtreeHasBackgroundFilter reports whether a descendant
 // filter reads the active backdrop. Such a container needs a private snapshot
 // so its child filters can observe preceding siblings without publishing
 // partial content to the enclosing backdrop if the container later fails.
 // svgNodeFilterUsesBackgroundInput reports whether this element's own
 // filter graph consumes the captured backdrop. It is intentionally distinct
-// from containerHasDescendantBackgroundFilter, which scans descendants.
+// from subtreeHasBackgroundFilter, which scans descendants.
 func svgNodeFilterUsesBackgroundInput(n *svgNode, ids map[string]*svgNode) bool {
 	if n == nil || ids == nil {
 		return false
@@ -15402,7 +15402,7 @@ func replaceSurfacePixels(dst, src *image.RGBA) {
 	}
 }
 
-func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode) bool {
+func subtreeHasBackgroundFilter(n *svgNode, ids map[string]*svgNode) bool {
 	isBackgroundInput := func(value string) bool {
 		switch strings.TrimSpace(value) {
 		case "BackgroundImage", "BackgroundAlpha":
@@ -15487,7 +15487,9 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 		}
 		return false
 	}
-	return visit(n, make(map[string]bool), false)
+	// Include the root itself: a graphics element staged by ClipPath can own
+	// a Background-reading filter even when it has no painted descendants.
+	return visit(n, make(map[string]bool), true)
 }
 
 // renderNodeWithBackgroundCapture establishes the child-compositing boundary

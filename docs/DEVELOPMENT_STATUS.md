@@ -4267,3 +4267,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Validation: source-level change committed; Go execution remains pending in a local environment. Run the focused test and neighboring Mask/ClipPath/Background-input regressions. CI remains ignored by project rule.
 
 - Follow-up hardening: the isolation predicate now inspects the target's own referenced Mask resource (not just ordinary descendants), and the shared Background-filter subtree scan follows referenced Mask resources with cycle protection. This is required because Mask content is outside the target's DOM child list. Follow-up implementation commit: `8b27d126cf567a4f3d929669638f0c0cb800dbc7`.
+
+
+### DEV-651 — Mask 子树内 ClipPath staging 检查 Filter 根节点（2026-12-24）
+
+- Failure: `TestNestedSVGMaskContentClipPathConstrainsCombinedBackgroundFilter`；嵌套 viewport 外部像素 alpha 为 255，预期保留祖先 backdrop 的约 192。
+- Root cause: Background Filter 检测原名为 `containerHasDescendantBackgroundFilter`，入口刻意跳过传入节点自身。Mask 内容中的图形元素同时带有 `filter` 与 `clip-path` 时，ClipPath staging 将该图形元素作为待检测根节点，因而漏掉根节点自身的 BackgroundImage/BackgroundAlpha Filter；其未裁剪结果进入外层 Background。
+- Fix: 将检测语义明确为 `subtreeHasBackgroundFilter`，包含根节点自身，并继续递归普通子节点、引用的 Mask 与 use 目标（循环保护保留）。因此 ClipPath staging、Mask 背景隔离和容器快照判断统一检查完整子树。
+- Regression: 复用 `background_test.go` 中现有 `TestNestedSVGMaskContentClipPathConstrainsCombinedBackgroundFilter`，不新增测试文件、不放宽像素断言。
+- Validation: 已提交源码与计划记录；当前环境未执行 Go 测试。待本地运行该测试及 Mask/ClipPath/Background 组合回归。CI 按要求忽略。
