@@ -8317,3 +8317,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 已提交 `517a651f3832bcfe1b7f0dfc6a6d29e905e854aa`。
 - 本轮未执行 Go 测试，仍需本地验收；CI 忽略。
 - 定向命令：`go test -run '^TestMarkerPaintIsClippedAndMaskedWithHostElement$' -count=1 -timeout=60s -v .`
+
+
+## DEV-612 — 修复 Marker 内 userSpaceOnUse Pattern 相位
+
+- 失败用例：`TestMarkerPatternPhaseStableAcrossNonPeriodTranslation`，两个 Marker 实例的局部采样点均透明。
+- 根因：hidden/scroll overflow 分支在 `markerViewportContentMatrix` 已经计算 Marker 内容映射后，又通过合成 nested `<svg>` 渲染，重复应用 viewport/viewBox 映射，导致 userSpaceOnUse Pattern 采样 CTM 偏移。
+- 修改：Marker 子树统一使用预计算的 `viewWorld` 直接渲染；Marker viewport 仍参与百分比长度解析，hidden/scroll 的裁剪仍由最终合成器执行，visible 仍绕过 viewport 裁剪。宿主效果分支保持原有 host user-space 路径。
+- 提交：`ce0bcb413a28b62db2dba14880d91ef7fb500c43`、`ee7f6ff70afec003f3e14337cb19758c6d3ee2ca`。
+- 尚未执行 Go 测试，待本地验证；CI 忽略。
+- 定向命令：`go test -run '^TestMarkerPatternPhaseStableAcrossNonPeriodTranslation$' -count=1 -timeout=60s -v .`
