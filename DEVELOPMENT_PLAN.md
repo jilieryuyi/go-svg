@@ -1,3 +1,13 @@
+## DEV-874 — Rectangle negative-radius validation and nested percentage dash-offset diagnostics
+
+- **范围**：处理 `TestRoundedRectNegativeRadiusRejected`，并为 `TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes` 增加可定位的像素诊断。
+- **负半径根因**：DEV-873 的检查位于 `svgGeometryProperty` 之后；该函数调用 `validSVGGeometryLengthValue` 时已把字面负数 XML `rx/ry` 当作无效 presentation hint 丢弃，导致后续检查只能看到空值。
+- **修复**：在 rect 渲染分支中，先比较 winning cascade 值与原始 XML 字面值；仅当负数字面 XML 属性仍是胜出的值时返回既有 `negative rectangle corner radius` 错误。更高优先级 CSS 声明仍可覆盖 XML 属性；CSS 计算值和 math 表达式继续走原有 computed-value 处理。
+- **描边偏移诊断**：现有测试仅报告像素缓冲区 byte index。现已改为报告首个差异像素坐标、通道、双方 RGBA、最深 viewport normalized diagonal、百分比 offset 和 pathLength scale；保持逐字节严格比较，不调整期望值或容差。
+- **提交**：engine `ae09a6b86390cbe7371308b8d7edec235144d378`；测试 `b1c94078c8dd05d439b2b3eada58f6d46e576348`。
+- **验证**：远程 GitHub 源码编辑环境不能执行 Go 测试；本轮未声称 PASS。待用户同步 main 后运行定向用例。CI 结果忽略。
+- **进度**：负半径根因定位 100%；修复提交 100%；dash-offset 诊断提交 100%；两项定向运行验证 0%；生产 dash-offset 根因 0%；本 DEV 整体 60%。
+
 ## DEV-869 — Repair stale nested-dash diagnostic and verify test revision
 
 - **新反馈**：用户再次报告 DEV-868 的三个失败，错误文本仍是旧版简短格式（只含 byte/got/want）。但当前 main 的 `TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength` 已包含像素坐标/RGBA 诊断；因此这份日志与当前提交源码不一致，优先怀疑本地 checkout 未同步最新 main，不能据此推断新根因。
