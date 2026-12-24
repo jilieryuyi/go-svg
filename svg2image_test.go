@@ -1376,6 +1376,7 @@ func TestRectangleCornerRadiusAutoInvalidAndDegenerateCases(t *testing.T) {
 	closeTo := func(got, want float64) bool { return math.Abs(got-want) < 1e-9 }
 	cases := []struct {
 		name, rx, ry string
+		boxWidth, boxHeight float64
 		wantX, wantY float64
 	}{
 		{name: "both omitted", wantX: 0, wantY: 0},
@@ -1387,19 +1388,22 @@ func TestRectangleCornerRadiusAutoInvalidAndDegenerateCases(t *testing.T) {
 		{name: "negative rx invalid", rx: "-3", ry: "5", wantX: 0, wantY: 5},
 		{name: "negative ry invalid", rx: "4", ry: "-2", wantX: 4, wantY: 0},
 		{name: "invalid rx", rx: "bogus", ry: "5", wantX: 0, wantY: 5},
-		{name: "percentage axes", rx: "10%", ry: "20%", wantX: 20, wantY: 20},
+		{name: "percentage axes", rx: "10%", ry: "20%", boxWidth: 40, boxHeight: 40, wantX: 20, wantY: 20},
 		{name: "clamp each axis", rx: "90", ry: "90", wantX: 10, wantY: 10},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			rx, ry := svgRectCornerRadii(tc.rx, tc.ry, 200, 100, 20, 20, 16, 16)
+			boxWidth, boxHeight := tc.boxWidth, tc.boxHeight
+			if boxWidth == 0 { boxWidth = 20 }
+			if boxHeight == 0 { boxHeight = 20 }
+			rx, ry := svgRectCornerRadii(tc.rx, tc.ry, 200, 100, boxWidth, boxHeight, 16, 16)
 			if !closeTo(rx, tc.wantX) || !closeTo(ry, tc.wantY) {
 				t.Fatalf("used radii=(%v,%v), want (%v,%v)", rx, ry, tc.wantX, tc.wantY)
 			}
 		})
 	}
 
-	render := func(elem string) *image.RGBA {
+	render := func(t *testing.T, elem string) *image.RGBA {
 		t.Helper()
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">` + elem + `</svg>`)
 		img, err := Render(src, Options{Width: 24, Height: 24})
@@ -1418,7 +1422,7 @@ func TestRectangleCornerRadiusAutoInvalidAndDegenerateCases(t *testing.T) {
 		{name: "auto rx and ry are square", elem: `<rect x="2" y="2" width="20" height="20" rx="auto" ry="auto" fill="red"/>`, cornerPainted: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			img := render(tc.elem)
+			img := render(t, tc.elem)
 			gotCorner := img.RGBAAt(corner.X, corner.Y).A != 0
 			if gotCorner != tc.cornerPainted {
 				t.Fatalf("corner painted=%v, want %v", gotCorner, tc.cornerPainted)
@@ -1434,7 +1438,7 @@ func TestRectangleCornerRadiusAutoInvalidAndDegenerateCases(t *testing.T) {
 		{name: "zero height", elem: `<rect x="2" y="2" width="18" height="0" fill="red" stroke="blue" stroke-width="4"/>`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			img := render(tc.elem)
+			img := render(t, tc.elem)
 			for y:=0;y<24;y++ { for x:=0;x<24;x++ {
 				if img.RGBAAt(x,y).A != 0 { t.Fatalf("degenerate rect painted at (%d,%d)",x,y) }
 			} }
@@ -1808,8 +1812,8 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 			}
 		}
 	}
-	rounded4 := render(t, t, nil, "rx: 4px; ry: 4px")
-	rounded8 := render(t, t, nil, "rx: 8px; ry: 8px")
+	rounded4 := render(t, nil, "rx: 4px; ry: 4px")
+	rounded8 := render(t, nil, "rx: 8px; ry: 8px")
 	for _, tc := range []struct {
 		name string
 		styles []string
@@ -1940,7 +1944,7 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assertSame(t, tc.name, render(t, t, tc.styles, tc.inline), tc.want)
+			assertSame(t, tc.name, render(t, tc.styles, tc.inline), tc.want)
 		})
 	}
 }
