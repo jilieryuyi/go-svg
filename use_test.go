@@ -3766,6 +3766,24 @@ func TestNestedUseInstancesRecomputeGradientStopsAtNearestHost(t *testing.T) {
 	got := color.NRGBAModel.Convert(img.At(4,4)).(color.NRGBA)
 	want := color.NRGBA{B:255,A:255}
 	if got != want { t.Fatalf("nested Use Gradient pixel = %#v, want nearest-host blue %#v", got, want) }
+
+	// If the nearer nested host does not define the custom property, lookup
+	// must continue to the enclosing Use host rather than jumping outside the
+	// referenced subtree or using the inner host's unrelated currentColor.
+	outerFallback := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<linearGradient id="template"><stop offset="0" stop-color="var(--instance-paint, currentColor)"/><stop offset="1" stop-color="var(--instance-paint, currentColor)"/></linearGradient>
+			<symbol id="inner-symbol" viewBox="0 0 8 8"><defs><linearGradient id="inner-gradient" href="#template"/></defs><rect width="8" height="8" fill="url(#inner-gradient)"/></symbol>
+			<symbol id="outer-symbol" viewBox="0 0 8 8"><use href="#inner-symbol" width="8" height="8" style="color:blue"/></symbol>
+		</defs>
+		<use href="#outer-symbol" width="8" height="8" style="color:red;--instance-paint:red"/>
+	</svg>`)
+	fallbackImage, err := Render(outerFallback, Options{Width:8, Height:8})
+	if err != nil { t.Fatalf("Render(nested Use Gradient outer fallback): %v", err) }
+	fallbackPixel := color.NRGBAModel.Convert(fallbackImage.At(4,4)).(color.NRGBA)
+	if fallbackPixel != (color.NRGBA{R:255,A:255}) {
+		t.Fatalf("nested Use Gradient outer fallback pixel = %#v, want enclosing-host red %#v", fallbackPixel, color.NRGBA{R:255,A:255})
+	}
 }
 
 
