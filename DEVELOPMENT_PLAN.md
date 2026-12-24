@@ -29288,3 +29288,17 @@
 - **关联回归**：`go test -count=1 -run '^(TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion|TestComposedAffineNestedSVGBackgroundRegionUsesHalfOpenPixelCenters|TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter|TestSequentialFilteredSiblingsObserveUpdatedBackdropSnapshots)$' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：远程 GitHub 编辑环境未运行 Go 测试；本地定向验证待执行，不宣称通过。按要求忽略 CI。
 - **进度**：根因定位 100%；new scope 子节点同步修复 100%；既有 accumulate 快照语义保持 100%；本地定向及关联回归 0%；整体 75%。
+
+## DEV-BG-20261225-C — Preserve affine BackgroundAlpha scope when restoring filterRes output
+
+- **状态**：生产修复已提交；定向测试待本地执行。
+- **失败用例**：`TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`。device-raster 通过；`filterRes="8 8"` 得到 `RGBA{R:59,G:98,A:157}`，`filterRes="13 11"` 得到 `RGBA{R:122,G:67,A:189}`，预期均为 `RGBA{R:128,G:64,A:192}`。
+- **根因**：BackgroundAlpha 已在 filterRes 输入栅格化时按 affine enable-background 区域排除无效采样，但最终恢复 filterRes 结果到设备栅格时，`resampleFilterSurfaceToDeviceWithinFloatRegion` 仍对区域边界两侧的普通栅格采样点执行双线性插值。区域外透明采样因此稀释了区域内的 BackgroundAlpha 遮罩结果；filterRes 分辨率及各向异性缩放不同，稀释程度也不同。
+- **修复**：为最终恢复路径增加可选 Background scope；当最后一个有效 Filter primitive 是 `feComposite operator="in"` 且直接使用 BackgroundAlpha 时，恢复时只聚合映射到同一 affine Background 区域内的栅格 tap，并归一化有效权重。该优化仅用于输出必然受 BackgroundAlpha 硬区域约束的情形；不对包含独立输出贡献的 Filter graph 全局裁剪。
+- **生产代码**：更新 `filter.go` 的 filterRes 输出恢复及合成入口，并新增 `svgFilterOutputIsBackgroundAlphaBounded` 判定。保留未使用 BackgroundAlpha 或最终输出不受其硬约束时的原双线性路径。
+- **测试组织**：复用 `background_test.go` 中既有 affine/filterRes 测试，不新增测试文件，不调整期望像素。
+- **生产提交**：`ceb31f518a9bb5148a60f04dac2db4725558191f`（初始 filterRes 区域归一化）；`5ec637d1c5d0ee5330017826668ce77067320169`（将归一化限制到 BackgroundAlpha 有界输出）。
+- **定向验收**：`go test -count=1 -run '^TestComposedAffineNestedSVGRegionScopesBackgroundAlpha$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion|TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter|TestSequentialFilteredSiblingsObserveUpdatedBackdropSnapshots)$' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：远程 GitHub 编辑环境未执行 Go 测试；不宣称测试通过。按要求忽略 CI。
+- **进度**：根因定位 100%；filterRes 区域采样修复 100%；限制适用范围 100%；计划记录 100%；本地定向及关联回归 0%；整体 80%。
