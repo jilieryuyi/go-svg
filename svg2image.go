@@ -105,6 +105,14 @@ func rootSVGDimensionValue(root *svgNode, key string) string {
 			sheetOK && strings.EqualFold(strings.TrimSpace(sheetValue), "inherit") {
 			return "auto"
 		}
+		// A negative XML width/height is not a usable presentation hint.
+		// Treat it as auto instead of returning the same invalid token to
+		// intrinsic-size resolution, where it can poison the root viewport.
+		if raw := strings.TrimSpace(root.attrs[key]); raw != "" {
+			if parsed, valid := rootSVGDimensionNumber(raw); valid && parsed < 0 {
+				return "auto"
+			}
+		}
 		return root.attrs[key]
 	}
 	// Root sizing properties are CSS presentation properties too: resolve
