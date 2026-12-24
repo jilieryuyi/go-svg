@@ -8353,3 +8353,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 状态：测试修正已提交；当前环境未执行 Go 测试，尚未验收。CI 忽略。
 - 进度：根因定位 100%；测试修正 100%；本地执行 0%；协议验收 0%。
 - 验收：`go test -run '^TestMarkerUseNestedReferencedGroupRollbackIsInherited$' -count=1 -timeout=60s -v .`；相邻回归建议运行 `go test -run '^(TestMarkerUseNestedReferencedGroupRollbackIsInherited|TestMarkerPresentationAttributeSurvivesUnlayeredRevertLayer|TestMarkerShorthandPresentationAttributeSurvivesUnlayeredRevertLayer|TestMarkerOverflowRevertLayerNestedAndUnlayered)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-615 — 修正 use 引用元素继承 Marker 的边缘采样（2026-12-24）
+
+- 失败用例：`TestMarkerUseReferencedElementInheritsHostWhenUnspecified` 在像素 `(5,2)` 得到红色但 Alpha 为 `0x70`，断言要求不透明红色。
+- 根因：该用例与 DEV-614 使用相同 Marker 三角形几何，Marker 放置于 `(4,2)`；像素 `(5,2)` 的中心 `(5.5,2.5)` 落在三角形斜边，Alpha 降低是正常抗锯齿覆盖，不代表 use 引用元素的 Marker 继承失败。
+- 修改：将采样点改为三角形内部的 `(4,2)`，并明确断言消息；不修改生产代码、不降低 Alpha 断言、不新增测试文件。
+- 提交：`3fe5b0c6629d4ad5a189048ad63cdfc2576e588e`（`marker_test.go`，main）。
+- 状态：测试修正已提交；当前环境未执行 Go 测试，尚未验收。CI 忽略。
+- 进度：根因定位 100%；测试修正 100%；本地执行 0%；协议验收 0%。
+- 验收：`go test -run '^TestMarkerUseReferencedElementInheritsHostWhenUnspecified$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestMarkerUseReferencedElementInheritsHostWhenUnspecified|TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance|TestMarkerUseNestedReferencedGroupRollbackIsInherited)$' -count=1 -timeout=60s -v .`。
