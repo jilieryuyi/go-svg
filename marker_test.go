@@ -89,7 +89,9 @@ func TestMarkerReferenceCoordinatesUseViewBoxCoordinateSystem(t *testing.T) {
     opts.Width,opts.Height=40,20
     img,err:=Render(src,opts)
     if err!=nil { t.Fatalf("Render() error = %v",err) }
-    got:=color.NRGBAModel.Convert(img.At(22,10)).(color.NRGBA)
+    // The mapped 10x10 marker viewport is centered on the endpoint at x=30;
+    // x=27 is safely inside the red marker content (x=25..35).
+    got:=color.NRGBAModel.Convert(img.At(27,10)).(color.NRGBA)
     if got.R<200 || got.G>30 || got.B>30 || got.A<240 { t.Fatalf("marker pixel = %#v, want opaque red using viewBox-space ref coordinates",got) }
 }
 
