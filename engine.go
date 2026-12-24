@@ -1792,6 +1792,28 @@ func validateForeignLayoutConvexPolygon(polygon []foreignLayoutPoint) (float64, 
 			return 0, fmt.Errorf("%w: non-finite foreignObject clip vertex", ErrUnsupportedTransform)
 		}
 	}
+	// Reject self-intersecting boundaries before treating a zero signed
+	// area as an empty (degenerate) clip. A bow-tie polygon can have exactly
+	// zero shoelace area while still describing an invalid outer clip.
+	for i, a := range polygon {
+		b := polygon[(i+1)%len(polygon)]
+		for j := i+1; j < len(polygon); j++ {
+			// Adjacent edges share a legitimate endpoint and are not tested.
+			if j == i || j == (i+1)%len(polygon) || (j+1)%len(polygon) == i {
+				continue
+			}
+			c, d := polygon[j], polygon[(j+1)%len(polygon)]
+			abC, abD := foreignLayoutCross(a,b,c), foreignLayoutCross(a,b,d)
+			cdA, cdB := foreignLayoutCross(c,d,a), foreignLayoutCross(c,d,b)
+			if !finiteMatrixValue(abC) || !finiteMatrixValue(abD) || !finiteMatrixValue(cdA) || !finiteMatrixValue(cdB) {
+				return 0, fmt.Errorf("%w: foreignObject clip polygon intersection overflow", ErrUnsupportedTransform)
+			}
+			if ((abC > 1e-12 && abD < -1e-12) || (abC < -1e-12 && abD > 1e-12)) &&
+				((cdA > 1e-12 && cdB < -1e-12) || (cdA < -1e-12 && cdB > 1e-12)) {
+				return 0, fmt.Errorf("%w: foreignObject clip polygon self-intersects", ErrUnsupportedTransform)
+			}
+		}
+	}
 	area := foreignLayoutPolygonArea2(polygon)
 	if !finiteMatrixValue(area) {
 		return 0, fmt.Errorf("%w: foreignObject clip polygon area overflow", ErrUnsupportedTransform)

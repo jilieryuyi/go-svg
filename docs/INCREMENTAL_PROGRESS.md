@@ -8461,3 +8461,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态**：已提交；本地 Go 测试未执行，待验收；CI 忽略。
 - **进度**：根因定位 100%；测试修正 100%；本地执行 0%。
 - **验收命令**：`go test -run '^TestPaintForeignLayoutBoxBackgroundTransformedAndTranslucent$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-625 — 拒绝自交的 foreignObject 外裁剪多边形
+
+- **失败用例**：`TestPaintForeignLayoutTreeClipsToOuterViewportTransactionally`。
+- **根因**：蝴蝶结多边形的鞋带有向面积为零，旧验证器将其作为普通退化裁剪提前接受，未识别非相邻边交叉。
+- **修复**：在零面积短路前检查非相邻线段严格相交；自交输入返回 `ErrUnsupportedTransform`，普通零面积裁剪继续作为空区域处理。事务性绘制与资源回收路径未改变。
+- **修改范围**：`engine.go`、开发计划和进度记录；复用现有测试。
+- **状态**：已提交；当前环境未执行 Go 测试，待本地验收；CI 忽略。
+- **进度**：根因定位 100%；实现 100%；本地执行 0%。
+- **验收命令**：`go test -run '^TestPaintForeignLayoutTreeClipsToOuterViewportTransactionally$' -count=1 -timeout=60s -v .`。

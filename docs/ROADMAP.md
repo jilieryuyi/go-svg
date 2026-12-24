@@ -4900,3 +4900,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - 修正：测试改用 `color.NRGBAModel` 检查最终可见颜色，同时保留 Alpha、变换外透明度和临时像素预算断言。渲染实现不变。
 - **状态**：测试修正已提交；本地 Go 测试未执行，待验证。CI 忽略。
 - **验收**：`go test -run '^TestPaintForeignLayoutBoxBackgroundTransformedAndTranslucent$' -count=1 -timeout=60s -v .`。
+
+
+## DEV-625 — 拒绝零有向面积的自交 foreignObject 外裁剪多边形（2026-12-24）
+
+- 失败用例：`TestPaintForeignLayoutTreeClipsToOuterViewportTransactionally`。蝴蝶结形外裁剪多边形被错误地当作合法退化空多边形接受，绘制函数返回 nil。
+- 根因：凸多边形验证器先计算鞋带公式有向面积；自交蝴蝶结的正负面积抵消为零，验证器在检查边方向一致性之前直接按退化多边形返回。
+- 修复：在零面积退化判断之前，检查非相邻边是否发生严格交叉。自交边界返回 `ErrUnsupportedTransform`；普通共线/零面积退化裁剪仍保留为空裁剪的既有语义。验证仍先于临时层分配和目标提交。
+- **状态**：实现已提交；本地 Go 测试未执行，待验证。CI 忽略。
+- **验收**：`go test -run '^TestPaintForeignLayoutTreeClipsToOuterViewportTransactionally$' -count=1 -timeout=60s -v .`。
