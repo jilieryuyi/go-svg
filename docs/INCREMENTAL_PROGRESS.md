@@ -8375,3 +8375,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 状态：测试采样修正已提交；Go 测试未在当前环境执行，尚未验收。CI 忽略。
 - 进度：根因定位 100%；测试修正 100%；本地执行 0%；协议验收 0%。
 - 验收：`go test -run '^TestMarkerUseReferencedElementOverridesHostInheritance$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestMarkerUseReferencedElementOverridesHostInheritance|TestMarkerUseReferencedElementInheritsHostWhenUnspecified|TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance|TestMarkerUseNestedReferencedGroupRollbackIsInherited)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-617 — 修正 use 引用元素 revert-layer Marker 的边缘采样（2026-12-24）
+
+- 失败用例：`TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance` 在像素 `(5,2)` 得到蓝色、Alpha `0x70`，断言要求不透明蓝色。
+- 根因：与 DEV-614/615 相同，Marker 三角形 `M0 -1 L3 0 L0 1 Z` 的终点位于 `(4,2)`；像素 `(5,2)` 的中心落在斜边，Alpha 部分覆盖是正常抗锯齿。蓝色本身表明 `revert-layer` 回退到 base 层声明的 Marker，而不是 use 宿主红色 Marker。
+- 修改：采样改为三角形内部像素 `(4,2)`，保留蓝色及不透明度断言；仅修正测试采样，不改生产逻辑、不新增测试文件。
+- 提交：`1bd5b8b3ccad39c70d84c4dd1c0110c3ad22f6eb`（`marker_test.go`，main）。
+- 状态：测试修正已提交；Go 测试未在当前环境执行，尚未验收。CI 忽略。
+- 进度：根因定位 100%；测试修正 100%；本地执行 0%；协议验收 0%。
+- 验收：`go test -run '^TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance|TestMarkerUseReferencedElementOverridesHostInheritance|TestMarkerUseReferencedElementInheritsHostWhenUnspecified|TestMarkerUseNestedReferencedGroupRollbackIsInherited)$' -count=1 -timeout=60s -v .`。
