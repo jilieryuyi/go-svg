@@ -3979,3 +3979,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] Focused: `go test -run '^TestMarkerPatternPhaseStableAcrossNonPeriodTranslation$' -count=1 -timeout=60s -v .`
 - [ ] Regression: `go test -run '^(TestMarkerPatternPhaseStableAcrossNonPeriodTranslation|TestMarkerOverflowVisibleVersusHidden|TestMarkerOverflowVisibleBypassesViewportClipping|TestMarkerPaintIsClippedAndMaskedWithHostElement)$' -count=1 -timeout=60s -v .`
 - Runtime tests not run in this environment. CI ignored.
+
+
+### Marker URL fragment test correction (2026-12-24)
+- Corrected `TestMarkerPercentEncodedUnicodeIDResolvesAtRenderTime`: its previous sample at pixel `(5,2)` lay exactly on the triangle's lower diagonal edge and produced valid partial antialias coverage (`A=0x70`), not a reference-resolution failure.
+- The test now samples `(4,2)`, strictly inside the triangle, to assert opaque red while preserving the percent-encoded Unicode ID lookup check.
+- Implementation behavior is not changed by this correction; targeted Go verification remains pending.
