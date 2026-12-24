@@ -1,3 +1,10 @@
+## L2579 — Pattern transform inheritance parent fixture (2026-12-25)
+
+- Pattern CSS `transform: inherit` fixture now inherits from a transformable `<g>`, not a non-rendering `<defs>` container.
+- Commit: `a1555b4550a761a1ddb007d4b2b21524291255a8`.
+- Existing clip author-`revert` implementation resolves to `auto`; rerun against synchronized main before changing renderer code.
+- Runtime validation pending. CI ignored.
+
 ## L2578 — Pattern transform fixture and clip cascade rollback (2026-12-25)
 
 - Pattern transform inherit fixture now supplies the parent's computed CSS transform via defs style, then checks child Pattern style inheritance.
