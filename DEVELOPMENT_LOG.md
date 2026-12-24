@@ -229,3 +229,8 @@ The same three failure messages were reported again. Compared them against curre
 ### DEV-856 follow-up — use renderer-equivalent local tolerance
 
 The 30x30 nested SVG viewport maps its 20x20 viewBox at 1.5x. To make the oracle's measured path exactly follow the renderer's local flattening tolerance, the reference rounded rectangle now uses 0.01/1.5 rather than 0.01. Both the explicit dash calibration and unit-scale pathLength oracle are based on that same geometry. Commit a980b0f1f90c1e2d1be0076ef398cf83282a3b28. No local Go test run; no PASS claimed.
+
+ 
+## 2026-12-25 — DEV-857 identical-pathLength dash oracle
+
+The remaining nested min/max and clamp-boundary raster mismatches showed that deriving a separate measured-length pathLength for the explicit oracle still introduced a second length measurement. Reworked the oracle so both sides use pathLength=4 and the same rounded-rectangle renderer path. Explicit oracle author values are final expected dash lengths divided by the same pathLength scale, which the renderer multiplies back. This isolates CSS Math parsing, percentage splitting and calibration while holding geometry sampling and antialiasing constant. Reference length uses the nested viewport's 1.5x local tolerance (0.01/1.5). Commits: 303e1207bd067e79dc18d8dade08ed588a01f8ef and cf817ba93bbbdd326f6a2b6522cbb373bc722cac. No local Go tests run; no PASS claimed. CI ignored.
