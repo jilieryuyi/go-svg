@@ -13163,10 +13163,15 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			}
 			if bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
 				// A zero-area geometric reference box cannot define the
-				// objectBoundingBox coordinate system. Fail this clipped
-				// rendering closed instead of bypassing the clip and painting
-				// stroke-expanded pixels from a degenerate line or shape.
-				return nil
+				// objectBoundingBox coordinate system. SVG treats this
+				// clipping effect as unavailable; it must not suppress the
+				// target's own paint (notably a stroked horizontal/vertical
+				// line). Suppress only the host's clip-path and render it
+				// normally; descendant clipping remains active.
+				unclipped := *n
+				unclipped.suppressClipPath = true
+				return renderNodeContent(dst, &unclipped, parent, m,
+					gradients, patterns, ids, useStack, clipStack, budget)
 			}
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 			composedClipBase, matrixErr := multiplyFiniteMatrices(clipBase, bbox)
