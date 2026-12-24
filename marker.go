@@ -78,6 +78,12 @@ func markerOrientation(raw string, points []pathPoint, incoming, outgoing []path
 				}
 			}
 		}
+		// An entirely degenerate closed subpath has no geometric tangent.
+		// SVG's auto orientation falls back to the positive X axis; the
+		// auto-start-reverse variant still applies its required 180° reversal.
+		if strings.EqualFold(value, "auto-start-reverse") {
+			return 180
+		}
 		return 0
 	}
 	if position == 2 {
