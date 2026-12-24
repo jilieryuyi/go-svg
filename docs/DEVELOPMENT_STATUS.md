@@ -4377,7 +4377,7 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Acceptance: `go test -run '^TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates$' -count=1 -timeout=60s -v .`, followed by the Path parser and Marker regression groups.
 
 
-## DEV-722 — CSS Form Feed whitespace in selector tokenization (2026-12-24)
+## DEV-724 — CSS Form Feed whitespace in selector tokenization (2026-12-24)
 
 - **Gap**: CSS Syntax whitespace consists of SPACE, TAB, LF, CR, and FORM FEED. `cssTrimWhitespace` already recognized all five, but `cssWhitespaceFields` omitted FORM FEED.
 - **Impact**: class-token matching, `[attr~=value]` matching, attribute-selector flags, and `:nth-child(... of ...)` clause splitting could treat a form feed as part of a token instead of a separator.
