@@ -49516,7 +49516,7 @@ func TestCompositeSVGFilterRasterSurfaceIdentityMatchesDeviceCompositor(t *testi
 		t.Fatal(err)
 	}
 	compositeSVGFilterDeviceSurface(want, scratch, deviceBounds, 0.6, nil)
-	if err := compositeSVGFilterRasterSurface(got, raster, image.NewRGBA(deviceBounds), context, deviceBounds, floatBoundsFromRect(context.rasterBounds()), 0.6, nil, false); err != nil {
+	if err := compositeSVGFilterRasterSurface(got, raster, image.NewRGBA(deviceBounds), context, deviceBounds, floatBoundsFromRect(context.rasterBounds()), 0.6, nil, false, nil, false); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(got.Pix, want.Pix) {
@@ -49539,7 +49539,7 @@ func TestCompositeSVGFilterRasterSurfaceScaledAndTranslatedMapping(t *testing.T)
 	got := image.NewRGBA(deviceBounds)
 	scratch := image.NewRGBA(deviceBounds)
 	clip := func(x, y float64) bool { return x < 13.5 && y >= 20.5 }
-	if err := compositeSVGFilterRasterSurface(got, raster, scratch, context, filterRegion, floatBoundsFromRect(context.rasterBounds()), 1, clip, false); err != nil {
+	if err := compositeSVGFilterRasterSurface(got, raster, scratch, context, filterRegion, floatBoundsFromRect(context.rasterBounds()), 1, clip, false, nil, false); err != nil {
 		t.Fatal(err)
 	}
 	if got.RGBAAt(10, 20).A == 0 {
@@ -49603,7 +49603,7 @@ func TestCompositeSVGFilterRasterSurfaceRejectsMismatchedBounds(t *testing.T) {
 	}
 	dst := image.NewRGBA(deviceBounds)
 	raster := image.NewRGBA(context.rasterBounds())
-	if err := compositeSVGFilterRasterSurface(dst, raster, image.NewRGBA(image.Rect(0, 0, 3, 4)), context, deviceBounds, floatBoundsFromRect(deviceBounds), 1, nil, false); err == nil {
+	if err := compositeSVGFilterRasterSurface(dst, raster, image.NewRGBA(image.Rect(0, 0, 3, 4)), context, deviceBounds, floatBoundsFromRect(deviceBounds), 1, nil, false, nil, false); err == nil {
 		t.Fatal("expected mismatched device scratch bounds to fail")
 	}
 }
