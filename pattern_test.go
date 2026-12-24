@@ -12232,12 +12232,22 @@ func TestMixedUnitMarkerPatternAbsolutePhaseIsPerHostUnderAffineTransforms(t *te
 					// it selects the tile's content transform during raster build;
 					// this low-level oracle isolates the subsequent tile placement.
 					pattern.contentUnits = mode.contentUnits
-					base := host.target
+					local := identity()
 					if mode.units == "objectBoundingBox" {
 						b := host.bounds
-						base = host.target.mul(matrix{a: b.width(), d: b.height(), e: b.minX, f: b.minY})
+						local = matrix{a: b.width(), d: b.height(), e: b.minX, f: b.minY}
 					}
-					base = base.mul(pattern.transform)
+					local = local.mul(pattern.transform)
+					// An omitted Pattern transform-origin falls back to the
+					// reference box's top-left in this renderer. Include that
+					// origin composition in the oracle before mapping samples
+					// through the host CTM.
+					var originErr error
+					local, originErr = composeTransformOrigin(local, host.bounds.minX, host.bounds.minY)
+					if originErr != nil {
+						t.Fatalf("compose Pattern transform-origin: %v", originErr)
+					}
+					base := host.target.mul(local)
 					for _, sample := range mode.samples {
 						x, y := base.point(sample.x, .5)
 						got := pattern.sampleWithBounds(x, y, host.bounds, host.target)
