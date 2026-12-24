@@ -50,6 +50,32 @@ func TestPatternTransformMovesTile(t *testing.T) {
 	if got := img.RGBAAt(2, 2); got.R < 240 || got.A < 240 { t.Fatalf("translated tile content missing: %#v", got) }
 }
 
+func TestUserSpacePatternContentUsesNonZeroTileOrigin(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6" viewBox="0 0 8 6">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				x="4" y="2" width="4" height="4">
+				<rect x="4" y="2" width="1" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="6" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(non-zero-origin user-space Pattern): %v", err)
+	}
+	for _, point := range [][2]int{{0, 2}, {0, 5}, {4, 2}, {4, 5}} {
+		if got := img.RGBAAt(point[0], point[1]); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("Pattern content missing at (%d,%d): %#v", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{1, 2}, {5, 2}, {0, 0}, {4, 0}} {
+		if got := img.RGBAAt(point[0], point[1]); got.A != 0 {
+			t.Errorf("Pattern transparent tile area painted at (%d,%d): %#v", point[0], point[1], got)
+		}
+	}
+}
+
 func TestPatternFillOpacityAppliesToTile(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
 		<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="red"/></pattern></defs>
