@@ -21,7 +21,7 @@
 | P0 | CSS 选择器列表、伪类与命名空间语义 | 进行中 | 60% | 持续覆盖 forgiving/unforgiving 列表、:is()/:where()/:not()/:has()、命名空间解析 |
 | P0 | CSS 声明解析与级联 | 进行中 | 69% | line geometry 的 revert-layer 及无效自定义属性测试夹具已校正；待本地验收，并继续验证 normal/important 反向优先级 |
 | P1 | SVG 文档结构、命名空间与引用实例 | 进行中 | 61% | 覆盖元素树、use、嵌套视口、引用深度与资源边界 |
-| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 61% | 嵌套 SVG 的 CSS x/y/width/height 统一走几何属性级联，百分比尺寸按直接父 viewport 轴解析；待本地验收并继续覆盖矩阵、视口裁剪、marker 与 stroke bounds |
+| P1 | SVG 几何、变换、裁剪与标记 | 进行中 | 62% | 嵌套 SVG 的 CSS x/y/width/height 统一走几何属性级联，百分比尺寸按直接父 viewport 轴解析；待本地验收并继续覆盖矩阵、视口裁剪、marker 与 stroke bounds |
 | P1 | SVG 绘制、透明度、滤镜与合成 | 进行中 | 56% | 补齐嵌套 SVG Filter SourceGraphic 的有效 clip:auto 重置，保持 legacy clip 在滤镜输出阶段应用；待本地验收并继续覆盖滤镜图、背景输入、透明度与中间表面资源管理 |
 | P1 | SVG 渐变、图案、颜色与绘画服务器 | 进行中 | 67% | 覆盖坐标系、颜色空间、渐变插值、Pattern 引用链、仿射目标缓存隔离及嵌套资源失败后的恢复；仍需本地执行回归 |
 | P2 | SVG 文本、字体与 foreignObject | 进行中 | 47% | 覆盖文本布局、字体度量、双向/空白处理及 foreignObject 边界；补齐 XHTML 命名空间展开名下的 SVG 集成点识别、委托恢复及外层 clipPath/mask 组合 |
@@ -29,6 +29,15 @@
 | P2 | 协议覆盖矩阵与最终验收 | 未开始 | 0% | 建立按规范章节/特性分类的覆盖矩阵，逐项验证并记录剩余差距 |
 
 ## 开发记录
+
+### DEV-649 — 嵌套 SVG 百分比原点不重复叠加父 viewBox 最小值（2026-12-24）
+
+- 失败用例：`TestNestedSVGPercentageOriginDoesNotAddParentViewBoxMinimum`。根 SVG 使用 `viewBox="10 20 100 80"`，子 SVG 的 `x="50%"`、`y="25%"` 应解析为父 viewport 内的坐标 (50,20)，随后由根 viewBox 映射到设备坐标 (40,0)；实际结果未在预期像素绘制。
+- 根因：`nestedSVGViewportOriginWithParentOrigin` 将嵌套 SVG 的百分比 x/y 交给 `svgViewportCoordinate`，该函数额外叠加活动 viewBox 的 originX/originY。祖先 viewBox 的变换本身已经负责从用户坐标减去 viewBox 最小值，嵌套 viewport 再加一次父 viewBox 最小值会造成重复偏移。
+- 修正：嵌套 SVG 的 x/y 改用 `svgViewportLength`，百分比仅按直接父 viewport 对应轴的尺寸解析，不叠加父 viewBox 最小值。保留函数签名以避免影响共享 viewport 上下文调用点；祖先 viewBox 映射和嵌套 SVG 自身 viewBox 映射保持不变。
+- 测试组织：复用 `nested_test.go` 中已有的精确回归测试，不新增测试文件；同时关注 `TestNestedSVGPercentageSizeUsesParentViewBoxDimensions`、`TestNestedSVGGeometryCSSPercentagesUseImmediateViewport` 及嵌套 SVG 矩阵/非零 viewBox 原点测试。
+- 状态：生产代码已提交 main（`036c1d596329b7725960c0fa34d3bf8e8973c4ef`）；当前执行环境未运行 Go 测试，目标用例及相邻回归仍待本地执行，不标记通过。CI 按项目约定忽略。
+
 
 ### DEV-648 — 嵌套 SVG viewport 的 width/height 纳入 CSS 几何属性级联（2026-12-24）
 
