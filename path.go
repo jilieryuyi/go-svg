@@ -277,8 +277,14 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		case 'C':
 			p1:=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);p0:=pathPoint{x,y}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) || !finitePathPoint(p3) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
-			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]}
-			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
+			if current==nil {
+				if pathPointBudgetExceeded(pointCount, 1) { return nil, ErrDocumentTooComplex }
+				paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}})
+				current=&paths[len(paths)-1]
+				pointCount++ // account for the implicit post-close subpath start
+				pointsBefore=1
+			}
+			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
 			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p3.x-p0.x,p3.y-p0.y}};segmentIn=pathPoint{p3.x-p2.x,p3.y-p2.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p1.x,p3.y-p1.y}};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p0.x,p3.y-p0.y}};segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p3.x-p0.x,p3.y-p0.y}};segmentIn=pathPoint{p3.x-p2.x,p3.y-p2.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p1.x,p3.y-p1.y}};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p0.x,p3.y-p0.y}};x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'S':
 			p1:=pathPoint{x,y}
@@ -290,8 +296,14 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			}
 			p2:=point(v[0],v[1]);p3:=point(v[2],v[3]);p0:=pathPoint{x,y}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) || !finitePathPoint(p3) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
-			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]}
-			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
+			if current==nil {
+				if pathPointBudgetExceeded(pointCount, 1) { return nil, ErrDocumentTooComplex }
+				paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}})
+				current=&paths[len(paths)-1]
+				pointCount++ // account for the implicit post-close subpath start
+				pointsBefore=1
+			}
+			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
 			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p3.x-p0.x,p3.y-p0.y}}
 			segmentIn=pathPoint{p3.x-p2.x,p3.y-p2.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p1.x,p3.y-p1.y}};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p0.x,p3.y-p0.y}}
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
@@ -338,8 +350,14 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 				p2=point(v[0],v[1])
 			}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
-			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]}
-			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,maxPoints);err!=nil{return nil,err}
+			if current==nil {
+				if pathPointBudgetExceeded(pointCount, 1) { return nil, ErrDocumentTooComplex }
+				paths=append(paths,pathSubpath{points:[]pathPoint{p0},vertices:[]pathPoint{p0},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}})
+				current=&paths[len(paths)-1]
+				pointCount++ // account for the implicit post-close subpath start
+				pointsBefore=1
+			}
+			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,maxPoints);err!=nil{return nil,err}
 			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};segmentIn=pathPoint{p2.x-p1.x,p2.y-p1.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p2.x-p0.x,p2.y-p0.y}};x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
 		if op != 'M' && op != 'Z' && current != nil && !omitArcSegment {
