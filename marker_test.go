@@ -11361,7 +11361,7 @@ func TestMarkerDescendantFailureReleasesReferenceAndAllowsRetry(t *testing.T) {
 			<marker id="retry-marker" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
 				refX="0" refY="0" orient="0">
 				<rect id="marker-child" x="0" y="0" width="4" height="4" fill="red"
-					transform="translate(1)"/>
+					transform="translate(1, 2, 3)"/>
 			</marker>
 		</defs>
 		<path d="M2 3 L3 3" fill="none" stroke="none" marker-end="url(#retry-marker)"/>
