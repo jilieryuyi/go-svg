@@ -1,3 +1,25 @@
+# Development Status — 2026-12-25 DEV-886
+
+## Latest checkpoint (supersedes older snapshots below)
+- Branch: `main`; direct commits only; CI ignored.
+- DEV-886 CSS transform validity: literal invalid CSS transform values are rejected during computed-value selection, allowing the lower-priority `patternTransform` hint; valid CSS-wide keywords and `none` remain supported. Post-`var()` invalid values retain computed `none`. Commits `d8c5b8f33c88a41a30684fc8557baa6ab45839b2`, `422c542ae5f605f07b4eb61ad1ace7385c181685`.
+- DEV-886 reference depth fixture: the 256-use chain now uses sibling target definitions, so XML element nesting no longer masks the reference-depth behavior. Commit `9ec5e8dd1537d9f74a817408beff37256f526173`.
+- Open defect: `TestPatternUseSubtreeCycleFailsClosedWithoutPoisoningSibling` still reports transparent output. Previous DEV-885 cycle handling is not considered verified or complete.
+- Validation: static source review only; Go tests have not been run in this session; no PASS claimed.
+
+## Active execution plan
+| Work item | Status | Progress | Acceptance condition |
+|---|---|---:|---|
+| DEV-881 Pattern opacity and transform fixture | Committed, runtime pending | Source complete | Focused tests pass |
+| DEV-882 Pattern computed opacity/transform audit | Static review complete | Source review complete | Fresh runtime output confirms behavior |
+| DEV-883 Pattern clip cascade rollback | Committed, runtime pending | Source complete | Focused clip tests pass |
+| DEV-884 Pattern transform inheritance fixture | Committed, runtime pending | Source complete | Focused inheritance test passes |
+| DEV-885 Pattern/use cycle handling | Open | Fallback-aware scanner change committed but failing report persists | Red fallback paints and independent sibling remains unaffected |
+| DEV-886 CSS transform validity and depth fixture isolation | Committed, runtime pending | Source complete | Invalid transform fallback and exact depth-boundary tests pass |
+| SVG protocol coverage inventory | In progress | Not quantified | Establish normative edition and clause denominator before publishing a coverage percentage |
+
+---
+
 # Development Status — 2026-12-25 DEV-885
 
 ## Latest checkpoint (supersedes older snapshots below)
