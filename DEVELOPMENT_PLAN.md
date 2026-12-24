@@ -3411,3 +3411,13 @@
 - 测试组织：复用 `clip_test.go` 既有用例，无新增测试文件。
 - 状态：代码提交；本地测试未执行，目标用例及 CSS-wide/var 回归待用户验收；CI 忽略。
 - 验收：`go test -run '^TestNestedSVGClipRectExplicitInheritUsesParentComputedValue$' -count=1 -timeout=60s -v .`；回归：`go test -run '^(TestNestedSVGClipRectExplicitInheritUsesParentComputedValue|TestNestedSVGClipRectComputedValuesMatchRasterBounds|TestNestedSVGClipCSSInheritAutoAndVarSubstitution|TestNestedSVGClipAutoDoesNotOverrideOverflowVisible)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-642 — 修正滤镜半透明像素的颜色断言（2026-12-24）
+
+- 失败用例：`TestNestedSVGClipRectIsAppliedAfterFilterEffects` 在裁剪边缘得到 `RGBA{R:0x2c,A:0x2c}`，测试误判为红色通道不足。
+- 根因：`Render` 返回的 `*image.RGBA` 使用预乘 alpha。半透明纯红像素的存储值满足 `R == A`；直接用 `RGBAAt().R` 判断非关联颜色会把正确的红色高斯尾部误判为暗红。该像素的 alpha=44，预乘红通道=44，解预乘后红通道为255。
+- 修正：测试对边缘像素使用 `color.NRGBAModel.Convert` 检查非关联红色通道，alpha 仍单独验证为部分透明；同步修正带 transform 的同一断言。生产滤镜/裁剪路径不改动，避免为满足错误断言破坏预乘 alpha 约定。
+- 测试组织：复用 `filter_test.go`，无新增测试文件。
+- 状态：测试断言和开发计划已提交；未在此环境执行 Go 测试，需本地验收；CI 忽略。
+- 验收：`go test -run '^TestNestedSVGClipRectIsAppliedAfterFilterEffects$' -count=1 -timeout=60s -v .`；回归：`go test -run '^(TestNestedSVGClipRectIsAppliedAfterFilterEffects|TestNestedSVGClipRectComputedValuesMatchRasterBounds|TestNestedSVGClipRectExplicitInheritUsesParentComputedValue)$' -count=1 -timeout=60s -v .`。

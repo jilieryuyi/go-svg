@@ -47105,8 +47105,12 @@ func TestNestedSVGClipRectIsAppliedAfterFilterEffects(t *testing.T) {
 	// The source lies entirely left of the clip boundary (user x=-2).
 	// Its Gaussian tail must nevertheless contribute just inside the clip.
 	inside := img.RGBAAt(13, 8)
-	if inside.A == 0 || inside.R < 180 {
-		t.Fatalf("blurred source did not reach the clipped output: pixel (13,8) = %#v", inside)
+	// RGBAAt exposes premultiplied channels for an *image.RGBA. Compare
+	// unassociated color separately from alpha so a valid translucent red
+	// Gaussian tail is not mistaken for a dark-red paint result.
+	insideColor := color.NRGBAModel.Convert(inside).(color.NRGBA)
+	if inside.A == 0 || insideColor.R < 180 {
+		t.Fatalf("blurred source did not reach the clipped output: pixel (13,8) = %#v (unassociated: %#v)", inside, insideColor)
 	}
 	if inside.A >= 250 {
 		t.Fatalf("blurred edge alpha = %d, want a partial Gaussian tail", inside.A)
@@ -47125,7 +47129,7 @@ func TestNestedSVGClipRectIsAppliedAfterFilterEffects(t *testing.T) {
 		`preserveAspectRatio="none" transform="translate(2 1)"`, 1)
 	transformed, err := Render([]byte(transformedSVG), Options{Width: 32, Height: 24})
 	if err != nil { t.Fatalf("Render transformed filtered nested SVG: %v", err) }
-	if got := transformed.RGBAAt(15, 9); got.A == 0 || got.R < 180 || got.A >= 250 {
+	if got := transformed.RGBAAt(15, 9); got.A == 0 || color.NRGBAModel.Convert(got).(color.NRGBA).R < 180 || got.A >= 250 {
 		t.Fatalf("transformed clipped blur tail = %#v, want a partial red contribution", got)
 	}
 	for _, point := range []image.Point{{X: 13, Y: 9}, {X: 22, Y: 9}, {X: 17, Y: 6}, {X: 17, Y: 12}} {
