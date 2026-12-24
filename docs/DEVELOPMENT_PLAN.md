@@ -32,6 +32,15 @@
 
 ## 本轮增量任务
 
+## DEV-788：零长度 closepath 的 marker-start 接缝方向
+
+- 模块：SVG Marker / closed subpath endpoint orientation。
+- 根因：闭合路径的第一个顶点即使没有前导重复点，也必须作为闭合接缝 join；此前仅将前导重复点 run 归类为 seam，漏掉了零长度 closepath 的入射切线。
+- 修复：所有闭合子路径的 index 0 均进入接缝 join 方向计算，保留前导重复点 run 的共享行为。提交：`afd8a40ee5bc2888dd386062f15d00a5a8c2568f`。
+- 回归测试：复用 `marker_test.go` 的 `TestClosedPathMarkerOrientationWrapsAcrossZeroLengthClose`。
+- 状态：源码已提交；本地 Go 测试未执行；CI 忽略。
+
+
 ## DEV-787：闭合接缝 auto-start-reverse 方向反转
 
 - 模块：SVG 1.1 Marker / `orient="auto-start-reverse"`。
