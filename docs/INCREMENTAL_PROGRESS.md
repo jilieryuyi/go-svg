@@ -1,3 +1,9 @@
+## DEV-732 — Absolute-coordinate edge-clamping fixtures (2026-12-24)
+
+- Corrected the four infinity edge-clamping fixtures to use the absolute coordinates of the source bounds (5,7)-(7,9), rather than zero-based local coordinates.
+- Commit: dcb506b1417c6c52c18c1804ba98acfed42602f1.
+- Verification: static audit only; no Go tests executed and no pass claimed. CI ignored.
+
 ## DEV-731 — Remaining bilinear sampler callers use absolute coordinates (2026-12-24)
 
 - Full direct-call scan found and corrected two missed test callers: four-pixel interpolation now samples (-2.5,11.5) for bounds (-3,11)-(-1,13); RGBA64 precision now samples (-7,11) for bounds (-7,11)-(-5,13).
