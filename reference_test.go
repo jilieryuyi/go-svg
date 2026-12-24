@@ -622,7 +622,7 @@ func TestMarkerReferenceUsesSharedCSSURLTokenizer(t *testing.T) {
 						<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
 					</marker>
 				</defs>
-				<path d="M1 2 L4 2" fill="none" stroke="black" marker-end="` + tt.ref + `"/>
+				<path d="M1 2 L4 2" fill="none" stroke="black" marker-end='` + tt.ref + `'/>
 			</svg>`)
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 8, 4
