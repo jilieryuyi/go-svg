@@ -30,8 +30,17 @@ func TestParseSVGDoesNotExposeNamespaceDeclarationsAsAttributes(t *testing.T) {
 	if got, want := root.attrs["{http://www.w3.org/XML/1998/namespace}lang"], "en"; got != want {
 		t.Fatalf("xml:lang = %q, want %q", got, want)
 	}
-	if len(root.attrs) != 1 {
-		t.Fatalf("ordinary attribute count = %d, want only xml:lang", len(root.attrs))
+	// xml:lang is retained under both its expanded XML name (for
+	// namespace-aware selectors) and the canonical xml:lang alias (for
+	// language inheritance). Namespace declarations themselves must not
+	// appear in the ordinary attribute map.
+	if len(root.attrs) != 2 {
+		t.Fatalf("ordinary attribute count = %d, want expanded xml:lang and its canonical alias", len(root.attrs))
+	}
+	for key := range root.attrs {
+		if key != "{http://www.w3.org/XML/1998/namespace}lang" && key != "xml:lang" {
+			t.Errorf("unexpected ordinary attribute %q = %q", key, root.attrs[key])
+		}
 	}
 }
 
