@@ -28415,3 +28415,15 @@
 - **状态**：测试期望修正已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
 - **进度**：规范核对 100%；根因定位 100%；测试修正 100%；本地验证 0%。
 - **验收**：`go test -run '^(TestParseConvolveMatrixEdgeModeAndPreserveAlphaGrammar|TestConvolveMatrixMirror|TestRenderConvolveMatrixMirror)$' -count=1 -timeout=60s -v .`（若后两项测试名称不存在，以首项为主）。
+
+
+### DEV-635：修正 CSS URL 十六进制转义 CRLF 测试输入
+
+- **失败用例**：`TestParseGradientReferenceCSSURLTokens/hex_escape_with_CRLF_terminator`。
+- **根因**：测试输入在十六进制转义的 CRLF 终止符之后又额外放入一个普通空格（`\\2d\r\n tip`）。CRLF 已经作为 CSS 十六进制转义的可选空白终止符被消费；后续额外空格会在未加引号的 URL token 中引入分隔，后面仍有 `tip`，因此该 token 应判为无效，而不是拼接成 `marker-tip`。
+- **修正**：将有效用例改为 `\\2d\r\ntip`，使 CRLF 紧接十六进制转义并作为其终止符；另将原来带额外空格的形式加入 malformed URL 拒绝用例。
+- **生产代码**：不修改 `gradient.go`；现有 `appendCSSURLEscape` 已正确将 CRLF 作为一个终止空白消费，避免为错误测试输入放宽 CSS URL token 语法。
+- **测试组织**：继续复用 `reference_test.go`，不新增测试文件。
+- **状态**：测试夹具与负向覆盖已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
+- **进度**：根因定位 100%；测试修正 100%；本地验证 0%。
+- **验收**：`go test -run '^(TestParseGradientReferenceCSSURLTokens|TestParseGradientReferenceRejectsMalformedAndExternalURLs)$' -count=1 -timeout=60s -v .`。
