@@ -29690,3 +29690,15 @@
 - **测试组织**：继续复用 `svg2image_test.go` 和现有 wide-gamut render test，不新增测试文件。
 - **验证边界**：本轮没有本地 Go 执行环境，未运行测试；不宣称通过。CI 忽略。
 - **进度**：CSS FailNow 修复 100%；CSS escaped identifier 修复 100%；invalid-winner fallback 断言修正 100%；wide-gamut 根因 35%；本项整体 75%。
+
+
+## DEV-832 — Remove parent-test fatal paths and quantize mapped gradient stops at the stop boundary
+
+- **状态**：两项明确修复已提交；CSS 几何回退的渲染差异增加了直接解析断言与像素诊断，等待同步后复测。
+- **同步核查结论**：用户本轮仍报告 escaped-custom-property 子测试触发 parent FailNow。当前 main 最新源码已将该测试的 render/assertSame helper 改为不接收也不捕获 `*testing.T`：render 返回 error，像素比较返回 error，由每个子测试自己的 `t` 执行 Fatal。该错误在当前源码结构下不再可能由这些 helper 调用父级 FailNow，说明用户测试的本地源码仍未包含此前 helper 修复或工作树并非当前 main。
+- **CSS 几何 fallback 诊断**：在 `TestCSSCustomPropertyImportanceInlineAndInvalidWinner` 增加直接的 `resolveCSSVariables` 用例，验证获胜的 `--corner: var(--missing) !important` 不暴露低优先级 `4px`，消费端 `var(--corner, 8px)` 得到 `8px`。视觉断言现在报告 got/want 像素值，便于区分解析正确但几何 used-value 路径错误的情况。
+- **宽色域渐变修复**：`computedGradientStopRGBA` 现在仅在渐变 stop 的栅格边界，将非 sRGB `color()` 颜色映射为普通 paint 路径的 canonical sRGB 字节通道，再保留 stop alpha。量化被限制在 stop-color 到 renderer gradient surface 的边界，不改动通用 `parseCSSColorFunctionFloat` 的浮点精度；确保映射发生在 stop-opacity 和颜色插值之前。
+- **提交**：`51a9266895c67f19bb6340e95caf682e62e5ec5c`（去除子测试 helper 的 testing.T Fatal 路径）；`9287095e384f02e58d22a130c07f99dae87b6140`（渐变 stop canonical gamut mapping）；`737b38165c3cec1c149ab3bdc2daa3ac465e6bbc`（CSS fallback 直接断言和像素诊断）。
+- **下一步**：必须同步最新 main 后运行 `git rev-parse HEAD` 并执行 `go test -run '^(TestCustomPropertyFallbackDependencyCyclesAndEscapedVarTokens|TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation)$' -count=1 -v -timeout=60s .`。若 CSS direct resolver 通过但视觉像素仍不同，沿 `svgGeometryProperty` / `svgRectCornerRadii` 的 custom-property fallback scopes 追踪；若 wide-gamut 仍失败，使用新输出的首个像素 RGBA 定位。
+- **验证边界**：本轮未运行本地 Go 测试，不声称通过。CI 忽略。
+- **进度**：子测试 FailNow 结构性修复 100%；gradient stop 映射修复 100%；CSS 几何视觉差异定位 60%；本项整体 80%。
