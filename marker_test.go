@@ -10733,9 +10733,11 @@ func TestMarkerUseReferencedElementOverridesHostInheritance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	// Pixel (5,2) is centered on the marker triangle's sloped edge;
+	// sample (4,2), which is strictly inside the referenced blue marker.
+	got := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
 	if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
-		t.Fatalf("referenced element marker pixel = %#v, want opaque blue", got)
+		t.Fatalf("referenced element marker interior pixel = %#v, want opaque blue", got)
 	}
 }
 
