@@ -5909,4 +5909,12 @@ CI is fully ignored and is not a validation gate.
 - **Commit**: fc5ac9280ba454e94b70d14864546174680d42d6.
 - **Validation**: source change committed; Go tests were not executable through remote repository editing. No pass claimed; CI ignored.
 - **Focused validation**: go test -run '^(TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -v .
-- **Follow-up**: replace input-name heuristics with terminal-result semantics for direct BackgroundImage pass-through, feBlend, feComposite operators, and feMerge; verify nested Mask/ClipPath publication and transparent/partial/opaque backdrops.
+- **Follow-up**: replace input-name heuristics with terminal-result semantics for direct BackgroundImage pass-through, feBlend, feComposite operators, and feMerge; verify nested Mask/ClipPath publication and transparent/partial/opaque backdrops.`
+
+## DEV-797 — triage stale BackgroundAlpha + Mask/ClipPath failure report (2026-12-24)
+
+- **Status**: chronology established; no new production change.
+- **Evidence**: supplied test run started at 22:32:19 +08:00, while DEV-796 production fix fc5ac9280ba454e94b70d14864546174680d42d6 was committed at 23:03:06 +08:00.
+- **Conclusion**: this failure report is from the pre-fix tree and must not be used to revert or further modify the post-fix compositor. The static post-fix path tracks BackgroundAlpha and sets replaceBackdrop false for alpha-only filters; the outer child publication path also source-over composites alpha-only results.
+- **Validation required**: rerun TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection and TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop on a local checkout containing fc5ac9280ba454e94b70d14864546174680d42d6.
+- **No pass claimed**: remote GitHub editing cannot execute Go tests. CI ignored.
