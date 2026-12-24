@@ -11448,7 +11448,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			childViewportWidth, childViewportHeight = viewWidth, viewHeight
 		}
 		hasNestedViewport = true
-		clipNestedViewport = nestedPhysicalWidth > 0 && nestedPhysicalHeight > 0 && nestedSVGViewportClipsOverflow(n)
+		clipNestedViewport = n.parent != nil && nestedPhysicalWidth > 0 && nestedPhysicalHeight > 0 && nestedSVGViewportClipsOverflow(n)
 		if clipNestedViewport {
 			// Keep the clip in the nested SVG's local coordinate system. The
 			// caller applies this SVG element's transform to the completed
