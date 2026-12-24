@@ -6583,9 +6583,10 @@ func TestContextualPatternRenderFailureReleasesReservation(t *testing.T) {
 		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 		transform: identity(),
 		contextual: true, definitionID: "broken",
-		content: []*svgNode{{name: "rect", attrs: map[string]string{
-			"width": "-1", "height": "1", "fill": "red",
-		}}},
+		// A namespace-less synthetic foreignObject is rejected by renderNode,
+		// producing a real child-render error rather than a valid, non-painted
+		// rectangle (negative SVG dimensions are simply not rendered).
+		content: []*svgNode{{name: "foreignObject", attrs: map[string]string{}}},
 		budget: budget,
 	}
 	bounds := floatBounds{minX: 0, minY: 0, maxX: 8, maxY: 4, valid: true}
