@@ -4698,3 +4698,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Validation**: remote GitHub editing environment cannot execute Go tests. Focused local execution remains pending; no pass claimed. CI ignored.
 - **Focused commands**: go test -run '^(TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -v .
 - **Next**: replace input-name heuristics with terminal-result semantics for direct BackgroundImage pass-through, feBlend, feComposite operators, and feMerge; verify nested Mask/ClipPath publication and transparent/partial/opaque backdrops.
+
+### DEV-796 validation chronology correction (2026-12-24)
+
+- **User-reported run**: TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection started at 2026-12-24 22:32:19 +08:00.
+- **Relevant production fix**: commit fc5ac9280ba454e94b70d14864546174680d42d6 was created at 2026-12-24 23:03:06 +08:00 (GitHub timestamp 15:03:06Z).
+- **Conclusion**: the supplied failure predates DEV-796 by about 31 minutes. It cannot establish that the DEV-796 code still fails. No speculative follow-up production change is justified from this run.
+- **Current status**: DEV-796 remains committed; focused local rerun against a checkout containing fc5ac9280ba454e94b70d14864546174680d42d6 is required. No test pass claimed; CI ignored.
+- **Next**: rerun the DEV-796 focused command on the latest main. If it still fails, capture the exact tested HEAD and then trace the Mask/ClipPath publication path using that revision.
