@@ -1329,6 +1329,19 @@ func foreignNestedSVGFixedViewport(node *svgNode, contexts ...foreignNestedSVGVi
 	if !widthOK || !heightOK {
 		return 0, 0, fmt.Errorf("%w: nested SVG in foreignObject requires explicit width and height", ErrUnsupportedElement)
 	}
+	if len(contexts) == 0 {
+		// Legacy direct callers have no containing block against which a
+		// percentage can be resolved. Keep that case explicitly unsupported.
+		for _, raw := range []string{widthRaw, heightRaw} {
+			trimmed := strings.TrimSpace(raw)
+			if strings.HasSuffix(trimmed, "%") {
+				return 0, 0, fmt.Errorf("%w: percentage nested SVG viewport requires a containing block", ErrUnsupportedElement)
+			}
+			if value, err := strconv.ParseFloat(trimmed, 64); err == nil && value > maxForeignObjectLayoutExtent {
+				return 0, 0, fmt.Errorf("%w: nested SVG viewport exceeds layout extent", ErrUnsupportedElement)
+			}
+		}
+	}
 	if !finiteMatrixValue(containingWidth) || containingWidth < 0 ||
 		!finiteMatrixValue(containingHeight) || containingHeight < 0 {
 		return 0, 0, ErrDocumentTooComplex
