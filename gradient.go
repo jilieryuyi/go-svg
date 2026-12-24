@@ -706,9 +706,13 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []c
 			if strings.HasPrefix(strings.ToLower(value), "color(") {
 				fields := strings.Fields(strings.TrimSpace(value[len("color("):]))
 				if len(fields) > 0 && fields[0] != "srgb" && fields[0] != "srgb-linear" {
-					if parsed := parsePaintColor(value, color.NRGBA{R:uint8(math.Round(currentColor[0]*255)), G:uint8(math.Round(currentColor[1]*255)), B:uint8(math.Round(currentColor[2]*255)), A:uint8(math.Round(currentColor[3]*255))}); parsed != nil {
-						mapped := color.NRGBAModel.Convert(parsed).(color.NRGBA)
-						rgba = [4]float64{float64(mapped.R)/255, float64(mapped.G)/255, float64(mapped.B)/255, rgba[3]}
+					// The float parser is the canonical CSS Color 4 gamut-mapping
+					// path. Quantize its mapped unassociated channels directly;
+					// routing through color.NRGBAModel would premultiply/unpremultiply
+					// and can move a channel at an exact half-alpha interpolation
+					// boundary (for example mapped green 255 becoming 254).
+					for channel := 0; channel < 3; channel++ {
+						rgba[channel] = math.Round(clampUnit(rgba[channel])*255) / 255
 					}
 				}
 			}
