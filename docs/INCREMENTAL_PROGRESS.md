@@ -7955,3 +7955,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Status:** Fixture correction committed to `main`; Go tests have not been executed in this environment. Diagnosis 100%; fixture update 100%; runtime verification 0%; acceptance pending. CI ignored.
 - **Verification:** `go test -run '^(TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer|TestLineGeometryCSSWideKeywords|TestLineGeometryInlineDeclarationImportanceAndDuplicates|TestGeometryRevertLayerAcrossElementFamilies|TestGeometryCascadeLayerOrderingAcrossStyleElements)$' -count=1 -timeout=60s -v .`
 - **Follow-up:** If the valid-unit fixture still fails, inspect the layer candidate stream and rollback selection; do not broaden CSS geometry grammar to accept invalid non-zero unitless CSS lengths.
+
+
+## DEV-576 — Invalid custom-property line geometry regression fixture (2026-12-24)
+
+- **Failure:** `TestLineGeometryInvalidCustomPropertiesUseInitialValues` reported the full SVG viewport bounds `[0,0]-[100,60]` instead of the expected line geometry.
+- **Root cause (test harness):** The test passed `root.children[0]` to `nodeGeometryBoundsWithViewport`, which is the root SVG viewport node, not the `<line>` element. Its full-viewport bounds were therefore expected behavior and did not diagnose custom-property resolution. In addition, the surviving `x2/y2` CSS declarations used non-zero unitless numbers, which are invalid CSS lengths.
+- **Fix:** The test now locates the actual line node before measuring bounds, and both missing-variable and cyclic-variable cases use valid `80px/48px` endpoint declarations. The invalid `x1/y1` custom-property declarations remain unchanged; expected geometry still requires those coordinates to use the initial value zero rather than revive XML attributes `90/50`.
+- **Tests:** Reused `engine_viewport_test.go`; no new test file and no production code changes.
+- **Commits:** `aabaf20a81654513d77bcee21265cb4e03d95823` (line-node lookup / missing-variable fixture); `ca23f7f40ea7a4899e3fa45a671b86eb092d7f4d` (cyclic-variable fixture).
+- **Status:** Test harness correction committed to `main`. Go tests not run in this environment; runtime verification 0%, acceptance pending. CI ignored.
+- **Verification:** `go test -run '^(TestLineGeometryInvalidCustomPropertiesUseInitialValues|TestLineGeometryCSSWideKeywords|TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer|TestImageGeometryCustomPropertiesAbsoluteLengthsMatchExplicitGeometry)$' -count=1 -timeout=60s -v .`
+- **Follow-up:** If the corrected focused test still fails, inspect the resolved `x1/y1` values and line used-coordinate path; do not infer a production resolver defect from viewport-root bounds.
