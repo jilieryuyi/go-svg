@@ -2040,32 +2040,29 @@ func TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries(t *testing.T) {
 // L1860: CSS custom-property dependency cycles include references inside
 // fallback branches, while escaped function/property identifiers remain valid.
 func TestCustomPropertyFallbackDependencyCyclesAndEscapedVarTokens(t *testing.T) {
-	render := func(t *testing.T, style string) image.Image {
-		t.Helper()
+	render := func(style string) (image.Image, error) {
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
 			<rect x="4" y="4" width="24" height="24" rx="2" ry="2" fill="red" style="` + style + `"/>
 		</svg>`)
-		img, err := Render(src, Options{Width: 32, Height: 32})
-		if err != nil {
-			t.Fatalf("Render(style=%q): %v", style, err)
-		}
-		return img
+		return Render(src, Options{Width: 32, Height: 32})
 	}
-	assertSame := func(t *testing.T, name string, got, want image.Image) {
-		t.Helper()
+	assertSame := func(name string, got, want image.Image) error {
 		for y := 0; y < 32; y++ {
 			for x := 0; x < 32; x++ {
 				gr, gg, gb, ga := got.At(x, y).RGBA()
 				wr, wg, wb, wa := want.At(x, y).RGBA()
 				if gr != wr || gg != wg || gb != wb || ga != wa {
-					t.Fatalf("%s differs at (%d,%d)", name, x, y)
+					return fmt.Errorf("%s differs at (%d,%d): got %#v want %#v", name, x, y, got.At(x, y), want.At(x, y))
 				}
 			}
 		}
+		return nil
 	}
 
-	rounded4 := render(t, "rx: 4px; ry: 4px")
-	rounded6 := render(t, "rx: 6px; ry: 6px")
+	rounded4, err := render("rx: 4px; ry: 4px")
+	if err != nil { t.Fatal(err) }
+	rounded6, err := render("rx: 6px; ry: 6px")
+	if err != nil { t.Fatal(err) }
 	for _, tc := range []struct {
 		name  string
 		style string
@@ -2098,7 +2095,9 @@ func TestCustomPropertyFallbackDependencyCyclesAndEscapedVarTokens(t *testing.T)
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assertSame(t, tc.name, render(t, tc.style), tc.want)
+			got, err := render(tc.style)
+			if err != nil { t.Fatalf("Render(style=%q): %v", tc.style, err) }
+			if err := assertSame(tc.name, got, tc.want); err != nil { t.Fatal(err) }
 		})
 	}
 }
