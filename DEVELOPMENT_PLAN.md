@@ -30,6 +30,14 @@
 
 ## 开发记录
 
+### DEV-650 — 修正 preserveAspectRatio 直接矩阵测试的 viewport 输入（2026-12-24）
+
+- 失败用例：`TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignmentsDirectMatrix` 的所有 `meet` / `slice` 对齐子用例均返回缩放 10 的矩阵，而断言预期缩放 2 或 4。
+- 根因：测试节点声明的嵌套 viewport 尺寸是 `width=40,height=20`，但调用 `nestedSVGViewportMatrix` 时传入了 `viewportWidth=100,viewportHeight=100`。该函数的参数契约是接收已由 `nestedSVGViewportSizeInParent` 解析好的 viewport 尺寸；后两个 100 才是父 viewport 尺寸。函数按 100×100 映射 10×10 viewBox，得到缩放 10 是符合当前契约的结果。
+- 修正：将直接矩阵测试的前两个尺寸参数改为 40、20，父 viewport 参数仍保持 100、100。这样测试覆盖的是九种对齐方式在真实 40×20 viewport 下的映射，不改变生产矩阵实现。
+- 测试组织：仅修正 `nested_test.go` 中现有测试，不新增文件。
+- 状态：测试夹具和本开发记录已提交；当前 GitHub 工作流未提供本地 Go 执行环境，未声称测试通过。CI 按项目约定忽略。
+
 ### DEV-649 — 嵌套 SVG 百分比原点不重复叠加父 viewBox 最小值（2026-12-24）
 
 - 失败用例：`TestNestedSVGPercentageOriginDoesNotAddParentViewBoxMinimum`。根 SVG 使用 `viewBox="10 20 100 80"`，子 SVG 的 `x="50%"`、`y="25%"` 应解析为父 viewport 内的坐标 (50,20)，随后由根 viewBox 映射到设备坐标 (40,0)；实际结果未在预期像素绘制。
