@@ -18077,6 +18077,32 @@ func TestPatternDepthLimitedDependencyCanBeRetriedShallow(t *testing.T) {
 }
 
 
+// A paint server inherited from the Pattern host must be prebuilt even
+// when the referencing Pattern appears later in document order.
+func TestPatternPrebuildDiscoversHostInheritedPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="outer" patternUnits="userSpaceOnUse" width="4" height="4" style="fill:url(#inner)">
+				<rect width="4" height="4"/>
+			</pattern>
+			<pattern id="inner" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="blue"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#outer)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("render Pattern with host-inherited paint server: %v", err)
+	}
+	for _, point := range [][2]int{{1, 1}, {5, 1}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+			t.Errorf("host-inherited nested Pattern at %v = %#v, want opaque blue", point, got)
+		}
+	}
+}
+
 // L733: Pattern tile content inherits presentation properties from defs ancestors.
 func TestPatternContentInheritsFillFromDefs(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
