@@ -11773,6 +11773,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	// the use host need the XML width/height rectangle, even when nested
 	// referenced content paints only a smaller region inside the viewport.
 	if (instance.name == "svg" || instance.name == "symbol") &&
+		instance.useInstanceStyleRoot == nil &&
 		nestedSVGViewportClipsOverflow(instance) &&
 		!svgSubtreeHasClippedNestedViewport(instance) {
 		// targetBounds has already passed through the nested SVG viewBox
@@ -15342,6 +15343,22 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget),
 				budget, useContext, instanceViewBox, instanceHasViewBox)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			// The symbol's viewBox mapping is part of the instance coordinate
+			// system. Context-paint geometry bounds are already measured after
+			// that mapping, so the paint frame must carry the same transform;
+			// otherwise a userSpaceOnUse Pattern is sampled in the outer
+			// viewport while its target geometry is in symbol user units.
+			if target.name == "symbol" || target.name == "svg" {
+				instanceWidth, instanceHeight := nestedSVGViewportSizeInParent(instance,
+					parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSizeWithBudget(n, budget), s.xHeight)
+				viewportTransform, visible, viewportErr := nestedSVGViewportMatrixWithParentOrigin(instance, identity(),
+					instanceWidth, instanceHeight, parentViewportWidth, parentViewportHeight,
+					s.fontSize, rootComputedFontSizeWithBudget(n, budget), svgViewportOriginX(budget), svgViewportOriginY(budget), s.xHeight)
+				if viewportErr != nil { return viewportErr }
+				if !visible { viewportTransform = identity() }
+				contextTransform, transformErr = multiplyFiniteMatrices(viewportTransform, contextTransform)
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+			}
 			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			// A context paint supplied by this <use> is anchored in the
