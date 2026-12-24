@@ -3522,7 +3522,7 @@ func number(s string, fallback float64) float64 {
 	case "q":
 		v *= 96 / 101.6
 	case "pt":
-		v *= 96 / 72
+		v *= 96.0 / 72.0
 	case "pc":
 		v *= 16
 	default:
