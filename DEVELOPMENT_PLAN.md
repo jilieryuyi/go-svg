@@ -28530,3 +28530,9 @@
 - **验证状态**：GitHub 远端文件接口不提供 Go 执行环境；本次修改尚未运行定向测试，不能认定三个失败已修复。尤其 percentage-sized symbol viewport 用例仍需单独确认其 viewport 尺寸与 clip 范围。
 - **下一步**：先执行三个用例及既有 use placement / nested symbol / context Pattern 回归；若 percentage 用例仍失败，继续追查嵌套 use 的 containing viewport 继承和 symbol width/height 的 used-value 解析，不扩大改动范围。
 - **状态更新**：变换顺序生产修正已提交（待验证）；Pattern paint CTM 顺序已同步修正（待验证）；percentage viewport 根因未确认；本地验证 0%。
+- **针对复测结果的纠错**：复测中三个失败用例持续存在。源码复核确认 `renderNodeContent` 在进入 use 分支前已执行 `m = parent CTM × localTransform`；因此先前提交的 `inputTransform × usePlacement × localTransform` 会重复/错序组合当前 use transform。已恢复正确层次为 `m × usePlacement`，Pattern tile 的 `paintUserTransform` 同样只追加 use placement，不再重复追加当前 localTransform。
+- **新增的 context paint 修正**：当嵌套 use 未显式指定 fill/stroke 时，保留继承的 context paint 值、引用及 objectBoundingBox bounds，但将其 user-space transform 推进到当前嵌套 use 实例坐标框架；显式 `context-fill` / `context-stroke` 转发分支仍保持原 context frame。该改动针对 Pattern 周期未随嵌套 use transform 推进的现象，尚待定向测试验证。
+- **提交记录**：生产修正分两次提交：`3838816ef9cb54e8b18c48d0e6b97c9d9711c71a`（继承 context paint user transform）及 `4d9bb82c8d64329a5155f066dc3c58a419f5a4da`（清除上轮错误引入的 transform snapshot）。
+- **尚未解决/待证实**：百分比 nested use / symbol viewport 用例涉及的 containing viewport 尺寸、百分比 x/y 和 symbol viewport clip 仍需实际像素测试；目前不能据源码静态检查断言修复。
+- **验证状态**：未运行 Go 测试（GitHub 文件接口无 Go 执行能力）。不得将上述修正标记为通过。
+- **状态**：进行中（use transform 重复合成已纠正，待验证；context paint user-space 推进已实现，待验证；percentage viewport 待定位；本地验证 0%）。
