@@ -5051,11 +5051,7 @@ func TestParsePathZeroRadiusArcAfterClosepathRespectsAggregatePointBudget(t *tes
 				if got, want := paths[1].points[0], (pathPoint{-radius, 0}); got != want {
 					t.Fatalf("implicit line start = %#v, want %#v", got, want)
 				}
-				wantEnd := pathPoint{-999999, 0}
-				if tc.relative {
-					wantEnd = pathPoint{-999999, 0}
-				}
-				if got := paths[1].points[1]; got != wantEnd {
+				if got, want := paths[1].points[1], (pathPoint{-999999, 0}); got != want {
 					t.Fatalf("zero-radius arc endpoint = %#v, want %#v", got, wantEnd)
 				}
 			})
