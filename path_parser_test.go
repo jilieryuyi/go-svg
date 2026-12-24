@@ -376,9 +376,23 @@ func TestAppendMovePathEnforcesAggregatePointBudget(t *testing.T) {
 
 // --- Consolidated from path_numeric_safety_test.go ---
 func TestParsePathImplicitCurveStartCountsTowardPointBudget(t *testing.T) {
- input := "M0 0 Z " + strings.Repeat("C0 100 100 -100 100 0 ",256)
- _,err:=parsePathWithTolerance(input,0.000001)
- if !errors.Is(err,ErrDocumentTooComplex) { t.Fatalf("parsePathWithTolerance error = %v, want ErrDocumentTooComplex",err) }
+	tests := []struct {
+		name    string
+		command string
+	}{
+		{name: "cubic", command: "C0 100 100 -100 100 0 "},
+		{name: "smooth cubic", command: "S100 -100 100 0 "},
+		{name: "quadratic", command: "Q50 100 100 0 "},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			input := "M0 0 Z " + strings.Repeat(tc.command, 256)
+			_, err := parsePathWithTolerance(input, 0.000001)
+			if !errors.Is(err, ErrDocumentTooComplex) {
+				t.Fatalf("parsePathWithTolerance error = %v, want ErrDocumentTooComplex", err)
+			}
+		})
+	}
 }
 
 func TestArcToPointsRejectsNonFiniteGeometry(t *testing.T) {
