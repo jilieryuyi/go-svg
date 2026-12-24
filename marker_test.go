@@ -1419,9 +1419,12 @@ func TestCoincidentStartMidEndMarkersUseSVGPaintOrder(t *testing.T) {
 	opts.Width, opts.Height = 8, 5
 	img, err := Render(src, opts)
 	if err != nil { t.Fatalf("Render() error = %v", err) }
-	got := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
-	if got.B < 180 || got.R > 50 || got.G > 50 || got.A < 100 {
-		t.Fatalf("coincident marker pixel = %#v, want blue marker-end painted over start and mid", got)
+	// Sample well inside the shared marker body, not at the triangle tip:
+	// the tip is an antialiased edge whose low alpha says nothing about which
+	// coincident marker role was painted last.
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.B < 180 || got.R > 50 || got.G > 50 || got.A < 240 {
+		t.Fatalf("coincident marker interior pixel = %#v, want opaque blue marker-end painted over start and mid", got)
 	}
 }
 
