@@ -15896,13 +15896,26 @@ func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode) 
 	if err != nil {
 		return false
 	}
+	usesBackgroundImage := false
+	usesBackgroundAlpha := false
 	for _, dependency := range plan {
-		if primary[dependency.PrimitiveIndex] &&
-			dependency.InputName == "BackgroundImage" {
-			return true
+		if !primary[dependency.PrimitiveIndex] {
+			continue
+		}
+		switch dependency.InputName {
+		case "BackgroundImage":
+			usesBackgroundImage = true
+		case "BackgroundAlpha":
+			usesBackgroundAlpha = true
 		}
 	}
-	return false
+	// BackgroundImage can participate in a filter result that is already a
+	// complete backdrop replacement (for example, an opaque blend). A graph
+	// that also consumes BackgroundAlpha, however, uses the backdrop alpha to
+	// shape a foreground contribution. That result must still be composited
+	// over the existing destination; replacing it discards the translucent
+	// backdrop, especially when Mask and ClipPath stage the final layer.
+	return usesBackgroundImage && !usesBackgroundAlpha
 }
 
 // replaceSurfacePixels publishes defined premultiplied filter pixels without
