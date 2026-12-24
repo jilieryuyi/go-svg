@@ -1960,12 +1960,12 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			delete(depthLimited, id)
 			delete(depthLimitedAt, id)
 		}
-		// Every Pattern build occupies a document-reference frame,
-		// including the first (top-level) paint-server definition. Its
-		// descendants may add nested Pattern and <use> frames, so omitting
-		// this root frame lets deep consumers exceed the renderer's shared
-		// maxSVGReferenceDepth budget by one.
-		countPatternFrame := true
+		// A top-level paint-server lookup is not itself a document
+		// reference edge. Only a Pattern reached from another Pattern
+		// consumes a frame; <use> instances beneath either root always do.
+		// This matches renderSVG, where the first paint-server selection is
+		// not pushed onto the local-reference stack.
+		countPatternFrame := len(building) > 0
 		if knownDescendantDepth, known := patternDependencyDepth[id]; known &&
 			dependencyDepth+1+knownDescendantDepth >= maxSVGReferenceDepth {
 			markDepthLimited(id)
