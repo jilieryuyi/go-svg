@@ -3796,7 +3796,8 @@ func parseCSSLabColorFloat(name string, fields []string, alpha float64) ([4]floa
 		if name == "oklch" { chromaScale = 0.4 }
 		chroma, valid := parseCSSLabComponent(fields[1], chromaScale)
 		if !valid { return result, false }
-		if chroma < 0 { return result, false }
+		// CSS Color 4 clamps negative LCH/OKLCH chroma to zero; it is not an invalid component.
+		if chroma < 0 { chroma = 0 }
 		hue := 0.0
 		if !strings.EqualFold(fields[2], "none") {
 			hue, valid = parseHue(fields[2])
