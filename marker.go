@@ -912,16 +912,13 @@ func markerOverflowCascadeValue(marker *svgNode) string {
 	}
 	candidates = validCandidates
 
-	// SVG presentation attributes are hints below every author declaration.
-	// An invalid presentation value computes from the property's initial value
-	// rather than masking an author declaration.
-	if raw, ok := marker.attrs["overflow"]; ok {
-		if !validMarkerOverflowValue(raw) {
-			raw = "auto"
-		}
-		candidates = append(candidates, cssCascadeCandidate{
-			value: raw, layerRank: -2, layer: "\x00presentation",
-		})
+	// Keep the presentation attribute as a lower-origin fallback rather
+	// than manufacturing a CSS layer for it. In particular, an author
+	// revert-layer must roll back author declarations without accidentally
+	// treating the presentation hint as a named layer.
+	presentationValue, hasPresentation := marker.attrs["overflow"]
+	if hasPresentation && !validMarkerOverflowValue(presentationValue) {
+		presentationValue = "auto"
 	}
 
 	// Re-run the cascade after each revert-layer rollback. A rollback removes
@@ -962,6 +959,9 @@ func markerOverflowCascadeValue(marker *svgNode) string {
 			}
 		}
 		candidates = filtered
+	}
+	if hasPresentation {
+		return presentationValue
 	}
 	return "hidden" // SVG UA stylesheet: marker { overflow: hidden }
 }
