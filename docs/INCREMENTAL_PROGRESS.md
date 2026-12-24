@@ -8152,3 +8152,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态：**测试采样点修正已提交；尚未执行 Go 测试，待用户本地验证。CI 忽略。
 - **下一步：**执行 `go test -run ^TestMarkerContextStrokePaintsMarkerGeometry$ -count=1 -timeout=60s -v .`。若 `(4,2)` 仍非不透明红色，再检查 Marker 内容变换、context-stroke paint source 及 marker viewport clip，不应进一步移动采样点回避真实问题。
 - **验收命令：**`go test -run '^(TestMarkerContextStrokePaintsMarkerGeometry|TestMarkerContextStrokePatternUsesHostPaintContext|TestMarkerContextStrokePaintsPatternOnMarkerGeometry)$' -count=1 -timeout=60s -v .`
+
+## DEV-596 — Contextual Pattern 周期 origin 规范化（2026-12-24）
+
+- 用户反馈 `TestMarkerContextStrokePatternAllUnitCombinationsArePeriodic` 四种 `patternUnits` / `patternContentUnits` 组合均出现 origin 平移一个周期后像素变化，其中混合单位组合还出现 Marker 无可见绘制。
+- 根因位于 contextual Pattern tile 的规范化：`contentTransformForTile` 将内容栅格化到单个 canonical tile，但旧 `pixelMapping` 对原始 `p.x/p.y` 直接施加负偏移。对 `objectBoundingBox` tile，origin 增加一个周期会让栅格内容整体平移一个完整 tile；对 `userSpaceOnUse` tile + `objectBoundingBox` content，目标对象框已通过 whole-cell translation 归一化，再减一次原始 tile origin 会重复计算偏移。
+- 修改 `contentTransformForTile`：`objectBoundingBox` tile origin 先按 tile width/height 归一化到 canonical phase；`userSpaceOnUse` tile 不再重复施加 `-p.x/-p.y`，因为内容坐标已在 tile-local frame 中（混合 contentUnits 情况下 whole-cell normalization 已处理）。
+- 修改 `sampleWithContext`：同样先归一化 origin phase，再计算 tile 内采样坐标，确保相差整数周期的 origin 使用相同浮点采样路径，减少边界像素因浮点余差而变化。
+- 生产代码提交：`cb06bd3e55e69548747c364cfc300dda80e261c3`（tile content raster phase）；`640b7bc8ec6858c48192093f9315a03d74a5c957`（sample phase）。仅修改 `pattern.go`，复用既有 `pattern_test.go`，无新增测试文件。
+- **状态：**修复已提交 main；当前环境未执行 Go 测试，不宣称通过。CI 忽略。
+- **下一步：**先执行本次四组合测试；若仍有差异，进一步比对四种组合的实际 tile pixel mapping 与 target bounds，而不是放宽逐像素周期性断言。
+- **验收命令：**`go test -run '^(TestMarkerContextStrokePatternAllUnitCombinationsArePeriodic|TestMarkerContextFillPatternAllUnitCombinationsArePeriodic)$' -count=1 -timeout=60s -v .`
