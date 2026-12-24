@@ -1272,7 +1272,7 @@ func TestNestedUseInheritsComputedPaintForContextFillAndContextStroke(t *testing
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
 		<defs>
 			<symbol id="context-symbol" viewBox="0 0 6 4" width="6" height="4" preserveAspectRatio="none">
-				<rect x="1" y="0.5" width="4" height="3" fill="context-fill" stroke="context-stroke" stroke-width="1"/>
+				<rect x="1" y="0.25" width="4" height="3.5" fill="context-fill" stroke="context-stroke" stroke-width="2"/>
 			</symbol>
 			<use id="inner-context-use" href="#context-symbol"/>
 		</defs>
