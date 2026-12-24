@@ -4853,3 +4853,12 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Commit: `3823f6de78fd7abbfb3b0013448a23ae33682b64`.
 - **Status:** committed; focused tests pending locally; CI ignored.
 - **Validation:** `go test -run '^(TestLegacyGeometryBoundsUseCSSShapeProperties|TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal|TestGeometryCascadeLayerOrderingAcrossStyleElements|TestGeometryRevertLayerAcrossElementFamilies)$' -count=1 -timeout=60s -v .`.
+
+## DEV-573 — Exact affine coefficients for quarter-turn rotations (2026-12-24)
+
+- Fixed floating-point residue in analytical bounds for `rotate(90)` with transform-origin.
+- Added `sinCosDegrees`: exact `-1/0/1` coefficients are returned for multiples of 90 degrees; arbitrary angles retain normal trigonometric evaluation.
+- This avoids lossy coordinate snapping in the bounds accumulator and benefits both one-argument and pivoted SVG rotate transforms.
+- Commit: `3386dc4cfe3ac4676254d302130024f6d6456e59`.
+- **Status:** committed; focused local tests pending; CI ignored.
+- **Validation:** `go test -run '^(TestLegacyGeometryBoundsUsesTransformOriginContext|TestTransformRotate|TestTransformRotateAboutPoint|TestTransformOriginReferenceBox|TestSVGTransformOrigin)$' -count=1 -timeout=60s -v .`.
