@@ -8513,3 +8513,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 状态：生产代码与计划记录已提交；当前远端操作环境未执行 Go 测试，待本地定向验收；CI 按要求忽略。
 - 进度：根因定位 100%；修复实现 100%；本地 Go 验证 0%。
 - 验收：`go test -run '^TestParseCSSColorFunctionSRGB$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestParseCSSColorFunctionSRGB|TestParseCSSColorFunctionAdditionalPredefinedSpaces|TestCSSColor4WideGamutChromaticMatrixReferenceVectors|TestCSSColor4DisplayP3TransferFunctionReferenceVector|TestCSSColor4A98Rec2020ProPhotoNeutralReferenceValues)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-630 — 修正 HSL grad 测试期望值（2026-12-24）
+
+- 失败用例：`TestParseCSSColorFunctions/hsl_grads`。
+- 根因：测试把 `100grad` 错误地期望为纯绿色。CSS 角度单位规定 `400grad = 360deg`，因此 `100grad = 90deg`；`hsl(90deg 100% 50%)` 的 sRGB 结果是 `#80ff00`（RGB 128,255,0）。生产代码 `parseHue` 已按 `grad * 0.9` 正确转换。
+- 修正：仅将 `color_test.go` 中该用例期望值改为 `{R:128,G:255,B:0,A:255}`，不修改正确的生产转换逻辑；继续复用现有颜色测试文件。
+- 状态：测试夹具修正及计划记录已提交；当前环境未运行 Go 测试，待本地验收；CI 忽略。
+- 进度：标准核对 100%；根因定位 100%；测试修正 100%；本地执行 0%。
+- 验收：`go test -run '^TestParseCSSColorFunctions$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestParseCSSColorFunctions|TestParseCSSColorRejectsMalformedFunctions|TestParseCSSColorClampsOutOfRangeChannels)$' -count=1 -timeout=60s -v .`。
