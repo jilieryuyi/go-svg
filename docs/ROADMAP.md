@@ -1,3 +1,11 @@
+## L2573 — Count implicit curve subpath starts in the aggregate point budget (2026-12-24)
+
+- **Failure addressed:** `TestParsePathImplicitCurveStartCountsTowardPointBudget` reported an initial-moveto error instead of `ErrDocumentTooComplex` for repeated cubic commands after `closepath`.
+- **Correction on main:** commit `4214d43f931043e7531ead9b5841a8d16ecfa740` reserves and counts the implicit current-point start when C/S/Q/T creates a new subpath after closepath. The flattening allowance is now derived from the already-accounted aggregate count; it no longer relies on a one-point reduction that did not update the shared counter.
+- **Scope:** cubic, smooth cubic, quadratic, and smooth quadratic continuations; existing regression retained in `path_parser_test.go`. No new test file.
+- **Status:** source committed; focused runtime execution pending. No test pass claimed. CI ignored.
+- **Next:** run `go test -run '^TestParsePathImplicitCurveStartCountsTowardPointBudget$' -count=1 -timeout=60s -v .`, then adjacent path point-budget, curve-flattening, closepath continuation, and fuzz regressions.
+
 ## L2572 — Resolve namespace selectors recursively inside functional selector lists (2026-12-23)
 
 - **Failure reported:** `TestCSSNamespaceResolutionInsideFunctionalSelectorLists` failed across forgiving `:is()`, wildcard `:where()`, explicit empty namespace members, and nested `:nth-child(... of ...)` matching.
