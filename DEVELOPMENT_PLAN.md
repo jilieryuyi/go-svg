@@ -27610,3 +27610,12 @@
 - Fix: 仅修正 `nested_test.go` 中 slice 子用例的对齐偏移映射，保留 meet 用例、渲染实现和逐像素断言。
 - Validation: 待本地运行 `go test -run '^TestNestedSVGPreserveAspectRatioEdgeAlignmentsRender$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
 - P1 进度不变，待本地验收后关闭。
+
+
+### DEV-656 — 将 nested SVG meet 对齐断言移入完整覆盖像素（2026-12-24）
+
+- Failure: `TestNestedSVGPreserveAspectRatioMeetAlignmentOffsets` 的 `xMinYMin` 与 `xMaxYMax` 采样到红色矩形的亚像素边缘，得到部分 alpha，而断言要求不透明红色。
+- Root cause: nested viewport 为 8×6、viewBox 为 4×2，meet 缩放因子为 2。子矩形从 viewBox 坐标 (0.2, 0.2) 开始，映射到设备坐标 (2.4, 1.4)；旧采样点 (2,1) 只与矩形部分相交。xMaxYMax 时 y 起点映射为 3.4，旧采样点 (4,4) 也触及矩形边缘。
+- Fix: 将 xMinYMin 采样点改为 (3,2)，xMaxYMax 改为 (3,4)；两点均位于矩形完整覆盖的设备像素内。xMidYMid 保持 (3,3)。不改生产逻辑、不降低 alpha 阈值。
+- Validation: 待本地执行 `go test -run '^TestNestedSVGPreserveAspectRatioMeetAlignmentOffsets$' -count=1 -timeout=60s -v .`；当前未执行 Go 测试。
+- P1 进度不变，待本地验收后关闭。
