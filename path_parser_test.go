@@ -5984,6 +5984,23 @@ func TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates(t *testing.T)
 			}
 		})
 	}
+	t.Run("closepath", func(t *testing.T) {
+		paths, err := parsePath("M-1e308 0 L1e308 0 Z")
+		if err != nil {
+			t.Fatalf("parsePath closepath: %v", err)
+		}
+		if len(paths) != 1 || len(paths[0].incoming) < 3 {
+			t.Fatalf("closed path geometry = %#v; want closing tangent", paths)
+		}
+		if got, want := paths[0].incoming[2], (pathPoint{-2, 0}); got != want {
+			t.Fatalf("closing tangent = %#v, want %#v", got, want)
+		}
+		for _, tangent := range append(append([]pathPoint(nil), paths[0].incoming...), paths[0].outgoing...) {
+			if !finitePathPoint(tangent) {
+				t.Fatalf("non-finite closing marker tangent in %#v", paths[0])
+			}
+		}
+	})
 }
 
 func TestPathNumbersMayTouchOnlyAtSignBoundaries(t *testing.T) {
