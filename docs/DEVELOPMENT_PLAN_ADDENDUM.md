@@ -1228,3 +1228,16 @@ The latest user run exposed edge-sampling errors in the new regression fixtures 
 - **验收命令：** `go test -count=1 -run='^(TestArcEndpointTangentsAreRotationCovariant|TestArcEndpointTangentsDistinguishLargeArcSelection)$' -v -parallel=1 -timeout=1m .`。
 - **进度：** 根因定位 100%；修复 100%；现有回归复用 100%；本地 Go 测试验证 0%；整体 75%（待用户运行验收）。
 - **后续：** 扩展旋转协变覆盖到非零起点、非圆弧半径、不同 sweep/large-arc 组合，并检查其他弧端点退化捷径是否使用了同样过宽的几何前提。
+
+
+## DEV-787 — 修复极端椭圆弧 Marker 切线的端点方向反转（2026-12-24）
+
+- **失败用例：** `TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds`。在最小正规数、次正规数、深次正规数、最小正次正规数及归一化比值舍入为零的场景中，四组 largeArc/sweep 组合的端点切线均出现方向点积 -1，表现为方向完全反转。
+- **根因：** `arcEndpointTangents` 的极端半径比专用分支在椭圆空间中直接使用 start-minus-end 的半弦分量构造端点参数向量；该分支的导数方向约定与端点前进方向相反。普通归一化路径没有进入该分支，因此只在次正规比值阈值附近暴露。
+- **修复：** 仅在 `arcEndpointTangents` 的极端半径比专用分支中，将椭圆空间半弦比值改为 `-xp/rxCorrected`、`-yp/ryCorrected`，使起点/终点参数向量与 start→end 的端点方向约定一致。保留 sweep 的导数符号处理、largeArc 中心选择、尺度归一化及普通半径路径。
+- **回归覆盖：** 复用 `marker_test.go` 已有阈值表格，覆盖正规数、次正规数、深次正规数、最小正次正规数和比值下溢为零，并遍历全部 largeArc/sweep 组合；不新增测试文件。
+- **提交：** `36ca78fbe91d853cbcc5cf942b475a7f96caad6d`，直接提交 `main`。
+- **验证：** 远程 GitHub 编辑环境不能执行 Go 测试；本项尚未运行验收，不宣称通过。CI 结果忽略。
+- **验收命令：** `go test -count=1 -run='^(TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAfterLogDomainRadiusCorrection|TestArcMarkerTangentsAreInvariantUnderCommonScale)$' -v -parallel=1 -timeout=1m .`。
+- **进度：** 根因定位 100%；代码修复 100%；既有阈值回归覆盖复用 100%；本地 Go 测试验证 0%；整体 75%（待用户运行验收）。
+- **下一步：** 将阈值测试与正常比例路径、弧段离散结果的端点方向进行交叉核对，重点防止仅 Marker 切线与 Path 实际弧段参数化不一致；检查所有归一化下溢分支的一致性。
