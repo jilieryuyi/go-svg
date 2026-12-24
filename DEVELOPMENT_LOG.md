@@ -175,3 +175,13 @@
 - Updated `DEVELOPMENT_PLAN.md` with DEV-851. No duplicate tests or new test files created; no production source changed.
 - Required next verification: fast-forward local checkout to latest main, then rerun the three focused tests. If any still fails, inspect the synchronized source and continue from the new failure evidence.
 - No local Go test execution was available through the GitHub source interface. No pass claimed. CI ignored.
+
+ 
+## 2026-12-25 — DEV-852 custom-property fallback dependency cycles
+
+- Added two cases to the existing TestRectangleCornerRadiusComputedCSSValues table: a self-reference hidden in an unused fallback while the primary custom property exists, and an indirect cycle hidden in an unused fallback.
+- The cases enforce CSS dependency-graph semantics: fallback references participate in cycle detection even when they are not selected during substitution.
+- Audited cssCustomPropertyDependencyCycle: it scans the complete declaration value token by token and continues into nested fallback arguments after examining the primary var() dependency. No production change was made without a demonstrated mismatch.
+- Reused svg2image_test.go; no new test file.
+- Test commit: 5ba622fea75f5bcf7c250842ca492069b88e9255. Plan commit: 9a55b3c8cf5f173f755beee413d6552cd6f0a230.
+- Local Go tests were not executable through the GitHub interface; verification remains pending. No PASS claimed. CI ignored.
