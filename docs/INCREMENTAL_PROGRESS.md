@@ -8819,3 +8819,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 百分比嵌套 symbol 的实际视口是 8×4.8；y=7 在内部，y=8 接触下边缘，外部采样改为 y=9。
 - 本轮没有修改渲染器生产代码。提交：86b0875f7cac23f89a67c4bea8ea518d25cc2506、b32fc3677162e3742a07b5a1764ddf4cf96c927d。
 - 未在远端执行 Go 测试，不宣称通过；CI 忽略。下一步等待三个定向用例验证，再处理仍可复现的真实渲染问题。
+
+
+### DEV-766 — 非零 viewBox 原点与百分比坐标（2026-12-24）
+
+- 复核当前 `main` 的失败用例 `TestUsePercentagePositionComposesWithNestedSVGTransform`，定位到公共函数 `svgViewportCoordinate` 把 viewBox 原点错误叠加到百分比坐标。
+- 按 SVG 坐标语义修复：百分比先按活动 viewport 尺寸解析为用户单位；viewBox 的非零原点只参与 viewport 映射，不应再加到几何坐标值。
+- 生产代码提交：`ad7db1d0ea1c92a52b87a24c396860c30cfc22cf`。没有新增测试文件。
+- 未在远程环境执行 Go 测试；无通过声明；CI 忽略。
+- 下一步：先运行嵌套 SVG 百分比定位用例，再运行非零 viewBox 百分比坐标及 Use/viewport 相关回归组；根据新结果继续修复。
