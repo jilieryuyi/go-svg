@@ -14350,8 +14350,19 @@ func nestedSVGChildrenClipWithinViewport(n *svgNode, ids map[string]*svgNode, us
 				return false
 			}
 		}
-		if clipped.valid && (clipped.minX < minX || clipped.minY < minY ||
-			clipped.maxX > minX+userWidth || clipped.maxY > minY+userHeight) {
+		// A child edge that coincides with a viewport edge is not safe:
+		// both the child rasterizer and the viewport compositor can apply
+		// fractional edge coverage to the same pixels. Keep the compositor
+		// unless the complete painted bounds are strictly inside the viewBox.
+		// The one-device-pixel safety margin is expressed conservatively in
+		// user units; this avoids treating near-coincident antialiased edges
+		// as disjoint when the viewBox-to-viewport scale is below one.
+		const edgeSafetyMargin = 1.0
+		if !clipped.valid ||
+			clipped.minX <= minX+edgeSafetyMargin ||
+			clipped.minY <= minY+edgeSafetyMargin ||
+			clipped.maxX >= minX+userWidth-edgeSafetyMargin ||
+			clipped.maxY >= minY+userHeight-edgeSafetyMargin {
 			return false
 		}
 		painted++
