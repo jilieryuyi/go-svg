@@ -1569,6 +1569,10 @@ func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
 		{name: "unset keyword", style: `rx: unset`, want: square},
 		{name: "unresolved var computes to initial", style: `rx: var(--missing)`, want: square},
 		{name: "cyclic var computes to initial", style: `--a: var(--b); --b: var(--a); rx: var(--a)`, want: square},
+		// CSS custom-property cycle detection includes var() references in
+		// fallback arguments, even when the primary reference is available.
+		{name: "self cycle in unused fallback computes to initial", style: `--present: 6px; --a: var(--present, var(--a)); rx: var(--a); ry: var(--a)`, want: square},
+		{name: "mutual cycle in unused fallback computes to initial", style: `--present: 6px; --a: var(--present, var(--b)); --b: var(--a); rx: var(--a); ry: var(--a)`, want: square},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := render(t, `<rect x="4" y="4" width="24" height="24" rx="8" ry="8" style="` + tc.style + `" fill="red"/>`)
