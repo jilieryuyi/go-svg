@@ -1284,7 +1284,7 @@ func TestMarkerMidRendersAtZeroLengthSegmentVertex(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="5" viewBox="0 0 10 5">
 		<defs>
 			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
-				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+				<path d="M0 0 L3 1.5 L0 3 Z" fill="red"/>
 			</marker>
 		</defs>
 		<path d="M1 2 L4 2 L4 2 L7 2" fill="none" stroke="black" marker-mid="url(#tip)"/>
@@ -1292,10 +1292,14 @@ func TestMarkerMidRendersAtZeroLengthSegmentVertex(t *testing.T) {
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 10, 5
 	img, err := Render(src, opts)
-	if err != nil { t.Fatalf("Render() error = %v", err) }
-	got := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	// The repeated vertex is at (4,2). Sample inside the marker body,
+	// rather than on the narrow forward tip at the clipped viewport edge.
+	got := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
 	if got.R < 180 || got.G > 50 || got.B > 50 || got.A < 100 {
-		t.Fatalf("zero-length marker-mid pixel = %#v, want visible red marker at repeated vertex", got)
+		t.Fatalf("zero-length marker-mid interior pixel = %#v, want visible red marker at repeated vertex", got)
 	}
 }
 
