@@ -1,3 +1,12 @@
+## DEV-770 — Referenced SVG overflow geometry bounds (2026-12-24)
+
+- **状态**：生产修正已提交，定向测试待验证。
+- `svgSubtreeHasClippedNestedViewport` now includes the referenced root `<svg>` when its overflow clips. Its descendants have already been mapped and clipped, so the root viewport rectangle must not be unioned back into painted geometry bounds.
+- `engine_viewport_test.go` now prints overflow raw/resolved values and clip decisions on remaining failures, to isolate var()/cascade issues from bounds composition.
+- **提交**：`9746f887`（renderer）；`13403c27`（diagnostics）。
+- **验证**：尚未运行 Go 测试，不标记通过；CI 忽略。
+- **下一步**：执行 `go test -run '^TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible$' -count=1 -timeout=60s -v .`，根据失败诊断处理剩余继承/自定义属性/层叠回退分支。
+
 # SVG 协议覆盖开发计划
 
 工作分支：main。开发目标：持续提升 SVG 及其依赖的 CSS 解析、样式层叠、几何、绘制与资源处理协议覆盖率。CI 结果按项目约定忽略；开发验证以针对性本地测试和必要的全量测试为准。
