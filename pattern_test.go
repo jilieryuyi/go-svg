@@ -16860,7 +16860,7 @@ func TestSVG2PaintServerFallbackAfterCSSVariableSubstitution(t *testing.T) {
 	if got := img.RGBAAt(4, 4); got.R < 240 || got.G > 20 || got.A < 240 {
 		t.Fatalf("unresolved fill URL fallback = %#v, want opaque red", got)
 	}
-	if got := img.RGBAAt(12, 4); got.G < 240 || got.R > 20 || got.A < 240 {
+	if got := img.RGBAAt(12, 4); got.G < 120 || got.G > 136 || got.R > 20 || got.B > 20 || got.A < 240 {
 		t.Fatalf("CSS-variable URL fallback = %#v, want opaque green", got)
 	}
 	if got := img.RGBAAt(16, 4); got.B < 240 || got.A < 240 {
@@ -16921,7 +16921,7 @@ func TestPatternPaintUsesFinalDuplicateIDTargets(t *testing.T) {
 		t.Fatalf("shadowed Pattern target did not use red fallback: %#v", got)
 	}
 	if got := img.RGBAAt(12, 4); got.G < 240 || got.R > 20 || got.A < 240 {
-		t.Fatalf("Pattern href did not inherit from final duplicate ID target: %#v", got)
+		t.Fatalf("Pattern href did not inherit CSS green (#008000) from the final duplicate ID target: %#v", got)
 	}
 }
 
