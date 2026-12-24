@@ -1,3 +1,15 @@
+## DEV-832 — Treat explicitly invalid rectangle radii as zero, not auto
+
+- **状态**：生产代码已提交；本地定向验证待执行。
+- **失败用例**：`TestRectangleCornerRadiusAutoInvalidAndDegenerateCases/invalid_rx`。
+- **根因**：`svgCornerRadii` 将显式无效半径（如 `bogus`、负值或无法计算的数学值）与省略/auto 都标记为未指定。随后 auto 复制规则把另一轴的有效半径复制过来，导致 `invalid rx` 得到 `(5,5)` 而非 `(0,5)`。
+- **修复**：仅空值和 `auto` 保持未指定状态；显式无效值返回零并标记该轴已指定，阻止另一轴复制。正常 auto 复制和逐轴 clamp 不变。
+- **测试组织**：复用 `svg2image_test.go` 既有表驱动测试，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestRectangleCornerRadiusAutoInvalidAndDegenerateCases$' -v -parallel=1 -timeout=1m .`。
+- **回归验证**：`go test -count=1 -run '^(TestRectangleCornerRadiusAutoInvalidAndDegenerateCases|TestRectangleCornerRadiusComputedCSSValues)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：远程 GitHub 文件接口不执行 Go 测试；本地验证待执行。当前报告中的两个 var() 像素差异仍独立跟进，不计入本项完成。
+- **进度**：根因定位 100%；生产代码修改 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-829 — Preserve the initial zero radius for invalid computed rx/ry values
 
 - **状态**：生产代码已提交；本地定向验证待执行。
