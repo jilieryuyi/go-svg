@@ -15593,26 +15593,16 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				continue
 			}
 			winning, ok := styleProperty(n, key)
-			if ok && strings.TrimSpace(winning) == trimmed {
+			// Invalid negative XML presentation hints are deliberately omitted
+			// by styleProperty. If no author CSS value wins, retain the renderer's
+			// explicit error contract for a literal negative rx/ry attribute.
+			// A valid CSS declaration (including a math expression) overrides it.
+			if !ok || strings.TrimSpace(winning) == trimmed {
 				return fmt.Errorf("negative rectangle corner radius")
 			}
 		}
 		rawRadiusX := svgGeometryProperty(n, "rx", s.customPropertyFallback)
 		rawRadiusY := svgGeometryProperty(n, "ry", s.customPropertyFallback)
-		// Preserve the renderer's established validation contract for computed
-		// negative rectangle radii. Invalid CSS math values still follow the
-		// normal computed-value fallback in svgRectCornerRadii.
-		for _, radius := range []struct { raw string; reference float64 }{{rawRadiusX, viewportWidth}, {rawRadiusY, viewportHeight}} {
-			if strings.TrimSpace(radius.raw) == "" { continue }
-			lower := strings.ToLower(strings.TrimSpace(radius.raw))
-			value := svgViewportLength(radius.raw, math.NaN(), radius.reference, s.fontSize, rootFontSize, s.xHeight)
-			if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") || strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
-				if computed, valid := svgCSSMathLength(radius.raw, radius.reference, s.fontSize, rootFontSize, s.xHeight); valid { value = computed }
-			}
-			if finiteMatrixValue(value) && value < 0 {
-				return fmt.Errorf("negative rectangle corner radius")
-			}
-		}
 		radiusX, radiusY := svgRectCornerRadii(rawRadiusX, rawRadiusY,
 			viewportWidth, viewportHeight, w, h, s.fontSize, rootFontSize,s.xHeight)
 		// Keep raster geometry independent of pathLength. The author-provided
