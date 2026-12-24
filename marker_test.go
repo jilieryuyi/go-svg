@@ -10697,7 +10697,10 @@ func TestMarkerShorthandInheritanceAndChildLonghandOverride(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Render() error = %v", err)
 			}
-			got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+			// Sample well inside the triangular marker. (5,2) lies on
+			// the triangle's sloped edge at pixel-center coordinates and
+			// therefore measures antialias coverage rather than the fill.
+			got := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
 			switch tt.want {
 			case "blue":
 				if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
