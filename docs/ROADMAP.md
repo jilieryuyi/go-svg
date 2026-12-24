@@ -4827,3 +4827,11 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - Commits: `1e079db85a1e0cfce223be1fb54c8347110cdc50` (initial comparator experiment), `bcfe242e3329e84ce95c03ac23e82e688d1e1584` (final property-scoped implementation).
 - **Status:** implementation committed; local focused tests pending. CI ignored.
 - **Validation:** `go test -run '^(TestInlineImportantGeometryOutranksImportantCascadeLayers|TestGeometryRevertLayerAcrossElementFamilies|TestGeometryCustomPropertyImportantLayerOrdering|TestClipPathImportantLayerOrderingAndInlinePriority|TestUseInstanceViewportImportantMinMaxCascade)$' -count=1 -timeout=60s -v .`.
+
+## DEV-570 — Legacy foreignObject bounds for synthetic nodes (2026-12-24)
+
+- The legacy `nodeGeometryBounds` wrapper now routes a standalone synthetic `foreignObject` without an explicit namespace through the viewport-aware geometry path. This path retains the selected font's x-height for `ex` dimensions.
+- The exception is limited to the analytical wrapper. SVG render validation and referenced-instance namespace checks remain unchanged.
+- Commit: `df93f4273f267078cf2ae6fadff5cbbe23e4dc12`.
+- **Status:** implementation committed; focused local tests pending; CI ignored.
+- **Validation:** `go test -run '^(TestLegacyForeignObjectGeometryBoundsUseSelectedFontXHeight|TestLegacyGeometryBoundsInheritSelectedFontXHeight|TestSVGGeometryBoundsUseSelectedFontXHeight|TestForeignObjectClipUsesSelectedFontXHeight)$' -count=1 -timeout=60s -v .`.
