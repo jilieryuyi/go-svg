@@ -11708,6 +11708,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		}
 		if target.name == "symbol" {
 			clone.name = "svg"
+			clone.useInstanceStyleRoot = target
 			delete(clone.attrs, "x")
 			delete(clone.attrs, "y")
 		}
@@ -15291,7 +15292,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				// under the source targetRoot. Bound its ancestor lookup by the
 				// enclosing instanceRoot so outer <use> variables remain visible
 				// without leaking through the source <defs> ancestry.
-				scope.hostBoundary = s.customPropertyFallback[0].instanceRoot
+				// Child nodes of a shallow-cloned Use instance retain their
+				// original DOM parent pointers. The enclosing source subtree root,
+				// not the detached instance clone, is therefore the reachable
+				// boundary for declarations on this nested host and its ancestors.
+				scope.hostBoundary = s.customPropertyFallback[0].targetRoot
 			}
 			useContext.customPropertyFallback = append([]cssCustomPropertyScope{scope}, s.customPropertyFallback...)
 			// A referenced <use> establishes a context element for context-fill
