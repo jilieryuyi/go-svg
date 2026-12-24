@@ -448,3 +448,13 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Still open:** `TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice/slice` previously showed minX 20 vs explicit expansion minX 15. This needs separate path comparison; no speculative adjustment included.
 - **Validation:** Go tests not executed here. CI ignored.
 - **Status:** coordinate-space regression correction committed; all three user-reported cases await rerun.
+
+
+## DEV-746 — Instrument referenced viewport bounds divergence (2026-12-24)
+
+- **Scope:** investigate remaining `<use>` viewport geometry discrepancies without introducing speculative renderer changes.
+- **CSS sizing diagnostic:** the zero-CSS case now reports the `<use>` XML width/height, resolved XML geometry values, CSS cascade width/height, and the referenced SVG's un-overridden viewport size when the assertion fails. This distinguishes CSS declarations that must not apply to `<use>` from XML viewport overrides.
+- **meet/slice diagnostic:** the failing bounds comparison now reports the referenced SVG viewport matrix and the equivalent explicit nested SVG viewport matrix, plus the `<use>` and explicit SVG attributes. This isolates placement, sizing, and preserveAspectRatio mapping differences.
+- **Commits:** `a7e18bd` (diagnostics), `4459326` (diagnostic target correction).
+- **Validation:** tests not run here; diagnostics require the user's focused Go test run. CI ignored.
+- **Status:** diagnostic instrumentation committed; root causes remain open pending values.
