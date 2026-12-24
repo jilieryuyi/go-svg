@@ -14919,10 +14919,12 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// starts a new context paint; when the property is absent, preserve
 			// the incoming context paint instead of replacing it with the
 			// ordinary inherited fill/stroke (often the initial black).
-			if _, specified := resolveSVGPaintCascade(n, "fill", s, s.currentColor); specified {
+			_, fillSpecified := resolveSVGPaintCascade(n, "fill", s, s.currentColor)
+			_, strokeSpecified := resolveSVGPaintCascade(n, "stroke", s, s.currentColor)
+			if fillSpecified {
 				useContext.contextFill, useContext.contextFillRef = s.fill, s.fillRef
 			}
-			if _, specified := resolveSVGPaintCascade(n, "stroke", s, s.currentColor); specified {
+			if strokeSpecified {
 				useContext.contextStroke, useContext.contextStrokeRef = s.stroke, s.strokeRef
 			}
 			// Context paints use the complete referenced instance geometry as
@@ -14985,34 +14987,31 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				contextUserTransform, transformErr = multiplyFiniteMatrices(contextUserTransform, viewportTransform)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			}
-			if s.fillPaintContext {
-				// Preserve the originating paint server and objectBoundingBox
-				// frame, but advance its user-space CTM to this nested use. The
-				// nested use's own transform is part of the context element's
-				// current user coordinate system; retaining the ancestor CTM
-				// drops that transform and misplaces userSpaceOnUse Pattern tiles.
-				useContext.contextFillBounds = s.fillPaintBounds
-				useContext.contextFillTransform = s.fillPaintTransform
-				useContext.contextFillUserTransform = contextUserTransform
-			} else {
-				// A context paint server is evaluated in the context element's
-				// user coordinate system. The referenced instance's own transform
-				// and (for symbol/svg) viewBox mapping affect its geometry, but do
-				// not redefine the coordinate system of the referencing <use>.
-				// Keep those instance transforms only for objectBoundingBox paint
-				// servers, whose frame is the referenced instance geometry.
-				useContext.contextFillBounds = contextBounds
-				useContext.contextFillTransform = contextFrameTransform
-				useContext.contextFillUserTransform = contextUserTransform
+			if fillSpecified {
+				if s.fillPaintContext {
+					// Preserve the originating paint server and objectBoundingBox
+					// frame, but advance its user-space CTM to this nested use.
+					useContext.contextFillBounds = s.fillPaintBounds
+					useContext.contextFillTransform = s.fillPaintTransform
+					useContext.contextFillUserTransform = contextUserTransform
+				} else {
+					// A newly specified context paint is evaluated in this use
+					// instance's user coordinate system.
+					useContext.contextFillBounds = contextBounds
+					useContext.contextFillTransform = contextFrameTransform
+					useContext.contextFillUserTransform = contextUserTransform
+				}
 			}
-			if s.strokePaintContext {
-				useContext.contextStrokeBounds = s.strokePaintBounds
-				useContext.contextStrokeTransform = s.strokePaintTransform
-				useContext.contextStrokeUserTransform = contextUserTransform
-			} else {
-				useContext.contextStrokeBounds = contextBounds
-				useContext.contextStrokeTransform = contextFrameTransform
-				useContext.contextStrokeUserTransform = contextUserTransform
+			if strokeSpecified {
+				if s.strokePaintContext {
+					useContext.contextStrokeBounds = s.strokePaintBounds
+					useContext.contextStrokeTransform = s.strokePaintTransform
+					useContext.contextStrokeUserTransform = contextUserTransform
+				} else {
+					useContext.contextStrokeBounds = contextBounds
+					useContext.contextStrokeTransform = contextFrameTransform
+					useContext.contextStrokeUserTransform = contextUserTransform
+				}
 			}
 			// Gradient definitions inside a referenced subtree are part of this
 			// Use instance's shadow tree. Recompute them against this host's
