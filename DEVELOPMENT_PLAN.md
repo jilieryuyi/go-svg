@@ -3401,3 +3401,13 @@
 - 测试组织：复用现有 `filter_test.go` 中的栅格边界测试，不新增测试文件。
 - 状态：代码修正已提交；本地 Go 执行 0%；目标测试和相邻继承/viewport 回归待验收。CI 忽略。
 - 验收：`go test -run '^TestNestedSVGClipRectComputedValuesMatchRasterBounds$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestNestedSVGClipRectComputedValuesMatchRasterBounds|TestNestedSVGClipCSSInheritAutoAndVarSubstitution|TestNestedSVGClipAutoDoesNotOverrideOverflowVisible|TestSVG11ClipComputedCustomPropertiesAndExplicitInherit)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-641 — 显式 clip:inherit 优先读取 DOM 父链 computed value（2026-12-24）
+
+- 失败用例：`TestNestedSVGClipRectExplicitInheritUsesParentComputedValue`。父级 `g` 设置矩形 clip，子级 nested `svg` 设置 `clip:inherit`，结果仍绘制到父级矩形边界之外。
+- 修正方向：DEV-640 的回退只在传入父样式为空/auto 时触发；但分层渲染路径可能传入一个非空但过期的 clip 样式快照。现在显式 `inherit` 在 DOM 父节点可用时优先重建真实父链 computed value，再退回 renderer 传入的父样式。父链中的显式 `auto`/ `initial` 仍作为 computed value 生效。
+- 语义边界：仅处理显式 `inherit`，不把非继承的 `clip` 改成默认继承；不改变普通后代未声明 clip 时的行为。
+- 测试组织：复用 `clip_test.go` 既有用例，无新增测试文件。
+- 状态：代码提交；本地测试未执行，目标用例及 CSS-wide/var 回归待用户验收；CI 忽略。
+- 验收：`go test -run '^TestNestedSVGClipRectExplicitInheritUsesParentComputedValue$' -count=1 -timeout=60s -v .`；回归：`go test -run '^(TestNestedSVGClipRectExplicitInheritUsesParentComputedValue|TestNestedSVGClipRectComputedValuesMatchRasterBounds|TestNestedSVGClipCSSInheritAutoAndVarSubstitution|TestNestedSVGClipAutoDoesNotOverrideOverflowVisible)$' -count=1 -timeout=60s -v .`。

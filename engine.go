@@ -8859,15 +8859,17 @@ func resolveSVGClipCascade(n *svgNode, parent svgStyle) (string, bool) {
 		// reaches the property's initial value, not the XML presentation hint.
 		return "auto", true
 	case "inherit":
-		inherited := strings.TrimSpace(parent.clip)
-		if inherited == "" || strings.EqualFold(inherited, "auto") {
-			// Keep explicit inherit correct even when a staged renderer entry
-			// reaches this node with an incomplete parent style. Recompute only
-			// this non-inherited property from the real DOM ancestry; an
-			// intervening clip:auto/initial still wins and stops inheritance.
-			if n.parent != nil {
-				inherited = computedSVGClipFromTree(n.parent)
-			}
+		// The explicit CSS-wide keyword is defined against the parent's
+		// computed value. Prefer the actual DOM ancestry when available:
+		// staged rendering paths can pass a style snapshot that predates the
+		// parent's own non-inherited clip declaration. Reconstructing the
+		// ancestor chain also preserves an intervening clip:auto/initial.
+		inherited := ""
+		if n.parent != nil {
+			inherited = strings.TrimSpace(computedSVGClipFromTree(n.parent))
+		}
+		if inherited == "" {
+			inherited = strings.TrimSpace(parent.clip)
 		}
 		if inherited == "" {
 			inherited = "auto"
