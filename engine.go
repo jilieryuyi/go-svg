@@ -13371,37 +13371,35 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		resourceClip = strings.TrimSpace(resourceClip)
 		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
-			{
-				// Always traverse the edge, including a repeated reference. The
-				// ordinary renderNode cycle guard sees clipGeometry=true and drops
-				// that edge to an empty silhouette instead of bypassing the
-				// intersection and accidentally retaining this resource's paint.
-				intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
-				if intersectionErr != nil {
-					return intersectionErr
-				}
-				defer releaseIntersectionMask()
-				resourceGroup := &svgNode{
-					name: "g", namespaceURI: svgNamespaceURI,
-					attrs: map[string]string{"clip-path": resourceClip},
-					children: make([]*svgNode, 0, len(clip.children)),
-				}
-				// Build a proper temporary parent chain for the resource's child
-				// geometry. Parsed nodes normally point at the source ClipPath,
-				// but detached/internal nodes (and retries after an allocation
-				// failure) must resolve inherited style and selector ancestry
-				// against this synthetic intersection group consistently.
-				for _, child := range clip.children {
-					childClone := clipGeometryNode(child)
-					childClone.parent = resourceGroup
-					resourceGroup.children = append(resourceGroup.children, childClone)
-				}
-				if err := renderNode(intersectionMask, resourceGroup, clipStyle, clipMatrix,
-					gradients, patterns, ids, useStack, clipStack, budget); err != nil {
-					return err
-				}
-				finalMask = intersectionMask
+			// Always traverse the edge, including a repeated reference. The
+			// ordinary renderNode cycle guard sees clipGeometry=true and drops
+			// that edge to an empty silhouette instead of bypassing the
+			// intersection and accidentally retaining this resource's paint.
+			intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
+			if intersectionErr != nil {
+				return intersectionErr
 			}
+			defer releaseIntersectionMask()
+			resourceGroup := &svgNode{
+				name: "g", namespaceURI: svgNamespaceURI,
+				attrs: map[string]string{"clip-path": resourceClip},
+				children: make([]*svgNode, 0, len(clip.children)),
+			}
+			// Build a proper temporary parent chain for the resource's child
+			// geometry. Parsed nodes normally point at the source ClipPath,
+			// but detached/internal nodes (and retries after an allocation
+			// failure) must resolve inherited style and selector ancestry
+			// against this synthetic intersection group consistently.
+			for _, child := range clip.children {
+				childClone := clipGeometryNode(child)
+				childClone.parent = resourceGroup
+				resourceGroup.children = append(resourceGroup.children, childClone)
+			}
+			if err := renderNode(intersectionMask, resourceGroup, clipStyle, clipMatrix,
+				gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+				return err
+			}
+			finalMask = intersectionMask
 		}
 		compositeMasked(dst, layer, finalMask)
 		return nil
