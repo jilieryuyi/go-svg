@@ -1007,7 +1007,13 @@ func validateSVGFilterLightingStructure(primitive *svgNode) error {
 // a caller-owned device-space scratch surface, then applies the ordinary
 // device compositor. Keeping scratch ownership with the caller lets the
 // renderer account for this surface in its temporary-pixel budget.
-func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, primitiveRegion floatBounds, opacity float64, clip func(float64, float64) bool, opaqueOutput, replaceBackdrop bool) error {
+func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, primitiveRegion floatBounds, opacity float64, clip func(float64, float64) bool, opaqueOutput bool, replaceBackdropOptions ...bool) error {
+	// Older direct callers predate explicit backdrop replacement. Their prior
+	// behavior is preserved by defaulting the optional flag to false.
+	if len(replaceBackdropOptions) > 1 {
+		return fmt.Errorf("SVG filter raster compositor accepts at most one backdrop replacement option")
+	}
+	replaceBackdrop := len(replaceBackdropOptions) == 1 && replaceBackdropOptions[0]
 	if dst == nil || raster == nil || deviceScratch == nil {
 		return fmt.Errorf("nil SVG filter raster compositor surface")
 	}
