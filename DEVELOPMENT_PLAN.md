@@ -28997,3 +28997,17 @@
 - **验证状态：** 远程 GitHub 编辑环境不能运行 Go 测试；本地验收待执行，不宣称通过。CI 结果忽略。
 - **进度：** 根因分析 100%；回归夹具修正 100%；本地运行验证 0%；整体 75%。
 
+
+
+## DEV-823 — 修复缺少 effective base 时的文档内片段 URI 分类（2026-12-25）
+
+- **失败用例：** `TestClassifyURIReferenceUsesCurrentDocumentIdentity` 中 `effectiveBase == ""`、`documentBase` 已知的 `#shape` 场景。
+- **根因：** 片段专用分支在比较当前文档身份时要求 `base != nil`。当调用者未提供 effective base、但提供了 document identity 时，标准的 `#shape` 应以当前文档 URI 为解析基准；原逻辑却将其误判为外部引用。
+- **修复：** 对 fragment-only URI，优先使用有效 base；若其缺失，则以已知 document URI 作为 effective resource，再与 document identity 比较。存在外部 XML Base 时仍按外部资源分类。
+- **生产代码：** 修改 `uri.go` 的 `classifyURIReference`；未改变 fragment 解码、非片段 URI 解析或外部 XML Base 规则。
+- **提交：** `3bc2599de6adbb31a50a435534ab9307e20181f4`。
+- **测试组织：** 复用 `reference_test.go` 既有测试，无新增测试文件。
+- **验收命令：** `go test -count=1 -run '^(TestClassifyURIReferenceUsesCurrentDocumentIdentity|TestClassifyURIReferenceDoesNotAssumeLocalDocumentUnderXMLBase|TestSVGNodeReferenceHelpersRespectDocumentIdentity|TestClassifyURIReferenceNormalizesDocumentIdentity)$' -v -parallel=1 -timeout=1m .`
+- **验证状态：** 远程 GitHub 编辑环境不能运行 Go 测试；本地验收待执行，不宣称通过。CI 结果忽略。
+- **进度：** 根因分析 100%；生产修复 100%；本地运行验证 0%；整体 75%。
+
