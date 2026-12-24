@@ -212,7 +212,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 				// Z contributes a vertex even when the current point already
 				// equals the subpath start (a zero-length closing segment).
 				current.vertices=append(current.vertices,closePoint)
-				closingDirection := pathPoint{closePoint.x - x, closePoint.y - y}
+				closingDirection := pathDirection(pathPoint{x, y}, closePoint)
 				current.incoming = append(current.incoming, closingDirection)
 				current.outgoing = append(current.outgoing, pathPoint{})
 				if len(current.incoming) > 1 {
@@ -281,11 +281,11 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 				command = 'L'
 			}
 		case 'L':
-			p:=point(v[0],v[1]);segmentOut=pathPoint{p.x-x,p.y-y};segmentIn=segmentOut;if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x,y=p.x,p.y
+			p:=point(v[0],v[1]);segmentOut=pathDirection(pathPoint{x, y}, p);segmentIn=segmentOut;if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x,y=p.x,p.y
 		case 'H':
-			nx:=v[0];if relative{nx+=x};p:=pathPoint{nx,y};segmentOut=pathPoint{nx-x,0};segmentIn=segmentOut;if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x=nx
+			nx:=v[0];if relative{nx+=x};p:=pathPoint{nx,y};segmentOut=pathDirection(pathPoint{x, y}, p);segmentIn=segmentOut;if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);x=nx
 		case 'V':
-			ny:=v[0];if relative{ny+=y};p:=pathPoint{x,ny};segmentOut=pathPoint{0,ny-y};segmentIn=segmentOut;if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);y=ny
+			ny:=v[0];if relative{ny+=y};p:=pathPoint{x,ny};segmentOut=pathDirection(pathPoint{x, y}, p);segmentIn=segmentOut;if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]};current.points=append(current.points,p);y=ny
 		case 'C':
 			p1:=point(v[0],v[1]);p2:=point(v[2],v[3]);p3:=point(v[4],v[5]);p0:=pathPoint{x,y}
 			if !finitePathPoint(p1) || !finitePathPoint(p2) || !finitePathPoint(p3) { return nil, fmt.Errorf("path command produced non-finite coordinates") }
@@ -297,7 +297,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 				pointsBefore=1
 			}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
-			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p3.x-p0.x,p3.y-p0.y}};segmentIn=pathPoint{p3.x-p2.x,p3.y-p2.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p1.x,p3.y-p1.y}};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p0.x,p3.y-p0.y}};segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p3.x-p0.x,p3.y-p0.y}};segmentIn=pathPoint{p3.x-p2.x,p3.y-p2.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p1.x,p3.y-p1.y}};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p0.x,p3.y-p0.y}};x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
+			segmentOut=pathDirection(p0,p1);if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p2)};if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p3)};segmentIn=pathDirection(p2,p3);if segmentIn==(pathPoint{}){segmentIn=pathDirection(p1,p3)};if segmentIn==(pathPoint{}){segmentIn=pathDirection(p0,p3)};segmentOut=pathDirection(p0,p1);if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p2)};if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p3)};segmentIn=pathDirection(p2,p3);if segmentIn==(pathPoint{}){segmentIn=pathDirection(p1,p3)};if segmentIn==(pathPoint{}){segmentIn=pathDirection(p0,p3)};x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'S':
 			p1:=pathPoint{x,y}
 			// Smooth control reflection is valid only within the active
@@ -316,8 +316,8 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 				pointsBefore=1
 			}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if err:=flattenCubic(&current.points,p0,p1,p2,p3,tolerance,0,maxPoints);err!=nil{return nil,err}
-			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p3.x-p0.x,p3.y-p0.y}}
-			segmentIn=pathPoint{p3.x-p2.x,p3.y-p2.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p1.x,p3.y-p1.y}};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p3.x-p0.x,p3.y-p0.y}}
+			segmentOut=pathDirection(p0,p1);if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p2)};if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p3)}
+			segmentIn=pathDirection(p2,p3);if segmentIn==(pathPoint{}){segmentIn=pathDirection(p1,p3)};if segmentIn==(pathPoint{}){segmentIn=pathDirection(p0,p3)}
 			x,y=p3.x,p3.y;lastC=p2;lastWasC=true;lastWasQ=false
 		case 'A':
 			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return nil,fmt.Errorf("arc flags must be 0 or 1")}
@@ -370,7 +370,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 				pointsBefore=1
 			}
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,maxPoints);err!=nil{return nil,err}
-			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};segmentIn=pathPoint{p2.x-p1.x,p2.y-p1.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p2.x-p0.x,p2.y-p0.y}};x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
+			segmentOut=pathDirection(p0,p1);if segmentOut==(pathPoint{}){segmentOut=pathDirection(p0,p2)};segmentIn=pathDirection(p1,p2);if segmentIn==(pathPoint{}){segmentIn=pathDirection(p0,p2)};x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
 		if op != 'M' && op != 'Z' && current != nil && !omitArcSegment {
 			endpoint := pathPoint{x, y}
@@ -447,6 +447,26 @@ func appendMovePath(paths *[]pathSubpath, p pathPoint, pointCount *int) (*pathSu
 	*paths = append(*paths, pathSubpath{points: []pathPoint{p}, beginsWithMoveTo: true})
 	*pointCount++
 	return &(*paths)[len(*paths)-1], nil
+}
+
+// pathDirection returns a tangent from from to to. It preserves ordinary
+// differences, but normalizes coordinates before subtraction when a finite
+// pair of endpoints would otherwise overflow float64. Tangent magnitude is
+// not semantically significant; its direction is used for marker orientation.
+func pathDirection(from, to pathPoint) pathPoint {
+	direction := pathPoint{to.x - from.x, to.y - from.y}
+	if finitePathPoint(direction) {
+		return direction
+	}
+	scale := math.Max(math.Max(math.Abs(from.x), math.Abs(from.y)),
+		math.Max(math.Abs(to.x), math.Abs(to.y)))
+	if scale == 0 || !finitePathPoint(pathPoint{scale, scale}) {
+		return pathPoint{}
+	}
+	return pathPoint{
+		x: to.x/scale - from.x/scale,
+		y: to.y/scale - from.y/scale,
+	}
 }
 
 func finitePathPoint(p pathPoint) bool { return !math.IsNaN(p.x) && !math.IsNaN(p.y) && !math.IsInf(p.x,0) && !math.IsInf(p.y,0) }
@@ -553,7 +573,7 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		return pathPoint{}, pathPoint{}
 	}
 	if rx == 0 || ry == 0 {
-		direction := pathPoint{end.x - start.x, end.y - start.y}
+		direction := pathDirection(start, end)
 		return direction, direction
 	}
 	phi := math.Mod(rotation, 360) * (math.Pi / 180)
