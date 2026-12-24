@@ -18129,6 +18129,18 @@ func TestPatternPrebuildDiscoversAncestorInheritedPaintServers(t *testing.T) {
 			content: `<rect width="4" height="4"/>`,
 			point: [2]int{1, 1},
 		},
+		{
+			name: "fill inherited through nested custom-property fallback",
+			inheritedStyle: "--pattern-paint:var(--missing-paint, url(#inner));fill:var(--pattern-paint)",
+			content: `<rect width="4" height="4"/>`,
+			point: [2]int{1, 1},
+		},
+		{
+			name: "stroke inherited through ancestor custom property",
+			inheritedStyle: "fill:none;--pattern-stroke:url(#inner);stroke:var(--pattern-stroke);stroke-width:2",
+			content: `<path d="M0 2H4" fill="none"/>`,
+			point: [2]int{1, 2},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">

@@ -9332,3 +9332,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **验证**：未执行 Go 测试；当前 GitHub 编辑接口只支持远程源码读写。无运行通过声明。CI 忽略。
 - **定向命令**：`go test -count=1 -run '^TestPatternPrebuildDiscoversAncestorInheritedPaintServers$' -v -parallel=1 -timeout=60s .`。
 - **进度**：测试编写 100%；静态调用链复核 100%；Go 运行验证 0%；DEV-891 整体 70%。
+
+## DEV-892 — Cover Pattern ancestor paint dependencies through nested CSS var fallbacks (2026-12-25)
+
+- **范围**：补齐 Pattern host 从祖先继承的 CSS custom property 在嵌套 var() fallback 下解析为 paint-server URL，以及 stroke 侧变量引用的预构建覆盖。
+- **测试**：扩展 TestPatternPrebuildDiscoversAncestorInheritedPaintServers，增加 --pattern-paint:var(--missing-paint, url(#inner)) 的 fill 场景，以及 --pattern-stroke:url(#inner);stroke:var(--pattern-stroke) 的 stroke 场景；沿用原有测试函数，不新增文件、不放宽像素断言。
+- **静态审查**：buildPatterns 的祖先样式收集会把计算后的 svgStyle 传递至 Pattern host；styleFor 对 fill/stroke 走同一套 CSS custom-property substitution 和 paint-reference 解析。新增两条回归分别覆盖嵌套 fallback 和 strokeRef 依赖发现。
+- **验证**：本轮仅远程源码编辑与 diff 审查，未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
+- **定向命令**：go test -count=1 -run '^TestPatternPrebuildDiscoversAncestorInheritedPaintServers$' -v -parallel=1 -timeout=60s .
+- **进度**：回归场景编写 100%；静态调用链复核 100%；Go 运行验证 0%；DEV-892 整体 70%。
