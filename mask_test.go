@@ -1067,7 +1067,7 @@ func TestUserSpaceMaskRegionClipsRenderedMask(t *testing.T) {
 
 func TestObjectBoundingBoxMaskRegionClipsRenderedMask(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
-		<defs><mask id="m" maskUnits="objectBoundingBox" x="0" y="0" width="0.5" height="1" mask-type="alpha">
+		<defs><mask id="m" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x="0" y="0" width="0.5" height="1" mask-type="alpha">
 			<rect width="1" height="1" fill="white"/>
 		</mask></defs>
 		<rect width="8" height="8" fill="red" mask="url(#m)"/>
