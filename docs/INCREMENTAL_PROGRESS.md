@@ -8277,3 +8277,13 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 本轮未执行 Go 测试；CI 忽略。
 - 定向验收：`go test -run '^TestMarkerOverflowRevertLayerNestedAndUnlayered$' -count=1 -timeout=60s -v .`
 - 相邻回归：`go test -run '^(TestMarkerOverflowRevertLayerNestedAndUnlayered|TestMarkerOverflowInvalidValues|TestMarkerOverflowNestedCascadeLayerOrder|TestMarkerOverflowNestedCascadeLayerIdentity|TestMarkerOverflowCascadeLayers|TestMarkerOverflowRevertLayer)$' -count=1 -timeout=60s -v .`
+
+
+## DEV-608 — Marker overflow 继承非渲染父节点的计算值（2026-12-24）
+
+- 本轮 `TestMarkerOverflowUsesCSSCascadeAndWideKeywords` 还暴露了继承值解析问题：`<defs>` 上的 stylesheet overflow 声明可能被 `styleProperty` 的 SVG presentation-attribute applicability 检查过滤，导致 Marker 的 `inherit` 无法取得父节点计算值。
+- 新增 `markerOverflowParentComputedValue`，直接使用共享 `cssCascadeCandidates` 解析父节点 author cascade，不受 presentation attribute applicability 限制；处理无效声明、`initial` / `unset` / `inherit` / `revert` 和 `revert-layer`。
+- 已提交 `512642ceab47af1924532a15f36d320f5c5a0a26` 到 `main`。
+- 注意：stylesheet/inline 直接可见子用例仍未完全定位，本轮不能宣称整个测试通过。
+- 本轮未执行 Go 测试；CI 忽略。
+- 定向验收：`go test -run '^TestMarkerOverflowUsesCSSCascadeAndWideKeywords$' -count=1 -timeout=60s -v .`
