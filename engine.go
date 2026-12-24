@@ -15871,7 +15871,7 @@ func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
 // svgNodeFilterUsesBackgroundInput reports whether this element's own
 // filter graph consumes the captured backdrop. It is intentionally distinct
 // from subtreeHasBackgroundFilter, which scans descendants.
-func svgNodeFilterUsesBackgroundInput(n *svgNode, ids map[string]*svgNode) bool {
+func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode) bool {
 	if n == nil || ids == nil {
 		return false
 	}
@@ -15890,7 +15890,7 @@ func svgNodeFilterUsesBackgroundInput(n *svgNode, ids map[string]*svgNode) bool 
 	}
 	for _, dependency := range plan {
 		if primary[dependency.PrimitiveIndex] &&
-			(dependency.InputName == "BackgroundImage" || dependency.InputName == "BackgroundAlpha") {
+			dependency.InputName == "BackgroundImage" {
 			return true
 		}
 	}
@@ -16053,7 +16053,7 @@ func renderNodeWithBackgroundCapture(dst *image.RGBA, n *svgNode, parent svgStyl
 	if err := renderNode(layer, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
 		return err
 	}
-	if svgNodeFilterUsesBackgroundInput(n, ids) {
+	if svgNodeFilterUsesBackgroundImageInput(n, ids) {
 		// This child's filter result already contains the invocation-entry
 		// backdrop. Publish it as a replacement, not as another foreground
 		// source-over contribution; otherwise the same backdrop is counted
