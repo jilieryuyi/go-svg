@@ -507,7 +507,7 @@ func markerResourcePaintBoundsWithClipInHostSpace(contentBounds floatBounds, vie
 		hasContentClip, viewportBounds, clipToViewport)
 }
 
-func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
+func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, objectBounds floatBounds, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	// Multiple marker roles can occupy the same path vertex. Preserve the
 	// pre-marker destination at covered pixels so a later marker replaces the
 	// earlier marker there instead of blending independent antialias coverage
@@ -605,6 +605,11 @@ if nonScalingMarker {
 					markerContext.contextFill,markerContext.contextFillRef=style.fill,style.fillRef
 					markerContext.contextFillBounds,markerContext.contextFillTransform,markerContext.contextFillUserTransform=style.fillPaintBounds,style.fillPaintTransform,style.fillPaintUserTransform
 					if !style.fillPaintContext {
+						// A host paint server using objectBoundingBox needs the
+						// referencing graphics element's geometry bounds. These are
+						// independent of the Marker viewport and are not stored in
+						// the ordinary computed style for non-contextual paints.
+						markerContext.contextFillBounds=objectBounds
 						// The host paint is evaluated in the referencing graphics
 						// element's user coordinate system. Marker placement and
 						// viewBox mapping position the marker geometry, but must not
@@ -615,6 +620,9 @@ if nonScalingMarker {
 					markerContext.contextStroke,markerContext.contextStrokeRef=style.stroke,style.strokeRef
 					markerContext.contextStrokeBounds,markerContext.contextStrokeTransform,markerContext.contextStrokeUserTransform=style.strokePaintBounds,style.strokePaintTransform,style.strokePaintUserTransform
 					if !style.strokePaintContext {
+						// objectBoundingBox context-stroke uses the host geometry,
+						// not the Marker child path's bounds or Marker viewport.
+						markerContext.contextStrokeBounds=objectBounds
 						// Keep context-stroke in the host graphics element's user
 						// coordinate system; marker-local transforms affect only
 						// the geometry consuming that paint.
