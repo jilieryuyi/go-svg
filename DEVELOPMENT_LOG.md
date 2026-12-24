@@ -625,3 +625,13 @@ Suggested local verification:
 - 后续优先复核跨类型引用深度预算，再推进 Pattern 缓存/继承 paint 和 Filter Effects 交叉覆盖。
 - 无生产代码变更；无新增测试文件；CI 忽略。
 - 进度：路线图建立 100%；当前协议条款盘点 0%；全局覆盖率统计 0%；DEV-900 整体 40%。
+
+
+## DEV-901 — Filter 深度预检遵循 Pattern 实际渲染树 (2026-12-25)
+
+- **问题**：DEV-899 的 Filter SourceGraphic 深度预检通过递归查找 Pattern 子树中的本地 `<use>`，但最初扫描没有区分真正参与绘制的内容与不可绘制内容。位于 `display:none`、未选中的 `switch` 分支或未使用 `defs` 中的 use 不应触发结构深度错误。
+- **修复**：扫描时应用 conditional processing 与 display 计算；对 `switch` 只检查第一个条件匹配的子节点；跳过 defs、symbol、clipPath、filter、渐变、Pattern、mask、marker 和描述性/样式/脚本容器。有效、未处于活动 use 栈中的本地引用仍会在 Filter 栅格分配前被识别。
+- **测试**：在既有 `filter_test.go` 中增加 `TestSVGPatternSubtreeHasActiveLocalUseHonorsRenderingTree`，覆盖可绘制 use、display:none、未使用 defs、switch 的条件选择/隐藏分支及 unresolved use；没有新建测试文件。
+- **提交**：`filter.go` `60e0b064ba2ef26345798554d0b83624fa30b4fc`；`filter_test.go` `1af8478c8bef26a34249a8029a4ae723d96668a5`。
+- **验证**：完成源码静态检查；远程 GitHub 编辑环境未执行 Go 测试。定向命令见 `DEVELOPMENT_STATUS.md`，当前不宣称 PASS。CI 忽略。
+- **进度**：渲染树条件识别 100%；回归测试编写 100%；静态审查 100%；Go 定向运行 0%；DEV-901 整体 75%。
