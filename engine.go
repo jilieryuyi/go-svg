@@ -13323,18 +13323,25 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// computes the referenced clip in the resource's active coordinate
 		// system (including objectBoundingBox against the aggregate bounds).
 		finalMask := mask
-		resourceClip, resourceClipFound := styleProperty(clip, "clip-path")
-		if !resourceClipFound {
-			resourceClip = clip.attrs["clip-path"]
+		// Resource-level presentation attributes must be read from the authored
+		// ClipPath node before styleProperty: resource elements can receive the
+		// property's initial value from applicability filtering, masking the
+		// actual clip-path URL (the same distinction used by preflight).
+		resourceClip := clip.attrs["clip-path"]
+		if strings.TrimSpace(resourceClip) == "" {
+			if computed, found := styleProperty(clip, "clip-path"); found {
+				resourceClip = computed
+			}
 		}
 		resourceClip = strings.TrimSpace(resourceClip)
 		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
 			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
 			resourceClipRef := svgNodeCSSURLReference(clip, resourceClip)
-			if resourceClipRef == "" || !clipStack[resourceClipRef] {
-				// Intersect only a non-cyclic resource edge. A repeated edge
-				// contributes no additional clipping, while this resource's own
-				// child silhouettes remain part of the accumulated clip region.
+			{
+				// Always traverse the edge, including a repeated reference. The
+				// ordinary renderNode cycle guard sees clipGeometry=true and drops
+				// that edge to an empty silhouette instead of bypassing the
+				// intersection and accidentally retaining this resource's paint.
 				intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
 				if intersectionErr != nil {
 					return intersectionErr
