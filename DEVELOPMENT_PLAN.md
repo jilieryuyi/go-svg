@@ -2996,3 +2996,15 @@
 - 提交：`5d6aeae2325d3c72183754976c482a6d3e888984`（`marker.go`）；`03ce38c4a34d1c5c94cd2d0f7f4d91dfe2a7c651`（`engine.go`）。
 - 状态：生产代码已提交；当前环境未运行 Go 测试，尚不能宣称通过。CI 忽略。路径 bounds 当前来自解析后的展开点，后续仍需结合曲线极值边界用例验证其精度。
 - 验收：`go test -run '^(TestMarkerContextPaintPatternUnitDefaultsIndependently|TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestObjectBoundingBoxPatternMarkerContextFillKeepsHostInstanceBounds|TestObjectBoundingBoxPatternMarkerContextStrokeKeepsHostInstanceBounds|TestMarkerContextPaintPatternOriginDefaultsToZero)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：DEV-592 — Marker context paint Pattern 百分比坐标使用宿主 viewport
+
+- 失败用例：`TestMarkerContextPaintUserSpacePatternPercentageOrigin`，context-fill/context-stroke 的 x、y、双轴百分比坐标六个子用例均未产生不透明红色像素。
+- 根因：`renderMarkers` 在绘制 Marker 内容前将 render budget 的 viewport 切换为 Marker 的 viewBox/viewport。userSpaceOnUse Pattern 的动态百分比坐标在 `sampleWithContext` 中读取当前 budget，因此错误地按 Marker viewport 的宽高解析，而不是按引用该 context paint 的宿主 SVG viewport 解析。
+- 修复：在 Marker context style 中捕获宿主 viewport 宽、高及 origin；Pattern 动态坐标解析优先使用该快照，非 Marker/无快照场景仍使用当前 render budget。百分比 x/y 的 viewport origin 补偿也使用同一快照，保证宽高与原点来自同一坐标系。
+- 影响范围：context-fill 与 context-stroke 共用该路径；不改 Pattern 的普通 viewport 解析行为，不改变 Pattern 子内容 viewport。
+- 测试：复用既有 `TestMarkerContextPaintUserSpacePatternPercentageOrigin` 的百分比/绝对值等价对照，无新增测试文件。
+- 提交：`2f2fd5d084e42834f86dd315f1c05313c8d29018`（`engine.go`）；`b7a9b0c8a1dba996fd34fcc5a95c4ba1edad5b02`（`marker.go`）；`8a955b807443c81e71726e8486dbf1f3a4d6ec72`（`pattern.go`）。
+- 状态：生产代码已提交；当前环境未执行 Go 测试，尚不能宣称通过。CI 忽略。
+- 验收：`go test -run '^(TestMarkerContextPaintUserSpacePatternPercentageOrigin|TestMarkerContextPaintPatternOriginDefaultsToZero|TestMarkerContextPaintPatternUnitDefaultsIndependently|TestMarkerContextPaintObjectBoundingBoxPatternPercentageOrigin)$' -count=1 -timeout=60s -v .`。
