@@ -940,7 +940,8 @@ func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewport
 			g.stops=append([]gradientStop(nil),parent.stops...)
 			g.stopNodes=append([]*svgNode(nil),parent.stopNodes...)
 			g.stopSourceRoot=parent.stopSourceRoot
-			g.coordinateValues = make(map[string]string, len(parent.coordinateValues))
+			// Keep this gradient kind's own default coordinate tokens for cross-type templates.
+			// Same-type inheritance below selectively replaces only its coordinate family.
 			if n.name=="linearGradient" && parent.kind=="linearGradient" {
 				g.x1,g.y1,g.x2,g.y2=parent.x1,parent.y1,parent.x2,parent.y2
 				for _, key := range []string{"x1","y1","x2","y2"} {
