@@ -28061,3 +28061,13 @@
 - **生产代码**：未修改。现有失败值主要反映覆盖率；此前 DEV-681 的采样点调整不足，现明确更正，不将其计作已验证修复。
 - **测试组织**：仍只修改 `nested_test.go` 现有测试，不新增文件。
 - **验证**：远端编辑连接无法执行 Go 测试，未标记通过。执行 `go test -run ^TestNestedUseContextStrokeObjectBoundingBoxGradientUsesOuterInstanceBounds$ -count=1 -timeout=60s -v .`，再回归 `go test -run 'TestNestedUseContext(Stroke|Fill)ObjectBoundingBox' -count=1 -timeout=60s -v .`。
+
+
+### DEV-683 — 修正 context-stroke objectBoundingBox Pattern 的描边采样位置（2026-12-24）
+
+- **失败用例**：`TestNestedUseContextStrokeObjectBoundingBoxPatternUsesOuterInstanceBounds`，左像素 `RGBA(255,0,0,128)`。Pattern 的红色通道正确，但 Alpha 仅 128。
+- **定位**：用例中矩形上边位于 `y=1`，描边宽度为 1；原采样像素 `(1,0)` 的中心 `y=0.5` 恰好位于描边外边界，4×4 覆盖估算只得到半覆盖。横向 Pattern 相位并非本次 Alpha 失败的证据。
+- **修正**：将两个矩形的 `y` 从 `1` 改为 `1.5`，采样从 `(1,0)`/`(7,0)` 改为 `(1,1)`/`(7,1)`。采样中心进入上边描边带内部；保持 x 坐标、Pattern 定义、外层实例边界与左右颜色/透明断言不变。
+- **生产代码**：未修改；当前日志不支持认定 Pattern 坐标框实现错误。
+- **测试组织**：仅修改 `nested_test.go` 已有用例，不新增测试文件。
+- **验证**：不能在当前 GitHub 编辑连接中运行 Go 测试，尚未标记通过。执行 `go test -run ^TestNestedUseContextStrokeObjectBoundingBoxPatternUsesOuterInstanceBounds$ -count=1 -timeout=60s -v .`；随后回归 `go test -run 'TestNestedUseContext(Stroke|Fill)ObjectBoundingBox' -count=1 -timeout=60s -v .`。
