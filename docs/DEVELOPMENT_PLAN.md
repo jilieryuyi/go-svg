@@ -6161,3 +6161,13 @@ CI is fully ignored and is not a validation gate.
 - **验证**：源码静态审查和提交 diff 核对；当前环境未执行 Go 测试，不宣称 PASS。CI 忽略。
 - **定向命令**：go test -count=1 -run '^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds|TestContextualPatternRejectsSharedDepthAndPreservesScopes)$' -v -parallel=1 -timeout=120s .
 - **进度**：根因定位 100%；前置结构检查 100%；回归定位 100%；Go 运行验证待执行；DEV-899 整体 80%。
+
+
+## DEV-906 — 嵌套 viewBox 百分比 Pattern 的采样与背景输入交叉验证（2026-12-25）
+
+- **目标**：覆盖 `patternUnits="userSpaceOnUse"`、百分比 tile 尺寸、非零 viewBox 原点、shear/rotation CTM 与 Filter BackgroundAlpha/BackgroundImage 的交叉场景。
+- **当前证据**：Sheared BackgroundCapture 三个选定采样点全透明；旋转场景此前报告同类现象。现有实现已将百分比 Pattern 路由到动态 viewport/contextual tile 路径，并在嵌套 SVG 子节点绘制前更新 viewport context。
+- **排查步骤**：①直接检查 contextual tile 中 Pattern 子树的预期像素；②核对设备采样点经目标 CTM 逆变换后的 Pattern user-space 坐标；③核对 tile phase、scale 与像素索引；④最后检查 BackgroundAlpha/BackgroundImage 读取的快照帧与发布时机。
+- **约束**：测试继续集中在 `background_test.go` 与 `pattern_test.go`；保留精确 RGBA 断言；不以更改预期像素或 CI 状态规避问题。
+- **状态**：静态调用链审查完成；根因与生产修复未完成；Go 定向验证待本地执行。DEV-906 当前整体 25%。
+- **定向验证**：`go test -count=1 -run '^(TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .`
