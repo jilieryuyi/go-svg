@@ -2995,7 +2995,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		deviceScratch, releaseScratch, scratchErr := budget.allocate(dst.Bounds())
 		if scratchErr != nil { return scratchErr }
 		defer releaseScratch()
-		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, func() *backgroundContext { if usesBackgroundAlpha && svgFilterOutputUsesScopedBackgroundInput(filter) { return backgroundFrame }; return nil }(), replaceBackdrop); compositeErr != nil {
+		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, invocation.currentTileFloatRegion, opacity, deviceClip, invocation.currentDiffuseOpaque, func() *backgroundContext { if (usesBackgroundImage || usesBackgroundAlpha) && svgFilterOutputUsesScopedBackgroundInput(filter) { return backgroundFrame }; return nil }(), replaceBackdrop); compositeErr != nil {
 			return compositeErr
 		}
 	} else {
