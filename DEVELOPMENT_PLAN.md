@@ -29712,3 +29712,14 @@
 - **验证命令**：go test -run '^(TestRectangleCornerRadiusComputedCSSValues|TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation)$' -count=1 -v -timeout=60s .
 - **验证边界**：当前无本地 Go 执行结果，不能宣称通过。若 FailNow 仍出现，需核查用户工作树实际 HEAD；当前 main 这两个测试函数内的 render/assert helper 均显式接收 *testing.T。CI 忽略。
 - **进度**：两个矩形测试的父级 FailNow 消除 100%；宽色域 stop 舍入修正 90%（待像素测试验证）；DEV-833 整体 95%。
+
+## DEV-834 — Rectangle percentage-axis fixture and test-T scope cleanup
+
+- **用户反馈**：percentage_axes 得到 used radii (10,10) 而断言期望 (20,20)；两个圆角测试仍报告子测试误调用父级 FailNow。
+- **百分比根因**：解析结果本身正确。rx=10% of 200=20，ry=20% of 100=20；但测试同时传入 rect width=20、height=20，SVG 圆角规范要求每个半径分别 clamp 到矩形对应边长的一半，因此实际 used radii=(10,10) 正确。修正测试夹具：仅 percentage_axes 使用 40×40 矩形，使两个轴的 20 单位半径不触发 clamp；保留 clamp 独立用例验证 20×20 矩形上的 10 单位上限。没有改生产算法，也没有放宽断言。
+- **父级 FailNow**：对三个相关测试函数统一核查 helper 和调用点。AutoInvalidAndDegenerateCases 的 render helper 也改为显式接收当前 *testing.T。NestedAndRepeatedCascadeLayers 发现上一轮改动残留了错误的 render(t, t, nil, ...) 双重参数调用；已修正为 render(t, nil, ...)，并修复所有调用点。ComputedCSSValues 维持显式传递子测试 T 的 render/assertSame helper。
+- **代码提交**：`eefe3b5b21b3fb6e8c162af3d5b75d951e4fbd94`。
+- **源码核查**：三个测试函数中 render helper 均显式接收 *testing.T；render/assertSame 调用均显式传入当前 t；未发现缺失 T 或双重 T 调用。
+- **目标验证**：`go test -run '^(TestRectangleCornerRadiusAutoInvalidAndDegenerateCases|TestRectangleCornerRadiusComputedCSSValues|TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers)$' -count=1 -v -timeout=60s .`。
+- **验证边界**：本环境未运行 Go 测试；提交等待用户本地验证，不宣称通过。若仍出现父级 FailNow，首先比对 `git rev-parse HEAD` 是否为本轮最新 main HEAD。CI 忽略。
+- **进度**：percentage-axis 夹具语义修正 100%；三个测试函数 T 作用域静态核查 100%；运行验证待用户反馈。
