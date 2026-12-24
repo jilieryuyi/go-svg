@@ -1871,7 +1871,13 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	}
 	collect(root, baseStyle)
 
-	const maxPatterns = 64
+	// Keep the Pattern-definition cap at least as large as one maximal valid
+	// acyclic reference chain plus an independent definition. The scanner
+	// eagerly visits definitions in document order; a deep chain can leave its
+	// valid suffix definitions cached even though its head is rejected. A
+	// smaller unrelated cap would then let that failed chain consume the entire
+	// allowance and suppress later independent paint servers.
+	const maxPatterns = maxSVGReferenceDepth + 1
 	const maxAggregatePixels = 4 << 20
 	aggregatePixels := 0
 	building := make(map[string]bool)
