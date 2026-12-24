@@ -8703,3 +8703,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Existing focused coverage remains grouped in `use_test.go`: `TestUseCSSDimensionsDoNotOverrideNestedUseViewport` and `TestUseReferencedSVGOverflowCascadeMatchesDirectNestedSVG`.
 - Commit: `9bcf9a61caf10eb8fa92eb59c6054b1f56011210`.
 - Tests not executable in this GitHub editing workflow; focused and package verification pending. CI ignored.
+
+
+## DEV-740 — Referenced SVG viewport bounds coordinate-space correction (2026-12-24)
+
+- Corrected DEV-739's viewport-bounds addition: descendant bounds are already mapped through the referenced root's viewBox matrix, so the viewport rectangle must be built from used viewport width/height and x/y origin in the mapped parent user space, not from raw viewBox coordinates.
+- Kept regression coverage in existing `use_test.go`; no new test file.
+- Commits: `92d818e9c31226ecceb2035106726d06c42d4ebd`, followed by compile-safety correction `a986e90af20fd95fb7941e6010e28a86b8f0a6d4`.
+- Tests not executed in this GitHub editing workflow. The overflow cascade inline-visible/inline-hidden failures remain unresolved; do not claim any test passes. CI ignored.
