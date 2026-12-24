@@ -1,3 +1,15 @@
+## DEV-820 — Nested SVG geometry inside symbol objectBoundingBox
+
+- **状态**：生产代码修复已提交；本地定向测试待执行。
+- **失败用例**：`TestClipPathObjectBoundingBoxNestedSVGInSymbolViewport`。
+- **根因**：ClipPath 的 `objectBoundingBox` 预处理对 `<use href="#symbol">` 特判，直接把完整 symbol 实例视口当成对象包围盒，跳过 symbol 子树中的嵌套 `<svg>` 几何。嵌套 SVG 的百分比 x/y/width/height 与 viewBox 映射因此未参与 bbox，导致 clip 单位矩阵放错位置。
+- **修复**：统一通过 `nodeGeometryBoundsWithViewport` 测量 use 实例。该遍历会解析 symbol 模板坐标系、实例视口映射、嵌套 SVG 百分比尺寸与位置，并沿用 nested SVG / symbol overflow 的裁剪边界处理。删除重复的 symbol 视口手工 bbox 分支，避免两套算法对引用框产生分歧。
+- **测试组织**：沿用 `clip_test.go` 中现有 symbol/objectBoundingBox 测试，不新增文件。
+- **定向验证**：`go test -count=1 -run '^TestClipPathObjectBoundingBoxNestedSVGInSymbolViewport$' -v -parallel=1 -timeout=1m .`。
+- **相关回归**：`go test -count=1 -run '^(TestClipPathObjectBoundingBoxUsesSymbolViewport|TestClipPathObjectBoundingBoxNestedUseUsesSymbolViewBox|TestClipPathObjectBoundingBoxNestedSVGInSymbolViewport|TestClipPathObjectBoundingBoxSymbolWithoutViewBoxUsesInstanceViewport|TestClipPathObjectBoundingBoxRespectsSymbolInstanceOverflow)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：远程 GitHub 编辑环境不执行 Go 测试；需本地执行定向及回归命令确认。CI 结果按要求忽略。
+- **进度**：根因定位 100%；生产修复 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-819 — Degenerate objectBoundingBox ClipPath must not suppress target paint
 
 - **状态**：生产代码修复已提交；本地定向测试待执行。
