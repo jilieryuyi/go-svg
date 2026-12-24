@@ -4015,3 +4015,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Commit: `2fc6723523d35bfb0766dd103708daf9c65d74d3` (`main`).
 - [ ] Run focused `go test -run '^TestMarkerReferenceCoordinatesUseViewBoxCoordinateSystem$' -count=1 -timeout=60s -v .`.
 - [ ] Run adjacent Marker viewBox/reference tests and full Go suite. Connector cannot execute Go tests; runtime verification pending. CI ignored.
+
+
+## DEV-616 — Map Marker reference points through viewBox alignment (2026-12-24)
+
+- Failure: `TestMarkerReferenceCoordinatesWithNonSquareViewBox` found red Marker paint outside the expected reference-aligned viewport for non-square viewBoxes under `meet`, `slice`, and `none`.
+- Root cause: refX/refY were scaled but the mapped reference point omitted the viewBox origin and the `preserveAspectRatio` alignment offset. The content and viewport clip therefore shifted relative to the host vertex for non-zero viewBox origins and non-uniform viewport/viewBox aspect ratios.
+- Fix: introduce `markerReferencePointInViewport`, which maps the viewBox-space reference coordinate with the same scale and x/y alignment offsets as the nested SVG viewport algorithm. Use the resulting viewport-space point for both Marker content placement and viewport clipping.
+- Commit: `a98c2963b07dad0c849dd71700e7a309a1239ebb` (`main`).
+- [ ] Run focused `go test -run '^TestMarkerReferenceCoordinatesWithNonSquareViewBox$' -count=1 -timeout=60s -v .`.
+- [ ] Run adjacent Marker viewBox/reference/overflow tests and full Go suite. Runtime verification pending; CI ignored.
