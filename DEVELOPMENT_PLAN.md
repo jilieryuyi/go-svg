@@ -28051,3 +28051,13 @@
 - **生产代码**：未修改；本次像素结果不足以证明 Gradient 实现存在错误。
 - **测试组织**：仅修改 `nested_test.go` 现有用例，不新增文件。
 - **验证**：当前 GitHub 连接不能执行 Go 测试，尚未标记通过。定向命令：`go test -run ^TestNestedUseContextStrokeObjectBoundingBoxGradientUsesOuterInstanceBounds$ -count=1 -timeout=60s -v .`；随后回归同模块 context-stroke objectBoundingBox Pattern/Gradient 用例。
+
+
+### DEV-682 — 将 objectBoundingBox Gradient 采样点移入完整描边覆盖区（2026-12-24）
+
+- **复现反馈**：DEV-681 将矩形平移 `(0.25,0.25)` 后，左像素仍精确得到 `RGBA(239,0,16,191)`。这推翻了“原采样仅因靠近矩形拐角”的初步判断。
+- **根因定位（测试采样）**：像素 Alpha `191` 对应 4×4 覆盖估算中的 12/16 覆盖。左采样仍受根视口左边界裁切；原 y 采样也贴近矩形上边界。右采样同样没有可靠地落在完整覆盖的竖向描边段。
+- **修正**：把左矩形放到 `(1.5,1.5)`、右矩形放到 `(5.5,1.5)`，采样改为 `(1,2)` 与 `(7,2)`。两点分别位于左右竖向描边的内部完整像素；沿 Gradient objectBoundingBox 的两端取样，保留红/蓝方向断言和 Alpha 下限。
+- **生产代码**：未修改。现有失败值主要反映覆盖率；此前 DEV-681 的采样点调整不足，现明确更正，不将其计作已验证修复。
+- **测试组织**：仍只修改 `nested_test.go` 现有测试，不新增文件。
+- **验证**：远端编辑连接无法执行 Go 测试，未标记通过。执行 `go test -run ^TestNestedUseContextStrokeObjectBoundingBoxGradientUsesOuterInstanceBounds$ -count=1 -timeout=60s -v .`，再回归 `go test -run 'TestNestedUseContext(Stroke|Fill)ObjectBoundingBox' -count=1 -timeout=60s -v .`。
