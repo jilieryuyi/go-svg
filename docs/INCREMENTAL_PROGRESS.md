@@ -1,3 +1,13 @@
+## DEV-777 — Correct partial filter-surface intersection assertion (2026-12-25)
+
+- **Reported test:** `TestClipFilterSurfaceIntersectsPartiallyOutsideBounds` reported pixel (3,6) as unexpectedly preserved.
+- **Geometry audit:** the surface bounds are `[3,8) × [4,7)`; the requested clip is `[1,5) × [5,9)`; their intersection is `[3,5) × [5,7)`. Both rows y=5 and y=6 are inside.
+- **Correction:** fixed the existing test's `inside` predicate to assert the complete intersection (`3 <= x < 5` and `5 <= y < 7`). Production `clipFilterSurface` unchanged.
+- **Scope:** one assertion correction in the existing `filter_test.go`; no new test file.
+- **Commit:** `f9390aebd69422122e12a9906fb96b409b41bf68`.
+- **Status:** geometry/contract audit 100%; test correction committed; focused local Go execution 0%; runtime pass pending. CI ignored.
+- **Next:** run the focused test and adjacent clipFilterSurface tests, including empty intersections and SubImage backing-pixel isolation.
+
 ## DEV-776 — Correct extreme-viewBox clip sibling fixture (2026-12-25)
 
 - **Reported test:** `TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface` failed because the unclipped green sibling was expected to render at y=`1.05e150`, while the root viewBox covers only y=`1e150` through `1.0000000001e150`.
