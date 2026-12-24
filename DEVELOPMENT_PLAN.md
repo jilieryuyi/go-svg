@@ -29148,3 +29148,16 @@
 - **回归验证**：`go test -count=1 -run '^(TestClipPathSelfAndMutualResourceCyclesTerminate|TestClipPathResourceReferencesRejectSelfAndMutualCycles|TestClipPathResourceClipPathCyclesTerminate|TestClipPathResourceAndChildClipPathsIntersect|TestClipPathResourceIntersectionBudgetFailureRestoresState|TestClipPathNestedInvalidUnitsRestoresBudgetAndStack)$' -v -parallel=1 -timeout=2m .`
 - **验证说明**：GitHub 远程编辑工具不能执行 Go 测试；上述命令需在本地 checkout 运行，本次不宣称测试通过。按要求忽略 CI 结果。
 - **进度**：根因定位 100%；生产修复 100%；本地定向验证 0%；整体 75%。
+
+
+## DEV-830 — 复核 ClipPath 子几何自引用失败报告（2026-12-25）
+
+- **状态**：当前 main 已具备对应 fail-closed 路径；失败报告早于 DEV-829 修复提交，等待在最新 main 上重跑确认，不据此重复修改生产代码。
+- **失败用例**：`TestClipPathSelfReferenceFailsClosed`，报告时间 2026-12-24 22:46:08。夹具中 `clipPath#loop` 的子 `rect` 再次引用 `url(#loop)`；期望宿主红色矩形透明，报告实际为不透明红色。
+- **当前代码核查**：`renderNode` 在解析当前节点的 `clip-path` 引用后检查 `clipStack[ref]`。当重复边发生在 `parent.clipGeometry` 上时立即返回 nil，不渲染该子几何；普通宿主图形上的不可用循环裁剪仍保留原有普通绘制语义。
+- **调用链核查**：ClipPath raster 阶段先将 `clipStyle.clipGeometry` 设为 true，再通过 `clipGeometryNode(child)` 克隆子几何，并将该样式及当前活动的 `clipStack` 传给 `renderNode`。因此本用例的子 rect 自引用应在上述 guard 处产生空轮廓。DEV-829 又修正了资源级交集跳过循环边的问题，避免循环资源自身 mask 被保留。
+- **处理决定**：报告时间早于本轮 DEV-829 的生产修复提交（`cfc1e7c` / 清理提交 `53ae6a0`）。当前 main 的代码路径已覆盖该场景；没有新的当前版本失败证据前，不再增加第二套循环检测或改变普通元素的 fallback 行为，以免破坏非 clip-geometry 引用语义。
+- **定向验收**：`go test -count=1 -run '^TestClipPathSelfReferenceFailsClosed$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run '^(TestClipPathSelfReferenceFailsClosed|TestClipPathSelfAndMutualResourceCyclesTerminate|TestClipPathResourceReferencesRejectSelfAndMutualCycles|TestClipPathResourceClipPathCyclesTerminate|TestClipPathResourceAndChildClipPathsIntersect)$' -v -parallel=1 -timeout=2m .`
+- **验证说明**：远程 GitHub 文件编辑工具不能执行 Go 测试；尚无最新 main 的本地重跑结果，不宣称通过。按要求忽略 CI。
+- **进度**：失败报告与夹具核对 100%；当前代码路径核查 100%；最新 main 定向运行 0%；整体 67%。
