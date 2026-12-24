@@ -29435,3 +29435,16 @@
 - **验证说明**：当前远程 GitHub 编辑接口不能执行 Go 测试，测试待本地执行；按项目约定忽略 CI。
 - **进度**：根因定位 100%；夹具修正 100%；定向及关联回归待执行；本项整体 80%。
 
+## DEV-PATTERN-20261225-E — Background generation eviction fixture scale
+
+- **状态**：测试夹具修正已提交；定向验收待执行。
+- **失败用例**：`TestContextualPatternReleasesStaleBackgroundGeneration` 在初始缓存状态断言失败：实际缓存预留 256 像素，而断言期望 16。
+- **根因**：测试构造的 Pattern 为 4×4 tile，却将 `scaleX/scaleY` 设置为 4。Contextual tile 按 Pattern 尺寸乘以栅格 scale 分配，因此实际 tile 是 16×16（256 像素）；这与用例期望的单个 4×4 tile 不一致。不是旧 Background generation 未释放的证据。
+- **修正**：将夹具 scale 改为 1，使实际 tile 为 4×4；同时显式初始化 `contentStyle` 的 fill/stroke opacity，避免手工构造对象依赖零值样式。
+- **测试组织**：只修改既有 `pattern_test.go`，未新增测试文件；生产缓存淘汰逻辑未改。
+- **提交**：`cb7089ad88081318c1632f21d2d779a7916dbd2b`（tile scale）；`f90efe7a85aebeb86e54682f5699e25b2998e6d8`（paint defaults）。
+- **定向验收**：`go test -count=1 -run '^TestContextualPatternReleasesStaleBackgroundGeneration$' -v -parallel=1 -timeout=1m .`。
+- **关联回归**：`go test -count=1 -run 'Pattern.*(BackgroundGeneration|StaleBackground|GenerationEviction)' -v -parallel=1 -timeout=3m .`。
+- **验证说明**：远程 GitHub 编辑接口不提供 Go 测试执行能力，测试结果待本地回传；按项目约定忽略 CI。
+- **进度**：根因定位 100%；夹具修正 100%；定向及关联回归待执行；本项整体 80%。
+
