@@ -2985,3 +2985,14 @@
 - 修改：将该测试局部 Pattern 内容矩形改为覆盖文档用户坐标范围 `(0,0)-(24,12)`，保留省略 x/y 与显式零值的逐字节比较，并继续覆盖 context-fill/context-stroke 两个通道。未修改生产代码，不新增测试文件。
 - 状态：测试夹具已提交；当前环境未运行 Go 测试，不能宣称通过。CI 忽略。
 - 验收：`go test -run '^(TestMarkerContextPaintPatternOriginDefaultsToZero|TestMarkerContextPaintObjectBoundingBoxPatternPercentageOrigin|TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：DEV-591 — 为 Marker context paint 传递宿主 objectBoundingBox
+
+- 失败用例：`TestMarkerContextPaintPatternUnitDefaultsIndependently` 的 context-fill/context-stroke 四个子用例均未产生不透明红色像素；测试分别省略 `patternUnits` 或 `patternContentUnits`，验证两个默认值彼此独立。
+- 根因：`renderMarkers` 只从 `style.fillPaintBounds` / `style.strokePaintBounds` 读取 context paint bounds，但普通宿主图形的非 contextual paint 不会在 computed style 中填充这两个字段。Marker 接收 context-fill/context-stroke 时，objectBoundingBox Pattern 因而缺少宿主对象框，采样被拒绝。Marker 自身的 viewport/子路径 bounds 不能替代宿主几何 bounds。
+- 修复：给 `renderMarkers` 显式传入宿主几何 bounds。矩形、圆/椭圆使用解析后的精确几何边界；线段和多边形使用其本地几何点边界；路径使用解析路径的展开几何点计算边界。对于普通宿主 paint，将该 bounds 写入 context-fill/context-stroke；若宿主 paint 本身已是 contextual paint，则继续保留其原始 context bounds，避免覆盖上游 paint server 的坐标框。host user-space CTM 的既有处理保持不变。
+- 测试组织：复用既有 `pattern_test.go` 的独立单位默认值测试，不新增测试文件。
+- 提交：`5d6aeae2325d3c72183754976c482a6d3e888984`（`marker.go`）；`03ce38c4a34d1c5c94cd2d0f7f4d91dfe2a7c651`（`engine.go`）。
+- 状态：生产代码已提交；当前环境未运行 Go 测试，尚不能宣称通过。CI 忽略。路径 bounds 当前来自解析后的展开点，后续仍需结合曲线极值边界用例验证其精度。
+- 验收：`go test -run '^(TestMarkerContextPaintPatternUnitDefaultsIndependently|TestMarkerContextFillPatternOmittedUnitsUseSVGDefaults|TestMarkerContextStrokePatternOmittedUnitsUseSVGDefaults|TestObjectBoundingBoxPatternMarkerContextFillKeepsHostInstanceBounds|TestObjectBoundingBoxPatternMarkerContextStrokeKeepsHostInstanceBounds|TestMarkerContextPaintPatternOriginDefaultsToZero)$' -count=1 -timeout=60s -v .`。
