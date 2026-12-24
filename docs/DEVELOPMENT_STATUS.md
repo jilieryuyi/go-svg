@@ -4090,3 +4090,11 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Implementation commit: `970fffb2c9801ac2059448985d6a4c8a47b38e71`.
 - Source diff reviewed. Runtime Go test execution is unavailable in this environment; `TestMarkerSVG11ClipAutoClipsVisibleOverflow`, `TestMarkerOverflowVisibleBypassesViewportClipping`, `TestMarkerOverflowVisibleVersusHidden`, and `TestMarkerSVG11ClipRectUsesMarkerContentCoordinates` remain pending local verification. No pass claim is made. CI remains ignored.
 - DEV-076: implementation committed 100%; source review 100%; runtime validation pending.
+
+
+## DEV-077 update — 2026-12-24
+- Reconciled `TestMarkerShorthandInheritanceAndChildLonghandOverride`: the rendered result was blue, confirming that the child longhand/shorthand correctly overrode the inherited Marker reference. The asserted pixel center was exactly on the triangle's sloped edge, so alpha 0x70 represented antialias coverage rather than an inheritance or opacity defect.
+- Moved the sample from (5,2) to (4,2), inside the triangular fill, and documented why the test must avoid the edge sample. No production rendering code changed.
+- Test adjustment commit: `d6050bbbe26edb611a3d6f4ad7af6ed17c2d7051`.
+- Source geometry and sample placement reviewed; local Go execution is unavailable here. The focused test and related Marker inheritance tests remain pending local verification. No pass claim is made; CI remains ignored.
+- DEV-077: diagnosis 100%; regression assertion correction committed 100%; runtime validation pending.
