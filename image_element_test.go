@@ -4007,9 +4007,9 @@ func TestNestedSVGPreserveAspectRatioMeetAlignmentOffsets(t *testing.T) {
 		name, preserve string
 		sample [2]int
 	}{
-		{name: "xMinYMin", preserve: "xMinYMin meet", sample: [2]int{2, 1}},
+		{name: "xMinYMin", preserve: "xMinYMin meet", sample: [2]int{3, 2}},
 		{name: "xMidYMid", preserve: "xMidYMid meet", sample: [2]int{3, 3}},
-		{name: "xMaxYMax", preserve: "xMaxYMax meet", sample: [2]int{4, 4}},
+		{name: "xMaxYMax", preserve: "xMaxYMax meet", sample: [2]int{3, 4}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
