@@ -4734,3 +4734,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Fixture inspection**: the filter graph consumes BackgroundAlpha in its primary output and passes a named intermediate result across a primitive with an explicit x/y/width/height subregion. The reported alpha is consistent with the pre-fix destination replacement behavior, but the named-result region semantics still require post-fix execution to confirm independently.
 - **Production changes**: none; the supplied pre-fix output is insufficient evidence to alter named-result region handling.
 - **Validation**: pending focused execution on a checkout containing fc5ac9280ba454e94b70d14864546174680d42d6. Record git rev-parse HEAD. No pass claimed; CI ignored.
+
+### DEV-801 — triage BackgroundAlpha region + independent post-filter Mask report (2026-12-24)
+
+- **User-reported run**: TestBackgroundAlphaRegionWithIndependentPostFilterMask started at 2026-12-24 22:32:35 +08:00 (14:32:35Z); intersection pixels had RGBA (0,0,128,128), expected alpha approximately 192 with blue contribution.
+- **Relevant production fixes**: BackgroundAlpha-only publication fix dae533c77afd72fad00b8b5d0b4cb841adb9d460 committed 14:58:43Z; combined BackgroundImage + BackgroundAlpha publication fix fc5ac9280ba454e94b70d14864546174680d42d6 committed 15:03:06Z.
+- **Conclusion**: reported execution predates both fixes; it cannot establish a current-main regression.
+- **Fixture semantics**: BackgroundAlpha region is x=0..2 while an independent alpha Mask is x=1..3. Only column x=1 should receive the filtered blue contribution; all other columns must preserve the half-alpha red backdrop. This specifically exercises the intersection of backdrop availability and post-filter Mask.
+- **Production changes**: none based on pre-fix evidence. Current publication classification remains BackgroundImage-only => replace; any BackgroundAlpha use => source-over.
+- **Validation**: pending local execution on a revision containing fc5ac9280ba454e94b70d14864546174680d42d6. Record git rev-parse HEAD. No pass claimed; CI ignored.
