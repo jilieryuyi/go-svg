@@ -29311,7 +29311,7 @@
 - **修复**：将最终输出判定扩展为检查最后一个有效 primitive 的 `in`/`in2` 是否直接引用 `BackgroundImage` 或 `BackgroundAlpha`。命中时复用 affine Background scope 感知的恢复逻辑：设备像素中心及插值 tap 均须映射到同一 scope 内，并对有效 tap 权重归一化。没有直接使用这两个输入的 Filter 保持普通双线性恢复。
 - **生产代码**：`filter.go`，将 `svgFilterOutputIsBackgroundAlphaBounded` 收敛/更名为 `svgFilterOutputUsesScopedBackgroundInput`，同时覆盖 BackgroundImage 与 BackgroundAlpha 的最终 primitive 输入。
 - **测试组织**：复用 `background_test.go` 现有 affine/filterRes 用例，不新增测试文件、不修改像素期望。
-- **生产提交**：`7c97512fdf4e7860e08f592b8848d91f2f1aeeb3`。
+- **生产提交**：`7c97512fdf4e7860e08f592b8848d91f2f1aeeb3`；随后补齐 BackgroundImage 的 scope 参数传递，提交 `da1d0e4da814f1aa2f3e48a21c9759977264574e`。
 - **定向验收**：`go test -count=1 -run '^TestComposedAffineNestedSVGRegionScopesBackgroundImage$' -v -parallel=1 -timeout=1m .`。
 - **关联回归**：`go test -count=1 -run '^(TestComposedAffineNestedSVGRegionScopesBackgroundImage|TestComposedAffineNestedSVGRegionScopesBackgroundAlpha|TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion|TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter)$' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：本轮未执行 Go 测试；不宣称通过。按要求忽略 CI。
