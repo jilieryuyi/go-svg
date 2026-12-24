@@ -745,19 +745,45 @@ if nonScalingMarker {
 							attrs: hostEffectAttrs, children: []*svgNode{markerContent},
 						}
 					}
-					// Filter userSpaceOnUse percentages are relative to the
-					// active Marker content viewport. The synthetic group is not
-					// an <svg> node, so temporarily expose the Marker viewBox
-					// extents (or viewport dimensions when no viewBox exists)
-					// through the render-scoped viewport context.
-					restoreViewport := budget.pushViewport(refWidth, refHeight, viewBoxX, viewBoxY)
-					renderMatrix := viewWorld
-					if len(hostEffectAttrs) > 0 {
-						renderMatrix = transform
+					var renderErr error
+					if len(hostEffectAttrs) == 0 {
+						// Render the Marker children through a real synthetic SVG
+						// viewport. Previously they were rendered as a bare <g> with
+						// viewWorld already applied; that bypassed renderNode's
+						// viewport-overflow handling and made the child surface differ
+						// from the viewport semantics used by nested <svg> elements.
+						// Keep the viewBox mapping on the viewport and apply refX/refY
+						// after that mapping, in Marker content coordinates.
+						content := &svgNode{
+							name: "g", namespaceURI: marker.namespaceURI,
+							attrs: map[string]string{"transform": fmt.Sprintf("translate(%s %s)",
+								strconv.FormatFloat(-refX, 'g', -1, 64),
+								strconv.FormatFloat(-refY, 'g', -1, 64))},
+							children: []*svgNode{effectGroup},
+						}
+						markerSVG.attrs = map[string]string{
+							"width": strconv.FormatFloat(width, 'g', -1, 64),
+							"height": strconv.FormatFloat(height, 'g', -1, 64),
+							"overflow": markerOverflowCascadeValue(marker),
+						}
+						if value, ok := marker.attrs["viewBox"]; ok {
+							markerSVG.attrs["viewBox"] = value
+						}
+						if value, ok := marker.attrs["preserveAspectRatio"]; ok {
+							markerSVG.attrs["preserveAspectRatio"] = value
+						}
+						markerSVG.children = []*svgNode{content}
+						renderErr = renderNode(layer, &markerSVG, markerStyle, viewportWorld,
+							gradients, patterns, ids, useStack, clipStack, budget)
+					} else {
+						// Host effects are evaluated in host user space. Preserve the
+						// established host-effect transform path; Marker-local effects
+						// remain inside effectGroup.
+						restoreViewport := budget.pushViewport(refWidth, refHeight, viewBoxX, viewBoxY)
+						renderErr = renderNode(layer, effectGroup, markerStyle, transform,
+							gradients, patterns, ids, useStack, clipStack, budget)
+						restoreViewport()
 					}
-					renderErr := renderNode(layer, effectGroup, markerStyle, renderMatrix,
-						gradients, patterns, ids, useStack, clipStack, budget)
-					restoreViewport()
 					if renderErr != nil {
 						release()
 						leaveMarkerReference()
