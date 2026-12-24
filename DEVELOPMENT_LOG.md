@@ -324,3 +324,16 @@ The mixed `calc()` dash-array regression test contained a copied diagnostic form
 ## 2026-12-25 — DEV-871 rounded rectangle pathLength tessellation isolation
 
 The new pixel diagnostics showed edge-alpha differences between a rounded rectangle with `pathLength` and an equivalent rectangle without it. Inspection found that the pathLength-specific tighter sampling tolerance was being used for the actual rounded-rectangle raster path, changing its tessellation and antialiasing. Mirrored the path-element design: render with the standard raster tolerance and generate a separate tight path only for pathLength measurement. Percentage dash-offset resolution and host-coordinate handling are unchanged. Engine commit: `d97398e9dde57c5eaa9eaf5cd3ad19c9a3061687`. No Go test execution was available remotely; local targeted verification is pending. CI ignored.
+
+
+## 2026-12-25 — DEV-872 ellipse pathLength geometry isolation
+
+
+## DEV-872 — Separate ellipse raster and pathLength measurement geometry
+
+- Keep circle/ellipse raster tessellation at the ordinary 0.25 device-space tolerance regardless of `pathLength`.
+- When a valid `pathLength` is present, generate a separate 0.01-tolerance ellipse polyline solely for dash calibration; continue painting fill and stroke with the ordinary raster polyline.
+- This applies the same measurement/render separation used for rounded rectangles and prevents pathLength from changing edge antialiasing.
+- SVG 2 basis: pathLength calibrates distance-along-path operations and does not alter the geometry or percentage-distance reference. See SVG 2 pathLength and stroke-dashing sections.
+- Engine commit: `140bb00b5eaa9d56b6714950df8eb241b97023db`.
+- Verification: source-level review only; targeted Go tests remain pending locally. CI ignored.
