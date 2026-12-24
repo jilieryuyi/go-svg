@@ -8735,3 +8735,10 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Existing regression: `TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip` in `use_test.go`.
 - Commit: `76a9c4c1ed13f22f1e2513416b4f9c002e75a59d`.
 - The two three-level use-chain raster percentage-origin failures remain open; no Go tests executed here. CI ignored.
+
+
+## DEV-744 — Improve three-level Use-chain failure diagnostics (2026-12-24)
+
+- Added `useRasterDifferenceSummary` to the existing `use_test.go` test group. It reports mismatch count, bounding box, first differing pixel and pixel values, and image bounds for the two non-zero-origin three-level Use-chain raster comparisons.
+- Commit: `ee62be03771bb8a087700902dd6af39ef48d092e`.
+- Underlying origin/sibling mismatch remains unresolved pending a localized raster diff. No Go tests executed here. CI ignored.
