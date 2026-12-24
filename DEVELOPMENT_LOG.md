@@ -1,3 +1,10 @@
+## 2026-12-25 — DEV-876 follow-up
+
+- Replaced the negative-radius override test based on styleProperty's found result with direct checks for valid inline and stylesheet declarations. This lets CSS math override a negative XML presentation hint even when the resolved cascade lookup has no ordinary value.
+- Changed the quoted CSS URL fixture back to a double-quoted XML attribute and entity-escaped embedded double quotes as &quot;, preserving the CSS tokenizer input after XML parsing without relying on single-quoted attribute support.
+- Commits: engine.go a1403d5baf128f5e386cd186eff38e1dd3dd25e8; reference_test.go 19f8305fe2acd23517d7c9fb09807b531e30c89f.
+- Source files re-read from main. Go tests not run in remote editing environment; no PASS claimed. CI ignored.
+
 ## 2026-12-25 — DEV-875 rectangle radius cascade and quoted URL fixture
 
 - Fixed the negative XML rx/ry check: styleProperty intentionally filters negative presentation hints, so absence of a winning CSS value must still trigger the renderer's explicit negative-radius error. A winning CSS value can override the literal XML attribute.
