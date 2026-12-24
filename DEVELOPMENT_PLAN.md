@@ -1,3 +1,15 @@
+## DEV-829 — Preserve the initial zero radius for invalid computed rx/ry values
+
+- **状态**：生产代码已提交；本地定向验证待执行。
+- **失败用例**：`TestRectangleCornerRadiusComputedCSSValues/unset_keyword`、`unresolved_var_computes_to_initial`、`cyclic_var_computes_to_initial`。
+- **根因**：`svgGeometryProperty` 将 CSS-wide reset 和 computed-value 阶段无效的 `var()` 统一表示为空字符串；但 `svgCornerRadii` 将空字符串解释为省略/auto，并在另一轴存在半径时复制另一轴半径。结果是 `rx` 本应计算为初始零值，却被 `ry=8` 再次变成圆角。
+- **修复**：仅对 `rx`/`ry` 的初始值和 computed-value 无效结果返回数值哨兵 `"0"`，与空字符串代表的 omitted/auto 明确区分；其他几何属性继续沿用原有空值/auto 表示。显式 `inherit` 仍沿父节点计算。
+- **测试组织**：复用 `svg2image_test.go` 中既有 `TestRectangleCornerRadiusComputedCSSValues` 表驱动测试，不新增文件。
+- **定向验证**：`go test -count=1 -run '^TestRectangleCornerRadiusComputedCSSValues$' -v -parallel=1 -timeout=1m .`。
+- **回归验证**：`go test -count=1 -run '^(TestRectangleCornerRadiusComputedCSSValues|TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：本轮通过 GitHub 远程文件接口提交；该接口不提供本地 Go 执行环境。未将静态审阅标记为测试通过；按要求不检查 CI。
+- **进度**：根因定位 100%；生产代码修改 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-828 — Enforce ClipPath resource self/mutual cycles during intersection
 
 - **状态**：生产代码修复已提交；本地定向测试待执行。
