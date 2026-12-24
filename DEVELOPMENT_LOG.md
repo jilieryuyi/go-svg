@@ -132,3 +132,10 @@
 - Canonicalized non-sRGB `color()` gradient stop channels through the ordinary paint mapping at the gradient-stop raster boundary, before stop opacity and interpolation. Kept the general float color conversion helper unchanged to preserve its fractional precision contract.
 - Commits: `51a9266895c67f19bb6340e95caf682e62e5ec5c`, `9287095e384f02e58d22a130c07f99dae87b6140`, `737b38165c3cec1c149ab3bdc2daa3ac465e6bbc`.
 - User's repeated parent-FailNow output is inconsistent with current main's helper code; local revision synchronization is now a required verification step. No local Go tests run; no PASS claimed. CI ignored.
+
+## 2026-12-25 — DEV-833 rectangle subtest isolation and gradient rounding
+
+- Fixed parent-test FailNow capture in both TestRectangleCornerRadiusComputedCSSValues and TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers. Their render and image-assertion helpers now receive the active *testing.T, and all subtest call sites pass their child T explicitly.
+- Diagnosed the one-channel gradient mismatch as an extra parsePaintColor -> color.NRGBAModel conversion in the wide-gamut stop path. That conversion can premultiply/unpremultiply and round an unassociated channel down at the half-alpha interpolation boundary. The stop path now rounds the float gamut-mapped sRGB channels directly to byte precision before stop opacity and interpolation.
+- Commits: 7a6e537d8f3917235ab89f21f39bf3f89f41211e, ef9654281a5c107b8bfd1d6c537a0bddc2d8b95e, eafc422280f3e2b8e95fdf550967c5a7df1c22d9.
+- No local Go tests were run; no PASS claimed. Targeted tests requested. CI ignored.
