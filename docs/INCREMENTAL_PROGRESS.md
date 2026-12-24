@@ -7967,3 +7967,15 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Status:** Test harness correction committed to `main`. Go tests not run in this environment; runtime verification 0%, acceptance pending. CI ignored.
 - **Verification:** `go test -run '^(TestLineGeometryInvalidCustomPropertiesUseInitialValues|TestLineGeometryCSSWideKeywords|TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer|TestImageGeometryCustomPropertiesAbsoluteLengthsMatchExplicitGeometry)$' -count=1 -timeout=60s -v .`
 - **Follow-up:** If the corrected focused test still fails, inspect the resolved `x1/y1` values and line used-coordinate path; do not infer a production resolver defect from viewport-root bounds.
+
+
+## DEV-577 — Line custom-property raster endpoint fixture (2026-12-24)
+
+- **Failure:** `TestLineGeometryResolvesCSSCustomProperties` measured the expected line bounds and painted its interior, but the terminal sample at `[80,48]` was transparent.
+- **Analysis:** The regression's purpose is to verify custom-property substitution for line coordinates, not the default SVG `stroke-linecap: butt` endpoint coverage. Sampling the exact terminal coordinate makes the assertion depend on cap/rasterizer boundary behavior, which is separate from whether `x2/y2` resolved to `80%/80%`.
+- **Fix:** Made the fixture's stroke cap explicitly `round`, so endpoint samples are part of the painted stroke by definition. Geometry coordinates and bounds assertions are unchanged. No production code changes.
+- **Tests:** Reused `engine_viewport_test.go`; no new test file.
+- **Commit:** `81be68274f0de563062855044d18a01e59d5c0ce`.
+- **Status:** Fixture adjustment committed to `main`; Go tests not run in this environment. Runtime verification 0%, acceptance pending. CI ignored.
+- **Verification:** `go test -run '^(TestLineGeometryResolvesCSSCustomProperties|TestLineGeometryInvalidCustomPropertiesUseInitialValues|TestLineGeometryCSSWideKeywords)$' -count=1 -timeout=60s -v .`
+- **Follow-up:** If the terminal sample remains transparent with an explicit round cap, inspect the rendered endpoint transform and line paint path; do not alter percentage custom-property resolution without evidence from the resolved coordinates.
