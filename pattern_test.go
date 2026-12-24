@@ -11032,13 +11032,11 @@ func TestPatternHrefTakesPrecedenceOverXLinkHref(t *testing.T) {
 	}
 }
 
-// TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent verifies that
-// a cached Pattern's href-plus-use dependency height is charged to its caller.
-
-
 // DEV-896 regression: cached Pattern summaries must accept a path whose
 // deepest reference is exactly maxSVGReferenceDepth, matching the live use
 // traversal budget. Only paths strictly beyond the limit are rejected.
+// TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent verifies that
+// a cached Pattern's href-plus-use dependency height is charged to its caller.
 func TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent(t *testing.T) {
 	build := func(hrefFrames, useFrames int, outerFirst bool) map[string]*svgPattern {
 		root := &svgNode{name: "svg", attrs: map[string]string{}}
