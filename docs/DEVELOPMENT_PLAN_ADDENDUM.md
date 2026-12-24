@@ -57,13 +57,16 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - Static review confirms both instance rendering and host userSpaceOnUse clip construction call `svgUsePlacementWithViewportOrigin`; clip construction additionally composes the host transform list. No production change made without a current-source reproduction.
 - **Gate:** user-side test output must include the current `xml_test.go` assertion wording (or at minimum the synchronized `HEAD`/ `origin/main` SHAs and a fresh targeted test run). The reported 1672 failures remain unresolved/unverified. CI ignored.
 
-## DEV-736 — ClipPath cycles and invalid indirect use references (2026-12-24)
+## DEV-736 — Resolve CSS math in `<use>` user-space Mask transforms (2026-12-24)
 
-- Fixed resource-level clipPath cycles so only the repeated dependency edge is ignored. The clipPath's own child silhouettes remain available; mutual cycles retain the non-cyclic geometry intersection. This covers self-cycle and mutual-cycle behavior in `TestUseCircularClipPathReferencesAreIgnored`.
-- Changed invalid indirect `<use>` references inside clipPath from document-fatal errors to an unavailable clip resource. The referencing graphics element is rendered without that invalid clip, matching `TestUseClipPathRejectsIndirectUseReferences`.
-- Removed the obsolete document-wide preflight that rejected indirect clipPath use references before rendering. Runtime resource validation still enforces the reference-depth limit.
-- Relevant implementation commits: `19413dd`, `3f26450`, `a772f1e`, `4bdbb0c`, `cde78e4`.
-- **Verification:** source reviewed on `main`; Go tests cannot be executed in this GitHub editing workflow. No pass claimed. Focused user-side validation pending; CI ignored.
+- **Audit finding:** the shared `svgUseSupplementalTransform` helper, used to position `userSpaceOnUse` Mask regions and Mask content, resolved x/y with `nestedSVGLengthWithFont`. That parser handled simple percentages and units but did not evaluate CSS math functions such as `calc()`, unlike ordinary `<use>` placement.
+- **Implementation:** switched the helper to `svgViewportCoordinate` for both axes, aligning Mask host-effect placement with the renderer's `<use>` coordinate resolver and CSS math support.
+- **Regression:** added `TestUseUserSpaceOnUseMaskResolvesCSSMathXY` to existing `use_test.go`; it compares x/y `calc(25% + 1px)` against axis-specific absolute equivalents (x=7 in a 24-unit viewport, y=5 in a 16-unit viewport), comparing every output pixel.
+- **Commits:** implementation `82946d533de8d8327c512933e676804fd4833611`; regression `ff2e89eb4cb0b0a14b66ec7414a42145741c831b`.
+- **Validation:** source-level review complete; Go tests were not executable in this GitHub editing workflow. Focused test remains pending; no pass claimed. CI ignored.
+- **Next:** audit equivalent CSS math and viewport-basis handling across userSpaceOnUse ClipPath and Mask resource transforms; then run focused effect parity tests.
+- **Progress:** implementation 100%; regression authored 100%; local execution 0%; protocol acceptance pending.
+
 
 ## DEV-737 — Preserve clip geometry at repeated resource edges (2026-12-24)
 
