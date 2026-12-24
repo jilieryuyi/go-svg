@@ -3919,3 +3919,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] Focused runtime validation pending: `go test -run '^TestMarkerOverflowNestedCascadeLayerOrder$' -count=1 -timeout=60s -v .`
 - [ ] Adjacent validation pending: `go test -run '^(TestMarkerOverflowNestedCascadeLayerOrder|TestMarkerOverflowNestedCascadeLayerIdentity|TestMarkerOverflowCascadeLayerAcrossStyleElements|TestMarkerOverflowCascadeLayers|TestMarkerOverflowRevertLayer)$' -count=1 -timeout=60s -v .`
 - Status: implementation committed; no Go test execution claim. CI ignored.
+
+
+## DEV-607 — Marker overflow presentation hint fallback
+
+- Failure: `TestMarkerOverflowRevertLayerNestedAndUnlayered/unlayered_rollback_preserves_presentation_hint`.
+- Change: presentation attributes are no longer synthetic author-layer candidates. They are used after author declarations, including `revert-layer` rollbacks, are exhausted. Invalid presentation values still fall back to `auto`.
+- Commit: `740433c33e1c86c7114ca7dd65ded3a6ecf55ddc` (`main`).
+- [ ] Focused: `go test -run '^TestMarkerOverflowRevertLayerNestedAndUnlayered$' -count=1 -timeout=60s -v .`
+- [ ] Adjacent: `go test -run '^(TestMarkerOverflowRevertLayerNestedAndUnlayered|TestMarkerOverflowInvalidValues|TestMarkerOverflowNestedCascadeLayerOrder|TestMarkerOverflowNestedCascadeLayerIdentity|TestMarkerOverflowCascadeLayers|TestMarkerOverflowRevertLayer)$' -count=1 -timeout=60s -v .`
+- Status: implementation committed; tests not executed here. CI ignored.
