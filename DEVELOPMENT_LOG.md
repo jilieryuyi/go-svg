@@ -185,3 +185,12 @@
 - Reused svg2image_test.go; no new test file.
 - Test commit: 5ba622fea75f5bcf7c250842ca492069b88e9255. Plan commit: 9a55b3c8cf5f173f755beee413d6552cd6f0a230.
 - Local Go tests were not executable through the GitHub interface; verification remains pending. No PASS claimed. CI ignored.
+
+ 
+## 2026-12-25 — DEV-853 dasharray oracle and context-stroke sampling
+
+- Updated the nested max dasharray case from a subtraction that generated a negative pathLength-calibrated oracle component to an addition case, retaining nested max and mixed percentage/absolute branch coverage without invalid negative dash input.
+- Moved the sibling context-stroke test sample to the stroke centerline by adjusting the test rectangle geometry; the prior alpha 0xbf was antialias coverage at the stroke edge, not proof of context color contamination.
+- Audited the recurring negative-root failure against current main: svg2image.go already maps negative XML root dimensions to auto and uses valid fallback/intrinsic dimensions. The reported transparent pixel is inconsistent with current source and should be rechecked after synchronizing main.
+- Commits: dash oracle a5a492f1d4273b24bef280d46258b75a57d5addd; context sample 76f4c611208021f322bb39eb65539f9371b9e7e5; plan 30f27a3922e83345ce960dd82dd3d95e7014b05c.
+- No production change was made because these two failures were caused by invalid/borderline test oracles. No local Go tests executed and no PASS claimed. CI ignored.
