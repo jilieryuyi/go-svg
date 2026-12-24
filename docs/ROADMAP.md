@@ -5038,3 +5038,16 @@ Test-only commit: `b903a728ed02ded049bcc3426609d240a320a941`. No production code
 - **状态**：测试预算场景修正已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
 - **进度**：根因定位 100%；测试修正 100%；本地验证 0%。
 - **验收**：`go test -run '^(TestParsePathAcceptsExactAggregatePointBudgetAfterArcs|TestParsePathOmitsCoincidentArcAfterClosepath|TestParsePathRestartsImplicitSubpathAfterClosepath)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-655：closepath 后省略弧段仍建立隐式子路径起点（2026-12-24）
+
+- **失败用例**：TestParsePathArcAfterClosePathMatchesExplicitSubpathStart/same-endpoint_arc；隐式路径仅解析出 1 个子路径，显式 M0 0 参考路径解析出 2 个。
+- **根因**：A/a 命令终点与 closepath 恢复的当前点重合时，弧段本身确实按 SVG 规则省略；但解析器错误地将“省略弧段”扩大为“不建立 closepath 后的隐式子路径”。这与其他绘制命令在 closepath 后恢复当前点并开始新子路径的行为不一致，也无法与显式 M 参考路径等价。
+- **修正**：closepath 后遇到弧命令时，先为隐式子路径记录恢复的当前点；若端点重合，仅省略弧段及其重复终点，不设置 beginsWithArc，以便后续切线衔接保持正确。隐式起点纳入聚合点数预算，预算不足时在创建子路径前返回 ErrDocumentTooComplex。
+- **回归覆盖**：更新 TestParsePathOmitsCoincidentArcAfterClosepath，明确区分“弧段省略”和“隐式子路径起点存在”；调整 TestParsePathAcceptsExactAggregatePointBudgetAfterArcs，验证省略弧段消耗一个起点预算、后续线段消耗一个终点预算；保留 TestParsePathArcAfterClosePathMatchesExplicitSubpathStart 的绝对/相对、普通/零半径/同终点比较。
+- **文件**：仅修改 path.go、path_parser_test.go，沿用现有测试文件。
+- **提交**：生产修正 a72bd6e；测试修正 c4978a5，均直接提交到 main。
+- **状态**：代码与回归测试已提交；当前操作环境未执行 Go 测试，运行验收待完成；CI 忽略。
+- **进度**：根因定位 100%；实现 100%；测试覆盖 100%；本地验证 0%。
+- **验收**：go test -run '^(TestParsePathArcAfterClosePathMatchesExplicitSubpathStart|TestParsePathOmitsCoincidentArcAfterClosepath|TestParsePathAcceptsExactAggregatePointBudgetAfterArcs|TestParsePathRestartsImplicitSubpathAfterClosepath)$' -count=1 -timeout=60s -v .
