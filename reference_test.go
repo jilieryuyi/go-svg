@@ -393,7 +393,7 @@ func TestParseGradientReferenceRejectsMalformedAndExternalURLs(t *testing.T) {
 		`url("#marker)`,
 		"url (#marker)",
 		"url(#marker\\",
-		"url(#marker\\\\2d\r\n tip)",
+		"url(#marker\\2d\r\n tip)",
 	} {
 		t.Run(raw, func(t *testing.T) {
 			if got := parseGradientReference(raw); got != "" {
