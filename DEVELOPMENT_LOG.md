@@ -685,3 +685,13 @@ Added `TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter` to the ex
 
 Suggested first run:
 `go test -count=1 -run '^TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter$' -v -parallel=1 -timeout=120s .`
+
+
+## DEV-906 follow-up — isolate rotated nested SVG viewport painting from BackgroundImage capture
+
+The user reported TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution returning opaque lime instead of opaque black at the three interior pixels of a rotated nested SVG viewport. The current main branch already contains per-child synchronizeBackgroundSurface for enable-background=new containers (714d2d9) and synchronizes the committed destination in the child capture wrapper. Therefore the earlier generic diagnosis of a missing child-boundary synchronization is insufficient for this case.
+
+Added TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution to the existing background_test.go. It preserves the outer new Background scope and rotated nested SVG geometry but removes the Filter, asserting opaque blue inside the transformed viewport and transparency outside. This distinguishes viewport raster/clip behavior from backdrop publication. Commit: 5eee3cb818464705eb8274e13d41741773d6d5d7. Go tests were not run in the remote editing environment; no PASS claimed. CI ignored.
+
+Run:
+go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution|TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution)$' -v -parallel=1 -timeout=120s .
