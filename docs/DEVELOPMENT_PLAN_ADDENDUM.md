@@ -543,3 +543,16 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Focused verification:** `go test -run '^(TestNestedUseInstancesRecomputeGradientStopsAtNearestHost|TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition|TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions)$' -count=1 -timeout=60s -v .`
 - **Status:** external-resource scope isolation committed; runtime validation pending.
 - **Progress:** root-cause isolation 100%; implementation 100%; focused Go validation 0%; broad suite validation 0%.
+
+
+## DEV-754 — Verify nested Use variable fallback ordering (2026-12-24)
+
+- **Coverage added:** extended the existing nested-Use Gradient regression in `use_test.go` with a second rendering case. The nearer nested `<use>` intentionally omits the custom property; the enclosing `<use>` defines it as red, while the inner host has an unrelated blue `currentColor`. The expected pixel is enclosing-host red.
+- **Purpose:** complement the nearest-host-wins case (inner blue) with the next-nearest-scope fallback case (outer red), ensuring the nested boundary change does not merely suppress the outer scope.
+- **Maintenance:** removed contradictory comments that described shallow-cloned instance roots as ancestors of original descendant nodes; documented the actual parent-pointer and boundary relationship in `engine.go`. Clarified external Gradient style isolation in `gradient.go`.
+- **Files changed:** `use_test.go`, `engine.go`, `gradient.go`.
+- **Commits:** `edf63f4adaedadb3fbd26b074e31d84d54bf88ff`, `0b39f7f093ddba5f16950c02f673bbb23acc56c4`, `ebfaab0b040b4493bf08366770982b7578945a52`.
+- **Validation:** source edits committed; Go tests have not been executed in this remote editing workflow. CI ignored; no test pass claimed.
+- **Focused verification:** `go test -run '^(TestNestedUseInstancesRecomputeGradientStopsAtNearestHost|TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition|TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions)$' -count=1 -timeout=60s -v .`
+- **Status:** additional fallback-order regression coverage committed; runtime validation pending.
+- **Progress:** nested scope code review 100%; outer-fallback test authored 100%; focused Go validation 0%; broad suite validation 0%.
