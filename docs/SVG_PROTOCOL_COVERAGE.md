@@ -1,3 +1,10 @@
+## SVG image sampling — remaining absolute-coordinate test call sites (2026-12-24)
+
+- Corrected the four-pixel interpolation test to sample its center in absolute source coordinates (-2.5,11.5) for negative/non-zero bounds.
+- Corrected the RGBA64 precision test to sample the absolute pixel coordinate (-7,11), rather than local (0,0).
+- Commit: 1c73643ce870ea035172f0c097ecff0c010041cb.
+- Conformance status: all direct test call sites were statically scanned after the correction; runtime verification remains pending. CI ignored.
+
 ## SVG image sampling — negative source bounds regression follow-up (2026-12-24)
 
 - Added deterministic negative-origin coverage using source bounds (-13,-12)-(-10,-8), asserting exact source pixel preservation at absolute pixel-center coordinates.
