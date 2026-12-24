@@ -1,3 +1,11 @@
+## DEV-882 — Audit Pattern computed opacity and transform inheritance chain (2026-12-25)
+
+- Rechecked current main sources. The reported old assertion text is absent from current pattern_test.go; the current file contains the premultiplied-alpha assertions and CSS style="transform: inherit" fixture (blob 6ea9726a7e993d78f4942dd5c3cdb54bfd20c32c).
+- Static opacity trace: parent computed style is captured during Pattern definition collection, Pattern opacity is resolved via resolveSVGOpacityCascade, and the Pattern opacity is composed at sampling. The 25%/50% reported samples are correct premultiplied RGBA values.
+- Static transform trace: resolved Pattern retains its original parent pointer; explicit CSS inherit resolves through styleProperty; patternComputedTransformValue parses the inherited transform; sampleWithBounds uses p.transform in the placement matrix.
+- No production change is justified without a fresh runtime failure. Static review complete; runtime validation pending on synchronized main. No PASS claimed. CI ignored.
+- Next acceptance: execute the focused Pattern tests after syncing to origin/main and report the exact commit SHA if any case remains failing.
+
 ## DEV-881 — Correct Pattern opacity assertions and CSS transform inheritance fixture (2026-12-25)
 
 - Corrected two Pattern opacity assertions to respect Go `image.RGBA` premultiplied channel storage. The reported `(64,0,0,64)` and `(128,0,0,128)` samples are valid red pixels at 25% and 50% opacity respectively; alpha assertions remain unchanged.
