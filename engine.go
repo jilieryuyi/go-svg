@@ -12966,7 +12966,13 @@ func activeSVGReferenceDepth(useStack, clipStack map[string]bool, budget *tempor
 	if budget != nil {
 		depth += len(budget.maskStack) + len(budget.filterStack)
 		if budget.patternContexts != nil {
-			depth += len(budget.patternContexts.buildingDefinitions)
+			// Selecting the top-level Pattern paint server is not itself a
+			// local-reference edge. Only Patterns nested beneath that root
+			// contribute frames to the shared reference-depth budget.
+			patternFrames := len(budget.patternContexts.buildingDefinitions)
+			if patternFrames > 1 {
+				depth += patternFrames - 1
+			}
 		}
 		// Contextual Pattern rendering creates fresh local use/clip maps.
 		// The budget counter preserves scopes owned by the caller's traversal
