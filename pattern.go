@@ -800,6 +800,58 @@ var patternTemplateAttributeNames = []string{
 	"patternTransform", "patternUnits", "patternContentUnits",
 }
 
+// patternNeedsTemplate reports whether this Pattern must consult its href
+// template for missing template attributes or drawable child content.
+func patternNeedsTemplate(node *svgNode) bool {
+	if node == nil || node.name != "pattern" {
+		return false
+	}
+	if !hasPatternContentChildren(node.children) {
+		return true
+	}
+	for _, key := range patternTemplateAttributeNames {
+		if _, exists := node.attrs[key]; !exists {
+			return true
+		}
+	}
+	return false
+}
+
+// patternHrefDependencyDepth returns the number of href edges followed while
+// resolving this Pattern's optional template. The count is relative to the
+// Pattern's own build entry, so callers can combine it with active <use> and
+// nested paint-server references. Like the resolver, it stops at invalid,
+// cyclic, or over-deep optional references; the current Pattern remains usable.
+func patternHrefDependencyDepth(node *svgNode, ids map[string]*svgNode) int {
+	seen := make(map[*svgNode]bool)
+	depth := 0
+	for current := node; patternNeedsTemplate(current); {
+		href, hasHref := current.attrs["href"]
+		if !hasHref {
+			href = current.attrs["xlink:href"]
+		}
+		ref := svgNodeLocalFragmentReference(current, trimXMLURIWhitespace(href))
+		if ref == "" {
+			break
+		}
+		target := ids[ref]
+		if target == nil || target.name != "pattern" || seen[target] {
+			break
+		}
+		seen[current] = true
+		depth++
+		// The resolver accepts at most maxSVGReferenceDepth Pattern nodes,
+		// which corresponds to at most maxSVGReferenceDepth href edges only
+		// when the final target is blocked. Preserve that blocked edge in the
+		// summary so a caller cannot hide it behind a cache hit.
+		if depth >= maxSVGReferenceDepth {
+			break
+		}
+		current = target
+	}
+	return depth
+}
+
 func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting map[string]bool) (*svgNode, bool) {
 	if node == nil || node.name != "pattern" {
 		return nil, false
@@ -822,17 +874,9 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 	}
 	href = trimXMLURIWhitespace(href)
 	var inherited *svgNode
-	// SVG 2 processes a paint-server template URL only when at least one
-	// template attribute is missing or the current Pattern has no drawable
-	// child content. A self-contained Pattern does not depend on href, so an
-	// invalid or cyclic optional reference must not disable its own content.
-	needsTemplate := !hasPatternContentChildren(node.children)
-	for _, key := range patternTemplateAttributeNames {
-		if _, exists := node.attrs[key]; !exists {
-			needsTemplate = true
-			break
-		}
-	}
+	// A self-contained Pattern does not depend on href, so an invalid or
+	// cyclic optional reference must not disable its own content.
+	needsTemplate := patternNeedsTemplate(node)
 	if href != "" && needsTemplate {
 		if ref := svgNodeLocalFragmentReference(node, href); ref != "" {
 			if target := ids[ref]; target != nil && target.name == "pattern" {
@@ -2001,6 +2045,15 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		if !ok {
 			return nil
 		}
+		// Template inheritance is resolved before the content dependency
+		// walk. Keep its active reference depth in that walk's budget so
+		// inherited <use> and paint-server references cannot bypass the
+		// combined limit merely because href recursion has already returned.
+		hrefDepth := patternHrefDependencyDepth(node, ids)
+		if hrefDepth > 0 {
+			dependencyDepth += hrefDepth
+			recordDependencyDepth(dependencyDepth)
+		}
 		// Resolve referenced paint servers before rasterizing this tile. This
 		// allows nested patterns while making cyclic paint-server chains
 		// terminate as transparent references instead of recursing indefinitely.
@@ -2099,6 +2152,9 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		}
 		for _, child := range resolved.children {
 			resolveDependencies(child, nil)
+		}
+		if hrefDepth > 0 {
+			dependencyDepth -= hrefDepth
 		}
 		if cyclicDependency {
 			cyclic[id] = true
