@@ -28041,3 +28041,13 @@
 - **生产逻辑**：仅增强诊断，不视为根因修复；待重新执行失败用例，根据标签差异追查 RawToken 名称栈及 namespace scope。
 - **测试组织**：不新增文件；后续如需回归，追加到 `xml_test.go` 或 `nested_test.go` 对应模块。
 - **验证**：当前连接可写 GitHub 文件但不能在仓库环境执行 Go 测试；未标记通过。建议重跑 `go test -run ^TestNestedUseContextStrokeGradientComposesUseTransformAndXY$ -count=1 -timeout=60s -v .` 并提供包含实际/预期标签的错误。
+
+
+### DEV-681 — 修正 context-stroke objectBoundingBox Gradient 的边缘采样（2026-12-24）
+
+- **失败用例**：`TestNestedUseContextStrokeObjectBoundingBoxGradientUsesOuterInstanceBounds`。左采样颜色 `RGBA(239,0,16,191)` 已明显红色主导，但 Alpha 191 未达到断言的 200。
+- **判断**：颜色方向正确，失败来自像素覆盖率，而非 objectBoundingBox Gradient 红蓝坐标方向。原始矩形边界与整数像素采样点组合，使左侧采样落在描边抗锯齿边缘/拐角附近。
+- **修正**：将两个测试矩形平移 `(0.25,0.25)`，使现有 `(0,1)`、`(7,1)` 像素中心进入描边覆盖区域；保留 Gradient、嵌套 use 结构、外层实例整体边界断言及 Alpha 阈值。
+- **生产代码**：未修改；本次像素结果不足以证明 Gradient 实现存在错误。
+- **测试组织**：仅修改 `nested_test.go` 现有用例，不新增文件。
+- **验证**：当前 GitHub 连接不能执行 Go 测试，尚未标记通过。定向命令：`go test -run ^TestNestedUseContextStrokeObjectBoundingBoxGradientUsesOuterInstanceBounds$ -count=1 -timeout=60s -v .`；随后回归同模块 context-stroke objectBoundingBox Pattern/Gradient 用例。
