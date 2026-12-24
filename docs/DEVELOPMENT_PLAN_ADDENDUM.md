@@ -610,4 +610,13 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Validation:** not run in remote editing workflow; no Go test pass claimed; CI ignored.
 - **Focused verification:** `go test -run '^(TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects|TestNonCommutingAffineUseMatchesDirectNestedSVGEffects|TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport|TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale)$' -count=1 -timeout=60s -v .`
 - **Status:** transform-order correction committed; runtime verification pending.
-- **Progress:** transform-order alignment 100%; focused validation 0%; broad suite validation 0%.
+- **Progress:** transform-order alignment 100%; focused validation 0%; broad suite validation 0%.## DEV-760 — Isolate nested `<use>` Symbol viewport sizing (2026-12-24)
+
+- **Reported case:** `TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions`. An outer `<use>` references an inner `<use>`; the inner `<use>` references a Symbol with its own `3×2` instance viewport. The outer host's `8×6` dimensions must not resize the inner Symbol viewport because the outer reference target is a `<use>`, not a `symbol` or `svg` viewport root.
+- **Source audit:** the raster path applies `use` width/height overrides only when the direct target is `symbol` or `svg`; the recursive inner `<use>` then resolves its own dimensions. The analytical path separately recurses through `nodeGeometryBoundsForUseInstance`. No production transform or viewport change is justified until these paths are compared using fresh diagnostics.
+- **Regression improvement:** extended the existing test in `use_test.go` to assert analytical bounds `[6,3]-[9,5]` independently of raster pixels and to include actual NRGBA values for failed inside/outside samples. No new test file.
+- **Commit:** `790d90db69bcbdf86a1752884e3fb72420fb305d`.
+- **Validation:** Go tests not executed in the remote GitHub editing workflow; no pass is claimed. CI ignored.
+- **Focused verification:** `go test -run '^TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions$' -count=1 -timeout=60s -v .`, followed by `go test -run '^(TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions|TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport|TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder|TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects)$' -count=1 -timeout=60s -v .`.
+- **Status:** diagnostic and analytical regression authored; production root cause remains open pending fresh focused output.
+- **Progress:** source audit 100%; bounds regression 100%; pixel diagnostics 100%; production correction 0%; focused Go validation 0%; adjacent Use validation 0%.
