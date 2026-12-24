@@ -178,13 +178,6 @@ func rasterizeFloatPaintWithError(dst *image.RGBA, paths [][]pathPoint, rule str
 	return rasterizeFloatPaintWithSamples(dst, paths, rule, sample, 4)
 }
 
-// rasterizeFloatPaintAtPixelCentersWithError is used for SVG clip geometry:
-// clip membership is evaluated at the device pixel center, not estimated by
-// supersampling the shape's area. Ordinary painted geometry keeps antialiasing.
-func rasterizeFloatPaintAtPixelCentersWithError(dst *image.RGBA, paths [][]pathPoint, rule string, sample func(x, y float64) (color.Color, error)) error {
-	return rasterizeFloatPaintWithSamples(dst, paths, rule, sample, 1)
-}
-
 func rasterizeFloatPaintWithSamples(dst *image.RGBA, paths [][]pathPoint, rule string, sample func(x, y float64) (color.Color, error), samples int) error {
 	if dst == nil || sample == nil || len(paths) == 0 {
 		return nil
