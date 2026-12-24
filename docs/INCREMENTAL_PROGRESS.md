@@ -1,3 +1,13 @@
+## DEV-774 — Symbol instance viewport as objectBoundingBox reference (2026-12-24)
+
+- For a `<use>` directly referencing `<symbol>`, the host `objectBoundingBox` ClipPath now uses the concrete symbol instance viewport, including use width/height overrides and x/y placement. Overflow-visible descendants no longer expand the clip's reference box.
+- Other `<use>` targets retain their prior geometry-bounds path; host transforms remain composed by the clip matrix.
+- Existing regression covers an inside pixel and two pixels outside the expected half-width clip. No new test file.
+- Commit: `b0bbb2ea`.
+- **Validation:** not run; no pass claimed; CI ignored.
+- **Next:** run the focused symbol/objectBoundingBox test and adjacent slice/transform/nested clip regressions.
+
+
 ## DEV-773 — Host viewport restoration during `<use>` ClipPath rasterization (2026-12-24)
 
 - Captured the referencing element's viewport dimensions and origin before rendering a clipped target layer; explicitly restore that viewport while resolving and rasterizing the host ClipPath. This prevents nested referenced SVG viewport traversal from changing the coordinate context used by host clip geometry.
