@@ -28692,3 +28692,16 @@
 - **验收命令：** `go test -count=1 -run='^(TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip|TestBackgroundAlphaFilterRegionAndPostFilterMaskComposeIndependently|TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently|TestBackgroundCaptureUsesFinalFilterOutput)$' -v -parallel=1 -timeout=1m .`。
 - **进度：** 根因定位 100%；主依赖判定修复 100%；现有回归复用 100%；本地 Go 测试验证 0%；整体 75%。
 - **下一步：** 将“是否替换背景”从输入名称启发式继续细化为滤镜最终输出语义分析，审查 feBlend、feComposite、feMerge 等终端原语对 BackgroundImage 的保留/裁切行为。
+
+
+## DEV-795 — BackgroundAlpha-only Filter 不得触发背景替换（2026-12-24）
+
+- **失败用例：** `TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop` 的半透明背景像素输出 alpha=128，预期 source-over 后 alpha=192；透明与不透明背景子场景用于约束其余边界。
+- **根因：** `applySVGFilter` 将 `usesBackgroundImage || usesBackgroundAlpha` 合并成 `usesBackgroundInput`，并把它作为 `replaceBackdrop` 传给最终滤镜合成器。`BackgroundAlpha` 是标量 alpha 输入，不是完整背景图像；仅使用 BackgroundAlpha 的 `feComposite operator="in"` 产生前景贡献，却因此清除了已有半透明目标像素。
+- **修复：** 最终合成器的 replacement 标志仅由主依赖树是否实际读取 `BackgroundImage` 决定。BackgroundAlpha-only 仍按普通 source-over 合成；移除合并标志，避免把两类输入混为一谈。
+- **测试组织：** 复用 `background_test.go` 现有透明/半透明/不透明背景测试，不新增文件。
+- **提交：** `dae533c77afd72fad00b8b5d0b4cb841adb9d460`（首次替换参数调整）；`877a770b01ccba955da27fe1efbde130d892b51f`（移除旧的合并标志及未使用变量）。
+- **验证：** 远程编辑环境不能执行 Go 测试；待本地验收，不宣称通过。CI 忽略。
+- **验收命令：** `go test -count=1 -run='^(TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop|TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip|TestBackgroundCaptureUsesFinalFilterOutput|TestFeBlendNormalBackdropInputsPreserveTransparentPartialAndOpaquePixels)$' -v -parallel=1 -timeout=1m .`。
+- **进度：** 根因定位 100%；replacement 分类修复 100%；相关回归复用 100%；本地 Go 测试验证 0%；整体 75%。
+- **下一步：** 继续将背景替换判断与最终输出语义绑定，覆盖 `BackgroundImage` 单独输入、与 BackgroundAlpha 联合输入及多 primitive/feMerge 终端图的输出行为，防止仅按输入存在性误判。
