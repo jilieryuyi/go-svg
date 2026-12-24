@@ -17982,3 +17982,10 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - This restores self-referencing clipPath geometry and preserves the non-cyclic shape contribution in mutual cycles.
 - Indirect `<use>` references inside clipPath are still handled as unavailable clip resources by current main renderer paths; the reported fatal error string is not present in current source. Runtime verification pending.
 
+## SVG `<use>` instance transform and viewport coordinate frames — current audit (2026-12-24)
+
+- The implementation work in DEV-737–DEV-766 covers host-transform ownership, nested Symbol/SVG viewport mapping, non-commuting affine transform order, percentage coordinate resolution, referenced-root viewport bounds, overflow clipping, and Context Paint sampling transforms.
+- The corresponding regression inventory is consolidated in `use_test.go`, including direct-SVG equivalence cases, nested/sibling viewport restoration, analytical geometry bounds, CSS dimension isolation, and context-fill/context-stroke paint-server cases.
+- Current source semantics: percentage geometry resolves against viewport extents; the viewBox matrix performs the origin translation. Geometry bounds and viewport clipping must be compared in a common coordinate space. A Symbol's viewport clips its content but does not independently enlarge its painted geometry bounds. Context Paint sampling transforms are tracked separately from full geometry/object-bounding-box transforms.
+- **Evidence state:** implementation and regression source are committed, but focused local Go execution and independent-renderer comparison remain outstanding. Do not count this workstream as accepted or runtime-verified yet. CI ignored.
+- **Next:** execute the focused acceptance sequence in DEV-767, then compare representative non-commuting affine and Symbol viewport fixtures against an independent SVG renderer before closing this clause group.
