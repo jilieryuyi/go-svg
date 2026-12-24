@@ -1384,6 +1384,8 @@ func TestRectangleCornerRadiusAutoInvalidAndDegenerateCases(t *testing.T) {
 		{name: "ry copies to rx", ry: "8", wantX: 8, wantY: 8},
 		{name: "rx auto copies ry", rx: "auto", ry: "7", wantX: 7, wantY: 7},
 		{name: "ry auto copies rx", rx: "9", ry: "auto", wantX: 9, wantY: 9},
+		{name: "auto rx clamps to its own width", rx: "auto", ry: "8", boxWidth: 20, boxHeight: 10, wantX: 8, wantY: 5},
+		{name: "auto ry clamps to its own height", rx: "8", ry: "auto", boxWidth: 10, boxHeight: 20, wantX: 5, wantY: 8},
 		{name: "both auto", rx: "auto", ry: "auto", wantX: 0, wantY: 0},
 		{name: "negative rx invalid", rx: "-3", ry: "5", wantX: 0, wantY: 5},
 		{name: "negative ry invalid", rx: "4", ry: "-2", wantX: 4, wantY: 0},
