@@ -1232,7 +1232,7 @@ func TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignmentsDirectMatrix(t *
 						"preserveAspectRatio": align + " " + mode,
 					},
 				}
-				got, visible, err := nestedSVGViewportMatrix(n, identity(), 100, 100, 100, 100, 16, 16)
+				got, visible, err := nestedSVGViewportMatrix(n, identity(), 40, 20, 100, 100, 16, 16)
 				if err != nil {
 					t.Fatalf("nestedSVGViewportMatrix() error = %v", err)
 				}
