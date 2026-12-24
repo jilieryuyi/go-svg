@@ -9977,6 +9977,13 @@ func parseFloatPoints(raw string) []pathPoint {
 // signs alone do not delimit adjacent point coordinates. Malformed input is
 // rejected as a whole so callers never render a silently truncated point list.
 func parseSVGPointList(raw string) ([]pathPoint, bool) {
+	// Trim only SVG wsp characters at the edges before tokenization. In
+	// particular, a trailing wsp after the final coordinate is not a
+	// coordinate separator and must not require another pair.
+	raw = strings.Trim(raw, " \n\r\t")
+	if raw == "" {
+		return nil, true
+	}
 	skipWhitespace := func(i int) int {
 		for i < len(raw) && (raw[i] == ' ' || raw[i] == '\n' || raw[i] == '\r' || raw[i] == '\t') {
 			i++
@@ -10033,10 +10040,7 @@ func parseSVGPointList(raw string) ([]pathPoint, bool) {
 		return i, hadWhitespace
 	}
 
-	i := skipWhitespace(0)
-	if i == len(raw) {
-		return nil, true
-	}
+	i := 0
 	points := make([]pathPoint, 0, 8)
 	for {
 		x, next, ok := parseNumber(i)
@@ -10055,10 +10059,11 @@ func parseSVGPointList(raw string) ([]pathPoint, bool) {
 			return nil, false
 		}
 		points = append(points, pathPoint{x: x, y: y})
-		// Whitespace after the final coordinate is permitted by the
-		// points grammar. Do not treat it as a separator that requires
-		// another coordinate pair.
-		if skipWhitespace(next) == len(raw) {
+
+		// After the y coordinate, a separator is optional only at end of
+		// input. A comma at the end remains malformed.
+		next = skipWhitespace(next)
+		if next == len(raw) {
 			return points, true
 		}
 		i, ok = consumeSeparator(next)
