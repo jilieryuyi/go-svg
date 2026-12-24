@@ -4771,3 +4771,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Current source inspection**: applySVGFilter creates an identity-coordinate surface context for the default non-filterRes path, eagerly materializes the alpha input when the primary graph consumes BackgroundAlpha, and uses source-over publication when BackgroundImage is not consumed. Post-fix local execution is required to establish whether the old transparent result is resolved.
 - **Production changes**: none based on this pre-fix report.
 - **Validation**: pending focused run on current main; no pass claimed. CI ignored.
+
+### DEV-805 — triage nested-viewBox Pattern backdrop publication regression (2026-12-24)
+
+- **User-reported run**: TestBackgroundCapturePublishesPatternPercentagesInNestedViewBox started at 2026-12-24 22:32:53 +08:00 (14:32:53Z). Four expected Pattern-mark pixels were transparent instead of RGBA(128,0,64,192); the test also asserts transparent tile gaps.
+- **Chronology**: the run predates the BackgroundAlpha-only publication fix dae533c77afd72fad00b8b5d0b4cb841adb9d460 (14:58:43Z) and the combined BackgroundImage + BackgroundAlpha classification fix fc5ac9280ba454e94b70d14864546174680d42d6 (15:03:06Z).
+- **Fixture semantics**: a nested SVG viewport maps viewBox 10 20 4 2 to an 8x4 viewport. A userSpaceOnUse Pattern with width=50% paints the first half of each 4-device-pixel tile. A subsequent filter composites SourceGraphic with BackgroundAlpha using operator=in. The final expected semi-transparent blue/red composition is RGBA(128,0,64,192), while tile gaps remain transparent.
+- **Root-cause assessment**: this failure is consistent with the pre-fix BackgroundAlpha output being treated as a complete destination replacement rather than a foreground contribution source-over composited over the Pattern backdrop. The fixture exercises percentage Pattern geometry and nested viewBox mapping as well as the filter publication path; because all four marks failed transparent and the report predates the publication fix, it does not independently prove a current Pattern percentage or nested viewport defect.
+- **Production changes**: none based on this historical report. Retain the test as a cross-module regression for Pattern percentages × nested viewBox × BackgroundAlpha publication.
+- **Validation**: pending post-fix local execution; no pass claimed. CI ignored.
