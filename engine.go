@@ -11584,29 +11584,14 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		hasNestedViewport = true
 		clipNestedViewport = n.parent != nil && nestedPhysicalWidth > 0 && nestedPhysicalHeight > 0 && nestedSVGViewportClipsOverflow(n)
 		if clipNestedViewport {
-			// The clip rectangle is defined in the containing user space, while
-			// childBounds are expressed in this SVG's viewBox user space. Map
-			// all four physical viewport corners through the inverse of the
-			// complete viewport transform before intersecting; comparing the
-			// physical x/y rectangle directly with viewBox coordinates is only
-			// correct when there is no viewBox mapping.
+			// Child bounds are mapped through nestedViewport before clipping
+			// below, so keep the physical viewport rectangle in the same
+			// containing-user coordinate system. Applying the inverse here
+			// would produce viewBox-space coordinates and then compare them
+			// against already-mapped bounds.
 			clipX, clipY := nestedSVGViewportOriginWithParentOrigin(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize, svgViewportOriginX(budget), svgViewportOriginY(budget), style.xHeight)
-			inverse, invertible := newAffineInverse(nestedViewport)
-			if !invertible {
-				return floatBounds{}, fmt.Errorf("%w: singular nested viewport clip transform", ErrUnsupportedTransform)
-			}
-			for _, corner := range [][2]float64{
-				{clipX, clipY},
-				{clipX + nestedPhysicalWidth, clipY},
-				{clipX + nestedPhysicalWidth, clipY + nestedPhysicalHeight},
-				{clipX, clipY + nestedPhysicalHeight},
-			} {
-				x, y, valid := inverse.point(nestedViewport, corner[0], corner[1])
-				if !valid {
-					return floatBounds{}, fmt.Errorf("%w: invalid nested viewport clip bounds", ErrUnsupportedTransform)
-				}
-				nestedClipBounds.addPoint(x, y)
-			}
+			nestedClipBounds.addPoint(clipX, clipY)
+			nestedClipBounds.addPoint(clipX+nestedPhysicalWidth, clipY+nestedPhysicalHeight)
 		}
 	} else if n.name == "symbol" {
 		if _, _, viewWidth, viewHeight, hasViewBox, err := parseViewBox(n.attrs["viewBox"]); err != nil {
