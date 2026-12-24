@@ -11,7 +11,7 @@ Last updated: 2026-12-25
 - Do not publish a global coverage percentage until the normative edition, module scope, and requirement denominator are fixed.
 
 ## Latest repository baseline
-- Latest observed main HEAD: `e5e919ef463d65780c000b169d08cb50029aadb7` (2026-12-24 20:30:37 UTC).
+- Latest code baseline before this documentation checkpoint: `e5e919ef463d65780c000b169d08cb50029aadb7` (2026-12-24 20:30:37 UTC); documentation checkpoint commits: `16fb0418`, `d850076b`, `c67d1fbd`.
 - Latest commits include DEV-865/866 rounded-rectangle dash test helper-scope fixes and DEV-862 percentage-dash oracle tessellation alignment.
 - Active investigation: DEV-867, transformed rounded-rectangle `pathLength` calibration, especially non-scaling-stroke under rotation plus non-uniform scale. DEV-861 diagnostics remain in the existing test; no production root cause is established from the failure name alone.
 - This remote GitHub editing session cannot execute Go tests. Local execution status for DEV-867: 0%; no runtime PASS claim. CI ignored.
