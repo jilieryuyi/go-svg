@@ -12353,11 +12353,16 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 // hundreds of intermediate render layers. A repeated resource edge is
 // ignored (the resource's own child geometry remains valid). The current
 // resource is already included in activeDepth by the caller.
+var errSVGClipPathResourceCycle = fmt.Errorf("recursive SVG clipPath resource reference")
+
 func validateSVGClipPathResourceReferenceDepth(clip *svgNode, ids map[string]*svgNode, activeDepth int) error {
 	seen := map[*svgNode]bool{}
 	for current := clip; current != nil; {
 		if seen[current] {
-			return nil
+			// A resource-level cycle invalidates the complete clip silhouette.
+			// Returning success here used to let the current resource's own
+			// geometry paint, which is not fail-closed behavior.
+			return errSVGClipPathResourceCycle
 		}
 		seen[current] = true
 		raw, found := styleProperty(current, "clip-path")
@@ -13110,6 +13115,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
 		defer leaveClipReference()
 		if validationErr := validateSVGClipPathResourceReferenceDepth(clip, ids, activeSVGReferenceDepth(useStack, clipStack, budget)); validationErr != nil {
+			if validationErr == errSVGClipPathResourceCycle {
+				// Cyclic resource-level clipping produces an empty silhouette.
+				return nil
+			}
 			return validationErr
 		}
 		// A repeated resource edge is ignored at the edge itself. The
