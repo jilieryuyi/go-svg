@@ -1,3 +1,23 @@
+## DEV-839 — Correct root SVG inherit sizing, point-list trailing whitespace, and test context
+
+- **状态**：两处生产代码修复和一处测试辅助函数修正已提交；本地 Go 验证待执行。
+- **失败用例**：
+  - `TestRootSVGInitialAndUnsetSizingKeywordsUseViewBoxRatio/inherit`：根元素 `width: inherit` 错误回退到 XML `width="100"`，得到 (100,50) 而非 viewBox 固有尺寸 (8,4)。
+  - `TestSVGPointListGrammarAndMalformedInput/valid/comma_whitespace_and_signed_values`：点列表解析器在最后一个坐标后遇到尾随空白时仍要求另一个坐标对，误判合法输入。
+  - `TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS/negative_CSS_math_rx_computes_to_auto`：测试辅助闭包持有父级 `*testing.T`，子测试失败时触发父级 `FailNow`，产生误导性的 testing.go 二次错误。
+- **根因与修复**：
+  1. 根 SVG 没有 CSS 父元素；当级联获胜的 inline/stylesheet 声明为 `inherit` 且父级计算值不存在时，根尺寸应按初始 `auto` 处理。扩展 `rootSVGDimensionValue` 的 CSS-wide keyword 处理，阻止回退到已被级联覆盖的 presentation attribute。
+  2. `parseSVGPointList` 在解析 y 坐标后，先跳过尾随空白并检查是否到达输入末尾；尾随逗号仍然拒绝，其他分隔符和数值语法不变。
+  3. `TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS` 的 render/assertSame helper 显式接收当前 `*testing.T`，主测试和每个子测试均传入各自的测试上下文。
+- **测试组织**：复用 `svg2image_test.go` 现有三个测试，不新增测试文件。
+- **定向验证**：
+  - `go test -count=1 -run '^TestRootSVGInitialAndUnsetSizingKeywordsUseViewBoxRatio$' -v -parallel=1 -timeout=1m .`
+  - `go test -count=1 -run '^TestSVGPointListGrammarAndMalformedInput$' -v -parallel=1 -timeout=1m .`
+  - `go test -count=1 -run '^TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS$' -v -parallel=1 -timeout=1m .`
+- **合并回归**：`go test -count=1 -run '^(TestRootSVGInitialAndUnsetSizingKeywordsUseViewBoxRatio|TestSVGPointListGrammarAndMalformedInput|TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS)$' -v -parallel=1 -timeout=2m .`
+- **验证说明**：GitHub 文件接口提交并回读核实；远程接口不执行 Go 测试，等待本地运行结果。按要求忽略 CI。
+- **进度**：根因定位 100%；生产代码修改 100%；测试辅助函数修正 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-838 — Clamp copied auto rectangle radii independently by axis
 
 - **状态**：生产代码和定向测试已提交；本地 Go 验证待执行。
