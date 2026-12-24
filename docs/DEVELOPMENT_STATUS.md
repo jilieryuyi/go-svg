@@ -4197,3 +4197,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Replaced only the retry primitive with a valid opaque-white `feFlood`. The test still executes the successful Filter path through Mask → use → Filter, while preserving the shared budget, caller-owned scope baseline, and all cleanup assertions. No production changes or new test files.
 - Progress: test-purpose/output coupling identified 100%; fixture adjustment 100%; local Go execution 0%; protocol acceptance 0%. Tests not run here; CI ignored.
 - Validation commands are recorded in `DEVELOPMENT_PLAN.md`.
+
+
+## DEV-631 — feImage nested backdrop snapshot ownership
+- Removed a redundant second backdrop snapshot from the same-document feImage callback. `renderFeImageFragment` already creates the reference-level isolation snapshot; retaining the callback-level duplicate introduced an unnecessary `enable-background:new` frame and changed the ancestry seen by nested references.
+- Container-local incremental snapshots remain in `renderNodeContent` for accumulate containers that contain BackgroundImage/BackgroundAlpha consumers.
+- Focused regression: `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`; adjacent multi-level BackgroundAlpha and retry tests are listed in `DEVELOPMENT_PLAN.md`.
+- Progress: source-path review 100%; implementation change 100%; local Go execution 0%; protocol acceptance pending. The current environment cannot execute Go tests; no pass claim is made. CI is ignored.

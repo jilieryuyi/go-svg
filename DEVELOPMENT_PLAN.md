@@ -3213,3 +3213,12 @@
 - 修改：重试时将 Filter 子元素替换为合法、确定性输出的 `feFlood`（白色、完全不透明）。保留原 Mask、Use、Filter 引用、共享预算、调用者作用域基线和所有清理断言；仍实际执行 Filter 成功路径，并以 alpha Mask 验证目标绘制。只改既有测试，不改生产代码，不新增测试文件。
 - 状态：测试目标与重试输出耦合问题定位 100%；fixture 调整 100%；本地 Go 执行 0%；协议验收 0%。未运行测试，不宣称通过；CI 忽略。
 - 验收：`go test -run '^TestMaskUseNestedFilterFailurePreservesCallerScopesAndCanRetry$' -count=1 -timeout=60s -v .`；相邻验证：`go test -run '^(TestMaskUseNestedFilterFailurePreservesCallerScopesAndCanRetry|TestNestedMaskReferenceStackUnwindsAfterDescendantFailure|TestMaskDescendantFailureReleasesScopeAndAllowsRetry)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-631 — 避免同一 feImage 引用重复建立背景快照（2026-12-24）
+
+- 失败用例：\x60TestMultilevelNestedFeImageBackdropScopesRemainIsolated\x60。外层调用者的半透明红色背景被嵌套渲染结果污染，像素从预期的半透明红色变成混合色。
+- 根因：同文档 \x60feImage\x60 的统一入口 \x60renderFeImageFragment\x60 已经为整个引用渲染建立隔离快照；\x60feImage\x60 分支的回调又根据 \x60containerHasDescendantBackgroundFilter\x60 无条件为同一引用建立第二层快照。重复的 \x60enable-background:new\x60 帧改变了嵌套实例的最近背景帧祖先链，导致嵌套背景读取/发布路径多出一个不必要的作用域。
+- 修改：删除回调中的重复 \x60pushBackgroundSnapshot\x60。保留 \x60renderFeImageFragment\x60 作为同文档 feImage 唯一的引用级隔离边界；容器内部需要增量背景快照时，仍由 \x60renderNodeContent\x60 按 accumulate 容器语义建立。没有新增测试文件。
+- 状态：源码路径审查 100%；重复快照修正 100%；本地 Go 执行 0%；协议验收待验证。当前环境不能执行 Go 测试，未声称目标测试通过；CI 按要求忽略。
+- 验收：\x60go test -run '^TestMultilevelNestedFeImageBackdropScopesRemainIsolated$' -count=1 -timeout=60s -v .\x60；随后运行 \x60go test -run '^(TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated|TestMultiLevelFeImageBackgroundAlphaKeepsOuterBackdropSnapshot|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry)$' -count=1 -timeout=60s -v .\x60。
