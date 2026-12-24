@@ -3004,12 +3004,25 @@ func TestRenderCompressedSVGStreams(t *testing.T) {
 	}
 	for _, compressor := range compressors {
 		t.Run(compressor.name, func(t *testing.T) {
+			plain := []byte(testSVG)
 			var encoded bytes.Buffer
-			if err := compressor.write(&encoded, []byte(testSVG)); err != nil { t.Fatal(err) }
+			if err := compressor.write(&encoded, plain); err != nil { t.Fatal(err) }
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 20, 10
+
+			decoded, err := decodeSVGInput(encoded.Bytes(), opts.MaxInputBytes)
+			if err != nil { t.Fatalf("decodeSVGInput(%s): %v", compressor.name, err) }
+			if !bytes.Equal(decoded, plain) {
+				t.Fatalf("decodeSVGInput(%s) changed SVG payload: got %d bytes, want %d", compressor.name, len(decoded), len(plain))
+			}
+
+			plainImage, err := Render(plain, opts)
+			if err != nil { t.Fatalf("Render(plain SVG): %v", err) }
 			img, err := Render(encoded.Bytes(), opts)
 			if err != nil { t.Fatalf("Render(compressed SVG): %v", err) }
+			if !reflect.DeepEqual(img.Pix, plainImage.Pix) {
+				t.Fatalf("Render(%s SVG) differs from rendering its decoded payload", compressor.name)
+			}
 			if got := color.RGBAModel.Convert(img.At(5, 5)).(color.RGBA); got != (color.RGBA{R: 255, A: 255}) {
 				t.Fatalf("compressed SVG pixel = %#v, want opaque red", got)
 			}
