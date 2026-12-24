@@ -5573,3 +5573,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] Execute focused meet/slice percentage regression and adjacent Marker viewBox tests locally.
 - **Commit:** `9724a758fdc7d7ccb4fabeb60969731dc3b1439e` on `main`.
 - **Status:** implementation committed; runtime verification pending. CI ignored.
+
+
+## DEV-618 — Unify Marker reference mapping
+
+- [x] Reuse `nestedSVGViewportMatrix` for viewport clipping reference-point mapping.
+- [x] Remove duplicate preserveAspectRatio offset calculations from the clipping path.
+- [ ] Verify xMin/xMid/xMax and YMin/YMid/YMax cases locally, then run the broader Marker suite.
+- **Commit:** `22e3264462ba33aab1ddeba4559471e0751b1d2e` on `main`.
+- **Status:** implementation committed; runtime verification pending. CI ignored.
