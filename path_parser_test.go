@@ -2449,9 +2449,9 @@ func TestArcToPointsHandlesStableExtremeRadii(t *testing.T) {
 // reports its complexity limit instead of silently violating the tolerance.
 func TestArcToPointsRejectsExcessiveSubdivision(t *testing.T) {
 	_, err := arcToPoints(
-		pathPoint{x: -1e9, y: 0},
-		pathPoint{x: 1e9, y: 0},
-		1e9, 1e9, 0, false, true, 0.25, maxSVGPathPoints,
+		pathPoint{x: -1e12, y: 0},
+		pathPoint{x: 1e12, y: 0},
+		1e12, 1e12, 0, false, true, 0.25, maxSVGPathPoints,
 	)
 	if err != ErrDocumentTooComplex {
 		t.Fatalf("arcToPoints error = %v, want %v", err, ErrDocumentTooComplex)
