@@ -1219,8 +1219,6 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 		if contextStyle != nil && contextStyle.contextPaintViewportSet {
 			viewportWidth = contextStyle.contextPaintViewportWidth
 			viewportHeight = contextStyle.contextPaintViewportHeight
-			viewportOriginX = contextStyle.contextPaintViewportOriginX
-			viewportOriginY = contextStyle.contextPaintViewportOriginY
 		}
 		patternX, xOK := parsePatternCoordinateInViewport(p.rawX, p.units, viewportWidth)
 		patternY, yOK := parsePatternCoordinateInViewport(p.rawY, p.units, viewportHeight)
@@ -1229,8 +1227,8 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 		// SVG length-percentage coordinates are resolved from the active
 		// user coordinate system's zero point. A non-zero viewBox minimum is
 		// applied by the viewport-to-device transform; adding it here would
-		// count the viewBox translation twice. Keep viewportOriginX/Y for
-		// context-paint viewport selection and transform-origin resolution only.
+		// count the viewBox translation twice. Transform-origin resolution
+		// independently uses the active viewport stored in the shared budget.
 		if !xOK && trimPatternXMLWhitespace(p.rawX) == "" { patternX, xOK = 0, true }
 		if !yOK && trimPatternXMLWhitespace(p.rawY) == "" { patternY, yOK = 0, true }
 		if !xOK || !yOK || !wOK || !hOK || w <= 0 || h <= 0 || w > 128 || h > 128 ||
