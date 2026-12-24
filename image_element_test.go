@@ -3958,17 +3958,17 @@ func TestSVGNestedViewBoxOriginWithPercentageCoordinates(t *testing.T) {
 func TestNestedSVGPreserveAspectRatioMeetSliceAndViewportClip(t *testing.T) {
 	tests := []struct {
 		name, preserve string
-		inside, letterbox, clipped [2]int
+		inside, transparent, clipped [2]int
 	}{
 		{
-			name: "meet letterboxes vertically and horizontally",
+			name: "meet fits width and letterboxes vertically",
 			preserve: "xMidYMid meet",
-			inside: [2]int{5, 3}, letterbox: [2]int{2, 3}, clipped: [2]int{5, 1},
+			inside: [2]int{5, 3}, transparent: [2]int{5, 1}, clipped: [2]int{1, 3},
 		},
 		{
-			name: "slice fills width and leaves vertical letterbox",
+			name: "slice fills viewport and crops horizontally",
 			preserve: "xMidYMid slice",
-			inside: [2]int{5, 3}, letterbox: [2]int{5, 1}, clipped: [2]int{1, 3},
+			inside: [2]int{5, 3}, transparent: [2]int{5, 0}, clipped: [2]int{1, 3},
 		},
 	}
 	for _, tc := range tests {
@@ -3994,7 +3994,7 @@ func TestNestedSVGPreserveAspectRatioMeetSliceAndViewportClip(t *testing.T) {
 				if got.A != 0 { t.Errorf("pixel %v = %#v, want transparent", point, got) }
 			}
 			assertRed(tc.inside)
-			assertTransparent(tc.letterbox)
+			assertTransparent(tc.transparent)
 			assertTransparent(tc.clipped)
 		})
 	}
