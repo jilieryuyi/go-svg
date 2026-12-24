@@ -487,3 +487,8 @@ Viewport clipping previously recalculated viewBox scale and preserveAspectRatio 
 ## Increment L1836 — Reference anchoring with a non-zero viewBox origin
 
 The content transform previously composed `viewBoxMatrix * translate(-refX,-refY)`. That does not cancel the viewBox origin translation: for a non-zero origin the reference point remains displaced. The correct composition maps the reference point first, then applies `translate(-mappedRef)` in viewport coordinates before the viewBox mapping. Content painting and viewport clipping now share the same mapped reference point. Commit `a0fbae437f5b0b9ba0aa329244408943b851e86e`. Runtime verification pending.
+
+
+## Increment L1837 — Shared Marker URL tokenizer test fixture
+
+The quoted URL test had invalid XML: a double-quoted CSS URL was placed inside a double-quoted XML attribute without escaping. The test now uses single quotes for the outer XML attribute, matching the valid pattern used by the ClipPath counterpart. The CSS input remains `URL( "#tip" )`; production tokenizer code was not changed. Commit `1ce046e9271f72a7735a79dc4786d22a3d6233d8`. Runtime verification pending.
