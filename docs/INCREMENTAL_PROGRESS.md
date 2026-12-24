@@ -8502,3 +8502,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **状态**：已提交；Go 测试未在当前环境执行，待验收；CI 忽略。
 - **进度**：根因定位 100%；测试修正 100%；本地执行 0%。
 - **验收命令**：`go test -run '^(TestParseCSSColorFunctionRejectsUnsupportedSpaces|TestParseCSSColorFunctionAdditionalPredefinedSpaces|TestParseCSSColorFunctionSRGB)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-629 — 修正 CSS Color 4 sRGB 裁剪与宽色域主色映射（2026-12-24）
+
+- 失败用例：`TestParseCSSColorFunctionSRGB` 的 sRGB clamps、Display-P3 red、Rec.2020 red。
+- 根因：`srgb` / `srgb-linear` 输入被送入 OKLCH gamut mapping，破坏逐通道裁剪；Display-P3 / Rec.2020 主色在矩阵转换后落到 sRGB 主色端点，但 Local-MINDE 搜索残留了少量次要通道。
+- 修正：sRGB 两个输入空间直接按输出通道裁剪，不执行色域映射；宽色域转换的裁剪结果若精确落在 sRGB 主色端点，则直接返回端点。普通混合色仍使用既有 Local-MINDE 映射。
+- 测试组织：复用 `color_test.go` 现有 `TestParseCSSColorFunctionSRGB`，不新增测试文件。
+- 状态：生产代码与计划记录已提交；当前远端操作环境未执行 Go 测试，待本地定向验收；CI 按要求忽略。
+- 进度：根因定位 100%；修复实现 100%；本地 Go 验证 0%。
+- 验收：`go test -run '^TestParseCSSColorFunctionSRGB$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestParseCSSColorFunctionSRGB|TestParseCSSColorFunctionAdditionalPredefinedSpaces|TestCSSColor4WideGamutChromaticMatrixReferenceVectors|TestCSSColor4DisplayP3TransferFunctionReferenceVector|TestCSSColor4A98Rec2020ProPhotoNeutralReferenceValues)$' -count=1 -timeout=60s -v .`。
