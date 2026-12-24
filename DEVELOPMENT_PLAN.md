@@ -29549,3 +29549,18 @@
 - **关联验收**：`go test -count=1 -run 'ConvolveMatrix.*(Divisor|ZeroSum|Kernel)' -v -parallel=1 -timeout=3m .`。
 - **验证说明**：通过远程 GitHub 接口修改和复核源码；当前环境无法运行仓库 Go 测试，不宣称测试通过。
 - **进度**：根因与语义修正 100%；代码提交 100%；本地回归待执行；本项整体 80%。
+
+
+## DEV-USE-20261225-A — Nested SVG percentage <use> pixel fixtures
+
+- **状态**：测试夹具与像素断言已修正并提交；定向/全量 Go 回归待执行。
+- **相关失败**：`TestUsePercentagePositionUsesNearestNestedSVGViewBox`、`TestUsePercentagePositionComposesWithNestedSVGTransform`。
+- **根因一（nearest viewport 用例）**：原用例的根 SVG 与嵌套 SVG 使用相同的 `viewBox="0 0 16 8"`，并未真正区分“最近嵌套 viewport”与根 viewport；同时其外部像素断言把 symbol 的完整实例尺寸误判为越界。修正根 viewBox 为 `0 0 32 16`，保留嵌套 viewBox `0 0 16 8`，使最近 viewport 的百分比基准可被独立验证。按两层映射，50% use 定位为设备像素 (2,1)，symbol 视口映射后覆盖 2×1 像素。
+- **根因二（transform 用例）**：嵌套 viewBox 为 `10 20 16 8`，use 的 `x=75%`、`y=275%` 分别解析为 12、22；viewBox 映射后为 (1,1)，嵌套 SVG 的 `translate(2 1)` 与外层 group 的 `translate(1 0)` 合成后实例原点为 (4,2)。原测试把纵向采样点整体下移一行，且把实际实例内部的 y=2 误判为透明。
+- **修正**：只调整既有 `use_test.go` 的根 viewBox 和像素采样点，不修改生产变换代码；测试仍覆盖最近嵌套 viewport、非零 viewBox 原点、嵌套 transform 组合和视口外透明区域。
+- **Pattern 失败状态**：`TestPatternTilesShareTemporarySurfaceBudget` 的 ID 表夹具已在此前提交 `f06ce6846110d22310c1e0343fa4804ad2fa1a96` 修正；当前 `main` 测试源码已传入 `map[string]*svgNode{"tile": root.children[0]}`。用户此次提供的失败运行时间早于该修正提交，故不重复修改。
+- **本次提交**：`2e1b67df6f96f3532574a3a71ad3e99d3b5b6eea`。
+- **定向验收**：`go test -count=1 -run '^(TestUsePercentagePositionUsesNearestNestedSVGViewBox|TestUsePercentagePositionComposesWithNestedSVGTransform)$' -v -parallel=1 -timeout=2m .`。
+- **关联验收**：`go test -count=1 -run 'UsePercentagePosition|NestedSVGViewport' -v -parallel=1 -timeout=3m .`。
+- **全量验收**：`go test ./... -json -timeout=300s`，用于重新分类之前报告的 1606 项失败；本环境无法从 GitHub 远程编辑接口执行 Go 测试。
+- **进度**：Pattern 夹具已修复；两个 use 测试坐标核算与夹具修正 100%；定向、关联及全量回归待本地执行；本项整体 80%。
