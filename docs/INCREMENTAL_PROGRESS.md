@@ -8327,3 +8327,9 @@ The compiler continued to report a missing comma at the closing line of the `var
 - 提交：`ce0bcb413a28b62db2dba14880d91ef7fb500c43`、`ee7f6ff70afec003f3e14337cb19758c6d3ee2ca`。
 - 尚未执行 Go 测试，待本地验证；CI 忽略。
 - 定向命令：`go test -run '^TestMarkerPatternPhaseStableAcrossNonPeriodTranslation$' -count=1 -timeout=60s -v .`
+
+
+### 2026-12-24 — Marker percent-encoded Unicode ID test
+- Root cause: the test sampled `(5,2)`, whose pixel center `(5.5,2.5)` lies on the marker triangle edge from `(3,0)` to `(0,1)` after placement at `(4,2)`. The observed alpha `0x70` is antialias coverage, not evidence of failed ID decoding.
+- Changed the sample to `(4,2)`, an interior point, and clarified the assertion message/comment.
+- Commit: `441366be98c50580bc0ef49cd8ada75f776f916b`. Tests have not been run in this environment.
