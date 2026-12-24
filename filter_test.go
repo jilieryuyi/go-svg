@@ -42839,7 +42839,7 @@ func TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds(t *testing
 	}
 	t.Logf("BackgroundAlpha diagnostic: backdrop=%v active=%p dependencies=%+v primary=%v", backdrop.Bounds(), activeBackgroundFrame(budget), plan, primary)
 	dst := image.NewRGBA(bounds)
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	if err := applySVGFilter(dst, target, svgStyle{fillOpacity: 1, strokeOpacity: 1}, identity(), nil, nil,
 		map[string]*svgNode{"alpha-mask": filter}, make(map[string]bool),
 		make(map[string]bool), budget, "alpha-mask"); err != nil {
 		t.Fatalf("apply BackgroundAlpha mask over non-zero bounds: %v", err)
