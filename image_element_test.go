@@ -4040,17 +4040,17 @@ func TestNestedSVGPreserveAspectRatioAlignmentOffsets(t *testing.T) {
 	}{
 		{
 			name: "meet yMin", preserve: "xMidYMin meet",
-			markupRect: `<rect x="0" y="0" width="4" height="1" fill="#ff0000"/>`,
+			markupRect: `<rect x="0" y="0" width="4" height="0.5" fill="#ff0000"/>`,
 			probes: [][3]int{{5, 1, 1}, {5, 2, 0}, {5, 3, 0}},
 		},
 		{
 			name: "meet yMid", preserve: "xMidYMid meet",
-			markupRect: `<rect x="0" y="0" width="4" height="1" fill="#ff0000"/>`,
+			markupRect: `<rect x="0" y="0" width="4" height="0.5" fill="#ff0000"/>`,
 			probes: [][3]int{{5, 1, 0}, {5, 2, 1}, {5, 3, 0}},
 		},
 		{
 			name: "meet yMax", preserve: "xMidYMax meet",
-			markupRect: `<rect x="0" y="0" width="4" height="1" fill="#ff0000"/>`,
+			markupRect: `<rect x="0" y="0" width="4" height="0.5" fill="#ff0000"/>`,
 			probes: [][3]int{{5, 2, 0}, {5, 3, 1}, {5, 4, 0}},
 		},
 		{
