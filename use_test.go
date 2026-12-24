@@ -1056,7 +1056,7 @@ func TestUsePercentagePositionWithNonZeroNestedViewBoxOrigin(t *testing.T) {
 // SVG length-percentage math for use x/y must resolve in the nearest
 // nested viewport's user coordinate system before host transforms are composed.
 func TestUsePercentagePositionCSSMathComposesWithNestedSVGTransform(t *testing.T) {
-	render := func(position string) *image.RGBA {
+	render := func(axis, position string) *image.RGBA {
 		t.Helper()
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
 			<defs>
@@ -1066,7 +1066,7 @@ func TestUsePercentagePositionCSSMathComposesWithNestedSVGTransform(t *testing.T
 			</defs>
 			<g transform="translate(1 0)">
 				<svg x="0" y="0" width="8" height="4" viewBox="10 20 16 8" preserveAspectRatio="none" transform="translate(2 1)">
-					<use href="#math-position" x="` + position + `"/>
+					<use href="#math-position" width="2" height="2" ` + axis + `="` + position + `"/>
 				</svg>
 			</g>
 		</svg>`)
@@ -1074,15 +1074,24 @@ func TestUsePercentagePositionCSSMathComposesWithNestedSVGTransform(t *testing.T
 		opts.Width, opts.Height = 16, 8
 		img, err := Render(src, opts)
 		if err != nil {
-			t.Fatalf("Render(use x=%q): %v", position, err)
+			t.Fatalf("Render(use %s=%q): %v", axis, position, err)
 		}
 		return img
 	}
 
-	mathPosition := render("calc(75% + 1px)")
-	resolvedPosition := render("13")
-	if !bytes.Equal(mathPosition.Pix, resolvedPosition.Pix) {
-		t.Fatal("calc(75% + 1px) for nested use x must match its resolved user-space coordinate")
+	for _, tc := range []struct {
+		axis, expression, resolved string
+	}{
+		{axis: "x", expression: "calc(75% + 1px)", resolved: "13"},
+		{axis: "y", expression: "calc(75% + 1px)", resolved: "7"},
+	} {
+		t.Run(tc.axis, func(t *testing.T) {
+			mathPosition := render(tc.axis, tc.expression)
+			resolvedPosition := render(tc.axis, tc.resolved)
+			if !bytes.Equal(mathPosition.Pix, resolvedPosition.Pix) {
+				t.Fatalf("%s=%q must match its resolved user-space coordinate %s", tc.axis, tc.expression, tc.resolved)
+			}
+		})
 	}
 }
 
