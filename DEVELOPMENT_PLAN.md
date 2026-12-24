@@ -2899,3 +2899,11 @@
 - 代码提交：`87b2ab7ba73ecd9d7fce4c38547d6009cc31a71e`（main）。
 - 状态：代码已提交；当前环境未运行 Go 测试，目标旋转 userSpaceOnUse 用例及 objectBoundingBox / 默认 / 百分比 / 零尺寸回归待本地验收；忽略 CI。
 - 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsSupportsUserSpaceFilterRegion|TestMarkerContentGeometryBoundsUsesDefaultUserSpaceFilterRegion|TestMarkerContentGeometryBoundsResolvesUserSpaceFilterPercentagesAgainstViewport|TestMarkerContentGeometryBoundsTreatsZeroUserSpaceFilterRegionAsEmpty|TestMarkerContentGeometryBoundsSupportsPercentageObjectBoundingBoxFilterRegion|TestMarkerContentGeometryBoundsUsesObjectBoundingBoxFilterRegion|TestMarkerContentGeometryBoundsUsesDefaultObjectBoundingBoxFilterRegion)$' -count=1 -timeout=60s -v .`。
+
+
+## 2026-12-24 — Marker 内容继承 fill 测试采样点校正
+
+- 检查 `TestMarkerContentInheritsFillFromDefs` 的三角形几何后，确认原采样点 `(5,2)` 落在路径斜边的抗锯齿覆盖区，alpha=0x70 反映的是部分像素覆盖，不能据此判断 `<defs style="fill:red">` 的继承失败。
+- 将断言采样点移至标记图形起始侧的内部区域，并保留不透明红色断言；本次只校正测试探针，不改变 Marker 样式继承或渲染行为。
+- 验证状态：当前执行环境未运行 Go 测试；需在仓库环境运行定向测试确认新采样点处于完整覆盖区。
+- 计划状态：Marker presentation-property inheritance 测试核验进行中；后续继续覆盖 defs/use/marker resource ancestor 的继承边界。
