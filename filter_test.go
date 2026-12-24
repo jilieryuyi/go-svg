@@ -47358,8 +47358,11 @@ func TestUseReferencedFilteredNestedSVGDefersViewportClipPerInstance(t *testing.
 			<filter id="blur" filterUnits="userSpaceOnUse" x="-3" y="0" width="4" height="4">
 				<feGaussianBlur stdDeviation="1"/>
 			</filter>
+			<!-- The nested viewport uses its default hidden overflow. The
+			     filter must still see source pixels outside that viewport, then
+			     clip the completed filter result independently for each use. -->
 			<svg id="filtered" width="8" height="4" viewBox="0 0 8 4"
-				preserveAspectRatio="none" overflow="visible" filter="url(#blur)">
+				preserveAspectRatio="none" filter="url(#blur)">
 				<rect x="-2" y="1" width="1" height="2" fill="red"/>
 			</svg>
 			<svg id="plain" width="8" height="4" viewBox="0 0 8 4" preserveAspectRatio="none">
@@ -47374,7 +47377,10 @@ func TestUseReferencedFilteredNestedSVGDefersViewportClipPerInstance(t *testing.
 	if err != nil { t.Fatalf("Render use instances of filtered nested SVG: %v", err) }
 	for _, x := range []int{4, 16} {
 		got := img.RGBAAt(x, 3)
-		if got.A == 0 || got.R < 180 || got.A >= 250 {
+		// RGBA stores premultiplied channels. A faint red blur tail therefore
+		// has R==A and may be far below 180; nonzero, non-opaque coverage is
+		// the relevant signal that filtering happened before viewport clipping.
+		if got.A == 0 || got.R != got.A || got.G != 0 || got.B != 0 || got.A >= 250 {
 			t.Fatalf("use instance at x=%d lost post-filter blur tail: %#v", x, got)
 		}
 		if outside := img.RGBAAt(x-1, 3); outside.A != 0 {
