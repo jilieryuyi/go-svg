@@ -10055,7 +10055,10 @@ func parseSVGPointList(raw string) ([]pathPoint, bool) {
 			return nil, false
 		}
 		points = append(points, pathPoint{x: x, y: y})
-		if next == len(raw) {
+		// Whitespace after the final coordinate is permitted by the
+		// points grammar. Do not treat it as a separator that requires
+		// another coordinate pair.
+		if skipWhitespace(next) == len(raw) {
 			return points, true
 		}
 		i, ok = consumeSeparator(next)
