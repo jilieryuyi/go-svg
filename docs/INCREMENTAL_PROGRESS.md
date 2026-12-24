@@ -1,3 +1,12 @@
+## DEV-779 — Correct explicit transform-origin comparison for offset viewBox (2026-12-25)
+
+- **Reported test:** `TestClipPathDefaultTransformBoxUsesNonzeroViewBoxOrigin` compared a default 50% 50% rotation against `translate(55px,-5px) rotate(90deg)` with `transform-origin:0 0`.
+- **Root cause:** CSS transform-origin lengths are offsets from the selected reference box's top-left. For `viewBox="-10 5 80 40"`, `0 0` resolves to user-space point `(-10,5)`, not global `(0,0)`. The expected matrix translates as though the pivot were global origin, so the fixture's explicit equivalent was internally inconsistent.
+- **Correction:** changed only the explicit comparison's origin to `10px -5px`, which offsets from the viewBox top-left to global user-space point `(0,0)`. The `translate(55px,-5px) rotate(90deg)` matrix now compares equivalent transforms. No production code change and no new test file.
+- **Commit:** `744fe91e94afabd519417186e08750228fafef6e`.
+- **Status:** coordinate/transform-origin audit complete; focused local Go execution 0%; runtime pass pending. CI ignored.
+- **Next:** run the focused test, then `TestClipPathDefaultViewBoxTransformOriginKeywordAndLengthEquivalence` and the zero-origin companion test.
+
 ## DEV-778 — Verify mixed-sign shear clip failure against sampling fix (2026-12-25)
 
 - **Reported test:** `TestClipMixedSignShearTransformPixelIntersection` observed opaque alpha at the green viewport-edge sibling, while expecting 9/16 coverage (alpha 143).
