@@ -1,3 +1,10 @@
+## L2577 — Audit Pattern computed opacity and transform inheritance (2026-12-25)
+
+- Confirmed the reported opacity diagnostics are premultiplied image.RGBA values; current tests assert red tracks alpha and check the expected alpha separately.
+- Confirmed the current transform fixture uses CSS transform: inherit, and statically traced the original parent pointer through Pattern resolution, CSS computed-property lookup, transform parsing, and sampling matrix composition.
+- The supplied failure text is stale relative to current main test source. No production change made without fresh reproduction.
+- Status: static source audit complete; focused runtime validation pending on synchronized origin/main. CI ignored.
+
 ## L2576 — Correct Pattern opacity oracles and transform inheritance syntax (2026-12-25)
 
 - Updated Pattern opacity assertions to validate premultiplied RGBA channels: at partial alpha, red is expected to track alpha rather than remain near 255. Retained explicit expected-alpha checks.
