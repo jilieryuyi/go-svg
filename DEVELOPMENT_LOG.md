@@ -4,7 +4,7 @@
 - **根因与语义**：顶层 Pattern 是通过 `url(#pattern)` 选中的 paint-server，不是本地引用栈中的引用边；因此顶层 build 不应占用引用帧。只有一个 Pattern 从另一个 Pattern 的 tile 内容中被引用时，嵌套 Pattern 才增加一帧。`<use>` 的每条引用边始终计数。helper 保持 `currentDepth < maxSVGReferenceDepth`，从而允许从 255 进入第 256 个合法活动引用帧。
 - **代码修复**：将 `countPatternFrame` 恢复为 `len(building) > 0`，与顶层 paint-server 选择和嵌套 Pattern 依赖的语义一致。没有通过调整全局深度上限绕过测试。
 - **测试断言修正**：`TestPatternPaintUsesFinalDuplicateIDTargets` 使用 CSS 颜色关键字 `green`，其规范值是 `#008000`（G=128），不是 `#00ff00`。将像素断言改为检查 G 在 120–136、R/B 接近零且不透明；仍验证 href 继承的是最终重复 ID Pattern，而非前一个同 ID 定义。
-- **提交**：代码 `66bbc01eaec38fb26a0cb956745339a363e255ee`；测试断言 `af22c90ed66330cda9da872291ee1dde4447b93b`。
+- **提交**：代码 `66bbc01eaec38fb26a0cb956745339a363e255ee`；测试断言先提交 `af22c90ed66330cda9da872291ee1dde4447b93b`，随后通过 `fbbd65954fe8ddba0147aba696f903da117771ce` 将 G=128 的范围检查限定在重复 Pattern 用例，恢复相邻 CSS-variable fallback 用例原有的亮绿色断言。
 - **定向验证**：
   - `go test -count=1 -run '^TestPatternPaintUsesFinalDuplicateIDTargets$' -v -timeout=90s .`
   - `go test -count=1 -run '^TestPatternNestedUseReferenceDepthBoundary$' -v -timeout=90s .`
