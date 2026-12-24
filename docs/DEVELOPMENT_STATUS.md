@@ -4687,3 +4687,14 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commits**: `dae533c77afd72fad00b8b5d0b4cb841adb9d460`; cleanup `877a770b01ccba955da27fe1efbde130d892b51f` (`filter.go`).
 - **Validation**: pending local Go tests; no pass claimed. CI ignored.
 - **Next**: classify replacement by terminal output semantics for BackgroundImage-only, combined inputs, and multi-primitive/feMerge graphs.
+
+### DEV-796 — combined BackgroundImage + BackgroundAlpha publication semantics (2026-12-24)
+
+- **Failure cluster**: the existing TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip and TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection regressions require a filtered foreground contribution to be source-over composited with the captured translucent backdrop. The BackgroundAlpha-only regression is tracked separately in DEV-795.
+- **Root cause**: DEV-795 correctly stopped BackgroundAlpha-only graphs from replacing the destination, but applySVGFilter still passed usesBackgroundImage directly as replaceBackdrop. A graph consuming both BackgroundImage and BackgroundAlpha therefore still replaced the backdrop, contradicting the container publication classifier added in DEV-794.
+- **Fix**: the primary dependency scan now tracks both input names and requests destination replacement only for BackgroundImage && !BackgroundAlpha. Combined-input output uses the ordinary source-over compositor. Disconnected/non-primary primitive dependencies remain excluded.
+- **Tests**: reused the existing regressions in background_test.go; no new test file and no weakened assertions.
+- **Commit**: fc5ac9280ba454e94b70d14864546174680d42d6 (filter.go).
+- **Validation**: remote GitHub editing environment cannot execute Go tests. Focused local execution remains pending; no pass claimed. CI ignored.
+- **Focused commands**: go test -run '^(TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip|TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection|TestBackgroundAlphaCompositeInAcrossTransparentPartialAndOpaqueBackdrop)$' -count=1 -timeout=60s -v .
+- **Next**: replace input-name heuristics with terminal-result semantics for direct BackgroundImage pass-through, feBlend, feComposite operators, and feMerge; verify nested Mask/ClipPath publication and transparent/partial/opaque backdrops.
