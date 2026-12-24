@@ -1,3 +1,15 @@
+## DEV-823 — Reject direct container children in clipPath
+
+- **状态**：生产代码修复已提交；本地定向测试待执行。
+- **失败用例**：`TestClipPathRejectsContainerChildren/group`。
+- **根因**：`svgClipPathChildIsGeometry` 的直接子元素白名单错误地包含 `g`，随后正常渲染路径会把 group 的后代几何合并成裁剪轮廓。这使得无效的直接容器子元素被当作合法 ClipPath 内容。
+- **修复**：从直接子元素白名单中移除 `g`。保留 path、text 和 SVG 基础图形；`use` 的既有引用校验保持不变。容器元素不再因为内部包含合法图形而被接受。
+- **测试组织**：沿用 `engine_viewport_test.go` 的现有表驱动测试，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestClipPathRejectsContainerChildren$' -v -parallel=1 -timeout=1m .`。
+- **回归验证**：`go test -count=1 -run '^(TestClipPathRejectsContainerChildren|TestClipPathRejectsInvalidUseReferences|TestClipPathUseDirectGeometryReference|TestClipPathNestedInvalidUnitsRestoresBudgetAndStack)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：远程 GitHub 编辑环境不执行 Go 测试；本地验证待执行。CI 结果按要求忽略。
+- **进度**：根因定位 100%；生产代码修改 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-822 — Symbol without viewBox resolves descendant percentages against instance viewport
 
 - **状态**：生产代码修复已提交；本地定向测试待执行。
