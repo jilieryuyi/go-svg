@@ -8711,3 +8711,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Kept regression coverage in existing `use_test.go`; no new test file.
 - Commits: `92d818e9c31226ecceb2035106726d06c42d4ebd`, followed by compile-safety correction `a986e90af20fd95fb7941e6010e28a86b8f0a6d4`.
 - Tests not executed in this GitHub editing workflow. The overflow cascade inline-visible/inline-hidden failures remain unresolved; do not claim any test passes. CI ignored.
+
+
+## DEV-741 — Non-zero viewBox origin percentage correction (2026-12-24)
+
+- Fixed `nestedSVGViewportOriginWithParentOrigin` to include the active viewBox/user-space origin when resolving nested SVG x/y percentages. This addresses three-level nested <use> chains with non-zero viewBox minima and affine transforms.
+- Existing tests remain grouped in `use_test.go`: `TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling` and `TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms`.
+- Commit: `92a276f952629fedd230c5c7799fffedcc04c57c`.
+- No Go tests executed here. The separate `TestUseCSSDimensionsDoNotOverrideNestedUseViewport` bounds failure remains open. CI ignored.
