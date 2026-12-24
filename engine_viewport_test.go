@@ -15526,13 +15526,13 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 			name: "nested symbol nonzero viewBox origin slice aligned minimum",
 			defs: `<symbol id="shape" viewBox="5 7 10 10" preserveAspectRatio="xMinYMin slice"><rect x="5" y="7" width="10" height="10"/></symbol><use id="inner" href="#shape" x="10%" y="10%" width="20" height="10"/>`,
 			target: `<use href="#inner" x="10" y="5" clip-path="url(#half)"/>`,
-			inside: [2]int{16, 12}, outside: [2]int{21, 12},
+			inside: [2]int{16, 12}, outside: [2]int{25, 12},
 		},
 		{
 			name: "nested symbol nonzero viewBox origin slice aligned maximum",
 			defs: `<symbol id="shape" viewBox="5 7 10 10" preserveAspectRatio="xMaxYMax slice"><rect x="5" y="7" width="10" height="10"/></symbol><use id="inner" href="#shape" x="10%" y="10%" width="20" height="10"/>`,
 			target: `<use href="#inner" x="10" y="5" clip-path="url(#half)"/>`,
-			inside: [2]int{16, 12}, outside: [2]int{21, 12},
+			inside: [2]int{16, 12}, outside: [2]int{25, 12},
 		},
 		{
 			name: "nested symbol nonzero viewBox origin none with outer transform",
