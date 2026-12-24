@@ -4648,3 +4648,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Commits**: engine `0de321f80757c38976023bff02ca47f2a63fa4e8`; test `29c9f081ba15caab3ee861f0c7ca4561dfd0e795`; plan `80d4feccd4480388e050572e4b54d615ea7667d4`.
 - **Validation**: not run in remote environment; no pass claimed. CI ignored.
 - **Next**: run the focused three-test command from `DEVELOPMENT_PLAN.md`, then exercise nested SVG percentage dimensions and transformed use bounds.
+
+
+### DEV-789 progress update — arc subdivision budget regression (2026-12-24)
+
+- **Finding**: `maxSVGPathPoints` is currently `1<<20` (1,048,576). The original half-circle case with radius `1e9` and tolerance `0.25` needs only about 70,249 segments, so success was correct and the test's excessive-subdivision premise was stale.
+- **Change**: increased the test geometry to radius `1e12`, retaining tolerance and configured budget; this requires about 2.22 million segments and genuinely exceeds the limit. Production code and budget remain unchanged.
+- **Commit**: `643bdbb10043e719deacc3c069f14c5d363d8336`.
+- **Validation**: pending local Go test; no pass claimed. CI ignored.
+- **Next**: audit all arc/path point-budget consumers for consistent pre-allocation checks.
