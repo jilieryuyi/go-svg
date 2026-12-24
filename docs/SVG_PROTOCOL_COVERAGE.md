@@ -4,7 +4,14 @@
 - Current main's userSpaceOnUse use-host clip matrix includes the same resolved x/y placement used by the use instance renderer. The supplied failure output does not demonstrate execution of that implementation.
 - No conformance pass claimed until the exact current-main tests run locally.
 
-## SVG `<use>` coordinate lengths — CSS math percentage regression (2026-12-24)
+## SVG `<use>` coordinate lengths — CSS math percentage regression (2026-12-24, x/y coverage)
+
+- The grouped regression now checks both horizontal and vertical coordinate resolution for `calc(75% + 1px)` against equivalent absolute user-space coordinates (13 and 7 respectively), with non-zero nested viewBox origin and composed transforms.
+- Explicit instance dimensions constrain the symbol viewport, preventing the test from relying on implicit sizing.
+- Test: `TestUsePercentagePositionCSSMathComposesWithNestedSVGTransform` in `use_test.go`; latest test commit `307dd14335de15db8a509aac4dc433fffbde7ad7`.
+- Status: source audit and regression authoring complete; focused local execution pending. Not runtime-verified. CI ignored.
+
+ (2026-12-24)
 
 - Added grouped raster equivalence coverage for `x="calc(75% + 1px)"` versus the resolved user-space coordinate in a transformed nested SVG viewport with a non-zero viewBox origin.
 - This exercises percentage-term resolution and transform composition without treating the active viewBox minimum as an additional coordinate offset.
