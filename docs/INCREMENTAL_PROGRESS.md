@@ -9303,3 +9303,14 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **下一步**：以最新 main 同步后单独运行 `go test -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -count=1 -v -timeout=60s .`，取得失败子断言和实际值；按实际失败分支追踪 `patternDependencyDepth`、`depthLimitedAt` 与活动深度帧。若确认是缓存深度摘要问题，在现有 `pattern.go` / `pattern_test.go` 内修复，不新增测试文件。
 - **验证状态**：本远程 GitHub 编辑环境不能执行 Go 测试；本条仅完成静态审查，不声称定向测试通过。CI 忽略。
 - **进度**：测试范围定位 100%；缓存深度计算静态审查 100%；失败断言确认 0%；生产修复 0%；运行验证 0%；DEV-887 整体 30%。
+
+
+## DEV-888 — Prebuild Pattern-host inherited paint-server dependencies (2026-12-25)
+
+- **Gap:** Pattern dependency discovery walked child-local fill/stroke declarations but did not inspect the Pattern host's computed paint references. A Pattern with a host-level fill URL could therefore rasterize before the referenced definition when document order placed the dependency later.
+- **Fix:** compute the resolved Pattern host style against its inherited ancestor style before walking content, and prebuild its Pattern-valued fill/stroke references using the same depth, cache, and cycle rules as child references.
+- **Coverage:** added TestPatternPrebuildDiscoversHostInheritedPaintServer to pattern_test.go; the outer Pattern appears before the referenced inner Pattern and declares the URL on its host.
+- **Files:** pattern.go, pattern_test.go, docs/INCREMENTAL_PROGRESS.md; no new test file.
+- **Validation:** source-level review only; Go tests could not be executed in this GitHub editing environment. No runtime PASS claim. CI ignored.
+- **Focused command:** go test -count=1 -run='^TestPatternPrebuildDiscoversHostInheritedPaintServer$' -v -parallel=1 -timeout=60s .
+- **Progress:** dependency discovery fix 100%; regression coverage authored 100%; Go runtime validation pending; DEV-888 overall 75%.
