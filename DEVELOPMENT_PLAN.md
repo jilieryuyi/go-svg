@@ -1,3 +1,15 @@
+## DEV-827 — Restore ClipPath resource-intersection child ancestry
+
+- **状态**：生产代码修复已提交；本地定向测试待执行。
+- **失败用例**：`TestClipPathResourceIntersectionBudgetFailureRestoresState`。
+- **修复方向**：资源级 clip-path 求交通过合成 `g` 节点重新渲染原 ClipPath 子几何。此前合成组直接复用 `clip.children`，没有建立临时父子关系；对脱离解析树的内部节点，子节点仍缺少正确的父节点上下文。现在为求交阶段建立独立几何克隆，并将克隆子节点的 parent 指向合成组，使继承样式、选择器祖先和重试渲染都使用一致的临时树，不修改原资源树。
+- **资源安全**：继续沿用共享 temporarySurfaceBudget 和原有 defer 释放机制；不绕过像素预算。
+- **测试组织**：复用 `clip_test.go` 现有预算失败后重试用例，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestClipPathResourceIntersectionBudgetFailureRestoresState$' -v -parallel=1 -timeout=1m .`。
+- **回归验证**：`go test -count=1 -run '^(TestClipPathResourceIntersectionBudgetFailureRestoresState|TestClipPathResourceAndChildClipPathsIntersect|TestClipPathResourceClipPathCyclesTerminate|TestClipPathNestedInvalidUnitsRestoresBudgetAndStack)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：远程 GitHub 编辑环境不执行 Go 测试；本地验证待执行。CI 结果按要求忽略。
+- **进度**：代码修改 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-826 — Detect authored resource-level ClipPath cycles reliably
 
 - **状态**：生产代码修复已提交；本地定向测试待执行。
