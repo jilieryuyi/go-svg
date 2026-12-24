@@ -27660,6 +27660,17 @@
 - P1 进度不变，待本地验收后关闭。
 
 
+### DEV-662 — 避免嵌套 viewport 与几何重合边缘重复抗锯齿（2026-12-24）
+
+- Failure: `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 比较超出 viewBox 的矩形与预先裁到 viewBox 的等效矩形；非交换 CSS transform list 与祖先 Gaussian filter 下输出仍不一致。
+- Reassessment: DEV-661 将“边界触及 viewBox”一律视为必须保留 viewport compositor，但忽略了另一种合法情况：当子图形（含 stroke/clipPath 的保守绘制 bounds）完全位于 viewBox 内且仅边缘重合时，viewport clip 不会再移除任何几何。保留 compositor 反而会对已由几何栅格器抗锯齿的同一边缘再次乘覆盖率。
+- Fix on main: `nestedSVGChildrenClipWithinViewport` 不再使用固定 1 user-unit 安全边距；改为只要包含 stroke/支持的 clipPath 的完整保守 bounds 落在 viewBox 闭区间内（允许边缘相等），即可跳过冗余 viewport compositor。任何实际越界、无效 bounds、复杂子树或无法证明安全的情况仍保留 compositor。
+- Safety: 该判定依据的是已计算的完整 painted bounds，而不是原始几何边界；包含边缘等号不会允许超出 viewBox 的绘制内容通过。
+- Regression: 复用 `engine_viewport_test.go` 中的 `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 与 `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter`，不新增测试文件。
+- Commit: `d5df6a3f30310bace1137c157262577a69c96d13`。
+- Validation: 当前执行环境不能运行 Go 测试；两个目标测试及 nested viewport / transform-origin 相邻回归均待本地执行，未标记通过。CI 按约定忽略。
+- Status: 实现已提交；运行验收待完成。P1 几何/变换/裁剪进度暂不调整，避免将未执行验证计入完成度。
+
 ### DEV-661 — 保留与子图形边缘重合的嵌套 viewport 裁剪（2026-12-24）
 
 - Failure: `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` 比较原始子图形与预先裁到 viewBox 的等效图形；非交换 CSS transform list 及祖先 Gaussian filter 下输出不同。
