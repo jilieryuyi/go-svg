@@ -15620,10 +15620,18 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// A circle/ellipse with a zero used radius is disabled by SVG and
 		// must not emit marker artwork at its degenerate centerline.
 		if rx == 0 || ry == 0 { break }
-		ellipseSegments := adaptiveEllipseSegmentsWithTolerance(rx, ry, m, svgGeometrySamplingTolerance(n, s))
+		// Keep the ellipse raster tessellation independent of pathLength.
+		// pathLength calibrates dash distances; it must not alter the painted
+		// outline or its antialiasing.
+		ellipseSegments := adaptiveEllipseSegmentsWithTolerance(rx, ry, m, 0.25)
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),ellipseSegments)
 		if err := fillShape(dst, [][]pathPoint{local}, s, m, gradients, patterns, floatBounds{minX:cx-rx, minY:cy-ry, maxX:cx+rx, maxY:cy+ry, valid:true}, budget); err != nil { return err }
-		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: true}}, m)
+		lengthPath := local
+		if _, hasPathLength := svgComputedPathLength(n, s); hasPathLength {
+			measurementSegments := adaptiveEllipseSegmentsWithTolerance(rx, ry, m, 0.01)
+			lengthPath = ellipseFloatPolygon(cx,cy,rx,ry,identity(),measurementSegments)
+		}
+		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: lengthPath, closed: true}}, m)
 		renderStrokePaint(dst, local, true, strokeStyle, m, gradients, patterns)
 		// SVG 2 defines circle and ellipse through four quarter-arc
 		// segments. Use those semantic vertices and analytic tangents for
