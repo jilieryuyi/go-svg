@@ -29662,3 +29662,16 @@
 - **测试组织**：继续将 custom-property/cascade 用例放在现有 CSS/paint 测试文件中，不新增独立测试文件。
 - **验证边界**：GitHub 远程文件接口不能执行 Go 测试；本轮未运行 Go 编译/测试，不宣称通过。按要求忽略 CI。
 - **进度**：main HEAD 与相关实现静态核查 100%；失败 fixture 对应关系 50%；生产修复 0%；本项整体 40%。
+
+
+## DEV-830 — Separate compressed SVG decoding from rendering regressions
+
+- **状态**：测试诊断增强已提交；等待本地针对性测试结果。
+- **用户报告**：`TestRenderCompressedSVGStreams/gzip` 与 `/zlib-deflate` 均在像素采样处得到透明像素；另有 custom-property 子测试报 `FailNow` 由父测试调用的 testing 包错误。
+- **源码核查**：当前 `main` 的 `Render` 在 XML 解析前调用 `decodeSVGInput`；该函数已分别识别 gzip magic 与 zlib header，并以 `MaxInputBytes+1` 有界读取解压数据。现有压缩流测试使用 20×10 输出尺寸，与 `testSVG` 的 20×10 intrinsic viewport 一致。
+- **测试增强**：在既有 `TestRenderCompressedSVGStreams` 中加入三层对照：解压字节必须与原始 SVG 完全相同；压缩输入渲染结果必须与原始 SVG 渲染结果逐像素相同；最后继续验证像素与 `RenderReader` 一致性。仍复用 `svg2image_test.go`，不新增测试文件。
+- **CSS 子测试判断**：当前远端 `svg2image_test.go` 中 `TestCSSCustomPropertyImportanceInlineAndInvalidWinner` 的 render/assertSame helper 均接收当前子测试的 `*testing.T`，子测试调用也传入子测试自己的 `t`。用户报告的 parent FailNow 与当前 main 文件内容不一致，优先怀疑本地工作树尚未同步到包含 helper 修正的提交；本轮不重复改写已正确的 helper。
+- **提交**：`540b2ff793704fe6c8c4471535dd56254de1744a`（`test: isolate compressed SVG decode and render regressions`）。
+- **下一步**：同步 main 后先运行 `go test -run '^(TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestRenderCompressedSVGStreams)$' -count=1 -v -timeout=60s .`。若解压字节一致而压缩/原始渲染不同，再追查 Render 输入处理状态；若两者同样透明，则转查根 SVG viewport/基础矩形渲染，不把问题误判为解压算法。
+- **验证边界**：本轮没有本地 Go 执行环境，未运行 Go 测试；不宣称通过。CI 忽略。
+- **进度**：失败源码核对 100%；诊断测试增强 100%；本地验证 0%；本项整体 65%。
