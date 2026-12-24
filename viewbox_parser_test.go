@@ -95,6 +95,11 @@ func TestPreserveAspectRatioIsAnAttributeNotACSSProperty(t *testing.T) {
 			want:  "xMidYMid meet",
 		},
 		{
+			name:  "lowercase XML attribute is not the SVG camel-case attribute",
+			attrs: map[string]string{"preserveaspectratio": "none"},
+			want:  "xMidYMid meet",
+		},
+		{
 			name: "invalid attribute falls back to initial instead of CSS",
 			attrs: map[string]string{
 				"preserveAspectRatio": "xmidYMid",
