@@ -319,3 +319,8 @@ A static review after DEV-865 found two more nested-viewBox percentage dash test
 ## 2026-12-25 — DEV-870 mixed calc dash diagnostic compile fix
 
 The mixed `calc()` dash-array regression test contained a copied diagnostic format that referenced `deepestDiagonal` and `percentageOffset`, neither of which exists in that test's lexical scope. Removed those two format arguments while retaining the useful pixel coordinate, channel, and RGBA diagnostics. No production code or test expectations changed. Test-file commit: `b7f6985a61cbcf18fb899f8c03a5fc6e97f0d40b`. Static source edit only; Go tests not run remotely, so no pass is claimed. CI ignored.
+
+
+## 2026-12-25 — DEV-871 rounded rectangle pathLength tessellation isolation
+
+The new pixel diagnostics showed edge-alpha differences between a rounded rectangle with `pathLength` and an equivalent rectangle without it. Inspection found that the pathLength-specific tighter sampling tolerance was being used for the actual rounded-rectangle raster path, changing its tessellation and antialiasing. Mirrored the path-element design: render with the standard raster tolerance and generate a separate tight path only for pathLength measurement. Percentage dash-offset resolution and host-coordinate handling are unchanged. Engine commit: `ENGINE_COMMIT_PLACEHOLDER`. No Go test execution was available remotely; local targeted verification is pending. CI ignored.
