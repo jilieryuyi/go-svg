@@ -4706,3 +4706,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - **Conclusion**: the supplied failure predates DEV-796 by about 31 minutes. It cannot establish that the DEV-796 code still fails. No speculative follow-up production change is justified from this run.
 - **Current status**: DEV-796 remains committed; focused local rerun against a checkout containing fc5ac9280ba454e94b70d14864546174680d42d6 is required. No test pass claimed; CI ignored.
 - **Next**: rerun the DEV-796 focused command on the latest main. If it still fails, capture the exact tested HEAD and then trace the Mask/ClipPath publication path using that revision.
+
+### DEV-798 — triage BackgroundAlpha filter-region/post-filter-clip failure report (2026-12-24)
+
+- **User-reported run**: TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently started at 2026-12-24 22:32:21 +08:00 (14:32:21Z).
+- **Relevant production fixes**: the BackgroundAlpha-only publication correction (dae533c77afd72fad00b8b5d0b4cb841adb9d460) was committed at 14:58:43Z; the combined BackgroundImage + BackgroundAlpha final-filter correction (fc5ac9280ba454e94b70d14864546174680d42d6) was committed at 15:03:06Z.
+- **Conclusion**: this test run predates both relevant fixes by more than 26 minutes. Its A=128 output is consistent with the old backdrop-replacement behavior, but it does not demonstrate a regression in the current main tree.
+- **Current source check**: current main classifies an element-level filter as backdrop-replacing only when its primary dependency graph consumes BackgroundImage and does not consume BackgroundAlpha. The final filter compositor uses the same condition. Thus BackgroundAlpha-only output is source-over published, including when the target's final output is staged by Mask/ClipPath handling.
+- **Production changes this iteration**: none. Do not modify the current compositing logic based on a pre-fix test binary.
+- **Required validation**: rerun TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently and TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection on a local checkout containing fc5ac9280ba454e94b70d14864546174680d42d6. Record the local git HEAD with the result.
+- **Validation status**: pending local rerun; no pass claimed. CI ignored.
