@@ -3078,3 +3078,14 @@
 - 状态：测试修正已提交；当前环境未执行 Go 测试，尚未验收。CI 忽略。
 - 进度：根因定位 100%；测试修正 100%；本地执行 0%；协议验收 0%。
 - 验收：`go test -run '^TestMarkerUseReferencedElementInheritsHostWhenUnspecified$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestMarkerUseReferencedElementInheritsHostWhenUnspecified|TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance|TestMarkerUseNestedReferencedGroupRollbackIsInherited)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-616 — 修正 use 引用元素显式 Marker 的边缘采样（2026-12-24）
+
+- 失败用例：`TestMarkerUseReferencedElementOverridesHostInheritance` 在像素 `(5,2)` 得到蓝色但 Alpha 为 `0x70`，预期不透明蓝色。
+- 根因：该用例 Marker 几何为 `M0 -1 L3 0 L0 1 Z`，放置于引用路径终点 `(4,2)`。像素 `(5,2)` 的中心 `(5.5,2.5)` 位于三角形斜边，部分覆盖属于正常抗锯齿，不表示引用元素的显式 marker-end 未覆盖 use 宿主值。
+- 修改：采样点改为内部像素 `(4,2)`，更新注释和失败消息；保留颜色/不透明度断言，不修改生产代码、不新增测试文件。
+- 提交：`1b24dc31a6f042a0d865b47e55c940699c7b8992`（`marker_test.go`，main）。
+- 状态：测试采样修正已提交；Go 测试未在当前环境执行，尚未验收。CI 忽略。
+- 进度：根因定位 100%；测试修正 100%；本地执行 0%；协议验收 0%。
+- 验收：`go test -run '^TestMarkerUseReferencedElementOverridesHostInheritance$' -count=1 -timeout=60s -v .`；相邻回归：`go test -run '^(TestMarkerUseReferencedElementOverridesHostInheritance|TestMarkerUseReferencedElementInheritsHostWhenUnspecified|TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance|TestMarkerUseNestedReferencedGroupRollbackIsInherited)$' -count=1 -timeout=60s -v .`。
