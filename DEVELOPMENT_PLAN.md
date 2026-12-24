@@ -1,3 +1,16 @@
+## DEV-825 — Fail closed on recursive resource-level ClipPath references
+
+- **状态**：生产代码修复已提交；本地定向测试待执行。
+- **失败用例**：`TestClipPathResourceAndChildClipPathsIntersect/recursive_resource_clip_fails_closed`。
+- **根因**：资源依赖深度校验遇到重复 ClipPath 节点时直接返回 nil，随后仍使用当前 ClipPath 自身的矩形几何绘制裁剪区域，导致递归资源没有真正 fail closed。
+- **修复**：为资源级 ClipPath 循环引入内部专用错误标记；检测到重复节点时返回该标记，渲染调用点将其解释为空裁剪轮廓并提前返回，不绘制宿主图形。深度超限等其他错误仍按原路径返回。
+- **回归边界**：不改变非循环的资源级与子元素级 clip-path 求交；保留原有引用深度预算。
+- **测试组织**：复用 `engine_viewport_test.go` 现有递归/相交测试，不新增测试文件。
+- **定向验证**：`go test -count=1 -run '^TestClipPathResourceAndChildClipPathsIntersect$' -v -parallel=1 -timeout=1m .`。
+- **回归验证**：`go test -count=1 -run '^(TestClipPathResourceAndChildClipPathsIntersect|TestClipPathUseDirectReferenceValidationAndRecursion|TestClipPathNestedInvalidUnitsRestoresBudgetAndStack)$' -v -parallel=1 -timeout=2m .`。
+- **验证说明**：远程 GitHub 编辑环境不执行 Go 测试；本地验证待执行。CI 结果按要求忽略。
+- **进度**：根因定位 100%；生产代码修改 100%；本地定向验证 0%；整体 75%。
+
 ## DEV-824 — Enforce the ClipPath direct-child content model
 
 - **状态**：生产代码修复已提交；本地定向测试待执行。
