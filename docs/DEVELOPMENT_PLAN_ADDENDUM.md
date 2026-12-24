@@ -128,3 +128,10 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - Keep tests for the same module in the existing test file where practical.
 - Add new protocol gaps to this addendum and the clause-level coverage ledger; do not infer conformance from authored-but-unexecuted tests.
 - Ignore GitHub Actions/CI outcomes as requested.
+
+## DEV-727 — Preserve the legacy SVG image drawing helper (2026-12-24)
+
+- **Reported build failure:** Existing image_element_test.go calls use the historical five-argument drawSVGImage(dst, node, transform, opacity, budget), while the helper had been expanded to require clip, font metrics, and custom-property scope arguments.
+- **Change:** Restored drawSVGImage with its original five-argument internal signature as a compatibility wrapper. It delegates to drawSVGImageWithContext using the prior neutral defaults (empty clip, 16px font/root font, nil custom-property fallback). Production rendering now calls drawSVGImageWithContext and continues to pass the full inherited context; no production context is discarded.
+- **Test organization:** Kept existing image element tests in image_element_test.go; no new test file.
+- **Validation:** Source changes committed to main. Go tests were not run in this environment; no passing result claimed. CI results remain out of scope.
