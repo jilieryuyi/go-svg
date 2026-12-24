@@ -6112,3 +6112,11 @@ CI is fully ignored and is not a validation gate.
 - **验证**：完成源码静态审查和 Git diff 核对；未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
 - **定向命令**：go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=120s .
 - **进度**：根因定位 100%；修复代码 100%；静态审查 100%；Go 运行验证 0%；DEV-894 整体 75%。
+
+## DEV-895 — Cover cached Pattern href-plus-use depth across build orders (2026-12-25)
+
+- **范围**：扩展 Pattern 依赖深度边界测试，覆盖已缓存 Pattern 内部的 href 模板链与 use 子树组合深度，再由外层 Pattern 引用的情况。
+- **测试**：在 pattern_test.go 增加 `TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent`，覆盖外层先构建（内部依赖在构建期间缓存）和内部依赖先缓存两种顺序，并分别验证组合 exact boundary 与 one-over；确认内部依赖自身仍可用。不新增测试文件。
+- **验证**：测试代码和现有 `patternHrefDependencyDepth` / `patternDependencyDepth` 调用链完成静态核对；未执行 Go runtime 测试，不宣称 PASS。CI 忽略。
+- **定向命令**：go test -count=1 -run '^(TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
+- **进度**：边界设计 100%；回归测试编写 100%；静态审查 100%；Go 运行验证 0%；DEV-895 整体 75%。

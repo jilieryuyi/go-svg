@@ -11032,6 +11032,83 @@ func TestPatternHrefTakesPrecedenceOverXLinkHref(t *testing.T) {
 	}
 }
 
+// TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent verifies that
+// a cached Pattern's href-plus-use dependency height is charged to its caller.
+func TestPatternCachedHrefDependencyDepthIsBuildOrderIndependent(t *testing.T) {
+	build := func(hrefFrames, useFrames int, outerFirst bool) map[string]*svgPattern {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		ids := make(map[string]*svgNode)
+		outer := &svgNode{name: "pattern", attrs: map[string]string{
+			"id": "cached-href-outer", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+		}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "url(#cached-href-0)",
+		}}}}
+		ids["cached-href-outer"] = outer
+		if outerFirst {
+			root.children = append(root.children, outer)
+		}
+		for i := 0; i <= hrefFrames; i++ {
+			attrs := map[string]string{"id": fmt.Sprintf("cached-href-%d", i)}
+			node := &svgNode{name: "pattern", attrs: attrs}
+			if i < hrefFrames {
+				attrs["href"] = fmt.Sprintf("#cached-href-%d", i+1)
+			} else {
+				attrs["patternUnits"] = "userSpaceOnUse"
+				attrs["width"], attrs["height"] = "1", "1"
+				node.children = []*svgNode{{name: "use", attrs: map[string]string{"href": "#cached-href-use-0"}}}
+			}
+			ids[attrs["id"]] = node
+			root.children = append(root.children, node)
+		}
+		for i := 0; i < useFrames; i++ {
+			id := fmt.Sprintf("cached-href-use-%d", i)
+			var children []*svgNode
+			if i+1 < useFrames {
+				children = []*svgNode{{name: "use", attrs: map[string]string{"href": fmt.Sprintf("#cached-href-use-%d", i+1)}}}
+			} else {
+				children = []*svgNode{{name: "rect", attrs: map[string]string{"width": "1", "height": "1", "fill": "red"}}}
+			}
+			group := &svgNode{name: "g", attrs: map[string]string{"id": id}, children: children}
+			ids[id] = group
+			root.children = append(root.children, group)
+		}
+		if !outerFirst {
+			root.children = append(root.children, outer)
+		}
+		patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
+		defer release()
+		return patterns
+	}
+	for _, order := range []struct {
+		name string
+		outerFirst bool
+	}{
+		{name: "outer builds cached dependency", outerFirst: true},
+		{name: "dependency cached before outer", outerFirst: false},
+	} {
+		t.Run(order.name, func(t *testing.T) {
+			for _, tc := range []struct {
+				name string
+				hrefFrames int
+				wantOuter bool
+			}{
+				{name: "combined exact boundary", hrefFrames: maxSVGReferenceDepth - 2, wantOuter: true},
+				{name: "cached dependency one over", hrefFrames: maxSVGReferenceDepth - 1, wantOuter: false},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					patterns := build(tc.hrefFrames, 1, order.outerFirst)
+					if got := patterns["cached-href-outer"] != nil; got != tc.wantOuter {
+						t.Fatalf("outer Pattern available = %v, want %v", got, tc.wantOuter)
+					}
+					if patterns["cached-href-0"] == nil {
+						t.Fatal("inner href/use dependency should remain available at its own valid depth")
+					}
+				})
+			})
+		})
+	}
+}
+
 // ---- Merged from pattern_href_reference_depth_test.go ----
 
 func makePatternHrefChain(length int) (*svgNode, map[string]*svgNode) {
