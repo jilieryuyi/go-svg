@@ -7712,8 +7712,8 @@ func styleProperty(n *svgNode,key string, allowGeometryInheritance ...bool)(stri
  resolveCSSWideInheritance := func(value string, found bool) (string, bool) {
   if found {
    keyword := strings.ToLower(strings.TrimSpace(value))
-   if (key == "clip-path" || key == "preserveaspectratio") && (keyword == "initial" || keyword == "unset" || keyword == "inherit") {
-    // clip-path is not inherited; both initial and unset compute to none.
+   if (key == "clip-path" || key == "preserveaspectratio") && (keyword == "initial" || keyword == "unset") {
+    // clip-path is not inherited by default, but the universal inherit keyword\n     // still explicitly resolves against the parent computed value. Initial and\n     // unset compute to the non-inherited initial value (none).
     return "", false
    }
    if keyword == "inherit" {
