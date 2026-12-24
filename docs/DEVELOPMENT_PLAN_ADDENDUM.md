@@ -639,3 +639,14 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 - **Next:** run the three focused tests on latest `main`. The lime case should now progress to its outside-viewport assertions; blue and red output will reveal actual pixel values. Only then decide whether a production rendering fix is required.
 - **Status:** lime oracle corrected 100%; percentage and transform diagnosis pending; production code correction pending.
 - **Progress:** user evidence analyzed 100%; lime predicate correction 100%; remaining raster root cause 0%; focused verification 0%.
+
+## DEV-763 — Nested-use analytical bounds oracles (2026-12-24)
+
+- Added independent analytical geometry expectations to the existing percentage-sized and transformed nested-use tests.
+- Expected percentage case bounds: [6,3.6]-[14,8.4]. Expected transformed case bounds: [7,3]-[9,5].
+- Purpose: distinguish errors in geometry/transform composition from errors introduced later by viewport clipping or rasterization. The outer use references an inner use, so its width/height do not override the inner Symbol viewport.
+- Commit: 8838d5340d600202986abf8d42a4e43669772009.
+- Validation: not run in this remote editing workflow; no test pass claimed. CI ignored.
+- Next acceptance: run the three nested-use tests with -v on current main; compare analytical bounds and logged raster footprints before modifying production code.
+- Status: analytical assertions authored; focused validation pending.
+- Progress: percentage geometry oracle 100%; transform geometry oracle 100%; production correction 0%; focused validation 0%.
