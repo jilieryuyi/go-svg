@@ -6759,6 +6759,37 @@ func TestUseUserSpaceOnUseMaskPercentageRegionUsesViewBoxExtentWithoutOrigin(t *
 	}
 }
 
+func TestUseUserSpaceOnUseMaskResolvesCSSMathXY(t *testing.T) {
+	render := func(position string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16" viewBox="0 0 24 16">
+			<defs>
+				<g id="masked-math-target"><rect width="4" height="4" fill="navy"/></g>
+				<mask id="masked-math" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+					x="0" y="0" width="4" height="4">
+					<rect width="4" height="4" fill="white"/>
+				</mask>
+			</defs>
+			<use href="#masked-math-target" width="4" height="4" x="` + position + `" y="` + position + `" mask="url(#masked-math)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 24, Height: 16})
+		if err != nil {
+			t.Fatalf("Render(use mask position %q): %v", position, err)
+		}
+		return img
+	}
+
+	mathPosition := render("calc(25% + 1px)")
+	resolvedPosition := render("7")
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 24; x++ {
+			if got, want := mathPosition.RGBAAt(x, y), resolvedPosition.RGBAAt(x, y); got != want {
+				t.Fatalf("CSS math use mask differs from resolved x/y at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
 func TestUseUserSpaceOnUseMaskIncludesHostXYTranslation(t *testing.T) {
 	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
 		<defs>
