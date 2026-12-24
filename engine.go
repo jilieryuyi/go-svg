@@ -2871,6 +2871,23 @@ func (inv affineInverse) point(m matrix, px, py float64) (float64, float64, bool
 	return x, y, finiteMatrixValue(x) && finiteMatrixValue(y)
 }
 
+ 
+// inverseAffineMatrix materializes the affine inverse for composition with
+// other transforms. Point sampling should continue to use affineInverse.point
+// to avoid unnecessary loss of precision.
+func inverseAffineMatrix(m matrix) (matrix, bool) {
+	inv, ok := newAffineInverse(m)
+	if !ok { return matrix{}, false }
+	a := (inv.d / inv.det) * inv.invScaleX
+	c := (-inv.c / inv.det) * inv.invScaleX
+	b := (-inv.b / inv.det) * inv.invScaleY
+	d := (inv.a / inv.det) * inv.invScaleY
+	result := matrix{a:a, b:b, c:c, d:d}
+	result.e = -(result.a*m.e + result.c*m.f)
+	result.f = -(result.b*m.e + result.d*m.f)
+	return result, result.finite()
+}
+
 
 // isXMLNCName validates an XML 1.0 Fifth Edition NCName. Namespace
 // prefixes and local names use NCName rather than the broader XML Name
