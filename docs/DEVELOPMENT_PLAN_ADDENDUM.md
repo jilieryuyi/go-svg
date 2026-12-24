@@ -59,13 +59,11 @@ Progress values are workstream estimates, not percentages of the SVG specificati
 
 ## DEV-737 — Correct nested-use transform bounds and percentage fixtures (2026-12-24)
 
-- **Reported failures:** `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder` omitted the outer `<use>` host transform in a direct geometry-bounds query. Two three-level reference comparisons used explicit values that incorrectly added non-zero viewBox minima to percentage lengths.
-- **Implementation:** added an explicit bounds traversal mode for whether the current `<use>` root transform is already owned by its parent/reference caller. Direct `<use>` bounds include the host transform; group-child and referenced-target traversals leave it to the caller, preventing both omission and double application.
-- **Regression fixture correction:** for percentage coordinates, resolve percentages against the active viewport extent without adding viewBox min-x/min-y a second time. Correct explicit equivalents in `TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling` and `TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms`: nested viewport x/y 30/10, inner use x/y 40/10, sibling use x/y 50/10. Percentages on width/height remain unchanged.
-- **Commits:** initial host-transform attempt `1ddb94e308687ce9c24ce2615d5f4e4a409ff047`; corrected ownership-aware bounds traversal `5572fcd3f588273c9ed29b11728f50f6822cf6a0`; fixture correction `297a433bbabb9c195ba14b99657e830aad1f5753`.
+- **Implementation:** bounds traversal now includes a direct `<use>` host transform only when the caller does not own it. Parent group and referenced-target traversals explicitly defer it to the caller, avoiding missing or duplicate transforms. Symbol viewport mapping is appended to the already composed host/placement/target matrix, preserving the host transform.
+- **Regression fixture correction:** percentage coordinates resolve against the active viewport extent; explicit equivalents must not add viewBox minima again. Corrected the three-level references: nested viewport x/y 30/10, inner use 40/10, sibling use 50/10.
+- **Commits:** final bounds implementation `5572fcd3f588273c9ed29b11728f50f6822cf6a0`, symbol viewport composition correction `fcc92803235bce3f97f54eed8328ae511794d42f`, fixture correction `297a433bbabb9c195ba14b99657e830aad1f5753`. Earlier intermediate attempt `1ddb94e...` was superseded.
 - **Validation:** source-level only; local Go execution pending. No pass claimed. CI ignored.
-- **Next:** run the three reported tests; if bounds ordering still differs, compare host transform, supplemental x/y placement, and referenced-root transform independently. Then run adjacent nested-use transform/viewport tests.
-- **Progress:** failure triage complete; code and fixture changes committed; runtime verification pending.
+
 
 ## DEV-736 — Resolve CSS math in `<use>` user-space Mask transforms (2026-12-24)
 
