@@ -4313,3 +4313,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - Regression: 更新 path_parser_test.go 中的 TestParsePathOmitsCoincidentArcAfterClosepath 和 TestParsePathAcceptsExactAggregatePointBudgetAfterArcs；失败用例 TestParsePathArcAfterClosePathMatchesExplicitSubpathStart 保持集中在同一文件。
 - Commits: implementation a72bd6e; tests c4978a5; both committed directly to main.
 - Validation: Go tests not run in this environment. Run the focused command recorded in DEVELOPMENT_PLAN.md; no pass claim. CI ignored.
+
+
+### DEV-656 — closepath 后 Smooth Curve 控制点反射范围修正（2026-12-24）
+
+- Failure: TestParsePathCloseCommandBreaksSmoothCurveHistory，closepath 后 S 命令对应子路径点数与显式 C 展开不一致。
+- Fix: S/T 仅在 current != nil（当前子路径仍活动）且前一条命令属于对应曲线族时才反射控制点。closepath 后 current=nil，S/T 从恢复的当前点开始，不继承上一子路径的控制点历史。
+- Tests: 原测试拆分为 cubic / quadratic 子测试，仍集中在 path_parser_test.go。
+- Commits: 210434a implementation; 1586f6e tests; main branch.
+- Validation: 尚未执行 Go 测试；不得视为通过。CI ignored。
