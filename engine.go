@@ -16163,7 +16163,18 @@ func subtreeHasBackgroundFilter(n *svgNode, ids map[string]*svgNode) bool {
 						}
 						useStack[id] = true
 						defer delete(useStack, id)
-						if visit(target, useStack, true) {
+						// A symbol is not traversed as an ordinary child because
+						// definitions are inert until instantiated. Once reached
+						// through <use>, however, its rendered children are part of
+						// this subtree and their filters must participate in the
+						// Background dependency decision.
+						if target.name == "symbol" {
+							for _, instantiatedChild := range target.children {
+								if visit(instantiatedChild, useStack, true) {
+									return true
+								}
+							}
+						} else if visit(target, useStack, true) {
 							return true
 						}
 					}
