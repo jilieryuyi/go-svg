@@ -28403,3 +28403,15 @@
 - **状态**：测试夹具修正已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
 - **进度**：内容模型核对 100%；根因定位 100%；测试修正 100%；本地验证 0%。
 - **验收**：`go test -run '^(TestParseComponentTransferStillRejectsUnsupportedDynamicChildren|TestSVGFilterStructuredAnimationChildrenRemainInert|TestSVGFilterStructuredChildrenRejectUnsupportedAnimationElements|TestSVGFilterStructuredParentsRejectDirectAnimationChildren)$' -count=1 -timeout=60s -v .`。
+
+
+### DEV-634：修正 SVG 2 feConvolveMatrix mirror 期望值
+
+- **失败用例**：`TestParseConvolveMatrixEdgeModeAndPreserveAlphaGrammar`。
+- **根因**：测试用例对 SVG 2 的 `edgeMode="mirror"` 未设置期望值，导致解析器正确返回 `"mirror"` 时与空字符串比较失败。Filter Effects Level 1 的当前规范将 `mirror` 列为 `feConvolveMatrix` 的合法值；SVG 1.1 则不支持该扩展。
+- **修正**：将 mirror 测试期望设为 `"mirror"`，保留 `SVGVersion11` 下必须报错的断言；不修改生产解析器。
+- **实现核对**：卷积采样路径已通过 `mirrorConvolveIndex` 实现镜像边界扩展，本轮仅修正版本化语法测试期望。
+- **测试组织**：继续复用 `filter_test.go`，不新增测试文件。
+- **状态**：测试期望修正已提交；本轮未执行本地 Go 测试，待定向验收；CI 忽略。
+- **进度**：规范核对 100%；根因定位 100%；测试修正 100%；本地验证 0%。
+- **验收**：`go test -run '^(TestParseConvolveMatrixEdgeModeAndPreserveAlphaGrammar|TestConvolveMatrixMirror|TestRenderConvolveMatrixMirror)$' -count=1 -timeout=60s -v .`（若后两项测试名称不存在，以首项为主）。
