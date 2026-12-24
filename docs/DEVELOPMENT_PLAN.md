@@ -32,6 +32,17 @@
 
 ## 本轮增量任务
 
+## DEV-785：修正闭合子路径 marker-start 的接缝方向
+
+- 模块：SVG 1.1 Marker / Path marker orientation。
+- 触发用例：`TestClosedContinuationMarkerStartMatchesExplicitOrientation`；隐式 closepath 后续线段、零长度延续段、显式 moveto 隔离三个场景。
+- 规范目标：闭合子路径起点同时是闭合接缝；Marker 自动方向必须结合该顶点可用的入射/出射方向，不能一律按开放路径端点只取出射切线。
+- 实现：闭合子路径的 marker-start 复用现有 mid/join 方向算法；开放子路径行为保持不变。实现提交 `db9a754222d9be5283c9ee1bce86500d19f349a5`。
+- 测试组织：复用 `marker_test.go` 现有栅格对照用例，不新增测试文件。
+- 状态：源码已提交；本地 Go 测试未执行（0%）；独立渲染器对照未执行；不宣称验收通过。CI 忽略。
+- 下一步：运行本用例及闭合/退化/曲线延续 Marker 方向相邻测试，继续审计 SVG 1.1 Marker orient、marker-start/mid/end 与零长度段规则。
+
+
 ### DEV-001：修复浮点 Filter Bounds 辅助函数重复声明
 
 - 状态：**代码修复已提交；CI 验证待完成**
