@@ -1759,9 +1759,9 @@ func TestNestedUseContextStrokeObjectBoundingBoxGradientUsesOuterInstanceBounds(
 				<stop offset="1" stop-color="blue"/>
 			</linearGradient>
 			<g id="nested-context-stroke-gradient-leaf">
-				<rect x="0" y="1" width="2" height="2" fill="none"
+				<rect x="0.25" y="1.25" width="2" height="2" fill="none"
 					stroke="context-stroke" stroke-width="1"/>
-				<rect x="6" y="1" width="2" height="2" fill="none"
+				<rect x="6.25" y="1.25" width="2" height="2" fill="none"
 					stroke="context-stroke" stroke-width="1"/>
 			</g>
 			<g id="nested-context-stroke-gradient-wrapper">
