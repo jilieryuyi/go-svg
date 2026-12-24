@@ -11752,21 +11752,12 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	if len(budgets) > 0 {
 		budget = budgets[0]
 	}
-	// The legacy analytical-bounds helper is also used with synthetic nodes
-	// that have not been attached to a parsed SVG document. Preserve that
-	// compatibility for a standalone foreignObject query: its SVG geometry
-	// is independent of XHTML namespace validation, which remains enforced by
-	// renderNode and by referenced-instance preflight.
-	if n != nil && n.name == "foreignObject" && n.namespaceURI == "" && !n.foreignNamespace {
-		viewportWidth, viewportHeight := 0.0, 0.0
-		if budget != nil {
-			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
-		}
-		return nodeGeometryBoundsWithViewport(n, ids, useStack, viewportWidth, viewportHeight,
-			16, rootComputedFontSizeWithBudget(n, budget), budget,
-			svgBoundsOptions{parentStyle: svgStyle{fontSize: 16}})
-	}
-	return nodeGeometryBoundsWithStyle(n, ids, useStack, budget, svgStyle{fontSize: 16})
+	// This legacy analytical helper also accepts synthetic node trees. Carry
+	// that compatibility through group recursion so descendants inherit the
+	// selected computed font metrics instead of being revalidated as parsed
+	// document nodes. Render and referenced-instance preflight use the strict
+	// default below.
+	return nodeGeometryBoundsWithStyle(n, ids, useStack, budget, svgStyle{fontSize: 16}, true)
 }
 
 func svgNodeDisplayNone(n *svgNode, parentStyle svgStyle) bool {
@@ -11787,8 +11778,9 @@ func svgNodeDisplayNone(n *svgNode, parentStyle svgStyle) bool {
 	return strings.EqualFold(strings.TrimSpace(value), "none")
 }
 
-func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, budget *temporarySurfaceBudget, parentStyle svgStyle) (floatBounds,error) {
+func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, budget *temporarySurfaceBudget, parentStyle svgStyle, allowSyntheticForeignObject ...bool) (floatBounds,error) {
 	var b floatBounds
+	allowSynthetic := len(allowSyntheticForeignObject) > 0 && allowSyntheticForeignObject[0]
 	if svgNodeDisplayNone(n, parentStyle) {
 		return b, nil
 	}
@@ -11812,7 +11804,7 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 		// namespace-less synthetic foreignObject here as well, so a nested
 		// <use> cannot reach the foreign-layout geometry helper with an
 		// invalid node and leak its internal precondition error.
-		if n.namespaceURI != svgNamespaceURI || n.foreignNamespace {
+		if !allowSynthetic && (n.namespaceURI != svgNamespaceURI || n.foreignNamespace) {
 			return b, ErrUnsupportedElement
 		}
 		fallthrough
@@ -11878,7 +11870,7 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 			if target!=nil {
 				leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 				defer leaveUseReference()
-				tb,err:=nodeGeometryBoundsWithStyle(target,ids,useStack,budget,computedStyle)
+				tb,err:=nodeGeometryBoundsWithStyle(target,ids,useStack,budget,computedStyle,allowSynthetic)
 				if err!=nil{return b,err}
 				viewportWidth, viewportHeight := 0.0, 0.0
 				if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
@@ -11901,7 +11893,7 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 		}
 	case "g","svg","symbol":
 		for _,child:=range n.children {
-			cb,err:=nodeGeometryBoundsWithStyle(child,ids,useStack,budget,computedStyle);if err!=nil{return b,err}
+			cb,err:=nodeGeometryBoundsWithStyle(child,ids,useStack,budget,computedStyle,allowSynthetic);if err!=nil{return b,err}
 			viewportWidth, viewportHeight := 0.0, 0.0
 			if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
 			parentStyle := computedStyle
