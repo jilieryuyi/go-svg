@@ -1,3 +1,20 @@
+## 2026-12-25 — DEV-882 Pattern 根引用帧计数修正
+
+- **用户复测结果**：DEV-881 后的三项定向失败仍然存在：缓存子树两种定义顺序均接受 one-over；深层消费者错误接受共享 Pattern 依赖。
+- **根因**：build 通过 len(building) > 0 判断是否计入 Pattern 帧，漏掉了每次独立构建的根 Pattern 帧。这样一个顶层 Pattern 经由 <use> 和嵌套 Pattern 到达的依赖链，比渲染器的 maxSVGReferenceDepth 预算少计一层；缓存与非缓存路径因此都会错误接受超限链。
+- **修复**：每次 build(id) 都计入当前 Pattern 帧（countPatternFrame := true）。缓存 Pattern 的 dependencyDepth + 1 + patternDependencyDepth[ref] 公式保持不变：它现在与调用方已经计入的根 Pattern 帧组合，统一覆盖 Pattern 引用边及缓存子树后代深度。canEnterPatternDependencyDepth 保持 currentDepth < maxSVGReferenceDepth，即允许最后一个合法帧进入。
+- **影响范围**：仅修正 Pattern 依赖深度记账；不改变循环检测、深度受限定义的浅层重试策略、tile 栅格化或测试期望。
+- **测试组织**：复用 pattern_test.go 中的 TestPatternCachedSubtreeContainingUseDepthBoundary、TestPatternDepthLimitedDependencyCanBeRetriedShallow、TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder 和 TestPatternUseDependencyDepthExactBoundaryAndOverflow，不新增测试文件。
+- **提交**：3c9527dad0977322b9f47fc370b17f18e5d3dfa7。
+- **定向验证**：
+  - `go test -count=1 -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -v -parallel=1 -timeout=90s .`
+  - `go test -count=1 -run '^TestPatternDepthLimitedDependencyCanBeRetriedShallow$' -v -parallel=1 -timeout=90s .`
+  - `go test -count=1 -run '^TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder$' -v -parallel=1 -timeout=90s .`
+  - `go test -count=1 -run '^TestPatternUseDependencyDepthExactBoundaryAndOverflow$' -v -parallel=1 -timeout=90s .`
+- **验证状态**：远程编辑环境未执行 Go 测试；等待本地定向结果，不宣称 PASS。CI 忽略。
+- **进度**：根因定位 100%；生产修复 100%；本地定向验证 0%；整体 75%。
+
+---
 ## 2026-12-25 — DEV-881 Pattern 缓存保留传递依赖深度
 
 - **状态**：生产修复已提交；定向 Go 测试待用户本地执行。
