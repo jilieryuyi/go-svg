@@ -4401,3 +4401,9 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - The supplied failure output has the old assertion wording and does not show the previous NRGBA diagnostics, so it is not sufficient to infer the actual painted coordinates. The new diagnostics require a run against latest `main` with `-v`.
 - Commit: `97b61538737e5e25d0e5c31ab675454a01df57a3`.
 - No production code changed and no Go tests executed here. Root-cause correction remains open; CI ignored.
+
+### DEV-762 — Nested-use test-oracle correction (2026-12-24)
+
+- User-provided NRGBA evidence proved the lime pixel is correctly rendered as opaque green (`R=0,G=255,B=0,A=255`), while the test predicate mistakenly required `R>220`. Corrected predicate to `R<40` and added NRGBA diagnostics to percentage/transform assertions.
+- Commit: `5f1a41ce752bc6edf33601b1c951336ae88383b3`.
+- Production code unchanged. Focused tests not run in this workflow; CI ignored. Await latest focused output before changing rendering code.
