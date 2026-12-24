@@ -1540,9 +1540,9 @@ func stripCSSImportant(value string) string {
 // Pattern through the shared presentation-hint / stylesheet / inline cascade.
 // CSS transform is not inherited, but an explicit inherit keyword copies the
 // parent's computed transform value.
-func patternComputedTransformValue(node *svgNode, depth int, fallbacks []cssCustomPropertyScope) (string, bool, bool) {
+func patternComputedTransformValue(node *svgNode, depth int, fallbacks []cssCustomPropertyScope) (string, bool, bool, bool) {
 	if node == nil || depth > maxSVGReferenceDepth {
-		return "none", true, true
+		return "none", true, true, false
 	}
 	_, sheetOK, _, _, _, _, _, _ := stylesheetProperty(node, "transform")
 	_, inlineOK, _ := cssDeclarationValue(node.attrs["style"], "transform")
@@ -1552,31 +1552,32 @@ func patternComputedTransformValue(node *svgNode, depth int, fallbacks []cssCust
 		if isCSS {
 			// A winning revert declaration exposes the property's initial value
 			// in this renderer (there is no modeled lower origin).
-			return "none", true, true
+			return "none", true, true, false
 		}
-		return "", isCSS, false
+		return "", isCSS, false, false
 	}
 	if strings.Contains(strings.ToLower(value), "var(") {
 		isCSS = true
 	}
+	hadVariable := strings.Contains(strings.ToLower(value), "var(")
 	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(node, fallbacks, value, 0)
 	if !valid {
 		// transform is non-inherited. An invalid winning declaration at
 		// computed-value time therefore behaves as unset (initial: none),
 		// rather than exposing a lower-priority patternTransform hint.
-		return "none", true, true
+		return "none", true, true, hadVariable
 	}
 	value = strings.TrimSpace(resolved)
 	switch strings.ToLower(value) {
 	case "initial", "unset", "revert", "revert-layer":
-		return "none", true, true
+		return "none", true, true, hadVariable
 	case "inherit":
 		if node.parent == nil {
-			return "none", true, true
+			return "none", true, true, hadVariable
 		}
 		return patternComputedTransformValue(node.parent, depth+1, fallbacks)
 	default:
-		return value, isCSS, true
+		return value, isCSS, true, hadVariable
 	}
 }
 
@@ -1735,7 +1736,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// patternTransform is the SVG presentation-attribute spelling of
 	// CSS transform. Resolve it through the shared cascade so stylesheet
 	// rules, !important, and CSS-wide keywords behave like other SVG nodes.
-	transformRaw, cssTransform, hasTransform := patternComputedTransformValue(node, 0, inheritedStyle.customPropertyFallback)
+	transformRaw, cssTransform, hasTransform, transformHasVariable := patternComputedTransformValue(node, 0, inheritedStyle.customPropertyFallback)
 	// patternTransform is the SVG presentation attribute. CSS transform,
 	// when specified by a stylesheet or style declaration, takes precedence;
 	// otherwise parse the inherited/template-resolved SVG attribute itself.
@@ -1751,9 +1752,20 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if hasTransform && strings.TrimSpace(transformRaw) != "" && !strings.EqualFold(strings.TrimSpace(transformRaw), "none") {
 		m, err := parseTransform(transformRaw)
 		if err != nil && cssTransform {
-			// A winning CSS declaration that is invalid after substitution
-			// computes to unset (none); it must not reveal the presentation hint.
-			m, err = identity(), nil
+			// A literal invalid CSS declaration is discarded, exposing the
+			// lower-priority SVG presentation hint. A value that became invalid
+			// only after var() substitution computes to unset (none).
+			if !transformHasVariable {
+				if raw, exists := node.attrs["patternTransform"]; exists {
+					transformRaw = raw
+					parseTransform = parseTransformList
+					m, err = parseTransform(transformRaw)
+				} else {
+					m, err = identity(), nil
+				}
+			} else {
+				m, err = identity(), nil
+			}
 		}
 		if err != nil {
 			return nil, nil
@@ -2016,12 +2028,19 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 							} else if !canEnterPatternDependencyDepth(dependencyDepth) {
 								markDepthLimited(id)
 							} else if building[ref] {
-								cyclic[ref] = true
-								cyclicDependency = true
+								_, fallback, validPaint := parseSVGNodePaintReference(n, raw, inheritedSVGStyleForNode(n).currentColor)
+								hasFallback := validPaint && fallback != nil
+								if ref != id || !hasFallback {
+									cyclic[ref] = true
+									cyclicDependency = true
+								}
 							} else {
 								build(ref)
 								if cyclic[ref] {
-									cyclicDependency = true
+									_, fallback, validPaint := parseSVGNodePaintReference(n, raw, inheritedSVGStyleForNode(n).currentColor)
+									if !validPaint || fallback == nil {
+										cyclicDependency = true
+									}
 								}
 								if depthLimited[ref] {
 									markDepthLimited(id)
@@ -2040,7 +2059,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		for _, child := range resolved.children {
 			resolveDependencies(child, nil)
 		}
-		if cyclicDependency || cyclic[id] {
+		if cyclicDependency {
 			cyclic[id] = true
 			return nil
 		}
@@ -2081,6 +2100,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return nil
 		}
 		pattern.definitionID = id
+		delete(cyclic, id)
 		patternDependencyDepth[id] = maximumDepth - dependencyDepth
 		patterns[id] = pattern
 		if release != nil {
