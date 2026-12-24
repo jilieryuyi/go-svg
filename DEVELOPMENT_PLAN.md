@@ -27660,6 +27660,16 @@
 - P1 进度不变，待本地验收后关闭。
 
 
+### DEV-669 — 修正 fractional viewport 边界像素预期（2026-12-24）
+
+- Failure: `TestNestedSVGViewportCustomPropertyFractionalOverflowEdges` 将边界像素 `[10,6]`、`[30,6]`、`[10,17]`、`[30,17]` 当作完全覆盖，并将 `[10,5]` 当作完全透明。
+- Root cause: viewport 几何边界为 x=[10.25,30.75]、y=[5.5,17.75]。上述像素单元横跨 viewport 边界，按面积覆盖应产生部分 alpha；例如 [10,6] 的横向覆盖率为 0.75，而 [10,5] 同时横跨 x/y 边界，预期也有部分覆盖。原断言把 fractional edge 误当作整数像素边界。
+- Fix on main: 将完全不透明断言移至 viewport 内部像素，将透明断言移至完全外部像素；新增明确的 fractional edge 部分覆盖断言。保留 custom-property SVG 与显式数值 SVG 的整图像素一致性检查。
+- Regression: 复用 `engine_viewport_test.go`，未新增文件，未改生产代码。
+- Commit: `422805742e6407f96910087b85fe14033aab2859`。
+- Validation: 当前环境未运行 Go 测试；待本地执行目标测试及 nested viewport fractional/transformed edge 测试。CI 按约定忽略。
+- Status: 断言已按覆盖率语义修正，验收待完成。P1 几何/变换/裁剪进度维持 62%。
+
 ### DEV-668 — 修正嵌套 viewport 溢出断言坐标（2026-12-24）
 
 - Failure: `TestNestedSVGViewportClipsOverflowingDescendants` 将像素 `[22,22]` 判定为 viewport 外部，但实际渲染为绿色。
