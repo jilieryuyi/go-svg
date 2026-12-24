@@ -3160,8 +3160,8 @@ func TestNonCurveCommandsResetSmoothMarkerTangents(t *testing.T) {
 	}
 	tests := []struct { name, shorthand, explicit string }{
 		{name:"H before T", shorthand:"M4 8 Q12 32 20 16 H36 T52 16", explicit:"M4 8 Q12 32 20 16 H36 Q36 16 52 16"},
-		{name:"V before S", shorthand:"M4 8 C12 32 20 32 28 16 V36 S44 20 52 36", explicit:"M4 8 C12 32 20 32 28 16 V36 C36 36 44 20 52 36"},
-		{name:"closepath before T", shorthand:"M4 8 Q12 32 20 16 Z T36 8", explicit:"M4 8 Q12 32 20 16 Z Q20 16 36 8"},
+		{name:"V before S", shorthand:"M4 8 C12 32 20 32 28 16 V36 S44 20 52 36", explicit:"M4 8 C12 32 20 32 28 16 V36 C28 36 44 20 52 36"},
+		{name:"closepath before T", shorthand:"M4 8 Q12 32 20 16 Z T36 8", explicit:"M4 8 Q12 32 20 16 Z Q4 8 36 8"},
 		{name:"moveto before S", shorthand:"M4 8 C12 32 20 32 28 16 M44 36 S60 20 68 36", explicit:"M4 8 C12 32 20 32 28 16 M44 36 C44 36 60 20 68 36"},
 	}
 	for _, tc := range tests {
