@@ -4249,3 +4249,10 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - This restores the intended invalid-geometry error and lets nested Background capture roll back child Pattern/Filter resources. No new test file.
 - Progress: root cause 100%; implementation 100%; local Go execution 0%; focused and adjacent tests pending. No pass claim; CI ignored.
 - Validation commands are recorded in `DEVELOPMENT_PLAN.md`.
+
+
+## DEV-649 update — 2026-12-24
+- Reconciled `TestNestedSVGGradientScopeHonorsFinalShadowingID`: the observed outer-gradient pixel `RGBA(0,128,0,255)` is the standards-defined CSS/SVG named color `green` (`#008000`). The test expected a channel value >=240 while its fixture authored `stop-color="green"`; this was a fixture/expectation mismatch, not evidence that the nested duplicate ID changed the outer Gradient.
+- Corrected the existing `gradient_test.go` fixture to use `lime` (`#00ff00`) for the asserted bright-green outer Gradient. No production rendering code changed; the nested final-ID shadowing scenario and assertions remain intact.
+- Test-fixture commit: `c707537479e35a51f8ce527747449358227caa86`.
+- Local Go execution was not performed. Run `go test -run '^TestNestedSVGGradientScopeHonorsFinalShadowingID$' -count=1 -timeout=60s -v .` and related duplicate-ID Gradient regressions before marking runtime acceptance. CI is ignored.
