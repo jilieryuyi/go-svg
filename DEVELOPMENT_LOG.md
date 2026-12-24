@@ -95,3 +95,12 @@
 - Aligned compressed-stream test output dimensions with the 20×10 intrinsic fixture so its pixel sample is inside the SVG viewport rather than the 256×256 letterbox.
 - No renderer code changed: `decodeSVGInput` already expands gzip/zlib streams with a bounded reader before parsing.
 - Local Go tests unavailable; no PASS claimed. CI ignored.
+
+
+## 2026-12-25 — DEV-829 CSS custom-property failure version reconciliation
+
+- User's latest local full-suite summary reports 1,531 failing tests and retains `TestCSSCustomPropertyImportanceInlineAndInvalidWinner/invalid_winning_custom_property_does_not_expose_lower_declaration` as a failure.
+- The current remote `main` HEAD before this documentation update was `835dd852e92594eae133f3f059420bb1121481d1`. The named test was not found in the remote `engine_viewport_test.go`; related custom-property coverage was also inspected in `gradient_test.go` and `paint_test.go` without finding that test name.
+- The current `engine.go` already has candidate-preserving custom-property cascade resolution and treats failed var() substitution as guaranteed-invalid rather than exposing a lower-priority declaration. No production change was made without the exact failing fixture and the tested commit.
+- Next action: reconcile the local test's HEAD and complete fixture with remote `main`, then validate cascade ordering (importance, layer, inline specificity, source order) and computed-value invalidation before changing code.
+- Test organization remains within existing CSS/paint test files. No local Go tests were run; no PASS is claimed. CI ignored.
