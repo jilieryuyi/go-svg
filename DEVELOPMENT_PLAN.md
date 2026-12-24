@@ -3008,3 +3008,12 @@
 - 提交：`2f2fd5d084e42834f86dd315f1c05313c8d29018`（`engine.go`）；`b7a9b0c8a1dba996fd34fcc5a95c4ba1edad5b02`（`marker.go`）；`8a955b807443c81e71726e8486dbf1f3a4d6ec72`（`pattern.go`）。
 - 状态：生产代码已提交；当前环境未执行 Go 测试，尚不能宣称通过。CI 忽略。
 - 验收：`go test -run '^(TestMarkerContextPaintUserSpacePatternPercentageOrigin|TestMarkerContextPaintPatternOriginDefaultsToZero|TestMarkerContextPaintPatternUnitDefaultsIndependently|TestMarkerContextPaintObjectBoundingBoxPatternPercentageOrigin)$' -count=1 -timeout=60s -v .`。
+
+### 2026-12-24：DEV-593 — Marker overflow 统一使用 CSS Cascade layer 排序
+
+- 失败用例：`TestMarkerOverflowCascadeLayers` 的普通 layer 顺序、unlayered normal 优先级、layer-order statement 三个场景均错误地裁剪 Marker 溢出；important layer 反向优先级场景通过。
+- 根因：Marker 的 `markerOverflowCascadeValue` 维护了一套独立候选项和 layer 比较逻辑，与渲染器通用的 `cssCascadeCandidates` / `cssCascadeCandidateWins` 分离。独立实现还绕过了统一的 selector-list 匹配与 specificity 计算，容易使 Marker overflow 与其他 CSS 属性的层级语义分叉。
+- 修复：Marker overflow 改为复用通用 CSS author cascade 候选收集器和比较器；SVG presentation attribute 仍作为低于 author declarations 的 presentation hint；保留 Marker UA 初始回退值 hidden，以及对 `revert-layer` 的逐层回滚。
+- 复用现有 `marker_test.go` 中的 layer、跨 style element、revert-layer 测试，不新增测试文件。
+- 提交：`c125015c1c2eae3681703134be58a5b73c92edd0`（`marker.go`，main）。
+- 状态：实现已提交；当前环境未执行 Go 测试，尚不能宣称通过。请在本地先运行 `go test -run '^(TestMarkerOverflowCascadeLayers|TestMarkerOverflowCascadeLayerAcrossStyleElements|TestMarkerOverflowRevertLayer|TestMarkerOverflowInvalidValues)$' -count=1 -timeout=60s -v .`，再运行 Marker overflow 相关回归。CI 结果按项目约定忽略。
