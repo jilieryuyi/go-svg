@@ -3939,3 +3939,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [ ] Focused validation: `go test -run '^TestMarkerOverflowUsesCSSCascadeAndWideKeywords$' -count=1 -timeout=60s -v .`
 - [ ] Adjacent validation: `go test -run '^(TestMarkerOverflowUsesCSSCascadeAndWideKeywords|TestMarkerOverflowRevertLayerNestedAndUnlayered|TestMarkerOverflowInvalidValues|TestMarkerOverflowNestedCascadeLayerOrder|TestMarkerOverflowNestedCascadeLayerIdentity)$' -count=1 -timeout=60s -v .`
 - Status: code committed; no test execution claim. Some direct stylesheet/inline visible subcases still need diagnosis. CI ignored.
+
+
+## DEV-609 — Visible Marker overflow rendering path
+
+- Overflow-visible Marker content now bypasses the generic nested-SVG viewport compositor. It renders the Marker effect group with the precomputed content matrix, preserving viewBox mapping and refX/refY while retaining Marker viewport dimensions/origin in the render budget.
+- Hidden/scroll Marker overflow retains the synthetic SVG viewport clipping path.
+- Commit: `d207a8a79011a34e4c78b1b5ab9a969b5adcb6f0` (`main`).
+- [ ] Focused: `go test -run '^TestMarkerOverflowVisibleBypassesViewportClipping$' -count=1 -timeout=60s -v .`
+- [ ] Regression: `go test -run '^(TestMarkerOverflowVisibleBypassesViewportClipping|TestMarkerSlicePreservesViewportClipping|TestMarkerOverflowUsesCSSCascadeAndWideKeywords|TestMarkerOverflowRevertLayerNestedAndUnlayered|TestMarkerOverflowInvalidValues)$' -count=1 -timeout=60s -v .`
+- Runtime tests not run in this environment. CI ignored.
