@@ -3834,3 +3834,12 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 - [x] Commit on `main`: `9d47a9b12254137f3218be6b8f46caefebb49aea`.
 - [ ] Focused runtime test pending: `go test -run '^TestMarkerCustomPropertyUseHostFallbackScopes$' -count=1 -timeout=60s -v .`.
 - Status: test geometry/oracle correction committed; custom-property runtime behavior still requires focused execution. CI ignored.
+
+## DEV-533 — Marker descendant failure/retry fixture validity (2026-12-24)
+
+- [x] Investigate `TestMarkerDescendantFailureReleasesReferenceAndAllowsRetry`: the descendant used `transform="translate(1)"`, which is valid SVG transform syntax (one-argument translate is permitted). The first render correctly returned nil; the test's expected failure was invalid.
+- [x] Replace the fixture value with `transform="translate(1, 2, 3)"`, an invalid translate argument list, so the Marker descendant transform path must reject it and the test can exercise reference-scope cleanup/retry.
+- [x] Keep the regression in existing `marker_test.go`; no production renderer change and no new test file.
+- [x] Commit on `main`: `6e97eae1f923f56da1abc041238487cb6113401c`.
+- [ ] Focused runtime validation pending: `go test -run '^TestMarkerDescendantFailureReleasesReferenceAndAllowsRetry$' -count=1 -timeout=60s -v .`.
+- Status: fixture correctness addressed; runtime failure path and retry cleanup remain to be verified. CI ignored.
