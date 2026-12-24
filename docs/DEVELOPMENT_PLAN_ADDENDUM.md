@@ -117,3 +117,13 @@ This file records incremental plan entries that are appended without rewriting t
 - **Commit:** e42cd6c6089635369e4a8395a75d5a3e24948165.
 - **Validation:** source paths updated; focused Go tests and full suite have not been run in this environment. No PASS claimed. CI ignored.
 - **Next:** run the two focused tests first. If pixels remain transparent, instrument the active ClipPath stack and the aggregate mask bounds in the local test process; do not expand to unrelated failures until these regressions are resolved.
+
+
+## DEV-789 — Restrict CSS geometry properties to SVG 2 and align wide-gamut gradient output (2026-12-25)
+
+- **Reported regressions:** SVG 1.1 `line` CSS geometry declarations (`x2`/`y2`) were incorrectly accepted; a Display-P3 gradient stop rendered differently from its equivalent mapped sRGB stop.
+- **SVG version correction:** `svgGeometryCSSPropertyApplies` now rejects CSS geometry properties for SVG 1.1 nodes. XML geometry attributes continue through the independent presentation-attribute path. SVG 2 geometry-property behavior remains unchanged.
+- **Gradient color correction:** after wide-gamut conversion and sRGB gamut mapping, quantize mapped RGB channels to the renderer's 8-bit sRGB output precision before stop opacity and interpolation. This aligns the high-precision gradient-stop path with ordinary paint parsing and the actual compositing surface.
+- **Tests:** reuse `TestSVG11GeometryAttributesDoNotUseSVG2CSSGeometryProperties` and `TestSVGWideGamutGradientStopMapsBeforeOpacityAndInterpolation`; no new test files.
+- **Validation:** source changes committed. Local Go test execution is unavailable in this session; no PASS claimed. CI ignored.
+- **Next:** run the two focused tests, then `go test ./... -json -timeout=300s` and address the next reported failure cluster.
