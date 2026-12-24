@@ -2867,3 +2867,14 @@
 - 提交：`766f2708cd8118e8e0925ce2da2ddad1f527cde6`（main）。
 - 状态：代码已提交；当前环境未运行 Go 测试，直接 mask、mask-in-use、显式 objectBoundingBox 与 userSpaceOnUse 回归待验收。
 - 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsRejectsDirectMaskRegion|TestMarkerContentGeometryBoundsRejectsMaskInsideUseTarget|TestMarkerContentGeometryBoundsClipsObjectBoundingBoxMaskRegion|TestMarkerContentGeometryBoundsSupportsDefaultUserSpaceMaskRegion|TestMarkerContentGeometryBoundsClipsUserSpaceMaskRegionAfterTransform)$' -count=1 -timeout=60s -v .`。
+
+
+### 2026-12-24：修正 Marker Filter 坐标系拒绝测试的过期断言
+
+- 失败用例：原 `TestMarkerContentGeometryBoundsRejectsUserSpaceFilterRegion` 期望仅声明 `filterUnits="userSpaceOnUse"` 就报错。
+- 定位：该断言与同文件中 `TestMarkerContentGeometryBoundsUsesDefaultUserSpaceFilterRegion`、`TestMarkerContentGeometryBoundsSupportsUserSpaceFilterRegion` 及百分比区域测试冲突。实现已支持 userSpaceOnUse Filter 区域，包括规范默认区域；拒绝整个坐标系并不符合当前功能契约。
+- 修改：将过期用例改为 `TestMarkerContentGeometryBoundsRejectsUnsupportedFilterUnits`，使用未知的 `filterUnits="unsupportedUnits"`，继续验证未知坐标系 fail-closed。未修改生产代码，也未放宽现有支持路径断言。
+- 测试组织：复用 `marker_test.go`，未新增测试文件。
+- 提交：`f6887db589b6faf6f11a4dd1194f8c4379c58e66`（main）。
+- 状态：测试夹具已更新；当前环境未运行 Go 测试，待本地验证未知坐标系拒绝及 userSpaceOnUse 默认/显式/百分比区域支持回归。
+- 验收命令：`go test -run '^(TestMarkerContentGeometryBoundsRejectsUnsupportedFilterUnits|TestMarkerContentGeometryBoundsUsesDefaultUserSpaceFilterRegion|TestMarkerContentGeometryBoundsSupportsUserSpaceFilterRegion|TestMarkerContentGeometryBoundsResolvesUserSpaceFilterPercentagesAgainstViewport|TestMarkerContentGeometryBoundsTreatsZeroUserSpaceFilterRegionAsEmpty)$' -count=1 -timeout=60s -v .`。
