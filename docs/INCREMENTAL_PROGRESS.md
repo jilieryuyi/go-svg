@@ -1,3 +1,12 @@
+## DEV-883 — Correct Pattern transform inheritance fixture and clip cascade rollback (2026-12-25)
+
+- User-reported focused failures: Pattern transform explicit inherit; Pattern SVG 1.1 clip:auto tile viewport; Pattern clip cascade author revert.
+- Transform fixture: changed the parent defs transform from an XML transform presentation attribute to an explicit CSS style declaration. The child Pattern continues to use style="transform: inherit"; this now directly tests the CSS computed-value inheritance path without relying on a host XML attribute on defs.
+- clip:auto fixture: corrected the assertion threshold for the CSS named color green (#008000, channel 128). The prior threshold of 150 rejected the correct opaque CSS green pixel; no renderer change was needed for this case.
+- Clip revert implementation: changed resolveSVGClipCascade so revert discards the author-origin presentation hint along with author stylesheet/inline declarations and computes to auto. Kept revert-layer behavior separate so it can still expose the presentation hint when only a layer is rolled back.
+- Commits: pattern_test.go ab94ddaa7dee364174b51e550ebfc3c9d6366ee7; engine.go b90d5194f1c84f9e87b98c2bde98d9f467db1c7e.
+- Scope: existing pattern_test.go and engine.go only; no new test file. Static patch review complete; Go runtime tests unavailable in this editing session, so focused execution remains pending. CI ignored.
+
 ## DEV-882 — Audit Pattern computed opacity and transform inheritance chain (2026-12-25)
 
 - Re-read current main source and tests after DEV-881. Current pattern_test.go contains the premultiplied-alpha assertions and CSS style="transform: inherit" fixture; the supplied failure text/line assertions match the pre-correction test version, not the current remote blob (6ea9726a7e993d78f4942dd5c3cdb54bfd20c32c).
