@@ -821,3 +821,19 @@ go test -count=1 -run '^TestSVGFilterSpecularLightingIgnoresLightingColorAlpha$'
 ```sh
 go test -count=1 -run '^(TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+
+### DEV-906 进展补充：sheared Pattern 的 BackgroundAlpha / BackgroundImage 全画布一致性（2026-12-25）
+
+- **测试缺口**：已有 sheared nested-viewBox Pattern 的 BackgroundAlpha 与 BackgroundImage 用例使用相同场景、相同的稀疏采样点，但没有直接证明两个 Filter backdrop 读取路径在完整设备画布上保持一致。
+- **变更**：在既有 `background_test.go` 新增同文件回归用例，分别以 `BackgroundAlpha` 和 `BackgroundImage` 渲染完全相同的 nested viewBox、百分比 userSpaceOnUse Pattern、半透明内容和 shear 目标；逐像素比较 8×4 输出。除 Filter 的 `in2` 输入名外，SVG 场景保持一致。无生产代码改动，无新增测试文件。
+- **提交**：`78f12ecc434a4f774f3fefb8ee3d716330b5a360`（main）。
+- **验证**：静态检查确认比较遍历覆盖 32 个设备像素，两个渲染分支只改变 backdrop 输入名；Go 测试待本地运行，未标记 PASS。CI 忽略。
+- **解释边界**：该测试验证 BackgroundAlpha 与 BackgroundImage 对同一 backdrop alpha 的采样/发布一致性；它不能单独证明两者都与正确参考图一致，故保留原用例的明确 mark/gap 像素断言。
+- **下一步**：运行新的一致性用例及原有两项 sheared Pattern backdrop 用例；若仅一条路径失败，追踪对应输入 surface 生成/固定逻辑；若三者同错，回到 nested viewport Pattern tile 或 capture publication 的共同路径。
+- **进度**：场景配对 100%；全画布一致性 oracle 100%；生产根因确认 0%；Go 运行验证 0%；DEV-906 整体 55%。
+
+```sh
+go test -count=1 -run '^(TestBackgroundShearedPatternAlphaAndImageSnapshotsMatchEveryPixel|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter)$' -v -parallel=1 -timeout=120s .
+```
