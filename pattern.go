@@ -519,23 +519,27 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 		return matrix{}, false
 	}
 	// When tile placement uses user coordinates but content coordinates
-	// use the target's object bounding box, the target may overlap a repeated
-	// tile whose origin is to the right/below bounds.minX/minY. The raster
-	// represents the canonical tile [p.x,p.x+width) × [p.y,p.y+height), so
-	// translate the target-box content by the period-aligned tile origin at
-	// or immediately after the target minimum. Selecting the preceding cell
-	// (Floor), or snapping to bounds.min when the target is wider than one tile,
-	// shifts content away from the canonical sample phase and can make every
-	// requested sample transparent.
+	// use the target's object bounding box, rasterize the first repeated tile
+	// that intersects the target bounds. If the target begins before the
+	// declared tile origin, that is the next cell (Ceil); otherwise it is the
+	// cell containing the target minimum (Floor). Using either operation
+	// unconditionally fails for targets on the opposite side of the phase,
+	// especially when the target spans multiple tile periods.
 	if p.units == "userSpaceOnUse" && p.contentUnits == "objectBoundingBox" {
 		// patternTransform places the completed tile when the paint server is
 		// sampled; it must not be inverted into the content raster. Content
 		// coordinates are first mapped through the referencing object's box,
-		// then the intersecting tile origin is selected in that untransformed
-		// user-space frame. Applying inverse(patternTransform) here shifts the
-		// raster twice: once during construction and again during sampling.
-		cellX := p.x + math.Ceil((bounds.minX-p.x)/p.width)*p.width
-		cellY := p.y + math.Ceil((bounds.minY-p.y)/p.height)*p.height
+		// then the first intersecting tile origin is selected in that
+		// untransformed user-space frame.
+		cellIndex := func(minimum, origin, period float64) float64 {
+			q := (minimum - origin) / period
+			if q < 0 {
+				return math.Ceil(q)
+			}
+			return math.Floor(q)
+		}
+		cellX := p.x + cellIndex(bounds.minX, p.x, p.width)*p.width
+		cellY := p.y + cellIndex(bounds.minY, p.y, p.height)*p.height
 		if !finiteMatrixValue(cellX) || !finiteMatrixValue(cellY) {
 			return matrix{}, false
 		}
