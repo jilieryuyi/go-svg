@@ -2630,3 +2630,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run this differential test together with the existing fixed-pixel regression and transform-origin regression.
 - [ ] Use the differential result to isolate percentage resolution/context propagation from device-pixel expectation errors before changing production logic.
 - Status: regression authored 100%; runtime validation 0%; acceptance pending. CI ignored.
+
+
+## DEV-967 — objectBoundingBox Pattern transform composition (2026-12-25)
+
+- [x] Trace the non-commuting transform failures to the mismatch between tile sampling and content raster transforms.
+- [x] For `patternUnits=objectBoundingBox`, build the same complete local transform as sampling (`targetObjectBox * patternTransform`, including transform-origin), invert it once, and apply it to content coordinates.
+- [x] Preserve the existing `userSpaceOnUse` tile branch pending separate runtime evidence.
+- [ ] Run the non-commuting scale/translate regression and adjacent objectBoundingBox content mapping tests locally.
+- [ ] Separately resolve `userSpaceOnUse` + `objectBoundingBox` content mapping and nested viewport percentage regressions if they persist.
+- Status: root-cause analysis 100%; source patch committed 100%; runtime validation 0%; acceptance pending. CI ignored.
