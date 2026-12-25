@@ -14767,7 +14767,9 @@ func TestPatternPercentagesWithNestedViewBoxMeetAndSlice(t *testing.T) {
 				<defs>
 					<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
 						x="25%" y="25%" width="50%" height="50%">
-						<rect width="2" height="2" fill="red"/>
+						<!-- userSpaceOnUse content shares the referencing user space;
+						     align the mark with the percentage-derived tile origin. -->
+						<rect x="4" y="3" width="2" height="2" fill="red"/>
 					</pattern>
 				</defs>
 				<svg x="8" y="2" width="16" height="12" viewBox="10 20 16 8"
