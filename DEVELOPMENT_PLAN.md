@@ -30635,3 +30635,11 @@ DEV-919 — 修正旋转嵌套 SVG 的视口裁剪矩阵顺序
 - 复用 `background_test.go` 现有直接绘制、Rotated Pattern、Sheared Pattern 回归用例，不新增测试文件。
 
 当前实现已提交，Go 定向测试待本地运行；未验证前不标记完成。
+
+
+### DEV-955 — Pattern depth failure self-diagnostics
+
+- On failure only, the mixed `<use>`/paint-server boundary test now reruns its exact fixture with `GO_SVG_PATTERN_DEPTH_DEBUG=1` and emits the dependency traversal trace.
+- The cached transitive-depth test does the same for both definition orders.
+- Normal passing test runs remain quiet; no production depth behavior changed in this step.
+- Go tests were not executable in the remote editing environment. Awaiting a local targeted run to capture the trace and select the production fix.
