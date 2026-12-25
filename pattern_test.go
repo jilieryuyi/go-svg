@@ -14756,8 +14756,12 @@ func TestPatternPercentagesWithNestedViewBoxMeetAndSlice(t *testing.T) {
 			preserve: "xMidYMid slice",
 			// Slice scales the viewBox by 1.5 and crops 4 viewport
 			// units from each horizontal side. Tile period becomes 12x6.
-			marks: [][2]int{{20, 6}, {20, 12}},
-			gaps: [][2]int{{16, 6}, {20, 9}, {23, 6}},
+			// Sample well inside the transformed marks: their device-space
+			// bounds are x=[19,22), y=[6.5,9.5) and y=[12.5,15.5).
+			// Integer pixel (20,6) lies on the first mark's top edge, not
+			// in its fully covered interior.
+			marks: [][2]int{{20, 7}, {20, 13}},
+			gaps: [][2]int{{16, 7}, {20, 10}, {23, 7}},
 		},
 	}
 
