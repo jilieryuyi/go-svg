@@ -331,3 +331,17 @@ go test -count=1 -run '^TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisib
 gofmt -w pattern_test.go
 go test ./... -timeout=300s
 ```
+
+
+### DEV-909 — SpecularLighting 重叠 SubImage 输入/输出审查（2026-12-25）
+
+- **触发日志**：`TestSVGFilterSpecularLightingHandlesOverlappingSubImages` 被 `pattern_test.go:11110:5` 的旧包级语法错误阻断；测试函数没有执行。当前 main 已包含 DEV-907 修复。
+- **测试设计**：在既有 `filter_test.go` 中使用共享 backing array 构造部分重叠的源/目标 SubImage，并与独立源快照渲染结果比较；不新增测试文件。
+- **实现审查**：公开 SpecularLighting 入口启用 snapshot；`prepareSVGFilterLightingSource` 对源/目标边界取并集并复制输入像素，避免写目标时破坏后续高度图邻域采样。逐行复制通过 `PixOffset` 处理 SubImage stride 与非零 bounds。目标输出区域由准备后的并集覆盖。
+- **结论**：静态审查未发现可确认的生产缺陷；本轮不改生产代码、不放宽断言。该结论不等于运行通过。
+- **验证状态**：定向 Go 测试待本地运行；未标记 PASS。CI 忽略。
+- **进度**：旧日志归因 100%；测试与实现静态审查 100%；运行复现 0%；生产修复 0%（暂无已证实缺陷）；DEV-909 整体 50%。
+
+```sh
+go test -count=1 -run '^TestSVGFilterSpecularLightingHandlesOverlappingSubImages$' -v -parallel=1 -timeout=120s .
+```
