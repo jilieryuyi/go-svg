@@ -500,3 +500,17 @@ go test -count=1 -run '^(TestArcMarkerTangentsAreInvariantUnderCommonScale|TestA
 ```sh
 go test -count=1 -run '^(TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsAreInvariantUnderCommonScaleWithRotation|TestArcMarkerTangentsAfterLogDomainRadiusCorrection)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-920 — 极端偏心椭圆精确直径的旋转 Marker 切线
+
+- **覆盖缺口**：现有极端偏心率测试覆盖未旋转的 subnormal minor-radius；旋转缩放测试使用中等偏心率。尚未验证极端偏心率在旋转坐标下、minor radius 在公共尺度归一化时下溢的精确主轴直径分支。
+- **变更**：在既有 `marker_test.go` 增加 `TestArcMarkerTangentsRotatedExtremeEccentricDiameter`，覆盖 rx=1e-300、ry=1e300，旋转角 0°/37°/90°/143°，以及全部 largeArc/sweep 组合；逐一校验起止切线与旋转后的椭圆解析导数方向一致。没有新增测试文件，没有修改生产代码或放宽断言。
+- **提交**：`7321271f2d9a5d361b8e27f3ff6b191eb0690b04`（main）。
+- **静态复核**：夹具端点由局部主轴半径向量经同一旋转矩阵生成；起点位于局部负主轴端，解析导数沿局部正 minor axis，终点导数反向；sweep=false 反转方向。四种 flag 组合均检查两个端点。
+- **验证状态**：Go 定向测试待运行；未标记 PASS。CI 忽略。
+- **进度**：缺口识别 100%；测试增量 100%；公式与夹具静态复核 100%；Go 运行验证 0%；DEV-920 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsRotatedExtremeEccentricDiameter|TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle|TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsAreInvariantUnderCommonScaleWithRotation)$' -v -parallel=1 -timeout=120s .
+```
