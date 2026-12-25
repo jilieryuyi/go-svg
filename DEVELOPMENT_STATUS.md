@@ -848,3 +848,15 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 ```sh
 go test -count=1 -run '^(TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer|TestCSSCustomPropertyRevertLayerUsesPreviousLayer|TestCSSCustomPropertyRevertLayerInNestedLayers|TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder|TestCSSCustomPropertyRevertLayerAcrossAnonymousLayers|TestCSSCustomPropertyRevertDoesNotExposeLowerAuthorLayer)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-931 — 嵌套 Pattern 内容扫描深度预留
+
+- **计划状态**：生产代码已提交；定向测试待执行。
+- **完成进度**：失败归类 100%；根因复核 100%；生产修复 100%；提交源码核查 100%；Go 定向验证 0%；条目整体 80%。
+- **修正重点**：嵌套 Pattern 的准入需要为 tile 内容依赖扫描保留深度；普通 `<use>` 与 Pattern href 的深度规则保持区分。
+- **待验证**：缓存顺序（inner-first / inner-during-outer）、one-over 拒绝、深层失败后的浅层重试、href 与 use 组合 exact / one-over 边界。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
