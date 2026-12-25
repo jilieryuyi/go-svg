@@ -30939,3 +30939,12 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - **静态代码路径**：`sampleWithContext` 每次按 budget 当前 viewport 解析四个百分比；之后将 resolved Pattern 传给 contextual tile 构建。`contentTransformForTile` 对 userSpaceOnUse 内容通过 `(-p.x,-p.y)` 转为 tile-local raster 坐标。该平移本身符合当前绝对坐标模型，暂不改动。
 - **验证限制**：远程 GitHub 编辑环境无法执行 Go；本轮未运行 `gofmt` 或 Go 测试。不得将 fixture 修改视为已验证通过。CI 忽略。
 - **进度**：meet/slice fixture 坐标诊断 100%；修正提交 100%；skew 运行时根因 0%；动态百分比采样根因 25%；生产修复 0%；定向验证 0%。
+
+
+## DEV-1005 — Meet/slice 仍失败：撤回“仅内容坐标错位”的根因判断（2026-12-25）
+
+- 用户最新测试仍在 `TestPatternPercentagesWithNestedViewBoxMeetAndSlice/slice_crops_horizontally` 的原采样点 `(20,6)`、`(20,12)` 得到透明像素；远程 `main` 中 fixture 已包含 `rect x=4 y=3`，说明前一轮将失败归因于内容矩形 `(0,0)` 的判断不足，不能再把该问题视为已解决。
+- 最新用户行号 `pattern_test.go:14791` 与当前 main 的 meet/slice marks 断言位置相符；不应继续要求用户仅为行号差异而同步分支。
+- 当前三个失败均需 runtime trace。对 meet/slice，特别检查 nested viewBox `10 20 16 8`、slice scale/offset、viewport budget、动态 Pattern resolve 的 x/y/width/height、tile raster `contentTransform` 与 sample 的 inverse/localPoint/phase/tilePoint/pixelColor。对 ancestor-transform 用例检查 resolve 时 viewport 是否为 16×12；对 skew 用例检查 tile 内容 alphaBounds 和最终 sample。
+- 本轮不再修改 fixture 或生产矩阵；在无 trace 前不猜测是否为 preserveAspectRatio、viewport scope、raster mapping 或 clip 缺陷。Go 测试无法在远程 GitHub 编辑环境执行。
+- 进度：复现分类 100%；旧根因假设纠正 100%；meet/slice runtime 根因 0%；skew runtime 根因 0%；ancestor-transform runtime 根因 0%；生产修复/定向验证 0%。CI 忽略。
