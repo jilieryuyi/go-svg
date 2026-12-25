@@ -675,3 +675,15 @@ go test -count=1 -run '^(TestSVGFilterSpecularLightingZeroAreaPrimitiveSubregion
 go test -count=1 -run '^(TestSVGFilterSpecularLightingSubregionDoesNotClipNamedInput|TestSVGFilterSpecularLightingZeroAreaPrimitiveSubregionIsTransparent|TestSVGFilterSpecularLightingHonorsPrimitiveSubregion|TestSVGFilterSpecularLightingPrimitiveSubregionAcrossLightSources)$' -v -parallel=1 -timeout=120s .
 ```
 
+### DEV-919 — 旋转嵌套 SVG 视口裁剪变换顺序
+
+- **失败表现**：`TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution` 在无 Background Filter 的场景下，旋转后的嵌套 SVG 视口内部像素全部透明；该结果证明问题不仅存在于背景快照发布路径。
+- **根因**：嵌套 SVG 子内容使用 `m * localTransform * viewportTransform`，但 viewport clip 合成路径使用 `m * viewportTransform * localTransform`。旋转与视口平移/缩放不满足交换律，导致裁剪区域落在与实际绘制不同的位置。
+- **修复**：`engine.go` 将 viewport clip 的矩阵组合顺序改为 `m * localTransform * localViewportTransform`，与子内容 CTM 保持一致；物理视口矩形仍通过 viewport mapping 的逆变换表达在局部用户坐标中。
+- **测试组织**：复用 `background_test.go` 已有直接绘制、旋转 Pattern 背景和 shear Pattern 背景测试，没有新增测试文件。
+- **验证状态**：GitHub 源码静态检查完成；当前环境未执行 Go 测试，不声称 PASS。CI 忽略。
+- **进度**：根因定位 100%；生产修复 100%；静态审查 100%；Go 运行验证 0%；DEV-919 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
+```
