@@ -1,3 +1,16 @@
+## DEV-923 — Translucent Pattern + BackgroundImage final composition (2026-12-25)
+
+- **触发**：`TestBackgroundImageReadsTranslucentPatternTilesAndGaps` 在 Pattern 标记像素得到 RGBA(128,0,0,128)，预期 RGBA(128,0,64,192)；透明 tile gap 的断言未报告失败。相同结构的 BackgroundAlpha 用例 `TestBackgroundCapturePublishesTranslucentPatternTilesOnce` 预期相同的紫色合成结果。
+- **已确认语义**：Filter 的 `feComposite(in=SourceGraphic,in2=BackgroundImage,operator=in)` 只用背景 alpha 裁切红色 SourceGraphic；结果作为前景贡献 source-over 到原半透明蓝色 Pattern 后，预期预乘像素为 (128,0,64,192)。当前结果等于未与蓝色背景合成的 Filter 输出，表明问题发生在 Filter 结果发布/背景快照合成边界，而不是 Pattern tile gap 的绘制覆盖。
+- **静态审查**：`filter.go` 的 `svgFilterDependencyPlan` 为 `in` 与 `in2` 分别记录输入槽；Filter 内部 `replaceBackdrop` 只应在最终主链第一输入槽为 BackgroundImage 时启用。 `engine.go` 的 `svgNodeFilterUsesBackgroundImageInput` 也检查最终主 primitive 的 `InputSlot == "in"`，并由 `renderNodeWithBackgroundCapture` 决定私有 layer 的 replace/source-over 发布。两处策略需要在真实执行路径中核对，不能仅凭当前像素猜测是哪一处误判。
+- **本轮变更**：未改生产代码、未放宽断言、未提交推测性矩阵或合成补偿。现有 `background_test.go` 已并列包含 BackgroundImage 与 BackgroundAlpha 的半透明 Pattern 对照用例；继续在该文件集中维护。
+- **验证**：用户提供的 BackgroundImage 定向测试失败；远程 GitHub 编辑环境不能执行 Go 测试。尚未取得同一 HEAD 下 BackgroundAlpha 对照测试的运行结果，未标记 PASS。CI 忽略。
+- **进度**：失败语义与预期像素推导 100%；调用链静态审查 70%；根因确认 0%；生产修复 0%；定向回归 0%；DEV-923 整体 35%。
+
+```sh
+go test -count=1 -run '^(TestBackgroundImageReadsTranslucentPatternTilesAndGaps|TestBackgroundCapturePublishesTranslucentPatternTilesOnce|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestBackgroundAlphaReadsShearedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
+```
+
 ## DEV-921 — BackgroundImage 中间命名结果按前景贡献合成（2026-12-25）
 
 - **触发**：TestBackgroundImageNamedResultPreservesPrimitiveSubregion 的目标像素得到 RGBA(128,0,0,128)，预期 RGBA(192,0,0,192)。测试第一步将 BackgroundImage 限制在命名 primitive 子区域，第二步再通过 named result 生成最终输出。
