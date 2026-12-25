@@ -30686,3 +30686,22 @@ go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|Test
 ```sh
 go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternHrefPercentEncodedFragmentAndMalformedReference)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+
+## DEV-959 — Pattern slice/Mask 与垂直对齐断言校正（2026-12-25）
+
+- **用户最新报告**：全量测试失败 1481；最近两项为 TestPatternViewBoxSliceComposesWithAlphaMask、TestPatternViewBoxSliceVerticalAlignmentPositions。
+- **根因分类**：这两项的失败坐标与 SVG preserveAspectRatio slice 几何不符，属于测试期望错误，不是已证实的渲染器缺陷。
+- **Alpha Mask 用例**：4×2 viewBox 映射到 4×4 tile 时 slice scale=2。源矩形 x=[1,2) 映射到 tile x=[2,4)，第二个周期映射到 x=[6,8)。Mask x=[3,8) 与之相交的设备列应为 3、6、7，而非仅 3、7。已修正测试注释和像素集合。
+- **垂直对齐用例**：2×4 viewBox 映射到 4×4 tile 时 slice scale=2，源矩形宽度 2 映射为完整 4-unit tile 宽度；xMid 在该轴没有溢出量，不能把绘制宽度缩成 2 列。YMin/YMid/YMax 只改变垂直溢出对齐，测试应检查全部 x 列，并继续检查对应 y 行。已修正断言。
+- **生产代码**：未修改；本轮仅修正 pattern_test.go 中两项不符合几何映射的期望。
+- **提交**：624b6e57495a4e6fc9adc8b331194a0ec6f73106。
+- **验证**：GitHub 提交成功；当前环境不能执行 Go，未运行定向或全量测试，不标记 PASS。CI 忽略。
+- **进度**：失败分析 100%；测试期望修正 100%；本地 Go 定向验证 0%；DEV-959 整体 70%。
+
+定向验证：
+
+```sh
+go test -count=1 -run '^(TestPatternViewBoxSliceComposesWithAlphaMask|TestPatternViewBoxSliceVerticalAlignmentPositions)$' -v -parallel=1 -timeout=180s .
+```
