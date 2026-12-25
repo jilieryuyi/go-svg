@@ -1,3 +1,11 @@
+## 2026-12-25 — DEV-953：校准混合/传递 Pattern 深度测试边界
+
+- 用户新报的三个失败都来自两个测试簇：mixed use+paint-server 与 cached transitive Pattern 链。
+- 核算真实引用边：mixed = N 个 use + 1 个 Pattern 引用；transitive = N 个 use + 2 个 Pattern 引用。原 one-over 样本分别合计恰好 max，因此按 inclusive 限制正确允许，失败断言的样本偏移一条边。
+- 已仅修正 fixture：mixed exact/overflow = max-1/max；transitive exact/overflow = max-2/max-1。
+- 提交：`8fa3a882dbf78a6ce85d1c2aeac2ed259ad15eb6`。
+- Go 定向测试尚未执行；不标记 PASS；CI 忽略。
+
 ## 2026-12-25 — DEV-952：CachedSubtree 运行时诊断
 
 - 用户复测 DEV-951 后仍有 CachedSubtree 深度边界失败；不将 inclusive 比较符调整视为已修复。
