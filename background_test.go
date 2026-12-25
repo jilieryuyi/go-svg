@@ -15026,32 +15026,48 @@ func TestBackgroundImageReadsShearedPatternInNestedViewBox(t *testing.T) {
 // Isolate nested-viewBox Pattern sampling from Filter Background publication.
 // If this fails, the missing pixels originate before BackgroundAlpha/Image reads.
 func TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter(t *testing.T) {
-	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
-	<defs>
-		<pattern id="sheared-pattern" patternUnits="userSpaceOnUse"
-			patternContentUnits="userSpaceOnUse"
-			x="10" y="20" width="50%" height="100%">
-			<rect x="10" y="20" width="1" height="2" fill="blue" opacity="0.5"/>
-		</pattern>
-	</defs>
-	<svg x="0" y="0" width="8" height="4" viewBox="10 20 4 2"
-		preserveAspectRatio="none" overflow="hidden">
-		<rect x="10" y="20" width="4" height="2"
-			transform="matrix(1 0 0.5 1 -10 0)" fill="url(#sheared-pattern)"/>
-	</svg>
-	</svg>`
+	render := func(t *testing.T, dimensions string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<pattern id="sheared-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse"
+				x="10" y="20" ` + dimensions + `>
+				<rect x="10" y="20" width="1" height="2" fill="blue" opacity="0.5"/>
+			</pattern>
+		</defs>
+		<svg x="0" y="0" width="8" height="4" viewBox="10 20 4 2"
+			preserveAspectRatio="none" overflow="hidden">
+			<rect x="10" y="20" width="4" height="2"
+				transform="matrix(1 0 0.5 1 -10 0)" fill="url(#sheared-pattern)"/>
+		</svg>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested-viewBox Pattern (%s) without Filter backdrop: %v", dimensions, err)
+		}
+		return dst
+	}
 
-	dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
-	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
-		t.Fatalf("render nested-viewBox Pattern without Filter backdrop: %v", err)
+	// The nested viewBox is 4×2 user units, so 50%×100% must resolve to
+	// exactly 2×2 user units. Compare every output pixel against that
+	// equivalent absolute-length Pattern, not just a few selected samples.
+	percentage := render(t, `width="50%" height="100%"`)
+	absolute := render(t, `width="2" height="2"`)
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			if got, want := percentage.RGBAAt(x, y), absolute.RGBAAt(x, y); got != want {
+				t.Errorf("percentage Pattern pixel (%d,%d) = %#v, absolute 2×2 reference = %#v", x, y, got, want)
+			}
+		}
 	}
 	for _, point := range [][2]int{{1, 0}, {2, 3}, {6, 3}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{B: 128, A: 128}); got != want {
+		if got, want := percentage.RGBAAt(point[0], point[1]), (color.RGBA{B: 128, A: 128}); got != want {
 			t.Errorf("direct Pattern mark (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
 		}
 	}
 	for _, point := range [][2]int{{3, 0}, {4, 3}, {1, 3}} {
-		if got := dst.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+		if got := percentage.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
 			t.Errorf("direct Pattern gap (%d,%d) = %#v, want transparent", point[0], point[1], got)
 		}
 	}
