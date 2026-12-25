@@ -486,3 +486,17 @@ go test -count=1 -run '^(TestArcMarkerTangentsNearDiameterMatchEllipseDerivative
 ```sh
 go test -count=1 -run '^(TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsAreInvariantUnderCommonScaleWithRotation|TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsAfterLogDomainRadiusCorrection)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-919 — 旋转近直径椭圆弧 Marker 切线独立导数 oracle
+
+- **覆盖缺口**：DEV-917 的 near-diameter oracle 仅有两个极端偏心率、未旋转场景；DEV-918 的旋转测试覆盖共同缩放不变性，但不与独立椭圆导数 oracle 比较。两组测试分别覆盖旋转和近直径，尚未交叉验证。
+- **变更**：在既有 `marker_test.go` 的 `TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle` 表中增加中等偏心率、37° 旋转、归一化半弦平方和接近 1 的近直径场景。复用原有独立单位圆圆心构造、起止解析导数及四组 largeArc/sweep 方向比较；不修改生产代码，不新增测试文件，不放宽方向点积阈值。
+- **提交**：`marker_test.go` — `1f56329f0426c93fa265b990d41581722c85b6c6`（main）。
+- **静态复核**：新场景通过同一旋转矩阵生成端点，并由 oracle 逆向的椭圆参数向量导出导数，再旋转回文档坐标；四种 flag 组合均走原断言。静态复核不等于测试通过。
+- **验证状态**：Go 定向测试待本地运行；未标记 PASS。CI 忽略。
+- **进度**：覆盖缺口识别 100%；测试增量 100%；静态复核 100%；Go 运行验证 0%；DEV-919 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsAreInvariantUnderCommonScaleWithRotation|TestArcMarkerTangentsAfterLogDomainRadiusCorrection)$' -v -parallel=1 -timeout=120s .
+```
