@@ -6990,6 +6990,25 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				for nameEnd < len(raw) && (raw[nameEnd] == '-' || raw[nameEnd] >= 'a' && raw[nameEnd] <= 'z' || raw[nameEnd] >= 'A' && raw[nameEnd] <= 'Z') { nameEnd++ }
 				atName := strings.ToLower(raw[1:nameEnd])
 rest := strings.TrimLeft(raw[nameEnd:], " \t\r\n\f")
+				// Media blocks are parsed recursively only when their media
+				// query list matches this SVG rendering environment. Inactive
+				// blocks are skipped as a whole so their layers cannot affect
+				// layer order or leak declarations into the cascade.
+				if atName == "media" {
+					open, close, blockOK := cssRuleBlockBoundsWithinBudget(rest, budget)
+					if !blockOK || open < 0 {
+						remaining, ok := skipCSSAtRule(raw)
+						if !ok { return }
+						raw = remaining
+						continue
+					}
+					prelude := cssTrimWhitespace(stripCSSComments(rest[:open]))
+					if cssMediaQueryMatchesSVG(prelude) {
+						parseSheet(rest[open+1:close], namespaces, currentLayer, budget, pathBudget)
+					}
+					raw = rest[close+1:]
+					continue
+				}
 				// Unsupported at-rules are skipped as complete balanced units.
 				if atName != "layer" {
 					remaining, ok := skipCSSAtRule(raw)
