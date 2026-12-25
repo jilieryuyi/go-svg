@@ -13543,11 +13543,16 @@ func TestPatternContentFilterRefreshesAfterBackgroundAlphaChanges(t *testing.T) 
 
 // Consolidated from background_pattern_filter_background_snapshot_refresh_test.go
 func TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges(t *testing.T) {
-	render := func(t *testing.T, mutateBackdrop bool) *image.RGBA {
+	render := func(t *testing.T, mutateBackdrop, nestedContent bool) *image.RGBA {
 		t.Helper()
 		mutation := ""
 		if mutateBackdrop {
 			mutation = `<rect x="0" y="0" width="2" height="2" fill="lime"/>`
+		}
+		patternContent := `<rect x="0" y="0" width="2" height="2" fill="blue"
+			filter="url(#pattern-reads-backdrop)"/>`
+		if nestedContent {
+			patternContent = `<g>` + patternContent + `</g>`
 		}
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 			<defs>
@@ -13555,9 +13560,7 @@ func TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges(t *testing.
 					<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
 				</filter>
 				<pattern id="filtered-pattern" patternUnits="userSpaceOnUse"
-					x="0" y="0" width="2" height="2">
-					<rect x="0" y="0" width="2" height="2" fill="blue"
-						filter="url(#pattern-reads-backdrop)"/>
+					x="0" y="0" width="2" height="2">` + patternContent + `
 				</pattern>
 			</defs>
 			<g enable-background="new">
@@ -13569,19 +13572,23 @@ func TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges(t *testing.
 		</svg>`
 		dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
-			t.Fatalf("render Pattern-content BackgroundImage Filter (mutation=%t): %v", mutateBackdrop, err)
+			t.Fatalf("render Pattern-content BackgroundImage Filter (mutation=%t nested=%t): %v", mutateBackdrop, nestedContent, err)
 		}
 		return dst
 	}
 
-	withoutMutation := render(t, false)
-	withMutation := render(t, true)
-	before, after := withoutMutation.RGBAAt(0, 0), withMutation.RGBAAt(0, 0)
-	if before == after {
-		t.Fatalf("Pattern content Filter reused an identical result after backdrop changed: %#v", after)
-	}
-	if after.R > 15 || after.G > 15 || after.B > 15 || after.A < 240 {
-		t.Fatalf("Pattern content Filter after opaque lime backdrop = %#v, want opaque black multiply result", after)
+	for _, nestedContent := range []bool{false, true} {
+		t.Run(map[bool]string{false: "direct_child", true: "nested_group"}[nestedContent], func(t *testing.T) {
+			withoutMutation := render(t, false, nestedContent)
+			withMutation := render(t, true, nestedContent)
+			before, after := withoutMutation.RGBAAt(0, 0), withMutation.RGBAAt(0, 0)
+			if before == after {
+				t.Fatalf("Pattern content Filter reused an identical result after backdrop changed: %#v", after)
+			}
+			if after.R > 15 || after.G > 15 || after.B > 15 || after.A < 240 {
+				t.Fatalf("Pattern content Filter after opaque lime backdrop = %#v, want opaque black multiply result", after)
+			}
+		})
 	}
 }
 
