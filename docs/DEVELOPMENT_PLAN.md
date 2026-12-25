@@ -6338,3 +6338,12 @@ CI is fully ignored and is not a validation gate.
 - [ ] 继续逐类隔离宽范围 Pattern 测试的失败，区分既有缺陷、测试语义问题和本轮变更引入的回归。
 - [ ] 重点回归 userSpaceOnUse 非零/负原点、skew/rotate tile clipping、背景依赖 Filter 缓存和 Marker context-paint。
 - 当前修正提交：83c21bf5abe6361999eb8733355c4489b87311da；等待用户本地定向验证。
+
+## DEV-1007 — skewed Pattern overflow test samples avoid antialiased boundaries（2026-12-25）
+
+- 用户本地日志：非零 tile 原点测试与 transformed nested SVG viewport clip 测试均 PASS；`TestPatternSkewedContentOverflowIsClippedBeforeTileSampling` 的 skewX/skewY 子用例均在像素 (0,0) 报告半透明 alpha（分别 0x8f、0x60），而非透明像素。
+- 几何复核：skewX(45) 将矩形边界映射为 x=y；skewY(45) 将矩形边界映射为 y=x。像素 (0,0) 的中心恰落在对应矩形边界，半透明是正常抗锯齿覆盖，不是 tile 内容丢失。
+- 测试修正：将内部样本改为严格位于变换后矩形内部的像素中心：skewX 使用 (1,0)、(2,1)、(3,2)；skewY 使用 (0,1)、(1,2)、(2,3)。保留相邻重复 tile 的检查及透明区检查；未放宽边界裁切断言。
+- 修改文件：`pattern_test.go`；提交 `26e2d531533019fd33d70906774369da50ebd3ec`。生产代码未修改。
+- 待验证：用户本地重新运行该 focused test；之后再运行 Pattern 分组测试。远程编辑环境未执行 Go 测试，不宣称通过。CI 忽略。
+- **进度**：几何边界复核 100%；测试采样点校正 100%；focused 本地验证 0%；宽范围 Pattern 回归分簇 20%；DEV-1007 整体 55%。
