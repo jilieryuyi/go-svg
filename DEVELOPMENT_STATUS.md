@@ -1595,3 +1595,12 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - `TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的内容矩形已在 (4,3)，其缺失像素仍待运行时 trace 定位。
 - 用户的 transform-order 失败结果与当前 main 中 G≥120 的断言不一致；需确认本地 HEAD 和执行目录。
 - Go 测试未执行。DEV-983：fixture 修正 100%；运行验证 0%；整体 50%。
+
+
+### DEV-984 — 动态百分比 Pattern 跨 viewport 失败集
+
+- 最新用户全量测试失败数 1472；最近三项均为 userSpaceOnUse 百分比 Pattern 在 root/nested/skewed/transformed viewport 下缺失像素。
+- 已核实动态百分比在采样时重新解析；缓存键含 viewport 原点/尺寸，动态模式绕过 last-context 快捷缓存。尚无证据支持再次修改缓存或矩阵。
+- 当前需收集 ID=p 的 resolve/build/sample trace，分辨 viewport 上下文、tile 内容栅格化、采样像素三个阶段。
+- 生产代码暂不修改；Go 定向测试未执行。日志提交：`d64d81f184a009efccb21576230ed391a85bd143`。
+- DEV-984：失败分类 100%；静态审计 70%；运行时根因 20%；定向验证 0%。
