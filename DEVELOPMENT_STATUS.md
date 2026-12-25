@@ -1433,3 +1433,22 @@ git pull --ff-only origin main
 gofmt -w pattern.go
 go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin|TestPatternTransformOriginUserSpaceUsesViewportReferenceBox)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-970 — 回滚重复应用的 Pattern canonical phase
+
+- **用户反馈**：DEV-969 后 `TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement` 与嵌套 viewport 百分比回归仍失败。
+- **复核结论**：无 viewBox 的 userSpaceOnUse 内容路径在 `contentTransformForTile` 中已经通过 `pixelOffset=-p.x/-p.y` 将内容放入 tile-local 栅格。DEV-969 又在 `contentUnits` 阶段额外减去 canonical phase，形成重复偏移；该新增变换不成立。
+- **修正**：移除 DEV-969 新增的 phase 平移，保留原有单一 tile-local 偏移。
+- **仍待定位**：userSpaceOnUse tile + objectBoundingBox content 的 PatternTransform 平移测试；nested viewport 百分比解析/采样；嵌套 viewBox transform-origin 百分比差分。三者不合并为同一根因。
+- **验证**：仅完成源码修正；未执行 gofmt、编译或 Go 测试；CI 忽略。
+- **进度**：重复偏移定位与回滚 100%；其余根因分析 0%；运行验证 0%；DEV-970 整体 35%。
+
+建议本地执行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+gofmt -w pattern.go
+go test -count=1 -run '^(TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin)$' -v -parallel=1 -timeout=180s .
+```
