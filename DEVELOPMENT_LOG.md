@@ -1060,3 +1060,17 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 ```sh
 go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-946 — 修复 Pattern 缓存传递依赖的终端深度越界（2026-12-25）
+
+- **最新失败**：`TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder/inner_definition_first/one_over_limit`、`TestPatternCachedTransitiveDepthAcrossUseChain` 两种定义顺序的 `transitive_depth_overflow` 均错误地返回可用 outer Pattern。
+- **根因**：嵌套 Pattern 引用的缓存路径计算 `neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]` 后使用 `neededDepth > maxSVGReferenceDepth`，导致刚好到达终端深度仍被接受。未缓存分支也使用相同的宽松边界。Pattern tile 需要在终端深度之前进入，才能在其 tile 中继续发现并限制依赖；而真实 `<use>` 引用允许恰好到达上限，两者不能共用同一入口判断。
+- **实现**：新增 `canEnterNestedPatternDependencyDepth`，判断 `currentDepth+1 < maxSVGReferenceDepth`，并仅用于嵌套 Pattern 构建入口；保留 `canEnterPatternDependencyDepth` 用于 `<use>`。缓存摘要组合、缓存 paint-server 路径和未缓存 paint-server 准入统一以 `>= maxSVGReferenceDepth` 拒绝终端深度。两个 paint-server 扫描入口同步修正。
+- **测试**：现有 `pattern_test.go` 已包含定义顺序和传递依赖测试，本次不增加重复测试文件。
+- **提交**：`4b14d535adf7bffce4f3f8ff16ce05496ef56e28`、`1fb8ec0df28d0dbc4852905ec43285c4be910115`。
+- **验证**：未运行 Go 测试；不能宣称通过。CI 忽略。下一步运行下方定向命令，并继续检查浅层重试与缓存子树深度边界是否回归。
+
+```sh
+go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
+```
