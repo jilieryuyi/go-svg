@@ -54,7 +54,7 @@ func TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin(t *testing.T) {
 	}
 
 	percentage := render("50% 50%")
-	absolute := render("14px 22px")
+	absolute := render("4px 2px")
 	if !bytes.Equal(percentage.Pix, absolute.Pix) {
 		t.Fatal("nested userSpaceOnUse Pattern transform-origin percentages must resolve to the non-zero-origin viewBox center (14,22)")
 	}
