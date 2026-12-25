@@ -1,3 +1,18 @@
+## DEV-944 — Pattern 缓存深度上限语义与 CSS inline important 优先级（2026-12-25）
+
+- **新增失败用例**：`TestPatternCachedTransitiveDepthAcrossUseChain/dependencies_cached_before_outer/transitive_depth_overflow`、`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over`、`TestCSSCustomPropertyImportanceInlineAndInvalidWinner/inline_important_beats_layered_important_custom_property`。
+- **Pattern 根因**：缓存依赖摘要路径把 `maxSVGReferenceDepth` 当作可包含的最大深度（使用 `>`），但实际逐边入栈路径通过 `canEnterPatternDependencyDepth` 使用严格小于判断（达到上限即拒绝）。缓存快路径因此在恰好达到上限时放行，造成缓存前后边界语义不一致。
+- **Pattern 修复**：将缓存 Pattern 入口摘要检查及两处缓存依赖累计检查统一改为 `>= maxSVGReferenceDepth` 拒绝；保留 `recordDependencyDepth` 的深度传播与独立依赖构建逻辑。涉及提交：`10ef9aa8c75c5f93aaecff8cdf7c4fa5e310ac28`。
+- **CSS 根因与修复**：`cssCascadeCandidateWins` 先比较 layerRank，再比较 inline 标记，导致 inline important 自定义属性被 named-layer important 声明压过，与现有用例要求的 element-attached declaration 优先级相反。调整为同一 importance tier 下先比较 inline 标记，再比较 stylesheet layer 顺序；stylesheet 候选之间的正常/重要 layer 排序保持不变。涉及提交：`ff2064236ad5211e2c8e2c6c25fe3c02a2847b88`。
+- **回归关注**：CSS 需同时验证 inline important、layered important 顺序、inline `revert-layer` 回退后仍可见 stylesheet important 声明；Pattern 需验证 exact boundary、one-over、依赖预缓存与构建中缓存两种顺序，以及独立 sibling 不被污染。
+- **验证**：本轮通过 GitHub 远程文件编辑提交，当前环境不能运行 Go 测试；上述修改均未标记 PASS。CI 忽略。
+- **进度**：根因定位 100%；代码修复 100%；静态检查 100%；本地定向验证 0%；DEV-944 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternUseDependencyDepthExactBoundaryAndOverflow)$' -v -parallel=1 -timeout=180s .
+go test -count=1 -run '^(TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestCSSCustomPropertyWideKeywordsAndCascade|TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-943 — 缓存 Pattern 子树在调用入口重新校验依赖深度（2026-12-25）
 
 - **失败用例**：`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over`。
