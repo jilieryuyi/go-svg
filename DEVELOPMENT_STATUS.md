@@ -1635,3 +1635,12 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 静态复核：4ef2196 的 tile-anchor 条件会同时作用于 Pattern 内容 raster；use context-stroke 的 bounds/transform 从实例几何捕获，再传递给后代的 stroke paint context。
 - 当前远程 main 的矩阵组合静态推导与用户提供的 helper 实际输出不一致，因此暂不提交猜测性生产修复；先核对本地 HEAD/工作区，再用 GO_SVG_PATTERN_TRACE_ID=paint 检查两个 context-stroke 构建。
 - 进度：失败分类 100%；远程静态审查 100%；本地版本确认 0%；运行时诊断 0%；生产修复 0%；定向验证 0%；整体 25%。CI 忽略。
+
+
+## DEV-987 — Pattern 嵌套 viewport 百分比与变换后裁剪失败簇（2026-12-25）
+
+- 最新实测 1472 个全量失败；最近三项聚焦 userSpaceOnUse 百分比 Pattern 在 root/nested viewBox 中丢失标记，以及 skew 内容在变换后 nested SVG viewport 内未绘制。
+- 静态确认：百分比 Pattern 在采样时读取当前 budget viewport；嵌套 SVG 绘制路径使用 pushViewport(viewBox extent, origin) 并在退出时恢复；contextual tile builder 另行计算内容 raster transform。
+- 仍需运行时日志区分 viewport 解析、tile 内容映射/采样与变换后 clip 阶段。没有证据前不修改百分比 origin 规则、不放宽 clip、不改测试期望。
+- 定向 trace 命令已加入开发计划；Go 测试未执行，未宣称通过。
+- 进度：失败分类 100%；静态审查 70%；运行时根因 0%；生产修复 0%；定向验证 0%；整体 30%。CI 忽略。
