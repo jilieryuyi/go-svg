@@ -1173,6 +1173,10 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 				return fmt.Errorf("%w: %v", ErrUnsupportedTransform, sampleTransformErr)
 			}
 		}
+		if patternTraceMatchesID(&rasterPattern) {
+			fmt.Fprintf(os.Stderr, "[pattern-trace] content-map id=%s target=%+v bounds=%+v raster=%v contentTransform=%+v paintUserTransform=%+v inverseRaster=%+v paintUserSampleTransform=%+v\\n",
+				rasterPattern.definitionID, target, bounds, dst.Bounds(), transform, paintUserTransform, inverseRasterTransform, paintUserSampleTransform)
+		}
 		base.paintUserTransform = paintUserTransform
 		base.paintUserTransformSet = true
 		// A nested userSpaceOnUse paint server consumes the actual user-space
