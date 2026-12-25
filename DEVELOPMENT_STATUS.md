@@ -1414,3 +1414,22 @@ git pull --ff-only origin main
 gofmt -w pattern.go pattern_transform_origin_test.go
 go test -count=1 -run '^(TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin|TestPatternTransformOriginUserSpaceUsesViewportReferenceBox|TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-969 — 修正 userSpaceOnUse Pattern 内容栅格的 canonical tile phase
+
+- **用户反馈**：`TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的百分比与绝对长度差分测试均失败；`(20,8)`、`(32,8)` 等重复 tile 内的内容采样透明。
+- **根因定位**：Pattern 采样把用户坐标减去 tile 的 canonical phase（`mod(x,width)`、`mod(y,height)`），但无 viewBox 的 `userSpaceOnUse/userSpaceOnUse` 内容栅格仍从用户坐标零点直接绘制。tile 原点非零时，内容保留在 raster 的 x/y 偏移位置，而采样却从 raster 零点开始读取，二者相差一个 phase。
+- **生产修复**：contextual 与 shared raster 两条路径均在内容栅格阶段应用 `(-phaseX,-phaseY)`；带 viewBox 的 Pattern 不应用此偏移，因为 viewBox 已定义独立内容坐标映射。
+- **未解决**：`TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin` 仍需单独诊断。当前 `parseTransformOrigin` 对百分比按 reference box 的 min + fraction*size 解析，对长度按 min + length 解析；源码检查显示两种输入在本测试条件下应等价，运行时差异尚未解释，暂不修改解析公式。
+- **验证**：生产代码提交成功；GitHub 编辑环境无法执行 gofmt、编译或 Go 测试；CI 忽略。
+- **进度**：tile phase 根因定位 100%；生产修复提交 100%；本地运行验证 0%；DEV-969 整体 65%。
+
+建议本地执行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+gofmt -w pattern.go
+go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin|TestPatternTransformOriginUserSpaceUsesViewportReferenceBox)$' -v -parallel=1 -timeout=180s .
+```
