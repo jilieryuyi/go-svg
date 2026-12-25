@@ -1,3 +1,16 @@
+## DEV-947 — Pattern 引用深度预增量边界修正（2026-12-25）
+
+- **本轮失败集**：`TestPatternCachedTransitiveDepthAcrossUseChain/dependencies_cached_before_outer/transitive_depth_overflow`、`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`。
+- **代码原因**：`canEnterPatternDependencyDepth(currentDepth)` 的参数语义是“当前深度”，实现为 `currentDepth < maxSVGReferenceDepth`。两个调用点却传入了 `dependencyDepth + 1`，把待进入的下一层当成当前深度，导致正好进入最大允许深度的 `<use>` / Pattern frame 被提前拒绝。
+- **修复**：在 Pattern 嵌套入口和 `<use>` 入口均改为先以当前 `dependencyDepth` 调用 `canEnterPatternDependencyDepth`，通过后再递增。保留 Paint Server 嵌套路径上显式的 `neededDepth >= maxSVGReferenceDepth` 限制，避免把应拒绝的混合 Paint Server 超深路径放行。
+- **提交**：`b7e70dda95dd411c37e2ac37bba0827f57ffee42`。
+- **验证状态**：远程 GitHub 文件编辑环境无法执行 Go 测试；本提交尚未运行，不能标记通过。需重点复测三个失败用例以及各自 exact-limit 对照用例。
+- **后续**：若前两个缓存摘要用例仍失败，继续追踪缓存 Pattern 摘要的构建与传播；本修复不视为已解决缓存摘要问题。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-946 — Pattern 混合引用链摘要一致性（2026-12-25）
 
 - **最新失败**：`TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder/inner_definition_first/one_over_limit`、`TestPatternCachedTransitiveDepthAcrossUseChain/dependencies_cached_before_outer/transitive_depth_overflow`、`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over`。
