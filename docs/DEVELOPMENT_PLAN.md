@@ -6278,3 +6278,15 @@ CI is fully ignored and is not a validation gate.
 - 暂不修改生产代码或测试期望。禁止按“子内容不与 tile 相交就自动平移”的方式补偿，这会改变规范坐标含义并引入不稳定行为。
 - 下一步：获取三个失败用例的 trace（至少百分比用例和 skew 用例），核对 `resolve`、`build`、`sample` 三阶段。若用户期望的是 tile-local content，应先将用例显式声明该坐标语义或调整 fixture，使子内容坐标与声明的 user space 一致。
 - **进度**：现有/失败 fixture 语义冲突识别 100%；动态百分比静态审查 75%；运行时 trace 0%；生产修复 0%；定向验证 0%；DEV-989 整体 40%。CI 忽略。
+
+
+## DEV-990 — Pattern 坐标规范核对与失败用例分级（2026-12-25）
+
+- 对照 W3C SVG 2 Paint Servers §14.3.1 与 MDN `patternContentUnits` 说明：`patternContentUnits` 初始值为 `userSpaceOnUse`；其子内容坐标采用 Pattern 被引用时的当前用户坐标系；`patternUnits=userSpaceOnUse` 时 x/y/width/height 同样采用引用元素当时的用户坐标系，百分比相对当前 SVG viewport。
+- 因此，不能把 Pattern 内容的 (0,0) 自动视作 tile 左上角。DEV-989 两个 fixture 的内容原点与非零 tile 原点不一致：
+  - `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip`: tile (10,20)，子 rect (0,0)，无 Pattern viewBox；它期望 tile-local 语义，但没有声明能建立该坐标系的 viewBox。
+  - `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`: Pattern 内容 rect (0,0)，root tile 由百分比解析为 (10,6)，nested viewport tile 由百分比解析为 (3,3)；测试将子内容视为 tile-local，和默认 userSpaceOnUse 的引用用户坐标系语义不一致。nested viewBox 非零 min 还需单独按 viewport transform 核对。
+- `TestPatternPercentagesResolveBeforeAncestorViewportTransform` 与前两者不同：显式 patternContentUnits=userSpaceOnUse，内容 rect (4,3) 与百分比 tile origin (4,3) 对齐，测试坐标构造符合 user-space tile content 预期。其失败仍是值得继续追查的生产路径问题，优先核查 sample 时 viewport 是否仍为 16x12，以及实际 resolved=(4,3,8,6)。
+- 规范依据：W3C SVG 2 Paint Servers §14.3.1（patternUnits / patternContentUnits）；MDN patternContentUnits 参考页。测试修正应优先调整 fixture 坐标或显式提供 Pattern viewBox，不得为迎合 tile-local 期望而改变 userSpaceOnUse 语义。
+- 本轮未改生产代码、未改测试断言；无本地 Go 环境运行。下一步只聚焦第三个坐标自洽的失败，获取 resolve/build/sample trace 并定位动态 viewport 上下文或采样矩阵。
+- **进度**：规范核对 100%；失败用例分级 100%；第三用例运行时根因 0%；生产修复 0%；定向验证 0%；DEV-990 整体 45%。CI 忽略。
