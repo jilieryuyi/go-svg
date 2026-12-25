@@ -1,3 +1,10 @@
+## DEV-1000 — Keep fixed user-space Pattern content pre-rasterizable (2026-12-25)
+
+- Removed DEV-997's over-broad `contextualUserSpaceContent` condition. It made every fixed-coordinate userSpaceOnUse Pattern contextual, bypassing shared tile allocation. This directly accounts for `TestPatternTilesShareTemporarySurfaceBudget` reporting 0 instead of 1024 reserved pixels and plausibly explains the ancestor-inherited nested-stroke failures.
+- Contextual handling remains for dynamic viewport percentages, objectBoundingBox, mixed units, backdrop filters, and context paint.
+- Code commit: `029f4b681bba2acd09b2de82ab80c56f107c3c88`.
+- Static review only; Go tests not run here. No test-pass claim. CI ignored.
+
 ## DEV-999 — Define Pattern tile bounds before diagnostic use (2026-12-25)
 
 - Fixed the reported compile blocker by moving `tileBounds` calculation/validation ahead of cache-key generation and its diagnostic branch; added tile bounds to that trace record.
