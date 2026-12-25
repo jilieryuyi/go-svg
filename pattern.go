@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -2020,9 +2021,14 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	// edge, so it starts at zero. Counting it here would reject a <use> chain
 	// exactly at maxSVGReferenceDepth even though the renderer accepts it.
 	dependencyDepth := 0
+	depthDebug := os.Getenv("GO_SVG_PATTERN_DEPTH_DEBUG") != ""
+	traceDepth := func(format string, args ...any) {
+		if depthDebug { fmt.Printf("[pattern-depth] "+format+"\\n", args...) }
+	}
 	depthLimited := make(map[string]bool)
 	depthLimitedAt := make(map[string]int)
 	markDepthLimited := func(id string) {
+		traceDepth("MARK id=%s depth=%d previous=%v previousAt=%d summary=%d building=%v", id, dependencyDepth, depthLimited[id], depthLimitedAt[id], patternDependencyDepth[id], building)
 		depthLimited[id] = true
 		depthLimitedAt[id] = dependencyDepth
 	}
@@ -2057,13 +2063,16 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		cachedPattern := patterns[id]
 		node := definitions[id]
 		if node == nil || building[id] {
+			traceDepth("SKIP id=%s node=%v building=%v depth=%d", id, node != nil, building[id], dependencyDepth)
 			return nil
 		}
+		traceDepth("BUILD id=%s depth=%d limited=%v limitedAt=%d cached=%v summary=%d building=%v", id, dependencyDepth, depthLimited[id], depthLimitedAt[id], cachedPattern != nil, patternDependencyDepth[id], building)
 		// Re-evaluate a depth-limited definition only when this caller
 		// starts at a strictly shallower dependency depth. A repeated attempt
 		// at the same or deeper depth cannot succeed and would rescan the same
 		// long dependency suffix for every definition in document order.
 		if depthLimited[id] {
+			traceDepth("RETRY-CHECK id=%s depth=%d limitedAt=%d", id, dependencyDepth, depthLimitedAt[id])
 			if dependencyDepth >= depthLimitedAt[id] {
 				return nil
 			}
@@ -2080,12 +2089,16 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		if countPatternFrame {
 			knownPatternFrame = 1
 		}
+		if knownDescendantDepth, known := patternDependencyDepth[id]; known {
+			traceDepth("SUMMARY id=%s depth=%d frame=%d descendant=%d total=%d limit=%d", id, dependencyDepth, knownPatternFrame, knownDescendantDepth, dependencyDepth+knownPatternFrame+knownDescendantDepth, maxSVGReferenceDepth)
+		}
 		if knownDescendantDepth, known := patternDependencyDepth[id]; known &&
 			dependencyDepth+knownPatternFrame+knownDescendantDepth > maxSVGReferenceDepth {
 			markDepthLimited(id)
 			return nil
 		}
 		if cachedPattern != nil {
+			traceDepth("CACHE-HIT id=%s depth=%d summary=%d limited=%v", id, dependencyDepth, patternDependencyDepth[id], depthLimited[id])
 			return cachedPattern
 		}
 		if countPatternFrame {
@@ -2152,6 +2165,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				ref := svgNodeLocalFragmentReference(n, href)
 				if ref != "" && !useStack[ref] {
 					if target := ids[ref]; target != nil {
+						traceDepth("USE id=%s ref=%s depth=%d", id, ref, dependencyDepth)
 						if !canEnterPatternDependencyDepth(dependencyDepth) {
 							// Check the depth after entering this <use> reference.
 							// The current Pattern scan is not an additional reference edge.
@@ -2189,6 +2203,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 					if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, inheritedUseStyles, raw, 0); valid { raw = resolved } else { raw = "" }
 					if ref := svgNodeCSSURLPaintReference(n, raw); ref != "" {
 						if definitions[ref] != nil {
+							traceDepth("PAINT id=%s ref=%s depth=%d cached=%v summary=%d", id, ref, dependencyDepth, patterns[ref] != nil, patternDependencyDepth[ref])
 							// A previously built Pattern still consumes one reference
 							// frame from this caller. Do not let definition order bypass
 							// the active document-reference depth limit.
@@ -2326,14 +2341,17 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		if pixels > maxAggregatePixels-aggregatePixels {
 			return nil
 		}
+		traceDepth("TILE-BEGIN id=%s depth=%d max=%d limited=%v", id, dependencyDepth, maximumDepth, depthLimited[id])
 		pattern, release := buildPatternTile(resolved, gradients, patterns, ids, budget, inheritedStyles[id])
 		if pattern == nil {
+			traceDepth("TILE-FAIL id=%s depth=%d max=%d limited=%v", id, dependencyDepth, maximumDepth, depthLimited[id])
 			return nil
 		}
 		pattern.definitionID = id
 		delete(cyclic, id)
 		patternDependencyDepth[id] = maximumDepth - patternEntryDepth
 		patterns[id] = pattern
+		traceDepth("BUILT id=%s depth=%d entry=%d max=%d summary=%d", id, dependencyDepth, patternEntryDepth, maximumDepth, patternDependencyDepth[id])
 		if release != nil {
 			releases = append(releases, release)
 		}
