@@ -359,3 +359,17 @@ go test -count=1 -run '^TestSVGFilterSpecularLightingHandlesOverlappingSubImages
 ```sh
 go test -count=1 -run '^TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-911 — SpecularLighting 基础 primitive subregion 回归覆盖增强（2026-12-25）
+
+- **触发日志**：`TestSVGFilterSpecularLightingHonorsPrimitiveSubregion` 被 DEV-907 已修复的旧包级语法错误阻断；测试函数没有执行。
+- **原测试缺口**：只检查子区域中心一个像素和区域外三个离散点，无法发现其他位置的漏绘或越界绘制。
+- **测试变更**：在既有 `filter_test.go` 中将断言扩展为完整 8×8 像素遍历；[2,5) × [2,5) 内必须全部可见，外部必须完全透明。没有新增测试文件。
+- **生产实现**：本轮未改动；当前静态调用链显示 Lighting 输出经 primitive surface 提交，并按声明的整数/浮点子区域裁剪，但尚无运行结果。
+- **验证状态**：测试断言已增强，Go 定向测试待本地运行，未标记 PASS。CI 忽略。
+- **进度**：旧日志归因 100%；测试缺口识别与增强 100%；运行验证 0%；生产修复 0%（暂无已证实缺陷）；DEV-911 整体 60%。
+
+```sh
+go test -count=1 -run '^TestSVGFilterSpecularLightingHonorsPrimitiveSubregion$' -v -parallel=1 -timeout=120s .
+```
