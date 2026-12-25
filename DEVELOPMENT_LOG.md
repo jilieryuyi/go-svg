@@ -1265,3 +1265,12 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - 进度：覆盖盘点 100%；运行验证 0%；独立渲染器对照 0%；P4 保持 65%。
 
 建议定向命令见 `DEVELOPMENT_STATUS.md` 的 DEV-964 条目。
+
+
+## 2026-12-25 — DEV-965：Pattern transform-origin 非零 viewBox 原点回归
+
+- 在已有 `pattern_transform_origin_test.go` 增加嵌套 `viewBox="10 20 8 4"` 场景，断言 userSpaceOnUse Pattern 的 `transform-origin: 50% 50%` 与绝对 `14px 22px` 生成相同 raster。
+- 用例覆盖百分比 reference box 的非零原点，不创建新测试文件、不改生产矩阵。
+- GitHub 提交：`fda8c340e304cbde50f1d8eddab770b67a7b2038`。
+- Go 测试/编译未执行；不得标记 PASS；CI 忽略。
+- 进度：用例编写 100%；生产行为验证 0%；DEV-965 整体 55%。
