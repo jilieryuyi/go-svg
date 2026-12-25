@@ -9426,3 +9426,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Static affine composition for the direct helper fixture on current remote main appears to yield scale(32,16), which does not explain the reported rotation/offset values. Do not add an arbitrary phase correction or revert without confirming the local checkout and runtime trace.
 - Next: capture git rev-parse HEAD, git status --short, rerun the direct helper, then run both context-stroke tests with GO_SVG_PATTERN_TRACE_ID=paint. Inspect context bounds validity and whether captured stroke context reaches contextualTile.
 - Progress: failure classification 100%; remote source review 100%; local revision confirmation 0%; runtime diagnostics 0%; production fix 0%; focused validation 0%; DEV-986 overall 25%. CI ignored.
+
+
+## DEV-987 — Pattern nested viewport percentages and transformed clipping
+
+- User-reported failures (full-suite count 1472): transformed/skewed Pattern content missing inside a nested SVG viewport; userSpaceOnUse percentage tile marks missing in both root and nested viewBox contexts; and percentage marks missing after an ancestor transform.
+- Static review: buildPatternTile marks userSpaceOnUse percentage definitions as contextual/dynamic; sampleWithContext resolves x/y/width/height against the active budget viewport. Nested SVG rendering scopes viewport dimensions and viewBox origin with pushViewport/restore. The contextual tile builder separately computes child raster and user-space sample transforms.
+- Root cause remains unconfirmed: need runtime traces to distinguish wrong viewport context, tile sample mapping, and transformed nested viewport clipping. Do not add viewBox origin twice, weaken clipping, or change expected pixels without evidence.
+- Run each failing fixture with GO_SVG_PATTERN_TRACE_ID=p and no GO_SVG_PATTERN_TRACE_POINT, preserving all resolve/build/sample traces.
+- Progress: failure classification 100%; static review 70%; runtime root cause 0%; production fix 0%; focused validation 0%; DEV-987 overall 30%. Remote GitHub editing cannot run Go tests; no PASS claimed. CI ignored.
