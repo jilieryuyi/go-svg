@@ -9560,3 +9560,11 @@ undefinedundefined
 - 静态复核第一项 skew 内容 (-10,20) 经 skewX(45) 到达 tile 原点 (10,20)；第二项 root/nested 内容坐标分别与各自百分比 tile 原点一致。
 - 第三项仍需完整 Pattern trace 才能定位生产问题；本轮无生产代码修改。
 - 未执行 Go 测试；CI 忽略。等待最新 main 定向测试及 trace。
+
+
+## DEV-1004 — Nested viewBox meet/slice Pattern fixture
+
+- 修正 `TestPatternPercentagesWithNestedViewBoxMeetAndSlice`：百分比 tile origin `(4,3)`，`userSpaceOnUse` 内容矩形从 `(4,3)` 开始，避免错误地将绝对用户坐标内容放在 `(0,0)`。
+- 提交：`c4757d7d0bf6dd7455b8a5a16c840a053e9a4468`。
+- skew viewport 与 ancestor-transform 动态百分比两个失败仍未修复；其中后者内容坐标已与 tile origin 对齐，应继续定位 contextual tile build/sample。
+- 本轮未运行 Go 测试；fixture 修正待本地验证。CI 忽略。
