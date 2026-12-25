@@ -880,3 +880,16 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 ```sh
 go test -count=1 -run '^(TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedLayers|TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer|TestCSSCustomPropertyRevertLayerUsesPreviousLayer|TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-933 — 修正嵌套 Pattern 深度边界的过度预留
+
+- **失败用例**：TestPatternCachedSubtreeContainingUseDepthBoundary/inner_built_during_outer/one_over、TestPatternDepthLimitedDependencyCanBeRetriedShallow、TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary。
+- **复核结论**：DEV-931 的“为 tile 扫描额外预留一帧”判断过于保守。tile 扫描本身不是 SVG 本地引用边；Pattern 进入时只应为实际 Pattern 引用边消耗一帧。后续 use、嵌套 paint-server 与 href 边由各自分支继续累计。额外预留会把合法的组合深度边界误判为超限，也会使缓存依赖深度在深浅入口间产生不一致。
+- **修复**：嵌套 Pattern 准入改为检查当前深度是否还能进入（canEnterPatternDependencyDepth(dependencyDepth)），进入后再递增一帧；达到上限允许，只有再出现实际引用边时才拒绝。同步修正 DEV-931 记录：此前提交 5d08c83 的额外预留策略不正确，本次由 ffaa4e0c87cab33aa6975401932c41983fd92d42 覆盖。
+- **验证状态**：未运行 Go 测试；不能标记 PASS。CI 忽略。
+- **定向验证**：
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
