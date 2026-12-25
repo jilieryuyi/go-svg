@@ -1,3 +1,9 @@
+## DEV-999 — Define Pattern tile bounds before diagnostic use (2026-12-25)
+
+- Fixed the reported compile blocker by moving `tileBounds` calculation/validation ahead of cache-key generation and its diagnostic branch; added tile bounds to that trace record.
+- Commit: `e7f2ba5697cf5d282753c2c64f5b1e26a5e8bffb`.
+- Static verification: re-fetched source and checked declaration precedes all `tileBounds` uses in `contextualTile`. Go compile/tests not run here; no PASS claim. CI ignored.
+
 - Follow-up source check found the coverage trace terminator was double-escaped; corrected it in `e98932ba6ddfb6fb5e6ae3f3635733b9624fe947` and re-fetched the file to confirm a single Go `\n` escape.
 ## DEV-998 — Report rendered Pattern tile coverage (2026-12-25)
 
