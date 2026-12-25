@@ -1,3 +1,12 @@
+## DEV-994 — Defer userSpaceOnUse Pattern percentage resolution to the referencing viewport (2026-12-25)
+
+- User reported three failures in the same percentage-coordinate Pattern path: `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip`, `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`, and `TestPatternPercentagesResolveBeforeAncestorViewportTransform`.
+- Static control-flow analysis found that `buildPatternTile` eagerly resolved percentages during definition indexing and could return `nil` before the already-existing per-reference resolution in `sampleWithContext` ran. That is consistent with all three tests producing transparent output.
+- `pattern.go` now defers coordinate resolution for dynamic `userSpaceOnUse` Patterns. Finite placeholders keep the definition alive; `sampleWithContext` resolves raw x/y/width/height using the actual referencing viewport before contextual tile construction. Non-dynamic parsing is unchanged.
+- Production commit: `41b475f59b175b377db43dd32e534361741ba31d`.
+- Existing regression tests are already consolidated in `pattern_test.go`; no new test file added.
+- **Status:** fix committed; static review only. Go tests not run here; the user's reported suite remains 1472 failures until rerun. No PASS claimed. CI ignored.
+
 ## DEV-993 — Make Pattern trace records line-oriented and independently parseable (2026-12-25)
 
 - Fixed the three DEV-992 trace records in `pattern.go` to terminate with real newline characters; previously they emitted literal backslash+n text and could concatenate adjacent diagnostics.
