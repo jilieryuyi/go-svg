@@ -1181,3 +1181,12 @@ DEV-956 补充：非零 viewBox 的重复 tile 在设备 x=30 处应有标记（
 - Pattern context key 已包含 target matrix、viewport origin/size、scale；等待定向运行确认缓存实际分支与采样值。
 - href 通过 svgNodeLocalFragmentReference 解析，尚未找到 helper 定义位置；仅在校准后仍失败时继续定位。
 - 本轮仅源码静态审查，未运行 Go 编译/测试，不声称通过；CI 忽略。
+
+
+
+## 2026-12-25 — DEV-959：Pattern slice/Mask 与垂直对齐断言校正
+
+- 用户报告两项 Pattern slice 测试失败。按 preserveAspectRatio slice 的 max(scaleX, scaleY) 重新计算：Alpha Mask 的可见交集为 x=3、6、7；原测试漏掉了第二个 tile 的 x=6。
+- 对垂直对齐 fixture，2×4 viewBox 映射到 4×4 tile 的 scale 为 2，源矩形 x=[0,2) 映射到 tile 的完整宽度；xMid 无水平剩余空间，测试原本仅允许每 tile 左半部分着色是不正确的。
+- 修正 pattern_test.go 中两项测试的预期像素及注释；生产代码未改。
+- 提交 624b6e57495a4e6fc9adc8b331194a0ec6f73106。GitHub 写入成功；未执行 Go 测试，不声称通过。CI 忽略。
