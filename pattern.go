@@ -1322,19 +1322,6 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 	if p.units != "userSpaceOnUse" && p.units != "objectBoundingBox" {
 		return fail()
 	}
-	// Pattern transforms operate in the current user coordinate system at
-	// reference time. For objectBoundingBox patternUnits, map normalized tile
-	// coordinates into that user space only after applying patternTransform.
-	// patternTransform is post-multiplied to the implicit coordinate
-	// conversion (SVG 2, Paint Servers). With column-vector affine matrices,
-	// this is objectBox * patternTransform, not the reverse.
-	local := identity()
-	if p.units == "objectBoundingBox" {
-		if !bounds.usable() { return fail() }
-		local = matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
-	}
-	local, originErr := multiplyFiniteMatrices(local, p.transform)
-	if originErr != nil { return fail() }
 	// CSS Transforms §6 makes the Pattern reference box depend on
 	// patternUnits. For objectBoundingBox it is the referencing object's
 	// bounds; for userSpaceOnUse it is the active SVG viewport (the same
@@ -1354,9 +1341,27 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 	originX, originY, originErr := parseTransformOrigin(p.transformOrigin, originReference,
 		p.contentStyle.fontSize, p.contentStyle.rootFontSize)
 	if originErr != nil {
-		originX, originY = bounds.minX, bounds.minY
+		originX, originY = originReference.minX, originReference.minY
 	}
-	local, originErr = composeTransformOrigin(local, originX, originY)
+	local := p.transform
+	if p.units == "objectBoundingBox" {
+		if !bounds.usable() { return fail() }
+		// The object-box conversion maps normalized Pattern coordinates into
+		// the referencing element's user space. transform-origin is resolved
+		// in that user-space reference box, so convert it back to normalized
+		// Pattern coordinates before wrapping patternTransform. Wrapping the
+		// already object-box-mapped matrix would apply a user-space origin to
+		// normalized input coordinates (and shift every tile when bounds.min
+		// is non-zero).
+		originX = (originX - bounds.minX) / bounds.width()
+		originY = (originY - bounds.minY) / bounds.height()
+		local, originErr = composeTransformOrigin(local, originX, originY)
+		if originErr != nil { return fail() }
+		objectBox := matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
+		local, originErr = multiplyFiniteMatrices(objectBox, local)
+	} else {
+		local, originErr = composeTransformOrigin(local, originX, originY)
+	}
 	if originErr != nil { return fail() }
 	base, originErr := multiplyFiniteMatrices(m, local)
 	if originErr != nil || !base.finite() { return fail() }
