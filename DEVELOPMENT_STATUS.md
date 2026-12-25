@@ -1206,3 +1206,11 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 - 缓存传递深度测试也对两种定义顺序执行相同诊断。
 - 正常通过时不增加日志；本次没有修改生产深度逻辑。
 - 远程编辑环境无法执行 Go 测试，等待本地定向测试日志以确定生产修复点。
+
+
+### DEV-956 — Pattern 测试 fixture 校准
+
+- CSS transform 用例此前使用 4 单位 tile，`translate(2)` 与 `translate(6)` 在周期 4 下等价，无法判断 CSS 是否覆盖 presentation attribute；现改为 8 单位 tile，形成可区分的采样相位。
+- viewBox 原点用例的子矩形原本位于 Pattern tile `[3,9)` 之外，且对非零原点视口的预期标记不符合 user-space 坐标映射；现调整矩形位置并验证第二个视口不发生缓存串用。
+- href 用例原来使用 CSS 命名色 `green`（#008000），却要求绿色通道至少 200；改为 `lime`，保持原本的亮绿色断言。
+- 生产代码未修改。当前远程环境不能运行 Go；状态为待本地定向验证，不标记通过。
