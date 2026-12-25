@@ -7903,7 +7903,7 @@ case "path-length":
   }
  }
  inlineLayerRank := 1 << 30
- if inlineImportant { inlineLayerRank = 1 << 30 }
+ if inlineImportant { inlineLayerRank = (1 << 30) + 1 }
  inlineCandidate := cssCascadeCandidate{value:inlineValue, important:inlineImportant, layerRank:inlineLayerRank, layer:"", inline:true}
  inlineWins := inlineOK && (!sheetOK ||
   !hasSheetCandidate ||
@@ -8024,7 +8024,11 @@ func cssCascadeCandidates(n *svgNode, name string) []cssCascadeCandidate {
     // declarations in named layers, while the inline flag breaks ties
     // against unlayered stylesheet declarations.
     if important {
-     layerRank = 1 << 30
+     // Keep inline important strictly above every stylesheet layer rank.
+     // A tie with the first important layer otherwise makes the result
+     // depend on the comparator's secondary fields and obscures the fact
+     // that inline style is an element-attached cascade step.
+     layerRank = (1 << 30) + 1
     }
     candidates = append(candidates, cssCascadeCandidate{
      value:value, important:important, layerRank:layerRank,
