@@ -1,3 +1,17 @@
+## DEV-945 — 复核 Pattern use 子树缓存摘要与 inline important 解析链（2026-12-25）
+
+- **最新回归**：`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over` 仍失败；`TestPatternCachedTransitiveDepthAcrossUseChain` 未出现在本轮保留的最近失败中，需以定向测试确认其状态。
+- **Pattern 现状**：已确认入口和缓存依赖引用处均使用严格上限比较（`>= maxSVGReferenceDepth`）。剩余失败集中在“缓存 Pattern 内部包含完整 <use> 子树，再由外层 Pattern 引用”的路径。需进一步核实 `patternDependencyDepth[inner]` 是否包含 Pattern 内首个 <use> 边、所有嵌套 <use> 边及末端 Paint Server 边；在没有该摘要运行时值前，不通过额外加一或降低阈值来猜测修复，以免破坏 exact-limit 用例。
+- **CSS 现状**：新增失败覆盖 unlayered stylesheet important 与 layered stylesheet important 两种情况，均表现为 inline important custom property 未生效。候选收集已解析 inline style，`stripCSSImportantDeclaration` 具备识别 `!important` 的实现，候选比较器也已先比较 inline 标记；当前仍缺失败运行中的 diagnostic 行（测试已输出 candidates、winner、definition、rx 和 resolved），无法确认是 importance 标记丢失、computed custom-property 解析上下文，还是几何属性应用阶段丢失。
+- **本轮处理**：不提交未经运行验证的猜测性生产代码改动；保留已提交的严格边界与 inline 候选排序修复。下一步以定向测试的完整 `-v` 日志定位两条剩余路径。
+- **验证**：未在远程 GitHub 文件编辑环境执行 Go 测试；CI 忽略；不标记 PASS。
+- **进度**：前序修复已提交；本轮两条残余失败的根因验证待完成。
+
+```sh
+go test -count=1 -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -v -parallel=1 -timeout=180s .
+go test -count=1 -run '^TestCSSCustomPropertyImportanceInlineAndInvalidWinner$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-944 — Pattern 缓存深度上限语义与 CSS inline important 优先级（2026-12-25）
 
 - **新增失败用例**：`TestPatternCachedTransitiveDepthAcrossUseChain/dependencies_cached_before_outer/transitive_depth_overflow`、`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over`、`TestCSSCustomPropertyImportanceInlineAndInvalidWinner/inline_important_beats_layered_important_custom_property`。
