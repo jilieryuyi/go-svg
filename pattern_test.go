@@ -16575,16 +16575,13 @@ func TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins(t *te
 				point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
 	}
-	// The second viewBox starts at (10,20), while the percentage-resolved
-	// tile remains in user coordinates [3,9). It must not inherit the first
-	// sibling's raster tile or paint outside its own coordinate interval.
-	for _, point := range [][2]int{{27, 3}, {33, 3}} {
-		if !clear(point[0], point[1]) {
-			t.Errorf("Pattern tile from the zero-origin sibling leaked into the non-zero viewBox at (%d,%d): %#v",
-				point[0], point[1], img.RGBAAt(point[0], point[1]))
-		}
+	// The second viewBox starts at (10,20). The same user-space tile
+	// phase intersects it at user x=15..17, producing a mark at device x=30;
+	// the sibling's first-tile positions must not be copied verbatim.
+	if !red(30, 3) {
+		t.Errorf("non-zero-origin viewBox Pattern mark missing at (30,3): %#v", img.RGBAAt(30, 3))
 	}
-	for _, point := range [][2]int{{30, 3}, {17, 3}} {
+	for _, point := range [][2]int{{27, 3}, {33, 3}, {17, 3}} {
 		if !clear(point[0], point[1]) {
 			t.Errorf("Pattern tile leaked across different viewBox origins at (%d,%d): %#v",
 				point[0], point[1], img.RGBAAt(point[0], point[1]))
