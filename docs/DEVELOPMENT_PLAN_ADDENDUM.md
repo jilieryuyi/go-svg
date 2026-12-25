@@ -386,3 +386,13 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
 - **Acceptance:** first prove each failed sample's resolved viewport, tile origin/size, child transform, raster coverage, inverse matrix, canonical phase, sampled pixel and active clip. Then fix the shared mapping path and add/adjust grouped regression cases in `pattern_test.go`; include nonzero positive/negative origins, percentages under nested viewBox, skew/ancestor transforms, and a no-transform control. Re-run the three focused tests before broader validation.
 - **Progress:** source-path inventory 100%; runtime trace acquisition 0%; normative coordinate decision 0%; root cause 0%; production fix 0%; focused Go verification 0%; reference-renderer comparison 0%. No test is marked PASS. GitHub Actions/CI is ignored by instruction.
 - **Branch:** main. **Next action:** obtain the unfiltered trace from the exact local checkout; report `git rev-parse HEAD` with the trace so stale-source output is not mistaken for current evidence.
+
+
+## DEV-992 — Pattern content mapping and viewport/clip trace instrumentation (2026-12-25)
+
+- Added opt-in trace output in `pattern.go`, gated by the existing `GO_SVG_PATTERN_TRACE_ID`; no default rendering behavior or output changes.
+- New `content-map` record exposes the child raster transform, target/bounds, tile raster bounds, user-space content transform, inverse raster transform, and nested paint sample transform. This fills a gap in the previous trace, which showed the child transform but not the paint-server coordinate bridge.
+- New `content-viewport` record captures the active viewport dimensions/origin after Pattern content viewport setup, along with Pattern viewBox and clip declaration. New `content-complete` record marks completion after Pattern clip application. These records distinguish viewport-stack selection from tile-child rendering and post-render clipping.
+- **No root cause is asserted:** the three target tests still have no current unfiltered runtime trace in the repository conversation. The instrumentation is intended to make that evidence actionable, not to substitute for it.
+- **Validation:** static edit review only; Go tests not run in the remote GitHub editing environment. No PASS claimed. CI ignored.
+- **Progress:** trace instrumentation 100%; local trace acquisition 0%; SVG coordinate/viewport decision 0%; root cause 0%; functional fix 0%; focused verification 0%. Keep tests grouped in `pattern_test.go`; no new test file.
