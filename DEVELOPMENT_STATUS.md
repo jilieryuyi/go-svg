@@ -1,3 +1,17 @@
+## DEV-944 — Pattern use 边界计数修正与 inline custom-property 运行时诊断（2026-12-25）
+
+- **用户最新全量结果**：失败 1466；最近三项包含 Pattern use 深度 one-over、inline custom-property revert-layer、inline important custom-property。nested media/layer recovery 未出现在最近三项摘要中，但这不等于已确认通过。
+- **Pattern use 深度根因**：依赖扫描在进入 `<use>` 前用 `canEnterPatternDependencyDepth(dependencyDepth)` 检查当前深度，而 Pattern 嵌套分支传入的是进入后的深度 `dependencyDepth+1`。这使 use 路径多接受了一个边界帧。现已统一按进入后的深度检查：`canEnterPatternDependencyDepth(dependencyDepth + 1)`。提交 `9011199d7050c1ad48a9e7b97935a3a6229f04bc`。
+- **inline custom-property 优先级仍未定位**：当前候选生成已确认 inline important rank 为 `(1<<30)+1)，高于命名层 important rank；比较器先比较 important，再比较 rank。仍需通过运行时候选输出来判断 inline 候选是否被收集、其 important 标记是否正确，以及最终 definition node 是否符合预期。
+- **inline revert-layer 仍未定位**：`styleProperty` 的 inline `revert-layer` 路径会筛除 inline candidate 后重新求 stylesheet winner；但用户测试仍失败。本轮在两个相关测试的 render helper 中加入条件诊断，打印 `rx` 候选、inline 声明、stylesheet 候选、computed rx，以及 custom property 候选、winner、definition node 和 var() 解析结果。提交 `86e341fd80ebcff93952e476be6f8444e995e62d`。
+- **验证状态**：未运行 Go 测试；GitHub 文件编辑接口无 Go 执行环境。CI 忽略。
+- **下一步**：执行以下定向测试并回传完整输出。优先根据 diagnostic log 修复 CSS 候选构造/求值路径；Pattern one-over 用例确认边界改动是否生效。
+- **进度**：Pattern use 深度边界源码修正 100%（待测试）；inline important custom-property 根因定位 65%；inline revert-layer 根因定位 65%；DEV-944 65%。
+
+```sh
+go test -count=1 -run '^(TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestCSSCustomPropertyImportanceInlineAndInvalidWinner)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-943 — Inline important strict precedence与CSS recovery诊断增强（2026-12-25）
 
 - **用户最新全量结果**：失败 1468；最近三项与前轮相同，较前轮减少 3（该数量仅代表用户本地执行结果）。
