@@ -1,3 +1,18 @@
+## DEV-941 — Inline important custom-property precedence and revert-layer candidate retention (2026-12-25)
+
+- **New failure evidence**: Inline important custom properties still fail to win consistently; inline important `revert-layer` still fails to expose unlayered stylesheet important; nested media/layer recovery still emits only one rule.
+- **Change**: In `engine.go`, `cssCascadeCandidates` no longer ranks inline important declarations below named-layer important stylesheet declarations. Inline style retains its element-attached precedence, allowing `--corner: 8px !important` to beat named-layer important declarations. The shared `resolveCSSCascadeCandidates` now treats inline `revert-layer` as rolling back only the inline candidate, retaining same-importance stylesheet candidates including unlayered declarations. The inline candidate rank in `styleProperty` was aligned. Commit: `ae8a9f9efbd0181826b2d51f4a169a809c5fbb3c`.
+- **Still unresolved**: DEV-940 had already changed the inline `revert-layer` branch in `cssCustomPropertyValueWithNode` to retain stylesheet candidates, but the user's rerun still failed. This indicates another custom-property evaluation/inheritance-context path remains involved; the failure cluster is not marked fixed. Test source confirms separate cases for inline important custom-property precedence and inline `revert-layer`.
+- **CSS nested recovery**: Rechecked the media block, invalid layer skip, following outer layer recovery, and budget rollback paths. The `screen` fast path returns true, and the test input is far below the 10,000-unit scan budget. Static inspection still does not explain the single-rule output, so no speculative parser change was made. Next diagnostic must capture each `atName`, `prelude`, `open/close`, remaining raw length, `stylesheetBudget`, and output count during local execution.
+- **Pattern**: The latest failure summary did not include the Pattern depth case; this is not treated as proof that it is fixed.
+- **Validation**: Go tests were not run; the remote GitHub file-editing interface does not provide a Go runtime. CI ignored.
+- **Next**: Retest inline important, both inline revert-layer cases, and media/layer recovery. If inline important passes but revert-layer remains failing, trace the exact custom-property computed-value context entry and returned node. For CSS recovery, identify the first lost at-rule from a runtime scanner trace.
+- **Progress**: Inline important candidate-rank edit 100% at code level (tests pending); full inline custom-property revert-layer path unresolved; CSS nested recovery root-cause localization 45%; DEV-941 45%.
+
+```sh
+go test -count=1 -run '^(TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-940 — Correct inline custom-property revert-layer rollback scope (2026-12-25)
 
 - **New failure evidence**: `TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers/inline_important_custom_property_revert-layer_preserves_unlayered_stylesheet_important` computes the wrong custom-property value; Pattern deep-dependency retry and nested media/layer recovery remain failing.
