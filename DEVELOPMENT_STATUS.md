@@ -1,3 +1,10 @@
+## 2026-12-25 — DEV-949
+
+- 修正 Pattern 内 `<use>` 深度测试的边界样本：恰好达到上限应通过，超过上限一条才拒绝。
+- 嵌套 Pattern exact/one-over 测试失败时输出已构建 Pattern ID，帮助定位递归扫描中断层。
+- 测试提交：`b372d3ffdb864b7ec7cae282bdf3c9288cce7b46`。
+- 嵌套 Pattern 深度链生产逻辑尚未修复；本轮没有运行 Go 测试，等待聚焦验证结果。
+
 ## 2026-12-25 — DEV-948
 
 - 将 Pattern 缓存摘要及 Paint Server 路径的超限比较统一为严格大于上限才拒绝。
