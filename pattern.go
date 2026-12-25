@@ -1985,7 +1985,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		phaseX, phaseY := math.Mod(p.x, p.width), math.Mod(p.y, p.height)
 		if phaseX < 0 { phaseX += p.width }
 		if phaseY < 0 { phaseY += p.height }
-		fmt.Fprintf(os.Stderr, "[pattern-trace] static-content-map id=%s units=%s contentUnits=%s raw=(%q,%q,%q,%q) resolved=(%.9g,%.9g,%.9g,%.9g) phase=(%.9g,%.9g) viewport=(%.9g,%.9g origin=%.9g,%.9g) tile=%v contentTransform=%+v viewBox=%q\\n",
+		fmt.Fprintf(os.Stderr, "[pattern-trace] static-content-map id=%s units=%s contentUnits=%s raw=(%q,%q,%q,%q) resolved=(%.9g,%.9g,%.9g,%.9g) phase=(%.9g,%.9g) viewport=(%.9g,%.9g origin=%.9g,%.9g) tile=%v contentTransform=%+v viewBox=%q\n",
 			p.definitionID, p.units, p.contentUnits, p.rawX, p.rawY, p.rawWidth, p.rawHeight,
 			p.x, p.y, p.width, p.height, phaseX, phaseY,
 			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY,
@@ -2022,7 +2022,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	}
 	applyPatternClipRect(p.tile, node, p.contentStyle.clip, contentTransform, p.width, p.height, p.contentStyle.fontSize, p.contentStyle.xHeight)
 	if patternTraceMatchesID(p) {
-		fmt.Fprintf(os.Stderr, "[pattern-trace] static-content-complete id=%s tile=%v clip=%q\\n",
+		fmt.Fprintf(os.Stderr, "[pattern-trace] static-content-complete id=%s tile=%v clip=%q\n",
 			p.definitionID, p.tile.Bounds(), p.contentStyle.clip)
 	}
 	transferred = true
