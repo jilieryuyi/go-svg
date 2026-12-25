@@ -1,3 +1,11 @@
+## DEV-998 — Report rendered Pattern tile coverage (2026-12-25)
+
+- Latest user report repeats the same three failing tests and 1472 full-suite failures, but omits tested HEAD and all requested runtime trace records. Cannot establish whether DEV-997 was included or which stage fails.
+- Static review: nested SVG traversal pushes the active viewport before descendant paint sampling; dynamic Pattern percentages are read from that viewport and copied to a resolved Pattern before contextual tile construction. Fixed-coordinate skewed test and percentage tests use different paths and remain separate investigations.
+- Added non-transparent pixel count and aggregate alpha bounds to `content-complete` trace records. No rendering semantics changed.
+- Commits: `2bafc6cb4aacbdc8a621a0ae8f0945b3f21cef52` (tile coverage trace); `35d2bb409858c2a31dec6a6e1db13af9807a876e` (trace newline correction).
+- Static review only; Go tests not run here. Runtime root cause and functional verification remain 0%. CI ignored.
+
 ## DEV-997 — Rasterize userSpaceOnUse Pattern content in the referencing viewport (2026-12-25)
 
 - Static candidate, not runtime-confirmed: a userSpaceOnUse tile + userSpaceOnUse content Pattern without a Pattern viewBox was pre-rasterized while definitions were indexed, before the actual referencing viewport was active. This can make viewport-dependent child content stale. userSpaceOnUse tile + userSpaceOnUse content without a Pattern viewBox was pre-rasterized while definitions were indexed, before the actual referencing viewport/viewBox origin was active. Child geometry resolves against that active viewport, However, contextual and shared rendering still use the same child-to-tile mapping formula; this candidate does not by itself prove why the fixed-coordinate skewed fixture is transparent. A runtime trace or focused test result is still needed.
