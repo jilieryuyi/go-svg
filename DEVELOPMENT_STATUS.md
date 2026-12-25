@@ -1,3 +1,16 @@
+### DEV-916 — Pattern 深度预算的精确边界与 use 根上下文（2026-12-25）
+
+- **失败簇**：Pattern-only exact-limit 根定义不可用；one-over-limit 链的合法后缀无法独立构建；Pattern 内 256 层 use 被错误接受。
+- **修复**：缓存/未缓存 Pattern 累计深度统一以 `>` 拒绝，精确达到 `maxSVGReferenceDepth` 仍可用；Pattern 内容扫描 use 时为当前活动 Pattern tile 上下文预留一个深度槽，避免多放行一层。缓存摘要继续只记录真实后代引用边。
+- **变更**：`pattern.go`；复用现有 `pattern_test.go` 深度边界测试，无新增测试文件。
+- **提交**：`c5b0e2bcd46e9b0df5b6004a576e64ba91b84705`。
+- **验证**：静态检查完成；下列 Go 定向测试待本地运行，未标记 PASS。CI 忽略。
+- **进度**：根因 100%，实现 100%，静态审查 100%，定向运行 0%，本项 75%。
+
+```sh
+go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
+```
+
 ### DEV-909 — 高偏心率旋转椭圆弧 marker 端点切线稳定性（2026-12-25）
 
 - 失败簇：`TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses` 中 4 个 ratio=1e9 且旋转的子用例方向误差超过 1e-7。
