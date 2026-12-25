@@ -30887,3 +30887,30 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 4. [ ] 按首个异常阶段修复 viewport scope、tile content transform 或采样相位。
 5. [ ] 保留原绘制/透明像素断言，定向验证后执行 Pattern 模块回归。
 
+
+
+## DEV-1002 — 修正 userSpaceOnUse Pattern 内容坐标系混用的回归 fixture（2026-12-25）
+
+- **确认的测试语义问题 A**：`TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip` 使用 `patternUnits=userSpaceOnUse`，但 Pattern 子内容从 (0,0) 开始；引用目标处于非零 viewBox (10,20,16,12)。无 viewBox 的 `patternContentUnits` 默认为 userSpaceOnUse，子图形坐标属于引用元素的 user coordinate system，不会因为 Pattern tile 的 x/y 自动平移。原 rect 与被绘制区域不相交，原断言在要求错误的内容位置。现将 skew 后的 mark 明确放在 tile user-space 原点附近，同时保留 ancestor transform、skew 和 nested viewport clip 覆盖。
+- **确认的测试语义问题 B**：`TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox` 把同一个无 viewBox 的 userSpaceOnUse Pattern 同时用于 root viewport 和非零 viewBox nested viewport，却要求同一组子内容坐标在两个不同 user coordinate system 中都出现。该假设不成立。现拆为 root/nested 两个 Pattern 定义，各自把 mark 放在其引用坐标系中的 tile 原点；两者继续共享相同的百分比参数，分别验证 root 与 nested viewport 的百分比解析、周期和透明间隙。
+- **仍未解决的生产回归 C**：`TestPatternPercentagesResolveBeforeAncestorViewportTransform` 当前 main 的 fixture 已将子 rect 放到 (4,3)，与 nested viewBox 16×12 下 25% tile origin 一致；用户仍报告其缺失。它不能由上述两项 fixture 语义问题解释，仍需完整 trace 确认动态 viewport 是否在 sample 时正确进入 budget，以及 build/sample 的坐标是否一致。重点检查 `resolve viewport=(16,12 origin=(10,20))`、`build resolved=(4,3,8,6)`、`content-map`、`content-complete paintedPixels/alphaBounds` 和 sample 的 localPoint/phase/tilePoint/pixelColor。
+- **生产代码**：本轮没有改动 Pattern 生产逻辑；不以静态推断替代运行时证据。
+- **提交**：`8df6d7d22f4d4b02dba9f0054014d210e41fa943`（仅 `pattern_test.go`）。
+- **验证限制**：远程 GitHub 编辑环境不能运行 Go；本轮未执行 gofmt、定向测试或全量测试，不能标记 PASS。CI 忽略。
+- **进度**：两项 fixture 坐标系校准 100%；第三项动态百分比根因 35%；生产修复 0%；Go 定向验证 0%；DEV-1002 整体 40%。
+
+定向验证及 trace（在同步最新 main 后逐条执行）：
+
+```sh
+GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestPatternPercentagesResolveBeforeAncestorViewportTransform$' -v -parallel=1 -timeout=180s .
+GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^(TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip|TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox)$' -v -parallel=1 -timeout=180s .
+```
+
+PowerShell：
+
+```powershell
+$env:GO_SVG_PATTERN_TRACE_ID='p'
+go test -count=1 -run '^TestPatternPercentagesResolveBeforeAncestorViewportTransform$' -v -parallel=1 -timeout=180s .
+go test -count=1 -run '^(TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip|TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox)$' -v -parallel=1 -timeout=180s .
+Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
+```
