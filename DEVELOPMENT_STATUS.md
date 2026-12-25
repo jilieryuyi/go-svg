@@ -1113,3 +1113,16 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 ```sh
 go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-947 — 复核 Pattern 混合引用深度边界的回归风险
+
+- **计划状态**：静态审查发现 DEV-946 可能影响既有 Pattern-only exact-limit 用例；等待本地定向测试结果，暂不追加生产逻辑变更。
+- **完成进度**：测试契约核查 100%；潜在回归定位 100%；运行时确认 0%；修正 0%；定向 Go 验证 0%；条目整体 35%。
+- **发现**：`TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow` 明确要求 Pattern-only 链允许恰好 `maxSVGReferenceDepth` 条嵌套边。DEV-946 新增的 nested-entry guard 以及 paint-server `>=` 判断可能在最后一条 Pattern 边处提前拒绝；这与 mixed-use/transitive 测试要求在终端深度拒绝的规则表面冲突。
+- **处理原则**：不能仅凭静态推导再改 `>` / `>=`。需要同一运行中对比 Pattern-only exact/one-over、mixed-use exact/one-over、transitive exact/one-over，并记录递归入口的 `dependencyDepth`、`countPatternFrame`、缓存摘要和 `neededDepth`。
+- **执行限制**：当前环境不能访问 GitHub 以 clone 仓库，亦无 Go 编译器执行通道；未运行测试，不宣称 DEV-946 已验证通过。CI 结果忽略。
+
+```sh
+go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
+```
