@@ -1169,3 +1169,6 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 - **提交**：`995c3cda8d0b449442e68bfd4a4fc4ea9b8a8e68`、`36fd143da261c7ac80c629237861d421c6f66365`、`de857583050a3452a08b40ce59d68be52189743d`。
 - **生产代码**：未修改；上述失败当前没有证明生产逻辑有缺陷。
 - **验证**：远程 GitHub 编辑环境无法运行 Go；尚未运行 gofmt、定向测试或全量测试，不能标记为通过。
+
+
+DEV-956 补充：非零 viewBox 的重复 tile 在设备 x=30 处应有标记（user-space x=15..17），而 x=27、33 应透明；已将测试断言改为验证该坐标相位，防止错误地把重复绘制当成跨视口缓存污染。
