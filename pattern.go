@@ -2033,6 +2033,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 			p.tile.Bounds(), contentTransform, p.rawViewBox)
 	}
 	base := p.contentStyle
+	base.patternContentContext = true
 	// Pattern percentages are resolved in the Pattern content coordinate
 	// system. A viewBox establishes that viewport explicitly; otherwise
 	// objectBoundingBox content units use the normalized 1x1 target box.
