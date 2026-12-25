@@ -1,3 +1,14 @@
+## 2026-12-25 — DEV-921 修复 BackgroundImage 命名中间结果的提交策略
+
+- 用户失败：TestBackgroundImageNamedResultPreservesPrimitiveSubregion 在 primitive 子区域内部得到 alpha=128，预期 alpha=192；区域外仍由既有测试检查背景不变。
+- 复核测试图：第一个 feComposite 将 BackgroundImage 与 SourceGraphic 做 in 运算，并命名为 backdrop-image；第二个 feComposite 通过该命名结果与 SourceGraphic 生成最终结果。最终输出是被子区域裁剪的前景贡献，应叠加到既有半透明红色 backdrop。
+- 根因：engine.go 的 svgNodeFilterUsesBackgroundImageInput 只判断主依赖图中是否出现 BackgroundImage。renderNodeWithBackgroundCapture 因此把任意中间 BackgroundImage 依赖都当成完整背景替换，调用 replaceSurfacePixels，覆盖掉原有 destination。
+- 修复：只在 primary primitive chain 的最后一个 primitive 第一输入槽直接读取 BackgroundImage、且主依赖图没有 BackgroundAlpha 时返回 true；中间命名结果、第二输入槽和 BackgroundAlpha 结果都保留普通前景合成。继续保留 nested accumulate scope 的既有例外。
+- 代码提交：engine.go 866c098668f285f51fd619e0687f7c53bf46a1f1。
+- 测试：复用 background_test.go 已有 named-result subregion 集成测试，无新增测试文件。未在远程编辑环境执行 Go 测试，当前不报告 PASS。CI 忽略。
+
+建议定向运行：
+go test -count=1 -run '^(TestBackgroundImageNamedResultPreservesPrimitiveSubregion|TestBackgroundImageAndAlphaInputsComposeWithinPrimitiveSubregion|TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
 ## 2026-12-25 — DEV-920 Background 依赖预检支持嵌套 use 深度边界
 
 - 用户失败：TestBackgroundDependencyPrepassBoundsNestedUseReferences 构造从 Pattern 内容进入 background-chain-0 的长引用链，链尾图形节点通过 Filter 的 feBlend in2=BackgroundImage 读取背景；原预检返回 false。
