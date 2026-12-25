@@ -9551,3 +9551,12 @@ undefinedundefined
 - Commit: `8df6d7d22f4d4b02dba9f0054014d210e41fa943`.
 - Validation: 未运行 gofmt/Go 测试；不标记 PASS；CI 忽略。
 - Next: 收集第三项完整 `GO_SVG_PATTERN_TRACE_ID=p` 输出，按 resolve/build/content/sample 阶段定位首个坐标偏差。
+
+
+## DEV-1003 — Pattern 回归基线核对（2026-12-25）
+
+- 最新 main 提交 `06846aea6bd8d1ae56917b438f1f2c49c6e6b1cb`。
+- 当前 `pattern_test.go` 的 root/nested Pattern fixture 已拆分；其断言行号与用户最近一次失败报告不一致，提示本地测试基线尚未确认。
+- 静态复核第一项 skew 内容 (-10,20) 经 skewX(45) 到达 tile 原点 (10,20)；第二项 root/nested 内容坐标分别与各自百分比 tile 原点一致。
+- 第三项仍需完整 Pattern trace 才能定位生产问题；本轮无生产代码修改。
+- 未执行 Go 测试；CI 忽略。等待最新 main 定向测试及 trace。
