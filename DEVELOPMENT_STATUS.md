@@ -1098,3 +1098,18 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 ```sh
 go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-946 — 修复 Pattern 缓存传递依赖的终端深度越界
+
+- **计划状态**：生产代码已提交；定向 Go 验证待执行。
+- **完成进度**：失败归类 100%；边界语义定位 100%；生产修复 100%；静态差异审查 100%；定向 Go 验证 0%；条目整体 80%。
+- **根因**：Pattern 依赖分支把“达到 maxSVGReferenceDepth”视为可用（使用 `>`），但嵌套 Pattern 必须在终端深度之前进入，以保留其 tile 内依赖扫描预算。该不一致使缓存命中路径与实时递归路径都可能放过恰好到达终端深度的嵌套 Pattern。
+- **修复**：新增 `canEnterNestedPatternDependencyDepth`，只用于嵌套 Pattern 入口；保留 `canEnterPatternDependencyDepth` 对真实 `<use>` 边的精确上限语义。缓存摘要组合及两处 paint-server 依赖检查统一将 `>= maxSVGReferenceDepth` 判为超限。这样不把 tile 扫描本身计为引用边，也不改变 `<use>` 的精确边界。
+- **回归覆盖**：沿用 `pattern_test.go` 中的 `TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder` 和 `TestPatternCachedTransitiveDepthAcrossUseChain`，覆盖依赖先构建/后构建、exact/one-over 以及独立依赖与 sibling 可用性。
+- **提交**：`4b14d535adf7bffce4f3f8ff16ce05496ef56e28`（生产逻辑）；`1fb8ec0df28d0dbc4852905ec43285c4be910115`（注释澄清）。
+- **验证状态**：本环境未提供 Go 执行器；未运行定向 Go 测试，不标记 PASS。按要求忽略 CI。
+
+```sh
+go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
+```
