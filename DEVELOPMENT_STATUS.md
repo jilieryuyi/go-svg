@@ -1452,3 +1452,23 @@ git pull --ff-only origin main
 gofmt -w pattern.go
 go test -count=1 -run '^(TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-971 — 嵌套 viewport Pattern 栅格化/缓存隔离追踪
+
+- **新增反馈**：`TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的缺失像素扩展到多个 tile 行列；`TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins` 在两个不同 viewBox 原点下均出现内容缺失；百分比与绝对长度差分仍失败。
+- **源码追踪**：
+  - `sampleWithContext` 在采样时根据 budget viewport 动态重解析 x/y/width/height，并创建 resolved Pattern 副本。
+  - `contextualTile` 对动态 viewport 参数禁用单对象 last-context 快捷缓存，context key 包含 viewport origin/extent。
+  - `renderNode` 进入嵌套 `svg` 时通过 `pushViewport` 更新共享 budget，并在退出时恢复。
+  - Pattern 内容没有 viewBox 且使用 userSpaceOnUse 时，不应自行覆盖活动 viewport；当前实现确实保留活动 viewport。
+- **当前结论**：上述机制虽存在，但用例仍失败；仅凭静态检查不能证明构建回调实际使用了同一活动 budget，也不能确认 tile 内容矩阵和采样 phase 相互一致。暂不追加坐标补偿，避免再引入回归。
+- **后续工作**：需要在本地运行时观测 Pattern 构建回调入口处的 viewport 值、resolved x/y/w/h、tile raster bounds、content transform，以及采样时 inverse-mapped coordinates；同时检查同一 Pattern 两个 sibling viewBox 的 cache key 是否确实不同。
+- **验证**：本轮未修改生产代码；未运行 gofmt、编译或测试；CI 忽略。
+- **进度**：调用链静态追踪 70%；根因确认 0%；生产修复 0%；运行验证 0%；DEV-971 整体 30%。
+
+建议在本地为 `contextualTile` 的构建回调和 `sampleWithContext` 的动态分支临时添加仅测试可用的诊断输出，运行以下用例后再决定生产补丁：
+
+```sh
+go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform)$' -v -parallel=1 -timeout=180s .
+```
