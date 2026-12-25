@@ -872,3 +872,15 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 ```sh
 go test -count=1 -run '^(TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedLayers|TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer|TestCSSCustomPropertyRevertLayerUsesPreviousLayer|TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-933 — 修正嵌套 Pattern 深度边界的过度预留
+
+- **计划状态**：生产代码已提交；定向测试待执行。
+- **完成进度**：失败归类 100%；根因复核 100%；生产修复 100%；静态差异审查 100%；Go 定向验证 0%；条目整体 80%。
+- **关键规则**：仅真实的 Pattern / href / use 引用边消耗引用深度；扫描 tile 内容不是额外引用边。达到深度上限仍可完成当前引用，后续新增引用才应被拒绝。
+- **待验证**：缓存顺序下 one-over 拒绝、深度受限依赖的浅层重试、href + inherited-use exact boundary，以及 combined one-over 拒绝。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
