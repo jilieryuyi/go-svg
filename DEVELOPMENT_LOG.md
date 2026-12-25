@@ -868,3 +868,17 @@ go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOr
 ```sh
 go test -count=1 -run '^(TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAfterLogDomainRadiusCorrection|TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsNearDiameterFeasibilityBoundary)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+## DEV-916 — Log-domain 半径修正后的直径边界切线稳定性（2026-12-25）
+
+- **用户失败用例**：TestArcMarkerTangentsAfterLogDomainRadiusCorrection 的 representable-minor-chord 与 zero-minor-chord 场景均出现非零水平切线分量。
+- **根因**：`correctArcRadii` 的 log-domain 计算将修正后的主半径转换回 float64；即使几何上处于直径边界，`rxCorrected/scale` 与 `xp/scale` 也可能因舍入相差少量 ULP。原分支要求 `abs(xpn)==rxn` 精确相等，漏掉该边界情况，后续椭圆中心/导数计算把舍入残差放大为错误的切线分量。
+- **修复**：`path.go` 将精确相等改为相对主半径的 128 ULP 容差；仍要求归一化次轴半弦为零，且次轴弦/修正半径比处于同一容差内，避免将普通非直径弧误判为直径。命中时返回解析的垂直椭圆空间切线。
+- **提交**：`018c4f7846a527a639c617374e755c63cf97d42c`（main）。
+- **验证状态**：静态代码审查完成；Go 定向测试尚未执行，未标记 PASS。CI 忽略。
+- **下一步**：联合验证 log-domain、minor-radius representability、共同缩放和直径边界切线测试。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsAfterLogDomainRadiusCorrection|TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsNearDiameterFeasibilityBoundary)$' -v -parallel=1 -timeout=120s .
+```
