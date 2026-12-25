@@ -1,3 +1,10 @@
+## DEV-993 — Make Pattern trace records line-oriented and independently parseable (2026-12-25)
+
+- Fixed the three DEV-992 trace records in `pattern.go` to terminate with real newline characters; previously they emitted literal backslash+n text and could concatenate adjacent diagnostics.
+- Commit: `6f740aec0a86c0fb31aedecc97112cbe59b3df1d`.
+- This changes diagnostics only, not rendering behavior. Static inspection confirms all three targeted format strings were updated. Go formatting, compilation, and tests were not run here; no PASS claimed. CI ignored.
+- **Status:** trace framing fix 100%; compile/test confirmation 0%; runtime evidence 0%; coordinate decision/root cause/functional fix 0%. Next: collect the unfiltered DEV-991 trace from the exact current checkout.
+
 ## DEV-992 — Pattern content mapping and viewport/clip trace instrumentation (2026-12-25)
 
 - `pattern.go`: added opt-in `content-map`, `content-viewport`, and `content-complete` trace records under the existing `GO_SVG_PATTERN_TRACE_ID` gate. They report the child raster transform, target/bounds, paint-user transform, inverse raster transform, nested paint sample transform, active content viewport/origin, and Pattern clip declaration/completion.
