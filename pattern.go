@@ -2140,11 +2140,9 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				ref := svgNodeLocalFragmentReference(n, href)
 				if ref != "" && !useStack[ref] {
 					if target := ids[ref]; target != nil {
-						if !canEnterPatternDependencyDepth(dependencyDepth + 1) {
-							// A Pattern tile is itself an active reference scope while
-							// its content is scanned. Reserve that scope when admitting
-							// a <use>, but keep the cached summary relative to actual
-							// descendant reference edges.
+						if !canEnterPatternDependencyDepth(dependencyDepth) {
+							// The use reference consumes one frame; the current
+							// Pattern scan is not an additional reference edge.
 							recordDependencyDepth(dependencyDepth + 1)
 							markDepthLimited(id)
 						} else {
