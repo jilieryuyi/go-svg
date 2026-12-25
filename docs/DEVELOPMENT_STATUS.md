@@ -5002,3 +5002,10 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 生产提交：`59994c81a78cfc550b9af5f591fc780518959fce`（`fix: map user-space Pattern content from declared origin`）。
 - 验证：远程编辑环境未执行 Go 测试；等待用户本地定向测试。前两个用例的 PASS 来自用户本轮提供的日志；第三个用例尚未通过。CI 忽略。
 - **进度**：两项前置百分比回归验证 100%；skew 根因定位 100%；生产修复提交 100%；skew 定向验证 0%；相关 userSpaceOnUse Pattern 回归扩展验证 0%；DEV-1006 整体 70%。
+
+## DEV-1006 验证补充（2026-12-25）
+
+- 用户本地结果：`TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip` PASS；宽范围 `Test(Pattern|UserSpacePattern)` 仍包含多组失败。
+- 复核 `TestUserSpacePatternContentUsesNonZeroTileOrigin`：Pattern 的子矩形高度等于 tile 高度，故在 y 方向覆盖整个周期；y=0 属于前一重复行映射后的有效内容位置，不应被当作透明区。测试改为明确断言 y=0 也被重复内容覆盖，并仅在 x 方向的空白列检查透明。
+- 本次只修正上述测试的周期语义断言；未将宽范围测试中的其他失败归因于本轮生产修复。特别是 skew overflow 的半透明采样、背景快照缓存、marker context-paint、href/opacity/viewBox 等需分别基于独立复现与基线验证。
+- 测试修正提交：83c21bf5abe6361999eb8733355c4489b87311da；Go 测试由用户本地执行，远程未执行。
