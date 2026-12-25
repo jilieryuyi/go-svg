@@ -1893,6 +1893,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if frame := activeBackgroundFrame(budget); frame != nil {
 			backgroundFrame = frame
 			backgroundSurface = frame.surface
+			if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+				pixel := color.RGBA{}
+				if backgroundSurface != nil && !backgroundSurface.Bounds().Empty() {
+					pixel = backgroundSurface.RGBAAt(backgroundSurface.Bounds().Min.X, backgroundSurface.Bounds().Min.Y)
+				}
+				fmt.Fprintf(os.Stderr, "[pattern-trace] filter-background node=%s frame=%p available=%t generation=%d surface=%v pixel00=%#v\\n", n.attrs["id"], frame, frame.available, frame.generation, func() image.Rectangle { if backgroundSurface != nil { return backgroundSurface.Bounds() }; return image.Rectangle{} }(), pixel)
+			}
 			if backgroundSurface != nil {
 				// The filter invocation can extend beyond the output viewport.
 				// Extend the pinned backdrop with transparent pixels so
@@ -2128,6 +2135,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return transparentBackground()
 			}
 			if name == "BackgroundImage" {
+				if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+					pixel := color.RGBA{}
+					if backgroundSurface != nil && !backgroundSurface.Bounds().Empty() {
+						pixel = backgroundSurface.RGBAAt(backgroundSurface.Bounds().Min.X, backgroundSurface.Bounds().Min.Y)
+					}
+					fmt.Fprintf(os.Stderr, "[pattern-trace] filter-lookup-background frame=%p generation=%d surface=%v pixel00=%#v\\n", backgroundFrame, func() uint64 { if backgroundFrame != nil { return backgroundFrame.generation }; return 0 }(), func() image.Rectangle { if backgroundSurface != nil { return backgroundSurface.Bounds() }; return image.Rectangle{} }(), pixel)
+				}
 				if backgroundRasterInput == nil {
 					if hasFilterRes {
 						backgroundRasterInput, err = invocation.materializeBackgroundDeviceInput(backgroundSurface, backgroundFrame)
