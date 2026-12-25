@@ -30929,3 +30929,13 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - **进度**：源码/行号基线差异确认 100%；两项 fixture 坐标静态复核 100%；第三项动态根因 35%；生产修复 0%；最新 main 定向验证 0%。
 
 下一步必须在本地同步 `06846aea` 或更新提交后的 main，运行三个定向测试；若第三项仍失败，附上 `GO_SVG_PATTERN_TRACE_ID=p` 的完整 stderr trace。若测试报告仍出现旧行号，先确认 `git rev-parse HEAD` 与 `git status --short`，不据此开启新的生产代码修改。
+
+
+## DEV-1004 — Nested viewBox meet/slice Pattern fixture 与动态采样排查（2026-12-25）
+
+- **失败输入**：`TestPatternPercentagesWithNestedViewBoxMeetAndSlice/slice_crops_horizontally` 的 Pattern 使用 `patternUnits=userSpaceOnUse`、`patternContentUnits=userSpaceOnUse`，百分比 tile 在 16×12 viewport 中解析为 origin `(4,3)`、size `(8,6)`；原始子矩形位于 `(0,0)`，与 tile 的绝对用户坐标位置不一致。
+- **测试修正**：将矩形调整为 `(4,3)`，保持 mark 尺寸不变；这与 `userSpaceOnUse` 绝对坐标语义一致，预期设备采样点不变。提交 `c4757d7d0bf6dd7455b8a5a16c840a053e9a4468`。
+- **仍待处理**：`TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip` 在变换后 nested viewport 左上区域未绘制；`TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的子矩形已与动态百分比 tile 原点 `(4,3)` 对齐，但采样仍缺失，需排查动态 tile 构建/缓存、patternTransform 与 target CTM 的组合及最终采样坐标。
+- **静态代码路径**：`sampleWithContext` 每次按 budget 当前 viewport 解析四个百分比；之后将 resolved Pattern 传给 contextual tile 构建。`contentTransformForTile` 对 userSpaceOnUse 内容通过 `(-p.x,-p.y)` 转为 tile-local raster 坐标。该平移本身符合当前绝对坐标模型，暂不改动。
+- **验证限制**：远程 GitHub 编辑环境无法执行 Go；本轮未运行 `gofmt` 或 Go 测试。不得将 fixture 修改视为已验证通过。CI 忽略。
+- **进度**：meet/slice fixture 坐标诊断 100%；修正提交 100%；skew 运行时根因 0%；动态百分比采样根因 25%；生产修复 0%；定向验证 0%。
