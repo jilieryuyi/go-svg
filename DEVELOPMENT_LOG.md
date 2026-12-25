@@ -1,3 +1,17 @@
+## DEV-938 — use-subtree paint-reference discovery and repeated-failure review (2026-12-25)
+
+- **Persistent failures**: `TestPatternDepthLimitedDependencyCanBeRetriedShallow`, `TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`, and `TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`.
+- **Code change**: In `pattern.go`, dependency discovery now falls back to explicit presentation attributes and inline style declarations when `styleProperty` yields no value for detached/reference-cloned nodes lacking namespace metadata. This prevents terminal fill/stroke URL references in deep use subtrees from being silently missed in that case. Commit: `939507569896904ee0ac93930f55d25848c58003`.
+- **Qualification**: This is a defensive fix for a plausible missed-scan path; no targeted test evidence yet proves it resolves the deep-consumer failure. The href exact-boundary and CSS media/layer paths were not changed this turn and remain unresolved.
+- **CSS review**: Matching `@media` recursion, malformed `@layer` block skipping, and resumption of the outer stylesheet are already present. The failure summary alone does not distinguish media-block location, layer-name recovery, or budget exhaustion. Avoid further speculative condition changes.
+- **Validation**: Go tests were not executed; the remote GitHub editing interface has no Go runtime. CI ignored. All three targeted cases remain unverified / awaiting retest.
+- **Next**: Run targeted tests with temporary diagnostics for Pattern id/node/href/depth/paint-ref/depthLimited transitions. For CSS, trace each at-rule name/prelude/open/close, remaining text length, stylesheet budget, and final layerOrder. Keep diagnostic output local and do not commit noisy logs.
+- **Progress**: Explicit paint-declaration fallback 100%; targeted execution 0%; Pattern exact-boundary pending retest; CSS nested recovery root-cause localization 35%; DEV-938 35%.
+
+```sh
+go test -count=1 -run '^(TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-937 — Pattern cached exact-boundary and CSS screen media matching (2026-12-25)
 
 - **Persistent failures**: `TestPatternDepthLimitedDependencyCanBeRetriedShallow`, `TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`, and `TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`.
