@@ -29688,6 +29688,27 @@ func TestSVGFilterDiffuseLightingHonorsNamedInputAndPrimitiveSubregion(t *testin
 	}
 }
 
+func TestSVGFilterSpecularLightingSubregionDoesNotClipNamedInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+			<feFlood flood-color="white" result="height"/>
+			<feSpecularLighting in="height" x="2" y="2" width="3" height="3" surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="white" result="light"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>
+			<feMerge><feMergeNode in="height"/><feMergeNode in="light"/></feMerge>
+		</filter></defs><rect width="8" height="8" fill="black" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render specular lighting with reused named input: %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			if got := img.RGBAAt(x, y); got != (color.RGBA{R: 255, G: 255, B: 255, A: 255}) {
+				t.Errorf("merged pixel (%d,%d) = %#v, want opaque white; specular subregion must not clip named height input", x, y, got)
+			}
+		}
+	}
+}
+
 func TestSVGFilterSpecularLightingZeroAreaPrimitiveSubregionIsTransparent(t *testing.T) {
 	for _, tc := range []struct {
 		name, attrs string
