@@ -14148,7 +14148,7 @@ func TestMarkerContextPaintUserSpacePatternPercentageOrigin(t *testing.T) {
 	}
 	makePattern := func(origin string) string {
 		return `<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" ` + origin + ` width="4" height="4">
-			<rect width="2" height="2" fill="red"/>
+			<rect x="4" y="3" width="2" height="2" fill="red"/>
 		</pattern>`
 	}
 	for _, channel := range channels {
@@ -15554,7 +15554,7 @@ func TestPatternViewBoxRejectsMalformedCommaSeparators(t *testing.T) {
 			}
 		})
 	}
-	for _, raw := range []string{"0 0 4 4", "0,0 4 4", "0 0,4 4", "0, 0, 4, 4", "0-1 4 4", "0 0 4-4", "+0-.5 4. 4e0", "0,0+4,4"} {
+	for _, raw := range []string{"0 0 4 4", "0,0 4 4", "0 0,4 4", "0, 0, 4, 4", "0-1 4 4", "0 0 4+4", "+0-.5 4. 4e0", "0,0+4,4"} {
 		t.Run("valid_"+raw, func(t *testing.T) {
 			if _, ok := patternViewBoxTransform(raw, "xMidYMid meet", 8, 8); !ok {
 				t.Fatalf("valid viewBox number list %q rejected", raw)
