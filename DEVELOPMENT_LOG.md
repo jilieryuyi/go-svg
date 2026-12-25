@@ -733,3 +733,15 @@ The user's package setup failure identified `pattern_test.go:11110:5: expected s
 
 Suggested verification:
 `gofmt -w pattern_test.go && go test ./... -timeout=300s`
+
+
+## DEV-909 — 审查 SpecularLighting 的重叠 SubImage 输入/输出（2026-12-25）
+
+用户提供的 `TestSVGFilterSpecularLightingHandlesOverlappingSubImages` 日志仍在包加载阶段被 `pattern_test.go:11110:5` 的旧语法错误阻断；该次运行没有执行测试函数。当前 main 已包含 DEV-907 对该分隔符的修复。
+
+静态审查了既有测试及 `filter_lighting_specular.go`、`filter_lighting_geometry.go`：测试构造共享 backing array、源区域 `(0,0)-(6,5)` 与目标区域 `(2,0)-(8,5)`，并以独立克隆源图的输出作为 oracle。公开 SpecularLighting 入口启用源快照；`prepareSVGFilterLightingSource` 在输入未覆盖目标区域时分配二者并集的独立 surface，再复制源像素，因而后续目标写入不会覆盖 Sobel 邻域采样。像素循环只在目标与准备后输入的交集内写入；并集准备确保该测试的整个目标区域均处于输入 surface bounds 内。克隆与逐行复制均使用 `PixOffset`，能保留 SubImage 的 stride 与边界偏移语义。
+
+本轮未发现可由源码静态证据确认的生产缺陷；不修改生产实现、不放宽像素断言。该结论仅说明当前实现路径与测试意图一致，不替代实际运行验证。测试待在 DEV-907 修复后的工作区执行；未标记 PASS。CI 忽略。
+
+建议验证：
+`go test -count=1 -run '^TestSVGFilterSpecularLightingHandlesOverlappingSubImages$' -v -parallel=1 -timeout=120s .`
