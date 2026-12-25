@@ -9714,6 +9714,7 @@ func TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle(t *testing.T)
 	}{
 		{name: "minor x axis", rx: 1e-300, ry: 1e300, xRatio: 0.5, yRatio: 0.8, rotation: 0},
 		{name: "minor y axis", rx: 1e300, ry: 1e-300, xRatio: 0.8, yRatio: 0.5, rotation: 0},
+		{name: "rotated near-diameter ellipse", rx: 1000, ry: 500, xRatio: 0.6, yRatio: 0.799999999999, rotation: 37},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
