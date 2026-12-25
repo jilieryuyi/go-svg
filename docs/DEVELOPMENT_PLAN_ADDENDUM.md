@@ -460,3 +460,10 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
 - **Reported blocker:** package compilation fails in `svgPattern.contextualTile` with `undefined: tileBounds` at the contextual-key diagnostic path.
 - **Fix:** calculate and validate `tileBounds` immediately after the rasterized Pattern copy is prepared, before cache-key generation and its failure trace. The key-failure diagnostic now includes the already-defined bounds. This also keeps invalid tile dimensions rejected before cache-key work.
 - **Validation:** fetched the updated source and inspected declaration/use ordering. Go compilation/tests were not executable in this remote GitHub editing workflow; do not treat this as a verified build. CI ignored.
+
+
+## DEV-1000 — Keep fixed user-space Pattern content pre-rasterizable (2026-12-25)
+- **Reported regressions:** ancestor-inherited nested Pattern stroke references render transparent in two cases; `TestPatternTilesShareTemporarySurfaceBudget` reports zero reserved pixels instead of 1024.
+- **Root-cause candidate confirmed by source:** DEV-997's `contextualUserSpaceContent` classified every Pattern with `patternUnits=userSpaceOnUse`, `patternContentUnits=userSpaceOnUse`, and no viewBox as contextual, even when its tile and child geometry are fixed numeric coordinates. This bypasses definition-time tile allocation and changes nested paint-server composition to runtime contextual rendering. It directly explains the 0-pixel reservation regression and is a plausible common cause for the inherited nested-stroke failures.
+- **Change:** removed the blanket condition. Fixed user-space content can use the shared pre-rasterized tile again. Existing contextual paths remain for dynamic viewport percentages, objectBoundingBox, mixed units, backdrop-reading filters, and context-paint content.
+- **Validation:** source-level inspection only; Go tests not run in this remote editing environment. This is a targeted regression fix, not a claim that the three user-reported failures are verified resolved. CI ignored.
