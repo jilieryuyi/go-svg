@@ -1,3 +1,9 @@
+## 2026-12-25 — DEV-954：Pattern 深度测试诊断增强
+
+- 对 DEV-953 后重复出现的 Mixed/Transitive 失败增加 `useFrames`、总引用边数、`maxSVGReferenceDepth` 输出，便于确认实际执行的 fixture 边界。
+- 提交：`3a552ee096108bceb608179a3a1fdc6470daf97a`。
+- 当前没有本地 HEAD 信息；重复的旧断言不能证明 DEV-953 已在用户工作区生效。生产代码不做猜测性改动。Go 测试待用户环境执行。
+
 ## 2026-12-25 — DEV-953：校准混合/传递 Pattern 深度测试边界
 
 - 用户新报的三个失败都来自两个测试簇：mixed use+paint-server 与 cached transitive Pattern 链。
