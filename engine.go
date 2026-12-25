@@ -13701,9 +13701,15 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 					groupStyle.fontSize, rootComputedFontSizeWithBudget(n, budget),
 					svgViewportOriginX(budget), svgViewportOriginY(budget), groupStyle.xHeight)
 				if mapErr != nil { return mapErr }
-				viewportClipTransform, transformErr := multiplyFiniteMatrices(m, localViewportTransform)
+				// Match renderNodeContent's child CTM: the CSS/SVG transform
+				// acts in the containing user space, outside the nested viewport
+				// placement and viewBox mapping. Reversing these two matrices
+				// moves the clip to a different region whenever the transform
+				// does not commute with viewport translation or scaling (notably
+				// rotation around a point outside the viewport's local origin).
+				viewportClipTransform, transformErr := multiplyFiniteMatrices(m, localTransform)
 				if transformErr == nil {
-					viewportClipTransform, transformErr = multiplyFiniteMatrices(viewportClipTransform, localTransform)
+					viewportClipTransform, transformErr = multiplyFiniteMatrices(viewportClipTransform, localViewportTransform)
 				}
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 				// Express the physical viewport rectangle in the local user
