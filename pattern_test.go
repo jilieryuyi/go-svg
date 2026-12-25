@@ -18105,8 +18105,8 @@ func TestPatternCachedSubtreeContainingUseDepthBoundary(t *testing.T) {
 				useFrames int
 				wantOuter bool
 			}{
-				{name: "exact limit", useFrames: maxSVGReferenceDepth - 3, wantOuter: true},
-				{name: "one over", useFrames: maxSVGReferenceDepth - 2, wantOuter: false},
+				{name: "exact limit", useFrames: maxSVGReferenceDepth - 2, wantOuter: true},
+				{name: "one over", useFrames: maxSVGReferenceDepth - 1, wantOuter: false},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					root, ids := buildCachedPatternUseSubtreeFixture(tc.useFrames, order.innerFirst)
@@ -18203,7 +18203,7 @@ func buildPatternDepthRetryFixture(useFrames int) (*svgNode, map[string]*svgNode
 }
 
 func TestPatternDepthLimitedDependencyCanBeRetriedShallow(t *testing.T) {
-	root, ids := buildPatternDepthRetryFixture(maxSVGReferenceDepth - 1)
+	root, ids := buildPatternDepthRetryFixture(maxSVGReferenceDepth)
 	patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
 	defer release()
 	if patterns["retry-deep-consumer"] != nil {
