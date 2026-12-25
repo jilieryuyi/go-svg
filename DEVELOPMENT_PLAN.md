@@ -1,3 +1,15 @@
+## DEV-948 — 统一 Pattern 深度边界为“超过上限才拒绝”（2026-12-25）
+
+- **最新失败**：`TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow/exact_limit`、`.../one_over_limit`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`。
+- **根因**：DEV-947 将 Pattern / `<use>` 入口改为“检查当前深度，再递增”，但缓存摘要和 Paint Server 依赖分支仍使用 `>= maxSVGReferenceDepth`。该条件把“进入后恰好等于上限”的合法路径也当成溢出，导致 exact-limit 失败。
+- **修复**：统一改为 `requiredDepth > maxSVGReferenceDepth` 才拒绝。涵盖缓存 Pattern 摘要、缓存 Paint Server 的传递深度、未缓存 Paint Server 的下一层深度，以及 Pattern 根样式 Paint Server 检查。超过上限仍拒绝；恰好达到上限允许。
+- **提交**：`d4dc874b67c9c29073832c48dfa51a1c3af05c12`。
+- **验证状态**：未在远程编辑环境运行 Go 测试；需验证 exact-limit、one-over 和缓存定义顺序。one-over 用例还需确认合法后缀可独立构建。
+
+```sh
+go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-947 — Pattern 引用深度预增量边界修正（2026-12-25）
 
 - **本轮失败集**：`TestPatternCachedTransitiveDepthAcrossUseChain/dependencies_cached_before_outer/transitive_depth_overflow`、`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`。
