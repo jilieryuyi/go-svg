@@ -1,3 +1,10 @@
+## DEV-954 — Pattern 深度边界失败信息增强（2026-12-25）
+
+- 在 DEV-953 fixture 校准后，用户再次报告同两组旧断言失败；当前报告没有附本地 HEAD，无法判断是否已拉取 DEV-953，也不能据此修改生产逻辑。
+- 为下一轮复现增加失败上下文：Mixed 测试打印 useFrames、预期引用边数（N+1）和深度上限；Transitive 测试打印 useFrames、预期引用边数（N+2）和深度上限。
+- 提交：`3a552ee096108bceb608179a3a1fdc6470daf97a`。
+- 该改动只增强失败诊断，不改变生产行为。Go 测试未运行，不标记 PASS。
+
 ## DEV-953 — 校准混合与传递 Pattern 深度边界 fixture（2026-12-25）
 
 - **用户报告**：`TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder/inner_definition_first/one_over_limit` 与 `TestPatternCachedTransitiveDepthAcrossUseChain/*/transitive_depth_overflow` 错误接受 outer。
