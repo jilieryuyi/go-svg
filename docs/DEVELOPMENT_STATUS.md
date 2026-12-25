@@ -5076,3 +5076,12 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - `BackgroundAlpha` 之前仍从原始设备空间快照直接生成；现当映射后的 BackgroundImage 栅格已存在时，从同一栅格派生 alpha，确保两种 built-in input 的采样位置一致。
 - 增加现有 `background_test.go` 中的直接子节点 / `<g>` 嵌套两种子用例，分别覆盖 BackgroundImage 与 BackgroundAlpha。相关新增子用例尚待用户本地执行；上一版直接子节点 BackgroundImage 测试 PASS 不能替代本轮扩展验证。
 - 新提交：`9b275a2868c48dccf1a3b392988993640e1a9dec`、`66354f135b6364c6c6e6a6f2d02281a8e4e8442e`、`8ade4320f5aa4f8a6445b46857890155b03314c3`、`598fac16b0e67973cbb57916696342f5137d6e1b`。
+
+
+### DEV-1009 本地回归反馈与嵌套上下文修复（2026-12-25）
+
+- 用户运行四个 focused 子用例后确认：BackgroundImage / BackgroundAlpha 的 direct-child 均 PASS；两项 nested_group 均失败，最终像素保留为不透明绿色背景。这证明此前仅以 DOM 祖先链识别 Pattern 内容不足以保证 Filter 调用时仍持有 Pattern sample transform。
+- 根因修正方向：将“当前绘制处于 Pattern tile 内容上下文”作为显式 svgStyle 状态传递，而不是在 Filter 执行时重新依赖节点 DOM 祖先链。Pattern 构建内容时设置 patternContentContext；普通容器的 computed style 继承该状态；Filter 仅在该上下文和 sample transform 均存在时执行 Pattern 背景重采样。
+- 已提交：be5f3d9528dd8b9c4372106b5ac1f5bce173b236（engine.go）、e75792be6a2c8e5f1ed4794c8fb447529c7e844a（pattern.go）、bc37d4937c060b2cb33681ea785f4c7109d1b1d8（filter.go）。
+- 验证状态：本轮生产修复尚未由用户本地执行；不宣称 nested_group 已通过。远程编辑环境未执行 Go 测试；CI 忽略。
+- 下一步：重跑两个 focused 测试；通过后再扩展 nested SVG / use / transform / filterRes 矩阵。
