@@ -439,3 +439,15 @@ go test -count=1 -run '^(TestBackgroundShearedPatternAlphaAndImageSnapshotsMatch
 ```sh
 go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-915 — 极端椭圆弧 Marker 切线 oracle 符号修正
+
+- **结论**：失败来自测试 oracle 使用了与 SVG endpoint-to-center 半弦定义相反的起点向量，不是已证实的生产切线实现缺陷。对称夹具的 start 为负坐标，halfDifference(start,end)=(start-end)/2，因此 oracle 起点向量必须为 (-xRatio,-yRatio)。
+- **变更**：仅修正 marker_test.go 中 oracle 的中心偏移及起/终点向量符号；生产代码未改。
+- **提交**：5ea8801939fee1a264f5cc6c19330cf03907e74e（main）。
+- **验证状态**：静态公式复核完成；Go 定向测试待运行，不标记 PASS。CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAfterLogDomainRadiusCorrection|TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsNearDiameterFeasibilityBoundary)$' -v -parallel=1 -timeout=120s .
+```
