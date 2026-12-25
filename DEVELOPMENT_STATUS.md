@@ -1553,3 +1553,18 @@ git pull --ff-only origin main
 gofmt -w pattern.go
 go test -count=1 -run '^(TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder|TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin|TestPatternTransformOriginUserSpaceUsesViewportReferenceBox)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-980 — Pattern contentUnits 测试 fixture 属性名修正
+
+- 已修正现有 `pattern_test.go` 中的错误属性名：`contentUnits` → `patternContentUnits`。前者不是 SVG Pattern 规范属性，因此原用例未实际启用 objectBoundingBox 内容坐标。
+- 代码/测试提交：`08d31a41fbe000cb5a10e8ef959b36b603bd36db`；开发日志：`85ebed335bdd33f4840f4dcdc60600193678b26a`。
+- 本地 Go 测试尚未执行。此修正只针对第二项测试 fixture，不代表生产渲染逻辑已通过验证。
+- DEV-980：fixture 修正 100%；本地验证 0%；整体 50%。
+
+待复验命令：
+
+```sh
+go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement$' -v -parallel=1 -timeout=120s .
+```
+
