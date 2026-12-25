@@ -1,3 +1,16 @@
+## DEV-921 — BackgroundImage 中间命名结果按前景贡献合成（2026-12-25）
+
+- **触发**：TestBackgroundImageNamedResultPreservesPrimitiveSubregion 的目标像素得到 RGBA(128,0,0,128)，预期 RGBA(192,0,0,192)。测试第一步将 BackgroundImage 限制在命名 primitive 子区域，第二步再通过 named result 生成最终输出。
+- **根因**：renderNodeWithBackgroundCapture 的发布策略调用 svgNodeFilterUsesBackgroundImageInput；该函数把“主依赖图任意位置读取 BackgroundImage”误当成“最终输出就是 BackgroundImage 替换结果”。当早期 primitive 读取背景并命名、后续 primitive 再处理该结果时，私有 layer 实际是前景贡献，却被 replaceSurfacePixels 覆盖到目标上，丢失已有半透明背景。
+- **修复**：分类改为检查 primary primitive chain 的最后一个 primitive：只有该 primitive 的第一输入槽直接消费 BackgroundImage，且主图不消费 BackgroundAlpha，才允许替换 backdrop。中间 named-result BackgroundImage、第二输入槽 BackgroundImage、BackgroundAlpha 仍按普通前景贡献 source-over 合成。保留嵌套 accumulate/new scope 的既有例外策略。
+- **测试组织**：复用 background_test.go 中已有 named-result primitive subregion 集成测试，不新增测试文件。
+- **代码提交**：engine.go — 866c098668f285f51fd619e0687f7c53bf46a1f1。
+- **验证**：源码已复核；远程编辑环境未执行 Go 测试，定向测试待本地运行，未标记 PASS。CI 忽略。
+- **进度**：失败定位 100%；合成分类修复 100%；回归用例已有 100%；静态审查 100%；定向运行验证 0%；DEV-921 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestBackgroundImageNamedResultPreservesPrimitiveSubregion|TestBackgroundImageAndAlphaInputsComposeWithinPrimitiveSubregion|TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
+```
 ## DEV-920 — Background 依赖预检遍历嵌套 use 并保守处理深度上限（2026-12-25）
 
 - **触发**：TestBackgroundDependencyPrepassBoundsNestedUseReferences 在嵌套 use 链超过 maxSVGReferenceDepth、最深引用目标包含 BackgroundImage Filter 时返回 false；调用方因此可能错误地把 Pattern 内容当作与 backdrop 无关。
