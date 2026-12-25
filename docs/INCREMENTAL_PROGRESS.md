@@ -1,3 +1,10 @@
+## DEV-991 — Pattern tile-local phase trace and protocol decision gate (2026-12-25)
+
+- Continued the DEV-955/DEV-956 Pattern viewport investigation on main. The active failure cluster is the skewed transformed nested-SVG clip case, nested-viewBox percentage case, and percentage resolution before ancestor viewport transform.
+- Static audit confirms two separate coordinate operations: child-to-tile raster mapping in `contentTransformForTile` and tile sample inverse/canonical phase reduction in `sampleWithContext`. The userSpaceOnUse/userSpaceOnUse raster path applies `-x/-y`; this cannot be removed based on comments or isolated inspection because it must be validated against the sampling phase and SVG Pattern content coordinate semantics.
+- Existing trace output records resolve/build/sample matrices and sampled tile pixels. For the next run, set `GO_SVG_PATTERN_TRACE_ID=p` and leave `GO_SVG_PATTERN_TRACE_POINT` unset to capture every sample. Run the three focused tests from the exact current checkout and include `git rev-parse HEAD`.
+- **Status:** static source-path inventory complete; runtime evidence, normative decision, root cause, production fix, focused Go validation, and reference-renderer comparison remain pending. No PASS claimed. CI ignored. Reuse `pattern_test.go`; do not add another test file.
+
 ## DEV-889 — Compare Pattern preflight depth with live render scopes (2026-12-25)
 
 - Traced `activeSVGReferenceDepth` in `engine.go` and `svgPattern.contextualTile` in `pattern.go`. Live rendering counts active Pattern builders (`patternContexts.buildingDefinitions` / `activeReferenceScopes`) together with local `<use>`, ClipPath, Mask, and Filter scopes. `contextualTile` checks the combined count before entering another Pattern build; `<use>` rendering likewise checks before adding its target reference.
