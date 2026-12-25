@@ -427,3 +427,15 @@ go test -count=1 -run '^(TestNestedViewBoxPercentageUserSpacePatternPaintsWithou
 ```sh
 go test -count=1 -run '^(TestBackgroundShearedPatternAlphaAndImageSnapshotsMatchEveryPixel|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-914 — Pattern 缓存依赖深度边界修复
+
+- **根因**：未缓存 Pattern 依赖以 dependencyDepth+1 >= maxSVGReferenceDepth 拒绝边界帧；缓存依赖却只在 neededDepth > maxSVGReferenceDepth 时拒绝，导致恰好达到上限时缓存路径错误放行。
+- **修复**：pattern.go 两个缓存依赖分支统一使用 neededDepth >= maxSVGReferenceDepth，覆盖节点 fill/stroke 与 Pattern host 继承样式。
+- **提交**：c876d60eea5882222ca06c0a03ce77adc8250033（main）。
+- **验证状态**：静态检查完成；三个用户失败用例及 exact-limit 回归待本地 Go 运行，未标记 PASS。CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
+```
