@@ -9417,3 +9417,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Reviewed the current `contentTransformForTile` implementation and the three existing fixtures in `pattern_test.go`. The latest main commit `4ef2196c074b1f5195470da649e60af4a562fa84` anchors object-box content at target bounds when the target spans a complete tile period. This is not evidence that nested viewport percentage resolution or non-commuting PatternTransform sampling is fixed.
 - No additional test file created. Do not add another fixed phase offset without runtime evidence. Next, run the direct multi-tile helper regression, then run each end-to-end case with `GO_SVG_PATTERN_TRACE_ID=p` and no POINT filter to capture all resolve/build/sample traces.
 - Progress: failure classification 100%; fixture/source review 100%; runtime root cause 0%; production fix 0%; focused Go validation 0%; DEV-985 overall 35%. The remote editing session cannot execute Go; no PASS claimed. CI ignored.
+
+
+## DEV-986 — Pattern tile mapping and use context-stroke regression (2026-12-25)
+
+- User-reported failures: the multi-tile ObjectBoundingBox helper maps two points incorrectly; the userSpaceOnUse-tile/objectBoundingBox-content context-stroke fixture paints no blue pixels; and neither of two independent use instances receives context-stroke Pattern paint.
+- Reviewed current main's 4ef2196 tile-anchor change and engine.go context propagation: the use host captures instance contextBounds and transform frames; descendant stroke=context-stroke copies those values into stroke paint context metadata.
+- Static affine composition for the direct helper fixture on current remote main appears to yield scale(32,16), which does not explain the reported rotation/offset values. Do not add an arbitrary phase correction or revert without confirming the local checkout and runtime trace.
+- Next: capture git rev-parse HEAD, git status --short, rerun the direct helper, then run both context-stroke tests with GO_SVG_PATTERN_TRACE_ID=paint. Inspect context bounds validity and whether captured stroke context reaches contextualTile.
+- Progress: failure classification 100%; remote source review 100%; local revision confirmation 0%; runtime diagnostics 0%; production fix 0%; focused validation 0%; DEV-986 overall 25%. CI ignored.
