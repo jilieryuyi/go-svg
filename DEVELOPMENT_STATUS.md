@@ -387,3 +387,17 @@ go test -count=1 -run '^TestSVGFilterSpecularLightingHonorsPrimitiveSubregion$' 
 ```sh
 go test -count=1 -run '^TestSVGFilterSpecularLightingIgnoresLightingColorAlpha$' -v -parallel=1 -timeout=120s .
 ```
+
+
+
+### DEV-913 — SpecularLighting 基础 primitive subregion 全像素覆盖
+
+- **差异复核**：DEV-911 的 8×8 遍历实际修改的是 DiffuseLighting 基础用例；SpecularLighting 基础用例仍为抽样断言。DEV-911 原状态描述有误，本条更正。
+- **变更**：在现有 `filter_test.go` 将 `TestSVGFilterSpecularLightingHonorsPrimitiveSubregion` 改为完整遍历 8×8，要求 [2,5) × [2,5) 内全部可见、外部全部透明；无新增测试文件，无生产代码改动。
+- **提交**：`c210b76829442389e7c95146a5b58dc7cdbb20e4`（main）。
+- **验证**：静态检查已完成；Go 定向测试待本地运行，未标记 PASS。CI 忽略。
+- **进度**：差异核对 100%；测试增强 100%；本地运行验证 0%；DEV-913 整体 60%。
+
+```sh
+go test -count=1 -run '^(TestSVGFilterSpecularLightingHonorsPrimitiveSubregion|TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion)$' -v -parallel=1 -timeout=120s .
+```
