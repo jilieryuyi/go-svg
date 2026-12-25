@@ -838,3 +838,17 @@ go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisi
 ```sh
 go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-930 — Custom Property 的 inline revert-layer 回滚边界
+
+- **失败用例**：`TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer`。
+- **根因**：自定义属性级联解析器对 inline `revert-layer` 的过滤条件错误地保留了所有非 inline 声明，因此同一 unlayered author bucket 中的普通样式表声明 `#345678` 仍压过具名层 `theme` 的 `#234567`。inline 声明虽是元素附加的级联步骤，但其 `revert-layer` 回滚目标仍是 unlayered 层，而不是仅删除 inline 声明自身。
+- **修复**：对 inline `revert-layer`，同 importance 的 unlayered 候选（包括 inline 与 unlayered stylesheet）一并剔除；具名层候选及另一 importance tier 保留，继续由级联比较器选择最终值。
+- **提交**：`864fd35ffcc47631482cffd5334978cd57d08d37`（main）。
+- **验证状态**：生产代码修改及差异审查完成；当前未运行 Go 测试，不能标记 PASS。CI 忽略。
+- **下一步**：运行本测试，并回归普通层回滚、嵌套层、匿名层、important 反向层序及 inline revert（非 revert-layer）用例。
+
+```sh
+go test -count=1 -run '^(TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer|TestCSSCustomPropertyRevertLayerUsesPreviousLayer|TestCSSCustomPropertyRevertLayerInNestedLayers|TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder|TestCSSCustomPropertyRevertLayerAcrossAnonymousLayers|TestCSSCustomPropertyRevertDoesNotExposeLowerAuthorLayer)$' -v -parallel=1 -timeout=120s .
+```
