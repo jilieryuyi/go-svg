@@ -1,3 +1,17 @@
+## DEV-937 — Pattern 缓存精确边界与 CSS screen 媒体匹配（2026-12-25）
+
+- **持续失败**：`TestPatternDepthLimitedDependencyCanBeRetriedShallow`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`、`TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`。
+- **本轮复核**：发现 DEV-936 后续提交中的 Pattern 缓存依赖判断仍使用 `neededDepth >= maxSVGReferenceDepth`，会把精确达到上限的缓存依赖误判为超限。已将两处缓存路径改为仅在 `neededDepth > maxSVGReferenceDepth` 时拒绝。非缓存嵌套 Pattern 入口仍保留额外 tile 依赖预算，不将其与普通 use 边混淆。
+- **CSS**：为 `cssMediaQueryMatchesSVG` 增加 `screen`、`all`、`only screen`、`only all` 的直接识别，并明确排除 print，避免简单媒体类型进入通用列表解析路径时出现误判。DEV-936 的媒体块递归解析仍保留。
+- **提交**：`f8005556e36d17171756208ce68dda0bd2dde86e`（`pattern.go`）；`b0763babcd3f1e812f15c987948d7ac85af80edf`（`engine.go`）。
+- **验证状态**：未运行 Go 测试；远程 GitHub 编辑接口不提供 Go 执行环境。不得将上述失败标记为已修复。CI 忽略。
+- **下一步重点**：运行定向用例；如果 deep consumer 仍被错误接受，检查 use 子树 paint reference 是否确实进入 `resolveDependencies`，以及 `depthLimited[id]` 是否在 `buildPatternTile` 前触发早退。CSS 若仍只收集到一条规则，直接检查 `parseCSSNamespacePreludeWithinBudget` 返回的 `remaining` 和媒体块扫描的 open/close 边界。
+- **进度**：缓存精确边界修正 100%；媒体类型识别 100%；执行验证 0%；DEV-937 整体 55%。
+
+```sh
+go test -count=1 -run '^(TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-936 — Pattern 嵌套依赖深度与 CSS @media/@layer 恢复（2026-12-25）
 
 - **用户失败用例**：`TestPatternDepthLimitedDependencyCanBeRetriedShallow`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`、`TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`。
