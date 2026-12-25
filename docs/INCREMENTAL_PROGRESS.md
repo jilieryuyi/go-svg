@@ -9409,3 +9409,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - **Validation:** source review and commit diff only; Go tests were not run in this editing session. No PASS claimed. CI ignored.
 - **Focused command:** go test -count=1 -run '^(TestAlternatingSVGReferenceChainUsesSharedDepthLimit|TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds|TestContextualPatternRejectsSharedDepthAndPreservesScopes)$' -v -parallel=1 -timeout=120s .
 - **Progress:** root cause 100%; early structural preflight 100%; regression reuse 100%; Go runtime validation pending; DEV-899 overall 80%.
+
+
+## DEV-985 — Pattern multi-tile anchoring and nested-viewport failure cluster (2026-12-25)
+
+- Latest reported cases: `TestPatternContentTransformForTileNormalizesObjectBoxOriginWhenTargetSpansTile`, `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`, and `TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder`.
+- Reviewed the current `contentTransformForTile` implementation and the three existing fixtures in `pattern_test.go`. The latest main commit `4ef2196c074b1f5195470da649e60af4a562fa84` anchors object-box content at target bounds when the target spans a complete tile period. This is not evidence that nested viewport percentage resolution or non-commuting PatternTransform sampling is fixed.
+- No additional test file created. Do not add another fixed phase offset without runtime evidence. Next, run the direct multi-tile helper regression, then run each end-to-end case with `GO_SVG_PATTERN_TRACE_ID=p` and no POINT filter to capture all resolve/build/sample traces.
+- Progress: failure classification 100%; fixture/source review 100%; runtime root cause 0%; production fix 0%; focused Go validation 0%; DEV-985 overall 35%. The remote editing session cannot execute Go; no PASS claimed. CI ignored.
