@@ -19967,3 +19967,37 @@ func TestPatternHrefDepthCombinesWithInheritedUseSubtree(t *testing.T) {
 		}
 	})
 }
+
+// Percentage-valued userSpaceOnUse Pattern geometry is resolved in the
+// referencing nested SVG's user coordinate system before ancestor transforms.
+// Compare it with the equivalent absolute lengths to avoid baking device-space
+// rounding assumptions into the regression.
+func TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform(t *testing.T) {
+	render := func(x, y, width, height string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="28" viewBox="0 0 48 28">
+			<defs>
+				<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+					x="` + x + `" y="` + y + `" width="` + width + `" height="` + height + `">
+					<rect x="4" y="3" width="2" height="2" fill="red"/>
+				</pattern>
+			</defs>
+			<g transform="translate(3 1) scale(1.5)">
+				<svg x="8" y="2" width="16" height="12" viewBox="10 20 16 12" overflow="hidden">
+					<rect x="10" y="20" width="16" height="12" fill="url(#p)"/>
+				</svg>
+			</g>
+		</svg>`)
+		img, err := Render(src, Options{Width: 48, Height: 28})
+		if err != nil {
+			t.Fatalf("Render(Pattern geometry %q %q %q %q): %v", x, y, width, height, err)
+		}
+		return img
+	}
+
+	percentage := render("25%", "25%", "50%", "50%")
+	absolute := render("4", "3", "8", "6")
+	if !bytes.Equal(percentage.Pix, absolute.Pix) {
+		t.Fatal("percentage Pattern geometry must resolve to x=4, y=3, width=8, height=6 in the nested 16x12 viewBox before ancestor transforms")
+	}
+}
