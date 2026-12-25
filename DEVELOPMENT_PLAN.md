@@ -30670,3 +30670,19 @@ DEV-919 — 修正旋转嵌套 SVG 的视口裁剪矩阵顺序
 ```sh
 go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternHrefPercentEncodedFragmentAndMalformedReference)$' -v -parallel=1 -timeout=180s .
 ```
+
+## DEV-958 — 复核 DEV-956 校准后的 Pattern 回归基线（2026-12-25）
+
+- **重要更正**：DEV-957 所引用的 1483-failure 摘要早于 DEV-956 的 fixture/断言校准。当前 main 上三项测试的实际源码已变化，不能继续把旧失败描述当作当前未修复的生产缺陷。
+- **CSS transform 用例复核**：tile 宽度已从 4 调整为 8，translate(2px) 与 patternTransform=translate(6) 现在产生可区分相位。buildPatternTile 调用 patternComputedTransformValue，通过 styleProperty 取 cascade 值，并在 CSS 来源下使用 parseCSSPatternTransform。解析器明确支持 px 长度和逗号参数。静态路径未发现足以证明生产逻辑错误的证据；待本地定向运行确认。
+- **不同 viewBox 原点用例复核**：fixture 已把内容矩形放到 tile 可见范围内；第一个 viewport 预期设备坐标 x=7、13，第二个非零 viewBox 原点预期 x=30，x=27、33 应透明。patternContextKey 已纳入目标矩阵、viewport origin/size、scale；还需实际测试确认渲染分支和采样相位，暂不增加冗余 key 字段。
+- **百分号编码 href 用例复核**：fixture 使用 lime，避免把 CSS green（#008000）错误当成亮绿色。resolvePatternDefinition 通过共享 svgNodeLocalFragmentReference 解析 href，再按 ids[ref] 查找模板；尚未静态定位 fragment helper 的实现文件，因此不擅自改写 URL 解码规则。待定向测试确认是否仍失败，再追踪 helper。
+- **处理结论**：DEV-957 的旧失败列表改为“历史报告，待 DEV-956 校准后复验”；三个子项根因运行时确认仍为 0%。本轮不修改生产代码，不宣称通过。测试继续集中在 pattern_test.go。
+- **验证**：GitHub 源码读取/静态检查完成；Go 编译和测试未执行；CI 忽略。
+- **进度**：DEV-956 源码校准审查 100%；三项定向复验 0%；生产修复暂不适用；DEV-958 整体 45%。
+
+建议先运行：
+
+```sh
+go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternHrefPercentEncodedFragmentAndMalformedReference)$' -v -parallel=1 -timeout=180s .
+```
