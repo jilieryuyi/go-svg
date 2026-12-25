@@ -8019,15 +8019,12 @@ func cssCascadeCandidates(n *svgNode, name string) []cssCascadeCandidate {
    if valid && key == name {
     value, important := stripCSSImportantDeclaration(rawValue)
     layerRank := 1 << 30
-    // Inline declarations are ranked in the element-attached cascade step
-    // before stylesheet layer ordering is compared. The layer rank is kept
-    // only as metadata for uniform candidate handling.
+    // Inline declarations use the highest rank in the author origin.
+    // This lets inline important custom properties beat important
+    // declarations in named layers, while the inline flag breaks ties
+    // against unlayered stylesheet declarations.
     if important {
-     // Important declarations reverse layer order: named author
-     // layers outrank the unlayered bucket. Inline style belongs to that
-     // same bucket; inline specificity breaks ties against stylesheet
-     // declarations in the unlayered bucket.
-     layerRank = -1
+     layerRank = 1 << 30
     }
     candidates = append(candidates, cssCascadeCandidate{
      value:value, important:important, layerRank:layerRank,
