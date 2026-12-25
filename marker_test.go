@@ -9851,10 +9851,14 @@ func TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds(t *testing
 					if largeArc == sweep {
 						centerSign = -1
 					}
-					cx := centerSign * yRatio * centerMagnitude
-					cy := -centerSign * xRatio * centerMagnitude
-					startCos, startSin := xRatio-cx, yRatio-cy
-					endCos, endSin := -xRatio-cx, -yRatio-cy
+					// halfDifference(start, end) is (start-end)/2, so
+					// this symmetric fixture has negative ellipse-space
+					// start coordinates. Keep the independent oracle aligned
+					// with the SVG endpoint-to-center construction.
+					cx := -centerSign * yRatio * centerMagnitude
+					cy := centerSign * xRatio * centerMagnitude
+					startCos, startSin := -xRatio-cx, -yRatio-cy
+					endCos, endSin := xRatio-cx, yRatio-cy
 					oracle := func(cosTheta, sinTheta float64) pathPoint {
 						x, y := -tc.rx*sinTheta, tc.ry*cosTheta
 						magnitude := math.Max(math.Abs(x), math.Abs(y))
