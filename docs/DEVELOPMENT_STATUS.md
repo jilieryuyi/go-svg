@@ -5009,3 +5009,13 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 复核 `TestUserSpacePatternContentUsesNonZeroTileOrigin`：Pattern 的子矩形高度等于 tile 高度，故在 y 方向覆盖整个周期；y=0 属于前一重复行映射后的有效内容位置，不应被当作透明区。测试改为明确断言 y=0 也被重复内容覆盖，并仅在 x 方向的空白列检查透明。
 - 本次只修正上述测试的周期语义断言；未将宽范围测试中的其他失败归因于本轮生产修复。特别是 skew overflow 的半透明采样、背景快照缓存、marker context-paint、href/opacity/viewBox 等需分别基于独立复现与基线验证。
 - 测试修正提交：83c21bf5abe6361999eb8733355c4489b87311da；Go 测试由用户本地执行，远程未执行。
+
+## DEV-1007 — skewed Pattern overflow 测试采样点校正（2026-12-25）
+
+- 用户本地确认：`TestUserSpacePatternContentUsesNonZeroTileOrigin` PASS；`TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip` PASS。
+- `TestPatternSkewedContentOverflowIsClippedBeforeTileSampling` 的 skewX/skewY 均在 (0,0) 得到半透明像素（alpha 0x8f / 0x60）。按变换后的几何计算，该像素中心落在斜切矩形边界上；原断言要求完全不透明，属于抗锯齿边缘 oracle 错误。
+- 已将两个子用例的内部样本移至严格位于几何内部的像素中心，同时保留重复 tile 与透明溢出区域断言。只改测试，不改生产代码。
+- 测试提交：`26e2d531533019fd33d70906774369da50ebd3ec`。本轮修正后的 focused test 尚未由用户本地执行；远程未执行 Go 测试，不宣称通过。
+- 宽范围 `Test(Pattern|UserSpacePattern)` 仍报告多个独立失败簇：Background snapshot/cache generation、Marker context-paint、Pattern href/opacity/viewBox、百分比 viewport、cache bounds/budget、CSS transform cascade，以及其他 overflow/paint-server 场景。不得将它们归因于 DEV-1006；按模块逐个复现。
+- 下一优先级：先验证 DEV-1007 focused test；再按“百分比 viewport → href/template/属性继承 → paint opacity/context-paint → Background snapshot/cache generation → cache bounds/budget”拆分失败簇，每次只针对一个可复现根因修改。
+- CI 忽略；全量/宽范围 Go 测试没有通过声明。
