@@ -2751,6 +2751,9 @@ type svgStyle struct {
 	// CTM; geometry rasterization itself remains in tile pixel coordinates.
 	paintUserSampleTransform matrix
 	paintUserSampleTransformSet bool
+	// patternContentContext marks descendants rendered in a Pattern tile, including
+	// nodes nested through ordinary containers or referenced instance trees.
+	patternContentContext bool
 	strokePaintContext bool
 	strokePaintBounds floatBounds
 	strokePaintTransform matrix
