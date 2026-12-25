@@ -1252,8 +1252,24 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 		}
 		applyPatternClipRect(dst, p.ids[p.definitionID], p.contentStyle.clip, transform, p.width, p.height, p.contentStyle.fontSize, p.contentStyle.xHeight)
 		if patternTraceMatchesID(&rasterPattern) {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] content-complete id=%s clip=%q tile=%v\n",
-				rasterPattern.definitionID, p.contentStyle.clip, dst.Bounds())
+			paintedPixels := 0
+			alphaBounds := image.Rectangle{}
+			for py := dst.Bounds().Min.Y; py < dst.Bounds().Max.Y; py++ {
+				for px := dst.Bounds().Min.X; px < dst.Bounds().Max.X; px++ {
+					if dst.RGBAAt(px, py).A == 0 {
+						continue
+					}
+					paintedPixels++
+					point := image.Rect(px, py, px+1, py+1)
+					if alphaBounds.Empty() {
+						alphaBounds = point
+					} else {
+						alphaBounds = alphaBounds.Union(point)
+					}
+				}
+			}
+			fmt.Fprintf(os.Stderr, "[pattern-trace] content-complete id=%s clip=%q tile=%v paintedPixels=%d alphaBounds=%v\\n",
+				rasterPattern.definitionID, p.contentStyle.clip, dst.Bounds(), paintedPixels, alphaBounds)
 		}
 		return nil
 	})
