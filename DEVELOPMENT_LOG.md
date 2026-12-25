@@ -866,3 +866,17 @@ go test -count=1 -run '^(TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevea
 ```sh
 go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-932 — 修正行内 !important 的级联层级
+
+- **失败用例**：`TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedLayers/earliest_nested_important_layer_wins_across_all_later_buckets`。
+- **根因**：`cssCascadeCandidates` 将行内 `!important` 的 `layerRank` 设置为 `1 << 31`，导致其超过所有命名层。CSS 重要声明的层顺序反转，未分层声明低于所有命名层；行内重要声明属于未分层作者声明桶，不能被提升到命名层之上。
+- **修复**：行内重要声明的 `layerRank` 改为 `-1`，与未分层样式表重要声明处于同一层级；现有 `inline` 比较仍保证行内声明在同桶内优先。普通声明排序不变。
+- **提交**：`2fd1a7fafec14815d5c0c1997c5a64a78972911a`（main）。
+- **验证状态**：尚未运行 Go 测试，不能标记 PASS；CI 忽略。
+- **回归命令**：
+
+```sh
+go test -count=1 -run '^(TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedLayers|TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer|TestCSSCustomPropertyRevertLayerUsesPreviousLayer|TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder)$' -v -parallel=1 -timeout=120s .
+```
