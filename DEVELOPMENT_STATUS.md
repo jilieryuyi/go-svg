@@ -1,3 +1,16 @@
+## DEV-935 — Pattern 引用深度统一按实际引用边计数（2026-12-25）
+
+- **用户失败用例**：`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_built_during_outer/one_over`、`TestPatternDepthLimitedDependencyCanBeRetriedShallow`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`。
+- **本轮修正**：统一缓存 Pattern 依赖摘要、未缓存 paint-server 引用及嵌套 Pattern 入口的边界比较。精确达到 `maxSVGReferenceDepth` 不应仅因比较运算符而被拒绝；只有实际引用边使累计深度超过上限时才拒绝。嵌套 Pattern 入口先检查当前深度，再消费唯一的一条 Pattern 引用边；Pattern tile 扫描本身不再被注释为额外引用边。
+- **代码提交**：`pattern.go` — `5024f7f2551afb787d21acbab46d09956bcba8c3`；注释澄清 — `e3c406eedda0f9ead9258f87498237d2df18de5f`。
+- **验证状态**：GitHub 远程编辑环境不能执行 Go 测试；三个用户失败用例尚未取得运行结果，不能标记 PASS。CI 忽略。
+- **下一步**：优先验证缓存前/构建中两种定义顺序、深层失败后的浅层重试、href+use 精确边界及 one-over；若仍失败，继续沿 `maximumDepth`、`patternDependencyDepth`、`depthLimitedAt` 的写入/传播路径追踪，不放宽测试。
+- **进度**：失败簇复核 100%；边界比较调整 100%；缓存/活动路径静态复核 80%；定向运行验证 0%；DEV-935 整体 65%。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-930 — CSS Color 4 OKLab/OKLCH 明度端点映射（2026-12-25）
 
 - **失败用例**：`TestCSSColor4GamutMappingPreservesAlphaAndLightnessEndpoints`。
