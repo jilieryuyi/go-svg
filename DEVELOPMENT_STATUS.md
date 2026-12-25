@@ -1318,3 +1318,23 @@ git pull --ff-only origin main
 git rev-parse HEAD
 go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternViewBoxRejectsMalformedCommaSeparators|TestPatternTransformCSSOverrideComposesWithViewBox)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## 2026-12-25 — DEV-964：Pattern href / 嵌套 viewport 阶段性源码审计
+
+- **基线**：本轮审计基于 main HEAD `4a67eebc1aae371cdf5a28ecc241aa3f49831135`。最近 DEV-963 已校准 `TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的内容坐标与嵌套 viewBox 百分比 tile 原点；该修正仅针对 fixture，不构成生产逻辑通过证据。
+- **Pattern href 审计**：核对 `resolvePatternDefinition`、`patternHrefDependencyDepth`、Pattern 模板属性集合及现有集中式 `pattern_test.go`。当前覆盖包括 SVG 2 `href` 对 XLink 的优先级（含空值）、alternate XLink namespace、无效/外部/非 Pattern 目标、循环、多级模板、描述性子节点、样式不继承、百分比按嵌套 viewport 重算、href 与 use 混合深度及缓存定义顺序。
+- **深度边界实现**：Pattern href resolver 以活动模板节点数限制递归；依赖摘要额外保留阻断边，用于避免缓存快路径漏计。与 use/paint-server 的混合深度仍需按 exact/one-over 定向用例复验，不能仅凭静态审查标记完成。
+- **诊断保留**：`GO_SVG_PATTERN_DEPTH_DEBUG` 轨迹仍在 `pattern.go`，只在环境变量启用时输出；两项 Mixed/Transitive 用例只在断言失败时重跑诊断。由于远端编辑接口不能执行 Go，本轮不删除诊断，也不声称该问题已验证解决。
+- **本轮改动**：仅同步计划/状态/日志；未改生产代码或新增测试文件，避免重复已有覆盖并遵守测试按模块集中维护的约定。
+- **验证**：远端源码审查完成；Go 格式化、编译、定向/全量测试均未执行；CI 按用户要求完全忽略。
+- **进度**：href/viewport 覆盖盘点 100%；生产行为运行验证 0%；独立渲染器像素比对 0%；P4 Pattern paint-server acceptance 仍为 65%（不因源码或测试数量上调）；DEV-964 整体 45%。
+
+建议本地同步当前 main 后执行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+git rev-parse HEAD
+go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternHrefReferenceDepthAcceptsLimitAndStopsInheritanceBeyondLimit|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder)$' -v -parallel=1 -timeout=180s .
+```
