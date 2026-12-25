@@ -1,3 +1,17 @@
+## DEV-939 — Prioritize authored paint declarations in Pattern dependency scans (2026-12-25)
+
+- **New failure evidence**: `TestPatternCachedSubtreeContainingUseDepthBoundary/inner_built_during_outer/one_over` incorrectly builds the outer Pattern; `TestPatternDepthLimitedDependencyCanBeRetriedShallow` remains failing; CSS nested media/layer recovery remains failing.
+- **Change**: In `pattern.go`, dependency scanning now reads inline style declarations first, then presentation attributes, and only then falls back to the computed-style helper. The scanner traverses detached `<use>` targets, so computed defaults or parent-context assumptions must not hide authored paint-server URLs on the target node. Commit: `c9a4c068f8fe7eee44c0654bbbed0d6f2554f6f4`.
+- **Diagnostic rationale**: The previous fallback only ran when `styleProperty` returned false. That is not robust enough for detached subtrees; explicit declarations now take precedence and avoid depending on the computed-style helper to discover authored references. This remains unverified until targeted tests run.
+- **Unresolved**: Depth-limited retry propagation and CSS nested media/layer recovery are not proven fixed. The CSS at-rule media branch, invalid layer-name skip, and stylesheet budget initialization were inspected; there is not yet sufficient evidence for another CSS code change, so no speculative parser edit was made.
+- **Validation**: Go tests were not run; the GitHub file-editing interface cannot execute Go. CI ignored.
+- **Next**: Retest the three Pattern depth-boundary cases to establish whether explicit paint URLs are now discovered. For CSS, capture runtime values for media prelude/open/close, layer-name parse result, and final rule count before changing parser behavior.
+- **Progress**: Authored paint declaration priority 100%; targeted execution 0%; Pattern depth retry unresolved; CSS nested recovery root-cause localization 40%; DEV-939 35%.
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-938 — use-subtree paint-reference discovery and repeated-failure review (2026-12-25)
 
 - **Persistent failures**: `TestPatternDepthLimitedDependencyCanBeRetriedShallow`, `TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`, and `TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`.
