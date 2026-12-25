@@ -1292,3 +1292,12 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - GitHub 生产代码提交：`21192136457dc032021730eef308a5d74320938c`。
 - 尚未执行 gofmt、编译或 Go 测试；CI 忽略。
 - 进度：修复提交 100%；本地验证 0%；DEV-967 整体 65%。
+
+
+## 2026-12-25 — DEV-968：Pattern tile 放置与内容坐标映射分离
+
+- 对 `patternUnits=userSpaceOnUse` + `patternContentUnits=objectBoundingBox`，内容 raster 的 canonical cell 选择改为基于原始 target bounds，不再把 Pattern transform/transform-origin 逆向折入内容坐标；tile transform 仍由采样路径负责。
+- 修正嵌套非零 viewBox transform-origin 等价测试：CSS 长度以 reference box 原点为基准，中心 `(14,22)` 应写作 `4px 2px`，而非 `14px 22px`。
+- 提交：生产代码 `ec535d836a412a3c35c8246d813913b15aa3e482`；测试校准 `c93a40288b8fa0d8435d3dae43b171ba5f44ef30`。
+- 嵌套 viewport 百分比采样差异仍未解决；未运行 gofmt/编译/测试；CI 忽略。
+- 进度：代码/测试提交 100%；本地验证 0%；DEV-968 整体 65%。
