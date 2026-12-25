@@ -1,3 +1,18 @@
+## DEV-943 — 缓存 Pattern 子树在调用入口重新校验依赖深度（2026-12-25）
+
+- **失败用例**：`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over`。
+- **根因**：`buildPatterns.build` 在检查当前调用者的 `dependencyDepth` 与缓存 Pattern 的 `patternDependencyDepth` 摘要之前，直接返回 `patterns[id]` 缓存对象。内层 Pattern 先独立构建并缓存后，外层 Pattern 再引用它时绕过了累计深度检查，因此超限的 outer Pattern 被错误接受；“inner built during outer”与“inner cached before outer”两种定义顺序不一致。
+- **修复**：缓存命中改为延迟返回：先按当前调用栈确定是否需要计入 Pattern 引用边，再用缓存子树的最大依赖深度摘要验证累计深度；超过 `maxSVGReferenceDepth` 时沿用 `markDepthLimited` 拒绝该入口，只有通过边界检查才复用缓存对象。未改变独立 Pattern 后缀的构建能力，也未放宽测试断言。
+- **提交**：`pattern.go` — `1f8c35fd9692b925e0e5671adc633df48e55c9dc`。
+- **CSS 并行失败**：`TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers/inline_important_custom_property_revert-layer_preserves_unlayered_stylesheet_important` 与 `TestCSSCustomPropertyImportanceInlineAndInvalidWinner/inline_important_beats_layered_important_custom_property` 仍需在本地定向复现。当前代码已分别保留 inline `revert-layer` 后的 stylesheet candidates，并将 inline important candidate rank 提高；仅凭像素差异摘要无法判定失败发生在 layer 规则收集、候选排序还是变量求值上下文。本轮不提交猜测性 CSS 改动。
+- **验证**：远程 GitHub 编辑环境不能执行 Go 测试；本提交尚未运行定向测试，不标记 PASS。忽略 CI。
+- **进度**：Pattern 缓存绕过路径定位 100%；代码修复 100%；静态边界复核 100%；本地定向验证 0%；DEV-943 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow)$' -v -parallel=1 -timeout=180s .
+go test -count=1 -run '^(TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestCSSCustomPropertyImportanceInlineAndInvalidWinner)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-930 — CSS Color 4 OKLab/OKLCH 明度端点映射（2026-12-25）
 
 - **失败用例**：`TestCSSColor4GamutMappingPreservesAlphaAndLightnessEndpoints`。
