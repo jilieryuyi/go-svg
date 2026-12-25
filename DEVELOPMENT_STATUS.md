@@ -1618,3 +1618,12 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 当前需收集 ID=p 的 resolve/build/sample trace，分辨 viewport 上下文、tile 内容栅格化、采样像素三个阶段。
 - 生产代码暂不修改；Go 定向测试未执行。日志提交：`d64d81f184a009efccb21576230ed391a85bd143`。
 - DEV-984：失败分类 100%；静态审计 70%；运行时根因 20%；定向验证 0%。
+
+
+## DEV-985 — Pattern 多 tile ObjectBoundingBox 锚定与嵌套 viewport 失败簇（2026-12-25）
+
+- 最近失败：`TestPatternContentTransformForTileNormalizesObjectBoxOriginWhenTargetSpansTile`、`TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`、`TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder`。
+- 最新 main 提交：`4ef2196c074b1f5195470da649e60af4a562fa84`。其改动仅针对 target 跨完整 tile period 时的 object-box 内容锚定；不能据此推断嵌套 viewport 百分比或 PatternTransform 非交换次序已修复。
+- 已阅读三个既有回归 fixture，并复核 `contentTransformForTile` 的 tileUnits/contentUnits、cell phase 与像素映射。尚无用户本地完整 trace，不能据静态代码认定根因。
+- 下一步：先单独运行跨 tile helper 测试；再分别对两个端到端失败用例设置 `GO_SVG_PATTERN_TRACE_ID=p`（不设置 POINT），依据 resolve/build/sample 日志确定偏差阶段。所有回归继续放在 `pattern_test.go`。
+- 状态：失败簇分类 100%；fixture/静态路径复核 100%；运行时根因 0%；生产修复 0%；Go 定向验证 0%；DEV-985 整体 35%。远程 GitHub 编辑接口不能运行 Go；不标记 PASS。CI 忽略。
