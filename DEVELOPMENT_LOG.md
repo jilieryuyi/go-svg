@@ -1369,3 +1369,23 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - **验证状态**：未在远程 GitHub 环境执行 Go 测试；这是基于规范颜色值修正断言，不宣称运行通过。
 - **仍待定位**：`TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement` 在属性名修正后仍未绘制红色；`TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的嵌套 viewport 百分比仍未绘制。两项继续作为生产逻辑问题调查。
 - **进度**：DEV-981 断言修正 100%；运行验证 0%；整体 50%。
+
+
+## 2026-12-25 — DEV-982：补齐 Pattern transform-order 测试的命名颜色断言
+
+- **用户报告**：`TestPatternObjectBoundingBoxTransformOrderWithTranslateThenScale` 在预期绘制位置得到 `color.RGBA{G:0x80,A:0xff}`，但测试仍要求 G≥240。
+- **根因**：该 fixture 同样使用 SVG 命名颜色 `green`，其规范值为 `#008000`，而非 `lime` 的 `#00ff00`。这是遗漏的同类测试断言错误，不是矩阵顺序证据。
+- **修复**：将该用例改为检查不透明标准 SVG green 的 RGB 特征，保留原有绘制位置与透明位置；未放宽几何断言。
+- **提交**：`7c183426d763cac811690ae2b03632842e0fdc16`（`pattern_test.go`）。
+- **版本差异**：用户本轮 `NonCommutingScaleTranslationOrder` 日志仍显示旧文案 `expected opaque green`；当前 main 中该断言已在 DEV-981 改为 `expected opaque SVG green`。本轮不将旧日志当作最新代码的失败证据。
+- **仍待定位**：嵌套 viewport 百分比测试的 (20,8)、(32,8) 两点缺失。静态追踪已确认动态解析使用活动 viewport，contextual tile 使用 4 px/unit 栅格；尚无运行时 trace，暂不改生产矩阵。
+- **验证**：GitHub 源码更新成功；远程环境未运行 gofmt、编译或 Go 测试，不标记 PASS；CI 忽略。
+- **进度**：颜色断言修正 100%；嵌套 viewport 运行时根因 40%；Go 定向验证 0%；DEV-982 整体 45%。
+
+建议同步 main 后运行：
+
+```sh
+go test -count=1 -run '^(TestPatternObjectBoundingBoxTransformOrderWithTranslateThenScale|TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder|TestPatternPercentagesResolveBeforeAncestorViewportTransform)$' -v -parallel=1 -timeout=180s .
+```
+
+嵌套 viewport 仍失败时，设置 `GO_SVG_PATTERN_TRACE_ID=p` 并移除 `GO_SVG_PATTERN_TRACE_POINT` 后重跑，以收集 build/resolve/sample 三阶段日志。
