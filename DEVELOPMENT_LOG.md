@@ -806,3 +806,18 @@ go test -count=1 -run '^TestSVGFilterSpecularLightingIgnoresLightingColorAlpha$'
 
 建议验证：
 `go test -count=1 -run '^(TestSVGFilterSpecularLightingHonorsPrimitiveSubregion|TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion)$' -v -parallel=1 -timeout=120s .`
+
+
+
+### DEV-906 进展补充：百分比 Pattern 与等价绝对长度逐像素对照（2026-12-25）
+
+- **测试缺口**：此前无 Filter 的 nested viewBox Pattern 隔离用例只检查少量 mark/gap 坐标，不能证明整个输出都遵循活动 nested viewBox 的百分比解析结果。
+- **本轮变更**：扩展既有 `background_test.go` 用例，使用相同 nested viewBox（4×2 user units）、shear、Pattern 内容分别渲染 `width="50%" height="100%"` 与等价的 `width="2" height="2"`，逐像素比较完整 8×4 输出；保留原有标记像素与 tile gap 的显式断言。该对照隔离百分比长度解析与后续 tile 内容/采样映射差异，不新增测试文件，不修改生产实现。
+- **提交**：`de298689aca8f7e7dc02e59c0d19a80cc3a65be8`（main）。
+- **验证**：静态检查确认两次渲染仅 Pattern tile 尺寸表达不同，nested viewport、tile origin、content、target shear 均一致；Go 测试待本地运行，未标记 PASS。CI 忽略。
+- **下一步**：先运行该对照用例。若百分比与绝对长度不同，检查 dynamic viewport 取值与 tile cache/尺寸构建；若两者相同但原 BackgroundCapture/BackgroundImage 仍失败，再将调查范围收敛到 Background scope 发布、frame generation 与 Filter invocation-entry snapshot。
+- **进度**：场景隔离 100%；百分比/绝对长度逐像素 oracle 100%；生产根因确认 0%；Go 定向验证 0%；DEV-906 整体 50%。
+
+```sh
+go test -count=1 -run '^(TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
+```
