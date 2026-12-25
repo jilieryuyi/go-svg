@@ -1,5 +1,7 @@
 # go-svg
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 > **Experimental Project — Under Active Development and Testing**
 >
 > This project is experimental and is still under active development and testing. It is not yet stable. SVG feature coverage, rendering output, APIs, and behavior may change between releases, and some features may be incomplete or insufficiently tested. Do not consider the current version a complete, stable, or production-ready SVG implementation. Please validate the output and assess the risks before using it in important applications.
