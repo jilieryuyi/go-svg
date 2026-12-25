@@ -611,111 +611,53 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		startTangent := pathPoint{x: cosPhi*localX - sinPhi*localY, y: sinPhi*localX + cosPhi*localY}
 		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
 	}
-	scale := math.Max(math.Max(math.Abs(xp), math.Abs(yp)), math.Max(rxCorrected, ryCorrected))
-	if scale == 0 || math.IsNaN(scale) || math.IsInf(scale, 0) {
+	// Construct the ellipse-space endpoint parameters directly from the
+	// unscaled half-chord. Recovering them from (xpn-cx)/rxn after a common
+	// world-coordinate normalization subtracts nearly equal values for
+	// highly eccentric, rotated ellipses and loses several significant bits.
+	// Radius correction guarantees hypot(ux, uy) <= 1 (up to rounding).
+	ux, uy := xp/rxCorrected, yp/ryCorrected
+	lambda := math.Hypot(ux, uy)
+	if !finitePositive(lambda) {
 		return pathPoint{}, pathPoint{}
 	}
-	xpn, ypn := xp/scale, yp/scale
-	rxn, ryn := rxCorrected/scale, ryCorrected/scale
-	// An extremely eccentric ellipse can lose its minor normalized radius
-	// during scaling even though the endpoint chord is exactly a diameter
-	// along the major axis. Its endpoint tangents are still well-defined.
-	if rxn == 0 && xpn == 0 && math.Abs(ypn) == ryn {
-		startSign := -math.Copysign(1, yp)
-		if !sweep {
-			startSign = -startSign
-		}
-		startTangent := pathPoint{x: startSign * cosPhi, y: startSign * sinPhi}
-		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
+	lambda = math.Min(1, lambda)
+	factor := math.Sqrt(math.Max(0, (1-lambda)*(1+lambda)))
+	centerX, centerY := (uy/lambda)*factor, -(ux/lambda)*factor
+	if largeArc == sweep {
+		centerX, centerY = -centerX, -centerY
 	}
-	// A minor chord component can underflow during common-scale
-	// normalization even when its original value is representable. Once it
-	// is lost, the remaining major-axis geometry is a diameter and its
-	// endpoint tangents are vertical in ellipse space.
-	majorRadiusScale := math.Max(math.Abs(xpn), rxn)
-	minorChordRatio := yp / ryCorrected
-	// Log-domain radius correction can round the corrected major radius
-	// a few ulps away from the half-chord. Treat that representational
-	// discrepancy as the same diameter boundary; exact equality here would
-	// fall through and amplify the rounding residual into a spurious
-	// horizontal marker tangent.
-	diameterTolerance := 128 * (math.Nextafter(1, 2) - 1)
-	majorRadiusDelta := math.Abs(math.Abs(xpn) - rxn)
-	nearMajorDiameter := majorRadiusScale > 0 &&
-		majorRadiusDelta <= diameterTolerance*majorRadiusScale
-	if ypn == 0 && nearMajorDiameter &&
-		(minorChordRatio == 0 || math.Abs(minorChordRatio) <= diameterTolerance) {
-		startSign := math.Copysign(1, xp)
-		if !sweep {
-			startSign = -startSign
-		}
-		startTangent := pathPoint{x: -startSign * sinPhi, y: startSign * cosPhi}
-		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
-	}
-	if rxn <= math.Ldexp(1, -1022) || ryn <= math.Ldexp(1, -1022) {
-		// Keep the ellipse-space endpoint coordinates in their own scale.
-		// Dividing the already-normalized radii can erase a representable
-		// minor-axis ratio and incorrectly collapse both marker tangents.
-		// halfDifference stores (start-end)/2, which is the SVG
-		// endpoint-to-center construction's signed half-chord. Preserve those
-		// signs here: negating them reverses both endpoint parameter vectors
-		// and therefore points both marker tangents against the ellipse
-		// derivative oracle.
-		ux, uy := xp/rxCorrected, yp/ryCorrected
-		lambda := math.Hypot(ux, uy)
-		if !finitePositive(lambda) {
-			return pathPoint{}, pathPoint{}
-		}
-		lambda = math.Min(1, lambda)
-		factor := math.Sqrt(math.Max(0, (1-lambda)*(1+lambda)))
-		centerX, centerY := (uy/lambda)*factor, -(ux/lambda)*factor
-		if largeArc == sweep {
-			centerX, centerY = -centerX, -centerY
-		}
-		startCos, startSin := ux-centerX, uy-centerY
-		endCos, endSin := -ux-centerX, -uy-centerY
-		tangent := func(cosTheta, sinTheta float64) pathPoint {
-			localX, localY := -rxCorrected*sinTheta, ryCorrected*cosTheta
-			magnitude := math.Max(math.Abs(localX), math.Abs(localY))
-			if magnitude == 0 || math.IsInf(magnitude, 0) || math.IsNaN(magnitude) {
-				return pathPoint{}
-			}
-			localX, localY = localX/magnitude, localY/magnitude
-			if !sweep {
-				localX, localY = -localX, -localY
-			}
-			return pathPoint{x: cosPhi*localX - sinPhi*localY, y: sinPhi*localX + cosPhi*localY}
-		}
-		return tangent(startCos, startSin), tangent(endCos, endSin)
-	}
-	cx, cy, ok := arcCenterOffset(xpn, ypn, rxn, ryn, largeArc, sweep)
-	if !ok {
+	startCos, startSin := ux-centerX, uy-centerY
+	endCos, endSin := -ux-centerX, -uy-centerY
+
+	// Scale the derivative components before rotating them. This keeps the
+	// tangent finite even when one corrected radius is near float64 limits,
+	// while preserving the contribution of the minor axis whenever it is
+	// representable.
+	radiusScale := math.Max(rxCorrected, ryCorrected)
+	if !finitePositive(radiusScale) {
 		return pathPoint{}, pathPoint{}
 	}
-	ux, uy := (xpn-cx)/rxn, (ypn-cy)/ryn
-	vx, vy := (-xpn-cx)/rxn, (-ypn-cy)/ryn
-	delta := arcVectorAngle(ux, uy, vx, vy)
-	if !sweep && delta > 0 {
-		delta -= 2 * math.Pi
-	}
-	if sweep && delta < 0 {
-		delta += 2 * math.Pi
-	}
-	// The sweep flag determines parameter direction. Do not infer it
-	// from a signed angle whose cross product may lose sign information
-	// at extreme minor-radius ratios.
+	rxUnit, ryUnit := rxCorrected/radiusScale, ryCorrected/radiusScale
 	direction := 1.0
 	if !sweep {
 		direction = -1
 	}
 	tangent := func(cosTheta, sinTheta float64) pathPoint {
-		localX, localY := -rxCorrected*sinTheta, ryCorrected*cosTheta
+		localX := -rxUnit * sinTheta
+		localY := ryUnit * cosTheta
+		magnitude := math.Max(math.Abs(localX), math.Abs(localY))
+		if !finitePositive(magnitude) {
+			return pathPoint{}
+		}
+		localX = direction * localX / magnitude
+		localY = direction * localY / magnitude
 		return pathPoint{
-			x: direction * (cosPhi*localX - sinPhi*localY),
-			y: direction * (sinPhi*localX + cosPhi*localY),
+			x: cosPhi*localX - sinPhi*localY,
+			y: sinPhi*localX + cosPhi*localY,
 		}
 	}
-	return tangent(ux, uy), tangent(vx, vy)
+	return tangent(startCos, startSin), tangent(endCos, endSin)
 }
 
 func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep bool, tolerance float64, maxPoints int) ([]pathPoint, error) {
