@@ -2155,6 +2155,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						backgroundRasterInput = backgroundSurface
 					}
 				}
+				if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+					for _, point := range []image.Point{{0, 0}, {2, 2}} {
+						var surfacePixel, rasterPixel color.RGBA
+						if backgroundSurface != nil && point.In(backgroundSurface.Bounds()) { surfacePixel = backgroundSurface.RGBAAt(point.X, point.Y) }
+						if backgroundRasterInput != nil && point.In(backgroundRasterInput.Bounds()) { rasterPixel = backgroundRasterInput.RGBAAt(point.X, point.Y) }
+						fmt.Fprintf(os.Stderr, "[pattern-trace] filter-lookup-value point=%v surface=%#v raster=%#v rasterBounds=%v\\n", point, surfacePixel, rasterPixel, func() image.Rectangle { if backgroundRasterInput != nil { return backgroundRasterInput.Bounds() }; return image.Rectangle{} }())
+					}
+				}
 				// Keep BackgroundImage independent: BackgroundAlpha is allocated
 				// only if a primitive actually requests that input later.
 				return backgroundRasterInput, nil
