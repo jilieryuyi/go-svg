@@ -1263,7 +1263,7 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 	if p.dynamicViewportCoordinates {
 		if p.budget == nil {
 			if tracePoint {
-				fmt.Fprintf(os.Stderr, "[pattern-trace] resolve id=%s point=(%.9g,%.9g) failed=missing-budget raw=(%q,%q,%q,%q)\\n",
+				fmt.Fprintf(os.Stderr, "[pattern-trace] resolve id=%s point=(%.9g,%.9g) failed=missing-budget raw=(%q,%q,%q,%q)\n",
 					p.definitionID, x, y, p.rawX, p.rawY, p.rawWidth, p.rawHeight)
 			}
 			return fail()
@@ -1288,7 +1288,7 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 		if !xOK && trimPatternXMLWhitespace(p.rawX) == "" { patternX, xOK = 0, true }
 		if !yOK && trimPatternXMLWhitespace(p.rawY) == "" { patternY, yOK = 0, true }
 		if tracePoint {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] resolve id=%s point=(%.9g,%.9g) viewport=(%.9g,%.9g origin=%.9g,%.9g) contextPaintViewport=%t raw=(%q,%q,%q,%q) parsed=(%.9g,%.9g,%.9g,%.9g) valid=(%t,%t,%t,%t)\\n",
+			fmt.Fprintf(os.Stderr, "[pattern-trace] resolve id=%s point=(%.9g,%.9g) viewport=(%.9g,%.9g origin=%.9g,%.9g) contextPaintViewport=%t raw=(%q,%q,%q,%q) parsed=(%.9g,%.9g,%.9g,%.9g) valid=(%t,%t,%t,%t)\n",
 				p.definitionID, x, y, viewportWidth, viewportHeight, p.budget.viewportOriginX, p.budget.viewportOriginY,
 				contextStyle != nil && contextStyle.contextPaintViewportSet,
 				p.rawX, p.rawY, p.rawWidth, p.rawHeight, patternX, patternY, w, h, xOK, yOK, wOK, hOK)
@@ -1303,7 +1303,7 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 		pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
 		if pw < 1 || ph < 1 || pw > 512 || ph > 512 || pw > (1<<20)/ph {
 			if tracePoint {
-				fmt.Fprintf(os.Stderr, "[pattern-trace] resolve rejected=raster-size pixelSize=(%d,%d)\\n", pw, ph)
+				fmt.Fprintf(os.Stderr, "[pattern-trace] resolve rejected=raster-size pixelSize=(%d,%d)\n", pw, ph)
 			}
 			return fail()
 		}
