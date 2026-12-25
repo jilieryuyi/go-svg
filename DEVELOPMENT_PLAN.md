@@ -30817,3 +30817,13 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 4. [ ] 确认 transform-order 用例执行的是当前 main 的 G≥120 断言版本。
 5. [ ] 定向验证通过后执行 Pattern 模块回归。
 
+
+
+### DEV-984 — 动态百分比 Pattern viewport 采样定位
+
+1. [x] 汇总 root、nested viewBox、skewed、ancestor-transform 四类动态百分比失败。
+2. [x] 静态确认采样时重新解析 viewport；缓存键已包含 viewport 原点/尺寸。
+3. [ ] 收集同一 Pattern ID 的 resolve/build/sample 完整 trace。
+4. [ ] 按首个异常阶段修复 viewport scope、tile content transform 或采样相位。
+5. [ ] 保留原绘制/透明像素断言，定向验证后执行 Pattern 模块回归。
+
