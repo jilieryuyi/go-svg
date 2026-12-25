@@ -2076,9 +2076,11 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return nil
 		}
 		if countPatternFrame {
-			if !canEnterPatternDependencyDepth(dependencyDepth) {
-				// Preserve the blocked Pattern edge just like a blocked <use>
-				// edge. A path already at max-1 may enter one final frame.
+			if !canEnterPatternDependencyDepth(dependencyDepth + 1) {
+				// A nested Pattern reference needs one frame for the Pattern
+				// edge and one remaining frame for scanning its tile content.
+				// Unlike a <use> target, entering the Pattern at the limit
+				// would leave no valid scope in which to resolve its dependencies.
 				recordDependencyDepth(dependencyDepth + 1)
 				markDepthLimited(id)
 				return nil
