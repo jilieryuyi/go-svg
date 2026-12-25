@@ -402,7 +402,7 @@ func TestParsePathImplicitCurveStartCountsTowardPointBudget(t *testing.T) {
 // SVG path arc radii are treated as absolute values when either radius is negative.
 func TestPathArcNegativeRadiiUseAbsoluteValues(t *testing.T) {
 	for _, flags := range []struct {
-		name string
+		name             string
 		largeArc, sweep bool
 	}{
 		{name: "small sweep", largeArc: false, sweep: true},
@@ -412,21 +412,29 @@ func TestPathArcNegativeRadiiUseAbsoluteValues(t *testing.T) {
 	} {
 		t.Run(flags.name, func(t *testing.T) {
 			flagLarge, flagSweep := 0, 0
-			if flags.largeArc { flagLarge = 1 }
-			if flags.sweep { flagSweep = 1 }
+			if flags.largeArc {
+				flagLarge = 1
+			}
+			if flags.sweep {
+				flagSweep = 1
+			}
 			prefix := fmt.Sprintf("M1 2 A%%s %%s 37 %d %d 20 13", flagLarge, flagSweep)
 			positive, err := parsePath(fmt.Sprintf(prefix, "10", "5"))
-			if err != nil { t.Fatalf("parse positive radii: %v", err) }
+			if err != nil {
+				t.Fatalf("parse positive radii: %v", err)
+			}
 			for _, tc := range []struct {
 				name, rx, ry string
 			}{
 				{name: "negative x radius", rx: "-10", ry: "5"},
-					{name: "negative y radius", rx: "10", ry: "-5"},
-					{name: "both negative", rx: "-10", ry: "-5"},
-				} {
+				{name: "negative y radius", rx: "10", ry: "-5"},
+				{name: "both negative", rx: "-10", ry: "-5"},
+			} {
 				t.Run(tc.name, func(t *testing.T) {
 					got, parseErr := parsePath(fmt.Sprintf(prefix, tc.rx, tc.ry))
-					if parseErr != nil { t.Fatalf("parse negative radii: %v", parseErr) }
+					if parseErr != nil {
+						t.Fatalf("parse negative radii: %v", parseErr)
+					}
 					if !reflect.DeepEqual(got, positive) {
 						t.Fatalf("negative arc radii changed path geometry\n got: %#v\nwant: %#v", got, positive)
 					}
