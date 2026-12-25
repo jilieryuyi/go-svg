@@ -1126,3 +1126,18 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 定向验证命令：
 
     go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
+
+
+## DEV-951 — 修复 Pattern 深度上限的 inclusive 边界（2026-12-25）
+
+- **用户最新结果**：全量失败 1491；最近三项仍为 `TestPatternCachedSubtreeContainingUseDepthBoundary` 的 inner 独立构建失败及 outer exact-limit 失败。
+- **根因确认（静态）**：Pattern 内容扫描的 cached Paint Server 分支、uncached Paint Server 分支，以及缓存子树摘要检查仍以 `>= maxSVGReferenceDepth` 拒绝恰好达到上限的路径；这与 use 入口及测试中的 inclusive 上限语义不一致。
+- **生产修复**：将 nested Pattern 入口准入调整为允许进入上限帧（`currentDepth+1 <= maxSVGReferenceDepth`）；将缓存摘要、cached paint-server 和 uncached paint-server 的超限判断统一为严格大于上限才拒绝。
+- **补充修复**：嵌套 Pattern 在本次 build 中成功构建时，父 Pattern 的活动深度帧也会记录其依赖深度。新增父 Pattern 完成依赖扫描后的相对最大深度检查，避免仅在缓存命中时检查传递子树、而在 uncached 子树构建路径遗漏外层累计深度。
+- **提交**：生产逻辑 `4162250f2bf70c250c236068042919397de375d3`；注释澄清 `f5f577d8cc7702cac74e30de798ee93904b833a7`。
+- **验证限制**：已通过 GitHub 文件接口核对修改位置与提交；当前环境没有 Go 执行器，未运行定向或全量测试，不标记 PASS。忽略 CI。
+- **下一步**：优先运行 CachedSubtree、MixedUse、CachedTransitive、NestedPattern、Use exact/overflow 与 shallow-retry 定向测试；若有失败，依据新的实际输出继续处理，不回退到统一试改比较符。
+
+定向验证命令：
+
+    go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
