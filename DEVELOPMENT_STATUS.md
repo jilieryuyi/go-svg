@@ -1,3 +1,17 @@
+## DEV-936 — Pattern 嵌套依赖深度与 CSS @media/@layer 恢复（2026-12-25）
+
+- **用户失败用例**：`TestPatternDepthLimitedDependencyCanBeRetriedShallow`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`、`TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`。
+- **Pattern 根因与修正**：普通 `<use>` 引用边与嵌套 Pattern paint-server 依赖不能使用同一入口预算。普通 use 在当前深度为 max-1 时仍可进入并达到精确上限；嵌套 Pattern 则需要为被引用 Pattern 的 tile 依赖扫描保留构建预算，不能把嵌套 Pattern 的入口当作普通 use。恢复嵌套 Pattern 的额外预留检查；缓存与未缓存 Pattern 依赖在达到保留边界时一致拒绝；use 分支保留精确上限可进入。
+- **CSS 根因与修正**：`collectCSSRules` 曾将所有非 `@layer` at-rule 整体跳过，导致 `@media screen` 内的合法层级无法解析。新增匹配媒体查询块的递归解析；不匹配媒体块整体跳过，不注册其中 layer；递归沿用当前 layer、namespace、扫描预算及 layer-path 预算。无效嵌套 layer 仍按完整块恢复，块外后续规则继续解析。
+- **代码提交**：`pattern.go` — `b6d2fe5464b7520071825e71e3c362a9f1b65d5c`、`34df18b71e11273b6f46f8ff0696c3db6ef88c58`；`engine.go` — `a1627901c2abaa73c8ea1c94e66f7c58149956b0`。
+- **验证状态**：当前远程 GitHub 编辑环境不能运行 Go 测试；三个用户失败用例尚未取得定向运行结果，不标记 PASS。CI 忽略。
+- **下一步**：运行三个定向用例；若 Pattern 重试仍失败，追踪 `depthLimitedAt` 是否记录“被阻塞的下一条引用边”而非当前已消费深度；CSS 继续验证 inactive media 不创建 layer、malformed layer 不污染后续层级、media 后多余右花括号恢复。
+- **进度**：Pattern 深度规则分流 100%；Pattern 代码调整 100%；CSS 媒体块递归恢复 100%；静态路径复核 90%；定向运行验证 0%；DEV-936 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-935 — Pattern 引用深度统一按实际引用边计数（2026-12-25）
 
 - **用户失败用例**：`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_built_during_outer/one_over`、`TestPatternDepthLimitedDependencyCanBeRetriedShallow`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`。
