@@ -5019,3 +5019,11 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 宽范围 `Test(Pattern|UserSpacePattern)` 仍报告多个独立失败簇：Background snapshot/cache generation、Marker context-paint、Pattern href/opacity/viewBox、百分比 viewport、cache bounds/budget、CSS transform cascade，以及其他 overflow/paint-server 场景。不得将它们归因于 DEV-1006；按模块逐个复现。
 - 下一优先级：先验证 DEV-1007 focused test；再按“百分比 viewport → href/template/属性继承 → paint opacity/context-paint → Background snapshot/cache generation → cache bounds/budget”拆分失败簇，每次只针对一个可复现根因修改。
 - CI 忽略；全量/宽范围 Go 测试没有通过声明。
+
+
+## DEV-1008 — Pattern slice alignment and invalid-rectangle test oracles (2026-12-25)
+
+- TestPatternViewBoxPreserveAspectRatioAlignmentMatrix now expects slice alignment to move along the overflowing Y axis for the 200×100 viewport; the previous expectations incorrectly moved the X axis.
+- Negative-width/height cache test fixtures now use explicit image.Rectangle{Min, Max} values. image.Rect canonicalizes reversed endpoints and had silently converted intended invalid rectangles into valid 1×1 rectangles.
+- Production code unchanged. The uploaded run's skew-overflow, nonzero tile-origin, and nested SVG viewport clip tests are PASS; the broad Pattern run still has many independent failures.
+- Validation: changes not executed in a remote Go environment. Focused local test verification pending; no PASS claim. CI ignored.
