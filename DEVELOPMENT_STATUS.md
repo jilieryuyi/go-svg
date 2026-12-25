@@ -414,3 +414,16 @@ go test -count=1 -run '^(TestSVGFilterSpecularLightingHonorsPrimitiveSubregion|T
 ```sh
 go test -count=1 -run '^(TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+
+### DEV-906 增量 — sheared Pattern 的 BackgroundAlpha / BackgroundImage 全画布对照
+
+- **变更**：在既有 `background_test.go` 新增同文件测试，渲染完全相同的 sheared nested-viewBox Pattern 场景，仅切换 Filter `in2` 为 BackgroundAlpha / BackgroundImage，并逐像素比较完整 8×4 输出。
+- **提交**：`78f12ecc434a4f774f3fefb8ee3d716330b5a360`（main）。
+- **验证状态**：静态检查完成；Go 定向测试待本地运行，不标记 PASS。原有 mark/gap 断言保留。CI 忽略。
+- **DEV-906 进度**：场景配对 100%；全画布一致性 oracle 100%；根因确认 0%；Go 运行验证 0%；整体 55%。
+
+```sh
+go test -count=1 -run '^(TestBackgroundShearedPatternAlphaAndImageSnapshotsMatchEveryPixel|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter)$' -v -parallel=1 -timeout=120s .
+```
