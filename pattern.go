@@ -2071,15 +2071,15 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			knownPatternFrame = 1
 		}
 		if knownDescendantDepth, known := patternDependencyDepth[id]; known &&
-			dependencyDepth+knownPatternFrame+knownDescendantDepth > maxSVGReferenceDepth {
+			dependencyDepth+knownPatternFrame+knownDescendantDepth >= maxSVGReferenceDepth {
 			markDepthLimited(id)
 			return nil
 		}
 		if countPatternFrame {
-			if !canEnterPatternDependencyDepth(dependencyDepth) {
-				// The nested Pattern edge consumes exactly one reference frame.
-				// Reaching the configured limit is valid; only an additional
-				// descendant reference must be rejected by the dependency walk.
+			if !canEnterPatternDependencyDepth(dependencyDepth + 1) {
+				// A nested Pattern dependency needs its own tile scope in addition
+				// to the caller's active reference path. Do not admit a nested
+				// Pattern whose entry would consume the final reserved frame.
 				recordDependencyDepth(dependencyDepth + 1)
 				markDepthLimited(id)
 				return nil
@@ -2178,13 +2178,11 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 								neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
 								// Preserve the full cached path even when it exceeds the limit.
 								recordDependencyDepth(neededDepth)
-								if neededDepth > maxSVGReferenceDepth {
+								if neededDepth >= maxSVGReferenceDepth {
 									markDepthLimited(id)
 								}
-							} else if dependencyDepth+1 > maxSVGReferenceDepth {
-								// The referenced Pattern would add one more
-								// document-reference frame, even though that
-								// frame cannot be entered.
+							} else if dependencyDepth+1 >= maxSVGReferenceDepth {
+								// Keep one frame reserved for the nested Pattern tile scope.
 								recordDependencyDepth(dependencyDepth + 1)
 								markDepthLimited(id)
 							} else if building[ref] {
@@ -2233,10 +2231,10 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
 				// Preserve the full cached path even when it exceeds the limit.
 				recordDependencyDepth(neededDepth)
-				if neededDepth > maxSVGReferenceDepth {
+				if neededDepth >= maxSVGReferenceDepth {
 					markDepthLimited(id)
 				}
-			} else if dependencyDepth+1 > maxSVGReferenceDepth {
+			} else if dependencyDepth+1 >= maxSVGReferenceDepth {
 				recordDependencyDepth(dependencyDepth + 1)
 				markDepthLimited(id)
 			} else if building[ref] {
