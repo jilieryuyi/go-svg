@@ -30768,3 +30768,14 @@ git pull --ff-only origin main
 git rev-parse HEAD
 go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternViewBoxRejectsMalformedCommaSeparators|TestPatternTransformCSSOverrideComposesWithViewBox)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-979 — Pattern transform-origin 与 objectBoundingBox 坐标空间
+
+1. [x] 修正 transform-origin 用户坐标到归一化 Pattern 坐标的转换。
+2. [ ] 定向验证非交换矩阵与 transform-origin 回归。
+3. [ ] 独立定位 userSpaceOnUse tile + objectBoundingBox content 的透明采样。
+4. [ ] 独立定位嵌套 viewport 百分比解析/内容采样差异。
+5. [ ] 定向测试通过后执行 Pattern 模块回归，再更新覆盖率状态。
+
+验收约束：不能以源码静态审查替代 Go 测试；不能把三个失败合并成一个未经验证的根因；测试继续集中在现有 `pattern_test.go`。
