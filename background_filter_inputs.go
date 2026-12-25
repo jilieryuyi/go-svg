@@ -3,6 +3,7 @@ package svg2image
 import (
 	"errors"
 	"image"
+	"math"
 )
 
 // nearestBackgroundNewFrame finds the nearest new scope without applying
@@ -39,6 +40,40 @@ func activeBackgroundFrame(budget *temporarySurfaceBudget) *backgroundContext {
 }
 
 
+
+// materializeBackgroundSampledSurface maps a device-space Background snapshot
+// into an off-screen rendering surface whose pixel coordinates may represent
+// a different document-space location (for example, a high-resolution Pattern
+// tile). sampleToDevice maps destination pixel centers back to the captured
+// Background coordinate system. Pixels outside the captured snapshot remain
+// transparent.
+func materializeBackgroundSampledSurface(budget *temporarySurfaceBudget, bounds image.Rectangle, backdrop *image.RGBA, sampleToDevice matrix) (*image.RGBA, func(), error) {
+	if budget == nil || backdrop == nil || !sampleToDevice.finite() {
+		return nil, nil, errors.New("SVG background sample mapping is unavailable")
+	}
+	dst, release, err := budget.allocate(bounds)
+	if err != nil {
+		return nil, nil, err
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			sx, sy := sampleToDevice.point(float64(x)+0.5, float64(y)+0.5)
+			if !finiteMatrixValue(sx) || !finiteMatrixValue(sy) {
+				release()
+				return nil, nil, errors.New("non-finite SVG background sample coordinate")
+			}
+			sx, sy = math.Floor(sx), math.Floor(sy)
+			if sx < float64(backdrop.Bounds().Min.X) || sx >= float64(backdrop.Bounds().Max.X) ||
+				sy < float64(backdrop.Bounds().Min.Y) || sy >= float64(backdrop.Bounds().Max.Y) {
+				continue
+			}
+			si := backdrop.PixOffset(int(sx), int(sy))
+			di := dst.PixOffset(x, y)
+			copy(dst.Pix[di:di+4], backdrop.Pix[si:si+4])
+		}
+	}
+	return dst, release, nil
+}
 
 // makeBackgroundAlphaSurface materializes only the backdrop alpha channel.
 // Pixels outside the captured surface remain transparent; the allocation is
