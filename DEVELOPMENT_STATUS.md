@@ -1472,3 +1472,14 @@ go test -count=1 -run '^(TestPatternTransformKeepsObjectBoundingBoxContentMappin
 ```sh
 go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-972 — 分离 objectBoundingBox 内容栅格与 PatternTransform
+
+- **失败反馈**：`TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder` 中两种非交换变换顺序都未产生预期内容，且输出相同；`TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement` 的平移后重复 tile 全部透明。
+- **根因**：`contentTransformForTile` 在 `patternUnits=objectBoundingBox` 时，把 `inverse(tileUnits * patternTransform)` 作用于内容栅格；`sampleWithContext` 又通过 `inverse(objectBox * patternTransform)` 对输出点反向采样。PatternTransform 因而同时污染内容栅格坐标和 tile 采样坐标，违反“变换已完成 tile 的放置”这一职责边界。
+- **修复**：移除内容栅格路径对 `patternTransform` 及 transform-origin 的逆变换。内容只通过 `inverse(tileUnits) * contentUnits` 映射到 tile 栅格；PatternTransform 和 transform-origin 保留在采样/放置路径，只应用一次。
+- **提交**：`2564465666c6ba206ea14d8ae78bacaa1de336b5`。
+- **验证**：尚未执行 gofmt、编译或 Go 测试；需重点运行非交换顺序、objectBoundingBox 内容与 tile 放置分离，以及既有 transform-origin 回归用例。CI 忽略。
+- **剩余**：嵌套 viewport 百分比解析/采样缺失仍未修复，本提交不宣称覆盖该问题。
+- **进度**：坐标职责根因确认 100%；代码修复 100%；本地验证 0%；DEV-972 验收待测。
