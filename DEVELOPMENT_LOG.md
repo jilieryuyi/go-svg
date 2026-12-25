@@ -1,3 +1,16 @@
+## DEV-943 — Strict inline-important rank and CSS recovery diagnostics (2026-12-25)
+
+- **User rerun**: 1468 full-suite failures; latest three remain the same as DEV-942.
+- **Inline-important rank**: The previous rank `1 << 30` tied with the first important named layer whose rank is also `(1 << 30) - 0`. Raised inline important to `(1 << 30) + 1` in both `cssCascadeCandidates` and the `styleProperty` inline candidate. Commit `d3f0f236dfb509d3a9da12cabdd0b424e9be32fa`.
+- **Recovery diagnostics**: Static control flow still indicates that malformed `@layer parent..broken` should skip only its own balanced block and resume at `@layer recovered`, then resume outside `@media`. Enhanced the failing assertions to print the actual emitted `cssStyleRule` values, including layer/order/declarations. Commit `11bda9ec066300ccaf3e717d8dd168eae6317170`.
+- **revert-layer remains unresolved**: The inline branch calls `stylesheetPropertyExcludingInlineImportance`, which filters only inline candidates and should retain unlayered important stylesheet rules. User still sees failure; next step is to capture candidate stream and the results of `styleProperty` and the stylesheet fallback helper at runtime.
+- **Validation**: Go tests not run; GitHub editing interface has no Go runtime. CI ignored.
+- **Next targeted diagnostics**: Run the three tests. If failures persist, log custom-property candidates and resolver result; for geometry rollback log `cssCascadeCandidates(n,"rx")`, `styleProperty(n,"rx")`, and `stylesheetPropertyExcludingInlineImportance(n,"rx")`. The recovery failure now prints emitted rules.
+
+```sh
+go test -count=1 -run '^(TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-942 — Align inline important rank with the active cascade implementation (2026-12-25)
 
 - **User rerun**: 1471 full-suite failures; the latest three still include inline important custom-property `revert-layer`, nested media/layer recovery, and inline important versus named-layer important.
