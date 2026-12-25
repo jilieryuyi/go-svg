@@ -6201,13 +6201,12 @@ func cssHasAtKeyword(raw, keyword string) bool {
 	if len(raw) == len(keyword) {
 		return true
 	}
-	// At-keyword recognition is ASCII-case-insensitive, but a following
-	// non-ASCII code point must remain available to the prelude tokenizer.
-	// In particular, NBSP is not CSS whitespace: in an @namespace prelude
-	// it belongs to the namespace-prefix identifier rather than being
-	// discarded or causing the at-rule scanner to miss the declaration.
+	// An at-keyword ends only where a CSS name token ends. ASCII letters,
+	// digits, hyphens, underscores, escapes, and non-ASCII code points can
+	// continue the name. Inspect the first UTF-8 byte for non-ASCII: every
+	// valid non-ASCII code point starts with a byte >= 0x80.
 	next := raw[len(keyword)]
-	return !(next == '-' || next == '_' ||
+	return !(next == '-' || next == '_' || next == '\\' || next >= 0x80 ||
 		next >= '0' && next <= '9' ||
 		next >= 'a' && next <= 'z' ||
 		next >= 'A' && next <= 'Z')
