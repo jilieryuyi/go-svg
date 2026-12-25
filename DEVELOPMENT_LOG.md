@@ -1,3 +1,14 @@
+## 2026-12-25 — DEV-920 Background 依赖预检支持嵌套 use 深度边界
+
+- 用户失败：TestBackgroundDependencyPrepassBoundsNestedUseReferences 构造从 Pattern 内容进入 background-chain-0 的长引用链，链尾图形节点通过 Filter 的 feBlend in2=BackgroundImage 读取背景；原预检返回 false。
+- 代码检查：containerHasDescendantBackgroundFilter 原先仅遍历 root.children 的普通树边，未跟随 use 引用，因此不会访问被引用的 group，也不会在深度预算耗尽时发出保守的 backdrop-dependent 结果。
+- 修复：在 pattern.go 为该预检加入活动 use ID 栈，解析 href 优先级（href 存在时不回退到 xlink:href），跟随本地片段引用；symbol 引用只扫描其实例化子节点。检测到可解析的新引用而活动引用数已达到 maxSVGReferenceDepth 时返回 true。循环引用通过活动栈终止，不将正常循环误当成深度溢出。
+- 测试：在 filter_test.go 的既有失败用例中递归标记 SVG namespace，使 svgNodeLocalFragmentReference 的测试前提与解析后的文档树一致；不新增测试文件。现有 background_test.go 中直接 use 和 symbol use 测试列入联合验证。
+- 提交：pattern.go 840ee80d7f9486c25bbf16e451912b0490205249；filter_test.go 7c4b2430ab49bb4b773981ef543ad9238baa5112。
+- 验证边界：完成源码复核；没有在远程编辑环境运行 go test，因此当前不报告 PASS。CI 忽略。
+
+建议定向运行：
+go test -count=1 -run '^(TestBackgroundDependencyPrepassBoundsNestedUseReferences|TestContainerHasDescendantBackgroundFilterFollowsUseReference|TestContainerHasDescendantBackgroundFilterFollowsUseIntoSymbol)$' -v -parallel=1 -timeout=120s .
 ## 2026-12-25 — DEV-917 objectBoundingBox Pattern 混合单位内容的 canonical tile phase
 
 - 用户反馈：`TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips` 只有 objectBoundingBox tile + userSpaceOnUse content 的 context-fill/context-stroke 两个子用例失败；反向混合单位的两个子用例通过。
