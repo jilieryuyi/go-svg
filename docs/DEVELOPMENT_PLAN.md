@@ -6395,3 +6395,13 @@ CI is fully ignored and is not a validation gate.
 - [x] 为 BackgroundImage / BackgroundAlpha 各增加 direct-child 与 nested-group 子用例，仍集中在 `background_test.go`。
 - [ ] 用户本地验证四个子用例，并运行旋转/剪切、nested SVG、filterRes、Background scope/cache/budget 回归。
 - 当前新增实现与测试提交已推送；新增嵌套/双输入子用例尚未验证。
+
+### DEV-1009 验收反馈修正 — Pattern context 显式继承（2026-12-25）
+
+- [x] 根据用户回报，确认 direct-child 两项通过、nested_group 两项失败；失败输出为原始不透明绿色背景。
+- [x] 将 Pattern 内容上下文显式加入 svgStyle.patternContentContext，避免 Filter 依赖 DOM parent 链推断资源上下文。
+- [x] Pattern tile 内容入口设置该标志；Filter 的 Pattern 背景映射改为检查继承的标志和 paintUserSampleTransformSet。
+- [ ] 用户本地重跑 BackgroundImage / BackgroundAlpha 的 direct-child 与 nested_group 四个子用例。
+- [ ] 四项通过后继续验证嵌套 SVG、use、旋转/剪切、filterRes、Background scope/cache/budget。
+
+本轮提交：be5f3d9528dd8b9c4372106b5ac1f5bce173b236、e75792be6a2c8e5f1ed4794c8fb447529c7e844a、bc37d4937c060b2cb33681ea785f4c7109d1b1d8。远程未运行 Go 测试，CI 忽略；当前修复状态待用户本地验证。
