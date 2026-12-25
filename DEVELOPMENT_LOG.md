@@ -1159,3 +1159,13 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 定向命令（bash）：
 
     GO_SVG_PATTERN_DEPTH_DEBUG=1 go test -count=1 -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -v -parallel=1 -timeout=180s .
+
+
+## 2026-12-25 — DEV-956：Pattern 测试 fixture 校准
+
+- **CSS transform**：原测试 tile 宽度为 4，`translate(2)` 与 `translate(6)` 相差一个完整周期，两个结果必然同相位；改为 tile 宽度 8，使 CSS transform 与 presentation attribute 的位置差异可观测。
+- **不同 viewBox 原点缓存**：原子矩形 `x=0..2` 不在 tile `x=3..9` 内；同时非零 viewBox 的用户坐标范围从 10 开始，tile 仍在 3..9，因此原先期望第二个视口出现标记不成立。调整子矩形至 tile 范围，并改为检查第二个视口不受第一个视口缓存污染。
+- **百分号编码 href**：`green` 的 CSS 颜色值为 `#008000`，不是亮绿色；测试改用 `lime` 与既有通道阈值保持一致。
+- **提交**：`995c3cda8d0b449442e68bfd4a4fc4ea9b8a8e68`、`36fd143da261c7ac80c629237861d421c6f66365`、`de857583050a3452a08b40ce59d68be52189743d`。
+- **生产代码**：未修改；上述失败当前没有证明生产逻辑有缺陷。
+- **验证**：远程 GitHub 编辑环境无法运行 Go；尚未运行 gofmt、定向测试或全量测试，不能标记为通过。
