@@ -30914,3 +30914,18 @@ go test -count=1 -run '^TestPatternPercentagesResolveBeforeAncestorViewportTrans
 go test -count=1 -run '^(TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip|TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox)$' -v -parallel=1 -timeout=180s .
 Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 ```
+
+
+## DEV-1003 — Pattern 回归验证基线核对与 trace 等待（2026-12-25）
+
+- **最新 main**：`06846aea6bd8d1ae56917b438f1f2c49c6e6b1cb`。
+- **基线差异**：当前 `main` 中 `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox` 已拆分 root/nested Pattern，且缺失像素的 `t.Errorf` 行号位于 14923/14936 附近；用户最近一次结果仍报告 14915/14928。该结果不能证明最新 fixture 的状态，优先要求同步后重跑，禁止据旧行号继续改生产逻辑。
+- **静态复核**：
+  - `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip` 的 Pattern tile 为 (10,20,4,4)。当前 rect (-10,20) 经 skewX(45) 后到达 (10,20)，再由 userSpaceOnUse 内容映射减去 tile 原点，落在 tile raster 左上角；其余 viewport 裁剪断言仍保留。
+  - `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox` 的 root 内容坐标 (10,6) 与 root tile 原点一致；nested 内容坐标 (3,3) 与 viewBox 12×12 下的 25% tile 原点一致。两个定义分别处于各自用户坐标系。
+  - `TestPatternPercentagesResolveBeforeAncestorViewportTransform` 仍是需要运行时证据的生产路径问题。`sampleWithContext` 以活动预算 viewport 宽高解析百分比，随后 `contextualTile` 构建上下文 tile；trace 已覆盖 resolve/build/content-map/content-complete/sample 阶段。
+- **本轮生产代码**：无修改。缺少 trace 与最新源码测试结果时，不猜测矩阵或改变规范行为。
+- **验证**：远程编辑环境不能执行 Go；本轮未运行 gofmt 或 Go 测试。CI 忽略。
+- **进度**：源码/行号基线差异确认 100%；两项 fixture 坐标静态复核 100%；第三项动态根因 35%；生产修复 0%；最新 main 定向验证 0%。
+
+下一步必须在本地同步 `06846aea` 或更新提交后的 main，运行三个定向测试；若第三项仍失败，附上 `GO_SVG_PATTERN_TRACE_ID=p` 的完整 stderr trace。若测试报告仍出现旧行号，先确认 `git rev-parse HEAD` 与 `git status --short`，不据此开启新的生产代码修改。
