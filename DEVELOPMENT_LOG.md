@@ -1,3 +1,16 @@
+## DEV-944 — Pattern use-depth boundary and inline custom-property diagnostics (2026-12-25)
+
+- **User rerun**: 1466 full-suite failures. Latest reported failures include Pattern use-depth overflow, inline custom-property `revert-layer`, and inline-important custom-property precedence. Nested media/layer recovery is absent from the latest-three excerpt; this is not treated as confirmed passing.
+- **Pattern root cause**: The use dependency scanner checked `canEnterPatternDependencyDepth(dependencyDepth)` before incrementing, while the nested-Pattern branch checked the post-entry depth. This admitted one extra `<use>` frame. Changed the use branch to check `dependencyDepth + 1` before entering. Commit `9011199d7050c1ad48a9e7b97935a3a6229f04bc`.
+- **Custom-property cascade still unresolved**: Current source confirms inline important candidates use rank `(1<<30)+1`, above named-layer important ranks, and the comparator checks importance then rank. Added runtime diagnostics to the existing focused tests to report the collected candidate stream, winner, definition node, computed rx, and var() substitution result. Commit `86e341fd80ebcff93952e476be6f8444e995e62d`.
+- **Inline geometry revert-layer still unresolved**: Added diagnostics for inline rx declaration metadata, stylesheet candidate list, and computed rx to determine whether the inline branch and stylesheet fallback are actually selected.
+- **Validation**: Go tests not run; GitHub editing interface has no Go runtime. CI ignored.
+- **Next**: Run the targeted Pattern and CSS tests and inspect the new logs before making another cascade change.
+
+```sh
+go test -count=1 -run '^(TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestCSSCustomPropertyImportanceInlineAndInvalidWinner)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-943 — Strict inline-important rank and CSS recovery diagnostics (2026-12-25)
 
 - **User rerun**: 1468 full-suite failures; latest three remain the same as DEV-942.
