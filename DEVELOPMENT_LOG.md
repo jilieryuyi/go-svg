@@ -1389,3 +1389,21 @@ go test -count=1 -run '^(TestPatternObjectBoundingBoxTransformOrderWithTranslate
 ```
 
 嵌套 viewport 仍失败时，设置 `GO_SVG_PATTERN_TRACE_ID=p` 并移除 `GO_SVG_PATTERN_TRACE_POINT` 后重跑，以收集 build/resolve/sample 三阶段日志。
+
+
+## 2026-12-25 — DEV-983：修正 skewed nested viewport Pattern fixture 的内容原点
+
+- **失败用例**：`TestPatternPercentagesRenderInsideSkewedNestedViewport` 的四个 mark 均为透明。
+- **根因**：该用例使用 `patternUnits="userSpaceOnUse"`、`patternContentUnits="userSpaceOnUse"`，Pattern 百分比在 16×12 的 nested viewBox viewport 中解析为 tile origin (4,3)、period (8,6)。但 fixture 的子矩形原来位于 user-space (0,0)-(2,2)，完全落在声明 tile 的内容坐标范围之外；测试注释却按子矩形从 (4,3) 开始计算重复 mark。普通 userSpaceOnUse 内容坐标不自动随 tile origin 平移，生产逻辑的 canonical tile raster 会保留该坐标语义。
+- **修复**：将现有 fixture 子矩形显式改为 `x="4" y="3"`，使实际内容与测试注释描述的 tile origin 一致。保留 skew、viewport、所有期望绘制点/透明点和边界断言；未修改生产渲染器。
+- **提交**：`6d0ca9e00a63a9494d9434f3a905b0ff2c9b0543`（`pattern_test.go`）。
+- **关联结果**：用户此前报告的 `TestPatternPercentagesResolveBeforeAncestorViewportTransform` 子矩形本身显式使用 x=4、y=3，与其 tile origin 一致；仍需独立调查其余缺失采样点。
+- **版本核对**：用户本轮 transform-order 测试仍报告 G=128 失败，但 main 上对应断言已检查为 G≥120；同步后若仍失败，请确认 `git rev-parse HEAD` 与当前 main 一致，并检查测试执行目录。
+- **验证**：源码更新成功；未在 GitHub 远程环境执行 Go 测试，不标记 PASS；CI 忽略。
+- **进度**：skewed fixture 语义修正 100%；嵌套 viewport 另一用例根因待查；Go 定向验证 0%；DEV-983 整体 50%。
+
+建议定向验证：
+
+```sh
+go test -count=1 -run '^(TestPatternPercentagesRenderInsideSkewedNestedViewport|TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternObjectBoundingBoxTransformOrderWithTranslateThenScale)$' -v -parallel=1 -timeout=180s .
+```
