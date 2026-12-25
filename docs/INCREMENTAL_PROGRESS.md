@@ -9435,3 +9435,12 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Root cause remains unconfirmed: need runtime traces to distinguish wrong viewport context, tile sample mapping, and transformed nested viewport clipping. Do not add viewBox origin twice, weaken clipping, or change expected pixels without evidence.
 - Run each failing fixture with GO_SVG_PATTERN_TRACE_ID=p and no GO_SVG_PATTERN_TRACE_POINT, preserving all resolve/build/sample traces.
 - Progress: failure classification 100%; static review 70%; runtime root cause 0%; production fix 0%; focused validation 0%; DEV-987 overall 30%. Remote GitHub editing cannot run Go tests; no PASS claimed. CI ignored.
+
+
+## DEV-988 — Pattern non-zero tile origin and content-coordinate mapping
+
+- Cross-checked all three reported fixtures: each combines a non-zero tile origin with Pattern child content beginning at (0,0); the skew case additionally composes an ancestor transform and nested viewport clip.
+- Strongest static candidate: `contentTransformForTile` applies `pixelOffset=(-p.x*scaleX,-p.y*scaleY)` for userSpaceOnUse tile + userSpaceOnUse content. This shifts origin-based child geometry into negative tile-raster coordinates, conflicting with the reported fixtures' expected paint at the tile origin.
+- Do not remove the offset blindly: the existing non-zero-origin test places child geometry at the same coordinates as tile x/y. Verify the SVG coordinate semantics against negative/fractional-origin cases before changing production behavior.
+- No runtime trace was supplied and GitHub remote editing cannot run Go tests. This round updates diagnosis only; no production patch or PASS claim. CI ignored.
+- Progress: fixture cross-check 100%; candidate mapping localization 85%; spec cross-check 0%; production fix 0%; focused validation 0%; DEV-988 overall 35%.
