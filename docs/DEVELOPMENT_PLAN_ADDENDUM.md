@@ -366,3 +366,23 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
 - Diagnostic-only change; no rendering behavior changed.
 - Commit: `95e8ec252f0399d58930194ad0ba2cddd7ca5ee6`.
 - Go formatting, compilation, and tests have not been run in this environment. No PASS claimed; CI ignored.
+
+
+## DEV-991 — Pattern tile-local phase trace and protocol decision gate (2026-12-25)
+
+- **Scope:** continue the active DEV-955/DEV-956 investigation; do not reopen the completed reference-depth work or change unrelated modules.
+- **Current failing cluster carried forward from the latest local report:** `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip`, `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`, and `TestPatternPercentagesResolveBeforeAncestorViewportTransform`. The full-suite failure count is historical input only and is not treated as a current baseline.
+- **Source audit:** `sampleWithContext` resolves dynamic percentages from the active viewport and reduces the resolved tile origin to a canonical phase before sampling. `contentTransformForTile` separately maps Pattern child coordinates into the tile raster; its `userSpaceOnUse/userSpaceOnUse` path applies a pixel offset of `-x/-y`. These are distinct coordinate transformations and must be compared as one mapping chain, not independently removed.
+- **Evidence gap:** the existing `GO_SVG_PATTERN_TRACE_ID` trace is sufficient to capture resolve/build/sample matrices and tile pixels. The previous suggested commands included point filters; for this round omit `GO_SVG_PATTERN_TRACE_POINT` so no sample is accidentally filtered out. No production change is justified until the complete trace establishes whether the mismatch is in viewport resolution, child-to-tile rasterization, inverse sampling/phase, or nested viewport clipping.
+- **Required local runs (PowerShell):**
+  ```powershell
+  $env:GO_SVG_PATTERN_TRACE_ID='p'
+  Remove-Item Env:GO_SVG_PATTERN_TRACE_POINT -ErrorAction SilentlyContinue
+  go test -count=1 -run '^TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip$' -v -parallel=1 -timeout=180s .
+  go test -count=1 -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -v -parallel=1 -timeout=180s .
+  go test -count=1 -run '^TestPatternPercentagesResolveBeforeAncestorViewportTransform$' -v -parallel=1 -timeout=180s .
+  Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
+  ```
+- **Acceptance:** first prove each failed sample's resolved viewport, tile origin/size, child transform, raster coverage, inverse matrix, canonical phase, sampled pixel and active clip. Then fix the shared mapping path and add/adjust grouped regression cases in `pattern_test.go`; include nonzero positive/negative origins, percentages under nested viewBox, skew/ancestor transforms, and a no-transform control. Re-run the three focused tests before broader validation.
+- **Progress:** source-path inventory 100%; runtime trace acquisition 0%; normative coordinate decision 0%; root cause 0%; production fix 0%; focused Go verification 0%; reference-renderer comparison 0%. No test is marked PASS. GitHub Actions/CI is ignored by instruction.
+- **Branch:** main. **Next action:** obtain the unfiltered trace from the exact local checkout; report `git rev-parse HEAD` with the trace so stale-source output is not mistaken for current evidence.
