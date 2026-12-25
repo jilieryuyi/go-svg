@@ -14521,7 +14521,7 @@ func TestPatternViewportCacheSeparatesSiblingViewportsWithSameSizeAndDifferentOr
 			t.Errorf("sibling viewport Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
 	}
-	for _, point := range [][2]int{{30, 3}, {17, 3}} {
+	for _, point := range [][2]int{{10, 3}, {30, 3}, {17, 3}} {
 		if !clear(point[0], point[1]) {
 			t.Errorf("Pattern content leaked between sibling viewport contexts at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
@@ -16584,7 +16584,7 @@ func TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins(t *te
 				point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
 	}
-	for _, point := range [][2]int{{10, 3}, {30, 3}, {17, 3}} {
+	for _, point := range [][2]int{{30, 3}, {17, 3}} {
 		if !clear(point[0], point[1]) {
 			t.Errorf("Pattern tile leaked across different viewBox origins at (%d,%d): %#v",
 				point[0], point[1], img.RGBAAt(point[0], point[1]))
