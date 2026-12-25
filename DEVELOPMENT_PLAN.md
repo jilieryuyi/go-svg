@@ -1,3 +1,17 @@
+## DEV-909 — 高偏心率旋转椭圆弧 marker 端点切线稳定性（2026-12-25）
+
+- **触发**：`TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses` 的四个旋转、长短轴比为 1e9 的子用例方向误差超过 1e-7；无旋转极端比例及较温和偏心率用例通过。
+- **根因**：普通分支先用公共尺度归一化端点弦与半径，再以 `(xpn-cx)/rxn`、`(ypn-cy)/ryn` 恢复椭圆参数。高偏心率且旋转时，相关项接近相消，丢失低位有效精度。
+- **实现**：在原始椭圆坐标系直接计算 `xp/rxCorrected`、`yp/ryCorrected` 和中心偏移；由此构造起止端点参数。导数分量再按最大校正半径归一化后旋转，避免极端尺度溢出，同时不经世界坐标公共尺度相减恢复参数。
+- **测试组织**：复用 `marker_test.go` 既有 `TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses`，不新增测试文件、不放宽断言。
+- **代码提交**：`path.go` — `7bc92794e05355189f76a314819621ca4e754cd6`。
+- **验证**：远程 GitHub 编辑环境未执行 Go 测试；定向测试待本地执行，不标记 PASS。CI 忽略。
+- **进度**：根因定位 100%；生产实现提交 100%；静态检查 100%；定向运行验证 0%；DEV-909 整体 70%。
+
+```sh
+go test -count=1 -run '^TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses$' -v -parallel=1 -timeout=60s .
+```
+
 ## DEV-880 — 修正 Pattern 测试的像素表示与坐标前提
 
 - **触发**：Pattern href 派生 opacity、CSS transform:inherit、objectBoundingBox transform 三项测试失败。
