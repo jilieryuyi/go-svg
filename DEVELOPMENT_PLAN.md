@@ -1,3 +1,17 @@
+## DEV-946 — Pattern 混合引用链摘要一致性（2026-12-25）
+
+- **最新失败**：`TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder/inner_definition_first/one_over_limit`、`TestPatternCachedTransitiveDepthAcrossUseChain/dependencies_cached_before_outer/transitive_depth_overflow`、`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over`。
+- **共同路径**：Pattern 内容中的 `<use>` 引用目标继续包含几何节点，几何节点再引用 Pattern Paint Server；缓存构建顺序改变时，外层 Pattern 的可用性仍错误地变成 true。
+- **已核查实现**：`resolveDependencies` 在进入 `<use>` 目标时递增 `dependencyDepth`，对缓存 Paint Server 使用 `dependencyDepth + 1 + patternDependencyDepth[ref]`；`recordDependencyDepth` 将绝对最大深度传播给所有活动 Pattern frame；成功/深度受限退出时将最大深度折算为相对摘要。入口缓存命中也在返回前检查摘要。
+- **剩余疑点**：三个失败说明“缓存 Pattern 的摘要”或“跨 use 子树传播到活动外层 frame”的实际值仍与预期不一致。仅凭最终 available=true 无法分辨是 use target 未遍历、paint URL 未识别、摘要未写入，还是调用顺序导致摘要缺失。当前远程文件编辑环境不能运行 Go 测试，也不能观察局部 map 的运行时值。
+- **本轮决策**：不继续调整阈值或重复修改比较符号；避免引入破坏 exact-limit 的猜测性补丁。下一步应在测试中加入可观测的依赖摘要诊断（同模块现有 `pattern_test.go` 集中维护），分别打印每个 Pattern 的相对最大深度、被阻断的绝对深度、缓存命中时的调用深度和引用目标，然后依据日志修复生产代码。
+- **验证**：未执行 Go 测试；不标记 PASS；忽略 CI。
+- **进度**：问题归类完成；具体漏计点待运行时诊断。
+
+```sh
+go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-945 — 复核 Pattern use 子树缓存摘要与 inline important 解析链（2026-12-25）
 
 - **最新回归**：`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over` 仍失败；`TestPatternCachedTransitiveDepthAcrossUseChain` 未出现在本轮保留的最近失败中，需以定向测试确认其状态。
