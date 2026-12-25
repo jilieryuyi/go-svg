@@ -1328,3 +1328,11 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - 静态检查确认动态重解析、viewport-aware context key、renderNode 嵌套 viewport push/pop 均已存在；当前证据不足以判断运行时是否使用了预期 budget 和矩阵。
 - 本轮不修改生产代码，避免再次用猜测性的坐标补偿覆盖问题。下一步需观测 build callback 与 sample 的 viewport、tile bounds、content transform 和 inverse-mapped sample coordinates。
 - 未运行 gofmt、编译或测试；CI 忽略。
+
+
+## 2026-12-25 — DEV-972：修复 objectBoundingBox PatternTransform 双重作用
+
+- 根据非交换 scale/translate 与 mixed coordinate mapping 两组失败，确认内容栅格路径错误地逆变换了 `tileUnits * patternTransform`，而采样路径又逆变换同一 PatternTransform。
+- `pattern.go` 改为只用 `inverse(tileUnits) * contentUnits` 将内容映射到 tile 栅格；PatternTransform 和 transform-origin 仅保留在采样/放置阶段。
+- 提交：`2564465666c6ba206ea14d8ae78bacaa1de336b5`。
+- 未运行 gofmt、编译或测试；CI 忽略。嵌套 viewport 百分比失败继续单独追踪。
