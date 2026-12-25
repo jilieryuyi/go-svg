@@ -1577,3 +1577,12 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 测试提交：`35e9ac79d825f348835a1e7d7487a60d6e4e072d`；日志提交：`6e14a0e3c476842fbfe8e8a8627320066cc020c6`。
 - Go 测试尚未执行。DEV-981：断言修正 100%；运行验证 0%；整体 50%。
 
+
+
+### DEV-982 — Pattern transform-order 命名颜色断言补齐
+
+- 已将 `TestPatternObjectBoundingBoxTransformOrderWithTranslateThenScale` 的 green 通道阈值从亮绿色标准改为标准 SVG 命名色 `#008000`，保留原绘制/透明坐标断言。
+- 测试提交：`7c183426d763cac811690ae2b03632842e0fdc16`；开发日志提交：`18fefc73069ef55ba88750140c714ea2596eef22`。
+- 用户报告中的 NonCommuting 用例错误文案与当前 main 已有断言不一致，需同步后复验。
+- 嵌套 viewport 百分比测试仍缺失 (20,8)、(32,8)，待 trace 定位；Go 测试未执行。
+- DEV-982：断言修正 100%；运行验证 0%；整体 45%。
