@@ -1,3 +1,10 @@
+## DEV-995 — Trace shared Pattern tile mapping for skewed nested-viewport failures (2026-12-25)
+
+- Corrected DEV-994's scope: `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip` has fixed numeric coordinates; the other two reported tests use dynamic user-space percentages.
+- Added opt-in `static-content-map` and `static-content-complete` records to the shared pre-rasterized Pattern path. They expose tile phase, content transform, viewport at definition build, and whether content/clip rendering completed.
+- Production diagnostic commit: `d491e3a9ff20791a744659f75f5e09dc7da82bee`.
+- No rendering behavior changed. Runtime evidence and functional root cause remain unconfirmed; Go tests not run here. CI ignored.
+
 ## DEV-994 — Defer userSpaceOnUse Pattern percentage resolution to the referencing viewport (2026-12-25)
 
 - User reported three failures in the same percentage-coordinate Pattern path: `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip`, `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`, and `TestPatternPercentagesResolveBeforeAncestorViewportTransform`.
