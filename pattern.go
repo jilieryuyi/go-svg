@@ -1873,17 +1873,13 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// referencing geometry's independent width and height; a shared fixed-
 	// resolution tile can undersample one axis and produce invalid sample
 	// indices for non-square targets. Rasterize these tiles per target.
-	// userSpaceOnUse content without a viewBox inherits the referencing
-	// element's current user coordinate system. In particular, a nested SVG
-	// viewBox can have a non-zero minimum, and geometry defaults/coordinates
-	// are resolved against that active viewport while the tile is rasterized.
-	// Definitions are indexed before their eventual referencing viewport is
-	// known, so such content cannot be safely pre-rasterized as a shared tile.
-	contextualUserSpaceContent := !hasViewBox &&
-		units == "userSpaceOnUse" && contentUnits == "userSpaceOnUse"
+	// Fixed userSpaceOnUse child coordinates are independent of the
+	// referencing viewport and can share a pre-rasterized tile. Viewport-
+	// relative Pattern tile coordinates are handled separately by
+	// dynamicViewportCoordinates; object-box, mixed-unit, backdrop-dependent,
+	// and context-paint content still require a per-reference tile.
 	contextual := units == "objectBoundingBox" ||
 		(!hasViewBox && contentUnits != units) || dynamicViewportCoordinates ||
-		contextualUserSpaceContent ||
 		containerHasDescendantBackgroundFilter(node, ids) || patternContainsContextPaint(node)
 	// Percentage coordinates on a userSpaceOnUse Pattern are relative to
 	// the viewport of the element that references the paint server. Definitions
