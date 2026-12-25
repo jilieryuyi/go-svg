@@ -860,3 +860,15 @@ go test -count=1 -run '^(TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevea
 ```sh
 go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-932 — 修正行内 !important 的级联层级
+
+- **计划状态**：生产代码已提交；定向回归待执行。
+- **完成进度**：失败归类 100%；根因定位 100%；生产修复 100%；Go 定向验证 0%；条目整体 75%。
+- **规则约束**：重要声明反转级联层顺序；命名层高于未分层桶；行内重要声明在未分层桶内依靠 inline 优先级胜出，不得越过命名层。
+- **待验证**：跨样式表、嵌套层、同层后声明胜出，以及既有 `revert-layer` 反向层顺序回归。
+
+```sh
+go test -count=1 -run '^(TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedLayers|TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer|TestCSSCustomPropertyRevertLayerUsesPreviousLayer|TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder)$' -v -parallel=1 -timeout=120s .
+```
