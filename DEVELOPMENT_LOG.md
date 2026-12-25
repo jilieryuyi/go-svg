@@ -946,3 +946,17 @@ go test -count=1 -run '^(TestArcMarkerTangentsNearDiameterMatchEllipseDerivative
 ```sh
 go test -count=1 -run '^(TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsAreInvariantUnderCommonScaleWithRotation|TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsAfterLogDomainRadiusCorrection)$' -v -parallel=1 -timeout=120s .
 ```
+
+## DEV-919 — 修正旋转嵌套 SVG 的视口裁剪矩阵顺序（2026-12-25）
+
+- **用户失败用例**：`TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution` 的旋转嵌套 viewport 内部像素 `(2,0)`、`(2,1)`、`(2,2)` 均为透明，预期为不透明蓝色。
+- **诊断**：该测试不包含 Background Filter，因此直接排除了“仅由 Background 快照发布导致”的解释。对照子内容绘制与 viewport clip 路径发现矩阵次序不一致：内容使用 `m * localTransform * viewportTransform`，裁剪却使用 `m * viewportTransform * localTransform`。当 `transform="rotate(90 2.5 1.5)"` 与 viewport 平移组合时，两者将裁剪到不同设备区域。
+- **修复**：`engine.go` 的 nested SVG viewport clip 改为 `m * localTransform * localViewportTransform`，保持与实际子内容绘制 CTM 一致。裁剪矩形的逆 viewport mapping 保持不变。
+- **测试**：复用 `background_test.go` 中现有直接绘制、Rotated Pattern 和 Sheared Pattern 测试；未新增测试文件，未修改测试预期。
+- **提交**：`605297691f945b9fa46573c0da21bf64a868b3de`（main）。
+- **验证状态**：完成远程源码修改与静态检查；未在当前环境运行 Go 测试，未声称测试通过。CI 忽略。
+- **下一步**：优先联合运行直接绘制、旋转/剪切 Pattern 的 BackgroundAlpha 与 BackgroundImage 测试，确认同一裁剪修复同时恢复可见绘制和 backdrop 采样。
+
+```sh
+go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
+```
