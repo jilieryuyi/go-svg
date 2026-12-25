@@ -2599,3 +2599,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [x] Assert partial red coverage at [2,1], [3,1], [4,1], [5,1], [6,2].
 - [ ] Run focused test and neighboring fractional clip/viewport intersection tests locally.
 - Status: geometric sample classification and test update committed 100%; local execution 0%; acceptance pending. No production renderer change. CI ignored.
+
+
+## Current checkpoint — 2026-12-25 — DEV-964 Pattern href / nested viewport audit
+
+- Audited the current Pattern template path in `pattern.go`: `patternNeedsTemplate`, `patternHrefDependencyDepth`, `resolvePatternDefinition`, the template-attribute whitelist, and dependency-depth propagation into cached Pattern builds.
+- Existing cases are already grouped in `pattern_test.go` and cover SVG 2 `href` precedence over XLink (including explicitly empty href), alternate XLink prefixes, invalid/external/non-Pattern targets, cycles, multi-hop inheritance, nearest-attribute overrides, descriptive-only children, host-style isolation, percent-encoded fragments, effective XML Base, nested-viewport percentage resolution, and href/use/cache depth boundaries.
+- DEV-963 corrected the percentage test fixture's user-space child origin to match its percentage-derived tile origin. This is a fixture correction, not runtime proof of the production percentage path.
+- Keep the opt-in Pattern depth trace until the focused exact-limit/one-over tests are executed on the current source. Do not change the inclusive boundary or remove diagnostics based only on stale failure summaries.
+- **Evidence:** source audit complete; Go formatting/build/focused/full tests not run in the remote editing environment; independent-renderer comparison not run. CI is deliberately excluded.
+- **Progress:** Pattern href/viewport coverage inventory 100%; runtime validation 0%; independent renderer comparison 0%; P4 remains 65% and is not promoted based on source-only work.
+- **Next:** run the grouped Pattern boundary and nested-viewport command in `DEVELOPMENT_STATUS.md`; use exact current HEAD and full output to decide whether the remaining depth trace can be removed or a production branch needs correction.
