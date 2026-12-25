@@ -514,3 +514,18 @@ go test -count=1 -run '^(TestArcMarkerTangentsNearDiameterMatchEllipseDerivative
 ```sh
 go test -count=1 -run '^(TestArcMarkerTangentsRotatedExtremeEccentricDiameter|TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle|TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsAreInvariantUnderCommonScaleWithRotation)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-921 — 修正极端偏心旋转椭圆测试的浮点可表示性
+
+- **复核发现**：DEV-920 新增的“极端偏心率精确主轴直径 + 任意旋转”夹具不可靠。旋转一个长轴约 1e300、短轴约 1e-300 的端点再逆旋转时，浮点舍入误差远大于短轴分量；输入坐标已无法编码理想的精确主轴直径，不能再用理想椭圆导数作为该输入的 oracle。该测试即使失败，也不能证明生产实现错误。
+- **修正**：移除 DEV-920 中不可表示的夹具；在既有 `TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses` 扩展旋转场景，增加 1e9 轴比的 wide/tall 及其对侧极值场景。此时短轴位移仍明显大于大坐标 ULP，端点可表示性有足够余量。
+- **提交**：`17989cb7e5834d57dd4bd500ae191dca09483c34`（main）。
+- **测试组织**：只扩展现有 `marker_test.go`，无新测试文件；保留原独立椭圆导数 oracle 和方向断言。
+- **验证状态**：完成静态夹具尺度审查；Go 定向测试待运行，未标记 PASS。CI 忽略。
+- **进度**：错误夹具识别 100%；修正与新场景增量 100%；静态审查 100%；Go 运行验证 0%；DEV-921 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses|TestArcMarkerTangentsRotatedExtremeEccentricDiameter|TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle|TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle)$' -v -parallel=1 -timeout=120s .
+```
+
