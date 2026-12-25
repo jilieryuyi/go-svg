@@ -440,6 +440,51 @@ func TestPathArcZeroRadiusFallsBackToLine(t *testing.T) {
 	}
 }
 
+// An elliptical arc whose endpoint equals its current point is omitted;
+// it must not create a duplicate vertex or marker at that position.
+func TestPathArcCoincidentEndpointsAreOmitted(t *testing.T) {
+	for _, tc := range []struct {
+		name, radii string
+	}{
+		{name: "ordinary radii", radii: "10 5"},
+		{name: "zero x radius", radii: "0 5"},
+		{name: "zero y radius", radii: "5 0"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, rotation := range []string{"0", "37", "-123"} {
+				for largeArc := 0; largeArc <= 1; largeArc++ {
+					for sweep := 0; sweep <= 1; sweep++ {
+						t.Run(fmt.Sprintf("rotation=%s largeArc=%d sweep=%d", rotation, largeArc, sweep), func(t *testing.T) {
+							arc := fmt.Sprintf("A%s %s %d %d 1 2", tc.radii, rotation, largeArc, sweep)
+							for _, tcPath := range []struct {
+								name, data, want string
+							}{
+								{name: "followed by line", data: "M1 2 " + arc + " L20 13", want: "M1 2 L20 13"},
+								{name: "standalone", data: "M1 2 " + arc, want: "M1 2"},
+								{name: "after closepath", data: "M1 2 L3 4 Z " + arc + " L20 13", want: "M1 2 L3 4 Z M1 2 L20 13"},
+							} {
+								t.Run(tcPath.name, func(t *testing.T) {
+									got, err := parsePath(tcPath.data)
+									if err != nil {
+										t.Fatalf("parsePath(%q): %v", tcPath.data, err)
+									}
+									want, err := parsePath(tcPath.want)
+									if err != nil {
+										t.Fatalf("parse reference %q: %v", tcPath.want, err)
+									}
+									if !reflect.DeepEqual(got, want) {
+										t.Fatalf("coincident-endpoint arc was not omitted\n got: %#v\nwant: %#v", got, want)
+									}
+								})
+							}
+						})
+					}
+				}
+			}
+		})
+	}
+}
+
 // SVG path arc radii are treated as absolute values when either radius is negative.
 func TestPathArcNegativeRadiiUseAbsoluteValues(t *testing.T) {
 	for _, flags := range []struct {
