@@ -9978,6 +9978,55 @@ func TestArcMarkerTangentsAreInvariantUnderCommonScale(t *testing.T) {
 
 // L508 — endpoint derivatives remain finite and nearly perpendicular to the
 // chord as an elliptical arc approaches its diameter feasibility boundary.
+// Rotated endpoint coordinates must preserve common-scale invariance as well.
+func TestArcMarkerTangentsAreInvariantUnderCommonScaleWithRotation(t *testing.T) {
+	const rx, ry = 1000.0, 500.0
+	const xRatio, yRatio = 0.5, 0.8
+	const rotation = 37.0
+	phi := rotation * math.Pi / 180
+	localX, localY := rx*xRatio, ry*yRatio
+	mid := pathPoint{
+		x: math.Cos(phi)*localX - math.Sin(phi)*localY,
+		y: math.Sin(phi)*localX + math.Cos(phi)*localY,
+	}
+	scales := []struct {
+		name string
+		factor float64
+	}{
+		{name: "small", factor: 1e-100},
+		{name: "unit", factor: 1},
+		{name: "large", factor: 1e100},
+	}
+	for _, largeArc := range []bool{false, true} {
+		for _, sweep := range []bool{false, true} {
+			t.Run(fmt.Sprintf("large=%v/sweep=%v", largeArc, sweep), func(t *testing.T) {
+				var reference [2]pathPoint
+				for i, scale := range scales {
+					start := pathPoint{x: -mid.x * scale.factor, y: -mid.y * scale.factor}
+					end := pathPoint{x: mid.x * scale.factor, y: mid.y * scale.factor}
+					got := [2]pathPoint{}
+					got[0], got[1] = arcEndpointTangents(
+						start, end, rx*scale.factor, ry*scale.factor,
+						rotation, largeArc, sweep,
+					)
+					for endpoint, tangent := range got {
+						length := math.Hypot(tangent.x, tangent.y)
+						if length == 0 || math.IsNaN(length) || math.IsInf(length, 0) {
+							t.Fatalf("%s scale endpoint %d has invalid tangent: %#v", scale.name, endpoint, tangent)
+						}
+						tangent.x, tangent.y = tangent.x/length, tangent.y/length
+						if i == 0 {
+							reference[endpoint] = tangent
+						} else if math.Hypot(tangent.x-reference[endpoint].x, tangent.y-reference[endpoint].y) > 1e-10 {
+							t.Errorf("%s scale endpoint %d tangent = %#v, reference %#v", scale.name, endpoint, tangent, reference[endpoint])
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
 func TestArcMarkerTangentsNearDiameterFeasibilityBoundary(t *testing.T) {
 	const rx, ry = 10.0, 4.0
 	tests := []struct {
