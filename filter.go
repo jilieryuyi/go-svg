@@ -1269,14 +1269,6 @@ func svgPatternSubtreeHasActiveLocalUse(pattern *svgNode, ids map[string]*svgNod
 	return false
 }
 
-func svgFilterTargetWithinPatternContent(n *svgNode) bool {
-	for ancestor := n; ancestor != nil; ancestor = ancestor.parent {
-		if ancestor.name == "pattern" {
-			return true
-		}
-	}
-	return false
-}
 
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string, sourceParentTransforms ...matrix) error {
 	filter:=ids[ref]
@@ -1934,7 +1926,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				// inherited paint sample transform is also visible to descendants
 				// such as feImage transactions, which must retain their own
 				// background coordinate semantics.
-				if svgFilterTargetWithinPatternContent(n) && parent.paintUserSampleTransformSet &&
+				if parent.patternContentContext && parent.paintUserSampleTransformSet &&
 					(usesBackgroundImage || usesBackgroundAlpha) {
 					patternSpace := invocation.context.rasterSpace
 					patternSpace.rasterToUser, err = multiplyFiniteMatrices(
