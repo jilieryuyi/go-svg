@@ -15318,8 +15318,9 @@ func TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder(t *testing.T)
 		t.Helper()
 		for _, x := range painted {
 			got := img.RGBAAt(x, 2)
-			if got.G < 240 || got.A < 240 {
-				t.Errorf("%s: expected opaque green at (%d,2), got %#v", label, x, got)
+			// SVG's named color "green" is #008000, not lime (#00ff00).
+			if got.R > 5 || got.G < 120 || got.B > 5 || got.A < 240 {
+				t.Errorf("%s: expected opaque SVG green at (%d,2), got %#v", label, x, got)
 			}
 		}
 		for _, x := range transparent {
