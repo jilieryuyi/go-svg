@@ -1965,10 +1965,10 @@ func canEnterPatternDependencyDepth(currentDepth int) bool {
 	return currentDepth >= 0 && currentDepth < maxSVGReferenceDepth
 }
 
-// canEnterNestedPatternDependencyDepth reserves a non-reference frame for
-// the nested Pattern's own tile scope. Unlike <use>, a nested Pattern cannot
-// begin at the terminal reference depth: dependencies discovered while
-// scanning its tile must still be subject to the shared depth limit.
+// canEnterNestedPatternDependencyDepth admits the nested Pattern frame
+// when it reaches the inclusive limit. Its tile may still be built when it
+// has no further references; any additional <use> or paint-server edge is
+// rejected by the ordinary dependency-depth checks.
 func canEnterNestedPatternDependencyDepth(currentDepth int) bool {
 	return currentDepth >= 0 && currentDepth+1 <= maxSVGReferenceDepth
 }
