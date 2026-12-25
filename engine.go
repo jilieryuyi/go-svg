@@ -7994,11 +7994,11 @@ func cssCascadeCandidates(n *svgNode, name string) []cssCascadeCandidate {
     // before stylesheet layer ordering is compared. The layer rank is kept
     // only as metadata for uniform candidate handling.
     if important {
-     // Element-attached !important declarations outrank every author
-     // stylesheet layer. The reversed layer order applies among stylesheet
-     // declarations, but must not demote inline style into the unlayered
-     // stylesheet bucket.
-     layerRank = 1 << 31
+     // Important declarations reverse layer order: named author
+     // layers outrank the unlayered bucket. Inline style belongs to that
+     // same bucket; inline specificity breaks ties against stylesheet
+     // declarations in the unlayered bucket.
+     layerRank = -1
     }
     candidates = append(candidates, cssCascadeCandidate{
      value:value, important:important, layerRank:layerRank,
