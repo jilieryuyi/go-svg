@@ -16533,10 +16533,19 @@ func TestPatternTransformCSSOverrideComposesWithViewBox(t *testing.T) {
 	if got := img.RGBAAt(0, 2); got.A != 0 {
 		t.Fatalf("CSS transform should move viewBox Pattern away from origin: %#v", got)
 	}
-	if got := img.RGBAAt(2, 2); got.B < 240 || got.A < 240 {
+	// The viewBox meet mapping places the source rectangle at tile x=[2,4).
+	// CSS translate(2px) then moves that content to x=[4,6); the SVG
+	// presentation attribute translate(6) must not win the CSS cascade.
+	if got := img.RGBAAt(2, 2); got.A != 0 {
+		t.Fatalf("CSS transform translation was not applied to viewBox content: %#v", got)
+	}
+	if got := img.RGBAAt(4, 2); got.B < 240 || got.A < 240 {
 		t.Fatalf("CSS transform was not composed with viewBox content mapping: %#v", got)
 	}
 	if got := img.RGBAAt(6, 2); got.A != 0 {
+		t.Fatalf("translated viewBox content should end before x=6: %#v", got)
+	}
+	if got := img.RGBAAt(0, 2); got.A != 0 {
 		t.Fatalf("presentation transform unexpectedly overrode inline CSS transform: %#v", got)
 	}
 }
