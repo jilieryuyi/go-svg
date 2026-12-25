@@ -6189,3 +6189,19 @@ CI is fully ignored and is not a validation gate.
 - **验证状态**：只做源码静态检查；远程环境未执行 Go 测试，不宣称通过。CI 忽略。
 - **定向命令**：go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution|TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution)$' -v -parallel=1 -timeout=120s .
 - **后续定位**：隔离用例失败则检查 nested SVG viewport raster/clip transaction；通过则检查 ensureBackgroundSurface、child wrapper commit、synchronizeBackgroundSurface 与 Filter invocation backdrop pinning 之间的 frame/surface identity 和 generation。
+
+
+## DEV-985 — Pattern 多 tile ObjectBoundingBox 锚定与嵌套 viewport 失败簇（2026-12-25）
+
+- **当前失败簇**：最近反馈涉及 `TestPatternContentTransformForTileNormalizesObjectBoxOriginWhenTargetSpansTile`、`TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`、`TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder`。这三项分别覆盖跨 tile 周期的 object-box 内容锚定、嵌套 viewBox 下 userSpaceOnUse 百分比解析，以及 objectBoundingBox + 非交换 PatternTransform 的采样结果；不得预设为同一根因。
+- **main 最新代码**：提交 `4ef2196c074b1f5195470da649e60af4a562fa84` 在 `contentTransformForTile` 中增加了 target 尺寸达到完整 tile 周期时的 object-box 栅格锚定；前序提交 `759be3e`、`c4b3d06` 分别调整跨 phase tile 选择和 canonical tile phase。直接矩阵回归已存在于 `pattern_test.go`，不另建测试文件。
+- **静态核查**：已确认直接 helper 测试的目标范围为 x=[2,10)、y=[2,6)，tile period 为 4；期望 object-box 子内容相对于目标 bounds 归一化后映射到 tile raster。嵌套 viewBox 用例的 root viewport 与 nested viewport 使用不同原点和不同解析尺寸，必须分别验证活动 viewport；非交换变换用例必须比较两种 transform-list 顺序的设备像素，而不能只比较矩阵存在性。
+- **本轮决策**：不再叠加固定 phase/translation 补偿。当前远程编辑环境不能执行 Go，缺少用户本地 trace；先分别运行 helper 测试和两项端到端测试。对后两项设置 `GO_SVG_PATTERN_TRACE_ID=p`，不要设置 POINT 过滤，以保留完整 resolve/build/sample 轨迹。
+- **定向验证**：
+  ```sh
+  go test -count=1 -run '^TestPatternContentTransformForTileNormalizesObjectBoxOriginWhenTargetSpansTile$' -v -parallel=1 -timeout=60s .
+  GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -v -parallel=1 -timeout=180s .
+  GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder$' -v -parallel=1 -timeout=180s .
+  ```
+- **进度**：失败簇分类 100%；最新实现与 fixture 静态核查 100%；运行时根因确认 0%；生产修复 0%；Go 定向验证 0%；DEV-985 整体 35%。
+- **验收条件**：跨 tile 的 object-box 内容映射在每个轴均保持正确归一化；root/nested viewport 的百分比与等价绝对长度输出一致；非交换变换顺序产生规范要求的不同采样结果；定向测试实际通过后才关闭条目。CI 状态忽略，不作为验收依据。
