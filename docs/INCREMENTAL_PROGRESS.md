@@ -1,3 +1,10 @@
+## DEV-997 — Rasterize userSpaceOnUse Pattern content in the referencing viewport (2026-12-25)
+
+- Source-path analysis identified why the skewed nested-viewport test could be transparent: userSpaceOnUse tile + userSpaceOnUse content without a Pattern viewBox was pre-rasterized while definitions were indexed, before the actual referencing viewport/viewBox origin was active. Child geometry resolves against that active viewport, so the shared tile could capture the wrong coordinate frame.
+- Changed this Pattern case to contextual tile construction at paint time; explicit Pattern viewBox content remains independently shareable. Also corrected the DEV-996 diagnostics: premature tileBounds reference removed, actual getOrBuild failures now report tile bounds/error, invalid-context arguments and newline framing corrected.
+- Commits: `cf6cca37f9cdd37b9a14a473722260999379a563` (fix premature tileBounds reference); `dfc0c352a36e53f30e12a524e2e19eca57d6bcc9` (contextualize user-space Pattern content); `0b8e6b1a7d6e2604d5c7c02c4f85c28f6f86c03d` (diagnostic correction).
+- Static source inspection only; Go tests not run here. Direct existing regression: `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip`. Runtime verification remains pending. CI ignored.
+
 ## DEV-996 — Expose contextual Pattern rejection and build-failure stages (2026-12-25)
 
 - The repeated user test report still contains no requested runtime trace. Static inspection confirms nested SVG render traversal pushes the active viewBox viewport before descendant painting, and dynamic Pattern percentages are resolved from that active viewport in `sampleWithContext`.
