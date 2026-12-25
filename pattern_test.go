@@ -15277,8 +15277,9 @@ func TestPatternObjectBoundingBoxTransformOrderWithTranslateThenScale(t *testing
 		t.Fatal(err)
 	}
 	for _, x := range []int{4, 5, 6, 7} {
-		if got := img.RGBAAt(x, 2); got.G < 240 || got.A < 240 {
-			t.Fatalf("post-multiplied Pattern transform should paint x=%d: %#v", x, got)
+		// SVG's named color "green" is #008000 (G=128), not lime (#00ff00).
+		if got := img.RGBAAt(x, 2); got.R > 5 || got.G < 120 || got.B > 5 || got.A < 240 {
+			t.Fatalf("post-multiplied Pattern transform should paint opaque SVG green at x=%d: %#v", x, got)
 		}
 	}
 	for _, x := range []int{2, 3, 8, 9} {
