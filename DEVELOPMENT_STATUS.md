@@ -1,3 +1,11 @@
+## 2026-12-25 — DEV-944 更新
+
+- Pattern 缓存依赖摘要检查统一采用严格上限语义：达到 `maxSVGReferenceDepth` 即拒绝，修正预缓存与构建中缓存两种顺序的边界不一致。
+- CSS 同一 importance tier 下 inline 自定义属性优先于 stylesheet layer；stylesheet layer 之间原有优先级顺序不变。
+- 代码提交：`10ef9aa8c75c5f93aaecff8cdf7c4fa5e310ac28`、`ff2064236ad5211e2c8e2c6c25fe3c02a2847b88`。
+- 本地 Go 定向测试尚未运行；不标记通过。忽略 CI。
+- 当前阶段：实现 100%，静态审查 100%，定向验证 0%。
+
 ## DEV-944 — Pattern use 边界计数修正与 inline custom-property 运行时诊断（2026-12-25）
 
 - **用户最新全量结果**：失败 1466；最近三项包含 Pattern use 深度 one-over、inline custom-property revert-layer、inline important custom-property。nested media/layer recovery 未出现在最近三项摘要中，但这不等于已确认通过。
