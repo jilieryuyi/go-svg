@@ -1,3 +1,17 @@
+## 2026-12-25 — DEV-952：CachedSubtree 运行时诊断
+
+- 用户复测 DEV-951 后仍有 CachedSubtree 深度边界失败；不将 inclusive 比较符调整视为已修复。
+- 已提交 `GO_SVG_PATTERN_DEPTH_DEBUG=1` 可选诊断轨迹，覆盖 build / MARK / RETRY-CHECK / SUMMARY / CACHE-HIT / USE / PAINT / TILE-BEGIN / TILE-FAIL / BUILT。
+- 提交：`9e3fcc3fcca2b309ba882784d73226606681837d`、`505b4b2c95cfae5620f63be6e988358489aee30a`；记录提交：`9af1545f8c7510a92923a3c9366c8d0e3434c022`、`8349586317bf613f0da30a3dd13a0e6cf383b25f`。
+- 根因确认 0%；真正生产修复 0%；Go 编译/定向测试 0%。当前远程环境不能运行 Go；CI 忽略，不标记 PASS。
+- 下一步：收集 CachedSubtree 定向轨迹，按实际失败分支修复并移除临时诊断。
+
+## 2026-12-25 — DEV-951：Pattern 深度边界修正待验证
+
+- 生产逻辑允许 nested Pattern 恰好进入 inclusive 深度上限，并统一 cached/uncached Paint Server 及缓存摘要的超限判断；父 Pattern 活动帧补充记录新构建子树深度。
+- 提交：`4162250f2bf70c250c236068042919397de375d3`；注释：`f5f577d8cc7702cac74e30de798ee93904b833a7`。
+- 用户复测仍失败，未标记完成；后续由 DEV-952 诊断。
+
 ## 2026-12-25 — DEV-950
 
 - 修正缓存 Pattern/<use> 混合依赖边界 fixture：显式计入 Pattern→use 目标、链尾 paint-server 引用及 outer→inner Pattern 引用。
