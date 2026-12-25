@@ -9733,10 +9733,13 @@ func TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle(t *testing.T)
 					if largeArc == sweep {
 						centerSign = -1
 					}
-					cx := centerSign * tc.yRatio * centerMagnitude
-					cy := -centerSign * tc.xRatio * centerMagnitude
-					startCos, startSin := tc.xRatio-cx, tc.yRatio-cy
-					endCos, endSin := -tc.xRatio-cx, -tc.yRatio-cy
+					// The fixture's start-to-end half-chord is
+					// (-xRatio,-yRatio), matching halfDifference(start,end).
+					chordX, chordY := -tc.xRatio, -tc.yRatio
+					cx := centerSign * chordY * centerMagnitude
+					cy := -centerSign * chordX * centerMagnitude
+					startCos, startSin := chordX-cx, chordY-cy
+					endCos, endSin := -chordX-cx, -chordY-cy
 					oracle := func(cosTheta, sinTheta float64) pathPoint {
 						tx, ty := -tc.rx*sinTheta, tc.ry*cosTheta
 						mag := math.Max(math.Abs(tx), math.Abs(ty))
