@@ -8163,7 +8163,7 @@ func cssCustomPropertyValueWithNode(n *svgNode, name string) (string, bool, *svg
 					// Reverting that bucket removes same-importance unlayered
 					// stylesheet declarations too, while named layers remain
 					// eligible. The opposite importance tier is unaffected.
-					if candidate.important != winner.important || candidate.layer != "" {
+					if candidate.important != winner.important || !candidate.inline {
 						kept = append(kept, candidate)
 					}
 				} else if candidate.important != winner.important || candidate.layer != layer {
