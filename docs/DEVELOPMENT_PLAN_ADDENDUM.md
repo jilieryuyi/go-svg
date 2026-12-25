@@ -321,3 +321,27 @@ git rev-parse HEAD
 grep -n -A5 -B2 'mappedContent, mapErr' pattern.go
 go test -count=1 -run '^(TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder|TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternPercentagesResolveBeforeAncestorViewportTransform)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-976 — 增加按 Pattern ID 与设备像素筛选的坐标诊断（2026-12-25）
+
+- **背景**：DEV-972 的 objectBoundingBox 内容映射修复仍缺少用户环境的回归结果；DEV-971 的动态 viewport 百分比也仍有像素缺失。静态矩阵审查不足以判断透明样本发生在 tile 构建、反向坐标映射还是采样索引阶段。
+- **实现**：在 pattern.go 增加默认关闭的诊断开关。设置 GO_SVG_PATTERN_TRACE_ID 为 Pattern 的 id，可输出 contextual tile 构建时的原始/解析坐标、活动 viewport、target bounds/CTM、raster scale、tile bounds、content transform 与 patternTransform；再设置 GO_SVG_PATTERN_TRACE_POINT 为设备像素 x,y，可只输出该像素的 local/base/inverse 矩阵、反向映射坐标、phase、tile 坐标、采样比例、像素索引及 tile 像素颜色。
+- **安全边界**：默认不输出；仅精确匹配指定 Pattern ID 才记录构建信息；像素采样日志还要求精确指定整数像素坐标。没有改变渲染矩阵或像素结果。
+- **提交**：e490f66a923e55e673c7044ef8181c1c31df5d61（诊断实现）；c780aa30b2a9ba8f01065c7d51d4712a6f422640（日志格式修正）。
+- **验证**：远程接口不能运行 gofmt、编译或测试；需本地执行定向用例并启用 trace；不标记 PASS；CI 忽略。
+- **进度**：诊断代码 100%；本地编译/格式化验证 0%；三个回归用例诊断 0%；DEV-976 整体 45%。
+
+建议本地同步 main 后，先对前两个 fixture 的 Pattern ID p 采样：
+
+```powershell
+$env:GO_SVG_PATTERN_TRACE_ID = 'p'
+$env:GO_SVG_PATTERN_TRACE_POINT = '6,2'
+go test -count=1 -run '^TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder$' -v -parallel=1 -timeout=180s .
+Remove-Item Env:GO_SVG_PATTERN_TRACE_POINT
+$env:GO_SVG_PATTERN_TRACE_POINT = '2,2'
+go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement$' -v -parallel=1 -timeout=180s .
+Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
+```
+
+第三个测试请用 GO_SVG_PATTERN_TRACE_ID=p 与 GO_SVG_PATTERN_TRACE_POINT=20,8 单独运行，以观察动态 viewport 下解析的百分比和采样坐标。
