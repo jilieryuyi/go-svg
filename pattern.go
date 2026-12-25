@@ -1258,6 +1258,13 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 		return nil
 	})
 	if !ok {
+		if patternTraceMatchesID(&rasterPattern) {
+			fmt.Fprintf(os.Stderr, "[pattern-trace] contextual-build-failed id=%s bounds=%+v target=%+v viewport=(%.9g,%.9g origin=%.9g,%.9g) resolved=(%.9g,%.9g,%.9g,%.9g) tileBounds=%v failureGeneration=%d failure=%v\\n",
+				rasterPattern.definitionID, bounds, target,
+				p.budget.viewportWidth, p.budget.viewportHeight, p.budget.viewportOriginX, p.budget.viewportOriginY,
+				rasterPattern.x, rasterPattern.y, rasterPattern.width, rasterPattern.height,
+				tileBounds, p.budget.patternContextFailureGeneration, p.budget.patternContextFailureErr)
+		}
 		// Failed builds are not stable cache results: the same definition and
 		// target may be retried after a transient resource or child-render error.
 		p.lastContextTile = nil
@@ -1850,8 +1857,17 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// referencing geometry's independent width and height; a shared fixed-
 	// resolution tile can undersample one axis and produce invalid sample
 	// indices for non-square targets. Rasterize these tiles per target.
+	// userSpaceOnUse content without a viewBox inherits the referencing
+	// element's current user coordinate system. In particular, a nested SVG
+	// viewBox can have a non-zero minimum, and geometry defaults/coordinates
+	// are resolved against that active viewport while the tile is rasterized.
+	// Definitions are indexed before their eventual referencing viewport is
+	// known, so such content cannot be safely pre-rasterized as a shared tile.
+	contextualUserSpaceContent := !hasViewBox &&
+		units == "userSpaceOnUse" && contentUnits == "userSpaceOnUse"
 	contextual := units == "objectBoundingBox" ||
 		(!hasViewBox && contentUnits != units) || dynamicViewportCoordinates ||
+		contextualUserSpaceContent ||
 		containerHasDescendantBackgroundFilter(node, ids) || patternContainsContextPaint(node)
 	// Percentage coordinates on a userSpaceOnUse Pattern are relative to
 	// the viewport of the element that references the paint server. Definitions
