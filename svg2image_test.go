@@ -1825,6 +1825,26 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 		sheet := ""
 		for _, style := range styles { sheet += "<style>" + style + "</style>" }
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">` + sheet + `<rect x="4" y="4" width="24" height="24" rx="2" ry="2" style="` + inline + `" fill="red"/></svg>`)
+		if strings.Contains(inline, "revert-layer") {
+			debugRoot, parseErr := parseSVG(bytes.NewReader(src))
+			if parseErr != nil { t.Fatalf("diagnostic parse: %v", parseErr) }
+			var debugRect *svgNode
+			var findRect func(*svgNode)
+			findRect = func(n *svgNode) {
+				if n == nil || debugRect != nil { return }
+				if n.name == "rect" { debugRect = n; return }
+				for _, child := range n.children { findRect(child) }
+			}
+			findRect(debugRoot)
+			if debugRect != nil {
+				got, ok := styleProperty(debugRect, "rx")
+				t.Logf("revert-layer diagnostic: rx candidates=%#v inline=%q inlineOK=%v inlineImportant=%v stylesheetFallback=%#v computedRx=%q/%v",
+					cssCascadeCandidates(debugRect, "rx"), func() string { v, _, _ := cssDeclarationValue(debugRect.attrs["style"], "rx"); return v }(),
+					func() bool { _, ok, _ := cssDeclarationValue(debugRect.attrs["style"], "rx"); return ok }(),
+					func() bool { _, _, important := cssDeclarationValue(debugRect.attrs["style"], "rx"); return important }(),
+					func() []cssCascadeCandidate { c := cssCascadeCandidates(debugRect, "rx"); out := make([]cssCascadeCandidate, 0, len(c)); for _, candidate := range c { if !candidate.inline { out = append(out, candidate) } }; return out }(), got, ok)
+			}
+		}
 		img, err := Render(src, Options{Width: 32, Height: 32})
 		if err != nil { t.Fatalf("Render(styles=%q, inline=%q): %v", styles, inline, err) }
 		return img
@@ -2357,6 +2377,25 @@ func TestCSSCustomPropertyImportanceInlineAndInvalidWinner(t *testing.T) {
 					style="`+inline+`" fill="red"/>
 			</g>
 		</svg>`)
+		if strings.Contains(inline, "--corner:") {
+			debugRoot, parseErr := parseSVG(bytes.NewReader(src))
+			if parseErr != nil { t.Fatalf("diagnostic parse: %v", parseErr) }
+			var debugRect *svgNode
+			var findRect func(*svgNode)
+			findRect = func(n *svgNode) {
+				if n == nil || debugRect != nil { return }
+				if n.name == "rect" { debugRect = n; return }
+				for _, child := range n.children { findRect(child) }
+			}
+			findRect(debugRoot)
+			if debugRect != nil {
+				custom, exists, definition := cssCustomPropertyValueWithNode(debugRect, "--corner")
+				rx, rxOK := styleProperty(debugRect, "rx")
+				resolved, resolveErr := resolveCSSVariables(debugRect, rx)
+				t.Logf("custom-property diagnostic: candidates=%#v winner=%q exists=%v definition=%p inline=%q rx=%q/%v resolved=%q err=%v",
+					cssCascadeCandidates(debugRect, "--corner"), custom, exists, definition, debugRect.attrs["style"], rx, rxOK, resolved, resolveErr)
+			}
+		}
 		img,err:=Render(src,Options{Width:32,Height:32})
 		if err!=nil { t.Fatalf("Render(parent=%q sheet=%q inline=%q): %v",parent,sheet,inline,err) }
 		return img
