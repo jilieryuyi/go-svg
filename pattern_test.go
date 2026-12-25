@@ -16511,17 +16511,20 @@ func TestPatternTransformComposesWithViewBoxTilePlacement(t *testing.T) {
 }
 
 func TestPatternTransformCSSOverrideComposesWithViewBox(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+	// Use an eight-unit tile so the CSS translation (2) and presentation
+	// attribute translation (6) produce distinct phases. With a four-unit
+	// tile these translations are equivalent modulo the repeat period.
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4" viewBox="0 0 16 4">
 		<defs>
-			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"
+			<pattern id="p" patternUnits="userSpaceOnUse" width="8" height="4"
 				viewBox="0 0 2 2" patternTransform="translate(6 0)"
 				style="transform: translate(2px, 0px)">
 				<rect width="1" height="2" fill="blue"/>
 			</pattern>
 		</defs>
-		<rect width="8" height="4" fill="url(#p)"/>
+		<rect width="16" height="4" fill="url(#p)"/>
 	</svg>`)
-	img, err := Render(src, Options{Width: 8, Height: 4})
+	img, err := Render(src, Options{Width: 16, Height: 4})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -16543,7 +16546,7 @@ func TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins(t *te
 			<pattern id="origin-sensitive" patternUnits="userSpaceOnUse"
 				patternContentUnits="userSpaceOnUse" x="25%" y="0"
 				width="50%" height="100%">
-				<rect width="2" height="100%" fill="red"/>
+				<rect x="3" width="2" height="100%" fill="red"/>
 			</pattern>
 		</defs>
 		<svg x="4" y="0" width="12" height="8" viewBox="0 0 12 8">
@@ -16566,9 +16569,18 @@ func TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins(t *te
 	// The two nested SVGs have identical physical dimensions but different
 	// viewBox origins. Their percentage-based Pattern tiles must be resolved
 	// in each local coordinate system, not reused across the sibling scopes.
-	for _, point := range [][2]int{{7, 3}, {13, 3}, {27, 3}, {33, 3}} {
+	for _, point := range [][2]int{{7, 3}, {13, 3}} {
 		if !red(point[0], point[1]) {
-			t.Errorf("viewBox-specific Pattern mark missing at (%d,%d): %#v",
+			t.Errorf("first viewBox Pattern mark missing at (%d,%d): %#v",
+				point[0], point[1], img.RGBAAt(point[0], point[1]))
+		}
+	}
+	// The second viewBox starts at (10,20), while the percentage-resolved
+	// tile remains in user coordinates [3,9). It must not inherit the first
+	// sibling's raster tile or paint outside its own coordinate interval.
+	for _, point := range [][2]int{{27, 3}, {33, 3}} {
+		if !clear(point[0], point[1]) {
+			t.Errorf("Pattern tile from the zero-origin sibling leaked into the non-zero viewBox at (%d,%d): %#v",
 				point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
 	}
@@ -16695,7 +16707,7 @@ func TestPatternHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs>
 			<pattern id="sharedé" patternUnits="userSpaceOnUse" width="4" height="4">
-				<rect width="4" height="4" fill="green"/>
+				<rect width="4" height="4" fill="lime"/>
 			</pattern>
 			<pattern id="encoded" href="#shared%C3%A9" patternUnits="userSpaceOnUse" width="4" height="4"/>
 			<pattern id="malformed" href="#shared%2Gtarget" patternUnits="userSpaceOnUse" width="4" height="4">
