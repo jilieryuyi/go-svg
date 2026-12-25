@@ -5027,3 +5027,12 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - Negative-width/height cache test fixtures now use explicit image.Rectangle{Min, Max} values. image.Rect canonicalizes reversed endpoints and had silently converted intended invalid rectangles into valid 1×1 rectangles.
 - Production code unchanged. The uploaded run's skew-overflow, nonzero tile-origin, and nested SVG viewport clip tests are PASS; the broad Pattern run still has many independent failures.
 - Validation: changes not executed in a remote Go environment. Focused local test verification pending; no PASS claim. CI ignored.
+
+
+## DEV-1008 本地定向验证记录（2026-12-25）
+
+- 用户上传的最新 `debug(1).log` 显示 `TestPatternViewBoxPreserveAspectRatioAlignmentMatrix` 的 18 个 meet/slice 对齐子用例全部 PASS。
+- `TestPatternContextCacheRejectsEmptyAndExtremeCoordinateBounds` 的 zero width、zero height、negative width、negative height、full signed X span、full signed Y span 全部 PASS。
+- `TestPatternContextCacheEnforcesEntryAndPixelBudgets` 的 aggregate pixels、entry count、invalid rectangle 全部 PASS。
+- 日志仍以 `FAIL` 结束，并包含 `go [setup failed]`、`test [setup failed]` 摘要；没有相应诊断正文。当前只能确认上述定向测试通过，不能宣称全量测试通过或推断 setup 失败根因。
+- 生产代码未修改；本轮仅记录用户本地验证证据与下一步诊断边界。远程编辑环境未执行 Go 测试；CI 忽略。
