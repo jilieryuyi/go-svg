@@ -442,6 +442,43 @@ func TestPathArcZeroRadiusFallsBackToLine(t *testing.T) {
 
 // An elliptical arc whose endpoint equals its current point is omitted;
 // it must not create a duplicate vertex or marker at that position.
+// SVG arc flags are single lexical characters, not general numeric values.
+// They may be adjacent to each other and to the following coordinate.
+func TestPathArcFlagsUseSingleCharacterGrammar(t *testing.T) {
+	for _, tc := range []struct {
+		name, flags string
+	}{
+		{name: "zero zero", flags: "00"},
+		{name: "zero one", flags: "01"},
+		{name: "one zero", flags: "10"},
+		{name: "one one", flags: "11"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			compact := "M1 2 A10 5 37 " + tc.flags + "10 13"
+			separated := "M1 2 A10 5 37 " + tc.flags[:1] + " " + tc.flags[1:] + " 10 13"
+			got, err := parsePath(compact)
+			if err != nil {
+				t.Fatalf("parse compact flags %q: %v", compact, err)
+			}
+			want, err := parsePath(separated)
+			if err != nil {
+				t.Fatalf("parse separated flags %q: %v", separated, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("compact arc flags changed geometry\n got: %#v\nwant: %#v", got, want)
+			}
+		})
+	}
+	for _, flag := range []string{"-0", "+0", "+1", "2", "1.0", "0.0", "1e0", "0e0"} {
+		t.Run("reject "+flag, func(t *testing.T) {
+			data := "M1 2 A10 5 0 " + flag + " 0 20 13"
+			if _, err := parsePath(data); err == nil {
+				t.Fatalf("parsePath(%q) unexpectedly accepted a non-grammar arc flag", data)
+			}
+		})
+	}
+}
+
 func TestPathArcCoincidentEndpointsAreOmitted(t *testing.T) {
 	for _, tc := range []struct {
 		name, radii string
