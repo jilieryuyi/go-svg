@@ -519,27 +519,23 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 		return matrix{}, false
 	}
 	// When tile placement uses user coordinates but content coordinates
-	// use the target's object bounding box, the target box may lie in a
-	// different repeated tile cell than the canonical tile raster [x,x+w)×
-	// [y,y+h). Translate the object-box content by whole tile periods so the
-	// cell containing the target's transformed bounds is represented in this
-	// canonical raster. Without this normalization, negative (or sufficiently
-	// positive) nested-viewBox origins can place all content outside the tile.
+	// use the target's object bounding box, the target may overlap a repeated
+	// tile whose origin is to the right/below bounds.minX/minY. The raster
+	// represents the canonical tile [p.x,p.x+width) × [p.y,p.y+height), so
+	// translate the target-box content by the period-aligned tile origin at
+	// or immediately after the target minimum. Selecting the preceding cell
+	// (Floor), or snapping to bounds.min when the target is wider than one tile,
+	// shifts content away from the canonical sample phase and can make every
+	// requested sample transparent.
 	if p.units == "userSpaceOnUse" && p.contentUnits == "objectBoundingBox" {
 		// patternTransform places the completed tile when the paint server is
 		// sampled; it must not be inverted into the content raster. Content
 		// coordinates are first mapped through the referencing object's box,
-		// then the canonical tile cell is selected in that untransformed
+		// then the intersecting tile origin is selected in that untransformed
 		// user-space frame. Applying inverse(patternTransform) here shifts the
 		// raster twice: once during construction and again during sampling.
-		cellX := p.x + math.Floor((bounds.minX-p.x)/p.width)*p.width
-		cellY := p.y + math.Floor((bounds.minY-p.y)/p.height)*p.height
-		if bounds.width() >= p.width {
-			cellX = bounds.minX
-		}
-		if bounds.height() >= p.height {
-			cellY = bounds.minY
-		}
+		cellX := p.x + math.Ceil((bounds.minX-p.x)/p.width)*p.width
+		cellY := p.y + math.Ceil((bounds.minY-p.y)/p.height)*p.height
 		if !finiteMatrixValue(cellX) || !finiteMatrixValue(cellY) {
 			return matrix{}, false
 		}
