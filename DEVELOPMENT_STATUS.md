@@ -1,3 +1,17 @@
+### DEV-909 — 高偏心率旋转椭圆弧 marker 端点切线稳定性（2026-12-25）
+
+- 失败簇：`TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses` 中 4 个 ratio=1e9 且旋转的子用例方向误差超过 1e-7。
+- 根因：公共尺度归一化后，通过近似相等数相减恢复椭圆端点参数，造成高偏心率下有效位损失。
+- 修复：直接使用未缩放椭圆空间半弦比值计算端点参数和中心偏移；切线导数分量按最大校正半径归一化后再旋转。
+- 修改：`path.go`；复用 `marker_test.go` 现有测试，无新增测试文件。
+- 提交：`7bc92794e05355189f76a314819621ca4e754cd6`。
+- 定向验证：待本地运行；当前未声称 PASS。CI 忽略。
+- 进度：根因 100%，实现 100%，静态审查 100%，定向运行 0%，本项 70%。
+
+```sh
+go test -count=1 -run '^TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses$' -v -parallel=1 -timeout=60s .
+```
+
 # SVG 协议覆盖开发状态
 
 > 目标：以 SVG 1.1、SVG 2 及相关 CSS、Filter Effects、XML、URI 规范为依据，持续实现并验证协议覆盖。只有具备规范依据、实现和回归验证的能力才计入完成；不以测试数量或 CI 状态推算协议覆盖率。
