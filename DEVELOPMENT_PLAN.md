@@ -1,3 +1,29 @@
+## DEV-952 — Pattern CachedSubtree 深度诊断与根因定位（2026-12-25）
+
+- **当前阻塞**：用户复测仍报告 CachedSubtree inner/outer 深度边界失败；DEV-951 的 inclusive 边界调整尚未证明解决问题。
+- **已完成**：在 `pattern.go` 增加环境变量 `GO_SVG_PATTERN_DEPTH_DEBUG=1` 控制的临时轨迹，覆盖 build 入口、深度限制、浅层重试、缓存摘要、`<use>` / Paint Server 遍历及 tile 构建结果。默认关闭，不改变正常决策路径。
+- **提交**：诊断 `9e3fcc3fcca2b309ba882784d73226606681837d`；诊断格式/声明修正 `505b4b2c95cfae5620f63be6e988358489aee30a`；状态记录 `9af1545f8c7510a92923a3c9366c8d0e3434c022`、`8349586317bf613f0da30a3dd13a0e6cf383b25f`。
+- **状态**：诊断源码已提交；Go 编译 0%、定向测试 0%、根因确认 0%、真正生产修复 0%。当前远程编辑环境不能执行 Go；不声称编译或测试通过。CI 忽略。
+- **下一步**：取得 CachedSubtree 完整轨迹后，定位深度摘要写入/传播、depthLimitedAt 重试或 tile 构建失败的具体分支；完成真正修复后删除临时诊断输出，并复测缓存前后两种定义顺序及 exact/one-over。
+
+PowerShell：
+```powershell
+$env:GO_SVG_PATTERN_DEPTH_DEBUG='1'
+go test -count=1 -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -v -parallel=1 -timeout=180s .
+```
+
+bash：
+```sh
+GO_SVG_PATTERN_DEPTH_DEBUG=1 go test -count=1 -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -v -parallel=1 -timeout=180s .
+```
+
+## DEV-951 — Pattern 深度边界 inclusive 修正（2026-12-25）
+
+- nested Pattern 入口、缓存摘要、cached/uncached Paint Server 深度判断统一为超过上限才拒绝；补充父 Pattern 活动深度帧对本轮构建子树最大深度的传播与最终校验。
+- 生产提交：`4162250f2bf70c250c236068042919397de375d3`；注释提交：`f5f577d8cc7702cac74e30de798ee93904b833a7`。
+- 用户复测仍失败；该改动不能标记为已解决。运行验证 0%，等待 DEV-952 诊断轨迹。
+- **验收**：exact-limit 允许、one-over 拒绝；cached-before-outer 与 built-during-outer 结果一致；深层失败后合法浅层后缀可独立重试。
+
 ## DEV-950 — 校准缓存 Pattern 与重试用例的真实引用边数（2026-12-25）
 
 - **最新失败**：`TestPatternCachedSubtreeContainingUseDepthBoundary/*/one_over` 错误接受 outer；`TestPatternDepthLimitedDependencyCanBeRetriedShallow` 错误接受 deep consumer。
