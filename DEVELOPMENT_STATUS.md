@@ -884,3 +884,15 @@ go test -count=1 -run '^(TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedL
 ```sh
 go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-934 — 统一嵌套 Pattern 的保留深度边界
+
+- **计划状态**：生产修复已提交；定向验证待执行。
+- **完成进度**：失败归类 100%；深度语义梳理 100%；生产修复 100%；定向 Go 验证 0%；条目整体 80%。
+- **规则**：嵌套 Pattern 入口必须为自身 tile 扫描保留深度预算；缓存摘要组合达到上限即拒绝。`<use>` 的引用链可到达精确上限，超出才拒绝。深层失败不能污染较浅重试。
+- **待验证**：缓存先后两种构建顺序的 exact/one-over、深层失败后的浅层重试、href + use exact 与 one-over。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
