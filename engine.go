@@ -16139,8 +16139,10 @@ func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
 // so its child filters can observe preceding siblings without publishing
 // partial content to the enclosing backdrop if the container later fails.
 // svgNodeFilterUsesBackgroundImageInput reports whether this element's own
-// filter graph consumes captured backdrop pixels. It is intentionally distinct
-// from subtreeHasBackgroundFilter, which scans descendants.
+// filter graph publishes BackgroundImage as the final primary result, so its
+// private layer must replace rather than source-over the already-present
+// backdrop. Intermediate named BackgroundImage results are foreground
+// contributions. It is intentionally distinct from subtreeHasBackgroundFilter.
 func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode, budget *temporarySurfaceBudget) bool {
 	if n == nil || ids == nil {
 		return false
@@ -16158,7 +16160,6 @@ func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode, 
 	if err != nil {
 		return false
 	}
-	usesBackgroundImage := false
 	usesBackgroundAlpha := false
 	for _, dependency := range plan {
 		// BackgroundAlpha is a scalar input that shapes a foreground
@@ -16168,20 +16169,29 @@ func svgNodeFilterUsesBackgroundImageInput(n *svgNode, ids map[string]*svgNode, 
 		if dependency.InputName == "BackgroundAlpha" {
 			usesBackgroundAlpha = true
 		}
-		if !primary[dependency.PrimitiveIndex] {
-			continue
-		}
-		if dependency.InputName == "BackgroundImage" {
-			usesBackgroundImage = true
+	}
+	// A BackgroundImage dependency does not by itself make the final filter
+	// result a complete backdrop replacement. If an earlier primitive captures
+	// BackgroundImage into a named result and a later primitive transforms or
+	// clips that result, the final pixels are a foreground contribution and
+	// must be composited over the existing destination.
+	lastPrimaryPrimitive := -1
+	for index, isPrimary := range primary {
+		if isPrimary && index > lastPrimaryPrimitive {
+			lastPrimaryPrimitive = index
 		}
 	}
-	// BackgroundImage can participate in a filter result that is already a
-	// complete backdrop replacement (for example, an opaque blend). A graph
-	// that also consumes BackgroundAlpha, however, uses the backdrop alpha to
-	// shape a foreground contribution. That result must still be composited
-	// over the existing destination; replacing it discards the translucent
-	// backdrop, especially when Mask and ClipPath stage the final layer.
-	if !usesBackgroundImage || usesBackgroundAlpha {
+	replacesBackdrop := false
+	if !usesBackgroundAlpha {
+		for _, dependency := range plan {
+			if dependency.PrimitiveIndex == lastPrimaryPrimitive &&
+				dependency.InputName == "BackgroundImage" && dependency.InputSlot == "in" {
+				replacesBackdrop = true
+				break
+			}
+		}
+	}
+	if !replacesBackdrop {
 		return false
 	}
 	// A nested accumulate container with descendant backdrop readers renders
