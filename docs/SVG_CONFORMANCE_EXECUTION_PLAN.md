@@ -2640,3 +2640,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run the non-commuting scale/translate regression and adjacent objectBoundingBox content mapping tests locally.
 - [ ] Separately resolve `userSpaceOnUse` + `objectBoundingBox` content mapping and nested viewport percentage regressions if they persist.
 - Status: root-cause analysis 100%; source patch committed 100%; runtime validation 0%; acceptance pending. CI ignored.
+
+
+## DEV-968 — Separate Pattern tile placement from objectBoundingBox content mapping (2026-12-25)
+
+- [x] Trace the all-transparent content result to applying inverse Pattern placement transform during content raster construction and again during tile sampling.
+- [x] For `patternUnits=userSpaceOnUse` + `patternContentUnits=objectBoundingBox`, select the canonical tile cell from untransformed target bounds and tile periods; keep Pattern transform exclusively in tile placement/sampling.
+- [x] Correct the nested non-zero-viewBox transform-origin differential fixture: `50% 50%` at viewBox origin (10,20), size (8,4), equals `4px 2px` (length offsets from reference-box origin), not `14px 22px`.
+- [ ] Run the mapping, transform-origin, and adjacent Pattern percentage tests locally.
+- [ ] Continue independent diagnosis of the remaining transformed nested-viewport percentage sample mismatch.
+- Status: root-cause analysis 100%; production/test commits 100%; runtime validation 0%; acceptance pending. CI ignored.
