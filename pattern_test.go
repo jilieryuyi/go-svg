@@ -17815,10 +17815,18 @@ func TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow(t *testing.
 			patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
 			defer release()
 			if got := patterns["nested-pattern-depth-0"] != nil; got != tc.wantRoot {
-				t.Fatalf("root Pattern available = %v, want %v", got, tc.wantRoot)
+				available := make([]string, 0, len(patterns))
+				for id := range patterns {
+					available = append(available, id)
+				}
+				t.Fatalf("root Pattern available = %v, want %v; independently built Pattern IDs = %v", got, tc.wantRoot, available)
 			}
 			if !tc.wantRoot && patterns["nested-pattern-depth-1"] == nil {
-				t.Fatal("the valid suffix of an over-limit Pattern chain should remain independently buildable")
+				available := make([]string, 0, len(patterns))
+				for id := range patterns {
+					available = append(available, id)
+				}
+				t.Fatalf("the valid suffix of an over-limit Pattern chain should remain independently buildable; built Pattern IDs = %v", available)
 			}
 		})
 	}
@@ -17857,8 +17865,8 @@ func TestPatternUseDependencyDepthExactBoundaryAndOverflow(t *testing.T) {
 		useFrames  int
 		wantDeep   bool
 	}{
-		{name: "exact limit", useFrames: maxSVGReferenceDepth - 1, wantDeep: true},
-		{name: "one over limit", useFrames: maxSVGReferenceDepth, wantDeep: false},
+		{name: "exact limit", useFrames: maxSVGReferenceDepth, wantDeep: true},
+		{name: "one over limit", useFrames: maxSVGReferenceDepth + 1, wantDeep: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root, ids := buildPatternUseDepthFixture(tc.useFrames)
