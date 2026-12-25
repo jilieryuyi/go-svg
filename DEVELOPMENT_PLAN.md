@@ -30643,3 +30643,11 @@ DEV-919 — 修正旋转嵌套 SVG 的视口裁剪矩阵顺序
 - The cached transitive-depth test does the same for both definition orders.
 - Normal passing test runs remain quiet; no production depth behavior changed in this step.
 - Go tests were not executable in the remote editing environment. Awaiting a local targeted run to capture the trace and select the production fix.
+
+
+## 2026-12-25 — DEV-956：Pattern 回归用例语义校准
+
+- 校准 CSS transform 覆盖测试：将 tile 周期扩大，使 `translate(2px)` 与 `patternTransform=translate(6)` 不再因周期取模而等价，避免错误断言把正确的重复采样误判为级联失败。
+- 校准不同 viewBox 原点的 Pattern 缓存测试：明确子图形位于 tile 覆盖范围内，并验证非零原点兄弟视口不会复用零原点视口的已绘制 tile。
+- 校准百分号编码 href 测试：使用 `lime` 作为期望亮绿色；CSS 命名色 `green` 实际为 `#008000`，原有 `G>=200` 阈值错误。
+- 本轮只修正回归 fixture/断言，不修改生产逻辑。Go 定向测试待本地执行；若校准后仍失败，再按实际像素和诊断日志修复生产代码。
