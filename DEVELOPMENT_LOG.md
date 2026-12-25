@@ -1336,3 +1336,14 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - `pattern.go` 改为只用 `inverse(tileUnits) * contentUnits` 将内容映射到 tile 栅格；PatternTransform 和 transform-origin 仅保留在采样/放置阶段。
 - 提交：`2564465666c6ba206ea14d8ae78bacaa1de336b5`。
 - 未运行 gofmt、编译或测试；CI 忽略。嵌套 viewport 百分比失败继续单独追踪。
+
+
+## 2026-12-25 — DEV-979：修正 objectBoundingBox Pattern transform-origin 坐标空间
+
+- **失败簇**：用户最新报告中的 `TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder` 在非零对象边界下出现 Pattern tile 偏移；两种变换顺序均有错误采样。
+- **根因**：`sampleWithContext` 先将 Pattern 变换组合到 objectBox 映射，再将以引用对象用户坐标解析的 transform-origin 直接用于该矩阵。此时矩阵输入已是归一化 Pattern 坐标，原点却仍是用户坐标；当 bounds.minX/minY 非零时会产生错误平移。
+- **修复**：先按对象边界解析 transform-origin，再将其转换为归一化 Pattern 坐标；围绕归一化原点组合 patternTransform，最后左乘 objectBox。userSpaceOnUse 仍在用户坐标系中解析并组合原点。
+- **提交**：`4c4de71a145b70ff35f9bc187b00502ee515d0b3`（pattern.go）。
+- **待验证**：Go 定向测试、gofmt 和编译未在远程 GitHub 环境执行；不能标记 PASS。优先复验非交换变换、objectBoundingBox 内容映射分离、Pattern transform-origin 现有用例。
+- **未解决**：`TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement` 与 `TestPatternPercentagesResolveBeforeAncestorViewportTransform` 尚无新的运行时证据，本提交不宣称覆盖这两项。
+- **进度**：矩阵坐标空间修复已提交 100%；本地编译/定向验证 0%；DEV-979 整体 55%。CI 忽略。
