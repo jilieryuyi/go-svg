@@ -6226,3 +6226,26 @@ CI is fully ignored and is not a validation gate.
   若仍失败，请保留完整输出；尤其需确认本地 HEAD 是否包含 4ef2196，以及 trace 中 bounds、target、contentTransform、contextual tile build 是否出现。
 - **进度**：失败分类 100%；远程源码路径静态审查 100%；本地版本一致性确认 0%；context bounds/runtime trace 0%；生产修复 0%；Go 定向验证 0%；DEV-986 整体 25%。
 - **验收**：helper 两点映射正确；两个 context-stroke 用例均恢复蓝色采样；不同 use 实例的 bounds 不串用；完成后再运行相邻 Pattern/use 定向回归。CI 忽略。
+
+
+## DEV-987 — Pattern 嵌套 viewport 百分比与变换后裁剪失败簇（2026-12-25）
+
+- **最新用户实测**（全量失败 1472）：
+  - TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip：嵌套 SVG 经祖先 translate(3 1) scale(1.5) 后，viewport 内采样点 (17,4) 未绘制；用例同时验证 skew 内容不得越过变换后的 viewport 边界。
+  - TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox：根 viewport 的百分比 Pattern 标记缺失于 (10,6)、(11,7)、(10,18)；嵌套 viewBox 标记缺失于 (25,1)、(26,2)、(31,7)。
+  - TestPatternPercentagesResolveBeforeAncestorViewportTransform：祖先变换后的嵌套 viewport 标记缺失于 (20,8)、(32,8)。
+- **源码审查结论**：
+  - buildPatternTile 将 userSpaceOnUse 百分比 Pattern 标记为 contextual + dynamicViewportCoordinates；sampleWithContext 在采样时从 temporarySurfaceBudget.viewportWidth/Height 重新解析 x/y/width/height。
+  - 嵌套 svg 的正常绘制路径在进入子节点前通过 budget.pushViewport 设置 viewBox extent/origin，并在离开时恢复；因此不能仅凭静态代码断言 viewport scope 缺失。
+  - Pattern 内容 raster 在 contextualTile builder 中计算 contentTransformForTile / contentUserTransformForTile，随后 renderNode 子树；嵌套 viewport clipping 与 Pattern child transform 的组合是 skew fixture 的独立检查点。
+  - 当前缺少本地运行时 trace，尚不能区分：百分比解析拿到错误 viewport、Pattern tile sample inverse/phase 错位、或 nested viewport clip 在变换后被错误应用。
+- **诊断原则**：不修改用户测试期望，不把 viewport origin 再次加到百分比坐标（当前实现明确由 viewBox-to-device transform 应用 origin），也不以扩大 clip 或禁用裁剪掩盖问题。
+- **下一步本地命令**：
+  ```sh
+  GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -v -parallel=1 -timeout=180s .
+  GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestPatternPercentagesResolveBeforeAncestorViewportTransform$' -v -parallel=1 -timeout=180s .
+  GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip$' -v -parallel=1 -timeout=180s .
+  ```
+  三条命令均不设置 GO_SVG_PATTERN_TRACE_POINT，保留完整 resolve/build/sample 日志。重点对比 resolve 的 viewport/origin/parsed/valid、build 的 bounds/target/contentTransform、sample 的逆变换坐标，以及 viewport clip 变换。
+- **进度**：失败分类 100%；Pattern 动态百分比及 nested SVG viewport 静态路径审查 70%；运行时根因 0%；生产修复 0%；定向验证 0%；DEV-987 整体 30%。远程 GitHub 编辑接口不能执行 Go；不标记 PASS。CI 忽略。
+- **验收**：root 与 nested viewBox 的百分比 tile origin/size 均按各自 viewport 解析；祖先变换只影响最终映射而不污染百分比解析；skew 内容在变换后的 viewport 内正常绘制且外部保持透明。测试继续归档于 pattern_test.go。
