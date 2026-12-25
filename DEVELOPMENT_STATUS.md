@@ -1338,3 +1338,22 @@ git pull --ff-only origin main
 git rev-parse HEAD
 go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternHrefReferenceDepthAcceptsLimitAndStopsInheritanceBeyondLimit|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-965 — Pattern transform-origin 在非零原点嵌套 viewBox 中的百分比解析
+
+- **覆盖缺口**：已有 `TestPatternTransformOriginUserSpaceUsesViewportReferenceBox` 比较零原点 viewport 的百分比中心与绝对坐标；但没有覆盖嵌套 viewBox 的非零 `minX/minY`。只检查 viewport 宽高可能遗漏百分比原点忘记叠加 viewBox 原点的错误。
+- **新增回归**：在现有 `pattern_transform_origin_test.go` 增加 `TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin`，以 `viewBox="10 20 8 4"` 比较 `50% 50%` 与绝对 `14px 22px` 的完整 raster。保留同一嵌套 viewport、userSpaceOnUse Pattern、CSS rotate 和内容几何。
+- **实现策略**：本轮只补测试，不调整生产矩阵；当前 `pattern.go` 已从活动 viewport 的 origin/size 构造 transform-origin reference box，需由本地运行结果确认其真实行为。
+- **文件纪律**：测试追加到现有 Pattern transform-origin 专题文件，没有新增测试文件。
+- **验证**：GitHub 提交成功；远端环境未运行 gofmt、编译或 Go 测试；CI 忽略。
+- **进度**：缺口识别 100%；回归用例编写 100%；生产行为验证 0%；DEV-965 整体 55%。
+
+建议本地执行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+git rev-parse HEAD
+go test -count=1 -run '^(TestPatternTransformOriginUserSpaceUsesViewportReferenceBox|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin|TestPatternTransformOriginUsesReferencingElementBounds|TestPatternTransformObjectBoundingBoxUsesReferencingUserSpace)$' -v -parallel=1 -timeout=180s .
+```
