@@ -401,3 +401,16 @@ go test -count=1 -run '^TestSVGFilterSpecularLightingIgnoresLightingColorAlpha$'
 ```sh
 go test -count=1 -run '^(TestSVGFilterSpecularLightingHonorsPrimitiveSubregion|TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+
+### DEV-906 增量 — nested viewBox 百分比 Pattern 逐像素对照
+
+- **变更**：在既有 `background_test.go` 扩展无 Filter 隔离用例：同一 4×2 nested viewBox、shear、tile origin 与内容下，将 50%×100% Pattern 与等价 2×2 绝对长度 Pattern 的完整 8×4 输出逐像素比较；保留 mark/gap 明确断言。
+- **提交**：`de298689aca8f7e7dc02e59c0d19a80cc3a65be8`（main）。
+- **验证状态**：静态差异检查完成；Go 定向测试待本地运行，不标记 PASS。CI 忽略。
+- **DEV-906 进度**：场景隔离 100%；逐像素对照 oracle 100%；根因确认 0%；Go 运行验证 0%；整体 50%。
+
+```sh
+go test -count=1 -run '^(TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
+```
