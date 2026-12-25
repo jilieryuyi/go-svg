@@ -955,7 +955,8 @@ go test -count=1 -run '^(TestArcMarkerTangentsAreInvariantUnderCommonScale|TestA
 - **测试**：复用 `background_test.go` 中现有直接绘制、Rotated Pattern 和 Sheared Pattern 测试；未新增测试文件，未修改测试预期。
 - **提交**：`605297691f945b9fa46573c0da21bf64a868b3de`（main）。
 - **验证状态**：完成远程源码修改与静态检查；未在当前环境运行 Go 测试，未声称测试通过。CI 忽略。
-- **下一步**：优先联合运行直接绘制、旋转/剪切 Pattern 的 BackgroundAlpha 与 BackgroundImage 测试，确认同一裁剪修复同时恢复可见绘制和 backdrop 采样。
+- **补充失败记录**：`TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution` 在 08:36:20 的执行结果为绿色而非预期黑色；该次执行早于本提交，属于旧矩阵顺序下的失败，不能作为修复后回归结果。
+- **下一步**：将该用例与直接绘制、旋转/剪切 Pattern 的 BackgroundAlpha 与 BackgroundImage 测试一起在新提交后重跑，确认可见绘制与 backdrop 采样均恢复。
 
 ```sh
 go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisibleContribution|TestBackgroundCapturePublishesRotatedPatternInNestedViewBox|TestBackgroundImageReadsRotatedPatternInNestedViewBox|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox)$' -v -parallel=1 -timeout=120s .
