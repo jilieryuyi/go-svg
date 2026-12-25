@@ -745,3 +745,17 @@ Suggested verification:
 
 建议验证：
 `go test -count=1 -run '^TestSVGFilterSpecularLightingHandlesOverlappingSubImages$' -v -parallel=1 -timeout=120s .`
+
+
+## DEV-910 — 审查 SpecularLighting named input 与 primitive subregion（2026-12-25）
+
+触发日志 `TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion` 仍在包级编译阶段被 `pattern_test.go:11110:5` 旧语法错误阻断；该次测试没有进入 Render 或像素断言。当前 main 已包含 DEV-907 对该语法问题的修复。
+
+静态检查现有 `filter_test.go` 用例：`feFlood result="height"` 先生成命名输入，`feSpecularLighting in="height"` 显式消费该结果，并声明 userSpaceOnUse 子区域 [2,5) × [2,5)。测试期望高光只出现在该 3×3 区域。
+
+检查 `filter.go` 的输入/区域链：`svgFilterDependencyPlan` 将已产生的命名结果解析为真实 producer；`filterPrimitiveInputRegion` 对命名输入读取 producer region；执行阶段通过 invocation.lookup 取命名 surface；Lighting lattice 使用该输入高度图；primitive surface 在提交时同时应用整数 subregion 与精确 float bounds 裁剪，并将命名结果 surface/region 一并发布。该测试中 Flood 的默认输出区域为 filter region，而 Lighting 的显式区域应将输出裁为 [2,5) × [2,5)。当前静态调用链没有显示 named input 丢失或 subregion clipping 被绕过的证据。
+
+本轮不修改生产代码、不放宽断言。静态一致性不能证明实际栅格结果正确；定向测试仍待本地运行。CI 忽略。
+
+定向验证：
+`go test -count=1 -run '^TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion$' -v -parallel=1 -timeout=120s .`
