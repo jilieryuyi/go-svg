@@ -1,3 +1,18 @@
+## DEV-916 — Pattern 深度预算的精确边界与 use 根上下文（2026-12-25）
+
+- **触发**：`TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow` 的 exact-limit 根 Pattern 不可用、one-over-limit 的合法后缀无法独立构建；`TestPatternUseDependencyDepthExactBoundaryAndOverflow/one_over_limit` 错误接受超限 Pattern。
+- **根因一：缓存边界 off-by-one**：Pattern 依赖扫描对缓存和未缓存引用都使用 `>= maxSVGReferenceDepth` 拒绝，和 `canEnterPatternDependencyDepth(currentDepth < max)` 的“允许进入最后一个合法帧”语义不一致。缓存后代恰好达到上限时被误判为超限，连带将合法后缀标记为 depth-limited。
+- **根因二：Pattern 内 use 预算**：扫描 Pattern 内容时，根 Pattern 的活动 tile 上下文未计入 use 入栈判定；只按 use 引用边数判断会比实际活动引用上下文多放行一帧。
+- **修复**：缓存 Pattern 和未缓存 Pattern 的累计深度拒绝条件统一为严格超过上限（`>`），精确达到上限仍允许；Pattern 内容中的 `<use>` 入栈检查额外预留当前 Pattern tile 的活动上下文，但深度摘要仍只记录真实后代引用边，避免缓存摘要重复计数。
+- **测试组织**：复用 `pattern_test.go` 既有 Pattern-only、Pattern-to-use 精确边界/超限与独立 sibling 测试；不新增测试文件、不改预期、不放宽断言。
+- **代码提交**：`pattern.go` — `c5b0e2bcd46e9b0df5b6004a576e64ba91b84705`。
+- **验证**：已复核提交后的相关分支和深度比较；远程 GitHub 编辑环境未运行 Go 测试，定向验证待本地执行，不标记 PASS。CI 忽略。
+- **进度**：失败簇定位 100%；边界模型复核 100%；生产修复提交 100%；静态审查 100%；定向运行验证 0%；DEV-916 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
+```
+
 ## DEV-909 — 高偏心率旋转椭圆弧 marker 端点切线稳定性（2026-12-25）
 
 - **触发**：`TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses` 的四个旋转、长短轴比为 1e9 的子用例方向误差超过 1e-7；无旋转极端比例及较温和偏心率用例通过。
