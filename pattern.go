@@ -1662,9 +1662,17 @@ func patternComputedTransformValue(node *svgNode, depth int, fallbacks []cssCust
 // content must be rasterized in the active target/background context rather
 // than cached as a context-free tile.
 func containerHasDescendantBackgroundFilter(root *svgNode, ids map[string]*svgNode) bool {
+	// Pattern contents can instantiate a Filter-reading subtree indirectly
+	// through one or more <use> elements. Keep the traversal bounded by the
+	// same reference-depth limit as rendering; because this predicate cannot
+	// return an error, reaching that limit with a resolvable next edge must
+	// conservatively classify the content as backdrop-dependent.
+	useStack := make(map[string]bool)
 	var visit func(*svgNode) bool
 	visit = func(node *svgNode) bool {
-		if node == nil { return false }
+		if node == nil {
+			return false
+		}
 		if value, declared := styleProperty(node, "filter"); declared {
 			lower := strings.ToLower(value)
 			urlStart := strings.Index(lower, "url(")
@@ -1674,7 +1682,7 @@ func containerHasDescendantBackgroundFilter(root *svgNode, ids map[string]*svgNo
 					fragment += urlStart + 1
 					end := strings.IndexByte(value[fragment:], ')')
 					if end >= 0 {
-						id := strings.Trim(strings.TrimSpace(value[fragment:fragment+end]), "'\"")
+						id := strings.Trim(strings.TrimSpace(value[fragment:fragment+end]), "'\\\"")
 						if filter := ids[id]; filter != nil && filter.name == "filter" {
 							if dependencies, err := svgFilterDependencyPlan(filter); err == nil {
 								for _, dependency := range dependencies {
@@ -1688,13 +1696,42 @@ func containerHasDescendantBackgroundFilter(root *svgNode, ids map[string]*svgNo
 				}
 			}
 		}
+		if node.name == "use" {
+			href, hasHref := node.attrs["href"]
+			if !hasHref {
+				href = node.attrs["xlink:href"]
+			}
+			id := svgNodeLocalFragmentReference(node, href)
+			if id != "" && !useStack[id] {
+				if target := ids[id]; target != nil {
+					if len(useStack) >= maxSVGReferenceDepth {
+						return true
+					}
+					useStack[id] = true
+					defer delete(useStack, id)
+					if target.name == "symbol" {
+						for _, child := range target.children {
+							if visit(child) {
+								return true
+							}
+						}
+					} else if visit(target) {
+						return true
+					}
+				}
+			}
+		}
 		for _, child := range node.children {
-			if visit(child) { return true }
+			if visit(child) {
+				return true
+			}
 		}
 		return false
 	}
 	for _, child := range root.children {
-		if visit(child) { return true }
+		if visit(child) {
+			return true
+		}
 	}
 	return false
 }
