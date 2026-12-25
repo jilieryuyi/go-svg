@@ -1144,6 +1144,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 				bounds, target, rasterScaleX, rasterScaleY, tileBounds, transform, rasterPattern.transform)
 		}
 		base := p.contentStyle
+		base.patternContentContext = true
 		if contextStyle != nil {
 			base.contextFill, base.contextFillRef = contextStyle.contextFill, contextStyle.contextFillRef
 			base.contextFillBounds, base.contextFillTransform, base.contextFillUserTransform = contextStyle.contextFillBounds, contextStyle.contextFillTransform, contextStyle.contextFillUserTransform
