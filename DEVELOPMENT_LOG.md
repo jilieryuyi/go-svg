@@ -1087,3 +1087,16 @@ go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOr
 ```sh
 go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-948 — 复查缓存命中时混合 use/Pattern 深度未被拒绝（2026-12-25）
+
+- **用户复报**：全量测试失败 1487；仍有 `TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder/inner_definition_first/one_over_limit`，以及 `TestPatternCachedTransitiveDepthAcrossUseChain` 的两个 definition-order overflow 子用例失败，outer Pattern 错误地可用。
+- **静态路径核查**：缓存 paint-server 分支使用 `dependencyDepth + 1 + patternDependencyDepth[ref]`；use 扫描递归时对每条实际 use 边增减 `dependencyDepth`。代码表面具备累计深度和拒绝逻辑，但最新运行结果证明仍有路径漏检。尚不能从静态代码确定是 use 遍历漏边、paint URL 解析遗漏、缓存摘要值缺失还是分支顺序导致。
+- **本轮决定**：不再猜测性调整比较符号或 Pattern 入口预算。下一步必须获得失败点的运行时轨迹，至少包含 paint-server ref、当前 dependencyDepth、缓存摘要、缓存/定义命中状态，以及每条 use 边的深度变化；据此修复真正遗漏的路径。
+- **环境限制**：尝试在容器中 clone 公共仓库失败，原因是 DNS 无法解析 github.com；无 Go 执行器。本轮未改生产代码、未运行测试、未声称 PASS。忽略 CI。
+- **验证命令**：
+
+```sh
+go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
+```
