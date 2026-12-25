@@ -1115,17 +1115,13 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 ```
 
 
-## DEV-950 — 区分 Pattern 自身子树深度与外部调用路径深度（2026-12-25）
+## DEV-950 — 重新核算 Pattern/<use> 混合依赖边数（2026-12-25）
 
-- **分支基线**：复核时 `main` HEAD 为 `e9d0632eef87e1c7f0ef8c31c8b06544b4689f01`。
-- **重新核对的测试结构**：
-  - `TestPatternCachedSubtreeContainingUseDepthBoundary/one_over` 中，独立构建 inner 时，子树包含 `maxSVGReferenceDepth-1` 条 `<use>` 边和末端一条 Pattern paint-server 边，总计恰好 M 条；测试要求 inner 独立可用。outer 再引用 inner，完整调用路径多一条外部 Pattern 边，因此 outer 应失败。
-  - `TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder/one_over_limit` 中，outer 自身包含 `M-1` 条 `<use>` 边和末端一条 Pattern paint-server 边，总计同样为 M 条；测试却要求 outer 失败。
-  - 两个 fixture 的总边数在这两个场景中相同，但 Pattern 子树的边界归属不同：CachedSubtree 要求把 inner 的子树摘要作为独立定义可用，同时在 outer 调用路径上拒绝；MixedUse 要求在 outer 当前扫描路径上拒绝。
-- **关键判断**：不能仅凭总深度或统一的 `>= M` 判断区分这两种情况。深度摘要必须相对于 Pattern 自身入口定义；外部调用者的引用边只能在消费摘要时叠加一次。与此同时，扫描过程中发现的末端 paint-server 引用是否允许恰好到达 M，需要与 renderer 对实际引用栈的 inclusive 语义保持一致。当前 `maximumDepth` 记录、缓存摘要消费和 `depthLimitedAt` 重试状态仍有待运行时证据确认。
-- **本轮处理**：重新检查 `build` 的缓存摘要检查、嵌套 Pattern 入栈、use 递归、缓存/未缓存 paint-server 分支及两个 fixture 的完整构造。没有足够证据确定唯一生产修复，因此不再猜测性修改比较符或测试预期；未修改生产代码。
-- **验证限制**：当前只能通过 GitHub 文件接口检查源码；环境没有 Go 执行器，容器无法解析 github.com。没有运行 Go 测试，不声称通过；按用户要求忽略 CI。
-- **下一步**：需要同一运行中记录 Pattern entry depth、use 边进入深度、末端 paint-server 的当前深度、缓存摘要相对深度，以及独立顶层重试时的 depthLimited 状态。优先对照 CachedSubtree 与 MixedUse 的 one-over 两个子用例，确认失败是在子树自身扫描时产生，还是仅在外部调用者消费摘要时产生。
+- **复核更正**：上一版静态比较遗漏了 Pattern 内容中的第一条 `<use>` 边。`buildCachedPatternUseSubtreeFixture` 的 inner Pattern 本身包含 `use href="#cached-use-subtree-0"`；`buildMixedPatternUseDepthFixture` 的 outer Pattern 同样包含 `use href="#mixed-use-depth-0"`。因此两者都必须把 Pattern→首个 use target 计入，不能用 `useFrames-1` 作为完整 use 边数。
+- **当前结论**：先前“两个 one-over fixture 的完整边数相同且预期冲突”的判断不成立，撤回该判断。重新比较时必须统一计入 Pattern→use、use 链内部边、末端 paint-server 引用，以及外部 Pattern→Pattern 边；还要区分 Pattern 自身入口是否占引用栈帧。
+- **仍需定位**：`depthLimitedAt` 是否污染独立构建、`patternDependencyDepth` 是否保存被拒绝路径的正确相对深度，以及 definition-order 不同是否导致缓存分支绕过或重复计数，仍需实际轨迹确认。
+- **本轮处理**：只修正开发记录中的边数推导，没有修改生产代码或测试预期。无 Go 执行环境，未运行测试、不声称通过；CI 忽略。
+- **下一步**：用现有 fixture 诊断输出核对每条引用边的实际 `dependencyDepth` 变化，优先覆盖 CachedSubtree 的 exact/one-over、MixedUse 的 exact/one-over 和 shallow retry；依据首次越界点修复。
 
 定向验证命令：
 
