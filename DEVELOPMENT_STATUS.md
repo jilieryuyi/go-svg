@@ -463,3 +463,15 @@ go test -count=1 -run '^(TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityT
 ```sh
 go test -count=1 -run '^(TestArcMarkerTangentsAfterLogDomainRadiusCorrection|TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsNearDiameterFeasibilityBoundary)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-917 — 近直径椭圆弧导数 oracle 半弦方向
+
+- **结论**：该失败来自测试 oracle 半弦符号与夹具端点顺序不一致，导致参考切线整体反向；生产代码未修改。
+- **变更**：oracle 改用 `(-xRatio,-yRatio)` 作为 `halfDifference(start,end)` 对应的有符号半弦。
+- **提交**：`36cd9abf41b81377cb718ec43d3f0b8194f5dbbd`（main）。
+- **验证状态**：静态公式复核完成；定向 Go 测试待运行，不标记 PASS。CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle|TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAfterLogDomainRadiusCorrection)$' -v -parallel=1 -timeout=120s .
+```
