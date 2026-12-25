@@ -1394,3 +1394,23 @@ git pull --ff-only origin main
 gofmt -w pattern.go
 go test -count=1 -run '^(TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder|TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternTransformOriginUserSpaceUsesViewportReferenceBox|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-968 — 分离 userSpaceOnUse tile 放置与 objectBoundingBox 内容栅格化
+
+- **用户反馈**：`TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement` 在 Pattern 有 `patternTransform="translate(2 0)"` 时，所有预期红色采样点均透明。
+- **根因**：该组合中 `patternTransform` 只参与 tile 在引用用户坐标系中的放置/采样；内容几何则先按引用对象的 objectBoundingBox 映射到 user space，再选择 canonical tile cell。旧实现把 `inverse(patternTransform)` 和 transform-origin 再次应用到内容栅格，导致构建时移动一次、采样时又移动一次。
+- **生产修复**：`patternUnits=userSpaceOnUse` 且 `patternContentUnits=objectBoundingBox` 时，canonical cell 现在直接从未变换的 target bounds 与 tile 周期确定；内容栅格不再逆向应用 Pattern transform。其他单位组合保持独立分支。
+- **transform-origin 测试校准**：CSS transform-origin 中的长度是相对 reference box 原点的偏移。对 `viewBox="10 20 8 4"`，中心 `(14,22)` 对应 `4px 2px`，不是 `14px 22px`。修正 DEV-965 的等价比较 fixture；生产 transform-origin 解析不作无证据修改。
+- **仍待处理**：`TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的 (20,8)/(32,8) 像素差异仍未定位；不得将其归为本轮修复。
+- **验证**：源码和测试提交成功；远端 GitHub 编辑接口无法执行 gofmt、编译或 Go 测试；CI 忽略。
+- **进度**：根因分析 100%；生产修复/测试校准提交 100%；运行验证 0%；DEV-968 整体 65%。
+
+建议本地执行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+gofmt -w pattern.go pattern_transform_origin_test.go
+go test -count=1 -run '^(TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin|TestPatternTransformOriginUserSpaceUsesViewportReferenceBox|TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform)$' -v -parallel=1 -timeout=180s .
+```
