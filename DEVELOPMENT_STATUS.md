@@ -1500,3 +1500,11 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - 已将 `contentInTile, transformErr := multiplyFiniteMatrices(...)` 改为普通赋值 `=`；两个变量均已在此前声明。未改动矩阵语义。
 - 代码提交：`99ed788faa0363e5252948a8fd489e0b01c59c62`。
 - 源码修复 100%；本地编译/定向测试验证 0%；DEV-974 整体 50%。未标记 PASS；CI 忽略。
+
+
+## 2026-12-25 — DEV-975：Pattern 内容映射编译错误防御性重构
+
+- 用户重复反馈 pattern.go:563:30 的短声明编译错误；远程 main 实际已是 =，表明其构建源码与远程版本不一致。
+- 为避免该处再复用既有错误变量，改为 mappedContent, mapErr := ...，检查错误后再赋给 contentInTile。不改变矩阵语义。
+- 提交：50050b93a55c7ef13a87c06c6b9eabf6e6cd3d3a。需本地同步 origin/main；远程接口无法运行 Go 编译/测试，未标记 PASS；CI 忽略。
+- 源码调整 100%；本地同步确认 0%；编译和三个 Pattern 用例验证 0%；整体 40%。
