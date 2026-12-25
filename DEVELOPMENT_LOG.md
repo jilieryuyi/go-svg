@@ -1190,3 +1190,13 @@ DEV-956 补充：非零 viewBox 的重复 tile 在设备 x=30 处应有标记（
 - 对垂直对齐 fixture，2×4 viewBox 映射到 4×4 tile 的 scale 为 2，源矩形 x=[0,2) 映射到 tile 的完整宽度；xMid 无水平剩余空间，测试原本仅允许每 tile 左半部分着色是不正确的。
 - 修正 pattern_test.go 中两项测试的预期像素及注释；生产代码未改。
 - 提交 624b6e57495a4e6fc9adc8b331194a0ec6f73106。GitHub 写入成功；未执行 Go 测试，不声称通过。CI 忽略。
+
+
+## DEV-960 — 核实 Pattern slice 失败报告与 main 的测试版本差异（2026-12-25）
+
+- 用户复报两项 DEV-959 测试仍失败，错误文本仍将 x=6（Alpha Mask）及 VerticalAlignment 的右侧列判为透明。
+- 重新读取当前远端 main 的 `pattern_test.go`：Alpha Mask 的正确红色集合已是 x=3、6、7；VerticalAlignment 对 y=1、2、5、6 的全部 x=0..11 检查红色。
+- 用户日志所对应的测试断言与远端 main 不同，优先怀疑本地工作树落后于提交 `624b6e57495a4e6fc9adc8b331194a0ec6f73106`。最新文档提交链顶端为 `045c378f8eb48527b12d240ff55c641aca7d38e6`。
+- 本轮没有进一步改测试或生产代码，避免在版本差异未排除前制造无效修复。
+- Go 编译、定向测试、全量测试均未在远端工具环境执行；不声称通过。CI 忽略。
+- 下一步由本地同步 main 后复跑两项定向测试；若仍失败，提交 `git rev-parse HEAD` 与完整新输出，继续针对实际代码路径定位。
