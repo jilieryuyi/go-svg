@@ -1074,3 +1074,16 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 ```sh
 go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-947 — 复核 Pattern 混合引用深度边界的回归风险（2026-12-25）
+
+- **静态审查发现**：DEV-946 新增的 `canEnterNestedPatternDependencyDepth(currentDepth+1 < max)` 和 paint-server `>= max` 拒绝逻辑，可能使既有 `TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow` 的 Pattern-only exact-limit 链提前失败。该测试使用 `patternEdges=maxSVGReferenceDepth` 并明确要求根 Pattern 可用。
+- **与新失败的关系**：mixed-use 与 transitive-use 测试的 one-over 预期也要求到达终端深度时拒绝。两组测试对终端边界的组合表现需要运行时深度轨迹解释，不能单靠替换比较符号解决。
+- **当前决定**：不继续叠加未经执行的猜测性生产改动。保留 DEV-946 现状并将验证状态维持为 0%；优先要求同一批定向测试验证 Pattern-only、use-only、mixed-use、transitive cache 的 exact/one-over。
+- **执行环境**：GitHub 文件接口可读写，但本轮容器无法解析 github.com，无法 clone；无可用 Go 测试运行时。未声称任何测试通过；CI 结果忽略。
+- **定向命令**：
+
+```sh
+go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
+```
