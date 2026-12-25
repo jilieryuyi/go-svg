@@ -2650,3 +2650,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run the mapping, transform-origin, and adjacent Pattern percentage tests locally.
 - [ ] Continue independent diagnosis of the remaining transformed nested-viewport percentage sample mismatch.
 - Status: root-cause analysis 100%; production/test commits 100%; runtime validation 0%; acceptance pending. CI ignored.
+
+
+## DEV-969 — Canonical phase for userSpaceOnUse Pattern content (2026-12-25)
+
+- [x] Identify the mismatch: sampling subtracts the tile's canonical phase, while no-viewBox userSpaceOnUse content rasterization did not shift content by that phase.
+- [x] Apply the same negative canonical phase to both contextual and shared raster construction paths for userSpaceOnUse tile/content combinations.
+- [x] Keep viewBox-backed Pattern content on its independent viewBox mapping.
+- [ ] Run nested viewport percentage and absolute-length differential regressions locally.
+- [ ] Diagnose the remaining nested non-zero-viewBox transform-origin percentage/length render mismatch independently; do not alter parseTransformOrigin without runtime evidence.
+- Status: phase root cause 100%; source patch 100%; runtime validation 0%; acceptance pending. CI ignored.
