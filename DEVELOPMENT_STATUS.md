@@ -527,3 +527,18 @@ go test -count=1 -run '^(TestArcMarkerTangentsNearDiameterMatchEllipseDerivative
 go test -count=1 -run '^(TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses|TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle|TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle)$' -v -parallel=1 -timeout=120s .
 ```
 
+
+
+### DEV-922 — SVG Path Arc 负半径绝对值语义
+
+- **规范点**：SVG Paths 的椭圆弧参数中，负的 `rx` / `ry` 按其绝对值处理；不能把负半径解释为反射或直接拒绝。
+- **覆盖缺口**：`arcToPoints` 已对两个半径取绝对值，但现有路径解析测试没有对正/负半径生成的实际路径几何做等价性验证。
+- **变更**：在既有 `path_parser_test.go` 增加 `TestPathArcNegativeRadiiUseAbsoluteValues`，比较正半径与负 X、负 Y、双负半径三种输入的解析几何；覆盖 small/large arc 与两个 sweep 方向，共 12 个组合。复用现有测试文件。
+- **生产代码**：未改动；现有实现已显式执行 `math.Abs(rx), math.Abs(ry)`。
+- **验证状态**：静态检查完成；Go 定向测试待运行，不标记 PASS。CI 忽略。
+- **进度**：规范点确认 100%；覆盖增量 100%；静态审查 100%；Go 运行验证 0%；DEV-922 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestPathArcNegativeRadiiUseAbsoluteValues|TestArcToPointsRejectsNonFiniteGeometry|TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses)$' -v -parallel=1 -timeout=120s .
+```
+
