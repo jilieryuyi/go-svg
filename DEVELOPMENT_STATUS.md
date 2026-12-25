@@ -475,3 +475,14 @@ go test -count=1 -run '^(TestArcMarkerTangentsAfterLogDomainRadiusCorrection|Tes
 ```sh
 go test -count=1 -run '^(TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle|TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAfterLogDomainRadiusCorrection)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-918 — 旋转坐标下 Marker 切线缩放不变性
+
+- **变更**：在 `marker_test.go` 增加旋转椭圆的共同缩放不变性测试，覆盖 37° 旋转、1e-100/1/1e100 尺度及全部 largeArc/sweep 组合；复用现有测试文件。
+- **提交**：`d0590a2af39899981049d59ab566c1863643f816`（main）。
+- **验证状态**：静态审查完成；Go 定向测试待运行，不标记 PASS。CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsAreInvariantUnderCommonScaleWithRotation|TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsAfterLogDomainRadiusCorrection)$' -v -parallel=1 -timeout=120s .
+```
