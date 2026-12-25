@@ -15416,7 +15416,7 @@ func TestPatternTransformKeepsViewBoxContentMappingSeparateFromTilePlacement(t *
 
 func TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement(t *testing.T) {
 	img := renderPatternCoordinateSystemFixture(t,
-		`patternUnits="userSpaceOnUse" contentUnits="objectBoundingBox" x="0" y="0" width="4" height="4" patternTransform="translate(2 0)"`,
+		`patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="4" height="4" patternTransform="translate(2 0)"`,
 		`<rect width="0.125" height="1" fill="red"/>`, 16, 4)
 	assertRedAndTransparentX(t, img,
 		[]int{2, 3, 6, 7, 10, 11, 14, 15},
