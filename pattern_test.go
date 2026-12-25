@@ -14835,7 +14835,9 @@ func TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip(t *testing
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" x="10" y="20" width="4" height="4">
 				<g transform="skewX(45)">
-					<rect width="2" height="6" fill="red"/>
+					<!-- Keep the mark in the nested viewBox user space after
+					     skewX adds y to x and the tile origin is normalized. -->
+					<rect x="-10" y="20" width="2" height="6" fill="red"/>
 				</g>
 			</pattern>
 		</defs>
