@@ -1100,3 +1100,16 @@ go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAnd
 ```sh
 go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-949 — Cached Pattern 子树深度边界与独立定义构建冲突（2026-12-25）
+
+- **用户反馈**：全量测试失败 1491。CachedSubtree 用例中，inner-first 的 one-over 未构建独立 inner；outer-first 的 exact-limit 错误拒绝 outer；outer-first 的 one-over 同样未构建独立 inner。
+- **代码审查**：`build(id)` 的 `depthLimited` 重试逻辑只允许从严格浅于 `depthLimitedAt[id]` 的深度重新扫描。嵌套构建留下的限制状态可能使后续顶层定义构建受到影响；当前缺少实际调用顺序和标记写入深度，不能确认具体是哪次标记造成失败。
+- **边界契约复核**：CachedSubtree 与 MixedUse fixture 都通过 use 链到达末端 paint-server Pattern，但两者对边界结果的预期不同。必须明确“引用边计数是否 inclusive”以及“终端 Pattern 是否必须保留一个额外 tile-scope 预算”。在统一契约前不改 `>` / `>=`，也不修改测试断言。
+- **本轮未改生产代码**：没有可用 Go 执行器；容器网络无法解析 github.com。没有运行测试或声称通过。忽略 CI。
+- **下一步诊断**：记录 build 入口、`markDepthLimited` 写入和顶层重试清除三个位置的 `id`、`dependencyDepth`、`depthLimitedAt`、缓存摘要和父 Pattern 调用关系，比较 CachedSubtree / MixedUse 两个 fixture。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow)$' -v -parallel=1 -timeout=180s .
+```
