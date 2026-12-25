@@ -1,3 +1,15 @@
+## DEV-925 — Pattern nested-reference depth boundary regression (2026-12-25)
+
+- **输入失败**：`TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow/exact_limit`：root Pattern 在恰好 `maxSVGReferenceDepth` 条 Pattern→Pattern 边时被拒绝；`one_over_limit`：超限链的合法后缀无法独立构建。`TestPatternUseDependencyDepthExactBoundaryAndOverflow/one_over_limit`：Pattern→use 链超出边界却仍可用。
+- **关联实现**：`pattern.go` 的 `buildPatterns.build` 同时维护活动 `dependencyDepth`、缓存摘要 `patternDependencyDepth`、失败重试位置 `depthLimitedAt`；Pattern、use、已缓存 Pattern 三类路径都在此汇合。失败组合说明不能只改常量或简单增减一层：需要保证活动路径、缓存摘要和失败重试使用同一套“相对当前 Pattern 入口”的边数定义。
+- **已审查的边界**：顶层 Pattern 本身不占 Pattern→Pattern 边；嵌套 Pattern 进入时才加一；Pattern 内 use 的预算还包含活动 Pattern 内容作用域。缓存 Pattern 分支使用 `dependencyDepth + 1 + patternDependencyDepth[ref]`，而失败路径通过 `depthLimitedAt` 决定是否允许从更浅入口重试。
+- **本轮结论**：已定位到需要联动审查的三个状态变量和两条不同引用路径；尚未从可执行复现确认哪处计数/摘要写入与调用入口不一致，因此本轮不提交猜测性 off-by-one 改动，也不更改测试期望。当前远程 GitHub 环境不能运行 Go 测试。
+- **进度**：失败归类 100%；相关代码路径审查 65%；根因确认 0%；生产修复 0%；定向回归 0%；DEV-925 整体 30%。CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain)$' -v -parallel=1 -timeout=120s .
+```
+
 ## DEV-924 — Zero-alpha Source hidden RGB in feBlend no-composite (2026-12-25)
 
 - **失败**：`TestBlendFilterSurfacesAllModesAlphaMatrix` 仅 `difference`、`exclusion` 两个子测试失败。输入 source 为 RGBA(0,0,0,0)，backdrop 为 RGBA(32,64,96,128)；no-composite 输出隐藏 RGB 被错误保留为 0，预期保留 blend function 对隐藏通道的计算结果 (32,64,96)，alpha 仍为 0。
