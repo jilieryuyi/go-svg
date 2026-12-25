@@ -424,3 +424,13 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
 - **No rendering semantics changed.** The trace is intended to distinguish an empty shared tile from a non-empty tile sampled at an incorrect phase or clipped later by the nested SVG viewport.
 - **Validation:** source inspection only; Go tests were not run here. CI ignored.
 - **Progress:** trace instrumentation 100%; runtime trace collection 0%; root-cause confirmation 0%; functional correction 0%; focused tests 0%.
+
+
+## DEV-996 — Expose contextual Pattern rejection and build-failure stages (2026-12-25)
+
+- **Input status:** the latest user report repeats the same three failing tests and 1472 full-suite failures, but does not include the requested `GO_SVG_PATTERN_TRACE_ID=p` output. Therefore the DEV-995 shared-tile runtime branch and DEV-994 percentage-resolution runtime behavior remain unobserved.
+- **Static review:** confirmed nested SVG rendering scopes the shared budget viewport around descendant painting via `pushViewport` in `renderNodeContent`. Dynamic Pattern percentages are resolved in `sampleWithContext` from that active viewport before `contextualTile` is called. This supports the intended deferred-resolution architecture but does not prove why the observed pixels remain transparent.
+- **Diagnostic change:** added `contextual-rejected` for invalid contextual tile preconditions and `contextual-build-failed` for a failed tile build, including the active viewport, resolved tile coordinates, bounds, target transform, tile bounds, and failure generation. This distinguishes early context rejection from a child-render/cache build failure; successful builds continue to emit the existing `content-map` / `content-complete` records.
+- **No rendering semantics changed.**
+- **Validation:** static source review only; no Go tests run in this remote editing environment. CI ignored.
+- **Progress:** failure stage instrumentation 100%; runtime trace acquisition 0%; root-cause confirmation 0%; functional correction 0%; focused test verification 0%.
