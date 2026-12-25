@@ -1,3 +1,17 @@
+## DEV-942 — Inline important rank 实际代码对齐与 CSS recovery 复核（2026-12-25）
+
+- **本轮用户复测**：全量失败数 1471（此前 1469，数量有波动）；最近三项仍为 inline important custom-property `revert-layer`、嵌套 media/layer recovery、inline important 对 named-layer important 的胜出。
+- **代码核查发现**：`cssCascadeCandidates` 当前 `engine.go` 实际仍把 inline important 的 `layerRank` 设为 `-1`，与 DEV-941 文档声称的最高 rank 不一致。这是此前修改没有落在当前有效实现上的明确证据。本轮已将该分支改为 `1 << 30`，使 inline important 与最高优先级层级 rank 平齐，再由 `inline` tie-break 胜出。提交 `ef4cf686241cb891e15e210fc1a37ca589a32996`。
+- **revert-layer**：`cssCustomPropertyValueWithNode` 中当前过滤条件会保留 stylesheet candidates；但用户仍复现失败，说明需进一步追踪该用例运行时是否进入此函数、候选列表是否含有 stylesheet declaration，以及 var() 求值最终使用的 definition node。本轮不把它标记为修复。
+- **nested media/layer recovery**：再次逐段核对发现 `@media` 与 `@layer` 都复用共享扫描预算，且非法层名分支会跳过当前 layer block 后继续扫描。仅凭静态代码仍不能解释只产出一条规则；本轮不做未经证实的解析器修改。下一步需要在本地运行该单测，记录每轮 `parseSheet` 的输入长度、budget、`atName`、prelude、block bounds、layer-name parse 结果及 out 数量。
+- **验证状态**：未运行 Go 测试；GitHub 文件编辑接口不提供 Go 执行环境。1471 为用户本地全量测试结果；CI 忽略。
+- **下一步**：优先执行三项 CSS 定向回归；若两个 custom-property 用例仍失败，临时在 `cssCascadeCandidates`、`cssCustomPropertyValueWithNode` 和 `resolveCSSVariablesWithStack` 记录候选来源/inline/important/layerRank/winner/definitionNode；对 nested recovery 单独记录 scanner 游标和预算，确认首个被丢弃的规则。
+- **进度**：inline important rank 源码对齐 100%（待测试）；inline custom-property revert-layer 根因定位 55%；nested media/layer recovery 根因定位 45%；DEV-942 40%。
+
+```sh
+go test -count=1 -run '^(TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-941 — inline important 自定义属性优先级与 revert-layer 候选保留（2026-12-25）
 
 - **新增失败信号**：inline important 自定义属性仍未稳定胜出；inline important `revert-layer` 暴露未分层 stylesheet important 的用例仍失败；嵌套 media/layer recovery 仍只收集到一条规则。
