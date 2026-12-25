@@ -1,3 +1,17 @@
+## DEV-937 — Pattern cached exact-boundary and CSS screen media matching (2026-12-25)
+
+- **Persistent failures**: `TestPatternDepthLimitedDependencyCanBeRetriedShallow`, `TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`, and `TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`.
+- **Pattern re-review**: The follow-up code still had two cached-dependency checks using `neededDepth >= maxSVGReferenceDepth`, incorrectly rejecting a cached dependency whose required path lands exactly on the maximum. Changed those checks to reject only `neededDepth > maxSVGReferenceDepth`. The uncached nested-Pattern entry keeps its additional tile-dependency reservation; it is not conflated with an ordinary use edge.
+- **CSS**: Added direct recognition for `screen`, `all`, `only screen`, and `only all` in `cssMediaQueryMatchesSVG`, and explicit exclusion of print. Recursive parsing of matching media blocks from DEV-936 remains.
+- **Commits**: `f8005556e36d17171756208ce68dda0bd2dde86e` (`pattern.go`); `b0763babcd3f1e812f15c987948d7ac85af80edf` (`engine.go`).
+- **Validation**: Go tests were not executed; the remote GitHub editing interface has no Go runtime. No PASS claim. CI ignored.
+- **Next**: Run targeted tests. If the deep consumer still builds, inspect whether the use-subtree paint reference reaches `resolveDependencies` and whether `depthLimited[id]` triggers before `buildPatternTile`. If CSS still collects one rule, inspect the namespace-prelude `remaining` slice and media block open/close offsets.
+- **Progress**: Cached exact-boundary edit 100%; media-type recognition 100%; execution validation 0%; DEV-937 55%.
+
+```sh
+go test -count=1 -run '^(TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-936 — Pattern nested dependency budget and CSS media/layer recovery (2026-12-25)
 
 - **Reported failures**: `TestPatternDepthLimitedDependencyCanBeRetriedShallow`, `TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`, and `TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`.
