@@ -1,3 +1,17 @@
+## DEV-940 — inline custom-property revert-layer 回滚范围修正（2026-12-25）
+
+- **新增失败信号**：`TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers/inline_important_custom_property_revert-layer_preserves_unlayered_stylesheet_important` 中自定义属性回退结果错误；Pattern 深层依赖重试仍失败；嵌套 media/layer recovery 仍失败。
+- **本轮修复**：`engine.go` 的 `cssCustomPropertyValueWithNode` 中，inline `revert-layer` 只移除同重要性层级中的 inline candidate，不再同时删除 unlayered stylesheet candidate。这样 `--corner: revert-layer !important` 可以重新暴露样式表中的 `--corner: 4px !important`。提交 `a18708e0ea8950072ec2152aa1e71559b92cb878`。
+- **Pattern 复核**：依赖扫描在 use 目标上确实沿目标子树递归，且 paint URL 检查位于目标节点递归路径中；现有失败说明单纯补充属性读取仍不足以证明深层引用被正确计数。本轮没有再改 Pattern 深度条件，避免破坏 href/use exact-boundary 语义。
+- **CSS recovery 复核**：测试输入包含 inactive `@media print`、active `@media screen`、非法层名 `parent..broken`、有效 `recovered` 层和后续外层 `outside` 层。解析器代码路径看起来应当跳过非法层块并继续，但缺少运行时游标/预算数据，尚不能确认失败发生在 media block 定位、layer name validation 还是 rule emission。
+- **验证状态**：未运行 Go 测试；远程 GitHub 编辑接口不提供 Go 执行环境。CI 忽略。
+- **下一步**：先复测 revert-layer 单测；Pattern 应在本地对 terminal rect 的 raw fill、解析出的 fragment ref、dependencyDepth、depthLimited[id] 做断点/临时日志；CSS 应记录 media/layer scanner 的 open/close、剩余 raw 长度、budget 和 out 长度。取得这些数据后再对两条持续失败路径做单点修改。
+- **进度**：inline custom-property revert-layer 候选保留逻辑 100%（代码层面，待测试）；Pattern 深层依赖根因定位 30%；CSS recovery 根因定位 45%；DEV-940 40%。
+
+```sh
+go test -count=1 -run '^(TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-939 — Pattern 显式 paint 声明扫描优先级（2026-12-25）
 
 - **新增失败信号**：`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_built_during_outer/one_over` 中 outer Pattern 被错误构建；`TestPatternDepthLimitedDependencyCanBeRetriedShallow` 仍失败；CSS nested media/layer recovery 仍失败。
