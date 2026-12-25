@@ -5057,3 +5057,14 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - `TestPatternContextCacheEnforcesEntryAndPixelBudgets` 的 aggregate pixels、entry count、invalid rectangle 全部 PASS。
 - 日志仍以 `FAIL` 结束，并包含 `go [setup failed]`、`test [setup failed]` 摘要；没有相应诊断正文。当前只能确认上述定向测试通过，不能宣称全量测试通过或推断 setup 失败根因。
 - 生产代码未修改；本轮仅记录用户本地验证证据与下一步诊断边界。远程编辑环境未执行 Go 测试；CI 忽略。
+
+
+## DEV-1009 — Pattern 内容 Filter 的 Background 栅格坐标映射（2026-12-25）
+
+- 基线复现：用户本地 `TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges` 在回退宽范围映射后仍失败，最终像素为纯蓝 `RGBA(0,0,255,255)`；证明根因存在于原有 Pattern Filter 背景采样路径，而非此前宽范围补丁。
+- 诊断证据：Filter 的 `feBlend` 已读取正确的父级快照，且在 tile 栅格左上 2×2 像素输出了正确的黑色；但 Pattern 内容以 4× supersampling 栅格化，实际采样点位于 tile 栅格 (2,2)、(6,2) 等位置，原背景输入仍按文档 1×设备像素坐标放置，导致这些采样点读到透明背景。
+- 生产修复：仅当 Filter 目标是 Pattern 资源的直接子节点且继承 Pattern sample transform 时，将 Filter invocation 的 raster-to-user 映射与 `paintUserSampleTransform` 组合，再用既有背景采样器物化 BackgroundImage/BackgroundAlpha；复用 invocation 预算与生命周期。未修改通用 Filter 的默认坐标语义。
+- 提交：`fcd51994d4e7d3e5669fd1832bdd1887b4cb675f`、`363233c503f3a389971c0ce4ae94dd8cd2eb5015`。
+- 用户本地验证：`go test . -count=1 -run '^TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges$' -v -timeout=60s` PASS。
+- 尚未验证：Pattern 子树中间隔有 g/use/nested svg 的 Filter、旋转/剪切 Pattern、filterRes、BackgroundAlpha 单独输入，以及 Background scope/cache/budget 重试回归。远程编辑环境未执行 Go 测试；CI 忽略。
+- **进度**：根因定位 100%；直接子节点生产修复 100%；单项回归验证 100%；嵌套/仿射/双输入回归 0%；DEV-1009 整体 65%。
