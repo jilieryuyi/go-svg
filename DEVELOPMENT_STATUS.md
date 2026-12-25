@@ -1217,3 +1217,17 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 
 
 DEV-956 补充校准：非零 viewBox（10,20）的可见 Pattern 内容按 user-space 周期平移后，预期标记位于设备坐标 x=30；x=27、33 为透明采样点。测试现已明确断言这一相位差，避免把第二个视口的合法重复 tile 误判为缓存泄漏。该修订仍仅调整测试预期，不改生产代码。
+
+
+## 2026-12-25 — DEV-957：Pattern 三项回归分流
+
+- 读取当前 `main`：最近提交 `cff336a1b333a7194ea629d9bc041adc9281fd80`；源码 blob：`pattern.go` = `b49a66ae56a320abbf43170cd72820f343fb31a5`，`pattern_test.go` = `d9429ecd2d1b02d32fef9b41da59188be9d1a644`。
+- 记录最新 1483-failure 测试报告中的三项 Pattern 失败：CSS transform 覆盖 viewBox、不同原点 sibling viewport 的缓存/百分比坐标、百分号编码 href 模板继承。
+- 静态核对 transform cascade 和 contextual cache key；目前尚无足够运行时证据锁定根因，不提交比较符/矩阵顺序/缓存键猜测性改动。
+- 后续按 DEV-957A/B/C 分别补最小诊断并修复；所有同模块测试继续放在 `pattern_test.go`。
+- Go 编译、定向测试、全量测试本轮均未执行；不标记通过。CI 忽略。用户未提供本地 HEAD，待本地同步确认。
+- 进度：失败分类 100%；静态定位 45%；根因运行时确认 0%；生产修复 0%；定向验证 0%；条目整体 25%。
+
+```sh
+go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternHrefPercentEncodedFragmentAndMalformedReference)$' -v -parallel=1 -timeout=180s .
+```
