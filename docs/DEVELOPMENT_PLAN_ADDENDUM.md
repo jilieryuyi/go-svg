@@ -243,3 +243,8 @@ This file records incremental plan entries that are appended without rewriting t
 - **Compressed SVG fixture:** `testSVG` has an intrinsic 2:1 viewport (20×10), but the compressed-stream test sampled pixel (5,5) after rendering to `DefaultOptions`'s 256×256 output. That samples the vertical letterbox, not the red viewport. Render the compressed and reader variants at 20×10 so the assertion checks actual document content.
 - **Implementation note:** compressed decoding itself already routes both gzip and zlib through bounded decompression before SVG parsing. This change corrects the regression test's viewport mismatch rather than masking a decoder failure.
 - **Validation:** not run locally; no PASS claimed. CI ignored.
+
+
+## DEV-955 — Pattern depth failure diagnostics
+
+The mixed-use paint-server boundary and cached transitive-depth tests now rerun only a failing fixture with `GO_SVG_PATTERN_DEPTH_DEBUG=1`. This preserves quiet successful runs while capturing the exact dependency traversal, cache summary, and depth-limit decisions needed for the next production fix. No production behavior changed; local Go verification remains pending.
