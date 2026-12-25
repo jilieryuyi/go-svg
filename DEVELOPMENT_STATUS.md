@@ -1,3 +1,17 @@
+## DEV-939 — Pattern 显式 paint 声明扫描优先级（2026-12-25）
+
+- **新增失败信号**：`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_built_during_outer/one_over` 中 outer Pattern 被错误构建；`TestPatternDepthLimitedDependencyCanBeRetriedShallow` 仍失败；CSS nested media/layer recovery 仍失败。
+- **本轮修改**：`pattern.go` 的依赖扫描顺序改为先读取 inline style 声明，再读取 presentation attribute，最后才回退 computed-style helper。依赖扫描会遍历 detached 的 `<use>` 目标，不能让计算样式的默认值或父级上下文掩盖目标节点自身显式声明的 paint-server URL。提交 `c9a4c068f8fe7eee44c0654bbbed0d6f2554f6f4`。
+- **诊断判断**：上轮仅在 `styleProperty` 返回 false 时回退不够稳健；现在显式声明优先，直接消除 detached 子树扫描对 computed-style helper 的依赖。该改动仍待用户定向测试验证。
+- **未解决**：Pattern 的 depth-limited retry 传播与 CSS nested media/layer recovery 尚未证明修复。CSS 的 at-rule scanner 已核查媒体分支、layer invalid-name 跳过和 stylesheet budget 初始化；目前未找到足够证据支持新的 CSS 代码改动，因此不做猜测性修改。
+- **验证状态**：未运行 Go 测试；GitHub 文件编辑接口不能执行 Go。CI 忽略。
+- **下一步**：优先复测三个 Pattern 深度边界用例，确认显式 paint URL 是否被扫描。CSS 用例需要运行时逐段记录 `@media` 的 prelude/open/close、`@layer` 的解析结果及最终 out 数量，避免继续猜测 parser 分支。
+- **进度**：显式 paint 声明扫描优先级 100%；定向执行验证 0%；Pattern depth retry 仍待定位；CSS nested recovery 根因定位 40%；DEV-939 35%。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-938 — use 子树 paint reference 发现与重复失败复核（2026-12-25）
 
 - **持续失败**：`TestPatternDepthLimitedDependencyCanBeRetriedShallow`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`、`TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`。
