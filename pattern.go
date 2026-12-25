@@ -914,6 +914,24 @@ func patternContextTileBounds(width, height, scaleX, scaleY float64) (image.Rect
 	return image.Rect(0, 0, int(rasterWidth), int(rasterHeight)), true
 }
 
+func patternTraceMatchesID(p *svgPattern) bool {
+	return p != nil && p.definitionID != "" && os.Getenv("GO_SVG_PATTERN_TRACE_ID") == p.definitionID
+}
+
+func patternTraceMatchesPoint(x, y float64) bool {
+	raw := strings.TrimSpace(os.Getenv("GO_SVG_PATTERN_TRACE_POINT"))
+	if raw == "" {
+		return false
+	}
+	parts := strings.Split(raw, ",")
+	if len(parts) != 2 {
+		return false
+	}
+	traceX, errX := strconv.Atoi(strings.TrimSpace(parts[0]))
+	traceY, errY := strconv.Atoi(strings.TrimSpace(parts[1]))
+	return errX == nil && errY == nil && int(math.Floor(x)) == traceX && int(math.Floor(y)) == traceY
+}
+
 func patternContextStyleKey(style *svgStyle) string {
 	if style == nil { return "" }
 	colorKey := func(value color.Color) string {
@@ -1090,6 +1108,15 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 		}
 		if !valid {
 			return ErrTemporaryPixelLimit
+		}
+		if patternTraceMatchesID(&rasterPattern) {
+			fmt.Fprintf(os.Stderr, "[pattern-trace] build id=%s units=%s contentUnits=%s raw=(%q,%q,%q,%q) resolved=(%.9g,%.9g,%.9g,%.9g) viewport=(%.9g,%.9g,%.9g,%.9g) bounds=%+v target=%+v rasterScale=(%.9g,%.9g) tileBounds=%v contentTransform=%+v patternTransform=%+v\\n",
+				rasterPattern.definitionID, rasterPattern.units, rasterPattern.contentUnits,
+				rasterPattern.rawX, rasterPattern.rawY, rasterPattern.rawWidth, rasterPattern.rawHeight,
+				rasterPattern.x, rasterPattern.y, rasterPattern.width, rasterPattern.height,
+				rasterPattern.budget.viewportOriginX, rasterPattern.budget.viewportOriginY,
+				rasterPattern.budget.viewportWidth, rasterPattern.budget.viewportHeight,
+				bounds, target, rasterScaleX, rasterScaleY, tileBounds, transform, rasterPattern.transform)
 		}
 		base := p.contentStyle
 		if contextStyle != nil {
@@ -1321,7 +1348,13 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 	if p.contextual {
 		tile = p.contextualTile(bounds, m, contextStyle)
 	}
+	tracePoint := patternTraceMatchesID(p) && patternTraceMatchesPoint(x, y)
 	if tile == nil {
+		if tracePoint {
+			fmt.Fprintf(os.Stderr, "[pattern-trace] sample id=%s point=(%.9g,%.9g) tile=nil bounds=%+v target=%+v local=%+v base=%+v inverse=%+v viewport=(%.9g,%.9g,%.9g,%.9g)\\n",
+				p.definitionID, x, y, bounds, m, local, base, inv,
+				p.budget.viewportOriginX, p.budget.viewportOriginY, p.budget.viewportWidth, p.budget.viewportHeight)
+		}
 		return nil
 	}
 	lx, ly := inv.point(x, y)
@@ -1347,6 +1380,15 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 	}
 	px := int(math.Floor(tx * sampleScaleX))
 	py := int(math.Floor(ty * sampleScaleY))
+	if tracePoint {
+		var sampled color.Color
+		if image.Pt(px, py).In(tile.Bounds()) {
+			sampled = tile.At(px, py)
+		}
+		fmt.Fprintf(os.Stderr, "[pattern-trace] sample id=%s point=(%.9g,%.9g) bounds=%+v target=%+v local=%+v base=%+v inverse=%+v localPoint=(%.9g,%.9g) phase=(%.9g,%.9g) tilePoint=(%.9g,%.9g) sampleScale=(%.9g,%.9g) pixel=(%d,%d) tileBounds=%v pixelColor=%v opacity=%.9g\\n",
+			p.definitionID, x, y, bounds, m, local, base, inv, lx, ly, phaseX, phaseY, tx, ty,
+			sampleScaleX, sampleScaleY, px, py, tile.Bounds(), sampled, p.opacity)
+	}
 	if !image.Pt(px, py).In(tile.Bounds()) {
 		return nil
 	}
