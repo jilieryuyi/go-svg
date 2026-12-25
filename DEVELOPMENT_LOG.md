@@ -1043,3 +1043,20 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 ```sh
 go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-945 — Pattern 缓存子树深度摘要与浅层重试复核（2026-12-25）
+
+- **最新失败**：用户全量测试报告 1490 个失败；最新三个仍为 `TestPatternCachedSubtreeContainingUseDepthBoundary` 两种构建顺序的 `one_over`，以及 `TestPatternDepthLimitedDependencyCanBeRetriedShallow`。
+- **分支基线**：`main` 当前 HEAD 为 `bf44fd183c062a7160374cade49263f3b1802ca8`（提交信息：Record Pattern dependency fixture edge count correction）。
+- **源码复核**：重新检查 `pattern.go` 的 `build` 缓存命中前检查、`patternDependencyDepth` 摘要写入、`recordDependencyDepth` 活跃 Pattern 帧传播、`resolveDependencies` 的 use 目标递归，以及深度失败的记录/浅层清除路径。当前实现已覆盖“缓存依赖摘要 + 当前引用边”以及“use 进入前检查、进入后计数”两条路径；仅凭静态阅读仍无法解释实际运行结果与预期不符的原因。
+- **重要判断**：不能再把简单调整 `>` / `>=` 或额外预留一帧当作修复；这会再次混淆 Pattern tile 扫描作用域与真实 SVG 引用边。需要在本地运行时观察 inner Pattern 完成时的 `maximumDepth`、`patternEntryDepth`、`patternDependencyDepth[inner]`，以及 outer 命中缓存前的 `dependencyDepth` / `neededDepth`；retry 用例还需观察 terminal rect 的解析 paint URL、当前 use 深度和 `depthLimited[deep]`。
+- **代码变更/验证**：本轮未修改生产代码，也未声称测试通过。当前 GitHub 远程文件接口不提供 Go 执行环境，无法在此验证临时诊断或运行定向测试；CI 结果继续忽略。
+- **下一步**：取得上述运行时值后，只修正摘要传播或 retry 状态中被证实错误的一处；保持两个构建顺序、exact/one-over、深层失败后浅层重试及独立 sibling 的回归测试集中在 `pattern_test.go`。
+- **进度**：失败复现信息整理 100%；相关控制流静态复核 100%；运行时根因定位 35%；生产修复 0%；定向 Go 验证 0%；DEV-945 整体 30%。
+
+定向验证命令：
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
