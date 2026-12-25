@@ -1998,12 +1998,12 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// though the corresponding user-space coordinates fall inside it.
 	contentTransform := matrix{a: p.scaleX, d: p.scaleY}
 	if units == "userSpaceOnUse" && contentUnits == "userSpaceOnUse" && !hasViewBox {
-		// Match the contextual raster path: pixel zero represents the
-		// canonical phase of the repeated tile, not user-space coordinate zero.
-		phaseX, phaseY := math.Mod(x, w), math.Mod(y, h)
-		if phaseX < 0 { phaseX += w }
-		if phaseY < 0 { phaseY += h }
-		contentTransform.e, contentTransform.f = -phaseX*p.scaleX, -phaseY*p.scaleY
+		// Pattern content stays in the referencing user coordinate system.
+		// Map the declared Pattern origin to tile pixel zero; the sampler
+		// independently reduces that origin to its canonical repetition phase.
+		// Using the phase here is not equivalent when child transforms move
+		// geometry across tile boundaries (for example skewX/rotate).
+		contentTransform.e, contentTransform.f = -x*p.scaleX, -y*p.scaleY
 	}
 	if units == "objectBoundingBox" {
 		// objectBoundingBox tile coordinates are normalized and need their
