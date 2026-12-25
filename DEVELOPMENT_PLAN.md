@@ -30788,3 +30788,12 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 3. [ ] 若定向测试仍失败，再修正 contextual tile 内容坐标映射。
 4. [ ] 与 DEV-979 的 objectBoundingBox tile 变换、DEV-977 的动态 viewport 百分比问题分别验证。
 
+
+
+### DEV-981 — 非交换 Pattern 变换测试断言
+
+1. [x] 按 SVG 命名颜色定义修正 `green` 像素 RGB 断言（#008000）。
+2. [ ] 运行该测试，确认两种变换顺序的绘制区和透明区均符合预期。
+3. [ ] 独立定位混合 patternUnits/patternContentUnits 的 contextual tile 内容映射缺失。
+4. [ ] 独立定位嵌套 SVG viewport 下动态百分比 Pattern 的采样坐标。
+
