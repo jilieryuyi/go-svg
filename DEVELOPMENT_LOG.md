@@ -1,3 +1,16 @@
+## DEV-942 — Align inline important rank with the active cascade implementation (2026-12-25)
+
+- **User rerun**: 1471 full-suite failures; the latest three still include inline important custom-property `revert-layer`, nested media/layer recovery, and inline important versus named-layer important.
+- **Concrete source mismatch**: Re-fetching `engine.go` showed that `cssCascadeCandidates` still assigned inline important declarations `layerRank = -1`, despite DEV-941's note claiming the rank had been raised. Changed the active branch to `1 << 30`; the inline flag now breaks equal-rank ties in favor of inline declarations. Commit: `ef4cf686241cb891e15e210fc1a37ca589a32996`.
+- **Still unresolved**: The custom-property-specific `revert-layer` path currently retains stylesheet candidates in its filter, but the user still observes the wrong computed geometry. Need runtime evidence for whether this resolver is entered and what candidate stream/definition node is used; no claim of a fix.
+- **Nested recovery**: Rechecked recursive `@media` / `@layer` parsing and invalid layer-name block skipping. Static inspection does not establish why only one rule is emitted. No speculative parser change.
+- **Validation**: Go tests not run; GitHub file editing has no Go runtime. CI ignored.
+- **Next diagnostics**: Run the three targeted tests. If custom-property cases persist, log candidate source, inline/important flags, layer rank, winner, and definition node across `cssCascadeCandidates`, `cssCustomPropertyValueWithNode`, and `resolveCSSVariablesWithStack`. For recovery, log each recursive parser input length, remaining budget, at-rule/prelude/block bounds, layer parse result, and emitted rule count.
+
+```sh
+go test -count=1 -run '^(TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-941 — Inline important custom-property precedence and revert-layer candidate retention (2026-12-25)
 
 - **New failure evidence**: Inline important custom properties still fail to win consistently; inline important `revert-layer` still fails to expose unlayered stylesheet important; nested media/layer recovery still emits only one rule.
