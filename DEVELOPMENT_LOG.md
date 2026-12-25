@@ -1283,3 +1283,12 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - GitHub 提交：`292ad432ae7fb276487ecb9e495426c837d257c4`。
 - 未改生产代码；Go 测试和编译未执行；CI 忽略。
 - 进度：回归编写 100%；运行验证 0%；DEV-966 整体 55%。
+
+
+## 2026-12-25 — DEV-967：objectBoundingBox Pattern 矩阵顺序修复
+
+- `patternUnits=objectBoundingBox` 时，内容栅格变换改为对完整的 `targetObjectBox * patternTransform`（含 transform-origin）求逆后映射内容坐标，避免先后逆变换次序错误。
+- userSpaceOnUse tile 路径保持不变；该路径相关失败和嵌套 viewport 百分比失败继续独立验证。
+- GitHub 生产代码提交：`21192136457dc032021730eef308a5d74320938c`。
+- 尚未执行 gofmt、编译或 Go 测试；CI 忽略。
+- 进度：修复提交 100%；本地验证 0%；DEV-967 整体 65%。
