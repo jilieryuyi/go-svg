@@ -13503,7 +13503,7 @@ func TestPatternContentFilterRefreshesAfterBackgroundAlphaChanges(t *testing.T) 
 		t.Helper()
 		mutation := ""
 		if mutateBackdrop {
-			mutation = `<rect x="0" y="0" width="2" height="2" fill="white"/>`
+			mutation = `<rect x="0" y="0" width="2" height="2" fill="lime"/>`
 		}
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 			<defs>
@@ -13580,8 +13580,8 @@ func TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges(t *testing.
 	if before == after {
 		t.Fatalf("Pattern content Filter reused an identical result after backdrop changed: %#v", after)
 	}
-	if after.R > 15 || after.G > 15 || after.B < 240 || after.A < 240 {
-		t.Fatalf("Pattern content Filter after opaque white backdrop = %#v, want opaque blue multiply result", after)
+	if after.R > 15 || after.G > 15 || after.B > 15 || after.A < 240 {
+		t.Fatalf("Pattern content Filter after opaque lime backdrop = %#v, want opaque black multiply result", after)
 	}
 }
 
