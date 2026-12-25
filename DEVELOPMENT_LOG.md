@@ -837,3 +837,20 @@ go test -count=1 -run '^(TestNestedViewBoxPercentageUserSpacePatternPaintsWithou
 ```sh
 go test -count=1 -run '^(TestBackgroundShearedPatternAlphaAndImageSnapshotsMatchEveryPixel|TestBackgroundCapturePublishesShearedPatternInNestedViewBox|TestBackgroundImageReadsShearedPatternInNestedViewBox|TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+## DEV-914 — 修复 Pattern 缓存依赖的深度边界 off-by-one（2026-12-25）
+
+- **用户失败日志**：三个定义顺序/缓存顺序用例在 one_over_limit / transitive_depth_overflow 中错误地得到 outer Pattern available=true：
+  - TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder/inner_definition_first/one_over_limit
+  - TestPatternCachedTransitiveDepthAcrossUseChain/dependencies_cached_before_outer/transitive_depth_overflow
+  - TestPatternCachedSubtreeContainingUseDepthBoundary/inner_cached_before_outer/one_over
+- **根因**：buildPatterns 对未缓存依赖的入口判断使用 dependencyDepth+1 >= maxSVGReferenceDepth，而两个“依赖已缓存”分支计算 neededDepth = dependencyDepth + 1 + patternDependencyDepth[ref] 后却只在 neededDepth > maxSVGReferenceDepth 时拒绝。恰好达到深度上限的缓存依赖因此被错误放行；结果依赖定义的文档顺序。
+- **修复**：将 buildPatterns 中两个缓存 Pattern 深度判断统一改为 neededDepth >= maxSVGReferenceDepth，分别覆盖节点 fill/stroke 与 Pattern host 计算样式继承的 fill/stroke。未更改深度计数起点、引用帧计数方式、缓存摘要生成或安全上限。
+- **提交**：c876d60eea5882222ca06c0a03ce77adc8250033（main）。
+- **验证状态**：静态差异检查确认两个缓存分支均与未缓存分支采用相同的 >= 边界；Go 工具链未在远程编辑环境执行，尚未标记测试通过。CI 忽略。
+- **下一步**：先运行三个用户报告失败用例，再运行 Pattern depth/cache 边界相关回归，确认 exact-limit 仍可构建、one-over 被拒绝，且独立 sibling 不受污染。
+
+```sh
+go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
+```
