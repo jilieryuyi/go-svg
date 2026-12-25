@@ -1,3 +1,4 @@
+- Trace framing review caught and corrected an over-escaped newline in the two newly added shared-tile records; fix commit: `de1debf0be326cc3497244ca1b9db29caeaa96ea`. Source now uses one Go newline escape for each record.
 
 - Follow-up diagnostic refinement: the shared sample trace now also prints the active viewport width/height/origin and whether the sampled definition has dynamic percentage coordinates, allowing build-time and sample-time viewport contexts to be compared directly. Commit: `19e41e9dddd1208e5005048dc775196ee52a80c5`.
 ## DEV-995 — Trace shared Pattern tile mapping for skewed nested-viewport failures (2026-12-25)
