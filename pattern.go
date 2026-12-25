@@ -2090,8 +2090,8 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		}
 		if countPatternFrame {
 			if !canEnterNestedPatternDependencyDepth(dependencyDepth) {
-				// A nested Pattern must enter below the terminal depth so its tile
-				// scope can resolve dependencies under the shared depth limit.
+				// A nested Pattern may enter at the inclusive terminal depth;
+				// any additional reference from its tile will be rejected.
 				recordDependencyDepth(dependencyDepth + 1)
 				markDepthLimited(id)
 				return nil
