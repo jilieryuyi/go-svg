@@ -30651,3 +30651,22 @@ DEV-919 — 修正旋转嵌套 SVG 的视口裁剪矩阵顺序
 - 校准不同 viewBox 原点的 Pattern 缓存测试：明确子图形位于 tile 覆盖范围内，并验证非零原点兄弟视口不会复用零原点视口的已绘制 tile。
 - 校准百分号编码 href 测试：使用 `lime` 作为期望亮绿色；CSS 命名色 `green` 实际为 `#008000`，原有 `G>=200` 阈值错误。
 - 本轮只修正回归 fixture/断言，不修改生产逻辑。Go 定向测试待本地执行；若校准后仍失败，再按实际像素和诊断日志修复生产代码。
+
+
+## DEV-957 — Pattern CSS transform / viewport cache / href fragment 三项回归复核（2026-12-25）
+
+- **当前 main 基线**：最近可见提交为 `cff336a1b333a7194ea629d9bc041adc9281fd80`（README 链接整理）；本轮读取的 `pattern.go` blob 为 `b49a66ae56a320abbf43170cd72820f343fb31a5`，`pattern_test.go` blob 为 `d9429ecd2d1b02d32fef9b41da59188be9d1a644`。
+- **最新用户测试报告**：`go test ./... -json -timeout=300s` 失败，1483 个失败用例。保留的三项 Pattern 失败为：
+  1. `TestPatternTransformCSSOverrideComposesWithViewBox`：inline CSS `transform: translate(2px, 0px)` 未按预期覆盖 `patternTransform="translate(6 0)"`，输出相位仍落在 presentation attribute 对应位置。
+  2. `TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins`：第一/第二个 sibling viewport 的标记位置缺失，报告坐标包括 (7,3)、(13,3)、(27,3)、(33,3)。现有 `patternContextKey` 已包含 target matrix、viewport origin/size 和 scale；仍需核实百分比 tile 坐标解析、nested viewport budget 的实际值，以及缓存是否走 contextual/fast-pattern 分支，不能仅凭 key 字段存在就断言隔离正确。
+  3. `TestPatternHrefPercentEncodedFragmentAndMalformedReference`：百分号编码 href 的颜色得到 `#008000`，测试源已使用 `lime` 并要求亮绿色；应追踪 href 模板继承是否选中正确的 Pattern 定义/子树，不能把它误判为颜色命名表问题。
+- **静态核查**：`patternComputedTransformValue` 先通过 `styleProperty` 读取 CSS cascade，并单独判断 stylesheet/inline 来源；CSS transform 解析失败时会回退到 `patternTransform`。因此首项需要区分“inline 声明未进入 cascade”与“进入后 CSS transform grammar/计算值被判 invalid”，不能直接修改矩阵组合顺序。
+- **本轮处理决策**：不做未经 Go 复现的生产逻辑猜测性修改；将三个独立失败拆成 DEV-957A/B/C。下一轮先给 transform 用例补充最小 cascade 观测（inlineOK、computed value、cssTransform、parse error、最终 matrix），再依据结果修复；viewport 缓存沿调用链记录 key 的 16 个几何值、tile bounds 和实际 cache path；href 用例检查 fragment decode、id 命中及 href 继承字段来源。测试继续集中在现有 `pattern_test.go`。
+- **验证限制**：GitHub 文件编辑接口不能运行 Go；本轮未运行编译/定向/全量 Go 测试，不标记 PASS。CI 结果按用户要求忽略。未提供本地 HEAD，不能确认用户执行环境已同步当前 main。
+- **进度**：失败分类 100%；当前源码静态定位 45%；三个根因运行时确认 0%；生产修复 0%；定向 Go 验证 0%；DEV-957 整体 25%。
+
+建议本地先运行（不要用 CI 结果代替）：
+
+```sh
+go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternHrefPercentEncodedFragmentAndMalformedReference)$' -v -parallel=1 -timeout=180s .
+```
