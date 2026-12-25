@@ -618,3 +618,19 @@ go test -count=1 -run '^(TestSVGFilterSpecularLightingPrimitiveSubregionAcrossLi
 go test -count=1 -run '^(TestSVGFilterSpecularLightingZeroAreaPrimitiveSubregionIsTransparent|TestSVGFilterSpecularLightingPrimitiveSubregionAcrossLightSources|TestSVGFilterSpecularLightingHonorsPrimitiveSubregion|TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion)$' -v -parallel=1 -timeout=120s .
 ```
 
+
+
+### DEV-928 — Lighting 子区域不得污染命名输入
+
+- **规范点**：Filter primitive 的子区域限制该 primitive 的结果，不应反向裁剪其输入图像或其他已命名结果；后续 primitive 仍可独立引用原始命名输入。
+- **覆盖缺口**：已有 Lighting 子区域测试分别验证输出边界和命名输入的使用，但没有验证同一命名输入在 Lighting primitive 裁剪后仍保留完整范围。
+- **变更**：在既有 `filter_test.go` 增加 `TestSVGFilterSpecularLightingSubregionDoesNotClipNamedInput`。测试以全画布 `feFlood` 生成命名高度输入，将其送入局部 `feSpecularLighting`，再通过 `feMerge` 同时合并原始高度输入和局部光照结果，断言全画布仍为不透明白色。
+- **生产代码**：未改动。静态审查确认 primitive 结果在 `commitPrimitiveWithFloatDeclaredRegion` 中裁剪，而命名结果映射仍指向独立的输入 surface；新用例用于端到端锁定此所有权/隔离语义。
+- **验证状态**：静态审查完成；Go 定向测试待运行，不标记 PASS。CI 忽略。
+- **进度**：规范分析 100%；覆盖增量 100%；静态审查 100%；Go 运行验证 0%；DEV-928 整体 75%。
+- **未关闭问题**：`TestSVGFilterSpecularLightingHonorsPrimitiveSubregion` 先前失败仍未取得完整日志，当前不能声称已修复。此前 DEV-927 的零面积用例同样尚未执行 Go 验证。
+
+```sh
+go test -count=1 -run '^(TestSVGFilterSpecularLightingSubregionDoesNotClipNamedInput|TestSVGFilterSpecularLightingZeroAreaPrimitiveSubregionIsTransparent|TestSVGFilterSpecularLightingHonorsPrimitiveSubregion|TestSVGFilterSpecularLightingPrimitiveSubregionAcrossLightSources)$' -v -parallel=1 -timeout=120s .
+```
+
