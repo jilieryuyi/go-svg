@@ -300,3 +300,24 @@ git pull --ff-only origin main
 gofmt -w pattern.go
 go test -count=1 -run '^(TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder|TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternPercentagesResolveBeforeAncestorViewportTransform)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-975 — 消除 Pattern 内容映射处的重复短声明歧义（2026-12-25）
+
+- **反馈复核**：用户再次报告 pattern.go:563:30: no new variables on left side of :=。读取当前远程 main 后确认，该行实际已经是普通赋值 =，与报错中的旧源码不一致。
+- **防御性调整**：将内容矩阵计算拆分为 mappedContent, mapErr := multiplyFiniteMatrices(...)、错误检查、再赋值 contentInTile = mappedContent。该位置不再复用已声明的 transformErr。
+- **边界**：这是编译错误防御性重构，不改变矩阵乘法顺序或坐标语义；用户本地若仍编译旧工作区，仍需同步最新 main。
+- **提交**：50050b93a55c7ef13a87c06c6b9eabf6e6cd3d3a
+- **验证**：远程文件接口无法执行 Go 编译或测试；不标记 PASS；CI 忽略。
+- **进度**：源码防御性调整 100%；用户环境同步确认 0%；本地编译与 Pattern 回归验证 0%；DEV-975 整体 40%。
+
+建议执行：
+
+```sh
+git fetch origin
+git switch main
+git reset --hard origin/main
+git rev-parse HEAD
+grep -n -A5 -B2 'mappedContent, mapErr' pattern.go
+go test -count=1 -run '^(TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder|TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternPercentagesResolveBeforeAncestorViewportTransform)$' -v -parallel=1 -timeout=180s .
+```
