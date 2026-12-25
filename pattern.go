@@ -606,6 +606,29 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 	if transformErr != nil {
 		return matrix{}, false
 	}
+	// An objectBoundingBox tile is sampled from a canonical phase interval
+	// [mod(x, width), mod(x, width)+width). When its content uses absolute
+	// user-space coordinates, move those coordinates by the whole-period
+	// difference between that canonical interval and the declared tile
+	// interval before rasterizing. Without this normalization, content that
+	// intersects the declared tile can be shifted into an adjacent tile cell
+	// and disappear from the canonical raster (notably through Marker
+	// context-fill/context-stroke and href-derived Patterns).
+	if p.units == "objectBoundingBox" && p.contentUnits == "userSpaceOnUse" {
+		phaseX := math.Mod(p.x, p.width)
+		phaseY := math.Mod(p.y, p.height)
+		if phaseX < 0 {
+			phaseX += p.width
+		}
+		if phaseY < 0 {
+			phaseY += p.height
+		}
+		canonicalShift := matrix{a: 1, d: 1, e: phaseX - p.x, f: phaseY - p.y}
+		contentInTile, transformErr = multiplyFiniteMatrices(canonicalShift, contentInTile)
+		if transformErr != nil {
+			return matrix{}, false
+		}
+	}
 	// For userSpaceOnUse tile and content units, the Pattern content
 	// coordinate system is anchored at the tile origin. The tile's x/y
 	// placement is applied when the sampled tile is mapped back to the
