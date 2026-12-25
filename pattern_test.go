@@ -1084,14 +1084,14 @@ func TestPatternViewBoxPreserveAspectRatioAlignmentMatrix(t *testing.T) {
 		{"meet-mid-max", "xMidYMax meet", matrix{a: 1, d: 1, e: 40, f: -20}},
 		{"meet-max-max", "xMaxYMax meet", matrix{a: 1, d: 1, e: 90, f: -20}},
 		{"slice-min-min", "xMinYMin slice", matrix{a: 2, d: 2, e: -20, f: -40}},
-		{"slice-mid-min", "xMidYMin slice", matrix{a: 2, d: 2, e: -120, f: -40}},
-		{"slice-max-min", "xMaxYMin slice", matrix{a: 2, d: 2, e: -220, f: -40}},
-		{"slice-min-mid", "xMinYMid slice", matrix{a: 2, d: 2, e: -20, f: -40}},
-		{"slice-mid-mid", "xMidYMid slice", matrix{a: 2, d: 2, e: -120, f: -40}},
-		{"slice-max-mid", "xMaxYMid slice", matrix{a: 2, d: 2, e: -220, f: -40}},
-		{"slice-min-max", "xMinYMax slice", matrix{a: 2, d: 2, e: -20, f: -40}},
-		{"slice-mid-max", "xMidYMax slice", matrix{a: 2, d: 2, e: -120, f: -40}},
-		{"slice-max-max", "xMaxYMax slice", matrix{a: 2, d: 2, e: -220, f: -40}},
+		{"slice-mid-min", "xMidYMin slice", matrix{a: 2, d: 2, e: -20, f: -40}},
+		{"slice-max-min", "xMaxYMin slice", matrix{a: 2, d: 2, e: -20, f: -40}},
+		{"slice-min-mid", "xMinYMid slice", matrix{a: 2, d: 2, e: -20, f: -90}},
+		{"slice-mid-mid", "xMidYMid slice", matrix{a: 2, d: 2, e: -20, f: -90}},
+		{"slice-max-mid", "xMaxYMid slice", matrix{a: 2, d: 2, e: -20, f: -90}},
+		{"slice-min-max", "xMinYMax slice", matrix{a: 2, d: 2, e: -20, f: -140}},
+		{"slice-mid-max", "xMidYMax slice", matrix{a: 2, d: 2, e: -20, f: -140}},
+		{"slice-max-max", "xMaxYMax slice", matrix{a: 2, d: 2, e: -20, f: -140}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -4338,8 +4338,8 @@ func TestPatternContextCacheRejectsEmptyAndExtremeCoordinateBounds(t *testing.T)
 	}{
 		{name: "zero width", bounds: image.Rect(2, 1, 2, 4)},
 		{name: "zero height", bounds: image.Rect(1, 3, 4, 3)},
-		{name: "negative width", bounds: image.Rect(4, 0, 3, 1)},
-		{name: "negative height", bounds: image.Rect(0, 4, 1, 3)},
+		{name: "negative width", bounds: image.Rectangle{Min: image.Pt(4, 0), Max: image.Pt(3, 1)}},
+		{name: "negative height", bounds: image.Rectangle{Min: image.Pt(0, 4), Max: image.Pt(1, 3)}},
 		{name: "full signed x span", bounds: image.Rect(minInt, 0, maxInt, 1)},
 		{name: "full signed y span", bounds: image.Rect(0, minInt, 1, maxInt)},
 	}
@@ -6250,7 +6250,7 @@ func TestPatternContextCacheEnforcesEntryAndPixelBudgets(t *testing.T) {
 	})
 	t.Run("invalid rectangle", func(t *testing.T) {
 		cache := &patternContextCache{}
-		if _, ok := cache.getOrAllocate(patternContextKey{}, image.Rect(4, 0, 3, 1), &temporarySurfaceBudget{}); ok {
+		if _, ok := cache.getOrAllocate(patternContextKey{}, image.Rectangle{Min: image.Pt(4, 0), Max: image.Pt(3, 1)}, &temporarySurfaceBudget{}); ok {
 			t.Fatal("negative-width rectangle accepted")
 		}
 	})
