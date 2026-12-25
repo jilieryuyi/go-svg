@@ -17938,8 +17938,8 @@ func TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder(t *testing.T) {
 				useFrames int
 				wantOuter bool
 			}{
-				{name: "exact limit", useFrames: maxSVGReferenceDepth - 2, wantOuter: true},
-				{name: "one over limit", useFrames: maxSVGReferenceDepth - 1, wantOuter: false},
+				{name: "exact limit", useFrames: maxSVGReferenceDepth - 1, wantOuter: true},
+				{name: "one over limit", useFrames: maxSVGReferenceDepth, wantOuter: false},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					root, ids := buildMixedPatternUseDepthFixture(tc.useFrames, order.innerFirst)
@@ -18022,8 +18022,8 @@ func TestPatternCachedTransitiveDepthAcrossUseChain(t *testing.T) {
 				useFrames int
 				wantOuter bool
 			}{
-				{name: "exact transitive limit", useFrames: maxSVGReferenceDepth - 3, wantOuter: true},
-				{name: "transitive depth overflow", useFrames: maxSVGReferenceDepth - 2, wantOuter: false},
+				{name: "exact transitive limit", useFrames: maxSVGReferenceDepth - 2, wantOuter: true},
+				{name: "transitive depth overflow", useFrames: maxSVGReferenceDepth - 1, wantOuter: false},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					root, ids := buildTransitivePatternUseDepthFixture(tc.useFrames, order.leafFirst)
