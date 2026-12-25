@@ -256,3 +256,28 @@ Three reported Pattern failures were traced to invalid or ambiguous regression e
 
 
 DEV-956 follow-up: refined the non-zero-origin sibling expectation. With viewBox origin (10,20), the repeating user-space Pattern phase intersects the viewport at user x=15..17 (device x=30); device x=27 and x=33 remain transparent. The test now checks this phase explicitly, distinguishing valid periodic painting from cross-viewport cache leakage. Test-only adjustment; production code unchanged.
+
+
+## DEV-973 — Pattern 坐标映射回归复核与运行时观测（2026-12-25）
+
+- **最新反馈**：用户全量测试失败 1519 项；最近三项仍为 `TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder`、`TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement`、`TestPatternPercentagesResolveBeforeAncestorViewportTransform`。
+- **与既有工作关系**：前两项正是 DEV-972 的验收用例；DEV-972 已将 PatternTransform 从内容栅格映射中剥离，只保留在采样/放置矩阵中，但当前反馈说明该修复尚未获得用户本地验证，不能据此判定已解决。第三项属于 DEV-971 未解决的动态 viewport 百分比问题。
+- **本轮源码复核**：
+  - `contentTransformForTile` 的内容映射当前使用 `inverse(tileUnits) * contentUnits`，不再将 `patternTransform` 混入内容栅格；
+  - `sampleWithContext` 的采样路径使用 `objectBox * patternTransform`（或 userSpaceOnUse 下直接使用 patternTransform），之后再与目标 CTM 组合；
+  - 动态百分比在采样阶段读取当前 budget viewport，并由 contextual cache key 区分 viewport origin/extent。
+- **当前判断**：这三条静态路径本身仍不能解释“全部采样透明”及“只缺失特定像素”的运行结果。尤其不能继续重复修改 DEV-972 的矩阵乘法方向，也不能通过增加固定像素偏移掩盖问题。需先确认用户运行的 main HEAD，并在运行时采集 Pattern 的 resolved x/y/w/h、bounds、target matrix、tileUnits/contentUnits、content raster transform、tile bounds、inverse-mapped sample 坐标和最终 px/py。
+- **本轮改动**：仅更新开发计划与状态，不改生产逻辑、不调整既有测试期望；避免在没有运行时证据时制造第三次坐标补偿回归。
+- **验证**：GitHub 远程文件接口不能执行 Go；未运行 gofmt、编译或测试；不标记 PASS；CI 忽略。
+- **进度**：失败簇归类 100%；静态调用链复核 75%；运行时根因确认 0%；生产修复 0%；本轮整体 35%。
+
+建议同步到当前 main 后执行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+git rev-parse HEAD
+go test -count=1 -run '^(TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder|TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternPercentagesResolveBeforeAncestorViewportTransform)$' -v -parallel=1 -timeout=180s .
+```
+
+若三个用例仍失败，请保留完整输出并附 `git rev-parse HEAD`；下一轮将基于实际执行版本加入短期、默认关闭的采样矩阵诊断，再做单点生产修复。
