@@ -1,3 +1,10 @@
+## DEV-954 — Improve Pattern depth boundary failure diagnostics (2026-12-25)
+
+- The same Mixed and Transitive boundary failures were reported again without the user's local HEAD, so it remains unclear whether DEV-953 was pulled. Do not change production depth logic based on an ambiguous/stale test report.
+- Enhanced both failure messages to print `useFrames`, expected dependency edge count (Mixed N+1; Transitive N+2), and `maxSVGReferenceDepth`.
+- Commit: `3a552ee096108bceb608179a3a1fdc6470daf97a`.
+- Diagnostic-only test change; Go tests not run and no PASS claimed.
+
 ## DEV-953 — Correct mixed and transitive Pattern depth fixtures (2026-12-25)
 
 - Latest user failures: mixed use/Paint Server definition-order overflow and cached transitive Pattern overflow both accepted the outer Pattern.
