@@ -1358,3 +1358,14 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - **待验证**：未在远程接口执行 Go 测试。同步后优先运行该用例，确认其确实进入 `contentUnits=objectBoundingBox` 的 contextual tile 路径。
 - **仍未解决**：`TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder` 与 `TestPatternPercentagesResolveBeforeAncestorViewportTransform`。不能把属性名修正误报为这两项的修复。
 - **进度**：测试 fixture 规范性修正 100%；Go 验证 0%；DEV-980 整体 50%。
+
+
+## 2026-12-25 — DEV-981：修正 Pattern 非交换变换测试的颜色断言
+
+- **失败用例**：`TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder`。
+- **根因**：用例的图形填充色是 SVG/CSS 命名颜色 `green`，其规范 RGB 值为 `#008000`，不是 `#00ff00`。原断言要求 G 通道至少 240，导致正确渲染的 `color.RGBA{G:0x80,A:0xff}` 被误判为失败。
+- **修复**：断言改为验证不透明的标准 SVG green（R/B 接近 0，G 至少 120），保留对两个非交换变换结果及透明区域的原有像素位置断言。
+- **提交**：`35e9ac79d825f348835a1e7d7487a60d6e4e072d`。
+- **验证状态**：未在远程 GitHub 环境执行 Go 测试；这是基于规范颜色值修正断言，不宣称运行通过。
+- **仍待定位**：`TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement` 在属性名修正后仍未绘制红色；`TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的嵌套 viewport 百分比仍未绘制。两项继续作为生产逻辑问题调查。
+- **进度**：DEV-981 断言修正 100%；运行验证 0%；整体 50%。
