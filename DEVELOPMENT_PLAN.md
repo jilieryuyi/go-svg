@@ -1,3 +1,16 @@
+## DEV-920 — Background 依赖预检遍历嵌套 use 并保守处理深度上限（2026-12-25）
+
+- **触发**：TestBackgroundDependencyPrepassBoundsNestedUseReferences 在嵌套 use 链超过 maxSVGReferenceDepth、最深引用目标包含 BackgroundImage Filter 时返回 false；调用方因此可能错误地把 Pattern 内容当作与 backdrop 无关。
+- **根因**：containerHasDescendantBackgroundFilter 只递归普通子节点，没有解析 use href 的引用目标。它既看不到通过引用实例化的 Filter，也没有共享引用栈，无法在深度边界上保守判断。测试夹具同时需要模拟解析后的 SVG 命名空间，确保本地片段引用解析路径与真实文档一致。
+- **修复**：预检现在沿本地 href / xlink:href 进入引用目标，按 ID 维护活动 use 栈以阻断循环；引用目标为 symbol 时遍历其实例化子节点。若下一条引用可解析但当前活动深度已达上限，直接返回 true，让实际渲染阶段负责报告 ErrDocumentTooComplex，而预检不错误否认潜在 Background 依赖。
+- **测试组织**：在既有 filter_test.go 深度边界测试中补齐 SVG 命名空间初始化；复用 background_test.go 现有 use / symbol 预检测试，不新增测试文件、不放宽断言。
+- **代码提交**：pattern.go — 840ee80d7f9486c25bbf16e451912b0490205249；filter_test.go — 7c4b2430ab49bb4b773981ef543ad9238baa5112。
+- **验证**：已复核远程 main 的实现与测试夹具；当前 GitHub 编辑环境未执行 Go 测试，定向运行验证待本地执行，未标记 PASS。CI 忽略。
+- **进度**：失败定位 100%；引用遍历与深度策略实现 100%；回归测试更新 100%；静态审查 100%；定向运行验证 0%；DEV-920 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestBackgroundDependencyPrepassBoundsNestedUseReferences|TestContainerHasDescendantBackgroundFilterFollowsUseReference|TestContainerHasDescendantBackgroundFilterFollowsUseIntoSymbol)$' -v -parallel=1 -timeout=120s .
+```
 ## DEV-917 — objectBoundingBox Pattern 混合单位内容的 canonical tile phase（2026-12-25）
 
 - **触发**：`TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips` 中 objectBoundingBox tile + userSpaceOnUse content 的 context-fill/context-stroke 子用例，在 Marker `overflow="visible"` 的已知外部条带没有任何着色像素；userSpaceOnUse tile + objectBoundingBox content 两个对照用例通过。
