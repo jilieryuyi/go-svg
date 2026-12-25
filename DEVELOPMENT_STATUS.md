@@ -1,3 +1,10 @@
+## 2026-12-25 — DEV-955：Pattern viewport / nested SVG 联合诊断
+
+- 本轮失败数 1471；最近三项聚焦到 skewed Pattern 的嵌套 SVG clip、userSpaceOnUse 百分比在 root/nested viewBox 的解析、以及祖先 transform 下百分比 Pattern。
+- 静态核查确认动态百分比坐标在 Pattern 采样时读取当前 viewport，嵌套 SVG 使用 pushViewport/popup restore；百分比模式使用 contextual tile 且 cache key 包含 viewport。skew 用例没有百分比，属于 tile 采样矩阵/viewport clip 另一条路径，暂不将两者强行归为同一根因。
+- 已记录现有 `GO_SVG_PATTERN_TRACE_ID` / `GO_SVG_PATTERN_TRACE_POINT` 的三组定向命令。下一步根据真实 resolve/sample 矩阵和像素颜色修复。
+- 进度：静态路径核查 100%；运行时根因 0%；生产修复 0%；定向 Go 验证 0%。不标记 PASS；CI 忽略。
+
 ## 2026-12-25 — DEV-954：Pattern 深度测试诊断增强
 
 - 对 DEV-953 后重复出现的 Mixed/Transitive 失败增加 `useFrames`、总引用边数、`maxSVGReferenceDepth` 输出，便于确认实际执行的 fixture 边界。
