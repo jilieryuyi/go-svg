@@ -1526,3 +1526,12 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - 提交：`0051a37b0de84825f98e0920cb460d37b8003d99`、`d8c1300a6da48b45e83293d49aa3f3617b76495f`。
 - 未执行 gofmt、编译或 Go 测试；远程文件接口不具备执行能力；CI 忽略；不标记 PASS。
 - 进度：诊断实现 100%；本地验证 0%；根因确认 0%；DEV-977 整体 45%。
+
+
+## 2026-12-25 — DEV-978：移除 Pattern 诊断坐标筛选的隐含前提
+
+- 连续回传的三个 Pattern 失败报告仍只有断言摘要，没有诊断轨迹。此前 `GO_SVG_PATTERN_TRACE_POINT` 将采样入口坐标直接与测试输出像素坐标比较；两者并不保证处于同一坐标空间，可能导致所有有效轨迹都被过滤。
+- 修改为空坐标筛选时，按 `GO_SVG_PATTERN_TRACE_ID` 输出该 Pattern 的全部采样轨迹；显式指定 `x,y` 时仍保留点筛选能力。
+- 仅诊断行为变更，不修改渲染语义。
+- 提交：`95e8ec252f0399d58930194ad0ba2cddd7ca5ee6`。
+- 当前环境未运行 gofmt、编译或 Go 测试；不标记 PASS；CI 忽略。
