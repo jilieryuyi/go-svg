@@ -6386,3 +6386,12 @@ CI is fully ignored and is not a validation gate.
 5. [ ] 运行 Background/Pattern scope、generation、cache invalidation 相关分组回归；按结果修正，不将单项 PASS 扩大解释为整体覆盖。
 
 **当前状态**：生产修复已提交；直接子节点 focused test 已由用户本地确认 PASS；其余矩阵待验证。远程不运行 Go 测试，CI 忽略。整体进度 65%。
+
+
+### DEV-1009 实施范围扩展 — Pattern 子树与双 Background 输入
+
+- [x] 将 Pattern Filter 识别从直接父节点扩大为目标节点 DOM 祖先链中的 Pattern，覆盖普通 `<g>` 内容分组。
+- [x] 若映射后的 BackgroundImage 已生成，从同一栅格派生 BackgroundAlpha，保证两者 sample point 一致。
+- [x] 为 BackgroundImage / BackgroundAlpha 各增加 direct-child 与 nested-group 子用例，仍集中在 `background_test.go`。
+- [ ] 用户本地验证四个子用例，并运行旋转/剪切、nested SVG、filterRes、Background scope/cache/budget 回归。
+- 当前新增实现与测试提交已推送；新增嵌套/双输入子用例尚未验证。
