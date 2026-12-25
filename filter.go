@@ -1112,6 +1112,14 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 	}
 	opacity = math.Min(1, opacity)
 	region = region.Intersect(dst.Bounds()).Intersect(current.Bounds())
+	if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+		for _, point := range []image.Point{{0, 0}, {1, 1}} {
+			var before, output color.RGBA
+			if point.In(dst.Bounds()) { before = dst.RGBAAt(point.X, point.Y) }
+			if point.In(current.Bounds()) { output = current.RGBAAt(point.X, point.Y) }
+			fmt.Fprintf(os.Stderr, "[pattern-trace] composite-enter point=%v dst=%#v output=%#v region=%v opacity=%g replaceBackdrop=%t\\n", point, before, output, region, opacity, replaceBackdrop)
+		}
+	}
 	for y := region.Min.Y; y < region.Max.Y; y++ {
 		for x := region.Min.X; x < region.Max.X; x++ {
 			if clip != nil && !clip(float64(x)+0.5, float64(y)+0.5) {
@@ -1137,6 +1145,13 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 				B: uint8(min(255, uint32(current.Pix[i+2])*255/uint32(a))),
 				A: outA,
 			})
+		}
+	}
+	if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+		for _, point := range []image.Point{{0, 0}, {1, 1}} {
+			var after color.RGBA
+			if point.In(dst.Bounds()) { after = dst.RGBAAt(point.X, point.Y) }
+			fmt.Fprintf(os.Stderr, "[pattern-trace] composite-exit point=%v dst=%#v\\n", point, after)
 		}
 	}
 }
