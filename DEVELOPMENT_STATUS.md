@@ -1,3 +1,17 @@
+## DEV-938 — use 子树 paint reference 发现与重复失败复核（2026-12-25）
+
+- **持续失败**：`TestPatternDepthLimitedDependencyCanBeRetriedShallow`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`、`TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`。
+- **本轮代码调整**：`pattern.go` 的依赖扫描在 `styleProperty` 因 detached/reference-cloned 节点缺少 namespace metadata 而未返回值时，补充检查节点显式 presentation attribute 与 inline style 声明，确保深层 use 子树终端的 fill/stroke URL 不会因节点元数据不完整而漏扫。提交 `939507569896904ee0ac93930f55d25848c58003`。
+- **重要结论**：该修改是针对一个可疑漏扫路径的防御性修复，尚无定向测试证据证明它解决了 deep consumer 失败。href exact-boundary 与 CSS media/layer recovery 两条路径本轮未改动，不能标记完成。
+- **CSS 复核**：当前解析流程中，匹配的 `@media` 递归、无效 `@layer` 块跳过、外层剩余文本恢复均已存在；单凭失败摘要不足以确认究竟是媒体块定位、层级名称恢复还是预算耗尽。避免再做没有运行证据的条件替换。
+- **验证状态**：本轮未运行 Go 测试；远程 GitHub 编辑接口没有 Go 执行环境。CI 忽略。当前三个定向用例仍为未验证/失败待复测。
+- **下一步**：优先运行定向用例并临时输出依赖扫描路径（Pattern id、节点名、href、dependencyDepth、paint ref、depthLimited）；CSS 对同一 style 文本输出每次 at-rule 的名称、prelude、open/close、剩余文本长度、stylesheetBudget 和最终 layerOrder，以确定唯一失败分支。调试输出只在临时本地诊断中使用，不提交日志噪音。
+- **进度**：use 子树显式 paint 声明兜底 100%；定向执行验证 0%；Pattern exact-boundary 仍待复测；CSS nested recovery 根因定位 35%；DEV-938 整体 35%。
+
+```sh
+go test -count=1 -run '^(TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-937 — Pattern 缓存精确边界与 CSS screen 媒体匹配（2026-12-25）
 
 - **持续失败**：`TestPatternDepthLimitedDependencyCanBeRetriedShallow`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`、`TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`。
