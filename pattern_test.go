@@ -16115,13 +16115,14 @@ func TestPatternViewBoxSliceComposesWithAlphaMask(t *testing.T) {
 		t.Fatalf("Render failed: %v", err)
 	}
 
-	// Slice maps the Pattern child to columns 2 and 3 in each tile.
-	// The alpha mask retains columns 3 through 7, leaving one red column
-	// from each repeated tile at x=3 and x=7.
+	// Slice scales the 4x2 viewBox by 2, mapping the child rectangle
+	// to tile columns [2,4). Repeating the 4-unit tile places the next
+	// red interval at [6,8). The alpha mask keeps device columns [3,8),
+	// so the visible intersection is x=3,6,7.
 	for y := 0; y < 4; y++ {
 		for x := 0; x < 8; x++ {
 			got := img.RGBAAt(x, y)
-			if x == 3 || x == 7 {
+			if x == 3 || x == 6 || x == 7 {
 				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
 					t.Errorf("slice/Mask intersection should be red at (%d,%d), got %#v", x, y, got)
 				}
@@ -16426,14 +16427,15 @@ func TestPatternViewBoxSliceVerticalAlignmentPositions(t *testing.T) {
 		t.Fatalf("Render failed: %v", err)
 	}
 
-	// The portrait viewBox is sliced into a square tile, producing vertical
-	// offsets of 0, -2 and -4 pixels. The child rectangles are positioned in
-	// source coordinates so each alignment paints rows 1-2 in each tile.
-	wantRed := map[int]bool{0: true, 1: true, 4: true, 5: true, 8: true, 9: true}
+	// The portrait viewBox is sliced into each square tile at scale 2.
+	// Its source width therefore maps across the complete 4-unit tile;
+	// xMid changes only the horizontal alignment of overflow (there is
+	// none here). The three Y alignments place their source rectangles in
+	// rows 1-2 and 5-6 respectively.
 	for y := 0; y < 8; y++ {
 		for x := 0; x < 12; x++ {
 			got := img.RGBAAt(x, y)
-			if wantRed[x] && (y == 1 || y == 2 || y == 5 || y == 6) {
+			if y == 1 || y == 2 || y == 5 || y == 6 {
 				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
 					t.Errorf("vertically aligned slice should paint red at (%d,%d), got %#v", x, y, got)
 				}
