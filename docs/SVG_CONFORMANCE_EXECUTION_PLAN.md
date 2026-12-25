@@ -2610,3 +2610,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - **Evidence:** source audit complete; Go formatting/build/focused/full tests not run in the remote editing environment; independent-renderer comparison not run. CI is deliberately excluded.
 - **Progress:** Pattern href/viewport coverage inventory 100%; runtime validation 0%; independent renderer comparison 0%; P4 remains 65% and is not promoted based on source-only work.
 - **Next:** run the grouped Pattern boundary and nested-viewport command in `DEVELOPMENT_STATUS.md`; use exact current HEAD and full output to decide whether the remaining depth trace can be removed or a production branch needs correction.
+
+
+## DEV-965 — Pattern transform-origin percentages with a non-zero nested viewBox origin (2026-12-25)
+
+- [x] Identify the gap: the existing userSpaceOnUse Pattern transform-origin regression compares percentage and absolute centers only in a zero-origin viewport.
+- [x] Add `TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin` to the existing `pattern_transform_origin_test.go`, comparing `50% 50%` with `14px 22px` for nested `viewBox="10 20 8 4"`.
+- [x] Preserve the existing Pattern test grouping; no new test file and no production transform change.
+- [ ] Execute the new regression and adjacent userSpaceOnUse/objectBoundingBox transform-origin tests locally.
+- [ ] If it fails, inspect active viewport origin propagation into the Pattern sampling budget before changing matrix composition.
+- Status: gap analysis 100%; regression authored 100%; runtime validation 0%; acceptance pending. CI ignored.
