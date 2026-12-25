@@ -1,3 +1,10 @@
+## 2026-12-25 — DEV-956：动态 Pattern 内容栅格与采样相位
+
+- 对三项失败用例源码进行二次对照。百分比用例的 child rect 从 (0,0) 开始，动态 tile 原点来自当前 viewport；采样阶段以 tile 原点 phase 归一化，而 content raster 阶段另有 `-patternX/-patternY` 平移。需要核实两者的相位约定，避免错误修复。
+- 绝对坐标 skew 用例与百分比用例不是同一输入路径。第三项 child rect (4,3) 与动态 Pattern origin (4,3) 对齐，静态映射预期 tile pixel (0,0)，需 trace 查看 build / sample / clip 哪一步丢失。
+- 本轮只更新诊断计划，没有未经验证地修改生产逻辑。状态：静态映射嫌疑点 70%；运行时根因 0%；生产修复 0%；定向 Go 验证 0%。忽略 CI。
+- 下一步请在三个定向用例运行时设置 `GO_SVG_PATTERN_TRACE_ID=p`（不设置 POINT），把完整 trace 输出用于确定性修复。
+
 ## 2026-12-25 — DEV-955：Pattern viewport / nested SVG 联合诊断
 
 - 本轮失败数 1471；最近三项聚焦到 skewed Pattern 的嵌套 SVG clip、userSpaceOnUse 百分比在 root/nested viewBox 的解析、以及祖先 transform 下百分比 Pattern。
