@@ -560,10 +560,11 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 	if !ok {
 		return matrix{}, false
 	}
-	contentInTile, transformErr = multiplyFiniteMatrices(inverseTileUnits, contentUnits)
-	if transformErr != nil {
+	mappedContent, mapErr := multiplyFiniteMatrices(inverseTileUnits, contentUnits)
+	if mapErr != nil {
 		return matrix{}, false
 	}
+	contentInTile = mappedContent
 	// An objectBoundingBox tile is sampled from a canonical phase interval
 	// [mod(x, width), mod(x, width)+width). When its content uses absolute
 	// user-space coordinates, move those coordinates by the whole-period
