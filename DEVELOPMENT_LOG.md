@@ -882,3 +882,16 @@ go test -count=1 -run '^(TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityT
 ```sh
 go test -count=1 -run '^(TestArcMarkerTangentsAfterLogDomainRadiusCorrection|TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsNearDiameterFeasibilityBoundary)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+## DEV-917 — 修正近直径椭圆弧导数 oracle 的半弦方向（2026-12-25）
+
+- **用户失败用例**：TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle 的 minor-x/minor-y 两组在全部 largeArc/sweep 组合中 dot=-1。
+- **根因**：测试端点由 `start=-mid`、`end=+mid` 构造，而 `halfDifference(start,end)` 是负半弦。该 oracle 却使用正的 `xRatio/yRatio` 作为椭圆空间起点，中心偏移与参数端点因此落在对径位置，参考切线整体反向。生产切线方向与已有采用负半弦的独立 oracle 一致。
+- **变更**：仅修正 `marker_test.go` 的 oracle：显式令 `chordX=-xRatio`、`chordY=-yRatio`，据此构造中心偏移及起终点参数向量。保留两种极端轴比和全部 flag 组合；不改生产代码。
+- **提交**：`36cd9abf41b81377cb718ec43d3f0b8194f5dbbd`（main）。
+- **验证状态**：静态公式复核完成；Go 定向测试尚未运行，不标记 PASS。CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle|TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAfterLogDomainRadiusCorrection)$' -v -parallel=1 -timeout=120s .
+```
