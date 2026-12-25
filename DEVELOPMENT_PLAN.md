@@ -30714,3 +30714,20 @@ go test -count=1 -run '^(TestPatternViewBoxSliceComposesWithAlphaMask|TestPatter
 - 用户日志中的错误消息仍是旧断言的文案，且其期望条件与远端当前测试源码不一致。当前优先事项调整为确认本地工作树是否同步到 main，而非改生产代码。
 - 下一步：用户先同步 main，再运行两项定向测试；若同步后仍失败，以新的错误输出继续定位。
 - 本轮未修改渲染器/测试文件；未运行 Go 测试；CI 忽略。
+
+
+### DEV-961 — Pattern viewBox separator fixture 与 slice 目标边界校正（2026-12-25）
+
+- **ViewBox 数字列表**：失败输入 `0,0-4,4` 依 SVG 数字语法解析为 `0, 0, -4, 4`，其 viewBox 宽度为负数，不能作为有效用例。改为 `0,0+4,4`，继续覆盖逗号分隔后由显式正号开始的新数字。
+- **TranslatedGroup slice**：目标矩形经 `translate(2 1)` 后占据 y=[1,5)；y=1、2、4 属于目标矩形内部，原测试将其误判为目标外部透明区域。外部行断言调整为 y=0、5、6、7。
+- **CSS transform**：`TestPatternTransformCSSOverrideComposesWithViewBox` 仍有实际失败，当前未找到足够证据确认是 cascade、transform-origin、tile 内容构建还是采样坐标问题；不做猜测性生产代码修改。下一步要求定向运行并输出 y=2 全行像素分布，再按实际落点追踪。
+- **生产代码**：本轮未修改。
+- **提交**：`134597e63b545bb575f889e74cd4fceec9845d49`（pattern_test.go）。
+- **验证**：GitHub 写入成功；未执行 Go 编译/测试，不标记 PASS；CI 忽略。
+- **进度**：两个测试 fixture 校正 100%；CSS transform 缺陷定位 35%；定向验证 0%；DEV-961 整体 55%。
+
+建议运行：
+
+```sh
+go test -count=1 -run '^(TestPatternViewBoxRejectsMalformedCommaSeparators|TestPatternViewBoxSliceClippingSurvivesTranslatedGroup|TestPatternTransformCSSOverrideComposesWithViewBox)$' -v -parallel=1 -timeout=180s .
+```
