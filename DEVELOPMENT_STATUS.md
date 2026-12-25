@@ -451,3 +451,15 @@ go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOr
 ```sh
 go test -count=1 -run '^(TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAfterLogDomainRadiusCorrection|TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsNearDiameterFeasibilityBoundary)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-916 — Log-domain 半径修正后的直径边界切线
+
+- **根因**：log-domain 修正半径与归一化半弦存在少量 ULP 舍入差，原有精确相等判断漏掉几何直径边界，导致后续导数计算放大舍入残差。
+- **修复**：`path.go` 采用 128 ULP 相对容差识别主轴直径边界，并保留次轴半弦及比例约束。
+- **提交**：`018c4f7846a527a639c617374e755c63cf97d42c`（main）。
+- **验证状态**：静态审查完成；定向 Go 测试待运行，不标记 PASS。CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsAfterLogDomainRadiusCorrection|TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsNearDiameterFeasibilityBoundary)$' -v -parallel=1 -timeout=120s .
+```
