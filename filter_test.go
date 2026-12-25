@@ -29688,6 +29688,35 @@ func TestSVGFilterDiffuseLightingHonorsNamedInputAndPrimitiveSubregion(t *testin
 	}
 }
 
+func TestSVGFilterSpecularLightingZeroAreaPrimitiveSubregionIsTransparent(t *testing.T) {
+	for _, tc := range []struct {
+		name, attrs string
+	}{
+		{name: "zero width", attrs: `x="2" y="2" width="0" height="4"`},
+		{name: "zero height", attrs: `x="2" y="2" width="4" height="0"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+					<feFlood flood-color="white" result="height"/>
+					<feSpecularLighting in="height" ` + tc.attrs + ` surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="white"><feDistantLight azimuth="0" elevation="90"/></feSpecularLighting>
+				</filter></defs><rect width="8" height="8" fill="black" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render zero-area specular-lighting subregion: %v", err)
+			}
+			for y := 0; y < 8; y++ {
+				for x := 0; x < 8; x++ {
+					if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
+						t.Errorf("pixel outside disabled %s primitive at (%d,%d) = %#v, want transparent", tc.name, x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestSVGFilterSpecularLightingPrimitiveSubregionAcrossLightSources(t *testing.T) {
 	lights := []struct {
 		name, markup string
