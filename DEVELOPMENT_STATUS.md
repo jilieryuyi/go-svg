@@ -1199,3 +1199,10 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 - 诊断提交：`9e3fcc3fcca2b309ba882784d73226606681837d`；诊断代码修正：`505b4b2c95cfae5620f63be6e988358489aee30a`；开发日志：`9af1545f8c7510a92923a3c9366c8d0e3434c022`。
 - 根因确认 0%；真正生产修复 0%；Go 编译/测试验证 0%。当前环境无 Go 执行器，诊断补丁尚待用户本地编译运行。
 - 下一步：取得 CachedSubtree 的完整 `[pattern-depth]` 轨迹后，修复具体状态传播/深度预算问题并移除临时诊断代码。
+
+### DEV-955 — Pattern 深度边界失败诊断
+
+- 混合 `<use>`/paint-server 深度边界测试仅在断言失败时，自动使用 `GO_SVG_PATTERN_DEPTH_DEBUG=1` 重跑对应 fixture 并输出依赖遍历日志。
+- 缓存传递深度测试也对两种定义顺序执行相同诊断。
+- 正常通过时不增加日志；本次没有修改生产深度逻辑。
+- 远程编辑环境无法执行 Go 测试，等待本地定向测试日志以确定生产修复点。
