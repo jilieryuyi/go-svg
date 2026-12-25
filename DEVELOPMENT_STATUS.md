@@ -1126,3 +1126,17 @@ go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOr
 ```sh
 go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-948 — 复查缓存命中时混合 use/Pattern 深度未被拒绝
+
+- **计划状态**：失败复现确认；根因仍需运行时轨迹；生产修复未开始。
+- **完成进度**：失败用例归档 100%；当前实现路径静态审查 100%；根因运行时确认 0%；生产修复 0%；Go 验证 0%；条目整体 25%。
+- **最新结果**：用户再次报告 `TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder/inner_definition_first/one_over_limit` 和 `TestPatternCachedTransitiveDepthAcrossUseChain` 两种定义顺序的 `transitive_depth_overflow` 仍返回 outer Pattern available=true。全量失败数 1487。
+- **审查重点**：缓存 paint-server 分支的 `neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]` 理应拒绝达到终端深度的路径；use 扫描通过 `dependencyDepth++` 递归累计引用边。静态上两处都存在，但用户结果表明运行时至少有一条路径没有进入预期分支，或深度值未按 fixture 计数。当前不能把再次调整 `>` / `>=` 当作已证实修复。
+- **下一步诊断**：需要在失败 fixture 的最终 paint-server 解析点记录 `id`、`ref`、`dependencyDepth`、`patternDependencyDepth[ref]`、`patterns[ref] != nil`、`definitions[ref] != nil`，并记录 use 分支每次进入/退出的深度。用同一诊断比较 inner-first 与 outer-first，以及 transitive 两种定义顺序。
+- **执行限制**：GitHub 文件 API 可用，但尝试从容器 clone 仓库时 DNS 无法解析 github.com；没有可用 Go 编译/测试环境。未改生产逻辑、未声称测试通过。CI 结果忽略。
+
+```sh
+go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
+```
