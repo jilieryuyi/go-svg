@@ -634,8 +634,17 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 	// endpoint tangents are vertical in ellipse space.
 	majorRadiusScale := math.Max(math.Abs(xpn), rxn)
 	minorChordRatio := yp / ryCorrected
-	if ypn == 0 && majorRadiusScale > 0 && math.Abs(xpn) == rxn &&
-		(minorChordRatio == 0 || math.Abs(minorChordRatio) <= 128*(math.Nextafter(1, 2)-1)) {
+	// Log-domain radius correction can round the corrected major radius
+	// a few ulps away from the half-chord. Treat that representational
+	// discrepancy as the same diameter boundary; exact equality here would
+	// fall through and amplify the rounding residual into a spurious
+	// horizontal marker tangent.
+	diameterTolerance := 128 * (math.Nextafter(1, 2) - 1)
+	majorRadiusDelta := math.Abs(math.Abs(xpn) - rxn)
+	nearMajorDiameter := majorRadiusScale > 0 &&
+		majorRadiusDelta <= diameterTolerance*majorRadiusScale
+	if ypn == 0 && nearMajorDiameter &&
+		(minorChordRatio == 0 || math.Abs(minorChordRatio) <= diameterTolerance) {
 		startSign := math.Copysign(1, xp)
 		if !sweep {
 			startSign = -startSign
