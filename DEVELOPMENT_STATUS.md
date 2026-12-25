@@ -1214,3 +1214,6 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 - viewBox 原点用例的子矩形原本位于 Pattern tile `[3,9)` 之外，且对非零原点视口的预期标记不符合 user-space 坐标映射；现调整矩形位置并验证第二个视口不发生缓存串用。
 - href 用例原来使用 CSS 命名色 `green`（#008000），却要求绿色通道至少 200；改为 `lime`，保持原本的亮绿色断言。
 - 生产代码未修改。当前远程环境不能运行 Go；状态为待本地定向验证，不标记通过。
+
+
+DEV-956 补充校准：非零 viewBox（10,20）的可见 Pattern 内容按 user-space 周期平移后，预期标记位于设备坐标 x=30；x=27、33 为透明采样点。测试现已明确断言这一相位差，避免把第二个视口的合法重复 tile 误判为缓存泄漏。该修订仍仅调整测试预期，不改生产代码。
