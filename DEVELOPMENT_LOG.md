@@ -1172,3 +1172,12 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 
 
 DEV-956 补充：非零 viewBox 的重复 tile 在设备 x=30 处应有标记（user-space x=15..17），而 x=27、33 应透明；已将测试断言改为验证该坐标相位，防止错误地把重复绘制当成跨视口缓存污染。
+
+## 2026-12-25 — DEV-958：复核 DEV-956 校准后的 Pattern 回归基线
+
+- DEV-957 引用的 1483-failure 报告早于 DEV-956 的测试 fixture 校准，旧失败描述不能直接作为当前 main 的生产缺陷结论。
+- 静态检查当前三项用例：CSS transform tile 周期已改为 8；不同 viewBox 原点用例已调整内容坐标并明确设备采样位置；href 用例已将错误的亮绿色期望改为 lime。
+- buildPatternTile 的 CSS transform 路径已确认读取 computed cascade，并对 CSS 值调用 parseCSSPatternTransform；该解析器支持 px 与逗号分隔参数。暂不修改生产逻辑。
+- Pattern context key 已包含 target matrix、viewport origin/size、scale；等待定向运行确认缓存实际分支与采样值。
+- href 通过 svgNodeLocalFragmentReference 解析，尚未找到 helper 定义位置；仅在校准后仍失败时继续定位。
+- 本轮仅源码静态审查，未运行 Go 编译/测试，不声称通过；CI 忽略。
