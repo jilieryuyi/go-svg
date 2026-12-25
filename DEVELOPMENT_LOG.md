@@ -893,3 +893,17 @@ go test -count=1 -run '^(TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedL
 ```sh
 go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-934 — 统一嵌套 Pattern 的保留深度边界
+
+- **关联失败**：TestPatternCachedSubtreeContainingUseDepthBoundary（缓存前/构建中两种顺序）、TestPatternDepthLimitedDependencyCanBeRetriedShallow、TestPatternHrefDepthCombinesWithInheritedUseSubtree。
+- **根因修正**：此前只按“下一条引用是否超过 max”判断，允许嵌套 Pattern 的入口恰好占满深度预算；但嵌套 Pattern 还需要保留自己的 tile 扫描作用域。由此缓存命中与构建中发现依赖的路径边界不一致，深层 consumer 也可能把共享 Pattern 当作可用依赖。
+- **实现**：嵌套 Pattern 的新建准入改为检查 `dependencyDepth+1` 是否仍严格小于上限；缓存依赖摘要的组合判断对达到上限的路径也拒绝；两个 paint-server 扫描入口采用相同边界。`<use>` 的实际引用边仍允许到达精确上限，因此 href + use 的 exact-boundary 行为不被同一规则误伤。深度失败仍记录阻断深度，以便更浅入口清除失败状态并重试。
+- **提交**：`5d7a23e15d294b85e96d53a6d17f24f7428570e1`。
+- **验证状态**：未运行 Go 测试；不能标记 PASS。CI 忽略。
+- **定向验证**：
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
