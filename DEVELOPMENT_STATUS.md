@@ -1357,3 +1357,21 @@ git pull --ff-only origin main
 git rev-parse HEAD
 go test -count=1 -run '^(TestPatternTransformOriginUserSpaceUsesViewportReferenceBox|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin|TestPatternTransformOriginUsesReferencingElementBounds|TestPatternTransformObjectBoundingBoxUsesReferencingUserSpace)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-966 — Pattern 百分比坐标与祖先变换的等价性回归
+
+- **针对问题**：`TestPatternPercentagesResolveBeforeAncestorViewportTransform` 已有固定像素采样断言，但诊断时难以区分 Pattern 百分比解析错误与设备像素取整/采样预期错误。
+- **新增回归**：在现有 `pattern_test.go` 增加 `TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform`。同一嵌套 SVG、非零 viewBox 原点及祖先 `translate + scale` 场景，分别使用 `25%/25%/50%/50%` 与等价绝对值 `4/3/8/6`，比较完整 raster。
+- **判定价值**：若两图不同，问题位于百分比长度解析、viewport 上下文传播或 Pattern 缓存/采样路径；若相同但旧用例像素断言失败，则应进一步核查旧断言的设备坐标和采样边界。
+- **文件纪律**：用例合并在既有 `pattern_test.go`，未新增测试文件；未改生产代码。
+- **验证**：GitHub 提交成功；当前远端编辑环境未执行 gofmt、编译或 Go 测试；CI 忽略。
+- **进度**：问题隔离设计 100%；回归编写 100%；运行验证 0%；DEV-966 整体 55%。
+
+建议本地执行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin)$' -v -parallel=1 -timeout=180s .
+```
