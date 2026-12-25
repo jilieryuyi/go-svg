@@ -1,3 +1,9 @@
+## 2026-12-25 — DEV-945 残余失败复核
+
+- 最新报告中 Pattern transitive-chain 用例不再出现，但 cached-use-subtree 的 one-over 仍失败；需要完整定向日志确认依赖摘要是否漏计某条引用边。
+- CSS inline important 在 unlayered 与 layered stylesheet important 两类用例均失败；现有诊断日志可打印候选集、获胜值、定义节点、rx 和变量解析结果，下一步据此定位。
+- 本轮未作猜测性生产代码改动；未运行本地 Go 测试，不标记通过。忽略 CI。
+
 ## 2026-12-25 — DEV-944 更新
 
 - Pattern 缓存依赖摘要检查统一采用严格上限语义：达到 `maxSVGReferenceDepth` 即拒绝，修正预缓存与构建中缓存两种顺序的边界不一致。
