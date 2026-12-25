@@ -550,39 +550,17 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 		}
 	}
 	var contentInTile matrix
-	if p.units == "objectBoundingBox" {
-		// For objectBoundingBox tile units, the effective Pattern transform
-		// is applied after mapping normalized tile coordinates through the
-		// target box. Child content is already mapped by contentUnits into
-		// user space, so invert that complete mapping (targetBox * transform)
-		// rather than separately applying inverse(targetBox) after the
-		// transform. The latter reverses the non-commuting operations and
-		// shifts/scales the content into the wrong tile cells.
-		localTransform, err := multiplyFiniteMatrices(tileUnits, p.transform)
-		if err != nil {
-			return matrix{}, false
-		}
-		originX, originY, originErr := parseTransformOrigin(p.transformOrigin, bounds,
-			p.contentStyle.fontSize, p.contentStyle.rootFontSize)
-		if originErr != nil {
-			originX, originY = bounds.minX, bounds.minY
-		}
-		localTransform, err = composeTransformOrigin(localTransform, originX, originY)
-		if err != nil {
-			return matrix{}, false
-		}
-		inverseLocal, invertible := localTransform.inverse()
-		if !invertible {
-			return matrix{}, false
-		}
-		contentInTile, transformErr = multiplyFiniteMatrices(inverseLocal, contentUnits)
-	} else {
-		inverseTileUnits, ok := tileUnits.inverse()
-		if !ok {
-			return matrix{}, false
-		}
-		contentInTile, transformErr = multiplyFiniteMatrices(inverseTileUnits, contentUnits)
+	// PatternTransform changes where the completed tile is placed; it does
+	// not change the coordinates used to rasterize that tile's children.
+	// Applying its inverse here and then applying it again while sampling
+	// transforms the content twice. This is especially visible for
+	// objectBoundingBox, where the tile-unit conversion is non-commuting with
+	// scale/translate and can move all child coverage outside the tile.
+	inverseTileUnits, ok := tileUnits.inverse()
+	if !ok {
+		return matrix{}, false
 	}
+	contentInTile, transformErr := multiplyFiniteMatrices(inverseTileUnits, contentUnits)
 	if transformErr != nil {
 		return matrix{}, false
 	}
