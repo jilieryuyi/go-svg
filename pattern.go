@@ -1268,7 +1268,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 					}
 				}
 			}
-			fmt.Fprintf(os.Stderr, "[pattern-trace] content-complete id=%s clip=%q tile=%v paintedPixels=%d alphaBounds=%v\\n",
+			fmt.Fprintf(os.Stderr, "[pattern-trace] content-complete id=%s clip=%q tile=%v paintedPixels=%d alphaBounds=%v\n",
 				rasterPattern.definitionID, p.contentStyle.clip, dst.Bounds(), paintedPixels, alphaBounds)
 		}
 		return nil
