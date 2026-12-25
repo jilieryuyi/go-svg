@@ -1,3 +1,17 @@
+## DEV-930 — CSS Color 4 OKLab/OKLCH 明度端点映射（2026-12-25）
+
+- **失败用例**：`TestCSSColor4GamutMappingPreservesAlphaAndLightnessEndpoints`。
+- **根因**：`parseCSSLabColorFloat` 在 L=0 / L=1（OKLab/OKLCH）端点绕过 OKLCH 色域映射，直接裁剪 RGB 通道。对于非零色度输入，这会留下端点之外的彩色残值（例如白端得到橙色、黑端得到蓝色），违背固定明度映射的端点约束。
+- **修复**：端点的 sRGB 色域只有唯一中性色：L=0 映射到精确黑色，L=1（或 Lab 的 L=100）映射到精确白色。先完成 RGB 端点映射，再独立保留 alpha；非端点颜色继续使用 CSS Color 4 local-MINDE OKLCH 映射。
+- **代码提交**：`e376234146822e2c79cf8172de8daafda937a152`。
+- **验证**：当前远程编辑环境无法执行 Go 测试；未声称通过，CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestCSSColor4GamutMappingPreservesAlphaAndLightnessEndpoints|TestCSSColor4GamutMappingLeavesInGamutEncodedSRGBUntouched|TestCSSColor4LocalMINDEUsesOKLabDeltaE)$' -v -parallel=1 -timeout=120s .
+```
+
+- **进度**：根因定位 100%；端点映射修复 100%；定向回归待执行；DEV-930 实现 90%。
+
 ## DEV-929 — CSS 转义边界测试样本符合规范（2026-12-25）
 
 - **失败用例**：`TestCSSBudgetedAttributeEscapeBoundaries`。
