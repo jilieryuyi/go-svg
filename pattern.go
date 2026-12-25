@@ -1023,8 +1023,8 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 	if p == nil || !p.contextual || p.definitionID == "" || p.budget == nil ||
 		(requiresObjectBounds && !bounds.usable()) || !bounds.valid || !bounds.finite() || !target.finite() {
 		if patternTraceMatchesID(p) {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] contextual-rejected reason=invalid-context id=%s contextual=%t definition=%q budget=%t bounds=%+v requiresObjectBounds=%t target=%+v\n",
-				func() string { if p != nil { return p.definitionID }; return "" }(), p != nil && p.contextual, func() string { if p != nil { return p.definitionID }; return "" }(),
+			fmt.Fprintf(os.Stderr, "[pattern-trace] contextual-rejected reason=invalid-context id=%s contextual=%t budget=%t bounds=%+v requiresObjectBounds=%t target=%+v\n",
+				func() string { if p != nil { return p.definitionID }; return "" }(), p != nil && p.contextual,
 				p != nil && p.budget != nil, bounds, requiresObjectBounds, target)
 		}
 		if p != nil && p.budget != nil {
@@ -1259,7 +1259,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 	})
 	if !ok {
 		if patternTraceMatchesID(&rasterPattern) {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] contextual-build-failed id=%s bounds=%+v target=%+v viewport=(%.9g,%.9g origin=%.9g,%.9g) resolved=(%.9g,%.9g,%.9g,%.9g) tileBounds=%v failureGeneration=%d failure=%v\\n",
+			fmt.Fprintf(os.Stderr, "[pattern-trace] contextual-build-failed id=%s bounds=%+v target=%+v viewport=(%.9g,%.9g origin=%.9g,%.9g) resolved=(%.9g,%.9g,%.9g,%.9g) tileBounds=%v failureGeneration=%d failure=%v\n",
 				rasterPattern.definitionID, bounds, target,
 				p.budget.viewportWidth, p.budget.viewportHeight, p.budget.viewportOriginX, p.budget.viewportOriginY,
 				rasterPattern.x, rasterPattern.y, rasterPattern.width, rasterPattern.height,
