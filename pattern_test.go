@@ -64,12 +64,15 @@ func TestUserSpacePatternContentUsesNonZeroTileOrigin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render(non-zero-origin user-space Pattern): %v", err)
 	}
-	for _, point := range [][2]int{{0, 2}, {0, 5}, {4, 2}, {4, 5}} {
+	// The content occupies the full tile height, so its repeated copies
+	// also cover y=0 (the preceding tile row). Check both the declared tile
+	// row and the wrapped row to ensure sampling preserves the lattice phase.
+	for _, point := range [][2]int{{0, 2}, {0, 5}, {4, 2}, {4, 5}, {0, 0}, {4, 0}} {
 		if got := img.RGBAAt(point[0], point[1]); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
 			t.Errorf("Pattern content missing at (%d,%d): %#v", point[0], point[1], got)
 		}
 	}
-	for _, point := range [][2]int{{1, 2}, {5, 2}, {0, 0}, {4, 0}} {
+	for _, point := range [][2]int{{1, 2}, {5, 2}} {
 		if got := img.RGBAAt(point[0], point[1]); got.A != 0 {
 			t.Errorf("Pattern transparent tile area painted at (%d,%d): %#v", point[0], point[1], got)
 		}
