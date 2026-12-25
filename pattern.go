@@ -2042,9 +2042,11 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	}()
 	var build func(string) *svgPattern
 	build = func(id string) *svgPattern {
-		if pattern := patterns[id]; pattern != nil {
-			return pattern
-		}
+		// Delay cached returns until the caller's active dependency depth has
+		// been checked against the cached subtree summary. A tile cached while
+		// building an inner Pattern is not automatically safe when that same
+		// Pattern is later reached from a deeper outer Pattern.
+		cachedPattern := patterns[id]
 		node := definitions[id]
 		if node == nil || building[id] {
 			return nil
@@ -2074,6 +2076,9 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			dependencyDepth+knownPatternFrame+knownDescendantDepth > maxSVGReferenceDepth {
 			markDepthLimited(id)
 			return nil
+		}
+		if cachedPattern != nil {
+			return cachedPattern
 		}
 		if countPatternFrame {
 			if !canEnterPatternDependencyDepth(dependencyDepth + 1) {
