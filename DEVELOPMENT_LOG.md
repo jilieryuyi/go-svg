@@ -854,3 +854,17 @@ go test -count=1 -run '^(TestBackgroundShearedPatternAlphaAndImageSnapshotsMatch
 ```sh
 go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+## DEV-915 — 修正极端椭圆弧 Marker 切线测试的参考向量符号（2026-12-25）
+
+- **用户失败用例**：TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds 在 smallest-normal、subnormal、deep-subnormal、least-positive-subnormal 和 ratio-rounds-to-zero 子场景中，所有 largeArc/sweep 组合的切线点积均为 -1。
+- **根因判定**：生产实现与 SVG endpoint-to-center 计算使用的半弦定义一致：halfDifference(start,end)=(start-end)/2。测试夹具 start=(-rx*xRatio,-ry*yRatio)、end=(+rx*xRatio,+ry*yRatio)，故椭圆空间起点向量应为 (-xRatio,-yRatio)。原 oracle 却按 (+xRatio,+yRatio) 构造起点及相应中心偏移，等价于把起点放在对径端，导致参考导数整体反向。失败的 dot=-1 正好反映该参考向量符号错误。
+- **变更**：仅修正 marker_test.go 中独立 oracle 的中心偏移和起/终点椭圆空间向量符号；生产 path.go 未改。仍覆盖 5 个浮点表示阈值 × 4 种 largeArc/sweep 组合，包含 ratio 下溢为零的场景。
+- **提交**：5ea8801939fee1a264f5cc6c19330cf03907e74e（main）。
+- **验证状态**：静态公式复核完成；尚未在 Go 工具链运行，不能标记 PASS。CI 忽略。
+- **下一步**：运行该测试，并与普通半径、共同缩放不变性、直径可行边界测试一起验证；若修正 oracle 后仍有失败，再依据 SVG 半弦方向核查生产切线计算。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAfterLogDomainRadiusCorrection|TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsNearDiameterFeasibilityBoundary)$' -v -parallel=1 -timeout=120s .
+```
