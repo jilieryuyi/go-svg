@@ -2671,3 +2671,15 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Trace nested viewport percentage resolution from viewport entry through paint sampling.
 - [ ] Compare transform-origin percentage and absolute-length inputs at the Pattern parser and sampler boundaries.
 - Status: duplicate-shift diagnosis and rollback 100%; remaining root causes 0%; runtime validation 0%; acceptance pending. CI ignored.
+
+
+## DEV-971 — Nested viewport Pattern raster/cache investigation (2026-12-25)
+
+- [x] Record new multi-row/multi-column missing-pixel failure and sibling viewBox cache-isolation failure.
+- [x] Trace dynamic percentage re-resolution in `sampleWithContext`.
+- [x] Trace viewport-aware cache-key construction and nested SVG viewport push/pop.
+- [ ] Instrument/observe runtime viewport values at Pattern tile build and sample boundaries.
+- [ ] Verify cache keys differ for sibling viewBox origins and dimensions.
+- [ ] Verify content transform and inverse-mapped sample coordinates share one tile coordinate frame.
+- [ ] Implement only the root-cause fix and run focused regressions.
+- Status: static call-chain trace 70%; root cause 0%; production fix 0%; runtime validation 0%; acceptance pending. CI ignored.
