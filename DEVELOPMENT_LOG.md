@@ -1301,3 +1301,13 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - 提交：生产代码 `ec535d836a412a3c35c8246d813913b15aa3e482`；测试校准 `c93a40288b8fa0d8435d3dae43b171ba5f44ef30`。
 - 嵌套 viewport 百分比采样差异仍未解决；未运行 gofmt/编译/测试；CI 忽略。
 - 进度：代码/测试提交 100%；本地验证 0%；DEV-968 整体 65%。
+
+
+## 2026-12-25 — DEV-969：修复 userSpaceOnUse Pattern 内容栅格 phase
+
+- contextual 与 shared tile 构建路径现在都把无 viewBox 的 userSpaceOnUse 内容按 `mod(x,width)`/`mod(y,height)` 平移到 canonical tile raster；采样阶段使用同一 phase 作为坐标原点。
+- 带 viewBox 内容保持原映射，避免重复平移。
+- 该修复针对非零 tile 原点导致重复单元采样透明的问题；嵌套 viewBox transform-origin 测试仍独立追踪。
+- 生产代码提交：`49f94ed14c16c539dd53e279267a9785feedf599`。
+- 未运行 gofmt/编译/Go 测试；CI 忽略。
+- 进度：根因和代码修改 100%；运行验证 0%；DEV-969 整体 65%。
