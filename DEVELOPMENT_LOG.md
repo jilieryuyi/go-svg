@@ -1407,3 +1407,23 @@ go test -count=1 -run '^(TestPatternObjectBoundingBoxTransformOrderWithTranslate
 ```sh
 go test -count=1 -run '^(TestPatternPercentagesRenderInsideSkewedNestedViewport|TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternObjectBoundingBoxTransformOrderWithTranslateThenScale)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## 2026-12-25 — DEV-984：动态百分比 Pattern 跨 viewport 失败集收敛
+
+- **用户最新全量结果**：1472 个失败用例（此前 1473），最近三项均为动态 userSpaceOnUse Pattern 百分比在不同 viewport 下缺失像素：`TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`（root 与 nested viewBox 均失败）、`TestPatternPercentagesRenderInsideSkewedNestedViewport`（四点失败）、`TestPatternPercentagesResolveBeforeAncestorViewportTransform`（两点失败）。失败数变化不能单独归因于本轮提交，仍以定向结果为准。
+- **静态核查**：`buildPatternTile` 将含百分比 userSpaceOnUse Pattern 标记为 contextual/dynamic；`sampleWithContext` 在采样时按活动 viewport 重新解析 raw x/y/width/height，并复制成当前采样专属 Pattern；`newPatternContextKey` 已包含 viewport origin/size，动态 Pattern 不走 last-context 快捷命中。因此不能再通过重复增加 viewport cache key 解决。
+- **下一步判别点**：对同一 ID=`p` 收集 `resolve`（viewport、raw/parsed、有效性）、`build`（resolved coords、viewport、target、tileBounds、contentTransform）、`sample`（localPoint、phase、tilePoint、pixel、pixelColor）日志。若 resolve viewport 错，追 renderNode/pushViewport 作用域；若 build 内容变换或 tile 内容像素为空，追 contentTransformForTile 与 renderNode 子几何坐标；若 pixelColor 有色而输出透明，追 sample inverse/phase/像素索引及后续 opacity。
+- **未修改生产代码**：目前缺少运行时 trace，不能可靠判定矩阵或 fixture 错误；不以猜测改动坐标变换。
+- **验证状态**：只收到用户全量测试摘要；远程 GitHub 环境未运行 Go 测试；CI 忽略。
+- **DEV-984 进度**：失败集分类 100%；静态路径审计 70%；运行时根因 20%；定向验证 0%。
+
+请同步最新 main 后运行：
+
+```powershell
+$env:GO_SVG_PATTERN_TRACE_ID = "p"
+Remove-Item Env:GO_SVG_PATTERN_TRACE_POINT -ErrorAction SilentlyContinue
+go test -count=1 -run '^(TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox|TestPatternPercentagesRenderInsideSkewedNestedViewport|TestPatternPercentagesResolveBeforeAncestorViewportTransform)$' -v -parallel=1 -timeout=180s .
+```
+
+请保留完整的 `[pattern-trace]` 输出，尤其是每个测试对应的 resolve/build/sample 行。
