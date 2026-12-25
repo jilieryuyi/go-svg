@@ -15140,7 +15140,7 @@ func TestPatternPercentagesRenderInsideSkewedNestedViewport(t *testing.T) {
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
 				x="25%" y="25%" width="50%" height="50%">
-				<rect width="2" height="2" fill="red"/>
+				<rect x="4" y="3" width="2" height="2" fill="red"/>
 			</pattern>
 		</defs>
 		<g transform="skewX(15)">
