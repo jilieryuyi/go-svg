@@ -1,3 +1,17 @@
+## DEV-928 — CSS 属性选择器扫描预算测试转义样本校正（2026-12-25）
+
+- **失败用例**：`TestCSSAttributeSelectorScanBudget`，解码值实际为 `abc`，测试预期 `ab c`。
+- **根因**：测试夹具使用 `a\\000062 c`。CSS 字符串中的十六进制转义最多消费六位十六进制数字，其后的一个空白是转义终止符，会被消费；因此该输入按 CSS Syntax 正确解码为 `abc`，并不表示解析器丢失了普通字符。
+- **修复**：将夹具改为 `a\\000062\\ c`，显式转义空格，使测试真正表达预期值 `ab c`。生产解析器保持 CSS 规范行为；扫描预算边界断言保持不变。
+- **提交**：`7b15c2513ea920117aa8b0ddd42332b2de098899`。
+- **验证**：未在远程 GitHub 编辑环境执行 Go 测试；CI 忽略，不标记 PASS。
+
+```sh
+go test -count=1 -run '^(TestCSSAttributeSelectorScanBudget|TestCSSAttributeSelectorEscapes|TestCSSAttributeSelectorOperators)$' -v -parallel=1 -timeout=120s .
+```
+
+- **进度**：规范行为核查 100%；测试夹具修正 100%；定向回归待执行；DEV-928 实现 85%。
+
 ## DEV-927 — 未支持的 @media 规则完整跳过（2026-12-25）
 
 - **失败用例**：`TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules`。
