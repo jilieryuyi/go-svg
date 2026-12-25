@@ -2077,9 +2077,9 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		}
 		if countPatternFrame {
 			if !canEnterPatternDependencyDepth(dependencyDepth) {
-				// A nested Pattern dependency needs its own tile scope in addition
-				// to the caller's active reference path. Do not admit a nested
-				// Pattern whose entry would consume the final reserved frame.
+				// The Pattern reference itself consumes exactly one frame. The tile
+				// scan does not add a synthetic reference frame; dependencies
+				// discovered inside the tile consume their own frames.
 				recordDependencyDepth(dependencyDepth + 1)
 				markDepthLimited(id)
 				return nil
@@ -2182,7 +2182,8 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 									markDepthLimited(id)
 								}
 							} else if dependencyDepth+1 > maxSVGReferenceDepth {
-								// Keep one frame reserved for the nested Pattern tile scope.
+								// Count the nested Pattern reference itself; its tile scope is not
+							// an additional local-reference edge.
 								recordDependencyDepth(dependencyDepth + 1)
 								markDepthLimited(id)
 							} else if building[ref] {
