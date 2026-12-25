@@ -1,3 +1,17 @@
+## DEV-940 — Correct inline custom-property revert-layer rollback scope (2026-12-25)
+
+- **New failure evidence**: `TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers/inline_important_custom_property_revert-layer_preserves_unlayered_stylesheet_important` computes the wrong custom-property value; Pattern deep-dependency retry and nested media/layer recovery remain failing.
+- **Fix**: In `engine.go` `cssCustomPropertyValueWithNode`, inline `revert-layer` now removes only same-importance inline candidates. It no longer removes unlayered stylesheet candidates in the same importance tier, allowing `--corner: revert-layer !important` to expose stylesheet `--corner: 4px !important`. Commit: `a18708e0ea8950072ec2152aa1e71559b92cb878`.
+- **Pattern review**: The dependency walker does recurse through the referenced use target subtree, and paint-URL inspection is on that target-node path. The continued failure shows that merely adding explicit-attribute reads was insufficient to prove the deep reference is counted. No further Pattern depth-condition change was made this turn to avoid damaging href/use exact-boundary semantics.
+- **CSS recovery review**: The test includes inactive `@media print`, active `@media screen`, invalid layer name `parent..broken`, valid `recovered` layer, and following outer `outside` layer. The current parser appears intended to skip the invalid layer block and resume, but without runtime cursor/budget data the failing branch cannot yet be distinguished among media block location, layer-name validation, and rule emission.
+- **Validation**: Go tests were not run; the remote GitHub editing interface does not provide a Go runtime. CI ignored.
+- **Next**: Retest the revert-layer case. For Pattern, inspect terminal rect raw fill, parsed fragment ref, dependencyDepth, and `depthLimited[id]` with a debugger or temporary local logs. For CSS, capture media/layer scanner open/close, remaining raw length, budget, and output rule count. Make the next changes only after these observations identify the failing branch.
+- **Progress**: Inline custom-property revert-layer candidate retention 100% at code level (tests pending); Pattern deep dependency root-cause localization 30%; CSS recovery root-cause localization 45%; DEV-940 40%.
+
+```sh
+go test -count=1 -run '^(TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-939 — Prioritize authored paint declarations in Pattern dependency scans (2026-12-25)
 
 - **New failure evidence**: `TestPatternCachedSubtreeContainingUseDepthBoundary/inner_built_during_outer/one_over` incorrectly builds the outer Pattern; `TestPatternDepthLimitedDependencyCanBeRetriedShallow` remains failing; CSS nested media/layer recovery remains failing.
