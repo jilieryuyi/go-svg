@@ -1,3 +1,10 @@
+## DEV-996 — Expose contextual Pattern rejection and build-failure stages (2026-12-25)
+
+- The repeated user test report still contains no requested runtime trace. Static inspection confirms nested SVG render traversal pushes the active viewBox viewport before descendant painting, and dynamic Pattern percentages are resolved from that active viewport in `sampleWithContext`.
+- Added `contextual-rejected` and `contextual-build-failed` diagnostic records to distinguish invalid tile context from contextual tile render/cache failure. No rendering semantics changed.
+- Diagnostic commits: `dd71bceaacae04e9ccd7e26ad05e5e35ca9d4816`; trace argument correction: `3db60248ef6e9914978f02c22f35bbbee069117d`.
+- Static source inspection only; Go tests not run here. Runtime root cause and functional fix remain unconfirmed. CI ignored.
+
 - Trace framing review caught and corrected an over-escaped newline in the two newly added shared-tile records; fix commit: `de1debf0be326cc3497244ca1b9db29caeaa96ea`. Source now uses one Go newline escape for each record.
 
 - Follow-up diagnostic refinement: the shared sample trace now also prints the active viewport width/height/origin and whether the sampled definition has dynamic percentage coordinates, allowing build-time and sample-time viewport contexts to be compared directly. Commit: `19e41e9dddd1208e5005048dc775196ee52a80c5`.
