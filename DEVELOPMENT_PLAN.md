@@ -30807,3 +30807,13 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 4. [ ] 根据 trace 修复生产逻辑并增加/调整同模块回归测试。
 5. [ ] 完成定向验证后再运行 Pattern 模块与全量测试。
 
+
+
+### DEV-983 — skewed nested viewport Pattern fixture
+
+1. [x] 将 userSpaceOnUse Pattern 子矩形放置在百分比 tile 原点 (4,3)，修正与测试注释矛盾的 fixture。
+2. [ ] 定向运行 skewed nested viewport 测试，确认所有绘制、透明及 viewport clip 断言。
+3. [ ] 对仍缺失的普通 nested viewport 测试启用 trace，分别检查 resolve、tile build、sample 阶段。
+4. [ ] 确认 transform-order 用例执行的是当前 main 的 G≥120 断言版本。
+5. [ ] 定向验证通过后执行 Pattern 模块回归。
+
