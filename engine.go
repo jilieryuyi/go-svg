@@ -3815,12 +3815,12 @@ func parseCSSLabColorFloat(name string, fields []string, alpha float64) ([4]floa
 	} else {
 		rgb = cssOKLabToSRGB(L, a, b)
 	}
-	// At the exact lightness endpoints, constant-lightness gamut mapping can
-	// reduce every non-zero chroma to the neutral endpoint. Preserve the
-	// representable channel differences by clipping directly instead; neutral
-	// endpoint colors still resolve to exact black or white.
+	// At the exact OKLab/Lab lightness endpoints, the sRGB gamut contains
+	// only the neutral endpoint color. Chroma cannot be retained without
+	// changing lightness, so map to exact black or white before quantization.
 	if L == 0 || L == lightnessScale {
-		rgb = [3]float64{clampUnit(rgb[0]), clampUnit(rgb[1]), clampUnit(rgb[2])}
+		endpoint := L / lightnessScale
+		rgb = [3]float64{endpoint, endpoint, endpoint}
 	} else {
 		rgb = mapSRGBGamutOKLCH(rgb)
 	}
