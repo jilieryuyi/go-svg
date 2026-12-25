@@ -1233,3 +1233,23 @@ go test -count=1 -run '^(TestPatternViewBoxRejectsMalformedCommaSeparators|TestP
 ```sh
 go test -count=1 -run '^(TestPatternViewBoxRejectsMalformedCommaSeparators|TestPatternViewBoxSliceClippingSurvivesTranslatedGroup|TestPatternTransformCSSOverrideComposesWithViewBox)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-963 — 嵌套 viewBox 百分比 Pattern fixture 与 SVG 数字语法校准（2026-12-25）
+
+- **嵌套 viewport 几何**：`TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的嵌套 viewBox 为 16×12，因此 Pattern 的 `x/y/width/height` 百分比对应 tile 原点 (4,3)、尺寸 (8,6)。测试原先的内容矩形默认位于 user-space 原点 (0,0)，却要求在 tile 原点 (4,3) 及其重复位置出现标记；该内容实际落在 tile 可见区域之外。现将矩形明确放到 `x=4,y=3`，使内容与声明 tile 的 user-space 原点一致。预期设备采样位置和 viewport clipping 断言保持不变。
+- **SVG number grammar**：`0 0 4-4` 会被解析为四个数值 `0, 0, 4, -4`，viewBox 高度为负，不是合法输入。有效语法样例改为 `0 0 4+4`，继续覆盖相邻显式正号的数字分隔规则。
+- **CSS transform 版本差异**：本次用户日志仍包含 DEV-962 修改前的失败文案（要求 x=2 蓝色）；远端 main 当前已要求 x=2 透明、x=4 蓝色、x=6 透明。复测前必须确认本地 HEAD 已包含 DEV-962。
+- **生产代码**：本轮没有证据证明百分比动态解析实现本身错误。静态追踪确认动态 Pattern 会在采样时读取活动 viewport 并重算百分比；本用例的内容矩形位置与 tile 坐标系不一致，故本轮只校准测试 fixture，不改生产逻辑。
+- **提交**：`d310da705db6c2faacb78bba6bcbd24278c45d44`（pattern_test.go；同时恢复了先前误触及的另一个 Pattern fixture，确保该处仍为原始局部矩形）。
+- **验证**：GitHub 更新成功；未运行 gofmt、Go 编译或测试，不标记 PASS；CI 忽略。
+- **进度**：嵌套 viewport 几何审查 100%；测试 fixture 校准 100%；生产根因复核 70%；本地定向验证 0%；DEV-963 整体 65%。
+
+建议先同步后运行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+git rev-parse HEAD
+go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternViewBoxRejectsMalformedCommaSeparators|TestPatternTransformCSSOverrideComposesWithViewBox)$' -v -parallel=1 -timeout=180s .
+```
