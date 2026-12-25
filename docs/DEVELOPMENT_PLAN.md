@@ -6268,3 +6268,13 @@ CI is fully ignored and is not a validation gate.
   ```
   trace 中重点核对 build 行的 resolved x/y、contentTransform，以及 sample 行的 phase/tilePoint/pixelColor。root fixture 预期 tile origin (10,6)，nested fixture预期 (3,3)；观察 child rect 覆盖是否被 contentTransform 推出 raster。
 - **进度**：fixture 对照 100%；静态候选映射定位 85%；规范语义交叉核实 0%；生产修复 0%；定向验证 0%；DEV-988 整体 35%。CI 忽略。
+
+
+## DEV-989 — 复核 userSpaceOnUse Pattern 内容坐标语义（2026-12-25）
+
+- 更正 DEV-988 的候选结论：不能把 `-p.x/-p.y` 直接认定为缺陷。现有 `TestUserSpacePatternContentUsesNonZeroTileOrigin` 明确使用 tile 原点 (4,2) 与子内容原点 (4,2)，并要求其映射到每个 tile 的局部原点；当前平移正是满足该行为的变换。
+- 三个当前失败用例却将子内容放在 (0,0)，同时要求其绘制到非零 tile 原点；这与前述用例的绝对 userSpaceOnUse 坐标解释冲突。当前证据不足以支持统一删除/反转平移。
+- `parsePatternCoordinateInViewport` 对 userSpaceOnUse 百分比使用当前 viewport extent，`sampleWithContext` 在动态采样时重新解析；静态代码未发现足以解释三组透明像素的确定性解析错误。还需 runtime trace 确认采样时 viewport 是否正确，以及 tile build 的内容变换与最终 sample phase 是否一致。
+- 暂不修改生产代码或测试期望。禁止按“子内容不与 tile 相交就自动平移”的方式补偿，这会改变规范坐标含义并引入不稳定行为。
+- 下一步：获取三个失败用例的 trace（至少百分比用例和 skew 用例），核对 `resolve`、`build`、`sample` 三阶段。若用户期望的是 tile-local content，应先将用例显式声明该坐标语义或调整 fixture，使子内容坐标与声明的 user space 一致。
+- **进度**：现有/失败 fixture 语义冲突识别 100%；动态百分比静态审查 75%；运行时 trace 0%；生产修复 0%；定向验证 0%；DEV-989 整体 40%。CI 忽略。
