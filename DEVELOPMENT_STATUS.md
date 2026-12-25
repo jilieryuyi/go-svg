@@ -1,3 +1,17 @@
+### DEV-917 — objectBoundingBox Pattern 混合单位内容的 canonical tile phase（2026-12-25）
+
+- **失败**：axis-aligned transformed href Marker 的精确外部条带测试中，objectBoundingBox tile + userSpaceOnUse content 的 context-fill/context-stroke 外部条带没有着色；反向混合单位对照通过。
+- **根因**：contextual 内容 raster 使用声明的负 tile 原点，而采样使用归一化后的 canonical phase，两者相差整数 tile 周期，内容落入相邻 raster cell。
+- **修复**：在 objectBoundingBox tile + userSpaceOnUse content 的内容变换中加入 `mod(origin,period)-origin` 整周期平移，使 raster cell 与采样相位一致；不改变周期和绝对 user-space 语义。
+- **变更**：`pattern.go`；复用现有 `pattern_test.go` Marker context paint / overflow 测试，无新增文件。
+- **提交**：`365831d5cbbe6250d30ff84dd3aeb4fd2afa06e1`。
+- **验证**：静态推导和提交后源码复核完成；定向 Go 测试待本地运行，未标记 PASS。CI 忽略。
+- **进度**：根因 100%，实现 100%，静态审查 100%，定向运行 0%，本项 75%。
+
+```sh
+go test -count=1 -run '^(TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips|TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow|TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow|TestMarkerContextFillPatternTileGapSurvivesViewportClipping|TestMarkerContextStrokePatternTileGapSurvivesViewportClipping)$' -v -parallel=1 -timeout=120s .
+```
+
 ### DEV-916 — Pattern 深度预算的精确边界与 use 根上下文（2026-12-25）
 
 - **失败簇**：Pattern-only exact-limit 根定义不可用；one-over-limit 链的合法后缀无法独立构建；Pattern 内 256 层 use 被错误接受。
