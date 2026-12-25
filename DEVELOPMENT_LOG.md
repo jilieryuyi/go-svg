@@ -1274,3 +1274,12 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - GitHub 提交：`fda8c340e304cbde50f1d8eddab770b67a7b2038`。
 - Go 测试/编译未执行；不得标记 PASS；CI 忽略。
 - 进度：用例编写 100%；生产行为验证 0%；DEV-965 整体 55%。
+
+
+## 2026-12-25 — DEV-966：Pattern 百分比坐标与祖先变换隔离验证
+
+- 在既有 `pattern_test.go` 增加百分比长度与等价绝对长度的完整 raster 对照，覆盖嵌套非零原点 viewBox 和祖先平移/缩放。
+- 该测试用于区分百分比解析/viewport 传播错误与原有固定设备像素断言的采样边界问题。
+- GitHub 提交：`292ad432ae7fb276487ecb9e495426c837d257c4`。
+- 未改生产代码；Go 测试和编译未执行；CI 忽略。
+- 进度：回归编写 100%；运行验证 0%；DEV-966 整体 55%。
