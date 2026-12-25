@@ -396,3 +396,11 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
 - **No root cause is asserted:** the three target tests still have no current unfiltered runtime trace in the repository conversation. The instrumentation is intended to make that evidence actionable, not to substitute for it.
 - **Validation:** static edit review only; Go tests not run in the remote GitHub editing environment. No PASS claimed. CI ignored.
 - **Progress:** trace instrumentation 100%; local trace acquisition 0%; SVG coordinate/viewport decision 0%; root cause 0%; functional fix 0%; focused verification 0%. Keep tests grouped in `pattern_test.go`; no new test file.
+
+
+## DEV-993 — Make Pattern trace records line-oriented and independently parseable (2026-12-25)
+
+- Corrected the three DEV-992 trace format strings (`content-map`, `content-viewport`, `content-complete`) to emit actual newline terminators rather than the two-character literal backslash+n sequence.
+- The previous form concatenated records and made automated/manual comparison of matrix and viewport snapshots unnecessarily fragile. This is a diagnostic correctness fix only; it does not alter rendering, sampling, cache keys, or SVG semantics.
+- **Validation:** inspected the exact three source lines after the edit; Go formatting, compilation, and tests were not run in this remote editing environment. No PASS claimed. CI ignored.
+- **Progress:** trace record framing fix 100%; compile/test confirmation 0%; runtime trace acquisition 0%; coordinate semantics/root cause/functional fix 0%. Continue using the three focused DEV-991 tests and the unfiltered trace.
