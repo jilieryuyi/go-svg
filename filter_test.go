@@ -29688,6 +29688,45 @@ func TestSVGFilterDiffuseLightingHonorsNamedInputAndPrimitiveSubregion(t *testin
 	}
 }
 
+func TestSVGFilterSpecularLightingPrimitiveSubregionAcrossLightSources(t *testing.T) {
+	lights := []struct {
+		name, markup string
+	}{
+		{name: "distant", markup: `<feDistantLight azimuth="0" elevation="90"/>`},
+		{name: "point", markup: `<fePointLight x="4" y="4" z="12"/>`},
+		{name: "spot", markup: `<feSpotLight x="4" y="4" z="12" pointsAtX="4" pointsAtY="4" pointsAtZ="0" specularExponent="1"/>`},
+	}
+	for _, light := range lights {
+		t.Run(light.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="8">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="9" height="8">
+					<feFlood flood-color="white" result="height"/>
+					<feSpecularLighting in="height" x="2.25" y="1.5" width="3.5" height="4.25" surfaceScale="1" specularConstant="1" specularExponent="1" lighting-color="white">` + light.markup + `</feSpecularLighting>
+				</filter></defs><rect width="9" height="8" fill="black" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 9, Height: 8})
+			if err != nil {
+				t.Fatalf("Render specular lighting with %s light: %v", light.name, err)
+			}
+			// The primitive region [2.25,5.75) × [1.5,5.75) has a
+			// conservative raster footprint [2,6) × [1,6).
+			for y := 0; y < 8; y++ {
+				for x := 0; x < 9; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 2 && x < 6 && y >= 1 && y < 6
+					if inside {
+						if got.A == 0 || got.R == 0 && got.G == 0 && got.B == 0 {
+							t.Errorf("%s light inside primitive region at (%d,%d) = %#v, want visible specular output", light.name, x, y, got)
+						}
+					} else if got != (color.RGBA{}) {
+						t.Errorf("%s light outside primitive region at (%d,%d) = %#v, want transparent", light.name, x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs><filter id="light" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
