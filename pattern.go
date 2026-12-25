@@ -1099,11 +1099,11 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 	key, ok := newPatternContextKey(p.definitionID+"|context|"+contextStyleKey, bounds, target, p.budget, rasterScaleX, rasterScaleY)
 	if !ok {
 		if patternTraceMatchesID(&rasterPattern) {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] contextual-build-failed id=%s bounds=%+v target=%+v viewport=(%.9g,%.9g origin=%.9g,%.9g) resolved=(%.9g,%.9g,%.9g,%.9g) tileBounds=%v failureGeneration=%d\n",
+			fmt.Fprintf(os.Stderr, "[pattern-trace] contextual-key-failed id=%s bounds=%+v target=%+v viewport=(%.9g,%.9g origin=%.9g,%.9g) resolved=(%.9g,%.9g,%.9g,%.9g) failureGeneration=%d\n",
 				rasterPattern.definitionID, bounds, target,
 				p.budget.viewportWidth, p.budget.viewportHeight, p.budget.viewportOriginX, p.budget.viewportOriginY,
 				rasterPattern.x, rasterPattern.y, rasterPattern.width, rasterPattern.height,
-				tileBounds, p.budget.patternContextFailureGeneration)
+				p.budget.patternContextFailureGeneration)
 		}
 		// Failed builds are not stable cache results: the same definition and
 		// target may be retried after a transient resource or child-render error.
