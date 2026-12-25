@@ -1568,3 +1568,12 @@ go test -count=1 -run '^(TestPatternObjectBoundingBoxNonCommutingScaleTranslatio
 go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement$' -v -parallel=1 -timeout=120s .
 ```
 
+
+
+### DEV-981 — Pattern 非交换变换测试颜色断言修正
+
+- `fill="green"` 的标准 SVG 颜色是 `#008000`；原断言错误要求绿色通道接近 255，将正确的 G=128 像素误报为失败。
+- 已改为校验标准命名色 RGB 特征及不透明度，未更改测试期望坐标或透明区断言。
+- 测试提交：`35e9ac79d825f348835a1e7d7487a60d6e4e072d`；日志提交：`6e14a0e3c476842fbfe8e8a8627320066cc020c6`。
+- Go 测试尚未执行。DEV-981：断言修正 100%；运行验证 0%；整体 50%。
+
