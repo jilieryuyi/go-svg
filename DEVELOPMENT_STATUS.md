@@ -1586,3 +1586,12 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 用户报告中的 NonCommuting 用例错误文案与当前 main 已有断言不一致，需同步后复验。
 - 嵌套 viewport 百分比测试仍缺失 (20,8)、(32,8)，待 trace 定位；Go 测试未执行。
 - DEV-982：断言修正 100%；运行验证 0%；整体 45%。
+
+
+### DEV-983 — skewed nested viewport Pattern fixture 内容原点修正
+
+- 已将 `TestPatternPercentagesRenderInsideSkewedNestedViewport` 的内容矩形由 (0,0) 改为 (4,3)，与 userSpaceOnUse tile 的百分比解析原点一致；保留所有 skew、绘制点、透明点和 viewport 边界断言。
+- 测试提交：`6d0ca9e00a63a9494d9434f3a905b0ff2c9b0543`；日志提交：`c450b4fb6a04a9702e5e53ebf026c01e1f769d54`。
+- `TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的内容矩形已在 (4,3)，其缺失像素仍待运行时 trace 定位。
+- 用户的 transform-order 失败结果与当前 main 中 G≥120 的断言不一致；需确认本地 HEAD 和执行目录。
+- Go 测试未执行。DEV-983：fixture 修正 100%；运行验证 0%；整体 50%。
