@@ -13547,7 +13547,7 @@ func TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges(t *testing.
 		t.Helper()
 		mutation := ""
 		if mutateBackdrop {
-			mutation = `<rect x="0" y="0" width="2" height="2" fill="white"/>`
+			mutation = `<rect x="0" y="0" width="2" height="2" fill="lime"/>`
 		}
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 			<defs>
