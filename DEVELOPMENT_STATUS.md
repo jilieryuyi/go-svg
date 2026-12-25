@@ -1,3 +1,18 @@
+## DEV-929 — CSS 转义边界测试样本符合规范（2026-12-25）
+
+- **失败用例**：`TestCSSBudgetedAttributeEscapeBoundaries`。
+- **根因一**：夹具 `a\\000062 c` 中六位十六进制转义后的空格是 CSS 转义终止空白，会被消费，实际解码为 `abc`；若希望空格作为值的一部分，必须写成 `a\\000062\\ c`。
+- **根因二**：测试将 `\\00000` 和 `\\0000000` 判为不完整转义，但 CSS 十六进制转义允许 1–6 位十六进制数字；前者是合法的五位转义，后者是六位转义后紧跟普通字符，并非非法转义。
+- **修复**：校正 hex-escape 样本；非法样本改为孤立反斜杠及反斜杠后紧跟 CSS 换行符（LF/CR/FF）。生产解析器保持不变。
+- **提交**：`5333d28b66d4fa3ce031b8ebab6b21f5fe2c8a53`。
+- **验证**：远程编辑环境不能执行 Go 测试；CI 忽略，尚未标记 PASS。
+
+```sh
+go test -count=1 -run '^(TestCSSBudgetedAttributeEscapeBoundaries|TestCSSAttributeSelectorScanBudget|TestCSSAttributeSelectorEscapes)$' -v -parallel=1 -timeout=120s .
+```
+
+- **进度**：CSS Syntax 规则核查 100%；测试夹具修正 100%；定向回归待执行；DEV-929 实现 85%。
+
 ## DEV-928 — CSS 属性选择器扫描预算测试转义样本校正（2026-12-25）
 
 - **失败用例**：`TestCSSAttributeSelectorScanBudget`，解码值实际为 `abc`，测试预期 `ab c`。
