@@ -5085,3 +5085,11 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 已提交：be5f3d9528dd8b9c4372106b5ac1f5bce173b236（engine.go）、e75792be6a2c8e5f1ed4794c8fb447529c7e844a（pattern.go）、bc37d4937c060b2cb33681ea785f4c7109d1b1d8（filter.go）。
 - 验证状态：本轮生产修复尚未由用户本地执行；不宣称 nested_group 已通过。远程编辑环境未执行 Go 测试；CI 忽略。
 - 下一步：重跑两个 focused 测试；通过后再扩展 nested SVG / use / transform / filterRes 矩阵。
+
+
+### DEV-1009 第二次嵌套回归反馈与共享 tile 修正（2026-12-25）
+
+- 用户复测确认：direct-child 的 BackgroundImage / BackgroundAlpha 仍 PASS；nested_group 两项仍失败，输出仍为不透明绿色背景。上一轮显式上下文标志仅设置在 contextual tile 构建分支，实际失败用例走共享 Pattern tile 分支，因此嵌套子节点没有获得该标志。
+- 修正：共享 Pattern tile 内容入口也设置 patternContentContext，与 contextual tile 路径保持一致。
+- 提交：ac7c43f1d525a813406731fc49f7741e59b21fdf。
+- 验证：待用户本地复测；不将本轮修正标记为通过。远程未运行 Go 测试；CI 忽略。
