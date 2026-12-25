@@ -852,3 +852,17 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 ```sh
 go test -count=1 -run '^(TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer|TestCSSCustomPropertyRevertLayerUsesPreviousLayer|TestCSSCustomPropertyRevertLayerInNestedLayers|TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder|TestCSSCustomPropertyRevertLayerAcrossAnonymousLayers|TestCSSCustomPropertyRevertDoesNotExposeLowerAuthorLayer)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-931 — 嵌套 Pattern 内容扫描深度预留
+
+- **失败用例**：`TestPatternCachedSubtreeContainingUseDepthBoundary/inner_built_during_outer/one_over`、`TestPatternDepthLimitedDependencyCanBeRetriedShallow`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`。
+- **根因复核**：此前调整的是 `<use>` 准入判断，未改变嵌套 Pattern 构建分支，因此无法解决上述边界失败。真正的问题是嵌套 Pattern 仅检查其引用边是否可进入，却没有为进入后扫描该 Pattern tile 的依赖保留一个深度帧。结果是深层消费者可在最后一个可用引用深度进入嵌套 Pattern，并错误地将消费者标记为可构建。
+- **修复**：嵌套 Pattern 分支改为在准入前检查 `dependencyDepth + 1` 是否仍允许进入；即保留 Pattern 引用帧和其 tile 内容扫描所需的空间。普通 `<use>` 仍按其自身引用帧检查，不改变 href 深度组合的精确边界规则。
+- **提交**：`5d08c83dead477ca3e77d70da0bcaa8c3ea29ca0`（main）。
+- **验证状态**：已核对提交后的目标分支源码；未运行 Go 测试，不能标记 PASS。CI 忽略。
+- **下一步**：优先运行三个报告失败的用例；特别确认 href exact boundary 仍通过、combined one-over 仍拒绝，以及深度受限的共享 Pattern 可从较浅入口重新构建。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
