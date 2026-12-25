@@ -6347,3 +6347,11 @@ CI is fully ignored and is not a validation gate.
 - 修改文件：`pattern_test.go`；提交 `26e2d531533019fd33d70906774369da50ebd3ec`。生产代码未修改。
 - 待验证：用户本地重新运行该 focused test；之后再运行 Pattern 分组测试。远程编辑环境未执行 Go 测试，不宣称通过。CI 忽略。
 - **进度**：几何边界复核 100%；测试采样点校正 100%；focused 本地验证 0%；宽范围 Pattern 回归分簇 20%；DEV-1007 整体 55%。
+
+
+## DEV-1008 — Pattern slice alignment and invalid-rectangle test oracles (2026-12-25)
+
+- Correct the preserveAspectRatio slice matrix table: with a square viewBox mapped to a 200×100 viewport, slice scales to 2×, has no horizontal overflow, and overflows vertically. X alignment therefore does not change the X translation; Y alignment selects vertical offsets -40, -90, and -140.
+- Construct negative-width/height image.Rectangle values directly. Go's image.Rect canonicalizes its arguments, so reversed endpoints do not create an invalid rectangle and had caused the negative-bounds tests to exercise a valid 1×1 rectangle.
+- Scope: test-oracle corrections only; no production Pattern transform or cache behavior changed.
+- Validation: remote Go tests are not run. Await focused local verification; CI ignored.
