@@ -4993,3 +4993,12 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 测试提交：354a2ac2a0de3755ce6a57f67d7ac83ae51b7f35。
 - 生产代码未修改；Go 测试未在远程编辑环境执行，不能宣称通过。若内部点失败，继续采集已有 Pattern trace 并定位生产根因。
 - 进度：几何复核 100%；测试采样点校正 100%；本地定向验证 0%；生产修复 0%；DEV-1005 整体 40%。CI 忽略。
+
+## DEV-1006 — userSpaceOnUse Pattern transformed-content tile origin（2026-12-25）
+
+- 用户本地验证：`TestPatternPercentagesWithNestedViewBoxMeetAndSlice` 与 `TestPatternPercentagesResolveBeforeAncestorViewportTransform` 均 PASS；`TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip` 仍失败，(17,4) 为透明。
+- 根因：静态 `userSpaceOnUse` / `patternContentUnits=userSpaceOnUse` 且无 viewBox 的共享 tile 构建，将子内容平移 `-mod(x,width)` / `-mod(y,height)`。采样器的重复相位确实使用取模值，但内容栅格化坐标必须将 Pattern 声明原点 `(x,y)` 映射到 tile 原点；当子节点含 skew/rotate 等非平凡变换时，取模平移会使内容整体落到 tile 外。
+- 生产修复：`pattern.go` 改为 `contentTransform.e=-x*scaleX`、`contentTransform.f=-y*scaleY`，并更新注释说明内容坐标原点与采样重复相位是两个不同步骤。
+- 生产提交：`59994c81a78cfc550b9af5f591fc780518959fce`（`fix: map user-space Pattern content from declared origin`）。
+- 验证：远程编辑环境未执行 Go 测试；等待用户本地定向测试。前两个用例的 PASS 来自用户本轮提供的日志；第三个用例尚未通过。CI 忽略。
+- **进度**：两项前置百分比回归验证 100%；skew 根因定位 100%；生产修复提交 100%；skew 定向验证 0%；相关 userSpaceOnUse Pattern 回归扩展验证 0%；DEV-1006 整体 70%。
