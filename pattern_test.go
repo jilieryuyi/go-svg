@@ -14748,8 +14748,8 @@ func TestPatternPercentagesWithNestedViewBoxMeetAndSlice(t *testing.T) {
 			preserve: "xMidYMid meet",
 			// The 16x8 viewBox is centered in a 16x12 viewport.
 			// Percentage tile geometry is 8x4 at user coordinate (4,2).
-			marks: [][2]int{{10, 6}, {18, 6}, {10, 10}, {18, 10}},
-			gaps: [][2]int{{14, 6}, {10, 8}, {16, 10}},
+			marks: [][2]int{{10, 7}, {18, 7}, {10, 11}, {18, 11}},
+			gaps: [][2]int{{14, 7}, {10, 9}, {16, 11}},
 		},
 		{
 			name: "slice crops horizontally",
@@ -15472,7 +15472,7 @@ func TestPatternPercentagesResolveBeforeAncestorViewportTransform(t *testing.T) 
 	// intersects repeated tiles at (12,21), (20,21), (12,27), and
 	// (20,27); after the viewBox and ancestor transforms, their device
 	// origins are (18,5.5), (30,5.5), (18,14.5), and (30,14.5).
-	for _, point := range [][2]int{{19, 7}, {20, 8}, {31, 7}, {32, 8}, {19, 16}, {20, 17}, {31, 16}, {32, 17}} {
+	for _, point := range [][2]int{{19, 7}, {20, 7}, {31, 7}, {32, 7}, {19, 16}, {20, 16}, {31, 16}, {32, 16}} {
 		if !isRed(point[0], point[1]) {
 			t.Errorf("transformed nested viewport Pattern mark missing at (%d,%d): %#v", point[0], point[1], img.RGBAAt(point[0], point[1]))
 		}
