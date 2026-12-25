@@ -6916,6 +6916,16 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
  // Feature queries and compound expressions are left inactive until the
  // renderer exposes a viewport/device media environment.
  func cssMediaQueryMatchesSVG(query string) bool {
+	// SVG rendering uses the screen medium. Handle the common media-type
+	// forms directly before tokenizing a list; this also keeps a plain
+	// "@media screen" prelude independent from selector/namespace parsing.
+	query = strings.ToLower(cssTrimWhitespace(query))
+	if query == "screen" || query == "all" || query == "only screen" || query == "only all" {
+		return true
+	}
+	if query == "print" || query == "only print" {
+		return false
+	}
 	// Media-query lists are comma-separated OR expressions. Keep this parser
 	// independent from selector-list tokenization: media types have their own
 	// grammar, and selector recovery must not affect whether "screen" or "all"
