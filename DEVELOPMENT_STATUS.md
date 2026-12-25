@@ -32,6 +32,22 @@
 
 ## 当前迭代状态
 
+### DEV-908 — SpecularLighting spot 限制锥回归审查（2026-12-25）
+
+- **触发日志**：`TestSVGFilterSpecularLightingAppliesSpotLightLimitingCone` 报告包级编译失败，错误仍指向 `pattern_test.go:11110:5` 的旧语法信息；该次运行没有进入 SpecularLighting 测试函数。
+- **当前 main 复核**：当前 `pattern_test.go` 对应位置已是正确的 `}`，分支 HEAD 包含 DEV-907 修复。该失败日志不能证明当前代码仍有语法错误，也不能证明限制锥功能失败。
+- **测试归属**：目标测试已存在于 `filter_test.go`，与其它 Filter Lighting 测试集中维护；未新建测试文件。
+- **静态审查**：`filter_lighting_parse.go` 保留可选 `limitingConeAngle` 的显式存在状态；`filter_lighting_specular.go` 将光源位置与 pointsAt 映射到 Filter 变换后的坐标，并把限制锥因子乘入 specular highlight；`filter_lighting_geometry.go` 以光轴和光源到表面向量的点积与角度余弦阈值比较，并对限制锥边缘执行 4×4 子像素采样。静态审查未发现可据此直接确认的生产缺陷。
+- **变更**：本轮不修改生产实现、不放宽测试断言；避免根据未执行到目标测试的旧编译日志作错误修复。
+- **验证状态**：目标 Go 测试待在包含 DEV-907 的最新 main 工作区重新运行；未标记 PASS。CI 忽略。
+- **进度**：日志归因 100%；目标测试定位 100%；实现静态审查 100%；真实失败复现 0%；代码修复 0%（当前无已证实缺陷）；整体 50%。
+
+```sh
+git pull origin main
+go test -count=1 -run '^TestSVGFilterSpecularLightingAppliesSpotLightLimitingCone$' -v -parallel=1 -timeout=120s .
+```
+
+
 ### DEV-905 — 修正非零边界 BackgroundAlpha 测试的初始样式
 
 - **失败表现**：`TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds` 的最终 Filter 输出全透明，但直接调用 `makeBackgroundAlphaSurface` 的探针已正确得到 alpha 64、128、255。
