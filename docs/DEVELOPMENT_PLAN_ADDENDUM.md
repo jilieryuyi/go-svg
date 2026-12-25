@@ -357,3 +357,12 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
 - **进度**：早退诊断代码 100%；本地格式/编译验证 0%；三个失败用例的运行时根因确认 0%；DEV-977 整体 45%。
 
 建议本地同步后分别运行三个失败用例，并保留标准错误输出；当前 trace 会额外显示动态百分比解析是否成功，便于区分“解析失败”与“解析成功但后续采样错位”。
+
+
+## DEV-978 — Make Pattern sample tracing discoverable without output-pixel coordinate assumptions (2026-12-25)
+
+- Repeated reports for the three Pattern transform/viewport regressions still contained only test assertion summaries, not the requested trace. The prior point filter compared caller sample coordinates directly with test output-pixel coordinates, which are not guaranteed to be the same coordinate space and could silently suppress all useful traces.
+- Changed an empty `GO_SVG_PATTERN_TRACE_POINT` to mean “trace every sample for the selected `GO_SVG_PATTERN_TRACE_ID`”. An explicit `x,y` filter remains supported.
+- Diagnostic-only change; no rendering behavior changed.
+- Commit: `95e8ec252f0399d58930194ad0ba2cddd7ca5ee6`.
+- Go formatting, compilation, and tests have not been run in this environment. No PASS claimed; CI ignored.
