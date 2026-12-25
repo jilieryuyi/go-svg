@@ -895,3 +895,15 @@ go test -count=1 -run '^(TestArcMarkerTangentsAfterLogDomainRadiusCorrection|Tes
 ```sh
 go test -count=1 -run '^(TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle|TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds|TestArcMarkerTangentsAfterLogDomainRadiusCorrection)$' -v -parallel=1 -timeout=120s .
 ```
+
+
+## DEV-918 — 旋转坐标下椭圆弧 Marker 切线共同缩放不变性（2026-12-25）
+
+- **目标**：补足 DEV-916/917 数值稳定性测试矩阵。原 `TestArcMarkerTangentsAreInvariantUnderCommonScale` 只覆盖未旋转坐标；坐标旋转会额外经过正反旋转投影，需确认小/常规/大尺度下切线方向仍保持一致。
+- **变更**：在现有 `marker_test.go` 增加 `TestArcMarkerTangentsAreInvariantUnderCommonScaleWithRotation`。使用中等偏心率椭圆、37° 旋转、1e-100/1/1e100 三档共同缩放，以及全部 largeArc/sweep 组合；比较归一化起终点切线方向。没有新增测试文件或修改生产代码。
+- **提交**：`d0590a2af39899981049d59ab566c1863643f816`（main）。
+- **验证状态**：静态审查完成；Go 定向测试尚未运行，不标记 PASS。CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestArcMarkerTangentsAreInvariantUnderCommonScale|TestArcMarkerTangentsAreInvariantUnderCommonScaleWithRotation|TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle|TestArcMarkerTangentsAfterLogDomainRadiusCorrection)$' -v -parallel=1 -timeout=120s .
+```
