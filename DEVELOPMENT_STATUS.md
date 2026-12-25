@@ -836,3 +836,15 @@ go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisi
 ```sh
 go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-930 — Custom Property 的 inline revert-layer 回滚边界
+
+- **计划状态**：生产代码已提交；定向运行验证待执行。
+- **完成进度**：失败场景分析 100%；根因定位 100%；生产修复 100%；静态差异审查 100%；Go 定向验证 0%；条目整体 80%。
+- **影响范围**：仅修正 `cssCustomPropertyValueWithNode` 对 inline `revert-layer` 的候选过滤；普通属性级联与其他 CSS-wide keyword 逻辑未改动。
+- **待验证**：inline 回滚后命名层获胜；普通/嵌套/匿名层回滚；important 层顺序；revert 与 revert-layer 区别。
+
+```sh
+go test -count=1 -run '^(TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer|TestCSSCustomPropertyRevertLayerUsesPreviousLayer|TestCSSCustomPropertyRevertLayerInNestedLayers|TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder|TestCSSCustomPropertyRevertLayerAcrossAnonymousLayers|TestCSSCustomPropertyRevertDoesNotExposeLowerAuthorLayer)$' -v -parallel=1 -timeout=120s .
+```
