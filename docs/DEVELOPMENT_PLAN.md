@@ -6313,3 +6313,21 @@ CI is fully ignored and is not a validation gate.
 - 修改文件：pattern_test.go；提交 354a2ac2a0de3755ce6a57f67d7ac83ae51b7f35。
 - 验证状态：尚未取得本地 Go 执行结果；若内部采样点仍失败，按原计划收集完整 resolve/build/sample trace，继续查生产实现。CI 忽略。
 - 进度：失败样本几何复核 100%；slice 断言点校正 100%；本地定向测试 0%；生产根因/修复 0%；DEV-1005 整体 40%。
+
+## DEV-1006 — userSpaceOnUse Pattern transformed-content tile origin（2026-12-25）
+
+**目标**：修复共享静态 Pattern tile 在非零声明原点及非平凡子节点变换下的内容定位，同时保持采样阶段的周期相位计算不变。
+
+**根因与设计约束**：
+- 对 `patternUnits=userSpaceOnUse`、`patternContentUnits=userSpaceOnUse` 且无 `viewBox` 的共享 tile，内容仍处于引用元素的 user coordinate system。
+- tile 栅格化应把声明原点 `(x,y)` 映射到 tile 像素原点，即平移 `(-x,-y)`；采样阶段则继续使用 `mod(x,width)` / `mod(y,height)` 求周期相位。两者职责不同，不能把采样相位直接复用为内容变换平移量。
+- 非平凡变换（skew/rotate/scale+translate）会暴露 `-mod(x,width)` 错误：变换后的子内容可能落在 tile 外，静态 tile 变为空白。
+
+**实施与验收**：
+1. [x] 在 `pattern.go` 将共享 user-space 内容变换的平移改为声明原点 `(-x,-y)`。
+2. [x] 保持 `sampleWithContext` 的周期相位计算不变，避免重复采样语义回归。
+3. [ ] 用户本地运行 skew 定向测试并确认 (17,4) 内部像素被绘制。
+4. [ ] 运行非零 Pattern 原点、负坐标、skew/rotate、嵌套 viewport 和普通未变换内容的相关 Pattern 回归。
+5. [ ] 根据回归结果更新 SVG 1.1 / SVG 2 覆盖台账；未验证前不标记完成。
+
+**当前状态**：生产修复已提交 `59994c81a78cfc550b9af5f591fc780518959fce`；本地 Go 测试尚未执行（远程编辑环境不运行 Go）；CI 按用户要求忽略。整体进度 70%。
