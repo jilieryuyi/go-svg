@@ -9543,3 +9543,11 @@ The compiler continued to report a missing comma at the closing line of the `var
 - No runtime trace was supplied and GitHub remote editing cannot run Go tests. This round updates diagnosis only; no production patch or PASS claim. CI ignored.
 - Progress: fixture cross-check 100%; candidate mapping localization 85%; spec cross-check 0%; production fix 0%; focused validation 0%; DEV-988 overall 35%.
 undefinedundefined
+
+## DEV-1002 — userSpaceOnUse Pattern 内容坐标系 fixture 校准（2026-12-25）
+
+- 修改 `pattern_test.go`：skewed nested viewport fixture 的内容几何显式落入非零 user-space tile；root 与 nested viewBox 的百分比 Pattern 拆分为两个内容坐标系独立的定义。
+- 保留第三项 `TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的现有正确坐标 fixture（rect x=4,y=3），暂不触碰生产逻辑。
+- Commit: `8df6d7d22f4d4b02dba9f0054014d210e41fa943`.
+- Validation: 未运行 gofmt/Go 测试；不标记 PASS；CI 忽略。
+- Next: 收集第三项完整 `GO_SVG_PATTERN_TRACE_ID=p` 输出，按 resolve/build/content/sample 阶段定位首个坐标偏差。
