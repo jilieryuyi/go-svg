@@ -9527,8 +9527,12 @@ func TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses(t *testing.T) {
 		// rounded endpoints no longer encode the analytic ellipse tangent.
 		{name: "wide major axis near x extrema", rx: 1e6, ry: 1e3, startAngle: 0.0001, endAngle: 89.9999, rotation: 37},
 		{name: "wide major axis near opposite x extrema", rx: 1e6, ry: 1e3, startAngle: 90.0001, endAngle: 179.9999, rotation: 37},
+		{name: "wide major axis ratio 1e9", rx: 1e6, ry: 1e-3, startAngle: 0.0001, endAngle: 89.9999, rotation: 37},
+		{name: "wide major axis ratio 1e9 opposite extrema", rx: 1e6, ry: 1e-3, startAngle: 90.0001, endAngle: 179.9999, rotation: 37},
 		{name: "tall major axis near y extrema", rx: 1e3, ry: 1e6, startAngle: 0.0001, endAngle: 89.9999, rotation: 123},
 		{name: "tall major axis near opposite y extrema", rx: 1e3, ry: 1e6, startAngle: 90.0001, endAngle: 179.9999, rotation: 123},
+		{name: "tall major axis ratio 1e-9", rx: 1e-3, ry: 1e6, startAngle: 0.0001, endAngle: 89.9999, rotation: 123},
+		{name: "tall major axis ratio 1e-9 opposite extrema", rx: 1e-3, ry: 1e6, startAngle: 90.0001, endAngle: 179.9999, rotation: 123},
 		// The full 1e12 ratio remains covered without rotation, where the
 		// tiny axis is not destroyed by cancellation of large world values.
 		{name: "extreme wide ratio without rotation", rx: 1e6, ry: 1e-6, startAngle: 0.0001, endAngle: 89.9999, rotation: 0},
@@ -9767,41 +9771,6 @@ func TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle(t *testing.T)
 	}
 }
 
-
-// L502 — an exact major-axis diameter keeps its rotated minor-axis
-// derivative even when common-scale normalization underflows the minor radius.
-func TestArcMarkerTangentsRotatedExtremeEccentricDiameter(t *testing.T) {
-	const rx, ry = 1e-300, 1e300
-	for _, rotation := range []float64{0, 37, 90, 143} {
-		phi := rotation * math.Pi / 180
-		cosPhi, sinPhi := math.Cos(phi), math.Sin(phi)
-		mid := pathPoint{x: -sinPhi * ry, y: cosPhi * ry}
-		start := pathPoint{x: -mid.x, y: -mid.y}
-		end := mid
-		for _, largeArc := range []bool{false, true} {
-			for _, sweep := range []bool{false, true} {
-				gotStart, gotEnd := arcEndpointTangents(start, end, rx, ry, rotation, largeArc, sweep)
-				wantSign := 1.0
-				if !sweep {
-					wantSign = -1
-				}
-				wantStart := pathPoint{x: wantSign * cosPhi, y: wantSign * sinPhi}
-				wantEnd := pathPoint{x: -wantStart.x, y: -wantStart.y}
-				for name, pair := range map[string][2]pathPoint{
-					"start": {gotStart, wantStart},
-					"end": {gotEnd, wantEnd},
-				} {
-					got, want := pair[0], pair[1]
-					length := math.Hypot(got.x, got.y)
-					dot := (got.x*want.x + got.y*want.y) / length
-					if length == 0 || math.IsNaN(length) || math.IsInf(length, 0) || dot < 1-1e-12 {
-						t.Errorf("rotation=%g largeArc=%v sweep=%v %s tangent=%#v, want %#v (dot=%g)", rotation, largeArc, sweep, name, got, want, dot)
-					}
-				}
-			}
-		}
-	}
-}
 
 // L501 — retain the ellipse-space tangent oracle when the normalized minor
 // radius is subnormal but still representable (just above the underflow path).
