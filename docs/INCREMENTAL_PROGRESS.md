@@ -9444,3 +9444,4 @@ The compiler continued to report a missing comma at the closing line of the `var
 - Do not remove the offset blindly: the existing non-zero-origin test places child geometry at the same coordinates as tile x/y. Verify the SVG coordinate semantics against negative/fractional-origin cases before changing production behavior.
 - No runtime trace was supplied and GitHub remote editing cannot run Go tests. This round updates diagnosis only; no production patch or PASS claim. CI ignored.
 - Progress: fixture cross-check 100%; candidate mapping localization 85%; spec cross-check 0%; production fix 0%; focused validation 0%; DEV-988 overall 35%.
+undefined
