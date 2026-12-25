@@ -9568,3 +9568,11 @@ undefinedundefined
 - 提交：`c4757d7d0bf6dd7455b8a5a16c840a053e9a4468`。
 - skew viewport 与 ancestor-transform 动态百分比两个失败仍未修复；其中后者内容坐标已与 tile origin 对齐，应继续定位 contextual tile build/sample。
 - 本轮未运行 Go 测试；fixture 修正待本地验证。CI 忽略。
+
+
+## DEV-1005 — Meet/slice remains failing after fixture coordinate update
+
+- 最新用户结果仍显示 meet/slice marks `(20,6)`、`(20,12)` 透明；当前 main fixture 已将 content rect 设为 `(4,3)`，故 DEV-1004 的“仅因 rect 从 (0,0) 开始”解释不充分，不能标记该项修复。
+- 用户行号 `14791` 与当前 main 对应；不再以行号不一致为由要求同步。
+- 下一步必须取得 ID=p trace，对照 active viewport、resolved tile、content raster alphaBounds、sample localPoint/phase/tilePoint/pixelColor；skew 与 ancestor-transform 两项也需相同证据。无 trace 前不再改 fixture 或生产矩阵。
+- 本轮未运行 Go 测试，CI 忽略。
