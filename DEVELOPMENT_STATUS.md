@@ -1492,3 +1492,11 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - 本轮只补充计划和状态，不改生产代码或测试期望。下一步必须确认用户本地 HEAD，并采集 resolved viewport/坐标、目标矩阵、内容栅格矩阵及最终采样像素坐标，再针对真实偏差修复。
 - 进度：失败簇归类 100%；静态复核 75%；运行时根因确认 0%；生产修复 0%；整体 35%。
 - Go 测试未在远程环境执行，不标记 PASS；CI 忽略。
+
+
+## 2026-12-25 — DEV-974：修复 Pattern 内容矩阵短声明编译错误
+
+- 用户报告 `pattern.go:563:30` 因 `no new variables on left side of :=` 导致包级编译失败，测试尚未执行（失败用例 0）。
+- 已将 `contentInTile, transformErr := multiplyFiniteMatrices(...)` 改为普通赋值 `=`；两个变量均已在此前声明。未改动矩阵语义。
+- 代码提交：`99ed788faa0363e5252948a8fd489e0b01c59c62`。
+- 源码修复 100%；本地编译/定向测试验证 0%；DEV-974 整体 50%。未标记 PASS；CI 忽略。
