@@ -1,8 +1,8 @@
 package svg2image
 
 import (
-	"fmt"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"math"
@@ -2023,16 +2023,18 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	dependencyDepth := 0
 	depthDebug := os.Getenv("GO_SVG_PATTERN_DEPTH_DEBUG") != ""
 	traceDepth := func(format string, args ...any) {
-		if depthDebug { fmt.Printf("[pattern-depth] "+format+"\\n", args...) }
+		if depthDebug {
+			fmt.Printf("[pattern-depth] "+format+"\n", args...)
+		}
 	}
 	depthLimited := make(map[string]bool)
 	depthLimitedAt := make(map[string]int)
+	patternDependencyDepth := make(map[string]int)
 	markDepthLimited := func(id string) {
 		traceDepth("MARK id=%s depth=%d previous=%v previousAt=%d summary=%d building=%v", id, dependencyDepth, depthLimited[id], depthLimitedAt[id], patternDependencyDepth[id], building)
 		depthLimited[id] = true
 		depthLimitedAt[id] = dependencyDepth
 	}
-	patternDependencyDepth := make(map[string]int)
 	var activePatternDepthFrames []*int
 	recordDependencyDepth := func(depth int) {
 		for _, maximum := range activePatternDepthFrames {
