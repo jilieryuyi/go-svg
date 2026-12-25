@@ -9768,6 +9768,41 @@ func TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle(t *testing.T)
 }
 
 
+// L502 — an exact major-axis diameter keeps its rotated minor-axis
+// derivative even when common-scale normalization underflows the minor radius.
+func TestArcMarkerTangentsRotatedExtremeEccentricDiameter(t *testing.T) {
+	const rx, ry = 1e-300, 1e300
+	for _, rotation := range []float64{0, 37, 90, 143} {
+		phi := rotation * math.Pi / 180
+		cosPhi, sinPhi := math.Cos(phi), math.Sin(phi)
+		mid := pathPoint{x: -sinPhi * ry, y: cosPhi * ry}
+		start := pathPoint{x: -mid.x, y: -mid.y}
+		end := mid
+		for _, largeArc := range []bool{false, true} {
+			for _, sweep := range []bool{false, true} {
+				gotStart, gotEnd := arcEndpointTangents(start, end, rx, ry, rotation, largeArc, sweep)
+				wantSign := 1.0
+				if !sweep {
+					wantSign = -1
+				}
+				wantStart := pathPoint{x: wantSign * cosPhi, y: wantSign * sinPhi}
+				wantEnd := pathPoint{x: -wantStart.x, y: -wantStart.y}
+				for name, pair := range map[string][2]pathPoint{
+					"start": {gotStart, wantStart},
+					"end": {gotEnd, wantEnd},
+				} {
+					got, want := pair[0], pair[1]
+					length := math.Hypot(got.x, got.y)
+					dot := (got.x*want.x + got.y*want.y) / length
+					if length == 0 || math.IsNaN(length) || math.IsInf(length, 0) || dot < 1-1e-12 {
+						t.Errorf("rotation=%g largeArc=%v sweep=%v %s tangent=%#v, want %#v (dot=%g)", rotation, largeArc, sweep, name, got, want, dot)
+					}
+				}
+			}
+		}
+	}
+}
+
 // L501 — retain the ellipse-space tangent oracle when the normalized minor
 // radius is subnormal but still representable (just above the underflow path).
 func TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle(t *testing.T) {
