@@ -1,3 +1,16 @@
+## DEV-949 — 校准 Pattern/<use> 边界测试并增强依赖链诊断（2026-12-25）
+
+- **最新失败**：嵌套 Pattern 精确边界根节点不可用、超限链合法后缀不可独立构建；另有 `TestPatternUseDependencyDepthExactBoundaryAndOverflow/one_over_limit` 将恰好 `maxSVGReferenceDepth` 条 `<use>` 引用误标为超限。
+- **核对依据**：`engine.go` 的 `renderNode` 在进入 `<use>` 目标前检查当前活动引用深度；当前深度小于上限时允许进入，因而恰好达到上限的引用链合法。Pattern 测试辅助函数的 `useFrames` 已包含 Pattern 内容中的首个 `<use>`，不应再把恰好上限的链当成 one-over。
+- **测试修正**：将 `<use>` 用例边界改为 exact=`maxSVGReferenceDepth`、one-over=`maxSVGReferenceDepth+1`；嵌套 Pattern 失败消息现在输出已成功构建的 Pattern ID，以定位链条在哪一层中断。
+- **代码提交**：`b372d3ffdb864b7ec7cae282bdf3c9288cce7b46`。
+- **未解决项**：嵌套 Pattern exact-limit 与 one-over 合法后缀仍未修复。本次没有修改生产逻辑，避免在缺少实际执行/内部失败层级证据时继续调整深度预算。
+- **验证状态**：尚未运行 Go 测试；不标记通过。
+
+```sh
+go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-948 — 统一 Pattern 深度边界为“超过上限才拒绝”（2026-12-25）
 
 - **最新失败**：`TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow/exact_limit`、`.../one_over_limit`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`。
