@@ -540,6 +540,16 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 		}
 		cellX := p.x + cellIndex(bounds.minX, p.x, p.width)*p.width
 		cellY := p.y + cellIndex(bounds.minY, p.y, p.height)*p.height
+		// If the target spans a complete tile period, anchoring the
+			// object-box raster at the target minimum is required: choosing a
+			// period boundary based only on the minimum would crop the
+			// normalized object box to an unrelated partial tile.
+		if bounds.width() >= p.width {
+			cellX = bounds.minX
+		}
+		if bounds.height() >= p.height {
+			cellY = bounds.minY
+		}
 		if !finiteMatrixValue(cellX) || !finiteMatrixValue(cellY) {
 			return matrix{}, false
 		}
