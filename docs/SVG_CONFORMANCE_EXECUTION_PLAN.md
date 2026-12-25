@@ -2660,3 +2660,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Run nested viewport percentage and absolute-length differential regressions locally.
 - [ ] Diagnose the remaining nested non-zero-viewBox transform-origin percentage/length render mismatch independently; do not alter parseTransformOrigin without runtime evidence.
 - Status: phase root cause 100%; source patch 100%; runtime validation 0%; acceptance pending. CI ignored.
+
+
+## DEV-970 — Remove duplicate Pattern phase translation (2026-12-25)
+
+- [x] Trace the no-viewBox userSpaceOnUse content raster path end-to-end.
+- [x] Confirm existing pixel mapping already translates content by `-p.x/-p.y`.
+- [x] Remove the additional DEV-969 contentUnits phase translation to prevent double shifting.
+- [ ] Re-run PatternTransform + objectBoundingBox content regression.
+- [ ] Trace nested viewport percentage resolution from viewport entry through paint sampling.
+- [ ] Compare transform-origin percentage and absolute-length inputs at the Pattern parser and sampler boundaries.
+- Status: duplicate-shift diagnosis and rollback 100%; remaining root causes 0%; runtime validation 0%; acceptance pending. CI ignored.
