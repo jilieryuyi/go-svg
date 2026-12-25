@@ -4974,3 +4974,13 @@ Changed `engine.go` from `const maxTemporarySurfacePixels int64 = 16 << 20` to t
 
 
 The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-calc inherited dash-array oracle) and `23c89427d977d7e87305002796c649af561d139e` (inherited percentage dash-offset oracle). Both use 0.005 local tolerance for the 2x maximum nested viewport scale.
+
+
+## 当前增量：DEV-1005（2026-12-25）
+
+- 任务：定位 TestPatternPercentagesWithNestedViewBoxMeetAndSlice 中 meet/slice Pattern 标记透明问题。
+- 基线：e4d9b968ee1675f0d606b72cb4466d6b116fadbc；当前记录仅为诊断计划，未改生产代码。
+- 已完成：复核当前 fixture 内容矩形为 (4,3)；确认 pattern.go 已提供完整的 resolve/build/sample trace，无需新增测试文件。
+- 待完成：取得完整运行时 trace；确认 viewport、tile 内容 alpha 覆盖及采样 phase 的实际值；据此实施最小生产修复并验证相邻 Pattern 用例。
+- 进度：诊断准备 100%；运行时根因 0%；生产修复 0%；本地 Go 定向测试 0%；整体 35%。
+- 验证声明：远程编辑环境未执行 Go 测试，不宣称通过。按用户要求忽略 CI。
