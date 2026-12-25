@@ -1141,3 +1141,21 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 定向验证命令：
 
     go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
+
+
+## DEV-952 — 为 CachedSubtree 深度失败增加可选运行时轨迹（2026-12-25）
+
+- **用户复测**：DEV-951 后失败仍为 1491；最近三项与此前完全相同，CachedSubtree 的 inner 独立构建及 outer exact-limit 仍失败。因此 DEV-951 的边界调整尚未解决根因，不能标记修复成功。
+- **重新审查**：CachedSubtree 的 one-over 路径中，inner 先在 outer 的深层调用上下文中构建失败，之后应在顶层较浅上下文重试；inner cached-before-outer 路径则应保留先前成功的缓存对象。当前 `depthLimitedAt`、`patternDependencyDepth` 和 `buildPatternTile` 实际渲染结果之间仍缺少运行时证据。
+- **诊断改动**：在 `pattern.go` 增加环境变量 `GO_SVG_PATTERN_DEPTH_DEBUG` 控制的诊断输出，覆盖 build 入口、深度限制标记、浅层重试判断、缓存摘要消费、`<use>` / Paint Server 遍历、tile 构建开始/失败/成功。默认不输出，不改变正常执行路径的决策。
+- **提交**：`9e3fcc3fcca2b309ba882784d73226606681837d` 添加诊断；`505b4b2c95cfae5620f63be6e988358489aee30a` 修正诊断代码的声明顺序及输出格式。
+- **验证状态**：当前环境无 Go 执行器；未运行 gofmt 或 Go 测试，不能声称编译通过。CI 忽略。诊断补丁需用户本地编译验证。
+- **下一步**：用户设置 `GO_SVG_PATTERN_DEPTH_DEBUG=1` 后，单独运行 CachedSubtree 测试，检查 `cached-use-inner` 的 MARK / RETRY-CHECK / SUMMARY / TILE-FAIL / BUILT 顺序，区分预扫描深度拒绝、失败状态未清除、缓存摘要误判和实际 tile renderer 失败。拿到轨迹后移除临时诊断代码并提交真正修复。
+
+定向命令（PowerShell）：
+
+    $env:GO_SVG_PATTERN_DEPTH_DEBUG='1'; go test -count=1 -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -v -parallel=1 -timeout=180s .
+
+定向命令（bash）：
+
+    GO_SVG_PATTERN_DEPTH_DEBUG=1 go test -count=1 -run '^TestPatternCachedSubtreeContainingUseDepthBoundary$' -v -parallel=1 -timeout=180s .
