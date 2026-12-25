@@ -1311,3 +1311,12 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - 生产代码提交：`49f94ed14c16c539dd53e279267a9785feedf599`。
 - 未运行 gofmt/编译/Go 测试；CI 忽略。
 - 进度：根因和代码修改 100%；运行验证 0%；DEV-969 整体 65%。
+
+
+## 2026-12-25 — DEV-970：撤销重复的 Pattern canonical phase 平移
+
+- 回看 Pattern 内容栅格的完整变换链后确认：userSpaceOnUse 内容原本已在 pixelMapping 阶段通过 `-p.x/-p.y` 做 tile-local 平移。
+- DEV-969 在 contentUnits 阶段再次应用 canonical phase，会造成重复平移；已移除该新增逻辑，避免进一步破坏非零 Pattern 原点内容。
+- 生产修正提交：`6ce040afbefa2f65f685161eead2cb01c709acc1`。
+- objectBoundingBox content + userSpaceOnUse tile 的 PatternTransform 测试仍未解决；嵌套 viewport 百分比与 transform-origin 差分也仍需独立追踪。
+- 未执行 gofmt、编译或 Go 测试；CI 忽略。
