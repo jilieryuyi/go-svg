@@ -1,3 +1,16 @@
+## DEV-936 — Pattern nested dependency budget and CSS media/layer recovery (2026-12-25)
+
+- **Reported failures**: `TestPatternDepthLimitedDependencyCanBeRetriedShallow`, `TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`, and `TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries`.
+- **Pattern correction**: Ordinary local `<use>` edges and nested Pattern paint-server dependencies have different entry accounting. A use edge may reach the exact maximum from max-1; nested Pattern entry must retain the tile dependency-scan reservation. Restored that reservation for nested Pattern builds and applied the same boundary to cached and uncached Pattern dependency paths, while leaving the use-entry check inclusive.
+- **CSS correction**: `collectCSSRules` previously skipped every at-rule other than `@layer`, so valid matching `@media screen` blocks could not expose their nested layers. Added recursive parsing for matching media blocks, carrying the current layer, namespace map, stylesheet scan budget, and layer-path budget. Non-matching media blocks are skipped as complete units, preventing inactive layer registration. Existing malformed-layer block recovery and top-level stray-brace recovery remain in place.
+- **Commits**: `b6d2fe5464b7520071825e71e3c362a9f1b65d5c`, `34df18b71e11273b6f46f8ff0696c3db6ef88c58` (`pattern.go`); `a1627901c2abaa73c8ea1c94e66f7c58149956b0` (`engine.go`).
+- **Validation**: The remote GitHub editing environment cannot execute Go tests. No PASS claim; CI ignored.
+- **Progress**: Pattern accounting split 100%; Pattern edit 100%; CSS media recursion 100%; static path review 90%; targeted execution 0%; DEV-936 75%.
+
+```sh
+go test -count=1 -run '^(TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-935 — Pattern dependency depth exact-boundary accounting (2026-12-25)
 
 - **Failures**: `TestPatternCachedSubtreeContainingUseDepthBoundary/inner_built_during_outer/one_over`, `TestPatternDepthLimitedDependencyCanBeRetriedShallow`, and `TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`.
