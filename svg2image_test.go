@@ -2045,7 +2045,7 @@ func TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries(t *testing.T) {
 	}}
 	rules := collectCSSRules(root)
 	if len(rules) != 2 {
-		t.Fatalf("got %d rules; want recovered nested layer and following outer layer", len(rules))
+		t.Fatalf("got %d rules; want recovered nested layer and following outer layer; emitted rules: %#v", len(rules), rules)
 	}
 	if rules[0].layer == "" || rules[0].layerOrder != 0 || rules[0].declarations["rx"] != "7px" {
 		t.Fatalf("inactive or malformed nested layer leaked state: %#v", rules[0])
@@ -2061,7 +2061,7 @@ func TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries(t *testing.T) {
 	}}
 	recovered := collectCSSRules(recoveredRoot)
 	if len(recovered) != 2 {
-		t.Fatalf("got %d rules after nested media recovery; want 2", len(recovered))
+		t.Fatalf("got %d rules after nested media recovery; want 2; emitted rules: %#v", len(recovered), recovered)
 	}
 	if recovered[0].layerOrder != 0 || recovered[0].declarations["rx"] != "3px" ||
 		recovered[1].layerOrder != 1 || recovered[1].declarations["rx"] != "8px" {
