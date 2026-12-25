@@ -557,3 +557,18 @@ go test -count=1 -run '^(TestPathArcNegativeRadiiUseAbsoluteValues|TestArcToPoin
 go test -count=1 -run '^(TestPathArcZeroRadiusFallsBackToLine|TestPathArcNegativeRadiiUseAbsoluteValues|TestPathNumbersMayTouchOnlyAtSignBoundaries|TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates)$' -v -parallel=1 -timeout=120s .
 ```
 
+
+
+### DEV-924 — SVG Path 同端点椭圆弧省略语义
+
+- **规范点**：椭圆弧命令的终点与当前点相同时，该弧段应省略；不得产生重复路径顶点或额外 Marker 顶点。若出现在 closepath 后，后续绘制命令仍从恢复的子路径起点继续。
+- **覆盖缺口**：生产解析器已有同端点短路和 `omitArcSegment` 处理，但缺少对解析后完整路径/Marker 顶点结构的等价性验证。
+- **变更**：在既有 `path_parser_test.go` 增加 `TestPathArcCoincidentEndpointsAreOmitted`，覆盖普通半径、任一零半径、三个旋转角、全部 large-arc/sweep 组合，以及后接直线、独立弧、closepath 后继续绘制三类上下文；与省略弧段后的参考路径做完整结构比较。
+- **生产代码**：未改动；现有解析器已在端点相同时不生成弧采样点，并通过 `omitArcSegment` 避免追加重复 Marker 顶点。
+- **验证状态**：静态检查完成；Go 定向测试待运行，不标记 PASS。CI 忽略。
+- **进度**：规范点确认 100%；覆盖增量 100%；静态审查 100%；Go 运行验证 0%；DEV-924 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestPathArcCoincidentEndpointsAreOmitted|TestPathArcZeroRadiusFallsBackToLine|TestPathArcNegativeRadiiUseAbsoluteValues|TestParsePathRelativeAndSmoothCurvesRestartAfterClosepath)$' -v -parallel=1 -timeout=120s .
+```
+
