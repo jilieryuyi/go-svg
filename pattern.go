@@ -1258,9 +1258,14 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 		}
 		return nil
 	}
+	tracePoint := patternTraceMatchesID(p) && patternTraceMatchesPoint(x, y)
 	active := p
 	if p.dynamicViewportCoordinates {
 		if p.budget == nil {
+			if tracePoint {
+				fmt.Fprintf(os.Stderr, "[pattern-trace] resolve id=%s point=(%.9g,%.9g) failed=missing-budget raw=(%q,%q,%q,%q)\\n",
+					p.definitionID, x, y, p.rawX, p.rawY, p.rawWidth, p.rawHeight)
+			}
 			return fail()
 		}
 		viewportWidth, viewportHeight := p.budget.viewportWidth, p.budget.viewportHeight
@@ -1282,12 +1287,24 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 		// independently uses the active viewport stored in the shared budget.
 		if !xOK && trimPatternXMLWhitespace(p.rawX) == "" { patternX, xOK = 0, true }
 		if !yOK && trimPatternXMLWhitespace(p.rawY) == "" { patternY, yOK = 0, true }
+		if tracePoint {
+			fmt.Fprintf(os.Stderr, "[pattern-trace] resolve id=%s point=(%.9g,%.9g) viewport=(%.9g,%.9g origin=%.9g,%.9g) contextPaintViewport=%t raw=(%q,%q,%q,%q) parsed=(%.9g,%.9g,%.9g,%.9g) valid=(%t,%t,%t,%t)\\n",
+				p.definitionID, x, y, viewportWidth, viewportHeight, p.budget.viewportOriginX, p.budget.viewportOriginY,
+				contextStyle != nil && contextStyle.contextPaintViewportSet,
+				p.rawX, p.rawY, p.rawWidth, p.rawHeight, patternX, patternY, w, h, xOK, yOK, wOK, hOK)
+		}
 		if !xOK || !yOK || !wOK || !hOK || w <= 0 || h <= 0 || w > 128 || h > 128 ||
 			math.Abs(patternX) > 1e6 || math.Abs(patternY) > 1e6 {
+			if tracePoint {
+				fmt.Fprintln(os.Stderr, "[pattern-trace] resolve rejected=invalid-coordinate-or-size")
+			}
 			return fail()
 		}
 		pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
 		if pw < 1 || ph < 1 || pw > 512 || ph > 512 || pw > (1<<20)/ph {
+			if tracePoint {
+				fmt.Fprintf(os.Stderr, "[pattern-trace] resolve rejected=raster-size pixelSize=(%d,%d)\\n", pw, ph)
+			}
 			return fail()
 		}
 		resolved := *p
@@ -1348,7 +1365,6 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 	if p.contextual {
 		tile = p.contextualTile(bounds, m, contextStyle)
 	}
-	tracePoint := patternTraceMatchesID(p) && patternTraceMatchesPoint(x, y)
 	if tile == nil {
 		if tracePoint {
 			fmt.Fprintf(os.Stderr, "[pattern-trace] sample id=%s point=(%.9g,%.9g) tile=nil bounds=%+v target=%+v local=%+v base=%+v inverse=%+v\n",
