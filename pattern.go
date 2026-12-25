@@ -1110,7 +1110,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 			return ErrTemporaryPixelLimit
 		}
 		if patternTraceMatchesID(&rasterPattern) {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] build id=%s units=%s contentUnits=%s raw=(%q,%q,%q,%q) resolved=(%.9g,%.9g,%.9g,%.9g) viewport=(%.9g,%.9g,%.9g,%.9g) bounds=%+v target=%+v rasterScale=(%.9g,%.9g) tileBounds=%v contentTransform=%+v patternTransform=%+v\\n",
+			fmt.Fprintf(os.Stderr, "[pattern-trace] build id=%s units=%s contentUnits=%s raw=(%q,%q,%q,%q) resolved=(%.9g,%.9g,%.9g,%.9g) viewport=(%.9g,%.9g,%.9g,%.9g) bounds=%+v target=%+v rasterScale=(%.9g,%.9g) tileBounds=%v contentTransform=%+v patternTransform=%+v\n",
 				rasterPattern.definitionID, rasterPattern.units, rasterPattern.contentUnits,
 				rasterPattern.rawX, rasterPattern.rawY, rasterPattern.rawWidth, rasterPattern.rawHeight,
 				rasterPattern.x, rasterPattern.y, rasterPattern.width, rasterPattern.height,
@@ -1351,9 +1351,8 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 	tracePoint := patternTraceMatchesID(p) && patternTraceMatchesPoint(x, y)
 	if tile == nil {
 		if tracePoint {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] sample id=%s point=(%.9g,%.9g) tile=nil bounds=%+v target=%+v local=%+v base=%+v inverse=%+v viewport=(%.9g,%.9g,%.9g,%.9g)\\n",
-				p.definitionID, x, y, bounds, m, local, base, inv,
-				p.budget.viewportOriginX, p.budget.viewportOriginY, p.budget.viewportWidth, p.budget.viewportHeight)
+			fmt.Fprintf(os.Stderr, "[pattern-trace] sample id=%s point=(%.9g,%.9g) tile=nil bounds=%+v target=%+v local=%+v base=%+v inverse=%+v\n",
+				p.definitionID, x, y, bounds, m, local, base, inv)
 		}
 		return nil
 	}
@@ -1385,7 +1384,7 @@ func (p *svgPattern) sampleWithContext(x, y float64, bounds floatBounds, m matri
 		if image.Pt(px, py).In(tile.Bounds()) {
 			sampled = tile.At(px, py)
 		}
-		fmt.Fprintf(os.Stderr, "[pattern-trace] sample id=%s point=(%.9g,%.9g) bounds=%+v target=%+v local=%+v base=%+v inverse=%+v localPoint=(%.9g,%.9g) phase=(%.9g,%.9g) tilePoint=(%.9g,%.9g) sampleScale=(%.9g,%.9g) pixel=(%d,%d) tileBounds=%v pixelColor=%v opacity=%.9g\\n",
+		fmt.Fprintf(os.Stderr, "[pattern-trace] sample id=%s point=(%.9g,%.9g) bounds=%+v target=%+v local=%+v base=%+v inverse=%+v localPoint=(%.9g,%.9g) phase=(%.9g,%.9g) tilePoint=(%.9g,%.9g) sampleScale=(%.9g,%.9g) pixel=(%d,%d) tileBounds=%v pixelColor=%v opacity=%.9g\n",
 			p.definitionID, x, y, bounds, m, local, base, inv, lx, ly, phaseX, phaseY, tx, ty,
 			sampleScaleX, sampleScaleY, px, py, tile.Bounds(), sampled, p.opacity)
 	}
