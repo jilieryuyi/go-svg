@@ -5068,3 +5068,11 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 用户本地验证：`go test . -count=1 -run '^TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges$' -v -timeout=60s` PASS。
 - 尚未验证：Pattern 子树中间隔有 g/use/nested svg 的 Filter、旋转/剪切 Pattern、filterRes、BackgroundAlpha 单独输入，以及 Background scope/cache/budget 重试回归。远程编辑环境未执行 Go 测试；CI 忽略。
 - **进度**：根因定位 100%；直接子节点生产修复 100%；单项回归验证 100%；嵌套/仿射/双输入回归 0%；DEV-1009 整体 65%。
+
+
+### DEV-1009 实施范围扩展（2026-12-25）
+
+- 源码复核发现，Pattern 内容中的 Filter 不一定是 pattern 的直接子节点；常见的 `<g>` 包裹会使 `n.parent.name == "pattern"` 漏掉有效场景。已改为沿目标节点 DOM 祖先链确认其处于 Pattern 内容子树，再应用继承的 Pattern sample transform。
+- `BackgroundAlpha` 之前仍从原始设备空间快照直接生成；现当映射后的 BackgroundImage 栅格已存在时，从同一栅格派生 alpha，确保两种 built-in input 的采样位置一致。
+- 增加现有 `background_test.go` 中的直接子节点 / `<g>` 嵌套两种子用例，分别覆盖 BackgroundImage 与 BackgroundAlpha。相关新增子用例尚待用户本地执行；上一版直接子节点 BackgroundImage 测试 PASS 不能替代本轮扩展验证。
+- 新提交：`9b275a2868c48dccf1a3b392988993640e1a9dec`、`66354f135b6364c6c6e6a6f2d02281a8e4e8442e`、`8ade4320f5aa4f8a6445b46857890155b03314c3`、`598fac16b0e67973cbb57916696342f5137d6e1b`。
