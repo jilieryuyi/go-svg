@@ -1644,3 +1644,12 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 仍需运行时日志区分 viewport 解析、tile 内容映射/采样与变换后 clip 阶段。没有证据前不修改百分比 origin 规则、不放宽 clip、不改测试期望。
 - 定向 trace 命令已加入开发计划；Go 测试未执行，未宣称通过。
 - 进度：失败分类 100%；静态审查 70%；运行时根因 0%；生产修复 0%；定向验证 0%；整体 30%。CI 忽略。
+
+
+## DEV-988 — Pattern 非零 tile 原点与内容坐标映射（2026-12-25）
+
+- 三个失败 fixture 均涉及非零 tile origin 与从 (0,0) 开始的子内容；skew 用例另叠加 ancestor transform / nested viewport clip。
+- 静态候选点：`contentTransformForTile` 在 userSpaceOnUse tile + userSpaceOnUse content 路径使用 `pixelOffset=(-p.x*scaleX,-p.y*scaleY)`，会把从零开始的子内容映射到负 tile raster 坐标，与当前用例期望存在直接冲突。
+- 不能无条件删除 offset：既有非零 tile origin 用例使用与 tile origin 相同的子 rect 坐标，必须结合更多非零、负数、分数 origin 用例核实规范语义。
+- 本轮只完成静态定位和计划更新；无 runtime trace，无 Go 测试执行，无生产代码改动；不标记 PASS。CI 忽略。
+- 进度：fixture 对照 100%；候选映射定位 85%；规范核实 0%；生产修复 0%；定向验证 0%；整体 35%。
