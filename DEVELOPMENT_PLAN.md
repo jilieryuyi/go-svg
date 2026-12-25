@@ -30336,3 +30336,11 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - **Validation:** GitHub source review only; Go tests were not executable in the remote editing environment. No runtime PASS is claimed. CI ignored.
 - **Focused validation:** `go test -count=1 -run '^(TestPatternHrefDepthCombinesWithInheritedUseSubtree|TestPatternHrefReferenceDepthAcceptsLimitAndStopsInheritanceBeyondLimit|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=120s .`
 - **Status:** implementation and regression test committed; local runtime verification pending.
+
+DEV-919 — 修正旋转嵌套 SVG 的视口裁剪矩阵顺序
+
+- 处理旋转/剪切嵌套 `<svg>` 的 viewport clip 与子节点 CTM 不一致问题；
+- 统一视口裁剪矩阵与 `renderNodeContent` 的变换顺序，继续验证 Pattern 背景捕获在同类变换下的发布结果；
+- 复用 `background_test.go` 现有直接绘制、Rotated Pattern、Sheared Pattern 回归用例，不新增测试文件。
+
+当前实现已提交，Go 定向测试待本地运行；未验证前不标记完成。
