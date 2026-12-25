@@ -1,3 +1,18 @@
+## DEV-941 — inline important 自定义属性优先级与 revert-layer 候选保留（2026-12-25）
+
+- **新增失败信号**：inline important 自定义属性仍未稳定胜出；inline important `revert-layer` 暴露未分层 stylesheet important 的用例仍失败；嵌套 media/layer recovery 仍只收集到一条规则。
+- **本轮修改**：`engine.go` 中 `cssCascadeCandidates` 不再把 inline important 降为 unlayered stylesheet important 的同级/更低 rank；inline style 保留 element-attached 优先级，使 `--corner: 8px !important` 可胜过 named-layer important。同步修正通用 `resolveCSSCascadeCandidates`：当 winner 是 inline `revert-layer` 时只移除 inline candidate，不连带移除同重要性的 unlayered stylesheet declaration。另同步 `styleProperty` 的 inline candidate rank。提交 `ae8a9f9efbd0181826b2d51f4a169a809c5fbb3c`。
+- **仍未确认**：此前 DEV-940 对 `cssCustomPropertyValueWithNode` 的 inline `revert-layer` 分支已改为保留 stylesheet candidates，但用户复测仍失败。说明还存在另一条自定义属性求值/继承上下文路径，不能把此簇标记完成。本轮通过测试源码确认失败子用例分别覆盖 inline important 自定义属性与 inline `revert-layer`。
+- **CSS nested recovery**：已逐段复核 media block、invalid layer block skip、后续外层 layer 恢复和预算回滚逻辑；`screen` fast path 为 true，测试输入长度远低于 10000 的扫描预算。静态路径仍不能解释为何只产出一条规则，因此不做臆测性修改。下一步需要本地单步/临时日志直接记录每轮 `atName`、`prelude`、`open/close`、`raw` 长度、`stylesheetBudget`、`out` 数量。
+- **Pattern**：本轮用户摘要没有报告 Pattern 深度用例，不据此宣称其已修复；后续仍按定向结果处理。
+- **验证状态**：未运行 Go 测试；远程 GitHub 文件编辑接口不提供 Go 执行环境。CI 忽略。
+- **下一步**：定向复测 inline important、两项 inline revert-layer、media/layer recovery；若 inline important 通过而 revert-layer 仍失败，继续追踪 custom-property computed-value context 的具体入口与返回节点；CSS recovery 以运行时扫描轨迹定位首个丢失的 at-rule。
+- **进度**：inline important candidate rank 代码调整 100%（待测试）；inline custom-property revert-layer 全路径修复待确认；CSS nested recovery 根因定位 45%；DEV-941 45%。
+
+```sh
+go test -count=1 -run '^(TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-940 — inline custom-property revert-layer 回滚范围修正（2026-12-25）
 
 - **新增失败信号**：`TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers/inline_important_custom_property_revert-layer_preserves_unlayered_stylesheet_important` 中自定义属性回退结果错误；Pattern 深层依赖重试仍失败；嵌套 media/layer recovery 仍失败。
