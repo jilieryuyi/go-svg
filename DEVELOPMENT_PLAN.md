@@ -30705,3 +30705,12 @@ go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|Test
 ```sh
 go test -count=1 -run '^(TestPatternViewBoxSliceComposesWithAlphaMask|TestPatternViewBoxSliceVerticalAlignmentPositions)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-960 — 核实 Pattern slice 失败报告与 main 的测试版本差异（2026-12-25）
+
+- 用户复报 DEV-959 的两项失败：Alpha Mask 在 x=6 仍报“应透明”；VerticalAlignment 在 x=2、3 等列仍报“应透明”。
+- 对照当前远端 main（最新提交链顶端为 `045c378f8eb48527b12d240ff55c641aca7d38e6`）：Alpha Mask 断言已将 x=6 纳入红色集合；VerticalAlignment 已在 y=1、2、5、6 检查 x=0..11 全宽红色。
+- 用户日志中的错误消息仍是旧断言的文案，且其期望条件与远端当前测试源码不一致。当前优先事项调整为确认本地工作树是否同步到 main，而非改生产代码。
+- 下一步：用户先同步 main，再运行两项定向测试；若同步后仍失败，以新的错误输出继续定位。
+- 本轮未修改渲染器/测试文件；未运行 Go 测试；CI 忽略。
