@@ -560,7 +560,7 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 	if !ok {
 		return matrix{}, false
 	}
-	contentInTile, transformErr := multiplyFiniteMatrices(inverseTileUnits, contentUnits)
+	contentInTile, transformErr = multiplyFiniteMatrices(inverseTileUnits, contentUnits)
 	if transformErr != nil {
 		return matrix{}, false
 	}
