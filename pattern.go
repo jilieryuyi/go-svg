@@ -1096,14 +1096,19 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 	}
 	rasterPattern := *p
 	rasterPattern.scaleX, rasterPattern.scaleY = rasterScaleX, rasterScaleY
+	tileBounds, validTileBounds := patternContextTileBounds(p.width, p.height, rasterScaleX, rasterScaleY)
+	if !validTileBounds {
+		p.budget.notePatternContextFailure()
+		return nil
+	}
 	key, ok := newPatternContextKey(p.definitionID+"|context|"+contextStyleKey, bounds, target, p.budget, rasterScaleX, rasterScaleY)
 	if !ok {
 		if patternTraceMatchesID(&rasterPattern) {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] contextual-key-failed id=%s bounds=%+v target=%+v viewport=(%.9g,%.9g origin=%.9g,%.9g) resolved=(%.9g,%.9g,%.9g,%.9g) failureGeneration=%d\n",
+			fmt.Fprintf(os.Stderr, "[pattern-trace] contextual-key-failed id=%s bounds=%+v target=%+v viewport=(%.9g,%.9g origin=%.9g,%.9g) resolved=(%.9g,%.9g,%.9g,%.9g) tileBounds=%v failureGeneration=%d\n",
 				rasterPattern.definitionID, bounds, target,
 				p.budget.viewportWidth, p.budget.viewportHeight, p.budget.viewportOriginX, p.budget.viewportOriginY,
 				rasterPattern.x, rasterPattern.y, rasterPattern.width, rasterPattern.height,
-				p.budget.patternContextFailureGeneration)
+				tileBounds, p.budget.patternContextFailureGeneration)
 		}
 		// Failed builds are not stable cache results: the same definition and
 		// target may be retried after a transient resource or child-render error.
@@ -1118,11 +1123,6 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 		delete(cache.buildingDefinitions, p.definitionID)
 		p.budget.activeReferenceScopes--
 	}()
-	tileBounds, validTileBounds := patternContextTileBounds(p.width, p.height, rasterScaleX, rasterScaleY)
-	if !validTileBounds {
-		p.budget.notePatternContextFailure()
-		return nil
-	}
 	tile, ok := cache.getOrBuild(key, tileBounds, p.budget, func(dst *image.RGBA) error {
 		var transform matrix
 		var valid bool
