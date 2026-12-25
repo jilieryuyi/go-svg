@@ -2620,3 +2620,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Execute the new regression and adjacent userSpaceOnUse/objectBoundingBox transform-origin tests locally.
 - [ ] If it fails, inspect active viewport origin propagation into the Pattern sampling budget before changing matrix composition.
 - Status: gap analysis 100%; regression authored 100%; runtime validation 0%; acceptance pending. CI ignored.
+
+
+## DEV-966 — Pattern percentage geometry before ancestor transforms (2026-12-25)
+
+- [x] Add a differential raster regression in the existing `pattern_test.go`.
+- [x] Compare `25% 25% 50% 50%` against equivalent absolute `4 3 8 6` in a nested non-zero-origin viewBox under ancestor translate/scale.
+- [x] Keep tests grouped; no new test file and no production change.
+- [ ] Run this differential test together with the existing fixed-pixel regression and transform-origin regression.
+- [ ] Use the differential result to isolate percentage resolution/context propagation from device-pixel expectation errors before changing production logic.
+- Status: regression authored 100%; runtime validation 0%; acceptance pending. CI ignored.
