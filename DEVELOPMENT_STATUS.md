@@ -1154,3 +1154,12 @@ go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOr
 ```sh
 go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## 2026-12-25 — DEV-951：Pattern 深度 inclusive 边界修复
+
+- 生产代码已调整：nested Pattern 可以进入上限帧；cached/uncached paint-server 和缓存子树摘要只有在深度严格超过上限时才拒绝。
+- 父 Pattern 在同一次递归构建期间也会校验其活动子树的相对最大深度，避免 uncached nested Pattern 路径漏算外层累计深度。
+- 生产提交：`4162250f2bf70c250c236068042919397de375d3`；注释提交：`f5f577d8cc7702cac74e30de798ee93904b833a7`。
+- 静态修改完成 100%；定向 Go 测试 0%；全量 Go 测试 0%。当前环境没有 Go 执行器，不能标记验证通过；CI 忽略。
+- 下一步：等待用户运行 DEV-951 定向命令，重点检查 CachedSubtree exact/one-over、MixedUse、CachedTransitive 与 shallow retry。
