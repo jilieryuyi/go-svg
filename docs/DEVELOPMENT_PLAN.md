@@ -6355,3 +6355,14 @@ CI is fully ignored and is not a validation gate.
 - Construct negative-width/height image.Rectangle values directly. Go's image.Rect canonicalizes its arguments, so reversed endpoints do not create an invalid rectangle and had caused the negative-bounds tests to exercise a valid 1×1 rectangle.
 - Scope: test-oracle corrections only; no production Pattern transform or cache behavior changed.
 - Validation: remote Go tests are not run. Await focused local verification; CI ignored.
+
+
+## DEV-1008 验证补充（2026-12-25）
+
+- 用户最新日志确认以下定向测试全部 PASS：
+  - `TestPatternViewBoxPreserveAspectRatioAlignmentMatrix`（meet/slice 共 18 个对齐子用例）；
+  - `TestPatternContextCacheRejectsEmptyAndExtremeCoordinateBounds`（6 个边界子用例）；
+  - `TestPatternContextCacheEnforcesEntryAndPixelBudgets`（聚合像素、条目数、无效矩形 3 个子用例）。
+- 该日志末尾仍为 `FAIL`，且开头只有 `go [setup failed]`、`test [setup failed]` 两条摘要，没有具体诊断；不能据此认定全量测试或整个包测试通过，也不能推断 setup 失败原因。
+- 下一步：保留 DEV-1008 的定向验证通过记录；获取包含 setup 失败详细 stderr 的完整命令输出后再判断环境/构建问题。随后按最近宽范围 Pattern 失败日志逐簇复现，不以本次三组 PASS 覆盖 Background snapshot、Marker context-paint、Pattern href/opacity 等尚未验证项。
+- CI 忽略；不从本轮日志推断 CI 状态。
