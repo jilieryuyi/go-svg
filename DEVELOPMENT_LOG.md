@@ -1,3 +1,16 @@
+## 2026-12-25 — DEV-916 Pattern 深度预算精确边界与 use 根上下文
+
+- 用户反馈：`TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow/exact_limit` 的 root Pattern 不可用；同测试 `one_over_limit` 的合法后缀无法独立构建；`TestPatternUseDependencyDepthExactBoundaryAndOverflow/one_over_limit` 超限 Pattern 错误可用。
+- 根因：缓存和未缓存 Pattern 引用分支用 `>= maxSVGReferenceDepth`，把恰好到达上限的路径拒绝，违反 `canEnterPatternDependencyDepth` 允许从 max-1 进入最后一帧的语义；同一边界误判也阻止 over-limit 链中本身合法的后缀独立构建。另一个独立偏差是 Pattern 内容 use 扫描没有为当前 Pattern tile 的活动上下文预留深度槽。
+- 修复：Pattern 累计深度的缓存/未缓存分支统一改为 `> maxSVGReferenceDepth`；Pattern 内容中的 use 入栈检查改为先为当前 Pattern tile 上下文预留一帧，再判断下一条 use 引用是否可进入。深度摘要仍按实际后代引用边记录，避免把根上下文重复写入缓存摘要。
+- 修改：`pattern.go`；复用 `pattern_test.go` 已有边界测试，不新增测试文件、不修改预期。
+- Commit: `c5b0e2bcd46e9b0df5b6004a576e64ba91b84705`。
+- 已静态复核相关代码；Go 定向测试未在远程编辑环境运行，待本地执行。CI 忽略，不声称 PASS。
+
+```sh
+go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary)$' -v -parallel=1 -timeout=120s .
+```
+
 ## 2026-12-25 — DEV-909 高偏心率旋转椭圆弧 marker 切线
 
 - 用户报告的 4 个失败均为旋转后 ratio=1e9 的高偏心率椭圆；误差表现为方向点积接近 1、但叉积超过严格角度阈值。
