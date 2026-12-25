@@ -1,3 +1,10 @@
+## 2026-12-25 — DEV-950
+
+- 修正缓存 Pattern/<use> 混合依赖边界 fixture：显式计入 Pattern→use 目标、链尾 paint-server 引用及 outer→inner Pattern 引用。
+- 修正 shallow retry 超限 fixture 的 useFrames，使其实际总引用边数超过上限一条。
+- 生产代码未修改；测试提交：`424a8e98b68974011ad215598514873238b24278`。
+- 尚未执行 Go 测试，等待聚焦验证；不标记通过。
+
 ## 2026-12-25 — DEV-949
 
 - 修正 Pattern 内 `<use>` 深度测试的边界样本：恰好达到上限应通过，超过上限一条才拒绝。
