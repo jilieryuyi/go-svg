@@ -1,3 +1,17 @@
+## DEV-926 — CSS at-keyword 非 ASCII 名称续接边界（2026-12-25）
+
+- **失败用例**：`TestCSSAtRuleCommentPreludes/at-keyword_is_ASCII_case-insensitive_across_comment_boundaries`。
+- **根因**：`cssHasAtKeyword` 只把 ASCII 字母、数字、`-`、`_` 视为名称续接字符。CSS 名称还允许非 ASCII code point 与反斜杠转义，因此 `@namespaceé` 被错误识别为 `@namespace` at-keyword 后接边界，违反 CSS tokenization。
+- **修复**：在 `engine.go` 的 `cssHasAtKeyword` 中，将 UTF-8 首字节 >= 0x80 和反斜杠转义也纳入名称续接判断；ASCII 大小写不敏感规则保持不变。
+- **提交**：`d8db28bdf246fc7e0091587f99840d01d59a00fc`。
+- **验证**：远程 GitHub 编辑环境不能执行 Go 测试；等待本地定向回归，不标记 PASS。CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestCSSAtRuleCommentPreludes|TestCSSAtRuleScannerAndNestedLayerRecovery)$' -v -parallel=1 -timeout=120s .
+```
+
+- **进度**：根因确认 100%；代码修复 100%；定向回归待执行；DEV-926 实现 85%。
+
 ## DEV-925 — Pattern nested-reference depth boundary regression (2026-12-25)
 
 - **输入失败**：`TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow/exact_limit`：root Pattern 在恰好 `maxSVGReferenceDepth` 条 Pattern→Pattern 边时被拒绝；`one_over_limit`：超限链的合法后缀无法独立构建。`TestPatternUseDependencyDepthExactBoundaryAndOverflow/one_over_limit`：Pattern→use 链超出边界却仍可用。
