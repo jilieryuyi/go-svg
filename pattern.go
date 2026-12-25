@@ -1022,6 +1022,11 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 	}
 	if p == nil || !p.contextual || p.definitionID == "" || p.budget == nil ||
 		(requiresObjectBounds && !bounds.usable()) || !bounds.valid || !bounds.finite() || !target.finite() {
+		if patternTraceMatchesID(p) {
+			fmt.Fprintf(os.Stderr, "[pattern-trace] contextual-rejected reason=invalid-context id=%s contextual=%t definition=%q budget=%t bounds=%+v requiresObjectBounds=%t target=%+v\\n",
+				p != nil && p.contextual, func() string { if p != nil { return p.definitionID }; return "" }(),
+				p != nil && p.budget != nil, bounds, requiresObjectBounds, target)
+		}
 		if p != nil && p.budget != nil {
 			// Invalid tile context must not hide a simultaneous shared-depth
 			// overflow. Preserve the structural cause before recording the
@@ -1093,6 +1098,13 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 	rasterPattern.scaleX, rasterPattern.scaleY = rasterScaleX, rasterScaleY
 	key, ok := newPatternContextKey(p.definitionID+"|context|"+contextStyleKey, bounds, target, p.budget, rasterScaleX, rasterScaleY)
 	if !ok {
+		if patternTraceMatchesID(&rasterPattern) {
+			fmt.Fprintf(os.Stderr, "[pattern-trace] contextual-build-failed id=%s bounds=%+v target=%+v viewport=(%.9g,%.9g origin=%.9g,%.9g) resolved=(%.9g,%.9g,%.9g,%.9g) tileBounds=%v failureGeneration=%d\\n",
+				rasterPattern.definitionID, bounds, target,
+				p.budget.viewportWidth, p.budget.viewportHeight, p.budget.viewportOriginX, p.budget.viewportOriginY,
+				rasterPattern.x, rasterPattern.y, rasterPattern.width, rasterPattern.height,
+				tileBounds, p.budget.patternContextFailureGeneration)
+		}
 		// Failed builds are not stable cache results: the same definition and
 		// target may be retried after a transient resource or child-render error.
 		p.lastContextTile = nil
