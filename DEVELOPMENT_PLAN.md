@@ -1,3 +1,18 @@
+## DEV-917 — objectBoundingBox Pattern 混合单位内容的 canonical tile phase（2026-12-25）
+
+- **触发**：`TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips` 中 objectBoundingBox tile + userSpaceOnUse content 的 context-fill/context-stroke 子用例，在 Marker `overflow="visible"` 的已知外部条带没有任何着色像素；userSpaceOnUse tile + objectBoundingBox content 两个对照用例通过。
+- **根因**：采样端将 objectBoundingBox Pattern tile 的坐标归约到 canonical phase 区间 `[mod(x,width), mod(x,width)+width)`，而 contextual 内容光栅化仍将 userSpaceOnUse 绝对坐标直接映射到未归约的声明 tile 区间。对于负 tile 原点（本例 `x=-.3`、`width=.5`），两者相差整数个周期，导致原本与声明 tile 相交的 user-space 内容被光栅化到相邻 tile cell，canonical tile 中缺失应有像素。
+- **修复**：在 `contentTransformForTile` 的 objectBoundingBox tile + userSpaceOnUse content 分支，将内容坐标平移 `mod(x,width)-x`、`mod(y,height)-y`（严格为整周期位移），与采样端 canonical phase 对齐；不改变 Pattern 几何、tile 周期或内容用户坐标语义。
+- **影响范围**：覆盖直接 Pattern 与 href 派生 Pattern 的 contextual raster；Marker 的 context-fill/context-stroke 共用该 tile 构建路径。对 objectBoundingBox content 和 userSpaceOnUse tile 分支不做改动。
+- **测试组织**：复用 `pattern_test.go` 现有 `TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips`，无新增测试文件、不改断言。
+- **代码提交**：`pattern.go` — `365831d5cbbe6250d30ff84dd3aeb4fd2afa06e1`。
+- **验证**：已静态复核坐标变换与采样端 phase 约定；远程 GitHub 编辑环境未运行 Go 测试，定向验证待本地执行，不标记 PASS。CI 忽略。
+- **进度**：失败定位 100%；坐标映射推导 100%；生产修复提交 100%；静态审查 100%；定向运行验证 0%；DEV-917 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips|TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow|TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow|TestMarkerContextFillPatternTileGapSurvivesViewportClipping|TestMarkerContextStrokePatternTileGapSurvivesViewportClipping)$' -v -parallel=1 -timeout=120s .
+```
+
 ## DEV-916 — Pattern 深度预算的精确边界与 use 根上下文（2026-12-25）
 
 - **触发**：`TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow` 的 exact-limit 根 Pattern 不可用、one-over-limit 的合法后缀无法独立构建；`TestPatternUseDependencyDepthExactBoundaryAndOverflow/one_over_limit` 错误接受超限 Pattern。
