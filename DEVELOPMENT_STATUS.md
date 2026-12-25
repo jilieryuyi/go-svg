@@ -1163,3 +1163,11 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 - 生产提交：`4162250f2bf70c250c236068042919397de375d3`；注释提交：`f5f577d8cc7702cac74e30de798ee93904b833a7`。
 - 静态修改完成 100%；定向 Go 测试 0%；全量 Go 测试 0%。当前环境没有 Go 执行器，不能标记验证通过；CI 忽略。
 - 下一步：等待用户运行 DEV-951 定向命令，重点检查 CachedSubtree exact/one-over、MixedUse、CachedTransitive 与 shallow retry。
+
+## 2026-12-25 — DEV-952：CachedSubtree 深度运行时诊断
+
+- DEV-951 的 inclusive 边界调整经用户复测仍未解决三个 CachedSubtree 失败；不再将其视为已修复。
+- `pattern.go` 已加入 `GO_SVG_PATTERN_DEPTH_DEBUG=1` 可选轨迹，记录 build / MARK / RETRY-CHECK / SUMMARY / CACHE-HIT / USE / PAINT / TILE-BEGIN / TILE-FAIL / BUILT。
+- 诊断提交：`9e3fcc3fcca2b309ba882784d73226606681837d`；诊断代码修正：`505b4b2c95cfae5620f63be6e988358489aee30a`；开发日志：`9af1545f8c7510a92923a3c9366c8d0e3434c022`。
+- 根因确认 0%；真正生产修复 0%；Go 编译/测试验证 0%。当前环境无 Go 执行器，诊断补丁尚待用户本地编译运行。
+- 下一步：取得 CachedSubtree 的完整 `[pattern-depth]` 轨迹后，修复具体状态传播/深度预算问题并移除临时诊断代码。
