@@ -1,3 +1,17 @@
+## DEV-927 — 未支持的 @media 规则完整跳过（2026-12-25）
+
+- **失败用例**：`TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules`。
+- **根因**：`collectCSSRules.parseSheet` 对 `@media` 特殊递归解析，并将 `screen` 判定为匹配，从而把本项目当前不支持的媒体块内部声明应用到了 SVG 节点；这与当前 at-rule 降级策略及回归用例要求不一致。
+- **修复**：移除 `@media` 的特殊递归分支，使其与其他未支持的 at-rule 一样，经 `skipCSSAtRule` 按完整平衡块跳过。块后的普通规则仍继续解析；`@layer` 保持原有专门处理。
+- **提交**：`9add37fdd257f7e0274a1f18b898968892834725`。
+- **验证**：Go 测试尚未在远程编辑环境执行；CI 忽略，不标记 PASS。
+
+```sh
+go test -count=1 -run '^(TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules|TestCSSAtRuleScannerAndNestedLayerRecovery|TestCSSAtRuleCommentPreludes)$' -v -parallel=1 -timeout=120s .
+```
+
+- **进度**：根因确认 100%；代码修复 100%；定向回归待执行；DEV-927 实现 85%。
+
 ## DEV-926 — CSS at-keyword 非 ASCII 名称续接边界（2026-12-25）
 
 - **失败用例**：`TestCSSAtRuleCommentPreludes/at-keyword_is_ASCII_case-insensitive_across_comment_boundaries`。
