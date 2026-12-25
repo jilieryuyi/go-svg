@@ -791,3 +791,18 @@ git show HEAD:pattern_test.go | sed -n '11105,11114p'
 gofmt -w pattern_test.go
 go test -count=1 -run '^TestSVGFilterSpecularLightingIgnoresLightingColorAlpha$' -v -parallel=1 -timeout=120s .
 ```
+
+
+
+## DEV-913 — 补齐 SpecularLighting 基础 primitive subregion 全像素断言（2026-12-25）
+
+复核 DEV-911 的提交差异时发现记录与实际修改文件不一致：此前完整 8×8 遍历实际加在 `TestSVGFilterDiffuseLightingHonorsPrimitiveSubregion`，而同模块的 `TestSVGFilterSpecularLightingHonorsPrimitiveSubregion` 仍只抽查一个内部像素和三个外部像素。DEV-911 的状态描述将其误记为 SpecularLighting，本条予以更正。
+
+本轮在既有 `filter_test.go` 中将 SpecularLighting 基础子区域用例改为完整遍历 8×8 输出：声明区域 [2,5) × [2,5) 内每个像素均须有可见光照，区域外每个像素必须完全透明。未新建测试文件，未改生产代码，未放宽任何期望。命名输入 SpecularLighting 子区域用例原本已有完整遍历，保持不变。
+
+静态检查确认测试遍历覆盖 64 个像素且区域边界使用半开区间。远程 GitHub 编辑环境不能运行 Go 工具链；定向测试仍待本地执行，未标记 PASS。CI 忽略。
+
+提交：`c210b76829442389e7c95146a5b58dc7cdbb20e4`。
+
+建议验证：
+`go test -count=1 -run '^(TestSVGFilterSpecularLightingHonorsPrimitiveSubregion|TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion)$' -v -parallel=1 -timeout=120s .`
