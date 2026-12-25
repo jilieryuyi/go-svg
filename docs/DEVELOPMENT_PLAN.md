@@ -6290,3 +6290,17 @@ CI is fully ignored and is not a validation gate.
 - 规范依据：W3C SVG 2 Paint Servers §14.3.1（patternUnits / patternContentUnits）；MDN patternContentUnits 参考页。测试修正应优先调整 fixture 坐标或显式提供 Pattern viewBox，不得为迎合 tile-local 期望而改变 userSpaceOnUse 语义。
 - 本轮未改生产代码、未改测试断言；无本地 Go 环境运行。下一步只聚焦第三个坐标自洽的失败，获取 resolve/build/sample trace 并定位动态 viewport 上下文或采样矩阵。
 - **进度**：规范核对 100%；失败用例分级 100%；第三用例运行时根因 0%；生产修复 0%；定向验证 0%；DEV-990 整体 45%。CI 忽略。
+
+
+## DEV-1005 — Pattern 嵌套 viewBox 的 meet/slice 运行时失败定位（2026-12-25）
+
+- **当前现象**：TestPatternPercentagesWithNestedViewBoxMeetAndSlice 的 meet/slice 标记仍透明，最新报告包含 slice 场景 (20,6)、(20,12) 缺失。当前 pattern_test.go fixture 已将内容矩形放在 (4,3)，因此不能再沿用“内容矩形从 (0,0) 开始导致与 tile 原点错位”的单一解释。
+- **基线**：本条目对应 main HEAD e4d9b968ee1675f0d606b72cb4466d6b116fadbc；该提交仅记录未解决现象，没有生产代码改动。
+- **现有诊断能力**：pattern.go 已有 GO_SVG_PATTERN_TRACE_ID 追踪，可输出 resolve 的 viewport/origin/raw/parsed、build 的 resolved tile/contentTransform、sample 的 inverse/localPoint/phase/tilePoint/pixelColor。无需再增加临时测试文件或重复添加日志。
+- **下一步**：在包含该 HEAD 的本地工作区执行：
+  GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestPatternPercentagesWithNestedViewBoxMeetAndSlice$' -v -parallel=1 -timeout=180s .
+  保留完整 trace，不设置 GO_SVG_PATTERN_TRACE_POINT。重点对比 meet 与 slice 两个子测试的 active viewport、resolved tile、content tile alpha 覆盖、sample inverse 与最终 tile pixel。
+- **相关失败**：TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip、TestPatternPercentagesResolveBeforeAncestorViewportTransform 仍应作为独立检查点；不得在没有 trace 的情况下把它们归并为同一根因。
+- **本轮决策**：不修改生产矩阵、不放宽 viewport clip、不调整像素期望；先以运行时证据区分 viewport 解析、tile 内容栅格化和采样 phase 三个阶段。
+- **进度**：失败现象复核 100%；现有 trace 能力审查 100%；运行时根因 0%；生产修复 0%；本地定向验证 0%；DEV-1005 整体 35%。Go 测试未在远程 GitHub 编辑环境执行；CI 忽略。
+- **验收条件**：meet/slice 两个分支的 tile 几何、内容栅格及采样坐标均与 SVG viewport/viewBox 映射一致；相关 Pattern 嵌套 viewport 回归实际通过后才关闭条目。
