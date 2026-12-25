@@ -1617,7 +1617,9 @@ func TestPatternSkewedContentRespectsNestedSVGViewportClip(t *testing.T) {
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" x="10" y="20" width="4" height="4">
 				<g transform="skewX(45)">
-					<rect width="2" height="6" fill="red"/>
+					<!-- skewX(45) adds y to x; this places the painted mark at
+					     the non-zero user-space tile origin (10,20). -->
+					<rect x="-10" y="20" width="2" height="6" fill="red"/>
 				</g>
 			</pattern>
 		</defs>
@@ -14886,15 +14888,21 @@ func TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip(t *testing
 func TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24" viewBox="0 0 40 24">
 		<defs>
-			<pattern id="p" patternUnits="userSpaceOnUse" x="25%" y="25%" width="50%" height="50%">
-				<rect width="2" height="2" fill="red"/>
+			<pattern id="root-pattern" patternUnits="userSpaceOnUse" x="25%" y="25%" width="50%" height="50%">
+				<!-- userSpaceOnUse content uses the root user coordinate system. -->
+				<rect x="10" y="6" width="2" height="2" fill="red"/>
+			</pattern>
+			<pattern id="nested-pattern" patternUnits="userSpaceOnUse" x="25%" y="25%" width="50%" height="50%">
+				<!-- This Pattern is referenced in a different user coordinate
+				     system (viewBox 10 20 12 12), so its content is separate. -->
+				<rect x="3" y="3" width="2" height="2" fill="red"/>
 			</pattern>
 		</defs>
 		<svg x="20" y="0" width="12" height="12" viewBox="10 20 12 12">
-			<rect x="10" y="20" width="12" height="12" fill="url(#p)"/>
+			<rect x="10" y="20" width="12" height="12" fill="url(#nested-pattern)"/>
 		</svg>
-		<rect x="0" y="0" width="16" height="12" fill="url(#p)"/>
-		<rect x="0" y="12" width="16" height="12" fill="url(#p)"/>
+		<rect x="0" y="0" width="16" height="12" fill="url(#root-pattern)"/>
+		<rect x="0" y="12" width="16" height="12" fill="url(#root-pattern)"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 40, Height: 24})
 	if err != nil {
