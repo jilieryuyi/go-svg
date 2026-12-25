@@ -2162,15 +2162,16 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				}
 			}
 			for _, property := range []string{"fill", "stroke"} {
-				raw, exists := styleProperty(n, property)
+				// Read explicit declarations before the computed-style helper.
+				// The dependency walk follows detached <use> targets, which do not
+				// necessarily have the same parent/cascade context as renderNode.
+				// In particular, a computed default must not mask an authored URL.
+				raw, exists, _ := cssDeclarationValue(n.attrs["style"], property)
 				if !exists {
-					// Dependency discovery also runs on detached/reference-cloned
-					// subtrees whose nodes may not yet carry namespace metadata.
-					// Preserve their explicit presentation/style declarations so a
-					// deep <use> chain cannot hide its terminal paint-server edge.
-					if raw, exists = n.attrs[property]; !exists {
-						raw, exists, _ = cssDeclarationValue(n.attrs["style"], property)
-					}
+					raw, exists = n.attrs[property]
+				}
+				if !exists {
+					raw, exists = styleProperty(n, property)
 				}
 				if exists {
 					if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, inheritedUseStyles, raw, 0); valid { raw = resolved } else { raw = "" }
