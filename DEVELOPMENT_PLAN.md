@@ -1,3 +1,15 @@
+## DEV-953 — 校准混合与传递 Pattern 深度边界 fixture（2026-12-25）
+
+- **用户报告**：`TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder/inner_definition_first/one_over_limit` 与 `TestPatternCachedTransitiveDepthAcrossUseChain/*/transitive_depth_overflow` 错误接受 outer。
+- **根因（测试边界核算）**：失败样本并非真正 one-over，而是刚好达到 inclusive 上限。混合链的引用边为 N 条 `<use>` + 1 条 outer→inner Pattern；传递链为 N 条 `<use>` + 2 条 Pattern 引用（outer→inner、inner→leaf）。当前 fixture 分别使用 max-1 与 max-2，合计恰好为 max，按实现的 inclusive 边界应允许。
+- **修正**：混合链 exact/overflow 改为 `max-1` / `max`；传递链 exact/overflow 改为 `max-2` / `max-1`。只调整测试输入，不放宽或收紧生产逻辑。
+- **提交**：`8fa3a882dbf78a6ce85d1c2aeac2ed259ad15eb6`。
+- **验证**：GitHub 远程编辑环境不能运行 Go；定向测试待用户本地执行，不标记 PASS；CI 忽略。
+
+```sh
+go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-952 — Pattern CachedSubtree 深度诊断与根因定位（2026-12-25）
 
 - **当前阻塞**：用户复测仍报告 CachedSubtree inner/outer 深度边界失败；DEV-951 的 inclusive 边界调整尚未证明解决问题。
