@@ -29642,12 +29642,19 @@ func TestSVGFilterSpecularLightingHonorsPrimitiveSubregion(t *testing.T) {
 	</svg>`)
 	opts := DefaultOptions(); opts.Width, opts.Height = 8, 8
 	got, err := Render(source, opts)
-	if err != nil { t.Fatalf("Render lighting primitive subregion: %v", err) }
-	inside := got.RGBAAt(3, 3)
-	if inside.A == 0 || (inside.R == 0 && inside.G == 0 && inside.B == 0) { t.Fatalf("inside primitive subregion = %#v, want visible lighting", inside) }
-	for _, point := range []struct{x,y int}{{1,1},{6,3},{3,6}} {
-		pixel := got.RGBAAt(point.x, point.y)
-		if pixel != (color.RGBA{}) { t.Fatalf("pixel outside lighting subregion at (%d,%d) = %#v, want transparent", point.x, point.y, pixel) }
+	if err != nil { t.Fatalf("Render specular lighting primitive subregion: %v", err) }
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			pixel := got.RGBAAt(x, y)
+			inside := x >= 2 && x < 5 && y >= 2 && y < 5
+			if inside {
+				if pixel.A == 0 || (pixel.R == 0 && pixel.G == 0 && pixel.B == 0) {
+					t.Errorf("pixel inside specular-lighting subregion at (%d,%d) = %#v, want visible lighting", x, y, pixel)
+				}
+			} else if pixel != (color.RGBA{}) {
+				t.Errorf("pixel outside specular-lighting subregion at (%d,%d) = %#v, want transparent", x, y, pixel)
+			}
+		}
 	}
 }
 
