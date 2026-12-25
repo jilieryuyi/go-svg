@@ -1,3 +1,23 @@
+## DEV-952 — Pattern CachedSubtree 运行时诊断（2026-12-25）
+
+- 用户复测显示 DEV-951 的 inclusive 深度边界调整仍未解决 CachedSubtree 失败。
+- `pattern.go` 新增环境变量 `GO_SVG_PATTERN_DEPTH_DEBUG=1` 控制的临时轨迹：build、深度限制标记、浅层重试、缓存摘要消费、`<use>` / Paint Server 遍历、tile begin/fail/built。默认关闭。
+- 提交：`9e3fcc3fcca2b309ba882784d73226606681837d`、`505b4b2c95cfae5620f63be6e988358489aee30a`；日志：`9af1545f8c7510a92923a3c9366c8d0e3434c022`、`8349586317bf613f0da30a3dd13a0e6cf383b25f`。
+- 根因与生产修复尚未完成；Go 编译/测试未运行，不标记 PASS。CI 忽略。
+- 下一步：本地开启诊断运行 `TestPatternCachedSubtreeContainingUseDepthBoundary`，依据完整轨迹修复具体状态传播/深度预算问题，并在修复后移除临时诊断。
+
+## DEV-951 — Pattern inclusive 深度边界修正（2026-12-25）
+
+- nested Pattern 入口、缓存摘要及 cached/uncached Paint Server 引用统一为“超过上限才拒绝”；父 Pattern 活动帧补充累计本轮新构建子树的最大深度。
+- 提交：`4162250f2bf70c250c236068042919397de375d3`；注释澄清：`f5f577d8cc7702cac74e30de798ee93904b833a7`。
+- 用户复测仍失败，不能视为完成；DEV-952 负责收集运行时证据。
+
+## DEV-950 — 校准 CachedSubtree / shallow-retry 测试引用边数（2026-12-25）
+
+- CachedSubtree 的完整链条按 outer→inner、inner→use 子树、链尾 Paint Server 边核算；修正 exact/one-over fixture。
+- shallow retry 的 deep-consumer fixture 增加一条实际引用边。
+- 仅改测试输入；提交 `424a8e98b68974011ad215598514873238b24278`；尚未运行 Go 测试。
+
 ## DEV-886 — Pattern transform grammar and reference-depth test isolation (2026-12-25)
 
 - Validate literal CSS transform declarations using the supported CSS transform parser before treating them as the computed winner. Discard invalid literal declarations to expose the SVG `patternTransform` presentation attribute; preserve valid CSS-wide keywords and `none`. Keep invalid post-`var()` substitution values at computed `none`.
