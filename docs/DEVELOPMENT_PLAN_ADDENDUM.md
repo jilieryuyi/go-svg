@@ -253,3 +253,6 @@ The mixed-use paint-server boundary and cached transitive-depth tests now rerun 
 ## DEV-956 — Pattern regression fixture calibration
 
 Three reported Pattern failures were traced to invalid or ambiguous regression expectations rather than demonstrated production defects: (1) the CSS transform test compared translations differing by exactly one tile period, so both paint phases were identical; (2) the viewport-origin fixture placed content outside its declared tile and expected painting from a non-zero-origin viewBox where the tile coordinates did not overlap; (3) the href fixture used CSS named color `green` (`#008000`) but asserted a channel value of at least 200. The tests are corrected to use distinguishable tile phases, overlapping content/tile coordinates with explicit sibling cache isolation, and `lime` for bright green. No production behavior changed. Local Go verification is pending.
+
+
+DEV-956 follow-up: refined the non-zero-origin sibling expectation. With viewBox origin (10,20), the repeating user-space Pattern phase intersects the viewport at user x=15..17 (device x=30); device x=27 and x=33 remain transparent. The test now checks this phase explicitly, distinguishing valid periodic painting from cross-viewport cache leakage. Test-only adjustment; production code unchanged.
