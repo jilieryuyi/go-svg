@@ -6366,3 +6366,23 @@ CI is fully ignored and is not a validation gate.
 - 该日志末尾仍为 `FAIL`，且开头只有 `go [setup failed]`、`test [setup failed]` 两条摘要，没有具体诊断；不能据此认定全量测试或整个包测试通过，也不能推断 setup 失败原因。
 - 下一步：保留 DEV-1008 的定向验证通过记录；获取包含 setup 失败详细 stderr 的完整命令输出后再判断环境/构建问题。随后按最近宽范围 Pattern 失败日志逐簇复现，不以本次三组 PASS 覆盖 Background snapshot、Marker context-paint、Pattern href/opacity 等尚未验证项。
 - CI 忽略；不从本轮日志推断 CI 状态。
+
+
+## DEV-1009 — Pattern 内容 Filter 的 Background 栅格坐标映射（2026-12-25）
+
+**目标**：使 Pattern 内容 Filter 的 BackgroundImage/BackgroundAlpha 按 Pattern tile 的实际采样坐标读取父级背景，同时不改变普通 Filter、feImage 私有渲染及其他 Background scope 语义。
+
+**已完成**
+1. [x] 用 `TestPatternContentFilterRefreshesAfterBackgroundSnapshotChanges` 复现回退后的基线失败。
+2. [x] 确认 Filter primitive 输出正确，但背景输入仍处于父级 1× 设备像素空间，而 Pattern 内容使用 4× tile 栅格。
+3. [x] 在 Pattern 直接子节点 Filter 路径中组合 Pattern sample transform 与 Filter raster-to-user transform。
+4. [x] 用户本地 focused test PASS。
+
+**下一步验收**
+1. [ ] 对同一 Filter 放置在 Pattern 的 g 子树内进行验证，明确直接父节点限制是否过窄。
+2. [ ] 验证 Pattern 中 nested SVG、use、旋转/剪切及非单位 tile origin 的背景采样。
+3. [ ] 验证 BackgroundImage 与 BackgroundAlpha 同时/分别请求时使用同一坐标映射。
+4. [ ] 验证 filterRes 路径及像素预算失败清理/重试。
+5. [ ] 运行 Background/Pattern scope、generation、cache invalidation 相关分组回归；按结果修正，不将单项 PASS 扩大解释为整体覆盖。
+
+**当前状态**：生产修复已提交；直接子节点 focused test 已由用户本地确认 PASS；其余矩阵待验证。远程不运行 Go 测试，CI 忽略。整体进度 65%。
