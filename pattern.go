@@ -518,6 +518,21 @@ func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) 
 	default:
 		return matrix{}, false
 	}
+	// A canonical raster starts at tile coordinate zero. User-space content
+	// must therefore be shifted by the tile's canonical phase before it is
+	// rasterized; sampling later subtracts that same phase from the reference
+	// point. Without this paired mapping, non-zero Pattern x/y origins leave
+	// the corresponding content at pixel x/y inside the raster and samples
+	// from every repeated cell read transparent pixels instead.
+	if p.units == "userSpaceOnUse" && p.contentUnits == "userSpaceOnUse" &&
+		trimPatternXMLWhitespace(p.rawViewBox) == "" {
+		phaseX, phaseY := math.Mod(p.x, p.width), math.Mod(p.y, p.height)
+		if phaseX < 0 { phaseX += p.width }
+		if phaseY < 0 { phaseY += p.height }
+		canonicalShift := matrix{a: 1, d: 1, e: -phaseX, f: -phaseY}
+		contentUnits, transformErr = multiplyFiniteMatrices(canonicalShift, contentUnits)
+		if transformErr != nil { return matrix{}, false }
+	}
 	// When tile placement uses user coordinates but content coordinates
 	// use the target's object bounding box, the target box may lie in a
 	// different repeated tile cell than the canonical tile raster [x,x+w)×
@@ -1875,6 +1890,14 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// non-zero origins would move content outside the canonical tile even
 	// though the corresponding user-space coordinates fall inside it.
 	contentTransform := matrix{a: p.scaleX, d: p.scaleY}
+	if units == "userSpaceOnUse" && contentUnits == "userSpaceOnUse" && !hasViewBox {
+		// Match the contextual raster path: pixel zero represents the
+		// canonical phase of the repeated tile, not user-space coordinate zero.
+		phaseX, phaseY := math.Mod(x, w), math.Mod(y, h)
+		if phaseX < 0 { phaseX += w }
+		if phaseY < 0 { phaseY += h }
+		contentTransform.e, contentTransform.f = -phaseX*p.scaleX, -phaseY*p.scaleY
+	}
 	if units == "objectBoundingBox" {
 		// objectBoundingBox tile coordinates are normalized and need their
 		// canonical phase represented in the shared raster.
