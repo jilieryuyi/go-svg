@@ -1174,7 +1174,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 			}
 		}
 		if patternTraceMatchesID(&rasterPattern) {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] content-map id=%s target=%+v bounds=%+v raster=%v contentTransform=%+v paintUserTransform=%+v inverseRaster=%+v paintUserSampleTransform=%+v\\n",
+			fmt.Fprintf(os.Stderr, "[pattern-trace] content-map id=%s target=%+v bounds=%+v raster=%v contentTransform=%+v paintUserTransform=%+v inverseRaster=%+v paintUserSampleTransform=%+v\n",
 				rasterPattern.definitionID, target, bounds, dst.Bounds(), transform, paintUserTransform, inverseRasterTransform, paintUserSampleTransform)
 		}
 		base.paintUserTransform = paintUserTransform
@@ -1221,7 +1221,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 		}
 		defer restoreContentViewport()
 		if patternTraceMatchesID(&rasterPattern) {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] content-viewport id=%s viewBox=%q clip=%q activeViewport=(%.9g,%.9g origin=%.9g,%.9g)\\n",
+			fmt.Fprintf(os.Stderr, "[pattern-trace] content-viewport id=%s viewBox=%q clip=%q activeViewport=(%.9g,%.9g origin=%.9g,%.9g)\n",
 				rasterPattern.definitionID, rasterPattern.rawViewBox, rasterPattern.contentStyle.clip,
 				p.budget.viewportWidth, p.budget.viewportHeight, p.budget.viewportOriginX, p.budget.viewportOriginY)
 		}
@@ -1240,7 +1240,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 		}
 		applyPatternClipRect(dst, p.ids[p.definitionID], p.contentStyle.clip, transform, p.width, p.height, p.contentStyle.fontSize, p.contentStyle.xHeight)
 		if patternTraceMatchesID(&rasterPattern) {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] content-complete id=%s clip=%q tile=%v\\n",
+			fmt.Fprintf(os.Stderr, "[pattern-trace] content-complete id=%s clip=%q tile=%v\n",
 				rasterPattern.definitionID, p.contentStyle.clip, dst.Bounds())
 		}
 		return nil
