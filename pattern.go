@@ -2081,7 +2081,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			return cachedPattern
 		}
 		if countPatternFrame {
-			if !canEnterPatternDependencyDepth(dependencyDepth + 1) {
+			if !canEnterPatternDependencyDepth(dependencyDepth) {
 				// The Pattern reference itself consumes exactly one frame. The tile
 				// scan does not add a synthetic reference frame; dependencies
 				// discovered inside the tile consume their own frames.
@@ -2145,7 +2145,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				ref := svgNodeLocalFragmentReference(n, href)
 				if ref != "" && !useStack[ref] {
 					if target := ids[ref]; target != nil {
-						if !canEnterPatternDependencyDepth(dependencyDepth + 1) {
+						if !canEnterPatternDependencyDepth(dependencyDepth) {
 							// Check the depth after entering this <use> reference.
 							// The current Pattern scan is not an additional reference edge.
 							recordDependencyDepth(dependencyDepth + 1)
