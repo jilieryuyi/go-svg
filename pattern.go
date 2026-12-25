@@ -920,8 +920,11 @@ func patternTraceMatchesID(p *svgPattern) bool {
 
 func patternTraceMatchesPoint(x, y float64) bool {
 	raw := strings.TrimSpace(os.Getenv("GO_SVG_PATTERN_TRACE_POINT"))
+	// An omitted point filter means trace every sample for the selected
+	// Pattern ID. This is useful when callers' sample coordinates are not
+	// the same as the output pixel coordinates used by a failing test.
 	if raw == "" {
-		return false
+		return true
 	}
 	parts := strings.Split(raw, ",")
 	if len(parts) != 2 {
