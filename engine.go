@@ -8045,18 +8045,19 @@ func cssCascadeCandidateWins(a, b cssCascadeCandidate) bool {
 	if a.important != b.important {
 		return a.important
 	}
-	// Layer precedence is encoded in layerRank for both importance tiers:
+	// Declarations attached directly to the element outrank stylesheet
+	// declarations at the same importance tier. Layer ordering determines
+	// precedence among stylesheet declarations; it must not demote an inline
+	// declaration behind a named layer merely because important layer order
+	// is reversed.
+	if a.inline != b.inline {
+		return a.inline
+	}
+	// Layer precedence is encoded in layerRank for stylesheet candidates:
 	// normal declarations use increasing rank (unlayered last), while
-	// important declarations use reversed rank (first named layer highest,
-	// unlayered last). Compare the rank before inline specificity so an
-	// important declaration in a named layer beats an inline important
-	// declaration in the unlayered bucket.
+	// important declarations use reversed rank (first named layer highest).
 	if a.layerRank != b.layerRank {
 		return a.layerRank > b.layerRank
-	}
-	if a.inline != b.inline {
-		// Inline style wins within the same layer bucket.
-		return a.inline
 	}
 	if a.ids != b.ids {
 		return a.ids > b.ids
