@@ -414,3 +414,13 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
 - **Regression coverage:** the three reported integration tests already reside together in `pattern_test.go`; no extra test file was created. Their expected coverage is retained.
 - **Validation:** static source review only. Go tests were not run in the remote GitHub editing environment; no PASS claimed. The supplied full-suite result remains failing at 1472 cases. CI ignored.
 - **Progress:** failure-cluster analysis 100%; premature-resolution fix committed 100%; focused Go verification 0%; full-suite verification 0%; additional SVG renderer comparison 0%.
+
+
+## DEV-995 — Trace shared Pattern tile mapping for skewed nested-viewport failures (2026-12-25)
+
+- **Scope correction:** the reported `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip` uses fixed numeric Pattern coordinates; it is not covered by DEV-994's dynamic-percentage deferral. The two other reported tests exercise dynamic `userSpaceOnUse` percentages.
+- **Diagnostic gap:** DEV-992 traces contextual tile construction, but the skewed test can use the shared pre-rasterized tile path. Without tracing that path, its content mapping, phase normalization, and definition-time viewport cannot be compared with the later sample transform.
+- **Instrumentation:** added opt-in `static-content-map` and `static-content-complete` records under the existing `GO_SVG_PATTERN_TRACE_ID` gate. The map record captures coordinate units, raw/resolved tile coordinates, canonical phase, definition-time viewport and origin, tile bounds, content transform, and viewBox. The completion record confirms the shared tile render/clip stage completed.
+- **No rendering semantics changed.** The trace is intended to distinguish an empty shared tile from a non-empty tile sampled at an incorrect phase or clipped later by the nested SVG viewport.
+- **Validation:** source inspection only; Go tests were not run here. CI ignored.
+- **Progress:** trace instrumentation 100%; runtime trace collection 0%; root-cause confirmation 0%; functional correction 0%; focused tests 0%.
