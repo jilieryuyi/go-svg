@@ -1917,6 +1917,39 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				fmt.Fprintf(os.Stderr, "[pattern-trace] filter-background node=%s frame=%p available=%t generation=%d surface=%v pixel00=%#v\\n", n.attrs["id"], frame, frame.available, frame.generation, func() image.Rectangle { if backgroundSurface != nil { return backgroundSurface.Bounds() }; return image.Rectangle{} }(), pixel)
 			}
 			if backgroundSurface != nil {
+				// Pattern content is rasterized in a private tile-pixel space.
+				// Its Background inputs still belong to the document/device
+				// space, so map each filter-raster sample through the Pattern's
+				// tile-to-device transform before reading the captured backdrop.
+				// Keep this special case at the Pattern resource boundary: the
+				// inherited paint sample transform is also visible to descendants
+				// such as feImage transactions, which must retain their own
+				// background coordinate semantics.
+				if n.parent != nil && n.parent.name == "pattern" && parent.paintUserSampleTransformSet &&
+					(usesBackgroundImage || usesBackgroundAlpha) {
+					patternSpace := invocation.context.rasterSpace
+					patternSpace.rasterToUser, err = multiplyFiniteMatrices(
+						parent.paintUserSampleTransform, patternSpace.rasterToUser,
+					)
+					if err != nil {
+						return fmt.Errorf("%w: Pattern filter backdrop transform", ErrUnsupportedTransform)
+					}
+					patternBackdrop, releaseBackdrop, allocErr := budget.allocate(patternSpace.rasterBounds)
+					if allocErr != nil {
+						return allocErr
+					}
+					if sampleErr := resampleBackgroundFilterSurfaceToRaster(
+						patternBackdrop, backgroundSurface, patternSpace, backgroundFrame,
+					); sampleErr != nil {
+						releaseBackdrop()
+						return sampleErr
+					}
+					if ownErr := invocation.ownSurface(patternBackdrop, releaseBackdrop); ownErr != nil {
+						releaseBackdrop()
+						return ownErr
+					}
+					backgroundRasterInput = patternBackdrop
+				}
 				if !hasFilterRes && backgroundSurface.Bounds() != invocation.context.deviceBounds {
 					// The filter invocation can extend beyond the output viewport.
 					// Extend the pinned backdrop with transparent pixels so
