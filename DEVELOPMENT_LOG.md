@@ -1216,3 +1216,20 @@ DEV-956 补充：非零 viewBox 的重复 tile 在设备 x=30 处应有标记（
 ```sh
 go test -count=1 -run '^(TestPatternViewBoxRejectsMalformedCommaSeparators|TestPatternViewBoxSliceClippingSurvivesTranslatedGroup|TestPatternTransformCSSOverrideComposesWithViewBox)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## DEV-962 — CSS Pattern transform 与 viewBox 的采样相位校准（2026-12-25）
+
+- **根因定位**：当前 CSS transform 测试把蓝色像素仍放在未变换位置 x=2，实际上 viewBox 的 xMidYMid meet 映射先将源矩形放到 tile 的 x=[2,4)，CSS `transform: translate(2px, 0px)` 再将其平移到 x=[4,6)。
+- **规范语义**：Pattern 的 transform 作用于 Pattern tile 坐标系；viewBox 内容映射先生成 tile 内的内容位置，随后 Pattern transform 改变该 tile 在引用用户坐标系中的位置。CSS transform 优先于 presentation attribute `patternTransform`，因此 translate(6) 不应产生 x=[0,2) 的周期内容。
+- **测试修正**：在 y=2 检查 x=2 透明、x=4 蓝色、x=6 透明，并新增 x=0 透明断言以识别 presentation attribute 错误生效的情形。该调整修正采样期望，不修改生产矩阵逻辑。
+- **同步核对**：用户本轮另外两项失败日志仍对应旧断言：远端 main 的合法 viewBox 输入已为 `0,0+4,4`；TranslatedGroup 已只把 y=0、5、6、7 当作目标外部行。需要同步 main 后再判断这两项是否仍失败。
+- **提交**：`182411f51e34293ebd905dfbc3a8268518877d43`（pattern_test.go）。
+- **验证**：GitHub 源码更新成功；远端工具不能执行 Go，尚未运行 gofmt、编译、定向或全量测试，不标记 PASS；CI 忽略。
+- **进度**：CSS transform 几何/采样相位分析 100%；测试期望修正 100%；生产逻辑验证 0%；本地定向验证 0%；DEV-962 整体 65%。
+
+定向验证：
+
+```sh
+go test -count=1 -run '^(TestPatternViewBoxRejectsMalformedCommaSeparators|TestPatternViewBoxSliceClippingSurvivesTranslatedGroup|TestPatternTransformCSSOverrideComposesWithViewBox)$' -v -parallel=1 -timeout=180s .
+```
