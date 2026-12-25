@@ -1,3 +1,25 @@
+## DEV-1001 — 三项 Pattern 回归的规范语义拆分与运行时追踪（2026-12-25）
+
+- **用户最新结果**：全量失败 1472；最近三项为 `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip`、`TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`、`TestPatternPercentagesResolveBeforeAncestorViewportTransform`。忽略 CI。
+- **远程基线**：当前 main 最近文档提交为 `a05fc5711e809f65156db0dd059d012aabeb8c2f`；DEV-1000 已撤销固定 userSpaceOnUse 内容一律 contextual 的过宽条件，保留动态百分比等必要 contextual 路径。
+- **规范语义拆分**：
+  1. `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip` 的 Pattern 子内容从 (0,0) 开始，而引用元素位于非零 nested viewBox。该用例同时检查 transformed viewport clip，但其“viewport 内必须着色”断言不能单独证明内容坐标应平移到 tile 原点。先用 trace 判断 tile coverage 与最终 clip；不得自动平移 userSpaceOnUse 子内容。
+  2. `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox` 同一个 Pattern 定义被 root 与非零 viewBox 两种坐标系引用，子 rect 从 (0,0) 开始，却把百分比 tile 原点当作内容原点。按 userSpaceOnUse，Pattern 子内容仍在引用时用户坐标系中；tile 的 x/y 不会隐式重定义内容原点。该 fixture 的当前期望存在坐标语义疑点，需先校准 fixture（必要时拆分 Pattern 定义或显式使用 viewBox），不能用生产代码平移来迎合。
+  3. `TestPatternPercentagesResolveBeforeAncestorViewportTransform` 的内容 rect (4,3) 与解析后的 Pattern 原点 (4,3) 一致，是有效的生产路径回归；优先以它的 resolve/build/content-complete/sample trace 定位缺失像素。
+- **诊断能力核实**：`GO_SVG_PATTERN_TRACE_ID=p` 已输出动态坐标 resolve、tile build/contentTransform、内容 viewport、tile coverage、sample inverse/phase/pixel。省略 `GO_SVG_PATTERN_TRACE_POINT` 会追踪全部采样点，避免把设备像素坐标误当成采样坐标。
+- **下一步**：先运行第三项用例并保留完整 trace；若 tile 的 paintedPixels 为 0，查 build transform / child render / clip；若 tile 有红色覆盖而 sample pixel 透明，查 sample inverse、phase 与 pixel 索引。随后对第一项单独 trace，最后校准第二项 fixture。只有运行时证据指向生产逻辑后才修改渲染代码。
+- **验证状态**：失败分类与规范风险拆分 100%；源码诊断能力核查 100%；第三项运行时根因 0%；第一项运行时根因 0%；第二项 fixture 校准 0%；生产修复 0%；Go 定向验证 0%。本环境通过 GitHub 远程文件接口不能运行 Go，不标记 PASS。
+
+bash 定向命令：
+```sh
+GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestPatternPercentagesResolveBeforeAncestorViewportTransform$' -v -parallel=1 -timeout=180s .
+GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip$' -v -parallel=1 -timeout=180s .
+GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -v -parallel=1 -timeout=180s .
+```
+
+PowerShell 可先设置 `$env:GO_SVG_PATTERN_TRACE_ID='p'`，逐项执行上述命令，完成后 `Remove-Item Env:GO_SVG_PATTERN_TRACE_ID`。
+
+
 ## DEV-1000 — Keep fixed user-space Pattern content pre-rasterizable (2026-12-25)
 
 - Removed DEV-997's over-broad `contextualUserSpaceContent` condition. It made every fixed-coordinate userSpaceOnUse Pattern contextual, bypassing shared tile allocation. This directly accounts for `TestPatternTilesShareTemporarySurfaceBudget` reporting 0 instead of 1024 reserved pixels and plausibly explains the ancestor-inherited nested-stroke failures.
