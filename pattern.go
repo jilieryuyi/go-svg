@@ -2162,7 +2162,17 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				}
 			}
 			for _, property := range []string{"fill", "stroke"} {
-				if raw, exists := styleProperty(n, property); exists {
+				raw, exists := styleProperty(n, property)
+				if !exists {
+					// Dependency discovery also runs on detached/reference-cloned
+					// subtrees whose nodes may not yet carry namespace metadata.
+					// Preserve their explicit presentation/style declarations so a
+					// deep <use> chain cannot hide its terminal paint-server edge.
+					if raw, exists = n.attrs[property]; !exists {
+						raw, exists, _ = cssDeclarationValue(n.attrs["style"], property)
+					}
+				}
+				if exists {
 					if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, inheritedUseStyles, raw, 0); valid { raw = resolved } else { raw = "" }
 					if ref := svgNodeCSSURLPaintReference(n, raw); ref != "" {
 						if definitions[ref] != nil {
