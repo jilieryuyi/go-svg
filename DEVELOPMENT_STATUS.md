@@ -542,3 +542,18 @@ go test -count=1 -run '^(TestArcMarkerTangentsRemainStableForHighlyEccentricElli
 go test -count=1 -run '^(TestPathArcNegativeRadiiUseAbsoluteValues|TestArcToPointsRejectsNonFiniteGeometry|TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses)$' -v -parallel=1 -timeout=120s .
 ```
 
+
+
+### DEV-923 — SVG Path 零半径椭圆弧退化为直线
+
+- **规范点**：SVG Path 的椭圆弧命令若 `rx` 或 `ry` 为零，应退化为连接当前点与终点的直线；旋转角和两个弧标志不改变此退化规则。
+- **覆盖缺口**：既有 marker 极端坐标测试只覆盖单一零半径弧；未验证零 X 半径、零 Y 半径、双零半径，以及 rotation / large-arc / sweep 组合下的解析几何。
+- **变更**：在既有 `path_parser_test.go` 增加 `TestPathArcZeroRadiusFallsBackToLine`，覆盖三种半径退化形态、三个旋转角和四组弧标志，共 36 个场景；断言结果严格为两点直线、端点精确且起始切线等于线段方向。
+- **生产代码**：未改动；现有 `arcToPoints` 在任一半径为零时直接返回终点，切线逻辑使用线段方向。
+- **验证状态**：静态检查完成；Go 定向测试待运行，不标记 PASS。CI 忽略。
+- **进度**：规范点确认 100%；覆盖增量 100%；静态审查 100%；Go 运行验证 0%；DEV-923 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestPathArcZeroRadiusFallsBackToLine|TestPathArcNegativeRadiiUseAbsoluteValues|TestPathNumbersMayTouchOnlyAtSignBoundaries|TestPathMarkerTangentsRemainFiniteForExtremeFiniteCoordinates)$' -v -parallel=1 -timeout=120s .
+```
+
