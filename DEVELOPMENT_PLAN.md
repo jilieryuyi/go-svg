@@ -30779,3 +30779,12 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 5. [ ] 定向测试通过后执行 Pattern 模块回归，再更新覆盖率状态。
 
 验收约束：不能以源码静态审查替代 Go 测试；不能把三个失败合并成一个未经验证的根因；测试继续集中在现有 `pattern_test.go`。
+
+
+### DEV-980 — Pattern 内容坐标测试规范性修正
+
+1. [x] 将测试 fixture 的无效 `contentUnits` 改为 SVG 规范属性 `patternContentUnits`。
+2. [ ] 定向验证测试确实走 objectBoundingBox content 路径。
+3. [ ] 若定向测试仍失败，再修正 contextual tile 内容坐标映射。
+4. [ ] 与 DEV-979 的 objectBoundingBox tile 变换、DEV-977 的动态 viewport 百分比问题分别验证。
+
