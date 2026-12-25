@@ -281,3 +281,22 @@ go test -count=1 -run '^(TestPatternObjectBoundingBoxNonCommutingScaleTranslatio
 ```
 
 若三个用例仍失败，请保留完整输出并附 `git rev-parse HEAD`；下一轮将基于实际执行版本加入短期、默认关闭的采样矩阵诊断，再做单点生产修复。
+
+
+## DEV-974 — 修复 Pattern 内容矩阵重复短声明导致的编译错误（2026-12-25）
+
+- **用户反馈**：包级编译失败，`pattern.go:563:30: no new variables on left side of :=`，失败用例数为 0（测试尚未进入执行阶段）。
+- **根因**：`contentTransformForTile` 中 `contentInTile` 与 `transformErr` 已在前文声明，后续调用 `multiplyFiniteMatrices` 时再次使用短变量声明 `:=`，不符合 Go 变量声明规则。
+- **修复**：将该处 `contentInTile, transformErr := ...` 改为 `contentInTile, transformErr = ...`。只修复编译语法，不改变矩阵乘法顺序、PatternTransform 职责边界或运行时坐标语义。
+- **提交**：`99ed788faa0363e5252948a8fd489e0b01c59c62`。
+- **验证**：远程 GitHub 文件编辑接口无法执行 gofmt、编译或 Go 测试；不标记 PASS；CI 忽略。
+- **进度**：编译错误源码修复 100%；本地编译验证 0%；三个 Pattern 回归用例验证 0%；DEV-974 整体 50%。
+
+建议执行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+gofmt -w pattern.go
+go test -count=1 -run '^(TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder|TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternPercentagesResolveBeforeAncestorViewportTransform)$' -v -parallel=1 -timeout=180s .
+```
