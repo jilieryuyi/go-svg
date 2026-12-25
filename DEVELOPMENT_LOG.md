@@ -771,3 +771,23 @@ Suggested verification:
 
 定向验证：
 `go test -count=1 -run '^TestSVGFilterSpecularLightingHonorsPrimitiveSubregion$' -v -parallel=1 -timeout=120s .`
+
+
+### DEV-912 — SpecularLighting lighting-color Alpha 测试被旧语法错误日志阻断（2026-12-25）
+
+- **用户报告**：`TestSVGFilterSpecularLightingIgnoresLightingColorAlpha` 执行失败，编译器仍报告 `pattern_test.go:11110:5: expected statement, found ')'`；测试函数没有执行。
+- **当前 main 复核**：远程 `pattern_test.go` 第 11110 行已是正确的 `}`，对应 DEV-907 的修复仍在 main；该测试也已存在于 `filter_test.go`。因此本次输出不能证明当前 main 有语法错误，也不能证明目标测试失败。
+- **SpecularLighting 静态审查**：`filter_lighting_specular.go` 将 `lightingColor` 转换为 `color.NRGBA`，只取 RGB 三通道构造光照颜色；高光 Alpha 由三个 Specular RGB 分量的最大值计算。Lighting Color 输入 Alpha 不参与结果，符合该测试要验证的语义。未发现可确认的生产缺陷。
+- **变更**：本轮不改生产实现、不改测试断言、不新增测试文件；避免根据旧工作区的包级语法错误进行无关修改。
+- **验证状态**：远程 GitHub 编辑环境不能运行 Go 测试；目标用例在当前 main 上仍待本地定向执行，未标记 PASS。CI 忽略。
+- **进度**：错误阶段归因 100%；当前 main 语法复核 100%；测试与实现静态审查 100%；本地复现/验证 0%；生产修复 0%（无已证实缺陷）；DEV-912 整体 50%。
+
+```sh
+git fetch origin
+git switch main
+git pull --ff-only origin main
+git rev-parse HEAD
+git show HEAD:pattern_test.go | sed -n '11105,11114p'
+gofmt -w pattern_test.go
+go test -count=1 -run '^TestSVGFilterSpecularLightingIgnoresLightingColorAlpha$' -v -parallel=1 -timeout=120s .
+```
