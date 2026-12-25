@@ -1516,3 +1516,13 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - 代码提交：e490f66a923e55e673c7044ef8181c1c31df5d61；日志格式修正：c780aa30b2a9ba8f01065c7d51d4712a6f422640。
 - 未改变渲染逻辑。远程接口不能执行 gofmt、编译和测试；本地验证待执行；未标记 PASS；CI 忽略。
 - 诊断实现 100%；本地验证 0%；DEV-976 整体 45%。
+
+
+### DEV-977 — 补齐动态 viewport 早退路径的 Pattern 诊断
+
+- 确认三个相关 fixture 的 Pattern ID 均为 `p`，原诊断筛选条件正确。
+- 发现原 sample trace 在动态百分比解析/尺寸校验提前返回时不输出信息，导致关键失败分支不可观测。
+- 已在 `sampleWithContext` 入口提前筛选目标像素；增加活动 viewport 尺寸/原点、context-paint viewport 标志、原始百分比、解析数值/有效标志及早退原因日志。日志默认关闭，不改变渲染语义。
+- 提交：`0051a37b0de84825f98e0920cb460d37b8003d99`、`d8c1300a6da48b45e83293d49aa3f3617b76495f`。
+- 未执行 gofmt、编译或 Go 测试；远程文件接口不具备执行能力；CI 忽略；不标记 PASS。
+- 进度：诊断实现 100%；本地验证 0%；根因确认 0%；DEV-977 整体 45%。
