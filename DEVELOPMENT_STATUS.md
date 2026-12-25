@@ -1653,3 +1653,13 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 不能无条件删除 offset：既有非零 tile origin 用例使用与 tile origin 相同的子 rect 坐标，必须结合更多非零、负数、分数 origin 用例核实规范语义。
 - 本轮只完成静态定位和计划更新；无 runtime trace，无 Go 测试执行，无生产代码改动；不标记 PASS。CI 忽略。
 - 进度：fixture 对照 100%；候选映射定位 85%；规范核实 0%；生产修复 0%；定向验证 0%；整体 35%。
+
+
+## DEV-989 — userSpaceOnUse Pattern content-coordinate semantics
+
+- Corrected DEV-988's candidate: `-p.x/-p.y` is not established as a defect. The existing `TestUserSpacePatternContentUsesNonZeroTileOrigin` places child geometry at the same absolute user-space origin as the tile (4,2), expecting it at the tile's local origin; the current offset implements that mapping.
+- The three reported failures instead place child geometry at (0,0) while expecting it at non-zero tile origins. This conflicts with the established absolute userSpaceOnUse interpretation in the existing regression.
+- Static review confirms percentages are parsed against the active viewport extent during sampling, but no deterministic parsing defect explains the transparent samples. Runtime trace is still needed to verify the active viewport at sample time and compare resolve/build/sample transforms.
+- No production or test-expectation changes in this round. Do not introduce automatic geometry shifts based on whether content intersects a tile; that would silently change coordinate semantics.
+- Next: capture `resolve`, `build`, and `sample` trace for at least the percentage and skew cases. If tile-local content is intended, make that coordinate contract explicit in the fixture rather than silently overriding userSpaceOnUse.
+- Progress: fixture semantic conflict 100%; static percentage review 75%; runtime trace 0%; production fix 0%; focused validation 0%; DEV-989 overall 40%. CI ignored.
