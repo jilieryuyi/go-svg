@@ -1,3 +1,16 @@
+## 2026-12-25 — DEV-909 高偏心率旋转椭圆弧 marker 切线
+
+- 用户报告的 4 个失败均为旋转后 ratio=1e9 的高偏心率椭圆；误差表现为方向点积接近 1、但叉积超过严格角度阈值。
+- 检查 `path.go:arcEndpointTangents`，确认普通分支从公共尺度归一化结果中通过相减恢复椭圆参数，导致高偏心率时的消减误差。
+- 已改为直接在椭圆坐标系计算端点参数、中心偏移，并对导数分量独立归一化后旋转。
+- Commit: `7bc92794e05355189f76a314819621ca4e754cd6` (`path.go`)。
+- 复用 `marker_test.go` 既有测试，不新增测试文件，不调整容差。
+- Go 测试未在远程编辑环境执行；待本地定向运行。CI 忽略，不声称 PASS。
+
+```sh
+go test -count=1 -run '^TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses$' -v -parallel=1 -timeout=60s .
+```
+
 ### DEV-908 — SpecularLighting spot 限制锥回归审查（2026-12-25）
 
 - **触发日志**：`TestSVGFilterSpecularLightingAppliesSpotLightLimitingCone` 报告包级编译失败，错误仍指向 `pattern_test.go:11110:5` 的旧语法信息；该次运行没有进入 SpecularLighting 测试函数。
