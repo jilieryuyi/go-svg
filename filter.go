@@ -1917,11 +1917,28 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				fmt.Fprintf(os.Stderr, "[pattern-trace] filter-background node=%s frame=%p available=%t generation=%d surface=%v pixel00=%#v\\n", n.attrs["id"], frame, frame.available, frame.generation, func() image.Rectangle { if backgroundSurface != nil { return backgroundSurface.Bounds() }; return image.Rectangle{} }(), pixel)
 			}
 			if backgroundSurface != nil {
-				// The filter invocation can extend beyond the output viewport.
-				// Extend the pinned backdrop with transparent pixels so
-				// BackgroundImage and BackgroundAlpha share the invocation's
-				// device-space bounds.
-				if !hasFilterRes && backgroundSurface.Bounds() != invocation.context.deviceBounds {
+				// Pattern content is rasterized in its private tile-pixel space,
+				// while BackgroundImage remains anchored to the referencing
+				// document's device space. Map each tile pixel back through the
+				// inherited sample transform before exposing the backdrop to the
+				// filter graph; a direct copy would only populate the first few
+				// pixels of a supersampled Pattern tile.
+				if parent.paintUserSampleTransformSet {
+					mapped, releaseMapped, allocErr := materializeBackgroundSampledSurface(
+						budget, invocation.context.deviceBounds, backgroundSurface,
+						parent.paintUserSampleTransform,
+					)
+					if allocErr != nil { return allocErr }
+					if ownErr := invocation.ownSurface(mapped, releaseMapped); ownErr != nil {
+						releaseMapped()
+						return ownErr
+					}
+					backgroundSurface = mapped
+				} else if !hasFilterRes && backgroundSurface.Bounds() != invocation.context.deviceBounds {
+					// The filter invocation can extend beyond the output viewport.
+					// Extend the pinned backdrop with transparent pixels so
+					// BackgroundImage and BackgroundAlpha share the invocation's
+					// device-space bounds.
 					extended, releaseExtended, allocErr := budget.allocate(invocation.context.deviceBounds)
 					if allocErr != nil { return allocErr }
 					copyFilterSurface(extended, backgroundSurface)
