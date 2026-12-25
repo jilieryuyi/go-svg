@@ -1320,3 +1320,11 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - 生产修正提交：`6ce040afbefa2f65f685161eead2cb01c709acc1`。
 - objectBoundingBox content + userSpaceOnUse tile 的 PatternTransform 测试仍未解决；嵌套 viewport 百分比与 transform-origin 差分也仍需独立追踪。
 - 未执行 gofmt、编译或 Go 测试；CI 忽略。
+
+
+## 2026-12-25 — DEV-971：追踪嵌套 viewport Pattern 栅格化
+
+- 新增失败显示 Pattern 百分比内容在多个 tile 行列均缺失，且两个不同 viewBox 原点的 sibling viewport 都出现缺失像素。
+- 静态检查确认动态重解析、viewport-aware context key、renderNode 嵌套 viewport push/pop 均已存在；当前证据不足以判断运行时是否使用了预期 budget 和矩阵。
+- 本轮不修改生产代码，避免再次用猜测性的坐标补偿覆盖问题。下一步需观测 build callback 与 sample 的 viewport、tile bounds、content transform 和 inverse-mapped sample coordinates。
+- 未运行 gofmt、编译或测试；CI 忽略。
