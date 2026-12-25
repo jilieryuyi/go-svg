@@ -248,3 +248,8 @@ This file records incremental plan entries that are appended without rewriting t
 ## DEV-955 — Pattern depth failure diagnostics
 
 The mixed-use paint-server boundary and cached transitive-depth tests now rerun only a failing fixture with `GO_SVG_PATTERN_DEPTH_DEBUG=1`. This preserves quiet successful runs while capturing the exact dependency traversal, cache summary, and depth-limit decisions needed for the next production fix. No production behavior changed; local Go verification remains pending.
+
+
+## DEV-956 — Pattern regression fixture calibration
+
+Three reported Pattern failures were traced to invalid or ambiguous regression expectations rather than demonstrated production defects: (1) the CSS transform test compared translations differing by exactly one tile period, so both paint phases were identical; (2) the viewport-origin fixture placed content outside its declared tile and expected painting from a non-zero-origin viewBox where the tile coordinates did not overlap; (3) the href fixture used CSS named color `green` (`#008000`) but asserted a channel value of at least 200. The tests are corrected to use distinguishable tile phases, overlapping content/tile coordinates with explicit sibling cache isolation, and `lime` for bright green. No production behavior changed. Local Go verification is pending.
