@@ -2079,9 +2079,11 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				ref := svgNodeLocalFragmentReference(n, href)
 				if ref != "" && !useStack[ref] {
 					if target := ids[ref]; target != nil {
-						if !canEnterPatternDependencyDepth(dependencyDepth) {
-							// Include the blocked <use> edge in the required
-							// depth summary so cached callers cannot miss it.
+						if !canEnterPatternDependencyDepth(dependencyDepth + 1) {
+							// A Pattern tile is itself an active reference scope while
+							// its content is scanned. Reserve that scope when admitting
+							// a <use>, but keep the cached summary relative to actual
+							// descendant reference edges.
 							recordDependencyDepth(dependencyDepth + 1)
 							markDepthLimited(id)
 						} else {
@@ -2115,10 +2117,10 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 								neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
 								// Preserve the full cached path even when it exceeds the limit.
 								recordDependencyDepth(neededDepth)
-								if neededDepth >= maxSVGReferenceDepth {
+								if neededDepth > maxSVGReferenceDepth {
 									markDepthLimited(id)
 								}
-							} else if dependencyDepth+1 >= maxSVGReferenceDepth {
+							} else if dependencyDepth+1 > maxSVGReferenceDepth {
 								// The referenced Pattern would add one more
 								// document-reference frame, even though that
 								// frame cannot be entered.
@@ -2170,10 +2172,10 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
 				// Preserve the full cached path even when it exceeds the limit.
 				recordDependencyDepth(neededDepth)
-				if neededDepth >= maxSVGReferenceDepth {
+				if neededDepth > maxSVGReferenceDepth {
 					markDepthLimited(id)
 				}
-			} else if dependencyDepth+1 >= maxSVGReferenceDepth {
+			} else if dependencyDepth+1 > maxSVGReferenceDepth {
 				recordDependencyDepth(dependencyDepth + 1)
 				markDepthLimited(id)
 			} else if building[ref] {
