@@ -1278,3 +1278,6 @@ git pull --ff-only origin main
 git rev-parse HEAD
 go test -count=1 -run '^(TestPatternViewBoxSliceComposesWithAlphaMask|TestPatternViewBoxSliceVerticalAlignmentPositions)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+- **DEV-961**：修正 Pattern viewBox 测试中负宽度输入被误标为有效，以及 TranslatedGroup 测试把目标内部行误列为透明区域的问题。提交 `134597e63b545bb575f889e74cd4fceec9845d49`。CSS transform + viewBox 的剩余失败尚未定位，等待三项定向测试和 y=2 像素分布；本轮没有生产代码变更。Go 测试未执行，不标记 PASS；CI 忽略。
