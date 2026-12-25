@@ -1663,3 +1663,15 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - No production or test-expectation changes in this round. Do not introduce automatic geometry shifts based on whether content intersects a tile; that would silently change coordinate semantics.
 - Next: capture `resolve`, `build`, and `sample` trace for at least the percentage and skew cases. If tile-local content is intended, make that coordinate contract explicit in the fixture rather than silently overriding userSpaceOnUse.
 - Progress: fixture semantic conflict 100%; static percentage review 75%; runtime trace 0%; production fix 0%; focused validation 0%; DEV-989 overall 40%. CI ignored.
+
+
+## DEV-990 — Pattern coordinate-spec review and failure triage
+
+- Checked W3C SVG 2 Paint Servers §14.3.1 and MDN: `patternContentUnits` defaults to `userSpaceOnUse`; Pattern children use the current user coordinate system at reference time. With `patternUnits=userSpaceOnUse`, x/y/width/height use that referencing coordinate system and percentages are relative to the current SVG viewport.
+- The content origin (0,0) must not be silently reinterpreted as the tile's top-left. Two DEV-989 fixtures currently assume tile-local content without declaring a Pattern viewBox:
+  - `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip`: tile (10,20), child rect (0,0).
+  - `TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`: child rect (0,0), while percentage-derived tile origins are (10,6) in the root viewport and (3,3) in the nested viewport. The nested non-zero viewBox minimum also needs separate transform validation.
+- `TestPatternPercentagesResolveBeforeAncestorViewportTransform` is materially different: it explicitly uses userSpaceOnUse content and child rect (4,3), matching the percentage-derived tile origin (4,3). Its failure remains a valid production-path investigation. First verify the sampling-time viewport (expected 16x12) and resolved=(4,3,8,6).
+- Standards references: W3C SVG 2 Paint Servers §14.3.1; MDN patternContentUnits. Correct the fixtures by aligning content coordinates or adding an explicit Pattern viewBox; do not change userSpaceOnUse semantics to satisfy an implicit tile-local assumption.
+- No production code or test assertions changed; no local Go test execution. Next focus is the third, coordinate-consistent failure and its resolve/build/sample trace. CI ignored.
+- Progress: spec review 100%; failure triage 100%; third-case runtime root cause 0%; production fix 0%; focused validation 0%; DEV-990 overall 45%.
