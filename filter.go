@@ -1997,7 +1997,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 				if usesBackgroundAlpha {
 					var releaseAlpha func()
-					if hasFilterRes {
+					if backgroundRasterInput != nil &&
+						backgroundRasterInput.Bounds() == invocation.context.rasterBounds() {
+						// A Pattern-mapped BackgroundImage is already in the
+						// invocation raster's sample space. Derive alpha from that
+						// exact image so the two built-in inputs cannot drift.
+						backgroundAlphaInput, releaseAlpha, err = makeBackgroundAlphaSurface(
+							invocation.budget, invocation.context.rasterBounds(), backgroundRasterInput,
+						)
+					} else if hasFilterRes {
 						backgroundAlphaInput, releaseAlpha, err = makeBackgroundAlphaRasterSurface(
 							invocation.context, invocation.budget, backgroundSurface, backgroundFrame,
 						)
