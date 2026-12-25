@@ -1231,3 +1231,17 @@ DEV-956 补充校准：非零 viewBox（10,20）的可见 Pattern 内容按 user
 ```sh
 go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternHrefPercentEncodedFragmentAndMalformedReference)$' -v -parallel=1 -timeout=180s .
 ```
+
+### DEV-958 — DEV-956 校准后的 Pattern 回归基线复核
+
+- 更正 DEV-957：其 1483-failure 摘要早于 DEV-956 fixture 校准，不应继续视为当前 main 的确认失败。
+- 当前 main 的三项测试已使用可区分的 CSS transform 周期、正确的 viewBox 内容坐标/设备采样点，以及 lime 亮绿色期望值。
+- 静态复核 buildPatternTile 的 transform cascade：CSS 来源使用 parseCSSPatternTransform，解析器支持 px 和逗号参数；目前没有足够证据修改生产逻辑。
+- viewBox 缓存键已有 target matrix、viewport origin/size 和 scale；下一步用本地定向测试确认实际 cache path 和采样结果，不增加猜测性字段。
+- href 解析走 svgNodeLocalFragmentReference；helper 尚未定位到定义文件，需在定向失败后追踪，不盲改 URL 解码。
+- 生产代码本轮未修改；Go 编译/测试未执行，不标记 PASS；CI 忽略。
+- 进度：源码校准审查 100%；定向复验 0%；DEV-958 整体 45%。
+
+```sh
+go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternHrefPercentEncodedFragmentAndMalformedReference)$' -v -parallel=1 -timeout=180s .
+```
