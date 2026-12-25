@@ -1964,7 +1964,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					}
 					backgroundSurface = extended
 				}
-				if usesBackgroundImage {
+				if usesBackgroundImage && backgroundRasterInput == nil {
 					if hasFilterRes {
 						backgroundRasterInput, err = invocation.materializeBackgroundDeviceInput(backgroundSurface, backgroundFrame)
 						if err != nil {
