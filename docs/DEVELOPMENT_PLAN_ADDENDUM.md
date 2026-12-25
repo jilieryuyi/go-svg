@@ -345,3 +345,15 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
 ```
 
 第三个测试请用 GO_SVG_PATTERN_TRACE_ID=p 与 GO_SVG_PATTERN_TRACE_POINT=20,8 单独运行，以观察动态 viewport 下解析的百分比和采样坐标。
+
+
+## DEV-977 — 补齐动态 viewport 早退路径的 Pattern 诊断（2026-12-25）
+
+- **复核发现**：三个失败用例中的 Pattern ID 均为 `p`，先前诊断开关使用的 ID 正确。此前 `sampleWithContext` 只有在动态百分比解析成功、矩阵构建及 tile 采样流程走到后段时才输出 sample 日志；若在解析/尺寸校验阶段提前返回，日志会缺失，无法区分 viewport 值错误、百分比解析失败与后续 tile 构建失败。
+- **实现**：将指定像素的 trace 匹配提前到动态 viewport 解析之前；输出活动 viewport 尺寸/原点、context-paint viewport 是否覆盖、原始百分比属性、解析结果及有效标志；对缺失 budget、坐标/尺寸校验失败、栅格尺寸超限分别记录原因。修正日志换行转义。
+- **边界**：仅在 `GO_SVG_PATTERN_TRACE_ID` 与 `GO_SVG_PATTERN_TRACE_POINT` 同时匹配时输出；不改变任何渲染计算和失败处理。
+- **提交**：`0051a37b0de84825f98e0920cb460d37b8003d99`（诊断）；`d8c1300a6da48b45e83293d49aa3f3617b76495f`（日志转义修正）。
+- **验证**：远程 GitHub 文件接口不能运行 gofmt、编译或 Go 测试；本地验证待执行；不标记 PASS；CI 忽略。
+- **进度**：早退诊断代码 100%；本地格式/编译验证 0%；三个失败用例的运行时根因确认 0%；DEV-977 整体 45%。
+
+建议本地同步后分别运行三个失败用例，并保留标准错误输出；当前 trace 会额外显示动态百分比解析是否成功，便于区分“解析失败”与“解析成功但后续采样错位”。
