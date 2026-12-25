@@ -454,3 +454,9 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
 - **Rendering semantics unchanged.**
 - **Validation:** static source review only; Go tests not run in this remote editing environment. CI ignored.
 - **Progress:** tile-coverage instrumentation committed 100%; runtime evidence 0%; root-cause confirmation 0%; functional verification 0%.
+
+
+## DEV-999 — Define Pattern tile bounds before diagnostic use (2026-12-25)
+- **Reported blocker:** package compilation fails in `svgPattern.contextualTile` with `undefined: tileBounds` at the contextual-key diagnostic path.
+- **Fix:** calculate and validate `tileBounds` immediately after the rasterized Pattern copy is prepared, before cache-key generation and its failure trace. The key-failure diagnostic now includes the already-defined bounds. This also keeps invalid tile dimensions rejected before cache-key work.
+- **Validation:** fetched the updated source and inspected declaration/use ordering. Go compilation/tests were not executable in this remote GitHub editing workflow; do not treat this as a verified build. CI ignored.
