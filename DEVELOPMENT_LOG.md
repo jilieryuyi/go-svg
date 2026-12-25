@@ -1200,3 +1200,19 @@ DEV-956 补充：非零 viewBox 的重复 tile 在设备 x=30 处应有标记（
 - 本轮没有进一步改测试或生产代码，避免在版本差异未排除前制造无效修复。
 - Go 编译、定向测试、全量测试均未在远端工具环境执行；不声称通过。CI 忽略。
 - 下一步由本地同步 main 后复跑两项定向测试；若仍失败，提交 `git rev-parse HEAD` 与完整新输出，继续针对实际代码路径定位。
+
+
+## 2026-12-25 — DEV-961：Pattern viewBox 与 slice 测试断言校正
+
+- 用户报告全量失败 1479，最近三项包括 malformed comma separators、TranslatedGroup slice clipping、CSS transform 与 viewBox 组合。
+- `0,0-4,4` 的数字 token 实际为 `0, 0, -4, 4`，宽度为负数；测试改为 `0,0+4,4`，仍覆盖显式正号紧邻数字的 SVG comma-wsp 语法。
+- TranslatedGroup fixture 的目标矩形经 `translate(2 1)` 后占据 y=[1,5)，所以 y=1、2、4 是目标内部而非外部透明区；外部行断言改为 y=0、5、6、7。
+- 上述两项仅为测试 fixture/断言错误，未修改生产代码。提交：`134597e63b545bb575f889e74cd4fceec9845d49`。
+- CSS transform + viewBox 的失败仍待定位。当前已确认 buildPatternTile 会经 computed cascade 选择 CSS transform 并使用 CSS transform parser，但仅凭 x=2 的透明采样不足以判断实际错误落点；下一步需打印 y=2 的 x=0..15 像素分布，检查是否为 transform-origin 或采样相位问题。
+- GitHub 写入成功；本环境未运行 gofmt、Go 编译或测试，不声称通过。CI 忽略。
+
+建议定向命令：
+
+```sh
+go test -count=1 -run '^(TestPatternViewBoxRejectsMalformedCommaSeparators|TestPatternViewBoxSliceClippingSurvivesTranslatedGroup|TestPatternTransformCSSOverrideComposesWithViewBox)$' -v -parallel=1 -timeout=180s .
+```
