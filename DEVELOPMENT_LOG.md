@@ -1347,3 +1347,14 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - **待验证**：Go 定向测试、gofmt 和编译未在远程 GitHub 环境执行；不能标记 PASS。优先复验非交换变换、objectBoundingBox 内容映射分离、Pattern transform-origin 现有用例。
 - **未解决**：`TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement` 与 `TestPatternPercentagesResolveBeforeAncestorViewportTransform` 尚无新的运行时证据，本提交不宣称覆盖这两项。
 - **进度**：矩阵坐标空间修复已提交 100%；本地编译/定向验证 0%；DEV-979 整体 55%。CI 忽略。
+
+
+## 2026-12-25 — DEV-980：修正 Pattern 内容坐标测试的无效属性名
+
+- **失败用例**：`TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement`。
+- **根因**：测试 fixture 使用了 `contentUnits="objectBoundingBox"`，但 SVG Pattern 的规范属性名是 `patternContentUnits`。渲染器正确地忽略未知的 `contentUnits`，因此测试实际上走了默认的 `userSpaceOnUse` 内容坐标，不能验证其名称所表达的 objectBoundingBox 场景。
+- **修复**：只修正现有 `pattern_test.go` fixture 的属性名为 `patternContentUnits`；未改变生产逻辑，也未放宽断言。
+- **提交**：`08d31a41fbe000cb5a10e8ef959b36b603bd36db`。
+- **待验证**：未在远程接口执行 Go 测试。同步后优先运行该用例，确认其确实进入 `contentUnits=objectBoundingBox` 的 contextual tile 路径。
+- **仍未解决**：`TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder` 与 `TestPatternPercentagesResolveBeforeAncestorViewportTransform`。不能把属性名修正误报为这两项的修复。
+- **进度**：测试 fixture 规范性修正 100%；Go 验证 0%；DEV-980 整体 50%。
