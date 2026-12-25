@@ -43536,6 +43536,12 @@ func TestBackgroundDependencyPrepassBoundsNestedUseReferences(t *testing.T) {
 			attrs: map[string]string{"href": "#background-chain-0"},
 		}},
 	}
+	// Reference resolution is namespace-aware; mirror a parsed SVG tree.
+	markBackgroundTestSVGNamespaces(filter)
+	markBackgroundTestSVGNamespaces(container)
+	for i := 0; i <= maxSVGReferenceDepth; i++ {
+		markBackgroundTestSVGNamespaces(ids[fmt.Sprintf("background-chain-%d", i)])
+	}
 	if !containerHasDescendantBackgroundFilter(container, ids) {
 		t.Fatal("over-depth Background dependency traversal returned false; expected conservative true")
 	}
