@@ -1,3 +1,23 @@
+# Development Status — 2026-12-25 DEV-887 Pattern BackgroundImage snapshot refresh oracle
+
+
+## Latest checkpoint (supersedes older snapshots below)
+- Branch: `main`; direct commits only; CI ignored.
+- DEV-887 diagnosis: the supplied trace proves BackgroundImage snapshot refresh is working. For the Pattern Filter invocation, the captured frame generations advance (3 → 5 and 3 → 7), and the raster input at (0,0) exactly matches the corresponding red, blue, and white snapshots.
+- The old regression used an opaque white mutation with a blue SourceGraphic under `feBlend mode="multiply"`. Both white × blue and the preceding blue × blue produce blue, so the final-pixel comparison was not a valid cache-refresh oracle.
+- Corrected the mutation to opaque lime. Blue × lime must produce opaque black, while the unmutated repeated blue contribution remains distinguishable. No production cache/snapshot behavior was changed.
+- Commit: `d2c2a3217bb632636ad5e0b399a5d81eac12ff84`.
+- Validation: test source updated from trace-backed reasoning; Go test has not yet been rerun locally. Runtime result pending; no PASS claimed.
+
+## Active execution plan
+| Work item | Status | Progress | Acceptance condition |
+|---|---|---:|---|
+| DEV-887 Pattern BackgroundImage snapshot refresh regression oracle | Test corrected, runtime pending | Source complete | Focused test passes and output differs after lime mutation |
+| DEV-885 Pattern/use cycle handling | Open pending runtime | Source committed | Red fallback paints and sibling remains unaffected |
+| SVG protocol coverage inventory | In progress | Not quantified | Establish normative edition and clause denominator before publishing a coverage percentage |
+
+---
+
 # Development Status — 2026-12-25 DEV-886
 
 ## Latest checkpoint (supersedes older snapshots below)
