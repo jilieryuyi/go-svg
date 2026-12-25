@@ -759,3 +759,15 @@ Suggested verification:
 
 定向验证：
 `go test -count=1 -run '^TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion$' -v -parallel=1 -timeout=120s .`
+
+
+## DEV-911 — 加强 SpecularLighting 基础 primitive subregion 回归覆盖（2026-12-25）
+
+触发日志 `TestSVGFilterSpecularLightingHonorsPrimitiveSubregion` 与之前 Filter Lighting 日志相同，均在包级编译阶段被 DEV-907 已修复的 `pattern_test.go:11110:5` 旧语法错误阻断；本次用例没有执行。
+
+审查既有用例后发现它只检查子区域内一个中心像素，以及子区域外三个离散像素，无法覆盖 8×8 输出中其余位置的越界泄漏或子区域内部漏绘。本轮仅增强同一 `filter_test.go` 用例：遍历全部 64 个像素，要求 [2,5) × [2,5) 内每个像素均有可见光照，其他像素必须完全透明。测试结构与同文件的 named-input 子区域测试保持一致，不新增文件；不改生产代码、不放宽断言。
+
+本轮测试变更尚未执行 Go 测试；该测试用例是否满足像素预期仍待在 DEV-907 修复后的工作区运行确认。CI 忽略。
+
+定向验证：
+`go test -count=1 -run '^TestSVGFilterSpecularLightingHonorsPrimitiveSubregion$' -v -parallel=1 -timeout=120s .`
