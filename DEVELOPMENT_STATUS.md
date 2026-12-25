@@ -1535,3 +1535,21 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - 仅诊断行为变更，不修改渲染语义。
 - 提交：`95e8ec252f0399d58930194ad0ba2cddd7ca5ee6`。
 - 当前环境未运行 gofmt、编译或 Go 测试；不标记 PASS；CI 忽略。
+
+
+### DEV-979 — objectBoundingBox Pattern transform-origin 坐标空间
+
+- 已提交修复：transform-origin 在对象边界用户坐标中解析后，转换为归一化 Pattern 坐标，再组合到 patternTransform；最后应用 objectBox 映射。
+- 代码提交：`4c4de71a145b70ff35f9bc187b00502ee515d0b3`；开发日志：`9a6d88a648dfcaeca12a1cf2e598093761da085f`。
+- 预期影响：优先解决非零 objectBoundingBox 原点下 PatternTransform 采样位置偏移；不宣称已修复 userSpaceOnUse tile + objectBoundingBox content 或动态百分比用例。
+- 验证状态：未运行 gofmt、编译、定向/全量 Go 测试；CI 忽略。需本地同步 main 后验证。
+- 进度：代码修复 100%；本地验证 0%；DEV-979 整体 55%。
+
+建议定向执行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+gofmt -w pattern.go
+go test -count=1 -run '^(TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder|TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin|TestPatternTransformOriginUserSpaceUsesViewportReferenceBox)$' -v -parallel=1 -timeout=180s .
+```
