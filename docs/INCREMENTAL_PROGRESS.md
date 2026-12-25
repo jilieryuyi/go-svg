@@ -1,3 +1,10 @@
+## DEV-992 — Pattern content mapping and viewport/clip trace instrumentation (2026-12-25)
+
+- `pattern.go`: added opt-in `content-map`, `content-viewport`, and `content-complete` trace records under the existing `GO_SVG_PATTERN_TRACE_ID` gate. They report the child raster transform, target/bounds, paint-user transform, inverse raster transform, nested paint sample transform, active content viewport/origin, and Pattern clip declaration/completion.
+- This is diagnostic-only instrumentation; no rendering semantics were changed. It closes the observability gap between Pattern child rasterization and nested paint-server sampling, and identifies whether the clip stage ran after the child render.
+- Next local run: set `$env:GO_SVG_PATTERN_TRACE_ID='p'`, remove `GO_SVG_PATTERN_TRACE_POINT`, run the three DEV-991 focused tests, and capture the exact `git rev-parse HEAD` plus complete trace output.
+- **Status:** instrumentation 100%; runtime evidence 0%; normative coordinate decision 0%; root cause 0%; functional correction 0%; focused Go tests 0%. No PASS claimed; CI ignored. Existing `pattern_test.go` remains the only regression-test location.
+
 ## DEV-991 — Pattern tile-local phase trace and protocol decision gate (2026-12-25)
 
 - Continued the DEV-955/DEV-956 Pattern viewport investigation on main. The active failure cluster is the skewed transformed nested-SVG clip case, nested-viewBox percentage case, and percentage resolution before ancestor viewport transform.
