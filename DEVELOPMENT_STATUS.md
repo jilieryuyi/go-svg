@@ -1627,3 +1627,11 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 已阅读三个既有回归 fixture，并复核 `contentTransformForTile` 的 tileUnits/contentUnits、cell phase 与像素映射。尚无用户本地完整 trace，不能据静态代码认定根因。
 - 下一步：先单独运行跨 tile helper 测试；再分别对两个端到端失败用例设置 `GO_SVG_PATTERN_TRACE_ID=p`（不设置 POINT），依据 resolve/build/sample 日志确定偏差阶段。所有回归继续放在 `pattern_test.go`。
 - 状态：失败簇分类 100%；fixture/静态路径复核 100%；运行时根因 0%；生产修复 0%；Go 定向验证 0%；DEV-985 整体 35%。远程 GitHub 编辑接口不能运行 Go；不标记 PASS。CI 忽略。
+
+
+## DEV-986 — Pattern tile 映射与 use context-stroke 回归（2026-12-25）
+
+- 实测新增失败：跨 tile helper 两个坐标点映射错误；TestUseContextStrokePatternUserSpaceTileObjectBBoxContent 两个采样点透明；TestUseContextStrokePatternInstancesKeepIndependentBounds 两个实例都没有 Pattern paint。
+- 静态复核：4ef2196 的 tile-anchor 条件会同时作用于 Pattern 内容 raster；use context-stroke 的 bounds/transform 从实例几何捕获，再传递给后代的 stroke paint context。
+- 当前远程 main 的矩阵组合静态推导与用户提供的 helper 实际输出不一致，因此暂不提交猜测性生产修复；先核对本地 HEAD/工作区，再用 GO_SVG_PATTERN_TRACE_ID=paint 检查两个 context-stroke 构建。
+- 进度：失败分类 100%；远程静态审查 100%；本地版本确认 0%；运行时诊断 0%；生产修复 0%；定向验证 0%；整体 25%。CI 忽略。
