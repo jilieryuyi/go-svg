@@ -587,3 +587,18 @@ go test -count=1 -run '^(TestPathArcCoincidentEndpointsAreOmitted|TestPathArcZer
 go test -count=1 -run '^(TestPathArcFlagsUseSingleCharacterGrammar|TestPathArcCoincidentEndpointsAreOmitted|TestPathArcZeroRadiusFallsBackToLine|TestPathArcNegativeRadiiUseAbsoluteValues)$' -v -parallel=1 -timeout=120s .
 ```
 
+
+
+### DEV-926 — Specular Lighting 图元子区域与光源类型组合覆盖
+
+- **规范点**：`feSpecularLighting` 的输出必须限制在图元自身解析后的 primitive subregion；光照源可为 distant、point 或 spot，图元裁剪语义不应依赖光源类型。
+- **覆盖缺口**：现有子区域回归用例主要使用 distant light；point/spot light 与非整数子区域边界的组合缺少同一端到端断言。
+- **变更**：在既有 `filter_test.go` 增加 `TestSVGFilterSpecularLightingPrimitiveSubregionAcrossLightSources`。以 `feFlood` 生成命名高度输入，分别用 distant、point、spot 三种光源渲染相同的 fractional primitive subregion；验证保守栅格覆盖范围内存在可见高光，范围外完全透明。
+- **生产代码**：未改动；本轮是跨光源类型的规范回归覆盖，不据此推断此前单一 distant-light 失败已修复。
+- **验证状态**：静态检查完成；Go 定向测试待运行。此前用户反馈的 `TestSVGFilterSpecularLightingHonorsPrimitiveSubregion` 失败仍需以完整失败日志定位；本轮新增测试不替代该失败的复现。CI 忽略。
+- **进度**：规范点确认 100%；覆盖增量 100%；静态审查 100%；Go 运行验证 0%；DEV-926 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestSVGFilterSpecularLightingPrimitiveSubregionAcrossLightSources|TestSVGFilterSpecularLightingHonorsPrimitiveSubregion|TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion|TestSVGFilterDiffuseLightingPreservesFractionalPrimitiveRegionBounds)$' -v -parallel=1 -timeout=120s .
+```
+
