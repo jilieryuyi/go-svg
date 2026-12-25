@@ -1,3 +1,17 @@
+## DEV-943 — Inline important strict precedence与CSS recovery诊断增强（2026-12-25）
+
+- **用户最新全量结果**：失败 1468；最近三项与前轮相同，较前轮减少 3（该数量仅代表用户本地执行结果）。
+- **inline important rank**：DEV-942 将 inline important 设为 `1 << 30`，但这与首个重要命名层的 rank（`(1 << 30) - 0`）相等。本轮将 `cssCascadeCandidates` 与 `styleProperty` 中 inline important rank 严格提高到 `(1 << 30) + 1`，避免依赖次级比较字段。提交 `d3f0f236dfb509d3a9da12cabdd0b424e9be32fa`。
+- **CSS recovery 诊断**：静态路径仍显示 malformed `@layer parent..broken` 应跳过自身 block 并继续解析其后的 `recovered` 与外层 `outside`。为避免继续猜测，本轮增强 `TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries` 的失败输出，直接打印实际产出的规则及其 layer/order/declarations。提交 `11bda9ec066300ccaf3e717d8dd168eae6317170`。
+- **revert-layer**：已复核 `styleProperty` 的 inline `revert-layer` 分支会调用 `stylesheetPropertyExcludingInlineImportance`，后者保留全部 stylesheet candidates（包括 unlayered important）。但用户仍报告失败；还需要实际测试输出和对该属性的候选诊断，暂不标记修复。
+- **验证状态**：未运行 Go 测试；GitHub 编辑接口没有 Go 执行环境。CI 忽略。
+- **下一步**：执行三项定向测试。CSS recovery 新错误会列出实际 rule slice；custom-property inline important 若仍失败，下一轮在测试中输出 rect 的 `cssCascadeCandidates(n,"--corner")` 以及 `cssCustomPropertyValueWithNode` 返回值；revert-layer 则输出 `cssCascadeCandidates(n,"rx")`、`styleProperty(n,"rx")` 与 `stylesheetPropertyExcludingInlineImportance(n,"rx")`，据实定位路径。
+- **进度**：inline important rank严格优先级源码修正 100%（待测试）；revert-layer根因定位 60%；nested media/layer recovery根因定位 50%；DEV-943 55%。
+
+```sh
+go test -count=1 -run '^(TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers|TestCSSCustomPropertyImportanceInlineAndInvalidWinner|TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-942 — Inline important rank 实际代码对齐与 CSS recovery 复核（2026-12-25）
 
 - **本轮用户复测**：全量失败数 1471（此前 1469，数量有波动）；最近三项仍为 inline important custom-property `revert-layer`、嵌套 media/layer recovery、inline important 对 named-layer important 的胜出。
