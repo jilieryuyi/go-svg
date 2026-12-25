@@ -1,3 +1,16 @@
+## DEV-935 — Pattern dependency depth exact-boundary accounting (2026-12-25)
+
+- **Failures**: `TestPatternCachedSubtreeContainingUseDepthBoundary/inner_built_during_outer/one_over`, `TestPatternDepthLimitedDependencyCanBeRetriedShallow`, and `TestPatternHrefDepthCombinesWithInheritedUseSubtree/combined_exact_boundary`.
+- **Review**: The depth budget is intended to count actual local-reference edges (Pattern paint-server references, Pattern href inheritance, and use references). A Pattern tile scan is not itself an additional local-reference edge. The cached-summary path, uncached paint-server path, and nested Pattern entry had to use the same inclusive exact-limit convention.
+- **Change**: Adjusted cached transitive-depth rejection and direct paint-server rejection to reject only when the resulting path is greater than `maxSVGReferenceDepth`; nested Pattern entry now tests the current depth before consuming its one reference edge. Clarified comments so tile scope is not described as a synthetic reference edge.
+- **Commits**: `5024f7f2551afb787d21acbab46d09956bcba8c3` and `e3c406eedda0f9ead9258f87498237d2df18de5f`.
+- **Validation**: Go tests cannot be run in the remote GitHub editing environment. The three reported tests remain unverified; no PASS claim. CI ignored.
+- **Progress**: Failure review 100%; boundary-condition edit 100%; static path review 80%; targeted execution 0%; DEV-935 65%.
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-930 — CSS Color 4 OKLab/OKLCH 明度端点映射（2026-12-25）
 
 - **失败用例**：`TestCSSColor4GamutMappingPreservesAlphaAndLightnessEndpoints`。
