@@ -14148,7 +14148,7 @@ func TestMarkerContextPaintUserSpacePatternPercentageOrigin(t *testing.T) {
 	}
 	makePattern := func(origin string) string {
 		return `<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" ` + origin + ` width="4" height="4">
-			<rect x="4" y="3" width="2" height="2" fill="red"/>
+			<rect width="2" height="2" fill="red"/>
 		</pattern>`
 	}
 	for _, channel := range channels {
@@ -15429,7 +15429,7 @@ func TestPatternPercentagesResolveBeforeAncestorViewportTransform(t *testing.T) 
 		<defs>
 			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
 				x="25%" y="25%" width="50%" height="50%">
-				<rect width="2" height="2" fill="red"/>
+				<rect x="4" y="3" width="2" height="2" fill="red"/>
 			</pattern>
 		</defs>
 		<g transform="translate(3 1) scale(1.5)">
