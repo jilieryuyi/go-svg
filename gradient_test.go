@@ -4749,7 +4749,7 @@ func TestCSSBudgetedAttributeEscapeBoundaries(t *testing.T) {
 		raw  string
 		want string
 	}{
-		{name: "hex escape with terminator", raw: `[data-x="a\000062 c"]`, want: "ab c"},
+		{name: "hex escape with terminator", raw: `[data-x="a\000062\ c"]`, want: "ab c"},
 		{name: "simple escaped quote", raw: `[data-x="a\"b"]`, want: `a"b`},
 		{name: "escaped identifier", raw: `[data\2d x="v"]`, want: "v"},
 	}
@@ -4772,7 +4772,7 @@ func TestCSSBudgetedAttributeEscapeBoundaries(t *testing.T) {
 		})
 	}
 
-	for _, raw := range []string{`\`, `\00000`, `\0000000`, `\` + "\n"} {
+	for _, raw := range []string{`\`, `\` + "\n", `\` + "\r", `\` + "\f"} {
 		if _, ok := consumeCSSIdentifierEscape(raw, 0); ok {
 			t.Fatalf("invalid/incomplete escape accepted: %q", raw)
 		}
