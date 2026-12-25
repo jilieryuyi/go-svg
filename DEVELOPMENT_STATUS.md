@@ -1375,3 +1375,22 @@ git switch main
 git pull --ff-only origin main
 go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternPercentagesMatchAbsoluteLengthsBeforeAncestorTransform|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-967 — 修正 objectBoundingBox Pattern 内容与 tile 变换的矩阵顺序
+
+- **用户反馈**：`TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder` 在两种非交换变换下均出现内容偏移；`TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement` 也未绘制预期内容。
+- **根因分析**：当 `patternUnits="objectBoundingBox"` 时，Pattern 的有效局部映射是 `targetObjectBox * patternTransform`。旧内容栅格路径先对内容映射做 `inverse(patternTransform)`，再左乘 `inverse(targetObjectBox)`，实际顺序与最终采样映射不匹配。非交换矩阵下会产生不同结果。
+- **生产修复**：`contentTransformForTile` 在 objectBoundingBox tile 模式下，先构造与采样路径一致的完整局部变换（包含 transform-origin），再求其逆并映射内容坐标；userSpaceOnUse 路径保持原有独立逻辑。
+- **待验证项**：本修复直接针对 objectBoundingBox tile 的矩阵顺序。用户报告的 userSpaceOnUse tile + objectBoundingBox content 失败仍需单独验证，不能据此宣称已修复。嵌套 viewport 百分比失败也独立追踪。
+- **验证**：GitHub 源码提交成功；远端编辑环境无法运行 gofmt、编译和 Go 测试；CI 忽略。
+- **进度**：矩阵根因定位 100%；生产修复提交 100%；本地回归验证 0%；DEV-967 整体 65%。
+
+建议本地执行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+gofmt -w pattern.go
+go test -count=1 -run '^(TestPatternObjectBoundingBoxNonCommutingScaleTranslationOrder|TestPatternTransformKeepsObjectBoundingBoxContentMappingSeparateFromTilePlacement|TestPatternTransformOriginUserSpaceUsesViewportReferenceBox|TestPatternTransformOriginPercentagesUseNestedViewBoxOrigin)$' -v -parallel=1 -timeout=180s .
+```
