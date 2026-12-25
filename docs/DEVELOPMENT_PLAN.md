@@ -6331,3 +6331,10 @@ CI is fully ignored and is not a validation gate.
 5. [ ] 根据回归结果更新 SVG 1.1 / SVG 2 覆盖台账；未验证前不标记完成。
 
 **当前状态**：生产修复已提交 `59994c81a78cfc550b9af5f591fc780518959fce`；本地 Go 测试尚未执行（远程编辑环境不运行 Go）；CI 按用户要求忽略。整体进度 70%。
+
+## DEV-1006 验证补充 — Pattern 周期边界测试（2026-12-25）
+
+- [x] 审核 `TestUserSpacePatternContentUsesNonZeroTileOrigin` 的 y=0 断言：子内容高度等于 tile 高度，重复周期使 y=0 落入前一 tile row 的有效内容区；将其改为绘制断言，保留 x 方向空白列的透明断言。
+- [ ] 继续逐类隔离宽范围 Pattern 测试的失败，区分既有缺陷、测试语义问题和本轮变更引入的回归。
+- [ ] 重点回归 userSpaceOnUse 非零/负原点、skew/rotate tile clipping、背景依赖 Filter 缓存和 Marker context-paint。
+- 当前修正提交：83c21bf5abe6361999eb8733355c4489b87311da；等待用户本地定向验证。
