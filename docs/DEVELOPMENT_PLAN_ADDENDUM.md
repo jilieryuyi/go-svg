@@ -445,3 +445,12 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
 - **Progress:** static candidate identified 100%; root cause runtime confirmation 0%; contextualization change committed 100%; focused runtime verification 0%; full-suite verification 0%.
 
 
+
+
+## DEV-998 — Report rendered Pattern tile coverage (2026-12-25)
+- **Input status:** the latest user report repeats the same three failing tests and 1472 full-suite failures. It does not include `git rev-parse HEAD`, the focused test command, or any `[pattern-trace]` output; it therefore cannot establish whether the DEV-997 code was tested or which rendering stage fails.
+- **Static review:** dynamic percentage resolution reads the active viewport pushed by nested `<svg>` traversal. The resulting values are copied into the sampled Pattern before contextual tile construction. The three failing fixtures exercise two different paths: fixed numeric tile coordinates (skewed viewport test) and deferred percentage coordinates (the other two tests). They should not be treated as one confirmed root cause.
+- **Diagnostic improvement:** `content-complete` now reports the number of non-transparent tile pixels and their aggregate alpha bounds. Combined with the existing `build`, `content-viewport`, and `sample` records, this separates an empty rendered tile from a sampling/phase mismatch.
+- **Rendering semantics unchanged.**
+- **Validation:** static source review only; Go tests not run in this remote editing environment. CI ignored.
+- **Progress:** tile-coverage instrumentation committed 100%; runtime evidence 0%; root-cause confirmation 0%; functional verification 0%.
