@@ -824,3 +824,15 @@ go test -count=1 -run '^(TestBackgroundCaptureRotatedNestedSVGViewportPaintsVisi
 ```
  -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-929 — Pattern 嵌套 use 深度准入边界
+
+- **计划状态**：生产代码已提交；定向运行验证待执行。
+- **完成进度**：失败场景归类 100%；深度准入根因定位 100%；生产修复 100%；静态差异审查 100%；Go 定向验证 0%；条目整体 80%。
+- **影响范围**：仅调整 Pattern 依赖预扫描中 `<use>` 引用帧的准入参数；未修改渲染器全局引用深度上限。
+- **待验证**：`TestPatternCachedSubtreeContainingUseDepthBoundary`、`TestPatternDepthLimitedDependencyCanBeRetriedShallow`、`TestPatternHrefDepthCombinesWithInheritedUseSubtree`。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
