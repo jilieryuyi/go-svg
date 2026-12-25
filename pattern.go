@@ -1959,8 +1959,8 @@ func (p patternSVGPaint) colorAt(x, y float64, bounds floatBounds, transform mat
 // their definitions for target-specific rasterization at paint time.
 
 // canEnterPatternDependencyDepth applies the common document reference limit
-// to the active dependency scanner path, including both Pattern and <use>
-// frames. A current depth equal to the limit cannot accept another frame.
+// to an active <use> edge. A current depth equal to the limit cannot accept
+// another reference frame.
 func canEnterPatternDependencyDepth(currentDepth int) bool {
 	return currentDepth >= 0 && currentDepth < maxSVGReferenceDepth
 }
