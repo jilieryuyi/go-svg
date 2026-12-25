@@ -1,3 +1,32 @@
+## DEV-955 — Pattern 动态 viewport 与嵌套 SVG 裁剪联合诊断（2026-12-25）
+
+- **用户最新结果**：全量失败 1471；最近三项为 `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip`、`TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`、`TestPatternPercentagesResolveBeforeAncestorViewportTransform`。忽略 CI。
+- **代码路径核查**：
+  - 百分比 Pattern 坐标在 `svgPattern.sampleWithContext` 中按采样时的 `budget.viewportWidth/Height` 动态解析；嵌套 `<svg>` 通过 `renderNodeContent` 的 `pushViewport` 建立 viewBox 范围，退出时恢复。
+  - 动态百分比 Pattern 走 contextual tile；缓存键包含 viewport origin/extent，避免不同 viewport 共享错误 tile。
+  - skew 用例的 Pattern 坐标均为绝对值，不走动态百分比分支；其缺失像素需单独检查 tile 采样矩阵与 nested SVG viewport clip，不能简单归因于百分比解析。
+- **现有诊断能力**：`GO_SVG_PATTERN_TRACE_ID=p` 可输出 resolve/build/sample 的 viewport、矩阵、tile 像素与颜色；`GO_SVG_PATTERN_TRACE_POINT=x,y` 可缩小到指定采样点。暂不改生产逻辑，先取得实际失败采样链，避免重复猜测坐标系。
+- **本轮状态**：失败分类与关键调用链静态核查 100%；运行时根因确认 0%；生产修复 0%；Go 定向验证 0%。GitHub 远程编辑接口不能执行 Go，不声称测试通过。
+- **下一步**：先对三个既有用例启用 Pattern trace，分别确认（1）skew 绝对坐标 Pattern 的 tile sample / inverse transform；（2）root 与 nested viewBox 下动态坐标实际读取的 viewport；（3）祖先 transform 前后采样坐标与 clip 的交集。根据日志只修复已证实的共享路径；继续把同模块测试留在 `pattern_test.go`，不新增测试文件。
+
+建议 PowerShell 定向命令（逐项运行，便于隔离输出）：
+```powershell
+$env:GO_SVG_PATTERN_TRACE_ID='p'; $env:GO_SVG_PATTERN_TRACE_POINT='17,4'
+go test -count=1 -run '^TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip$' -v -parallel=1 -timeout=180s .
+$env:GO_SVG_PATTERN_TRACE_POINT='10,6'
+go test -count=1 -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -v -parallel=1 -timeout=180s .
+$env:GO_SVG_PATTERN_TRACE_POINT='20,8'
+go test -count=1 -run '^TestPatternPercentagesResolveBeforeAncestorViewportTransform$' -v -parallel=1 -timeout=180s .
+Remove-Item Env:GO_SVG_PATTERN_TRACE_ID,Env:GO_SVG_PATTERN_TRACE_POINT
+```
+
+bash：
+```sh
+GO_SVG_PATTERN_TRACE_ID=p GO_SVG_PATTERN_TRACE_POINT=17,4 go test -count=1 -run '^TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip$' -v -parallel=1 -timeout=180s .
+GO_SVG_PATTERN_TRACE_ID=p GO_SVG_PATTERN_TRACE_POINT=10,6 go test -count=1 -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -v -parallel=1 -timeout=180s .
+GO_SVG_PATTERN_TRACE_ID=p GO_SVG_PATTERN_TRACE_POINT=20,8 go test -count=1 -run '^TestPatternPercentagesResolveBeforeAncestorViewportTransform$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-954 — Pattern 深度边界失败信息增强（2026-12-25）
 
 - 在 DEV-953 fixture 校准后，用户再次报告同两组旧断言失败；当前报告没有附本地 HEAD，无法判断是否已拉取 DEV-953，也不能据此修改生产逻辑。
