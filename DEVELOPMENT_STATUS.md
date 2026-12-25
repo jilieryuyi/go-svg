@@ -1508,3 +1508,11 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - 为避免该处再复用既有错误变量，改为 mappedContent, mapErr := ...，检查错误后再赋给 contentInTile。不改变矩阵语义。
 - 提交：50050b93a55c7ef13a87c06c6b9eabf6e6cd3d3a。需本地同步 origin/main；远程接口无法运行 Go 编译/测试，未标记 PASS；CI 忽略。
 - 源码调整 100%；本地同步确认 0%；编译和三个 Pattern 用例验证 0%；整体 40%。
+
+
+## 2026-12-25 — DEV-976：Pattern 坐标诊断开关
+
+- pattern.go 新增默认关闭的 GO_SVG_PATTERN_TRACE_ID / GO_SVG_PATTERN_TRACE_POINT 诊断。按 Pattern ID 输出构建坐标/矩阵；按整数设备像素输出反向采样坐标、tile 像素索引和像素颜色。
+- 代码提交：e490f66a923e55e673c7044ef8181c1c31df5d61；日志格式修正：c780aa30b2a9ba8f01065c7d51d4712a6f422640。
+- 未改变渲染逻辑。远程接口不能执行 gofmt、编译和测试；本地验证待执行；未标记 PASS；CI 忽略。
+- 诊断实现 100%；本地验证 0%；DEV-976 整体 45%。
