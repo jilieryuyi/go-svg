@@ -1253,3 +1253,15 @@ git pull --ff-only origin main
 git rev-parse HEAD
 go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTransform|TestPatternViewBoxRejectsMalformedCommaSeparators|TestPatternTransformCSSOverrideComposesWithViewBox)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+## 2026-12-25 — DEV-964：Pattern href / 嵌套 viewport 阶段性源码审计
+
+- 基于 main HEAD `4a67eebc1aae371cdf5a28ecc241aa3f49831135` 审查 Pattern href 模板解析、SVG 2 href/XLink 优先级、无效可选引用回退、循环/深度保护及嵌套 viewport 百分比解析路径。
+- 已有 `pattern_test.go` 集中覆盖 href 多级继承、属性逐项覆盖、描述性子节点、样式隔离、foreign href、百分号编码 fragment、有效 XML Base、href/use 混合深度和缓存构建顺序；未发现可由静态源码证据支持的新增生产逻辑缺陷，因此不添加重复测试或猜测性补丁。
+- DEV-963 百分比 fixture 修正仅校准 user-space 内容坐标与 tile 原点，不作为动态百分比生产路径的运行时验证。
+- 保留 `GO_SVG_PATTERN_DEPTH_DEBUG` 诊断：仅在显式环境变量或失败重跑时启用。待本地定向测试提供证据后再决定修复或移除。
+- 本轮只更新跟踪文档，未修改 Go 源码；未执行 gofmt、编译、Go 测试；CI 忽略。
+- 进度：覆盖盘点 100%；运行验证 0%；独立渲染器对照 0%；P4 保持 65%。
+
+建议定向命令见 `DEVELOPMENT_STATUS.md` 的 DEV-964 条目。
