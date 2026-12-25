@@ -2115,7 +2115,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 								neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
 								// Preserve the full cached path even when it exceeds the limit.
 								recordDependencyDepth(neededDepth)
-								if neededDepth > maxSVGReferenceDepth {
+								if neededDepth >= maxSVGReferenceDepth {
 									markDepthLimited(id)
 								}
 							} else if dependencyDepth+1 >= maxSVGReferenceDepth {
@@ -2170,7 +2170,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
 				// Preserve the full cached path even when it exceeds the limit.
 				recordDependencyDepth(neededDepth)
-				if neededDepth > maxSVGReferenceDepth {
+				if neededDepth >= maxSVGReferenceDepth {
 					markDepthLimited(id)
 				}
 			} else if dependencyDepth+1 >= maxSVGReferenceDepth {
