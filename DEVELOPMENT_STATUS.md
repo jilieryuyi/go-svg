@@ -1483,3 +1483,12 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 - **验证**：尚未执行 gofmt、编译或 Go 测试；需重点运行非交换顺序、objectBoundingBox 内容与 tile 放置分离，以及既有 transform-origin 回归用例。CI 忽略。
 - **剩余**：嵌套 viewport 百分比解析/采样缺失仍未修复，本提交不宣称覆盖该问题。
 - **进度**：坐标职责根因确认 100%；代码修复 100%；本地验证 0%；DEV-972 验收待测。
+
+
+## 2026-12-25 — DEV-973：Pattern 坐标映射回归复核
+
+- 用户报告全量失败 1519 项；最近三项为两个 objectBoundingBox/PatternTransform 用例及一个嵌套 viewport 百分比用例。
+- 前两项属于 DEV-972 原定验收范围，第三项属于 DEV-971 残余问题。当前 main 源码静态检查确认内容栅格映射与 PatternTransform 采样放置路径已分离，动态百分比在采样时从活动 viewport 解析；但这些静态路径不足以解释当前透明采样，不能声称修复成功。
+- 本轮只补充计划和状态，不改生产代码或测试期望。下一步必须确认用户本地 HEAD，并采集 resolved viewport/坐标、目标矩阵、内容栅格矩阵及最终采样像素坐标，再针对真实偏差修复。
+- 进度：失败簇归类 100%；静态复核 75%；运行时根因确认 0%；生产修复 0%；整体 35%。
+- Go 测试未在远程环境执行，不标记 PASS；CI 忽略。
