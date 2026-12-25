@@ -1,3 +1,11 @@
+## DEV-953 — Correct mixed and transitive Pattern depth fixtures (2026-12-25)
+
+- Latest user failures: mixed use/Paint Server definition-order overflow and cached transitive Pattern overflow both accepted the outer Pattern.
+- Recounted actual reference edges. Mixed fixture = N use edges + outer→inner Pattern edge; transitive fixture = N use edges + outer→inner + inner→leaf Pattern edges. The reported “overflow” samples each totaled exactly `maxSVGReferenceDepth`, which is valid under the inclusive boundary.
+- Corrected only test fixture inputs: mixed exact/overflow useFrames = max-1/max; transitive exact/overflow = max-2/max-1. No production behavior changed.
+- Commit: `8fa3a882dbf78a6ce85d1c2aeac2ed259ad15eb6`.
+- Go tests not executable in the remote editing environment; focused local verification pending. No PASS claimed; CI ignored.
+
 ## DEV-952 — Pattern CachedSubtree 运行时诊断（2026-12-25）
 
 - 用户复测显示 DEV-951 的 inclusive 深度边界调整仍未解决 CachedSubtree 失败。
