@@ -345,3 +345,17 @@ go test ./... -timeout=300s
 ```sh
 go test -count=1 -run '^TestSVGFilterSpecularLightingHandlesOverlappingSubImages$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-910 — SpecularLighting named input / primitive subregion 审查（2026-12-25）
+
+- **触发日志**：`TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion` 被 `pattern_test.go:11110:5` 的旧包级语法错误阻断；用例没有执行。当前 main 已包含 DEV-907 修复。
+- **测试设计**：既有 `filter_test.go` 用例以 `feFlood result="height"` 产生命名输入，再由 `feSpecularLighting in="height"` 消费；显式 primitive subregion 为 [2,5) × [2,5)，断言只在该 3×3 区域输出不透明白色。
+- **静态审查**：依赖图解析已生成 named result；输入区域规划取 producer region；执行 lookup 取得命名 surface；Lighting lattice 读取该输入；提交 primitive 时按整数区域和精确 float bounds 双重裁剪，并发布对应 named result 与 region。未发现可确认的命名输入或子区域实现缺陷。
+- **变更**：不改生产代码，不放宽像素断言，不新增测试文件。
+- **验证状态**：静态审查完成；Go 定向测试待本地运行，未标记 PASS。CI 忽略。
+- **进度**：旧日志归因 100%；测试/调用链审查 100%；运行复现 0%；生产修复 0%（暂无已证实缺陷）；DEV-910 整体 50%。
+
+```sh
+go test -count=1 -run '^TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion$' -v -parallel=1 -timeout=120s .
+```
