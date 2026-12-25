@@ -1085,3 +1085,16 @@ go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|Test
 ```sh
 go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-945 — Pattern 缓存子树深度摘要与浅层重试
+
+- **计划状态**：根因待运行时定位；生产修复未开始，不标记完成。
+- **完成进度**：失败信息整理 100%；静态控制流复核 100%；运行时根因定位 35%；生产修复 0%；定向 Go 验证 0%；条目整体 30%。
+- **当前重点**：核对缓存 Pattern 的 `patternDependencyDepth` 是否完整包含经多层 `<use>` 到达的嵌套 paint-server 深度；核对深层消费者失败时是否确实设置 `depthLimited`，并允许共享依赖在独立浅层入口重新构建。
+- **禁止的猜测性修复**：不再单独更换 `>` / `>=` 或为 tile 扫描虚构引用帧。Pattern tile 扫描不是额外 SVG 本地引用边。
+- **验证要求**：缓存前后两种构建顺序均覆盖 exact/one-over；深层消费者被拒绝；共享 Pattern 可独立浅层构建；浅层消费者及无关 sibling 保持可用。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternHrefDepthCombinesWithInheritedUseSubtree)$' -v -parallel=1 -timeout=180s .
+```
