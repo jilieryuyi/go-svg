@@ -1,3 +1,4 @@
+- Follow-up source check found the coverage trace terminator was double-escaped; corrected it in `e98932ba6ddfb6fb5e6ae3f3635733b9624fe947` and re-fetched the file to confirm a single Go `\n` escape.
 ## DEV-998 — Report rendered Pattern tile coverage (2026-12-25)
 
 - Latest user report repeats the same three failing tests and 1472 full-suite failures, but omits tested HEAD and all requested runtime trace records. Cannot establish whether DEV-997 was included or which stage fails.
