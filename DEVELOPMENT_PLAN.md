@@ -1,3 +1,18 @@
+## DEV-950 — 校准缓存 Pattern 与重试用例的真实引用边数（2026-12-25）
+
+- **最新失败**：`TestPatternCachedSubtreeContainingUseDepthBoundary/*/one_over` 错误接受 outer；`TestPatternDepthLimitedDependencyCanBeRetriedShallow` 错误接受 deep consumer。
+- **根因**：这两组 fixture 将 `useFrames` 当作整条依赖链的总边数，但参数只代表被 `<use>` 引用的 group 节点数量。实际边数还包括 Pattern 对首个 group 的 `<use>` 引用，以及链尾 rect 对 leaf/shared Pattern 的 paint-server 引用；缓存用例还包括 outer 对 inner Pattern 的引用。
+- **核算**：
+  - cached subtree：总边数 = `useFrames + 2`（outer→inner、inner→group0、group 间 use、末端→leaf，折算后即 N+2）。因此 exact 使用 `maxSVGReferenceDepth-2`，one-over 使用 `maxSVGReferenceDepth-1`。
+  - shallow retry：总边数 = `useFrames + 1`（Pattern→group0、group 间 use、末端→shared）。因此 deep consumer 超限样本应使用 `useFrames=maxSVGReferenceDepth`。
+- **修复**：仅修正两组测试输入，不改生产深度预算；独立浅层重试断言保持不变。
+- **提交**：`424a8e98b68974011ad215598514873238b24278`。
+- **验证状态**：尚未运行 Go 测试，等待聚焦结果。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternDepthLimitedDependencyCanBeRetriedShallow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder)$' -v -parallel=1 -timeout=180s .
+```
+
 ## DEV-949 — 校准 Pattern/<use> 边界测试并增强依赖链诊断（2026-12-25）
 
 - **最新失败**：嵌套 Pattern 精确边界根节点不可用、超限链合法后缀不可独立构建；另有 `TestPatternUseDependencyDepthExactBoundaryAndOverflow/one_over_limit` 将恰好 `maxSVGReferenceDepth` 条 `<use>` 引用误标为超限。
