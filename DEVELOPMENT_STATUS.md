@@ -1245,3 +1245,18 @@ go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|Test
 ```sh
 go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|TestPatternViewportCacheSeparatesSiblingViewBoxesWithDifferentOrigins|TestPatternHrefPercentEncodedFragmentAndMalformedReference)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+
+### DEV-959 — Pattern slice/Mask 与垂直对齐断言校正
+
+- 用户报告全量失败 1481，最近两项 Pattern slice 测试的透明像素断言与 SVG slice 几何不一致。
+- Alpha Mask：实际相交列为 x=3、6、7；原断言漏掉 x=6。
+- 垂直对齐：2×4 viewBox slice 到 4×4 tile 后 scale=2，源矩形覆盖完整 tile 宽度；xMid 不会把内容缩成半宽。已将测试改为检查全部 x 列及正确 y 行。
+- 仅修改 pattern_test.go，未改生产代码。提交 624b6e57495a4e6fc9adc8b331194a0ec6f73106。
+- Go 测试尚未执行，不标记通过；CI 忽略。
+- 进度：分析 100%；断言修正 100%；定向验证 0%；DEV-959 整体 70%。
+
+```sh
+go test -count=1 -run '^(TestPatternViewBoxSliceComposesWithAlphaMask|TestPatternViewBoxSliceVerticalAlignmentPositions)$' -v -parallel=1 -timeout=180s .
+```
