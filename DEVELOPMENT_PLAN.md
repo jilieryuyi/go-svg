@@ -1,3 +1,12 @@
+## DEV-956 — 动态 Pattern 内容栅格与采样相位核查（2026-12-25）
+
+- **新增静态发现**：三项用例的 Pattern 定义 ID 均为 `p`。`TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox` 的 Pattern 子内容是 `rect x=0 y=0`，而动态 Pattern 的 tile 原点分别按 viewport 解析为 root (10,6) 和 nested (3,3)。采样端先减去 `mod(patternX, tileWidth)`；栅格端 `contentTransformForTile` 对 userSpaceOnUse/userSpaceOnUse 又使用 `-patternX/-patternY` 像素偏移。这两端必须使用同一套 tile-local 相位约定，否则 child coverage 会被移出 tile。该处是当前最直接的静态嫌疑点，但在确认 SVG 规范语义和现有回归用例前不直接改生产代码。
+- **第三项用例**：子 rect 为 (4,3)，恰与动态 Pattern 原点 (4,3) 对齐；静态映射应落在 tile 像素 (0,0)。其失败更可能发生在动态 viewport 解析、Pattern sample 逆矩阵或 tile 构建/裁剪阶段，必须由 trace 区分。
+- **第一项用例**：无百分比坐标，内容含 `skewX(45)`；它走静态坐标但仍经 contextual tile，需观察 contentTransform、Pattern transform、target inverse 及 tile pixel。
+- **本轮结论**：已把三个失败收敛到可观测的四个阶段：resolve、contentTransform/build、sample inverse/phase、nested viewport clip。上一轮给出的定向测试没有设置 trace 环境变量，因此本次仍未获得运行时日志；用户本轮也未附 trace 输出。
+- **状态**：静态映射差异定位 70%；规范语义核对 0%；运行时根因 0%；生产修复 0%；定向验证 0%。不宣称测试通过。
+- **下一步**：对每个用例设置 `GO_SVG_PATTERN_TRACE_ID=p`，不要设置 POINT 过滤（sample 坐标未必等于设备像素）；获取完整 resolve/build/sample 日志。先确认 tile 内 rect 的像素覆盖是否为空，再区分 transform 与 clip。若确认是相位双重平移，修复共享的 userSpaceOnUse content mapping，并补充非零 x/y、百分比 x/y、嵌套 viewBox、patternTransform 的组合回归，继续放在 `pattern_test.go`。
+
 ## DEV-955 — Pattern 动态 viewport 与嵌套 SVG 裁剪联合诊断（2026-12-25）
 
 - **用户最新结果**：全量失败 1471；最近三项为 `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip`、`TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox`、`TestPatternPercentagesResolveBeforeAncestorViewportTransform`。忽略 CI。
