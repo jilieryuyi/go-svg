@@ -1271,6 +1271,19 @@ func svgPatternSubtreeHasActiveLocalUse(pattern *svgNode, ids map[string]*svgNod
 
 
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string, sourceParentTransforms ...matrix) error {
+	// Temporary Pattern Background diagnostic: when a Pattern ID is selected,
+	// report the inherited rendering context at every Filter invocation. This
+	// distinguishes lost style context from unavailable backdrop snapshots.
+	if traceID := strings.TrimSpace(os.Getenv("GO_SVG_PATTERN_TRACE_ID")); traceID != "" {
+		var frame *backgroundContext
+		if budget != nil { frame = budget.background }
+		frameAvailable, frameGeneration := false, uint64(0)
+		if frame != nil { frameAvailable, frameGeneration = frame.available, frame.generation }
+		fmt.Fprintf(os.Stderr, "[pattern-trace] filter-entry trace=%s node=%s nodeID=%s filter=%s patternContext=%t sampleTransformSet=%t sampleTransform=%+v frame=%p available=%t generation=%d dst=%v\\n",
+			traceID, n.name, n.attrs["id"], ref, parent.patternContentContext,
+			parent.paintUserSampleTransformSet, parent.paintUserSampleTransform,
+			frame, frameAvailable, frameGeneration, dst.Bounds())
+	}
 	filter:=ids[ref]
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
 	var inheritErr error
