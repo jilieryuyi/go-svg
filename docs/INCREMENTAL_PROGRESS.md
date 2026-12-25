@@ -1,3 +1,5 @@
+
+- Follow-up diagnostic refinement: the shared sample trace now also prints the active viewport width/height/origin and whether the sampled definition has dynamic percentage coordinates, allowing build-time and sample-time viewport contexts to be compared directly. Commit: `19e41e9dddd1208e5005048dc775196ee52a80c5`.
 ## DEV-995 — Trace shared Pattern tile mapping for skewed nested-viewport failures (2026-12-25)
 
 - Corrected DEV-994's scope: `TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip` has fixed numeric coordinates; the other two reported tests use dynamic user-space percentages.
