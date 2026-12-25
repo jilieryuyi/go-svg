@@ -30797,3 +30797,13 @@ go test -count=1 -run '^(TestPatternPercentagesResolveBeforeAncestorViewportTran
 3. [ ] 独立定位混合 patternUnits/patternContentUnits 的 contextual tile 内容映射缺失。
 4. [ ] 独立定位嵌套 SVG viewport 下动态百分比 Pattern 的采样坐标。
 
+
+
+### DEV-982 — Pattern transform-order 命名颜色断言补齐
+
+1. [x] 修正遗漏的 `green`（#008000）亮度阈值断言。
+2. [ ] 同步 main，定向运行两个 objectBoundingBox transform-order 测试。
+3. [ ] 收集动态百分比 Pattern 的 build/resolve/sample trace，确认 (20,8)、(32,8) 缺失发生阶段。
+4. [ ] 根据 trace 修复生产逻辑并增加/调整同模块回归测试。
+5. [ ] 完成定向验证后再运行 Pattern 模块与全量测试。
+
