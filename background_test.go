@@ -15023,6 +15023,46 @@ func TestBackgroundImageReadsShearedPatternInNestedViewBox(t *testing.T) {
 	}
 }
 
+// Compare the two Filter backdrop access paths over the complete device surface.
+// Both fixtures share the same nested viewport, sheared Pattern and SourceGraphic;
+// only BackgroundAlpha versus BackgroundImage differs.
+func TestBackgroundShearedPatternAlphaAndImageSnapshotsMatchEveryPixel(t *testing.T) {
+	render := func(t *testing.T, backdropInput string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<pattern id="sheared-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse"
+				x="10" y="20" width="50%" height="100%">
+				<rect x="10" y="20" width="1" height="2" fill="blue" opacity="0.5"/>
+			</pattern>
+			<filter id="observe"><feComposite in="SourceGraphic" in2="` + backdropInput + `" operator="in"/></filter>
+		</defs>
+		<svg x="0" y="0" width="8" height="4" viewBox="10 20 4 2"
+			preserveAspectRatio="none" overflow="hidden" enable-background="new">
+			<rect x="10" y="20" width="4" height="2"
+				transform="matrix(1 0 0.5 1 -10 0)" fill="url(#sheared-pattern)"/>
+			<rect x="10" y="20" width="4" height="2" fill="red" filter="url(#observe)"/>
+		</svg>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested-viewBox sheared Pattern with %s: %v", backdropInput, err)
+		}
+		return dst
+	}
+
+	alpha := render(t, "BackgroundAlpha")
+	full := render(t, "BackgroundImage")
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			if got, want := full.RGBAAt(x, y), alpha.RGBAAt(x, y); got != want {
+				t.Errorf("BackgroundImage pixel (%d,%d) = %#v, BackgroundAlpha reference = %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
 // Isolate nested-viewBox Pattern sampling from Filter Background publication.
 // If this fails, the missing pixels originate before BackgroundAlpha/Image reads.
 func TestNestedViewBoxPercentageUserSpacePatternPaintsWithoutFilter(t *testing.T) {
