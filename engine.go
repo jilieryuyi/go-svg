@@ -7903,7 +7903,7 @@ case "path-length":
   }
  }
  inlineLayerRank := 1 << 30
- if inlineImportant { inlineLayerRank = -1 }
+ if inlineImportant { inlineLayerRank = 1 << 30 }
  inlineCandidate := cssCascadeCandidate{value:inlineValue, important:inlineImportant, layerRank:inlineLayerRank, layer:"", inline:true}
  inlineWins := inlineOK && (!sheetOK ||
   !hasSheetCandidate ||
@@ -8003,7 +8003,7 @@ func cssCascadeCandidates(n *svgNode, name string) []cssCascadeCandidate {
    layerRank = rule.layerOrder
    if important { layerRank = (1 << 30) - rule.layerOrder }
   } else if important {
-   layerRank = -1
+   layerRank = 1 << 30
   }
   candidates = append(candidates, cssCascadeCandidate{
    value:value, important:important, layerRank:layerRank, layer:rule.layer,
@@ -8114,7 +8114,14 @@ func resolveCSSCascadeCandidates(candidates []cssCascadeCandidate, substitute fu
 				// Roll back only declarations with the same importance in
 				// the reverted layer. Keep the other importance tier eligible
 				// once the winning tier has been exhausted.
-				if candidate.important != winner.important || candidate.layer != winner.layer {
+				if winner.inline {
+					// Inline style is an element-attached cascade step, not a
+					// stylesheet layer. Reverting it removes only the inline
+					// candidate and leaves stylesheet declarations eligible.
+					if candidate.important != winner.important || !candidate.inline {
+						kept = append(kept, candidate)
+					}
+				} else if candidate.important != winner.important || candidate.layer != winner.layer {
 					kept = append(kept, candidate)
 				}
 			}
