@@ -6249,3 +6249,22 @@ CI is fully ignored and is not a validation gate.
   三条命令均不设置 GO_SVG_PATTERN_TRACE_POINT，保留完整 resolve/build/sample 日志。重点对比 resolve 的 viewport/origin/parsed/valid、build 的 bounds/target/contentTransform、sample 的逆变换坐标，以及 viewport clip 变换。
 - **进度**：失败分类 100%；Pattern 动态百分比及 nested SVG viewport 静态路径审查 70%；运行时根因 0%；生产修复 0%；定向验证 0%；DEV-987 整体 30%。远程 GitHub 编辑接口不能执行 Go；不标记 PASS。CI 忽略。
 - **验收**：root 与 nested viewBox 的百分比 tile origin/size 均按各自 viewport 解析；祖先变换只影响最终映射而不污染百分比解析；skew 内容在变换后的 viewport 内正常绘制且外部保持透明。测试继续归档于 pattern_test.go。
+
+
+## DEV-988 — Pattern 非零 tile 原点与内容坐标映射（2026-12-25）
+
+- 对 DEV-987 三个重复失败做了逐项 fixture/source 交叉审查，确认它们共同包含非零 Pattern tile 原点和从 (0,0) 开始的 Pattern 子内容：
+  - skew fixture: x=10,y=20，子 rect 默认 x=0,y=0；嵌套 viewBox=10 20 16 12。
+  - 百分比 root fixture: resolve 预期 x=10,y=6、tile=20x12；子 rect 默认 x=0,y=0。
+  - 百分比 nested fixture: nested viewBox=10 20 12 12，预期 x=3,y=3、tile=6x6；子 rect默认 x=0,y=0。
+- 生产代码中 `contentTransformForTile` 对 userSpaceOnUse tile + userSpaceOnUse content 采用 `pixelOffset=(-p.x*scaleX,-p.y*scaleY)`。因此在无 viewBox 分支，子内容原点会被平移到 tile raster 的负坐标；对上述从零开始的子 rect，这与用例要求在 tile 原点绘制的期望存在直接冲突，是当前最强根因候选。
+- 不能直接无条件删除该平移：既有 `TestUserSpacePatternContentUsesNonZeroTileOrigin` 使用 tile x=4,y=2 且子 rect x=4,y=2，验证内容按非零 tile 原点映射；这意味着需要厘清 Pattern content coordinate system 与 tile origin 的规范关系，并检查其它非零/负数/分数原点测试。
+- skew fixture 还包含祖先 transform 和 nested viewport clip；即使修正内容映射，也必须保证 clip 仍在最终 device transform 后正确裁切。
+- 当前没有用户提供的运行时 trace，也无法在 GitHub 远程编辑环境运行 Go；本轮不冒险提交未经验证的生产变换改动。
+- **本地验证命令**：
+  ```sh
+  GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestUserSpacePatternXYAndSizePercentagesUseNestedViewBox$' -v -parallel=1 -timeout=180s .
+  GO_SVG_PATTERN_TRACE_ID=p go test -count=1 -run '^TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip$' -v -parallel=1 -timeout=180s .
+  ```
+  trace 中重点核对 build 行的 resolved x/y、contentTransform，以及 sample 行的 phase/tilePoint/pixelColor。root fixture 预期 tile origin (10,6)，nested fixture预期 (3,3)；观察 child rect 覆盖是否被 contentTransform 推出 raster。
+- **进度**：fixture 对照 100%；静态候选映射定位 85%；规范语义交叉核实 0%；生产修复 0%；定向验证 0%；DEV-988 整体 35%。CI 忽略。
