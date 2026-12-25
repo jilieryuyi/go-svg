@@ -2683,3 +2683,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - [ ] Verify content transform and inverse-mapped sample coordinates share one tile coordinate frame.
 - [ ] Implement only the root-cause fix and run focused regressions.
 - Status: static call-chain trace 70%; root cause 0%; production fix 0%; runtime validation 0%; acceptance pending. CI ignored.
+
+
+## DEV-972 — Separate objectBoundingBox content rasterization from PatternTransform (2026-12-25)
+
+- [x] Reproduce the failure mechanism from the non-commuting transform and mixed coordinate-space tests.
+- [x] Remove PatternTransform/transform-origin inverse mapping from content rasterization.
+- [x] Keep PatternTransform and transform-origin in the tile placement/sampling path only.
+- [ ] Run focused regression tests for transform order, mixed objectBoundingBox content, and transform-origin.
+- [ ] Run broader Pattern tests after focused tests pass.
+- Status: root cause confirmed 100%; source patch committed; local validation 0%; acceptance pending. CI ignored.
+- Separate unresolved track: nested viewport percentage resolution and tile sampling.
