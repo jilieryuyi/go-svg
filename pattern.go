@@ -1839,19 +1839,32 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	contextual := units == "objectBoundingBox" ||
 		(!hasViewBox && contentUnits != units) || dynamicViewportCoordinates ||
 		containerHasDescendantBackgroundFilter(node, ids) || patternContainsContextPaint(node)
-	x, xOK := parsePatternCoordinateInViewport(node.attrs["x"], units, budget.viewportWidth)
-	y, yOK := parsePatternCoordinateInViewport(node.attrs["y"], units, budget.viewportHeight)
-	w, wOK := parsePatternCoordinateInViewport(node.attrs["width"], units, budget.viewportWidth)
-	h, hOK := parsePatternCoordinateInViewport(node.attrs["height"], units, budget.viewportHeight)
-	if !xOK && trimPatternXMLWhitespace(node.attrs["x"]) == "" { x, xOK = 0, true }
-	if !yOK && trimPatternXMLWhitespace(node.attrs["y"]) == "" { y, yOK = 0, true }
-	if !wOK && trimPatternXMLWhitespace(node.attrs["width"]) == "" { w, wOK = 0, true }
-	if !hOK && trimPatternXMLWhitespace(node.attrs["height"]) == "" { h, hOK = 0, true }
-	if !xOK || !yOK || !wOK || !hOK {
-		return nil, nil
-	}
-	if w <= 0 || h <= 0 || w > 128 || h > 128 || math.Abs(x) > 1e6 || math.Abs(y) > 1e6 || math.IsNaN(w) || math.IsNaN(h) || math.IsInf(w, 0) || math.IsInf(h, 0) {
-		return nil, nil
+	// Percentage coordinates on a userSpaceOnUse Pattern are relative to
+	// the viewport of the element that references the paint server. Definitions
+	// are built before that viewport is necessarily active (and the same
+	// Pattern may be referenced from several nested SVG viewports), so do not
+	// resolve or reject those values while indexing definitions. The actual
+	// values are resolved in sampleWithContext for each referencing element.
+	// Positive placeholders keep the deferred Pattern structurally valid;
+	// contextualTile is only reached after sampleWithContext has replaced all
+	// four coordinates with their viewport-specific values.
+	x, y, w, h := 0.0, 0.0, 1.0, 1.0
+	if !dynamicViewportCoordinates {
+		var xOK, yOK, wOK, hOK bool
+		x, xOK = parsePatternCoordinateInViewport(node.attrs["x"], units, budget.viewportWidth)
+		y, yOK = parsePatternCoordinateInViewport(node.attrs["y"], units, budget.viewportHeight)
+		w, wOK = parsePatternCoordinateInViewport(node.attrs["width"], units, budget.viewportWidth)
+		h, hOK = parsePatternCoordinateInViewport(node.attrs["height"], units, budget.viewportHeight)
+		if !xOK && trimPatternXMLWhitespace(node.attrs["x"]) == "" { x, xOK = 0, true }
+		if !yOK && trimPatternXMLWhitespace(node.attrs["y"]) == "" { y, yOK = 0, true }
+		if !wOK && trimPatternXMLWhitespace(node.attrs["width"]) == "" { w, wOK = 0, true }
+		if !hOK && trimPatternXMLWhitespace(node.attrs["height"]) == "" { h, hOK = 0, true }
+		if !xOK || !yOK || !wOK || !hOK {
+			return nil, nil
+		}
+		if w <= 0 || h <= 0 || w > 128 || h > 128 || math.Abs(x) > 1e6 || math.Abs(y) > 1e6 || math.IsNaN(w) || math.IsNaN(h) || math.IsInf(w, 0) || math.IsInf(h, 0) {
+			return nil, nil
+		}
 	}
 	const rasterScale = 4.0
 	pw, ph := int(math.Ceil(w*rasterScale)), int(math.Ceil(h*rasterScale))
