@@ -1140,3 +1140,17 @@ go test -count=1 -run '^(TestPatternNestedPatternDependencyDepthExactBoundaryAnd
 ```sh
 go test -count=1 -run '^(TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow|TestPatternDepthLimitedDependencyCanBeRetriedShallow)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-949 — Cached Pattern 子树深度边界与独立定义构建冲突
+
+- **最新用户测试**：全量失败 1491。失败集中于 `TestPatternCachedSubtreeContainingUseDepthBoundary`：`inner_cached_before_outer/one_over` 中 `cached-use-inner` 未构建；`inner_built_during_outer/exact_limit` 中 outer 未构建；`inner_built_during_outer/one_over` 中独立 inner 未构建。
+- **静态核查**：`build(id)` 会在深度检查前读取 `depthLimited[id]`，并仅在新调用深度严格浅于 `depthLimitedAt[id]` 时清除限制。嵌套构建时记录的深度限制可能影响后续独立定义构建；需要跟踪该标记的写入深度、恢复条件及调用顺序。
+- **测试契约冲突**：`buildCachedPatternUseSubtreeFixture` 与 `buildMixedPatternUseDepthFixture` 都是 Pattern 内容经一条由 `useFrames` 个 <use> 边组成的链，末端再引用 Pattern。两组测试对 one-over 的预期不同；同时 CachedSubtree 要求该长链依赖 Pattern 可独立构建。需用精确边数和运行时轨迹统一定义：引用边上限是否 inclusive、终端 Pattern 是否允许在最大深度构建、独立顶层重试是否应清除嵌套失败标记。
+- **本轮决定**：不修改生产逻辑、不改测试预期。先将问题缩小到 `depthLimitedAt` 状态传播与上述两组 fixture 的边界契约，避免继续通过比较符号试错。
+- **执行限制**：当前只有 GitHub 文件 API，容器无法解析 github.com，且无 Go 执行器。本轮未运行 Go 测试、不声称通过；CI 忽略。
+- **下一步**：需要用户在可运行 Go 的环境中对失败 fixture 临时打印 `id`、`dependencyDepth`、`depthLimited[id]`、`depthLimitedAt[id]`、`patternDependencyDepth[id]`，并分别在 `build(id)` 入口、写入 `markDepthLimited`、顶层重试清除标记时输出调用栈/父 Pattern。然后按相同边数对比 CachedSubtree 与 MixedUse。
+
+```sh
+go test -count=1 -run '^(TestPatternCachedSubtreeContainingUseDepthBoundary|TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder|TestPatternCachedTransitiveDepthAcrossUseChain|TestPatternNestedPatternDependencyDepthExactBoundaryAndOverflow|TestPatternUseDependencyDepthExactBoundaryAndOverflow)$' -v -parallel=1 -timeout=180s .
+```
