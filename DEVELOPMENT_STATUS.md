@@ -572,3 +572,18 @@ go test -count=1 -run '^(TestPathArcZeroRadiusFallsBackToLine|TestPathArcNegativ
 go test -count=1 -run '^(TestPathArcCoincidentEndpointsAreOmitted|TestPathArcZeroRadiusFallsBackToLine|TestPathArcNegativeRadiiUseAbsoluteValues|TestParsePathRelativeAndSmoothCurvesRestartAfterClosepath)$' -v -parallel=1 -timeout=120s .
 ```
 
+
+
+### DEV-925 — SVG Path Arc Flag 单字符词法
+
+- **规范点**：椭圆弧的 large-arc-flag 与 sweep-flag 是单字符语法，只能分别为字面字符 `0` 或 `1`；两个标志及其后的坐标允许按 SVG 数字分隔规则紧邻出现。
+- **覆盖缺口**：`tokenizePath` 已按 Arc 参数位置逐字符读取标志并拒绝一般数字写法，但缺少紧邻标志/坐标的合法性和非法数值变体的回归覆盖。
+- **变更**：在既有 `path_parser_test.go` 增加 `TestPathArcFlagsUseSingleCharacterGrammar`。覆盖四种标志组合的紧邻写法与空格分隔写法等价，并拒绝 `-0`、`+0`、`+1`、`2`、`1.0`、`0.0`、`1e0`、`0e0` 等非单字符标志。
+- **生产代码**：未改动；当前 tokenizer 已实现单字符检查，保持现有行为。
+- **验证状态**：静态检查完成；Go 定向测试待运行，不标记 PASS。CI 忽略。
+- **进度**：规范点确认 100%；覆盖增量 100%；静态审查 100%；Go 运行验证 0%；DEV-925 整体 75%。
+
+```sh
+go test -count=1 -run '^(TestPathArcFlagsUseSingleCharacterGrammar|TestPathArcCoincidentEndpointsAreOmitted|TestPathArcZeroRadiusFallsBackToLine|TestPathArcNegativeRadiiUseAbsoluteValues)$' -v -parallel=1 -timeout=120s .
+```
+
