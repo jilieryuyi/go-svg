@@ -17946,7 +17946,15 @@ func TestPatternMixedUsePaintServerDepthBoundaryDefinitionOrder(t *testing.T) {
 					patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
 					defer release()
 					if got := patterns["mixed-outer"] != nil; got != tc.wantOuter {
-						t.Fatalf("outer Pattern available = %v, want %v (useFrames=%d, dependencyEdges=%d, limit=%d)", got, tc.wantOuter, tc.useFrames, tc.useFrames+1, maxSVGReferenceDepth)
+						// Re-run only the failing fixture with the dependency-depth
+						// trace enabled. Keeping the first pass quiet avoids flooding
+						// normal test runs while making boundary regressions actionable.
+						t.Setenv("GO_SVG_PATTERN_DEPTH_DEBUG", "1")
+						diagnosticPatterns, diagnosticRelease := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
+						if diagnosticRelease != nil {
+							defer diagnosticRelease()
+						}
+						t.Fatalf("outer Pattern available = %v, want %v (diagnostic rerun=%v, useFrames=%d, dependencyEdges=%d, limit=%d)", got, tc.wantOuter, diagnosticPatterns["mixed-outer"] != nil, tc.useFrames, tc.useFrames+1, maxSVGReferenceDepth)
 					}
 					if patterns["mixed-inner"] == nil {
 						t.Fatal("nested paint-server Pattern should remain independently buildable")
@@ -18030,7 +18038,15 @@ func TestPatternCachedTransitiveDepthAcrossUseChain(t *testing.T) {
 					patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
 					defer release()
 					if got := patterns["transitive-outer"] != nil; got != tc.wantOuter {
-						t.Fatalf("outer Pattern available = %v, want %v (useFrames=%d, dependencyEdges=%d, limit=%d)", got, tc.wantOuter, tc.useFrames, tc.useFrames+2, maxSVGReferenceDepth)
+						// Re-run only the failing fixture with the dependency-depth
+						// trace enabled. Keeping the first pass quiet avoids flooding
+						// normal test runs while making boundary regressions actionable.
+						t.Setenv("GO_SVG_PATTERN_DEPTH_DEBUG", "1")
+						diagnosticPatterns, diagnosticRelease := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
+						if diagnosticRelease != nil {
+							defer diagnosticRelease()
+						}
+						t.Fatalf("outer Pattern available = %v, want %v (diagnostic rerun=%v, useFrames=%d, dependencyEdges=%d, limit=%d)", got, tc.wantOuter, diagnosticPatterns["transitive-outer"] != nil, tc.useFrames, tc.useFrames+2, maxSVGReferenceDepth)
 					}
 					for _, id := range []string{"transitive-inner", "transitive-leaf", "transitive-sibling"} {
 						if patterns[id] == nil {
