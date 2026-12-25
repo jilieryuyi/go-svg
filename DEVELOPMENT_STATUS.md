@@ -373,3 +373,17 @@ go test -count=1 -run '^TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiv
 ```sh
 go test -count=1 -run '^TestSVGFilterSpecularLightingHonorsPrimitiveSubregion$' -v -parallel=1 -timeout=120s .
 ```
+
+
+### DEV-912 — SpecularLighting lighting-color Alpha（2026-12-25）
+
+- **状态**：静态审查完成；等待本地 Go 定向验证。
+- **当前结论**：用户日志中的 `pattern_test.go:11110:5` 语法错误与当前 main 不符；该行当前已修复为 `}`。目标测试已在 `filter_test.go` 中。
+- **实现审查**：SpecularLighting 仅读取 lighting-color 的 RGB，输出 Alpha 取 Specular RGB 最大值；未发现 Alpha 泄漏缺陷。
+- **代码提交**：仅开发日志更新，commit `eb89b4daa5499f92def95023a531c31dc88e576d`；生产代码及测试断言未改。
+- **进度**：错误归因 100%；源码复核 100%；静态实现审查 100%；本地复现/Go 验证 0%；DEV-912 整体 50%。CI 忽略。
+- **下一步**：同步最新 main 后，先执行目标单测；若仍出现相同语法错误，提供 `git rev-parse HEAD`、`git status --short` 和第 11105–11114 行源码，确认实际测试目录/分支。
+
+```sh
+go test -count=1 -run '^TestSVGFilterSpecularLightingIgnoresLightingColorAlpha$' -v -parallel=1 -timeout=120s .
+```
