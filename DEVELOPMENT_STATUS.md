@@ -1260,3 +1260,21 @@ go test -count=1 -run '^(TestPatternTransformCSSOverrideComposesWithViewBox|Test
 ```sh
 go test -count=1 -run '^(TestPatternViewBoxSliceComposesWithAlphaMask|TestPatternViewBoxSliceVerticalAlignmentPositions)$' -v -parallel=1 -timeout=180s .
 ```
+
+
+### DEV-960 — Pattern slice 失败报告版本核对
+
+- **远端 main**：Alpha Mask 测试明确期望 x=3、6、7；VerticalAlignment 测试在指定 y 行检查全部 x=0..11。
+- **用户提供的失败日志**：仍报告 x=6“应透明”，且 VerticalAlignment 将 x=2、3、6、7、10、11 标为“应透明”；与远端当前断言不匹配，说明本地测试源码很可能未同步到包含 DEV-959 的提交。
+- **结论**：不能据此认定当前 main 的生产代码仍失败；先同步本地分支并复验。若本地已在最新 main，需提供 `git rev-parse HEAD` 和最新定向测试完整输出。
+- **验证状态**：远端源码核对完成；未执行 Go 编译/测试；不标记 PASS。
+- **进度**：版本差异定位 100%；本地同步确认 0%；同步后定向验证 0%；DEV-960 整体 50%。
+
+建议执行：
+
+```sh
+git switch main
+git pull --ff-only origin main
+git rev-parse HEAD
+go test -count=1 -run '^(TestPatternViewBoxSliceComposesWithAlphaMask|TestPatternViewBoxSliceVerticalAlignmentPositions)$' -v -parallel=1 -timeout=180s .
+```
