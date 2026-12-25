@@ -1970,7 +1970,7 @@ func canEnterPatternDependencyDepth(currentDepth int) bool {
 // begin at the terminal reference depth: dependencies discovered while
 // scanning its tile must still be subject to the shared depth limit.
 func canEnterNestedPatternDependencyDepth(currentDepth int) bool {
-	return currentDepth >= 0 && currentDepth+1 < maxSVGReferenceDepth
+	return currentDepth >= 0 && currentDepth+1 <= maxSVGReferenceDepth
 }
 
 func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (map[string]*svgPattern, func()) {
@@ -2081,7 +2081,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			knownPatternFrame = 1
 		}
 		if knownDescendantDepth, known := patternDependencyDepth[id]; known &&
-			dependencyDepth+knownPatternFrame+knownDescendantDepth >= maxSVGReferenceDepth {
+			dependencyDepth+knownPatternFrame+knownDescendantDepth > maxSVGReferenceDepth {
 			markDepthLimited(id)
 			return nil
 		}
@@ -2199,10 +2199,10 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 								neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
 								// Preserve the full cached path even when it exceeds the limit.
 								recordDependencyDepth(neededDepth)
-								if neededDepth >= maxSVGReferenceDepth {
+								if neededDepth > maxSVGReferenceDepth {
 									markDepthLimited(id)
 								}
-							} else if dependencyDepth+1 >= maxSVGReferenceDepth {
+							} else if dependencyDepth+1 > maxSVGReferenceDepth {
 								// Count the nested Pattern reference itself; its tile scope is not
 							// an additional local-reference edge.
 								recordDependencyDepth(dependencyDepth + 1)
@@ -2253,10 +2253,10 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
 				// Preserve the full cached path even when it exceeds the limit.
 				recordDependencyDepth(neededDepth)
-				if neededDepth >= maxSVGReferenceDepth {
+				if neededDepth > maxSVGReferenceDepth {
 					markDepthLimited(id)
 				}
-			} else if dependencyDepth+1 >= maxSVGReferenceDepth {
+			} else if dependencyDepth+1 > maxSVGReferenceDepth {
 				recordDependencyDepth(dependencyDepth + 1)
 				markDepthLimited(id)
 			} else if building[ref] {
@@ -2280,6 +2280,14 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		}
 		if hrefDepth > 0 {
 			dependencyDepth -= hrefDepth
+		}
+		// A successfully built nested Pattern can still make this caller's
+		// complete dependency path exceed the shared limit. Every active
+		// Pattern frame observes recordDependencyDepth, so validate the
+		// caller-relative maximum after nested builds have returned as well
+		// as when consuming an already-cached subtree.
+		if maximumDepth-patternEntryDepth > maxSVGReferenceDepth {
+			markDepthLimited(id)
 		}
 		if cyclicDependency {
 			cyclic[id] = true
