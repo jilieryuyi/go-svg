@@ -6205,3 +6205,24 @@ CI is fully ignored and is not a validation gate.
   ```
 - **进度**：失败簇分类 100%；最新实现与 fixture 静态核查 100%；运行时根因确认 0%；生产修复 0%；Go 定向验证 0%；DEV-985 整体 35%。
 - **验收条件**：跨 tile 的 object-box 内容映射在每个轴均保持正确归一化；root/nested viewport 的百分比与等价绝对长度输出一致；非交换变换顺序产生规范要求的不同采样结果；定向测试实际通过后才关闭条目。CI 状态忽略，不作为验收依据。
+
+
+## DEV-986 — Pattern tile 映射与 use context-stroke 回归（2026-12-25）
+
+- **用户实测失败**：
+  - TestPatternContentTransformForTileNormalizesObjectBoxOriginWhenTargetSpansTile：输入 (0.25,0) 实际映射 (0,-8)，期望 (8,0)；输入 (0.5,1) 实际 (8,8)，期望 (16,16)。
+  - TestUseContextStrokePatternUserSpaceTileObjectBBoxContent：在 (0,1)、(4,1) 未获得蓝色 Pattern。
+  - TestUseContextStrokePatternInstancesKeepIndependentBounds：两个 use 实例均未获得 context-stroke Pattern。
+- **源码复核**：main 的 4ef2196 只在 userSpaceOnUse + objectBoundingBox content 且 target 跨越完整 tile 周期时，将 raster anchor 调整到 target min；该变更影响共享的 content tile 映射。根据现有 matrix.mul/point 定义和 fixture 数值，当前远程源码中直接 helper 的组合应得到对角映射 scale(32,16)，与用户报告的旋转/偏移结果不一致。必须核对本地实际 HEAD 和工作区源码，不能据远程静态源码臆测补偿。
+- **context-stroke 路径**：use stroke=url(#paint) 捕获引用实例的 contextBounds、contextFrameTransform、contextUserTransform；子节点 stroke=context-stroke 将它们写入 strokePaintBounds/Transform/UserTransform。需确认 contextBounds 是否有效、是否包含描边几何，以及绘制 Pattern 时是否将这组捕获上下文传入 contextualTile；两个实例必须使用各自独立 bounds，不能共享定义级 bounds。
+- **本轮不做盲目回滚或固定坐标补偿**：直接 helper 的数值与当前 main 源码静态推导不符；context-stroke 的三个失败需先确定是 bounds 为空、paint context 丢失还是 tile raster 映射错误。
+- **下一步本地诊断命令**：
+  ```sh
+  git rev-parse HEAD
+  git status --short
+  go test -count=1 -run '^TestPatternContentTransformForTileNormalizesObjectBoxOriginWhenTargetSpansTile$' -v -parallel=1 -timeout=60s .
+  GO_SVG_PATTERN_TRACE_ID=paint go test -count=1 -run '^TestUseContextStrokePattern(UserSpaceTileObjectBBoxContent|InstancesKeepIndependentBounds)$' -v -parallel=1 -timeout=180s .
+  ```
+  若仍失败，请保留完整输出；尤其需确认本地 HEAD 是否包含 4ef2196，以及 trace 中 bounds、target、contentTransform、contextual tile build 是否出现。
+- **进度**：失败分类 100%；远程源码路径静态审查 100%；本地版本一致性确认 0%；context bounds/runtime trace 0%；生产修复 0%；Go 定向验证 0%；DEV-986 整体 25%。
+- **验收**：helper 两点映射正确；两个 context-stroke 用例均恢复蓝色采样；不同 use 实例的 bounds 不串用；完成后再运行相邻 Pattern/use 定向回归。CI 忽略。
