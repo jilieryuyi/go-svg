@@ -602,3 +602,19 @@ go test -count=1 -run '^(TestPathArcFlagsUseSingleCharacterGrammar|TestPathArcCo
 go test -count=1 -run '^(TestSVGFilterSpecularLightingPrimitiveSubregionAcrossLightSources|TestSVGFilterSpecularLightingHonorsPrimitiveSubregion|TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion|TestSVGFilterDiffuseLightingPreservesFractionalPrimitiveRegionBounds)$' -v -parallel=1 -timeout=120s .
 ```
 
+
+
+### DEV-927 — Specular Lighting 零面积图元子区域
+
+- **规范点**：Filter primitive subregion 的宽度或高度为零时，该图元被禁用，结果应为透明黑；Lighting primitive 不得因内部采样面仍可分配而泄漏输出。
+- **覆盖缺口**：已有 Specular Lighting 子区域测试覆盖正面积及 fractional bounds，但没有直接验证 width=0 与 height=0 两种退化情况。
+- **变更**：在既有 `filter_test.go` 增加 `TestSVGFilterSpecularLightingZeroAreaPrimitiveSubregionIsTransparent`，使用命名 `feFlood` 输入分别构造零宽和零高 Specular Lighting 子区域，并检查整张输出完全透明。
+- **生产代码**：未改动。当前提交路径通过 primitive float bounds 裁剪输出；新增测试专门锁定零面积时的端到端行为。
+- **验证状态**：静态检查完成；Go 定向测试待运行，不标记 PASS。CI 忽略。
+- **进度**：规范点确认 100%；覆盖增量 100%；静态审查 100%；Go 运行验证 0%；DEV-927 整体 75%。
+- **未关闭问题**：用户先前反馈的 `TestSVGFilterSpecularLightingHonorsPrimitiveSubregion` 仍缺少完整失败输出，尚不能确定失败像素及根因；本条目不将其视为已修复。
+
+```sh
+go test -count=1 -run '^(TestSVGFilterSpecularLightingZeroAreaPrimitiveSubregionIsTransparent|TestSVGFilterSpecularLightingPrimitiveSubregionAcrossLightSources|TestSVGFilterSpecularLightingHonorsPrimitiveSubregion|TestSVGFilterSpecularLightingHonorsNamedInputAndPrimitiveSubregion)$' -v -parallel=1 -timeout=120s .
+```
+
