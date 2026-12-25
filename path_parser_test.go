@@ -399,6 +399,47 @@ func TestParsePathImplicitCurveStartCountsTowardPointBudget(t *testing.T) {
 	}
 }
 
+// An SVG elliptical arc with either radius equal to zero is a straight
+// segment; arc flags and x-axis rotation do not change that fallback.
+func TestPathArcZeroRadiusFallsBackToLine(t *testing.T) {
+	for _, tc := range []struct {
+		name, radii string
+	}{
+		{name: "zero x radius", radii: "0 7"},
+		{name: "zero y radius", radii: "7 0"},
+		{name: "both radii zero", radii: "0 0"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, rotation := range []string{"0", "37", "-123"} {
+				for largeArc := 0; largeArc <= 1; largeArc++ {
+					for sweep := 0; sweep <= 1; sweep++ {
+						name := fmt.Sprintf("rotation=%s largeArc=%d sweep=%d", rotation, largeArc, sweep)
+						t.Run(name, func(t *testing.T) {
+							data := fmt.Sprintf("M1 2 A%s %s %d %d 20 13", tc.radii, rotation, largeArc, sweep)
+							paths, err := parsePath(data)
+							if err != nil {
+								t.Fatalf("parsePath(%q): %v", data, err)
+							}
+							if len(paths) != 1 || len(paths[0].points) != 2 {
+								t.Fatalf("zero-radius arc geometry = %#v, want one two-point line", paths)
+							}
+							if got, want := paths[0].points[0], (pathPoint{x: 1, y: 2}); got != want {
+								t.Fatalf("line start = %#v, want %#v", got, want)
+							}
+							if got, want := paths[0].points[1], (pathPoint{x: 20, y: 13}); got != want {
+								t.Fatalf("line end = %#v, want %#v", got, want)
+							}
+							if got, want := paths[0].outgoing[0], (pathPoint{x: 19, y: 11}); got != want {
+								t.Fatalf("line tangent = %#v, want %#v", got, want)
+							}
+						})
+					}
+				}
+			}
+		})
+	}
+}
+
 // SVG path arc radii are treated as absolute values when either radius is negative.
 func TestPathArcNegativeRadiiUseAbsoluteValues(t *testing.T) {
 	for _, flags := range []struct {
