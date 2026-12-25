@@ -7672,15 +7672,13 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 			di := dst.PixOffset(x, y)
 			aa, ba := float64(ap[3])/255, float64(bp[3])/255
 			dst.Pix[di+3] = ap[3]
-			// no-composite keeps the source image's alpha and only applies
-			// the blend function to its color. A fully transparent source has
-			// no visible color to blend, so preserve its stored RGB verbatim:
-			// this keeps transparent black transparent over an opaque
-			// backdrop while retaining zero-alpha arithmetic RGB intermediates.
-			if ap[3] == 0 {
-				copy(dst.Pix[di:di+4], ap[:])
-				continue
-			}
+			// no-composite keeps the source alpha but still evaluates the
+			// blend function for separable modes. In particular, difference
+			// and exclusion can expose backdrop color into a zero-alpha
+			// source's hidden RGB intermediate for a later filter primitive.
+			// Non-separable modes have no defined source hue/saturation at
+			// zero alpha and preserve the stored source channels in their
+			// dedicated branch below.
 			for ch := 0; ch < 3; ch++ {
 				cs := float64(ap[ch]) / 255
 				if aa > 0 {
