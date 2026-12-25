@@ -1,3 +1,16 @@
+## DEV-924 — Zero-alpha Source hidden RGB in feBlend no-composite (2026-12-25)
+
+- **失败**：`TestBlendFilterSurfacesAllModesAlphaMatrix` 仅 `difference`、`exclusion` 两个子测试失败。输入 source 为 RGBA(0,0,0,0)，backdrop 为 RGBA(32,64,96,128)；no-composite 输出隐藏 RGB 被错误保留为 0，预期保留 blend function 对隐藏通道的计算结果 (32,64,96)，alpha 仍为 0。
+- **根因确认**：`blendFilterSurfacesNoComposite` 在进入 mode dispatch 前，对所有零 alpha source 直接复制并 continue。这跳过了 separable blend 的差异/排除运算，导致零 alpha 的隐藏 RGB 中间值无法被后续 filter primitive 使用。该短路也把“非可见像素”错误等同于“后续滤镜不可观察的中间值”。
+- **修复**：移除无差别零 alpha 短路。separable modes 继续按 blend 函数计算隐藏 RGB，同时保留 source alpha；非 separable hue/saturation/color/luminosity 仍在专属分支中对零 alpha source 保留其原始 RGB，因为此时 source hue/saturation 未定义。没有改测试期望。
+- **提交**：`filter.go` commit `e88d8f58d0fd9e099a6a87f4cf2f2da606a139de`。
+- **验证**：已根据用户报告定位并修复；远程 GitHub 编辑环境不能运行 Go 测试，尚未声称 PASS。CI 结果忽略。
+- **进度**：根因确认 100%；生产修复 100%；本地定向回归待用户执行；DEV-924 代码完成度 85%。
+
+```sh
+go test -count=1 -run '^(TestBlendFilterSurfacesAllModesAlphaMatrix|TestBlendFilterSurfacesNewModesPreservePremultipliedBounds|TestBlendSeparableChannelReturnsNormalizedResults|TestSVGFeBlendAllModesColorSpacesAndAlphaCombinations)$' -v -parallel=1 -timeout=120s .
+```
+
 ## DEV-923 — Translucent Pattern + BackgroundImage final composition (2026-12-25)
 
 - **触发**：`TestBackgroundImageReadsTranslucentPatternTilesAndGaps` 在 Pattern 标记像素得到 RGBA(128,0,0,128)，预期 RGBA(128,0,64,192)；透明 tile gap 的断言未报告失败。相同结构的 BackgroundAlpha 用例 `TestBackgroundCapturePublishesTranslucentPatternTilesOnce` 预期相同的紫色合成结果。
