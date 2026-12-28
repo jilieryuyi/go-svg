@@ -1843,3 +1843,26 @@ go test \
 - 用户报告本地 Bash 命令 `go version` 执行通过（exit 0）。这确认当前用户环境可以执行 Go 版本查询命令；但消息未包含该命令的实际版本字符串，因此暂不将 Go 1.26.0 记为已核实。
 - 仓库 `go.mod` 当前声明 `go 1.26.0`。在版本字符串核实前，DEV-1047 两项 Pattern 定向测试仍未执行、未验证，不能标记 PASS。
 - 下一步直接执行 DEV-1047 两项定向 trace；命令同时输出 `go version`，以便确认运行测试的确切工具链版本。无需重复运行全量 1044 项失败测试。
+
+
+### DEV-1044 — 用户 Go 测试反馈：五项嵌套 feImage 回归失败（2026-12-28）
+
+用户在仓库环境执行以下五项联合定向测试，命令 exit 1：
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=240s .
+```
+
+实际失败症状：
+- `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`：预期外层最终分配失败并返回 `ErrTemporaryPixelLimit`，实际返回 nil。
+- `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries`：内层 feImage 失败后，祖先作用域仍存活的 Pattern tile 被错误失效。
+- `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`：失败后的 retry 仍返回 `ErrTemporaryPixelLimit`，表明临时像素预算恢复不完整或后续工作集仍超出预留。
+- `TestMultilevelNestedFeImageBackdropScopesRemainIsolated` 与 `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`：嵌套读取污染调用方原有半透明红色背景，输出分别变为 `RGBA(0x83,0x46,0x86,0xc3)` 和 `RGBA(0xac,0x60,0x68,0xb4)`。
+
+静态复核：
+- `pushBackgroundScope` 在退出时调用 `patternContextCache.invalidateBackgroundFrame(frame)`；该操作会按 key 中的 `background` 或 `backgroundScope` 指针删除 entry 和 fast path。必须结合 frame 指针/层级日志确认是否误把仍存活祖先当成已退出 frame。
+- `pushBackgroundSnapshot` 会复制最近的可用 new frame，切换 `budget.background`，恢复时仅在当前 frame 仍是该 snapshot 时执行清理；若存在 `snapshot-restore-skipped`，需要追踪哪个子作用域未先恢复。
+- 多层 retry 的预算异常必须通过 temporary-pixel allocate/release 配对及最终 `usedPixels` 判断区分真实工作集超限与释放遗漏。
+- 背景像素污染需要追踪 snapshot 的 push、同步、publication、restore 顺序；测试断言本身保持不变。
+
+本次没有足够 trace 证明根因，故未改生产代码、未宣称修复。下一步对上述五项测试启用 `GO_SVG_PATTERN_TRACE_ID=feimage` 与 `GO_SVG_TEMP_PIXEL_TRACE=1`，优先检查 `snapshot-restore-skipped`、`scope-restore-skipped`、`cache-entry-invalidated-scope`、`snapshot-publication-discarded`、`snapshot-published`，并核对像素 allocate/release 是否配对。
