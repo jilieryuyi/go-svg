@@ -6870,3 +6870,10 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - **Production behavior:** unchanged; this is diagnostic instrumentation only.
 - **Commit:** `146238a58958b49042c0be4038c127716daa7ed3` (`debug: trace affine background resampling pixel values`).
 - **Validation:** not run in the remote GitHub editing environment. The current user-provided failures remain FAIL; no PASS or SVG coverage increase is claimed. Confirm a complete Go 1.26 SDK locally before running tests. CI ignored.
+
+## DEV-1043 — Go toolchain command availability checkpoint（2026-12-28）
+
+- [x] User reported that `go version` completed successfully (exit 0).
+- [ ] Confirm the actual version string is `go1.26.x` or later in the 1.26 series before treating the toolchain baseline as verified. The current report includes the command result but not its stdout, so the exact installed version is not established.
+- [ ] After confirming the version, run the pending focused Background/feImage regression group; do not infer rendering-test status from a successful version command.
+- **Validation:** only the `go version` command is user-reported PASS. No compile, rendering test, or SVG coverage increase is claimed. CI ignored.
