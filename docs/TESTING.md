@@ -135,3 +135,28 @@ GO_SVG_TEMP_PIXEL_TRACE=1 go test -run '^TestMixedNewAccumulateScopesRestoreAfte
 
 - Preserve the full trace. Compare primitive-enter/exit/skip events and the `used` reservation values across the first attempt and retry. Do not increase the fixture budget or weaken its expected failure until the peak allocation sequence is understood.
 - **Evidence boundary:** This is a user-reported FAIL. The trace rerun is pending; no Go command was executed by the remote GitHub editing environment.
+
+
+## User-reported nested feImage retry and backdrop-isolation failures (2026-12-28)
+
+- **Command scope:** five focused regressions covering mixed New/Accumulate retry, contextual Pattern cache retention, multi-level BackgroundAlpha retry, nested backdrop isolation, and dual BackgroundImage/BackgroundAlpha reads.
+- **Reported FAIL details:**
+  - `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`: retry allocation rejected by `ErrTemporaryPixelLimit` at `background_test.go:6359`.
+  - `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`: retry rejected by `ErrTemporaryPixelLimit` at `background_test.go:6808`.
+  - `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`: four pixels changed from the expected half-alpha red caller backdrop; actual pixel reported as `RGBA{0xac,0x60,0x68,0xb4}`.
+  - No failure was printed for the contextual Pattern cache test or the single BackgroundImage/BackgroundAlpha isolation test in this user-provided output; this is not an independent PASS record.
+- **Next diagnostic command:**
+
+```bash
+set -o pipefail
+
+git pull --ff-only origin main
+
+GO_SVG_TEMP_PIXEL_TRACE=1 GO_SVG_PATTERN_TRACE_ID=1 go test \\
+  -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' \\
+  -count=1 -parallel=1 -v -timeout=300s . \\
+  2>&1 | tee /tmp/go-svg-nested-feimage-correlated-trace.log
+```
+
+- **Trace interpretation:** correlate `primitive-enter/exit/skip` and live pixel reservations with `background-stack` snapshot/scope transitions, `snapshot-publication-discarded`, `snapshot-published`, and `background-surface` allocation/rollback events. Identify the first unexpected transition or rejected allocation. Do not relax backdrop pixel assertions or raise the budget to mask the failure.
+- **Evidence boundary:** This is a user-reported FAIL. Correlated trace rerun pending; no Go command was executed by the remote editing environment.
