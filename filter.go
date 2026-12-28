@@ -8585,7 +8585,14 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 					if weight == 0 { continue }
 					inBounds := image.Pt(px, py).In(src.Bounds())
 					inRegion := inBounds && backgroundPixelInRegion(frame, px, py)
-					if trace { var tap color.RGBA{}; if inBounds { tap = src.RGBAAt(px, py) }; fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t value=%#v\n", x, y, ux, uy, px, py, weight, inBounds, inRegion, tap) }
+					if trace {
+						var tap color.RGBA
+						if inBounds {
+							tap = src.RGBAAt(px, py)
+						}
+						fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t value=%#v\n",
+							x, y, ux, uy, px, py, weight, inBounds, inRegion, tap)
+					}
 					if !inBounds || !inRegion { continue }
 					i := src.PixOffset(px, py)
 					alpha := float64(src.Pix[i+3])
