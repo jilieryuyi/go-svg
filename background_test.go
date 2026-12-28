@@ -19521,7 +19521,6 @@ func TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds(t *testing.T)
 	childRestore := budget.pushBackgroundScope(enableBackground{
 		mode: enableBackgroundAccumulate, regionValid: true,
 	})
-	child := budget.background
 	rollbackCount := 0
 	rollback := func() {
 		rollbackCount++
@@ -19547,5 +19546,4 @@ func TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds(t *testing.T)
 	if budget.background != nil || budget.usedPixels != 0 {
 		t.Fatalf("final cleanup: frame=%p reserved=%d", budget.background, budget.usedPixels)
 	}
-	_ = child
 }
