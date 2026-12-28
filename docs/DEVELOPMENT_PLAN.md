@@ -6746,3 +6746,11 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] 使用同一版本的官方 Windows Go 安装包修复或重新安装 SDK，并确认 PATH 中优先命中该安装的 go.exe。修复后先执行 `go version` 与 `go env`，再运行 `go test -run '^$' -count=1 -timeout=60s .`。
 - [ ] 只有编译检查成功，才恢复 DEV-1029 Pattern 测试、Marker 回归和其他模块测试。
 - 本轮没有 Go-SVG 源码或测试 oracle 变更；测试主体未执行；不提升协议覆盖率或 VERIFIED 状态。CI 忽略。
+
+
+## DEV-1032 — 项目 Go 版本升级至 1.26（2026-12-28）
+
+- [x] 将 go.mod 的 go 指令从 `1.23.0` 更新为 `1.26.0`，明确项目要求 Go 1.26 或更高版本。
+- [ ] 在完整、匹配的 Go 1.26 SDK 环境中完成编译检查及测试验证。
+- [ ] 根据验证结果处理 Go 1.26 下的兼容性问题；不因版本升级而降低 SVG 协议覆盖目标。
+- 说明：仓库版本声明升级不等于修复开发机当前损坏的 GOROOT；本地必须安装完整 SDK。CI 仍按项目指令忽略。
