@@ -2093,3 +2093,16 @@ go test -run '^(TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBa
 ```bash
 go test -run '^TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry$' -count=1 -parallel=1 -v -timeout=240s .
 ```
+
+
+### DEV-1067 — Mixed New/Accumulate retry 复测再次失败（2026-12-29）
+
+- **最新反馈覆盖此前结论：** 六项联合测试曾 PASS，但随后同一 mixed-scope 用例单项 retry 再次报 `ErrTemporaryPixelLimit`（`background_test.go:6359`）。这是一项不稳定/矛盾的验证结果；不得标记为稳定 PASS，也不能关闭 DEV-1067。
+- **新增失败诊断：** 提交 `fafef55d1490e826c3e40a400e00664e949712e2` 在 retry 失败时输出预算当前值与 baseline、Background frame 链（mode/available/generation/surface/restorePending）、filterStack 和 feImage stack。没有改生产逻辑、预算上限或测试断言。
+- **待确认：** 需要新诊断输出以及 `[temporary-pixel-trace] reject` 对应的最近 allocation/release 事件，才能判断是 retry 实际峰值超预算，还是嵌套 surface 资源未释放。
+- **验证状态：** 远程没有 Go 执行环境；当前唯一新测试结果是用户报告 FAIL。此前六项联合 PASS 保留为一次历史观测，不作为稳定性结论。
+- **下一条测试命令：**
+
+```bash
+go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .
+```
