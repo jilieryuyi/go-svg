@@ -378,3 +378,18 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 ```bash
 go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry)$' -count=1 -parallel=1 -v -timeout=240s .
 ```
+
+
+## DEV-1041 — multi-level BackgroundAlpha retry fixture correction (2026-12-29)
+
+- **User-reported latest result:** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` passed. Its first outer feBlend budget rejection is expected; the subsequent retry under the same mixed Background scope chain succeeded.
+- **Remaining test:** `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` failed at `makeBackgroundAlphaSurface` before the inner filter's first primitive. The trace showed `used=maxTemporarySurfacePixels-3` with a 4-pixel request. Cleanup restored the original baseline, so this trace does not show a leaked reservation.
+- **Root cause:** the old fixture baseline (`maxTemporarySurfacePixels-19`) caused the first attempt to fail while eagerly materializing BackgroundAlpha. Truncating the inner filter to its first child leaves that child's BackgroundAlpha dependency intact, so retry repeats the same failing setup and cannot succeed.
+- **Test-only correction:** the baseline is now `maxTemporarySurfacePixels-31`. This is intended to let BackgroundAlpha, SourceGraphic, and the first feComposite output allocate, then reject the second 2x2 result allocation. Removing the second primitive should make retry fit under the unchanged budget. Production budget limits, resource ownership, and assertions are unchanged.
+- **Verification boundary:** this is a source-level fixture correction based on the user's trace; the remote GitHub editing environment did not run gofmt, build, vet, or tests. Do not record a PASS until the user confirms that the first rejection occurs at the intended second primitive and the retry succeeds.
+
+**Next test:**
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry)$' -count=1 -parallel=1 -v -timeout=240s .
+```
