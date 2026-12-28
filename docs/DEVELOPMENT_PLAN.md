@@ -2698,7 +2698,7 @@ CI is fully ignored and is not a validation gate.
 ### DEV-206 — 缺少根包编译诊断的 build failed 汇总（2026-12-22）
 
 - [x] 确认目标分支为 main；当前 HEAD 为 5bcff933003c2646c9e2205eae3c9455ecbeab23。
-- [x] 核对 go.mod：模块为 github.com/jilieryuyi/go-svg，声明 Go 1.23.0；两个命令包均依赖根模块。
+- [x] 核对 go.mod：模块为 github.com/jilieryuyi/go-svg，声明 Go 1.26.0；两个命令包均依赖根模块。
 - [x] 核对 cmd/pngdiff 与 cmd/svg2image 入口：未发现仅凭现有日志可确认的命令包独立编译错误。三个包同时 build failed，更需要先取得根包首条 compiler diagnostic。
 - [x] 将本次日志与既有磁盘错误区分：本次仅有三个包的 [build failed] 汇总，没有 compile:、undefined:、cannot use、文件行号或磁盘错误文本；不能据此断定仍是磁盘空间问题，也不能安全地猜测并修改源码。
 - [ ] 从失败机器重新运行并保留完整首个错误：go test . -run '^$' -count=1 2>&1；随后 go test ./cmd/pngdiff ./cmd/svg2image -run '^$' -count=1 2>&1。不要只复制最后的 FAIL 汇总。
@@ -6483,7 +6483,7 @@ CI is fully ignored and is not a validation gate.
 
 **用户本地验证结果**：`go test ./... -json -timeout=300s` 退出码 1，失败测试用例 0 个；`github.com/jilieryuyi/go-svg`、`cmd/pngdiff`、`cmd/svg2image` 均在 Go 标准库导入阶段失败。错误来自 `C:\Program Files\Go\src\runtime\mprof.go:13`：`package internal/profilerecord is not in std (C:\Program Files\Go\src\internal\profilerecord)`。
 
-**判断**：当前日志不能证明 Go-SVG 源码存在编译错误，也没有任何测试用例进入执行。错误发生在 Go runtime 源码导入其标准库内部包时，优先怀疑当前 Go 安装目录不完整、`GOROOT` 环境变量覆盖了实际安装目录，或 `go.exe` 与 `GOROOT` 标准库版本不匹配。项目 `go.mod` 声明 `go 1.23.0`；本错误不能通过修改 SVG 业务逻辑合理修复。
+**判断**：当前日志不能证明 Go-SVG 源码存在编译错误，也没有任何测试用例进入执行。错误发生在 Go runtime 源码导入其标准库内部包时，优先怀疑当前 Go 安装目录不完整、`GOROOT` 环境变量覆盖了实际安装目录，或 `go.exe` 与 `GOROOT` 标准库版本不匹配。项目 `go.mod` 当前声明 `go 1.26.0`；本错误不能通过修改 SVG 业务逻辑合理修复。
 
 **本地环境核验命令（PowerShell）**：
 
@@ -6560,7 +6560,7 @@ Test-Path "$goroot\src\internal\profilerecord\profilerecord.go"
 Get-ChildItem "$goroot\src\bufio" -Filter '*.go' | Select-Object -First 5 -ExpandProperty Name
 ```
 
-若核心标准库源码文件不存在，或上述 `GOROOT` 与 `where.exe go` 所指向的安装不一致，建议卸载/移走损坏的 Go 安装目录，再安装单一、完整的官方 Windows amd64 Go 发行版（项目 go.mod 要求 Go 1.23.0 或更高）；清除用户/系统层遗留的 `GOROOT` 覆盖，重新打开 PowerShell。不要通过复制单个标准库目录、手工补缓存或改 go.mod 规避。
+若核心标准库源码文件不存在，或上述 `GOROOT` 与 `where.exe go` 所指向的安装不一致，建议卸载/移走损坏的 Go 安装目录，再安装单一、完整的官方 Windows amd64 Go 发行版（项目 go.mod 要求 Go 1.26.0 或更高）；清除用户/系统层遗留的 `GOROOT` 覆盖，重新打开 PowerShell。不要通过复制单个标准库目录、手工补缓存或改 go.mod 规避。
 
 **恢复验证顺序**：
 
@@ -6754,3 +6754,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] 在完整、匹配的 Go 1.26 SDK 环境中完成编译检查及测试验证。
 - [ ] 根据验证结果处理 Go 1.26 下的兼容性问题；不因版本升级而降低 SVG 协议覆盖目标。
 - 说明：仓库版本声明升级不等于修复开发机当前损坏的 GOROOT；本地必须安装完整 SDK。CI 仍按项目指令忽略。
+
+
+## DEV-1033 — Go 1.26 compile-only failure follow-up（2026-12-28）
+
+- [x] Reconciled the earlier Go 1.23.0 references in this plan with the committed `go.mod` baseline of Go 1.26.0.
+- [ ] User's latest compile-only run still fails before Go-SVG package compilation; the supplied excerpt begins at `C:\\Program Files\\Go\\src\\runtime\\linkname_shim.go:9` but omits the remaining diagnostic. Do not infer a project source defect or change runtime/linkname behavior from this truncated excerpt.
+- [ ] Obtain the complete compiler output, including the lines after `linkname_shim.go:9`, and capture `where.exe go`, `go version`, `go env GOROOT GOVERSION GOTOOLDIR`. Confirm that the active Go executable and GOROOT are the same complete Go 1.26 installation.
+- [ ] Once the SDK baseline is healthy, run compile-only validation first, then DEV-1029 Pattern recovery, DEV-1016–1024 Marker regressions, and the relevant module suites. Use a fresh isolated GOCACHE; do not run `go clean -cache` against the locked shared cache.
+- **Status:** documentation baseline synchronized; no Go-SVG production change and no test pass claimed. CI remains ignored.
