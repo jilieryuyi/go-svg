@@ -33,15 +33,13 @@
 ## DEV-1041：嵌套 feImage 多层背景隔离与缓存失效（进行中）
 
 - 关联模块：Filter Effects / feImage / enable-background / Pattern contextual cache。
-- 当前证据：用户五项定向回归全部失败，具体表现与诊断分簇见根目录 `DEVELOPMENT_STATUS.md` 和 `DEVELOPMENT_LOG.md`。
-- 验收前置：先取得 `GO_SVG_TEMP_PIXEL_TRACE=1` 的预算拒绝调用栈，以及 `GO_SVG_PATTERN_TRACE_ID=feimage` 的 Background frame / Pattern fast-path 生命周期日志；禁止先提高像素预算或增加额外快照规避问题。
-- 完成条件：五项回归全部通过；失败重试不残留 surface reservation、filter/use stack 或错误快照；仍存活祖先 Pattern entry 与 fast path 保持可复用；多层 feImage 对 BackgroundAlpha / BackgroundImage 的重复读取一致；再执行全量测试、build、vet。
-- **2026-12-29 历史复测与最新状态：** 用户曾报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` PASS，trace 显示首次外层 linearRGB `feBlend` 输出分配按预期因剩余 3 pixels 而拒绝 4 pixels，失败路径释放后预算恢复 baseline，移除后续 primitive 后 retry 成功。该 PASS 仅适用于当时运行的代码状态。
-- **最新复测（本轮）：** 用户再次运行包含六项生命周期/重试用例的定向命令，报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 在 `background_test.go:6359` 的 retry 阶段失败：`allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget`。当前状态必须视为 FAIL；历史 PASS 已被更新的失败结果取代，不能再据此关闭该项。
-- **根因状态：** 当前提供的输出没有 `[temporary-pixel-trace] reject` 调用栈及 reserve/release 序列，因此尚不能区分残留 reservation、仍存活的合法 surface 峰值或重试工作集变化。不得提高像素预算、改变 fixture headroom 或放宽断言。
-- **验证状态：** 用户报告本轮定向组 FAIL；此前 `go build` 与 `go vet` 通过属于先前运行记录，不等同于本轮验证。本远程编辑环境未独立执行 Go 命令。
-- **下一步：** 单独重跑失败用例，保留首个预算拒绝调用栈及其前后完整 reserve/release、Background frame 生命周期轨迹；根据实际占用者定位根因后再修改生产代码或测试夹具。
-
+- 完成条件：Pattern cache 祖先 entry/fast path 保留；多层 BackgroundAlpha retry 成功；多层 BackgroundImage 与 BackgroundAlpha 重复读取隔离且一致；失败重试不残留 surface reservation、filter/use stack 或错误快照；随后执行全量测试、build、vet。
+- **2026-12-29 最新证据：** 用户报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 单项 PASS，且同轮 `go build`、`go vet` PASS。trace 显示首次外层 4-pixel 分配因仅余 3 pixels 而按预期拒绝，回滚后预算恢复 baseline `16777189`；在相同混合 scope 链下 retry 成功，预算保持 baseline，filter/use stack 清空，scope 按 LIFO 恢复。
+- **历史失败说明：** 前一轮同一用例曾在 retry 阶段报告 `ErrTemporaryPixelLimit`；最新单项复测已通过，故该 FAIL 不再代表当前最新结果，但作为曾经发生的间歇/状态差异保留。单项 PASS 不足以证明问题已彻底排除。
+- **剩余阻塞：** `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries`、`TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`、`TestMultilevelNestedFeImageBackdropScopesRemainIsolated`、`TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated` 尚需本轮验证。
+- **约束：** 不提高 `maxTemporarySurfacePixels`，不调整 fixture headroom，不放宽断言；不把一次单测 PASS 推广为整组或全量 PASS。
+- **验证边界：** 以上 build/vet/test 是用户提供的本地结果；远程 GitHub 编辑环境未执行 Go 命令。没有 exact local HEAD 与 Go 版本 stdout，不升级 SVG 规范台账或覆盖率。
+- **下一步：** 运行上述四项剩余核心回归，优先确认 Pattern cache entry 生命周期、BackgroundAlpha 重试以及双输入 backdrop 隔离。
 ## 本轮增量任务
 
 ## DEV-789：闭合路径首尾重复点的统一接缝方向
