@@ -1,3 +1,12 @@
+## 2026-12-29 — DEV-1041：确认混合 scope 外层失败清理与同预算重试通过
+
+- **用户复测：** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` PASS；用户同时报告 `go build`、`go vet` 通过。
+- **预算轨迹：** 首次调用从 baseline `16,777,189` 开始。嵌套 feImage / Background snapshot / inner feBlend 按序分配与释放；外层 linearRGB feBlend 在 `used=16,777,213` 时请求 4 pixels，而仅剩 3 pixels，故按 `maxTemporarySurfacePixels=16,777,216` 正确拒绝。
+- **失败回滚：** 失败路径释放本次调用新增的 Filter raster、feImage 输出和 snapshot surface，预算恢复至 baseline；Background scope 仍指向调用方 innermost accumulate frame，Filter/feImage 栈清空，原始 backdrop 与 destination 未被污染。
+- **重试：** 移除外层触发预算拒绝的后续 primitive 后，在同一混合 scope 链中重试成功；重试后预算仍为 baseline，Filter/feImage 栈为空，三个调用方 scope 按 LIFO 恢复到 root。
+- **结论：** 本用例验证的是预期预算峰值拒绝和事务失败回滚，不是预算计数器泄漏。无需修改生产预算上限或弱化测试断言。
+- **范围限制：** DEV-1041 另外四项 Pattern cache / 多层 Background 读取隔离回归尚未由本次结果覆盖，继续保持待验证。远程 GitHub 编辑环境未独立运行 Go 命令；本条验证依据用户提供的实际结果。CI ignored。
+
 ## 2026-12-28 — DEV-1041：嵌套 feImage 多层背景隔离与缓存失效故障定位
 
 - **用户复测**：五项回归全部失败。`TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 未在预期外层阶段触发 `ErrTemporaryPixelLimit`；`TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries` 报告祖先 Pattern tile 快速路径被失效；`TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 的首次失败清理断言通过，但移除内层第二个 primitive 后重试仍返回预算错误；两个多层背景隔离用例出现非预期可见颜色。
