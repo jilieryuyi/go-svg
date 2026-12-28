@@ -11,7 +11,7 @@
 ## User command-format preference (mandatory)
 
 - Never give the user a bundled shell script for routine or focused Go tests. In particular, do not prepend `git pull`, combine setup and test execution, or add shell pipelines, redirection, `tee`, or log-file capture to a test instruction.
-- When diagnostic environment variables are needed, provide their assignments as separate setup commands first (for example, set `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage` in the user's shell), then provide only the plain `go test ...` command.
+- When diagnostic environment variables are needed, export them in separate setup commands first (for example, set `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage` in the user's shell), then provide only the plain `go test ...` command.
 - Keep the test instruction to the `go test` command itself. It is acceptable to ask the user to print or inspect environment-variable values separately when diagnostically useful, but do not wrap the test in logging or shell plumbing.
 - Apply this rule to all future Go-SVG work, including regression tests, build checks, and verification follow-ups. Do not reintroduce the old compound command style.
 
@@ -130,7 +130,7 @@ For each run record: timestamp, exact HEAD, Go version, exact command, exit code
 - **Test:** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`
 - **Reported result:** FAIL, exit code 1 at `background_test.go:6359`. First-attempt rollback assertions completed, including `budget.usedPixels == baseline`, but the retry failed while allocating an SVG filter intermediate raster with `ErrTemporaryPixelLimit`.
 - **Interpretation:** The observed failure is in retry-time peak allocation or resource lifetime, not a demonstrated residual pixel count at the post-failure assertion. The exact rejected allocation is not yet known.
-- **Diagnostic setup:** Set `GO_SVG_TEMP_PIXEL_TRACE=1` in the shell as a separate command.
+- **Diagnostic setup:** Export `GO_SVG_TEMP_PIXEL_TRACE=1` in the shell as a separate command.
 - **Test command:**
 
 ```bash
@@ -149,11 +149,11 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
   - `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`: retry rejected by `ErrTemporaryPixelLimit` at `background_test.go:6808`.
   - `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`: four pixels changed from the expected half-alpha red caller backdrop; actual pixel reported as `RGBA{0xac,0x60,0x68,0xb4}`.
   - No failure was printed for the contextual Pattern cache test or the single BackgroundImage/BackgroundAlpha isolation test in this user-provided output; this is not an independent PASS record.
-- **Diagnostic setup:** Set each variable separately in the shell:
+- **Diagnostic setup:** Export each variable separately in the shell:
 
 ```bash
-GO_SVG_TEMP_PIXEL_TRACE=1
-GO_SVG_PATTERN_TRACE_ID=feimage
+export GO_SVG_TEMP_PIXEL_TRACE=1
+export GO_SVG_PATTERN_TRACE_ID=feimage
 ```
 
 - **Test command:**
