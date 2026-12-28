@@ -5132,3 +5132,11 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - `go.mod` 已由 `go 1.23.0` 更新为 `go 1.26.0`，提交 `a1b9cb2f934a0e1bd8724c277046a563a3f09967`。
 - Go 1.26.12 是截至本次记录可用的 Go 1.26 补丁版本；建议 Windows 开发环境安装完整的 Go 1.26.12 SDK，而非仅修改 go.mod。官方版本历史列出 Go 1.26.12 于 2026-12-08 发布。
 - 当前本地环境此前在标准库导入阶段报告多个公开包和内部包缺失，故 Go 1.26 升级后的编译与测试仍未验证。修复 SDK 后先运行 `go version`、`go env GOROOT GOTOOLDIR GOVERSION`，再运行 `go test -run '^$' -count=1 -timeout=60s .`。
+
+
+### DEV-1009 / DEV-1034 — 首次 Background surface 分配调用链诊断
+
+- 已在 `background_filter_inputs.go` 的 `traceBackgroundSurface` 中增加首次 `ensure-allocated` 的调用栈输出；只受既有 `GO_SVG_PATTERN_TRACE_ID` 环境变量控制，默认不输出。
+- 代码提交：`4a029866e0594ed300b7a5cd79ef2207ed35c24d`。
+- 目标：确认 nested Pattern Filter 是否以 8×8 的过采样 tile bounds 首次创建 Background surface，从而区分错误的 surface owner/坐标空间与后续 Filter 重采样问题。
+- 待用户在完整 Go 1.26 SDK 下执行两个 nested_group focused 子用例并回传 trace。此诊断改动尚未执行测试；不宣称修复，不提升覆盖率或 VERIFIED 数量。
