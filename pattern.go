@@ -224,7 +224,7 @@ func (c *patternContextCache) invalidateBackgroundFrame(frame *backgroundContext
 			continue
 		}
 		if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
-			fmt.Fprintf(os.Stderr, "[pattern-trace] cache-fastpath-invalidated id=%s frame=%p background=%p scope=%p tile=%p\\n",
+			fmt.Fprintf(os.Stderr, "[pattern-trace] cache-fastpath-invalidated id=%s frame=%p background=%p scope=%p tile=%p\n",
 				pattern.definitionID, frame, pattern.lastContextBackground, pattern.lastContextBackgroundScope, pattern.lastContextTile)
 		}
 		pattern.lastContextTile = nil
@@ -1314,7 +1314,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix, contextSt
 	cache.fastPatterns[p] = struct{}{}
 	if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" && p.lastContextValid &&
 		(p.lastContextBackground != backgroundFrame || p.lastContextBackgroundScope != backgroundScope) {
-		fmt.Fprintf(os.Stderr, "[pattern-trace] cache-fastpath-switch id=%s oldBackground=%p oldScope=%p oldTile=%p newBackground=%p newScope=%p newTile=%p\\n",
+		fmt.Fprintf(os.Stderr, "[pattern-trace] cache-fastpath-switch id=%s oldBackground=%p oldScope=%p oldTile=%p newBackground=%p newScope=%p newTile=%p\n",
 			p.definitionID, p.lastContextBackground, p.lastContextBackgroundScope, p.lastContextTile,
 			backgroundFrame, backgroundScope, tile)
 	}
