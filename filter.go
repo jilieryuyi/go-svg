@@ -2324,11 +2324,24 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// display:none removes a renderable filter primitive from the rendering tree;
 		// it contributes no result and leaves the preceding filter input unchanged.
 		if filterPrimitiveDisplayNone(p, filter) { continue }
+		primitiveExecutionIndex := executionPrimitiveIndex
 		if !primaryPrimitives[executionPrimitiveIndex] {
+			if os.Getenv("GO_SVG_TEMP_PIXEL_TRACE") == "1" {
+				fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] primitive-skip filter=%s index=%d name=%s in=%q in2=%q result=%q\\n",
+					ref, primitiveExecutionIndex, p.name, p.attrs["in"], p.attrs["in2"], p.attrs["result"])
+			}
 			executionPrimitiveIndex++
 			continue
 		}
 		executionPrimitiveIndex++
+		if os.Getenv("GO_SVG_TEMP_PIXEL_TRACE") == "1" {
+			used := int64(-1)
+			if budget != nil {
+				used = budget.usedPixels
+			}
+			fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] primitive-enter filter=%s index=%d name=%s in=%q in2=%q result=%q used=%d\\n",
+				ref, primitiveExecutionIndex, p.name, p.attrs["in"], p.attrs["in2"], p.attrs["result"], used)
+		}
 		primitiveDiffuseOpaque := false
 		primitiveErr := func() error {
 			var pendingRelease func()
@@ -3148,6 +3161,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			pendingRelease = nil
 			return nil
 		}()
+		if os.Getenv("GO_SVG_TEMP_PIXEL_TRACE") == "1" {
+			used := int64(-1)
+			if budget != nil {
+				used = budget.usedPixels
+			}
+			fmt.Fprintf(os.Stderr, "[temporary-pixel-trace] primitive-exit filter=%s index=%d name=%s err=%v used=%d\\n",
+				ref, primitiveExecutionIndex, p.name, primitiveErr, used)
+		}
 		if primitiveErr != nil { return primitiveErr }
 		if lastSourceGraphicUse == executionPrimitiveIndex-1 {
 			invocation.releaseSourceGraphic()
