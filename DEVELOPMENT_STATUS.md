@@ -1689,3 +1689,11 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - `paint.go` 的 Pattern paint 最终进入 `sampleWithContext`；已有 trace 可同时覆盖 outer/inner 的 tile build、sample pixelColor 和 content-complete alpha 统计。trace ID 支持逗号分隔；省略 `GO_SVG_PATTERN_TRACE_POINT` 会记录全部采样点。
 - 建议 Bash 串行采集：`set -o pipefail; GO_SVG_PATTERN_TRACE_ID='outer-around-unsupported content units,invalid-inner-unsupported content units' go test -run '^TestInvalidNestedContextualPatternSamplingAbortsOuterCache/unsupported_content_units$' -count=1 -parallel=1 -v -timeout=120s . 2>&1 | tee /tmp/go-svg-dev-1038-pattern-trace.log`。
 - 本轮仅完成源码/测试静态审计；未修改生产代码或测试断言；未执行 Go 测试。根因及修复仍为 0%，用户提供测试结果仍为 FAIL。CI 忽略。
+
+## 2026-12-28 — DEV-1039：Background / Filter / feImage 全量回归失败簇
+
+- 用户最新 `go test ./... -count=1 -timeout=300s`：FAIL，贴出的日志截断，未提供完整失败数。失败集中于 affine/filterRes BackgroundAlpha/Image、未实例化 symbol 的依赖发现、嵌套 New scope seed/publication、嵌套 feImage 失败清理/Pattern cache 保留、多层 backdrop 隔离和 rotation/shear Alpha publication。
+- 已阅读 `filter.go`：Filter invocation 在 SourceGraphic traversal 前固定 Background 输入；filterRes 走 raster materialization；`renderFeImageFragment` push 隔离 snapshot 并 defer restore，必要时回滚 owner 的惰性 surface。上述路径与失败簇相关，但尚未确认具体错误分支。
+- 失败 fixture 已核对：`background_test.go` 中明确要求祖先 backdrop seed + 当前 layer overlay、completed nested group 在下一个 sibling 前发布、失败 feImage 不破坏仍存活 Pattern cache、嵌套失败后 budget/stack/backdrop 完整回滚，以及 affine region 只在正确设备像素发布。
+- 下一步先运行 DEV-1039 定向组（命令见 DEVELOPMENT_PLAN.md），取得完整失败和复验结果；随后按 snapshot 生命周期、filterRes 坐标映射、symbol 实例化边界分开修复。不得放宽像素/错误/预算断言。
+- 本轮未改生产代码或测试期望；本远程 GitHub 编辑环境未运行 Go；用户全量结果 FAIL；不标记 PASS。CI 忽略。DEV-1038 Pattern nested recovery 保留未关闭。
