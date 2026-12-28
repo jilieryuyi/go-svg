@@ -36,10 +36,11 @@
 - 当前证据：用户五项定向回归全部失败，具体表现与诊断分簇见根目录 `DEVELOPMENT_STATUS.md` 和 `DEVELOPMENT_LOG.md`。
 - 验收前置：先取得 `GO_SVG_TEMP_PIXEL_TRACE=1` 的预算拒绝调用栈，以及 `GO_SVG_PATTERN_TRACE_ID=feimage` 的 Background frame / Pattern fast-path 生命周期日志；禁止先提高像素预算或增加额外快照规避问题。
 - 完成条件：五项回归全部通过；失败重试不残留 surface reservation、filter/use stack 或错误快照；仍存活祖先 Pattern entry 与 fast path 保持可复用；多层 feImage 对 BackgroundAlpha / BackgroundImage 的重复读取一致；再执行全量测试、build、vet。
-- **2026-12-29 最新复测：** 用户报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 通过。完整 trace 证明首次调用在外层 linearRGB `feBlend` 的 2×2 输出分配处按预期拒绝：当时 `used=16,777,213`、`remaining=3`，请求 4 pixels；随后失败路径释放本次新增 surface，预算恢复到调用前的 `baseline=16,777,189`。在相同混合 Background scope 链中移除触发失败的后续 primitive 后，retry 成功，且最终预算、Filter/feImage 栈及 Background scope 均恢复。
-- **根因/结论修正：** 此测试中的拒绝是设计的瞬时峰值边界，不是 reservation counter 泄漏；此前“retry 仍失败”的报告已被最新 PASS 结果推翻。不得提高像素预算或放宽断言。
-- **验证状态：** 用户报告该定向测试 PASS；用户同时报告 `go build` 与 `go vet` 通过。本远程编辑环境未独立执行 Go 命令。DEV-1041 的其余四项回归仍待验证，不能据此整体关闭。
-- **下一步：** 运行剩余四项 DEV-1041 回归，重点确认 Pattern cache 祖先条目保留，以及多层 BackgroundAlpha / BackgroundImage 读取隔离；随后再运行相关生命周期回归组。
+- **2026-12-29 历史复测与最新状态：** 用户曾报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` PASS，trace 显示首次外层 linearRGB `feBlend` 输出分配按预期因剩余 3 pixels 而拒绝 4 pixels，失败路径释放后预算恢复 baseline，移除后续 primitive 后 retry 成功。该 PASS 仅适用于当时运行的代码状态。
+- **最新复测（本轮）：** 用户再次运行包含六项生命周期/重试用例的定向命令，报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 在 `background_test.go:6359` 的 retry 阶段失败：`allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget`。当前状态必须视为 FAIL；历史 PASS 已被更新的失败结果取代，不能再据此关闭该项。
+- **根因状态：** 当前提供的输出没有 `[temporary-pixel-trace] reject` 调用栈及 reserve/release 序列，因此尚不能区分残留 reservation、仍存活的合法 surface 峰值或重试工作集变化。不得提高像素预算、改变 fixture headroom 或放宽断言。
+- **验证状态：** 用户报告本轮定向组 FAIL；此前 `go build` 与 `go vet` 通过属于先前运行记录，不等同于本轮验证。本远程编辑环境未独立执行 Go 命令。
+- **下一步：** 单独重跑失败用例，保留首个预算拒绝调用栈及其前后完整 reserve/release、Background frame 生命周期轨迹；根据实际占用者定位根因后再修改生产代码或测试夹具。
 
 ## 本轮增量任务
 
