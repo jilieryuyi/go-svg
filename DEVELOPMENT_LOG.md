@@ -1476,3 +1476,17 @@ go test -count=1 -run '^(TestUserSpacePatternXYAndSizePercentagesUseNestedViewBo
 ```
 
 请保留完整的 `[pattern-trace]` 输出，尤其是每个测试对应的 resolve/build/sample 行。
+
+
+## 2026-12-28 — DEV-1044 更新：修正 mixed feImage outer-failure 测试依赖图
+
+- **失败用例**：`TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 原本在外层 Filter 中依次放置 `feImage` 与 `feFlood`，但 `feFlood` 不读取前序 primitive。按 `svgFilterPrimaryPrimitiveIndices` 的依赖可达性规则，前面的 `feImage` 是断开的非主树，必须被跳过；因此原测试并没有执行预期的多层 feImage 链。用户 trace 中仅有一次 4 像素分配并正常释放，和该执行路径一致。
+- **修正**：将外层 Filter 改为 `feImage(result=nested) → feFlood(result=flood-a) → feComposite(in=nested,in2=flood-a,result=mixed-a) → feFlood(result=flood-b) → feComposite(in=mixed-a,in2=flood-b)`。最终输出现在显式依赖嵌套 feImage，并保留多份外层中间 surface，使原有预算基线可以在外层后续 primitive 阶段触发聚合像素上限。重试仍只保留第一项 feImage，原有 scope、像素、destination 和 backdrop 回滚断言未删除。
+- **生产代码**：未修改。不能为满足错误夹具而强制执行不可达 primitive；那会破坏未使用 Filter 分支不产生渲染副作用的语义。
+- **提交**：`9a4a9832772e361d8a17e1e9593ebfeed4326f62`（`background_test.go`）。
+- **验证**：尚未在 Go 1.26.5 环境运行；等待用户执行定向测试。不得将本次夹具修正记为测试 PASS 或生产缺陷修复。CI ignored。
+- **下一步**：运行下方定向测试。如果失败发生在嵌套 feImage 链内部而非外层最终 composite，再按完整 temporary-pixel trace 调整 fixture 的预算分配阶段或修复真实的预算/事务错误。
+
+```bash
+go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .
+```
