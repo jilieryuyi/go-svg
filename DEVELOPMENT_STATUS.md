@@ -1932,3 +1932,18 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 该结果仅证明当前包通过 go vet 静态分析；不等同于 Go test、构建、渲染正确性或 SVG 标准符合性验证。
 - DEV-1044/DEV-1052 的嵌套 feImage retry 像素预算与 Background 隔离回归仍未解决/未重新验证；先前 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 在 retry 阶段因 `ErrTemporaryPixelLimit` 失败。
 - 下一步执行 Background rollback/callback 生命周期定向测试，并重跑该 retry 回归；若 retry 仍失败，必须提供 `GO_SVG_TEMP_PIXEL_TRACE=1` 完整日志，依据首个拒绝分配和调用栈定位。不得提高预算或放宽断言。CI ignored。
+
+
+### DEV-1059 — 五项嵌套 feImage 回归再次失败（2026-12-28）
+
+用户在本地执行五项联合测试，命令 exit 1：
+
+- `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`：首次预期失败后的 retry 在 `background_test.go:6359` 仍返回 `ErrTemporaryPixelLimit`。
+- `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`：清理后的 retry 在 `background_test.go:6808` 仍返回 `ErrTemporaryPixelLimit`。
+- `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`：四个像素均被污染为 `RGBA(0x83,0x46,0x86,0xc3)`，预期保持调用方原始半透明红色背景。
+- `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`：四个像素均被污染为 `RGBA(0xac,0x60,0x68,0xb4)`，预期保持调用方原始半透明红色背景。
+- `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries`：本次输出未报告失败；由于没有单项结果，不将其记为独立 PASS。
+
+本次命令没有显示启用 `GO_SVG_TEMP_PIXEL_TRACE=1` 或 `GO_SVG_PATTERN_TRACE_ID`，因此仍然没有拒绝分配调用栈、分配/释放配对或 Background snapshot/Pattern cache 事件。当前源码的诊断开关已经存在；这轮不再增加重复诊断代码，也不根据像素结果猜测生产修复。
+
+**下一步**：在同步最新 `main` 后，用两个环境变量运行五项测试并保留完整日志；优先定位第一个预算 reject、异常 snapshot restore/publication、祖先 cache invalidation 或背景 surface 写入事件。禁止提高 `maxTemporarySurfacePixels`、放宽像素断言、删测或跳过。当前没有生产代码修复，也没有新的功能 PASS。CI ignored。
