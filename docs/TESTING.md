@@ -116,3 +116,22 @@ For each run record: timestamp, exact HEAD, Go version, exact command, exit code
 - **Classification:** package test compilation / test-binary startup only. The regular expression `^$` selects no test functions, so this run does not exercise assertions, rendering, Background/feImage cleanup, or resource rollback.
 - **Combined evidence:** the user has also reported `go build ./...` PASS. Both are compile-level checks; neither establishes runtime regression success.
 - **Next required run:** execute the P0 lifecycle group below. Keep `-count=1 -parallel=1` and the full verbose log so cleanup ordering and any first failing assertion are visible.
+
+
+## User-reported retry failure checkpoint (2026-12-28)
+
+- **Test:** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`
+- **Reported result:** FAIL, exit code 1 at `background_test.go:6359`. First-attempt rollback assertions completed, including `budget.usedPixels == baseline`, but the retry failed while allocating an SVG filter intermediate raster with `ErrTemporaryPixelLimit`.
+- **Interpretation:** The observed failure is in retry-time peak allocation or resource lifetime, not a demonstrated residual pixel count at the post-failure assertion. The exact rejected allocation is not yet known.
+- **Next command:**
+
+```bash
+set -o pipefail
+
+GO_SVG_TEMP_PIXEL_TRACE=1 go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' \\
+  -count=1 -parallel=1 -v -timeout=180s . \\
+  2>&1 | tee /tmp/go-svg-mixed-feimage-retry-trace.log
+```
+
+- Preserve the full trace. Compare primitive-enter/exit/skip events and the `used` reservation values across the first attempt and retry. Do not increase the fixture budget or weaken its expected failure until the peak allocation sequence is understood.
+- **Evidence boundary:** This is a user-reported FAIL. The trace rerun is pending; no Go command was executed by the remote GitHub editing environment.
