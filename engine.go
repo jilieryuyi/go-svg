@@ -10,6 +10,8 @@ import (
 	"image/color"
 	"io"
 	"math"
+	"os"
+	"runtime/debug"
 	"regexp"
 	"sort"
 	"strconv"
@@ -13160,13 +13162,33 @@ func (b *temporarySurfaceBudget) closePatternContextCache() {
 	b.patternContexts = nil
 }
 const maxTemporarySurfacePixels = 16 << 20
-func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(),error) {
- if b==nil || pixels<0 || b.usedPixels<0 || b.usedPixels>maxTemporarySurfacePixels || pixels>maxTemporarySurfacePixels-b.usedPixels {
-  return nil,ErrTemporaryPixelLimit
- }
- b.usedPixels+=pixels
- released:=false
- return func(){if released{return};released=true;b.usedPixels-=pixels},nil
+
+func (b *temporarySurfaceBudget) reservePixels(pixels int64) (func(), error) {
+	if b == nil || pixels < 0 || b.usedPixels < 0 ||
+		b.usedPixels > maxTemporarySurfacePixels ||
+		pixels > maxTemporarySurfacePixels-b.usedPixels {
+		if os.Getenv("GO_SVG_TEMP_PIXEL_TRACE") == "1" {
+			used := int64(-1)
+			if b != nil {
+				used = b.usedPixels
+			}
+			fmt.Fprintf(os.Stderr,
+				"[temporary-pixel-trace] reject requested=%d used=%d limit=%d remaining=%d\\n",
+				pixels, used, maxTemporarySurfacePixels,
+				maxTemporarySurfacePixels-used)
+			debug.PrintStack()
+		}
+		return nil, ErrTemporaryPixelLimit
+	}
+	b.usedPixels += pixels
+	released := false
+	return func() {
+		if released {
+			return
+		}
+		released = true
+		b.usedPixels -= pixels
+	}, nil
 }
 
 func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,func(),error) {
