@@ -4586,6 +4586,8 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 		// read. Its nested filters and referenced containers may accumulate
 		// pixels while rendering, but those pixels must never be published
 		// into the caller's BackgroundImage/BackgroundAlpha frame.
+		var snapshotFrame *backgroundContext
+		snapshotPushed := false
 		if len(budgets) > 0 && budgets[0] != nil {
 			budget := budgets[0]
 			previousFrame := budget.background
@@ -4620,8 +4622,8 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 			if err != nil {
 				return err
 			}
-			snapshotPushed := budget.background != previousFrame
-			snapshotFrame := budget.background
+			snapshotPushed = budget.background != previousFrame
+			snapshotFrame = budget.background
 			defer func() {
 				restore()
 				traceBackgroundStack("feimage-snapshot-exit", budget, budget.background, previousFrame)
