@@ -116,11 +116,10 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 			break
 		}
 	}
-	// A new scope starts with the nearest available ancestor Background
-	// surface, then incorporates the pixels already painted into this
-	// scope's isolated destination. The destination is not the ancestor's
-	// canvas: it contains only the current scope's completed layer, so
-	// compositing it here preserves both inheritance and the nested paint.
+	// A nested new scope starts with the nearest available ancestor
+	// Background surface, then overlays its already-rendered child layer.
+	// At the outermost new boundary dst is the pre-scope visible canvas, not
+	// a child contribution, and must therefore remain excluded.
 	if ancestor != nil && ancestor.surface != nil {
 		copyBounds := surface.Bounds().Intersect(ancestor.surface.Bounds())
 		if frame.hasRegion {
@@ -135,8 +134,8 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 				copy(surface.Pix[di:di+4], ancestor.surface.Pix[si:si+4])
 			}
 		}
+		compositeSurfaceOverBackground(surface, dst, 1, frame)
 	}
-	compositeSurfaceOverBackground(surface, dst, 1, frame)
 	frame.surface = surface
 	frame.release = release
 	frame.generation++
