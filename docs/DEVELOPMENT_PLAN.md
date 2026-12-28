@@ -7009,3 +7009,11 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - This supersedes the earlier statement that this specific retry still fails. Do not classify the logged first-attempt `reject` as a test failure.
 - DEV-1041 remains open: the separate multi-level BackgroundAlpha retry and dual BackgroundImage/BackgroundAlpha isolation regressions have not yet been shown passing by this result.
 - Evidence is user-reported; exact local HEAD and Go version stdout were not supplied. No Go command was executed in the remote GitHub editing environment. No SVG conformance ledger row or percentage is upgraded.
+
+
+## 2026-12-29 verification checkpoint — nested BackgroundImage publication
+
+- User-reported PASS for the paired tests `TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackgroundImageFilter` and `TestInvalidNestedNewPublishesCompletedGroupBeforeFollowingBackdropFilter`.
+- The implementation change is committed on `main` in `c1f5631ebcdf9cee56b7d9b2a951b748f0594df0` and `931e746867fd8f6416b743c557ae9da690d6a4c5`. Both the filter output classification and the enclosing background-capture classification now treat a final `feComposite` consuming BackgroundImage as a transformed foreground contribution, not a full backdrop replacement.
+- This closes only the paired nested-group publication regression. It does not close multi-level feImage retry pixel-budget failures, dual-backdrop isolation, the full suite, or SVG conformance. The next validation should include the adjacent feMerge/feComposite BackgroundImage tests before broader retry/isolation work.
+- Evidence is user-reported; no Go command was executed in the remote editing environment. No normative ledger row or coverage percentage is upgraded.
