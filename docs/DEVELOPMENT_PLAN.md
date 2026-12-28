@@ -6466,3 +6466,15 @@ CI is fully ignored and is not a validation gate.
 - [ ] 只有 focused 与相邻分组测试由本地执行确认后，才更新协议覆盖状态；该能力当前仍为 `PARTIAL`，不得标记 `TESTED` / `VERIFIED`。
 
 **状态**：静态调用链复核 100%；首次分配动态入口 0%；生产修复 0%；exact-HEAD focused 验证 0%。本轮未修改生产代码和测试 oracle；GitHub 编辑接口不能执行 Go 测试。CI 忽略。
+
+### DEV-1011 诊断埋点补充（2026-12-28）
+
+- [x] 在现有 `GO_SVG_PATTERN_TRACE_ID` 开关下增加 Background surface 事件记录，默认完全静默，不新增独立环境变量。
+- [x] `traceBackgroundSurface` 记录 frame 指针、scope mode、available、generation、已有 surface bounds 和本次请求 bounds。
+- [x] `ensureBackgroundSurface` 记录进入、实际分配和分配失败；`seedCurrentBackgroundScope` 记录进入和实际分配；`pushBackgroundSnapshot` 记录快照入口。
+- [x] `renderNodeWithBackgroundCapture` 记录节点名、ID、Pattern content context、owner 和目标 bounds，便于将 ensure 事件归因到 capture 路径。
+- [x] 修正前一轮推断的证据边界：`filter-background` 的 8×8 是 frame.surface 的实际观测，但仅凭该事件尚不能证明首次分配发生于 `renderNodeWithBackgroundCapture`；需将新增事件序列中的 `seed-allocated` / `ensure-allocated` 与 Filter 入口按 frame 指针关联。
+- [ ] 用户在当前 main HEAD 运行两个 focused Pattern Background 用例，分别保留 direct_child 与 nested_group 的完整 stderr；检查同一 frame 指针第一次出现 `seed-allocated` 或 `ensure-allocated` 时的 requested bounds。
+- [ ] 根据首次分配事件实施最小生产修复；若 surface 本身正确而 Filter 取错 frame，则修复 frame 选择/继承，不调整 surface bounds。
+
+**诊断提交**：`c180436050ee33a71fcd08c9c7fb1284f7a9aac6`、`c74b01d9a8dface1d6f239a1eced2fb6e322b2ff`、`61e48b274964aaa2ab10ce8cd4fc988be29bed4f`、`c93f2981d6028ed8a3e1e8389425a22b89e13f71`。仅增加 opt-in trace，不改渲染行为或测试期望。Go 测试未在远程编辑环境执行；CI 忽略。
