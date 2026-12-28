@@ -2,8 +2,29 @@ package svg2image
 
 import (
 	"errors"
+	"fmt"
 	"image"
+	"os"
 )
+
+// traceBackgroundSurface emits opt-in diagnostics for Background surface
+// ownership and first-allocation bounds. It is deliberately silent unless the
+// existing Pattern trace switch is enabled.
+func traceBackgroundSurface(event string, frame *backgroundContext, requested image.Rectangle) {
+	if os.Getenv("GO_SVG_PATTERN_TRACE_ID") == "" {
+		return
+	}
+	surfaceBounds := image.Rectangle{}
+	available, generation, mode := false, uint64(0), enableBackgroundAccumulate
+	if frame != nil {
+		available, generation, mode = frame.available, frame.generation, frame.mode
+		if frame.surface != nil {
+			surfaceBounds = frame.surface.Bounds()
+		}
+	}
+	fmt.Fprintf(os.Stderr, "[pattern-trace] background-surface event=%s frame=%p mode=%d available=%t generation=%d surface=%v requested=%v\\n",
+		event, frame, mode, available, generation, surfaceBounds, requested)
+}
 
 // nearestBackgroundNewFrame finds the nearest new scope without applying
 // its availability flag. Callers must not skip an unavailable frame and fall
@@ -68,6 +89,7 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 		return nil
 	}
 	frame := b.background
+	traceBackgroundSurface("seed-enter", frame, dst.Bounds())
 	if frame.mode != enableBackgroundNew || frame.surface != nil {
 		return nil
 	}
@@ -109,6 +131,7 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 	frame.surface = surface
 	frame.release = release
 	frame.generation++
+	traceBackgroundSurface("seed-allocated", frame, dst.Bounds())
 	return nil
 }
 
