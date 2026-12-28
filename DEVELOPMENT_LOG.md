@@ -1536,3 +1536,9 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - **改动：** 在 `background_test.go` 增加 `TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder`，注册两个回调并验证两者均按注册顺序执行、frame 已恢复且不保留回调链。
 - **验证状态：** 通过 GitHub 远程源码写入；本环境没有可用的仓库 Bash 工作树与 Go 1.26 工具链，尚未执行 gofmt、定向测试、全量测试、build 或 vet。不得标记 PASS；CI ignored。
 - **下一步：** 在 Go 1.26.5 Bash 环境运行该测试及 DEV-1051/1054/1055 定向回归组；确认后再处理 mixed-scope 预算测试。
+### DEV-1057 — feImage 使用可串联的 snapshot 延迟清理（2026-12-28）
+
+- **实现调整：** `renderFeImageFragment` 不再直接覆盖 `snapshotFrame.afterRestore`，改用 `appendBackgroundAfterRestore` 登记 owner surface 回滚，统一延迟清理的串联规则。
+- **回归测试：** 新增 `TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks`，通过真实 `renderFeImageFragment` 路径，在 snapshot 活动期间追加另一项 cleanup，并验证 owner surface 回滚、追加回调执行一次、Background frame 恢复及临时像素预算归零。
+- **验证状态：** 远程源码已更新；本环境没有 Go 1.26.5 Bash 工作树，尚未执行 gofmt、测试、build 或 vet，不标记 PASS。CI ignored。
+- **下一步：** 在 Go 1.26.5 下执行 DEV-1056/1057 新增测试及 DEV-1051/1054/1055 嵌套回归组。
