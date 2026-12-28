@@ -6714,3 +6714,14 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] Run compile-only and focused tests with a fresh isolated cache instead: `$env:GOCACHE = Join-Path $env:TEMP 'go-svg-gocache'; New-Item -ItemType Directory -Force $env:GOCACHE; go test -run '^$' -count=1 -timeout=60s .`.
 - [ ] If the isolated cache still fails, inspect active Go processes/file locks and verify the installed SDK. Do not kill unrelated processes or delete the shared cache blindly.
 - No Go-SVG source changes and no test pass/coverage increase in this step; this is an environment recovery action. CI ignored.
+
+
+## DEV-1029 — 修正嵌套 Contextual Pattern 恢复测试的零值透明夹具（2026-12-28）
+
+- [x] 根据失败诊断，确认恢复后的 outer 与独立 inner tile 均为透明；这说明问题发生在 Pattern 内容绘制夹具，而不是仅凭 outer 的缓存发布状态即可归因于缓存失效。
+- [x] 对照同文件已有手工构造的 contextual Pattern 测试：手工 svgPattern 必须显式设置 contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1}，因为 Go 零值 opacity 为 0，不等于 SVG 计算样式的初始值。
+- [x] 在 TestInvalidNestedContextualPatternSamplingAbortsOuterCache 的 inner 和 outer 手工定义中补齐初始 fill/stroke opacity。保留原有五种非法输入、失败回滚检查、修复后重试及非透明像素断言；不放宽测试 oracle，不改生产缓存逻辑。
+- [ ] 在用户本地运行 go test -run '^TestInvalidNestedContextualPatternSamplingAbortsOuterCache$' -count=1 -v -timeout=120s .；通过后再运行 Pattern 相关回归组。
+- [ ] 若修正夹具后仍失败，再基于新诊断追踪生产代码中的失败 generation 与缓存发布路径；当前不把推测性缓存改动混入本次提交。
+
+**测试提交**：5c2efa3540780f350c96e6665e62e6de0cd5a0b5。本次仅修正手工测试夹具的 computed initial paint opacity；未修改生产代码。远程 GitHub 编辑环境不能执行 Go 测试，故状态为 authored / unverified，不宣称该用例通过，也不提升 SVG 协议覆盖或 VERIFIED 统计。CI 忽略。
