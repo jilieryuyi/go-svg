@@ -6958,3 +6958,17 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - **Source audit:** `renderFeImageFragment` currently registers owner-surface rollback on snapshot restoration and defers snapshot restoration around the nested render. `filter.go` already contains opt-in `GO_SVG_TEMP_PIXEL_TRACE=1` primitive enter/exit/skip events with the live pixel reservation count.
 - **Next diagnostic:** Run the single failing test with `GO_SVG_TEMP_PIXEL_TRACE=1`, preserving the complete output. Compare primitive order and `used` values across the initial failing attempt and retry; identify the exact first allocation rejected before changing production logic or test budget assumptions.
 - **Validation:** User-reported local result is FAIL (exit 1). Remote GitHub source inspection only; no Go command was run here. No PASS, conformance increase, or coverage increase is claimed. CI ignored.
+
+
+### DEV-1052 — Correlate retry budget failures with nested backdrop-isolation regressions (2026-12-28)
+
+- **Status:** Multiple failures reproduced in the user's local five-test run; root cause remains unconfirmed. No production code changed.
+- **User-reported failing tests:**
+  - `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`: retry fails allocating an SVG Filter intermediate raster with `ErrTemporaryPixelLimit` at `background_test.go:6359`.
+  - `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`: retry after cleanup fails with `ErrTemporaryPixelLimit` at `background_test.go:6808`.
+  - `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`: all four output pixels differ from the expected unchanged half-alpha red caller backdrop (actual RGBA reported as `{0xac,0x60,0x68,0xb4}`).
+- **Not reported failing in this run:** `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries` and `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`. Their status is only inferred from the absence of failure output in the user's test report, not independently executed here.
+- **Static audit:** `pushBackgroundSnapshot` copies the nearest available New-scope surface into a private snapshot; `publishCurrentBackgroundSnapshot` discards snapshots marked `discardPublication`; `synchronizeBackgroundSurface` writes committed destination pixels into the nearest active New frame. `renderFeImageFragment` requests a discard-publication snapshot. These mechanisms alone do not prove every nested scope selects the correct source frame or that deferred scope restoration is balanced.
+- **Working hypotheses (not conclusions):** (1) a retry allocation peak differs from the fixture's assumed working set, or a live surface is not released at the correct nested boundary; (2) one nested BackgroundImage/BackgroundAlpha read observes or publishes through the wrong New-scope frame, causing caller-backdrop contamination or divergent repeated leaf results.
+- **Next diagnostic:** rerun the five-test group with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=1`. Correlate primitive allocation counts with Background scope/snapshot push, restore-pending, restore, publication-discard, and surface-sync events. Preserve complete output before changing production behavior.
+- **Validation:** User-reported group FAIL (exit 1). No Go command executed in the remote editing environment. No conformance or coverage increase claimed. CI ignored.
