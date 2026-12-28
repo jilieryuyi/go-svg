@@ -7027,3 +7027,13 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - **Next:** resume the open P0 nested feImage retry-allocation and multi-level BackgroundImage/BackgroundAlpha isolation regressions. Do not change temporary-pixel limits or relax backdrop assertions.
 - **Evidence boundary:** all five test results are user-reported. The remote GitHub editing environment did not run Go formatting, build, vet, or tests. This focused pass does not imply full-suite success or an SVG conformance/coverage increase.
 
+
+
+## DEV-1041 最新复测补充（2026-12-29）
+
+- 用户最新六项定向命令报告 FAIL（exit 1）：`TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 在 `background_test.go:6359` 的 retry 失败；`TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 在 `background_test.go:6808` 的 retry 失败。两者均返回 `ErrTemporaryPixelLimit`（temporary rendering surfaces exceed pixel budget）。
+- 其余四项未出现在失败列表中，但本次输出不足以将它们登记为独立 PASS。
+- 此结果覆盖/更新此前 mixed-scope retry 的单测 PASS 记录：该历史 PASS 不能代表当前提交状态；最新用户报告显示此测试再次失败。此前的“计数器简单泄漏已排除”仍仅适用于断言时点，不能解释 retry 的峰值 live-surface 集合。
+- 缺少两条失败测试内部的 `[temporary-pixel-trace] reject` 调用栈和前序 reserve/release 序列，尚不能判断是 retry 工作集峰值设计错误、Surface 生命周期过长，还是资源释放路径遗漏。不得提高像素预算或调整测试余量来掩盖问题。
+- 下一步仅运行两条失败测试并取得完整 trace；定位首次异常预算拒绝及其同时存活的 surface 后，再决定生产代码修复和回归范围。
+- 远程 GitHub 编辑环境未运行 Go 命令；本轮未修改生产代码，未声称任何新测试通过。
