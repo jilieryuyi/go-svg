@@ -6277,7 +6277,7 @@ func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testin
 	innerFilter := &svgNode{name: "filter", attrs: map[string]string{
 		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
 	}, children: []*svgNode{
-		{name: "feBlend", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundImage", "mode": "multiply"}},
+		{name: "feBlend", attrs: map[string]string{"in": "BackgroundImage", "in2": "BackgroundImage", "mode": "multiply"}},
 	}}
 	middleFilter := &svgNode{name: "filter", attrs: map[string]string{
 		"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
