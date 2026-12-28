@@ -18084,3 +18084,10 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - The fixture includes `orient=auto`, a Marker viewBox, and CSS math length-percentage `refX` / `refY` values so vertex and tangent transformation are checked together.
 - Test commit: `95b06e11485a0b0066f77fbdaadccf0188bd28a6`.
 - Not run; authored/unverified only. No conformance status increase.
+
+## DEV-1020 — Marker refX/refY keyword origin and zero-percentage math
+
+- Added grouped unit regressions to the existing `marker_test.go` for SVG 2 positional keywords (`left/center/right`, `top/center/bottom`) with non-zero Marker viewBox origins.
+- Added the CSS math boundary pair `calc(0% + 2px)` and `calc(25% + 2px)` to distinguish absolute length-only results from results retaining a percentage contribution.
+- Source commit: `7a1828d2924b2c17defbdbe9b062dd12fe892c83`.
+- Validation: authored only; Go execution is pending because the user's Windows GOCACHE cleanup encountered an access-denied cache entry. No protocol conformance status or verified percentage is advanced.
