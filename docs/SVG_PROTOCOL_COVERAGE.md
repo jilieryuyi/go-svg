@@ -18076,3 +18076,11 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Added rendering coverage for a missing custom property with `var(--missing, 12px)` fallback.
 - Test source commit: `b11326021513f02b7a839caad7c9a2485da68dbd`.
 - Validation is pending. The latest focused `go test -run 'TestMarker'` did not reach project tests: Go could not open multiple missing `*-d` package archives under `D:\gocache` (`cmp`, `internal/cpu`, `image/color`, `internal/race`, `maps`, `internal/oserror`, `internal/abi`, etc.). Combined with the preceding cache cleanup `Access is denied`, this points to an unstable/shared/locked cache directory or filesystem/security interference. No conformance status increase is claimed.
+
+
+## DEV-1019 — Marker placement through nested `<use>` transforms
+
+- Added a raster-equivalence test comparing a path referenced through nested `<g>` / `<use>` transforms with the equivalent directly transformed path.
+- The fixture includes `orient=auto`, a Marker viewBox, and CSS math length-percentage `refX` / `refY` values so vertex and tangent transformation are checked together.
+- Test commit: `95b06e11485a0b0066f77fbdaadccf0188bd28a6`.
+- Not run; authored/unverified only. No conformance status increase.
