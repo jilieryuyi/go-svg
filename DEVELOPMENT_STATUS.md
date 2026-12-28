@@ -1713,3 +1713,10 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
   - `background_filter_inputs.go` 的 seed 仅在存在可用最近祖先 surface 时才合成当前 destination，避免最外层 new scope 把进入 scope 前的可见画布当作背景。提交 `78913a3b187bc10626eb74dee06f82bfb336b45c`。
 - 用户上一轮的两个通过项（use->symbol 和 nearest-uninitialized-new boundary）继续作为回归保护；unused Symbol 与 seed overlay 失败结果发生在本轮提交之前，尚无新测试报告。
 - nested invalid New publication 的静态审计尚未找到根因：scope layer 成功退出时会 source-over 到父 destination，capture wrapper 随后同步父 destination 到最近 new surface。继续追踪该调用链，不改测试期望或发布时序。
+
+### 2026-12-28 — DEV-1039 affine filterRes 专项诊断
+
+- 用户提供的三个定向用例全部 FAIL，失败只落在 affine + filterRes 的 BackgroundAlpha/Image 路径及 composed rotation/shear Alpha publication。Alpha 颜色偏差、BackgroundImage 非黑色污染、publication alpha 210 vs ~220 不能合并成单一像素舍入问题。
+- 静态核对 `svgFilterRasterSpace` 注释与构造：`rasterToUser` 在 affine geometry 下实际映射 filterRes sample center 到 device space；Background region 的 inverse/transform 也以 device space 为输入。resampler 随后对双线性 tap 使用 device pixel center 的 region membership。当前需要从真实 trace 确认 center/tap 映射与权重，不凭命名推断坐标 bug。
+- `filter.go` 增加 opt-in trace（`GO_SVG_PATTERN_TRACE_ID` 非空时输出），覆盖 affine transform、region mask、sample center、tap weight、tap inclusion 和最终 raster pixel。提交 `0c0ff4c8a458fb577212e07ef33896b4426a690e`，格式修正提交 `008d919a2693a34e21adf8fa23f2d8386210e0d7`。
+- 未执行 Go 编译/测试；未改生产采样语义、像素断言或测试夹具。当前仍为诊断阶段，所有三个失败用例保持开放。
