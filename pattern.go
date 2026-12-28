@@ -105,15 +105,16 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 		// cache tests: an available Background frame is also its own scope.
 		expectedScope = key.background
 	}
-	if key.background != nil && key.background.generation != key.backgroundGeneration {
-		// Generation invalidation is independent of which nested frame is
-		// currently active. A stale ancestor key must not keep obsolete tiles
-		// and fast paths alive merely because its scope is temporarily hidden.
-		// Reclaim against the frame's current generation, not the stale key.
-		c.invalidateBackgroundGeneration(key.background, key.background.generation)
+	// A cache lookup made from a nested scope must not reclaim an ancestor
+	// frame's entries. The ancestor may be temporarily hidden while a child
+	// feImage is evaluated; its cache lifetime is still owned by that ancestor.
+	// Defer generation cleanup until the corresponding frame and nearest new
+	// scope are active again.
+	if activeFrame != key.background || activeScope != expectedScope {
 		return nil, false
 	}
-	if activeFrame != key.background || activeScope != expectedScope {
+	if key.background != nil && key.background.generation != key.backgroundGeneration {
+		c.invalidateBackgroundGeneration(key.background, key.background.generation)
 		return nil, false
 	}
 	// A Background snapshot is immutable only for one generation. Once the
@@ -166,7 +167,10 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 		// Background snapshot. Keep panic unwinding consistent with ordinary
 		// failure and generation-mismatch returns: reclaim every older tile
 		// and fast path before the caller recovers.
-		if key.background != nil && key.background.generation != key.backgroundGeneration {
+		if key.background != nil &&
+			activeBackgroundFrame(budget) == key.background &&
+			nearestBackgroundNewFrame(budget) == expectedScope &&
+			key.background.generation != key.backgroundGeneration {
 			c.invalidateBackgroundGeneration(key.background, key.background.generation)
 		}
 	}()
