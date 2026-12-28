@@ -6683,6 +6683,10 @@ func TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries(t *testing.T
 
 // Consolidated from background_multilevel_feimage_alpha_failure_cleanup_test.go
 func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *testing.T) {
+	// Keep nested Background and temporary-surface diagnostics self-contained.
+	t.Setenv("GO_SVG_TEMP_PIXEL_TRACE", "1")
+	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "feimage")
+
 	bounds := image.Rect(0, 0, 2, 2)
 	backdrop := image.NewRGBA(bounds)
 	originalBackdropPixels := []color.RGBA{
@@ -7010,6 +7014,10 @@ func TestMultilevelNestedFeImageBackdropScopesRemainIsolated(t *testing.T) {
 
 // Consolidated from background_multilevel_nested_feimage_dual_backdrop_reads_test.go
 func TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated(t *testing.T) {
+	// Keep nested Background and temporary-surface diagnostics self-contained.
+	t.Setenv("GO_SVG_TEMP_PIXEL_TRACE", "1")
+	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "feimage")
+
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 		<defs>
 			<pattern id="dual-read-static-pattern" x="0" y="0" width="2" height="2"
