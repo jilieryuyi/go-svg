@@ -6478,3 +6478,26 @@ CI is fully ignored and is not a validation gate.
 - [ ] 根据首次分配事件实施最小生产修复；若 surface 本身正确而 Filter 取错 frame，则修复 frame 选择/继承，不调整 surface bounds。
 
 **诊断提交**：`c180436050ee33a71fcd08c9c7fb1284f7a9aac6`、`c74b01d9a8dface1d6f239a1eced2fb6e322b2ff`、`61e48b274964aaa2ab10ce8cd4fc988be29bed4f`、`c93f2981d6028ed8a3e1e8389425a22b89e13f71`。仅增加 opt-in trace，不改渲染行为或测试期望。Go 测试未在远程编辑环境执行；CI 忽略。
+
+## DEV-1012 — Windows Go 工具链编译阻塞（2026-12-28）
+
+**用户本地验证结果**：`go test ./... -json -timeout=300s` 退出码 1，失败测试用例 0 个；`github.com/jilieryuyi/go-svg`、`cmd/pngdiff`、`cmd/svg2image` 均在 Go 标准库导入阶段失败。错误来自 `C:\Program Files\Go\src\runtime\mprof.go:13`：`package internal/profilerecord is not in std (C:\Program Files\Go\src\internal\profilerecord)`。
+
+**判断**：当前日志不能证明 Go-SVG 源码存在编译错误，也没有任何测试用例进入执行。错误发生在 Go runtime 源码导入其标准库内部包时，优先怀疑当前 Go 安装目录不完整、`GOROOT` 环境变量覆盖了实际安装目录，或 `go.exe` 与 `GOROOT` 标准库版本不匹配。项目 `go.mod` 声明 `go 1.23.0`；本错误不能通过修改 SVG 业务逻辑合理修复。
+
+**本地环境核验命令（PowerShell）**：
+
+```powershell
+where.exe go
+go version
+go env GOROOT GOTOOLDIR GOVERSION
+$goroot = go env GOROOT
+Test-Path (Join-Path $goroot 'src\internal\profilerecord')
+Get-ChildItem (Join-Path $goroot 'src\internal') -Directory | Where-Object Name -Like '*profile*' | Select-Object -ExpandProperty Name
+```
+
+若 `Test-Path` 返回 False，或 `where.exe go` / `go version` 与 `go env GOROOT` 指向不同安装版本，应清除错误的 `GOROOT` 覆盖并安装/修复完整的官方 Go 1.23+ Windows 工具链；不要手工从其他 Go 版本复制 `internal` 子目录。修复后先运行 `go version`、`go env GOROOT`、`go test ./... -run '^$'`，再运行 focused Pattern Background 测试。
+
+**项目状态**：DEV-1011 诊断埋点保留；本次编译阻塞登记为环境问题，不计入测试用例失败，不更新协议覆盖率、不修改生产代码、不改变测试 oracle。待工具链恢复后继续执行 DEV-1011 的首次分配 trace 与最小修复。CI 忽略。
+
+**状态**：环境诊断 `IN_PROGRESS`；Go-SVG 本轮编译验证 `BLOCKED`；SVG 功能测试结果 `NOT_RUN`（0 个用例执行，不等于通过）。
