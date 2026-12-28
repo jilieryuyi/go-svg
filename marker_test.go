@@ -15376,3 +15376,49 @@ func TestRenderMarkerReferenceCustomPropertyMatchesResolvedLength(t *testing.T) 
 			"inherited custom property calc(25% + 1em) equals refX=17 at 12px font size")
 	})
 }
+
+
+// DEV-1018: refX/refY custom-property substitution participates in the
+// stylesheet cascade, including !important and var() fallback token streams.
+func TestRenderMarkerReferenceCustomPropertyCascadeAndFallback(t *testing.T) {
+	render := func(t *testing.T, styleElement, markerClass, inlineStyle, refX string) image.Image {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24">
+			<style>` + styleElement + `</style>
+			<defs><marker id="m" class="` + markerClass + `" markerUnits="userSpaceOnUse"
+				markerWidth="20" markerHeight="10" viewBox="0 0 20 10" style="` + inlineStyle + `"
+				refX="` + refX + `" refY="5" orient="0">
+				<rect width="5" height="10" fill="red"/>
+			</marker></defs>
+			<path d="M8 12 L32 12" fill="none" stroke="none" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 48, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(style=%q, inline=%q, refX=%q): %v", styleElement, inlineStyle, refX, err)
+		}
+		return img
+	}
+
+	t.Run("stylesheet custom property", func(t *testing.T) {
+		withVariable := render(t, `.marker { --reference: 12px; refX: var(--reference); }`, "marker", "", "0")
+		resolved := render(t, "", "", "", "12")
+		assertMarkerImagesEqual(t, withVariable, resolved,
+			"stylesheet refX var() resolves the winning stylesheet custom property")
+	})
+
+	t.Run("important stylesheet custom property beats inline value", func(t *testing.T) {
+		withVariable := render(t,
+			`.marker { --reference: 12px !important; refX: var(--reference); }`,
+			"marker", `--reference: 7px`, "0")
+		resolved := render(t, "", "", "", "12")
+		assertMarkerImagesEqual(t, withVariable, resolved,
+			"important stylesheet custom property wins over normal inline custom property")
+	})
+
+	t.Run("var fallback", func(t *testing.T) {
+		withFallback := render(t, "", "", "", "var(--missing, 12px)")
+		resolved := render(t, "", "", "", "12")
+		assertMarkerImagesEqual(t, withFallback, resolved,
+			"missing custom property uses the var() fallback")
+	})
+}
