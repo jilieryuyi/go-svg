@@ -18115,3 +18115,10 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - Added rendering equivalence tests for omitted and invalid `markerUnits` values against explicit `strokeWidth`, including invalid case and extra-token forms.
 - Test commit: `5d9dd97023e13eea893ba9bcd749e64abca785db`.
 - Local focused test cannot reach project compilation: the active Go standard library reports a missing package from `go/parser/parser.go`. Treat as a Go installation/GOROOT integrity issue; no project test pass or protocol coverage increase is claimed.
+
+## DEV-1025 — nested contextual Pattern recovery diagnostic
+
+- Enhanced the existing regression failure message to independently rasterize the repaired inner Pattern and report whether it contains painted pixels, along with tile bounds and failure generation.
+- This is diagnostic-only: it preserves the requirement that the recovered outer tile paints and does not relax the assertion.
+- Commit: `c96df1b56b5bdadc18598e059951886f75ffa797`.
+- Latest user full-suite run executed tests and reported 1,056 failures; the three shown are subtests of the same nested cache-recovery regression. No conformance coverage increase is claimed until the focused regression passes.
