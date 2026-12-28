@@ -6814,3 +6814,13 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [x] Set `contentStyle.opacity: 1` for both outer and inner fixtures. `fillShape` multiplies `svgStyle.opacity * svgStyle.fillOpacity`; the zero-value style opacity had made every child fill transparent before Pattern-level opacity was applied.
 - [ ] Re-run the five focused recovery subtests and full suite.
 - **Validation:** source-level root cause identified; Go test execution remains pending. No PASS claimed. CI ignored.
+
+
+## DEV-1041 — Affine Background filterRes sampling trace (2026-12-28)
+
+- [x] Reconciled the three reported failures against the current `main` implementation: the two `filterRes` cases share `resampleBackgroundFilterSurfaceToRaster` and the final `resampleFilterSurfaceToDeviceWithinFloatRegion` path; the device-raster control in the first fixture passes.
+- [x] Extended the existing opt-in `GO_SVG_PATTERN_TRACE_ID` diagnostics to include actual source RGBA values for each accepted/rejected BackgroundImage/BackgroundAlpha tap and the final device-space output sample's raster coordinate, tap coordinates, interpolation fractions, surviving weight sum, and result pixel.
+- [ ] Run the three focused tests with trace enabled and compare the first divergence at input materialization versus output restoration. Keep expected pixels unchanged; do not normalize away affine coverage or weaken the assertions.
+- **Production behavior:** unchanged; this is diagnostic instrumentation only.
+- **Commit:** `146238a58958b49042c0be4038c127716daa7ed3` (`debug: trace affine background resampling pixel values`).
+- **Validation:** not run in the remote GitHub editing environment. The current user-provided failures remain FAIL; no PASS or SVG coverage increase is claimed. Confirm a complete Go 1.26 SDK locally before running tests. CI ignored.
