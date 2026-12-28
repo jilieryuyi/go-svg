@@ -6700,3 +6700,10 @@ go test -run '^(TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty
 - [ ] Latest user Marker run reports many failures; among the supplied diagnostics, the overflow hidden/visible oracle had an independently verified coordinate error, and several alpha checks sampled antialiased triangle edges. Other failures (closed-path placement, viewport clipping, Pattern context) remain open and must be investigated from focused output.
 
 Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pass or coverage increase claimed. CI ignored.
+
+## DEV-1027 — Restore a usable local Go build cache before Marker verification
+
+- [ ] User's latest `go test -run '^$' -timeout=60s` fails before package tests: the compiler cannot import standard-library package `io` because an export artifact under `D:\\gocache` is missing (`The system cannot find the file specified`). This is a build-cache/toolchain setup failure, not evidence of a Go-SVG source regression.
+- [ ] Avoid `go clean -cache`: the shared cache previously returned `Access is denied` while unlinking files. First inspect `where.exe go`, `go version`, `go env GOROOT GOCACHE GOTOOLDIR`, and verify `C:\\Program Files\\Go\\src\\io\\io.go` exists. Then use a fresh isolated cache: `$env:GOCACHE = Join-Path $env:TEMP 'go-svg-gocache'; New-Item -ItemType Directory -Force $env:GOCACHE; go test -run '^$' -count=1 -timeout=60s .`.
+- [ ] Once a compile-only run succeeds, rerun the corrected focused Marker regressions and then the Marker suite. No project test body has run in the latest attempt; no PASS or coverage increase claimed. CI ignored.
+
