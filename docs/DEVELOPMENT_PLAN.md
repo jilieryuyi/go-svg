@@ -6425,3 +6425,10 @@ CI is fully ignored and is not a validation gate.
 - [x] 确认 contextual tile 构建对显式 Pattern viewBox 压入该 viewBox；无 viewBox 且 contentUnits=objectBoundingBox 时压入 1×1；无 viewBox 且 contentUnits=userSpaceOnUse 时保留引用点当前用户视口。
 - [ ] 上述调用链在静态上没有发现明显的“嵌套 viewport 未 push / 未 restore”缺口；根因仍需 exact-HEAD trace 判定。重点不是继续改 pushViewport，而是核对 trace 中 sample 时的 viewport 与 nested SVG 进入时一致、contextualTile 构建期间 content-viewport 的变化符合 contentUnits。
 - [ ] 对 skewX 用例，逐项核对 contentTransform 是否把 rect(-10,20) 经 skewX(45) 映射至 tile 原点，以及最终 sample 的 localPoint / phase / tilePoint 是否仍命中该 mark；若 tile 的 content-complete 已有 alpha，则优先查采样/CTM/clip，不要再改内容 raster transform。
+
+### DEV-1010 当前分支基线校准（2026-12-28）
+
+- `main` 当前最新提交为 `eea77d3ad48e0efe936cc960b989c3cc4ce1d700`；该提交及其前一提交 `9f3086e` 均为本开发记录文档提交，未改变生产源码或测试文件。
+- 本轮重新读取的生产文件 blob：pattern.go `163e9c913fc7cc8d3f2bf2dd6afbb192e0c7c7ec`、engine.go `941a0012176f8f2cd6bc2bd4495e172f042fe6e9`、pattern_test.go `3653739f258b9e52e6094d200f4bbee7861cffd3`。因此先前记录的生产源码提交基线 `4f6225ba7071b770cd7fca6397ddcd38fab7cc82` 仍是当前生产源码基线；分支 HEAD 则应记为 `eea77d3...`，两者不可混称。
+- 当前静态调用链复核没有新增生产修复证据。下一步继续使用已有 trace：对 `content-complete` 判断 tile 内容覆盖，对 `sample` 的 localPoint/phase/tilePoint 判断采样位置，对 `content-viewport` 与 nested SVG clip 路径判断视口裁剪；不以缺少 trace 为由修改矩阵或测试期望。
+- 远程接口不能执行 Go 测试；本轮未运行测试、未检查 CI。
