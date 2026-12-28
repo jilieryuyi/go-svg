@@ -8,6 +8,13 @@
 - Standards: SVG 2 primary; SVG 1.1 Second Edition tracked separately.
 - This guide records test commands and evidence status. A source file or test existing is not a passing test.
 
+## User command-format preference (mandatory)
+
+- Never give the user a bundled shell script for routine or focused Go tests. In particular, do not prepend `git pull`, combine setup and test execution, or add shell pipelines, redirection, `tee`, or log-file capture to a test instruction.
+- When diagnostic environment variables are needed, provide their assignments as separate setup commands first (for example, set `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage` in the user's shell), then provide only the plain `go test ...` command.
+- Keep the test instruction to the `go test` command itself. It is acceptable to ask the user to print or inspect environment-variable values separately when diagnostically useful, but do not wrap the test in logging or shell plumbing.
+- Apply this rule to all future Go-SVG work, including regression tests, build checks, and verification follow-ups. Do not reintroduce the old compound command style.
+
 ## Required preflight (Bash)
 
 Run from the repository root and preserve the complete output:
@@ -126,11 +133,76 @@ For each run record: timestamp, exact HEAD, Go version, exact command, exit code
 - **Next command:**
 
 ```bash
-set -o pipefail
+GO_SVG_TEMP_PIXEL_TRACE=1
+```
 
-GO_SVG_TEMP_PIXEL_TRACE=1 go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' \\
-  -count=1 -parallel=1 -v -timeout=180s . \\
-  2>&1 | tee /tmp/go-svg-mixed-feimage-retry-trace.log
+Then run the test separately:
+
+```bash
+go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
+
+- Preserve the full trace. Compare primitive-enter/exit/skip events and the `used` reservation values across the first attempt and retry. Do not increase the fixture budget or weaken its expected failure until the peak allocation sequence is understood.
+- **Evidence boundary:** This is a user-reported FAIL. The trace rerun is pending; no Go command was executed by the remote GitHub editing environment.
+
+
+## User-reported nested feImage retry and backdrop-isolation failures (2026-12-28)
+
+- **Command scope:** five focused regressions covering mixed New/Accumulate retry, contextual Pattern cache retention, multi-level BackgroundAlpha retry, nested backdrop isolation, and dual BackgroundImage/BackgroundAlpha reads.
+- **Reported FAIL details:**
+  - `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`: retry allocation rejected by `ErrTemporaryPixelLimit` at `background_test.go:6359`.
+  - `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`: retry rejected by `ErrTemporaryPixelLimit` at `background_test.go:6808`.
+  - `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`: four pixels changed from the expected half-alpha red caller backdrop; actual pixel reported as `RGBA{0xac,0x60,0x68,0xb4}`.
+  - No failure was printed for the contextual Pattern cache test or the single BackgroundImage/BackgroundAlpha isolation test in this user-provided output; this is not an independent PASS record.
+- **Next diagnostic command:**
+
+```bash
+GO_SVG_TEMP_PIXEL_TRACE=1
+GO_SVG_PATTERN_TRACE_ID=feimage
+```
+
+Then run the tests separately:
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)
+
+- **Trace interpretation:** correlate `primitive-enter/exit/skip` and live pixel reservations with `background-stack` snapshot/scope transitions, `snapshot-publication-discarded`, `snapshot-published`, and `background-surface` allocation/rollback events. Identify the first unexpected transition or rejected allocation. Do not relax backdrop pixel assertions or raise the budget to mask the failure.
+- **Evidence boundary:** This is a user-reported FAIL. Correlated trace rerun pending; no Go command was executed by the remote editing environment.
+
+
+## User-reported static analysis checkpoint (2026-12-28)
+
+- **Command:** `go vet ./...`
+- **Result:** PASS, exit code 0, as reported by the user in the Go 1.26.5 environment.
+- **Scope:** Static analysis only. This result does not establish test execution success, build success, rendering correctness, or SVG conformance.
+- **Outstanding regression:** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` previously failed during retry with `ErrTemporaryPixelLimit`. Background rollback/callback lifecycle tests and nested feImage retry behavior still require functional test execution. If retry fails, preserve the full `GO_SVG_TEMP_PIXEL_TRACE=1` output; do not raise the pixel budget or weaken assertions.
+
+
+## User-reported nested feImage regression rerun (2026-12-28, DEV-1059)
+
+The five-test run failed again:
+
+- Mixed-scope outer-failure retry: `ErrTemporaryPixelLimit` at `background_test.go:6359`.
+- Multi-level BackgroundAlpha retry: `ErrTemporaryPixelLimit` at `background_test.go:6808`.
+- Nested backdrop isolation: actual `RGBA(0x83,0x46,0x86,0xc3)` instead of the original half-alpha red backdrop.
+- Dual-backdrop isolation: actual `RGBA(0xac,0x60,0x68,0xb4)` instead of the original half-alpha red backdrop.
+- The Pattern-cache test was not reported as failing in this combined output; this is not an independent PASS.
+
+The reported command did not enable the opt-in trace variables, so it provides no allocation rejection stack or correlated Background/cache lifecycle events. Re-run with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage` before changing production semantics. Do not increase the temporary pixel limit or weaken assertions. No production fix or new functional PASS is claimed.
+
+
+## Full-suite regression report (2026-12-28, DEV-1060)
+
+User-reported command `go test ./... -count=1 -timeout=300s` failed. Visible failures include composed-affine nested SVG BackgroundAlpha/BackgroundImage filterRes pixel mismatches; a nested New-group BackgroundImage publication alpha mismatch (192 vs approximately 239); nested feImage retry budget failures; caller-backdrop contamination in multi-level nested feImage reads; and a composed rotation/shear BackgroundAlpha publication alpha mismatch (210 vs approximately 220). The report was truncated during `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry`, so no claim is made about the unseen tail.
+
+These symptoms span affine/filterRes sampling, nested New-scope publication, feImage read isolation, and retry surface lifetime. A shared lifecycle cause is possible but unproven. The full-suite command did not enable diagnostic tracing. Next run a focused subset with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage`; preserve the complete log. Do not change the pixel budget or weaken assertions. No production fix or new functional PASS is claimed.
+
+
+## Background rollback lifecycle group (2026-12-28, DEV-1061)
+
+The user-reported seven-test command exited 1. Only `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` was reported failing, at the retry after the expected first failure: allocating an SVG Filter intermediate raster returned `ErrTemporaryPixelLimit`. The other six lifecycle tests were not listed as failures in this combined run; they have not been independently rerun.
+
+The failing fixture checks that temporary pixel reservations return to its baseline and that Background/filter/feImage stacks are restored before retry. Therefore the remaining failure cannot be labeled a simple counter leak from this output alone. The exact retry allocation peak and live surfaces remain unknown because the command did not enable `GO_SVG_TEMP_PIXEL_TRACE=1`. Run the single test with both existing trace switches; do not increase the budget or relax the fixture.
+ -count=1 -parallel=1 -v -timeout=180s .
 ```
 
 - Preserve the full trace. Compare primitive-enter/exit/skip events and the `used` reservation values across the first attempt and retry. Do not increase the fixture budget or weaken its expected failure until the peak allocation sequence is understood.
@@ -195,3 +267,152 @@ These symptoms span affine/filterRes sampling, nested New-scope publication, feI
 The user-reported seven-test command exited 1. Only `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` was reported failing, at the retry after the expected first failure: allocating an SVG Filter intermediate raster returned `ErrTemporaryPixelLimit`. The other six lifecycle tests were not listed as failures in this combined run; they have not been independently rerun.
 
 The failing fixture checks that temporary pixel reservations return to its baseline and that Background/filter/feImage stacks are restored before retry. Therefore the remaining failure cannot be labeled a simple counter leak from this output alone. The exact retry allocation peak and live surfaces remain unknown because the command did not enable `GO_SVG_TEMP_PIXEL_TRACE=1`. Run the single test with both existing trace switches; do not increase the budget or relax the fixture.
+ -count=1 -parallel=1 -v -timeout=300s .
+```
+
+- **Trace interpretation:** correlate `primitive-enter/exit/skip` and live pixel reservations with `background-stack` snapshot/scope transitions, `snapshot-publication-discarded`, `snapshot-published`, and `background-surface` allocation/rollback events. Identify the first unexpected transition or rejected allocation. Do not relax backdrop pixel assertions or raise the budget to mask the failure.
+- **Evidence boundary:** This is a user-reported FAIL. Correlated trace rerun pending; no Go command was executed by the remote editing environment.
+
+
+## User-reported static analysis checkpoint (2026-12-28)
+
+- **Command:** `go vet ./...`
+- **Result:** PASS, exit code 0, as reported by the user in the Go 1.26.5 environment.
+- **Scope:** Static analysis only. This result does not establish test execution success, build success, rendering correctness, or SVG conformance.
+- **Outstanding regression:** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` previously failed during retry with `ErrTemporaryPixelLimit`. Background rollback/callback lifecycle tests and nested feImage retry behavior still require functional test execution. If retry fails, preserve the full `GO_SVG_TEMP_PIXEL_TRACE=1` output; do not raise the pixel budget or weaken assertions.
+
+
+## User-reported nested feImage regression rerun (2026-12-28, DEV-1059)
+
+The five-test run failed again:
+
+- Mixed-scope outer-failure retry: `ErrTemporaryPixelLimit` at `background_test.go:6359`.
+- Multi-level BackgroundAlpha retry: `ErrTemporaryPixelLimit` at `background_test.go:6808`.
+- Nested backdrop isolation: actual `RGBA(0x83,0x46,0x86,0xc3)` instead of the original half-alpha red backdrop.
+- Dual-backdrop isolation: actual `RGBA(0xac,0x60,0x68,0xb4)` instead of the original half-alpha red backdrop.
+- The Pattern-cache test was not reported as failing in this combined output; this is not an independent PASS.
+
+The reported command did not enable the opt-in trace variables, so it provides no allocation rejection stack or correlated Background/cache lifecycle events. Re-run with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage` before changing production semantics. Do not increase the temporary pixel limit or weaken assertions. No production fix or new functional PASS is claimed.
+
+
+## Full-suite regression report (2026-12-28, DEV-1060)
+
+User-reported command `go test ./... -count=1 -timeout=300s` failed. Visible failures include composed-affine nested SVG BackgroundAlpha/BackgroundImage filterRes pixel mismatches; a nested New-group BackgroundImage publication alpha mismatch (192 vs approximately 239); nested feImage retry budget failures; caller-backdrop contamination in multi-level nested feImage reads; and a composed rotation/shear BackgroundAlpha publication alpha mismatch (210 vs approximately 220). The report was truncated during `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry`, so no claim is made about the unseen tail.
+
+These symptoms span affine/filterRes sampling, nested New-scope publication, feImage read isolation, and retry surface lifetime. A shared lifecycle cause is possible but unproven. The full-suite command did not enable diagnostic tracing. Next run a focused subset with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage`; preserve the complete log. Do not change the pixel budget or weaken assertions. No production fix or new functional PASS is claimed.
+
+
+## Background rollback lifecycle group (2026-12-28, DEV-1061)
+
+The user-reported seven-test command exited 1. Only `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` was reported failing, at the retry after the expected first failure: allocating an SVG Filter intermediate raster returned `ErrTemporaryPixelLimit`. The other six lifecycle tests were not listed as failures in this combined run; they have not been independently rerun.
+
+The failing fixture checks that temporary pixel reservations return to its baseline and that Background/filter/feImage stacks are restored before retry. Therefore the remaining failure cannot be labeled a simple counter leak from this output alone. The exact retry allocation peak and live surfaces remain unknown because the command did not enable `GO_SVG_TEMP_PIXEL_TRACE=1`. Run the single test with both existing trace switches; do not increase the budget or relax the fixture.
+ -count=1 -parallel=1 -v -timeout=180s .
+```
+
+- Preserve the full trace. Compare primitive-enter/exit/skip events and the `used` reservation values across the first attempt and retry. Do not increase the fixture budget or weaken its expected failure until the peak allocation sequence is understood.
+- **Evidence boundary:** This is a user-reported FAIL. The trace rerun is pending; no Go command was executed by the remote GitHub editing environment.
+
+
+## User-reported nested feImage retry and backdrop-isolation failures (2026-12-28)
+
+- **Command scope:** five focused regressions covering mixed New/Accumulate retry, contextual Pattern cache retention, multi-level BackgroundAlpha retry, nested backdrop isolation, and dual BackgroundImage/BackgroundAlpha reads.
+- **Reported FAIL details:**
+  - `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`: retry allocation rejected by `ErrTemporaryPixelLimit` at `background_test.go:6359`.
+  - `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry`: retry rejected by `ErrTemporaryPixelLimit` at `background_test.go:6808`.
+  - `TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated`: four pixels changed from the expected half-alpha red caller backdrop; actual pixel reported as `RGBA{0xac,0x60,0x68,0xb4}`.
+  - No failure was printed for the contextual Pattern cache test or the single BackgroundImage/BackgroundAlpha isolation test in this user-provided output; this is not an independent PASS record.
+- **Next diagnostic command:**
+
+```bash
+GO_SVG_TEMP_PIXEL_TRACE=1
+GO_SVG_PATTERN_TRACE_ID=feimage
+```
+
+Then run the tests separately:
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)
+
+- **Trace interpretation:** correlate `primitive-enter/exit/skip` and live pixel reservations with `background-stack` snapshot/scope transitions, `snapshot-publication-discarded`, `snapshot-published`, and `background-surface` allocation/rollback events. Identify the first unexpected transition or rejected allocation. Do not relax backdrop pixel assertions or raise the budget to mask the failure.
+- **Evidence boundary:** This is a user-reported FAIL. Correlated trace rerun pending; no Go command was executed by the remote editing environment.
+
+
+## User-reported static analysis checkpoint (2026-12-28)
+
+- **Command:** `go vet ./...`
+- **Result:** PASS, exit code 0, as reported by the user in the Go 1.26.5 environment.
+- **Scope:** Static analysis only. This result does not establish test execution success, build success, rendering correctness, or SVG conformance.
+- **Outstanding regression:** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` previously failed during retry with `ErrTemporaryPixelLimit`. Background rollback/callback lifecycle tests and nested feImage retry behavior still require functional test execution. If retry fails, preserve the full `GO_SVG_TEMP_PIXEL_TRACE=1` output; do not raise the pixel budget or weaken assertions.
+
+
+## User-reported nested feImage regression rerun (2026-12-28, DEV-1059)
+
+The five-test run failed again:
+
+- Mixed-scope outer-failure retry: `ErrTemporaryPixelLimit` at `background_test.go:6359`.
+- Multi-level BackgroundAlpha retry: `ErrTemporaryPixelLimit` at `background_test.go:6808`.
+- Nested backdrop isolation: actual `RGBA(0x83,0x46,0x86,0xc3)` instead of the original half-alpha red backdrop.
+- Dual-backdrop isolation: actual `RGBA(0xac,0x60,0x68,0xb4)` instead of the original half-alpha red backdrop.
+- The Pattern-cache test was not reported as failing in this combined output; this is not an independent PASS.
+
+The reported command did not enable the opt-in trace variables, so it provides no allocation rejection stack or correlated Background/cache lifecycle events. Re-run with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage` before changing production semantics. Do not increase the temporary pixel limit or weaken assertions. No production fix or new functional PASS is claimed.
+
+
+## Full-suite regression report (2026-12-28, DEV-1060)
+
+User-reported command `go test ./... -count=1 -timeout=300s` failed. Visible failures include composed-affine nested SVG BackgroundAlpha/BackgroundImage filterRes pixel mismatches; a nested New-group BackgroundImage publication alpha mismatch (192 vs approximately 239); nested feImage retry budget failures; caller-backdrop contamination in multi-level nested feImage reads; and a composed rotation/shear BackgroundAlpha publication alpha mismatch (210 vs approximately 220). The report was truncated during `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry`, so no claim is made about the unseen tail.
+
+These symptoms span affine/filterRes sampling, nested New-scope publication, feImage read isolation, and retry surface lifetime. A shared lifecycle cause is possible but unproven. The full-suite command did not enable diagnostic tracing. Next run a focused subset with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage`; preserve the complete log. Do not change the pixel budget or weaken assertions. No production fix or new functional PASS is claimed.
+
+
+## Background rollback lifecycle group (2026-12-28, DEV-1061)
+
+The user-reported seven-test command exited 1. Only `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` was reported failing, at the retry after the expected first failure: allocating an SVG Filter intermediate raster returned `ErrTemporaryPixelLimit`. The other six lifecycle tests were not listed as failures in this combined run; they have not been independently rerun.
+
+The failing fixture checks that temporary pixel reservations return to its baseline and that Background/filter/feImage stacks are restored before retry. Therefore the remaining failure cannot be labeled a simple counter leak from this output alone. The exact retry allocation peak and live surfaces remain unknown because the command did not enable `GO_SVG_TEMP_PIXEL_TRACE=1`. Run the single test with both existing trace switches; do not increase the budget or relax the fixture.
+ -count=1 -parallel=1 -v -timeout=300s .
+```
+
+- **Trace interpretation:** correlate `primitive-enter/exit/skip` and live pixel reservations with `background-stack` snapshot/scope transitions, `snapshot-publication-discarded`, `snapshot-published`, and `background-surface` allocation/rollback events. Identify the first unexpected transition or rejected allocation. Do not relax backdrop pixel assertions or raise the budget to mask the failure.
+- **Evidence boundary:** This is a user-reported FAIL. Correlated trace rerun pending; no Go command was executed by the remote editing environment.
+
+
+## User-reported static analysis checkpoint (2026-12-28)
+
+- **Command:** `go vet ./...`
+- **Result:** PASS, exit code 0, as reported by the user in the Go 1.26.5 environment.
+- **Scope:** Static analysis only. This result does not establish test execution success, build success, rendering correctness, or SVG conformance.
+- **Outstanding regression:** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` previously failed during retry with `ErrTemporaryPixelLimit`. Background rollback/callback lifecycle tests and nested feImage retry behavior still require functional test execution. If retry fails, preserve the full `GO_SVG_TEMP_PIXEL_TRACE=1` output; do not raise the pixel budget or weaken assertions.
+
+
+## User-reported nested feImage regression rerun (2026-12-28, DEV-1059)
+
+The five-test run failed again:
+
+- Mixed-scope outer-failure retry: `ErrTemporaryPixelLimit` at `background_test.go:6359`.
+- Multi-level BackgroundAlpha retry: `ErrTemporaryPixelLimit` at `background_test.go:6808`.
+- Nested backdrop isolation: actual `RGBA(0x83,0x46,0x86,0xc3)` instead of the original half-alpha red backdrop.
+- Dual-backdrop isolation: actual `RGBA(0xac,0x60,0x68,0xb4)` instead of the original half-alpha red backdrop.
+- The Pattern-cache test was not reported as failing in this combined output; this is not an independent PASS.
+
+The reported command did not enable the opt-in trace variables, so it provides no allocation rejection stack or correlated Background/cache lifecycle events. Re-run with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage` before changing production semantics. Do not increase the temporary pixel limit or weaken assertions. No production fix or new functional PASS is claimed.
+
+
+## Full-suite regression report (2026-12-28, DEV-1060)
+
+User-reported command `go test ./... -count=1 -timeout=300s` failed. Visible failures include composed-affine nested SVG BackgroundAlpha/BackgroundImage filterRes pixel mismatches; a nested New-group BackgroundImage publication alpha mismatch (192 vs approximately 239); nested feImage retry budget failures; caller-backdrop contamination in multi-level nested feImage reads; and a composed rotation/shear BackgroundAlpha publication alpha mismatch (210 vs approximately 220). The report was truncated during `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry`, so no claim is made about the unseen tail.
+
+These symptoms span affine/filterRes sampling, nested New-scope publication, feImage read isolation, and retry surface lifetime. A shared lifecycle cause is possible but unproven. The full-suite command did not enable diagnostic tracing. Next run a focused subset with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage`; preserve the complete log. Do not change the pixel budget or weaken assertions. No production fix or new functional PASS is claimed.
+
+
+## Background rollback lifecycle group (2026-12-28, DEV-1061)
+
+The user-reported seven-test command exited 1. Only `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` was reported failing, at the retry after the expected first failure: allocating an SVG Filter intermediate raster returned `ErrTemporaryPixelLimit`. The other six lifecycle tests were not listed as failures in this combined run; they have not been independently rerun.
+
+The failing fixture checks that temporary pixel reservations return to its baseline and that Background/filter/feImage stacks are restored before retry. Therefore the remaining failure cannot be labeled a simple counter leak from this output alone. The exact retry allocation peak and live surfaces remain unknown because the command did not enable `GO_SVG_TEMP_PIXEL_TRACE=1`. Run the single test with both existing trace switches; do not increase the budget or relax the fixture.
+
+
+## Test command format correction (2026-12-29)
+
+The earlier diagnostic examples in this guide used compound shell commands with `git pull`, `set -o pipefail`, redirection, and `tee`. Those examples are superseded by the mandatory user command-format preference above. Do not copy or reuse those forms. Environment setup and the plain Go test command must be separate steps; test commands must not include output redirection or log capture.
