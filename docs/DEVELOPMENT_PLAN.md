@@ -6938,3 +6938,13 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] Run `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` with the same trace and compare first-attempt versus retry primitive sequences and peak reservations.
 - [ ] Run the five-test nested-feImage group and broader Background/Pattern suites after focused fixes.
 - **Validation:** No Go formatting, compile, or test command was run in the remote GitHub editing environment. The diagnostic commits are not a rendering PASS and do not claim increased SVG coverage. CI ignored.
+
+## TEST-2026-12-28-01 — feImage / Background cleanup lifecycle verification
+
+- Scope: verify DEV-1054/1055/1057 resource rollback and afterRestore callback chaining before broadening test work.
+- Remote baseline: branch main; HEAD at inspection 00efab111ecb16fa514cf4e443ca8d7009679a3f; module declares Go 1.26.0.
+- Source audit: appendBackgroundAfterRestore chains the prior callback before the newly registered callback; snapshot and scope restore paths detach the callback chain before invoking it. renderFeImageFragment now registers owner-surface rollback through this helper.
+- Regression coverage found in background_test.go: TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder and TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks. The latter asserts caller frame restoration, owner surface/release cleanup, exactly one additional callback, and pixel-budget return to baseline.
+- Important limitation: GitHub source inspection is not Go execution. This environment has no attached Bash/Go runtime for this repository; no gofmt, compile, focused test, full test, race, vet, coverage, or benchmark result is claimed.
+- Next acceptance step: execute the focused cleanup regression group with Go 1.26.5, then go build ./..., go vet ./..., and go test ./... -count=1 -timeout=300s. Preserve full output and exit codes. If any focused test fails, stop broadening and diagnose the first failing lifecycle assertion.
+- Status: source/test review complete; runtime verification pending; no conformance or coverage percentage change.
