@@ -6735,3 +6735,14 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] 用户检查 `where.exe go`、`go version`、`go env GOROOT GOTOOLDIR GOVERSION`，并验证上述三个目录存在；确认后从官方安装包修复/重装同一版本 Go，确保 go.exe、GOROOT 和工具链来自同一安装目录。
 - [ ] 修复后先执行 `go test -run '^$' -count=1 -timeout=60s .`；只有编译检查成功后，才执行 DEV-1029 Pattern 恢复用例、Marker focused tests 和模块回归。
 - 本轮没有 Go-SVG 源码或测试 oracle 变更；项目测试主体未运行；不提升协议覆盖或 VERIFIED 状态。CI 忽略。
+
+
+## DEV-1031 — 标准库公开包与内部包同时缺失（2026-12-28）
+
+- [x] 用户再次使用独立构建缓存执行编译检查，仍在 Go 标准库导入阶段失败；新增缺失项包括 `internal/runtime/maps`、`internal/testlog`、`hash/adler32`、`crypto/cipher`。
+- [x] `hash/adler32` 与 `crypto/cipher` 是 Go 标准库公开包。它们与此前缺失的多个 internal 包同时无法解析，进一步表明当前 `C:\\Program Files\\Go\\src` 源码树不完整、文件损坏或与正在运行的 go.exe 版本不匹配，而不是 Go-SVG 源码或单纯 GOCACHE 问题。
+- [ ] 停止在当前 SDK 上重复运行 go test、go clean -cache 或修改项目源码绕过标准库依赖。
+- [ ] 检查 `where.exe go`、`go version`、`go env GOROOT GOTOOLDIR GOVERSION`；验证 `%GOROOT%\\src\\internal\\runtime\\maps`、`%GOROOT%\\src\\internal\\testlog`、`%GOROOT%\\src\\hash\\adler32`、`%GOROOT%\\src\\crypto\\cipher` 对应目录/源文件存在。
+- [ ] 使用同一版本的官方 Windows Go 安装包修复或重新安装 SDK，并确认 PATH 中优先命中该安装的 go.exe。修复后先执行 `go version` 与 `go env`，再运行 `go test -run '^$' -count=1 -timeout=60s .`。
+- [ ] 只有编译检查成功，才恢复 DEV-1029 Pattern 测试、Marker 回归和其他模块测试。
+- 本轮没有 Go-SVG 源码或测试 oracle 变更；测试主体未执行；不提升协议覆盖率或 VERIFIED 状态。CI 忽略。
