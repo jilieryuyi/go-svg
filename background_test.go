@@ -19432,3 +19432,76 @@ func TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds(t *testing.T) {
 		t.Fatal("restored outer scope retained its pending restore callback")
 	}
 }
+
+
+// Consolidated Background owner rollback regression.
+func TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	ownerGeneration := uint64(0)
+	if owner.generation != 1 || owner.surface == nil || owner.release == nil {
+		t.Fatalf("owner setup: generation=%d surface=%p release=%t",
+			owner.generation, owner.surface, owner.release != nil)
+	}
+	ownerHadSurface := false
+
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push nested Background snapshot: %v", err)
+	}
+	snapshot := budget.background
+	restoreChildScope := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundAccumulate, regionValid: true,
+	})
+	childScope := budget.background
+
+	var rollbackCount int
+	rollback := func() {
+		rollbackCount++
+		if ownerHadSurface || owner.surface == nil {
+			return
+		}
+		if owner.release != nil {
+			owner.release()
+			owner.release = nil
+		}
+		owner.surface = nil
+		owner.generation = ownerGeneration
+	}
+	rollbackBackgroundOwnerSurfaceAfterDescendants(
+		budget, owner, ownerHadSurface, ownerGeneration, rollback,
+	)
+	// The outer snapshot requests restoration while a nested scope still
+	// references it. Owner rollback must remain pending until both unwind.
+	restoreSnapshot()
+	if !snapshot.restorePending || budget.background != childScope {
+		t.Fatal("snapshot restore was not deferred behind the active child scope")
+	}
+	if owner.surface == nil || owner.release == nil || rollbackCount != 0 {
+		t.Fatal("owner surface was rolled back before nested snapshot ancestry unwound")
+	}
+
+	restoreChildScope()
+	if budget.background != owner {
+		t.Fatalf("nested unwind restored frame %p, want owner %p", budget.background, owner)
+	}
+	if owner.surface != nil || owner.release != nil || owner.generation != ownerGeneration {
+		t.Fatalf("deferred owner rollback left state: surface=%p release=%t generation=%d",
+			owner.surface, owner.release != nil, owner.generation)
+	}
+	if rollbackCount != 1 || budget.usedPixels != 0 {
+		t.Fatalf("deferred rollback count=%d reserved=%d, want 1 and 0",
+			rollbackCount, budget.usedPixels)
+	}
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 {
+		t.Fatalf("final cleanup: frame=%p reserved=%d", budget.background, budget.usedPixels)
+	}
+}
