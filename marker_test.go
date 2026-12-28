@@ -15422,3 +15422,35 @@ func TestRenderMarkerReferenceCustomPropertyCascadeAndFallback(t *testing.T) {
 			"missing custom property uses the var() fallback")
 	})
 }
+
+
+// DEV-1019: marker placement on a referenced path must use the composed
+// <use> instance transform, matching an equivalent directly transformed path.
+func TestMarkerPlacementThroughNestedUseMatchesTransformedPath(t *testing.T) {
+	render := func(t *testing.T, useInstance bool) image.Image {
+		t.Helper()
+		var subject string
+		if useInstance {
+			subject = `<defs><path id="marked" d="M2 8 L8 8" fill="none" stroke="none" marker-end="url(#tip)"/></defs>
+				<g transform="translate(12 3)"><use href="#marked" transform="scale(1.5)"/></g>`
+		} else {
+			subject = `<path d="M2 8 L8 8" transform="translate(12 3) scale(1.5)"
+				fill="none" stroke="none" marker-end="url(#tip)"/>`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24" viewBox="0 0 48 24">
+			<defs><marker id="tip" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="6"
+				viewBox="0 0 8 6" refX="calc(25% + 1px)" refY="center" orient="auto">
+				<path d="M0 0 L5 3 L0 6 Z" fill="red"/>
+			</marker></defs>` + subject + `</svg>`)
+		img, err := Render(source, Options{Width: 48, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(useInstance=%v): %v", useInstance, err)
+		}
+		return img
+	}
+
+	fromUse := render(t, true)
+	direct := render(t, false)
+	assertMarkerImagesEqual(t, fromUse, direct,
+		"nested use marker placement matches the equivalent transformed path")
+}
