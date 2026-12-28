@@ -6948,3 +6948,13 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - Important limitation: GitHub source inspection is not Go execution. This environment has no attached Bash/Go runtime for this repository; no gofmt, compile, focused test, full test, race, vet, coverage, or benchmark result is claimed.
 - Next acceptance step: execute the focused cleanup regression group with Go 1.26.5, then go build ./..., go vet ./..., and go test ./... -count=1 -timeout=300s. Preserve full output and exit codes. If any focused test fails, stop broadening and diagnose the first failing lifecycle assertion.
 - Status: source/test review complete; runtime verification pending; no conformance or coverage percentage change.
+
+
+### DEV-1051 — Retry-time temporary pixel-budget rejection after nested feImage rollback (2026-12-28)
+
+- **Status:** Reproduced by the user's local focused test; root cause not yet established. No production change made.
+- **Observed failure:** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` passes its first-attempt cleanup assertions (destination pixels, caller Background frame, `usedPixels == baseline`, empty filter/use stacks, and unchanged root backdrop), but the retry fails at `background_test.go:6359` with `allocate SVG filter intermediate raster: svg2image: temporary rendering surfaces exceed pixel budget`.
+- **Important distinction:** The first-attempt accounting checks rule out a simple nonzero `usedPixels` leak at that checkpoint. They do not establish which retry allocation exceeds the remaining budget, nor whether the retry's nested filter chain has an unexpected peak allocation.
+- **Source audit:** `renderFeImageFragment` currently registers owner-surface rollback on snapshot restoration and defers snapshot restoration around the nested render. `filter.go` already contains opt-in `GO_SVG_TEMP_PIXEL_TRACE=1` primitive enter/exit/skip events with the live pixel reservation count.
+- **Next diagnostic:** Run the single failing test with `GO_SVG_TEMP_PIXEL_TRACE=1`, preserving the complete output. Compare primitive order and `used` values across the initial failing attempt and retry; identify the exact first allocation rejected before changing production logic or test budget assumptions.
+- **Validation:** User-reported local result is FAIL (exit 1). Remote GitHub source inspection only; no Go command was run here. No PASS, conformance increase, or coverage increase is claimed. CI ignored.
