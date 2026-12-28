@@ -8583,7 +8583,7 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 					if weight == 0 { continue }
 					inBounds := image.Pt(px, py).In(src.Bounds())
 					inRegion := inBounds && backgroundPixelInRegion(frame, px, py)
-					if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t\n", x, y, ux, uy, px, py, weight, inBounds, inRegion) }
+					if trace { var tap color.RGBA{}; if inBounds { tap = src.RGBAAt(px, py) }; fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t value=%#v\n", x, y, ux, uy, px, py, weight, inBounds, inRegion, tap) }
 					if !inBounds || !inRegion { continue }
 					i := src.PixOffset(px, py)
 					alpha := float64(src.Pix[i+3])
@@ -8687,6 +8687,7 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 		return fmt.Errorf("invalid SVG filter primitive-region resampling input")
 	}
 	clear(dst.Pix)
+	trace := os.Getenv("GO_SVG_PATTERN_TRACE_ID") != ""
 	bounds := src.Bounds()
 	minSampleX := math.Max(float64(bounds.Min.X), math.Ceil(primitiveRegion.minX-0.5))
 	minSampleY := math.Max(float64(bounds.Min.Y), math.Ceil(primitiveRegion.minY-0.5))
@@ -8759,6 +8760,7 @@ func resampleFilterSurfaceToDeviceWithinFloatRegion(dst, src *image.RGBA, space 
 			for channel := range sums {
 				dst.Pix[di+channel] = filterByte(sums[channel] / weightSum)
 			}
+			if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-output device=(%d,%d) raster=(%.6f,%.6f) taps=(%d,%d)/(%d,%d) frac=(%.6f,%.6f) weightSum=%.6f result=%v\n", x, y, rx, ry, x0, y0, x0+1, y0+1, fx, fy, weightSum, dst.Pix[di:di+4]) }
 		}
 	}
 	return nil
