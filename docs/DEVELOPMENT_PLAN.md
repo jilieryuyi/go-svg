@@ -6780,3 +6780,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [x] Keep the trace behind `GO_SVG_PATTERN_TRACE_ID`; ordinary rendering remains silent and behavior is unchanged.
 - [ ] Run the two DEV-1009 nested-group BackgroundImage / BackgroundAlpha focused tests and inspect the first allocation event for the same frame pointer. A `seed-allocated` stack identifies `seedCurrentBackgroundScope`; an `ensure-allocated` stack identifies the corresponding ensure caller.
 - **Validation:** instrumentation-only change; no Go test or compile check executed in the remote GitHub editing environment. No rendering fix or protocol coverage increase is claimed. CI ignored.
+
+
+## DEV-1036 — Nested contextual Pattern retry publishes transparent outer tile（2026-12-28）
+
+- [x] Reproduced the reported failure shape from the user's exact test output: after an invalid nested Pattern attempt is repaired, the outer contextual tile is non-nil but transparent, while a direct post-repair inner tile contains painted pixels.
+- [x] Static review confirmed the outer builder checks `patternContextFailureGeneration` after each child, and `patternContextCache.getOrBuild` publishes only successful builds. The current evidence does not yet identify why the nested paint sample is transparent during the outer retry.
+- [ ] Run `TestInvalidNestedContextualPatternSamplingAbortsOuterCache` alone on the exact current main HEAD. Capture traces separately for `invalid-inner-invalid viewport percentage` / `outer-around-invalid viewport percentage`, `invalid-inner-unsupported content units` / `outer-around-unsupported content units`, and `invalid-inner-non-invertible pattern transform` / `outer-around-non-invertible pattern transform`.
+- [ ] Compare nested sample coordinates, active viewport, resolved tile dimensions, tile pixel/color, outer content alpha bounds, and failure generation. Fix the first proven divergence and retain all five table cases as regression coverage.
+- **Validation:** user's full-suite report contains 1,050 failures and identifies three subtests here; no local Go test execution is available in the remote GitHub editing environment. No fix or PASS is claimed. CI ignored.
