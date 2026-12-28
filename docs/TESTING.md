@@ -181,3 +181,10 @@ The five-test run failed again:
 - The Pattern-cache test was not reported as failing in this combined output; this is not an independent PASS.
 
 The reported command did not enable the opt-in trace variables, so it provides no allocation rejection stack or correlated Background/cache lifecycle events. Re-run with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage` before changing production semantics. Do not increase the temporary pixel limit or weaken assertions. No production fix or new functional PASS is claimed.
+
+
+## Full-suite regression report (2026-12-28, DEV-1060)
+
+User-reported command `go test ./... -count=1 -timeout=300s` failed. Visible failures include composed-affine nested SVG BackgroundAlpha/BackgroundImage filterRes pixel mismatches; a nested New-group BackgroundImage publication alpha mismatch (192 vs approximately 239); nested feImage retry budget failures; caller-backdrop contamination in multi-level nested feImage reads; and a composed rotation/shear BackgroundAlpha publication alpha mismatch (210 vs approximately 220). The report was truncated during `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry`, so no claim is made about the unseen tail.
+
+These symptoms span affine/filterRes sampling, nested New-scope publication, feImage read isolation, and retry surface lifetime. A shared lifecycle cause is possible but unproven. The full-suite command did not enable diagnostic tracing. Next run a focused subset with both `GO_SVG_TEMP_PIXEL_TRACE=1` and `GO_SVG_PATTERN_TRACE_ID=feimage`; preserve the complete log. Do not change the pixel budget or weaken assertions. No production fix or new functional PASS is claimed.
