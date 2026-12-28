@@ -6992,3 +6992,11 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - This closes the focused callback-preservation verification slice only. It does not close DEV-1041 nested feImage retry/backdrop isolation, nor does it establish full-suite, race, fuzz, benchmark, SVG 2, or SVG 1.1 conformance.
 - Next: execute the combined callback/rollback group. After that, resume the previously failing nested feImage retry and multi-level backdrop isolation tests; capture the first temporary-pixel rejection and first incorrect Background frame transition before changing production behavior.
 - Evidence: test results are user-reported. No Go command was executed in the remote GitHub editing environment. No conformance percentage or normative ledger row is upgraded.
+
+## 2026-12-29 verification checkpoint — build/vet and callback lifecycle
+
+- User-reported PASS: `go build` and `go vet` both completed successfully.
+- User-reported PASS: the seven-test callback/rollback lifecycle group passed in one run, including callback registration order, feImage cleanup callback preservation, nested snapshot unwind, owner-surface rollback failure paths, skipped snapshot restore, and deferred Background scope restoration.
+- This gives focused build/vet/runtime evidence for the Background cleanup slice, but does not establish the full test suite, race/fuzz/benchmark results, or SVG 2 / SVG 1.1 conformance.
+- The nested feImage retry allocation and multi-level BackgroundImage/BackgroundAlpha caller-backdrop isolation defects remain P0 and open. The relevant tests set their diagnostic switches internally; next run the three focused retry/isolation cases and inspect the first pixel-budget reject and the first unexpected Background frame/publication event.
+- Evidence is user-reported. The remote GitHub editing environment did not execute build, vet, or tests; no local HEAD or Go version stdout was provided. No normative ledger row or coverage percentage is upgraded.
