@@ -1727,3 +1727,21 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 当前 main 的 `seedCurrentBackgroundScope`（提交 `78913a3b`）仅在最近 new ancestor 可用且有 surface 时复制祖先并合成 dst；若最近 new ancestor 不可用或无 surface，循环仍在最近 new 边界停止，ancestor 保持 nil，dst 不应进入 inner surface。用户结果与该分支控制流矛盾，不能贸然修改像素逻辑。
 - 新增 trace 提交 `465fbb97ce86b557016bffd37381fb825897d12c`：打印完整 parent chain 与 ancestor 选择。下一步需在包含最新 main 的源码上重跑这两个子用例并采集 trace，判别是否是未同步代码、实际 frame chain 不同，或另有写入路径。
 - 未执行 Go 测试；该回归仍开放，不标记 PASS。DEV-1039 其他 affine/filterRes 与 feImage 问题继续开放。
+### 2026-12-28 — DEV-1039：修复 root Symbol 扫描及读快照越界发布
+
+- 用户合并测试：seed overlay/uninitialized-boundary 测试未出现在失败列表；unused Symbol 仍失败；nested publication、feImage error/budget/cache/backdrop isolation 和 affine filterRes 仍失败。
+- **修复 unused Symbol root traversal**：`containerHasDescendantBackgroundFilter` 的递归 child loop 会跳过 Symbol，但 root 的直接 child loop 未做相同过滤；fixture 的 root 直接包含 Symbol，因此之前修复未覆盖该路径。提交 `35ed39d3e4caae0590c1a7178e522a6f346502bd`。
+- **确认并修复读快照越界发布**：`publishCurrentBackgroundSnapshot` 原本把 snapshot 内容无条件复制到最近祖先 new frame。feImage、ClipPath、Mask 的读隔离 snapshot parent 正是 caller owner，嵌套 accumulate publication 会改写调用者 backdrop 和 generation，造成 ancestor Pattern cache 被失效。新增 `backgroundContext.discardPublication`，这些三类调用以 `pushBackgroundSnapshot(..., true)` 建立只在事务内部同步、不可向 caller 发布的 snapshot；常规 nested accumulate snapshot 仍允许成功后提交。提交：engine `30cb4d261cc040adb8ba080a1666817cfca34995`，feImage 调用点 `0f64618ce7ea6bbe37bb2ba392c4dbe4c31710ac`。
+- 该事务边界根因与用户报告的 caller backdrop mutation、祖先 Pattern cache invalidation 直接吻合；预算恢复失败与 ErrTemporaryPixelLimit 丢失尚未验证是否同源，仍保持开放。nested New sibling publication alpha 与 affine filterRes 的失败也未处理。
+- 本轮远程 GitHub 文件提交成功；未在本地执行 Go 1.26 编译/测试，不标记 PASS。
+
+建议先执行以下定向 Bash 测试：
+
+```bash
+set -o pipefail
+
+go test \
+  -run '^(TestContainerHasDescendantBackgroundFilterIgnoresUnusedSymbol|TestMultilevelNestedFeImageBackdropScopesRemainIsolated|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated|TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries|TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry)$' \
+  -count=1 -parallel=1 -v -timeout=180s . \
+  2>&1 | tee /tmp/go-svg-dev-1039-snapshot-isolation.log
+```
