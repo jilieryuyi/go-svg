@@ -6910,3 +6910,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - [ ] Run `TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries` and the complete five-test nested feImage regression group on Go 1.26; then run the broader Background/Pattern suites.
 - **Commit:** `9ea326d154297bf3c928ecbbab0c3c3d53234a56`.
 - **Validation:** source-level fix committed through GitHub; the user's only new PASS is `go version`. No Go compile/test was run in the remote GitHub editing environment. The other four reported failures remain unresolved and no rendering PASS or SVG coverage increase is claimed. CI ignored.
+
+### DEV-1048 — Diagnose surviving contextual Pattern cache keys (2026-12-28)
+
+- **Status:** Diagnostic in progress; no behavioral fix claimed.
+- **Evidence:** The nested-feImage regression reports that the ancestor Pattern fast path remains valid and points to the expected tile/cache/background, while its expected cache entry is absent. The cache still contains two entries and two fast-path owners.
+- **Change:** Expanded the focused regression failure message to print every surviving cache key's definition ID, Background frame, nearest New scope, generation, tile, and pixel reservation.
+- **Next:** Use the exact remaining keys to identify whether the ancestor entry was re-keyed, replaced, or removed independently of its fast path; then add a regression assertion and repair the owning lifecycle path.
+- **Validation:** Awaiting the user's Bash test run. No passing test is claimed.
+
