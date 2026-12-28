@@ -1720,3 +1720,10 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 静态核对 `svgFilterRasterSpace` 注释与构造：`rasterToUser` 在 affine geometry 下实际映射 filterRes sample center 到 device space；Background region 的 inverse/transform 也以 device space 为输入。resampler 随后对双线性 tap 使用 device pixel center 的 region membership。当前需要从真实 trace 确认 center/tap 映射与权重，不凭命名推断坐标 bug。
 - `filter.go` 增加 opt-in trace（`GO_SVG_PATTERN_TRACE_ID` 非空时输出），覆盖 affine transform、region mask、sample center、tap weight、tap inclusion 和最终 raster pixel。提交 `0c0ff4c8a458fb577212e07ef33896b4426a690e`，格式修正提交 `008d919a2693a34e21adf8fa23f2d8386210e0d7`。
 - 未执行 Go 编译/测试；未改生产采样语义、像素断言或测试夹具。当前仍为诊断阶段，所有三个失败用例保持开放。
+
+### 2026-12-28 — DEV-1039 最近未初始化 New 边界回归
+
+- 用户定向测试报告：`TestSeedNestedBackgroundScopeDoesNotSkipNearestUninitializedNewScope/unavailable` 与 `/available_without_surface` 均失败，inner pixel 1 实际为不透明蓝色而非透明；同组的祖先 seed + 当前层 overlay 用例未出现在失败列表中。
+- 当前 main 的 `seedCurrentBackgroundScope`（提交 `78913a3b`）仅在最近 new ancestor 可用且有 surface 时复制祖先并合成 dst；若最近 new ancestor 不可用或无 surface，循环仍在最近 new 边界停止，ancestor 保持 nil，dst 不应进入 inner surface。用户结果与该分支控制流矛盾，不能贸然修改像素逻辑。
+- 新增 trace 提交 `465fbb97ce86b557016bffd37381fb825897d12c`：打印完整 parent chain 与 ancestor 选择。下一步需在包含最新 main 的源码上重跑这两个子用例并采集 trace，判别是否是未同步代码、实际 frame chain 不同，或另有写入路径。
+- 未执行 Go 测试；该回归仍开放，不标记 PASS。DEV-1039 其他 affine/filterRes 与 feImage 问题继续开放。
