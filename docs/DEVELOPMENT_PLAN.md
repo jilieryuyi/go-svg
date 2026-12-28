@@ -7037,3 +7037,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - 缺少两条失败测试内部的 `[temporary-pixel-trace] reject` 调用栈和前序 reserve/release 序列，尚不能判断是 retry 工作集峰值设计错误、Surface 生命周期过长，还是资源释放路径遗漏。不得提高像素预算或调整测试余量来掩盖问题。
 - 下一步仅运行两条失败测试并取得完整 trace；定位首次异常预算拒绝及其同时存活的 surface 后，再决定生产代码修复和回归范围。
 - 远程 GitHub 编辑环境未运行 Go 命令；本轮未修改生产代码，未声称任何新测试通过。
+
+
+## DEV-1041 诊断更新 — BackgroundAlpha 重试预算夹具（2026-12-29）
+
+- 用户最新定向输出确认：`TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 本次 PASS。首轮外层 `feBlend` 的 4-pixel 拒绝是预期注入失败；随后相同混合 New/Accumulate scope 链重试成功，基线预留和 scope 恢复断言通过。
+- `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 仍 FAIL，但 trace 将拒绝定位到 `makeBackgroundAlphaSurface`（`background_filter_inputs.go:78`），发生在 inner filter 的第一个 primitive 执行前：当时 `used=maxTemporarySurfacePixels-3`，申请 4 像素，只剩 3 像素。失败清理后预留计数恢复到基线，未显示计数泄漏。
+- 根因是该测试夹具的预算余量与当前执行顺序不一致：原基线 `maxTemporarySurfacePixels-19` 在 Alpha 输入初始化时就会拒绝；失败后将 inner filter 截为第一个 `feComposite` 并不会移除该 primitive 对 `BackgroundAlpha` 的依赖，因此重试仍必然在相同的 Alpha 初始化位置失败。它没有真正覆盖“第二个 primitive 分配失败后重试”的场景。
+- 已将该测试基线调整为 `maxTemporarySurfacePixels-31`，并更新注释：让 BackgroundAlpha、SourceGraphic 和第一个 feComposite 输出先成功，再在第二个 2x2 输出分配处触发预算失败；截去第二个 primitive 后，同一预算下重试应能完成。生产预算常量和生产资源管理逻辑均未修改，断言也未放宽。
+- 这是基于用户 trace 和源码静态追踪作出的夹具修正，尚未由 Go 命令验证。必须由用户运行下方定向测试，确认首轮拒绝确实移动到第二个 primitive，且 retry PASS；若拒绝点不同，再按新的 trace 修正，不得预先登记 PASS。
