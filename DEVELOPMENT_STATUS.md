@@ -1980,3 +1980,20 @@ go test -run '^(TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBa
 这缩小了问题范围：rollback callback、nested snapshot unwind、owner surface rollback、skipped restore 和 unbalanced snapshot 错误报告的测试在本次联合运行中均未报错；当前明确阻塞仍是混合 New/Accumulate 作用域保持激活时，第一次预期失败之后的成功 retry 预算峰值。测试在 retry 前确认 `usedPixels == baseline`、Background frame 和引用栈均恢复，因此单凭该结果不能认定是简单账面泄漏；需要 trace 确定 retry 中哪一笔仍存活的分配触发上限。
 
 本次命令没有启用 `GO_SVG_TEMP_PIXEL_TRACE=1`，故没有 reject 调用栈或 retry allocate/release 时间线。生产代码不变，不提高预算、不更改 fixture 的 27-pixel 余量、不放宽断言。下一步只对该单项测试启用两个既有 trace 开关，收集完整日志。CI ignored。
+
+
+### DEV-1063 — Background rollback 生命周期五项回归通过（2026-12-29）
+
+- 用户报告以下五项测试联合执行通过，exit 0：
+
+```bash
+go test -run '^(TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestBackgroundCaptureFailureRollsBackNewOwnerSurface|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds)$' -count=1 -parallel=1 -v -timeout=180s .
+```
+
+- 该结果确认本次运行中的 nested snapshot unwind、deferred rollback 顺序、owner surface rollback、skipped snapshot restore 隔离和 Background scope deferred restore 五项回归通过。
+- 证据边界：测试结果由用户提供；未附精确 HEAD、Go 版本输出及完整日志。远程 GitHub 编辑环境没有执行 Go 命令。该定向通过不代表 feImage cleanup callback chaining、retry pixel-budget、multi-level backdrop isolation、全量测试或 SVG 标准符合性通过。
+- 下一步优先单独验证 DEV-1057 新增的 callback 链保护回归：
+
+```bash
+go test -run '^TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks$' -count=1 -parallel=1 -v -timeout=180s .
+```
