@@ -31008,3 +31008,6 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - 本轮新增审计确认：`filter.go:4556-4625` 的 `renderFeImageFragment` 在 `renderWithSVGReferenceStack` 内 push snapshot，defer restore，并仅当 snapshot 本次新建且 owner 原先无 surface 时回滚 surface/generation；成功时才 clip 输出并设置 `keepSurface=true`。当前代码结构本身尚未证明 defer 顺序错误；不能为了让 retry 通过而无条件恢复 generation 或清空仍存活 owner surface。
 - `filter.go` 的 filterRes BackgroundAlpha 预捕获路径在 `backgroundRasterInput != nil && bounds 相同` 时从 BackgroundImage raster 派生 Alpha，否则走 `makeBackgroundAlphaRasterSurface`；BackgroundImage 独立走 `materializeBackgroundDeviceInput`。两组 filterRes 像素失败需通过对照 Background device surface、materialized raster 和 final primitive output 定位，不应改为忽略 filterRes。
 - 下一步先执行 DEV-1039 定向测试组（见下方命令），不要再以全量测试作为每轮诊断入口。由于用户命令外层执行器 5m15s 截止，定向组拆分为两批，每批不超过数个用例，单独保存日志；按实际失败逐项修复。
+
+- **DEV-1039 已确认并修复一项独立根因（2026-12-28）**：`temporarySurfaceBudget.seedCurrentBackgroundScope` 在复制最近可用祖先 Background surface 后，没有将当前嵌套 scope 的隔离 destination 合成到新 surface，导致 `TestSeedNestedBackgroundScopeStartsFromAncestorAndOverlaysCurrentLayer` 中的蓝色当前层丢失。已在 `background_filter_inputs.go` 增加 `compositeSurfaceOverBackground(surface, dst, 1)`，并更新注释明确“祖先背景 + 当前 scope 已完成层”的合成顺序。提交：`c5dfae2717e029283e286b412baccab4295dd728`。
+- 该修复尚未由 Go 测试验证。其余 symbol traversal、nested publication、feImage cleanup/cache/budget、affine filterRes 仍独立开放；不得把本次单点修复视为 DEV-1039 完成。
