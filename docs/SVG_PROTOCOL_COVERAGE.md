@@ -18122,3 +18122,10 @@ Status: implementation committed; focused Go test and broader CSS cascade execut
 - This is diagnostic-only: it preserves the requirement that the recovered outer tile paints and does not relax the assertion.
 - Commit: `c96df1b56b5bdadc18598e059951886f75ffa797`.
 - Latest user full-suite run executed tests and reported 1,056 failures; the three shown are subtests of the same nested cache-recovery regression. No conformance coverage increase is claimed until the focused regression passes.
+
+## DEV-1026 — Marker test-oracle corrections
+
+- Corrected three tiny context-paint triangle fixtures to provide fully covered interior sample pixels rather than antialiased boundary samples.
+- Fixed the overflow regression's coordinate model: the marker viewport begins at the marker reference point at the host endpoint x=12, not at the path's initial x=8. The overflow-only comparison now samples x=[16,20).
+- Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876.
+- This is test-only; other Marker failures remain unresolved and no production/conformance coverage advancement is claimed.
