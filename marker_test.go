@@ -15454,3 +15454,32 @@ func TestMarkerPlacementThroughNestedUseMatchesTransformedPath(t *testing.T) {
 	assertMarkerImagesEqual(t, fromUse, direct,
 		"nested use marker placement matches the equivalent transformed path")
 }
+
+// DEV-1020: refX/refY position keywords and zero-percentage CSS math are
+// resolved against the Marker viewBox coordinate origin without shifting
+// expressions that contain no effective percentage contribution.
+func TestComputedMarkerReferenceCoordinateKeywordsAndZeroPercentageOrigin(t *testing.T) {
+	tests := []struct {
+		name, key, value string
+		extent, origin, want float64
+	}{
+		{name: "refX left", key: "refX", value: "left", extent: 8, origin: 10, want: 10},
+		{name: "refX center", key: "refX", value: "center", extent: 8, origin: 10, want: 14},
+		{name: "refX right", key: "refX", value: "right", extent: 8, origin: 10, want: 18},
+		{name: "refY top", key: "refY", value: "top", extent: 4, origin: 20, want: 20},
+		{name: "refY center", key: "refY", value: "center", extent: 4, origin: 20, want: 22},
+		{name: "refY bottom", key: "refY", value: "bottom", extent: 4, origin: 20, want: 24},
+		{name: "zero percentage plus length remains absolute", key: "refX", value: "calc(0% + 2px)", extent: 8, origin: 10, want: 2},
+		{name: "nonzero percentage adds viewBox origin", key: "refX", value: "calc(25% + 2px)", extent: 8, origin: 10, want: 14},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			marker := &svgNode{name: "marker", attrs: map[string]string{tt.key: tt.value}}
+			got := computedMarkerReferenceCoordinate(marker, tt.key, tt.extent, tt.origin, -1, 16, 16)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("computed %s=%q with extent=%v origin=%v: got %v, want %v",
+					tt.key, tt.value, tt.extent, tt.origin, got, tt.want)
+			}
+		})
+	}
+}
