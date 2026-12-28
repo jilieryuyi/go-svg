@@ -1,3 +1,12 @@
+## 2026-12-28 — DEV-1050：嵌套 Filter primitive 执行序列与预算轨迹
+
+- **复核结论**：DEV-1049 已修正 Pattern contextual cache key 的测试匹配。此前将祖先 Pattern fast path 恢复视为当前直接根因的假设缺乏支持，暂不修改该生命周期逻辑。
+- **静态执行路径**：`applySVGFilter` 根据最终输出 primitive 的依赖图计算 `primaryPrimitives`，断开的非主树会被跳过；进入执行的 primitive 错误通过 `primitiveErr` 直接返回。因此“预期外层预算错误没有发生”必须先区分 primitive 被跳过、实际分配峰值与夹具预期不同、或拒绝发生在不同的分配边界。
+- **诊断提交**：在 `filter.go` 添加 `GO_SVG_TEMP_PIXEL_TRACE=1` 控制的 `primitive-skip`、`primitive-enter`、`primitive-exit` 日志，输出 Filter 引用、执行索引、primitive 名称、输入/结果名称、退出错误和当前 `usedPixels`。默认关闭，不改变执行语义。
+- **提交**：`839338bb84777c1ce658c037be35e15d7933db31`；换行修正 `49ec6989ea30b5a568622321ec27c1c2223c827b`。
+- **验证**：远程 GitHub 编辑环境未运行 gofmt、Go 编译或测试；不得标记 PASS。CI 忽略。
+- **下一步**：先运行 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`，确认最终 composite 是否执行及首次预算拒绝位置；再比较 `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 首次失败和重试的 primitive 序列、资源峰值与释放顺序。
+
 ## 2026-12-28 — DEV-1041：嵌套 feImage 多层背景隔离与缓存失效故障定位
 
 - **用户复测**：五项回归全部失败。`TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 未在预期外层阶段触发 `ErrTemporaryPixelLimit`；`TestNestedFeImageFailurePreservesMixedScopePatternCacheEntries` 报告祖先 Pattern tile 快速路径被失效；`TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 的首次失败清理断言通过，但移除内层第二个 primitive 后重试仍返回预算错误；两个多层背景隔离用例出现非预期可见颜色。
