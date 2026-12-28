@@ -1,11 +1,12 @@
-## DEV-1041 复测进展 — 2026-12-29（最新状态已更新）
+## DEV-1041 复测进展 — 2026-12-29（最新状态）
 
-- 历史记录：用户曾报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` PASS；当时 trace 显示首次 4-pixel 输出分配因只剩 3 pixels 而正确拒绝，失败回滚后预算恢复 baseline，随后 retry 成功。该结果只代表当时的代码状态。
-- **最新复测：FAIL。** 用户再次运行六项生命周期/重试回归组，`TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 在 `background_test.go:6359` 的 retry 阶段返回 `temporary rendering surfaces exceed pixel budget`。
-- 本次提供的输出没有预算拒绝调用栈及 reserve/release 轨迹，不能确认是 reservation 泄漏，也不能确认是合法的同时存活 surface 峰值。此前 PASS 不能覆盖这次失败。
-- 不提高像素预算、不修改 fixture headroom、不放宽断言。下一步单独重跑该用例，依据测试内置 trace 找到 retry 阶段具体拒绝分配及其仍存活的 surface owner。
-- 先前 `go build`、`go vet` PASS 是用户此前报告，不作为本轮测试通过证据；远程 GitHub 编辑环境未执行 Go 命令。
-
+- **最新单项复测：PASS。** 用户报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 在单项重跑中通过；同轮用户报告 `go build`、`go vet` 均通过。
+- Trace 确认首次外层 `feBlend` 的 4-pixel 分配在仅剩 3 pixels 时被预期拒绝；失败路径释放后计数回到 baseline `16777189`。
+- 随后在相同混合 New/Accumulate scope 链中重试成功，预算仍为 baseline，filter/use stack 清空，三个 Background scope 按 LIFO 顺序恢复。
+- 此结果取代此前同一用例 retry FAIL 的最新状态；旧 FAIL 仍保留为历史复现记录。它只验证该单项的本次执行，不证明间歇性问题已彻底排除。
+- **DEV-1041 仍未关闭：** Pattern cache entry 保留、多层 BackgroundAlpha retry、BackgroundImage/BackgroundAlpha 双输入隔离等其余目标尚未全部获得本轮 PASS 证据。
+- 不提高像素预算、不修改 headroom、不放宽断言。下一步运行剩余四项核心 Pattern/feImage retry 与 backdrop isolation 回归。
+- 用户报告的 build/vet/test 均未在远程 GitHub 环境独立执行；没有本地 HEAD/Go 版本输出，因此证据归类为用户报告。
 ### DEV-1055 — 修复 feImage budget 变量作用域编译错误（2026-12-28）
 
 - **触发问题：** Go 1.26.5 定向测试在编译阶段失败：`filter.go:4650:24: undefined: budget`，因此目标测试体尚未执行。
