@@ -248,6 +248,10 @@ func (c *patternContextCache) invalidateBackgroundGeneration(frame *backgroundCo
 		if key.background != frame || key.backgroundGeneration == generation {
 			continue
 		}
+		if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+			fmt.Fprintf(os.Stderr, "[pattern-trace] cache-entry-invalidated-generation id=%s frame=%p keyGeneration=%d currentGeneration=%d scope=%p tile=%p pixels=%d\\n",
+				key.definitionID, frame, key.backgroundGeneration, generation, key.backgroundScope, entry.tile, entry.pixels)
+		}
 		if entry.release != nil {
 			entry.release()
 		}
@@ -259,6 +263,11 @@ func (c *patternContextCache) invalidateBackgroundGeneration(frame *backgroundCo
 			pattern.lastContextBackground != frame ||
 			pattern.lastContextBackgroundGeneration == generation {
 			continue
+		}
+		if os.Getenv("GO_SVG_PATTERN_TRACE_ID") != "" {
+			fmt.Fprintf(os.Stderr, "[pattern-trace] cache-fastpath-invalidated-generation id=%s frame=%p oldGeneration=%d currentGeneration=%d scope=%p tile=%p\\n",
+				pattern.definitionID, frame, pattern.lastContextBackgroundGeneration, generation,
+				pattern.lastContextBackgroundScope, pattern.lastContextTile)
 		}
 		pattern.lastContextTile = nil
 		pattern.lastContextValid = false
