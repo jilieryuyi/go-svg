@@ -6919,3 +6919,10 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - **Next:** Use the exact remaining keys to identify whether the ancestor entry was re-keyed, replaced, or removed independently of its fast path; then add a regression assertion and repair the owning lifecycle path.
 - **Validation:** Awaiting the user's Bash test run. No passing test is claimed.
 
+### DEV-1049 — Correct contextual Pattern cache regression key matching (2026-12-28)
+
+- **Status:** Test-fixture correction committed; behavioral regression validation pending.
+- **Root cause:** The focused test searched for the raw Pattern definition ID, but production contextual cache keys append `|context|` and the context-style key. The diagnostic dump showed the ancestor entry still present with the expected tile, Background frame, scope, and generation.
+- **Change:** Match the actual empty-style contextual key (`definitionID + "|context|"`) and also verify Background scope and generation, rather than falsely reporting an eviction.
+- **Validation:** Awaiting the user's Bash test run. This corrects the assertion only; it does not establish that the five nested-feImage regressions pass.
+
