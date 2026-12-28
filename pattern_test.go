@@ -14677,6 +14677,9 @@ func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
 				units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 				transform: identity(),
 				contextual: true, definitionID: "invalid-inner-" + tt.name,
+				// Hand-built Pattern definitions must include computed initial
+				// paint opacities; zero-value opacity fields mean transparent.
+				contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1},
 				content: []*svgNode{{
 					name: "rect",
 					attrs: map[string]string{"width": "1", "height": "1", "fill": "blue"},
@@ -14689,6 +14692,7 @@ func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
 				units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
 				transform: identity(),
 				contextual: true, definitionID: "outer-around-" + tt.name,
+				contentStyle: svgStyle{fillOpacity: 1, strokeOpacity: 1},
 				content: []*svgNode{{
 					name: "rect",
 					attrs: map[string]string{"width": "1", "height": "1", "fill": "url(#inner)"},
