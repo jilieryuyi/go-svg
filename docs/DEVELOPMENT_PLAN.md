@@ -7056,3 +7056,14 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - **Decision:** no production change and no fixture/budget adjustment until the first rejected request and live-surface owners are identified. Preserve the 16M-pixel safety limit and all existing rollback assertions.
 - **Next action:** rerun the single failing test with its existing verbose diagnostics; map the reject stack to the allocation site and reconcile every outstanding surface reservation before changing ownership or release timing.
 - **Verification boundary:** user-reported FAIL; remote GitHub source inspection only, no Go test/build/vet execution in this environment.
+
+
+## DEV-1068 — nested-viewport Pattern content raster failure (2026-12-29)
+
+- **Status:** P0 / OPEN. User reports `go test ./... -json -timeout=300s` failed (1,049 failing tests in the summarized output); `go vet ./...` passed. The retained failure is `TestPatternViewportCacheSeparatesMultipleNestedViewBoxes`; the full JSON output is truncated, so the remaining failures are not classified here.
+- **Observed failure stage:** trace shows the first nested viewport as `12×12 origin=(10,20)`; percentage Pattern geometry resolves to `x=3,width=6,height=12`; the contextual tile builder completes with zero painted pixels and an empty alpha bound. Expected red marks in nested viewports and the restored root viewport are therefore absent.
+- **Cache-key evidence:** the current key includes exact viewport origin and dimensions, target bounds, target transform, and raster scale. This makes a simple omitted-viewport-key-field explanation unsupported by the current evidence. The direct symptom is incorrect/empty content rasterization; the key may still be involved in other assertions but is not yet demonstrated as the cause.
+- **Investigation target:** trace the mapping from nested SVG user coordinates through `contentTransformForTile` / `contentUserTransformForTile` into the canonical tile raster, then through sampling back to device coordinates. Verify the non-zero viewBox origin and root viewport restoration independently.
+- **Constraints:** do not disable cache reuse, increase resource limits, rewrite expected pixels, or weaken nested/root viewport assertions. No production patch is justified until the coordinate mapping is established.
+- **Verification boundary:** test and vet outcomes are user-reported. GitHub source inspection only; no Go commands were executed in the remote editing environment. No SVG coverage percentage is upgraded.
+- **Next:** run the focused regression with the test's built-in Pattern trace and use the complete output to validate the mapping hypothesis before patching.
