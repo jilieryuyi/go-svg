@@ -7067,3 +7067,12 @@ Test commit: c51610d8a0721b5e500fe14ef11b9edfa5f41876. Not executed here; no pas
 - **Constraints:** do not disable cache reuse, increase resource limits, rewrite expected pixels, or weaken nested/root viewport assertions. No production patch is justified until the coordinate mapping is established.
 - **Verification boundary:** test and vet outcomes are user-reported. GitHub source inspection only; no Go commands were executed in the remote editing environment. No SVG coverage percentage is upgraded.
 - **Next:** run the focused regression with the test's built-in Pattern trace and use the complete output to validate the mapping hypothesis before patching.
+
+
+## DEV-1041 复测记录 — 2026-12-29（混合 scope retry trace）
+
+- 用户报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` PASS；同轮 `go build`、`go vet` PASS。
+- trace 证实首次 outer linearRGB `feBlend` 在剩余 3 pixels 时请求 4 pixels，预算按预期拒绝；嵌套 snapshot/scope LIFO unwind、owner surface rollback 后 reservation 回到 baseline `16777189`。
+- 同一 New/Accumulate scope 链的 retry 成功，最终 reservation 仍回到 baseline。该日志没有显示该路径存在残留 reservation。
+- 这只更新该单项的最新执行证据，不关闭 DEV-1041，不推断其它多层 backdrop isolation 已修复；旧 retry FAIL 保留为历史记录。
+- 下一步：验证 `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`，重点检查调用方原始 backdrop 是否保持不变。
