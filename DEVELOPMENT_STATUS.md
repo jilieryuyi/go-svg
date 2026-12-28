@@ -2153,3 +2153,12 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 ```bash
 go test -run '^TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry$' -count=1 -parallel=1 -v -timeout=240s .
 ```
+
+
+## DEV-1041 复测进展 — 2026-12-29（mixed New/Accumulate retry trace）
+
+- **最新用户报告：** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` PASS；同轮 `go build`、`go vet` PASS。
+- 首次 outer `feBlend` 4-pixel request 在 remaining=3 时按预期触发预算拒绝；失败路径完整释放临时 Surface、恢复 snapshot/scope，并 rollback 新建 owner Background surface，reservation 回到 baseline `16777189`。
+- retry 在相同混合 scope 链下成功，snapshot/scope 按 LIFO 恢复，最终 reservation 仍为 baseline。此次 trace 不支持“该测试路径仍有残留像素 reservation”的判断。
+- 该 PASS 不关闭 DEV-1041；caller backdrop 多层隔离与 dual BackgroundImage/BackgroundAlpha 读取仍需独立验证。无生产代码改动、无预算调整、无断言放宽。
+- **下一项：** `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`。
