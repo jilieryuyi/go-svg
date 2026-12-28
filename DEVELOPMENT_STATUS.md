@@ -1919,4 +1919,8 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 验证目标：同一 frame 连续登记的两个延迟清理回调均执行，执行顺序与注册顺序一致，frame 弹栈后不残留回调链。
 - **状态：** 测试代码已写入 `main`；尚未在 Go 1.26.5 环境执行 gofmt/测试/build/vet，不能标记 PASS。CI ignored。
 - 下一步：运行新增测试和 DEV-1051/1054/1055 回归组。
+### DEV-1057 — feImage snapshot cleanup callback chaining
 
+- 生产代码：feImage owner surface rollback 改为通过 `appendBackgroundAfterRestore` 登记，不直接覆盖 frame 回调。
+- 回归测试：`TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks`。
+- 状态：远程源码已更新；Go 1.26.5 下 gofmt、测试、build、vet 待执行。不得标记 PASS；CI ignored。
