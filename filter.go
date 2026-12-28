@@ -4624,10 +4624,19 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 			defer func() {
 				restore()
 				traceBackgroundStack("feimage-snapshot-exit", budget, budget.background, previousFrame)
+				// The owner surface is scaffolding only when this snapshot
+				// actually unwound to its caller. If a deeper snapshot is still
+				// active, restore deliberately refuses to pop it; releasing the
+				// owner's surface here would invalidate a live ancestor in that
+				// still-active snapshot chain.
+				if snapshotPushed && budget.background != previousFrame {
+					traceBackgroundStack("feimage-owner-surface-rollback-skipped", budget, owner, previousFrame)
+					return
+				}
 				// pushBackgroundSnapshot lazily initializes the owner surface.
 				// For feImage that allocation is only scaffolding for the
-				// temporary snapshot; roll it back when the caller had no
-				// backdrop surface before this isolated read.
+				// temporary snapshot; roll it back after a successful unwind
+				// when the caller had no backdrop surface before this read.
 				if snapshotPushed && owner != nil && !ownerHadSurface && owner.surface != nil {
 					if owner.release != nil {
 						owner.release()
