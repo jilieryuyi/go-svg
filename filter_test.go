@@ -31795,7 +31795,6 @@ func TestFirstFeMergeImplicitSourceGraphicAndBackgroundImageRespectSubregion(t *
 // Consolidated background-input coverage for the same SVG filter primitive.
 // --- Consolidated from background_feMerge_background_inputs_order_test.go ---
 func TestFeMergePreservesBackgroundImageAndAlphaInputOrder(t *testing.T) {
-	t.Setenv("GO_SVG_PATTERN_TRACE_ID", "fe-merge-background-order")
 	render := func(t *testing.T, first, second string) color.RGBA {
 		t.Helper()
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
@@ -31822,19 +31821,34 @@ func TestFeMergePreservesBackgroundImageAndAlphaInputOrder(t *testing.T) {
 	}
 
 	// feMergeNode order is painter order: the second input is composited
-	// over the first. BackgroundAlpha is transparent black carrying only
-	// the backdrop's 128 alpha; BackgroundImage retains the red color.
+	// over the first. Both backdrop inputs have alpha 128; BackgroundImage is
+	// premultiplied half-alpha red and BackgroundAlpha is transparent black
+	// carrying the same alpha. The filter's initial color-interpolation-filters
+	// value is linearRGB. The final RGBAAt values are premultiplied sRGB pixels,
+	// including the original half-alpha red backdrop composited by the filter.
 	imageOverAlpha := render(t, "BackgroundAlpha", "BackgroundImage")
 	alphaOverImage := render(t, "BackgroundImage", "BackgroundAlpha")
 
-	if imageOverAlpha.R < 250 {
-		t.Fatalf("BackgroundImage over BackgroundAlpha RGBA = %#v, want red channel near 255", imageOverAlpha)
+	assertPixelNear := func(label string, got, want color.RGBA) {
+		t.Helper()
+		const tolerance = 2
+		for channel, values := range []struct{name string; got, want uint8}{
+			{name: "red", got: got.R, want: want.R},
+			{name: "green", got: got.G, want: want.G},
+			{name: "blue", got: got.B, want: want.B},
+			{name: "alpha", got: got.A, want: want.A},
+		} {
+			delta := int(values.got) - int(values.want)
+			if delta < -tolerance || delta > tolerance {
+				t.Fatalf("%s %s channel = %d, want %d ± %d (RGBA=%#v)", label, values.name, values.got, values.want, tolerance, got)
+			}
+			_ = channel
+		}
 	}
-	if alphaOverImage.R < 100 || alphaOverImage.R > 120 {
-		t.Fatalf("BackgroundAlpha over BackgroundImage RGBA = %#v, want red channel approximately 109", alphaOverImage)
-	}
-	if imageOverAlpha.R <= alphaOverImage.R+100 {
-		t.Fatalf("reversing BackgroundImage/BackgroundAlpha merge order had insufficient effect: image-over-alpha=%#v alpha-over-image=%#v", imageOverAlpha, alphaOverImage)
+	assertPixelNear("BackgroundImage over BackgroundAlpha", imageOverAlpha, color.RGBA{R: 191, A: 224})
+	assertPixelNear("BackgroundAlpha over BackgroundImage", alphaOverImage, color.RGBA{R: 148, A: 224})
+	if imageOverAlpha.R <= alphaOverImage.R+40 {
+		t.Fatalf("reversing BackgroundImage/BackgroundAlpha merge order did not preserve the expected painter-order difference: image-over-alpha=%#v alpha-over-image=%#v", imageOverAlpha, alphaOverImage)
 	}
 }
 
