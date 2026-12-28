@@ -6405,3 +6405,14 @@ CI is fully ignored and is not a validation gate.
 - [ ] 四项通过后继续验证嵌套 SVG、use、旋转/剪切、filterRes、Background scope/cache/budget。
 
 本轮提交：be5f3d9528dd8b9c4372106b5ac1f5bce173b236、e75792be6a2c8e5f1ed4794c8fb447529c7e844a、bc37d4937c060b2cb33681ea785f4c7109d1b1d8。远程未运行 Go 测试，CI 忽略；当前修复状态待用户本地验证。
+
+
+## DEV-1010 — Pattern nested SVG viewport / affine mapping regression (2026-12-28)
+
+- 模块：SVG Pattern / nested SVG viewport / percentage lengths / preserveAspectRatio / viewport clipping。
+- 用户报告：全量 `go test ./... -json -timeout=300s` 失败 1470 项；本轮列出的代表性失败为 `TestPatternPercentagesWithNestedViewBoxMeetAndSlice/meet_letterboxes_vertically`、`TestPatternSkewedContentRespectsTransformedNestedSVGViewportClip`、`TestPatternPercentagesResolveBeforeAncestorViewportTransform`。
+- 当前源码基线：`main` HEAD `4f6225ba7071b770cd7fca6397ddcd38fab7cc82`（2026-12-28）。Pattern 实现已有 `contentTransformForTile`、`contentUserTransformForTile`、`parsePatternCoordinateInViewport`，以及 `GO_SVG_PATTERN_TRACE_ID` / `GO_SVG_PATTERN_TRACE_POINT` 诊断输出；本轮不重复增加另一套日志。
+- 重要基线差异：当前 HEAD 的 `TestPatternPercentagesWithNestedViewBoxMeetAndSlice` meet 样本点为 (10,7)、(18,7)、(10,11)、(18,11)，而用户粘贴的失败日志报告 (10,6)、(18,6)、(10,10)、(18,10)。这表明至少该段失败输出与当前 HEAD 的测试断言版本不一致；在取得 exact-HEAD 运行证据前，不据此修改测试 oracle 或生产矩阵。
+- 初步分层：① Pattern 属性百分比解析（创建 Pattern 时的活动 viewport）；② nested SVG viewBox / preserveAspectRatio 变换；③ Pattern tile 内容栅格变换；④ tile 采样与最终 nested viewport clip。三个用例跨越不同阶段，需先用同一次 exact-HEAD focused run 的 trace 区分，不将其合并为未经证实的单一根因。
+- 下一步：要求 exact-HEAD 对三个用例分别采集 `GO_SVG_PATTERN_TRACE_ID=p` 的完整 stderr；必要时对第三用例追加 `GO_SVG_PATTERN_TRACE_POINT`。重点对照 resolve/build/content-map/sample 日志中的 viewport 尺寸/原点、resolved x/y/width/height、target CTM、tileBounds、contentTransform、paintUserTransform、paintUserSampleTransform 和最终采样坐标。确认差异后再改生产代码，并把回归追加到 `pattern_test.go`。
+- 状态：诊断基线已复核；生产根因未确认；未修改生产代码；远程环境不能执行 Go 测试；不宣称任何本轮测试通过。按用户要求忽略 CI。
