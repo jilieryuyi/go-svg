@@ -1682,3 +1682,10 @@ go test -count=1 -run '^TestPatternTransformKeepsObjectBoundingBoxContentMapping
 - 静态复核确认缓存仅成功发布、失败释放资源、失败后清除 fast-path，外层逐 child 检查 failure generation；现有证据不足以确定透明发生在 Pattern 查找、内层采样坐标/像素，还是颜色回传/外层 rasterization。
 - 下一步使用 `GO_SVG_PATTERN_TRACE_ID='outer-around-unsupported content units,invalid-inner-unsupported content units'` 对该单一子用例同时追踪两层 Pattern。暂不修改生产采样矩阵或 generation 语义。
 - 用户测试：FAIL；本远程 GitHub 编辑环境未执行 Go 测试；不标记 PASS；CI 忽略。
+
+### DEV-1038 补充静态审计（2026-12-28）
+
+- 失败 fixture 位于 `pattern_test.go:14632-14765`；修复后独立内层 tile 有 4 个非透明像素，但外层 child 的实际 paint sampling 使用其自身传入的 bounds/transform，不能据独立构建证明外层采样正确。
+- `paint.go` 的 Pattern paint 最终进入 `sampleWithContext`；已有 trace 可同时覆盖 outer/inner 的 tile build、sample pixelColor 和 content-complete alpha 统计。trace ID 支持逗号分隔；省略 `GO_SVG_PATTERN_TRACE_POINT` 会记录全部采样点。
+- 建议 Bash 串行采集：`set -o pipefail; GO_SVG_PATTERN_TRACE_ID='outer-around-unsupported content units,invalid-inner-unsupported content units' go test -run '^TestInvalidNestedContextualPatternSamplingAbortsOuterCache/unsupported_content_units$' -count=1 -parallel=1 -v -timeout=120s . 2>&1 | tee /tmp/go-svg-dev-1038-pattern-trace.log`。
+- 本轮仅完成源码/测试静态审计；未修改生产代码或测试断言；未执行 Go 测试。根因及修复仍为 0%，用户提供测试结果仍为 FAIL。CI 忽略。
