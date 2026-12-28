@@ -1490,3 +1490,13 @@ go test -count=1 -run '^(TestUserSpacePatternXYAndSizePercentagesUseNestedViewBo
 ```bash
 go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+## 2026-12-28 — DEV-1050：嵌套 Filter primitive 执行序列与预算诊断
+
+- 复核当前 main 后，确认 DEV-1049 修正的是测试对 contextual Pattern cache key 的匹配；祖先缓存条目仍在，暂不再将“恢复祖先 fast path”作为未经证实的生产修复方向。
+- 静态检查 `applySVGFilter`：最终输出依赖图通过 `svgFilterPrimaryPrimitiveIndices` 裁剪断开的非主树；执行循环对非主 primitive 执行 `continue`，对已执行 primitive 的 `primitiveErr` 则直接返回。故外层预期预算失败未出现时，必须先证明最终依赖 primitive 确实进入执行，以及预算拒绝发生在哪次 allocation。
+- `filter.go` 新增 `GO_SVG_TEMP_PIXEL_TRACE=1` 下的 `primitive-skip` / `primitive-enter` / `primitive-exit` 事件，打印 filter、primitive index/name、in/in2/result、error、usedPixels。默认关闭。
+- 提交：`839338bb84777c1ce658c037be35e15d7933db31`、`49ec6989ea30b5a568622321ec27c1c2223c827b`。
+- 未执行 gofmt、go test、go build 或 go vet；不声称测试通过。CI 忽略。
+- 下一步先用 trace 证明 mixed-scope 用例最终 composite 的执行/分配顺序，再追 retry 用例第一次失败与第二次尝试的 live surface 峰值。禁止提高 `maxTemporarySurfacePixels` 或删除断言。
