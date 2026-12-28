@@ -1762,3 +1762,11 @@ go test \
   -count=1 -parallel=1 -v -timeout=180s . \
   2>&1 | tee /tmp/go-svg-dev-1039-snapshot-isolation.log
 ```
+
+### DEV-1044 — 多层 feImage Background 事务生命周期诊断（2026-12-28）
+
+- 用户本轮六项测试中，unused Symbol 测试未报告失败；其余五项仍失败：outer-stage 未返回预期像素预算错误、nested feImage 后祖先 Pattern fast path 丢失、多层失败重试仍超预算，以及两个场景的 caller half-alpha red backdrop 被覆盖。
+- 在 `engine.go`、`filter.go`、`pattern.go` 加入由 `GO_SVG_PATTERN_TRACE_ID` 开启的诊断：Background frame push/restore/skip、snapshot push/restore/publication/discard、feImage snapshot 进出、Pattern fast-path switch/invalidation。无意改变渲染决策。
+- 提交：`9864692ad0631b2fc40004e87463074dc6023efe`、`ac843983cb6a3c52feab323748980b3e98713541`、`71691d44ae9cf84de5561a33a9196622d35c6c04`、`8a7a62bf08a89688dc09e1041174fb7533c227ae`。
+- 下一步必须在用户的 Go 1.26 环境跑 trace，按事件顺序核对每个 snapshot 恢复时当前 frame 是否等于 snapshot、是否发生 restore-skipped、是否有 discardPublication=false 的意外发布、fast-path 是否被 nested scope 覆盖，以及预算分配/释放是否平衡。
+- 未运行 Go 编译或测试；五项 FAIL 状态不变，不宣称修复或覆盖率提升。CI ignored。
