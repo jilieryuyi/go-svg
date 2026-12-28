@@ -6764,10 +6764,10 @@ func TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry(t *tes
 		"middle-target": middleTarget, "inner-target": innerTarget,
 	}
 
-	// Leave one pixel less than the nested live set after the eager
-	// BackgroundAlpha surface and first feFlood output are both reserved.
-	// The first attempt must fail allocating feFlood's 2x2 result; removing
-	// the sole BackgroundAlpha consumer makes retry fit under the same budget.
+	// Leave only three pixels after the nested feImage outputs and eager
+	// BackgroundAlpha surface are reserved. The first attempt must fail when
+	// feFlood requests its 4-pixel result; removing the sole BackgroundAlpha
+	// consumer makes retry fit under the same unchanged budget.
 	baseline := int64(maxTemporarySurfacePixels) - 19
 	budget := &temporarySurfaceBudget{
 		background:  background,
