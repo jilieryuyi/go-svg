@@ -1913,3 +1913,10 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 - 背景像素污染需要追踪 snapshot 的 push、同步、publication、restore 顺序；测试断言本身保持不变。
 
 本次没有足够 trace 证明根因，故未改生产代码、未宣称修复。下一步对上述五项测试启用 `GO_SVG_PATTERN_TRACE_ID=feimage` 与 `GO_SVG_TEMP_PIXEL_TRACE=1`，优先检查 `snapshot-restore-skipped`、`scope-restore-skipped`、`cache-entry-invalidated-scope`、`snapshot-publication-discarded`、`snapshot-published`，并核对像素 allocate/release 是否配对。
+### DEV-1056 — Background afterRestore 回调链回归测试（2026-12-28）
+
+- 新增测试：`TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder`。
+- 验证目标：同一 frame 连续登记的两个延迟清理回调均执行，执行顺序与注册顺序一致，frame 弹栈后不残留回调链。
+- **状态：** 测试代码已写入 `main`；尚未在 Go 1.26.5 环境执行 gofmt/测试/build/vet，不能标记 PASS。CI ignored。
+- 下一步：运行新增测试和 DEV-1051/1054/1055 回归组。
+
