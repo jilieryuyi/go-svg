@@ -6291,8 +6291,9 @@ func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testin
 			"in": "nested", "in2": "flood-a", "operator": "over", "result": "mixed-a",
 		}},
 		{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "flood-b"}},
-		{name: "feComposite", attrs: map[string]string{
-			"in": "mixed-a", "in2": "flood-b", "operator": "over",
+		{name: "feBlend", attrs: map[string]string{
+			"in": "mixed-a", "in2": "flood-b", "mode": "multiply",
+			"color-interpolation-filters": "linearRGB",
 		}},
 	}}
 	innerTarget := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "lime", "filter": "url(#inner)"}}
@@ -6304,7 +6305,7 @@ func TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure(t *testin
 	}
 
 	// Reserve room for the nested feImage chain to finish and force failure
-	// only when the outer Filter reaches its final dependent feComposite allocation.
+	// only when the outer Filter reaches its final linearRGB feBlend allocation.
 	baseline := int64(maxTemporarySurfacePixels) - 19
 	budget := &temporarySurfaceBudget{background: root, usedPixels: baseline, filterStack: make(map[string]bool)}
 	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
