@@ -1639,3 +1639,13 @@ go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure
 - **提交：** `fafef55d1490e826c3e40a400e00664e949712e2` — `test: expose mixed feImage retry cleanup state`。
 - **限制：** 本环境不能执行 Go 测试；尚未获得包含新诊断字段和 `[temporary-pixel-trace] reject` 前后事件的完整失败输出。当前不能判定是 retry 峰值真实超预算，还是 nested invocation 有 surface 未释放。
 - **下一步：** 在最新 main 上重新运行该单项，依据 retry failure state 与 allocation trace 区分预算峰值和资源泄漏，再决定生产代码修复。
+
+
+## 2026-12-29 — DEV-1067：Mixed New/Accumulate nested feImage retry 稳定复测 PASS
+
+- **用户本地测试结果：** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 单项复测 PASS（exit 0）。这次输出包含前一轮新增诊断所需的完整 trace。
+- **首次执行：** 三层 Background scope 正常建立；嵌套 feImage 分别分配目标 surface 和 Background snapshot；inner `feBlend` 正常结束，snapshot 及嵌套 surface 按序释放。随后 outer `feBlend` 的第二个中间 raster 申请 4 pixels 时，`used=16,777,213`、`remaining=3`，预算拒绝符合测试设计。
+- **回滚证据：** 错误展开后临时像素从 `16,777,213` 逐步释放，最终回到 baseline `16,777,189`；feImage owner surface 回滚到 generation 0/空 surface；三层 scope 按 LIFO 恢复。
+- **retry：** 同一预算下重跑嵌套 feImage 链，nested snapshots 和临时 surface 正常申请/释放；retry 输入移除了触发预期预算拒绝的 outer 末尾 primitive，最终成功。没有发现资源残留或额外预算拒绝。
+- **结论：** 本次单项复测与此前六项联合 PASS 的 trace 一致，DEV-1067 mixed-scope rollback/retry 可标记为已验证。此前一次单项失败已被这次带诊断的 PASS 复测覆盖；不代表其他 DEV-1041/Pattern cache/dual-backdrop 测试通过。
+- **生产代码未修改；** 没有提高预算、降低断言或跳过测试。Go 测试由用户本地执行。
