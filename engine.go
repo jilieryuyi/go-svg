@@ -268,6 +268,20 @@ func (b *temporarySurfaceBudget) currentEnableBackground() enableBackground {
 // policy. It deliberately allocates no pixels; the later accumulation
 // boundary owns surface creation. The returned closure restores the exact
 // previous scope and is safe to defer on every traversal exit path.
+// traceBackgroundStack records exact frame transitions for nested Background
+// scope and feImage snapshot diagnostics. It is opt-in through the existing
+// GO_SVG_PATTERN_TRACE_ID switch and does not affect rendering decisions.
+func traceBackgroundStack(event string, budget *temporarySurfaceBudget, frame, previous *backgroundContext) {
+	if os.Getenv("GO_SVG_PATTERN_TRACE_ID") == "" { return }
+	current := (*backgroundContext)(nil)
+	if budget != nil { current = budget.background }
+	frameGeneration, previousGeneration := uint64(0), uint64(0)
+	if frame != nil { frameGeneration = frame.generation }
+	if previous != nil { previousGeneration = previous.generation }
+	fmt.Fprintf(os.Stderr, "[pattern-trace] background-stack event=%s current=%p frame=%p frameGeneration=%d previous=%p previousGeneration=%d\\n",
+		event, current, frame, frameGeneration, previous, previousGeneration)
+}
+
 func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) func() {
 	if b == nil {
 		return func() {}
@@ -287,12 +301,14 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 		frame.surface = previous.surface
 	}
 	b.background = frame
+	traceBackgroundStack("scope-push", b, frame, previous)
 	restored := false
 	return func() {
 		// Scope restoration is stack-ordered. An outer restore attempted
 		// while a child is active must wait rather than releasing resources
 		// still visible to that child or replacing the current frame.
 		if b.background != frame {
+			traceBackgroundStack("scope-restore-skipped", b, frame, previous)
 			return
 		}
 		// A caller may explicitly restore and also defer the same closure.
@@ -318,6 +334,7 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 		// a stale reference to a snapshot that has already been released.
 		frame.surface = nil
 		b.background = previous
+		traceBackgroundStack("scope-restored", b, frame, previous)
 	}
 }
 
@@ -397,9 +414,11 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle, 
 		discardPublication: len(discardPublication) > 0 && discardPublication[0],
 	}
 	b.background = snapshot
+	traceBackgroundStack("snapshot-push", b, snapshot, previous)
 	restored := false
 	return func() {
 		if b.background != snapshot || restored {
+			traceBackgroundStack("snapshot-restore-skipped", b, snapshot, previous)
 			return
 		}
 		restored = true
@@ -412,6 +431,7 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle, 
 			snapshot.surface = nil
 		}
 		b.background = previous
+		traceBackgroundStack("snapshot-restored", b, snapshot, previous)
 	}, nil
 }
 
