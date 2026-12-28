@@ -19338,22 +19338,17 @@ func TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface(t *testing.T) 
 	// the owner surface. This test models a failed nested unwind and verifies
 	// that the outer feImage cleanup does not reclaim a still-live owner.
 	restoreInner()
-	if budget.background != outerSnapshot {
-		t.Fatalf("inner snapshot restore = %p, want outer snapshot %p", budget.background, outerSnapshot)
+	if budget.background != root {
+		t.Fatalf("inner snapshot restore = %p, want pending outer restore to return to root %p", budget.background, root)
 	}
-	if outerSnapshot.release != nil {
-		outerSnapshot.release()
-		outerSnapshot.release = nil
-		outerSnapshot.surface = nil
+	if outerSnapshot.release != nil || outerSnapshot.surface != nil {
+		t.Fatal("pending outer snapshot was not released after its child unwound")
 	}
-	budget.background = root
-	if root.release != nil {
-		root.release()
-		root.release = nil
-		root.surface = nil
+	if root.release != nil || root.surface != nil {
+		t.Fatal("feImage owner scaffolding was not released after deferred snapshot unwind")
 	}
 	if budget.usedPixels != 0 {
-		t.Fatalf("temporary pixels after explicit nested unwind = %d, want 0", budget.usedPixels)
+		t.Fatalf("temporary pixels after deferred nested unwind = %d, want 0", budget.usedPixels)
 	}
 }
 
