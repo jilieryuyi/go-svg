@@ -6647,3 +6647,14 @@ go test -run '^(TestComputedMarkerReferenceCoordinateResolvesLocalCustomProperty
 **提交**：`7a1828d2924b2c17defbdbe9b062dd12fe892c83`。测试仅为 AUTHORED / UNVERIFIED；远程编辑环境未执行 Go 测试，CI 忽略。
 
 **下一步**：优先恢复本地独立构建缓存与 Go 标准库环境，再执行 DEV-1016–1020 的 Marker 测试组；之后回到 DEV-1011，按 Background surface trace 确认 Pattern nested-group 首次分配入口，避免无证据改动共享生命周期。
+
+## DEV-1021 — Closed-subpath marker-start auto-start-reverse（2026-12-28）
+
+- [x] 修复闭合子路径起点的 Marker 方向语义：切线求解仍使用 seam join 模式，但独立保留原始 marker position，确保 `orient="auto-start-reverse"` 在 marker-start 仍反转 180°。
+- [x] 在既有 `marker_test.go` 增加闭合 seam 与普通开放路径起点的角度对照回归，防止重复反转。
+- [ ] 运行 DEV-1021 focused 测试及 Marker 组测试；执行 gofmt、go test、go vet、go build。
+- [ ] 对闭合 path 与 polygon/polyline 的 start marker 做实际 raster 对照，确认所有 path flatten 形态均遵循相同方向规则。
+
+**代码提交**：`de34193aa5c945766a405811e318168da2f590dc`；**测试提交**：`0137b266a2d94c42003bc30fe13bcad335d45deb`。
+
+**标准依据**：SVG 2 §13.7.1–13.7.4；`auto-start-reverse` 在 marker-start 上相对 auto 旋转 180°。本次为源码级修复和测试编写，尚未在 Go 环境执行，不提升 VERIFIED 状态。CI 忽略。
