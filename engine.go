@@ -144,6 +144,9 @@ type backgroundContext struct {
 	regionMapped bool
 	regionEmpty bool
 	discardPublication bool
+	restorePending bool
+	restore func()
+	afterRestore func()
 }
 
 // configureBackgroundRegion maps an explicit user-space region through
@@ -304,25 +307,17 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 	b.background = frame
 	traceBackgroundStack("scope-push", b, frame, previous)
 	restored := false
-	return func() {
-		// Scope restoration is stack-ordered. An outer restore attempted
-		// while a child is active must wait rather than releasing resources
-		// still visible to that child or replacing the current frame.
-		if b.background != frame {
-			traceBackgroundStack("scope-restore-skipped", b, frame, previous)
-			return
-		}
-		// A caller may explicitly restore and also defer the same closure.
-		// Make restoration one-shot so a later invocation cannot pop a newer
-		// nested scope back to this frame's parent.
+	var restore func()
+	restore = func() {
 		if restored {
 			return
 		}
+		if b.background != frame {
+			frame.restorePending = true
+			traceBackgroundStack("scope-restore-pending", b, frame, previous)
+			return
+		}
 		restored = true
-		// Pattern cache keys and fast paths can retain this frame after the
-		// traversal leaves the scope. Invalidate those entries before releasing
-		// the frame's surface so neither the tile nor its Background ancestry
-		// outlives the scope that defined its pixels.
 		if cache := b.patternContexts; cache != nil {
 			cache.invalidateBackgroundFrame(frame)
 		}
@@ -330,13 +325,16 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 			frame.release()
 			frame.release = nil
 		}
-		// Accumulate frames borrow their ancestor's surface. Drop that borrowed
-		// pointer on scope exit as well; otherwise a restored frame can retain
-		// a stale reference to a snapshot that has already been released.
 		frame.surface = nil
+		frame.restore = nil
 		b.background = previous
 		traceBackgroundStack("scope-restored", b, frame, previous)
+		if previous != nil && previous.restorePending && previous.restore != nil {
+			previous.restore()
+		}
 	}
+	frame.restore = restore
+	return restore
 }
 
 // pushBackgroundSnapshot creates an isolated, budgeted working copy of the
@@ -417,9 +415,14 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle, 
 	b.background = snapshot
 	traceBackgroundStack("snapshot-push", b, snapshot, previous)
 	restored := false
-	return func() {
-		if b.background != snapshot || restored {
-			traceBackgroundStack("snapshot-restore-skipped", b, snapshot, previous)
+	var restore func()
+	restore = func() {
+		if restored {
+			return
+		}
+		if b.background != snapshot {
+			snapshot.restorePending = true
+			traceBackgroundStack("snapshot-restore-pending", b, snapshot, previous)
 			return
 		}
 		restored = true
@@ -431,10 +434,20 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle, 
 			snapshot.release = nil
 			snapshot.surface = nil
 		}
+		snapshot.restore = nil
 		b.background = previous
 		traceBackgroundStack("snapshot-restored", b, snapshot, previous)
-	}, nil
-}
+		if snapshot.afterRestore != nil {
+			after := snapshot.afterRestore
+			snapshot.afterRestore = nil
+			after()
+		}
+		if previous != nil && previous.restorePending && previous.restore != nil {
+			previous.restore()
+		}
+	}
+	snapshot.restore = restore
+	return restore, nil
 
 
 // publishCurrentBackgroundSnapshot commits a successfully rendered nested
