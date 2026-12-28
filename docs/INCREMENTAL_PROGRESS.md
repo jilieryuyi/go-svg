@@ -9596,3 +9596,10 @@ undefinedundefined
 - Added a rendering-level regression to the existing `marker_test.go`: closed-subpath `auto-start-reverse` output must match the explicit angle rotated 180° from the corresponding `auto` output. Cases cover implicit continuation, skipped zero-length continuation, and explicit moveto.
 - User's latest empty test run fails while resolving Go standard-library imports under `C:\\Program Files\\Go\\src\\crypto\\...`: files import internal FIPS140 packages that are missing from the active GOROOT. Since `go test -run '^$'` cannot compile even the empty test selection, no Go-SVG test body has executed. Diagnose/repair the Go SDK installation (and verify all go.exe paths/GOROOT) rather than cleaning GOCACHE again.
 - Test authored, not run; no PASS or protocol conformance increase. CI ignored.
+
+## DEV-1023 — Marker position-specific reversal and cache lock
+
+- Added start/mid/end seam regression coverage: only marker-start receives the 180° auto-start-reverse adjustment.
+- Test commit: `8722ee8c3361aa0949464d255c7de893b5e51793`.
+- User's latest cache-clean result is an access-denied unlink under `D:\\gocache`; likely locked file or insufficient permission. This is distinct from the incomplete Go standard-library tree. Avoid repeated `go clean -cache`; after repairing GOROOT, use a fresh process-local GOCACHE under TEMP to bypass the locked shared cache.
+- Tests not run; no pass claimed. CI ignored.
