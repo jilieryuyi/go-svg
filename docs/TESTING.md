@@ -208,3 +208,21 @@ The failing fixture checks that temporary pixel reservations return to baseline 
 ## Test command format correction (2026-12-29)
 
 Earlier diagnostic examples in this guide used compound shell commands with `git pull`, `set -o pipefail`, redirection, and `tee`. Those examples are superseded by the mandatory user command-format preference at the top of this guide. Do not copy or reuse those forms. Set diagnostic environment variables inside the Go test with `t.Setenv`; provide only a single-line plain `go test ...` command. Do not add output redirection, pipelines, or log capture.
+
+
+## User-reported mixed-scope retry failure (2026-12-29, DEV-1062)
+
+- **Exact command:** `go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=240s .`
+- **Reported result:** FAIL, exit code 1; retry fails at `background_test.go:6359` while allocating an SVG Filter intermediate raster: `ErrTemporaryPixelLimit`.
+- **Fixture history:** Recent main commits narrowed the inner Filter region and inner target to 1×1, removed an unnecessary SourceGraphic dependency, constrained the nested feImage raster, and retained a 27-pixel budget headroom to isolate the intended outer-stage failure. The latest reported retry still fails.
+- **What is established:** The test's first-attempt cleanup assertion checks `budget.usedPixels == baseline` before retry. This rules out a simple residual counter delta at that assertion, but does not establish the retry's simultaneous live-surface peak.
+- **What remains unknown:** The user's report does not include the `[temporary-pixel-trace] reject` line or its Go stack, so the rejected request size, used count, and exact allocation caller are unavailable. Do not infer a production lifecycle defect or change the budget from this abbreviated output.
+- **Static inspection:** `reservePixels` enforces the render-scoped 16 Mi-pixel limit; `allocate` reserves before constructing an RGBA surface and returns an idempotent release wrapper. Filter invocation outputs may remain reserved until invocation close. This supports inspecting the actual retry peak rather than assuming last-read release.
+- **Decision:** No production code or assertion was changed. No Go command was run by the remote GitHub editing environment. No PASS is claimed. CI is ignored per project policy.
+- **Next evidence required:** Rerun the focused test and provide the complete diagnostic output around the first `[temporary-pixel-trace] reject` record, including the printed stack and preceding allocation/release records. The test already enables both diagnostic switches internally; do not set shell environment variables.
+
+**Next test:**
+
+```bash
+go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=240s .
+```
