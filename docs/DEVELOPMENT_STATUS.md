@@ -5156,3 +5156,10 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - Static source review: `contextualTile` clears failed fast-path state, uses render-scoped cache keys, and checks the failure generation after each outer child. `getOrBuild` releases failed unpublished tiles. The exact point where the nested sample becomes transparent is not yet proven; do not change sampling matrices or test expectations speculatively.
 - Next: run the focused test on the same main HEAD with trace IDs for inner and outer definitions, then compare the nested sample path before changing production behavior. Preserve all five subtests.
 - No production fix or test pass claimed. Remote GitHub editing environment cannot run Go tests; CI ignored.
+
+
+### DEV-1037 — Multi-definition Pattern tracing（2026-12-28）
+
+- Updated `patternTraceMatchesID` to accept comma-separated exact definition IDs. Existing one-ID environment values remain compatible; whitespace around list entries is ignored.
+- This enables simultaneous trace of the outer and inner definitions in DEV-1036, including each definition's resolve/build/content-map/sample/content-complete/build-failed events.
+- Pending focused execution on the user's Go 1.26 environment. No production rendering behavior changed and no test pass is claimed. CI ignored.
