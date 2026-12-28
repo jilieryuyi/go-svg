@@ -462,3 +462,17 @@ go test -run '^TestPatternViewportCacheSeparatesMultipleNestedViewBoxes$' -count
 - **Interpretation:** The initial budget rejection is the intentional failure stimulus, not a test failure. This PASS supersedes the earlier retry-FAIL report for this execution, but does not by itself rule out intermittent behavior or verify the other nested backdrop isolation cases.
 - **Evidence boundary:** User-reported local execution; exact local HEAD and Go version were not included. The remote GitHub editing environment did not execute Go commands. No coverage or conformance percentage is inferred.
 - **Next focused regression:** `TestMultilevelNestedFeImageBackdropScopesRemainIsolated`, to verify that multi-level Background scopes do not alter the caller's backdrop.
+
+
+## 2026-12-29 — multi-level nested feImage Background scope isolation PASS
+
+- **User-reported result:** `TestMultilevelNestedFeImageBackdropScopesRemainIsolated` PASS; `gofmt -w engine.go background_test.go` completed successfully (exit 0).
+- **Coverage meaning:** the nested middle/leaf feImage path reads BackgroundAlpha in independently-created Background scopes while reusing a shared static Pattern. The test's pixel assertions confirm the caller's half-alpha red backdrop remains unchanged after the nested render chain.
+- **Change boundary:** this report confirms formatting completed for the two named files; it does not establish which source lines changed. No production behavior change, build, vet, full-suite, race, or coverage result is claimed in this checkpoint.
+- **Next focused regression:** dual BackgroundAlpha + BackgroundImage reads through the same multi-level nested feImage chain.
+
+**Next test:**
+
+```bash
+go test -run '^TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated$' -count=1 -parallel=1 -v -timeout=180s .
+```
