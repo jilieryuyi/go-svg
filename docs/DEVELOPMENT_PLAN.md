@@ -6514,3 +6514,29 @@ Get-ChildItem (Join-Path $goroot 'src\internal') -Directory | Where-Object Name 
 **提交**：生产 `ecb41837d08b064e0b31c0c60748e1c22fe847f7`；测试 `90bbf501dee48efc5dd1240245723133b77cd2e6`。源码与测试已提交；因用户本地 Go 标准库导入错误，本轮无法执行 Go 测试，不宣称通过。CI 忽略。
 
 **状态**：实现/回归源码 `AUTHORED`；运行时验证 `BLOCKED`；协议接受 `PENDING`。
+
+## DEV-1014 — Windows GOCACHE 缓存文件丢失（2026-12-28）
+
+**用户本地验证结果**：`go test ./... -count=1 -timeout=300s` 在标准库依赖导入期间失败，错误涉及 `D:\gocache` 下多个不同哈希的缓存文件（`cmp`、`image/color`、`internal/cpu`、`crypto/internal/fips140deps/godebug`、`internal/runtime/sys`、`maps`、`internal/oserror`、`internal/sysinfo` 等）；`vet` 同样无法打开这些缓存文件。三个项目包均 build failed。
+
+**判断**：相较 DEV-1012 的标准库源码包缺失，本轮 Go 已进入缓存读取阶段，但缓存路径中的多个对象不存在或无法访问。没有项目测试用例执行；这仍是工具链/构建缓存层的阻塞，不能归因于 SVG 源码。可能原因包括缓存被外部清理、缓存目录访问/磁盘异常，或多个 Go 进程并发写入/清理；现有日志不足以确定具体原因。
+
+**建议恢复步骤（PowerShell；先停止其他 Go 构建进程）**：
+
+```powershell
+where.exe go
+go version
+go env GOROOT GOCACHE GOMODCACHE
+go clean -cache
+$freshCache = Join-Path $env:LOCALAPPDATA 'go-build-svg'
+New-Item -ItemType Directory -Force $freshCache | Out-Null
+$env:GOCACHE = $freshCache
+go env GOCACHE
+go test ./... -run '^$' -timeout=300s
+```
+
+若 `go clean -cache` 自身失败，可直接创建新目录并设置 `GOCACHE` 后重试；不要将新旧 Go 构建进程同时指向同一缓存目录。若仍报文件不存在，检查 D: 盘健康、空间、权限及杀毒/清理软件对 `D:\gocache` 的处理。不要手工伪造或复制缓存哈希文件。
+
+**DEV-1013 补充**：新增 `TestMarkerReferenceCSSMathWithNonZeroViewBoxOrigin`，覆盖 viewBox `10 20 8 4` 下 `calc(25% + 1px)` / `calc(75% + 1px)` 与绝对参考坐标 `13` / `24` 的实际渲染等价性；提交 `af277fb6ef30c82abf0a4e139ac0befc1cd89755`。仍待本地执行。
+
+**项目状态**：本轮不修改生产代码、不调整测试 oracle、不更新已验证覆盖率；Marker CSS math 源码及补充测试已提交，运行时验证仍 `BLOCKED`。CI 忽略。
