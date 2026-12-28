@@ -40,3 +40,9 @@ When a requirement changes, update the appropriate normative ledger with its exa
 - The user reported successful `go build`, `go vet`, and the seven-test Background/feImage callback and rollback lifecycle group.
 - This strengthens implementation-level regression evidence for resource cleanup and snapshot restoration. It does not establish clause-level SVG 2 or SVG 1.1 conformance, visual interoperability, full-suite status, or a coverage percentage. No normative ledger entry is upgraded.
 - Nested feImage retry pixel-budget and multi-level caller-backdrop isolation defects remain open.
+
+
+## Additional verification evidence (2026-12-29, mixed-scope retry)
+
+- The user reported PASS for `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`. Its intentional first-attempt pixel-budget rejection is followed by successful rollback assertions and a successful retry under the same nested mixed New/Accumulate scopes.
+- This adds regression evidence for feImage failure recovery and Background scope/resource restoration. It does not prove multi-level BackgroundAlpha retry, dual-backdrop isolation, visual interoperability, full-suite status, or any individual SVG 2 / SVG 1.1 normative clause. No coverage percentage or conformance ledger row is upgraded.
