@@ -5126,3 +5126,9 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - 静态复核 `renderNodeWithBackgroundCapture`：它会按 `dst.Bounds()` 调用 `ensureBackgroundSurface`，渲染后 `synchronizeBackgroundSurface(dst)`；Pattern 内容的 `renderNodeContent` 已跳过普通 accumulate snapshot，但 per-child capture helper 本身没有显式 `patternContentContext` 判断。该路径是重点检查对象，尚不能仅凭静态调用链断言它就是本次 8×8 surface 的创建者（capture owner 相等时会绕过 capture）。
 - 下一步需对 direct_child / nested_group 同时打印 frame surface 首次分配的调用路径、Filter invocation 的 device/raster bounds、`rasterToUser`、Pattern sample transform 及 resampled 输入像素；确定是谁把 frame surface 变成 8×8 后再修复。避免直接改矩阵或改变测试期望。
 - 本轮未修改生产代码、测试 oracle 或诊断代码；未运行 Go 测试；CI 忽略。
+
+### DEV-1032 Go 版本基线更新（2026-12-28）
+
+- `go.mod` 已由 `go 1.23.0` 更新为 `go 1.26.0`，提交 `a1b9cb2f934a0e1bd8724c277046a563a3f09967`。
+- Go 1.26.12 是截至本次记录可用的 Go 1.26 补丁版本；建议 Windows 开发环境安装完整的 Go 1.26.12 SDK，而非仅修改 go.mod。官方版本历史列出 Go 1.26.12 于 2026-12-08 发布。
+- 当前本地环境此前在标准库导入阶段报告多个公开包和内部包缺失，故 Go 1.26 升级后的编译与测试仍未验证。修复 SDK 后先运行 `go version`、`go env GOROOT GOTOOLDIR GOVERSION`，再运行 `go test -run '^$' -count=1 -timeout=60s .`。
