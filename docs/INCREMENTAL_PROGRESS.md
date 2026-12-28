@@ -9590,3 +9590,9 @@ undefinedundefined
 - Regression test added to the existing `marker_test.go`; includes an open-subpath guard against double reversal.
 - Commits: `de34193aa5c945766a405811e318168da2f590dc` (production), `0137b266a2d94c42003bc30fe13bcad335d45deb` (test).
 - Local validation is pending; the remote GitHub editing environment does not execute Go. No CI status is used and no test pass is claimed.
+
+## DEV-1022 — Closed-seam Marker raster oracle and SDK diagnosis
+
+- Added a rendering-level regression to the existing `marker_test.go`: closed-subpath `auto-start-reverse` output must match the explicit angle rotated 180° from the corresponding `auto` output. Cases cover implicit continuation, skipped zero-length continuation, and explicit moveto.
+- User's latest empty test run fails while resolving Go standard-library imports under `C:\\Program Files\\Go\\src\\crypto\\...`: files import internal FIPS140 packages that are missing from the active GOROOT. Since `go test -run '^$'` cannot compile even the empty test selection, no Go-SVG test body has executed. Diagnose/repair the Go SDK installation (and verify all go.exe paths/GOROOT) rather than cleaning GOCACHE again.
+- Test authored, not run; no PASS or protocol conformance increase. CI ignored.
