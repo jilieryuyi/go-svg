@@ -16,6 +16,14 @@
 - Keep diagnostic setup reproducible and self-contained in the test. Do not require a separate shell setup step or rely on inherited user environment state.
 - Apply these rules to all future Go-SVG development, regression tests, build checks, and verification follow-ups.
 
+## Mandatory next-test instruction in every development response
+
+- Every Go-SVG development response to the user must include a concrete next-step test instruction, including responses that report a diagnosis, a code/documentation change, an environment limitation, or an incomplete investigation.
+- The instruction must identify exactly what the user should test next and provide the complete command as one physical line. For test execution, provide a single-line `go test ...` command; never wrap or split it.
+- Choose the narrowest test that validates the latest change or resolves the current blocking failure. Do not repeat a broader suite when a focused regression is the correct next step.
+- If no code change was made because execution or editing is unavailable, still provide the most useful next test command based on the current evidence, and state honestly what it can and cannot validate.
+- Put the next-test instruction at the end of the response so the user can copy it directly. Do not omit it.
+
 ## Required preflight (Bash)
 
 Run from the repository root and preserve the complete output:
