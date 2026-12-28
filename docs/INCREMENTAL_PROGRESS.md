@@ -9636,3 +9636,12 @@ undefinedundefined
 - [ ] Run compile-only and focused tests with a fresh isolated cache instead: `$env:GOCACHE = Join-Path $env:TEMP 'go-svg-gocache'; New-Item -ItemType Directory -Force $env:GOCACHE; go test -run '^$' -count=1 -timeout=60s .`.
 - [ ] If the isolated cache still fails, inspect active Go processes/file locks and verify the installed SDK. Do not kill unrelated processes or delete the shared cache blindly.
 - No Go-SVG source changes and no test pass/coverage increase in this step; this is an environment recovery action. CI ignored.
+
+
+## DEV-1030 — Go 标准库源码树不完整（2026-12-28）
+
+- User ran compile-only `go test -run '^$' -count=1 -timeout=60s .` with a fresh isolated GOCACHE. It still fails during standard-library loading, before Go-SVG package tests execute.
+- The active GOROOT reported by the compiler is `C:\\Program Files\\Go`. Runtime imports cannot resolve `internal/chacha8rand`, `internal/profilerecord`, and `internal/runtime/gc/scan` under that GOROOT.
+- Conclusion: this is no longer explained by the locked shared cache alone. The Go installation/source tree is incomplete or the selected go.exe and GOROOT are from mismatched installations/versions. Do not run `go clean -cache`, delete caches, or change Go-SVG code to compensate.
+- Next: inspect `where.exe go`, `go version`, `go env GOROOT GOTOOLDIR GOVERSION`, and `Test-Path` for the three package directories; repair/reinstall one consistent official Go SDK. Then retry compile-only before any focused project tests.
+- No Go-SVG source/test change, no test body executed, no pass or coverage increase claimed. CI ignored.
