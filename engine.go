@@ -326,6 +326,7 @@ func (b *temporarySurfaceBudget) pushBackgroundScope(value enableBackground) fun
 			frame.release = nil
 		}
 		frame.surface = nil
+		frame.restorePending = false
 		frame.restore = nil
 		b.background = previous
 		traceBackgroundStack("scope-restored", b, frame, previous)
@@ -434,6 +435,7 @@ func (b *temporarySurfaceBudget) pushBackgroundSnapshot(bounds image.Rectangle, 
 			snapshot.release = nil
 			snapshot.surface = nil
 		}
+		snapshot.restorePending = false
 		snapshot.restore = nil
 		b.background = previous
 		traceBackgroundStack("snapshot-restored", b, snapshot, previous)
