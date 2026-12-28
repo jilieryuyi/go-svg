@@ -2007,3 +2007,19 @@ go test -run '^TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks$' -cou
 - **Remaining open work:** nested feImage retry allocation still reports `ErrTemporaryPixelLimit` in prior user runs; multi-level BackgroundAlpha/BackgroundImage backdrop contamination remains unresolved. These PASS results do not close those defects.
 - **Validation boundary:** Both results are user-reported local Go 1.26.x test results. The remote GitHub editing environment did not execute Go, gofmt, build, vet, race, full-suite, fuzz, benchmark, or coverage commands. No SVG conformance percentage or ledger status is upgraded.
 - **Next:** run the combined callback/rollback lifecycle group, then return to the three known failing nested-feImage retry/isolation cases with their in-test diagnostics enabled.
+
+### DEV-1065 — build、vet 与 callback/rollback 生命周期联合验证（2026-12-29）
+
+- **用户报告 PASS：** `go build` 全部通过。
+- **用户报告 PASS：** `go vet` 全部通过。
+- **用户报告 PASS：** 七项 callback / Background 生命周期联合测试通过，exit 0：
+  - `TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder`
+  - `TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks`
+  - `TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind`
+  - `TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds`
+  - `TestBackgroundCaptureFailureRollsBackNewOwnerSurface`（含 layer allocation failure、child render failure 两个子场景）
+  - `TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface`
+  - `TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds`
+- **结论范围：** 当前 callback 注册顺序、feImage cleanup callback 保留、snapshot unwind、owner surface rollback 和 deferred scope restore 的专项验证形成了 build/vet/定向测试三类用户报告证据。未据此推断全量测试、Race、Fuzz、Benchmark 或 SVG 标准符合性。
+- **遗留 P0：** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 与 `TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry` 的 retry 预算问题，以及多层 BackgroundImage/BackgroundAlpha 读取污染 caller backdrop，仍未关闭。相关测试内部已用 `t.Setenv` 启用 temporary-pixel 与 Pattern/Background trace；下一步应直接运行定向诊断组，保留完整输出，定位首次 reject 和首次错误 frame/publication 事件。
+- **验证边界：** build、vet、测试均为用户报告；远程 GitHub 编辑环境未执行这些命令。未提供本地 HEAD 与 Go 版本 stdout；不宣称仓库本地工作区或完整质量门禁已核验。
