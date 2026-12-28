@@ -1838,6 +1838,16 @@ func containerHasDescendantBackgroundFilter(root *svgNode, ids map[string]*svgNo
 		return false
 	}
 	for _, child := range root.children {
+		// The root's direct children enter visit without passing through a
+		// parent's child loop. Apply the same inert-resource rule here so a
+		// top-level, uninstantiated Symbol cannot be mistaken for live Pattern
+		// content. Referenced Symbols remain visible through the explicit use
+		// branch above.
+		switch child.name {
+		case "defs", "symbol", "clipPath", "filter", "linearGradient",
+			"radialGradient", "pattern", "mask", "marker":
+			continue
+		}
 		if visit(child) {
 			return true
 		}
