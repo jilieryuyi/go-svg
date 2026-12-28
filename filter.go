@@ -8545,6 +8545,16 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 	if dst == nil || src == nil || dst.Bounds() != space.rasterBounds || space.userBounds.Empty() {
 		return fmt.Errorf("invalid SVG background filter raster input surface")
 	}
+	trace := os.Getenv("GO_SVG_PATTERN_TRACE_ID") != ""
+	if trace {
+		fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample begin frame=%p generation=%d src=%v dst=%v userBounds=%v rasterToUser=%+v regionTransform=%+v region=%+v regionBounds=%v mapped=%t empty=%t\\n",
+			frame, func() uint64 { if frame != nil { return frame.generation }; return 0 }(),
+			src.Bounds(), dst.Bounds(), space.userBounds, space.rasterToUser,
+			func() matrix { if frame != nil { return frame.regionTransform }; return matrix{} }(),
+			func() enableBackgroundRegion { if frame != nil { return frame.region }; return enableBackgroundRegion{} }(),
+			func() image.Rectangle { if frame != nil { return frame.regionDeviceBounds }; return image.Rectangle{} }(),
+			frame != nil && frame.regionMapped, frame != nil && frame.regionEmpty)
+	}
 	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
 		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
 			ux, uy := space.rasterToUser.point(float64(x)+0.5, float64(y)+0.5)
@@ -8553,7 +8563,9 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 			}
 			// Do not let valid edge taps bleed the captured backdrop into
 			// filterRes sample centers that are themselves outside the scope.
-			if !backgroundPointInRegion(frame, ux, uy) {
+			centerInside := backgroundPointInRegion(frame, ux, uy)
+			if !centerInside {
+				if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) centerInside=false\\n", x, y, ux, uy) }
 				continue
 			}
 			sx := math.Max(float64(src.Bounds().Min.X), math.Min(float64(src.Bounds().Max.X-1), ux-0.5))
@@ -8565,11 +8577,14 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 			for oy := 0; oy <= 1; oy++ {
 				for ox := 0; ox <= 1; ox++ {
 					px, py := x0+ox, y0+oy
-					if !image.Pt(px, py).In(src.Bounds()) || !backgroundPixelInRegion(frame, px, py) { continue }
 					weight := 1.0
 					if ox == 0 { weight *= 1-fx } else { weight *= fx }
 					if oy == 0 { weight *= 1-fy } else { weight *= fy }
 					if weight == 0 { continue }
+					inBounds := image.Pt(px, py).In(src.Bounds())
+					inRegion := inBounds && backgroundPixelInRegion(frame, px, py)
+					if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) deviceCenter=(%.6f,%.6f) tap=(%d,%d) weight=%.6f inBounds=%t inRegion=%t\\n", x, y, ux, uy, px, py, weight, inBounds, inRegion) }
+					if !inBounds || !inRegion { continue }
 					i := src.PixOffset(px, py)
 					alpha := float64(src.Pix[i+3])
 					for channel := 0; channel < 3; channel++ {
@@ -8584,6 +8599,7 @@ func resampleBackgroundFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilt
 			if weightSum == 0 { continue }
 			di := dst.PixOffset(x, y)
 			for channel := range sums { dst.Pix[di+channel] = filterByte(sums[channel] / weightSum) }
+			if trace { fmt.Fprintf(os.Stderr, "[pattern-trace] background-resample pixel=(%d,%d) result=%v weightSum=%.6f\\n", x, y, dst.Pix[di:di+4], weightSum) }
 		}
 	}
 	return nil
