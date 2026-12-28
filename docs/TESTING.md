@@ -271,3 +271,23 @@ go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailur
 ```bash
 go test -run '^(TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder|TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks|TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestBackgroundCaptureFailureRollsBackNewOwnerSurface|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds)$' -count=1 -parallel=1 -v -timeout=240s .
 ```
+
+## User-reported build, vet, and callback/rollback lifecycle verification (2026-12-29)
+
+- `go build` — PASS, all packages/build targets reported successful by the user.
+- `go vet` — PASS, reported successful by the user.
+- Seven-test callback/rollback lifecycle command — PASS, exit code 0:
+
+```bash
+go test -run '^(TestBackgroundAfterRestoreCallbacksPreserveRegistrationOrder|TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks|TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestBackgroundCaptureFailureRollsBackNewOwnerSurface|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds)$' -count=1 -parallel=1 -v -timeout=240s .
+```
+
+- The reported output confirms all seven named tests passed; `TestBackgroundCaptureFailureRollsBackNewOwnerSurface` also passed both allocation-failure and child-render-failure subtests.
+- These are user-reported local results. The remote GitHub editing environment did not execute build, vet, or tests; exact local HEAD and Go version stdout were not supplied. No full-suite, race, fuzz, benchmark, coverage, or SVG conformance pass is inferred.
+- The nested feImage retry allocation and multi-level caller-backdrop contamination failures remain open. The affected tests already enable temporary-pixel and Background/Pattern diagnostics internally. Next run the focused retry/isolation group and inspect the first reject plus the first unexpected snapshot/scope transition before changing production behavior.
+
+**Next test:**
+
+```bash
+go test -run '^(TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure|TestMultiLevelFeImageBackgroundAlphaFailureRestoresAllScopesForRetry|TestMultilevelNestedFeImageDualBackdropReadsRemainIsolated)$' -count=1 -parallel=1 -v -timeout=300s .
+```
