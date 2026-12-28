@@ -2066,3 +2066,17 @@ go test -run '^TestRenderFeImageFragmentPreservesSnapshotCleanupCallbacks$' -cou
 ```bash
 go test -run '^TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure$' -count=1 -parallel=1 -v -timeout=180s .
 ```
+
+
+### DEV-1067 — Mixed New/Accumulate nested feImage retry 定向复测 PASS（2026-12-29）
+
+- **用户报告 PASS：** `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 单项定向测试通过（exit 0），附带完整 temporary-pixel 与 Background/Pattern trace。
+- **首次拒绝已定位：** 嵌套 feImage 链和 inner 1×1 feBlend 均成功；预算拒绝发生在 outer filter 的末尾 `feBlend`（primitive index 4）。两张 2×2 surface 分配后 usedPixels=16,777,213，remaining=3；后续 4-pixel surface 被拒绝，符合测试设计。
+- **回滚与重试：** 首次失败展开后预算恢复到 baseline=16,777,189，owner surface、snapshot 与三层 Background scope 均完成恢复。retry 移除末尾失败 primitive 后通过，trace 未显示再次预算拒绝。
+- **状态修正：** 本条结果取代此前 DEV-1067 “首次失败可能发生在嵌套链内部、缺少 reject 证据”的待证假设；现已证实拒绝发生于 outer feBlend。该单项测试关闭，但六项联合回归仍待复测。
+- **生产代码未修改；** 不提高预算、不降低断言。Go 测试由用户本地执行，远程 GitHub 环境未运行 Go。
+- **下一步测试命令：**
+
+```bash
+go test -run '^(TestBackgroundCaptureRollbackWaitsForNestedSnapshotUnwind|TestBackgroundCaptureRollbackRunsAfterDirectChildScopeUnwinds|TestBackgroundCaptureFailureRollsBackNewOwnerSurface|TestFeImageSkippedSnapshotRestoreDoesNotRollbackOwnerSurface|TestBackgroundScopeRestoreDefersUntilChildScopeUnwinds|TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure)$' -count=1 -parallel=1 -v -timeout=180s .
+```
