@@ -5170,3 +5170,10 @@ The test-oracle updates are `14317ca209a1053ac773855c7ab64fe39da00c2e` (mixed-ca
 - Root cause identified in the focused test fixture: both manually constructed Patterns had zero-value `opacity`. Production parsing computes Pattern opacity through `patternContentBaseStyle`; Pattern opacity is later applied by `sampleWithContext` to the sampled tile. A zero-value opacity therefore made the outer tile fully transparent even though the inner tile itself contained four painted pixels.
 - Added `opacity: 1` to both outer and inner fixtures and clarified why child `fillOpacity`/`strokeOpacity` alone are insufficient.
 - Pending focused and full Go test execution by the user. Static diagnosis only; no test PASS claimed. CI ignored.
+
+
+### DEV-1039 — Nested Pattern content opacity correction（2026-12-28）
+
+- Corrected the previous DEV-1038 diagnosis: both Pattern-level `opacity` fields were already initialized, but their manually constructed `contentStyle` values still had `svgStyle.opacity == 0`.
+- `engine.go:fillShape` computes effective paint opacity as `s.opacity * s.fillOpacity`; therefore the inner child rectangle rendered transparent, explaining why the inner tile's painted-pixel count remained zero. Added `opacity: 1` to both fixture content styles.
+- Focused and full tests are pending user execution. No test PASS claimed. CI ignored.
