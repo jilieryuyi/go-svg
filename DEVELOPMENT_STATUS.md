@@ -1,10 +1,10 @@
-## DEV-1041 复测进展 — 2026-12-29
+## DEV-1041 复测进展 — 2026-12-29（最新状态已更新）
 
-- `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure`：用户报告 PASS。
-- `go build`、`go vet`：用户报告通过。
-- Trace 已确认首次 4-pixel 输出分配因只剩 3 pixels 而正确拒绝；失败回滚后预算精确恢复 baseline；同一混合 scope 链内 retry 成功，随后 scope LIFO unwind 正确。
-- 这项结果排除了该测试场景中的预算 reservation 泄漏假设；不提高预算上限，不修改断言。
-- DEV-1041 其余四项回归仍待执行，不代表整个多层 feImage 问题已关闭。下一步运行 Pattern cache 保留及 BackgroundAlpha/BackgroundImage 隔离用例。
+- 历史记录：用户曾报告 `TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` PASS；当时 trace 显示首次 4-pixel 输出分配因只剩 3 pixels 而正确拒绝，失败回滚后预算恢复 baseline，随后 retry 成功。该结果只代表当时的代码状态。
+- **最新复测：FAIL。** 用户再次运行六项生命周期/重试回归组，`TestMixedNewAccumulateScopesRestoreAfterNestedFeImageOuterFailure` 在 `background_test.go:6359` 的 retry 阶段返回 `temporary rendering surfaces exceed pixel budget`。
+- 本次提供的输出没有预算拒绝调用栈及 reserve/release 轨迹，不能确认是 reservation 泄漏，也不能确认是合法的同时存活 surface 峰值。此前 PASS 不能覆盖这次失败。
+- 不提高像素预算、不修改 fixture headroom、不放宽断言。下一步单独重跑该用例，依据测试内置 trace 找到 retry 阶段具体拒绝分配及其仍存活的 surface owner。
+- 先前 `go build`、`go vet` PASS 是用户此前报告，不作为本轮测试通过证据；远程 GitHub 编辑环境未执行 Go 命令。
 
 ### DEV-1055 — 修复 feImage budget 变量作用域编译错误（2026-12-28）
 
