@@ -30948,3 +30948,15 @@ Remove-Item Env:GO_SVG_PATTERN_TRACE_ID
 - 当前三个失败均需 runtime trace。对 meet/slice，特别检查 nested viewBox `10 20 16 8`、slice scale/offset、viewport budget、动态 Pattern resolve 的 x/y/width/height、tile raster `contentTransform` 与 sample 的 inverse/localPoint/phase/tilePoint/pixelColor。对 ancestor-transform 用例检查 resolve 时 viewport 是否为 16×12；对 skew 用例检查 tile 内容 alphaBounds 和最终 sample。
 - 本轮不再修改 fixture 或生产矩阵；在无 trace 前不猜测是否为 preserveAspectRatio、viewport scope、raster mapping 或 clip 缺陷。Go 测试无法在远程 GitHub 编辑环境执行。
 - 进度：复现分类 100%；旧根因假设纠正 100%；meet/slice runtime 根因 0%；skew runtime 根因 0%；ancestor-transform runtime 根因 0%；生产修复/定向验证 0%。CI 忽略。
+
+## DEV-1038 — unsupported contentUnits 修复后的外层 Pattern 仍透明（2026-12-28）
+
+- **用户最新定向结果**：`TestInvalidNestedContextualPatternSamplingAbortsOuterCache/unsupported_content_units` 失败。首次非法内层构建后，修复内层 `contentUnits`，外层重试返回非 nil tile，但该 tile 完全透明；随后独立调用内层 `contextualTile` 可绘制 4 个像素，`failureGeneration=2`。
+- **已确认的实现保护**：`patternContextCache.getOrBuild` 只发布成功构建的 tile，失败时释放 reservation；`contextualTile` 在构建失败时清空本 Pattern 的 fast-path 状态；外层 builder 在每个 child 后比较 `patternContextFailureGeneration`。这些静态检查尚不能解释第二次外层构建为何得到透明采样。
+- **当前禁止的猜测性修复**：不调整 sample inverse/phase、tile 内容坐标、失败 generation 递增规则或测试期望；不删除五个表驱动子用例。先取得同一轮内外层 trace。
+- **下一步 Bash 命令**（在 Go 1.26、仓库根目录、main 分支执行）：
+  ```bash
+  GO_SVG_PATTERN_TRACE_ID='outer-around-unsupported content units,invalid-inner-unsupported content units' go test -run '^TestInvalidNestedContextualPatternSamplingAbortsOuterCache/unsupported_content_units$' -count=1 -v -timeout=120s .
+  ```
+- **日志判读**：比较修复后第二轮的 inner `content-complete`、inner `sample` 的 `pixelColor`、outer `content-complete` 的 `paintedPixels`，以及两层 `contextual-build-failed` 的 generation/error。若 inner tile 已完成但没有 inner sample，追查 outer child 的 paint URL/Pattern lookup；若 sample 命中透明像素，追查 inner content transform 与采样相位；若 inner sample 有色而 outer 仍透明，追查颜色返回/opacity 与 outer child rasterization。
+- **验证状态**：用户提供的定向测试 FAIL；源码静态检查完成；配对运行时 trace 待获取；生产修复 0%；本环境不能执行 Go 1.26 测试，不标记 PASS。CI 忽略。
